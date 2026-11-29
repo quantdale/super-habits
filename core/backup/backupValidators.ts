@@ -1,3 +1,4 @@
+import { utf8Bytes } from '@/lib/checksum';
 import {
   BACKUP_ENTITY_COLUMNS,
   BACKUP_REWARD_COLUMNS,
@@ -136,16 +137,15 @@ function isBoundedString(value: unknown, key: string, maxLength?: number): boole
 }
 
 /**
- * Fold only ASCII letters, exactly like SQLite's `COLLATE NOCASE`.
- *
- * SQLite's NOCASE is an ASCII-only case fold by definition: `'É'` and `'é'`,
- * or `'K'` (Kelvin sign) and `'k'`, compare as DIFFERENT values there. Both
- * copies of the `saved_meals` uniqueness rule (the `idx_saved_meals_food_name`
- * UNIQUE index and this backup-graph check) must agree, or a device can refuse
- * to restore a catalog its own writer created.
+ * SQLite NOCASE folds only ASCII letters. For names containing a NUL, it
+ * compares the prefix through that terminator, then the original byte length.
+ * Keep the terminator in the key so a NUL-free name cannot share that key.
  */
-function foldAsciiCase(value: string): string {
-  return value.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
+function savedMealCollationKey(value: string): string {
+  const terminator = value.indexOf('\u0000');
+  const prefix = terminator < 0 ? value : value.slice(0, terminator + 1);
+  const folded = prefix.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
+  return terminator < 0 ? folded : folded + utf8Bytes(value).length;
 }
 
 /** Normalize rule_history JSON: array of effective-dated rules. */
@@ -1113,7 +1113,7 @@ export function validateBackupGraph(
   const mealNames = new Map<string, string>();
   for (const row of rowsByEntity.saved_meals ?? []) {
     if (typeof row.food_name === 'string') {
-      const normalized = foldAsciiCase(row.food_name);
+      const normalized = savedMealCollationKey(row.food_name);
       const existing = mealNames.get(normalized);
       if (existing !== undefined) {
         errors.push(`saved_meals duplicate food_name: "${existing}" / "${row.food_name}"`);

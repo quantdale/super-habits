@@ -74,7 +74,7 @@ async function capturePortableSnapshot(
     // Theme lives in AsyncStorage and is read close to the SQLite snapshot;
     // the caller re-verifies the combined canonical settings text after the
     // transaction and retries once if it changed.
-    const settings = await readRecoverableSettings(transactionDb);
+    const settings = await readRecoverableSettings(transactionDb, { failOnSqliteReadError: true });
     const ownerUserId = await getLocalDatasetOwner(transactionDb);
     const ownerFingerprint = ownerUserId
       ? portableOwnerFingerprint(ownerUserId)
@@ -106,7 +106,7 @@ export async function exportPortableBackup(): Promise<PortableExportResult> {
       // were reading, recapture once. The second capture is accepted
       // (documented best-effort — export is read-only and never blocks
       // writers).
-      const after = await readRecoverableSettings(db);
+      const after = await readRecoverableSettings(db, { failOnSqliteReadError: true });
       if (
         canonicalSettingsPayloadText(after) === canonicalSettingsPayloadText(snapshot.settings) ||
         attempt === 1

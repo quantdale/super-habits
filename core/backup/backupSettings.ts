@@ -3,6 +3,7 @@ import type * as SQLite from 'expo-sqlite';
 import {
   appMetaKeys,
   getAppMetaJsonOrDefault,
+  getAppMetaText,
   setAppMetaJson,
   setAppMetaText,
 } from '@/core/db/appMeta';
@@ -596,7 +597,28 @@ async function readLiveNotificationPreferenceOverrides(): Promise<{
 /** Read the current allowlisted settings snapshot (used at push time). */
 export async function readRecoverableSettings(
   db: SQLite.SQLiteDatabase,
+  options: { failOnSqliteReadError?: boolean } = {},
 ): Promise<RecoverableSettingsV5> {
+  async function readSetting<T>(
+    key: Parameters<typeof getAppMetaJsonOrDefault>[1],
+    fallback: T,
+    normalize: (value: unknown) => T | null,
+  ): Promise<T> {
+    if (!options.failOnSqliteReadError) {
+      return getAppMetaJsonOrDefault(db, key, fallback, normalize);
+    }
+
+    // Missing or malformed values still use the normal setting defaults.
+    // A storage read failure cannot certify that the value was absent.
+    const raw = await getAppMetaText(db, key);
+    if (raw === null) return fallback;
+    try {
+      return normalize(JSON.parse(raw)) ?? fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
   const [
     calorieGoal,
     pomodoroSettings,
@@ -608,41 +630,27 @@ export async function readRecoverableSettings(
     liveNotificationOverrides,
     theme,
   ] = await Promise.all([
-    getAppMetaJsonOrDefault<CalorieGoal>(
-      db,
-      appMetaKeys.calorieGoal,
-      DEFAULT_CALORIE_GOAL,
-      normalizeCalorieGoal,
-    ),
-    getAppMetaJsonOrDefault<PomodoroSettings>(
-      db,
+    readSetting<CalorieGoal>(appMetaKeys.calorieGoal, DEFAULT_CALORIE_GOAL, normalizeCalorieGoal),
+    readSetting<PomodoroSettings>(
       appMetaKeys.pomodoroSettings,
       DEFAULT_POMODORO_SETTINGS,
       normalizePomodoroSettings,
     ),
-    getAppMetaJsonOrDefault<CalorieGoal | null>(
-      db,
-      appMetaKeys.calorieTargets,
-      null,
-      normalizeMacroTargets,
-    ),
-    getAppMetaJsonOrDefault<RecoverablePomodoroPresets | null>(
-      db,
+    readSetting<CalorieGoal | null>(appMetaKeys.calorieTargets, null, normalizeMacroTargets),
+    readSetting<RecoverablePomodoroPresets | null>(
       appMetaKeys.pomodoroPresets,
       null,
       normalizeRecoverablePomodoroPresets,
     ),
-    getAppMetaJsonOrDefault<number | null>(db, appMetaKeys.workoutRestSeconds, null, (value) =>
+    readSetting<number | null>(appMetaKeys.workoutRestSeconds, null, (value) =>
       typeof value === 'number' && Number.isFinite(value) ? clampRestSeconds(value) : null,
     ),
-    getAppMetaJsonOrDefault<RecoverableNotificationPreferences | null>(
-      db,
+    readSetting<RecoverableNotificationPreferences | null>(
       appMetaKeys.notificationPreferences,
       null,
       normalizeRecoverableNotificationPreferences,
     ),
-    getAppMetaJsonOrDefault<RecoverableWorkoutPreferences | null>(
-      db,
+    readSetting<RecoverableWorkoutPreferences | null>(
       appMetaKeys.workoutPreferences,
       null,
       normalizeRecoverableWorkoutPreferences,

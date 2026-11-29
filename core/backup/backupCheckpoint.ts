@@ -297,7 +297,9 @@ async function runMaintenanceCycle(options?: {
 
       // 5e. Settings captured with the same generation; the manifest certifies
       //     the canonical checksum of exactly this snapshot.
-      const settingsSnapshot = await readRecoverableSettings(transactionDb);
+      const settingsSnapshot = await readRecoverableSettings(transactionDb, {
+        failOnSqliteReadError: true,
+      });
       const settingsChecksum = canonicalizeSettingsPayload(settingsSnapshot);
 
       const ownerUserId = await getLocalDatasetOwner(transactionDb);

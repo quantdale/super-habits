@@ -377,6 +377,54 @@ describe('backup completeness v2 checkpoint', () => {
     expect(canonicalizeSettingsPayload(settings.payload)).toBe(metadata.checksum);
   });
 
+  it('keeps the checkpoint dirty when a stored setting is unreadable', async () => {
+    const { db, supabaseMock, checkpoint } = await load();
+    try {
+      const { addTodo } = await import('@/features/todos/todos.data');
+      await addTodo({ title: 'Keep the checkpoint retryable' });
+      await checkpoint.runBackupMaintenance();
+      const previousHead = supabaseMock.generationRemote.heads.get('user_a');
+      expect(previousHead).toBeDefined();
+
+      const goal = { calories: 2375, protein: 150, carbs: 200, fats: 70 };
+      const { appMetaKeys, setAppMetaJson, setAppMetaText } = await import('@/core/db/appMeta');
+      await setAppMetaJson(db as never, appMetaKeys.calorieGoal, goal);
+      await setAppMetaText(db as never, appMetaKeys.backupDirty, '1');
+
+      const getFirstAsync = db.getFirstAsync.bind(db);
+      const fault = vi.spyOn(db, 'getFirstAsync').mockImplementation((sql, params) => {
+        if (params?.[0] === appMetaKeys.calorieGoal.key) {
+          return Promise.reject(new Error('simulated settings read failure'));
+        }
+        return getFirstAsync(sql, params);
+      });
+      try {
+        await expect(checkpoint.runBackupMaintenance()).rejects.toThrow(
+          'simulated settings read failure',
+        );
+      } finally {
+        fault.mockRestore();
+      }
+
+      expect(await checkpoint.isBackupDirty(db as never)).toBe(true);
+      expect(await outboxCount(db)).toBe(0);
+      expect(supabaseMock.generationRemote.heads.get('user_a')).toEqual(previousHead);
+      const { readGenerationCapture } = await import('@/core/backup/generations/capture');
+      expect(await readGenerationCapture(db as never)).toBeNull();
+
+      expect(await checkpoint.runBackupMaintenance()).toEqual({ capturedManifest: true });
+      expect(supabaseMock.generationRemote.heads.get('user_a')?.sequence).toBeGreaterThan(
+        previousHead!.sequence,
+      );
+      const settingsWrites = supabaseMock.upserted.filter(
+        ({ entity }) => entity === 'user_backup_settings',
+      );
+      expect(settingsWrites.at(-1)?.rows).toMatchObject([{ payload: { calorieGoal: goal } }]);
+    } finally {
+      await db.closeAsync();
+    }
+  });
+
   it('defers publication when a real mutation commits at the old final-check gap', async () => {
     const { db, supabaseMock, checkpoint } = await load();
     const { addTodo } = await import('@/features/todos/todos.data');

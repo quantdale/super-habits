@@ -308,7 +308,11 @@ export async function captureCurrentGeneration(): Promise<CapturedGeneration> {
   return withSQLiteTransaction(db, async (transactionDb) => {
     const ownerUserId = await getLocalDatasetOwner(transactionDb);
     if (!ownerUserId) throw new Error('Generation capture requires durable owner evidence.');
-    return captureInto(transactionDb, ownerUserId, await readRecoverableSettings(transactionDb));
+    return captureInto(
+      transactionDb,
+      ownerUserId,
+      await readRecoverableSettings(transactionDb, { failOnSqliteReadError: true }),
+    );
   });
 }
 
