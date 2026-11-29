@@ -201,6 +201,71 @@ describe('calories.data', () => {
     expect(savedMealStatements).toHaveLength(0);
   });
 
+  it('counts add and edit saves as pending local work from the call itself', async () => {
+    // The form reports its draft clean the moment Save starts, so the save
+    // must be pending work synchronously, before any await inside it.
+    const { pendingLocalWorkCount, waitForPendingLocalWork } =
+      await import('@/lib/pendingLocalWork');
+    vi.mocked(createId).mockReturnValueOnce('cal_sync').mockReturnValueOnce('smeal_sync');
+    const add = addCalorieEntry({
+      foodName: 'Tracked from tap',
+      calories: 100,
+      protein: 25,
+      carbs: 0,
+      fats: 0,
+      fiber: 0,
+      mealType: 'lunch',
+    });
+    expect(pendingLocalWorkCount()).toBeGreaterThan(0);
+    await add;
+    await expect(waitForPendingLocalWork(1_000)).resolves.toBe(true);
+
+    const edit = updateCalorieEntry('cal_sync', {
+      foodName: 'Tracked from tap',
+      protein: 20,
+      carbs: 0,
+      fats: 0,
+      fiber: 0,
+      mealType: 'lunch',
+    });
+    expect(pendingLocalWorkCount()).toBeGreaterThan(0);
+    await edit.catch(() => undefined);
+    await expect(waitForPendingLocalWork(1_000)).resolves.toBe(true);
+  });
+
+  it('counts a save as pending database work while it waits on the auth session', async () => {
+    // PWA update safety: the session-owner read happens BEFORE the SQLite
+    // transaction; an update applied in that window must still wait.
+    const { pendingLocalWorkCount, waitForPendingLocalWork } =
+      await import('@/lib/pendingLocalWork');
+    vi.mocked(createId).mockReturnValueOnce('cal_pending').mockReturnValueOnce('smeal_pending');
+    let releaseSession!: (userId: string | null) => void;
+    vi.mocked(getSupabaseSessionUserId).mockImplementationOnce(
+      () =>
+        new Promise<string | null>((resolve) => {
+          releaseSession = resolve;
+        }),
+    );
+
+    const save = addCalorieEntry({
+      foodName: 'Pending session',
+      calories: 100,
+      protein: 25,
+      carbs: 0,
+      fats: 0,
+      fiber: 0,
+      mealType: 'lunch',
+    });
+    await vi.waitFor(() => expect(getSupabaseSessionUserId).toHaveBeenCalled());
+    expect(db.runAsync).not.toHaveBeenCalled();
+    expect(pendingLocalWorkCount()).toBeGreaterThan(0);
+    await expect(waitForPendingLocalWork(100)).resolves.toBe(false);
+
+    releaseSession(null);
+    await save;
+    await expect(waitForPendingLocalWork(1_000)).resolves.toBe(true);
+  });
+
   it('addCalorieEntryFromLinkedAction logs once without touching saved_meals', async () => {
     const { addCalorieEntryFromLinkedAction } = await import('@/features/calories/calories.data');
     db.getFirstAsync.mockResolvedValue(null);

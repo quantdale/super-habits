@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import * as SQLite from 'expo-sqlite';
+import { trackDatabaseActivity } from '@/core/db/databaseActivity';
 import { appMetaKeys, getAppMetaText, setAppMetaText } from '@/core/db/appMeta';
 import { timestampToLocalDateKey, toDateKey } from '@/lib/time';
 import { BACKFILL_TODO_RECURRENCE_SERIES_SQL } from './todoRecurrenceMigration';
@@ -1106,7 +1107,9 @@ async function hasUserData(db: SQLite.SQLiteDatabase): Promise<boolean> {
 }
 
 async function openAndBootstrap(): Promise<SQLite.SQLiteDatabase> {
-  const database = await SQLite.openDatabaseAsync('superhabits.db');
+  // Every async call on the app handle is tracked so applying a PWA update
+  // can wait for in-flight writes (core/db/databaseActivity.ts and lib/pendingLocalWork.ts).
+  const database = trackDatabaseActivity(await SQLite.openDatabaseAsync('superhabits.db'));
   try {
     for (const statement of bootstrapStatements) {
       await database.execAsync(statement);
@@ -1127,6 +1130,9 @@ async function openAndBootstrap(): Promise<SQLite.SQLiteDatabase> {
 
 export function getDatabase(): Promise<SQLite.SQLiteDatabase> {
   if (!dbPromise) {
+    // Bootstrap DDL and migrations run on the tracked handle, so they count
+    // as pending work; the open itself is not tracked on purpose (a tab
+    // waiting on another tab's OPFS lock must still be able to update).
     dbPromise = openAndBootstrap().catch((err) => {
       dbPromise = null;
       throw err;

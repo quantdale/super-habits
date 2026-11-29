@@ -1,4 +1,5 @@
 import { appMetaKeys, getAppMetaJsonOrDefault, setAppMetaJson } from '@/core/db/appMeta';
+import { trackPendingLocalWork } from '@/lib/pendingLocalWork';
 import { getDatabase } from '@/core/db/client';
 import { CalorieEntry, SavedMeal } from '@/core/db/types';
 import type { LinkedActionEffectAdapterResult } from '@/core/linked-actions/linkedActions.types';
@@ -150,7 +151,18 @@ export async function hasCalorieEntriesInRange(
   return Boolean(row);
 }
 
-export async function addCalorieEntry(
+/**
+ * Tracked as pending local work from the call (lib/pendingLocalWork.ts): the
+ * Calories form reports its draft clean as soon as the save starts, so a PWA
+ * update applied before the SQLite transaction begins must still wait.
+ */
+export function addCalorieEntry(
+  ...args: Parameters<typeof addCalorieEntryNow>
+): ReturnType<typeof addCalorieEntryNow> {
+  return trackPendingLocalWork(addCalorieEntryNow(...args));
+}
+
+async function addCalorieEntryNow(
   input: {
     foodName: string;
     calories: number;
@@ -237,7 +249,14 @@ export async function addCalorieEntry(
  * (same policy as copy-day). The catalog keeps the state from the original
  * form-path add.
  */
-export async function updateCalorieEntry(
+/** Tracked as pending local work from the call; see {@link addCalorieEntry}. */
+export function updateCalorieEntry(
+  ...args: Parameters<typeof updateCalorieEntryNow>
+): ReturnType<typeof updateCalorieEntryNow> {
+  return trackPendingLocalWork(updateCalorieEntryNow(...args));
+}
+
+async function updateCalorieEntryNow(
   id: string,
   updates: {
     foodName: string;

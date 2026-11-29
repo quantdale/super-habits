@@ -115,7 +115,9 @@ describe('core/db/client', () => {
 
     const client = await import('@/core/db/client');
     await expect(client.getDatabase()).rejects.toThrow('open failed');
-    await expect(client.getDatabase()).resolves.toBe(db);
+    const { unwrapTrackedDatabase } = await import('@/core/db/databaseActivity');
+    // getDatabase() returns the opened handle behind the activity tracker.
+    expect(unwrapTrackedDatabase(await client.getDatabase())).toBe(db);
     expect(openDatabaseAsync).toHaveBeenCalledTimes(2);
   });
 
@@ -153,7 +155,9 @@ describe('core/db/client', () => {
 
     // Retry after space is freed: the memoized promise was reset, so the
     // second call re-opens and succeeds — no wedged state.
-    await expect(client.getDatabase()).resolves.toBe(db);
+    const { unwrapTrackedDatabase } = await import('@/core/db/databaseActivity');
+    // getDatabase() returns the opened handle behind the activity tracker.
+    expect(unwrapTrackedDatabase(await client.getDatabase())).toBe(db);
     expect(openDatabaseAsync).toHaveBeenCalledTimes(2);
   });
 
@@ -179,7 +183,9 @@ describe('core/db/client', () => {
     expect(db.closeAsync).toHaveBeenCalledTimes(1);
 
     // The retry opens again (fresh handle) instead of stacking on the dead one.
-    await expect(client.getDatabase()).resolves.toBe(db);
+    const { unwrapTrackedDatabase } = await import('@/core/db/databaseActivity');
+    // getDatabase() returns the opened handle behind the activity tracker.
+    expect(unwrapTrackedDatabase(await client.getDatabase())).toBe(db);
     expect(openDatabaseAsync).toHaveBeenCalledTimes(2);
   });
 

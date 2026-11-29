@@ -10,6 +10,7 @@ import {
 } from '@/core/auth/account.data';
 import { appMetaKeys, setAppMetaJson, setAppMetaText } from '@/core/db/appMeta';
 import { getDatabase } from '@/core/db/client';
+import { trackPendingLocalWork } from '@/lib/pendingLocalWork';
 import { withSQLiteTransaction } from '@/core/db/transactions';
 import { upsertSyncOutboxRecord } from '@/core/sync/syncPersistence';
 import { syncEngine, type PreparedSyncRecord, type SyncRecord } from '@/core/sync/sync.engine';
@@ -95,13 +96,27 @@ async function resolveLocalSyncOwner(
  * describes (including ids discovered mid-transaction, e.g. upsert RETURNING).
  * The in-memory engine is updated only after SQLite commits successfully.
  */
-export async function runBackupMutation<T>(input: {
+export function runBackupMutation<T>(
+  input: BackupMutationInput<T>,
+): Promise<SyncedMutationOutcome<T>> {
+  // Tracked from the CALL, not from the transaction: the session-owner read
+  // below can wait on Supabase auth init/refresh before any SQLite work
+  // exists, and a PWA update applied in that window must still wait for this
+  // write (lib/pendingLocalWork.ts).
+  return trackPendingLocalWork(runBackupMutationNow(input));
+}
+
+type BackupMutationInput<T> = {
   db: SQLite.SQLiteDatabase;
   mutate: (
     transactionDb: SQLite.SQLiteDatabase,
     enqueue: (record: SyncRecord) => void,
   ) => Promise<SyncedMutationOutcome<T>>;
-}): Promise<SyncedMutationOutcome<T>> {
+};
+
+async function runBackupMutationNow<T>(
+  input: BackupMutationInput<T>,
+): Promise<SyncedMutationOutcome<T>> {
   const sessionOwnerCandidate = await readSessionOwnerCandidate();
   let ownerUserId: string | null = null;
   let existingOwnerUserId: string | null = null;
