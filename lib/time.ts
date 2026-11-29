@@ -92,6 +92,19 @@ export function timestampToLocalDateKey(timestamp: string): string {
 /**
  * Convert a local-calendar date-key range into UTC ISO bounds for querying
  * UTC timestamp columns. Uses a half-open interval: [start, endExclusive).
+ *
+ * The exclusive end is the FIRST instant of the local day after `endDateKey`,
+ * not "`endDateKey`'s midnight shifted one day later". Some zones skip local
+ * midnight when DST starts (America/Santiago 2026-09-06 and America/Havana
+ * 2026-03-08 jump 23:59 → 01:00), so that day's `dateKeyToLocalDate` returns
+ * 01:00: the plain `setDate(+1)` walk then keeps the 01:00 time-of-day and
+ * reaches 01:00 of the FOLLOWING day. Every date-key window ending on such a
+ * day then overran its successor's first hour, so activity logged just after
+ * local midnight was counted in BOTH adjacent windows (Progress current +
+ * prior, week/month summaries, single-day history reads). Returning to
+ * 00:00 after the walk pins the bound to the boundary instant in every zone
+ * (a still-skipped midnight normalizes forward to that day's real first
+ * instant, which is exactly the boundary).
  */
 export function getUtcIsoRangeForLocalDateKeys(
   startDateKey: string,
@@ -103,6 +116,7 @@ export function getUtcIsoRangeForLocalDateKeys(
   const startLocal = dateKeyToLocalDate(startDateKey);
   const endExclusiveLocal = dateKeyToLocalDate(endDateKey);
   endExclusiveLocal.setDate(endExclusiveLocal.getDate() + 1);
+  endExclusiveLocal.setHours(0, 0, 0, 0);
 
   return {
     startUtcIso: startLocal.toISOString(),
