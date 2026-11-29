@@ -36,7 +36,11 @@ describe('notification completion advances a daily series across DST', () => {
     expect(toDateKey(now)).toBe('2028-03-12');
 
     const todos = await import('@/features/todos/todos.data');
-    const id = await todos.addTodo({ title: 'Morning meds', recurrence: 'daily' });
+    const id = await todos.addTodo({
+      title: 'Morning meds',
+      recurrence: 'daily',
+      dueDate: toDateKey(now),
+    });
     const recurrenceId = (await db.getFirstAsync<{ recurrence_id: string }>(
       'SELECT recurrence_id FROM todos WHERE id=?',
       [id],
