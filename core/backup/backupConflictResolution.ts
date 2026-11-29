@@ -141,7 +141,7 @@ export async function resolveBackupGenerationConflictKeepLocal(): Promise<void> 
     await markBackupGenerationConflictResolved(transactionConflict, transactionDb);
     await captureGenerationWithinTransaction(
       transactionDb,
-      await readRecoverableSettings(transactionDb),
+      await readRecoverableSettings(transactionDb, { failOnSqliteReadError: true }),
     );
     await setBackupGenerationResolutionInProgress(null, transactionDb);
   });

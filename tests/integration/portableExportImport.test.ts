@@ -487,6 +487,36 @@ describe('portable export', () => {
     await sourceDb.closeAsync();
   }, 60000);
 
+  it('refuses to export a default in place of an unreadable stored calorie goal', async () => {
+    const sourceDb = await freshDatabase();
+    try {
+      const goal = { calories: 2375, protein: 150, carbs: 200, fats: 70 };
+      const { setCalorieGoal } = await import('@/features/calories/calories.data');
+      await setCalorieGoal(goal);
+      const { exportPortableBackup } = await import('@/core/portable/portableExport');
+      const getFirstAsync = sourceDb.getFirstAsync.bind(sourceDb);
+      const fault = vi.spyOn(sourceDb, 'getFirstAsync').mockImplementation((sql, params) => {
+        if (params?.[0] === 'calorie_goal') {
+          return Promise.reject(new Error('simulated settings read failure'));
+        }
+        return getFirstAsync(sql, params);
+      });
+      try {
+        expect(await exportPortableBackup()).toMatchObject({
+          ok: false,
+          error: expect.stringContaining('simulated settings read failure'),
+        });
+      } finally {
+        fault.mockRestore();
+      }
+
+      const retry = await exportSourceDevice(sourceDb);
+      expect(JSON.parse(retry.json)).toMatchObject({ settings: { calorieGoal: goal } });
+    } finally {
+      await sourceDb.closeAsync();
+    }
+  });
+
   it('records a one-way owner fingerprint when a durable owner binding exists', async () => {
     const sourceDb = await freshDatabase();
     const { setLocalDatasetOwner } = await import('@/core/auth/account.data');
