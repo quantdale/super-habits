@@ -15,7 +15,6 @@ import { SegmentedControl } from '@/core/ui/SegmentedControl';
 import { Text } from '@/core/ui/Text';
 import { TextField } from '@/core/ui/TextField';
 import { useUnsavedDraft } from '@/core/ui/unsavedDrafts';
-import { trackDatabaseOperation } from '@/core/db/databaseActivity';
 import { createSubmitGuard } from '@/lib/submitGuard';
 import { createPreferencePrecedenceGuard } from '@/lib/preferencePrecedence';
 import { parseNumericInput } from '@/lib/numericInput';
@@ -727,7 +726,7 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
     // Double-submit guard: rapid re-taps must not create duplicate entries.
     if (!entrySubmitGuard.current.tryStart()) return;
     setIsSavingEntry(true);
-    const saveEntry = (async () => {
+    void (async () => {
       try {
         if (editingEntryId) {
           const updateResult = await updateCalorieEntry(editingEntryId, {
@@ -782,10 +781,6 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
         setIsSavingEntry(false);
       }
     })();
-    // The draft reports clean from here on (isSavingEntry), so the whole save,
-    // including work before its SQLite transaction starts, must count as
-    // pending database work for the PWA update flow from this very tick.
-    void trackDatabaseOperation(saveEntry);
   };
 
   const editEntryFooter = (

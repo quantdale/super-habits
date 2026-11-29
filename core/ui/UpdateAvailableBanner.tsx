@@ -3,13 +3,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Pressable, View } from 'react-native';
 import { useAppTheme } from '@/core/providers/themeContext';
-import { waitForDatabaseToSettle } from '@/core/db/databaseActivity';
 import {
   applyServiceWorkerUpdate,
   onServiceWorkerUpdateApplied,
   onServiceWorkerUpdateAvailable,
 } from '@/core/pwa/registerServiceWorker';
 import { useConfirmationDialog } from '@/core/ui/useConfirmationDialog';
+import { waitForPendingLocalWork } from '@/lib/pendingLocalWork';
 import {
   allowUnloadWithUnsavedDrafts,
   getUnsavedDraftRevision,
@@ -44,7 +44,7 @@ type BlockedReason = 'saving' | 'draft';
  * Local work comes first. A form holding unsaved input (see
  * core/ui/unsavedDrafts.ts) makes Refresh ask before discarding it, and every
  * reload waits for in-flight and queued database writes to settle
- * (core/db/databaseActivity.ts). If they do not settle in time the page is
+ * (lib/pendingLocalWork.ts). If they do not settle in time the page is
  * kept and the banner offers a retry.
  *
  * Stacks above the Command Center launcher (zIndex 80 in
@@ -82,7 +82,7 @@ export function UpdateAvailableBanner() {
 
   /** Reload only once pending writes landed and no unconfirmed draft would be lost. */
   const reloadWhenSafe = useCallback(async () => {
-    const settled = await waitForDatabaseToSettle(WRITE_FLUSH_TIMEOUT_MS);
+    const settled = await waitForPendingLocalWork(WRITE_FLUSH_TIMEOUT_MS);
     if (!settled) {
       block('saving');
       return;
@@ -139,7 +139,7 @@ export function UpdateAvailableBanner() {
     }
     // Flush BEFORE activation: SKIP_WAITING leads straight to the reload, and
     // the reload would drop a write whose COMMIT has not reached SQLite yet.
-    const settled = await waitForDatabaseToSettle(WRITE_FLUSH_TIMEOUT_MS);
+    const settled = await waitForPendingLocalWork(WRITE_FLUSH_TIMEOUT_MS);
     if (!settled) {
       block('saving');
       return;

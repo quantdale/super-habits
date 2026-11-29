@@ -1,40 +1,12 @@
+import { trackPendingLocalWork } from '@/lib/pendingLocalWork';
+
 /**
- * In-flight database work, tracked so a page reload (applying a PWA update)
- * can wait for pending writes to reach SQLite before the document goes away.
- *
- * Two sources feed one registry:
- *  - every promise-returning call on the app's database handle (the handle
- *    `getDatabase()` returns is wrapped by `trackDatabaseActivity`), which
- *    covers raw `runAsync`/`execAsync` writes and the full BEGIN…COMMIT span
- *    of `withTransactionAsync`;
- *  - every participating writer queued on the `withSQLiteWriter` FIFO, from
- *    enqueue time, so a writer waiting behind another is never "idle".
- *
- * Reads are tracked too: waiting for a quick read is harmless, and the
- * registry stays free of SQL parsing.
+ * Database side of the pending-local-work registry (lib/pendingLocalWork.ts).
+ * The handle `getDatabase()` returns is wrapped so every promise-returning
+ * adapter call is registered: raw `runAsync`/`execAsync` writes and the full
+ * BEGIN…COMMIT span of `withTransactionAsync`. Reads are tracked too; waiting
+ * for a quick read is harmless and keeps this free of SQL parsing.
  */
-
-const pendingOperations = new Set<Promise<unknown>>();
-
-/** Gap with no tracked work required before the database counts as settled. */
-const QUIET_WINDOW_MS = 50;
-
-/** Register an in-flight operation; returns the same promise unchanged. */
-export function trackDatabaseOperation<T>(operation: Promise<T>): Promise<T> {
-  pendingOperations.add(operation);
-  const settle = () => {
-    pendingOperations.delete(operation);
-  };
-  // The derived promise is handled on both paths; the caller still observes
-  // the original rejection through the returned promise.
-  operation.then(settle, settle);
-  return operation;
-}
-
-/** Number of tracked operations still in flight. */
-export function pendingDatabaseOperationCount(): number {
-  return pendingOperations.size;
-}
 
 function isPromiseLike(value: unknown): value is Promise<unknown> {
   return (
@@ -64,7 +36,7 @@ export function trackDatabaseActivity<T extends object>(database: T): T {
       if (cached) return cached;
       const wrapper = (...args: unknown[]) => {
         const result = method.apply(target, args);
-        return isPromiseLike(result) ? trackDatabaseOperation(Promise.resolve(result)) : result;
+        return isPromiseLike(result) ? trackPendingLocalWork(Promise.resolve(result)) : result;
       };
       wrappers.set(method, wrapper);
       return wrapper;
@@ -77,38 +49,4 @@ export function trackDatabaseActivity<T extends object>(database: T): T {
 /** The raw adapter handle behind a tracked handle (identity checks in tests). */
 export function unwrapTrackedDatabase<T extends object>(database: T): T {
   return (trackedTargets.get(database) as T | undefined) ?? database;
-}
-
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-/**
- * Resolve `true` once no tracked database work is in flight (and none starts
- * within a short quiet window, which covers the microtask gap between a
- * writer finishing and the next queued one starting). Resolve `false` if the
- * work has not settled within `timeoutMs`; callers must then keep the page.
- * Never rejects: a failed write is settled, not pending.
- */
-export function waitForDatabaseToSettle(timeoutMs: number): Promise<boolean> {
-  return new Promise<boolean>((resolve) => {
-    let finished = false;
-    const finish = (settled: boolean) => {
-      if (finished) return;
-      finished = true;
-      clearTimeout(timer);
-      resolve(settled);
-    };
-    const timer = setTimeout(() => finish(false), timeoutMs);
-    void (async () => {
-      while (!finished) {
-        if (pendingOperations.size > 0) {
-          await Promise.allSettled([...pendingOperations]);
-          continue;
-        }
-        await delay(QUIET_WINDOW_MS);
-        if (pendingOperations.size === 0) finish(true);
-      }
-    })();
-  });
 }

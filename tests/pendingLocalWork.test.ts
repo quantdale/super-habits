@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type * as SQLite from 'expo-sqlite';
+import { trackDatabaseActivity } from '@/core/db/databaseActivity';
 import {
-  pendingDatabaseOperationCount,
-  trackDatabaseActivity,
-  trackDatabaseOperation,
-  waitForDatabaseToSettle,
-} from '@/core/db/databaseActivity';
+  pendingLocalWorkCount,
+  trackPendingLocalWork,
+  waitForPendingLocalWork,
+} from '@/lib/pendingLocalWork';
 import { withSQLiteWriter } from '@/core/db/sqliteWriter';
 
 function deferred<T = void>() {
@@ -18,17 +18,17 @@ function deferred<T = void>() {
   return { promise, resolve, reject };
 }
 
-describe('waitForDatabaseToSettle', () => {
+describe('waitForPendingLocalWork', () => {
   it('resolves true when nothing is in flight', async () => {
-    expect(pendingDatabaseOperationCount()).toBe(0);
-    await expect(waitForDatabaseToSettle(1_000)).resolves.toBe(true);
+    expect(pendingLocalWorkCount()).toBe(0);
+    await expect(waitForPendingLocalWork(1_000)).resolves.toBe(true);
   });
 
   it('waits for a tracked operation to finish before resolving true', async () => {
     const commit = deferred();
-    void trackDatabaseOperation(commit.promise);
+    void trackPendingLocalWork(commit.promise);
     let settled: boolean | null = null;
-    const waiting = waitForDatabaseToSettle(2_000).then((value) => {
+    const waiting = waitForPendingLocalWork(2_000).then((value) => {
       settled = value;
     });
     await new Promise((resolve) => setTimeout(resolve, 100));
@@ -40,17 +40,17 @@ describe('waitForDatabaseToSettle', () => {
 
   it('resolves false (never rejects) when work outlasts the timeout', async () => {
     const commit = deferred();
-    void trackDatabaseOperation(commit.promise);
-    await expect(waitForDatabaseToSettle(150)).resolves.toBe(false);
+    void trackPendingLocalWork(commit.promise);
+    await expect(waitForPendingLocalWork(150)).resolves.toBe(false);
     commit.resolve();
-    await expect(waitForDatabaseToSettle(1_000)).resolves.toBe(true);
+    await expect(waitForPendingLocalWork(1_000)).resolves.toBe(true);
   });
 
   it('treats a rejected write as settled and keeps the rejection for the caller', async () => {
     const failing = Promise.reject(new Error('disk full'));
-    const tracked = trackDatabaseOperation(failing);
+    const tracked = trackPendingLocalWork(failing);
     await expect(tracked).rejects.toThrow('disk full');
-    await expect(waitForDatabaseToSettle(1_000)).resolves.toBe(true);
+    await expect(waitForPendingLocalWork(1_000)).resolves.toBe(true);
   });
 
   it('counts a writer still queued behind another in the FIFO as pending', async () => {
@@ -62,9 +62,9 @@ describe('waitForDatabaseToSettle', () => {
       secondRan = true;
     });
     // Two writers enqueued (first in flight, second waiting).
-    expect(pendingDatabaseOperationCount()).toBeGreaterThanOrEqual(2);
+    expect(pendingLocalWorkCount()).toBeGreaterThanOrEqual(2);
     let settled: boolean | null = null;
-    const waiting = waitForDatabaseToSettle(2_000).then((value) => {
+    const waiting = waitForPendingLocalWork(2_000).then((value) => {
       settled = value;
     });
     await new Promise((resolve) => setTimeout(resolve, 100));
@@ -97,10 +97,10 @@ describe('trackDatabaseActivity', () => {
 
     const result = tracked.runAsync('INSERT 1');
     expect(handle.calls).toEqual(['INSERT 1']);
-    expect(pendingDatabaseOperationCount()).toBe(1);
-    await expect(waitForDatabaseToSettle(100)).resolves.toBe(false);
+    expect(pendingLocalWorkCount()).toBe(1);
+    await expect(waitForPendingLocalWork(100)).resolves.toBe(false);
     commit.resolve('ok');
     await expect(result).resolves.toBe('ok');
-    await expect(waitForDatabaseToSettle(1_000)).resolves.toBe(true);
+    await expect(waitForPendingLocalWork(1_000)).resolves.toBe(true);
   });
 });

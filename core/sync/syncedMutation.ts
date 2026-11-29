@@ -10,7 +10,7 @@ import {
 } from '@/core/auth/account.data';
 import { appMetaKeys, setAppMetaJson, setAppMetaText } from '@/core/db/appMeta';
 import { getDatabase } from '@/core/db/client';
-import { trackDatabaseOperation } from '@/core/db/databaseActivity';
+import { trackPendingLocalWork } from '@/lib/pendingLocalWork';
 import { withSQLiteTransaction } from '@/core/db/transactions';
 import { upsertSyncOutboxRecord } from '@/core/sync/syncPersistence';
 import { syncEngine, type PreparedSyncRecord, type SyncRecord } from '@/core/sync/sync.engine';
@@ -102,8 +102,8 @@ export function runBackupMutation<T>(
   // Tracked from the CALL, not from the transaction: the session-owner read
   // below can wait on Supabase auth init/refresh before any SQLite work
   // exists, and a PWA update applied in that window must still wait for this
-  // write (core/db/databaseActivity.ts).
-  return trackDatabaseOperation(runBackupMutationNow(input));
+  // write (lib/pendingLocalWork.ts).
+  return trackPendingLocalWork(runBackupMutationNow(input));
 }
 
 type BackupMutationInput<T> = {

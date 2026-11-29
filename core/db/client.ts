@@ -1108,7 +1108,7 @@ async function hasUserData(db: SQLite.SQLiteDatabase): Promise<boolean> {
 
 async function openAndBootstrap(): Promise<SQLite.SQLiteDatabase> {
   // Every async call on the app handle is tracked so applying a PWA update
-  // can wait for in-flight writes (core/db/databaseActivity.ts).
+  // can wait for in-flight writes (core/db/databaseActivity.ts and lib/pendingLocalWork.ts).
   const database = trackDatabaseActivity(await SQLite.openDatabaseAsync('superhabits.db'));
   try {
     for (const statement of bootstrapStatements) {

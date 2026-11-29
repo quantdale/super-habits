@@ -1,5 +1,5 @@
 import type * as SQLite from 'expo-sqlite';
-import { trackDatabaseOperation } from '@/core/db/databaseActivity';
+import { trackPendingLocalWork } from '@/lib/pendingLocalWork';
 
 const writerTails = new WeakMap<SQLite.SQLiteDatabase, Promise<void>>();
 const transactionScopes = new WeakMap<
@@ -31,8 +31,8 @@ export function withSQLiteWriter<T>(db: SQLite.SQLiteDatabase, task: () => Promi
   }
   const previous = writerTails.get(db) ?? Promise.resolve();
   // Tracked from enqueue time so a writer still waiting in the FIFO keeps
-  // `waitForDatabaseToSettle` (PWA update apply) from treating the DB as idle.
-  const current = trackDatabaseOperation(previous.then(task));
+  // `waitForPendingLocalWork` (PWA update apply) from treating the DB as idle.
+  const current = trackPendingLocalWork(previous.then(task));
   // A rejected writer must not poison subsequent work or create an unhandled tail.
   writerTails.set(
     db,
