@@ -1,4 +1,6 @@
 import { type Page, test, expect } from './fixtures';
+import { fillCaloriesMacros } from './helpers/forms';
+import { goToTab } from './helpers/navigation';
 
 /**
  * PWA update-lifecycle specs (audit AREA 9): connectivity indicator,
@@ -277,5 +279,179 @@ test.describe('PWA update lifecycle', () => {
       waitingCrash,
       `unhandled SW registration crash: ${pageErrors.join(' | ')}`,
     ).toBeUndefined();
+  });
+});
+
+/**
+ * Hold the next SQLite `COMMIT` on the page's main thread (no product hook).
+ *
+ * expo-sqlite web runs `withTransactionAsync` as `exec('BEGIN')` … `exec('COMMIT')`
+ * messages to its dedicated worker. Once a test arms `__pwaHoldCommitMs`, the
+ * first `COMMIT` is delivered that many ms late, which reproduces a save whose
+ * commit is still pending when the user presses Refresh. `__pwaCommitHeld` and
+ * `__pwaCommitReleased` let the test sequence against the held write.
+ */
+function installCommitHold(page: Page): Promise<unknown> {
+  return page.addInitScript(() => {
+    type HoldWindow = Window & {
+      __pwaHoldCommitMs?: number;
+      __pwaCommitHeld?: boolean;
+      __pwaCommitReleased?: boolean;
+    };
+    type LoosePostMessage = (this: Worker, message: unknown, options?: unknown) => void;
+    const holdWindow = window as HoldWindow;
+    const proto = window.Worker.prototype as unknown as { postMessage: LoosePostMessage };
+    const originalPostMessage = proto.postMessage;
+    proto.postMessage = function (message: unknown, options?: unknown): void {
+      const msg = message as { type?: string; data?: { source?: unknown } } | undefined;
+      const holdMs = holdWindow.__pwaHoldCommitMs ?? 0;
+      const isCommit =
+        msg?.type === 'exec' &&
+        typeof msg.data?.source === 'string' &&
+        msg.data.source.trim().toUpperCase() === 'COMMIT';
+      if (isCommit && holdMs > 0) {
+        holdWindow.__pwaHoldCommitMs = 0;
+        holdWindow.__pwaCommitHeld = true;
+        setTimeout(() => {
+          originalPostMessage.call(this, message, options);
+          holdWindow.__pwaCommitReleased = true;
+        }, holdMs);
+        return;
+      }
+      originalPostMessage.call(this, message, options);
+    };
+  });
+}
+
+async function armCommitHold(page: Page, holdMs: number): Promise<void> {
+  await page.evaluate((ms) => {
+    (window as Window & { __pwaHoldCommitMs?: number }).__pwaHoldCommitMs = ms;
+  }, holdMs);
+}
+
+async function waitForCommitHeld(page: Page): Promise<void> {
+  await page.waitForFunction(
+    () => (window as Window & { __pwaCommitHeld?: boolean }).__pwaCommitHeld === true,
+    null,
+    { timeout: 15_000 },
+  );
+}
+
+/** Open Calories on a controlled page with a waiting update and the banner up. */
+async function openCaloriesWithPendingUpdate(page: Page, marker: string): Promise<void> {
+  await page.goto('/');
+  await waitForControlled(page);
+  await waitForDbReady(page);
+  await goToTab(page, 'calories');
+  await setSwVariant(page, marker);
+  await triggerUpdateCheck(page);
+  await page.getByText('Update available', { exact: true }).waitFor({ timeout: 20_000 });
+}
+
+test.describe('PWA update never loses local work', () => {
+  test('applying an update waits for a pending save to commit before reloading', async ({
+    page,
+  }) => {
+    await installLoadCounter(page);
+    await installCommitHold(page);
+    await openCaloriesWithPendingUpdate(page, 'save-before-reload');
+    const loadsBefore = await getLoadCount(page);
+
+    await fillCaloriesMacros(page, 'Update-safe meal', '10', '0', '0', '0');
+    await armCommitHold(page, 2_500);
+    await page.getByRole('button', { name: 'Save calorie entry' }).click();
+    await waitForCommitHeld(page);
+
+    const reloadPromise = page.waitForEvent('load', { timeout: 30_000 });
+    await page.getByRole('button', { name: 'Apply app update' }).click();
+    await reloadPromise;
+    await expect.poll(() => getLoadCount(page), { timeout: 20_000 }).toBe(loadsBefore + 1);
+
+    // The save that was mid-commit when Refresh was pressed must have landed.
+    await goToTab(page, 'calories');
+    await expect(page.getByText('Update-safe meal', { exact: true }).first()).toBeVisible({
+      timeout: 15_000,
+    });
+  });
+
+  test('a save that outlasts the flush timeout keeps the page and offers a retry', async ({
+    page,
+  }) => {
+    await installLoadCounter(page);
+    await installCommitHold(page);
+    await openCaloriesWithPendingUpdate(page, 'flush-timeout');
+    const loadsBefore = await getLoadCount(page);
+
+    await fillCaloriesMacros(page, 'Slow commit meal', '10', '0', '0', '0');
+    await armCommitHold(page, 12_000);
+    await page.getByRole('button', { name: 'Save calorie entry' }).click();
+    await waitForCommitHeld(page);
+
+    await page.getByRole('button', { name: 'Apply app update' }).click();
+    // No silent reload: the banner stays and offers a retry.
+    const retry = page.getByRole('button', { name: 'Retry app update' });
+    await expect(retry).toBeVisible({ timeout: 15_000 });
+    expect(await getLoadCount(page)).toBe(loadsBefore);
+
+    // Once the write commits, the retry applies the update with one reload.
+    await page.waitForFunction(
+      () => (window as Window & { __pwaCommitReleased?: boolean }).__pwaCommitReleased === true,
+      null,
+      { timeout: 20_000 },
+    );
+    await expect(page.getByText('Slow commit meal', { exact: true }).first()).toBeVisible({
+      timeout: 15_000,
+    });
+    const reloadPromise = page.waitForEvent('load', { timeout: 30_000 });
+    await retry.click();
+    await reloadPromise;
+    await expect.poll(() => getLoadCount(page), { timeout: 20_000 }).toBe(loadsBefore + 1);
+
+    await goToTab(page, 'calories');
+    await expect(page.getByText('Slow commit meal', { exact: true }).first()).toBeVisible({
+      timeout: 15_000,
+    });
+  });
+
+  test('an unsaved Calories draft asks before an update discards it', async ({ page }) => {
+    await installLoadCounter(page);
+    await openCaloriesWithPendingUpdate(page, 'draft-confirm');
+    const loadsBefore = await getLoadCount(page);
+
+    await page.locator('#cal-entry-food').fill('Half-typed lunch');
+
+    // Cancel keeps the page, the draft and the banner.
+    await page.getByRole('button', { name: 'Apply app update' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText('unsaved');
+    await dialog.getByRole('button', { name: 'Keep editing' }).click();
+    await expect(dialog).toHaveCount(0);
+    await page.waitForTimeout(1_000);
+    expect(await getLoadCount(page)).toBe(loadsBefore);
+    await expect(page.locator('#cal-entry-food')).toHaveValue('Half-typed lunch');
+    await expect(page.getByRole('button', { name: 'Apply app update' })).toBeVisible();
+
+    // Confirming applies the update with exactly one reload. Playwright
+    // dismisses a beforeunload prompt by default, so a leaked unload guard
+    // would block this reload and fail the test.
+    const reloadPromise = page.waitForEvent('load', { timeout: 30_000 });
+    await page.getByRole('button', { name: 'Apply app update' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Update anyway' }).click();
+    await reloadPromise;
+    await expect.poll(() => getLoadCount(page), { timeout: 20_000 }).toBe(loadsBefore + 1);
+    await page.waitForTimeout(1_500);
+    expect(await getLoadCount(page)).toBe(loadsBefore + 1);
+  });
+
+  test('a clean Calories form applies the update without asking', async ({ page }) => {
+    await installLoadCounter(page);
+    await openCaloriesWithPendingUpdate(page, 'clean-form');
+    const loadsBefore = await getLoadCount(page);
+
+    const reloadPromise = page.waitForEvent('load', { timeout: 30_000 });
+    await page.getByRole('button', { name: 'Apply app update' }).click();
+    await reloadPromise;
+    await expect.poll(() => getLoadCount(page), { timeout: 20_000 }).toBe(loadsBefore + 1);
   });
 });

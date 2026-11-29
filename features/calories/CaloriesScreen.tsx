@@ -14,6 +14,7 @@ import { Screen } from '@/core/ui/Screen';
 import { SegmentedControl } from '@/core/ui/SegmentedControl';
 import { Text } from '@/core/ui/Text';
 import { TextField } from '@/core/ui/TextField';
+import { useUnsavedDraft } from '@/core/ui/unsavedDrafts';
 import { createSubmitGuard } from '@/lib/submitGuard';
 import { createPreferencePrecedenceGuard } from '@/lib/preferencePrecedence';
 import { parseNumericInput } from '@/lib/numericInput';
@@ -181,6 +182,11 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
   const [showEntryDatePicker, setShowEntryDatePicker] = useState(false);
   const [entryModalVisible, setEntryModalVisible] = useState(false);
   const [isSavingEntry, setIsSavingEntry] = useState(false);
+  /**
+   * Field snapshot taken when the edit modal opens, so an untouched edit
+   * session never counts as unsaved input. Null on the create path.
+   */
+  const [editBaseline, setEditBaseline] = useState<string | null>(null);
   const entrySubmitGuard = useRef(createSubmitGuard());
   const [viewMode, setViewMode] = useState<CaloriesViewMode>('form');
   /** AsyncStorage hydration resolves asynchronously; on a slow cold start it
@@ -457,7 +463,30 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
     setEditingEntryId(null);
     setKcalSource(null);
     setCalorieError(null);
+    setEditBaseline(null);
   }, [surfaceDateKey]);
+
+  /**
+   * Unsaved entry input (web: guards refresh/close and PWA update apply). A
+   * create draft is dirty once any field holds text; an edit session once a
+   * field differs from the row it opened with. Input already handed to the
+   * save is not a draft any more: the write queue owns it.
+   */
+  const entryDraftSnapshot = JSON.stringify([
+    food,
+    protein,
+    carbs,
+    fats,
+    fiber,
+    mealType,
+    entryDateKey,
+  ]);
+  const hasUnsavedEntryDraft =
+    !isSavingEntry &&
+    (editingEntryId
+      ? entryModalVisible && editBaseline !== null && entryDraftSnapshot !== editBaseline
+      : [food, protein, carbs, fats, fiber].some((value) => value.trim() !== ''));
+  useUnsavedDraft(hasUnsavedEntryDraft);
 
   const setAndPersistViewMode = useCallback(
     (nextMode: CaloriesViewMode) => {
@@ -542,6 +571,17 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
     // Surface a legacy future date immediately (Save is also disabled
     // via entryDateError); today/past entries clear any stale error.
     setCalorieError(validateConsumedDateKey(entry.consumed_on));
+    setEditBaseline(
+      JSON.stringify([
+        entry.food_name,
+        String(entry.protein),
+        String(entry.carbs),
+        String(entry.fats),
+        String(entry.fiber ?? 0),
+        entry.meal_type,
+        entry.consumed_on,
+      ]),
+    );
     setEntryModalVisible(true);
   };
 
