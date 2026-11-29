@@ -131,6 +131,61 @@ describe('writer-valid saved meal catalog survives backup round-trip (real SQLit
     await db.closeAsync();
   });
 
+  it('rejects a checksummed meal collision that SQLite matches at an embedded NUL', async () => {
+    const db = await freshDatabase();
+    try {
+      const firstName = 'Oat\u0000é';
+      const secondName = 'OAT\u0000xx';
+      expect(
+        await db.getFirstAsync('SELECT ? = ? COLLATE NOCASE AS same_name', [firstName, secondName]),
+      ).toEqual({ same_name: 1 });
+
+      const timestamp = '2026-08-01T09:00:00.000Z';
+      const meal = {
+        id: 'smeal_1',
+        food_name: firstName,
+        calories: 250,
+        protein: 8,
+        carbs: 40,
+        fats: 4,
+        fiber: 5,
+        meal_type: 'breakfast',
+        use_count: 3,
+        last_used_at: timestamp,
+        created_at: timestamp,
+      };
+      const { buildPortableBackupFile } = await import('@/core/portable/portableFormat');
+      const file = buildPortableBackupFile({
+        exportedAt: timestamp,
+        appVersion: '1.0.0',
+        platform: 'web',
+        ownerFingerprint: null,
+        rowsByEntity: {
+          saved_meals: [meal, { ...meal, id: 'smeal_2', food_name: secondName }],
+        },
+        settings: {},
+      });
+      const { preparePortableImport, confirmPortableImport } =
+        await import('@/core/portable/portableImport');
+      const prepared = await preparePortableImport({
+        fileName: 'meal-collision.json',
+        text: JSON.stringify(file),
+      });
+      // Check the actual write path too: before the fix, the second row silently
+      // replaced the first while import reported that it restored both.
+      if (prepared.status === 'ready') {
+        const imported = await confirmPortableImport({ file: prepared.file });
+        expect(await db.getAllAsync('SELECT id FROM saved_meals ORDER BY id')).toHaveLength(
+          imported.status === 'restored' ? imported.importedCounts.saved_meals! : 0,
+        );
+      }
+      expect(prepared.status).toBe('rejected');
+      expect(await db.getAllAsync('SELECT id FROM saved_meals')).toEqual([]);
+    } finally {
+      await db.closeAsync();
+    }
+  });
+
   it('still rejects a saved-meal catalog SQLite itself considers duplicated', async () => {
     const { validateBackupGraph } = await import('@/core/backup/backupValidators');
     const base = {
