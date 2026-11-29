@@ -10,7 +10,11 @@ import {
   onServiceWorkerUpdateAvailable,
 } from '@/core/pwa/registerServiceWorker';
 import { useConfirmationDialog } from '@/core/ui/useConfirmationDialog';
-import { allowUnloadWithUnsavedDrafts, hasUnsavedDrafts } from '@/core/ui/unsavedDrafts';
+import {
+  allowUnloadWithUnsavedDrafts,
+  getUnsavedDraftRevision,
+  hasUnsavedDrafts,
+} from '@/core/ui/unsavedDrafts';
 
 /**
  * Safety net for a lost activation (audit AREA 9 F4): if the applied event
@@ -56,8 +60,11 @@ export function UpdateAvailableBanner() {
   const fallbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** SKIP_WAITING was sent (or there was nothing to activate): only a reload is left. */
   const activationRequestedRef = useRef(false);
-  /** The user chose "Update anyway" for the unsaved input present at the time. */
-  const discardConfirmedRef = useRef(false);
+  /**
+   * Draft revision the user chose "Update anyway" for; null when nothing was
+   * confirmed. Input changed after the confirmation is asked about again.
+   */
+  const discardConfirmedRevisionRef = useRef<number | null>(null);
   const workingRef = useRef(false);
 
   const clearFallbackTimer = useCallback(() => {
@@ -80,7 +87,7 @@ export function UpdateAvailableBanner() {
       block('saving');
       return;
     }
-    if (hasUnsavedDrafts() && !discardConfirmedRef.current) {
+    if (hasUnsavedDrafts() && discardConfirmedRevisionRef.current !== getUnsavedDraftRevision()) {
       block('draft');
       return;
     }
@@ -107,6 +114,7 @@ export function UpdateAvailableBanner() {
     if (workingRef.current) return;
     workingRef.current = true;
     if (hasUnsavedDrafts()) {
+      const revision = getUnsavedDraftRevision();
       const confirmed = await confirm({
         title: 'Discard unsaved changes?',
         message:
@@ -119,9 +127,9 @@ export function UpdateAvailableBanner() {
         workingRef.current = false;
         return;
       }
-      discardConfirmedRef.current = true;
+      discardConfirmedRevisionRef.current = revision;
     } else {
-      discardConfirmedRef.current = false;
+      discardConfirmedRevisionRef.current = null;
     }
     setPhase('working');
 

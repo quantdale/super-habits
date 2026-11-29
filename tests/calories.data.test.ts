@@ -201,6 +201,39 @@ describe('calories.data', () => {
     expect(savedMealStatements).toHaveLength(0);
   });
 
+  it('counts a save as pending database work while it waits on the auth session', async () => {
+    // PWA update safety: the session-owner read happens BEFORE the SQLite
+    // transaction; an update applied in that window must still wait.
+    const { pendingDatabaseOperationCount, waitForDatabaseToSettle } =
+      await import('@/core/db/databaseActivity');
+    vi.mocked(createId).mockReturnValueOnce('cal_pending').mockReturnValueOnce('smeal_pending');
+    let releaseSession!: (userId: string | null) => void;
+    vi.mocked(getSupabaseSessionUserId).mockImplementationOnce(
+      () =>
+        new Promise<string | null>((resolve) => {
+          releaseSession = resolve;
+        }),
+    );
+
+    const save = addCalorieEntry({
+      foodName: 'Pending session',
+      calories: 100,
+      protein: 25,
+      carbs: 0,
+      fats: 0,
+      fiber: 0,
+      mealType: 'lunch',
+    });
+    await vi.waitFor(() => expect(getSupabaseSessionUserId).toHaveBeenCalled());
+    expect(db.runAsync).not.toHaveBeenCalled();
+    expect(pendingDatabaseOperationCount()).toBeGreaterThan(0);
+    await expect(waitForDatabaseToSettle(100)).resolves.toBe(false);
+
+    releaseSession(null);
+    await save;
+    await expect(waitForDatabaseToSettle(1_000)).resolves.toBe(true);
+  });
+
   it('addCalorieEntryFromLinkedAction logs once without touching saved_meals', async () => {
     const { addCalorieEntryFromLinkedAction } = await import('@/features/calories/calories.data');
     db.getFirstAsync.mockResolvedValue(null);

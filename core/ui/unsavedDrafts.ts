@@ -14,6 +14,8 @@ import { useEffect } from 'react';
  */
 
 const dirtyDrafts = new Set<symbol>();
+/** Bumps on every registration, i.e. every new dirty state or draft content. */
+let draftRevision = 0;
 let unloadListenerInstalled = false;
 let unloadAllowed = false;
 
@@ -46,6 +48,7 @@ function syncUnloadListener(): void {
 /** Register a dirty draft. Returns the release function. */
 export function registerUnsavedDraft(): () => void {
   const token = Symbol('unsaved-draft');
+  draftRevision += 1;
   dirtyDrafts.add(token);
   syncUnloadListener();
   return () => {
@@ -60,6 +63,15 @@ export function hasUnsavedDrafts(): boolean {
 }
 
 /**
+ * Identifies the unsaved input present right now. A confirmation to discard
+ * drafts applies only while this value is unchanged: any edit made after the
+ * user confirmed (or a draft that turned dirty again) bumps it.
+ */
+export function getUnsavedDraftRevision(): number {
+  return draftRevision;
+}
+
+/**
  * The user already confirmed discarding unsaved input (e.g. "Update anyway"):
  * let the imminent app-initiated reload through without a second browser
  * prompt. Call immediately before the reload.
@@ -68,10 +80,14 @@ export function allowUnloadWithUnsavedDrafts(): void {
   unloadAllowed = true;
 }
 
-/** Report this form's dirty state to the app-wide unsaved-draft signal. */
-export function useUnsavedDraft(isDirty: boolean): void {
+/**
+ * Report this form's dirty state to the app-wide unsaved-draft signal.
+ * `contentKey` must change whenever the draft's content changes, so a
+ * discard confirmation never covers input typed after it was given.
+ */
+export function useUnsavedDraft(isDirty: boolean, contentKey: string): void {
   useEffect(() => {
     if (!isDirty) return undefined;
     return registerUnsavedDraft();
-  }, [isDirty]);
+  }, [isDirty, contentKey]);
 }

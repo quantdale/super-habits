@@ -78,6 +78,19 @@ describe('unsaved draft signal', () => {
     expect(drafts.hasUnsavedDrafts()).toBe(true);
   });
 
+  it('bumps the draft revision for every new dirty registration', async () => {
+    installFakeWindow();
+    const drafts = await loadModule();
+    const before = drafts.getUnsavedDraftRevision();
+    const releaseFirst = drafts.registerUnsavedDraft();
+    const confirmed = drafts.getUnsavedDraftRevision();
+    expect(confirmed).not.toBe(before);
+    // Content changed after a confirmation: the hook re-registers.
+    releaseFirst();
+    drafts.registerUnsavedDraft();
+    expect(drafts.getUnsavedDraftRevision()).not.toBe(confirmed);
+  });
+
   it('works without a DOM window (native): registry only', async () => {
     vi.stubGlobal('window', undefined);
     const drafts = await loadModule();
