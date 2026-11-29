@@ -111,9 +111,22 @@ test.describe('To Do write-failure honesty', () => {
     await goToTab(page, 'todos');
     const retried = page.getByRole('checkbox', { name: 'Mark complete: Blocked complete' }).first();
     await retried.click();
+    // Assert the SETTLED completed state, not the transient settle row: with
+    // completed tasks collapsed, the just-completed row only carries its
+    // "Mark incomplete" name for the ~200 ms settle animation after the
+    // refresh, which expect() polling can step over (red main 46248421155).
+    // "Show completed tasks" only renders once the list holds a completed row,
+    // so it also waits for the durable completion; the expanded history must
+    // then show this task as checked (same pattern as e2e/todos.spec.ts).
+    const showCompleted = page.getByRole('button', { name: 'Show completed tasks' });
+    await expect(showCompleted).toBeVisible();
+    await showCompleted.click();
     await expect(
       page.getByRole('checkbox', { name: 'Mark incomplete: Blocked complete' }).first(),
-    ).toBeVisible();
+    ).toHaveAttribute('aria-checked', 'true');
+    await expect(
+      page.getByRole('checkbox', { name: 'Mark complete: Blocked complete' }),
+    ).toHaveCount(0);
 
     // The reward commits asynchronously after the Todo. Wait for its XP
     // snapshot before queryRows navigates away and tears down the app.
