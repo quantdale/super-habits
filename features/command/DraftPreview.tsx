@@ -21,6 +21,7 @@ import type {
   DraftMissingField,
 } from './types';
 import type { CommandReview } from './command.review';
+import { COMMAND_PROJECT_COLOR_HEX, COMMAND_PROJECT_COLOR_WORDS } from './command.v2.domain';
 
 const TODO_PRIORITIES: { value: DraftCreateTodo['fields']['priority']; label: string }[] = [
   { value: 'urgent', label: 'Urgent' },
@@ -314,6 +315,42 @@ export function DraftPreview({
                 unsignedInteger
                 nativeID="command-edit-focus-duration"
               />
+            ) : null}
+            {editableDraft.kind === 'create_project' ? (
+              <>
+                <TextField
+                  label="Project name"
+                  value={editableDraft.fields.name ?? ''}
+                  onChangeText={(value) => onEditV2Field('name', value)}
+                  placeholder="Project name"
+                  nativeID="command-edit-project-name"
+                />
+                <PreviewSectionTitle>Color</PreviewSectionTitle>
+                {/* The color vocabulary is a closed list (the writer maps it
+                    through COMMAND_PROJECT_COLOR_HEX), so the editor offers
+                    exactly the committable words. Before this control an
+                    unsupported model color was a dead end: confirm stayed
+                    disabled with no way to pick a real one. */}
+                <View className="flex-row flex-wrap">
+                  {COMMAND_PROJECT_COLOR_WORDS.map((word) => (
+                    <PillChip
+                      key={word}
+                      label={word[0].toUpperCase() + word.slice(1)}
+                      accessibilityLabel={`Color ${word}`}
+                      active={(editableDraft.fields.color ?? '').trim().toLowerCase() === word}
+                      color={COMMAND_PROJECT_COLOR_HEX[word]}
+                      onPress={() => onEditV2Field('color', word)}
+                    />
+                  ))}
+                </View>
+                <TextField
+                  label="Target date (YYYY-MM-DD)"
+                  value={editableDraft.fields.targetDate ?? ''}
+                  onChangeText={(value) => onEditV2Field('targetDate', value)}
+                  placeholder="Optional"
+                  nativeID="command-edit-project-target-date"
+                />
+              </>
             ) : null}
             {ambiguousMatches.length > 0 ? (
               <View className="gap-2" accessibilityLiveRegion="polite">

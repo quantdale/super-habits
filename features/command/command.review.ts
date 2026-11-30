@@ -11,6 +11,7 @@ import { listTodos } from '@/features/todos/todos.data';
 import { isActiveHabit } from '@/features/overview/overview.domain';
 import { createId } from '@/lib/id';
 import { timestampToLocalDateKey, toDateKey } from '@/lib/time';
+import { projectColorMissingField, resolveProjectColorLabel } from './commandProjectColor';
 import { isValidCommandDateKey, validateCommandDraftFields } from './command.validation';
 import {
   resolutionMessage,
@@ -157,6 +158,12 @@ function draftFieldStillMissing(
   validationMessage: string | null,
 ): boolean {
   if (field === 'fields') return validationMessage !== null;
+  // A project color is only "still missing" while the CURRENT draft color is
+  // uncommittable: the reviewed draft keeps this entry after the user picks a
+  // real color, and the stale copy must not keep confirm disabled forever.
+  if (field === 'color' && draft.kind === 'create_project') {
+    return projectColorMissingField(draft.fields.color) !== null;
+  }
 
   let value: string | number | null | undefined;
   switch (draft.kind) {
@@ -308,14 +315,28 @@ function prepareCreateReview(draft: DraftAiAction, todayDateKey: string): Comman
   }
 
   if (draft.kind === 'create_project') {
+    // Preview/commit divergence guard: the executor resolves the color through
+    // `COMMAND_PROJECT_COLOR_HEX` and `normalizeProjectColor` then writes the
+    // palette default for anything it cannot map. Previewing the raw draft
+    // word ("navy") therefore promised a color the row never received. An
+    // unmappable color is a needs_input correction, not a silent substitution.
+    const colorMissing = projectColorMissingField(draft.fields.color);
+    const projectMissing = colorMissing
+      ? [...missingFields.filter((missing) => missing.field !== 'color'), colorMissing]
+      : missingFields;
     return makeReview(draft, {
-      status: missingFields.length > 0 ? 'needs_input' : 'ready',
-      missingFields,
+      status: projectMissing.length > 0 ? 'needs_input' : 'ready',
+      missingFields: projectMissing,
       title: 'Create Project',
       subtitle: 'Nothing has been saved yet.',
       rows: [
         { label: 'Project', value: draft.fields.name?.trim() || 'Needs a name' },
-        { label: 'Color', value: draft.fields.color ?? 'Default' },
+        {
+          label: 'Color',
+          value: colorMissing
+            ? 'Needs a supported color'
+            : resolveProjectColorLabel(draft.fields.color),
+        },
         { label: 'Target date', value: draft.fields.targetDate ?? 'No target date' },
       ],
       sideEffect: null,

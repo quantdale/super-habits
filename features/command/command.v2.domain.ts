@@ -58,6 +58,45 @@ export const COMMAND_PROJECT_COLOR_HEX: Record<string, string> = {
 };
 
 const COMMAND_PROJECT_COLOR_NAMES = Object.keys(COMMAND_PROJECT_COLOR_HEX).join('|');
+
+/**
+ * Human-readable list of the colors a command can commit, shared by the review
+ * surface so its refusal names the same vocabulary the executor resolves.
+ */
+export function committableColorLabels(): string {
+  return Object.keys(COMMAND_PROJECT_COLOR_HEX).join(', ');
+}
+
+/**
+ * The canonical color labels themselves, deduped by the hex they resolve to.
+ *
+ * `COMMAND_PROJECT_COLOR_HEX` carries aliases (green/emerald, violet/purple,
+ * amber/yellow) and the picker must offer ONE chip per distinct color instead
+ * of the same swatch twice.
+ */
+export const COMMAND_PROJECT_COLOR_WORDS: readonly string[] = (() => {
+  const seen = new Set<string>();
+  const words: string[] = [];
+  for (const [name, hex] of Object.entries(COMMAND_PROJECT_COLOR_HEX)) {
+    if (seen.has(hex)) continue;
+    seen.add(hex);
+    words.push(name);
+  }
+  return words;
+})();
+
+/**
+ * Resolve a draft's color word to the hex the writer commits, or `null` when
+ * the word is not in the committable vocabulary. This is the SINGLE mapping
+ * shared by the review gate, the picker, and the executor, so a color that a
+ * review accepts can never be one the writer silently substitutes.
+ */
+export function resolveCommandProjectColorHex(value: string | null | undefined): string | null {
+  if (value === null || value === undefined) return null;
+  const key = value.trim().toLowerCase();
+  if (!key) return null;
+  return COMMAND_PROJECT_COLOR_HEX[key] ?? null;
+}
 /**
  * A color is only a color when the sentence marks it as one: "in blue",
  * "with emerald", "blue color". A bare color word belongs to the project NAME
