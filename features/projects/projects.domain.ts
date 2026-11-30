@@ -1,5 +1,4 @@
 import type { Project, ProjectStatus, TodoPriority } from '@/core/db/types';
-import { diffLocalDays, isValidDateKey } from '@/lib/time';
 import {
   PROJECT_COLORS,
   PROJECT_STATUS_VALUES,
@@ -31,10 +30,23 @@ export function normalizeProjectStatus(value: string | undefined | null): Projec
   return isProjectStatus(value) ? value : 'active';
 }
 
-export function validateTargetDate(value: string | null | undefined): string | null {
-  if (value === null || value === undefined || value === '') return null;
+function projectCalendarDayIndex(value: string): number | null {
   if (!PROJECT_TARGET_DATE_PATTERN.test(value)) return null;
-  return isValidDateKey(value) ? value : null;
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  // A date-only target stays valid even if the device's zone skipped that day.
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return date.getTime() / 86_400_000;
+}
+
+export function validateTargetDate(value: string | null | undefined): string | null {
+  return value && projectCalendarDayIndex(value) !== null ? value : null;
 }
 
 export type ProjectValidationResult = {
@@ -156,12 +168,13 @@ export function computeProjectProgress(input: {
 /**
  * Days from `todayKey` until `targetKey` (negative when overdue).
  *
- * Delegates to `lib/time`'s calendar-day differ: this compares two date KEYS,
- * and fixed-millisecond subtraction miscounts when a local calendar day is
- * 23/25 hours long or skipped outright by a zone change.
+ * Compare calendar day indices independently of the lengths of local days.
  */
 export function daysUntilDate(targetKey: string, todayKey: string): number {
-  return diffLocalDays(todayKey, targetKey);
+  const targetDay = projectCalendarDayIndex(targetKey);
+  const today = projectCalendarDayIndex(todayKey);
+  if (targetDay === null || today === null) throw new RangeError('Invalid project date key.');
+  return targetDay - today;
 }
 
 export type TargetDateCountdown = {
@@ -177,7 +190,7 @@ export function computeTargetDateCountdown(
   targetDate: string | null | undefined,
   todayKey: string,
 ): TargetDateCountdown | null {
-  if (!targetDate || !isValidDateKey(targetDate)) return null;
+  if (!targetDate || validateTargetDate(targetDate) === null) return null;
   const daysRemaining = daysUntilDate(targetDate, todayKey);
   const isOverdue = daysRemaining < 0;
   const isToday = daysRemaining === 0;
