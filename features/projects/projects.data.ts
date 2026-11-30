@@ -392,6 +392,7 @@ function summarizeHabitOccurrences(
   habitRows: readonly RollupHabitRow[],
   completionRows: readonly RollupCompletionRow[],
   windowStart: string,
+  todayKey: string,
 ): { habitCount: number; completedOccurrences: number; expectedOccurrences: number } {
   const completionsByHabit = new Map<string, RollupCompletionRow[]>();
   for (const row of completionRows) {
@@ -400,7 +401,6 @@ function summarizeHabitOccurrences(
     completionsByHabit.set(row.habit_id, rows);
   }
 
-  const todayKey = toDateKey(new Date(nowIso()));
   let completedOccurrences = 0;
   let expectedOccurrences = 0;
   for (const habit of habitRows) {
@@ -429,14 +429,15 @@ async function listRollupCompletions(
   projectClause: string,
   params: readonly string[],
   windowStart: string,
+  todayKey: string,
 ): Promise<RollupCompletionRow[]> {
   return db.getAllAsync<RollupCompletionRow>(
     `SELECT hc.habit_id, hc.date_key, hc.count
      FROM habit_completions hc
      JOIN habits h ON h.id = hc.habit_id
-     WHERE ${projectClause} AND h.deleted_at IS NULL AND hc.date_key >= ?
+     WHERE ${projectClause} AND h.deleted_at IS NULL AND hc.date_key BETWEEN ? AND ?
        AND hc.count > 0`,
-    [...params, windowStart],
+    [...params, windowStart, todayKey],
   );
 }
 
@@ -450,7 +451,9 @@ export async function getProjectRollup(projectId: string): Promise<ProjectRollup
   const db = await getDatabase();
   // Inclusive local-calendar window (see `inclusiveWindowStartDateKey`): a DST
   // boundary inside it cannot add or drop a day.
-  const windowStart = inclusiveWindowStartDateKey(PROJECT_HABIT_WINDOW_DAYS, new Date(nowIso()));
+  const reference = new Date(nowIso());
+  const windowStart = inclusiveWindowStartDateKey(PROJECT_HABIT_WINDOW_DAYS, reference);
+  const todayKey = toDateKey(reference);
 
   const todoRow = await db.getFirstAsync<{ total: number; done: number }>(
     `SELECT COUNT(*) AS total, COALESCE(SUM(completed), 0) AS done
@@ -471,8 +474,9 @@ export async function getProjectRollup(projectId: string): Promise<ProjectRollup
     'h.project_id = ?',
     [projectId],
     windowStart,
+    todayKey,
   );
-  const habitSummary = summarizeHabitOccurrences(habitRows, completionRows, windowStart);
+  const habitSummary = summarizeHabitOccurrences(habitRows, completionRows, windowStart, todayKey);
 
   return {
     todos: { total: todoRow?.total ?? 0, done: todoRow?.done ?? 0 },
@@ -499,7 +503,9 @@ export async function listProjectRollups(): Promise<Record<string, ProjectRollup
   const db = await getDatabase();
   // Inclusive local-calendar window (see `inclusiveWindowStartDateKey`): a DST
   // boundary inside it cannot add or drop a day.
-  const windowStart = inclusiveWindowStartDateKey(PROJECT_HABIT_WINDOW_DAYS, new Date(nowIso()));
+  const reference = new Date(nowIso());
+  const windowStart = inclusiveWindowStartDateKey(PROJECT_HABIT_WINDOW_DAYS, reference);
+  const todayKey = toDateKey(reference);
 
   const todoRows = await db.getAllAsync<{ project_id: string; total: number; done: number }>(
     `SELECT project_id, COUNT(*) AS total, COALESCE(SUM(completed), 0) AS done
@@ -526,6 +532,7 @@ export async function listProjectRollups(): Promise<Record<string, ProjectRollup
     'h.project_id IS NOT NULL',
     [],
     windowStart,
+    todayKey,
   );
 
   const habitsByProject = new Map<string, RollupHabitRow[]>();
@@ -572,7 +579,7 @@ export async function listProjectRollups(): Promise<Record<string, ProjectRollup
   }
   for (const [projectId, habits] of habitsByProject) {
     const completions = completionsByProject.get(projectId) ?? [];
-    const summary = summarizeHabitOccurrences(habits, completions, windowStart);
+    const summary = summarizeHabitOccurrences(habits, completions, windowStart, todayKey);
     ensure(projectId).habits = {
       habitCount: summary.habitCount,
       recentCompletions: completions.length,
