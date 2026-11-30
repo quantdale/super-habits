@@ -12,7 +12,11 @@ import { isActiveHabit } from '@/features/overview/overview.domain';
 import { createId } from '@/lib/id';
 import { timestampToLocalDateKey, toDateKey } from '@/lib/time';
 import { projectColorMissingField, resolveProjectColorLabel } from './commandProjectColor';
-import { isValidCommandDateKey, validateCommandDraftFields } from './command.validation';
+import {
+  isImplicitDayCommand,
+  isValidCommandDateKey,
+  validateCommandDraftFields,
+} from './command.validation';
 import {
   resolutionMessage,
   resolveHabitReference,
@@ -47,6 +51,16 @@ export type CommandReviewResolution =
 export type CommandReview = {
   draft: DraftAiAction;
   executionToken: string;
+  /**
+   * The local day this review was prepared on (`toDateKey(now)`).
+   *
+   * Implicit-date commands (`log_habit`, `log_calorie_entry`,
+   * `add_todo_to_daily_plan`) fill "today" from this stamp at REVIEW time, so
+   * it is the day the preview promised. The executor compares its own clock
+   * against it and refuses a review whose day has ended instead of silently
+   * writing to a day the user never saw (see `reviewedOnDateKey` on the draft).
+   */
+  reviewedDateKey: string;
   status: DraftAiAction['status'];
   missingFields: DraftMissingField[];
   resolution: CommandReviewResolution;
@@ -108,12 +122,14 @@ function withStatus(
     warnings,
     missingFields,
     executionToken: undefined,
+    reviewedOnDateKey: undefined,
   };
 }
 
 function makeReview(
   draft: DraftAiAction,
   input: {
+    reviewedDateKey: string;
     status?: DraftAiAction['status'];
     missingFields?: DraftMissingField[];
     resolution?: CommandReviewResolution;
@@ -130,10 +146,14 @@ function makeReview(
   const nextDraft = withStatus(draft, status, missingFields, input.warnings ?? draft.warnings);
   const executionToken = draft.executionToken ?? createId('cmd');
   nextDraft.executionToken = executionToken;
+  // Local-only review provenance. Carried on the draft so it survives the
+  // round trip through the preview and the client's re-review on Confirm.
+  nextDraft.reviewedOnDateKey = input.reviewedDateKey;
 
   return {
     draft: nextDraft,
     executionToken,
+    reviewedDateKey: input.reviewedDateKey,
     status,
     missingFields,
     resolution: input.resolution ?? null,
@@ -146,6 +166,53 @@ function makeReview(
       sideEffect: input.sideEffect ?? null,
     },
   };
+}
+
+/**
+ * Refuse a review whose local day has ended.
+ *
+ * A Command Center review opened at 23:59 and confirmed at 00:01 used to write
+ * to the NEW day with no warning: the executor re-read `toDateKey()` at confirm
+ * time while the preview had promised the reviewed day (Habit progress on a day
+ * whose "Current" count was never shown, a Todo added to tomorrow's plan,
+ * calories filed under another day). The review already has a staleness
+ * contract — `log_habit`/`log_workout_routine` refuse a date that is not today,
+ * and the entity-backed commands are re-validated on Confirm — so the fix
+ * follows it: the review becomes `needs_input` with a "review again" message,
+ * and the executor refuses a stale draft it is handed directly.
+ *
+ * The message names both days, and the draft keeps the ORIGINAL review stamp,
+ * so the refusal is stable across the client's automatic re-review on Confirm.
+ * The user is the one who clears it (`reReviewOnCurrentDay`, applied when they
+ * edit the command or confirm again after the refusal), and that re-review
+ * re-renders the preview on the new day BEFORE a write is possible.
+ */
+function staleDayMissingField(draft: DraftAiAction, todayDateKey: string): DraftMissingField[] {
+  if (!isImplicitDayCommand(draft)) return [];
+  const reviewedDateKey = draft.reviewedOnDateKey;
+  if (reviewedDateKey === undefined || reviewedDateKey >= todayDateKey) return [];
+  return [
+    fieldMissing(
+      // Not a user-editable field: this refusal is recomputed from the review
+      // stamp on every review, never carried over (see draftFieldStillMissing).
+      'reviewDay',
+      `This command was reviewed on ${reviewedDateKey}, but it is now ${todayDateKey}. Review it again before saving.`,
+    ),
+  ];
+}
+
+/**
+ * An explicit re-review starts from the CURRENT local day.
+ *
+ * Editing a command, choosing an ambiguous match, or confirming again after a
+ * `reviewDay` refusal all re-prepare the preview, and the re-rendered rows are
+ * what the user then confirms. Dropping the old stamp is what makes that
+ * re-review possible at all; keeping it would leave the draft permanently
+ * refused with no way out.
+ */
+export function reReviewOnCurrentDay(draft: DraftAiAction): DraftAiAction {
+  if (draft.reviewedOnDateKey === undefined) return draft;
+  return { ...draft, reviewedOnDateKey: undefined };
 }
 
 function fieldMissing(field: string, message: string): DraftMissingField {
@@ -164,6 +231,10 @@ function draftFieldStillMissing(
   if (field === 'color' && draft.kind === 'create_project') {
     return projectColorMissingField(draft.fields.color) !== null;
   }
+  // A `reviewDay` refusal is a property of the review, not of the draft's
+  // fields: it is recomputed from (and cleared by) the next review's stamp, so
+  // carrying it here would keep the command refused forever.
+  if (field === 'reviewDay') return false;
 
   let value: string | number | null | undefined;
   switch (draft.kind) {
@@ -223,6 +294,7 @@ function prepareCreateReview(draft: DraftAiAction, todayDateKey: string): Comman
 
   if (draft.kind === 'create_todo') {
     return makeReview(draft, {
+      reviewedDateKey: todayDateKey,
       status: missingFields.length > 0 ? 'needs_input' : 'ready',
       missingFields,
       title: 'Create Todo',
@@ -240,6 +312,7 @@ function prepareCreateReview(draft: DraftAiAction, todayDateKey: string): Comman
 
   if (draft.kind === 'create_habit') {
     return makeReview(draft, {
+      reviewedDateKey: todayDateKey,
       status: missingFields.length > 0 ? 'needs_input' : 'ready',
       missingFields,
       title: 'Create Habit',
@@ -260,9 +333,15 @@ function prepareCreateReview(draft: DraftAiAction, todayDateKey: string): Comman
       !isValidCommandDateKey(consumedOn) || consumedOn > todayDateKey
         ? fieldMissing('consumedOn', 'Use today or a valid past local date.')
         : null;
+    // An implicitly-dated entry (no `consumedOn` typed) previewed "today" on
+    // the reviewed day; committing it on a later day would file it elsewhere.
+    const staleDay = staleDayMissingField(draft, todayDateKey);
+    const blockingFields = [...(dateError ? [dateError] : []), ...staleDay];
     return makeReview(draft, {
-      status: missingFields.length > 0 || dateError ? 'needs_input' : 'ready',
-      missingFields: dateError ? [...missingFields, dateError] : missingFields,
+      reviewedDateKey: todayDateKey,
+      status: missingFields.length > 0 || blockingFields.length > 0 ? 'needs_input' : 'ready',
+      missingFields:
+        blockingFields.length > 0 ? [...missingFields, ...blockingFields] : missingFields,
       title: 'Log Calories',
       subtitle: 'Only the nutrition values shown here will be recorded.',
       rows: [
@@ -297,6 +376,7 @@ function prepareCreateReview(draft: DraftAiAction, todayDateKey: string): Comman
 
   if (draft.kind === 'start_focus_session') {
     return makeReview(draft, {
+      reviewedDateKey: todayDateKey,
       status: missingFields.length > 0 ? 'needs_input' : 'ready',
       missingFields,
       title: 'Start Focus Session',
@@ -325,6 +405,7 @@ function prepareCreateReview(draft: DraftAiAction, todayDateKey: string): Comman
       ? [...missingFields.filter((missing) => missing.field !== 'color'), colorMissing]
       : missingFields;
     return makeReview(draft, {
+      reviewedDateKey: todayDateKey,
       status: projectMissing.length > 0 ? 'needs_input' : 'ready',
       missingFields: projectMissing,
       title: 'Create Project',
@@ -347,6 +428,7 @@ function prepareCreateReview(draft: DraftAiAction, todayDateKey: string): Comman
   // unreachable for the current union, but keeps the function exhaustive if a
   // future create-like action is added.
   return makeReview(draft, {
+    reviewedDateKey: todayDateKey,
     status: 'unsupported',
     missingFields: [],
     title: 'Unsupported command',
@@ -359,6 +441,7 @@ function resolutionReview(
   draft: DraftAiAction,
   resolution: CommandReviewResolution,
   input: {
+    reviewedDateKey: string;
     title: string;
     subtitle: string;
     rows: CommandPreviewRow[];
@@ -367,7 +450,12 @@ function resolutionReview(
     missingFields?: DraftMissingField[];
   },
 ): CommandReview {
-  const baseMissing = input.missingFields ?? draft.missingFields;
+  // A branch that recomputes its blocking fields REPLACES the draft's carried
+  // ones (a workout review must drop a `fields` error the user already fixed).
+  // `reviewDay` is recomputed by every review from its own stamp; carrying a
+  // previous review's refusal would keep the command refused forever.
+  const baseMissing =
+    input.missingFields ?? draft.missingFields.filter((missing) => missing.field !== 'reviewDay');
   if (!resolution) {
     return makeReview(draft, { ...input, status: 'needs_input', missingFields: baseMissing });
   }
@@ -487,6 +575,7 @@ export async function prepareCommandReview(
   const fieldError = validateCommandDraftFields(draft);
   if (fieldError && draft.kind !== 'log_calorie_entry') {
     return makeReview(draft, {
+      reviewedDateKey: todayDateKey,
       status: 'needs_input',
       missingFields: [fieldMissing('fields', fieldError)],
       title: 'Needs input',
@@ -518,6 +607,7 @@ export async function prepareCommandReview(
         ? resolution.entity
         : null;
     return resolutionReview(draft, resolution, {
+      reviewedDateKey: todayDateKey,
       title: 'Complete Todo',
       subtitle: 'The Todo remains unchanged until confirmation.',
       rows: [
@@ -542,6 +632,7 @@ export async function prepareCommandReview(
     );
     if (resolution.status !== 'exact') {
       return resolutionReview(draft, resolution, {
+        reviewedDateKey: todayDateKey,
         title: 'Log Habit Progress',
         subtitle: 'The Habit remains unchanged until confirmation.',
         rows: [
@@ -557,6 +648,7 @@ export async function prepareCommandReview(
       requestedDate !== todayDateKey
         ? fieldMissing('dateKey', 'Habit logging is limited to the current local day.')
         : null;
+    const staleDay = staleDayMissingField(draft, todayDateKey);
     const creationDateKey = timestampToLocalDateKey(habit.created_at);
     const target = getHabitTargetForDate(
       parseHabitRuleHistory(habit.rule_history),
@@ -589,6 +681,7 @@ export async function prepareCommandReview(
       : [];
     const missingFields = [
       ...(dateMissing ? [dateMissing] : []),
+      ...staleDay,
       ...(!scheduled
         ? [
             fieldMissing(
@@ -599,8 +692,10 @@ export async function prepareCommandReview(
         : []),
       ...lifecycleMissing,
     ];
-    const blocked = !scheduled || dateMissing !== null || lifecycleMissing.length > 0;
+    const blocked =
+      !scheduled || dateMissing !== null || lifecycleMissing.length > 0 || staleDay.length > 0;
     return makeReview(draft, {
+      reviewedDateKey: todayDateKey,
       status: blocked ? 'needs_input' : 'ready',
       missingFields,
       resolution,
@@ -636,6 +731,7 @@ export async function prepareCommandReview(
         : [];
     const entity = resolution.status === 'exact' ? resolution.entity : null;
     return resolutionReview(draft, resolution, {
+      reviewedDateKey: todayDateKey,
       title: 'Log Workout',
       subtitle: 'The routine log is created only after confirmation.',
       rows: [
@@ -660,6 +756,7 @@ export async function prepareCommandReview(
     );
     const entity = resolution.status === 'exact' ? resolution.entity : null;
     return resolutionReview(draft, resolution, {
+      reviewedDateKey: todayDateKey,
       title: 'Update Goal Progress',
       subtitle: 'The Goal remains unchanged until confirmation.',
       rows: [
@@ -690,6 +787,13 @@ export async function prepareCommandReview(
         : null;
     const plannedDate = draft.fields.dateKey ?? todayDateKey;
     return resolutionReview(draft, resolution, {
+      reviewedDateKey: todayDateKey,
+      // A plan add with no `dateKey` typed targeted "today" as previewed; the
+      // same click after midnight would land on tomorrow's plan.
+      missingFields: [
+        ...draft.missingFields.filter((missing) => missing.field !== 'reviewDay'),
+        ...staleDayMissingField(draft, todayDateKey),
+      ],
       title: 'Add Todo to Daily Plan',
       subtitle: 'The plan remains unchanged until confirmation.',
       rows: [
@@ -701,6 +805,7 @@ export async function prepareCommandReview(
   }
 
   return makeReview(draft, {
+    reviewedDateKey: todayDateKey,
     status: 'unsupported',
     missingFields: [],
     title: 'Unsupported command',
