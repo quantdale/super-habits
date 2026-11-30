@@ -43,6 +43,7 @@ import type { PomodoroCommandStartResult } from '@/features/pomodoro/pomodoroCom
 import {
   prepareCommandReview,
   dropClaimedExecutionTokenOnEdit,
+  reReviewOnCurrentDay,
   type CommandReview,
 } from './command.review';
 import {
@@ -177,6 +178,8 @@ export function CommandScreen({
         (missing) =>
           missing.field === 'reference' ||
           missing.field === 'schedule' ||
+          // Recomputed from the review stamp, never a user-editable field.
+          missing.field === 'reviewDay' ||
           missing.field === 'fields' ||
           isFieldStillMissing(editableDraft, missing.field),
       );
@@ -304,6 +307,21 @@ export function CommandScreen({
       setCommandReview(review);
       setEditableDraft(review.draft);
       if (review.status !== 'ready') {
+        // A review that outlived its local day (opened at 23:59, confirmed at
+        // 00:01) must not write to a day the preview never showed. Re-render
+        // the preview on the NEW day first, then require one more Confirm: the
+        // message names both days and the refreshed rows show the day that
+        // will be committed.
+        const staleReview = review.missingFields.find((missing) => missing.field === 'reviewDay');
+        if (staleReview) {
+          const reReviewed = await prepareCommandReview(reReviewOnCurrentDay(review.draft), {
+            selectedEntityId,
+          });
+          setCommandReview(reReviewed);
+          setEditableDraft(reReviewed.draft);
+          setExecutionError(staleReview.message);
+          return;
+        }
         setExecutionError('Resolve the command details before confirming.');
         return;
       }
@@ -356,7 +374,9 @@ export function CommandScreen({
     // An edit starts a NEW command: the reviewed draft it came from may already
     // have been confirmed, and its token is spent. Keeping it would refuse the
     // user's correction as "already submitted" forever.
-    const preparedDraft = dropClaimedExecutionTokenOnEdit(nextDraft, editableDraft);
+    const preparedDraft = reReviewOnCurrentDay(
+      dropClaimedExecutionTokenOnEdit(nextDraft, editableDraft),
+    );
     const requestId = ++reviewRequestId.current;
     setEditableDraft(preparedDraft);
     setCommandReview(null);

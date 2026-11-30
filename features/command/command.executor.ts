@@ -18,7 +18,7 @@ import {
   resolveTodoReference,
   resolveWorkoutRoutineReference,
 } from './command.resolver';
-import { validateCommandDraftFields } from './command.validation';
+import { isImplicitDayCommand, validateCommandDraftFields } from './command.validation';
 import { COMMAND_PROJECT_COLOR_HEX } from './command.v2.domain';
 import type {
   CommandExecutionResult,
@@ -462,6 +462,27 @@ async function executeAddTodoToDailyPlan(
   };
 }
 
+/**
+ * Refuse a draft whose review ended on an earlier local day.
+ *
+ * Every implicit-date command (`log_habit`, `log_calorie_entry`,
+ * `add_todo_to_daily_plan`) fills "today" at REVIEW time while this executor
+ * used to re-read `toDateKey()` at CONFIRM time, so a review opened at 23:59 and
+ * confirmed at 00:01 wrote to the NEXT day with no warning. `prepareCommandReview`
+ * already turns that into `needs_input` (the client re-reviews before executing),
+ * and this is the same guard for a caller that hands over the stale draft
+ * directly: today's write only happens for a review stamped today.
+ *
+ * Missing stamp (a draft built by hand / a remote payload) keeps the previous
+ * behavior: this is a review-provenance guard, not a new required field.
+ */
+function staleReviewError(draft: DraftAiAction, todayDateKey: string): string | null {
+  if (!isImplicitDayCommand(draft)) return null;
+  const reviewedDateKey = draft.reviewedOnDateKey;
+  if (reviewedDateKey === undefined || reviewedDateKey >= todayDateKey) return null;
+  return `That command was reviewed on ${reviewedDateKey}, but it is now ${todayDateKey}. Review it again before saving.`;
+}
+
 export async function executeDraftAction(
   draft: DraftAiAction,
   options: CommandExecutionOptions = {},
@@ -475,6 +496,9 @@ export async function executeDraftAction(
 
   const validationMessage = validateCommandDraftFields(draft);
   if (validationMessage) return { outcome: 'validation_error', message: validationMessage };
+
+  const staleMessage = staleReviewError(draft, toDateKey());
+  if (staleMessage) return { outcome: 'validation_error', message: staleMessage };
 
   const token = options.executionToken ?? draft.executionToken;
   if (token && claimedExecutionTokens.has(token)) {

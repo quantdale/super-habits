@@ -13,6 +13,29 @@ export function normalizeReference(value: unknown): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
+/**
+ * The implicit-date commands: the ones whose REVIEW fills "today" for a date
+ * field the user never typed (`draft.fields.dateKey` / `consumedOn` is null).
+ * An explicit key is the user naming the day and must never be re-anchored, so
+ * it is not an implicit-date command even when the day it names is today.
+ *
+ * Lives here because both halves of the Command Center need the same answer:
+ * the review (which day the preview promises) and the executor (whether the
+ * review it is about to commit still names today).
+ */
+export function isImplicitDayCommand(draft: DraftAiAction): boolean {
+  switch (draft.kind) {
+    case 'log_habit':
+      return draft.fields.dateKey === null;
+    case 'log_calorie_entry':
+      return draft.fields.consumedOn === null;
+    case 'add_todo_to_daily_plan':
+      return draft.fields.dateKey === null;
+    default:
+      return false;
+  }
+}
+
 export function isValidCommandDateKey(value: unknown): value is string {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = dateKeyToLocalDate(value);

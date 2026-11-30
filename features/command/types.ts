@@ -62,6 +62,14 @@ export type DraftBase<K extends DraftKind = DraftKind> = {
   missingFields: DraftMissingField[];
   /** Local-only review token. Remote parsers never provide or control it. */
   executionToken?: string;
+  /**
+   * Local-only review provenance: the local day this draft was reviewed on
+   * (`toDateKey(now)` at review time). Remote parsers never provide or control
+   * it. Implicit-date commands take "today" from it, and the executor refuses
+   * to commit a review whose day has ended (see `staleDayMissingField` in
+   * command.review.ts) instead of silently writing to a day nobody saw.
+   */
+  reviewedOnDateKey?: string;
 };
 
 export type DraftCreateTodo = DraftBase & {
