@@ -133,7 +133,12 @@ describe('features/command/command.executor (planning kinds)', () => {
     vi.clearAllMocks();
     addProject.mockResolvedValue('proj_1');
     setGoalProgress.mockResolvedValue(undefined);
-    setDailyPlanTopTodos.mockResolvedValue({});
+    // Mirror the real writer: it returns the committed plan row.
+    setDailyPlanTopTodos.mockImplementation(async (dateKey: string, ids: string[]) => ({
+      id: 'dplan_1',
+      date_key: dateKey,
+      top_todo_ids: JSON.stringify(ids),
+    }));
     listGoals.mockResolvedValue([
       {
         id: 'goal_1',
