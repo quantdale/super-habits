@@ -61,6 +61,41 @@ describe('project update write contract', () => {
     expect((await getProject(id))?.name).toBe('after');
   });
 
+  it('rejects status writes to missing and deleted rows and isolates all edited fields by id', async () => {
+    const { addProject, getProject, setProjectStatus, softDeleteProject, updateProject } =
+      await import('@/features/projects/projects.data');
+    const subject = await addProject({ name: 'Subject' });
+    const other = await addProject({
+      name: 'Neighbor',
+      status: 'paused',
+      color: '#10B981',
+      targetDate: '2026-11-01',
+    });
+    const otherBefore = await getProject(other);
+
+    await updateProject(subject, {
+      name: 'Edited subject',
+      status: 'completed',
+      color: '#8B5CF6',
+      targetDate: '2026-03-08',
+    });
+    expect(await getProject(subject)).toMatchObject({
+      name: 'Edited subject',
+      status: 'completed',
+      color: '#8B5CF6',
+      target_date: '2026-03-08',
+    });
+    expect(await getProject(other)).toEqual(otherBefore);
+
+    await softDeleteProject(subject);
+    const tombstone = await getProject(subject);
+    expect(tombstone?.deleted_at).toBeTruthy();
+    await expect(setProjectStatus(subject, 'active')).rejects.toThrow('Project not found.');
+    await expect(setProjectStatus('proj_missing', 'active')).rejects.toThrow('Project not found.');
+    expect(await getProject(subject)).toEqual(tombstone);
+    expect(await getProject(other)).toEqual(otherBefore);
+  });
+
   it('a rejected stale-row update mints no backup intent', async () => {
     const { addProject, softDeleteProject, updateProject } =
       await import('@/features/projects/projects.data');

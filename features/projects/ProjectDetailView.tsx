@@ -52,6 +52,8 @@ export function ProjectDetailView({ projectId, onBack }: ProjectDetailViewProps)
   const [description, setDescription] = useState('');
   const [color, setColor] = useState<string>(PROJECT_COLORS[0]);
   const [status, setStatus] = useState<ProjectStatus>('active');
+  const [statusDraft, setStatusDraft] = useState<ProjectStatus>();
+  const selectedStatus = statusDraft ?? status;
   const [targetDate, setTargetDate] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -125,6 +127,7 @@ export function ProjectDetailView({ projectId, onBack }: ProjectDetailViewProps)
       setDescription(project.description ?? '');
       setColor(project.color);
       setStatus(project.status);
+      setStatusDraft(undefined);
       setTargetDate(project.target_date ?? '');
       await reloadLinks();
     })();
@@ -139,7 +142,7 @@ export function ProjectDetailView({ projectId, onBack }: ProjectDetailViewProps)
       name,
       description,
       color,
-      status,
+      status: statusDraft,
       targetDate: targetDate || null,
     };
     const validation = validateProjectInput(input);
@@ -162,7 +165,7 @@ export function ProjectDetailView({ projectId, onBack }: ProjectDetailViewProps)
     } finally {
       setSaving(false);
     }
-  }, [name, description, color, status, targetDate, isCreate, projectId, onBack]);
+  }, [name, description, color, statusDraft, targetDate, isCreate, projectId, onBack]);
 
   const handleDelete = useCallback(async () => {
     if (isCreate || !projectId) return;
@@ -265,13 +268,15 @@ export function ProjectDetailView({ projectId, onBack }: ProjectDetailViewProps)
                 accessibilityLabel={PROJECT_STATUS_LABELS[s]}
                 className="rounded-full border px-4 py-2"
                 style={
-                  status === s
+                  selectedStatus === s
                     ? { backgroundColor: SECTION_COLORS.todos, borderColor: SECTION_COLORS.todos }
                     : { borderColor: tokens.border, backgroundColor: tokens.surfaceElevated }
                 }
-                onPress={() => setStatus(s)}
+                onPress={() => setStatusDraft(s)}
               >
-                <Text style={{ color: status === s ? SECTION_ON_BRIGHT_INK : tokens.textMuted }}>
+                <Text
+                  style={{ color: selectedStatus === s ? SECTION_ON_BRIGHT_INK : tokens.textMuted }}
+                >
                   {PROJECT_STATUS_LABELS[s]}
                 </Text>
               </Pressable>
@@ -295,8 +300,11 @@ export function ProjectDetailView({ projectId, onBack }: ProjectDetailViewProps)
 
       {!isCreate && projectId ? (
         <ProjectLifecycleActions
-          status={status}
+          status={selectedStatus}
           onStatusChange={(next) => {
+            // The confirmed action supersedes the previous status draft. An
+            // unrelated save must leave the in-flight lifecycle write intact.
+            setStatusDraft(undefined);
             // Persist first: a rejected transition must never leave an
             // optimistic status on screen.
             const write = (async () => {
@@ -306,6 +314,7 @@ export function ProjectDetailView({ projectId, onBack }: ProjectDetailViewProps)
                 const refreshed = await getProject(projectId);
                 if (refreshed) setStatus(refreshed.status);
               } catch (e) {
+                setStatusDraft((current) => current ?? statusDraft);
                 setStatusError(
                   describePlanningWriteError(
                     e,
