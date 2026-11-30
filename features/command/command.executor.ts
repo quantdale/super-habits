@@ -416,14 +416,22 @@ async function executeAddTodoToDailyPlan(
   options: CommandExecutionOptions,
 ): Promise<CommandExecutionResult> {
   const dateKey = draft.fields.dateKey ?? toDateKey();
+  const todos = await listTodos();
   let todoId = options.resolvedEntityId ?? null;
   if (!todoId) {
-    const todos = await listTodos();
     const resolution = resolveTodoReference(draft.fields.todoTitle, todos, todos);
     if (resolution.status !== 'exact') {
       return { outcome: 'validation_error', message: 'Choose one active Todo before confirming.' };
     }
     todoId = resolution.entity.id;
+  }
+  // Target integrity: a Todo can be deleted between review and confirm, and
+  // the plan writer PRUNES ids that are no longer live (`filterExistingTodoIdsInTx`).
+  // Without this check the command reported "Todo added to the daily plan." for
+  // a plan that never contained it, and created an empty plan row as a side
+  // effect. Refuse instead, exactly like the other entity-backed commands.
+  if (!todos.some((todo) => todo.id === todoId)) {
+    return { outcome: 'validation_error', message: 'That Todo is no longer available.' };
   }
 
   const plan = await getDailyPlan(dateKey);
@@ -438,7 +446,14 @@ async function executeAddTodoToDailyPlan(
     };
   }
 
-  await setDailyPlanTopTodos(dateKey, [...existingIds, todoId]);
+  const updatedPlan = await setDailyPlanTopTodos(dateKey, [...existingIds, todoId]);
+  // Read the COMMITTED plan, not the intent: the same prune runs inside the
+  // write transaction, so a delete that wins the race between the check above
+  // and the write must still surface as a visible refusal instead of a success
+  // card for a plan that does not contain the Todo.
+  if (!parseTopTodoIds(updatedPlan.top_todo_ids).includes(todoId)) {
+    return { outcome: 'validation_error', message: 'That Todo is no longer available.' };
+  }
   return {
     outcome: 'success',
     kind: draft.kind,
