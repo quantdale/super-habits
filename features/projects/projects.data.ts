@@ -4,6 +4,7 @@ import { createId } from '@/lib/id';
 import { inclusiveWindowStartDateKey, nowIso, toDateKey } from '@/lib/time';
 import { buildDayCompletions, habitCreationDateKey } from '@/features/habits/habits.domain';
 import {
+  isTrailingGroupStatus,
   normalizeProjectColor,
   normalizeProjectStatus,
   validateProjectInput,
@@ -227,10 +228,29 @@ export async function reorderProjects(orderedIds: string[]): Promise<void> {
   await runBackupMutation<void>({
     db,
     mutate: async (transactionDb, enqueue) => {
+      // The list's full order can go stale before this transaction starts.
+      const liveOrder = await transactionDb.getAllAsync<Pick<Project, 'id' | 'status'>>(
+        `SELECT id, status FROM projects WHERE deleted_at IS NULL ORDER BY ${PROJECT_ORDER}`,
+      );
+      const statusById = new Map(liveOrder.map(({ id, status }) => [id, status]));
+      if (
+        orderedIds.length !== liveOrder.length ||
+        new Set(orderedIds).size !== liveOrder.length ||
+        orderedIds.some((id, index) => {
+          const status = statusById.get(id);
+          return (
+            status === undefined ||
+            isTrailingGroupStatus(status) !== isTrailingGroupStatus(liveOrder[index].status)
+          );
+        })
+      ) {
+        throw new Error('The project list changed. Review the new order and try again.');
+      }
+
       let changed = false;
       for (let i = 0; i < orderedIds.length; i++) {
         const result = await transactionDb.runAsync(
-          'UPDATE projects SET sort_order = ?, updated_at = ? WHERE id = ?',
+          'UPDATE projects SET sort_order = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL',
           [i + 1, now, orderedIds[i]],
         );
         if (result.changes > 0) {

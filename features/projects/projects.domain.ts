@@ -233,7 +233,7 @@ export function swapProjectInOrder(
 }
 
 /** Projects whose status puts them in the trailing list group. */
-function isTrailingGroupStatus(status: ProjectStatus): boolean {
+export function isTrailingGroupStatus(status: ProjectStatus): boolean {
   return status === 'completed' || status === 'archived';
 }
 
