@@ -441,6 +441,66 @@ export function shapeGoalsSummary(goals: readonly Goal[]): GoalsSummary {
 }
 
 // ---------------------------------------------------------------------------
+// Zero-data (first-run) gate
+// ---------------------------------------------------------------------------
+
+export type DashboardDataPresence = {
+  /** Any non-deleted todo, completed or pending (soft-deleted rows excluded). */
+  todosTotal: number;
+  /** Any non-deleted habit, active/paused/archived. */
+  habitsTotal: number;
+  /** Any saved workout routine (deleted routines excluded). */
+  routinesTotal: number;
+  projectsActive: number;
+  goalsActive: number;
+  hasPlan: boolean;
+  /** Focus sessions with a start inside the 7-day dashboard window. */
+  focusSessionsInWindow: number;
+  /** Workout logs with a finish inside the 7-day dashboard window. */
+  workoutsInWindow: number;
+  /** Calories logged on the local today date-key. */
+  caloriesToday: number;
+  /** Any calorie history inside the same 7-day window. */
+  calorieHistoryInWindow: boolean;
+  workoutTodayState?: WorkoutTodayState;
+  momentumActiveDays: number;
+};
+
+/**
+ * True when this device holds ANY tracked work — the gate for the dashboard's
+ * zero-data panel and the first-run onboarding card (F9).
+ *
+ * The defect this replaces counted only TODAY's *pending/due* obligations,
+ * focus minutes in the window, workouts in the window, and calories logged
+ * today. So a returning user whose work was already done — every todo
+ * completed (yesterday's or earlier), a paused habit with no completion today,
+ * a saved routine, a plan already finished — fell through to the first-run
+ * panel and the getting-started card, whose copy contradicts the very cards
+ * above them (the To-Do card reports "All clear" for a tracked list that is
+ * simply done).
+ *
+ * Every clause here is a fact the dashboard already read, so the gate needs no
+ * extra query: completed work is a tracked dataset exactly like pending work.
+ */
+export function hasTrackedDashboardData(presence: DashboardDataPresence): boolean {
+  return (
+    presence.todosTotal > 0 ||
+    presence.habitsTotal > 0 ||
+    presence.routinesTotal > 0 ||
+    presence.projectsActive > 0 ||
+    presence.goalsActive > 0 ||
+    presence.hasPlan ||
+    presence.focusSessionsInWindow > 0 ||
+    presence.workoutsInWindow > 0 ||
+    presence.caloriesToday > 0 ||
+    presence.calorieHistoryInWindow ||
+    presence.workoutTodayState === 'planned' ||
+    presence.workoutTodayState === 'resumable' ||
+    presence.momentumActiveDays > 0
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Empty-state CTA (F9)
 // ---------------------------------------------------------------------------
 

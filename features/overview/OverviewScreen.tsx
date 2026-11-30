@@ -60,6 +60,7 @@ import { loadCardLayout, saveCardLayout } from './cardLayout.storage';
 import {
   formatTodayHeading,
   getGreeting,
+  hasTrackedDashboardData,
   listEmptyStateCtas,
   pickNextBestAction,
   shapeCaloriesSummary,
@@ -71,6 +72,7 @@ import {
   shapeTodosSummary,
   shapeWorkoutSummary,
   type CaloriesSummary,
+  type DashboardDataPresence,
   type EmptyStateCta,
   type FocusWeekSummary,
   type GoalsSummary,
@@ -120,6 +122,8 @@ const EMPTY_SUMMARIES: OverviewSummaries = {
 type OverviewLoadResult = {
   summaries: OverviewSummaries;
   nextBestAction: NextBestAction | null;
+  /** Raw dataset presence for the zero-data gate (see hasTrackedDashboardData). */
+  presence: Omit<DashboardDataPresence, 'workoutTodayState' | 'momentumActiveDays'>;
 };
 
 async function loadSummaries(): Promise<OverviewLoadResult> {
@@ -204,6 +208,18 @@ async function loadSummaries(): Promise<OverviewLoadResult> {
 
   return {
     summaries,
+    presence: {
+      todosTotal: todos.length,
+      habitsTotal: habits.length,
+      routinesTotal: routines.length,
+      projectsActive: projects.length,
+      goalsActive: goals.length,
+      hasPlan: plan !== null,
+      focusSessionsInWindow: weekSessions.length,
+      workoutsInWindow: weekLogs.length,
+      caloriesToday: calorieEntries.length,
+      calorieHistoryInWindow: weekCalorieEntriesInUse,
+    },
     nextBestAction: pickNextBestAction({
       todayKey: today,
       todos: summaries.todos,
@@ -233,6 +249,7 @@ export function OverviewScreen({ isActive }: { isActive: boolean }) {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [summaries, setSummaries] = useState<OverviewSummaries>(EMPTY_SUMMARIES);
+  const [presence, setPresence] = useState<OverviewLoadResult['presence'] | null>(null);
   const [nextBestAction, setNextBestAction] = useState<NextBestAction | null>(null);
   const [momentum, setMomentum] = useState<MomentumGardenModel | null>(null);
   const refreshRequestRef = useRef(0);
@@ -257,6 +274,7 @@ export function OverviewScreen({ isActive }: { isActive: boolean }) {
       if (!isCurrent()) return;
       if (cardLayoutPrecedence.shouldApplyPersisted()) setCardLayout(nextLayout);
       setSummaries(nextLoad.summaries);
+      setPresence(nextLoad.presence);
       setNextBestAction(nextLoad.nextBestAction);
       setLoadError(null);
 
@@ -347,19 +365,18 @@ export function OverviewScreen({ isActive }: { isActive: boolean }) {
   const greeting = getGreeting(new Date().getHours());
   const todayHeading = formatTodayHeading(new Date());
   const todayKey = toDateKey();
-  // F9: a committed daily plan counts as tracked data.
+  // F9 zero-data gate: ANY tracked work — including completed tasks, paused
+  // habits, saved routines, and history outside today — counts as real data, so
+  // the first-run panel can never appear over a tracked (or fully finished)
+  // dashboard. `presence` is null only before the first successful load, which
+  // is exactly when these surfaces must stay hidden anyway.
   const hasAnyData =
-    summaries.plan.hasPlan ||
-    summaries.todos.pendingCount > 0 ||
-    summaries.habits.scheduledToday > 0 ||
-    summaries.focus.sessionCount > 0 ||
-    summaries.workout.sessionsThisWeek > 0 ||
-    summaries.workout.todayState === 'planned' ||
-    summaries.workout.todayState === 'resumable' ||
-    summaries.calories.consumed > 0 ||
-    summaries.projects.activeCount > 0 ||
-    summaries.goals.activeCount > 0 ||
-    (momentum?.activeDays ?? 0) > 0;
+    presence !== null &&
+    hasTrackedDashboardData({
+      ...presence,
+      workoutTodayState: summaries.workout.todayState,
+      momentumActiveDays: momentum?.activeDays ?? 0,
+    });
   // Guided starter: primary CTA from the existing chain plus up to two
   // follow-up options (rendered only in the zero-data panel below).
   const starterCtas = listEmptyStateCtas(summaries);

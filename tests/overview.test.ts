@@ -4,6 +4,7 @@ import {
   DEFAULT_CARD_LAYOUT,
   OVERVIEW_CARD_IDS,
   getGreeting,
+  hasTrackedDashboardData,
   isActiveHabit,
   moveCard,
   parseCardLayout,
@@ -460,5 +461,51 @@ describe('shapeProjectsSummary / shapeGoalsSummary', () => {
   it('handles empty inputs', () => {
     expect(shapeProjectsSummary([])).toEqual({ activeCount: 0, preview: [] });
     expect(shapeGoalsSummary([])).toEqual({ activeCount: 0, averageProgress: 0, preview: [] });
+  });
+});
+
+describe('hasTrackedDashboardData', () => {
+  const EMPTY_PRESENCE = {
+    todosTotal: 0,
+    habitsTotal: 0,
+    routinesTotal: 0,
+    projectsActive: 0,
+    goalsActive: 0,
+    hasPlan: false,
+    focusSessionsInWindow: 0,
+    workoutsInWindow: 0,
+    caloriesToday: 0,
+    calorieHistoryInWindow: false,
+    momentumActiveDays: 0,
+  };
+
+  // F9 regression: the zero-data gate used to read only TODAY's pending work,
+  // so a device whose tasks were all completed (or whose only habit is paused)
+  // fell through to the "Nothing tracked yet" panel and the first-run
+  // onboarding card, which contradict the To-Do card's own "All clear" copy.
+  it('treats a completed-only todo history as tracked data', () => {
+    expect(hasTrackedDashboardData({ ...EMPTY_PRESENCE, todosTotal: 4 })).toBe(true);
+  });
+
+  it('treats a paused-only habit list and saved routines as tracked data', () => {
+    expect(hasTrackedDashboardData({ ...EMPTY_PRESENCE, habitsTotal: 2 })).toBe(true);
+    expect(hasTrackedDashboardData({ ...EMPTY_PRESENCE, routinesTotal: 1 })).toBe(true);
+  });
+
+  it('treats history outside today and a committed plan as tracked data', () => {
+    expect(hasTrackedDashboardData({ ...EMPTY_PRESENCE, focusSessionsInWindow: 1 })).toBe(true);
+    expect(hasTrackedDashboardData({ ...EMPTY_PRESENCE, workoutsInWindow: 1 })).toBe(true);
+    expect(hasTrackedDashboardData({ ...EMPTY_PRESENCE, calorieHistoryInWindow: true })).toBe(true);
+    expect(hasTrackedDashboardData({ ...EMPTY_PRESENCE, hasPlan: true })).toBe(true);
+    expect(hasTrackedDashboardData({ ...EMPTY_PRESENCE, projectsActive: 1 })).toBe(true);
+    expect(hasTrackedDashboardData({ ...EMPTY_PRESENCE, goalsActive: 1 })).toBe(true);
+  });
+
+  it('keeps a genuine first run (no rows anywhere) as zero data', () => {
+    expect(hasTrackedDashboardData(EMPTY_PRESENCE)).toBe(false);
+    // Today-scheduled/resumable workout and Garden growth are the two
+    // schedule-derived signals that can exist without any stored history row.
+    expect(hasTrackedDashboardData({ ...EMPTY_PRESENCE, workoutTodayState: 'planned' })).toBe(true);
+    expect(hasTrackedDashboardData({ ...EMPTY_PRESENCE, momentumActiveDays: 1 })).toBe(true);
   });
 });
