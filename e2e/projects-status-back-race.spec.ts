@@ -1,6 +1,7 @@
 import { test, expect, type Page } from './fixtures';
 import { goToTab, planningHubTab } from './helpers/navigation';
 import { clearDatabase } from './helpers/db';
+import { queryRows } from './helpers/dbHarness';
 import { seedSql } from './helpers/seed';
 
 /**
@@ -15,15 +16,14 @@ import { seedSql } from './helpers/seed';
  *
  * The write is delayed DETERMINISTICALLY in the test (no product hook): the
  * page's SQLite worker wrapper holds the `UPDATE projects SET ...` `run`
- * message for DELAY_MS on the main thread, while every read the freshly
- * mounted list issues goes straight through. Pre-fix, the list reads the
- * pre-commit row; post-fix, the list is not mounted until the write resolves.
+ * message on the main thread until the test releases it, while every read the
+ * freshly mounted list issues goes straight through.
  */
 
-const DELAY_MS = 600;
+type StatusWriteWindow = Window & { releaseProjectStatusWrite?: () => void };
 
-/** Delay delivery of the project status UPDATE to the SQLite worker. */
-function delayProjectStatusWrite(delayMs: number): void {
+/** Hold the first project UPDATE until the test releases it. */
+function holdProjectStatusWrite(): void {
   type WorkerMessage = {
     type?: string;
     data?: { source?: unknown; nativeStatementId?: unknown };
@@ -36,6 +36,7 @@ function delayProjectStatusWrite(delayMs: number): void {
   type LoosePostMessage = (this: Worker, message: unknown, options?: unknown) => void;
   const proto = WorkerCtor.prototype as unknown as { postMessage: LoosePostMessage };
   const originalPostMessage = proto.postMessage;
+  let heldWrite = false;
 
   proto.postMessage = function (message: unknown, options?: unknown): void {
     const msg = message as WorkerMessage | undefined;
@@ -48,8 +49,12 @@ function delayProjectStatusWrite(delayMs: number): void {
       statementId !== null &&
       msg?.type === 'run' &&
       (sources.get(statementId) ?? '').startsWith('UPDATE projects SET');
-    if (isProjectStatusWrite) {
-      setTimeout(() => originalPostMessage.call(this, message, options), delayMs);
+    if (isProjectStatusWrite && !heldWrite) {
+      heldWrite = true;
+      (window as StatusWriteWindow).releaseProjectStatusWrite = () => {
+        delete (window as StatusWriteWindow).releaseProjectStatusWrite;
+        originalPostMessage.call(this, message, options);
+      };
       return;
     }
     originalPostMessage.call(this, message, options);
@@ -78,7 +83,7 @@ test.describe('Projects status write vs. back navigation', () => {
   });
 
   test('back arrow during an in-flight completion shows the committed status', async ({ page }) => {
-    await page.addInitScript(delayProjectStatusWrite, DELAY_MS);
+    await page.addInitScript(holdProjectStatusWrite);
     await seedSql(page, seedActiveProjectSql());
     await openProjects(page);
 
@@ -86,9 +91,13 @@ test.describe('Projects status write vs. back navigation', () => {
     await expect(page.getByText('Project', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Complete project' }).click();
     await page.getByRole('button', { name: 'Confirm' }).click();
+    await page.waitForFunction(() => !!(window as StatusWriteWindow).releaseProjectStatusWrite);
     // The confirm panel stays up until the write resolves and the back arrow is
     // never disabled, so this click is exactly the user's "I'm done here" path.
-    await page.getByRole('button', { name: 'Back to projects' }).click();
+    const back = page.getByRole('button', { name: 'Back to projects' });
+    await back.click();
+    await expect(back).toBeVisible();
+    await page.evaluate(() => (window as StatusWriteWindow).releaseProjectStatusWrite?.());
 
     await expect(
       page.getByRole('button', { name: 'Race Project, Completed, 0 percent progress' }),
@@ -96,5 +105,34 @@ test.describe('Projects status write vs. back navigation', () => {
     await expect(
       page.getByRole('button', { name: 'Race Project, Active, 0 percent progress' }),
     ).toHaveCount(0);
+  });
+
+  test('saving a rename during completion preserves the status when returning to the list', async ({
+    page,
+  }) => {
+    await page.addInitScript(holdProjectStatusWrite);
+    await seedSql(page, seedActiveProjectSql());
+    await openProjects(page);
+
+    await page.getByRole('button', { name: 'Race Project, Active, 0 percent progress' }).click();
+    const name = page.getByRole('textbox', { name: /^Project name,/ });
+    await expect(name).toHaveValue('Race Project');
+    await name.fill('Renamed project');
+    await page.getByRole('button', { name: 'Complete project' }).click();
+    await page.getByRole('button', { name: 'Confirm' }).click();
+    await page.waitForFunction(() => !!(window as StatusWriteWindow).releaseProjectStatusWrite);
+    await page.getByRole('button', { name: 'Save Project' }).click();
+    await page.evaluate(() => (window as StatusWriteWindow).releaseProjectStatusWrite?.());
+
+    await expect(
+      page.getByRole('button', { name: 'Renamed project, Completed, 0 percent progress' }),
+    ).toBeVisible();
+    expect(
+      await queryRows(
+        page,
+        `SELECT name, status, completed_at IS NOT NULL AS has_completion
+         FROM projects WHERE id = 'proj_status_back_race'`,
+      ),
+    ).toEqual([{ name: 'Renamed project', status: 'completed', has_completion: 1 }]);
   });
 });

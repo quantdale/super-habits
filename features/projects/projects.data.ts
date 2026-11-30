@@ -4,6 +4,7 @@ import { createId } from '@/lib/id';
 import { inclusiveWindowStartDateKey, nowIso, toDateKey } from '@/lib/time';
 import { buildDayCompletions, habitCreationDateKey } from '@/features/habits/habits.domain';
 import {
+  isTrailingGroupStatus,
   normalizeProjectColor,
   normalizeProjectStatus,
   validateProjectInput,
@@ -227,10 +228,29 @@ export async function reorderProjects(orderedIds: string[]): Promise<void> {
   await runBackupMutation<void>({
     db,
     mutate: async (transactionDb, enqueue) => {
+      // The list's full order can go stale before this transaction starts.
+      const liveOrder = await transactionDb.getAllAsync<Pick<Project, 'id' | 'status'>>(
+        `SELECT id, status FROM projects WHERE deleted_at IS NULL ORDER BY ${PROJECT_ORDER}`,
+      );
+      const statusById = new Map(liveOrder.map(({ id, status }) => [id, status]));
+      if (
+        orderedIds.length !== liveOrder.length ||
+        new Set(orderedIds).size !== liveOrder.length ||
+        orderedIds.some((id, index) => {
+          const status = statusById.get(id);
+          return (
+            status === undefined ||
+            isTrailingGroupStatus(status) !== isTrailingGroupStatus(liveOrder[index].status)
+          );
+        })
+      ) {
+        throw new Error('The project list changed. Review the new order and try again.');
+      }
+
       let changed = false;
       for (let i = 0; i < orderedIds.length; i++) {
         const result = await transactionDb.runAsync(
-          'UPDATE projects SET sort_order = ?, updated_at = ? WHERE id = ?',
+          'UPDATE projects SET sort_order = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL',
           [i + 1, now, orderedIds[i]],
         );
         if (result.changes > 0) {
@@ -337,7 +357,7 @@ export const PROJECT_HABIT_WINDOW_DAYS = 30;
 
 export type ProjectRollup = {
   todos: { total: number; done: number };
-  goals: { count: number; averageProgressPercent: number };
+  goals: { linkedCount: number; count: number; averageProgressPercent: number };
   habits: {
     habitCount: number;
     recentCompletions: number;
@@ -348,6 +368,8 @@ export type ProjectRollup = {
     expectedOccurrences: number;
   };
 };
+
+type RollupGoalRow = { linkedCount: number; count: number; avgProgress: number | null };
 
 type RollupHabitRow = {
   id: string;
@@ -372,6 +394,7 @@ function summarizeHabitOccurrences(
   habitRows: readonly RollupHabitRow[],
   completionRows: readonly RollupCompletionRow[],
   windowStart: string,
+  todayKey: string,
 ): { habitCount: number; completedOccurrences: number; expectedOccurrences: number } {
   const completionsByHabit = new Map<string, RollupCompletionRow[]>();
   for (const row of completionRows) {
@@ -380,7 +403,6 @@ function summarizeHabitOccurrences(
     completionsByHabit.set(row.habit_id, rows);
   }
 
-  const todayKey = toDateKey(new Date(nowIso()));
   let completedOccurrences = 0;
   let expectedOccurrences = 0;
   for (const habit of habitRows) {
@@ -402,6 +424,10 @@ function summarizeHabitOccurrences(
 }
 
 const ROLLUP_HABIT_COLUMNS = `id, project_id, target_per_day, rule_history, created_at, lifecycle_history`;
+// Archived goals remain linked and visible in detail, but are neutral to progress.
+const ROLLUP_GOAL_COLUMNS = `COUNT(*) AS linkedCount,
+  COUNT(CASE WHEN status != 'archived' THEN 1 END) AS count,
+  AVG(CASE WHEN status != 'archived' THEN progress_percent END) AS avgProgress`;
 
 /** In-window completions for the given project's linked habits (one query). */
 async function listRollupCompletions(
@@ -409,14 +435,15 @@ async function listRollupCompletions(
   projectClause: string,
   params: readonly string[],
   windowStart: string,
+  todayKey: string,
 ): Promise<RollupCompletionRow[]> {
   return db.getAllAsync<RollupCompletionRow>(
     `SELECT hc.habit_id, hc.date_key, hc.count
      FROM habit_completions hc
      JOIN habits h ON h.id = hc.habit_id
-     WHERE ${projectClause} AND h.deleted_at IS NULL AND hc.date_key >= ?
+     WHERE ${projectClause} AND h.deleted_at IS NULL AND hc.date_key BETWEEN ? AND ?
        AND hc.count > 0`,
-    [...params, windowStart],
+    [...params, windowStart, todayKey],
   );
 }
 
@@ -430,16 +457,17 @@ export async function getProjectRollup(projectId: string): Promise<ProjectRollup
   const db = await getDatabase();
   // Inclusive local-calendar window (see `inclusiveWindowStartDateKey`): a DST
   // boundary inside it cannot add or drop a day.
-  const windowStart = inclusiveWindowStartDateKey(PROJECT_HABIT_WINDOW_DAYS, new Date(nowIso()));
+  const reference = new Date(nowIso());
+  const windowStart = inclusiveWindowStartDateKey(PROJECT_HABIT_WINDOW_DAYS, reference);
+  const todayKey = toDateKey(reference);
 
   const todoRow = await db.getFirstAsync<{ total: number; done: number }>(
     `SELECT COUNT(*) AS total, COALESCE(SUM(completed), 0) AS done
      FROM todos WHERE project_id = ? AND deleted_at IS NULL`,
     [projectId],
   );
-  const goalRow = await db.getFirstAsync<{ count: number; avgProgress: number | null }>(
-    `SELECT COUNT(*) AS count, AVG(progress_percent) AS avgProgress
-     FROM goals WHERE project_id = ? AND deleted_at IS NULL AND status != 'archived'`,
+  const goalRow = await db.getFirstAsync<RollupGoalRow>(
+    `SELECT ${ROLLUP_GOAL_COLUMNS} FROM goals WHERE project_id = ? AND deleted_at IS NULL`,
     [projectId],
   );
   const habitRows = await db.getAllAsync<RollupHabitRow>(
@@ -451,12 +479,14 @@ export async function getProjectRollup(projectId: string): Promise<ProjectRollup
     'h.project_id = ?',
     [projectId],
     windowStart,
+    todayKey,
   );
-  const habitSummary = summarizeHabitOccurrences(habitRows, completionRows, windowStart);
+  const habitSummary = summarizeHabitOccurrences(habitRows, completionRows, windowStart, todayKey);
 
   return {
     todos: { total: todoRow?.total ?? 0, done: todoRow?.done ?? 0 },
     goals: {
+      linkedCount: goalRow?.linkedCount ?? 0,
       count: goalRow?.count ?? 0,
       averageProgressPercent: goalRow?.avgProgress ?? 0,
     },
@@ -479,20 +509,18 @@ export async function listProjectRollups(): Promise<Record<string, ProjectRollup
   const db = await getDatabase();
   // Inclusive local-calendar window (see `inclusiveWindowStartDateKey`): a DST
   // boundary inside it cannot add or drop a day.
-  const windowStart = inclusiveWindowStartDateKey(PROJECT_HABIT_WINDOW_DAYS, new Date(nowIso()));
+  const reference = new Date(nowIso());
+  const windowStart = inclusiveWindowStartDateKey(PROJECT_HABIT_WINDOW_DAYS, reference);
+  const todayKey = toDateKey(reference);
 
   const todoRows = await db.getAllAsync<{ project_id: string; total: number; done: number }>(
     `SELECT project_id, COUNT(*) AS total, COALESCE(SUM(completed), 0) AS done
      FROM todos WHERE deleted_at IS NULL AND project_id IS NOT NULL
      GROUP BY project_id`,
   );
-  const goalRows = await db.getAllAsync<{
-    project_id: string;
-    count: number;
-    avgProgress: number | null;
-  }>(
-    `SELECT project_id, COUNT(*) AS count, AVG(progress_percent) AS avgProgress
-     FROM goals WHERE deleted_at IS NULL AND project_id IS NOT NULL AND status != 'archived'
+  const goalRows = await db.getAllAsync<RollupGoalRow & { project_id: string }>(
+    `SELECT project_id, ${ROLLUP_GOAL_COLUMNS}
+     FROM goals WHERE deleted_at IS NULL AND project_id IS NOT NULL
      GROUP BY project_id`,
   );
   // Schedule-aware habit inputs: one query for every project-linked habit and
@@ -506,6 +534,7 @@ export async function listProjectRollups(): Promise<Record<string, ProjectRollup
     'h.project_id IS NOT NULL',
     [],
     windowStart,
+    todayKey,
   );
 
   const habitsByProject = new Map<string, RollupHabitRow[]>();
@@ -529,7 +558,7 @@ export async function listProjectRollups(): Promise<Record<string, ProjectRollup
     if (!rollups[id]) {
       rollups[id] = {
         todos: { total: 0, done: 0 },
-        goals: { count: 0, averageProgressPercent: 0 },
+        goals: { linkedCount: 0, count: 0, averageProgressPercent: 0 },
         habits: {
           habitCount: 0,
           recentCompletions: 0,
@@ -548,11 +577,15 @@ export async function listProjectRollups(): Promise<Record<string, ProjectRollup
   }
   for (const r of goalRows) {
     if (!r.project_id) continue;
-    ensure(r.project_id).goals = { count: r.count, averageProgressPercent: r.avgProgress ?? 0 };
+    ensure(r.project_id).goals = {
+      linkedCount: r.linkedCount,
+      count: r.count,
+      averageProgressPercent: r.avgProgress ?? 0,
+    };
   }
   for (const [projectId, habits] of habitsByProject) {
     const completions = completionsByProject.get(projectId) ?? [];
-    const summary = summarizeHabitOccurrences(habits, completions, windowStart);
+    const summary = summarizeHabitOccurrences(habits, completions, windowStart, todayKey);
     ensure(projectId).habits = {
       habitCount: summary.habitCount,
       recentCompletions: completions.length,
