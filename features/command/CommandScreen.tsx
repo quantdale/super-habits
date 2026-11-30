@@ -27,7 +27,6 @@ import type {
   CommandExecutionResult,
   CommandParseObservation,
   DraftAiAction,
-  DraftMissingField,
   ParseCommandResult,
 } from './types';
 import { AI_ASK_EXPERIMENT_ENABLED, COMMAND_EXPERIMENT_ENABLED } from './types';
@@ -46,6 +45,11 @@ import {
   dropClaimedExecutionTokenOnEdit,
   type CommandReview,
 } from './command.review';
+import {
+  getInlineRequiredMissingFields,
+  isFieldStillMissing,
+  updateV2DraftField,
+} from './commandDraftEditor';
 
 type CommandScreenProps = {
   launchContext?: CommandCenterLaunchContext | null;
@@ -56,168 +60,6 @@ type CommandScreenProps = {
 
 function cloneDraft(draft: DraftAiAction): DraftAiAction {
   return { ...draft, fields: { ...draft.fields } } as DraftAiAction;
-}
-
-function getInlineRequiredMissingFields(draft: DraftAiAction): DraftMissingField[] {
-  switch (draft.kind) {
-    case 'create_todo':
-      return draft.fields.title?.trim()
-        ? []
-        : [{ field: 'title', message: 'Add the task title before saving.' }];
-    case 'create_habit':
-      return draft.fields.name?.trim()
-        ? []
-        : [{ field: 'name', message: 'Add the habit name before saving.' }];
-    case 'complete_todo':
-      return draft.fields.todoTitle?.trim()
-        ? []
-        : [{ field: 'todoTitle', message: 'Add the Todo title before completing.' }];
-    case 'log_habit':
-      return draft.fields.habitName?.trim()
-        ? []
-        : [{ field: 'habitName', message: 'Add the Habit name before logging.' }];
-    case 'log_calorie_entry':
-      return [
-        ...(draft.fields.foodName?.trim()
-          ? []
-          : [{ field: 'foodName', message: 'Add the food name before logging.' }]),
-        ...(draft.fields.calories == null
-          ? [{ field: 'calories', message: 'Add calories before logging.' }]
-          : []),
-      ];
-    case 'log_workout_routine':
-      return draft.fields.routineName?.trim()
-        ? []
-        : [{ field: 'routineName', message: 'Add the routine name before logging.' }];
-    case 'start_focus_session':
-      return draft.fields.durationMinutes != null
-        ? []
-        : [{ field: 'durationMinutes', message: 'Add the focus duration before starting.' }];
-    case 'create_project':
-      return draft.fields.name?.trim()
-        ? []
-        : [{ field: 'name', message: 'Add the project name before saving.' }];
-    case 'update_goal_progress':
-      return [
-        ...(draft.fields.goalTitle?.trim()
-          ? []
-          : [{ field: 'goalTitle', message: 'Add the goal title before saving.' }]),
-        ...(draft.fields.percent == null
-          ? [{ field: 'percent', message: 'Add the progress percent before saving.' }]
-          : []),
-      ];
-    case 'add_todo_to_daily_plan':
-      return draft.fields.todoTitle?.trim()
-        ? []
-        : [{ field: 'todoTitle', message: 'Add the Todo title before saving.' }];
-  }
-}
-
-function isFieldStillMissing(draft: DraftAiAction, field: string): boolean {
-  switch (draft.kind) {
-    case 'create_todo':
-      return field === 'title' && !draft.fields.title?.trim();
-    case 'create_habit':
-      return field === 'name' && !draft.fields.name?.trim();
-    case 'complete_todo':
-      return field === 'todoTitle' && !draft.fields.todoTitle?.trim();
-    case 'log_habit':
-      return field === 'habitName' && !draft.fields.habitName?.trim();
-    case 'log_calorie_entry':
-      return (
-        (field === 'foodName' && !draft.fields.foodName?.trim()) ||
-        (field === 'calories' && draft.fields.calories == null)
-      );
-    case 'log_workout_routine':
-      return field === 'routineName' && !draft.fields.routineName?.trim();
-    case 'start_focus_session':
-      return field === 'durationMinutes' && draft.fields.durationMinutes == null;
-    case 'create_project':
-      return field === 'name' && !draft.fields.name?.trim();
-    case 'update_goal_progress':
-      return (
-        (field === 'goalTitle' && !draft.fields.goalTitle?.trim()) ||
-        (field === 'percent' && draft.fields.percent == null)
-      );
-    case 'add_todo_to_daily_plan':
-      return field === 'todoTitle' && !draft.fields.todoTitle?.trim();
-  }
-}
-
-function parseOptionalNumber(value: string): number | null {
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? Number(trimmed) : null;
-}
-
-function updateV2DraftField(draft: DraftAiAction, field: string, value: string): DraftAiAction {
-  switch (draft.kind) {
-    case 'complete_todo':
-      return field === 'todoTitle'
-        ? { ...draft, fields: { ...draft.fields, todoTitle: value } }
-        : draft;
-    case 'log_habit':
-      return field === 'habitName'
-        ? { ...draft, fields: { ...draft.fields, habitName: value } }
-        : draft;
-    case 'log_calorie_entry':
-      if (field === 'foodName') {
-        return { ...draft, fields: { ...draft.fields, foodName: value } };
-      }
-      if (field === 'consumedOn') {
-        return {
-          ...draft,
-          fields: { ...draft.fields, consumedOn: value.trim().length > 0 ? value.trim() : null },
-        };
-      }
-      if (['calories', 'protein', 'carbs', 'fats', 'fiber'].includes(field)) {
-        return {
-          ...draft,
-          fields: { ...draft.fields, [field]: parseOptionalNumber(value) },
-        };
-      }
-      return field === 'mealType'
-        ? {
-            ...draft,
-            fields: {
-              ...draft.fields,
-              mealType: value as typeof draft.fields.mealType,
-            },
-          }
-        : draft;
-    case 'log_workout_routine':
-      return field === 'routineName'
-        ? { ...draft, fields: { ...draft.fields, routineName: value } }
-        : draft;
-    case 'start_focus_session':
-      return field === 'durationMinutes'
-        ? { ...draft, fields: { ...draft.fields, durationMinutes: parseOptionalNumber(value) } }
-        : draft;
-    case 'create_project':
-      if (field === 'name') {
-        return { ...draft, fields: { ...draft.fields, name: value } };
-      }
-      if (field === 'targetDate') {
-        return {
-          ...draft,
-          fields: { ...draft.fields, targetDate: value.trim().length > 0 ? value.trim() : null },
-        };
-      }
-      return draft;
-    case 'update_goal_progress':
-      if (field === 'goalTitle') {
-        return { ...draft, fields: { ...draft.fields, goalTitle: value } };
-      }
-      return field === 'percent'
-        ? { ...draft, fields: { ...draft.fields, percent: parseOptionalNumber(value) } }
-        : draft;
-    case 'add_todo_to_daily_plan':
-      return field === 'todoTitle'
-        ? { ...draft, fields: { ...draft.fields, todoTitle: value } }
-        : draft;
-    case 'create_todo':
-    case 'create_habit':
-      return draft;
-  }
 }
 
 export function CommandScreen({
