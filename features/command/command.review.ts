@@ -450,12 +450,12 @@ function resolutionReview(
     missingFields?: DraftMissingField[];
   },
 ): CommandReview {
+  // A branch that recomputes its blocking fields REPLACES the draft's carried
+  // ones (a workout review must drop a `fields` error the user already fixed).
   // `reviewDay` is recomputed by every review from its own stamp; carrying a
-  // previous review's refusal here would keep the command refused forever.
-  const baseMissing = uniqueMissingFields([
-    ...draft.missingFields.filter((missing) => missing.field !== 'reviewDay'),
-    ...(input.missingFields ?? []),
-  ]);
+  // previous review's refusal would keep the command refused forever.
+  const baseMissing =
+    input.missingFields ?? draft.missingFields.filter((missing) => missing.field !== 'reviewDay');
   if (!resolution) {
     return makeReview(draft, { ...input, status: 'needs_input', missingFields: baseMissing });
   }
@@ -790,7 +790,10 @@ export async function prepareCommandReview(
       reviewedDateKey: todayDateKey,
       // A plan add with no `dateKey` typed targeted "today" as previewed; the
       // same click after midnight would land on tomorrow's plan.
-      missingFields: staleDayMissingField(draft, todayDateKey),
+      missingFields: [
+        ...draft.missingFields.filter((missing) => missing.field !== 'reviewDay'),
+        ...staleDayMissingField(draft, todayDateKey),
+      ],
       title: 'Add Todo to Daily Plan',
       subtitle: 'The plan remains unchanged until confirmation.',
       rows: [
