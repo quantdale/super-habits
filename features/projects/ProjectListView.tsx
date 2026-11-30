@@ -70,7 +70,7 @@ export function ProjectListView({ onOpenProject }: ProjectListViewProps) {
           progressPercent: progress?.percent ?? 0,
           linkedCounts: {
             todos: r?.todos.total ?? 0,
-            goals: r?.goals.count ?? 0,
+            goals: r?.goals.linkedCount ?? 0,
             habits: r?.habits.habitCount ?? 0,
           },
         };

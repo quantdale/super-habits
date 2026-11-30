@@ -453,6 +453,27 @@ test.describe('Projects and Goals lifecycle', () => {
     await expect(page.getByText('No projects yet')).toBeVisible({ timeout: 20_000 });
   });
 
+  test('project summary counts an archived goal that still appears in linked work', async ({
+    page,
+  }) => {
+    const now = '2026-01-01T00:00:00.000Z';
+    await seedSql(
+      page,
+      `INSERT INTO projects (id, name, color, status, sort_order, created_at, updated_at)
+       VALUES ('proj_archived_goal', 'Retained work', '#3B82F6', 'active', 1, '${now}', '${now}');
+       INSERT INTO goals (id, project_id, title, horizon, status, progress_percent, created_at, updated_at)
+       VALUES ('goal_archived', 'proj_archived_goal', 'Archived objective', 'month', 'archived', 60, '${now}', '${now}');`,
+    );
+    await goToTab(page, 'overview');
+    await openHubView(page, 'Projects');
+    const row = projectRow(page, 'Retained work', 'Active', 0);
+    await row.click();
+    await page.getByRole('button', { name: 'Manage project associations' }).click();
+    await expect(page.getByText('Archived objective', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Back to projects' }).click();
+    await expect(row).toHaveText(/0 tasks · 0 habits · 1 goals/);
+  });
+
   test('goal create validates its title, rejects out-of-range typed progress, clamps at 100%, links a project, and survives reload', async ({
     page,
   }) => {

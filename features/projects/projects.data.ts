@@ -357,7 +357,7 @@ export const PROJECT_HABIT_WINDOW_DAYS = 30;
 
 export type ProjectRollup = {
   todos: { total: number; done: number };
-  goals: { count: number; averageProgressPercent: number };
+  goals: { linkedCount: number; count: number; averageProgressPercent: number };
   habits: {
     habitCount: number;
     recentCompletions: number;
@@ -368,6 +368,8 @@ export type ProjectRollup = {
     expectedOccurrences: number;
   };
 };
+
+type RollupGoalRow = { linkedCount: number; count: number; avgProgress: number | null };
 
 type RollupHabitRow = {
   id: string;
@@ -422,6 +424,10 @@ function summarizeHabitOccurrences(
 }
 
 const ROLLUP_HABIT_COLUMNS = `id, project_id, target_per_day, rule_history, created_at, lifecycle_history`;
+// Archived goals remain linked and visible in detail, but are neutral to progress.
+const ROLLUP_GOAL_COLUMNS = `COUNT(*) AS linkedCount,
+  COUNT(CASE WHEN status != 'archived' THEN 1 END) AS count,
+  AVG(CASE WHEN status != 'archived' THEN progress_percent END) AS avgProgress`;
 
 /** In-window completions for the given project's linked habits (one query). */
 async function listRollupCompletions(
@@ -460,9 +466,8 @@ export async function getProjectRollup(projectId: string): Promise<ProjectRollup
      FROM todos WHERE project_id = ? AND deleted_at IS NULL`,
     [projectId],
   );
-  const goalRow = await db.getFirstAsync<{ count: number; avgProgress: number | null }>(
-    `SELECT COUNT(*) AS count, AVG(progress_percent) AS avgProgress
-     FROM goals WHERE project_id = ? AND deleted_at IS NULL AND status != 'archived'`,
+  const goalRow = await db.getFirstAsync<RollupGoalRow>(
+    `SELECT ${ROLLUP_GOAL_COLUMNS} FROM goals WHERE project_id = ? AND deleted_at IS NULL`,
     [projectId],
   );
   const habitRows = await db.getAllAsync<RollupHabitRow>(
@@ -481,6 +486,7 @@ export async function getProjectRollup(projectId: string): Promise<ProjectRollup
   return {
     todos: { total: todoRow?.total ?? 0, done: todoRow?.done ?? 0 },
     goals: {
+      linkedCount: goalRow?.linkedCount ?? 0,
       count: goalRow?.count ?? 0,
       averageProgressPercent: goalRow?.avgProgress ?? 0,
     },
@@ -512,13 +518,9 @@ export async function listProjectRollups(): Promise<Record<string, ProjectRollup
      FROM todos WHERE deleted_at IS NULL AND project_id IS NOT NULL
      GROUP BY project_id`,
   );
-  const goalRows = await db.getAllAsync<{
-    project_id: string;
-    count: number;
-    avgProgress: number | null;
-  }>(
-    `SELECT project_id, COUNT(*) AS count, AVG(progress_percent) AS avgProgress
-     FROM goals WHERE deleted_at IS NULL AND project_id IS NOT NULL AND status != 'archived'
+  const goalRows = await db.getAllAsync<RollupGoalRow & { project_id: string }>(
+    `SELECT project_id, ${ROLLUP_GOAL_COLUMNS}
+     FROM goals WHERE deleted_at IS NULL AND project_id IS NOT NULL
      GROUP BY project_id`,
   );
   // Schedule-aware habit inputs: one query for every project-linked habit and
@@ -556,7 +558,7 @@ export async function listProjectRollups(): Promise<Record<string, ProjectRollup
     if (!rollups[id]) {
       rollups[id] = {
         todos: { total: 0, done: 0 },
-        goals: { count: 0, averageProgressPercent: 0 },
+        goals: { linkedCount: 0, count: 0, averageProgressPercent: 0 },
         habits: {
           habitCount: 0,
           recentCompletions: 0,
@@ -575,7 +577,11 @@ export async function listProjectRollups(): Promise<Record<string, ProjectRollup
   }
   for (const r of goalRows) {
     if (!r.project_id) continue;
-    ensure(r.project_id).goals = { count: r.count, averageProgressPercent: r.avgProgress ?? 0 };
+    ensure(r.project_id).goals = {
+      linkedCount: r.linkedCount,
+      count: r.count,
+      averageProgressPercent: r.avgProgress ?? 0,
+    };
   }
   for (const [projectId, habits] of habitsByProject) {
     const completions = completionsByProject.get(projectId) ?? [];
