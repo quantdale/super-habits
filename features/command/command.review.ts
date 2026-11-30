@@ -11,6 +11,7 @@ import { listTodos } from '@/features/todos/todos.data';
 import { isActiveHabit } from '@/features/overview/overview.domain';
 import { createId } from '@/lib/id';
 import { timestampToLocalDateKey, toDateKey } from '@/lib/time';
+import { COMMAND_PROJECT_COLOR_HEX, committableColorLabels } from './command.v2.domain';
 import { isValidCommandDateKey, validateCommandDraftFields } from './command.validation';
 import {
   resolutionMessage,
@@ -308,14 +309,29 @@ function prepareCreateReview(draft: DraftAiAction, todayDateKey: string): Comman
   }
 
   if (draft.kind === 'create_project') {
+    // Preview/commit divergence guard: the executor resolves the color through
+    // `COMMAND_PROJECT_COLOR_HEX` and `normalizeProjectColor` then writes the
+    // palette default for anything it cannot map. Previewing the raw draft
+    // word ("navy") therefore promised a color the row never received. An
+    // unmappable color is a needs_input correction, not a silent substitution.
+    const colorLabel = draft.fields.color?.trim() ?? null;
+    const colorKey = colorLabel?.toLowerCase() ?? null;
+    const colorMissing =
+      colorKey !== null && !(colorKey in COMMAND_PROJECT_COLOR_HEX)
+        ? fieldMissing('color', `Choose a supported Project color (${committableColorLabels()}).`)
+        : null;
+    const projectMissing = colorMissing ? [...missingFields, colorMissing] : missingFields;
     return makeReview(draft, {
-      status: missingFields.length > 0 ? 'needs_input' : 'ready',
-      missingFields,
+      status: projectMissing.length > 0 ? 'needs_input' : 'ready',
+      missingFields: projectMissing,
       title: 'Create Project',
       subtitle: 'Nothing has been saved yet.',
       rows: [
         { label: 'Project', value: draft.fields.name?.trim() || 'Needs a name' },
-        { label: 'Color', value: draft.fields.color ?? 'Default' },
+        {
+          label: 'Color',
+          value: colorMissing ? 'Needs a supported color' : (colorLabel ?? 'Default'),
+        },
         { label: 'Target date', value: draft.fields.targetDate ?? 'No target date' },
       ],
       sideEffect: null,

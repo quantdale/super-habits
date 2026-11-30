@@ -58,6 +58,14 @@ export const COMMAND_PROJECT_COLOR_HEX: Record<string, string> = {
 };
 
 const COMMAND_PROJECT_COLOR_NAMES = Object.keys(COMMAND_PROJECT_COLOR_HEX).join('|');
+
+/**
+ * Human-readable list of the colors a command can commit, shared by the review
+ * surface so its refusal names the same vocabulary the executor resolves.
+ */
+export function committableColorLabels(): string {
+  return Object.keys(COMMAND_PROJECT_COLOR_HEX).join(', ');
+}
 /**
  * A color is only a color when the sentence marks it as one: "in blue",
  * "with emerald", "blue color". A bare color word belongs to the project NAME
