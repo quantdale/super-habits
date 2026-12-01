@@ -20,6 +20,12 @@ import {
   savePortableFileOnWeb,
 } from '@/core/portable/portableFileIo';
 import type { PortableBackupFile, PortableImportPreview } from '@/core/portable/portable.types';
+import {
+  describeLastPortableExport,
+  readLastPortableExportAt,
+  recordPortableExport,
+} from '@/core/portable/portableExportHistory';
+import { nowIso } from '@/lib/time';
 import { inspectLocalAccountDataState } from '@/core/auth/account.data';
 import { isDeviceEmptyForRestore } from '@/core/backup/backupRestore';
 import { ScreenSection } from '@/core/ui/ScreenSection';
@@ -39,6 +45,7 @@ export function SettingsPortableSection({ onRestored }: { onRestored: () => void
   const [pendingFile, setPendingFile] = useState<PortableBackupFile | null>(null);
   const [selectedFileName, setSelectedFileName] = useState<string | null>(null);
   const [deviceEmpty, setDeviceEmpty] = useState<boolean | null>(null);
+  const [lastExportAt, setLastExportAt] = useState<string | null>(null);
   const webFileInputRef = useRef<HTMLInputElement>(null);
 
   // Portable import is the OFFLINE path: its eligibility is the semantic
@@ -59,6 +66,17 @@ export function SettingsPortableSection({ onRestored }: { onRestored: () => void
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void readLastPortableExportAt().then((at) => {
+      if (!cancelled) setLastExportAt(at);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const lastExport = describeLastPortableExport(lastExportAt, new Date(nowIso()));
 
   // While the emptiness probe is loading, allow the attempt: the pipeline
   // re-checks before any write.
@@ -84,6 +102,9 @@ export function SettingsPortableSection({ onRestored }: { onRestored: () => void
           `Backup exported: ${result.fileName} (${(result.byteLength / 1024).toFixed(1)} KB).`,
         );
       }
+      const exportedAt = nowIso();
+      setLastExportAt(exportedAt);
+      await recordPortableExport(exportedAt);
     } catch (exportError) {
       setError(
         exportError instanceof Error
@@ -270,7 +291,17 @@ export function SettingsPortableSection({ onRestored }: { onRestored: () => void
             disabled={importDisabled}
             variant="ghost"
           />
-          {!deviceEmpty ? (
+          {lastExport ? (
+            <Text
+              variant="caption"
+              testID="portable-last-export"
+              tone={lastExport.stale ? undefined : 'muted'}
+              style={lastExport.stale ? { color: tokens.warningText } : undefined}
+            >
+              {lastExport.text}
+            </Text>
+          ) : null}
+          {deviceEmpty === false ? (
             <Text variant="caption" tone="muted">
               Import is available only on an empty device. This device contains local data, so
               portable import is paused here.
