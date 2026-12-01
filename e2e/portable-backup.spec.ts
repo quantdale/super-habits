@@ -121,6 +121,42 @@ test.describe('Portable data export & import', () => {
     expect(text).not.toContain('sync_outbox');
   });
 
+  test('Settings shows how old the last export is, across a reload, and flags a stale one', async ({
+    page,
+  }) => {
+    await addTodoViaUi(page, 'Export age todo');
+    await openSettingsScreen(page);
+    await dismissStartupRestorePromptIfPresent(page);
+    const lastExport = page.getByTestId('portable-last-export');
+    // No export yet: no age line, and the populated-device note is shown.
+    await expect(lastExport).toHaveCount(0);
+    await expect(page.getByText(/portable import is paused here/)).toBeVisible();
+
+    await exportPortableFile(page);
+    await expect(lastExport).toHaveText('Last export from this device: today.');
+
+    // The hint is device-local (AsyncStorage → localStorage on web) and survives a reload.
+    await page.reload();
+    await page.waitForLoadState('load');
+    await openSettingsScreen(page);
+    await dismissStartupRestorePromptIfPresent(page);
+    await expect(lastExport).toHaveText('Last export from this device: today.');
+
+    // An old export asks for a fresh copy.
+    await page.evaluate(() => {
+      const old = new Date();
+      old.setDate(old.getDate() - 20);
+      localStorage.setItem('superhabits.portable.lastExportAt', old.toISOString());
+    });
+    await page.reload();
+    await page.waitForLoadState('load');
+    await openSettingsScreen(page);
+    await dismissStartupRestorePromptIfPresent(page);
+    await expect(lastExport).toHaveText(
+      'Last export from this device: 20 days ago. Export a fresh copy so recent changes are not lost.',
+    );
+  });
+
   test('exports a large-enough representative file from many history rows', async ({ page }) => {
     // Seed 500 calorie entries directly (fast, deterministic).
     const values: string[] = [];
