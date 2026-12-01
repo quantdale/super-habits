@@ -160,7 +160,8 @@
       "brace-expansion": "1.1.21"
     },
     "node-forge": "$node-forge",
-    "zod": "^4.6.6"
+    "zod": "^4.6.6",
+    "cross-spawn": "^7.1.2"
   },
   "simple-git-hooks": {
     "pre-commit": "npx lint-staged --no-stash"
