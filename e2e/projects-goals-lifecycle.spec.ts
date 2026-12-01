@@ -583,6 +583,9 @@ test.describe('Projects and Goals lifecycle', () => {
     // Edit the title and exercise the manual controls at the floor: -10 from 30
     // lands on 0 and never goes negative.
     await goalRow(page, 'Read more', 'Active', 30).click();
+    // The editor shows the stored row before it accepts input; filling a field
+    // that the async read later re-hydrates used to save "Read moreRead 12 books".
+    await expect(page.getByPlaceholder('Goal title')).toHaveValue('Read more');
     await page.getByPlaceholder('Goal title').fill('Read 12 books');
     for (let press = 0; press < 3; press += 1) {
       await page.getByRole('button', { name: '-10', exact: true }).click();
