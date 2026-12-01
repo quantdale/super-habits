@@ -340,6 +340,20 @@ export class AccountCoordinator {
           this.remoteUnreachable = false;
           return;
         }
+        // Local content may have changed since boot. Apply the same
+        // eligibility rule bootstrap uses so a recheck never claims a
+        // dataset that is no longer replaceable for a new anonymous owner.
+        const decision = decideAccountState({
+          configured: true,
+          remoteEnabled: true,
+          local: await this.inspect(),
+          auth,
+          importOriginOwnerFingerprint: await this.readPortableImportOriginFingerprint(),
+        });
+        if (!decision.shouldCreateAnonymous) {
+          this.remoteUnreachable = false;
+          return;
+        }
         await this.attemptAnonymousSession();
       })().finally(() => {
         this.remoteRecheck = null;

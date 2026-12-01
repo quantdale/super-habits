@@ -1482,6 +1482,28 @@ describe('AccountCoordinator remote reachability (Settings degraded mode)', () =
     expect(ensureAnonymousSession).toHaveBeenCalledTimes(1);
   });
 
+  it('does not create an anonymous owner on recheck once the device holds local content', async () => {
+    const activeRows: Record<string, number> = {};
+    const database = fakeDatabase({ activeRows });
+    const currentAuth = { value: auth() };
+    let online = false;
+    const ensureAnonymousSession = vi.fn(async () => {
+      if (!online) throw new TypeError('Failed to fetch');
+    });
+    const coordinator = coordinatorFor(database, currentAuth, { ensureAnonymousSession });
+
+    await expect(coordinator.bootstrap()).resolves.toMatchObject({ remoteUnreachable: true });
+    expect(ensureAnonymousSession).toHaveBeenCalledTimes(1);
+
+    // The user creates local content while offline, then the service returns.
+    activeRows.todos = 1;
+    online = true;
+    const state = await coordinator.refresh();
+    expect(ensureAnonymousSession).toHaveBeenCalledTimes(1);
+    expect(state.remoteUnreachable).toBe(false);
+    expect(database.meta.has('account.owner_user_id')).toBe(false);
+  });
+
   it('keeps email recovery usable when anonymous sign-in is disabled on a healthy backend', async () => {
     const database = fakeDatabase();
     const currentAuth = { value: auth() };
