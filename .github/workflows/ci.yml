@@ -164,7 +164,7 @@ jobs:
     # fragility this separation removes.
     #
     # Lanes (see simulation/matrix.ts):
-    #   - PR: journeys@pr (chromium feature suite + @p0 journey subset) and
+    #   - PR: journeys@pr (chromium feature suite + the full journeys project) and
     #     scenarios-pr (deterministic scenario subset, gates, ≤ 10 min budget).
     #   - main: journeys@main (full suite incl. full journeys + simulation
     #     self-test), scenarios-main (full deterministic library), dist-sync.
@@ -261,15 +261,19 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-      - name: Run P0 journey subset (lane journeys@pr — @p0, J1, J2a, J2b)
-        id: playwright-p0
+      - name: Run journeys (lane journeys@pr — full journeys project)
+        # Was the @p0 subset only (~1 min). The rest of the journeys add about
+        # 5 min of a ~1h10 job, and running them only on main let #308 merge
+        # green and turn main red (P6 expected the cloud card that local-only
+        # removed). journeys-sync (@sync against dist-sync/) stays nightly.
+        id: playwright-journeys
         if: github.event_name == 'pull_request'
-        run: npm run e2e:journeys:p0
+        run: npm run e2e:journeys
         env:
           TZ: Asia/Manila
 
-      - name: Retry-report gate — P0 journey subset (strict assertions must not depend on a retry)
-        if: always() && steps.playwright-p0.outcome != 'skipped'
+      - name: Retry-report gate — journeys (strict assertions must not depend on a retry)
+        if: always() && steps.playwright-journeys.outcome != 'skipped'
         run: node scripts/e2e-retry-report.mjs
 
       - name: Validate simulation model + lane matrix (lane scenarios-pr)

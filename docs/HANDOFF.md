@@ -79,9 +79,9 @@ weekday schedule, workflow_dispatch). Jobs:
   with `TZ=Asia/Manila`; `node scripts/audit-runtime-deps.mjs` (fails on a new
   high/critical production advisory that is not in the dated allowlist;
   moderates are report-only).
-- **e2e** — about 1h05–1h25. PR lane is a subset (feature E2E, visual@pr, P0
+- **e2e** — about 1h05–1h25. PR lane is a subset (feature E2E, visual@pr, all
   journeys, simulation validate, dist-sync build). The `main` push lane runs
-  the fuller suite, including full journeys and simulation. Do not weaken
+  the fuller suite, including the simulation self-test and scenario library. Do not weaken
   tests, thresholds, or retry-report gates. Visual goldens only from reviewed
   CI artifacts (`npm run visual:update` is local-only and not how CI baselines
   are refreshed).
@@ -171,18 +171,16 @@ These branches are snapshots of interrupted work. They are **not merge-ready**.
 Do not open a PR until they are rebased, finished, and reviewed.
 
 - `wip/local-only-mode` is superseded by #308; ignore it.
-- [`wip/web-console-warnings`](https://github.com/quantdale/super-habits/tree/wip/web-console-warnings)
-  at `d65c6ec2eec49ecd6a4500b0d48d3e744ba474ef`. Also from `ca7756eb`. Contains
-  only `e2e/web-console-warnings.spec.ts` (asserts a clean web boot has no
-  expo-notifications / `useNativeDriver` warnings). There is no product fix
-  yet; the spec would fail on current `main`.
+- `wip/web-console-warnings` (`d65c6ec2`) is superseded by
+  [#311](https://github.com/quantdale/super-habits/pull/311), which carries its
+  spec plus the product fix; ignore it.
 
 ## Remaining production-readiness items
 
 From the 2026-12-01 audit (base was then `3c1fd6bf`). Ranked:
 
 1. **[OWNER, decided]** Supabase paused — ship local-only rather than unpause.
-   Implementation is the unfinished WIP above, not on `main` yet.
+   Shipped in #308 (see above).
 2. **[SHIPPED #304]** Per-section / overlay error isolation, so one surface
    crash does not take down Settings and portable export.
 3. **[OWNER, open]** No production error telemetry. Choosing a vendor requires
@@ -199,8 +197,10 @@ From the 2026-12-01 audit (base was then `3c1fd6bf`). Ranked:
 false`) as required. That hold was deliberately lifted in #133, so the
    script cannot currently report a clean verdict. Do not weaken the check
    silently; the owner must state the intended policy first.
-7. **[CODE, unfinished]** Web console warnings (expo-notifications push-token
-   listener and `useNativeDriver` on web). Spec-only WIP above.
+7. **[CODE]** Web console warnings (expo-notifications push-token listener and
+   `useNativeDriver` on web): fixed in
+   [#311](https://github.com/quantdale/super-habits/pull/311) with
+   `e2e/web-console-warnings.spec.ts`.
 8. **[PROCESS]** E2E CI length caps merge throughput.
 
 `npm run release:readiness` is therefore still BLOCKED on owner markers and
