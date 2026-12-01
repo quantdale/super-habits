@@ -1,4 +1,4 @@
-import * as Notifications from 'expo-notifications';
+import * as Notifications from '@/lib/expoNotifications';
 import { Platform } from 'react-native';
 import type {
   NotificationRequest,

@@ -14,6 +14,7 @@ import { SECTION_COLORS, SECTION_HUES } from '@/constants/sectionColors';
 import { toDateKey } from '@/lib/time';
 import { buildTodoRowMeta, type TodoRowMetaTone } from './todos.domain';
 import type { Todo } from './types';
+import { USE_NATIVE_DRIVER } from '@/core/ui/nativeDriver';
 
 type Props = {
   todo: Todo;
@@ -81,7 +82,11 @@ function TodoCheckControl({
       scale.setValue(toValue);
       return;
     }
-    Animated.spring(scale, { toValue, useNativeDriver: true, ...springs.press }).start();
+    Animated.spring(scale, {
+      toValue,
+      useNativeDriver: USE_NATIVE_DRIVER,
+      ...springs.press,
+    }).start();
   };
 
   const handlePress = () => {
@@ -229,7 +234,7 @@ export const TodoItem = memo(function TodoItem({
     Animated.timing(settleOpacity, {
       toValue: 1,
       duration: settleDuration,
-      useNativeDriver: true,
+      useNativeDriver: USE_NATIVE_DRIVER,
     }).start();
   }, [done, reducedMotion, settleDuration, settleOpacity]);
 
