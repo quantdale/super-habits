@@ -19,6 +19,7 @@ import { ScreenSection } from '@/core/ui/ScreenSection';
 import { TextField } from '@/core/ui/TextField';
 import { ValidationError } from '@/core/ui/ValidationError';
 import type { OutboxSummary, SettingsStatusTone } from './settingsShared';
+import { describeRemoteAccountAvailability } from './settingsRemoteUnavailable';
 
 const BACKUP_ACCENT = '#0f766e';
 
@@ -562,6 +563,11 @@ function SettingsAccountCard({
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(() => Date.now());
 
+  // Same state that paints the "Remote unavailable" badge: an unreachable
+  // backend must not present account actions that cannot reach it.
+  const remoteAvailability = describeRemoteAccountAvailability(accountState.status);
+  const actionsDisabled = busy || remoteAvailability.unavailable;
+
   useEffect(() => {
     if (!accountState.resendAvailableAt) return undefined;
     const intervalId = setInterval(() => setNow(Date.now()), 1_000);
@@ -611,6 +617,20 @@ function SettingsAccountCard({
         {accountState.message}
       </Text>
 
+      {remoteAvailability.portableBackupHint ? (
+        <View
+          className="mt-3 rounded-2xl border px-4 py-3"
+          style={{ borderColor: tokens.warningBorder, backgroundColor: tokens.warningBackground }}
+        >
+          <Text variant="bodyMd" className="font-bold" style={{ color: tokens.warningText }}>
+            Cloud backup unavailable
+          </Text>
+          <Text variant="caption" style={{ color: tokens.warningText }}>
+            {remoteAvailability.portableBackupHint}
+          </Text>
+        </View>
+      ) : null}
+
       {accountState.status === 'protected' && accountState.email ? (
         <Text variant="caption">
           Email: {maskAccountEmail(accountState.email) ?? 'Protected email'}
@@ -637,7 +657,7 @@ function SettingsAccountCard({
           <Button
             label={busy ? 'Sending...' : 'Protect backup with email'}
             onPress={() => runAction(() => onProtectAccount(protectEmail))}
-            disabled={busy}
+            disabled={actionsDisabled}
             color={BACKUP_ACCENT}
           />
         </View>
@@ -657,7 +677,7 @@ function SettingsAccountCard({
             <Button
               label={busy ? 'Verifying...' : 'Verify email'}
               onPress={() => runAction(() => onVerifyAccountProtection(protectCode))}
-              disabled={busy}
+              disabled={actionsDisabled}
               color={BACKUP_ACCENT}
             />
             <Button
@@ -686,6 +706,11 @@ function SettingsAccountCard({
                 ? 'This dataset was imported from another device and belongs to a protected Super Habits backup account. Sign in with the account that created the portable backup to enable cloud backup.'
                 : 'On a new or empty device, sign in to an existing protected account. Account merging is not supported.'}
           </Text>
+          {remoteAvailability.disabledReason ? (
+            <Text variant="caption" style={{ color: tokens.warningText }} className="mt-1">
+              {remoteAvailability.disabledReason}
+            </Text>
+          ) : null}
           <View className="mt-3">
             <TextField
               label="Protected account email"
@@ -703,7 +728,7 @@ function SettingsAccountCard({
                     : 'Recover existing backup'
               }
               onPress={() => runAction(() => onRequestAccountRecovery(recoveryEmail))}
-              disabled={busy}
+              disabled={actionsDisabled}
               color={BACKUP_ACCENT}
             />
           </View>
@@ -724,7 +749,7 @@ function SettingsAccountCard({
             <Button
               label={busy ? 'Signing in...' : 'Sign in and continue'}
               onPress={() => runAction(() => onVerifyAccountRecovery(recoveryCode))}
-              disabled={busy}
+              disabled={actionsDisabled}
               color={BACKUP_ACCENT}
             />
             <Button

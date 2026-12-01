@@ -372,7 +372,8 @@ export function decideAccountState(input: AccountDecisionInput): AccountDecision
     canRecoverOwner: false,
     canRecoverImportedOwner: false,
     canProtect: false,
-    message: 'Remote backup is ready when you choose anonymous use or recover an existing account.',
+    message:
+      'Cloud backup is unavailable right now because the backup service cannot be reached. Your local data is safe and keeps working; portable file backup still works.',
   };
 }
 

@@ -913,6 +913,29 @@ and the durable row/outbox outcome (8/8 PASS at W11.5 closure; evidence in
 `docs/ui-ux/v3-audit/w11.5/`). The opt-in status of this visual instrument is
 unchanged.
 
+### 26. Remote-unreachable Settings degraded mode — rides the `journeys-sync` lane
+
+**Gate site:** `e2e/journeys/settings-remote-unavailable.spec.ts`
+
+**Reason:** the prod-readiness item-4 degraded mode (account card says cloud
+backup is unavailable, names the portable file backup, disables recovery/sign-in
+with a visible reason) is keyed to the delivered `remote_unavailable` account
+state. That state is only reachable when a Supabase boundary exists and fails, so
+the journey's two steps gate with `requireRemoteBoundary()` (`test.fixme` when no
+Supabase request was seen). On the standard hermetic `dist/` build the app makes
+no remote request at all and the steps show as skipped lane attributes; the
+dedicated `journeys-sync` project (`npm run e2e:sync`, `@sync`-tagged) runs them
+for real against `dist-sync/`. The `@p0` tag keeps the `e2e:journeys:p0` PR gate
+executing them in that lane.
+
+The copy half of the contract ("say cloud backup is unavailable", "keep the
+available statuses unchanged") is asserted unconditionally by
+`tests/settingsRemoteUnavailable.test.ts` in the unit project, so the wording
+cannot silently regress on any lane.
+
+**Closing path:** none needed; keep the runtime gate (a lane attribute, not a
+coverage hole).
+
 ### 25. decode-uri-component 0.5.1 override — `query-string.parse()` would throw if ever reached (2026-10-30)
 
 **Reason:** the `query-string`-scoped npm `overrides` pin to `decode-uri-component@0.5.1` (fixing GHSA-vcc3-ghjq-m6fr and GHSA-qr28-fpjm-wq7f) crosses to an ESM-only release (`type: module`, `export default` at `index.js:139`). `query-string@7.1.3` consumes it as CJS — `const decodeComponent = require('decode-uri-component')` (`index.js:3`) — so under both Node `require(ESM)` and Metro's ESM→CJS transform the binding is a non-callable module namespace: `decodeComponent(value)` inside `parse()` (`index.js:233`) would throw a `TypeError` if `parse()` were ever called. No shipped path calls it today: expo-router 55.0.18 only uses `queryString.stringify` (`build/fork/getPathFromState.js:276`, `build/fork/getPathFromState-forks.js:71`), which never touches `decodeComponent`; the single `queryString.parse` reference is commented out (`build/fork/getStateFromPath.js:538`), and `parseUrl`/`stringifyUrl` (which call `parse` internally) are unused. No lane reaches `query-string.parse()`, so the latent break is invisible to the suite by construction.
