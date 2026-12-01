@@ -631,6 +631,15 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
           setCheckInError('Check-in did not save. Try again.');
         } else {
           setCheckInError(null);
+          // Show the committed count now. The full refresh below re-reads the
+          // whole completion history (streaks, grid) and on a long history
+          // took close to a second, so the tap looked ignored until it landed.
+          // `result.count` is the value the write transaction returned, so
+          // this is not optimistic; the refresh then reconciles everything.
+          setCountsByHabitDate((previous) => ({
+            ...previous,
+            [habitId]: { ...previous[habitId], [dateKey]: result.count },
+          }));
         }
         // Fast path only for confirmed TODAY writes (idempotent per day+habit,
         // so a replay can never double-award). Backdated day-strip check-ins
