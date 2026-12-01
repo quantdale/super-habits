@@ -275,6 +275,8 @@ export class AccountCoordinator {
   private actionInFlight: 'protect' | 'recover' | 'verify' | null = null;
   /** Set by bootstrap when the anonymous sign-in attempt threw (service unreachable). */
   private remoteUnreachable = false;
+  /** Shared retry so concurrent refreshes make one sign-in attempt. */
+  private remoteRecheck: Promise<void> | null = null;
 
   constructor(dependencies: Partial<AccountCoordinatorDependencies> = {}) {
     this.dependencies = { ...defaultDependencies, ...dependencies };
@@ -296,22 +298,54 @@ export class AccountCoordinator {
     });
 
     if (decision.shouldCreateAnonymous && !auth.sessionUserId) {
-      try {
-        await this.dependencies.ensureAnonymousSession();
-        this.remoteUnreachable = false;
-      } catch {
-        // Auth failure is a remote status. Local boot must continue.
-        // ensureAnonymousSession returns quietly when anonymous sign-in is
-        // disabled, so a throw here means the service did not answer usefully.
-        this.remoteUnreachable = true;
-      }
+      await this.attemptAnonymousSession();
     }
 
     return this.reconcile(await this.inspect());
   }
 
+  /**
+   * Reconciles account state. When this session's last anonymous sign-in
+   * attempt failed to reach the service, retries it first so a transient boot
+   * failure does not keep recovery disabled until the app restarts.
+   */
   async refresh(): Promise<AccountState> {
+    if (this.remoteUnreachable) {
+      await this.recheckRemote();
+    }
     return this.reconcile(await this.inspect());
+  }
+
+  private async attemptAnonymousSession(): Promise<void> {
+    try {
+      await this.dependencies.ensureAnonymousSession();
+      this.remoteUnreachable = false;
+    } catch {
+      // Auth failure is a remote status. Local boot must continue.
+      // ensureAnonymousSession returns quietly when anonymous sign-in is
+      // disabled, so a throw here means the service did not answer usefully.
+      this.remoteUnreachable = true;
+    }
+  }
+
+  private async recheckRemote(): Promise<void> {
+    if (!this.remoteRecheck) {
+      this.remoteRecheck = (async () => {
+        if (!this.dependencies.isConfigured() || !this.dependencies.isRemoteEnabled()) {
+          this.remoteUnreachable = false;
+          return;
+        }
+        const auth = await this.getAuthEvidence();
+        if (auth.sessionUserId) {
+          this.remoteUnreachable = false;
+          return;
+        }
+        await this.attemptAnonymousSession();
+      })().finally(() => {
+        this.remoteRecheck = null;
+      });
+    }
+    await this.remoteRecheck;
   }
 
   async protect(email: string): Promise<AccountActionResult> {

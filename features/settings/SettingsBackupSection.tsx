@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { Text } from '@/core/ui/Text';
 import type { AccountActionResult, AccountState } from '@/core/auth/account.types';
 import { useAppTheme } from '@/core/providers/themeContext';
+import { useAppBootstrapState } from '@/core/providers/appBootstrapContext';
 import type {
   RemoteBackupEntityStatus,
   RestorePreview,
@@ -567,6 +568,21 @@ function SettingsAccountCard({
   // backend must not present account actions that cannot reach it.
   const remoteAvailability = describeRemoteAccountAvailability(accountState);
   const actionsDisabled = busy || remoteAvailability.unavailable;
+  // Retries the sign-in that failed at boot, so recovery can come back once
+  // the service answers again without restarting the app.
+  const { refreshAccountState } = useAppBootstrapState();
+  const [rechecking, setRechecking] = useState(false);
+  const recheckRemote = async () => {
+    if (rechecking) return;
+    setRechecking(true);
+    try {
+      await refreshAccountState();
+    } catch {
+      // State stays as it was; the disabled reason remains visible.
+    } finally {
+      setRechecking(false);
+    }
+  };
 
   useEffect(() => {
     if (!accountState.resendAvailableAt) return undefined;
@@ -707,9 +723,20 @@ function SettingsAccountCard({
                 : 'On a new or empty device, sign in to an existing protected account. Account merging is not supported.'}
           </Text>
           {remoteAvailability.disabledReason ? (
-            <Text variant="caption" style={{ color: tokens.warningText }} className="mt-1">
-              {remoteAvailability.disabledReason}
-            </Text>
+            <View className="mt-1">
+              <Text variant="caption" style={{ color: tokens.warningText }}>
+                {remoteAvailability.disabledReason}
+              </Text>
+              <View className="mt-2 self-start">
+                <Button
+                  label={rechecking ? 'Checking...' : 'Check again'}
+                  variant="ghost"
+                  disabled={busy || rechecking}
+                  onPress={() => void recheckRemote()}
+                  accessibilityLabel="Check cloud backup connection again"
+                />
+              </View>
+            </View>
           ) : null}
           <View className="mt-3">
             <TextField
