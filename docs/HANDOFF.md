@@ -156,23 +156,21 @@ Owner decision, 2026-12-01 09:30 Asia/Manila: ship local-only for production.
 - Update privacy/store copy only if it claims cloud backup, and flag that copy
   for owner review.
 
+### Status
+
+Shipped in #308 (merge 76781e37). `lib/cloudAccount.ts` reads
+`EXPO_PUBLIC_CLOUD_ACCOUNT_ENABLED`; it is opt-in, so the default build is
+local-only and creates no Supabase client. Settings shows a local-only Backup
+section pointing at Export/Import. Covered by `e2e/local-only-mode.spec.ts`
+and `tests/cloudAccount*.test.ts`. The privacy-policy draft still needs owner
+review before publishing.
+
 ### Unfinished WIP (pushed, no PR, unreviewed)
 
 These branches are snapshots of interrupted work. They are **not merge-ready**.
 Do not open a PR until they are rebased, finished, and reviewed.
 
-- [`wip/local-only-mode`](https://github.com/quantdale/super-habits/tree/wip/local-only-mode)
-  at `ae0d9d8ae2e332146c989c61e260c9f1ea64500a`. Branched from `ca7756eb`
-  (#303), **not rebased onto #305 or #306**. Overlaps #305 in
-  `core/auth/accountCoordinator.ts` and `features/settings/SettingsScreen.tsx`.
-  Adds `lib/cloudAccount.ts` (`EXPO_PUBLIC_CLOUD_ACCOUNT_ENABLED` is opt-in;
-  default is local-only and no Supabase client is constructed), Settings copy
-  pointing at portable backup, a coordinator short-circuit, a privacy-policy
-  draft, and `tests/cloudAccount.test.ts`. The planned local-only E2E is not
-  in this snapshot. Pre-commit `eslint --fix` passed; earlier in-progress
-  notes recorded `no-unsafe-*` hints in `accountCoordinator.ts` (around
-  L289/L318 at the time). Rebase onto current `main`, finish the E2E contract,
-  and get the privacy-copy change in front of the owner before merging.
+- `wip/local-only-mode` is superseded by #308; ignore it.
 - [`wip/web-console-warnings`](https://github.com/quantdale/super-habits/tree/wip/web-console-warnings)
   at `d65c6ec2eec49ecd6a4500b0d48d3e744ba474ef`. Also from `ca7756eb`. Contains
   only `e2e/web-console-warnings.spec.ts` (asserts a clean web boot has no
