@@ -46,16 +46,16 @@ table is a documented mirror of that module, and `.github/workflows/ci.yml` is
 written lane-for-lane against it. `validateMatrix()` runs inside `sim:validate`
 and `sim:run`, so a forbidden combination fails fast with a named rule.
 
-| Lane id                                   | Backend                            | Mode            | Trigger                                | Gates?           | CI retention |
-| ----------------------------------------- | ---------------------------------- | --------------- | -------------------------------------- | ---------------- | ------------ |
-| `journeys` (parent's deterministic suite) | none (fakes)                       | off             | PR (P0 subset) / main / nightly (full) | **yes**          | 7 days       |
-| `scenarios-pr`                            | none (fakes)                       | `deterministic` | PR (subset ≤ 10 min budget)            | **yes** (subset) | 7 days       |
-| `scenarios-main`                          | none (fakes)                       | `deterministic` | main                                   | no (report)      | 7 days       |
-| `scenarios-seeded`                        | none (fakes)                       | `seeded`        | nightly, local                         | no               | 7 days       |
-| `dist-sync`                               | dummy Supabase (non-routable host) | `deterministic` | main / nightly                         | no               | 7 days       |
-| `repro-replay`                            | none or disposable                 | n/a (replay)    | on-demand                              | no               | 7 days       |
-| `ai-exploratory`                          | none (fakes)                       | `exploratory`   | on-demand, nightly                     | no               | 7 days       |
-| `disposable-backend`                      | disposable Supabase                | `deterministic` | main / nightly                         | no (report-only) | 7 days       |
+| Lane id                                   | Backend                            | Mode            | Trigger                     | Gates?           | CI retention |
+| ----------------------------------------- | ---------------------------------- | --------------- | --------------------------- | ---------------- | ------------ |
+| `journeys` (parent's deterministic suite) | none (fakes)                       | off             | PR / main / nightly (full)  | **yes**          | 7 days       |
+| `scenarios-pr`                            | none (fakes)                       | `deterministic` | PR (subset ≤ 10 min budget) | **yes** (subset) | 7 days       |
+| `scenarios-main`                          | none (fakes)                       | `deterministic` | main                        | no (report)      | 7 days       |
+| `scenarios-seeded`                        | none (fakes)                       | `seeded`        | nightly, local              | no               | 7 days       |
+| `dist-sync`                               | dummy Supabase (non-routable host) | `deterministic` | main / nightly              | no               | 7 days       |
+| `repro-replay`                            | none or disposable                 | n/a (replay)    | on-demand                   | no               | 7 days       |
+| `ai-exploratory`                          | none (fakes)                       | `exploratory`   | on-demand, nightly          | no               | 7 days       |
+| `disposable-backend`                      | disposable Supabase                | `deterministic` | main / nightly              | no (report-only) | 7 days       |
 
 Forbidden combinations (each is a named rule in `matrix.ts`): `seeded` and
 `exploratory` never appear in the PR lane; the disposable backend and the
