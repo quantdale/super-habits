@@ -223,5 +223,6 @@ integration, web, and native lanes. Recoverable Account V1 coverage lives in
 
 ## Additional Documentation
 
+- Current agent handoff (2026-12-01): `docs/HANDOFF.md`
 - Architecture map: `docs/PROJECT_STRUCTURE_MAP.md`
 - Unified knowledge base: `docs/knowledge-base/SUPERHABITS_UNIFIED_KNOWLEDGE_BASE.md`
