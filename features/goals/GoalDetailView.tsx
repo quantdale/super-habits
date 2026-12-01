@@ -71,6 +71,13 @@ export function GoalDetailView({ goalId, onBack, onOpenProject }: GoalDetailView
   const [linkedActiveHabitCount, setLinkedActiveHabitCount] = useState(0);
   const [progressText, setProgressText] = useState('0');
   const [progressParseError, setProgressParseError] = useState<string | null>(null);
+  // Edit mode renders no editable fields until the stored row is in state.
+  // Otherwise typing (or Save) during the async read races the hydration:
+  // the late setTitle() lands mid-edit and a Save would write the blank
+  // defaults (status/horizon/progress) over the stored goal.
+  const [loadState, setLoadState] = useState<'loading' | 'ready' | 'missing'>(
+    isCreate ? 'ready' : 'loading',
+  );
 
   const reloadLinks = useCallback(async () => {
     if (isCreate || !goalId) return;
@@ -103,7 +110,11 @@ export function GoalDetailView({ goalId, onBack, onOpenProject }: GoalDetailView
       setProjects(projectList.map((p) => ({ id: p.id, name: p.name })));
       if (isCreate || !goalId) return;
       const goal = await getGoal(goalId);
-      if (!active || !goal) return;
+      if (!active) return;
+      if (!goal) {
+        setLoadState('missing');
+        return;
+      }
       setTitle(goal.title);
       setDescription(goal.description ?? '');
       setHorizon(goal.horizon);
@@ -112,6 +123,7 @@ export function GoalDetailView({ goalId, onBack, onOpenProject }: GoalDetailView
       setProgressText(String(goal.progress_percent));
       setTargetDate(goal.target_date ?? '');
       setProjectId(goal.project_id);
+      setLoadState('ready');
       await reloadLinks();
     })();
     return () => {
@@ -221,6 +233,27 @@ export function GoalDetailView({ goalId, onBack, onOpenProject }: GoalDetailView
   const pendingLinkedTodoCount = linkedTodos.filter((t) => !t.completed).length;
   const showNextActionCue =
     !isCreate && goalId !== null && pendingLinkedTodoCount === 0 && linkedActiveHabitCount === 0;
+
+  if (loadState !== 'ready') {
+    return (
+      <View className="gap-3">
+        <View className="flex-row items-center justify-between">
+          <IconButton icon="arrow-back" onPress={onBack} accessibilityLabel="Back to goals" />
+          <Text className="text-lg font-bold" style={{ color: tokens.text }}>
+            Goal
+          </Text>
+          <View className="w-11" />
+        </View>
+        <Text
+          accessibilityRole={loadState === 'missing' ? 'alert' : undefined}
+          className="text-sm"
+          style={{ color: tokens.textMuted }}
+        >
+          {loadState === 'missing' ? 'This goal no longer exists.' : 'Loading goal…'}
+        </Text>
+      </View>
+    );
+  }
 
   return (
     <View className="gap-3">

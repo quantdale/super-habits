@@ -61,6 +61,11 @@ export function ProjectDetailView({ projectId, onBack }: ProjectDetailViewProps)
   const [showRelatedWork, setShowRelatedWork] = useState(false);
   const [statusError, setStatusError] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  // Edit mode renders no editable fields until the stored row is in state, so
+  // typing or Save during the async read cannot race the hydration.
+  const [loadState, setLoadState] = useState<'loading' | 'ready' | 'missing'>(
+    isCreate ? 'ready' : 'loading',
+  );
   // A lifecycle write owns the row until it settles. `ProjectListView` loads
   // exactly once on mount, so leaving the detail view before this commit lands
   // makes the list's single read win the race and freeze the pre-write status
@@ -122,13 +127,18 @@ export function ProjectDetailView({ projectId, onBack }: ProjectDetailViewProps)
     void (async () => {
       if (isCreate || !projectId) return;
       const project = await getProject(projectId);
-      if (!active || !project) return;
+      if (!active) return;
+      if (!project) {
+        setLoadState('missing');
+        return;
+      }
       setName(project.name);
       setDescription(project.description ?? '');
       setColor(project.color);
       setStatus(project.status);
       setStatusDraft(undefined);
       setTargetDate(project.target_date ?? '');
+      setLoadState('ready');
       await reloadLinks();
     })();
     return () => {
@@ -178,6 +188,27 @@ export function ProjectDetailView({ projectId, onBack }: ProjectDetailViewProps)
       );
     }
   }, [isCreate, projectId, onBack]);
+
+  if (loadState !== 'ready') {
+    return (
+      <View className="gap-3">
+        <View className="flex-row items-center justify-between">
+          <IconButton icon="arrow-back" onPress={onBack} accessibilityLabel="Back to projects" />
+          <Text className="text-lg font-bold" style={{ color: tokens.text }}>
+            Project
+          </Text>
+          <View className="w-11" />
+        </View>
+        <Text
+          accessibilityRole={loadState === 'missing' ? 'alert' : undefined}
+          className="text-sm"
+          style={{ color: tokens.textMuted }}
+        >
+          {loadState === 'missing' ? 'This project no longer exists.' : 'Loading project…'}
+        </Text>
+      </View>
+    );
+  }
 
   return (
     <View className="gap-3">
