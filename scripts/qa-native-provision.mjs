@@ -313,6 +313,8 @@ function main(args) {
   const buildValues = { [E2E_ENV_NAME]: 'true' };
   const mockMode = args.mockAuthUrl !== null;
   if (mockMode) {
+    // Cloud accounts are opt-in (lib/cloudAccount.ts); the mock-auth lane needs them.
+    buildValues.EXPO_PUBLIC_CLOUD_ACCOUNT_ENABLED = 'true';
     buildValues.EXPO_PUBLIC_SUPABASE_URL = args.mockAuthUrl;
     buildValues.EXPO_PUBLIC_SUPABASE_ANON_KEY = MOCK_SUPABASE_ANON_KEY;
   }

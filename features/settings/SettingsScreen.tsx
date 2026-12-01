@@ -29,6 +29,8 @@ import { maybeLoadRestorePreviewForSettings } from '@/features/settings/settings
 import { SettingsAccessibilitySection } from '@/features/settings/SettingsAccessibilitySection';
 import { SettingsAppearanceSection } from '@/features/settings/SettingsAppearanceSection';
 import { SettingsBackupSection } from '@/features/settings/SettingsBackupSection';
+import { SettingsLocalOnlyBackupSection } from '@/features/settings/SettingsLocalOnlyBackupSection';
+import { isCloudAccountEnabled } from '@/lib/cloudAccount';
 import { SettingsPortableSection } from '@/features/settings/SettingsPortableSection';
 import { SettingsCaloriesSection } from '@/features/settings/SettingsCaloriesSection';
 import { SettingsCommandSection } from '@/features/settings/SettingsCommandSection';
@@ -63,6 +65,8 @@ export function SettingsScreen({ visible, onRequestClose }: SettingsScreenProps)
   } = useAppBootstrapState();
   const { openCommandCenter } = useCommandCenter();
   const commandConfig = useMemo(() => getAiCommandParseConfig(), []);
+  // Build-time constant: local-only unless EXPO_PUBLIC_CLOUD_ACCOUNT_ENABLED is set.
+  const cloudAccountEnabled = isCloudAccountEnabled();
   const commandInternalRolloutAvailable = useMemo(
     () => isAiCommandInternalRolloutAvailable(commandConfig),
     [commandConfig],
@@ -401,25 +405,31 @@ export function SettingsScreen({ visible, onRequestClose }: SettingsScreenProps)
 
       <SettingsAccessibilitySection />
 
-      <SettingsBackupSection
-        outboxSummary={outboxSummary}
-        restorePreview={restorePreview}
-        restoreLoading={restoreLoading}
-        restoreRunning={restoreRunning}
-        restoreError={restoreError}
-        restoredCounts={restoredCounts}
-        onRestore={handleRestore}
-        onResolveBackupConflict={handleResolveBackupConflict}
-        resolvingBackupConflict={resolvingBackupConflict}
-        backupConflictError={backupConflictError}
-        accountState={accountState}
-        onProtectAccount={protectAccount}
-        onVerifyAccountProtection={verifyAccountProtection}
-        onResendAccountProtection={resendAccountProtection}
-        onRequestAccountRecovery={requestAccountRecovery}
-        onVerifyAccountRecovery={verifyAccountRecovery}
-        onResendAccountRecovery={resendAccountRecovery}
-      />
+      {cloudAccountEnabled ? (
+        <SettingsBackupSection
+          outboxSummary={outboxSummary}
+          restorePreview={restorePreview}
+          restoreLoading={restoreLoading}
+          restoreRunning={restoreRunning}
+          restoreError={restoreError}
+          restoredCounts={restoredCounts}
+          onRestore={handleRestore}
+          onResolveBackupConflict={handleResolveBackupConflict}
+          resolvingBackupConflict={resolvingBackupConflict}
+          backupConflictError={backupConflictError}
+          accountState={accountState}
+          onProtectAccount={protectAccount}
+          onVerifyAccountProtection={verifyAccountProtection}
+          onResendAccountProtection={resendAccountProtection}
+          onRequestAccountRecovery={requestAccountRecovery}
+          onVerifyAccountRecovery={verifyAccountRecovery}
+          onResendAccountRecovery={resendAccountRecovery}
+        />
+      ) : (
+        // Local-only build (`lib/cloudAccount.ts`): no account card, sync
+        // status or remote restore. File backup below is the backup path.
+        <SettingsLocalOnlyBackupSection />
+      )}
 
       <SettingsPortableSection onRestored={reloadRestoredDefaults} />
 
