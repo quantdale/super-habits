@@ -86,7 +86,8 @@ export const SIMULATION_LANES: readonly SimulationLane[] = [
     triggers: ['pr', 'main', 'nightly'],
     gates: true,
     retentionDays: 7,
-    notes: 'PR runs the @p0 subset only (npm run e2e:journeys:p0); main/nightly run the full set.',
+    notes:
+      'PR, main and nightly all run the full journeys project (npm run e2e:journeys); the @sync branches run for real only in journeys-sync.',
   },
   {
     id: 'scenarios-pr',

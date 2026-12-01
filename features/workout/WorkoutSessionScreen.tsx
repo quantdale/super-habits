@@ -81,6 +81,7 @@ import {
 import type { WorkoutEffortScale, WorkoutWeightUnit } from '@/core/db/types';
 import type { RoutineWithExercises } from './types';
 import { SECTION_COLORS } from '@/constants/sectionColors';
+import { USE_NATIVE_DRIVER } from '@/core/ui/nativeDriver';
 
 const WORKOUT_COLOR = SECTION_COLORS.workout;
 
@@ -725,7 +726,7 @@ export function WorkoutSessionScreen({ routine, onFinish, onCancel, resume }: Pr
     Animated.timing(prNoticeOpacity, {
       toValue: 1,
       duration: celebrationDurationMs,
-      useNativeDriver: true,
+      useNativeDriver: USE_NATIVE_DRIVER,
     }).start();
   }, [prNotice, celebrationDurationMs, prNoticeOpacity]);
 

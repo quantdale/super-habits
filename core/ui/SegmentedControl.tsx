@@ -11,6 +11,7 @@ import {
   resolveSegmentMinHeight,
   SEGMENT_TRACK_PADDING,
 } from '@/core/ui/segmentedControl.model';
+import { USE_NATIVE_DRIVER } from '@/core/ui/nativeDriver';
 
 /** 40px track (§6): 36pt segment faces + 2pt padding. */
 const TRACK_PADDING = SEGMENT_TRACK_PADDING;
@@ -161,7 +162,7 @@ export function SegmentedControl<T extends string>({
     }
     Animated.spring(indicator, {
       toValue: target,
-      useNativeDriver: true,
+      useNativeDriver: USE_NATIVE_DRIVER,
       speed: 22,
       bounciness: 8,
     }).start();
