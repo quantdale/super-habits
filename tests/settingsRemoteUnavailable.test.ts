@@ -82,16 +82,34 @@ describe('Settings remote-unreachable copy', () => {
     });
 
     expect(decision.status).toBe('remote_unavailable');
-    expect(decision.message).toMatch(/cloud backup is unavailable right now/i);
     // The audited sentence must not survive: it promised a working remote.
     expect(decision.message).not.toMatch(/ready when you choose/i);
-    expect(describeRemoteAccountAvailability(decision.status).unavailable).toBe(true);
+    // The domain alone cannot tell unreachable from "anonymous sign-in
+    // disabled", so it must not claim the service is down.
+    expect(decision.message).not.toMatch(/cannot be reached/i);
+    expect(decision.message).toMatch(/portable file backup/i);
+    expect(
+      describeRemoteAccountAvailability({ status: decision.status, remoteUnreachable: true })
+        .unavailable,
+    ).toBe(true);
   });
 });
 
 describe('describeRemoteAccountAvailability', () => {
+  it('keeps account actions enabled for remote_unavailable when the service was not shown unreachable', () => {
+    // Healthy backend with anonymous sign-in disabled: email recovery works.
+    for (const remoteUnreachable of [false, undefined]) {
+      expect(
+        describeRemoteAccountAvailability({ status: 'remote_unavailable', remoteUnreachable }),
+      ).toEqual({ unavailable: false, portableBackupHint: null, disabledReason: null });
+    }
+  });
+
   it('points at the portable file backup and disables account actions when the remote is unreachable', () => {
-    const availability = describeRemoteAccountAvailability('remote_unavailable');
+    const availability = describeRemoteAccountAvailability({
+      status: 'remote_unavailable',
+      remoteUnreachable: true,
+    });
 
     expect(availability).toEqual({
       unavailable: true,
@@ -121,7 +139,9 @@ describe('describeRemoteAccountAvailability', () => {
     ];
 
     for (const candidate of working) {
-      expect(describeRemoteAccountAvailability(candidate)).toEqual({
+      expect(
+        describeRemoteAccountAvailability({ status: candidate, remoteUnreachable: true }),
+      ).toEqual({
         unavailable: false,
         portableBackupHint: null,
         disabledReason: null,

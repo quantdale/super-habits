@@ -10,9 +10,10 @@ import type { AccountState } from '@/core/auth/account.types';
  * cannot answer. The portable (file) backup — the path that does work offline —
  * was never named.
  *
- * This is keyed to the SAME account state that drives the badge
- * (`remote_unavailable`) and adds no detection of its own: no network probe, no
- * timeout, no backend call.
+ * Keyed to `remote_unavailable` PLUS `remoteUnreachable`, which the account
+ * coordinator sets only when this boot's anonymous sign-in attempt failed. A
+ * healthy backend with anonymous sign-in disabled is also `remote_unavailable`
+ * but email recovery works there, so actions stay enabled. No network probe here.
  */
 export type RemoteAccountAvailability = {
   unavailable: boolean;
@@ -29,9 +30,9 @@ const AVAILABLE: RemoteAccountAvailability = {
 };
 
 export function describeRemoteAccountAvailability(
-  status: AccountState['status'],
+  state: Pick<AccountState, 'status' | 'remoteUnreachable'>,
 ): RemoteAccountAvailability {
-  if (status !== 'remote_unavailable') return AVAILABLE;
+  if (state.status !== 'remote_unavailable' || state.remoteUnreachable !== true) return AVAILABLE;
   return {
     unavailable: true,
     portableBackupHint:

@@ -1425,3 +1425,36 @@ describe('AccountCoordinator — imported-owner recovery (Portable V1 closure)',
     expect(currentAuth.value.verifiedUserId).toBeNull();
   });
 });
+
+describe('AccountCoordinator remote reachability (Settings degraded mode)', () => {
+  it('marks a pristine device unreachable only when anonymous sign-in throws', async () => {
+    const database = fakeDatabase();
+    const currentAuth = { value: auth() };
+    const ensureAnonymousSession = vi.fn(async () => {
+      throw new TypeError('Failed to fetch');
+    });
+    const coordinator = coordinatorFor(database, currentAuth, { ensureAnonymousSession });
+
+    const state = await coordinator.bootstrap();
+    expect(state).toMatchObject({ status: 'remote_unavailable', remoteUnreachable: true });
+    expect(state.message).toMatch(/cannot be reached/i);
+    // refresh keeps what bootstrap learned.
+    await expect(coordinator.refresh()).resolves.toMatchObject({ remoteUnreachable: true });
+  });
+
+  it('keeps email recovery usable when anonymous sign-in is disabled on a healthy backend', async () => {
+    const database = fakeDatabase();
+    const currentAuth = { value: auth() };
+    // ensureAnonymousSession returns quietly without a session when the
+    // project has anonymous sign-in disabled.
+    const ensureAnonymousSession = vi.fn(async () => undefined);
+    const coordinator = coordinatorFor(database, currentAuth, { ensureAnonymousSession });
+
+    const state = await coordinator.bootstrap();
+    expect(ensureAnonymousSession).toHaveBeenCalledTimes(1);
+    expect(state.status).toBe('remote_unavailable');
+    expect(state.remoteUnreachable).toBe(false);
+    expect(state.canRecoverExisting).toBe(true);
+    expect(state.message).not.toMatch(/cannot be reached/i);
+  });
+});

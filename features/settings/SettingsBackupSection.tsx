@@ -565,7 +565,7 @@ function SettingsAccountCard({
 
   // Same state that paints the "Remote unavailable" badge: an unreachable
   // backend must not present account actions that cannot reach it.
-  const remoteAvailability = describeRemoteAccountAvailability(accountState.status);
+  const remoteAvailability = describeRemoteAccountAvailability(accountState);
   const actionsDisabled = busy || remoteAvailability.unavailable;
 
   useEffect(() => {

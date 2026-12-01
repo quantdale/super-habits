@@ -11,6 +11,7 @@ import {
 } from '@/core/auth/account.data';
 import {
   decideAccountState,
+  REMOTE_UNREACHABLE_MESSAGE,
   isValidAccountEmail,
   isValidAccountOtp,
 } from '@/core/auth/account.domain';
@@ -272,6 +273,8 @@ function isPendingRecovery(value: unknown): value is PendingRecovery {
 export class AccountCoordinator {
   private readonly dependencies: AccountCoordinatorDependencies;
   private actionInFlight: 'protect' | 'recover' | 'verify' | null = null;
+  /** Set by bootstrap when the anonymous sign-in attempt threw (service unreachable). */
+  private remoteUnreachable = false;
 
   constructor(dependencies: Partial<AccountCoordinatorDependencies> = {}) {
     this.dependencies = { ...defaultDependencies, ...dependencies };
@@ -295,8 +298,12 @@ export class AccountCoordinator {
     if (decision.shouldCreateAnonymous && !auth.sessionUserId) {
       try {
         await this.dependencies.ensureAnonymousSession();
+        this.remoteUnreachable = false;
       } catch {
         // Auth failure is a remote status. Local boot must continue.
+        // ensureAnonymousSession returns quietly when anonymous sign-in is
+        // disabled, so a throw here means the service did not answer usefully.
+        this.remoteUnreachable = true;
       }
     }
 
@@ -1020,6 +1027,11 @@ export class AccountCoordinator {
       message = 'Recovery verification is pending. Enter the code sent to recover this backup.';
     }
 
+    const remoteUnreachable = status === 'remote_unavailable' && this.remoteUnreachable;
+    if (remoteUnreachable) {
+      message = REMOTE_UNREACHABLE_MESSAGE;
+    }
+
     const pending = protection ?? recovery;
     const resendAvailableAt = pending ? Date.parse(pending.requestedAt) + RESEND_COOLDOWN_MS : null;
     return {
@@ -1036,6 +1048,7 @@ export class AccountCoordinator {
         resolvedDecision.canRecoverImportedOwner && status !== 'sign_in_pending',
       message,
       resendAvailableAt,
+      remoteUnreachable,
     };
   }
 
