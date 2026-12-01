@@ -287,6 +287,39 @@ const EMPTY_DEVICE_MESSAGE =
   'This device is empty for user data, so importing the remote backup is allowed.';
 
 /** The restore prompt is present iff the app surfaced a restorable remote. */
+const PORTABLE_IMPORT_PAUSED_MESSAGE =
+  'Import is available only on an empty device. This device contains local data, so portable import is paused here.';
+
+/**
+ * Settings is open: assert that restore is blocked because the device holds
+ * local data, through the restore surface THIS build ships.
+ *
+ * - journeys-sync (dist-sync/, `EXPO_PUBLIC_CLOUD_ACCOUNT_ENABLED=true`): the
+ *   cloud backup card reports the local-data-present gate and disables
+ *   "Restore backup".
+ * - standard dist/ (local-only, the shipped default since #308): there is no
+ *   cloud card at all, so the one restore path is portable Import, which must
+ *   be disabled with the empty-device-only explanation.
+ */
+async function expectRestoreBlockedInSettings(page: Page): Promise<void> {
+  if (test.info().project.name === 'journeys-sync') {
+    const blockedMessage = page.getByText(LOCAL_DATA_PRESENT_MESSAGE);
+    await blockedMessage.scrollIntoViewIfNeeded();
+    await expect(blockedMessage).toBeVisible();
+    await expect(page.getByText('Blocked').first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Restore backup' }).first()).toBeDisabled();
+    return;
+  }
+  const localOnly = page.getByTestId('settings-local-only-backup');
+  await localOnly.scrollIntoViewIfNeeded();
+  await expect(localOnly).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Restore backup', exact: true })).toHaveCount(0);
+  const paused = page.getByText(PORTABLE_IMPORT_PAUSED_MESSAGE);
+  await paused.scrollIntoViewIfNeeded();
+  await expect(paused).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Import data', exact: true })).toBeDisabled();
+}
+
 function restorePromptVisible(page: Page): Promise<boolean> {
   return page
     .getByRole('button', { name: 'Restore backup', exact: true })
@@ -400,11 +433,7 @@ defineJourney({
         // The one-way door: Settings now reports restore as blocked.
         await returnToApp(page);
         await page.getByRole('button', { name: 'Open settings' }).click();
-        const blockedMessage = page.getByText(LOCAL_DATA_PRESENT_MESSAGE);
-        await blockedMessage.scrollIntoViewIfNeeded();
-        await expect(blockedMessage).toBeVisible();
-        await expect(page.getByText('Blocked').first()).toBeVisible();
-        await expect(page.getByRole('button', { name: 'Restore backup' }).first()).toBeDisabled();
+        await expectRestoreBlockedInSettings(page);
         await page.getByRole('button', { name: 'Close' }).first().click();
 
         // Negative oracle: the device is non-empty, so a reload must not
@@ -522,10 +551,7 @@ defineJourney({
         // blocked with the local-data-present gate.
         await expect(page.getByText(PROMPT_SUBTITLE)).toHaveCount(0);
         await page.getByRole('button', { name: 'Open settings' }).click();
-        const blockedMessage = page.getByText(LOCAL_DATA_PRESENT_MESSAGE);
-        await blockedMessage.scrollIntoViewIfNeeded();
-        await expect(blockedMessage).toBeVisible();
-        await expect(page.getByRole('button', { name: 'Restore backup' }).first()).toBeDisabled();
+        await expectRestoreBlockedInSettings(page);
       },
     },
   ],

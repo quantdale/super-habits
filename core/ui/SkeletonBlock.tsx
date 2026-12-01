@@ -3,6 +3,7 @@ import type { StyleProp, ViewStyle } from 'react-native';
 import { Animated } from 'react-native';
 import { useAppTheme } from '@/core/providers/themeContext';
 import { useReducedMotion } from '@/core/theme/motion';
+import { USE_NATIVE_DRIVER } from '@/core/ui/nativeDriver';
 
 type SkeletonBlockProps = {
   height?: number;
@@ -33,8 +34,8 @@ export function SkeletonBlock({
     }
     const animation = Animated.loop(
       Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0, duration: 700, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: USE_NATIVE_DRIVER }),
+        Animated.timing(pulse, { toValue: 0, duration: 700, useNativeDriver: USE_NATIVE_DRIVER }),
       ]),
     );
     animation.start();

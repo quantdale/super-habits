@@ -15,7 +15,7 @@ npm run e2e:report — open the last HTML report
 npm run e2e:headed — run with visible browser (debug)
 npm run e2e:debug — run with Playwright inspector
 npm run e2e:journeys — run the journey suite (`e2e/journeys/`) headless
-npm run e2e:journeys:p0 — run only the P0 journeys (PR-lane subset)
+npm run e2e:journeys:p0 — run only the P0 journeys (quick local check; CI PRs run all journeys)
 npm run e2e:sync — run the remote-boundary journeys against `dist-sync/` (see [Dummy-Supabase build](#dummy-supabase-build))
 
 Journey caveats:

@@ -16,6 +16,7 @@ import { useKeyboardFocusRing } from '@/core/ui/useKeyboardFocusRing';
 import { dialogA11yProps } from '@/core/ui/dialogA11y';
 import { layers, layout, radius, sheetDepth, size, spacing } from '@/core/theme/designTokens';
 import { useReducedMotion } from '@/core/theme/motion';
+import { USE_NATIVE_DRIVER } from '@/core/ui/nativeDriver';
 
 export type ModalLayout = 'dialog' | 'drawer' | 'bottom-sheet';
 
@@ -98,7 +99,7 @@ export function Modal({
     }
     const animation = Animated.spring(progress, {
       toValue: 1,
-      useNativeDriver: true,
+      useNativeDriver: USE_NATIVE_DRIVER,
       speed: 16,
       bounciness: 6,
     });
