@@ -566,7 +566,9 @@ test.describe('W15 overlays', () => {
     await openWithFixture(page, PHONE, 'TYPICAL');
     await openSettings(page);
     await capture(page, 'settings-backup-390-light', { scrollTop: 2200 });
-    await expect(page.getByText('Backup coverage').first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText('Local-only on this device', { exact: true })).toBeVisible({
+      timeout: 20_000,
+    });
   });
 
   test('command center input-first (phone, light)', async ({ page }) => {

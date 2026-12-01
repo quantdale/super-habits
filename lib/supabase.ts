@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Platform } from 'react-native';
 import { resolveAuthRuntime, resolveSupabaseAuthOptions } from '@/lib/supabaseAuthOptions';
+import { isCloudAccountEnabled } from '@/lib/cloudAccount';
 
 export type RemoteMode = 'disabled' | 'enabled';
 
@@ -17,7 +18,14 @@ export function isRemoteEnabled() {
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
 const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '';
-const supabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
+/**
+ * Local-only builds (`EXPO_PUBLIC_CLOUD_ACCOUNT_ENABLED` unset, the shipped
+ * default) construct NO client, even when Supabase URL/key are present. That is
+ * stronger than skipping the anonymous sign-in: every other auth/PostgREST
+ * caller (write-path session reads, restore previews, backup maintenance, the
+ * remote command parser) sees "not configured" and stays off the network.
+ */
+const supabaseConfigured = isCloudAccountEnabled() && Boolean(supabaseUrl && supabaseAnonKey);
 
 /**
  * Platform-first auth storage selection: the platform abstraction decides

@@ -18,30 +18,26 @@ test.describe('Settings backup restore', () => {
     await clearDatabase(page);
   });
 
-  test('shows the backup restore section on an empty device', async ({ page }) => {
+  // Shipped builds are local-only (`lib/cloudAccount.ts`): the hermetic E2E
+  // export sets no EXPO_PUBLIC_CLOUD_ACCOUNT_ENABLED, so Settings shows the
+  // file-backup section instead of the cloud backup/restore card. The cloud
+  // card's remote states run in the journeys-sync lane (dist-sync/ opts in).
+  test('shows the local-only backup section on an empty device', async ({ page }) => {
     await openSettingsScreen(page);
     await dismissStartupRestorePromptIfPresent(page);
 
-    await expect(page.getByText('Backup status and restore', { exact: true })).toBeVisible();
-    await page.getByText('Current restore disclosures').scrollIntoViewIfNeeded();
+    await page.getByTestId('settings-local-only-backup').scrollIntoViewIfNeeded();
+    await expect(page.getByText('Local-only on this device', { exact: true })).toBeVisible();
+    await expect(page.getByText('Cloud backup', { exact: true })).toBeVisible();
     await expect(
-      page.getByText(
-        'Habits restore definitions only (phase-one restore surface). Habit completion history is included in Backup V2 restore.',
-      ),
+      page.getByText('Off in this version. No account is created and no data is uploaded.'),
     ).toBeVisible();
-    await expect(
-      page.getByText(
-        'Calories restore entries only (phase-one restore surface). Saved meals are included in Backup V2 restore.',
-      ),
-    ).toBeVisible();
-    await expect(page.getByText('Backup identity', { exact: true })).toBeVisible();
-    await expect(page.getByText('Unavailable', { exact: true }).last()).toBeVisible();
-    await expect(
-      page.getByText('Remote backup is not configured.', { exact: false }).first(),
-    ).toBeVisible();
+    await expect(page.getByText('Backup status and restore', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Backup identity', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Restore backup', exact: true })).toHaveCount(0);
   });
 
-  test('blocks first-phase restore after synced local data exists', async ({ page }) => {
+  test('keeps file backup as the backup path after local data exists', async ({ page }) => {
     await goToTab(page, 'todos');
     await openNewTodoModal(page);
     await page.getByPlaceholder(/Add a task/i).fill('Local todo');
@@ -49,14 +45,15 @@ test.describe('Settings backup restore', () => {
 
     await openSettingsScreen(page);
 
-    await expect(page.getByText('Backup status and restore', { exact: true })).toBeVisible();
+    await page.getByTestId('settings-local-only-backup').scrollIntoViewIfNeeded();
+    await expect(page.getByText('Local-only on this device', { exact: true })).toBeVisible();
     await expect(
-      page.getByText(
-        'Restore is only available on an empty device. Any local user data — including history such as focus sessions or workout logs — blocks import.',
-      ),
+      page.getByText('Export a portable file below. Import restores it on an empty device only.'),
     ).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Export data' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Restore backup', exact: true })).toHaveCount(0);
 
-    // Row oracle: the synced row behind the disclosure really exists.
+    // Row oracle: the local row really exists.
     const rows = await queryRows(
       page,
       `SELECT COUNT(*) AS count FROM todos WHERE deleted_at IS NULL`,

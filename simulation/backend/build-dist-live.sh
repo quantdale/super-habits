@@ -50,6 +50,7 @@ source "$LIVE_ENV"
 set +a
 
 echo "[build-dist-live] guard passed; exporting to dist-live/ for $EXPO_PUBLIC_SUPABASE_URL"
-npx expo export -p web --output-dir dist-live
+# Cloud accounts are opt-in (lib/cloudAccount.ts); the live lane certifies them.
+EXPO_PUBLIC_CLOUD_ACCOUNT_ENABLED=true npx expo export -p web --output-dir dist-live
 
 echo "[build-dist-live] done: dist-live/ (never commit — gitignored)."

@@ -17,12 +17,17 @@ this repository.
 - super-habits works fully offline. Your tasks, habits, workouts, meals, and
   settings live in a database **on your device**.
 - No registration step is needed, and there are **no ads or cross-app
-  tracking**. A build configured with Supabase may automatically create an
-  anonymous account and back up eligible data. See §§2–3.
+  tracking**. In the released build **cloud backup is off**: the app creates
+  no account and sends none of your data to a backup service. A build that
+  explicitly turns cloud accounts on may create an anonymous account and back
+  up eligible data. See §§2–3.
+- **Your backup is a file you control**: Export data saves a portable file,
+  and Import restores it on an empty device.
 - When remote AI is enabled, submitting a question or command can send its
   text and selected app context to a model provider. See "AI-assisted
   requests" below.
-- An **optional email** is used only to protect and recover that backup.
+- In a build with cloud accounts on, an **optional email** is used only to
+  protect and recover that backup.
 - Reward history (XP, streak freezes, quests, and badges) is included in
   portable exports and in cloud backups when cloud backup is enabled.
 
@@ -34,13 +39,16 @@ entries, calorie entries, saved meals, plans, reviews, linked-action rules,
 and settings — is stored in a local SQLite database on your device. The app
 is fully usable without a network connection. Whether data also leaves
 your device depends on the build's remote configuration and the actions
-you take. A Supabase-configured build can create an anonymous session and
-push eligible records automatically; an enabled AI request can transmit
-text and selected local facts. See the sections below.
+you take. The released build has cloud accounts turned off, so it creates no
+account and pushes no backup data. A build with cloud accounts turned on and
+Supabase configured can create an anonymous session and push eligible records
+automatically; an enabled AI request can transmit text and selected local
+facts. See the sections below.
 
 ## 2. Configured backup (one-way push, not sync)
 
-If the build has Supabase configured and remote mode is enabled, the app may
+If the build has cloud accounts turned on, Supabase configured, and remote
+mode enabled, the app may
 automatically push recoverable data to an account-isolated store hosted by
 Supabase after local writes. There is currently no in-app backup opt-in switch.
 If the service is not configured or is unavailable, local use continues.
@@ -65,7 +73,8 @@ backed up.
 
 ## 3. Account and recovery email (optional)
 
-- **Anonymous account:** when Supabase is configured, the app may create an
+- **Anonymous account:** when cloud accounts are on and Supabase is
+  configured, the app may create an
   anonymous session during startup so your backup has a private owner; no
   registration step or email is required. A local owner
   binding on your device prevents a lost or mismatched sign-in session from

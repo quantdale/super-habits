@@ -36,6 +36,8 @@ for (const key of Object.keys(exportEnv)) {
 }
 Object.assign(exportEnv, {
   EXPO_NO_DOTENV: '1',
+  // Cloud accounts are opt-in (lib/cloudAccount.ts); this lane exercises them.
+  EXPO_PUBLIC_CLOUD_ACCOUNT_ENABLED: 'true',
   EXPO_PUBLIC_SUPABASE_URL: DUMMY_URL,
   EXPO_PUBLIC_SUPABASE_ANON_KEY: DUMMY_KEY,
   EXPO_PUBLIC_AI_ASK_INTERNAL_ROLLOUT: 'true',
