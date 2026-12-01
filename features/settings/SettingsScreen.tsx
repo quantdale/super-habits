@@ -29,6 +29,8 @@ import { maybeLoadRestorePreviewForSettings } from '@/features/settings/settings
 import { SettingsAccessibilitySection } from '@/features/settings/SettingsAccessibilitySection';
 import { SettingsAppearanceSection } from '@/features/settings/SettingsAppearanceSection';
 import { SettingsBackupSection } from '@/features/settings/SettingsBackupSection';
+import { SettingsLocalOnlyBackupSection } from '@/features/settings/SettingsLocalOnlyBackupSection';
+import { isCloudAccountEnabled } from '@/lib/cloudAccount';
 import { SettingsPortableSection } from '@/features/settings/SettingsPortableSection';
 import { SettingsCaloriesSection } from '@/features/settings/SettingsCaloriesSection';
 import { SettingsCommandSection } from '@/features/settings/SettingsCommandSection';
@@ -63,6 +65,12 @@ export function SettingsScreen({ visible, onRequestClose }: SettingsScreenProps)
   } = useAppBootstrapState();
   const { openCommandCenter } = useCommandCenter();
   const commandConfig = useMemo(() => getAiCommandParseConfig(), []);
+  /**
+   * Cloud accounts are OFF in the shipped local-only build (`lib/cloudAccount.ts`).
+   * The cloud backup/account surface is kept behind that flag, not deleted, so
+   * flipping `EXPO_PUBLIC_CLOUD_ACCOUNT_ENABLED` restores it unchanged.
+   */
+  const cloudAccountEnabled = isCloudAccountEnabled();
   const commandInternalRolloutAvailable = useMemo(
     () => isAiCommandInternalRolloutAvailable(commandConfig),
     [commandConfig],
@@ -401,25 +409,33 @@ export function SettingsScreen({ visible, onRequestClose }: SettingsScreenProps)
 
       <SettingsAccessibilitySection />
 
-      <SettingsBackupSection
-        outboxSummary={outboxSummary}
-        restorePreview={restorePreview}
-        restoreLoading={restoreLoading}
-        restoreRunning={restoreRunning}
-        restoreError={restoreError}
-        restoredCounts={restoredCounts}
-        onRestore={handleRestore}
-        onResolveBackupConflict={handleResolveBackupConflict}
-        resolvingBackupConflict={resolvingBackupConflict}
-        backupConflictError={backupConflictError}
-        accountState={accountState}
-        onProtectAccount={protectAccount}
-        onVerifyAccountProtection={verifyAccountProtection}
-        onResendAccountProtection={resendAccountProtection}
-        onRequestAccountRecovery={requestAccountRecovery}
-        onVerifyAccountRecovery={verifyAccountRecovery}
-        onResendAccountRecovery={resendAccountRecovery}
-      />
+      {cloudAccountEnabled ? (
+        <SettingsBackupSection
+          outboxSummary={outboxSummary}
+          restorePreview={restorePreview}
+          restoreLoading={restoreLoading}
+          restoreRunning={restoreRunning}
+          restoreError={restoreError}
+          restoredCounts={restoredCounts}
+          onRestore={handleRestore}
+          onResolveBackupConflict={handleResolveBackupConflict}
+          resolvingBackupConflict={resolvingBackupConflict}
+          backupConflictError={backupConflictError}
+          accountState={accountState}
+          onProtectAccount={protectAccount}
+          onVerifyAccountProtection={verifyAccountProtection}
+          onResendAccountProtection={resendAccountProtection}
+          onRequestAccountRecovery={requestAccountRecovery}
+          onVerifyAccountRecovery={verifyAccountRecovery}
+          onResendAccountRecovery={resendAccountRecovery}
+        />
+      ) : (
+        // Local-only build (`lib/cloudAccount.ts`): cloud accounts are off, so
+        // the account card, outbox sync, remote coverage and restore controls
+        // would all describe a paused backend. The file backup below is the
+        // backup path on this build.
+        <SettingsLocalOnlyBackupSection outboxSummary={outboxSummary} />
+      )}
 
       <SettingsPortableSection onRestored={reloadRestoredDefaults} />
 

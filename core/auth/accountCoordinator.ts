@@ -46,6 +46,8 @@ import {
   isSupabaseConfigured,
 } from '@/lib/supabase';
 
+import { isCloudAccountEnabled } from '@/lib/cloudAccount';
+
 /**
  * Complete owner-scoped remote backup scope derived from Backup V2. Temporary
  * account safety gate must check every entity that can carry meaningful user
@@ -279,6 +281,13 @@ export class AccountCoordinator {
 
   async bootstrap(): Promise<AccountState> {
     const local = await this.inspect();
+    // Local-only build (`lib/cloudAccount.ts`): there is no Supabase client, so
+    // every auth read (`getAuthEvidence` → getSession/getUser) would be a
+    // network round trip to a backend the owner has paused. The account state
+    // therefore resolves from LOCAL evidence only and no sign-in is attempted.
+    if (!isCloudAccountEnabled()) {
+      return this.reconcileLocalOnly(local);
+    }
     if (!this.dependencies.isConfigured() || !this.dependencies.isRemoteEnabled()) {
       return this.reconcile(local);
     }
@@ -304,7 +313,11 @@ export class AccountCoordinator {
   }
 
   async refresh(): Promise<AccountState> {
-    return this.reconcile(await this.inspect());
+    const local = await this.inspect();
+    if (!isCloudAccountEnabled()) {
+      return this.reconcileLocalOnly(local);
+    }
+    return this.reconcile(local);
   }
 
   async protect(email: string): Promise<AccountActionResult> {
@@ -1036,6 +1049,71 @@ export class AccountCoordinator {
         resolvedDecision.canRecoverImportedOwner && status !== 'sign_in_pending',
       message,
       resendAvailableAt,
+    };
+  }
+
+  /**
+   * Local-only account resolution (`lib/cloudAccount.ts`).
+   *
+   * In a local-only build there is no Supabase client, so this path makes NO
+   * auth call at all — no anonymous sign-in, no session read, no getUser round
+   * trip — and therefore cannot log a network failure on a device that never
+   * asked for a cloud account. It still resolves the SAME degraded state the
+   * cloud path reports when the remote cannot be reached (`remote_unavailable`)
+   * by feeding the state machine the honest local inputs: "configured" from the
+   * build-capability flag (a local-only build genuinely has no cloud config) and
+   * remote disabled, with auth evidence that says "no session".
+   *
+   * No owner binding is created here: binding a dataset requires a real account
+   * identity, and inventing one locally is exactly the wrong-owner defect the
+   * account gate exists to prevent. A provisional binding already created by an
+   * earlier cloud-enabled build stays untouched, and local writes keep working
+   * through the durable outbox.
+   */
+  private async reconcileLocalOnly(local: LocalAccountDataState): Promise<AccountState> {
+    const decision = decideAccountState({
+      // A local-only build is not "misconfigured": cloud backup is OFF by
+      // design, which is the `remote_disabled` branch (distinct from the
+      // `not_configured` copy that would tell the user to configure a remote).
+      configured: true,
+      remoteEnabled: false,
+      local,
+      auth: {
+        sessionUserId: null,
+        sessionIsAnonymous: null,
+        verifiedUserId: null,
+        verifiedIsAnonymous: null,
+        verifiedEmail: null,
+      },
+      importOriginOwnerFingerprint: await this.readPortableImportOriginFingerprint(),
+    });
+
+    // Applies ONLY the unbound-data safety transitions that need no account:
+    // a provisional binding over committed content becomes permanent (so a
+    // later cloud-enabled boot can never replace it), and unowned outbox rows
+    // stay pending. Nothing here contacts a remote.
+    let resolvedLocal = local;
+    if (
+      local.ownerBindingProvisional &&
+      (local.hasUserData || local.pendingOutboxCount > 0 || local.outboxOwnerIds.length > 0)
+    ) {
+      await promoteLocalDatasetOwnerIfProvisional(await this.getDatabase());
+      resolvedLocal = await this.inspect();
+    }
+
+    return {
+      status: decision.status,
+      email: null,
+      isAnonymous: null,
+      hasOwnerBinding: resolvedLocal.ownerBinding !== null,
+      hasUserData: resolvedLocal.hasUserData,
+      pendingOutboxCount: resolvedLocal.pendingOutboxCount,
+      canProtect: false,
+      canRecoverExisting: false,
+      canRecoverOwner: false,
+      canRecoverImportedOwner: false,
+      message: decision.message,
+      resendAvailableAt: null,
     };
   }
 

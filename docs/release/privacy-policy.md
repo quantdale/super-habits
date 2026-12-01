@@ -17,12 +17,17 @@ this repository.
 - super-habits works fully offline. Your tasks, habits, workouts, meals, and
   settings live in a database **on your device**.
 - No registration step is needed, and there are **no ads or cross-app
-  tracking**. A build configured with Supabase may automatically create an
-  anonymous account and back up eligible data. See §§2–3.
+  tracking**. **Cloud accounts are OFF in the shipping build**: no account is
+  created, nothing is uploaded, and no request leaves the device unless you
+  export a file. A build explicitly configured for cloud accounts is described
+  in §§2–3.
+- **File backup is the backup path**: Export data writes a portable file you
+  control, and Import restores it on an empty device.
 - When remote AI is enabled, submitting a question or command can send its
   text and selected app context to a model provider. See "AI-assisted
   requests" below.
-- An **optional email** is used only to protect and recover that backup.
+- An **optional email** is used only to protect and recover that backup in a
+  cloud-account build.
 - Reward history (XP, streak freezes, quests, and badges) is included in
   portable exports and in cloud backups when cloud backup is enabled.
 
@@ -32,11 +37,11 @@ Everything you create in the app — todos, projects, goals, habits and their
 completions, focus sessions, workout routines and history, body-weight
 entries, calorie entries, saved meals, plans, reviews, linked-action rules,
 and settings — is stored in a local SQLite database on your device. The app
-is fully usable without a network connection. Whether data also leaves
-your device depends on the build's remote configuration and the actions
-you take. A Supabase-configured build can create an anonymous session and
-push eligible records automatically; an enabled AI request can transmit
-text and selected local facts. See the sections below.
+is fully usable without a network connection. In the shipping (local-only)
+build nothing else happens: the app creates no account and issues no Supabase
+request. A build that explicitly opts into cloud accounts can create an
+anonymous session and push eligible records; an enabled AI request can
+transmit text and selected local facts. See the sections below.
 
 ## 2. Configured backup (one-way push, not sync)
 
