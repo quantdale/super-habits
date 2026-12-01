@@ -17,6 +17,7 @@ import { SECTION_HUES } from '@/constants/sectionColors';
 import { useAppTheme } from '@/core/providers/themeContext';
 import { type AppSection, useAppNavigation } from '@/core/providers/navigationContext';
 import { Modal } from '@/core/ui/Modal';
+import { SectionErrorBoundary } from '@/core/ui/SectionErrorBoundary';
 import { Pressable3D } from '@/core/ui/Pressable3D';
 import { Text } from '@/core/ui/Text';
 import { Sprout } from '@/core/ui/illustrations/Sprout';
@@ -126,6 +127,16 @@ const SECTION_SCREENS: Record<AppSection, React.ComponentType<{ isActive: boolea
   calories: memo(CaloriesScreen),
   health: memo(HealthScreen),
 };
+
+/**
+ * Surface name shown by a section's recovery card. Derived from the rail labels
+ * so a crash names EXACTLY the destination the user tapped (and cannot drift
+ * from `NAV_ITEMS`); `health` has no rail destination but is still a valid
+ * section for deep links, linked actions and command routing.
+ */
+function sectionSurfaceLabel(section: AppSection): string {
+  return NAV_ITEMS.find((item) => item.name === section)?.label ?? 'Health';
+}
 
 /** Sections reachable only through the Health parent on the phone rail. */
 // The six-tab model (W10 D3) gives Workout and Calories their own
@@ -438,6 +449,7 @@ export default function Index() {
     closeQuickCapture,
     isAchievementsOpen,
     closeAchievements,
+    openSettings,
   } = useAppNavigation();
   const { width: screenWidth } = useWindowDimensions();
   const { top: safeAreaTop, bottom: safeAreaBottom } = useSafeAreaInsets();
@@ -531,7 +543,20 @@ export default function Index() {
           const isMounted = mountedSections[section] || isActive;
           return (
             <SectionContainer key={section} section={section} isActive={isActive}>
-              {isMounted ? <ScreenComponent isActive={isActive} /> : null}
+              {/* Crash isolation: a render-time throw in ONE section mounts this
+                  section's recovery card instead of replacing the whole app
+                  (the route-level boundary in `app/_layout.tsx` was the only
+                  recovery surface, and every section stays mounted). The rail,
+                  the other sections and Settings keep working. */}
+              <SectionErrorBoundary
+                label={sectionSurfaceLabel(section)}
+                // The control that opens Settings lives inside each section's own
+                // header, so a crashed section would otherwise take the user's
+                // only portable-backup escape hatch with it.
+                onOpenSettings={() => openSettings()}
+              >
+                {isMounted ? <ScreenComponent isActive={isActive} /> : null}
+              </SectionErrorBoundary>
             </SectionContainer>
           );
         })}
@@ -716,7 +741,13 @@ export default function Index() {
         scroll
         modalLayout="drawer"
       >
-        <SettingsScreen visible={isSettingsOpen} onRequestClose={closeSettings} />
+        {/* Overlay containment: Settings owns the only portable-backup export
+            path, so a render-time throw inside it must neither kill the shell nor
+            leave an undismissable card — the fallback offers Close (and the Modal
+            keeps its own title-bar close). */}
+        <SectionErrorBoundary label="Settings" onDismiss={closeSettings}>
+          <SettingsScreen visible={isSettingsOpen} onRequestClose={closeSettings} />
+        </SectionErrorBoundary>
       </Modal>
 
       <Modal
@@ -726,7 +757,9 @@ export default function Index() {
         scroll
         modalLayout="drawer"
       >
-        <WeeklyReviewScreen onClose={closeWeeklyReview} />
+        <SectionErrorBoundary label="Weekly Review" onDismiss={closeWeeklyReview}>
+          <WeeklyReviewScreen onClose={closeWeeklyReview} />
+        </SectionErrorBoundary>
       </Modal>
 
       <Modal
@@ -736,7 +769,9 @@ export default function Index() {
         scroll
         modalLayout="drawer"
       >
-        <PlanningHubScreen initialView={planningHubInitialView} />
+        <SectionErrorBoundary label="Plan" onDismiss={closePlanningHub}>
+          <PlanningHubScreen initialView={planningHubInitialView} />
+        </SectionErrorBoundary>
       </Modal>
 
       <Modal
@@ -746,7 +781,9 @@ export default function Index() {
         scroll
         modalLayout="bottom-sheet"
       >
-        <QuickCaptureOverlay />
+        <SectionErrorBoundary label="Add" onDismiss={closeQuickCapture}>
+          <QuickCaptureOverlay />
+        </SectionErrorBoundary>
       </Modal>
 
       <Modal
@@ -756,7 +793,9 @@ export default function Index() {
         scroll
         modalLayout="drawer"
       >
-        <AchievementsScreen />
+        <SectionErrorBoundary label="Level & Achievements" onDismiss={closeAchievements}>
+          <AchievementsScreen />
+        </SectionErrorBoundary>
       </Modal>
     </View>
   );
