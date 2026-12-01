@@ -5,6 +5,7 @@ import { useAppTheme } from '@/core/providers/themeContext';
 import { radius, spacing, typography } from '@/core/theme/designTokens';
 import { useReducedMotion } from '@/core/theme/motion';
 import { SECTION_COLORS } from '@/constants/sectionColors';
+import { USE_NATIVE_DRIVER } from '@/core/ui/nativeDriver';
 
 /**
  * Branded boot surface: shown while the display font loads so no screen ever
@@ -34,13 +35,13 @@ export function BootSplash() {
           toValue: 1,
           duration: 900,
           easing: Easing.inOut(Easing.quad),
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
         Animated.timing(pulse, {
           toValue: 0,
           duration: 900,
           easing: Easing.inOut(Easing.quad),
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
       ]),
     );

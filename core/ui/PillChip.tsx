@@ -5,6 +5,7 @@ import { useAppTheme } from '@/core/providers/themeContext';
 import { radius, size, spacing, springs, typography } from '@/core/theme/designTokens';
 import { readableAccent, tintOver } from '@/core/theme/contrast';
 import { useReducedMotion } from '@/core/theme/motion';
+import { USE_NATIVE_DRIVER } from '@/core/ui/nativeDriver';
 
 type Props = {
   label: string;
@@ -41,7 +42,11 @@ export function Chip({ label, accessibilityLabel, active, color, onPress, icon }
       scale.setValue(toValue);
       return;
     }
-    Animated.spring(scale, { toValue, useNativeDriver: true, ...springs.press }).start();
+    Animated.spring(scale, {
+      toValue,
+      useNativeDriver: USE_NATIVE_DRIVER,
+      ...springs.press,
+    }).start();
   };
 
   // §5.1 tint: the hue mixed 14% into white (light) / 18% into the dark card

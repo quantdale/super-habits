@@ -15,6 +15,7 @@ import { Button } from '@/core/ui/Button';
 import { TrophyIcon } from '@/core/ui/illustrations/icons';
 import { useGamification } from './gamificationContext';
 import type { CelebrationTier } from './gamification.types';
+import { USE_NATIVE_DRIVER } from '@/core/ui/nativeDriver';
 
 /**
  * Reward celebration (Refero: Brilliant "You leveled up!", Duolingo "You earned
@@ -114,7 +115,7 @@ function Confetti({ colors, active }: { colors: readonly string[]; active: boole
       toValue: 1,
       duration: 1600,
       easing: Easing.out(Easing.quad),
-      useNativeDriver: true,
+      useNativeDriver: USE_NATIVE_DRIVER,
     });
     animation.start();
     return () => animation.stop();

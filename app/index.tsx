@@ -48,6 +48,7 @@ import { PlanningHubScreen } from '@/features/planning-hub/PlanningHubScreen';
 import { QuickCaptureOverlay } from '@/features/quick-capture/QuickCaptureOverlay';
 import { AchievementsScreen } from '@/features/gamification/AchievementsScreen';
 import { ShellRewardChips } from '@/features/gamification/ShellRewardChips';
+import { USE_NATIVE_DRIVER } from '@/core/ui/nativeDriver';
 
 type NavItem = {
   name: AppSection;
@@ -380,12 +381,12 @@ function SectionContainer({
       Animated.timing(opacity, {
         toValue: isActive ? 1 : 0,
         duration: 200,
-        useNativeDriver: true,
+        useNativeDriver: USE_NATIVE_DRIVER,
       }),
       Animated.timing(translate, {
         toValue: isActive ? 0 : 12,
         duration: 240,
-        useNativeDriver: true,
+        useNativeDriver: USE_NATIVE_DRIVER,
       }),
     ]).start();
   }, [isActive, opacity, reducedMotion, translate]);

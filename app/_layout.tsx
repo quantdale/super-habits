@@ -28,7 +28,7 @@ import {
 import { AskConversationProvider } from '@/features/command/AskConversationContext';
 import { GamificationProvider } from '@/features/gamification/GamificationProvider';
 import { RewardCelebrationOverlay } from '@/features/gamification/RewardCelebrationOverlay';
-import * as Notifications from 'expo-notifications';
+import * as Notifications from '@/lib/expoNotifications';
 import {
   dispatchNotificationResponse,
   getNotificationResponseFingerprint,
