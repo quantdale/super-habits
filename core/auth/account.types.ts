@@ -97,6 +97,13 @@ export type AccountState = {
   canRecoverImportedOwner: boolean;
   message: string;
   resendAvailableAt: number | null;
+  /**
+   * True only when status is remote_unavailable AND this boot's anonymous
+   * sign-in attempt actually failed (network/service error). A healthy backend
+   * with anonymous sign-in disabled also lands on remote_unavailable, but email
+   * recovery still works there, so it must not be treated as unreachable.
+   */
+  remoteUnreachable?: boolean;
 };
 
 export type AccountActionResult = {

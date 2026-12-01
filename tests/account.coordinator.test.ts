@@ -1425,3 +1425,98 @@ describe('AccountCoordinator — imported-owner recovery (Portable V1 closure)',
     expect(currentAuth.value.verifiedUserId).toBeNull();
   });
 });
+
+describe('AccountCoordinator remote reachability (Settings degraded mode)', () => {
+  it('marks a pristine device unreachable only when anonymous sign-in throws', async () => {
+    const database = fakeDatabase();
+    const currentAuth = { value: auth() };
+    const ensureAnonymousSession = vi.fn(async () => {
+      throw new TypeError('Failed to fetch');
+    });
+    const coordinator = coordinatorFor(database, currentAuth, { ensureAnonymousSession });
+
+    const state = await coordinator.bootstrap();
+    expect(state).toMatchObject({ status: 'remote_unavailable', remoteUnreachable: true });
+    expect(state.message).toMatch(/cannot be reached/i);
+    // refresh keeps what bootstrap learned.
+    await expect(coordinator.refresh()).resolves.toMatchObject({ remoteUnreachable: true });
+  });
+
+  it('clears unreachable on refresh once the service answers again after a transient boot failure', async () => {
+    const database = fakeDatabase();
+    const currentAuth = { value: auth() };
+    let online = false;
+    const ensureAnonymousSession = vi.fn(async () => {
+      if (!online) throw new TypeError('Failed to fetch');
+    });
+    const coordinator = coordinatorFor(database, currentAuth, { ensureAnonymousSession });
+
+    await expect(coordinator.bootstrap()).resolves.toMatchObject({ remoteUnreachable: true });
+    // Still offline: refresh retries and stays unreachable.
+    await expect(coordinator.refresh()).resolves.toMatchObject({ remoteUnreachable: true });
+    expect(ensureAnonymousSession).toHaveBeenCalledTimes(2);
+
+    online = true;
+    const state = await coordinator.refresh();
+    expect(ensureAnonymousSession).toHaveBeenCalledTimes(3);
+    expect(state.remoteUnreachable).toBe(false);
+    expect(state.canRecoverExisting).toBe(true);
+    expect(state.message).not.toMatch(/cannot be reached/i);
+
+    // Reachable again: further refreshes make no extra sign-in attempts.
+    await coordinator.refresh();
+    expect(ensureAnonymousSession).toHaveBeenCalledTimes(3);
+  });
+
+  it('makes one retry for concurrent refreshes while unreachable', async () => {
+    const database = fakeDatabase();
+    const currentAuth = { value: auth() };
+    const ensureAnonymousSession = vi.fn(async () => {
+      throw new TypeError('Failed to fetch');
+    });
+    const coordinator = coordinatorFor(database, currentAuth, { ensureAnonymousSession });
+    await coordinator.bootstrap();
+    ensureAnonymousSession.mockClear();
+
+    await Promise.all([coordinator.refresh(), coordinator.refresh(), coordinator.refresh()]);
+    expect(ensureAnonymousSession).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not create an anonymous owner on recheck once the device holds local content', async () => {
+    const activeRows: Record<string, number> = {};
+    const database = fakeDatabase({ activeRows });
+    const currentAuth = { value: auth() };
+    let online = false;
+    const ensureAnonymousSession = vi.fn(async () => {
+      if (!online) throw new TypeError('Failed to fetch');
+    });
+    const coordinator = coordinatorFor(database, currentAuth, { ensureAnonymousSession });
+
+    await expect(coordinator.bootstrap()).resolves.toMatchObject({ remoteUnreachable: true });
+    expect(ensureAnonymousSession).toHaveBeenCalledTimes(1);
+
+    // The user creates local content while offline, then the service returns.
+    activeRows.todos = 1;
+    online = true;
+    const state = await coordinator.refresh();
+    expect(ensureAnonymousSession).toHaveBeenCalledTimes(1);
+    expect(state.remoteUnreachable).toBe(false);
+    expect(database.meta.has('account.owner_user_id')).toBe(false);
+  });
+
+  it('keeps email recovery usable when anonymous sign-in is disabled on a healthy backend', async () => {
+    const database = fakeDatabase();
+    const currentAuth = { value: auth() };
+    // ensureAnonymousSession returns quietly without a session when the
+    // project has anonymous sign-in disabled.
+    const ensureAnonymousSession = vi.fn(async () => undefined);
+    const coordinator = coordinatorFor(database, currentAuth, { ensureAnonymousSession });
+
+    const state = await coordinator.bootstrap();
+    expect(ensureAnonymousSession).toHaveBeenCalledTimes(1);
+    expect(state.status).toBe('remote_unavailable');
+    expect(state.remoteUnreachable).toBe(false);
+    expect(state.canRecoverExisting).toBe(true);
+    expect(state.message).not.toMatch(/cannot be reached/i);
+  });
+});

@@ -9,6 +9,14 @@ import {
   portableOwnerFingerprint,
 } from '@/lib/portableOwnerFingerprint';
 
+/** remote_unavailable without a session: the backend may be healthy (e.g. anonymous sign-in disabled). */
+export const REMOTE_NO_SESSION_MESSAGE =
+  'Cloud backup has no session on this device yet. Recover an existing protected backup with its email, or use portable file backup.';
+
+/** remote_unavailable after this boot's sign-in attempt failed to reach the service. */
+export const REMOTE_UNREACHABLE_MESSAGE =
+  'Cloud backup is unavailable right now because the backup service cannot be reached. Your local data is safe and keeps working; portable file backup still works.';
+
 export type AccountDecisionInput = {
   configured: boolean;
   remoteEnabled: boolean;
@@ -372,7 +380,7 @@ export function decideAccountState(input: AccountDecisionInput): AccountDecision
     canRecoverOwner: false,
     canRecoverImportedOwner: false,
     canProtect: false,
-    message: 'Remote backup is ready when you choose anonymous use or recover an existing account.',
+    message: REMOTE_NO_SESSION_MESSAGE,
   };
 }
 
