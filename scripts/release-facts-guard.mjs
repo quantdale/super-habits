@@ -47,7 +47,7 @@ export const SHELL_REVISION_LANES = [
 ];
 
 /** Jobs that must never depend on the `quality` job's outcome. */
-export const INDEPENDENT_JOBS = ['e2e', 'nightly'];
+export const INDEPENDENT_JOBS = ['e2e', 'e2e-feature', 'nightly'];
 
 /**
  * The tracked worker template must carry the generated token and no
