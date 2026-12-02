@@ -1,4 +1,6 @@
 import { test, expect } from './fixtures';
+import { goToTab } from './helpers/navigation';
+import { seedFixture } from './helpers/seed';
 
 /**
  * Production web-boot console contract.
@@ -56,5 +58,44 @@ test('a clean web boot emits no native-only notifications/animation warnings', a
   expect(
     offenders,
     `the web boot console contains native-only API warnings:\n${offenders.join('\n')}\n\nfull console:\n${emitted.join('\n')}`,
+  ).toEqual([]);
+});
+
+/**
+ * The same contract once swipeable rows render. react-native-gesture-handler's
+ * `Swipeable` defaults `useNativeAnimations` to true, so the first To Do row
+ * (or Workout routine card) used to log the `useNativeDriver` warning even
+ * after the boot was clean. Only the first warning is ever printed per page,
+ * so the boot test above cannot see it.
+ */
+test('rendering swipeable To Do rows and routine cards emits no native-driver warning', async ({
+  page,
+}) => {
+  await seedFixture(page, 'TYPICAL');
+  const consoleMessages: string[] = [];
+  page.on('console', (message) => consoleMessages.push(`[${message.type()}] ${message.text()}`));
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(String(error)));
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => document.documentElement.dataset.dbReady === 'true', null, {
+    timeout: 30_000,
+  });
+  await goToTab(page, 'todos');
+  await expect(page.getByRole('button', { name: /^Edit task: / }).first()).toBeVisible();
+  await goToTab(page, 'workout');
+  await expect(page.getByText('Routine 2 — Lower body', { exact: true }).first()).toBeVisible();
+  // Same bounded flush as the boot test; it asserts nothing on its own.
+  await page.waitForTimeout(250);
+
+  const emitted = [...consoleMessages, ...pageErrors];
+  const offenders = FORBIDDEN_CONSOLE_TEXTS.flatMap((text) => {
+    const match = emitted.find((message) => message.includes(text));
+    return match ? [`${text} => ${match}`] : [];
+  });
+
+  expect(
+    offenders,
+    `rendering swipeable rows logged native-only API warnings:\n${offenders.join('\n')}\n\nfull console:\n${emitted.join('\n')}`,
   ).toEqual([]);
 });

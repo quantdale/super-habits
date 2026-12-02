@@ -275,6 +275,9 @@ export const TodoItem = memo(function TodoItem({
       <Animated.View style={{ opacity: settleOpacity }}>
         <Swipeable
           ref={swipeableRef}
+          // Swipeable defaults to the native driver, which react-native-web
+          // lacks: it warns in the console and falls back to JS anyway.
+          useNativeAnimations={USE_NATIVE_DRIVER}
           onSwipeableWillOpen={Platform.OS === 'web' ? () => setActionsVisible(true) : undefined}
           onSwipeableWillClose={Platform.OS === 'web' ? () => setActionsVisible(false) : undefined}
           renderRightActions={() => (
