@@ -478,8 +478,10 @@ eas build -p android --profile preview
      `npm run e2e:journeys:p0` (P0 journeys) + `npm run sim:validate` +
      `npm run sim:run -- --mode deterministic --scenario @p0` (deterministic
      scenario subset, ≤ 10 min budget).
-   - **main lane:** full `npm run e2e` (feature + full journeys + simulation
-     self-test + pwa) + `npm run sim:run -- --mode deterministic` (full library) +
+   - **main lane:** `npm run e2e` minus the chromium project (full journeys +
+     pwa + visual) + the simulation self-test, with the chromium feature suite
+     in the sharded `e2e-feature` job (same as PRs) +
+     `npm run sim:run -- --mode deterministic` (full library) +
      `dist-sync/` build with DUMMY Supabase env (never PRs, never quality). The
      `dist-sync/` artifact is built and uploaded here for inspection, but the
      `journeys-sync` lane itself does NOT run in this gating job — the lane table

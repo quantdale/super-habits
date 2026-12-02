@@ -166,8 +166,9 @@ jobs:
     # Lanes (see simulation/matrix.ts):
     #   - PR: journeys@pr (chromium feature suite + the full journeys project) and
     #     scenarios-pr (deterministic scenario subset, gates, ≤ 10 min budget).
-    #   - main: journeys@main (full suite incl. full journeys + simulation
-    #     self-test), scenarios-main (full deterministic library), dist-sync.
+    #   - main: journeys@main (full journeys + pwa + visual here, the chromium
+    #     feature suite in the sharded `e2e-feature` job, simulation self-test),
+    #     scenarios-main (full deterministic library), dist-sync.
     #   - schedule: superseded by the `nightly` job below (avoids a double
     #     full-suite run); workflow_dispatch runs the main lane manually.
     # The disposable backend and the AI lane NEVER run here — forbidden
@@ -271,13 +272,17 @@ jobs:
         if: github.event_name == 'pull_request'
         run: npm run sim:validate
 
-      # ---- main lane: full suite (includes the W15 `visual` project) ----
-      - name: Run full E2E suite incl. full journeys + simulation self-test + visual baselines (lane journeys@main)
+      # ---- main lane: full journeys + pwa + W15 `visual` ----
+      # The chromium feature suite runs in the sharded `e2e-feature` job on
+      # main/dispatch too (it was ~68 of the ~80 minutes of this job), so this
+      # invocation is `npm run e2e` minus `--project=chromium`. Union with the
+      # four shards = the full `npm run e2e` suite, same retries and gates.
+      - name: Run full journeys + pwa + visual baselines (lane journeys@main; feature suite is sharded in e2e-feature)
         id: playwright-main
         if: github.event_name != 'pull_request'
         run: |
           set +e
-          npm run e2e > /tmp/e2e.log 2>&1
+          npx playwright test --project=journeys --project=pwa --project=visual > /tmp/e2e.log 2>&1
           code=$?
           if [ $code -ne 0 ]; then
             echo '::group::E2E failure summary'
@@ -397,19 +402,20 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
-  # PR lane journeys@pr, chromium feature suite, split into parallel shards.
+  # Chromium feature suite (PR, main push and dispatch), split into parallel shards.
   # Unsharded it was ~68 of the ~80 minutes of PR feedback (run 46734267858),
   # because `workers: 1` is required inside one browser origin (OPFS holds one
   # lock per origin). Each shard is its own runner, origin and OPFS store, so
   # sharding across jobs keeps that invariant while cutting wall-clock time.
   # Same tests, same project, same retries and the same retry-report gate per
   # invocation; `--shard` only partitions the file list (union = full suite).
-  # Main pushes and dispatch keep running the whole suite unsharded inside the
-  # `e2e` job (lane journeys@main). NO `needs: quality`, for the same reason as
-  # `e2e` above (scripts/release-facts-guard.mjs enforces it).
+  # Main pushes and dispatch run the same four shards (main CI went from ~80
+  # to ~25 minutes); the `e2e` job's main lane runs everything else in
+  # `npm run e2e` (journeys, pwa, visual). NO `needs: quality`, for the same
+  # reason as `e2e` above (scripts/release-facts-guard.mjs enforces it).
   e2e-feature:
     runs-on: ubuntu-24.04
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false
       matrix:
@@ -442,7 +448,7 @@ jobs:
       - name: Build web export for E2E
         run: npm run build:e2e
 
-      - name: Run feature E2E suite shard (lane journeys@pr — chromium project)
+      - name: Run feature E2E suite shard (chromium project)
         id: playwright-chromium
         run: npx playwright test --project=chromium --shard=${{ matrix.shard }}/4
         env:
