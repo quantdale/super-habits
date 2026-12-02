@@ -615,6 +615,13 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
     void refresh();
   };
 
+  // Idempotent: the write paths release as soon as their write commits and
+  // again in `finally` (which covers a rejected write).
+  const releaseBinaryWrite = useCallback((habitId: string) => {
+    if (!binaryWrites.current.delete(habitId)) return;
+    setBusyHabitIds(new Set(binaryWrites.current));
+  }, []);
+
   const handleIncrement = useCallback(
     async (habitId: string, dateKey: string, binary = false) => {
       if (binary && binaryWrites.current.has(habitId)) return;
@@ -648,15 +655,18 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
         if (shouldAwardHabitFastPath(dateKey, result.count, toDateKey())) {
           recordAction('habit', habitId);
         }
+        // The write has committed and its count is on screen, so the node is
+        // live again: a second tap (undo after a mis-tap) must not be dropped
+        // while the history refresh below is still running.
+        releaseBinaryWrite(habitId);
         await refresh();
       } catch {
         setCheckInError('Check-in did not save. Try again.');
       } finally {
-        binaryWrites.current.delete(habitId);
-        setBusyHabitIds(new Set(binaryWrites.current));
+        releaseBinaryWrite(habitId);
       }
     },
-    [recordAction, refresh, showNotice],
+    [recordAction, refresh, releaseBinaryWrite, showNotice],
   );
 
   const handleDecrement = useCallback(
@@ -677,15 +687,15 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
           ...previous,
           [habitId]: { ...previous[habitId], [dateKey]: remaining },
         }));
+        releaseBinaryWrite(habitId);
         await refresh();
       } catch {
         setCheckInError('Could not remove that check-in. Try again.');
       } finally {
-        binaryWrites.current.delete(habitId);
-        setBusyHabitIds(new Set(binaryWrites.current));
+        releaseBinaryWrite(habitId);
       }
     },
-    [refresh],
+    [refresh, releaseBinaryWrite],
   );
 
   const handleDeleteHabit = useCallback(
