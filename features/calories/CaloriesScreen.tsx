@@ -693,7 +693,13 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
         { maintainSavedMeal: false },
       );
       recordAction('nutrition', surfaceDateKey);
-      await refreshAfterMutation.current();
+      // Resolve once the entry has committed, without waiting for the day
+      // refresh: QuickAddKcal's same-tick guard is held until this resolves,
+      // and holding it through the whole refresh (364-day summary, frequent
+      // foods) silently dropped a second preset pressed meanwhile. The newest
+      // refresh wins (beginRefresh). A failed re-read must not be reported as
+      // a failed save; the next refresh reconciles the list.
+      void refreshAfterMutation.current().catch(() => undefined);
     },
     [surfaceDateKey, recordAction],
   );
