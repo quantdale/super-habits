@@ -4,6 +4,7 @@ import { Swipeable } from 'react-native-gesture-handler';
 import { useAppTheme } from '@/core/providers/themeContext';
 import { Card } from './Card';
 import { SwipeRightActions } from './SwipeRightActions';
+import { USE_NATIVE_DRIVER } from './nativeDriver';
 
 type Props = {
   children: ReactNode;
@@ -43,6 +44,9 @@ export function SwipeableCard({ children, accentColor, style, compact, onEdit, o
     <Card variant="standard" className="mb-0 overflow-hidden" innerClassName="p-0" style={style}>
       <Swipeable
         ref={swipeableRef}
+        // Swipeable defaults to the native driver, which react-native-web
+        // lacks: it warns in the console and falls back to JS anyway.
+        useNativeAnimations={USE_NATIVE_DRIVER}
         onSwipeableWillOpen={Platform.OS === 'web' ? () => setActionsVisible(true) : undefined}
         onSwipeableWillClose={Platform.OS === 'web' ? () => setActionsVisible(false) : undefined}
         renderRightActions={() => (
