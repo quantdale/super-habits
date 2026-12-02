@@ -243,15 +243,21 @@ test.describe('Workout finish celebration (P16 trophy card)', () => {
           created_at: new Date(saveTime).toISOString(),
         },
       ]);
-      expect(
-        await queryRows(
-          page,
-          "SELECT date_key FROM gamification_events WHERE event_kind = 'workout'",
-        ),
-      ).toEqual([{ date_key: rewardDay }]);
-      expect(
-        await queryRows(page, 'SELECT DISTINCT date_key FROM gamification_events WHERE xp > 0'),
-      ).toEqual([{ date_key: rewardDay }]);
+      // The award is GamificationProvider's fire-and-forget fast path: it
+      // starts after the log commits and is not awaited by the "Workout saved"
+      // view, so a read straight after "Done" can land before the ledger
+      // write (CI saw `[]` here, then a pass on retry). Wait for the ledger to
+      // settle; the expected rows are unchanged and exact.
+      await expect
+        .poll(() =>
+          queryRows(page, "SELECT date_key FROM gamification_events WHERE event_kind = 'workout'"),
+        )
+        .toEqual([{ date_key: rewardDay }]);
+      await expect
+        .poll(() =>
+          queryRows(page, 'SELECT DISTINCT date_key FROM gamification_events WHERE xp > 0'),
+        )
+        .toEqual([{ date_key: rewardDay }]);
 
       // ...and the persisted ledger is what the Today header renders: the chips
       // read the same rows after a reload.
