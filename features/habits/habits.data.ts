@@ -536,7 +536,12 @@ async function runCompleteHabitFromNotification(input: {
   };
 }
 
-export async function decrementHabit(habitId: string, dateKey = toDateKey()): Promise<void> {
+/**
+ * Removes one check-in for `habitId` on `dateKey` and resolves to the count the
+ * write transaction left behind (0 when the row was removed or never existed),
+ * so the screen can show the committed value without a full history reload.
+ */
+export async function decrementHabit(habitId: string, dateKey = toDateKey()): Promise<number> {
   const db = await getDatabase();
   const now = nowIso();
   // Atomic decrement inside a transaction with a durable backup intent:
@@ -545,7 +550,7 @@ export async function decrementHabit(habitId: string, dateKey = toDateKey()): Pr
   // for). The row is hard-deleted locally when the count reaches 0 (the
   // documented hard-delete exception), and the durable outbox intent follows
   // the actual row state (update vs remote delete).
-  await runBackupMutation({
+  const outcome = await runBackupMutation<number>({
     db,
     mutate: async (transactionDb, enqueue) => {
       const existing = await transactionDb.getFirstAsync<{ id: string }>(
@@ -553,7 +558,7 @@ export async function decrementHabit(habitId: string, dateKey = toDateKey()): Pr
         [habitId, dateKey],
       );
       if (!existing) {
-        return { changed: false, value: undefined };
+        return { changed: false, value: 0 };
       }
       await transactionDb.runAsync(
         'UPDATE habit_completions SET count = count - 1, updated_at = ? WHERE habit_id = ? AND date_key = ? AND count > 0',
@@ -582,10 +587,11 @@ export async function decrementHabit(habitId: string, dateKey = toDateKey()): Pr
           operation: 'update',
         });
       }
-      return { changed: true, value: undefined };
+      return { changed: true, value: Math.max(0, remaining?.count ?? 0) };
     },
   });
   requestHabitReminderReconciliation();
+  return outcome.value;
 }
 
 export async function getHabitCountByDate(habitId: string, dateKey = toDateKey()): Promise<number> {

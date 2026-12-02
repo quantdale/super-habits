@@ -504,9 +504,28 @@ test.describe('W7 Habits reconstruction regressions', () => {
     ).toBeVisible();
     const checkInMs = performance.now() - checkStart;
     expect(checkInMs).toBeLessThanOrEqual(800);
+    // Removing a check-in shows its committed count on the same budget: it
+    // used to wait for the full completion-history reload as well.
+    const undoStart = performance.now();
+    await page
+      .getByRole('button', { name: 'Daily practice 001: remove one. 1 of 8 today.', exact: true })
+      .click();
+    await expect(
+      page.getByRole('button', { name: 'Daily practice 001: 0 of 8 today. Add one.', exact: true }),
+    ).toBeVisible();
+    const undoMs = performance.now() - undoStart;
+    expect(undoMs).toBeLessThanOrEqual(800);
+    // Check in again; the row oracle below (one row, total 1) proves the
+    // removal committed, since a lost decrement would leave a total of 2.
+    await page
+      .getByRole('button', { name: 'Daily practice 001: 0 of 8 today. Add one.', exact: true })
+      .click();
+    await expect(
+      page.getByRole('button', { name: 'Daily practice 001: 1 of 8 today. Add one.', exact: true }),
+    ).toBeVisible();
     await testInfo.attach('w7-heavy-timings.json', {
       body: JSON.stringify(
-        { habits: 120, completionRows: 10800, mounted, activationMs, checkInMs },
+        { habits: 120, completionRows: 10800, mounted, activationMs, checkInMs, undoMs },
         null,
         2,
       ),

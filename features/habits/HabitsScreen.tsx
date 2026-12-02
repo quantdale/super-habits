@@ -667,8 +667,16 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
         setBusyHabitIds(new Set(binaryWrites.current));
       }
       try {
-        await decrementHabit(habitId, dateKey);
+        const remaining = await decrementHabit(habitId, dateKey);
         setCheckInError(null);
+        // Same as the increment path: show the count the write transaction
+        // committed now, instead of after refresh() re-reads the whole
+        // completion history (close to a second on a long history, with the
+        // check node busy the whole time). refresh() still reconciles.
+        setCountsByHabitDate((previous) => ({
+          ...previous,
+          [habitId]: { ...previous[habitId], [dateKey]: remaining },
+        }));
         await refresh();
       } catch {
         setCheckInError('Could not remove that check-in. Try again.');
