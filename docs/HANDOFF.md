@@ -79,12 +79,16 @@ weekday schedule, workflow_dispatch). Jobs:
   with `TZ=Asia/Manila`; `node scripts/audit-runtime-deps.mjs` (fails on a new
   high/critical production advisory that is not in the dated allowlist;
   moderates are report-only).
-- **e2e** — about 1h05–1h25. PR lane is a subset (feature E2E, visual@pr, all
-  journeys, simulation validate, dist-sync build). The `main` push lane runs
+- **e2e** — PR lane: visual@pr, all journeys, simulation self-test and
+  scenario subset (the chromium feature suite moved to `e2e-feature`). The `main` push lane runs
   the fuller suite, including the simulation self-test and scenario library. Do not weaken
   tests, thresholds, or retry-report gates. Visual goldens only from reviewed
   CI artifacts (`npm run visual:update` is local-only and not how CI baselines
   are refreshed).
+- **e2e-feature (1/4 … 4/4)** — PR only. The chromium feature suite, split
+  into four parallel shards (`--shard=N/4`), each with its own build and
+  retry-report gate. It used to run serially inside `e2e` and took ~68 of the
+  ~80 minutes of PR feedback. All four shards must be green before merging.
 - **nightly** — schedule only.
 
 Merge practice:

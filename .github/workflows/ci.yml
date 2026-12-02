@@ -206,13 +206,8 @@ jobs:
         run: npm run build:e2e
 
       # ---- PR lane: fast, fake-backed, deterministic ----
-      - name: Run feature E2E suite (lane journeys@pr — chromium project)
-        id: playwright-chromium
-        if: github.event_name == 'pull_request'
-        run: npx playwright test --project=chromium
-        env:
-          TZ: Asia/Manila
-
+      # The chromium feature suite (journeys@pr) runs in the sharded
+      # `e2e-feature` job below, in parallel with the lanes in this job.
       # Retry-report gate (harden-ci-lane-integrity 5.2): CI runs with
       # `retries: 2`, so a timing ceiling (`≤ 800ms` section switch) or a row
       # oracle (one row or zero, never two) can fail attempt 1, pass attempt 2,
@@ -231,10 +226,6 @@ jobs:
       # is skipped, while a lane that ran and failed still gets its retries
       # reported. Deliberately no `continue-on-error`: a strict assertion that
       # only held on a retry is not a clean pass.
-      - name: Retry-report gate — feature suite (strict assertions must not depend on a retry)
-        if: always() && steps.playwright-chromium.outcome != 'skipped'
-        run: node scripts/e2e-retry-report.mjs
-
       # W15 persistent visual regression (tasks 15.1/15.2). Runs on the PR lane
       # as its own explicit step so it can never silently skip. The `visual`
       # project carries `retries: 0`, so an unstable baseline fails rather than
@@ -405,6 +396,71 @@ jobs:
           path: dist-sync/
           retention-days: 7
           if-no-files-found: warn
+
+  # PR lane journeys@pr, chromium feature suite, split into parallel shards.
+  # Unsharded it was ~68 of the ~80 minutes of PR feedback (run 46734267858),
+  # because `workers: 1` is required inside one browser origin (OPFS holds one
+  # lock per origin). Each shard is its own runner, origin and OPFS store, so
+  # sharding across jobs keeps that invariant while cutting wall-clock time.
+  # Same tests, same project, same retries and the same retry-report gate per
+  # invocation; `--shard` only partitions the file list (union = full suite).
+  # Main pushes and dispatch keep running the whole suite unsharded inside the
+  # `e2e` job (lane journeys@main). NO `needs: quality`, for the same reason as
+  # `e2e` above (scripts/release-facts-guard.mjs enforces it).
+  e2e-feature:
+    runs-on: ubuntu-24.04
+    if: github.event_name == 'pull_request'
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    name: e2e-feature (${{ matrix.shard }}/4)
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Get Playwright version
+        id: playwright-version
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Build web export for E2E
+        run: npm run build:e2e
+
+      - name: Run feature E2E suite shard (lane journeys@pr — chromium project)
+        id: playwright-chromium
+        run: npx playwright test --project=chromium --shard=${{ matrix.shard }}/4
+        env:
+          TZ: Asia/Manila
+
+      # Same per-invocation gate as every lane in `e2e` (see the comment on
+      # its first gate): a strict assertion that only held on a retry fails.
+      - name: Retry-report gate — feature suite shard (strict assertions must not depend on a retry)
+        if: always() && steps.playwright-chromium.outcome != 'skipped'
+        run: node scripts/e2e-retry-report.mjs
+
+      - name: Upload E2E report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report-feature-${{ matrix.shard }}
+          path: .cursor/playwright-output/e2e-report/
+          retention-days: 7
 
   nightly:
     runs-on: ubuntu-24.04
