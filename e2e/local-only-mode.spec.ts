@@ -66,3 +66,55 @@ test.describe('Local-only mode', () => {
     expect(consoleErrors, 'console errors').toEqual([]);
   });
 });
+
+test.describe('Local-only mode — background sync triggers', () => {
+  test('a local write, a hidden tab and the sync interval log no console error', async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = [];
+    const pageErrors: string[] = [];
+    page.on('console', (message: ConsoleMessage) => {
+      if (message.type() === 'error') consoleErrors.push(message.text());
+    });
+    page.on('pageerror', (error: Error) => {
+      pageErrors.push(error.message);
+    });
+    await page.clock.install();
+
+    await page.goto('/');
+    await page.waitForFunction(() => document.documentElement.dataset.dbReady === 'true', null, {
+      timeout: 30_000,
+    });
+    // A real local write puts a record in the (local) backup outbox.
+    await page.getByRole('tab', { name: 'To Do', exact: true }).click();
+    await page.getByPlaceholder('Quick add').fill('Local-only outbox probe');
+    await page.keyboard.press('Enter');
+    await expect(
+      page.getByRole('button', { name: 'Edit task: Local-only outbox probe', exact: true }),
+    ).toBeVisible();
+
+    // The two background flush triggers: the tab going hidden (web) and the
+    // 30 s retry interval. With no remote, neither may attempt a push.
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', {
+        configurable: true,
+        get: () => 'hidden',
+      });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await page.clock.runFor(65_000);
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', {
+        configurable: true,
+        get: () => 'visible',
+      });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    // Let already-queued async work settle and its console output flush.
+    await page.clock.runFor(2_000);
+    await page.waitForTimeout(500);
+
+    expect(pageErrors, 'uncaught page errors').toEqual([]);
+    expect(consoleErrors, 'console errors').toEqual([]);
+  });
+});

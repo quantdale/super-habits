@@ -481,7 +481,13 @@ export function AppProviders({ children }: PropsWithChildren) {
   }, [accountState.status, authBootstrapReady, syncHydrated]);
 
   useEffect(() => {
-    if (!isRemoteEnabled()) return;
+    // Local-only builds (no Supabase client, the shipped default) have no
+    // remote to push to: every flush would fail by design ("Supabase is not
+    // configured; keeping the outbox intact"), log a console error each time
+    // the tab is hidden or the network reconnects, and count as a sync
+    // failure. Do not start the flush loop at all; the outbox stays intact
+    // locally for a build that re-enables cloud accounts.
+    if (!isRemoteEnabled() || !supabase) return;
 
     const flush = () => {
       if (!flushCoreReadyRef.current) return;
