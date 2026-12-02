@@ -1,8 +1,8 @@
-# SuperHabits handoff (2026-12-01)
+# SuperHabits handoff (2026-12-02)
 
 This is the current engineering handoff for anyone continuing
 [quantdale/super-habits](https://github.com/quantdale/super-habits). It reflects
-state as of 2026-12-01, 21:00 Asia/Manila.
+state as of 2026-12-02, 18:00 Asia/Manila.
 
 `docs/PROJECT-PAUSE-HANDOFF.md` is a historical owner-pause record from
 2026-10-18. It is not current status.
@@ -85,10 +85,10 @@ weekday schedule, workflow_dispatch). Jobs:
   tests, thresholds, or retry-report gates. Visual goldens only from reviewed
   CI artifacts (`npm run visual:update` is local-only and not how CI baselines
   are refreshed).
-- **e2e-feature (1/4 … 4/4)** — PR only. The chromium feature suite, split
+- **e2e-feature (1/4 … 4/4)** — PR and, since #325, `main` too. The chromium feature suite, split
   into four parallel shards (`--shard=N/4`), each with its own build and
   retry-report gate. It used to run serially inside `e2e` and took ~68 of the
-  ~80 minutes of PR feedback. All four shards must be green before merging.
+  ~80 minutes of PR feedback. Sharded, PR e2e is four jobs, about 21 minutes. All four shards must be green before merging.
 - **nightly** — schedule only.
 
 Merge practice:
@@ -105,41 +105,41 @@ Merge practice:
 
 ## Current state
 
-`main` is `d2e7d3b4ffb7891ef06c1e82ca80525e3ff12ad5` (`d2e7d3b4`),
-[#306](https://github.com/quantdale/super-habits/pull/306).
+Every PR from #308 through #326 is merged. Squash SHAs (short):
 
-Main CI on that SHA was still running at handoff time:
-[run 46648882471](https://github.com/quantdale/super-habits/actions/runs/46648882471).
-The previous `main` SHA `4a8872ef` was red only on the runtime audit
-(`cross-spawn` / [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m));
-tests and e2e on that run passed. #306 overrides `cross-spawn` to `^7.1.2`
-and was merged 2026-12-01 20:42 Asia/Manila, with owner approval, without a
-Codex receipt.
+- [#308](https://github.com/quantdale/super-habits/pull/308) 76781e37 - ship local-only mode (cloud account behind flag).
+- [#309](https://github.com/quantdale/super-habits/pull/309) 525e169e - docs: handoff reflects local-only.
+- [#310](https://github.com/quantdale/super-habits/pull/310) eaf3704a - green main: P6 journey asserts restore gate on local-only build.
+- [#311](https://github.com/quantdale/super-habits/pull/311) bd9e13fe - no native-only notifications/Animated warnings on web boot.
+- [#312](https://github.com/quantdale/super-habits/pull/312) d2f0be75 - CI runs all journeys on PRs.
+- [#313](https://github.com/quantdale/super-habits/pull/313) 798a3684 - goal/project editors wait for the stored row before accepting input.
+- [#314](https://github.com/quantdale/super-habits/pull/314) 8c518b56 - Settings shows how old the last file backup is.
+- [#315](https://github.com/quantdale/super-habits/pull/315) b764e78f - habits: confirmed check-in count without full history reload.
+- [#316](https://github.com/quantdale/super-habits/pull/316) abe3ccba - override ws to patched releases (GHSA-37g9-w4hg-h9qr).
+- [#317](https://github.com/quantdale/super-habits/pull/317) f0f6d1f0 - workout test waits for the async XP award.
+- [#318](https://github.com/quantdale/super-habits/pull/318) d6514a39 - CI: shard the PR chromium feature suite into four jobs.
+- [#319](https://github.com/quantdale/super-habits/pull/319) 9f29c443 - habits: committed count right after removing a check-in.
+- [#320](https://github.com/quantdale/super-habits/pull/320) 259c0749 - web: Swipeable rows stop logging the native-driver warning.
+- [#321](https://github.com/quantdale/super-habits/pull/321) b9e443a8 - local-only: no sync flush loop when there is no remote.
+- [#322](https://github.com/quantdale/super-habits/pull/322) fe16266d - workout builder reopen keeps the just-typed value (gym-v2 flake root cause).
+- [#323](https://github.com/quantdale/super-habits/pull/323) cef3e2a1 - habit undo during refresh.
+- [#324](https://github.com/quantdale/super-habits/pull/324) 93636e2d - calories: second quick-add preset pressed during refresh is logged.
+- [#325](https://github.com/quantdale/super-habits/pull/325) e9292f2c - CI: sharded chromium feature suite on main too.
+- [#326](https://github.com/quantdale/super-habits/pull/326) 12abc193 - todos: quick add keeps the next typed task while the previous saves.
 
-Recent merges, one line each:
+#299 to #307 were merged earlier (#306 cross-spawn override d2e7d3b4, #307 first handoff a54a88ed). After this handoff PR merges, `main` is that squash commit; check `gh pr list --state merged` for the exact SHA.
 
-- [#299](https://github.com/quantdale/super-habits/pull/299) `cc2ba316` —
-  projects reorder, rollup window, target-date, archived-goal, and status-save
-  integrity.
-- [#300](https://github.com/quantdale/super-habits/pull/300) `3c1fd6bf` —
-  Command Center refuses a daily-plan add whose Todo vanished after review.
-- [#301](https://github.com/quantdale/super-habits/pull/301) `eb79fa02` —
-  refuse a project color the writer cannot commit.
-- [#302](https://github.com/quantdale/super-habits/pull/302) `c91752e2` —
-  Overview zero-data gate counts completed and historical work.
-- [#303](https://github.com/quantdale/super-habits/pull/303) `ca7756eb` —
-  refuse a review that crossed local midnight instead of writing the next day.
-- [#304](https://github.com/quantdale/super-habits/pull/304) `322ea675` —
-  isolate section and overlay crashes to their own surface.
-- [#305](https://github.com/quantdale/super-habits/pull/305) `4a8872ef` —
-  Settings no longer promises cloud backup when the remote is unreachable;
-  "Check again" retries without risking local data.
-- [#306](https://github.com/quantdale/super-habits/pull/306) `d2e7d3b4` —
-  `cross-spawn` override to `^7.1.2` for GHSA-ghv9-86vm-4v8m.
+Open PRs: only [#194](https://github.com/quantdale/super-habits/pull/194) (head 5abd49f4, CI pin to ubuntu-24.04). **Do not touch, update, or merge #194.**
 
-The only open PR at handoff, besides any follow-up to this document, is
-[#194](https://github.com/quantdale/super-habits/pull/194) (`ci: pin Linux jobs
-to ubuntu-24.04 for Playwright`). **Do not touch, update, or merge #194.**
+Latest known main CI is on the #326 merge; its run is linked in the owner report, not here, because it was still running when this was written.
+
+## Local-only, ideas, owner items
+
+- Local-only: cloud sits behind `EXPO_PUBLIC_CLOUD_ACCOUNT_ENABLED`, off by default. Vercel production leaves it unset, so prod is local-only.
+- Replace-with-backup import: proposed, **not approved by Michael, not built.** Do not build it without his OK.
+- Backup filenames use UTC dates on purpose, per the spec. Do not change to local dates.
+- Owner items (open): telemetry vendor choice; store/legal inventory; PROD-HOLD wording for `scripts/release-readiness.mjs`; review of `docs/release/privacy-policy.md` before publishing.
+- Supabase project `kruubbynsmxzxfdunaal` is paused. `super-habits` is the only Vercel project.
 
 ## Local-only decision
 
