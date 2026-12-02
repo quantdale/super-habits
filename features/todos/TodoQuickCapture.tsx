@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Platform, TextInput, View } from 'react-native';
 import { SECTION_HUES, SECTION_ON_BRIGHT_INK } from '@/constants/sectionColors';
@@ -16,8 +16,11 @@ type Props = {
    * the draft up a level is what makes "never lose unsaved input" hold.
    */
   title: string;
-  /** Updates the controlled draft text. */
-  onTitleChange: (text: string) => void;
+  /**
+   * Updates the controlled draft text. Takes an updater too, so the
+   * post-save clear can compare against the text that is current THEN.
+   */
+  onTitleChange: Dispatch<SetStateAction<string>>;
   /** Creates the task; resolves after persistence so the input only clears on success. */
   onSubmit: (title: string) => Promise<void>;
   /**
@@ -58,7 +61,10 @@ export function TodoQuickCapture({ title, onTitleChange, onSubmit, onPersistErro
       title: trimmed,
       persist: onSubmit,
       onSubmittingChange: setIsSubmitting,
-      onPersisted: () => onTitleChange(''),
+      // Clear only the text that was saved. The input stays editable while
+      // the write runs, so anything typed meanwhile (the next task) is the
+      // user's new draft and must survive the save landing.
+      onPersisted: () => onTitleChange((current) => (current.trim() === trimmed ? '' : current)),
       onPersistFailed: (error) => onPersistError?.(error),
     });
   };
