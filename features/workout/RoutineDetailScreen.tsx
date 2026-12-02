@@ -240,9 +240,18 @@ export function RoutineDetailModal({
   useEffect(() => {
     if (!visible || !routineId) return;
     // Data fetch on open: setExercises fires after the awaits inside
-    // refresh(), not synchronously in this effect body.
-
-    void refresh();
+    // refresh(), not synchronously in this effect body. The read waits for
+    // builder writes still queued from the previous open: the editor's draft
+    // fields seed ONCE from the snapshot they mount with, so a snapshot read
+    // ahead of a just-typed value would show it blank for the whole session.
+    const sequencer = snapshotSequencerRef.current;
+    void pendingBuilderMutationsRef.current.then(refresh);
+    return () => {
+      // Closing drops this open's rows and invalidates every refresh still in
+      // flight, so a reopen can only render rows read after the queue drained.
+      sequencer.claim(sequencer.begin());
+      setExercises([]);
+    };
   }, [visible, routineId, refresh]);
 
   useEffect(() => {
