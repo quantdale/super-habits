@@ -105,7 +105,7 @@ Merge practice:
 
 ## Current state
 
-Every PR from #308 through #327 is merged. Squash SHAs (short):
+Every PR from #308 through #329 is merged. Squash SHAs (short):
 
 - [#308](https://github.com/quantdale/super-habits/pull/308) 76781e37 - ship local-only mode (cloud account behind flag).
 - [#309](https://github.com/quantdale/super-habits/pull/309) 525e169e - docs: handoff reflects local-only.
@@ -135,21 +135,22 @@ Every PR from #308 through #327 is merged. Squash SHAs (short):
 Two small fixes, each with an e2e spec that fails on `fb2cc365` and passes on
 the fix:
 
-- [#328](https://github.com/quantdale/super-habits/pull/328) - Quick capture:
+- [#328](https://github.com/quantdale/super-habits/pull/328) d89df838 - Quick capture:
   re-tapping the already-selected capture type no longer wipes the typed title
   and calories (`e2e/quick-capture-reselect-type.spec.ts`). Switching to a
   different type still resets the form, as before.
-- [#329](https://github.com/quantdale/super-habits/pull/329) - Unsaved-draft
+- [#329](https://github.com/quantdale/super-habits/pull/329) 10979df6 - Unsaved-draft
   guard (`useUnsavedDraft`) now also covers To Do quick add, Daily plan
   intention/notes/reflection, and the Focus session note, so a refresh or PWA
   update asks before discarding typed text
   (`e2e/unsaved-draft-guard-surfaces.spec.ts`). Each form reports clean while
   its own save is in flight.
 
-Check `gh pr view 328` / `gh pr view 329` for whether they are merged and
-their squash SHAs. They were open with CI running when this file was written.
-After this handoff PR merges, check `gh pr list --state merged` for the exact
-`main` SHA.
+Both merged on 2026-12-04 after every check on their heads was green
+(quality, e2e, e2e-feature 1/4 to 4/4, Vercel, Snyk). Main CI on those merges
+was still running when this was written; check `gh run list --branch main`.
+After this handoff PR merges, `main` is its squash commit. Check
+`gh pr list --state merged` for the exact SHA.
 
 Open PRs besides those: only [#194](https://github.com/quantdale/super-habits/pull/194) (head 5abd49f4, CI pin to ubuntu-24.04). **Do not touch, update, or merge #194.**
 
