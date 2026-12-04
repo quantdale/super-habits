@@ -155,13 +155,16 @@ export function QuickCaptureOverlay() {
 
   const switchMode = useCallback(
     (next: CaptureMode) => {
+      // Re-tapping the already-selected type is not a switch: keep what the
+      // user typed instead of wiping the form.
+      if (next === mode) return;
       setMode(next);
       persistLastCaptureMode(next);
       resetForm();
       setError(null);
       setSaved(false);
     },
-    [resetForm],
+    [mode, resetForm],
   );
   const openAdvancedCapture = useCallback(() => {
     const context = activeSection;
