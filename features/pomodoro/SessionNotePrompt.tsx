@@ -5,6 +5,7 @@ import { useAppTheme } from '@/core/providers/themeContext';
 import { Button } from '@/core/ui/Button';
 import { describePlanningWriteError } from '@/features/planning-hub/planningWriteError';
 import { setPomodoroSessionMeta } from './pomodoro.data';
+import { useUnsavedDraft } from '@/core/ui/unsavedDrafts';
 
 type Props = {
   sessionId: string;
@@ -23,6 +24,9 @@ export function SessionNotePrompt({ sessionId, onSaved, onDismiss }: Props) {
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // A typed note is only written by "Save note"; while that write runs it
+  // owns the text, so the prompt reports clean.
+  useUnsavedDraft(note.trim().length > 0 && !saving, note);
 
   const save = async () => {
     setSaving(true);
