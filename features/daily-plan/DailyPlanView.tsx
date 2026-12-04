@@ -30,6 +30,7 @@ import { listHabits } from '@/features/habits/habits.data';
 import { toDateKey } from '@/lib/time';
 import { useGuardedAsyncRefresh } from '@/lib/useGuardedAsyncRefresh';
 import { createEditableFieldOwner } from '@/lib/editableDraft';
+import { useUnsavedDraft } from '@/core/ui/unsavedDrafts';
 import { describePlanningWriteError } from '@/features/planning-hub/planningWriteError';
 import type { DailyPlan } from '@/core/db/types';
 
@@ -232,6 +233,16 @@ export function DailyPlanView({ dateKey }: DailyPlanViewProps) {
     },
     [today, intention, notes, reflection, energyScore, focusTarget, topTodoIds, draft],
   );
+
+  // Typed plan text is only persisted by an explicit Save/Complete, so a
+  // refresh or PWA update must not discard it silently. While a save is in
+  // flight the write owns the text and the form reports clean.
+  const typedPlanDraftDirty =
+    !saving &&
+    (intention !== (plan?.intention ?? '') ||
+      notes !== (plan?.notes ?? '') ||
+      reflection !== (plan?.reflection ?? ''));
+  useUnsavedDraft(typedPlanDraftDirty, `${intention}\u0000${notes}\u0000${reflection}`);
 
   const isCompleted = plan?.status === 'completed';
   const pendingById = new Map(pendingTodos.map((t) => [t.id, t.title]));
