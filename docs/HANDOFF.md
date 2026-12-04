@@ -1,8 +1,8 @@
-# SuperHabits handoff (2026-12-02)
+# SuperHabits handoff (2026-12-04)
 
 This is the current engineering handoff for anyone continuing
 [quantdale/super-habits](https://github.com/quantdale/super-habits). It reflects
-state as of 2026-12-02, 18:00 Asia/Manila.
+state as of 2026-12-04, 10:45 Asia/Manila.
 
 `docs/PROJECT-PAUSE-HANDOFF.md` is a historical owner-pause record from
 2026-10-18. It is not current status.
@@ -105,7 +105,7 @@ Merge practice:
 
 ## Current state
 
-Every PR from #308 through #326 is merged. Squash SHAs (short):
+Every PR from #308 through #327 is merged. Squash SHAs (short):
 
 - [#308](https://github.com/quantdale/super-habits/pull/308) 76781e37 - ship local-only mode (cloud account behind flag).
 - [#309](https://github.com/quantdale/super-habits/pull/309) 525e169e - docs: handoff reflects local-only.
@@ -126,20 +126,99 @@ Every PR from #308 through #326 is merged. Squash SHAs (short):
 - [#324](https://github.com/quantdale/super-habits/pull/324) 93636e2d - calories: second quick-add preset pressed during refresh is logged.
 - [#325](https://github.com/quantdale/super-habits/pull/325) e9292f2c - CI: sharded chromium feature suite on main too.
 - [#326](https://github.com/quantdale/super-habits/pull/326) 12abc193 - todos: quick add keeps the next typed task while the previous saves.
+- [#327](https://github.com/quantdale/super-habits/pull/327) fb2cc365 - docs: previous handoff (through #326).
 
-#299 to #307 were merged earlier (#306 cross-spawn override d2e7d3b4, #307 first handoff a54a88ed). After this handoff PR merges, `main` is that squash commit; check `gh pr list --state merged` for the exact SHA.
+#299 to #307 were merged earlier (#306 cross-spawn override d2e7d3b4, #307 first handoff a54a88ed).
 
-Open PRs: only [#194](https://github.com/quantdale/super-habits/pull/194) (head 5abd49f4, CI pin to ubuntu-24.04). **Do not touch, update, or merge #194.**
+### This round (2026-12-04)
 
-Latest known main CI is on the #326 merge; its run is linked in the owner report, not here, because it was still running when this was written.
+Two small fixes, each with an e2e spec that fails on `fb2cc365` and passes on
+the fix:
+
+- [#328](https://github.com/quantdale/super-habits/pull/328) - Quick capture:
+  re-tapping the already-selected capture type no longer wipes the typed title
+  and calories (`e2e/quick-capture-reselect-type.spec.ts`). Switching to a
+  different type still resets the form, as before.
+- [#329](https://github.com/quantdale/super-habits/pull/329) - Unsaved-draft
+  guard (`useUnsavedDraft`) now also covers To Do quick add, Daily plan
+  intention/notes/reflection, and the Focus session note, so a refresh or PWA
+  update asks before discarding typed text
+  (`e2e/unsaved-draft-guard-surfaces.spec.ts`). Each form reports clean while
+  its own save is in flight.
+
+Check `gh pr view 328` / `gh pr view 329` for whether they are merged and
+their squash SHAs. They were open with CI running when this file was written.
+After this handoff PR merges, check `gh pr list --state merged` for the exact
+`main` SHA.
+
+Open PRs besides those: only [#194](https://github.com/quantdale/super-habits/pull/194) (head 5abd49f4, CI pin to ubuntu-24.04). **Do not touch, update, or merge #194.**
+
+### Main CI
+
+- Push run [46854411031](https://github.com/quantdale/super-habits/actions/runs/46854411031)
+  on `fb2cc365` (#327) **succeeded**: quality, e2e, and e2e-feature 1/4 to 4/4.
+  The push runs on #324, #326, and #325 were cancelled by concurrency when the
+  newer push landed. That is expected.
+- The later weekday **scheduled** runs on `fb2cc365` (46900640055, 47175489034) succeeded: quality and nightly ran, while e2e and e2e-feature
+  were skipped. Skipping those jobs on a schedule is by design, not a failure.
 
 ## Local-only, ideas, owner items
 
 - Local-only: cloud sits behind `EXPO_PUBLIC_CLOUD_ACCOUNT_ENABLED`, off by default. Vercel production leaves it unset, so prod is local-only.
-- Replace-with-backup import: proposed, **not approved by Michael, not built.** Do not build it without his OK.
 - Backup filenames use UTC dates on purpose, per the spec. Do not change to local dates.
-- Owner items (open): telemetry vendor choice; store/legal inventory; PROD-HOLD wording for `scripts/release-readiness.mjs`; review of `docs/release/privacy-policy.md` before publishing.
 - Supabase project `kruubbynsmxzxfdunaal` is paused. `super-habits` is the only Vercel project.
+
+## Things left to do
+
+### OWNER (only Michael can decide or do these)
+
+- **Telemetry vendor.** No production error telemetry exists. Picking a vendor
+  also requires privacy-policy and store data-declaration changes (R02/R03).
+- **Store/legal inventory R01 to R16** and the `[OWNER ACTION]` markers in
+  `docs/release/`: support email, privacy approval, store forms, signing,
+  screenshots, and final authorization (R15). The web PWA can ship without the
+  native store items. Native cannot.
+- **PROD-HOLD wording** in `scripts/release-readiness.mjs`. It still requires
+  a production deployment hold that was deliberately lifted in #133, so it
+  cannot report a clean verdict. The owner must state the intended policy
+  before the check changes. Do not weaken it silently.
+- **Review `docs/release/privacy-policy.md`** before publishing. It is still a
+  draft.
+
+### NOT APPROVED
+
+- **Replace-with-backup import** (restore a backup file by replacing local
+  data). Proposed, not approved, not built. Do not build it without Michael's
+  OK.
+
+### PRODUCT JUDGEMENT (needs an owner decision first)
+
+- **Pomodoro resume after reload**
+  (`docs/product-notes/pomodoro-resume-after-reload.md`). A durable
+  active-timer intent exists, but a session that was still running at reload is
+  treated as interrupted and is not resumed. Do not change that behavior
+  without an owner decision.
+
+### DO NOT START
+
+- **Issue #23** (browser Forward button re-entry). Do not start it without an
+  explicit owner request.
+
+### KNOWN OPEN
+
+- **CG-10: `todos-390-dark` visual golden flake** (see
+  `docs/testing/known-gaps.md`). Do not loosen the assertion and do not adopt
+  a flaky golden. Goldens come only from reviewed CI artifacts.
+- **Open PR #194.** Do not touch it.
+
+### Possible code follow-ups (no owner decision needed)
+
+- Register the Quick capture overlay title/calories with `useUnsavedDraft`. It
+  was kept out of #329 so that PR did not touch the same file as #328.
+- Check the goal/project detail editors and the weekly review for typed input
+  that is only saved explicitly, and register any such input with
+  `useUnsavedDraft`. Fields that persist on each keystroke (workout
+  `DraftTextField`) must not be registered.
 
 ## Local-only decision
 
