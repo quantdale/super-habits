@@ -7,6 +7,7 @@ import { useAppTheme } from '@/core/providers/themeContext';
 import { radius, spacing } from '@/core/theme/designTokens';
 import { createSubmitGuard } from '@/lib/submitGuard';
 import { submitInlineQuickAdd } from '@/features/todos/todoQuickCapture.submit';
+import { useUnsavedDraft } from '@/core/ui/unsavedDrafts';
 
 type Props = {
   /**
@@ -53,6 +54,10 @@ export function TodoQuickCapture({ title, onTitleChange, onSubmit, onPersistErro
   const trimmed = title.trim();
   const canSubmit = trimmed.length > 0 && !isSubmitting;
   const hue = SECTION_HUES.todos;
+  // The title being written right now; the write queue owns it, so it does not
+  // count as unsaved. Anything else typed in the field is lost on reload.
+  const [savingTitle, setSavingTitle] = useState<string | null>(null);
+  useUnsavedDraft(trimmed.length > 0 && trimmed !== savingTitle, title);
 
   const handleSubmit = async () => {
     await submitInlineQuickAdd({
@@ -60,7 +65,10 @@ export function TodoQuickCapture({ title, onTitleChange, onSubmit, onPersistErro
       canSubmit,
       title: trimmed,
       persist: onSubmit,
-      onSubmittingChange: setIsSubmitting,
+      onSubmittingChange: (submitting) => {
+        setIsSubmitting(submitting);
+        setSavingTitle(submitting ? trimmed : null);
+      },
       // Clear only the text that was saved. The input stays editable while
       // the write runs, so anything typed meanwhile (the next task) is the
       // user's new draft and must survive the save landing.
