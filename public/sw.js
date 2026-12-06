@@ -2,8 +2,9 @@
 //
 // Strategy: the app shell (document + boot-critical bundles) is precached at
 // install; every other successful same-origin GET is runtime-cached
-// cache-first. Bump CACHE_VERSION on every shell-changing deploy so activate
-// drops the previous generation instead of stranding users on a mixed cache.
+// cache-first. CACHE_VERSION is GENERATED after every export by
+// scripts/pwa-shell-revision.mjs (never edit it by hand); a new value makes
+// activate drop the previous generation instead of stranding users on a mixed cache.
 //
 // Update flow: this worker deliberately does NOT skipWaiting at install. A
 // waiting worker is the update signal for the in-app "Update available"
@@ -186,9 +187,7 @@ self.addEventListener('fetch', (event) => {
     // coexist; searching only our own cache keeps responses version-consistent.
     // Cache Storage can be unavailable (quota/private mode); that must not
     // prevent an otherwise usable network response.
-    const cached = await caches
-      .match(cacheKey, { cacheName: CACHE_NAME })
-      .catch(() => undefined);
+    const cached = await caches.match(cacheKey, { cacheName: CACHE_NAME }).catch(() => undefined);
     if (cached) return cached;
     const fetched = await fetch(event.request);
     // Never cache error pages. Cache writes are best-effort but must remain

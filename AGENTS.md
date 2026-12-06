@@ -66,9 +66,9 @@ If this file conflicts with the documents above, follow the more specific author
 `docs/knowledge-base/SUPERHABITS_UNIFIED_KNOWLEDGE_BASE.md` is kept as
 historical record only. Its own header declares it superseded and its baselines
 stale, so read it for background and never treat a number in it as current;
-derive live values from source (and let `tests/agentDocConsistency.test.ts`
-enforce that). Its existing pins are deliberately still asserted so it cannot
-rot further while it remains on disk.
+derive live values from source. `tests/agentDocConsistency.test.ts` asserts that
+the schema version, E2E projects and CI cron quoted in `CLAUDE.md`, this file,
+`docs/HANDOFF.md` and `.cursor/rules/superhabits-rules.mdc` match the code.
 
 ## Project Overview
 
@@ -163,20 +163,24 @@ Key product facts:
 - Feature data-layer writes call `syncEngine.enqueue({ entity, id, updatedAt, operation })` after mutating synced entities.
 - The exported `syncEngine` uses `SupabaseSyncAdapter` (`core/sync/supabase.adapter.ts`), which groups records by entity, reads local rows, and upserts them to Supabase (`onConflict: "id"`).
 - `NoopSyncAdapter` is the constructor default for tests.
-- `AppProviders` registers `syncEngine.flush()` on a 30-second interval, web `visibilitychange` (hidden), and NetInfo reconnect events — but only when `isRemoteEnabled()` returns true (`remoteMode` defaults to `"enabled"`) and the account coordinator has verified current UID, local binding, and every outbox owner agree.
+- `AppProviders` registers `syncEngine.flush()` on a 30-second interval, web `visibilitychange` (hidden), and NetInfo reconnect events — but only when a Supabase client exists (`supabase !== null`, which requires `EXPO_PUBLIC_CLOUD_ACCOUNT_ENABLED` plus the Supabase env vars; `isRemoteEnabled()` / `remoteMode` is a dead switch that is always `"enabled"` and is **not** the gate) and the account coordinator has verified current UID, local binding, and every outbox owner agree.
 - Restore v1 (`core/sync/restore.coordinator.ts`) remains the labeled legacy path; Backup Completeness V2 (`core/backup/backupRestore.ts`) previews and imports the complete current Scope-9 dataset only when every account table and outbox row is empty, while frozen Scope-6/7/8 payloads remain compatible.
 
 ### Bootstrap
 
 `AppProviders` initializes the app in this order:
 
-1. `GestureHandlerRootView`
-2. `initializeDatabase()`
-3. Service worker registration (web only)
+1. Service worker registration (web only)
+2. Web Locks per-origin DB-ownership claim (`core/storage/dbOwnership.ts`); a contended claim shows the "open in another tab" gate and stops
+3. `initializeDatabase()`, bounded by `withLocalDbTimeout`
 4. Sync engine hydrate
 5. One-time best-effort promotion of pre-v20 device-local Pomodoro session notes/associations into durable `pomodoro_sessions` columns (`migrateLegacySessionMeta`)
-6. Account coordinator ownership inspection and safe anonymous bootstrap (`core/auth/accountCoordinator.ts`), when Supabase env vars are present
-7. Account refresh, then Restore preview check and optional restore prompt
+6. Pending linked-action recovery (`recoverPendingLinkedActions`)
+7. Account coordinator ownership inspection and safe anonymous bootstrap (`core/auth/accountCoordinator.ts`) — a no-op unless cloud is enabled and the Supabase env vars are present
+8. Account refresh, then Restore preview check and optional restore prompt
+9. Backup maintenance, then pending theme application
+
+(`GestureHandlerRootView` wraps the tree; it is not a bootstrap step.)
 
 Any component that calls a `*.data.ts` function must be a descendant of `AppProviders`.
 
@@ -194,7 +198,7 @@ Any component that calls a `*.data.ts` function must be a descendant of `AppProv
 ### PWA / Web
 
 - Static web export to `dist/` via `npx expo export -p web`.
-- `public/sw.js` uses a versioned cache name `superhabits-shell-<CACHE_VERSION>` (see `CACHE_VERSION` in the file; bump it on every shell-changing deploy).
+- `public/sw.js` uses a versioned cache name `superhabits-shell-<CACHE_VERSION>` (`CACHE_VERSION` is GENERATED as `sha-<content revision>` by `scripts/pwa-shell-revision.mjs` after every export — never edit or bump it by hand).
 - `crossOriginIsolated` is required for SQLite WASM; enforced by COOP/COEP headers in Metro dev, `app.json`, and `vercel.json`.
 
 ## Layering Rules
@@ -283,6 +287,7 @@ Current exceptions:
 | `linked_action_rules`                                      | `link`                    |
 | linked-action chains/events/executions (local operational) | `lchain`, `levt`, `lexec` |
 | gamification ledger event (`gamification_events`)          | `gxp`                     |
+| backup generation snapshot (`core/backup/generations`)     | `gsnap`                   |
 | command history/drafts (`app_meta` local)                  | `cmd`                     |
 
 ## Build, Run, and Test Commands
@@ -318,7 +323,7 @@ npm run build:web    # npx expo export -p web → dist/ (one-shot, finite)
 # Run `unset EXPO_PUBLIC_SUPABASE_URL EXPO_PUBLIC_SUPABASE_ANON_KEY` first —
 # this applies to build:e2e, e2e:full, qa:journeys, qa:full, web:verify,
 # qa:repeat, web-lifecycle, and qa:native:provision.
-npm run e2e          # playwright test (chromium + journeys + simulation + pwa projects)
+npm run e2e          # playwright test (chromium + journeys + pwa + visual projects)
 npm run e2e:sync     # remote-boundary journeys against dist-sync/ (:8082) — nightly report-only lane
 npm run e2e:report   # open HTML report
 npm run e2e:headed   # visible browser for debugging
@@ -459,7 +464,7 @@ eas build -p android --profile preview
 
 ### CI (GitHub Actions)
 
-`.github/workflows/ci.yml` runs three jobs (lane ids match `simulation/matrix.ts`):
+`.github/workflows/ci.yml` runs four jobs — `quality`, `e2e`, `e2e-feature` (chromium feature suite in 4 shards, PR + main push) and `nightly` (daily cron `0 17 * * *` UTC = 01:00 Asia/Manila) — lane ids match `simulation/matrix.ts`. **No job has `timeout-minutes`, `main` has no branch protection, and Vercel deploys `main` without waiting for CI** (audit RA-OPS-01 / RA-CI-01):
 
 1. **quality** — `npm run typecheck` + `npm run lint` + `npm run test` (Vitest
    runs **both** projects — unit **and** integration — under `TZ=Asia/Manila`).
@@ -474,8 +479,8 @@ eas build -p android --profile preview
    audit in `quality` is red, this job still executes and reports its real
    result, the run stays red, and release stays blocked — green E2E is not
    release authorization.
-   - **PR lane:** `npx playwright test --project=chromium` (feature suite) +
-     `npm run e2e:journeys:p0` (P0 journeys) + `npm run sim:validate` +
+   - **PR lane:** `npm run visual` + `npm run e2e:journeys` (full journeys
+     project; the chromium feature suite runs in `e2e-feature`) + `npm run sim:validate` +
      `npm run sim:run -- --mode deterministic --scenario @p0` (deterministic
      scenario subset, ≤ 10 min budget).
    - **main lane:** `npm run e2e` minus the chromium project (full journeys +
@@ -548,7 +553,11 @@ clean checkout of the same commit instead of deleting preserved evidence.
 
 ## Environment Variables
 
-Supabase (optional; app runs local-only if unset):
+Cloud gate (opt-in; unset = local-only, the shipped production default since 2026-12-01):
+
+- `EXPO_PUBLIC_CLOUD_ACCOUNT_ENABLED` (`lib/cloudAccount.ts`) — without it no Supabase client is constructed, even when the Supabase vars below are set
+
+Supabase (optional; only used when the cloud gate is on):
 
 - `EXPO_PUBLIC_SUPABASE_URL`
 - `EXPO_PUBLIC_SUPABASE_ANON_KEY`

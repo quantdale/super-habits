@@ -160,7 +160,7 @@ implementation instructions and acceptance criteria.
 ### RA-BKP-01 — Any settings change permanently disables portable import (Critical)
 
 - **Verification:** RUNTIME. Lead repro on the hermetic local-only `dist/`
-  (`evidence/b01-repro.cjs`, output `evidence/b01-repro.out.txt`, screenshots
+  (`evidence/b01-repro.cjs.txt`, output `evidence/b01-repro.out.txt`, screenshots
   `$S/b01-before.png`, `$S/b01-after-dark.png`). On a fresh profile Settings
   shows Import enabled. After one tap on **Dark** and a reload, Settings
   shows "Import is available only on an empty device. This device contains
@@ -190,7 +190,7 @@ implementation instructions and acceptance criteria.
 ### RA-DATA-01 — Local-only outbox never drains; O(N²) startup hydrate (High)
 
 - **Verification:** STATIC plus the agent's read-only desktop benchmark
-  ([`evidence/agent-A-hydrate-bench.mjs`](evidence/agent-A-hydrate-bench.mjs),
+  ([`evidence/agent-A-hydrate-bench.mjs.txt`](evidence/agent-A-hydrate-bench.mjs.txt),
   [`.out.txt`](evidence/agent-A-hydrate-bench.out.txt)). Measured hydrate
   loop times: N=1k 20 ms, 5k 0.48 s, 10k 1.9 s, 20k 7.6 s, 40k 31 s
   (quadratic). At the corpus rate of about 8.5k new entity rows a year, that is

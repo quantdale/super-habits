@@ -97,6 +97,6 @@ Theoretical / not prioritised: chart rendering with large series
 Re-run the same probes after each change: `curl --compressed` sizes of the
 entry chunk; Lighthouse mobile on the Vercel preview URL (3 runs, median; the baseline
 above is a single run, so re-baseline with 3 runs first);
-`evidence/agent-A-hydrate-bench.mjs` methodology as an integration test ceiling;
+`evidence/agent-A-hydrate-bench.mjs.txt` methodology as an integration test ceiling;
 `tests/integration/corpusPerformance.test.ts` pattern for query ceilings; the
 J8 section-switch journey.

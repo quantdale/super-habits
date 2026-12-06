@@ -1,5 +1,7 @@
 # SuperHabits — Project Core Context
 
+> **HISTORICAL — not authoritative (bannered 2026-12-07, WP-00).** Current guidance is `AGENTS.md`, `CLAUDE.md`, `docs/HANDOFF.md` and `docs/audit/2026-12-06-production-readiness/README.md`. Values here (schema version, commands, test counts) may be stale; never feed `npm run build:web` output to tests.
+
 > **SUPERSEDED** — AGENTS.md is the primary agent guide; this document is historical and its baselines (e.g. 427 tests) are stale. Last verified: 2026-05.
 
 SuperHabits is an offline-first productivity app built with Expo + React Native from a single TypeScript codebase targeting:

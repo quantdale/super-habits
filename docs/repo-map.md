@@ -1,5 +1,7 @@
 # SuperHabits Repo Map
 
+> **HISTORICAL — not authoritative (bannered 2026-12-07, WP-00).** Current guidance is `AGENTS.md`, `CLAUDE.md`, `docs/HANDOFF.md` and `docs/audit/2026-12-06-production-readiness/README.md`. Values here (schema version, commands, test counts) may be stale; never feed `npm run build:web` output to tests.
+
 Purpose: fast navigation to the files most likely to matter during implementation. This is a lightweight map, not a second architecture document.
 
 Use with:

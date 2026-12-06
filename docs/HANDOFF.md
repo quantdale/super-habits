@@ -13,11 +13,10 @@ state as of 2026-12-04, 10:45 Asia/Manila.
 > `6b85786b`. It found one **Critical** defect, reproduced at runtime:
 > changing any setting permanently disables portable import, the only
 > local-only backup path (RA-BKP-01, fix = WP-01). It also corrects several
-> statements below; see its `02-handoff-validation.md`. In short: the CI cron is
-> daily, not weekday; "Issue #23" is known-gaps §23 and was already fixed by
-> #167; `.agent/execplans` are tracked and CI-validated; `main` has no branch
-> protection and production deploys are not gated on CI; `CLAUDE.md`'s schema
-> version is stale (the code is at 27, next migration `< 28`). Where this file and
+> statements that used to be below (corrected on 2026-12-07 by WP-00: daily cron,
+> issue #23 closed, execplans tracked, `CLAUDE.md`/`AGENTS.md` schema 27 and
+> bootstrap order). Still true and unresolved: `main` has no branch protection and
+> production deploys are not gated on CI (RA-OPS-01). Where this file and
 > the audit disagree, the audit's verified facts win until this file is
 > rewritten.
 >
@@ -91,7 +90,7 @@ by the lint-staged pre-commit hook (`npx lint-staged --no-stash`). Do not use
 ## CI and merge workflow
 
 GitHub Actions workflow: `.github/workflows/ci.yml` (push, pull_request,
-weekday schedule, workflow_dispatch). Jobs:
+daily schedule `0 17 * * *` UTC = 01:00 Asia/Manila, workflow_dispatch). Jobs:
 
 - **quality** — typecheck; Deno check of Supabase edge functions; `npm run lint`;
   theme tokens; openspec contracts; journey-label and quarantine-register
@@ -180,7 +179,7 @@ Open PRs besides those: only [#194](https://github.com/quantdale/super-habits/pu
   on `fb2cc365` (#327) **succeeded**: quality, e2e, and e2e-feature 1/4 to 4/4.
   The push runs on #324, #326, and #325 were cancelled by concurrency when the
   newer push landed. That is expected.
-- The later weekday **scheduled** runs on `fb2cc365` (46900640055, 47175489034) succeeded: quality and nightly ran, while e2e and e2e-feature
+- The later **scheduled** runs on `fb2cc365` (46900640055, 47175489034) succeeded: quality and nightly ran, while e2e and e2e-feature
   were skipped. Skipping those jobs on a schedule is by design, not a failure.
 
 ## Local-only, ideas, owner items
@@ -222,8 +221,8 @@ Open PRs besides those: only [#194](https://github.com/quantdale/super-habits/pu
 
 ### DO NOT START
 
-- **Issue #23** (browser Forward button re-entry). Do not start it without an
-  explicit owner request.
+- Nothing. ("Issue #23" was known-gaps §23, browser Forward re-entry; it was
+  fixed by #167 and its test runs un-quarantined.)
 
 ### KNOWN OPEN
 
@@ -323,15 +322,17 @@ the stale PROD-HOLD check.
 
 - Never force-push `main`. No `git stash`. No `--no-verify`.
 - Never expose or commit secrets, API keys, or `.env` files. Only `.env.example`
-  is tracked. Never commit `.agent/execplans`.
+  is tracked. `.agent/execplans` ARE tracked and CI-validated; update them
+  only through their own workflow.
 - Never weaken tests, thresholds, or retry-report gates. Visual goldens only
   from reviewed CI artifacts.
 - Do not deploy Supabase migrations. Do not unpause `kruubbynsmxzxfdunaal`.
 - Do not touch or recreate the old duplicate Vercel project. Do not use any
   Vercel project other than `super-habits`.
-- Do not touch PR #194, and do not use or rewrite branch/tag
-  `audit/pre-recovery-f242787`.
-- Do not start issue #23 (Forward button) without an explicit owner request.
+- Do not rewrite or delete tag `audit/pre-recovery-f242787` or the `archive/*`
+  tags. (PR #194, the old worktrees, the stash and the stale branches were
+  released for cleanup by the owner on 2026-12-07 — see the audit's
+  `11-repository-cleanup.md`.)
 - Work from latest `origin/main`. Prefer small, disjoint changes. Feature
   work that was in flight should be finished from the WIP branches above,
   after a rebase, not restarted in parallel on the same files.

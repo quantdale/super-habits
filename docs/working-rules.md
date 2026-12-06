@@ -1,5 +1,7 @@
 # SuperHabits Working Rules
 
+> **HISTORICAL — not authoritative (bannered 2026-12-07, WP-00).** Current guidance is `AGENTS.md`, `CLAUDE.md`, `docs/HANDOFF.md` and `docs/audit/2026-12-06-production-readiness/README.md`. Values here (schema version, commands, test counts) may be stale; never feed `npm run build:web` output to tests.
+
 Purpose: concise implementation guardrails for contributors and AI agents. This file is operational by design. Use `docs/master-context.md` for architecture and project identity, and `docs/repo-map.md` for navigation.
 
 ## Read Order

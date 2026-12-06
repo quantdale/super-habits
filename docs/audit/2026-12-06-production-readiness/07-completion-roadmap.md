@@ -115,7 +115,7 @@ This is the same list as the T1 verdict in
   (active or tombstoned) is still blocked (D10 unchanged).
 - **Tests:** integration (`enqueueBackupSettingsRecord` → prepare `ready` →
   confirm `restored` → outbox assertion; tombstone still blocks); e2e in
-  WP-03 (tap Dark, then import succeeds); keep `evidence/b01-repro.cjs` behaviour as
+  WP-03 (tap Dark, then import succeeds); keep `evidence/b01-repro.cjs.txt` behaviour as
   the e2e scenario.
 - **Prerequisite:** none. **Do first.**
 
@@ -137,7 +137,7 @@ This is the same list as the T1 verdict in
     distinct entities ever written, which part A makes cheap to hydrate.
     Accept the storage and export-size cost.
 - **Acceptance:** cold-start hydrate scales linearly. Re-run the method in
-  `evidence/agent-A-hydrate-bench.mjs` at N = 40k: it must take under 1 % of
+  `evidence/agent-A-hydrate-bench.mjs.txt` at N = 40k: it must take under 1 % of
   today's 31 s. That figure is a **provisional** target to be replaced by a
   measured budget on a reference phone. Write latency on an unbound dataset
   no longer runs the aggregates. With B1, the outbox stays empty across a 10k-write
@@ -402,54 +402,54 @@ qa:native:provision`, `qa:native:android`, `qa:native:targeted`,
 
 ## Status
 
-| WP    | Phase | Blocks | Owner gate  | State                                     | Branch / PR / evidence |
-| ----- | ----- | ------ | ----------- | ----------------------------------------- | ---------------------- |
-| WP-00 | 0     | T1     | —           | PENDING                                   |                        |
-| WP-01 | 1     | T1 T2  | —           | PENDING                                   |                        |
-| WP-02 | 1     | T1     | Part B      | PENDING                                   |                        |
-| WP-03 | 1     | T1     | —           | PENDING                                   |                        |
-| WP-04 | 1     | T1     | —           | PENDING                                   |                        |
-| WP-05 | 1     | T1     | **OWNER**   | BLOCKED (owner decision)                  |                        |
-| WP-06 | 1     | —      | —           | PENDING                                   |                        |
-| WP-07 | 1     | —      | —           | PENDING                                   |                        |
-| WP-08 | 1     | T1     | **OWNER**   | BLOCKED (owner wording)                   |                        |
-| WP-09 | 1     | T1     | —           | PENDING                                   |                        |
-| WP-10 | 2     | T1     | **OWNER**   | BLOCKED (owner settings)                  |                        |
-| WP-11 | 2     | T2     | —           | PENDING                                   |                        |
-| WP-12 | 2     | T1     | —           | PENDING                                   |                        |
-| WP-13 | 2     | —      | —           | PENDING                                   |                        |
-| WP-14 | 2     | T1     | —           | PENDING                                   |                        |
-| WP-15 | 2     | —      | —           | PENDING                                   |                        |
-| WP-16 | 2     | —      | —           | PENDING                                   |                        |
-| WP-20 | 3     | T1     | —           | PENDING                                   |                        |
-| WP-21 | 3     | —      | —           | PENDING                                   |                        |
-| WP-22 | 3     | —      | —           | PENDING                                   |                        |
-| WP-23 | 3     | —      | —           | PENDING                                   |                        |
-| WP-24 | 3     | —      | —           | PENDING                                   |                        |
-| WP-25 | 3     | —      | —           | PENDING                                   |                        |
-| WP-26 | 3     | —      | —           | PENDING                                   |                        |
-| WP-27 | 3     | —      | policy      | PENDING                                   |                        |
-| WP-30 | 3     | T1     | —           | PENDING                                   |                        |
-| WP-31 | 3     | —      | —           | PENDING                                   |                        |
-| WP-32 | 3     | —      | intent      | PENDING                                   |                        |
-| WP-33 | 4     | —      | —           | PENDING                                   |                        |
-| WP-34 | 4     | —      | —           | PENDING                                   |                        |
-| WP-35 | 4     | T1     | —           | PENDING                                   |                        |
-| WP-36 | 4     | —      | —           | PENDING                                   |                        |
-| WP-37 | 4     | —      | —           | PENDING                                   |                        |
-| WP-38 | 4     | —      | Vercel env  | PENDING                                   |                        |
-| WP-40 | 4     | —      | —           | PENDING                                   |                        |
-| WP-41 | 4     | —      | —           | PENDING                                   |                        |
-| WP-42 | 4     | T2     | —           | PENDING                                   |                        |
-| WP-43 | 4     | —      | —           | PENDING                                   |                        |
-| WP-50 | 5     | —      | —           | PENDING                                   |                        |
-| WP-51 | 5     | T2     | —           | PENDING                                   |                        |
-| WP-52 | 5     | —      | cleanup     | PENDING                                   |                        |
-| WP-53 | 5     | T1     | **OWNER**   | BLOCKED (owner decision)                  |                        |
-| WP-54 | 5     | —      | —           | PENDING                                   |                        |
-| WP-60 | 6     | T2     | store items | PENDING                                   |                        |
-| WP-70 | 7     | T3     | **OWNER**   | DEFERRED (local-only decision 2026-12-01) |                        |
-| WP-71 | 7     | T3     | **OWNER**   | DEFERRED                                  |                        |
+| WP    | Phase | Blocks | Owner gate  | State                                     | Branch / PR / evidence                                                                                                                                                                                 |
+| ----- | ----- | ------ | ----------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| WP-00 | 0     | T1     | —           | IMPLEMENTED (2026-12-07, on main)         | Tasks 1–5, 7, 8 done; `tests/agentDocConsistency.test.ts` restored. Open: task 6 rest (known-gaps ~292, CG-8/9/W10 citations, new CG entries for RA-BKP-01/RA-TST-10). COMPLETED once main CI is green |
+| WP-01 | 1     | T1 T2  | —           | PENDING                                   |                                                                                                                                                                                                        |
+| WP-02 | 1     | T1     | Part B      | PENDING                                   |                                                                                                                                                                                                        |
+| WP-03 | 1     | T1     | —           | PENDING                                   |                                                                                                                                                                                                        |
+| WP-04 | 1     | T1     | —           | PENDING                                   |                                                                                                                                                                                                        |
+| WP-05 | 1     | T1     | **OWNER**   | BLOCKED (owner decision)                  |                                                                                                                                                                                                        |
+| WP-06 | 1     | —      | —           | PENDING                                   |                                                                                                                                                                                                        |
+| WP-07 | 1     | —      | —           | PENDING                                   |                                                                                                                                                                                                        |
+| WP-08 | 1     | T1     | **OWNER**   | BLOCKED (owner wording)                   |                                                                                                                                                                                                        |
+| WP-09 | 1     | T1     | —           | PENDING                                   |                                                                                                                                                                                                        |
+| WP-10 | 2     | T1     | **OWNER**   | BLOCKED (owner settings)                  |                                                                                                                                                                                                        |
+| WP-11 | 2     | T2     | —           | PENDING                                   |                                                                                                                                                                                                        |
+| WP-12 | 2     | T1     | —           | PENDING                                   |                                                                                                                                                                                                        |
+| WP-13 | 2     | —      | —           | PENDING                                   |                                                                                                                                                                                                        |
+| WP-14 | 2     | T1     | —           | PENDING                                   |                                                                                                                                                                                                        |
+| WP-15 | 2     | —      | —           | PENDING                                   |                                                                                                                                                                                                        |
+| WP-16 | 2     | —      | —           | PENDING                                   |                                                                                                                                                                                                        |
+| WP-20 | 3     | T1     | —           | PENDING                                   |                                                                                                                                                                                                        |
+| WP-21 | 3     | —      | —           | PENDING                                   |                                                                                                                                                                                                        |
+| WP-22 | 3     | —      | —           | PENDING                                   |                                                                                                                                                                                                        |
+| WP-23 | 3     | —      | —           | PENDING                                   |                                                                                                                                                                                                        |
+| WP-24 | 3     | —      | —           | PENDING                                   |                                                                                                                                                                                                        |
+| WP-25 | 3     | —      | —           | PENDING                                   |                                                                                                                                                                                                        |
+| WP-26 | 3     | —      | —           | PENDING                                   |                                                                                                                                                                                                        |
+| WP-27 | 3     | —      | policy      | PENDING                                   |                                                                                                                                                                                                        |
+| WP-30 | 3     | T1     | —           | PENDING                                   |                                                                                                                                                                                                        |
+| WP-31 | 3     | —      | —           | PENDING                                   |                                                                                                                                                                                                        |
+| WP-32 | 3     | —      | intent      | PENDING                                   |                                                                                                                                                                                                        |
+| WP-33 | 4     | —      | —           | PENDING                                   |                                                                                                                                                                                                        |
+| WP-34 | 4     | —      | —           | PENDING                                   |                                                                                                                                                                                                        |
+| WP-35 | 4     | T1     | —           | PENDING                                   |                                                                                                                                                                                                        |
+| WP-36 | 4     | —      | —           | PENDING                                   |                                                                                                                                                                                                        |
+| WP-37 | 4     | —      | —           | PENDING                                   |                                                                                                                                                                                                        |
+| WP-38 | 4     | —      | Vercel env  | PENDING                                   |                                                                                                                                                                                                        |
+| WP-40 | 4     | —      | —           | PENDING                                   |                                                                                                                                                                                                        |
+| WP-41 | 4     | —      | —           | PENDING                                   |                                                                                                                                                                                                        |
+| WP-42 | 4     | T2     | —           | PENDING                                   |                                                                                                                                                                                                        |
+| WP-43 | 4     | —      | —           | PENDING                                   |                                                                                                                                                                                                        |
+| WP-50 | 5     | —      | —           | PENDING                                   |                                                                                                                                                                                                        |
+| WP-51 | 5     | T2     | —           | PENDING                                   |                                                                                                                                                                                                        |
+| WP-52 | 5     | —      | cleanup     | PENDING                                   |                                                                                                                                                                                                        |
+| WP-53 | 5     | T1     | **OWNER**   | BLOCKED (owner decision)                  |                                                                                                                                                                                                        |
+| WP-54 | 5     | —      | —           | PENDING                                   |                                                                                                                                                                                                        |
+| WP-60 | 6     | T2     | store items | PENDING                                   |                                                                                                                                                                                                        |
+| WP-70 | 7     | T3     | **OWNER**   | DEFERRED (local-only decision 2026-12-01) |                                                                                                                                                                                                        |
+| WP-71 | 7     | T3     | **OWNER**   | DEFERRED                                  |                                                                                                                                                                                                        |
 
 Every finding in the register maps to a WP, except RA-SEC-10 (accepted:
 public identifiers only, no credentials).
