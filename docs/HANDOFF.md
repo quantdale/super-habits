@@ -20,6 +20,12 @@ state as of 2026-12-04, 10:45 Asia/Manila.
 > version is stale (the code is at 27, next migration `< 28`). Where this file and
 > the audit disagree, the audit's verified facts win until this file is
 > rewritten.
+>
+> **Repository cleanup (2026-12-07, owner-requested):** the owner lifted the
+> "do not touch" rules for PR #194, the six worktrees, the stash and the backup
+> branch. Unmerged branch tips are preserved as `archive/*` tags. The remaining
+> lossless deletion steps are in
+> [`11-repository-cleanup.md`](audit/2026-12-06-production-readiness/11-repository-cleanup.md).
 
 Owner: Michael Dale Palaca (GitHub: quantdale). Timezone: Asia/Manila.
 

@@ -69,19 +69,20 @@ unarchived OpenSpec changes and the repo-hygiene state. See
 
 ## Documents
 
-| #   | Document                                                                 | Purpose                                                                |
-| --- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
-| 01  | [Verified state and architecture](01-verified-state-and-architecture.md) | What exists, how it fits, maturity per area                            |
-| 02  | [Handoff validation](02-handoff-validation.md)                           | Claim-by-claim check of HANDOFF/AGENTS/CLAUDE; corrected facts         |
-| 03  | [Findings register](03-findings-register.md)                             | 107 findings, root-cause clusters, severity, verification, WP mapping  |
-| 04  | [Test suite assessment](04-test-suite-assessment.md)                     | Strengths, blind spots, improvement strategy                           |
-| 05  | [Security, privacy, performance](05-security-privacy-performance.md)     | Verified-sound list, gaps, measured baselines                          |
-| 06  | [Readiness gap analysis](06-readiness-gap-analysis.md)                   | Definition of ready; per-dimension status for T1/T2/T3; mandatory list |
-| 07  | [Completion roadmap](07-completion-roadmap.md)                           | Phases, work packages, acceptance criteria, **status table**           |
-| 08  | [Qualification strategy](08-qualification-strategy.md)                   | Final release evidence; PASS / CONDITIONAL / FAIL rules                |
-| 09  | [Evidence and coverage](09-evidence-and-coverage.md)                     | Every command run, CI/hosting evidence, coverage matrix, exclusions    |
-| 10  | [Agent execution protocol](10-agent-execution-protocol.md)               | How to pick up, verify, record and hand off a WP                       |
-| —   | [`evidence/domain-A…I.md`](evidence/)                                    | Full domain reports with file:line traces                              |
+| #   | Document                                                                 | Purpose                                                                              |
+| --- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| 01  | [Verified state and architecture](01-verified-state-and-architecture.md) | What exists, how it fits, maturity per area                                          |
+| 02  | [Handoff validation](02-handoff-validation.md)                           | Claim-by-claim check of HANDOFF/AGENTS/CLAUDE; corrected facts                       |
+| 03  | [Findings register](03-findings-register.md)                             | 107 findings, root-cause clusters, severity, verification, WP mapping                |
+| 04  | [Test suite assessment](04-test-suite-assessment.md)                     | Strengths, blind spots, improvement strategy                                         |
+| 05  | [Security, privacy, performance](05-security-privacy-performance.md)     | Verified-sound list, gaps, measured baselines                                        |
+| 06  | [Readiness gap analysis](06-readiness-gap-analysis.md)                   | Definition of ready; per-dimension status for T1/T2/T3; mandatory list               |
+| 07  | [Completion roadmap](07-completion-roadmap.md)                           | Phases, work packages, acceptance criteria, **status table**                         |
+| 08  | [Qualification strategy](08-qualification-strategy.md)                   | Final release evidence; PASS / CONDITIONAL / FAIL rules                              |
+| 09  | [Evidence and coverage](09-evidence-and-coverage.md)                     | Every command run, CI/hosting evidence, coverage matrix, exclusions                  |
+| 10  | [Agent execution protocol](10-agent-execution-protocol.md)               | How to pick up, verify, record and hand off a WP                                     |
+| 11  | [Repository cleanup](11-repository-cleanup.md)                           | Branch/worktree cleanup: archive tags pushed; remaining lossless steps for the owner |
+| —   | [`evidence/domain-A…I.md`](evidence/)                                    | Full domain reports with file:line traces                                            |
 
 ## Definition of done (for the project)
 
