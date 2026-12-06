@@ -1,0 +1,19 @@
+[
+ {
+  "label": "fresh profile",
+  "lines": [
+   "Export a portable file below. Import restores it on an empty device only.",
+   "Create a copy of your data, or import one on an empty device.",
+   "Import data"
+  ]
+ },
+ {
+  "label": "after tapping Dark + reload",
+  "lines": [
+   "Export a portable file below. Import restores it on an empty device only.",
+   "Create a copy of your data, or import one on an empty device.",
+   "Import data",
+   "Import is available only on an empty device. This device contains local data, so portable import is paused here."
+  ]
+ }
+]

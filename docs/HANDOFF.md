@@ -7,6 +7,20 @@ state as of 2026-12-04, 10:45 Asia/Manila.
 `docs/PROJECT-PAUSE-HANDOFF.md` is a historical owner-pause record from
 2026-10-18. It is not current status.
 
+> **2026-12-06 production-readiness audit — read this next.**
+> [`docs/audit/2026-12-06-production-readiness/README.md`](audit/2026-12-06-production-readiness/README.md)
+> is the verified state, findings register and completion roadmap as of
+> `6b85786b`. It found one **Critical** defect, reproduced at runtime:
+> changing any setting permanently disables portable import, the only
+> local-only backup path (RA-BKP-01, fix = WP-01). It also corrects several
+> statements below; see its `02-handoff-validation.md`. In short: the CI cron is
+> daily, not weekday; "Issue #23" is known-gaps §23 and was already fixed by
+> #167; `.agent/execplans` are tracked and CI-validated; `main` has no branch
+> protection and production deploys are not gated on CI; `CLAUDE.md`'s schema
+> version is stale (the code is at 27, next migration `< 28`). Where this file and
+> the audit disagree, the audit's verified facts win until this file is
+> rewritten.
+
 Owner: Michael Dale Palaca (GitHub: quantdale). Timezone: Asia/Manila.
 
 ## What this app is

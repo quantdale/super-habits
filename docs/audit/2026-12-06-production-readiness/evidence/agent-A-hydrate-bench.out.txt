@@ -1,0 +1,5 @@
+N=1000	hydrate loop ms=20
+N=5000	hydrate loop ms=484
+N=10000	hydrate loop ms=1872
+N=20000	hydrate loop ms=7639
+N=40000	hydrate loop ms=31213
