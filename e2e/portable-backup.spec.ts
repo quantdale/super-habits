@@ -347,6 +347,79 @@ test.describe('Portable data export & import', () => {
     await expect(focusMinutes).toHaveValue('35');
   });
 
+  test('imports a backup after a preference change on the destination device (RA-BKP-01)', async ({
+    page,
+  }) => {
+    await addTodoViaUi(page, 'Restored after a settings change');
+    await openSettingsScreen(page);
+    await dismissStartupRestorePromptIfPresent(page);
+    const text = await exportPortableFile(page);
+
+    // Destination device: empty, but the user touches a preference first —
+    // exactly the path that used to disable import permanently on a local-only
+    // build. Nothing drains sync_outbox there, so the unowned synthetic
+    // settings intent was counted as "local data" forever.
+    //
+    // A SQLite-backed settings save is used rather than the theme chip on
+    // purpose: `runRecoverableSettingsMutation` commits the app_meta value AND
+    // its outbox intent in ONE awaited transaction, so the visible confirmation
+    // below proves the intent is durable before this test reads the database.
+    // The theme chip enqueues fire-and-forget, so reading the DB harness (which
+    // unloads the app) can race and discard it.
+    await clearDatabase(page);
+    await openSettingsScreen(page);
+    await dismissStartupRestorePromptIfPresent(page);
+
+    const calories = page.getByLabel('Calories (kcal)', { exact: true });
+    await calories.fill('1800');
+    await page.getByRole('button', { name: 'Save nutrition defaults' }).click();
+    await expect(
+      page.getByText('1800 kcal, 150g protein, 200g carbs, 65g fats.', { exact: true }),
+    ).toBeVisible();
+
+    // The preference change really did leave an unowned settings intent behind.
+    const outboxRows = await queryRows(
+      page,
+      `SELECT entity, owner_user_id FROM sync_outbox ORDER BY entity, id`,
+    );
+    await returnToApp(page);
+    await openSettingsScreen(page);
+    await dismissStartupRestorePromptIfPresent(page);
+    expect(outboxRows).toEqual([{ entity: 'user_backup_settings', owner_user_id: null }]);
+
+    // Import must still be offered, not paused.
+    await expect(page.getByText(/portable import is paused here/)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Import data', exact: true })).toBeEnabled();
+
+    await page.locator(IMPORT_INPUT).setInputFiles({
+      name: 'after-settings-change.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(text),
+    });
+    await expect(page.getByText(/Todos: 1/)).toBeVisible();
+    await page.getByRole('button', { name: 'Import', exact: true }).click();
+    await expect(page.getByText(/Import complete\. 1 records were restored\./)).toBeVisible();
+
+    // The file's settings win over the destination device's stale preference.
+    await expect(
+      page.getByText('2000 kcal, 150g protein, 200g carbs, 65g fats.', { exact: true }),
+    ).toBeVisible();
+
+    // No unowned settings intent survives the import.
+    const remaining = await queryRows(
+      page,
+      `SELECT COUNT(*) AS count FROM sync_outbox WHERE entity = 'user_backup_settings'`,
+    );
+    await returnToApp(page);
+    expect(remaining[0]?.count).toBe(0);
+
+    // returnToApp reloads '/' fresh, so Settings is already closed here.
+    await goToTab(page, 'todos');
+    await expect(
+      page.getByText('Restored after a settings change', { exact: true }).first(),
+    ).toBeVisible();
+  });
+
   test('rejects invalid JSON with a readable error', async ({ page }) => {
     await clearDatabase(page);
     await openSettingsScreen(page);
