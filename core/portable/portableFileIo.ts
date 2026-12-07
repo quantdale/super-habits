@@ -28,7 +28,10 @@ export type PortablePickedFile = {
 
 /** Web: trigger a browser download of the generated file. */
 export function savePortableFileOnWeb(fileName: string, json: string): void {
-  const blob = new Blob([json], { type: PORTABLE_MIME_TYPE });
+  downloadBlobOnWeb(fileName, new Blob([json], { type: PORTABLE_MIME_TYPE }));
+}
+
+export function downloadBlobOnWeb(fileName: string, blob: Blob): void {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;

@@ -41,6 +41,35 @@ async function expectRefusal(filename: string) {
 }
 
 describe('stored schema version integrity', () => {
+  it('refuses a newer schema before running any bootstrap DDL', async () =>
+    withFile(async (filename) => {
+      const future = createTestDatabase(filename);
+      await future.execAsync(`
+        CREATE TABLE app_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+        INSERT INTO app_meta VALUES ('db_schema_version', '999');
+        CREATE TABLE future_layout (content TEXT);
+        INSERT INTO future_layout VALUES ('untouched');
+      `);
+      await future.closeAsync();
+
+      await expect(freshDatabase(filename)).rejects.toMatchObject({
+        name: 'SchemaNewerError',
+        storedVersion: 999,
+      });
+      const inspector = createTestDatabase(filename);
+      try {
+        expect(
+          await inspector.getAllAsync(
+            "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name",
+          ),
+        ).toEqual([{ name: 'app_meta' }, { name: 'future_layout' }]);
+        expect(await inspector.getFirstAsync('SELECT content FROM future_layout')).toEqual({
+          content: 'untouched',
+        });
+      } finally {
+        await inspector.closeAsync();
+      }
+    }));
   it.each(['25suffix', '5junk', '-1', '5.9', '2e1', '0x19', '9007199254740993', '', 'NaN'])(
     'refuses malformed populated version %j without rewriting metadata or rows',
     async (version) =>

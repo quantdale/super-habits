@@ -15,18 +15,14 @@ import {
 } from '@/core/sync/restore.coordinator';
 import { runBackupMaintenance } from '@/core/backup/backupCheckpoint';
 import { applyPendingThemeApplication } from '@/core/backup/backupSettings';
-import { getDbBootstrapErrorMessage } from '@/core/providers/bootstrapErrorMessage';
 import {
-  getDbBootstrapTimeoutMessage,
-  isLocalDbPhaseTimeout,
-  withLocalDbTimeout,
-} from '@/core/providers/localDbPhase';
-import { describeStorageBootstrapFailure } from '@/core/storage/storageSafety';
-import {
-  acquirePageDbOwnership,
-  getDbOwnedByOtherTabMessage,
-  type DbOwnership,
-} from '@/core/storage/dbOwnership';
+  describeDbBootstrapProblem,
+  describeDbLockContention,
+  type BootstrapProblem,
+} from '@/core/providers/bootstrapErrorMessage';
+import { withLocalDbTimeout } from '@/core/providers/localDbPhase';
+import { acquirePageDbOwnership, type DbOwnership } from '@/core/storage/dbOwnership';
+import { downloadRawDatabase } from '@/core/portable/rawDatabaseRecovery';
 import { StorageSafetyHost } from '@/core/storage/StorageSafetyHost';
 import { withRemoteTimeout } from '@/core/providers/remotePhase';
 import {
@@ -57,7 +53,7 @@ import { migrateLegacySessionMeta } from '@/features/pomodoro/pomodoro.sessionMe
 import { recoverPendingLinkedActions } from '@/core/linked-actions/linkedActions.recovery';
 
 export function AppProviders({ children }: PropsWithChildren) {
-  const [dbError, setDbError] = useState<string | null>(null);
+  const [dbError, setDbError] = useState<BootstrapProblem | null>(null);
   const [bootstrapAttempt, setBootstrapAttempt] = useState(0);
   const [authBootstrapReady, setAuthBootstrapReady] = useState(false);
   const [syncHydrated, setSyncHydrated] = useState(false);
@@ -155,7 +151,7 @@ export function AppProviders({ children }: PropsWithChildren) {
           dbOwnershipRef.current = ownership;
           if (ownership.status === 'contended') {
             if (!cancelled) {
-              setDbError(getDbOwnedByOtherTabMessage());
+              setDbError(describeDbLockContention());
             }
             return;
           }
@@ -201,20 +197,8 @@ export function AppProviders({ children }: PropsWithChildren) {
       } catch (e) {
         console.error('[db] initializeDatabase failed', e);
         if (!cancelled) {
-          // A stall is NOT evidence the browser is incapable, and it is not a
-          // network problem. Routing it through the generic failure copy would
-          // wrongly tell a capable browser it is unsupported; it must offer the
-          // same retry with a message that names the real cause. Storage-caused
-          // bootstrap failures (quota, blocked storage) get their own honest
-          // copy first (CORR-A-02).
           setDbError(
-            isLocalDbPhaseTimeout(e)
-              ? getDbBootstrapTimeoutMessage({ platformOs: Platform.OS })
-              : (describeStorageBootstrapFailure(e) ??
-                  getDbBootstrapErrorMessage({
-                    platformOs: Platform.OS,
-                    hasSharedArrayBuffer: typeof SharedArrayBuffer !== 'undefined',
-                  })),
+            describeDbBootstrapProblem(e, Platform.OS, typeof SharedArrayBuffer !== 'undefined'),
           );
         }
         return;
@@ -649,12 +633,31 @@ function BootstrapGate({
   onRetryDbBootstrap,
   children,
 }: PropsWithChildren<{
-  dbError: string | null;
+  dbError: BootstrapProblem | null;
   syncHydrated: boolean;
   authBootstrapReady: boolean;
   onRetryDbBootstrap: () => void;
 }>) {
   const { tokens } = useAppTheme();
+  const [downloading, setDownloading] = useState(false);
+  const downloadingRef = useRef(false);
+  const [downloadFailed, setDownloadFailed] = useState(false);
+
+  const readSnapshot = dbError?.kind === 'SCHEMA_NEWER' ? dbError.readRecoverySnapshot : undefined;
+  async function handleRecoveryDownload() {
+    if (!readSnapshot || downloadingRef.current) return;
+    downloadingRef.current = true;
+    setDownloading(true);
+    setDownloadFailed(false);
+    try {
+      await downloadRawDatabase(readSnapshot);
+    } catch {
+      setDownloadFailed(true);
+    } finally {
+      downloadingRef.current = false;
+      setDownloading(false);
+    }
+  }
 
   // Gate on remote bootstrap (bounded by withRemoteTimeout) rather than
   // pure local syncHydrated: the original 7b3724f/93c651b baseline that
@@ -683,9 +686,25 @@ function BootstrapGate({
         {dbError ? 'Unable to start' : 'Preparing local workspace'}
       </Text>
       <Text style={{ textAlign: 'center', fontSize: 14, color: tokens.textMuted }}>
-        {dbError ?? 'Checking local backup ownership before remote backup is enabled.'}
+        {dbError?.message ?? 'Opening your local workspace.'}
       </Text>
-      {dbError ? (
+      {readSnapshot ? (
+        <View className="mt-4 items-center gap-2">
+          <Button
+            label="Download raw database file"
+            disabled={downloading}
+            onPress={handleRecoveryDownload}
+          />
+          <Text style={{ textAlign: 'center', color: tokens.textMuted }}>
+            Keep this SQLite copy private. It cannot be imported from Settings.
+          </Text>
+          {downloadFailed ? (
+            <Text accessibilityRole="alert" style={{ color: tokens.text }}>
+              Download failed. Keep your browser storage, then try again or open a newer build.
+            </Text>
+          ) : null}
+        </View>
+      ) : dbError && dbError.kind !== 'SCHEMA_NEWER' ? (
         <View style={{ marginTop: 16 }}>
           <Button label="Try again" onPress={onRetryDbBootstrap} />
         </View>

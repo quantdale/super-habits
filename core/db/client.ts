@@ -4,6 +4,7 @@ import { trackDatabaseActivity } from '@/core/db/databaseActivity';
 import { appMetaKeys, getAppMetaText, setAppMetaText } from '@/core/db/appMeta';
 import { timestampToLocalDateKey, toDateKey } from '@/lib/time';
 import { BACKFILL_TODO_RECURRENCE_SERIES_SQL } from './todoRecurrenceMigration';
+import { MigrationFailedError, SchemaNewerError } from './bootstrapFailure';
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
@@ -1106,17 +1107,41 @@ async function hasUserData(db: SQLite.SQLiteDatabase): Promise<boolean> {
   return false;
 }
 
+/** Check the stable metadata contract before changing pragmas or running DDL. */
+async function refuseNewerSchema(database: SQLite.SQLiteDatabase): Promise<void> {
+  const hasMetadata = await database.getFirstAsync(
+    "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'app_meta'",
+  );
+  if (!hasMetadata) return;
+  const stored = await getAppMetaText(database, appMetaKeys.dbSchemaVersion);
+  if (stored === null || !/^[1-9]\d*$/.test(stored)) return;
+  const version = Number(stored);
+  if (Number.isSafeInteger(version) && version > EXPECTED_SCHEMA_VERSION) {
+    // Serialize the logical database on explicit request only. The web OPFS
+    // VFS uses private pool files with headers; copying them is not a SQLite
+    // backup. Reuse the sole open handle without running application queries.
+    const readSnapshot = Platform.OS === 'web' ? () => database.serializeAsync() : undefined;
+    throw new SchemaNewerError(version, EXPECTED_SCHEMA_VERSION, readSnapshot);
+  }
+}
+
 async function openAndBootstrap(): Promise<SQLite.SQLiteDatabase> {
   // Every async call on the app handle is tracked so applying a PWA update
   // can wait for in-flight writes (core/db/databaseActivity.ts and lib/pendingLocalWork.ts).
   const database = trackDatabaseActivity(await SQLite.openDatabaseAsync('superhabits.db'));
   try {
+    await refuseNewerSchema(database);
     for (const statement of bootstrapStatements) {
       await database.execAsync(statement);
     }
-    await runMigrations(database);
+    try {
+      await runMigrations(database);
+    } catch (error) {
+      throw new MigrationFailedError(error);
+    }
     return database;
   } catch (error) {
+    if (error instanceof SchemaNewerError && error.readRecoverySnapshot) throw error;
     // Release the opened handle so a retry cannot stack connections behind a
     // half-initialized failure (web/OPFS holds one access handle per origin).
     try {
@@ -1133,8 +1158,10 @@ export function getDatabase(): Promise<SQLite.SQLiteDatabase> {
     // Bootstrap DDL and migrations run on the tracked handle, so they count
     // as pending work; the open itself is not tracked on purpose (a tab
     // waiting on another tab's OPFS lock must still be able to update).
-    dbPromise = openAndBootstrap().catch((err) => {
-      dbPromise = null;
+    dbPromise = openAndBootstrap().catch((err: unknown) => {
+      // Keep a newer-schema rejection cached for this page load. This handle
+      // serves only the snapshot capability; app consumers see the rejection.
+      if (!(err instanceof SchemaNewerError)) dbPromise = null;
       throw err;
     });
   }
