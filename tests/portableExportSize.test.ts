@@ -51,7 +51,16 @@ vi.mock('@/core/db/client', () => ({
   getDatabase: vi.fn().mockResolvedValue(dbStub),
 }));
 
-describe('portable export round-trip size contract', () => {
+/**
+ * RA-TST-09: both cases call `vi.resetModules()` and then re-import the whole
+ * portable export module graph, which is expensive enough to exceed Vitest's
+ * default 5000ms unit timeout under full-suite load. That made the suite fail
+ * intermittently on `main` with no logic change (reproduced 2-of-5 full runs on
+ * pristine `ff863c87`).
+ *
+ * The budget is a hang detector, not a performance contract.
+ */
+describe('portable export round-trip size contract', { timeout: 60_000 }, () => {
   it('fails with reason too_large instead of producing a file beyond the V1 bound', async () => {
     vi.resetModules();
     vi.doMock('@/core/portable/portable.types', async (importOriginal) => {

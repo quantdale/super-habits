@@ -38,6 +38,7 @@ describe('lib/supabase cloud-account gate', () => {
     const { mod, createClient } = await loadSupabaseModule(undefined);
     expect(createClient).not.toHaveBeenCalled();
     expect(mod.supabase).toBeNull();
+    expect(mod.isRemoteEnabled()).toBe(false);
     expect(mod.isSupabaseConfigured()).toBe(false);
     expect(mod.getSupabaseFunctionUrl('parse-ai-command')).toBeNull();
     expect(mod.getSupabaseAnonKey()).toBeNull();
@@ -61,6 +62,7 @@ describe('lib/supabase cloud-account gate', () => {
     expect(createClient).toHaveBeenCalledTimes(1);
     expect(createClient.mock.calls[0]?.[0]).toBe(URL_VALUE);
     expect(mod.supabase).not.toBeNull();
+    expect(mod.isRemoteEnabled()).toBe(true);
     expect(mod.isSupabaseConfigured()).toBe(true);
     expect(mod.getSupabaseFunctionUrl('parse-ai-command')).toBe(
       `${URL_VALUE}/functions/v1/parse-ai-command`,

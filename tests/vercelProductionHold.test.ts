@@ -6,21 +6,10 @@ import { fileURLToPath } from 'node:url';
 /**
  * Vercel Git deployment rules.
  *
- * History: `main` was held (`"main": false`) while production builds failed at
- * the web-export simulation-bridge defect, so an unprotected `main` push could
- * not release unqualified source (see `docs/reports/web-export-todo-durability-
- * acceptance-report.md`). That defect is fixed (PR previews build READY), CI
- * quality is green, and the duplicate `superhabits` Vercel project has been
- * deleted (2026-10-31), so the hold is lifted: every `main` push
- * now produces exactly one Production deployment, on the `super-habits`
- * project (super-habits.vercel.app).
- *
- * What stays enforced: bot and campaign namespaces never deploy, and no rule
- * may be `true`. Vercel: "If a branch matches multiple rules and at least one
- * rule is `true`, a deployment will occur" — so a `true` rule would silently
- * re-enable the disabled namespaces. `main` and every other branch deploy by
- * Vercel's default (unlisted = enabled); docs-only commits are skipped by the
- * `ignoreCommand` (see `vercelIgnoreBuild.test.ts`).
+ * RA-OPS-01: a push to `main` integrates source but must not publish it.
+ * Require the Git deployment hold until production promotion is independently
+ * gated and authorized. Keep previews on branches not explicitly held.
+ * Vercel treats any matching `true` rule as enabling deployments.
  *
  * LIMIT: this is a configuration-shape test. It cannot detect dashboard Git
  * toggles or non-Git release paths (`vercel --prod`, Promote to Production).
@@ -43,7 +32,7 @@ function readVercelConfig(): VercelConfig {
 }
 
 describe('Vercel Git deployment rules', () => {
-  it('lets main deploy by default (no main rule, per-branch form)', () => {
+  it('holds automatic production deployment on main without disabling previews', () => {
     const config = readVercelConfig();
     expect(config.git).toBeDefined();
     const enabled = config.git?.deploymentEnabled;
@@ -51,7 +40,7 @@ describe('Vercel Git deployment rules', () => {
     // is deliberate.
     expect(typeof enabled).toBe('object');
     expect(enabled).not.toBe(false);
-    expect(Object.keys(enabled as Record<string, boolean>)).not.toContain('main');
+    expect(enabled).toHaveProperty('main', false);
   });
 
   it('disables Git-triggered deployments for bot and campaign branches', () => {
@@ -94,12 +83,14 @@ describe('Vercel Git deployment rules', () => {
     expect(config.headers?.[0]?.source).toBe('/(.*)');
   });
 
-  it('scopes deployment disabling to the declared bot/campaign branches only', () => {
-    // Only the bot/campaign namespaces are disabled; `main` (production) and
-    // every PR branch keep Vercel's default `true`. This exact-key assertion is
-    // the primary guard: any added rule (true or false) fails here.
+  it('scopes deployment disabling to main and the declared bot/campaign branches', () => {
     const enabled = readVercelConfig().git?.deploymentEnabled as Record<string, boolean>;
-    expect(Object.keys(enabled).sort()).toEqual(['campaign/*', 'frontend-v3-*', 'snyk-fix-*']);
+    expect(Object.keys(enabled).sort()).toEqual([
+      'campaign/*',
+      'frontend-v3-*',
+      'main',
+      'snyk-fix-*',
+    ]);
     expect(Object.values(enabled).every((value) => value === false)).toBe(true);
   });
 });

@@ -220,14 +220,9 @@ export function GuidedPlanningFlow({ onPlanSaved }: GuidedPlanningFlowProps) {
   // in the re-read plan, and the flow-open baseline re-reports them as new).
   const deselectedIdsRef = useRef<Set<string>>(new Set());
 
-  // Step 4/5 — focus + intention, then save. notes/reflection/energyScore
-  // have no guided-flow inputs but ride along from today's existing plan so
-  // the save preserves them instead of resetting to empty defaults.
+  // Step 4/5 — focus + intention, then save.
   const [focusMinutes, setFocusMinutes] = useState('25');
   const [intention, setIntention] = useState('');
-  const [draftNotes, setDraftNotes] = useState('');
-  const [draftReflection, setDraftReflection] = useState('');
-  const [draftEnergyScore, setDraftEnergyScore] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -249,16 +244,12 @@ export function GuidedPlanningFlow({ onPlanSaved }: GuidedPlanningFlowProps) {
           listTodos(),
         ]);
         if (!active) return;
-        // Prefill the draft from today's existing plan (same semantics as the
-        // full editor): untouched fields pass through to the save verbatim.
+        // Prefill only the fields this wizard edits.
         const draft = buildGuidedPlanDraft(todayPlan);
         setSelectedIds(draft.selectedIds);
         planIdsAtOpenRef.current = draft.selectedIds;
         setIntention(draft.intention);
         setFocusMinutes(draft.focusMinutesText);
-        setDraftNotes(draft.notes);
-        setDraftReflection(draft.reflection);
-        setDraftEnergyScore(draft.energyScore);
         if (yesterdayPlan) {
           setYesterdayUnfinished(
             resolveUnfinishedPriorities({
@@ -344,9 +335,6 @@ export function GuidedPlanningFlow({ onPlanSaved }: GuidedPlanningFlowProps) {
       await upsertDailyPlan(
         todayKey,
         buildGuidedSaveUpdates({
-          draftNotes,
-          draftReflection,
-          draftEnergyScore,
           intention,
           focusMinutesText: focusMinutes,
           selectedIds,
@@ -359,16 +347,7 @@ export function GuidedPlanningFlow({ onPlanSaved }: GuidedPlanningFlowProps) {
     } finally {
       setSaving(false);
     }
-  }, [
-    todayKey,
-    draftNotes,
-    draftReflection,
-    draftEnergyScore,
-    intention,
-    focusMinutes,
-    selectedIds,
-    onPlanSaved,
-  ]);
+  }, [todayKey, intention, focusMinutes, selectedIds, onPlanSaved]);
 
   if (dismissed || loading) {
     return null;

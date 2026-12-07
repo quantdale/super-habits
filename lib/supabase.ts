@@ -4,16 +4,10 @@ import { Platform } from 'react-native';
 import { resolveAuthRuntime, resolveSupabaseAuthOptions } from '@/lib/supabaseAuthOptions';
 import { isCloudAccountEnabled } from '@/lib/cloudAccount';
 
-export type RemoteMode = 'disabled' | 'enabled';
-
-let remoteMode: RemoteMode = 'enabled';
-
-export function setRemoteMode(mode: RemoteMode) {
-  remoteMode = mode;
-}
+const cloudAccountEnabled = isCloudAccountEnabled();
 
 export function isRemoteEnabled() {
-  return remoteMode === 'enabled';
+  return cloudAccountEnabled;
 }
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
@@ -25,7 +19,7 @@ const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '';
  * caller (write-path session reads, restore previews, backup maintenance, the
  * remote command parser) sees "not configured" and stays off the network.
  */
-const supabaseConfigured = isCloudAccountEnabled() && Boolean(supabaseUrl && supabaseAnonKey);
+const supabaseConfigured = cloudAccountEnabled && Boolean(supabaseUrl && supabaseAnonKey);
 
 /**
  * Platform-first auth storage selection: the platform abstraction decides

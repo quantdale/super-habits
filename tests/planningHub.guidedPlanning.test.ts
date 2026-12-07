@@ -72,13 +72,10 @@ describe('buildGuidedPlanDraft — prefill from the existing plan', () => {
       selectedIds: [],
       intention: '',
       focusMinutesText: '25',
-      notes: '',
-      reflection: '',
-      energyScore: null,
     });
   });
 
-  it('prefills selections, intention, focus target, and untouched pass-through fields', () => {
+  it('prefills only selections, intention and focus target', () => {
     const draft = buildGuidedPlanDraft(
       existingPlan({
         intention: 'Ship the fix',
@@ -94,63 +91,39 @@ describe('buildGuidedPlanDraft — prefill from the existing plan', () => {
       selectedIds: ['todo_a', 'todo_b'],
       intention: 'Ship the fix',
       focusMinutesText: '90',
-      notes: 'Deep-work morning only',
-      reflection: 'Felt steady',
-      energyScore: 4,
     });
   });
 });
 
-describe('buildGuidedSaveUpdates — prefill preservation on save', () => {
-  it('passes untouched notes/reflection/energy through verbatim instead of empty defaults', () => {
-    const draft = buildGuidedPlanDraft(
-      existingPlan({
-        notes: 'Deep-work morning only',
-        reflection: 'Felt steady',
-        energy_score: 4,
+describe('buildGuidedSaveUpdates', () => {
+  it('does not resend fields that the wizard does not edit', () => {
+    expect(
+      buildGuidedSaveUpdates({
+        intention: 'New intention',
+        focusMinutesText: '45',
+        selectedIds: ['todo_b'],
       }),
-    );
-
-    const updates = buildGuidedSaveUpdates({
-      draftNotes: draft.notes,
-      draftReflection: draft.reflection,
-      draftEnergyScore: draft.energyScore,
+    ).toEqual({
       intention: 'New intention',
-      focusMinutesText: '45',
-      selectedIds: ['todo_b'],
+      focusTargetMinutes: 45,
+      topTodoIds: ['todo_b'],
+      status: 'committed',
     });
-
-    expect(updates.notes).toBe('Deep-work morning only');
-    expect(updates.reflection).toBe('Felt steady');
-    expect(updates.energyScore).toBe(4);
-    expect(updates.intention).toBe('New intention');
-    expect(updates.focusTargetMinutes).toBe(45);
-    expect(updates.topTodoIds).toEqual(['todo_b']);
-    expect(updates.status).toBe('committed');
   });
 
   it('keeps legacy fresh-day defaults for a plan that does not exist yet', () => {
     const updates = buildGuidedSaveUpdates({
-      draftNotes: '',
-      draftReflection: '',
-      draftEnergyScore: null,
       intention: '',
       focusMinutesText: 'not-a-number',
       selectedIds: [],
     });
 
-    expect(updates.notes).toBe('');
-    expect(updates.reflection).toBe('');
-    expect(updates.energyScore).toBeNull();
     expect(updates.focusTargetMinutes).toBe(0);
     expect(updates.topTodoIds).toEqual([]);
   });
 
   it('preserves the bounded top-three semantics in the payload', () => {
     const updates = buildGuidedSaveUpdates({
-      draftNotes: '',
-      draftReflection: '',
-      draftEnergyScore: null,
       intention: '',
       focusMinutesText: '25',
       selectedIds: ['todo_a', 'todo_b', 'todo_c', 'todo_d'].slice(0, MAX_TOP_PRIORITIES + 1),
@@ -173,9 +146,6 @@ describe('carry-forward selection seeding', () => {
     expect(selection).toEqual(['todo_1', 'todo_2']);
 
     const updates = buildGuidedSaveUpdates({
-      draftNotes: '',
-      draftReflection: '',
-      draftEnergyScore: null,
       intention: '',
       focusMinutesText: '25',
       selectedIds: selection,
@@ -192,9 +162,6 @@ describe('carry-forward selection seeding', () => {
     const afterDeselect = selection.filter((id) => id !== 'todo_2');
 
     const updates = buildGuidedSaveUpdates({
-      draftNotes: '',
-      draftReflection: '',
-      draftEnergyScore: null,
       intention: '',
       focusMinutesText: '25',
       selectedIds: afterDeselect,

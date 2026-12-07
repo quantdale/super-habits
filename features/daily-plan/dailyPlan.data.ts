@@ -184,9 +184,15 @@ export async function upsertDailyPlanInTx(
     nextTopTodoIds = serializeTopTodoIds(nextTopTodoIdList);
   }
 
-  const nextStatus = updates.status ?? existing.status;
-  const willComplete = nextStatus === 'completed';
   const wasCompleted = existing.status === 'completed';
+  // Committing a plan is forward-only. Decide from the row in the writer
+  // transaction, not the wizard's possibly stale prefill, so a concurrent
+  // completion keeps its status and completed_at.
+  const nextStatus =
+    wasCompleted && updates.status === 'committed'
+      ? 'completed'
+      : (updates.status ?? existing.status);
+  const willComplete = nextStatus === 'completed';
 
   const fields: string[] = ['updated_at = ?'];
   const values: (string | number | null)[] = [now];

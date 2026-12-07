@@ -147,6 +147,15 @@ export class SyncEngine {
   ) {}
 
   private queue: SyncRecord[] = [];
+  /**
+   * `entity:id` → index into `queue`, so `replaceOrAppend` is O(1) instead of a
+   * linear scan per row. Startup hydrate replays EVERY durable outbox row
+   * through `replaceOrAppend`, which made cold start O(N^2) (RA-DATA-01:
+   * ~31 s at 40k rows, before first paint).
+   *
+   * Maintained by every mutation of `queue`; never read outside this class.
+   */
+  private readonly queueIndex = new Map<string, number>();
   private readonly revisions = new Map<string, number>();
   private nextRevision = 0;
   private status: SyncStatus = { ...INITIAL_SYNC_STATUS };
@@ -260,13 +269,22 @@ export class SyncEngine {
     if (currentRevision !== undefined && currentRevision > revision) {
       return;
     }
-    const existingIndex = this.queue.findIndex((r) => dedupeKey(r) === key);
-    if (existingIndex === -1) {
+    const existingIndex = this.queueIndex.get(key);
+    if (existingIndex === undefined) {
+      this.queueIndex.set(key, this.queue.length);
       this.queue.push(bareRecord);
     } else {
       this.queue[existingIndex] = bareRecord;
     }
     this.revisions.set(key, revision);
+  }
+
+  /** Rebuild `queueIndex` after any whole-array replacement of `queue`. */
+  private reindexQueue(): void {
+    this.queueIndex.clear();
+    for (let index = 0; index < this.queue.length; index += 1) {
+      this.queueIndex.set(dedupeKey(this.queue[index]), index);
+    }
   }
 
   /** Allocate a monotonic durable revision before a local transaction commits. */
@@ -353,6 +371,7 @@ export class SyncEngine {
     if (records.length === 0) return;
     const keys = new Set(records.map(dedupeKey));
     this.queue = this.queue.filter((queued) => !keys.has(dedupeKey(queued)));
+    this.reindexQueue();
     for (const key of keys) this.revisions.delete(key);
   }
 
@@ -374,6 +393,7 @@ export class SyncEngine {
       revision: this.revisions.get(dedupeKey(record)) ?? 0,
     }));
     this.queue = [];
+    this.reindexQueue();
     // Select the batch synchronously before yielding. This preserves the
     // enqueue-during-flush boundary: a record added after flush() starts stays
     // in the next batch even if the first enqueue's durable write is pending.
@@ -390,6 +410,7 @@ export class SyncEngine {
         ...snapshot.filter((record) => !currentKeys.has(dedupeKey(record))),
         ...this.queue,
       ];
+      this.reindexQueue();
       this.recordFailure(error);
       throw error;
     }
@@ -421,6 +442,7 @@ export class SyncEngine {
           const currentKeys = new Set(this.queue.map(dedupeKey));
           const retryAll = snapshot.filter((record) => !currentKeys.has(dedupeKey(record)));
           this.queue = [...retryAll, ...this.queue];
+          this.reindexQueue();
           this.recordFailure(persistenceError);
           throw persistenceError;
         }
@@ -464,6 +486,7 @@ export class SyncEngine {
         (record) => !currentKeys.has(dedupeKey(record)) && !isBlockedIn(ledger, record),
       );
       this.queue = [...retryRecords.map((record) => this.bareRecord(record)), ...this.queue];
+      this.reindexQueue();
       this.attemptLedger = ledger;
       this.persistAttemptLedger();
       this.refreshBlockedEntities();
@@ -476,14 +499,6 @@ export class SyncEngine {
       throw error;
     }
     await this.persistenceTail;
-  }
-
-  /** True when `record` is blocked in the GIVEN ledger (not yet the field). */
-  private isBlockedIn(
-    ledger: OutboxAttemptLedger,
-    record: Pick<SyncRecord, 'entity' | 'id'>,
-  ): boolean {
-    return ledger[outboxAttemptKey(record)]?.blocked != null;
   }
 
   private persistAttemptLedger(): void {

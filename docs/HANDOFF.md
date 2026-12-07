@@ -7,6 +7,8 @@ state as of 2026-12-04, 10:45 Asia/Manila.
 `docs/PROJECT-PAUSE-HANDOFF.md` is a historical owner-pause record from
 2026-10-18. It is not current status.
 
+> **Continuation (2026-12-08).** The critical local-only import fix is on `main`; push CI [47846166736](https://github.com/quantdale/super-habits/actions/runs/47846166736) succeeded. The [roadmap status](audit/2026-12-06-production-readiness/07-completion-roadmap.md#status) records the later recovery, sync, planning and CI work. The [local-only recovery runbook](release/local-only-recovery.md) covers file restore and release operations. The release is not yet qualified.
+>
 > **2026-12-06 production-readiness audit — read this next.**
 > [`docs/audit/2026-12-06-production-readiness/README.md`](audit/2026-12-06-production-readiness/README.md)
 > is the verified state, findings register and completion roadmap as of
@@ -15,8 +17,8 @@ state as of 2026-12-04, 10:45 Asia/Manila.
 > local-only backup path (RA-BKP-01, fix = WP-01). It also corrects several
 > statements that used to be below (corrected on 2026-12-07 by WP-00: daily cron,
 > issue #23 closed, execplans tracked, `CLAUDE.md`/`AGENTS.md` schema 27 and
-> bootstrap order). Still true and unresolved: `main` has no branch protection and
-> production deploys are not gated on CI (RA-OPS-01). Where this file and
+> bootstrap order). Still true and unresolved: `main` has no verified branch protection and
+> production promotion is not CI-gated (RA-OPS-01). The Git deployment hold is in place instead. Where this file and
 > the audit disagree, the audit's verified facts win until this file is
 > rewritten.
 >
@@ -185,6 +187,7 @@ Open PRs besides those: only [#194](https://github.com/quantdale/super-habits/pu
 ## Local-only, ideas, owner items
 
 - Local-only: cloud sits behind `EXPO_PUBLIC_CLOUD_ACCOUNT_ENABLED`, off by default. Vercel production leaves it unset, so prod is local-only.
+- WP-02 part B: retain coalesced durable outbox intents in local-only builds (B2). Backfill cannot recreate deleted-row intents and ownership evidence. Replay is now linear and unbound writes with no session candidate skip the adoption scan; durable storage still grows with distinct written records.
 - Backup filenames use UTC dates on purpose, per the spec. Do not change to local dates.
 - Supabase project `kruubbynsmxzxfdunaal` is paused. `super-habits` is the only Vercel project.
 
@@ -198,10 +201,7 @@ Open PRs besides those: only [#194](https://github.com/quantdale/super-habits/pu
   `docs/release/`: support email, privacy approval, store forms, signing,
   screenshots, and final authorization (R15). The web PWA can ship without the
   native store items. Native cannot.
-- **PROD-HOLD wording** in `scripts/release-readiness.mjs`. It still requires
-  a production deployment hold that was deliberately lifted in #133, so it
-  cannot report a clean verdict. The owner must state the intended policy
-  before the check changes. Do not weaken it silently.
+- **Production promotion policy.** Keep the Git deployment hold until required checks and controlled promotion are verified. `scripts/release-readiness.mjs` now sees the restored hold; it does not verify account-side settings.
 - **Review `docs/release/privacy-policy.md`** before publishing. It is still a
   draft.
 
@@ -295,25 +295,19 @@ From the 2026-12-01 audit (base was then `3c1fd6bf`). Ranked:
    markers in `docs/release/` (support email, privacy approval, store forms,
    signing, screenshots, final authorization R15). The web PWA can ship without
    native store items; native cannot.
-6. **[OWNER wording, then code]** `scripts/release-readiness.mjs` still treats a
-   production deployment hold (`vercel.json` `git.deploymentEnabled.main ===
-false`) as required. That hold was deliberately lifted in #133, so the
-   script cannot currently report a clean verdict. Do not weaken the check
-   silently; the owner must state the intended policy first.
+6. **[CODE in place, account-side gate open]** `vercel.json` holds Git-triggered production deploys from `main`. `scripts/release-readiness.mjs` still checks the hold. Required GitHub checks and controlled Vercel promotion need independent verification.
 7. **[CODE]** Web console warnings (expo-notifications push-token listener and
    `useNativeDriver` on web): fixed in
    [#311](https://github.com/quantdale/super-habits/pull/311) with
    `e2e/web-console-warnings.spec.ts`.
 8. **[PROCESS]** E2E CI length caps merge throughput.
 
-`npm run release:readiness` is therefore still BLOCKED on owner markers and
-the stale PROD-HOLD check.
+`npm run release:readiness` remains BLOCKED on owner markers and the submission inventory.
 
 ## Hosting
 
 - **Vercel:** the only project for this repository is `super-habits`
-  (`super-habits.vercel.app`). `main` auto-deploys (the production hold was
-  lifted in #133). Do not recreate the old duplicate Vercel project of the
+  (`super-habits.vercel.app`). `vercel.json` holds automatic `main` deployment during qualification. This does not enable dashboard branch protection or CI-gated promotion. Do not recreate the old duplicate Vercel project of the
   legacy compact name; see `docs/branding/canonical-name-migration.md`.
 - **Supabase:** project `kruubbynsmxzxfdunaal` is paused (INACTIVE). Do not
   unpause it and do not deploy migrations. Local-only is the shipping path.

@@ -154,11 +154,7 @@ Three jobs (see `.github/workflows/ci.yml`; lane matrix enforced by `validateMat
 
 ## Current known bugs (do not silently fix — coordinate first)
 
-- Sync flush is gated on `isRemoteEnabled()` plus verified account ownership — interval / visibility / NetInfo flush
-  runs when remote is enabled (**default `remoteMode` is `"enabled"`**). If `setRemoteMode("disabled")` is used,
-  flush listeners are not registered and the in-memory queue can grow — intentional local-only tradeoff.
-  The exported `syncEngine` uses **`SupabaseSyncAdapter`** (push upsert); if Supabase env vars are unset,
-  `supabase` is `null` and pending outbox rows are retained rather than dropped. Document as local-only behavior, not a silent queue loss.
+- Sync flush requires the opt-in cloud build flag, a configured Supabase client, and verified account ownership. Local-only builds do not register flush listeners. Coalesced durable intents are retained rather than dropped; hydrate replays them in linear time.
 - schema.sql is a partial reference snapshot (reference only, not authoritative)
 
 Resolved in repo (do not re-report as open): CaloriesScreen passes user-selected `mealType` to `addCalorieEntry` (meal type picker); account ownership is reconciled in `AppProviders` before sync/restore, and **`ensureAnonymousSession()`** runs only for a safe empty/unbound dataset when Supabase is configured. **toDateKey()** now uses local calendar dates (migration 5 records `date_key_format` / `date_key_cutover` in `app_meta`).

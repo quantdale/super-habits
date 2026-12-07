@@ -44,41 +44,28 @@ export function resolveUnfinishedPriorities(input: {
 /**
  * Draft state prefilled from today's existing plan (mirrors DailyPlanView
  * refresh semantics): selections, intention, and focus target come from the
- * stored row; notes/reflection/energyScore are not edited by the guided flow
- * but ride along so a save never clobbers them with empty defaults.
+ * stored row. Only fields the guided flow edits are captured.
  */
 export type GuidedPlanDraft = {
   selectedIds: string[];
   intention: string;
   focusMinutesText: string;
-  notes: string;
-  reflection: string;
-  energyScore: number | null;
 };
 
 const EMPTY_DRAFT: GuidedPlanDraft = {
   selectedIds: [],
   intention: '',
   focusMinutesText: GUIDED_FOCUS_MINUTES_DEFAULT,
-  notes: '',
-  reflection: '',
-  energyScore: null,
 };
 
 export function buildGuidedPlanDraft(
-  existing: Pick<
-    DailyPlan,
-    'intention' | 'top_todo_ids' | 'focus_target_minutes' | 'notes' | 'reflection' | 'energy_score'
-  > | null,
+  existing: Pick<DailyPlan, 'intention' | 'top_todo_ids' | 'focus_target_minutes'> | null,
 ): GuidedPlanDraft {
   if (!existing) return EMPTY_DRAFT;
   return {
     selectedIds: parseTopTodoIds(existing.top_todo_ids),
     intention: existing.intention,
     focusMinutesText: String(existing.focus_target_minutes),
-    notes: existing.notes,
-    reflection: existing.reflection,
-    energyScore: existing.energy_score,
   };
 }
 
@@ -109,24 +96,16 @@ export function applyCarriedForwardSelection(input: {
 }
 
 /**
- * Save payload for the guided flow's single upsertDailyPlan mutation. Fields
- * the wizard does not edit pass through verbatim from the prefilled draft so
- * untouched notes/reflection/energy survive; only the edited fields (ids,
- * intention, focus target) plus the commit status transition are fresh.
+ * Write only the wizard's fields. Notes, reflection and energy are owned by
+ * the full editor and must stay untouched, even if changed since prefill.
  */
 export function buildGuidedSaveUpdates(input: {
-  draftNotes: string;
-  draftReflection: string;
-  draftEnergyScore: number | null;
   intention: string;
   focusMinutesText: string;
   selectedIds: string[];
 }): DailyPlanUpdate {
   return {
     intention: input.intention,
-    notes: input.draftNotes,
-    reflection: input.draftReflection,
-    energyScore: input.draftEnergyScore,
     focusTargetMinutes: Math.min(Number(input.focusMinutesText.replace(/\D/g, '')) || 0, 24 * 60),
     topTodoIds: input.selectedIds.slice(0, MAX_TOP_PRIORITIES),
     status: 'committed',

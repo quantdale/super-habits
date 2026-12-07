@@ -163,7 +163,7 @@ Key product facts:
 - Feature data-layer writes call `syncEngine.enqueue({ entity, id, updatedAt, operation })` after mutating synced entities.
 - The exported `syncEngine` uses `SupabaseSyncAdapter` (`core/sync/supabase.adapter.ts`), which groups records by entity, reads local rows, and upserts them to Supabase (`onConflict: "id"`).
 - `NoopSyncAdapter` is the constructor default for tests.
-- `AppProviders` registers `syncEngine.flush()` on a 30-second interval, web `visibilitychange` (hidden), and NetInfo reconnect events — but only when a Supabase client exists (`supabase !== null`, which requires `EXPO_PUBLIC_CLOUD_ACCOUNT_ENABLED` plus the Supabase env vars; `isRemoteEnabled()` / `remoteMode` is a dead switch that is always `"enabled"` and is **not** the gate) and the account coordinator has verified current UID, local binding, and every outbox owner agree.
+- `AppProviders` registers `syncEngine.flush()` on a 30-second interval, web `visibilitychange` (hidden), and NetInfo reconnect events — but only when a Supabase client exists (`supabase !== null`, which requires `EXPO_PUBLIC_CLOUD_ACCOUNT_ENABLED` plus the Supabase env vars; `isRemoteEnabled()` reports the build flag) and the account coordinator has verified current UID, local binding, and every outbox owner agree.
 - Restore v1 (`core/sync/restore.coordinator.ts`) remains the labeled legacy path; Backup Completeness V2 (`core/backup/backupRestore.ts`) previews and imports the complete current Scope-9 dataset only when every account table and outbox row is empty, while frozen Scope-6/7/8 payloads remain compatible.
 
 ### Bootstrap
@@ -464,7 +464,7 @@ eas build -p android --profile preview
 
 ### CI (GitHub Actions)
 
-`.github/workflows/ci.yml` runs four jobs — `quality`, `e2e`, `e2e-feature` (chromium feature suite in 4 shards, PR + main push) and `nightly` (daily cron `0 17 * * *` UTC = 01:00 Asia/Manila) — lane ids match `simulation/matrix.ts`. **No job has `timeout-minutes`, `main` has no branch protection, and Vercel deploys `main` without waiting for CI** (audit RA-OPS-01 / RA-CI-01):
+`.github/workflows/ci.yml` runs four jobs — `quality`, `e2e`, `e2e-feature` (chromium feature suite in 4 shards, PR + main push) and `nightly` (daily cron `0 17 * * *` UTC = 01:00 Asia/Manila) — lane ids match `simulation/matrix.ts`. Jobs have finite timeouts. The Vercel Git production hold prevents direct deployment from `main`; the account-side branch protection and promotion gate (RA-OPS-01) remain separate requirements:
 
 1. **quality** — `npm run typecheck` + `npm run lint` + `npm run test` (Vitest
    runs **both** projects — unit **and** integration — under `TZ=Asia/Manila`).

@@ -86,6 +86,48 @@ test.describe('Planning Hub', () => {
     ).toHaveValue('Protect deep work', { timeout: 20_000 });
   });
 
+  test('guided save keeps the full editor’s later edits and completion (RA-PLAN-01)', async ({
+    page,
+  }) => {
+    await openPlanHub(page);
+    await expect(page.getByText('Plan your day · Carry-over')).toBeVisible();
+    await page.getByRole('button', { name: 'More planning options' }).click();
+    await page.getByRole('textbox', { name: 'Notes', exact: true }).fill('Keep these notes');
+    await page.getByRole('button', { name: 'End-of-day reflection' }).click();
+    await page.getByRole('textbox', { name: 'Reflection', exact: true }).fill('Completed offline');
+    await page.getByRole('button', { name: 'Energy 4', exact: true }).click();
+    await page.getByRole('button', { name: 'Complete Daily Plan', exact: true }).click();
+    await expect(page.getByText('Plan completed.')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Start fresh', exact: true }).click();
+    const next = page.getByRole('button', { name: 'Next', exact: true });
+    await next.click();
+    await next.click();
+    await expect(page.getByText('Plan your day · Focus')).toBeVisible();
+    await page
+      .getByRole('textbox', { name: 'Intention', exact: true })
+      .first()
+      .fill('Set at guided save');
+    await next.click();
+    await page.getByRole('button', { name: 'Save plan', exact: true }).click();
+    await expect(page.getByText("Today's plan is set.")).toBeVisible();
+
+    const rows = await queryRows(
+      page,
+      'SELECT intention, notes, reflection, energy_score, status, completed_at FROM daily_plans WHERE deleted_at IS NULL',
+    );
+    expect(rows).toEqual([
+      {
+        intention: 'Set at guided save',
+        notes: 'Keep these notes',
+        reflection: 'Completed offline',
+        energy_score: 4,
+        status: 'completed',
+        completed_at: expect.any(String),
+      },
+    ]);
+  });
+
   test('Projects, Goals, Progress, and Timeline surfaces persist and read real rows', async ({
     page,
   }) => {

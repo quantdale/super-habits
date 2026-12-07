@@ -72,7 +72,17 @@ function runIgnoreScript(repo: string, previousSha?: string): number | null {
   return result.status;
 }
 
-describe('vercel-ignore-build.sh (Vercel ignoreCommand)', () => {
+/**
+ * RA-TST-09: every case here spawns `git` (init/config/add/commit/rev-parse)
+ * plus `sh` as real subprocesses against a throwaway repo. Under full-suite
+ * load that easily exceeds Vitest's default 5000ms unit timeout, which made
+ * these cases fail intermittently on `main` with no logic change (reproduced
+ * 2-of-5 full runs on pristine `ff863c87`).
+ *
+ * The budget is generous on purpose: it is a hang detector, not a performance
+ * contract. Real timing budgets live in the corpus/J8 lanes.
+ */
+describe('vercel-ignore-build.sh (Vercel ignoreCommand)', { timeout: 60_000 }, () => {
   it('skips the build when the range changes only markdown, docs, .agent and openspec paths', () => {
     const repo = makeRepo();
     write(repo, 'src/app.ts', 'export const app = true;\n');

@@ -69,6 +69,10 @@ async function resolveLocalSyncOwner(
   if (typeof existingOwnerUserId === 'string' && existingOwnerUserId.length > 0) {
     return existingOwnerUserId;
   }
+  // With no candidate (including all unbound local-only devices), nothing
+  // can be adopted. Preserve the durable intent without scanning user tables
+  // or the outbox just to arrive at the same null owner.
+  if (!sessionUserId) return null;
   // Either explicitly empty (`null`) or never primed (`undefined`): the dataset
   // may not be pristine, so it must be proven before a session owner is adopted.
   try {

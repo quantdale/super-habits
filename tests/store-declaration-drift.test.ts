@@ -398,7 +398,7 @@ describe('store declaration drift guard', () => {
       resolve(repositoryRoot, 'core', 'auth', 'accountCoordinator.ts'),
       'utf8',
     );
-    expect(supabaseSource).toMatch(/let remoteMode: RemoteMode = 'enabled'/);
+    expect(supabaseSource).toMatch(/const cloudAccountEnabled = isCloudAccountEnabled\(\)/);
     expect(coordinatorSource).toContain('await this.dependencies.ensureAnonymousSession()');
 
     const policy = releaseText('privacy-policy.md');

@@ -19,21 +19,24 @@ on:
 # `native-e2e` pull-request label. This web CI workflow remains credential-free
 # and does not claim Android/iOS coverage.
 
-# Cancel any in-progress run for the same branch/PR when a new commit is pushed.
-# This prevents redundant runs when you push quick follow-up commits.
-# The event type is part of the group so a nightly (schedule on refs/heads/main)
-# is not cancelled by a main push and vice versa.
+permissions:
+  contents: read
+
+# Main pushes get a group per SHA: just setting cancel-in-progress to false
+# would still let a new push replace a *pending* run for an earlier commit.
+# PR and ordinary branch pushes still supersede obsolete runs.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'push' || github.ref != 'refs/heads/main' }}
 
 jobs:
   quality:
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -56,7 +59,7 @@ jobs:
       - name: Install Deno (edge-function smoke check)
         uses: denoland/setup-deno@v2
         with:
-          deno-version: v2.x
+          deno-version: v2.9.8
 
       - name: Type-check Supabase edge functions
         run: deno check supabase/functions/parse-ai-command/index.js supabase/functions/user-ai-ask/index.js
@@ -138,6 +141,7 @@ jobs:
 
   e2e:
     runs-on: ubuntu-24.04
+    timeout-minutes: 60
     # NO `needs: quality` — deliberately independent of the dependency-security
     # audit (change `security-blocked-ci-qualification-recovery`, 2026-10-21).
     # This job consumes NO output and NO artifact of `quality`: it checks out
@@ -175,9 +179,9 @@ jobs:
     # combinations in matrix.ts; dist-sync is main/nightly only (never PRs).
     if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -193,12 +197,13 @@ jobs:
       # version. `install --with-deps` still runs for OS packages, but skips
       # the browser download on a cache hit.
       - name: Cache Playwright browsers
-        uses: actions/cache@v4
+        uses: actions/cache@v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
 
       - name: Install Playwright browsers
+        timeout-minutes: 10
         run: npx playwright install --with-deps chromium
 
       # Web export must exist before the E2E/server steps (Playwright
@@ -246,7 +251,7 @@ jobs:
 
       - name: Upload visual regression diffs on failure
         if: failure() && steps.playwright-visual.outcome == 'failure'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: visual-regression-diffs
           path: .cursor/playwright-output/e2e-failures/**/*visual*
@@ -266,6 +271,17 @@ jobs:
 
       - name: Retry-report gate — journeys (strict assertions must not depend on a retry)
         if: always() && steps.playwright-journeys.outcome != 'skipped'
+        run: node scripts/e2e-retry-report.mjs
+
+      - name: Run PWA lifecycle checks on PRs
+        id: playwright-pwa-pr
+        if: github.event_name == 'pull_request'
+        run: npx playwright test --project=pwa --grep-invert 'two-build shell upgrade'
+        env:
+          TZ: Asia/Manila
+
+      - name: Retry-report gate — PWA lifecycle
+        if: always() && steps.playwright-pwa-pr.outcome != 'skipped'
         run: node scripts/e2e-retry-report.mjs
 
       - name: Validate simulation model + lane matrix (lane scenarios-pr)
@@ -315,6 +331,17 @@ jobs:
       # failure summary.
       - name: Retry-report gate — full main suite (strict assertions must not depend on a retry)
         if: always() && steps.playwright-main.outcome != 'skipped'
+        run: node scripts/e2e-retry-report.mjs
+
+      - name: Run the two-build PWA shell upgrade
+        id: playwright-shell-upgrade
+        if: github.event_name != 'pull_request'
+        run: npm run e2e:shell-upgrade
+        env:
+          TZ: Asia/Manila
+
+      - name: Retry-report gate — two-build upgrade
+        if: always() && steps.playwright-shell-upgrade.outcome != 'skipped'
         run: node scripts/e2e-retry-report.mjs
 
       - name: Build isolated simulation export
@@ -371,7 +398,7 @@ jobs:
 
       - name: Upload E2E report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: e2e-report
           path: .cursor/playwright-output/e2e-report/
@@ -381,7 +408,7 @@ jobs:
       # repro bundles (task 9.3) — same 7-day retention as e2e-report.
       - name: Upload simulation artifacts (run reports, digests, traces, repro)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: simulation-output
           path: simulation-output/
@@ -395,7 +422,7 @@ jobs:
       # warn still surfaces an unexpected absence without muddying triage.
       - name: Upload dist-sync build artifact
         if: github.event_name != 'pull_request' && !cancelled()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: dist-sync
           path: dist-sync/
@@ -415,6 +442,7 @@ jobs:
   # reason as `e2e` above (scripts/release-facts-guard.mjs enforces it).
   e2e-feature:
     runs-on: ubuntu-24.04
+    timeout-minutes: 40
     if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false
@@ -422,9 +450,9 @@ jobs:
         shard: [1, 2, 3, 4]
     name: e2e-feature (${{ matrix.shard }}/4)
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -437,12 +465,13 @@ jobs:
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
 
       - name: Cache Playwright browsers
-        uses: actions/cache@v4
+        uses: actions/cache@v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
 
       - name: Install Playwright browsers
+        timeout-minutes: 10
         run: npx playwright install --with-deps chromium
 
       - name: Build web export for E2E
@@ -462,7 +491,7 @@ jobs:
 
       - name: Upload E2E report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: e2e-report-feature-${{ matrix.shard }}
           path: .cursor/playwright-output/e2e-report/
@@ -470,6 +499,7 @@ jobs:
 
   nightly:
     runs-on: ubuntu-24.04
+    timeout-minutes: 120
     # NO `needs: quality` (same rationale as the `e2e` job above): these lanes
     # are schedule-only, report-only, and consume no `quality` output. Behind
     # `needs: quality` they never ran at all while the security gate was red
@@ -480,9 +510,9 @@ jobs:
     # Non-gating by design (everything here is report-only).
     if: github.event_name == 'schedule'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -495,12 +525,13 @@ jobs:
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
 
       - name: Cache Playwright browsers
-        uses: actions/cache@v4
+        uses: actions/cache@v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
 
       - name: Install Playwright browsers
+        timeout-minutes: 10
         run: npx playwright install --with-deps chromium
 
       - name: Build web export for E2E
@@ -622,7 +653,7 @@ jobs:
 
       - name: Upload E2E report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: e2e-report-nightly
           path: .cursor/playwright-output/e2e-report/
@@ -630,7 +661,7 @@ jobs:
 
       - name: Upload simulation artifacts (run reports, digests, traces, repro)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: simulation-output-nightly
           path: simulation-output/
@@ -642,7 +673,7 @@ jobs:
       # redundant second red (2026-09-23 adversarial finding H).
       - name: Upload dist-sync build artifact
         if: '!cancelled()'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: dist-sync-nightly
           path: dist-sync/
