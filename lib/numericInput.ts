@@ -14,15 +14,16 @@
  * default so calorie macros and rep counts keep their prior strictness;
  * weight/distance/pace fields pass `{ allowDecimal: true }`.
  *
- * Locale note: the app is en-US; the decimal point is the only accepted
- * decimal separator. No separator localization in this model.
+ * Decimal fields also accept a comma from locale-specific keyboards. A
+ * dot already present takes precedence, preserving the existing handling
+ * of pasted dotted numbers with grouping commas.
  */
 
 const DECIMAL_ALLOWED_PATTERN = /[^0-9.]/g;
 const INTEGER_PATTERN = /[^0-9]/g;
 
 export type NumericInputOptions = {
-  /** Allow a single decimal point (weight, distance, pace). Default: false. */
+  /** Allow a decimal separator (weight, distance, pace). Default: false. */
   allowDecimal?: boolean;
 };
 
@@ -37,7 +38,8 @@ export type NumericInputOptions = {
 export function sanitizeNumericInput(raw: string, options: NumericInputOptions = {}): string {
   const { allowDecimal = false } = options;
   const pattern = allowDecimal ? DECIMAL_ALLOWED_PATTERN : INTEGER_PATTERN;
-  let next = raw.replace(pattern, '');
+  const normalized = allowDecimal && !raw.includes('.') ? raw.replace(/,/g, '.') : raw;
+  let next = normalized.replace(pattern, '');
   if (allowDecimal) {
     const firstDot = next.indexOf('.');
     if (firstDot !== -1) {
@@ -62,9 +64,9 @@ export function sanitizeNumericInput(raw: string, options: NumericInputOptions =
 export function parseNumericInput(raw: string, options: NumericInputOptions = {}): number | null {
   const trimmed = raw.trim();
   if (trimmed === '') return null;
-  const value = Number(trimmed);
-  if (!Number.isFinite(value)) return null;
   const { allowDecimal = false } = options;
+  const value = Number(allowDecimal ? trimmed.replace(',', '.') : trimmed);
+  if (!Number.isFinite(value)) return null;
   if (!allowDecimal && !Number.isInteger(value)) return null;
   return value;
 }

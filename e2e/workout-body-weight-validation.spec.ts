@@ -57,6 +57,22 @@ test.describe('Workout body-weight dialog validation', () => {
     expect(entries).toHaveLength(1);
   });
 
+  test('a comma decimal is kept when logging body weight (RA-WRK-02)', async ({ page }) => {
+    await page.getByRole('button', { name: 'History and insights' }).click();
+    await page.getByText('Log weight', { exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('textbox', { name: 'Weight', exact: true }).fill('62,5');
+    await dialog.getByText('Save weight and goal', { exact: true }).click();
+    await expect(dialog).toBeHidden();
+
+    expect(
+      await queryRows(
+        page,
+        'SELECT weight, unit FROM body_weight_entries WHERE deleted_at IS NULL',
+      ),
+    ).toEqual([{ weight: 62.5, unit: 'kg' }]);
+  });
+
   test('an out-of-range weight reports the write error instead of vanishing', async ({ page }) => {
     await page.getByRole('button', { name: 'History and insights' }).click();
     await page.getByText('Log weight', { exact: true }).click();

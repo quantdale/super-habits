@@ -31,6 +31,15 @@ describe('sanitizeNumericInput', () => {
       expect(sanitizeNumericInput('12.5', { allowDecimal: true })).toBe('12.5');
     });
 
+    it.each([
+      ['62,5', '62.5'],
+      ['62,', '62.'],
+      [',5', '.5'],
+      ['1,200.5', '1200.5'],
+    ])('normalizes %s to %s without multiplying the value', (input, expected) =>
+      expect(sanitizeNumericInput(input, { allowDecimal: true })).toBe(expected),
+    );
+
     it('collapses multiple decimal points to the first', () => {
       expect(sanitizeNumericInput('12.3.4', { allowDecimal: true })).toBe('12.34');
     });
@@ -73,6 +82,7 @@ describe('parseNumericInput', () => {
     expect(parseNumericInput('12.5', { allowDecimal: true })).toBe(12.5);
     expect(parseNumericInput('.5', { allowDecimal: true })).toBe(0.5);
     expect(parseNumericInput('12.', { allowDecimal: true })).toBe(12);
+    expect(parseNumericInput('62,5', { allowDecimal: true })).toBe(62.5);
   });
 
   it('rejects decimals in integer mode', () => {
