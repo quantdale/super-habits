@@ -27,7 +27,7 @@ import {
 } from '@/core/portable/portableExportHistory';
 import { nowIso } from '@/lib/time';
 import { inspectLocalAccountDataState } from '@/core/auth/account.data';
-import { isDeviceEmptyForRestore } from '@/core/backup/backupRestore';
+import { isDeviceEmptyForPortableImport } from '@/core/backup/backupRestore';
 import { ScreenSection } from '@/core/ui/ScreenSection';
 import { SettingsGroup, SettingsRow, SettingsSectionHeading } from './SettingsSharedUi';
 
@@ -51,13 +51,15 @@ export function SettingsPortableSection({ onRestored }: { onRestored: () => void
   // Portable import is the OFFLINE path: its eligibility is the semantic
   // device emptiness used by the import gate itself (all user tables +
   // outbox), NOT the cloud-restore eligibility — portable import must work
-  // on devices without Supabase or remote rows. The authoritative gate is
-  // re-checked inside the import transaction.
+  // on devices without Supabase or remote rows. Unowned synthetic settings
+  // intents do not count (RA-BKP-01): a preference change on a local-only
+  // build must never disable import. The authoritative gate is re-checked
+  // inside the import transaction.
   useEffect(() => {
     let cancelled = false;
     void inspectLocalAccountDataState()
       .then((local) => {
-        if (!cancelled) setDeviceEmpty(isDeviceEmptyForRestore(local));
+        if (!cancelled) setDeviceEmpty(isDeviceEmptyForPortableImport(local));
       })
       .catch(() => {
         if (!cancelled) setDeviceEmpty(null);

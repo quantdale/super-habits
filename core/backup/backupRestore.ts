@@ -1,5 +1,6 @@
 import { notifyRewardRestore } from '@/core/backup/rewardRestoreSignal';
 import { applyRewardBackupRows } from './backupRewards';
+import type * as SQLite from 'expo-sqlite';
 import { appMetaKeys, setAppMetaJson, setAppMetaText } from '@/core/db/appMeta';
 import { getDatabase } from '@/core/db/client';
 import {
@@ -31,6 +32,7 @@ import {
   BACKUP_REWARD_ENTITIES,
   BACKUP_SNAPSHOT_ENTITIES,
   BACKUP_SNAPSHOT_SCOPE_VERSION,
+  BACKUP_SETTINGS_ENTITY,
   type BackupRewardRows,
   type BackupSnapshotEntity,
   BACKUP_SCHEMA_VERSION,
@@ -514,6 +516,56 @@ export function isDeviceEmptyForRestore(
     local.unownedOutboxCount === 0 &&
     local.outboxOwnerIds.length === 0
   );
+}
+
+/**
+ * Device emptiness for the PORTABLE (file) import path only.
+ *
+ * RA-BKP-01 (Critical, reproduced at runtime): on a local-only build nothing
+ * drains `sync_outbox`, so changing any preference leaves one unowned
+ * synthetic `user_backup_settings` intent behind. `isDeviceEmptyForRestore`
+ * counts every outbox row, so that single row permanently blocked portable
+ * import — the only backup/restore path a local-only build has.
+ *
+ * This predicate therefore ignores outbox rows that are BOTH synthetic
+ * settings intents AND unowned. It is deliberately narrow:
+ * - an OWNED settings row still blocks (a real account has pending backup work);
+ * - every real entity row still blocks (active or tombstoned);
+ * - any owned outbox row still blocks.
+ *
+ * Cloud restore keeps using `isDeviceEmptyForRestore` unchanged.
+ */
+export function isDeviceEmptyForPortableImport(
+  local: Awaited<ReturnType<typeof inspectLocalAccountDataState>>,
+): boolean {
+  const ignoredSettingsRows = local.unownedSettingsOutboxCount ?? 0;
+  return (
+    !local.hasUserData &&
+    local.pendingOutboxCount - ignoredSettingsRows === 0 &&
+    local.unownedOutboxCount - ignoredSettingsRows === 0 &&
+    local.outboxOwnerIds.length === 0
+  );
+}
+
+/**
+ * Delete the unowned synthetic settings intents inside the CALLER's transaction.
+ *
+ * Called by portable import so an imported device does not carry the
+ * pre-import device's stale preference intents. The import itself sets
+ * `backupDirty = '1'` and clears the backfill markers, so `ensureBackupBackfill`
+ * re-captures settings if cloud is ever enabled. Owned rows are never touched.
+ * Returns the number of rows removed.
+ */
+export async function deleteUnownedBackupSettingsOutboxRows(
+  db: SQLite.SQLiteDatabase,
+): Promise<number> {
+  const result = await db.runAsync(
+    `DELETE FROM sync_outbox
+     WHERE entity = ?
+       AND (owner_user_id IS NULL OR owner_user_id = '')`,
+    [BACKUP_SETTINGS_ENTITY],
+  );
+  return Number(result.changes ?? 0);
 }
 
 /**

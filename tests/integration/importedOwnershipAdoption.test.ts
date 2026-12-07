@@ -366,6 +366,7 @@ describe('AUD-SH01-B: the domain guard itself', () => {
         ownerBindingProvisional: false,
         pendingOutboxCount: 1,
         unownedOutboxCount: 1,
+        unownedSettingsOutboxCount: 0,
         outboxOwnerIds: [],
       },
       auth: authAsTempB(),

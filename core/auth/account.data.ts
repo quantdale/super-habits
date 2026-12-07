@@ -18,6 +18,7 @@ import {
   UNREADABLE_IMPORT_ORIGIN,
   type ImportOriginFingerprint,
 } from '@/lib/importOrigin';
+import { BACKUP_SETTINGS_ENTITY } from '@/core/backup/backup.types';
 
 const TABLES_WITH_DELETED_AT = new Set<AccountUserTable>([
   'todos',
@@ -360,6 +361,20 @@ export async function inspectLocalAccountDataState(
      FROM sync_outbox
      WHERE owner_user_id IS NULL OR owner_user_id = ''`,
   );
+  // RA-BKP-01: a synthetic settings intent that belongs to NO owner is not
+  // user data. Local-only builds never drain the outbox, so an unowned
+  // settings row left behind by a preference change would otherwise block
+  // portable import forever (the only recovery path in a local-only build).
+  // Portable import therefore ignores exactly this class of row — never an
+  // owned settings row, and never any real entity row. See
+  // `isDeviceEmptyForPortableImport` in core/backup/backupRestore.ts.
+  const unownedSettings = await db.getFirstAsync<{ count: number }>(
+    `SELECT COUNT(*) AS count
+     FROM sync_outbox
+     WHERE entity = ?
+       AND (owner_user_id IS NULL OR owner_user_id = '')`,
+    [BACKUP_SETTINGS_ENTITY],
+  );
   const ownerRows = await db.getAllAsync<{ owner_user_id: string }>(
     `SELECT DISTINCT owner_user_id
      FROM sync_outbox
@@ -375,6 +390,7 @@ export async function inspectLocalAccountDataState(
     hasUserData: activeUserDataCount + deletedUserDataCount > 0,
     pendingOutboxCount: Number(pending?.count ?? 0),
     unownedOutboxCount: Number(unowned?.count ?? 0),
+    unownedSettingsOutboxCount: Number(unownedSettings?.count ?? 0),
     outboxOwnerIds: ownerRows.map((row) => row.owner_user_id),
     ownerBinding,
     ownerBindingProvisional: await getLocalDatasetOwnerProvisional(db),

@@ -44,6 +44,14 @@ export type LocalAccountDataState = {
   hasUserData: boolean;
   pendingOutboxCount: number;
   unownedOutboxCount: number;
+  /**
+   * Subset of `unownedOutboxCount` whose `entity` is the synthetic
+   * `user_backup_settings` record. Portable import ignores exactly these rows
+   * when deciding device emptiness (RA-BKP-01): they are an unowned backup
+   * intent for preferences, not user data, and a local-only build never
+   * drains them.
+   */
+  unownedSettingsOutboxCount: number;
   outboxOwnerIds: string[];
   ownerBinding: string | null;
   /**

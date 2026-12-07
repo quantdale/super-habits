@@ -339,6 +339,23 @@ export class SyncEngine {
     return prepared;
   }
 
+  /**
+   * Drop in-memory records whose durable outbox rows were deleted by the
+   * CALLER's own committed transaction (portable import removing the previous
+   * device's unowned synthetic settings intents, RA-BKP-01).
+   *
+   * Deliberately NOT `remove()`: that path re-persists the removal, which would
+   * race this import's transaction. Durable state stays authoritative — the
+   * next hydrate re-reads the table — so this only keeps process-local signals
+   * (pending count, flush batch) from advertising rows that no longer exist.
+   */
+  forgetDurablyDeleted(records: SyncRecord[]): void {
+    if (records.length === 0) return;
+    const keys = new Set(records.map(dedupeKey));
+    this.queue = this.queue.filter((queued) => !keys.has(dedupeKey(queued)));
+    for (const key of keys) this.revisions.delete(key);
+  }
+
   /** Concurrent callers (interval + visibility + NetInfo) share the same in-flight push instead of racing. */
   async flush(): Promise<void> {
     if (this.flushing) return this.flushing;

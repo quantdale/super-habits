@@ -10,12 +10,18 @@ import type { LocalAccountDataState } from '@/core/auth/account.types';
 import { appMetaKeys, deleteAppMetaKey, setAppMetaText } from '@/core/db/appMeta';
 import { getDatabase } from '@/core/db/client';
 import { withSQLiteTransaction } from '@/core/db/transactions';
-import { isDeviceEmptyForRestore } from '@/core/backup/backupRestore';
+import { afterSQLiteCommit } from '@/core/db/sqliteWriter';
+import {
+  isDeviceEmptyForPortableImport,
+  deleteUnownedBackupSettingsOutboxRows,
+} from '@/core/backup/backupRestore';
 import {
   applyRecoverableSettingsToSqlite,
   applyPendingThemeApplication,
   stagePendingThemeApplication,
 } from '@/core/backup/backupSettings';
+import { syncEngine } from '@/core/sync/sync.engine';
+import { BACKUP_SETTINGS_ENTITY, BACKUP_SETTINGS_RECORD_ID } from '@/core/backup/backup.types';
 import { ensureBackupBackfill } from '@/core/backup/backupBackfill';
 import {
   BACKUP_SNAPSHOT_ENTITIES,
@@ -179,7 +185,7 @@ export function evaluateOwnerCompatibility(
 }
 
 function emptinessEligibility(local: LocalAccountDataState): PortableImportEligibility {
-  if (!isDeviceEmptyForRestore(local)) {
+  if (!isDeviceEmptyForPortableImport(local)) {
     return {
       kind: 'blocked',
       reason: 'device_not_empty',
@@ -320,7 +326,7 @@ export async function confirmPortableImport(input: {
       // Re-verify complete emptiness and owner INSIDE the transaction: local
       // rows written between the preview and this point must abort the import.
       const transactionState = await inspectLocalAccountDataState(transactionDb);
-      if (!isDeviceEmptyForRestore(transactionState)) {
+      if (!isDeviceEmptyForPortableImport(transactionState)) {
         return {
           reason: 'local_data_present',
           message:
@@ -447,6 +453,25 @@ export async function confirmPortableImport(input: {
       await deleteAppMetaKey(transactionDb, appMetaKeys.backupVerifiedLegacyRestore);
       await deleteAppMetaKey(transactionDb, appMetaKeys.backupObservedGenerationHead);
       await setAppMetaText(transactionDb, appMetaKeys.backupDirty, '1');
+
+      // RA-BKP-01: drop the pre-import device's UNOWNED synthetic settings
+      // intents. They describe this device's old preferences, not the imported
+      // dataset, and `backupDirty` + the cleared backfill markers above make
+      // `ensureBackupBackfill` re-capture settings if cloud is ever enabled.
+      // Owned rows are never touched.
+      const removedSettingsIntents = await deleteUnownedBackupSettingsOutboxRows(transactionDb);
+      if (removedSettingsIntents > 0) {
+        afterSQLiteCommit(transactionDb, () => {
+          syncEngine.forgetDurablyDeleted([
+            {
+              entity: BACKUP_SETTINGS_ENTITY,
+              id: BACKUP_SETTINGS_RECORD_ID,
+              updatedAt: importedAt,
+              operation: 'update',
+            },
+          ]);
+        });
+      }
       return null;
     },
   );

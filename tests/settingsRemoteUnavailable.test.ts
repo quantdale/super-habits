@@ -52,6 +52,7 @@ function pristineDevice(overrides: Partial<LocalAccountDataState> = {}): LocalAc
     hasUserData: false,
     pendingOutboxCount: 0,
     unownedOutboxCount: 0,
+    unownedSettingsOutboxCount: 0,
     outboxOwnerIds: [],
     ownerBinding: null,
     ownerBindingProvisional: false,

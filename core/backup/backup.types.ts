@@ -107,6 +107,9 @@ export type BackupSyntheticEntity = (typeof BACKUP_SYNTHETIC_ENTITIES)[number];
 export const BACKUP_SETTINGS_RECORD_ID = 'settings';
 export const BACKUP_MANIFEST_RECORD_ID = 'manifest';
 
+/** The synthetic settings entity name as it appears in `sync_outbox.entity`. */
+export const BACKUP_SETTINGS_ENTITY = 'user_backup_settings' as const;
+
 /** Fixed canonical column order per entity (local schema order; user_id excluded). */
 export const BACKUP_ENTITY_COLUMNS: Record<BackupEntity, readonly string[]> = {
   todo_recurrence_series: [
