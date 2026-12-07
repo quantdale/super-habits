@@ -9,7 +9,7 @@ Resume the December 6 production-readiness roadmap. Prioritize the shipped local
 
 ## Context
 
-`docs/HANDOFF.md` points to `docs/audit/2026-12-06-production-readiness/07-completion-roadmap.md` and its qualification strategy. Remote `main` is `ff863c87`, with WP-01 and its focused browser regression green in push CI 47846166736. Work in `wp02-outbox-hydrate`; this is the only worktree being edited.
+`docs/HANDOFF.md` points to `docs/audit/2026-12-06-production-readiness/07-completion-roadmap.md` and its qualification strategy. `d8b16729` is the verified baseline. The continuation worktree is `wp02-outbox-hydrate`.
 
 ## Scope
 
@@ -21,16 +21,16 @@ No production deployment, store submission, cloud re-enable, destructive data cl
 
 ## Current Checkpoint
 
-- Current milestone: integrate the verified candidate into `main` without release authorization.
-- Completed: WP-01/WP-03 landed on `main` (`ff863c87`, green push run 47846166736). This worktree implements and verifies WP-02 (B2), WP-20 RA-PLAN-01, WP-15 scoped budgets, WP-12/WP-14 CI lanes, the Vercel Git hold and the recovery runbook.
-- In progress: final diff review and commit; no source changes remain outstanding.
-- Important modified files: `core/sync/*`, `lib/supabase.ts`, `features/planning-hub/*`, `features/daily-plan/dailyPlan.data.ts`, `.github/workflows/ci.yml`, `vercel.json`, `docs/HANDOFF.md`, roadmap status, new focused tests and runbook.
-- Last successful validation: typecheck; lint 0 warnings; unit 4633; integration 1124; full Vitest 5757; browser 18; journeys 80; PWA 13; two-build upgrade 3; sync lane 54; deterministic simulation 23/23 including soak; openspec 91; theme contrast 266; dependency audit clear.
-- Current failures: None.
-- Relevant quarantines: no change planned.
-- Blockers: account-side required checks, approved promotion, privacy wording, telemetry decision and store items remain owner work.
-- Exact next action: commit the reviewed candidate and fast-forward `main`, then verify the remote SHA.
-- Remaining definition of done: verify remote `main` and report qualification gaps honestly.
+- Current milestone: verify integration of WP-04 and the RA-WRK-02 decimal correction.
+- Completed: previous batch integrated at `d8b16729`; push CI run 47890943045 passed all six gating jobs. No deployment was recorded for that SHA. New work distinguishes startup failures, downloads a valid SQLite snapshot on a newer-schema block, and preserves comma decimals in workout entry.
+- In progress: WP-04 hosted and native qualification; WP-30 units and set validation remain open.
+- Important modified files: `core/db/client.ts`, `core/providers/AppProviders.tsx`, `core/providers/bootstrapErrorMessage.ts`, `core/portable/rawDatabaseRecovery.ts`, `lib/numericInput.ts`, focused integration and browser tests.
+- Last successful validation: 5764 Vitest tests passed, 2 skipped; hermetic export; 4 focused Chromium tests and 4 two-tab journey steps passed; full lint, typecheck and static guards passed.
+- Current failures: Android smoke blocked by no booted target; iOS command did not complete on Windows. The npm lint wrapper timed out in this harness; the same full ESLint invocation succeeded directly.
+- Relevant quarantines: no change.
+- Blockers: account-side promotion, privacy, and device qualification remain separate release requirements.
+- Exact next action: check hosted CI for the recovery commit on main. If green, implement WP-09 by giving the existing root/section/overlay crash boundaries a provider-independent portable export action; preserve the Settings Portable section in a separate boundary.
+- Remaining definition of done: execute and validate remaining release-blocking WPs in the roadmap; keep the production hold until an independently authorized promotion.
 
 ## Progress
 
@@ -38,7 +38,9 @@ No production deployment, store submission, cloud re-enable, destructive data cl
 - [x] Complete and verify outbox replay and local write changes.
 - [x] Fix the stale guided-plan writer and verify in SQLite and browser.
 - [x] Harden CI lanes, restore the Vercel Git hold and document recovery.
-- [x] Run the full affected gate set, then integrate.
+- [x] Integrate the first candidate; confirm hosted CI and no deployment record.
+- [x] Implement database startup recovery and comma-decimal correction; verify on web.
+- [ ] Verify hosted/native results and continue remaining release blockers.
 
 ## Surprises & Discoveries
 
@@ -63,11 +65,15 @@ No production deployment, store submission, cloud re-enable, destructive data cl
 - 2026-12-08 — `npm run build:sync && npm run e2e:sync` — PASS 54/54.
 - 2026-12-08 — deterministic simulation — PASS 23/23 including `soak-sustained-use`.
 - 2026-12-08 — openspec 91/91, theme contrast 266/266, dependency audit clear — PASS.
-- 2026-12-08 — `npm run release:readiness` — BLOCKED only by owner markers and inventory; the stale PROD-HOLD blocker is gone.
+- 2026-12-08 — `npm run release:readiness` — BLOCKED by owner markers and inventory; the stale PROD-HOLD blocker is gone.
+- 2026-12-08 — GitHub push CI 47890943045 on `d8b16729` — PASS, 6 gating jobs; nightly intentionally skipped. GitHub deployment query returned zero rows.
+- 2026-12-08 — WP-04/RA-WRK-02: `TZ=Asia/Manila npm test` 5764 passed, 2 skipped; hermetic export `sha-ac3f7a89ca7d672d`; `e2e/newer-database-recovery.spec.ts` and `e2e/workout-body-weight-validation.spec.ts` 4 passed; two-tabs journey 4 passed; `web:hygiene` pass. Typecheck, full ESLint and static guards pass. Native smoke not certified.
 
 ## Changed Files / Areas
 
-- `core/sync/`, `tests/` — inherited sync index and focused test stabilization.
+- `core/sync/`, `tests/` — indexed sync queue and focused test stabilization.
+- `core/db/`, `core/providers/`, `core/portable/` — pre-DDL compatibility check and explicit SQLite recovery download from the singleton connection.
+- `lib/numericInput.ts` — decimal comma normalization and parsing; no change to stored units.
 
 ## Recovery / Resume Instructions
 
