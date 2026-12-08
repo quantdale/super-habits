@@ -8,6 +8,7 @@ import { useAppNavigation } from '@/core/providers/navigationContext';
 import { useDayRolloverGeneration } from '@/core/providers/dayRolloverContext';
 import { useAppTheme } from '@/core/providers/themeContext';
 import { useActiveForegroundRefresh } from '@/lib/useForegroundRefresh';
+import { useSectionRefresh } from '@/core/notifications/sectionRefreshBus';
 import { buildDateRangeOldestFirst, timestampToLocalDateKey, toDateKey } from '@/lib/time';
 import { createPreferencePrecedenceGuard } from '@/lib/preferencePrecedence';
 import { Button } from '@/core/ui/Button';
@@ -294,6 +295,11 @@ export function OverviewScreen({ isActive }: { isActive: boolean }) {
       }
     }
   }, [cardLayoutPrecedence]);
+
+  const refreshToday = useCallback(() => {
+    void refresh();
+  }, [refresh]);
+  useSectionRefresh('overview', refreshToday);
 
   useActiveForegroundRefresh(
     isActive,

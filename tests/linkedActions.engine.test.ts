@@ -120,7 +120,7 @@ describe('core/linked-actions/linkedActions.engine', () => {
       ruleId: 'link_1',
       effectType: 'todo.complete',
     });
-    expect(result.notices[0]?.payload.message).toContain('Linked Actions updated');
+    expect(result.notices[0]?.payload.message).toContain('Completed Hydrate.');
   });
 
   it('applies todo.completed -> habit.increment using the same execution and dedupe flow', async () => {

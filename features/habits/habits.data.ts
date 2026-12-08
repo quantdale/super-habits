@@ -1173,9 +1173,13 @@ export async function incrementHabitFromLinkedAction(input: {
   amount: number;
   dateKey: string;
   executionId?: string;
-}): Promise<LinkedActionEffectAdapterResult> {
+  /** Optional completed focus session minutes; credited explicitly ONLY when target habit has unit === 'min'. */
+  focusMinutes?: number | null;
+}): Promise<LinkedActionEffectAdapterResult & { appliedDelta?: number }> {
   const db = await getDatabase();
-  const outcome = await runBackupMutation<LinkedActionEffectAdapterResult>({
+  const outcome = await runBackupMutation<
+    LinkedActionEffectAdapterResult & { appliedDelta?: number }
+  >({
     db,
     mutate: async (transactionDb, enqueue) => {
       const habit = await transactionDb.getFirstAsync<
@@ -1189,9 +1193,10 @@ export async function incrementHabitFromLinkedAction(input: {
           | 'deleted_at'
           | 'status'
           | 'lifecycle_history'
+          | 'unit'
         >
       >(
-        `SELECT id, name, target_per_day, created_at, rule_history, deleted_at, status, lifecycle_history
+        `SELECT id, name, target_per_day, created_at, rule_history, deleted_at, status, lifecycle_history, unit
          FROM habits
          WHERE id = ?`,
         [input.habitId],
@@ -1245,7 +1250,16 @@ export async function incrementHabitFromLinkedAction(input: {
         };
       }
 
-      if (input.amount <= 0) {
+      const isMinuteHabit = habit.unit?.trim().toLowerCase() === 'min';
+      const resolvedAmount =
+        isMinuteHabit &&
+        typeof input.focusMinutes === 'number' &&
+        Number.isFinite(input.focusMinutes) &&
+        input.focusMinutes > 0
+          ? Math.max(1, Math.round(input.focusMinutes))
+          : input.amount;
+
+      if (resolvedAmount <= 0) {
         if (input.executionId) {
           await updateLinkedActionExecutionInTransaction(transactionDb, input.executionId, {
             status: 'skipped',
@@ -1263,15 +1277,50 @@ export async function incrementHabitFromLinkedAction(input: {
         };
       }
 
+      const existingRow = await transactionDb.getFirstAsync<{ id: string; count: number }>(
+        `SELECT id, count FROM habit_completions WHERE habit_id = ? AND date_key = ?`,
+        [input.habitId, input.dateKey],
+      );
+      const prevCount = existingRow?.count ?? 0;
+      const isBinaryHabit = habit.target_per_day === 1 && !habit.unit;
+      const nextCount = isBinaryHabit ? 1 : prevCount + resolvedAmount;
+      const actualDelta = Math.max(0, nextCount - prevCount);
+
+      if (actualDelta === 0) {
+        if (input.executionId) {
+          await updateLinkedActionExecutionInTransaction(transactionDb, input.executionId, {
+            status: 'skipped',
+            errorMessage: 'already_at_target',
+          });
+        }
+        return {
+          changed: false,
+          value: {
+            status: 'skipped' as const,
+            reason: 'already_at_target' as const,
+            targetLabel: habit.name,
+            ...(input.executionId ? { executionFinalized: true } : {}),
+          },
+        };
+      }
+
       const updatedAt = nowIso();
       const updatedCompletion = await transactionDb.getFirstAsync<{ id: string; count: number }>(
         `INSERT INTO habit_completions (id, habit_id, date_key, count, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?)
          ON CONFLICT(habit_id, date_key) DO UPDATE SET
-           count = habit_completions.count + excluded.count,
+           count = ?,
            updated_at = excluded.updated_at
          RETURNING id, count`,
-        [createId('hcmp'), input.habitId, input.dateKey, input.amount, updatedAt, updatedAt],
+        [
+          createId('hcmp'),
+          input.habitId,
+          input.dateKey,
+          nextCount,
+          updatedAt,
+          updatedAt,
+          nextCount,
+        ],
       );
 
       if (updatedCompletion) {
@@ -1281,7 +1330,7 @@ export async function incrementHabitFromLinkedAction(input: {
           entity: 'habit_completions',
           id: updatedCompletion.id,
           updatedAt,
-          operation: 'create',
+          operation: existingRow ? 'update' : 'create',
         });
       }
 
@@ -1296,6 +1345,7 @@ export async function incrementHabitFromLinkedAction(input: {
         value: {
           status: 'applied' as const,
           targetLabel: habit.name,
+          appliedDelta: actualDelta,
           ...(input.executionId ? { executionFinalized: true } : {}),
         },
       };
@@ -1450,6 +1500,55 @@ export async function ensureHabitDailyTargetFromLinkedAction(input: {
     },
   });
 
+  if (outcome.changed) requestHabitReminderReconciliation();
+  return outcome.value;
+}
+
+/**
+ * Reconcile a reversed linked action (undo, reopen, or deleted source):
+ * subtract the exact recorded delta from `habit_completions` (floor 0,
+ * hard-delete at 0) without re-emitting any linked-action triggers.
+ */
+export async function reverseHabitFromLinkedAction(input: {
+  habitId: string;
+  delta: number;
+  dateKey: string;
+}): Promise<boolean> {
+  if (input.delta <= 0) return false;
+  const db = await getDatabase();
+  const outcome = await runBackupMutation<boolean>({
+    db,
+    mutate: async (transactionDb, enqueue) => {
+      const existing = await transactionDb.getFirstAsync<{ id: string; count: number }>(
+        `SELECT id, count FROM habit_completions WHERE habit_id = ? AND date_key = ?`,
+        [input.habitId, input.dateKey],
+      );
+      if (!existing) return { changed: false, value: false };
+      const nextCount = Math.max(0, existing.count - input.delta);
+      const updatedAt = nowIso();
+      if (nextCount === 0) {
+        await transactionDb.runAsync(`DELETE FROM habit_completions WHERE id = ?`, [existing.id]);
+        enqueue({
+          entity: 'habit_completions',
+          id: existing.id,
+          updatedAt,
+          operation: 'delete',
+        });
+      } else {
+        await transactionDb.runAsync(
+          `UPDATE habit_completions SET count = ?, updated_at = ? WHERE id = ?`,
+          [nextCount, updatedAt, existing.id],
+        );
+        enqueue({
+          entity: 'habit_completions',
+          id: existing.id,
+          updatedAt,
+          operation: 'update',
+        });
+      }
+      return { changed: true, value: true };
+    },
+  });
   if (outcome.changed) requestHabitReminderReconciliation();
   return outcome.value;
 }

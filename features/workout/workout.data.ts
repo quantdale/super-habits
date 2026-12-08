@@ -29,6 +29,8 @@ import {
   deleteLinkedActionRulesForTargetEntity,
   replaceLinkedActionRulesForSourceEntity,
 } from '@/core/linked-actions/linkedActions.data';
+import { linkedActionsEngine } from '@/core/linked-actions/linkedActions.engine';
+import { emitSectionRefresh } from '@/core/notifications/sectionRefreshBus';
 import { createId } from '@/lib/id';
 import { getUtcIsoRangeForLocalDateKeys, isValidDateKey, nowIso, toDateKey } from '@/lib/time';
 import {
@@ -290,6 +292,23 @@ export async function completeRoutine(
       };
     },
   });
+  if (outcome.value.status === 'applied' && outcome.value.logId) {
+    emitSectionRefresh(['workout']);
+    try {
+      await linkedActionsEngine.processSourceAction({
+        feature: 'workout',
+        entityType: 'workout_routine',
+        entityId: routineId,
+        triggerType: 'workout.completed',
+        sourceRecordId: outcome.value.logId,
+        sourceDateKey: toDateKey(new Date(now)),
+        occurredAt: now,
+        label: outcome.value.routineName ?? 'Workout',
+      });
+    } catch (error) {
+      console.warn('[linked-actions] workout.completed dispatch failed after commit', error);
+    }
+  }
   return outcome.value;
 }
 
@@ -514,6 +533,18 @@ export async function deleteWorkoutLog(logId: string): Promise<boolean> {
       return { changed: true, value: true };
     },
   });
+  if (changed) {
+    emitSectionRefresh(['workout']);
+    try {
+      await linkedActionsEngine.reconcileReversedSourceAction({
+        feature: 'workout',
+        entityType: 'workout_routine',
+        sourceRecordId: logId,
+      });
+    } catch (error) {
+      console.warn('[linked-actions] workout reversal failed after deleteWorkoutLog', error);
+    }
+  }
   return changed;
 }
 
@@ -1300,6 +1331,30 @@ export async function logWorkoutSession(input: {
       };
     },
   });
+  if (outcome.value.status === 'applied') {
+    emitSectionRefresh(['workout']);
+    try {
+      const routineRow = await db.getFirstAsync<{ name: string }>(
+        'SELECT name FROM workout_routines WHERE id = ?',
+        [input.routineId],
+      );
+      await linkedActionsEngine.processSourceAction({
+        feature: 'workout',
+        entityType: 'workout_routine',
+        entityId: input.routineId,
+        triggerType: 'workout.completed',
+        sourceRecordId: outcome.value.logId,
+        sourceDateKey: toDateKey(new Date(now)),
+        occurredAt: now,
+        label: routineRow?.name ?? 'Workout',
+      });
+    } catch (error) {
+      console.warn(
+        '[linked-actions] workout.completed dispatch failed after logWorkoutSession',
+        error,
+      );
+    }
+  }
   return outcome.value;
 }
 

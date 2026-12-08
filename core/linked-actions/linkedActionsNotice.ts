@@ -31,15 +31,57 @@ const TAB_SECTION_BY_FEATURE = {
 function getLinkedActionFeatureSingularLabel(feature: LinkedActionFeature) {
   switch (feature) {
     case 'todos':
-      return 'Todo';
+      return 'Task';
     case 'habits':
       return 'Habit';
     case 'calories':
-      return 'Calories';
+      return 'Nutrition';
     case 'workout':
       return 'Workout';
     case 'pomodoro':
-      return 'Pomodoro';
+      return 'Focus';
+  }
+}
+
+function describeLinkedEffectHuman(
+  effectType: LinkedActionEffectPlan['rule']['target']['effect']['type'],
+  status: 'planned' | 'applied',
+  targetLabel: string,
+): { headline: string; detail: string } {
+  const future = status === 'planned';
+  switch (effectType) {
+    case 'habit.increment':
+      return {
+        headline: future
+          ? `Will add progress to ${targetLabel}.`
+          : `Added progress to ${targetLabel}.`,
+        detail: future ? 'will add habit progress' : 'added habit progress',
+      };
+    case 'habit.ensure_daily_target':
+      return {
+        headline: future ? `Will check off ${targetLabel}.` : `Checked off ${targetLabel}.`,
+        detail: future ? 'will check off your habit for today' : 'checked off your habit for today',
+      };
+    case 'todo.complete':
+      return {
+        headline: future ? `Will complete ${targetLabel}.` : `Completed ${targetLabel}.`,
+        detail: future ? 'will mark your linked task complete' : 'marked your linked task complete',
+      };
+    case 'workout.log':
+      return {
+        headline: future ? `Will log workout ${targetLabel}.` : `Logged workout ${targetLabel}.`,
+        detail: future ? 'will record a workout session' : 'recorded a workout session',
+      };
+    case 'pomodoro.log':
+      return {
+        headline: future ? `Will log focus session.` : `Logged focus session.`,
+        detail: future ? 'will record a focus session' : 'recorded a focus session',
+      };
+    case 'calorie.log':
+      return {
+        headline: future ? `Will log ${targetLabel}.` : `Logged ${targetLabel}.`,
+        detail: future ? 'will add a nutrition entry' : 'added a nutrition entry',
+      };
   }
 }
 
@@ -127,13 +169,16 @@ export function buildLinkedActionsNoticePayload(
     };
   }
 
-  const verb = status === 'planned' ? 'planned' : 'updated';
-  const reasonVerb = status === 'planned' ? 'will apply' : 'applied';
+  const human = describeLinkedEffectHuman(
+    plan.rule.target.effect.type,
+    status,
+    resolvedTargetLabel,
+  );
 
   return {
     kind: 'linked-actions',
-    message: `Linked Actions ${verb} ${resolvedTargetLabel}.`,
-    reason: `${sourceLabel} ${reasonVerb} ${plan.rule.target.effect.type}.`,
+    message: human.headline,
+    reason: `${sourceLabel} ${human.detail}.`,
     source: {
       feature: plan.rule.source.feature,
       entityType: plan.rule.source.entityType,

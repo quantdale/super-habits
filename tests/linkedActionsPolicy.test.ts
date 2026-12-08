@@ -82,14 +82,10 @@ describe('linked actions policy ↔ path parity', () => {
   });
 
   it('keeps triggers with no data-layer emission honestly hidden', () => {
-    // Wave 6 audit: only todo.completed and habit.completed_for_day dispatch
-    // processSourceAction today. Enabling these requires shipping emission.
-    for (const triggerType of [
-      'calorie.entry_logged',
-      'workout.completed',
-      'pomodoro.focus_completed',
-      'habit.progress_incremented',
-    ] as const) {
+    // M3 reconciled 5 canonical triggers (`todo.completed`, `habit.completed_for_day`,
+    // `workout.completed`, `pomodoro.focus_completed`, `calorie.entry_logged`) as
+    // implemented & visible; `habit.progress_incremented` stays explicitly deferred.
+    for (const triggerType of ['habit.progress_incremented'] as const) {
       expect(isLinkedActionTriggerAuthoringSupported(triggerType)).toBe(false);
       expect(isLinkedActionTriggerEngineSupported(triggerType)).toBe(false);
       expect(

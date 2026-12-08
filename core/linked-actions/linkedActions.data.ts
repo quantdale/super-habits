@@ -859,6 +859,154 @@ export async function claimLinkedActionExecution(
 }
 
 /**
+ * RA-HAB-03: Prune settled linked-action events and executions older than
+ * `retentionDays` (default 30) using Migration 28's `idx_linked_action_events_occurred_at`.
+ * Never touches `linked_action_rules` or any in-flight (`planned`/`running`/`failed`) rows.
+ */
+export async function pruneSettledLinkedActionHistory(
+  retentionDays = 30,
+  nowMs: number = Date.now(),
+): Promise<{ deletedEvents: number; deletedExecutions: number }> {
+  const db = await getDatabase();
+  const cutoffIso = new Date(
+    nowMs - Math.max(1, retentionDays) * 24 * 60 * 60 * 1000,
+  ).toISOString();
+  const execResult = await db.runAsync(
+    `DELETE FROM linked_action_executions
+     WHERE status IN ('applied', 'skipped', 'duplicate', 'reversed')
+       AND source_event_id IN (
+         SELECT id FROM linked_action_events WHERE occurred_at < ?
+       )`,
+    [cutoffIso],
+  );
+  const eventResult = await db.runAsync(
+    `DELETE FROM linked_action_events
+     WHERE occurred_at < ?
+       AND id NOT IN (
+         SELECT source_event_id FROM linked_action_executions
+         WHERE status IN ('planned', 'running', 'failed')
+       )`,
+    [cutoffIso],
+  );
+  return {
+    deletedEvents: eventResult.changes,
+    deletedExecutions: execResult.changes,
+  };
+}
+
+export type AppliedExecutionWithEvent = {
+  execution: LinkedActionExecutionRecord;
+  event: LinkedActionEventRecord;
+};
+
+/**
+ * Find all currently-applied (un-reversed) executions triggered by a source
+ * record or entity on a given local date so undo, edit, or deletion can
+ * reconcile attributable linked effects deterministically.
+ */
+export async function listAppliedExecutionsForSource(input: {
+  feature: LinkedActionFeature;
+  entityType: LinkedActionSourceEntityType;
+  entityId?: string | null;
+  sourceRecordId?: string | null;
+  sourceDateKey?: string | null;
+}): Promise<AppliedExecutionWithEvent[]> {
+  const db = await getDatabase();
+  const clauses: string[] = [
+    `e.source_feature = ?`,
+    `e.source_entity_type = ?`,
+    `x.status = 'applied'`,
+  ];
+  const params: (string | number | null)[] = [input.feature, input.entityType];
+
+  if (input.sourceRecordId) {
+    clauses.push(`e.source_record_id = ?`);
+    params.push(input.sourceRecordId);
+  } else if (input.entityId) {
+    clauses.push(`e.source_entity_id = ?`);
+    params.push(input.entityId);
+    if (input.sourceDateKey) {
+      clauses.push(`e.source_date_key = ?`);
+      params.push(input.sourceDateKey);
+    }
+  } else {
+    return [];
+  }
+
+  const rows = await db.getAllAsync<
+    LinkedActionExecutionRow & {
+      evt_id: string;
+      evt_source_feature: string;
+      evt_source_entity_type: string;
+      evt_source_entity_id: string | null;
+      evt_trigger_type: string;
+      evt_source_record_id: string | null;
+      evt_source_date_key: string | null;
+      evt_occurred_at: string;
+      evt_source_label: string | null;
+      evt_payload: string;
+      evt_origin_kind: string;
+      evt_origin_rule_id: string | null;
+      evt_origin_event_id: string | null;
+      evt_chain_id: string;
+      evt_root_event_id: string;
+      evt_parent_event_id: string | null;
+      evt_chain_depth: number;
+      evt_created_at: string;
+    }
+  >(
+    `SELECT x.*,
+            e.id AS evt_id,
+            e.source_feature AS evt_source_feature,
+            e.source_entity_type AS evt_source_entity_type,
+            e.source_entity_id AS evt_source_entity_id,
+            e.trigger_type AS evt_trigger_type,
+            e.source_record_id AS evt_source_record_id,
+            e.source_date_key AS evt_source_date_key,
+            e.occurred_at AS evt_occurred_at,
+            e.source_label AS evt_source_label,
+            e.payload AS evt_payload,
+            e.origin_kind AS evt_origin_kind,
+            e.origin_rule_id AS evt_origin_rule_id,
+            e.origin_event_id AS evt_origin_event_id,
+            e.chain_id AS evt_chain_id,
+            e.root_event_id AS evt_root_event_id,
+            e.parent_event_id AS evt_parent_event_id,
+            e.chain_depth AS evt_chain_depth,
+            e.created_at AS evt_created_at
+     FROM linked_action_executions x
+     INNER JOIN linked_action_events e ON e.id = x.source_event_id
+     WHERE ${clauses.join(' AND ')}
+     ORDER BY x.created_at DESC`,
+    params,
+  );
+
+  return rows.map((row) => ({
+    execution: normalizeLinkedActionExecutionRow(row),
+    event: normalizeLinkedActionEventRow({
+      id: row.evt_id,
+      source_feature: row.evt_source_feature,
+      source_entity_type: row.evt_source_entity_type,
+      source_entity_id: row.evt_source_entity_id,
+      trigger_type: row.evt_trigger_type,
+      source_record_id: row.evt_source_record_id,
+      source_date_key: row.evt_source_date_key,
+      occurred_at: row.evt_occurred_at,
+      source_label: row.evt_source_label,
+      payload: row.evt_payload,
+      origin_kind: row.evt_origin_kind,
+      origin_rule_id: row.evt_origin_rule_id,
+      origin_event_id: row.evt_origin_event_id,
+      chain_id: row.evt_chain_id,
+      root_event_id: row.evt_root_event_id,
+      parent_event_id: row.evt_parent_event_id,
+      chain_depth: row.evt_chain_depth,
+      created_at: row.evt_created_at,
+    }),
+  }));
+}
+
+/**
  * Restore-only import for linked-action rule configuration. Plain INSERT OR
  * REPLACE preserving ids, status, direction, effect payloads, tombstones, and
  * timestamps. Rules are inert after restore: they fire only for FUTURE source

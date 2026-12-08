@@ -6,12 +6,15 @@ import type {
   LinkedActionHabitIncrementEffectDefinition,
   LinkedActionPomodoroLogEffectDefinition,
   LinkedActionWorkoutLogEffectDefinition,
+  LinkedActionEventRecord,
+  LinkedActionExecutionRecord,
 } from '@/core/linked-actions/linkedActions.types';
 import { toDateKey } from '@/lib/time';
 import { addCalorieEntryFromLinkedAction } from '@/features/calories/calories.data';
 import {
   ensureHabitDailyTargetFromLinkedAction,
   incrementHabitFromLinkedAction,
+  reverseHabitFromLinkedAction,
 } from '@/features/habits/habits.data';
 import { logPomodoroSessionFromLinkedAction } from '@/features/pomodoro/pomodoro.data';
 import { completeTodoFromLinkedAction } from '@/features/todos/todos.data';
@@ -62,11 +65,20 @@ export const linkedActionEffectRegistry: Record<string, LinkedActionEffectExecut
       return { status: 'skipped', reason: 'missing_target_entity' };
     }
     const effect = plan.rule.target.effect as LinkedActionHabitIncrementEffectDefinition;
+    const rawFocusMinutes =
+      plan.sourceEvent.triggerType === 'pomodoro.focus_completed'
+        ? plan.sourceEvent.payload?.focusMinutes
+        : undefined;
+    const focusMinutes =
+      typeof rawFocusMinutes === 'number' && Number.isFinite(rawFocusMinutes) && rawFocusMinutes > 0
+        ? rawFocusMinutes
+        : null;
     return incrementHabitFromLinkedAction({
       habitId: targetId,
       amount: effect.amount,
       dateKey: resolveDateKey(plan, effect.dateStrategy),
       executionId: plan.executionId,
+      focusMinutes,
     });
   },
   'habit.ensure_daily_target': async (plan) => {
@@ -128,3 +140,48 @@ export const linkedActionEffectRegistry: Record<string, LinkedActionEffectExecut
     });
   },
 };
+
+/**
+ * Reconcile a previously applied linked-action execution when its originating
+ * source record is undone, reopened, or deleted (M3 Task 3.1).
+ *
+ * Reverses reversible habit progress (`habit.increment` / `habit.ensure_daily_target`)
+ * by subtracting the exact recorded delta (floor 0, hard-delete at 0). Once-per-day
+ * produced log rows (`calorie.log`, `workout.log`, `pomodoro.log`) and idempotent
+ * `todo.complete` effects stay intact across source untick/retick per the
+ * produced-row durability contract.
+ */
+export async function reverseLinkedActionEffect(
+  execution: LinkedActionExecutionRecord,
+  sourceEvent: LinkedActionEventRecord,
+): Promise<boolean> {
+  const dateKey =
+    sourceEvent.sourceDateKey ??
+    (() => {
+      const occurred = new Date(sourceEvent.occurredAt);
+      return Number.isNaN(occurred.getTime()) ? toDateKey() : toDateKey(occurred);
+    })();
+
+  switch (execution.effectType) {
+    case 'habit.increment':
+    case 'habit.ensure_daily_target': {
+      if (!execution.targetEntityId) return false;
+      const rawFocusMinutes =
+        sourceEvent.triggerType === 'pomodoro.focus_completed'
+          ? sourceEvent.payload?.focusMinutes
+          : undefined;
+      const recordedDelta =
+        (execution.noticePayload as { appliedDelta?: number } | null)?.appliedDelta ??
+        (typeof rawFocusMinutes === 'number' && rawFocusMinutes > 0
+          ? Math.round(rawFocusMinutes)
+          : 1);
+      return reverseHabitFromLinkedAction({
+        habitId: execution.targetEntityId,
+        delta: Math.max(1, recordedDelta),
+        dateKey,
+      });
+    }
+    default:
+      return false;
+  }
+}

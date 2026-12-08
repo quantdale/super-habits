@@ -3,6 +3,8 @@ import { trackPendingLocalWork } from '@/lib/pendingLocalWork';
 import { getDatabase } from '@/core/db/client';
 import { CalorieEntry, SavedMeal } from '@/core/db/types';
 import type { LinkedActionEffectAdapterResult } from '@/core/linked-actions/linkedActions.types';
+import { linkedActionsEngine } from '@/core/linked-actions/linkedActions.engine';
+import { emitSectionRefresh } from '@/core/notifications/sectionRefreshBus';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createId } from '@/lib/id';
 import { isValidDateKey, nowIso, toDateKey } from '@/lib/time';
@@ -32,11 +34,16 @@ export type { CalorieGoal, DailySummary } from '@/features/calories/types';
  * every aggregate range ends at today — so writers fail closed with a
  * clear error instead of persisting an entry no surface can display.
  */
-function assertConsumableDateKey(consumedOn: string): void {
+function assertConsumableDateKey(consumedOn: string, maxAllowedDateKey?: string): void {
   if (!isValidDateKey(consumedOn)) {
     throw new Error('Consumed date must be a valid calendar date (YYYY-MM-DD).');
   }
-  if (consumedOn > toDateKey()) {
+  const today = toDateKey();
+  const upperBound =
+    maxAllowedDateKey && isValidDateKey(maxAllowedDateKey) && maxAllowedDateKey > today
+      ? maxAllowedDateKey
+      : today;
+  if (consumedOn > upperBound) {
     throw new Error('Calorie logging is limited to today or a past local date.');
   }
 }
@@ -236,6 +243,25 @@ async function addCalorieEntryNow(
       console.error('[calories] saved-meal maintenance failed after add', error);
     }
   }
+  emitSectionRefresh(['calories']);
+  try {
+    await linkedActionsEngine.processSourceAction({
+      feature: 'calories',
+      entityType: 'calorie_log',
+      entityId: input.mealType,
+      triggerType: 'calorie.entry_logged',
+      sourceRecordId: id,
+      sourceDateKey: consumedOn,
+      occurredAt: now,
+      label: input.foodName.trim(),
+      payload: {
+        calories: input.calories,
+        mealType: input.mealType,
+      },
+    });
+  } catch (error) {
+    console.warn('[linked-actions] calorie.entry_logged dispatch failed after commit', error);
+  }
   // The created row's id: a caller that offers an undo of this write must
   // resolve the exact row it captured rather than re-matching by value (two
   // identical captures in one session are indistinguishable by content).
@@ -282,12 +308,18 @@ async function updateCalorieEntryNow(
     calories?: number;
   },
 ): Promise<'updated' | 'not_found'> {
+  const db = await getDatabase();
   if (updates.consumedOn !== undefined) {
-    assertConsumableDateKey(updates.consumedOn);
+    // WP-40: Allow editing existing entries dated max(localToday, existing.consumed_on)
+    // across westward timezone travel without rejecting same-day corrections.
+    const existingRow = await db.getFirstAsync<Pick<CalorieEntry, 'consumed_on'>>(
+      'SELECT consumed_on FROM calorie_entries WHERE id = ? AND deleted_at IS NULL',
+      [id],
+    );
+    assertConsumableDateKey(updates.consumedOn, existingRow?.consumed_on ?? undefined);
   }
   const macrosAllZero =
     updates.protein === 0 && updates.carbs === 0 && updates.fats === 0 && updates.fiber === 0;
-  const db = await getDatabase();
   const now = nowIso();
   const dayMove = updates.consumedOn !== undefined ? ', consumed_on = ?' : '';
   const result = await runSyncedMutation<'updated' | 'not_found'>({
@@ -606,6 +638,18 @@ export async function deleteCalorieEntry(id: string): Promise<'deleted' | 'not_f
       };
     },
   });
+  if (result.value === 'deleted') {
+    emitSectionRefresh(['calories']);
+    try {
+      await linkedActionsEngine.reconcileReversedSourceAction({
+        feature: 'calories',
+        entityType: 'calorie_log',
+        sourceRecordId: id,
+      });
+    } catch (error) {
+      console.warn('[linked-actions] calorie reversal failed after deleteCalorieEntry', error);
+    }
+  }
   return result.value;
 }
 

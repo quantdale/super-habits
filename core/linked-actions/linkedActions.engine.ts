@@ -9,13 +9,16 @@ import {
   getLinkedActionExecutionByChainFingerprint,
   getLinkedActionExecutionByRuleAndSourceEvent,
   isSingleProducedRowEffectType,
+  listAppliedExecutionsForSource,
   listMatchingLinkedActionRules,
   updateLinkedActionExecution,
 } from '@/core/linked-actions/linkedActions.data';
 import {
   linkedActionEffectRegistry,
+  reverseLinkedActionEffect,
   type LinkedActionEffectExecutor,
 } from '@/core/linked-actions/linkedActions.effects';
+import { emitSectionRefresh } from '@/core/notifications/sectionRefreshBus';
 import {
   buildLinkedActionsNoticePayload,
   createLinkedActionsNoticeFromPayload,
@@ -144,7 +147,7 @@ function normalizeSourceAction(input: LinkedActionSourceActionInput): LinkedActi
     sourceRecordId: input.sourceRecordId ?? null,
     sourceDateKey: input.sourceDateKey ?? null,
     occurredAt,
-    recordedAt: input.recordedAt ?? occurredAt,
+    recordedAt: input.recordedAt ?? new Date().toISOString(),
     label: input.label ?? null,
     payload: input.payload ?? {},
     origin,
@@ -335,18 +338,43 @@ export class LinkedActionsEngine {
     mode: LinkedActionProcessMode = 'apply',
   ): Promise<LinkedActionProcessResult> {
     const normalizedEvent = normalizeSourceAction(input);
-    const sourceEvent =
-      mode === 'apply'
-        ? ((await getLinkedActionEvent(normalizedEvent.eventId)) ??
-          (await createLinkedActionEvent(normalizedEvent)))
-        : normalizedEvent;
+    // Cycle prevention: engine-originated writes never re-emit triggers.
+    if (normalizedEvent.origin.originKind === 'linked_action') {
+      return {
+        mode,
+        sourceEvent: normalizedEvent,
+        matchedRuleCount: 0,
+        effects: [],
+        notices: [],
+      };
+    }
 
-    const rules = await listMatchingLinkedActionRules(sourceEvent, {
+    const existingEvent =
+      mode === 'apply' ? await getLinkedActionEvent(normalizedEvent.eventId) : null;
+    const precheckEvent = existingEvent ?? normalizedEvent;
+
+    const rules = await listMatchingLinkedActionRules(precheckEvent, {
       // Historical eligibility: only rules that existed when the event was
       // recorded may act on it. Rules authored after the event never gain
       // retroactive effects, on the dispatch path or during recovery replay.
-      createdNotAfter: sourceEvent.recordedAt,
+      createdNotAfter: precheckEvent.recordedAt,
     });
+
+    // RA-HAB-03: Skip writing `linked_action_events` when no active rule matches.
+    if (rules.length === 0) {
+      return {
+        mode,
+        sourceEvent: precheckEvent,
+        matchedRuleCount: 0,
+        effects: [],
+        notices: [],
+      };
+    }
+
+    const sourceEvent =
+      mode === 'apply'
+        ? (existingEvent ?? (await createLinkedActionEvent(normalizedEvent)))
+        : normalizedEvent;
     const effects: LinkedActionEffectResult[] = [];
     const notices: AppNotice[] = [];
 
@@ -519,10 +547,15 @@ export class LinkedActionsEngine {
         const producedEntityType =
           outcome.producedEntityType ?? executionPlan.plannedProducedEntityType;
         const producedEntityId = outcome.producedEntityId ?? executionPlan.plannedProducedEntityId;
-        const noticePayload =
+        const baseNoticePayload =
           outcome.status === 'applied'
             ? buildLinkedActionsNoticePayload(executionPlan, 'applied', outcome.targetLabel)
             : null;
+        const appliedDelta = (outcome as { appliedDelta?: number }).appliedDelta;
+        const noticePayload =
+          baseNoticePayload && typeof appliedDelta === 'number' && appliedDelta > 0
+            ? ({ ...baseNoticePayload, appliedDelta } as typeof baseNoticePayload)
+            : baseNoticePayload;
 
         await updateLinkedActionExecution(execution.id, {
           ...(outcome.executionFinalized ? {} : { status: outcome.status }),
@@ -531,6 +564,10 @@ export class LinkedActionsEngine {
           noticePayload,
           errorMessage: null,
         });
+
+        if (outcome.status === 'applied') {
+          emitSectionRefresh([executionPlan.rule.target.feature]);
+        }
 
         const notice = noticePayload ? createLinkedActionsNoticeFromPayload(noticePayload) : null;
         if (notice) {
@@ -611,6 +648,44 @@ export class LinkedActionsEngine {
       effects,
       notices,
     };
+  }
+
+  /**
+   * Reconcile linked-action effects when an originating source record is undone,
+   * reopened, corrected, or deleted (M3 Task 3.1). Marks each reversed execution
+   * `reversed` so a later genuine re-completion can re-apply cleanly once.
+   */
+  async reconcileReversedSourceAction(input: {
+    feature: LinkedActionSourceAction['feature'];
+    entityType: LinkedActionSourceAction['entityType'];
+    entityId?: string | null;
+    sourceRecordId?: string | null;
+    sourceDateKey?: string | null;
+  }): Promise<{ reversedCount: number }> {
+    const applied = await listAppliedExecutionsForSource(input);
+    if (applied.length === 0) return { reversedCount: 0 };
+
+    let reversedCount = 0;
+    const touchedFeatures = new Set<LinkedActionSourceAction['feature']>();
+    for (const { execution, event } of applied) {
+      try {
+        const reversed = await reverseLinkedActionEffect(execution, event);
+        if (reversed) {
+          await updateLinkedActionExecution(execution.id, {
+            status: 'reversed',
+            errorMessage: null,
+          });
+          reversedCount += 1;
+          touchedFeatures.add(execution.targetFeature);
+        }
+      } catch (error) {
+        console.warn('[linked-actions] reversal failed for execution', execution.id, error);
+      }
+    }
+    if (touchedFeatures.size > 0) {
+      emitSectionRefresh([...touchedFeatures]);
+    }
+    return { reversedCount };
   }
 }
 

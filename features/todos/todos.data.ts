@@ -24,6 +24,7 @@ import {
   buildTransactionalSourceEvent,
   linkedActionsEngine,
 } from '@/core/linked-actions/linkedActions.engine';
+import { emitSectionRefresh } from '@/core/notifications/sectionRefreshBus';
 import {
   cancelTodoReminderSafely,
   syncTodoDueReminder,
@@ -1511,6 +1512,24 @@ async function setTodoCompletion(
 
   if (spawnedCopy) await syncReminderSafely(spawnedCopy);
 
+  if (outcome.changed) {
+    emitSectionRefresh(['todos']);
+  }
+
+  // Reopen reconciliation: retract attributable linked effects when a completed
+  // todo is unchecked so subsequent re-completion can re-apply cleanly once.
+  if (previous === 1 && next === 0) {
+    try {
+      await linkedActionsEngine.reconcileReversedSourceAction({
+        feature: 'todos',
+        entityType: 'todo',
+        entityId: current.id,
+      });
+    } catch (error) {
+      console.warn('[linked-actions] todo reopen reversal failed', error);
+    }
+  }
+
   if (previous !== 0 || next !== 1 || current.recurrence === 'daily') {
     return {
       completed: next,
@@ -1957,10 +1976,33 @@ export async function completeTodoFromLinkedAction(
     };
   }
 
+  // RA-PLAN-09: Cancel any pending reminder when a linked action completes a todo.
+  await cancelTodoReminderSafely(todoId);
+
   return {
     status: 'applied',
     targetLabel: todo.title,
   };
+}
+
+/** Reconcile a reversed linked action by reopening a linked-completed todo without re-emitting triggers. */
+export async function reopenTodoFromLinkedActionReversal(todoId: string): Promise<boolean> {
+  const db = await getDatabase();
+  const now = nowIso();
+  const outcome = await runSyncedMutation({
+    db,
+    record: { entity: 'todos', id: todoId, updatedAt: now, operation: 'update' },
+    mutate: async (transactionDb) => {
+      const result = await transactionDb.runAsync(
+        `UPDATE todos
+         SET completed = 0, completed_at = NULL, updated_at = ?
+         WHERE id = ? AND completed = 1 AND deleted_at IS NULL`,
+        [now, todoId],
+      );
+      return { changed: result.changes === 1, value: result.changes === 1 };
+    },
+  });
+  return outcome.changed;
 }
 
 export async function applyRemoteTodos(

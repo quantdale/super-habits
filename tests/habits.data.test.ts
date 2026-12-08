@@ -442,6 +442,7 @@ describe('features/habits/habits.data', () => {
     ).resolves.toEqual({
       status: 'applied',
       targetLabel: 'Hydrate',
+      appliedDelta: 1,
     });
 
     expect(db.getFirstAsync).toHaveBeenCalledWith(
@@ -450,9 +451,10 @@ describe('features/habits/habits.data', () => {
         expect.stringMatching(/^hcmp_/),
         'habit_1',
         '2026-04-14',
-        1,
+        3,
         expect.any(String),
         expect.any(String),
+        3,
       ],
     );
     expect(linkedActionsEngine.processSourceAction).not.toHaveBeenCalled();
@@ -489,6 +491,7 @@ describe('features/habits/habits.data', () => {
     ).resolves.toEqual({
       status: 'applied',
       targetLabel: 'Hydrate',
+      appliedDelta: 1,
     });
 
     expect(db.getFirstAsync).toHaveBeenCalledWith(
@@ -500,6 +503,7 @@ describe('features/habits/habits.data', () => {
         1,
         expect.any(String),
         expect.any(String),
+        1,
       ],
     );
     expect(linkedActionsEngine.processSourceAction).not.toHaveBeenCalled();

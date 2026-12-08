@@ -9,8 +9,10 @@ import { getDatabase } from '@/core/db/client';
 import type * as SQLite from 'expo-sqlite';
 import { PomodoroSession } from '@/core/db/types';
 import type { LinkedActionEffectAdapterResult } from '@/core/linked-actions/linkedActions.types';
+import { linkedActionsEngine } from '@/core/linked-actions/linkedActions.engine';
+import { emitSectionRefresh } from '@/core/notifications/sectionRefreshBus';
 import { createId } from '@/lib/id';
-import { getUtcIsoRangeForLocalDateKeys, nowIso } from '@/lib/time';
+import { getUtcIsoRangeForLocalDateKeys, nowIso, toDateKey } from '@/lib/time';
 import {
   runBackupMutation,
   runRecoverableSettingsMutation,
@@ -82,6 +84,7 @@ async function insertPomodoroSessionRecord(input: {
    * without this the retry replays a row reconciliation already logged.
    */
   dedupeByStartedAt?: boolean;
+  originKind?: 'user' | 'linked_action';
 }): Promise<{
   id: string;
   sessionType: PomodoroSession['session_type'];
@@ -166,6 +169,36 @@ async function insertPomodoroSessionRecord(input: {
       };
     },
   });
+
+  if (outcome.value.inserted) {
+    emitSectionRefresh(['pomodoro']);
+    if (input.type === 'focus' && input.originKind !== 'linked_action') {
+      try {
+        const focusMinutes = Math.max(1, Math.round(input.durationSeconds / 60));
+        await linkedActionsEngine.processSourceAction({
+          feature: 'pomodoro',
+          entityType: 'pomodoro_timer',
+          entityId: input.meta?.linkedHabitId ?? input.meta?.linkedTodoId ?? 'focus_timer',
+          triggerType: 'pomodoro.focus_completed',
+          sourceRecordId: outcome.value.id,
+          sourceDateKey: toDateKey(new Date(input.endedAtIso)),
+          occurredAt: input.endedAtIso,
+          label: `Focus (${focusMinutes} min)`,
+          payload: {
+            focusMinutes,
+            durationSeconds: input.durationSeconds,
+            linkedHabitId: input.meta?.linkedHabitId ?? null,
+            linkedTodoId: input.meta?.linkedTodoId ?? null,
+          },
+        });
+      } catch (error) {
+        console.warn(
+          '[linked-actions] pomodoro.focus_completed dispatch failed after commit',
+          error,
+        );
+      }
+    }
+  }
 
   return outcome.value;
 }
@@ -412,6 +445,7 @@ export async function logPomodoroSessionFromLinkedAction(input: {
     endedAtIso: endedAt.toISOString(),
     durationSeconds,
     type: input.type,
+    originKind: 'linked_action',
   });
 
   return {

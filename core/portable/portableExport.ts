@@ -19,6 +19,7 @@ import {
   buildPortableBackupFile,
   portableExportFileName,
   formatBytes,
+  validatePortableBackupFile,
 } from '@/core/portable/portableFormat';
 import { PORTABLE_V1_MAX_BYTES } from '@/core/portable/portable.types';
 import type { BackupSnapshotEntity, RecoverableSettingsV2 } from '@/core/backup/backup.types';
@@ -95,7 +96,10 @@ async function capturePortableSnapshot(
  * file. Never mutates user data. Returns the serialized JSON + a
  * deterministic filename.
  */
-export async function exportPortableBackup(): Promise<PortableExportResult> {
+export async function exportPortableBackup(options?: {
+  /** Test-only escape hatch for sealing intentionally corrupted DB fixtures to test importer rejection. */
+  skipSelfValidation?: boolean;
+}): Promise<PortableExportResult> {
   try {
     const db = await getDatabase();
     let snapshot: PortableSnapshot | null = null;
@@ -141,6 +145,18 @@ export async function exportPortableBackup(): Promise<PortableExportResult> {
         )}; supported maximum ${formatBytes(PORTABLE_V1_MAX_BYTES)}). No portable file was created. Your local data was not changed.`,
       };
     }
+    // WP-06 / RA-BKP-03: Self-validate the generated portable backup BEFORE
+    // returning it to the UI/download path so a malformed export fails closed.
+    if (!options?.skipSelfValidation) {
+      const selfCheck = validatePortableBackupFile(file);
+      if (!selfCheck.ok) {
+        return {
+          ok: false,
+          error: `Export self-validation failed: ${selfCheck.errors[0] ?? 'Backup integrity check failed.'}`,
+        };
+      }
+    }
+
     return {
       ok: true,
       fileName: portableExportFileName(exportedAt),

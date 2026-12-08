@@ -66,6 +66,9 @@ const LINKED_ACTION_TRIGGER_POLICIES: Record<LinkedActionTriggerType, LinkedActi
     retriggerPolicy: 'suppress_linked_action_origin',
     directionSupport: { oneWay: true, bidirectionalPeer: false },
   },
+  // Gate A Observation #1 reconciliation (6 declared -> 5 canonical triggers):
+  // partial habit progress ticks are intentionally excluded to avoid noisy
+  // cross-module storms; `habit.completed_for_day` is the canonical habit trigger.
   'habit.progress_incremented': {
     engineSupport: 'deferred',
     authoringSupport: 'hidden',
@@ -80,28 +83,25 @@ const LINKED_ACTION_TRIGGER_POLICIES: Record<LinkedActionTriggerType, LinkedActi
     retriggerPolicy: 'suppress_linked_action_origin',
     directionSupport: { oneWay: true, bidirectionalPeer: true },
   },
-  // Wave 6 audit (Functional Completion V1, design D6): these triggers have NO
-  // emission site in any data layer (only `todo.completed` and
-  // `habit.completed_for_day` dispatch `processSourceAction`). The engine
-  // cannot observe an event nobody emits, so they stay hidden until the data
-  // layer ships emission — the label describes the full shipped path.
+  // M3 canonical triggers: emitted in calories.data.ts, workout.data.ts, and
+  // pomodoro.data.ts with full undo/delete reconciliation.
   'calorie.entry_logged': {
-    engineSupport: 'deferred',
-    authoringSupport: 'hidden',
+    engineSupport: 'implemented',
+    authoringSupport: 'visible',
     progressSemantics: 'completion_only',
     retriggerPolicy: 'suppress_linked_action_origin',
     directionSupport: { oneWay: true, bidirectionalPeer: false },
   },
   'workout.completed': {
-    engineSupport: 'deferred',
-    authoringSupport: 'hidden',
+    engineSupport: 'implemented',
+    authoringSupport: 'visible',
     progressSemantics: 'completion_only',
     retriggerPolicy: 'suppress_linked_action_origin',
     directionSupport: { oneWay: true, bidirectionalPeer: true },
   },
   'pomodoro.focus_completed': {
-    engineSupport: 'deferred',
-    authoringSupport: 'hidden',
+    engineSupport: 'implemented',
+    authoringSupport: 'visible',
     progressSemantics: 'completion_only',
     retriggerPolicy: 'suppress_linked_action_origin',
     directionSupport: { oneWay: true, bidirectionalPeer: true },

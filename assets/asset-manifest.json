@@ -4,9 +4,9 @@
   "license": "original-generated",
   "sizeTargetBytes": 40960,
   "generationBudgetCeiling": 60,
-  "totalGenerationsUsed": 10,
-  "generatedCount": 10,
-  "deferredCount": 34,
+  "totalGenerationsUsed": 11,
+  "generatedCount": 11,
+  "deferredCount": 33,
   "illustrations": [
     {
       "id": "today-ready",
@@ -117,9 +117,15 @@
     {
       "id": "builtin_barbell_bench_press",
       "kind": "exercise_diagram",
-      "status": "deferred_upstream_503",
-      "publicPath": null,
-      "reason": "Upstream gemini-3.1-flash-image HTTP 503 capacity outage; honest technique cues fallback active; scheduled for backfill before M5."
+      "status": "generated",
+      "license": "original-generated",
+      "anatomyReviewed": true,
+      "publicPath": "/media/exercises/builtin_barbell_bench_press.webp",
+      "width": 512,
+      "height": 384,
+      "bytes": 15128,
+      "withinTarget40Kb": true,
+      "sizeExceptionReason": null
     },
     {
       "id": "builtin_dumbbell_bench_press",

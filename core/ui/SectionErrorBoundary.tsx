@@ -1,6 +1,8 @@
 import { Component, Fragment, type ErrorInfo, type ReactNode } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { Text } from '@/core/ui/Text';
+import { exportPortableBackup } from '@/core/portable/portableExport';
+import { savePortableFileOnWeb } from '@/core/portable/portableFileIo';
 import { size, spacing } from '@/core/theme/designTokens';
 import {
   SECTION_CRASH_BODY_TEXT,
@@ -74,13 +76,20 @@ type SectionErrorBoundaryState = {
   error: Error | null;
   /** Remount key bumped by every retry, so the crashed tree is discarded. */
   attempt: number;
+  exporting: boolean;
+  exportStatus: string | null;
 };
 
 export class SectionErrorBoundary extends Component<
   SectionErrorBoundaryProps,
   SectionErrorBoundaryState
 > {
-  state: SectionErrorBoundaryState = { error: null, attempt: 0 };
+  state: SectionErrorBoundaryState = {
+    error: null,
+    attempt: 0,
+    exporting: false,
+    exportStatus: null,
+  };
 
   static getDerivedStateFromError(error: unknown): { error: Error } {
     // Capture only; logging happens once in componentDidCatch (which also
@@ -105,6 +114,38 @@ export class SectionErrorBoundary extends Component<
     // Contained while closing: the shell must not keep a dead overlay's card.
     this.setState((prev) => sectionBoundaryDismissState(prev.attempt));
     this.props.onDismiss?.();
+  };
+
+  private readonly exportData = (): void => {
+    if (this.state.exporting) return;
+    this.setState({ exporting: true, exportStatus: null });
+    void exportPortableBackup()
+      .then((result) => {
+        if (!result.ok) {
+          this.setState({ exporting: false, exportStatus: result.error });
+          return;
+        }
+        if (Platform.OS === 'web') {
+          savePortableFileOnWeb(result.fileName, result.json);
+          this.setState({ exporting: false, exportStatus: `Exported ${result.fileName}` });
+        } else {
+          this.setState({ exporting: false, exportStatus: `Backup prepared (${result.fileName})` });
+        }
+      })
+      .catch((err: unknown) => {
+        this.setState({
+          exporting: false,
+          exportStatus: err instanceof Error ? err.message : 'Export failed.',
+        });
+      });
+  };
+
+  private readonly reloadApp = (): void => {
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      window.location.reload();
+      return;
+    }
+    this.retry();
   };
 
   render(): ReactNode {
@@ -181,7 +222,50 @@ export class SectionErrorBoundary extends Component<
           >
             <Text style={{ fontSize: 14, fontWeight: '600', color: '#ffffff' }}>Try again</Text>
           </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Export my data"
+            disabled={this.state.exporting}
+            onPress={this.exportData}
+            style={{
+              borderRadius: 12,
+              borderWidth: 1.5,
+              borderColor: '#0f172a',
+              paddingHorizontal: 16,
+              paddingVertical: 10,
+              minHeight: Platform.OS === 'web' ? size.webTouchTargetMin : size.touchTargetMin,
+              justifyContent: 'center',
+            }}
+          >
+            <Text style={{ fontSize: 14, fontWeight: '600', color: '#0f172a' }}>
+              {this.state.exporting ? 'Exporting…' : 'Export my data'}
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Reload"
+            onPress={this.reloadApp}
+            style={{
+              borderRadius: 12,
+              borderWidth: 1.5,
+              borderColor: '#64748b',
+              paddingHorizontal: 16,
+              paddingVertical: 10,
+              minHeight: Platform.OS === 'web' ? size.webTouchTargetMin : size.touchTargetMin,
+              justifyContent: 'center',
+            }}
+          >
+            <Text style={{ fontSize: 14, fontWeight: '600', color: '#0f172a' }}>Reload</Text>
+          </Pressable>
         </View>
+        {this.state.exportStatus ? (
+          <Text
+            accessibilityLiveRegion="polite"
+            style={{ marginTop: 10, fontSize: 13, color: '#334155', textAlign: 'center' }}
+          >
+            {this.state.exportStatus}
+          </Text>
+        ) : null}
         {onOpenSettings ? (
           // The escape hatch out of the crashed section: Settings is where a user
           // exports a portable backup, and its usual control is inside this

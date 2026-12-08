@@ -98,6 +98,7 @@ import { toDateKey } from '@/lib/time';
 import { parseNumericInput } from '@/lib/numericInput';
 import { createSubmitGuard } from '@/lib/submitGuard';
 import { useActiveForegroundRefresh } from '@/lib/useForegroundRefresh';
+import { useSectionRefresh } from '@/core/notifications/sectionRefreshBus';
 import { useGuardedAsyncRefresh } from '@/lib/useGuardedAsyncRefresh';
 import { validateHabit } from '@/lib/validation';
 import { ValidationError } from '@/core/ui/ValidationError';
@@ -274,6 +275,7 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
   }, [beginRefresh]);
 
   useActiveForegroundRefresh(isActive, refresh, dayGeneration);
+  useSectionRefresh('habits', refresh);
 
   const handleTogglePause = useCallback(
     async (habit: Habit): Promise<boolean> => {

@@ -70,5 +70,6 @@ export const LINKED_ACTION_EXECUTION_STATUSES = [
   'skipped',
   'duplicate',
   'failed',
+  'reversed',
 ] as const;
 export type LinkedActionExecutionStatus = (typeof LINKED_ACTION_EXECUTION_STATUSES)[number];

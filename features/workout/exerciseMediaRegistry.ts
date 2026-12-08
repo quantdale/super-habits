@@ -20,7 +20,11 @@ export type ExerciseMediaEntry = {
   techniqueCues: readonly string[];
 };
 
-const GENERATED_EXERCISE_DIAGRAM_IDS = new Set<string>(['builtin_back_squat', 'builtin_push_up']);
+const GENERATED_EXERCISE_DIAGRAM_IDS = new Set<string>([
+  'builtin_back_squat',
+  'builtin_barbell_bench_press',
+  'builtin_push_up',
+]);
 
 function exerciseDiagramUri(id: string): string | null {
   return GENERATED_EXERCISE_DIAGRAM_IDS.has(id) ? `/media/exercises/${id}.webp` : null;
