@@ -16,7 +16,7 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY INVOKER SET search_path = pg_catalog
 AS $$ SELECT jsonb_build_object(
   'protocol_version', 2, 'publication_provenance_version', 1,
   'content_verification_version', 1, 'sequence_reservation_version', 1,
-  'backup_schema_version', 2, 'scope_version', 11, 'settings_version', 5) $$;
+  'backup_schema_version', 2, 'scope_version', 11, 'settings_version', 6) $$;
 
 CREATE OR REPLACE FUNCTION public.backup_generation_publish_v1(
   p_snapshot_id text, p_expected_previous_sequence bigint,
@@ -50,7 +50,8 @@ BEGIN
   SELECT * INTO v_generation FROM public.backup_generation
     WHERE user_id=v_owner AND snapshot_id=p_snapshot_id;
   IF NOT FOUND THEN RAISE EXCEPTION 'generation does not exist for this owner' USING ERRCODE='P0002'; END IF;
-  IF ROW(v_generation.protocol_version,v_generation.backup_schema_version,v_generation.settings_version) IS DISTINCT FROM ROW(1,2,5)
+  IF ROW(v_generation.protocol_version,v_generation.backup_schema_version) IS DISTINCT FROM ROW(1,2)
+    OR v_generation.settings_version NOT IN (5,6)
     OR v_generation.scope_version NOT IN (7,8,9,10,11) THEN
     RAISE EXCEPTION 'unsupported generation scope' USING ERRCODE='23514';
   END IF;
@@ -80,7 +81,7 @@ BEGIN
     OR v_manifest->'protocolVersion' IS DISTINCT FROM '1'::jsonb
     OR v_manifest->'backupSchemaVersion' IS DISTINCT FROM '2'::jsonb
     OR v_manifest->'scopeVersion' IS DISTINCT FROM to_jsonb(v_generation.scope_version)
-    OR v_manifest->'settingsVersion' IS DISTINCT FROM '5'::jsonb
+    OR v_manifest->'settingsVersion' IS DISTINCT FROM to_jsonb(v_generation.settings_version)
     OR v_manifest->'sequence' IS DISTINCT FROM to_jsonb(v_generation.sequence)
     OR v_manifest->>'snapshotId' IS DISTINCT FROM v_generation.snapshot_id
     OR (v_manifest->>'capturedAt')::timestamptz IS DISTINCT FROM v_generation.captured_at

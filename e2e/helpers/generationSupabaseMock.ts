@@ -168,7 +168,7 @@ export class GenerationSupabaseMock {
             sequence_reservation_version: 1,
             backup_schema_version: 2,
             scope_version: 11,
-            settings_version: 5,
+            settings_version: 6,
           });
         const args = request.postDataJSON() as Row;
         const snapshot = String(args.p_snapshot_id);

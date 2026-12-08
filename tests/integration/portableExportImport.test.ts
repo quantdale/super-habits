@@ -1170,3 +1170,93 @@ it('preserves reward-only local data when a portable import is blocked as nonemp
   expect(await readRewardHistory(db)).toEqual(history);
   await db.closeAsync();
 });
+
+it('preserves trainingWeightUnit: lb across portable export and import even without a body-weight goal', async () => {
+  const sourceDb = await freshDatabase();
+  const sourceWorkout = await import('@/features/workout/workout.data');
+  await sourceWorkout.saveWorkoutPreferences({
+    effortScale: 'rir',
+    goalWeight: null,
+    workoutReminder: null,
+    trainingWeightUnit: 'lb',
+  });
+  const exported = await exportSourceDevice(sourceDb);
+  await sourceDb.closeAsync();
+
+  const targetDb = await freshDatabase();
+  try {
+    const { preparePortableImport, confirmPortableImport } =
+      await import('@/core/portable/portableImport');
+    const outcome = await preparePortableImport({
+      fileName: exported.fileName,
+      text: exported.json,
+    });
+    expect(outcome.status).toBe('ready');
+    if (outcome.status !== 'ready') return;
+    expect((await confirmPortableImport({ file: outcome.file })).status).toBe('restored');
+    const targetWorkout = await import('@/features/workout/workout.data');
+    expect(await targetWorkout.getWorkoutPreferences()).toEqual({
+      effortScale: 'rir',
+      goalWeight: null,
+      workoutReminder: null,
+      trainingWeightUnit: 'lb',
+    });
+  } finally {
+    await targetDb.closeAsync();
+  }
+});
+
+it('imports a historical V5 portable backup with a frozen V5 settings checksum cleanly', async () => {
+  const db = await freshDatabase();
+  try {
+    const { buildPortableBackupFile, computePortablePayloadChecksum } =
+      await import('@/core/portable/portableFormat');
+    const { canonicalizeSettingsPayload } = await import('@/core/backup/backupSettings');
+    const v5Settings = {
+      calorieGoal: { calories: 2100, protein: 140, carbs: 220, fats: 70 },
+      pomodoroSettings: null,
+      theme: { mode: 'dark', slots: null },
+      macroTargets: null,
+      pomodoroPresets: null,
+      workoutRestSeconds: null,
+      notificationPreferences: null,
+      workoutPreferences: {
+        effortScale: 'rpe' as const,
+        goalWeight: { value: 78, unit: 'kg' as const },
+        workoutReminder: null,
+      },
+    };
+    const file = buildPortableBackupFile({
+      exportedAt: '2026-10-17T12:00:00.000Z',
+      appVersion: '1.0.0',
+      platform: 'web',
+      ownerFingerprint: null,
+      rowsByEntity: {},
+      settings: v5Settings,
+    });
+    file.integrity.settings = {
+      version: 5,
+      checksum: canonicalizeSettingsPayload(v5Settings, { settingsVersion: 5 }),
+    };
+    file.integrity.payloadChecksum = computePortablePayloadChecksum(file, { settingsVersion: 5 });
+
+    const { preparePortableImport, confirmPortableImport } =
+      await import('@/core/portable/portableImport');
+    const prepared = await preparePortableImport({
+      fileName: 'legacy-v5.json',
+      text: JSON.stringify(file),
+    });
+    expect(prepared.status).toBe('ready');
+    if (prepared.status !== 'ready') return;
+    expect((await confirmPortableImport({ file: prepared.file })).status).toBe('restored');
+    const workout = await import('@/features/workout/workout.data');
+    expect(await workout.getWorkoutPreferences()).toEqual({
+      effortScale: 'rpe',
+      goalWeight: { value: 78, unit: 'kg' },
+      workoutReminder: null,
+      trainingWeightUnit: 'kg',
+    });
+  } finally {
+    await db.closeAsync();
+  }
+});

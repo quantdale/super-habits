@@ -166,7 +166,7 @@ export async function readVerifiedLegacySnapshot(
     !settings ||
     settings.user_id !== ownerUserId ||
     typeof version !== 'number' ||
-    ![2, 3, 4, BACKUP_SETTINGS_VERSION].includes(version) ||
+    ![2, 3, 4, 5, BACKUP_SETTINGS_VERSION].includes(version) ||
     version !== manifest.settingsVersion ||
     version !== manifest.settingsMetadata.version ||
     !isValidRecoverableSettings(settings.payload)

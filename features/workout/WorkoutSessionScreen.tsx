@@ -36,6 +36,7 @@ import {
   lookupPreviousSet,
   parseOptionalMeasurement,
   recommendProgression,
+  resolveTrainingWeightUnit,
   summarizeCompletedSets,
   type EnteredSetValues,
   type LoggedSet,
@@ -317,7 +318,7 @@ export function WorkoutSessionScreen({ routine, onFinish, onCancel, resume }: Pr
           if (!resume?.effortScale) setEffortScale(preferences.effortScale);
           // Never relabel a resumed draft's numbers: its unit wins.
           if (!resume?.weightUnit) {
-            setWeightUnit(preferences.trainingWeightUnit ?? preferences.goalWeight?.unit ?? 'kg');
+            setWeightUnit(resolveTrainingWeightUnit(preferences));
           }
         }
       },
@@ -333,8 +334,7 @@ export function WorkoutSessionScreen({ routine, onFinish, onCancel, resume }: Pr
           // History defaults land in the SESSION's unit: a resumed draft keeps
           // the unit it was typed in, and a new session uses the active
           // training weight unit so seeded numbers match the input labels.
-          const sessionUnit =
-            resume?.weightUnit ?? prefs.trainingWeightUnit ?? prefs.goalWeight?.unit ?? 'kg';
+          const sessionUnit = resume?.weightUnit ?? resolveTrainingWeightUnit(prefs);
           setPreviousLookup(buildPreviousSetLookup(rows, sessionUnit));
           setRecentSetOutcomes(outcomes);
         }

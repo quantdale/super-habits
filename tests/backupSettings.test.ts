@@ -6,6 +6,7 @@ import {
   canonicalSettingsPayloadText,
   normalizeRecoverableSettings,
   isValidRecoverableSettings,
+  projectCertifiedRecoverableSettings,
 } from '@/core/backup/backupSettings';
 
 vi.mock('@react-native-async-storage/async-storage', () => ({
@@ -145,6 +146,37 @@ describe('recoverable settings allowlist', () => {
     expect(badWeekly.notificationPreferences?.weeklyReviewReminder).toBeNull();
     expect('badMacroTargets' in normalized).toBe(false);
   });
+
+  it('normalizes workoutPreferences.trainingWeightUnit and drops invalid unit values', () => {
+    const lb = normalizeRecoverableSettings({
+      workoutPreferences: {
+        effortScale: 'rpe',
+        goalWeight: null,
+        workoutReminder: null,
+        trainingWeightUnit: 'lb',
+      },
+    });
+    expect(lb.workoutPreferences).toEqual({
+      effortScale: 'rpe',
+      goalWeight: null,
+      workoutReminder: null,
+      trainingWeightUnit: 'lb',
+    });
+
+    const invalid = normalizeRecoverableSettings({
+      workoutPreferences: {
+        effortScale: 'rir',
+        goalWeight: { value: 75, unit: 'kg' },
+        workoutReminder: null,
+        trainingWeightUnit: 'stone',
+      },
+    });
+    expect(invalid.workoutPreferences).toEqual({
+      effortScale: 'rir',
+      goalWeight: { value: 75, unit: 'kg' },
+      workoutReminder: null,
+    });
+  });
 });
 
 describe('canonicalizeSettingsPayload (settings integrity)', () => {
@@ -283,5 +315,65 @@ describe('canonicalizeSettingsPayload (settings integrity)', () => {
       themeSlots: sample.theme.slots,
     });
     expect(canonicalizeSettingsPayload(built)).toBe(canonicalizeSettingsPayload(sample));
+  });
+
+  it('freezes the V5 canonical text against V6 trainingWeightUnit while certifying it in V6', () => {
+    const v5Workout = {
+      effortScale: 'rir' as const,
+      goalWeight: { value: 75, unit: 'kg' as const },
+      workoutReminder: { enabled: true, time: { hour: 9, minute: 30 } },
+    };
+    const withV5Workout = {
+      ...sample,
+      workoutPreferences: v5Workout,
+    };
+    const withV6TrainingUnit = {
+      ...sample,
+      workoutPreferences: {
+        ...v5Workout,
+        trainingWeightUnit: 'lb' as const,
+      },
+    };
+    // Historical V5 canonicalization omits trainingWeightUnit regardless of notificationPreferences branch.
+    expect(canonicalizeSettingsPayload(withV6TrainingUnit, { settingsVersion: 5 })).toBe(
+      canonicalizeSettingsPayload(withV5Workout, { settingsVersion: 5 }),
+    );
+    expect(
+      canonicalizeSettingsPayload(
+        {
+          ...withV6TrainingUnit,
+          notificationPreferences: {
+            todoRemindersEnabled: true,
+            dailyPlanReminderTime: { hour: 7, minute: 30 },
+            weeklyReviewReminder: null,
+          },
+        },
+        { settingsVersion: 5 },
+      ),
+    ).toBe(
+      canonicalizeSettingsPayload(
+        {
+          ...withV5Workout,
+          notificationPreferences: {
+            todoRemindersEnabled: true,
+            dailyPlanReminderTime: { hour: 7, minute: 30 },
+            weeklyReviewReminder: null,
+          },
+        },
+        { settingsVersion: 5 },
+      ),
+    );
+    // Epoch 5 projection strips uncertified trainingWeightUnit; Epoch 6 keeps it.
+    expect(projectCertifiedRecoverableSettings(withV6TrainingUnit, 5).workoutPreferences).toEqual(
+      v5Workout,
+    );
+    expect(
+      projectCertifiedRecoverableSettings(withV6TrainingUnit, 6).workoutPreferences
+        ?.trainingWeightUnit,
+    ).toBe('lb');
+    // Current V6 digest distinguishes 'lb' from 'kg' and unset.
+    expect(canonicalizeSettingsPayload(withV6TrainingUnit)).not.toBe(
+      canonicalizeSettingsPayload(withV5Workout),
+    );
   });
 });

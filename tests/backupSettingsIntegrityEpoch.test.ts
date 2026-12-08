@@ -6,6 +6,7 @@ import {
 } from '@/core/portable/portableFormat';
 import {
   canonicalizeSettingsPayload,
+  canonicalSettingsPayloadText,
   normalizeRecoverableSettings,
   projectCertifiedRecoverableSettings,
 } from '@/core/backup/backupSettings';
@@ -62,11 +63,11 @@ function historicalSettingsFile(version: number) {
 }
 
 describe('historical settings integrity epochs', () => {
-  it.each([0, 1, 2.5, 6])('refuses unsupported settings integrity epoch %s', (version) => {
+  it.each([0, 1, 2.5, 7])('refuses unsupported settings integrity epoch %s', (version) => {
     expect(() => projectCertifiedRecoverableSettings({}, version)).toThrow(/Unsupported/);
   });
 
-  it.each([3, 4, 5])(
+  it.each([3, 4, 5, 6])(
     'preserves preset display order without trusting extra preset fields in epoch %s',
     (version) => {
       const original = normalizeRecoverableSettings({
@@ -147,5 +148,100 @@ describe('historical settings integrity epochs', () => {
     expect(restored.notificationPreferences).toEqual(notification);
     settings.workoutPreferences!.goalWeight = { value: 90, unit: 'kg' };
     expect(validatePortableBackupFile(file).ok).toBe(false);
+  });
+
+  it('verifies a frozen V5 settings payload byte-stably and strips uncertified trainingWeightUnit', () => {
+    const file = buildPortableBackupFile({
+      exportedAt: '2026-11-15T00:00:00.000Z',
+      appVersion: '1.0.0',
+      platform: 'web',
+      ownerFingerprint: null,
+      rowsByEntity: {},
+      settings: {
+        macroTargets,
+        notificationPreferences: notification,
+        workoutPreferences: workout,
+      },
+    });
+    const v5CanonicalJson = JSON.stringify({
+      calorieGoal: null,
+      pomodoroSettings: null,
+      theme: { mode: null, slots: null },
+      macroTargets,
+      pomodoroPresets: null,
+      workoutRestSeconds: null,
+      notificationPreferences: {
+        todoRemindersEnabled: true,
+        dailyPlanReminderTime: { hour: 7, minute: 30 },
+        weeklyReviewReminder: weekly,
+      },
+      workoutPreferences: workout,
+    });
+    expect(canonicalSettingsPayloadText(file.settings, { settingsVersion: 5 })).toBe(
+      v5CanonicalJson,
+    );
+
+    file.integrity.settings.version = 5;
+    file.integrity.settings.checksum = canonicalizeSettingsPayload(file.settings, {
+      settingsVersion: 5,
+    });
+    file.integrity.payloadChecksum = computePortablePayloadChecksum(file, {
+      settingsVersion: 5,
+    });
+
+    // Adding V6-only trainingWeightUnit to a V5 file must not break V5 verification
+    // AND must never be trusted/restored under V5 certification.
+    const v5WithUncertifiedUnit = {
+      ...file,
+      settings: {
+        ...file.settings,
+        workoutPreferences: {
+          ...workout,
+          trainingWeightUnit: 'lb' as const,
+        },
+      },
+    };
+    const validated = validatePortableBackupFile(v5WithUncertifiedUnit);
+    expect(validated.ok, validated.ok ? '' : validated.errors.join('; ')).toBe(true);
+    if (!validated.ok) throw new Error('V5 fixture was rejected');
+    expect(validated.file.settings).toMatchObject({
+      workoutPreferences: workout,
+    });
+    expect(
+      (validated.file.settings as { workoutPreferences?: { trainingWeightUnit?: string } })
+        .workoutPreferences?.trainingWeightUnit,
+    ).toBeUndefined();
+  });
+
+  it('certifies and preserves trainingWeightUnit in current V6 files', () => {
+    const lbWorkout = {
+      effortScale: 'off' as const,
+      goalWeight: null,
+      workoutReminder: null,
+      trainingWeightUnit: 'lb' as const,
+    };
+    const file = buildPortableBackupFile({
+      exportedAt: '2026-11-15T00:00:00.000Z',
+      appVersion: '1.0.0',
+      platform: 'web',
+      ownerFingerprint: null,
+      rowsByEntity: {},
+      settings: {
+        workoutPreferences: lbWorkout,
+      },
+    });
+    const validated = validatePortableBackupFile(file);
+    expect(validated.ok, validated.ok ? '' : validated.errors.join('; ')).toBe(true);
+    if (!validated.ok) throw new Error('V6 lb fixture was rejected');
+    expect(
+      (validated.file.settings as { workoutPreferences?: { trainingWeightUnit?: string } })
+        .workoutPreferences,
+    ).toEqual(lbWorkout);
+
+    const tampered = structuredClone(file);
+    (
+      tampered.settings as { workoutPreferences: { trainingWeightUnit: 'kg' | 'lb' } }
+    ).workoutPreferences.trainingWeightUnit = 'kg';
+    expect(validatePortableBackupFile(tampered).ok).toBe(false);
   });
 });

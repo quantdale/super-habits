@@ -307,6 +307,17 @@ export function resolveWeightUnit(unit: WorkoutWeightUnit | null | undefined): W
   return unit ?? 'kg';
 }
 
+/** Resolve the user's training weight display unit from preferences, falling back
+ * to a configured body-weight goal unit and finally kg for legacy payloads. */
+export function resolveTrainingWeightUnit(
+  preferences?: {
+    trainingWeightUnit?: WorkoutWeightUnit | null;
+    goalWeight?: { unit: WorkoutWeightUnit } | null;
+  } | null,
+): WorkoutWeightUnit {
+  return resolveWeightUnit(preferences?.trainingWeightUnit ?? preferences?.goalWeight?.unit);
+}
+
 /** Convert a recorded set weight into one comparison/display unit so mixed
  * kg/lb history is never compared or summed raw. */
 function setWeightInUnit(

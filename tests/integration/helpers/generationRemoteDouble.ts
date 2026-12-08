@@ -50,7 +50,7 @@ export class GenerationRemoteDouble {
           sequence_reservation_version: 1,
           backup_schema_version: 2,
           scope_version: 11,
-          settings_version: 5,
+          settings_version: 6,
         },
         error: null,
       };
