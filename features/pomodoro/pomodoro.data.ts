@@ -467,7 +467,7 @@ export async function applyRemotePomodoroSessions(
 // Durable active-timer intent (crash/reload reconciliation)
 // ---------------------------------------------------------------------------
 
-function normalizeActiveTimerIntent(value: unknown): ActiveTimerIntent | null {
+export function normalizeActiveTimerIntent(value: unknown): ActiveTimerIntent | null {
   if (!value || typeof value !== 'object') return null;
   const candidate = value as Record<string, unknown>;
   if (typeof candidate.startedAtIso !== 'string' || candidate.startedAtIso.length === 0)
@@ -486,6 +486,13 @@ function normalizeActiveTimerIntent(value: unknown): ActiveTimerIntent | null {
     typeof candidate.completedFocus !== 'number' ||
     !Number.isInteger(candidate.completedFocus) ||
     candidate.completedFocus < 0
+  ) {
+    return null;
+  }
+  if (
+    candidate.runningDeadlineIso != null &&
+    (typeof candidate.runningDeadlineIso !== 'string' ||
+      !Number.isFinite(Date.parse(candidate.runningDeadlineIso)))
   ) {
     return null;
   }
@@ -510,8 +517,7 @@ function normalizeActiveTimerIntent(value: unknown): ActiveTimerIntent | null {
     // fall back to `startedAt + totalSeconds`, which re-created the audited
     // phantom-completion bug on the very next reload. Kept absent (not null) for
     // legacy/paused intents so their stored shape is unchanged.
-    ...(typeof candidate.runningDeadlineIso === 'string' &&
-    !Number.isNaN(new Date(candidate.runningDeadlineIso).getTime())
+    ...(typeof candidate.runningDeadlineIso === 'string'
       ? { runningDeadlineIso: candidate.runningDeadlineIso }
       : {}),
     ...(candidate.state === 'running' || candidate.state === 'paused'
@@ -609,19 +615,22 @@ export async function reconcilePomodoroActiveTimerAtBoot(
   let logged = false;
   let completedFocus: number | undefined;
   if (intent.mode === 'focus') {
-    const alreadyLogged = await hasPomodoroSessionStartedAt(intent.startedAtIso);
-    if (!alreadyLogged) {
-      const startedMs = new Date(intent.startedAtIso).getTime();
-      const endedAtIso = new Date(startedMs + intent.totalSeconds * 1000).toISOString();
-      await logPomodoroSession(intent.startedAtIso, endedAtIso, intent.totalSeconds, 'focus', {
+    const startedMs = new Date(intent.startedAtIso).getTime();
+    const endedAtIso = new Date(startedMs + intent.totalSeconds * 1000).toISOString();
+    const result = await recordCompletedPomodoroSession({
+      startedAtIso: intent.startedAtIso,
+      endedAtIso,
+      durationSeconds: intent.totalSeconds,
+      type: 'focus',
+      meta: {
         linkedTodoId: intent.linkedTodoId ?? null,
         linkedTodoTitle: intent.linkedTodoTitle ?? null,
         linkedHabitId: intent.linkedHabitId ?? null,
         linkedHabitName: intent.linkedHabitName ?? null,
         note: null,
-      });
-      logged = true;
-    }
+      },
+    });
+    logged = result.inserted;
     completedFocus = intent.completedFocus + 1;
     pendingRecoveredFocusCycleCount = completedFocus;
   }
