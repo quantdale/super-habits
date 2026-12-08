@@ -108,7 +108,7 @@ type TimerNotice = { title: string; body: string };
 export function PomodoroScreen({ isActive }: { isActive: boolean }) {
   const { tokens, sectionAccents } = useAppTheme();
   const { register: registerCommandTimer } = usePomodoroCommandBridge();
-  const { recordAction } = useGamification();
+  const { claimAction, recordAction } = useGamification();
   const { confirm, confirmationDialog } = useConfirmationDialog();
   const dayGeneration = useDayRolloverGeneration();
   const { begin: beginRefresh } = useGuardedAsyncRefresh();
@@ -418,6 +418,7 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
       const meta = assoc
         ? { linkedTodoId: assoc.todoId, linkedTodoTitle: assoc.todoTitle }
         : undefined;
+      const releaseRewardClaim = claimAction('focus');
       try {
         const result = await recordCompletedPomodoroSession({
           startedAtIso: log.startedAtIso,
@@ -445,10 +446,12 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
           meta: meta ?? null,
         }).catch(() => undefined);
         setLogSaveFailed(true);
+      } finally {
+        releaseRewardClaim();
       }
       void loadHistory();
     },
-    [loadHistory, recordAction],
+    [claimAction, loadHistory, recordAction],
   );
 
   const runCompletionEffects = useCallback(() => {

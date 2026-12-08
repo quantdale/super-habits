@@ -9,6 +9,7 @@ import {
 import { useActiveForegroundRefresh } from '@/lib/useForegroundRefresh';
 import {
   awardGamificationAction,
+  claimForegroundAction,
   readGamificationSnapshot,
   runGamificationHousekeeping,
 } from './gamification.data';
@@ -81,6 +82,7 @@ export function GamificationProvider({ children }: PropsWithChildren) {
   const queueRef = useRef<Celebration[]>([]);
   const mountedRef = useRef(true);
   const lastHousekeepingRef = useRef(0);
+  const snapshotEpochRef = useRef(0);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -129,8 +131,9 @@ export function GamificationProvider({ children }: PropsWithChildren) {
         lastHousekeepingRef.current = now;
         await runGamificationHousekeeping();
       }
+      const epochBeforeRead = snapshotEpochRef.current;
       const next = await readGamificationSnapshot();
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || snapshotEpochRef.current !== epochBeforeRead) return;
       setSnapshot(next);
     } catch (error) {
       console.error('[gamification] refresh failed', error);
@@ -145,6 +148,11 @@ export function GamificationProvider({ children }: PropsWithChildren) {
   useActiveForegroundRefresh(true, refresh, dayGeneration);
   useEffect(() => subscribeToRewardRestore(() => void refresh(false)), [refresh]);
 
+  const claimAction = useCallback(
+    (kind: ActionKind, entityId?: string) => claimForegroundAction(kind, entityId),
+    [],
+  );
+
   const recordAction = useCallback(
     (kind: ActionKind, entityId?: string) => {
       void (async () => {
@@ -155,6 +163,7 @@ export function GamificationProvider({ children }: PropsWithChildren) {
             outcome.celebration ? FEEDBACK_TIER_BY_CELEBRATION[outcome.celebration.tier] : 'light',
           );
           if (!mountedRef.current) return;
+          snapshotEpochRef.current += 1;
           setSnapshot(outcome.snapshot);
           if (outcome.celebration && OVERLAY_TIERS[outcome.celebration.tier]) {
             showCelebration(outcome.celebration);
@@ -174,6 +183,7 @@ export function GamificationProvider({ children }: PropsWithChildren) {
         snapshot,
         isLoading,
         refresh,
+        claimAction,
         recordAction,
         celebration,
         dismissCelebration,
