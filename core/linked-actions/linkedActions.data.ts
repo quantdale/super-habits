@@ -1089,6 +1089,33 @@ export async function listAppliedExecutionsForSource(input: {
 }
 
 /**
+ * Find todos that are currently pending (`completed = 0`) or deleted yet still
+ * have an `applied` reversible linked-action execution within the recovery
+ * lookback window. Covers a crash between todo reopen/delete commit and
+ * post-commit reversal reconciliation.
+ */
+export async function listReopenedTodoIdsWithAppliedReversibleExecutions(
+  cutoffIso: string,
+): Promise<string[]> {
+  const db = await getDatabase();
+  const rows = await db.getAllAsync<{ entity_id: string }>(
+    `SELECT DISTINCT ev.source_entity_id AS entity_id
+       FROM linked_action_executions e
+       INNER JOIN linked_action_events ev ON ev.id = e.source_event_id
+       INNER JOIN todos t ON t.id = ev.source_entity_id
+      WHERE ev.source_feature = 'todos'
+        AND ev.source_entity_type = 'todo'
+        AND ev.source_entity_id IS NOT NULL
+        AND e.status = 'applied'
+        AND e.effect_type IN ('habit.increment', 'habit.ensure_daily_target')
+        AND ev.created_at >= ?
+        AND (t.completed = 0 OR t.deleted_at IS NOT NULL)`,
+    [cutoffIso],
+  );
+  return rows.map((row) => row.entity_id);
+}
+
+/**
  * Restore-only import for linked-action rule configuration. Plain INSERT OR
  * REPLACE preserving ids, status, direction, effect payloads, tombstones, and
  * timestamps. Rules are inert after restore: they fire only for FUTURE source

@@ -552,11 +552,17 @@ export class LinkedActionsEngine {
           outcome.status === 'applied'
             ? buildLinkedActionsNoticePayload(executionPlan, 'applied', outcome.targetLabel)
             : null;
-        const appliedDelta = (outcome as { appliedDelta?: number }).appliedDelta;
-        const noticePayload =
-          baseNoticePayload && typeof appliedDelta === 'number' && appliedDelta > 0
-            ? ({ ...baseNoticePayload, appliedDelta } as typeof baseNoticePayload)
-            : baseNoticePayload;
+        const appliedDelta = outcome.appliedDelta;
+        const creditedDateKey = outcome.creditedDateKey;
+        const noticePayload = baseNoticePayload
+          ? ({
+              ...baseNoticePayload,
+              ...(typeof appliedDelta === 'number' && appliedDelta > 0 ? { appliedDelta } : {}),
+              ...(typeof creditedDateKey === 'string' && creditedDateKey.length > 0
+                ? { creditedDateKey }
+                : {}),
+            } as typeof baseNoticePayload)
+          : null;
 
         await updateLinkedActionExecution(execution.id, {
           ...(outcome.executionFinalized ? {} : { status: outcome.status }),

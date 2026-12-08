@@ -73,13 +73,15 @@ export const linkedActionEffectRegistry: Record<string, LinkedActionEffectExecut
       typeof rawFocusMinutes === 'number' && Number.isFinite(rawFocusMinutes) && rawFocusMinutes > 0
         ? rawFocusMinutes
         : null;
-    return incrementHabitFromLinkedAction({
+    const dateKey = resolveDateKey(plan, effect.dateStrategy);
+    const result = await incrementHabitFromLinkedAction({
       habitId: targetId,
       amount: effect.amount,
-      dateKey: resolveDateKey(plan, effect.dateStrategy),
+      dateKey,
       executionId: plan.executionId,
       focusMinutes,
     });
+    return { ...result, creditedDateKey: dateKey };
   },
   'habit.ensure_daily_target': async (plan) => {
     const targetId = plan.rule.target.entityId;
@@ -87,12 +89,14 @@ export const linkedActionEffectRegistry: Record<string, LinkedActionEffectExecut
       return { status: 'skipped', reason: 'missing_target_entity' };
     }
     const effect = plan.rule.target.effect as LinkedActionHabitEnsureTargetEffectDefinition;
-    return ensureHabitDailyTargetFromLinkedAction({
+    const dateKey = resolveDateKey(plan, effect.dateStrategy);
+    const result = await ensureHabitDailyTargetFromLinkedAction({
       habitId: targetId,
       minimumCount: effect.minimumCount,
-      dateKey: resolveDateKey(plan, effect.dateStrategy),
+      dateKey,
       executionId: plan.executionId,
     });
+    return { ...result, creditedDateKey: dateKey };
   },
   'calorie.log': async (plan) => {
     const effect = plan.rule.target.effect as LinkedActionCalorieLogEffectDefinition;
@@ -155,7 +159,10 @@ export async function reverseLinkedActionEffect(
   execution: LinkedActionExecutionRecord,
   sourceEvent: LinkedActionEventRecord,
 ): Promise<boolean> {
+  const creditedDateKey = (execution.noticePayload as { creditedDateKey?: string } | null)
+    ?.creditedDateKey;
   const dateKey =
+    (typeof creditedDateKey === 'string' && creditedDateKey.length > 0 ? creditedDateKey : null) ??
     sourceEvent.sourceDateKey ??
     (() => {
       const occurred = new Date(sourceEvent.occurredAt);

@@ -37,6 +37,10 @@ export type LinkedActionEffectAdapterResult = {
   producedEntityId?: string | null;
   /** True when the adapter committed the execution receipt in its own transaction. */
   executionFinalized?: boolean;
+  /** Exact progress delta applied to the target habit (used for accurate reversal). */
+  appliedDelta?: number;
+  /** Exact local date key credited by the effect (used for accurate reversal). */
+  creditedDateKey?: string;
 };
 
 export type LinkedActionExecutionRecord = {
