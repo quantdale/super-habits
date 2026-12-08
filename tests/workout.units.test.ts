@@ -10,6 +10,7 @@ import {
   lookupPreviousSet,
   parseHistoricalSetEditInputs,
   resolveTrainingWeightUnit,
+  selectExerciseProgressChartSeries,
   type ExerciseHistoryEntry,
   type LoggedSet,
 } from '@/features/workout/workout.domain';
@@ -235,5 +236,42 @@ describe('display-unit reporting (History detail / Progress / Totals)', () => {
     expect(parseHistoricalSetEditInputs('-5', '8')).toMatchObject({ ok: false });
     expect(parseHistoricalSetEditInputs('80', '8.5')).toMatchObject({ ok: false });
     expect(parseHistoricalSetEditInputs('80', 'xyz')).toMatchObject({ ok: false });
+  });
+
+  it('selectExerciseProgressChartSeries picks one metric for the whole series and omits unmeasured sessions', () => {
+    const series = selectExerciseProgressChartSeries([
+      {
+        logId: 'log_1',
+        completedAt: '2026-10-01T10:00:00.000Z',
+        bestEstimated1RM: 0,
+        measurableVolume: 0,
+        bestTimedDurationSeconds: 0,
+        bestCardioDistance: 0,
+        performedSets: 3,
+      },
+      {
+        logId: 'log_2',
+        completedAt: '2026-10-05T10:00:00.000Z',
+        bestEstimated1RM: 93.3,
+        measurableVolume: 1200,
+        bestTimedDurationSeconds: 0,
+        bestCardioDistance: 0,
+        performedSets: 3,
+      },
+      {
+        logId: 'log_3',
+        completedAt: '2026-10-10T10:00:00.000Z',
+        bestEstimated1RM: 99.2,
+        measurableVolume: 1275,
+        bestTimedDurationSeconds: 0,
+        bestCardioDistance: 0,
+        performedSets: 3,
+      },
+    ]);
+    expect(series.metricLabel).toBe('Est. 1RM trend');
+    expect(series.points).toEqual([
+      { logId: 'log_2', completedAt: '2026-10-05T10:00:00.000Z', value: 93.3 },
+      { logId: 'log_3', completedAt: '2026-10-10T10:00:00.000Z', value: 99.2 },
+    ]);
   });
 });
