@@ -960,6 +960,9 @@ export function resolveBackupScope(input: {
   if (typeof input.backupScopeVersion === 'number') {
     if (!Number.isSafeInteger(input.backupScopeVersion) || input.backupScopeVersion < -1)
       return null;
+    if (input.backupScopeVersion === BACKUP_SNAPSHOT_SCOPE_VERSION) {
+      return exactScope(BACKUP_SNAPSHOT_SCOPE_VERSION, BACKUP_ENTITIES);
+    }
     if (input.backupScopeVersion === BACKUP_SCOPE_VERSION) {
       return exactScope(BACKUP_SCOPE_VERSION, BACKUP_ENTITIES);
     }

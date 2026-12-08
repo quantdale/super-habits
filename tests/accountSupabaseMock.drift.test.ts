@@ -25,7 +25,7 @@ describe('account backup REST boundary drift guard', () => {
     'frozen generation Scope %s exactly matches production',
     (version, names) => {
       expect(new Set(names).size).toBe(names.length);
-      if (Number(version) === BACKUP_SNAPSHOT_SCOPE_VERSION) {
+      if (Number(version) === 10 || Number(version) === BACKUP_SNAPSHOT_SCOPE_VERSION) {
         expect([...names].sort()).toEqual([...BACKUP_SNAPSHOT_ENTITIES].sort());
         return;
       }

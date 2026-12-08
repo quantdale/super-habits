@@ -179,10 +179,23 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
     [visiblePending, todayKey],
   );
   const completedTasks = useMemo(() => items.filter((t) => t.completed === 1), [items]);
+  const visibleCompleted = useMemo(
+    () =>
+      applyTodoListQuery(
+        completedTasks.filter((todo) => !settlingIds.includes(todo.id)),
+        { search, ...filters, dueWindow: 'all', sort: sortMode, todayKey },
+      ),
+    [completedTasks, settlingIds, search, filters, sortMode, todayKey],
+  );
   // Two scrolling architectures: manual pending order stays draggable. Query,
   // selection, and expanded history share one windowed SectionList; history is
   // item data, never an eagerly rendered footer or a nested scrolling list.
   const listSections = useMemo(() => {
+    if (showCompleted && !selectionMode) {
+      return visibleCompleted.length > 0
+        ? [{ key: 'completed', title: 'Completed', data: visibleCompleted }]
+        : [];
+    }
     if (selectionMode || queryActive) {
       return (
         [
@@ -203,7 +216,16 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
         data: completedTasks.filter((todo) => !settlingIds.includes(todo.id)),
       },
     ];
-  }, [selectionMode, queryActive, dueGroups, visiblePending, completedTasks, settlingIds]);
+  }, [
+    showCompleted,
+    selectionMode,
+    visibleCompleted,
+    queryActive,
+    dueGroups,
+    visiblePending,
+    completedTasks,
+    settlingIds,
+  ]);
   const hasCompleted = useMemo(() => completedTasks.length > 0, [completedTasks]);
   const editingTodo = useMemo(
     () => (editingId ? (items.find((item) => item.id === editingId) ?? null) : null),
@@ -1089,7 +1111,15 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
                   <SectionList
                     // Mode changes remount the window, never the screen's id-
                     // keyed selection. Query changes retain input focus.
-                    key={selectionMode ? 'selection' : queryActive ? 'query' : 'history'}
+                    key={
+                      selectionMode
+                        ? 'selection'
+                        : showCompleted
+                          ? 'completed'
+                          : queryActive
+                            ? 'query'
+                            : 'history'
+                    }
                     className="min-h-0 flex-1"
                     sections={listSections}
                     extraData={groupedExtraData}
@@ -1102,7 +1132,7 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
                     keyboardShouldPersistTaps="handled"
                     contentContainerStyle={{ flexGrow: 1, paddingBottom: spacing.lg }}
                     ListHeaderComponent={
-                      !selectionMode && !queryActive ? completedDisclosure : null
+                      !selectionMode && !queryActive && !showCompleted ? completedDisclosure : null
                     }
                     ListEmptyComponent={
                       <EmptyStateCard
