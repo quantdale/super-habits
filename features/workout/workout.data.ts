@@ -28,8 +28,10 @@ import type { LinkedActionEffectAdapterResult } from '@/core/linked-actions/link
 import {
   deleteLinkedActionRulesForTargetEntity,
   replaceLinkedActionRulesForSourceEntity,
+  persistLinkedActionEventIfRuleMatchesInTransaction,
 } from '@/core/linked-actions/linkedActions.data';
 import { linkedActionsEngine } from '@/core/linked-actions/linkedActions.engine';
+
 import { emitSectionRefresh } from '@/core/notifications/sectionRefreshBus';
 import { createId } from '@/lib/id';
 import { getUtcIsoRangeForLocalDateKeys, isValidDateKey, nowIso, toDateKey } from '@/lib/time';
@@ -263,6 +265,7 @@ export async function completeRoutine(
   const logId = createId('wrk');
   const now = nowIso();
 
+  let persistedCompleteEventId: string | null = null;
   const outcome = await runBackupMutation<CompleteRoutineResult>({
     db,
     mutate: async (transactionDb, enqueue) => {
@@ -281,6 +284,18 @@ export async function completeRoutine(
         enqueue,
       });
       const applied = record.status === 'applied';
+      persistedCompleteEventId = applied
+        ? await persistLinkedActionEventIfRuleMatchesInTransaction(transactionDb, {
+            feature: 'workout',
+            entityType: 'workout_routine',
+            entityId: routineId,
+            triggerType: 'workout.completed',
+            sourceRecordId: logId,
+            sourceDateKey: toDateKey(new Date(now)),
+            occurredAt: now,
+            label: record.routineName ?? 'Workout',
+          })
+        : null;
       return {
         changed: applied,
         value: {
@@ -296,6 +311,7 @@ export async function completeRoutine(
     emitSectionRefresh(['workout']);
     try {
       await linkedActionsEngine.processSourceAction({
+        ...(persistedCompleteEventId ? { eventId: persistedCompleteEventId } : {}),
         feature: 'workout',
         entityType: 'workout_routine',
         entityId: routineId,
@@ -1182,6 +1198,7 @@ export async function logWorkoutSession(input: {
       ? Math.round(override)
       : deriveDurationSeconds(input.startedAt ?? null, input.endedAt ?? null);
 
+  let persistedLogEventId: string | null = null;
   const outcome = await runBackupMutation<LogWorkoutSessionResult>({
     db,
     mutate: async (transactionDb, enqueue) => {
@@ -1325,9 +1342,29 @@ export async function logWorkoutSession(input: {
           });
         }
       }
+      const routineRowInTx = await transactionDb.getFirstAsync<{ name: string }>(
+        'SELECT name FROM workout_routines WHERE id = ?',
+        [input.routineId],
+      );
+      persistedLogEventId = await persistLinkedActionEventIfRuleMatchesInTransaction(
+        transactionDb,
+        {
+          feature: 'workout',
+          entityType: 'workout_routine',
+          entityId: input.routineId,
+          triggerType: 'workout.completed',
+          sourceRecordId: logId,
+          sourceDateKey: toDateKey(new Date(now)),
+          occurredAt: now,
+          label: routineRowInTx?.name ?? 'Workout',
+        },
+      );
       return {
         changed: true,
-        value: { status: 'applied', logId } satisfies LogWorkoutSessionResult,
+        value: {
+          status: 'applied',
+          logId,
+        } satisfies LogWorkoutSessionResult,
       };
     },
   });
@@ -1339,6 +1376,7 @@ export async function logWorkoutSession(input: {
         [input.routineId],
       );
       await linkedActionsEngine.processSourceAction({
+        ...(persistedLogEventId ? { eventId: persistedLogEventId } : {}),
         feature: 'workout',
         entityType: 'workout_routine',
         entityId: input.routineId,

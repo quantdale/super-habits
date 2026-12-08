@@ -207,6 +207,7 @@ async function findPriorAppliedExecutionForStableSourceIdentity(
     sourceEvent.entityId,
     sourceEvent.triggerType,
     sourceEvent.sourceDateKey,
+    sourceEvent.sourceRecordId,
   );
 }
 

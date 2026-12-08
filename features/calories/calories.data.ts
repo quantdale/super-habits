@@ -4,6 +4,7 @@ import { getDatabase } from '@/core/db/client';
 import { CalorieEntry, SavedMeal } from '@/core/db/types';
 import type { LinkedActionEffectAdapterResult } from '@/core/linked-actions/linkedActions.types';
 import { linkedActionsEngine } from '@/core/linked-actions/linkedActions.engine';
+import { persistLinkedActionEventIfRuleMatchesInTransaction } from '@/core/linked-actions/linkedActions.data';
 import { emitSectionRefresh } from '@/core/notifications/sectionRefreshBus';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createId } from '@/lib/id';
@@ -198,7 +199,7 @@ async function addCalorieEntryNow(
     mealType: input.mealType,
   });
   const db = await getDatabase();
-  await runSyncedMutation({
+  const mutationResult = await runSyncedMutation<string | null>({
     db,
     record: { entity: 'calorie_entries', id, updatedAt: now, operation: 'create' },
     mutate: async (transactionDb) => {
@@ -218,7 +219,24 @@ async function addCalorieEntryNow(
           now,
         ],
       );
-      return { changed: true, value: undefined };
+      const persistedEventId = await persistLinkedActionEventIfRuleMatchesInTransaction(
+        transactionDb,
+        {
+          feature: 'calories',
+          entityType: 'calorie_log',
+          entityId: input.mealType,
+          triggerType: 'calorie.entry_logged',
+          sourceRecordId: id,
+          sourceDateKey: consumedOn,
+          occurredAt: now,
+          label: input.foodName.trim(),
+          payload: {
+            calories: input.calories,
+            mealType: input.mealType,
+          },
+        },
+      );
+      return { changed: true, value: persistedEventId };
     },
   });
   // Default TRUE: the interactive form path keeps its implicit saved-meal
@@ -246,6 +264,7 @@ async function addCalorieEntryNow(
   emitSectionRefresh(['calories']);
   try {
     await linkedActionsEngine.processSourceAction({
+      ...(mutationResult.value ? { eventId: mutationResult.value } : {}),
       feature: 'calories',
       entityType: 'calorie_log',
       entityId: input.mealType,

@@ -1489,11 +1489,14 @@ export async function ensureHabitDailyTargetFromLinkedAction(input: {
           errorMessage: null,
         });
       }
+      const previousCount = existing?.count ?? 0;
+      const appliedDelta = Math.max(0, desiredCount - previousCount);
       return {
         changed: true,
         value: {
           status: 'applied' as const,
           targetLabel: habit.name,
+          appliedDelta,
           ...(input.executionId ? { executionFinalized: true } : {}),
         },
       };
@@ -1523,7 +1526,10 @@ export async function reverseHabitFromLinkedAction(input: {
         `SELECT id, count FROM habit_completions WHERE habit_id = ? AND date_key = ?`,
         [input.habitId, input.dateKey],
       );
-      if (!existing) return { changed: false, value: false };
+      // If the completion row was already manually removed/zeroed, treat the
+      // contribution as cleanly settled so the execution is marked `reversed`
+      // and a later re-completion can re-apply cleanly.
+      if (!existing) return { changed: false, value: true };
       const nextCount = Math.max(0, existing.count - input.delta);
       const updatedAt = nowIso();
       if (nextCount === 0) {

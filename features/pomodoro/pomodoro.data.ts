@@ -10,6 +10,7 @@ import type * as SQLite from 'expo-sqlite';
 import { PomodoroSession } from '@/core/db/types';
 import type { LinkedActionEffectAdapterResult } from '@/core/linked-actions/linkedActions.types';
 import { linkedActionsEngine } from '@/core/linked-actions/linkedActions.engine';
+import { persistLinkedActionEventIfRuleMatchesInTransaction } from '@/core/linked-actions/linkedActions.data';
 import { emitSectionRefresh } from '@/core/notifications/sectionRefreshBus';
 import { createId } from '@/lib/id';
 import { getUtcIsoRangeForLocalDateKeys, nowIso, toDateKey } from '@/lib/time';
@@ -97,6 +98,7 @@ async function insertPomodoroSessionRecord(input: {
     sessionType: PomodoroSession['session_type'];
     inserted: boolean;
   };
+  let persistedEventId: string | null = null;
   const outcome = await runBackupMutation<Outcome>({
     db,
     mutate: async (transactionDb, enqueue) => {
@@ -156,6 +158,25 @@ async function insertPomodoroSessionRecord(input: {
         updatedAt: createdAt,
         operation: 'create',
       });
+      const focusMinutes = Math.max(1, Math.round(input.durationSeconds / 60));
+      if (input.type === 'focus' && input.originKind !== 'linked_action') {
+        persistedEventId = await persistLinkedActionEventIfRuleMatchesInTransaction(transactionDb, {
+          feature: 'pomodoro',
+          entityType: 'pomodoro_timer',
+          entityId: input.meta?.linkedHabitId ?? input.meta?.linkedTodoId ?? 'focus_timer',
+          triggerType: 'pomodoro.focus_completed',
+          sourceRecordId: input.id,
+          sourceDateKey: toDateKey(new Date(input.endedAtIso)),
+          occurredAt: input.endedAtIso,
+          label: `Focus (${focusMinutes} min)`,
+          payload: {
+            focusMinutes,
+            durationSeconds: input.durationSeconds,
+            linkedHabitId: input.meta?.linkedHabitId ?? null,
+            linkedTodoId: input.meta?.linkedTodoId ?? null,
+          },
+        });
+      }
       // First local-only content durably claims the dataset for the current
       // anonymous owner so later synced work can never become ownerless
       // (handled by runBackupMutation's owner-claiming transaction).
@@ -176,6 +197,7 @@ async function insertPomodoroSessionRecord(input: {
       try {
         const focusMinutes = Math.max(1, Math.round(input.durationSeconds / 60));
         await linkedActionsEngine.processSourceAction({
+          ...(persistedEventId ? { eventId: persistedEventId } : {}),
           feature: 'pomodoro',
           entityType: 'pomodoro_timer',
           entityId: input.meta?.linkedHabitId ?? input.meta?.linkedTodoId ?? 'focus_timer',

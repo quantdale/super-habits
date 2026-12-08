@@ -492,6 +492,71 @@ export async function insertLinkedActionEventInTransaction(
 }
 
 /**
+ * Atomically persist a `linked_action_events` row inside the caller's source
+ * write transaction ONLY when at least one active rule matches (preserving the
+ * RA-HAB-03 zero-event guard while ensuring crash recovery via
+ * `recoverPendingLinkedActions` never drops the linked effect).
+ */
+export async function persistLinkedActionEventIfRuleMatchesInTransaction(
+  transactionDb: SQLite.SQLiteDatabase,
+  input: {
+    feature: LinkedActionFeature;
+    entityType: LinkedActionSourceEntityType;
+    entityId: string | null;
+    triggerType: LinkedActionTriggerType;
+    sourceRecordId: string | null;
+    sourceDateKey: string | null;
+    occurredAt: string;
+    label: string | null;
+    payload?: Record<string, unknown>;
+  },
+): Promise<string | null> {
+  const match = await transactionDb.getFirstAsync<{ id: string }>(
+    `SELECT id
+     FROM linked_action_rules
+     WHERE deleted_at IS NULL
+       AND status = 'active'
+       AND source_feature = ?
+       AND source_entity_type = ?
+       AND trigger_type = ?
+       AND (source_entity_id IS NULL OR source_entity_id = ?)
+     LIMIT 1`,
+    [input.feature, input.entityType, input.triggerType, input.entityId ?? ''],
+  );
+  if (!match) return null;
+
+  const eventId = createId('levt');
+  const chainId = createId('lchain');
+  const recordedAt = nowIso();
+  const event: LinkedActionEventRecord = {
+    eventId,
+    feature: input.feature,
+    entityType: input.entityType,
+    entityId: input.entityId,
+    triggerType: input.triggerType,
+    sourceRecordId: input.sourceRecordId,
+    sourceDateKey: input.sourceDateKey,
+    occurredAt: input.occurredAt,
+    recordedAt,
+    label: input.label,
+    payload: input.payload ?? {},
+    origin: {
+      originKind: 'user',
+      originRuleId: null,
+      originEventId: null,
+    },
+    chain: {
+      chainId,
+      rootEventId: eventId,
+      parentEventId: null,
+      depth: 0,
+    },
+  };
+  await insertLinkedActionEventInTransaction(transactionDb, event, recordedAt);
+  return eventId;
+}
+
+/**
  * List durable linked-action events still awaiting dispatch for startup
  * recovery: created inside the lookback window and still owing work to at
  * least one rule.
@@ -650,8 +715,14 @@ export async function getAppliedHabitIncrementExecution(
   sourceEntityId: string,
   triggerType: LinkedActionTriggerType,
   sourceDateKey: string,
+  sourceRecordId?: string | null,
 ): Promise<LinkedActionExecutionRecord | null> {
   const db = await getDatabase();
+  const scopeByRecord =
+    Boolean(sourceRecordId) &&
+    (triggerType === 'pomodoro.focus_completed' ||
+      triggerType === 'workout.completed' ||
+      triggerType === 'calorie.entry_logged');
   const row = await db.getFirstAsync<LinkedActionExecutionRow>(
     `SELECT e.*
      FROM linked_action_executions e
@@ -665,9 +736,20 @@ export async function getAppliedHabitIncrementExecution(
        AND ev.source_entity_id = ?
        AND ev.trigger_type = ?
        AND ev.source_date_key = ?
+       ${scopeByRecord ? 'AND ev.source_record_id = ?' : ''}
      ORDER BY e.created_at DESC
      LIMIT 1`,
-    [ruleId, sourceFeature, sourceEntityType, sourceEntityId, triggerType, sourceDateKey],
+    scopeByRecord
+      ? [
+          ruleId,
+          sourceFeature,
+          sourceEntityType,
+          sourceEntityId,
+          triggerType,
+          sourceDateKey,
+          sourceRecordId!,
+        ]
+      : [ruleId, sourceFeature, sourceEntityType, sourceEntityId, triggerType, sourceDateKey],
   );
   return row ? normalizeLinkedActionExecutionRow(row) : null;
 }

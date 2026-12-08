@@ -2,7 +2,7 @@ import { Component, Fragment, type ErrorInfo, type ReactNode } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { Text } from '@/core/ui/Text';
 import { exportPortableBackup } from '@/core/portable/portableExport';
-import { savePortableFileOnWeb } from '@/core/portable/portableFileIo';
+import { savePortableFileNative, savePortableFileOnWeb } from '@/core/portable/portableFileIo';
 import { size, spacing } from '@/core/theme/designTokens';
 import {
   SECTION_CRASH_BODY_TEXT,
@@ -128,9 +128,11 @@ export class SectionErrorBoundary extends Component<
         if (Platform.OS === 'web') {
           savePortableFileOnWeb(result.fileName, result.json);
           this.setState({ exporting: false, exportStatus: `Exported ${result.fileName}` });
-        } else {
-          this.setState({ exporting: false, exportStatus: `Backup prepared (${result.fileName})` });
+          return;
         }
+        return savePortableFileNative(result.fileName, result.json).then(() => {
+          this.setState({ exporting: false, exportStatus: `Exported ${result.fileName}` });
+        });
       })
       .catch((err: unknown) => {
         this.setState({
