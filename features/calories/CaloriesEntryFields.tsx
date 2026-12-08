@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
+import { SECTION_HUES } from '@/constants/sectionColors';
 import { Text } from '@/core/ui/Text';
 import { useAppTheme } from '@/core/providers/themeContext';
+import { NumberStepperField } from '@/core/ui/NumberStepperField';
 import { PillChip } from '@/core/ui/PillChip';
 import { TextField } from '@/core/ui/TextField';
 import { ValidationError } from '@/core/ui/ValidationError';
@@ -57,7 +59,8 @@ export function CaloriesEntryFields({
   footer,
 }: CaloriesEntryFieldsProps) {
   const { tokens } = useAppTheme();
-  const macroKeyboard = allowFractionalMacros ? 'numeric' : 'number-pad';
+  const berryBright = SECTION_HUES.calories.bright;
+  const berryLip = SECTION_HUES.calories.lip;
 
   return (
     <>
@@ -70,45 +73,68 @@ export function CaloriesEntryFields({
         placeholder="Greek yogurt"
       />
       <View className="flex-row flex-wrap gap-2">
-        <View className="min-w-[140px] grow basis-[22%]">
-          <TextField
-            label="Protein (g)"
-            nativeID={`${fieldIdPrefix}-protein`}
-            accessibilityLabel={`Calories ${fieldIdPrefix === 'cal-edit' ? 'edit' : 'entry'} protein`}
+        <View className="min-w-[160px] grow basis-[45%]">
+          <NumberStepperField
+            label="Protein"
+            inputAccessibilityLabel={`Calories ${fieldIdPrefix === 'cal-edit' ? 'edit' : 'entry'} protein`}
             value={protein}
-            onChangeText={onProteinChange}
-            keyboardType={macroKeyboard}
-          />
-        </View>
-        <View className="min-w-[140px] grow basis-[22%]">
-          <TextField
-            label="Carbs (g)"
-            nativeID={`${fieldIdPrefix}-carbs`}
-            accessibilityLabel={`Calories ${fieldIdPrefix === 'cal-edit' ? 'edit' : 'entry'} carbs`}
-            value={carbs}
-            onChangeText={onCarbsChange}
-            keyboardType={macroKeyboard}
-          />
-        </View>
-        <View className="min-w-[140px] grow basis-[22%]">
-          <TextField
-            label="Fats (g)"
-            nativeID={`${fieldIdPrefix}-fat`}
-            accessibilityLabel={`Calories ${fieldIdPrefix === 'cal-edit' ? 'edit' : 'entry'} fat`}
-            value={fats}
-            onChangeText={onFatsChange}
-            keyboardType={macroKeyboard}
-          />
-        </View>
-        <View className="min-w-[140px] grow basis-[22%]">
-          <TextField
-            label="Fiber (g)"
-            nativeID={`${fieldIdPrefix}-fiber`}
-            accessibilityLabel={`Calories ${fieldIdPrefix === 'cal-edit' ? 'edit' : 'entry'} fiber`}
-            value={fiber}
-            onChangeText={onFiberChange}
-            keyboardType={macroKeyboard}
+            onChange={onProteinChange}
+            min={0}
+            max={999}
+            step={5}
+            allowDecimal={allowFractionalMacros}
+            unit="g"
             placeholder="0"
+            accentColor={berryBright}
+            lipColor={berryLip}
+          />
+        </View>
+        <View className="min-w-[160px] grow basis-[45%]">
+          <NumberStepperField
+            label="Carbs"
+            inputAccessibilityLabel={`Calories ${fieldIdPrefix === 'cal-edit' ? 'edit' : 'entry'} carbs`}
+            value={carbs}
+            onChange={onCarbsChange}
+            min={0}
+            max={999}
+            step={5}
+            allowDecimal={allowFractionalMacros}
+            unit="g"
+            placeholder="0"
+            accentColor={berryBright}
+            lipColor={berryLip}
+          />
+        </View>
+        <View className="min-w-[160px] grow basis-[45%]">
+          <NumberStepperField
+            label="Fats"
+            inputAccessibilityLabel={`Calories ${fieldIdPrefix === 'cal-edit' ? 'edit' : 'entry'} fat`}
+            value={fats}
+            onChange={onFatsChange}
+            min={0}
+            max={999}
+            step={5}
+            allowDecimal={allowFractionalMacros}
+            unit="g"
+            placeholder="0"
+            accentColor={berryBright}
+            lipColor={berryLip}
+          />
+        </View>
+        <View className="min-w-[160px] grow basis-[45%]">
+          <NumberStepperField
+            label="Fiber"
+            inputAccessibilityLabel={`Calories ${fieldIdPrefix === 'cal-edit' ? 'edit' : 'entry'} fiber`}
+            value={fiber}
+            onChange={onFiberChange}
+            min={0}
+            max={999}
+            step={1}
+            allowDecimal={allowFractionalMacros}
+            unit="g"
+            placeholder="0"
+            accentColor={berryBright}
+            lipColor={berryLip}
           />
         </View>
       </View>

@@ -945,7 +945,9 @@ export function RoutineDetailModal({
                                   }
                                   onCommit={(value) =>
                                     void queuedUpdateSetPrescription(set.id, {
-                                      targetDistance: value ? Number(value) : null,
+                                      targetDistance: parseNumericInput(value, {
+                                        allowDecimal: true,
+                                      }),
                                     }).then(refresh)
                                   }
                                   placeholder="Distance"
@@ -960,7 +962,7 @@ export function RoutineDetailModal({
                                   }
                                   onCommit={(value) =>
                                     void queuedUpdateSetPrescription(set.id, {
-                                      targetPace: value ? Number(value) : null,
+                                      targetPace: parseNumericInput(value, { allowDecimal: true }),
                                     }).then(refresh)
                                   }
                                   placeholder="Pace / speed"
@@ -975,7 +977,7 @@ export function RoutineDetailModal({
                               initialValue={set.target_load == null ? '' : String(set.target_load)}
                               onCommit={(value) =>
                                 void queuedUpdateSetPrescription(set.id, {
-                                  targetLoad: value ? Number(value) : null,
+                                  targetLoad: parseNumericInput(value, { allowDecimal: true }),
                                 }).then(refresh)
                               }
                               placeholder={

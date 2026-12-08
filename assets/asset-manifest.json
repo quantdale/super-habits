@@ -1,0 +1,382 @@
+{
+  "schemaVersion": 1,
+  "generator": "antigravity-image-generator (gemini-3.1-flash-image)",
+  "license": "original-generated",
+  "sizeTargetBytes": 40960,
+  "generationBudgetCeiling": 60,
+  "totalGenerationsUsed": 10,
+  "generatedCount": 10,
+  "deferredCount": 34,
+  "illustrations": [
+    {
+      "id": "today-ready",
+      "kind": "decorative_illustration",
+      "status": "generated",
+      "license": "original-generated",
+      "visualReviewed": true,
+      "publicPath": "/media/illustrations/today-ready.webp",
+      "width": 384,
+      "height": 384,
+      "bytes": 5194,
+      "withinTarget40Kb": true,
+      "sizeExceptionReason": null
+    },
+    {
+      "id": "todo-clear",
+      "kind": "decorative_illustration",
+      "status": "generated",
+      "license": "original-generated",
+      "visualReviewed": true,
+      "publicPath": "/media/illustrations/todo-clear.webp",
+      "width": 384,
+      "height": 384,
+      "bytes": 6788,
+      "withinTarget40Kb": true,
+      "sizeExceptionReason": null
+    },
+    {
+      "id": "habit-streak",
+      "kind": "decorative_illustration",
+      "status": "generated",
+      "license": "original-generated",
+      "visualReviewed": true,
+      "publicPath": "/media/illustrations/habit-streak.webp",
+      "width": 384,
+      "height": 384,
+      "bytes": 5966,
+      "withinTarget40Kb": true,
+      "sizeExceptionReason": null
+    },
+    {
+      "id": "focus-calm",
+      "kind": "decorative_illustration",
+      "status": "generated",
+      "license": "original-generated",
+      "visualReviewed": true,
+      "publicPath": "/media/illustrations/focus-calm.webp",
+      "width": 384,
+      "height": 384,
+      "bytes": 8516,
+      "withinTarget40Kb": true,
+      "sizeExceptionReason": null
+    },
+    {
+      "id": "workout-empty",
+      "kind": "decorative_illustration",
+      "status": "generated",
+      "license": "original-generated",
+      "visualReviewed": true,
+      "publicPath": "/media/illustrations/workout-empty.webp",
+      "width": 384,
+      "height": 384,
+      "bytes": 7960,
+      "withinTarget40Kb": true,
+      "sizeExceptionReason": null
+    },
+    {
+      "id": "nutrition-bowl",
+      "kind": "decorative_illustration",
+      "status": "generated",
+      "license": "original-generated",
+      "visualReviewed": true,
+      "publicPath": "/media/illustrations/nutrition-bowl.webp",
+      "width": 384,
+      "height": 384,
+      "bytes": 17548,
+      "withinTarget40Kb": true,
+      "sizeExceptionReason": null
+    },
+    {
+      "id": "streak-flame",
+      "kind": "decorative_illustration",
+      "status": "generated",
+      "license": "original-generated",
+      "visualReviewed": true,
+      "publicPath": "/media/illustrations/streak-flame.webp",
+      "width": 384,
+      "height": 384,
+      "bytes": 9156,
+      "withinTarget40Kb": true,
+      "sizeExceptionReason": null
+    },
+    {
+      "id": "level-up",
+      "kind": "decorative_illustration",
+      "status": "generated",
+      "license": "original-generated",
+      "visualReviewed": true,
+      "publicPath": "/media/illustrations/level-up.webp",
+      "width": 384,
+      "height": 384,
+      "bytes": 8636,
+      "withinTarget40Kb": true,
+      "sizeExceptionReason": null
+    }
+  ],
+  "exercises": [
+    {
+      "id": "builtin_barbell_bench_press",
+      "kind": "exercise_diagram",
+      "status": "deferred_upstream_503",
+      "publicPath": null,
+      "reason": "Upstream gemini-3.1-flash-image HTTP 503 capacity outage; honest technique cues fallback active; scheduled for backfill before M5."
+    },
+    {
+      "id": "builtin_dumbbell_bench_press",
+      "kind": "exercise_diagram",
+      "status": "deferred_upstream_503",
+      "publicPath": null,
+      "reason": "Upstream gemini-3.1-flash-image HTTP 503 capacity outage; honest technique cues fallback active; scheduled for backfill before M5."
+    },
+    {
+      "id": "builtin_push_up",
+      "kind": "exercise_diagram",
+      "status": "generated",
+      "license": "original-generated",
+      "anatomyReviewed": true,
+      "publicPath": "/media/exercises/builtin_push_up.webp",
+      "width": 512,
+      "height": 384,
+      "bytes": 6820,
+      "withinTarget40Kb": true,
+      "sizeExceptionReason": null
+    },
+    {
+      "id": "builtin_barbell_row",
+      "kind": "exercise_diagram",
+      "status": "deferred_upstream_503",
+      "publicPath": null,
+      "reason": "Upstream gemini-3.1-flash-image HTTP 503 capacity outage; honest technique cues fallback active; scheduled for backfill before M5."
+    },
+    {
+      "id": "builtin_lat_pulldown",
+      "kind": "exercise_diagram",
+      "status": "deferred_upstream_503",
+      "publicPath": null,
+      "reason": "Upstream gemini-3.1-flash-image HTTP 503 capacity outage; honest technique cues fallback active; scheduled for backfill before M5."
+    },
+    {
+      "id": "builtin_pull_up",
+      "kind": "exercise_diagram",
+      "status": "deferred_upstream_503",
+      "publicPath": null,
+      "reason": "Upstream gemini-3.1-flash-image HTTP 503 capacity outage; honest technique cues fallback active; scheduled for backfill before M5."
+    },
+    {
+      "id": "builtin_single_arm_dumbbell_row",
+      "kind": "exercise_diagram",
+      "status": "deferred_upstream_503",
+      "publicPath": null,
+      "reason": "Upstream gemini-3.1-flash-image HTTP 503 capacity outage; honest technique cues fallback active; scheduled for backfill before M5."
+    },
+    {
+      "id": "builtin_overhead_press",
+      "kind": "exercise_diagram",
+      "status": "deferred_upstream_503",
+      "publicPath": null,
+      "reason": "Upstream gemini-3.1-flash-image HTTP 503 capacity outage; honest technique cues fallback active; scheduled for backfill before M5."
+    },
+    {
+      "id": "builtin_dumbbell_shoulder_press",
+      "kind": "exercise_diagram",
+      "status": "deferred_upstream_503",
+      "publicPath": null,
+      "reason": "Upstream gemini-3.1-flash-image HTTP 503 capacity outage; honest technique cues fallback active; scheduled for backfill before M5."
+    },
+    {
+      "id": "builtin_lateral_raise",
+      "kind": "exercise_diagram",
+      "status": "deferred_upstream_503",
+      "publicPath": null,
+      "reason": "Upstream gemini-3.1-flash-image HTTP 503 capacity outage; honest technique cues fallback active; scheduled for backfill before M5."
+    },
+    {
+      "id": "builtin_face_pull",
+      "kind": "exercise_diagram",
+      "status": "deferred_upstream_503",
+      "publicPath": null,
+      "reason": "Upstream gemini-3.1-flash-image HTTP 503 capacity outage; honest technique cues fallback active; scheduled for backfill before M5."
+    },
+    {
+      "id": "builtin_barbell_curl",
+      "kind": "exercise_diagram",
+      "status": "deferred_upstream_503",
+      "publicPath": null,
+      "reason": "Upstream gemini-3.1-flash-image HTTP 503 capacity outage; honest technique cues fallback active; scheduled for backfill before M5."
+    },
+    {
+      "id": "builtin_dumbbell_curl",
+      "kind": "exercise_diagram",
+      "status": "deferred_upstream_503",
+      "publicPath": null,
+      "reason": "Upstream gemini-3.1-flash-image HTTP 503 capacity outage; honest technique cues fallback active; scheduled for backfill before M5."
+    },
+    {
+      "id": "builtin_hammer_curl",
+      "kind": "exercise_diagram",
+      "status": "deferred_upstream_503",
+      "publicPath": null,
+      "reason": "Upstream gemini-3.1-flash-image HTTP 503 capacity outage; honest technique cues fallback active; scheduled for backfill before M5."
+    },
+    {
+      "id": "builtin_triceps_pushdown",
+      "kind": "exercise_diagram",
+      "status": "deferred_upstream_503",
+      "publicPath": null,
+      "reason": "Upstream gemini-3.1-flash-image HTTP 503 capacity outage; honest technique cues fallback active; scheduled for backfill before M5."
+    },
+    {
+      "id": "builtin_dips",
+      "kind": "exercise_diagram",
+      "status": "deferred_upstream_503",
+      "publicPath": null,
+      "reason": "Upstream gemini-3.1-flash-image HTTP 503 capacity outage; honest technique cues fallback active; scheduled for backfill before M5."
+    },
+    {
+      "id": "builtin_back_squat",
+      "kind": "exercise_diagram",
+      "status": "generated",
+      "license": "original-generated",
+      "anatomyReviewed": true,
+      "publicPath": "/media/exercises/builtin_back_squat.webp",
+      "width": 512,
+      "height": 384,
+      "bytes": 16160,
+      "withinTarget40Kb": true,
+      "sizeExceptionReason": null
+    },
+    {
+      "id": "builtin_front_squat",
+      "kind": "exercise_diagram",
+      "status": "deferred_upstream_503",
+      "publicPath": null,
+      "reason": "Upstream gemini-3.1-flash-image HTTP 503 capacity outage; honest technique cues fallback active; scheduled for backfill before M5."
+    },
+    {
+      "id": "builtin_leg_press",
+      "kind": "exercise_diagram",
+      "status": "deferred_upstream_503",
+      "publicPath": null,
+      "reason": "Upstream gemini-3.1-flash-image HTTP 503 capacity outage; honest technique cues fallback active; scheduled for backfill before M5."
+    },
+    {
+      "id": "builtin_walking_lunge",
+      "kind": "exercise_diagram",
+      "status": "deferred_upstream_503",
+      "publicPath": null,
+      "reason": "Upstream gemini-3.1-flash-image HTTP 503 capacity outage; honest technique cues fallback active; scheduled for backfill before M5."
+    },
+    {
+      "id": "builtin_bulgarian_split_squat",
+      "kind": "exercise_diagram",
+      "status": "deferred_upstream_503",
+      "publicPath": null,
+      "reason": "Upstream gemini-3.1-flash-image HTTP 503 capacity outage; honest technique cues fallback active; scheduled for backfill before M5."
+    },
+    {
+      "id": "builtin_romanian_deadlift",
+      "kind": "exercise_diagram",
+      "status": "deferred_upstream_503",
+      "publicPath": null,
+      "reason": "Upstream gemini-3.1-flash-image HTTP 503 capacity outage; honest technique cues fallback active; scheduled for backfill before M5."
+    },
+    {
+      "id": "builtin_lying_leg_curl",
+      "kind": "exercise_diagram",
+      "status": "deferred_upstream_503",
+      "publicPath": null,
+      "reason": "Upstream gemini-3.1-flash-image HTTP 503 capacity outage; honest technique cues fallback active; scheduled for backfill before M5."
+    },
+    {
+      "id": "builtin_hip_thrust",
+      "kind": "exercise_diagram",
+      "status": "deferred_upstream_503",
+      "publicPath": null,
+      "reason": "Upstream gemini-3.1-flash-image HTTP 503 capacity outage; honest technique cues fallback active; scheduled for backfill before M5."
+    },
+    {
+      "id": "builtin_glute_bridge",
+      "kind": "exercise_diagram",
+      "status": "deferred_upstream_503",
+      "publicPath": null,
+      "reason": "Upstream gemini-3.1-flash-image HTTP 503 capacity outage; honest technique cues fallback active; scheduled for backfill before M5."
+    },
+    {
+      "id": "builtin_calf_raise",
+      "kind": "exercise_diagram",
+      "status": "deferred_upstream_503",
+      "publicPath": null,
+      "reason": "Upstream gemini-3.1-flash-image HTTP 503 capacity outage; honest technique cues fallback active; scheduled for backfill before M5."
+    },
+    {
+      "id": "builtin_plank",
+      "kind": "exercise_diagram",
+      "status": "deferred_upstream_503",
+      "publicPath": null,
+      "reason": "Upstream gemini-3.1-flash-image HTTP 503 capacity outage; honest technique cues fallback active; scheduled for backfill before M5."
+    },
+    {
+      "id": "builtin_side_plank",
+      "kind": "exercise_diagram",
+      "status": "deferred_upstream_503",
+      "publicPath": null,
+      "reason": "Upstream gemini-3.1-flash-image HTTP 503 capacity outage; honest technique cues fallback active; scheduled for backfill before M5."
+    },
+    {
+      "id": "builtin_dead_bug",
+      "kind": "exercise_diagram",
+      "status": "deferred_upstream_503",
+      "publicPath": null,
+      "reason": "Upstream gemini-3.1-flash-image HTTP 503 capacity outage; honest technique cues fallback active; scheduled for backfill before M5."
+    },
+    {
+      "id": "builtin_hanging_knee_raise",
+      "kind": "exercise_diagram",
+      "status": "deferred_upstream_503",
+      "publicPath": null,
+      "reason": "Upstream gemini-3.1-flash-image HTTP 503 capacity outage; honest technique cues fallback active; scheduled for backfill before M5."
+    },
+    {
+      "id": "builtin_burpee",
+      "kind": "exercise_diagram",
+      "status": "deferred_upstream_503",
+      "publicPath": null,
+      "reason": "Upstream gemini-3.1-flash-image HTTP 503 capacity outage; honest technique cues fallback active; scheduled for backfill before M5."
+    },
+    {
+      "id": "builtin_mountain_climber",
+      "kind": "exercise_diagram",
+      "status": "deferred_upstream_503",
+      "publicPath": null,
+      "reason": "Upstream gemini-3.1-flash-image HTTP 503 capacity outage; honest technique cues fallback active; scheduled for backfill before M5."
+    },
+    {
+      "id": "builtin_treadmill_run",
+      "kind": "exercise_diagram",
+      "status": "deferred_upstream_503",
+      "publicPath": null,
+      "reason": "Upstream gemini-3.1-flash-image HTTP 503 capacity outage; honest technique cues fallback active; scheduled for backfill before M5."
+    },
+    {
+      "id": "builtin_stationary_bike",
+      "kind": "exercise_diagram",
+      "status": "deferred_upstream_503",
+      "publicPath": null,
+      "reason": "Upstream gemini-3.1-flash-image HTTP 503 capacity outage; honest technique cues fallback active; scheduled for backfill before M5."
+    },
+    {
+      "id": "builtin_rowing_machine",
+      "kind": "exercise_diagram",
+      "status": "deferred_upstream_503",
+      "publicPath": null,
+      "reason": "Upstream gemini-3.1-flash-image HTTP 503 capacity outage; honest technique cues fallback active; scheduled for backfill before M5."
+    },
+    {
+      "id": "builtin_kettlebell_swing",
+      "kind": "exercise_diagram",
+      "status": "deferred_upstream_503",
+      "publicPath": null,
+      "reason": "Upstream gemini-3.1-flash-image HTTP 503 capacity outage; honest technique cues fallback active; scheduled for backfill before M5."
+    }
+  ]
+}

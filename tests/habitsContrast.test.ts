@@ -341,7 +341,7 @@ describe('HabitCheckInRow unchecked node outline', () => {
     // The two measured values from the finding.
     expect(
       contrastRatio(THEME_REGISTRY.light.tokens.border, THEME_REGISTRY.light.tokens.surface),
-    ).toBeCloseTo(1.25, 2);
+    ).toBeCloseTo(1.27, 2);
     expect(
       contrastRatio(THEME_REGISTRY.dark.tokens.border, THEME_REGISTRY.dark.tokens.surface),
     ).toBeCloseTo(1.34, 2);

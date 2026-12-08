@@ -19,7 +19,7 @@ export function SettingsAboutSection() {
 
   const handleCopyDiagnostics = async () => {
     const summary = [
-      `SuperHabits v${appVersion}`,
+      `Super Habits v${appVersion}`,
       `Platform: ${Platform.OS}`,
       'Storage: Local-only SQLite (on-device)',
       'Telemetry: Disabled (no analytics or crash telemetry)',
@@ -54,7 +54,7 @@ export function SettingsAboutSection() {
         <SettingsRow
           first
           label="Version"
-          value={`SuperHabits ${appVersion}`}
+          value={`Super Habits ${appVersion}`}
           statusLabel="Local-first"
           statusTone="accent"
           accentColor={tokens.textMuted}

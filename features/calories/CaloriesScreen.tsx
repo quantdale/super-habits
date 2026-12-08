@@ -841,7 +841,7 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
               second overline repeating it. The remaining-kcal number is the
               hero card's `metric` headline right below, so the daily fact still
               renders exactly once (W10 duplicate-UI contract). */}
-          <PageHeader title="Calories" />
+          <PageHeader title="Nutrition" />
           <View className="mt-4">
             <ViewModeSwitch
               value={viewMode}

@@ -121,7 +121,7 @@ describe('stored schema version integrity', () => {
         try {
           expect(
             await db.getFirstAsync("SELECT value FROM app_meta WHERE key = 'db_schema_version'"),
-          ).toEqual({ value: '27' });
+          ).toEqual({ value: '28' });
           expect(await db.getFirstAsync('SELECT COUNT(*) AS count FROM todos')).toEqual({
             count: 0,
           });
@@ -138,7 +138,7 @@ describe('stored schema version integrity', () => {
       try {
         expect(
           await db.getFirstAsync("SELECT value FROM app_meta WHERE key = 'db_schema_version'"),
-        ).toEqual({ value: '27' });
+        ).toEqual({ value: '28' });
         expect(await db.getFirstAsync('SELECT sort_order FROM todos')).toEqual({ sort_order: 987 });
       } finally {
         await db.closeAsync();

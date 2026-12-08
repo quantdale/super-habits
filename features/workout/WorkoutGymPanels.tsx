@@ -203,6 +203,71 @@ export function WorkoutProgressCard({
                     : ''}
                 </Text>
               ) : null}
+              {selectedHistory && selectedHistory.points.length > 1
+                ? (() => {
+                    const recentPoints = selectedHistory.points.slice(-8);
+                    const pointValues = recentPoints.map((pt) =>
+                      pt.bestEstimated1RM > 0
+                        ? pt.bestEstimated1RM
+                        : pt.measurableVolume > 0
+                          ? pt.measurableVolume
+                          : pt.bestTimedDurationSeconds > 0
+                            ? pt.bestTimedDurationSeconds
+                            : pt.bestCardioDistance > 0
+                              ? pt.bestCardioDistance
+                              : pt.performedSets,
+                    );
+                    const metricLabel = recentPoints.some((pt) => pt.bestEstimated1RM > 0)
+                      ? 'Est. 1RM trend'
+                      : recentPoints.some((pt) => pt.measurableVolume > 0)
+                        ? 'Session volume trend'
+                        : recentPoints.some((pt) => pt.bestTimedDurationSeconds > 0)
+                          ? 'Timed hold trend'
+                          : recentPoints.some((pt) => pt.bestCardioDistance > 0)
+                            ? 'Distance trend'
+                            : 'Performed sets trend';
+                    const maxVal = Math.max(1, ...pointValues);
+                    return (
+                      <View
+                        className="mt-3 rounded-xl border px-3 pt-2 pb-2"
+                        style={{ borderColor: tokens.border }}
+                      >
+                        <Text
+                          className="mb-2 text-[10px] font-semibold uppercase"
+                          style={{ color: tokens.textMuted }}
+                        >
+                          {metricLabel}
+                        </Text>
+                        <View className="h-20 flex-row items-end gap-2">
+                          {recentPoints.map((pt, idx) => {
+                            const val = pointValues[idx] ?? 0;
+                            const height = 14 + (val / maxVal) * 46;
+                            return (
+                              <View
+                                key={`${pt.logId}-${idx}`}
+                                className="min-w-0 flex-1 items-center justify-end"
+                              >
+                                <View
+                                  className="w-full rounded-t-md"
+                                  style={{ height, backgroundColor: `${COLOR}99` }}
+                                />
+                                <Text
+                                  className="mt-1 text-[10px]"
+                                  style={{ color: tokens.textMuted }}
+                                >
+                                  {new Date(pt.completedAt).toLocaleDateString('en', {
+                                    month: 'numeric',
+                                    day: 'numeric',
+                                  })}
+                                </Text>
+                              </View>
+                            );
+                          })}
+                        </View>
+                      </View>
+                    );
+                  })()
+                : null}
               {selectedExerciseRows.slice(0, 8).map((row) => (
                 <Text
                   key={`${row.logId}-${row.setNumber}`}

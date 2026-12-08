@@ -1023,6 +1023,41 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
             onSubmit={handleQuickAdd}
             onPersistError={handleQuickAddPersistError}
           />
+          {!selectionMode ? (
+            <View className="mb-2 flex-row flex-wrap items-center" style={{ gap: 6 }}>
+              {(
+                [
+                  { id: 'all', label: 'All' },
+                  { id: 'today', label: 'Today' },
+                  { id: 'upcoming', label: 'Upcoming' },
+                  { id: 'no_due', label: 'Inbox' },
+                  { id: 'completed', label: 'Completed' },
+                ] as const
+              ).map((tab) => {
+                const active =
+                  tab.id === 'completed'
+                    ? showCompleted
+                    : !showCompleted && (filters.dueWindow ?? 'all') === tab.id;
+                return (
+                  <PillChip
+                    key={tab.id}
+                    label={tab.label}
+                    active={active}
+                    color={todosAccent}
+                    onPress={() => {
+                      if (tab.id === 'completed') {
+                        setFilters((prev) => ({ ...prev, dueWindow: 'all' }));
+                        setShowCompleted(true);
+                      } else {
+                        setShowCompleted(false);
+                        setFilters((prev) => ({ ...prev, dueWindow: tab.id }));
+                      }
+                    }}
+                  />
+                );
+              })}
+            </View>
+          ) : null}
           {/* The empty branch supplies its own scroll region: the page-level
               scroller is pinned off (see the comment above) so the quick-add
               input node survives the transition, and this stack is tall enough

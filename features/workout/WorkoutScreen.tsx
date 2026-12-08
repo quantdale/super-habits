@@ -1,6 +1,6 @@
 import { Text } from '@/core/ui/Text';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Platform, Pressable, View, useWindowDimensions } from 'react-native';
+import { Platform, Pressable, View, useWindowDimensions } from 'react-native';
 import { layout, size, spacing } from '@/core/theme/designTokens';
 import { MaterialIcons } from '@expo/vector-icons';
 import { RectButton } from 'react-native-gesture-handler';
@@ -28,10 +28,12 @@ import {
   addRoutine,
   clearWorkoutSessionDraft,
   completeRoutine,
+  createStarterTemplatePack,
   deleteRoutine,
   getRoutineWithExercises,
   getWorkoutSessionDraft,
   getWorkoutPendingSave,
+  hasCorruptedWorkoutSessionDraft,
   prepareWorkoutSessionStart,
   clearWorkoutPendingSave,
   getLastPerformedByRoutine,
@@ -111,6 +113,7 @@ import { useGamification } from '@/features/gamification/gamificationContext';
 import { validateRoutineName } from '@/lib/validation';
 import { createSubmitGuard } from '@/lib/submitGuard';
 import { BodyWeightCard, WorkoutProgressCard, WorkoutTotalsCard } from './WorkoutGymPanels';
+import { STARTER_WORKOUT_TEMPLATES, type StarterTemplatePack } from './starterTemplates';
 import { BUILT_IN_EXERCISES } from './exerciseCatalog';
 import { workoutWriteFailureCopy } from './workoutWriteFailure';
 
@@ -476,7 +479,9 @@ export function WorkoutScreen({ isActive }: { isActive: boolean }) {
   });
   const heroInk = heroVisual.ink;
   const heroMutedInk = heroVisual.muttedInk;
-  const { confirm, confirmationDialog } = useConfirmationDialog();
+  const { confirm, alert, confirmationDialog } = useConfirmationDialog();
+  const [corruptedDraft, setCorruptedDraft] = useState(false);
+  const [creatingTemplateId, setCreatingTemplateId] = useState<string | null>(null);
   const { begin: beginRefresh } = useGuardedAsyncRefresh();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -591,6 +596,7 @@ export function WorkoutScreen({ isActive }: { isActive: boolean }) {
       totals,
       lastPerformedMap,
       sessionDraft,
+      draftCorrupted,
       pendingSaveState,
       resolved,
       plan,
@@ -605,7 +611,8 @@ export function WorkoutScreen({ isActive }: { isActive: boolean }) {
       listWorkoutLogsForRange(startKey, todayKey),
       listSessionTotalsForRange(toDateKey(volumeStart), todayKey),
       getLastPerformedByRoutine(),
-      getWorkoutSessionDraft(),
+      getWorkoutSessionDraft().catch(() => null),
+      hasCorruptedWorkoutSessionDraft(),
       getWorkoutPendingSave(),
       resolveWorkoutScheduleForDate(todayKey),
       listWeeklyPlan(),
@@ -626,6 +633,7 @@ export function WorkoutScreen({ isActive }: { isActive: boolean }) {
     setWeeklyVolume(buildVolumePerWeek(totals, 8));
     setLastPerformed(lastPerformedMap);
     setDraft(sessionDraft);
+    setCorruptedDraft(draftCorrupted);
     setPendingSave(pendingSaveState);
     setTodaySchedule(resolved);
     setWeeklyPlan(plan);
@@ -737,10 +745,11 @@ export function WorkoutScreen({ isActive }: { isActive: boolean }) {
       try {
         admission = await prepareWorkoutSessionStart(routineId);
       } catch {
-        Alert.alert(
-          'Could not check finished workouts',
-          'Your saved recovery state could not be checked. Try starting again when it can be read; the existing workout has been kept.',
-        );
+        void alert({
+          title: 'Could not check finished workouts',
+          message:
+            'Your saved recovery state could not be checked. Try starting again when it can be read; the existing workout has been kept.',
+        });
         return;
       }
       const durablePending = admission.status === 'pending' ? admission.pending : null;
@@ -772,12 +781,15 @@ export function WorkoutScreen({ isActive }: { isActive: boolean }) {
         return;
       }
       if (admission.status !== 'ready') {
-        Alert.alert('No exercises', 'Add exercises to this routine before starting.');
+        void alert({
+          title: 'No exercises',
+          message: 'Add exercises to this routine before starting.',
+        });
         return;
       }
       setCurrentView({ type: 'session', routine: admission.routine });
     },
-    [pendingSave, confirm],
+    [pendingSave, confirm, alert],
   );
 
   const handleResumeDraft = useCallback(
@@ -787,10 +799,13 @@ export function WorkoutScreen({ isActive }: { isActive: boolean }) {
       try {
         full = getDraftWorkoutRoutine(state);
       } catch (error) {
-        Alert.alert(
-          'Workout recovery unavailable',
-          error instanceof Error ? error.message : 'Your entered values have been kept. Try again.',
-        );
+        void alert({
+          title: 'Workout recovery unavailable',
+          message:
+            error instanceof Error
+              ? error.message
+              : 'Your entered values have been kept. Try again.',
+        });
         return;
       }
       const startedAtMs = Date.parse(state.startedAtIso);
@@ -833,7 +848,7 @@ export function WorkoutScreen({ isActive }: { isActive: boolean }) {
         },
       });
     },
-    [draft],
+    [alert, draft],
   );
 
   useEffect(() => {
@@ -866,10 +881,13 @@ export function WorkoutScreen({ isActive }: { isActive: boolean }) {
         }
         full = getPendingWorkoutRoutine(state);
       } catch (error) {
-        Alert.alert(
-          'Workout recovery unavailable',
-          error instanceof Error ? error.message : 'Your entered values have been kept. Try again.',
-        );
+        void alert({
+          title: 'Workout recovery unavailable',
+          message:
+            error instanceof Error
+              ? error.message
+              : 'Your entered values have been kept. Try again.',
+        });
         return;
       }
       const dispositions: Record<number, PhaseDisposition> = {};
@@ -914,7 +932,7 @@ export function WorkoutScreen({ isActive }: { isActive: boolean }) {
         },
       });
     },
-    [pendingSave, refresh],
+    [alert, pendingSave, refresh],
   );
 
   // `startRoutineById` is declared before `handleRetryPendingSave`; the handler is
@@ -1549,7 +1567,10 @@ export function WorkoutScreen({ isActive }: { isActive: boolean }) {
             const fromDateKey = toDateKey(new Date());
             const routineId = todaySchedule?.routineId ?? todayRoutine?.id;
             if (!routineId || !isValidDateKey(rescheduleDateInput)) {
-              Alert.alert('Enter a date', 'Use a valid date as YYYY-MM-DD.');
+              void alert({
+                title: 'Enter a date',
+                message: 'Use a valid date as YYYY-MM-DD.',
+              });
               return;
             }
             void rescheduleWorkoutDate({
@@ -1892,6 +1913,33 @@ export function WorkoutScreen({ isActive }: { isActive: boolean }) {
           </Card>
         </ScreenSection>
 
+        {corruptedDraft ? (
+          <ScreenSection>
+            <Card accentColor={COLOR}>
+              <Text variant="titleMd" style={{ color: tokens.text }}>
+                Saved workout draft couldn&apos;t be read
+              </Text>
+              <Text variant="bodyMd" tone="muted" className="mt-1">
+                A previous in-progress session draft appears corrupted. Discard it to start fresh
+                without affecting your saved history or routines.
+              </Text>
+              <View className="mt-3 flex-row justify-end">
+                <Button
+                  label="Discard corrupted draft"
+                  variant="danger"
+                  size="sm"
+                  onPress={() => {
+                    void clearWorkoutSessionDraft().then(() => {
+                      setCorruptedDraft(false);
+                      void refresh();
+                    });
+                  }}
+                />
+              </View>
+            </Card>
+          </ScreenSection>
+        ) : null}
+
         <ScreenSection>
           <SectionLabel>Quick start</SectionLabel>
           {routines.length === 0 ? (
@@ -1899,9 +1947,38 @@ export function WorkoutScreen({ isActive }: { isActive: boolean }) {
               accentColor={COLOR}
               className="mb-0"
               title="No routines yet"
-              description="Add a routine below — every routine starts a guided session with set logging and rest."
+              description="Start with an editable starter plan or create a custom routine below."
               icon={<MaterialIcons name="fitness-center" size={26} color={colorText} />}
-            />
+            >
+              <View className="mt-2 w-full gap-2">
+                {STARTER_WORKOUT_TEMPLATES.map((pack: StarterTemplatePack) => (
+                  <Button
+                    key={pack.id}
+                    label={`Start ${pack.title}`}
+                    size="sm"
+                    variant="secondary"
+                    color={COLOR}
+                    loading={creatingTemplateId === pack.id}
+                    disabled={creatingTemplateId !== null}
+                    onPress={() => {
+                      setCreatingTemplateId(pack.id);
+                      void createStarterTemplatePack(pack)
+                        .then(() => refresh())
+                        .catch((err) => {
+                          void alert({
+                            title: 'Could not add starter plan',
+                            message:
+                              err instanceof Error
+                                ? err.message
+                                : 'Could not create starter routines. Try again.',
+                          });
+                        })
+                        .finally(() => setCreatingTemplateId(null));
+                    }}
+                  />
+                ))}
+              </View>
+            </EmptyStateCard>
           ) : (
             quickStartRows.map((row) => (
               <QuickStartRoutineRow

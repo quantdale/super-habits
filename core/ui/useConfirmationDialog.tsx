@@ -12,6 +12,15 @@ type ConfirmationOptions = {
   cancelLabel?: string;
   confirmVariant?: 'primary' | 'danger';
   color?: string;
+  /** When true, renders a single-button informational alert without Cancel (RA-WRK-08). */
+  hideCancel?: boolean;
+};
+
+export type AlertDialogOptions = {
+  title: string;
+  message: string;
+  okLabel?: string;
+  color?: string;
 };
 
 /** Topmost open dialog (confirmations overlay any sheet already open). */
@@ -48,6 +57,30 @@ export function useConfirmationDialog() {
     return new Promise<boolean>((resolve) => {
       pendingResolveRef.current = resolve;
       setPendingConfirmation(options);
+    });
+  }, []);
+
+  const alert = useCallback((options: AlertDialogOptions) => {
+    if (Platform.OS !== 'web') {
+      return new Promise<void>((resolve) => {
+        Alert.alert(options.title, options.message, [
+          {
+            text: options.okLabel ?? 'OK',
+            onPress: () => resolve(),
+          },
+        ]);
+      });
+    }
+
+    return new Promise<void>((resolve) => {
+      pendingResolveRef.current = () => resolve();
+      setPendingConfirmation({
+        title: options.title,
+        message: options.message,
+        confirmLabel: options.okLabel ?? 'OK',
+        color: options.color,
+        hideCancel: true,
+      });
     });
   }, []);
 
@@ -114,11 +147,13 @@ export function useConfirmationDialog() {
         {pendingConfirmation?.message}
       </Text>
       <View className="mt-4 flex-row flex-wrap justify-end gap-2">
-        <Button
-          label={pendingConfirmation?.cancelLabel ?? 'Cancel'}
-          variant="ghost"
-          onPress={() => resolvePendingConfirmation(false)}
-        />
+        {!pendingConfirmation?.hideCancel ? (
+          <Button
+            label={pendingConfirmation?.cancelLabel ?? 'Cancel'}
+            variant="ghost"
+            onPress={() => resolvePendingConfirmation(false)}
+          />
+        ) : null}
         <Button
           label={pendingConfirmation?.confirmLabel ?? 'Confirm'}
           variant={pendingConfirmation?.confirmVariant ?? 'primary'}
@@ -131,6 +166,7 @@ export function useConfirmationDialog() {
 
   return {
     confirm,
+    alert,
     confirmationDialog,
   };
 }

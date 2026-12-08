@@ -134,6 +134,8 @@ export async function scheduleTimerEndNotification(seconds: number, title: strin
   }
 
   return Notifications.scheduleNotificationAsync({
+    // RA-FOC-02: fixed identifier prevents duplicate OS notifications on rapid resume.
+    identifier: 'pomodoro-session-complete',
     content: { title, body },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds },
   });

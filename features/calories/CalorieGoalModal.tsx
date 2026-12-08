@@ -8,7 +8,7 @@ import { NumberStepperField } from '@/core/ui/NumberStepperField';
 import { ValidationError } from '@/core/ui/ValidationError';
 import { validateCalorieGoal } from '@/lib/validation';
 import type { CalorieGoal } from '@/features/calories/types';
-import { SECTION_COLORS } from '@/constants/sectionColors';
+import { SECTION_COLORS, SECTION_HUES } from '@/constants/sectionColors';
 
 type Props = {
   visible: boolean;
@@ -76,6 +76,10 @@ export function CalorieGoalModal({ visible, currentGoal, onSave, onClose }: Prop
         }}
         min={500}
         max={6000}
+        step={50}
+        unit="kcal"
+        accentColor={SECTION_HUES.calories.bright}
+        lipColor={SECTION_HUES.calories.lip}
       />
       <NumberStepperField
         label="Protein (g)"
@@ -86,6 +90,10 @@ export function CalorieGoalModal({ visible, currentGoal, onSave, onClose }: Prop
         }}
         min={0}
         max={999}
+        step={5}
+        unit="g"
+        accentColor={SECTION_HUES.calories.bright}
+        lipColor={SECTION_HUES.calories.lip}
       />
       <NumberStepperField
         label="Carbs (g)"
@@ -96,6 +104,10 @@ export function CalorieGoalModal({ visible, currentGoal, onSave, onClose }: Prop
         }}
         min={0}
         max={999}
+        step={5}
+        unit="g"
+        accentColor={SECTION_HUES.calories.bright}
+        lipColor={SECTION_HUES.calories.lip}
       />
       <NumberStepperField
         label="Fats (g)"
@@ -106,6 +118,10 @@ export function CalorieGoalModal({ visible, currentGoal, onSave, onClose }: Prop
         }}
         min={0}
         max={999}
+        step={5}
+        unit="g"
+        accentColor={SECTION_HUES.calories.bright}
+        lipColor={SECTION_HUES.calories.lip}
       />
       <ValidationError message={goalError} />
       <View className="gap-3 mt-6">

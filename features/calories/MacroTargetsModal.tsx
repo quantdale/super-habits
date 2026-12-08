@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useAppTheme } from '@/core/providers/themeContext';
+import { SECTION_COLORS, SECTION_HUES } from '@/constants/sectionColors';
 import { Button } from '@/core/ui/Button';
 import { Modal } from '@/core/ui/Modal';
+import { NumberStepperField } from '@/core/ui/NumberStepperField';
 import { Text } from '@/core/ui/Text';
-import { TextField } from '@/core/ui/TextField';
 import type { MacroTargets } from './calories.domain';
 
 type Props = {
@@ -96,17 +97,22 @@ export function MacroTargetsModal({ visible, currentTargets, onSave, onClose }: 
       <Text className="mb-3 text-xs" style={{ color: tokens.textMuted }}>
         Optional per-day protein/carb/fat targets for the macro bars. Informational only.
       </Text>
-      <View className="gap-3">
+      <View className="gap-1">
         {FIELDS.map(({ key, label, unit }) => (
-          <TextField
+          <NumberStepperField
             key={key}
             label={`${label} (${unit})`}
             value={values[key]}
-            onChangeText={(text) => {
+            onChange={(text) => {
               setError(null);
               setValues((current) => ({ ...current, [key]: text }));
             }}
-            unsignedInteger
+            min={0}
+            max={999}
+            step={5}
+            unit={unit}
+            accentColor={SECTION_HUES.calories.bright}
+            lipColor={SECTION_HUES.calories.lip}
           />
         ))}
       </View>
@@ -120,7 +126,12 @@ export function MacroTargetsModal({ visible, currentTargets, onSave, onClose }: 
           <Button label="Cancel" variant="ghost" disabled={saving} onPress={onClose} />
         </View>
         <View className="flex-1">
-          <Button label="Save targets" loading={saving} onPress={() => void handleSave()} />
+          <Button
+            label="Save targets"
+            color={SECTION_COLORS.calories}
+            loading={saving}
+            onPress={() => void handleSave()}
+          />
         </View>
       </View>
     </Modal>

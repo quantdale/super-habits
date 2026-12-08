@@ -107,7 +107,7 @@ export function findMissingRecurrenceIds(
   return Array.from(allRecurrenceIds).filter((id) => !coveredToday.has(id));
 }
 
-export type TodoDueWindow = 'all' | 'overdue' | 'today' | 'week' | 'later' | 'no_due';
+export type TodoDueWindow = 'all' | 'overdue' | 'today' | 'upcoming' | 'week' | 'later' | 'no_due';
 
 export type TodoSortMode = 'manual' | 'due_date' | 'priority' | 'created';
 
@@ -156,7 +156,10 @@ export function searchTodos<T extends { title: string; notes: string | null }>(
   );
 }
 
-function getDueWindowEndDate(window: Exclude<TodoDueWindow, 'all' | 'no_due'>, todayKey: string) {
+function getDueWindowEndDate(
+  window: Exclude<TodoDueWindow, 'all' | 'no_due' | 'upcoming'>,
+  todayKey: string,
+) {
   if (window === 'today') return todayKey;
   if (window === 'overdue') return todayKey;
   // 'week': the next 7 days including today.
@@ -183,6 +186,7 @@ export function filterTodos<T extends TodoLikeForQuery>(todos: T[], filters: Tod
         if (todo.due_date === null) return false;
         if (window === 'overdue' && todo.due_date >= todayKey) return false;
         if (window === 'today' && todo.due_date !== todayKey) return false;
+        if (window === 'upcoming' && todo.due_date <= todayKey) return false;
         if (window === 'week') {
           const end = getDueWindowEndDate('week', todayKey);
           if (todo.due_date < todayKey || todo.due_date > end) return false;

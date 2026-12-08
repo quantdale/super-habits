@@ -1186,6 +1186,7 @@ export type ProgressionRecommendation = {
     | 'unknown_or_skipped'
     | 'invalid_measurement'
     | 'completed_prescription'
+    | 'missed_prescription'
     | 'range_not_capped';
   explanation: string;
 };
@@ -1342,6 +1343,16 @@ export function recommendProgression(input: ProgressionInput): ProgressionRecomm
 
   const minReps = input.minReps as number;
   const maxReps = input.maxReps as number;
+  // RA-WRK-06: double progression must hold when any working set misses the
+  // rep-range floor instead of prematurely recommending an increase.
+  const allMetFloor = input.latestSets.every((set) => (set.reps ?? 0) >= minReps);
+  if (!allMetFloor) {
+    return holdRecommendation(
+      input,
+      'missed_prescription',
+      `At least one working set fell below ${minReps} reps; hold load and build to ${minReps}–${maxReps} reps.`,
+    );
+  }
   const allAtCeiling = input.latestSets.every((set) => (set.reps ?? 0) >= maxReps);
   if (!allAtCeiling) {
     const nextMin = Math.min(maxReps, minReps + 1);

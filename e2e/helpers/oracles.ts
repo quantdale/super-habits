@@ -23,7 +23,7 @@ const SECTION_HEADINGS: Record<keyof typeof TAB_LABELS, string> = {
   // The W10 Calories hero carries the section eyebrow "Calories" and the
   // remaining-kcal title; the eyebrow is the stable identity string (the
   // SYS-06 doc subtitle it replaced was deleted with the reconstruction).
-  calories: 'Calories',
+  calories: 'Nutrition',
   // The W10 six-tab model retired the Health parent from the bar; the surface
   // still exists for deep links/commands and keeps its PageHeader title.
   health: 'Health',

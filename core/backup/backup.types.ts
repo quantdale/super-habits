@@ -157,6 +157,7 @@ export const BACKUP_ENTITY_COLUMNS: Record<BackupEntity, readonly string[]> = {
     'goal_id',
     'status',
     'lifecycle_history',
+    'unit',
   ],
   habit_completions: ['id', 'habit_id', 'date_key', 'count', 'created_at', 'updated_at'],
   calorie_entries: [
@@ -261,6 +262,8 @@ export const BACKUP_ENTITY_COLUMNS: Record<BackupEntity, readonly string[]> = {
     'created_at',
     'linked_todo_id',
     'linked_todo_title',
+    'linked_habit_id',
+    'linked_habit_name',
     'note',
   ],
   linked_action_rules: [

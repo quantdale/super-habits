@@ -185,6 +185,7 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
   const [editingHabit, setEditingHabit] = useState<Habit | null>(null);
   const [name, setName] = useState('');
   const [target, setTarget] = useState('1');
+  const [unit, setUnit] = useState('');
   const [category, setCategory] = useState<HabitCategory>('anytime');
   const [icon, setIcon] = useState<HabitIcon>(DEFAULT_HABIT_ICON);
   const [color, setColor] = useState(DEFAULT_HABIT_COLOR);
@@ -347,6 +348,7 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
     setEditingHabit(null);
     setName('');
     setTarget('1');
+    setUnit('');
     setCategory(presetCategory ?? 'anytime');
     setIcon(DEFAULT_HABIT_ICON);
     setColor(DEFAULT_HABIT_COLOR);
@@ -387,6 +389,7 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
       const rules = parseHabitRuleHistory(habit.rule_history);
       const currentRule = getHabitRuleForDate(rules, toDateKey(), habit.target_per_day) ?? rules[0];
       setTarget(String(currentRule?.target_per_day ?? habit.target_per_day));
+      setUnit(habit.unit ?? '');
       const currentWeekdays = currentRule?.weekdays ?? [...ALL_HABIT_WEEKDAYS];
       setWeekdays(currentWeekdays);
       setSchedulePreset(getHabitSchedulePreset(currentWeekdays));
@@ -588,6 +591,7 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
       color,
       weekdays,
       reminderTime: parsedReminder ? formatHabitReminderTime(parsedReminder) : null,
+      unit: unit.trim() || null,
     };
     if (editingHabit) {
       await updateHabitWithLinkedActionRules(editingHabit.id, habitFields, linkedActionRules);
@@ -597,6 +601,7 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
     setEditingHabit(null);
     setName('');
     setTarget('1');
+    setUnit('');
     setCategory('anytime');
     setIcon(DEFAULT_HABIT_ICON);
     setColor(DEFAULT_HABIT_COLOR);
@@ -1159,6 +1164,14 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
               })}
             </View>
           ) : null}
+          <View className="mb-3 mt-1">
+            <TextField
+              label="Unit (optional)"
+              placeholder="e.g. min, glasses, pages"
+              value={unit}
+              onChangeText={(next) => setUnit(next.slice(0, 24))}
+            />
+          </View>
           <View className="mb-3 mt-1 rounded-2xl border p-3" style={{ borderColor: tokens.border }}>
             <View className="flex-row items-center justify-between gap-3">
               <View className="min-w-0 flex-1">

@@ -6,6 +6,7 @@ import { useAppTheme } from '@/core/providers/themeContext';
 import { Card } from '@/core/ui/Card';
 import { DraftNumberField } from './DraftNumberField';
 import { DraftTextField } from './DraftTextField';
+import { ExerciseDiagramCard } from './ExerciseDiagramCard';
 import { PillChip } from '@/core/ui/PillChip';
 import { validateSetTiming } from '@/lib/validation';
 import { parseNumericInput } from '@/lib/numericInput';
@@ -181,6 +182,14 @@ export function RoutineExerciseCard({
 
       {isOpen ? (
         <View className="mt-4 border-t pt-3" style={{ borderColor: tokens.border }}>
+          <View className="mb-3">
+            <ExerciseDiagramCard
+              catalogExerciseId={ex.catalog_exercise_id}
+              exerciseName={ex.name}
+              accentColor={COLOR}
+              compact
+            />
+          </View>
           <Text
             className="mb-2 text-xs font-semibold uppercase"
             style={{ color: tokens.textMuted }}
@@ -417,7 +426,7 @@ export function RoutineExerciseCard({
                       initialValue={set.target_distance == null ? '' : String(set.target_distance)}
                       onCommit={(value) =>
                         void onUpdateSetPrescription(set.id, {
-                          targetDistance: value ? Number(value) : null,
+                          targetDistance: parseNumericInput(value, { allowDecimal: true }),
                         }).then(onRefresh)
                       }
                       placeholder="Distance"
@@ -430,7 +439,7 @@ export function RoutineExerciseCard({
                       initialValue={set.target_pace == null ? '' : String(set.target_pace)}
                       onCommit={(value) =>
                         void onUpdateSetPrescription(set.id, {
-                          targetPace: value ? Number(value) : null,
+                          targetPace: parseNumericInput(value, { allowDecimal: true }),
                         }).then(onRefresh)
                       }
                       placeholder="Pace / speed"
@@ -445,7 +454,7 @@ export function RoutineExerciseCard({
                   initialValue={set.target_load == null ? '' : String(set.target_load)}
                   onCommit={(value) =>
                     void onUpdateSetPrescription(set.id, {
-                      targetLoad: value ? Number(value) : null,
+                      targetLoad: parseNumericInput(value, { allowDecimal: true }),
                     }).then(onRefresh)
                   }
                   placeholder={

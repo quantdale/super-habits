@@ -1,6 +1,7 @@
 import { Text } from '@/core/ui/Text';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, View } from 'react-native';
+import { AppState, Platform, View } from 'react-native';
+import { acquireFocusWakeLock, playFocusCompletionChime } from '@/lib/focusAudio';
 import { Screen } from '@/core/ui/Screen';
 import { Card } from '@/core/ui/Card';
 import { Button } from '@/core/ui/Button';
@@ -29,7 +30,8 @@ import {
   retryPendingPomodoroLogs,
 } from '@/features/pomodoro/pomodoro.data';
 import { listTodos } from '@/features/todos/todos.data';
-import type { Todo } from '@/core/db/types';
+import { listHabits } from '@/features/habits/habits.data';
+import type { Habit, Todo } from '@/core/db/types';
 import {
   clearActivePresetId,
   getPomodoroPresetsState,
@@ -83,7 +85,7 @@ import { GardenGrid } from './GardenGrid';
 import { BackgroundWarning } from './BackgroundWarning';
 import { PomodoroSettingsInline } from './PomodoroSettingsInline';
 import { PomodoroPresetSelector } from './PomodoroPresetSelector';
-import { TodoAssociationPicker } from './TodoAssociationPicker';
+import { TodoAssociationPicker, type HabitAssociation } from './TodoAssociationPicker';
 import { SessionNotePrompt } from './SessionNotePrompt';
 import { RecentSessionsList } from './RecentSessionsList';
 import { PomodoroPresetManagerModal } from './PomodoroPresetManager';
@@ -134,8 +136,14 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
   const [presets, setPresets] = useState<PomodoroPreset[]>(BUILT_IN_PRESETS);
   const [storedActivePresetId, setStoredActivePresetIdState] = useState<string | null>(null);
   const [todos, setTodos] = useState<Todo[]>([]);
+  const [habits, setHabits] = useState<Habit[]>([]);
   const [todosLoading, setTodosLoading] = useState(false);
   const [pendingAssociation, setPendingAssociation] = useState<SessionAssociation | null>(null);
+  const [pendingHabit, setPendingHabit] = useState<HabitAssociation | null>(null);
+  const pendingHabitRef = useRef<HabitAssociation | null>(null);
+  useEffect(() => {
+    pendingHabitRef.current = pendingHabit;
+  }, [pendingHabit]);
   const [notePromptSessionId, setNotePromptSessionId] = useState<string | null>(null);
   /** Presentational snapshot of the focus session that just completed naturally. */
   const [completionSummary, setCompletionSummary] = useState<{
@@ -166,6 +174,10 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
   const [phaseAnnouncement, setPhaseAnnouncement] = useState<string | null>(null);
   const notificationIdRef = useRef<string | null>(null);
   const lastTickTime = useRef<number | null>(null);
+  /** Wall-clock deadline (ms) for active countdown resync (RA-FOC-03). */
+  const runningDeadlineMsRef = useRef<number | null>(null);
+  /** In-flight guard preventing duplicate notifications on rapid resume taps (RA-FOC-02). */
+  const resumeInFlightRef = useRef(false);
   /**
    * Synchronous "a start is in flight" claim. `start()` sets it before its
    * first await so every callback racing the startup reads an active session.
@@ -285,9 +297,12 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
   const loadTodos = useCallback(async () => {
     setTodosLoading(true);
     try {
-      setTodos(await listTodos());
+      const [todoRows, habitRows] = await Promise.all([listTodos(), listHabits()]);
+      setTodos(todoRows);
+      setHabits(habitRows);
     } catch {
       setTodos([]);
+      setHabits([]);
     } finally {
       setTodosLoading(false);
     }
@@ -338,7 +353,59 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
         const intent = await getPomodoroActiveTimer();
         if (!intent) return;
         const hasRow = await hasPomodoroSessionStartedAt(intent.startedAtIso);
-        const plan = planActiveTimerReconcile(intent, hasRow, Date.now());
+        const nowMs = Date.now();
+
+        // Option A (RA-FOC-01): restore paused session paused, and restore a
+        // running session whose deadline is still in the future from wall-clock time.
+        if (!hasRow && (intent.state === 'paused' || intent.pausedRemainingSeconds != null)) {
+          const pausedRem = Math.min(
+            intent.totalSeconds,
+            Math.max(1, intent.pausedRemainingSeconds ?? intent.totalSeconds),
+          );
+          setCurrentMode(intent.mode);
+          currentModeRef.current = intent.mode;
+          setTotalSeconds(intent.totalSeconds);
+          totalSecondsRef.current = intent.totalSeconds;
+          applyRemaining(pausedRem);
+          const restoredStart = new Date(intent.startedAtIso);
+          setStartedAt(restoredStart);
+          startedAtRef.current = restoredStart;
+          completedFocusRef.current = intent.completedFocus;
+          setCompletedFocus(intent.completedFocus);
+          runningDeadlineMsRef.current = null;
+          setIsRunning(false);
+          setIsPaused(true);
+          sessionActiveRef.current = true;
+          return;
+        }
+
+        const deadlineMs = resolveRunningDeadlineMs(intent);
+        if (!hasRow && Number.isFinite(deadlineMs) && nowMs < deadlineMs) {
+          const rem = Math.min(
+            intent.totalSeconds,
+            Math.max(1, Math.ceil((deadlineMs - nowMs) / 1000)),
+          );
+          setCurrentMode(intent.mode);
+          currentModeRef.current = intent.mode;
+          setTotalSeconds(intent.totalSeconds);
+          totalSecondsRef.current = intent.totalSeconds;
+          applyRemaining(rem);
+          const restoredStart = new Date(intent.startedAtIso);
+          setStartedAt(restoredStart);
+          startedAtRef.current = restoredStart;
+          completedFocusRef.current = intent.completedFocus;
+          setCompletedFocus(intent.completedFocus);
+          notificationIdRef.current = intent.notificationId;
+          runningDeadlineMsRef.current = deadlineMs;
+          lastTickTime.current = nowMs;
+          completionDoneRef.current = false;
+          setIsRunning(true);
+          setIsPaused(false);
+          sessionActiveRef.current = true;
+          return;
+        }
+
+        const plan = planActiveTimerReconcile(intent, hasRow, nowMs);
         // The OS notification survives JS death on native; cancel it in every
         // outcome now that the session's fate is decided.
         await cancelScheduledNotification(plan.notificationId);
@@ -393,7 +460,7 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
         // Best-effort reconciliation; the intent stays durable for next mount.
       }
     })();
-  }, [loadHistory]);
+  }, [applyRemaining, loadHistory]);
 
   useEffect(() => {
     if (!isRunning) return;
@@ -415,9 +482,16 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
   const applyCompletedFocusLog = useCallback(
     async (log: CompletedFocusLogPlan) => {
       const assoc = pendingAssociationRef.current;
-      const meta = assoc
-        ? { linkedTodoId: assoc.todoId, linkedTodoTitle: assoc.todoTitle }
-        : undefined;
+      const habitAssoc = pendingHabitRef.current;
+      const meta =
+        assoc || habitAssoc
+          ? {
+              linkedTodoId: assoc?.todoId ?? null,
+              linkedTodoTitle: assoc?.todoTitle ?? null,
+              linkedHabitId: habitAssoc?.habitId ?? null,
+              linkedHabitName: habitAssoc?.habitName ?? null,
+            }
+          : undefined;
       try {
         const result = await recordCompletedPomodoroSession({
           startedAtIso: log.startedAtIso,
@@ -430,6 +504,7 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
           // Confirmed success only: consume the armed association so it can
           // never mis-attach to a later session, then prompt for a note.
           setPendingAssociation(null);
+          setPendingHabit(null);
           setNotePromptSessionId(result.id);
           recordAction('focus', result.id);
         }
@@ -510,23 +585,33 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
   useEffect(() => {
     if (!isRunning) return;
 
-    const timer = setInterval(() => {
-      if (lastTickTime.current == null) return;
-      const now = Date.now();
-      const deltaSeconds = Math.round((now - lastTickTime.current) / 1000);
-      if (deltaSeconds < 1) return;
-      lastTickTime.current = now;
+    // Acquire Web Screen Wake Lock while actively running (RA-FOC-04).
+    let releaseWakeLock: (() => void) | null = null;
+    let cancelled = false;
+    void acquireFocusWakeLock().then((release) => {
+      if (cancelled) release();
+      else releaseWakeLock = release;
+    });
 
-      // Pure remaining-math only. React may replay state updaters, so all
-      // completion side effects live in the ref-guarded callback above.
-      const nextRemaining = remainingRef.current - deltaSeconds;
+    const syncFromWallClock = () => {
+      const deadlineMs = runningDeadlineMsRef.current;
+      if (deadlineMs == null) return;
+      const now = Date.now();
+      lastTickTime.current = now;
+      // Guard backwards clock jump by clamping to totalSeconds (RA-FOC-03).
+      const nextRemaining = Math.min(
+        totalSecondsRef.current,
+        Math.max(0, Math.ceil((deadlineMs - now) / 1000)),
+      );
       if (nextRemaining > 0) {
-        remainingRef.current = nextRemaining;
-        setRemaining(nextRemaining);
+        if (nextRemaining !== remainingRef.current) {
+          remainingRef.current = nextRemaining;
+          setRemaining(nextRemaining);
+        }
         return;
       }
 
-      clearInterval(timer);
+      runningDeadlineMsRef.current = null;
       lastTickTime.current = null;
       remainingRef.current = 0;
       setRemaining(0);
@@ -537,10 +622,32 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
       sessionActiveRef.current = false;
       void cancelScheduledNotification(notificationIdRef.current);
       notificationIdRef.current = null;
+      playFocusCompletionChime();
       runCompletionEffects();
-    }, 1000);
+    };
 
-    return () => clearInterval(timer);
+    const timer = setInterval(syncFromWallClock, 500);
+    const appStateSub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') syncFromWallClock();
+    });
+    const handleVisibility = () => {
+      if (typeof document !== 'undefined' && !document.hidden) {
+        syncFromWallClock();
+      }
+    };
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleVisibility);
+    }
+
+    return () => {
+      cancelled = true;
+      releaseWakeLock?.();
+      clearInterval(timer);
+      appStateSub.remove();
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleVisibility);
+      }
+    };
   }, [isRunning, runCompletionEffects]);
 
   // A pending auto-start must not fire after the screen goes away.
@@ -641,19 +748,27 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
             },
             commit: ({ notificationId }) => {
               notificationIdRef.current = notificationId;
-              // The tick baseline starts here, never at claim time: no tick may
-              // elapse while scheduling is still pending.
-              lastTickTime.current = Date.now();
+              // The wall-clock deadline starts here, never at claim time: no
+              // time may elapse while scheduling is still pending.
+              const commitNow = Date.now();
+              lastTickTime.current = commitNow;
+              const deadlineMs = commitNow + plan.durationSeconds * 1000;
+              runningDeadlineMsRef.current = deadlineMs;
               completionDoneRef.current = false;
               setIsRunning(true);
               setIsPaused(false);
               sessionActiveRef.current = true;
               setPhaseAnnouncement(plan.announcement);
-              // Durable intent: a crash/reload mid-session is reconciled on the
-              // next launch instead of vanishing behind an orphan notification.
-              void savePomodoroActiveTimer({ ...plan.intent, notificationId }).catch(
-                () => undefined,
-              );
+              // Durable intent: a crash/reload mid-session is reconciled at boot
+              // (Option A) instead of vanishing behind an orphan notification.
+              void savePomodoroActiveTimer({
+                ...plan.intent,
+                notificationId,
+                state: 'running',
+                runningDeadlineIso: new Date(deadlineMs).toISOString(),
+                linkedTodoId: pendingAssociationRef.current?.todoId ?? null,
+                linkedTodoTitle: pendingAssociationRef.current?.todoTitle ?? null,
+              }).catch(() => undefined);
             },
             reportScheduleWarning: () => setNotificationScheduleFailed(true),
             recover: () => {
@@ -787,13 +902,13 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
     void cancelScheduledNotification(notificationIdRef.current);
     notificationIdRef.current = null;
     lastTickTime.current = null;
+    runningDeadlineMsRef.current = null;
     setIsRunning(false);
     setIsPaused(true);
     setShowWarning(false);
     setPhaseAnnouncement(`Paused — ${formatClock(remaining)} left`);
-    // Persist the frozen countdown into the durable intent so a crash while
-    // paused reconciles as interrupted instead of phantom-logging a session
-    // whose clock never ran past its nominal deadline.
+    // Persist the frozen countdown into the durable intent so Option A restores
+    // paused state and never falsely completes a paused session.
     if (startedAtRef.current) {
       void savePomodoroActiveTimer({
         startedAtIso: startedAtRef.current.toISOString(),
@@ -801,38 +916,50 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
         totalSeconds,
         completedFocus: completedFocusRef.current,
         notificationId: null,
-        // AUD-SH10-A: paused means the countdown is frozen, so no deadline is
-        // in force. Resume computes and persists the new one.
+        state: 'paused',
         runningDeadlineIso: null,
         pausedRemainingSeconds: remaining,
+        linkedTodoId: pendingAssociationRef.current?.todoId ?? null,
+        linkedTodoTitle: pendingAssociationRef.current?.todoTitle ?? null,
       }).catch(() => undefined);
     }
   };
 
   const resume = async () => {
-    const { title, body } = timerEndNotificationCopy(currentMode);
-    const id = await scheduleTimerEndNotification(remaining, title, body);
-    notificationIdRef.current = id;
-    if (Platform.OS !== 'web' && id == null) {
-      setNotificationScheduleFailed(true);
-    }
-    lastTickTime.current = Date.now();
-    setIsRunning(true);
-    setIsPaused(false);
-    setPhaseAnnouncement('Resumed');
-    if (startedAtRef.current) {
-      // AUD-SH10-A: resume recomputes the RUNNING deadline from the frozen
-      // remainder measured from NOW, so the paused minutes are never counted as
-      // focus. The session identity (`startedAtIso`) is deliberately unchanged.
-      void savePomodoroActiveTimer({
-        startedAtIso: startedAtRef.current.toISOString(),
-        mode: currentMode,
-        totalSeconds,
-        completedFocus: completedFocusRef.current,
-        notificationId: id,
-        runningDeadlineIso: computeResumeDeadlineIso(Date.now(), remaining),
-        pausedRemainingSeconds: null,
-      }).catch(() => undefined);
+    // RA-FOC-02: prevent overlapping rapid resume presses from double-scheduling.
+    if (resumeInFlightRef.current || !isPaused) return;
+    resumeInFlightRef.current = true;
+    try {
+      await cancelScheduledNotification(notificationIdRef.current);
+      const { title, body } = timerEndNotificationCopy(currentMode);
+      const id = await scheduleTimerEndNotification(remaining, title, body);
+      notificationIdRef.current = id;
+      if (Platform.OS !== 'web' && id == null) {
+        setNotificationScheduleFailed(true);
+      }
+      const resumeNow = Date.now();
+      const deadlineIso = computeResumeDeadlineIso(resumeNow, remaining);
+      lastTickTime.current = resumeNow;
+      runningDeadlineMsRef.current = new Date(deadlineIso).getTime();
+      setIsRunning(true);
+      setIsPaused(false);
+      setPhaseAnnouncement('Resumed');
+      if (startedAtRef.current) {
+        void savePomodoroActiveTimer({
+          startedAtIso: startedAtRef.current.toISOString(),
+          mode: currentMode,
+          totalSeconds,
+          completedFocus: completedFocusRef.current,
+          notificationId: id,
+          state: 'running',
+          runningDeadlineIso: deadlineIso,
+          pausedRemainingSeconds: null,
+          linkedTodoId: pendingAssociationRef.current?.todoId ?? null,
+          linkedTodoTitle: pendingAssociationRef.current?.todoTitle ?? null,
+        }).catch(() => undefined);
+      }
+    } finally {
+      resumeInFlightRef.current = false;
     }
   };
 
@@ -843,6 +970,7 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
     void cancelScheduledNotification(notificationIdRef.current);
     notificationIdRef.current = null;
     lastTickTime.current = null;
+    runningDeadlineMsRef.current = null;
     setIsRunning(false);
     setIsPaused(false);
     const duration = getModeDuration(currentMode, settings);
@@ -1446,19 +1574,27 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
         <ScreenSection>
           <Card variant="standard" accentColor={COLOR} className="mb-0">
             <Text className="text-sm font-semibold" style={{ color: tokens.text }}>
-              Link a todo
+              Link a task or habit
             </Text>
             <Text className="mt-1 text-xs" style={{ color: tokens.textMuted }}>
-              {pendingAssociation
-                ? `Next focus will be linked to “${pendingAssociation.todoTitle}”.`
-                : 'Optionally attach an open todo to your next focus session.'}
+              {pendingAssociation || pendingHabit
+                ? `Next focus will be linked to ${[
+                    pendingAssociation ? `“${pendingAssociation.todoTitle}”` : null,
+                    pendingHabit ? `“${pendingHabit.habitName}”` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' + ')}.`
+                : 'Optionally attach an open task or habit to your next focus session.'}
             </Text>
             {showLinkTodo ? (
               <View className="mt-3 gap-3">
                 <TodoAssociationPicker
                   todos={todos}
+                  habits={habits}
                   selected={pendingAssociation}
+                  selectedHabit={pendingHabit}
                   onSelect={setPendingAssociation}
+                  onSelectHabit={setPendingHabit}
                   onRetryLoad={() => void loadTodos()}
                   loading={todosLoading}
                 />
@@ -1469,11 +1605,15 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
             ) : (
               <View className="mt-3 self-start">
                 <Button
-                  label={pendingAssociation ? 'Change linked todo' : 'Choose a todo'}
+                  label={
+                    pendingAssociation || pendingHabit
+                      ? 'Change linked task or habit'
+                      : 'Choose a task or habit'
+                  }
                   variant="ghost"
                   onPress={() => {
                     setShowLinkTodo(true);
-                    if (todos.length === 0) void loadTodos();
+                    if (todos.length === 0 && habits.length === 0) void loadTodos();
                   }}
                 />
               </View>

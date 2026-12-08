@@ -233,11 +233,18 @@ describe('computePomodoroStreakFromHeatmapDays', () => {
     ).toBe(2);
   });
 
-  it('returns 0 when today has no activity', () => {
+  it('preserves yesterday streak with today grace (RA-FOC-05) and returns 0 when both today and yesterday have no activity', () => {
     expect(
       computePomodoroStreakFromHeatmapDays([
         { dateKey: '2025-01-01', value: 1 },
         { dateKey: '2025-01-02', value: 0 },
+      ]),
+    ).toBe(1);
+    expect(
+      computePomodoroStreakFromHeatmapDays([
+        { dateKey: '2025-01-01', value: 1 },
+        { dateKey: '2025-01-02', value: 0 },
+        { dateKey: '2025-01-03', value: 0 },
       ]),
     ).toBe(0);
   });

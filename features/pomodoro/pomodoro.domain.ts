@@ -215,11 +215,17 @@ export function buildPomodoroHeatmapDays(
   });
 }
 
-/** Consecutive days with activity, counting from today backward (uses heatmap values). */
+/** Consecutive days with activity, counting from today backward (today-grace RA-FOC-05). */
 export function computePomodoroStreakFromHeatmapDays(heatmapDays: HeatmapDay[]): number {
   if (heatmapDays.length === 0) return 0;
   let streak = 0;
-  for (let i = heatmapDays.length - 1; i >= 0; i--) {
+  let start = heatmapDays.length - 1;
+  // Today-grace (RA-FOC-05): if today has no focus session yet, preserve the
+  // active streak ending yesterday until today ends.
+  if (heatmapDays[start].value === 0 && start > 0) {
+    start -= 1;
+  }
+  for (let i = start; i >= 0; i--) {
     if (heatmapDays[i].value > 0) streak++;
     else break;
   }
@@ -518,6 +524,13 @@ export type ActiveTimerIntent = {
    * back to the historical `startedAt + totalSeconds` reading.
    */
   runningDeadlineIso?: string | null;
+  /** Explicit Option A timer state ('running' | 'paused'); absent on legacy intents. */
+  state?: 'running' | 'paused';
+  /** Optional associated Task/Habit carried through boot-time completion. */
+  linkedTodoId?: string | null;
+  linkedTodoTitle?: string | null;
+  linkedHabitId?: string | null;
+  linkedHabitName?: string | null;
 };
 
 export type ActiveTimerReconciliation =

@@ -1,6 +1,6 @@
 import { Text } from '@/core/ui/Text';
 import React, { useCallback, useState, useEffect, useMemo, useRef } from 'react';
-import { Animated, Pressable, TextInput, View } from 'react-native';
+import { Animated, AppState, Pressable, TextInput, View } from 'react-native';
 import Reanimated, { useAnimatedStyle } from 'react-native-reanimated';
 import { MaterialIcons } from '@expo/vector-icons';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
@@ -19,6 +19,7 @@ import { useKeyboardFocusRing } from '@/core/ui/useKeyboardFocusRing';
 import { fonts, radius } from '@/core/theme/designTokens';
 import { emitRewardFeedback } from '@/lib/rewardFeedback';
 import { useConfirmationDialog } from '@/core/ui/useConfirmationDialog';
+import { ExerciseDiagramCard } from './ExerciseDiagramCard';
 import { setCheckNodeVisual, workoutSessionHeaderVisual } from './workoutSessionSet.visual';
 import { useGamification } from '@/features/gamification/gamificationContext';
 import {
@@ -304,6 +305,7 @@ export function WorkoutSessionScreen({ routine, onFinish, onCancel, resume }: Pr
     [baseExercises, addedSets],
   );
   const sequence = useMemo(() => buildTimerSequence(effectiveExercises), [effectiveExercises]);
+  const [showFormGuide, setShowFormGuide] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -314,7 +316,9 @@ export function WorkoutSessionScreen({ routine, onFinish, onCancel, resume }: Pr
           setPersistedRestDefault(seconds);
           if (!resume?.effortScale) setEffortScale(preferences.effortScale);
           // Never relabel a resumed draft's numbers: its unit wins.
-          if (!resume?.weightUnit) setWeightUnit(preferences.goalWeight?.unit ?? 'kg');
+          if (!resume?.weightUnit) {
+            setWeightUnit(preferences.trainingWeightUnit ?? preferences.goalWeight?.unit ?? 'kg');
+          }
         }
       },
     );
@@ -894,52 +898,81 @@ export function WorkoutSessionScreen({ routine, onFinish, onCancel, resume }: Pr
 
   useEffect(() => {
     if (!isRunning || isComplete) return;
-    const id = setInterval(() => {
-      setElapsedSeconds((e) => e + 1);
-      // The countdown updater is pure (decrement/clamp only): React may
-      // invoke an updater twice (StrictMode / concurrent retry), so phase
-      // advancement must never run inside one — the second call would see
-      // the advanced index ref and skip a whole phase (bughunt31 F1).
-      // tickCountdown applies the on-zero advancement exactly once per tick.
-      tickCountdown({
-        remaining: remainingRef,
-        setRemaining,
-        getCurrentIndex: () => currentIndexRef.current,
-        getSequence: () => sequence,
-        onPhaseExpired: (outcome) => {
-          const finishedIndex = outcome.finishedIndex;
-          // Weighted and bodyweight strength sets are manual logging events
-          // (pause-at-zero): a configured active duration is a pacing aid,
-          // never an auto-confirmed result. Timed/cardio auto-enter target.
-          if (outcome.kind === 'pause-at-zero') {
-            setIsRunning(false);
-            return;
-          }
-          const autoDurationSeconds = outcome.autoEnterDurationSeconds;
-          if (autoDurationSeconds !== undefined) {
-            setEnteredSets((values) => {
-              const entered = values[finishedIndex];
-              if (parseOptionalMeasurement(entered?.duration) !== null) return values;
-              return {
-                ...values,
-                [finishedIndex]: {
-                  ...(entered ?? { weight: '', reps: '' }),
-                  duration: String(autoDurationSeconds),
-                },
-              };
-            });
-          }
-          setDispositions((d) => ({ ...d, [finishedIndex]: 'completed' }));
-          if (outcome.kind === 'finish-session') {
-            completeSession();
-            return;
-          }
-          setCurrentIndex(outcome.nextIndex);
-          currentIndexRef.current = outcome.nextIndex;
-        },
-      });
-    }, 1000);
-    return () => clearInterval(id);
+    // RA-WRK-03: track wall-clock elapsed delta instead of 1-second tick counts
+    // so backgrounding/tab-throttling resyncs accurately on visibility/AppState.
+    let lastWallMs = Date.now();
+    const advanceByWallClock = () => {
+      const now = Date.now();
+      const deltaSeconds = Math.floor((now - lastWallMs) / 1000);
+      if (deltaSeconds <= 0) {
+        if (now < lastWallMs) lastWallMs = now;
+        return;
+      }
+      lastWallMs += deltaSeconds * 1000;
+      setElapsedSeconds((e) => e + deltaSeconds);
+      // Advance countdown by wall-clock delta (capped to avoid runaway loops).
+      const steps = Math.min(deltaSeconds, 3600);
+      for (let i = 0; i < steps; i++) {
+        let stopped = false;
+        tickCountdown({
+          remaining: remainingRef,
+          setRemaining,
+          getCurrentIndex: () => currentIndexRef.current,
+          getSequence: () => sequence,
+          onPhaseExpired: (outcome) => {
+            const finishedIndex = outcome.finishedIndex;
+            if (outcome.kind === 'pause-at-zero') {
+              setIsRunning(false);
+              stopped = true;
+              return;
+            }
+            const autoDurationSeconds = outcome.autoEnterDurationSeconds;
+            if (autoDurationSeconds !== undefined) {
+              setEnteredSets((values) => {
+                const entered = values[finishedIndex];
+                if (parseOptionalMeasurement(entered?.duration) !== null) return values;
+                return {
+                  ...values,
+                  [finishedIndex]: {
+                    ...(entered ?? { weight: '', reps: '' }),
+                    duration: String(autoDurationSeconds),
+                  },
+                };
+              });
+            }
+            setDispositions((d) => ({ ...d, [finishedIndex]: 'completed' }));
+            if (outcome.kind === 'finish-session') {
+              completeSession();
+              stopped = true;
+              return;
+            }
+            setCurrentIndex(outcome.nextIndex);
+            currentIndexRef.current = outcome.nextIndex;
+          },
+        });
+        if (stopped) break;
+      }
+    };
+
+    const id = setInterval(advanceByWallClock, 1000);
+    const appStateSub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') advanceByWallClock();
+    });
+    const handleVisibility = () => {
+      if (typeof document !== 'undefined' && !document.hidden) {
+        advanceByWallClock();
+      }
+    };
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleVisibility);
+    }
+    return () => {
+      clearInterval(id);
+      appStateSub.remove();
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleVisibility);
+      }
+    };
   }, [isRunning, isComplete, sequence, completeSession]);
 
   const handleStart = () => {
@@ -1830,9 +1863,37 @@ export function WorkoutSessionScreen({ routine, onFinish, onCancel, resume }: Pr
           {isLegacyFreeText ? 'Legacy strength entry' : descriptorPhase.modality?.replace('_', ' ')}{' '}
           · {targetText}
         </Text>
-        <Text className="mt-1 text-xs" style={{ color: tokens.textMuted }}>
-          {descriptorPhase.unilateral ? 'Reps are recorded per side' : 'Previous set shown per row'}
-        </Text>
+        <View className="mt-1 flex-row items-center justify-between gap-2">
+          <Text className="min-w-0 flex-1 text-xs" style={{ color: tokens.textMuted }}>
+            {descriptorPhase.unilateral
+              ? 'Reps are recorded per side'
+              : 'Previous set shown per row'}
+          </Text>
+          <Pressable
+            onPress={() => setShowFormGuide((prev) => !prev)}
+            accessibilityRole="button"
+            accessibilityLabel={showFormGuide ? 'Hide form guide' : 'Show form guide'}
+            className="rounded-full border px-2.5 py-1"
+            style={{
+              borderColor: showFormGuide ? WORKOUT_COLOR : tokens.border,
+              backgroundColor: tokens.surfaceElevated,
+            }}
+          >
+            <Text className="text-xs font-medium" style={{ color: WORKOUT_COLOR }}>
+              {showFormGuide ? 'Hide form' : 'Form guide'}
+            </Text>
+          </Pressable>
+        </View>
+        {showFormGuide ? (
+          <View className="mt-2">
+            <ExerciseDiagramCard
+              catalogExerciseId={descriptorPhase.catalogExerciseId}
+              exerciseName={descriptorPhase.exerciseName}
+              accentColor={WORKOUT_COLOR}
+              compact
+            />
+          </View>
+        ) : null}
 
         <View className="mt-3">
           <View className="flex-row items-center gap-2 pb-1">

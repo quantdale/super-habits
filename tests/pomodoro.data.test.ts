@@ -135,6 +135,8 @@ describe('features/pomodoro/pomodoro.data', () => {
       null,
       null,
       null,
+      null,
+      null,
     ]);
     expect(linkedActionsEngine.processSourceAction).not.toHaveBeenCalled();
   });
@@ -177,6 +179,8 @@ describe('features/pomodoro/pomodoro.data', () => {
       expect.any(String),
       'todo_1',
       'Ship it',
+      null,
+      null,
       'deep work',
     ]);
   });

@@ -550,7 +550,7 @@ const TAB_LABELS_NAMES: Record<SectionName, string> = {
   habits: 'Habits',
   pomodoro: 'Focus',
   workout: 'Workout',
-  calories: 'Calories',
+  calories: 'Nutrition',
 };
 
 /** Unique, always-rendered content marker per section (used for switch completion). */
