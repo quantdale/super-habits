@@ -557,7 +557,7 @@ const TAB_LABELS_NAMES: Record<SectionName, string> = {
 const SECTION_MARKERS: Record<SectionName, string> = {
   // The redesigned Overview's customize toggle is an icon button; "Plan today"
   // is the always-rendered hero text on every load state.
-  overview: 'Plan today',
+  overview: 'Today at a glance',
   todos: 'TO DO',
   habits: 'Daily check-in',
   // The Focus section identifies itself through the accessible timer region

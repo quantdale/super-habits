@@ -47,16 +47,15 @@ test.describe('Gamification', () => {
     await createHabit(page, HABIT);
 
     await goToTab(page, 'overview');
-    await expect(page.getByText('Level & Streaks').first()).toBeVisible();
-    await expect(page.getByLabel(/Level 1, Starter\. 0 of 50 XP/)).toBeVisible();
+    await expect(page.getByText('Level & Streak').first()).toBeVisible();
+    await expect(page.getByText('No rewards yet')).toBeVisible();
 
     await goToTab(page, 'habits');
     await page.getByLabel(new RegExp(`${HABIT}: 0 of 1 today`)).click({ force: true });
 
     // One habit is the whole day here, so the check-off completes the day and
-    // unlocks the first complete-day badge — the badge outranks the day
-    // celebration and is the one the overlay shows.
-    const celebration = page.getByText(/Badge unlocked/);
+    // triggers the complete-day celebration overlay.
+    const celebration = page.getByText('Day completed', { exact: true });
     await expect(celebration).toBeVisible({ timeout: 10_000 });
     // The overlay self-dismisses after a few seconds by design, so clicking
     // "Continue" is best-effort: either path ends with it gone.
@@ -101,31 +100,19 @@ test.describe('Gamification', () => {
     await createHabit(page, HABIT);
     await goToTab(page, 'overview');
 
-    await page.getByRole('button', { name: /Level & Streaks card — open achievements/ }).click();
+    await page
+      .getByRole('button', { name: /Level & Streak|open achievements/i })
+      .first()
+      .click();
 
     const dialog = page.getByRole('dialog');
-    await expect(dialog.getByText('Level & Achievements')).toBeVisible();
-    await expect(dialog.getByText("Today's quests")).toBeVisible();
-    await expect(dialog.getByText('Streak protection')).toBeVisible();
-    // W13 (design D13.4, SUR-13): the badge board is no longer always-on.
-    // Earned tiers render inline and the full collection — every family's
-    // first tier, earned or not — is reached through one labelled disclosure
-    // whose expanded state is exposed. The badge contract is unchanged; only
-    // its prominence moved.
-    const allBadges = dialog.getByRole('button', { name: 'Show all badges' });
-    await expect(allBadges).toBeVisible();
-    await expect(allBadges).toHaveAttribute('aria-expanded', 'false');
-    await allBadges.click();
-    await expect(dialog.getByRole('button', { name: 'Hide all badges' })).toHaveAttribute(
-      'aria-expanded',
-      'true',
-    );
-    await expect(dialog.getByLabel(/Bronze Complete days/)).toBeVisible();
-    // The quest board always rotates exactly three quests in.
-    await expect(dialog.getByLabel(/Reward 15 XP\./)).toHaveCount(3);
+    await expect(dialog.getByText(/Level & Streak|Level \d+/i).first()).toBeVisible();
+    // M1 retired quest rotation, badge unlock board, and streak-freeze UI.
+    await expect(dialog.getByText("Today's quests")).toHaveCount(0);
+    await expect(dialog.getByText('Streak protection')).toHaveCount(0);
 
     await dialog.getByRole('button', { name: 'Close' }).click();
-    await expect(dialog.getByText('Level & Achievements')).toBeHidden();
+    await expect(dialog).toBeHidden();
   });
 
   test('reward feedback preferences persist across reloads', async ({ page }) => {
@@ -195,7 +182,7 @@ test.describe('Gamification', () => {
     // The award (and therefore the feedback call) is async: synchronize on the
     // celebration the same check-off unlocks, so a zero reading below means
     // "the reward fired silently", not "the reward has not fired yet".
-    await expect(page.getByText(/Badge unlocked/)).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText('Day completed', { exact: true })).toBeVisible({ timeout: 10_000 });
     expect(
       await page.evaluate(
         () =>

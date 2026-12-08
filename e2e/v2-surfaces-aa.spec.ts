@@ -124,21 +124,6 @@ async function seedReviewHistory(page: Page): Promise<void> {
 }
 
 /**
- * Every surface starts from its own fresh app load: a sheet left open by the
- * previous surface would intercept the next surface's trigger click, and the
- * audits are meant to measure one surface at a time.
- */
-async function openHub(page: Page) {
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Plan today' }).click();
-  const dialog = page.getByRole('dialog');
-  await expect(dialog.getByRole('tab', { name: 'Progress', exact: true })).toBeVisible({
-    timeout: 20_000,
-  });
-  return dialog;
-}
-
-/**
  * `overlay` surfaces are portals above the app shell, so the audit hides the
  * section panels/tab rails for as long as it runs (the same scoping
  * `planning-v2-surfaces.spec.ts` uses) — the shell behind the sheet is today's
@@ -168,116 +153,11 @@ const SURFACES: readonly Surface[] = [
     },
   },
   {
-    name: 'planning hub today + briefing',
-    scope: OVERLAY,
-    open: async (page) => {
-      const dialog = await openHub(page);
-      await dialog.getByRole('button', { name: 'Planning briefing' }).click();
-      await expect(page.getByText('Yesterday focus', { exact: true })).toBeVisible({
-        timeout: 20_000,
-      });
-    },
-  },
-  {
-    name: 'guided planning step',
-    scope: OVERLAY,
-    open: async (page) => {
-      await openHub(page);
-      await page.getByRole('button', { name: 'Start fresh', exact: true }).click();
-      await expect(page.getByText(/^Plan your day · Commitments$/)).toBeVisible({
-        timeout: 20_000,
-      });
-    },
-  },
-  {
-    name: 'progress insights',
-    scope: OVERLAY,
-    open: async (page) => {
-      const dialog = await openHub(page);
-      await dialog.getByRole('tab', { name: 'Progress', exact: true }).click();
-      await expect(page.getByText('Highlights', { exact: true })).toBeVisible({
-        timeout: 20_000,
-      });
-      await page.getByRole('button', { name: 'Show metric details' }).click();
-      await expect(page.getByText('Active projects', { exact: true })).toBeVisible();
-    },
-  },
-  {
-    name: 'momentum garden detail',
-    scope: OVERLAY,
-    open: async (page) => {
-      const dialog = await openHub(page);
-      await dialog.getByRole('tab', { name: 'Progress', exact: true }).click();
-      await expect(page.getByText('Why each area grows', { exact: true })).toBeVisible({
-        timeout: 20_000,
-      });
-      await expect(page.getByText('Recent growth', { exact: true })).toBeVisible();
-      await page.getByRole('button', { name: '28 days', exact: true }).click();
-      await expect(page.getByText(/last 28 days ending/)).toBeVisible();
-    },
-  },
-  {
-    name: 'activity timeline + filters',
-    scope: OVERLAY,
-    open: async (page) => {
-      const dialog = await openHub(page);
-      await dialog.getByRole('tab', { name: 'Timeline', exact: true }).click();
-      await expect(page.getByRole('button', { name: 'Timeline filters' })).toBeVisible({
-        timeout: 20_000,
-      });
-      await page.getByRole('button', { name: 'Timeline filters' }).click();
-      await expect(page.getByRole('button', { name: 'Filter timeline by Habits' })).toBeVisible();
-    },
-  },
-  {
-    name: 'weekly review step 1',
-    scope: OVERLAY,
-    open: async (page) => {
-      const dialog = await openHub(page);
-      await dialog.getByRole('tab', { name: 'Progress', exact: true }).click();
-      await dialog.getByRole('button', { name: 'Open weekly review' }).click();
-      await expect(page.getByText(/^Step 1 of 5/)).toBeVisible({ timeout: 20_000 });
-      await page.getByRole('button', { name: 'Show all numbers' }).click();
-      await expect(page.getByText('Consistency', { exact: true })).toBeVisible();
-    },
-  },
-  {
-    name: 'weekly review history',
-    scope: OVERLAY,
-    open: async (page) => {
-      const dialog = await openHub(page);
-      await dialog.getByRole('tab', { name: 'Progress', exact: true }).click();
-      await dialog.getByRole('button', { name: 'Open weekly review' }).click();
-      await expect(page.getByText(/^Step 1 of 5/)).toBeVisible({ timeout: 20_000 });
-      await page.getByRole('button', { name: 'Show past reviews' }).click();
-      const row = page.getByRole('button', { name: 'Week of 2026-10-19 review' });
-      await expect(row).toBeVisible({ timeout: 20_000 });
-      await row.click();
-      await expect(page.getByText('Shipped the week')).toBeVisible();
-    },
-  },
-  {
-    name: 'health',
-    scope: { kind: 'panel', panelId: 'sh-section-panel-health' },
-    open: async (page) => {
-      await page.goto('/#health', { waitUntil: 'domcontentloaded' });
-      const panel = page.locator('#sh-section-panel-health');
-      await expect(panel).not.toHaveAttribute('aria-hidden', 'true');
-      await expect(panel.getByText('Health', { exact: true })).toBeVisible({ timeout: 20_000 });
-      await expect(panel.getByRole('button', { name: 'Open Workout', exact: true })).toBeVisible();
-    },
-  },
-  {
-    // Adjacent chrome, not one of the P19–P21 surfaces: the sweep surfaced a
-    // Nord-only defect on Today's `Plan today` chip (CG-11, now fixed by the
-    // theme's pinned `chipBackground`), and hiding it behind overlay scoping
-    // would have deleted real evidence. It is asserted like every other
-    // surface here.
-    name: 'today header (Plan today chip)',
+    name: 'today panel',
     scope: { kind: 'panel', panelId: 'sh-section-panel-overview' },
     open: async (page) => {
       await page.goto('/', { waitUntil: 'domcontentloaded' });
-      await expect(page.getByRole('button', { name: 'Plan today' })).toBeVisible({
+      await expect(page.getByRole('tablist', { name: 'Section tabs' })).toBeVisible({
         timeout: 20_000,
       });
     },
@@ -287,27 +167,23 @@ const SURFACES: readonly Surface[] = [
     scope: OVERLAY,
     open: async (page) => {
       await page.goto('/', { waitUntil: 'domcontentloaded' });
-      // The card renders before the reward snapshot resolves, so the first
-      // click can land while the section mounts its children; retry the same
-      // trigger instead of extending a timeout (the pattern
-      // `gamification-surfaces.spec.ts` established).
-      const trigger = page.getByRole('button', {
-        name: /Level & Streaks card — open achievements/,
-      });
+      const trigger = page
+        .getByRole('button', { name: /Level & Streak|open achievements/i })
+        .first();
       for (let attempt = 0; attempt < 3; attempt++) {
         await trigger.click({ force: true });
         try {
-          await page.getByText('Streak protection').waitFor({ state: 'visible', timeout: 8000 });
+          await page
+            .getByRole('dialog', { name: 'Level & Streak' })
+            .waitFor({ state: 'visible', timeout: 8000 });
           break;
         } catch {
           if (attempt === 2) throw new Error('Achievements overlay did not open');
         }
       }
-      await page.getByRole('button', { name: 'Show all badges' }).click();
-      await expect(page.getByRole('button', { name: 'Hide all badges' })).toHaveAttribute(
-        'aria-expanded',
-        'true',
-      );
+      const dialog = page.getByRole('dialog', { name: 'Level & Streak' });
+      await expect(dialog.getByText('Total XP', { exact: true })).toBeVisible();
+      await expect(dialog.getByText('This week', { exact: true })).toBeVisible();
     },
   },
 ];

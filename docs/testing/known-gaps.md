@@ -295,37 +295,9 @@ aggregate for that reason.
 
 **Covered files:** `e2e/journeys/the-commute.spec.ts` (J3) and `e2e/journeys/bad-backend.spec.ts` (J4).
 
-### 10. Internal command evaluation suite — env-gated opt-in lane
+### 10–13. Legacy Command Center & Ask suites (retired in M1)
 
-**Gate site:** `e2e/command.eval.internal.spec.ts`
-
-**Reason:** `e2e/command.eval.internal.spec.ts` (2 tests) drives the real remote parser path (model-proxy outcomes, forced fallback) against a live backend. The whole describe is gated with `test.skip(...)` unless `E2E_COMMAND_INTERNAL_EVAL=true` AND the internal-rollout build flags are set (`EXPO_PUBLIC_AI_COMMAND_INTERNAL_ROLLOUT=true`, `EXPO_PUBLIC_AI_COMMAND_PARSE_MODE=remote_with_fallback`) AND a remote backend is configured (`EXPO_PUBLIC_AI_COMMAND_PROXY_URL`, or Supabase env vars). The standard lane and CI never set the gate, so the suite shows as skipped there — an opt-in lane attribute, not a coverage hole: the same assertions run on the standard lane against the mock parser (`e2e/command.eval.mock.spec.ts`).
-
-**Closing path:** opt in on demand — `E2E_COMMAND_INTERNAL_EVAL=true` against an internal-capable build with a reachable backend. The run writes its quality artifact to `test-results/command-eval-internal.json` and fails on semantic mismatches or unexpected mock effective paths.
-
-### 11. Internal command observation suite — env-gated opt-in lane
-
-**Gate site:** `e2e/command.observation.internal.spec.ts`
-
-**Reason:** `e2e/command.observation.internal.spec.ts` (4 tests) observes the internal real-parser flow (opt-in metadata visibility, representative todo/habit outcomes, parse→preview→confirm, forced-fallback metadata) against a live backend. Gated identically to entry 10 at describe level via `E2E_COMMAND_INTERNAL_OBSERVATION=true` plus the same build flags and backend requirements; never set by the standard lane or CI, so it shows as skipped there. The mock-parser twin (`e2e/command.observation.mock.spec.ts`) covers the same surface on the standard lane.
-
-**Closing path:** opt in on demand — `E2E_COMMAND_INTERNAL_OBSERVATION=true` against an internal-capable build with a reachable backend.
-
-### 12. Command shell internal-rollout suite — env-gated opt-in lane
-
-**Gate site:** `e2e/command.spec.ts`
-
-**Reason:** the `Command shell internal rollout` describe in `e2e/command.spec.ts` is skipped unless the build is internal-capable (`EXPO_PUBLIC_AI_COMMAND_INTERNAL_ROLLOUT=true` with a remote parser mode) and a remote backend is configured. The standard lane and CI never set the gates, so it shows as skipped there — an opt-in lane attribute; the mock-parser shell surface is asserted by the earlier describes in the same file.
-
-**Closing path:** opt in on demand, same gates as entries 10–11.
-
-### 13. Ask provider-unavailable journey step — skipped on remote-configured builds
-
-**Gate site:** `e2e/journeys/command-center-v2-ask.spec.ts`
-
-**Reason:** `e2e/journeys/command-center-v2-ask.spec.ts` “shows provider-unavailable Ask state without changing local data” skips when `EXPO_PUBLIC_SUPABASE_URL` is present, because remote Ask builds route through the mock edge route and can never surface the provider-unavailable state. The assertion runs on the standard local-only `dist/` lane and is skipped only in `dist-sync`/`journeys-sync` runs — a lane attribute, not a coverage hole. (The step originally lived in `command-center-v2.spec.ts` and moved into the Ask-specific file when that suite was split; this entry names where the gate lives now.)
-
-**Closing path:** none needed; keep the runtime gate.
+Entries 10–13 (`e2e/command.eval.internal.spec.ts`, `e2e/command.observation.internal.spec.ts`, `e2e/command.spec.ts`, `e2e/journeys/command-center-v2-ask.spec.ts`) were retired in M1 (`product-reset-alignment-and-retirement`) when the legacy Command Center Ask/Create/Auto UI was removed. See `docs/testing/product-reset-test-disposition.md`.
 
 ### 14. Calories week-strip calendar skip (Sunday)
 
@@ -539,7 +511,6 @@ using a fill hue directly.
 **Gate site:** `e2e/journeys/new-phone-v2.spec.ts`
 **Gate site:** `e2e/journeys/new-phone-v2-settings-failures.spec.ts`
 **Gate site:** `e2e/journeys/portable-owner-recovery.spec.ts`
-**Gate site:** `e2e/journeys/command-center-v2-ask.spec.ts`
 
 **Reason:** these journeys postdate entries 8/9 and gate their remote steps
 with the same `test.fixme(!<boundaryDetected>, …)` protocol, so on the standard
@@ -665,7 +636,6 @@ in `.agent/execplans/integration-tinypool-ipc-channel-closed-v1.md`.
 **Gate site:** `e2e/workout-w9-audit.spec.ts`
 **Gate site:** `e2e/workout-w95-audit.spec.ts`
 **Gate site:** `e2e/calories-w10-audit.spec.ts`
-**Gate site:** `e2e/health-nav-w10-measure.spec.ts`
 
 **Reason:** the campaign's visual-audit harness seeds TYPICAL fixtures and
 captures ~47 screenshots per run (`docs/ui-ux/v3-audit/`). It is gated with
@@ -847,52 +817,9 @@ standard lane in reliance on those screenshots.
 **Closing path:** W13 evidence is archived. Rerun only after a secondary-surface
 visual change; W15 builds the persistent visual-regression authority.
 
-### W12 reflection-surfaces rendered audit (2026-10-14)
+### W11 & W12 Planning/Reflection rendered audits (retired in M1)
 
-**Gate site:** `e2e/planning-w12-audit.spec.ts`
-
-**Reason:** This before/after visual-evidence instrument is deliberately gated
-by `VISUAL_AUDIT=1` and writes deterministic light/dark/viewport captures for
-the W12 Weekly Review / Progress / Activity reconstruction. It is not a
-behavioral regression test and is not supposed to run in every standard CI
-lane. Normal behavior is covered unconditionally by
-`e2e/planning-w12.spec.ts` (Progress disclosure, zero-prior-window rule,
-Timeline filter persistence/reset, filtered-empty copy) and
-`e2e/weekly-review.spec.ts` (guided review flow with SQLite/outbox oracles and
-a rejected-write regression). The opt-in instrument produced the before
-captures under `docs/ui-ux/v3-audit/w12/before/` and the after captures under
-`docs/ui-ux/v3-audit/w12/after/`. No behavioral assertion is skipped in the
-standard lane in reliance on those screenshots.
-
-**Closing path:** W12 evidence is archived. Rerun only after a reflection-surface
-visual change; W15 builds the persistent visual-regression authority.
-
-### W11 Planning rendered audit (2026-10-13)
-
-**Gate site:** `e2e/planning-w11-audit.spec.ts`
-
-**Reason:** This before/after visual-evidence instrument is deliberately gated
-by `VISUAL_AUDIT=1` and writes deterministic light/dark/viewport captures
-for the W11 Planning / Goals / Projects / Daily Plan reconstruction. It is
-not a behavioral regression test and is not supposed to run in every standard
-CI lane. Normal Planning Hub behavior is covered unconditionally by
-`e2e/planning-w11.spec.ts` and `e2e/planning-hub.spec.ts` (7/7 independent
-Chromium on the first W11 implementation). The opt-in instrument ran against
-W10.5 source and W11 source with shared fixtures and produced 82 checked-in
-captures under `docs/ui-ux/v3-audit/w11/`. No behavioral assertion is
-skipped in the standard lane in reliance on those screenshots.
-
-**Closing path:** W11 evidence is archived. Rerun only after a planning visual
-change; W15 will build the persistent visual-regression authority.
-
-**W11.5 update (2026-10-13):** the W11-era "browser failed-write injection not
-stageable" limitation no longer stands. The W11.5 reliability lane
-`e2e/planning-w115-reliability.spec.ts` runs unconditionally in the standard
-lane and rejects real Planning writes with the same SQLite `RAISE(ABORT)`
-trigger technique the W10 Calories suite uses, asserting the UI failure state
-and the durable row/outbox outcome (8/8 PASS at W11.5 closure; evidence in
-`docs/ui-ux/v3-audit/w11.5/`). The opt-in status of this visual instrument is
-unchanged.
+`e2e/planning-w11-audit.spec.ts` and `e2e/planning-w12-audit.spec.ts` were retired in M1 (`product-reset-alignment-and-retirement`) alongside the removed Planning Hub, Daily Plan, Weekly Review, Progress, and Activity Timeline surfaces. See `docs/testing/product-reset-test-disposition.md`.
 
 ### 26. Remote-unreachable Settings degraded mode — rides the `journeys-sync` lane
 

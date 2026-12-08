@@ -227,7 +227,7 @@ test.describe('Portable data export & import', () => {
     await expect(page.getByText('Beta task', { exact: true }).first()).toBeVisible();
   });
 
-  test('restores XP and an earned-and-spent streak freeze in Achievements', async ({ page }) => {
+  test('restores XP in Achievements and preserves streak-freeze ledger rows', async ({ page }) => {
     const focusEvents = Array.from({ length: 7 }, (_, index) => {
       const date = `2026-10-${11 + index}`;
       const xp = [15, 15, 17, 17, 17, 17, 18][index];
@@ -246,22 +246,21 @@ test.describe('Portable data export & import', () => {
     );
     await returnToApp(page);
 
-    async function expectRewards(xp: string, freezes: string) {
+    async function expectTotalXp(xp: string) {
       await goToTab(page, 'overview');
-      await page.getByRole('button', { name: /Level & Streaks card — open achievements/ }).click();
+      await page.getByRole('button', { name: /Level & Streak card — open achievements/ }).click();
       const dialog = page.getByRole('dialog');
       await expect(
         dialog.getByText('Total XP', { exact: true }).locator('..').getByText(xp, { exact: true }),
       ).toBeVisible();
-      await expect(dialog.getByText(freezes, { exact: true })).toBeVisible();
       await dialog.getByRole('button', { name: 'Close', exact: true }).click();
     }
 
-    await expectRewards('166', '0 of 1 earned streak freezes available');
+    await expectTotalXp('166');
     await openSettingsScreen(page);
     const text = await exportPortableFile(page);
     await clearDatabase(page);
-    await expectRewards('0', '0 of 0 earned streak freezes available');
+    await expectTotalXp('0');
     await openSettingsScreen(page);
     await page.locator(IMPORT_INPUT).setInputFiles({
       name: 'reward-roundtrip.json',
@@ -272,7 +271,14 @@ test.describe('Portable data export & import', () => {
     await page.getByRole('button', { name: 'Import', exact: true }).click();
     await expect(page.getByText(/Import complete/)).toBeVisible();
     await page.getByRole('button', { name: 'Close settings', exact: true }).click();
-    await expectRewards('166', '0 of 1 earned streak freezes available');
+    await expectTotalXp('166');
+
+    // M1 retired streak-freeze UI, while preserving Scope 10 DB table & portable round-trip.
+    const freezes = await queryRows(
+      page,
+      'SELECT date_key FROM gamification_streak_freezes ORDER BY date_key',
+    );
+    expect(freezes).toEqual([{ date_key: '2026-10-18' }]);
   });
 
   test('rejects a corrupt file and leaves the database unchanged', async ({ page }) => {
@@ -308,6 +314,7 @@ test.describe('Portable data export & import', () => {
 
     const html = page.locator('html');
     await page.getByRole('button', { name: 'Dark', exact: true }).click();
+    await page.getByRole('button', { name: /Open theme picker/i }).click();
     await page.getByRole('radio', { name: 'Emerald Dark, dark theme' }).click();
     await expect(html).toHaveAttribute('data-theme-id', 'emerald-dark');
 

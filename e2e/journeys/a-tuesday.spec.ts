@@ -207,11 +207,17 @@ defineJourney({
           `SELECT COUNT(*) AS n FROM todos WHERE title = 'Task 7' AND deleted_at IS NULL AND due_date = '${today}'`,
           (rows) => expect(Number(rows[0]?.n)).toBe(1),
         );
-        // Capture the DB's authoritative pending count (seeded pending + one
-        // recurring instance + the todo we just added) for the Overview assert.
+        // Capture the DB's authoritative pending count (deduplicating active
+        // daily-recurring series like Overview's `dedupeActiveDailyRecurringTodos`)
+        // for the Overview assert.
         await expectRows(
           page,
-          'SELECT COUNT(*) AS n FROM todos WHERE deleted_at IS NULL AND completed = 0',
+          `SELECT COUNT(*) AS n FROM (
+            SELECT CASE WHEN recurrence = 'daily' AND recurrence_id IS NOT NULL THEN 'daily:' || recurrence_id ELSE id END AS k
+            FROM todos
+            WHERE deleted_at IS NULL AND completed = 0
+            GROUP BY k
+          )`,
           (rows) => setActingStore('todosPendingAfterAdd', Number(rows[0]?.n)),
         );
 
@@ -434,7 +440,12 @@ defineJourney({
         );
         await expectRows(
           page,
-          'SELECT COUNT(*) AS n FROM todos WHERE deleted_at IS NULL AND completed = 0',
+          `SELECT COUNT(*) AS n FROM (
+            SELECT CASE WHEN recurrence = 'daily' AND recurrence_id IS NOT NULL THEN 'daily:' || recurrence_id ELSE id END AS k
+            FROM todos
+            WHERE deleted_at IS NULL AND completed = 0
+            GROUP BY k
+          )`,
           (rows) => setActingStore('todosPendingAfterFocus', Number(rows[0]?.n)),
         );
 
