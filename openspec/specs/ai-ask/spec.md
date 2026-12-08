@@ -1,5 +1,7 @@
 ## Purpose
 
+> **Supersession Notice (Gate A Rev 2026-12-08-gate-a-r2 / Milestone M4):** The legacy Ask/Create/Auto segmented Command Center UI and Supabase Edge `user-ai-ask` pipeline defined in this historical specification are superseded by `openspec/changes/optional-byom-ai-assistant` (off-by-default local-first BYOM OpenAI-compatible Assistant with persistent SQLite conversation history and validated interactive cards).
+
 Define the command center's read-only "Ask" capability: users ask natural-language questions about their own locally stored data (pending todos, calorie summaries, habit streaks) and receive answers from a two-call, schema-constrained retrieval pipeline — client-side fact computation against local SQLite, then remote phrasing over computed facts only — with an Auto mode classifier, persisted last-used mode, and in-memory session-scoped conversation history.
 
 ## Requirements

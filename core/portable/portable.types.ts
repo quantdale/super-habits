@@ -65,6 +65,11 @@ export type PortableIntegrity = {
   payloadChecksum: string;
 };
 
+export type PortableAiConversationsBundle = {
+  conversations: Record<string, unknown>[];
+  messages: Record<string, unknown>[];
+};
+
 export type PortableBackupFile = {
   format: typeof PORTABLE_BACKUP_FORMAT;
   formatVersion: number;
@@ -83,6 +88,12 @@ export type PortableBackupFile = {
   entities: Partial<Record<BackupSnapshotEntity, Record<string, unknown>[]>>;
   /** Recoverable settings allowlist payload (calorie goal, pomodoro, theme, V4 preferences). */
   settings: RecoverableSettingsV2 | RecoverableSettingsV3 | RecoverableSettingsV5;
+  /**
+   * Optional local AI assistant conversation history (Decision 3: disabled by
+   * default). Omitted unless explicitly opted in during export. API keys and
+   * provider profiles are NEVER included.
+   */
+  aiConversations?: PortableAiConversationsBundle;
   integrity: PortableIntegrity;
 };
 
@@ -136,6 +147,7 @@ export type PortableImportPreview = {
   exportedAt: string | null;
   counts: Partial<Record<BackupSnapshotEntity, number>>;
   totalRows: number;
+  aiConversationCount?: number;
   settingsIncluded: boolean;
   integrityVerified: boolean;
   ownerVerdict: PortableOwnerVerdict | null;

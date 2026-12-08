@@ -1,0 +1,254 @@
+import type { AppSection } from '@/core/providers/navigationContext';
+
+/**
+ * Validated interactive assistant card schemas (M4 Amendment C).
+ *
+ * Covers all 8 required interactive UI primitives with strict runtime
+ * validation and zero model-generated HTML/JS:
+ *  1. choice (single-choice & multi-choice clickable options)
+ *  2. numeric_stepper (quantity + unit using NumberStepperField + live nutrition recompute)
+ *  3. date_time (date & time selector)
+ *  4. action_preview (editable single-action preview card with Confirm/Cancel)
+ *  5. batch_confirmation (grouped multi-action single-confirmation card with per-item status & retry)
+ *  6. success_undo (success feedback + safe Undo + deep link)
+ *  7. data_summary (local data summary + simple inline progress/bar visualization)
+ *  8. clarification (quick-reply chips + free-text fallback)
+ */
+
+export type AssistantChoiceOption = {
+  id: string;
+  label: string;
+  description?: string;
+  value: string;
+};
+
+export type ChoiceCard = {
+  type: 'choice';
+  id: string;
+  title: string;
+  subtitle?: string;
+  multiSelect: boolean;
+  options: AssistantChoiceOption[];
+  selectedValues?: string[];
+  submitted?: boolean;
+};
+
+export type NutritionPerUnitEstimate = {
+  calories: number;
+  protein: number;
+  carbs: number;
+  fats: number;
+  fiber?: number;
+};
+
+export type NumericStepperCard = {
+  type: 'numeric_stepper';
+  id: string;
+  title: string;
+  subtitle?: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  unit: string;
+  /** Optional categorical unit/prep chips (e.g. "1 egg", "100 g", "scrambled"). */
+  unitOptions?: { label: string; unit: string; perUnit?: NutritionPerUnitEstimate }[];
+  /** When set, card recomputes calories & macros locally and displays an Estimate badge. */
+  nutritionEstimate?: {
+    foodName: string;
+    mealType: 'breakfast' | 'lunch' | 'dinner' | 'snack';
+    perUnit: NutritionPerUnitEstimate;
+    executionToken: string;
+  };
+  confirmed?: boolean;
+};
+
+export type DateTimeCard = {
+  type: 'date_time';
+  id: string;
+  title: string;
+  subtitle?: string;
+  dateKey: string;
+  timeValue?: string;
+  includeTime: boolean;
+  submitted?: boolean;
+};
+
+export type ProposedMutationKind =
+  | 'create_todo'
+  | 'complete_todo'
+  | 'edit_todo'
+  | 'reschedule_todo'
+  | 'create_habit'
+  | 'log_habit_progress'
+  | 'edit_habit_schedule'
+  | 'create_workout_routine'
+  | 'add_workout_exercises'
+  | 'modify_workout_sets'
+  | 'start_focus_session'
+  | 'log_nutrition_entry'
+  | 'create_linked_action';
+
+export type ProposedActionItem = {
+  itemId: string;
+  kind: ProposedMutationKind;
+  title: string;
+  summary: string;
+  isEstimate?: boolean;
+  /** Editable fields preserved across turns so users never retype context. */
+  payload: Record<string, unknown>;
+  /** Snapshot of target entity state at preview time for stale-confirmation checks. */
+  expectedStateHash?: string;
+  status?: 'pending' | 'succeeded' | 'failed' | 'skipped';
+  errorMessage?: string;
+};
+
+export type ActionPreviewCard = {
+  type: 'action_preview';
+  id: string;
+  executionToken: string;
+  title: string;
+  subtitle?: string;
+  action: ProposedActionItem;
+  state: 'pending' | 'confirmed' | 'cancelled' | 'stale' | 'failed';
+  statusMessage?: string;
+};
+
+export type BatchConfirmationCard = {
+  type: 'batch_confirmation';
+  id: string;
+  executionToken: string;
+  title: string;
+  subtitle?: string;
+  items: ProposedActionItem[];
+  state: 'pending' | 'completed' | 'partial_failure' | 'cancelled' | 'stale';
+  statusMessage?: string;
+};
+
+export type UndoDescriptor =
+  | { kind: 'delete_todo'; todoId: string }
+  | { kind: 'uncomplete_todo'; todoId: string }
+  | { kind: 'reverse_habit_increment'; habitId: string; dateKey: string; delta: number }
+  | { kind: 'delete_calorie_entry'; entryId: string };
+
+export type SuccessUndoCard = {
+  type: 'success_undo';
+  id: string;
+  title: string;
+  summary: string;
+  section?: AppSection;
+  deepLinkLabel?: string;
+  undo?: UndoDescriptor;
+  undone?: boolean;
+};
+
+export type DataSummaryMetric = {
+  label: string;
+  valueText: string;
+  /** Optional 0..1 fill ratio for inline bar visualization. */
+  ratio?: number;
+};
+
+export type DataSummaryCard = {
+  type: 'data_summary';
+  id: string;
+  title: string;
+  subtitle?: string;
+  section?: AppSection;
+  metrics: DataSummaryMetric[];
+};
+
+export type ClarificationCard = {
+  type: 'clarification';
+  id: string;
+  prompt: string;
+  quickReplies: string[];
+  allowFreeText: boolean;
+};
+
+export type AssistantCard =
+  | ChoiceCard
+  | NumericStepperCard
+  | DateTimeCard
+  | ActionPreviewCard
+  | BatchConfirmationCard
+  | SuccessUndoCard
+  | DataSummaryCard
+  | ClarificationCard;
+
+const VALID_CARD_TYPES = new Set<AssistantCard['type']>([
+  'choice',
+  'numeric_stepper',
+  'date_time',
+  'action_preview',
+  'batch_confirmation',
+  'success_undo',
+  'data_summary',
+  'clarification',
+]);
+
+export function parseValidatedCardsJson(cardsJson: string | null | undefined): AssistantCard[] {
+  if (!cardsJson) return [];
+  try {
+    const parsed: unknown = JSON.parse(cardsJson);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(isValidAssistantCard);
+  } catch {
+    return [];
+  }
+}
+
+export function isValidAssistantCard(value: unknown): value is AssistantCard {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const obj = value as Record<string, unknown>;
+  if (typeof obj.id !== 'string' || !obj.id) return false;
+  if (typeof obj.type !== 'string' || !VALID_CARD_TYPES.has(obj.type as AssistantCard['type'])) {
+    return false;
+  }
+  switch (obj.type) {
+    case 'choice':
+      return typeof obj.title === 'string' && Array.isArray(obj.options);
+    case 'numeric_stepper':
+      return (
+        typeof obj.title === 'string' &&
+        typeof obj.value === 'number' &&
+        typeof obj.unit === 'string'
+      );
+    case 'date_time':
+      return typeof obj.title === 'string' && typeof obj.dateKey === 'string';
+    case 'action_preview':
+      return (
+        typeof obj.executionToken === 'string' &&
+        typeof obj.title === 'string' &&
+        Boolean(obj.action && typeof obj.action === 'object')
+      );
+    case 'batch_confirmation':
+      return (
+        typeof obj.executionToken === 'string' &&
+        typeof obj.title === 'string' &&
+        Array.isArray(obj.items)
+      );
+    case 'success_undo':
+      return typeof obj.title === 'string' && typeof obj.summary === 'string';
+    case 'data_summary':
+      return typeof obj.title === 'string' && Array.isArray(obj.metrics);
+    case 'clarification':
+      return typeof obj.prompt === 'string' && Array.isArray(obj.quickReplies);
+    default:
+      return false;
+  }
+}
+
+export function recomputeNutritionTotals(
+  perUnit: NutritionPerUnitEstimate,
+  quantity: number,
+): { calories: number; protein: number; carbs: number; fats: number; fiber: number } {
+  const safeQty = Number.isFinite(quantity) && quantity > 0 ? quantity : 0;
+  return {
+    calories: Math.round(perUnit.calories * safeQty),
+    protein: Math.round(perUnit.protein * safeQty * 10) / 10,
+    carbs: Math.round(perUnit.carbs * safeQty * 10) / 10,
+    fats: Math.round(perUnit.fats * safeQty * 10) / 10,
+    fiber: Math.round((perUnit.fiber ?? 0) * safeQty * 10) / 10,
+  };
+}

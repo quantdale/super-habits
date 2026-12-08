@@ -94,7 +94,7 @@ describe('completion-spawn migration 27 over genuine schema 26', () => {
     await upgrade();
     expect(
       await db.getFirstAsync("SELECT value FROM app_meta WHERE key='db_schema_version'"),
-    ).toEqual({ value: '28' });
+    ).toEqual({ value: '29' });
   });
 
   it('persists newly authored parent links across restart and a timezone move', async () => {

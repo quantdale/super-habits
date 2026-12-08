@@ -114,7 +114,7 @@ describe('recurrence migration 26 over a genuine frozen schema 25', () => {
     await upgrade();
     expect(
       await db.getFirstAsync("SELECT value FROM app_meta WHERE key = 'db_schema_version'"),
-    ).toEqual({ value: '28' });
+    ).toEqual({ value: '29' });
   });
 
   it.each(['migration', 'legacy restore'] as const)(

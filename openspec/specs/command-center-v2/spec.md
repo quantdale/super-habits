@@ -2,6 +2,8 @@
 
 ## Purpose
 
+> **Supersession Notice (Gate A Rev 2026-12-08-gate-a-r2 / Milestone M4):** The legacy Command Center UI, Supabase Edge proxy, and confirm-every-write policy defined in this historical specification are superseded by `openspec/changes/optional-byom-ai-assistant` (BYOM OpenAI-compatible Assistant with hybrid app-owned permissions: auto-execute + Undo for unambiguous low-risk single actions; preview + revalidated confirmation for consequential, estimated, and multi-action batch mutations). Reusable local validation, resolver, and execution helpers remain retained internally.
+
 Define confirmation-first Command Center V2 mutations and bounded local/AI
 read orchestration across the existing SuperHabits feature surfaces.
 

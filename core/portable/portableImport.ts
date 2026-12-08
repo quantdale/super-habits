@@ -224,6 +224,9 @@ function buildPreview(
     exportedAt: file.exportedAt,
     counts,
     totalRows,
+    ...(file.aiConversations
+      ? { aiConversationCount: file.aiConversations.conversations.length }
+      : {}),
     settingsIncluded: true,
     integrityVerified: true,
     ownerVerdict: owner.verdict,
@@ -407,6 +410,28 @@ export async function confirmPortableImport(input: {
       await applyRemoteWeeklyReviews(transactionDb, typed<WeeklyReview[]>('weekly_reviews'));
 
       await applyRewardBackupRows(transactionDb, entities, importedAt);
+
+      if (file.aiConversations) {
+        for (const conv of file.aiConversations.conversations) {
+          await transactionDb.runAsync(
+            'INSERT OR IGNORE INTO ai_conversations (id, title, created_at, updated_at) VALUES (?, ?, ?, ?)',
+            [String(conv.id), String(conv.title), String(conv.created_at), String(conv.updated_at)],
+          );
+        }
+        for (const msg of file.aiConversations.messages) {
+          await transactionDb.runAsync(
+            'INSERT OR IGNORE INTO ai_messages (id, conversation_id, role, content, cards_json, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+            [
+              String(msg.id),
+              String(msg.conversation_id),
+              String(msg.role),
+              String(msg.content),
+              typeof msg.cards_json === 'string' ? msg.cards_json : null,
+              String(msg.created_at),
+            ],
+          );
+        }
+      }
 
       // Settings: SQLite-backed values join the transaction directly; theme
       // (AsyncStorage) is staged durably here and applied after commit with

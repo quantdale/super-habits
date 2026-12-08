@@ -1,0 +1,526 @@
+import { normalizeProviderBaseUrl, type AiProviderProfile } from './aiProfiles';
+
+/**
+ * Lightweight, bounded OpenAI-compatible HTTP transport (M4).
+ *
+ * - Uses native `fetch` + `AbortController` (zero provider SDK zoo).
+ * - Hard bounds: timeout 20s, max 4 turns/request, max 6 tool calls/turn,
+ *   max 1 retry on transient 5xx/network BEFORE any mutation, max 12 context
+ *   messages, max 8,192 bytes of context.
+ * - Never logs or echoes API keys in error messages.
+ * - Supports standard OpenAI `tools` AND safe structured-intent JSON fallback
+ *   when a modest open-weight endpoint lacks function-calling support.
+ */
+
+export const AI_TIMEOUT_MS = 20_000;
+export const AI_MAX_TURNS = 4;
+export const AI_MAX_TOOL_CALLS = 6;
+export const AI_MAX_RETRIES = 1;
+export const AI_MAX_CONTEXT_MESSAGES = 12;
+export const AI_MAX_CONTEXT_BYTES = 8_192;
+
+export type AiTransportErrorKind =
+  | 'config'
+  | 'auth'
+  | 'rate_limit'
+  | 'cors_or_network'
+  | 'timeout'
+  | 'cancelled'
+  | 'capability_mismatch'
+  | 'server'
+  | 'invalid_response';
+
+export type AiTransportError = {
+  ok: false;
+  kind: AiTransportErrorKind;
+  status?: number;
+  message: string;
+};
+
+export type OpenAiChatMessage =
+  | { role: 'system' | 'user'; content: string }
+  | {
+      role: 'assistant';
+      content: string | null;
+      tool_calls?: OpenAiToolCall[];
+    }
+  | {
+      role: 'tool';
+      tool_call_id: string;
+      name: string;
+      content: string;
+    };
+
+export type OpenAiToolCall = {
+  id: string;
+  type: 'function';
+  function: {
+    name: string;
+    arguments: string;
+  };
+};
+
+export type OpenAiToolDefinition = {
+  type: 'function';
+  function: {
+    name: string;
+    description: string;
+    parameters: Record<string, unknown>;
+  };
+};
+
+export type ChatCompletionResult =
+  | {
+      ok: true;
+      content: string;
+      toolCalls: OpenAiToolCall[];
+      usedStructuredFallback: boolean;
+      finishReason: string | null;
+    }
+  | AiTransportError;
+
+export type FetchImpl = typeof fetch;
+
+function scrubSecret(text: string, apiKey: string): string {
+  const trimmed = apiKey.trim();
+  if (!trimmed || trimmed.length < 4) return text;
+  return text.split(trimmed).join('[redacted]');
+}
+
+function classifyHttpError(status: number, rawBody: string, apiKey: string): AiTransportError {
+  const safeBody = scrubSecret(rawBody, apiKey).slice(0, 260);
+  const lower = safeBody.toLowerCase();
+  if (status === 401 || status === 403) {
+    return {
+      ok: false,
+      kind: 'auth',
+      status,
+      message: 'Authentication failed (HTTP ' + status + '). Check your API key and permissions.',
+    };
+  }
+  if (status === 429) {
+    return {
+      ok: false,
+      kind: 'rate_limit',
+      status,
+      message: 'Rate limit reached (HTTP 429). Wait a moment and try again.',
+    };
+  }
+  if (
+    status === 400 ||
+    status === 404 ||
+    status === 422 ||
+    lower.includes('tool') ||
+    lower.includes('function') ||
+    lower.includes('model')
+  ) {
+    if (
+      lower.includes('tool') ||
+      lower.includes('function') ||
+      lower.includes('not supported') ||
+      lower.includes('does not support') ||
+      status === 404
+    ) {
+      return {
+        ok: false,
+        kind: 'capability_mismatch',
+        status,
+        message:
+          status === 404
+            ? 'Endpoint or model not found (HTTP 404). Verify the base URL and model ID.'
+            : 'This model/endpoint rejected the requested capability (HTTP ' +
+              status +
+              '). Check model compatibility or try a model that supports tools.',
+      };
+    }
+    return {
+      ok: false,
+      kind: 'invalid_response',
+      status,
+      message: 'Provider rejected the request (HTTP ' + status + ').',
+    };
+  }
+  if (status >= 500) {
+    return {
+      ok: false,
+      kind: 'server',
+      status,
+      message: 'Provider server error (HTTP ' + status + '). Please try again shortly.',
+    };
+  }
+  return {
+    ok: false,
+    kind: 'invalid_response',
+    status,
+    message: 'Unexpected HTTP ' + status + ' from provider.',
+  };
+}
+
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit,
+  options: {
+    timeoutMs?: number;
+    signal?: AbortSignal;
+    fetchImpl?: FetchImpl;
+    apiKey: string;
+  },
+): Promise<{ ok: true; response: Response } | AiTransportError> {
+  const timeoutMs = options.timeoutMs ?? AI_TIMEOUT_MS;
+  const fetchFn = options.fetchImpl ?? fetch;
+  const controller = new AbortController();
+  let timedOut = false;
+
+  const onExternalAbort = () => {
+    controller.abort();
+  };
+  if (options.signal) {
+    if (options.signal.aborted) {
+      return { ok: false, kind: 'cancelled', message: 'Request cancelled.' };
+    }
+    options.signal.addEventListener('abort', onExternalAbort, { once: true });
+  }
+
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+
+  try {
+    const response = await fetchFn(url, {
+      ...init,
+      signal: controller.signal,
+    });
+    return { ok: true, response };
+  } catch (err) {
+    if (timedOut) {
+      return {
+        ok: false,
+        kind: 'timeout',
+        message: `Provider request timed out after ${Math.round(timeoutMs / 1000)}s.`,
+      };
+    }
+    if (options.signal?.aborted || (err instanceof Error && err.name === 'AbortError')) {
+      return { ok: false, kind: 'cancelled', message: 'Request cancelled.' };
+    }
+    const rawMsg =
+      err instanceof Error ? scrubSecret(err.message, options.apiKey) : 'Network error';
+    return {
+      ok: false,
+      kind: 'cors_or_network',
+      message:
+        'Could not reach the provider from this browser (network or CORS blocked). Use an HTTPS OpenAI-compatible endpoint that allows browser CORS requests. (' +
+        rawMsg.slice(0, 120) +
+        ')',
+    };
+  } finally {
+    clearTimeout(timer);
+    options.signal?.removeEventListener('abort', onExternalAbort);
+  }
+}
+
+export async function fetchAvailableModels(
+  profile: Pick<AiProviderProfile, 'baseUrl'>,
+  apiKey: string,
+  options?: {
+    signal?: AbortSignal;
+    timeoutMs?: number;
+    fetchImpl?: FetchImpl;
+    allowLoopbackForTest?: boolean;
+  },
+): Promise<{ ok: true; models: string[] } | AiTransportError> {
+  const urlCheck = normalizeProviderBaseUrl(profile.baseUrl, {
+    allowLoopbackForTest: options?.allowLoopbackForTest,
+  });
+  if (!urlCheck.ok) {
+    return { ok: false, kind: 'config', message: urlCheck.error };
+  }
+  if (!apiKey.trim()) {
+    return { ok: false, kind: 'auth', message: 'Enter an API key first.' };
+  }
+
+  const fetched = await fetchWithTimeout(
+    `${urlCheck.url}/models`,
+    {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${apiKey.trim()}`,
+        Accept: 'application/json',
+      },
+    },
+    {
+      timeoutMs: options?.timeoutMs,
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+      apiKey,
+    },
+  );
+  if (!fetched.ok) return fetched;
+
+  const { response } = fetched;
+  const text = await response.text().catch(() => '');
+  if (!response.ok) {
+    return classifyHttpError(response.status, text, apiKey);
+  }
+  try {
+    const parsed = JSON.parse(text) as { data?: { id?: unknown }[] };
+    if (!Array.isArray(parsed.data)) {
+      return {
+        ok: false,
+        kind: 'invalid_response',
+        message: 'Provider /models response did not contain a model list.',
+      };
+    }
+    const models = parsed.data
+      .map((item) => (typeof item?.id === 'string' ? item.id.trim() : ''))
+      .filter((id) => id.length > 0)
+      .sort((a, b) => a.localeCompare(b));
+    return { ok: true, models };
+  } catch {
+    return {
+      ok: false,
+      kind: 'invalid_response',
+      message: 'Provider returned invalid JSON from /models.',
+    };
+  }
+}
+
+export async function testProviderConnection(
+  profile: Pick<AiProviderProfile, 'baseUrl' | 'modelId' | 'supportsTools'>,
+  apiKey: string,
+  options?: {
+    signal?: AbortSignal;
+    timeoutMs?: number;
+    fetchImpl?: FetchImpl;
+    allowLoopbackForTest?: boolean;
+  },
+): Promise<
+  | {
+      ok: true;
+      latencyMs: number;
+      supportsTools: boolean;
+      replyPreview: string;
+    }
+  | AiTransportError
+> {
+  const started = Date.now();
+  const result = await requestChatCompletion({
+    profile,
+    apiKey,
+    messages: [
+      { role: 'system', content: 'Reply with OK.' },
+      { role: 'user', content: 'Connection check.' },
+    ],
+    tools: [],
+    allowRetry: false,
+    signal: options?.signal,
+    timeoutMs: options?.timeoutMs,
+    fetchImpl: options?.fetchImpl,
+    allowLoopbackForTest: options?.allowLoopbackForTest,
+  });
+  if (!result.ok) return result;
+  return {
+    ok: true,
+    latencyMs: Math.max(1, Date.now() - started),
+    supportsTools: !result.usedStructuredFallback && profile.supportsTools,
+    replyPreview: result.content.slice(0, 80) || 'OK',
+  };
+}
+
+/**
+ * Parses a bounded structured-intent JSON object returned by a model when
+ * OpenAI tool calling is unavailable:
+ *   `{ "reply": "...", "tool_calls": [{ "name": "...", "arguments": { ... } }] }`
+ */
+export function parseStructuredIntentFallback(
+  rawText: string,
+): { content: string; toolCalls: OpenAiToolCall[] } | null {
+  const trimmed = rawText.trim();
+  const fenced = /```(?:json)?\s*([\s\S]*?)```/i.exec(trimmed);
+  const candidate = fenced ? fenced[1].trim() : trimmed;
+  if (!candidate.startsWith('{') || !candidate.endsWith('}')) return null;
+  try {
+    const parsed = JSON.parse(candidate) as Record<string, unknown>;
+    const reply = typeof parsed.reply === 'string' ? parsed.reply : '';
+    const callsRaw: unknown[] = Array.isArray(parsed.tool_calls)
+      ? (parsed.tool_calls as unknown[])
+      : [];
+    const toolCalls: OpenAiToolCall[] = [];
+    for (let i = 0; i < Math.min(callsRaw.length, AI_MAX_TOOL_CALLS); i += 1) {
+      const item = callsRaw[i];
+      if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+      const obj = item as Record<string, unknown>;
+      if (typeof obj.name !== 'string' || !obj.name.trim()) continue;
+      const argsStr =
+        typeof obj.arguments === 'string' ? obj.arguments : JSON.stringify(obj.arguments ?? {});
+      toolCalls.push({
+        id: `fallback_call_${i + 1}`,
+        type: 'function',
+        function: {
+          name: obj.name.trim(),
+          arguments: argsStr,
+        },
+      });
+    }
+    if (!reply && toolCalls.length === 0) return null;
+    return { content: reply, toolCalls };
+  } catch {
+    return null;
+  }
+}
+
+export async function requestChatCompletion(input: {
+  profile: Pick<AiProviderProfile, 'baseUrl' | 'modelId' | 'supportsTools'>;
+  apiKey: string;
+  messages: OpenAiChatMessage[];
+  tools: OpenAiToolDefinition[];
+  allowRetry?: boolean;
+  signal?: AbortSignal;
+  timeoutMs?: number;
+  fetchImpl?: FetchImpl;
+  allowLoopbackForTest?: boolean;
+}): Promise<ChatCompletionResult> {
+  const urlCheck = normalizeProviderBaseUrl(input.profile.baseUrl, {
+    allowLoopbackForTest: input.allowLoopbackForTest,
+  });
+  if (!urlCheck.ok) {
+    return { ok: false, kind: 'config', message: urlCheck.error };
+  }
+  if (!input.apiKey.trim()) {
+    return { ok: false, kind: 'auth', message: 'API key is missing for the active profile.' };
+  }
+  if (!input.profile.modelId.trim()) {
+    return { ok: false, kind: 'config', message: 'Model ID is missing for the active profile.' };
+  }
+
+  const sendOnce = async (useTools: boolean): Promise<ChatCompletionResult> => {
+    const bodyPayload: Record<string, unknown> = {
+      model: input.profile.modelId.trim(),
+      messages: useTools
+        ? input.messages
+        : [
+            ...input.messages,
+            ...(input.tools.length > 0
+              ? [
+                  {
+                    role: 'system' as const,
+                    content:
+                      'Your endpoint does not support native tools. Reply ONLY with a JSON object: {"reply":"short text","tool_calls":[{"name":"<tool_name>","arguments":{...}}]} using only these allowed tool names: ' +
+                      input.tools.map((t) => t.function.name).join(', '),
+                  },
+                ]
+              : []),
+          ],
+      temperature: 0.2,
+      max_tokens: 900,
+    };
+    if (useTools && input.tools.length > 0) {
+      bodyPayload.tools = input.tools;
+      bodyPayload.tool_choice = 'auto';
+    }
+
+    const fetched = await fetchWithTimeout(
+      `${urlCheck.url}/chat/completions`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${input.apiKey.trim()}`,
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify(bodyPayload),
+      },
+      {
+        timeoutMs: input.timeoutMs,
+        signal: input.signal,
+        fetchImpl: input.fetchImpl,
+        apiKey: input.apiKey,
+      },
+    );
+    if (!fetched.ok) return fetched;
+
+    const { response } = fetched;
+    const rawText = await response.text().catch(() => '');
+    if (!response.ok) {
+      return classifyHttpError(response.status, rawText, input.apiKey);
+    }
+    try {
+      const parsed = JSON.parse(rawText) as {
+        choices?: {
+          finish_reason?: string | null;
+          message?: {
+            content?: string | null;
+            tool_calls?: OpenAiToolCall[];
+          };
+        }[];
+      };
+      const choice = parsed.choices?.[0];
+      if (!choice?.message) {
+        return {
+          ok: false,
+          kind: 'invalid_response',
+          message: 'Provider returned an empty completion response.',
+        };
+      }
+      const content = typeof choice.message.content === 'string' ? choice.message.content : '';
+      const rawCalls: OpenAiToolCall[] = Array.isArray(choice.message.tool_calls)
+        ? choice.message.tool_calls.slice(0, AI_MAX_TOOL_CALLS)
+        : [];
+      if (!useTools && rawCalls.length === 0 && input.tools.length > 0) {
+        const fallback = parseStructuredIntentFallback(content);
+        if (fallback) {
+          return {
+            ok: true,
+            content: fallback.content,
+            toolCalls: fallback.toolCalls,
+            usedStructuredFallback: true,
+            finishReason: choice.finish_reason ?? null,
+          };
+        }
+      }
+      return {
+        ok: true,
+        content,
+        toolCalls: rawCalls,
+        usedStructuredFallback: !useTools,
+        finishReason: choice.finish_reason ?? null,
+      };
+    } catch {
+      return {
+        ok: false,
+        kind: 'invalid_response',
+        message: 'Provider returned malformed JSON from /chat/completions.',
+      };
+    }
+  };
+
+  const maxAttempts = input.allowRetry === false ? 1 : 1 + AI_MAX_RETRIES;
+  let lastResult: ChatCompletionResult = {
+    ok: false,
+    kind: 'invalid_response',
+    message: 'Request did not run.',
+  };
+
+  const wantTools = input.profile.supportsTools && input.tools.length > 0;
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    lastResult = await sendOnce(wantTools);
+    if (lastResult.ok) return lastResult;
+    // Automatic bounded fallback to structured-intent JSON when tools are unsupported.
+    if (wantTools && lastResult.kind === 'capability_mismatch') {
+      const fallbackResult = await sendOnce(false);
+      if (fallbackResult.ok) return fallbackResult;
+      return {
+        ok: false,
+        kind: 'capability_mismatch',
+        status: lastResult.status,
+        message:
+          'This model does not support OpenAI tool calling and did not return valid structured JSON. Choose a tool-capable model in Settings -> Assistant.',
+      };
+    }
+    const retryable = lastResult.kind === 'server' || lastResult.kind === 'cors_or_network';
+    if (!retryable || attempt + 1 >= maxAttempts) {
+      return lastResult;
+    }
+  }
+  return lastResult;
+}

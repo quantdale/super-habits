@@ -11,7 +11,7 @@ describe('M2 Core Experience integration invariants (real SQLite)', () => {
     const versionRow = await db.getFirstAsync<{ value: string }>(
       `SELECT value FROM app_meta WHERE key = 'db_schema_version'`,
     );
-    expect(versionRow?.value).toBe('28');
+    expect(versionRow?.value).toBe('29');
 
     const habitCols = await db.getAllAsync<{ name: string }>('PRAGMA table_info(habits)');
     expect(habitCols.map((c) => c.name)).toContain('unit');

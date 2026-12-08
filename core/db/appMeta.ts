@@ -3,7 +3,7 @@ import { withSQLiteWriter } from '@/core/db/sqliteWriter';
 import { rethrowDurableWriteError } from '@/core/storage/storageSafety';
 
 export type AppMetaOwner =
-  'system' | 'auth' | 'calories' | 'pomodoro' | 'sync' | 'workout' | 'notifications';
+  'system' | 'auth' | 'calories' | 'pomodoro' | 'sync' | 'workout' | 'notifications' | 'assistant';
 
 type AppMetaStorage = 'text' | 'json';
 
@@ -81,6 +81,10 @@ export const appMetaKeys = {
    * user explicitly discards.
    */
   workoutPendingSave: defineJsonKey('workout.pending_save', 'workout'),
+  /** Optional BYOM AI assistant non-secret provider profile metadata
+   *  (activeProfileId, baseUrl, modelId, rememberKeyOnBrowser, capability flags).
+   *  Local-only operational state — never backed up, never synced, never stores API keys. */
+  assistantProfiles: defineJsonKey('assistant.profiles.v1', 'assistant'),
   /** Todo/daily-plan/weekly-review reminder preferences (recoverable-settings source). */
   notificationPreferences: defineJsonKey('notification_preferences', 'notifications'),
   backupScopeVersion: defineTextKey('backup.scope_version', 'sync'),
