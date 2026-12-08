@@ -202,27 +202,24 @@ test.describe('Calories', () => {
     await expect(page.getByText('Macro grams must be 999 or less.')).toBeVisible();
   });
 
-  test('double-pressing a quick-add chip logs exactly one entry', async ({ page }) => {
-    // CG-3 defect class on the quick-add path: `saveKcal` checks React
-    // `saving` state (async — both same-tick presses see `false`), so a chip
-    // double-press writes two `calorie_entries`. The shared synchronous guard
-    // drops the second press before any write begins. MAX_QUICK_ADD_KCAL +
-    // integer validation are unchanged.
+  test('rapidly double-pressing a quick-add chip queues both entries sequentially (RA-WRK-09)', async ({
+    page,
+  }) => {
+    // RA-WRK-09 replaced the drop-on-busy guard in QuickAddKcal with a
+    // sequential FIFO promise queue (`createSequentialQueue`) so rapid
+    // consecutive preset taps commit in order instead of silently dropping
+    // the second tap.
     await rapidPress(page.getByLabel('Quick add 200 kilocalories'), 2);
 
-    // The hero total only re-renders after the entry write has refreshed
-    // state, so the SQLite read below can never race the transaction commit
-    // (reading rows destroys the app page — never query before this signal).
-    // Double 200-kcal presses move the total off the full-goal title on fixed
-    // and unfixed builds alike; the strict oracle below is what distinguishes
-    // them.
-    await expect(page.getByText('2,000 kcal left')).not.toBeVisible();
-    // Strict one-row contract: a double-press is ONE entry, never two.
+    // Both queued 200-kcal presses must commit and refresh the daily hero from
+    // 2,000 kcal left down to exactly 1,600 kcal left.
+    await expect(page.getByText('1,600 kcal left')).toBeVisible({ timeout: 15_000 });
+    // Strict two-row contract: both rapid presses committed sequentially, never dropped.
     const rows = await queryRows(
       page,
-      "SELECT COUNT(*) AS n FROM calorie_entries WHERE food_name = 'Quick add' AND deleted_at IS NULL",
+      "SELECT calories FROM calorie_entries WHERE food_name = 'Quick add' AND deleted_at IS NULL ORDER BY created_at",
     );
-    expect(Number(rows[0]?.n)).toBe(1);
+    expect(rows).toEqual([{ calories: 200 }, { calories: 200 }]);
   });
 
   test('editing a quick-add entry keeps its kcal', async ({ page }) => {

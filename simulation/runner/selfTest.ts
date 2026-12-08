@@ -37,7 +37,7 @@ const smokeWarmup = defineWorkflow({
   steps: [{ kind: 'switchSection', tab: 'todos' }],
 });
 
-/** The smoke scenario: one step per semantic step kind (23 steps). */
+/** The smoke scenario: exercises active semantic step kinds (22 steps). */
 const smokeScenario = defineScenario({
   id: 'smoke',
   personaId: 'smoke-driver',
@@ -198,9 +198,8 @@ const smokeScenario = defineScenario({
         },
       ],
     },
-    // ---- navigation: settings + command overlays ----
+    // ---- navigation: settings overlay ----
     { kind: 'openSettings', note: 'open and close the Settings drawer' },
-    { kind: 'openCommand', note: 'open and close the Command Center overlay' },
     // ---- realism steps (deterministic: fixed wait, zero injections) ----
     { kind: 'waitThinkTime', ms: 50 },
     { kind: 'maybeMakeMistake', note: 'deterministic mode injects nothing' },
