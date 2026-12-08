@@ -421,4 +421,137 @@ describe('M4 Assistant runtime, batch safety, prompt injection & optional conver
     await targetHistory.clearAllConversations();
     await targetDb.closeAsync();
   });
+
+  it('skips already-succeeded batch items when retrying after a reload clears the in-memory ledger', async () => {
+    const db = await freshDatabase();
+    const { executeConfirmedBatch, resetAssistantExecutionLedgerForTest } =
+      await import('@/features/assistant/batchExecutor');
+    const { listTodos } = await import('@/features/todos/todos.data');
+
+    const batchToken = 'aibatch_reload_retry_1';
+    const initialItems = [
+      {
+        itemId: 'item_ok_todo',
+        kind: 'create_todo' as const,
+        title: 'Buy coffee beans',
+        summary: 'Create task Buy coffee beans',
+        payload: { title: 'Buy coffee beans' },
+      },
+      {
+        itemId: 'item_fail_invalid',
+        kind: 'create_todo' as const,
+        title: 'Invalid blank task',
+        summary: 'Blank task fails validation',
+        payload: { title: '   ' },
+      },
+    ];
+
+    const firstAttempt = await executeConfirmedBatch({
+      executionToken: batchToken,
+      items: initialItems,
+    });
+    expect(firstAttempt.status).toBe('partial_failure');
+    if (firstAttempt.status !== 'partial_failure') return;
+    expect((await listTodos()).filter((t) => t.title === 'Buy coffee beans')).toHaveLength(1);
+
+    // Simulate full page reload: in-memory token ledger is wiped, while persisted
+    // card items in SQLite retain per-item statuses from the first attempt.
+    resetAssistantExecutionLedgerForTest();
+    const outcomeById = new Map(firstAttempt.outcomes.map((o) => [o.itemId, o.status]));
+    const persistedReloadItems = [
+      { ...initialItems[0], status: outcomeById.get(initialItems[0].itemId) },
+      {
+        itemId: 'item_fail_invalid',
+        kind: 'create_todo' as const,
+        title: 'Buy oat milk',
+        summary: 'Fixed replacement for failed item',
+        payload: { title: 'Buy oat milk' },
+        status: outcomeById.get('item_fail_invalid'),
+      },
+    ];
+
+    const retried = await executeConfirmedBatch({
+      executionToken: batchToken,
+      items: persistedReloadItems,
+      isRetryOfPartialFailure: true,
+    });
+    expect(retried.status).toBe('completed');
+    if (retried.status !== 'completed') return;
+    expect(retried.outcomes.find((o) => o.itemId === 'item_ok_todo')?.status).toBe('skipped');
+    expect((await listTodos()).filter((t) => t.title === 'Buy coffee beans')).toHaveLength(1);
+    expect((await listTodos()).filter((t) => t.title === 'Buy oat milk')).toHaveLength(1);
+
+    await db.closeAsync();
+  });
+
+  it('persists executed action and Undo card when the follow-up completion turn fails with HTTP 500', async () => {
+    const db = await freshDatabase();
+    const { upsertAiProfile } = await import('@/features/assistant/aiProfiles');
+    const { createConversation, getConversationMessages } =
+      await import('@/features/assistant/assistantHistory.data');
+    const { runAssistantTurn } = await import('@/features/assistant/assistantRuntime');
+    const { listTodos } = await import('@/features/todos/todos.data');
+
+    const profRes = await upsertAiProfile({
+      name: 'Flaky Follow-Up Mock',
+      baseUrl,
+      modelId: 'mock-gpt-4o-mini',
+      apiKey: 'sk-flaky-followup-test-123456',
+      allowLoopbackForTest: true,
+    });
+    expect(profRes.ok).toBe(true);
+    if (!profRes.ok) return;
+
+    const conv = await createConversation('Follow-up failure test');
+    let callCount = 0;
+    const flakyFetch: typeof fetch = async () => {
+      callCount += 1;
+      if (callCount === 1) {
+        return new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content: null,
+                  tool_calls: [
+                    {
+                      id: 'call_create_1',
+                      type: 'function',
+                      function: {
+                        name: 'create_todo',
+                        arguments: JSON.stringify({ title: 'Keep this undo card' }),
+                      },
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      return new Response(JSON.stringify({ error: { message: 'Upstream 500' } }), {
+        status: 500,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    };
+
+    const result = await runAssistantTurn({
+      conversationId: conv.id,
+      userText: 'Add task Keep this undo card',
+      profile: profRes.profile,
+      fetchImpl: flakyFetch,
+      allowLoopbackForTest: true,
+    });
+
+    expect(result.ok).toBe(false);
+    expect((await listTodos()).some((t) => t.title === 'Keep this undo card')).toBe(true);
+    const persisted = await getConversationMessages(conv.id);
+    expect(persisted).toHaveLength(2);
+    expect(persisted[1]?.role).toBe('assistant');
+    expect(persisted[1]?.cards_json).toContain('success_undo');
+    expect(persisted[1]?.cards_json).toContain('delete_todo');
+
+    await db.closeAsync();
+  });
 });

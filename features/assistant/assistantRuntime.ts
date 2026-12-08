@@ -68,6 +68,8 @@ export type AssistantTurnResult =
       ok: false;
       error: AiTransportError;
       userMessage?: AiMessage;
+      assistantMessage?: AiMessage;
+      cards?: AssistantCard[];
     };
 
 export async function runAssistantTurn(input: {
@@ -119,11 +121,27 @@ export async function runAssistantTurn(input: {
   let usedStructuredFallback = false;
   let totalToolCalls = 0;
 
+  const persistPartialCardsOnAbortOrError = async (
+    noticeText: string,
+  ): Promise<AiMessage | undefined> => {
+    if (collectedCards.length === 0) return undefined;
+    return appendConversationMessage({
+      conversationId: input.conversationId,
+      role: 'assistant',
+      content: noticeText,
+      cardsJson: JSON.stringify(collectedCards),
+    });
+  };
+
   for (let turn = 0; turn < AI_MAX_TURNS; turn += 1) {
     if (input.signal?.aborted) {
+      const assistantMessage = await persistPartialCardsOnAbortOrError(
+        'Request cancelled after earlier actions were prepared or applied. Review or undo them below.',
+      );
       return {
         ok: false,
         userMessage,
+        ...(assistantMessage ? { assistantMessage, cards: collectedCards } : {}),
         error: { ok: false, kind: 'cancelled', message: 'Request cancelled.' },
       };
     }
@@ -142,7 +160,15 @@ export async function runAssistantTurn(input: {
     });
 
     if (!completion.ok) {
-      return { ok: false, userMessage, error: completion };
+      const assistantMessage = await persistPartialCardsOnAbortOrError(
+        `Earlier actions completed before the follow-up reply failed (${completion.message}). Review or undo them below.`,
+      );
+      return {
+        ok: false,
+        userMessage,
+        ...(assistantMessage ? { assistantMessage, cards: collectedCards } : {}),
+        error: completion,
+      };
     }
 
     usedStructuredFallback = usedStructuredFallback || completion.usedStructuredFallback;

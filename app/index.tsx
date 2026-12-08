@@ -39,6 +39,7 @@ import { OverviewScreen } from '@/features/overview/OverviewScreen';
 import { TodosScreen } from '@/features/todos/TodosScreen';
 import { HabitsScreen } from '@/features/habits/HabitsScreen';
 import { PomodoroScreen } from '@/features/pomodoro/PomodoroScreen';
+import { usePomodoroCommandBridge } from '@/features/pomodoro/pomodoroCommandBridgeContext';
 import { WorkoutScreen } from '@/features/workout/WorkoutScreen';
 import { CaloriesScreen } from '@/features/calories/CaloriesScreen';
 import { SettingsScreen } from '@/features/settings/SettingsScreen';
@@ -445,6 +446,18 @@ export default function Index() {
   } = useAppNavigation();
   const { width: screenWidth } = useWindowDimensions();
   const [isAssistantOpen, setIsAssistantOpen] = useState(false);
+  const { requestFocusSession } = usePomodoroCommandBridge();
+  const assistantExecutionContext = useMemo(
+    () => ({
+      startFocusSession: async (durationMinutes: number) => {
+        if (activeSection !== 'pomodoro') {
+          setActiveSection('pomodoro');
+        }
+        return requestFocusSession(durationMinutes);
+      },
+    }),
+    [activeSection, requestFocusSession, setActiveSection],
+  );
   const { top: safeAreaTop, bottom: safeAreaBottom } = useSafeAreaInsets();
   const useSideRail = screenWidth >= layout.railBreakpoint;
   // Content must end above the floating phone bar (§7 Shell). Without this
@@ -776,6 +789,7 @@ export default function Index() {
         onOpen={() => setIsAssistantOpen(true)}
         onClose={() => setIsAssistantOpen(false)}
         onOpenSettings={openSettings}
+        executionContext={assistantExecutionContext}
         bottomOffset={useSideRail ? 24 : phoneBarReserve + 12}
       />
     </View>

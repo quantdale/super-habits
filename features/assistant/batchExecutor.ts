@@ -587,7 +587,7 @@ async function executeSingleItem(
  */
 export async function executeConfirmedBatch(input: {
   executionToken: string;
-  items: ProposedActionItem[];
+  items: (ProposedActionItem & { status?: 'pending' | 'succeeded' | 'failed' | 'skipped' })[];
   isRetryOfPartialFailure?: boolean;
   context?: BatchExecutionContext;
 }): Promise<BatchExecutionResult> {
@@ -611,11 +611,29 @@ export async function executeConfirmedBatch(input: {
     };
   }
 
+  // Reconstruct already-completed item IDs from durable card state so retrying
+  // a persisted partial-failure batch after a page reload never re-executes
+  // previously succeeded items even when the in-memory token ledger is empty.
+  const persistedCompletedIds = new Set<string>(
+    input.items
+      .filter((item) => item.status === 'succeeded' || item.status === 'skipped')
+      .map((item) => item.itemId),
+  );
+  if (!existing && input.items.length > 0 && persistedCompletedIds.size === input.items.length) {
+    return {
+      status: 'already_executed',
+      summary: 'This confirmation was already applied.',
+    };
+  }
+
   const entry: TokenLedgerEntry = existing ?? {
     inFlight: false,
     fullyCompleted: false,
-    completedItemIds: new Set<string>(),
+    completedItemIds: persistedCompletedIds,
   };
+  for (const completedId of persistedCompletedIds) {
+    entry.completedItemIds.add(completedId);
+  }
 
   // Revalidate target state hashes before mutating (reject stale confirmations).
   for (const item of input.items) {
