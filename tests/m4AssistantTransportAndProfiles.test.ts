@@ -114,6 +114,43 @@ describe('M4 BYOM AI profiles, credentials & transport', () => {
     expect(localMock.length).toBe(0);
   });
 
+  it('falls back safely to memoryFallbackKeys when browser storage throws QuotaExceededError or SecurityError', () => {
+    const profileId = 'aiprof_quota_test';
+    const secret = 'sk-quota-fallback-secret-123456';
+
+    const throwingSession = new MemoryStorage();
+    throwingSession.setItem = () => {
+      throw new DOMException('Quota exceeded', 'QuotaExceededError');
+    };
+    const throwingLocal = new MemoryStorage();
+    throwingLocal.setItem = () => {
+      throw new DOMException('Blocked by privacy policy', 'SecurityError');
+    };
+    vi.stubGlobal('sessionStorage', throwingSession);
+    vi.stubGlobal('localStorage', throwingLocal);
+
+    // Session mode throws QuotaExceededError -> falls back cleanly to memory
+    expect(setApiKey(profileId, secret, false)).toBe('memory');
+    expect(getApiKeyStorageMode(profileId)).toBe('memory');
+    expect(getApiKey(profileId)).toBe(secret);
+    expect(getMaskedKeyStatus(profileId)).toBe('Configured (in memory)');
+    expect(collectKnownSecretValuesForLeakCheck()).toContain(secret);
+
+    // Remember-on-browser mode where localStorage throws SecurityError and sessionStorage throws -> memory
+    expect(setApiKey(profileId, secret, true)).toBe('memory');
+    expect(getApiKey(profileId)).toBe(secret);
+
+    // Remember-on-browser mode where localStorage throws but sessionStorage works -> session
+    vi.stubGlobal('sessionStorage', sessionMock);
+    expect(setApiKey(profileId, secret, true)).toBe('session');
+    expect(getApiKeyStorageMode(profileId)).toBe('session');
+    expect(getApiKey(profileId)).toBe(secret);
+
+    clearApiKey(profileId);
+    expect(getApiKey(profileId)).toBeNull();
+    expect(getApiKeyStorageMode(profileId)).toBe('none');
+  });
+
   it('classifies auth (401), rate-limit (429), CORS/network, timeout, cancellation, and capability mismatch without leaking API keys', async () => {
     const secret = 'sk-never-echo-this-key-12345';
     const profile = {

@@ -317,7 +317,7 @@ export function AssistantSurface({
   });
 
   return (
-    <Modal visible={visible} onClose={onRequestClose} title="Assistant">
+    <Modal visible={visible} onClose={onRequestClose} title="Assistant" maxWidth={820}>
       <View className={isWide ? 'flex-row gap-4' : 'gap-3'} style={{ minHeight: 420 }}>
         {isWide ? (
           <View
@@ -362,7 +362,7 @@ export function AssistantSurface({
           </View>
         ) : null}
 
-        <View className="flex-1">
+        <View className="flex-1" style={{ minWidth: 0 }}>
           <View className="flex-row flex-wrap items-center justify-between gap-2 pb-2">
             <Text variant="caption" tone="muted">
               {profile

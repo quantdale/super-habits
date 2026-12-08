@@ -107,13 +107,22 @@ export function normalizeProviderBaseUrl(
 
 export type AiCredentialStorageMode = 'session' | 'browser' | 'memory' | 'none';
 
+function safeGetStorageItem(storage: Storage | null, key: string): string | null {
+  if (!storage) return null;
+  try {
+    return storage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
 export function getApiKey(profileId: string): string | null {
   const local = getWebStorage('local');
-  const fromLocal = local?.getItem(`${BROWSER_KEY_PREFIX}${profileId}`) ?? null;
+  const fromLocal = safeGetStorageItem(local, `${BROWSER_KEY_PREFIX}${profileId}`);
   if (fromLocal && fromLocal.trim().length > 0) return fromLocal;
 
   const session = getWebStorage('session');
-  const fromSession = session?.getItem(`${SESSION_KEY_PREFIX}${profileId}`) ?? null;
+  const fromSession = safeGetStorageItem(session, `${SESSION_KEY_PREFIX}${profileId}`);
   if (fromSession && fromSession.trim().length > 0) return fromSession;
 
   const fromMem = memoryFallbackKeys.get(profileId) ?? null;
@@ -122,9 +131,9 @@ export function getApiKey(profileId: string): string | null {
 
 export function getApiKeyStorageMode(profileId: string): AiCredentialStorageMode {
   const local = getWebStorage('local');
-  if (local?.getItem(`${BROWSER_KEY_PREFIX}${profileId}`)) return 'browser';
+  if (safeGetStorageItem(local, `${BROWSER_KEY_PREFIX}${profileId}`)) return 'browser';
   const session = getWebStorage('session');
-  if (session?.getItem(`${SESSION_KEY_PREFIX}${profileId}`)) return 'session';
+  if (safeGetStorageItem(session, `${SESSION_KEY_PREFIX}${profileId}`)) return 'session';
   if (memoryFallbackKeys.has(profileId)) return 'memory';
   return 'none';
 }
@@ -142,12 +151,20 @@ export function setApiKey(
   const session = getWebStorage('session');
 
   if (rememberOnBrowser && local) {
-    local.setItem(`${BROWSER_KEY_PREFIX}${profileId}`, trimmed);
-    return 'browser';
+    try {
+      local.setItem(`${BROWSER_KEY_PREFIX}${profileId}`, trimmed);
+      return 'browser';
+    } catch {
+      // Fall back to sessionStorage or memoryFallbackKeys on SecurityError / QuotaExceededError.
+    }
   }
   if (session) {
-    session.setItem(`${SESSION_KEY_PREFIX}${profileId}`, trimmed);
-    return 'session';
+    try {
+      session.setItem(`${SESSION_KEY_PREFIX}${profileId}`, trimmed);
+      return 'session';
+    } catch {
+      // Fall back to memoryFallbackKeys on SecurityError / QuotaExceededError.
+    }
   }
   memoryFallbackKeys.set(profileId, trimmed);
   return 'memory';
