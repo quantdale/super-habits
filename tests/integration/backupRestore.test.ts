@@ -992,6 +992,54 @@ describe('backup completeness v2 restore', () => {
     }
   });
 
+  it('preserves trainingWeightUnit: lb across cloud Backup V2 checkpoint and Restore V2', async () => {
+    const recording = buildRecordingSupabase();
+    installSupabaseMock(recording.supabase);
+    const sourceDb = await freshDatabase();
+    const { setLocalDatasetOwner } = await import('@/core/auth/account.data');
+    const { saveWorkoutPreferences } = await import('@/features/workout/workout.data');
+    await setLocalDatasetOwner(sourceDb as never, 'user_a');
+    await saveWorkoutPreferences({
+      effortScale: 'rpe',
+      goalWeight: null,
+      workoutReminder: null,
+      trainingWeightUnit: 'lb',
+    });
+    const checkpoint = await import('@/core/backup/backupCheckpoint');
+    await checkpoint.runBackupMaintenance();
+    await sourceDb.closeAsync();
+
+    const { heads, generations, chunks } = recording.generationRemote;
+    const head = heads.get('user_a');
+    if (!head) throw new Error('Source backup was not published');
+    const generation = generations.get(`user_a:${head.snapshot_id}`);
+    if (!generation) throw new Error('Published generation was not recorded');
+    const remote = new Map([
+      ['backup_generation_head', [head]],
+      ['backup_generation', [generation]],
+      [
+        'backup_generation_chunk',
+        [...chunks.values()].filter((chunk) => chunk.snapshot_id === head.snapshot_id),
+      ],
+    ]);
+    installSupabaseMock(buildServingSupabase(remote).supabase);
+    const targetDb = await freshDatabase();
+    try {
+      const { restoreFromRemoteBackupV2 } = await import('@/core/backup/backupRestore');
+      const { getWorkoutPreferences } = await import('@/features/workout/workout.data');
+      const result = await restoreFromRemoteBackupV2();
+      expect(result.status).toBe('restored');
+      expect(await getWorkoutPreferences()).toEqual({
+        effortScale: 'rpe',
+        goalWeight: null,
+        workoutReminder: null,
+        trainingWeightUnit: 'lb',
+      });
+    } finally {
+      await targetDb.closeAsync();
+    }
+  });
+
   it('restores the complete scope semantically and without side effects', async () => {
     // --- Phase 1: source device publishes its backup. ---
     const recording = buildRecordingSupabase();

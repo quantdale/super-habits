@@ -370,7 +370,7 @@ describe('backup completeness v2 checkpoint', () => {
     const manifest = supabaseMock.upserted[manifestIndex].rows[0];
     const settings = supabaseMock.upserted[settingsIndex].rows[0];
     const metadata = manifest.settings_metadata as { version: number; checksum: string };
-    expect(metadata.version).toBe(5); // BACKUP_SETTINGS_VERSION (Gym V2 wave)
+    expect(metadata.version).toBe(6); // BACKUP_SETTINGS_VERSION (trainingWeightUnit wave)
     expect(metadata.checksum).toMatch(/^[0-9a-f]{64}$/);
     // The uploaded settings payload must hash to the certified checksum.
     const { canonicalizeSettingsPayload } = await import('@/core/backup/backupSettings');

@@ -6,7 +6,7 @@ import type { TimeOfDay } from '@/core/notifications/reminderPlanning';
 /** Versioned backup contract. Bump only with a coordinated schema migration. */
 export const BACKUP_SCHEMA_VERSION = 2;
 /** Version of the recoverable-settings payload contract. */
-export const BACKUP_SETTINGS_VERSION = 5;
+export const BACKUP_SETTINGS_VERSION = 6;
 /**
  * Versioned *recoverable scope* marker — the exact set of entities covered by
  * a backup. Bumped from 3 → 4 when Projects/Goals/Daily Plans (and the new
@@ -1161,7 +1161,8 @@ export type RemoteBackupManifestRow = {
 export type RemoteUserBackupSettingsRow = {
   user_id: string;
   settings_version: number;
-  payload: RecoverableSettingsV2 | RecoverableSettingsV3 | RecoverableSettingsV5;
+  payload:
+    RecoverableSettingsV2 | RecoverableSettingsV3 | RecoverableSettingsV5 | RecoverableSettingsV6;
   updated_at: string;
 };
 
@@ -1215,6 +1216,16 @@ export type RecoverableSettingsV5 = RecoverableSettingsV3 & {
     effortScale: 'off' | 'rir' | 'rpe';
     goalWeight: { value: number; unit: 'kg' | 'lb' } | null;
     workoutReminder: { enabled: boolean; time: TimeOfDay } | null;
+  } | null;
+};
+
+/** Training weight unit addition to the recoverable-settings contract (version 6). */
+export type RecoverableSettingsV6 = RecoverableSettingsV3 & {
+  workoutPreferences: {
+    effortScale: 'off' | 'rir' | 'rpe';
+    goalWeight: { value: number; unit: 'kg' | 'lb' } | null;
+    workoutReminder: { enabled: boolean; time: TimeOfDay } | null;
+    trainingWeightUnit?: 'kg' | 'lb';
   } | null;
 };
 

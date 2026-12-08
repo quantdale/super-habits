@@ -71,7 +71,7 @@ import {
   computeWorkoutStreakFromHeatmapDays,
   computePersonalRecords,
   computeTrainingTotals,
-  resolveWeightUnit,
+  resolveTrainingWeightUnit,
   computeBodyAreaDistribution,
   isQuickLoggedSession,
   type EnteredSetValues,
@@ -1074,7 +1074,7 @@ export function WorkoutScreen({ isActive }: { isActive: boolean }) {
   // Heavy history derivations (records, totals, body-area split) run only
   // while the History & insights disclosure is open — the training path never
   // pays for them, and a collapsed landing does not re-render them on ticks.
-  const displayWeightUnit = resolveWeightUnit(workoutPreferences?.goalWeight?.unit);
+  const displayWeightUnit = resolveTrainingWeightUnit(workoutPreferences);
   const landingAnalytics = useMemo(() => {
     if (!historyOpen) return null;
     const records = computePersonalRecords(
