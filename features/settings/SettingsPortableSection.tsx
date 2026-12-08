@@ -1,6 +1,7 @@
 import { Text } from '@/core/ui/Text';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform, Switch, View } from 'react-native';
+import { Platform, View } from 'react-native';
+import { BooleanSwitch as Switch } from '@/core/ui/BooleanSwitch';
 import { useAppTheme } from '@/core/providers/themeContext';
 import { useAppBootstrapState } from '@/core/providers/appBootstrapContext';
 
