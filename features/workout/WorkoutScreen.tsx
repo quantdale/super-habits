@@ -1764,6 +1764,9 @@ export function WorkoutScreen({ isActive }: { isActive: boolean }) {
         logId={detailLogId}
         weightUnit={displayWeightUnit}
         onClose={() => setDetailLogId(null)}
+        onUpdated={() => {
+          void refresh();
+        }}
         onDeleted={() => {
           setDetailLogId(null);
           void refresh();
