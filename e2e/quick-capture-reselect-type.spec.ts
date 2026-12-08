@@ -30,18 +30,18 @@ test.describe('Quick capture: re-selecting the current type', () => {
     await expect(title).toHaveValue('Keep this typed task');
   });
 
-  test('re-tapping the selected Calorie type keeps food name and calories', async ({ page }) => {
+  test('re-tapping the selected Meal type keeps food name and calories', async ({ page }) => {
     await goToTab(page, 'todos');
     const dialog = await openQuickCapture(page);
-    const calorie = dialog.getByRole('button', { name: 'Calorie', exact: true });
-    await calorie.click();
-    await expect(calorie).toHaveAttribute('aria-pressed', 'true');
+    const meal = dialog.getByRole('button', { name: 'Meal', exact: true });
+    await meal.click();
+    await expect(meal).toHaveAttribute('aria-pressed', 'true');
 
     const food = page.getByPlaceholder('What do you want to remember?');
     await food.fill('Typed apple');
     const kcal = dialog.getByLabel('Calories', { exact: true });
     await kcal.fill('95');
-    await calorie.click();
+    await meal.click();
     await expect(food).toHaveValue('Typed apple');
     await expect(kcal).toHaveValue('95');
   });

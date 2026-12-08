@@ -278,7 +278,7 @@ type Props = {
 export function WorkoutSessionScreen({ routine, onFinish, onCancel, resume }: Props) {
   const { tokens, resolvedTheme } = useAppTheme();
   const { confirm, confirmationDialog } = useConfirmationDialog();
-  const { recordAction, celebrate } = useGamification();
+  const { claimAction, recordAction, celebrate } = useGamification();
   // Rest policy (Option A): stored `rest_seconds === 0` is intentional no
   // rest and runs back-to-back. The preference below only seeds sets created
   // afterwards — it never rewrites this live sequence. Mid-session tweaks stay
@@ -1096,6 +1096,7 @@ export function WorkoutSessionScreen({ routine, onFinish, onCancel, resume }: Pr
     if (!finishGuardRef.current.tryStart()) return;
     setIsRunning(false);
     setIsSaving(true);
+    const releaseRewardClaim = claimAction('workout');
     try {
       const endedAtMs = (endedAtMsRef.current ??= Date.now());
       const startedAtMs = startedAtMsRef.current;
@@ -1214,6 +1215,7 @@ export function WorkoutSessionScreen({ routine, onFinish, onCancel, resume }: Pr
         // Keep the live summary and any earlier durable draft when storage is unavailable.
       });
     } finally {
+      releaseRewardClaim();
       finishGuardRef.current.finish();
       setIsSaving(false);
     }

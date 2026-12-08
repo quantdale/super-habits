@@ -299,7 +299,7 @@ export function OverviewScreen({ isActive }: { isActive: boolean }) {
   const refreshToday = useCallback(() => {
     void refresh();
   }, [refresh]);
-  useSectionRefresh('overview', refreshToday);
+  useSectionRefresh('overview', refreshToday, isActive);
 
   useActiveForegroundRefresh(
     isActive,

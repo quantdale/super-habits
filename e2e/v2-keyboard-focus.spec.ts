@@ -675,22 +675,18 @@ test('Space selects an OptionRow picker row and closes the sheet', async ({ page
 //
 // Each key owns a DISTINCT, initially-incomplete seeded task (`Task 4` for
 // Enter, `Task 5` for Space) so neither iteration consumes the other's control:
-// completing a row removes it from the pending list and flips its accessible
-// name to `Mark incomplete: …`, so a shared target would leave the second
-// iteration with nothing to press and fail even when both keys work. Completed
-// rows also have to stay observable, hence the completed section is expanded
-// before the walk. The SQLite oracle runs ONCE after the loop because
-// `queryRows` navigates the page into the DB-harness document and would
-// otherwise destroy the app state the second iteration needs.
+// completing a row removes it from the `All` pending list and moves it to the
+// `Completed` tab with accessible name `Mark incomplete: …`, so a shared target
+// would leave the second iteration with nothing to press and fail even when
+// both keys work. We first verify removal from the pending list per key, then
+// switch to M2's `Completed` tab to observe both flipped `Mark incomplete: …`
+// checkboxes. The SQLite oracle runs ONCE after the loop because `queryRows`
+// navigates the page into the DB-harness document and would otherwise destroy
+// the app state the second iteration needs.
 test('Enter and Space complete a to-do from its completion checkbox', async ({ page }) => {
   test.setTimeout(300_000);
   await prepare(page);
   await showSection(page, 'todos');
-
-  // Keep completed rows mounted so the flipped control is observable without
-  // leaving the list (the same trick `e2e/todos.spec.ts` uses).
-  await page.getByRole('button', { name: 'Show completed tasks' }).click();
-  await expect(page.getByRole('button', { name: 'Hide completed tasks' })).toBeVisible();
 
   const cases = [
     { key: 'Enter', title: 'Task 4' },
@@ -711,12 +707,25 @@ test('Enter and Space complete a to-do from its completion checkbox', async ({ p
       page.getByRole('dialog'),
       `${key} on the completion checkbox never opens another surface`,
     ).toHaveCount(0);
-    // The product's own completion contract: the control flips to the
-    // completed state (its name becomes `Mark incomplete: …`).
     await expect(
-      page.getByRole('checkbox', { name: `Mark incomplete: ${title}`, exact: true }),
-      `${key} completes ${title} like a click`,
-    ).toHaveCount(1, { timeout: 15_000 });
+      pending,
+      `${key} completes ${title} and removes it from the pending list`,
+    ).toHaveCount(0, { timeout: 15_000 });
+  }
+
+  // Switch to M2's Completed tab and verify both completed controls flipped to `Mark incomplete: …`.
+  const completedTab = page.getByRole('button', { name: 'Completed', exact: true });
+  await completedTab.click();
+  await expect(completedTab).toHaveAttribute('aria-pressed', 'true');
+  for (const { key, title } of cases) {
+    const completed = page.getByRole('checkbox', {
+      name: `Mark incomplete: ${title}`,
+      exact: true,
+    });
+    await expect(completed, `${key} completed ${title} into Completed history`).toHaveCount(1, {
+      timeout: 15_000,
+    });
+    await expect(completed).toHaveAttribute('aria-checked', 'true');
   }
 
   const rows = await queryRows(

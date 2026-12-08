@@ -91,7 +91,7 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
   const colorText = sectionAccents.todos.text;
   const todosAccent = sectionAccents.todos.fill;
   const { showNotice } = useInAppNotices();
-  const { recordAction } = useGamification();
+  const { claimAction, recordAction } = useGamification();
   const { confirm, confirmationDialog } = useConfirmationDialog();
   const reducedMotion = useReducedMotion();
   const settleDuration = useMotionDuration('feedback');
@@ -278,7 +278,7 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
   }, [beginRefresh, setItemsIfChanged]);
 
   useActiveForegroundRefresh(isActive, loadTodosOnFocus, dayGeneration);
-  useSectionRefresh('todos', loadTodosOnFocus);
+  useSectionRefresh('todos', loadTodosOnFocus, isActive);
 
   const resetForm = useCallback(() => {
     // Invalidate any in-flight linked-action load for a previous edit target
@@ -463,51 +463,56 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
       // reads around the write; see shouldAwardTodoFastPath for why a
       // midnight-straddle completion must not take the fast path.
       const actionDateKey = toDateKey();
+      const releaseRewardClaim = claimAction('todo', todo.id);
       let result: Awaited<ReturnType<typeof toggleTodo>>;
       try {
-        result = await toggleTodo(todo);
-      } catch (error) {
-        // A failed toggle must never escape as an unhandled rejection; the row
-        // stays in its pre-tap state and the notice invites a retry (mirrors
-        // the bulk path's catch below).
-        showNotice(
-          createLinkedActionsNotice({
-            message:
-              error instanceof Error && error.message
-                ? error.message
-                : 'That task could not be updated. Try again.',
-            reason: 'todo_toggle_failed',
-            source: { feature: 'todos', entityType: 'todo' },
-            target: { feature: 'todos', entityType: 'todo' },
-          }),
-        );
-        return;
+        try {
+          result = await toggleTodo(todo);
+        } catch (error) {
+          // A failed toggle must never escape as an unhandled rejection; the row
+          // stays in its pre-tap state and the notice invites a retry (mirrors
+          // the bulk path's catch below).
+          showNotice(
+            createLinkedActionsNotice({
+              message:
+                error instanceof Error && error.message
+                  ? error.message
+                  : 'That task could not be updated. Try again.',
+              reason: 'todo_toggle_failed',
+              source: { feature: 'todos', entityType: 'todo' },
+              target: { feature: 'todos', entityType: 'todo' },
+            }),
+          );
+          return;
+        }
+        // The write landed on nothing (row deleted elsewhere or lost race):
+        // refresh so the list stops showing a ghost, and say so instead of
+        // running the settle animation for a change that never happened.
+        if (result.noop) {
+          showNotice(
+            createLinkedActionsNotice({
+              message: 'That task is no longer available.',
+              reason: 'todo_toggle_noop',
+              source: { feature: 'todos', entityType: 'todo' },
+              target: { feature: 'todos', entityType: 'todo' },
+            }),
+          );
+          void refresh();
+          return;
+        }
+        for (const notice of result.linkedActions.notices) {
+          showNotice(notice);
+        }
+        // Fast path only for confirmed completions (idempotent per todo id,
+        // so a replay can never double-award). The no-op path returned above, so
+        // this only runs for a real state change; the un-complete direction
+        // degrades to reconcile backfill/silence because a stale-prop award would
+        // mint phantom XP, mirroring shouldAwardHabitFastPath.
+        if (shouldAwardTodoFastPath(result.completed, actionDateKey, toDateKey()))
+          recordAction('todo', todo.id);
+      } finally {
+        releaseRewardClaim();
       }
-      // The write landed on nothing (row deleted elsewhere or lost race):
-      // refresh so the list stops showing a ghost, and say so instead of
-      // running the settle animation for a change that never happened.
-      if (result.noop) {
-        showNotice(
-          createLinkedActionsNotice({
-            message: 'That task is no longer available.',
-            reason: 'todo_toggle_noop',
-            source: { feature: 'todos', entityType: 'todo' },
-            target: { feature: 'todos', entityType: 'todo' },
-          }),
-        );
-        void refresh();
-        return;
-      }
-      for (const notice of result.linkedActions.notices) {
-        showNotice(notice);
-      }
-      // Fast path only for confirmed completions (idempotent per todo id,
-      // so a replay can never double-award). The no-op path returned above, so
-      // this only runs for a real state change; the un-complete direction
-      // degrades to reconcile backfill/silence because a stale-prop award would
-      // mint phantom XP, mirroring shouldAwardHabitFastPath.
-      if (shouldAwardTodoFastPath(result.completed, actionDateKey, toDateKey()))
-        recordAction('todo', todo.id);
       if (todo.completed === 0 && !reducedMotion) {
         // Hold the just-completed row in the list while the settle animation
         // plays, then let the normal refresh remove it.
@@ -525,7 +530,7 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
       }
       void refresh();
     },
-    [recordAction, refresh, reducedMotion, settleDuration, showNotice],
+    [claimAction, recordAction, refresh, reducedMotion, settleDuration, showNotice],
   );
 
   const requestDeleteTodo = useCallback(
