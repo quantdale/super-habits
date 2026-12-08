@@ -16,6 +16,7 @@ import {
   computeSessionTotalVolume,
   formatWorkoutTime,
   isQuickLoggedSession,
+  parseHistoricalSetEditInputs,
   type LoggedSet,
 } from './workout.domain';
 import { QuickLogBadge } from './QuickLogBadge';
@@ -27,7 +28,6 @@ import {
   type ExerciseAllTimePersonalRecords,
   type WorkoutLogDetail,
 } from './workout.data';
-import { parseNumericInput } from '@/lib/numericInput';
 import { workoutWriteFailureCopy } from './workoutWriteFailure';
 import { SECTION_COLORS } from '@/constants/sectionColors';
 import type { WorkoutModality, WorkoutSessionSet, WorkoutWeightUnit } from '@/core/db/types';
@@ -105,6 +105,7 @@ type Props = {
   weightUnit?: WorkoutWeightUnit;
   onClose: () => void;
   onDeleted: () => void;
+  onUpdated?: () => void;
 };
 
 /**
@@ -117,6 +118,7 @@ export function WorkoutHistoryDetailModal({
   weightUnit = 'kg',
   onClose,
   onDeleted,
+  onUpdated,
 }: Props) {
   const { tokens } = useAppTheme();
   const { confirm, confirmationDialog } = useConfirmationDialog();
@@ -422,13 +424,21 @@ export function WorkoutHistoryDetailModal({
                                   color={COLOR}
                                   loading={savingSet}
                                   onPress={() => {
+                                    const parsed = parseHistoricalSetEditInputs(
+                                      editWeight,
+                                      editReps,
+                                    );
+                                    if (!parsed.ok) {
+                                      setEditError(parsed.error);
+                                      return;
+                                    }
                                     setSavingSet(true);
                                     setEditError(null);
                                     void updateWorkoutSessionSet({
                                       setId: set.id,
                                       exerciseName: ex.exercise_name,
-                                      weight: parseNumericInput(editWeight, { allowDecimal: true }),
-                                      reps: parseNumericInput(editReps),
+                                      weight: parsed.weight,
+                                      reps: parsed.reps,
                                       durationSeconds: set.duration_seconds,
                                       distance: set.distance,
                                       pace: set.pace,
@@ -436,6 +446,7 @@ export function WorkoutHistoryDetailModal({
                                     })
                                       .then(() => {
                                         setEditingSetId(null);
+                                        onUpdated?.();
                                         return refresh();
                                       })
                                       .catch((err) => {
