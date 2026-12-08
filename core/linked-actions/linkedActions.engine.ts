@@ -678,6 +678,7 @@ export class LinkedActionsEngine {
     entityId?: string | null;
     sourceRecordId?: string | null;
     sourceDateKey?: string | null;
+    sourceEventId?: string | null;
   }): Promise<{ reversedCount: number }> {
     const applied = await listAppliedExecutionsForSource(input);
     if (applied.length === 0) return { reversedCount: 0 };

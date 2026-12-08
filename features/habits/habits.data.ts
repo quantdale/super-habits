@@ -1306,13 +1306,14 @@ export async function incrementHabitFromLinkedAction(input: {
       // UI checkbox uses. A linked-action writer used to skip the schedule half,
       // so it could write a completion onto an unscheduled off-day that the UI
       // path refuses — contradicting the gate's own docstring.
+      const creationDateKey = safeTimestampToLocalDateKey(habit.created_at);
       if (
         (habit.status ?? 'active') !== 'active' ||
         !isHabitActionableOn(
           habit.rule_history,
           input.dateKey,
           habit.target_per_day,
-          safeTimestampToLocalDateKey(habit.created_at),
+          creationDateKey,
           habit.lifecycle_history,
         )
       ) {
@@ -1365,7 +1366,13 @@ export async function incrementHabitFromLinkedAction(input: {
         [input.habitId, input.dateKey],
       );
       const prevCount = existingRow?.count ?? 0;
-      const isBinaryHabit = habit.target_per_day === 1 && !habit.unit;
+      const effectiveTarget = getHabitTargetForDate(
+        habit.rule_history,
+        input.dateKey,
+        habit.target_per_day,
+        creationDateKey,
+      );
+      const isBinaryHabit = effectiveTarget <= 1 && !habit.unit;
       const nextCount = isBinaryHabit ? 1 : prevCount + resolvedAmount;
       const actualDelta = Math.max(0, nextCount - prevCount);
 
@@ -1487,13 +1494,14 @@ export async function ensureHabitDailyTargetFromLinkedAction(input: {
       // ONE write gate (audit C #6): the same `isHabitActionableOn` predicate
       // the UI checkbox uses, so a linked action can never land a completion on
       // an off-schedule, pre-creation, or paused/archived day.
+      const creationDateKey = safeTimestampToLocalDateKey(habit.created_at);
       if (
         (habit.status ?? 'active') !== 'active' ||
         !isHabitActionableOn(
           habit.rule_history,
           input.dateKey,
           habit.target_per_day,
-          safeTimestampToLocalDateKey(habit.created_at),
+          creationDateKey,
           habit.lifecycle_history,
         )
       ) {

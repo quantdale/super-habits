@@ -313,12 +313,19 @@ test.describe('M3 — Canonical Linked Actions, reconciliation & offline-first P
     await createHabit(page, habitName);
     await createLinkedTodoToHabit(page, linkedTodo, habitName);
 
+    let deliberatelyOffline = false;
     const consoleErrors: string[] = [];
     const pageErrors: string[] = [];
     const onConsole = (msg: import('@playwright/test').ConsoleMessage) => {
-      if (msg.type() === 'error') {
-        consoleErrors.push(msg.text());
+      if (msg.type() !== 'error') return;
+      const text = msg.text();
+      if (
+        deliberatelyOffline &&
+        text === 'Failed to load resource: net::ERR_INTERNET_DISCONNECTED'
+      ) {
+        return;
       }
+      consoleErrors.push(text);
     };
     const onPageError = (err: Error) => {
       pageErrors.push(err.message);
@@ -332,6 +339,7 @@ test.describe('M3 — Canonical Linked Actions, reconciliation & offline-first P
       await page.waitForLoadState('networkidle').catch(() => {});
 
       // Go offline and verify offline banner appears.
+      deliberatelyOffline = true;
       await context.setOffline(true);
       await nudgeConnectivityListeners(page);
       await expect(page.getByText(OFFLINE_PILL_TEXT)).toBeVisible({ timeout: 10_000 });
@@ -355,6 +363,7 @@ test.describe('M3 — Canonical Linked Actions, reconciliation & offline-first P
 
       // Restore online and verify offline indicator clears.
       await context.setOffline(false);
+      deliberatelyOffline = false;
       await nudgeConnectivityListeners(page);
       await expect(page.getByText(OFFLINE_PILL_TEXT)).toBeHidden({ timeout: 10_000 });
 
@@ -403,6 +412,7 @@ test.describe('M3 — Canonical Linked Actions, reconciliation & offline-first P
       expect(pageErrors, 'expected zero uncaught pageerror exceptions').toEqual([]);
       await returnToApp(page);
     } finally {
+      deliberatelyOffline = false;
       await context.setOffline(false).catch(() => {});
       page.off('console', onConsole);
       page.off('pageerror', onPageError);

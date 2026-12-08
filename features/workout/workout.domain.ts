@@ -1,3 +1,4 @@
+import { parseNumericInput } from '@/lib/numericInput';
 import type { RoutineWithExercises, WorkoutLog } from './types';
 import type { ActivityDay, HeatmapDay } from '@/features/shared/activityTypes';
 import type {
@@ -1504,6 +1505,36 @@ export function computeTrainingTotals(
     trainingDays: days.size,
     recentPrs,
   };
+}
+
+export type HistoricalSetEditValidation =
+  { ok: true; weight: number | null; reps: number | null } | { ok: false; error: string };
+
+/**
+ * Validate historical set editor inputs before writing to SQLite.
+ * Distinguishes intentionally blank fields (which clear to `null`) from
+ * malformed or fractional inputs (which must reject instead of silently
+ * erasing recorded measurements).
+ */
+export function parseHistoricalSetEditInputs(
+  weightInput: string,
+  repsInput: string,
+): HistoricalSetEditValidation {
+  const trimmedWeight = weightInput.trim();
+  const parsedWeight =
+    trimmedWeight === '' ? null : parseNumericInput(trimmedWeight, { allowDecimal: true });
+  if (trimmedWeight !== '' && (parsedWeight === null || parsedWeight < 0)) {
+    return { ok: false, error: 'Enter a valid non-negative weight or leave blank.' };
+  }
+
+  const trimmedReps = repsInput.trim();
+  const parsedReps =
+    trimmedReps === '' ? null : parseNumericInput(trimmedReps, { allowDecimal: false });
+  if (trimmedReps !== '' && (parsedReps === null || parsedReps < 0)) {
+    return { ok: false, error: 'Enter a whole number for reps or leave blank.' };
+  }
+
+  return { ok: true, weight: parsedWeight, reps: parsedReps };
 }
 
 export function computeBodyAreaDistribution(

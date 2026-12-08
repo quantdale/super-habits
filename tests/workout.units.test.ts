@@ -8,6 +8,7 @@ import {
   convertWeight,
   findNewPersonalRecords,
   lookupPreviousSet,
+  parseHistoricalSetEditInputs,
   resolveTrainingWeightUnit,
   type ExerciseHistoryEntry,
   type LoggedSet,
@@ -216,5 +217,23 @@ describe('display-unit reporting (History detail / Progress / Totals)', () => {
     expect(resolveTrainingWeightUnit({ goalWeight: { unit: 'lb' } })).toBe('lb');
     expect(resolveTrainingWeightUnit(null)).toBe('kg');
     expect(resolveTrainingWeightUnit(undefined)).toBe('kg');
+  });
+
+  it('parseHistoricalSetEditInputs accepts blank or valid numbers and rejects invalid/fractional reps', () => {
+    expect(parseHistoricalSetEditInputs('', '')).toEqual({ ok: true, weight: null, reps: null });
+    expect(parseHistoricalSetEditInputs('82.5', '10')).toEqual({
+      ok: true,
+      weight: 82.5,
+      reps: 10,
+    });
+    expect(parseHistoricalSetEditInputs('82,5', '0')).toEqual({
+      ok: true,
+      weight: 82.5,
+      reps: 0,
+    });
+    expect(parseHistoricalSetEditInputs('abc', '8')).toMatchObject({ ok: false });
+    expect(parseHistoricalSetEditInputs('-5', '8')).toMatchObject({ ok: false });
+    expect(parseHistoricalSetEditInputs('80', '8.5')).toMatchObject({ ok: false });
+    expect(parseHistoricalSetEditInputs('80', 'xyz')).toMatchObject({ ok: false });
   });
 });

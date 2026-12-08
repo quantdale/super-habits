@@ -1093,7 +1093,8 @@ export async function isLinkedActionEventSourceLive(
         [sourceRecordId],
       );
       if (!row) return false;
-      if (event.sourceDateKey && row.consumed_on !== event.sourceDateKey) return false;
+      const expectedDateKey = event.sourceDateKey ?? safeTimestampToDateKey(event.occurredAt);
+      if (expectedDateKey && row.consumed_on !== expectedDateKey) return false;
       const payloadMealType =
         typeof event.payload?.mealType === 'string' && event.payload.mealType.length > 0
           ? event.payload.mealType
@@ -1401,6 +1402,7 @@ export async function listAppliedExecutionsForSource(input: {
   entityId?: string | null;
   sourceRecordId?: string | null;
   sourceDateKey?: string | null;
+  sourceEventId?: string | null;
 }): Promise<AppliedExecutionWithEvent[]> {
   const db = await getDatabase();
   const clauses: string[] = [
@@ -1410,7 +1412,10 @@ export async function listAppliedExecutionsForSource(input: {
   ];
   const params: (string | number | null)[] = [input.feature, input.entityType];
 
-  if (input.sourceRecordId) {
+  if (input.sourceEventId) {
+    clauses.push(`e.id = ?`);
+    params.push(input.sourceEventId);
+  } else if (input.sourceRecordId) {
     clauses.push(`e.source_record_id = ?`);
     params.push(input.sourceRecordId);
   } else if (input.entityId) {
@@ -1522,6 +1527,61 @@ export async function listReopenedTodoIdsWithAppliedReversibleExecutions(
     [cutoffIso],
   );
   return rows.map((row) => row.entity_id);
+}
+
+export type StaleAppliedReversibleSourceEvent = {
+  eventId: string;
+  feature: LinkedActionFeature;
+  entityType: LinkedActionSourceEntityType;
+  sourceRecordId: string;
+};
+
+/**
+ * Find `calorie.entry_logged` and `workout.completed` events with a
+ * `source_record_id` that still hold an `applied` reversible execution
+ * (`habit.increment` / `habit.ensure_daily_target`) inside the lookback
+ * window whose originating source record was soft-deleted, moved across
+ * days/meal types, or hard-deleted.
+ */
+export async function listStaleAppliedReversibleSourceEvents(
+  cutoffIso: string,
+): Promise<StaleAppliedReversibleSourceEvent[]> {
+  const db = await getDatabase();
+  const rows = await db.getAllAsync<LinkedActionEventRow>(
+    `SELECT ev.*
+     FROM linked_action_events ev
+     WHERE ev.created_at >= ?
+       AND (
+         (ev.source_feature = 'calories' AND ev.source_entity_type = 'calorie_log' AND ev.trigger_type = 'calorie.entry_logged')
+         OR
+         (ev.source_feature = 'workout' AND ev.source_entity_type = 'workout_routine' AND ev.trigger_type = 'workout.completed')
+       )
+       AND EXISTS (
+         SELECT 1
+         FROM linked_action_executions e
+         WHERE e.source_event_id = ev.id
+           AND e.status = 'applied'
+           AND e.effect_type IN ('habit.increment', 'habit.ensure_daily_target')
+       )
+     ORDER BY ev.created_at ASC`,
+    [cutoffIso],
+  );
+
+  const stale: StaleAppliedReversibleSourceEvent[] = [];
+  for (const row of rows) {
+    const event = normalizeLinkedActionEventRow(row);
+    const sourceRecordId = resolveEventSourceRecordId(event);
+    if (!sourceRecordId) continue;
+    if (!(await isLinkedActionEventSourceLive(event))) {
+      stale.push({
+        eventId: event.eventId,
+        feature: event.feature,
+        entityType: event.entityType,
+        sourceRecordId,
+      });
+    }
+  }
+  return stale;
 }
 
 /**
