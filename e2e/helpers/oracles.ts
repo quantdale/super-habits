@@ -9,10 +9,9 @@ import { TAB_LABELS } from './navigation';
 
 const SECTION_HEADINGS: Record<keyof typeof TAB_LABELS, string> = {
   // The redesigned Overview dashboard renders no "Overview" heading and its
-  // hero copy varies (time-of-day greeting), and the customize toggle is an
-  // icon button (aria-label only). "Plan today" is the hero's always-rendered
-  // text on every load state.
-  overview: 'Plan today',
+  // hero copy varies (time-of-day greeting). "Today at a glance" is rendered
+  // on Today across populated and empty states.
+  overview: 'Today at a glance',
   todos: 'Todos',
   habits: 'Habits',
   // The W8-rebuilt Focus section identifies itself by its compact "Focus"

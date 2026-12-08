@@ -47,7 +47,7 @@ async function openCommandCenter(page: Page): Promise<void> {
 
 async function openAchievements(page: Page): Promise<void> {
   await goToTab(page, 'overview');
-  await page.getByRole('button', { name: /Level & Streaks card — open achievements/ }).click();
+  await page.getByRole('button', { name: /Level & Streak card — open achievements/ }).click();
   await expect(page.getByText('Level & Achievements')).toBeVisible({ timeout: 20_000 });
   await page.waitForTimeout(500);
 }
