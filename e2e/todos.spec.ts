@@ -130,7 +130,7 @@ test.describe('Todos', () => {
     await page
       .getByRole('checkbox', { name: 'Mark complete: Linked source task' })
       .click({ force: true });
-    await expect(page.getByText(/Linked Actions updated/i)).toBeVisible();
+    await expect(page.getByText(/Completed Linked target task\./i)).toBeVisible();
     await expect(
       page.getByText('No pending tasks', { exact: true }).filter({ visible: true }).last(),
     ).toBeVisible();

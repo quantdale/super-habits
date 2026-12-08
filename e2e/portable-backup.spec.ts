@@ -164,7 +164,7 @@ test.describe('Portable data export & import', () => {
     for (let i = 1; i <= 500; i += 1) {
       const day = i % 30;
       values.push(
-        `('cal_e2e_${i}', 'Bulk food ${i}', 200, 10, 30, 5, 2, 'snack', '2026-07-${String(day + 1).padStart(2, '0')}', '2026-07-01T08:00:00.000Z', '2026-07-01T08:00:00.000Z', NULL)`,
+        `('cal_${1700000000000 + i}_e2e', 'Bulk food ${i}', 200, 10, 30, 5, 2, 'snack', '2026-07-${String(day + 1).padStart(2, '0')}', '2026-07-01T08:00:00.000Z', '2026-07-01T08:00:00.000Z', NULL)`,
       );
     }
     await queryRows(
