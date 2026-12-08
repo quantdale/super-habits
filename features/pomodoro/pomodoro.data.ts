@@ -532,12 +532,24 @@ function normalizeActiveTimerIntent(value: unknown): ActiveTimerIntent | null {
   };
 }
 
+let pendingRecoveredFocusCycleCount: number | null = null;
+
+/**
+ * Consume the Focus cycle count recovered by `reconcilePomodoroActiveTimerAtBoot`
+ * when an active Focus session expired before `PomodoroScreen` mounted.
+ */
+export function consumeRecoveredFocusCycleCount(): number | null {
+  const value = pendingRecoveredFocusCycleCount;
+  pendingRecoveredFocusCycleCount = null;
+  return value;
+}
+
 export type BootTimerReconcileResult =
   | { status: 'none' }
   | { status: 'cleared_invalid' }
   | { status: 'restored_paused'; remainingSeconds: number }
   | { status: 'still_running'; remainingSeconds: number }
-  | { status: 'completed'; logged: boolean };
+  | { status: 'completed'; logged: boolean; completedFocus?: number };
 
 /**
  * Option A boot-time reconciliation for persisted Focus timers (RA-FOC-01).
@@ -595,6 +607,7 @@ export async function reconcilePomodoroActiveTimerAtBoot(
   }
 
   let logged = false;
+  let completedFocus: number | undefined;
   if (intent.mode === 'focus') {
     const alreadyLogged = await hasPomodoroSessionStartedAt(intent.startedAtIso);
     if (!alreadyLogged) {
@@ -609,9 +622,15 @@ export async function reconcilePomodoroActiveTimerAtBoot(
       });
       logged = true;
     }
+    completedFocus = intent.completedFocus + 1;
+    pendingRecoveredFocusCycleCount = completedFocus;
   }
   await clearPomodoroActiveTimer();
-  return { status: 'completed', logged };
+  return {
+    status: 'completed',
+    logged,
+    ...(completedFocus !== undefined ? { completedFocus } : {}),
+  };
 }
 
 /**
