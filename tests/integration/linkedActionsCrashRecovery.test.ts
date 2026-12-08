@@ -66,7 +66,11 @@ describe('crash between source commit and dispatch (in-app todo path)', () => {
     const crash = await crashPostCommitDispatch(engineModule);
     const source = (await todos.listTodos()).find((t) => t.id === sourceTodoId)!;
 
-    await expect(todos.toggleTodo(source)).rejects.toThrow('SIMULATED_CRASH_AFTER_SOURCE_COMMIT');
+    await expect(todos.toggleTodo(source)).resolves.toMatchObject({
+      completed: 1,
+      linkedActions: { matchedRuleCount: 0, notices: [] },
+      linkedActionsError: expect.any(String),
+    });
 
     // The authoritative source write committed.
     const todoRow = await db.getFirstAsync<{ completed: number }>(
@@ -99,7 +103,11 @@ describe('crash between source commit and dispatch (in-app todo path)', () => {
       await createTodoHabitIncrementCycle(db);
     const crash = await crashPostCommitDispatch(engineModule);
     const source = (await todos.listTodos()).find((t) => t.id === sourceTodoId)!;
-    await expect(todos.toggleTodo(source)).rejects.toThrow('SIMULATED_CRASH_AFTER_SOURCE_COMMIT');
+    await expect(todos.toggleTodo(source)).resolves.toMatchObject({
+      completed: 1,
+      linkedActions: { matchedRuleCount: 0, notices: [] },
+      linkedActionsError: expect.any(String),
+    });
     crash.mockRestore();
 
     const recovery = await import('@/core/linked-actions/linkedActions.recovery');
@@ -241,7 +249,12 @@ describe('crash between notification marker commit and dispatch', () => {
         actionKey: 'habit-reminder:mark_complete:test-occurrence',
         occurrenceId: 'test-occurrence',
       }),
-    ).rejects.toThrow('SIMULATED_CRASH_AFTER_SOURCE_COMMIT');
+    ).resolves.toMatchObject({
+      status: 'applied',
+      count: 1,
+      linkedActions: { matchedRuleCount: 0, notices: [] },
+      linkedActionsError: expect.any(String),
+    });
     crash.mockRestore();
 
     // Marker + completion + durable event all committed in one transaction.

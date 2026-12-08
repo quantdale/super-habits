@@ -344,6 +344,8 @@ async function updateCalorieEntryNow(
   const result = await runSyncedMutation<{
     status: 'updated' | 'not_found';
     dateChanged: boolean;
+    mealTypeChanged: boolean;
+    targetConsumedOn: string | null;
     newEventId: string | null;
     calories: number;
   }>({
@@ -351,9 +353,9 @@ async function updateCalorieEntryNow(
     record: { entity: 'calorie_entries', id, updatedAt: now, operation: 'update' },
     mutate: async (transactionDb) => {
       const stored = await transactionDb.getFirstAsync<
-        Pick<CalorieEntry, 'protein' | 'carbs' | 'fats' | 'fiber' | 'consumed_on'>
+        Pick<CalorieEntry, 'protein' | 'carbs' | 'fats' | 'fiber' | 'consumed_on' | 'meal_type'>
       >(
-        'SELECT protein, carbs, fats, fiber, consumed_on FROM calorie_entries WHERE id = ? AND deleted_at IS NULL',
+        'SELECT protein, carbs, fats, fiber, consumed_on, meal_type FROM calorie_entries WHERE id = ? AND deleted_at IS NULL',
         [id],
       );
       // Check the macros inside the write transaction so a queued edit
@@ -416,15 +418,18 @@ async function updateCalorieEntryNow(
         updates.consumedOn !== undefined &&
         stored !== null &&
         stored.consumed_on !== updates.consumedOn;
+      const mealTypeChanged =
+        update.changes === 1 && stored !== null && stored.meal_type !== updates.mealType;
+      const targetConsumedOn = updates.consumedOn ?? stored?.consumed_on ?? null;
       let newEventId: string | null = null;
-      if (dateChanged && updates.consumedOn !== undefined) {
+      if ((dateChanged || mealTypeChanged) && targetConsumedOn !== null) {
         newEventId = await persistLinkedActionEventIfRuleMatchesInTransaction(transactionDb, {
           feature: 'calories',
           entityType: 'calorie_log',
           entityId: updates.mealType,
           triggerType: 'calorie.entry_logged',
           sourceRecordId: id,
-          sourceDateKey: updates.consumedOn,
+          sourceDateKey: targetConsumedOn,
           occurredAt: now,
           label: updates.foodName.trim(),
           payload: {
@@ -438,36 +443,43 @@ async function updateCalorieEntryNow(
         value: {
           status: update.changes === 1 ? 'updated' : 'not_found',
           dateChanged,
+          mealTypeChanged,
+          targetConsumedOn,
           newEventId,
           calories,
         },
       };
     },
   });
-  if (result.value.dateChanged && updates.consumedOn !== undefined) {
+  if (
+    (result.value.dateChanged || result.value.mealTypeChanged) &&
+    result.value.targetConsumedOn !== null
+  ) {
     try {
       await linkedActionsEngine.reconcileReversedSourceAction({
         feature: 'calories',
         entityType: 'calorie_log',
         sourceRecordId: id,
       });
-      await linkedActionsEngine.processSourceAction({
-        ...(result.value.newEventId ? { eventId: result.value.newEventId } : {}),
-        feature: 'calories',
-        entityType: 'calorie_log',
-        entityId: updates.mealType,
-        triggerType: 'calorie.entry_logged',
-        sourceRecordId: id,
-        sourceDateKey: updates.consumedOn,
-        occurredAt: now,
-        label: updates.foodName.trim(),
-        payload: {
-          calories: result.value.calories,
-          mealType: updates.mealType,
-        },
-      });
+      if (result.value.newEventId) {
+        await linkedActionsEngine.processSourceAction({
+          eventId: result.value.newEventId,
+          feature: 'calories',
+          entityType: 'calorie_log',
+          entityId: updates.mealType,
+          triggerType: 'calorie.entry_logged',
+          sourceRecordId: id,
+          sourceDateKey: result.value.targetConsumedOn,
+          occurredAt: now,
+          label: updates.foodName.trim(),
+          payload: {
+            calories: result.value.calories,
+            mealType: updates.mealType,
+          },
+        });
+      }
     } catch (error) {
-      console.warn('[linked-actions] calorie date-move reconciliation failed', error);
+      console.warn('[linked-actions] calorie edit reconciliation failed', error);
     }
   }
   return result.value.status;

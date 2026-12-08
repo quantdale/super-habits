@@ -142,7 +142,11 @@ async function setupTwoRuleWorld(
       .mockImplementation(async () => {
         throw new Error('SIMULATED_CRASH_AFTER_SOURCE_COMMIT');
       });
-    await expect(todos.toggleTodo(source)).rejects.toThrow('SIMULATED_CRASH_AFTER_SOURCE_COMMIT');
+    await expect(todos.toggleTodo(source)).resolves.toMatchObject({
+      completed: 1,
+      linkedActions: { matchedRuleCount: 0, notices: [] },
+      linkedActionsError: expect.any(String),
+    });
     crash.mockRestore();
   } else {
     await todos.toggleTodo(source);
@@ -789,7 +793,11 @@ describe('exactly-once integrity across effect types', () => {
       .mockImplementation(async () => {
         throw new Error('SIMULATED_CRASH_AFTER_SOURCE_COMMIT');
       });
-    await expect(todos.toggleTodo(source)).rejects.toThrow('SIMULATED_CRASH_AFTER_SOURCE_COMMIT');
+    await expect(todos.toggleTodo(source)).resolves.toMatchObject({
+      completed: 1,
+      linkedActions: { matchedRuleCount: 0, notices: [] },
+      linkedActionsError: expect.any(String),
+    });
     crash.mockRestore();
 
     const event = await db.getFirstAsync<{ id: string }>(
