@@ -34,9 +34,13 @@ const { notificationActions } = vi.hoisted(() => ({
 }));
 
 /** Serialized habit rule history for an every-day schedule from `fromDate`. */
-function everyDayFrom(fromDate: string): string {
+function everyDayFrom(fromDate: string, targetPerDay = 1): string {
   return JSON.stringify([
-    { effective_from_date: fromDate, weekdays: [1, 2, 3, 4, 5, 6, 7], target_per_day: 1 },
+    {
+      effective_from_date: fromDate,
+      weekdays: [1, 2, 3, 4, 5, 6, 7],
+      target_per_day: targetPerDay,
+    },
   ]);
 }
 
@@ -437,7 +441,7 @@ describe('features/habits/habits.data', () => {
           name: 'Hydrate',
           target_per_day: 2,
           created_at: '2026-04-01T00:00:00.000Z',
-          rule_history: everyDayFrom('2026-04-01'),
+          rule_history: everyDayFrom('2026-04-01', 2),
           deleted_at: null,
           status: 'active',
           lifecycle_history: null,
@@ -489,7 +493,7 @@ describe('features/habits/habits.data', () => {
           name: 'Hydrate',
           target_per_day: 2,
           created_at: '2026-04-01T00:00:00.000Z',
-          rule_history: everyDayFrom('2026-04-01'),
+          rule_history: everyDayFrom('2026-04-01', 2),
           deleted_at: null,
           status: 'active',
           lifecycle_history: null,

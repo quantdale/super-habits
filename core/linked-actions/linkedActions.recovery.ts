@@ -3,6 +3,7 @@ import {
   isLinkedActionEventSourceLive,
   listPendingRecoveryLinkedActionEvents,
   listReopenedTodoIdsWithAppliedReversibleExecutions,
+  listStaleAppliedReversibleSourceEvents,
   settleCancelledLinkedActionEvent,
 } from '@/core/linked-actions/linkedActions.data';
 import type { LinkedActionEventRecord } from '@/core/linked-actions/linkedActions.types';
@@ -81,7 +82,6 @@ export async function recoverPendingLinkedActions(
   now: Date = new Date(),
 ): Promise<LinkedActionRecoveryReport> {
   const cutoff = new Date(now.getTime() - LINKED_ACTION_RECOVERY_LOOKBACK_MS).toISOString();
-  const events = await listPendingRecoveryLinkedActionEvents(cutoff);
 
   const report: LinkedActionRecoveryReport = {
     replayedEvents: 0,
@@ -89,7 +89,62 @@ export async function recoverPendingLinkedActions(
     failedEvents: 0,
   };
 
+  // Pre-replay reversal sweep: reconcile stale `applied` reversible
+  // executions (reopened/deleted todos, deleted/edited calorie entries,
+  // deleted workout logs) BEFORE replaying pending replacement events so
+  // replacement credits cannot collide with stale credits or target caps.
+  const reopenedTodoIds = await listReopenedTodoIdsWithAppliedReversibleExecutions(cutoff);
+  for (const todoId of reopenedTodoIds) {
+    try {
+      const { reversedCount } = await linkedActionsEngine.reconcileReversedSourceAction({
+        feature: 'todos',
+        entityType: 'todo',
+        entityId: todoId,
+      });
+      if (reversedCount > 0) {
+        report.replayedEvents += 1;
+      }
+    } catch (error) {
+      report.failedEvents += 1;
+      console.error('[linked-actions] todo reopen reversal recovery failed', todoId, error);
+    }
+  }
+
+  const failedStaleSourceKeys = new Set<string>();
+  const staleSourceEvents = await listStaleAppliedReversibleSourceEvents(cutoff);
+  for (const staleSource of staleSourceEvents) {
+    try {
+      const { reversedCount } = await linkedActionsEngine.reconcileReversedSourceAction({
+        feature: staleSource.feature,
+        entityType: staleSource.entityType,
+        sourceRecordId: staleSource.sourceRecordId,
+        sourceEventId: staleSource.eventId,
+      });
+      if (reversedCount > 0) {
+        report.replayedEvents += 1;
+      }
+    } catch (error) {
+      failedStaleSourceKeys.add(
+        `${staleSource.feature}:${staleSource.entityType}:${staleSource.sourceRecordId}`,
+      );
+      report.failedEvents += 1;
+      console.error(
+        '[linked-actions] stale source reversal recovery failed',
+        staleSource.eventId,
+        error,
+      );
+    }
+  }
+
+  const events = await listPendingRecoveryLinkedActionEvents(cutoff);
   for (const event of events) {
+    if (
+      event.sourceRecordId &&
+      failedStaleSourceKeys.has(`${event.feature}:${event.entityType}:${event.sourceRecordId}`)
+    ) {
+      report.skippedEvents += 1;
+      continue;
+    }
     try {
       const sourceLive = await isLinkedActionEventSourceLive(event);
       if (!sourceLive) {
@@ -116,27 +171,6 @@ export async function recoverPendingLinkedActions(
     } catch (error) {
       report.failedEvents += 1;
       console.error('[linked-actions] recovery replay failed for event', event.eventId, error);
-    }
-  }
-
-  // Crash-safe todo reopen/delete reversal recovery: if the process crashed
-  // after a todo was unchecked/deleted but before post-commit reconciliation
-  // ran, the todo row is durably pending/deleted while its linked habit
-  // execution is still 'applied'. Reconcile those executions now.
-  const reopenedTodoIds = await listReopenedTodoIdsWithAppliedReversibleExecutions(cutoff);
-  for (const todoId of reopenedTodoIds) {
-    try {
-      const { reversedCount } = await linkedActionsEngine.reconcileReversedSourceAction({
-        feature: 'todos',
-        entityType: 'todo',
-        entityId: todoId,
-      });
-      if (reversedCount > 0) {
-        report.replayedEvents += 1;
-      }
-    } catch (error) {
-      report.failedEvents += 1;
-      console.error('[linked-actions] todo reopen reversal recovery failed', todoId, error);
     }
   }
 

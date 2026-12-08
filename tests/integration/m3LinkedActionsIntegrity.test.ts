@@ -1486,4 +1486,357 @@ describe('M3 Linked Actions canonical emitters, reconciliation & hygiene (real S
       await db.closeAsync();
     }
   });
+
+  it('Codex P2 #1: lowering a unitless 3/day habit to 1/day today allows two backdated calorie entries yesterday to reach count = 2', async () => {
+    const db = await freshDatabase();
+    try {
+      const { addHabit, updateHabit } = await import('@/features/habits/habits.data');
+      const { addCalorieEntry } = await import('@/features/calories/calories.data');
+      const { addLocalDays, toDateKey } = await import('@/lib/time');
+
+      const todayKey = toDateKey();
+      const yesterdayKey = addLocalDays(todayKey, -1);
+
+      const habitId = await addHabit('Meal Check-ins', 3, 'anytime', 'favorite', '#E11D48');
+      const initialCreatedAt = '2026-01-01T00:00:00.000Z';
+      const yesterdayRuleHistory = JSON.stringify([
+        {
+          effective_from_date: yesterdayKey,
+          weekdays: [1, 2, 3, 4, 5, 6, 7],
+          target_per_day: 3,
+        },
+      ]);
+      await db.runAsync(
+        `UPDATE habits SET created_at = ?, rule_history = ?, lifecycle_history = '[]' WHERE id = ?`,
+        [initialCreatedAt, yesterdayRuleHistory, habitId],
+      );
+
+      // Lower today's target to 1/day (unit stays null, making today binary while yesterday keeps target = 3).
+      await updateHabit(habitId, {
+        name: 'Meal Check-ins',
+        targetPerDay: 1,
+        category: 'anytime',
+      });
+
+      const ruleCreatedAt = '2026-01-01T00:00:00.000Z';
+      await db.runAsync(
+        `INSERT INTO linked_action_rules
+           (id, status, direction_policy, source_feature, source_entity_type, source_entity_id, trigger_type,
+            target_feature, target_entity_type, target_entity_id, effect_type, effect_payload, created_at, updated_at, deleted_at)
+         VALUES ('lrule_p2_1_cal', 'active', 'one_way', 'calories', 'calorie_log', NULL, 'calorie.entry_logged',
+                 'habits', 'habit', ?, 'habit.increment', '{"amount":1,"dateStrategy":"source_date"}', ?, ?, NULL)`,
+        [habitId, ruleCreatedAt, ruleCreatedAt],
+      );
+
+      await addCalorieEntry({
+        foodName: 'Yesterday Oats',
+        calories: 320,
+        protein: 12,
+        carbs: 54,
+        fats: 6,
+        fiber: 8,
+        mealType: 'breakfast',
+        consumedOn: yesterdayKey,
+      });
+      await addCalorieEntry({
+        foodName: 'Yesterday Bowl',
+        calories: 480,
+        protein: 32,
+        carbs: 42,
+        fats: 16,
+        fiber: 7,
+        mealType: 'lunch',
+        consumedOn: yesterdayKey,
+      });
+
+      const yesterdayRow = await db.getFirstAsync<{ count: number }>(
+        'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+        [habitId, yesterdayKey],
+      );
+      expect(yesterdayRow?.count).toBe(2);
+
+      // Today's effective target IS 1 without a unit, so two entries today still cap at 1.
+      await addCalorieEntry({
+        foodName: 'Today Oats',
+        calories: 320,
+        protein: 12,
+        carbs: 54,
+        fats: 6,
+        fiber: 8,
+        mealType: 'breakfast',
+        consumedOn: todayKey,
+      });
+      await addCalorieEntry({
+        foodName: 'Today Lunch',
+        calories: 480,
+        protein: 32,
+        carbs: 42,
+        fats: 16,
+        fiber: 7,
+        mealType: 'lunch',
+        consumedOn: todayKey,
+      });
+      const todayRow = await db.getFirstAsync<{ count: number }>(
+        'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+        [habitId, todayKey],
+      );
+      expect(todayRow?.count).toBe(1);
+    } finally {
+      await db.closeAsync();
+    }
+  });
+
+  it('Codex P2 #2a: recovers stale breakfast credit before replaying dinner replacement when reconcileReversedSourceAction throws during updateCalorieEntry', async () => {
+    const db = await freshDatabase();
+    let reconcileSpy: { mockRestore: () => void } | null = null;
+    try {
+      const { addHabit } = await import('@/features/habits/habits.data');
+      const { addCalorieEntry, updateCalorieEntry } =
+        await import('@/features/calories/calories.data');
+      const { linkedActionsEngine } = await import('@/core/linked-actions/linkedActions.engine');
+      const { recoverPendingLinkedActions } =
+        await import('@/core/linked-actions/linkedActions.recovery');
+      const { toDateKey } = await import('@/lib/time');
+
+      const todayKey = toDateKey();
+      const breakfastHabitId = await addHabit('Breakfast Habit', 2);
+      const dinnerHabitId = await addHabit('Dinner Habit', 2);
+      const ruleCreatedAt = '2026-01-01T00:00:00.000Z';
+
+      await db.runAsync(
+        `INSERT INTO linked_action_rules
+           (id, status, direction_policy, source_feature, source_entity_type, source_entity_id, trigger_type,
+            target_feature, target_entity_type, target_entity_id, effect_type, effect_payload, created_at, updated_at, deleted_at)
+         VALUES ('lrule_p2_bfast', 'active', 'one_way', 'calories', 'calorie_log', 'breakfast', 'calorie.entry_logged',
+                 'habits', 'habit', ?, 'habit.increment', '{"amount":1,"dateStrategy":"source_date"}', ?, ?, NULL),
+                ('lrule_p2_dinner', 'active', 'one_way', 'calories', 'calorie_log', 'dinner', 'calorie.entry_logged',
+                 'habits', 'habit', ?, 'habit.increment', '{"amount":1,"dateStrategy":"source_date"}', ?, ?, NULL)`,
+        [
+          breakfastHabitId,
+          ruleCreatedAt,
+          ruleCreatedAt,
+          dinnerHabitId,
+          ruleCreatedAt,
+          ruleCreatedAt,
+        ],
+      );
+
+      const entryId = await addCalorieEntry({
+        foodName: 'Eggs & Toast',
+        calories: 320,
+        protein: 20,
+        carbs: 28,
+        fats: 14,
+        fiber: 3,
+        mealType: 'breakfast',
+        consumedOn: todayKey,
+      });
+
+      expect(
+        (
+          await db.getFirstAsync<{ count: number }>(
+            'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+            [breakfastHabitId, todayKey],
+          )
+        )?.count,
+      ).toBe(1);
+
+      // Simulate reconciliation throwing/crashing after updateCalorieEntry commits.
+      reconcileSpy = vi
+        .spyOn(linkedActionsEngine, 'reconcileReversedSourceAction')
+        .mockRejectedValueOnce(new Error('simulated crash during calorie edit reconciliation'));
+
+      const status = await updateCalorieEntry(entryId, {
+        foodName: 'Eggs & Toast',
+        protein: 20,
+        carbs: 28,
+        fats: 14,
+        fiber: 3,
+        mealType: 'dinner',
+        consumedOn: todayKey,
+      });
+      expect(status).toBe('updated');
+      reconcileSpy.mockRestore();
+      reconcileSpy = null;
+
+      // Immediately after the crash window: breakfast is still credited and dinner has not run yet.
+      expect(
+        (
+          await db.getFirstAsync<{ count: number }>(
+            'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+            [breakfastHabitId, todayKey],
+          )
+        )?.count,
+      ).toBe(1);
+      expect(
+        await db.getFirstAsync<{ count: number }>(
+          'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+          [dinnerHabitId, todayKey],
+        ),
+      ).toBeNull();
+
+      // Startup recovery must reverse the stale breakfast credit first and apply dinner once.
+      const report = await recoverPendingLinkedActions();
+      expect(report.failedEvents).toBe(0);
+      expect(report.replayedEvents).toBeGreaterThanOrEqual(2);
+
+      expect(
+        await db.getFirstAsync<{ count: number }>(
+          'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+          [breakfastHabitId, todayKey],
+        ),
+      ).toBeNull();
+      expect(
+        (
+          await db.getFirstAsync<{ count: number }>(
+            'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+            [dinnerHabitId, todayKey],
+          )
+        )?.count,
+      ).toBe(1);
+
+      const executions = await db.getAllAsync<{ target_entity_id: string; status: string }>(
+        'SELECT target_entity_id, status FROM linked_action_executions ORDER BY created_at ASC',
+      );
+      expect(executions).toEqual([
+        { target_entity_id: breakfastHabitId, status: 'reversed' },
+        { target_entity_id: dinnerHabitId, status: 'applied' },
+      ]);
+
+      // Subsequent sweep is a strict no-op.
+      const repeatReport = await recoverPendingLinkedActions();
+      expect(repeatReport).toEqual({ replayedEvents: 0, skippedEvents: 0, failedEvents: 0 });
+    } finally {
+      reconcileSpy?.mockRestore();
+      await db.closeAsync();
+    }
+  });
+
+  it('Codex P2 #2b: pre-replay reversal frees binary habit cap on calorie consumed_on move and reverses deleted workout_logs', async () => {
+    const db = await freshDatabase();
+    let reconcileSpy: { mockRestore: () => void } | null = null;
+    try {
+      const { addHabit } = await import('@/features/habits/habits.data');
+      const { addCalorieEntry, updateCalorieEntry } =
+        await import('@/features/calories/calories.data');
+      const { addRoutine, completeRoutine } = await import('@/features/workout/workout.data');
+      const { replaceLinkedActionRulesForSourceEntity } =
+        await import('@/core/linked-actions/linkedActions.data');
+      const { linkedActionsEngine } = await import('@/core/linked-actions/linkedActions.engine');
+      const { recoverPendingLinkedActions } =
+        await import('@/core/linked-actions/linkedActions.recovery');
+      const { addLocalDays, toDateKey } = await import('@/lib/time');
+
+      const todayKey = toDateKey();
+      const yesterdayKey = addLocalDays(todayKey, -1);
+
+      // Binary (1/day) habit credited on todayKey regardless of calorie consumed_on.
+      const binaryCalHabitId = await addHabit('Logged Any Meal Today', 1);
+      const workoutHabitId = await addHabit('Workout Streak', 2);
+      const ruleCreatedAt = '2026-01-01T00:00:00.000Z';
+
+      await db.runAsync(
+        `INSERT INTO linked_action_rules
+           (id, status, direction_policy, source_feature, source_entity_type, source_entity_id, trigger_type,
+            target_feature, target_entity_type, target_entity_id, effect_type, effect_payload, created_at, updated_at, deleted_at)
+         VALUES ('lrule_p2_bin_cal', 'active', 'one_way', 'calories', 'calorie_log', NULL, 'calorie.entry_logged',
+                 'habits', 'habit', ?, 'habit.increment', '{"amount":1,"dateStrategy":"today"}', ?, ?, NULL)`,
+        [binaryCalHabitId, ruleCreatedAt, ruleCreatedAt],
+      );
+
+      await addRoutine('Strength Session', '');
+      const routine = (await db.getFirstAsync<{ id: string }>('SELECT id FROM workout_routines'))!;
+      await replaceLinkedActionRulesForSourceEntity({
+        feature: 'workout',
+        entityType: 'workout_routine',
+        entityId: routine.id,
+        rules: [
+          {
+            triggerType: 'workout.completed',
+            target: {
+              feature: 'habits',
+              entityType: 'habit',
+              entityId: workoutHabitId,
+              effect: {
+                kind: 'progress',
+                type: 'habit.increment',
+                amount: 1,
+                dateStrategy: 'source_date',
+              },
+            },
+          },
+        ],
+      });
+
+      const entryId = await addCalorieEntry({
+        foodName: 'Lunch Bowl',
+        calories: 400,
+        protein: 30,
+        carbs: 40,
+        fats: 12,
+        fiber: 6,
+        mealType: 'lunch',
+        consumedOn: todayKey,
+      });
+      const workoutRes = await completeRoutine(routine.id);
+
+      expect(
+        (
+          await db.getFirstAsync<{ count: number }>(
+            'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+            [binaryCalHabitId, todayKey],
+          )
+        )?.count,
+      ).toBe(1);
+      expect(
+        (
+          await db.getFirstAsync<{ count: number }>(
+            'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+            [workoutHabitId, todayKey],
+          )
+        )?.count,
+      ).toBe(1);
+
+      // 1) Move calorie entry date while reconcile throws; binary habit must remain count = 1 (not wiped to 0).
+      reconcileSpy = vi
+        .spyOn(linkedActionsEngine, 'reconcileReversedSourceAction')
+        .mockRejectedValueOnce(new Error('simulated crash during date move reconciliation'));
+      await updateCalorieEntry(entryId, {
+        foodName: 'Lunch Bowl',
+        protein: 30,
+        carbs: 40,
+        fats: 12,
+        fiber: 6,
+        mealType: 'lunch',
+        consumedOn: yesterdayKey,
+      });
+      reconcileSpy.mockRestore();
+      reconcileSpy = null;
+
+      // 2) Hard-delete workout log directly (simulating crash after commit, before post-commit reversal).
+      await db.runAsync('DELETE FROM workout_logs WHERE id = ?', [workoutRes.logId!]);
+
+      const report = await recoverPendingLinkedActions();
+      expect(report.failedEvents).toBe(0);
+      expect(report.replayedEvents).toBeGreaterThanOrEqual(3);
+
+      expect(
+        (
+          await db.getFirstAsync<{ count: number }>(
+            'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+            [binaryCalHabitId, todayKey],
+          )
+        )?.count,
+      ).toBe(1);
+      expect(
+        await db.getFirstAsync<{ count: number }>(
+          'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+          [workoutHabitId, todayKey],
+        ),
+      ).toBeNull();
+    } finally {
+      reconcileSpy?.mockRestore();
+      await db.closeAsync();
+    }
+  });
 });
