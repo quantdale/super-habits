@@ -43,6 +43,12 @@ export type LinkedActionEffectAdapterResult = {
   creditedDateKey?: string;
 };
 
+export type LinkedActionReversalAdapterResult = {
+  reversed: boolean;
+  /** True when the adapter committed `status = 'reversed'` in its own transaction. */
+  executionFinalized?: boolean;
+};
+
 export type LinkedActionExecutionRecord = {
   id: string;
   ruleId: string;

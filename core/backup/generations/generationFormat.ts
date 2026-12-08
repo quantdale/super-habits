@@ -113,13 +113,14 @@ export function parseGenerationManifest(
   // 1 today — capability/provenance versioning is transport-only, see
   // generationProtocol.ts); a newer unknown content version is still refused.
   const supportedWriteProtocols = [1, GENERATION_PROTOCOL_VERSION];
+  const supportedSettingsVersions = [5, BACKUP_SETTINGS_VERSION];
   if (
     !supportedWriteProtocols.includes(manifest.protocolVersion) ||
     manifest.backupSchemaVersion !== BACKUP_SCHEMA_VERSION ||
     ![7, 8, BACKUP_SCOPE_VERSION, 10, BACKUP_SNAPSHOT_SCOPE_VERSION].includes(
       manifest.scopeVersion,
     ) ||
-    manifest.settingsVersion !== BACKUP_SETTINGS_VERSION
+    !supportedSettingsVersions.includes(manifest.settingsVersion)
   )
     return fail('unsupported protocol or scope');
   if (

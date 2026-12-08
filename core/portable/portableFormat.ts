@@ -482,18 +482,22 @@ export function validatePortableBackupFile(input: unknown): PortableValidationRe
   const isHistoricalSettingsV2 = settingsVersion === 2;
   const isHistoricalSettingsV3 = settingsVersion === 3;
   const isHistoricalSettingsV4 = settingsVersion === 4;
+  const isHistoricalSettingsV5 = settingsVersion === 5;
   const historicalVersion = isHistoricalSettingsV2
     ? 2
     : isHistoricalSettingsV3
       ? 3
       : isHistoricalSettingsV4
         ? 4
-        : undefined;
+        : isHistoricalSettingsV5
+          ? 5
+          : undefined;
   if (
     !isCurrentSettingsVersion &&
     !isHistoricalSettingsV2 &&
     !isHistoricalSettingsV3 &&
-    !isHistoricalSettingsV4
+    !isHistoricalSettingsV4 &&
+    !isHistoricalSettingsV5
   ) {
     errors.push(`The file carries an unsupported settings version ${String(settings.version)}.`);
   }

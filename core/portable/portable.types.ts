@@ -4,6 +4,7 @@ import type {
   RecoverableSettingsV2,
   RecoverableSettingsV3,
   RecoverableSettingsV5,
+  RecoverableSettingsV6,
 } from '@/core/backup/backup.types';
 
 /**
@@ -86,8 +87,9 @@ export type PortableBackupFile = {
   source: PortableSourceInfo;
   /** All recoverable entities for this file's scope; rows are stored sorted by id. */
   entities: Partial<Record<BackupSnapshotEntity, Record<string, unknown>[]>>;
-  /** Recoverable settings allowlist payload (calorie goal, pomodoro, theme, V4 preferences). */
-  settings: RecoverableSettingsV2 | RecoverableSettingsV3 | RecoverableSettingsV5;
+  /** Recoverable settings allowlist payload (calorie goal, pomodoro, theme, V4–V6 preferences). */
+  settings:
+    RecoverableSettingsV2 | RecoverableSettingsV3 | RecoverableSettingsV5 | RecoverableSettingsV6;
   /**
    * Optional local AI assistant conversation history (Decision 3: disabled by
    * default). Omitted unless explicitly opted in during export. API keys and

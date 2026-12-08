@@ -34,6 +34,7 @@ const linkedActionDataMocks = vi.hoisted(() => ({
   replaceLinkedActionRulesForSourceEntity: vi.fn(),
   insertLinkedActionEventInTransaction: vi.fn(),
   persistLinkedActionEventIfRuleMatchesInTransaction: vi.fn(),
+  settlePendingLinkedActionEventsForSourceInTransaction: vi.fn(),
 }));
 
 const { syncEngine } = vi.hoisted(() => ({

@@ -8,6 +8,7 @@ import {
   convertWeight,
   findNewPersonalRecords,
   lookupPreviousSet,
+  resolveTrainingWeightUnit,
   type ExerciseHistoryEntry,
   type LoggedSet,
 } from '@/features/workout/workout.domain';
@@ -202,5 +203,18 @@ describe('display-unit reporting (History detail / Progress / Totals)', () => {
     );
     expect(records[0].bestTopSetWeight).toBeCloseTo(80 * KG_TO_LB, 6);
     expect(records[0].bestEstimated1RM).toBeCloseTo(80 * (1 + 5 / 30) * KG_TO_LB, 6);
+  });
+
+  it('resolveTrainingWeightUnit prefers trainingWeightUnit over goalWeight and defaults to kg', () => {
+    expect(resolveTrainingWeightUnit({ trainingWeightUnit: 'lb', goalWeight: null })).toBe('lb');
+    expect(
+      resolveTrainingWeightUnit({ trainingWeightUnit: 'lb', goalWeight: { unit: 'kg' } }),
+    ).toBe('lb');
+    expect(
+      resolveTrainingWeightUnit({ trainingWeightUnit: 'kg', goalWeight: { unit: 'lb' } }),
+    ).toBe('kg');
+    expect(resolveTrainingWeightUnit({ goalWeight: { unit: 'lb' } })).toBe('lb');
+    expect(resolveTrainingWeightUnit(null)).toBe('kg');
+    expect(resolveTrainingWeightUnit(undefined)).toBe('kg');
   });
 });

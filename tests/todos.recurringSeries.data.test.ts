@@ -55,6 +55,7 @@ vi.mock('@/core/linked-actions/linkedActions.data', () => ({
   deleteLinkedActionRulesForTargetEntity: vi.fn(),
   listLinkedActionRulesForSourceEntity: vi.fn(),
   replaceLinkedActionRulesForSourceEntity: vi.fn(),
+  settlePendingLinkedActionEventsForSourceInTransaction: vi.fn(),
 }));
 vi.mock('@/core/sync/sync.engine', () => ({ syncEngine }));
 

@@ -1,8 +1,10 @@
 import { getDatabase } from '@/core/db/client';
+import { withSQLiteTransaction } from '@/core/db/transactions';
 import type * as SQLite from 'expo-sqlite';
 import { claimOwnerBindingOnFirstContent } from '@/core/auth/account.data';
+import { getHabitTargetForDate, parseHabitRuleHistory } from '@/features/habits/habits.domain';
 import { createId } from '@/lib/id';
-import { nowIso } from '@/lib/time';
+import { nowIso, timestampToLocalDateKey, toDateKey } from '@/lib/time';
 import type { SyncRecord } from '@/core/sync/sync.engine';
 import { runBackupMutation } from '@/core/sync/syncedMutation';
 import {
@@ -22,9 +24,11 @@ import {
   buildLinkedActionEventRow,
   buildLinkedActionExecutionRow,
   buildLinkedActionRuleRow,
+  isSupportedLinkedActionRule,
   normalizeLinkedActionEventRow,
   normalizeLinkedActionExecutionRow,
   normalizeLinkedActionRuleRow,
+  serializeLinkedActionEffectPayload,
 } from '@/core/linked-actions/linkedActions.types';
 
 /**
@@ -602,7 +606,7 @@ export async function listPendingRecoveryLinkedActionEvents(
              FROM linked_action_executions AS x
              WHERE x.source_event_id = e.id
                AND x.rule_id = r.id
-               AND x.status IN ('applied', 'skipped')
+               AND x.status IN ('applied', 'skipped', 'duplicate', 'reversed')
            )
        )
      ORDER BY e.occurred_at ASC`,
@@ -939,6 +943,410 @@ export async function claimLinkedActionExecution(
     [nowIso(), id, staleBefore],
   );
   return result.changes === 1;
+}
+
+/**
+ * Atomically claim an `applied` execution for reversal inside the caller's
+ * SQLite transaction. Returns `true` ONLY when this call transitioned
+ * `status: 'applied' -> 'reversed'`. Any concurrent or duplicate reversal sees
+ * `changes === 0` and must abort without mutating target progress.
+ */
+export async function claimLinkedActionExecutionReversalInTransaction(
+  db: SQLite.SQLiteDatabase,
+  executionId: string,
+): Promise<boolean> {
+  const result = await db.runAsync(
+    `UPDATE linked_action_executions
+     SET status = 'reversed',
+         error_message = NULL,
+         updated_at = ?
+     WHERE id = ?
+       AND status = 'applied'`,
+    [nowIso(), executionId],
+  );
+  return result?.changes === 1;
+}
+
+/**
+ * Cancel/settle any pending linked-action events and non-terminal executions
+ * for a deleted, reopened, or source-key-updated source record inside the
+ * caller's SQLite transaction. Preserves events that hold terminal receipts
+ * (`applied`, `skipped`, `duplicate`, `reversed`) so post-commit reversal
+ * reconciliation can still reverse `applied` effects while ensuring unapplied
+ * events never replay at startup.
+ */
+export async function settlePendingLinkedActionEventsForSourceInTransaction(
+  transactionDb: SQLite.SQLiteDatabase,
+  input: {
+    feature: LinkedActionFeature;
+    entityType: LinkedActionSourceEntityType;
+    sourceRecordId?: string | null;
+    entityId?: string | null;
+    sourceDateKey?: string | null;
+    reason?: string;
+    updatedAt?: string;
+  },
+): Promise<void> {
+  const clauses: string[] = [`source_feature = ?`, `source_entity_type = ?`];
+  const params: (string | number | null)[] = [input.feature, input.entityType];
+
+  if (input.sourceRecordId) {
+    clauses.push(`source_record_id = ?`);
+    params.push(input.sourceRecordId);
+  } else if (input.entityId) {
+    clauses.push(`source_entity_id = ?`);
+    params.push(input.entityId);
+    if (input.sourceDateKey) {
+      clauses.push(`source_date_key = ?`);
+      params.push(input.sourceDateKey);
+    }
+  } else {
+    return;
+  }
+
+  const eventFilterSql = clauses.join(' AND ');
+  const updatedAt = input.updatedAt ?? nowIso();
+  const reason = input.reason ?? 'source_cancelled';
+
+  await transactionDb.runAsync(
+    `UPDATE linked_action_executions
+     SET status = 'skipped',
+         error_message = ?,
+         updated_at = ?
+     WHERE status IN ('planned', 'running', 'failed')
+       AND source_event_id IN (
+         SELECT id FROM linked_action_events WHERE ${eventFilterSql}
+       )
+       AND EXISTS (
+         SELECT 1
+         FROM linked_action_executions AS terminal
+         WHERE terminal.source_event_id = linked_action_executions.source_event_id
+           AND terminal.status IN ('applied', 'skipped', 'duplicate', 'reversed')
+       )`,
+    [reason, updatedAt, ...params],
+  );
+
+  await transactionDb.runAsync(
+    `DELETE FROM linked_action_executions
+     WHERE status IN ('planned', 'running', 'failed')
+       AND source_event_id IN (
+         SELECT id FROM linked_action_events WHERE ${eventFilterSql}
+       )
+       AND NOT EXISTS (
+         SELECT 1
+         FROM linked_action_executions AS terminal
+         WHERE terminal.source_event_id = linked_action_executions.source_event_id
+           AND terminal.status IN ('applied', 'skipped', 'duplicate', 'reversed')
+       )`,
+    params,
+  );
+
+  await transactionDb.runAsync(
+    `DELETE FROM linked_action_events
+     WHERE ${eventFilterSql}
+       AND NOT EXISTS (
+         SELECT 1
+         FROM linked_action_executions AS x
+         WHERE x.source_event_id = linked_action_events.id
+           AND x.status IN ('applied', 'skipped', 'duplicate', 'reversed')
+       )`,
+    params,
+  );
+}
+
+function resolveEventSourceRecordId(event: LinkedActionEventRecord): string | null {
+  if (event.sourceRecordId) return event.sourceRecordId;
+  const payloadSourceRecordId = event.payload?.sourceRecordId;
+  return typeof payloadSourceRecordId === 'string' && payloadSourceRecordId.length > 0
+    ? payloadSourceRecordId
+    : null;
+}
+
+function safeTimestampToDateKey(timestamp: string, fallback?: string): string | null {
+  const parsed = new Date(timestamp);
+  if (!Number.isNaN(parsed.getTime())) {
+    return timestampToLocalDateKey(timestamp);
+  }
+  return fallback ?? null;
+}
+
+/**
+ * Defense-in-depth source liveness check before replaying a pending event on
+ * startup. Returns `false` if the originating record was deleted, moved,
+ * reopened, or dropped below target so `recoverPendingLinkedActions` skips and
+ * settles the stale event instead of crediting deleted/undone work.
+ */
+export async function isLinkedActionEventSourceLive(
+  event: LinkedActionEventRecord,
+): Promise<boolean> {
+  const db = await getDatabase();
+  const sourceRecordId = resolveEventSourceRecordId(event);
+
+  switch (event.triggerType) {
+    case 'calorie.entry_logged': {
+      if (!sourceRecordId) return true;
+      const row = await db.getFirstAsync<{ consumed_on: string; meal_type: string }>(
+        `SELECT consumed_on, meal_type
+         FROM calorie_entries
+         WHERE id = ?
+           AND deleted_at IS NULL`,
+        [sourceRecordId],
+      );
+      if (!row) return false;
+      if (event.sourceDateKey && row.consumed_on !== event.sourceDateKey) return false;
+      const payloadMealType =
+        typeof event.payload?.mealType === 'string' && event.payload.mealType.length > 0
+          ? event.payload.mealType
+          : null;
+      const expectedMealType =
+        payloadMealType ??
+        (event.entityId && ['breakfast', 'lunch', 'dinner', 'snack'].includes(event.entityId)
+          ? event.entityId
+          : null);
+      if (expectedMealType && row.meal_type !== expectedMealType) return false;
+      return true;
+    }
+    case 'workout.completed': {
+      if (!sourceRecordId) return true;
+      // workout_logs is hard-deleted (no deleted_at column; deleteWorkoutLog
+      // removes the row directly).
+      const row = await db.getFirstAsync<{ id: string; routine_id: string }>(
+        `SELECT id, routine_id
+         FROM workout_logs
+         WHERE id = ?`,
+        [sourceRecordId],
+      );
+      if (!row) return false;
+      if (event.entityId && row.routine_id !== event.entityId) return false;
+      return true;
+    }
+    case 'todo.completed': {
+      const todoId = event.entityId ?? sourceRecordId;
+      if (!todoId) return false;
+      const row = await db.getFirstAsync<{ id: string }>(
+        `SELECT id
+         FROM todos
+         WHERE id = ?
+           AND deleted_at IS NULL
+           AND completed = 1`,
+        [todoId],
+      );
+      return Boolean(row);
+    }
+    case 'habit.completed_for_day': {
+      const habitId = event.entityId;
+      const dateKey = event.sourceDateKey ?? safeTimestampToDateKey(event.occurredAt);
+      if (!habitId || !dateKey) return false;
+      const habit = await db.getFirstAsync<{
+        id: string;
+        target_per_day: number;
+        created_at: string;
+        rule_history: string | null;
+      }>(
+        `SELECT id, target_per_day, created_at, rule_history
+         FROM habits
+         WHERE id = ?
+           AND deleted_at IS NULL`,
+        [habitId],
+      );
+      if (!habit) return false;
+      const fallbackCreationDate = safeTimestampToDateKey(habit.created_at) ?? toDateKey();
+      const targetPerDay = getHabitTargetForDate(
+        parseHabitRuleHistory(habit.rule_history),
+        dateKey,
+        habit.target_per_day,
+        fallbackCreationDate,
+      );
+      if (targetPerDay <= 0) return false;
+      const completion = await db.getFirstAsync<{ count: number }>(
+        `SELECT count
+         FROM habit_completions
+         WHERE habit_id = ?
+           AND date_key = ?`,
+        [habitId, dateKey],
+      );
+      return (completion?.count ?? 0) >= targetPerDay;
+    }
+    case 'habit.progress_incremented': {
+      if (!event.entityId) return false;
+      const habit = await db.getFirstAsync<{ id: string }>(
+        `SELECT id
+         FROM habits
+         WHERE id = ?
+           AND deleted_at IS NULL`,
+        [event.entityId],
+      );
+      if (!habit) return false;
+      const dateKey = event.sourceDateKey ?? safeTimestampToDateKey(event.occurredAt);
+      if (!dateKey) return true;
+      const completion = await db.getFirstAsync<{ count: number }>(
+        `SELECT count
+         FROM habit_completions
+         WHERE habit_id = ?
+           AND date_key = ?`,
+        [event.entityId, dateKey],
+      );
+      return (completion?.count ?? 0) > 0;
+    }
+    case 'pomodoro.focus_completed': {
+      if (!sourceRecordId) return true;
+      const row = await db.getFirstAsync<{ id: string }>(
+        `SELECT id
+         FROM pomodoro_sessions
+         WHERE id = ?`,
+        [sourceRecordId],
+      );
+      return Boolean(row);
+    }
+    default:
+      return true;
+  }
+}
+
+/**
+ * Cleanly settle an invalid/cancelled pending event discovered during startup
+ * recovery. Removes unapplied events outright when they hold no terminal
+ * receipts, or settles remaining unfinished rules to `skipped` when terminal
+ * receipts (such as an `applied` sibling rule awaiting reversal) must remain.
+ */
+export async function settleCancelledLinkedActionEvent(
+  event: LinkedActionEventRecord,
+  reason = 'source_deleted',
+): Promise<void> {
+  const db = await getDatabase();
+  const now = nowIso();
+  await withSQLiteTransaction(db, async (transactionDb) => {
+    const terminal = await transactionDb.getFirstAsync<{ n: number }>(
+      `SELECT COUNT(*) AS n
+       FROM linked_action_executions
+       WHERE source_event_id = ?
+         AND status IN ('applied', 'skipped', 'duplicate', 'reversed')`,
+      [event.eventId],
+    );
+
+    if ((terminal?.n ?? 0) === 0) {
+      await transactionDb.runAsync(
+        `DELETE FROM linked_action_executions
+         WHERE source_event_id = ?
+           AND status IN ('planned', 'running', 'failed')`,
+        [event.eventId],
+      );
+      await transactionDb.runAsync(`DELETE FROM linked_action_events WHERE id = ?`, [
+        event.eventId,
+      ]);
+      return;
+    }
+
+    await transactionDb.runAsync(
+      `UPDATE linked_action_executions
+       SET status = 'skipped',
+           error_message = ?,
+           updated_at = ?
+       WHERE source_event_id = ?
+         AND status IN ('planned', 'running', 'failed')`,
+      [reason, now, event.eventId],
+    );
+
+    const ruleRows = await transactionDb.getAllAsync<LinkedActionRuleRow>(
+      `SELECT *
+       FROM linked_action_rules
+       WHERE deleted_at IS NULL
+         AND status = 'active'
+         AND source_feature = ?
+         AND source_entity_type = ?
+         AND trigger_type = ?
+         AND (source_entity_id = ? OR source_entity_id IS NULL)
+         AND created_at <= ?
+       ORDER BY created_at ASC`,
+      [event.feature, event.entityType, event.triggerType, event.entityId, event.recordedAt],
+    );
+
+    for (const ruleRow of ruleRows) {
+      const rule = normalizeLinkedActionRuleRow(ruleRow);
+      if (!isSupportedLinkedActionRule(rule)) continue;
+      const existing = await transactionDb.getFirstAsync<{ id: string }>(
+        `SELECT id
+         FROM linked_action_executions
+         WHERE rule_id = ?
+           AND source_event_id = ?`,
+        [rule.id, event.eventId],
+      );
+      if (existing) continue;
+
+      const effectFingerprint = [
+        rule.id,
+        rule.target.feature,
+        rule.target.entityType,
+        rule.target.entityId ?? 'none',
+        rule.target.effect.type,
+        serializeLinkedActionEffectPayload(rule.target.effect),
+      ].join('|');
+      const row = buildLinkedActionExecutionRow({
+        id: createId('lexec'),
+        ruleId: rule.id,
+        sourceEventId: event.eventId,
+        chainId: event.chain.chainId,
+        rootEventId: event.chain.rootEventId,
+        originRuleId: event.origin.originRuleId,
+        effectType: rule.target.effect.type,
+        effectFingerprint,
+        status: 'skipped',
+        targetFeature: rule.target.feature,
+        targetEntityType: rule.target.entityType,
+        targetEntityId: rule.target.entityId,
+        producedEntityType: null,
+        producedEntityId: null,
+        noticePayload: null,
+        errorMessage: reason,
+        createdAt: now,
+        updatedAt: now,
+      });
+
+      await transactionDb.runAsync(
+        `INSERT INTO linked_action_executions (
+           id,
+           rule_id,
+           source_event_id,
+           chain_id,
+           root_event_id,
+           origin_rule_id,
+           effect_type,
+           effect_fingerprint,
+           status,
+           target_feature,
+           target_entity_type,
+           target_entity_id,
+           produced_entity_type,
+           produced_entity_id,
+           notice_payload,
+           error_message,
+           created_at,
+           updated_at
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT DO NOTHING`,
+        [
+          row.id,
+          row.rule_id,
+          row.source_event_id,
+          row.chain_id,
+          row.root_event_id,
+          row.origin_rule_id,
+          row.effect_type,
+          row.effect_fingerprint,
+          row.status,
+          row.target_feature,
+          row.target_entity_type,
+          row.target_entity_id,
+          row.produced_entity_type,
+          row.produced_entity_id,
+          row.notice_payload,
+          row.error_message,
+          row.created_at,
+          row.updated_at,
+        ],
+      );
+    }
+  });
 }
 
 /**

@@ -10,6 +10,7 @@ import {
 import type {
   LinkedActionEffectAdapterResult,
   LinkedActionProcessResult,
+  LinkedActionReversalAdapterResult,
   LinkedActionRuleDefinition,
   LinkedActionSourceActionInput,
   SaveLinkedActionRuleForSourceInput,
@@ -26,10 +27,12 @@ import {
 import { runBackupMutation, runSyncedMutation } from '@/core/sync/syncedMutation';
 import { linkedActionsEngine } from '@/core/linked-actions/linkedActions.engine';
 import {
+  claimLinkedActionExecutionReversalInTransaction,
   deleteLinkedActionRulesForTargetEntity,
   listLinkedActionRulesForSourceEntity,
   persistLinkedActionEventIfRuleMatchesInTransaction,
   replaceLinkedActionRulesForSourceEntity,
+  settlePendingLinkedActionEventsForSourceInTransaction,
   updateLinkedActionExecutionInTransaction,
 } from '@/core/linked-actions/linkedActions.data';
 import { DEFAULT_HABIT_COLOR, DEFAULT_HABIT_ICON } from '@/features/habits/habitPresets';
@@ -670,6 +673,16 @@ export async function decrementHabit(habitId: string, dateKey = toDateKey()): Pr
         targetPerDay > 0 &&
         existing.count >= targetPerDay &&
         nextCount < targetPerDay;
+      if (droppedBelowTarget) {
+        await settlePendingLinkedActionEventsForSourceInTransaction(transactionDb, {
+          feature: 'habits',
+          entityType: 'habit',
+          entityId: habitId,
+          sourceDateKey: dateKey,
+          reason: 'source_reopened',
+          updatedAt: now,
+        });
+      }
       return { changed: true, value: { count: nextCount, droppedBelowTarget } };
     },
   });
@@ -1225,6 +1238,13 @@ export async function deleteHabit(habitId: string): Promise<void> {
         db: transactionDb,
         enqueue,
       });
+      await settlePendingLinkedActionEventsForSourceInTransaction(transactionDb, {
+        feature: 'habits',
+        entityType: 'habit',
+        entityId: habitId,
+        reason: 'source_deleted',
+        updatedAt: now,
+      });
       return { changed: true, value: undefined };
     },
   });
@@ -1579,20 +1599,39 @@ export async function reverseHabitFromLinkedAction(input: {
   habitId: string;
   delta: number;
   dateKey: string;
-}): Promise<boolean> {
-  if (input.delta <= 0) return false;
+  executionId?: string;
+}): Promise<LinkedActionReversalAdapterResult> {
+  if (input.delta <= 0) return { reversed: false };
   const db = await getDatabase();
-  const outcome = await runBackupMutation<boolean>({
+  const outcome = await runBackupMutation<LinkedActionReversalAdapterResult>({
     db,
     mutate: async (transactionDb, enqueue) => {
+      if (input.executionId) {
+        const claimed = await claimLinkedActionExecutionReversalInTransaction(
+          transactionDb,
+          input.executionId,
+        );
+        if (!claimed) {
+          return { changed: false, value: { reversed: false } };
+        }
+      }
+
       const existing = await transactionDb.getFirstAsync<{ id: string; count: number }>(
         `SELECT id, count FROM habit_completions WHERE habit_id = ? AND date_key = ?`,
         [input.habitId, input.dateKey],
       );
       // If the completion row was already manually removed/zeroed, treat the
-      // contribution as cleanly settled so the execution is marked `reversed`
+      // contribution as cleanly settled so the execution stays `reversed`
       // and a later re-completion can re-apply cleanly.
-      if (!existing) return { changed: false, value: true };
+      if (!existing) {
+        return {
+          changed: false,
+          value: {
+            reversed: true,
+            ...(input.executionId ? { executionFinalized: true } : {}),
+          },
+        };
+      }
       const nextCount = Math.max(0, existing.count - input.delta);
       const updatedAt = nowIso();
       if (nextCount === 0) {
@@ -1615,7 +1654,13 @@ export async function reverseHabitFromLinkedAction(input: {
           operation: 'update',
         });
       }
-      return { changed: true, value: true };
+      return {
+        changed: true,
+        value: {
+          reversed: true,
+          ...(input.executionId ? { executionFinalized: true } : {}),
+        },
+      };
     },
   });
   if (outcome.changed) requestHabitReminderReconciliation();
