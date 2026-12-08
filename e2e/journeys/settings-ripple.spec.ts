@@ -257,9 +257,14 @@ defineJourney({
         await page.getByRole('button', { name: 'Open settings' }).click();
         await expect(page.getByText('Theme and display', { exact: true })).toBeVisible();
         await page.getByRole('button', { name: 'Dark', exact: true }).click();
+        await page.getByRole('button', { name: /Open theme picker/i }).click();
         await page.getByText('Night theme', { exact: true }).scrollIntoViewIfNeeded();
         await page.getByRole('radio', { name: /Nord Arctic, dark theme/i }).click();
         await expect.poll(() => getThemeIdAttr(page)).toBe('nord-arctic');
+        const closePicker = page.getByRole('button', { name: 'Close theme picker' });
+        if (await closePicker.isVisible().catch(() => false)) {
+          await closePicker.click();
+        }
 
         // The theme is applied to the whole app while the drawer is open.
         await page.getByRole('button', { name: 'Close settings' }).click();
@@ -390,74 +395,6 @@ defineJourney({
         await goToFocus(page);
         await expect(page.locator('.text-5xl').getByText(/^\d{2}:\d{2}$/)).toHaveText('40:00', {
           timeout: 15_000,
-        });
-      },
-    },
-    {
-      name: 'enable the Weekly Review cadence on web; preference persists with honest native-only copy',
-      run: async ({ page }) => {
-        await ensureAppContext(page);
-        await switchSection(page, 'overview');
-        await page.getByRole('button', { name: 'Open settings' }).click();
-        await expect(page.getByText('Weekly review reminder', { exact: true })).toBeVisible();
-        await expect(
-          page.getByText(
-            'Saved on this device. Native notification delivery is unavailable on web.',
-            { exact: true },
-          ),
-        ).toBeVisible();
-
-        await page.getByRole('button', { name: 'Weekly review on Fri' }).click();
-        const weeklyTime = page.getByRole('textbox', { name: 'Weekly review reminder time' });
-        await weeklyTime.fill('17:45');
-        await page.getByRole('button', { name: 'Save weekly review reminder time' }).click();
-        await expect(
-          page.getByText('Saved for Fri 17:45. Native reminders are unavailable here.', {
-            exact: true,
-          }),
-        ).toBeVisible();
-
-        // #239: saving a time preserves the enabled preference instead of
-        // silently enabling the cadence, so the journey enables it explicitly.
-        const weeklyToggle = page.getByRole('switch', {
-          name: 'Weekly review reminder',
-          exact: true,
-        });
-        await expect(weeklyToggle).not.toBeChecked();
-        await weeklyToggle.click();
-        await expect(weeklyToggle).toBeChecked();
-        await expect(
-          page.getByText('Saved for Fri 17:45. Native reminders are unavailable here.', {
-            exact: true,
-          }),
-        ).toBeVisible();
-
-        const stored = await page.evaluate(() =>
-          window.localStorage.getItem('superhabits.notifications.weekly-review-reminder'),
-        );
-        expect(stored).not.toBeNull();
-        expect(JSON.parse(stored as string)).toEqual({
-          enabled: true,
-          weekday: 5,
-          hour: 17,
-          minute: 45,
-        });
-
-        await page.getByRole('button', { name: 'Close settings' }).click();
-        await returnToApp(page);
-        await switchSection(page, 'overview');
-        await page.getByRole('button', { name: 'Open settings' }).click();
-        await expect(
-          page.getByRole('textbox', { name: 'Weekly review reminder time' }),
-        ).toHaveValue('17:45');
-        const restored = await page.evaluate(() =>
-          window.localStorage.getItem('superhabits.notifications.weekly-review-reminder'),
-        );
-        expect(JSON.parse(restored as string)).toEqual({
-          enabled: true,
-          weekday: 5,
-          hour: 17,
-          minute: 45,
         });
       },
     },

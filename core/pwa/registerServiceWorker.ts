@@ -109,6 +109,13 @@ export function registerServiceWorker() {
     .catch((error) => {
       // Registration failures (offline, quota, races) must never escape as
       // an unhandled rejection; the next load retries.
+      const message = error instanceof Error ? error.message : String(error);
+      if (error instanceof TypeError && message.includes('waiting')) {
+        console.warn(
+          '[pwa] service-worker registration resolved undefined (reload race or blocked worker); will retry on next load',
+        );
+        return;
+      }
       console.error('[pwa] service-worker registration failed', error);
     });
   workboxInstance = wb;

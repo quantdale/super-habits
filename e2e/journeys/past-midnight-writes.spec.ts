@@ -87,7 +87,7 @@ test.describe
     await page.getByRole('button', { name: `Open ${HABIT_NAME} details` }).click();
     await page.getByRole('dialog').getByRole('tab', { name: 'Settings', exact: true }).click();
     await page.getByRole('button', { name: 'Edit habit', exact: true }).click();
-    await page.getByLabel('Target per day', { exact: true }).fill('2');
+    await page.getByRole('textbox', { name: 'Target per day', exact: true }).fill('2');
     await page.getByRole('button', { name: 'Save changes', exact: true }).click();
     await expect(page.getByText('Edit Habit', { exact: true })).toBeHidden();
     await expect(page.getByRole('button', { name: ringLabel(0) })).toBeVisible();

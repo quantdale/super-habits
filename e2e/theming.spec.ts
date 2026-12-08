@@ -49,6 +49,7 @@ test.describe('Theming', () => {
     // doesn't flip visible appearance if the OS/browser reports light — that's
     // the intended no-surprise-theme-change behavior, not what this test covers.
     await page.getByRole('button', { name: 'Dark', exact: true }).click();
+    await page.getByRole('button', { name: /Open theme picker/i }).click();
     await page.getByText('Night theme', { exact: true }).scrollIntoViewIfNeeded();
     await page.getByRole('radio', { name: /Nord Arctic, dark theme/i }).click();
 
@@ -65,10 +66,12 @@ test.describe('Theming', () => {
     await dismissStartupRestorePromptIfPresent(page);
 
     await page.getByRole('button', { name: 'Dark', exact: true }).click();
+    await page.getByRole('button', { name: /Open theme picker/i }).click();
     await page.getByText('Night theme', { exact: true }).scrollIntoViewIfNeeded();
     await page.getByRole('radio', { name: /Cyberpunk Neon, dark theme/i }).click();
     await expect.poll(() => getThemeIdAttr(page)).toBe('cyberpunk-neon');
 
+    await page.getByRole('button', { name: /Open theme picker/i }).click();
     await page.getByText('Day theme', { exact: true }).scrollIntoViewIfNeeded();
     await page.getByRole('radio', { name: /Ocean Teal, light theme/i }).click();
     await expect.poll(() => getThemeIdAttr(page)).toBe('ocean-teal');

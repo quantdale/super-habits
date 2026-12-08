@@ -35,7 +35,7 @@ test.describe('Pomodoro', () => {
     // link-a-todo, and the history disclosure).
     await expect(page.getByRole('button', { name: 'Manage presets' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'History', exact: true })).toHaveCount(0);
-    await expect(page.getByText('Link a todo')).toHaveCount(0);
+    await expect(page.getByText('Link a task or habit')).toHaveCount(0);
   });
 
   test('ends a running session only after confirmation', async ({ page }) => {
@@ -225,7 +225,7 @@ test.describe('Pomodoro', () => {
     expect(Number(rows[0]?.total ?? 0)).toBe(15 * 60);
   });
 
-  test('a paused session reconciles as interrupted after reload', async ({ page }) => {
+  test('a paused session stays paused after reload without logging', async ({ page }) => {
     await page.getByText('Start focus', { exact: true }).click();
     await expect(page.getByText('Pause', { exact: true })).toBeEnabled({ timeout: 3_000 });
     await page.getByText('Pause', { exact: true }).click();
@@ -235,15 +235,14 @@ test.describe('Pomodoro', () => {
     await page.waitForLoadState('load');
     await goToTab(page, 'pomodoro');
 
-    // Interrupted, not completed: distinct truthful copy and no row written.
-    await expect(page.getByText('Previous session interrupted')).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByText('Interrupted sessions are never logged.')).toBeVisible();
+    // Focus Option A: paused session restores paused and never logs a row.
+    await expect(page.getByText('Resume', { exact: true })).toBeVisible({ timeout: 10_000 });
     await expect(page.getByText('Focused 25 min')).toHaveCount(0);
     const rows = await queryRows(page, 'SELECT COUNT(*) AS n FROM pomodoro_sessions');
     expect(Number(rows[0]?.n ?? 0)).toBe(0);
   });
 
-  test('a paused-then-resumed session is interrupted, never logged as complete, after reload', async ({
+  test('a paused-then-resumed session restores running from its resumed deadline after reload', async ({
     page,
   }) => {
     // Regression (AUD-SH10-A resurfacing through persistence): resume persists
@@ -278,8 +277,9 @@ test.describe('Pomodoro', () => {
     await page.waitForLoadState('load');
     await goToTab(page, 'pomodoro');
 
-    // Still mid-session: interrupted, not recovered, and nothing logged.
-    await expect(page.getByText('Previous session interrupted')).toBeVisible({ timeout: 10_000 });
+    // Focus Option A: still mid-session against the resumed deadline — running,
+    // not prematurely completed, and nothing logged yet.
+    await expect(page.getByText('Pause', { exact: true })).toBeVisible({ timeout: 10_000 });
     await expect(page.getByText('Session recovered')).toHaveCount(0);
     const rows = await queryRows(page, 'SELECT COUNT(*) AS n FROM pomodoro_sessions');
     expect(Number(rows[0]?.n ?? 0)).toBe(0);
@@ -419,7 +419,7 @@ test.describe('Pomodoro', () => {
     await expect(page.getByText('Start focus', { exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Manage presets' })).toHaveCount(0);
     await expect(page.getByRole('tablist', { name: 'Focus timer mode' })).toHaveCount(0);
-    await expect(page.getByText('Link a todo')).toHaveCount(0);
+    await expect(page.getByText('Link a task or habit')).toHaveCount(0);
 
     await page.getByRole('button', { name: 'End', exact: true }).click({ force: true });
     await page.getByRole('dialog').getByRole('button', { name: 'End session' }).click();

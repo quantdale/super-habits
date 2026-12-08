@@ -47,9 +47,10 @@ async function toggleTodo(page: Page, title: string): Promise<void> {
                 ?.getAttribute('aria-checked') ?? null,
             title,
           );
-        // Completing a pending todo moves it into the collapsed completed
-        // section, so its checkbox can disappear when the refresh commits.
-        return current === expected || (expected === 'true' && current === null);
+        // Completing a pending todo moves it to Completed, and uncompleting a
+        // todo on the Completed tab moves it back to All, so its checkbox leaves
+        // the current list when the refresh commits.
+        return current === expected || current === null;
       },
       { timeout: 15_000 },
     )
@@ -65,7 +66,10 @@ async function ensureCompletedShown(page: Page): Promise<void> {
     });
   if ((await show.count()) > 0) {
     await show.click({ force: true });
-    await expect(page.getByText(/^Hide completed/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Completed', exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
   }
 }
 
@@ -128,7 +132,7 @@ defineJourney({
       name: 'complete source: target habit increments exactly once',
       run: async ({ page }) => {
         await toggleTodo(page, SOURCE);
-        await expect(page.getByText(/Linked Actions updated/)).toBeVisible();
+        await expect(page.getByText(`Added progress to ${TARGET}.`, { exact: true })).toBeVisible();
         await expectRows(page, executionsSql(), (rows) => {
           expect(rows).toEqual([{ status: 'applied', effect_type: 'habit.increment' }]);
         });
@@ -143,18 +147,22 @@ defineJourney({
       },
     },
     {
-      name: 'untick then tick: fresh source identity does not increment again',
+      name: 'untick then tick: reversal reconciles cleanly and re-completion credits once',
       run: async ({ page }) => {
         await switchSection(page, 'todos');
         await ensureCompletedShown(page);
         await toggleTodo(page, SOURCE);
+        await page.getByRole('button', { name: 'All', exact: true }).click();
         await toggleTodo(page, SOURCE);
 
-        // The duplicate result is intentionally not persisted as a second
-        // execution row; the existing applied execution and one completion
-        // prove that the non-idempotent effect ran once.
+        // M3 undo reconciliation: reopening the todo reverses the prior
+        // habit.increment execution (status='reversed'), and re-completing
+        // applies cleanly once again so the net habit completion stays 1.
         await expectRows(page, executionsSql(), (rows) => {
-          expect(rows).toEqual([{ status: 'applied', effect_type: 'habit.increment' }]);
+          expect(rows).toEqual([
+            { status: 'reversed', effect_type: 'habit.increment' },
+            { status: 'applied', effect_type: 'habit.increment' },
+          ]);
         });
         await expectRows(
           page,

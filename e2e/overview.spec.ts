@@ -34,11 +34,9 @@ test.describe('Overview dashboard', () => {
     await returnToApp(page);
     await goToTab(page, 'overview');
 
-    await expect(
-      page.getByRole('button', {
-        name: 'Next best action: File taxes. Due today. Open To-Do',
-      }),
-    ).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('checkbox', { name: 'Complete File taxes' })).toBeVisible({
+      timeout: 20_000,
+    });
 
     const rows = await queryRows(
       page,

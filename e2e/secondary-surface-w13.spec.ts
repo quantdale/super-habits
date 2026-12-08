@@ -27,16 +27,6 @@ test.describe('W13 secondary surface grammar', () => {
     return page.getByRole('dialog');
   }
 
-  async function openCommand(page: Page) {
-    await page.getByRole('button', { name: 'Quick capture' }).click();
-    await page
-      .getByPlaceholder('What do you want to remember?')
-      .waitFor({ state: 'visible', timeout: 10_000 });
-    await page.getByRole('button', { name: 'Describe it' }).click();
-    await page.waitForTimeout(600);
-    return page.getByRole('dialog');
-  }
-
   test('Appearance states the theme once, not as duplicated narration rows', async ({ page }) => {
     const dialog = await openSettings(page);
 
@@ -92,53 +82,5 @@ test.describe('W13 secondary surface grammar', () => {
     await expect(dialog.getByText('Current selection', { exact: true })).toHaveCount(0);
     await expect(dialog.getByText('Active behavior', { exact: true })).toHaveCount(0);
     await expect(dialog.getByText('Effective motion', { exact: true })).toBeVisible();
-  });
-
-  test('Command Center begins with the input and drops the current-section panel', async ({
-    page,
-  }) => {
-    const dialog = await openCommand(page);
-
-    // SUR-11: the launch context is a caption, never a panel restating it.
-    await expect(dialog.getByText('CURRENT SECTION', { exact: true })).toHaveCount(0);
-    await expect(dialog.getByText('Current section', { exact: true })).toHaveCount(0);
-
-    // SYS-14: no implementation-narration header on the input card.
-    await expect(dialog.getByText('Command input', { exact: true })).toHaveCount(0);
-    await expect(
-      dialog.getByText(
-        'Parsing saves text in recent commands on this device. App actions require confirmation.',
-      ),
-    ).toBeVisible();
-
-    // The field is the first interactive control, above the examples.
-    const field = dialog.getByPlaceholder(/Add a todo to call mom tomorrow/).first();
-    await expect(field).toBeVisible();
-    const examples = dialog.getByRole('button', { name: /Use example:/ }).first();
-    await expect(examples).toBeVisible();
-
-    // Examples demote once the user types — no example wall over a real command.
-    await field.fill('Add a todo to call plumber tomorrow');
-    await expect(dialog.getByRole('button', { name: /Use example:/ })).toHaveCount(0);
-    await expect(
-      dialog.getByText(
-        'Parsing saves text in recent commands on this device. App actions require confirmation.',
-      ),
-    ).toBeVisible();
-  });
-
-  test('Command Center keeps preview-before-confirm truthful', async ({ page }) => {
-    const dialog = await openCommand(page);
-    await dialog
-      .getByPlaceholder(/Add a todo to call mom tomorrow/)
-      .first()
-      .fill('Add a todo to call mom tomorrow');
-    await dialog.getByRole('button', { name: 'Parse command' }).click();
-
-    // A parsed draft is a preview, not a completed action.
-    await expect(dialog.getByText(/call mom tomorrow/i)).toBeVisible({ timeout: 20_000 });
-    await expect(dialog.getByRole('button', { name: /Confirm|Save|Add/i }).first()).toBeVisible();
-    // No success claim before the explicit confirm.
-    await expect(dialog.getByText(/^(Done|Saved|Added)(!|\.)?$/)).toHaveCount(0);
   });
 });

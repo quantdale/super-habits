@@ -42,7 +42,9 @@ test.describe('Linked Actions log targets', () => {
     await submitTodoModal(page, { waitForClose: true });
 
     await page.getByRole('checkbox', { name: `Mark complete: ${source}` }).click({ force: true });
-    await expect(page.getByText(/Linked Actions updated/)).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('Logged focus session.', { exact: true })).toBeVisible({
+      timeout: 15_000,
+    });
 
     const sessions = await queryRows(
       page,

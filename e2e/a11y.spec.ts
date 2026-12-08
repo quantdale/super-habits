@@ -1,7 +1,6 @@
 import { test, expect } from './fixtures';
 import type { Page } from '@playwright/test';
 import { goToTab } from './helpers/navigation';
-import { openCommandScreen, parseCommand } from './helpers/commandObservation';
 import { auditPage } from './helpers/a11yAudit';
 
 /**
@@ -188,132 +187,24 @@ test.describe('Accessibility conformance', () => {
     ).toEqual([]);
   });
 
-  // The Command Center is a global overlay with its own input card, mode
-  // toggle, parse-result card, and draft preview — none of which the section
-  // or Settings audits reach. Guard both the empty Create state and a parsed
-  // todo state so a future palette/component edit here cannot regress
-  // legibility or control naming silently.
-  test('the Command Center overlay has no AA contrast, name, id, or hidden-focus defects', async ({
+  // Quick Capture is a global bottom-sheet overlay reachable from every tab.
+  test('the Quick Capture overlay has no AA contrast, name, id, or hidden-focus defects', async ({
     page,
   }) => {
-    await openCommandScreen(page);
-    await expect(page.getByText('Command center', { exact: true })).toBeVisible();
-    await page.waitForTimeout(1200);
-    const empty = await page.evaluate(auditPage);
-    expect(empty.contrast, 'command empty: WCAG AA contrast').toEqual([]);
-    expect(empty.nameless, 'command empty: controls without accessible names').toEqual([]);
-    expect(empty.duplicateIds, 'command empty: duplicate element ids').toEqual([]);
-    expect(empty.hiddenFocusable, 'command empty: focusable content inside aria-hidden').toEqual(
-      [],
-    );
-
-    await parseCommand(page, 'Add a todo to call mom tomorrow');
-    await page.waitForTimeout(1200);
-    const parsed = await page.evaluate(auditPage);
-    expect(parsed.contrast, 'command parsed: WCAG AA contrast').toEqual([]);
-    expect(parsed.nameless, 'command parsed: controls without accessible names').toEqual([]);
-    expect(parsed.duplicateIds, 'command parsed: duplicate element ids').toEqual([]);
-    expect(parsed.hiddenFocusable, 'command parsed: focusable content inside aria-hidden').toEqual(
-      [],
-    );
-  });
-
-  // Dark appearances swap in brighter text variants
-  // (SECTION_TEXT_COLORS_DARK, getRewardAccents); the overlay's input card,
-  // mode toggle, parse-result card, and draft preview need the same guard as
-  // the light baseline above.
-  test('the Command Center overlay is AA-clean in the dark theme', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(1500);
-    await page.evaluate(() => localStorage.setItem('superhabits.theme.mode', 'dark'));
-    await page.reload({ waitUntil: 'domcontentloaded' });
     await expect(
       page.getByRole('tablist', { name: 'Section tabs' }).getByRole('tab', { name: 'Today' }),
     ).toBeVisible({ timeout: 30_000 });
-    await expect
-      .poll(() => page.evaluate(() => document.documentElement.getAttribute('data-theme')))
-      .toBe('dark');
-    await openCommandScreen(page);
-    await expect(page.getByText('Command center', { exact: true })).toBeVisible();
-    await expect
-      .poll(() => page.evaluate(() => document.documentElement.getAttribute('data-theme')))
-      .toBe('dark');
-    await page.waitForTimeout(1200);
-    const empty = await page.evaluate(auditPage);
-    expect(empty.contrast, 'command dark empty: WCAG AA contrast').toEqual([]);
-    expect(empty.nameless, 'command dark empty: controls without accessible names').toEqual([]);
-    expect(empty.duplicateIds, 'command dark empty: duplicate element ids').toEqual([]);
-    expect(
-      empty.hiddenFocusable,
-      'command dark empty: focusable content inside aria-hidden',
-    ).toEqual([]);
-
-    await parseCommand(page, 'Add a todo to call mom tomorrow');
-    await page.waitForTimeout(1200);
-    const parsed = await page.evaluate(auditPage);
-    expect(parsed.contrast, 'command dark parsed: WCAG AA contrast').toEqual([]);
-    expect(parsed.nameless, 'command dark parsed: controls without accessible names').toEqual([]);
-    expect(parsed.duplicateIds, 'command dark parsed: duplicate element ids').toEqual([]);
-    expect(
-      parsed.hiddenFocusable,
-      'command dark parsed: focusable content inside aria-hidden',
-    ).toEqual([]);
-  });
-
-  // Cyberpunk Neon replaces the whole section accent set with neon hues
-  // (sectionOverrides); the light/dark Command Center guards above cannot
-  // see that override path. Audit the overlay's empty Create state and a
-  // parsed todo state under cyberpunk-neon — mirroring the dark Command
-  // Center test — so a future palette/component edit in the neon overlay
-  // surface (input card, mode toggle, parse-result card, draft preview,
-  // accent-derived context copy) cannot regress legibility or control
-  // naming silently.
-  test('the Command Center overlay is AA-clean in the cyberpunk-neon theme', async ({ page }) => {
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(1500);
-    await page.evaluate(() => {
-      localStorage.setItem('superhabits.theme.mode', 'dark');
-      localStorage.setItem(
-        'superhabits.theme.slots.v2',
-        JSON.stringify({ lightThemeId: 'light', darkThemeId: 'cyberpunk-neon' }),
-      );
-    });
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    await expect(
-      page.getByRole('tablist', { name: 'Section tabs' }).getByRole('tab', { name: 'Today' }),
-    ).toBeVisible({ timeout: 30_000 });
-    await expect
-      .poll(() => page.evaluate(() => document.documentElement.getAttribute('data-theme-id')))
-      .toBe('cyberpunk-neon');
-    await openCommandScreen(page);
-    await expect(page.getByText('Command center', { exact: true })).toBeVisible();
-    await expect
-      .poll(() => page.evaluate(() => document.documentElement.getAttribute('data-theme-id')))
-      .toBe('cyberpunk-neon');
-    await page.waitForTimeout(1200);
-    const empty = await page.evaluate(auditPage);
-    expect(empty.contrast, 'command cyberpunk empty: WCAG AA contrast').toEqual([]);
-    expect(empty.nameless, 'command cyberpunk empty: controls without accessible names').toEqual(
+    await page.getByRole('button', { name: 'Quick capture' }).click();
+    await expect(page.getByRole('dialog', { name: 'Add' })).toBeVisible({ timeout: 15_000 });
+    await page.waitForTimeout(800);
+    const result = await page.evaluate(auditPage);
+    expect(result.contrast, 'quick capture: WCAG AA contrast').toEqual([]);
+    expect(result.nameless, 'quick capture: controls without accessible names').toEqual([]);
+    expect(result.duplicateIds, 'quick capture: duplicate element ids').toEqual([]);
+    expect(result.hiddenFocusable, 'quick capture: focusable content inside aria-hidden').toEqual(
       [],
     );
-    expect(empty.duplicateIds, 'command cyberpunk empty: duplicate element ids').toEqual([]);
-    expect(
-      empty.hiddenFocusable,
-      'command cyberpunk empty: focusable content inside aria-hidden',
-    ).toEqual([]);
-
-    await parseCommand(page, 'Add a todo to call mom tomorrow');
-    await page.waitForTimeout(1200);
-    const parsed = await page.evaluate(auditPage);
-    expect(parsed.contrast, 'command cyberpunk parsed: WCAG AA contrast').toEqual([]);
-    expect(parsed.nameless, 'command cyberpunk parsed: controls without accessible names').toEqual(
-      [],
-    );
-    expect(parsed.duplicateIds, 'command cyberpunk parsed: duplicate element ids').toEqual([]);
-    expect(
-      parsed.hiddenFocusable,
-      'command cyberpunk parsed: focusable content inside aria-hidden',
-    ).toEqual([]);
   });
 
   // Audit C §11: the primary navigation is the most-used control in the app and
@@ -398,12 +289,11 @@ test.describe('Accessibility conformance', () => {
       dialogName: 'Settings',
     },
     {
-      name: 'Command Center',
+      name: 'Quick Capture',
       open: async (page: Page) => {
-        await openCommandScreen(page);
-        await expect(page.getByText('Command center', { exact: true })).toBeVisible();
+        await page.getByRole('button', { name: 'Quick capture' }).click();
       },
-      dialogName: 'Command center',
+      dialogName: 'Add',
     },
   ]) {
     test(`the ${overlay.name} overlay traps keyboard focus`, async ({ page }) => {

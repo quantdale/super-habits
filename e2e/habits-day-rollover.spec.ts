@@ -111,7 +111,9 @@ test.describe('Habits day strip rollover', () => {
     await page.getByRole('dialog').getByRole('tab', { name: 'Settings', exact: true }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Edit habit', exact: true }).click();
     const editor = page.getByRole('dialog').filter({ hasText: 'Edit Habit' });
-    await expect(editor.getByLabel('Target per day', { exact: true })).toHaveValue('1');
+    await expect(editor.getByRole('textbox', { name: 'Target per day', exact: true })).toHaveValue(
+      '1',
+    );
     await editor.getByLabel('Habit name').fill('Drink more water');
     await editor.getByRole('button', { name: 'Save changes', exact: true }).click();
     await expect(editor).toBeHidden();

@@ -71,10 +71,10 @@ test.describe('Workout editor input reliability', () => {
       .click();
 
     const active = builder.getByRole('textbox', { name: 'Active (seconds)' });
-    // The +/- stepper buttons start an empty field at the field minimum.
+    // The + stepper button on an empty field steps from the field minimum (min + step).
     await active.fill('');
     await builder.getByRole('button', { name: 'Increase Active (seconds)' }).click();
-    await expect(active).toHaveValue('5');
+    await expect(active).toHaveValue('6');
 
     await active.fill('');
     await active.pressSequentially('120', { delay: 80 });

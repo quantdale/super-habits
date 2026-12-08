@@ -159,10 +159,13 @@ export function buildHabitCheckInRow(input: {
         : `${progress}. Check in.`
     : `${input.habit.name}: ${reasonSentence(blockReason ?? 'unscheduled', dayPhrase)}`;
 
+  const unit = input.habit.unit?.trim() || null;
   let secondaryLabel: string | null = null;
-  if (quantitative) secondaryLabel = `${count} of ${target}`;
-  else if (streak > 0) secondaryLabel = `Current streak ${streak}`;
+  if (quantitative) {
+    secondaryLabel = unit ? `${count} of ${target} ${unit}` : `${count} of ${target}`;
+  } else if (streak > 0) secondaryLabel = `Current streak ${streak}`;
   else if (state === 'complete') secondaryLabel = 'Complete';
+  else if (unit) secondaryLabel = `${target} ${unit}`;
 
   return {
     habitId: input.habit.id,

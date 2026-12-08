@@ -4,6 +4,7 @@ import { Pressable, View } from 'react-native';
 import { POMODORO_SECTION_KEY } from '@/constants/sectionColors';
 import type { Habit, Todo } from '@/core/db/types';
 import { useAppTheme } from '@/core/providers/themeContext';
+import { readableAccent } from '@/core/theme/contrast';
 import { radius, size, spacing } from '@/core/theme/designTokens';
 import { Button } from '@/core/ui/Button';
 import { Text } from '@/core/ui/Text';
@@ -212,7 +213,13 @@ export function TodayChecklistCard({
                 {todo.title}
               </Text>
               {todo.priority === 'urgent' ? (
-                <Text variant="caption" style={{ color: tokens.dangerText, fontWeight: '700' }}>
+                <Text
+                  variant="caption"
+                  style={{
+                    color: readableAccent(tokens.dangerText, tokens.surface, 4.5),
+                    fontWeight: '700',
+                  }}
+                >
                   Urgent
                 </Text>
               ) : null}
