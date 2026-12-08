@@ -23,6 +23,7 @@ export type ExerciseMediaEntry = {
 const GENERATED_EXERCISE_DIAGRAM_IDS = new Set<string>([
   'builtin_back_squat',
   'builtin_barbell_bench_press',
+  'builtin_dumbbell_bench_press',
   'builtin_push_up',
 ]);
 
