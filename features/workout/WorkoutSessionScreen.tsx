@@ -331,11 +331,11 @@ export function WorkoutSessionScreen({ routine, onFinish, onCancel, resume }: Pr
       .then(([rows, outcomes, prefs]) => {
         if (!cancelled) {
           // History defaults land in the SESSION's unit: a resumed draft keeps
-          // the unit it was typed in, so its unentered sets must not be seeded
-          // in a preference unit that changed while it sat paused.
-          setPreviousLookup(
-            buildPreviousSetLookup(rows, resume?.weightUnit ?? prefs.goalWeight?.unit ?? 'kg'),
-          );
+          // the unit it was typed in, and a new session uses the active
+          // training weight unit so seeded numbers match the input labels.
+          const sessionUnit =
+            resume?.weightUnit ?? prefs.trainingWeightUnit ?? prefs.goalWeight?.unit ?? 'kg';
+          setPreviousLookup(buildPreviousSetLookup(rows, sessionUnit));
           setRecentSetOutcomes(outcomes);
         }
       })

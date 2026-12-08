@@ -1,5 +1,8 @@
 import { linkedActionsEngine } from '@/core/linked-actions/linkedActions.engine';
-import { listPendingRecoveryLinkedActionEvents } from '@/core/linked-actions/linkedActions.data';
+import {
+  listPendingRecoveryLinkedActionEvents,
+  listReopenedTodoIdsWithAppliedReversibleExecutions,
+} from '@/core/linked-actions/linkedActions.data';
 import type { LinkedActionEventRecord } from '@/core/linked-actions/linkedActions.types';
 
 /**
@@ -105,6 +108,27 @@ export async function recoverPendingLinkedActions(
     } catch (error) {
       report.failedEvents += 1;
       console.error('[linked-actions] recovery replay failed for event', event.eventId, error);
+    }
+  }
+
+  // Crash-safe todo reopen/delete reversal recovery: if the process crashed
+  // after a todo was unchecked/deleted but before post-commit reconciliation
+  // ran, the todo row is durably pending/deleted while its linked habit
+  // execution is still 'applied'. Reconcile those executions now.
+  const reopenedTodoIds = await listReopenedTodoIdsWithAppliedReversibleExecutions(cutoff);
+  for (const todoId of reopenedTodoIds) {
+    try {
+      const { reversedCount } = await linkedActionsEngine.reconcileReversedSourceAction({
+        feature: 'todos',
+        entityType: 'todo',
+        entityId: todoId,
+      });
+      if (reversedCount > 0) {
+        report.replayedEvents += 1;
+      }
+    } catch (error) {
+      report.failedEvents += 1;
+      console.error('[linked-actions] todo reopen reversal recovery failed', todoId, error);
     }
   }
 

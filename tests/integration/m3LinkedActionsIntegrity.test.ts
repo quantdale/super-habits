@@ -322,4 +322,184 @@ describe('M3 Linked Actions canonical emitters, reconciliation & hygiene (real S
       )?.count,
     ).toBe(1);
   });
+
+  it('reverses a backdated calorie entry on its credited date (dateStrategy: today) and reconciles date moves', async () => {
+    const db = await freshDatabase();
+    const { addHabit } = await import('@/features/habits/habits.data');
+    const { addCalorieEntry, deleteCalorieEntry, updateCalorieEntry } =
+      await import('@/features/calories/calories.data');
+    const { toDateKey } = await import('@/lib/time');
+
+    const todayKey = toDateKey();
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const yesterdayKey = toDateKey(yesterday);
+    const twoDaysAgo = new Date();
+    twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);
+    const twoDaysAgoKey = toDateKey(twoDaysAgo);
+
+    const todayHabitId = await addHabit('Logged Today', 2, 'anytime', undefined, '#22C55E');
+    const sourceDateHabitId = await addHabit('Source Day Log', 2, 'anytime', undefined, '#3B82F6');
+    const ruleCreatedAt = '2026-01-01T00:00:00.000Z';
+    await db.runAsync(
+      `UPDATE habits SET created_at = ?, rule_history = '[]', lifecycle_history = '[]'`,
+      [ruleCreatedAt],
+    );
+
+    await db.runAsync(
+      `INSERT INTO linked_action_rules
+         (id, status, direction_policy, source_feature, source_entity_type, source_entity_id, trigger_type,
+          target_feature, target_entity_type, target_entity_id, effect_type, effect_payload, created_at, updated_at, deleted_at)
+       VALUES (?, 'active', 'one_way', 'calories', 'calorie_log', NULL, 'calorie.entry_logged',
+               'habits', 'habit', ?, 'habit.increment', ?, ?, ?, NULL),
+              (?, 'active', 'one_way', 'calories', 'calorie_log', NULL, 'calorie.entry_logged',
+               'habits', 'habit', ?, 'habit.increment', ?, ?, ?, NULL)`,
+      [
+        'lrule_cal_today',
+        todayHabitId,
+        JSON.stringify({ amount: 1, dateStrategy: 'today' }),
+        ruleCreatedAt,
+        ruleCreatedAt,
+        'lrule_cal_source_date',
+        sourceDateHabitId,
+        JSON.stringify({ amount: 1, dateStrategy: 'source_date' }),
+        ruleCreatedAt,
+        ruleCreatedAt,
+      ],
+    );
+
+    const entryId = await addCalorieEntry({
+      foodName: 'Oats',
+      calories: 320,
+      protein: 12,
+      carbs: 54,
+      fats: 6,
+      fiber: 8,
+      mealType: 'breakfast',
+      consumedOn: yesterdayKey,
+    });
+
+    // 'today' rule credited todayKey; 'source_date' rule credited yesterdayKey.
+    expect(
+      (
+        await db.getFirstAsync<{ count: number }>(
+          'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+          [todayHabitId, todayKey],
+        )
+      )?.count,
+    ).toBe(1);
+    expect(
+      (
+        await db.getFirstAsync<{ count: number }>(
+          'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+          [sourceDateHabitId, yesterdayKey],
+        )
+      )?.count,
+    ).toBe(1);
+
+    // Move the entry from yesterdayKey -> twoDaysAgoKey: old source_date credit retracts and new date is credited.
+    const moved = await updateCalorieEntry(entryId, {
+      foodName: 'Oats',
+      protein: 12,
+      carbs: 54,
+      fats: 6,
+      fiber: 8,
+      mealType: 'breakfast',
+      consumedOn: twoDaysAgoKey,
+    });
+    expect(moved).toBe('updated');
+    expect(
+      await db.getFirstAsync<{ count: number }>(
+        'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+        [sourceDateHabitId, yesterdayKey],
+      ),
+    ).toBeNull();
+    expect(
+      (
+        await db.getFirstAsync<{ count: number }>(
+          'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+          [sourceDateHabitId, twoDaysAgoKey],
+        )
+      )?.count,
+    ).toBe(1);
+
+    // Deleting the backdated entry reverses the 'today' habit on todayKey (the credited date), not twoDaysAgoKey.
+    await deleteCalorieEntry(entryId);
+    expect(
+      await db.getFirstAsync<{ count: number }>(
+        'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+        [todayHabitId, todayKey],
+      ),
+    ).toBeNull();
+    expect(
+      await db.getFirstAsync<{ count: number }>(
+        'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+        [sourceDateHabitId, twoDaysAgoKey],
+      ),
+    ).toBeNull();
+  });
+
+  it('recovers a pending todo reopen reversal after a crash before post-commit reconciliation', async () => {
+    const db = await freshDatabase();
+    const { addTodo, completeTodo } = await import('@/features/todos/todos.data');
+    const { addHabit } = await import('@/features/habits/habits.data');
+    const { replaceLinkedActionRulesForSourceEntity } =
+      await import('@/core/linked-actions/linkedActions.data');
+    const { recoverPendingLinkedActions } =
+      await import('@/core/linked-actions/linkedActions.recovery');
+
+    const habitId = await addHabit('Stretch', 2, 'anytime', 'self-improvement', '#22C55E');
+    await addTodo({ title: 'Evening stretch' });
+    const todo = (await db.getFirstAsync<{ id: string }>('SELECT id FROM todos'))!;
+
+    await replaceLinkedActionRulesForSourceEntity({
+      feature: 'todos',
+      entityType: 'todo',
+      entityId: todo.id,
+      rules: [
+        {
+          status: 'active',
+          directionPolicy: 'one_way',
+          triggerType: 'todo.completed',
+          target: {
+            feature: 'habits',
+            entityType: 'habit',
+            entityId: habitId,
+            effect: {
+              kind: 'progress',
+              type: 'habit.increment',
+              amount: 1,
+              dateStrategy: 'source_date',
+            },
+          },
+        },
+      ],
+    });
+
+    await completeTodo(todo.id);
+    expect(
+      (
+        await db.getFirstAsync<{ count: number }>(
+          'SELECT count FROM habit_completions WHERE habit_id = ?',
+          [habitId],
+        )
+      )?.count,
+    ).toBe(1);
+
+    // Simulate process exit immediately after reopening the todo in SQLite, before post-commit reversal runs.
+    await db.runAsync('UPDATE todos SET completed = 0 WHERE id = ?', [todo.id]);
+
+    const report = await recoverPendingLinkedActions();
+    expect(report.replayedEvents).toBeGreaterThanOrEqual(1);
+    expect(
+      await db.getFirstAsync<{ count: number }>(
+        'SELECT count FROM habit_completions WHERE habit_id = ?',
+        [habitId],
+      ),
+    ).toBeNull();
+    const execRow = await db.getFirstAsync<{ status: string }>(
+      'SELECT status FROM linked_action_executions LIMIT 1',
+    );
+    expect(execRow?.status).toBe('reversed');
+  });
 });

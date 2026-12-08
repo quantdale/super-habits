@@ -5,7 +5,7 @@ import Head from 'expo-router/head';
 import { StatusBar } from 'expo-status-bar';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { exportPortableBackup } from '@/core/portable/portableExport';
-import { savePortableFileOnWeb } from '@/core/portable/portableFileIo';
+import { savePortableFileNative, savePortableFileOnWeb } from '@/core/portable/portableFileIo';
 import {
   Nunito_400Regular,
   Nunito_600SemiBold,
@@ -66,7 +66,8 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
         savePortableFileOnWeb(result.fileName, result.json);
         setExportStatus(`Exported ${result.fileName}`);
       } else {
-        setExportStatus(`Backup prepared (${result.fileName})`);
+        await savePortableFileNative(result.fileName, result.json);
+        setExportStatus(`Exported ${result.fileName}`);
       }
     } catch (err) {
       setExportStatus(err instanceof Error ? err.message : 'Export failed.');

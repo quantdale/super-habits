@@ -59,7 +59,9 @@ export function SettingsWorkoutSection() {
     setError(null);
     setSavedNote(null);
     try {
-      const current = workoutPreferences ?? (await getWorkoutPreferences());
+      // Always merge against latest persisted preferences so changes made in
+      // SettingsNotificationsSection during the same visit are never overwritten.
+      const current = await getWorkoutPreferences();
       const next: WorkoutPreferences = { ...current, effortScale: nextScale };
       await saveWorkoutPreferences(next);
       setWorkoutPreferences(next);
@@ -85,7 +87,7 @@ export function SettingsWorkoutSection() {
     setError(null);
     setSavedNote(null);
     try {
-      const current = workoutPreferences ?? (await getWorkoutPreferences());
+      const current = await getWorkoutPreferences();
       const next: WorkoutPreferences = { ...current, trainingWeightUnit: nextUnit };
       await saveWorkoutPreferences(next);
       setWorkoutPreferences(next);

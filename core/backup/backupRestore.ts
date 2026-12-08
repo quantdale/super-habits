@@ -433,10 +433,14 @@ async function fetchPublishedGenerationRows(ownerUserId: string): Promise<{
   // Adapt its verified content to the common row/graph/import pipeline; legacy
   // manifests continue using their original checksums, unchanged.
   const generationEntities = BACKUP_ENTITIES.filter((entity) => entity in parsedManifest.entities);
-  const includesRewards = parsedManifest.scopeVersion === BACKUP_SNAPSHOT_SCOPE_VERSION;
-  // Adapt the feature rows to the existing mutable-scope pipeline. Reward
-  // chunks have already been checksummed against the immutable manifest.
-  const featureScope = includesRewards ? BACKUP_SCOPE_VERSION : parsedManifest.scopeVersion;
+  const includesRewards =
+    parsedManifest.scopeVersion === 10 ||
+    parsedManifest.scopeVersion === BACKUP_SNAPSHOT_SCOPE_VERSION;
+  // Adapt Scope 10 (which adds rewards onto Scope 9 feature columns) to Scope 9,
+  // while preserving Scope 11's extended feature columns (habits.unit and Focus
+  // habit associations) through verification and import.
+  const featureScope =
+    parsedManifest.scopeVersion === 10 ? BACKUP_SCOPE_VERSION : parsedManifest.scopeVersion;
   const generationColumns = backupEntityColumnsForScope(featureScope);
   const manifest: BackupManifest = {
     backupSchemaVersion: parsedManifest.backupSchemaVersion,

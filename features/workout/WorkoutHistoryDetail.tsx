@@ -170,6 +170,7 @@ export function WorkoutHistoryDetailModal({
                 await getExerciseAllTimePersonalRecords({
                   catalogExerciseId: ex.catalog_exercise_id ?? null,
                   exerciseName: ex.exercise_name,
+                  weightUnit,
                 }),
               ] as const,
           ),
@@ -181,7 +182,7 @@ export function WorkoutHistoryDetailModal({
     } finally {
       if (isCurrent()) setLoading(false);
     }
-  }, [begin, logId]);
+  }, [begin, logId, weightUnit]);
 
   useEffect(() => {
     if (!visible || !logId) return;
@@ -366,6 +367,7 @@ export function WorkoutHistoryDetailModal({
                     <View className="mt-2 gap-1.5">
                       {exerciseSets.map((set) => {
                         const isEditing = editingSetId === set.id;
+                        const setUnit = set.weight_unit ?? weightUnit;
                         if (isEditing) {
                           return (
                             <View
@@ -381,10 +383,10 @@ export function WorkoutHistoryDetailModal({
                               </Text>
                               <View className="flex-row gap-2">
                                 <TextInput
-                                  accessibilityLabel={`Edit set ${set.set_number} weight (${weightUnit})`}
+                                  accessibilityLabel={`Edit set ${set.set_number} weight (${setUnit})`}
                                   value={editWeight}
                                   onChangeText={setEditWeight}
-                                  placeholder={`Weight (${weightUnit})`}
+                                  placeholder={`Weight (${setUnit})`}
                                   keyboardType="decimal-pad"
                                   className="flex-1 rounded-lg border px-2 py-1 text-xs"
                                   style={{ borderColor: tokens.border, color: tokens.text }}

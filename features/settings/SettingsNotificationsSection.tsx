@@ -144,7 +144,9 @@ export function SettingsNotificationsSection() {
       setError('Enter a valid time as HH:mm (24-hour), e.g. 07:00.');
       return;
     }
-    const current = workoutPreferences ?? (await getWorkoutPreferences());
+    // Always merge against latest persisted preferences so changes made in
+    // SettingsWorkoutSection during the same visit are never overwritten.
+    const current = await getWorkoutPreferences();
     const [hour, minute] = normalized
       ? (normalized.split(':').map(Number) as [number, number])
       : [current.workoutReminder?.time.hour ?? 7, current.workoutReminder?.time.minute ?? 0];

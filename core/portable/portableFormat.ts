@@ -370,14 +370,16 @@ export function validatePortableBackupFile(input: unknown): PortableValidationRe
       7: KNOWN_HISTORICAL_BACKUP_SCOPE_V7_ENTITY_SET,
       8: KNOWN_HISTORICAL_BACKUP_SCOPE_V8_ENTITY_SET,
       [BACKUP_SCOPE_VERSION]: BACKUP_ENTITIES,
+      10: BACKUP_SNAPSHOT_ENTITIES,
       [BACKUP_SNAPSHOT_SCOPE_VERSION]: BACKUP_SNAPSHOT_ENTITIES,
     };
     const expectsRewards = input.formatVersion === PORTABLE_BACKUP_FORMAT_VERSION;
+    const isRewardScope = explicitScope === 10 || explicitScope === BACKUP_SNAPSHOT_SCOPE_VERSION;
     if (
       typeof explicitScope !== 'number' ||
       !Number.isInteger(explicitScope) ||
       !scopes[explicitScope] ||
-      expectsRewards !== (explicitScope === BACKUP_SNAPSHOT_SCOPE_VERSION)
+      expectsRewards !== isRewardScope
     ) {
       errors.push(
         `This file uses backup scope version ${String(explicitScope)}, which this app cannot import.`,
