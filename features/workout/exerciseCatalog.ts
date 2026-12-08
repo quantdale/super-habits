@@ -461,6 +461,47 @@ export function getBuiltInExercise(id: string | null | undefined): ExerciseCatal
   return id ? (BUILT_IN_BY_ID.get(id) ?? null) : null;
 }
 
+function normalizeExerciseLookupName(value: string): string {
+  return value.trim().toLowerCase().replace(/[-_]+/g, ' ').replace(/\s+/g, ' ');
+}
+
+function matchesExerciseLookupName(
+  exercise: ExerciseCatalogItem,
+  normalizedQuery: string,
+): boolean {
+  if (normalizeExerciseLookupName(exercise.name) === normalizedQuery) return true;
+  return getExerciseAliases(exercise).some(
+    (alias) => normalizeExerciseLookupName(alias) === normalizedQuery,
+  );
+}
+
+/**
+ * Resolves a built-in exercise by canonical name or alias (case-insensitive),
+ * with hyphen/whitespace normalization and a singular fallback for pluralized
+ * exercise names (e.g., "Romanian deadlifts" -> "Romanian Deadlift").
+ */
+export function findBuiltInExerciseByName(name: string): ExerciseCatalogItem | null {
+  const normalized = normalizeExerciseLookupName(name);
+  if (!normalized) return null;
+
+  for (const exercise of BUILT_IN_EXERCISES) {
+    if (matchesExerciseLookupName(exercise, normalized)) {
+      return exercise;
+    }
+  }
+
+  if (normalized.length > 3 && normalized.endsWith('s') && !normalized.endsWith('ss')) {
+    const singular = normalized.slice(0, -1);
+    for (const exercise of BUILT_IN_EXERCISES) {
+      if (matchesExerciseLookupName(exercise, singular)) {
+        return exercise;
+      }
+    }
+  }
+
+  return null;
+}
+
 export function isBuiltInExerciseId(id: string | null | undefined): boolean {
   return typeof id === 'string' && BUILT_IN_BY_ID.has(id);
 }

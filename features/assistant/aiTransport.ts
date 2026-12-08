@@ -156,7 +156,7 @@ function classifyHttpError(status: number, rawBody: string, apiKey: string): AiT
   };
 }
 
-async function fetchWithTimeout(
+async function fetchTextWithTimeout(
   url: string,
   init: RequestInit,
   options: {
@@ -165,13 +165,15 @@ async function fetchWithTimeout(
     fetchImpl?: FetchImpl;
     apiKey: string;
   },
-): Promise<{ ok: true; response: Response } | AiTransportError> {
+): Promise<{ ok: true; status: number; responseOk: boolean; text: string } | AiTransportError> {
   const timeoutMs = options.timeoutMs ?? AI_TIMEOUT_MS;
   const fetchFn = options.fetchImpl ?? fetch;
   const controller = new AbortController();
   let timedOut = false;
+  let externallyAborted = false;
 
   const onExternalAbort = () => {
+    externallyAborted = true;
     controller.abort();
   };
   if (options.signal) {
@@ -181,17 +183,58 @@ async function fetchWithTimeout(
     options.signal.addEventListener('abort', onExternalAbort, { once: true });
   }
 
+  let onInternalAbort: (() => void) | null = null;
+  const abortPromise = new Promise<never>((_resolve, reject) => {
+    const createAbortError = () => {
+      const abortErr = new Error('Request cancelled.');
+      abortErr.name = 'AbortError';
+      return abortErr;
+    };
+    if (controller.signal.aborted) {
+      reject(createAbortError());
+      return;
+    }
+    onInternalAbort = () => {
+      reject(createAbortError());
+    };
+    controller.signal.addEventListener('abort', onInternalAbort, { once: true });
+  });
+  abortPromise.catch(() => undefined);
+
   const timer = setTimeout(() => {
     timedOut = true;
     controller.abort();
   }, timeoutMs);
 
   try {
-    const response = await fetchFn(url, {
+    const fetchPromise = fetchFn(url, {
       ...init,
       signal: controller.signal,
     });
-    return { ok: true, response };
+    fetchPromise.catch(() => undefined);
+    const response = await Promise.race([fetchPromise, abortPromise]);
+
+    const textPromise = response.text();
+    textPromise.catch(() => undefined);
+    let text = '';
+    try {
+      text = await Promise.race([textPromise, abortPromise]);
+    } catch (readErr) {
+      if (timedOut || externallyAborted || options.signal?.aborted || controller.signal.aborted) {
+        throw readErr;
+      }
+      if (response.ok) {
+        throw readErr;
+      }
+      text = '';
+    }
+
+    return {
+      ok: true,
+      status: response.status,
+      responseOk: response.ok,
+      text,
+    };
   } catch (err) {
     if (timedOut) {
       return {
@@ -200,7 +243,11 @@ async function fetchWithTimeout(
         message: `Provider request timed out after ${Math.round(timeoutMs / 1000)}s.`,
       };
     }
-    if (options.signal?.aborted || (err instanceof Error && err.name === 'AbortError')) {
+    if (
+      externallyAborted ||
+      options.signal?.aborted ||
+      (err instanceof Error && err.name === 'AbortError')
+    ) {
       return { ok: false, kind: 'cancelled', message: 'Request cancelled.' };
     }
     const rawMsg =
@@ -216,6 +263,9 @@ async function fetchWithTimeout(
   } finally {
     clearTimeout(timer);
     options.signal?.removeEventListener('abort', onExternalAbort);
+    if (onInternalAbort) {
+      controller.signal.removeEventListener('abort', onInternalAbort);
+    }
   }
 }
 
@@ -239,7 +289,7 @@ export async function fetchAvailableModels(
     return { ok: false, kind: 'auth', message: 'Enter an API key first.' };
   }
 
-  const fetched = await fetchWithTimeout(
+  const fetched = await fetchTextWithTimeout(
     `${urlCheck.url}/models`,
     {
       method: 'GET',
@@ -257,13 +307,11 @@ export async function fetchAvailableModels(
   );
   if (!fetched.ok) return fetched;
 
-  const { response } = fetched;
-  const text = await response.text().catch(() => '');
-  if (!response.ok) {
-    return classifyHttpError(response.status, text, apiKey);
+  if (!fetched.responseOk) {
+    return classifyHttpError(fetched.status, fetched.text, apiKey);
   }
   try {
-    const parsed = JSON.parse(text) as { data?: { id?: unknown }[] };
+    const parsed = JSON.parse(fetched.text) as { data?: { id?: unknown }[] };
     if (!Array.isArray(parsed.data)) {
       return {
         ok: false,
@@ -419,7 +467,7 @@ export async function requestChatCompletion(input: {
       bodyPayload.tool_choice = 'auto';
     }
 
-    const fetched = await fetchWithTimeout(
+    const fetched = await fetchTextWithTimeout(
       `${urlCheck.url}/chat/completions`,
       {
         method: 'POST',
@@ -439,13 +487,11 @@ export async function requestChatCompletion(input: {
     );
     if (!fetched.ok) return fetched;
 
-    const { response } = fetched;
-    const rawText = await response.text().catch(() => '');
-    if (!response.ok) {
-      return classifyHttpError(response.status, rawText, input.apiKey);
+    if (!fetched.responseOk) {
+      return classifyHttpError(fetched.status, fetched.text, input.apiKey);
     }
     try {
-      const parsed = JSON.parse(rawText) as {
+      const parsed = JSON.parse(fetched.text) as {
         choices?: {
           finish_reason?: string | null;
           message?: {

@@ -1360,4 +1360,145 @@ describe('M4 Phase 4A AI Assistant execution-safety invariants (real SQLite)', (
 
     await db.closeAsync();
   });
+
+  it('13. resolves built-in catalog identity and infers strength/cardio/timed modality instead of defaulting to timed in create_workout_routine and add_workout_exercises', async () => {
+    const db = await freshDatabase();
+    const { createExecutionToken, executeConfirmedBatch, resetAssistantExecutionLedgerForTest } =
+      await import('@/features/assistant/batchExecutor');
+    const { getRoutineWithExercises, listExercises, listRoutines, listSets } =
+      await import('@/features/workout/workout.data');
+    const { buildSessionExerciseInputs, buildTimerSequence } =
+      await import('@/features/workout/workout.domain');
+    resetAssistantExecutionLedgerForTest();
+
+    // 1. create_workout_routine: built-in rep/load ('Romanian deadlifts'), custom rep/load, and timed ('Plank')
+    const createRes = await executeConfirmedBatch({
+      executionToken: createExecutionToken(),
+      items: [
+        {
+          itemId: 'wrk_modality_create_1',
+          kind: 'create_workout_routine',
+          title: 'Create Posterior Chain Routine',
+          summary: 'Posterior chain routine',
+          payload: {
+            name: 'Posterior Chain',
+            exercises: [
+              { name: 'Romanian deadlifts', sets: 3, reps: 8, load: 80 },
+              { name: 'Goblet Squat', sets: [{ reps: 10, weightKg: 24 }] },
+              { name: 'Plank', sets: 2, durationSeconds: 60 },
+            ],
+          },
+        },
+      ],
+    });
+    expect(createRes.status).toBe('completed');
+
+    const routines = await listRoutines();
+    expect(routines).toHaveLength(1);
+    const routineId = routines[0].id;
+    const afterCreateExercises = await listExercises(routineId);
+    expect(afterCreateExercises).toHaveLength(3);
+
+    const rdlCreate = afterCreateExercises[0];
+    expect(rdlCreate.name).toBe('Romanian deadlifts');
+    expect(rdlCreate.catalog_exercise_id).toBe('builtin_romanian_deadlift');
+    expect(rdlCreate.modality).toBe('weighted_strength');
+    expect(rdlCreate.supports_external_load).toBe(1);
+    const rdlCreateSets = await listSets(rdlCreate.id);
+    expect(rdlCreateSets).toHaveLength(3);
+    expect(rdlCreateSets[0]).toMatchObject({
+      target_reps_min: 8,
+      target_reps_max: 8,
+      target_load: 80,
+    });
+
+    const gobletCreate = afterCreateExercises[1];
+    expect(gobletCreate.catalog_exercise_id).toBeNull();
+    expect(gobletCreate.modality).toBe('weighted_strength');
+    expect(gobletCreate.supports_external_load).toBe(1);
+    const gobletSets = await listSets(gobletCreate.id);
+    expect(gobletSets).toHaveLength(1);
+    expect(gobletSets[0]).toMatchObject({
+      target_reps_min: 10,
+      target_reps_max: 10,
+      target_load: 24,
+    });
+
+    const plankCreate = afterCreateExercises[2];
+    expect(plankCreate.catalog_exercise_id).toBe('builtin_plank');
+    expect(plankCreate.modality).toBe('timed');
+    const plankSets = await listSets(plankCreate.id);
+    expect(plankSets).toHaveLength(2);
+    expect(plankSets[0]).toMatchObject({
+      active_seconds: 60,
+      target_duration_seconds: 60,
+      target_reps_min: null,
+    });
+
+    // 2. add_workout_exercises: built-in alias ('rdl'), custom rep/load, and cardio ('Treadmill Run')
+    const addRes = await executeConfirmedBatch({
+      executionToken: createExecutionToken(),
+      items: [
+        {
+          itemId: 'wrk_modality_add_1',
+          kind: 'add_workout_exercises',
+          title: 'Add accessory exercises',
+          summary: 'Add RDL alias, custom curl, and treadmill run',
+          payload: {
+            routineId,
+            exercises: [
+              { name: 'rdl', sets: 2, reps: 10, load: 70 },
+              { name: 'Incline Dumbbell Curl', sets: 3, reps: 12, load: 12 },
+              { name: 'Treadmill Run', sets: 1, durationSeconds: 900, distance: 2.5 },
+            ],
+          },
+        },
+      ],
+    });
+    expect(addRes.status).toBe('completed');
+
+    const allExercises = await listExercises(routineId);
+    expect(allExercises).toHaveLength(6);
+
+    const rdlAlias = allExercises[3];
+    expect(rdlAlias.catalog_exercise_id).toBe('builtin_romanian_deadlift');
+    expect(rdlAlias.modality).toBe('weighted_strength');
+    expect(rdlAlias.supports_external_load).toBe(1);
+
+    const inclineCurl = allExercises[4];
+    expect(inclineCurl.catalog_exercise_id).toBeNull();
+    expect(inclineCurl.modality).toBe('weighted_strength');
+    expect(inclineCurl.supports_external_load).toBe(1);
+
+    const runAdded = allExercises[5];
+    expect(runAdded.catalog_exercise_id).toBe('builtin_treadmill_run');
+    expect(runAdded.modality).toBe('cardio');
+    const runSets = await listSets(runAdded.id);
+    expect(runSets).toHaveLength(1);
+    expect(runSets[0]).toMatchObject({
+      target_duration_seconds: 900,
+      target_distance: 2.5,
+      target_reps_min: null,
+    });
+
+    // Verify WorkoutSessionScreen's sequence builder receives weighted_strength (not timed)
+    const fullRoutine = await getRoutineWithExercises(routineId);
+    expect(fullRoutine).not.toBeNull();
+    const timerSequence = buildTimerSequence(buildSessionExerciseInputs(fullRoutine!));
+    const rdlPhase = timerSequence.find(
+      (phase) => phase.exerciseName === 'Romanian deadlifts' && phase.phase === 'active',
+    );
+    const rdlAliasPhase = timerSequence.find(
+      (phase) => phase.exerciseName === 'rdl' && phase.phase === 'active',
+    );
+    const runPhase = timerSequence.find(
+      (phase) => phase.exerciseName === 'Treadmill Run' && phase.phase === 'active',
+    );
+    expect(rdlPhase?.modality).toBe('weighted_strength');
+    expect(rdlPhase?.supportsExternalLoad).toBe(true);
+    expect(rdlAliasPhase?.modality).toBe('weighted_strength');
+    expect(runPhase?.modality).toBe('cardio');
+
+    await db.closeAsync();
+  });
 });

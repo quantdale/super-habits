@@ -91,6 +91,7 @@ function ChoiceCardView({
               className="rounded-full border px-3 py-2"
               style={{
                 minHeight: 44,
+                minWidth: 44,
                 justifyContent: 'center',
                 borderColor: isPicked ? tokens.primary : tokens.border,
                 backgroundColor: isPicked ? tokens.chipBackground : tokens.surfaceElevated,
@@ -180,8 +181,10 @@ function NumericStepperCardView({
                   if (opt.perUnit) setPerUnit(opt.perUnit);
                 }}
                 accessibilityRole="button"
-                className="rounded-full border px-3 py-1.5"
+                className="justify-center rounded-full border px-3 py-2"
                 style={{
+                  minHeight: 44,
+                  minWidth: 44,
                   borderColor: active ? tokens.primary : tokens.border,
                   backgroundColor: active ? tokens.chipBackground : tokens.surfaceElevated,
                 }}
@@ -285,8 +288,10 @@ function DateTimeCardView({
             key={preset.label}
             onPress={() => setDateKey(preset.value)}
             accessibilityRole="button"
-            className="rounded-full border px-3 py-1.5"
+            className="justify-center rounded-full border px-3 py-2"
             style={{
+              minHeight: 44,
+              minWidth: 44,
               borderColor: dateKey === preset.value ? tokens.primary : tokens.border,
               backgroundColor:
                 dateKey === preset.value ? tokens.chipBackground : tokens.surfaceElevated,
@@ -307,6 +312,8 @@ function DateTimeCardView({
           placeholderTextColor={tokens.textSubtle}
           className="flex-1 rounded-xl border px-3 py-2 text-sm"
           style={{
+            minHeight: 44,
+            minWidth: 0,
             borderColor: tokens.border,
             color: tokens.text,
             backgroundColor: tokens.surfaceElevated,
@@ -321,6 +328,8 @@ function DateTimeCardView({
             placeholderTextColor={tokens.textSubtle}
             className="w-24 rounded-xl border px-3 py-2 text-sm"
             style={{
+              minHeight: 44,
+              minWidth: 0,
               borderColor: tokens.border,
               color: tokens.text,
               backgroundColor: tokens.surfaceElevated,
@@ -392,6 +401,8 @@ function ActionPreviewCardView({
           accessibilityLabel="Edit preview title"
           className="mt-2 rounded-xl border px-3 py-2 text-sm"
           style={{
+            minHeight: 44,
+            minWidth: 0,
             borderColor: tokens.border,
             color: tokens.text,
             backgroundColor: tokens.surfaceElevated,
@@ -657,8 +668,13 @@ function ClarificationCardView({
               key={reply}
               onPress={() => onSendQuickReply(reply)}
               accessibilityRole="button"
-              className="rounded-full border px-3 py-1.5"
-              style={{ borderColor: tokens.primary, backgroundColor: tokens.chipBackground }}
+              className="justify-center rounded-full border px-3 py-2"
+              style={{
+                minHeight: 44,
+                minWidth: 44,
+                borderColor: tokens.primary,
+                backgroundColor: tokens.chipBackground,
+              }}
             >
               <Text variant="caption" className="font-semibold" style={{ color: tokens.primary }}>
                 {reply}

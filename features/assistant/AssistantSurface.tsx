@@ -61,61 +61,146 @@ export function AssistantSurface({
   const [profile, setProfile] = useState<AiProviderProfile | null>(null);
   const [conversations, setConversations] = useState<AiConversation[]>([]);
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
+  const activeConversationIdRef = useRef<string | null>(null);
   const [messages, setMessages] = useState<AiMessage[]>([]);
   const [draft, setDraft] = useState('');
-  const [sending, setSending] = useState(false);
+  const [pendingConvIds, setPendingConvIds] = useState<string[]>([]);
+  const pendingConvIdsRef = useRef<Set<string>>(new Set());
+  const [creatingInitialConv, setCreatingInitialConv] = useState(false);
+  const creatingInitialConvRef = useRef(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const abortRef = useRef<AbortController | null>(null);
+  const abortControllersRef = useRef<Map<string, AbortController>>(new Map());
+  const creatingConvAbortRef = useRef<AbortController | null>(null);
+  const viewEpochRef = useRef(0);
+  const isMountedRef = useRef(true);
+
+  const setActiveConvId = useCallback((nextId: string | null) => {
+    activeConversationIdRef.current = nextId;
+    setActiveConversationId(nextId);
+  }, []);
+
+  const addPendingConv = useCallback((convId: string) => {
+    pendingConvIdsRef.current.add(convId);
+    if (isMountedRef.current) {
+      setPendingConvIds(Array.from(pendingConvIdsRef.current));
+    }
+  }, []);
+
+  const removePendingConv = useCallback((convId: string) => {
+    pendingConvIdsRef.current.delete(convId);
+    if (isMountedRef.current) {
+      setPendingConvIds(Array.from(pendingConvIdsRef.current));
+    }
+  }, []);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    const abortMap = abortControllersRef.current;
+    return () => {
+      isMountedRef.current = false;
+      creatingConvAbortRef.current?.abort();
+      for (const controller of abortMap.values()) {
+        controller.abort();
+      }
+    };
+  }, []);
 
   const loadState = useCallback(async () => {
+    const epochAtStart = viewEpochRef.current;
     const [activeProf, convs] = await Promise.all([getActiveAiProfile(), listConversations()]);
+    if (!isMountedRef.current) return;
     setProfile(activeProf);
     setConversations(convs);
+    if (viewEpochRef.current !== epochAtStart) return;
+    const currentId = activeConversationIdRef.current;
     const chosenId =
-      activeConversationId && convs.some((c) => c.id === activeConversationId)
-        ? activeConversationId
-        : (convs[0]?.id ?? null);
-    setActiveConversationId(chosenId);
+      currentId && convs.some((c) => c.id === currentId) ? currentId : (convs[0]?.id ?? null);
+    setActiveConvId(chosenId);
     if (chosenId) {
-      setMessages(await getConversationMessages(chosenId));
-    } else {
+      const loaded = await getConversationMessages(chosenId);
+      if (
+        isMountedRef.current &&
+        viewEpochRef.current === epochAtStart &&
+        activeConversationIdRef.current === chosenId
+      ) {
+        setMessages(loaded);
+      }
+    } else if (viewEpochRef.current === epochAtStart) {
       setMessages([]);
     }
-  }, [activeConversationId]);
+  }, [setActiveConvId]);
 
   useEffect(() => {
     if (!visible) return;
     void Promise.resolve().then(() => loadState());
   }, [visible, loadState]);
 
+  const handleRequestClose = () => {
+    setHistoryOpen(false);
+    onRequestClose();
+  };
+
   const selectConversation = async (id: string) => {
-    setActiveConversationId(id);
-    setMessages(await getConversationMessages(id));
+    viewEpochRef.current += 1;
+    setActiveConvId(id);
     setError(null);
+    setHistoryOpen(false);
+    const loaded = await getConversationMessages(id);
+    if (isMountedRef.current && activeConversationIdRef.current === id) {
+      setMessages(loaded);
+    }
   };
 
   const handleNewConversation = async () => {
-    const conv = await createConversation('New chat');
-    setConversations((prev) => [conv, ...prev]);
-    setActiveConversationId(conv.id);
-    setMessages([]);
+    const myEpoch = ++viewEpochRef.current;
     setError(null);
+    setHistoryOpen(false);
+    const conv = await createConversation('New chat');
+    if (!isMountedRef.current) return;
+    setConversations((prev) => [conv, ...prev]);
+    if (viewEpochRef.current === myEpoch) {
+      setActiveConvId(conv.id);
+      setMessages([]);
+    }
   };
 
   const handleDeleteConversation = async (id: string) => {
+    const myEpoch = ++viewEpochRef.current;
+    abortControllersRef.current.get(id)?.abort();
     await deleteConversation(id);
     const next = await listConversations();
+    if (!isMountedRef.current) return;
     setConversations(next);
-    const nextId = next[0]?.id ?? null;
-    setActiveConversationId(nextId);
-    setMessages(nextId ? await getConversationMessages(nextId) : []);
+    if (activeConversationIdRef.current === id && viewEpochRef.current === myEpoch) {
+      const nextId = next[0]?.id ?? null;
+      setActiveConvId(nextId);
+      setError(null);
+      if (nextId) {
+        const loaded = await getConversationMessages(nextId);
+        if (isMountedRef.current && activeConversationIdRef.current === nextId) {
+          setMessages(loaded);
+        }
+      } else {
+        setMessages([]);
+      }
+    }
   };
 
   const handleClearAll = async () => {
-    await clearAllConversations();
+    viewEpochRef.current += 1;
+    creatingConvAbortRef.current?.abort();
+    for (const controller of abortControllersRef.current.values()) {
+      controller.abort();
+    }
+    setActiveConvId(null);
     setConversations([]);
-    setActiveConversationId(null);
     setMessages([]);
+    setError(null);
+    setHistoryOpen(false);
+    await clearAllConversations();
+    if (!isMountedRef.current) return;
+    setConversations(await listConversations());
   };
 
   const updateCardInMessage = async (
@@ -129,6 +214,7 @@ export function AssistantSurface({
     const nextCards = currentCards.map((c) => (c.id === cardId ? updater(c) : c));
     const serialized = JSON.stringify(nextCards);
     await updateMessageCardsJson(messageId, serialized);
+    if (!isMountedRef.current) return;
     setMessages((prev) =>
       prev.map((m) => (m.id === messageId ? { ...m, cards_json: serialized } : m)),
     );
@@ -136,7 +222,11 @@ export function AssistantSurface({
 
   const sendText = async (textToSend: string) => {
     const clean = textToSend.trim();
-    if (!clean || sending) return;
+    if (!clean) return;
+    const currentId = activeConversationIdRef.current;
+    if (currentId === null && creatingInitialConvRef.current) return;
+    if (currentId !== null && pendingConvIdsRef.current.has(currentId)) return;
+
     if (!profile) {
       setError('Configure an AI provider profile in Settings -> Assistant first.');
       return;
@@ -146,52 +236,93 @@ export function AssistantSurface({
       return;
     }
 
-    setSending(true);
     setError(null);
     setDraft('');
+
+    let targetConvId = currentId;
+    if (!targetConvId) {
+      creatingInitialConvRef.current = true;
+      setCreatingInitialConv(true);
+      const convController = new AbortController();
+      creatingConvAbortRef.current = convController;
+      try {
+        const created = await createConversation(clean.slice(0, 48));
+        if (!isMountedRef.current || convController.signal.aborted) {
+          return;
+        }
+        targetConvId = created.id;
+        setConversations((prev) => [created, ...prev]);
+        if (activeConversationIdRef.current === null) {
+          setActiveConvId(created.id);
+        }
+      } finally {
+        if (creatingConvAbortRef.current === convController) {
+          creatingConvAbortRef.current = null;
+        }
+        creatingInitialConvRef.current = false;
+        if (isMountedRef.current) {
+          setCreatingInitialConv(false);
+        }
+      }
+    }
+
+    if (!targetConvId) return;
+    if (pendingConvIdsRef.current.has(targetConvId)) return;
+
     const controller = new AbortController();
-    abortRef.current = controller;
+    abortControllersRef.current.set(targetConvId, controller);
+    addPendingConv(targetConvId);
 
     try {
-      let convId = activeConversationId;
-      if (!convId) {
-        const created = await createConversation(clean.slice(0, 48));
-        convId = created.id;
-        setActiveConversationId(convId);
-        setConversations((prev) => [created, ...prev]);
-      }
-
       const result = await runAssistantTurn({
-        conversationId: convId,
+        conversationId: targetConvId,
         userText: clean,
         profile,
         executionContext,
         signal: controller.signal,
       });
 
-      const refreshed = await getConversationMessages(convId);
-      setMessages(refreshed);
-      setConversations(await listConversations());
+      if (!isMountedRef.current) return;
+      const nextConversations = await listConversations();
+      if (!isMountedRef.current) return;
+      setConversations(nextConversations);
 
-      if (!result.ok) {
-        setError(result.error.message);
+      if (activeConversationIdRef.current === targetConvId) {
+        const refreshed = await getConversationMessages(targetConvId);
+        if (isMountedRef.current && activeConversationIdRef.current === targetConvId) {
+          setMessages(refreshed);
+          if (!result.ok) {
+            setError(result.error.message);
+          }
+        }
       }
     } finally {
-      abortRef.current = null;
-      setSending(false);
+      if (abortControllersRef.current.get(targetConvId) === controller) {
+        abortControllersRef.current.delete(targetConvId);
+      }
+      removePendingConv(targetConvId);
     }
   };
 
   const handleCancelRequest = () => {
-    abortRef.current?.abort();
+    const currentId = activeConversationIdRef.current;
+    if (currentId) {
+      abortControllersRef.current.get(currentId)?.abort();
+    } else {
+      creatingConvAbortRef.current?.abort();
+    }
   };
 
   const handleNavigate = (section: AppSection) => {
     setActiveSection(section);
-    onRequestClose();
+    handleRequestClose();
   };
 
-  const makeCallbacks = (messageId: string) => ({
+  const sending =
+    (activeConversationId === null && creatingInitialConv) ||
+    (activeConversationId !== null && pendingConvIds.includes(activeConversationId));
+
+  const makeCallbacks = (messageId: string, conversationId: string) => ({
     onSendQuickReply: (text: string) => {
       void sendText(text);
     },
@@ -204,7 +335,7 @@ export function AssistantSurface({
       await updateCardInMessage(messageId, card.id, (c) =>
         c.type === 'action_preview' ? applyActionPreviewExecutionResult(c, updatedAction, res) : c,
       );
-      if (res.status === 'completed' && activeConversationId) {
+      if (res.status === 'completed' && conversationId) {
         const first = res.outcomes[0];
         const successCard: SuccessUndoCard = {
           type: 'success_undo',
@@ -215,12 +346,17 @@ export function AssistantSurface({
           undo: first?.undo,
         };
         await appendConversationMessage({
-          conversationId: activeConversationId,
+          conversationId,
           role: 'assistant',
           content: res.summary,
           cardsJson: JSON.stringify([successCard]),
         });
-        setMessages(await getConversationMessages(activeConversationId));
+        if (isMountedRef.current && activeConversationIdRef.current === conversationId) {
+          const refreshed = await getConversationMessages(conversationId);
+          if (isMountedRef.current && activeConversationIdRef.current === conversationId) {
+            setMessages(refreshed);
+          }
+        }
       }
     },
     onCancelActionPreview: (card: ActionPreviewCard) => {
@@ -275,7 +411,7 @@ export function AssistantSurface({
         await updateCardInMessage(messageId, card.id, (c) =>
           c.type === 'numeric_stepper' ? { ...c, value: quantity, unit, confirmed: true } : c,
         );
-        if (res.status === 'completed' && activeConversationId) {
+        if (res.status === 'completed' && conversationId) {
           const first = res.outcomes[0];
           const successCard: SuccessUndoCard = {
             type: 'success_undo',
@@ -287,12 +423,17 @@ export function AssistantSurface({
             undo: first?.undo,
           };
           await appendConversationMessage({
-            conversationId: activeConversationId,
+            conversationId,
             role: 'assistant',
             content: res.summary,
             cardsJson: JSON.stringify([successCard]),
           });
-          setMessages(await getConversationMessages(activeConversationId));
+          if (isMountedRef.current && activeConversationIdRef.current === conversationId) {
+            const refreshed = await getConversationMessages(conversationId);
+            if (isMountedRef.current && activeConversationIdRef.current === conversationId) {
+              setMessages(refreshed);
+            }
+          }
         }
       } else {
         setError(res.summary);
@@ -316,8 +457,42 @@ export function AssistantSurface({
     onNavigateSection: handleNavigate,
   });
 
+  const renderConversationRows = (closeDrawerOnSelect: boolean) =>
+    conversations.map((conv) => (
+      <View key={conv.id} className="mb-1 flex-row items-center gap-1">
+        <Pressable
+          onPress={() => {
+            void selectConversation(conv.id);
+            if (closeDrawerOnSelect) setHistoryOpen(false);
+          }}
+          accessibilityRole="button"
+          accessibilityState={{ selected: conv.id === activeConversationId }}
+          className="min-w-0 flex-1 justify-center rounded-xl px-3 py-2"
+          style={{
+            minHeight: 44,
+            minWidth: 44,
+            backgroundColor:
+              conv.id === activeConversationId ? tokens.chipBackground : 'transparent',
+          }}
+        >
+          <Text variant="caption" numberOfLines={1} style={{ color: tokens.text }}>
+            {conv.title}
+          </Text>
+        </Pressable>
+        <Pressable
+          onPress={() => void handleDeleteConversation(conv.id)}
+          accessibilityRole="button"
+          accessibilityLabel={`Delete conversation ${conv.title}`}
+          className="items-center justify-center rounded-xl"
+          style={{ minWidth: 44, minHeight: 44 }}
+        >
+          <MaterialIcons name="delete-outline" size={20} color={tokens.textMuted} />
+        </Pressable>
+      </View>
+    ));
+
   return (
-    <Modal visible={visible} onClose={onRequestClose} title="Assistant" maxWidth={820}>
+    <Modal visible={visible} onClose={handleRequestClose} title="Assistant" maxWidth={820}>
       <View className={isWide ? 'flex-row gap-4' : 'gap-3'} style={{ minHeight: 420 }}>
         {isWide ? (
           <View
@@ -330,31 +505,7 @@ export function AssistantSurface({
               onPress={() => void handleNewConversation()}
             />
             <ScrollView className="mt-2" style={{ maxHeight: 340 }}>
-              {conversations.map((conv) => (
-                <View key={conv.id} className="mb-1 flex-row items-center gap-1">
-                  <Pressable
-                    onPress={() => void selectConversation(conv.id)}
-                    accessibilityRole="button"
-                    className="flex-1 rounded-xl px-2.5 py-2"
-                    style={{
-                      backgroundColor:
-                        conv.id === activeConversationId ? tokens.chipBackground : 'transparent',
-                    }}
-                  >
-                    <Text variant="caption" numberOfLines={1} style={{ color: tokens.text }}>
-                      {conv.title}
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    onPress={() => void handleDeleteConversation(conv.id)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Delete conversation ${conv.title}`}
-                    className="p-1.5"
-                  >
-                    <MaterialIcons name="delete-outline" size={16} color={tokens.textMuted} />
-                  </Pressable>
-                </View>
-              ))}
+              {renderConversationRows(false)}
             </ScrollView>
             {conversations.length > 0 ? (
               <Button label="Clear all" variant="ghost" onPress={() => void handleClearAll()} />
@@ -364,37 +515,76 @@ export function AssistantSurface({
 
         <View className="flex-1" style={{ minWidth: 0 }}>
           <View className="flex-row flex-wrap items-center justify-between gap-2 pb-2">
-            <Text variant="caption" tone="muted">
+            <Text variant="caption" tone="muted" className="min-w-0 shrink">
               {profile
                 ? `${profile.name} · ${profile.modelId}`
                 : 'No AI provider configured (off by default)'}
             </Text>
-            <View className="flex-row gap-2">
+            <View className="flex-row flex-wrap items-center gap-2">
               {!isWide ? (
-                <Button
-                  label="New chat"
-                  variant="ghost"
-                  onPress={() => void handleNewConversation()}
-                />
+                <>
+                  <Button
+                    label="History"
+                    variant={historyOpen ? 'secondary' : 'ghost'}
+                    size="sm"
+                    onPress={() => setHistoryOpen((prev) => !prev)}
+                  />
+                  <Button
+                    label="New chat"
+                    variant="ghost"
+                    size="sm"
+                    onPress={() => void handleNewConversation()}
+                  />
+                </>
               ) : null}
               <Button
                 label="Provider settings"
                 variant="ghost"
+                size={isWide ? 'md' : 'sm'}
                 onPress={() => {
-                  onRequestClose();
+                  handleRequestClose();
                   onOpenSettings();
                 }}
               />
             </View>
           </View>
 
+          {!isWide && historyOpen ? (
+            <View
+              accessibilityLabel="Conversation history"
+              className="mb-2 rounded-2xl border p-2.5"
+              style={{ borderColor: tokens.border, backgroundColor: tokens.surfaceElevated }}
+            >
+              <View className="mb-1.5 flex-row flex-wrap items-center justify-between gap-2">
+                <Text variant="caption" className="font-bold" style={{ color: tokens.text }}>
+                  Saved conversations ({conversations.length})
+                </Text>
+                {conversations.length > 0 ? (
+                  <Button
+                    label="Clear all"
+                    variant="ghost"
+                    size="sm"
+                    onPress={() => void handleClearAll()}
+                  />
+                ) : null}
+              </View>
+              {conversations.length === 0 ? (
+                <Text variant="caption" tone="muted" className="py-2">
+                  No saved conversations yet.
+                </Text>
+              ) : (
+                <ScrollView style={{ maxHeight: 168 }}>{renderConversationRows(true)}</ScrollView>
+              )}
+            </View>
+          ) : null}
+
           <ValidationError message={error} />
 
           <ScrollView
             className="rounded-2xl border p-3"
             style={{
-              minHeight: 260,
-              maxHeight: 380,
+              minHeight: !isWide && historyOpen ? 180 : 260,
+              maxHeight: !isWide && historyOpen ? 240 : 380,
               borderColor: tokens.border,
               backgroundColor: tokens.surfaceElevated,
             }}
@@ -418,8 +608,13 @@ export function AssistantSurface({
                       key={prompt}
                       onPress={() => void sendText(prompt)}
                       accessibilityRole="button"
-                      className="rounded-full border px-3 py-1.5"
-                      style={{ borderColor: tokens.border, backgroundColor: tokens.surface }}
+                      className="justify-center rounded-full border px-3.5 py-2"
+                      style={{
+                        minHeight: 44,
+                        minWidth: 44,
+                        borderColor: tokens.border,
+                        backgroundColor: tokens.surface,
+                      }}
                     >
                       <Text variant="caption" style={{ color: tokens.text }}>
                         {prompt}
@@ -449,7 +644,10 @@ export function AssistantSurface({
                       </Text>
                     </View>
                     {!isUser && cards.length > 0 ? (
-                      <AssistantCardList cards={cards} callbacks={makeCallbacks(msg.id)} />
+                      <AssistantCardList
+                        cards={cards}
+                        callbacks={makeCallbacks(msg.id, msg.conversation_id)}
+                      />
                     ) : null}
                   </View>
                 );
@@ -469,6 +667,7 @@ export function AssistantSurface({
               className="flex-1 rounded-xl border px-3 py-2.5 text-sm"
               style={{
                 minHeight: 44,
+                minWidth: 0,
                 borderColor: tokens.border,
                 color: tokens.text,
                 backgroundColor: tokens.surface,

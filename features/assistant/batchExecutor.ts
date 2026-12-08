@@ -27,6 +27,12 @@ import {
   updateTodo,
 } from '@/features/todos/todos.data';
 import type { TodoPriority } from '@/features/todos/types';
+import type { WorkoutModality } from '@/core/db/types';
+import {
+  exerciseSupportsExternalLoad,
+  findBuiltInExerciseByName,
+  getBuiltInExercise,
+} from '@/features/workout/exerciseCatalog';
 import {
   addExercise,
   addRoutine,
@@ -636,6 +642,250 @@ function asStr(value: unknown, fallback = ''): string {
   return typeof value === 'string' ? value : fallback;
 }
 
+type NormalizedAssistantSetInput = {
+  activeSeconds: number;
+  restSeconds: number;
+  targetRepsMin?: number | null;
+  targetRepsMax?: number | null;
+  targetLoad?: number | null;
+  targetDurationSeconds?: number | null;
+  targetDistance?: number | null;
+  targetPace?: number | null;
+};
+
+type ResolvedAssistantExerciseSpec = {
+  catalogExerciseId: string | null;
+  modality: WorkoutModality;
+  unilateral: boolean;
+  supportsExternalLoad: boolean;
+  sets: NormalizedAssistantSetInput[];
+};
+
+function finiteNonNegative(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
+}
+
+function finitePositiveInt(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 1
+    ? Math.round(value)
+    : null;
+}
+
+function normalizeExplicitModality(raw: unknown): WorkoutModality | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim().toLowerCase();
+  if (trimmed === 'strength' || trimmed === 'weighted_strength') return 'weighted_strength';
+  if (trimmed === 'bodyweight' || trimmed === 'timed' || trimmed === 'cardio') return trimmed;
+  return null;
+}
+
+function resolveAssistantWorkoutExercise(
+  ex: Record<string, unknown>,
+  exName: string,
+): ResolvedAssistantExerciseSpec {
+  const explicitCatalogId =
+    typeof ex.catalogExerciseId === 'string' && ex.catalogExerciseId.trim()
+      ? ex.catalogExerciseId.trim()
+      : typeof ex.builtInExerciseId === 'string' && ex.builtInExerciseId.trim()
+        ? ex.builtInExerciseId.trim()
+        : null;
+  const matchedBuiltIn =
+    (explicitCatalogId ? getBuiltInExercise(explicitCatalogId) : null) ??
+    findBuiltInExerciseByName(exName);
+
+  const rawSetObjects = Array.isArray(ex.sets)
+    ? ex.sets
+        .filter(
+          (s): s is Record<string, unknown> =>
+            Boolean(s) && typeof s === 'object' && !Array.isArray(s),
+        )
+        .slice(0, 10)
+    : null;
+
+  const topReps = finitePositiveInt(ex.reps ?? ex.targetRepsMin ?? ex.targetRepsMax);
+  const topLoad = finiteNonNegative(ex.load ?? ex.weightKg ?? ex.weight ?? ex.targetLoad);
+  const topDuration = finiteNonNegative(
+    ex.durationSeconds ?? ex.duration ?? ex.targetDurationSeconds,
+  );
+  const topDistance = finiteNonNegative(ex.distance ?? ex.targetDistance);
+  const topPace = finiteNonNegative(ex.pace ?? ex.targetPace);
+  const topRest = finiteNonNegative(ex.restSeconds ?? ex.rest);
+
+  const hasSetReps =
+    rawSetObjects?.some(
+      (s) => finitePositiveInt(s.reps ?? s.targetRepsMin ?? s.targetRepsMax) !== null,
+    ) ?? false;
+  const hasSetDuration =
+    rawSetObjects?.some(
+      (s) => finiteNonNegative(s.durationSeconds ?? s.duration ?? s.targetDurationSeconds) !== null,
+    ) ?? false;
+  const hasSetDistanceOrPace =
+    rawSetObjects?.some(
+      (s) =>
+        finiteNonNegative(s.distance ?? s.targetDistance) !== null ||
+        finiteNonNegative(s.pace ?? s.targetPace) !== null,
+    ) ?? false;
+  const hasSetLoad =
+    rawSetObjects?.some((s) => {
+      const val = finiteNonNegative(s.load ?? s.weightKg ?? s.weight ?? s.targetLoad);
+      if (val === null) return false;
+      if (val > 0) return true;
+      return (
+        !hasSetDuration && !hasSetDistanceOrPace && topDuration === null && topDistance === null
+      );
+    }) ?? false;
+
+  const hasReps = topReps !== null || hasSetReps;
+  const hasDuration = topDuration !== null || hasSetDuration;
+  const hasDistanceOrPace = topDistance !== null || topPace !== null || hasSetDistanceOrPace;
+  const hasLoad =
+    hasSetLoad || (topLoad !== null && (topLoad > 0 || (!hasDuration && !hasDistanceOrPace)));
+
+  const explicitModality = normalizeExplicitModality(ex.modality);
+  const modality: WorkoutModality =
+    explicitModality ??
+    matchedBuiltIn?.modality ??
+    (hasReps || hasLoad
+      ? 'weighted_strength'
+      : hasDistanceOrPace
+        ? 'cardio'
+        : hasDuration
+          ? 'timed'
+          : 'weighted_strength');
+
+  const unilateral =
+    matchedBuiltIn?.unilateral ?? (typeof ex.unilateral === 'boolean' ? ex.unilateral : false);
+  const supportsExternalLoad = matchedBuiltIn
+    ? exerciseSupportsExternalLoad(matchedBuiltIn)
+    : modality === 'weighted_strength' || (modality === 'bodyweight' && hasLoad);
+
+  const isTimedOrCardio = modality === 'timed' || modality === 'cardio';
+  const sets: NormalizedAssistantSetInput[] = [];
+
+  if (rawSetObjects && rawSetObjects.length > 0) {
+    for (const sObj of rawSetObjects) {
+      const restSeconds = Math.min(
+        1800,
+        Math.max(0, Math.round(finiteNonNegative(sObj.restSeconds ?? sObj.rest) ?? topRest ?? 60)),
+      );
+      if (isTimedOrCardio) {
+        const dur =
+          finiteNonNegative(sObj.durationSeconds ?? sObj.duration ?? sObj.targetDurationSeconds) ??
+          topDuration;
+        const dist = finiteNonNegative(sObj.distance ?? sObj.targetDistance) ?? topDistance;
+        const pace = finiteNonNegative(sObj.pace ?? sObj.targetPace) ?? topPace;
+        const activeSeconds = Math.min(
+          3600,
+          Math.max(5, Math.round(dur ?? finiteNonNegative(sObj.activeSeconds) ?? 45)),
+        );
+        sets.push({
+          activeSeconds,
+          restSeconds,
+          targetDurationSeconds: dur !== null ? Math.round(dur) : activeSeconds,
+          ...(dist !== null ? { targetDistance: dist } : {}),
+          ...(pace !== null ? { targetPace: pace } : {}),
+        });
+      } else {
+        const repsMin = finitePositiveInt(sObj.targetRepsMin ?? sObj.reps) ?? topReps ?? 10;
+        const repsMax = finitePositiveInt(sObj.targetRepsMax ?? sObj.reps) ?? topReps ?? repsMin;
+        const loadVal =
+          finiteNonNegative(sObj.targetLoad ?? sObj.load ?? sObj.weightKg ?? sObj.weight) ??
+          topLoad ??
+          0;
+        const activeSeconds = Math.min(
+          3600,
+          Math.max(5, Math.round(finiteNonNegative(sObj.activeSeconds) ?? 45)),
+        );
+        sets.push({
+          activeSeconds,
+          restSeconds,
+          targetRepsMin: Math.min(repsMin, repsMax),
+          targetRepsMax: Math.max(repsMin, repsMax),
+          targetLoad: supportsExternalLoad ? loadVal : null,
+        });
+      }
+    }
+  } else {
+    const setsCount =
+      typeof ex.sets === 'number' && ex.sets >= 1 ? Math.min(10, Math.round(ex.sets)) : 3;
+    const restSeconds = Math.min(1800, Math.max(0, Math.round(topRest ?? 60)));
+    for (let s = 0; s < setsCount; s += 1) {
+      if (isTimedOrCardio) {
+        const dur = topDuration !== null ? Math.round(topDuration) : 45;
+        const activeSeconds = Math.min(3600, Math.max(5, dur));
+        sets.push({
+          activeSeconds,
+          restSeconds,
+          targetDurationSeconds: dur,
+          ...(topDistance !== null ? { targetDistance: topDistance } : {}),
+          ...(topPace !== null ? { targetPace: topPace } : {}),
+        });
+      } else {
+        const reps = topReps ?? 10;
+        const load = topLoad ?? 0;
+        sets.push({
+          activeSeconds: 45,
+          restSeconds,
+          targetRepsMin: reps,
+          targetRepsMax: reps,
+          targetLoad: supportsExternalLoad ? load : null,
+        });
+      }
+    }
+  }
+
+  return {
+    catalogExerciseId: matchedBuiltIn?.id ?? null,
+    modality,
+    unilateral,
+    supportsExternalLoad,
+    sets,
+  };
+}
+
+async function createAssistantWorkoutExercises(input: {
+  routineId: string;
+  baseSortOrder: number;
+  exercises: Record<string, unknown>[];
+  progressExercises: WorkoutExerciseStepProgress[];
+  onFirstExerciseCreated?: () => void;
+  checkpoint: () => Promise<void>;
+}): Promise<number> {
+  let processed = 0;
+  for (let i = 0; i < input.exercises.length; i += 1) {
+    const ex = input.exercises[i];
+    const exName = asStr(ex.name).trim();
+    if (!exName) continue;
+    const resolved = resolveAssistantWorkoutExercise(ex, exName);
+    let exProg = input.progressExercises.find((e) => e.exerciseIndex === i);
+    if (!exProg) {
+      const exerciseId = await addExercise({
+        routineId: input.routineId,
+        name: exName,
+        sortOrder: input.baseSortOrder + i + 1,
+        catalogExerciseId: resolved.catalogExerciseId,
+        modality: resolved.modality,
+        unilateral: resolved.unilateral,
+        supportsExternalLoad: resolved.supportsExternalLoad,
+      });
+      exProg = { exerciseIndex: i, exerciseId, setsCreated: 0 };
+      input.progressExercises.push(exProg);
+      input.onFirstExerciseCreated?.();
+      await input.checkpoint();
+    }
+    for (let s = exProg.setsCreated; s < resolved.sets.length; s += 1) {
+      await addSet({
+        exerciseId: exProg.exerciseId,
+        ...resolved.sets[s],
+      });
+      exProg.setsCreated = s + 1;
+      await input.checkpoint();
+    }
+    processed += 1;
+  }
+  return processed;
+}
+
 async function executeSingleItem(
   item: ProposedActionItem,
   ctx: BatchExecutionContext,
@@ -974,38 +1224,13 @@ async function executeSingleItem(
         const exercises = Array.isArray(p.exercises)
           ? (p.exercises as Record<string, unknown>[])
           : [];
-        for (let i = 0; i < exercises.length; i += 1) {
-          const ex = exercises[i];
-          const exName = asStr(ex.name).trim();
-          if (!exName) continue;
-          let exProg = progress.exercises.find((e) => e.exerciseIndex === i);
-          if (!exProg) {
-            const exerciseId = await addExercise({
-              routineId,
-              name: exName,
-              sortOrder: i + 1,
-            });
-            exProg = { exerciseIndex: i, exerciseId, setsCreated: 0 };
-            progress.exercises.push(exProg);
-            await checkpoint();
-          }
-          const setsCount =
-            typeof ex.sets === 'number' && ex.sets >= 1 ? Math.min(10, Math.round(ex.sets)) : 3;
-          const reps = typeof ex.reps === 'number' && ex.reps >= 1 ? Math.round(ex.reps) : 10;
-          const load = typeof ex.load === 'number' && ex.load >= 0 ? ex.load : 0;
-          for (let s = exProg.setsCreated; s < setsCount; s += 1) {
-            await addSet({
-              exerciseId: exProg.exerciseId,
-              activeSeconds: 45,
-              restSeconds: 60,
-              targetRepsMin: reps,
-              targetRepsMax: reps,
-              targetLoad: load,
-            });
-            exProg.setsCreated = s + 1;
-            await checkpoint();
-          }
-        }
+        await createAssistantWorkoutExercises({
+          routineId,
+          baseSortOrder: 0,
+          exercises,
+          progressExercises: progress.exercises,
+          checkpoint,
+        });
         emitSectionRefresh(['workout']);
         return {
           itemId: item.itemId,
@@ -1043,41 +1268,16 @@ async function executeSingleItem(
           };
         }
 
-        let added = 0;
-        for (let i = 0; i < exercises.length; i += 1) {
-          const ex = exercises[i];
-          const exName = asStr(ex.name).trim();
-          if (!exName) continue;
-          let exProg = progress.exercises.find((e) => e.exerciseIndex === i);
-          if (!exProg) {
-            const exerciseId = await addExercise({
-              routineId: progress.routineId,
-              name: exName,
-              sortOrder: progress.baseSortOrder + i + 1,
-            });
-            exProg = { exerciseIndex: i, exerciseId, setsCreated: 0 };
-            progress.exercises.push(exProg);
+        const added = await createAssistantWorkoutExercises({
+          routineId: progress.routineId,
+          baseSortOrder: progress.baseSortOrder,
+          exercises,
+          progressExercises: progress.exercises,
+          onFirstExerciseCreated: () => {
             ledgerEntry.itemProgress[item.itemId] = progress;
-            await checkpoint();
-          }
-          const setsCount =
-            typeof ex.sets === 'number' && ex.sets >= 1 ? Math.min(10, Math.round(ex.sets)) : 3;
-          const reps = typeof ex.reps === 'number' && ex.reps >= 1 ? Math.round(ex.reps) : 10;
-          const load = typeof ex.load === 'number' && ex.load >= 0 ? ex.load : 0;
-          for (let s = exProg.setsCreated; s < setsCount; s += 1) {
-            await addSet({
-              exerciseId: exProg.exerciseId,
-              activeSeconds: 45,
-              restSeconds: 60,
-              targetRepsMin: reps,
-              targetRepsMax: reps,
-              targetLoad: load,
-            });
-            exProg.setsCreated = s + 1;
-            await checkpoint();
-          }
-          added += 1;
-        }
+          },
+          checkpoint,
+        });
         emitSectionRefresh(['workout']);
         return {
           itemId: item.itemId,

@@ -18,6 +18,7 @@ import {
 } from '@/features/assistant/aiTransport';
 import { assertNoAiCredentialsInSerializedPayload } from '@/core/portable/portableFormat';
 import { recomputeNutritionTotals } from '@/features/assistant/cardSchemas';
+import { findBuiltInExerciseByName } from '@/features/workout/exerciseCatalog';
 
 class MemoryStorage implements Storage {
   private map = new Map<string, string>();
@@ -264,5 +265,88 @@ describe('M4 BYOM AI profiles, credentials & transport', () => {
     expect(
       recomputeNutritionTotals({ calories: 72, protein: 6.3, carbs: 0.4, fats: 4.8 }, 3),
     ).toEqual({ calories: 216, protein: 18.9, carbs: 1.2, fats: 14.4, fiber: 0 });
+  });
+
+  it('aborts promptly on timeout and external AbortSignal when response headers resolve immediately but response.text() stalls', async () => {
+    const profile = {
+      baseUrl: 'https://mock.provider.example/v1',
+      modelId: 'mock-model',
+      supportsTools: true,
+    };
+    const secret = 'sk-stalled-body-test-key-123456';
+
+    const makeStalledBodyFetch = () => {
+      return async () =>
+        ({
+          ok: true,
+          status: 200,
+          text: () => new Promise<string>(() => undefined),
+        }) as unknown as Response;
+    };
+
+    // 1. /chat/completions timeout while body stalls
+    const chatTimeoutStart = Date.now();
+    const chatTimeoutRes = await requestChatCompletion({
+      profile,
+      apiKey: secret,
+      messages: [{ role: 'user', content: 'Hello' }],
+      tools: [],
+      timeoutMs: 30,
+      fetchImpl: makeStalledBodyFetch(),
+    });
+    expect(chatTimeoutRes.ok).toBe(false);
+    if (!chatTimeoutRes.ok) {
+      expect(chatTimeoutRes.kind).toBe('timeout');
+    }
+    expect(Date.now() - chatTimeoutStart).toBeLessThan(1000);
+
+    // 2. /chat/completions external AbortSignal while body stalls
+    const chatAbortController = new AbortController();
+    setTimeout(() => chatAbortController.abort(), 20);
+    const chatCancelRes = await requestChatCompletion({
+      profile,
+      apiKey: secret,
+      messages: [{ role: 'user', content: 'Hello' }],
+      tools: [],
+      timeoutMs: 10_000,
+      signal: chatAbortController.signal,
+      fetchImpl: makeStalledBodyFetch(),
+    });
+    expect(chatCancelRes.ok).toBe(false);
+    if (!chatCancelRes.ok) {
+      expect(chatCancelRes.kind).toBe('cancelled');
+    }
+
+    // 3. /models discovery timeout while body stalls
+    const modelsTimeoutRes = await fetchAvailableModels(profile, secret, {
+      timeoutMs: 30,
+      fetchImpl: makeStalledBodyFetch(),
+    });
+    expect(modelsTimeoutRes.ok).toBe(false);
+    if (!modelsTimeoutRes.ok) {
+      expect(modelsTimeoutRes.kind).toBe('timeout');
+    }
+
+    // 4. /models discovery external AbortSignal while body stalls
+    const modelsAbortController = new AbortController();
+    setTimeout(() => modelsAbortController.abort(), 20);
+    const modelsCancelRes = await fetchAvailableModels(profile, secret, {
+      timeoutMs: 10_000,
+      signal: modelsAbortController.signal,
+      fetchImpl: makeStalledBodyFetch(),
+    });
+    expect(modelsCancelRes.ok).toBe(false);
+    if (!modelsCancelRes.ok) {
+      expect(modelsCancelRes.kind).toBe('cancelled');
+    }
+  });
+
+  it('resolves built-in exercises case-insensitively by canonical name, alias, and plural forms', () => {
+    expect(findBuiltInExerciseByName('Romanian Deadlift')?.id).toBe('builtin_romanian_deadlift');
+    expect(findBuiltInExerciseByName('romanian deadlifts')?.id).toBe('builtin_romanian_deadlift');
+    expect(findBuiltInExerciseByName('RDL')?.id).toBe('builtin_romanian_deadlift');
+    expect(findBuiltInExerciseByName('Push up')?.id).toBe('builtin_push_up');
+    expect(findBuiltInExerciseByName('Dips')?.id).toBe('builtin_dips');
+    expect(findBuiltInExerciseByName('Nonexistent Custom Lift')).toBeNull();
   });
 });
