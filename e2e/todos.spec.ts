@@ -188,9 +188,14 @@ test.describe('Todos', () => {
     await page.getByRole('button', { name: 'Save changes', exact: true }).click({ force: true });
     await expect(page.getByText('Morning stretch').filter({ visible: true }).last()).toBeVisible();
     await expect(page.getByText('Daily stretch', { exact: true })).not.toBeVisible();
-    await page.getByRole('button', { name: 'Show completed tasks' }).click();
+    const completedTab = page.getByRole('button', { name: 'Completed', exact: true });
+    const allTab = page.getByRole('button', { name: 'All', exact: true });
+    await completedTab.click();
+    await expect(completedTab).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByText('Daily stretch').filter({ visible: true }).last()).toBeVisible();
-    await page.getByRole('button', { name: 'Hide completed tasks' }).click();
+    await allTab.click();
+    await expect(allTab).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByText('Morning stretch').filter({ visible: true }).last()).toBeVisible();
 
     // Stopping removes the future copy without touching completed history.
     await page.getByLabel('More actions for Morning stretch').first().click({ force: true });
@@ -200,7 +205,8 @@ test.describe('Todos', () => {
     await expect(stopDialog.getByText(/will stop creating new daily copies/)).toBeVisible();
     await stopDialog.getByRole('button', { name: 'Stop repeating', exact: true }).click();
     await expect(page.getByText('No pending tasks', { exact: true }).last()).toBeVisible();
-    await page.getByRole('button', { name: 'Show completed tasks' }).click();
+    await completedTab.click();
+    await expect(completedTab).toHaveAttribute('aria-pressed', 'true');
     await expect(
       page.getByRole('checkbox', { name: 'Mark incomplete: Daily stretch' }).first(),
     ).toBeVisible();
@@ -296,8 +302,10 @@ test.describe('Todos', () => {
 
     // Reopening it must retract that spawn: the user is left with ONE pending
     // copy, never the reopened row plus an untouched copy beside it.
-    await page.getByRole('button', { name: 'Show completed tasks' }).click();
-    await expect(page.getByRole('button', { name: 'Hide completed tasks' })).toBeVisible();
+    const completedTab = page.getByRole('button', { name: 'Completed', exact: true });
+    const allTab = page.getByRole('button', { name: 'All', exact: true });
+    await completedTab.click();
+    await expect(completedTab).toHaveAttribute('aria-pressed', 'true');
     const completedCheck = page
       .getByRole('checkbox', { name: 'Mark incomplete: Daily review' })
       .first();
@@ -313,6 +321,11 @@ test.describe('Todos', () => {
     // races the reopen transaction on a slow machine.
     await expect(page.getByText('1 completed', { exact: true })).toBeHidden();
     await expect(page.getByText('1 open', { exact: true })).toBeVisible();
+    await allTab.click();
+    await expect(allTab).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('checkbox', { name: 'Mark complete: Daily review' })).toHaveCount(
+      1,
+    );
 
     // Row oracle (kept last: the harness navigates away from the app). One live
     // pending row, and the spoiling copy is a soft-deleted tombstone carrying a

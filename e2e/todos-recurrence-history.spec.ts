@@ -20,7 +20,10 @@ test.describe('Recurring task lifecycle review', () => {
     await page.getByRole('checkbox', { name: 'Mark complete: Historical daily title' }).click();
     await expect(page.getByText('1 completed', { exact: true })).toBeVisible();
     await expect(page.getByText('1 open', { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Show completed tasks' }).click();
+    const completedTab = page.getByRole('button', { name: 'Completed', exact: true });
+    const allTab = page.getByRole('button', { name: 'All', exact: true });
+    await completedTab.click();
+    await expect(completedTab).toHaveAttribute('aria-pressed', 'true');
     const completed = page.getByRole('checkbox', {
       name: 'Mark incomplete: Historical daily title',
     });
@@ -31,6 +34,9 @@ test.describe('Recurring task lifecycle review', () => {
     await page.getByPlaceholder(/Add a task/i).fill('Future daily title');
     await page.getByRole('button', { name: 'Save changes', exact: true }).click();
     await expect(page.getByRole('dialog', { name: 'Edit task' })).toBeHidden();
+    await expect(completed).toBeVisible();
+    await allTab.click();
+    await expect(allTab).toHaveAttribute('aria-pressed', 'true');
     await expect(
       page.getByRole('checkbox', { name: 'Mark complete: Future daily title' }),
     ).toBeVisible();

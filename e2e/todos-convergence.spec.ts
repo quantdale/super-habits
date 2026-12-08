@@ -279,8 +279,11 @@ test.describe('W6.5 To Do convergence', () => {
     page,
   }, testInfo) => {
     const volume = await seedTodoHeavy(page);
-    await page.getByRole('button', { name: 'Show completed tasks' }).click();
-    await expect(page.getByRole('button', { name: 'Hide completed tasks' })).toBeVisible();
+    const completedTab = page.getByRole('button', { name: 'Completed', exact: true });
+    const allTab = page.getByRole('button', { name: 'All', exact: true });
+    await completedTab.click();
+    await expect(completedTab).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('checkbox', { name: /^Mark incomplete:/ }).first()).toBeVisible();
     expect(await page.getByRole('checkbox', { name: /^Mark incomplete:/ }).count()).toBeLessThan(
       volume.completed,
     );
@@ -293,9 +296,10 @@ test.describe('W6.5 To Do convergence', () => {
     );
     const completedWindow = await page.getByRole('checkbox', { name: /^Mark incomplete:/ }).count();
     await scrollTodoListToTop(page);
-    await page.getByRole('button', { name: 'Hide completed tasks' }).click();
+    await allTab.click();
+    await expect(allTab).toHaveAttribute('aria-pressed', 'true');
+    await expect(completedTab).toHaveAttribute('aria-pressed', 'false');
     await expect(page.getByRole('checkbox', { name: /^Mark incomplete:/ })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Show completed tasks' })).toBeVisible();
     await testInfo.attach('heavy-completed.json', {
       body: JSON.stringify({ ...volume, completedWindow }),
       contentType: 'application/json',
@@ -318,11 +322,18 @@ test.describe('W6.5 To Do convergence', () => {
     await page.getByRole('button', { name: 'Add task', exact: true }).click();
     await page.getByRole('checkbox', { name: 'Mark complete: Order Done', exact: true }).click();
     await expect(page.getByText('3 open', { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Show completed tasks' }).click();
+    const completedTab = page.getByRole('button', { name: 'Completed', exact: true });
+    const allTab = page.getByRole('button', { name: 'All', exact: true });
+    await completedTab.click();
+    await expect(completedTab).toHaveAttribute('aria-pressed', 'true');
     await expect(
       page.getByRole('checkbox', { name: 'Mark incomplete: Order Done', exact: true }),
     ).toBeVisible();
-    await page.getByRole('button', { name: 'Hide completed tasks' }).click();
+    await allTab.click();
+    await expect(allTab).toHaveAttribute('aria-pressed', 'true');
+    await expect(
+      page.getByRole('checkbox', { name: 'Mark incomplete: Order Done', exact: true }),
+    ).toHaveCount(0);
     const alpha = page
       .getByRole('button', { name: 'Edit task: Order Alpha', exact: true })
       .getByText('Order Alpha', { exact: true });
