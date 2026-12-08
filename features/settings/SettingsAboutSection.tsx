@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Linking, Platform, View } from 'react-native';
+import { Platform, View } from 'react-native';
 import Constants from 'expo-constants';
 import { useAppTheme } from '@/core/providers/themeContext';
 import { Button } from '@/core/ui/Button';
@@ -15,6 +15,7 @@ import { SettingsGroup, SettingsRow, SettingsSectionHeading } from './SettingsSh
 export function SettingsAboutSection() {
   const { tokens } = useAppTheme();
   const [copied, setCopied] = useState(false);
+  const [showNativePrivacy, setShowNativePrivacy] = useState(false);
   const appVersion = Constants.expoConfig?.version ?? '1.0.0';
 
   const handleCopyDiagnostics = async () => {
@@ -40,7 +41,7 @@ export function SettingsAboutSection() {
       window.open('/privacy.html', '_blank', 'noopener,noreferrer');
       return;
     }
-    void Linking.openURL('/privacy.html').catch(() => undefined);
+    setShowNativePrivacy((prev) => !prev);
   };
 
   return (
@@ -69,7 +70,7 @@ export function SettingsAboutSection() {
         />
         <View className="mt-3 flex-row flex-wrap gap-2">
           <Button
-            label="Privacy policy"
+            label={showNativePrivacy ? 'Hide privacy summary' : 'Privacy policy'}
             variant="secondary"
             size="sm"
             onPress={handleOpenPrivacy}
@@ -83,6 +84,21 @@ export function SettingsAboutSection() {
             />
           ) : null}
         </View>
+        {showNativePrivacy ? (
+          <View
+            className="mt-3 rounded-xl border p-3"
+            style={{ borderColor: tokens.border, backgroundColor: tokens.surfaceElevated }}
+          >
+            <Text variant="caption" className="font-bold" style={{ color: tokens.text }}>
+              Local-First Privacy Summary
+            </Text>
+            <Text variant="caption" tone="muted" className="mt-1">
+              Super Habits stores your tasks, habits, focus sessions, workouts, and nutrition logs
+              exclusively on this device in local SQLite. No analytics, tracking, or telemetry is
+              collected. Portable backups are user-initiated and unencrypted JSON files.
+            </Text>
+          </View>
+        ) : null}
         {copied ? (
           <Text variant="caption" tone="muted" className="mt-2">
             Diagnostics summary copied to clipboard.

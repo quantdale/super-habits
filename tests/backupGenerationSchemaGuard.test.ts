@@ -112,8 +112,8 @@ describe('backup generation protocol schema guard (hermetic mutation suite)', ()
   it('FAILS when the final reward capability scope disagrees with the client snapshot scope', () => {
     const { root, script } = makeFixture();
     try {
-      mutateFile(root, '_add_reward_snapshot_scope', (source) =>
-        source.replace("'scope_version', 10", "'scope_version', 9"),
+      mutateFile(root, '_m2_habits_unit_pomodoro_habit_link', (source) =>
+        source.replace("'scope_version', 11", "'scope_version', 9"),
       );
       const result = runValidator(script);
       expect(result.ok, result.output).toBe(false);

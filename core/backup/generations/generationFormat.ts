@@ -116,7 +116,9 @@ export function parseGenerationManifest(
   if (
     !supportedWriteProtocols.includes(manifest.protocolVersion) ||
     manifest.backupSchemaVersion !== BACKUP_SCHEMA_VERSION ||
-    ![7, 8, BACKUP_SCOPE_VERSION, BACKUP_SNAPSHOT_SCOPE_VERSION].includes(manifest.scopeVersion) ||
+    ![7, 8, BACKUP_SCOPE_VERSION, 10, BACKUP_SNAPSHOT_SCOPE_VERSION].includes(
+      manifest.scopeVersion,
+    ) ||
     manifest.settingsVersion !== BACKUP_SETTINGS_VERSION
   )
     return fail('unsupported protocol or scope');
@@ -140,7 +142,7 @@ export function parseGenerationManifest(
     return fail('entity metadata missing');
   }
   const scopeEntities =
-    manifest.scopeVersion === BACKUP_SNAPSHOT_SCOPE_VERSION
+    manifest.scopeVersion === 10 || manifest.scopeVersion === BACKUP_SNAPSHOT_SCOPE_VERSION
       ? BACKUP_SNAPSHOT_ENTITIES
       : resolveBackupScope({
           backupScopeVersion: manifest.scopeVersion,
