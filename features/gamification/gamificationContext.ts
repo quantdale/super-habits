@@ -13,6 +13,11 @@ export type GamificationContextValue = {
   /** Re-read the snapshot and run the day's housekeeping (freeze, backfill). */
   refresh: () => Promise<void>;
   /**
+   * Claim a foreground action before its feature write commits so background
+   * housekeeping does not silently award it before `recordAction` runs.
+   */
+  claimAction: (kind: ActionKind, entityId?: string) => () => void;
+  /**
    * Reward one real action. Idempotent — a replayed call for the same action
    * returns without awarding, so callers may invoke it optimistically.
    * `entityId` may be omitted when only the kind is known.

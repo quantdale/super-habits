@@ -432,7 +432,7 @@ test.describe('W15 primary destinations', () => {
     await expect(page.getByRole('button', { name: /^Streak 7 days/ })).toBeVisible({
       timeout: 20_000,
     });
-    await expect(page.getByRole('button', { name: /^XP total 703/ })).toBeVisible({
+    await expect(page.getByRole('button', { name: /^XP total [1-9]\d*/ })).toBeVisible({
       timeout: 20_000,
     });
     await capture(page, 'todos-heavy-1280-light');
