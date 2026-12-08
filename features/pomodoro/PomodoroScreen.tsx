@@ -25,6 +25,7 @@ import {
   getPomodoroActiveTimer,
   savePomodoroActiveTimer,
   clearPomodoroActiveTimer,
+  consumeRecoveredFocusCycleCount,
   hasPomodoroSessionStartedAt,
   enqueuePendingPomodoroLog,
   retryPendingPomodoroLogs,
@@ -351,7 +352,14 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
       reconciledRef.current = true;
       try {
         const intent = await getPomodoroActiveTimer();
-        if (!intent) return;
+        if (!intent) {
+          const recoveredCycle = consumeRecoveredFocusCycleCount();
+          if (recoveredCycle !== null) {
+            setCompletedFocus(recoveredCycle);
+            completedFocusRef.current = recoveredCycle;
+          }
+          return;
+        }
         const hasRow = await hasPomodoroSessionStartedAt(intent.startedAtIso);
         const nowMs = Date.now();
 

@@ -45,7 +45,7 @@ describe('M2 Core Experience integration invariants (real SQLite)', () => {
     });
 
     const r1 = await reconcilePomodoroActiveTimerAtBoot(Date.parse('2026-10-17T10:30:00.000Z'));
-    expect(r1).toEqual({ status: 'completed', logged: true });
+    expect(r1).toEqual({ status: 'completed', logged: true, completedFocus: 1 });
     expect(await getPomodoroActiveTimer()).toBeNull();
 
     const rowsAfter1 = await db.getAllAsync<{ id: string }>('SELECT id FROM pomodoro_sessions');
@@ -177,5 +177,31 @@ describe('M2 Core Experience integration invariants (real SQLite)', () => {
       exerciseName: 'Back Squat',
     });
     expect(prsAfter.bestWeight).toBe(110);
+  });
+
+  it('preserves recovered Focus cycle count through boot reconciliation handoff', async () => {
+    await freshDatabase();
+    const {
+      consumeRecoveredFocusCycleCount,
+      reconcilePomodoroActiveTimerAtBoot,
+      savePomodoroActiveTimer,
+    } = await import('@/features/pomodoro/pomodoro.data');
+
+    const startedMs = Date.now() - 30 * 60 * 1000;
+    const totalSeconds = 25 * 60;
+    await savePomodoroActiveTimer({
+      mode: 'focus',
+      state: 'running',
+      startedAtIso: new Date(startedMs).toISOString(),
+      runningDeadlineIso: new Date(startedMs + totalSeconds * 1000).toISOString(),
+      totalSeconds,
+      completedFocus: 2,
+      notificationId: null,
+    });
+
+    const result = await reconcilePomodoroActiveTimerAtBoot(Date.now());
+    expect(result).toEqual({ status: 'completed', logged: true, completedFocus: 3 });
+    expect(consumeRecoveredFocusCycleCount()).toBe(3);
+    expect(consumeRecoveredFocusCycleCount()).toBeNull();
   });
 });
