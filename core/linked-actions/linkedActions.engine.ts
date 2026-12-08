@@ -18,6 +18,7 @@ import {
   reverseLinkedActionEffect,
   type LinkedActionEffectExecutor,
 } from '@/core/linked-actions/linkedActions.effects';
+import { emitInAppNotice } from '@/core/notifications/inAppNoticeBus';
 import { emitSectionRefresh } from '@/core/notifications/sectionRefreshBus';
 import {
   buildLinkedActionsNoticePayload,
@@ -696,4 +697,6 @@ export class LinkedActionsEngine {
   }
 }
 
-export const linkedActionsEngine = new LinkedActionsEngine();
+export const linkedActionsEngine = new LinkedActionsEngine({
+  onNotice: emitInAppNotice,
+});

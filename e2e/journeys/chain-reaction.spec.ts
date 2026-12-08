@@ -162,7 +162,7 @@ defineJourney({
 
         // The target changed through the linked action (notice) and the app
         // reflects BOTH completed todos.
-        await expect(page.getByText(/Linked Actions updated/)).toBeVisible();
+        await expect(page.getByText(`Completed ${TARGET}.`, { exact: true })).toBeVisible();
         await expectQueueCounts(page, 0, 2);
         await page.getByRole('button', { name: 'Dismiss notice' }).click({ force: true });
 

@@ -1,4 +1,5 @@
-import { type PropsWithChildren, useCallback, useMemo, useState } from 'react';
+import { type PropsWithChildren, useCallback, useEffect, useMemo, useState } from 'react';
+import { subscribeInAppNotices } from '@/core/notifications/inAppNoticeBus';
 import {
   createInAppNoticeState,
   dismissInAppNotice,
@@ -15,6 +16,8 @@ export function InAppNoticeProvider({ children }: PropsWithChildren) {
   const showNotice = useCallback((notice: AppNotice) => {
     setState((prev) => enqueueInAppNotice(prev, notice));
   }, []);
+
+  useEffect(() => subscribeInAppNotices(showNotice), [showNotice]);
 
   const dismissNotice = useCallback((noticeId: string) => {
     setState((prev) => dismissInAppNotice(prev, noticeId));
