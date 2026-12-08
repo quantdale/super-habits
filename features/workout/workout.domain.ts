@@ -1537,6 +1537,54 @@ export function parseHistoricalSetEditInputs(
   return { ok: true, weight: parsedWeight, reps: parsedReps };
 }
 
+export type ExerciseProgressChartPoint = {
+  logId: string;
+  completedAt: string;
+  value: number;
+};
+
+export type ExerciseProgressChartSeries = {
+  metricLabel: string;
+  points: ExerciseProgressChartPoint[];
+};
+
+/**
+ * Select ONE consistent metric across an exercise's progress chart so sessions
+ * without a recorded measurement are omitted instead of plotting different
+ * units (such as `performedSets`) on the same scale as `bestEstimated1RM`.
+ */
+export function selectExerciseProgressChartSeries(
+  points: readonly ExerciseHistoryPoint[],
+  maxPoints = 8,
+): ExerciseProgressChartSeries {
+  const specs: {
+    label: string;
+    pick: (pt: ExerciseHistoryPoint) => number;
+  }[] = [
+    { label: 'Est. 1RM trend', pick: (pt) => pt.bestEstimated1RM },
+    { label: 'Session volume trend', pick: (pt) => pt.measurableVolume },
+    { label: 'Timed hold trend', pick: (pt) => pt.bestTimedDurationSeconds },
+    { label: 'Distance trend', pick: (pt) => pt.bestCardioDistance },
+    { label: 'Performed sets trend', pick: (pt) => pt.performedSets },
+  ];
+
+  const chosen =
+    specs.find((spec) => points.some((pt) => spec.pick(pt) > 0)) ?? specs[specs.length - 1];
+  const seriesPoints = points
+    .map((pt) => ({
+      logId: pt.logId,
+      completedAt: pt.completedAt,
+      value: chosen.pick(pt),
+    }))
+    .filter((pt) => pt.value > 0)
+    .slice(-maxPoints);
+
+  return {
+    metricLabel: chosen.label,
+    points: seriesPoints,
+  };
+}
+
 export function computeBodyAreaDistribution(
   exercises: readonly { primaryArea: string; setsCompleted: number }[],
 ): { area: string; sets: number }[] {

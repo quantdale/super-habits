@@ -164,13 +164,22 @@ function playerFor(tier: RewardFeedbackTier): AudioPlayer | null {
 }
 
 function playTone(tier: RewardFeedbackTier): void {
+  // On web while offline, an uncached audio asset causes expo-audio's internal
+  // HTMLAudioElement.play() to reject with NotSupportedError outside try/catch.
+  // Degrade cleanly to silence offline instead of emitting an unhandled rejection.
+  if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return;
+  }
   const player = playerFor(tier);
   if (!player) return;
   try {
     // Rewind first so a rapid second reward restarts the clip instead of
     // being swallowed while the previous one is still playing.
     void player.seekTo(0).catch(() => undefined);
-    player.play();
+    const maybePromise = player.play() as unknown as Promise<unknown> | undefined;
+    if (maybePromise && typeof maybePromise.catch === 'function') {
+      void maybePromise.catch(() => undefined);
+    }
   } catch {
     // Audio focus loss or a platform without playback support.
   }

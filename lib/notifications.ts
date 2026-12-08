@@ -124,7 +124,12 @@ export async function ensureNotificationPermission(): Promise<boolean> {
   return request.granted;
 }
 
-export async function scheduleTimerEndNotification(seconds: number, title: string, body: string) {
+export async function scheduleTimerEndNotification(
+  seconds: number,
+  title: string,
+  body: string,
+  identifier: string = 'pomodoro-session-complete',
+) {
   if (Platform.OS === 'web') {
     return null;
   }
@@ -134,8 +139,9 @@ export async function scheduleTimerEndNotification(seconds: number, title: strin
   }
 
   return Notifications.scheduleNotificationAsync({
-    // RA-FOC-02: fixed identifier prevents duplicate OS notifications on rapid resume.
-    identifier: 'pomodoro-session-complete',
+    // RA-FOC-02: deterministic owner-scoped identifier prevents duplicate OS
+    // notifications on rapid resume without colliding across Focus vs Workout timers.
+    identifier,
     content: { title, body },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds },
   });

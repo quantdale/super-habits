@@ -14,6 +14,7 @@ import {
   convertWeight,
   exerciseHistoryKey,
   formatWorkoutTime,
+  selectExerciseProgressChartSeries,
 } from './workout.domain';
 import type { WorkoutPerformanceRow } from './workout.data';
 
@@ -205,28 +206,9 @@ export function WorkoutProgressCard({
               ) : null}
               {selectedHistory && selectedHistory.points.length > 1
                 ? (() => {
-                    const recentPoints = selectedHistory.points.slice(-8);
-                    const pointValues = recentPoints.map((pt) =>
-                      pt.bestEstimated1RM > 0
-                        ? pt.bestEstimated1RM
-                        : pt.measurableVolume > 0
-                          ? pt.measurableVolume
-                          : pt.bestTimedDurationSeconds > 0
-                            ? pt.bestTimedDurationSeconds
-                            : pt.bestCardioDistance > 0
-                              ? pt.bestCardioDistance
-                              : pt.performedSets,
-                    );
-                    const metricLabel = recentPoints.some((pt) => pt.bestEstimated1RM > 0)
-                      ? 'Est. 1RM trend'
-                      : recentPoints.some((pt) => pt.measurableVolume > 0)
-                        ? 'Session volume trend'
-                        : recentPoints.some((pt) => pt.bestTimedDurationSeconds > 0)
-                          ? 'Timed hold trend'
-                          : recentPoints.some((pt) => pt.bestCardioDistance > 0)
-                            ? 'Distance trend'
-                            : 'Performed sets trend';
-                    const maxVal = Math.max(1, ...pointValues);
+                    const series = selectExerciseProgressChartSeries(selectedHistory.points, 8);
+                    if (series.points.length <= 1) return null;
+                    const maxVal = Math.max(1, ...series.points.map((pt) => pt.value));
                     return (
                       <View
                         className="mt-3 rounded-xl border px-3 pt-2 pb-2"
@@ -236,12 +218,11 @@ export function WorkoutProgressCard({
                           className="mb-2 text-[10px] font-semibold uppercase"
                           style={{ color: tokens.textMuted }}
                         >
-                          {metricLabel}
+                          {series.metricLabel}
                         </Text>
                         <View className="h-20 flex-row items-end gap-2">
-                          {recentPoints.map((pt, idx) => {
-                            const val = pointValues[idx] ?? 0;
-                            const height = 14 + (val / maxVal) * 46;
+                          {series.points.map((pt, idx) => {
+                            const height = 14 + (pt.value / maxVal) * 46;
                             return (
                               <View
                                 key={`${pt.logId}-${idx}`}
