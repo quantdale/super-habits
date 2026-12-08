@@ -1,7 +1,7 @@
 # ExecPlan: Super Habits — Product Reset, Simplification and Release Completion
 
 Plan-Version: 2
-Status: ACTIVE
+Status: BLOCKED
 
 > **Plan Revision:** `Rev 2026-12-08-gate-a-r2` · **Base SHA:** `96bcad22e4c4021a42c4e8b1be7fea93ed491776` (`main` === `origin/main`)
 > **Authority:** Single canonical roadmap, feature-disposition ledger, design lock, workout/asset/AI blueprint, and milestone tracker for the Super Habits product reset. Incorporates all 7 resolved owner decisions and Gate A Amendments A–F. Supersedes competing fragmented campaign plans without deleting historical records.
@@ -113,16 +113,18 @@ Bring `quantdale/super-habits` to a finished, reliable, enjoyable offline-first 
 
 ## Current Checkpoint
 
-- Current milestone: Milestone M5 (Wave 4/5 Codex review remediation & CI qualification across stacked PRs #331–#334).
-- Completed: Phase A planning + Gate A approval (`Rev 2026-12-08-gate-a-r2`); PR #331 (`feat/m1-product-reset-alignment`) + Wave 1 fixes; PR #332 (`feat/m2-brilliant-duolingo-core`) + Wave 2/2b fixes; PR #333 (`feat/m3-linked-actions-and-pwa-qualification`, `CORE PWA QUALIFIED`) + Wave 3/3b fixes; PR #334 (`feat/m4-optional-byom-ai-assistant`, `AI LOCALLY QUALIFIED`) + Wave 4 fixes (reload-safe batch retry seeded from persisted item statuses, persisted assistant Undo cards on follow-up failure/cancellation, and `usePomodoroCommandBridge()` Focus wiring).
-- In progress: Remediating 2 final PR #332 Codex findings (Scope 11 SQL publisher validation + Focus cycle boot handoff), propagating M2 -> M3 -> M4, and reconciling CI E2E/visual-regression lanes before stacked integration.
-- Important modified files: `features/assistant/batchExecutor.ts`, `features/assistant/assistantRuntime.ts`, `app/index.tsx`, `tests/integration/m4AssistantRuntimeAndBackup.test.ts`, plus M1–M3 merged fixes (`core/backup/`, `core/linked-actions/`, `features/{calories,habits,pomodoro,todos,workout,settings}/`).
-- Last successful validation: 2026-12-08 on `feat/m4-optional-byom-ai-assistant` (Wave 4) with pinned Node `v22.23.2` — `npm run qa:fast` PASS (183 unit files / 3,397 tests, 0 typecheck errors, 0 lint warnings, 5/5 guards OK), `npm run test:integration` PASS (156 passed, 1 skipped cloud-only, 0 failed / 979 tests), `npm run validate:themes` PASS (266/266), `npm run brand:inventory` PASS, `npm run openspec:validate` PASS (95/95), hermetic `npm run build:e2e` PASS (0 Supabase hosts), Playwright E2E (`assistant-byom-mock`, `local-only-mode`, `navigation-history`, `portable-roundtrip`, `settings-v2-p18`, `workout-gym-v2`) PASS (24/24), `npm run web:hygiene` PASS.
-- Current failures: Pre-reset `e2e/visual-regression.spec.ts` failing on CI `e2e` job (targets retired screens & old XP copy); 2 PR #332 Codex findings (Scope 11 SQL publisher validation + Focus cycle boot handoff) queued for immediate remediation.
+- Current milestone: Milestone M5 — `READY FOR REVIEW` across all 4 stacked PRs (#331–#334); blocked on external GitHub Codex review quota exhaustion (`PRs #332–#334`) and CI pre-reset E2E/visual-regression baseline strategy before stacked merge (`INTEGRATED`).
+- Completed: Phase A planning + Gate A approval (`Rev 2026-12-08-gate-a-r2`); PR #331 (`feat/m1-product-reset-alignment` @ `0d58d75c`, CI `quality`/`Vercel`/`security/snyk` PASS, live Codex review CLEAN PASS); PR #332 (`feat/m2-brilliant-duolingo-core` @ `d1e4fab2`, CI `quality`/`Vercel`/`security/snyk` PASS, all 9 prior Codex findings remediated); PR #333 (`feat/m3-linked-actions-and-pwa-qualification` @ `82b7ac02`, `CORE PWA QUALIFIED`, CI `quality`/`security/snyk` PASS, all 8 prior Codex findings remediated); PR #334 (`feat/m4-optional-byom-ai-assistant`, `AI LOCALLY QUALIFIED`, all 3 prior Codex findings + same-ms `computeTargetStateHash` collision fixed, 12/44 native visual assets generated / 32 cleanly deferred with zero 404s).
+- In progress: Awaiting GitHub Codex review quota reset for PRs #332–#334 and owner direction on retiring ~29 pre-reset E2E specs + regenerating Linux `ubuntu-24.04` `e2e/visual-regression.spec.ts` golden baselines.
+- Important modified files: `features/assistant/batchExecutor.ts`, `features/assistant/assistantRuntime.ts`, `app/index.tsx`, `tests/integration/m4AssistantRuntimeAndBackup.test.ts`, `supabase/migrations/20261208000001_m2_habits_unit_pomodoro_habit_link.sql`, `core/backup/`, `core/linked-actions/`, `features/{calories,habits,pomodoro,todos,workout,settings}/`.
+- Last successful validation: 2026-12-08 on `feat/m4-optional-byom-ai-assistant` with pinned Node `v22.23.2` — `npm run qa:fast` PASS (183 unit files / 3,397 tests, 0 typecheck errors, 0 lint warnings, 5/5 guards OK), `npm run test:integration` PASS (156 passed, 1 skipped cloud-only, 0 failed / 979 tests), `npm run validate:themes` PASS (266/266), `npm run brand:inventory` PASS, `npm run openspec:validate` PASS (95/95), hermetic `npm run build:e2e` PASS (0 Supabase hosts), Playwright E2E (`assistant-byom-mock`, `local-only-mode`, `navigation-history`, `portable-roundtrip`, `settings-v2-p18`, `workout-gym-v2`) PASS (24/24), `npm run web:hygiene` PASS.
+- Current failures: CI `e2e` job fails on pre-reset `e2e/visual-regression.spec.ts` (asserts retired W12/W15 screens, pre-M2 `'93/233 XP · 140 to level 4'` copy, and pre-reset Linux PNG baselines); ~29 retired-feature E2E specs remain in `e2e/`.
 - Relevant quarantines: CG-10 (`todos-390-dark` visual golden flake documented in `docs/testing/known-gaps.md`).
-- Blockers: Real-provider installed-PWA qualification (`AI PROVIDER-QUALIFIED`) requires owner-authorized live AI credentials (not claimed from mock qualification); owner-controlled release items (`WP-08`, `WP-10`, `WP-53`, `RELEASED` deployment gate) remain explicitly separate.
-- Exact next action: Commit Wave 4 on `feat/m4-optional-byom-ai-assistant`, apply the 2 PR #332 Codex fixes on `feat/m2-brilliant-duolingo-core`, propagate M2 -> M3 -> M4, push PRs #332–#334 with `@codex review`, and inspect completed CI `e2e` / `e2e-feature` shards.
-- Remaining definition of done: Clean CI (`quality`, `e2e`, `e2e-feature`, `Vercel`, `security/snyk`) and clean live Codex re-reviews across PRs #331–#334, followed by stacked integration (`INTEGRATED`, distinct from `RELEASED`).
+- Blockers: (1) Live GitHub Codex review usage limit reached on PRs #332, #333, and #334 (`2026-12-08T07:56Z–08:20Z`) — mandatory review requirements are NOT waived (Decision #7); (2) Pre-reset `e2e/visual-regression.spec.ts` Linux golden baselines + ~29 obsolete retired-feature E2E specs (touching PR #331 would invalidate its clean Codex pass while quota is exhausted); (3) `AI PROVIDER-QUALIFIED` requires owner-authorized live AI credentials on installed PWA; (4) Owner-controlled release items (`WP-08` privacy wording, `WP-10` GitHub/Vercel settings, `WP-53` support contact, 32 deferred workout diagrams, `RELEASED` production deployment gate).
+- Unblock condition: GitHub Codex code-review quota resets for PRs #332–#334 and owner confirms the CI E2E/visual-regression cleanup & Linux golden regeneration strategy (plus optional live AI credentials if `AI PROVIDER-QUALIFIED` is desired before merge).
+- Resume action after unblock: Retire the ~29 obsolete pre-reset E2E specs and update/regenerate `e2e/visual-regression.spec.ts` Linux baselines if confirmed, request `@codex review` on PRs #332–#334 (and #331 if touched), verify all CI checks green, and merge in stacked order (`#331 -> #332 -> #333 -> #334`).
+- Exact next action: Once GitHub Codex review quota resets and owner confirms the CI E2E/visual-regression baseline strategy, retire obsolete E2E specs & regenerate Linux `ubuntu-24.04` visual goldens (if requested), request `@codex review` on PRs #332–#334, verify all CI checks green, and merge stacked PRs `#331 -> #332 -> #333 -> #334`.
+- Remaining definition of done: Clean Codex re-reviews on PRs #332–#334, green CI `e2e` / `e2e-feature` lanes, stacked merge to `main` (`INTEGRATED`), and separately gated owner release items (`AI PROVIDER-QUALIFIED`, `WP-08`/`WP-10`/`WP-53`, `RELEASED`).
 
 ## Progress
 
@@ -183,6 +185,6 @@ Bring `quantdale/super-habits` to a finished, reliable, enjoyable offline-first 
 
 ## Outcomes & Retrospective
 
-- Status: Blocked (awaiting updated Gate A implementation approval for `Rev 2026-12-08-gate-a-r2`).
-- Summary: Phase A planning and Gate A amendments (7 owner decisions + Amendments A–F) are complete and validated with zero product code modified.
-- Follow-up: Await explicit implementation approval before starting Phase B / OpenSpec Apply.
+- Status: Blocked at `READY FOR REVIEW` (all 4 milestones implemented, locally verified, and open as stacked PRs #331–#334; blocked on live GitHub Codex review quota reset for PRs #332–#334 and CI pre-reset E2E/visual-regression baseline strategy).
+- Summary: M1–M4 implemented and verified (`CORE PWA QUALIFIED` on M3, `AI LOCALLY QUALIFIED` on M4); PR #331 passed live Codex review cleanly; all 20 prior Codex P1/P2 findings across PRs #331–#334 remediated and verified.
+- Follow-up: Resume once GitHub Codex review quota resets and owner confirms CI E2E/visual-regression cleanup strategy; keep `AI PROVIDER-QUALIFIED`, `WP-08`/`WP-10`/`WP-53`, and `RELEASED` explicitly separate.

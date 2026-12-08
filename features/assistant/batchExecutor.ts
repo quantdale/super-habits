@@ -118,7 +118,7 @@ export async function computeTargetStateHash(item: ProposedActionItem): Promise<
       const todos = await listTodos();
       const target = todos.find((t) => t.id === todoId && !t.deleted_at);
       if (!target) return `todo:${todoId}:missing`;
-      return `todo:${target.id}:${target.completed}:${target.updated_at}`;
+      return `todo:${target.id}:${target.completed}:${target.title}:${target.due_date ?? ''}:${target.priority}:${target.updated_at}`;
     }
     case 'log_habit_progress':
     case 'edit_habit_schedule': {
@@ -127,7 +127,7 @@ export async function computeTargetStateHash(item: ProposedActionItem): Promise<
       const habits = await listHabits();
       const target = habits.find((h) => h.id === habitId && !h.deleted_at);
       if (!target) return `habit:${habitId}:missing`;
-      return `habit:${target.id}:${target.updated_at}:${target.target_per_day}`;
+      return `habit:${target.id}:${target.name}:${target.target_per_day}:${target.reminder_time ?? ''}:${target.updated_at}`;
     }
     case 'add_workout_exercises': {
       const routineId = typeof payload.routineId === 'string' ? payload.routineId : '';
