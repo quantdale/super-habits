@@ -246,7 +246,12 @@ test.describe('W10 Calories logging-first surface', () => {
     await goToTab(page, 'calories');
     // The form is inline in Form mode; assert every field's box is free of an
     // overlapping fixed/absolute control (the retired FAB class).
-    const fields = ['#cal-entry-food', '#cal-entry-protein', '#cal-entry-carbs', '#cal-entry-fat'];
+    const fields = [
+      'input[aria-label="Calories entry food"]',
+      'input[aria-label="Calories entry protein"]',
+      'input[aria-label="Calories entry carbs"]',
+      'input[aria-label="Calories entry fat"]',
+    ];
     const boxes = [];
     for (const selector of fields) {
       const field = page.locator(selector);

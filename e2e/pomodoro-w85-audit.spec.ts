@@ -63,7 +63,7 @@ async function expectSingleActionAndNoConfiguration(page: Page) {
   await expect(page.getByText('Start focus', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('tablist', { name: 'Focus timer mode' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Manage presets' })).toHaveCount(0);
-  await expect(page.getByText('Link a todo')).toHaveCount(0);
+  await expect(page.getByText('Link a task or habit')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'History', exact: true })).toHaveCount(0);
 }
 

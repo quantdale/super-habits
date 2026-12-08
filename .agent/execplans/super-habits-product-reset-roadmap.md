@@ -113,16 +113,16 @@ Bring `quantdale/super-habits` to a finished, reliable, enjoyable offline-first 
 
 ## Current Checkpoint
 
-- Current milestone: Milestone M3 (`simple-linked-actions-and-pwa-qualification`) implemented and independently verified as `CORE PWA QUALIFIED` on branch `feat/m3-linked-actions-and-pwa-qualification` (all 5 canonical Linked Actions triggers emitted, minute-based focus crediting, undo/delete reconciliation, `RA-HAB-03` zero-event guard + 30-day pruning, cross-module refresh bus, plain-language `ContextualLinkCard`, `WP-06` export self-validation, `WP-09` crash-escape export/reload boundaries, `WP-11` storage persistence UI, `WP-33` PWA manifest/SW hardening + `app/+html.tsx`, `WP-38` `vercel.json` security headers + report-only CSP, `WP-40` west-travel date allowance, and 11/44 WebP visual assets verified); committing M3 and starting Milestone M4 (`optional-byom-ai-assistant`) on `feat/m4-optional-byom-ai-assistant`.
-- Completed: Phase A planning + Gate A approval (`Rev 2026-12-08-gate-a-r2`); Milestone M1 committed (`9c22b623`); Milestone M2 committed (`107c046d`); Milestone M3 (`CORE PWA QUALIFIED` verified on pinned Node `v22.23.2`).
-- In progress: Committing M3 on `feat/m3-linked-actions-and-pwa-qualification` and branching `feat/m4-optional-byom-ai-assistant` for Milestone M4.
-- Important modified files: `app/+html.tsx`, `app/_layout.tsx`, `core/linked-actions/`, `core/notifications/sectionRefreshBus.ts`, `core/portable/portableExport.ts`, `core/providers/AppProviders.tsx`, `core/ui/SectionErrorBoundary.tsx`, `features/calories/`, `features/habits/`, `features/overview/`, `features/pomodoro/`, `features/settings/`, `features/todos/`, `features/workout/`, `public/manifest.json`, `public/sw.js`, `public/media/exercises/builtin_barbell_bench_press.webp`, `assets/asset-manifest.json`, `vercel.json`, `tests/integration/m3LinkedActionsIntegrity.test.ts`, `e2e/workout-gym-v2.spec.ts`, `openspec/changes/simple-linked-actions-and-pwa-qualification/tasks.md`.
-- Last successful validation: 2026-12-08 on `feat/m3-linked-actions-and-pwa-qualification` with pinned Node `v22.23.2` — `npm run qa:fast` PASS (182 unit files / 3,392 tests, 0 typecheck errors, 0 lint warnings, 5/5 guards OK), `npm run test:integration` PASS (155 passed, 1 skipped cloud-only, 0 failed / 971 tests), `npm run validate:themes` PASS (266/266), `npm run brand:inventory` PASS, `npm run openspec:validate` PASS (95/95), hermetic `npm run build:e2e` PASS (0 Supabase hosts), Playwright E2E (`local-only-mode`, `navigation-history`, `portable-roundtrip`, `settings-v2-p18`, `workout-gym-v2`) PASS (23/23), `npm run web:hygiene` PASS.
-- Current failures: None.
+- Current milestone: Phase 2 of post-report owner-authorized continuation — M2 E2E modernization, visual regression baseline inspection, and bounded exercise-diagram backfill on `feat/m2-brilliant-duolingo-core` (PR #332).
+- Completed: Phase 1 M1 E2E modernization committed & pushed on `feat/m1-product-reset-alignment` (`5862cd55`: 32 retired specs removed, `SettingsSectionHeading` AA contrast fixed, 84/84 feature E2E + 13/13 PWA E2E + repaired journeys + `qa:fast` 181/181 unit files / 3,385 tests PASS) and merged into `feat/m2-brilliant-duolingo-core`.
+- In progress: Delegating M2 E2E repairs + `e2e/m2-core-experience.spec.ts` + controlled `image-generator` batches for remaining deferred exercise diagrams (`<= 60` cumulative attempts) to context-isolated subagents.
+- Important modified files: `docs/testing/known-gaps.md`, `docs/testing/product-reset-test-disposition.md`, `features/settings/SettingsSharedUi.tsx`, `e2e/`, `assets/asset-manifest.json`, `public/media/exercises/`, `features/workout/exerciseMedia.constants.ts`.
+- Last successful validation: 2026-12-08 on `feat/m1-product-reset-alignment` (`5862cd55`, pinned Node `v22.23.2`) — `npm run qa:fast` PASS (181/181 unit files, 3,385/3,385 tests, 5/5 guards), 84/84 feature E2E PASS, 13/13 PWA E2E PASS, `npm run web:hygiene` PASS.
+- Current failures: M2 E2E specs (`Nutrition` rename, `NumberStepperField`, Focus Option A, OpenGym Workout) and Linux `ubuntu-24.04` visual-regression goldens pending Phase 2 updates.
 - Relevant quarantines: CG-10 (`todos-390-dark` visual golden flake documented in `docs/testing/known-gaps.md`).
-- Blockers: None for M4. Remaining 33/36 exercise diagrams are tracked in `assets/asset-manifest.json` for sequential backfill before M5 (`gemini-3.1-flash-image` capacity recovered).
-- Exact next action: Commit M3 on `feat/m3-linked-actions-and-pwa-qualification`, branch `feat/m4-optional-byom-ai-assistant`, and execute Milestone M4 (`optional-byom-ai-assistant`) starting with Migration 29, optional conversation backup, and BYOM profile/credential storage.
-- Remaining definition of done: Complete and verify M4 (`AI LOCALLY QUALIFIED` + installed-PWA `AI PROVIDER-QUALIFIED` when authorized credentials are available), backfill remaining 33 exercise diagrams within the 60-generation ceiling, and complete M5 (`READY FOR REVIEW` / `INTEGRATED`).
+- Blockers: External GitHub Codex review quota exhaustion on PRs #332–#334 (mandatory reviews NOT waived; check once after all CI checks are green across #331–#334).
+- Exact next action: Complete Phase 2 on `feat/m2-brilliant-duolingo-core` (repaired M2 E2E + `e2e/m2-core-experience.spec.ts` + visually inspected `ubuntu-24.04` golden PNGs + bounded exercise-diagram backfill `<= 60` attempts), then proceed in stacked order to Phase 3 (PR #333), Phase 4 (PR #334 AI `batchExecutor.ts` safety remediation + independent adversarial verification), and Phase 5 (full CI + Codex check).
+- Remaining definition of done: 100% green CI (`quality`, `e2e`, `e2e-feature 1/4..4/4`, `Vercel`, `security/snyk`) across PRs #331–#334; confirmed AI execution-safety remediation & independent adversarial verification on M4; visual asset completion or honest bounded reconciliation `<= 60` attempts; live exact-head Codex reviews on PRs #331–#334; stacked merge (`#331 -> #332 -> #333 -> #334`) into `main` (`INTEGRATED`); separately gated owner release items (`AI PROVIDER-QUALIFIED`, `WP-08`/`WP-10`/`WP-53`, `RELEASED`).
 
 ## Progress
 
@@ -130,8 +130,8 @@ Bring `quantdale/super-habits` to a finished, reliable, enjoyable offline-first 
 - [x] Phase A Gate A amendments (`Rev 2026-12-08-gate-a-r2`): 7 owner decisions + Amendments A–F incorporated and validated (2026-12-08)
 - [x] Gate A updated approval for Phase B implementation (2026-12-08)
 - [x] Milestone M1: `product-reset-alignment-and-retirement` applied and verified (2026-12-08)
-- [x] Milestone M2: `brilliant-duolingo-core-experience` applied, verified, and live visual QA passed (2026-12-08)
-- [x] Milestone M3: `simple-linked-actions-and-pwa-qualification` applied and independently verified as `CORE PWA QUALIFIED` (2026-12-08)
+- [x] Milestone M2: `brilliant-duolingo-core-experience` applied, verified, and live visual QA passed (10/44 WebP assets generated; 34 exercise diagrams deferred on upstream 503 with zero-404 fallback for pre-M5 backfill) (2026-12-08)
+- [ ] Milestone M3: `simple-linked-actions-and-pwa-qualification` applied and independently verified as `CORE PWA QUALIFIED`
 - [ ] Milestone M4: `optional-byom-ai-assistant` applied and verified (`AI LOCALLY QUALIFIED` + installed-PWA `AI PROVIDER-QUALIFIED` when authorized)
 - [ ] Milestone M5: Exact-head qualification, doc/spec sync, scoped PRs, live Codex review check & remediation, and authorized merge (`INTEGRATED`)
 
@@ -161,7 +161,6 @@ Bring `quantdale/super-habits` to a finished, reliable, enjoyable offline-first 
 - 2026-12-08 — `Rev 2026-12-08-gate-a-r2` final planning verification (pinned Node `v22.23.2`) — PASS — `npm run openspec:validate` 95/95 passed; `npm run agent:plan:validate` & `agent:plan:validate:all` PASS (`[BLOCKED]`); `git diff --stat` empty; `git status --porcelain=v1 --untracked-files=all` lists exactly 21 untracked planning files (1 ExecPlan + 4 OpenSpec changes) and 0 product/test/schema/dependency/config/CI changes.
 - 2026-12-08 — Milestone M1 (`feat/m1-product-reset-alignment`, pinned Node `v22.23.2`) — PASS — `npm run qa:fast` PASS (181 unit files / 3,385 tests, 0 typecheck errors, 0 lint warnings, 5/5 guards OK), `npm run test:integration` PASS (154 integration files green), `npm run validate:themes` PASS (266/266), `npm run brand:inventory` PASS, `npm run openspec:validate` PASS (95/95), hermetic `npm run build:e2e` PASS (0 Supabase hosts), targeted Playwright E2E (`local-only-mode`, `navigation-history`, `settings-v2-p18`) PASS (15/15), `npm run web:hygiene` PASS.
 - 2026-12-08 — Milestone M2 (`feat/m2-brilliant-duolingo-core`, pinned Node `v22.23.2`) — PASS — `npm run qa:fast` PASS (182 unit files / 3,392 tests, 0 typecheck errors, 0 lint warnings, 5/5 guards OK), `npm run test:integration` PASS (154 passed / 0 failed, 967 tests), `npm run validate:themes` PASS (266/266), `npm run brand:inventory` PASS, `npm run openspec:validate` PASS (95/95), hermetic `npm run build:e2e` PASS (0 Supabase hosts), targeted Playwright E2E (`local-only-mode`, `navigation-history`, `workout-gym-v2`) PASS (15/15), live 1280x800 & 390x844 visual QA inspected, `npm run web:hygiene` PASS.
-- 2026-12-08 — Milestone M3 (`feat/m3-linked-actions-and-pwa-qualification`, pinned Node `v22.23.2`) — **CORE PWA QUALIFIED** — `npm run qa:fast` PASS (182 unit files / 3,392 tests, 0 typecheck errors, 0 lint warnings, 5/5 guards OK), `npm run test:integration` PASS (155 passed, 1 skipped cloud-only, 0 failed / 971 tests), `npm run validate:themes` PASS (266/266), `npm run brand:inventory` PASS, `npm run openspec:validate` PASS (95/95), hermetic `npm run build:e2e` PASS (0 Supabase hosts), Playwright E2E (`local-only-mode`, `navigation-history`, `portable-roundtrip`, `settings-v2-p18`, `workout-gym-v2`) PASS (23/23), `npm run web:hygiene` PASS.
 
 ## Changed Files / Areas
 
@@ -174,13 +173,14 @@ Bring `quantdale/super-habits` to a finished, reliable, enjoyable offline-first 
 
 ## Recovery / Resume Instructions
 
-1. Read `AGENTS.md`, `.agent/PLANS.md`, and this file (`.agent/execplans/super-habits-product-reset-roadmap.md`).
+1. Read `AGENTS.md`, `.agent/PLANS.md`, `.cursor/rules/superhabits-rules.mdc`, and this file (`.agent/execplans/super-habits-product-reset-roadmap.md`).
 2. Prepend pinned Node `v22.23.2` (`D:/Documents/tryPython/_AgentArtifacts/superhabits/sessions/20261114-pi-repository-remediation/toolchain/node-v22.23.2-win-x64/`) to `PATH`.
 3. Run `git status --porcelain=v1 --untracked-files=all`, `git diff --stat`, and `npm run agent:resume -- --plan .agent/execplans/super-habits-product-reset-roadmap.md`.
-4. Do NOT begin Phase B or run OpenSpec Apply until explicit owner approval of `Rev 2026-12-08-gate-a-r2` is received. Once approved, flip Status to `ACTIVE` and apply M1 -> M2 -> M3 -> M4 -> M5 in dependency order.
+4. Operate strictly orchestrator-first: delegate substantial E2E repairs, visual baseline inspection, controlled `image-generator` batches, AI `batchExecutor.ts` safety remediation, and independent verification to context-isolated subagents with bounded contracts.
+5. Resume from `Exact next action` on `feat/m1-product-reset-alignment` (do NOT discard the 48 staged deletions, 19 modified files, or `docs/testing/product-reset-test-disposition.md`); preserve the M1–M4 validation ledger from `feat/m4-optional-byom-ai-assistant:.agent/execplans/super-habits-product-reset-roadmap.md` when merging forward `M1 -> M2 -> M3 -> M4`.
 
 ## Outcomes & Retrospective
 
-- Status: Blocked (awaiting updated Gate A implementation approval for `Rev 2026-12-08-gate-a-r2`).
-- Summary: Phase A planning and Gate A amendments (7 owner decisions + Amendments A–F) are complete and validated with zero product code modified.
-- Follow-up: Await explicit implementation approval before starting Phase B / OpenSpec Apply.
+- Status: Active — Phase 1 safe checkpoint recorded for fresh-session rotation after 6 context compactions.
+- Summary: M1–M4 are implemented and open as stacked PRs `#331 -> #332 -> #333 -> #334` (`quality`, `Vercel`, `security/snyk` PASS; `CORE PWA QUALIFIED` on M3; `AI LOCALLY QUALIFIED` on M4). Phase 1 M1 E2E modernization is underway with 32 retired specs removed, `docs/testing/known-gaps.md` parity restored, `docs/testing/product-reset-test-disposition.md` created, and all repaired M1 journeys passing.
+- Follow-up: Rotate to a fresh session to finish Phase 1 (10 remaining M1 feature E2E failures + `qa:fast` + push PR #331) and execute Phases 2–5 using bounded subagent delegation.

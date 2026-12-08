@@ -1,5 +1,4 @@
 import { test, expect, type Page } from './fixtures';
-import { clearDatabase } from './helpers/db';
 import { goToTab } from './helpers/navigation';
 
 /**
@@ -44,43 +43,6 @@ test.describe('Unsaved draft guard: To Do quick add', () => {
     await input.fill('Typed then cleared');
     await expect.poll(() => unloadIsGuarded(page)).toBe(true);
     await input.fill('');
-    await expect.poll(() => unloadIsGuarded(page)).toBe(false);
-  });
-});
-
-test.describe('Unsaved draft guard: Daily plan', () => {
-  test.beforeEach(async ({ page }) => {
-    await goToTab(page, 'overview');
-    await clearDatabase(page);
-    await goToTab(page, 'overview');
-    await page.getByRole('button', { name: 'Plan today', exact: true }).click();
-  });
-
-  test('a typed intention guards refresh until the plan is saved', async ({ page }) => {
-    const intention = page.getByPlaceholder('What is the one thing that matters most today?');
-    await expect(intention).toBeVisible({ timeout: 20_000 });
-    expect(await unloadIsGuarded(page)).toBe(false);
-
-    await intention.fill('Ship the unsaved-draft guard');
-    await expect.poll(() => unloadIsGuarded(page)).toBe(true);
-
-    await page.getByRole('button', { name: 'Save Plan', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Save Plan', exact: true })).toBeEnabled();
-    await expect(intention).toHaveValue('Ship the unsaved-draft guard');
-    await expect.poll(() => unloadIsGuarded(page)).toBe(false);
-
-    // Editing the saved intention is unsaved again; restoring it is clean.
-    await intention.fill('Ship the unsaved-draft guard!');
-    await expect.poll(() => unloadIsGuarded(page)).toBe(true);
-    await intention.fill('Ship the unsaved-draft guard');
-    await expect.poll(() => unloadIsGuarded(page)).toBe(false);
-  });
-
-  test('clearing the typed intention removes the guard', async ({ page }) => {
-    const intention = page.getByPlaceholder('What is the one thing that matters most today?');
-    await intention.fill('Typed then cleared');
-    await expect.poll(() => unloadIsGuarded(page)).toBe(true);
-    await intention.fill('');
     await expect.poll(() => unloadIsGuarded(page)).toBe(false);
   });
 });

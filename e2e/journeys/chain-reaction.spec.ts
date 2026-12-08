@@ -72,9 +72,10 @@ async function toggleTodo(page: Page, title: string): Promise<void> {
                 ?.getAttribute('aria-checked') ?? null,
             title,
           );
-        // Completing a pending todo moves it into the collapsed completed
-        // section, so its checkbox can disappear when the refresh commits.
-        return current === expected || (expected === 'true' && current === null);
+        // Completing a pending todo moves it to Completed, and uncompleting a
+        // todo on the Completed tab moves it back to All, so its checkbox leaves
+        // the current list when the refresh commits.
+        return current === expected || current === null;
       },
       { timeout: 15_000 },
     )
@@ -93,7 +94,10 @@ async function ensureCompletedShown(page: Page): Promise<void> {
     });
   if ((await show.count()) > 0) {
     await show.click({ force: true });
-    await expect(page.getByText(/^Hide completed/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Completed', exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
   }
 }
 
@@ -207,6 +211,7 @@ defineJourney({
         await toggleTodo(page, SOURCE); // untick -> pending
         await expectQueueCounts(page, 1, 1);
 
+        await page.getByRole('button', { name: 'All', exact: true }).click();
         await toggleTodo(page, SOURCE); // tick again -> engine re-fires
         await expectQueueCounts(page, 0, 2);
 
@@ -247,6 +252,7 @@ defineJourney({
         await toggleTodo(page, SOURCE); // untick -> pending
         await expectQueueCounts(page, 1, 0);
 
+        await page.getByRole('button', { name: 'All', exact: true }).click();
         await toggleTodo(page, SOURCE); // tick again -> rule still active, target gone
         await expectQueueCounts(page, 0, 1);
 

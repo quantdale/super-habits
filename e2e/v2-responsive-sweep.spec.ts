@@ -1,8 +1,8 @@
 import { expect, test, type Page } from './fixtures';
-import { planningHubTab, sectionTab, TAB_LABELS } from './helpers/navigation';
+import { sectionTab, TAB_LABELS } from './helpers/navigation';
 import { seedFixture } from './helpers/seed';
 import { clearDatabase } from './helpers/db';
-import { openCommandScreen, openSettingsScreen } from './helpers/commandObservation';
+import { openSettingsScreen } from './helpers/commandObservation';
 import { layout } from '@/core/theme/designTokens';
 
 /**
@@ -436,27 +436,11 @@ async function prepare(page: Page, theme: 'light' | 'dark' = 'light'): Promise<v
   if (theme !== 'light') await setTheme(page, theme);
 }
 
-type Overlay = 'settings' | 'command' | 'hub' | 'weekly-review' | 'health';
+type Overlay = 'settings' | 'quick-capture';
 
-/**
- * Open one overlay *through existing UI only* and return the selector that
- * scopes its measurement. Every path below is a shipped product path: Settings
- * via the header button, Command Center via Add -> Describe it, Planning Hub via
- * Today's "Plan today", Weekly Review via the hub's Progress view, and Health
- * via the documented `#health` deep link (it has no rail destination in the
- * six-tab model).
- */
-/**
- * Scopes are named, not generic: `[role="dialog"]` alone can match whichever
- * modal happens to be mounted (the quick-capture sheet lingers a few hundred ms
- * after closing), so each overlay returns the selector of ITS OWN dialog, which
- * `waitForSettledGeometry` then requires to exist and hold still.
- */
 const DIALOG_SCOPE = {
   settings: '[role="dialog"][aria-label="Settings"]',
-  command: '[role="dialog"][aria-label="Command center"]',
-  hub: '[role="dialog"][aria-label="Plan"]',
-  'weekly-review': '[role="dialog"][aria-label="Weekly Review"]',
+  'quick-capture': '[role="dialog"][aria-label="Add"]',
 } as const;
 
 async function openOverlay(page: Page, overlay: Overlay): Promise<string> {
@@ -468,89 +452,25 @@ async function openOverlay(page: Page, overlay: Overlay): Promise<string> {
       await waitForSettledGeometry(page, DIALOG_SCOPE.settings);
       return DIALOG_SCOPE.settings;
     }
-    case 'command': {
+    case 'quick-capture': {
       await showSection(page, TAB_LABELS.overview);
-      await openCommandScreen(page);
-      await expect(page.getByText('Command center', { exact: true })).toBeVisible({
-        timeout: 20_000,
-      });
-      await waitForSettledGeometry(page, DIALOG_SCOPE.command);
-      return DIALOG_SCOPE.command;
-    }
-    case 'hub': {
-      await showSection(page, TAB_LABELS.overview);
-      await page.getByRole('button', { name: 'Plan today' }).click();
-      await expect(planningHubTab(page, 'Projects')).toBeVisible({ timeout: 20_000 });
-      await waitForSettledGeometry(page, DIALOG_SCOPE.hub);
-      return DIALOG_SCOPE.hub;
-    }
-    case 'weekly-review': {
-      await showSection(page, TAB_LABELS.overview);
-      await page.getByRole('button', { name: 'Plan today' }).click();
-      await expect(planningHubTab(page, 'Progress')).toBeVisible({ timeout: 20_000 });
-      await planningHubTab(page, 'Progress').click();
-      await page
-        .getByRole('dialog', { name: 'Plan' })
-        .getByRole('button', { name: 'Open weekly review' })
-        .click();
-      await expect(
-        page.getByRole('dialog', { name: 'Weekly Review' }).getByText(/^Step 1 of 5/),
-      ).toBeVisible({ timeout: 20_000 });
-      await waitForSettledGeometry(page, DIALOG_SCOPE['weekly-review']);
-      return DIALOG_SCOPE['weekly-review'];
-    }
-    case 'health': {
-      await page.goto('/#health', { waitUntil: 'domcontentloaded' });
-      // The Health section has no rail destination (six-tab model), so its
-      // panel is the only oracle: it must EXIST and be active. A missing panel
-      // once satisfied a `undefined !== 'true'` poll, let the settle check
-      // accept two `missing` samples, and let `measure` fall back to
-      // `document.body` — a clean report for the loading shell. Both the poll
-      // and the settle helper now require existence plus an active panel.
-      await expect
-        .poll(
-          () =>
-            page.evaluate(() => {
-              const panel = document.querySelector('#sh-section-panel-health');
-              if (!panel) return 'absent';
-              if (panel.getAttribute('aria-hidden') === 'true') return 'inactive';
-              const box = panel.getBoundingClientRect();
-              if (box.width === 0 || box.height === 0) return 'collapsed';
-              return 'active';
-            }),
-          {
-            timeout: 30_000,
-            intervals: [150, 250, 400],
-            message: 'the Health section panel must exist and be active',
-          },
-        )
-        .toBe('active');
-      await waitForSettledGeometry(page, panelScope('health'), { requireActive: true });
-      return panelScope('health');
+      await page.getByRole('button', { name: 'Quick capture', exact: true }).click();
+      await expect(page.getByRole('dialog', { name: 'Add' })).toBeVisible({ timeout: 20_000 });
+      await waitForSettledGeometry(page, DIALOG_SCOPE['quick-capture']);
+      return DIALOG_SCOPE['quick-capture'];
     }
   }
 }
 
-/** Close an overlay the way a user would (the deep link is not a modal). */
-async function dismissOverlay(page: Page, overlay: Overlay): Promise<void> {
-  if (overlay === 'health') {
-    // Deep-linked section, not a modal: return to the shell's normal entry.
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await expect(sectionTab(page, TAB_LABELS.overview)).toBeVisible({ timeout: 30_000 });
-    return;
-  }
+/** Close an overlay the way a user would. */
+async function dismissOverlay(page: Page, _overlay: Overlay): Promise<void> {
   await closeOverlay(page);
 }
 
 const OVERLAYS: { overlay: Overlay; surface: string }[] = [
   { overlay: 'settings', surface: 'settings' },
-  { overlay: 'command', surface: 'command' },
-  { overlay: 'hub', surface: 'hub-today' },
-  { overlay: 'weekly-review', surface: 'weekly-review' },
-  { overlay: 'health', surface: 'health' },
+  { overlay: 'quick-capture', surface: 'quick-capture' },
 ];
-
-const HUB_VIEWS = ['Today', 'Projects', 'Goals', 'Progress', 'Timeline'] as const;
 
 /** Assert one measurement against the overflow contract. */
 function expectNoOverflow(result: Measurement, label: string): void {
@@ -752,27 +672,11 @@ async function collectSub44Inventory(page: Page): Promise<Inventory> {
       await waitForSettledGeometry(page, panelScope(section.key));
       await audit(section.key, panelScope(section.key));
     }
-    // The two shell-level overlays at every phone width.
-    for (const overlay of ['settings', 'command'] as const) {
+    // The active shell-level overlays at every phone width.
+    for (const overlay of ['settings', 'quick-capture'] as const) {
       await audit(overlay, await openOverlay(page, overlay));
       await dismissOverlay(page, overlay);
     }
-  }
-
-  // The longest UI paths run once, at the tightest width.
-  await page.setViewportSize({ width: 360, height: 844 });
-  await audit('health', await openOverlay(page, 'health'));
-  await dismissOverlay(page, 'health');
-  await audit('weekly-review', await openOverlay(page, 'weekly-review'));
-  await dismissOverlay(page, 'weekly-review');
-
-  await showSection(page, TAB_LABELS.overview);
-  await page.getByRole('button', { name: 'Plan today' }).click();
-  await expect(planningHubTab(page, 'Projects')).toBeVisible({ timeout: 20_000 });
-  for (const view of HUB_VIEWS) {
-    await planningHubTab(page, view).click();
-    await waitForSettledGeometry(page, DIALOG_SCOPE.hub);
-    await audit(`hub-${view.toLowerCase()}`, DIALOG_SCOPE.hub);
   }
 
   return inventory;
@@ -822,18 +726,6 @@ test.describe('V2 responsive sweep', () => {
         expectNoOverflow(await measure(page, scope), `light ${width} ${entry.surface}`);
         await dismissOverlay(page, entry.overlay);
       }
-    }
-
-    // Each hub view renders a different body; sweep all five at 360 (the
-    // tightest phone) so a view-specific row cannot hide behind Today's.
-    await page.setViewportSize({ width: 360, height: 844 });
-    await showSection(page, TAB_LABELS.overview);
-    await page.getByRole('button', { name: 'Plan today' }).click();
-    await expect(planningHubTab(page, 'Projects')).toBeVisible({ timeout: 20_000 });
-    for (const view of HUB_VIEWS) {
-      await planningHubTab(page, view).click();
-      await waitForSettledGeometry(page, DIALOG_SCOPE.hub);
-      expectNoOverflow(await measure(page, DIALOG_SCOPE.hub), `hub ${view}`);
     }
   });
 
@@ -905,60 +797,6 @@ test.describe('V2 responsive sweep', () => {
     }
 
     expect(offenders, 'every Focus (pomodoro) control reaches a 44x44 CSS px hit area').toEqual([]);
-  });
-
-  // CG-12 slice 2, Command Center: the same predicate, thresholds and helpers
-  // as the gated case above, auditing ONLY the command overlay scope. The
-  // overlay is opened through the shipped Add -> Describe it path, the example
-  // chips are `features/command/CommandInputCard.tsx`'s feature-local
-  // `ChipButton` (a plain `Pressable`, so its own DOM box is the hit area), and
-  // the history chips reuse the same control: one history entry is seeded so
-  // both accessible names ("Use example:" and "Reuse recent command:") are
-  // measured. Zero sub-44 entries at 360/375/390 in light and dark.
-  test('the Command Center overlay reaches a 44px CSS hit area at phone widths', async ({
-    page,
-  }) => {
-    test.setTimeout(300_000);
-    await prepare(page);
-    // AsyncStorage is localStorage on the web build, so seeding one recent
-    // command exercises the shared `ChipButton` under both of its accessible
-    // names instead of only the empty-history example chips.
-    await page.evaluate(() =>
-      window.localStorage.setItem(
-        'superhabits.command.history',
-        JSON.stringify([{ rawText: 'complete Buy groceries', at: '2026-10-13T11:30:00.000Z' }]),
-      ),
-    );
-
-    const undersized: string[] = [];
-    for (const theme of ['light', 'dark'] as const) {
-      await setTheme(page, theme);
-      for (const width of PHONE_WIDTHS) {
-        await page.setViewportSize({ width, height: 844 });
-        const scope = await openOverlay(page, 'command');
-        const result = await measure(page, scope);
-        // Non-vacuity: the sub-44 controls the sweep reported here are the
-        // chips, so both chip rows must really be rendered and measured — a
-        // scope that landed on the shell would report zero offenders for
-        // nothing.
-        await expect(
-          page.getByRole('button', { name: /^Use example: / }),
-          `${theme} ${width}: the example chips are rendered and measured`,
-        ).not.toHaveCount(0);
-        await expect(
-          page.getByRole('button', { name: /^Reuse recent command: / }),
-          `${theme} ${width}: the history chips are rendered and measured`,
-        ).not.toHaveCount(0);
-        for (const target of result.undersizedTargets) {
-          undersized.push(
-            `${theme} ${width} › "${target.name}" measured ${target.width}x${target.height} px`,
-          );
-        }
-        await dismissOverlay(page, 'command');
-      }
-    }
-
-    expect(undersized, 'every Command Center control reaches a 44x44 CSS px hit area').toEqual([]);
   });
 
   test('wide viewports cap and centre the content column and swap the nav shell', async ({
