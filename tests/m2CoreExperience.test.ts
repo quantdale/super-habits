@@ -142,6 +142,27 @@ describe('M2 Core Experience unit contracts', () => {
       expect(expiredRunningPlan.kind).toBe('complete-unlogged');
     });
 
+    it('preserves metadata, exact duration timestamps, and XP award on PomodoroScreen mount-recovery', () => {
+      const screenSource = fs.readFileSync(
+        path.join(process.cwd(), 'features', 'pomodoro', 'PomodoroScreen.tsx'),
+        'utf8',
+      );
+      const branchStart = screenSource.indexOf("plan.kind === 'complete-unlogged'");
+      expect(branchStart).toBeGreaterThan(-1);
+      const branch = screenSource.slice(branchStart, branchStart + 1400);
+      expect(branch).toContain('Date.parse(intent.startedAtIso) + intent.totalSeconds * 1000');
+      expect(branch).toContain('linkedTodoId: intent.linkedTodoId');
+      expect(branch).toContain('linkedHabitId: intent.linkedHabitId');
+      expect(branch).toContain('persistCompletedFocusSession(');
+
+      const helperStart = screenSource.indexOf('const persistCompletedFocusSession = useCallback');
+      expect(helperStart).toBeGreaterThan(-1);
+      const helper = screenSource.slice(helperStart, helperStart + 1400);
+      expect(helper).toContain("claimAction('focus')");
+      expect(helper).toContain('recordCompletedPomodoroSession(');
+      expect(helper).toContain("recordAction('focus', result.id)");
+    });
+
     it('preserves yesterday streak with today grace until end of today (RA-FOC-05)', () => {
       expect(
         computePomodoroStreakFromHeatmapDays([

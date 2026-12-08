@@ -393,6 +393,40 @@ describe('planActiveTimerReconcile', () => {
     // Legacy intents persisted without the marker keep running-deadline logic.
     expect(planActiveTimerReconcile({ ...intent }, false, endMs).kind).toBe('complete-unlogged');
   });
+
+  it('never auto-completes a state=paused intent even when pausedRemainingSeconds is null', () => {
+    const pausedWithoutRem: ActiveTimerIntent = {
+      ...intent,
+      state: 'paused',
+      pausedRemainingSeconds: null,
+      runningDeadlineIso: null,
+    };
+    expect(planActiveTimerReconcile(pausedWithoutRem, false, endMs + 86_400_000)).toEqual({
+      kind: 'interrupted',
+      notificationId: 'notif-1',
+    });
+  });
+
+  it('rejects malformed non-null runningDeadlineIso instead of falling back to startedAt + totalSeconds', () => {
+    const malformed: ActiveTimerIntent = {
+      ...intent,
+      state: 'running',
+      runningDeadlineIso: 'not-a-date',
+    };
+    expect(planActiveTimerReconcile(malformed, false, endMs + 86_400_000)).toEqual({
+      kind: 'interrupted',
+      notificationId: 'notif-1',
+    });
+  });
+
+  it('still completes legacy running intents when runningDeadlineIso is null or omitted', () => {
+    expect(
+      planActiveTimerReconcile({ ...intent, runningDeadlineIso: null }, false, endMs).kind,
+    ).toBe('complete-unlogged');
+    expect(
+      planActiveTimerReconcile({ ...intent, runningDeadlineIso: undefined }, false, endMs).kind,
+    ).toBe('complete-unlogged');
+  });
 });
 
 // ---------------------------------------------------------------------------
