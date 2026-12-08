@@ -87,7 +87,7 @@ export function SettingsWorkoutSection() {
     setError(null);
     setSavedNote(null);
     try {
-      const current = workoutPreferences ?? (await getWorkoutPreferences());
+      const current = await getWorkoutPreferences();
       const next: WorkoutPreferences = { ...current, trainingWeightUnit: nextUnit };
       await saveWorkoutPreferences(next);
       setWorkoutPreferences(next);

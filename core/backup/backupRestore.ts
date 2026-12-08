@@ -433,7 +433,9 @@ async function fetchPublishedGenerationRows(ownerUserId: string): Promise<{
   // Adapt its verified content to the common row/graph/import pipeline; legacy
   // manifests continue using their original checksums, unchanged.
   const generationEntities = BACKUP_ENTITIES.filter((entity) => entity in parsedManifest.entities);
-  const includesRewards = parsedManifest.scopeVersion === BACKUP_SNAPSHOT_SCOPE_VERSION;
+  const includesRewards =
+    parsedManifest.scopeVersion === 10 ||
+    parsedManifest.scopeVersion === BACKUP_SNAPSHOT_SCOPE_VERSION;
   // Adapt the feature rows to the existing mutable-scope pipeline. Reward
   // chunks have already been checksummed against the immutable manifest.
   const featureScope = includesRewards ? BACKUP_SCOPE_VERSION : parsedManifest.scopeVersion;

@@ -170,6 +170,7 @@ export function WorkoutHistoryDetailModal({
                 await getExerciseAllTimePersonalRecords({
                   catalogExerciseId: ex.catalog_exercise_id ?? null,
                   exerciseName: ex.exercise_name,
+                  weightUnit,
                 }),
               ] as const,
           ),
@@ -181,7 +182,7 @@ export function WorkoutHistoryDetailModal({
     } finally {
       if (isCurrent()) setLoading(false);
     }
-  }, [begin, logId]);
+  }, [begin, logId, weightUnit]);
 
   useEffect(() => {
     if (!visible || !logId) return;

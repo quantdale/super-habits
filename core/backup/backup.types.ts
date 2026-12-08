@@ -68,10 +68,14 @@ export const BACKUP_ENTITIES = [
 export type BackupEntity = (typeof BACKUP_ENTITIES)[number];
 
 /**
- * Scope 10 is the portable and immutable cloud snapshot scope. Scope 9
- * remains the mutable cloud manifest and backfill contract.
+ * Scope 11 is the portable and immutable cloud snapshot scope (adds Migration 28
+ * `habits.unit` and `pomodoro_sessions.linked_habit_id`/`linked_habit_name`
+ * alongside the 4 reward tables). Historical Scope 10 (pre-M2 rewards snapshot)
+ * and Scope 9 (mutable cloud manifest and backfill contract) remain frozen to
+ * their pre-M2 column sets so existing portable files and cloud snapshots keep
+ * byte-identical canonical checksums.
  */
-export const BACKUP_SNAPSHOT_SCOPE_VERSION = 10;
+export const BACKUP_SNAPSHOT_SCOPE_VERSION = 11;
 
 export const BACKUP_REWARD_COLUMNS = {
   gamification_events: ['id', 'event_kind', 'source_key', 'date_key', 'xp', 'created_at'],
@@ -886,6 +890,42 @@ export const BACKUP_SCOPE_V8_ENTITY_COLUMNS: Partial<Record<BackupEntity, readon
   todos: [...BACKUP_SCOPE_V7_ENTITY_COLUMNS.todos!, 'recurrence_date_key', 'recurrence_touched'],
 };
 
+/**
+ * Frozen Scope 9 & 10 pre-M2 column overrides: before Migration 28 added
+ * `habits.unit` and `pomodoro_sessions.linked_habit_id`/`linked_habit_name`.
+ * Preserves canonical checksum stability for all pre-M2 Scope 2–10 backups.
+ */
+export const BACKUP_SCOPE_V9_ENTITY_COLUMNS: Partial<Record<BackupEntity, readonly string[]>> = {
+  habits: [
+    'id',
+    'name',
+    'target_per_day',
+    'reminder_time',
+    'category',
+    'icon',
+    'color',
+    'rule_history',
+    'created_at',
+    'updated_at',
+    'deleted_at',
+    'project_id',
+    'goal_id',
+    'status',
+    'lifecycle_history',
+  ],
+  pomodoro_sessions: [
+    'id',
+    'started_at',
+    'ended_at',
+    'duration_seconds',
+    'session_type',
+    'created_at',
+    'linked_todo_id',
+    'linked_todo_title',
+    'note',
+  ],
+};
+
 /** Scope immediately before the deep-expansion metadata columns. */
 export const KNOWN_HISTORICAL_BACKUP_SCOPE_V6_ENTITY_SET = [
   ...KNOWN_HISTORICAL_BACKUP_SCOPE_V7_ENTITY_SET,
@@ -988,11 +1028,18 @@ export function resolveBackupScope(input: {
 export function backupEntityColumnsForScope(
   scope: number,
 ): Record<BackupEntity, readonly string[]> {
-  if (scope >= BACKUP_SCOPE_VERSION) {
+  if (scope >= BACKUP_SNAPSHOT_SCOPE_VERSION) {
     return BACKUP_ENTITY_COLUMNS;
   }
-  const historical: Record<BackupEntity, readonly string[]> = {
+  const preM2Base: Record<BackupEntity, readonly string[]> = {
     ...BACKUP_ENTITY_COLUMNS,
+    ...BACKUP_SCOPE_V9_ENTITY_COLUMNS,
+  };
+  if (scope >= BACKUP_SCOPE_VERSION) {
+    return preM2Base;
+  }
+  const historical: Record<BackupEntity, readonly string[]> = {
+    ...preM2Base,
     todos: BACKUP_SCOPE_V7_ENTITY_COLUMNS.todos!,
   };
   const snapshot =

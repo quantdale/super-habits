@@ -3324,50 +3324,109 @@ export type ExerciseAllTimePersonalRecords = {
   totalSessions: number;
 };
 
+const LB_PER_KG = 2.2046226218;
+
+function normalizeWeightToUnit(
+  weight: number,
+  sourceUnit: string | null | undefined,
+  targetUnit: WorkoutWeightUnit,
+): number {
+  const fromUnit: WorkoutWeightUnit = sourceUnit === 'lb' ? 'lb' : 'kg';
+  if (fromUnit === targetUnit) return weight;
+  return targetUnit === 'lb' ? weight * LB_PER_KG : weight / LB_PER_KG;
+}
+
 /**
  * RA-WRK-04: All-time aggregate personal records for an exercise across all
  * modalities, leveraging Migration 28's `idx_workout_session_exercises_log_id`.
+ * Normalizes mixed `kg`/`lb` set logs into `weightUnit` before comparing loads
+ * and computing estimated 1RM.
  */
 export async function getExerciseAllTimePersonalRecords(input: {
   catalogExerciseId?: string | null;
   exerciseName: string;
+  weightUnit?: WorkoutWeightUnit;
 }): Promise<ExerciseAllTimePersonalRecords> {
   const db = await getDatabase();
+  const targetUnit: WorkoutWeightUnit = input.weightUnit === 'lb' ? 'lb' : 'kg';
   const whereClause = input.catalogExerciseId
     ? `wse.catalog_exercise_id = ?`
     : `LOWER(wse.exercise_name) = LOWER(?)`;
   const param = input.catalogExerciseId ?? input.exerciseName.trim();
-  const row = await db.getFirstAsync<{
-    best_weight: number | null;
-    best_reps: number | null;
-    best_e1rm: number | null;
-    best_duration: number | null;
-    best_distance: number | null;
-    best_pace: number | null;
-    total_sessions: number | null;
+  const rows = await db.getAllAsync<{
+    log_id: string;
+    completed: number | null;
+    weight: number | null;
+    weight_unit: string | null;
+    reps: number | null;
+    duration_seconds: number | null;
+    distance: number | null;
+    pace: number | null;
   }>(
     `SELECT
-       MAX(CASE WHEN wss.completed = 1 AND wss.weight > 0 THEN wss.weight END) AS best_weight,
-       MAX(CASE WHEN wss.completed = 1 AND wss.reps > 0 THEN wss.reps END) AS best_reps,
-       MAX(CASE WHEN wss.completed = 1 AND wss.weight > 0 AND wss.reps > 0
-                THEN wss.weight * (1.0 + wss.reps / 30.0) END) AS best_e1rm,
-       MAX(CASE WHEN wss.completed = 1 AND wss.duration_seconds > 0 THEN wss.duration_seconds END) AS best_duration,
-       MAX(CASE WHEN wss.completed = 1 AND wss.distance > 0 THEN wss.distance END) AS best_distance,
-       MIN(CASE WHEN wss.completed = 1 AND wss.pace > 0 THEN wss.pace END) AS best_pace,
-       COUNT(DISTINCT wse.log_id) AS total_sessions
+       wse.log_id,
+       wss.completed,
+       wss.weight,
+       wss.weight_unit,
+       wss.reps,
+       wss.duration_seconds,
+       wss.distance,
+       wss.pace
      FROM workout_session_exercises wse
      LEFT JOIN workout_session_sets wss ON wss.session_exercise_id = wse.id
      WHERE ${whereClause}`,
     [param],
   );
+
+  const sessions = new Set<string>();
+  let bestWeight: number | null = null;
+  let bestReps: number | null = null;
+  let bestE1rm: number | null = null;
+  let bestDurationSeconds: number | null = null;
+  let bestDistance: number | null = null;
+  let bestPace: number | null = null;
+
+  for (const row of rows) {
+    sessions.add(row.log_id);
+    if (row.completed !== 1) continue;
+    if (row.weight != null && row.weight > 0) {
+      const normalized = normalizeWeightToUnit(row.weight, row.weight_unit, targetUnit);
+      if (bestWeight === null || normalized > bestWeight) bestWeight = normalized;
+      if (row.reps != null && row.reps > 0) {
+        const e1rm = normalized * (1.0 + row.reps / 30.0);
+        if (bestE1rm === null || e1rm > bestE1rm) bestE1rm = e1rm;
+      }
+    }
+    if (row.reps != null && row.reps > 0 && (bestReps === null || row.reps > bestReps)) {
+      bestReps = row.reps;
+    }
+    if (
+      row.duration_seconds != null &&
+      row.duration_seconds > 0 &&
+      (bestDurationSeconds === null || row.duration_seconds > bestDurationSeconds)
+    ) {
+      bestDurationSeconds = row.duration_seconds;
+    }
+    if (
+      row.distance != null &&
+      row.distance > 0 &&
+      (bestDistance === null || row.distance > bestDistance)
+    ) {
+      bestDistance = row.distance;
+    }
+    if (row.pace != null && row.pace > 0 && (bestPace === null || row.pace < bestPace)) {
+      bestPace = row.pace;
+    }
+  }
+
   return {
-    bestWeight: row?.best_weight ?? null,
-    bestReps: row?.best_reps ?? null,
-    bestE1rm: row?.best_e1rm != null ? Math.round(row.best_e1rm * 10) / 10 : null,
-    bestDurationSeconds: row?.best_duration ?? null,
-    bestDistance: row?.best_distance ?? null,
-    bestPace: row?.best_pace ?? null,
-    totalSessions: row?.total_sessions ?? 0,
+    bestWeight: bestWeight !== null ? Math.round(bestWeight * 10) / 10 : null,
+    bestReps,
+    bestE1rm: bestE1rm !== null ? Math.round(bestE1rm * 10) / 10 : null,
+    bestDurationSeconds,
+    bestDistance,
+    bestPace,
+    totalSessions: sessions.size,
   };
 }
 

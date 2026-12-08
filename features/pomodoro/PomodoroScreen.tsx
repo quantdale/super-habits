@@ -355,9 +355,25 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
         const hasRow = await hasPomodoroSessionStartedAt(intent.startedAtIso);
         const nowMs = Date.now();
 
+        const restoreAssociationsFromIntent = () => {
+          const restoredTodo =
+            intent.linkedTodoId && intent.linkedTodoTitle
+              ? { todoId: intent.linkedTodoId, todoTitle: intent.linkedTodoTitle }
+              : null;
+          pendingAssociationRef.current = restoredTodo;
+          setPendingAssociation(restoredTodo);
+          const restoredHabit =
+            intent.linkedHabitId && intent.linkedHabitName
+              ? { habitId: intent.linkedHabitId, habitName: intent.linkedHabitName }
+              : null;
+          pendingHabitRef.current = restoredHabit;
+          setPendingHabit(restoredHabit);
+        };
+
         // Option A (RA-FOC-01): restore paused session paused, and restore a
         // running session whose deadline is still in the future from wall-clock time.
         if (!hasRow && (intent.state === 'paused' || intent.pausedRemainingSeconds != null)) {
+          restoreAssociationsFromIntent();
           const pausedRem = Math.min(
             intent.totalSeconds,
             Math.max(1, intent.pausedRemainingSeconds ?? intent.totalSeconds),
@@ -381,6 +397,7 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
 
         const deadlineMs = resolveRunningDeadlineMs(intent);
         if (!hasRow && Number.isFinite(deadlineMs) && nowMs < deadlineMs) {
+          restoreAssociationsFromIntent();
           const rem = Math.min(
             intent.totalSeconds,
             Math.max(1, Math.ceil((deadlineMs - nowMs) / 1000)),
@@ -768,6 +785,8 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
                 runningDeadlineIso: new Date(deadlineMs).toISOString(),
                 linkedTodoId: pendingAssociationRef.current?.todoId ?? null,
                 linkedTodoTitle: pendingAssociationRef.current?.todoTitle ?? null,
+                linkedHabitId: pendingHabitRef.current?.habitId ?? null,
+                linkedHabitName: pendingHabitRef.current?.habitName ?? null,
               }).catch(() => undefined);
             },
             reportScheduleWarning: () => setNotificationScheduleFailed(true),
@@ -921,6 +940,8 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
         pausedRemainingSeconds: remaining,
         linkedTodoId: pendingAssociationRef.current?.todoId ?? null,
         linkedTodoTitle: pendingAssociationRef.current?.todoTitle ?? null,
+        linkedHabitId: pendingHabitRef.current?.habitId ?? null,
+        linkedHabitName: pendingHabitRef.current?.habitName ?? null,
       }).catch(() => undefined);
     }
   };
@@ -956,6 +977,8 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
           pausedRemainingSeconds: null,
           linkedTodoId: pendingAssociationRef.current?.todoId ?? null,
           linkedTodoTitle: pendingAssociationRef.current?.todoTitle ?? null,
+          linkedHabitId: pendingHabitRef.current?.habitId ?? null,
+          linkedHabitName: pendingHabitRef.current?.habitName ?? null,
         }).catch(() => undefined);
       }
     } finally {

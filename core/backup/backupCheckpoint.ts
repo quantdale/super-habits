@@ -14,7 +14,6 @@ import { syncEngine } from '@/core/sync/sync.engine';
 import { nowIso } from '@/lib/time';
 import { checksumRows } from '@/lib/checksum';
 import {
-  BACKUP_ENTITY_COLUMNS,
   BACKUP_ENTITIES,
   BACKUP_MANIFEST_RECORD_ID,
   BACKUP_SCHEMA_VERSION,
@@ -22,6 +21,7 @@ import {
   BACKUP_SNAPSHOT_SCOPE_VERSION,
   BACKUP_SETTINGS_RECORD_ID,
   BACKUP_SETTINGS_VERSION,
+  backupEntityColumnsForScope,
   type BackupEntity,
   type BackupManifest,
   type EntityIntegrityMetadata,
@@ -168,6 +168,7 @@ async function computeEntityMetadata(
   excludeEntities: ReadonlySet<BackupEntity> = new Set(),
 ): Promise<Partial<Record<BackupEntity, EntityIntegrityMetadata>>> {
   const metadata: Partial<Record<BackupEntity, EntityIntegrityMetadata>> = {};
+  const scopeColumns = backupEntityColumnsForScope(BACKUP_SCOPE_VERSION);
   for (const entity of BACKUP_ENTITIES) {
     // A terminally-blocked entity is OMITTED from the certified snapshot: the
     // remote cannot hold those rows, so certifying their local checksum would
@@ -177,7 +178,7 @@ async function computeEntityMetadata(
     const rows = await db.getAllAsync<Record<string, unknown>>(
       `SELECT * FROM ${entity} ORDER BY id ASC`,
     );
-    metadata[entity] = checksumRows(rows, BACKUP_ENTITY_COLUMNS[entity]);
+    metadata[entity] = checksumRows(rows, scopeColumns[entity]);
   }
   return metadata;
 }
