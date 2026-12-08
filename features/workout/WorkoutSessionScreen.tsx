@@ -558,6 +558,7 @@ export function WorkoutSessionScreen({ routine, onFinish, onCancel, resume }: Pr
       Math.max(1, Math.round(remainingRef.current)),
       'Rest complete',
       `Next: ${sequence[currentIndex + 1]?.exerciseName ?? routine.name}`,
+      'workout-rest-timer-complete',
     ).then((id) => {
       if (!cancelled) timerNotificationIdRef.current = id;
       else if (id) void cancelScheduledNotification(id);
