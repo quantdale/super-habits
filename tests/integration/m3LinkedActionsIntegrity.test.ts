@@ -502,4 +502,446 @@ describe('M3 Linked Actions canonical emitters, reconciliation & hygiene (real S
     );
     expect(execRow?.status).toBe('reversed');
   });
+
+  it('P1 #1: inserts ZERO linked_action_events and skips post-commit dispatch when zero active rules match across todos, habits, and notifications', async () => {
+    const db = await freshDatabase();
+    const { addTodo, completeTodo, bulkSetTodoCompletion } =
+      await import('@/features/todos/todos.data');
+    const { completeTodoFromNotification } =
+      await import('@/features/todos/todoNotificationActions.data');
+    const { addHabit, incrementHabit, completeHabitFromNotification } =
+      await import('@/features/habits/habits.data');
+    const { linkedActionsEngine } = await import('@/core/linked-actions/linkedActions.engine');
+    const { toDateKey } = await import('@/lib/time');
+
+    const todayKey = toDateKey();
+    const todo1 = await addTodo({ title: 'No rules single' });
+    const todo2 = await addTodo({ title: 'No rules bulk' });
+    const todo3 = await addTodo({ title: 'No rules notif' });
+    const habit1 = await addHabit('No rules habit', 1);
+    const habit2 = await addHabit('No rules habit notif', 1);
+
+    // Paused rule must NOT count as active or trigger an event row.
+    await db.runAsync(
+      `INSERT INTO linked_action_rules
+         (id, status, direction_policy, source_feature, source_entity_type, source_entity_id, trigger_type,
+          target_feature, target_entity_type, target_entity_id, effect_type, effect_payload, created_at, updated_at, deleted_at)
+       VALUES ('link_paused', 'paused', 'one_way', 'todos', 'todo', ?, 'todo.completed',
+               'habits', 'habit', ?, 'habit.increment', '{"amount":1,"dateStrategy":"source_date"}', '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z', NULL)`,
+      [todo1, habit1],
+    );
+
+    const dispatchSpy = vi.spyOn(linkedActionsEngine, 'processSourceAction');
+    try {
+      await completeTodo(todo1);
+      await bulkSetTodoCompletion([todo2], 1);
+      await completeTodoFromNotification({
+        todoId: todo3,
+        actionKey: `todo-reminder:${todo3}:mark_done`,
+        occurrenceId: `todo-reminder:${todo3}:1`,
+      });
+      await incrementHabit(habit1, todayKey);
+      await completeHabitFromNotification({
+        habitId: habit2,
+        dateKey: todayKey,
+        actionKey: `habit-reminder:${habit2}:${todayKey}:mark_complete`,
+        occurrenceId: `habit-reminder:${habit2}:${todayKey}`,
+      });
+
+      expect(dispatchSpy).not.toHaveBeenCalled();
+      const events = await db.getAllAsync<{ id: string }>('SELECT id FROM linked_action_events');
+      expect(events).toHaveLength(0);
+    } finally {
+      dispatchSpy.mockRestore();
+      await db.closeAsync();
+    }
+  });
+
+  it('P1 #2: post-commit processSourceAction failures never reject committed todo or notification writes', async () => {
+    const db = await freshDatabase();
+    const { addTodo, completeTodo, bulkSetTodoCompletion } =
+      await import('@/features/todos/todos.data');
+    const { completeTodoFromNotification } =
+      await import('@/features/todos/todoNotificationActions.data');
+    const { addHabit, completeHabitFromNotification } =
+      await import('@/features/habits/habits.data');
+    const { replaceLinkedActionRulesForSourceEntity } =
+      await import('@/core/linked-actions/linkedActions.data');
+    const { linkedActionsEngine } = await import('@/core/linked-actions/linkedActions.engine');
+    const { toDateKey } = await import('@/lib/time');
+
+    const todayKey = toDateKey();
+    const targetHabitId = await addHabit('Target habit', 5);
+    const singleTodoId = await addTodo({ title: 'Single resilient todo' });
+    const bulkTodoId = await addTodo({ title: 'Bulk resilient todo' });
+    const notifTodoId = await addTodo({ title: 'Notification resilient todo' });
+    const notifHabitId = await addHabit('Notification resilient habit', 1);
+    const targetTodoId = await addTodo({ title: 'Target todo' });
+
+    for (const todoId of [singleTodoId, bulkTodoId, notifTodoId]) {
+      await replaceLinkedActionRulesForSourceEntity({
+        feature: 'todos',
+        entityType: 'todo',
+        entityId: todoId,
+        rules: [
+          {
+            triggerType: 'todo.completed',
+            target: {
+              feature: 'habits',
+              entityType: 'habit',
+              entityId: targetHabitId,
+              effect: {
+                kind: 'progress',
+                type: 'habit.increment',
+                amount: 1,
+                dateStrategy: 'source_date',
+              },
+            },
+          },
+        ],
+      });
+    }
+    await replaceLinkedActionRulesForSourceEntity({
+      feature: 'habits',
+      entityType: 'habit',
+      entityId: notifHabitId,
+      rules: [
+        {
+          triggerType: 'habit.completed_for_day',
+          target: {
+            feature: 'todos',
+            entityType: 'todo',
+            entityId: targetTodoId,
+            effect: { kind: 'binary', type: 'todo.complete' },
+          },
+        },
+      ],
+    });
+
+    const spy = vi
+      .spyOn(linkedActionsEngine, 'processSourceAction')
+      .mockRejectedValue(new Error('simulated post-commit engine failure'));
+    try {
+      await expect(completeTodo(singleTodoId)).resolves.toMatchObject({
+        completed: 1,
+        linkedActions: { matchedRuleCount: 0, notices: [] },
+        linkedActionsError: expect.any(String),
+      });
+      await expect(bulkSetTodoCompletion([bulkTodoId], 1)).resolves.toEqual({
+        changed: 1,
+        skipped: 0,
+      });
+      await expect(
+        completeTodoFromNotification({
+          todoId: notifTodoId,
+          actionKey: `todo-reminder:${notifTodoId}:mark_done`,
+          occurrenceId: `todo-reminder:${notifTodoId}:1`,
+        }),
+      ).resolves.toMatchObject({
+        status: 'applied',
+        linkedActions: { matchedRuleCount: 0, notices: [] },
+        linkedActionsError: expect.any(String),
+      });
+      await expect(
+        completeHabitFromNotification({
+          habitId: notifHabitId,
+          dateKey: todayKey,
+          actionKey: `habit-reminder:${notifHabitId}:${todayKey}:mark_complete`,
+          occurrenceId: `habit-reminder:${notifHabitId}:${todayKey}`,
+        }),
+      ).resolves.toMatchObject({
+        status: 'applied',
+        count: 1,
+        linkedActions: { matchedRuleCount: 0, notices: [] },
+        linkedActionsError: expect.any(String),
+      });
+
+      const todoRows = await db.getAllAsync<{ id: string; completed: number }>(
+        'SELECT id, completed FROM todos WHERE id IN (?, ?, ?) ORDER BY id',
+        [singleTodoId, bulkTodoId, notifTodoId],
+      );
+      expect(todoRows.every((row) => row.completed === 1)).toBe(true);
+      const habitCompletion = await db.getFirstAsync<{ count: number }>(
+        'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+        [notifHabitId, todayKey],
+      );
+      expect(habitCompletion?.count).toBe(1);
+    } finally {
+      spy.mockRestore();
+      await db.closeAsync();
+    }
+  });
+
+  it('P1 #3a: decrementHabit immediately reconciles when dropping below daily target and allows clean re-cross', async () => {
+    const db = await freshDatabase();
+    const { addHabit, decrementHabit, incrementHabit } =
+      await import('@/features/habits/habits.data');
+    const { replaceLinkedActionRulesForSourceEntity } =
+      await import('@/core/linked-actions/linkedActions.data');
+    const { toDateKey } = await import('@/lib/time');
+
+    const todayKey = toDateKey();
+    const sourceHabitId = await addHabit('Hydrate', 2);
+    const targetHabitId = await addHabit('Wellness check', 3);
+
+    await replaceLinkedActionRulesForSourceEntity({
+      feature: 'habits',
+      entityType: 'habit',
+      entityId: sourceHabitId,
+      rules: [
+        {
+          triggerType: 'habit.completed_for_day',
+          target: {
+            feature: 'habits',
+            entityType: 'habit',
+            entityId: targetHabitId,
+            effect: {
+              kind: 'progress',
+              type: 'habit.increment',
+              amount: 1,
+              dateStrategy: 'source_date',
+            },
+          },
+        },
+      ],
+    });
+
+    await incrementHabit(sourceHabitId, todayKey); // 1/2
+    await incrementHabit(sourceHabitId, todayKey); // 2/2 -> crosses target
+    await incrementHabit(sourceHabitId, todayKey); // 3/2 -> still above target
+    expect(
+      (
+        await db.getFirstAsync<{ count: number }>(
+          'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+          [targetHabitId, todayKey],
+        )
+      )?.count,
+    ).toBe(1);
+
+    // 3 -> 2 stays at target: MUST NOT reverse yet.
+    expect(await decrementHabit(sourceHabitId, todayKey)).toBe(2);
+    expect(
+      (
+        await db.getFirstAsync<{ count: number }>(
+          'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+          [targetHabitId, todayKey],
+        )
+      )?.count,
+    ).toBe(1);
+
+    // 2 -> 1 drops below target: MUST reverse immediately.
+    expect(await decrementHabit(sourceHabitId, todayKey)).toBe(1);
+    expect(
+      await db.getFirstAsync<{ count: number }>(
+        'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+        [targetHabitId, todayKey],
+      ),
+    ).toBeNull();
+    expect(
+      (await db.getFirstAsync<{ status: string }>('SELECT status FROM linked_action_executions'))
+        ?.status,
+    ).toBe('reversed');
+
+    // Re-crossing 1 -> 2 applies cleanly once again.
+    await incrementHabit(sourceHabitId, todayKey);
+    expect(
+      (
+        await db.getFirstAsync<{ count: number }>(
+          'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+          [targetHabitId, todayKey],
+        )
+      )?.count,
+    ).toBe(1);
+    await db.closeAsync();
+  });
+
+  it('P1 #3b: bulkSetTodoCompletion(..., 0), removeTodo, and bulkRemoveTodos immediately reconcile linked habit credits', async () => {
+    const db = await freshDatabase();
+    const { addTodo, bulkRemoveTodos, bulkSetTodoCompletion, completeTodo, removeTodo } =
+      await import('@/features/todos/todos.data');
+    const { addHabit } = await import('@/features/habits/habits.data');
+    const { replaceLinkedActionRulesForSourceEntity } =
+      await import('@/core/linked-actions/linkedActions.data');
+    const { toDateKey } = await import('@/lib/time');
+
+    const todayKey = toDateKey();
+    const targetHabitId = await addHabit('Focus habit', 5);
+    const bulkReopenTodo = await addTodo({ title: 'Bulk reopen source' });
+    const singleDeleteTodo = await addTodo({ title: 'Single delete source' });
+    const bulkDeleteTodo = await addTodo({ title: 'Bulk delete source' });
+
+    for (const todoId of [bulkReopenTodo, singleDeleteTodo, bulkDeleteTodo]) {
+      await replaceLinkedActionRulesForSourceEntity({
+        feature: 'todos',
+        entityType: 'todo',
+        entityId: todoId,
+        rules: [
+          {
+            triggerType: 'todo.completed',
+            target: {
+              feature: 'habits',
+              entityType: 'habit',
+              entityId: targetHabitId,
+              effect: {
+                kind: 'progress',
+                type: 'habit.increment',
+                amount: 1,
+                dateStrategy: 'source_date',
+              },
+            },
+          },
+        ],
+      });
+    }
+
+    await bulkSetTodoCompletion([bulkReopenTodo, bulkDeleteTodo], 1);
+    await completeTodo(singleDeleteTodo);
+    expect(
+      (
+        await db.getFirstAsync<{ count: number }>(
+          'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+          [targetHabitId, todayKey],
+        )
+      )?.count,
+    ).toBe(3);
+
+    // 1) bulkSetTodoCompletion(..., 0) reverses bulkReopenTodo (3 -> 2) and allows clean re-complete.
+    await bulkSetTodoCompletion([bulkReopenTodo], 0);
+    expect(
+      (
+        await db.getFirstAsync<{ count: number }>(
+          'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+          [targetHabitId, todayKey],
+        )
+      )?.count,
+    ).toBe(2);
+    await bulkSetTodoCompletion([bulkReopenTodo], 1);
+    expect(
+      (
+        await db.getFirstAsync<{ count: number }>(
+          'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+          [targetHabitId, todayKey],
+        )
+      )?.count,
+    ).toBe(3);
+
+    // 2) removeTodo on completed todo reverses singleDeleteTodo (3 -> 2).
+    await removeTodo(singleDeleteTodo);
+    expect(
+      (
+        await db.getFirstAsync<{ count: number }>(
+          'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+          [targetHabitId, todayKey],
+        )
+      )?.count,
+    ).toBe(2);
+
+    // 3) bulkRemoveTodos on completed todo reverses bulkDeleteTodo (2 -> 1).
+    await bulkRemoveTodos([bulkDeleteTodo]);
+    expect(
+      (
+        await db.getFirstAsync<{ count: number }>(
+          'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+          [targetHabitId, todayKey],
+        )
+      )?.count,
+    ).toBe(1);
+    await db.closeAsync();
+  });
+
+  it('P1 #3c: same-day updateCalorieEntry mealType change reverses previous mealType execution and dispatches new mealType', async () => {
+    const db = await freshDatabase();
+    const { addHabit } = await import('@/features/habits/habits.data');
+    const { addCalorieEntry, updateCalorieEntry } =
+      await import('@/features/calories/calories.data');
+    const { toDateKey } = await import('@/lib/time');
+
+    const todayKey = toDateKey();
+    const breakfastHabitId = await addHabit('Breakfast Logged', 2);
+    const dinnerHabitId = await addHabit('Dinner Logged', 2);
+    const ruleCreatedAt = '2026-01-01T00:00:00.000Z';
+    await db.runAsync(
+      `INSERT INTO linked_action_rules
+         (id, status, direction_policy, source_feature, source_entity_type, source_entity_id, trigger_type,
+          target_feature, target_entity_type, target_entity_id, effect_type, effect_payload, created_at, updated_at, deleted_at)
+       VALUES ('lrule_bfast', 'active', 'one_way', 'calories', 'calorie_log', 'breakfast', 'calorie.entry_logged',
+               'habits', 'habit', ?, 'habit.increment', '{"amount":1,"dateStrategy":"source_date"}', ?, ?, NULL),
+              ('lrule_dinner', 'active', 'one_way', 'calories', 'calorie_log', 'dinner', 'calorie.entry_logged',
+               'habits', 'habit', ?, 'habit.increment', '{"amount":1,"dateStrategy":"source_date"}', ?, ?, NULL)`,
+      [breakfastHabitId, ruleCreatedAt, ruleCreatedAt, dinnerHabitId, ruleCreatedAt, ruleCreatedAt],
+    );
+
+    const entryId = await addCalorieEntry({
+      foodName: 'Eggs',
+      calories: 210,
+      protein: 18,
+      carbs: 2,
+      fats: 14,
+      fiber: 0,
+      mealType: 'breakfast',
+      consumedOn: todayKey,
+    });
+
+    expect(
+      (
+        await db.getFirstAsync<{ count: number }>(
+          'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+          [breakfastHabitId, todayKey],
+        )
+      )?.count,
+    ).toBe(1);
+    expect(
+      await db.getFirstAsync<{ count: number }>(
+        'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+        [dinnerHabitId, todayKey],
+      ),
+    ).toBeNull();
+
+    // Same-day mealType change: breakfast -> dinner (with consumedOn omitted).
+    await updateCalorieEntry(entryId, {
+      foodName: 'Eggs',
+      protein: 18,
+      carbs: 2,
+      fats: 14,
+      fiber: 0,
+      mealType: 'dinner',
+    });
+
+    expect(
+      await db.getFirstAsync<{ count: number }>(
+        'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+        [breakfastHabitId, todayKey],
+      ),
+    ).toBeNull();
+    expect(
+      (
+        await db.getFirstAsync<{ count: number }>(
+          'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+          [dinnerHabitId, todayKey],
+        )
+      )?.count,
+    ).toBe(1);
+
+    // Changing to a mealType with no matching rule ('snack') reverses dinner without inserting an orphan event.
+    const eventsBeforeSnack = (await db.getAllAsync('SELECT id FROM linked_action_events')).length;
+    await updateCalorieEntry(entryId, {
+      foodName: 'Eggs',
+      protein: 18,
+      carbs: 2,
+      fats: 14,
+      fiber: 0,
+      mealType: 'snack',
+      consumedOn: todayKey,
+    });
+    expect(
+      await db.getFirstAsync<{ count: number }>(
+        'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+        [dinnerHabitId, todayKey],
+      ),
+    ).toBeNull();
+    expect((await db.getAllAsync('SELECT id FROM linked_action_events')).length).toBe(
+      eventsBeforeSnack,
+    );
+    await db.closeAsync();
+  });
 });

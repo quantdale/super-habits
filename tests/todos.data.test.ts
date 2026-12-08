@@ -24,6 +24,7 @@ const { getDatabase } = vi.hoisted(() => ({
 const { linkedActionsEngine } = vi.hoisted(() => ({
   linkedActionsEngine: {
     processSourceAction: vi.fn(),
+    reconcileReversedSourceAction: vi.fn(async () => ({ reversedCount: 0 })),
   },
 }));
 
@@ -32,6 +33,7 @@ const linkedActionDataMocks = vi.hoisted(() => ({
   listLinkedActionRulesForSourceEntity: vi.fn(),
   replaceLinkedActionRulesForSourceEntity: vi.fn(),
   insertLinkedActionEventInTransaction: vi.fn(),
+  persistLinkedActionEventIfRuleMatchesInTransaction: vi.fn(),
 }));
 
 const { syncEngine } = vi.hoisted(() => ({
@@ -116,6 +118,10 @@ describe('features/todos/todos.data', () => {
     vi.clearAllMocks();
     linkedActionDataMocks.replaceLinkedActionRulesForSourceEntity.mockResolvedValue(undefined);
     linkedActionDataMocks.deleteLinkedActionRulesForTargetEntity.mockResolvedValue(undefined);
+    linkedActionDataMocks.persistLinkedActionEventIfRuleMatchesInTransaction.mockResolvedValue(
+      'levt_1',
+    );
+    linkedActionsEngine.reconcileReversedSourceAction.mockResolvedValue({ reversedCount: 0 });
     linkedActionsEngine.processSourceAction.mockResolvedValue({
       mode: 'apply',
       sourceEvent: {

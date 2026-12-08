@@ -3,7 +3,9 @@ import {
   enqueuePendingPomodoroLog,
   logPomodoroSession,
   logPomodoroSessionFromLinkedAction,
+  normalizeActiveTimerIntent,
   POMODORO_PENDING_LOG_MAX_ATTEMPTS,
+  reconcilePomodoroActiveTimerAtBoot,
   recordCompletedPomodoroSession,
   retryPendingPomodoroLogs,
   setPomodoroSessionMeta,
@@ -57,6 +59,7 @@ type Statement = { sql: string; params: unknown[] };
 function createFakeDb(options: { existingSessionIds?: string[] } = {}) {
   const meta = new Map<string, string>();
   const insertedSessionIds = new Set<string>(options.existingSessionIds ?? []);
+  const insertedSessionsByStartedAt = new Map<string, { id: string; session_type: string }>();
   const calls: Statement[] = [];
   const state = { failSessionWrites: false };
   const db = {
@@ -66,6 +69,7 @@ function createFakeDb(options: { existingSessionIds?: string[] } = {}) {
     meta,
     calls,
     insertedSessionIds,
+    insertedSessionsByStartedAt,
     state,
     runAsync: vi.fn(async (sql: string, params?: unknown[]) => {
       if (state.failSessionWrites && sql.includes('pomodoro_sessions')) {
@@ -74,10 +78,17 @@ function createFakeDb(options: { existingSessionIds?: string[] } = {}) {
       const p = params ?? [];
       calls.push({ sql, params: p });
       if (sql.includes('INSERT INTO pomodoro_sessions')) {
-        insertedSessionIds.add(String(p[0]));
+        const id = String(p[0]);
+        const startedAt = String(p[1]);
+        const sessionType = String(p[4]);
+        insertedSessionIds.add(id);
+        insertedSessionsByStartedAt.set(startedAt, { id, session_type: sessionType });
       }
       if (sql.includes('app_meta') && sql.includes('INSERT OR REPLACE')) {
         meta.set(String(p[0]), String(p[1]));
+      }
+      if (sql.includes('app_meta') && sql.includes('DELETE FROM')) {
+        meta.delete(String(p[0]));
       }
       return { changes: 1, lastInsertRowId: 1 };
     }),
@@ -89,11 +100,17 @@ function createFakeDb(options: { existingSessionIds?: string[] } = {}) {
       }
       if (sql.includes('FROM pomodoro_sessions')) {
         if (sql.includes('WHERE id = ?')) {
-          return insertedSessionIds.has(String(p[0]))
-            ? { id: String(p[0]), session_type: 'focus' }
-            : null;
+          if (insertedSessionIds.has(String(p[0]))) {
+            return { id: String(p[0]), session_type: 'focus' };
+          }
+          if (sql.includes('OR started_at = ?')) {
+            return insertedSessionsByStartedAt.get(String(p[1])) ?? null;
+          }
+          return null;
         }
-        // started_at existence probe used by crash reconciliation.
+        if (sql.includes('WHERE started_at = ?')) {
+          return insertedSessionsByStartedAt.get(String(p[0])) ?? null;
+        }
         return null;
       }
       if (sql.includes('FROM sync_outbox')) return null;
@@ -475,5 +492,112 @@ describe('migrateLegacySessionMeta', () => {
       droppedEntries: 0,
     });
     expect(db.calls.some((c) => c.sql.includes('UPDATE pomodoro_sessions'))).toBe(false);
+  });
+});
+
+describe('normalizeActiveTimerIntent & reconcilePomodoroActiveTimerAtBoot', () => {
+  const baseIntent = {
+    startedAtIso: '2026-10-17T10:00:00.000Z',
+    mode: 'focus' as const,
+    totalSeconds: 1500,
+    completedFocus: 1,
+    notificationId: null,
+    state: 'running' as const,
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    asyncStorage.store.clear();
+  });
+
+  it('rejects malformed non-null runningDeadlineIso values while preserving legacy null/undefined', () => {
+    for (const badDeadline of ['not-a-date', '', 12345, { iso: '2026-10-17' }, false]) {
+      expect(
+        normalizeActiveTimerIntent({
+          ...baseIntent,
+          runningDeadlineIso: badDeadline,
+        }),
+      ).toBeNull();
+    }
+
+    const validLegacyUndefined = normalizeActiveTimerIntent({ ...baseIntent });
+    expect(validLegacyUndefined).not.toBeNull();
+    expect('runningDeadlineIso' in validLegacyUndefined!).toBe(false);
+
+    const validPausedNull = normalizeActiveTimerIntent({
+      ...baseIntent,
+      state: 'paused',
+      pausedRemainingSeconds: 600,
+      runningDeadlineIso: null,
+    });
+    expect(validPausedNull).not.toBeNull();
+    expect(validPausedNull?.pausedRemainingSeconds).toBe(600);
+    expect('runningDeadlineIso' in validPausedNull!).toBe(false);
+
+    const validIso = normalizeActiveTimerIntent({
+      ...baseIntent,
+      runningDeadlineIso: '2026-10-17T10:25:00.000Z',
+    });
+    expect(validIso?.runningDeadlineIso).toBe('2026-10-17T10:25:00.000Z');
+  });
+
+  it('clears malformed runningDeadlineIso on boot without logging even past startedAt + totalSeconds', async () => {
+    const db = createFakeDb();
+    getDatabase.mockResolvedValue(db);
+    db.meta.set(
+      'pomodoro.active_timer',
+      JSON.stringify({
+        ...baseIntent,
+        runningDeadlineIso: 'not-a-date',
+      }),
+    );
+
+    const result = await reconcilePomodoroActiveTimerAtBoot(Date.parse('2026-10-17T14:00:00.000Z'));
+
+    expect(result).toEqual({ status: 'cleared_invalid' });
+    expect(db.meta.has('pomodoro.active_timer')).toBe(false);
+    expect(sessionInsertCalls(db.calls)).toHaveLength(0);
+  });
+
+  it('routes expired boot completion through recordCompletedPomodoroSession atomically once', async () => {
+    const db = createFakeDb();
+    getDatabase.mockResolvedValue(db);
+    const expiredIntent = {
+      ...baseIntent,
+      runningDeadlineIso: '2026-10-17T10:35:00.000Z',
+      linkedTodoId: 'todo_42',
+      linkedTodoTitle: 'Finish P1 fix',
+      linkedHabitId: 'habit_7',
+      linkedHabitName: 'Deep Focus',
+    };
+    db.meta.set('pomodoro.active_timer', JSON.stringify(expiredIntent));
+
+    const first = await reconcilePomodoroActiveTimerAtBoot(Date.parse('2026-10-17T10:40:00.000Z'));
+    expect(first).toEqual({ status: 'completed', logged: true, completedFocus: 2 });
+    expect(db.meta.has('pomodoro.active_timer')).toBe(false);
+    expect(sessionInsertCalls(db.calls)).toHaveLength(1);
+
+    const insert = db.calls.find((c) => c.sql.includes('INSERT INTO pomodoro_sessions'));
+    expect(insert?.params).toEqual([
+      expect.stringMatching(/^pom_/),
+      '2026-10-17T10:00:00.000Z',
+      '2026-10-17T10:25:00.000Z',
+      1500,
+      'focus',
+      expect.any(String),
+      'todo_42',
+      'Finish P1 fix',
+      'habit_7',
+      'Deep Focus',
+      null,
+    ]);
+
+    // Re-seeding the exact same intent cannot insert a duplicate row because
+    // recordCompletedPomodoroSession dedupes atomically on started_at.
+    db.meta.set('pomodoro.active_timer', JSON.stringify(expiredIntent));
+    const second = await reconcilePomodoroActiveTimerAtBoot(Date.parse('2026-10-17T10:45:00.000Z'));
+    expect(second).toEqual({ status: 'completed', logged: false, completedFocus: 2 });
+    expect(sessionInsertCalls(db.calls)).toHaveLength(1);
+    expect(db.meta.has('pomodoro.active_timer')).toBe(false);
   });
 });

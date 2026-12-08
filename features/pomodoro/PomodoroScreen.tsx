@@ -29,6 +29,7 @@ import {
   hasPomodoroSessionStartedAt,
   enqueuePendingPomodoroLog,
   retryPendingPomodoroLogs,
+  type PomodoroSessionMetaInput,
 } from '@/features/pomodoro/pomodoro.data';
 import { listTodos } from '@/features/todos/todos.data';
 import { listHabits } from '@/features/habits/habits.data';
@@ -342,6 +343,54 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
   useActiveForegroundRefresh(isActive, refresh, dayGeneration);
 
   /**
+   * Shared persistence, reward-claim, note-prompt, and pending-queue fallback
+   * for completed Focus sessions (both live completion and mount recovery).
+   */
+  const persistCompletedFocusSession = useCallback(
+    async (input: {
+      startedAtIso: string;
+      endedAtIso: string;
+      durationSeconds: number;
+      meta?: PomodoroSessionMetaInput;
+    }) => {
+      const releaseRewardClaim = claimAction('focus');
+      try {
+        const result = await recordCompletedPomodoroSession({
+          startedAtIso: input.startedAtIso,
+          endedAtIso: input.endedAtIso,
+          durationSeconds: input.durationSeconds,
+          type: 'focus',
+          meta: input.meta,
+        });
+        if (result.inserted) {
+          // Confirmed success only: consume the armed association so it can
+          // never mis-attach to a later session, then prompt for a note.
+          setPendingAssociation(null);
+          setPendingHabit(null);
+          setNotePromptSessionId(result.id);
+          recordAction('focus', result.id);
+        }
+      } catch (err) {
+        console.error('[PomodoroScreen] logPomodoroSession failed', err);
+        // Keep the completed focus durably; retried on next foreground/mount
+        // and surfaced as a notice if every retry fails.
+        await enqueuePendingPomodoroLog({
+          startedAtIso: input.startedAtIso,
+          endedAtIso: input.endedAtIso,
+          durationSeconds: input.durationSeconds,
+          type: 'focus',
+          meta: input.meta ?? null,
+        }).catch(() => undefined);
+        setLogSaveFailed(true);
+      } finally {
+        releaseRewardClaim();
+      }
+      void loadHistory();
+    },
+    [claimAction, loadHistory, recordAction],
+  );
+
+  /**
    * Crash/reload reconciliation (runs once per mount): decide what happened
    * to the durably-intended session, cancel the orphan OS notification, and
    * restore the cycle position. Never blocks the screen on failure.
@@ -440,34 +489,35 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
           setCompletedFocus(intent.completedFocus);
         } else if (plan.kind === 'complete-unlogged') {
           // The countdown finished while the app was dead — honor the focus.
-          // `AUD-SH10-A`: the completion moment is the RUNNING deadline (which a
-          // resume recomputed from the frozen remainder), not the original
-          // start plus the configured length. The logged duration stays the
-          // configured length because the session genuinely ran that long, and
-          // the identity (`startedAtIso`) is unchanged for attribution.
-          const endedAtIso = new Date(resolveRunningDeadlineMs(intent)).toISOString();
+          // Active-time semantics: `ended_at` is `started_at + totalSeconds`
+          // so `ended_at - started_at === duration_seconds` matches
+          // `reconcilePomodoroActiveTimerAtBoot` and restore validators.
+          const endedAtIso = new Date(
+            Date.parse(intent.startedAtIso) + intent.totalSeconds * 1000,
+          ).toISOString();
+          const hasMeta =
+            intent.linkedTodoId ||
+            intent.linkedTodoTitle ||
+            intent.linkedHabitId ||
+            intent.linkedHabitName;
+          const meta: PomodoroSessionMetaInput | undefined = hasMeta
+            ? {
+                linkedTodoId: intent.linkedTodoId ?? null,
+                linkedTodoTitle: intent.linkedTodoTitle ?? null,
+                linkedHabitId: intent.linkedHabitId ?? null,
+                linkedHabitName: intent.linkedHabitName ?? null,
+              }
+            : undefined;
           setRecoveredNotice({
             title: 'Session recovered',
             body: 'Your focus session finished while the app was closed, so it has been logged for you.',
           });
-          try {
-            const result = await recordCompletedPomodoroSession({
-              startedAtIso: intent.startedAtIso,
-              endedAtIso,
-              durationSeconds: intent.totalSeconds,
-              type: 'focus',
-            });
-            if (result.inserted) setNotePromptSessionId(result.id);
-            void loadHistory();
-          } catch {
-            await enqueuePendingPomodoroLog({
-              startedAtIso: intent.startedAtIso,
-              endedAtIso,
-              durationSeconds: intent.totalSeconds,
-              type: 'focus',
-            }).catch(() => undefined);
-            setLogSaveFailed(true);
-          }
+          await persistCompletedFocusSession({
+            startedAtIso: intent.startedAtIso,
+            endedAtIso,
+            durationSeconds: intent.totalSeconds,
+            meta,
+          });
           const nextCompleted = intent.completedFocus + 1;
           completedFocusRef.current = nextCompleted;
           setCompletedFocus(nextCompleted);
@@ -485,7 +535,7 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
         // Best-effort reconciliation; the intent stays durable for next mount.
       }
     })();
-  }, [applyRemaining, loadHistory]);
+  }, [applyRemaining, persistCompletedFocusSession]);
 
   useEffect(() => {
     if (!isRunning) return;
@@ -517,41 +567,14 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
               linkedHabitName: habitAssoc?.habitName ?? null,
             }
           : undefined;
-      const releaseRewardClaim = claimAction('focus');
-      try {
-        const result = await recordCompletedPomodoroSession({
-          startedAtIso: log.startedAtIso,
-          endedAtIso: log.endedAtIso,
-          durationSeconds: log.durationSeconds,
-          type: 'focus',
-          meta,
-        });
-        if (result.inserted) {
-          // Confirmed success only: consume the armed association so it can
-          // never mis-attach to a later session, then prompt for a note.
-          setPendingAssociation(null);
-          setPendingHabit(null);
-          setNotePromptSessionId(result.id);
-          recordAction('focus', result.id);
-        }
-      } catch (err) {
-        console.error('[PomodoroScreen] logPomodoroSession failed', err);
-        // Keep the completed focus durably; retried on next foreground/mount
-        // and surfaced as a notice if every retry fails.
-        await enqueuePendingPomodoroLog({
-          startedAtIso: log.startedAtIso,
-          endedAtIso: log.endedAtIso,
-          durationSeconds: log.durationSeconds,
-          type: 'focus',
-          meta: meta ?? null,
-        }).catch(() => undefined);
-        setLogSaveFailed(true);
-      } finally {
-        releaseRewardClaim();
-      }
-      void loadHistory();
+      await persistCompletedFocusSession({
+        startedAtIso: log.startedAtIso,
+        endedAtIso: log.endedAtIso,
+        durationSeconds: log.durationSeconds,
+        meta,
+      });
     },
-    [claimAction, loadHistory, recordAction],
+    [persistCompletedFocusSession],
   );
 
   const runCompletionEffects = useCallback(() => {

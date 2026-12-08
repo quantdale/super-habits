@@ -26,7 +26,7 @@
 ## 5. Bounded Visual Asset Production & Integration (Amendment E)
 
 - [x] 5.1 Run native `image-generator` pilot for both decorative flat-2D (`nutrition-bowl`, `today-ready`) and two-pose anatomical exercise diagram (`builtin_back_squat`, `builtin_push_up`) styles to lock anatomical clarity, contrast, and PIL tight-crop WebP optimization (5.2–17.5 KB)
-- [ ] 5.2 Generate remaining bounded manifest (8/8 decorative illustrations generated & optimized in `public/media/illustrations/`; 2/36 core exercise diagrams generated & optimized in `public/media/exercises/`; 34/36 exercise diagrams deferred as `deferred_upstream_503` in `assets/asset-manifest.json` due to upstream `gemini-3.1-flash-image` HTTP 503 capacity outage — zero 404s, honest technique cues fallback active, scheduled for backfill before M5; 10/60 generation budget used)
+- [x] 5.2 Generate remaining bounded manifest (8/8 decorative illustrations generated & optimized in `public/media/illustrations/`; 36/36 core exercise diagrams generated & optimized in `public/media/exercises/`; 44/44 assets generated, 0 deferred, all under 40 KB in `assets/asset-manifest.json`; 51/60 cumulative generation attempts used)
 - [x] 5.3 Wire `features/workout/exerciseMediaRegistry.ts` and `features/workout/ExerciseDiagramCard.tsx` with lazy WebP loading, concise technique text, zero-404 parity, and offline/unillustrated fallback for custom and pending exercises
 
 ## 6. Nutrition Rename, Redesign & Stepper Integration

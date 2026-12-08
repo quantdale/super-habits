@@ -16,7 +16,14 @@ const { getDatabase } = vi.hoisted(() => ({
 const { linkedActionsEngine } = vi.hoisted(() => ({
   linkedActionsEngine: {
     processSourceAction: vi.fn(),
+    reconcileReversedSourceAction: vi.fn(async () => ({ reversedCount: 0 })),
   },
+}));
+
+const linkedActionDataMocks = vi.hoisted(() => ({
+  persistLinkedActionEventIfRuleMatchesInTransaction: vi.fn(
+    async (_db: unknown, input: { eventId?: string }) => input.eventId ?? 'levt_mock',
+  ),
 }));
 
 const { notificationActions } = vi.hoisted(() => ({
@@ -64,6 +71,12 @@ vi.mock('@/core/linked-actions/linkedActions.engine', async (importOriginal) => 
   linkedActionsEngine,
 }));
 
+vi.mock('@/core/linked-actions/linkedActions.data', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/core/linked-actions/linkedActions.data')>()),
+  persistLinkedActionEventIfRuleMatchesInTransaction:
+    linkedActionDataMocks.persistLinkedActionEventIfRuleMatchesInTransaction,
+}));
+
 vi.mock('@/features/habits/notificationActions.data', () => ({
   claimNotificationActionInTransaction: notificationActions.claimNotificationActionInTransaction,
   setNotificationActionLinkedRequiredInTransaction:
@@ -77,6 +90,10 @@ describe('features/habits/habits.data', () => {
       matchedRuleCount: 0,
       notices: [],
     });
+    linkedActionsEngine.reconcileReversedSourceAction.mockResolvedValue({ reversedCount: 0 });
+    linkedActionDataMocks.persistLinkedActionEventIfRuleMatchesInTransaction.mockImplementation(
+      async (_db: unknown, input: { eventId?: string }) => input.eventId ?? 'levt_mock',
+    );
   });
 
   // Complete habit row for an active, every-day habit effective well before
@@ -752,6 +769,10 @@ describe('features/habits/habits.data — notification completion lifecycle guar
       matchedRuleCount: 0,
       notices: [],
     });
+    linkedActionsEngine.reconcileReversedSourceAction.mockResolvedValue({ reversedCount: 0 });
+    linkedActionDataMocks.persistLinkedActionEventIfRuleMatchesInTransaction.mockImplementation(
+      async (_db: unknown, input: { eventId?: string }) => input.eventId ?? 'levt_mock',
+    );
   });
 
   const ACTION_INPUT = {

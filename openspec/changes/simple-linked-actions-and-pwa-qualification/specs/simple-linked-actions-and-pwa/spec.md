@@ -6,7 +6,7 @@ Define simple-by-default Linked Actions emitted through canonical feature operat
 
 ### Requirement: Supported cross-module triggers are emitted through canonical feature operations with plain-language UI
 
-Task, Habit, Focus, Workout, and Nutrition editors SHALL provide plain-language contextual linking controls that state exactly what a link will do without exposing internal trigger/event/effect/execution jargon, while keeping advanced multi-rule editing and unsupported legacy rule inspection behind progressive disclosure. All five supported source triggers (`todo.completed`, `habit.completed_for_day`, `workout.completed`, `pomodoro.focus_completed`, `calorie.entry_logged`) MUST be emitted through canonical feature data-layer operations into the single `core/linked-actions/` engine.
+Task, Habit, Focus, Workout, and Nutrition editors SHALL provide plain-language contextual linking controls that state exactly what a link will do without exposing internal trigger/event/effect/execution jargon, while keeping advanced multi-rule editing and unsupported legacy rule inspection behind progressive disclosure. Per Gate A Observation #1 (`6 declared -> 5 canonical triggers`), all five canonical source triggers (`todo.completed`, `habit.completed_for_day`, `workout.completed`, `pomodoro.focus_completed`, `calorie.entry_logged`) MUST be emitted through canonical feature data-layer operations into the single `core/linked-actions/` engine, while `habit.progress_incremented` MUST remain explicitly deferred (`engineSupport: 'deferred'`, `authoringSupport: 'hidden'`) in `core/linked-actions/linkedActions.policy.ts`.
 
 #### Scenario: User links a workout to an exercise habit in plain language
 
@@ -18,6 +18,11 @@ Task, Habit, Focus, Workout, and Nutrition editors SHALL provide plain-language 
 - **WHEN** a user explicitly links Focus sessions for their "Study" habit (`target_per_day = 60`, `unit = 'min'`) and completes a 25-minute Focus session associated with that habit
 - **THEN** `pomodoro.focus_completed` credits 25 minutes once toward the "Study" habit for today
 - **AND** an unlinked Focus session MUST NOT silently credit the "Study" habit.
+
+#### Scenario: Partial habit progress trigger stays deferred and hidden
+
+- **WHEN** a habit with `target_per_day > 1` receives a partial increment below its daily target or policy capability parity is inspected
+- **THEN** `habit.progress_incremented` remains `deferred` and `hidden` in `core/linked-actions/linkedActions.policy.ts` and only `habit.completed_for_day` serves as the canonical emitted habit trigger.
 
 ### Requirement: Linked Actions guarantee idempotency, cycle/duplicate prevention, reward integrity, error recovery, and reconciliation on undo, correction, or deletion
 

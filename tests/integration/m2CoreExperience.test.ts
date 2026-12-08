@@ -204,4 +204,105 @@ describe('M2 Core Experience integration invariants (real SQLite)', () => {
     expect(consumeRecoveredFocusCycleCount()).toBe(3);
     expect(consumeRecoveredFocusCycleCount()).toBeNull();
   });
+
+  it('rejects malformed non-null runningDeadlineIso on boot and dedupes expired completions atomically with metadata (real SQLite)', async () => {
+    const db = await freshDatabase();
+    const {
+      getPomodoroActiveTimer,
+      normalizeActiveTimerIntent,
+      reconcilePomodoroActiveTimerAtBoot,
+      savePomodoroActiveTimer,
+    } = await import('@/features/pomodoro/pomodoro.data');
+
+    // Malformed runningDeadlineIso is rejected by normalizeActiveTimerIntent directly.
+    expect(
+      normalizeActiveTimerIntent({
+        startedAtIso: '2026-10-17T10:00:00.000Z',
+        mode: 'focus',
+        totalSeconds: 1500,
+        completedFocus: 0,
+        notificationId: null,
+        state: 'running',
+        runningDeadlineIso: 'not-a-date',
+      }),
+    ).toBeNull();
+
+    // And a corrupt active timer persisted in app_meta is cleared cleanly with
+    // zero rows logged even when nowMs is well past startedAt + totalSeconds.
+    await db.runAsync(
+      `INSERT OR REPLACE INTO app_meta (key, value) VALUES ('pomodoro.active_timer', ?)`,
+      [
+        JSON.stringify({
+          startedAtIso: '2026-10-17T10:00:00.000Z',
+          mode: 'focus',
+          totalSeconds: 1500,
+          completedFocus: 0,
+          notificationId: null,
+          state: 'running',
+          runningDeadlineIso: 'not-a-date',
+        }),
+      ],
+    );
+    const badResult = await reconcilePomodoroActiveTimerAtBoot(
+      Date.parse('2026-10-17T15:00:00.000Z'),
+    );
+    expect(badResult).toEqual({ status: 'cleared_invalid' });
+    expect(await getPomodoroActiveTimer()).toBeNull();
+    expect(await db.getAllAsync<{ id: string }>('SELECT id FROM pomodoro_sessions')).toHaveLength(
+      0,
+    );
+
+    // Valid expired resumed running timer logs once with exact duration timestamps
+    // (ended_at - started_at === totalSeconds) and preserved task/habit metadata.
+    const validIntent = {
+      startedAtIso: '2026-10-17T11:00:00.000Z',
+      mode: 'focus' as const,
+      totalSeconds: 1500,
+      completedFocus: 1,
+      notificationId: null,
+      state: 'running' as const,
+      runningDeadlineIso: '2026-10-17T11:40:00.000Z',
+      linkedTodoId: 'todo_m2',
+      linkedTodoTitle: 'Verify boot recovery',
+      linkedHabitId: 'habit_m2',
+      linkedHabitName: 'Deep Work',
+    };
+    await savePomodoroActiveTimer(validIntent);
+    const firstBoot = await reconcilePomodoroActiveTimerAtBoot(
+      Date.parse('2026-10-17T11:45:00.000Z'),
+    );
+    expect(firstBoot).toEqual({ status: 'completed', logged: true, completedFocus: 2 });
+
+    // Re-seeding the same intent dedupes atomically inside recordCompletedPomodoroSession.
+    await savePomodoroActiveTimer(validIntent);
+    const secondBoot = await reconcilePomodoroActiveTimerAtBoot(
+      Date.parse('2026-10-17T11:46:00.000Z'),
+    );
+    expect(secondBoot).toEqual({ status: 'completed', logged: false, completedFocus: 2 });
+
+    const rows = await db.getAllAsync<{
+      started_at: string;
+      ended_at: string;
+      duration_seconds: number;
+      linked_todo_id: string | null;
+      linked_todo_title: string | null;
+      linked_habit_id: string | null;
+      linked_habit_name: string | null;
+    }>(
+      `SELECT started_at, ended_at, duration_seconds,
+              linked_todo_id, linked_todo_title, linked_habit_id, linked_habit_name
+       FROM pomodoro_sessions`,
+    );
+    expect(rows).toEqual([
+      {
+        started_at: '2026-10-17T11:00:00.000Z',
+        ended_at: '2026-10-17T11:25:00.000Z',
+        duration_seconds: 1500,
+        linked_todo_id: 'todo_m2',
+        linked_todo_title: 'Verify boot recovery',
+        linked_habit_id: 'habit_m2',
+        linked_habit_name: 'Deep Work',
+      },
+    ]);
+  });
 });

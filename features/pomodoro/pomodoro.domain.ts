@@ -555,11 +555,20 @@ export function planActiveTimerReconcile(
   if (hasLoggedRow) return { kind: 'already-logged', notificationId: intent.notificationId };
   // A paused session's countdown was frozen when the process died, so its
   // nominal deadline is meaningless: it can never be honored as complete.
-  if (intent.pausedRemainingSeconds != null) {
+  if (intent.state === 'paused' || intent.pausedRemainingSeconds != null) {
+    return { kind: 'interrupted', notificationId: intent.notificationId };
+  }
+  // A malformed non-null running deadline must never fall back to
+  // startedAt + totalSeconds and falsely auto-complete.
+  if (
+    intent.runningDeadlineIso != null &&
+    (typeof intent.runningDeadlineIso !== 'string' ||
+      !Number.isFinite(Date.parse(intent.runningDeadlineIso)))
+  ) {
     return { kind: 'interrupted', notificationId: intent.notificationId };
   }
   const endMs = resolveRunningDeadlineMs(intent);
-  if (intent.mode === 'focus' && nowMs >= endMs) {
+  if (intent.mode === 'focus' && Number.isFinite(endMs) && nowMs >= endMs) {
     return { kind: 'complete-unlogged', notificationId: intent.notificationId };
   }
   return { kind: 'interrupted', notificationId: intent.notificationId };

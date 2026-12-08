@@ -98,7 +98,11 @@ describe('AUD-SH06-A: the source event commit is durable with the completion', (
       .spyOn(engine.linkedActionsEngine, 'processSourceAction')
       .mockRejectedValueOnce(new Error('simulated interruption before dispatch'));
 
-    await expect(todos.completeTodo('todo_src')).rejects.toThrow(/simulated interruption/);
+    await expect(todos.completeTodo('todo_src')).resolves.toMatchObject({
+      completed: 1,
+      linkedActions: { matchedRuleCount: 0, notices: [] },
+      linkedActionsError: expect.any(String),
+    });
     dispatchSpy.mockRestore();
 
     // The authoritative row committed, AND the durable handoff survived with it.

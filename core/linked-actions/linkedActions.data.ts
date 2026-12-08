@@ -500,6 +500,7 @@ export async function insertLinkedActionEventInTransaction(
 export async function persistLinkedActionEventIfRuleMatchesInTransaction(
   transactionDb: SQLite.SQLiteDatabase,
   input: {
+    eventId?: string;
     feature: LinkedActionFeature;
     entityType: LinkedActionSourceEntityType;
     entityId: string | null;
@@ -525,7 +526,7 @@ export async function persistLinkedActionEventIfRuleMatchesInTransaction(
   );
   if (!match) return null;
 
-  const eventId = createId('levt');
+  const eventId = input.eventId ?? createId('levt');
   const chainId = createId('lchain');
   const recordedAt = nowIso();
   const event: LinkedActionEventRecord = {
