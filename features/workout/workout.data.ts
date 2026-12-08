@@ -29,6 +29,7 @@ import {
   deleteLinkedActionRulesForTargetEntity,
   replaceLinkedActionRulesForSourceEntity,
   persistLinkedActionEventIfRuleMatchesInTransaction,
+  settlePendingLinkedActionEventsForSourceInTransaction,
 } from '@/core/linked-actions/linkedActions.data';
 import { linkedActionsEngine } from '@/core/linked-actions/linkedActions.engine';
 
@@ -530,6 +531,13 @@ export async function deleteWorkoutLog(logId: string): Promise<boolean> {
         logId,
       ]);
       await transactionDb.runAsync('DELETE FROM workout_logs WHERE id = ?', [logId]);
+      await settlePendingLinkedActionEventsForSourceInTransaction(transactionDb, {
+        feature: 'workout',
+        entityType: 'workout_routine',
+        sourceRecordId: logId,
+        reason: 'source_deleted',
+        updatedAt: now,
+      });
       for (const setRow of setRows) {
         enqueue({
           entity: 'workout_session_sets',

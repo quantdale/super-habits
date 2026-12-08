@@ -944,4 +944,546 @@ describe('M3 Linked Actions canonical emitters, reconciliation & hygiene (real S
     );
     await db.closeAsync();
   });
+
+  it('Finding 3: atomically claims reversed status with habit decrement and refuses double-reversal', async () => {
+    const db = await freshDatabase();
+    try {
+      const { addTodo, completeTodo } = await import('@/features/todos/todos.data');
+      const { addHabit, incrementHabit, reverseHabitFromLinkedAction } =
+        await import('@/features/habits/habits.data');
+      const { listAppliedExecutionsForSource, replaceLinkedActionRulesForSourceEntity } =
+        await import('@/core/linked-actions/linkedActions.data');
+      const { reverseLinkedActionEffect } =
+        await import('@/core/linked-actions/linkedActions.effects');
+      const { recoverPendingLinkedActions } =
+        await import('@/core/linked-actions/linkedActions.recovery');
+      const { toDateKey } = await import('@/lib/time');
+
+      const todayKey = toDateKey();
+      const habitId = await addHabit('Daily Hydration', 10);
+      // Seed 4 unrelated completions before the linked todo fires.
+      for (let i = 0; i < 4; i += 1) {
+        await incrementHabit(habitId, todayKey);
+      }
+
+      const todoId = await addTodo({ title: 'Evening walk' });
+      await replaceLinkedActionRulesForSourceEntity({
+        feature: 'todos',
+        entityType: 'todo',
+        entityId: todoId,
+        rules: [
+          {
+            triggerType: 'todo.completed',
+            target: {
+              feature: 'habits',
+              entityType: 'habit',
+              entityId: habitId,
+              effect: {
+                kind: 'progress',
+                type: 'habit.increment',
+                amount: 1,
+                dateStrategy: 'source_date',
+              },
+            },
+          },
+        ],
+      });
+
+      await completeTodo(todoId);
+      expect(
+        (
+          await db.getFirstAsync<{ count: number }>(
+            'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+            [habitId, todayKey],
+          )
+        )?.count,
+      ).toBe(5);
+
+      const [{ execution: staleAppliedExecution, event }] = await listAppliedExecutionsForSource({
+        feature: 'todos',
+        entityType: 'todo',
+        entityId: todoId,
+      });
+      expect(staleAppliedExecution.status).toBe('applied');
+
+      // Reopen the todo directly in SQLite (simulating crash recovery after reopen).
+      await db.runAsync('UPDATE todos SET completed = 0 WHERE id = ?', [todoId]);
+
+      // First reversal: atomically flips execution status to 'reversed' and decrements 5 -> 4.
+      const firstReversal = await reverseLinkedActionEffect(staleAppliedExecution, event);
+      expect(firstReversal).toEqual({ reversed: true, executionFinalized: true });
+      expect(
+        (
+          await db.getFirstAsync<{ count: number }>(
+            'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+            [habitId, todayKey],
+          )
+        )?.count,
+      ).toBe(4);
+      expect(
+        (
+          await db.getFirstAsync<{ status: string }>(
+            'SELECT status FROM linked_action_executions WHERE id = ?',
+            [staleAppliedExecution.id],
+          )
+        )?.status,
+      ).toBe('reversed');
+
+      // Invoking reversal a second time (even with the stale in-memory 'applied'
+      // execution record, or directly on the adapter) MUST be a strict no-op.
+      const secondReversal = await reverseLinkedActionEffect(staleAppliedExecution, event);
+      expect(secondReversal).toEqual({ reversed: false });
+      const directRepeat = await reverseHabitFromLinkedAction({
+        habitId,
+        delta: 1,
+        dateKey: todayKey,
+        executionId: staleAppliedExecution.id,
+      });
+      expect(directRepeat).toEqual({ reversed: false });
+
+      // Startup recovery must also leave unrelated habit progress (4) untouched.
+      const recoveryReport = await recoverPendingLinkedActions();
+      expect(recoveryReport).toMatchObject({
+        replayedEvents: 0,
+        skippedEvents: 0,
+        failedEvents: 0,
+      });
+      expect(
+        (
+          await db.getFirstAsync<{ count: number }>(
+            'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+            [habitId, todayKey],
+          )
+        )?.count,
+      ).toBe(4);
+      expect(
+        (
+          await db.getFirstAsync<{ status: string }>(
+            'SELECT status FROM linked_action_executions WHERE id = ?',
+            [staleAppliedExecution.id],
+          )
+        )?.status,
+      ).toBe('reversed');
+    } finally {
+      await db.closeAsync();
+    }
+  });
+
+  it('Finding 3 rollback: failed habit mutation rolls back the reversed execution claim atomically', async () => {
+    const db = await freshDatabase();
+    const originalRun = db.runAsync.bind(db);
+    let runSpy: { mockRestore: () => void } | null = null;
+    try {
+      const { addTodo, completeTodo } = await import('@/features/todos/todos.data');
+      const { addHabit, incrementHabit, reverseHabitFromLinkedAction } =
+        await import('@/features/habits/habits.data');
+      const { listAppliedExecutionsForSource, replaceLinkedActionRulesForSourceEntity } =
+        await import('@/core/linked-actions/linkedActions.data');
+      const { recoverPendingLinkedActions } =
+        await import('@/core/linked-actions/linkedActions.recovery');
+      const { toDateKey } = await import('@/lib/time');
+
+      const todayKey = toDateKey();
+      const habitId = await addHabit('Rollback Check', 10);
+      await incrementHabit(habitId, todayKey);
+      await incrementHabit(habitId, todayKey);
+
+      const todoId = await addTodo({ title: 'Trigger task' });
+      await replaceLinkedActionRulesForSourceEntity({
+        feature: 'todos',
+        entityType: 'todo',
+        entityId: todoId,
+        rules: [
+          {
+            triggerType: 'todo.completed',
+            target: {
+              feature: 'habits',
+              entityType: 'habit',
+              entityId: habitId,
+              effect: {
+                kind: 'progress',
+                type: 'habit.increment',
+                amount: 1,
+                dateStrategy: 'source_date',
+              },
+            },
+          },
+        ],
+      });
+
+      await completeTodo(todoId);
+      const [{ execution }] = await listAppliedExecutionsForSource({
+        feature: 'todos',
+        entityType: 'todo',
+        entityId: todoId,
+      });
+
+      await db.runAsync('UPDATE todos SET completed = 0 WHERE id = ?', [todoId]);
+
+      runSpy = vi.spyOn(db, 'runAsync').mockImplementation(async (sql, params) => {
+        if (typeof sql === 'string' && sql.includes('UPDATE habit_completions SET count =')) {
+          throw new Error('injected failure after claiming execution');
+        }
+        return originalRun(sql, params);
+      });
+
+      await expect(
+        reverseHabitFromLinkedAction({
+          habitId,
+          delta: 1,
+          dateKey: todayKey,
+          executionId: execution.id,
+        }),
+      ).rejects.toThrow('injected failure after claiming execution');
+
+      runSpy.mockRestore();
+      runSpy = null;
+
+      // Both the execution status ('applied') and the habit count (3) rolled back cleanly.
+      expect(
+        (
+          await db.getFirstAsync<{ status: string }>(
+            'SELECT status FROM linked_action_executions WHERE id = ?',
+            [execution.id],
+          )
+        )?.status,
+      ).toBe('applied');
+      expect(
+        (
+          await db.getFirstAsync<{ count: number }>(
+            'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+            [habitId, todayKey],
+          )
+        )?.count,
+      ).toBe(3);
+
+      // Next startup recovery reverses exactly once (3 -> 2).
+      const report = await recoverPendingLinkedActions();
+      expect(report.replayedEvents).toBeGreaterThanOrEqual(1);
+      expect(
+        (
+          await db.getFirstAsync<{ count: number }>(
+            'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+            [habitId, todayKey],
+          )
+        )?.count,
+      ).toBe(2);
+      expect(
+        (
+          await db.getFirstAsync<{ status: string }>(
+            'SELECT status FROM linked_action_executions WHERE id = ?',
+            [execution.id],
+          )
+        )?.status,
+      ).toBe('reversed');
+    } finally {
+      runSpy?.mockRestore();
+      await db.closeAsync();
+    }
+  });
+
+  it('Finding 4a: deleting a calorie entry whose initial dispatch failed prevents startup recovery from crediting the target habit', async () => {
+    const db = await freshDatabase();
+    let dispatchSpy: { mockRestore: () => void } | null = null;
+    try {
+      const { addHabit } = await import('@/features/habits/habits.data');
+      const { addCalorieEntry, deleteCalorieEntry } =
+        await import('@/features/calories/calories.data');
+      const { linkedActionsEngine } = await import('@/core/linked-actions/linkedActions.engine');
+      const { listPendingRecoveryLinkedActionEvents } =
+        await import('@/core/linked-actions/linkedActions.data');
+      const { recoverPendingLinkedActions } =
+        await import('@/core/linked-actions/linkedActions.recovery');
+
+      const habitId = await addHabit('Meal Logging Habit', 3);
+      const ruleCreatedAt = '2026-01-01T00:00:00.000Z';
+      await db.runAsync(
+        `INSERT INTO linked_action_rules
+           (id, status, direction_policy, source_feature, source_entity_type, source_entity_id, trigger_type,
+            target_feature, target_entity_type, target_entity_id, effect_type, effect_payload, created_at, updated_at, deleted_at)
+         VALUES ('lrule_f4_cal', 'active', 'one_way', 'calories', 'calorie_log', NULL, 'calorie.entry_logged',
+                 'habits', 'habit', ?, 'habit.increment', '{"amount":1,"dateStrategy":"source_date"}', ?, ?, NULL)`,
+        [habitId, ruleCreatedAt, ruleCreatedAt],
+      );
+
+      dispatchSpy = vi
+        .spyOn(linkedActionsEngine, 'processSourceAction')
+        .mockRejectedValueOnce(new Error('simulated initial dispatch failure'));
+
+      const entryId = await addCalorieEntry({
+        foodName: 'Accidental Snack',
+        calories: 240,
+        protein: 6,
+        carbs: 30,
+        fats: 10,
+        fiber: 2,
+        mealType: 'snack',
+      });
+      dispatchSpy.mockRestore();
+      dispatchSpy = null;
+
+      expect(
+        await db.getAllAsync<{ source_record_id: string }>(
+          'SELECT source_record_id FROM linked_action_events',
+        ),
+      ).toEqual([{ source_record_id: entryId }]);
+      expect(await db.getAllAsync('SELECT id FROM linked_action_executions')).toHaveLength(0);
+
+      expect(await deleteCalorieEntry(entryId)).toBe('deleted');
+      expect(await listPendingRecoveryLinkedActionEvents(new Date(0).toISOString())).toHaveLength(
+        0,
+      );
+
+      const report = await recoverPendingLinkedActions();
+      expect(report).toMatchObject({ replayedEvents: 0, skippedEvents: 0, failedEvents: 0 });
+      expect(
+        await db.getFirstAsync<{ count: number }>(
+          'SELECT count FROM habit_completions WHERE habit_id = ?',
+          [habitId],
+        ),
+      ).toBeNull();
+    } finally {
+      dispatchSpy?.mockRestore();
+      await db.closeAsync();
+    }
+  });
+
+  it('Finding 4b: deleting a workout log whose initial dispatch failed prevents startup recovery from crediting the target habit', async () => {
+    const db = await freshDatabase();
+    let dispatchSpy: { mockRestore: () => void } | null = null;
+    try {
+      const { addHabit } = await import('@/features/habits/habits.data');
+      const { addRoutine, completeRoutine, deleteWorkoutLog } =
+        await import('@/features/workout/workout.data');
+      const { listPendingRecoveryLinkedActionEvents, replaceLinkedActionRulesForSourceEntity } =
+        await import('@/core/linked-actions/linkedActions.data');
+      const { linkedActionsEngine } = await import('@/core/linked-actions/linkedActions.engine');
+      const { recoverPendingLinkedActions } =
+        await import('@/core/linked-actions/linkedActions.recovery');
+
+      const habitId = await addHabit('Train Consistently', 3);
+      await addRoutine('Upper Body', 'Test routine');
+      const routine = (await db.getFirstAsync<{ id: string }>('SELECT id FROM workout_routines'))!;
+
+      await replaceLinkedActionRulesForSourceEntity({
+        feature: 'workout',
+        entityType: 'workout_routine',
+        entityId: routine.id,
+        rules: [
+          {
+            triggerType: 'workout.completed',
+            target: {
+              feature: 'habits',
+              entityType: 'habit',
+              entityId: habitId,
+              effect: {
+                kind: 'progress',
+                type: 'habit.increment',
+                amount: 1,
+                dateStrategy: 'source_date',
+              },
+            },
+          },
+        ],
+      });
+
+      dispatchSpy = vi
+        .spyOn(linkedActionsEngine, 'processSourceAction')
+        .mockRejectedValueOnce(new Error('simulated workout dispatch failure'));
+
+      const completed = await completeRoutine(routine.id);
+      dispatchSpy.mockRestore();
+      dispatchSpy = null;
+      expect(completed.status).toBe('applied');
+      expect(completed.logId).toBeTruthy();
+
+      expect(
+        await db.getAllAsync<{ source_record_id: string }>(
+          'SELECT source_record_id FROM linked_action_events',
+        ),
+      ).toEqual([{ source_record_id: completed.logId }]);
+      expect(await db.getAllAsync('SELECT id FROM linked_action_executions')).toHaveLength(0);
+
+      expect(await deleteWorkoutLog(completed.logId!)).toBe(true);
+      expect(await listPendingRecoveryLinkedActionEvents(new Date(0).toISOString())).toHaveLength(
+        0,
+      );
+
+      const report = await recoverPendingLinkedActions();
+      expect(report).toMatchObject({ replayedEvents: 0, skippedEvents: 0, failedEvents: 0 });
+      expect(
+        await db.getFirstAsync<{ count: number }>(
+          'SELECT count FROM habit_completions WHERE habit_id = ?',
+          [habitId],
+        ),
+      ).toBeNull();
+    } finally {
+      dispatchSpy?.mockRestore();
+      await db.closeAsync();
+    }
+  });
+
+  it('Finding 4c: startup recovery skips and settles pending events when sources are deleted, moved, or reopened', async () => {
+    const db = await freshDatabase();
+    let dispatchSpy: { mockRestore: () => void } | null = null;
+    try {
+      const { addHabit, incrementHabit } = await import('@/features/habits/habits.data');
+      const { addCalorieEntry } = await import('@/features/calories/calories.data');
+      const { addRoutine, completeRoutine } = await import('@/features/workout/workout.data');
+      const { addTodo, completeTodo } = await import('@/features/todos/todos.data');
+      const { replaceLinkedActionRulesForSourceEntity } =
+        await import('@/core/linked-actions/linkedActions.data');
+      const { linkedActionsEngine } = await import('@/core/linked-actions/linkedActions.engine');
+      const { recoverPendingLinkedActions } =
+        await import('@/core/linked-actions/linkedActions.recovery');
+      const { addLocalDays, toDateKey } = await import('@/lib/time');
+
+      const todayKey = toDateKey();
+      const yesterdayKey = addLocalDays(todayKey, -1);
+
+      const targetHabitId = await addHabit('Should Not Credit', 5);
+      const targetTodoId = await addTodo({ title: 'Should Not Complete' });
+      const sourceHabitId = await addHabit('Source Habit', 1);
+      const sourceTodoId = await addTodo({ title: 'Source Todo' });
+      await addRoutine('Source Routine', '');
+      const routine = (await db.getFirstAsync<{ id: string }>('SELECT id FROM workout_routines'))!;
+
+      const ruleCreatedAt = '2026-01-01T00:00:00.000Z';
+      await db.runAsync(
+        `INSERT INTO linked_action_rules
+           (id, status, direction_policy, source_feature, source_entity_type, source_entity_id, trigger_type,
+            target_feature, target_entity_type, target_entity_id, effect_type, effect_payload, created_at, updated_at, deleted_at)
+         VALUES ('lrule_f4c_cal', 'active', 'one_way', 'calories', 'calorie_log', NULL, 'calorie.entry_logged',
+                 'habits', 'habit', ?, 'habit.increment', '{"amount":1,"dateStrategy":"source_date"}', ?, ?, NULL)`,
+        [targetHabitId, ruleCreatedAt, ruleCreatedAt],
+      );
+      await replaceLinkedActionRulesForSourceEntity({
+        feature: 'workout',
+        entityType: 'workout_routine',
+        entityId: routine.id,
+        rules: [
+          {
+            triggerType: 'workout.completed',
+            target: {
+              feature: 'habits',
+              entityType: 'habit',
+              entityId: targetHabitId,
+              effect: {
+                kind: 'progress',
+                type: 'habit.increment',
+                amount: 1,
+                dateStrategy: 'source_date',
+              },
+            },
+          },
+        ],
+      });
+      await replaceLinkedActionRulesForSourceEntity({
+        feature: 'todos',
+        entityType: 'todo',
+        entityId: sourceTodoId,
+        rules: [
+          {
+            triggerType: 'todo.completed',
+            target: {
+              feature: 'habits',
+              entityType: 'habit',
+              entityId: targetHabitId,
+              effect: {
+                kind: 'progress',
+                type: 'habit.increment',
+                amount: 1,
+                dateStrategy: 'source_date',
+              },
+            },
+          },
+        ],
+      });
+      await replaceLinkedActionRulesForSourceEntity({
+        feature: 'habits',
+        entityType: 'habit',
+        entityId: sourceHabitId,
+        rules: [
+          {
+            triggerType: 'habit.completed_for_day',
+            target: {
+              feature: 'todos',
+              entityType: 'todo',
+              entityId: targetTodoId,
+              effect: { kind: 'binary', type: 'todo.complete' },
+            },
+          },
+        ],
+      });
+      await db.runAsync('UPDATE linked_action_rules SET created_at = ?', [ruleCreatedAt]);
+
+      // Crash initial dispatches for all four sources so pending events exist on disk.
+      dispatchSpy = vi
+        .spyOn(linkedActionsEngine, 'processSourceAction')
+        .mockRejectedValue(new Error('simulated crash before dispatch'));
+
+      const deletedCalId = await addCalorieEntry({
+        foodName: 'Deleted directly',
+        calories: 150,
+        protein: 5,
+        carbs: 20,
+        fats: 5,
+        fiber: 1,
+        mealType: 'snack',
+        consumedOn: todayKey,
+      });
+      const movedCalId = await addCalorieEntry({
+        foodName: 'Moved directly',
+        calories: 200,
+        protein: 10,
+        carbs: 20,
+        fats: 8,
+        fiber: 2,
+        mealType: 'breakfast',
+        consumedOn: todayKey,
+      });
+      const workoutRes = await completeRoutine(routine.id);
+      await completeTodo(sourceTodoId);
+      await incrementHabit(sourceHabitId, todayKey);
+      dispatchSpy.mockRestore();
+      dispatchSpy = null;
+
+      // Simulate direct DB mutations / stale events where delete hooks were bypassed.
+      await db.runAsync('UPDATE calorie_entries SET deleted_at = ? WHERE id = ?', [
+        new Date().toISOString(),
+        deletedCalId,
+      ]);
+      await db.runAsync('UPDATE calorie_entries SET consumed_on = ? WHERE id = ?', [
+        yesterdayKey,
+        movedCalId,
+      ]);
+      await db.runAsync('DELETE FROM workout_logs WHERE id = ?', [workoutRes.logId!]);
+      await db.runAsync('UPDATE todos SET completed = 0 WHERE id = ?', [sourceTodoId]);
+      await db.runAsync('DELETE FROM habit_completions WHERE habit_id = ?', [sourceHabitId]);
+
+      const firstSweep = await recoverPendingLinkedActions();
+      expect(firstSweep).toEqual({ replayedEvents: 0, skippedEvents: 5, failedEvents: 0 });
+      expect(
+        await db.getFirstAsync<{ count: number }>(
+          'SELECT count FROM habit_completions WHERE habit_id = ?',
+          [targetHabitId],
+        ),
+      ).toBeNull();
+      expect(
+        (
+          await db.getFirstAsync<{ completed: number }>(
+            'SELECT completed FROM todos WHERE id = ?',
+            [targetTodoId],
+          )
+        )?.completed,
+      ).toBe(0);
+
+      // All stale pending events were settled cleanly; a second sweep sees nothing pending.
+      const secondSweep = await recoverPendingLinkedActions();
+      expect(secondSweep).toEqual({ replayedEvents: 0, skippedEvents: 0, failedEvents: 0 });
+    } finally {
+      dispatchSpy?.mockRestore();
+      await db.closeAsync();
+    }
+  });
 });

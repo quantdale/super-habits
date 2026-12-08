@@ -5,6 +5,7 @@ import type {
   LinkedActionHabitEnsureTargetEffectDefinition,
   LinkedActionHabitIncrementEffectDefinition,
   LinkedActionPomodoroLogEffectDefinition,
+  LinkedActionReversalAdapterResult,
   LinkedActionWorkoutLogEffectDefinition,
   LinkedActionEventRecord,
   LinkedActionExecutionRecord,
@@ -158,7 +159,7 @@ export const linkedActionEffectRegistry: Record<string, LinkedActionEffectExecut
 export async function reverseLinkedActionEffect(
   execution: LinkedActionExecutionRecord,
   sourceEvent: LinkedActionEventRecord,
-): Promise<boolean> {
+): Promise<LinkedActionReversalAdapterResult> {
   const creditedDateKey = (execution.noticePayload as { creditedDateKey?: string } | null)
     ?.creditedDateKey;
   const dateKey =
@@ -172,7 +173,7 @@ export async function reverseLinkedActionEffect(
   switch (execution.effectType) {
     case 'habit.increment':
     case 'habit.ensure_daily_target': {
-      if (!execution.targetEntityId) return false;
+      if (!execution.targetEntityId) return { reversed: false };
       const rawFocusMinutes =
         sourceEvent.triggerType === 'pomodoro.focus_completed'
           ? sourceEvent.payload?.focusMinutes
@@ -186,9 +187,10 @@ export async function reverseLinkedActionEffect(
         habitId: execution.targetEntityId,
         delta: Math.max(1, recordedDelta),
         dateKey,
+        executionId: execution.id,
       });
     }
     default:
-      return false;
+      return { reversed: false };
   }
 }

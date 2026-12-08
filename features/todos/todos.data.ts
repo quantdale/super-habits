@@ -14,6 +14,7 @@ import {
   listLinkedActionRulesForSourceEntity,
   persistLinkedActionEventIfRuleMatchesInTransaction,
   replaceLinkedActionRulesForSourceEntity,
+  settlePendingLinkedActionEventsForSourceInTransaction,
 } from '@/core/linked-actions/linkedActions.data';
 import { createId } from '@/lib/id';
 import { assertTodoPartialUpdate, assertTodoWrite } from '@/lib/validation';
@@ -1454,6 +1455,15 @@ async function setTodoCompletion(
         previous === 1 && next === 0
           ? await removePristineSpawnedCopyWithinTransaction(transactionDb, current, now, enqueue)
           : null;
+      if (previous === 1 && next === 0) {
+        await settlePendingLinkedActionEventsForSourceInTransaction(transactionDb, {
+          feature: 'todos',
+          entityType: 'todo',
+          entityId: current.id,
+          reason: 'source_reopened',
+          updatedAt: now,
+        });
+      }
       // Linked actions fire only on a genuine non-recurring 0->1 completion;
       // persist the dispatch intent atomically with the completion itself ONLY
       // when at least one active rule matches (RA-HAB-03 zero-event guard).
@@ -1682,6 +1692,15 @@ export async function bulkSetTodoCompletion(
           previous === 1 && completed === 0
             ? await removePristineSpawnedCopyWithinTransaction(transactionDb, current, now, enqueue)
             : null;
+        if (previous === 1 && completed === 0) {
+          await settlePendingLinkedActionEventsForSourceInTransaction(transactionDb, {
+            feature: 'todos',
+            entityType: 'todo',
+            entityId: current.id,
+            reason: 'source_reopened',
+            updatedAt: now,
+          });
+        }
         // Durable dispatch handoff (same contract as setTodoCompletion): a
         // genuine non-recurring 0->1 completion persists its source event ONLY
         // when an active rule matches, so a post-commit crash is recoverable.
@@ -1903,6 +1922,13 @@ async function removeTodoWithinTransaction(
     deletedAt: now,
     db: transactionDb,
     enqueue,
+  });
+  await settlePendingLinkedActionEventsForSourceInTransaction(transactionDb, {
+    feature: 'todos',
+    entityType: 'todo',
+    entityId: id,
+    reason: 'source_deleted',
+    updatedAt: now,
   });
 
   return true;

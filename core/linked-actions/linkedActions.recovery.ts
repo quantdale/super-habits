@@ -1,7 +1,9 @@
 import { linkedActionsEngine } from '@/core/linked-actions/linkedActions.engine';
 import {
+  isLinkedActionEventSourceLive,
   listPendingRecoveryLinkedActionEvents,
   listReopenedTodoIdsWithAppliedReversibleExecutions,
+  settleCancelledLinkedActionEvent,
 } from '@/core/linked-actions/linkedActions.data';
 import type { LinkedActionEventRecord } from '@/core/linked-actions/linkedActions.types';
 
@@ -89,6 +91,12 @@ export async function recoverPendingLinkedActions(
 
   for (const event of events) {
     try {
+      const sourceLive = await isLinkedActionEventSourceLive(event);
+      if (!sourceLive) {
+        await settleCancelledLinkedActionEvent(event, 'source_no_longer_live');
+        report.skippedEvents += 1;
+        continue;
+      }
       const outcome = await processRecoveryEvent(event);
       if (outcome === 'failed') {
         report.failedEvents += 1;

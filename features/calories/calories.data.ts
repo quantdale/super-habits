@@ -4,7 +4,10 @@ import { getDatabase } from '@/core/db/client';
 import { CalorieEntry, SavedMeal } from '@/core/db/types';
 import type { LinkedActionEffectAdapterResult } from '@/core/linked-actions/linkedActions.types';
 import { linkedActionsEngine } from '@/core/linked-actions/linkedActions.engine';
-import { persistLinkedActionEventIfRuleMatchesInTransaction } from '@/core/linked-actions/linkedActions.data';
+import {
+  persistLinkedActionEventIfRuleMatchesInTransaction,
+  settlePendingLinkedActionEventsForSourceInTransaction,
+} from '@/core/linked-actions/linkedActions.data';
 import { emitSectionRefresh } from '@/core/notifications/sectionRefreshBus';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createId } from '@/lib/id';
@@ -423,6 +426,13 @@ async function updateCalorieEntryNow(
       const targetConsumedOn = updates.consumedOn ?? stored?.consumed_on ?? null;
       let newEventId: string | null = null;
       if ((dateChanged || mealTypeChanged) && targetConsumedOn !== null) {
+        await settlePendingLinkedActionEventsForSourceInTransaction(transactionDb, {
+          feature: 'calories',
+          entityType: 'calorie_log',
+          sourceRecordId: id,
+          reason: 'source_updated',
+          updatedAt: now,
+        });
         newEventId = await persistLinkedActionEventIfRuleMatchesInTransaction(transactionDb, {
           feature: 'calories',
           entityType: 'calorie_log',
@@ -721,6 +731,15 @@ export async function deleteCalorieEntry(id: string): Promise<'deleted' | 'not_f
         'UPDATE calorie_entries SET deleted_at = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL',
         [now, now, id],
       );
+      if (deleted.changes === 1) {
+        await settlePendingLinkedActionEventsForSourceInTransaction(transactionDb, {
+          feature: 'calories',
+          entityType: 'calorie_log',
+          sourceRecordId: id,
+          reason: 'source_deleted',
+          updatedAt: now,
+        });
+      }
       return {
         changed: deleted.changes === 1,
         value: deleted.changes === 1 ? 'deleted' : 'not_found',

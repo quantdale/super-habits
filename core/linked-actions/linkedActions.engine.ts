@@ -64,7 +64,11 @@ export class LinkedActionCrashError extends Error {
 const EXECUTION_STALE_AFTER_MS = 5 * 60 * 1000;
 
 function executionIsTerminal(execution: LinkedActionExecutionRecord): boolean {
-  return execution.status === 'applied' || execution.status === 'skipped';
+  return (
+    execution.status === 'applied' ||
+    execution.status === 'skipped' ||
+    execution.status === 'reversed'
+  );
 }
 
 function staleExecutionCutoff(): string {
@@ -621,7 +625,12 @@ export class LinkedActionsEngine {
               executionPlan,
               'post_effect_bookkeeping_failed',
             ),
-            status: committed.status === 'applied' ? 'applied' : 'skipped',
+            status:
+              committed.status === 'applied'
+                ? 'applied'
+                : committed.status === 'reversed'
+                  ? 'reversed'
+                  : 'skipped',
           });
           continue;
         }
@@ -677,12 +686,17 @@ export class LinkedActionsEngine {
     const touchedFeatures = new Set<LinkedActionSourceAction['feature']>();
     for (const { execution, event } of applied) {
       try {
-        const reversed = await reverseLinkedActionEffect(execution, event);
+        const outcome = await reverseLinkedActionEffect(execution, event);
+        const reversed = typeof outcome === 'boolean' ? outcome : outcome.reversed;
+        const executionFinalized =
+          typeof outcome === 'boolean' ? false : Boolean(outcome.executionFinalized);
         if (reversed) {
-          await updateLinkedActionExecution(execution.id, {
-            status: 'reversed',
-            errorMessage: null,
-          });
+          if (!executionFinalized) {
+            await updateLinkedActionExecution(execution.id, {
+              status: 'reversed',
+              errorMessage: null,
+            });
+          }
           reversedCount += 1;
           touchedFeatures.add(execution.targetFeature);
         }
