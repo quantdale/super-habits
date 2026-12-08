@@ -77,9 +77,10 @@ const scope10 = [
   'gamification_quests',
   'gamification_badges',
 ] as const;
+const scope11 = [...scope10] as const;
 
 export const BACKUP_GENERATION_ENTITY_SCOPES: Readonly<
-  Record<number, readonly (typeof scope10)[number][]>
+  Record<number, readonly (typeof scope11)[number][]>
 > = {
   2: scope2,
   3: scope3,
@@ -90,6 +91,7 @@ export const BACKUP_GENERATION_ENTITY_SCOPES: Readonly<
   8: scope8,
   9: scope9,
   10: scope10,
+  11: scope11,
 };
 
 export function isBackupRestEntity(name: string): name is BackupRestEntity {
