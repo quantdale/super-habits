@@ -275,7 +275,7 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
   }, [beginRefresh]);
 
   useActiveForegroundRefresh(isActive, refresh, dayGeneration);
-  useSectionRefresh('habits', refresh);
+  useSectionRefresh('habits', refresh, isActive);
 
   const handleTogglePause = useCallback(
     async (habit: Habit): Promise<boolean> => {

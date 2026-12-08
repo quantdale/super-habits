@@ -655,7 +655,7 @@ export function WorkoutScreen({ isActive }: { isActive: boolean }) {
   }, [beginRefresh]);
 
   useActiveForegroundRefresh(isActive, refresh, dayGeneration);
-  useSectionRefresh('workout', refresh);
+  useSectionRefresh('workout', refresh, isActive && currentView.type !== 'session');
 
   const onCreate = async () => {
     if (!createRoutineGuardRef.current.tryStart()) return;

@@ -278,7 +278,7 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
   }, [beginRefresh, setItemsIfChanged]);
 
   useActiveForegroundRefresh(isActive, loadTodosOnFocus, dayGeneration);
-  useSectionRefresh('todos', loadTodosOnFocus);
+  useSectionRefresh('todos', loadTodosOnFocus, isActive);
 
   const resetForm = useCallback(() => {
     // Invalidate any in-flight linked-action load for a previous edit target

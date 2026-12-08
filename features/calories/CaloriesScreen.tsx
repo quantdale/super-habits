@@ -292,7 +292,7 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
   }, [refresh]);
 
   useActiveForegroundRefresh(isActive, refresh, dayGeneration);
-  useSectionRefresh('calories', refresh);
+  useSectionRefresh('calories', refresh, isActive);
 
   useEffect(() => {
     // D9b: when the local day rolls over, a selection that pointed at
