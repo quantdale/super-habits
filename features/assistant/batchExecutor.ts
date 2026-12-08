@@ -22,7 +22,6 @@ import type { HabitCategory, HabitIcon, HabitWeekday } from '@/features/habits/t
 import {
   addTodo,
   completeTodo,
-  listTodos,
   removeTodo,
   setTodoCompletionState,
   updateTodo,
@@ -38,24 +37,49 @@ import {
   updateSetPrescription,
 } from '@/features/workout/workout.data';
 import type { FocusStartResult } from '@/features/command/command.executor';
+import { sha256Hex } from '@/lib/checksum';
 import { createId } from '@/lib/id';
 import { toDateKey } from '@/lib/time';
-import type { ProposedActionItem, UndoDescriptor } from './cardSchemas';
+import {
+  readAssistantExecutionLedgerStore,
+  readCalorieEntryRow,
+  readHabitAndCompletion,
+  readLinkedActionEntitySnapshot,
+  readLinkedActionRulesSnapshot,
+  readRoutineExerciseSnapshot,
+  readTodoRow,
+  readWorkoutLogSnapshot,
+  readWorkoutRoutineSnapshot,
+  writeAssistantExecutionLedgerStore,
+} from './assistant.data';
+import type {
+  ProposedActionDetailedStatus,
+  ProposedActionItem,
+  UndoDescriptor,
+} from './cardSchemas';
 import type { AppSection } from '@/core/providers/navigationContext';
 
 /**
  * App-owned hybrid permission, confirmation, batch-safety & undo engine (M4 Amendment B).
  *
  * Guarantees:
- * - Client-generated `executionToken` (never model-controlled) prevents duplicate
- *   execution on double-tap or retry.
- * - Revalidates target record state (`expectedStateHash`) at confirmation time
- *   and rejects stale confirmations cleanly without mutating.
- * - Multi-action batches track per-item completion; on partial failure, retrying
- *   the batch executes ONLY previously failed/pending items and never duplicates
- *   already-succeeded items.
+ * - Synchronous atomic in-memory guard (`inMemoryInFlight`) acquired BEFORE any
+ *   `await` prevents concurrent double-confirm races (`Promise.all`).
+ * - Durable, bounded (64-entry LRU) local-only ledger in `app_meta`
+ *   (`assistant.execution_ledger.v1`) persists `status`, `completedItemIds`,
+ *   `createdRefs`, `itemProgress`, `undoPayloads`, and `updatedAt` across reloads
+ *   and interrupted `in_flight` runs without leaking into backups or storing secrets.
+ * - Multi-step individual actions (`create_workout_routine`, `add_workout_exercises`,
+ *   `log_habit_progress`) checkpoint per-sub-write `itemProgress` durably so retries
+ *   never duplicate routines, exercises, sets, or habit increments.
+ * - Revalidates target record state + child records (`expectedStateHash`) at
+ *   confirmation time and rejects stale confirmations cleanly without mutating.
+ * - Safe Undo verifies post-mutation snapshots before reverting and refuses to
+ *   overwrite later user edits (`status: 'skipped_modified'`).
  * - Emits `emitSectionRefresh(...)` so Today and mounted sections update immediately.
  */
+
+export const ASSISTANT_EXECUTION_LEDGER_MAX_ENTRIES = 64;
 
 export type BatchExecutionContext = {
   startFocusSession?: (durationMinutes: number) => Promise<FocusStartResult>;
@@ -64,6 +88,7 @@ export type BatchExecutionContext = {
 export type ExecutedItemOutcome = {
   itemId: string;
   status: 'succeeded' | 'failed' | 'skipped';
+  detailedStatus: ProposedActionDetailedStatus;
   summary: string;
   section?: AppSection;
   undo?: UndoDescriptor;
@@ -75,73 +100,532 @@ export type BatchExecutionResult =
       status: 'completed';
       outcomes: ExecutedItemOutcome[];
       summary: string;
+      resumedFromInterrupted?: boolean;
     }
   | {
       status: 'partial_failure';
       outcomes: ExecutedItemOutcome[];
       summary: string;
+      resumedFromInterrupted?: boolean;
+    }
+  | {
+      status: 'failed';
+      outcomes: ExecutedItemOutcome[];
+      summary: string;
+      resumedFromInterrupted?: boolean;
     }
   | {
       status: 'already_executed';
+      priorStatus?: 'completed' | 'partial_failure' | 'failed';
+      outcomes?: ExecutedItemOutcome[];
       summary: string;
     }
   | {
       status: 'stale';
+      outcomes?: ExecutedItemOutcome[];
       summary: string;
     };
 
-type TokenLedgerEntry = {
-  inFlight: boolean;
-  fullyCompleted: boolean;
-  completedItemIds: Set<string>;
+export type AssistantUndoResult =
+  | { ok: true; status: 'undone'; message: string }
+  | { ok: false; status: 'skipped_modified' | 'not_found' | 'failed'; message: string };
+
+export type LedgerEntryStatus = 'in_flight' | 'completed' | 'partial_failure' | 'failed';
+
+export type WorkoutExerciseStepProgress = {
+  exerciseIndex: number;
+  exerciseId: string;
+  setsCreated: number;
 };
 
-const tokenLedger = new Map<string, TokenLedgerEntry>();
+export type ItemStepProgress =
+  | {
+      kind: 'create_workout_routine';
+      routineId?: string;
+      exercises: WorkoutExerciseStepProgress[];
+    }
+  | {
+      kind: 'add_workout_exercises';
+      routineId: string;
+      baseSortOrder: number;
+      exercises: WorkoutExerciseStepProgress[];
+    }
+  | {
+      kind: 'log_habit_progress';
+      habitId: string;
+      dateKey: string;
+      appliedDelta: number;
+    };
 
-/** Test-only reset for in-memory token ledger. */
+export type DurableExecutionLedgerEntry = {
+  token: string;
+  status: LedgerEntryStatus;
+  completedItemIds: string[];
+  createdRefs: Record<string, string>;
+  itemProgress: Record<string, ItemStepProgress>;
+  undoPayloads: Record<string, UndoDescriptor>;
+  outcomes?: ExecutedItemOutcome[];
+  updatedAt: string;
+};
+
+type DurableExecutionLedgerStore = {
+  version: 1;
+  entries: Record<string, DurableExecutionLedgerEntry>;
+};
+
+const EMPTY_LEDGER_STORE: DurableExecutionLedgerStore = {
+  version: 1,
+  entries: {},
+};
+
+/** Synchronous process-local guard acquired BEFORE any async validation or DB read. */
+const inMemoryInFlight = new Set<string>();
+
+/** Synchronous process-local guard for concurrent Undo execution per undo identity. */
+const inMemoryUndoInFlight = new Set<string>();
+
+/** Serializes read-modify-write updates to the durable ledger across concurrent tokens. */
+let ledgerWriteQueue: Promise<void> = Promise.resolve();
+
+/** Monotonic millisecond clock for deterministic LRU ordering under fast bursts. */
+let lastLedgerTimestampMs = 0;
+
+function nextLedgerTimestampIso(): string {
+  const nowMs = Date.now();
+  const nextMs = nowMs > lastLedgerTimestampMs ? nowMs : lastLedgerTimestampMs + 1;
+  lastLedgerTimestampMs = nextMs;
+  return new Date(nextMs).toISOString();
+}
+
+/**
+ * Test-only reset for process-local in-memory state (simulates a full page reload
+ * where in-memory guards are cleared while SQLite `app_meta` persists).
+ */
 export function resetAssistantExecutionLedgerForTest(): void {
-  tokenLedger.clear();
+  inMemoryInFlight.clear();
+  inMemoryUndoInFlight.clear();
 }
 
 export function createExecutionToken(): string {
   return createId('aitok');
 }
 
+function normalizeLedgerStore(raw: unknown): DurableExecutionLedgerStore | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  if (
+    obj.version !== 1 ||
+    !obj.entries ||
+    typeof obj.entries !== 'object' ||
+    Array.isArray(obj.entries)
+  ) {
+    return null;
+  }
+  const normalizedEntries: Record<string, DurableExecutionLedgerEntry> = {};
+  for (const [token, val] of Object.entries(obj.entries as Record<string, unknown>)) {
+    if (!val || typeof val !== 'object' || Array.isArray(val)) continue;
+    const entry = val as Record<string, unknown>;
+    const status = entry.status;
+    if (
+      status !== 'in_flight' &&
+      status !== 'completed' &&
+      status !== 'partial_failure' &&
+      status !== 'failed'
+    ) {
+      continue;
+    }
+    const completedItemIds = Array.isArray(entry.completedItemIds)
+      ? entry.completedItemIds.filter((id): id is string => typeof id === 'string')
+      : [];
+    const createdRefs: Record<string, string> = {};
+    if (
+      entry.createdRefs &&
+      typeof entry.createdRefs === 'object' &&
+      !Array.isArray(entry.createdRefs)
+    ) {
+      for (const [k, v] of Object.entries(entry.createdRefs as Record<string, unknown>)) {
+        if (typeof v === 'string') createdRefs[k] = v;
+      }
+    }
+    const itemProgress =
+      entry.itemProgress &&
+      typeof entry.itemProgress === 'object' &&
+      !Array.isArray(entry.itemProgress)
+        ? (entry.itemProgress as Record<string, ItemStepProgress>)
+        : {};
+    const undoPayloads =
+      entry.undoPayloads &&
+      typeof entry.undoPayloads === 'object' &&
+      !Array.isArray(entry.undoPayloads)
+        ? (entry.undoPayloads as Record<string, UndoDescriptor>)
+        : {};
+    const outcomes = Array.isArray(entry.outcomes)
+      ? entry.outcomes.filter(
+          (o): o is ExecutedItemOutcome =>
+            Boolean(o) &&
+            typeof o === 'object' &&
+            !Array.isArray(o) &&
+            typeof (o as Record<string, unknown>).itemId === 'string' &&
+            typeof (o as Record<string, unknown>).status === 'string' &&
+            typeof (o as Record<string, unknown>).detailedStatus === 'string' &&
+            typeof (o as Record<string, unknown>).summary === 'string',
+        )
+      : undefined;
+    const updatedAt = typeof entry.updatedAt === 'string' ? entry.updatedAt : '';
+    normalizedEntries[token] = {
+      token,
+      status,
+      completedItemIds,
+      createdRefs,
+      itemProgress,
+      undoPayloads,
+      ...(outcomes ? { outcomes } : {}),
+      updatedAt,
+    };
+  }
+  return { version: 1, entries: normalizedEntries };
+}
+
+async function readDurableLedger(): Promise<DurableExecutionLedgerStore> {
+  return readAssistantExecutionLedgerStore<DurableExecutionLedgerStore>(
+    EMPTY_LEDGER_STORE,
+    normalizeLedgerStore,
+  );
+}
+
+function pruneLedgerEntries(
+  entries: Record<string, DurableExecutionLedgerEntry>,
+): Record<string, DurableExecutionLedgerEntry> {
+  const all = Object.values(entries);
+  if (all.length <= ASSISTANT_EXECUTION_LEDGER_MAX_ENTRIES) {
+    return entries;
+  }
+  all.sort((a, b) => {
+    if (a.updatedAt === b.updatedAt) return 0;
+    return a.updatedAt > b.updatedAt ? -1 : 1;
+  });
+  const kept: Record<string, DurableExecutionLedgerEntry> = {};
+  for (const entry of all.slice(0, ASSISTANT_EXECUTION_LEDGER_MAX_ENTRIES)) {
+    kept[entry.token] = entry;
+  }
+  return kept;
+}
+
+async function persistLedgerEntry(entry: DurableExecutionLedgerEntry): Promise<void> {
+  const writeTask = async (): Promise<void> => {
+    const current = await readDurableLedger();
+    const stamped: DurableExecutionLedgerEntry = {
+      ...entry,
+      completedItemIds: [...entry.completedItemIds],
+      createdRefs: { ...entry.createdRefs },
+      itemProgress: JSON.parse(JSON.stringify(entry.itemProgress)) as Record<
+        string,
+        ItemStepProgress
+      >,
+      undoPayloads: { ...entry.undoPayloads },
+      ...(entry.outcomes
+        ? { outcomes: JSON.parse(JSON.stringify(entry.outcomes)) as ExecutedItemOutcome[] }
+        : {}),
+      updatedAt: nextLedgerTimestampIso(),
+    };
+    const nextEntries = pruneLedgerEntries({
+      ...current.entries,
+      [stamped.token]: stamped,
+    });
+    await writeAssistantExecutionLedgerStore<DurableExecutionLedgerStore>({
+      version: 1,
+      entries: nextEntries,
+    });
+  };
+
+  const run = ledgerWriteQueue.then(writeTask, writeTask);
+  ledgerWriteQueue = run.catch(() => undefined);
+  await run;
+}
+
+/** Read the current durable ledger entry for a token (inspection / recovery helper). */
+export async function getDurableExecutionLedgerEntry(
+  executionToken: string,
+): Promise<DurableExecutionLedgerEntry | null> {
+  const store = await readDurableLedger();
+  return store.entries[executionToken] ?? null;
+}
+
+function inferLinkedSourceEntityType(feature: string): string {
+  switch (feature) {
+    case 'todos':
+      return 'todo';
+    case 'habits':
+      return 'habit';
+    case 'workout':
+      return 'workout_routine';
+    case 'calories':
+      return 'calorie_log';
+    case 'pomodoro':
+      return 'pomodoro_timer';
+    default:
+      return '';
+  }
+}
+
+function inferLinkedTargetEntityType(feature: string): string {
+  switch (feature) {
+    case 'todos':
+      return 'todo';
+    case 'habits':
+      return 'habit';
+    case 'workout':
+      return 'workout_routine';
+    case 'calories':
+      return 'calorie_log';
+    case 'pomodoro':
+      return 'pomodoro_session';
+    default:
+      return '';
+  }
+}
+
+function hasCommittedSubWrite(progress: ItemStepProgress | undefined): boolean {
+  if (!progress) return false;
+  switch (progress.kind) {
+    case 'create_workout_routine':
+      return Boolean(progress.routineId) || progress.exercises.length > 0;
+    case 'add_workout_exercises':
+      return progress.exercises.length > 0;
+    case 'log_habit_progress':
+      return progress.appliedDelta > 0;
+    default:
+      return false;
+  }
+}
+
+function getUndoLockKey(undo: UndoDescriptor): string {
+  switch (undo.kind) {
+    case 'delete_todo':
+    case 'uncomplete_todo':
+      return `${undo.kind}:${undo.todoId}`;
+    case 'reverse_habit_increment':
+      return `${undo.kind}:${undo.habitId}:${undo.dateKey}`;
+    case 'delete_calorie_entry':
+      return `${undo.kind}:${undo.entryId}`;
+  }
+}
+
 export async function computeTargetStateHash(item: ProposedActionItem): Promise<string> {
   const payload = item.payload;
+
+  const workoutLogId =
+    typeof payload.workoutLogId === 'string' && payload.workoutLogId.trim()
+      ? payload.workoutLogId.trim()
+      : typeof payload.logId === 'string' && payload.logId.trim()
+        ? payload.logId.trim()
+        : '';
+  if (workoutLogId) {
+    const snap = await readWorkoutLogSnapshot(workoutLogId);
+    if (!snap) return `workout_log:${workoutLogId}:missing`;
+    const { log: logRow, exercises: sessionExercises, sets: sessionSets } = snap;
+    return `workout_log:${sha256Hex(
+      JSON.stringify({
+        log: {
+          id: logRow.id,
+          routine_id: logRow.routine_id,
+          notes: logRow.notes ?? null,
+          completed_at: logRow.completed_at,
+          started_at: logRow.started_at ?? null,
+          ended_at: logRow.ended_at ?? null,
+          duration_seconds: logRow.duration_seconds ?? null,
+          routine_name: logRow.routine_name ?? null,
+        },
+        exercises: sessionExercises.map((e) => ({
+          id: e.id,
+          exercise_name: e.exercise_name,
+          sets_completed: e.sets_completed,
+          catalog_exercise_id: e.catalog_exercise_id ?? null,
+          modality: e.modality ?? null,
+        })),
+        sets: sessionSets.map((s) => ({
+          id: s.id,
+          session_exercise_id: s.session_exercise_id,
+          set_number: s.set_number,
+          weight: s.weight ?? null,
+          reps: s.reps ?? null,
+          weight_unit: s.weight_unit ?? null,
+          completed: s.completed,
+          duration_seconds: s.duration_seconds ?? null,
+          distance: s.distance ?? null,
+          pace: s.pace ?? null,
+          effort_value: s.effort_value ?? null,
+          effort_scale: s.effort_scale ?? null,
+        })),
+      }),
+    )}`;
+  }
+
   switch (item.kind) {
     case 'complete_todo':
     case 'edit_todo':
     case 'reschedule_todo': {
-      const todoId = typeof payload.todoId === 'string' ? payload.todoId : '';
+      const todoId = typeof payload.todoId === 'string' ? payload.todoId.trim() : '';
       if (!todoId) return 'todo:none';
-      const todos = await listTodos();
-      const target = todos.find((t) => t.id === todoId && !t.deleted_at);
+      const target = await readTodoRow(todoId);
       if (!target) return `todo:${todoId}:missing`;
-      return `todo:${target.id}:${target.completed}:${target.title}:${target.due_date ?? ''}:${target.priority}:${target.updated_at}`;
+      return `todo:${sha256Hex(
+        JSON.stringify({
+          id: target.id,
+          title: target.title,
+          completed: target.completed,
+          due_date: target.due_date ?? null,
+          priority: target.priority,
+          notes: target.notes ?? null,
+          recurrence: target.recurrence ?? null,
+          deleted_at: target.deleted_at ?? null,
+          updated_at: target.updated_at,
+        }),
+      )}`;
     }
     case 'log_habit_progress':
     case 'edit_habit_schedule': {
-      const habitId = typeof payload.habitId === 'string' ? payload.habitId : '';
+      const habitId = typeof payload.habitId === 'string' ? payload.habitId.trim() : '';
       if (!habitId) return 'habit:none';
-      const habits = await listHabits();
-      const target = habits.find((h) => h.id === habitId && !h.deleted_at);
+      const dateKey =
+        typeof payload.dateKey === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(payload.dateKey)
+          ? payload.dateKey
+          : toDateKey();
+      const { habit: target, completion } = await readHabitAndCompletion(habitId, dateKey);
       if (!target) return `habit:${habitId}:missing`;
-      return `habit:${target.id}:${target.name}:${target.target_per_day}:${target.reminder_time ?? ''}:${target.updated_at}`;
+      return `habit:${sha256Hex(
+        JSON.stringify({
+          id: target.id,
+          name: target.name,
+          target_per_day: target.target_per_day,
+          unit: target.unit ?? null,
+          category: target.category,
+          reminder_time: target.reminder_time ?? null,
+          rule_history: target.rule_history ?? '[]',
+          status: target.status ?? 'active',
+          lifecycle_history: target.lifecycle_history ?? null,
+          deleted_at: target.deleted_at ?? null,
+          updated_at: target.updated_at,
+          date_key: dateKey,
+          completion_count: completion?.count ?? 0,
+          completion_updated_at: completion?.updated_at ?? null,
+        }),
+      )}`;
     }
     case 'add_workout_exercises': {
-      const routineId = typeof payload.routineId === 'string' ? payload.routineId : '';
+      const routineId = typeof payload.routineId === 'string' ? payload.routineId.trim() : '';
       if (!routineId) return 'routine:none';
-      const routines = await listRoutines();
-      const target = routines.find((r) => r.id === routineId && !r.deleted_at);
-      if (!target) return `routine:${routineId}:missing`;
-      return `routine:${target.id}:${target.updated_at}`;
+      const snap = await readWorkoutRoutineSnapshot(routineId);
+      if (!snap) return `routine:${routineId}:missing`;
+      const { routine: target, exercises, sets } = snap;
+      return `routine:${sha256Hex(
+        JSON.stringify({
+          routine: {
+            id: target.id,
+            name: target.name,
+            description: target.description ?? null,
+            goal_tag: target.goal_tag ?? null,
+            deleted_at: target.deleted_at ?? null,
+            updated_at: target.updated_at,
+          },
+          exercises: exercises.map((e) => ({
+            id: e.id,
+            catalog_exercise_id: e.catalog_exercise_id ?? null,
+            name: e.name,
+            sort_order: e.sort_order,
+            modality: e.modality ?? null,
+            notes: e.notes ?? null,
+            deleted_at: e.deleted_at ?? null,
+            updated_at: e.updated_at,
+          })),
+          sets: sets.map((s) => ({
+            id: s.id,
+            exercise_id: s.exercise_id,
+            set_number: s.set_number,
+            active_seconds: s.active_seconds,
+            rest_seconds: s.rest_seconds,
+            target_reps_min: s.target_reps_min ?? null,
+            target_reps_max: s.target_reps_max ?? null,
+            target_load: s.target_load ?? null,
+            target_duration_seconds: s.target_duration_seconds ?? null,
+            target_distance: s.target_distance ?? null,
+            target_pace: s.target_pace ?? null,
+            deleted_at: s.deleted_at ?? null,
+            updated_at: s.updated_at,
+          })),
+        }),
+      )}`;
     }
     case 'modify_workout_sets': {
-      const exerciseId = typeof payload.exerciseId === 'string' ? payload.exerciseId : '';
+      const exerciseId = typeof payload.exerciseId === 'string' ? payload.exerciseId.trim() : '';
       if (!exerciseId) return 'exercise:none';
-      const sets = await listSets(exerciseId);
-      return `exercise:${exerciseId}:sets:${sets.length}:${sets.map((s) => `${s.id}:${s.updated_at}`).join(',')}`;
+      const snap = await readRoutineExerciseSnapshot(exerciseId);
+      if (!snap) return `exercise:${exerciseId}:missing`;
+      const { exercise, sets } = snap;
+      return `exercise:${sha256Hex(
+        JSON.stringify({
+          exercise: {
+            id: exercise.id,
+            routine_id: exercise.routine_id,
+            name: exercise.name,
+            sort_order: exercise.sort_order,
+            notes: exercise.notes ?? null,
+            deleted_at: exercise.deleted_at ?? null,
+            updated_at: exercise.updated_at,
+          },
+          sets: sets.map((s) => ({
+            id: s.id,
+            set_number: s.set_number,
+            active_seconds: s.active_seconds,
+            rest_seconds: s.rest_seconds,
+            target_reps_min: s.target_reps_min ?? null,
+            target_reps_max: s.target_reps_max ?? null,
+            target_load: s.target_load ?? null,
+            target_duration_seconds: s.target_duration_seconds ?? null,
+            target_distance: s.target_distance ?? null,
+            target_pace: s.target_pace ?? null,
+            deleted_at: s.deleted_at ?? null,
+            updated_at: s.updated_at,
+          })),
+        }),
+      )}`;
+    }
+    case 'create_linked_action': {
+      const sourceFeature = asStr(payload.sourceFeature).trim();
+      const sourceEntityType =
+        asStr(payload.sourceEntityType).trim() || inferLinkedSourceEntityType(sourceFeature);
+      const sourceEntityId = asStr(payload.sourceEntityId).trim();
+      const targetFeature = asStr(payload.targetFeature).trim();
+      const targetEntityType =
+        asStr(payload.targetEntityType).trim() || inferLinkedTargetEntityType(targetFeature);
+      const targetEntityId = asStr(payload.targetEntityId).trim();
+      if (!sourceFeature || !sourceEntityType || !sourceEntityId) {
+        return 'linked_action:none';
+      }
+      const [rules, sourceEntityState, targetEntityState] = await Promise.all([
+        readLinkedActionRulesSnapshot({
+          sourceFeature,
+          sourceEntityType,
+          sourceEntityId,
+        }),
+        readLinkedActionEntitySnapshot(sourceEntityType, sourceEntityId),
+        targetEntityType && targetEntityId
+          ? readLinkedActionEntitySnapshot(targetEntityType, targetEntityId)
+          : Promise.resolve(null),
+      ]);
+      return `linked_action:${sha256Hex(
+        JSON.stringify({
+          sourceFeature,
+          sourceEntityType,
+          sourceEntityId,
+          sourceEntityState,
+          targetFeature,
+          targetEntityType,
+          targetEntityId,
+          targetEntityState,
+          rules,
+        }),
+      )}`;
     }
     default:
       return `${item.kind}:stateless`;
@@ -156,6 +640,8 @@ async function executeSingleItem(
   item: ProposedActionItem,
   ctx: BatchExecutionContext,
   createdRefs: Map<string, string>,
+  ledgerEntry: DurableExecutionLedgerEntry,
+  checkpoint: () => Promise<void>,
 ): Promise<ExecutedItemOutcome> {
   const p = item.payload;
   try {
@@ -171,33 +657,83 @@ async function executeSingleItem(
             ? (p.priority as TodoPriority)
             : 'normal';
         const todoId = await addTodo({ title, notes, dueDate, priority });
-        if (typeof p.refKey === 'string') createdRefs.set(p.refKey, todoId);
+        if (typeof p.refKey === 'string' && p.refKey.trim()) {
+          createdRefs.set(p.refKey, todoId);
+          ledgerEntry.createdRefs[p.refKey] = todoId;
+        }
+        const created = await readTodoRow(todoId);
         emitSectionRefresh(['todos']);
         return {
           itemId: item.itemId,
           status: 'succeeded',
+          detailedStatus: 'succeeded',
           summary: `Created task "${title}"${dueDate ? ` (due ${dueDate})` : ''}.`,
           section: 'todos',
-          undo: { kind: 'delete_todo', todoId },
+          undo: {
+            kind: 'delete_todo',
+            todoId,
+            ...(created
+              ? {
+                  expectedUpdatedAt: created.updated_at,
+                  expectedTitle: created.title,
+                  expectedNotes: created.notes ?? null,
+                  expectedDueDate: created.due_date ?? null,
+                  expectedPriority: created.priority,
+                  expectedCompleted: created.completed,
+                }
+              : {}),
+          },
         };
       }
       case 'complete_todo': {
-        const todoId = asStr(p.todoId).trim();
+        const rawTodoId = asStr(p.todoId).trim();
+        const todoId = createdRefs.get(rawTodoId) ?? rawTodoId;
         if (!todoId) throw new Error('Task ID is required.');
-        await completeTodo(todoId);
+        const existingTodo = await readTodoRow(todoId);
+        if (!existingTodo || existingTodo.deleted_at) {
+          throw new Error('Task no longer exists.');
+        }
+        const wasAlreadyCompleted = existingTodo.completed === 1;
+        const completeResult = await completeTodo(todoId);
+        if (completeResult.noop || completeResult.completed !== 1) {
+          throw new Error('Task no longer exists.');
+        }
+        const completedRow = await readTodoRow(todoId);
+        if (!completedRow || completedRow.deleted_at || completedRow.completed !== 1) {
+          throw new Error('Task could not be completed.');
+        }
         emitSectionRefresh(['todos']);
         return {
           itemId: item.itemId,
           status: 'succeeded',
-          summary: `Completed task "${asStr(p.title, todoId)}".`,
+          detailedStatus: 'succeeded',
+          summary: `Completed task "${asStr(p.title, completedRow.title || todoId)}".`,
           section: 'todos',
-          undo: { kind: 'uncomplete_todo', todoId },
+          ...(!wasAlreadyCompleted
+            ? {
+                undo: {
+                  kind: 'uncomplete_todo',
+                  todoId,
+                  expectedUpdatedAt: completedRow.updated_at,
+                  expectedTitle: completedRow.title,
+                  expectedNotes: completedRow.notes ?? null,
+                  expectedDueDate: completedRow.due_date ?? null,
+                  expectedPriority: completedRow.priority,
+                  expectedCompleted: completedRow.completed,
+                },
+              }
+            : {}),
         };
       }
       case 'edit_todo':
       case 'reschedule_todo': {
-        const todoId = asStr(p.todoId).trim();
+        const rawTodoId = asStr(p.todoId).trim();
+        const todoId = createdRefs.get(rawTodoId) ?? rawTodoId;
         if (!todoId) throw new Error('Task ID is required.');
+        const existingTodo = await readTodoRow(todoId);
+        if (!existingTodo || existingTodo.deleted_at) {
+          throw new Error('Task no longer exists.');
+        }
         await updateTodo(todoId, {
           ...(typeof p.title === 'string' && p.title.trim() ? { title: p.title.trim() } : {}),
           ...(typeof p.notes === 'string' ? { notes: p.notes } : {}),
@@ -211,10 +747,15 @@ async function executeSingleItem(
             ? { priority: p.priority as TodoPriority }
             : {}),
         });
+        const updatedTodo = await readTodoRow(todoId);
+        if (!updatedTodo || updatedTodo.deleted_at) {
+          throw new Error('Task no longer exists.');
+        }
         emitSectionRefresh(['todos']);
         return {
           itemId: item.itemId,
           status: 'succeeded',
+          detailedStatus: 'succeeded',
           summary:
             item.kind === 'reschedule_todo'
               ? `Rescheduled task to ${asStr(p.dueDate, 'no due date')}.`
@@ -248,17 +789,22 @@ async function executeSingleItem(
           undefined,
           unit,
         );
-        if (typeof p.refKey === 'string') createdRefs.set(p.refKey, habitId);
+        if (typeof p.refKey === 'string' && p.refKey.trim()) {
+          createdRefs.set(p.refKey, habitId);
+          ledgerEntry.createdRefs[p.refKey] = habitId;
+        }
         emitSectionRefresh(['habits']);
         return {
           itemId: item.itemId,
           status: 'succeeded',
+          detailedStatus: 'succeeded',
           summary: `Created habit "${name}" (${targetPerDay}${unit ? ` ${unit}` : ''}/day).`,
           section: 'habits',
         };
       }
       case 'log_habit_progress': {
-        const habitId = asStr(p.habitId).trim();
+        const rawHabitId = asStr(p.habitId).trim();
+        const habitId = createdRefs.get(rawHabitId) ?? rawHabitId;
         if (!habitId) throw new Error('Habit ID is required.');
         const dateKey =
           typeof p.dateKey === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.dateKey)
@@ -268,20 +814,81 @@ async function executeSingleItem(
           typeof p.delta === 'number' && Number.isFinite(p.delta) && p.delta >= 1
             ? Math.min(20, Math.round(p.delta))
             : 1;
-        for (let i = 0; i < count; i += 1) {
-          await incrementHabit(habitId, dateKey);
+
+        const preCheck = await readHabitAndCompletion(habitId, dateKey);
+        if (!preCheck.habit || preCheck.habit.deleted_at) {
+          throw new Error('Habit no longer exists.');
         }
+        if ((preCheck.habit.status ?? 'active') !== 'active') {
+          throw new Error(
+            `Habit "${preCheck.habit.name}" is ${preCheck.habit.status === 'archived' ? 'archived' : 'paused'} and cannot be logged.`,
+          );
+        }
+
+        const existingProg = ledgerEntry.itemProgress[item.itemId];
+        const progress: Extract<ItemStepProgress, { kind: 'log_habit_progress' }> =
+          existingProg &&
+          existingProg.kind === 'log_habit_progress' &&
+          existingProg.habitId === habitId &&
+          existingProg.dateKey === dateKey
+            ? existingProg
+            : {
+                kind: 'log_habit_progress',
+                habitId,
+                dateKey,
+                appliedDelta: 0,
+              };
+
+        const initialAppliedDelta = progress.appliedDelta;
+        let prevCount = preCheck.completion?.count ?? 0;
+        let appliedThisRun = 0;
+
+        for (let i = progress.appliedDelta; i < count; i += 1) {
+          const incRes = await incrementHabit(habitId, dateKey);
+          if (incRes.count <= prevCount) {
+            break;
+          }
+          prevCount = incRes.count;
+          appliedThisRun += 1;
+          progress.appliedDelta += 1;
+          ledgerEntry.itemProgress[item.itemId] = progress;
+          await checkpoint();
+        }
+
+        if (
+          progress.appliedDelta === 0 ||
+          (appliedThisRun === 0 && (initialAppliedDelta === 0 || progress.appliedDelta < count))
+        ) {
+          if (preCheck.habit.target_per_day === 1 && prevCount >= 1) {
+            throw new Error(`Habit "${preCheck.habit.name}" is already completed for ${dateKey}.`);
+          }
+          throw new Error(
+            `Could not log progress for habit "${preCheck.habit.name}" on ${dateKey}.`,
+          );
+        }
+
+        const { habit, completion } = await readHabitAndCompletion(habitId, dateKey);
         emitSectionRefresh(['habits']);
         return {
           itemId: item.itemId,
           status: 'succeeded',
-          summary: `Logged +${count} for habit "${asStr(p.habitName, habitId)}".`,
+          detailedStatus: 'succeeded',
+          summary: `Logged +${progress.appliedDelta} for habit "${asStr(p.habitName, habit?.name ?? habitId)}".`,
           section: 'habits',
-          undo: { kind: 'reverse_habit_increment', habitId, dateKey, delta: count },
+          undo: {
+            kind: 'reverse_habit_increment',
+            habitId,
+            dateKey,
+            delta: progress.appliedDelta,
+            expectedCount: completion?.count ?? 0,
+            ...(habit ? { expectedHabitUpdatedAt: habit.updated_at } : {}),
+            expectedCompletionUpdatedAt: completion?.updated_at ?? null,
+          },
         };
       }
       case 'edit_habit_schedule': {
-        const habitId = asStr(p.habitId).trim();
+        const rawHabitId = asStr(p.habitId).trim();
+        const habitId = createdRefs.get(rawHabitId) ?? rawHabitId;
         if (!habitId) throw new Error('Habit ID is required.');
         const habits = await listHabits();
         const existing = habits.find((h) => h.id === habitId && !h.deleted_at);
@@ -315,6 +922,7 @@ async function executeSingleItem(
         return {
           itemId: item.itemId,
           status: 'succeeded',
+          detailedStatus: 'succeeded',
           summary: `Updated schedule for "${nextName}".`,
           section: 'habits',
         };
@@ -323,12 +931,46 @@ async function executeSingleItem(
         const name = asStr(p.name).trim();
         if (!name) throw new Error('Routine name is required.');
         const description = typeof p.description === 'string' ? p.description.trim() : '';
-        const beforeIds = new Set((await listRoutines()).map((r) => r.id));
-        await addRoutine(name, description);
-        const createdRoutine = (await listRoutines()).find((r) => !beforeIds.has(r.id));
-        if (!createdRoutine) throw new Error('Failed to locate newly created routine.');
-        const routineId = createdRoutine.id;
-        if (typeof p.refKey === 'string') createdRefs.set(p.refKey, routineId);
+
+        const existingProg = ledgerEntry.itemProgress[item.itemId];
+        const progress: Extract<ItemStepProgress, { kind: 'create_workout_routine' }> =
+          existingProg && existingProg.kind === 'create_workout_routine'
+            ? existingProg
+            : {
+                kind: 'create_workout_routine',
+                exercises: [],
+              };
+
+        let routineId = progress.routineId;
+        if (routineId) {
+          const currentRoutines = await listRoutines();
+          if (!currentRoutines.some((r) => r.id === routineId)) {
+            routineId = undefined;
+            progress.routineId = undefined;
+            progress.exercises = [];
+          }
+        }
+        if (!routineId) {
+          const beforeIds = new Set((await listRoutines()).map((r) => r.id));
+          await addRoutine(name, description);
+          const createdRoutine = (await listRoutines()).find((r) => !beforeIds.has(r.id));
+          if (!createdRoutine) throw new Error('Failed to locate newly created routine.');
+          routineId = createdRoutine.id;
+          progress.routineId = routineId;
+          ledgerEntry.itemProgress[item.itemId] = progress;
+          if (typeof p.refKey === 'string' && p.refKey.trim()) {
+            createdRefs.set(p.refKey, routineId);
+            ledgerEntry.createdRefs[p.refKey] = routineId;
+          }
+          await checkpoint();
+        } else {
+          ledgerEntry.itemProgress[item.itemId] = progress;
+          if (typeof p.refKey === 'string' && p.refKey.trim()) {
+            createdRefs.set(p.refKey, routineId);
+            ledgerEntry.createdRefs[p.refKey] = routineId;
+          }
+        }
+
         const exercises = Array.isArray(p.exercises)
           ? (p.exercises as Record<string, unknown>[])
           : [];
@@ -336,30 +978,39 @@ async function executeSingleItem(
           const ex = exercises[i];
           const exName = asStr(ex.name).trim();
           if (!exName) continue;
-          const exerciseId = await addExercise({
-            routineId,
-            name: exName,
-            sortOrder: i + 1,
-          });
+          let exProg = progress.exercises.find((e) => e.exerciseIndex === i);
+          if (!exProg) {
+            const exerciseId = await addExercise({
+              routineId,
+              name: exName,
+              sortOrder: i + 1,
+            });
+            exProg = { exerciseIndex: i, exerciseId, setsCreated: 0 };
+            progress.exercises.push(exProg);
+            await checkpoint();
+          }
           const setsCount =
             typeof ex.sets === 'number' && ex.sets >= 1 ? Math.min(10, Math.round(ex.sets)) : 3;
           const reps = typeof ex.reps === 'number' && ex.reps >= 1 ? Math.round(ex.reps) : 10;
           const load = typeof ex.load === 'number' && ex.load >= 0 ? ex.load : 0;
-          for (let s = 0; s < setsCount; s += 1) {
+          for (let s = exProg.setsCreated; s < setsCount; s += 1) {
             await addSet({
-              exerciseId,
+              exerciseId: exProg.exerciseId,
               activeSeconds: 45,
               restSeconds: 60,
               targetRepsMin: reps,
               targetRepsMax: reps,
               targetLoad: load,
             });
+            exProg.setsCreated = s + 1;
+            await checkpoint();
           }
         }
         emitSectionRefresh(['workout']);
         return {
           itemId: item.itemId,
           status: 'succeeded',
+          detailedStatus: 'succeeded',
           summary: `Created workout routine "${name}"${exercises.length > 0 ? ` with ${exercises.length} exercises` : ''}.`,
           section: 'workout',
         };
@@ -368,34 +1019,62 @@ async function executeSingleItem(
         const rawRoutineId = asStr(p.routineId).trim();
         const routineId = createdRefs.get(rawRoutineId) ?? rawRoutineId;
         if (!routineId) throw new Error('Routine ID is required.');
-        const existingExercises = await listExercises(routineId);
         const exercises = Array.isArray(p.exercises)
           ? (p.exercises as Record<string, unknown>[])
           : [];
         if (exercises.length === 0) throw new Error('At least one exercise is required.');
+
+        const existingProg = ledgerEntry.itemProgress[item.itemId];
+        let progress: Extract<ItemStepProgress, { kind: 'add_workout_exercises' }>;
+        if (
+          existingProg &&
+          existingProg.kind === 'add_workout_exercises' &&
+          existingProg.routineId === routineId &&
+          existingProg.exercises.length > 0
+        ) {
+          progress = existingProg;
+        } else {
+          const existingExercises = await listExercises(routineId);
+          progress = {
+            kind: 'add_workout_exercises',
+            routineId,
+            baseSortOrder: existingExercises.length,
+            exercises: [],
+          };
+        }
+
         let added = 0;
         for (let i = 0; i < exercises.length; i += 1) {
           const ex = exercises[i];
           const exName = asStr(ex.name).trim();
           if (!exName) continue;
-          const exerciseId = await addExercise({
-            routineId,
-            name: exName,
-            sortOrder: existingExercises.length + i + 1,
-          });
+          let exProg = progress.exercises.find((e) => e.exerciseIndex === i);
+          if (!exProg) {
+            const exerciseId = await addExercise({
+              routineId: progress.routineId,
+              name: exName,
+              sortOrder: progress.baseSortOrder + i + 1,
+            });
+            exProg = { exerciseIndex: i, exerciseId, setsCreated: 0 };
+            progress.exercises.push(exProg);
+            ledgerEntry.itemProgress[item.itemId] = progress;
+            await checkpoint();
+          }
           const setsCount =
             typeof ex.sets === 'number' && ex.sets >= 1 ? Math.min(10, Math.round(ex.sets)) : 3;
           const reps = typeof ex.reps === 'number' && ex.reps >= 1 ? Math.round(ex.reps) : 10;
           const load = typeof ex.load === 'number' && ex.load >= 0 ? ex.load : 0;
-          for (let s = 0; s < setsCount; s += 1) {
+          for (let s = exProg.setsCreated; s < setsCount; s += 1) {
             await addSet({
-              exerciseId,
+              exerciseId: exProg.exerciseId,
               activeSeconds: 45,
               restSeconds: 60,
               targetRepsMin: reps,
               targetRepsMax: reps,
               targetLoad: load,
             });
+            exProg.setsCreated = s + 1;
+            await checkpoint();
           }
           added += 1;
         }
@@ -403,6 +1082,7 @@ async function executeSingleItem(
         return {
           itemId: item.itemId,
           status: 'succeeded',
+          detailedStatus: 'succeeded',
           summary: `Added ${added} exercise${added === 1 ? '' : 's'} to routine.`,
           section: 'workout',
         };
@@ -432,6 +1112,7 @@ async function executeSingleItem(
         return {
           itemId: item.itemId,
           status: 'succeeded',
+          detailedStatus: 'succeeded',
           summary: `Updated ${sets.length} set${sets.length === 1 ? '' : 's'}.`,
           section: 'workout',
         };
@@ -454,6 +1135,7 @@ async function executeSingleItem(
         return {
           itemId: item.itemId,
           status: 'succeeded',
+          detailedStatus: 'succeeded',
           summary: `Started a ${durationMinutes}-minute focus session.`,
           section: 'pomodoro',
         };
@@ -490,26 +1172,64 @@ async function executeSingleItem(
           mealType,
           consumedOn,
         });
+        const createdEntry = await readCalorieEntryRow(entryId);
         emitSectionRefresh(['calories']);
         return {
           itemId: item.itemId,
           status: 'succeeded',
+          detailedStatus: 'succeeded',
           summary: `Logged ${foodName} (${calories} kcal, ${mealType}).`,
           section: 'calories',
-          undo: { kind: 'delete_calorie_entry', entryId },
+          undo: {
+            kind: 'delete_calorie_entry',
+            entryId,
+            ...(createdEntry
+              ? {
+                  expectedUpdatedAt: createdEntry.updated_at,
+                  expectedFoodName: createdEntry.food_name,
+                  expectedCalories: createdEntry.calories,
+                  expectedProtein: createdEntry.protein,
+                  expectedCarbs: createdEntry.carbs,
+                  expectedFats: createdEntry.fats,
+                  expectedFiber: createdEntry.fiber,
+                  expectedMealType: createdEntry.meal_type,
+                  expectedConsumedOn: createdEntry.consumed_on,
+                }
+              : {}),
+          },
         };
       }
       case 'create_linked_action': {
         const sourceFeature = p.sourceFeature as LinkedActionFeature;
-        const sourceEntityType = p.sourceEntityType as LinkedActionSourceEntityType;
+        const sourceEntityType = (asStr(p.sourceEntityType).trim() ||
+          inferLinkedSourceEntityType(sourceFeature)) as LinkedActionSourceEntityType;
         const rawSourceId = asStr(p.sourceEntityId).trim();
         const sourceEntityId = createdRefs.get(rawSourceId) ?? rawSourceId;
         const triggerType = p.triggerType as LinkedActionTriggerType;
         const targetFeature = p.targetFeature as LinkedActionFeature;
+        const targetEntityType =
+          asStr(p.targetEntityType).trim() || inferLinkedTargetEntityType(targetFeature);
         const rawTargetId = asStr(p.targetEntityId).trim();
         const targetEntityId = createdRefs.get(rawTargetId) ?? rawTargetId;
         if (!sourceEntityId || !targetEntityId) {
           throw new Error('Both source and target items must exist before creating a link.');
+        }
+        if (
+          targetFeature !== 'habits' &&
+          targetFeature !== 'todos' &&
+          targetFeature !== 'workout'
+        ) {
+          throw new Error(`Unsupported linked action target feature: ${String(targetFeature)}`);
+        }
+        const [sourceSnap, targetSnap] = await Promise.all([
+          readLinkedActionEntitySnapshot(sourceEntityType, sourceEntityId),
+          readLinkedActionEntitySnapshot(targetEntityType, targetEntityId),
+        ]);
+        if (sourceSnap.tracked && (!sourceSnap.exists || sourceSnap.deletedAt !== null)) {
+          throw new Error('Source item no longer exists.');
+        }
+        if (targetSnap.tracked && (!targetSnap.exists || targetSnap.deletedAt !== null)) {
+          throw new Error('Target item no longer exists.');
         }
         const existingRules = await listLinkedActionRulesForSourceEntity({
           feature: sourceFeature,
@@ -519,7 +1239,6 @@ async function executeSingleItem(
         const existingSupported = existingRules.filter(
           (r): r is Extract<typeof r, { isUnsupported: false }> => !r.isUnsupported,
         );
-        const isHabitTarget = targetFeature === 'habits';
         await replaceLinkedActionRulesForSourceEntity({
           feature: sourceFeature,
           entityType: sourceEntityType,
@@ -533,27 +1252,39 @@ async function executeSingleItem(
             })),
             {
               triggerType,
-              target: isHabitTarget
-                ? {
-                    feature: 'habits',
-                    entityType: 'habit',
-                    entityId: targetEntityId,
-                    effect: {
-                      kind: 'progress',
-                      type: 'habit.increment',
-                      amount: 1,
-                      dateStrategy: 'source_date',
-                    },
-                  }
-                : {
-                    feature: 'todos',
-                    entityType: 'todo',
-                    entityId: targetEntityId,
-                    effect: {
-                      kind: 'binary',
-                      type: 'todo.complete',
-                    },
-                  },
+              target:
+                targetFeature === 'habits'
+                  ? {
+                      feature: 'habits',
+                      entityType: 'habit',
+                      entityId: targetEntityId,
+                      effect: {
+                        kind: 'progress',
+                        type: 'habit.increment',
+                        amount: 1,
+                        dateStrategy: 'source_date',
+                      },
+                    }
+                  : targetFeature === 'workout'
+                    ? {
+                        feature: 'workout',
+                        entityType: 'workout_routine',
+                        entityId: targetEntityId,
+                        effect: {
+                          kind: 'log',
+                          type: 'workout.log',
+                          notes: null,
+                        },
+                      }
+                    : {
+                        feature: 'todos',
+                        entityType: 'todo',
+                        entityId: targetEntityId,
+                        effect: {
+                          kind: 'binary',
+                          type: 'todo.complete',
+                        },
+                      },
               status: 'active',
             },
           ],
@@ -562,6 +1293,7 @@ async function executeSingleItem(
         return {
           itemId: item.itemId,
           status: 'succeeded',
+          detailedStatus: 'succeeded',
           summary: `Created link: ${item.summary}`,
           section: 'overview',
         };
@@ -573,6 +1305,7 @@ async function executeSingleItem(
     return {
       itemId: item.itemId,
       status: 'failed',
+      detailedStatus: 'failed',
       summary: item.title,
       errorMessage: err instanceof Error ? err.message : 'Action failed.',
     };
@@ -581,9 +1314,11 @@ async function executeSingleItem(
 
 /**
  * Executes a confirmed single action or multi-action batch with:
- * - Duplicate-execution guard (`executionToken`)
- * - Stale-confirmation state revalidation (`expectedStateHash`)
- * - Partial-failure & safe retry (skips already-succeeded items on retry)
+ * - Synchronous atomic in-memory guard (`inMemoryInFlight`) before any `await`
+ * - Durable, bounded (64-entry LRU) local-only ledger in `app_meta`
+ * - Stale-confirmation state revalidation (`expectedStateHash`) covering target & child rows
+ * - Multi-step sub-write checkpointing & `createdRefs` restoration across partial failures/reloads
+ * - Honest per-item & batch status reporting
  */
 export async function executeConfirmedBatch(input: {
   executionToken: string;
@@ -591,143 +1326,347 @@ export async function executeConfirmedBatch(input: {
   isRetryOfPartialFailure?: boolean;
   context?: BatchExecutionContext;
 }): Promise<BatchExecutionResult> {
-  const existing = tokenLedger.get(input.executionToken);
-  if (existing?.inFlight) {
+  // 1. Atomic synchronous in-memory guard BEFORE any await (eliminates Promise.all race).
+  if (inMemoryInFlight.has(input.executionToken)) {
     return {
       status: 'already_executed',
+      outcomes: input.items.map((item) => ({
+        itemId: item.itemId,
+        status: 'skipped',
+        detailedStatus: 'skipped_duplicate',
+        summary: `Skipped duplicate while in flight: ${item.title}`,
+      })),
       summary: 'This confirmation is already running.',
     };
   }
-  if (existing?.fullyCompleted) {
-    return {
-      status: 'already_executed',
-      summary: 'This confirmation was already applied.',
-    };
-  }
-  if (existing && !input.isRetryOfPartialFailure) {
-    return {
-      status: 'already_executed',
-      summary: 'This confirmation was already processed. Use Retry failed items if needed.',
-    };
-  }
-
-  // Reconstruct already-completed item IDs from durable card state so retrying
-  // a persisted partial-failure batch after a page reload never re-executes
-  // previously succeeded items even when the in-memory token ledger is empty.
-  const persistedCompletedIds = new Set<string>(
-    input.items
-      .filter((item) => item.status === 'succeeded' || item.status === 'skipped')
-      .map((item) => item.itemId),
-  );
-  if (!existing && input.items.length > 0 && persistedCompletedIds.size === input.items.length) {
-    return {
-      status: 'already_executed',
-      summary: 'This confirmation was already applied.',
-    };
-  }
-
-  const entry: TokenLedgerEntry = existing ?? {
-    inFlight: false,
-    fullyCompleted: false,
-    completedItemIds: persistedCompletedIds,
-  };
-  for (const completedId of persistedCompletedIds) {
-    entry.completedItemIds.add(completedId);
-  }
-
-  // Revalidate target state hashes before mutating (reject stale confirmations).
-  for (const item of input.items) {
-    if (entry.completedItemIds.has(item.itemId)) continue;
-    if (item.expectedStateHash) {
-      const currentHash = await computeTargetStateHash(item);
-      if (currentHash !== item.expectedStateHash) {
-        return {
-          status: 'stale',
-          summary: `"${item.title}" changed since this preview was created. Ask the assistant to refresh the preview before confirming.`,
-        };
-      }
-    }
-  }
-
-  entry.inFlight = true;
-  tokenLedger.set(input.executionToken, entry);
-
-  const outcomes: ExecutedItemOutcome[] = [];
-  const createdRefs = new Map<string, string>();
-  const ctx = input.context ?? {};
+  inMemoryInFlight.add(input.executionToken);
 
   try {
+    const durableLedger = await readDurableLedger();
+    const existing = durableLedger.entries[input.executionToken] ?? null;
+
+    if (existing?.status === 'completed') {
+      return {
+        status: 'already_executed',
+        priorStatus: 'completed',
+        outcomes:
+          existing.outcomes && existing.outcomes.length > 0
+            ? existing.outcomes
+            : input.items.map((item) => ({
+                itemId: item.itemId,
+                status: 'skipped',
+                detailedStatus: 'skipped_duplicate',
+                summary: `Already applied: ${item.title}`,
+              })),
+        summary: 'This confirmation was already applied.',
+      };
+    }
+
+    if (
+      existing &&
+      (existing.status === 'partial_failure' || existing.status === 'failed') &&
+      !input.isRetryOfPartialFailure
+    ) {
+      return {
+        status: 'already_executed',
+        priorStatus: existing.status,
+        outcomes:
+          existing.outcomes && existing.outcomes.length > 0
+            ? existing.outcomes
+            : input.items.map((item) => ({
+                itemId: item.itemId,
+                status: 'skipped',
+                detailedStatus: 'skipped_duplicate',
+                summary: `Already processed: ${item.title}`,
+              })),
+        summary: 'This confirmation was already processed. Use Retry failed items if needed.',
+      };
+    }
+
+    const resumedFromInterrupted = existing?.status === 'in_flight';
+
+    // Reconstruct already-completed item IDs from BOTH durable ledger and card state.
+    const completedSet = new Set<string>(existing?.completedItemIds ?? []);
     for (const item of input.items) {
-      if (entry.completedItemIds.has(item.itemId)) {
+      if (item.status === 'succeeded' || item.status === 'skipped') {
+        completedSet.add(item.itemId);
+      }
+    }
+
+    if (!existing && input.items.length > 0 && completedSet.size === input.items.length) {
+      return {
+        status: 'already_executed',
+        priorStatus: 'completed',
+        outcomes: input.items.map((item) => ({
+          itemId: item.itemId,
+          status: 'skipped',
+          detailedStatus: 'skipped_duplicate',
+          summary: `Already applied: ${item.title}`,
+        })),
+        summary: 'This confirmation was already applied.',
+      };
+    }
+
+    const createdRefs = new Map<string, string>(Object.entries(existing?.createdRefs ?? {}));
+    const itemProgress: Record<string, ItemStepProgress> = existing
+      ? (JSON.parse(JSON.stringify(existing.itemProgress)) as Record<string, ItemStepProgress>)
+      : {};
+    const undoPayloads: Record<string, UndoDescriptor> = {
+      ...(existing?.undoPayloads ?? {}),
+    };
+
+    // Revalidate target state hashes before mutating (reject stale confirmations).
+    for (const item of input.items) {
+      if (completedSet.has(item.itemId)) continue;
+      // Only skip stale revalidation when the item has already committed at least
+      // one durable sub-write (routine created, exercises added, or delta > 0).
+      if (hasCommittedSubWrite(itemProgress[item.itemId])) continue;
+      if (item.expectedStateHash) {
+        const currentHash = await computeTargetStateHash(item);
+        if (currentHash !== item.expectedStateHash) {
+          return {
+            status: 'stale',
+            outcomes: input.items.map((it) => ({
+              itemId: it.itemId,
+              status: 'skipped',
+              detailedStatus: completedSet.has(it.itemId)
+                ? 'resumed_already_done'
+                : 'skipped_stale',
+              summary:
+                it.itemId === item.itemId
+                  ? `Stale target state: ${it.title}`
+                  : `Skipped due to stale target: ${it.title}`,
+            })),
+            summary: `"${item.title}" changed since this preview was created. Ask the assistant to refresh the preview before confirming.`,
+          };
+        }
+      }
+    }
+
+    // Persist `in_flight` durably before starting mutations.
+    const ledgerEntry: DurableExecutionLedgerEntry = {
+      token: input.executionToken,
+      status: 'in_flight',
+      completedItemIds: Array.from(completedSet),
+      createdRefs: Object.fromEntries(createdRefs.entries()),
+      itemProgress,
+      undoPayloads,
+      updatedAt: nextLedgerTimestampIso(),
+    };
+
+    const checkpoint = async (): Promise<void> => {
+      ledgerEntry.completedItemIds = Array.from(completedSet);
+      ledgerEntry.createdRefs = Object.fromEntries(createdRefs.entries());
+      await persistLedgerEntry(ledgerEntry);
+    };
+
+    await checkpoint();
+
+    const outcomes: ExecutedItemOutcome[] = [];
+    const ctx = input.context ?? {};
+
+    for (const item of input.items) {
+      if (completedSet.has(item.itemId)) {
         outcomes.push({
           itemId: item.itemId,
           status: 'skipped',
+          detailedStatus: 'resumed_already_done',
           summary: `Already applied: ${item.title}`,
+          undo: ledgerEntry.undoPayloads[item.itemId],
         });
         continue;
       }
-      const outcome = await executeSingleItem(item, ctx, createdRefs);
+
+      const outcome = await executeSingleItem(item, ctx, createdRefs, ledgerEntry, checkpoint);
       outcomes.push(outcome);
       if (outcome.status === 'succeeded') {
-        entry.completedItemIds.add(item.itemId);
+        completedSet.add(item.itemId);
+        delete ledgerEntry.itemProgress[item.itemId];
+        if (outcome.undo) {
+          ledgerEntry.undoPayloads[item.itemId] = outcome.undo;
+        }
+        await checkpoint();
       }
     }
 
     const failed = outcomes.filter((o) => o.status === 'failed');
+    const newlySucceeded = outcomes.filter((o) => o.status === 'succeeded');
+    const resumedDone = outcomes.filter((o) => o.detailedStatus === 'resumed_already_done');
+    const totalCompleted = newlySucceeded.length + resumedDone.length;
+    ledgerEntry.outcomes = outcomes;
+
     if (failed.length === 0) {
-      entry.fullyCompleted = true;
-      const summary = outcomes
-        .filter((o) => o.status === 'succeeded')
-        .map((o) => o.summary)
-        .join(' ');
+      ledgerEntry.status = 'completed';
+      await checkpoint();
+      const summary = newlySucceeded.map((o) => o.summary).join(' ');
       return {
         status: 'completed',
         outcomes,
-        summary: summary || 'Completed.',
+        summary:
+          summary || (resumedDone.length > 0 ? 'All actions were already applied.' : 'Completed.'),
+        ...(resumedFromInterrupted ? { resumedFromInterrupted: true } : {}),
       };
     }
 
-    const succeededCount = outcomes.filter((o) => o.status === 'succeeded').length;
+    if (totalCompleted === 0) {
+      ledgerEntry.status = 'failed';
+      await checkpoint();
+      return {
+        status: 'failed',
+        outcomes,
+        summary: `0 of ${input.items.length} actions succeeded; ${failed.length} failed. You can retry the failed items safely.`,
+        ...(resumedFromInterrupted ? { resumedFromInterrupted: true } : {}),
+      };
+    }
+
+    ledgerEntry.status = 'partial_failure';
+    await checkpoint();
     return {
       status: 'partial_failure',
       outcomes,
-      summary: `${succeededCount} of ${input.items.length} actions succeeded; ${failed.length} failed. You can retry only the failed items safely.`,
+      summary: `${totalCompleted} of ${input.items.length} actions succeeded; ${failed.length} failed. You can retry only the failed items safely.`,
+      ...(resumedFromInterrupted ? { resumedFromInterrupted: true } : {}),
     };
   } finally {
-    entry.inFlight = false;
+    inMemoryInFlight.delete(input.executionToken);
   }
 }
 
-export async function executeAssistantUndo(
-  undo: UndoDescriptor,
-): Promise<{ ok: true; message: string } | { ok: false; message: string }> {
+export async function executeAssistantUndo(undo: UndoDescriptor): Promise<AssistantUndoResult> {
+  const lockKey = getUndoLockKey(undo);
+  if (inMemoryUndoInFlight.has(lockKey)) {
+    return {
+      ok: false,
+      status: 'skipped_modified',
+      message: 'Undo is already in progress.',
+    };
+  }
+  inMemoryUndoInFlight.add(lockKey);
+
   try {
     switch (undo.kind) {
-      case 'delete_todo':
+      case 'delete_todo': {
+        const current = await readTodoRow(undo.todoId);
+        if (!current || current.deleted_at) {
+          return { ok: false, status: 'not_found', message: 'Task was already deleted.' };
+        }
+        const modified =
+          (undo.expectedUpdatedAt !== undefined && current.updated_at !== undo.expectedUpdatedAt) ||
+          (undo.expectedTitle !== undefined && current.title !== undo.expectedTitle) ||
+          (undo.expectedNotes !== undefined &&
+            (current.notes ?? '') !== (undo.expectedNotes ?? '')) ||
+          (undo.expectedDueDate !== undefined &&
+            (current.due_date ?? null) !== undo.expectedDueDate) ||
+          (undo.expectedPriority !== undefined && current.priority !== undo.expectedPriority) ||
+          (undo.expectedCompleted !== undefined && current.completed !== undo.expectedCompleted);
+        if (modified) {
+          return {
+            ok: false,
+            status: 'skipped_modified',
+            message: 'Skipped undo: this task was edited after the assistant created it.',
+          };
+        }
         await removeTodo(undo.todoId);
         emitSectionRefresh(['todos']);
-        return { ok: true, message: 'Undid task creation.' };
-      case 'uncomplete_todo':
+        return { ok: true, status: 'undone', message: 'Undid task creation.' };
+      }
+      case 'uncomplete_todo': {
+        const current = await readTodoRow(undo.todoId);
+        if (!current || current.deleted_at) {
+          return { ok: false, status: 'not_found', message: 'Task no longer exists.' };
+        }
+        if (current.completed !== 1) {
+          return {
+            ok: false,
+            status: 'skipped_modified',
+            message: 'Skipped undo: this task is already incomplete.',
+          };
+        }
+        const modified =
+          (undo.expectedUpdatedAt !== undefined && current.updated_at !== undo.expectedUpdatedAt) ||
+          (undo.expectedTitle !== undefined && current.title !== undo.expectedTitle) ||
+          (undo.expectedNotes !== undefined &&
+            (current.notes ?? '') !== (undo.expectedNotes ?? '')) ||
+          (undo.expectedDueDate !== undefined &&
+            (current.due_date ?? null) !== undo.expectedDueDate) ||
+          (undo.expectedPriority !== undefined && current.priority !== undo.expectedPriority);
+        if (modified) {
+          return {
+            ok: false,
+            status: 'skipped_modified',
+            message: 'Skipped undo: this task was edited after the assistant completed it.',
+          };
+        }
         await setTodoCompletionState(undo.todoId, 0);
         emitSectionRefresh(['todos']);
-        return { ok: true, message: 'Marked task incomplete again.' };
-      case 'reverse_habit_increment':
+        return { ok: true, status: 'undone', message: 'Marked task incomplete again.' };
+      }
+      case 'reverse_habit_increment': {
+        const { habit, completion } = await readHabitAndCompletion(undo.habitId, undo.dateKey);
+        if (!habit || habit.deleted_at) {
+          return { ok: false, status: 'not_found', message: 'Habit no longer exists.' };
+        }
+        const currentCount = completion?.count ?? 0;
+        const modified =
+          (undo.expectedCount !== undefined && currentCount !== undo.expectedCount) ||
+          (undo.expectedCompletionUpdatedAt !== undefined &&
+            (completion?.updated_at ?? null) !== undo.expectedCompletionUpdatedAt) ||
+          (undo.expectedHabitUpdatedAt !== undefined &&
+            habit.updated_at !== undo.expectedHabitUpdatedAt);
+        if (modified) {
+          return {
+            ok: false,
+            status: 'skipped_modified',
+            message: 'Skipped undo: habit progress changed after the assistant logged it.',
+          };
+        }
         for (let i = 0; i < undo.delta; i += 1) {
           await decrementHabit(undo.habitId, undo.dateKey);
         }
         emitSectionRefresh(['habits']);
-        return { ok: true, message: 'Reverted habit progress.' };
-      case 'delete_calorie_entry':
+        return { ok: true, status: 'undone', message: 'Reverted habit progress.' };
+      }
+      case 'delete_calorie_entry': {
+        const current = await readCalorieEntryRow(undo.entryId);
+        if (!current || current.deleted_at) {
+          return {
+            ok: false,
+            status: 'not_found',
+            message: 'Nutrition entry was already removed.',
+          };
+        }
+        const modified =
+          (undo.expectedUpdatedAt !== undefined && current.updated_at !== undo.expectedUpdatedAt) ||
+          (undo.expectedFoodName !== undefined && current.food_name !== undo.expectedFoodName) ||
+          (undo.expectedCalories !== undefined && current.calories !== undo.expectedCalories) ||
+          (undo.expectedProtein !== undefined && current.protein !== undo.expectedProtein) ||
+          (undo.expectedCarbs !== undefined && current.carbs !== undo.expectedCarbs) ||
+          (undo.expectedFats !== undefined && current.fats !== undo.expectedFats) ||
+          (undo.expectedFiber !== undefined && current.fiber !== undo.expectedFiber) ||
+          (undo.expectedMealType !== undefined && current.meal_type !== undo.expectedMealType) ||
+          (undo.expectedConsumedOn !== undefined &&
+            current.consumed_on !== undo.expectedConsumedOn);
+        if (modified) {
+          return {
+            ok: false,
+            status: 'skipped_modified',
+            message: 'Skipped undo: this nutrition entry was edited after the assistant logged it.',
+          };
+        }
         await deleteCalorieEntry(undo.entryId);
         emitSectionRefresh(['calories']);
-        return { ok: true, message: 'Removed logged nutrition entry.' };
+        return { ok: true, status: 'undone', message: 'Removed logged nutrition entry.' };
+      }
       default:
-        return { ok: false, message: 'Undo is not available for this action.' };
+        return { ok: false, status: 'failed', message: 'Undo is not available for this action.' };
     }
   } catch (err) {
     return {
       ok: false,
+      status: 'failed',
       message: err instanceof Error ? err.message : 'Unable to undo this action.',
     };
+  } finally {
+    inMemoryUndoInFlight.delete(lockKey);
   }
 }

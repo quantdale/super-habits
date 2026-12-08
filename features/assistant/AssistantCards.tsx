@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { useAppTheme } from '@/core/providers/themeContext';
 import type { AppSection } from '@/core/providers/navigationContext';
@@ -529,6 +529,7 @@ function SuccessUndoCardView({
 }) {
   const { tokens } = useAppTheme();
   const [undoing, setUndoing] = useState(false);
+  const undoingRef = useRef(false);
 
   return (
     <View
@@ -548,8 +549,13 @@ function SuccessUndoCardView({
             variant="ghost"
             disabled={undoing}
             onPress={() => {
+              if (undoingRef.current || !card.undo) return;
+              undoingRef.current = true;
               setUndoing(true);
-              void onUndo(card, card.undo!).finally(() => setUndoing(false));
+              void onUndo(card, card.undo).finally(() => {
+                undoingRef.current = false;
+                setUndoing(false);
+              });
             }}
           />
         ) : null}

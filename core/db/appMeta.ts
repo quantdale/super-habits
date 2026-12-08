@@ -5,23 +5,38 @@ import { rethrowDurableWriteError } from '@/core/storage/storageSafety';
 export type AppMetaOwner =
   'system' | 'auth' | 'calories' | 'pomodoro' | 'sync' | 'workout' | 'notifications' | 'assistant';
 
+export type AppMetaBackupPolicy = 'local_only';
+
 type AppMetaStorage = 'text' | 'json';
 
 type AppMetaKeyDefinition<TStorage extends AppMetaStorage> = {
   key: string;
   owner: AppMetaOwner;
   storage: TStorage;
+  backupPolicy?: AppMetaBackupPolicy;
 };
 
 type AppMetaTextKey = AppMetaKeyDefinition<'text'>;
 type AppMetaJsonKey = AppMetaKeyDefinition<'json'>;
 
-function defineTextKey(key: string, owner: AppMetaOwner): AppMetaTextKey {
-  return { key, owner, storage: 'text' };
+function defineTextKey(
+  key: string,
+  owner: AppMetaOwner,
+  backupPolicy?: AppMetaBackupPolicy,
+): AppMetaTextKey {
+  return backupPolicy
+    ? { key, owner, storage: 'text', backupPolicy }
+    : { key, owner, storage: 'text' };
 }
 
-function defineJsonKey(key: string, owner: AppMetaOwner): AppMetaJsonKey {
-  return { key, owner, storage: 'json' };
+function defineJsonKey(
+  key: string,
+  owner: AppMetaOwner,
+  backupPolicy?: AppMetaBackupPolicy,
+): AppMetaJsonKey {
+  return backupPolicy
+    ? { key, owner, storage: 'json', backupPolicy }
+    : { key, owner, storage: 'json' };
 }
 
 // Central registry for all known app_meta keys in active runtime use.
@@ -84,7 +99,15 @@ export const appMetaKeys = {
   /** Optional BYOM AI assistant non-secret provider profile metadata
    *  (activeProfileId, baseUrl, modelId, rememberKeyOnBrowser, capability flags).
    *  Local-only operational state — never backed up, never synced, never stores API keys. */
-  assistantProfiles: defineJsonKey('assistant.profiles.v1', 'assistant'),
+  assistantProfiles: defineJsonKey('assistant.profiles.v1', 'assistant', 'local_only'),
+  /** Durable, bounded (64-entry LRU) AI assistant batch execution ledger
+   *  (status, completedItemIds, createdRefs, itemProgress, undoPayloads, updatedAt).
+   *  Local-only operational state — never backed up, never synced, never stores credentials. */
+  assistantExecutionLedger: defineJsonKey(
+    'assistant.execution_ledger.v1',
+    'assistant',
+    'local_only',
+  ),
   /** Todo/daily-plan/weekly-review reminder preferences (recoverable-settings source). */
   notificationPreferences: defineJsonKey('notification_preferences', 'notifications'),
   backupScopeVersion: defineTextKey('backup.scope_version', 'sync'),

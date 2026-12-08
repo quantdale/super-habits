@@ -644,7 +644,11 @@ export async function dispatchAllowlistedTool(
         };
       }
       return {
-        toolResponseText: JSON.stringify({ executed: false, summary: res.summary }),
+        toolResponseText: JSON.stringify({
+          executed: false,
+          error: res.outcomes?.[0]?.errorMessage ?? res.summary,
+          summary: res.summary,
+        }),
         cards: [],
       };
     }
@@ -833,7 +837,11 @@ export async function dispatchAllowlistedTool(
         };
       }
       return {
-        toolResponseText: JSON.stringify({ executed: false, summary: res.summary }),
+        toolResponseText: JSON.stringify({
+          executed: false,
+          error: res.outcomes?.[0]?.errorMessage ?? res.summary,
+          summary: res.summary,
+        }),
         cards: [],
       };
     }
@@ -1140,6 +1148,7 @@ export async function dispatchAllowlistedTool(
         summary: asStr(rawArgs.plainSummary, 'Link two modules together'),
         payload: { ...rawArgs },
       };
+      item.expectedStateHash = await computeTargetStateHash(item);
       const token = createExecutionToken();
       return {
         toolResponseText: JSON.stringify({ requiresConfirmation: true, executionToken: token }),

@@ -89,6 +89,9 @@ export type ProposedMutationKind =
   | 'log_nutrition_entry'
   | 'create_linked_action';
 
+export type ProposedActionDetailedStatus =
+  'succeeded' | 'failed' | 'skipped_duplicate' | 'skipped_stale' | 'resumed_already_done';
+
 export type ProposedActionItem = {
   itemId: string;
   kind: ProposedMutationKind;
@@ -100,6 +103,7 @@ export type ProposedActionItem = {
   /** Snapshot of target entity state at preview time for stale-confirmation checks. */
   expectedStateHash?: string;
   status?: 'pending' | 'succeeded' | 'failed' | 'skipped';
+  detailedStatus?: ProposedActionDetailedStatus;
   errorMessage?: string;
 };
 
@@ -126,10 +130,48 @@ export type BatchConfirmationCard = {
 };
 
 export type UndoDescriptor =
-  | { kind: 'delete_todo'; todoId: string }
-  | { kind: 'uncomplete_todo'; todoId: string }
-  | { kind: 'reverse_habit_increment'; habitId: string; dateKey: string; delta: number }
-  | { kind: 'delete_calorie_entry'; entryId: string };
+  | {
+      kind: 'delete_todo';
+      todoId: string;
+      expectedUpdatedAt?: string;
+      expectedTitle?: string;
+      expectedNotes?: string | null;
+      expectedDueDate?: string | null;
+      expectedPriority?: string;
+      expectedCompleted?: 0 | 1;
+    }
+  | {
+      kind: 'uncomplete_todo';
+      todoId: string;
+      expectedUpdatedAt?: string;
+      expectedTitle?: string;
+      expectedNotes?: string | null;
+      expectedDueDate?: string | null;
+      expectedPriority?: string;
+      expectedCompleted?: 0 | 1;
+    }
+  | {
+      kind: 'reverse_habit_increment';
+      habitId: string;
+      dateKey: string;
+      delta: number;
+      expectedCount?: number;
+      expectedHabitUpdatedAt?: string;
+      expectedCompletionUpdatedAt?: string | null;
+    }
+  | {
+      kind: 'delete_calorie_entry';
+      entryId: string;
+      expectedUpdatedAt?: string;
+      expectedFoodName?: string;
+      expectedCalories?: number;
+      expectedProtein?: number;
+      expectedCarbs?: number;
+      expectedFats?: number;
+      expectedFiber?: number;
+      expectedMealType?: string;
+      expectedConsumedOn?: string;
+    };
 
 export type SuccessUndoCard = {
   type: 'success_undo';
@@ -250,5 +292,96 @@ export function recomputeNutritionTotals(
     carbs: Math.round(perUnit.carbs * safeQty * 10) / 10,
     fats: Math.round(perUnit.fats * safeQty * 10) / 10,
     fiber: Math.round((perUnit.fiber ?? 0) * safeQty * 10) / 10,
+  };
+}
+
+export type CardBatchExecutionOutcomeLike = {
+  itemId: string;
+  status: 'succeeded' | 'failed' | 'skipped';
+  detailedStatus: ProposedActionDetailedStatus;
+  errorMessage?: string;
+};
+
+export type CardBatchExecutionResultLike = {
+  status: 'completed' | 'partial_failure' | 'failed' | 'already_executed' | 'stale';
+  priorStatus?: 'completed' | 'partial_failure' | 'failed';
+  outcomes?: CardBatchExecutionOutcomeLike[];
+  summary: string;
+};
+
+/**
+ * Maps an `executeConfirmedBatch` outcome onto an `ActionPreviewCard` so
+ * reload/double-confirm recovery never marks a previously completed action as failed.
+ */
+export function applyActionPreviewExecutionResult(
+  card: ActionPreviewCard,
+  updatedAction: ProposedActionItem,
+  res: CardBatchExecutionResultLike,
+): ActionPreviewCard {
+  const nextState: ActionPreviewCard['state'] =
+    res.status === 'completed' ||
+    (res.status === 'already_executed' && res.priorStatus === 'completed')
+      ? 'confirmed'
+      : res.status === 'stale'
+        ? 'stale'
+        : res.status === 'already_executed' && !res.priorStatus
+          ? card.state
+          : 'failed';
+  return {
+    ...card,
+    action: updatedAction,
+    state: nextState,
+    statusMessage: res.summary,
+  };
+}
+
+/**
+ * Maps an `executeConfirmedBatch` outcome onto a `BatchConfirmationCard` so
+ * reload recovery preserves `completed` vs `partial_failure` (keeping Retry available).
+ */
+export function applyBatchConfirmationExecutionResult(
+  card: BatchConfirmationCard,
+  res: CardBatchExecutionResultLike,
+): BatchConfirmationCard {
+  const hasRealPriorOutcomes =
+    res.status === 'already_executed' &&
+    Boolean(res.priorStatus) &&
+    Array.isArray(res.outcomes) &&
+    res.outcomes.some((o) => o.detailedStatus !== 'skipped_duplicate');
+  const outcomeMap =
+    res.status === 'completed' ||
+    res.status === 'partial_failure' ||
+    res.status === 'failed' ||
+    hasRealPriorOutcomes
+      ? new Map((res.outcomes ?? []).map((o) => [o.itemId, o]))
+      : null;
+  const nextState: BatchConfirmationCard['state'] =
+    res.status === 'completed'
+      ? 'completed'
+      : res.status === 'partial_failure' || res.status === 'failed'
+        ? 'partial_failure'
+        : res.status === 'stale'
+          ? 'stale'
+          : res.status === 'already_executed'
+            ? res.priorStatus === 'completed'
+              ? 'completed'
+              : res.priorStatus === 'partial_failure' || res.priorStatus === 'failed'
+                ? 'partial_failure'
+                : card.state
+            : card.state;
+  return {
+    ...card,
+    state: nextState,
+    statusMessage: res.summary,
+    items: card.items.map((item) => {
+      const o = outcomeMap?.get(item.itemId);
+      if (!o) return item;
+      return {
+        ...item,
+        status: o.status,
+        detailedStatus: o.detailedStatus,
+        errorMessage: o.errorMessage,
+      };
+    }),
   };
 }

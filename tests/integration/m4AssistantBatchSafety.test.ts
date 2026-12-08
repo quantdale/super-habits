@@ -1,0 +1,1363 @@
+import type * as SQLite from 'expo-sqlite';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { freshDatabase } from './helpers/db';
+import type { ProposedActionItem } from '@/features/assistant/cardSchemas';
+
+const asyncStorageMock = vi.hoisted(() => {
+  const state = new Map<string, string>();
+  return {
+    state,
+    getItem: async (key: string) => state.get(key) ?? null,
+    setItem: async (key: string, value: string) => {
+      state.set(key, value);
+    },
+    removeItem: async (key: string) => {
+      state.delete(key);
+    },
+  };
+});
+
+vi.mock('@react-native-async-storage/async-storage', () => ({
+  default: {
+    getItem: asyncStorageMock.getItem,
+    setItem: asyncStorageMock.setItem,
+    removeItem: asyncStorageMock.removeItem,
+  },
+}));
+
+vi.mock('expo-constants', () => ({
+  default: { expoConfig: { version: '1.0.0' } },
+}));
+
+describe('M4 Phase 4A AI Assistant execution-safety invariants (real SQLite)', () => {
+  beforeEach(() => {
+    asyncStorageMock.state.clear();
+  });
+
+  it('1. acquires synchronous in-memory guard BEFORE async stale validation to prevent Promise.all duplicate execution', async () => {
+    const db = await freshDatabase();
+    const {
+      computeTargetStateHash,
+      createExecutionToken,
+      executeConfirmedBatch,
+      resetAssistantExecutionLedgerForTest,
+    } = await import('@/features/assistant/batchExecutor');
+    const { addTodo, listTodos } = await import('@/features/todos/todos.data');
+    resetAssistantExecutionLedgerForTest();
+
+    const todoId = await addTodo({
+      title: 'Concurrent target',
+      notes: '',
+      dueDate: null,
+      priority: 'normal',
+    });
+
+    const editItem: ProposedActionItem = {
+      itemId: 'race_item_1',
+      kind: 'edit_todo',
+      title: 'Rename concurrent target',
+      summary: 'Rename concurrent target',
+      payload: { todoId, title: 'Renamed once' },
+    };
+    editItem.expectedStateHash = await computeTargetStateHash(editItem);
+
+    const createItem: ProposedActionItem = {
+      itemId: 'race_item_2',
+      kind: 'create_todo',
+      title: 'Create concurrent task',
+      summary: 'Create concurrent task',
+      payload: { title: 'Created exactly once' },
+    };
+
+    const token = createExecutionToken();
+    const [r1, r2, r3] = await Promise.all([
+      executeConfirmedBatch({ executionToken: token, items: [editItem, createItem] }),
+      executeConfirmedBatch({ executionToken: token, items: [editItem, createItem] }),
+      executeConfirmedBatch({ executionToken: token, items: [editItem, createItem] }),
+    ]);
+
+    const results = [r1, r2, r3];
+    const completed = results.filter((r) => r.status === 'completed');
+    const duplicates = results.filter((r) => r.status === 'already_executed');
+    expect(completed).toHaveLength(1);
+    expect(duplicates).toHaveLength(2);
+    for (const dup of duplicates) {
+      expect(dup.outcomes?.every((o) => o.detailedStatus === 'skipped_duplicate')).toBe(true);
+    }
+
+    const todos = await listTodos();
+    expect(todos.filter((t) => t.title === 'Created exactly once')).toHaveLength(1);
+    expect(todos.find((t) => t.id === todoId)?.title).toBe('Renamed once');
+
+    await db.closeAsync();
+  });
+
+  it('2. checkpoints multi-step routine & habit progress durably so mid-action failure + reload retry creates zero duplicates', async () => {
+    const db = await freshDatabase();
+    const {
+      createExecutionToken,
+      executeConfirmedBatch,
+      getDurableExecutionLedgerEntry,
+      resetAssistantExecutionLedgerForTest,
+    } = await import('@/features/assistant/batchExecutor');
+    const { listExercises, listRoutines, listSets } =
+      await import('@/features/workout/workout.data');
+    const { addHabit, getHabitCountByDate, incrementHabit } =
+      await import('@/features/habits/habits.data');
+    const { appMetaKeys, getAppMetaJson, setAppMetaJson } = await import('@/core/db/appMeta');
+    const { toDateKey } = await import('@/lib/time');
+    resetAssistantExecutionLedgerForTest();
+
+    // A) create_workout_routine fails on exercise #2 (name exceeds 120-char validation limit)
+    const routineToken = createExecutionToken();
+    const overlongName = 'X'.repeat(140);
+    const routineItem: ProposedActionItem = {
+      itemId: 'multi_routine_1',
+      kind: 'create_workout_routine',
+      title: 'Create Upper Body',
+      summary: 'Upper Body routine',
+      payload: {
+        name: 'Upper Body Split',
+        refKey: 'upper_ref',
+        exercises: [
+          { name: 'Incline Press', sets: 3, reps: 8 },
+          { name: overlongName, sets: 2, reps: 12 },
+        ],
+      },
+    };
+
+    const firstAttempt = await executeConfirmedBatch({
+      executionToken: routineToken,
+      items: [routineItem],
+    });
+    expect(firstAttempt.status).toBe('failed');
+    if (firstAttempt.status !== 'failed') return;
+    expect(firstAttempt.outcomes[0]?.detailedStatus).toBe('failed');
+
+    // Routine + exercise #1 + its 3 sets were created and checkpointed in itemProgress
+    const routinesAfterFail = await listRoutines();
+    expect(routinesAfterFail.filter((r) => r.name === 'Upper Body Split')).toHaveLength(1);
+    const createdRoutineId = routinesAfterFail[0].id;
+    const exercisesAfterFail = await listExercises(createdRoutineId);
+    expect(exercisesAfterFail).toHaveLength(1);
+    expect(exercisesAfterFail[0].name).toBe('Incline Press');
+    expect(await listSets(exercisesAfterFail[0].id)).toHaveLength(3);
+
+    const ledgerAfterFail = await getDurableExecutionLedgerEntry(routineToken);
+    expect(ledgerAfterFail?.status).toBe('failed');
+    expect(ledgerAfterFail?.createdRefs.upper_ref).toBe(createdRoutineId);
+    expect(ledgerAfterFail?.itemProgress.multi_routine_1).toMatchObject({
+      kind: 'create_workout_routine',
+      routineId: createdRoutineId,
+    });
+
+    // Simulate page reload
+    resetAssistantExecutionLedgerForTest();
+
+    // Fix exercise #2 and retry
+    (routineItem.payload.exercises as { name: string; sets: number; reps: number }[])[1].name =
+      'Cable Row';
+    const retryRes = await executeConfirmedBatch({
+      executionToken: routineToken,
+      items: [routineItem],
+      isRetryOfPartialFailure: true,
+    });
+    expect(retryRes.status).toBe('completed');
+
+    // Zero duplicate routines, exercises, or sets!
+    const finalRoutines = await listRoutines();
+    expect(finalRoutines.filter((r) => r.name === 'Upper Body Split')).toHaveLength(1);
+    const finalExercises = await listExercises(createdRoutineId);
+    expect(finalExercises.map((e) => e.name)).toEqual(['Incline Press', 'Cable Row']);
+    expect(await listSets(finalExercises[0].id)).toHaveLength(3);
+    expect(await listSets(finalExercises[1].id)).toHaveLength(2);
+
+    // B) add_workout_exercises mid-action failure + reload retry creates zero duplicates
+    const addExToken = createExecutionToken();
+    const addExItem: ProposedActionItem = {
+      itemId: 'multi_add_ex_1',
+      kind: 'add_workout_exercises',
+      title: 'Add accessory exercises',
+      summary: 'Add 2 exercises',
+      payload: {
+        routineId: createdRoutineId,
+        exercises: [
+          { name: 'Lateral Raise', sets: 2, reps: 15 },
+          { name: overlongName, sets: 2, reps: 15 },
+        ],
+      },
+    };
+    const addExFail = await executeConfirmedBatch({
+      executionToken: addExToken,
+      items: [addExItem],
+    });
+    expect(addExFail.status).toBe('failed');
+    resetAssistantExecutionLedgerForTest();
+    (addExItem.payload.exercises as { name: string; sets: number; reps: number }[])[1].name =
+      'Face Pull';
+    const addExRetry = await executeConfirmedBatch({
+      executionToken: addExToken,
+      items: [addExItem],
+      isRetryOfPartialFailure: true,
+    });
+    expect(addExRetry.status).toBe('completed');
+    const allExercises = await listExercises(createdRoutineId);
+    expect(allExercises.map((e) => e.name)).toEqual([
+      'Incline Press',
+      'Cable Row',
+      'Lateral Raise',
+      'Face Pull',
+    ]);
+    expect(await listSets(allExercises[2].id)).toHaveLength(2);
+    expect(await listSets(allExercises[3].id)).toHaveLength(2);
+
+    // C) log_habit_progress resumes from durable appliedDelta without duplicating prior increments
+    const today = toDateKey();
+    const habitId = await addHabit('Drink Water', 8, 'anytime');
+    await incrementHabit(habitId, today); // 1 increment applied before simulated mid-action crash
+    const habitToken = createExecutionToken();
+    const sqlDb = db as unknown as SQLite.SQLiteDatabase;
+    const existingStore = (await getAppMetaJson<{ version: 1; entries: Record<string, unknown> }>(
+      sqlDb,
+      appMetaKeys.assistantExecutionLedger,
+    )) ?? { version: 1, entries: {} };
+    existingStore.entries[habitToken] = {
+      token: habitToken,
+      status: 'in_flight',
+      completedItemIds: [],
+      createdRefs: {},
+      itemProgress: {
+        habit_step_1: {
+          kind: 'log_habit_progress',
+          habitId,
+          dateKey: today,
+          appliedDelta: 1,
+        },
+      },
+      undoPayloads: {},
+      updatedAt: new Date().toISOString(),
+    };
+    await setAppMetaJson(sqlDb, appMetaKeys.assistantExecutionLedger, existingStore);
+    resetAssistantExecutionLedgerForTest();
+
+    const habitResume = await executeConfirmedBatch({
+      executionToken: habitToken,
+      items: [
+        {
+          itemId: 'habit_step_1',
+          kind: 'log_habit_progress',
+          title: 'Log +3 Water',
+          summary: 'Add 3 glasses',
+          payload: { habitId, habitName: 'Drink Water', delta: 3, dateKey: today },
+        },
+      ],
+    });
+    expect(habitResume.status).toBe('completed');
+    if (habitResume.status === 'completed') {
+      expect(habitResume.resumedFromInterrupted).toBe(true);
+    }
+    // 1 pre-crash + 2 resumed = 3 total (never 4!)
+    expect(await getHabitCountByDate(habitId, today)).toBe(3);
+
+    await db.closeAsync();
+  });
+
+  it('3. preserves dependent createdRefs across partial failure and simulated page reload', async () => {
+    const db = await freshDatabase();
+    const { createExecutionToken, executeConfirmedBatch, resetAssistantExecutionLedgerForTest } =
+      await import('@/features/assistant/batchExecutor');
+    const { listExercises, listRoutines, listSets } =
+      await import('@/features/workout/workout.data');
+    resetAssistantExecutionLedgerForTest();
+
+    const token = createExecutionToken();
+    const items: ProposedActionItem[] = [
+      {
+        itemId: 'dep_1',
+        kind: 'create_workout_routine',
+        title: 'Create Leg Day',
+        summary: 'Create Leg Day routine',
+        payload: {
+          name: 'Leg Day',
+          refKey: 'ref_leg_day',
+          exercises: [],
+        },
+      },
+      {
+        itemId: 'dep_2',
+        kind: 'add_workout_exercises',
+        title: 'Add squats to Leg Day',
+        summary: 'Add exercises via refKey',
+        payload: {
+          routineId: 'ref_leg_day',
+          exercises: [], // triggers failure on attempt 1
+        },
+      },
+    ];
+
+    const first = await executeConfirmedBatch({ executionToken: token, items });
+    expect(first.status).toBe('partial_failure');
+    expect((await listRoutines()).filter((r) => r.name === 'Leg Day')).toHaveLength(1);
+
+    // Wipe in-memory state to simulate full reload
+    resetAssistantExecutionLedgerForTest();
+
+    // Fix dependent item and retry
+    items[1].payload.exercises = [{ name: 'Back Squat', sets: 3, reps: 5 }];
+    const retried = await executeConfirmedBatch({
+      executionToken: token,
+      items,
+      isRetryOfPartialFailure: true,
+    });
+    expect(retried.status).toBe('completed');
+    if (retried.status === 'completed') {
+      expect(retried.outcomes.find((o) => o.itemId === 'dep_1')?.detailedStatus).toBe(
+        'resumed_already_done',
+      );
+      expect(retried.outcomes.find((o) => o.itemId === 'dep_2')?.detailedStatus).toBe('succeeded');
+    }
+
+    const routines = await listRoutines();
+    expect(routines.filter((r) => r.name === 'Leg Day')).toHaveLength(1);
+    const legRoutineId = routines.find((r) => r.name === 'Leg Day')!.id;
+    const exercises = await listExercises(legRoutineId);
+    expect(exercises.map((e) => e.name)).toEqual(['Back Squat']);
+    expect(await listSets(exercises[0].id)).toHaveLength(3);
+
+    await db.closeAsync();
+  });
+
+  it('4. recovers safely from an interrupted in_flight ledger record after reload without re-running completed items', async () => {
+    const db = await freshDatabase();
+    const {
+      createExecutionToken,
+      executeConfirmedBatch,
+      getDurableExecutionLedgerEntry,
+      resetAssistantExecutionLedgerForTest,
+    } = await import('@/features/assistant/batchExecutor');
+    const { addTodo, listTodos } = await import('@/features/todos/todos.data');
+    const { appMetaKeys, setAppMetaJson } = await import('@/core/db/appMeta');
+    resetAssistantExecutionLedgerForTest();
+
+    // Simulate that item 1 completed before process crashed while ledger stayed `in_flight`
+    const existingTodoId = await addTodo({
+      title: 'Already created before crash',
+      notes: '',
+      dueDate: null,
+      priority: 'normal',
+    });
+    const token = createExecutionToken();
+    await setAppMetaJson(
+      db as unknown as SQLite.SQLiteDatabase,
+      appMetaKeys.assistantExecutionLedger,
+      {
+        version: 1,
+        entries: {
+          [token]: {
+            token,
+            status: 'in_flight',
+            completedItemIds: ['crash_item_1'],
+            createdRefs: { task_ref: existingTodoId },
+            itemProgress: {},
+            undoPayloads: {},
+            updatedAt: new Date().toISOString(),
+          },
+        },
+      },
+    );
+    resetAssistantExecutionLedgerForTest();
+
+    const items: ProposedActionItem[] = [
+      {
+        itemId: 'crash_item_1',
+        kind: 'create_todo',
+        title: 'Already created before crash',
+        summary: 'Task 1',
+        payload: { title: 'Already created before crash', refKey: 'task_ref' },
+      },
+      {
+        itemId: 'crash_item_2',
+        kind: 'edit_todo',
+        title: 'Add note via restored ref',
+        summary: 'Task 2',
+        payload: { todoId: 'task_ref', notes: 'Resumed cleanly' },
+      },
+    ];
+
+    const resumed = await executeConfirmedBatch({ executionToken: token, items });
+    expect(resumed.status).toBe('completed');
+    if (resumed.status === 'completed') {
+      expect(resumed.resumedFromInterrupted).toBe(true);
+      expect(resumed.outcomes[0]?.detailedStatus).toBe('resumed_already_done');
+      expect(resumed.outcomes[1]?.detailedStatus).toBe('succeeded');
+    }
+
+    const todos = await listTodos();
+    expect(todos.filter((t) => t.title === 'Already created before crash')).toHaveLength(1);
+    expect(todos.find((t) => t.id === existingTodoId)?.notes).toBe('Resumed cleanly');
+
+    const finalLedger = await getDurableExecutionLedgerEntry(token);
+    expect(finalLedger?.status).toBe('completed');
+
+    await db.closeAsync();
+  });
+
+  it('5. refuses Undo when the user edited the entity afterward (skipped_modified) while allowing clean Undo', async () => {
+    const db = await freshDatabase();
+    const {
+      createExecutionToken,
+      executeAssistantUndo,
+      executeConfirmedBatch,
+      resetAssistantExecutionLedgerForTest,
+    } = await import('@/features/assistant/batchExecutor');
+    const { listTodos, updateTodo } = await import('@/features/todos/todos.data');
+    const { addHabit, getHabitCountByDate, incrementHabit } =
+      await import('@/features/habits/habits.data');
+    const { listCalorieEntries, updateCalorieEntry } =
+      await import('@/features/calories/calories.data');
+    const { toDateKey } = await import('@/lib/time');
+    resetAssistantExecutionLedgerForTest();
+
+    // A) create_todo -> user edits title -> Undo MUST refuse
+    const createRes = await executeConfirmedBatch({
+      executionToken: createExecutionToken(),
+      items: [
+        {
+          itemId: 'undo_t1',
+          kind: 'create_todo',
+          title: 'Draft report',
+          summary: 'Draft report',
+          payload: { title: 'Draft report' },
+        },
+      ],
+    });
+    expect(createRes.status).toBe('completed');
+    if (createRes.status !== 'completed') return;
+    const createUndo = createRes.outcomes[0].undo!;
+    expect(createUndo.kind).toBe('delete_todo');
+    if (createUndo.kind !== 'delete_todo') return;
+
+    await updateTodo(createUndo.todoId, { title: 'User edited report title' });
+    const refusedTodoUndo = await executeAssistantUndo(createUndo);
+    expect(refusedTodoUndo.ok).toBe(false);
+    expect(refusedTodoUndo.status).toBe('skipped_modified');
+    expect(
+      (await listTodos()).some(
+        (t) =>
+          t.id === createUndo.todoId && t.title === 'User edited report title' && !t.deleted_at,
+      ),
+    ).toBe(true);
+
+    // B) complete_todo -> user edits notes afterward -> Undo MUST refuse
+    const compRes = await executeConfirmedBatch({
+      executionToken: createExecutionToken(),
+      items: [
+        {
+          itemId: 'undo_t2',
+          kind: 'complete_todo',
+          title: 'Complete report',
+          summary: 'Complete report',
+          payload: { todoId: createUndo.todoId, title: 'User edited report title' },
+        },
+      ],
+    });
+    expect(compRes.status).toBe('completed');
+    if (compRes.status !== 'completed') return;
+    const compUndo = compRes.outcomes[0].undo!;
+    await updateTodo(createUndo.todoId, { notes: 'Added post-completion notes' });
+    const refusedCompUndo = await executeAssistantUndo(compUndo);
+    expect(refusedCompUndo.ok).toBe(false);
+    expect(refusedCompUndo.status).toBe('skipped_modified');
+    expect((await listTodos()).find((t) => t.id === createUndo.todoId)?.completed).toBe(1);
+
+    // C) log_habit_progress -> user logs another +1 afterward -> Undo MUST refuse
+    const today = toDateKey();
+    const habitId = await addHabit('Read', 2, 'evening');
+    const habitLogRes = await executeConfirmedBatch({
+      executionToken: createExecutionToken(),
+      items: [
+        {
+          itemId: 'undo_h1',
+          kind: 'log_habit_progress',
+          title: 'Log +1 Read',
+          summary: 'Log +1 Read',
+          payload: { habitId, habitName: 'Read', delta: 1, dateKey: today },
+        },
+      ],
+    });
+    expect(habitLogRes.status).toBe('completed');
+    if (habitLogRes.status !== 'completed') return;
+    const habitUndo = habitLogRes.outcomes[0].undo!;
+    await incrementHabit(habitId, today); // user logs another +1 -> count is now 2
+    const refusedHabitUndo = await executeAssistantUndo(habitUndo);
+    expect(refusedHabitUndo.ok).toBe(false);
+    expect(refusedHabitUndo.status).toBe('skipped_modified');
+    expect(await getHabitCountByDate(habitId, today)).toBe(2);
+
+    // D) log_nutrition_entry -> user edits calories afterward -> Undo MUST refuse
+    const mealRes = await executeConfirmedBatch({
+      executionToken: createExecutionToken(),
+      items: [
+        {
+          itemId: 'undo_c1',
+          kind: 'log_nutrition_entry',
+          title: 'Log Oatmeal',
+          summary: 'Log Oatmeal',
+          payload: {
+            foodName: 'Oatmeal',
+            calories: 300,
+            protein: 10,
+            carbs: 50,
+            fats: 6,
+            mealType: 'breakfast',
+            consumedOn: today,
+          },
+        },
+      ],
+    });
+    expect(mealRes.status).toBe('completed');
+    if (mealRes.status !== 'completed') return;
+    const mealUndo = mealRes.outcomes[0].undo!;
+    expect(mealUndo.kind).toBe('delete_calorie_entry');
+    if (mealUndo.kind !== 'delete_calorie_entry') return;
+    await updateCalorieEntry(mealUndo.entryId, {
+      foodName: 'Oatmeal with berries',
+      calories: 420,
+      protein: 12,
+      carbs: 65,
+      fats: 8,
+      fiber: 6,
+      mealType: 'breakfast',
+      consumedOn: today,
+    });
+    const refusedMealUndo = await executeAssistantUndo(mealUndo);
+    expect(refusedMealUndo.ok).toBe(false);
+    expect(refusedMealUndo.status).toBe('skipped_modified');
+    const modifiedMeal = (await listCalorieEntries()).find((e) => e.id === mealUndo.entryId);
+    expect(modifiedMeal?.food_name).toBe('Oatmeal with berries');
+    expect(modifiedMeal?.calories).toBe(368);
+
+    // E) Unmodified meal Undo succeeds cleanly
+    const cleanMealRes = await executeConfirmedBatch({
+      executionToken: createExecutionToken(),
+      items: [
+        {
+          itemId: 'undo_c2',
+          kind: 'log_nutrition_entry',
+          title: 'Log Apple',
+          summary: 'Log Apple',
+          payload: {
+            foodName: 'Apple',
+            calories: 95,
+            protein: 0.5,
+            carbs: 25,
+            fats: 0.3,
+            mealType: 'snack',
+            consumedOn: today,
+          },
+        },
+      ],
+    });
+    expect(cleanMealRes.status).toBe('completed');
+    if (cleanMealRes.status !== 'completed') return;
+    const cleanUndo = await executeAssistantUndo(cleanMealRes.outcomes[0].undo!);
+    expect(cleanUndo).toMatchObject({ ok: true, status: 'undone' });
+
+    await db.closeAsync();
+  });
+
+  it('6. detects stale state across mutable fields and child records (todos, habits+completions, routines+exercises+sets, linked rules)', async () => {
+    const db = await freshDatabase();
+    const {
+      computeTargetStateHash,
+      createExecutionToken,
+      executeConfirmedBatch,
+      resetAssistantExecutionLedgerForTest,
+    } = await import('@/features/assistant/batchExecutor');
+    const { addTodo, updateTodo } = await import('@/features/todos/todos.data');
+    const { addHabit, incrementHabit } = await import('@/features/habits/habits.data');
+    const { addExercise, addRoutine, addSet, listRoutines, updateSetPrescription } =
+      await import('@/features/workout/workout.data');
+    const { replaceLinkedActionRulesForSourceEntity } =
+      await import('@/core/linked-actions/linkedActions.data');
+    const { toDateKey } = await import('@/lib/time');
+    resetAssistantExecutionLedgerForTest();
+
+    // A) Todo notes change detected
+    const todoId = await addTodo({
+      title: 'Check notes hash',
+      notes: 'v1',
+      dueDate: null,
+      priority: 'normal',
+    });
+    const todoItem: ProposedActionItem = {
+      itemId: 'stale_todo',
+      kind: 'edit_todo',
+      title: 'Edit todo',
+      summary: 'Edit todo',
+      payload: { todoId, title: 'Updated' },
+    };
+    todoItem.expectedStateHash = await computeTargetStateHash(todoItem);
+    await updateTodo(todoId, { notes: 'v2 user edit' });
+    const todoStale = await executeConfirmedBatch({
+      executionToken: createExecutionToken(),
+      items: [todoItem],
+    });
+    expect(todoStale.status).toBe('stale');
+    expect(todoStale.outcomes?.[0]?.detailedStatus).toBe('skipped_stale');
+
+    // B) Habit today's completion count change detected
+    const today = toDateKey();
+    const habitId = await addHabit('Stretch', 2, 'morning');
+    const habitItem: ProposedActionItem = {
+      itemId: 'stale_habit',
+      kind: 'log_habit_progress',
+      title: 'Log stretch',
+      summary: 'Log stretch',
+      payload: { habitId, habitName: 'Stretch', delta: 1, dateKey: today },
+    };
+    habitItem.expectedStateHash = await computeTargetStateHash(habitItem);
+    await incrementHabit(habitId, today);
+    const habitStale = await executeConfirmedBatch({
+      executionToken: createExecutionToken(),
+      items: [habitItem],
+    });
+    expect(habitStale.status).toBe('stale');
+
+    // C) Workout routine child exercise / child set change detected
+    await addRoutine('Push Routine', '');
+    const routineId = (await listRoutines())[0].id;
+    const exerciseId = await addExercise({ routineId, name: 'Dips', sortOrder: 1 });
+    const setId = await addSet({
+      exerciseId,
+      activeSeconds: 45,
+      restSeconds: 60,
+      targetRepsMin: 10,
+      targetRepsMax: 10,
+      targetLoad: 0,
+    });
+    const routineItem: ProposedActionItem = {
+      itemId: 'stale_routine',
+      kind: 'add_workout_exercises',
+      title: 'Add pushups',
+      summary: 'Add pushups',
+      payload: { routineId, exercises: [{ name: 'Push-up', sets: 3, reps: 12 }] },
+    };
+    routineItem.expectedStateHash = await computeTargetStateHash(routineItem);
+    // Mutate only a child set prescription (routine row itself is untouched!)
+    await updateSetPrescription(setId, { targetRepsMin: 15, targetRepsMax: 15 });
+    const routineStale = await executeConfirmedBatch({
+      executionToken: createExecutionToken(),
+      items: [routineItem],
+    });
+    expect(routineStale.status).toBe('stale');
+
+    // D) Linked action rules change detected
+    const linkItem: ProposedActionItem = {
+      itemId: 'stale_link',
+      kind: 'create_linked_action',
+      title: 'Link todo to habit',
+      summary: 'Link todo to habit',
+      payload: {
+        sourceFeature: 'todos',
+        sourceEntityType: 'todo',
+        sourceEntityId: todoId,
+        triggerType: 'todo.completed',
+        targetFeature: 'habits',
+        targetEntityId: habitId,
+      },
+    };
+    linkItem.expectedStateHash = await computeTargetStateHash(linkItem);
+    await replaceLinkedActionRulesForSourceEntity({
+      feature: 'todos',
+      entityType: 'todo',
+      entityId: todoId,
+      rules: [
+        {
+          triggerType: 'todo.completed',
+          target: {
+            feature: 'habits',
+            entityType: 'habit',
+            entityId: habitId,
+            effect: {
+              kind: 'progress',
+              type: 'habit.increment',
+              amount: 1,
+              dateStrategy: 'source_date',
+            },
+          },
+          status: 'active',
+        },
+      ],
+    });
+    const linkStale = await executeConfirmedBatch({
+      executionToken: createExecutionToken(),
+      items: [linkItem],
+    });
+    expect(linkStale.status).toBe('stale');
+
+    await db.closeAsync();
+  });
+
+  it('7. enforces 64-entry LRU eviction in app_meta and never leaks ledger or credentials into backups', async () => {
+    const db = await freshDatabase();
+    const {
+      ASSISTANT_EXECUTION_LEDGER_MAX_ENTRIES,
+      executeConfirmedBatch,
+      getDurableExecutionLedgerEntry,
+      resetAssistantExecutionLedgerForTest,
+    } = await import('@/features/assistant/batchExecutor');
+    const { appMetaKeys, getAppMetaJson } = await import('@/core/db/appMeta');
+    const { exportPortableBackup } = await import('@/core/portable/portableExport');
+    const { readRecoverableSettings } = await import('@/core/backup/backupSettings');
+    resetAssistantExecutionLedgerForTest();
+
+    expect(appMetaKeys.assistantExecutionLedger.key).toBe('assistant.execution_ledger.v1');
+    expect(appMetaKeys.assistantExecutionLedger.backupPolicy).toBe('local_only');
+    expect(ASSISTANT_EXECUTION_LEDGER_MAX_ENTRIES).toBe(64);
+
+    // Execute 70 distinct tokens
+    const tokens: string[] = [];
+    for (let i = 0; i < 70; i += 1) {
+      const token = `aitok_lru_${String(i).padStart(3, '0')}`;
+      tokens.push(token);
+      const res = await executeConfirmedBatch({
+        executionToken: token,
+        items: [
+          {
+            itemId: `lru_item_${i}`,
+            kind: 'create_todo',
+            title: `LRU task ${i}`,
+            summary: `LRU task ${i}`,
+            payload: { title: `LRU task ${i}` },
+          },
+        ],
+      });
+      expect(res.status).toBe('completed');
+    }
+
+    const sqlDb = db as unknown as SQLite.SQLiteDatabase;
+    const stored = await getAppMetaJson<{
+      version: 1;
+      entries: Record<string, { token: string; updatedAt: string }>;
+    }>(sqlDb, appMetaKeys.assistantExecutionLedger);
+    expect(stored).not.toBeNull();
+    const storedKeys = Object.keys(stored!.entries);
+    expect(storedKeys).toHaveLength(64);
+
+    // Oldest 6 evicted, newest 64 retained
+    for (let i = 0; i < 6; i += 1) {
+      expect(await getDurableExecutionLedgerEntry(tokens[i])).toBeNull();
+    }
+    for (let i = 6; i < 70; i += 1) {
+      expect(await getDurableExecutionLedgerEntry(tokens[i])).not.toBeNull();
+    }
+
+    // Never leaks into portable backup (default or opt-in) or cloud recoverable settings
+    const defaultExport = await exportPortableBackup();
+    expect(defaultExport.ok).toBe(true);
+    if (defaultExport.ok) {
+      expect(defaultExport.json).not.toContain('assistant.execution_ledger.v1');
+      expect(defaultExport.json).not.toContain('aitok_lru_069');
+    }
+    const optInExport = await exportPortableBackup({ includeAiConversations: true });
+    expect(optInExport.ok).toBe(true);
+    if (optInExport.ok) {
+      expect(optInExport.json).not.toContain('assistant.execution_ledger.v1');
+      expect(optInExport.json).not.toContain('aitok_lru_069');
+    }
+    const recoverableSettings = await readRecoverableSettings(sqlDb);
+    expect(JSON.stringify(recoverableSettings)).not.toContain('assistant.execution_ledger.v1');
+    expect(JSON.stringify(recoverableSettings)).not.toContain('aitok_lru_069');
+
+    await db.closeAsync();
+  });
+
+  it('8. fails honestly on silent data-layer no-ops (binary habit at cap, missing/archived habit, missing/deleted todo) without emitting hazardous Undo', async () => {
+    const db = await freshDatabase();
+    const { createExecutionToken, executeConfirmedBatch, resetAssistantExecutionLedgerForTest } =
+      await import('@/features/assistant/batchExecutor');
+    const { dispatchAllowlistedTool } = await import('@/features/assistant/toolRegistry');
+    const { addHabit, archiveHabit, getHabitCountByDate, incrementHabit } =
+      await import('@/features/habits/habits.data');
+    const { addTodo, removeTodo } = await import('@/features/todos/todos.data');
+    const { addLocalDays, toDateKey } = await import('@/lib/time');
+    resetAssistantExecutionLedgerForTest();
+
+    const today = toDateKey();
+
+    // A) Binary habit already completed by user -> log_habit_progress fails and emits NO Undo
+    const binaryHabitId = await addHabit('Meditate', 1, 'morning');
+    await incrementHabit(binaryHabitId, today);
+    expect(await getHabitCountByDate(binaryHabitId, today)).toBe(1);
+
+    const binaryLogRes = await executeConfirmedBatch({
+      executionToken: createExecutionToken(),
+      items: [
+        {
+          itemId: 'noop_binary_1',
+          kind: 'log_habit_progress',
+          title: 'Log +1 Meditate',
+          summary: 'Log +1 Meditate',
+          payload: { habitId: binaryHabitId, habitName: 'Meditate', delta: 1, dateKey: today },
+        },
+      ],
+    });
+    expect(binaryLogRes.status).toBe('failed');
+    if (binaryLogRes.status === 'failed') {
+      expect(binaryLogRes.outcomes[0]?.status).toBe('failed');
+      expect(binaryLogRes.outcomes[0]?.undo).toBeUndefined();
+    }
+    expect(await getHabitCountByDate(binaryHabitId, today)).toBe(1);
+
+    // Same via toolRegistry auto-execution path: no success_undo card emitted
+    const toolRes = await dispatchAllowlistedTool(
+      'log_habit_progress',
+      { habitId: binaryHabitId, delta: 1 },
+      {},
+    );
+    expect(toolRes.cards).toHaveLength(0);
+    expect(JSON.parse(toolRes.toolResponseText).executed).toBe(false);
+    expect(await getHabitCountByDate(binaryHabitId, today)).toBe(1);
+
+    // B) Archived habit and unscheduled-weekday habit -> fail honestly
+    const archivedHabitId = await addHabit('Journal', 2, 'evening');
+    await archiveHabit(archivedHabitId, today);
+    const archivedRes = await executeConfirmedBatch({
+      executionToken: createExecutionToken(),
+      items: [
+        {
+          itemId: 'noop_archived_1',
+          kind: 'log_habit_progress',
+          title: 'Log archived habit',
+          summary: 'Log archived habit',
+          payload: { habitId: archivedHabitId, delta: 1, dateKey: today },
+        },
+      ],
+    });
+    expect(archivedRes.status).toBe('failed');
+
+    const tomorrow = addLocalDays(today, 1);
+    const tomorrowIsoDay = new Date(`${tomorrow}T12:00:00`).getDay();
+    const tomorrowHabitWeekday = (tomorrowIsoDay === 0 ? 7 : tomorrowIsoDay) as
+      1 | 2 | 3 | 4 | 5 | 6 | 7;
+    const otherWeekday = ((tomorrowHabitWeekday % 7) + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7;
+    const unscheduledHabitId = await addHabit('Weekend Only', 1, 'anytime', undefined, undefined, [
+      otherWeekday,
+    ]);
+    const unscheduledRes = await executeConfirmedBatch({
+      executionToken: createExecutionToken(),
+      items: [
+        {
+          itemId: 'noop_unscheduled_1',
+          kind: 'log_habit_progress',
+          title: 'Log unscheduled habit',
+          summary: 'Log unscheduled habit',
+          payload: { habitId: unscheduledHabitId, delta: 1, dateKey: tomorrow },
+        },
+      ],
+    });
+    expect(unscheduledRes.status).toBe('failed');
+
+    // C) Missing and soft-deleted todos fail honestly for complete_todo, edit_todo, reschedule_todo
+    const deletedTodoId = await addTodo({
+      title: 'Soon deleted',
+      notes: '',
+      dueDate: null,
+      priority: 'normal',
+    });
+    await removeTodo(deletedTodoId);
+
+    const todoFailRes = await executeConfirmedBatch({
+      executionToken: createExecutionToken(),
+      items: [
+        {
+          itemId: 'noop_complete_missing',
+          kind: 'complete_todo',
+          title: 'Complete missing',
+          summary: 'Complete missing',
+          payload: { todoId: 'todo_does_not_exist' },
+        },
+        {
+          itemId: 'noop_complete_deleted',
+          kind: 'complete_todo',
+          title: 'Complete deleted',
+          summary: 'Complete deleted',
+          payload: { todoId: deletedTodoId },
+        },
+        {
+          itemId: 'noop_edit_deleted',
+          kind: 'edit_todo',
+          title: 'Edit deleted',
+          summary: 'Edit deleted',
+          payload: { todoId: deletedTodoId, title: 'Ghost edit' },
+        },
+        {
+          itemId: 'noop_reschedule_missing',
+          kind: 'reschedule_todo',
+          title: 'Reschedule missing',
+          summary: 'Reschedule missing',
+          payload: { todoId: 'todo_missing_2', dueDate: today },
+        },
+      ],
+    });
+    expect(todoFailRes.status).toBe('failed');
+    if (todoFailRes.status === 'failed') {
+      expect(todoFailRes.outcomes).toHaveLength(4);
+      expect(todoFailRes.outcomes.every((o) => o.status === 'failed')).toBe(true);
+      expect(todoFailRes.outcomes.every((o) => o.undo === undefined)).toBe(true);
+    }
+
+    await db.closeAsync();
+  });
+
+  it('9. attaches expectedStateHash on propose_linked_action and rejects stale/deleted source or target entities in create_linked_action', async () => {
+    const db = await freshDatabase();
+    const { createExecutionToken, executeConfirmedBatch, resetAssistantExecutionLedgerForTest } =
+      await import('@/features/assistant/batchExecutor');
+    const { dispatchAllowlistedTool } = await import('@/features/assistant/toolRegistry');
+    const { addTodo, removeTodo } = await import('@/features/todos/todos.data');
+    const { addHabit, deleteHabit } = await import('@/features/habits/habits.data');
+    const { addRoutine, deleteRoutine, listRoutines } =
+      await import('@/features/workout/workout.data');
+    const { listLinkedActionRulesForSourceEntity } =
+      await import('@/core/linked-actions/linkedActions.data');
+    resetAssistantExecutionLedgerForTest();
+
+    const todoId = await addTodo({
+      title: 'Run 5k',
+      notes: '',
+      dueDate: null,
+      priority: 'normal',
+    });
+    const habitId = await addHabit('Cardio', 1, 'anytime');
+
+    // A) propose_linked_action attaches expectedStateHash and detects target deletion as stale
+    const proposed1 = await dispatchAllowlistedTool(
+      'propose_linked_action',
+      {
+        sourceFeature: 'todos',
+        sourceEntityType: 'todo',
+        sourceEntityId: todoId,
+        triggerType: 'todo.completed',
+        targetFeature: 'habits',
+        targetEntityId: habitId,
+        plainSummary: 'Completing Run 5k logs Cardio',
+      },
+      {},
+    );
+    expect(proposed1.cards).toHaveLength(1);
+    const previewCard1 = proposed1.cards[0];
+    expect(previewCard1?.type).toBe('action_preview');
+    if (!previewCard1 || previewCard1.type !== 'action_preview') return;
+    expect(previewCard1.action.expectedStateHash).toBeTruthy();
+
+    await deleteHabit(habitId);
+
+    const staleTargetRes = await executeConfirmedBatch({
+      executionToken: previewCard1.executionToken,
+      items: [previewCard1.action],
+    });
+    expect(staleTargetRes.status).toBe('stale');
+    expect(
+      await listLinkedActionRulesForSourceEntity({
+        feature: 'todos',
+        entityType: 'todo',
+        entityId: todoId,
+      }),
+    ).toHaveLength(0);
+
+    // B) Source deletion between propose_linked_action and confirm also rejects as stale
+    const habit2Id = await addHabit('Mobility', 1, 'anytime');
+    const proposed2 = await dispatchAllowlistedTool(
+      'propose_linked_action',
+      {
+        sourceFeature: 'todos',
+        sourceEntityType: 'todo',
+        sourceEntityId: todoId,
+        triggerType: 'todo.completed',
+        targetFeature: 'habits',
+        targetEntityId: habit2Id,
+        plainSummary: 'Completing Run 5k logs Mobility',
+      },
+      {},
+    );
+    const previewCard2 = proposed2.cards[0];
+    if (!previewCard2 || previewCard2.type !== 'action_preview') return;
+
+    await removeTodo(todoId);
+
+    const staleSourceRes = await executeConfirmedBatch({
+      executionToken: previewCard2.executionToken,
+      items: [previewCard2.action],
+    });
+    expect(staleSourceRes.status).toBe('stale');
+
+    // C) Direct execution without expectedStateHash still verifies entity existence and rejects deleted entities
+    const directNoHashRes = await executeConfirmedBatch({
+      executionToken: createExecutionToken(),
+      items: [
+        {
+          itemId: 'direct_deleted_link',
+          kind: 'create_linked_action',
+          title: 'Direct link with deleted source',
+          summary: 'Direct link with deleted source',
+          payload: {
+            sourceFeature: 'todos',
+            sourceEntityType: 'todo',
+            sourceEntityId: todoId,
+            triggerType: 'todo.completed',
+            targetFeature: 'habits',
+            targetEntityId: habit2Id,
+          },
+        },
+      ],
+    });
+    expect(directNoHashRes.status).toBe('failed');
+    expect(
+      await listLinkedActionRulesForSourceEntity({
+        feature: 'todos',
+        entityType: 'todo',
+        entityId: todoId,
+      }),
+    ).toHaveLength(0);
+
+    // D) Workout routine entity deletion between propose_linked_action and confirm rejects as stale
+    await addRoutine('Conditioning', '');
+    const routineId = (await listRoutines())[0].id;
+    const proposedRoutineLink = await dispatchAllowlistedTool(
+      'propose_linked_action',
+      {
+        sourceFeature: 'habits',
+        sourceEntityType: 'habit',
+        sourceEntityId: habit2Id,
+        triggerType: 'habit.completed_for_day',
+        targetFeature: 'workout',
+        targetEntityId: routineId,
+        plainSummary: 'Completing Mobility logs Conditioning',
+      },
+      {},
+    );
+    const routineCard = proposedRoutineLink.cards[0];
+    expect(routineCard?.type).toBe('action_preview');
+    if (!routineCard || routineCard.type !== 'action_preview') return;
+    expect(routineCard.action.expectedStateHash).toBeTruthy();
+
+    await deleteRoutine(routineId);
+    const staleRoutineLinkRes = await executeConfirmedBatch({
+      executionToken: routineCard.executionToken,
+      items: [routineCard.action],
+    });
+    expect(staleRoutineLinkRes.status).toBe('stale');
+
+    await db.closeAsync();
+  });
+
+  it('10. prevents concurrent executeAssistantUndo TOCTOU double-decrement on reverse_habit_increment', async () => {
+    const db = await freshDatabase();
+    const {
+      createExecutionToken,
+      executeAssistantUndo,
+      executeConfirmedBatch,
+      resetAssistantExecutionLedgerForTest,
+    } = await import('@/features/assistant/batchExecutor');
+    const { addHabit, getHabitCountByDate, incrementHabit } =
+      await import('@/features/habits/habits.data');
+    const { toDateKey } = await import('@/lib/time');
+    resetAssistantExecutionLedgerForTest();
+
+    const today = toDateKey();
+    const habitId = await addHabit('Hydrate', 5, 'anytime');
+    await incrementHabit(habitId, today); // pre-existing count = 1
+
+    const logRes = await executeConfirmedBatch({
+      executionToken: createExecutionToken(),
+      items: [
+        {
+          itemId: 'concurrent_undo_h1',
+          kind: 'log_habit_progress',
+          title: 'Log +1 Hydrate',
+          summary: 'Log +1 Hydrate',
+          payload: { habitId, habitName: 'Hydrate', delta: 1, dateKey: today },
+        },
+      ],
+    });
+    expect(logRes.status).toBe('completed');
+    if (logRes.status !== 'completed') return;
+    expect(await getHabitCountByDate(habitId, today)).toBe(2);
+
+    const undo = logRes.outcomes[0].undo!;
+    const [u1, u2] = await Promise.all([executeAssistantUndo(undo), executeAssistantUndo(undo)]);
+
+    const succeeded = [u1, u2].filter((r) => r.ok);
+    const rejected = [u1, u2].filter((r) => !r.ok);
+    expect(succeeded).toHaveLength(1);
+    expect(rejected).toHaveLength(1);
+    expect(rejected[0]).toMatchObject({
+      ok: false,
+      status: 'skipped_modified',
+      message: 'Undo is already in progress.',
+    });
+    // Pre-existing count 1 MUST remain intact (decremented at most once: 2 -> 1, never 0!)
+    expect(await getHabitCountByDate(habitId, today)).toBe(1);
+
+    await db.closeAsync();
+  });
+
+  it('11. returns accurate priorStatus & outcomes on already_executed and maps UI card recovery without deadlocks', async () => {
+    const db = await freshDatabase();
+    const { createExecutionToken, executeConfirmedBatch, resetAssistantExecutionLedgerForTest } =
+      await import('@/features/assistant/batchExecutor');
+    const { applyActionPreviewExecutionResult, applyBatchConfirmationExecutionResult } =
+      await import('@/features/assistant/cardSchemas');
+    resetAssistantExecutionLedgerForTest();
+
+    // A) Completed single action -> already_executed reports priorStatus: 'completed' -> ActionPreviewCard maps to 'confirmed'
+    const completedToken = createExecutionToken();
+    const actionItem: ProposedActionItem = {
+      itemId: 'prior_ok_1',
+      kind: 'create_todo',
+      title: 'Write tests',
+      summary: 'Write tests',
+      payload: { title: 'Write tests' },
+    };
+    const firstOk = await executeConfirmedBatch({
+      executionToken: completedToken,
+      items: [actionItem],
+    });
+    expect(firstOk.status).toBe('completed');
+
+    resetAssistantExecutionLedgerForTest();
+    const dupOk = await executeConfirmedBatch({
+      executionToken: completedToken,
+      items: [actionItem],
+    });
+    expect(dupOk.status).toBe('already_executed');
+    if (dupOk.status === 'already_executed') {
+      expect(dupOk.priorStatus).toBe('completed');
+      expect(dupOk.outcomes?.[0]?.status).toBe('succeeded');
+    }
+
+    const recoveredPreview = applyActionPreviewExecutionResult(
+      {
+        type: 'action_preview',
+        id: 'card_prev_1',
+        executionToken: completedToken,
+        title: 'Create task',
+        action: actionItem,
+        state: 'pending',
+      },
+      actionItem,
+      dupOk,
+    );
+    expect(recoveredPreview.state).toBe('confirmed');
+
+    // B) Partial failure -> reload before UI updated -> already_executed reports priorStatus: 'partial_failure' & unlocks retry
+    const partialToken = createExecutionToken();
+    const partialItems: ProposedActionItem[] = [
+      {
+        itemId: 'prior_pf_1',
+        kind: 'create_todo',
+        title: 'Valid item',
+        summary: 'Valid item',
+        payload: { title: 'Valid item' },
+      },
+      {
+        itemId: 'prior_pf_2',
+        kind: 'create_todo',
+        title: 'Blank item',
+        summary: 'Blank item',
+        payload: { title: '' },
+      },
+    ];
+    const firstPartial = await executeConfirmedBatch({
+      executionToken: partialToken,
+      items: partialItems,
+    });
+    expect(firstPartial.status).toBe('partial_failure');
+
+    resetAssistantExecutionLedgerForTest();
+    const dupPartial = await executeConfirmedBatch({
+      executionToken: partialToken,
+      items: partialItems,
+    });
+    expect(dupPartial.status).toBe('already_executed');
+    if (dupPartial.status === 'already_executed') {
+      expect(dupPartial.priorStatus).toBe('partial_failure');
+      expect(dupPartial.outcomes?.find((o) => o.itemId === 'prior_pf_1')?.status).toBe('succeeded');
+      expect(dupPartial.outcomes?.find((o) => o.itemId === 'prior_pf_2')?.status).toBe('failed');
+    }
+
+    const recoveredBatch = applyBatchConfirmationExecutionResult(
+      {
+        type: 'batch_confirmation',
+        id: 'card_batch_1',
+        executionToken: partialToken,
+        title: 'Batch',
+        items: partialItems,
+        state: 'pending',
+      },
+      dupPartial,
+    );
+    expect(recoveredBatch.state).toBe('partial_failure');
+    expect(recoveredBatch.items[0]?.status).toBe('succeeded');
+    expect(recoveredBatch.items[1]?.status).toBe('failed');
+
+    // C) Total failure -> already_executed reports priorStatus: 'failed' -> BatchConfirmationCard maps to 'partial_failure'
+    const failedToken = createExecutionToken();
+    const failedItems: ProposedActionItem[] = [
+      {
+        itemId: 'prior_fail_1',
+        kind: 'create_todo',
+        title: 'Blank task',
+        summary: 'Blank task',
+        payload: { title: '' },
+      },
+    ];
+    const firstFailed = await executeConfirmedBatch({
+      executionToken: failedToken,
+      items: failedItems,
+    });
+    expect(firstFailed.status).toBe('failed');
+
+    const dupFailed = await executeConfirmedBatch({
+      executionToken: failedToken,
+      items: failedItems,
+    });
+    expect(dupFailed.status).toBe('already_executed');
+    if (dupFailed.status === 'already_executed') {
+      expect(dupFailed.priorStatus).toBe('failed');
+    }
+    const recoveredFailedBatch = applyBatchConfirmationExecutionResult(
+      {
+        type: 'batch_confirmation',
+        id: 'card_batch_2',
+        executionToken: failedToken,
+        title: 'Failed batch',
+        items: failedItems,
+        state: 'pending',
+      },
+      dupFailed,
+    );
+    expect(recoveredFailedBatch.state).toBe('partial_failure');
+
+    await db.closeAsync();
+  });
+
+  it('12. still enforces stale-state revalidation on retry when itemProgress has zero committed sub-writes', async () => {
+    const db = await freshDatabase();
+    const {
+      computeTargetStateHash,
+      createExecutionToken,
+      executeConfirmedBatch,
+      resetAssistantExecutionLedgerForTest,
+    } = await import('@/features/assistant/batchExecutor');
+    const { addExercise, addRoutine, listExercises, listRoutines } =
+      await import('@/features/workout/workout.data');
+    const { addHabit, incrementHabit } = await import('@/features/habits/habits.data');
+    const { appMetaKeys, getAppMetaJson, setAppMetaJson } = await import('@/core/db/appMeta');
+    const { toDateKey } = await import('@/lib/time');
+    resetAssistantExecutionLedgerForTest();
+
+    // A) add_workout_exercises fails on exercise #0 (zero sub-writes committed)
+    await addRoutine('Strength Base', '');
+    const routineId = (await listRoutines())[0].id;
+    const tokenA = createExecutionToken();
+    const addExItem: ProposedActionItem = {
+      itemId: 'zero_prog_ex_1',
+      kind: 'add_workout_exercises',
+      title: 'Add Bench Press',
+      summary: 'Add Bench Press',
+      payload: {
+        routineId,
+        exercises: [{ name: 'X'.repeat(140), sets: 3, reps: 5 }],
+      },
+    };
+    addExItem.expectedStateHash = await computeTargetStateHash(addExItem);
+
+    const failAttempt = await executeConfirmedBatch({
+      executionToken: tokenA,
+      items: [addExItem],
+    });
+    expect(failAttempt.status).toBe('failed');
+    expect(await listExercises(routineId)).toHaveLength(0);
+
+    // Even if a zero-progress itemProgress record exists in the ledger, stale check must still run
+    const sqlDb = db as unknown as SQLite.SQLiteDatabase;
+    const storeA = (await getAppMetaJson<{
+      version: 1;
+      entries: Record<string, Record<string, unknown>>;
+    }>(sqlDb, appMetaKeys.assistantExecutionLedger))!;
+    storeA.entries[tokenA].itemProgress = {
+      zero_prog_ex_1: {
+        kind: 'add_workout_exercises',
+        routineId,
+        baseSortOrder: 0,
+        exercises: [],
+      },
+    };
+    await setAppMetaJson(sqlDb, appMetaKeys.assistantExecutionLedger, storeA);
+    resetAssistantExecutionLedgerForTest();
+
+    // Mutate routine manually before retry
+    await addExercise({ routineId, name: 'Manual Squat', sortOrder: 1 });
+
+    // Fix payload and retry -> MUST reject as stale because zero sub-writes were committed
+    (addExItem.payload.exercises as { name: string; sets: number; reps: number }[])[0].name =
+      'Bench Press';
+    const staleRetryA = await executeConfirmedBatch({
+      executionToken: tokenA,
+      items: [addExItem],
+      isRetryOfPartialFailure: true,
+    });
+    expect(staleRetryA.status).toBe('stale');
+
+    // B) log_habit_progress with zero appliedDelta (appliedDelta: 0) still enforces stale check on retry
+    const today = toDateKey();
+    const habitId = await addHabit('Steps', 3, 'anytime');
+    const tokenB = createExecutionToken();
+    const habitItem: ProposedActionItem = {
+      itemId: 'zero_prog_habit_1',
+      kind: 'log_habit_progress',
+      title: 'Log +1 Steps',
+      summary: 'Log +1 Steps',
+      payload: { habitId, habitName: 'Steps', delta: 1, dateKey: today },
+    };
+    habitItem.expectedStateHash = await computeTargetStateHash(habitItem);
+
+    const storeB = (await getAppMetaJson<{
+      version: 1;
+      entries: Record<string, Record<string, unknown>>;
+    }>(sqlDb, appMetaKeys.assistantExecutionLedger))!;
+    storeB.entries[tokenB] = {
+      token: tokenB,
+      status: 'failed',
+      completedItemIds: [],
+      createdRefs: {},
+      itemProgress: {
+        zero_prog_habit_1: {
+          kind: 'log_habit_progress',
+          habitId,
+          dateKey: today,
+          appliedDelta: 0,
+        },
+      },
+      undoPayloads: {},
+      updatedAt: new Date().toISOString(),
+    };
+    await setAppMetaJson(sqlDb, appMetaKeys.assistantExecutionLedger, storeB);
+    resetAssistantExecutionLedgerForTest();
+
+    // User manually logs progress before retry
+    await incrementHabit(habitId, today);
+
+    const staleRetryB = await executeConfirmedBatch({
+      executionToken: tokenB,
+      items: [habitItem],
+      isRetryOfPartialFailure: true,
+    });
+    expect(staleRetryB.status).toBe('stale');
+
+    await db.closeAsync();
+  });
+});

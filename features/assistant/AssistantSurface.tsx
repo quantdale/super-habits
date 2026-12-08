@@ -26,6 +26,8 @@ import {
   type BatchExecutionContext,
 } from './batchExecutor';
 import {
+  applyActionPreviewExecutionResult,
+  applyBatchConfirmationExecutionResult,
   parseValidatedCardsJson,
   recomputeNutritionTotals,
   type ActionPreviewCard,
@@ -199,16 +201,9 @@ export function AssistantSurface({
         items: [updatedAction],
         context: executionContext,
       });
-      await updateCardInMessage(messageId, card.id, (c) => {
-        if (c.type !== 'action_preview') return c;
-        return {
-          ...c,
-          action: updatedAction,
-          state:
-            res.status === 'completed' ? 'confirmed' : res.status === 'stale' ? 'stale' : 'failed',
-          statusMessage: res.summary,
-        };
-      });
+      await updateCardInMessage(messageId, card.id, (c) =>
+        c.type === 'action_preview' ? applyActionPreviewExecutionResult(c, updatedAction, res) : c,
+      );
       if (res.status === 'completed' && activeConversationId) {
         const first = res.outcomes[0];
         const successCard: SuccessUndoCard = {
@@ -240,30 +235,9 @@ export function AssistantSurface({
         isRetryOfPartialFailure: isRetry,
         context: executionContext,
       });
-      await updateCardInMessage(messageId, card.id, (c) => {
-        if (c.type !== 'batch_confirmation') return c;
-        const outcomeMap =
-          res.status === 'completed' || res.status === 'partial_failure'
-            ? new Map(res.outcomes.map((o) => [o.itemId, o]))
-            : null;
-        return {
-          ...c,
-          state:
-            res.status === 'completed'
-              ? 'completed'
-              : res.status === 'partial_failure'
-                ? 'partial_failure'
-                : res.status === 'stale'
-                  ? 'stale'
-                  : c.state,
-          statusMessage: res.summary,
-          items: c.items.map((item) => {
-            const o = outcomeMap?.get(item.itemId);
-            if (!o) return item;
-            return { ...item, status: o.status, errorMessage: o.errorMessage };
-          }),
-        };
-      });
+      await updateCardInMessage(messageId, card.id, (c) =>
+        c.type === 'batch_confirmation' ? applyBatchConfirmationExecutionResult(c, res) : c,
+      );
     },
     onCancelBatch: (card: BatchConfirmationCard) => {
       void updateCardInMessage(messageId, card.id, (c) =>
@@ -294,11 +268,14 @@ export function AssistantSurface({
         ],
         context: executionContext,
       });
-      if (res.status === 'completed') {
+      if (
+        res.status === 'completed' ||
+        (res.status === 'already_executed' && res.priorStatus === 'completed')
+      ) {
         await updateCardInMessage(messageId, card.id, (c) =>
           c.type === 'numeric_stepper' ? { ...c, value: quantity, unit, confirmed: true } : c,
         );
-        if (activeConversationId) {
+        if (res.status === 'completed' && activeConversationId) {
           const first = res.outcomes[0];
           const successCard: SuccessUndoCard = {
             type: 'success_undo',
@@ -327,6 +304,11 @@ export function AssistantSurface({
         await updateCardInMessage(messageId, card.id, (c) =>
           c.type === 'success_undo' ? { ...c, undone: true, summary: res.message } : c,
         );
+      } else if (res.status === 'skipped_modified') {
+        await updateCardInMessage(messageId, card.id, (c) =>
+          c.type === 'success_undo' ? { ...c, undo: undefined, summary: res.message } : c,
+        );
+        setError(res.message);
       } else {
         setError(res.message);
       }
