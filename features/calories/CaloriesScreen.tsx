@@ -150,7 +150,7 @@ function ViewModeSwitch({
  */
 export function CaloriesScreen({ isActive }: { isActive: boolean }) {
   const { tokens, sectionAccents, resolvedTheme } = useAppTheme();
-  const { recordAction } = useGamification();
+  const { claimAction, recordAction } = useGamification();
   const { confirm, confirmationDialog } = useConfirmationDialog();
   const dayGeneration = useDayRolloverGeneration();
   const { begin: beginRefresh } = useGuardedAsyncRefresh();
@@ -681,20 +681,25 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
    */
   const handleQuickAddKcal = useCallback(
     async (kcal: number) => {
-      await addCalorieEntry(
-        {
-          foodName: QUICK_ADD_FOOD_NAME,
-          calories: kcal,
-          protein: 0,
-          carbs: 0,
-          fats: 0,
-          fiber: 0,
-          mealType: 'snack',
-          consumedOn: surfaceDateKey,
-        },
-        { maintainSavedMeal: false },
-      );
-      recordAction('nutrition', surfaceDateKey);
+      const releaseRewardClaim = claimAction('nutrition', surfaceDateKey);
+      try {
+        await addCalorieEntry(
+          {
+            foodName: QUICK_ADD_FOOD_NAME,
+            calories: kcal,
+            protein: 0,
+            carbs: 0,
+            fats: 0,
+            fiber: 0,
+            mealType: 'snack',
+            consumedOn: surfaceDateKey,
+          },
+          { maintainSavedMeal: false },
+        );
+        recordAction('nutrition', surfaceDateKey);
+      } finally {
+        releaseRewardClaim();
+      }
       // Resolve once the entry has committed, without waiting for the day
       // refresh: QuickAddKcal's same-tick guard is held until this resolves,
       // and holding it through the whole refresh (364-day summary, frequent
@@ -703,7 +708,7 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
       // a failed save; the next refresh reconciles the list.
       void refreshAfterMutation.current().catch(() => undefined);
     },
-    [surfaceDateKey, recordAction],
+    [claimAction, surfaceDateKey, recordAction],
   );
 
   const handleSubmit = () => {
@@ -735,6 +740,8 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
     if (!entrySubmitGuard.current.tryStart()) return;
     setIsSavingEntry(true);
     void (async () => {
+      const targetDateKey = editingEntryId ? entryDateKey : surfaceDateKey;
+      const releaseRewardClaim = claimAction('nutrition', targetDateKey);
       try {
         if (editingEntryId) {
           const updateResult = await updateCalorieEntry(editingEntryId, {
@@ -774,7 +781,7 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
 
         resetCalorieForm();
         setEntryModalVisible(false);
-        recordAction('nutrition', editingEntryId ? entryDateKey : surfaceDateKey);
+        recordAction('nutrition', targetDateKey);
         await refreshAfterMutation.current();
       } catch (error) {
         const message =
@@ -785,6 +792,7 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
               : 'Could not save entry.';
         setCalorieError(message);
       } finally {
+        releaseRewardClaim();
         entrySubmitGuard.current.finish();
         setIsSavingEntry(false);
       }

@@ -158,7 +158,7 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
   const dayGeneration = useDayRolloverGeneration();
   const todayKey = toDateKey();
   const { showNotice } = useInAppNotices();
-  const { recordAction } = useGamification();
+  const { claimAction, recordAction } = useGamification();
   const { confirm, confirmationDialog } = useConfirmationDialog();
   const { begin: beginRefresh } = useGuardedAsyncRefresh();
   const [habits, setHabits] = useState<Habit[]>([]);
@@ -636,6 +636,7 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
         binaryWrites.current.add(habitId);
         setBusyHabitIds(new Set(binaryWrites.current));
       }
+      const releaseRewardClaim = claimAction('habit', habitId);
       try {
         const result = await incrementHabit(habitId, dateKey);
         for (const notice of result.linkedActions.notices) {
@@ -665,10 +666,11 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
       } catch {
         setCheckInError('Check-in did not save. Try again.');
       } finally {
+        releaseRewardClaim();
         releaseBinaryWrite(habitId);
       }
     },
-    [recordAction, refresh, releaseBinaryWrite, showNotice],
+    [claimAction, recordAction, refresh, releaseBinaryWrite, showNotice],
   );
 
   const handleDecrement = useCallback(

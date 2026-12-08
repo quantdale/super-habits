@@ -468,7 +468,7 @@ function WeekStripRow({
 
 export function WorkoutScreen({ isActive }: { isActive: boolean }) {
   const { tokens, sectionAccents, resolvedTheme } = useAppTheme();
-  const { recordAction } = useGamification();
+  const { claimAction, recordAction } = useGamification();
   const dayGeneration = useDayRolloverGeneration();
   const colorText = sectionAccents.workout.text;
   // Hero inks resolved against the fixed Coral face (see workoutLanding.visual).
@@ -1992,6 +1992,7 @@ export function WorkoutScreen({ isActive }: { isActive: boolean }) {
                 onCompleteWorkout={() => {
                   if (!quickCompleteGuardRef.current.tryStart()) return;
                   void (async () => {
+                    const releaseRewardClaim = claimAction('workout');
                     try {
                       const result = await completeRoutine(row.routineId);
                       // Attribute the award to the log just written; a skipped
@@ -2010,6 +2011,7 @@ export function WorkoutScreen({ isActive }: { isActive: boolean }) {
                         workoutWriteFailureCopy(error, 'Could not log the workout. Try again.'),
                       );
                     } finally {
+                      releaseRewardClaim();
                       quickCompleteGuardRef.current.finish();
                     }
                   })();

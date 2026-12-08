@@ -160,7 +160,8 @@ describe('M1 Product Reset invariants & regressions (real SQLite)', () => {
     const { addHabit, incrementHabit } = await import('@/features/habits/habits.data');
     const { awardGamificationAction, runGamificationHousekeeping } =
       await import('@/features/gamification/gamification.data');
-    const today = '2026-12-08';
+    const { toDateKey } = await import('@/lib/time');
+    const today = toDateKey();
     const now = `${today}T10:00:00.000Z`;
 
     await db.runAsync(
@@ -231,12 +232,13 @@ describe('M1 Product Reset invariants & regressions (real SQLite)', () => {
     const db = await freshDatabase();
     const { addTodo, listTodos, toggleTodo, updateTodoOrder } =
       await import('@/features/todos/todos.data');
+    const { toDateKey } = await import('@/lib/time');
     const t1 = await addTodo({ title: 'First task' });
     const t2 = await addTodo({ title: 'Second task' });
     const dailyId = await addTodo({
       title: 'Daily stretch',
       recurrence: 'daily',
-      dueDate: '2026-12-08',
+      dueDate: toDateKey(),
     });
 
     const dailyBefore = (await listTodos()).find((row) => row.id === dailyId);
@@ -268,8 +270,9 @@ describe('M1 Product Reset invariants & regressions (real SQLite)', () => {
     const { addHabit, incrementHabit } = await import('@/features/habits/habits.data');
     const { setHabitDataRefreshHandler } = await import('@/core/notifications/habitDataSignals');
     const { linkedActionsEngine } = await import('@/core/linked-actions/linkedActions.engine');
+    const { toDateKey } = await import('@/lib/time');
 
-    const today = '2026-12-08';
+    const today = toDateKey();
     const habitId = await addHabit('Read 10 pages', 1, 'anytime');
 
     let refreshCount = 0;

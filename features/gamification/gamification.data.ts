@@ -120,23 +120,39 @@ async function yieldRewardLockToForeground(): Promise<boolean> {
 /** A pass's hook to let waiting foreground awards run between its awards. */
 type PassYield = () => Promise<void>;
 
-// Foreground awards waiting in the serialized queue. A housekeeping or
-// reconcile pass queued ahead of one must leave that action to it: otherwise
-// the pass pays the action silently and the screen's own award finds it
-// already paid, losing the celebration and badge feedback for the user.
+// Foreground awards in flight (including the screen write preceding
+// `awardGamificationAction`) or waiting in the serialized queue. A housekeeping
+// or reconcile pass queued ahead of one must leave that action to it:
+// otherwise the pass pays the action silently and the screen's own award finds
+// it already paid, losing the celebration and badge feedback for the user.
 const pendingForegroundAwards = new Map<string, number>();
+const pendingForegroundKinds = new Map<ActionKind, number>();
+
+function incrementForegroundClaim<K>(map: Map<K, number>, key: K): () => void {
+  map.set(key, (map.get(key) ?? 0) + 1);
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    const remaining = (map.get(key) ?? 1) - 1;
+    if (remaining > 0) map.set(key, remaining);
+    else map.delete(key);
+  };
+}
 
 function foregroundAwardKey(kind: ActionKind, entityId: string): string {
   return `${kind}:${entityId}`;
 }
 
-function claimForegroundAward(key: string): () => void {
-  pendingForegroundAwards.set(key, (pendingForegroundAwards.get(key) ?? 0) + 1);
-  return () => {
-    const remaining = (pendingForegroundAwards.get(key) ?? 1) - 1;
-    if (remaining > 0) pendingForegroundAwards.set(key, remaining);
-    else pendingForegroundAwards.delete(key);
-  };
+/**
+ * Claim a foreground action before its feature write commits so concurrent
+ * housekeeping/reconcile leaves it for `awardGamificationAction` and preserves
+ * the celebration overlay.
+ */
+export function claimForegroundAction(kind: ActionKind, entityId?: string): () => void {
+  return entityId !== undefined
+    ? incrementForegroundClaim(pendingForegroundAwards, foregroundAwardKey(kind, entityId))
+    : incrementForegroundClaim(pendingForegroundKinds, kind);
 }
 
 export type GamificationReadOptions = {
@@ -1017,10 +1033,7 @@ export async function awardGamificationAction(
   input: AwardInput,
 ): Promise<GamificationAwardOutcome | null> {
   const todayKey = input.todayKey ?? toDateKey();
-  const release =
-    input.entityId === undefined
-      ? () => undefined
-      : claimForegroundAward(foregroundAwardKey(input.kind, input.entityId));
+  const release = claimForegroundAction(input.kind, input.entityId);
   return serializeRewardWrite(async () => {
     const db = await getDatabase();
     const core = await computeAward({
@@ -1145,8 +1158,11 @@ async function reconcileDayAwards(
   for (const candidate of candidates) {
     if (awarded >= RECONCILE_AWARD_LIMIT) break;
     await passYield?.();
-    // The queued foreground award pays this action with its feedback.
-    if (pendingForegroundAwards.has(foregroundAwardKey(candidate.kind, candidate.entityId))) {
+    // The queued or in-flight foreground award pays this action with its feedback.
+    if (
+      pendingForegroundAwards.has(foregroundAwardKey(candidate.kind, candidate.entityId)) ||
+      pendingForegroundKinds.has(candidate.kind)
+    ) {
       continue;
     }
     const outcome = await computeAward({

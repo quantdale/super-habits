@@ -558,4 +558,29 @@ describe('foreground award vs concurrent housekeeping pass (#277 regression)', (
         .length,
     ).toBe(1);
   });
+
+  it('keeps the foreground celebration when housekeeping runs between commit and awardGamificationAction', async () => {
+    const { habits, gamification, time } = await loadModules();
+    const today = time.toDateKey();
+    const habitId = await habits.addHabit('Post-reload run', 1);
+
+    // Simulates HabitsScreen claiming before incrementHabit commits (which
+    // also runs post-commit linked actions before recordAction invokes
+    // awardGamificationAction).
+    const releaseClaim = gamification.claimForegroundAction('habit', habitId);
+    let outcome: Awaited<ReturnType<typeof gamification.awardGamificationAction>> = null;
+    try {
+      const pass = gamification.runGamificationHousekeeping({ todayKey: today });
+      await habits.incrementHabit(habitId, today);
+      await pass;
+
+      outcome = await gamification.awardGamificationAction({ kind: 'habit', entityId: habitId });
+    } finally {
+      releaseClaim();
+    }
+
+    expect(outcome).not.toBeNull();
+    expect(outcome?.celebration).toMatchObject({ tier: 'day', title: 'Day completed' });
+    expect(outcome?.snapshot.totalXp).toBe(35);
+  });
 });
