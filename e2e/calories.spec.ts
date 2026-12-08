@@ -111,9 +111,10 @@ test.describe('Calories', () => {
     // goal modal, so no kcal field exists here.
     await expect(page.getByLabel('Daily calories (kcal)')).toHaveCount(0);
 
-    await page.getByLabel('Protein (g)').fill('180');
-    await page.getByLabel('Carbs (g)').fill('220');
-    await page.getByLabel('Fats (g)').fill('70');
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('textbox', { name: 'Protein (g)', exact: true }).fill('180');
+    await dialog.getByRole('textbox', { name: 'Carbs (g)', exact: true }).fill('220');
+    await dialog.getByRole('textbox', { name: 'Fats (g)', exact: true }).fill('70');
     await page.getByText('Save targets', { exact: true }).click();
 
     // W10 macro summary: one row per macro — label on the left, the
@@ -153,13 +154,15 @@ test.describe('Calories', () => {
     );
     await goToTab(page, 'calories');
     await page.getByLabel('Edit daily macro targets').click();
-    await page.getByLabel('Protein (g)').fill('180');
+    const dialog = page.getByRole('dialog');
+    const proteinField = dialog.getByRole('textbox', { name: 'Protein (g)', exact: true });
+    await proteinField.fill('180');
     await page.getByRole('button', { name: 'Save targets' }).click();
 
     await expect(
       page.getByText('Could not finish saving targets. Please try again.'),
     ).toBeVisible();
-    await expect(page.getByLabel('Protein (g)')).toHaveValue('180');
+    await expect(proteinField).toHaveValue('180');
     await expect(page.getByText('0g / 150g', { exact: true })).toBeVisible();
 
     const rows = await queryRows(page, "SELECT value FROM app_meta WHERE key = 'calorie_targets'");
@@ -181,13 +184,15 @@ test.describe('Calories', () => {
     );
     await goToTab(page, 'calories');
     await page.getByLabel('Edit daily macro targets').click();
-    await page.getByLabel('Protein (g)').fill('180');
+    const dialog = page.getByRole('dialog');
+    const proteinField = dialog.getByRole('textbox', { name: 'Protein (g)', exact: true });
+    await proteinField.fill('180');
     await page.getByRole('button', { name: 'Save targets' }).click();
 
     await expect(
       page.getByText('Targets saved locally. Backup update could not be confirmed.'),
     ).toBeVisible();
-    await expect(page.getByLabel('Protein (g)')).not.toBeVisible();
+    await expect(proteinField).not.toBeVisible();
     await expect(page.getByText('0g / 180g', { exact: true })).toBeVisible();
 
     const rows = await queryRows(page, "SELECT value FROM app_meta WHERE key = 'calorie_targets'");
@@ -195,11 +200,13 @@ test.describe('Calories', () => {
     expect(JSON.parse(String(rows[0]?.value))).toMatchObject({ protein: 180 });
   });
 
-  test('macro targets modal rejects grams over 999', async ({ page }) => {
+  test('macro targets modal clamps grams over 999 at 999', async ({ page }) => {
     await page.getByLabel('Edit daily macro targets').click();
-    await page.getByLabel('Protein (g)').fill('1000');
-    await page.getByText('Save targets', { exact: true }).click();
-    await expect(page.getByText('Macro grams must be 999 or less.')).toBeVisible();
+    const proteinField = page
+      .getByRole('dialog')
+      .getByRole('textbox', { name: 'Protein (g)', exact: true });
+    await proteinField.fill('1000');
+    await expect(proteinField).toHaveValue('999');
   });
 
   test('double-pressing a quick-add chip logs exactly one entry', async ({ page }) => {
@@ -279,7 +286,10 @@ test.describe('Calories', () => {
     // calories stay owned by the goal modal.
     await page.getByLabel('Edit daily macro targets').click();
     await expect(page.getByText('Daily targets', { exact: true })).toBeVisible();
-    await page.getByLabel('Protein (g)').fill('');
+    await page
+      .getByRole('dialog')
+      .getByRole('textbox', { name: 'Protein (g)', exact: true })
+      .fill('');
     await page.getByText('Save targets', { exact: true }).click();
     await expect(page.getByText('Enter a value for every field.')).toBeVisible();
 

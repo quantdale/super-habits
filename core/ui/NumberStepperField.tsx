@@ -75,6 +75,8 @@ export function NumberStepperField({
 
   const atMin = parsedNow !== null && parsedNow <= min;
   const atMax = parsedNow !== null && parsedNow >= max;
+  const labelWithUnit =
+    unit && !label.toLowerCase().includes(`(${unit.toLowerCase()})`) ? `${label} (${unit})` : label;
 
   return (
     <View className="mb-3">
@@ -85,7 +87,7 @@ export function NumberStepperField({
         className="flex-row items-center"
         style={{ gap: spacing.sm }}
         accessibilityRole="adjustable"
-        accessibilityLabel={unit ? `${label} (${unit})` : label}
+        accessibilityLabel={labelWithUnit}
         accessibilityValue={{
           min,
           max,
@@ -127,7 +129,7 @@ export function NumberStepperField({
         >
           <TextInput
             className="flex-1 py-2 text-center"
-            accessibilityLabel={inputAccessibilityLabel ?? (unit ? `${label} (${unit})` : label)}
+            accessibilityLabel={inputAccessibilityLabel ?? labelWithUnit}
             style={{
               height: 44,
               // A web `<input>` is a replaced element, so `min-width: auto`

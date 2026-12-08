@@ -8,14 +8,14 @@ function inputAfterLabel(page: Page, label: string) {
 }
 
 /**
- * Fill a calorie-entry TextField by its nativeID (becomes id= on web).
+ * Fill a calorie-entry input by its accessibilityLabel (`aria-label` on web).
  * After the hydration fix in goToTab the inputs are React-controlled, so
- * force:true fills now fire onChange correctly. Using #id (direct CSS selector)
- * rather than getByLabel saves ~250ms per fill — critical for the 20-entry
+ * force:true fills fire onChange correctly. Using an attribute CSS selector
+ * rather than getByRole saves ~250ms per fill — critical for the 20-entry
  * boundary test (100 fill operations, 120 s budget).
  */
-async function fillById(page: Page, id: string, value: string) {
-  await page.locator(`#${id}`).fill(value, { force: true });
+async function fillByAriaLabel(page: Page, ariaLabel: string, value: string) {
+  await page.locator(`input[aria-label="${ariaLabel}"]`).fill(value, { force: true });
 }
 
 export async function fillCalorieMacrosOnly(
@@ -25,10 +25,10 @@ export async function fillCalorieMacrosOnly(
   fats: string,
   fiber: string,
 ) {
-  await fillById(page, 'cal-entry-protein', protein);
-  await fillById(page, 'cal-entry-carbs', carbs);
-  await fillById(page, 'cal-entry-fat', fats);
-  await fillById(page, 'cal-entry-fiber', fiber);
+  await fillByAriaLabel(page, 'Calories entry protein', protein);
+  await fillByAriaLabel(page, 'Calories entry carbs', carbs);
+  await fillByAriaLabel(page, 'Calories entry fat', fats);
+  await fillByAriaLabel(page, 'Calories entry fiber', fiber);
 }
 
 /**
@@ -51,11 +51,11 @@ export async function fillCaloriesMacros(
   fats: string,
   fiber: string,
 ) {
-  await fillById(page, 'cal-entry-protein', protein);
-  await fillById(page, 'cal-entry-carbs', carbs);
-  await fillById(page, 'cal-entry-fat', fats);
-  await fillById(page, 'cal-entry-fiber', fiber);
-  await fillById(page, 'cal-entry-food', food);
+  await fillByAriaLabel(page, 'Calories entry protein', protein);
+  await fillByAriaLabel(page, 'Calories entry carbs', carbs);
+  await fillByAriaLabel(page, 'Calories entry fat', fats);
+  await fillByAriaLabel(page, 'Calories entry fiber', fiber);
+  await fillByAriaLabel(page, 'Calories entry food', food);
 }
 
 /**

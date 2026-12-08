@@ -304,11 +304,14 @@ defineJourney({
         );
         await expect(page.getByText('Task 6', { exact: true })).toBeVisible();
         await expect(page.getByText('Task 8', { exact: true })).toBeVisible();
-        // The toggle flipped to "Hide completed" — the completed section is shown.
-        await expect(page.getByText('Hide completed', { exact: true })).toBeVisible();
-        // Toggle back: completed rows leave the DOM.
+        // The Completed tab is now active — the completed section is shown.
+        await expect(page.getByRole('button', { name: 'Completed', exact: true })).toHaveAttribute(
+          'aria-pressed',
+          'true',
+        );
+        // Toggle back to All: completed rows leave the DOM.
         await scrollTodoListToTop(page);
-        await page.getByText('Hide completed', { exact: true }).click();
+        await page.getByRole('button', { name: 'All', exact: true }).click();
         await expect(page.getByText('Task 6', { exact: true })).toBeHidden();
       },
     },

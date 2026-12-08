@@ -49,7 +49,7 @@ async function createHabitViaUi(page: Page, name: string, target = 1): Promise<v
   await page.getByLabel('Add habit').click({ force: true });
   await nameField.waitFor({ state: 'visible', timeout: 8_000 });
   await nameField.fill(name);
-  await page.getByLabel('Target per day', { exact: true }).fill(String(target));
+  await page.getByRole('textbox', { name: 'Target per day', exact: true }).fill(String(target));
   await page.getByText('Create habit', { exact: true }).locator('..').click({ force: true });
   await expect(page.getByText(name, { exact: true }).first()).toBeVisible();
 }
