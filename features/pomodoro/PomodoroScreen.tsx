@@ -15,7 +15,6 @@ import { useAppTheme } from '@/core/providers/themeContext';
 import { useDayRolloverGeneration } from '@/core/providers/dayRolloverContext';
 import { typography } from '@/core/theme/designTokens';
 import { POMODORO_SECTION_KEY, SECTION_COLORS, SECTION_HUES } from '@/constants/sectionColors';
-import { useCommandLauncherSuppressed } from '@/features/command/commandCenterContext';
 import { useGamification } from '@/features/gamification/gamificationContext';
 import {
   listPomodoroSessionsForDateRange,
@@ -223,7 +222,6 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
     // being read back as idle.
     if (!startInFlightRef.current && (isRunning || isPaused)) sessionActiveRef.current = true;
   });
-  useCommandLauncherSuppressed('pomodoro-active-session', isStarting || isRunning || isPaused);
 
   const clearAutoStartTimer = useCallback(() => {
     if (autoStartTimerRef.current !== null) {

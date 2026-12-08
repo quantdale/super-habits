@@ -120,7 +120,6 @@ describe('AUD-SH17-A: two distinct weekly deliveries both dispatch', () => {
         openTodo: () => {},
         markDone: async () => {},
         snoozeTodo: async () => {},
-        openWeeklyReview: () => {},
         openWorkout: () => {},
       });
     }
@@ -233,9 +232,13 @@ describe('AUD-SH17-B: business idempotency keys are unchanged', () => {
 
   it('a dispatch exception does not poison a later distinct delivery', async () => {
     const cache = createHostCache();
-    const failing = response(weeklyData, { requestIdentifier: WEEKLY_ID, deliveredAt: 1_000 });
-    const later = response(weeklyDataNextWeek, {
-      requestIdentifier: WEEKLY_ID,
+    const workoutData = { kind: 'workout-day-reminder', version: 1 };
+    const failing = response(workoutData, {
+      requestIdentifier: 'workout-day:1',
+      deliveredAt: 1_000,
+    });
+    const later = response(workoutData, {
+      requestIdentifier: 'workout-day:1',
       deliveredAt: 2_000,
     });
 
@@ -248,10 +251,9 @@ describe('AUD-SH17-B: business idempotency keys are unchanged', () => {
         openTodo: () => {},
         markDone: async () => {},
         snoozeTodo: async () => {},
-        openWeeklyReview: () => {
+        openWorkout: () => {
           throw new Error('simulated handler failure');
         },
-        openWorkout: () => {},
       }),
     ).rejects.toThrow(/simulated handler failure/);
 
@@ -265,10 +267,9 @@ describe('AUD-SH17-B: business idempotency keys are unchanged', () => {
       openTodo: () => {},
       markDone: async () => {},
       snoozeTodo: async () => {},
-      openWeeklyReview: () => {
+      openWorkout: () => {
         opened += 1;
       },
-      openWorkout: () => {},
     });
     expect(opened).toBe(1);
   });

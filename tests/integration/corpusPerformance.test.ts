@@ -35,7 +35,6 @@ describe('corpus heavy-state hot paths', { timeout: 120_000 }, () => {
     const caloriesData = await import('@/features/calories/calories.data');
     const workoutData = await import('@/features/workout/workout.data');
     const pomodoroData = await import('@/features/pomodoro/pomodoro.data');
-    const projectsData = await import('@/features/projects/projects.data');
 
     const pending = await timed('todos pending list', async () => ({
       rows: await todosData.listPendingTodos(),
@@ -71,11 +70,6 @@ describe('corpus heavy-state hot paths', { timeout: 120_000 }, () => {
       rows: await workoutData.listWorkoutLogsForRange(START_KEY, END_KEY),
     }));
     expect(logs.length).toBeGreaterThan(0);
-
-    const rollups = await timed('project rollups', async () => ({
-      rows: Object.values(await projectsData.listProjectRollups()),
-    }));
-    expect(rollups.length).toBeGreaterThan(0);
 
     const sessions = await timed('pomodoro range', async () => ({
       rows: await pomodoroData.listPomodoroSessionsForDateRange(START_KEY, END_KEY),

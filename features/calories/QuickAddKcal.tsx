@@ -7,7 +7,7 @@ import { Pressable3D } from '@/core/ui/Pressable3D';
 import { SectionLabel } from '@/core/ui/SectionLabel';
 import { radius, spacing, typography } from '@/core/theme/designTokens';
 import { readableAccent } from '@/core/theme/contrast';
-import { createSubmitGuard } from '@/lib/submitGuard';
+import { createSequentialQueue } from './quickAddQueue';
 
 /** Same upper bound as the macro-form kcal validation (lib/validation.ts). */
 const MAX_QUICK_ADD_KCAL = 9999;
@@ -49,28 +49,19 @@ export function QuickAddKcal({
   const [kcalText, setKcalText] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  // Synchronous re-entry guard: React state updates are async, so two chip
-  // (or Add-button) presses in the same tick would both pass a `saving`
-  // check and log two entries (CG-3 defect class). Both entry paths funnel
-  // through `saveKcal`, so one shared guard covers chips and manual Add.
-  // `saving` stays for the Add-button `loading` UI only.
-  const submitGuardRef = useRef(createSubmitGuard());
+  // RA-WRK-09: sequential FIFO promise queue so rapid consecutive preset taps
+  // commit in order instead of silently dropping the second tap while busy.
+  const queueRef = useRef(createSequentialQueue());
 
-  const saveKcal = (kcal: number) => {
-    if (!submitGuardRef.current.tryStart()) return;
+  const enqueueKcal = (kcal: number, clearInput: boolean) => {
     setError(null);
-    setSaving(true);
-    void (async () => {
-      try {
-        await onSubmit(kcal);
-        setKcalText('');
-      } catch {
-        setError('Could not save entry.');
-      } finally {
-        submitGuardRef.current.finish();
-        setSaving(false);
-      }
-    })();
+    if (clearInput) {
+      setKcalText('');
+    }
+    void queueRef.current.enqueue(() => onSubmit(kcal), {
+      onPendingChange: (pendingCount) => setSaving(pendingCount > 0),
+      onError: () => setError('Could not save entry.'),
+    });
   };
 
   const handleSubmit = () => {
@@ -83,7 +74,7 @@ export function QuickAddKcal({
       setError('Calories cannot exceed 9999 kcal.');
       return;
     }
-    saveKcal(parsed);
+    enqueueKcal(parsed, true);
   };
 
   return (
@@ -99,7 +90,7 @@ export function QuickAddKcal({
             faceColor={tokens.surface}
             lipColor={tokens.borderStrong}
             radius={radius.sm}
-            onPress={() => saveKcal(preset)}
+            onPress={() => enqueueKcal(preset, false)}
             accessibilityRole="button"
             accessibilityLabel={`Quick add ${preset} kilocalories`}
             accessibilityState={{ disabled: false }}

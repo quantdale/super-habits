@@ -1,5 +1,5 @@
 import { Text } from '@/core/ui/Text';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Pressable, View } from 'react-native';
 import { useAppBootstrapState } from '@/core/providers/appBootstrapContext';
@@ -13,30 +13,22 @@ import { Screen } from '@/core/ui/Screen';
 import { spacing, radius, size } from '@/core/theme/designTokens';
 import { DEFAULT_GOAL, getCalorieGoal, setCalorieGoal } from '@/features/calories/calories.data';
 import type { CalorieGoal } from '@/features/calories/types';
-import {
-  getAiCommandParseConfig,
-  isAiCommandInternalRolloutAvailable,
-} from '@/features/command/commandConfig';
-import {
-  getAiCommandInternalRolloutPreference,
-  setAiCommandInternalRolloutPreference,
-} from '@/features/command/commandInternalRollout';
-import { useCommandCenter } from '@/features/command/commandCenterContext';
 import { getPomodoroSettings, savePomodoroSettings } from '@/features/pomodoro/pomodoro.data';
 import { DEFAULT_SETTINGS, type PomodoroSettings } from '@/features/pomodoro/pomodoro.domain';
 import { validateCalorieGoal, validatePomodoroSettings } from '@/lib/validation';
 import { maybeLoadRestorePreviewForSettings } from '@/features/settings/settingsRestorePreview';
 import { SettingsAccessibilitySection } from '@/features/settings/SettingsAccessibilitySection';
 import { SettingsAppearanceSection } from '@/features/settings/SettingsAppearanceSection';
+import { SettingsAboutSection } from '@/features/settings/SettingsAboutSection';
 import { SettingsBackupSection } from '@/features/settings/SettingsBackupSection';
 import { SettingsLocalOnlyBackupSection } from '@/features/settings/SettingsLocalOnlyBackupSection';
 import { isCloudAccountEnabled } from '@/lib/cloudAccount';
 import { SettingsPortableSection } from '@/features/settings/SettingsPortableSection';
 import { SettingsCaloriesSection } from '@/features/settings/SettingsCaloriesSection';
-import { SettingsCommandSection } from '@/features/settings/SettingsCommandSection';
 import { SettingsDeveloperSection } from '@/features/settings/SettingsDeveloperSection';
 import { SettingsPomodoroSection } from '@/features/settings/SettingsPomodoroSection';
 import { SettingsNotificationsSection } from '@/features/settings/SettingsNotificationsSection';
+import { SettingsWorkoutSection } from '@/features/settings/SettingsWorkoutSection';
 import {
   buildCalorieGoalForm,
   buildPomodoroForm,
@@ -51,6 +43,14 @@ type SettingsScreenProps = {
   onRequestClose: () => void;
 };
 
+/**
+ * Settings modal organized into 5 sections in render order:
+ *   1. Appearance (Theme mode + compact 14-theme picker)
+ *   2. Accessibility & Feedback
+ *   3. Portable Backup (local-only / optional cloud status + Export/Import)
+ *   4. Module Defaults (Notifications, Focus timer, Workout defaults, Nutrition defaults)
+ *   5. About & Diagnostics (+ dev-only diagnostics when `__DEV__` is true)
+ */
 export function SettingsScreen({ visible, onRequestClose }: SettingsScreenProps) {
   const { mode, resolvedTheme, themeId, setMode, setTheme, tokens } = useAppTheme();
   const {
@@ -63,14 +63,7 @@ export function SettingsScreen({ visible, onRequestClose }: SettingsScreenProps)
     verifyAccountRecovery,
     resendAccountRecovery,
   } = useAppBootstrapState();
-  const { openCommandCenter } = useCommandCenter();
-  const commandConfig = useMemo(() => getAiCommandParseConfig(), []);
-  // Build-time constant: local-only unless EXPO_PUBLIC_CLOUD_ACCOUNT_ENABLED is set.
   const cloudAccountEnabled = isCloudAccountEnabled();
-  const commandInternalRolloutAvailable = useMemo(
-    () => isAiCommandInternalRolloutAvailable(commandConfig),
-    [commandConfig],
-  );
   const [outboxSummary, setOutboxSummary] = useState<OutboxSummary>(() =>
     describeOutboxStatus(syncEngine.getPendingCount(), syncEngine.getStatus()),
   );
@@ -80,17 +73,9 @@ export function SettingsScreen({ visible, onRequestClose }: SettingsScreenProps)
   const [restoreError, setRestoreError] = useState<string | null>(null);
   const [resolvingBackupConflict, setResolvingBackupConflict] = useState(false);
   const [backupConflictError, setBackupConflictError] = useState<string | null>(null);
-  // A restore that says only "done" cannot be distinguished from one that
-  // restored three entities, so the per-entity counts ride the success message
-  // (harden-silent-failure-certification 1.6).
   const [restoredCounts, setRestoredCounts] = useState<{ entity: string; count: number }[] | null>(
     null,
   );
-  const [commandRolloutEnabledOnDevice, setCommandRolloutEnabledOnDevice] = useState(false);
-  const [commandRolloutLoading, setCommandRolloutLoading] = useState(
-    commandInternalRolloutAvailable,
-  );
-  const [commandRolloutError, setCommandRolloutError] = useState<string | null>(null);
   const [pomodoroSettings, setPomodoroSettingsState] = useState<PomodoroSettings>(DEFAULT_SETTINGS);
   const [pomodoroForm, setPomodoroForm] = useState<PomodoroFormState>(
     buildPomodoroForm(DEFAULT_SETTINGS),
@@ -120,9 +105,6 @@ export function SettingsScreen({ visible, onRequestClose }: SettingsScreenProps)
     try {
       const preview = await getRestorePreview();
       setRestorePreview(preview);
-      // A refresh triggered right after a failed restore attempt must not
-      // wipe the fresh error message — otherwise a blocked/invalid restore
-      // fails silently (the row stays stale with no visible feedback).
       if (!options?.preserveError) {
         setRestoreError(null);
       }
@@ -150,27 +132,6 @@ export function SettingsScreen({ visible, onRequestClose }: SettingsScreenProps)
       setResolvingBackupConflict(false);
     }
   }, [loadRestorePreview]);
-
-  const loadCommandRolloutPreference = useCallback(async () => {
-    if (!commandInternalRolloutAvailable) {
-      setCommandRolloutEnabledOnDevice(false);
-      setCommandRolloutLoading(false);
-      setCommandRolloutError(null);
-      return;
-    }
-
-    setCommandRolloutLoading(true);
-    try {
-      const enabled = await getAiCommandInternalRolloutPreference();
-      setCommandRolloutEnabledOnDevice(enabled);
-      setCommandRolloutError(null);
-    } catch {
-      setCommandRolloutEnabledOnDevice(false);
-      setCommandRolloutError('Unable to load the internal parser toggle right now.');
-    } finally {
-      setCommandRolloutLoading(false);
-    }
-  }, [commandInternalRolloutAvailable]);
 
   const loadPomodoroDefaults = useCallback(async () => {
     setPomodoroLoading(true);
@@ -209,9 +170,6 @@ export function SettingsScreen({ visible, onRequestClose }: SettingsScreenProps)
 
   useEffect(() => {
     if (!visible) return;
-    // These are asynchronous external-data loads. Starting them in a
-    // microtask keeps the effect from synchronously cascading state updates
-    // while the settings modal is being committed.
     void Promise.resolve().then(() => {
       void maybeLoadRestorePreviewForSettings({
         authBootstrapReady,
@@ -221,7 +179,6 @@ export function SettingsScreen({ visible, onRequestClose }: SettingsScreenProps)
           setRestoreError(null);
         },
       });
-      void loadCommandRolloutPreference();
       void loadPomodoroDefaults();
       void loadCalorieDefaults();
     });
@@ -232,7 +189,6 @@ export function SettingsScreen({ visible, onRequestClose }: SettingsScreenProps)
     accountState.canRecoverExisting,
     accountState.canRecoverOwner,
     loadCalorieDefaults,
-    loadCommandRolloutPreference,
     loadPomodoroDefaults,
     loadRestorePreview,
   ]);
@@ -266,20 +222,6 @@ export function SettingsScreen({ visible, onRequestClose }: SettingsScreenProps)
       setRestoreError('Restore failed. Your current local data was left unchanged.');
     } finally {
       setRestoreRunning(false);
-    }
-  };
-
-  const handleCommandRolloutToggle = async (enabled: boolean) => {
-    setCommandRolloutLoading(true);
-    setCommandRolloutError(null);
-
-    try {
-      await setAiCommandInternalRolloutPreference(enabled);
-      setCommandRolloutEnabledOnDevice(enabled);
-    } catch {
-      setCommandRolloutError('Unable to update the internal parser toggle right now.');
-    } finally {
-      setCommandRolloutLoading(false);
     }
   };
 
@@ -395,6 +337,7 @@ export function SettingsScreen({ visible, onRequestClose }: SettingsScreenProps)
         </Pressable>
       </View>
 
+      {/* 1. Appearance */}
       <SettingsAppearanceSection
         mode={mode}
         resolvedTheme={resolvedTheme}
@@ -403,8 +346,10 @@ export function SettingsScreen({ visible, onRequestClose }: SettingsScreenProps)
         onSelectTheme={setTheme}
       />
 
+      {/* 2. Accessibility & Feedback */}
       <SettingsAccessibilitySection />
 
+      {/* 3. Portable Backup */}
       {cloudAccountEnabled ? (
         <SettingsBackupSection
           outboxSummary={outboxSummary}
@@ -426,17 +371,12 @@ export function SettingsScreen({ visible, onRequestClose }: SettingsScreenProps)
           onResendAccountRecovery={resendAccountRecovery}
         />
       ) : (
-        // Local-only build (`lib/cloudAccount.ts`): no account card, sync
-        // status or remote restore. File backup below is the backup path.
         <SettingsLocalOnlyBackupSection />
       )}
-
       <SettingsPortableSection onRestored={reloadRestoredDefaults} />
 
-      <SettingsCommandSection onOpenCommandCenter={() => openCommandCenter('overview')} />
-
+      {/* 4. Module Defaults */}
       <SettingsNotificationsSection />
-
       <SettingsPomodoroSection
         pomodoroSettings={pomodoroSettings}
         pomodoroForm={pomodoroForm}
@@ -447,7 +387,7 @@ export function SettingsScreen({ visible, onRequestClose }: SettingsScreenProps)
         onSave={handleSavePomodoroDefaults}
         onRevert={handlePomodoroRevert}
       />
-
+      <SettingsWorkoutSection />
       <SettingsCaloriesSection
         calorieGoal={calorieGoal}
         calorieGoalForm={calorieGoalForm}
@@ -459,13 +399,9 @@ export function SettingsScreen({ visible, onRequestClose }: SettingsScreenProps)
         onRevert={handleCalorieRevert}
       />
 
-      <SettingsDeveloperSection
-        commandInternalRolloutAvailable={commandInternalRolloutAvailable}
-        commandRolloutEnabledOnDevice={commandRolloutEnabledOnDevice}
-        commandRolloutLoading={commandRolloutLoading}
-        commandRolloutError={commandRolloutError}
-        onToggleParserRollout={handleCommandRolloutToggle}
-      />
+      {/* 5. About & Diagnostics */}
+      <SettingsAboutSection />
+      {__DEV__ ? <SettingsDeveloperSection /> : null}
     </Screen>
   );
 }

@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { toDateKey } from '@/lib/time';
 import { freshDatabase, type TestDatabase } from './helpers/db';
 
 /**
@@ -63,10 +62,9 @@ describe('todo bulk operations (real SQLite)', () => {
     expect(reopened).toEqual({ completed: 0, completed_at: null });
   });
 
-  it('bulk priority and project assignment apply once, skip repetitions, and clear cleanly', async () => {
+  it('bulk priority assignment applies once and skips repetitions', async () => {
     db = await freshDatabase();
     const todos = await import('@/features/todos/todos.data');
-    const projects = await import('@/features/projects/projects.data');
 
     const a = await todos.addTodo({ title: 'Alpha' });
     const b = await todos.addTodo({ title: 'Beta' });
@@ -83,35 +81,14 @@ describe('todo bulk operations (real SQLite)', () => {
       `SELECT priority FROM todos ORDER BY created_at ASC`,
     );
     expect(priorities.map((row) => row.priority)).toEqual(['urgent', 'urgent']);
-
-    const projectId = await projects.addProject({ name: 'Home renovation' });
-    expect(await todos.bulkAssignTodosProject([a], projectId)).toEqual({ changed: 1, skipped: 0 });
-    expect(await todos.bulkAssignTodosProject([a], projectId)).toEqual({ changed: 0, skipped: 1 });
-    expect(
-      await db.getFirstAsync<{ project_id: string | null }>(
-        `SELECT project_id FROM todos WHERE id = ?`,
-        [a],
-      ),
-    ).toEqual({ project_id: projectId });
-
-    // "No project" clears the association.
-    expect(await todos.bulkAssignTodosProject([a], null)).toEqual({ changed: 1, skipped: 0 });
-    expect(
-      await db.getFirstAsync<{ project_id: string | null }>(
-        `SELECT project_id FROM todos WHERE id = ?`,
-        [a],
-      ),
-    ).toEqual({ project_id: null });
   });
 
-  it('bulk removal tombstones once, prunes daily-plan references, and enqueues delete intents', async () => {
+  it('bulk removal tombstones once and enqueues delete intents', async () => {
     db = await freshDatabase();
     const todos = await import('@/features/todos/todos.data');
-    const plans = await import('@/features/daily-plan/dailyPlan.data');
 
     const a = await todos.addTodo({ title: 'Alpha' });
     const b = await todos.addTodo({ title: 'Beta' });
-    await plans.upsertDailyPlan(toDateKey(), { topTodoIds: [a, b] });
 
     const outcome = await todos.bulkRemoveTodos([a, 'todo_missing']);
     expect(outcome).toEqual({ changed: 1, skipped: 1 });
@@ -128,37 +105,5 @@ describe('todo bulk operations (real SQLite)', () => {
       [a],
     );
     expect(deleteIntents).toEqual([{ id: a, operation: 'delete' }]);
-
-    // F11: the plan reference is pruned in the same transaction and the plan
-    // carries its own update intent.
-    const planRow = await db.getFirstAsync<{ top_todo_ids: string }>(
-      `SELECT top_todo_ids FROM daily_plans WHERE deleted_at IS NULL`,
-    );
-    expect(JSON.parse(planRow!.top_todo_ids)).toEqual([b]);
-    const planIntents = await db.getAllAsync<{ operation: string }>(
-      `SELECT operation FROM sync_outbox WHERE entity = 'daily_plans'`,
-    );
-    expect(planIntents.map((row) => row.operation)).toEqual(['update']);
-  });
-
-  it('keeps top_todo_titles index-aligned when pruning a deleted top priority', async () => {
-    db = await freshDatabase();
-    const todos = await import('@/features/todos/todos.data');
-    const plans = await import('@/features/daily-plan/dailyPlan.data');
-
-    const a = await todos.addTodo({ title: 'Alpha' });
-    const b = await todos.addTodo({ title: 'Beta' });
-    const c = await todos.addTodo({ title: 'Gamma' });
-    await plans.upsertDailyPlan(toDateKey(), { topTodoIds: [a, b, c] });
-
-    await todos.removeTodo(a);
-
-    const planRow = await db.getFirstAsync<{ top_todo_ids: string; top_todo_titles: string }>(
-      `SELECT top_todo_ids, top_todo_titles FROM daily_plans WHERE deleted_at IS NULL`,
-    );
-    expect(JSON.parse(planRow!.top_todo_ids)).toEqual([b, c]);
-    // Index-aligned snapshot contract (dailyPlan.domain.parseTopTodoTitles): the
-    // pruned slot's title must go with it so the remaining ids keep THEIR titles.
-    expect(JSON.parse(planRow!.top_todo_titles)).toEqual(['Beta', 'Gamma']);
   });
 });

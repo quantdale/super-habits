@@ -5,17 +5,16 @@ import { inkOnFill, WCAG_AA_TEXT } from '@/core/theme/contrast';
 import { useAppTheme } from '@/core/providers/themeContext';
 import { radius, spacing, typography } from '@/core/theme/designTokens';
 import { Text as AppText } from '@/core/ui/Text';
-import { FlameIcon, FreezeShieldIcon } from '@/core/ui/illustrations/icons';
+import { FlameIcon } from '@/core/ui/illustrations/icons';
 import { XpBar } from './XpBar';
 import { XpRing } from './XpRing';
 import { levelRingVisual } from './gamificationSurfaces.visual';
-import type { LevelProgress, StreakFreezeState, StreakSummary } from './gamification.types';
+import type { LevelProgress, StreakSummary } from './gamification.types';
 
 export type LevelHeroProps = {
   level: LevelProgress;
   streak: StreakSummary;
-  freezes: StreakFreezeState;
-  /** `compact` is the dashboard-card scale; `full` is the achievements header. */
+  /** `compact` is the dashboard-card scale; `full` is the level summary header. */
   size?: 'compact' | 'full';
 };
 
@@ -25,21 +24,10 @@ export type LevelHeroProps = {
  * `#B34D00` on its light wash 4.75:1, Flame bright on its dark wash 5.56:1;
  * Ice 5.21:1 / 6.05:1). Icons are the P9 hero SVGs — no emoji in chrome.
  */
-function RewardPill({
-  label,
-  value,
-  variant,
-}: {
-  label: string;
-  value: string;
-  variant: 'streak' | 'frozen';
-}) {
+function RewardPill({ label, value }: { label: string; value: string }) {
   const { tokens, rewardAccents, resolvedTheme } = useAppTheme();
-  const hue = REWARD_HUES[variant];
+  const hue = REWARD_HUES.streak;
   const tint = resolvedTheme === 'dark' ? hue.tintDark : hue.tintLight;
-  // The pill face is the reward tint wash, so its label ink must clear the text
-  // floor against THAT wash, not against the card surface (Cyberpunk Neon's
-  // textMuted is 3.91:1 on the Gold wash and 3.68:1 on the Ice wash).
   const labelInk = inkOnFill(tint, tokens.textMuted, tokens.text, WCAG_AA_TEXT);
   return (
     <View
@@ -55,12 +43,8 @@ function RewardPill({
         borderColor: `${hue.bright}33`,
       }}
     >
-      {variant === 'streak' ? (
-        <FlameIcon size={14} bright={hue.bright} lip={hue.lip} />
-      ) : (
-        <FreezeShieldIcon size={14} bright={hue.bright} lip={hue.lip} />
-      )}
-      <Text style={{ ...typography.label, color: rewardAccents[variant].text }}>{value}</Text>
+      <FlameIcon size={14} bright={hue.bright} lip={hue.lip} />
+      <Text style={{ ...typography.label, color: rewardAccents.streak.text }}>{value}</Text>
       <Text style={{ ...typography.caption, color: labelInk }}>{label}</Text>
     </View>
   );
@@ -80,7 +64,7 @@ function RewardPill({
  * (`n/m XP · k to level N`), the `Level N, <title>. …` accessible label, and
  * the `Level progress: n of m XP` progress-bar label.
  */
-export function LevelHero({ level, streak, freezes, size = 'compact' }: LevelHeroProps) {
+export function LevelHero({ level, streak, size = 'compact' }: LevelHeroProps) {
   const { tokens } = useAppTheme();
   const ring = levelRingVisual({
     surfaceSunken: tokens.surfaceSunken,
@@ -148,12 +132,7 @@ export function LevelHero({ level, streak, freezes, size = 'compact' }: LevelHer
             justifyContent: size === 'full' ? 'center' : 'flex-start',
           }}
         >
-          <RewardPill label="reward streak" value={`${streak.current}`} variant="streak" />
-          <RewardPill
-            label={freezes.banked === 1 ? 'streak freeze' : 'streak freezes'}
-            value={`${freezes.banked}`}
-            variant="frozen"
-          />
+          <RewardPill label="reward streak" value={`${streak.current}`} />
         </View>
         {streak.atRisk ? (
           <View className="flex-row items-center" style={{ gap: spacing.xs }}>

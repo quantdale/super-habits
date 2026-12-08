@@ -680,6 +680,7 @@ describe('features/habits/habits.data — durable lifecycle transitions', () => 
             { status: 'paused', from_date_key: '2026-08-01', to_date_key: '2026-08-09' },
           ]),
         })
+        .mockResolvedValueOnce(null)
         .mockResolvedValueOnce({ id: 'hcmp_1', count: 1 })
         .mockResolvedValue(null),
       runAsync: vi.fn().mockResolvedValue(undefined),

@@ -363,3 +363,43 @@ export function shouldAwardTodoFastPath(
 ): boolean {
   return completed === 1 && actionDateKey === todayKey;
 }
+
+/**
+ * RA-PLAN-02: Deduplicate incomplete daily recurring task series by
+ * `recurrence_id`, keeping only the single latest open occurrence per series
+ * (highest `due_date`, tie-breaking by `created_at` descending) so missed
+ * multi-day daily copies do not inflate open-task counts or summaries.
+ */
+export function dedupeActiveDailyRecurringTodos<
+  T extends {
+    completed: 0 | 1;
+    recurrence: string | null;
+    recurrence_id: string | null;
+    due_date: string | null;
+    created_at: string;
+  },
+>(todos: readonly T[]): T[] {
+  const latestBySeries = new Map<string, T>();
+  for (const todo of todos) {
+    if (todo.completed !== 0 || todo.recurrence !== 'daily' || !todo.recurrence_id) continue;
+    const existing = latestBySeries.get(todo.recurrence_id);
+    if (!existing) {
+      latestBySeries.set(todo.recurrence_id, todo);
+      continue;
+    }
+    const candidateDue = todo.due_date ?? '';
+    const existingDue = existing.due_date ?? '';
+    if (
+      candidateDue > existingDue ||
+      (candidateDue === existingDue && todo.created_at > existing.created_at)
+    ) {
+      latestBySeries.set(todo.recurrence_id, todo);
+    }
+  }
+
+  const keptSeriesRefs = new Set<T>(latestBySeries.values());
+  return todos.filter((todo) => {
+    if (todo.completed !== 0 || todo.recurrence !== 'daily' || !todo.recurrence_id) return true;
+    return keptSeriesRefs.has(todo);
+  });
+}

@@ -57,7 +57,7 @@ const OVERLAY_TIERS: Record<CelebrationTier, boolean> = {
   small: false,
   quest: false,
   day: true,
-  badge: true,
+  badge: false,
   level: true,
   streak: true,
   workout: true,

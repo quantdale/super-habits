@@ -1,7 +1,7 @@
 import { test, expect } from './fixtures';
 import { clearDatabase } from './helpers/db';
 import { openSettingsScreen } from './helpers/commandObservation';
-import { WEEKLY_REVIEW_REMINDER_STORAGE_KEY } from '@/features/weekly-review/weeklyReviewReminder.domain';
+import { WEEKLY_REVIEW_REMINDER_STORAGE_KEY } from '@/core/backup/legacyPlanningImport';
 
 test('saving a weekly reminder time preserves its off state across reload', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });

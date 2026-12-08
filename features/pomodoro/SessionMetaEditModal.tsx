@@ -11,7 +11,7 @@ import type { PomodoroSession } from './types';
 import { formatSessionDuration, formatSessionTime } from './pomodoro.domain';
 import { setPomodoroSessionMeta } from './pomodoro.data';
 import { TodoAssociationPicker } from './TodoAssociationPicker';
-import { describePlanningWriteError } from '@/features/planning-hub/planningWriteError';
+import { describePlanningWriteError } from '@/core/ui/writeError';
 import type { SessionAssociation } from './pomodoro.sessionMeta';
 
 const COLOR = SECTION_COLORS.focus;

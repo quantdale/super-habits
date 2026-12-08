@@ -110,12 +110,4 @@ describe('W14 disclosure controls keep the 44pt touch contract', () => {
     // The old 32pt value must be gone from this disclosure.
     expect(source).not.toMatch(/minHeight:\s*32/);
   });
-
-  it('Weekly Review commitment Options disclosure is at least 44pt tall', () => {
-    const source = readFeature(join('weekly-review', 'WeeklyReviewScreen.tsx'));
-    // Both the Options disclosure and the due-date field inside it.
-    expect(source).toMatch(/minHeight:\s*44/);
-    expect(source).not.toMatch(/minHeight:\s*36/);
-    expect(source).not.toMatch(/minHeight:\s*40/);
-  });
 });

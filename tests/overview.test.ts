@@ -11,16 +11,12 @@ import {
   serializeCardLayout,
   shapeCaloriesSummary,
   shapeFocusWeekSummary,
-  shapeGoalsSummary,
   shapeHabitsSummary,
-  shapePlanProgressSummary,
-  shapeProjectsSummary,
   shapeTodosSummary,
   shapeWorkoutSummary,
   toggleCardVisibility,
   type OverviewCardId,
 } from '@/features/overview/overview.domain';
-import type { DailyPlan } from '@/core/db/types';
 import type { Todo } from '@/features/todos/types';
 
 function makeTodo(overrides: Partial<Todo> = {}): Todo {
@@ -62,7 +58,7 @@ describe('card layout persistence helpers', () => {
   });
 
   it('serializes and round-trips', () => {
-    const layout: OverviewCardId[] = ['focus', 'plan'];
+    const layout: OverviewCardId[] = ['focus', 'habits'];
     expect(serializeCardLayout(layout)).toBe(JSON.stringify(layout));
     expect(parseCardLayout(serializeCardLayout(layout))).toEqual(layout);
   });
@@ -130,47 +126,6 @@ describe('shapeTodosSummary', () => {
     const summary = shapeTodosSummary([], today);
     expect(summary.pendingCount).toBe(0);
     expect(summary.preview).toEqual([]);
-  });
-});
-
-describe('shapePlanProgressSummary', () => {
-  function makePlan(overrides: Partial<DailyPlan> = {}): DailyPlan {
-    return {
-      id: 'plan_1',
-      date_key: '2026-03-10',
-      intention: 'Ship it',
-      top_todo_ids: '["t1","t2","missing"]',
-      focus_target_minutes: 120,
-      notes: '',
-      reflection: '',
-      energy_score: null,
-      status: 'committed',
-      completed_at: null,
-      created_at: '',
-      updated_at: '',
-      deleted_at: null,
-      ...overrides,
-    };
-  }
-
-  it('counts only existing top todos and their completion', () => {
-    const todos = [makeTodo({ id: 't1', completed: 1 }), makeTodo({ id: 't2' })];
-    const summary = shapePlanProgressSummary(makePlan(), todos);
-    expect(summary.hasPlan).toBe(true);
-    expect(summary.totalPriorities).toBe(2);
-    expect(summary.completedPriorities).toBe(1);
-    expect(summary.intention).toBe('Ship it');
-    expect(summary.status).toBe('committed');
-  });
-
-  it('reports no plan when null', () => {
-    expect(shapePlanProgressSummary(null, [])).toEqual({
-      hasPlan: false,
-      status: null,
-      intention: null,
-      totalPriorities: 0,
-      completedPriorities: 0,
-    });
   });
 });
 
@@ -431,58 +386,17 @@ describe('shapeCaloriesSummary', () => {
   });
 });
 
-describe('shapeProjectsSummary / shapeGoalsSummary', () => {
-  it('keeps live projects (active + paused), bounded preview', () => {
-    const projects = [
-      { id: 'p1', name: 'A', color: '#111', status: 'active' },
-      { id: 'p2', name: 'B', color: '#222', status: 'paused' },
-      { id: 'p3', name: 'C', color: '#333', status: 'active' },
-      { id: 'p4', name: 'D', color: '#444', status: 'completed' },
-      { id: 'p5', name: 'E', color: '#555', status: 'archived' },
-    ] as never[];
-    const summary = shapeProjectsSummary(projects);
-    expect(summary.activeCount).toBe(3);
-    expect(summary.preview.map((p) => p.id)).toEqual(['p1', 'p2', 'p3']);
-  });
-
-  it('averages goal progress over live goals (active + paused)', () => {
-    const goals = [
-      { id: 'g1', title: 'G1', status: 'active', progress_percent: 40 },
-      { id: 'g2', title: 'G2', status: 'paused', progress_percent: 80 },
-      { id: 'g3', title: 'Done', status: 'completed', progress_percent: 100 },
-      { id: 'g4', title: 'Old', status: 'archived', progress_percent: 100 },
-    ] as never[];
-    const summary = shapeGoalsSummary(goals);
-    expect(summary.activeCount).toBe(2);
-    expect(summary.averageProgress).toBe(60);
-    expect(summary.preview.map((g) => g.id)).toEqual(['g1', 'g2']);
-  });
-
-  it('handles empty inputs', () => {
-    expect(shapeProjectsSummary([])).toEqual({ activeCount: 0, preview: [] });
-    expect(shapeGoalsSummary([])).toEqual({ activeCount: 0, averageProgress: 0, preview: [] });
-  });
-});
-
 describe('hasTrackedDashboardData', () => {
   const EMPTY_PRESENCE = {
     todosTotal: 0,
     habitsTotal: 0,
     routinesTotal: 0,
-    projectsActive: 0,
-    goalsActive: 0,
-    hasPlan: false,
     focusSessionsInWindow: 0,
     workoutsInWindow: 0,
     caloriesToday: 0,
     calorieHistoryInWindow: false,
-    momentumActiveDays: 0,
   };
 
-  // F9 regression: the zero-data gate used to read only TODAY's pending work,
-  // so a device whose tasks were all completed (or whose only habit is paused)
-  // fell through to the "Nothing tracked yet" panel and the first-run
-  // onboarding card, which contradict the To-Do card's own "All clear" copy.
   it('treats a completed-only todo history as tracked data', () => {
     expect(hasTrackedDashboardData({ ...EMPTY_PRESENCE, todosTotal: 4 })).toBe(true);
   });
@@ -492,20 +406,14 @@ describe('hasTrackedDashboardData', () => {
     expect(hasTrackedDashboardData({ ...EMPTY_PRESENCE, routinesTotal: 1 })).toBe(true);
   });
 
-  it('treats history outside today and a committed plan as tracked data', () => {
+  it('treats history outside today as tracked data', () => {
     expect(hasTrackedDashboardData({ ...EMPTY_PRESENCE, focusSessionsInWindow: 1 })).toBe(true);
     expect(hasTrackedDashboardData({ ...EMPTY_PRESENCE, workoutsInWindow: 1 })).toBe(true);
     expect(hasTrackedDashboardData({ ...EMPTY_PRESENCE, calorieHistoryInWindow: true })).toBe(true);
-    expect(hasTrackedDashboardData({ ...EMPTY_PRESENCE, hasPlan: true })).toBe(true);
-    expect(hasTrackedDashboardData({ ...EMPTY_PRESENCE, projectsActive: 1 })).toBe(true);
-    expect(hasTrackedDashboardData({ ...EMPTY_PRESENCE, goalsActive: 1 })).toBe(true);
   });
 
   it('keeps a genuine first run (no rows anywhere) as zero data', () => {
     expect(hasTrackedDashboardData(EMPTY_PRESENCE)).toBe(false);
-    // Today-scheduled/resumable workout and Garden growth are the two
-    // schedule-derived signals that can exist without any stored history row.
     expect(hasTrackedDashboardData({ ...EMPTY_PRESENCE, workoutTodayState: 'planned' })).toBe(true);
-    expect(hasTrackedDashboardData({ ...EMPTY_PRESENCE, momentumActiveDays: 1 })).toBe(true);
   });
 });

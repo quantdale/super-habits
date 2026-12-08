@@ -6,20 +6,10 @@ import { isHabitScheduledOn, parseHabitRuleHistory } from '@/features/habits/hab
 import { isActiveHabit } from '@/features/overview/overview.domain';
 import { completeRoutine, listRoutines } from '@/features/workout/workout.data';
 import { addTodo, completeTodo, listTodos } from '@/features/todos/todos.data';
-import { addProject } from '@/features/projects/projects.data';
-import { listGoals, setGoalProgress } from '@/features/goals/goals.data';
-import { getDailyPlan, setDailyPlanTopTodos } from '@/features/daily-plan/dailyPlan.data';
-import { parseTopTodoIds } from '@/features/daily-plan/dailyPlan.domain';
-import { MAX_TOP_PRIORITIES } from '@/features/daily-plan/dailyPlan.types';
 import { validateHabit, validateTodo } from '@/lib/validation';
 import { timestampToLocalDateKey, toDateKey } from '@/lib/time';
-import {
-  resolveGoalReference,
-  resolveTodoReference,
-  resolveWorkoutRoutineReference,
-} from './command.resolver';
+import { resolveTodoReference, resolveWorkoutRoutineReference } from './command.resolver';
 import { isImplicitDayCommand, validateCommandDraftFields } from './command.validation';
-import { COMMAND_PROJECT_COLOR_HEX } from './command.v2.domain';
 import type {
   CommandExecutionResult,
   DraftAiAction,
@@ -342,123 +332,10 @@ async function executeStartFocus(
 
 // Hex map keyed by the canonical color vocabulary exported from
 // command.v2.domain.ts so parser and executor share one list.
-function resolveProjectColor(colorName: string | null): string | undefined {
-  if (!colorName) return undefined;
-  return COMMAND_PROJECT_COLOR_HEX[colorName.trim().toLowerCase()];
-}
-
-async function executeCreateProject(
-  draft: Extract<DraftAiAction, { kind: 'create_project' }>,
-): Promise<CommandExecutionResult> {
-  const name = draft.fields.name?.trim() ?? '';
-  if (!name) {
-    return { outcome: 'validation_error', message: 'Add the project name before continuing.' };
-  }
-
-  try {
-    const entityId = await addProject({
-      name,
-      color: resolveProjectColor(draft.fields.color),
-      targetDate: draft.fields.targetDate,
-    });
-    return {
-      outcome: 'success',
-      kind: draft.kind,
-      entityId,
-      message: 'Project created.',
-    };
-  } catch (error) {
-    return {
-      outcome: 'error',
-      message: error instanceof Error ? error.message : 'Unable to create the project.',
-    };
-  }
-}
-
-async function executeUpdateGoalProgress(
-  draft: Extract<DraftAiAction, { kind: 'update_goal_progress' }>,
-  options: CommandExecutionOptions,
-): Promise<CommandExecutionResult> {
-  let goalId = options.resolvedEntityId ?? null;
-  if (!goalId) {
-    const goals = await listGoals();
-    const resolution = resolveGoalReference(draft.fields.goalTitle, goals, goals);
-    if (resolution.status !== 'exact') {
-      return { outcome: 'validation_error', message: 'Choose one active Goal before confirming.' };
-    }
-    goalId = resolution.entity.id;
-  }
-
-  const percent = draft.fields.percent;
-  if (percent === null) {
-    return { outcome: 'validation_error', message: 'Goal progress percent is required.' };
-  }
-
-  const clampedPercent = Math.min(100, Math.max(0, Math.round(percent)));
-  try {
-    await setGoalProgress(goalId, clampedPercent);
-    return {
-      outcome: 'success',
-      kind: draft.kind,
-      entityId: goalId,
-      message: `Goal progress set to ${clampedPercent}%.`,
-    };
-  } catch (error) {
-    return {
-      outcome: 'error',
-      message: error instanceof Error ? error.message : 'Unable to update the goal.',
-    };
-  }
-}
-
-async function executeAddTodoToDailyPlan(
-  draft: Extract<DraftAiAction, { kind: 'add_todo_to_daily_plan' }>,
-  options: CommandExecutionOptions,
-): Promise<CommandExecutionResult> {
-  const dateKey = draft.fields.dateKey ?? toDateKey();
-  const todos = await listTodos();
-  let todoId = options.resolvedEntityId ?? null;
-  if (!todoId) {
-    const resolution = resolveTodoReference(draft.fields.todoTitle, todos, todos);
-    if (resolution.status !== 'exact') {
-      return { outcome: 'validation_error', message: 'Choose one active Todo before confirming.' };
-    }
-    todoId = resolution.entity.id;
-  }
-  // Target integrity: a Todo can be deleted between review and confirm, and
-  // the plan writer PRUNES ids that are no longer live (`filterExistingTodoIdsInTx`).
-  // Without this check the command reported "Todo added to the daily plan." for
-  // a plan that never contained it, and created an empty plan row as a side
-  // effect. Refuse instead, exactly like the other entity-backed commands.
-  if (!todos.some((todo) => todo.id === todoId)) {
-    return { outcome: 'validation_error', message: 'That Todo is no longer available.' };
-  }
-
-  const plan = await getDailyPlan(dateKey);
-  const existingIds = plan ? parseTopTodoIds(plan.top_todo_ids) : [];
-  if (existingIds.includes(todoId)) {
-    return { outcome: 'duplicate', message: 'That Todo is already on the daily plan.' };
-  }
-  if (existingIds.length >= MAX_TOP_PRIORITIES) {
-    return {
-      outcome: 'validation_error',
-      message: `The daily plan already has ${MAX_TOP_PRIORITIES} top priorities.`,
-    };
-  }
-
-  const updatedPlan = await setDailyPlanTopTodos(dateKey, [...existingIds, todoId]);
-  // Read the COMMITTED plan, not the intent: the same prune runs inside the
-  // write transaction, so a delete that wins the race between the check above
-  // and the write must still surface as a visible refusal instead of a success
-  // card for a plan that does not contain the Todo.
-  if (!parseTopTodoIds(updatedPlan.top_todo_ids).includes(todoId)) {
-    return { outcome: 'validation_error', message: 'That Todo is no longer available.' };
-  }
+function executeRetiredPlanningCommand(): CommandExecutionResult {
   return {
-    outcome: 'success',
-    kind: draft.kind,
-    entityId: todoId,
-    message: 'Todo added to the daily plan.',
+    outcome: 'validation_error',
+    message: 'Projects, Goals, and Daily Plans have been retired.',
   };
 }
 
@@ -531,13 +408,9 @@ export async function executeDraftAction(
         result = await executeStartFocus(draft, options);
         break;
       case 'create_project':
-        result = await executeCreateProject(draft);
-        break;
       case 'update_goal_progress':
-        result = await executeUpdateGoalProgress(draft, options);
-        break;
       case 'add_todo_to_daily_plan':
-        result = await executeAddTodoToDailyPlan(draft, options);
+        result = executeRetiredPlanningCommand();
         break;
     }
 

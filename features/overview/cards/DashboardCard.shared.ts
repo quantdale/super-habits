@@ -20,7 +20,7 @@ type CardNavigation = ReturnType<typeof useAppNavigation>;
  */
 export function openCardTarget(
   navigation: CardNavigation,
-  meta: Pick<OverviewCardMeta, 'section' | 'planningHubView' | 'overlay'>,
+  meta: Pick<OverviewCardMeta, 'section' | 'overlay'>,
 ) {
   if (meta.overlay === 'achievements') {
     navigation.openAchievements();
@@ -30,10 +30,6 @@ export function openCardTarget(
     const appSection = APP_SECTION_BY_CARD_SECTION[meta.section];
     if (appSection) {
       navigation.setActiveSection(appSection);
-    } else if (meta.planningHubView) {
-      navigation.openPlanningHub(meta.planningHubView);
     }
-  } else if (meta.planningHubView) {
-    navigation.openPlanningHub(meta.planningHubView);
   }
 }

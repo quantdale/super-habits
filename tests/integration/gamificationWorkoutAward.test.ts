@@ -197,11 +197,6 @@ describe('late workout rewards', () => {
     expect(award?.result.events).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ kind: 'workout', sourceKey: logId, dateKey: finishDay }),
-        expect.objectContaining({
-          kind: 'quest',
-          sourceKey: `${finishDay}:move_body`,
-          dateKey: finishDay,
-        }),
         expect.objectContaining({ kind: 'perfect_day', dateKey: finishDay }),
       ]),
     );
@@ -245,9 +240,10 @@ describe('late workout rewards', () => {
           "SELECT source_key, date_key FROM gamification_events WHERE event_kind = 'workout'",
         ),
       ).toEqual([{ source_key: logId, date_key: saveDay }]);
-      expect(await db.getAllAsync('SELECT quest_id, date_key FROM gamification_quests')).toEqual([
-        { quest_id: 'move_body', date_key: saveDay },
-      ]);
+      // Daily quests are retired in M1; late workout awards must not write quest rows.
+      expect(await db.getAllAsync('SELECT quest_id, date_key FROM gamification_quests')).toEqual(
+        [],
+      );
       expect(await gamification.readGamificationSnapshot()).toMatchObject({
         streak: { current: 1, activeToday: true },
         todayFacts: { workouts: 1 },

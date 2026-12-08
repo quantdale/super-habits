@@ -488,6 +488,10 @@ export type ActionRewardInput = {
   recordedFreezeMilestones: readonly number[];
   freezes: StreakFreezeState;
   dayCompletion: DayCompletionInput;
+  /** M1 retirement: skip daily quest evaluation/events when true. */
+  disableQuests?: boolean;
+  /** M1 retirement: skip streak freeze grant evaluation/events when true. */
+  disableFreezes?: boolean;
 };
 
 /**

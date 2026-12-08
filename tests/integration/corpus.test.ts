@@ -154,7 +154,7 @@ describe('tests/integration/corpus', { timeout: 120_000 }, () => {
     expect(await count(db, 'SELECT COUNT(*) AS n FROM projects WHERE deleted_at IS NULL')).toBe(4);
     expect(await count(db, 'SELECT COUNT(*) AS n FROM goals WHERE deleted_at IS NULL')).toBe(12);
     expect(await count(db, 'SELECT COUNT(*) AS n FROM todo_recurrence_series')).toBe(12);
-    expect(await count(db, 'SELECT COUNT(*) AS n FROM sync_outbox')).toBe(4945);
+    expect(await count(db, 'SELECT COUNT(*) AS n FROM sync_outbox')).toBe(4929);
 
     // Edge-state stage.
     expect(await metaValue(db, 'backup.scope_version')).toBe('6');

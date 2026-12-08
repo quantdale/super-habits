@@ -10,14 +10,6 @@ import {
 } from '@/features/quick-capture/recentCaptures';
 
 const NOW = new Date('2026-08-20T10:00:00'); // Thursday
-const PROJECTS = [
-  { id: 'p1', name: 'Home Renovation' },
-  { id: 'p2', name: 'Work' },
-];
-const GOALS = [
-  { id: 'g1', name: 'Read more' },
-  { id: 'g2', name: 'Fitness' },
-];
 
 describe('parseQuickCapture — due dates', () => {
   it('parses "today"', () => {
@@ -277,99 +269,9 @@ describe('parseQuickCapture — priority', () => {
   });
 });
 
-describe('parseQuickCapture — project/goal mentions', () => {
-  it('matches a leading #project mention case-insensitively', () => {
-    const r = parseQuickCapture('#home renovation fix the sink', {
-      projects: PROJECTS,
-      goals: GOALS,
-      now: NOW,
-    });
-    expect(r.projectId).toBe('p1');
-    expect(r.matchedProjectName).toBe('Home Renovation');
-    expect(r.title).toBe('fix the sink');
-  });
-
-  it('matches a prefix mention (#home → Home Renovation)', () => {
-    const r = parseQuickCapture('#home paint wall', { projects: PROJECTS, goals: GOALS, now: NOW });
-    expect(r.projectId).toBe('p1');
-    expect(r.title).toBe('paint wall');
-  });
-
-  it('does not match a partial word (#hom ≠ Home)', () => {
-    const r = parseQuickCapture('#homework finish essay', {
-      projects: PROJECTS,
-      goals: GOALS,
-      now: NOW,
-    });
-    expect(r.projectId).toBeNull();
-    expect(r.title).toBe('#homework finish essay');
-  });
-
-  it('matches a leading @goal mention', () => {
-    const r = parseQuickCapture('@fitness run 5k', { projects: PROJECTS, goals: GOALS, now: NOW });
-    expect(r.goalId).toBe('g2');
-    expect(r.matchedGoalName).toBe('Fitness');
-    expect(r.title).toBe('run 5k');
-  });
-
-  it('leaves unknown mentions in the title', () => {
-    const r = parseQuickCapture('#unknown thing', { projects: PROJECTS, goals: GOALS, now: NOW });
-    expect(r.projectId).toBeNull();
-    expect(r.goalId).toBeNull();
-    expect(r.title).toBe('#unknown thing');
-  });
-
-  it('matches BOTH a #project and an @goal mention, in either order', () => {
-    // Both markers are one kind of leading token; the parser used to match the
-    // project mention first and then re-test `text[0]` for '@' — so a capture
-    // that led with `@goal #project …` kept the `#project` text in its title and
-    // saved projectId = null (the user's chosen project was silently dropped).
-    const goalFirst = parseQuickCapture('@fitness #work run 5k', {
-      projects: PROJECTS,
-      goals: GOALS,
-      now: NOW,
-    });
-    expect(goalFirst).toMatchObject({
-      title: 'run 5k',
-      projectId: 'p2',
-      matchedProjectName: 'Work',
-      goalId: 'g2',
-      matchedGoalName: 'Fitness',
-    });
-
-    const projectFirst = parseQuickCapture('#work @fitness run 5k', {
-      projects: PROJECTS,
-      goals: GOALS,
-      now: NOW,
-    });
-    expect(projectFirst).toMatchObject({
-      title: 'run 5k',
-      projectId: 'p2',
-      goalId: 'g2',
-    });
-
-    // A repeated marker is not a second mention: the leftovers stay title text.
-    expect(
-      parseQuickCapture('#work #work ship release', { projects: PROJECTS, goals: GOALS, now: NOW }),
-    ).toMatchObject({ title: '#work ship release', projectId: 'p2' });
-  });
-
-  it('combines mentions, priority and due date', () => {
-    const r = parseQuickCapture('#work urgent ship release tomorrow', {
-      projects: PROJECTS,
-      goals: GOALS,
-      now: NOW,
-    });
-    expect(r.projectId).toBe('p2');
-    expect(r.priority).toBe('urgent');
-    expect(r.dueDateKey).toBe('2026-08-21');
-    expect(r.title).toBe('ship release');
-  });
-});
-
 describe('recent captures undo list', () => {
   function entry(key: string, undo: () => Promise<void> = async () => {}): RecentCapture {
-    return { key, label: `label ${key}`, undo };
+    return { key, label: `label ${key}`, createdAtMs: Date.now(), undo };
   }
 
   it('keeps only the most recent captures, newest first', () => {
@@ -403,7 +305,10 @@ describe('recent captures undo list', () => {
   it('runs the undo for a known key and reports it as removed', async () => {
     const undo = vi.fn().mockResolvedValue(undefined);
     const list = [entry('todo_1', undo)];
-    await expect(undoRecentCapture(list, 'todo_1')).resolves.toEqual({ removed: true });
+    await expect(undoRecentCapture(list, 'todo_1')).resolves.toEqual({
+      removed: true,
+      expired: false,
+    });
     expect(undo).toHaveBeenCalledTimes(1);
   });
 

@@ -25,11 +25,6 @@ import {
   linkedActionsEngine,
 } from '@/core/linked-actions/linkedActions.engine';
 import {
-  parseTopTodoIds,
-  parseTopTodoTitles,
-  serializeTopTodoIds,
-} from '@/features/daily-plan/dailyPlan.domain';
-import {
   cancelTodoReminderSafely,
   syncTodoDueReminder,
   type TodoReminderSnapshot,
@@ -58,13 +53,15 @@ function nextRecurringSpawnDueDate(
 }
 
 /**
- * A spawned daily copy is "pristine" while nothing has written it since the
- * spawn. `createRecurringInstances` inserts with `created_at = updated_at`, and
- * later user writes set durable `recurrence_touched` provenance as well as
- * bumping `updated_at`. The flag also protects edits in the same clock tick.
+ * A spawned daily copy is "pristine" while no user edit has marked it touched
+ * since the spawn. `createRecurringInstances` inserts with `recurrence_touched = 0`,
+ * and every genuine user write (`updateTodo`, `toggleTodo`, `removeTodo`, bulk
+ * edits, notification actions) sets durable `recurrence_touched = 1`. Drag
+ * reordering (`updateTodoOrder`) intentionally leaves `recurrence_touched = 0`
+ * while keeping `updated_at` monotonic for backup LWW, so reordering unrelated
+ * pending tasks preserves undo retraction (RA-PLAN-03).
  */
-const PRISTINE_SPAWN_SQL =
-  'completed = 0 AND deleted_at IS NULL AND recurrence_touched = 0 AND updated_at = created_at';
+const PRISTINE_SPAWN_SQL = 'completed = 0 AND deleted_at IS NULL AND recurrence_touched = 0';
 
 /**
  * The occurrence day a row stands for, used by spawn and series-stop decisions.
@@ -674,11 +671,16 @@ export async function updateTodoOrder(orderedIds: string[]): Promise<void> {
     mutate: async (transactionDb, enqueue) => {
       let changed = 0;
       for (let i = 0; i < orderedIds.length; i++) {
+        const nextOrder = i + 1;
+        // RA-PLAN-03: update only rows whose sort_order actually changed, and
+        // never flip `recurrence_touched = 1` during drag reorder so untouched
+        // spawned daily copies keep `PRISTINE_SPAWN_SQL` undo retraction intact.
         const result = await transactionDb.runAsync(
-          `UPDATE todos SET sort_order = ?, updated_at = ?, recurrence_touched = 1
+          `UPDATE todos SET sort_order = ?, updated_at = ?
            WHERE id = ?
-             AND deleted_at IS NULL`,
-          [i + 1, now, orderedIds[i]],
+             AND deleted_at IS NULL
+             AND (sort_order IS NULL OR sort_order != ?)`,
+          [nextOrder, now, orderedIds[i], nextOrder],
         );
         if (result.changes === 1) {
           changed += 1;
@@ -1861,41 +1863,6 @@ async function removeTodoWithinTransaction(
     db: transactionDb,
     enqueue,
   });
-
-  // F11: prune the removed id from any daily plan's top_todo_ids inside the
-  // same transaction. daily_plans is a synced entity, so each touched plan
-  // gets its own update intent; plans without the id are left untouched.
-  const plans = await transactionDb.getAllAsync<{
-    id: string;
-    top_todo_ids: string;
-    top_todo_titles: string | null;
-  }>(
-    `SELECT id, top_todo_ids, top_todo_titles FROM daily_plans
-     WHERE deleted_at IS NULL AND top_todo_ids LIKE ?`,
-    [`%"${id}"%`],
-  );
-  for (const plan of plans) {
-    const topTodoIds = parseTopTodoIds(plan.top_todo_ids);
-    if (!topTodoIds.includes(id)) continue;
-    // The ids and titles arrays are index-aligned (parseTopTodoTitles
-    // contract): removing the id must remove its title slot too, or every
-    // later priority renders the previous item's title. A missing slot
-    // snapshots as '' (the documented "no snapshot" marker).
-    const topTodoTitles = parseTopTodoTitles(plan.top_todo_titles);
-    const kept = topTodoIds
-      .map((todoId, index) => ({ todoId, title: topTodoTitles[index] ?? '' }))
-      .filter((entry) => entry.todoId !== id);
-    await transactionDb.runAsync(
-      `UPDATE daily_plans SET top_todo_ids = ?, top_todo_titles = ?, updated_at = ? WHERE id = ?`,
-      [
-        serializeTopTodoIds(kept.map((entry) => entry.todoId)),
-        JSON.stringify(kept.map((entry) => entry.title)),
-        now,
-        plan.id,
-      ],
-    );
-    enqueue({ entity: 'daily_plans', id: plan.id, updatedAt: now, operation: 'update' });
-  }
 
   return true;
 }

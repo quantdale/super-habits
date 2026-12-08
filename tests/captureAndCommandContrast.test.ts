@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  contrastRatio,
-  readableSurface,
-  WCAG_AA_NON_TEXT,
-  WCAG_AA_TEXT,
-} from '@/core/theme/contrast';
+import { contrastRatio, WCAG_AA_NON_TEXT, WCAG_AA_TEXT } from '@/core/theme/contrast';
 import { THEME_REGISTRY } from '@/core/theme/registry';
 import { getSectionAccents, SECTION_HUES, SECTION_ON_BRIGHT_INK } from '@/constants/sectionColors';
 import {
@@ -17,7 +12,6 @@ import {
   type CaptureTypeAccent,
 } from '@/features/quick-capture/captureType.visual';
 import { resolveCaptureAccent } from '@/features/quick-capture/captureType.mode';
-import { commandRunButtonVisual } from '@/features/command/commandInput.visual';
 
 /**
  * P19 Quick capture type picker contrast matrix
@@ -110,16 +104,14 @@ describe('Quick capture type tiles (all 14 themes)', () => {
     }
   }
 
-  it('the picker exposes exactly the six pinned labels', () => {
+  it('the picker exposes exactly the four core labels', () => {
     expect(CAPTURE_TYPE_OPTIONS.map((option) => option.label)).toEqual([
       'Task',
       'Habit',
-      'Calorie',
-      'Project',
-      'Goal',
+      'Meal',
       'Focus',
     ]);
-    expect(ALL_KEYS).toHaveLength(6);
+    expect(ALL_KEYS).toHaveLength(4);
   });
 
   it('tiles ride the §5.7 md lip with the §6 option grammar', () => {
@@ -160,39 +152,5 @@ describe('duotoneOnFill', () => {
 
   it('is not vacuous: white on a bright hue fails the 3:1 floor', () => {
     expect(contrastRatio('#FFFFFF', SECTION_HUES.habits.bright)).toBeLessThan(WCAG_AA_NON_TEXT);
-  });
-});
-
-describe('Command Center run button tier (all 14 themes)', () => {
-  for (const [id, theme] of Object.entries(THEME_REGISTRY)) {
-    const { tokens } = theme;
-
-    it(`${id} (${theme.appearance}): the Sprout face keeps its label at AA`, () => {
-      const visual = commandRunButtonVisual({ appearance: theme.appearance });
-      // `Button` deepens a caller hue until `buttonText` clears AA, so the
-      // saturated §5.1 tiers must reach the floor after that same bump: the
-      // LIGHT face is Sprout solid (5.10:1 under white), the DARK face is
-      // Sprout bright (8.61:1 under the ink label).
-      const bumped = readableSurface(visual.face, tokens.buttonText);
-      expect(
-        contrastRatio(bumped, tokens.buttonText),
-        `${id}: ${tokens.buttonText} on ${bumped}`,
-      ).toBeGreaterThanOrEqual(WCAG_AA_TEXT);
-    });
-
-    it(`${id} (${theme.appearance}): the run face is a §5.1 Sprout tier`, () => {
-      const visual = commandRunButtonVisual({ appearance: theme.appearance });
-      expect(visual.face).toBe(
-        theme.appearance === 'dark' ? SECTION_HUES.habits.bright : SECTION_HUES.habits.solid,
-      );
-      expect(visual.inkLabel).toBe(theme.appearance === 'dark');
-      // The lip is the tier below the face, never the face itself.
-      expect(visual.lip).not.toBe(visual.face);
-    });
-  }
-
-  it('is not vacuous: white on Sprout bright cannot carry the label', () => {
-    // §5.1 rule 1 — the reason the dark appearance must use the ink label.
-    expect(contrastRatio('#FFFFFF', SECTION_HUES.habits.bright)).toBeLessThan(WCAG_AA_TEXT);
   });
 });

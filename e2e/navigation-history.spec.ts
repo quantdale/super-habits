@@ -14,21 +14,13 @@ async function expectActive(page: import('@playwright/test').Page, label: string
   await expect(sectionTab(page, label)).toHaveAttribute('aria-selected', 'true');
 }
 
-/**
- * The Health section panel oracle: Health is a valid AppSection (deep links,
- * linked actions, command routing) without a rail destination, so its active
- * state is read from the panel's `aria-hidden` rather than a rail tab.
- * React Native Web renders `aria-hidden="true"` for inactive panels and drops
- * the attribute entirely when the panel is active (probe-verified), so active
- * asserts the attribute is NOT "true".
- */
-const HEALTH_PANEL = (page: import('@playwright/test').Page) =>
-  page.locator('#sh-section-panel-health');
+const WORKOUT_PANEL = (page: import('@playwright/test').Page) =>
+  page.locator('#sh-section-panel-workout');
 const OVERVIEW_PANEL = (page: import('@playwright/test').Page) =>
   page.locator('#sh-section-panel-overview');
 
-async function expectHealthActive(page: import('@playwright/test').Page) {
-  await expect(HEALTH_PANEL(page)).not.toHaveAttribute('aria-hidden', 'true');
+async function expectWorkoutActive(page: import('@playwright/test').Page) {
+  await expect(WORKOUT_PANEL(page)).not.toHaveAttribute('aria-hidden', 'true');
   await expect(OVERVIEW_PANEL(page)).toHaveAttribute('aria-hidden', 'true');
 }
 
@@ -37,29 +29,27 @@ test.describe('Deep-linked section hashes', () => {
     await page.setViewportSize({ width: 390, height: 844 });
   });
 
-  test('direct load of /#health adopts the Health section and keeps the hash', async ({ page }) => {
-    await page.goto('/#health', { waitUntil: 'domcontentloaded' });
+  test('direct load of /#workout adopts the Workout section and keeps the hash', async ({
+    page,
+  }) => {
+    await page.goto('/#workout', { waitUntil: 'domcontentloaded' });
     await BAR(page).waitFor({ state: 'visible', timeout: 20_000 });
-    await expectHealthActive(page);
+    await expectWorkoutActive(page);
+    await expectActive(page, TAB_LABELS.workout);
     // expo-router history re-syncs run after the shell settles; the stamped
     // hash must survive them and the section must not fall back to overview.
     await page.waitForTimeout(800);
-    expect(await page.evaluate(() => window.location.hash)).toBe('#health');
-    await expectHealthActive(page);
+    expect(await page.evaluate(() => window.location.hash)).toBe('#workout');
+    await expectWorkoutActive(page);
   });
 
-  test('back returns to a deep-linked non-rail section', async ({ page }) => {
+  test('retired /#health deep link falls back safely to Today without crashing', async ({
+    page,
+  }) => {
     await page.goto('/#health', { waitUntil: 'domcontentloaded' });
     await BAR(page).waitFor({ state: 'visible', timeout: 20_000 });
-    await expectHealthActive(page);
-
-    await sectionTab(page, TAB_LABELS.habits).click();
-    await expectActive(page, TAB_LABELS.habits);
-
-    await page.goBack();
-    await expect(BAR(page)).toBeVisible();
-    await expectHealthActive(page);
-    expect(await page.evaluate(() => window.location.hash)).toBe('#health');
+    await expectActive(page, TAB_LABELS.overview);
+    await expect(page.locator('#sh-section-panel-health')).toHaveCount(0);
   });
 });
 

@@ -11,18 +11,12 @@ import { useActiveForegroundRefresh } from '@/lib/useForegroundRefresh';
 import { buildDateRangeOldestFirst, timestampToLocalDateKey, toDateKey } from '@/lib/time';
 import { createPreferencePrecedenceGuard } from '@/lib/preferencePrecedence';
 import { Button } from '@/core/ui/Button';
-import { Card } from '@/core/ui/Card';
 import { EmptyStateCard } from '@/core/ui/EmptyStateCard';
 import { SkeletonBlock } from '@/core/ui/SkeletonBlock';
 import { spacing, layout, radius } from '@/core/theme/designTokens';
 
-import { getDailyPlan } from '@/features/daily-plan/dailyPlan.data';
 import { GamificationCard } from './cards/GamificationCard';
-import { useGamification } from '@/features/gamification/gamificationContext';
 import { ShellRewardChips } from '@/features/gamification/ShellRewardChips';
-import { getMomentumGarden } from '@/features/momentum/momentum.data';
-import { MomentumCard } from '@/features/momentum/MomentumCard';
-import type { MomentumGardenModel } from '@/features/momentum/momentum.types';
 import {
   getCalorieGoal,
   hasCalorieEntriesInRange,
@@ -33,8 +27,6 @@ import {
   getPomodoroActiveTimer,
   listPomodoroSessionsForDateRange,
 } from '@/features/pomodoro/pomodoro.data';
-import { listProjects } from '@/features/projects/projects.data';
-import { listGoals } from '@/features/goals/goals.data';
 import { listTodos } from '@/features/todos/todos.data';
 import {
   getWorkoutSessionDraft,
@@ -45,16 +37,12 @@ import {
 
 import { CaloriesCard } from './cards/CaloriesCard';
 import { FocusCard } from './cards/FocusCard';
-import { GoalsCard } from './cards/GoalsCard';
 import { HabitsCard } from './cards/HabitsCard';
-import { ProjectsCard } from './cards/ProjectsCard';
 import { TodosCard } from './cards/TodosCard';
-import { TodayPlanCard } from './cards/TodayPlanCard';
 import { WorkoutCard } from './cards/WorkoutCard';
 import { CustomizeCardsPanel } from './CustomizeCardsPanel';
 import { FirstRunOnboardingCard } from './FirstRunOnboardingCard';
 import { NextBestActionHero } from './NextBestActionHero';
-import { TodayPath } from './TodayPath';
 import { TodayProgressStrip } from './TodayProgressStrip';
 import { loadCardLayout, saveCardLayout } from './cardLayout.storage';
 import {
@@ -65,45 +53,29 @@ import {
   pickNextBestAction,
   shapeCaloriesSummary,
   shapeFocusWeekSummary,
-  shapeGoalsSummary,
   shapeHabitsSummary,
-  shapePlanProgressSummary,
-  shapeProjectsSummary,
   shapeTodosSummary,
   shapeWorkoutSummary,
   type CaloriesSummary,
   type DashboardDataPresence,
   type EmptyStateCta,
   type FocusWeekSummary,
-  type GoalsSummary,
   type HabitsSummary,
   type NextBestAction,
   type OverviewCardId,
-  type PlanProgressSummary,
-  type ProjectsSummary,
   type TodosSummary,
   type WorkoutSummary,
 } from './overview.domain';
 
 type OverviewSummaries = {
-  plan: PlanProgressSummary;
   todos: TodosSummary;
   habits: HabitsSummary;
   focus: FocusWeekSummary;
   workout: WorkoutSummary;
   calories: CaloriesSummary;
-  projects: ProjectsSummary;
-  goals: GoalsSummary;
 };
 
 const EMPTY_SUMMARIES: OverviewSummaries = {
-  plan: {
-    hasPlan: false,
-    status: null,
-    intention: null,
-    totalPriorities: 0,
-    completedPriorities: 0,
-  },
   todos: {
     overdueCount: 0,
     dueTodayCount: 0,
@@ -115,15 +87,13 @@ const EMPTY_SUMMARIES: OverviewSummaries = {
   focus: { focusMinutes: 0, sessionCount: 0, perDayMinutes: [] },
   workout: { sessionsThisWeek: 0, lastWorkoutName: null, lastWorkoutDateKey: null },
   calories: { consumed: 0, goal: 0, remaining: 0, ratio: 0 },
-  projects: { activeCount: 0, preview: [] },
-  goals: { activeCount: 0, averageProgress: 0, preview: [] },
 };
 
 type OverviewLoadResult = {
   summaries: OverviewSummaries;
   nextBestAction: NextBestAction | null;
   /** Raw dataset presence for the zero-data gate (see hasTrackedDashboardData). */
-  presence: Omit<DashboardDataPresence, 'workoutTodayState' | 'momentumActiveDays'>;
+  presence: Omit<DashboardDataPresence, 'workoutTodayState'>;
 };
 
 async function loadSummaries(): Promise<OverviewLoadResult> {
@@ -133,7 +103,6 @@ async function loadSummaries(): Promise<OverviewLoadResult> {
 
   const [
     todos,
-    plan,
     habits,
     completionsToday,
     weekSessions,
@@ -142,14 +111,11 @@ async function loadSummaries(): Promise<OverviewLoadResult> {
     calorieEntries,
     calorieGoal,
     weekCalorieEntriesInUse,
-    projects,
-    goals,
     focusTimerIntent,
     todayWorkoutSchedule,
     workoutDraft,
   ] = await Promise.all([
     listTodos(),
-    getDailyPlan(today),
     listHabits(),
     getAllHabitCompletionsForRange(today, today),
     listPomodoroSessionsForDateRange(weekStart, today),
@@ -157,11 +123,7 @@ async function loadSummaries(): Promise<OverviewLoadResult> {
     listRoutines(),
     listCalorieEntries(today),
     getCalorieGoal(),
-    // Only the boolean is consumed downstream — an existence probe avoids
-    // materializing a full week of entry rows on every dashboard refresh.
     hasCalorieEntriesInRange(weekStart, today),
-    listProjects(),
-    listGoals(),
     getPomodoroActiveTimer(),
     resolveWorkoutScheduleForDate(today),
     getWorkoutSessionDraft(),
@@ -186,7 +148,6 @@ async function loadSummaries(): Promise<OverviewLoadResult> {
           : 'unplanned';
 
   const summaries: OverviewSummaries = {
-    plan: shapePlanProgressSummary(plan, todos),
     todos: shapeTodosSummary(todos, today),
     habits: shapeHabitsSummary(habits, completionsToday, today),
     focus: shapeFocusWeekSummary(weekSessions, weekKeys),
@@ -195,8 +156,6 @@ async function loadSummaries(): Promise<OverviewLoadResult> {
       plannedWorkoutName,
     }),
     calories: shapeCaloriesSummary(calorieEntries, calorieGoal.calories),
-    projects: shapeProjectsSummary(projects),
-    goals: shapeGoalsSummary(goals),
   };
 
   // A persisted timer intent only counts as running/pausable when it belongs
@@ -212,9 +171,6 @@ async function loadSummaries(): Promise<OverviewLoadResult> {
       todosTotal: todos.length,
       habitsTotal: habits.length,
       routinesTotal: routines.length,
-      projectsActive: projects.length,
-      goalsActive: goals.length,
-      hasPlan: plan !== null,
       focusSessionsInWindow: weekSessions.length,
       workoutsInWindow: weekLogs.length,
       caloriesToday: calorieEntries.length,
@@ -235,13 +191,9 @@ async function loadSummaries(): Promise<OverviewLoadResult> {
 }
 
 export function OverviewScreen({ isActive }: { isActive: boolean }) {
-  const { openPlanningHub, setActiveSection, openSettings, openWeeklyReview } = useAppNavigation();
+  const { setActiveSection, openSettings } = useAppNavigation();
   const dayGeneration = useDayRolloverGeneration();
   const { tokens, sectionAccents } = useAppTheme();
-  // P11: Today's path presents the existing daily quests (same snapshot and
-  // order as the QuestRow cards on the Level & Streaks card). Presentation
-  // only — the quest data and behavior stay in the gamification layer.
-  const { snapshot: gamificationSnapshot } = useGamification();
 
   const [cardLayout, setCardLayout] = useState<OverviewCardId[]>([]);
   const [isCustomizing, setIsCustomizing] = useState(false);
@@ -251,7 +203,6 @@ export function OverviewScreen({ isActive }: { isActive: boolean }) {
   const [summaries, setSummaries] = useState<OverviewSummaries>(EMPTY_SUMMARIES);
   const [presence, setPresence] = useState<OverviewLoadResult['presence'] | null>(null);
   const [nextBestAction, setNextBestAction] = useState<NextBestAction | null>(null);
-  const [momentum, setMomentum] = useState<MomentumGardenModel | null>(null);
   const refreshRequestRef = useRef(0);
   const mountedRef = useRef(true);
   /** Card-layout hydration must never overwrite an explicit customize action
@@ -277,17 +228,6 @@ export function OverviewScreen({ isActive }: { isActive: boolean }) {
       setPresence(nextLoad.presence);
       setNextBestAction(nextLoad.nextBestAction);
       setLoadError(null);
-
-      // The Garden is a derived read model. Load it after the compact
-      // dashboard facts so a bounded history query can never delay the
-      // day-oriented shell or block switching into another section.
-      void getMomentumGarden({ todayKey: toDateKey(), days: 1 })
-        .then((nextMomentum) => {
-          if (isCurrent()) setMomentum(nextMomentum);
-        })
-        .catch((err) => {
-          if (isCurrent()) console.error('[OverviewScreen] momentum refresh failed', err);
-        });
     } catch (err) {
       if (!isCurrent()) return;
       // F7: a failed load must stay visible — per-card empty copy would read
@@ -324,8 +264,6 @@ export function OverviewScreen({ isActive }: { isActive: boolean }) {
   const renderCard = useCallback(
     (id: OverviewCardId) => {
       switch (id) {
-        case 'plan':
-          return <TodayPlanCard summary={summaries.plan} loading={isLoading} />;
         case 'progress':
           return <GamificationCard />;
         case 'todos':
@@ -353,10 +291,6 @@ export function OverviewScreen({ isActive }: { isActive: boolean }) {
           return <WorkoutCard summary={summaries.workout} loading={isLoading} />;
         case 'calories':
           return <CaloriesCard summary={summaries.calories} loading={isLoading} />;
-        case 'projects':
-          return <ProjectsCard summary={summaries.projects} loading={isLoading} />;
-        case 'goals':
-          return <GoalsCard summary={summaries.goals} loading={isLoading} />;
       }
     },
     [isLoading, summaries],
@@ -365,30 +299,18 @@ export function OverviewScreen({ isActive }: { isActive: boolean }) {
   const greeting = getGreeting(new Date().getHours());
   const todayHeading = formatTodayHeading(new Date());
   const todayKey = toDateKey();
-  // F9 zero-data gate: ANY tracked work — including completed tasks, paused
-  // habits, saved routines, and history outside today — counts as real data, so
-  // the first-run panel can never appear over a tracked (or fully finished)
-  // dashboard. `presence` is null only before the first successful load, which
-  // is exactly when these surfaces must stay hidden anyway.
   const hasAnyData =
     presence !== null &&
     hasTrackedDashboardData({
       ...presence,
       workoutTodayState: summaries.workout.todayState,
-      momentumActiveDays: momentum?.activeDays ?? 0,
     });
-  // Guided starter: primary CTA from the existing chain plus up to two
-  // follow-up options (rendered only in the zero-data panel below).
   const starterCtas = listEmptyStateCtas(summaries);
   const openCtaDestination = useCallback(
     (cta: EmptyStateCta) => {
-      if (cta.destination.kind === 'planning') {
-        openPlanningHub(cta.destination.view);
-      } else {
-        setActiveSection(cta.destination.section);
-      }
+      setActiveSection(cta.destination.section);
     },
-    [openPlanningHub, setActiveSection],
+    [setActiveSection],
   );
 
   const { width } = useWindowDimensions();
@@ -510,29 +432,6 @@ export function OverviewScreen({ isActive }: { isActive: boolean }) {
                 <ShellRewardChips />
               </View>
             ) : null}
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Plan today"
-              onPress={() => openPlanningHub('today')}
-              style={{
-                alignSelf: 'flex-start',
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: spacing.sm,
-                minHeight: 44,
-                paddingHorizontal: spacing.lg,
-                borderRadius: radius.full,
-                backgroundColor: tokens.chipBackground,
-                borderWidth: 1.5,
-                borderColor: tokens.chipBorder,
-              }}
-            >
-              <MaterialIcons name="event-note" size={18} color={tokens.primary} />
-              <Text variant="label" style={{ color: tokens.primary, fontSize: 14 }}>
-                Plan today
-              </Text>
-            </Pressable>
           </View>
 
           {isCustomizing ? (
@@ -541,18 +440,9 @@ export function OverviewScreen({ isActive }: { isActive: boolean }) {
             </View>
           ) : null}
 
-          {/* Pinned daily orientation: Next Best Action hero + Today progress
-              strip. Always rendered regardless of customization — they are
-              NOT part of the removable card registry. The Momentum Garden is
-              demoted below the operational core (W5: defect SUR-01). */}
           {!isLoading && !loadError ? (
             <View className="mt-5 gap-4">
               {nextBestAction ? <NextBestActionHero action={nextBestAction} /> : null}
-              <TodayPath
-                quests={gamificationSnapshot?.quests ?? []}
-                plan={summaries.plan}
-                hasGarden={(momentum?.activeDays ?? 0) > 0}
-              />
               <TodayProgressStrip
                 todayKey={todayKey}
                 todos={summaries.todos}
@@ -587,98 +477,33 @@ export function OverviewScreen({ isActive }: { isActive: boolean }) {
             </EmptyStateCard>
           ) : (
             <View className="mt-5 gap-4">
-              {isWideLayout ? (
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'flex-start',
-                    gap: spacing.xl,
-                  }}
-                >
-                  <View style={{ flex: 1, minWidth: 0, gap: spacing.md }}>
-                    {cardLayout.map((id) => (
-                      <View key={id}>{renderCard(id)}</View>
-                    ))}
-                    {!isCustomizing && !hasAnyData ? (
-                      <EmptyStateCard
-                        accentColor={sectionAccents[POMODORO_SECTION_KEY].fill}
-                        title="Nothing tracked yet"
-                        description="Start with any feature and this dashboard will begin filling in automatically."
-                      >
-                        <View className="flex-row flex-wrap items-center justify-center gap-2">
-                          {starterCtas.map((cta, index) => (
-                            <Button
-                              key={cta.label}
-                              label={cta.label}
-                              size="sm"
-                              variant={index === 0 ? 'primary' : 'secondary'}
-                              color={
-                                index === 0 ? sectionAccents[POMODORO_SECTION_KEY].fill : undefined
-                              }
-                              onPress={() => openCtaDestination(cta)}
-                            />
-                          ))}
-                        </View>
-                      </EmptyStateCard>
-                    ) : null}
-                  </View>
-                  {/* Secondary reflection column (W5 SUR-02): lower-priority
-                      context beside the operational core, never above it. */}
-                  <View style={{ width: 300, flexShrink: 0, gap: spacing.md }}>
-                    {momentum ? (
-                      <MomentumCard
-                        model={momentum}
-                        onViewGarden={() => openPlanningHub('progress')}
-                      />
-                    ) : null}
-                    <WeeklyReviewPromptCard onPress={openWeeklyReview} />
-                  </View>
-                </View>
-              ) : (
-                <>
-                  {cardLayout.map((id) => (
-                    <View key={id}>{renderCard(id)}</View>
-                  ))}
-                  {!isCustomizing && !hasAnyData ? (
-                    <EmptyStateCard
-                      accentColor={sectionAccents[POMODORO_SECTION_KEY].fill}
-                      title="Nothing tracked yet"
-                      description="Start with any feature and this dashboard will begin filling in automatically."
-                    >
-                      <View className="flex-row flex-wrap items-center justify-center gap-2">
-                        {starterCtas.map((cta, index) => (
-                          <Button
-                            key={cta.label}
-                            label={cta.label}
-                            size="sm"
-                            variant={index === 0 ? 'primary' : 'secondary'}
-                            color={
-                              index === 0 ? sectionAccents[POMODORO_SECTION_KEY].fill : undefined
-                            }
-                            onPress={() => openCtaDestination(cta)}
-                          />
-                        ))}
-                      </View>
-                    </EmptyStateCard>
-                  ) : null}
-                  {/* Garden demoted below the operational core on phone
-                      (W5: defect SUR-01). */}
-                  {momentum ? (
-                    <MomentumCard
-                      model={momentum}
-                      onViewGarden={() => openPlanningHub('progress')}
-                    />
-                  ) : null}
-                </>
-              )}
-              {/* Lightweight first-run onboarding (docs/ui-ux/03-feature-
-                  blueprints.md §13): an ordinary card at the very bottom —
-                  never a modal, hidden once completed/skipped or once real
-                  data exists. */}
-              {/* Lightweight first-run onboarding (docs/ui-ux/03-feature-
-                  blueprints.md §13): an ordinary card at the very bottom —
-                  never a modal, hidden once completed/skipped or once real
-                  data exists. */}
+              <View style={{ gap: spacing.md }}>
+                {cardLayout.map((id) => (
+                  <View key={id}>{renderCard(id)}</View>
+                ))}
+                {!isCustomizing && !hasAnyData ? (
+                  <EmptyStateCard
+                    accentColor={sectionAccents[POMODORO_SECTION_KEY].fill}
+                    title="Nothing tracked yet"
+                    description="Start with any feature and this dashboard will begin filling in automatically."
+                  >
+                    <View className="flex-row flex-wrap items-center justify-center gap-2">
+                      {starterCtas.map((cta, index) => (
+                        <Button
+                          key={cta.label}
+                          label={cta.label}
+                          size="sm"
+                          variant={index === 0 ? 'primary' : 'secondary'}
+                          color={
+                            index === 0 ? sectionAccents[POMODORO_SECTION_KEY].fill : undefined
+                          }
+                          onPress={() => openCtaDestination(cta)}
+                        />
+                      ))}
+                    </View>
+                  </EmptyStateCard>
+                ) : null}
+              </View>
               {!isCustomizing ? (
                 <FirstRunOnboardingCard
                   hasAnyData={hasAnyData}
@@ -692,24 +517,5 @@ export function OverviewScreen({ isActive }: { isActive: boolean }) {
         </View>
       </ScrollView>
     </View>
-  );
-}
-
-/**
- * Quiet reflection prompt for the wide-layout secondary column (W5 SUR-02):
- * one line of context and one action — never a second hero competing with
- * UP NEXT.
- */
-function WeeklyReviewPromptCard({ onPress }: { onPress: () => void }) {
-  return (
-    <Card>
-      <Text variant="titleMd">Weekly review</Text>
-      <Text variant="caption" tone="muted" style={{ marginTop: 2 }}>
-        Reflect on the finished week and carry priorities forward.
-      </Text>
-      <View style={{ marginTop: spacing.md }}>
-        <Button label="Open weekly review" variant="secondary" onPress={onPress} />
-      </View>
-    </Card>
   );
 }

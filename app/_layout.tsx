@@ -21,11 +21,6 @@ import { BootSplash } from '@/core/ui/BootSplash';
 import { InAppNoticeBanner } from '@/core/ui/InAppNoticeBanner';
 import { UpdateAvailableBanner } from '@/core/ui/UpdateAvailableBanner';
 import { ConnectivityIndicator } from '@/core/ui/ConnectivityIndicator';
-import {
-  CommandCenterProvider,
-  GlobalCommandCenterHost,
-} from '@/features/command/CommandCenterProvider';
-import { AskConversationProvider } from '@/features/command/AskConversationContext';
 import { GamificationProvider } from '@/features/gamification/GamificationProvider';
 import { RewardCelebrationOverlay } from '@/features/gamification/RewardCelebrationOverlay';
 import * as Notifications from '@/lib/expoNotifications';
@@ -94,11 +89,7 @@ export default function RootLayout() {
     <AppProviders>
       <GamificationProvider>
         <NavigationProvider>
-          <AskConversationProvider>
-            <CommandCenterProvider>
-              <ThemedRoot />
-            </CommandCenterProvider>
-          </AskConversationProvider>
+          <ThemedRoot />
         </NavigationProvider>
       </GamificationProvider>
     </AppProviders>
@@ -130,7 +121,6 @@ function ThemedRoot() {
       ) : null}
       <StatusBar style={tokens.statusBarStyle} />
       <Stack screenOptions={{ headerShown: false }} />
-      <GlobalCommandCenterHost />
       <RewardCelebrationOverlay />
       <InAppNoticeBanner />
       <UpdateAvailableBanner />
@@ -153,7 +143,7 @@ function ThemedRoot() {
  */
 function NotificationResponseHost() {
   const { authBootstrapReady } = useAppBootstrapState();
-  const { openHabit, setActiveSection, openWeeklyReview, closeSettings } = useAppNavigation();
+  const { openHabit, setActiveSection, closeSettings } = useAppNavigation();
   const { showNotice } = useInAppNotices();
   const responseQueue = useRef(createNotificationResponseQueue());
 
@@ -183,10 +173,6 @@ function NotificationResponseHost() {
             await snoozeTodoReminderAction(input);
             setActiveSection('todos');
           },
-          openWeeklyReview: () => {
-            closeSettings();
-            openWeeklyReview();
-          },
           openWorkout: () => {
             closeSettings();
             setActiveSection('workout');
@@ -207,7 +193,7 @@ function NotificationResponseHost() {
         console.error('[notifications] response dispatch failed; leaving it retryable', error);
       });
     },
-    [openHabit, setActiveSection, showNotice, openWeeklyReview, closeSettings],
+    [openHabit, setActiveSection, showNotice, closeSettings],
   );
 
   useEffect(() => {

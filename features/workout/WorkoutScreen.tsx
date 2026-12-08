@@ -6,7 +6,6 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { RectButton } from 'react-native-gesture-handler';
 import { Screen } from '@/core/ui/Screen';
 import { Card } from '@/core/ui/Card';
-import { useCommandLauncherSuppressed } from '@/features/command/commandCenterContext';
 import { EmptyStateCard } from '@/core/ui/EmptyStateCard';
 import { PageHeader } from '@/core/ui/PageHeader';
 import { useAppTheme } from '@/core/providers/themeContext';
@@ -568,7 +567,6 @@ export function WorkoutScreen({ isActive }: { isActive: boolean }) {
   // rejected save in this dialog was silent there.
   const [bodyWeightError, setBodyWeightError] = useState<string | null>(null);
   const [workoutPreferences, setWorkoutPreferences] = useState<WorkoutPreferences | null>(null);
-  useCommandLauncherSuppressed('workout-session-active', currentView.type === 'session');
   // At content-max widths the history/analytics stack composes into a
   // two-column grid; below it the single-column flow stays (one responsive
   // tree — only one branch renders, no duplicated reads).

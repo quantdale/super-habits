@@ -240,17 +240,13 @@ describe('notification preference backup round-trip (settings V4)', () => {
         },
       );
 
-      expect(scheduling).toHaveBeenCalledWith(
-        expect.objectContaining({
-          identifier: 'daily-plan-reminder:daily',
-          trigger: expect.objectContaining({ hour: 9, minute: 5 }),
-        }),
+      // Retired daily-plan and weekly-review reminders must never be scheduled
+      // on startup restore reconciliation, while preferences stay persisted.
+      expect(scheduling).not.toHaveBeenCalledWith(
+        expect.objectContaining({ identifier: 'daily-plan-reminder:daily' }),
       );
-      expect(scheduling).toHaveBeenCalledWith(
-        expect.objectContaining({
-          identifier: 'weekly-review-reminder:weekly',
-          trigger: expect.objectContaining({ weekday: 1, hour: 18, minute: 30 }),
-        }),
+      expect(scheduling).not.toHaveBeenCalledWith(
+        expect.objectContaining({ identifier: 'weekly-review-reminder:weekly' }),
       );
     } finally {
       await db.closeAsync();

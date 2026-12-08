@@ -97,7 +97,6 @@ describe('notification response dispatcher', () => {
       markComplete,
       snooze,
       ...todoHandlers,
-      openWeeklyReview: vi.fn(),
       openWorkout: vi.fn(),
     });
     await dispatchNotificationResponse(response(normalData, HABIT_REMINDER_MARK_COMPLETE_ACTION), {
@@ -105,7 +104,6 @@ describe('notification response dispatcher', () => {
       markComplete,
       snooze,
       ...todoHandlers,
-      openWeeklyReview: vi.fn(),
       openWorkout: vi.fn(),
     });
     await dispatchNotificationResponse(response(normalData, HABIT_REMINDER_SNOOZE_ACTION), {
@@ -113,7 +111,6 @@ describe('notification response dispatcher', () => {
       markComplete,
       snooze,
       ...todoHandlers,
-      openWeeklyReview: vi.fn(),
       openWorkout: vi.fn(),
     });
 
@@ -228,7 +225,6 @@ describe('todo reminder response classification', () => {
       openTodo,
       markDone,
       snoozeTodo,
-      openWeeklyReview: vi.fn(),
       openWorkout: vi.fn(),
     };
 
@@ -267,7 +263,6 @@ describe('todo reminder response classification', () => {
       openTodo,
       markDone,
       snoozeTodo,
-      openWeeklyReview: vi.fn(),
       openWorkout: vi.fn(),
     });
 
@@ -314,7 +309,6 @@ describe('workout-day reminder response classification', () => {
         openTodo: vi.fn(),
         markDone,
         snoozeTodo: vi.fn().mockResolvedValue(undefined),
-        openWeeklyReview: vi.fn(),
         openWorkout,
       },
     );
@@ -326,7 +320,7 @@ describe('workout-day reminder response classification', () => {
     expect(markDone).not.toHaveBeenCalled();
   });
 
-  it('leaves habit, todo, and weekly-review classifications unchanged', () => {
+  it('leaves habit and todo classifications unchanged and treats retired weekly-review payloads as unknown', () => {
     expect(classifyNotificationResponse(response(normalData))).toMatchObject({
       kind: 'habit-reminder',
       action: 'open',
@@ -338,8 +332,7 @@ describe('workout-day reminder response classification', () => {
     expect(
       classifyNotificationResponse(response({ kind: 'weekly-review-reminder' })),
     ).toMatchObject({
-      kind: 'weekly-review-reminder',
-      action: 'open',
+      kind: 'unknown',
     });
   });
 });

@@ -38,7 +38,7 @@ import {
   WEEKLY_REVIEW_REMINDER_STORAGE_KEY,
   normalizeRecoverableWeeklyReviewReminder,
   type RecoverableWeeklyReviewReminder,
-} from '@/features/weekly-review/weeklyReviewReminder.domain';
+} from '@/core/backup/legacyPlanningImport';
 import { sha256Hex } from '@/lib/checksum';
 import { BACKUP_SETTINGS_VERSION, type RecoverableSettingsV5 } from '@/core/backup/backup.types';
 
@@ -850,20 +850,9 @@ export async function applyPendingThemeApplication(
       // startup replays it, only schedule with permission already granted.
       const { getNotificationPermissionState } = await import('@/lib/notifications');
       if (options.fromImport || (await getNotificationPermissionState()) === 'granted') {
-        const [
-          { reconcileTodoReminders },
-          { syncDailyPlanReminder },
-          { syncWeeklyReviewReminder },
-        ] = await Promise.all([
-          import('@/core/notifications/todoReminderScheduler'),
-          import('@/core/notifications/dailyPlanReminderScheduler'),
-          import('@/core/notifications/weeklyReviewReminderScheduler'),
-        ]);
-        await Promise.allSettled([
-          reconcileTodoReminders(),
-          syncDailyPlanReminder(),
-          syncWeeklyReviewReminder(),
-        ]);
+        const { reconcileTodoReminders } =
+          await import('@/core/notifications/todoReminderScheduler');
+        await Promise.allSettled([reconcileTodoReminders()]);
       }
     }
     await setAppMetaText(db, appMetaKeys.backupPendingThemeApply, 'null');

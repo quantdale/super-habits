@@ -53,7 +53,7 @@ export function CaptureTypePicker({
 }) {
   const { tokens, resolvedTheme, sectionAccents } = useAppTheme();
   const { width } = useWindowDimensions();
-  const columns = width >= 480 ? 6 : 3;
+  const columns = width >= 480 ? 4 : 2;
 
   return (
     <View
@@ -151,7 +151,7 @@ function CaptureTypeTile({
   return (
     <View
       style={{
-        flexBasis: `${columns === 6 ? 15 : 30}%`,
+        flexBasis: `${columns === 4 ? 22 : 46}%`,
         flexGrow: 1,
         minWidth: 0,
         backgroundColor: visual.lipColor,

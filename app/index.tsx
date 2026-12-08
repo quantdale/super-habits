@@ -41,10 +41,7 @@ import { HabitsScreen } from '@/features/habits/HabitsScreen';
 import { PomodoroScreen } from '@/features/pomodoro/PomodoroScreen';
 import { WorkoutScreen } from '@/features/workout/WorkoutScreen';
 import { CaloriesScreen } from '@/features/calories/CaloriesScreen';
-import { HealthScreen } from '@/features/health/HealthScreen';
 import { SettingsScreen } from '@/features/settings/SettingsScreen';
-import { WeeklyReviewScreen } from '@/features/weekly-review/WeeklyReviewScreen';
-import { PlanningHubScreen } from '@/features/planning-hub/PlanningHubScreen';
 import { QuickCaptureOverlay } from '@/features/quick-capture/QuickCaptureOverlay';
 import { AchievementsScreen } from '@/features/gamification/AchievementsScreen';
 import { ShellRewardChips } from '@/features/gamification/ShellRewardChips';
@@ -126,17 +123,15 @@ const SECTION_SCREENS: Record<AppSection, React.ComponentType<{ isActive: boolea
   pomodoro: memo(PomodoroScreen),
   workout: memo(WorkoutScreen),
   calories: memo(CaloriesScreen),
-  health: memo(HealthScreen),
 };
 
 /**
  * Surface name shown by a section's recovery card. Derived from the rail labels
  * so a crash names EXACTLY the destination the user tapped (and cannot drift
- * from `NAV_ITEMS`); `health` has no rail destination but is still a valid
- * section for deep links, linked actions and command routing.
+ * from `NAV_ITEMS`).
  */
 function sectionSurfaceLabel(section: AppSection): string {
-  return NAV_ITEMS.find((item) => item.name === section)?.label ?? 'Health';
+  return NAV_ITEMS.find((item) => item.name === section)?.label ?? section;
 }
 
 /** Sections reachable only through the Health parent on the phone rail. */
@@ -440,11 +435,6 @@ export default function Index() {
     setActiveSection,
     isSettingsOpen,
     closeSettings,
-    isWeeklyReviewOpen,
-    closeWeeklyReview,
-    isPlanningHubOpen,
-    planningHubInitialView,
-    closePlanningHub,
     isQuickCaptureOpen,
     openQuickCapture,
     closeQuickCapture,
@@ -752,30 +742,6 @@ export default function Index() {
       </Modal>
 
       <Modal
-        visible={isWeeklyReviewOpen}
-        onClose={closeWeeklyReview}
-        title="Weekly Review"
-        scroll
-        modalLayout="drawer"
-      >
-        <SectionErrorBoundary label="Weekly Review" onDismiss={closeWeeklyReview}>
-          <WeeklyReviewScreen onClose={closeWeeklyReview} />
-        </SectionErrorBoundary>
-      </Modal>
-
-      <Modal
-        visible={isPlanningHubOpen}
-        onClose={closePlanningHub}
-        title="Plan"
-        scroll
-        modalLayout="drawer"
-      >
-        <SectionErrorBoundary label="Plan" onDismiss={closePlanningHub}>
-          <PlanningHubScreen initialView={planningHubInitialView} />
-        </SectionErrorBoundary>
-      </Modal>
-
-      <Modal
         visible={isQuickCaptureOpen}
         onClose={closeQuickCapture}
         title="Add"
@@ -790,11 +756,11 @@ export default function Index() {
       <Modal
         visible={isAchievementsOpen}
         onClose={closeAchievements}
-        title="Level & Achievements"
+        title="Level & Streak"
         scroll
         modalLayout="drawer"
       >
-        <SectionErrorBoundary label="Level & Achievements" onDismiss={closeAchievements}>
+        <SectionErrorBoundary label="Level & Streak" onDismiss={closeAchievements}>
           <AchievementsScreen />
         </SectionErrorBoundary>
       </Modal>

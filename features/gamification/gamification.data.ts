@@ -30,13 +30,10 @@ import {
 import type * as SQLite from 'expo-sqlite';
 import {
   actionSourceKey,
-  badgeStates,
-  buildDailyQuests,
   buildWeek,
   celebrationForBadge,
   computeActionReward,
   computeStreakSummary,
-  evaluateBadges,
   isDayComplete,
   legacyActionSourceKeys,
   levelFromXp,
@@ -537,32 +534,6 @@ async function loadRecordedMilestones(
   return snapshot?.milestones ?? (await readLedgerSnapshot(db)).milestones;
 }
 
-async function loadCompletedQuestIds(
-  db: Db,
-  dateKey: string,
-  snapshot?: LedgerSnapshot,
-): Promise<string[]> {
-  const known = snapshot?.questIdsByDate.get(dateKey);
-  if (known) return [...known];
-  const rows = await db.getAllAsync<{ quest_id: string }>(
-    `SELECT quest_id FROM gamification_quests WHERE date_key = ? ORDER BY quest_id ASC`,
-    [dateKey],
-  );
-  const questIds = rows.map((row) => row.quest_id);
-  snapshot?.questIdsByDate.set(dateKey, new Set(questIds));
-  return questIds;
-}
-
-async function loadBadgeIds(db: Db, snapshot?: LedgerSnapshot): Promise<string[]> {
-  if (snapshot?.unlockedBadgeIds) return [...snapshot.unlockedBadgeIds];
-  const rows = await db.getAllAsync<{ badge_id: string }>(
-    `SELECT badge_id FROM gamification_badges ORDER BY badge_id ASC`,
-  );
-  const badgeIds = rows.map((row) => row.badge_id);
-  if (snapshot) snapshot.unlockedBadgeIds = badgeIds;
-  return [...badgeIds];
-}
-
 /**
  * Lifetime counters every badge family reads from, plus the level progress they
  * imply. The level is returned in full so a snapshot can render it without
@@ -712,10 +683,8 @@ export async function readGamificationSnapshot(
   // the badge counters and today's XP together.
   const ledger = await readLedgerSnapshot(db);
   const streakDays = streakDaysFromSnapshot(ledger);
-  const [facts, completedQuestIds, badgeIds, dayCompletion] = await Promise.all([
+  const [facts, dayCompletion] = await Promise.all([
     loadDayFacts(db, todayKey, ledger),
-    loadCompletedQuestIds(db, todayKey, ledger),
-    loadBadgeIds(db, ledger),
     loadDayCompletion(db, todayKey, ledger),
   ]);
   const streak = computeStreakSummary(streakDays, todayKey);
@@ -727,9 +696,9 @@ export async function readGamificationSnapshot(
     xpToday: facts.xpEarned,
     level,
     streak,
-    freezes: freezeStateFromSnapshot(ledger),
-    quests: buildDailyQuests({ dateKey: todayKey, facts, completedQuestIds }),
-    badges: badgeStates(stats, badgeIds),
+    freezes: { earned: 0, used: 0, banked: 0 },
+    quests: [],
+    badges: [],
     todayFacts: facts,
     week: buildWeek(streakDays, todayKey),
     dayComplete: isDayComplete(dayCompletion),
@@ -981,33 +950,9 @@ async function computeAward(input: {
     if (!candidate) return null;
     entityId = candidate.entityId;
   }
-  const yesterday = shiftDateKey(requestedDateKey, -1);
-  // Backfilling the lookback only matters when a banked freeze could be spent
-  // on yesterday's gap. Without one, skip the multi-day scan so the screen's
-  // award commits while the user is still on it; housekeeping still backfills.
-  const mayNeedFreeze =
-    input.allowEarlierDate &&
-    !snapshot.activeDateKeys.has(yesterday) &&
-    !snapshot.frozenDateKeys.has(yesterday) &&
-    freezeStateFromSnapshot(snapshot).banked > 0;
-  let preparedFreezeDate: string | undefined;
-  if (mayNeedFreeze) {
-    const dateKey = await readUnpaidActionDateKey(
-      db,
-      input.kind,
-      entityId,
-      requestedDateKey,
-      input.allowEarlierDate,
-    );
-    if (!dateKey) return null;
-    // Backfill only before an award for today. A backdated screen report
-    // keeps its activity day, and reconciliation cannot claim this award.
-    if (dateKey === requestedDateKey) {
-      await reconcileEarlierActivity(db, requestedDateKey, snapshot);
-      preparedFreezeDate = dateKey;
-    }
+  if (input.kind === 'plan' || input.kind === 'review') {
+    return null;
   }
-
   const outcome = await withSQLiteTransaction(db, async (transactionDb) => {
     // Recheck inside the writer transaction: the reported action might have
     // been undone, deleted, or moved to another local day since it was read.
@@ -1021,13 +966,8 @@ async function computeAward(input: {
     if (!todayKey) return null;
     const sourceKey = actionSourceKey(input.kind, entityId, todayKey);
 
-    await releaseStaleFreezes(transactionDb, snapshot, todayKey);
-    if (todayKey === preparedFreezeDate) {
-      await spendStreakFreezes(transactionDb, todayKey, snapshot);
-    }
-    const [facts, completedQuestIds, milestones, dayCompletion] = await Promise.all([
+    const [facts, milestones, dayCompletion] = await Promise.all([
       loadDayFacts(transactionDb, todayKey, snapshot),
-      loadCompletedQuestIds(transactionDb, todayKey, snapshot),
       loadRecordedMilestones(transactionDb, snapshot),
       loadDayCompletion(transactionDb, todayKey, snapshot),
     ]);
@@ -1038,53 +978,21 @@ async function computeAward(input: {
       todayKey,
       xpBefore: snapshot.totalXp,
       facts,
-      quests: buildDailyQuests({ dateKey: todayKey, facts, completedQuestIds }),
+      quests: [],
       streakDays: streakDaysFromSnapshot(snapshot),
       recordedStreakMilestones: milestones.streak,
       recordedFreezeMilestones: milestones.freeze,
-      freezes: freezeStateFromSnapshot(snapshot),
+      freezes: { earned: 0, used: 0, banked: 0 },
       dayCompletion,
+      disableQuests: true,
+      disableFreezes: true,
     });
 
     await insertEvents(transactionDb, award);
-    const completedAt = nowIso();
-    for (const questId of award.completedQuestIds) {
-      await transactionDb.runAsync(
-        `INSERT OR IGNORE INTO gamification_quests (date_key, quest_id, completed_at)
-         VALUES (?, ?, ?)`,
-        [todayKey, questId, completedAt],
-      );
-    }
     absorbAward(snapshot, award, todayKey);
 
-    // Badge unlocks are written in THIS transaction (audit C §3.2). They used
-    // to land after commit, so a crash in between kept the award while losing
-    // the unlock row: the tier was re-earned silently on a later award and its
-    // celebration — the entire point of the layer — was skipped. They read the
-    // counters `absorbAward` just advanced plus the feature-table totals an
-    // award never writes, so the evaluation is identical to the post-commit
-    // one. `INSERT OR IGNORE` still keeps concurrent awards harmless.
-    const streak = computeStreakSummary(streakDaysFromSnapshot(snapshot), todayKey);
-    const { stats } = await loadBadgeStats(transactionDb, streak, snapshot);
-    const unlockedIds = await loadBadgeIds(transactionDb, snapshot);
-    const newBadges = evaluateBadges(stats, unlockedIds);
-    if (newBadges.length > 0) {
-      const unlockedAt = nowIso();
-      for (const badge of newBadges) {
-        await transactionDb.runAsync(
-          `INSERT OR IGNORE INTO gamification_badges (badge_id, family, tier, unlocked_at, date_key)
-           VALUES (?, ?, ?, ?, ?)`,
-          [badge.id, badge.family, badge.tier, unlockedAt, todayKey],
-        );
-      }
-      // Keep the pass memo truthful: the next award must not re-earn these.
-      snapshot.unlockedBadgeIds = [
-        ...(snapshot.unlockedBadgeIds ?? unlockedIds),
-        ...newBadges.map((badge) => badge.id),
-      ].sort();
-    }
     await setAppMetaText(transactionDb, appMetaKeys.backupDirty, '1');
-    return { award, newBadges };
+    return { award, newBadges: [] as BadgeUnlock[] };
   });
 
   if (!outcome) return null;
@@ -1143,7 +1051,7 @@ type ActivityCandidate = { kind: ActionKind; entityId: string };
 async function loadActivityCandidates(db: Db, todayKey: string): Promise<ActivityCandidate[]> {
   const { startUtcIso, endUtcExclusiveIso } = getUtcIsoRangeForLocalDateKeys(todayKey, todayKey);
   const restoredAt = await getAppMetaText(db, appMetaKeys.rewardRestoreAt);
-  const [habits, todos, focus, workouts, nutrition, plans, reviews] = await Promise.all([
+  const [habits, todos, focus, workouts, nutrition] = await Promise.all([
     // `habit_id`, not the completion row id: the reward key must match what a
     // screen passes (`habitId`), or reconcile would pay the same check-in twice.
     db.getAllAsync<{ id: string }>(
@@ -1208,28 +1116,6 @@ async function loadActivityCandidates(db: Db, todayKey: string): Promise<Activit
           ) LIMIT 1`,
       [todayKey, restoredAt, restoredAt],
     ),
-    db.getAllAsync<{ id: string }>(
-      `SELECT p.id FROM daily_plans p
-        WHERE p.deleted_at IS NULL AND p.date_key = ? AND p.status IN ('committed', 'completed')
-          AND (? IS NULL OR p.updated_at > ?)
-          AND NOT EXISTS (
-            SELECT 1 FROM gamification_events e
-             WHERE e.event_kind = 'plan' AND e.source_key = p.id
-          ) LIMIT ?`,
-      [todayKey, restoredAt, restoredAt, RECONCILE_AWARD_LIMIT],
-    ),
-    db.getAllAsync<{ id: string }>(
-      `SELECT r.id FROM weekly_reviews r
-        WHERE r.status = 'completed' AND r.deleted_at IS NULL
-          AND r.completed_at >= ? AND r.completed_at < ?
-          AND (? IS NULL OR r.completed_at > ?)
-          AND NOT EXISTS (
-            SELECT 1 FROM gamification_events e
-             WHERE e.event_kind = 'review' AND e.source_key = r.id
-          )
-        ORDER BY r.completed_at ASC, r.id ASC LIMIT ?`,
-      [startUtcIso, endUtcExclusiveIso, restoredAt, restoredAt, RECONCILE_AWARD_LIMIT],
-    ),
   ]);
 
   return [
@@ -1238,8 +1124,6 @@ async function loadActivityCandidates(db: Db, todayKey: string): Promise<Activit
     ...focus.map((row) => ({ kind: 'focus' as const, entityId: row.id })),
     ...workouts.map((row) => ({ kind: 'workout' as const, entityId: row.id })),
     ...(nutrition ? [{ kind: 'nutrition' as const, entityId: todayKey }] : []),
-    ...plans.map((row) => ({ kind: 'plan' as const, entityId: row.id })),
-    ...reviews.map((row) => ({ kind: 'review' as const, entityId: row.id })),
   ];
 }
 
@@ -1333,18 +1217,6 @@ export async function ensureStreakFreeze(
   );
 }
 
-async function reconcileEarlierActivity(db: Db, todayKey: string, snapshot: LedgerSnapshot) {
-  for (let offset = GAMIFICATION_RECONCILE_LOOKBACK_DAYS - 1; offset > 0; offset -= 1) {
-    await reconcileDayAwards(db, shiftDateKey(todayKey, -offset), snapshot);
-  }
-}
-
-/**
- * One housekeeping pass in the only order that cannot misclassify a real
- * action as a missed day: award unrewarded feature activity across the bounded
- * lookback (oldest first), freeze any remaining missed days, then award today's
- * actions using the protected streak. All three steps share one ledger read.
- */
 export async function runGamificationHousekeeping(
   options: GamificationReadOptions = {},
 ): Promise<void> {
@@ -1364,8 +1236,6 @@ export async function runGamificationHousekeeping(
       await yieldToForeground();
       await reconcileDayAwards(db, shiftDateKey(todayKey, -offset), ledger, yieldToForeground);
     }
-    await yieldToForeground();
-    await ensureStreakFreezeInternal(db, todayKey, ledger);
     await yieldToForeground();
     await reconcileDayAwards(db, todayKey, ledger, yieldToForeground);
   });

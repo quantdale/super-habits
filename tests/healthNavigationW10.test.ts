@@ -35,18 +35,17 @@ describe('W10 D3 navigation decision', () => {
     expect(labels!.has('health')).toBe(false);
   });
 
-  it('health remains a valid AppSection', () => {
+  it('health is retired from AppSection in favor of the six core tabs', () => {
     const source = read('core/providers/navigationContext.ts');
     const sectionType = /export type AppSection =([\s\S]*?);/.exec(source);
     expect(sectionType).not.toBeNull();
-    expect(sectionType![1]).toContain("'health'");
+    expect(sectionType![1]).not.toContain("'health'");
   });
 
-  it('the Health surface still renders for its section', () => {
+  it('the retired Health surface is removed from app/index.tsx', () => {
     const source = read('app/index.tsx');
-    // SECTION_SCREENS maps every AppSection, including health, to its screen.
-    expect(source).toMatch(/health:\s*memo\(HealthScreen\)/);
-    expect(source).toContain("import { HealthScreen } from '@/features/health/HealthScreen'");
+    expect(source).not.toMatch(/health:\s*memo\(HealthScreen\)/);
+    expect(source).not.toContain("import { HealthScreen } from '@/features/health/HealthScreen'");
   });
 
   it('no rail group label or parent indirection remains in the shell', () => {

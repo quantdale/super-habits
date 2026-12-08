@@ -1,0 +1,94 @@
+import { useState } from 'react';
+import { Linking, Platform, View } from 'react-native';
+import Constants from 'expo-constants';
+import { useAppTheme } from '@/core/providers/themeContext';
+import { Button } from '@/core/ui/Button';
+import { ScreenSection } from '@/core/ui/ScreenSection';
+import { Text } from '@/core/ui/Text';
+import { SettingsGroup, SettingsRow, SettingsSectionHeading } from './SettingsSharedUi';
+
+/**
+ * Settings → About & Diagnostics.
+ * Reports app version, local-only privacy posture (explicitly no telemetry),
+ * privacy link, and a copyable local diagnostics summary.
+ */
+export function SettingsAboutSection() {
+  const { tokens } = useAppTheme();
+  const [copied, setCopied] = useState(false);
+  const appVersion = Constants.expoConfig?.version ?? '1.0.0';
+
+  const handleCopyDiagnostics = async () => {
+    const summary = [
+      `SuperHabits v${appVersion}`,
+      `Platform: ${Platform.OS}`,
+      'Storage: Local-only SQLite (on-device)',
+      'Telemetry: Disabled (no analytics or crash telemetry)',
+    ].join('\n');
+    try {
+      if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
+        await navigator.clipboard.writeText(summary);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2500);
+      }
+    } catch {
+      // Clipboard may be unavailable in restricted contexts; fail quietly.
+    }
+  };
+
+  const handleOpenPrivacy = () => {
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      window.open('/privacy.html', '_blank', 'noopener,noreferrer');
+      return;
+    }
+    void Linking.openURL('/privacy.html').catch(() => undefined);
+  };
+
+  return (
+    <ScreenSection className="mb-0">
+      <SettingsSectionHeading
+        eyebrow="About & Diagnostics"
+        title="App info and privacy"
+        accentColor={tokens.textMuted}
+      />
+      <SettingsGroup>
+        <SettingsRow
+          first
+          label="Version"
+          value={`SuperHabits ${appVersion}`}
+          statusLabel="Local-first"
+          statusTone="accent"
+          accentColor={tokens.textMuted}
+        />
+        <SettingsRow
+          label="Privacy & telemetry"
+          value="All data stays on this device. No analytics, tracking, or telemetry is collected."
+          statusLabel="No telemetry"
+          statusTone="neutral"
+          accentColor={tokens.textMuted}
+          last
+        />
+        <View className="mt-3 flex-row flex-wrap gap-2">
+          <Button
+            label="Privacy policy"
+            variant="secondary"
+            size="sm"
+            onPress={handleOpenPrivacy}
+          />
+          {Platform.OS === 'web' ? (
+            <Button
+              label={copied ? 'Diagnostics copied' : 'Copy diagnostics'}
+              variant="ghost"
+              size="sm"
+              onPress={() => void handleCopyDiagnostics()}
+            />
+          ) : null}
+        </View>
+        {copied ? (
+          <Text variant="caption" tone="muted" className="mt-2">
+            Diagnostics summary copied to clipboard.
+          </Text>
+        ) : null}
+      </SettingsGroup>
+    </ScreenSection>
+  );
+}

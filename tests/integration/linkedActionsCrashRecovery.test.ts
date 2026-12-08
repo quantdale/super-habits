@@ -161,9 +161,13 @@ describe('crash between habit threshold crossing and dispatch (in-app habit path
     ]);
 
     const crash = await crashPostCommitDispatch(engineModule);
-    await expect(habits.incrementHabit(sourceHabitId)).rejects.toThrow(
-      'SIMULATED_CRASH_AFTER_SOURCE_COMMIT',
-    );
+    // RA-HAB-02: post-commit linked-action dispatch errors are decoupled from
+    // the already-committed habit check-in and surfaced as linkedActionsError.
+    await expect(habits.incrementHabit(sourceHabitId)).resolves.toMatchObject({
+      count: 1,
+      linkedActions: { matchedRuleCount: 0, notices: [] },
+      linkedActionsError: expect.any(String),
+    });
     crash.mockRestore();
 
     // The crossing increment committed; only its dispatch crashed after commit.

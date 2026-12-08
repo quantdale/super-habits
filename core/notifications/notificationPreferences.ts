@@ -6,7 +6,7 @@ import {
   decodeWeeklyReviewReminderPreference,
   encodeWeeklyReviewReminderPreference,
   type WeeklyReviewReminderPreference,
-} from '@/features/weekly-review/weeklyReviewReminder.domain';
+} from '@/core/backup/legacyPlanningImport';
 
 /**
  * Local notification preferences for reminders beyond habits. Stored in

@@ -164,15 +164,13 @@ describe('implicit-day commands across local midnight', () => {
     }
   });
 
-  it('refuses stale calorie and daily-plan reviews instead of writing to the next day', async () => {
+  it('refuses stale calorie reviews instead of writing to the next day and rejects retired daily plans', async () => {
     const db = await freshDatabase();
     try {
       const review = await import('@/features/command/command.review');
       const executor = await import('@/features/command/command.executor');
-      const todos = await import('@/features/todos/todos.data');
 
       freezeAt(BEFORE_MIDNIGHT);
-      const todoId = await todos.addTodo({ title: 'Buy groceries' });
 
       const calorie = await review.prepareCommandReview(calorieDraft());
       expect(calorie.status).toBe('ready');
@@ -182,32 +180,20 @@ describe('implicit-day commands across local midnight', () => {
       });
 
       const plan = await review.prepareCommandReview(dailyPlanDraft());
-      expect(plan.status).toBe('ready');
-      expect(plan.preview.rows).toContainEqual({ label: 'Plan date', value: REVIEWED_DATE_KEY });
+      expect(plan.status).toBe('unsupported');
 
       vi.setSystemTime(AFTER_MIDNIGHT);
       const staleCalorie = await review.prepareCommandReview(calorie.draft);
-      const stalePlan = await review.prepareCommandReview(plan.draft);
       expect(staleCalorie.status).toBe('needs_input');
-      expect(stalePlan.status).toBe('needs_input');
       if (staleCalorie.draft.kind !== 'log_calorie_entry') {
         throw new Error('expected a calorie draft');
       }
-      if (stalePlan.draft.kind !== 'add_todo_to_daily_plan') {
-        throw new Error('expected a daily-plan draft');
-      }
       expect(staleCalorie.draft.fields.consumedOn).toBeNull();
-      expect(stalePlan.draft.fields.dateKey).toBeNull();
 
       const bypassCalorie = await executor.executeDraftAction(calorie.draft, {
         executionToken: calorie.executionToken,
       });
-      const bypassPlan = await executor.executeDraftAction(plan.draft, {
-        executionToken: plan.executionToken,
-        resolvedEntityId: plan.resolvedEntityId,
-      });
       expect(bypassCalorie).toMatchObject({ outcome: 'validation_error' });
-      expect(bypassPlan).toMatchObject({ outcome: 'validation_error' });
 
       expect(
         await db.getAllAsync<{ consumed_on: string }>(
@@ -221,22 +207,15 @@ describe('implicit-day commands across local midnight', () => {
 
       // Re-reviewing on the new day previews — and commits — the new day.
       const freshCalorie = await review.prepareCommandReview(staleCalorie.draft);
-      const freshPlan = await review.prepareCommandReview(stalePlan.draft);
       expect(freshCalorie.preview.rows).toContainEqual({
         label: 'Consumed on',
         value: NEXT_DATE_KEY,
       });
-      expect(freshPlan.preview.rows).toContainEqual({ label: 'Plan date', value: NEXT_DATE_KEY });
 
       const calorieResult = await executor.executeDraftAction(freshCalorie.draft, {
         executionToken: freshCalorie.executionToken,
       });
-      const planResult = await executor.executeDraftAction(freshPlan.draft, {
-        executionToken: freshPlan.executionToken,
-        resolvedEntityId: freshPlan.resolvedEntityId,
-      });
       expect(calorieResult).toMatchObject({ outcome: 'success', kind: 'log_calorie_entry' });
-      expect(planResult).toMatchObject({ outcome: 'success', kind: 'add_todo_to_daily_plan' });
 
       expect(
         await db.getAllAsync<{ consumed_on: string }>(
@@ -244,11 +223,6 @@ describe('implicit-day commands across local midnight', () => {
           ['eggs'],
         ),
       ).toEqual([{ consumed_on: NEXT_DATE_KEY }]);
-      expect(
-        await db.getAllAsync<{ date_key: string; top_todo_ids: string }>(
-          'SELECT date_key, top_todo_ids FROM daily_plans WHERE deleted_at IS NULL',
-        ),
-      ).toEqual([{ date_key: NEXT_DATE_KEY, top_todo_ids: JSON.stringify([todoId]) }]);
     } finally {
       vi.useRealTimers();
       await close(db);

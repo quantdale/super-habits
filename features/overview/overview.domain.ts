@@ -3,18 +3,14 @@
  * No DB, no React, no side effects — fully unit-testable.
  */
 
-import type { DailyPlan, HabitLifecycleStatus } from '@/core/db/types';
-import { parseTopTodoIds } from '@/features/daily-plan/dailyPlan.domain';
+import type { HabitLifecycleStatus } from '@/core/db/types';
 import {
   getHabitTargetForDate,
   habitCreationDateKey,
   isHabitActionableOn,
 } from '@/features/habits/habits.domain';
-import { ACTIVE_PROJECT_STATUSES } from '@/features/projects/projects.domain';
-import { ACTIVE_GOAL_STATUSES } from '@/features/goals/goals.domain';
-import type { Goal } from '@/features/goals/goals.types';
-import type { Project } from '@/features/projects/projects.types';
 import type { Todo } from '@/features/todos/types';
+import { dedupeActiveDailyRecurringTodos } from '@/features/todos/todos.domain';
 import { caloriesTotal } from '@/features/calories/calories.domain';
 import { timestampToLocalDateKey } from '@/lib/time';
 
@@ -23,27 +19,23 @@ import { timestampToLocalDateKey } from '@/lib/time';
 // ---------------------------------------------------------------------------
 
 export const OVERVIEW_CARD_IDS = [
-  'plan',
-  'progress',
   'todos',
   'habits',
   'focus',
   'workout',
   'calories',
-  'projects',
-  'goals',
+  'progress',
 ] as const;
 
 export type OverviewCardId = (typeof OVERVIEW_CARD_IDS)[number];
 
 export const DEFAULT_CARD_LAYOUT: OverviewCardId[] = [
-  'plan',
-  'progress',
   'todos',
   'habits',
   'focus',
   'workout',
   'calories',
+  'progress',
 ];
 
 // ---------------------------------------------------------------------------
@@ -165,7 +157,7 @@ export type TodosSummary = {
 };
 
 export function shapeTodosSummary(todos: readonly Todo[], todayKey: string): TodosSummary {
-  const pending = todos.filter((t) => t.completed === 0);
+  const pending = dedupeActiveDailyRecurringTodos(todos.filter((t) => t.completed === 0));
   const overdue = pending.filter((t) => t.due_date !== null && t.due_date < todayKey);
   const dueToday = pending.filter((t) => t.due_date === todayKey);
   const rest = pending.filter((t) => t.due_date === null || t.due_date > todayKey);
@@ -181,39 +173,6 @@ export function shapeTodosSummary(todos: readonly Todo[], todayKey: string): Tod
     pendingCount: pending.length,
     completedTodayCount,
     preview: [...overdue, ...dueToday, ...rest].slice(0, 4),
-  };
-}
-
-export type PlanProgressSummary = {
-  hasPlan: boolean;
-  status: DailyPlan['status'] | null;
-  intention: string | null;
-  totalPriorities: number;
-  completedPriorities: number;
-};
-
-export function shapePlanProgressSummary(
-  plan: DailyPlan | null,
-  todos: readonly Todo[],
-): PlanProgressSummary {
-  if (!plan) {
-    return {
-      hasPlan: false,
-      status: null,
-      intention: null,
-      totalPriorities: 0,
-      completedPriorities: 0,
-    };
-  }
-  const ids = parseTopTodoIds(plan.top_todo_ids);
-  const byId = new Map(todos.map((t) => [t.id, t]));
-  const picked = ids.map((id) => byId.get(id)).filter((t): t is Todo => t !== undefined);
-  return {
-    hasPlan: true,
-    status: plan.status,
-    intention: plan.intention || null,
-    totalPriorities: picked.length,
-    completedPriorities: picked.filter((t) => t.completed === 1).length,
   };
 }
 
@@ -402,44 +361,6 @@ export function shapeCaloriesSummary(
   };
 }
 
-export type ProjectsSummary = {
-  activeCount: number;
-  preview: { id: string; name: string; color: string }[];
-};
-
-export function shapeProjectsSummary(projects: readonly Project[]): ProjectsSummary {
-  // Live-portfolio contract (ACTIVE_PROJECT_STATUSES): paused projects are
-  // still live work, matching countActiveProjects, progress rollups, and the
-  // Planning Hub briefing. Only completed/archived are retired.
-  const active = projects.filter((p) => ACTIVE_PROJECT_STATUSES.includes(p.status));
-  return {
-    activeCount: active.length,
-    preview: active.slice(0, 3).map((p) => ({ id: p.id, name: p.name, color: p.color })),
-  };
-}
-
-export type GoalsSummary = {
-  activeCount: number;
-  averageProgress: number;
-  preview: { id: string; title: string; progressPercent: number }[];
-};
-
-export function shapeGoalsSummary(goals: readonly Goal[]): GoalsSummary {
-  // Live-portfolio contract (ACTIVE_GOAL_STATUSES): paused goals still count
-  // toward the dashboard average, matching countActiveGoals and progress.
-  const active = goals.filter((g) => ACTIVE_GOAL_STATUSES.includes(g.status));
-  return {
-    activeCount: active.length,
-    averageProgress:
-      active.length === 0
-        ? 0
-        : Math.round(active.reduce((sum, g) => sum + g.progress_percent, 0) / active.length),
-    preview: active
-      .slice(0, 3)
-      .map((g) => ({ id: g.id, title: g.title, progressPercent: g.progress_percent })),
-  };
-}
-
 // ---------------------------------------------------------------------------
 // Zero-data (first-run) gate
 // ---------------------------------------------------------------------------
@@ -451,9 +372,6 @@ export type DashboardDataPresence = {
   habitsTotal: number;
   /** Any saved workout routine (deleted routines excluded). */
   routinesTotal: number;
-  projectsActive: number;
-  goalsActive: number;
-  hasPlan: boolean;
   /** Focus sessions with a start inside the 7-day dashboard window. */
   focusSessionsInWindow: number;
   /** Workout logs with a finish inside the 7-day dashboard window. */
@@ -463,40 +381,19 @@ export type DashboardDataPresence = {
   /** Any calorie history inside the same 7-day window. */
   calorieHistoryInWindow: boolean;
   workoutTodayState?: WorkoutTodayState;
-  momentumActiveDays: number;
 };
 
-/**
- * True when this device holds ANY tracked work — the gate for the dashboard's
- * zero-data panel and the first-run onboarding card (F9).
- *
- * The defect this replaces counted only TODAY's *pending/due* obligations,
- * focus minutes in the window, workouts in the window, and calories logged
- * today. So a returning user whose work was already done — every todo
- * completed (yesterday's or earlier), a paused habit with no completion today,
- * a saved routine, a plan already finished — fell through to the first-run
- * panel and the getting-started card, whose copy contradicts the very cards
- * above them (the To-Do card reports "All clear" for a tracked list that is
- * simply done).
- *
- * Every clause here is a fact the dashboard already read, so the gate needs no
- * extra query: completed work is a tracked dataset exactly like pending work.
- */
 export function hasTrackedDashboardData(presence: DashboardDataPresence): boolean {
   return (
     presence.todosTotal > 0 ||
     presence.habitsTotal > 0 ||
     presence.routinesTotal > 0 ||
-    presence.projectsActive > 0 ||
-    presence.goalsActive > 0 ||
-    presence.hasPlan ||
     presence.focusSessionsInWindow > 0 ||
     presence.workoutsInWindow > 0 ||
     presence.caloriesToday > 0 ||
     presence.calorieHistoryInWindow ||
     presence.workoutTodayState === 'planned' ||
-    presence.workoutTodayState === 'resumable' ||
-    presence.momentumActiveDays > 0
+    presence.workoutTodayState === 'resumable'
   );
 }
 
@@ -506,32 +403,26 @@ export function hasTrackedDashboardData(presence: DashboardDataPresence): boolea
 
 export type EmptyStateCta = {
   label: string;
-  destination:
-    | { kind: 'section'; section: 'todos' | 'habits' | 'pomodoro' | 'workout' | 'calories' }
-    | { kind: 'planning'; view: 'today' | 'projects' | 'goals' };
+  destination: {
+    kind: 'section';
+    section: 'todos' | 'habits' | 'pomodoro' | 'workout' | 'calories';
+  };
 };
 
 /** Minimal per-module signals the empty-state chain needs. */
 type EmptyStateSummaries = {
-  plan: Pick<PlanProgressSummary, 'hasPlan'>;
   todos: Pick<TodosSummary, 'pendingCount'>;
   habits: Pick<HabitsSummary, 'scheduledToday'>;
   focus: Pick<FocusWeekSummary, 'sessionCount'>;
   workout: Pick<WorkoutSummary, 'sessionsThisWeek'>;
   calories: Pick<CaloriesSummary, 'consumed'>;
-  projects: Pick<ProjectsSummary, 'activeCount'>;
-  goals: Pick<GoalsSummary, 'activeCount'>;
 };
 
 /**
- * Ordered candidate list for the zero-data panel, in card order (plan → todos
- * → habits → focus → workout → calories → projects → goals).
+ * Ordered candidate list for the zero-data panel, in card order
+ * (todos → habits → focus → workout → calories).
  */
 const EMPTY_STATE_CHAIN: { when: (s: EmptyStateSummaries) => boolean; cta: EmptyStateCta }[] = [
-  {
-    when: (s) => s.plan.hasPlan,
-    cta: { label: 'Review your plan', destination: { kind: 'planning', view: 'today' } },
-  },
   {
     when: (s) => s.todos.pendingCount > 0,
     cta: { label: 'Finish your tasks', destination: { kind: 'section', section: 'todos' } },
@@ -551,14 +442,6 @@ const EMPTY_STATE_CHAIN: { when: (s: EmptyStateSummaries) => boolean; cta: Empty
   {
     when: (s) => s.calories.consumed > 0,
     cta: { label: 'Log a meal', destination: { kind: 'section', section: 'calories' } },
-  },
-  {
-    when: (s) => s.projects.activeCount > 0,
-    cta: { label: 'Open your projects', destination: { kind: 'planning', view: 'projects' } },
-  },
-  {
-    when: (s) => s.goals.activeCount > 0,
-    cta: { label: 'Review your goals', destination: { kind: 'planning', view: 'goals' } },
   },
 ];
 
