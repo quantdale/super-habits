@@ -833,4 +833,53 @@ describe('M4 BYOM AI profiles, credentials & transport', () => {
     expect(mergedToolBody!.messages[3]?.content).toContain('get_today_summary');
     expect(mergedToolBody!.messages[3]?.content).toContain('get_focus_stats');
   });
+
+  it('rejects malformed native tool_calls and malformed completion message shapes with invalid_response', async () => {
+    const profile = {
+      baseUrl: 'https://mock.provider.example/v1',
+      modelId: 'mock-model',
+      supportsTools: true,
+    };
+    const badPayloads = [
+      { choices: [{ message: { content: null, tool_calls: [{}] } }] },
+      { choices: [{ message: { content: null, tool_calls: [null] } }] },
+      {
+        choices: [
+          {
+            message: {
+              content: null,
+              tool_calls: [
+                {
+                  id: 'call_obj_args',
+                  type: 'function',
+                  function: { name: 'create_todo', arguments: { title: 'not-a-string' } },
+                },
+              ],
+            },
+          },
+        ],
+      },
+      { choices: [{ message: { content: null, tool_calls: 'not-an-array' } }] },
+      { choices: [{ message: 'not-an-object' }] },
+    ];
+
+    for (const payload of badPayloads) {
+      const res = await requestChatCompletion({
+        profile,
+        apiKey: 'sk-malformed-toolcalls-12345',
+        messages: [{ role: 'user', content: 'Hello' }],
+        tools: [],
+        allowRetry: false,
+        fetchImpl: async () =>
+          new Response(JSON.stringify(payload), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+      });
+      expect(res.ok).toBe(false);
+      if (!res.ok) {
+        expect(res.kind).toBe('invalid_response');
+      }
+    }
+  });
 });

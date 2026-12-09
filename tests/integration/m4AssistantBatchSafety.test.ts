@@ -3651,7 +3651,7 @@ describe('M4 Phase 4A AI Assistant execution-safety invariants (real SQLite)', (
         kind: 'edit_todo',
         title: 'Rename expense report',
         summary: 'Rename task',
-        payload: { todoId: todo1Id, title: 'File Q4 expense report', priority: 'high' },
+        payload: { todoId: todo1Id, title: 'File Q4 expense report', priority: 'urgent' },
       };
       editItem.expectedStateHash = await computeTargetStateHash(editItem);
 
@@ -3684,7 +3684,7 @@ describe('M4 Phase 4A AI Assistant execution-safety invariants (real SQLite)', (
       expect(editAttempt2.status).toBe('completed');
       const editedRow = (await listTodos()).find((t) => t.id === todo1Id);
       expect(editedRow?.title).toBe('File Q4 expense report');
-      expect(editedRow?.priority).toBe('high');
+      expect(editedRow?.priority).toBe('urgent');
 
       // C) create_todo commits then post-insert readTodoRow fails; external user edit before retry MUST reject as stale
       let failCreateRead = true;

@@ -554,27 +554,97 @@ export async function requestChatCompletion(input: {
       return classifyHttpError(fetched.status, fetched.text, input.apiKey);
     }
     try {
-      const parsed = JSON.parse(fetched.text) as {
-        choices?: {
-          finish_reason?: string | null;
-          message?: {
-            content?: string | null;
-            tool_calls?: OpenAiToolCall[];
-          };
-        }[];
-      };
-      const choice = parsed.choices?.[0];
-      if (!choice?.message) {
+      const parsed: unknown = JSON.parse(fetched.text);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return {
+          ok: false,
+          kind: 'invalid_response',
+          message: 'Provider returned a malformed completion response.',
+        };
+      }
+      const choices = (parsed as { choices?: unknown }).choices;
+      if (!Array.isArray(choices) || choices.length === 0) {
         return {
           ok: false,
           kind: 'invalid_response',
           message: 'Provider returned an empty completion response.',
         };
       }
-      const content = typeof choice.message.content === 'string' ? choice.message.content : '';
-      const rawCalls: OpenAiToolCall[] = Array.isArray(choice.message.tool_calls)
-        ? choice.message.tool_calls.slice(0, AI_MAX_TOOL_CALLS)
-        : [];
+      const firstChoice: unknown = choices[0];
+      if (!firstChoice || typeof firstChoice !== 'object' || Array.isArray(firstChoice)) {
+        return {
+          ok: false,
+          kind: 'invalid_response',
+          message: 'Provider returned a malformed completion choice.',
+        };
+      }
+      const choiceObj = firstChoice as { finish_reason?: unknown; message?: unknown };
+      if (
+        !choiceObj.message ||
+        typeof choiceObj.message !== 'object' ||
+        Array.isArray(choiceObj.message)
+      ) {
+        return {
+          ok: false,
+          kind: 'invalid_response',
+          message: 'Provider returned an empty completion response.',
+        };
+      }
+      const messageObj = choiceObj.message as { content?: unknown; tool_calls?: unknown };
+      const content = typeof messageObj.content === 'string' ? messageObj.content : '';
+      const rawCalls: OpenAiToolCall[] = [];
+      if (messageObj.tool_calls !== undefined && messageObj.tool_calls !== null) {
+        if (!Array.isArray(messageObj.tool_calls)) {
+          return {
+            ok: false,
+            kind: 'invalid_response',
+            message: 'Provider returned malformed tool_calls in /chat/completions.',
+          };
+        }
+        for (const rawCall of messageObj.tool_calls) {
+          if (!rawCall || typeof rawCall !== 'object' || Array.isArray(rawCall)) {
+            return {
+              ok: false,
+              kind: 'invalid_response',
+              message: 'Provider returned a malformed tool call in /chat/completions.',
+            };
+          }
+          const callObj = rawCall as { id?: unknown; type?: unknown; function?: unknown };
+          const fnObj =
+            callObj.function &&
+            typeof callObj.function === 'object' &&
+            !Array.isArray(callObj.function)
+              ? (callObj.function as { name?: unknown; arguments?: unknown })
+              : null;
+          if (
+            typeof callObj.id !== 'string' ||
+            !callObj.id.trim() ||
+            (callObj.type !== undefined && callObj.type !== 'function') ||
+            !fnObj ||
+            typeof fnObj.name !== 'string' ||
+            !fnObj.name.trim() ||
+            typeof fnObj.arguments !== 'string'
+          ) {
+            return {
+              ok: false,
+              kind: 'invalid_response',
+              message: 'Provider returned a malformed tool call in /chat/completions.',
+            };
+          }
+          if (rawCalls.length < AI_MAX_TOOL_CALLS) {
+            rawCalls.push({
+              id: callObj.id.trim(),
+              type: 'function',
+              function: {
+                name: fnObj.name.trim(),
+                arguments: fnObj.arguments,
+              },
+            });
+          }
+        }
+      }
+      const finishReason =
+        typeof choiceObj.finish_reason === 'string' ? choiceObj.finish_reason : null;
       if (!useTools && rawCalls.length === 0 && input.tools.length > 0) {
         const fallback = parseStructuredIntentFallback(content);
         if (fallback) {
@@ -583,7 +653,7 @@ export async function requestChatCompletion(input: {
             content: fallback.content,
             toolCalls: fallback.toolCalls,
             usedStructuredFallback: true,
-            finishReason: choice.finish_reason ?? null,
+            finishReason,
           };
         }
       }
@@ -592,7 +662,7 @@ export async function requestChatCompletion(input: {
         content,
         toolCalls: rawCalls,
         usedStructuredFallback: !useTools,
-        finishReason: choice.finish_reason ?? null,
+        finishReason,
       };
     } catch {
       return {

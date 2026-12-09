@@ -1339,4 +1339,181 @@ describe('M4 Assistant runtime, batch safety, prompt injection & optional conver
       await db.closeAsync();
     }
   });
+
+  it('persists earlier Undo card cleanly when a follow-up completion returns malformed native tool_calls ([{}])', async () => {
+    const db = await freshDatabase();
+    const { clearApiKey, upsertAiProfile } = await import('@/features/assistant/aiProfiles');
+    const { createConversation, getConversationMessages } =
+      await import('@/features/assistant/assistantHistory.data');
+    const { runAssistantTurn } = await import('@/features/assistant/assistantRuntime');
+    const { executeAssistantUndo } = await import('@/features/assistant/batchExecutor');
+    const { listTodos } = await import('@/features/todos/todos.data');
+
+    const profRes = await upsertAiProfile({
+      name: 'Malformed Follow-up Mock',
+      baseUrl,
+      modelId: 'mock-gpt-4o-mini',
+      apiKey: 'sk-malformed-followup-12345',
+      allowLoopbackForTest: true,
+    });
+    expect(profRes.ok).toBe(true);
+    if (!profRes.ok) return;
+
+    const conv = await createConversation('Malformed follow-up recovery');
+    let callNum = 0;
+    const malformedFollowUpFetch: typeof fetch = async () => {
+      callNum += 1;
+      if (callNum === 1) {
+        return new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content: null,
+                  tool_calls: [
+                    {
+                      id: 'call_todo_valid_1',
+                      type: 'function',
+                      function: {
+                        name: 'create_todo',
+                        arguments: JSON.stringify({ title: 'Recoverable task' }),
+                      },
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      // Follow-up returns valid JSON with malformed tool_calls: [{}]
+      return new Response(
+        JSON.stringify({
+          choices: [{ message: { content: null, tool_calls: [{}] } }],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    };
+
+    try {
+      const result = await runAssistantTurn({
+        conversationId: conv.id,
+        userText: 'Add Recoverable task',
+        profile: profRes.profile,
+        fetchImpl: malformedFollowUpFetch,
+        allowLoopbackForTest: true,
+      });
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.error.kind).toBe('invalid_response');
+        expect(result.assistantMessage).toBeDefined();
+        expect(result.cards).toHaveLength(1);
+        expect(result.cards?.[0]?.type).toBe('success_undo');
+      }
+
+      const persisted = await getConversationMessages(conv.id);
+      expect(persisted).toHaveLength(2);
+      expect(persisted[1]?.cards_json).toContain('success_undo');
+      expect((await listTodos()).some((t) => t.title === 'Recoverable task')).toBe(true);
+
+      if (!result.ok && result.cards?.[0]?.type === 'success_undo' && result.cards[0].undo) {
+        const undoRes = await executeAssistantUndo(result.cards[0].undo);
+        expect(undoRes.ok).toBe(true);
+      }
+      expect((await listTodos()).some((t) => t.title === 'Recoverable task')).toBe(false);
+    } finally {
+      clearApiKey(profRes.profile.id);
+      await db.closeAsync();
+    }
+  });
+
+  it('rejects unsupported Focus durations and invalid mutation arguments before preview and on confirmation without silent substitution', async () => {
+    const db = await freshDatabase();
+    try {
+      const { buildProposedActionItemsForToolCall, dispatchAllowlistedTool } =
+        await import('@/features/assistant/toolRegistry');
+      const { createExecutionToken, executeConfirmedBatch } =
+        await import('@/features/assistant/batchExecutor');
+
+      // 1. Focus duration outside 1..180 rejected before preview (single + batched)
+      const focusPreview240 = await dispatchAllowlistedTool(
+        'propose_start_focus_session',
+        { durationMinutes: 240 },
+        {},
+      );
+      expect(focusPreview240.cards).toHaveLength(0);
+      expect(focusPreview240.toolResponseText).toContain('1 and 180');
+
+      const focusBatched0 = await buildProposedActionItemsForToolCall(
+        'propose_start_focus_session',
+        { durationMinutes: 0 },
+      );
+      expect(focusBatched0.kind).toBe('passthrough');
+
+      // Confirming unsupported Focus duration directly MUST fail without calling startFocusSession(25)
+      const startFocusSpy = vi.fn(async () => ({
+        outcome: 'started' as const,
+        message: 'Started',
+      }));
+      const exec240 = await executeConfirmedBatch({
+        executionToken: createExecutionToken(),
+        items: [
+          {
+            itemId: 'focus_240',
+            kind: 'start_focus_session',
+            title: 'Start 240-minute focus session',
+            summary: '240 min',
+            payload: { durationMinutes: 240 },
+          },
+        ],
+        context: { startFocusSession: startFocusSpy },
+      });
+      expect(exec240.status).toBe('failed');
+      expect(startFocusSpy).not.toHaveBeenCalled();
+
+      // 2. Sibling preview-vs-execute parity checks
+      const emptyModify = await dispatchAllowlistedTool(
+        'propose_modify_workout_sets',
+        { exerciseId: 'ex_1' },
+        {},
+      );
+      expect(emptyModify.cards).toHaveLength(0);
+      expect(emptyModify.toolResponseText).toContain('at least one prescription change');
+
+      const badHabitTarget = await dispatchAllowlistedTool(
+        'create_habit',
+        { name: 'Hydrate', targetPerDay: 0 },
+        {},
+      );
+      expect(badHabitTarget.cards).toHaveLength(0);
+      expect(badHabitTarget.toolResponseText).toContain('1 and 99');
+
+      const badHabitCategory = await dispatchAllowlistedTool(
+        'create_habit',
+        { name: 'Hydrate', targetPerDay: 8, category: 'midnight' },
+        {},
+      );
+      expect(badHabitCategory.cards).toHaveLength(0);
+      expect(badHabitCategory.toolResponseText).toContain('category');
+
+      const badRoutineSets = await dispatchAllowlistedTool(
+        'propose_workout_routine',
+        { name: 'Too Many Sets', exercises: [{ name: 'Squat', sets: 15, reps: 5 }] },
+        {},
+      );
+      expect(badRoutineSets.cards).toHaveLength(0);
+      expect(badRoutineSets.toolResponseText).toContain('1 and 10');
+
+      const badPriority = await dispatchAllowlistedTool(
+        'create_todo',
+        { title: 'Critical item', priority: 'critical' },
+        {},
+      );
+      expect(badPriority.cards).toHaveLength(0);
+      expect(badPriority.toolResponseText).toContain('priority');
+    } finally {
+      await db.closeAsync();
+    }
+  });
 });

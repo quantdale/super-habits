@@ -1062,26 +1062,314 @@ function computeExerciseSnapshotHash(
   )}`;
 }
 
+export function validateFocusDurationMinutes(
+  raw: unknown,
+): { ok: true; value: number } | { ok: false; error: string } {
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) {
+    return { ok: false, error: 'Focus duration must be a number between 1 and 180 minutes.' };
+  }
+  const rounded = Math.round(raw);
+  if (rounded < 1 || rounded > 180) {
+    return { ok: false, error: 'Focus duration must be between 1 and 180 minutes.' };
+  }
+  return { ok: true, value: rounded };
+}
+
+export function validateModifyWorkoutSetPayload(payload: Record<string, unknown>):
+  | {
+      ok: true;
+      value: {
+        targetReps?: number;
+        targetLoad?: number;
+        restSeconds?: number;
+      };
+    }
+  | { ok: false; error: string } {
+  let targetReps: number | undefined;
+  if (payload.reps !== undefined && payload.reps !== null) {
+    if (typeof payload.reps !== 'number' || !Number.isFinite(payload.reps) || payload.reps < 1) {
+      return { ok: false, error: 'Target reps must be a positive number.' };
+    }
+    targetReps = Math.round(payload.reps);
+  }
+  let targetLoad: number | undefined;
+  if (payload.load !== undefined && payload.load !== null) {
+    if (typeof payload.load !== 'number' || !Number.isFinite(payload.load) || payload.load < 0) {
+      return { ok: false, error: 'Target load must be a non-negative number.' };
+    }
+    targetLoad = payload.load;
+  }
+  let restSeconds: number | undefined;
+  if (payload.restSeconds !== undefined && payload.restSeconds !== null) {
+    if (
+      typeof payload.restSeconds !== 'number' ||
+      !Number.isFinite(payload.restSeconds) ||
+      payload.restSeconds < 0 ||
+      Math.round(payload.restSeconds) > 1800
+    ) {
+      return { ok: false, error: 'Rest seconds must be between 0 and 1800.' };
+    }
+    restSeconds = Math.round(payload.restSeconds);
+  }
+  if (targetReps === undefined && targetLoad === undefined && restSeconds === undefined) {
+    return {
+      ok: false,
+      error: 'Specify at least one prescription change (reps, load, or restSeconds).',
+    };
+  }
+  return { ok: true, value: { targetReps, targetLoad, restSeconds } };
+}
+
+export function validateHabitTargetPerDay(
+  raw: unknown,
+  defaultWhenOmitted?: number,
+): { ok: true; value: number | undefined } | { ok: false; error: string } {
+  if (raw === undefined || raw === null) {
+    return { ok: true, value: defaultWhenOmitted };
+  }
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) {
+    return { ok: false, error: 'Habit targetPerDay must be a number between 1 and 99.' };
+  }
+  const rounded = Math.round(raw);
+  if (rounded < 1 || rounded > 99) {
+    return { ok: false, error: 'Habit targetPerDay must be between 1 and 99.' };
+  }
+  return { ok: true, value: rounded };
+}
+
+export function validateHabitCategoryInput(
+  raw: unknown,
+  defaultWhenOmitted?: HabitCategory,
+): { ok: true; value: HabitCategory | undefined } | { ok: false; error: string } {
+  if (raw === undefined || raw === null) {
+    return { ok: true, value: defaultWhenOmitted };
+  }
+  if (raw === 'morning' || raw === 'afternoon' || raw === 'evening' || raw === 'anytime') {
+    return { ok: true, value: raw };
+  }
+  return {
+    ok: false,
+    error: 'Habit category must be one of: morning, afternoon, evening, anytime.',
+  };
+}
+
+export function validateHabitWeekdaysInput(
+  raw: unknown,
+): { ok: true; value: HabitWeekday[] | undefined } | { ok: false; error: string } {
+  if (raw === undefined || raw === null) {
+    return { ok: true, value: undefined };
+  }
+  if (!Array.isArray(raw)) {
+    return { ok: false, error: 'Habit weekdays must be an array of integers 0-6.' };
+  }
+  const days: HabitWeekday[] = [];
+  for (const item of raw) {
+    if (typeof item !== 'number' || !Number.isInteger(item) || item < 0 || item > 6) {
+      return { ok: false, error: 'Each habit weekday must be an integer between 0 and 6.' };
+    }
+    days.push(item as HabitWeekday);
+  }
+  return { ok: true, value: days };
+}
+
+export function validateTodoPriorityInput(
+  raw: unknown,
+  defaultWhenOmitted?: TodoPriority,
+): { ok: true; value: TodoPriority | undefined } | { ok: false; error: string } {
+  if (raw === undefined || raw === null) {
+    return { ok: true, value: defaultWhenOmitted };
+  }
+  if (raw === 'low' || raw === 'normal' || raw === 'urgent') {
+    return { ok: true, value: raw };
+  }
+  return { ok: false, error: 'Task priority must be one of: low, normal, urgent.' };
+}
+
+export function validateDateKeyField(
+  raw: unknown,
+  fieldName: string,
+  options?: { allowEmptyClear?: boolean },
+): { ok: true; value: string | null | undefined } | { ok: false; error: string } {
+  if (raw === undefined) {
+    return { ok: true, value: undefined };
+  }
+  if (raw === null) {
+    return { ok: true, value: null };
+  }
+  if (typeof raw !== 'string') {
+    return { ok: false, error: `${fieldName} must be a YYYY-MM-DD date string.` };
+  }
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    if (options?.allowEmptyClear) {
+      return { ok: true, value: null };
+    }
+    return { ok: false, error: `${fieldName} must be a YYYY-MM-DD date string.` };
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    return { ok: false, error: `${fieldName} must use YYYY-MM-DD format.` };
+  }
+  return { ok: true, value: trimmed };
+}
+
+export function validateMealTypeInput(
+  raw: unknown,
+): { ok: true; value: MealType } | { ok: false; error: string } {
+  if (raw === undefined || raw === null) {
+    return { ok: true, value: 'snack' };
+  }
+  if (raw === 'breakfast' || raw === 'lunch' || raw === 'dinner' || raw === 'snack') {
+    return { ok: true, value: raw };
+  }
+  return { ok: false, error: 'mealType must be one of: breakfast, lunch, dinner, snack.' };
+}
+
+export function validateWorkoutExercisesPayload(
+  raw: unknown,
+  requireNonEmpty: boolean,
+): { ok: true; exercises: Record<string, unknown>[] } | { ok: false; error: string } {
+  if (raw === undefined || raw === null) {
+    if (requireNonEmpty) {
+      return { ok: false, error: 'At least one exercise is required.' };
+    }
+    return { ok: true, exercises: [] };
+  }
+  if (!Array.isArray(raw)) {
+    return { ok: false, error: 'exercises must be an array.' };
+  }
+  if (requireNonEmpty && raw.length === 0) {
+    return { ok: false, error: 'At least one exercise is required.' };
+  }
+  const validated: Record<string, unknown>[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      return { ok: false, error: 'Each workout exercise must be an object with a name.' };
+    }
+    const ex = item as Record<string, unknown>;
+    const exName = typeof ex.name === 'string' ? ex.name.trim() : '';
+    if (!exName) {
+      return { ok: false, error: 'Each workout exercise requires a non-empty name.' };
+    }
+    if (ex.sets !== undefined && ex.sets !== null) {
+      if (Array.isArray(ex.sets)) {
+        if (ex.sets.length === 0 || ex.sets.length > 10) {
+          return { ok: false, error: `Exercise "${exName}" sets array must contain 1 to 10 sets.` };
+        }
+        for (const s of ex.sets) {
+          if (!s || typeof s !== 'object' || Array.isArray(s)) {
+            return { ok: false, error: `Exercise "${exName}" contains an invalid set entry.` };
+          }
+          const setObj = s as Record<string, unknown>;
+          for (const key of ['reps', 'targetRepsMin', 'targetRepsMax'] as const) {
+            const v = setObj[key];
+            if (v !== undefined && v !== null) {
+              if (typeof v !== 'number' || !Number.isFinite(v) || v < 1) {
+                return {
+                  ok: false,
+                  error: `Exercise "${exName}" ${key} must be a positive number.`,
+                };
+              }
+            }
+          }
+          for (const key of ['load', 'weightKg', 'weight', 'targetLoad'] as const) {
+            const v = setObj[key];
+            if (v !== undefined && v !== null) {
+              if (typeof v !== 'number' || !Number.isFinite(v) || v < 0) {
+                return {
+                  ok: false,
+                  error: `Exercise "${exName}" ${key} must be a non-negative number.`,
+                };
+              }
+            }
+          }
+          for (const key of ['restSeconds', 'rest'] as const) {
+            const v = setObj[key];
+            if (v !== undefined && v !== null) {
+              if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || Math.round(v) > 1800) {
+                return {
+                  ok: false,
+                  error: `Exercise "${exName}" restSeconds must be between 0 and 1800.`,
+                };
+              }
+            }
+          }
+          for (const key of ['durationSeconds', 'duration', 'targetDurationSeconds'] as const) {
+            const v = setObj[key];
+            if (v !== undefined && v !== null) {
+              if (typeof v !== 'number' || !Number.isFinite(v) || v < 5 || Math.round(v) > 3600) {
+                return {
+                  ok: false,
+                  error: `Exercise "${exName}" durationSeconds must be between 5 and 3600.`,
+                };
+              }
+            }
+          }
+        }
+      } else if (
+        typeof ex.sets !== 'number' ||
+        !Number.isFinite(ex.sets) ||
+        Math.round(ex.sets) < 1 ||
+        Math.round(ex.sets) > 10
+      ) {
+        return {
+          ok: false,
+          error: `Exercise "${exName}" sets must be between 1 and 10.`,
+        };
+      }
+    }
+    for (const key of ['reps', 'targetRepsMin', 'targetRepsMax'] as const) {
+      const v = ex[key];
+      if (v !== undefined && v !== null) {
+        if (typeof v !== 'number' || !Number.isFinite(v) || v < 1) {
+          return { ok: false, error: `Exercise "${exName}" ${key} must be a positive number.` };
+        }
+      }
+    }
+    for (const key of ['load', 'weightKg', 'weight', 'targetLoad'] as const) {
+      const v = ex[key];
+      if (v !== undefined && v !== null) {
+        if (typeof v !== 'number' || !Number.isFinite(v) || v < 0) {
+          return { ok: false, error: `Exercise "${exName}" ${key} must be a non-negative number.` };
+        }
+      }
+    }
+    for (const key of ['restSeconds', 'rest'] as const) {
+      const v = ex[key];
+      if (v !== undefined && v !== null) {
+        if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || Math.round(v) > 1800) {
+          return {
+            ok: false,
+            error: `Exercise "${exName}" restSeconds must be between 0 and 1800.`,
+          };
+        }
+      }
+    }
+    for (const key of ['durationSeconds', 'duration', 'targetDurationSeconds'] as const) {
+      const v = ex[key];
+      if (v !== undefined && v !== null) {
+        if (typeof v !== 'number' || !Number.isFinite(v) || v < 5 || Math.round(v) > 3600) {
+          return {
+            ok: false,
+            error: `Exercise "${exName}" durationSeconds must be between 5 and 3600.`,
+          };
+        }
+      }
+    }
+    validated.push(ex);
+  }
+  return { ok: true, exercises: validated };
+}
+
 function resolveModifyWorkoutSetTargets(payload: Record<string, unknown>): {
   targetReps?: number;
   targetLoad?: number;
   restSeconds?: number;
 } {
-  const targetReps =
-    typeof payload.reps === 'number' && Number.isFinite(payload.reps) && payload.reps >= 1
-      ? Math.round(payload.reps)
-      : undefined;
-  const targetLoad =
-    typeof payload.load === 'number' && Number.isFinite(payload.load) && payload.load >= 0
-      ? payload.load
-      : undefined;
-  const restSeconds =
-    typeof payload.restSeconds === 'number' &&
-    Number.isFinite(payload.restSeconds) &&
-    payload.restSeconds >= 0
-      ? Math.round(payload.restSeconds)
-      : undefined;
-  return { targetReps, targetLoad, restSeconds };
+  const checked = validateModifyWorkoutSetPayload(payload);
+  if (!checked.ok) {
+    throw new Error(checked.error);
+  }
+  return checked.value;
 }
 
 function setMatchesSnapshot(current: RoutineExerciseSet, expected: WorkoutSetSnapshot): boolean {
@@ -1523,12 +1811,12 @@ async function executeSingleItem(
         const title = asStr(p.title).trim();
         if (!title) throw new Error('Task title is required.');
         const notes = typeof p.notes === 'string' ? p.notes.trim() : '';
-        const dueDate =
-          typeof p.dueDate === 'string' && p.dueDate.trim().length > 0 ? p.dueDate.trim() : null;
-        const priority =
-          p.priority === 'low' || p.priority === 'high' || p.priority === 'normal'
-            ? (p.priority as TodoPriority)
-            : 'normal';
+        const dueDateCheck = validateDateKeyField(p.dueDate, 'dueDate', { allowEmptyClear: true });
+        if (!dueDateCheck.ok) throw new Error(dueDateCheck.error);
+        const dueDate = dueDateCheck.value ?? null;
+        const priorityCheck = validateTodoPriorityInput(p.priority, 'normal');
+        if (!priorityCheck.ok) throw new Error(priorityCheck.error);
+        const priority = priorityCheck.value ?? 'normal';
         const existingProg = ledgerEntry.itemProgress[item.itemId];
         let todoId =
           existingProg?.kind === 'create_todo' && existingProg.todoId ? existingProg.todoId : '';
@@ -1645,26 +1933,39 @@ async function executeSingleItem(
             throw new Error('Task no longer exists.');
           }
           const beforeTodo = toTodoSnapshot(existingTodo);
+          if (p.title !== undefined && (typeof p.title !== 'string' || !p.title.trim())) {
+            throw new Error('Task title must be a non-empty string.');
+          }
+          if (p.notes !== undefined && typeof p.notes !== 'string') {
+            throw new Error('Task notes must be a string.');
+          }
+          const dueDateCheck = validateDateKeyField(p.dueDate, 'dueDate', {
+            allowEmptyClear: true,
+          });
+          if (!dueDateCheck.ok) throw new Error(dueDateCheck.error);
+          const priorityCheck = validateTodoPriorityInput(p.priority);
+          if (!priorityCheck.ok) throw new Error(priorityCheck.error);
+          if (
+            p.title === undefined &&
+            p.notes === undefined &&
+            p.dueDate === undefined &&
+            p.priority === undefined
+          ) {
+            throw new Error('Specify at least one task field to update.');
+          }
           const nextTitle =
             typeof p.title === 'string' && p.title.trim() ? p.title.trim() : existingTodo.title;
           const nextNotes = typeof p.notes === 'string' ? p.notes : (existingTodo.notes ?? '');
           const nextDueDate =
             p.dueDate !== undefined
-              ? typeof p.dueDate === 'string' && p.dueDate.trim()
-                ? p.dueDate.trim()
-                : null
+              ? (dueDateCheck.value ?? null)
               : (existingTodo.due_date ?? null);
-          const nextPriority: TodoPriority =
-            p.priority === 'low' || p.priority === 'normal' || p.priority === 'high'
-              ? (p.priority as TodoPriority)
-              : existingTodo.priority;
+          const nextPriority: TodoPriority = priorityCheck.value ?? existingTodo.priority;
           await updateTodo(todoId, {
             ...(typeof p.title === 'string' && p.title.trim() ? { title: p.title.trim() } : {}),
             ...(typeof p.notes === 'string' ? { notes: p.notes } : {}),
             ...(p.dueDate !== undefined ? { dueDate: nextDueDate } : {}),
-            ...(p.priority === 'low' || p.priority === 'normal' || p.priority === 'high'
-              ? { priority: p.priority as TodoPriority }
-              : {}),
+            ...(priorityCheck.value !== undefined ? { priority: priorityCheck.value } : {}),
           });
           ledgerEntry.itemProgress[item.itemId] = {
             kind: 'update_todo',
@@ -1696,18 +1997,16 @@ async function executeSingleItem(
       case 'create_habit': {
         const name = asStr(p.name).trim();
         if (!name) throw new Error('Habit name is required.');
-        const targetPerDay =
-          typeof p.targetPerDay === 'number' &&
-          Number.isFinite(p.targetPerDay) &&
-          p.targetPerDay >= 1
-            ? Math.round(p.targetPerDay)
-            : 1;
-        const category: HabitCategory =
-          p.category === 'morning' || p.category === 'evening' ? p.category : 'anytime';
+        const targetCheck = validateHabitTargetPerDay(p.targetPerDay, 1);
+        if (!targetCheck.ok) throw new Error(targetCheck.error);
+        const targetPerDay = targetCheck.value ?? 1;
+        const categoryCheck = validateHabitCategoryInput(p.category, 'anytime');
+        if (!categoryCheck.ok) throw new Error(categoryCheck.error);
+        const category: HabitCategory = categoryCheck.value ?? 'anytime';
         const unit = typeof p.unit === 'string' && p.unit.trim() ? p.unit.trim() : null;
-        const weekdays = Array.isArray(p.weekdays)
-          ? p.weekdays.filter((d): d is HabitWeekday => typeof d === 'number')
-          : undefined;
+        const weekdaysCheck = validateHabitWeekdaysInput(p.weekdays);
+        if (!weekdaysCheck.ok) throw new Error(weekdaysCheck.error);
+        const weekdays = weekdaysCheck.value;
         const habitId = await addHabit(
           name,
           targetPerDay,
@@ -1737,10 +2036,14 @@ async function executeSingleItem(
         const rawHabitId = asStr(p.habitId).trim();
         const habitId = createdRefs.get(rawHabitId) ?? rawHabitId;
         if (!habitId) throw new Error('Habit ID is required.');
-        const dateKey =
-          typeof p.dateKey === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.dateKey)
-            ? p.dateKey
-            : toDateKey();
+        const dateKeyCheck = validateDateKeyField(p.dateKey, 'dateKey');
+        if (!dateKeyCheck.ok) throw new Error(dateKeyCheck.error);
+        const dateKey = dateKeyCheck.value ?? toDateKey();
+        if (p.delta !== undefined && p.delta !== null) {
+          if (typeof p.delta !== 'number' || !Number.isFinite(p.delta)) {
+            throw new Error('Habit progress delta must be a number between 1 and 99.');
+          }
+        }
         const rawDelta =
           typeof p.delta === 'number' && Number.isFinite(p.delta) ? Math.round(p.delta) : 1;
         if (rawDelta < 1 || rawDelta > 99) {
@@ -1836,22 +2139,32 @@ async function executeSingleItem(
         const rawHabitId = asStr(p.habitId).trim();
         const habitId = createdRefs.get(rawHabitId) ?? rawHabitId;
         if (!habitId) throw new Error('Habit ID is required.');
+        if (p.name !== undefined && (typeof p.name !== 'string' || !p.name.trim())) {
+          throw new Error('Habit name must be a non-empty string.');
+        }
+        const targetCheck = validateHabitTargetPerDay(p.targetPerDay);
+        if (!targetCheck.ok) throw new Error(targetCheck.error);
+        const categoryCheck = validateHabitCategoryInput(p.category);
+        if (!categoryCheck.ok) throw new Error(categoryCheck.error);
+        const weekdaysCheck = validateHabitWeekdaysInput(p.weekdays);
+        if (!weekdaysCheck.ok) throw new Error(weekdaysCheck.error);
+        if (
+          p.name === undefined &&
+          p.targetPerDay === undefined &&
+          p.category === undefined &&
+          p.weekdays === undefined &&
+          p.reminderTime === undefined
+        ) {
+          throw new Error('Specify at least one habit field to update.');
+        }
         const habits = await listHabits();
         const existing = habits.find((h) => h.id === habitId && !h.deleted_at);
         if (!existing) throw new Error('Habit no longer exists.');
         const nextName =
           typeof p.name === 'string' && p.name.trim() ? p.name.trim() : existing.name;
-        const nextTarget =
-          typeof p.targetPerDay === 'number' && p.targetPerDay >= 1
-            ? Math.round(p.targetPerDay)
-            : existing.target_per_day;
-        const nextCategory: HabitCategory =
-          p.category === 'morning' || p.category === 'evening' || p.category === 'anytime'
-            ? p.category
-            : existing.category;
-        const nextWeekdays = Array.isArray(p.weekdays)
-          ? p.weekdays.filter((d): d is HabitWeekday => typeof d === 'number')
-          : undefined;
+        const nextTarget = targetCheck.value ?? existing.target_per_day;
+        const nextCategory: HabitCategory = categoryCheck.value ?? existing.category;
+        const nextWeekdays = weekdaysCheck.value;
         await updateHabit(habitId, {
           name: nextName,
           targetPerDay: nextTarget,
@@ -1879,6 +2192,9 @@ async function executeSingleItem(
         const name = asStr(p.name).trim();
         if (!name) throw new Error('Routine name is required.');
         const description = typeof p.description === 'string' ? p.description.trim() : '';
+        const exercisesCheck = validateWorkoutExercisesPayload(p.exercises, false);
+        if (!exercisesCheck.ok) throw new Error(exercisesCheck.error);
+        const exercises = exercisesCheck.exercises;
 
         const existingProg = ledgerEntry.itemProgress[item.itemId];
         const progress: Extract<ItemStepProgress, { kind: 'create_workout_routine' }> =
@@ -1928,11 +2244,8 @@ async function executeSingleItem(
           }
         }
 
-        const exercises = Array.isArray(p.exercises)
-          ? (p.exercises as Record<string, unknown>[])
-          : [];
         const activeRoutineId = routineId;
-        await createAssistantWorkoutExercises({
+        const createdCount = await createAssistantWorkoutExercises({
           routineId: activeRoutineId,
           baseSortOrder: 0,
           exercises,
@@ -1953,7 +2266,7 @@ async function executeSingleItem(
           itemId: item.itemId,
           status: 'succeeded',
           detailedStatus: 'succeeded',
-          summary: `Created workout routine "${name}"${exercises.length > 0 ? ` with ${exercises.length} exercises` : ''}.`,
+          summary: `Created workout routine "${name}"${createdCount > 0 ? ` with ${createdCount} exercise${createdCount === 1 ? '' : 's'}` : ''}.`,
           section: 'workout',
         };
       }
@@ -1961,10 +2274,9 @@ async function executeSingleItem(
         const rawRoutineId = asStr(p.routineId).trim();
         const routineId = createdRefs.get(rawRoutineId) ?? rawRoutineId;
         if (!routineId) throw new Error('Routine ID is required.');
-        const exercises = Array.isArray(p.exercises)
-          ? (p.exercises as Record<string, unknown>[])
-          : [];
-        if (exercises.length === 0) throw new Error('At least one exercise is required.');
+        const exercisesCheck = validateWorkoutExercisesPayload(p.exercises, true);
+        if (!exercisesCheck.ok) throw new Error(exercisesCheck.error);
+        const exercises = exercisesCheck.exercises;
 
         const existingProg = ledgerEntry.itemProgress[item.itemId];
         let progress: Extract<ItemStepProgress, { kind: 'add_workout_exercises' }>;
@@ -2115,12 +2427,11 @@ async function executeSingleItem(
         };
       }
       case 'start_focus_session': {
-        const durationMinutes =
-          typeof p.durationMinutes === 'number' &&
-          p.durationMinutes >= 1 &&
-          p.durationMinutes <= 180
-            ? Math.round(p.durationMinutes)
-            : 25;
+        const durationCheck = validateFocusDurationMinutes(p.durationMinutes);
+        if (!durationCheck.ok) {
+          throw new Error(durationCheck.error);
+        }
+        const durationMinutes = durationCheck.value;
         if (!ctx.startFocusSession) {
           throw new Error('Open the Focus timer to start a live focus session.');
         }
@@ -2155,17 +2466,12 @@ async function executeSingleItem(
         const carbs = parseNonNegMacro(p.carbs, 'Carbs');
         const fats = parseNonNegMacro(p.fats, 'Fats');
         const fiber = parseNonNegMacro(p.fiber, 'Fiber');
-        const mealType: MealType =
-          p.mealType === 'breakfast' ||
-          p.mealType === 'lunch' ||
-          p.mealType === 'dinner' ||
-          p.mealType === 'snack'
-            ? p.mealType
-            : 'snack';
-        const consumedOn =
-          typeof p.consumedOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.consumedOn)
-            ? p.consumedOn
-            : toDateKey();
+        const mealTypeCheck = validateMealTypeInput(p.mealType);
+        if (!mealTypeCheck.ok) throw new Error(mealTypeCheck.error);
+        const mealType: MealType = mealTypeCheck.value;
+        const consumedOnCheck = validateDateKeyField(p.consumedOn, 'consumedOn');
+        if (!consumedOnCheck.ok) throw new Error(consumedOnCheck.error);
+        const consumedOn = consumedOnCheck.value ?? toDateKey();
         const existingProg = ledgerEntry.itemProgress[item.itemId];
         const resumedEntryId =
           existingProg?.kind === 'log_nutrition_entry' && existingProg.entryId

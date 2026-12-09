@@ -29,6 +29,15 @@ import {
   computeTargetStateHash,
   createExecutionToken,
   executeConfirmedBatch,
+  validateDateKeyField,
+  validateFocusDurationMinutes,
+  validateHabitCategoryInput,
+  validateHabitTargetPerDay,
+  validateHabitWeekdaysInput,
+  validateMealTypeInput,
+  validateModifyWorkoutSetPayload,
+  validateTodoPriorityInput,
+  validateWorkoutExercisesPayload,
   type BatchExecutionContext,
 } from './batchExecutor';
 import {
@@ -119,7 +128,7 @@ export const ASSISTANT_TOOL_DEFINITIONS: OpenAiToolDefinition[] = [
         properties: {
           title: { type: 'string' },
           dueDate: { type: 'string', description: 'Optional YYYY-MM-DD date' },
-          priority: { type: 'string', enum: ['low', 'normal', 'high'] },
+          priority: { type: 'string', enum: ['low', 'normal', 'urgent'] },
           notes: { type: 'string' },
         },
       },
@@ -153,7 +162,7 @@ export const ASSISTANT_TOOL_DEFINITIONS: OpenAiToolDefinition[] = [
           todoId: { type: 'string' },
           title: { type: 'string' },
           dueDate: { type: 'string', description: 'YYYY-MM-DD or empty string to clear' },
-          priority: { type: 'string', enum: ['low', 'normal', 'high'] },
+          priority: { type: 'string', enum: ['low', 'normal', 'urgent'] },
         },
       },
     },
@@ -178,7 +187,7 @@ export const ASSISTANT_TOOL_DEFINITIONS: OpenAiToolDefinition[] = [
           name: { type: 'string' },
           targetPerDay: { type: 'number' },
           unit: { type: 'string' },
-          category: { type: 'string', enum: ['morning', 'anytime', 'evening'] },
+          category: { type: 'string', enum: ['morning', 'afternoon', 'anytime', 'evening'] },
         },
       },
     },
@@ -211,7 +220,7 @@ export const ASSISTANT_TOOL_DEFINITIONS: OpenAiToolDefinition[] = [
           habitId: { type: 'string' },
           name: { type: 'string' },
           targetPerDay: { type: 'number' },
-          category: { type: 'string', enum: ['morning', 'anytime', 'evening'] },
+          category: { type: 'string', enum: ['morning', 'afternoon', 'anytime', 'evening'] },
           weekdays: { type: 'array', items: { type: 'number' } },
         },
       },
@@ -515,13 +524,8 @@ function parseNutritionProposalArgs(
   const fiber = parseOptionalMacro('fiberPerUnit');
   if (!fiber.ok) return fiber;
 
-  const mealType =
-    rawArgs.mealType === 'breakfast' ||
-    rawArgs.mealType === 'lunch' ||
-    rawArgs.mealType === 'dinner' ||
-    rawArgs.mealType === 'snack'
-      ? rawArgs.mealType
-      : 'snack';
+  const mealTypeCheck = validateMealTypeInput(rawArgs.mealType);
+  if (!mealTypeCheck.ok) return mealTypeCheck;
 
   return {
     ok: true,
@@ -529,7 +533,7 @@ function parseNutritionProposalArgs(
       foodName,
       quantity,
       unit,
-      mealType,
+      mealType: mealTypeCheck.value,
       perUnit: {
         calories: caloriesPerUnit,
         protein: protein.value,
@@ -565,7 +569,157 @@ function validateBatchNutritionPayload(
       };
     }
   }
+  const mealTypeCheck = validateMealTypeInput(payload.mealType);
+  if (!mealTypeCheck.ok) return mealTypeCheck;
+  const consumedOnCheck = validateDateKeyField(payload.consumedOn, 'consumedOn');
+  if (!consumedOnCheck.ok) return consumedOnCheck;
   return { ok: true };
+}
+
+function validateBatchActionItemPayload(
+  kind: ProposedMutationKind,
+  payload: Record<string, unknown>,
+): { ok: true } | { ok: false; error: string } {
+  switch (kind) {
+    case 'create_todo': {
+      if (typeof payload.title !== 'string' || !payload.title.trim()) {
+        return { ok: false, error: 'Task title is required.' };
+      }
+      const dueDateCheck = validateDateKeyField(payload.dueDate, 'dueDate', {
+        allowEmptyClear: true,
+      });
+      if (!dueDateCheck.ok) return dueDateCheck;
+      const priorityCheck = validateTodoPriorityInput(payload.priority, 'normal');
+      if (!priorityCheck.ok) return priorityCheck;
+      return { ok: true };
+    }
+    case 'complete_todo': {
+      if (typeof payload.todoId !== 'string' || !payload.todoId.trim()) {
+        return { ok: false, error: 'Task ID is required.' };
+      }
+      return { ok: true };
+    }
+    case 'edit_todo':
+    case 'reschedule_todo': {
+      if (typeof payload.todoId !== 'string' || !payload.todoId.trim()) {
+        return { ok: false, error: 'Task ID is required.' };
+      }
+      if (
+        payload.title !== undefined &&
+        (typeof payload.title !== 'string' || !payload.title.trim())
+      ) {
+        return { ok: false, error: 'Task title must be a non-empty string.' };
+      }
+      if (payload.notes !== undefined && typeof payload.notes !== 'string') {
+        return { ok: false, error: 'Task notes must be a string.' };
+      }
+      const dueDateCheck = validateDateKeyField(payload.dueDate, 'dueDate', {
+        allowEmptyClear: true,
+      });
+      if (!dueDateCheck.ok) return dueDateCheck;
+      const priorityCheck = validateTodoPriorityInput(payload.priority);
+      if (!priorityCheck.ok) return priorityCheck;
+      if (
+        payload.title === undefined &&
+        payload.notes === undefined &&
+        payload.dueDate === undefined &&
+        payload.priority === undefined
+      ) {
+        return { ok: false, error: 'Specify at least one task field to update.' };
+      }
+      return { ok: true };
+    }
+    case 'create_habit': {
+      if (typeof payload.name !== 'string' || !payload.name.trim()) {
+        return { ok: false, error: 'Habit name is required.' };
+      }
+      const targetCheck = validateHabitTargetPerDay(payload.targetPerDay, 1);
+      if (!targetCheck.ok) return targetCheck;
+      const categoryCheck = validateHabitCategoryInput(payload.category, 'anytime');
+      if (!categoryCheck.ok) return categoryCheck;
+      const weekdaysCheck = validateHabitWeekdaysInput(payload.weekdays);
+      if (!weekdaysCheck.ok) return weekdaysCheck;
+      return { ok: true };
+    }
+    case 'log_habit_progress': {
+      if (typeof payload.habitId !== 'string' || !payload.habitId.trim()) {
+        return { ok: false, error: 'Habit ID is required.' };
+      }
+      const dateKeyCheck = validateDateKeyField(payload.dateKey, 'dateKey');
+      if (!dateKeyCheck.ok) return dateKeyCheck;
+      if (payload.delta !== undefined && payload.delta !== null) {
+        if (
+          typeof payload.delta !== 'number' ||
+          !Number.isFinite(payload.delta) ||
+          Math.round(payload.delta) < 1 ||
+          Math.round(payload.delta) > 99
+        ) {
+          return { ok: false, error: 'Habit progress delta must be between 1 and 99.' };
+        }
+      }
+      return { ok: true };
+    }
+    case 'edit_habit_schedule': {
+      if (typeof payload.habitId !== 'string' || !payload.habitId.trim()) {
+        return { ok: false, error: 'Habit ID is required.' };
+      }
+      if (
+        payload.name !== undefined &&
+        (typeof payload.name !== 'string' || !payload.name.trim())
+      ) {
+        return { ok: false, error: 'Habit name must be a non-empty string.' };
+      }
+      const targetCheck = validateHabitTargetPerDay(payload.targetPerDay);
+      if (!targetCheck.ok) return targetCheck;
+      const categoryCheck = validateHabitCategoryInput(payload.category);
+      if (!categoryCheck.ok) return categoryCheck;
+      const weekdaysCheck = validateHabitWeekdaysInput(payload.weekdays);
+      if (!weekdaysCheck.ok) return weekdaysCheck;
+      if (
+        payload.name === undefined &&
+        payload.targetPerDay === undefined &&
+        payload.category === undefined &&
+        payload.weekdays === undefined &&
+        payload.reminderTime === undefined
+      ) {
+        return { ok: false, error: 'Specify at least one habit field to update.' };
+      }
+      return { ok: true };
+    }
+    case 'create_workout_routine': {
+      if (typeof payload.name !== 'string' || !payload.name.trim()) {
+        return { ok: false, error: 'Routine name is required.' };
+      }
+      const exCheck = validateWorkoutExercisesPayload(payload.exercises, false);
+      if (!exCheck.ok) return exCheck;
+      return { ok: true };
+    }
+    case 'add_workout_exercises': {
+      if (typeof payload.routineId !== 'string' || !payload.routineId.trim()) {
+        return { ok: false, error: 'Routine ID is required.' };
+      }
+      const exCheck = validateWorkoutExercisesPayload(payload.exercises, true);
+      if (!exCheck.ok) return exCheck;
+      return { ok: true };
+    }
+    case 'modify_workout_sets': {
+      if (typeof payload.exerciseId !== 'string' || !payload.exerciseId.trim()) {
+        return { ok: false, error: 'Exercise ID is required.' };
+      }
+      const modCheck = validateModifyWorkoutSetPayload(payload);
+      if (!modCheck.ok) return modCheck;
+      return { ok: true };
+    }
+    case 'start_focus_session': {
+      const durCheck = validateFocusDurationMinutes(payload.durationMinutes);
+      if (!durCheck.ok) return durCheck;
+      return { ok: true };
+    }
+    case 'log_nutrition_entry':
+      return validateBatchNutritionPayload(payload);
+    case 'create_linked_action':
+      return { ok: true };
+  }
 }
 
 async function parseBatchActionItems(
@@ -582,10 +736,8 @@ async function parseBatchActionItems(
       act.payload && typeof act.payload === 'object' && !Array.isArray(act.payload)
         ? (act.payload as Record<string, unknown>)
         : {};
-    if (kind === 'log_nutrition_entry') {
-      const check = validateBatchNutritionPayload(payload);
-      if (!check.ok) return check;
-    }
+    const check = validateBatchActionItemPayload(kind, payload);
+    if (!check.ok) return check;
     const proposed: ProposedActionItem = {
       itemId: createId('aibatch'),
       kind,
@@ -606,45 +758,46 @@ async function parseBatchActionItems(
 
 async function buildModifyWorkoutSetsProposedItem(
   rawArgs: Record<string, unknown>,
-): Promise<ProposedActionItem> {
+): Promise<{ ok: true; item: ProposedActionItem } | { ok: false; error: string }> {
   const exerciseId = asStr(rawArgs.exerciseId).trim();
-  const snap = exerciseId ? await readRoutineExerciseSnapshot(exerciseId) : null;
+  if (!exerciseId) {
+    return { ok: false, error: 'Exercise ID is required.' };
+  }
+  const validated = validateModifyWorkoutSetPayload(rawArgs);
+  if (!validated.ok) return validated;
+  const { targetReps, targetLoad, restSeconds } = validated.value;
+
+  const snap = await readRoutineExerciseSnapshot(exerciseId);
   const resolvedName =
     snap && !snap.exercise.deleted_at && snap.exercise.name.trim()
       ? snap.exercise.name.trim()
-      : (getBuiltInExercise(exerciseId)?.name ?? (exerciseId || 'exercise'));
+      : (getBuiltInExercise(exerciseId)?.name ?? exerciseId);
   const setCount = snap && !snap.exercise.deleted_at ? snap.sets.length : null;
 
   const changes: string[] = [];
-  if (typeof rawArgs.reps === 'number' && Number.isFinite(rawArgs.reps) && rawArgs.reps >= 1) {
-    changes.push(`${Math.round(rawArgs.reps)} reps`);
-  }
-  if (typeof rawArgs.load === 'number' && Number.isFinite(rawArgs.load) && rawArgs.load >= 0) {
-    changes.push(`load ${rawArgs.load}`);
-  }
-  if (
-    typeof rawArgs.restSeconds === 'number' &&
-    Number.isFinite(rawArgs.restSeconds) &&
-    rawArgs.restSeconds >= 0
-  ) {
-    changes.push(`rest ${Math.round(rawArgs.restSeconds)}s`);
-  }
+  if (targetReps !== undefined) changes.push(`${targetReps} reps`);
+  if (targetLoad !== undefined) changes.push(`load ${targetLoad}`);
+  if (restSeconds !== undefined) changes.push(`rest ${restSeconds}s`);
 
   const setLabel =
     setCount !== null && setCount > 0 ? ` (${setCount} ${setCount === 1 ? 'set' : 'sets'})` : '';
-  const changeSummary =
-    changes.length > 0 ? changes.join(' · ') : 'No prescription changes specified';
+  const changeSummary = changes.join(' · ');
 
   const item: ProposedActionItem = {
     itemId: createId('aibatch'),
     kind: 'modify_workout_sets',
     title: `Update ${resolvedName} sets`,
     summary: `${resolvedName}${setLabel}: ${changeSummary}`,
-    payload: { ...rawArgs },
+    payload: {
+      exerciseId,
+      ...(targetReps !== undefined ? { reps: targetReps } : {}),
+      ...(targetLoad !== undefined ? { load: targetLoad } : {}),
+      ...(restSeconds !== undefined ? { restSeconds } : {}),
+    },
     status: 'pending',
   };
   item.expectedStateHash = await computeTargetStateHash(item);
-  return item;
+  return { ok: true, item };
 }
 
 export type ProposedMutationBuildResult =
@@ -681,6 +834,24 @@ export async function buildProposedActionItemsForToolCall(
           ],
         };
       }
+      const dueDateCheck = validateDateKeyField(rawArgs.dueDate, 'dueDate', {
+        allowEmptyClear: true,
+      });
+      if (!dueDateCheck.ok) {
+        return {
+          kind: 'passthrough',
+          toolResponseText: JSON.stringify({ error: dueDateCheck.error }),
+          cards: [],
+        };
+      }
+      const priorityCheck = validateTodoPriorityInput(rawArgs.priority, 'normal');
+      if (!priorityCheck.ok) {
+        return {
+          kind: 'passthrough',
+          toolResponseText: JSON.stringify({ error: priorityCheck.error }),
+          cards: [],
+        };
+      }
       return {
         kind: 'items',
         items: [
@@ -691,8 +862,8 @@ export async function buildProposedActionItemsForToolCall(
             summary: title,
             payload: {
               title,
-              dueDate: typeof rawArgs.dueDate === 'string' ? rawArgs.dueDate : null,
-              priority: rawArgs.priority ?? 'normal',
+              dueDate: dueDateCheck.value ?? null,
+              priority: priorityCheck.value ?? 'normal',
               notes: typeof rawArgs.notes === 'string' ? rawArgs.notes : '',
             },
             status: 'pending',
@@ -756,17 +927,26 @@ export async function buildProposedActionItemsForToolCall(
       const todoId = asStr(rawArgs.todoId).trim();
       const kind: ProposedMutationKind =
         rawArgs.dueDate !== undefined && !rawArgs.title ? 'reschedule_todo' : 'edit_todo';
+      const payload: Record<string, unknown> = {
+        todoId,
+        ...(rawArgs.title !== undefined ? { title: rawArgs.title } : {}),
+        ...(rawArgs.dueDate !== undefined ? { dueDate: rawArgs.dueDate } : {}),
+        ...(rawArgs.priority !== undefined ? { priority: rawArgs.priority } : {}),
+      };
+      const check = validateBatchActionItemPayload(kind, payload);
+      if (!check.ok) {
+        return {
+          kind: 'passthrough',
+          toolResponseText: JSON.stringify({ error: check.error }),
+          cards: [],
+        };
+      }
       const item: ProposedActionItem = {
         itemId: createId('aibatch'),
         kind,
         title: kind === 'reschedule_todo' ? 'Reschedule task' : 'Edit task',
         summary: `Update task ${todoId}${typeof rawArgs.dueDate === 'string' && rawArgs.dueDate ? ` -> due ${rawArgs.dueDate}` : ''}`,
-        payload: {
-          todoId,
-          ...(rawArgs.title !== undefined ? { title: rawArgs.title } : {}),
-          ...(rawArgs.dueDate !== undefined ? { dueDate: rawArgs.dueDate } : {}),
-          ...(rawArgs.priority !== undefined ? { priority: rawArgs.priority } : {}),
-        },
+        payload,
         status: 'pending',
       };
       item.expectedStateHash = await computeTargetStateHash(item);
@@ -775,7 +955,38 @@ export async function buildProposedActionItemsForToolCall(
 
     case 'create_habit': {
       const name = asStr(rawArgs.name).trim();
-      const targetPerDay = typeof rawArgs.targetPerDay === 'number' ? rawArgs.targetPerDay : 1;
+      if (!name) {
+        return {
+          kind: 'passthrough',
+          toolResponseText: JSON.stringify({ error: 'Habit name is required.' }),
+          cards: [],
+        };
+      }
+      const targetCheck = validateHabitTargetPerDay(rawArgs.targetPerDay, 1);
+      if (!targetCheck.ok) {
+        return {
+          kind: 'passthrough',
+          toolResponseText: JSON.stringify({ error: targetCheck.error }),
+          cards: [],
+        };
+      }
+      const categoryCheck = validateHabitCategoryInput(rawArgs.category, 'anytime');
+      if (!categoryCheck.ok) {
+        return {
+          kind: 'passthrough',
+          toolResponseText: JSON.stringify({ error: categoryCheck.error }),
+          cards: [],
+        };
+      }
+      const weekdaysCheck = validateHabitWeekdaysInput(rawArgs.weekdays);
+      if (!weekdaysCheck.ok) {
+        return {
+          kind: 'passthrough',
+          toolResponseText: JSON.stringify({ error: weekdaysCheck.error }),
+          cards: [],
+        };
+      }
+      const targetPerDay = targetCheck.value ?? 1;
       const unit = typeof rawArgs.unit === 'string' ? rawArgs.unit.trim() : null;
       return {
         kind: 'items',
@@ -789,7 +1000,8 @@ export async function buildProposedActionItemsForToolCall(
               name,
               targetPerDay,
               unit,
-              category: rawArgs.category ?? 'anytime',
+              category: categoryCheck.value ?? 'anytime',
+              ...(weekdaysCheck.value ? { weekdays: weekdaysCheck.value } : {}),
             },
             status: 'pending',
           },
@@ -834,6 +1046,17 @@ export async function buildProposedActionItemsForToolCall(
         };
       }
       const target = matches[0];
+      if (rawArgs.delta !== undefined && rawArgs.delta !== null) {
+        if (typeof rawArgs.delta !== 'number' || !Number.isFinite(rawArgs.delta)) {
+          return {
+            kind: 'passthrough',
+            toolResponseText: JSON.stringify({
+              error: 'Habit progress delta must be between 1 and 99.',
+            }),
+            cards: [],
+          };
+        }
+      }
       const delta =
         typeof rawArgs.delta === 'number' && Number.isFinite(rawArgs.delta)
           ? Math.round(rawArgs.delta)
@@ -860,6 +1083,14 @@ export async function buildProposedActionItemsForToolCall(
     }
 
     case 'edit_habit_schedule': {
+      const check = validateBatchActionItemPayload('edit_habit_schedule', rawArgs);
+      if (!check.ok) {
+        return {
+          kind: 'passthrough',
+          toolResponseText: JSON.stringify({ error: check.error }),
+          cards: [],
+        };
+      }
       const item: ProposedActionItem = {
         itemId: createId('aibatch'),
         kind: 'edit_habit_schedule',
@@ -873,6 +1104,14 @@ export async function buildProposedActionItemsForToolCall(
     }
 
     case 'propose_workout_routine': {
+      const check = validateBatchActionItemPayload('create_workout_routine', rawArgs);
+      if (!check.ok) {
+        return {
+          kind: 'passthrough',
+          toolResponseText: JSON.stringify({ error: check.error }),
+          cards: [],
+        };
+      }
       const name = asStr(rawArgs.name).trim();
       const exercises = Array.isArray(rawArgs.exercises) ? rawArgs.exercises : [];
       return {
@@ -891,6 +1130,14 @@ export async function buildProposedActionItemsForToolCall(
     }
 
     case 'propose_add_workout_exercises': {
+      const check = validateBatchActionItemPayload('add_workout_exercises', rawArgs);
+      if (!check.ok) {
+        return {
+          kind: 'passthrough',
+          toolResponseText: JSON.stringify({ error: check.error }),
+          cards: [],
+        };
+      }
       const item: ProposedActionItem = {
         itemId: createId('aibatch'),
         kind: 'add_workout_exercises',
@@ -904,13 +1151,27 @@ export async function buildProposedActionItemsForToolCall(
     }
 
     case 'propose_modify_workout_sets': {
-      const item = await buildModifyWorkoutSetsProposedItem(rawArgs);
-      return { kind: 'items', items: [item] };
+      const built = await buildModifyWorkoutSetsProposedItem(rawArgs);
+      if (!built.ok) {
+        return {
+          kind: 'passthrough',
+          toolResponseText: JSON.stringify({ error: built.error }),
+          cards: [],
+        };
+      }
+      return { kind: 'items', items: [built.item] };
     }
 
     case 'propose_start_focus_session': {
-      const durationMinutes =
-        typeof rawArgs.durationMinutes === 'number' ? Math.round(rawArgs.durationMinutes) : 25;
+      const durationCheck = validateFocusDurationMinutes(rawArgs.durationMinutes);
+      if (!durationCheck.ok) {
+        return {
+          kind: 'passthrough',
+          toolResponseText: JSON.stringify({ error: durationCheck.error }),
+          cards: [],
+        };
+      }
+      const durationMinutes = durationCheck.value;
       return {
         kind: 'items',
         items: [
@@ -1134,6 +1395,22 @@ export async function dispatchAllowlistedTool(
           ],
         };
       }
+      const dueDateCheck = validateDateKeyField(rawArgs.dueDate, 'dueDate', {
+        allowEmptyClear: true,
+      });
+      if (!dueDateCheck.ok) {
+        return {
+          toolResponseText: JSON.stringify({ error: dueDateCheck.error }),
+          cards: [],
+        };
+      }
+      const priorityCheck = validateTodoPriorityInput(rawArgs.priority, 'normal');
+      if (!priorityCheck.ok) {
+        return {
+          toolResponseText: JSON.stringify({ error: priorityCheck.error }),
+          cards: [],
+        };
+      }
       const token = createExecutionToken();
       const item: ProposedActionItem = {
         itemId: createId('aibatch'),
@@ -1142,8 +1419,8 @@ export async function dispatchAllowlistedTool(
         summary: title,
         payload: {
           title,
-          dueDate: typeof rawArgs.dueDate === 'string' ? rawArgs.dueDate : null,
-          priority: rawArgs.priority ?? 'normal',
+          dueDate: dueDateCheck.value ?? null,
+          priority: priorityCheck.value ?? 'normal',
           notes: typeof rawArgs.notes === 'string' ? rawArgs.notes : '',
         },
       };
@@ -1273,17 +1550,25 @@ export async function dispatchAllowlistedTool(
       const todoId = asStr(rawArgs.todoId).trim();
       const kind: ProposedMutationKind =
         rawArgs.dueDate !== undefined && !rawArgs.title ? 'reschedule_todo' : 'edit_todo';
+      const payload: Record<string, unknown> = {
+        todoId,
+        ...(rawArgs.title !== undefined ? { title: rawArgs.title } : {}),
+        ...(rawArgs.dueDate !== undefined ? { dueDate: rawArgs.dueDate } : {}),
+        ...(rawArgs.priority !== undefined ? { priority: rawArgs.priority } : {}),
+      };
+      const check = validateBatchActionItemPayload(kind, payload);
+      if (!check.ok) {
+        return {
+          toolResponseText: JSON.stringify({ error: check.error }),
+          cards: [],
+        };
+      }
       const item: ProposedActionItem = {
         itemId: createId('aibatch'),
         kind,
         title: kind === 'reschedule_todo' ? 'Reschedule task' : 'Edit task',
         summary: `Update task ${todoId}${typeof rawArgs.dueDate === 'string' && rawArgs.dueDate ? ` -> due ${rawArgs.dueDate}` : ''}`,
-        payload: {
-          todoId,
-          ...(rawArgs.title !== undefined ? { title: rawArgs.title } : {}),
-          ...(rawArgs.dueDate !== undefined ? { dueDate: rawArgs.dueDate } : {}),
-          ...(rawArgs.priority !== undefined ? { priority: rawArgs.priority } : {}),
-        },
+        payload,
       };
       item.expectedStateHash = await computeTargetStateHash(item);
       const token = createExecutionToken();
@@ -1335,7 +1620,34 @@ export async function dispatchAllowlistedTool(
 
     case 'create_habit': {
       const name = asStr(rawArgs.name).trim();
-      const targetPerDay = typeof rawArgs.targetPerDay === 'number' ? rawArgs.targetPerDay : 1;
+      if (!name) {
+        return {
+          toolResponseText: JSON.stringify({ error: 'Habit name is required.' }),
+          cards: [],
+        };
+      }
+      const targetCheck = validateHabitTargetPerDay(rawArgs.targetPerDay, 1);
+      if (!targetCheck.ok) {
+        return {
+          toolResponseText: JSON.stringify({ error: targetCheck.error }),
+          cards: [],
+        };
+      }
+      const categoryCheck = validateHabitCategoryInput(rawArgs.category, 'anytime');
+      if (!categoryCheck.ok) {
+        return {
+          toolResponseText: JSON.stringify({ error: categoryCheck.error }),
+          cards: [],
+        };
+      }
+      const weekdaysCheck = validateHabitWeekdaysInput(rawArgs.weekdays);
+      if (!weekdaysCheck.ok) {
+        return {
+          toolResponseText: JSON.stringify({ error: weekdaysCheck.error }),
+          cards: [],
+        };
+      }
+      const targetPerDay = targetCheck.value ?? 1;
       const unit = typeof rawArgs.unit === 'string' ? rawArgs.unit.trim() : null;
       const item: ProposedActionItem = {
         itemId: createId('aibatch'),
@@ -1346,7 +1658,8 @@ export async function dispatchAllowlistedTool(
           name,
           targetPerDay,
           unit,
-          category: rawArgs.category ?? 'anytime',
+          category: categoryCheck.value ?? 'anytime',
+          ...(weekdaysCheck.value ? { weekdays: weekdaysCheck.value } : {}),
         },
       };
       const token = createExecutionToken();
@@ -1400,6 +1713,16 @@ export async function dispatchAllowlistedTool(
         };
       }
       const target = matches[0];
+      if (rawArgs.delta !== undefined && rawArgs.delta !== null) {
+        if (typeof rawArgs.delta !== 'number' || !Number.isFinite(rawArgs.delta)) {
+          return {
+            toolResponseText: JSON.stringify({
+              error: 'Habit progress delta must be between 1 and 99.',
+            }),
+            cards: [],
+          };
+        }
+      }
       const delta =
         typeof rawArgs.delta === 'number' && Number.isFinite(rawArgs.delta)
           ? Math.round(rawArgs.delta)
@@ -1473,6 +1796,13 @@ export async function dispatchAllowlistedTool(
     }
 
     case 'edit_habit_schedule': {
+      const check = validateBatchActionItemPayload('edit_habit_schedule', rawArgs);
+      if (!check.ok) {
+        return {
+          toolResponseText: JSON.stringify({ error: check.error }),
+          cards: [],
+        };
+      }
       const item: ProposedActionItem = {
         itemId: createId('aibatch'),
         kind: 'edit_habit_schedule',
@@ -1539,6 +1869,13 @@ export async function dispatchAllowlistedTool(
     }
 
     case 'propose_workout_routine': {
+      const check = validateBatchActionItemPayload('create_workout_routine', rawArgs);
+      if (!check.ok) {
+        return {
+          toolResponseText: JSON.stringify({ error: check.error }),
+          cards: [],
+        };
+      }
       const name = asStr(rawArgs.name).trim();
       const exercises = Array.isArray(rawArgs.exercises) ? rawArgs.exercises : [];
       const item: ProposedActionItem = {
@@ -1565,6 +1902,13 @@ export async function dispatchAllowlistedTool(
     }
 
     case 'propose_add_workout_exercises': {
+      const check = validateBatchActionItemPayload('add_workout_exercises', rawArgs);
+      if (!check.ok) {
+        return {
+          toolResponseText: JSON.stringify({ error: check.error }),
+          cards: [],
+        };
+      }
       const item: ProposedActionItem = {
         itemId: createId('aibatch'),
         kind: 'add_workout_exercises',
@@ -1590,7 +1934,14 @@ export async function dispatchAllowlistedTool(
     }
 
     case 'propose_modify_workout_sets': {
-      const item = await buildModifyWorkoutSetsProposedItem(rawArgs);
+      const built = await buildModifyWorkoutSetsProposedItem(rawArgs);
+      if (!built.ok) {
+        return {
+          toolResponseText: JSON.stringify({ error: built.error }),
+          cards: [],
+        };
+      }
+      const item = built.item;
       const token = createExecutionToken();
       return {
         toolResponseText: JSON.stringify({ requiresConfirmation: true, executionToken: token }),
@@ -1640,8 +1991,14 @@ export async function dispatchAllowlistedTool(
     }
 
     case 'propose_start_focus_session': {
-      const durationMinutes =
-        typeof rawArgs.durationMinutes === 'number' ? Math.round(rawArgs.durationMinutes) : 25;
+      const durationCheck = validateFocusDurationMinutes(rawArgs.durationMinutes);
+      if (!durationCheck.ok) {
+        return {
+          toolResponseText: JSON.stringify({ error: durationCheck.error }),
+          cards: [],
+        };
+      }
+      const durationMinutes = durationCheck.value;
       const item: ProposedActionItem = {
         itemId: createId('aibatch'),
         kind: 'start_focus_session',
