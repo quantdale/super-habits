@@ -3250,4 +3250,135 @@ describe('M4 Phase 4A AI Assistant execution-safety invariants (real SQLite)', (
       await db.closeAsync();
     }
   });
+
+  it('31. rejects externally modified partial create_workout_routine on retry and refreshes nutrition checkpoint after reconciliation write', async () => {
+    const db = await freshDatabase();
+    try {
+      const { createExecutionToken, executeConfirmedBatch, resetAssistantExecutionLedgerForTest } =
+        await import('@/features/assistant/batchExecutor');
+      const { deleteExercise, listExercises, listRoutines } =
+        await import('@/features/workout/workout.data');
+      resetAssistantExecutionLedgerForTest();
+
+      // A) Partial create_workout_routine fails on exercise #2, user deletes exercise #1 -> retry MUST return stale
+      const routineToken = createExecutionToken();
+      const routineItem: ProposedActionItem = {
+        itemId: 'partial_create_routine_stale_1',
+        kind: 'create_workout_routine',
+        title: 'Create Push Day',
+        summary: 'Create Push Day',
+        payload: {
+          name: 'Push Day Guarded',
+          exercises: [
+            { name: 'Bench Press', sets: 2, reps: 8 },
+            { name: 'X'.repeat(140), sets: 2, reps: 8 }, // fails on exercise #2
+          ],
+        },
+      };
+      const firstFail = await executeConfirmedBatch({
+        executionToken: routineToken,
+        items: [routineItem],
+      });
+      expect(firstFail.status).toBe('failed');
+      const routine = (await listRoutines()).find((r) => r.name === 'Push Day Guarded');
+      expect(routine).toBeDefined();
+      const initialExercises = await listExercises(routine!.id);
+      expect(initialExercises).toHaveLength(1);
+
+      // External user deletes exercise #1 before retry
+      await deleteExercise(initialExercises[0].id);
+
+      (routineItem.payload.exercises as { name: string; sets: number; reps: number }[])[1].name =
+        'Overhead Press';
+      const staleRoutineRetry = await executeConfirmedBatch({
+        executionToken: routineToken,
+        items: [routineItem],
+        isRetryOfPartialFailure: true,
+      });
+      expect(staleRoutineRetry.status).toBe('stale');
+
+      // B) Nutrition reconciliation refreshes checkpoint before post-update read so a subsequent retry succeeds
+      const originalGetFirstAsync = db.getFirstAsync.bind(db);
+      let calorieReads = 0;
+      const spy = vi
+        .spyOn(db, 'getFirstAsync')
+        .mockImplementation(async <T>(sql: string, params?: readonly unknown[]) => {
+          if (sql.includes('FROM calorie_entries') && sql.includes('WHERE id = ?')) {
+            calorieReads += 1;
+            // Read #1: post-insert read (attempt 1 -> fail)
+            // Read #2: stale-check on attempt 2 (pass)
+            // Read #3: pre-reconcile read on attempt 2 (pass)
+            // Read #4: post-reconcile read on attempt 2 (fail transiently!)
+            if (calorieReads === 1 || calorieReads === 4) {
+              throw new Error(`Simulated transient read failure #${calorieReads}`);
+            }
+          }
+          return originalGetFirstAsync<T>(sql, params);
+        });
+
+      const nutToken = createExecutionToken();
+      const nutAttempt1 = await executeConfirmedBatch({
+        executionToken: nutToken,
+        items: [
+          {
+            itemId: 'nut_reconcile_ckpt_1',
+            kind: 'log_nutrition_entry',
+            title: 'Log Rice',
+            summary: '1 cup · 200 kcal',
+            isEstimate: true,
+            payload: {
+              foodName: 'Rice (1 cup)',
+              mealType: 'lunch',
+              calories: 200,
+              protein: 0,
+              carbs: 50,
+              fats: 0,
+              fiber: 0,
+            },
+          },
+        ],
+      });
+      expect(nutAttempt1.status).toBe('failed');
+
+      // Attempt 2: user changes to 2 cups (400 kcal) -> update commits & refreshes checkpoint -> post-update read fails
+      const updatedItem: ProposedActionItem = {
+        itemId: 'nut_reconcile_ckpt_1',
+        kind: 'log_nutrition_entry',
+        title: 'Log Rice',
+        summary: '2 cups · 400 kcal',
+        isEstimate: true,
+        payload: {
+          foodName: 'Rice (2 cups)',
+          mealType: 'lunch',
+          calories: 400,
+          protein: 0,
+          carbs: 100,
+          fats: 0,
+          fiber: 0,
+        },
+      };
+      const nutAttempt2 = await executeConfirmedBatch({
+        executionToken: nutToken,
+        items: [updatedItem],
+        isRetryOfPartialFailure: true,
+      });
+      expect(nutAttempt2.status).toBe('failed');
+      spy.mockRestore();
+
+      // Attempt 3: MUST succeed (checkpoint matches 400 kcal, NOT falsely stale!)
+      const nutAttempt3 = await executeConfirmedBatch({
+        executionToken: nutToken,
+        items: [updatedItem],
+        isRetryOfPartialFailure: true,
+      });
+      expect(nutAttempt3.status).toBe('completed');
+      const riceRows = await db.getAllAsync<{ food_name: string; calories: number }>(
+        'SELECT food_name, calories FROM calorie_entries WHERE deleted_at IS NULL',
+      );
+      expect(riceRows).toEqual([{ food_name: 'Rice (2 cups)', calories: 400 }]);
+    } finally {
+      vi.restoreAllMocks();
+      await db.closeAsync();
+    }
+  });
 });

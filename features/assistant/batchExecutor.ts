@@ -13,6 +13,7 @@ import {
   deleteCalorieEntry,
   updateCalorieEntry,
 } from '@/features/calories/calories.data';
+import { kcalFromMacros } from '@/features/calories/calories.domain';
 import type { MealType } from '@/features/calories/types';
 import {
   addHabit,
@@ -155,6 +156,7 @@ export type ItemStepProgress =
       kind: 'create_workout_routine';
       routineId?: string;
       exercises: WorkoutExerciseStepProgress[];
+      lastRoutineStateHash?: string;
     }
   | {
       kind: 'add_workout_exercises';
@@ -1443,6 +1445,15 @@ async function executeSingleItem(
             progress.exercises = [];
           }
         }
+        const computeRoutineHash = async (rid: string): Promise<string> =>
+          computeTargetStateHash(
+            {
+              ...item,
+              kind: 'add_workout_exercises',
+              payload: { routineId: rid },
+            },
+            createdRefs,
+          );
         if (!routineId) {
           routineId = await addRoutine(name, description);
           progress.routineId = routineId;
@@ -1450,6 +1461,11 @@ async function executeSingleItem(
           if (typeof p.refKey === 'string' && p.refKey.trim()) {
             createdRefs.set(p.refKey, routineId);
             ledgerEntry.createdRefs[p.refKey] = routineId;
+          }
+          try {
+            progress.lastRoutineStateHash = await computeRoutineHash(routineId);
+          } catch {
+            // Checkpoint must still persist routineId even if snapshot read transiently fails.
           }
           await checkpoint();
         } else {
@@ -1463,12 +1479,20 @@ async function executeSingleItem(
         const exercises = Array.isArray(p.exercises)
           ? (p.exercises as Record<string, unknown>[])
           : [];
+        const activeRoutineId = routineId;
         await createAssistantWorkoutExercises({
-          routineId,
+          routineId: activeRoutineId,
           baseSortOrder: 0,
           exercises,
           progressExercises: progress.exercises,
-          checkpoint,
+          checkpoint: async () => {
+            try {
+              progress.lastRoutineStateHash = await computeRoutineHash(activeRoutineId);
+            } catch {
+              // Keep prior hash if read transiently fails; checkpoint must still persist progress.
+            }
+            await checkpoint();
+          },
         });
         emitSectionRefresh(['workout']);
         return {
@@ -1731,6 +1755,29 @@ async function executeSingleItem(
             mealType,
             consumedOn,
           });
+          const macrosAllZero = protein === 0 && carbs === 0 && fats === 0 && fiber === 0;
+          const macrosUnchanged =
+            createdEntry.protein === protein &&
+            createdEntry.carbs === carbs &&
+            createdEntry.fats === fats &&
+            createdEntry.fiber === fiber;
+          const reconciledCalories =
+            macrosAllZero || macrosUnchanged
+              ? calories
+              : kcalFromMacros(protein, carbs, fats, fiber);
+          ledgerEntry.itemProgress[item.itemId] = {
+            kind: 'log_nutrition_entry',
+            entryId,
+            committedFoodName: foodName,
+            committedCalories: reconciledCalories,
+            committedProtein: protein,
+            committedCarbs: carbs,
+            committedFats: fats,
+            committedFiber: fiber,
+            committedMealType: mealType,
+            committedConsumedOn: consumedOn,
+          };
+          await checkpoint();
           createdEntry = await readCalorieEntryRow(entryId);
         }
         const reportedFoodName = createdEntry?.food_name ?? foodName;
@@ -2023,6 +2070,20 @@ export async function executeConfirmedBatch(input: {
           isStale = true;
         }
       } else if (
+        progress?.kind === 'create_workout_routine' &&
+        progress.routineId &&
+        progress.lastRoutineStateHash
+      ) {
+        const currentHash = await computeTargetStateHash(
+          {
+            ...item,
+            kind: 'add_workout_exercises',
+            payload: { routineId: progress.routineId },
+          },
+          createdRefs,
+        );
+        isStale = currentHash !== progress.lastRoutineStateHash;
+      } else if (
         progress?.kind === 'add_workout_exercises' &&
         progress.exercises.length > 0 &&
         progress.lastRoutineStateHash
@@ -2048,6 +2109,11 @@ export async function executeConfirmedBatch(input: {
           (progress.committedConsumedOn !== undefined &&
             current.consumed_on !== progress.committedConsumedOn)
         ) {
+          isStale = true;
+        }
+      } else if (progress?.kind === 'create_todo' && progress.todoId) {
+        const current = await readTodoRow(progress.todoId);
+        if (!current || current.deleted_at) {
           isStale = true;
         }
       } else if (
