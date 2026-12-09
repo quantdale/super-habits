@@ -32,7 +32,13 @@ import {
   updateTodo,
 } from '@/features/todos/todos.data';
 import type { TodoPriority } from '@/features/todos/types';
-import type { RoutineExercise, RoutineExerciseSet, WorkoutModality } from '@/core/db/types';
+import type {
+  RoutineExercise,
+  RoutineExerciseSet,
+  Todo,
+  WorkoutModality,
+  WorkoutRoutine,
+} from '@/core/db/types';
 import {
   exerciseSupportsExternalLoad,
   findBuiltInExerciseByName,
@@ -151,6 +157,18 @@ export type WorkoutExerciseStepProgress = {
   setsCreated: number;
 };
 
+export type TodoSnapshot = {
+  id: string;
+  title: string;
+  completed: 0 | 1;
+  dueDate: string | null;
+  priority: TodoPriority;
+  notes: string | null;
+  recurrence: string | null;
+  deletedAt: string | null;
+  updatedAt: string;
+};
+
 export type ItemStepProgress =
   | {
       kind: 'create_workout_routine';
@@ -162,6 +180,7 @@ export type ItemStepProgress =
       kind: 'add_workout_exercises';
       routineId: string;
       baseSortOrder: number;
+      beforeRoutineUpdatedAt?: string;
       exercises: WorkoutExerciseStepProgress[];
       lastRoutineStateHash?: string;
     }
@@ -185,6 +204,26 @@ export type ItemStepProgress =
   | {
       kind: 'create_todo';
       todoId: string;
+      committedTitle?: string;
+      committedNotes?: string;
+      committedDueDate?: string | null;
+      committedPriority?: TodoPriority;
+      committedCompleted?: 0 | 1;
+    }
+  | {
+      kind: 'complete_todo';
+      todoId: string;
+      wasAlreadyCompleted: boolean;
+      beforeTodo: TodoSnapshot;
+    }
+  | {
+      kind: 'update_todo';
+      todoId: string;
+      beforeTodo: TodoSnapshot;
+      expectedTitle: string;
+      expectedNotes: string;
+      expectedDueDate: string | null;
+      expectedPriority: TodoPriority;
     }
   | {
       kind: 'log_nutrition_entry';
@@ -459,12 +498,91 @@ function hasCommittedSubWrite(progress: ItemStepProgress | undefined): boolean {
     case 'modify_workout_sets':
       return progress.hasCommittedSubWrite || progress.updatedSetIds.length > 0;
     case 'create_todo':
+    case 'complete_todo':
+    case 'update_todo':
       return Boolean(progress.todoId);
     case 'log_nutrition_entry':
       return Boolean(progress.entryId);
     default:
       return false;
   }
+}
+
+function toTodoSnapshot(row: Todo): TodoSnapshot {
+  return {
+    id: row.id,
+    title: row.title,
+    completed: row.completed,
+    dueDate: row.due_date ?? null,
+    priority: row.priority,
+    notes: row.notes ?? null,
+    recurrence: row.recurrence ?? null,
+    deletedAt: row.deleted_at ?? null,
+    updatedAt: row.updated_at,
+  };
+}
+
+function computeTodoSnapshotHash(snap: TodoSnapshot): string {
+  return `todo:${sha256Hex(
+    JSON.stringify({
+      id: snap.id,
+      title: snap.title,
+      completed: snap.completed,
+      due_date: snap.dueDate ?? null,
+      priority: snap.priority,
+      notes: snap.notes ?? null,
+      recurrence: snap.recurrence ?? null,
+      deleted_at: snap.deletedAt ?? null,
+      updated_at: snap.updatedAt,
+    }),
+  )}`;
+}
+
+function computeWorkoutRoutineSnapshotHash(
+  target: Pick<
+    WorkoutRoutine,
+    'id' | 'name' | 'description' | 'goal_tag' | 'deleted_at' | 'updated_at'
+  >,
+  exercises: readonly RoutineExercise[],
+  sets: readonly RoutineExerciseSet[],
+): string {
+  return `routine:${sha256Hex(
+    JSON.stringify({
+      routine: {
+        id: target.id,
+        name: target.name,
+        description: target.description ?? null,
+        goal_tag: target.goal_tag ?? null,
+        deleted_at: target.deleted_at ?? null,
+        updated_at: target.updated_at,
+      },
+      exercises: exercises.map((e) => ({
+        id: e.id,
+        catalog_exercise_id: e.catalog_exercise_id ?? null,
+        name: e.name,
+        sort_order: e.sort_order,
+        modality: e.modality ?? null,
+        notes: e.notes ?? null,
+        deleted_at: e.deleted_at ?? null,
+        updated_at: e.updated_at,
+      })),
+      sets: sets.map((s) => ({
+        id: s.id,
+        exercise_id: s.exercise_id,
+        set_number: s.set_number,
+        active_seconds: s.active_seconds,
+        rest_seconds: s.rest_seconds,
+        target_reps_min: s.target_reps_min ?? null,
+        target_reps_max: s.target_reps_max ?? null,
+        target_load: s.target_load ?? null,
+        target_duration_seconds: s.target_duration_seconds ?? null,
+        target_distance: s.target_distance ?? null,
+        target_pace: s.target_pace ?? null,
+        deleted_at: s.deleted_at ?? null,
+        updated_at: s.updated_at,
+      })),
+    }),
+  )}`;
 }
 
 function getUndoLockKey(undo: UndoDescriptor): string {
@@ -544,19 +662,7 @@ export async function computeTargetStateHash(
       if (!todoId) return 'todo:none';
       const target = await readTodoRow(todoId);
       if (!target) return `todo:${todoId}:missing`;
-      return `todo:${sha256Hex(
-        JSON.stringify({
-          id: target.id,
-          title: target.title,
-          completed: target.completed,
-          due_date: target.due_date ?? null,
-          priority: target.priority,
-          notes: target.notes ?? null,
-          recurrence: target.recurrence ?? null,
-          deleted_at: target.deleted_at ?? null,
-          updated_at: target.updated_at,
-        }),
-      )}`;
+      return computeTodoSnapshotHash(toTodoSnapshot(target));
     }
     case 'log_habit_progress':
     case 'edit_habit_schedule': {
@@ -595,43 +701,7 @@ export async function computeTargetStateHash(
       const snap = await readWorkoutRoutineSnapshot(routineId);
       if (!snap) return `routine:${routineId}:missing`;
       const { routine: target, exercises, sets } = snap;
-      return `routine:${sha256Hex(
-        JSON.stringify({
-          routine: {
-            id: target.id,
-            name: target.name,
-            description: target.description ?? null,
-            goal_tag: target.goal_tag ?? null,
-            deleted_at: target.deleted_at ?? null,
-            updated_at: target.updated_at,
-          },
-          exercises: exercises.map((e) => ({
-            id: e.id,
-            catalog_exercise_id: e.catalog_exercise_id ?? null,
-            name: e.name,
-            sort_order: e.sort_order,
-            modality: e.modality ?? null,
-            notes: e.notes ?? null,
-            deleted_at: e.deleted_at ?? null,
-            updated_at: e.updated_at,
-          })),
-          sets: sets.map((s) => ({
-            id: s.id,
-            exercise_id: s.exercise_id,
-            set_number: s.set_number,
-            active_seconds: s.active_seconds,
-            rest_seconds: s.rest_seconds,
-            target_reps_min: s.target_reps_min ?? null,
-            target_reps_max: s.target_reps_max ?? null,
-            target_load: s.target_load ?? null,
-            target_duration_seconds: s.target_duration_seconds ?? null,
-            target_distance: s.target_distance ?? null,
-            target_pace: s.target_pace ?? null,
-            deleted_at: s.deleted_at ?? null,
-            updated_at: s.updated_at,
-          })),
-        }),
-      )}`;
+      return computeWorkoutRoutineSnapshotHash(target, exercises, sets);
     }
     case 'modify_workout_sets': {
       const exerciseId = resolveRef(
@@ -787,8 +857,10 @@ async function revalidatePartialModifyWorkoutSets(
   item: ProposedActionItem,
   progress: Extract<ItemStepProgress, { kind: 'modify_workout_sets' }>,
   createdRefs: Map<string, string>,
+  expectedStateHash?: string | null,
 ): Promise<boolean> {
-  if (!item.expectedStateHash) return true;
+  const effectiveExpectedHash = expectedStateHash ?? item.expectedStateHash;
+  if (!effectiveExpectedHash) return true;
   const rawExerciseId = asStr(item.payload.exerciseId).trim();
   const exerciseId = createdRefs.get(rawExerciseId) ?? rawExerciseId;
   if (!exerciseId || exerciseId !== progress.exerciseId) return false;
@@ -860,7 +932,83 @@ async function revalidatePartialModifyWorkoutSets(
     });
   }
 
-  return computeExerciseSnapshotHash(snap.exercise, reconstructedSets) === item.expectedStateHash;
+  return computeExerciseSnapshotHash(snap.exercise, reconstructedSets) === effectiveExpectedHash;
+}
+
+async function revalidatePartialWorkoutRoutineCreation(
+  item: ProposedActionItem,
+  progress: Extract<ItemStepProgress, { kind: 'create_workout_routine' }>,
+  createdRefs: Map<string, string>,
+): Promise<boolean> {
+  if (!progress.routineId) return true;
+  const snap = await readWorkoutRoutineSnapshot(progress.routineId);
+  if (!snap || snap.routine.deleted_at !== null) return false;
+  if (progress.lastRoutineStateHash) {
+    const currentHash = await computeTargetStateHash(
+      {
+        ...item,
+        kind: 'add_workout_exercises',
+        payload: { routineId: progress.routineId },
+      },
+      createdRefs,
+    );
+    return currentHash === progress.lastRoutineStateHash;
+  }
+  const expectedName = asStr(item.payload.name).trim();
+  const expectedDescription =
+    typeof item.payload.description === 'string' ? item.payload.description.trim() : '';
+  if (
+    snap.routine.name !== expectedName ||
+    (snap.routine.description ?? '') !== expectedDescription
+  ) {
+    return false;
+  }
+  const activeExercises = snap.exercises.filter((e) => e.deleted_at === null);
+  if (activeExercises.length !== progress.exercises.length) return false;
+  const expectedExerciseIds = new Set(progress.exercises.map((e) => e.exerciseId));
+  for (const exProg of progress.exercises) {
+    if (!activeExercises.some((e) => e.id === exProg.exerciseId)) return false;
+    const activeSets = snap.sets.filter(
+      (s) => s.exercise_id === exProg.exerciseId && s.deleted_at === null,
+    );
+    if (activeSets.length !== exProg.setsCreated) return false;
+  }
+  return activeExercises.every((e) => expectedExerciseIds.has(e.id));
+}
+
+async function revalidatePartialAddWorkoutExercises(
+  item: ProposedActionItem,
+  progress: Extract<ItemStepProgress, { kind: 'add_workout_exercises' }>,
+  createdRefs: Map<string, string>,
+  expectedStateHash?: string | null,
+): Promise<boolean> {
+  const snap = await readWorkoutRoutineSnapshot(progress.routineId);
+  if (!snap || snap.routine.deleted_at !== null) return false;
+  if (progress.lastRoutineStateHash) {
+    const currentHash = await computeTargetStateHash(item, createdRefs);
+    return currentHash === progress.lastRoutineStateHash;
+  }
+  const createdExerciseIds = new Set(progress.exercises.map((e) => e.exerciseId));
+  for (const exProg of progress.exercises) {
+    if (!snap.exercises.some((e) => e.id === exProg.exerciseId && e.deleted_at === null)) {
+      return false;
+    }
+    const activeSets = snap.sets.filter(
+      (s) => s.exercise_id === exProg.exerciseId && s.deleted_at === null,
+    );
+    if (activeSets.length !== exProg.setsCreated) return false;
+  }
+  const effectiveExpectedHash = expectedStateHash ?? item.expectedStateHash;
+  if (!effectiveExpectedHash) return true;
+  if (!progress.beforeRoutineUpdatedAt) return false;
+  const priorExercises = snap.exercises.filter((e) => !createdExerciseIds.has(e.id));
+  const priorSets = snap.sets.filter((s) => !createdExerciseIds.has(s.exercise_id));
+  const reconstructedHash = computeWorkoutRoutineSnapshotHash(
+    { ...snap.routine, updated_at: progress.beforeRoutineUpdatedAt },
+    priorExercises,
+    priorSets,
+  );
+  return reconstructedHash === effectiveExpectedHash;
 }
 
 type NormalizedAssistantSetInput = {
@@ -1132,7 +1280,15 @@ async function executeSingleItem(
           existingProg?.kind === 'create_todo' && existingProg.todoId ? existingProg.todoId : '';
         if (!todoId) {
           todoId = await addTodo({ title, notes, dueDate, priority });
-          ledgerEntry.itemProgress[item.itemId] = { kind: 'create_todo', todoId };
+          ledgerEntry.itemProgress[item.itemId] = {
+            kind: 'create_todo',
+            todoId,
+            committedTitle: title,
+            committedNotes: notes,
+            committedDueDate: dueDate,
+            committedPriority: priority,
+            committedCompleted: 0,
+          };
           if (typeof p.refKey === 'string' && p.refKey.trim()) {
             createdRefs.set(p.refKey, todoId);
             ledgerEntry.createdRefs[p.refKey] = todoId;
@@ -1143,6 +1299,9 @@ async function executeSingleItem(
           ledgerEntry.createdRefs[p.refKey] = todoId;
         }
         const created = await readTodoRow(todoId);
+        if (!created || created.deleted_at) {
+          throw new Error('Created task no longer exists.');
+        }
         emitSectionRefresh(['todos']);
         return {
           itemId: item.itemId,
@@ -1170,14 +1329,28 @@ async function executeSingleItem(
         const rawTodoId = asStr(p.todoId).trim();
         const todoId = createdRefs.get(rawTodoId) ?? rawTodoId;
         if (!todoId) throw new Error('Task ID is required.');
-        const existingTodo = await readTodoRow(todoId);
-        if (!existingTodo || existingTodo.deleted_at) {
-          throw new Error('Task no longer exists.');
-        }
-        const wasAlreadyCompleted = existingTodo.completed === 1;
-        const completeResult = await completeTodo(todoId);
-        if (completeResult.noop || completeResult.completed !== 1) {
-          throw new Error('Task no longer exists.');
+        const existingProg = ledgerEntry.itemProgress[item.itemId];
+        let wasAlreadyCompleted = false;
+        if (existingProg?.kind === 'complete_todo' && existingProg.todoId === todoId) {
+          wasAlreadyCompleted = existingProg.wasAlreadyCompleted;
+        } else {
+          const existingTodo = await readTodoRow(todoId);
+          if (!existingTodo || existingTodo.deleted_at) {
+            throw new Error('Task no longer exists.');
+          }
+          wasAlreadyCompleted = existingTodo.completed === 1;
+          const beforeTodo = toTodoSnapshot(existingTodo);
+          const completeResult = await completeTodo(todoId);
+          if (completeResult.noop || completeResult.completed !== 1) {
+            throw new Error('Task no longer exists.');
+          }
+          ledgerEntry.itemProgress[item.itemId] = {
+            kind: 'complete_todo',
+            todoId,
+            wasAlreadyCompleted,
+            beforeTodo,
+          };
+          await checkpoint();
         }
         const completedRow = await readTodoRow(todoId);
         if (!completedRow || completedRow.deleted_at || completedRow.completed !== 1) {
@@ -1211,23 +1384,45 @@ async function executeSingleItem(
         const rawTodoId = asStr(p.todoId).trim();
         const todoId = createdRefs.get(rawTodoId) ?? rawTodoId;
         if (!todoId) throw new Error('Task ID is required.');
-        const existingTodo = await readTodoRow(todoId);
-        if (!existingTodo || existingTodo.deleted_at) {
-          throw new Error('Task no longer exists.');
+        const existingProg = ledgerEntry.itemProgress[item.itemId];
+        if (!(existingProg?.kind === 'update_todo' && existingProg.todoId === todoId)) {
+          const existingTodo = await readTodoRow(todoId);
+          if (!existingTodo || existingTodo.deleted_at) {
+            throw new Error('Task no longer exists.');
+          }
+          const beforeTodo = toTodoSnapshot(existingTodo);
+          const nextTitle =
+            typeof p.title === 'string' && p.title.trim() ? p.title.trim() : existingTodo.title;
+          const nextNotes = typeof p.notes === 'string' ? p.notes : (existingTodo.notes ?? '');
+          const nextDueDate =
+            p.dueDate !== undefined
+              ? typeof p.dueDate === 'string' && p.dueDate.trim()
+                ? p.dueDate.trim()
+                : null
+              : (existingTodo.due_date ?? null);
+          const nextPriority: TodoPriority =
+            p.priority === 'low' || p.priority === 'normal' || p.priority === 'high'
+              ? (p.priority as TodoPriority)
+              : existingTodo.priority;
+          await updateTodo(todoId, {
+            ...(typeof p.title === 'string' && p.title.trim() ? { title: p.title.trim() } : {}),
+            ...(typeof p.notes === 'string' ? { notes: p.notes } : {}),
+            ...(p.dueDate !== undefined ? { dueDate: nextDueDate } : {}),
+            ...(p.priority === 'low' || p.priority === 'normal' || p.priority === 'high'
+              ? { priority: p.priority as TodoPriority }
+              : {}),
+          });
+          ledgerEntry.itemProgress[item.itemId] = {
+            kind: 'update_todo',
+            todoId,
+            beforeTodo,
+            expectedTitle: nextTitle,
+            expectedNotes: nextNotes,
+            expectedDueDate: nextDueDate,
+            expectedPriority: nextPriority,
+          };
+          await checkpoint();
         }
-        await updateTodo(todoId, {
-          ...(typeof p.title === 'string' && p.title.trim() ? { title: p.title.trim() } : {}),
-          ...(typeof p.notes === 'string' ? { notes: p.notes } : {}),
-          ...(p.dueDate !== undefined
-            ? {
-                dueDate:
-                  typeof p.dueDate === 'string' && p.dueDate.trim() ? p.dueDate.trim() : null,
-              }
-            : {}),
-          ...(p.priority === 'low' || p.priority === 'normal' || p.priority === 'high'
-            ? { priority: p.priority as TodoPriority }
-            : {}),
-        });
         const updatedTodo = await readTodoRow(todoId);
         if (!updatedTodo || updatedTodo.deleted_at) {
           throw new Error('Task no longer exists.');
@@ -1348,9 +1543,13 @@ async function executeSingleItem(
           await checkpoint();
         }
 
+        const reachedBinaryCapPrior =
+          preCheck.habit.target_per_day === 1 && initialAppliedDelta > 0 && prevCount >= 1;
         if (
           progress.appliedDelta === 0 ||
-          (appliedThisRun === 0 && (initialAppliedDelta === 0 || progress.appliedDelta < count))
+          (!reachedBinaryCapPrior &&
+            appliedThisRun === 0 &&
+            (initialAppliedDelta === 0 || progress.appliedDelta < count))
         ) {
           if (preCheck.habit.target_per_day === 1 && prevCount >= 1) {
             throw new Error(`Habit "${preCheck.habit.name}" is already completed for ${dateKey}.`);
@@ -1440,9 +1639,7 @@ async function executeSingleItem(
         if (routineId) {
           const currentRoutines = await listRoutines();
           if (!currentRoutines.some((r) => r.id === routineId)) {
-            routineId = undefined;
-            progress.routineId = undefined;
-            progress.exercises = [];
+            throw new Error('Workout routine was deleted before retry could finish.');
           }
         }
         const computeRoutineHash = async (rid: string): Promise<string> =>
@@ -1457,6 +1654,7 @@ async function executeSingleItem(
         if (!routineId) {
           routineId = await addRoutine(name, description);
           progress.routineId = routineId;
+          progress.lastRoutineStateHash = undefined;
           ledgerEntry.itemProgress[item.itemId] = progress;
           if (typeof p.refKey === 'string' && p.refKey.trim()) {
             createdRefs.set(p.refKey, routineId);
@@ -1465,7 +1663,7 @@ async function executeSingleItem(
           try {
             progress.lastRoutineStateHash = await computeRoutineHash(routineId);
           } catch {
-            // Checkpoint must still persist routineId even if snapshot read transiently fails.
+            progress.lastRoutineStateHash = undefined;
           }
           await checkpoint();
         } else {
@@ -1489,7 +1687,9 @@ async function executeSingleItem(
             try {
               progress.lastRoutineStateHash = await computeRoutineHash(activeRoutineId);
             } catch {
-              // Keep prior hash if read transiently fails; checkpoint must still persist progress.
+              // Never retain an outdated hash after a committed sub-write; structural
+              // revalidation covers retries when the snapshot read transiently fails.
+              progress.lastRoutineStateHash = undefined;
             }
             await checkpoint();
           },
@@ -1522,11 +1722,15 @@ async function executeSingleItem(
         ) {
           progress = existingProg;
         } else {
-          const existingExercises = await listExercises(routineId);
+          const [existingExercises, beforeSnap] = await Promise.all([
+            listExercises(routineId),
+            readWorkoutRoutineSnapshot(routineId),
+          ]);
           progress = {
             kind: 'add_workout_exercises',
             routineId,
             baseSortOrder: existingExercises.length,
+            ...(beforeSnap ? { beforeRoutineUpdatedAt: beforeSnap.routine.updated_at } : {}),
             exercises: [],
           };
         }
@@ -1543,7 +1747,8 @@ async function executeSingleItem(
             try {
               progress.lastRoutineStateHash = await computeTargetStateHash(item, createdRefs);
             } catch {
-              // Keep prior hash if read transiently fails; checkpoint must still persist progress.
+              // Never retain an outdated hash after a committed sub-write.
+              progress.lastRoutineStateHash = undefined;
             }
             await checkpoint();
           },
@@ -1618,17 +1823,20 @@ async function executeSingleItem(
           }
           await recordProgress();
           await updateSetPrescription(setRow.id, setUpdates);
-          const refreshedSet = await readRoutineExerciseSetRow(setRow.id);
+          // Checkpoint the committed set mutation BEFORE the fallible post-write read so a
+          // subsequent read error never causes retry to misclassify our own write as stale.
           progress.updatedSetIds.push(setRow.id);
           updatedSetIdSet.add(setRow.id);
           progress.hasCommittedSubWrite = true;
+          await recordProgress();
+          const refreshedSet = await readRoutineExerciseSetRow(setRow.id);
           if (refreshedSet) {
             progress.updatedSetUpdatedAt = {
               ...(progress.updatedSetUpdatedAt ?? {}),
               [setRow.id]: refreshedSet.updated_at,
             };
+            await recordProgress();
           }
-          await recordProgress();
         }
 
         const afterSnap = await readRoutineExerciseSnapshot(exerciseId);
@@ -2055,10 +2263,21 @@ export async function executeConfirmedBatch(input: {
     for (const item of input.items) {
       if (completedSet.has(item.itemId)) continue;
       const progress = itemProgress[item.itemId];
+      const expectedBaselineHash = Object.prototype.hasOwnProperty.call(
+        remainingBaselineHashes,
+        item.itemId,
+      )
+        ? remainingBaselineHashes[item.itemId]
+        : item.expectedStateHash;
       let isStale = false;
       if (progress?.kind === 'modify_workout_sets' && progress.updatedSetIds.length > 0) {
-        if (item.expectedStateHash) {
-          isStale = !(await revalidatePartialModifyWorkoutSets(item, progress, createdRefs));
+        if (expectedBaselineHash) {
+          isStale = !(await revalidatePartialModifyWorkoutSets(
+            item,
+            progress,
+            createdRefs,
+            expectedBaselineHash,
+          ));
         }
       } else if (progress?.kind === 'log_habit_progress' && progress.appliedDelta > 0) {
         const current = await readHabitAndCompletion(progress.habitId, progress.dateKey);
@@ -2076,27 +2295,15 @@ export async function executeConfirmedBatch(input: {
         ) {
           isStale = true;
         }
-      } else if (
-        progress?.kind === 'create_workout_routine' &&
-        progress.routineId &&
-        progress.lastRoutineStateHash
-      ) {
-        const currentHash = await computeTargetStateHash(
-          {
-            ...item,
-            kind: 'add_workout_exercises',
-            payload: { routineId: progress.routineId },
-          },
+      } else if (progress?.kind === 'create_workout_routine' && progress.routineId) {
+        isStale = !(await revalidatePartialWorkoutRoutineCreation(item, progress, createdRefs));
+      } else if (progress?.kind === 'add_workout_exercises' && progress.exercises.length > 0) {
+        isStale = !(await revalidatePartialAddWorkoutExercises(
+          item,
+          progress,
           createdRefs,
-        );
-        isStale = currentHash !== progress.lastRoutineStateHash;
-      } else if (
-        progress?.kind === 'add_workout_exercises' &&
-        progress.exercises.length > 0 &&
-        progress.lastRoutineStateHash
-      ) {
-        const currentHash = await computeTargetStateHash(item, createdRefs);
-        isStale = currentHash !== progress.lastRoutineStateHash;
+          expectedBaselineHash,
+        ));
       } else if (progress?.kind === 'log_nutrition_entry' && progress.entryId) {
         const current = await readCalorieEntryRow(progress.entryId);
         if (
@@ -2120,7 +2327,53 @@ export async function executeConfirmedBatch(input: {
         }
       } else if (progress?.kind === 'create_todo' && progress.todoId) {
         const current = await readTodoRow(progress.todoId);
-        if (!current || current.deleted_at) {
+        if (
+          !current ||
+          current.deleted_at ||
+          (progress.committedTitle !== undefined && current.title !== progress.committedTitle) ||
+          (progress.committedNotes !== undefined &&
+            (current.notes ?? '') !== progress.committedNotes) ||
+          (progress.committedDueDate !== undefined &&
+            (current.due_date ?? null) !== progress.committedDueDate) ||
+          (progress.committedPriority !== undefined &&
+            current.priority !== progress.committedPriority) ||
+          (progress.committedCompleted !== undefined &&
+            current.completed !== progress.committedCompleted)
+        ) {
+          isStale = true;
+        }
+      } else if (progress?.kind === 'complete_todo' && progress.todoId) {
+        const current = await readTodoRow(progress.todoId);
+        if (
+          !current ||
+          current.deleted_at ||
+          current.completed !== 1 ||
+          current.title !== progress.beforeTodo.title ||
+          (current.notes ?? null) !== (progress.beforeTodo.notes ?? null) ||
+          (current.due_date ?? null) !== (progress.beforeTodo.dueDate ?? null) ||
+          current.priority !== progress.beforeTodo.priority ||
+          (current.recurrence ?? null) !== (progress.beforeTodo.recurrence ?? null) ||
+          (expectedBaselineHash !== undefined &&
+            expectedBaselineHash !== null &&
+            computeTodoSnapshotHash(progress.beforeTodo) !== expectedBaselineHash)
+        ) {
+          isStale = true;
+        }
+      } else if (progress?.kind === 'update_todo' && progress.todoId) {
+        const current = await readTodoRow(progress.todoId);
+        if (
+          !current ||
+          current.deleted_at ||
+          current.title !== progress.expectedTitle ||
+          (current.notes ?? '') !== progress.expectedNotes ||
+          (current.due_date ?? null) !== progress.expectedDueDate ||
+          current.priority !== progress.expectedPriority ||
+          current.completed !== progress.beforeTodo.completed ||
+          (current.recurrence ?? null) !== (progress.beforeTodo.recurrence ?? null) ||
+          (expectedBaselineHash !== undefined &&
+            expectedBaselineHash !== null &&
+            computeTodoSnapshotHash(progress.beforeTodo) !== expectedBaselineHash)
+        ) {
           isStale = true;
         }
       } else if (
@@ -2133,14 +2386,8 @@ export async function executeConfirmedBatch(input: {
         // When an earlier item in this same batch already created or mutated the target,
         // compare against the checkpointed post-write baseline (with createdRefs resolved)
         // so retries succeed while external edits made after partial failure are rejected.
-        const expectedHash = Object.prototype.hasOwnProperty.call(
-          remainingBaselineHashes,
-          item.itemId,
-        )
-          ? remainingBaselineHashes[item.itemId]
-          : item.expectedStateHash;
         const currentHash = await computeTargetStateHash(item, createdRefs);
-        isStale = currentHash !== expectedHash;
+        isStale = currentHash !== expectedBaselineHash;
       }
       if (isStale) {
         return {
@@ -2203,16 +2450,30 @@ export async function executeConfirmedBatch(input: {
         if (outcome.undo) {
           ledgerEntry.undoPayloads[item.itemId] = outcome.undo;
         }
+        // Checkpoint completedItemIds BEFORE recomputing fallible remainingBaselineHashes so
+        // a transient read failure on a subsequent item never loses this committed item.
+        await checkpoint();
+        let baselineUpdated = false;
         for (const remainingItem of input.items) {
-          if (completedSet.has(remainingItem.itemId)) {
+          if (
+            completedSet.has(remainingItem.itemId) ||
+            hasCommittedSubWrite(ledgerEntry.itemProgress[remainingItem.itemId])
+          ) {
             continue;
           }
-          const nextHash = await computeTargetStateHash(remainingItem, createdRefs);
-          if (remainingItem.expectedStateHash || !nextHash.endsWith(':stateless')) {
-            remainingBaselineHashes[remainingItem.itemId] = nextHash;
+          try {
+            const nextHash = await computeTargetStateHash(remainingItem, createdRefs);
+            if (remainingItem.expectedStateHash || !nextHash.endsWith(':stateless')) {
+              remainingBaselineHashes[remainingItem.itemId] = nextHash;
+              baselineUpdated = true;
+            }
+          } catch {
+            // Preserve prior baseline hash if snapshot read transiently fails.
           }
         }
-        await checkpoint();
+        if (baselineUpdated) {
+          await checkpoint();
+        }
       }
     }
 

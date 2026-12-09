@@ -2812,6 +2812,11 @@ describe('M4 Phase 4A AI Assistant execution-safety invariants (real SQLite)', (
       expect(todoLedger?.itemProgress?.post_read_todo_1).toEqual({
         kind: 'create_todo',
         todoId: todosAfterFail[0].id,
+        committedTitle: 'Resilient task',
+        committedNotes: '',
+        committedDueDate: null,
+        committedPriority: 'normal',
+        committedCompleted: 0,
       });
 
       const todoRetry = await executeConfirmedBatch({
@@ -3376,6 +3381,347 @@ describe('M4 Phase 4A AI Assistant execution-safety invariants (real SQLite)', (
         'SELECT food_name, calories FROM calorie_entries WHERE deleted_at IS NULL',
       );
       expect(riceRows).toEqual([{ food_name: 'Rice (2 cups)', calories: 400 }]);
+    } finally {
+      vi.restoreAllMocks();
+      await db.closeAsync();
+    }
+  });
+
+  it('32. checkpoints modify_workout_sets before post-write read so retry resumes cleanly instead of failing stale, and keeps remainingBaselineHashes intact across partial batches', async () => {
+    const db = await freshDatabase();
+    try {
+      const {
+        computeTargetStateHash,
+        createExecutionToken,
+        executeAssistantUndo,
+        executeConfirmedBatch,
+        getDurableExecutionLedgerEntry,
+        resetAssistantExecutionLedgerForTest,
+      } = await import('@/features/assistant/batchExecutor');
+      const workoutData = await import('@/features/workout/workout.data');
+      resetAssistantExecutionLedgerForTest();
+
+      await workoutData.addRoutine('Bench Day', '');
+      const routineId = (await workoutData.listRoutines())[0].id;
+      const exerciseId = await workoutData.addExercise({
+        routineId,
+        name: 'Barbell Bench Press',
+        sortOrder: 0,
+      });
+      const set1Id = await workoutData.addSet({
+        exerciseId,
+        activeSeconds: 45,
+        restSeconds: 60,
+        targetRepsMin: 8,
+        targetRepsMax: 8,
+      });
+      const set2Id = await workoutData.addSet({
+        exerciseId,
+        activeSeconds: 45,
+        restSeconds: 60,
+        targetRepsMin: 8,
+        targetRepsMax: 8,
+      });
+
+      const item: ProposedActionItem = {
+        itemId: 'mod_sets_read_fail_1',
+        kind: 'modify_workout_sets',
+        title: 'Update Barbell Bench Press sets',
+        summary: '12 reps',
+        payload: { exerciseId, reps: 12 },
+      };
+      item.expectedStateHash = await computeTargetStateHash(item);
+
+      // Fail readRoutineExerciseSetRow right after set 1 commits (exact Codex P2 reproduction)
+      const originalGetFirstAsync = db.getFirstAsync.bind(db);
+      let failFirstSetRead = true;
+      const spy = vi
+        .spyOn(db, 'getFirstAsync')
+        .mockImplementation(async <T>(sql: string, params?: readonly unknown[]) => {
+          if (
+            failFirstSetRead &&
+            sql.includes('FROM routine_exercise_sets') &&
+            sql.includes('WHERE id = ?')
+          ) {
+            failFirstSetRead = false;
+            throw new Error('Simulated post-write readRoutineExerciseSetRow failure');
+          }
+          return originalGetFirstAsync<T>(sql, params);
+        });
+
+      const tokenA = createExecutionToken();
+      const attempt1 = await executeConfirmedBatch({
+        executionToken: tokenA,
+        items: [item],
+      });
+      expect(attempt1.status).toBe('failed');
+      spy.mockRestore();
+
+      const afterAttempt1Sets = await workoutData.listSets(exerciseId);
+      expect(afterAttempt1Sets.map((s) => s.target_reps_min)).toEqual([12, 8]);
+      const ledgerA = await getDurableExecutionLedgerEntry(tokenA);
+      const progA = ledgerA?.itemProgress[item.itemId];
+      expect(progA?.kind).toBe('modify_workout_sets');
+      if (progA?.kind === 'modify_workout_sets') {
+        expect(progA.updatedSetIds).toEqual([set1Id]);
+        expect(progA.hasCommittedSubWrite).toBe(true);
+      }
+
+      // Retry MUST pass staleness revalidation, finish set 2, and produce working Undo
+      const attempt2 = await executeConfirmedBatch({
+        executionToken: tokenA,
+        items: [item],
+        isRetryOfPartialFailure: true,
+      });
+      expect(attempt2.status).toBe('completed');
+      expect((await workoutData.listSets(exerciseId)).map((s) => s.target_reps_min)).toEqual([
+        12, 12,
+      ]);
+      if (attempt2.status === 'completed' && attempt2.outcomes[0]?.undo) {
+        const undoRes = await executeAssistantUndo(attempt2.outcomes[0].undo);
+        expect(undoRes.ok).toBe(true);
+      }
+      expect((await workoutData.listSets(exerciseId)).map((s) => s.target_reps_min)).toEqual([
+        8, 8,
+      ]);
+
+      // B) External edit to set 1 after a post-write read failure MUST still reject as stale
+      const itemB: ProposedActionItem = {
+        ...item,
+        itemId: 'mod_sets_read_fail_stale',
+        expectedStateHash: await computeTargetStateHash(item),
+      };
+      let failSetReadB = true;
+      const spyB = vi
+        .spyOn(db, 'getFirstAsync')
+        .mockImplementation(async <T>(sql: string, params?: readonly unknown[]) => {
+          if (
+            failSetReadB &&
+            sql.includes('FROM routine_exercise_sets') &&
+            sql.includes('WHERE id = ?')
+          ) {
+            failSetReadB = false;
+            throw new Error('Simulated post-write set read failure B');
+          }
+          return originalGetFirstAsync<T>(sql, params);
+        });
+      const tokenB = createExecutionToken();
+      const attemptB1 = await executeConfirmedBatch({
+        executionToken: tokenB,
+        items: [itemB],
+      });
+      expect(attemptB1.status).toBe('failed');
+      spyB.mockRestore();
+
+      // User externally edits set 1 to 15 reps before retry
+      await workoutData.updateSetPrescription(set1Id, { targetRepsMin: 15, targetRepsMax: 15 });
+      const attemptB2 = await executeConfirmedBatch({
+        executionToken: tokenB,
+        items: [itemB],
+        isRetryOfPartialFailure: true,
+      });
+      expect(attemptB2.status).toBe('stale');
+      expect((await workoutData.listSets(exerciseId)).map((s) => s.target_reps_min)).toEqual([
+        15, 8,
+      ]);
+
+      // C) Multi-item batch: Item 2 succeeding MUST NOT overwrite Item 1's pre-item baseline hash
+      await workoutData.updateSetPrescription(set1Id, { targetRepsMin: 8, targetRepsMax: 8 });
+      const itemC1: ProposedActionItem = {
+        itemId: 'mod_sets_batch_c1',
+        kind: 'modify_workout_sets',
+        title: 'Update sets in batch',
+        summary: '10 reps',
+        payload: { exerciseId, reps: 10 },
+      };
+      itemC1.expectedStateHash = await computeTargetStateHash(itemC1);
+      const itemC2: ProposedActionItem = {
+        itemId: 'todo_batch_c2',
+        kind: 'create_todo',
+        title: 'Create follow-up task',
+        summary: 'Pack gym bag',
+        payload: { title: 'Pack gym bag' },
+      };
+      const origUpdateSet = workoutData.updateSetPrescription;
+      let updateCalls = 0;
+      const spyC = vi
+        .spyOn(workoutData, 'updateSetPrescription')
+        .mockImplementation(async (id, updates) => {
+          updateCalls += 1;
+          if (updateCalls === 2) {
+            throw new Error('Simulated failure on set 2 in mixed batch');
+          }
+          return origUpdateSet(id, updates);
+        });
+      const tokenC = createExecutionToken();
+      const batchAttempt1 = await executeConfirmedBatch({
+        executionToken: tokenC,
+        items: [itemC1, itemC2],
+      });
+      expect(batchAttempt1.status).toBe('partial_failure');
+      spyC.mockRestore();
+
+      const batchAttempt2 = await executeConfirmedBatch({
+        executionToken: tokenC,
+        items: [itemC1, itemC2],
+        isRetryOfPartialFailure: true,
+      });
+      expect(batchAttempt2.status).toBe('completed');
+      expect((await workoutData.listSets(exerciseId)).map((s) => s.target_reps_min)).toEqual([
+        10, 10,
+      ]);
+      expect(set2Id).toBeTruthy();
+    } finally {
+      vi.restoreAllMocks();
+      await db.closeAsync();
+    }
+  });
+
+  it('33. checkpoints complete_todo, edit_todo, and create_todo committed fields before post-write reads and detects external edits on retry', async () => {
+    const db = await freshDatabase();
+    try {
+      const {
+        computeTargetStateHash,
+        createExecutionToken,
+        executeAssistantUndo,
+        executeConfirmedBatch,
+        resetAssistantExecutionLedgerForTest,
+      } = await import('@/features/assistant/batchExecutor');
+      const { addTodo, listTodos, updateTodo } = await import('@/features/todos/todos.data');
+      resetAssistantExecutionLedgerForTest();
+
+      const originalGetFirstAsync = db.getFirstAsync.bind(db);
+
+      // A) complete_todo commits then post-write readTodoRow fails -> retry succeeds and preserves uncomplete_todo Undo
+      const todo1Id = await addTodo({
+        title: 'File expense report',
+        notes: '',
+        dueDate: null,
+        priority: 'normal',
+      });
+      const completeItem: ProposedActionItem = {
+        itemId: 'complete_todo_ckpt_1',
+        kind: 'complete_todo',
+        title: 'Complete File expense report',
+        summary: 'File expense report',
+        payload: { todoId: todo1Id, title: 'File expense report' },
+      };
+      completeItem.expectedStateHash = await computeTargetStateHash(completeItem);
+
+      let todoReadsA = 0;
+      const spyA = vi
+        .spyOn(db, 'getFirstAsync')
+        .mockImplementation(async <T>(sql: string, params?: readonly unknown[]) => {
+          if (sql.includes('FROM todos') && sql.includes('WHERE id = ?')) {
+            todoReadsA += 1;
+            // Read #1: staleness hash, Read #2: pre-complete read, Read #3: completeTodo internal, Read #4: post-complete readTodoRow
+            if (todoReadsA === 4) {
+              throw new Error('Simulated post-complete readTodoRow failure');
+            }
+          }
+          return originalGetFirstAsync<T>(sql, params);
+        });
+      const tokenA = createExecutionToken();
+      const compAttempt1 = await executeConfirmedBatch({
+        executionToken: tokenA,
+        items: [completeItem],
+      });
+      expect(compAttempt1.status).toBe('failed');
+      spyA.mockRestore();
+
+      const compAttempt2 = await executeConfirmedBatch({
+        executionToken: tokenA,
+        items: [completeItem],
+        isRetryOfPartialFailure: true,
+      });
+      expect(compAttempt2.status).toBe('completed');
+      expect((await listTodos()).find((t) => t.id === todo1Id)?.completed).toBe(1);
+      if (compAttempt2.status === 'completed') {
+        expect(compAttempt2.outcomes[0]?.undo?.kind).toBe('uncomplete_todo');
+        if (compAttempt2.outcomes[0]?.undo) {
+          const undoRes = await executeAssistantUndo(compAttempt2.outcomes[0].undo);
+          expect(undoRes.ok).toBe(true);
+        }
+      }
+      expect((await listTodos()).find((t) => t.id === todo1Id)?.completed).toBe(0);
+
+      // B) edit_todo commits then post-write readTodoRow fails -> retry succeeds without false stale
+      const editItem: ProposedActionItem = {
+        itemId: 'edit_todo_ckpt_1',
+        kind: 'edit_todo',
+        title: 'Rename expense report',
+        summary: 'Rename task',
+        payload: { todoId: todo1Id, title: 'File Q4 expense report', priority: 'high' },
+      };
+      editItem.expectedStateHash = await computeTargetStateHash(editItem);
+
+      let todoReadsB = 0;
+      const spyB = vi
+        .spyOn(db, 'getFirstAsync')
+        .mockImplementation(async <T>(sql: string, params?: readonly unknown[]) => {
+          if (sql.includes('FROM todos') && sql.includes('WHERE id = ?')) {
+            todoReadsB += 1;
+            // Read #1: staleness hash, Read #2: pre-update read, Read #3: post-update readTodoRow
+            if (todoReadsB === 3) {
+              throw new Error('Simulated post-edit readTodoRow failure');
+            }
+          }
+          return originalGetFirstAsync<T>(sql, params);
+        });
+      const tokenB = createExecutionToken();
+      const editAttempt1 = await executeConfirmedBatch({
+        executionToken: tokenB,
+        items: [editItem],
+      });
+      expect(editAttempt1.status).toBe('failed');
+      spyB.mockRestore();
+
+      const editAttempt2 = await executeConfirmedBatch({
+        executionToken: tokenB,
+        items: [editItem],
+        isRetryOfPartialFailure: true,
+      });
+      expect(editAttempt2.status).toBe('completed');
+      const editedRow = (await listTodos()).find((t) => t.id === todo1Id);
+      expect(editedRow?.title).toBe('File Q4 expense report');
+      expect(editedRow?.priority).toBe('high');
+
+      // C) create_todo commits then post-insert readTodoRow fails; external user edit before retry MUST reject as stale
+      let failCreateRead = true;
+      const spyC = vi
+        .spyOn(db, 'getFirstAsync')
+        .mockImplementation(async <T>(sql: string, params?: readonly unknown[]) => {
+          if (failCreateRead && sql.includes('FROM todos') && sql.includes('WHERE id = ?')) {
+            failCreateRead = false;
+            throw new Error('Simulated post-insert readTodoRow failure');
+          }
+          return originalGetFirstAsync<T>(sql, params);
+        });
+      const tokenC = createExecutionToken();
+      const createItem: ProposedActionItem = {
+        itemId: 'create_todo_ext_edit_1',
+        kind: 'create_todo',
+        title: 'Create Draft task',
+        summary: 'Draft task',
+        payload: { title: 'Draft task' },
+      };
+      const createAttempt1 = await executeConfirmedBatch({
+        executionToken: tokenC,
+        items: [createItem],
+      });
+      expect(createAttempt1.status).toBe('failed');
+      spyC.mockRestore();
+
+      const createdRow = (await listTodos()).find((t) => t.title === 'Draft task');
+      expect(createdRow).toBeDefined();
+      await updateTodo(createdRow!.id, { title: 'User edited draft task' });
+
+      const createAttempt2 = await executeConfirmedBatch({
+        executionToken: tokenC,
+        items: [createItem],
+        isRetryOfPartialFailure: true,
+      });
+      expect(createAttempt2.status).toBe('stale');
     } finally {
       vi.restoreAllMocks();
       await db.closeAsync();
