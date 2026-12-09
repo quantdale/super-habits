@@ -117,13 +117,17 @@ async function precacheShell() {
     }
 
     if (/\.js($|\?)/i.test(url)) {
-      // Metro emits the hashed worker URL in the entry bundle and the WASM
-      // URL inside that worker. Neither URL is referenced directly by HTML.
+      // Metro emits the hashed worker URL, WASM URL, and font assets in the
+      // entry bundle. Neither URL is referenced directly by HTML.
       const source = await response.clone().text();
       const dependencies = source.matchAll(
-        /['"](\/_expo\/static\/js\/web\/worker-[a-f0-9]+\.js|\/assets\/[^'"\s]+\.wasm)['"]/g,
+        /['"](\/_expo\/static\/js\/web\/worker-[a-f0-9]+\.js|\/assets\/[^'"\s]+\.(?:wasm|ttf|otf|woff2?))['"]/g,
       );
       await Promise.all(Array.from(dependencies, ([, dependency]) => warmAsset(dependency)));
+    } else if (/\.css($|\?)/i.test(url)) {
+      const css = await response.clone().text();
+      const fontDeps = css.matchAll(/url\(['"]?(\/assets\/[^'"\s)]+\.(?:ttf|otf|woff2?))['"]?\)/g);
+      await Promise.all(Array.from(fontDeps, ([, dependency]) => warmAsset(dependency)));
     }
 
     await cache.put(url, response);
@@ -190,9 +194,14 @@ self.addEventListener('fetch', (event) => {
     const cached = await caches.match(cacheKey, { cacheName: CACHE_NAME }).catch(() => undefined);
     if (cached) return cached;
     const fetched = await fetch(event.request);
-    // Never cache error pages. Cache writes are best-effort but must remain
-    // alive after the response is delivered, including opening Cache Storage.
-    if (fetched.ok) {
+    // Never cache error pages, and NEVER cache an HTML SPA fallback response
+    // under a non-HTML asset URL (RA-UI-06: prevents poisoning missing .js/.css/.webp/.ttf).
+    const responseContentType = fetched.headers.get('content-type') ?? '';
+    const isHtmlResponse = /^text\/html(?:\s*;|$)/i.test(responseContentType);
+    const isStaticAssetUrl = WARMABLE_ASSET_EXTENSIONS.some((ext) =>
+      url.pathname.toLowerCase().endsWith(ext),
+    );
+    if (fetched.ok && !(isStaticAssetUrl && isHtmlResponse)) {
       const cloned = fetched.clone();
       cacheWrite = caches
         .open(CACHE_NAME)

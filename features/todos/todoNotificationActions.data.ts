@@ -1,11 +1,8 @@
 import { getDatabase } from '@/core/db/client';
 import type { TodoPriority, TodoRecurrence } from '@/core/db/types';
 import { runBackupMutation } from '@/core/sync/syncedMutation';
-import {
-  buildTransactionalSourceEvent,
-  linkedActionsEngine,
-} from '@/core/linked-actions/linkedActions.engine';
-import { insertLinkedActionEventInTransaction } from '@/core/linked-actions/linkedActions.data';
+import { linkedActionsEngine } from '@/core/linked-actions/linkedActions.engine';
+import { persistLinkedActionEventIfRuleMatchesInTransaction } from '@/core/linked-actions/linkedActions.data';
 import {
   claimNotificationActionInTransaction,
   setNotificationActionLinkedRequiredInTransaction,
@@ -38,6 +35,8 @@ import {
 export type NotificationTodoCompletionResult = {
   status: 'applied' | 'duplicate' | 'noop';
   linkedActions: TodoLinkedActionsDispatchResult;
+  /** Set when the completion committed to SQLite but post-commit linked actions threw. */
+  linkedActionsError?: string | null;
 };
 
 const EMPTY_LINKED_ACTIONS_RESULT: TodoLinkedActionsDispatchResult = {
@@ -172,14 +171,13 @@ async function runCompleteTodoFromNotification(input: {
           enqueue,
         );
       } else {
-        shouldDispatchLinkedActions = true;
         // Durable dispatch handoff: persist the source event in this same
-        // transaction (marker + completion + event commit atomically), so a
-        // crash after this boundary is recoverable by the startup event-ledger
-        // sweep even if the notification never gets re-tapped.
-        await insertLinkedActionEventInTransaction(
+        // transaction ONLY when at least one active rule matches (RA-HAB-03),
+        // preserving the notification marker's stable linkedEventId so a crash
+        // after this boundary is recoverable by the startup event-ledger sweep.
+        const persistedEventId = await persistLinkedActionEventIfRuleMatchesInTransaction(
           transactionDb,
-          buildTransactionalSourceEvent({
+          {
             eventId: claim.linkedEventId,
             occurredAt: processedAt,
             feature: 'todos',
@@ -189,18 +187,13 @@ async function runCompleteTodoFromNotification(input: {
             label: todo.title,
             sourceDateKey: toDateKey(now),
             sourceRecordId: input.todoId,
-            origin: {
-              originKind: 'user',
-              originRuleId: null,
-              originEventId: null,
-            },
             payload: {
               source: 'todo-reminder',
               actionKey: input.actionKey,
             },
-          }),
-          processedAt,
+          },
         );
+        shouldDispatchLinkedActions = Boolean(persistedEventId);
       }
       await setNotificationActionLinkedRequiredInTransaction(
         transactionDb,
@@ -227,32 +220,44 @@ async function runCompleteTodoFromNotification(input: {
     };
   }
 
-  const processResult = await linkedActionsEngine.processSourceAction({
-    eventId: claim.linkedEventId,
-    occurredAt: processedAt,
-    feature: 'todos',
-    entityType: 'todo',
-    entityId: input.todoId,
-    triggerType: 'todo.completed',
-    label: todoTitle,
-    sourceDateKey: toDateKey(now),
-    sourceRecordId: input.todoId,
-    origin: {
-      originKind: 'user',
-      originRuleId: null,
-      originEventId: null,
-    },
-    payload: {
-      source: 'todo-reminder',
-      actionKey: input.actionKey,
-    },
-  });
+  try {
+    const processResult = await linkedActionsEngine.processSourceAction({
+      eventId: claim.linkedEventId,
+      occurredAt: processedAt,
+      feature: 'todos',
+      entityType: 'todo',
+      entityId: input.todoId,
+      triggerType: 'todo.completed',
+      label: todoTitle,
+      sourceDateKey: toDateKey(now),
+      sourceRecordId: input.todoId,
+      origin: {
+        originKind: 'user',
+        originRuleId: null,
+        originEventId: null,
+      },
+      payload: {
+        source: 'todo-reminder',
+        actionKey: input.actionKey,
+      },
+    });
 
-  return {
-    status,
-    linkedActions: {
-      matchedRuleCount: processResult.matchedRuleCount,
-      notices: processResult.notices,
-    },
-  };
+    return {
+      status,
+      linkedActions: {
+        matchedRuleCount: processResult.matchedRuleCount,
+        notices: processResult.notices,
+      },
+    };
+  } catch (error) {
+    console.error(
+      '[todos] post-commit linked actions failed after completeTodoFromNotification',
+      error,
+    );
+    return {
+      status,
+      linkedActions: EMPTY_LINKED_ACTIONS_RESULT,
+      linkedActionsError: 'Task saved, but linked actions could not run.',
+    };
+  }
 }

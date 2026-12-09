@@ -38,6 +38,7 @@ import { useDayRolloverGeneration } from '@/core/providers/dayRolloverContext';
 import { SECTION_COLORS } from '@/constants/sectionColors';
 import { toDateKey } from '@/lib/time';
 import { useActiveForegroundRefresh } from '@/lib/useForegroundRefresh';
+import { useSectionRefresh } from '@/core/notifications/sectionRefreshBus';
 import { useGuardedAsyncRefresh } from '@/lib/useGuardedAsyncRefresh';
 import { validateTodo } from '@/lib/validation';
 import { ValidationError } from '@/core/ui/ValidationError';
@@ -277,6 +278,7 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
   }, [beginRefresh, setItemsIfChanged]);
 
   useActiveForegroundRefresh(isActive, loadTodosOnFocus, dayGeneration);
+  useSectionRefresh('todos', loadTodosOnFocus, isActive);
 
   const resetForm = useCallback(() => {
     // Invalidate any in-flight linked-action load for a previous edit target

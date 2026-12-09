@@ -10,6 +10,7 @@ import { syncEngine } from '@/core/sync/sync.engine';
 import { describeRestoredCounts } from '@/core/backup/backupRestore';
 import { resolveBackupGenerationConflictKeepLocal } from '@/core/backup/backupConflictResolution';
 import { Screen } from '@/core/ui/Screen';
+import { SectionErrorBoundary } from '@/core/ui/SectionErrorBoundary';
 import { spacing, radius, size } from '@/core/theme/designTokens';
 import { DEFAULT_GOAL, getCalorieGoal, setCalorieGoal } from '@/features/calories/calories.data';
 import type { CalorieGoal } from '@/features/calories/types';
@@ -373,7 +374,9 @@ export function SettingsScreen({ visible, onRequestClose }: SettingsScreenProps)
       ) : (
         <SettingsLocalOnlyBackupSection />
       )}
-      <SettingsPortableSection onRestored={reloadRestoredDefaults} />
+      <SectionErrorBoundary label="Portable backup">
+        <SettingsPortableSection onRestored={reloadRestoredDefaults} />
+      </SectionErrorBoundary>
 
       {/* 4. Module Defaults */}
       <SettingsNotificationsSection />

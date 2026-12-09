@@ -28,6 +28,10 @@ describe('replayed source events keep the source day attribution', () => {
     const engineModule = await import('@/core/linked-actions/linkedActions.engine');
     const linked = await import('@/core/linked-actions/linkedActions.data');
     const eventId = `levt_replay_${sourceDayKey}`;
+    await db.runAsync(
+      `UPDATE todos SET completed = 1, completed_at = ?, updated_at = ? WHERE id = ?`,
+      [occurredAt, occurredAt, todoId],
+    );
     await linked.insertLinkedActionEventInTransaction(
       db as never,
       engineModule.buildTransactionalSourceEvent({
@@ -168,6 +172,11 @@ describe('replayed source events keep the source day attribution', () => {
     const occurredAt = `${sourceDay}T12:00:00.000Z`;
     const engineModule = await import('@/core/linked-actions/linkedActions.engine');
     const linked = await import('@/core/linked-actions/linkedActions.data');
+    await db.runAsync(
+      `INSERT INTO habit_completions (id, habit_id, date_key, count, created_at, updated_at)
+       VALUES ('hcmp_crash_anchor', ?, ?, 1, ?, ?)`,
+      [habitId, sourceDay, occurredAt, occurredAt],
+    );
     await linked.insertLinkedActionEventInTransaction(
       db as never,
       engineModule.buildTransactionalSourceEvent({

@@ -11,19 +11,19 @@ import type {
 } from '@/core/linked-actions/linkedActions.types';
 import {
   deleteLinkedActionRulesForTargetEntity,
-  insertLinkedActionEventInTransaction,
   listLinkedActionRulesForSourceEntity,
+  markLinkedActionExecutionAppliedInTransaction,
+  persistLinkedActionEventIfRuleMatchesInTransaction,
   replaceLinkedActionRulesForSourceEntity,
+  settlePendingLinkedActionEventsForSourceInTransaction,
 } from '@/core/linked-actions/linkedActions.data';
 import { createId } from '@/lib/id';
 import { assertTodoPartialUpdate, assertTodoWrite } from '@/lib/validation';
 import { addLocalDays, nowIso, toDateKey } from '@/lib/time';
 import { runBackupMutation, runSyncedMutation } from '@/core/sync/syncedMutation';
 import type { SyncRecord } from '@/core/sync/sync.engine';
-import {
-  buildTransactionalSourceEvent,
-  linkedActionsEngine,
-} from '@/core/linked-actions/linkedActions.engine';
+import { linkedActionsEngine } from '@/core/linked-actions/linkedActions.engine';
+import { emitSectionRefresh } from '@/core/notifications/sectionRefreshBus';
 import {
   cancelTodoReminderSafely,
   syncTodoDueReminder,
@@ -146,6 +146,8 @@ export type TodoLinkedActionsDispatchResult = Pick<
 export type ToggleTodoResult = {
   completed: 0 | 1;
   linkedActions: TodoLinkedActionsDispatchResult;
+  /** Set when the todo write committed to SQLite but post-commit linked actions threw. */
+  linkedActionsError?: string | null;
   /**
    * True when the tap changed nothing because the row is gone (deleted
    * elsewhere / tombstoned) or a concurrent write won the race. Persisted
@@ -1375,18 +1377,18 @@ async function setTodoCompletion(
 ): Promise<ToggleTodoResult> {
   const db = await getDatabase();
   const now = nowIso();
-  // Durable dispatch handoff: the source event is pre-minted and persisted in
-  // the SAME transaction as the completion write, then dispatched after
-  // commit. A crash between the two durable boundaries leaves the event row
-  // on disk for the startup recovery sweep; the engine resumes from the
-  // persisted event id, so the effect is applied exactly once.
-  const linkedEventId = createId('levt');
+  // Durable dispatch handoff: when an active matching rule exists, the source
+  // event is persisted in the SAME transaction as the completion write, then
+  // dispatched after commit. A crash between the two durable boundaries leaves
+  // the event row on disk for the startup recovery sweep; the engine resumes
+  // from the persisted event id, so the effect is applied exactly once.
   const linkedSourceDateKey = toDateKey(new Date(now));
   type ToggleMutation = {
     spawnedCopy?: TodoReminderSnapshot | null;
     current: Todo | null;
     previous: 0 | 1;
     next: 0 | 1;
+    linkedEventId: string | null;
     /** Copy retracted by this reopen (reminder cancelled after commit). */
     removedSpawnId: string | null;
   };
@@ -1404,14 +1406,23 @@ async function setTodoCompletion(
       if (!current) {
         return {
           changed: false,
-          value: { current: null, previous: 0, next: 0, removedSpawnId: null },
+          value: {
+            current: null,
+            previous: 0,
+            next: 0,
+            linkedEventId: null,
+            removedSpawnId: null,
+          },
         };
       }
       const previous = current.completed;
       const next: 0 | 1 =
         desiredCompletion === 'toggle' ? (previous === 1 ? 0 : 1) : desiredCompletion;
       if (next === previous) {
-        return { changed: false, value: { current, previous, next, removedSpawnId: null } };
+        return {
+          changed: false,
+          value: { current, previous, next, linkedEventId: null, removedSpawnId: null },
+        };
       }
       const completedAtValue = next === 1 ? now : null;
       // Completion never invents an occurrence day and never adopts an edited
@@ -1430,7 +1441,13 @@ async function setTodoCompletion(
       if (result.changes !== 1) {
         return {
           changed: false,
-          value: { current: null, previous: 0, next: 0, removedSpawnId: null },
+          value: {
+            current: null,
+            previous: 0,
+            next: 0,
+            linkedEventId: null,
+            removedSpawnId: null,
+          },
         };
       }
       // Reopening retracts the copy the completion spawned, in the SAME
@@ -1439,41 +1456,44 @@ async function setTodoCompletion(
         previous === 1 && next === 0
           ? await removePristineSpawnedCopyWithinTransaction(transactionDb, current, now, enqueue)
           : null;
+      if (previous === 1 && next === 0) {
+        await settlePendingLinkedActionEventsForSourceInTransaction(transactionDb, {
+          feature: 'todos',
+          entityType: 'todo',
+          entityId: current.id,
+          reason: 'source_reopened',
+          updatedAt: now,
+        });
+      }
       // Linked actions fire only on a genuine non-recurring 0->1 completion;
-      // persist the dispatch intent atomically with the completion itself
-      // (same condition as the post-commit dispatch below).
+      // persist the dispatch intent atomically with the completion itself ONLY
+      // when at least one active rule matches (RA-HAB-03 zero-event guard).
+      let linkedEventId: string | null = null;
       if (previous === 0 && next === 1 && current.recurrence !== 'daily') {
-        await insertLinkedActionEventInTransaction(
-          transactionDb,
-          buildTransactionalSourceEvent({
-            eventId: linkedEventId,
-            occurredAt: now,
-            feature: 'todos',
-            entityType: 'todo',
-            entityId: current.id,
-            triggerType: 'todo.completed',
-            label: current.title,
-            sourceDateKey: linkedSourceDateKey,
-            sourceRecordId: current.id,
-            origin: {
-              originKind: 'user',
-              originRuleId: null,
-              originEventId: null,
-            },
-            payload: {
-              previousCompleted: previous,
-              currentCompleted: next,
-              recurrence: current.recurrence,
-            },
-          }),
-          now,
-        );
+        linkedEventId = await persistLinkedActionEventIfRuleMatchesInTransaction(transactionDb, {
+          occurredAt: now,
+          feature: 'todos',
+          entityType: 'todo',
+          entityId: current.id,
+          triggerType: 'todo.completed',
+          label: current.title,
+          sourceDateKey: linkedSourceDateKey,
+          sourceRecordId: current.id,
+          payload: {
+            previousCompleted: previous,
+            currentCompleted: next,
+            recurrence: current.recurrence,
+          },
+        });
       }
       const spawnedCopy =
         next === 1
           ? await spawnNextRecurringTodoWithinTransaction(transactionDb, current, now, enqueue)
           : null;
-      return { changed: true, value: { current, previous, next, removedSpawnId, spawnedCopy } };
+      return {
+        changed: true,
+        value: { current, previous, next, linkedEventId, removedSpawnId, spawnedCopy },
+      };
     },
   });
 
@@ -1485,7 +1505,7 @@ async function setTodoCompletion(
     };
   }
 
-  const { current, previous, next, removedSpawnId, spawnedCopy } = outcome.value;
+  const { current, previous, next, linkedEventId, removedSpawnId, spawnedCopy } = outcome.value;
 
   // The retracted copy is gone from the database already; drop its pending
   // device reminder so a notification cannot resurrect a completed-looking row.
@@ -1511,42 +1531,69 @@ async function setTodoCompletion(
 
   if (spawnedCopy) await syncReminderSafely(spawnedCopy);
 
-  if (previous !== 0 || next !== 1 || current.recurrence === 'daily') {
+  if (outcome.changed) {
+    emitSectionRefresh(['todos']);
+  }
+
+  // Reopen reconciliation: retract attributable linked effects when a completed
+  // todo is unchecked so subsequent re-completion can re-apply cleanly once.
+  if (previous === 1 && next === 0) {
+    try {
+      await linkedActionsEngine.reconcileReversedSourceAction({
+        feature: 'todos',
+        entityType: 'todo',
+        entityId: current.id,
+      });
+    } catch (error) {
+      console.warn('[linked-actions] todo reopen reversal failed', error);
+    }
+  }
+
+  if (previous !== 0 || next !== 1 || current.recurrence === 'daily' || !linkedEventId) {
     return {
       completed: next,
       linkedActions: EMPTY_LINKED_ACTIONS_RESULT,
     };
   }
 
-  const processResult = await linkedActionsEngine.processSourceAction({
-    eventId: linkedEventId,
-    occurredAt: now,
-    feature: 'todos',
-    entityType: 'todo',
-    entityId: current.id,
-    triggerType: 'todo.completed',
-    label: current.title,
-    sourceDateKey: linkedSourceDateKey,
-    sourceRecordId: current.id,
-    origin: {
-      originKind: 'user',
-      originRuleId: null,
-      originEventId: null,
-    },
-    payload: {
-      previousCompleted: previous,
-      currentCompleted: next,
-      recurrence: current.recurrence,
-    },
-  });
+  try {
+    const processResult = await linkedActionsEngine.processSourceAction({
+      eventId: linkedEventId,
+      occurredAt: now,
+      feature: 'todos',
+      entityType: 'todo',
+      entityId: current.id,
+      triggerType: 'todo.completed',
+      label: current.title,
+      sourceDateKey: linkedSourceDateKey,
+      sourceRecordId: current.id,
+      origin: {
+        originKind: 'user',
+        originRuleId: null,
+        originEventId: null,
+      },
+      payload: {
+        previousCompleted: previous,
+        currentCompleted: next,
+        recurrence: current.recurrence,
+      },
+    });
 
-  return {
-    completed: next,
-    linkedActions: {
-      matchedRuleCount: processResult.matchedRuleCount,
-      notices: processResult.notices,
-    },
-  };
+    return {
+      completed: next,
+      linkedActions: {
+        matchedRuleCount: processResult.matchedRuleCount,
+        notices: processResult.notices,
+      },
+    };
+  } catch (error) {
+    console.error('[todos] post-commit linked actions failed after setTodoCompletion', error);
+    return {
+      completed: next,
+      linkedActions: EMPTY_LINKED_ACTIONS_RESULT,
+      linkedActionsError: 'Task saved, but linked actions could not run.',
+    };
+  }
 }
 
 export async function toggleTodo(todo: Todo): Promise<ToggleTodoResult> {
@@ -1609,7 +1656,7 @@ export async function bulkSetTodoCompletion(
     spawnedCopy: TodoReminderSnapshot | null;
     row: BulkCompletionRow;
     previous: 0 | 1;
-    linkedEventId: string;
+    linkedEventId: string | null;
     /** Copy retracted by this reopen (reminder cancelled after commit). */
     removedSpawnId: string | null;
   };
@@ -1646,37 +1693,35 @@ export async function bulkSetTodoCompletion(
           previous === 1 && completed === 0
             ? await removePristineSpawnedCopyWithinTransaction(transactionDb, current, now, enqueue)
             : null;
+        if (previous === 1 && completed === 0) {
+          await settlePendingLinkedActionEventsForSourceInTransaction(transactionDb, {
+            feature: 'todos',
+            entityType: 'todo',
+            entityId: current.id,
+            reason: 'source_reopened',
+            updatedAt: now,
+          });
+        }
         // Durable dispatch handoff (same contract as setTodoCompletion): a
-        // genuine non-recurring 0->1 completion persists its source event in
-        // this transaction, so a post-commit crash is recoverable.
+        // genuine non-recurring 0->1 completion persists its source event ONLY
+        // when an active rule matches, so a post-commit crash is recoverable.
         let linkedEventId: string | null = null;
         if (previous === 0 && completed === 1 && current.recurrence !== 'daily') {
-          linkedEventId = createId('levt');
-          await insertLinkedActionEventInTransaction(
-            transactionDb,
-            buildTransactionalSourceEvent({
-              eventId: linkedEventId,
-              occurredAt: now,
-              feature: 'todos',
-              entityType: 'todo',
-              entityId: current.id,
-              triggerType: 'todo.completed',
-              label: current.title,
-              sourceDateKey: linkedSourceDateKey,
-              sourceRecordId: current.id,
-              origin: {
-                originKind: 'user',
-                originRuleId: null,
-                originEventId: null,
-              },
-              payload: {
-                previousCompleted: previous,
-                currentCompleted: completed,
-                recurrence: current.recurrence,
-              },
-            }),
-            now,
-          );
+          linkedEventId = await persistLinkedActionEventIfRuleMatchesInTransaction(transactionDb, {
+            occurredAt: now,
+            feature: 'todos',
+            entityType: 'todo',
+            entityId: current.id,
+            triggerType: 'todo.completed',
+            label: current.title,
+            sourceDateKey: linkedSourceDateKey,
+            sourceRecordId: current.id,
+            payload: {
+              previousCompleted: previous,
+              currentCompleted: completed,
+              recurrence: current.recurrence,
+            },
+          });
         }
         const spawnedCopy =
           completed === 1
@@ -1686,7 +1731,7 @@ export async function bulkSetTodoCompletion(
           spawnedCopy,
           row: current,
           previous,
-          linkedEventId: linkedEventId ?? '',
+          linkedEventId,
           removedSpawnId,
         });
       }
@@ -1708,33 +1753,49 @@ export async function bulkSetTodoCompletion(
 
     if (spawnedCopy) await syncReminderSafely(spawnedCopy);
 
+    if (previous === 1 && next === 0) {
+      try {
+        await linkedActionsEngine.reconcileReversedSourceAction({
+          feature: 'todos',
+          entityType: 'todo',
+          entityId: row.id,
+        });
+      } catch (error) {
+        console.warn('[linked-actions] bulk todo reopen reversal failed', error);
+      }
+    }
+
     // Linked actions fire only on a genuine non-recurring 0->1 completion,
     // exactly like setTodoCompletion; the per-item event id was persisted in
-    // the source transaction.
+    // the source transaction only if an active rule matched.
     if (!(previous === 0 && next === 1 && row.recurrence !== 'daily')) continue;
     if (!linkedEventId) continue;
 
-    await linkedActionsEngine.processSourceAction({
-      eventId: linkedEventId,
-      occurredAt: now,
-      feature: 'todos',
-      entityType: 'todo',
-      entityId: row.id,
-      triggerType: 'todo.completed',
-      label: row.title,
-      sourceDateKey: linkedSourceDateKey,
-      sourceRecordId: row.id,
-      origin: {
-        originKind: 'user',
-        originRuleId: null,
-        originEventId: null,
-      },
-      payload: {
-        previousCompleted: previous,
-        currentCompleted: next,
-        recurrence: row.recurrence,
-      },
-    });
+    try {
+      await linkedActionsEngine.processSourceAction({
+        eventId: linkedEventId,
+        occurredAt: now,
+        feature: 'todos',
+        entityType: 'todo',
+        entityId: row.id,
+        triggerType: 'todo.completed',
+        label: row.title,
+        sourceDateKey: linkedSourceDateKey,
+        sourceRecordId: row.id,
+        origin: {
+          originKind: 'user',
+          originRuleId: null,
+          originEventId: null,
+        },
+        payload: {
+          previousCompleted: previous,
+          currentCompleted: next,
+          recurrence: row.recurrence,
+        },
+      });
+    } catch (error) {
+      console.error('[todos] post-commit linked actions failed after bulkSetTodoCompletion', error);
+    }
   }
 
   return {
@@ -1863,6 +1924,13 @@ async function removeTodoWithinTransaction(
     db: transactionDb,
     enqueue,
   });
+  await settlePendingLinkedActionEventsForSourceInTransaction(transactionDb, {
+    feature: 'todos',
+    entityType: 'todo',
+    entityId: id,
+    reason: 'source_deleted',
+    updatedAt: now,
+  });
 
   return true;
 }
@@ -1871,24 +1939,40 @@ export async function bulkRemoveTodos(ids: string[]): Promise<BulkTodoOutcome> {
   if (ids.length === 0) return { changed: 0, skipped: 0 };
   const db = await getDatabase();
   const now = nowIso();
-  const outcome = await runBackupMutation<string[]>({
+  type RemovedTodo = { id: string; wasCompleted: boolean };
+  const outcome = await runBackupMutation<RemovedTodo[]>({
     db,
     mutate: async (transactionDb, enqueue) => {
-      const removedIds: string[] = [];
+      const removedItems: RemovedTodo[] = [];
       for (const id of ids) {
+        const existing = await transactionDb.getFirstAsync<Pick<Todo, 'completed'>>(
+          'SELECT completed FROM todos WHERE id = ? AND deleted_at IS NULL',
+          [id],
+        );
         const removed = await removeTodoWithinTransaction(transactionDb, id, now, enqueue);
         if (!removed) continue;
         // The tombstone itself must ride the durable outbox exactly like
         // removeTodo's runSyncedMutation record: without it the remote copy
         // (and any restore) resurrects a bulk-deleted todo.
         enqueue({ entity: 'todos', id, updatedAt: now, operation: 'delete' });
-        removedIds.push(id);
+        removedItems.push({ id, wasCompleted: existing?.completed === 1 });
       }
-      return { changed: removedIds.length > 0, value: removedIds };
+      return { changed: removedItems.length > 0, value: removedItems };
     },
   });
-  for (const id of outcome.value) {
+  for (const { id, wasCompleted } of outcome.value) {
     await cancelTodoReminderSafely(id);
+    if (wasCompleted) {
+      try {
+        await linkedActionsEngine.reconcileReversedSourceAction({
+          feature: 'todos',
+          entityType: 'todo',
+          entityId: id,
+        });
+      } catch (error) {
+        console.warn('[linked-actions] bulk todo delete reversal failed', error);
+      }
+    }
   }
   return { changed: outcome.value.length, skipped: ids.length - outcome.value.length };
 }
@@ -1896,21 +1980,37 @@ export async function bulkRemoveTodos(ids: string[]): Promise<BulkTodoOutcome> {
 export async function removeTodo(id: string): Promise<void> {
   const db = await getDatabase();
   const now = nowIso();
-  const result = await runSyncedMutation({
+  const result = await runSyncedMutation<boolean>({
     db,
     record: { entity: 'todos', id, updatedAt: now, operation: 'delete' },
     mutate: async (transactionDb, enqueue) => {
+      const existing = await transactionDb.getFirstAsync<Pick<Todo, 'completed'>>(
+        'SELECT completed FROM todos WHERE id = ? AND deleted_at IS NULL',
+        [id],
+      );
       const removed = await removeTodoWithinTransaction(transactionDb, id, now, enqueue);
-      return { changed: removed, value: undefined };
+      return { changed: removed, value: removed && existing?.completed === 1 };
     },
   });
   if (!result.changed) return;
 
   await cancelTodoReminderSafely(id);
+  if (result.value) {
+    try {
+      await linkedActionsEngine.reconcileReversedSourceAction({
+        feature: 'todos',
+        entityType: 'todo',
+        entityId: id,
+      });
+    } catch (error) {
+      console.warn('[linked-actions] todo delete reversal failed', error);
+    }
+  }
 }
 
 export async function completeTodoFromLinkedAction(
   todoId: string,
+  options?: { executionId?: string },
 ): Promise<LinkedActionEffectAdapterResult> {
   const db = await getDatabase();
   const todo = await db.getFirstAsync<Pick<Todo, 'id' | 'title' | 'completed' | 'deleted_at'>>(
@@ -1933,10 +2033,39 @@ export async function completeTodoFromLinkedAction(
   }
 
   const now = nowIso();
-  const outcome = await runSyncedMutation({
+  const outcome = await runSyncedMutation<{
+    status: 'applied' | 'skipped';
+    reason?: string;
+    executionFinalized?: boolean;
+  }>({
     db,
     record: { entity: 'todos', id: todoId, updatedAt: now, operation: 'update' },
     mutate: async (transactionDb) => {
+      const current = await transactionDb.getFirstAsync<
+        Pick<Todo, 'id' | 'completed' | 'deleted_at'>
+      >(`SELECT id, completed, deleted_at FROM todos WHERE id = ?`, [todoId]);
+      if (!current || current.deleted_at !== null) {
+        return { changed: false, value: { status: 'skipped', reason: 'target_missing' } };
+      }
+      if (current.completed === 1) {
+        return { changed: false, value: { status: 'skipped', reason: 'already_completed' } };
+      }
+      if (options?.executionId) {
+        const finalized = await markLinkedActionExecutionAppliedInTransaction(
+          transactionDb,
+          options.executionId,
+        );
+        if (!finalized) {
+          return {
+            changed: false,
+            value: {
+              status: 'skipped',
+              reason: 'source_cancelled',
+              executionFinalized: true,
+            },
+          };
+        }
+      }
       const result = await transactionDb.runAsync(
         `UPDATE todos
          SET completed = 1, completed_at = ?, updated_at = ?, recurrence_touched = 1
@@ -1945,22 +2074,56 @@ export async function completeTodoFromLinkedAction(
            AND deleted_at IS NULL`,
         [now, now, todoId],
       );
-      return { changed: result.changes === 1, value: undefined };
+      if (result.changes !== 1) {
+        return { changed: false, value: { status: 'skipped', reason: 'already_completed' } };
+      }
+      return {
+        changed: true,
+        value: {
+          status: 'applied',
+          ...(options?.executionId ? { executionFinalized: true } : {}),
+        },
+      };
     },
   });
 
-  if (!outcome.changed) {
+  if (!outcome.changed || outcome.value.status !== 'applied') {
     return {
       status: 'skipped',
-      reason: 'already_completed',
+      reason: outcome.value.reason ?? 'already_completed',
       targetLabel: todo.title,
+      ...(outcome.value.executionFinalized ? { executionFinalized: true } : {}),
     };
   }
+
+  // RA-PLAN-09: Cancel any pending reminder when a linked action completes a todo.
+  await cancelTodoReminderSafely(todoId);
 
   return {
     status: 'applied',
     targetLabel: todo.title,
+    ...(outcome.value.executionFinalized ? { executionFinalized: true } : {}),
   };
+}
+
+/** Reconcile a reversed linked action by reopening a linked-completed todo without re-emitting triggers. */
+export async function reopenTodoFromLinkedActionReversal(todoId: string): Promise<boolean> {
+  const db = await getDatabase();
+  const now = nowIso();
+  const outcome = await runSyncedMutation({
+    db,
+    record: { entity: 'todos', id: todoId, updatedAt: now, operation: 'update' },
+    mutate: async (transactionDb) => {
+      const result = await transactionDb.runAsync(
+        `UPDATE todos
+         SET completed = 0, completed_at = NULL, updated_at = ?
+         WHERE id = ? AND completed = 1 AND deleted_at IS NULL`,
+        [now, todoId],
+      );
+      return { changed: result.changes === 1, value: result.changes === 1 };
+    },
+  });
+  return outcome.changed;
 }
 
 export async function applyRemoteTodos(

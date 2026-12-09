@@ -142,7 +142,8 @@ describe('core/linked-actions/linkedActions.types', () => {
       rawTargetFeature: 'pomodoro',
       rawTargetEntityType: 'pomodoro_session',
       rawEffectType: 'pomodoro.log',
-      unsupportedReason: 'Trigger pomodoro.focus_completed is not currently supported.',
+      unsupportedReason:
+        'This linked action uses an unsupported target and must be removed or replaced.',
     });
   });
 
@@ -191,7 +192,7 @@ describe('core/linked-actions/linkedActions.types', () => {
     });
   });
 
-  it('keeps todo.completed -> habit.ensure_daily_target unsupported', () => {
+  it('supports todo.completed -> habit.ensure_daily_target', () => {
     expect(
       normalizeLinkedActionRuleRow({
         id: 'link_combo_ensure',
@@ -216,12 +217,10 @@ describe('core/linked-actions/linkedActions.types', () => {
       }),
     ).toMatchObject({
       id: 'link_combo_ensure',
-      isUnsupported: true,
+      isUnsupported: false,
       rawTargetFeature: 'habits',
       rawTargetEntityType: 'habit',
       rawEffectType: 'habit.ensure_daily_target',
-      unsupportedReason:
-        'This linked action uses an unsupported target and must be removed or replaced.',
     });
   });
 
@@ -254,11 +253,13 @@ describe('core/linked-actions/linkedActions.types', () => {
     });
   });
 
-  it('keeps only shipped trigger sources as supported', () => {
+  it('keeps all 5 canonical shipped trigger sources as supported and habit.progress_incremented deferred', () => {
     expect(isSupportedLinkedActionTriggerType('todo.completed')).toBe(true);
     expect(isSupportedLinkedActionTriggerType('habit.completed_for_day')).toBe(true);
-    expect(isSupportedLinkedActionTriggerType('workout.completed')).toBe(false);
-    expect(isSupportedLinkedActionTriggerType('pomodoro.focus_completed')).toBe(false);
+    expect(isSupportedLinkedActionTriggerType('workout.completed')).toBe(true);
+    expect(isSupportedLinkedActionTriggerType('pomodoro.focus_completed')).toBe(true);
+    expect(isSupportedLinkedActionTriggerType('calorie.entry_logged')).toBe(true);
+    expect(isSupportedLinkedActionTriggerType('habit.progress_incremented')).toBe(false);
   });
 
   it('derives supported effects from path truth for todo -> habits', () => {
@@ -270,6 +271,6 @@ describe('core/linked-actions/linkedActions.types', () => {
         targetFeature: 'habits',
         targetEntityType: 'habit',
       }),
-    ).toEqual(['habit.increment']);
+    ).toEqual(['habit.increment', 'habit.ensure_daily_target']);
   });
 });

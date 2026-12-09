@@ -597,7 +597,11 @@ describe('portable import — source→import semantic equivalence', () => {
     // Seal both files through the real exporter so checksum errors cannot mask
     // a missing validation rule.
     await sourceDb.runAsync('UPDATE body_weight_entries SET weight = 1001 WHERE id = ?', [id]);
-    const invalid = await exportPortableBackup();
+    // WP-06 / RA-BKP-03: Default export self-validates and refuses the corrupt row.
+    const defaultExport = await exportPortableBackup();
+    expect(defaultExport.ok).toBe(false);
+    // Seal raw file to verify the importer ALSO rejects it independently.
+    const invalid = await exportPortableBackup({ skipSelfValidation: true });
     if (!invalid.ok) throw new Error(invalid.error);
     await sourceDb.closeAsync();
 

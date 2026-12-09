@@ -1,9 +1,11 @@
 import '@/global.css';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import Head from 'expo-router/head';
 import { StatusBar } from 'expo-status-bar';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { exportPortableBackup } from '@/core/portable/portableExport';
+import { savePortableFileNative, savePortableFileOnWeb } from '@/core/portable/portableFileIo';
 import {
   Nunito_400Regular,
   Nunito_600SemiBold,
@@ -47,8 +49,44 @@ import { useInAppNotices } from '@/core/providers/inAppNoticeContext';
  * theme hook: ThemeProvider itself may be what crashed.
  */
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  const [exportStatus, setExportStatus] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+
+  const handleEmergencyExport = async () => {
+    if (exporting) return;
+    setExporting(true);
+    setExportStatus(null);
+    try {
+      const result = await exportPortableBackup();
+      if (!result.ok) {
+        setExportStatus(result.error);
+        return;
+      }
+      if (Platform.OS === 'web') {
+        savePortableFileOnWeb(result.fileName, result.json);
+        setExportStatus(`Exported ${result.fileName}`);
+      } else {
+        await savePortableFileNative(result.fileName, result.json);
+        setExportStatus(`Exported ${result.fileName}`);
+      }
+    } catch (err) {
+      setExportStatus(err instanceof Error ? err.message : 'Export failed.');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleReload = () => {
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      window.location.reload();
+      return;
+    }
+    void retry();
+  };
+
   return (
     <View
+      accessibilityRole="alert"
       style={{
         flex: 1,
         alignItems: 'center',
@@ -66,20 +104,68 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
       >
         {error.message}
       </Text>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Try again"
-        onPress={() => void retry()}
+      <View
         style={{
           marginTop: 20,
-          borderRadius: 12,
-          backgroundColor: '#0f172a',
-          paddingHorizontal: 24,
-          paddingVertical: 12,
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          justifyContent: 'center',
+          gap: 10,
         }}
       >
-        <Text style={{ fontSize: 14, fontWeight: '600', color: '#ffffff' }}>Try again</Text>
-      </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Try again"
+          onPress={() => void retry()}
+          style={{
+            borderRadius: 12,
+            backgroundColor: '#0f172a',
+            paddingHorizontal: 20,
+            paddingVertical: 12,
+          }}
+        >
+          <Text style={{ fontSize: 14, fontWeight: '600', color: '#ffffff' }}>Try again</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Export my data"
+          disabled={exporting}
+          onPress={() => void handleEmergencyExport()}
+          style={{
+            borderRadius: 12,
+            borderWidth: 1.5,
+            borderColor: '#0f172a',
+            paddingHorizontal: 20,
+            paddingVertical: 12,
+          }}
+        >
+          <Text style={{ fontSize: 14, fontWeight: '600', color: '#0f172a' }}>
+            {exporting ? 'Exporting…' : 'Export my data'}
+          </Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Reload"
+          onPress={handleReload}
+          style={{
+            borderRadius: 12,
+            borderWidth: 1.5,
+            borderColor: '#64748b',
+            paddingHorizontal: 20,
+            paddingVertical: 12,
+          }}
+        >
+          <Text style={{ fontSize: 14, fontWeight: '600', color: '#0f172a' }}>Reload</Text>
+        </Pressable>
+      </View>
+      {exportStatus ? (
+        <Text
+          accessibilityLiveRegion="polite"
+          style={{ marginTop: 12, fontSize: 13, color: '#334155', textAlign: 'center' }}
+        >
+          {exportStatus}
+        </Text>
+      ) : null}
     </View>
   );
 }

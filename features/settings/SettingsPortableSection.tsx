@@ -46,7 +46,44 @@ export function SettingsPortableSection({ onRestored }: { onRestored: () => void
   const [selectedFileName, setSelectedFileName] = useState<string | null>(null);
   const [deviceEmpty, setDeviceEmpty] = useState<boolean | null>(null);
   const [lastExportAt, setLastExportAt] = useState<string | null>(null);
+  const [storagePersisted, setStoragePersisted] = useState<
+    'granted' | 'best_effort' | 'unsupported'
+  >('unsupported');
   const webFileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (
+      Platform.OS !== 'web' ||
+      typeof navigator === 'undefined' ||
+      !navigator.storage?.persisted
+    ) {
+      return;
+    }
+    let cancelled = false;
+    void navigator.storage
+      .persisted()
+      .then((persisted) => {
+        if (!cancelled) setStoragePersisted(persisted ? 'granted' : 'best_effort');
+      })
+      .catch(() => {
+        if (!cancelled) setStoragePersisted('unsupported');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleRequestPersistentStorage = useCallback(async () => {
+    if (Platform.OS !== 'web' || typeof navigator === 'undefined' || !navigator.storage?.persist) {
+      return;
+    }
+    try {
+      const granted = await navigator.storage.persist();
+      setStoragePersisted(granted ? 'granted' : 'best_effort');
+    } catch {
+      setStoragePersisted('best_effort');
+    }
+  }, []);
 
   // Portable import is the OFFLINE path: its eligibility is the semantic
   // device emptiness used by the import gate itself (all user tables +
@@ -308,6 +345,29 @@ export function SettingsPortableSection({ onRestored }: { onRestored: () => void
               Import is available only on an empty device. This device contains local data, so
               portable import is paused here.
             </Text>
+          ) : null}
+          {Platform.OS === 'web' && storagePersisted !== 'unsupported' ? (
+            <View
+              className="mt-2 rounded-xl border px-3 py-2"
+              style={{ borderColor: tokens.border }}
+            >
+              <Text variant="caption" tone="muted">
+                Browser storage:{' '}
+                {storagePersisted === 'granted'
+                  ? 'Persistent storage granted'
+                  : 'Best-effort (browser may evict under disk pressure)'}
+              </Text>
+              {storagePersisted === 'best_effort' ? (
+                <View className="mt-2 self-start">
+                  <Button
+                    label="Request persistent storage"
+                    variant="ghost"
+                    size="sm"
+                    onPress={() => void handleRequestPersistentStorage()}
+                  />
+                </View>
+              ) : null}
+            </View>
           ) : null}
         </View>
 

@@ -82,7 +82,8 @@ describe('core/linked-actions/linkedActions.data', () => {
           },
         },
         isUnsupported: true,
-        unsupportedReason: 'Trigger workout.completed is not currently supported.',
+        unsupportedReason:
+          'This linked action uses an unsupported target and must be removed or replaced.',
         rawTargetFeature: 'pomodoro',
         rawTargetEntityType: 'pomodoro_session',
         rawEffectType: 'pomodoro.log',

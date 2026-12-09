@@ -57,11 +57,8 @@ import {
 } from '../observe/report';
 import {
   actionAbandonForm,
-  actionAskQuestion,
   actionAdvanceClockToNextDay,
   actionBuildRoutine,
-  actionCommandConfirm,
-  actionCommandPreview,
   actionCreateHabit,
   actionCreateTodo,
   actionExpectAcrossSurfaces,
@@ -71,7 +68,6 @@ import {
   actionInjectFailure,
   actionLogCalories,
   actionMaybeMakeMistake,
-  actionOpenCommand,
   actionOpenSettings,
   actionReloadApp,
   actionStartPomodoro,
@@ -419,14 +415,6 @@ async function dispatchAction(
       return actionSwitchSection(page, step.tab);
     case 'openSettings':
       return actionOpenSettings(page);
-    case 'openCommand':
-      return actionOpenCommand(page);
-    case 'commandPreview':
-      return actionCommandPreview(page, step);
-    case 'commandConfirm':
-      return actionCommandConfirm(page, step);
-    case 'askQuestion':
-      return actionAskQuestion(page, step);
     case 'createTodo':
       return actionCreateTodo(page, step);
     case 'toggleTodo':
@@ -1158,10 +1146,6 @@ export async function replaySteps(
  * |----------------------|------------------------------------------------------------------|
  * | switchSection        | `oracles.switchSection`                                          |
  * | openSettings         | runner-owned (Today header "Open settings" → Modal "Close")   |
- * | openCommand          | runner-owned (Quick capture → "Describe it" → `#command-input`) |
- * | commandPreview       | `commandObservation.openCommandScreen` + parse + preview       |
- * | commandConfirm       | `commandObservation.openCommandScreen` + parse + confirm       |
- * | askQuestion          | `commandObservation.openCommandScreen` + optional AskConversationView |
  * | createTodo           | `navigation.openNewTodoModal` + `navigation.submitTodoModal`     |
  * | toggleTodo           | `gestures.clickTodoCheckboxForTitle`                             |
  * | createHabit          | runner-owned (Habits "Add" tile + "Habit name" form)             |

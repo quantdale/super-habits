@@ -8,14 +8,19 @@ import {
   getLinkedActionEvent,
   getLinkedActionExecutionByChainFingerprint,
   getLinkedActionExecutionByRuleAndSourceEvent,
+  isLinkedActionEventSourceLiveForDispatch,
   isSingleProducedRowEffectType,
+  listAppliedExecutionsForSource,
   listMatchingLinkedActionRules,
   updateLinkedActionExecution,
 } from '@/core/linked-actions/linkedActions.data';
 import {
   linkedActionEffectRegistry,
+  reverseLinkedActionEffect,
   type LinkedActionEffectExecutor,
 } from '@/core/linked-actions/linkedActions.effects';
+import { emitInAppNotice } from '@/core/notifications/inAppNoticeBus';
+import { emitSectionRefresh } from '@/core/notifications/sectionRefreshBus';
 import {
   buildLinkedActionsNoticePayload,
   createLinkedActionsNoticeFromPayload,
@@ -37,7 +42,10 @@ import {
   type LinkedActionSourceAction,
   type LinkedActionSourceActionInput,
 } from '@/core/linked-actions/linkedActions.types';
-import type { AppNotice } from '@/core/notifications/inAppNotices.types';
+import type {
+  AppNotice,
+  LinkedActionsNoticePayload,
+} from '@/core/notifications/inAppNotices.types';
 
 type LinkedActionsEngineOptions = {
   effectRegistry?: Partial<Record<string, LinkedActionEffectExecutor>>;
@@ -59,8 +67,48 @@ export class LinkedActionCrashError extends Error {
 
 const EXECUTION_STALE_AFTER_MS = 5 * 60 * 1000;
 
+function getEventCancelledReason(event: LinkedActionEventRecord): string | null {
+  const reason = event.payload?._cancelledReason;
+  return typeof reason === 'string' && reason.length > 0 ? reason : null;
+}
+
+function isSourceCancelledExecution(execution: LinkedActionExecutionRecord): boolean {
+  return (
+    execution.status === 'skipped' &&
+    typeof execution.errorMessage === 'string' &&
+    execution.errorMessage.startsWith('source_')
+  );
+}
+
+function buildSourceCancelledResult(
+  plan: LinkedActionEffectPlan,
+  executionId: string | null,
+  reason: string,
+): LinkedActionEffectResult {
+  return {
+    executionId,
+    ruleId: plan.rule.id,
+    status: 'skipped',
+    effectType: plan.rule.target.effect.type,
+    effectFingerprint: plan.effectFingerprint,
+    targetFeature: plan.rule.target.feature,
+    targetEntityType: plan.rule.target.entityType,
+    targetEntityId: plan.rule.target.entityId,
+    producedEntityType: null,
+    producedEntityId: null,
+    reason,
+    errorMessage: null,
+    notice: null,
+    noticePreview: null,
+  };
+}
+
 function executionIsTerminal(execution: LinkedActionExecutionRecord): boolean {
-  return execution.status === 'applied' || execution.status === 'skipped';
+  return (
+    execution.status === 'applied' ||
+    execution.status === 'skipped' ||
+    execution.status === 'reversed'
+  );
 }
 
 function staleExecutionCutoff(): string {
@@ -144,7 +192,7 @@ function normalizeSourceAction(input: LinkedActionSourceActionInput): LinkedActi
     sourceRecordId: input.sourceRecordId ?? null,
     sourceDateKey: input.sourceDateKey ?? null,
     occurredAt,
-    recordedAt: input.recordedAt ?? occurredAt,
+    recordedAt: input.recordedAt ?? new Date().toISOString(),
     label: input.label ?? null,
     payload: input.payload ?? {},
     origin,
@@ -204,6 +252,7 @@ async function findPriorAppliedExecutionForStableSourceIdentity(
     sourceEvent.entityId,
     sourceEvent.triggerType,
     sourceEvent.sourceDateKey,
+    sourceEvent.sourceRecordId,
   );
 }
 
@@ -278,13 +327,29 @@ function buildUnsupportedRuleResult(rule: LinkedActionRuleDefinition): LinkedAct
   };
 }
 
+function isCompleteNoticePayload(
+  payload: LinkedActionExecutionRecord['noticePayload'],
+): payload is LinkedActionsNoticePayload {
+  return Boolean(
+    payload &&
+    payload.kind === 'linked-actions' &&
+    typeof payload.message === 'string' &&
+    typeof payload.reason === 'string' &&
+    payload.source &&
+    payload.target,
+  );
+}
+
 function mapExecutionToDuplicateResult(
   execution: LinkedActionExecutionRecord,
   plan: LinkedActionEffectPlan,
   reason: string,
 ): LinkedActionEffectResult {
-  const notice = execution.noticePayload
-    ? createLinkedActionsNoticeFromPayload(execution.noticePayload)
+  const completeNoticePayload = isCompleteNoticePayload(execution.noticePayload)
+    ? execution.noticePayload
+    : null;
+  const notice = completeNoticePayload
+    ? createLinkedActionsNoticeFromPayload(completeNoticePayload)
     : null;
 
   return {
@@ -301,7 +366,7 @@ function mapExecutionToDuplicateResult(
     reason,
     errorMessage: null,
     notice,
-    noticePreview: execution.noticePayload ?? plan.noticePreview,
+    noticePreview: completeNoticePayload ?? plan.noticePreview,
   };
 }
 
@@ -335,18 +400,65 @@ export class LinkedActionsEngine {
     mode: LinkedActionProcessMode = 'apply',
   ): Promise<LinkedActionProcessResult> {
     const normalizedEvent = normalizeSourceAction(input);
-    const sourceEvent =
-      mode === 'apply'
-        ? ((await getLinkedActionEvent(normalizedEvent.eventId)) ??
-          (await createLinkedActionEvent(normalizedEvent)))
-        : normalizedEvent;
+    // Cycle prevention: engine-originated writes never re-emit triggers.
+    if (normalizedEvent.origin.originKind === 'linked_action') {
+      return {
+        mode,
+        sourceEvent: normalizedEvent,
+        matchedRuleCount: 0,
+        effects: [],
+        notices: [],
+      };
+    }
 
-    const rules = await listMatchingLinkedActionRules(sourceEvent, {
+    const existingEvent =
+      mode === 'apply' ? await getLinkedActionEvent(normalizedEvent.eventId) : null;
+    const precheckEvent = existingEvent ?? normalizedEvent;
+
+    const rules = await listMatchingLinkedActionRules(precheckEvent, {
       // Historical eligibility: only rules that existed when the event was
       // recorded may act on it. Rules authored after the event never gain
       // retroactive effects, on the dispatch path or during recovery replay.
-      createdNotAfter: sourceEvent.recordedAt,
+      createdNotAfter: precheckEvent.recordedAt,
     });
+
+    // RA-HAB-03: Skip writing `linked_action_events` when no active rule matches.
+    if (rules.length === 0) {
+      return {
+        mode,
+        sourceEvent: precheckEvent,
+        matchedRuleCount: 0,
+        effects: [],
+        notices: [],
+      };
+    }
+
+    if (mode === 'apply' && !existingEvent) {
+      const sourceLive = await isLinkedActionEventSourceLiveForDispatch(normalizedEvent);
+      if (!sourceLive) {
+        const cancelledEffects: LinkedActionEffectResult[] = rules.map((rule) => {
+          if (!isSupportedLinkedActionRule(rule)) {
+            return buildUnsupportedRuleResult(rule);
+          }
+          const plan = buildPlan(normalizedEvent, rule);
+          return buildSourceCancelledResult(plan, null, 'source_cancelled');
+        });
+        return {
+          mode,
+          sourceEvent: normalizedEvent,
+          matchedRuleCount: rules.length,
+          effects: cancelledEffects,
+          notices: [],
+        };
+      }
+    }
+
+    const sourceEvent =
+      mode === 'apply'
+        ? (existingEvent ?? (await createLinkedActionEvent(normalizedEvent)))
+        : normalizedEvent;
+    const sourceEventCancelledReason =
+      mode === 'apply' ? getEventCancelledReason(sourceEvent) : null;
     const effects: LinkedActionEffectResult[] = [];
     const notices: AppNotice[] = [];
 
@@ -411,7 +523,29 @@ export class LinkedActionsEngine {
         plan.rule.id,
         sourceEvent.eventId,
       );
-      if (priorExecution && recoverOrDedupe(priorExecution, 'source_event_already_executed')) {
+      if (priorExecution) {
+        if (isSourceCancelledExecution(priorExecution)) {
+          effects.push(
+            buildSourceCancelledResult(
+              executionPlan,
+              priorExecution.id,
+              priorExecution.errorMessage ?? 'source_cancelled',
+            ),
+          );
+          continue;
+        }
+        if (recoverOrDedupe(priorExecution, 'source_event_already_executed')) {
+          continue;
+        }
+      }
+
+      if (sourceEventCancelledReason) {
+        effects.push(buildSourceCancelledResult(executionPlan, null, sourceEventCancelledReason));
+        continue;
+      }
+
+      if (!execution && !(await isLinkedActionEventSourceLiveForDispatch(sourceEvent))) {
+        effects.push(buildSourceCancelledResult(executionPlan, null, 'source_cancelled'));
         continue;
       }
 
@@ -483,6 +617,16 @@ export class LinkedActionsEngine {
           noticePayload: null,
           errorMessage: null,
         });
+        if (execution.status === 'skipped') {
+          effects.push(
+            buildSourceCancelledResult(
+              executionPlan,
+              isSourceCancelledExecution(execution) ? execution.id : null,
+              execution.errorMessage ?? 'source_cancelled',
+            ),
+          );
+          continue;
+        }
         executionPlan = {
           ...executionPlan,
           executionId: execution.id,
@@ -495,7 +639,17 @@ export class LinkedActionsEngine {
           executionPlan.rule.id,
           sourceEvent.eventId,
         );
-        if (current) {
+        if (!current) {
+          effects.push(buildSourceCancelledResult(executionPlan, null, 'source_cancelled'));
+        } else if (isSourceCancelledExecution(current)) {
+          effects.push(
+            buildSourceCancelledResult(
+              executionPlan,
+              current.id,
+              current.errorMessage ?? 'source_cancelled',
+            ),
+          );
+        } else {
           effects.push(
             mapExecutionToDuplicateResult(current, executionPlan, 'execution_in_progress'),
           );
@@ -513,16 +667,105 @@ export class LinkedActionsEngine {
         }
 
         const outcome = await executor(executionPlan);
+        if (outcome.applied === false) {
+          effects.push({
+            executionId: execution.id,
+            ruleId: executionPlan.rule.id,
+            status: 'skipped',
+            effectType: executionPlan.rule.target.effect.type,
+            effectFingerprint: executionPlan.effectFingerprint,
+            targetFeature: executionPlan.rule.target.feature,
+            targetEntityType: executionPlan.rule.target.entityType,
+            targetEntityId: executionPlan.rule.target.entityId,
+            producedEntityType: null,
+            producedEntityId: null,
+            reason: outcome.reason ?? 'source_cancelled',
+            errorMessage: null,
+            notice: null,
+            noticePreview: null,
+          });
+          continue;
+        }
         await Promise.resolve(
           this.options.afterEffectBeforeFinalize?.(execution.id, executionPlan),
         );
         const producedEntityType =
           outcome.producedEntityType ?? executionPlan.plannedProducedEntityType;
         const producedEntityId = outcome.producedEntityId ?? executionPlan.plannedProducedEntityId;
-        const noticePayload =
+        const baseNoticePayload =
           outcome.status === 'applied'
             ? buildLinkedActionsNoticePayload(executionPlan, 'applied', outcome.targetLabel)
             : null;
+        const priorMetadata = execution.noticePayload as {
+          appliedDelta?: unknown;
+          creditedDateKey?: unknown;
+        } | null;
+        let appliedDelta =
+          outcome.appliedDelta ??
+          (typeof priorMetadata?.appliedDelta === 'number'
+            ? priorMetadata.appliedDelta
+            : undefined);
+        let creditedDateKey =
+          outcome.creditedDateKey ??
+          (typeof priorMetadata?.creditedDateKey === 'string'
+            ? priorMetadata.creditedDateKey
+            : undefined);
+        if (
+          outcome.executionFinalized &&
+          outcome.status === 'applied' &&
+          (appliedDelta === undefined || creditedDateKey === undefined)
+        ) {
+          const persistedExecution = await getLinkedActionExecutionByRuleAndSourceEvent(
+            executionPlan.rule.id,
+            sourceEvent.eventId,
+          );
+          const persistedMetadata = persistedExecution?.noticePayload as {
+            appliedDelta?: unknown;
+            creditedDateKey?: unknown;
+          } | null;
+          if (appliedDelta === undefined && typeof persistedMetadata?.appliedDelta === 'number') {
+            appliedDelta = persistedMetadata.appliedDelta;
+          }
+          if (
+            creditedDateKey === undefined &&
+            typeof persistedMetadata?.creditedDateKey === 'string'
+          ) {
+            creditedDateKey = persistedMetadata.creditedDateKey;
+          }
+        }
+        const noticePayload = baseNoticePayload
+          ? ({
+              ...baseNoticePayload,
+              ...(typeof appliedDelta === 'number' && appliedDelta > 0 ? { appliedDelta } : {}),
+              ...(typeof creditedDateKey === 'string' && creditedDateKey.length > 0
+                ? { creditedDateKey }
+                : {}),
+            } as typeof baseNoticePayload)
+          : null;
+
+        if (
+          outcome.executionFinalized &&
+          outcome.status === 'skipped' &&
+          outcome.reason === 'source_cancelled'
+        ) {
+          effects.push({
+            executionId: execution.id,
+            ruleId: executionPlan.rule.id,
+            status: 'skipped',
+            effectType: executionPlan.rule.target.effect.type,
+            effectFingerprint: executionPlan.effectFingerprint,
+            targetFeature: executionPlan.rule.target.feature,
+            targetEntityType: executionPlan.rule.target.entityType,
+            targetEntityId: executionPlan.rule.target.entityId,
+            producedEntityType: null,
+            producedEntityId: null,
+            reason: outcome.reason,
+            errorMessage: null,
+            notice: null,
+            noticePreview: null,
+          });
+          continue;
+        }
 
         await updateLinkedActionExecution(execution.id, {
           ...(outcome.executionFinalized ? {} : { status: outcome.status }),
@@ -531,6 +774,10 @@ export class LinkedActionsEngine {
           noticePayload,
           errorMessage: null,
         });
+
+        if (outcome.status === 'applied') {
+          emitSectionRefresh([executionPlan.rule.target.feature]);
+        }
 
         const notice = noticePayload ? createLinkedActionsNoticeFromPayload(noticePayload) : null;
         if (notice) {
@@ -576,7 +823,33 @@ export class LinkedActionsEngine {
               executionPlan,
               'post_effect_bookkeeping_failed',
             ),
-            status: committed.status === 'applied' ? 'applied' : 'skipped',
+            status:
+              committed.status === 'applied'
+                ? 'applied'
+                : committed.status === 'reversed'
+                  ? 'reversed'
+                  : 'skipped',
+          });
+          continue;
+        }
+        if (!committed) {
+          // Source cancellation/settlement deleted the pending execution row
+          // while this adapter was in flight; never throw a secondary error.
+          effects.push({
+            executionId: execution.id,
+            ruleId: executionPlan.rule.id,
+            status: 'skipped',
+            effectType: executionPlan.rule.target.effect.type,
+            effectFingerprint: executionPlan.effectFingerprint,
+            targetFeature: executionPlan.rule.target.feature,
+            targetEntityType: executionPlan.rule.target.entityType,
+            targetEntityId: executionPlan.rule.target.entityId,
+            producedEntityType: null,
+            producedEntityId: null,
+            reason: 'source_cancelled',
+            errorMessage: null,
+            notice: null,
+            noticePreview: null,
           });
           continue;
         }
@@ -612,6 +885,62 @@ export class LinkedActionsEngine {
       notices,
     };
   }
+
+  /**
+   * Reconcile linked-action effects when an originating source record is undone,
+   * reopened, corrected, or deleted (M3 Task 3.1). Marks each reversed execution
+   * `reversed` so a later genuine re-completion can re-apply cleanly once.
+   */
+  async reconcileReversedSourceAction(input: {
+    feature: LinkedActionSourceAction['feature'];
+    entityType: LinkedActionSourceAction['entityType'];
+    entityId?: string | null;
+    sourceRecordId?: string | null;
+    sourceDateKey?: string | null;
+    sourceEventId?: string | null;
+    excludeEventId?: string | null;
+  }): Promise<{ reversedCount: number }> {
+    const applied = await listAppliedExecutionsForSource(input);
+    if (applied.length === 0) return { reversedCount: 0 };
+
+    let reversedCount = 0;
+    let failedCount = 0;
+    let firstError: unknown = null;
+    const touchedFeatures = new Set<LinkedActionSourceAction['feature']>();
+    for (const { execution, event } of applied) {
+      try {
+        const outcome = await reverseLinkedActionEffect(execution, event);
+        const reversed = typeof outcome === 'boolean' ? outcome : outcome.reversed;
+        const executionFinalized =
+          typeof outcome === 'boolean' ? false : Boolean(outcome.executionFinalized);
+        if (reversed) {
+          if (!executionFinalized) {
+            await updateLinkedActionExecution(execution.id, {
+              status: 'reversed',
+              errorMessage: null,
+            });
+          }
+          reversedCount += 1;
+          touchedFeatures.add(execution.targetFeature);
+        }
+      } catch (error) {
+        failedCount += 1;
+        if (firstError === null) firstError = error;
+        console.warn('[linked-actions] reversal failed for execution', execution.id, error);
+      }
+    }
+    if (touchedFeatures.size > 0) {
+      emitSectionRefresh([...touchedFeatures]);
+    }
+    if (failedCount > 0) {
+      throw firstError instanceof Error
+        ? firstError
+        : new Error(`Failed to reverse ${failedCount} linked action execution(s)`);
+    }
+    return { reversedCount };
+  }
 }
 
-export const linkedActionsEngine = new LinkedActionsEngine();
+export const linkedActionsEngine = new LinkedActionsEngine({
+  onNotice: emitInAppNotice,
+});

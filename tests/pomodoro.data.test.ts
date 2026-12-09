@@ -155,7 +155,13 @@ describe('features/pomodoro/pomodoro.data', () => {
       null,
       null,
     ]);
-    expect(linkedActionsEngine.processSourceAction).not.toHaveBeenCalled();
+    expect(linkedActionsEngine.processSourceAction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        feature: 'pomodoro',
+        entityType: 'pomodoro_timer',
+        triggerType: 'pomodoro.focus_completed',
+      }),
+    );
   });
 
   it('writes pomodoro break sessions with the provided session type', async () => {

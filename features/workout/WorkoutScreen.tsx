@@ -98,6 +98,7 @@ import { GitHubHeatmap } from '@/features/shared/GitHubHeatmap';
 import { isValidDateKey, toDateKey } from '@/lib/time';
 import { sanitizeNumericInput } from '@/lib/numericInput';
 import { useActiveForegroundRefresh } from '@/lib/useForegroundRefresh';
+import { useSectionRefresh } from '@/core/notifications/sectionRefreshBus';
 import { useGuardedAsyncRefresh } from '@/lib/useGuardedAsyncRefresh';
 import { RoutineDetailModal } from './RoutineDetailScreen';
 import { WorkoutSessionScreen, type SessionResume } from './WorkoutSessionScreen';
@@ -654,6 +655,7 @@ export function WorkoutScreen({ isActive }: { isActive: boolean }) {
   }, [beginRefresh]);
 
   useActiveForegroundRefresh(isActive, refresh, dayGeneration);
+  useSectionRefresh('workout', refresh, isActive && currentView.type !== 'session');
 
   const onCreate = async () => {
     if (!createRoutineGuardRef.current.tryStart()) return;

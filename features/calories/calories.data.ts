@@ -3,6 +3,13 @@ import { trackPendingLocalWork } from '@/lib/pendingLocalWork';
 import { getDatabase } from '@/core/db/client';
 import { CalorieEntry, SavedMeal } from '@/core/db/types';
 import type { LinkedActionEffectAdapterResult } from '@/core/linked-actions/linkedActions.types';
+import { linkedActionsEngine } from '@/core/linked-actions/linkedActions.engine';
+import {
+  markLinkedActionExecutionAppliedInTransaction,
+  persistLinkedActionEventIfRuleMatchesInTransaction,
+  settlePendingLinkedActionEventsForSourceInTransaction,
+} from '@/core/linked-actions/linkedActions.data';
+import { emitSectionRefresh } from '@/core/notifications/sectionRefreshBus';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createId } from '@/lib/id';
 import { isValidDateKey, nowIso, toDateKey } from '@/lib/time';
@@ -32,11 +39,16 @@ export type { CalorieGoal, DailySummary } from '@/features/calories/types';
  * every aggregate range ends at today — so writers fail closed with a
  * clear error instead of persisting an entry no surface can display.
  */
-function assertConsumableDateKey(consumedOn: string): void {
+function assertConsumableDateKey(consumedOn: string, maxAllowedDateKey?: string): void {
   if (!isValidDateKey(consumedOn)) {
     throw new Error('Consumed date must be a valid calendar date (YYYY-MM-DD).');
   }
-  if (consumedOn > toDateKey()) {
+  const today = toDateKey();
+  const upperBound =
+    maxAllowedDateKey && isValidDateKey(maxAllowedDateKey) && maxAllowedDateKey > today
+      ? maxAllowedDateKey
+      : today;
+  if (consumedOn > upperBound) {
     throw new Error('Calorie logging is limited to today or a past local date.');
   }
 }
@@ -191,7 +203,7 @@ async function addCalorieEntryNow(
     mealType: input.mealType,
   });
   const db = await getDatabase();
-  await runSyncedMutation({
+  const mutationResult = await runSyncedMutation<string | null>({
     db,
     record: { entity: 'calorie_entries', id, updatedAt: now, operation: 'create' },
     mutate: async (transactionDb) => {
@@ -211,7 +223,24 @@ async function addCalorieEntryNow(
           now,
         ],
       );
-      return { changed: true, value: undefined };
+      const persistedEventId = await persistLinkedActionEventIfRuleMatchesInTransaction(
+        transactionDb,
+        {
+          feature: 'calories',
+          entityType: 'calorie_log',
+          entityId: input.mealType,
+          triggerType: 'calorie.entry_logged',
+          sourceRecordId: id,
+          sourceDateKey: consumedOn,
+          occurredAt: now,
+          label: input.foodName.trim(),
+          payload: {
+            calories: input.calories,
+            mealType: input.mealType,
+          },
+        },
+      );
+      return { changed: true, value: persistedEventId };
     },
   });
   // Default TRUE: the interactive form path keeps its implicit saved-meal
@@ -235,6 +264,26 @@ async function addCalorieEntryNow(
       // reported failure that encourages a duplicate retry.
       console.error('[calories] saved-meal maintenance failed after add', error);
     }
+  }
+  emitSectionRefresh(['calories']);
+  try {
+    await linkedActionsEngine.processSourceAction({
+      ...(mutationResult.value ? { eventId: mutationResult.value } : {}),
+      feature: 'calories',
+      entityType: 'calorie_log',
+      entityId: input.mealType,
+      triggerType: 'calorie.entry_logged',
+      sourceRecordId: id,
+      sourceDateKey: consumedOn,
+      occurredAt: now,
+      label: input.foodName.trim(),
+      payload: {
+        calories: input.calories,
+        mealType: input.mealType,
+      },
+    });
+  } catch (error) {
+    console.warn('[linked-actions] calorie.entry_logged dispatch failed after commit', error);
   }
   // The created row's id: a caller that offers an undo of this write must
   // resolve the exact row it captured rather than re-matching by value (two
@@ -282,18 +331,37 @@ async function updateCalorieEntryNow(
     calories?: number;
   },
 ): Promise<'updated' | 'not_found'> {
+  const db = await getDatabase();
   if (updates.consumedOn !== undefined) {
-    assertConsumableDateKey(updates.consumedOn);
+    // WP-40: Allow editing existing entries dated max(localToday, existing.consumed_on)
+    // across westward timezone travel without rejecting same-day corrections.
+    const existingRow = await db.getFirstAsync<Pick<CalorieEntry, 'consumed_on'>>(
+      'SELECT consumed_on FROM calorie_entries WHERE id = ? AND deleted_at IS NULL',
+      [id],
+    );
+    assertConsumableDateKey(updates.consumedOn, existingRow?.consumed_on ?? undefined);
   }
   const macrosAllZero =
     updates.protein === 0 && updates.carbs === 0 && updates.fats === 0 && updates.fiber === 0;
-  const db = await getDatabase();
   const now = nowIso();
   const dayMove = updates.consumedOn !== undefined ? ', consumed_on = ?' : '';
-  const result = await runSyncedMutation<'updated' | 'not_found'>({
+  const result = await runSyncedMutation<{
+    status: 'updated' | 'not_found';
+    dateChanged: boolean;
+    mealTypeChanged: boolean;
+    targetConsumedOn: string | null;
+    newEventId: string | null;
+    calories: number;
+  }>({
     db,
     record: { entity: 'calorie_entries', id, updatedAt: now, operation: 'update' },
     mutate: async (transactionDb) => {
+      const stored = await transactionDb.getFirstAsync<
+        Pick<CalorieEntry, 'protein' | 'carbs' | 'fats' | 'fiber' | 'consumed_on' | 'meal_type'>
+      >(
+        'SELECT protein, carbs, fats, fiber, consumed_on, meal_type FROM calorie_entries WHERE id = ? AND deleted_at IS NULL',
+        [id],
+      );
       // Check the macros inside the write transaction so a queued edit
       // compares against the preceding committed row.
       // Explicit kcal is a fallback, never an override: it stands in exactly when
@@ -302,12 +370,6 @@ async function updateCalorieEntryNow(
       // "500 calories … 20g protein"). A macro change recomputes kcal as usual.
       let keepExplicitKcal = macrosAllZero && updates.calories !== undefined;
       if (updates.calories !== undefined && !keepExplicitKcal) {
-        const stored = await transactionDb.getFirstAsync<
-          Pick<CalorieEntry, 'protein' | 'carbs' | 'fats' | 'fiber'>
-        >(
-          'SELECT protein, carbs, fats, fiber FROM calorie_entries WHERE id = ? AND deleted_at IS NULL',
-          [id],
-        );
         keepExplicitKcal =
           stored !== null &&
           stored.protein === updates.protein &&
@@ -355,13 +417,84 @@ async function updateCalorieEntryNow(
           id,
         ],
       );
+      const dateChanged =
+        update.changes === 1 &&
+        updates.consumedOn !== undefined &&
+        stored !== null &&
+        stored.consumed_on !== updates.consumedOn;
+      const mealTypeChanged =
+        update.changes === 1 && stored !== null && stored.meal_type !== updates.mealType;
+      const targetConsumedOn = updates.consumedOn ?? stored?.consumed_on ?? null;
+      let newEventId: string | null = null;
+      if ((dateChanged || mealTypeChanged) && targetConsumedOn !== null) {
+        await settlePendingLinkedActionEventsForSourceInTransaction(transactionDb, {
+          feature: 'calories',
+          entityType: 'calorie_log',
+          sourceRecordId: id,
+          reason: 'source_updated',
+          updatedAt: now,
+        });
+        newEventId = await persistLinkedActionEventIfRuleMatchesInTransaction(transactionDb, {
+          feature: 'calories',
+          entityType: 'calorie_log',
+          entityId: updates.mealType,
+          triggerType: 'calorie.entry_logged',
+          sourceRecordId: id,
+          sourceDateKey: targetConsumedOn,
+          occurredAt: now,
+          label: updates.foodName.trim(),
+          payload: {
+            calories,
+            mealType: updates.mealType,
+          },
+        });
+      }
       return {
         changed: update.changes === 1,
-        value: update.changes === 1 ? 'updated' : 'not_found',
+        value: {
+          status: update.changes === 1 ? 'updated' : 'not_found',
+          dateChanged,
+          mealTypeChanged,
+          targetConsumedOn,
+          newEventId,
+          calories,
+        },
       };
     },
   });
-  return result.value;
+  if (
+    (result.value.dateChanged || result.value.mealTypeChanged) &&
+    result.value.targetConsumedOn !== null
+  ) {
+    try {
+      await linkedActionsEngine.reconcileReversedSourceAction({
+        feature: 'calories',
+        entityType: 'calorie_log',
+        sourceRecordId: id,
+        excludeEventId: result.value.newEventId,
+      });
+      if (result.value.newEventId) {
+        await linkedActionsEngine.processSourceAction({
+          eventId: result.value.newEventId,
+          feature: 'calories',
+          entityType: 'calorie_log',
+          entityId: updates.mealType,
+          triggerType: 'calorie.entry_logged',
+          sourceRecordId: id,
+          sourceDateKey: result.value.targetConsumedOn,
+          occurredAt: now,
+          label: updates.foodName.trim(),
+          payload: {
+            calories: result.value.calories,
+            mealType: updates.mealType,
+          },
+        });
+      }
+    } catch (error) {
+      console.warn('[linked-actions] calorie edit reconciliation failed', error);
+    }
+  }
+  return result.value.status;
 }
 
 export async function upsertSavedMeal(input: {
@@ -600,12 +733,33 @@ export async function deleteCalorieEntry(id: string): Promise<'deleted' | 'not_f
         'UPDATE calorie_entries SET deleted_at = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL',
         [now, now, id],
       );
+      if (deleted.changes === 1) {
+        await settlePendingLinkedActionEventsForSourceInTransaction(transactionDb, {
+          feature: 'calories',
+          entityType: 'calorie_log',
+          sourceRecordId: id,
+          reason: 'source_deleted',
+          updatedAt: now,
+        });
+      }
       return {
         changed: deleted.changes === 1,
         value: deleted.changes === 1 ? 'deleted' : 'not_found',
       };
     },
   });
+  if (result.value === 'deleted') {
+    emitSectionRefresh(['calories']);
+    try {
+      await linkedActionsEngine.reconcileReversedSourceAction({
+        feature: 'calories',
+        entityType: 'calorie_log',
+        sourceRecordId: id,
+      });
+    } catch (error) {
+      console.warn('[linked-actions] calorie reversal failed after deleteCalorieEntry', error);
+    }
+  }
   return result.value;
 }
 
@@ -619,6 +773,7 @@ export async function addCalorieEntryFromLinkedAction(input: {
   fiber: number;
   mealType: 'breakfast' | 'lunch' | 'dinner' | 'snack';
   consumedOn: string;
+  executionId?: string;
 }): Promise<LinkedActionEffectAdapterResult> {
   assertConsumableDateKey(input.consumedOn);
   // Fail closed with the exact UI messages (the engine records the throw as a
@@ -648,7 +803,12 @@ export async function addCalorieEntryFromLinkedAction(input: {
 
   const foodName = input.foodName.trim();
   const now = nowIso();
-  const outcome = await runSyncedMutation({
+  const outcome = await runSyncedMutation<{
+    id: string;
+    food_name: string;
+    cancelled?: boolean;
+    executionFinalized?: boolean;
+  }>({
     db,
     record: { entity: 'calorie_entries', id: input.id, updatedAt: now, operation: 'create' },
     mutate: async (transactionDb) => {
@@ -657,6 +817,23 @@ export async function addCalorieEntryFromLinkedAction(input: {
         [input.id],
       );
       if (concurrent) return { changed: false, value: concurrent };
+      if (input.executionId) {
+        const finalized = await markLinkedActionExecutionAppliedInTransaction(
+          transactionDb,
+          input.executionId,
+        );
+        if (!finalized) {
+          return {
+            changed: false,
+            value: {
+              id: input.id,
+              food_name: foodName,
+              cancelled: true,
+              executionFinalized: true,
+            },
+          };
+        }
+      }
       await transactionDb.runAsync(
         `INSERT INTO calorie_entries (
        id,
@@ -686,9 +863,24 @@ export async function addCalorieEntryFromLinkedAction(input: {
           now,
         ],
       );
-      return { changed: true, value: { id: input.id, food_name: foodName } };
+      return {
+        changed: true,
+        value: {
+          id: input.id,
+          food_name: foodName,
+          ...(input.executionId ? { executionFinalized: true } : {}),
+        },
+      };
     },
   });
+  if (outcome.value.cancelled) {
+    return {
+      status: 'skipped',
+      reason: 'source_cancelled',
+      targetLabel: outcome.value.food_name,
+      executionFinalized: true,
+    };
+  }
   // Automated one-off logging never maintains the saved-meal catalog: a
   // linked-action log is not an explicit "save this meal" choice, so it must
   // not create/update a saved_meals row or inflate use_count. Replay
@@ -699,6 +891,7 @@ export async function addCalorieEntryFromLinkedAction(input: {
     targetLabel: outcome.value.food_name,
     producedEntityType: 'calorie_log',
     producedEntityId: outcome.value.id,
+    ...(outcome.value.executionFinalized ? { executionFinalized: true } : {}),
   };
 }
 

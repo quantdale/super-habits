@@ -5,13 +5,17 @@ import type {
   LinkedActionHabitEnsureTargetEffectDefinition,
   LinkedActionHabitIncrementEffectDefinition,
   LinkedActionPomodoroLogEffectDefinition,
+  LinkedActionReversalAdapterResult,
   LinkedActionWorkoutLogEffectDefinition,
+  LinkedActionEventRecord,
+  LinkedActionExecutionRecord,
 } from '@/core/linked-actions/linkedActions.types';
 import { toDateKey } from '@/lib/time';
 import { addCalorieEntryFromLinkedAction } from '@/features/calories/calories.data';
 import {
   ensureHabitDailyTargetFromLinkedAction,
   incrementHabitFromLinkedAction,
+  reverseHabitFromLinkedAction,
 } from '@/features/habits/habits.data';
 import { logPomodoroSessionFromLinkedAction } from '@/features/pomodoro/pomodoro.data';
 import { completeTodoFromLinkedAction } from '@/features/todos/todos.data';
@@ -54,7 +58,7 @@ export const linkedActionEffectRegistry: Record<string, LinkedActionEffectExecut
     if (!targetId) {
       return { status: 'skipped', reason: 'missing_target_entity' };
     }
-    return completeTodoFromLinkedAction(targetId);
+    return completeTodoFromLinkedAction(targetId, { executionId: plan.executionId });
   },
   'habit.increment': async (plan) => {
     const targetId = plan.rule.target.entityId;
@@ -62,12 +66,24 @@ export const linkedActionEffectRegistry: Record<string, LinkedActionEffectExecut
       return { status: 'skipped', reason: 'missing_target_entity' };
     }
     const effect = plan.rule.target.effect as LinkedActionHabitIncrementEffectDefinition;
-    return incrementHabitFromLinkedAction({
+    const rawFocusMinutes =
+      plan.sourceEvent.triggerType === 'pomodoro.focus_completed'
+        ? plan.sourceEvent.payload?.focusMinutes
+        : undefined;
+    const focusMinutes =
+      typeof rawFocusMinutes === 'number' && Number.isFinite(rawFocusMinutes) && rawFocusMinutes > 0
+        ? rawFocusMinutes
+        : null;
+    const dateKey = resolveDateKey(plan, effect.dateStrategy);
+    const result = await incrementHabitFromLinkedAction({
       habitId: targetId,
       amount: effect.amount,
-      dateKey: resolveDateKey(plan, effect.dateStrategy),
+      dateKey,
       executionId: plan.executionId,
+      focusMinutes,
     });
+    if (result.applied === false) return result;
+    return { ...result, creditedDateKey: dateKey };
   },
   'habit.ensure_daily_target': async (plan) => {
     const targetId = plan.rule.target.entityId;
@@ -75,12 +91,15 @@ export const linkedActionEffectRegistry: Record<string, LinkedActionEffectExecut
       return { status: 'skipped', reason: 'missing_target_entity' };
     }
     const effect = plan.rule.target.effect as LinkedActionHabitEnsureTargetEffectDefinition;
-    return ensureHabitDailyTargetFromLinkedAction({
+    const dateKey = resolveDateKey(plan, effect.dateStrategy);
+    const result = await ensureHabitDailyTargetFromLinkedAction({
       habitId: targetId,
       minimumCount: effect.minimumCount,
-      dateKey: resolveDateKey(plan, effect.dateStrategy),
+      dateKey,
       executionId: plan.executionId,
     });
+    if (result.applied === false) return result;
+    return { ...result, creditedDateKey: dateKey };
   },
   'calorie.log': async (plan) => {
     const effect = plan.rule.target.effect as LinkedActionCalorieLogEffectDefinition;
@@ -97,6 +116,7 @@ export const linkedActionEffectRegistry: Record<string, LinkedActionEffectExecut
       fiber: effect.fiber,
       mealType: effect.mealType,
       consumedOn: resolveDateKey(plan, effect.dateStrategy),
+      executionId: plan.executionId,
     });
   },
   'workout.log': async (plan) => {
@@ -113,6 +133,7 @@ export const linkedActionEffectRegistry: Record<string, LinkedActionEffectExecut
       routineId: targetId,
       notes: effect.notes,
       completedAtIso: sourceOccurredAt(plan),
+      executionId: plan.executionId,
     });
   },
   'pomodoro.log': async (plan) => {
@@ -125,6 +146,56 @@ export const linkedActionEffectRegistry: Record<string, LinkedActionEffectExecut
       durationSeconds: effect.durationSeconds,
       type: effect.sessionType,
       endedAtIso: sourceOccurredAt(plan),
+      executionId: plan.executionId,
     });
   },
 };
+
+/**
+ * Reconcile a previously applied linked-action execution when its originating
+ * source record is undone, reopened, or deleted (M3 Task 3.1).
+ *
+ * Reverses reversible habit progress (`habit.increment` / `habit.ensure_daily_target`)
+ * by subtracting the exact recorded delta (floor 0, hard-delete at 0). Once-per-day
+ * produced log rows (`calorie.log`, `workout.log`, `pomodoro.log`) and idempotent
+ * `todo.complete` effects stay intact across source untick/retick per the
+ * produced-row durability contract.
+ */
+export async function reverseLinkedActionEffect(
+  execution: LinkedActionExecutionRecord,
+  sourceEvent: LinkedActionEventRecord,
+): Promise<LinkedActionReversalAdapterResult> {
+  const creditedDateKey = (execution.noticePayload as { creditedDateKey?: string } | null)
+    ?.creditedDateKey;
+  const dateKey =
+    (typeof creditedDateKey === 'string' && creditedDateKey.length > 0 ? creditedDateKey : null) ??
+    sourceEvent.sourceDateKey ??
+    (() => {
+      const occurred = new Date(sourceEvent.occurredAt);
+      return Number.isNaN(occurred.getTime()) ? toDateKey() : toDateKey(occurred);
+    })();
+
+  switch (execution.effectType) {
+    case 'habit.increment':
+    case 'habit.ensure_daily_target': {
+      if (!execution.targetEntityId) return { reversed: false };
+      const rawFocusMinutes =
+        sourceEvent.triggerType === 'pomodoro.focus_completed'
+          ? sourceEvent.payload?.focusMinutes
+          : undefined;
+      const recordedDelta =
+        (execution.noticePayload as { appliedDelta?: number } | null)?.appliedDelta ??
+        (typeof rawFocusMinutes === 'number' && rawFocusMinutes > 0
+          ? Math.round(rawFocusMinutes)
+          : 1);
+      return reverseHabitFromLinkedAction({
+        habitId: execution.targetEntityId,
+        delta: Math.max(1, recordedDelta),
+        dateKey,
+        executionId: execution.id,
+      });
+    }
+    default:
+      return { reversed: false };
+  }
+}

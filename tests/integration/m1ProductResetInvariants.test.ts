@@ -268,12 +268,37 @@ describe('M1 Product Reset invariants & regressions (real SQLite)', () => {
   it('Task 4.3 & 4.4 (RA-HAB-01 / RA-HAB-02): binary habit caps at 1, emits refresh signal, and decouples linked-action failure from saved check-in', async () => {
     await freshDatabase();
     const { addHabit, incrementHabit } = await import('@/features/habits/habits.data');
+    const { addTodo } = await import('@/features/todos/todos.data');
+    const { replaceLinkedActionRulesForSourceEntity } =
+      await import('@/core/linked-actions/linkedActions.data');
     const { setHabitDataRefreshHandler } = await import('@/core/notifications/habitDataSignals');
     const { linkedActionsEngine } = await import('@/core/linked-actions/linkedActions.engine');
     const { toDateKey } = await import('@/lib/time');
 
     const today = toDateKey();
     const habitId = await addHabit('Read 10 pages', 1, 'anytime');
+    const linkedTodoId = await addTodo({ title: 'Log reading notes' });
+    await replaceLinkedActionRulesForSourceEntity({
+      feature: 'habits',
+      entityType: 'habit',
+      entityId: habitId,
+      rules: [
+        {
+          status: 'active',
+          directionPolicy: 'one_way',
+          triggerType: 'habit.completed_for_day',
+          target: {
+            feature: 'todos',
+            entityType: 'todo',
+            entityId: linkedTodoId,
+            effect: {
+              kind: 'binary',
+              type: 'todo.complete',
+            },
+          },
+        },
+      ],
+    });
 
     let refreshCount = 0;
     setHabitDataRefreshHandler(() => {

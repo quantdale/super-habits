@@ -1,13 +1,12 @@
 {
-  "name": "super-habits",
-  "short_name": "super-habits",
-  "description": "Offline-first productivity: Todos, Habits, Focus, Workout, Calories.",
+  "name": "Super Habits",
+  "short_name": "Super Habits",
+  "description": "Offline-first productivity: To Do, Habits, Focus, Workout, Nutrition.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#f8f7ff",
-  "theme_color": "#8B5CF6",
+  "background_color": "#FFFFFF",
+  "theme_color": "#16A34A",
   "icons": [
     {
       "src": "/icon-192.png",

@@ -59,6 +59,7 @@ import type {
 } from '@/features/calories/calories.domain';
 import { isValidDateKey, toDateKey } from '@/lib/time';
 import { useActiveForegroundRefresh } from '@/lib/useForegroundRefresh';
+import { useSectionRefresh } from '@/core/notifications/sectionRefreshBus';
 import { useGuardedAsyncRefresh } from '@/lib/useGuardedAsyncRefresh';
 import {
   validateCalorieComputedKcal,
@@ -291,6 +292,7 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
   }, [refresh]);
 
   useActiveForegroundRefresh(isActive, refresh, dayGeneration);
+  useSectionRefresh('calories', refresh, isActive);
 
   useEffect(() => {
     // D9b: when the local day rolls over, a selection that pointed at

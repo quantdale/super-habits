@@ -1,5 +1,11 @@
 import { linkedActionsEngine } from '@/core/linked-actions/linkedActions.engine';
-import { listPendingRecoveryLinkedActionEvents } from '@/core/linked-actions/linkedActions.data';
+import {
+  isLinkedActionEventSourceLive,
+  listPendingRecoveryLinkedActionEvents,
+  listReopenedTodoIdsWithAppliedReversibleExecutions,
+  listStaleAppliedReversibleSourceEvents,
+  settleCancelledLinkedActionEvent,
+} from '@/core/linked-actions/linkedActions.data';
 import type { LinkedActionEventRecord } from '@/core/linked-actions/linkedActions.types';
 
 /**
@@ -76,7 +82,6 @@ export async function recoverPendingLinkedActions(
   now: Date = new Date(),
 ): Promise<LinkedActionRecoveryReport> {
   const cutoff = new Date(now.getTime() - LINKED_ACTION_RECOVERY_LOOKBACK_MS).toISOString();
-  const events = await listPendingRecoveryLinkedActionEvents(cutoff);
 
   const report: LinkedActionRecoveryReport = {
     replayedEvents: 0,
@@ -84,8 +89,78 @@ export async function recoverPendingLinkedActions(
     failedEvents: 0,
   };
 
-  for (const event of events) {
+  // Pre-replay reversal sweep: reconcile stale `applied` reversible
+  // executions (reopened/deleted todos, deleted/edited calorie entries,
+  // deleted workout logs, habits dropped below daily target) BEFORE replaying
+  // pending replacement events so replacement credits cannot collide with
+  // stale credits or target caps.
+  const reopenedTodoIds = await listReopenedTodoIdsWithAppliedReversibleExecutions(cutoff);
+  for (const todoId of reopenedTodoIds) {
     try {
+      const { reversedCount } = await linkedActionsEngine.reconcileReversedSourceAction({
+        feature: 'todos',
+        entityType: 'todo',
+        entityId: todoId,
+      });
+      if (reversedCount > 0) {
+        report.replayedEvents += 1;
+      }
+    } catch (error) {
+      report.failedEvents += 1;
+      console.error('[linked-actions] todo reopen reversal recovery failed', todoId, error);
+    }
+  }
+
+  const staleSourceKey = (source: {
+    feature: string;
+    entityType: string;
+    sourceRecordId?: string | null;
+    entityId?: string | null;
+    sourceDateKey?: string | null;
+  }) =>
+    source.sourceRecordId
+      ? `${source.feature}:${source.entityType}:${source.sourceRecordId}`
+      : `${source.feature}:${source.entityType}:entity:${source.entityId ?? ''}:${source.sourceDateKey ?? ''}`;
+
+  const failedStaleSourceKeys = new Set<string>();
+  const staleSourceEvents = await listStaleAppliedReversibleSourceEvents(cutoff);
+  for (const staleSource of staleSourceEvents) {
+    try {
+      const { reversedCount } = await linkedActionsEngine.reconcileReversedSourceAction({
+        feature: staleSource.feature,
+        entityType: staleSource.entityType,
+        entityId: staleSource.entityId,
+        sourceDateKey: staleSource.sourceDateKey,
+        sourceRecordId: staleSource.sourceRecordId,
+        sourceEventId: staleSource.eventId,
+      });
+      if (reversedCount > 0) {
+        report.replayedEvents += 1;
+      }
+    } catch (error) {
+      failedStaleSourceKeys.add(staleSourceKey(staleSource));
+      report.failedEvents += 1;
+      console.error(
+        '[linked-actions] stale source reversal recovery failed',
+        staleSource.eventId,
+        error,
+      );
+    }
+  }
+
+  const events = await listPendingRecoveryLinkedActionEvents(cutoff);
+  for (const event of events) {
+    if (failedStaleSourceKeys.has(staleSourceKey(event))) {
+      report.skippedEvents += 1;
+      continue;
+    }
+    try {
+      const sourceLive = await isLinkedActionEventSourceLive(event);
+      if (!sourceLive) {
+        await settleCancelledLinkedActionEvent(event, 'source_no_longer_live');
+        report.skippedEvents += 1;
+        continue;
+      }
       const outcome = await processRecoveryEvent(event);
       if (outcome === 'failed') {
         report.failedEvents += 1;

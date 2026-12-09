@@ -82,7 +82,14 @@ describe('features/workout/workout.data', () => {
       null,
       null,
     ]);
-    expect(linkedActionsEngine.processSourceAction).not.toHaveBeenCalled();
+    expect(linkedActionsEngine.processSourceAction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        feature: 'workout',
+        entityType: 'workout_routine',
+        entityId: 'routine_1',
+        triggerType: 'workout.completed',
+      }),
+    );
     // Quick-complete writes the log row only — no session-exercise rows, so
     // history provenance reads the session as a quick log.
     expect(db.runAsync).not.toHaveBeenCalledWith(
@@ -153,7 +160,14 @@ describe('features/workout/workout.data', () => {
         expect.any(String),
       ],
     );
-    expect(linkedActionsEngine.processSourceAction).not.toHaveBeenCalled();
+    expect(linkedActionsEngine.processSourceAction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        feature: 'workout',
+        entityType: 'workout_routine',
+        entityId: 'routine_2',
+        triggerType: 'workout.completed',
+      }),
+    );
   });
 
   it('persists wall-clock timing and per-set rows for a timed session', async () => {

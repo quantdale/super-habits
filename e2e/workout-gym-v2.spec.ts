@@ -229,7 +229,7 @@ test.describe('Workout Gym V2', () => {
     await page.getByText('Save and finish', { exact: true }).click();
     await expect(page.getByText('Workout saved')).toBeVisible({ timeout: 10_000 });
     await expect(page.getByText('New personal records')).toBeVisible();
-    await page.getByText('Done', { exact: true }).click();
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
 
     await page.getByRole('button', { name: 'History and insights' }).click();
     await expect(page.getByText('Recent sessions')).toBeVisible();
@@ -407,7 +407,7 @@ test.describe('Workout Gym V2', () => {
     await expect(page.getByText('Workout complete!')).toBeVisible({ timeout: 15_000 });
     await page.getByText('Save and finish', { exact: true }).click();
     await expect(page.getByText('Workout saved')).toBeVisible({ timeout: 10_000 });
-    await page.getByText('Done', { exact: true }).click();
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
 
     await page.getByRole('button', { name: 'History and insights' }).click();
     await expect(page.getByText('Recent sessions')).toBeVisible();

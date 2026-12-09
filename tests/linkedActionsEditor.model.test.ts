@@ -83,9 +83,16 @@ describe('linkedActionsEditor.model', () => {
     expect(options.map((option) => option.value)).toEqual(['habit.completed_for_day']);
   });
 
-  it('keeps workout and pomodoro triggers hidden from current authoring options', () => {
-    expect(getLinkedActionTriggerOptions('workout')).toEqual([]);
-    expect(getLinkedActionTriggerOptions('pomodoro')).toEqual([]);
+  it('exposes workout, pomodoro, and calorie triggers now that canonical emitters are shipped', () => {
+    expect(getLinkedActionTriggerOptions('workout').map((o) => o.value)).toEqual([
+      'workout.completed',
+    ]);
+    expect(getLinkedActionTriggerOptions('pomodoro').map((o) => o.value)).toEqual([
+      'pomodoro.focus_completed',
+    ]);
+    expect(getLinkedActionTriggerOptions('calories').map((o) => o.value)).toEqual([
+      'calorie.entry_logged',
+    ]);
   });
 
   it('returns only todo.completed as the trigger option for todos', () => {
@@ -112,10 +119,13 @@ describe('linkedActionsEditor.model', () => {
       targetFeature: 'habits',
     });
 
-    expect(options.map((option) => option.value)).toEqual(['habit.increment']);
+    expect(options.map((option) => option.value)).toEqual([
+      'habit.increment',
+      'habit.ensure_daily_target',
+    ]);
   });
 
-  it('keeps habits -> habits effects unchanged while todo -> habits stays narrow', () => {
+  it('keeps habits -> habits and todo -> habits effects aligned with path truth', () => {
     const habitSourceOptions = getLinkedActionEffectOptionsForSource({
       sourceFeature: 'habits',
       sourceEntityType: 'habit',
@@ -133,7 +143,10 @@ describe('linkedActionsEditor.model', () => {
       'habit.increment',
       'habit.ensure_daily_target',
     ]);
-    expect(todoSourceOptions.map((option) => option.value)).toEqual(['habit.increment']);
+    expect(todoSourceOptions.map((option) => option.value)).toEqual([
+      'habit.increment',
+      'habit.ensure_daily_target',
+    ]);
   });
 
   it('locks shipped source authoring contract across policy, path truth, and editor options', () => {
@@ -162,7 +175,7 @@ describe('linkedActionsEditor.model', () => {
           },
           {
             targetFeature: 'habits',
-            expectedEffects: ['habit.increment'],
+            expectedEffects: ['habit.increment', 'habit.ensure_daily_target'],
           },
           {
             targetFeature: 'calories',

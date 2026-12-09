@@ -10,6 +10,7 @@ import {
 import type {
   LinkedActionEffectAdapterResult,
   LinkedActionProcessResult,
+  LinkedActionReversalAdapterResult,
   LinkedActionRuleDefinition,
   LinkedActionSourceActionInput,
   SaveLinkedActionRuleForSourceInput,
@@ -24,15 +25,15 @@ import {
   toDateKey,
 } from '@/lib/time';
 import { runBackupMutation, runSyncedMutation } from '@/core/sync/syncedMutation';
+import { linkedActionsEngine } from '@/core/linked-actions/linkedActions.engine';
 import {
-  buildTransactionalSourceEvent,
-  linkedActionsEngine,
-} from '@/core/linked-actions/linkedActions.engine';
-import {
+  claimLinkedActionExecutionReversalInTransaction,
   deleteLinkedActionRulesForTargetEntity,
-  insertLinkedActionEventInTransaction,
   listLinkedActionRulesForSourceEntity,
+  markLinkedActionExecutionAppliedInTransaction,
+  persistLinkedActionEventIfRuleMatchesInTransaction,
   replaceLinkedActionRulesForSourceEntity,
+  settlePendingLinkedActionEventsForSourceInTransaction,
   updateLinkedActionExecutionInTransaction,
 } from '@/core/linked-actions/linkedActions.data';
 import { DEFAULT_HABIT_COLOR, DEFAULT_HABIT_ICON } from '@/features/habits/habitPresets';
@@ -263,36 +264,52 @@ export async function incrementHabit(
         operation: 'create',
       });
       // Durable dispatch handoff: when this increment crosses the day's
-      // target, persist the event with the completion. Dispatch the same
-      // event after commit, or recover it from the ledger on startup.
+      // target AND an active matching rule exists, persist the event with the
+      // completion (RA-HAB-03 zero-event guard). Dispatch the same event after
+      // commit, or recover it from the ledger on startup.
       let sourceEvent: ThresholdEvent | null = null;
       if (row.count >= targetPerDay && row.count - 1 < targetPerDay) {
-        sourceEvent = {
-          eventId: createId('levt'),
-          occurredAt: now,
-          feature: 'habits',
-          entityType: 'habit',
-          entityId: habitId,
-          triggerType: 'habit.completed_for_day',
-          label: habit.name,
-          sourceDateKey: dateKey,
-          sourceRecordId: row.id,
-          origin: {
-            originKind: 'user',
-            originRuleId: null,
-            originEventId: null,
-          },
-          payload: {
-            previousCount: row.count - 1,
-            currentCount: row.count,
-            targetPerDay,
-          },
-        };
-        await insertLinkedActionEventInTransaction(
+        const persistedEventId = await persistLinkedActionEventIfRuleMatchesInTransaction(
           transactionDb,
-          buildTransactionalSourceEvent(sourceEvent),
-          now,
+          {
+            occurredAt: now,
+            feature: 'habits',
+            entityType: 'habit',
+            entityId: habitId,
+            triggerType: 'habit.completed_for_day',
+            label: habit.name,
+            sourceDateKey: dateKey,
+            sourceRecordId: row.id,
+            payload: {
+              previousCount: row.count - 1,
+              currentCount: row.count,
+              targetPerDay,
+            },
+          },
         );
+        if (persistedEventId) {
+          sourceEvent = {
+            eventId: persistedEventId,
+            occurredAt: now,
+            feature: 'habits',
+            entityType: 'habit',
+            entityId: habitId,
+            triggerType: 'habit.completed_for_day',
+            label: habit.name,
+            sourceDateKey: dateKey,
+            sourceRecordId: row.id,
+            origin: {
+              originKind: 'user',
+              originRuleId: null,
+              originEventId: null,
+            },
+            payload: {
+              previousCount: row.count - 1,
+              currentCount: row.count,
+              targetPerDay,
+            },
+          };
+        }
       }
       return { changed: true, value: { sourceEvent, count: row.count } };
     },
@@ -335,6 +352,8 @@ export type NotificationHabitCompletionResult = {
   status: 'applied' | 'duplicate' | 'noop';
   count: number;
   linkedActions: LinkedActionsDispatchResult;
+  /** Set when the check-in committed to SQLite but post-commit linked actions threw. */
+  linkedActionsError?: string | null;
 };
 
 /**
@@ -479,15 +498,14 @@ async function runCompleteHabitFromNotification(input: {
       nextCount = updatedCompletion?.count ?? nextCount + 1;
       completionId = updatedCompletion?.id ?? completionId;
       mutationApplied = true;
-      shouldDispatchLinkedActions = nextCount >= targetPerDay;
-      if (shouldDispatchLinkedActions) {
+      if (nextCount >= targetPerDay) {
         // Durable dispatch handoff: persist the source event in this same
-        // transaction (marker + completion + event commit atomically), so a
-        // crash after this boundary is recoverable by the startup
-        // event-ledger sweep even if the notification never gets re-tapped.
-        await insertLinkedActionEventInTransaction(
+        // transaction ONLY when an active rule matches (RA-HAB-03), keeping
+        // the notification marker's stable linkedEventId so a crash after this
+        // boundary is recoverable by the startup event-ledger sweep.
+        const persistedEventId = await persistLinkedActionEventIfRuleMatchesInTransaction(
           transactionDb,
-          buildTransactionalSourceEvent({
+          {
             eventId: claim.linkedEventId,
             occurredAt: processedAt,
             feature: 'habits',
@@ -497,19 +515,16 @@ async function runCompleteHabitFromNotification(input: {
             label: habit.name,
             sourceDateKey: input.dateKey,
             sourceRecordId: completionId,
-            origin: {
-              originKind: 'user',
-              originRuleId: null,
-              originEventId: null,
-            },
             payload: {
               source: 'habit-reminder',
               actionKey: input.actionKey,
               currentCount: nextCount,
             },
-          }),
-          processedAt,
+          },
         );
+        shouldDispatchLinkedActions = Boolean(persistedEventId);
+      } else {
+        shouldDispatchLinkedActions = false;
       }
       await setNotificationActionLinkedRequiredInTransaction(
         transactionDb,
@@ -536,36 +551,49 @@ async function runCompleteHabitFromNotification(input: {
     };
   }
 
-  const processResult = await linkedActionsEngine.processSourceAction({
-    eventId: claim.linkedEventId,
-    occurredAt: processedAt,
-    feature: 'habits',
-    entityType: 'habit',
-    entityId: input.habitId,
-    triggerType: 'habit.completed_for_day',
-    label: habitName,
-    sourceDateKey: input.dateKey,
-    sourceRecordId: completionId,
-    origin: {
-      originKind: 'user',
-      originRuleId: null,
-      originEventId: null,
-    },
-    payload: {
-      source: 'habit-reminder',
-      actionKey: input.actionKey,
-      currentCount: nextCount,
-    },
-  });
+  try {
+    const processResult = await linkedActionsEngine.processSourceAction({
+      eventId: claim.linkedEventId,
+      occurredAt: processedAt,
+      feature: 'habits',
+      entityType: 'habit',
+      entityId: input.habitId,
+      triggerType: 'habit.completed_for_day',
+      label: habitName,
+      sourceDateKey: input.dateKey,
+      sourceRecordId: completionId,
+      origin: {
+        originKind: 'user',
+        originRuleId: null,
+        originEventId: null,
+      },
+      payload: {
+        source: 'habit-reminder',
+        actionKey: input.actionKey,
+        currentCount: nextCount,
+      },
+    });
 
-  return {
-    status,
-    count: nextCount,
-    linkedActions: {
-      matchedRuleCount: processResult.matchedRuleCount,
-      notices: processResult.notices,
-    },
-  };
+    return {
+      status,
+      count: nextCount,
+      linkedActions: {
+        matchedRuleCount: processResult.matchedRuleCount,
+        notices: processResult.notices,
+      },
+    };
+  } catch (error) {
+    console.error(
+      '[habits] post-commit linked actions failed after completeHabitFromNotification',
+      error,
+    );
+    return {
+      status,
+      count: nextCount,
+      linkedActions: EMPTY_LINKED_ACTIONS_RESULT,
+      linkedActionsError: 'Check-in saved, but linked actions could not run.',
+    };
+  }
 }
 
 /**
@@ -582,16 +610,29 @@ export async function decrementHabit(habitId: string, dateKey = toDateKey()): Pr
   // for). The row is hard-deleted locally when the count reaches 0 (the
   // documented hard-delete exception), and the durable outbox intent follows
   // the actual row state (update vs remote delete).
-  const outcome = await runBackupMutation<number>({
+  const outcome = await runBackupMutation<{
+    count: number;
+    droppedBelowTarget: boolean;
+  }>({
     db,
     mutate: async (transactionDb, enqueue) => {
-      const existing = await transactionDb.getFirstAsync<{ id: string }>(
-        `SELECT id FROM habit_completions WHERE habit_id = ? AND date_key = ?`,
+      const existing = await transactionDb.getFirstAsync<{ id: string; count: number }>(
+        `SELECT id, count FROM habit_completions WHERE habit_id = ? AND date_key = ?`,
         [habitId, dateKey],
       );
       if (!existing) {
-        return { changed: false, value: 0 };
+        return { changed: false, value: { count: 0, droppedBelowTarget: false } };
       }
+      const habit = await transactionDb.getFirstAsync<{
+        target_per_day: number;
+        created_at: string;
+        rule_history: string | null;
+      }>(
+        `SELECT target_per_day, created_at, rule_history
+         FROM habits
+         WHERE id = ?`,
+        [habitId],
+      );
       await transactionDb.runAsync(
         'UPDATE habit_completions SET count = count - 1, updated_at = ? WHERE habit_id = ? AND date_key = ? AND count > 0',
         [now, habitId, dateKey],
@@ -600,7 +641,8 @@ export async function decrementHabit(habitId: string, dateKey = toDateKey()): Pr
         `SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?`,
         [habitId, dateKey],
       );
-      if ((remaining?.count ?? 0) === 0) {
+      const nextCount = Math.max(0, remaining?.count ?? 0);
+      if (nextCount === 0) {
         await transactionDb.runAsync(
           'DELETE FROM habit_completions WHERE habit_id = ? AND date_key = ? AND count = 0',
           [habitId, dateKey],
@@ -619,11 +661,46 @@ export async function decrementHabit(habitId: string, dateKey = toDateKey()): Pr
           operation: 'update',
         });
       }
-      return { changed: true, value: Math.max(0, remaining?.count ?? 0) };
+      const targetPerDay = habit
+        ? getHabitTargetForDate(
+            habit.rule_history,
+            dateKey,
+            habit.target_per_day,
+            safeTimestampToLocalDateKey(habit.created_at),
+          )
+        : 0;
+      const droppedBelowTarget =
+        Boolean(habit) &&
+        targetPerDay > 0 &&
+        existing.count >= targetPerDay &&
+        nextCount < targetPerDay;
+      if (droppedBelowTarget) {
+        await settlePendingLinkedActionEventsForSourceInTransaction(transactionDb, {
+          feature: 'habits',
+          entityType: 'habit',
+          entityId: habitId,
+          sourceDateKey: dateKey,
+          reason: 'source_reopened',
+          updatedAt: now,
+        });
+      }
+      return { changed: true, value: { count: nextCount, droppedBelowTarget } };
     },
   });
   requestHabitReminderReconciliation();
-  return outcome.value;
+  if (outcome.changed && outcome.value.droppedBelowTarget) {
+    try {
+      await linkedActionsEngine.reconcileReversedSourceAction({
+        feature: 'habits',
+        entityType: 'habit',
+        entityId: habitId,
+        sourceDateKey: dateKey,
+      });
+    } catch (error) {
+      console.warn('[linked-actions] habit decrement reversal failed', error);
+    }
+  }
+  return outcome.value.count;
 }
 
 export async function getHabitCountByDate(habitId: string, dateKey = toDateKey()): Promise<number> {
@@ -1162,10 +1239,28 @@ export async function deleteHabit(habitId: string): Promise<void> {
         db: transactionDb,
         enqueue,
       });
+      await settlePendingLinkedActionEventsForSourceInTransaction(transactionDb, {
+        feature: 'habits',
+        entityType: 'habit',
+        entityId: habitId,
+        reason: 'source_deleted',
+        updatedAt: now,
+      });
       return { changed: true, value: undefined };
     },
   });
-  if (result.changed) requestHabitReminderReconciliation();
+  if (result.changed) {
+    requestHabitReminderReconciliation();
+    try {
+      await linkedActionsEngine.reconcileReversedSourceAction({
+        feature: 'habits',
+        entityType: 'habit',
+        entityId: habitId,
+      });
+    } catch (error) {
+      console.warn('[linked-actions] habit delete reversal failed', error);
+    }
+  }
 }
 
 export async function incrementHabitFromLinkedAction(input: {
@@ -1173,9 +1268,13 @@ export async function incrementHabitFromLinkedAction(input: {
   amount: number;
   dateKey: string;
   executionId?: string;
-}): Promise<LinkedActionEffectAdapterResult> {
+  /** Optional completed focus session minutes; credited explicitly ONLY when target habit has unit === 'min'. */
+  focusMinutes?: number | null;
+}): Promise<LinkedActionEffectAdapterResult & { appliedDelta?: number }> {
   const db = await getDatabase();
-  const outcome = await runBackupMutation<LinkedActionEffectAdapterResult>({
+  const outcome = await runBackupMutation<
+    LinkedActionEffectAdapterResult & { appliedDelta?: number }
+  >({
     db,
     mutate: async (transactionDb, enqueue) => {
       const habit = await transactionDb.getFirstAsync<
@@ -1189,9 +1288,10 @@ export async function incrementHabitFromLinkedAction(input: {
           | 'deleted_at'
           | 'status'
           | 'lifecycle_history'
+          | 'unit'
         >
       >(
-        `SELECT id, name, target_per_day, created_at, rule_history, deleted_at, status, lifecycle_history
+        `SELECT id, name, target_per_day, created_at, rule_history, deleted_at, status, lifecycle_history, unit
          FROM habits
          WHERE id = ?`,
         [input.habitId],
@@ -1218,13 +1318,14 @@ export async function incrementHabitFromLinkedAction(input: {
       // UI checkbox uses. A linked-action writer used to skip the schedule half,
       // so it could write a completion onto an unscheduled off-day that the UI
       // path refuses — contradicting the gate's own docstring.
+      const creationDateKey = safeTimestampToLocalDateKey(habit.created_at);
       if (
         (habit.status ?? 'active') !== 'active' ||
         !isHabitActionableOn(
           habit.rule_history,
           input.dateKey,
           habit.target_per_day,
-          safeTimestampToLocalDateKey(habit.created_at),
+          creationDateKey,
           habit.lifecycle_history,
         )
       ) {
@@ -1245,7 +1346,16 @@ export async function incrementHabitFromLinkedAction(input: {
         };
       }
 
-      if (input.amount <= 0) {
+      const isMinuteHabit = habit.unit?.trim().toLowerCase() === 'min';
+      const resolvedAmount =
+        isMinuteHabit &&
+        typeof input.focusMinutes === 'number' &&
+        Number.isFinite(input.focusMinutes) &&
+        input.focusMinutes > 0
+          ? Math.max(1, Math.round(input.focusMinutes))
+          : input.amount;
+
+      if (resolvedAmount <= 0) {
         if (input.executionId) {
           await updateLinkedActionExecutionInTransaction(transactionDb, input.executionId, {
             status: 'skipped',
@@ -1263,15 +1373,79 @@ export async function incrementHabitFromLinkedAction(input: {
         };
       }
 
+      const existingRow = await transactionDb.getFirstAsync<{ id: string; count: number }>(
+        `SELECT id, count FROM habit_completions WHERE habit_id = ? AND date_key = ?`,
+        [input.habitId, input.dateKey],
+      );
+      const prevCount = existingRow?.count ?? 0;
+      const effectiveTarget = getHabitTargetForDate(
+        habit.rule_history,
+        input.dateKey,
+        habit.target_per_day,
+        creationDateKey,
+      );
+      const isBinaryHabit = effectiveTarget <= 1 && !habit.unit;
+      const nextCount = isBinaryHabit ? 1 : prevCount + resolvedAmount;
+      const actualDelta = Math.max(0, nextCount - prevCount);
+
+      if (actualDelta === 0) {
+        if (input.executionId) {
+          await updateLinkedActionExecutionInTransaction(transactionDb, input.executionId, {
+            status: 'skipped',
+            errorMessage: 'already_at_target',
+          });
+        }
+        return {
+          changed: false,
+          value: {
+            status: 'skipped' as const,
+            reason: 'already_at_target' as const,
+            targetLabel: habit.name,
+            ...(input.executionId ? { executionFinalized: true } : {}),
+          },
+        };
+      }
+
+      if (input.executionId) {
+        const finalized = await markLinkedActionExecutionAppliedInTransaction(
+          transactionDb,
+          input.executionId,
+          {
+            appliedDelta: actualDelta,
+            creditedDateKey: input.dateKey,
+          },
+        );
+        if (!finalized) {
+          return {
+            changed: false,
+            value: {
+              status: 'skipped' as const,
+              applied: false as const,
+              reason: 'source_cancelled' as const,
+              targetLabel: habit.name,
+              executionFinalized: true,
+            },
+          };
+        }
+      }
+
       const updatedAt = nowIso();
       const updatedCompletion = await transactionDb.getFirstAsync<{ id: string; count: number }>(
         `INSERT INTO habit_completions (id, habit_id, date_key, count, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?)
          ON CONFLICT(habit_id, date_key) DO UPDATE SET
-           count = habit_completions.count + excluded.count,
+           count = ?,
            updated_at = excluded.updated_at
          RETURNING id, count`,
-        [createId('hcmp'), input.habitId, input.dateKey, input.amount, updatedAt, updatedAt],
+        [
+          createId('hcmp'),
+          input.habitId,
+          input.dateKey,
+          nextCount,
+          updatedAt,
+          updatedAt,
+          nextCount,
+        ],
       );
 
       if (updatedCompletion) {
@@ -1281,21 +1455,16 @@ export async function incrementHabitFromLinkedAction(input: {
           entity: 'habit_completions',
           id: updatedCompletion.id,
           updatedAt,
-          operation: 'create',
+          operation: existingRow ? 'update' : 'create',
         });
       }
 
-      if (input.executionId) {
-        await updateLinkedActionExecutionInTransaction(transactionDb, input.executionId, {
-          status: 'applied',
-          errorMessage: null,
-        });
-      }
       return {
         changed: true,
         value: {
           status: 'applied' as const,
           targetLabel: habit.name,
+          appliedDelta: actualDelta,
           ...(input.executionId ? { executionFinalized: true } : {}),
         },
       };
@@ -1354,13 +1523,14 @@ export async function ensureHabitDailyTargetFromLinkedAction(input: {
       // ONE write gate (audit C #6): the same `isHabitActionableOn` predicate
       // the UI checkbox uses, so a linked action can never land a completion on
       // an off-schedule, pre-creation, or paused/archived day.
+      const creationDateKey = safeTimestampToLocalDateKey(habit.created_at);
       if (
         (habit.status ?? 'active') !== 'active' ||
         !isHabitActionableOn(
           habit.rule_history,
           input.dateKey,
           habit.target_per_day,
-          safeTimestampToLocalDateKey(habit.created_at),
+          creationDateKey,
           habit.lifecycle_history,
         )
       ) {
@@ -1413,6 +1583,31 @@ export async function ensureHabitDailyTargetFromLinkedAction(input: {
         };
       }
 
+      const previousCount = existing?.count ?? 0;
+      const appliedDelta = Math.max(0, desiredCount - previousCount);
+      if (input.executionId) {
+        const finalized = await markLinkedActionExecutionAppliedInTransaction(
+          transactionDb,
+          input.executionId,
+          {
+            appliedDelta,
+            creditedDateKey: input.dateKey,
+          },
+        );
+        if (!finalized) {
+          return {
+            changed: false,
+            value: {
+              status: 'skipped' as const,
+              applied: false as const,
+              reason: 'source_cancelled' as const,
+              targetLabel: habit.name,
+              executionFinalized: true,
+            },
+          };
+        }
+      }
+
       const updatedAt = nowIso();
       const updatedCompletion = await transactionDb.getFirstAsync<{ id: string; count: number }>(
         `INSERT INTO habit_completions (id, habit_id, date_key, count, created_at, updated_at)
@@ -1433,23 +1628,95 @@ export async function ensureHabitDailyTargetFromLinkedAction(input: {
           operation: 'create',
         });
       }
-      if (input.executionId) {
-        await updateLinkedActionExecutionInTransaction(transactionDb, input.executionId, {
-          status: 'applied',
-          errorMessage: null,
-        });
-      }
       return {
         changed: true,
         value: {
           status: 'applied' as const,
           targetLabel: habit.name,
+          appliedDelta,
           ...(input.executionId ? { executionFinalized: true } : {}),
         },
       };
     },
   });
 
+  if (outcome.changed) requestHabitReminderReconciliation();
+  return outcome.value;
+}
+
+/**
+ * Reconcile a reversed linked action (undo, reopen, or deleted source):
+ * subtract the exact recorded delta from `habit_completions` (floor 0,
+ * hard-delete at 0) without re-emitting any linked-action triggers.
+ */
+export async function reverseHabitFromLinkedAction(input: {
+  habitId: string;
+  delta: number;
+  dateKey: string;
+  executionId?: string;
+}): Promise<LinkedActionReversalAdapterResult> {
+  if (input.delta <= 0) return { reversed: false };
+  const db = await getDatabase();
+  const outcome = await runBackupMutation<LinkedActionReversalAdapterResult>({
+    db,
+    mutate: async (transactionDb, enqueue) => {
+      if (input.executionId) {
+        const claimed = await claimLinkedActionExecutionReversalInTransaction(
+          transactionDb,
+          input.executionId,
+        );
+        if (!claimed) {
+          return { changed: false, value: { reversed: false } };
+        }
+      }
+
+      const existing = await transactionDb.getFirstAsync<{ id: string; count: number }>(
+        `SELECT id, count FROM habit_completions WHERE habit_id = ? AND date_key = ?`,
+        [input.habitId, input.dateKey],
+      );
+      // If the completion row was already manually removed/zeroed, treat the
+      // contribution as cleanly settled so the execution stays `reversed`
+      // and a later re-completion can re-apply cleanly.
+      if (!existing) {
+        return {
+          changed: false,
+          value: {
+            reversed: true,
+            ...(input.executionId ? { executionFinalized: true } : {}),
+          },
+        };
+      }
+      const nextCount = Math.max(0, existing.count - input.delta);
+      const updatedAt = nowIso();
+      if (nextCount === 0) {
+        await transactionDb.runAsync(`DELETE FROM habit_completions WHERE id = ?`, [existing.id]);
+        enqueue({
+          entity: 'habit_completions',
+          id: existing.id,
+          updatedAt,
+          operation: 'delete',
+        });
+      } else {
+        await transactionDb.runAsync(
+          `UPDATE habit_completions SET count = ?, updated_at = ? WHERE id = ?`,
+          [nextCount, updatedAt, existing.id],
+        );
+        enqueue({
+          entity: 'habit_completions',
+          id: existing.id,
+          updatedAt,
+          operation: 'update',
+        });
+      }
+      return {
+        changed: true,
+        value: {
+          reversed: true,
+          ...(input.executionId ? { executionFinalized: true } : {}),
+        },
+      };
+    },
+  });
   if (outcome.changed) requestHabitReminderReconciliation();
   return outcome.value;
 }

@@ -9,8 +9,14 @@ import { getDatabase } from '@/core/db/client';
 import type * as SQLite from 'expo-sqlite';
 import { PomodoroSession } from '@/core/db/types';
 import type { LinkedActionEffectAdapterResult } from '@/core/linked-actions/linkedActions.types';
+import { linkedActionsEngine } from '@/core/linked-actions/linkedActions.engine';
+import {
+  markLinkedActionExecutionAppliedInTransaction,
+  persistLinkedActionEventIfRuleMatchesInTransaction,
+} from '@/core/linked-actions/linkedActions.data';
+import { emitSectionRefresh } from '@/core/notifications/sectionRefreshBus';
 import { createId } from '@/lib/id';
-import { getUtcIsoRangeForLocalDateKeys, nowIso } from '@/lib/time';
+import { getUtcIsoRangeForLocalDateKeys, nowIso, toDateKey } from '@/lib/time';
 import {
   runBackupMutation,
   runRecoverableSettingsMutation,
@@ -82,10 +88,14 @@ async function insertPomodoroSessionRecord(input: {
    * without this the retry replays a row reconciliation already logged.
    */
   dedupeByStartedAt?: boolean;
+  originKind?: 'user' | 'linked_action';
+  linkedActionExecutionId?: string;
 }): Promise<{
   id: string;
   sessionType: PomodoroSession['session_type'];
   inserted: boolean;
+  cancelled?: boolean;
+  executionFinalized?: boolean;
 }> {
   const db = await getDatabase();
   const createdAt = nowIso();
@@ -93,7 +103,10 @@ async function insertPomodoroSessionRecord(input: {
     id: string;
     sessionType: PomodoroSession['session_type'];
     inserted: boolean;
+    cancelled?: boolean;
+    executionFinalized?: boolean;
   };
+  let persistedEventId: string | null = null;
   const outcome = await runBackupMutation<Outcome>({
     db,
     mutate: async (transactionDb, enqueue) => {
@@ -115,6 +128,25 @@ async function insertPomodoroSessionRecord(input: {
             inserted: false,
           },
         };
+      }
+
+      if (input.linkedActionExecutionId) {
+        const finalized = await markLinkedActionExecutionAppliedInTransaction(
+          transactionDb,
+          input.linkedActionExecutionId,
+        );
+        if (!finalized) {
+          return {
+            changed: false,
+            value: {
+              id: input.id,
+              sessionType: input.type,
+              inserted: false,
+              cancelled: true,
+              executionFinalized: true,
+            },
+          };
+        }
       }
 
       await transactionDb.runAsync(
@@ -153,6 +185,25 @@ async function insertPomodoroSessionRecord(input: {
         updatedAt: createdAt,
         operation: 'create',
       });
+      const focusMinutes = Math.max(1, Math.round(input.durationSeconds / 60));
+      if (input.type === 'focus' && input.originKind !== 'linked_action') {
+        persistedEventId = await persistLinkedActionEventIfRuleMatchesInTransaction(transactionDb, {
+          feature: 'pomodoro',
+          entityType: 'pomodoro_timer',
+          entityId: input.meta?.linkedHabitId ?? input.meta?.linkedTodoId ?? 'focus_timer',
+          triggerType: 'pomodoro.focus_completed',
+          sourceRecordId: input.id,
+          sourceDateKey: toDateKey(new Date(input.endedAtIso)),
+          occurredAt: input.endedAtIso,
+          label: `Focus (${focusMinutes} min)`,
+          payload: {
+            focusMinutes,
+            durationSeconds: input.durationSeconds,
+            linkedHabitId: input.meta?.linkedHabitId ?? null,
+            linkedTodoId: input.meta?.linkedTodoId ?? null,
+          },
+        });
+      }
       // First local-only content durably claims the dataset for the current
       // anonymous owner so later synced work can never become ownerless
       // (handled by runBackupMutation's owner-claiming transaction).
@@ -162,10 +213,42 @@ async function insertPomodoroSessionRecord(input: {
           id: input.id,
           sessionType: input.type,
           inserted: true,
+          ...(input.linkedActionExecutionId ? { executionFinalized: true } : {}),
         },
       };
     },
   });
+
+  if (outcome.value.inserted) {
+    emitSectionRefresh(['pomodoro']);
+    if (input.type === 'focus' && input.originKind !== 'linked_action') {
+      try {
+        const focusMinutes = Math.max(1, Math.round(input.durationSeconds / 60));
+        await linkedActionsEngine.processSourceAction({
+          ...(persistedEventId ? { eventId: persistedEventId } : {}),
+          feature: 'pomodoro',
+          entityType: 'pomodoro_timer',
+          entityId: input.meta?.linkedHabitId ?? input.meta?.linkedTodoId ?? 'focus_timer',
+          triggerType: 'pomodoro.focus_completed',
+          sourceRecordId: outcome.value.id,
+          sourceDateKey: toDateKey(new Date(input.endedAtIso)),
+          occurredAt: input.endedAtIso,
+          label: `Focus (${focusMinutes} min)`,
+          payload: {
+            focusMinutes,
+            durationSeconds: input.durationSeconds,
+            linkedHabitId: input.meta?.linkedHabitId ?? null,
+            linkedTodoId: input.meta?.linkedTodoId ?? null,
+          },
+        });
+      } catch (error) {
+        console.warn(
+          '[linked-actions] pomodoro.focus_completed dispatch failed after commit',
+          error,
+        );
+      }
+    }
+  }
 
   return outcome.value;
 }
@@ -398,6 +481,7 @@ export async function logPomodoroSessionFromLinkedAction(input: {
    * clock would date the focus block — and its reward — to the wrong day.
    */
   endedAtIso?: string;
+  executionId?: string;
 }): Promise<LinkedActionEffectAdapterResult> {
   const endedAt = new Date(input.endedAtIso ?? new Date().toISOString());
   // The backup/portable contract for this column is a whole number of seconds
@@ -412,13 +496,25 @@ export async function logPomodoroSessionFromLinkedAction(input: {
     endedAtIso: endedAt.toISOString(),
     durationSeconds,
     type: input.type,
+    originKind: 'linked_action',
+    linkedActionExecutionId: input.executionId,
   });
+
+  if (record.cancelled) {
+    return {
+      status: 'skipped',
+      reason: 'source_cancelled',
+      targetLabel: record.sessionType,
+      executionFinalized: true,
+    };
+  }
 
   return {
     status: 'applied',
     targetLabel: record.sessionType,
     producedEntityType: 'pomodoro_session',
     producedEntityId: record.id,
+    ...(record.executionFinalized ? { executionFinalized: true } : {}),
   };
 }
 

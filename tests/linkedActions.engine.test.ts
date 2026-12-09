@@ -11,6 +11,7 @@ const dataMocks = vi.hoisted(() => ({
   claimLinkedActionExecution: vi.fn(),
   getAppliedHabitIncrementExecution: vi.fn(),
   getAppliedProducedRowExecution: vi.fn(),
+  isLinkedActionEventSourceLiveForDispatch: vi.fn(),
   // Mirrors the shipped predicate: produced-row guards never run for
   // target-state effects.
   isSingleProducedRowEffectType: (effectType: string) =>
@@ -64,6 +65,7 @@ describe('core/linked-actions/linkedActions.engine', () => {
     vi.clearAllMocks();
     dataMocks.getAppliedHabitIncrementExecution.mockResolvedValue(null);
     dataMocks.getAppliedProducedRowExecution.mockResolvedValue(null);
+    dataMocks.isLinkedActionEventSourceLiveForDispatch.mockResolvedValue(true);
     dataMocks.getLinkedActionEvent.mockResolvedValue(null);
     dataMocks.getLinkedActionExecutionByRuleAndSourceEvent.mockResolvedValue(null);
     dataMocks.getLinkedActionExecutionByChainFingerprint.mockResolvedValue(null);
@@ -120,7 +122,7 @@ describe('core/linked-actions/linkedActions.engine', () => {
       ruleId: 'link_1',
       effectType: 'todo.complete',
     });
-    expect(result.notices[0]?.payload.message).toContain('Linked Actions updated');
+    expect(result.notices[0]?.payload.message).toContain('Completed Hydrate.');
   });
 
   it('applies todo.completed -> habit.increment using the same execution and dedupe flow', async () => {
@@ -686,5 +688,58 @@ describe('core/linked-actions/linkedActions.engine', () => {
       targetFeature: 'pomodoro',
     });
     expect(dataMocks.createLinkedActionEvent).not.toHaveBeenCalled();
+  });
+
+  it('handles { applied: false } when execution was cancelled without overwriting skipped status or emitting a notice', async () => {
+    dataMocks.listMatchingLinkedActionRules.mockResolvedValue([
+      buildRule({
+        id: 'link_habit_inc',
+        target: {
+          feature: 'habits',
+          entityType: 'habit',
+          entityId: 'habit_2',
+          effect: {
+            kind: 'progress',
+            type: 'habit.increment',
+            amount: 1,
+            dateStrategy: 'source_date',
+          },
+        },
+        rawTargetFeature: 'habits',
+        rawTargetEntityType: 'habit',
+        rawEffectType: 'habit.increment',
+      }),
+    ]);
+
+    const onNotice = vi.fn();
+    const executor = vi.fn().mockResolvedValue({
+      status: 'skipped',
+      applied: false,
+      reason: 'source_cancelled',
+      executionFinalized: true,
+    });
+    const engine = new LinkedActionsEngine({
+      effectRegistry: { 'habit.increment': executor },
+      onNotice,
+    });
+
+    const result = await engine.processSourceAction({
+      feature: 'calories',
+      entityType: 'calorie_log',
+      entityId: 'breakfast',
+      triggerType: 'calorie.entry_logged',
+      sourceRecordId: 'cal_1',
+      sourceDateKey: '2026-04-14',
+    });
+
+    expect(executor).toHaveBeenCalledTimes(1);
+    expect(dataMocks.updateLinkedActionExecution).not.toHaveBeenCalled();
+    expect(onNotice).not.toHaveBeenCalled();
+    expect(result.notices).toEqual([]);
+    expect(result.effects[0]).toMatchObject({
+      status: 'skipped',
+      reason: 'source_cancelled',
+      notice: null,
+    });
   });
 });

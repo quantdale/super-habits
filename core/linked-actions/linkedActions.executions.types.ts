@@ -31,11 +31,23 @@ export type LinkedActionEffectPlan = {
 
 export type LinkedActionEffectAdapterResult = {
   status: 'applied' | 'skipped';
+  /** Explicitly `false` when an in-flight execution was cancelled before commit. */
+  applied?: boolean;
   reason?: string | null;
   targetLabel?: string | null;
   producedEntityType?: LinkedActionEffectProducedEntityType | null;
   producedEntityId?: string | null;
   /** True when the adapter committed the execution receipt in its own transaction. */
+  executionFinalized?: boolean;
+  /** Exact progress delta applied to the target habit (used for accurate reversal). */
+  appliedDelta?: number;
+  /** Exact local date key credited by the effect (used for accurate reversal). */
+  creditedDateKey?: string;
+};
+
+export type LinkedActionReversalAdapterResult = {
+  reversed: boolean;
+  /** True when the adapter committed `status = 'reversed'` in its own transaction. */
   executionFinalized?: boolean;
 };
 

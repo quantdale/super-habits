@@ -52,6 +52,7 @@ import { PomodoroCommandBridgeProvider } from '@/features/pomodoro/pomodoroComma
 import { migrateLegacySessionMeta } from '@/features/pomodoro/pomodoro.sessionMeta';
 import { reconcilePomodoroActiveTimerAtBoot } from '@/features/pomodoro/pomodoro.data';
 import { recoverPendingLinkedActions } from '@/core/linked-actions/linkedActions.recovery';
+import { pruneSettledLinkedActionHistory } from '@/core/linked-actions/linkedActions.data';
 
 export function AppProviders({ children }: PropsWithChildren) {
   const [dbError, setDbError] = useState<BootstrapProblem | null>(null);
@@ -254,6 +255,8 @@ export function AppProviders({ children }: PropsWithChildren) {
         if (recovery.failedEvents > 0) {
           console.warn('[linked-actions] startup recovery had failures', recovery);
         }
+        // RA-HAB-03: prune settled linked-action events/executions older than 30 days.
+        await pruneSettledLinkedActionHistory(30);
       } catch (e) {
         console.error('[linked-actions] startup recovery failed', e);
       }

@@ -66,12 +66,8 @@ export const KNOWN_SECTION_NAMES: readonly SectionName[] = [
   'calories',
 ];
 
-/** All surfaces: sections + settings modal + command overlay. */
-export const KNOWN_SURFACE_NAMES: readonly SurfaceName[] = [
-  ...KNOWN_SECTION_NAMES,
-  'settings',
-  'command',
-];
+/** All surfaces: sections + settings modal. */
+export const KNOWN_SURFACE_NAMES: readonly SurfaceName[] = [...KNOWN_SECTION_NAMES, 'settings'];
 
 /** Aliased for feature-affinity validation. */
 export const KNOWN_FEATURE_NAMES: readonly FeatureName[] = KNOWN_SURFACE_NAMES;
@@ -102,7 +98,6 @@ export const MUTATING_STEPS: ReadonlySet<SemanticStepName> = new Set<SemanticSte
   'buildRoutine',
   'setCalorieGoal',
   'startPomodoro',
-  'commandConfirm',
   'injectFailure', // tolerated as state-affecting: offline toggling mutates connectivity
   'reloadApp', // tolerated as state-affecting: continuity may be broken by design
   'apiLeg', // setup/teardown/backend writes
@@ -126,36 +121,6 @@ export const SEMANTIC_STEP_CATALOG: Record<SemanticStepName, StepDefinition> = {
     mutating: false,
     parentHelper: null,
     note: 'Runner-owned: parent harness has no openSettings helper; selector lives in the runner, never in scenario files.',
-  },
-  openCommand: {
-    kind: 'openCommand',
-    category: 'navigation',
-    description:
-      'Open the Command Center overlay through the Add → Describe it advanced-capture path.',
-    mutating: false,
-    parentHelper: null,
-    note: 'Runner-owned: parent harness has no openCommand helper; overlay interaction belongs to the runner.',
-  },
-  commandPreview: {
-    kind: 'commandPreview',
-    category: 'entity',
-    description: 'Parse and review a Command Center draft without confirming it.',
-    mutating: false,
-    parentHelper: 'commandObservation.openCommandScreen + parseCommand',
-  },
-  commandConfirm: {
-    kind: 'commandConfirm',
-    category: 'entity',
-    description: 'Confirm one supported Command Center mutation through the normal product path.',
-    mutating: true,
-    parentHelper: 'commandObservation.openCommandScreen + parseCommand + Confirm and save',
-  },
-  askQuestion: {
-    kind: 'askQuestion',
-    category: 'verification',
-    description: 'Check the default-off Ask boundary or submit one bounded read-only question.',
-    mutating: false,
-    parentHelper: 'commandObservation.openCommandScreen + optional AskConversationView',
   },
 
   // ---- entity actions ----

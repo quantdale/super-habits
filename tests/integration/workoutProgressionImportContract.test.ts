@@ -130,7 +130,14 @@ describe('portable prescription contract', () => {
                '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z', NULL)`,
       [routineId],
     );
-    const exported = await exportSource();
+    const { exportPortableBackup } = await import('@/core/portable/portableExport');
+    // WP-06 / RA-BKP-03: Default export self-validates and refuses the invalid row.
+    const defaultExport = await exportPortableBackup();
+    expect(defaultExport.ok).toBe(false);
+    // Seal raw file to verify the importer ALSO refuses it independently.
+    const exported = await exportPortableBackup({ skipSelfValidation: true });
+    expect(exported.ok).toBe(true);
+    if (!exported.ok) throw new Error(exported.error);
     await sourceDb.closeAsync();
 
     const targetDb = await freshDatabase();
