@@ -858,6 +858,8 @@ export class LinkedActionsEngine {
     if (applied.length === 0) return { reversedCount: 0 };
 
     let reversedCount = 0;
+    let failedCount = 0;
+    let firstError: unknown = null;
     const touchedFeatures = new Set<LinkedActionSourceAction['feature']>();
     for (const { execution, event } of applied) {
       try {
@@ -876,11 +878,18 @@ export class LinkedActionsEngine {
           touchedFeatures.add(execution.targetFeature);
         }
       } catch (error) {
+        failedCount += 1;
+        if (firstError === null) firstError = error;
         console.warn('[linked-actions] reversal failed for execution', execution.id, error);
       }
     }
     if (touchedFeatures.size > 0) {
       emitSectionRefresh([...touchedFeatures]);
+    }
+    if (failedCount > 0) {
+      throw firstError instanceof Error
+        ? firstError
+        : new Error(`Failed to reverse ${failedCount} linked action execution(s)`);
     }
     return { reversedCount };
   }

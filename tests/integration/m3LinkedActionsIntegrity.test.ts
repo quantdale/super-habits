@@ -3085,4 +3085,122 @@ describe('M3 Linked Actions canonical emitters, reconciliation & hygiene (real S
       await db.closeAsync();
     }
   });
+
+  it('Codex P2: propagates reversal-write failures so binary-habit calorie replacement is deferred until reversal succeeds (both live edit and recovery)', async () => {
+    const db = await freshDatabase();
+    try {
+      const { addHabit } = await import('@/features/habits/habits.data');
+      const { addCalorieEntry, updateCalorieEntry } =
+        await import('@/features/calories/calories.data');
+      const { recoverPendingLinkedActions } =
+        await import('@/core/linked-actions/linkedActions.recovery');
+      const { toDateKey } = await import('@/lib/time');
+
+      const todayKey = toDateKey();
+      // Binary habit (target_per_day = 1, unit = null) linked to ALL meal types (source_entity_id IS NULL).
+      const binaryHabitId = await addHabit('Log Daily Meal', 1, 'anytime');
+      const ruleCreatedAt = '2026-01-01T00:00:00.000Z';
+      await db.runAsync(
+        `UPDATE habits SET created_at = ?, rule_history = '[]', lifecycle_history = '[]' WHERE id = ?`,
+        [ruleCreatedAt, binaryHabitId],
+      );
+      await db.runAsync(
+        `INSERT INTO linked_action_rules
+           (id, status, direction_policy, source_feature, source_entity_type, source_entity_id, trigger_type,
+            target_feature, target_entity_type, target_entity_id, effect_type, effect_payload, created_at, updated_at, deleted_at)
+         VALUES ('lrule_p2_binary_all_meals', 'active', 'one_way', 'calories', 'calorie_log', NULL, 'calorie.entry_logged',
+                 'habits', 'habit', ?, 'habit.increment', '{"amount":1,"dateStrategy":"source_date"}', ?, ?, NULL)`,
+        [binaryHabitId, ruleCreatedAt, ruleCreatedAt],
+      );
+
+      // Step 1: Log breakfast -> binary habit reaches count = 1.
+      const entryId = await addCalorieEntry({
+        foodName: 'Oatmeal',
+        calories: 300,
+        protein: 10,
+        carbs: 50,
+        fats: 6,
+        fiber: 8,
+        mealType: 'breakfast',
+        consumedOn: todayKey,
+      });
+      expect(
+        (
+          await db.getFirstAsync<{ count: number }>(
+            'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+            [binaryHabitId, todayKey],
+          )
+        )?.count,
+      ).toBe(1);
+
+      // Step 2: Inject a real SQLite transient failure on habit_completions DELETE (the reversal write).
+      await db.execAsync(`
+        CREATE TEMP TRIGGER fail_binary_reversal_delete
+        BEFORE DELETE ON habit_completions
+        BEGIN
+          SELECT RAISE(ABORT, 'simulated transient reversal write failure');
+        END;
+      `);
+
+      // Update breakfast -> dinner while reversal write fails.
+      // Primary calorie edit MUST succeed, and replacement dispatch MUST be deferred (not skipped as already_at_target).
+      const status = await updateCalorieEntry(entryId, {
+        foodName: 'Oatmeal',
+        protein: 10,
+        carbs: 50,
+        fats: 6,
+        fiber: 8,
+        mealType: 'dinner',
+        consumedOn: todayKey,
+      });
+      expect(status).toBe('updated');
+
+      const executionsAfterEdit = await db.getAllAsync<{
+        status: string;
+        error_message: string | null;
+      }>('SELECT status, error_message FROM linked_action_executions ORDER BY created_at ASC');
+      // Only the original breakfast execution exists (still applied); dinner replacement was NOT prematurely executed/skipped.
+      expect(executionsAfterEdit).toEqual([{ status: 'applied', error_message: null }]);
+
+      // Step 3: Startup recovery while the reversal write is STILL failing must also defer the dinner replacement via failedStaleSourceKeys.
+      const failedRecovery = await recoverPendingLinkedActions();
+      expect(failedRecovery.failedEvents).toBeGreaterThanOrEqual(1);
+      expect(failedRecovery.skippedEvents).toBeGreaterThanOrEqual(1);
+
+      const executionsAfterFailedRecovery = await db.getAllAsync<{
+        status: string;
+        error_message: string | null;
+      }>('SELECT status, error_message FROM linked_action_executions ORDER BY created_at ASC');
+      expect(executionsAfterFailedRecovery).toEqual([{ status: 'applied', error_message: null }]);
+
+      // Step 4: Clear the transient failure and run startup recovery cleanly.
+      await db.execAsync('DROP TRIGGER fail_binary_reversal_delete;');
+
+      const cleanRecovery = await recoverPendingLinkedActions();
+      expect(cleanRecovery.failedEvents).toBe(0);
+      expect(cleanRecovery.replayedEvents).toBeGreaterThanOrEqual(2);
+
+      // Final binary habit count MUST be 1 (old breakfast reversed, dinner replacement applied — never 0).
+      expect(
+        (
+          await db.getFirstAsync<{ count: number }>(
+            'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+            [binaryHabitId, todayKey],
+          )
+        )?.count,
+      ).toBe(1);
+
+      const finalExecutions = await db.getAllAsync<{
+        status: string;
+        error_message: string | null;
+      }>('SELECT status, error_message FROM linked_action_executions ORDER BY created_at ASC');
+      expect(finalExecutions).toEqual([
+        { status: 'reversed', error_message: null },
+        { status: 'applied', error_message: null },
+      ]);
+    } finally {
+      await db.execAsync('DROP TRIGGER IF EXISTS fail_binary_reversal_delete;').catch(() => {});
+      await db.closeAsync();
+    }
+  });
 });
