@@ -41,7 +41,10 @@ import {
   type LinkedActionSourceAction,
   type LinkedActionSourceActionInput,
 } from '@/core/linked-actions/linkedActions.types';
-import type { AppNotice } from '@/core/notifications/inAppNotices.types';
+import type {
+  AppNotice,
+  LinkedActionsNoticePayload,
+} from '@/core/notifications/inAppNotices.types';
 
 type LinkedActionsEngineOptions = {
   effectRegistry?: Partial<Record<string, LinkedActionEffectExecutor>>;
@@ -287,13 +290,29 @@ function buildUnsupportedRuleResult(rule: LinkedActionRuleDefinition): LinkedAct
   };
 }
 
+function isCompleteNoticePayload(
+  payload: LinkedActionExecutionRecord['noticePayload'],
+): payload is LinkedActionsNoticePayload {
+  return Boolean(
+    payload &&
+    payload.kind === 'linked-actions' &&
+    typeof payload.message === 'string' &&
+    typeof payload.reason === 'string' &&
+    payload.source &&
+    payload.target,
+  );
+}
+
 function mapExecutionToDuplicateResult(
   execution: LinkedActionExecutionRecord,
   plan: LinkedActionEffectPlan,
   reason: string,
 ): LinkedActionEffectResult {
-  const notice = execution.noticePayload
-    ? createLinkedActionsNoticeFromPayload(execution.noticePayload)
+  const completeNoticePayload = isCompleteNoticePayload(execution.noticePayload)
+    ? execution.noticePayload
+    : null;
+  const notice = completeNoticePayload
+    ? createLinkedActionsNoticeFromPayload(completeNoticePayload)
     : null;
 
   return {
@@ -310,7 +329,7 @@ function mapExecutionToDuplicateResult(
     reason,
     errorMessage: null,
     notice,
-    noticePreview: execution.noticePayload ?? plan.noticePreview,
+    noticePreview: completeNoticePayload ?? plan.noticePreview,
   };
 }
 
@@ -557,8 +576,43 @@ export class LinkedActionsEngine {
           outcome.status === 'applied'
             ? buildLinkedActionsNoticePayload(executionPlan, 'applied', outcome.targetLabel)
             : null;
-        const appliedDelta = outcome.appliedDelta;
-        const creditedDateKey = outcome.creditedDateKey;
+        const priorMetadata = execution.noticePayload as {
+          appliedDelta?: unknown;
+          creditedDateKey?: unknown;
+        } | null;
+        let appliedDelta =
+          outcome.appliedDelta ??
+          (typeof priorMetadata?.appliedDelta === 'number'
+            ? priorMetadata.appliedDelta
+            : undefined);
+        let creditedDateKey =
+          outcome.creditedDateKey ??
+          (typeof priorMetadata?.creditedDateKey === 'string'
+            ? priorMetadata.creditedDateKey
+            : undefined);
+        if (
+          outcome.executionFinalized &&
+          outcome.status === 'applied' &&
+          (appliedDelta === undefined || creditedDateKey === undefined)
+        ) {
+          const persistedExecution = await getLinkedActionExecutionByRuleAndSourceEvent(
+            executionPlan.rule.id,
+            sourceEvent.eventId,
+          );
+          const persistedMetadata = persistedExecution?.noticePayload as {
+            appliedDelta?: unknown;
+            creditedDateKey?: unknown;
+          } | null;
+          if (appliedDelta === undefined && typeof persistedMetadata?.appliedDelta === 'number') {
+            appliedDelta = persistedMetadata.appliedDelta;
+          }
+          if (
+            creditedDateKey === undefined &&
+            typeof persistedMetadata?.creditedDateKey === 'string'
+          ) {
+            creditedDateKey = persistedMetadata.creditedDateKey;
+          }
+        }
         const noticePayload = baseNoticePayload
           ? ({
               ...baseNoticePayload,

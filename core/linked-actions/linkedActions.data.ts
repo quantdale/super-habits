@@ -880,6 +880,55 @@ export async function updateLinkedActionExecutionInTransaction(
   await updateLinkedActionExecutionInDatabase(db, id, updates);
 }
 
+/**
+ * Atomically mark a claimed execution `applied` inside the caller's effect
+ * transaction and merge reversal metadata (`appliedDelta`, `creditedDateKey`)
+ * into `notice_payload` JSON so crash recovery / reversal never has to guess
+ * the contribution or credited day if the process exits before post-commit
+ * notice enrichment.
+ */
+export async function markLinkedActionExecutionAppliedInTransaction(
+  db: SQLite.SQLiteDatabase,
+  executionId: string,
+  metadata?: {
+    appliedDelta?: number;
+    creditedDateKey?: string;
+  },
+): Promise<void> {
+  const fields: string[] = ['updated_at = ?', "status = 'applied'", 'error_message = NULL'];
+  const values: (string | number | null)[] = [nowIso()];
+
+  const jsonSetPairs: string[] = [];
+  if (
+    typeof metadata?.appliedDelta === 'number' &&
+    Number.isFinite(metadata.appliedDelta) &&
+    metadata.appliedDelta > 0
+  ) {
+    jsonSetPairs.push("'$.appliedDelta'", '?');
+    values.push(metadata.appliedDelta);
+  }
+  if (typeof metadata?.creditedDateKey === 'string' && metadata.creditedDateKey.length > 0) {
+    jsonSetPairs.push("'$.creditedDateKey'", '?');
+    values.push(metadata.creditedDateKey);
+  }
+  if (jsonSetPairs.length > 0) {
+    fields.push(
+      `notice_payload = json_set(CASE WHEN notice_payload IS NOT NULL AND json_valid(notice_payload) = 1 AND json_type(notice_payload) = 'object' THEN notice_payload ELSE '{}' END, ${jsonSetPairs.join(', ')})`,
+    );
+  }
+
+  values.push(executionId);
+  const result = await db.runAsync(
+    `UPDATE linked_action_executions
+     SET ${fields.join(', ')}
+     WHERE id = ?`,
+    values,
+  );
+  if (result.changes !== 1) {
+    throw new Error(`Linked action execution ${executionId} was not found while marking applied.`);
+  }
+}
+
 async function updateLinkedActionExecutionInDatabase(
   db: SQLite.SQLiteDatabase,
   id: string,
@@ -1533,15 +1582,17 @@ export type StaleAppliedReversibleSourceEvent = {
   eventId: string;
   feature: LinkedActionFeature;
   entityType: LinkedActionSourceEntityType;
-  sourceRecordId: string;
+  entityId: string | null;
+  sourceDateKey: string | null;
+  sourceRecordId: string | null;
 };
 
 /**
- * Find `calorie.entry_logged` and `workout.completed` events with a
- * `source_record_id` that still hold an `applied` reversible execution
- * (`habit.increment` / `habit.ensure_daily_target`) inside the lookback
- * window whose originating source record was soft-deleted, moved across
- * days/meal types, or hard-deleted.
+ * Find `calorie.entry_logged`, `workout.completed`, and
+ * `habit.completed_for_day` events that still hold an `applied` reversible
+ * execution (`habit.increment` / `habit.ensure_daily_target`) inside the
+ * lookback window whose originating source record was soft-deleted, moved
+ * across days/meal types, hard-deleted, or dropped below daily target.
  */
 export async function listStaleAppliedReversibleSourceEvents(
   cutoffIso: string,
@@ -1555,6 +1606,8 @@ export async function listStaleAppliedReversibleSourceEvents(
          (ev.source_feature = 'calories' AND ev.source_entity_type = 'calorie_log' AND ev.trigger_type = 'calorie.entry_logged')
          OR
          (ev.source_feature = 'workout' AND ev.source_entity_type = 'workout_routine' AND ev.trigger_type = 'workout.completed')
+         OR
+         (ev.source_feature = 'habits' AND ev.source_entity_type = 'habit' AND ev.trigger_type = 'habit.completed_for_day')
        )
        AND EXISTS (
          SELECT 1
@@ -1571,12 +1624,15 @@ export async function listStaleAppliedReversibleSourceEvents(
   for (const row of rows) {
     const event = normalizeLinkedActionEventRow(row);
     const sourceRecordId = resolveEventSourceRecordId(event);
-    if (!sourceRecordId) continue;
+    if (event.triggerType !== 'habit.completed_for_day' && !sourceRecordId) continue;
+    if (event.triggerType === 'habit.completed_for_day' && !event.entityId) continue;
     if (!(await isLinkedActionEventSourceLive(event))) {
       stale.push({
         eventId: event.eventId,
         feature: event.feature,
         entityType: event.entityType,
+        entityId: event.entityId,
+        sourceDateKey: event.sourceDateKey,
         sourceRecordId,
       });
     }

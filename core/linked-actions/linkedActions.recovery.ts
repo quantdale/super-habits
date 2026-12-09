@@ -91,8 +91,9 @@ export async function recoverPendingLinkedActions(
 
   // Pre-replay reversal sweep: reconcile stale `applied` reversible
   // executions (reopened/deleted todos, deleted/edited calorie entries,
-  // deleted workout logs) BEFORE replaying pending replacement events so
-  // replacement credits cannot collide with stale credits or target caps.
+  // deleted workout logs, habits dropped below daily target) BEFORE replaying
+  // pending replacement events so replacement credits cannot collide with
+  // stale credits or target caps.
   const reopenedTodoIds = await listReopenedTodoIdsWithAppliedReversibleExecutions(cutoff);
   for (const todoId of reopenedTodoIds) {
     try {
@@ -110,6 +111,17 @@ export async function recoverPendingLinkedActions(
     }
   }
 
+  const staleSourceKey = (source: {
+    feature: string;
+    entityType: string;
+    sourceRecordId?: string | null;
+    entityId?: string | null;
+    sourceDateKey?: string | null;
+  }) =>
+    source.sourceRecordId
+      ? `${source.feature}:${source.entityType}:${source.sourceRecordId}`
+      : `${source.feature}:${source.entityType}:entity:${source.entityId ?? ''}:${source.sourceDateKey ?? ''}`;
+
   const failedStaleSourceKeys = new Set<string>();
   const staleSourceEvents = await listStaleAppliedReversibleSourceEvents(cutoff);
   for (const staleSource of staleSourceEvents) {
@@ -117,6 +129,8 @@ export async function recoverPendingLinkedActions(
       const { reversedCount } = await linkedActionsEngine.reconcileReversedSourceAction({
         feature: staleSource.feature,
         entityType: staleSource.entityType,
+        entityId: staleSource.entityId,
+        sourceDateKey: staleSource.sourceDateKey,
         sourceRecordId: staleSource.sourceRecordId,
         sourceEventId: staleSource.eventId,
       });
@@ -124,9 +138,7 @@ export async function recoverPendingLinkedActions(
         report.replayedEvents += 1;
       }
     } catch (error) {
-      failedStaleSourceKeys.add(
-        `${staleSource.feature}:${staleSource.entityType}:${staleSource.sourceRecordId}`,
-      );
+      failedStaleSourceKeys.add(staleSourceKey(staleSource));
       report.failedEvents += 1;
       console.error(
         '[linked-actions] stale source reversal recovery failed',
@@ -138,10 +150,7 @@ export async function recoverPendingLinkedActions(
 
   const events = await listPendingRecoveryLinkedActionEvents(cutoff);
   for (const event of events) {
-    if (
-      event.sourceRecordId &&
-      failedStaleSourceKeys.has(`${event.feature}:${event.entityType}:${event.sourceRecordId}`)
-    ) {
+    if (failedStaleSourceKeys.has(staleSourceKey(event))) {
       report.skippedEvents += 1;
       continue;
     }
