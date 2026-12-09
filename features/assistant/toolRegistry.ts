@@ -4,6 +4,11 @@ import {
   listHabitLinkedActionRules,
   listHabits,
 } from '@/features/habits/habits.data';
+import {
+  getHabitTargetForDate,
+  isHabitScheduledOn,
+  parseHabitRuleHistory,
+} from '@/features/habits/habits.domain';
 import { listPomodoroSessionsForDateRange } from '@/features/pomodoro/pomodoro.data';
 import {
   listPendingTodos,
@@ -17,7 +22,7 @@ import {
   listWorkoutLogsForRange,
 } from '@/features/workout/workout.data';
 import { createId } from '@/lib/id';
-import { dateKeyToLocalDate, toDateKey } from '@/lib/time';
+import { dateKeyToLocalDate, timestampToLocalDateKey, toDateKey } from '@/lib/time';
 import type { OpenAiToolDefinition } from './aiTransport';
 import { readRoutineExerciseSnapshot } from './assistant.data';
 import {
@@ -667,7 +672,18 @@ export async function buildProposedActionItemsForToolCall(
       }
       const target = matches[0];
       const delta =
-        typeof rawArgs.delta === 'number' && rawArgs.delta >= 1 ? Math.round(rawArgs.delta) : 1;
+        typeof rawArgs.delta === 'number' && Number.isFinite(rawArgs.delta)
+          ? Math.round(rawArgs.delta)
+          : 1;
+      if (delta < 1 || delta > 99) {
+        return {
+          kind: 'passthrough',
+          toolResponseText: JSON.stringify({
+            error: 'Habit progress delta must be between 1 and 99.',
+          }),
+          cards: [],
+        };
+      }
       const item: ProposedActionItem = {
         itemId: createId('aibatch'),
         kind: 'log_habit_progress',
@@ -879,11 +895,19 @@ export async function dispatchAllowlistedTool(
           getCalorieSummaryByRange(today, today),
           getCalorieGoal(),
         ]);
-      const activeHabits = habits.filter((h) => !h.deleted_at);
+      const activeHabits = habits.filter((h) => {
+        if (h.deleted_at || (h.status ?? 'active') !== 'active') return false;
+        const creationDateKey = timestampToLocalDateKey(h.created_at);
+        const rules = parseHabitRuleHistory(h.rule_history);
+        return isHabitScheduledOn(rules, today, h.target_per_day, creationDateKey);
+      });
       let completedHabits = 0;
       for (const h of activeHabits) {
+        const creationDateKey = timestampToLocalDateKey(h.created_at);
+        const rules = parseHabitRuleHistory(h.rule_history);
+        const targetForDay = getHabitTargetForDate(rules, today, h.target_per_day, creationDateKey);
         const c = await getHabitCountByDate(h.id, today);
-        if (c >= h.target_per_day) completedHabits += 1;
+        if (c >= targetForDay) completedHabits += 1;
       }
       const focusMinutes = Math.round(
         focusSessions
@@ -1244,7 +1268,17 @@ export async function dispatchAllowlistedTool(
       }
       const target = matches[0];
       const delta =
-        typeof rawArgs.delta === 'number' && rawArgs.delta >= 1 ? Math.round(rawArgs.delta) : 1;
+        typeof rawArgs.delta === 'number' && Number.isFinite(rawArgs.delta)
+          ? Math.round(rawArgs.delta)
+          : 1;
+      if (delta < 1 || delta > 99) {
+        return {
+          toolResponseText: JSON.stringify({
+            error: 'Habit progress delta must be between 1 and 99.',
+          }),
+          cards: [],
+        };
+      }
       const linkedRules = await listHabitLinkedActionRules(target.id);
       const hasActiveLinks = linkedRules.some((r) => r.status === 'active');
       const item: ProposedActionItem = {

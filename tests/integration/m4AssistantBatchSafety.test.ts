@@ -2113,4 +2113,118 @@ describe('M4 Phase 4A AI Assistant execution-safety invariants (real SQLite)', (
       await db.closeAsync();
     }
   });
+
+  it('21. honors confirmed log_habit_progress delta up to 99, rejects > 99 before preview, and filters get_today_summary by active scheduled habits', async () => {
+    const db = await freshDatabase();
+    try {
+      const {
+        createExecutionToken,
+        executeAssistantUndo,
+        executeConfirmedBatch,
+        resetAssistantExecutionLedgerForTest,
+      } = await import('@/features/assistant/batchExecutor');
+      const { buildProposedActionItemsForToolCall, dispatchAllowlistedTool } =
+        await import('@/features/assistant/toolRegistry');
+      const { addHabit, archiveHabit, getHabitCountByDate, incrementHabit, pauseHabit } =
+        await import('@/features/habits/habits.data');
+      const { toDateKey } = await import('@/lib/time');
+      resetAssistantExecutionLedgerForTest();
+
+      const today = toDateKey();
+      const todayJsDay = new Date(`${today}T12:00:00`).getDay();
+      const todayIsoWeekday = (todayJsDay === 0 ? 7 : todayJsDay) as 1 | 2 | 3 | 4 | 5 | 6 | 7;
+      const offIsoWeekday = ((todayIsoWeekday % 7) + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7;
+
+      // Active habit with high target to test delta > 20 (up to 99)
+      const pushupsId = await addHabit('Push-ups', 50, 'anytime');
+      // Paused habit, archived habit, and off-schedule habit should all be excluded from get_today_summary
+      const pausedId = await addHabit('Paused Reading', 1, 'anytime');
+      await pauseHabit(pausedId, today);
+      const archivedId = await addHabit('Archived Journaling', 1, 'anytime');
+      await archiveHabit(archivedId, today);
+      await addHabit('Off-Day Mobility', 1, 'anytime', undefined, undefined, [offIsoWeekday]);
+
+      // A) Reject delta > 99 and delta < 1 before preview in both single & batch tool builders
+      const overSingle = await dispatchAllowlistedTool(
+        'log_habit_progress',
+        { habitId: pushupsId, delta: 150 },
+        {},
+      );
+      expect(overSingle.cards).toHaveLength(0);
+      expect(JSON.parse(overSingle.toolResponseText).error).toContain('between 1 and 99');
+
+      const overBatch = await buildProposedActionItemsForToolCall('log_habit_progress', {
+        habitId: pushupsId,
+        delta: 150,
+      });
+      expect(overBatch.kind).toBe('passthrough');
+      if (overBatch.kind === 'passthrough') {
+        expect(JSON.parse(overBatch.toolResponseText).error).toContain('between 1 and 99');
+      }
+
+      const overExec = await executeConfirmedBatch({
+        executionToken: createExecutionToken(),
+        items: [
+          {
+            itemId: 'over_delta_1',
+            kind: 'log_habit_progress',
+            title: 'Log +150 Push-ups',
+            summary: 'Log +150 Push-ups',
+            payload: { habitId: pushupsId, habitName: 'Push-ups', delta: 150, dateKey: today },
+          },
+        ],
+      });
+      expect(overExec.status).toBe('failed');
+      expect(await getHabitCountByDate(pushupsId, today)).toBe(0);
+
+      // B) Confirmed delta = 30 (> old cap of 20, <= 99) executes full +30 and undoes cleanly
+      const exec30 = await executeConfirmedBatch({
+        executionToken: createExecutionToken(),
+        items: [
+          {
+            itemId: 'delta_30_1',
+            kind: 'log_habit_progress',
+            title: 'Log +30 Push-ups',
+            summary: 'Log +30 Push-ups',
+            payload: { habitId: pushupsId, habitName: 'Push-ups', delta: 30, dateKey: today },
+          },
+        ],
+      });
+      expect(exec30.status).toBe('completed');
+      expect(await getHabitCountByDate(pushupsId, today)).toBe(30);
+      if (exec30.status === 'completed') {
+        expect(exec30.outcomes[0]?.detailedStatus).toBe('succeeded');
+        expect(exec30.outcomes[0]?.undo).toBeDefined();
+        const undoRes = await executeAssistantUndo(exec30.outcomes[0].undo!);
+        expect(undoRes.ok).toBe(true);
+        expect(await getHabitCountByDate(pushupsId, today)).toBe(0);
+      }
+
+      // C) get_today_summary counts only active scheduled habits (Push-ups), excluding paused/archived/off-day
+      const summaryBefore = await dispatchAllowlistedTool('get_today_summary', {}, {});
+      expect(summaryBefore.toolResponseText).toContain('"habitsCompleted":0');
+      expect(summaryBefore.toolResponseText).toContain('"habitsTotal":1');
+      const cardBefore = summaryBefore.cards[0];
+      expect(cardBefore?.type).toBe('data_summary');
+      if (cardBefore?.type === 'data_summary') {
+        expect(cardBefore.metrics.find((m) => m.label === 'Habits')?.valueText).toBe('0/1');
+      }
+
+      // Add a second active habit scheduled today, complete it, and verify summary reflects 1/2
+      const stretchId = await addHabit('Stretch Today', 1, 'anytime', undefined, undefined, [
+        todayIsoWeekday,
+      ]);
+      await incrementHabit(stretchId, today);
+      const summaryAfter = await dispatchAllowlistedTool('get_today_summary', {}, {});
+      expect(summaryAfter.toolResponseText).toContain('"habitsCompleted":1');
+      expect(summaryAfter.toolResponseText).toContain('"habitsTotal":2');
+      const cardAfter = summaryAfter.cards[0];
+      expect(cardAfter?.type).toBe('data_summary');
+      if (cardAfter?.type === 'data_summary') {
+        expect(cardAfter.metrics.find((m) => m.label === 'Habits')?.valueText).toBe('1/2');
+      }
+    } finally {
+      await db.closeAsync();
+    }
+  });
 });

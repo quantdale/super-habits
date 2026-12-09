@@ -387,6 +387,47 @@ export function AssistantSurface({
       await updateCardInMessage(messageId, card.id, (c) =>
         c.type === 'batch_confirmation' ? applyBatchConfirmationExecutionResult(c, res) : c,
       );
+      if (
+        (res.status === 'completed' || res.status === 'partial_failure') &&
+        conversationId &&
+        Array.isArray(res.outcomes)
+      ) {
+        const undoCards: SuccessUndoCard[] = res.outcomes
+          .filter(
+            (outcome) =>
+              outcome.status === 'succeeded' &&
+              outcome.detailedStatus === 'succeeded' &&
+              Boolean(outcome.undo),
+          )
+          .map((outcome) => {
+            const matchedItem = card.items.find((item) => item.itemId === outcome.itemId);
+            return {
+              type: 'success_undo',
+              id: createId('aibatch'),
+              title: matchedItem?.title ?? 'Done',
+              summary: outcome.summary,
+              section: outcome.section,
+              undo: outcome.undo,
+            };
+          });
+        if (undoCards.length > 0) {
+          const saved = await appendConversationMessage({
+            conversationId,
+            role: 'assistant',
+            content:
+              undoCards.length === 1
+                ? undoCards[0].summary
+                : `${undoCards.length} batch actions can be undone below.`,
+            cardsJson: JSON.stringify(undoCards),
+          });
+          if (saved && isMountedRef.current && activeConversationIdRef.current === conversationId) {
+            const refreshed = await getConversationMessages(conversationId);
+            if (isMountedRef.current && activeConversationIdRef.current === conversationId) {
+              setMessages(refreshed);
+            }
+          }
+        }
+      }
     },
     onCancelBatch: (card: BatchConfirmationCard) => {
       void updateCardInMessage(messageId, card.id, (c) =>

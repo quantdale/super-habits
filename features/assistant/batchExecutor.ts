@@ -1222,10 +1222,12 @@ async function executeSingleItem(
           typeof p.dateKey === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.dateKey)
             ? p.dateKey
             : toDateKey();
-        const count =
-          typeof p.delta === 'number' && Number.isFinite(p.delta) && p.delta >= 1
-            ? Math.min(20, Math.round(p.delta))
-            : 1;
+        const rawDelta =
+          typeof p.delta === 'number' && Number.isFinite(p.delta) ? Math.round(p.delta) : 1;
+        if (rawDelta < 1 || rawDelta > 99) {
+          throw new Error('Habit progress delta must be between 1 and 99.');
+        }
+        const count = rawDelta;
 
         const preCheck = await readHabitAndCompletion(habitId, dateKey);
         if (!preCheck.habit || preCheck.habit.deleted_at) {
