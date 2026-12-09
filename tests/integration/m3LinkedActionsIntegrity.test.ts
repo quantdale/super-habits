@@ -2720,7 +2720,8 @@ describe('M3 Linked Actions canonical emitters, reconciliation & hygiene (real S
       ]);
 
       // Part B: Delete calorie entry in rule 1's beforeEffect hook
-      // (no terminal execution exists yet, so settlement deletes the event row outright).
+      // (no terminal execution exists yet, so settlement deletes non-terminal
+      // executions and retains the event row as a cancelled tombstone).
       const noticesB: string[] = [];
       let resultB: Awaited<
         ReturnType<typeof engineModule.linkedActionsEngine.processSourceAction>
@@ -2783,18 +2784,302 @@ describe('M3 Linked Actions canonical emitters, reconciliation & hygiene (real S
           [habitBId],
         ),
       ).toBeNull();
-      expect(
-        await db.getFirstAsync<{ id: string }>(
-          'SELECT id FROM linked_action_events WHERE source_record_id = ?',
-          [entryBId],
-        ),
-      ).toBeNull();
+      const eventBRow = await db.getFirstAsync<{ id: string; payload: string }>(
+        'SELECT id, payload FROM linked_action_events WHERE source_record_id = ?',
+        [entryBId],
+      );
+      expect(eventBRow).not.toBeNull();
+      expect(JSON.parse(eventBRow!.payload)).toMatchObject({
+        _cancelledReason: 'source_deleted',
+      });
+      const { listPendingRecoveryLinkedActionEvents } =
+        await import('@/core/linked-actions/linkedActions.data');
+      const pendingAfterCancelB = await listPendingRecoveryLinkedActionEvents(
+        '2020-01-01T00:00:00.000Z',
+      );
+      expect(pendingAfterCancelB.some((event) => event.eventId === eventBRow!.id)).toBe(false);
       expect(
         await db.getAllAsync<{ id: string }>(
           'SELECT id FROM linked_action_executions WHERE source_event_id = ?',
           [resultB!.sourceEvent.eventId],
         ),
       ).toEqual([]);
+    } finally {
+      dispatchSpy?.mockRestore();
+      await db.closeAsync();
+    }
+  });
+
+  it('Codex P2-A: deleting a calorie entry after correction commit but before replacement dispatch never credits the target habit', async () => {
+    const db = await freshDatabase();
+    let dispatchSpy: { mockRestore: () => void } | null = null;
+    try {
+      const { addHabit } = await import('@/features/habits/habits.data');
+      const { addCalorieEntry, deleteCalorieEntry, updateCalorieEntry } =
+        await import('@/features/calories/calories.data');
+      const engineModule = await import('@/core/linked-actions/linkedActions.engine');
+      const { listPendingRecoveryLinkedActionEvents } =
+        await import('@/core/linked-actions/linkedActions.data');
+      const { recoverPendingLinkedActions } =
+        await import('@/core/linked-actions/linkedActions.recovery');
+      const { toDateKey } = await import('@/lib/time');
+
+      const todayKey = toDateKey();
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      const yesterdayKey = toDateKey(yesterday);
+      const ruleCreatedAt = '2026-01-01T00:00:00.000Z';
+
+      const targetHabitId = await addHabit('Calorie Correction Race Habit', 3, 'anytime');
+      await db.runAsync(
+        `UPDATE habits SET created_at = ?, rule_history = '[]', lifecycle_history = '[]'`,
+        [ruleCreatedAt],
+      );
+
+      await db.runAsync(
+        `INSERT INTO linked_action_rules
+           (id, status, direction_policy, source_feature, source_entity_type, source_entity_id, trigger_type,
+            target_feature, target_entity_type, target_entity_id, effect_type, effect_payload, created_at, updated_at, deleted_at)
+         VALUES ('lrule_p2a_cal', 'active', 'one_way', 'calories', 'calorie_log', NULL, 'calorie.entry_logged',
+                 'habits', 'habit', ?, 'habit.increment', ?, ?, ?, NULL)`,
+        [
+          targetHabitId,
+          JSON.stringify({ amount: 1, dateStrategy: 'source_date' }),
+          ruleCreatedAt,
+          ruleCreatedAt,
+        ],
+      );
+
+      // Step 1: Log calorie entry on yesterday -> habit credited to 1 on yesterday.
+      const entryId = await addCalorieEntry({
+        foodName: 'Correction Race Bowl',
+        calories: 420,
+        protein: 32,
+        carbs: 44,
+        fats: 12,
+        fiber: 6,
+        mealType: 'lunch',
+        consumedOn: yesterdayKey,
+      });
+      expect(
+        (
+          await db.getFirstAsync<{ count: number }>(
+            'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+            [targetHabitId, yesterdayKey],
+          )
+        )?.count,
+      ).toBe(1);
+
+      // Step 2: Intercept updateCalorieEntry's replacement processSourceAction dispatch
+      // and delete the calorie entry RIGHT BEFORE replacement dispatch executes
+      // (after the correction transaction committed and reconciled the old credit).
+      const originalProcess = engineModule.linkedActionsEngine.processSourceAction.bind(
+        engineModule.linkedActionsEngine,
+      );
+      let replacementEventId: string | null = null;
+      let replacementResult: Awaited<ReturnType<typeof originalProcess>> | null = null;
+      dispatchSpy = vi
+        .spyOn(engineModule.linkedActionsEngine, 'processSourceAction')
+        .mockImplementation(async (input, mode) => {
+          replacementEventId = input.eventId ?? null;
+          // Delete entry after correction commit & reconciliation, before replacement dispatch.
+          expect(await deleteCalorieEntry(entryId)).toBe('deleted');
+          replacementResult = await originalProcess(input, mode);
+          return replacementResult;
+        });
+
+      const updateStatus = await updateCalorieEntry(entryId, {
+        foodName: 'Correction Race Bowl',
+        protein: 32,
+        carbs: 44,
+        fats: 12,
+        fiber: 6,
+        mealType: 'dinner',
+        consumedOn: todayKey,
+      });
+      dispatchSpy.mockRestore();
+      dispatchSpy = null;
+
+      expect(updateStatus).toBe('updated');
+      expect(replacementEventId).not.toBeNull();
+      expect(replacementResult).not.toBeNull();
+      expect(replacementResult!.effects).toHaveLength(1);
+      expect(replacementResult!.effects[0]).toMatchObject({
+        ruleId: 'lrule_p2a_cal',
+        status: 'skipped',
+        reason: 'source_deleted',
+        notice: null,
+      });
+
+      // Target habit must remain at count 0 on BOTH dates (never credited for deleted entry).
+      expect(
+        await db.getAllAsync<{ date_key: string; count: number }>(
+          'SELECT date_key, count FROM habit_completions WHERE habit_id = ?',
+          [targetHabitId],
+        ),
+      ).toEqual([]);
+
+      // Replacement event is retained as a cancelled tombstone with zero executions
+      // and is ignored by startup recovery.
+      const replacementEventRow = await db.getFirstAsync<{ id: string; payload: string }>(
+        'SELECT id, payload FROM linked_action_events WHERE id = ?',
+        [replacementEventId!],
+      );
+      expect(replacementEventRow).not.toBeNull();
+      expect(JSON.parse(replacementEventRow!.payload)).toMatchObject({
+        _cancelledReason: 'source_deleted',
+      });
+      expect(
+        await db.getAllAsync<{ id: string }>(
+          'SELECT id FROM linked_action_executions WHERE source_event_id = ?',
+          [replacementEventId!],
+        ),
+      ).toEqual([]);
+      const pending = await listPendingRecoveryLinkedActionEvents('2020-01-01T00:00:00.000Z');
+      expect(pending.some((event) => event.eventId === replacementEventId)).toBe(false);
+
+      expect(await recoverPendingLinkedActions()).toEqual({
+        replayedEvents: 0,
+        skippedEvents: 0,
+        failedEvents: 0,
+      });
+      expect(
+        await db.getAllAsync<{ date_key: string; count: number }>(
+          'SELECT date_key, count FROM habit_completions WHERE habit_id = ?',
+          [targetHabitId],
+        ),
+      ).toEqual([]);
+    } finally {
+      dispatchSpy?.mockRestore();
+      await db.closeAsync();
+    }
+  });
+
+  it('Codex P2-B: reopening a todo while sibling rule 2 is pending/running does not block rule 2 on genuine re-completion', async () => {
+    const db = await freshDatabase();
+    let dispatchSpy: { mockRestore: () => void } | null = null;
+    try {
+      const { addTodo, completeTodo, setTodoCompletionState } =
+        await import('@/features/todos/todos.data');
+      const { addHabit } = await import('@/features/habits/habits.data');
+      const { getLinkedActionEvent } = await import('@/core/linked-actions/linkedActions.data');
+      const engineModule = await import('@/core/linked-actions/linkedActions.engine');
+      const { toDateKey } = await import('@/lib/time');
+
+      const todayKey = toDateKey();
+      const ruleCreatedAt = '2026-01-01T00:00:00.000Z';
+
+      const habitAId = await addHabit('Todo Reopen Habit A', 3, 'anytime');
+      const habitBId = await addHabit('Todo Reopen Habit B', 3, 'anytime');
+      await db.runAsync(
+        `UPDATE habits SET created_at = ?, rule_history = '[]', lifecycle_history = '[]'`,
+        [ruleCreatedAt],
+      );
+
+      const todoId = await addTodo({ title: 'Two-rule reopenable todo' });
+      await db.runAsync(
+        `INSERT INTO linked_action_rules
+           (id, status, direction_policy, source_feature, source_entity_type, source_entity_id, trigger_type,
+            target_feature, target_entity_type, target_entity_id, effect_type, effect_payload, created_at, updated_at, deleted_at)
+         VALUES ('lrule_p2b_1', 'active', 'one_way', 'todos', 'todo', ?, 'todo.completed',
+                 'habits', 'habit', ?, 'habit.increment', ?, ?, ?, NULL),
+                ('lrule_p2b_2', 'active', 'one_way', 'todos', 'todo', ?, 'todo.completed',
+                 'habits', 'habit', ?, 'habit.increment', ?, ?, ?, NULL)`,
+        [
+          todoId,
+          habitAId,
+          JSON.stringify({ amount: 1, dateStrategy: 'source_date' }),
+          ruleCreatedAt,
+          ruleCreatedAt,
+          todoId,
+          habitBId,
+          JSON.stringify({ amount: 1, dateStrategy: 'source_date' }),
+          '2026-01-01T00:00:01.000Z',
+          '2026-01-01T00:00:01.000Z',
+        ],
+      );
+
+      // Step 1: Complete todo, but reopen it while rule 2 is running (after rule 1 applied).
+      let firstEventId: string | null = null;
+      dispatchSpy = vi
+        .spyOn(engineModule.linkedActionsEngine, 'processSourceAction')
+        .mockImplementation(async (input, mode) => {
+          firstEventId = input.eventId ?? null;
+          const raceEngine = new engineModule.LinkedActionsEngine({
+            beforeEffect: async (_executionId, plan) => {
+              if (plan.rule.id === 'lrule_p2b_2') {
+                await setTodoCompletionState(todoId, 0);
+              }
+            },
+          });
+          return raceEngine.processSourceAction(input, mode);
+        });
+
+      await completeTodo(todoId);
+      dispatchSpy.mockRestore();
+      dispatchSpy = null;
+
+      expect(firstEventId).not.toBeNull();
+      // Rule 1 was reversed and rule 2 was marked skipped with source_reopened.
+      const firstExecutions = await db.getAllAsync<{
+        rule_id: string;
+        status: string;
+        error_message: string | null;
+      }>(
+        'SELECT rule_id, status, error_message FROM linked_action_executions WHERE source_event_id = ? ORDER BY rule_id ASC',
+        [firstEventId!],
+      );
+      expect(firstExecutions).toEqual([
+        { rule_id: 'lrule_p2b_1', status: 'reversed', error_message: null },
+        { rule_id: 'lrule_p2b_2', status: 'skipped', error_message: 'source_reopened' },
+      ]);
+      expect(
+        await db.getFirstAsync<{ count: number }>(
+          'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+          [habitAId, todayKey],
+        ),
+      ).toBeNull();
+      expect(
+        await db.getFirstAsync<{ count: number }>(
+          'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+          [habitBId, todayKey],
+        ),
+      ).toBeNull();
+
+      // Replaying the cancelled first event stays terminal (neither habit changes).
+      const cancelledEvent = (await getLinkedActionEvent(firstEventId!))!;
+      const replayCancelled =
+        await engineModule.linkedActionsEngine.processSourceAction(cancelledEvent);
+      expect(replayCancelled.effects[1]).toMatchObject({
+        ruleId: 'lrule_p2b_2',
+        status: 'skipped',
+        reason: 'source_reopened',
+      });
+      expect(
+        await db.getFirstAsync<{ count: number }>(
+          'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+          [habitBId, todayKey],
+        ),
+      ).toBeNull();
+
+      // Step 2: Genuinely re-complete the todo on the same day -> BOTH Habit A and Habit B must be credited to count 1!
+      await completeTodo(todoId);
+      expect(
+        (
+          await db.getFirstAsync<{ count: number }>(
+            'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+            [habitAId, todayKey],
+          )
+        )?.count,
+      ).toBe(1);
+      expect(
+        (
+          await db.getFirstAsync<{ count: number }>(
+            'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+            [habitBId, todayKey],
+          )
+        )?.count,
+      ).toBe(1);
     } finally {
       dispatchSpy?.mockRestore();
       await db.closeAsync();

@@ -8,6 +8,7 @@ import {
   getLinkedActionEvent,
   getLinkedActionExecutionByChainFingerprint,
   getLinkedActionExecutionByRuleAndSourceEvent,
+  isLinkedActionEventSourceLiveForDispatch,
   isSingleProducedRowEffectType,
   listAppliedExecutionsForSource,
   listMatchingLinkedActionRules,
@@ -65,6 +66,11 @@ export class LinkedActionCrashError extends Error {
 }
 
 const EXECUTION_STALE_AFTER_MS = 5 * 60 * 1000;
+
+function getEventCancelledReason(event: LinkedActionEventRecord): string | null {
+  const reason = event.payload?._cancelledReason;
+  return typeof reason === 'string' && reason.length > 0 ? reason : null;
+}
 
 function isSourceCancelledExecution(execution: LinkedActionExecutionRecord): boolean {
   return (
@@ -427,10 +433,32 @@ export class LinkedActionsEngine {
       };
     }
 
+    if (mode === 'apply' && !existingEvent) {
+      const sourceLive = await isLinkedActionEventSourceLiveForDispatch(normalizedEvent);
+      if (!sourceLive) {
+        const cancelledEffects: LinkedActionEffectResult[] = rules.map((rule) => {
+          if (!isSupportedLinkedActionRule(rule)) {
+            return buildUnsupportedRuleResult(rule);
+          }
+          const plan = buildPlan(normalizedEvent, rule);
+          return buildSourceCancelledResult(plan, null, 'source_cancelled');
+        });
+        return {
+          mode,
+          sourceEvent: normalizedEvent,
+          matchedRuleCount: rules.length,
+          effects: cancelledEffects,
+          notices: [],
+        };
+      }
+    }
+
     const sourceEvent =
       mode === 'apply'
         ? (existingEvent ?? (await createLinkedActionEvent(normalizedEvent)))
         : normalizedEvent;
+    const sourceEventCancelledReason =
+      mode === 'apply' ? getEventCancelledReason(sourceEvent) : null;
     const effects: LinkedActionEffectResult[] = [];
     const notices: AppNotice[] = [];
 
@@ -509,6 +537,16 @@ export class LinkedActionsEngine {
         if (recoverOrDedupe(priorExecution, 'source_event_already_executed')) {
           continue;
         }
+      }
+
+      if (sourceEventCancelledReason) {
+        effects.push(buildSourceCancelledResult(executionPlan, null, sourceEventCancelledReason));
+        continue;
+      }
+
+      if (!execution && !(await isLinkedActionEventSourceLiveForDispatch(sourceEvent))) {
+        effects.push(buildSourceCancelledResult(executionPlan, null, 'source_cancelled'));
+        continue;
       }
 
       if (!execution) {

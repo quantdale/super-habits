@@ -11,6 +11,7 @@ const dataMocks = vi.hoisted(() => ({
   claimLinkedActionExecution: vi.fn(),
   getAppliedHabitIncrementExecution: vi.fn(),
   getAppliedProducedRowExecution: vi.fn(),
+  isLinkedActionEventSourceLiveForDispatch: vi.fn(),
   // Mirrors the shipped predicate: produced-row guards never run for
   // target-state effects.
   isSingleProducedRowEffectType: (effectType: string) =>
@@ -64,6 +65,7 @@ describe('core/linked-actions/linkedActions.engine', () => {
     vi.clearAllMocks();
     dataMocks.getAppliedHabitIncrementExecution.mockResolvedValue(null);
     dataMocks.getAppliedProducedRowExecution.mockResolvedValue(null);
+    dataMocks.isLinkedActionEventSourceLiveForDispatch.mockResolvedValue(true);
     dataMocks.getLinkedActionEvent.mockResolvedValue(null);
     dataMocks.getLinkedActionExecutionByRuleAndSourceEvent.mockResolvedValue(null);
     dataMocks.getLinkedActionExecutionByChainFingerprint.mockResolvedValue(null);
