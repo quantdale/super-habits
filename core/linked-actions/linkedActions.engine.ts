@@ -566,6 +566,25 @@ export class LinkedActionsEngine {
         }
 
         const outcome = await executor(executionPlan);
+        if (outcome.applied === false) {
+          effects.push({
+            executionId: execution.id,
+            ruleId: executionPlan.rule.id,
+            status: 'skipped',
+            effectType: executionPlan.rule.target.effect.type,
+            effectFingerprint: executionPlan.effectFingerprint,
+            targetFeature: executionPlan.rule.target.feature,
+            targetEntityType: executionPlan.rule.target.entityType,
+            targetEntityId: executionPlan.rule.target.entityId,
+            producedEntityType: null,
+            producedEntityId: null,
+            reason: outcome.reason ?? 'source_cancelled',
+            errorMessage: null,
+            notice: null,
+            noticePreview: null,
+          });
+          continue;
+        }
         await Promise.resolve(
           this.options.afterEffectBeforeFinalize?.(execution.id, executionPlan),
         );

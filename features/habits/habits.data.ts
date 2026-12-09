@@ -1249,7 +1249,18 @@ export async function deleteHabit(habitId: string): Promise<void> {
       return { changed: true, value: undefined };
     },
   });
-  if (result.changed) requestHabitReminderReconciliation();
+  if (result.changed) {
+    requestHabitReminderReconciliation();
+    try {
+      await linkedActionsEngine.reconcileReversedSourceAction({
+        feature: 'habits',
+        entityType: 'habit',
+        entityId: habitId,
+      });
+    } catch (error) {
+      console.warn('[linked-actions] habit delete reversal failed', error);
+    }
+  }
 }
 
 export async function incrementHabitFromLinkedAction(input: {
@@ -1395,6 +1406,29 @@ export async function incrementHabitFromLinkedAction(input: {
         };
       }
 
+      if (input.executionId) {
+        const finalized = await markLinkedActionExecutionAppliedInTransaction(
+          transactionDb,
+          input.executionId,
+          {
+            appliedDelta: actualDelta,
+            creditedDateKey: input.dateKey,
+          },
+        );
+        if (!finalized) {
+          return {
+            changed: false,
+            value: {
+              status: 'skipped' as const,
+              applied: false as const,
+              reason: 'source_cancelled' as const,
+              targetLabel: habit.name,
+              executionFinalized: true,
+            },
+          };
+        }
+      }
+
       const updatedAt = nowIso();
       const updatedCompletion = await transactionDb.getFirstAsync<{ id: string; count: number }>(
         `INSERT INTO habit_completions (id, habit_id, date_key, count, created_at, updated_at)
@@ -1425,12 +1459,6 @@ export async function incrementHabitFromLinkedAction(input: {
         });
       }
 
-      if (input.executionId) {
-        await markLinkedActionExecutionAppliedInTransaction(transactionDb, input.executionId, {
-          appliedDelta: actualDelta,
-          creditedDateKey: input.dateKey,
-        });
-      }
       return {
         changed: true,
         value: {
@@ -1555,6 +1583,31 @@ export async function ensureHabitDailyTargetFromLinkedAction(input: {
         };
       }
 
+      const previousCount = existing?.count ?? 0;
+      const appliedDelta = Math.max(0, desiredCount - previousCount);
+      if (input.executionId) {
+        const finalized = await markLinkedActionExecutionAppliedInTransaction(
+          transactionDb,
+          input.executionId,
+          {
+            appliedDelta,
+            creditedDateKey: input.dateKey,
+          },
+        );
+        if (!finalized) {
+          return {
+            changed: false,
+            value: {
+              status: 'skipped' as const,
+              applied: false as const,
+              reason: 'source_cancelled' as const,
+              targetLabel: habit.name,
+              executionFinalized: true,
+            },
+          };
+        }
+      }
+
       const updatedAt = nowIso();
       const updatedCompletion = await transactionDb.getFirstAsync<{ id: string; count: number }>(
         `INSERT INTO habit_completions (id, habit_id, date_key, count, created_at, updated_at)
@@ -1573,14 +1626,6 @@ export async function ensureHabitDailyTargetFromLinkedAction(input: {
           id: updatedCompletion.id,
           updatedAt,
           operation: 'create',
-        });
-      }
-      const previousCount = existing?.count ?? 0;
-      const appliedDelta = Math.max(0, (updatedCompletion?.count ?? desiredCount) - previousCount);
-      if (input.executionId) {
-        await markLinkedActionExecutionAppliedInTransaction(transactionDb, input.executionId, {
-          appliedDelta,
-          creditedDateKey: input.dateKey,
         });
       }
       return {

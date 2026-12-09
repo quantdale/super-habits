@@ -687,4 +687,57 @@ describe('core/linked-actions/linkedActions.engine', () => {
     });
     expect(dataMocks.createLinkedActionEvent).not.toHaveBeenCalled();
   });
+
+  it('handles { applied: false } when execution was cancelled without overwriting skipped status or emitting a notice', async () => {
+    dataMocks.listMatchingLinkedActionRules.mockResolvedValue([
+      buildRule({
+        id: 'link_habit_inc',
+        target: {
+          feature: 'habits',
+          entityType: 'habit',
+          entityId: 'habit_2',
+          effect: {
+            kind: 'progress',
+            type: 'habit.increment',
+            amount: 1,
+            dateStrategy: 'source_date',
+          },
+        },
+        rawTargetFeature: 'habits',
+        rawTargetEntityType: 'habit',
+        rawEffectType: 'habit.increment',
+      }),
+    ]);
+
+    const onNotice = vi.fn();
+    const executor = vi.fn().mockResolvedValue({
+      status: 'skipped',
+      applied: false,
+      reason: 'source_cancelled',
+      executionFinalized: true,
+    });
+    const engine = new LinkedActionsEngine({
+      effectRegistry: { 'habit.increment': executor },
+      onNotice,
+    });
+
+    const result = await engine.processSourceAction({
+      feature: 'calories',
+      entityType: 'calorie_log',
+      entityId: 'breakfast',
+      triggerType: 'calorie.entry_logged',
+      sourceRecordId: 'cal_1',
+      sourceDateKey: '2026-04-14',
+    });
+
+    expect(executor).toHaveBeenCalledTimes(1);
+    expect(dataMocks.updateLinkedActionExecution).not.toHaveBeenCalled();
+    expect(onNotice).not.toHaveBeenCalled();
+    expect(result.notices).toEqual([]);
+    expect(result.effects[0]).toMatchObject({
+      status: 'skipped',
+      reason: 'source_cancelled',
+      notice: null,
+    });
+  });
 });
