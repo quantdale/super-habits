@@ -1670,10 +1670,12 @@ async function executeSingleItem(
           entityId: sourceEntityId,
           rules: [
             ...existingSupported.map((r) => ({
-              id: r.id,
+              existingRuleId: r.id,
               triggerType: r.source.triggerType,
               target: r.target,
               status: r.status,
+              directionPolicy: r.directionPolicy,
+              bidirectionalGroupId: r.bidirectionalGroupId,
             })),
             {
               triggerType,

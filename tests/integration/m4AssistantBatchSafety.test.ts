@@ -2227,4 +2227,115 @@ describe('M4 Phase 4A AI Assistant execution-safety invariants (real SQLite)', (
       await db.closeAsync();
     }
   });
+
+  it('22. preserves existing linked-action rule IDs when adding a new link and counts >20 pending tasks in get_today_summary', async () => {
+    const db = await freshDatabase();
+    try {
+      const { createExecutionToken, executeConfirmedBatch, resetAssistantExecutionLedgerForTest } =
+        await import('@/features/assistant/batchExecutor');
+      const { dispatchAllowlistedTool } = await import('@/features/assistant/toolRegistry');
+      const { addHabit } = await import('@/features/habits/habits.data');
+      const { addTodo } = await import('@/features/todos/todos.data');
+      const { listLinkedActionRulesForSourceEntity, replaceLinkedActionRulesForSourceEntity } =
+        await import('@/core/linked-actions/linkedActions.data');
+      resetAssistantExecutionLedgerForTest();
+
+      // A) Adding a linked action via assistant must preserve existing rule id/createdAt in place
+      const sourceTodoId = await addTodo({
+        title: 'Morning workout checklist',
+        notes: '',
+        dueDate: null,
+        priority: 'normal',
+      });
+      const habitA = await addHabit('Hydrate', 1, 'anytime');
+      const habitB = await addHabit('Stretch', 1, 'anytime');
+
+      await replaceLinkedActionRulesForSourceEntity({
+        feature: 'todos',
+        entityType: 'todo',
+        entityId: sourceTodoId,
+        rules: [
+          {
+            triggerType: 'todo.completed',
+            target: {
+              feature: 'habits',
+              entityType: 'habit',
+              entityId: habitA,
+              effect: {
+                kind: 'progress',
+                type: 'habit.increment',
+                amount: 1,
+                dateStrategy: 'source_date',
+              },
+            },
+            status: 'active',
+          },
+        ],
+      });
+      const beforeRules = await listLinkedActionRulesForSourceEntity({
+        feature: 'todos',
+        entityType: 'todo',
+        entityId: sourceTodoId,
+      });
+      expect(beforeRules).toHaveLength(1);
+      const originalRuleId = beforeRules[0].id;
+      const originalCreatedAt = beforeRules[0].createdAt;
+
+      const addLinkRes = await executeConfirmedBatch({
+        executionToken: createExecutionToken(),
+        items: [
+          {
+            itemId: 'preserve_link_id_1',
+            kind: 'create_linked_action',
+            title: 'Link to Stretch',
+            summary: 'Link to Stretch',
+            payload: {
+              sourceFeature: 'todos',
+              sourceEntityType: 'todo',
+              sourceEntityId: sourceTodoId,
+              triggerType: 'todo.completed',
+              targetFeature: 'habits',
+              targetEntityId: habitB,
+            },
+          },
+        ],
+      });
+      expect(addLinkRes.status).toBe('completed');
+
+      const afterRules = await listLinkedActionRulesForSourceEntity({
+        feature: 'todos',
+        entityType: 'todo',
+        entityId: sourceTodoId,
+      });
+      expect(afterRules).toHaveLength(2);
+      const preserved = afterRules.find((r) => r.id === originalRuleId);
+      expect(preserved).toBeDefined();
+      expect(preserved?.createdAt).toBe(originalCreatedAt);
+      const tombstoned = await db.getFirstAsync<{ cnt: number }>(
+        'SELECT COUNT(*) as cnt FROM linked_action_rules WHERE id = ? AND deleted_at IS NOT NULL',
+        [originalRuleId],
+      );
+      expect(tombstoned?.cnt).toBe(0);
+
+      // B) get_today_summary reports exact pending task count even when > 20 exist
+      for (let i = 0; i < 24; i += 1) {
+        await addTodo({
+          title: `Extra task ${i + 1}`,
+          notes: '',
+          dueDate: null,
+          priority: 'normal',
+        });
+      }
+      // 1 sourceTodoId + 24 extra = 25 pending tasks
+      const summary = await dispatchAllowlistedTool('get_today_summary', {}, {});
+      expect(summary.toolResponseText).toContain('"pendingTasks":25');
+      const card = summary.cards[0];
+      expect(card?.type).toBe('data_summary');
+      if (card?.type === 'data_summary') {
+        expect(card.metrics.find((m) => m.label === 'Pending tasks')?.valueText).toBe('25');
+      }
+    } finally {
+      await db.closeAsync();
+    }
+  });
 });

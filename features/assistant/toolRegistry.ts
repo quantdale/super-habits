@@ -11,7 +11,7 @@ import {
 } from '@/features/habits/habits.domain';
 import { listPomodoroSessionsForDateRange } from '@/features/pomodoro/pomodoro.data';
 import {
-  listPendingTodos,
+  countPendingTodos,
   listTodoLinkedActionRules,
   listTodos,
 } from '@/features/todos/todos.data';
@@ -886,9 +886,9 @@ export async function dispatchAllowlistedTool(
 
   switch (toolName) {
     case 'get_today_summary': {
-      const [pendingTodos, habits, focusSessions, workoutLogs, calSummary, calGoal] =
+      const [pendingTodoCount, habits, focusSessions, workoutLogs, calSummary, calGoal] =
         await Promise.all([
-          listPendingTodos({ limit: 20 }),
+          countPendingTodos(),
           listHabits(),
           listPomodoroSessionsForDateRange(today, today),
           listWorkoutLogsForRange(today, today),
@@ -917,7 +917,7 @@ export async function dispatchAllowlistedTool(
       const totalCaloriesToday = calSummary.reduce((sum, d) => sum + d.totalCalories, 0);
       const data = {
         date: today,
-        pendingTasks: pendingTodos.length,
+        pendingTasks: pendingTodoCount,
         habitsCompleted: completedHabits,
         habitsTotal: activeHabits.length,
         focusMinutes,
@@ -935,7 +935,7 @@ export async function dispatchAllowlistedTool(
             subtitle: today,
             section: 'overview',
             metrics: [
-              { label: 'Pending tasks', valueText: String(pendingTodos.length) },
+              { label: 'Pending tasks', valueText: String(pendingTodoCount) },
               {
                 label: 'Habits',
                 valueText: `${completedHabits}/${activeHabits.length}`,
