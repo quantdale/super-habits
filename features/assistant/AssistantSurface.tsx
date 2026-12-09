@@ -345,13 +345,13 @@ export function AssistantSurface({
           section: first?.section,
           undo: first?.undo,
         };
-        await appendConversationMessage({
+        const saved = await appendConversationMessage({
           conversationId,
           role: 'assistant',
           content: res.summary,
           cardsJson: JSON.stringify([successCard]),
         });
-        if (isMountedRef.current && activeConversationIdRef.current === conversationId) {
+        if (saved && isMountedRef.current && activeConversationIdRef.current === conversationId) {
           const refreshed = await getConversationMessages(conversationId);
           if (isMountedRef.current && activeConversationIdRef.current === conversationId) {
             setMessages(refreshed);
@@ -422,13 +422,13 @@ export function AssistantSurface({
             deepLinkLabel: 'Open Nutrition',
             undo: first?.undo,
           };
-          await appendConversationMessage({
+          const saved = await appendConversationMessage({
             conversationId,
             role: 'assistant',
             content: res.summary,
             cardsJson: JSON.stringify([successCard]),
           });
-          if (isMountedRef.current && activeConversationIdRef.current === conversationId) {
+          if (saved && isMountedRef.current && activeConversationIdRef.current === conversationId) {
             const refreshed = await getConversationMessages(conversationId);
             if (isMountedRef.current && activeConversationIdRef.current === conversationId) {
               setMessages(refreshed);

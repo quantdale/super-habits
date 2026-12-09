@@ -103,12 +103,29 @@ export async function runAssistantTurn(input: {
     };
   }
 
+  if (input.signal?.aborted) {
+    return {
+      ok: false,
+      error: { ok: false, kind: 'cancelled', message: 'Request cancelled.' },
+    };
+  }
+
   const historyBefore = await getConversationMessages(input.conversationId);
   const userMessage = await appendConversationMessage({
     conversationId: input.conversationId,
     role: 'user',
     content: cleanUserText,
   });
+  if (!userMessage) {
+    return {
+      ok: false,
+      error: {
+        ok: false,
+        kind: 'cancelled',
+        message: 'Conversation was deleted before the message could be saved.',
+      },
+    };
+  }
 
   const messages: OpenAiChatMessage[] = [
     { role: 'system', content: SYSTEM_PROMPT },
@@ -125,25 +142,31 @@ export async function runAssistantTurn(input: {
     noticeText: string,
   ): Promise<AiMessage | undefined> => {
     if (collectedCards.length === 0) return undefined;
-    return appendConversationMessage({
+    const saved = await appendConversationMessage({
       conversationId: input.conversationId,
       role: 'assistant',
       content: noticeText,
       cardsJson: JSON.stringify(collectedCards),
     });
+    return saved ?? undefined;
+  };
+
+  const buildCancelledResult = async (): Promise<AssistantTurnResult> => {
+    const assistantMessage = await persistPartialCardsOnAbortOrError(
+      'Request cancelled after earlier actions were prepared or applied. Review or undo them below.',
+    );
+    return {
+      ok: false,
+      userMessage,
+      ...(assistantMessage ? { assistantMessage } : {}),
+      ...(collectedCards.length > 0 ? { cards: collectedCards } : {}),
+      error: { ok: false, kind: 'cancelled', message: 'Request cancelled.' },
+    };
   };
 
   for (let turn = 0; turn < AI_MAX_TURNS; turn += 1) {
     if (input.signal?.aborted) {
-      const assistantMessage = await persistPartialCardsOnAbortOrError(
-        'Request cancelled after earlier actions were prepared or applied. Review or undo them below.',
-      );
-      return {
-        ok: false,
-        userMessage,
-        ...(assistantMessage ? { assistantMessage, cards: collectedCards } : {}),
-        error: { ok: false, kind: 'cancelled', message: 'Request cancelled.' },
-      };
+      return buildCancelledResult();
     }
 
     const completion = await requestChatCompletion({
@@ -166,7 +189,8 @@ export async function runAssistantTurn(input: {
       return {
         ok: false,
         userMessage,
-        ...(assistantMessage ? { assistantMessage, cards: collectedCards } : {}),
+        ...(assistantMessage ? { assistantMessage } : {}),
+        ...(collectedCards.length > 0 ? { cards: collectedCards } : {}),
         error: completion,
       };
     }
@@ -186,6 +210,9 @@ export async function runAssistantTurn(input: {
 
     const boundedCalls = completion.toolCalls.slice(0, AI_MAX_TOOL_CALLS);
     for (const call of boundedCalls) {
+      if (input.signal?.aborted) {
+        return buildCancelledResult();
+      }
       totalToolCalls += 1;
       let parsedArgs: Record<string, unknown> = {};
       try {
@@ -210,6 +237,10 @@ export async function runAssistantTurn(input: {
       });
     }
 
+    if (input.signal?.aborted) {
+      return buildCancelledResult();
+    }
+
     // If the last turn produced cards without a follow-up text, synthesize a clean caption.
     if (turn + 1 === AI_MAX_TURNS && !finalReply) {
       finalReply =
@@ -231,6 +262,18 @@ export async function runAssistantTurn(input: {
     content: contentToSave,
     cardsJson: collectedCards.length > 0 ? JSON.stringify(collectedCards) : null,
   });
+  if (!assistantMessage) {
+    return {
+      ok: false,
+      userMessage,
+      ...(collectedCards.length > 0 ? { cards: collectedCards } : {}),
+      error: {
+        ok: false,
+        kind: 'cancelled',
+        message: 'Conversation was deleted before the reply could be saved.',
+      },
+    };
+  }
 
   return {
     ok: true,

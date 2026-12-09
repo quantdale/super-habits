@@ -554,4 +554,222 @@ describe('M4 Assistant runtime, batch safety, prompt injection & optional conver
 
     await db.closeAsync();
   });
+
+  it('refuses orphan ai_messages when conversation is deleted before append or during a cancelled follow-up turn', async () => {
+    const db = await freshDatabase();
+    const { clearApiKey, upsertAiProfile } = await import('@/features/assistant/aiProfiles');
+    const { appendConversationMessage, createConversation, deleteConversation } =
+      await import('@/features/assistant/assistantHistory.data');
+    const { runAssistantTurn } = await import('@/features/assistant/assistantRuntime');
+    const { exportPortableBackup } = await import('@/core/portable/portableExport');
+
+    // 1. Direct data-layer guard: deleting conversation before appending returns null and inserts 0 rows
+    const deletedFirst = await createConversation('Deleted before append');
+    await deleteConversation(deletedFirst.id);
+    const orphanAttempt = await appendConversationMessage({
+      conversationId: deletedFirst.id,
+      role: 'assistant',
+      content: 'Should not persist as an orphan message',
+    });
+    expect(orphanAttempt).toBeNull();
+    expect(await db.getAllAsync('SELECT id FROM ai_conversations')).toHaveLength(0);
+    expect(await db.getAllAsync('SELECT id FROM ai_messages')).toHaveLength(0);
+
+    // 2. Delete + cancel while follow-up completion is pending after a tool action
+    const profRes = await upsertAiProfile({
+      name: 'Delete Cancel Mock',
+      baseUrl,
+      modelId: 'mock-gpt-4o-mini',
+      apiKey: 'sk-delete-cancel-test-123456',
+      allowLoopbackForTest: true,
+    });
+    expect(profRes.ok).toBe(true);
+    if (!profRes.ok) return;
+
+    const conv = await createConversation('Delete mid-turn');
+    let followUpEntered!: () => void;
+    const followUpStarted = new Promise<void>((resolve) => {
+      followUpEntered = resolve;
+    });
+
+    let callCount = 0;
+    const pendingFollowUpFetch: typeof fetch = async (_url, init) => {
+      callCount += 1;
+      if (callCount === 1) {
+        return new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content: null,
+                  tool_calls: [
+                    {
+                      id: 'call_delete_race_1',
+                      type: 'function',
+                      function: {
+                        name: 'create_todo',
+                        arguments: JSON.stringify({ title: 'Task before delete race' }),
+                      },
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      followUpEntered();
+      return new Promise<Response>((_resolve, reject) => {
+        const signal = init?.signal;
+        const rejectAbort = () => {
+          const err = new Error('Aborted');
+          err.name = 'AbortError';
+          reject(err);
+        };
+        if (signal?.aborted) {
+          rejectAbort();
+          return;
+        }
+        signal?.addEventListener('abort', rejectAbort, { once: true });
+      });
+    };
+
+    try {
+      const controller = new AbortController();
+      const turnPromise = runAssistantTurn({
+        conversationId: conv.id,
+        userText: 'Add a task then wait for follow-up',
+        profile: profRes.profile,
+        signal: controller.signal,
+        fetchImpl: pendingFollowUpFetch,
+        allowLoopbackForTest: true,
+      });
+
+      await followUpStarted;
+      await deleteConversation(conv.id);
+      controller.abort();
+
+      const result = await turnPromise;
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.error.kind).toBe('cancelled');
+        expect(result.assistantMessage).toBeUndefined();
+        expect(result.cards).toHaveLength(1);
+      }
+
+      expect(await db.getAllAsync('SELECT id FROM ai_conversations')).toHaveLength(0);
+      expect(await db.getAllAsync('SELECT id FROM ai_messages')).toHaveLength(0);
+
+      const exported = await exportPortableBackup({ includeAiConversations: true });
+      expect(exported.ok).toBe(true);
+    } finally {
+      clearApiKey(profRes.profile.id);
+      await db.closeAsync();
+    }
+  });
+
+  it('stops dispatching remaining tool calls immediately when aborted after the first tool call completes', async () => {
+    const db = await freshDatabase();
+    const { clearApiKey, upsertAiProfile } = await import('@/features/assistant/aiProfiles');
+    const { createConversation, getConversationMessages } =
+      await import('@/features/assistant/assistantHistory.data');
+    const toolRegistry = await import('@/features/assistant/toolRegistry');
+    const { runAssistantTurn } = await import('@/features/assistant/assistantRuntime');
+    const { listTodos } = await import('@/features/todos/todos.data');
+    const { subscribeSectionRefresh } = await import('@/core/notifications/sectionRefreshBus');
+
+    const profRes = await upsertAiProfile({
+      name: 'Multi-Tool Abort Mock',
+      baseUrl,
+      modelId: 'mock-gpt-4o-mini',
+      apiKey: 'sk-multi-tool-abort-test-123456',
+      allowLoopbackForTest: true,
+    });
+    expect(profRes.ok).toBe(true);
+    if (!profRes.ok) return;
+
+    const conv = await createConversation('Multi-tool cancel');
+    const controller = new AbortController();
+    const dispatchSpy = vi.spyOn(toolRegistry, 'dispatchAllowlistedTool');
+
+    let refreshCount = 0;
+    const unsubscribe = subscribeSectionRefresh(() => {
+      refreshCount += 1;
+      if (refreshCount === 1) {
+        controller.abort();
+      }
+    });
+
+    let fetchCount = 0;
+    const multiToolFetch: typeof fetch = async () => {
+      fetchCount += 1;
+      return new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: null,
+                tool_calls: [
+                  {
+                    id: 'call_multi_1',
+                    type: 'function',
+                    function: {
+                      name: 'create_todo',
+                      arguments: JSON.stringify({ title: 'First auto todo' }),
+                    },
+                  },
+                  {
+                    id: 'call_multi_2',
+                    type: 'function',
+                    function: {
+                      name: 'create_todo',
+                      arguments: JSON.stringify({ title: 'Second todo must not run' }),
+                    },
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    };
+
+    try {
+      const result = await runAssistantTurn({
+        conversationId: conv.id,
+        userText: 'Create two tasks',
+        profile: profRes.profile,
+        signal: controller.signal,
+        fetchImpl: multiToolFetch,
+        allowLoopbackForTest: true,
+      });
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.error.kind).toBe('cancelled');
+        expect(result.cards).toHaveLength(1);
+        expect(result.cards?.[0]?.type).toBe('success_undo');
+        expect(result.assistantMessage).toBeDefined();
+      }
+
+      expect(dispatchSpy).toHaveBeenCalledTimes(1);
+      const todos = await listTodos();
+      expect(todos).toHaveLength(1);
+      expect(todos[0]?.title).toBe('First auto todo');
+      expect(todos.some((t) => t.title === 'Second todo must not run')).toBe(false);
+      expect(fetchCount).toBe(1);
+
+      const persisted = await getConversationMessages(conv.id);
+      expect(persisted).toHaveLength(2);
+      expect(persisted[1]?.role).toBe('assistant');
+      expect(persisted[1]?.cards_json).toContain('First auto todo');
+    } finally {
+      dispatchSpy.mockRestore();
+      unsubscribe();
+      clearApiKey(profRes.profile.id);
+      await db.closeAsync();
+    }
+  });
 });

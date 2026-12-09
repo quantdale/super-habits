@@ -61,29 +61,35 @@ export async function appendConversationMessage(input: {
   role: 'user' | 'assistant' | 'system';
   content: string;
   cardsJson?: string | null;
-}): Promise<AiMessage> {
+}): Promise<AiMessage | null> {
   const db = await getDatabase();
   const id = createId('aimsg');
   const now = nowIso();
   const cardsJson = input.cardsJson ?? null;
-  await withSQLiteTransaction(db, async (tx) => {
+  return withSQLiteTransaction(db, async (tx) => {
+    // Verify and touch the parent conversation inside the same transaction
+    // before inserting into `ai_messages` (which has no SQL foreign key), so a
+    // concurrent delete + abort never leaves an orphan message row.
+    const updated = await tx.runAsync('UPDATE ai_conversations SET updated_at = ? WHERE id = ?', [
+      now,
+      input.conversationId,
+    ]);
+    if (!updated || updated.changes !== 1) {
+      return null;
+    }
     await tx.runAsync(
       'INSERT INTO ai_messages (id, conversation_id, role, content, cards_json, created_at) VALUES (?, ?, ?, ?, ?, ?)',
       [id, input.conversationId, input.role, input.content, cardsJson, now],
     );
-    await tx.runAsync('UPDATE ai_conversations SET updated_at = ? WHERE id = ?', [
-      now,
-      input.conversationId,
-    ]);
+    return {
+      id,
+      conversation_id: input.conversationId,
+      role: input.role,
+      content: input.content,
+      cards_json: cardsJson,
+      created_at: now,
+    };
   });
-  return {
-    id,
-    conversation_id: input.conversationId,
-    role: input.role,
-    content: input.content,
-    cards_json: cardsJson,
-    created_at: now,
-  };
 }
 
 export async function updateMessageCardsJson(
