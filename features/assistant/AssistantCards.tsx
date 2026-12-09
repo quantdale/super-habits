@@ -32,6 +32,7 @@ export type AssistantCardCallbacks = {
   onConfirmActionPreview: (
     card: ActionPreviewCard,
     updatedAction: ProposedActionItem,
+    isRetry?: boolean,
   ) => Promise<void>;
   onCancelActionPreview: (card: ActionPreviewCard) => void;
   onConfirmBatch: (card: BatchConfirmationCard, isRetry?: boolean) => Promise<void>;
@@ -358,6 +359,7 @@ function ActionPreviewCardView({
   onConfirmActionPreview: (
     card: ActionPreviewCard,
     updatedAction: ProposedActionItem,
+    isRetry?: boolean,
   ) => Promise<void>;
   onCancelActionPreview: (card: ActionPreviewCard) => void;
 }) {
@@ -376,6 +378,7 @@ function ActionPreviewCardView({
   const [busy, setBusy] = useState(false);
 
   const isPending = card.state === 'pending';
+  const isFailed = card.state === 'failed';
 
   return (
     <View
@@ -429,7 +432,7 @@ function ActionPreviewCardView({
                     payload: { ...card.action.payload, [editableTitleKey]: editedName },
                   }
                 : card.action;
-              void onConfirmActionPreview(card, nextAction).finally(() => setBusy(false));
+              void onConfirmActionPreview(card, nextAction, false).finally(() => setBusy(false));
             }}
           />
           <Button
@@ -437,6 +440,19 @@ function ActionPreviewCardView({
             variant="ghost"
             disabled={busy}
             onPress={() => onCancelActionPreview(card)}
+          />
+        </View>
+      ) : null}
+
+      {isFailed ? (
+        <View className="mt-3 flex-row gap-2">
+          <Button
+            label={busy ? 'Retrying...' : 'Retry failed action'}
+            disabled={busy}
+            onPress={() => {
+              setBusy(true);
+              void onConfirmActionPreview(card, card.action, true).finally(() => setBusy(false));
+            }}
           />
         </View>
       ) : null}

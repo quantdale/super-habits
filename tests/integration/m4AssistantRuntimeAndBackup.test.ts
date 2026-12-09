@@ -723,8 +723,8 @@ describe('M4 Assistant runtime, batch safety, prompt injection & optional conver
                     id: 'call_multi_2',
                     type: 'function',
                     function: {
-                      name: 'create_todo',
-                      arguments: JSON.stringify({ title: 'Second todo must not run' }),
+                      name: 'get_today_summary',
+                      arguments: JSON.stringify({}),
                     },
                   },
                 ],
@@ -758,7 +758,6 @@ describe('M4 Assistant runtime, batch safety, prompt injection & optional conver
       const todos = await listTodos();
       expect(todos).toHaveLength(1);
       expect(todos[0]?.title).toBe('First auto todo');
-      expect(todos.some((t) => t.title === 'Second todo must not run')).toBe(false);
       expect(fetchCount).toBe(1);
 
       const persisted = await getConversationMessages(conv.id);
@@ -771,5 +770,246 @@ describe('M4 Assistant runtime, batch safety, prompt injection & optional conver
       clearApiKey(profRes.profile.id);
       await db.closeAsync();
     }
+  });
+
+  it('propose_modify_workout_sets preview card displays resolved exercise name and proposed prescription values', async () => {
+    const db = await freshDatabase();
+    const { addExercise, addRoutine, addSet, listRoutines } =
+      await import('@/features/workout/workout.data');
+    const { dispatchAllowlistedTool } = await import('@/features/assistant/toolRegistry');
+
+    await addRoutine('Upper Strength', '');
+    const routineId = (await listRoutines())[0].id;
+    const exerciseId = await addExercise({
+      routineId,
+      name: 'Incline Dumbbell Press',
+      sortOrder: 0,
+    });
+    await addSet({ exerciseId, activeSeconds: 45, restSeconds: 60 });
+    await addSet({ exerciseId, activeSeconds: 45, restSeconds: 60 });
+    await addSet({ exerciseId, activeSeconds: 45, restSeconds: 60 });
+
+    const dispatched = await dispatchAllowlistedTool(
+      'propose_modify_workout_sets',
+      { exerciseId, reps: 10, load: 24, restSeconds: 90 },
+      {},
+    );
+    expect(dispatched.cards).toHaveLength(1);
+    const card = dispatched.cards[0];
+    expect(card?.type).toBe('action_preview');
+    if (card?.type === 'action_preview') {
+      expect(card.title).toContain('Incline Dumbbell Press');
+      expect(card.action.summary).toContain('Incline Dumbbell Press');
+      expect(card.action.summary).toContain('3 sets');
+      expect(card.action.summary).toContain('10 reps');
+      expect(card.action.summary).toContain('load 24');
+      expect(card.action.summary).toContain('rest 90s');
+    }
+
+    // Unknown exercise ID falls back gracefully while still showing exact prescription values
+    const unknownRes = await dispatchAllowlistedTool(
+      'propose_modify_workout_sets',
+      { exerciseId: 'ex_missing_99', reps: 12, load: 40 },
+      {},
+    );
+    const unknownCard = unknownRes.cards[0];
+    expect(unknownCard?.type).toBe('action_preview');
+    if (unknownCard?.type === 'action_preview') {
+      expect(unknownCard.action.summary).toContain('ex_missing_99');
+      expect(unknownCard.action.summary).toContain('12 reps');
+      expect(unknownCard.action.summary).toContain('load 40');
+    }
+
+    await db.closeAsync();
+  });
+
+  it('routes multiple mutation tool calls in a single completion (native & structured fallback) to one batch_confirmation card without mutating DB', async () => {
+    const db = await freshDatabase();
+    const { clearApiKey, upsertAiProfile } = await import('@/features/assistant/aiProfiles');
+    const { createConversation } = await import('@/features/assistant/assistantHistory.data');
+    const { runAssistantTurn } = await import('@/features/assistant/assistantRuntime');
+    const { executeConfirmedBatch } = await import('@/features/assistant/batchExecutor');
+    const { listTodos } = await import('@/features/todos/todos.data');
+    const { addHabit, getHabitCountByDate } = await import('@/features/habits/habits.data');
+    const { toDateKey } = await import('@/lib/time');
+
+    const habitId = await addHabit('Read 20 pages', 1, 'evening');
+    const today = toDateKey();
+
+    // A) Native tool calling returning 2 create_todo calls + 1 read-only search_todos call
+    const nativeProfRes = await upsertAiProfile({
+      name: 'Native Multi-Mutation Mock',
+      baseUrl,
+      modelId: 'mock-gpt-4o-mini',
+      apiKey: 'sk-native-multi-mutation-123456',
+      supportsTools: true,
+      allowLoopbackForTest: true,
+    });
+    expect(nativeProfRes.ok).toBe(true);
+    if (!nativeProfRes.ok) return;
+
+    const convNative = await createConversation('Native multi-mutation');
+    let nativeFetchCount = 0;
+    const nativeMultiFetch: typeof fetch = async () => {
+      nativeFetchCount += 1;
+      if (nativeFetchCount === 1) {
+        return new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content: null,
+                  tool_calls: [
+                    {
+                      id: 'call_search_ro',
+                      type: 'function',
+                      function: { name: 'search_todos', arguments: '{}' },
+                    },
+                    {
+                      id: 'call_todo_a',
+                      type: 'function',
+                      function: {
+                        name: 'create_todo',
+                        arguments: JSON.stringify({ title: 'Batch Task A' }),
+                      },
+                    },
+                    {
+                      id: 'call_todo_b',
+                      type: 'function',
+                      function: {
+                        name: 'create_todo',
+                        arguments: JSON.stringify({ title: 'Batch Task B' }),
+                      },
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          choices: [{ message: { content: 'Confirm both tasks below.' } }],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    };
+
+    const nativeTurn = await runAssistantTurn({
+      conversationId: convNative.id,
+      userText: 'Add Batch Task A and Batch Task B',
+      profile: nativeProfRes.profile,
+      fetchImpl: nativeMultiFetch,
+      allowLoopbackForTest: true,
+    });
+    expect(nativeTurn.ok).toBe(true);
+    if (!nativeTurn.ok) return;
+
+    // ZERO DB mutations before confirmation
+    expect(await listTodos()).toHaveLength(0);
+    const nativeBatchCard = nativeTurn.cards.find((c) => c.type === 'batch_confirmation');
+    expect(nativeBatchCard).toBeDefined();
+    expect(nativeTurn.cards.some((c) => c.type === 'success_undo')).toBe(false);
+    if (nativeBatchCard?.type === 'batch_confirmation') {
+      expect(nativeBatchCard.items).toHaveLength(2);
+      const confirmed = await executeConfirmedBatch({
+        executionToken: nativeBatchCard.executionToken,
+        items: nativeBatchCard.items,
+      });
+      expect(confirmed.status).toBe('completed');
+    }
+    expect((await listTodos()).map((t) => t.title).sort()).toEqual([
+      'Batch Task A',
+      'Batch Task B',
+    ]);
+
+    // B) Structured-fallback response returning create_todo + log_habit_progress
+    const fallbackProfRes = await upsertAiProfile({
+      name: 'Fallback Multi-Mutation Mock',
+      baseUrl,
+      modelId: 'mock-no-tools',
+      apiKey: 'sk-fallback-multi-mutation-123456',
+      supportsTools: false,
+      allowLoopbackForTest: true,
+    });
+    expect(fallbackProfRes.ok).toBe(true);
+    if (!fallbackProfRes.ok) return;
+
+    const convFallback = await createConversation('Fallback multi-mutation');
+    let fallbackFetchCount = 0;
+    const fallbackMultiFetch: typeof fetch = async () => {
+      fallbackFetchCount += 1;
+      if (fallbackFetchCount === 1) {
+        return new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    reply: 'Preparing both updates.',
+                    tool_calls: [
+                      {
+                        name: 'create_todo',
+                        arguments: { title: 'Fallback Batch Task' },
+                      },
+                      {
+                        name: 'log_habit_progress',
+                        arguments: { habitId, delta: 1 },
+                      },
+                    ],
+                  }),
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          choices: [{ message: { content: 'Confirm your 2 actions below.' } }],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    };
+
+    const fallbackTurn = await runAssistantTurn({
+      conversationId: convFallback.id,
+      userText: 'Add Fallback Batch Task and log Read 20 pages',
+      profile: fallbackProfRes.profile,
+      fetchImpl: fallbackMultiFetch,
+      allowLoopbackForTest: true,
+    });
+    expect(fallbackTurn.ok).toBe(true);
+    if (!fallbackTurn.ok) return;
+    expect(fallbackTurn.usedStructuredFallback).toBe(true);
+
+    // ZERO DB mutations before confirmation
+    expect((await listTodos()).some((t) => t.title === 'Fallback Batch Task')).toBe(false);
+    expect(await getHabitCountByDate(habitId, today)).toBe(0);
+
+    const fallbackBatchCard = fallbackTurn.cards.find((c) => c.type === 'batch_confirmation');
+    expect(fallbackBatchCard).toBeDefined();
+    if (fallbackBatchCard?.type === 'batch_confirmation') {
+      expect(fallbackBatchCard.items).toHaveLength(2);
+      expect(fallbackBatchCard.items.map((i) => i.kind)).toEqual([
+        'create_todo',
+        'log_habit_progress',
+      ]);
+      const confirmed = await executeConfirmedBatch({
+        executionToken: fallbackBatchCard.executionToken,
+        items: fallbackBatchCard.items,
+      });
+      expect(confirmed.status).toBe('completed');
+    }
+
+    expect((await listTodos()).some((t) => t.title === 'Fallback Batch Task')).toBe(true);
+    expect(await getHabitCountByDate(habitId, today)).toBe(1);
+
+    clearApiKey(nativeProfRes.profile.id);
+    clearApiKey(fallbackProfRes.profile.id);
+    await db.closeAsync();
   });
 });

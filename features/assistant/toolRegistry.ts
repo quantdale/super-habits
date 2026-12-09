@@ -6,6 +6,7 @@ import {
 } from '@/features/habits/habits.data';
 import { listPomodoroSessionsForDateRange } from '@/features/pomodoro/pomodoro.data';
 import { listPendingTodos, listTodos } from '@/features/todos/todos.data';
+import { getBuiltInExercise } from '@/features/workout/exerciseCatalog';
 import {
   listExercises,
   listRoutines,
@@ -14,13 +15,19 @@ import {
 import { createId } from '@/lib/id';
 import { dateKeyToLocalDate, toDateKey } from '@/lib/time';
 import type { OpenAiToolDefinition } from './aiTransport';
+import { readRoutineExerciseSnapshot } from './assistant.data';
 import {
   computeTargetStateHash,
   createExecutionToken,
   executeConfirmedBatch,
   type BatchExecutionContext,
 } from './batchExecutor';
-import type { AssistantCard, ProposedActionItem, ProposedMutationKind } from './cardSchemas';
+import {
+  recomputeNutritionTotals,
+  type AssistantCard,
+  type ProposedActionItem,
+  type ProposedMutationKind,
+} from './cardSchemas';
 
 function addDaysToDateKey(dateKey: string, deltaDays: number): string {
   const date = dateKeyToLocalDate(dateKey);
@@ -382,6 +389,26 @@ export const ASSISTANT_TOOL_DEFINITIONS: OpenAiToolDefinition[] = [
 
 const ALLOWLISTED_TOOL_NAMES = new Set(ASSISTANT_TOOL_DEFINITIONS.map((t) => t.function.name));
 
+const MUTATION_TOOL_NAMES = new Set<string>([
+  'create_todo',
+  'complete_todo',
+  'edit_or_reschedule_todo',
+  'create_habit',
+  'log_habit_progress',
+  'edit_habit_schedule',
+  'propose_workout_routine',
+  'propose_add_workout_exercises',
+  'propose_modify_workout_sets',
+  'propose_start_focus_session',
+  'propose_nutrition_entry',
+  'propose_linked_action',
+  'propose_action_batch',
+]);
+
+export function isMutationToolName(toolName: string): boolean {
+  return MUTATION_TOOL_NAMES.has(toolName);
+}
+
 const ALLOWED_BATCH_KINDS = new Set<ProposedMutationKind>([
   'create_todo',
   'complete_todo',
@@ -400,6 +427,412 @@ const ALLOWED_BATCH_KINDS = new Set<ProposedMutationKind>([
 
 function asStr(value: unknown, fallback = ''): string {
   return typeof value === 'string' ? value : fallback;
+}
+
+async function buildModifyWorkoutSetsProposedItem(
+  rawArgs: Record<string, unknown>,
+): Promise<ProposedActionItem> {
+  const exerciseId = asStr(rawArgs.exerciseId).trim();
+  const snap = exerciseId ? await readRoutineExerciseSnapshot(exerciseId) : null;
+  const resolvedName =
+    snap && !snap.exercise.deleted_at && snap.exercise.name.trim()
+      ? snap.exercise.name.trim()
+      : (getBuiltInExercise(exerciseId)?.name ?? (exerciseId || 'exercise'));
+  const setCount = snap && !snap.exercise.deleted_at ? snap.sets.length : null;
+
+  const changes: string[] = [];
+  if (typeof rawArgs.reps === 'number' && Number.isFinite(rawArgs.reps) && rawArgs.reps >= 1) {
+    changes.push(`${Math.round(rawArgs.reps)} reps`);
+  }
+  if (typeof rawArgs.load === 'number' && Number.isFinite(rawArgs.load) && rawArgs.load >= 0) {
+    changes.push(`load ${rawArgs.load}`);
+  }
+  if (
+    typeof rawArgs.restSeconds === 'number' &&
+    Number.isFinite(rawArgs.restSeconds) &&
+    rawArgs.restSeconds >= 0
+  ) {
+    changes.push(`rest ${Math.round(rawArgs.restSeconds)}s`);
+  }
+
+  const setLabel =
+    setCount !== null && setCount > 0 ? ` (${setCount} ${setCount === 1 ? 'set' : 'sets'})` : '';
+  const changeSummary =
+    changes.length > 0 ? changes.join(' · ') : 'No prescription changes specified';
+
+  const item: ProposedActionItem = {
+    itemId: createId('aibatch'),
+    kind: 'modify_workout_sets',
+    title: `Update ${resolvedName} sets`,
+    summary: `${resolvedName}${setLabel}: ${changeSummary}`,
+    payload: { ...rawArgs },
+    status: 'pending',
+  };
+  item.expectedStateHash = await computeTargetStateHash(item);
+  return item;
+}
+
+export type ProposedMutationBuildResult =
+  | { kind: 'items'; items: ProposedActionItem[] }
+  | { kind: 'passthrough'; toolResponseText: string; cards: AssistantCard[] };
+
+/**
+ * Converts any allowlisted mutation tool call into validated `ProposedActionItem`s
+ * WITHOUT mutating the database. Used by `assistantRuntime.ts` whenever a completion
+ * proposes multiple mutations so they are grouped into a single app-owned
+ * `batch_confirmation` card instead of auto-executing individually.
+ */
+export async function buildProposedActionItemsForToolCall(
+  toolName: string,
+  rawArgs: Record<string, unknown>,
+): Promise<ProposedMutationBuildResult> {
+  const today = toDateKey();
+
+  switch (toolName) {
+    case 'create_todo': {
+      const title = typeof rawArgs.title === 'string' ? rawArgs.title.trim() : '';
+      if (!title) {
+        return {
+          kind: 'passthrough',
+          toolResponseText: JSON.stringify({ error: 'Task title is required.' }),
+          cards: [
+            {
+              type: 'clarification',
+              id: createId('aibatch'),
+              prompt: 'What would you like the task to be called?',
+              quickReplies: ['Review notes', 'Buy groceries', 'Call dentist'],
+              allowFreeText: true,
+            },
+          ],
+        };
+      }
+      return {
+        kind: 'items',
+        items: [
+          {
+            itemId: createId('aibatch'),
+            kind: 'create_todo',
+            title: `Create task: ${title}`,
+            summary: title,
+            payload: {
+              title,
+              dueDate: typeof rawArgs.dueDate === 'string' ? rawArgs.dueDate : null,
+              priority: rawArgs.priority ?? 'normal',
+              notes: typeof rawArgs.notes === 'string' ? rawArgs.notes : '',
+            },
+            status: 'pending',
+          },
+        ],
+      };
+    }
+
+    case 'complete_todo': {
+      const allPending = (await listTodos()).filter((t) => !t.deleted_at && !t.completed);
+      const exactId = typeof rawArgs.todoId === 'string' ? rawArgs.todoId.trim() : '';
+      const q = typeof rawArgs.query === 'string' ? rawArgs.query.trim().toLowerCase() : '';
+      const matches = exactId
+        ? allPending.filter((t) => t.id === exactId)
+        : allPending.filter((t) => q && t.title.toLowerCase().includes(q));
+
+      if (matches.length === 0) {
+        return {
+          kind: 'passthrough',
+          toolResponseText: JSON.stringify({ error: 'No matching pending task found.' }),
+          cards: [],
+        };
+      }
+      if (matches.length > 1) {
+        return {
+          kind: 'passthrough',
+          toolResponseText: wrapUntrustedRecordData({
+            ambiguous: true,
+            matches: matches.slice(0, 5).map((m) => ({ id: m.id, title: m.title })),
+          }),
+          cards: [
+            {
+              type: 'choice',
+              id: createId('aibatch'),
+              title: 'Which task did you mean?',
+              multiSelect: false,
+              options: matches.slice(0, 5).map((m) => ({
+                id: m.id,
+                label: m.title,
+                description: m.due_date ? `Due ${m.due_date}` : 'No due date',
+                value: `Complete task "${m.title}" (id: ${m.id})`,
+              })),
+            },
+          ],
+        };
+      }
+      const target = matches[0];
+      const item: ProposedActionItem = {
+        itemId: createId('aibatch'),
+        kind: 'complete_todo',
+        title: `Complete "${target.title}"`,
+        summary: target.title,
+        payload: { todoId: target.id, title: target.title },
+        status: 'pending',
+      };
+      item.expectedStateHash = await computeTargetStateHash(item);
+      return { kind: 'items', items: [item] };
+    }
+
+    case 'edit_or_reschedule_todo': {
+      const todoId = asStr(rawArgs.todoId).trim();
+      const kind: ProposedMutationKind =
+        rawArgs.dueDate !== undefined && !rawArgs.title ? 'reschedule_todo' : 'edit_todo';
+      const item: ProposedActionItem = {
+        itemId: createId('aibatch'),
+        kind,
+        title: kind === 'reschedule_todo' ? 'Reschedule task' : 'Edit task',
+        summary: `Update task ${todoId}${typeof rawArgs.dueDate === 'string' && rawArgs.dueDate ? ` -> due ${rawArgs.dueDate}` : ''}`,
+        payload: {
+          todoId,
+          ...(rawArgs.title !== undefined ? { title: rawArgs.title } : {}),
+          ...(rawArgs.dueDate !== undefined ? { dueDate: rawArgs.dueDate } : {}),
+          ...(rawArgs.priority !== undefined ? { priority: rawArgs.priority } : {}),
+        },
+        status: 'pending',
+      };
+      item.expectedStateHash = await computeTargetStateHash(item);
+      return { kind: 'items', items: [item] };
+    }
+
+    case 'create_habit': {
+      const name = asStr(rawArgs.name).trim();
+      const targetPerDay = typeof rawArgs.targetPerDay === 'number' ? rawArgs.targetPerDay : 1;
+      const unit = typeof rawArgs.unit === 'string' ? rawArgs.unit.trim() : null;
+      return {
+        kind: 'items',
+        items: [
+          {
+            itemId: createId('aibatch'),
+            kind: 'create_habit',
+            title: `Create habit "${name}"`,
+            summary: `${name} (${targetPerDay}${unit ? ` ${unit}` : ''}/day)`,
+            payload: {
+              name,
+              targetPerDay,
+              unit,
+              category: rawArgs.category ?? 'anytime',
+            },
+            status: 'pending',
+          },
+        ],
+      };
+    }
+
+    case 'log_habit_progress': {
+      const habits = (await listHabits()).filter((h) => !h.deleted_at);
+      const exactId = typeof rawArgs.habitId === 'string' ? rawArgs.habitId.trim() : '';
+      const q = typeof rawArgs.query === 'string' ? rawArgs.query.trim().toLowerCase() : '';
+      const matches = exactId
+        ? habits.filter((h) => h.id === exactId)
+        : habits.filter((h) => q && h.name.toLowerCase().includes(q));
+      if (matches.length === 0) {
+        return {
+          kind: 'passthrough',
+          toolResponseText: JSON.stringify({ error: 'No matching habit found.' }),
+          cards: [],
+        };
+      }
+      if (matches.length > 1) {
+        return {
+          kind: 'passthrough',
+          toolResponseText: wrapUntrustedRecordData({
+            ambiguous: true,
+            matches: matches.slice(0, 5).map((m) => ({ id: m.id, name: m.name })),
+          }),
+          cards: [
+            {
+              type: 'choice',
+              id: createId('aibatch'),
+              title: 'Which habit did you want to log?',
+              multiSelect: false,
+              options: matches.slice(0, 5).map((m) => ({
+                id: m.id,
+                label: m.name,
+                value: `Log progress for habit "${m.name}" (id: ${m.id})`,
+              })),
+            },
+          ],
+        };
+      }
+      const target = matches[0];
+      const delta =
+        typeof rawArgs.delta === 'number' && rawArgs.delta >= 1 ? Math.round(rawArgs.delta) : 1;
+      const item: ProposedActionItem = {
+        itemId: createId('aibatch'),
+        kind: 'log_habit_progress',
+        title: `Log +${delta} for "${target.name}"`,
+        summary: `Add +${delta} to ${target.name} today`,
+        payload: { habitId: target.id, habitName: target.name, delta, dateKey: today },
+        status: 'pending',
+      };
+      item.expectedStateHash = await computeTargetStateHash(item);
+      return { kind: 'items', items: [item] };
+    }
+
+    case 'edit_habit_schedule': {
+      const item: ProposedActionItem = {
+        itemId: createId('aibatch'),
+        kind: 'edit_habit_schedule',
+        title: 'Edit habit schedule',
+        summary: `Update schedule for habit ${asStr(rawArgs.habitId)}`,
+        payload: { ...rawArgs },
+        status: 'pending',
+      };
+      item.expectedStateHash = await computeTargetStateHash(item);
+      return { kind: 'items', items: [item] };
+    }
+
+    case 'propose_workout_routine': {
+      const name = asStr(rawArgs.name).trim();
+      const exercises = Array.isArray(rawArgs.exercises) ? rawArgs.exercises : [];
+      return {
+        kind: 'items',
+        items: [
+          {
+            itemId: createId('aibatch'),
+            kind: 'create_workout_routine',
+            title: `Create routine "${name}"`,
+            summary: `${name} (${exercises.length} exercises)`,
+            payload: { ...rawArgs },
+            status: 'pending',
+          },
+        ],
+      };
+    }
+
+    case 'propose_add_workout_exercises': {
+      const item: ProposedActionItem = {
+        itemId: createId('aibatch'),
+        kind: 'add_workout_exercises',
+        title: 'Add exercises to routine',
+        summary: `Add ${Array.isArray(rawArgs.exercises) ? rawArgs.exercises.length : 0} exercises`,
+        payload: { ...rawArgs },
+        status: 'pending',
+      };
+      item.expectedStateHash = await computeTargetStateHash(item);
+      return { kind: 'items', items: [item] };
+    }
+
+    case 'propose_modify_workout_sets': {
+      const item = await buildModifyWorkoutSetsProposedItem(rawArgs);
+      return { kind: 'items', items: [item] };
+    }
+
+    case 'propose_start_focus_session': {
+      const durationMinutes =
+        typeof rawArgs.durationMinutes === 'number' ? Math.round(rawArgs.durationMinutes) : 25;
+      return {
+        kind: 'items',
+        items: [
+          {
+            itemId: createId('aibatch'),
+            kind: 'start_focus_session',
+            title: `Start ${durationMinutes}-minute focus session`,
+            summary: `Starts a ${durationMinutes} min Pomodoro focus timer`,
+            payload: { durationMinutes },
+            status: 'pending',
+          },
+        ],
+      };
+    }
+
+    case 'propose_nutrition_entry': {
+      const foodName = asStr(rawArgs.foodName, 'Meal').trim();
+      const quantity =
+        typeof rawArgs.quantity === 'number' && rawArgs.quantity > 0 ? rawArgs.quantity : 1;
+      const unit =
+        typeof rawArgs.unit === 'string' && rawArgs.unit.trim() ? rawArgs.unit.trim() : 'serving';
+      const mealType =
+        rawArgs.mealType === 'breakfast' ||
+        rawArgs.mealType === 'lunch' ||
+        rawArgs.mealType === 'dinner' ||
+        rawArgs.mealType === 'snack'
+          ? rawArgs.mealType
+          : 'snack';
+      const perUnit = {
+        calories: typeof rawArgs.caloriesPerUnit === 'number' ? rawArgs.caloriesPerUnit : 0,
+        protein: typeof rawArgs.proteinPerUnit === 'number' ? rawArgs.proteinPerUnit : 0,
+        carbs: typeof rawArgs.carbsPerUnit === 'number' ? rawArgs.carbsPerUnit : 0,
+        fats: typeof rawArgs.fatsPerUnit === 'number' ? rawArgs.fatsPerUnit : 0,
+        fiber: typeof rawArgs.fiberPerUnit === 'number' ? rawArgs.fiberPerUnit : 0,
+      };
+      const totals = recomputeNutritionTotals(perUnit, quantity);
+      return {
+        kind: 'items',
+        items: [
+          {
+            itemId: createId('aibatch'),
+            kind: 'log_nutrition_entry',
+            title: `Log ${foodName}`,
+            summary: `${quantity} ${unit} · ${totals.calories} kcal (Estimate)`,
+            isEstimate: true,
+            payload: {
+              foodName: `${foodName} (${quantity} ${unit})`,
+              mealType,
+              ...totals,
+            },
+            status: 'pending',
+          },
+        ],
+      };
+    }
+
+    case 'propose_linked_action': {
+      const item: ProposedActionItem = {
+        itemId: createId('aibatch'),
+        kind: 'create_linked_action',
+        title: 'Create cross-module link',
+        summary: asStr(rawArgs.plainSummary, 'Link two modules together'),
+        payload: { ...rawArgs },
+        status: 'pending',
+      };
+      item.expectedStateHash = await computeTargetStateHash(item);
+      return { kind: 'items', items: [item] };
+    }
+
+    case 'propose_action_batch': {
+      const rawActions = Array.isArray(rawArgs.actions)
+        ? (rawArgs.actions as Record<string, unknown>[])
+        : [];
+      const items: ProposedActionItem[] = [];
+      for (const act of rawActions.slice(0, 8)) {
+        const kind = asStr(act.kind) as ProposedMutationKind;
+        if (!ALLOWED_BATCH_KINDS.has(kind)) continue;
+        const proposed: ProposedActionItem = {
+          itemId: createId('aibatch'),
+          kind,
+          title: asStr(act.title, kind),
+          summary: asStr(act.summary),
+          payload:
+            act.payload && typeof act.payload === 'object' && !Array.isArray(act.payload)
+              ? (act.payload as Record<string, unknown>)
+              : {},
+          status: 'pending',
+        };
+        proposed.expectedStateHash = await computeTargetStateHash(proposed);
+        items.push(proposed);
+      }
+      if (items.length === 0) {
+        return {
+          kind: 'passthrough',
+          toolResponseText: JSON.stringify({ error: 'No valid allowlisted actions in batch.' }),
+          cards: [],
+        };
+      }
+      return { kind: 'items', items };
+    }
+
+    default:
+      return {
+        kind: 'passthrough',
+        toolResponseText: JSON.stringify({ error: 'Unknown mutation tool.' }),
+        cards: [],
+      };
+  }
 }
 
 export function wrapUntrustedRecordData(data: unknown): string {
@@ -964,14 +1397,7 @@ export async function dispatchAllowlistedTool(
     }
 
     case 'propose_modify_workout_sets': {
-      const item: ProposedActionItem = {
-        itemId: createId('aibatch'),
-        kind: 'modify_workout_sets',
-        title: 'Update exercise sets',
-        summary: `Update set targets for exercise ${asStr(rawArgs.exerciseId)}`,
-        payload: { ...rawArgs },
-      };
-      item.expectedStateHash = await computeTargetStateHash(item);
+      const item = await buildModifyWorkoutSetsProposedItem(rawArgs);
       const token = createExecutionToken();
       return {
         toolResponseText: JSON.stringify({ requiresConfirmation: true, executionToken: token }),
@@ -981,6 +1407,7 @@ export async function dispatchAllowlistedTool(
             id: createId('aibatch'),
             executionToken: token,
             title: item.title,
+            subtitle: 'Review the proposed prescription changes before confirming.',
             action: item,
             state: 'pending',
           },

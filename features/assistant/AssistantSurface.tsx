@@ -326,10 +326,15 @@ export function AssistantSurface({
     onSendQuickReply: (text: string) => {
       void sendText(text);
     },
-    onConfirmActionPreview: async (card: ActionPreviewCard, updatedAction: ProposedActionItem) => {
+    onConfirmActionPreview: async (
+      card: ActionPreviewCard,
+      updatedAction: ProposedActionItem,
+      isRetry = card.state === 'failed',
+    ) => {
       const res = await executeConfirmedBatch({
         executionToken: card.executionToken,
         items: [updatedAction],
+        isRetryOfPartialFailure: isRetry,
         context: executionContext,
       });
       await updateCardInMessage(messageId, card.id, (c) =>

@@ -1,7 +1,7 @@
 import type * as SQLite from 'expo-sqlite';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { freshDatabase } from './helpers/db';
-import type { ProposedActionItem } from '@/features/assistant/cardSchemas';
+import type { ActionPreviewCard, ProposedActionItem } from '@/features/assistant/cardSchemas';
 
 const asyncStorageMock = vi.hoisted(() => {
   const state = new Map<string, string>();
@@ -1832,6 +1832,103 @@ describe('M4 Phase 4A AI Assistant execution-safety invariants (real SQLite)', (
         isRetryOfPartialFailure: true,
       });
       expect(staleRetryE.status).toBe('stale');
+    } finally {
+      vi.restoreAllMocks();
+      await db.closeAsync();
+    }
+  });
+
+  it('14. failed single-action preview card retries with original executionToken and resumes checkpointed sub-writes without duplicating entities', async () => {
+    const db = await freshDatabase();
+    const { createExecutionToken, executeConfirmedBatch, resetAssistantExecutionLedgerForTest } =
+      await import('@/features/assistant/batchExecutor');
+    const { applyActionPreviewExecutionResult } = await import('@/features/assistant/cardSchemas');
+    const workoutData = await import('@/features/workout/workout.data');
+    resetAssistantExecutionLedgerForTest();
+
+    const token = createExecutionToken();
+    const previewCard: ActionPreviewCard = {
+      type: 'action_preview',
+      id: 'preview_retry_1',
+      executionToken: token,
+      title: 'Create Push Routine',
+      action: {
+        itemId: 'single_routine_retry_1',
+        kind: 'create_workout_routine',
+        title: 'Create Push Routine',
+        summary: 'Push Routine (2 exercises)',
+        payload: {
+          name: 'Retryable Push Day',
+          exercises: [
+            { name: 'Bench Press', sets: 2, reps: 8 },
+            { name: 'Overhead Press', sets: 2, reps: 10 },
+          ],
+        },
+      },
+      state: 'pending',
+    };
+
+    // Fail on exercise #2 after routine + exercise #1 + its 2 sets have already committed
+    const originalAddExercise = workoutData.addExercise;
+    let addExerciseCall = 0;
+    const addExerciseSpy = vi
+      .spyOn(workoutData, 'addExercise')
+      .mockImplementation(async (...args) => {
+        addExerciseCall += 1;
+        if (addExerciseCall === 2) {
+          throw new Error('Transient SQLite write error on exercise 2');
+        }
+        return originalAddExercise(...args);
+      });
+
+    try {
+      const firstRes = await executeConfirmedBatch({
+        executionToken: previewCard.executionToken,
+        items: [previewCard.action],
+      });
+      expect(firstRes.status).toBe('failed');
+      const failedCard = applyActionPreviewExecutionResult(
+        previewCard,
+        previewCard.action,
+        firstRes,
+      );
+      expect(failedCard.state).toBe('failed');
+      expect(failedCard.executionToken).toBe(token);
+
+      // Routine + exercise #1 already committed before failure
+      const routinesAfterFail = await workoutData.listRoutines();
+      expect(routinesAfterFail.filter((r) => r.name === 'Retryable Push Day')).toHaveLength(1);
+      const routineId = routinesAfterFail[0].id;
+      expect((await workoutData.listExercises(routineId)).map((e) => e.name)).toEqual([
+        'Bench Press',
+      ]);
+
+      addExerciseSpy.mockRestore();
+      resetAssistantExecutionLedgerForTest();
+
+      // Simulate AssistantSurface retry callback on a failed ActionPreviewCard:
+      // preserves original executionToken & action and passes isRetryOfPartialFailure: true
+      const retryRes = await executeConfirmedBatch({
+        executionToken: failedCard.executionToken,
+        items: [failedCard.action],
+        isRetryOfPartialFailure: failedCard.state === 'failed',
+      });
+      expect(retryRes.status).toBe('completed');
+
+      const confirmedCard = applyActionPreviewExecutionResult(
+        failedCard,
+        failedCard.action,
+        retryRes,
+      );
+      expect(confirmedCard.state).toBe('confirmed');
+
+      // Zero duplicate routines, exercises, or sets
+      const finalRoutines = await workoutData.listRoutines();
+      expect(finalRoutines.filter((r) => r.name === 'Retryable Push Day')).toHaveLength(1);
+      const finalExercises = await workoutData.listExercises(routineId);
+      expect(finalExercises.map((e) => e.name)).toEqual(['Bench Press', 'Overhead Press']);
+      expect(await workoutData.listSets(finalExercises[0].id)).toHaveLength(2);
+      expect(await workoutData.listSets(finalExercises[1].id)).toHaveLength(2);
     } finally {
       vi.restoreAllMocks();
       await db.closeAsync();

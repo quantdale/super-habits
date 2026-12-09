@@ -1,4 +1,5 @@
 import type { AiMessage } from '@/core/db/types';
+import { createId } from '@/lib/id';
 import { getApiKey, type AiProviderProfile } from './aiProfiles';
 import {
   AI_MAX_CONTEXT_BYTES,
@@ -11,9 +12,14 @@ import {
   type OpenAiChatMessage,
 } from './aiTransport';
 import { appendConversationMessage, getConversationMessages } from './assistantHistory.data';
-import type { BatchExecutionContext } from './batchExecutor';
-import type { AssistantCard } from './cardSchemas';
-import { ASSISTANT_TOOL_DEFINITIONS, dispatchAllowlistedTool } from './toolRegistry';
+import { createExecutionToken, type BatchExecutionContext } from './batchExecutor';
+import type { AssistantCard, ProposedActionItem } from './cardSchemas';
+import {
+  ASSISTANT_TOOL_DEFINITIONS,
+  buildProposedActionItemsForToolCall,
+  dispatchAllowlistedTool,
+  isMutationToolName,
+} from './toolRegistry';
 
 /**
  * Bounded BYOM Assistant Runtime (M4).
@@ -137,6 +143,7 @@ export async function runAssistantTurn(input: {
   let finalReply = '';
   let usedStructuredFallback = false;
   let totalToolCalls = 0;
+  let hasAutoExecutedMutation = false;
 
   const persistPartialCardsOnAbortOrError = async (
     noticeText: string,
@@ -209,11 +216,7 @@ export async function runAssistantTurn(input: {
     });
 
     const boundedCalls = completion.toolCalls.slice(0, AI_MAX_TOOL_CALLS);
-    for (const call of boundedCalls) {
-      if (input.signal?.aborted) {
-        return buildCancelledResult();
-      }
-      totalToolCalls += 1;
+    const preparedCalls = boundedCalls.map((call) => {
       let parsedArgs: Record<string, unknown> = {};
       try {
         const raw: unknown = JSON.parse(call.function.arguments || '{}');
@@ -223,18 +226,133 @@ export async function runAssistantTurn(input: {
       } catch {
         parsedArgs = {};
       }
-      const dispatched = await dispatchAllowlistedTool(
-        call.function.name,
+      return {
+        call,
         parsedArgs,
-        input.executionContext ?? {},
-      );
-      collectedCards.push(...dispatched.cards);
-      messages.push({
-        role: 'tool',
-        tool_call_id: call.id,
-        name: call.function.name,
-        content: dispatched.toolResponseText,
-      });
+        isMutation: isMutationToolName(call.function.name),
+      };
+    });
+
+    const mutationCallCount = preparedCalls.filter((entry) => entry.isMutation).length;
+    const mustBatchMutations =
+      mutationCallCount > 1 || (mutationCallCount >= 1 && hasAutoExecutedMutation);
+
+    if (!mustBatchMutations) {
+      for (const entry of preparedCalls) {
+        if (input.signal?.aborted) {
+          return buildCancelledResult();
+        }
+        totalToolCalls += 1;
+        const dispatched = await dispatchAllowlistedTool(
+          entry.call.function.name,
+          entry.parsedArgs,
+          input.executionContext ?? {},
+        );
+        if (entry.isMutation && dispatched.cards.some((c) => c.type === 'success_undo')) {
+          hasAutoExecutedMutation = true;
+        }
+        collectedCards.push(...dispatched.cards);
+        messages.push({
+          role: 'tool',
+          tool_call_id: entry.call.id,
+          name: entry.call.function.name,
+          content: dispatched.toolResponseText,
+        });
+      }
+    } else {
+      const batchedItems: ProposedActionItem[] = [];
+      const pendingToolMessages: {
+        toolCallId: string;
+        name: string;
+        content?: string;
+        groupedInBatch?: boolean;
+      }[] = [];
+
+      for (const entry of preparedCalls) {
+        if (input.signal?.aborted) {
+          return buildCancelledResult();
+        }
+        totalToolCalls += 1;
+        if (!entry.isMutation) {
+          const dispatched = await dispatchAllowlistedTool(
+            entry.call.function.name,
+            entry.parsedArgs,
+            input.executionContext ?? {},
+          );
+          collectedCards.push(...dispatched.cards);
+          pendingToolMessages.push({
+            toolCallId: entry.call.id,
+            name: entry.call.function.name,
+            content: dispatched.toolResponseText,
+          });
+          continue;
+        }
+
+        const built = await buildProposedActionItemsForToolCall(
+          entry.call.function.name,
+          entry.parsedArgs,
+        );
+        if (built.kind === 'passthrough') {
+          collectedCards.push(...built.cards);
+          pendingToolMessages.push({
+            toolCallId: entry.call.id,
+            name: entry.call.function.name,
+            content: built.toolResponseText,
+          });
+        } else {
+          const remaining = Math.max(0, 8 - batchedItems.length);
+          batchedItems.push(...built.items.slice(0, remaining));
+          pendingToolMessages.push({
+            toolCallId: entry.call.id,
+            name: entry.call.function.name,
+            groupedInBatch: true,
+          });
+        }
+      }
+
+      if (batchedItems.length > 0) {
+        const batchToken = createExecutionToken();
+        collectedCards.push({
+          type: 'batch_confirmation',
+          id: createId('aibatch'),
+          executionToken: batchToken,
+          title:
+            batchedItems.length === 1
+              ? batchedItems[0].title
+              : `Confirm ${batchedItems.length} actions`,
+          subtitle:
+            batchedItems.length === 1
+              ? 'Review and confirm this action before applying.'
+              : `Review and confirm all ${batchedItems.length} actions together.`,
+          items: batchedItems,
+          state: 'pending',
+        });
+        const batchToolResponse = JSON.stringify({
+          requiresConfirmation: true,
+          groupedInBatch: true,
+          batchCount: batchedItems.length,
+          executionToken: batchToken,
+        });
+        for (const pending of pendingToolMessages) {
+          messages.push({
+            role: 'tool',
+            tool_call_id: pending.toolCallId,
+            name: pending.name,
+            content: pending.groupedInBatch ? batchToolResponse : (pending.content ?? '{}'),
+          });
+        }
+      } else {
+        for (const pending of pendingToolMessages) {
+          messages.push({
+            role: 'tool',
+            tool_call_id: pending.toolCallId,
+            name: pending.name,
+            content:
+              pending.content ??
+              JSON.stringify({ error: 'No valid allowlisted actions in batch.' }),
+          });
+        }
+      }
     }
 
     if (input.signal?.aborted) {
