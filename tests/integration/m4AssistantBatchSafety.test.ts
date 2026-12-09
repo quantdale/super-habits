@@ -3727,4 +3727,139 @@ describe('M4 Phase 4A AI Assistant execution-safety invariants (real SQLite)', (
       await db.closeAsync();
     }
   });
+
+  it('34. preserves original baselines for unrelated remaining targets when an earlier batch item succeeds, rejecting external edits made during execution as stale', async () => {
+    const db = await freshDatabase();
+    try {
+      const {
+        computeTargetStateHash,
+        createExecutionToken,
+        executeConfirmedBatch,
+        getDurableExecutionLedgerEntry,
+        resetAssistantExecutionLedgerForTest,
+      } = await import('@/features/assistant/batchExecutor');
+      const todosData = await import('@/features/todos/todos.data');
+      resetAssistantExecutionLedgerForTest();
+
+      // A) Exact Codex P2 reproduction: start_focus_session followed by edit_todo.
+      // User edits the task title while start_focus_session is awaiting; unrelated target
+      // MUST NOT be rebased, so both direct execution and any retry reject as stale and
+      // preserve the user's corrected title.
+      const todoId = await todosData.addTodo({
+        title: 'Draft quarterly report',
+        notes: '',
+        dueDate: null,
+        priority: 'normal',
+      });
+      const focusItem: ProposedActionItem = {
+        itemId: 'focus_start_1',
+        kind: 'start_focus_session',
+        title: 'Start 25-minute focus session',
+        summary: '25 min focus',
+        payload: { durationMinutes: 25 },
+      };
+      const renameItem: ProposedActionItem = {
+        itemId: 'rename_todo_1',
+        kind: 'edit_todo',
+        title: 'Rename task',
+        summary: 'Rename to Assistant title',
+        payload: { todoId, title: 'Assistant stale title' },
+      };
+      renameItem.expectedStateHash = await computeTargetStateHash(renameItem);
+
+      const tokenA = createExecutionToken();
+      const run1 = await executeConfirmedBatch({
+        executionToken: tokenA,
+        items: [focusItem, renameItem],
+        context: {
+          startFocusSession: async () => {
+            // Simulate user editing the unrelated todo while Focus timer starts up
+            await todosData.updateTodo(todoId, { title: 'User corrected title' });
+            return { outcome: 'started', message: 'Focus started' };
+          },
+        },
+      });
+      expect(run1.status).toBe('stale');
+      const ledgerA = await getDurableExecutionLedgerEntry(tokenA);
+      expect(ledgerA?.completedItemIds).toEqual(['focus_start_1']);
+      expect(ledgerA?.remainingBaselineHashes?.rename_todo_1).toBeUndefined();
+      expect((await todosData.listTodos()).find((t) => t.id === todoId)?.title).toBe(
+        'User corrected title',
+      );
+
+      // Retrying the same token MUST also reject as stale and NEVER overwrite the user edit
+      const retry1 = await executeConfirmedBatch({
+        executionToken: tokenA,
+        items: [focusItem, renameItem],
+        isRetryOfPartialFailure: true,
+        context: {
+          startFocusSession: async () => ({ outcome: 'started', message: 'Focus started' }),
+        },
+      });
+      expect(retry1.status).toBe('stale');
+      expect((await todosData.listTodos()).find((t) => t.id === todoId)?.title).toBe(
+        'User corrected title',
+      );
+
+      // B) Related targets (Item 1 mutates todoId, Item 2 completes the SAME todoId) still rebase cleanly on retry
+      const todoBId = await todosData.addTodo({
+        title: 'Review PR',
+        notes: '',
+        dueDate: null,
+        priority: 'normal',
+      });
+      const editSameItem: ProposedActionItem = {
+        itemId: 'edit_same_1',
+        kind: 'edit_todo',
+        title: 'Edit Review PR',
+        summary: 'Rename Review PR',
+        payload: { todoId: todoBId, title: 'Review PR #334' },
+      };
+      editSameItem.expectedStateHash = await computeTargetStateHash(editSameItem);
+      const completeSameItem: ProposedActionItem = {
+        itemId: 'complete_same_2',
+        kind: 'complete_todo',
+        title: 'Complete Review PR #334',
+        summary: 'Complete task',
+        payload: { todoId: todoBId, title: 'Review PR #334' },
+      };
+      completeSameItem.expectedStateHash = await computeTargetStateHash(completeSameItem);
+
+      const origCompleteTodo = todosData.completeTodo;
+      let failCompleteOnce = true;
+      const spyComplete = vi
+        .spyOn(todosData, 'completeTodo')
+        .mockImplementation(async (id: string) => {
+          if (failCompleteOnce) {
+            failCompleteOnce = false;
+            throw new Error('Simulated transient failure on completeTodo');
+          }
+          return origCompleteTodo(id);
+        });
+
+      const tokenB = createExecutionToken();
+      const batchB1 = await executeConfirmedBatch({
+        executionToken: tokenB,
+        items: [editSameItem, completeSameItem],
+      });
+      expect(batchB1.status).toBe('partial_failure');
+      spyComplete.mockRestore();
+
+      const ledgerB = await getDurableExecutionLedgerEntry(tokenB);
+      expect(ledgerB?.remainingBaselineHashes?.complete_same_2).toBeDefined();
+
+      const batchB2 = await executeConfirmedBatch({
+        executionToken: tokenB,
+        items: [editSameItem, completeSameItem],
+        isRetryOfPartialFailure: true,
+      });
+      expect(batchB2.status).toBe('completed');
+      const finalB = (await todosData.listTodos()).find((t) => t.id === todoBId);
+      expect(finalB?.title).toBe('Review PR #334');
+      expect(finalB?.completed).toBe(1);
+    } finally {
+      vi.restoreAllMocks();
+      await db.closeAsync();
+    }
+  });
 });

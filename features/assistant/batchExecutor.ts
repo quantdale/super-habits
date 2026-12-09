@@ -599,6 +599,260 @@ function getUndoLockKey(undo: UndoDescriptor): string {
   }
 }
 
+function linkedEntityTargetKey(entityType: string, entityId: string): string | null {
+  if (!entityId) return null;
+  if (entityType === 'todo') return `todo:${entityId}`;
+  if (entityType === 'habit') return `habit:${entityId}`;
+  if (entityType === 'workout_routine') return `workout_routine:${entityId}`;
+  return null;
+}
+
+async function addTransitiveLinkedTargets(
+  touched: Set<string>,
+  initialSource: {
+    feature: LinkedActionFeature;
+    entityType: LinkedActionSourceEntityType;
+    entityId: string;
+  },
+): Promise<void> {
+  const queue: {
+    feature: LinkedActionFeature;
+    entityType: LinkedActionSourceEntityType;
+    entityId: string;
+    depth: number;
+  }[] = [{ ...initialSource, depth: 0 }];
+  const visited = new Set<string>();
+
+  while (queue.length > 0) {
+    const current = queue.shift()!;
+    const visitKey = `${current.feature}:${current.entityType}:${current.entityId}`;
+    if (visited.has(visitKey) || current.depth >= 3) continue;
+    visited.add(visitKey);
+    try {
+      const rules = await listLinkedActionRulesForSourceEntity({
+        feature: current.feature,
+        entityType: current.entityType,
+        entityId: current.entityId,
+      });
+      for (const rule of rules) {
+        if (rule.isUnsupported || rule.status !== 'active') continue;
+        const targetEntityId = rule.target.entityId;
+        if (!targetEntityId) continue;
+        const targetKey = linkedEntityTargetKey(rule.target.entityType, targetEntityId);
+        if (targetKey) {
+          touched.add(targetKey);
+        }
+        if (
+          rule.target.feature === 'todos' ||
+          rule.target.feature === 'habits' ||
+          rule.target.feature === 'workout'
+        ) {
+          queue.push({
+            feature: rule.target.feature,
+            entityType: rule.target.entityType as LinkedActionSourceEntityType,
+            entityId: targetEntityId,
+            depth: current.depth + 1,
+          });
+        }
+      }
+    } catch {
+      // Best-effort linked target discovery; never fail a committed item.
+    }
+  }
+}
+
+async function collectTouchedTargetKeysForCompletedItem(
+  item: ProposedActionItem,
+  outcome: ExecutedItemOutcome,
+  createdRefs: ReadonlyMap<string, string>,
+): Promise<Set<string>> {
+  const touched = new Set<string>();
+  const p = item.payload;
+  const resolveRef = (raw: string): string => (raw ? (createdRefs.get(raw) ?? raw) : raw);
+
+  switch (item.kind) {
+    case 'create_todo': {
+      const todoId =
+        outcome.undo?.kind === 'delete_todo'
+          ? outcome.undo.todoId
+          : typeof p.refKey === 'string' && p.refKey.trim()
+            ? (createdRefs.get(p.refKey.trim()) ?? '')
+            : '';
+      if (todoId) touched.add(`todo:${todoId}`);
+      break;
+    }
+    case 'complete_todo': {
+      const todoId = resolveRef(asStr(p.todoId).trim());
+      if (todoId) {
+        touched.add(`todo:${todoId}`);
+        await addTransitiveLinkedTargets(touched, {
+          feature: 'todos',
+          entityType: 'todo',
+          entityId: todoId,
+        });
+      }
+      break;
+    }
+    case 'edit_todo':
+    case 'reschedule_todo': {
+      const todoId = resolveRef(asStr(p.todoId).trim());
+      if (todoId) touched.add(`todo:${todoId}`);
+      break;
+    }
+    case 'create_habit': {
+      const habitId =
+        typeof p.refKey === 'string' && p.refKey.trim()
+          ? (createdRefs.get(p.refKey.trim()) ?? '')
+          : '';
+      if (habitId) touched.add(`habit:${habitId}`);
+      break;
+    }
+    case 'log_habit_progress': {
+      const habitId = resolveRef(asStr(p.habitId).trim());
+      if (habitId) {
+        touched.add(`habit:${habitId}`);
+        await addTransitiveLinkedTargets(touched, {
+          feature: 'habits',
+          entityType: 'habit',
+          entityId: habitId,
+        });
+      }
+      break;
+    }
+    case 'edit_habit_schedule': {
+      const habitId = resolveRef(asStr(p.habitId).trim());
+      if (habitId) touched.add(`habit:${habitId}`);
+      break;
+    }
+    case 'create_workout_routine': {
+      const routineId =
+        typeof p.refKey === 'string' && p.refKey.trim()
+          ? (createdRefs.get(p.refKey.trim()) ?? '')
+          : '';
+      if (routineId) touched.add(`workout_routine:${routineId}`);
+      break;
+    }
+    case 'add_workout_exercises': {
+      const routineId = resolveRef(asStr(p.routineId).trim());
+      if (routineId) touched.add(`workout_routine:${routineId}`);
+      break;
+    }
+    case 'modify_workout_sets': {
+      const exerciseId = resolveRef(asStr(p.exerciseId).trim());
+      if (exerciseId) {
+        touched.add(`routine_exercise:${exerciseId}`);
+        try {
+          const snap = await readRoutineExerciseSnapshot(exerciseId);
+          if (snap?.exercise.routine_id) {
+            touched.add(`workout_routine:${snap.exercise.routine_id}`);
+          }
+        } catch {
+          // Best-effort parent routine lookup.
+        }
+      }
+      break;
+    }
+    case 'log_nutrition_entry': {
+      await addTransitiveLinkedTargets(touched, {
+        feature: 'calories',
+        entityType: 'calorie_log',
+        entityId: 'calories_daily',
+      });
+      break;
+    }
+    case 'create_linked_action': {
+      const sourceFeature = asStr(p.sourceFeature).trim();
+      const sourceEntityType =
+        asStr(p.sourceEntityType).trim() || inferLinkedSourceEntityType(sourceFeature);
+      const sourceEntityId = resolveRef(asStr(p.sourceEntityId).trim());
+      if (sourceFeature && sourceEntityType && sourceEntityId) {
+        touched.add(`linked_action_source:${sourceFeature}:${sourceEntityType}:${sourceEntityId}`);
+      }
+      break;
+    }
+    case 'start_focus_session':
+    default:
+      break;
+  }
+
+  return touched;
+}
+
+function getRemainingItemDependencyKeys(
+  item: ProposedActionItem,
+  createdRefs: ReadonlyMap<string, string>,
+): Set<string> {
+  const deps = new Set<string>();
+  const p = item.payload;
+  const resolveRef = (raw: string): string => (raw ? (createdRefs.get(raw) ?? raw) : raw);
+
+  const rawWorkoutLogId =
+    typeof p.workoutLogId === 'string' && p.workoutLogId.trim()
+      ? p.workoutLogId.trim()
+      : typeof p.logId === 'string' && p.logId.trim()
+        ? p.logId.trim()
+        : '';
+  if (rawWorkoutLogId) {
+    deps.add(`workout_log:${resolveRef(rawWorkoutLogId)}`);
+  }
+
+  switch (item.kind) {
+    case 'complete_todo':
+    case 'edit_todo':
+    case 'reschedule_todo': {
+      const todoId = resolveRef(asStr(p.todoId).trim());
+      if (todoId) deps.add(`todo:${todoId}`);
+      break;
+    }
+    case 'log_habit_progress':
+    case 'edit_habit_schedule': {
+      const habitId = resolveRef(asStr(p.habitId).trim());
+      if (habitId) deps.add(`habit:${habitId}`);
+      break;
+    }
+    case 'add_workout_exercises': {
+      const routineId = resolveRef(asStr(p.routineId).trim());
+      if (routineId) deps.add(`workout_routine:${routineId}`);
+      break;
+    }
+    case 'modify_workout_sets': {
+      const exerciseId = resolveRef(asStr(p.exerciseId).trim());
+      if (exerciseId) deps.add(`routine_exercise:${exerciseId}`);
+      break;
+    }
+    case 'create_linked_action': {
+      const sourceFeature = asStr(p.sourceFeature).trim();
+      const sourceEntityType =
+        asStr(p.sourceEntityType).trim() || inferLinkedSourceEntityType(sourceFeature);
+      const sourceEntityId = resolveRef(asStr(p.sourceEntityId).trim());
+      const targetFeature = asStr(p.targetFeature).trim();
+      const targetEntityType =
+        asStr(p.targetEntityType).trim() || inferLinkedTargetEntityType(targetFeature);
+      const targetEntityId = resolveRef(asStr(p.targetEntityId).trim());
+      if (sourceFeature && sourceEntityType && sourceEntityId) {
+        deps.add(`linked_action_source:${sourceFeature}:${sourceEntityType}:${sourceEntityId}`);
+      }
+      const sourceKey = linkedEntityTargetKey(sourceEntityType, sourceEntityId);
+      if (sourceKey) deps.add(sourceKey);
+      const targetKey = linkedEntityTargetKey(targetEntityType, targetEntityId);
+      if (targetKey) deps.add(targetKey);
+      break;
+    }
+    default:
+      break;
+  }
+
+  return deps;
+}
+
+function hasAnyKeyOverlap(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
+  if (a.size === 0 || b.size === 0) return false;
+  for (const key of a) {
+    if (b.has(key)) return true;
+  }
+  return false;
+}
+
 export async function computeTargetStateHash(
   item: ProposedActionItem,
   createdRefs?: ReadonlyMap<string, string>,
@@ -2428,6 +2682,7 @@ export async function executeConfirmedBatch(input: {
 
     const outcomes: ExecutedItemOutcome[] = [];
     const ctx = input.context ?? {};
+    let executedPriorItemInRun = false;
 
     for (const item of input.items) {
       if (completedSet.has(item.itemId)) {
@@ -2441,7 +2696,32 @@ export async function executeConfirmedBatch(input: {
         continue;
       }
 
+      // If an earlier item in this batch ran asynchronously, re-verify unrelated remaining
+      // targets against their preserved baseline right before mutating so external edits
+      // made during the earlier step are never overwritten.
+      if (executedPriorItemInRun && !hasCommittedSubWrite(ledgerEntry.itemProgress[item.itemId])) {
+        const expectedBeforeItem = Object.prototype.hasOwnProperty.call(
+          remainingBaselineHashes,
+          item.itemId,
+        )
+          ? remainingBaselineHashes[item.itemId]
+          : item.expectedStateHash;
+        if (expectedBeforeItem !== undefined && expectedBeforeItem !== null) {
+          const liveHash = await computeTargetStateHash(item, createdRefs);
+          if (liveHash !== expectedBeforeItem) {
+            outcomes.push({
+              itemId: item.itemId,
+              status: 'skipped',
+              detailedStatus: 'skipped_stale',
+              summary: `Record changed before this step ran: ${item.title}`,
+            });
+            continue;
+          }
+        }
+      }
+
       const outcome = await executeSingleItem(item, ctx, createdRefs, ledgerEntry, checkpoint);
+      executedPriorItemInRun = true;
       outcomes.push(outcome);
       if (outcome.status === 'succeeded') {
         completedSet.add(item.itemId);
@@ -2453,22 +2733,33 @@ export async function executeConfirmedBatch(input: {
         // Checkpoint completedItemIds BEFORE recomputing fallible remainingBaselineHashes so
         // a transient read failure on a subsequent item never loses this committed item.
         await checkpoint();
+        const touchedTargets = await collectTouchedTargetKeysForCompletedItem(
+          item,
+          outcome,
+          createdRefs,
+        );
         let baselineUpdated = false;
-        for (const remainingItem of input.items) {
-          if (
-            completedSet.has(remainingItem.itemId) ||
-            hasCommittedSubWrite(ledgerEntry.itemProgress[remainingItem.itemId])
-          ) {
-            continue;
-          }
-          try {
-            const nextHash = await computeTargetStateHash(remainingItem, createdRefs);
-            if (remainingItem.expectedStateHash || !nextHash.endsWith(':stateless')) {
-              remainingBaselineHashes[remainingItem.itemId] = nextHash;
-              baselineUpdated = true;
+        if (touchedTargets.size > 0) {
+          for (const remainingItem of input.items) {
+            if (
+              completedSet.has(remainingItem.itemId) ||
+              hasCommittedSubWrite(ledgerEntry.itemProgress[remainingItem.itemId])
+            ) {
+              continue;
             }
-          } catch {
-            // Preserve prior baseline hash if snapshot read transiently fails.
+            const remainingDeps = getRemainingItemDependencyKeys(remainingItem, createdRefs);
+            if (!hasAnyKeyOverlap(touchedTargets, remainingDeps)) {
+              continue;
+            }
+            try {
+              const nextHash = await computeTargetStateHash(remainingItem, createdRefs);
+              if (remainingItem.expectedStateHash || !nextHash.endsWith(':stateless')) {
+                remainingBaselineHashes[remainingItem.itemId] = nextHash;
+                baselineUpdated = true;
+              }
+            } catch {
+              // Preserve prior baseline hash if snapshot read transiently fails.
+            }
           }
         }
         if (baselineUpdated) {
@@ -2478,10 +2769,22 @@ export async function executeConfirmedBatch(input: {
     }
 
     const failed = outcomes.filter((o) => o.status === 'failed');
+    const staleSkipped = outcomes.filter((o) => o.detailedStatus === 'skipped_stale');
     const newlySucceeded = outcomes.filter((o) => o.status === 'succeeded');
     const resumedDone = outcomes.filter((o) => o.detailedStatus === 'resumed_already_done');
     const totalCompleted = newlySucceeded.length + resumedDone.length;
     ledgerEntry.outcomes = outcomes;
+
+    if (staleSkipped.length > 0 && failed.length === 0) {
+      ledgerEntry.status = totalCompleted > 0 ? 'partial_failure' : 'failed';
+      await checkpoint();
+      return {
+        status: 'stale',
+        outcomes,
+        summary:
+          'A target record was edited while an earlier action ran. Ask the assistant for a fresh preview before confirming remaining changes.',
+      };
+    }
 
     if (failed.length === 0) {
       ledgerEntry.status = 'completed';
