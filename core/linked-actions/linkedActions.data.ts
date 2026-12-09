@@ -694,6 +694,13 @@ export async function getAppliedProducedRowExecution(
      WHERE e.rule_id = ?
        AND e.effect_type = ?
        AND e.status IN ('planned', 'running', 'applied', 'skipped', 'failed')
+       AND NOT (
+         e.status = 'skipped'
+         AND (
+           COALESCE(e.error_message, '') LIKE 'source_%'
+           OR (CASE WHEN json_valid(ev.payload) = 1 THEN json_extract(ev.payload, '$._cancelledReason') ELSE NULL END) IS NOT NULL
+         )
+       )
        AND ev.source_feature = ?
        AND ev.source_entity_type = ?
        AND ev.source_entity_id = ?
@@ -737,6 +744,13 @@ export async function getAppliedHabitIncrementExecution(
      WHERE e.rule_id = ?
        AND e.effect_type = 'habit.increment'
        AND e.status IN ('planned', 'running', 'applied', 'skipped', 'failed')
+       AND NOT (
+         e.status = 'skipped'
+         AND (
+           COALESCE(e.error_message, '') LIKE 'source_%'
+           OR (CASE WHEN json_valid(ev.payload) = 1 THEN json_extract(ev.payload, '$._cancelledReason') ELSE NULL END) IS NOT NULL
+         )
+       )
        AND ev.source_feature = ?
        AND ev.source_entity_type = ?
        AND ev.source_entity_id = ?
@@ -921,6 +935,26 @@ export async function markLinkedActionExecutionAppliedInTransaction(
     creditedDateKey?: string;
   },
 ): Promise<boolean> {
+  const eventRow = await db.getFirstAsync<LinkedActionEventRow>(
+    `SELECT ev.*
+     FROM linked_action_events AS ev
+     INNER JOIN linked_action_executions AS x
+       ON x.source_event_id = ev.id
+     WHERE x.id = ?`,
+    [executionId],
+  );
+  if (!eventRow) return false;
+  const event = normalizeLinkedActionEventRow(eventRow);
+  if (
+    typeof event.payload?._cancelledReason === 'string' &&
+    event.payload._cancelledReason.length > 0
+  ) {
+    return false;
+  }
+  if (!(await isLinkedActionEventSourceLiveForDispatchInTransaction(db, event))) {
+    return false;
+  }
+
   const fields: string[] = ['updated_at = ?', "status = 'applied'", 'error_message = NULL'];
   const values: (string | number | null)[] = [nowIso()];
 
@@ -1127,23 +1161,11 @@ export async function settlePendingLinkedActionEventsForSourceInTransaction(
     params,
   );
 
-  await transactionDb.runAsync(
-    `DELETE FROM linked_action_events
-     WHERE ${eventFilterSql}
-       AND NOT EXISTS (
-         SELECT 1
-         FROM linked_action_executions AS x
-         WHERE x.source_event_id = linked_action_events.id
-           AND x.status IN ('applied', 'skipped', 'duplicate', 'reversed')
-       )`,
-    params,
-  );
-
-  // Persist event-level cancellation on any surviving events (events retained
-  // because they hold terminal receipts such as an already-applied sibling rule)
-  // AND pre-settle all matching rules that have not yet created executions so an
-  // in-flight engine loop cannot mint and apply a fresh execution for a sibling
-  // rule after source deletion/settlement has finished.
+  // Retain ALL matching events as cancelled tombstones instead of deleting
+  // them, so an in-flight post-commit `processSourceAction` cannot recreate a
+  // deleted pending event with an uncancelled payload. `listPendingRecoveryLinkedActionEvents`
+  // ignores events with `$._cancelledReason`, and `pruneSettledLinkedActionHistory`
+  // cleans them up after retention.
   await transactionDb.runAsync(
     `UPDATE linked_action_events
      SET payload = json_set(
@@ -1155,14 +1177,24 @@ export async function settlePendingLinkedActionEventsForSourceInTransaction(
     [reason, ...params],
   );
 
-  const survivingEventRows =
+  // For events that already hold terminal receipts (e.g. an already-applied
+  // sibling rule), pre-settle all remaining matching rules that have not yet
+  // created executions so an in-flight engine loop sees explicit skipped
+  // receipts alongside the surviving terminal receipt.
+  const survivingTerminalEventRows =
     (await transactionDb.getAllAsync<LinkedActionEventRow>(
       `SELECT *
        FROM linked_action_events
-       WHERE ${eventFilterSql}`,
+       WHERE ${eventFilterSql}
+         AND EXISTS (
+           SELECT 1
+           FROM linked_action_executions AS x
+           WHERE x.source_event_id = linked_action_events.id
+             AND x.status IN ('applied', 'skipped', 'duplicate', 'reversed')
+         )`,
       params,
     )) ?? [];
-  for (const eventRow of survivingEventRows) {
+  for (const eventRow of survivingTerminalEventRows) {
     await insertSkippedExecutionsForUnsettledRulesInTransaction(
       transactionDb,
       normalizeLinkedActionEventRow(eventRow),
@@ -1296,16 +1328,10 @@ function safeTimestampToDateKey(timestamp: string, fallback?: string): string | 
   return fallback ?? null;
 }
 
-/**
- * Defense-in-depth source liveness check before replaying a pending event on
- * startup. Returns `false` if the originating record was deleted, moved,
- * reopened, or dropped below target so `recoverPendingLinkedActions` skips and
- * settles the stale event instead of crediting deleted/undone work.
- */
-export async function isLinkedActionEventSourceLive(
+export async function isLinkedActionEventSourceLiveInTransaction(
+  db: SQLite.SQLiteDatabase,
   event: LinkedActionEventRecord,
 ): Promise<boolean> {
-  const db = await getDatabase();
   const sourceRecordId = resolveEventSourceRecordId(event);
 
   switch (event.triggerType) {
@@ -1431,6 +1457,75 @@ export async function isLinkedActionEventSourceLive(
 }
 
 /**
+ * Dispatch-time and atomic in-transaction source liveness check.
+ *
+ * For record-backed triggers (`calorie.entry_logged`, `workout.completed`,
+ * `pomodoro.focus_completed`), performs the full canonical record check
+ * (existence, non-deletion, date/meal/routine match). For entity-backed
+ * triggers (`todo.completed`, `habit.*`), validates that the source entity
+ * still exists and is not deleted (reopen / below-target cancellation is
+ * enforced atomically via the retained `$._cancelledReason` tombstone on the
+ * persisted event row).
+ */
+export async function isLinkedActionEventSourceLiveForDispatchInTransaction(
+  db: SQLite.SQLiteDatabase,
+  event: LinkedActionEventRecord,
+): Promise<boolean> {
+  switch (event.triggerType) {
+    case 'calorie.entry_logged':
+    case 'workout.completed':
+    case 'pomodoro.focus_completed':
+      return isLinkedActionEventSourceLiveInTransaction(db, event);
+    case 'todo.completed': {
+      const todoId = event.entityId ?? resolveEventSourceRecordId(event);
+      if (!todoId) return false;
+      const row = await db.getFirstAsync<{ id: string }>(
+        `SELECT id
+         FROM todos
+         WHERE id = ?
+           AND deleted_at IS NULL`,
+        [todoId],
+      );
+      return Boolean(row);
+    }
+    case 'habit.completed_for_day':
+    case 'habit.progress_incremented': {
+      if (!event.entityId) return false;
+      const row = await db.getFirstAsync<{ id: string }>(
+        `SELECT id
+         FROM habits
+         WHERE id = ?
+           AND deleted_at IS NULL`,
+        [event.entityId],
+      );
+      return Boolean(row);
+    }
+    default:
+      return true;
+  }
+}
+
+export async function isLinkedActionEventSourceLiveForDispatch(
+  event: LinkedActionEventRecord,
+): Promise<boolean> {
+  const db = await getDatabase();
+  return isLinkedActionEventSourceLiveForDispatchInTransaction(db, event);
+}
+
+/**
+ * Defense-in-depth source liveness check before replaying a pending event on
+ * startup. Returns `false` if the originating record was deleted, moved,
+ * reopened, or dropped below target so `recoverPendingLinkedActions` skips and
+ * settles the stale event instead of crediting deleted/undone work.
+ */
+export async function isLinkedActionEventSourceLive(
+  event: LinkedActionEventRecord,
+): Promise<boolean> {
+  const db = await getDatabase();
+  return isLinkedActionEventSourceLiveInTransaction(db, event);
+}
+
+/**
  * Cleanly settle an invalid/cancelled pending event discovered during startup
  * recovery. Removes unapplied events outright when they hold no terminal
  * receipts, or settles remaining unfinished rules to `skipped` when terminal
@@ -1458,9 +1553,16 @@ export async function settleCancelledLinkedActionEvent(
            AND status IN ('planned', 'running', 'failed')`,
         [event.eventId],
       );
-      await transactionDb.runAsync(`DELETE FROM linked_action_events WHERE id = ?`, [
-        event.eventId,
-      ]);
+      await transactionDb.runAsync(
+        `UPDATE linked_action_events
+         SET payload = json_set(
+           CASE WHEN json_valid(payload) = 1 AND json_type(payload) = 'object' THEN payload ELSE '{}' END,
+           '$._cancelledReason',
+           ?
+         )
+         WHERE id = ?`,
+        [reason, event.eventId],
+      );
       return;
     }
 
