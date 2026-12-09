@@ -2499,4 +2499,107 @@ describe('M4 Phase 4A AI Assistant execution-safety invariants (real SQLite)', (
       await db.closeAsync();
     }
   });
+
+  it('24. preserves post-write baseline hashes for remaining same-target batch items on retry while still rejecting external edits', async () => {
+    const db = await freshDatabase();
+    try {
+      const {
+        computeTargetStateHash,
+        createExecutionToken,
+        executeConfirmedBatch,
+        resetAssistantExecutionLedgerForTest,
+      } = await import('@/features/assistant/batchExecutor');
+      const { addTodo, updateTodo } = await import('@/features/todos/todos.data');
+      resetAssistantExecutionLedgerForTest();
+
+      // A) Item 1 renames task (succeeds), Item 2 edits same task with invalid payload (fails transiently),
+      // then retry with fixed payload succeeds instead of falsely rejecting as stale.
+      const todoId = await addTodo({
+        title: 'Original Task',
+        notes: 'v1',
+        dueDate: null,
+        priority: 'normal',
+      });
+      const item1: ProposedActionItem = {
+        itemId: 'same_target_1',
+        kind: 'edit_todo',
+        title: 'Rename task',
+        summary: 'Rename task',
+        payload: { todoId, title: 'Renamed Task' },
+      };
+      const item2: ProposedActionItem = {
+        itemId: 'same_target_2',
+        kind: 'reschedule_todo',
+        title: 'Reschedule task',
+        summary: 'Reschedule task',
+        payload: { todoId, dueDate: 'invalid-date' }, // fails on attempt 1
+      };
+      item1.expectedStateHash = await computeTargetStateHash(item1);
+      item2.expectedStateHash = await computeTargetStateHash(item2);
+
+      const token = createExecutionToken();
+      const attempt1 = await executeConfirmedBatch({
+        executionToken: token,
+        items: [item1, item2],
+      });
+      expect(attempt1.status).toBe('partial_failure');
+
+      // Fix item2 payload and retry -> MUST succeed (item1's own mutation is accounted for)
+      item2.payload = { todoId, dueDate: '2026-12-20' };
+      const retryOk = await executeConfirmedBatch({
+        executionToken: token,
+        items: [item1, item2],
+        isRetryOfPartialFailure: true,
+      });
+      expect(retryOk.status).toBe('completed');
+      const row = await db.getFirstAsync<{ title: string; due_date: string | null }>(
+        'SELECT title, due_date FROM todos WHERE id = ?',
+        [todoId],
+      );
+      expect(row).toEqual({ title: 'Renamed Task', due_date: '2026-12-20' });
+
+      // B) External edit AFTER partial_failure MUST still be rejected as stale on retry
+      const todo2Id = await addTodo({
+        title: 'Task Two',
+        notes: 'initial',
+        dueDate: null,
+        priority: 'normal',
+      });
+      const b1: ProposedActionItem = {
+        itemId: 'ext_edit_1',
+        kind: 'edit_todo',
+        title: 'Rename task two',
+        summary: 'Rename task two',
+        payload: { todoId: todo2Id, title: 'Task Two Renamed' },
+      };
+      const b2: ProposedActionItem = {
+        itemId: 'ext_edit_2',
+        kind: 'reschedule_todo',
+        title: 'Fail first then external edit',
+        summary: 'Fail first',
+        payload: { todoId: todo2Id, dueDate: 'invalid-date' },
+      };
+      b1.expectedStateHash = await computeTargetStateHash(b1);
+      b2.expectedStateHash = await computeTargetStateHash(b2);
+
+      const token2 = createExecutionToken();
+      const attempt2 = await executeConfirmedBatch({
+        executionToken: token2,
+        items: [b1, b2],
+      });
+      expect(attempt2.status).toBe('partial_failure');
+
+      // External user edit happens between partial_failure and retry
+      await updateTodo(todo2Id, { notes: 'external user edit' });
+      b2.payload = { todoId: todo2Id, dueDate: '2026-12-21' };
+      const retryStale = await executeConfirmedBatch({
+        executionToken: token2,
+        items: [b1, b2],
+        isRetryOfPartialFailure: true,
+      });
+      expect(retryStale.status).toBe('stale');
+    } finally {
+      await db.closeAsync();
+    }
+  });
 });

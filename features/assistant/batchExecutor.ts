@@ -180,6 +180,7 @@ export type DurableExecutionLedgerEntry = {
   createdRefs: Record<string, string>;
   itemProgress: Record<string, ItemStepProgress>;
   undoPayloads: Record<string, UndoDescriptor>;
+  remainingBaselineHashes?: Record<string, string | null>;
   outcomes?: ExecutedItemOutcome[];
   updatedAt: string;
 };
@@ -287,6 +288,16 @@ function normalizeLedgerStore(raw: unknown): DurableExecutionLedgerStore | null 
             typeof (o as Record<string, unknown>).summary === 'string',
         )
       : undefined;
+    const remainingBaselineHashes: Record<string, string | null> | undefined =
+      entry.remainingBaselineHashes &&
+      typeof entry.remainingBaselineHashes === 'object' &&
+      !Array.isArray(entry.remainingBaselineHashes)
+        ? Object.fromEntries(
+            Object.entries(entry.remainingBaselineHashes as Record<string, unknown>).filter(
+              ([, v]) => typeof v === 'string' || v === null,
+            ) as [string, string | null][],
+          )
+        : undefined;
     const updatedAt = typeof entry.updatedAt === 'string' ? entry.updatedAt : '';
     normalizedEntries[token] = {
       token,
@@ -295,6 +306,7 @@ function normalizeLedgerStore(raw: unknown): DurableExecutionLedgerStore | null 
       createdRefs,
       itemProgress,
       undoPayloads,
+      ...(remainingBaselineHashes ? { remainingBaselineHashes } : {}),
       ...(outcomes ? { outcomes } : {}),
       updatedAt,
     };
@@ -339,6 +351,9 @@ async function persistLedgerEntry(entry: DurableExecutionLedgerEntry): Promise<v
         ItemStepProgress
       >,
       undoPayloads: { ...entry.undoPayloads },
+      ...(entry.remainingBaselineHashes
+        ? { remainingBaselineHashes: { ...entry.remainingBaselineHashes } }
+        : {}),
       ...(entry.outcomes
         ? { outcomes: JSON.parse(JSON.stringify(entry.outcomes)) as ExecutedItemOutcome[] }
         : {}),
@@ -1841,6 +1856,9 @@ export async function executeConfirmedBatch(input: {
     const undoPayloads: Record<string, UndoDescriptor> = {
       ...(existing?.undoPayloads ?? {}),
     };
+    const remainingBaselineHashes: Record<string, string | null> = {
+      ...(existing?.remainingBaselineHashes ?? {}),
+    };
 
     // Revalidate target state hashes before mutating (reject stale confirmations).
     for (const item of input.items) {
@@ -1854,8 +1872,17 @@ export async function executeConfirmedBatch(input: {
       } else if (!hasCommittedSubWrite(progress) && item.expectedStateHash) {
         // Only skip stale revalidation when the item has already committed at least
         // one durable sub-write (routine created, exercises added, or delta > 0).
+        // When an earlier item in this same batch already mutated the same target,
+        // compare against the checkpointed post-write baseline so retries succeed
+        // while external edits made after the partial failure are still rejected.
+        const expectedHash = Object.prototype.hasOwnProperty.call(
+          remainingBaselineHashes,
+          item.itemId,
+        )
+          ? remainingBaselineHashes[item.itemId]
+          : item.expectedStateHash;
         const currentHash = await computeTargetStateHash(item);
-        isStale = currentHash !== item.expectedStateHash;
+        isStale = currentHash !== expectedHash;
       }
       if (isStale) {
         return {
@@ -1882,6 +1909,7 @@ export async function executeConfirmedBatch(input: {
       createdRefs: Object.fromEntries(createdRefs.entries()),
       itemProgress,
       undoPayloads,
+      remainingBaselineHashes,
       updatedAt: nextLedgerTimestampIso(),
     };
 
@@ -1913,8 +1941,16 @@ export async function executeConfirmedBatch(input: {
       if (outcome.status === 'succeeded') {
         completedSet.add(item.itemId);
         delete ledgerEntry.itemProgress[item.itemId];
+        delete remainingBaselineHashes[item.itemId];
         if (outcome.undo) {
           ledgerEntry.undoPayloads[item.itemId] = outcome.undo;
+        }
+        for (const remainingItem of input.items) {
+          if (completedSet.has(remainingItem.itemId) || !remainingItem.expectedStateHash) {
+            continue;
+          }
+          remainingBaselineHashes[remainingItem.itemId] =
+            await computeTargetStateHash(remainingItem);
         }
         await checkpoint();
       }
