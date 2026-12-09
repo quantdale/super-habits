@@ -2890,4 +2890,78 @@ describe('M4 Phase 4A AI Assistant execution-safety invariants (real SQLite)', (
       await db.closeAsync();
     }
   });
+
+  it('27. revalidates partial log_habit_progress checkpoint before resuming a retry and rejects external changes as stale', async () => {
+    const db = await freshDatabase();
+    try {
+      const { createExecutionToken, executeConfirmedBatch, resetAssistantExecutionLedgerForTest } =
+        await import('@/features/assistant/batchExecutor');
+      const { addHabit, decrementHabit, getHabitCountByDate } =
+        await import('@/features/habits/habits.data');
+      const { toDateKey } = await import('@/lib/time');
+      resetAssistantExecutionLedgerForTest();
+
+      const today = toDateKey();
+      const habitId = await addHabit('Squats', 10, 'anytime');
+
+      // Fail right when the 2nd incrementHabit starts its transaction (after +1 is committed & checkpointed)
+      const originalRunAsync = db.runAsync.bind(db);
+      const originalWithTx = db.withTransactionAsync.bind(db);
+      let failNextIncrementTx = false;
+      const runSpy = vi
+        .spyOn(db, 'runAsync')
+        .mockImplementation(async (sql: string, params?: readonly unknown[]) => {
+          const res = await originalRunAsync(sql, params);
+          if (
+            sql.includes('app_meta') &&
+            Array.isArray(params) &&
+            params.some((v) => typeof v === 'string' && v.includes('"appliedDelta":1'))
+          ) {
+            failNextIncrementTx = true;
+          }
+          return res;
+        });
+      const txSpy = vi.spyOn(db, 'withTransactionAsync').mockImplementation(async (fn) => {
+        if (failNextIncrementTx) {
+          failNextIncrementTx = false;
+          throw new Error('Simulated transient failure on 2nd habit increment');
+        }
+        return originalWithTx(fn);
+      });
+
+      const token = createExecutionToken();
+      const item: ProposedActionItem = {
+        itemId: 'partial_habit_1',
+        kind: 'log_habit_progress',
+        title: 'Log +3 Squats',
+        summary: 'Log +3 Squats',
+        payload: { habitId, habitName: 'Squats', delta: 3, dateKey: today },
+      };
+
+      const attempt1 = await executeConfirmedBatch({
+        executionToken: token,
+        items: [item],
+      });
+      expect(attempt1.status).toBe('failed');
+      expect(await getHabitCountByDate(habitId, today)).toBe(1);
+      runSpy.mockRestore();
+      txSpy.mockRestore();
+
+      // User externally removes that +1 increment before retrying
+      await decrementHabit(habitId, today);
+      expect(await getHabitCountByDate(habitId, today)).toBe(0);
+
+      // Retrying MUST reject as stale instead of recording only 2 while reporting +3
+      const staleRetry = await executeConfirmedBatch({
+        executionToken: token,
+        items: [item],
+        isRetryOfPartialFailure: true,
+      });
+      expect(staleRetry.status).toBe('stale');
+      expect(await getHabitCountByDate(habitId, today)).toBe(0);
+    } finally {
+      vi.restoreAllMocks();
+      await db.closeAsync();
+    }
+  });
 });

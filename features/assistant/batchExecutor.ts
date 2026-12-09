@@ -157,12 +157,16 @@ export type ItemStepProgress =
       routineId: string;
       baseSortOrder: number;
       exercises: WorkoutExerciseStepProgress[];
+      lastRoutineStateHash?: string;
     }
   | {
       kind: 'log_habit_progress';
       habitId: string;
       dateKey: string;
       appliedDelta: number;
+      lastCount?: number;
+      lastCompletionUpdatedAt?: string | null;
+      lastHabitUpdatedAt?: string;
     }
   | {
       kind: 'modify_workout_sets';
@@ -1316,6 +1320,15 @@ async function executeSingleItem(
           prevCount = incRes.count;
           appliedThisRun += 1;
           progress.appliedDelta += 1;
+          progress.lastCount = incRes.count;
+          try {
+            const afterInc = await readHabitAndCompletion(habitId, dateKey);
+            progress.lastCompletionUpdatedAt = afterInc.completion?.updated_at ?? null;
+            progress.lastHabitUpdatedAt = afterInc.habit?.updated_at ?? preCheck.habit.updated_at;
+          } catch {
+            progress.lastCompletionUpdatedAt = undefined;
+            progress.lastHabitUpdatedAt = preCheck.habit.updated_at;
+          }
           ledgerEntry.itemProgress[item.itemId] = progress;
           await checkpoint();
         }
@@ -1489,7 +1502,14 @@ async function executeSingleItem(
           onFirstExerciseCreated: () => {
             ledgerEntry.itemProgress[item.itemId] = progress;
           },
-          checkpoint,
+          checkpoint: async () => {
+            try {
+              progress.lastRoutineStateHash = await computeTargetStateHash(item, createdRefs);
+            } catch {
+              // Keep prior hash if read transiently fails; checkpoint must still persist progress.
+            }
+            await checkpoint();
+          },
         });
         emitSectionRefresh(['workout']);
         return {
@@ -1930,6 +1950,29 @@ export async function executeConfirmedBatch(input: {
         if (item.expectedStateHash) {
           isStale = !(await revalidatePartialModifyWorkoutSets(item, progress, createdRefs));
         }
+      } else if (progress?.kind === 'log_habit_progress' && progress.appliedDelta > 0) {
+        const current = await readHabitAndCompletion(progress.habitId, progress.dateKey);
+        const currentCount = current.completion?.count ?? 0;
+        const currentCompUpdatedAt = current.completion?.updated_at ?? null;
+        if (
+          !current.habit ||
+          current.habit.deleted_at ||
+          (current.habit.status ?? 'active') !== 'active' ||
+          (progress.lastCount !== undefined && currentCount !== progress.lastCount) ||
+          (progress.lastCompletionUpdatedAt !== undefined &&
+            currentCompUpdatedAt !== progress.lastCompletionUpdatedAt) ||
+          (progress.lastHabitUpdatedAt !== undefined &&
+            current.habit.updated_at !== progress.lastHabitUpdatedAt)
+        ) {
+          isStale = true;
+        }
+      } else if (
+        progress?.kind === 'add_workout_exercises' &&
+        progress.exercises.length > 0 &&
+        progress.lastRoutineStateHash
+      ) {
+        const currentHash = await computeTargetStateHash(item, createdRefs);
+        isStale = currentHash !== progress.lastRoutineStateHash;
       } else if (
         !hasCommittedSubWrite(progress) &&
         (item.expectedStateHash ||
