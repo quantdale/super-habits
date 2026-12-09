@@ -66,6 +66,37 @@ export class LinkedActionCrashError extends Error {
 
 const EXECUTION_STALE_AFTER_MS = 5 * 60 * 1000;
 
+function isSourceCancelledExecution(execution: LinkedActionExecutionRecord): boolean {
+  return (
+    execution.status === 'skipped' &&
+    typeof execution.errorMessage === 'string' &&
+    execution.errorMessage.startsWith('source_')
+  );
+}
+
+function buildSourceCancelledResult(
+  plan: LinkedActionEffectPlan,
+  executionId: string | null,
+  reason: string,
+): LinkedActionEffectResult {
+  return {
+    executionId,
+    ruleId: plan.rule.id,
+    status: 'skipped',
+    effectType: plan.rule.target.effect.type,
+    effectFingerprint: plan.effectFingerprint,
+    targetFeature: plan.rule.target.feature,
+    targetEntityType: plan.rule.target.entityType,
+    targetEntityId: plan.rule.target.entityId,
+    producedEntityType: null,
+    producedEntityId: null,
+    reason,
+    errorMessage: null,
+    notice: null,
+    noticePreview: null,
+  };
+}
+
 function executionIsTerminal(execution: LinkedActionExecutionRecord): boolean {
   return (
     execution.status === 'applied' ||
@@ -464,8 +495,20 @@ export class LinkedActionsEngine {
         plan.rule.id,
         sourceEvent.eventId,
       );
-      if (priorExecution && recoverOrDedupe(priorExecution, 'source_event_already_executed')) {
-        continue;
+      if (priorExecution) {
+        if (isSourceCancelledExecution(priorExecution)) {
+          effects.push(
+            buildSourceCancelledResult(
+              executionPlan,
+              priorExecution.id,
+              priorExecution.errorMessage ?? 'source_cancelled',
+            ),
+          );
+          continue;
+        }
+        if (recoverOrDedupe(priorExecution, 'source_event_already_executed')) {
+          continue;
+        }
       }
 
       if (!execution) {
@@ -536,6 +579,16 @@ export class LinkedActionsEngine {
           noticePayload: null,
           errorMessage: null,
         });
+        if (execution.status === 'skipped') {
+          effects.push(
+            buildSourceCancelledResult(
+              executionPlan,
+              isSourceCancelledExecution(execution) ? execution.id : null,
+              execution.errorMessage ?? 'source_cancelled',
+            ),
+          );
+          continue;
+        }
         executionPlan = {
           ...executionPlan,
           executionId: execution.id,
@@ -548,7 +601,17 @@ export class LinkedActionsEngine {
           executionPlan.rule.id,
           sourceEvent.eventId,
         );
-        if (current) {
+        if (!current) {
+          effects.push(buildSourceCancelledResult(executionPlan, null, 'source_cancelled'));
+        } else if (isSourceCancelledExecution(current)) {
+          effects.push(
+            buildSourceCancelledResult(
+              executionPlan,
+              current.id,
+              current.errorMessage ?? 'source_cancelled',
+            ),
+          );
+        } else {
           effects.push(
             mapExecutionToDuplicateResult(current, executionPlan, 'execution_in_progress'),
           );
