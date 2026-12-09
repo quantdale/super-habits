@@ -65,7 +65,9 @@ export function AssistantSurface({
   const activeConversationIdRef = useRef<string | null>(null);
   const [messages, setMessages] = useState<AiMessage[]>([]);
   const messagesRef = useRef<AiMessage[]>([]);
-  messagesRef.current = messages;
+  useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
   const [draft, setDraft] = useState('');
   const [pendingConvIds, setPendingConvIds] = useState<string[]>([]);
   const pendingConvIdsRef = useRef<Set<string>>(new Set());
