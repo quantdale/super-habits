@@ -1,19 +1,21 @@
-import { View } from 'react-native';
+import { useState } from 'react';
+import { MaterialIcons } from '@expo/vector-icons';
+import { Pressable, View } from 'react-native';
 import type { ResolvedTheme, ThemeMode } from '@/core/providers/themeContext';
 import { useAppTheme } from '@/core/providers/themeContext';
 import { DARK_THEME_IDS, LIGHT_THEME_IDS, THEME_REGISTRY, type ThemeId } from '@/core/theme';
+import { Modal } from '@/core/ui/Modal';
 import { OptionRow } from '@/core/ui/OptionRow';
 import { PillChip } from '@/core/ui/PillChip';
 import { ScreenSection } from '@/core/ui/ScreenSection';
 import { Text } from '@/core/ui/Text';
 import { ThemePreviewCard } from '@/core/ui/ThemePreviewCard';
-import { spacing } from '@/core/theme/designTokens';
+import { radius, size, spacing } from '@/core/theme/designTokens';
 import { SettingsGroup, SettingsRow, SettingsSectionHeading } from './SettingsSharedUi';
 
 const THEME_OPTIONS: {
   mode: ThemeMode;
   label: string;
-  /** Reachable detail; the visible surface shows only the state. */
   description: string;
 }[] = [
   {
@@ -56,16 +58,8 @@ type SettingsAppearanceSectionProps = {
 };
 
 /**
- * Settings → Appearance (Playful Momentum §7: bold group titles, rows in
- * `depth.flat` groups, theme picker = OptionRows with live mini-previews, no
- * narration paragraphs).
- *
- * The mode control deliberately stays a `Chip` row: it is a two/three-way
- * toggle the existing specs address as `button` + `aria-pressed`
- * (`getByRole('button', { name: 'Dark', exact: true })`), and turning a toggle
- * into a radio group would change that accessible contract. The theme pickers
- * are `OptionRow`s — a genuine one-of-N choice — with the theme's own colours
- * as the trailing live preview.
+ * Settings → Appearance: Light/Dark/System mode toggle + compact Theme row
+ * opening a Theme Picker modal preserving all 14 existing theme IDs.
  */
 export function SettingsAppearanceSection({
   mode,
@@ -75,8 +69,15 @@ export function SettingsAppearanceSection({
   onSelectTheme,
 }: SettingsAppearanceSectionProps) {
   const { tokens } = useAppTheme();
+  const [pickerOpen, setPickerOpen] = useState(false);
   const appearanceCopy = getAppearanceSummary(mode, resolvedTheme);
   const themeModeDescription = THEME_OPTIONS.find((option) => option.mode === mode)?.description;
+  const activeTheme = THEME_REGISTRY[themeId];
+
+  const handleChooseTheme = (id: ThemeId) => {
+    onSelectTheme(id);
+    setPickerOpen(false);
+  };
 
   return (
     <ScreenSection>
@@ -110,65 +111,100 @@ export function SettingsAppearanceSection({
           </View>
         </View>
 
-        {/* SUR-08: the theme value is stated by the chips' selected state and
-            this single row — not restated by `Current selection` +
-            `Current behavior` rows. */}
         <SettingsRow
           label="Current appearance"
-          value={`${appearanceCopy.summary} Active theme: ${THEME_REGISTRY[themeId]?.name ?? themeId}.`}
+          value={`${appearanceCopy.summary} Active theme: ${activeTheme?.name ?? themeId}.`}
           explanation={themeModeDescription}
           statusLabel={mode}
           statusTone="accent"
           accentColor={tokens.textMuted}
-          last
         />
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Theme: ${activeTheme?.name ?? themeId}. Open theme picker`}
+          onPress={() => setPickerOpen(true)}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: spacing.md,
+            paddingTop: spacing.md,
+            minHeight: size.touchTargetMin,
+            borderRadius: radius.md,
+          }}
+        >
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text variant="bodyMd" className="font-bold">
+              Theme
+            </Text>
+            <Text variant="caption" tone="muted">
+              {activeTheme?.name ?? themeId} · {LIGHT_THEME_IDS.length + DARK_THEME_IDS.length}{' '}
+              themes available
+            </Text>
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+            {activeTheme ? <ThemePreviewCard theme={activeTheme} selected /> : null}
+            <MaterialIcons name="chevron-right" size={20} color={tokens.textMuted} />
+          </View>
+        </Pressable>
       </SettingsGroup>
 
-      <View className="mt-6">
-        <Text variant="bodyMd" className="font-bold">
-          Day theme
-        </Text>
-        <View className="mt-2" style={{ gap: spacing.sm }}>
-          {LIGHT_THEME_IDS.map((id) => {
-            const theme = THEME_REGISTRY[id];
-            return (
-              <OptionRow
-                key={id}
-                label={theme.name}
-                selected={themeId === id}
-                onPress={() => onSelectTheme(id)}
-                accentColor={tokens.accent}
-                accessibilityLabel={`${theme.name}, ${theme.appearance} theme`}
-              >
-                <ThemePreviewCard theme={theme} selected={themeId === id} />
-              </OptionRow>
-            );
-          })}
-        </View>
-      </View>
+      <Modal
+        visible={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        title="Choose theme"
+        scroll
+        modalLayout="drawer"
+      >
+        <View style={{ gap: spacing.lg }}>
+          <View>
+            <Text variant="bodyMd" className="font-bold">
+              Day theme
+            </Text>
+            <View className="mt-2" style={{ gap: spacing.sm }}>
+              {LIGHT_THEME_IDS.map((id) => {
+                const theme = THEME_REGISTRY[id];
+                return (
+                  <OptionRow
+                    key={id}
+                    label={theme.name}
+                    selected={themeId === id}
+                    onPress={() => handleChooseTheme(id)}
+                    accentColor={tokens.accent}
+                    accessibilityLabel={`${theme.name}, ${theme.appearance} theme`}
+                  >
+                    <ThemePreviewCard theme={theme} selected={themeId === id} />
+                  </OptionRow>
+                );
+              })}
+            </View>
+          </View>
 
-      <View className="mt-6">
-        <Text variant="bodyMd" className="font-bold">
-          Night theme
-        </Text>
-        <View className="mt-2" style={{ gap: spacing.sm }}>
-          {DARK_THEME_IDS.map((id) => {
-            const theme = THEME_REGISTRY[id];
-            return (
-              <OptionRow
-                key={id}
-                label={theme.name}
-                selected={themeId === id}
-                onPress={() => onSelectTheme(id)}
-                accentColor={tokens.accent}
-                accessibilityLabel={`${theme.name}, ${theme.appearance} theme`}
-              >
-                <ThemePreviewCard theme={theme} selected={themeId === id} />
-              </OptionRow>
-            );
-          })}
+          <View>
+            <Text variant="bodyMd" className="font-bold">
+              Night theme
+            </Text>
+            <View className="mt-2" style={{ gap: spacing.sm }}>
+              {DARK_THEME_IDS.map((id) => {
+                const theme = THEME_REGISTRY[id];
+                return (
+                  <OptionRow
+                    key={id}
+                    label={theme.name}
+                    selected={themeId === id}
+                    onPress={() => handleChooseTheme(id)}
+                    accentColor={tokens.accent}
+                    accessibilityLabel={`${theme.name}, ${theme.appearance} theme`}
+                  >
+                    <ThemePreviewCard theme={theme} selected={themeId === id} />
+                  </OptionRow>
+                );
+              })}
+            </View>
+          </View>
         </View>
-      </View>
+      </Modal>
     </ScreenSection>
   );
 }

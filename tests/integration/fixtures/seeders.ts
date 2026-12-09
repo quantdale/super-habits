@@ -212,8 +212,6 @@ async function buildSeed(config: BuildSeedConfig): Promise<TestDatabase> {
   const caloriesData = await import('@/features/calories/calories.data');
   const workoutData = await import('@/features/workout/workout.data');
   const pomodoroData = await import('@/features/pomodoro/pomodoro.data');
-  const projectsData = await import('@/features/projects/projects.data');
-  const goalsData = await import('@/features/goals/goals.data');
 
   clock.set(seedDayDate(0));
 
@@ -439,18 +437,38 @@ async function buildSeed(config: BuildSeedConfig): Promise<TestDatabase> {
   ];
   for (let p = 0; p < (config.projectCount ?? 0); p++) {
     const projectStatus = p % 4 === 3 ? 'completed' : p % 4 === 2 ? 'archived' : 'active';
-    const projectId = await projectsData.addProject({
-      name: projectNames[p % projectNames.length],
-      status: projectStatus,
-    });
-    for (let g = 0; g < (config.goalsPerProject ?? 0); g++) {
-      await goalsData.addGoal({
+    const projectId = `proj_${1700000000000 + p}_seed000${p}`;
+    const ts = clock.nowIso();
+    await db.runAsync(
+      `INSERT INTO projects (id, name, description, color, status, target_date, sort_order, created_at, updated_at, deleted_at, completed_at)
+       VALUES (?, ?, '', '#2563eb', ?, NULL, ?, ?, ?, NULL, ?)`,
+      [
         projectId,
-        title: `Goal ${p + 1}.${g + 1}`,
-        horizon: 'month',
-        status: g === 0 && p % 2 === 0 ? 'completed' : 'active',
-        progressPercent: (p * 17 + g * 23) % 100,
-      });
+        projectNames[p % projectNames.length],
+        projectStatus,
+        p + 1,
+        ts,
+        ts,
+        projectStatus === 'completed' ? ts : null,
+      ],
+    );
+    for (let g = 0; g < (config.goalsPerProject ?? 0); g++) {
+      const goalStatus = g === 0 && p % 2 === 0 ? 'completed' : 'active';
+      const goalId = `goal_${1700000000000 + p * 10 + g}_seed000${g}`;
+      await db.runAsync(
+        `INSERT INTO goals (id, project_id, title, description, horizon, target_date, status, progress_percent, created_at, updated_at, deleted_at, completed_at)
+         VALUES (?, ?, ?, '', 'month', NULL, ?, ?, ?, ?, NULL, ?)`,
+        [
+          goalId,
+          projectId,
+          `Goal ${p + 1}.${g + 1}`,
+          goalStatus,
+          (p * 17 + g * 23) % 100,
+          ts,
+          ts,
+          goalStatus === 'completed' ? ts : null,
+        ],
+      );
     }
   }
 

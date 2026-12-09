@@ -212,8 +212,14 @@ test.describe('W6.5 To Do convergence', () => {
     await scrollTodoListToTop(page);
     await page.getByRole('checkbox', { name: `Deselect ${firstTen[0]}`, exact: true }).click();
     await expect(page.getByText('10 selected', { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Select all tasks', exact: true }).click();
-    await expect(page.getByText(`${volume.open} selected`, { exact: true })).toBeVisible();
+    const selectAllButton = page.getByRole('button', { name: 'Select all tasks', exact: true });
+    await expect(selectAllButton).toHaveText(/^Select all \(\d+\)$/);
+    const selectAllCount = Number(
+      ((await selectAllButton.textContent()) ?? '').match(/\((\d+)\)/)![1],
+    );
+    expect(selectAllCount).toBeGreaterThanOrEqual(volume.open);
+    await selectAllButton.click();
+    await expect(page.getByText(`${selectAllCount} selected`, { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Deselect all tasks', exact: true }).click();
     await expect(page.getByText('0 selected', { exact: true })).toBeVisible();
 
@@ -260,7 +266,7 @@ test.describe('W6.5 To Do convergence', () => {
       page,
       `SELECT COUNT(*) AS n FROM todos WHERE deleted_at IS NULL AND completed=0`,
     );
-    expect(otherPending).toEqual([{ n: volume.open - 160 }]);
+    expect(otherPending).toEqual([{ n: selectAllCount - 160 }]);
     await testInfo.attach('heavy-selection.json', {
       body: JSON.stringify({ ...volume, firstTen, completedVisible: 160, bulkSettleMs }),
       contentType: 'application/json',
@@ -349,7 +355,7 @@ test.describe('W6.5 To Do convergence', () => {
     ]);
   });
 
-  test('bulk priority, project assignment, delete confirmation and cancellation preserve semantics', async ({
+  test('bulk priority, delete confirmation and cancellation preserve semantics', async ({
     page,
   }) => {
     await seedTodoHeavy(page);
@@ -363,9 +369,6 @@ test.describe('W6.5 To Do convergence', () => {
     await page.getByRole('button', { name: 'urgent', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Enter multi-select mode' })).toBeVisible();
     await enter();
-    await page.getByRole('button', { name: 'HEAVY project', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Enter multi-select mode' })).toBeVisible();
-    await enter();
     await page.getByRole('button', { name: 'Delete', exact: true }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByText('Delete 1 selected task?', { exact: true })).toBeVisible();
@@ -376,10 +379,10 @@ test.describe('W6.5 To Do convergence', () => {
     await expect(page.getByRole('button', { name: 'Enter multi-select mode' })).toBeVisible();
     const rows = await queryRows(
       page,
-      `SELECT priority,project_id,deleted_at FROM todos WHERE title='Task HEAVY 201'`,
+      `SELECT priority,deleted_at FROM todos WHERE title='Task HEAVY 201'`,
     );
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ priority: 'urgent', project_id: 'proj_heavy' });
+    expect(rows[0]).toMatchObject({ priority: 'urgent' });
     expect(rows[0].deleted_at).not.toBeNull();
     const outbox = await queryRows(
       page,

@@ -1,6 +1,6 @@
 import type { CalorieGoal } from '@/features/calories/types';
 import type { PomodoroPreset, PomodoroSettings } from '@/features/pomodoro/pomodoro.domain';
-import type { WeeklyReviewWeekday } from '@/features/weekly-review/weeklyReviewReminder.domain';
+import type { WeeklyReviewWeekday } from '@/core/backup/legacyPlanningImport';
 import type { TimeOfDay } from '@/core/notifications/reminderPlanning';
 
 /** Versioned backup contract. Bump only with a coordinated schema migration. */

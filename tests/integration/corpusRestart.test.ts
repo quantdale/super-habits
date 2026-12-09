@@ -56,7 +56,7 @@ describe('corpus restart over the same file', { timeout: 120_000 }, () => {
         await count(reopened, 'SELECT COUNT(*) AS n FROM goals WHERE deleted_at IS NULL'),
       ).toBe(12);
       expect(await count(reopened, 'SELECT COUNT(*) AS n FROM todo_recurrence_series')).toBe(12);
-      expect(await count(reopened, 'SELECT COUNT(*) AS n FROM sync_outbox')).toBe(4945);
+      expect(await count(reopened, 'SELECT COUNT(*) AS n FROM sync_outbox')).toBe(4929);
 
       // Durable edge state survives the restart.
       expect(await metaValue(reopened, 'backup.scope_version')).toBe('6');

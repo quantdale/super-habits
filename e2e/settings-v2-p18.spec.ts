@@ -1,7 +1,7 @@
+import type { Locator } from '@playwright/test';
 import { expect, test, type Page } from './fixtures';
 import { clearDatabase } from './helpers/db';
 import { openSettingsScreen } from './helpers/commandObservation';
-import { WEEKLY_REVIEW_REMINDER_STORAGE_KEY } from '@/features/weekly-review/weeklyReviewReminder.domain';
 
 /**
  * P18 (Playful Momentum) Settings grammar — rendered assertions.
@@ -37,6 +37,14 @@ async function openSettings(page: Page) {
   const dismiss = page.getByText('Not now', { exact: true });
   if (await dismiss.isVisible().catch(() => false)) await dismiss.click();
   return page.getByRole('dialog');
+}
+
+async function openThemePicker(page: Page, dialog: Locator) {
+  const trigger = dialog.getByRole('button', { name: /Open theme picker/i });
+  await trigger.scrollIntoViewIfNeeded();
+  await trigger.click();
+  await expect(page.getByText('Choose theme', { exact: true })).toBeVisible();
+  return page.getByRole('dialog').last();
 }
 
 /** Resolved style probe for an element matched by text. */
@@ -85,19 +93,20 @@ test.describe('P18 Settings grammar', () => {
 
   test('theme picker is an OptionRow list with live per-theme previews', async ({ page }) => {
     const dialog = await openSettings(page);
+    let picker = await openThemePicker(page, dialog);
 
     // Every registered theme is a radio OptionRow named `<Theme>, <appearance> theme`.
-    const nord = dialog.getByRole('radio', { name: /Nord Arctic, dark theme/i });
+    const nord = picker.getByRole('radio', { name: /Nord Arctic, dark theme/i });
     await nord.scrollIntoViewIfNeeded();
     await expect(nord).toBeVisible();
     await expect(nord).toHaveAttribute('aria-checked', 'false');
 
-    const light = dialog.getByRole('radio', { name: /^Light, light theme/i });
+    const light = picker.getByRole('radio', { name: /^Light, light theme/i });
     await expect(light).toHaveAttribute('aria-checked', 'true');
 
     // The live preview is painted from the PREVIEWED theme, not the active one:
     // compare the Nordic swatch canvas against the active (Light) canvas.
-    const previews = await dialog.getByRole('radio', { name: /theme/i }).evaluateAll((nodes) =>
+    const previews = await picker.getByRole('radio', { name: /theme/i }).evaluateAll((nodes) =>
       nodes.map((node) => {
         const swatch = node.querySelector('[aria-hidden="true"]');
         const style = swatch ? getComputedStyle(swatch) : null;
@@ -113,17 +122,24 @@ test.describe('P18 Settings grammar', () => {
     expect(lightPreview?.background).toBeTruthy();
     expect(nordPreview!.background).not.toBe(lightPreview!.background);
 
-    // Selecting a theme keeps the row contract and applies it immediately.
-    // In `system` mode the resolved appearance may be light, so the night slot
-    // only becomes the live theme after fixing the mode (the same precondition
-    // `theming.spec.ts` documents).
+    // Close picker, switch to Dark mode on Settings, then re-open picker to select Nord Arctic.
+    await picker.getByRole('button', { name: 'Close' }).click();
     await dialog.getByRole('button', { name: 'Dark', exact: true }).click();
-    await nord.click();
+    picker = await openThemePicker(page, dialog);
+    await picker.getByRole('radio', { name: /Nord Arctic, dark theme/i }).click();
     await expect
       .poll(() => page.evaluate(() => document.documentElement.dataset.themeId))
       .toBe('nord-arctic');
-    await expect(nord).toHaveAttribute('aria-checked', 'true');
-    await expect(light).toHaveAttribute('aria-checked', 'false');
+
+    picker = await openThemePicker(page, dialog);
+    await expect(picker.getByRole('radio', { name: /Nord Arctic, dark theme/i })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    await expect(picker.getByRole('radio', { name: /^Light, light theme/i })).toHaveAttribute(
+      'aria-checked',
+      'false',
+    );
   });
 
   test('Sounds/Haptics are two-position switches, not pill pairs', async ({ page }) => {
@@ -176,7 +192,7 @@ test.describe('P18 Settings grammar', () => {
       await page.setViewportSize({ width: 360, height: 844 });
       const dialog = await openSettings(page);
       if (theme === 'dark') await dialog.getByRole('button', { name: 'Dark', exact: true }).click();
-      const toggle = dialog.getByRole('switch', { name: 'Weekly review reminder', exact: true });
+      const toggle = dialog.getByRole('switch', { name: 'Workout-day reminder', exact: true });
       await expect(toggle).toBeEnabled();
       await toggle.scrollIntoViewIfNeeded();
       await expect(toggle).toHaveAttribute('aria-checked', 'false');
@@ -207,19 +223,11 @@ test.describe('P18 Settings grammar', () => {
       await page.keyboard.press('Enter');
       await expect(toggle).toHaveAttribute('aria-checked', 'true');
       await expect(toggle).toBeEnabled();
-      await expect
-        .poll(() =>
-          page.evaluate((key) => {
-            const raw = localStorage.getItem(key);
-            return raw ? JSON.parse(raw).enabled : null;
-          }, WEEKLY_REVIEW_REMINDER_STORAGE_KEY),
-        )
-        .toBe(true);
 
       await page.reload({ waitUntil: 'domcontentloaded' });
       await openSettingsScreen(page);
       await expect(
-        page.getByRole('switch', { name: 'Weekly review reminder', exact: true }),
+        page.getByRole('switch', { name: 'Workout-day reminder', exact: true }),
       ).toHaveAttribute('aria-checked', 'true');
     });
   }
@@ -258,11 +266,13 @@ test.describe('P18 Settings grammar', () => {
       );
       expect(overflow, `${viewport.width}: no horizontal page overflow`).toBeLessThanOrEqual(0);
 
-      // The theme rows and switch positions are the narrowest new controls.
-      const nord = dialog.getByRole('radio', { name: /Nord Arctic, dark theme/i });
+      // The compact theme picker rows and switch positions are the narrowest controls.
+      const picker = await openThemePicker(page, dialog);
+      const nord = picker.getByRole('radio', { name: /Nord Arctic, dark theme/i });
       await nord.scrollIntoViewIfNeeded();
       const rowBox = (await nord.boundingBox())!;
       expect(rowBox.height, `${viewport.width}: option row >=44`).toBeGreaterThanOrEqual(44);
+      await picker.getByRole('button', { name: 'Close' }).click();
 
       const switchGroup = dialog.getByRole('radiogroup', { name: 'Haptics' });
       await switchGroup.scrollIntoViewIfNeeded();
@@ -289,15 +299,15 @@ test.describe('P18 Settings grammar', () => {
     ]) {
       await expect(dialog.getByText(text, { exact: true }).first()).toBeVisible();
     }
-    // Radio names come from the theme registry (theming.spec.ts contract).
-    await expect(dialog.getByRole('radio', { name: /Cyberpunk Neon, dark theme/i })).toBeVisible();
     // Mode chips stay button-shaped toggles (theming.spec.ts clicks `Dark`).
     await expect(dialog.getByRole('button', { name: 'Dark', exact: true })).toHaveAttribute(
       'aria-pressed',
       'false',
     );
-    // The day/night group labels stay addressable by exact text.
-    await expect(dialog.getByText('Day theme', { exact: true })).toBeVisible();
-    await expect(dialog.getByText('Night theme', { exact: true }).first()).toBeVisible();
+    // Compact theme picker hosts all 14 themes with Day/Night group labels.
+    const picker = await openThemePicker(page, dialog);
+    await expect(picker.getByRole('radio', { name: /Cyberpunk Neon, dark theme/i })).toBeVisible();
+    await expect(picker.getByText('Day theme', { exact: true })).toBeVisible();
+    await expect(picker.getByText('Night theme', { exact: true }).first()).toBeVisible();
   });
 });

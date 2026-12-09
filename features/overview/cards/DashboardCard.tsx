@@ -56,7 +56,7 @@ export function DashboardCard({ meta, loading = false, empty, children }: Dashbo
       accessibilityLabel={
         meta.overlay === 'achievements'
           ? `${meta.title} card — open achievements`
-          : `${meta.title} card — open ${meta.section ?? meta.planningHubView}`
+          : `${meta.title} card — open ${meta.section ?? meta.id}`
       }
       onPress={handlePress}
       style={({ pressed }) => ({ opacity: pressed ? 0.94 : 1 })}

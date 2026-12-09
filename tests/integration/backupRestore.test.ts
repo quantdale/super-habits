@@ -716,18 +716,20 @@ async function seedSourceDevice(db: TestDatabase) {
   const calories = await import('@/features/calories/calories.data');
   const pomodoro = await import('@/features/pomodoro/pomodoro.data');
   const workout = await import('@/features/workout/workout.data');
-  const projects = await import('@/features/projects/projects.data');
-  const goals = await import('@/features/goals/goals.data');
-  const dailyPlan = await import('@/features/daily-plan/dailyPlan.data');
-  const weeklyReview = await import('@/features/weekly-review/weeklyReview.data');
 
-  // Planning scope: project → goal → linked todo → daily plan referencing it.
-  const projectId = await projects.addProject({
-    name: 'Launch plan',
-    description: 'Hardening wave',
-    status: 'active',
-  });
-  const goalId = await goals.addGoal({ projectId, title: 'Ship wave v2' });
+  // Seed historical planning tables via SQL (preserving Scope 10 coverage after M1 retirement).
+  const projectId = 'proj_1785715200000_aaaaaaaa';
+  const goalId = 'goal_1785715200000_aaaaaaaa';
+  await db.runAsync(
+    `INSERT INTO projects (id, name, description, color, status, target_date, sort_order, created_at, updated_at, deleted_at, completed_at)
+     VALUES (?, 'Launch plan', 'Hardening wave', '#2563eb', 'active', NULL, 1, '2026-08-03T08:00:00.000Z', '2026-08-03T08:00:00.000Z', NULL, NULL)`,
+    [projectId],
+  );
+  await db.runAsync(
+    `INSERT INTO goals (id, project_id, title, description, horizon, target_date, status, progress_percent, created_at, updated_at, deleted_at, completed_at)
+     VALUES (?, ?, 'Ship wave v2', '', 'quarter', NULL, 'active', 0, '2026-08-03T08:00:00.000Z', '2026-08-03T08:00:00.000Z', NULL, NULL)`,
+    [goalId, projectId],
+  );
   const todoId = await todos.addTodo({
     title: 'Ship backup v2',
     priority: 'urgent',
@@ -834,19 +836,15 @@ async function seedSourceDevice(db: TestDatabase) {
             ('wset_2', ?, 2, 62.5, 6, 'kg', 1, '2026-08-03T10:05:00.000Z')`,
     [sessionExerciseRow?.id ?? '', sessionExerciseRow?.id ?? ''],
   );
-  await dailyPlan.upsertDailyPlan('2026-08-03', {
-    intention: 'Deep work',
-    topTodoIds: [todoId],
-  });
-  await weeklyReview.saveWeeklyReview({
-    weekKey: '2026-W31',
-    weekStartDate: '2026-07-27',
-    weekEndDate: '2026-08-02',
-    nextWeekStartDate: '2026-08-03',
-    summaryPayload: '{"highlights":["shipped"]}',
-    planPayload: '{"focus":"stability"}',
-    reflection: 'Solid week',
-  });
+  await db.runAsync(
+    `INSERT INTO daily_plans (id, date_key, intention, top_todo_ids, top_todo_titles, focus_target_minutes, notes, reflection, energy_score, status, created_at, updated_at, deleted_at, completed_at)
+     VALUES ('dplan_1785715200000_aaaaaaaa', '2026-08-03', 'Deep work', ?, '["Ship backup v2"]', 0, '', '', NULL, 'draft', '2026-08-03T08:00:00.000Z', '2026-08-03T08:00:00.000Z', NULL, NULL)`,
+    [JSON.stringify([todoId])],
+  );
+  await db.runAsync(
+    `INSERT INTO weekly_reviews (id, week_key, week_start_date, week_end_date, next_week_start_date, completed_at, status, summary_payload, plan_payload, reflection, created_at, updated_at, deleted_at)
+     VALUES ('wrev_1785715200000_aaaaaaaa', '2026-W31', '2026-07-27', '2026-08-02', '2026-08-03', '2026-08-03T08:00:00.000Z', 'completed', '{"highlights":["shipped"]}', '{"focus":"stability"}', 'Solid week', '2026-08-03T08:00:00.000Z', '2026-08-03T08:00:00.000Z', NULL)`,
+  );
   await workout.createCustomExercise({
     name: 'Cable Y raise',
     aliases: ['cable y'],

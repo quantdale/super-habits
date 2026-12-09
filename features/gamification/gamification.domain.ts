@@ -588,16 +588,18 @@ export function computeActionReward(input: ActionRewardInput): GamificationAward
       xp: streakMilestoneXp(milestone),
     });
   }
-  for (const milestone of STREAK_FREEZE_GRANT_MILESTONES) {
-    if (streakAfter.current < milestone || recordedFreeze.has(milestone)) continue;
-    if (!canBankFreeze(input.freezes)) continue;
-    freezeGranted = true;
-    events.push({
-      kind: 'freeze_grant',
-      sourceKey: `freeze:${milestone}`,
-      dateKey: input.dateKey,
-      xp: 0,
-    });
+  if (!input.disableFreezes) {
+    for (const milestone of STREAK_FREEZE_GRANT_MILESTONES) {
+      if (streakAfter.current < milestone || recordedFreeze.has(milestone)) continue;
+      if (!canBankFreeze(input.freezes)) continue;
+      freezeGranted = true;
+      events.push({
+        kind: 'freeze_grant',
+        sourceKey: `freeze:${milestone}`,
+        dateKey: input.dateKey,
+        xp: 0,
+      });
+    }
   }
 
   // Today's XP after this action, before quest bonuses: quest progress must
@@ -606,30 +608,33 @@ export function computeActionReward(input: ActionRewardInput): GamificationAward
     ...input.facts,
     xpEarned: input.facts.xpEarned + actionXp,
   };
-  // `AUD-SH16-A`: payment identity is the PAID set, not the derived `complete`
-  // flag. The audited defect used `complete` for both, so a quest that the
-  // post-action facts made eligible looked already-paid and its XP was never
-  // granted: committing a daily plan produced the plan event (8 XP) but no
-  // quest row and no 15-XP quest award.
-  const previouslyPaid = new Set(
-    input.quests.filter((quest) => quest.paid).map((quest) => quest.id),
-  );
-  const questsAfter = buildDailyQuests({
-    dateKey: input.dateKey,
-    facts: factsAfter,
-    completedQuestIds: [...previouslyPaid],
-  });
-  // Pay every quest that is now eligible and has no payment record yet.
-  const completedQuestIds = questsAfter
-    .filter((quest) => quest.complete && !quest.paid)
-    .map((quest) => quest.id);
-  for (const questId of completedQuestIds) {
-    events.push({
-      kind: 'quest',
-      sourceKey: `${input.dateKey}:${questId}`,
+  let completedQuestIds: string[] = [];
+  if (!input.disableQuests) {
+    // `AUD-SH16-A`: payment identity is the PAID set, not the derived `complete`
+    // flag. The audited defect used `complete` for both, so a quest that the
+    // post-action facts made eligible looked already-paid and its XP was never
+    // granted: committing a daily plan produced the plan event (8 XP) but no
+    // quest row and no 15-XP quest award.
+    const previouslyPaid = new Set(
+      input.quests.filter((quest) => quest.paid).map((quest) => quest.id),
+    );
+    const questsAfter = buildDailyQuests({
       dateKey: input.dateKey,
-      xp: XP_AWARDS.quest,
+      facts: factsAfter,
+      completedQuestIds: [...previouslyPaid],
     });
+    // Pay every quest that is now eligible and has no payment record yet.
+    completedQuestIds = questsAfter
+      .filter((quest) => quest.complete && !quest.paid)
+      .map((quest) => quest.id);
+    for (const questId of completedQuestIds) {
+      events.push({
+        kind: 'quest',
+        sourceKey: `${input.dateKey}:${questId}`,
+        dateKey: input.dateKey,
+        xp: XP_AWARDS.quest,
+      });
+    }
   }
 
   const dayComplete = isDayComplete(input.dayCompletion);

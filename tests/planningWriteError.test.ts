@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describePlanningWriteError } from '@/features/planning-hub/planningWriteError';
+import { describePlanningWriteError } from '@/core/ui/writeError';
 
 const FALLBACK = 'Could not save the plan. Please try again.';
 

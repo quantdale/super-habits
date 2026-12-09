@@ -10,10 +10,7 @@ import { createContext, useContext } from 'react';
  * first-class sections: deep links, linked-action targets, and the command
  * executor keep working; the Health surface is their phone-nav home.
  */
-export type AppSection =
-  'overview' | 'todos' | 'habits' | 'pomodoro' | 'workout' | 'calories' | 'health';
-
-export type PlanningHubView = 'today' | 'projects' | 'goals' | 'progress' | 'timeline';
+export type AppSection = 'overview' | 'todos' | 'habits' | 'pomodoro' | 'workout' | 'calories';
 
 export type NavigationContextValue = {
   activeSection: AppSection;
@@ -24,13 +21,6 @@ export type NavigationContextValue = {
   isSettingsOpen: boolean;
   openSettings: () => void;
   closeSettings: () => void;
-  isWeeklyReviewOpen: boolean;
-  openWeeklyReview: () => void;
-  closeWeeklyReview: () => void;
-  isPlanningHubOpen: boolean;
-  planningHubInitialView: PlanningHubView;
-  openPlanningHub: (initialView?: PlanningHubView) => void;
-  closePlanningHub: () => void;
   isQuickCaptureOpen: boolean;
   openQuickCapture: () => void;
   closeQuickCapture: () => void;

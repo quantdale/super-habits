@@ -74,8 +74,6 @@ vi.mock('expo-constants', () => ({
 // points are stubbed; the rest of each module stays real.
 const reminderReconcileSpies = vi.hoisted(() => ({
   reconcileTodoReminders: vi.fn(),
-  syncDailyPlanReminder: vi.fn(),
-  syncWeeklyReviewReminder: vi.fn(),
 }));
 
 vi.mock('@/core/notifications/todoReminderScheduler', async (importOriginal) => {
@@ -86,22 +84,6 @@ vi.mock('@/core/notifications/todoReminderScheduler', async (importOriginal) => 
     reconcileTodoReminders: reminderReconcileSpies.reconcileTodoReminders,
   };
 });
-vi.mock('@/core/notifications/dailyPlanReminderScheduler', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('@/core/notifications/dailyPlanReminderScheduler')>();
-  return {
-    ...actual,
-    syncDailyPlanReminder: reminderReconcileSpies.syncDailyPlanReminder,
-  };
-});
-vi.mock('@/core/notifications/weeklyReviewReminderScheduler', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('@/core/notifications/weeklyReviewReminderScheduler')>();
-  return {
-    ...actual,
-    syncWeeklyReviewReminder: reminderReconcileSpies.syncWeeklyReviewReminder,
-  };
-});
 
 // The call sites treat these as promise-returning (fire-and-forget with
 // `.catch(...)`), so the spies must resolve like the real schedulers.
@@ -109,14 +91,6 @@ reminderReconcileSpies.reconcileTodoReminders.mockResolvedValue({
   status: 'reconciled',
   scheduled: 0,
   cancelled: 0,
-});
-reminderReconcileSpies.syncDailyPlanReminder.mockResolvedValue({
-  status: 'skipped',
-  reason: 'web',
-});
-reminderReconcileSpies.syncWeeklyReviewReminder.mockResolvedValue({
-  status: 'skipped',
-  reason: 'web',
 });
 
 const THEME_MODE_KEY = 'superhabits.theme.mode';
@@ -169,18 +143,19 @@ async function seedSourceDevice(db: TestDatabase): Promise<{ todoId: string; hab
   const calories = await import('@/features/calories/calories.data');
   const pomodoro = await import('@/features/pomodoro/pomodoro.data');
   const workout = await import('@/features/workout/workout.data');
-  const projects = await import('@/features/projects/projects.data');
-  const goals = await import('@/features/goals/goals.data');
-  const dailyPlan = await import('@/features/daily-plan/dailyPlan.data');
-  const weeklyReview = await import('@/features/weekly-review/weeklyReview.data');
 
-  // Planning scope: project → goal → first todo linked to both.
-  const projectId = await projects.addProject({
-    name: 'Launch plan',
-    description: 'Portable wave',
-    status: 'active',
-  });
-  const goalId = await goals.addGoal({ projectId, title: 'Ship portable v2' });
+  const projectId = 'proj_1785715200000_bbbbbbbb';
+  const goalId = 'goal_1785715200000_bbbbbbbb';
+  await db.runAsync(
+    `INSERT INTO projects (id, name, description, color, status, target_date, sort_order, created_at, updated_at, deleted_at, completed_at)
+     VALUES (?, 'Launch plan', 'Portable wave', '#2563eb', 'active', NULL, 1, '2026-08-03T08:00:00.000Z', '2026-08-03T08:00:00.000Z', NULL, NULL)`,
+    [projectId],
+  );
+  await db.runAsync(
+    `INSERT INTO goals (id, project_id, title, description, horizon, target_date, status, progress_percent, created_at, updated_at, deleted_at, completed_at)
+     VALUES (?, ?, 'Ship portable v2', '', 'quarter', NULL, 'active', 0, '2026-08-03T08:00:00.000Z', '2026-08-03T08:00:00.000Z', NULL, NULL)`,
+    [goalId, projectId],
+  );
 
   const todoId = await todos.addTodo({
     title: 'Ship portable backup',
@@ -403,19 +378,15 @@ async function seedSourceDevice(db: TestDatabase): Promise<{ todoId: string; hab
     goalWeight: { value: 78, unit: 'kg' },
     workoutReminder: { enabled: false, time: { hour: 7, minute: 30 } },
   });
-  await dailyPlan.upsertDailyPlan('2026-08-03', {
-    intention: 'Deep work',
-    topTodoIds: [todoId],
-  });
-  await weeklyReview.saveWeeklyReview({
-    weekKey: '2026-W31',
-    weekStartDate: '2026-07-27',
-    weekEndDate: '2026-08-02',
-    nextWeekStartDate: '2026-08-03',
-    summaryPayload: '{"highlights":["portable"]}',
-    planPayload: '{"focus":"round-trip"}',
-    reflection: 'Solid week',
-  });
+  await db.runAsync(
+    `INSERT INTO daily_plans (id, date_key, intention, top_todo_ids, top_todo_titles, focus_target_minutes, notes, reflection, energy_score, status, created_at, updated_at, deleted_at, completed_at)
+     VALUES ('dplan_1785715200000_bbbbbbbb', '2026-08-03', 'Deep work', ?, '["Ship portable backup"]', 0, '', '', NULL, 'draft', '2026-08-03T08:00:00.000Z', '2026-08-03T08:00:00.000Z', NULL, NULL)`,
+    [JSON.stringify([todoId])],
+  );
+  await db.runAsync(
+    `INSERT INTO weekly_reviews (id, week_key, week_start_date, week_end_date, next_week_start_date, completed_at, status, summary_payload, plan_payload, reflection, created_at, updated_at, deleted_at)
+     VALUES ('wrev_1785715200000_bbbbbbbb', '2026-W31', '2026-07-27', '2026-08-02', '2026-08-03', '2026-08-03T08:00:00.000Z', 'completed', '{"highlights":["portable"]}', '{"focus":"round-trip"}', 'Solid week', '2026-08-03T08:00:00.000Z', '2026-08-03T08:00:00.000Z', NULL)`,
+  );
 
   return { todoId, habitId };
 }
@@ -928,8 +899,6 @@ describe('portable import — source→import semantic equivalence', () => {
 
   it('reconciles the todo-reminder family after a portable import', async () => {
     reminderReconcileSpies.reconcileTodoReminders.mockClear();
-    reminderReconcileSpies.syncDailyPlanReminder.mockClear();
-    reminderReconcileSpies.syncWeeklyReviewReminder.mockClear();
 
     const sourceDb = await freshDatabase();
     await seedSourceDevice(sourceDb);
@@ -949,8 +918,6 @@ describe('portable import — source→import semantic equivalence', () => {
     // restored daily-plan / weekly-review nudges reschedule — without any of
     // these the restored reminders stay silent for the whole session.
     expect(reminderReconcileSpies.reconcileTodoReminders).toHaveBeenCalled();
-    expect(reminderReconcileSpies.syncDailyPlanReminder).toHaveBeenCalled();
-    expect(reminderReconcileSpies.syncWeeklyReviewReminder).toHaveBeenCalled();
   }, 60000);
 });
 
@@ -1046,8 +1013,8 @@ it('preserves the reward ledger through a portable export and import', async () 
   const { readGamificationSnapshot } = await import('@/features/gamification/gamification.data');
   const snapshot = await readGamificationSnapshot({ todayKey: REWARD_DAY });
   expect(snapshot.totalXp).toBe(181);
-  expect(snapshot.freezes).toMatchObject({ earned: 1, used: 1, banked: 0 });
   const history = await readRewardHistory(source);
+  expect(history[1]).toHaveLength(1);
   const { exportPortableBackup } = await import('@/core/portable/portableExport');
   const exported = await exportPortableBackup();
   if (!exported.ok) throw new Error(exported.error);

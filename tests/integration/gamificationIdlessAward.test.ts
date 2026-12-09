@@ -28,11 +28,9 @@ beforeEach(async () => {
 async function loadModules() {
   const todos = await import('@/features/todos/todos.data');
   const pomodoro = await import('@/features/pomodoro/pomodoro.data');
-  const dailyPlan = await import('@/features/daily-plan/dailyPlan.data');
-  const weeklyReview = await import('@/features/weekly-review/weeklyReview.data');
   const gamification = await import('@/features/gamification/gamification.data');
   const time = await import('@/lib/time');
-  return { todos, pomodoro, dailyPlan, weeklyReview, gamification, time };
+  return { todos, pomodoro, gamification, time };
 }
 
 async function countKindEvents(kind: string): Promise<number> {
@@ -143,62 +141,5 @@ describe('non-workout id-less award alignment', () => {
       `SELECT source_key FROM gamification_events WHERE event_kind = 'focus'`,
     );
     expect(keys.map((row) => row.source_key).sort()).toEqual([oldestId, newestId].sort());
-  });
-
-  it('a plan award without entityId is a miss; the committed plan id awards exactly once', async () => {
-    const { dailyPlan, gamification, time } = await loadModules();
-    const today = time.toDateKey();
-
-    const plan = await dailyPlan.commitDailyPlan(today);
-    expect(plan.id).toMatch(/^dplan_/);
-
-    expect(await gamification.awardGamificationAction({ kind: 'plan' })).toBeNull();
-    expect(await countKindEvents('plan')).toBe(0);
-
-    const outcome = await gamification.awardGamificationAction({
-      kind: 'plan',
-      entityId: plan.id,
-    });
-    expect(outcome?.result.events[0]).toMatchObject({ kind: 'plan', sourceKey: plan.id });
-
-    // Re-awarding the same plan is a no-op and reconcile stays quiet.
-    expect(
-      await gamification.awardGamificationAction({ kind: 'plan', entityId: plan.id }),
-    ).toBeNull();
-    const reconciled = await gamification.reconcileGamificationActivity({ todayKey: today });
-    expect(reconciled.awarded).toBe(0);
-    expect(await countKindEvents('plan')).toBe(1);
-  });
-
-  it('a review award without entityId is a miss; the completed review id awards exactly once', async () => {
-    const { weeklyReview, gamification, time } = await loadModules();
-    const today = time.toDateKey();
-
-    const reviewId = await weeklyReview.saveWeeklyReview({
-      weekKey: '2026-09-14',
-      weekStartDate: '2026-09-14',
-      weekEndDate: '2026-09-20',
-      nextWeekStartDate: '2026-09-21',
-      summaryPayload: '{}',
-      planPayload: '{"priorities":[]}',
-      reflection: 'id-less alignment',
-    });
-    expect(reviewId).toMatch(/^wrev_/);
-
-    expect(await gamification.awardGamificationAction({ kind: 'review' })).toBeNull();
-    expect(await countKindEvents('review')).toBe(0);
-
-    const outcome = await gamification.awardGamificationAction({
-      kind: 'review',
-      entityId: reviewId,
-    });
-    expect(outcome?.result.events[0]).toMatchObject({ kind: 'review', sourceKey: reviewId });
-
-    expect(
-      await gamification.awardGamificationAction({ kind: 'review', entityId: reviewId }),
-    ).toBeNull();
-    const reconciled = await gamification.reconcileGamificationActivity({ todayKey: today });
-    expect(reconciled.awarded).toBe(0);
-    expect(await countKindEvents('review')).toBe(1);
   });
 });

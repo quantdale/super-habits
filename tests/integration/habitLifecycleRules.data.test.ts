@@ -47,7 +47,9 @@ describe('habit lifecycle and linked rules (real SQLite)', () => {
     const habits = await import('@/features/habits/habits.data');
     const todayKey = toDateKey();
 
-    const habitId = await habits.addHabit('Read 20 pages', 1);
+    // Use a counted habit (target=2) so a second check-in on todayKey after
+    // resuming tests reopen-day writability without hitting RA-HAB-01's binary cap.
+    const habitId = await habits.addHabit('Read 20 pages', 2);
 
     // Pausing only to change your mind must not cost the rest of the day.
     expect(await habits.pauseHabit(habitId, todayKey)).toBe(true);
@@ -69,7 +71,9 @@ describe('habit lifecycle and linked rules (real SQLite)', () => {
     const habits = await import('@/features/habits/habits.data');
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 7, 1, 12));
-    const habitId = await habits.addHabit('Read 20 pages', 1);
+    // Use a counted habit (target=2) so a second check-in on todayKey after
+    // resuming tests reopen-day writability without hitting RA-HAB-01's binary cap.
+    const habitId = await habits.addHabit('Read 20 pages', 2);
     expect(await habits.pauseHabit(habitId)).toBe(true);
 
     vi.setSystemTime(new Date(2026, 7, 3, 12));

@@ -2,7 +2,6 @@ import { test, expect } from './fixtures';
 import { goToTab } from './helpers/navigation';
 import { clearDatabase } from './helpers/db';
 import { fillCaloriesMacros } from './helpers/forms';
-import { openCommandScreen } from './helpers/commandObservation';
 
 /**
  * Warm Momentum 2.3 — data-entry determinism (OpenSpec
@@ -14,8 +13,8 @@ import { openCommandScreen } from './helpers/commandObservation';
  * 1. Deterministic submit ownership — a rapid second activation of an
  *    in-flight submit MUST NOT create a second row (lib/submitGuard.ts).
  * 2. Deterministic modal transitions — at most one modal layer is ever
- *    interactive; the quick-capture → command swap leaves no interactive
- *    ghost of the outgoing sheet (core/ui/Modal.tsx closing-phase contract).
+ *    interactive; Quick Capture, Settings, and Quick Capture → Focus transitions
+ *    leave no interactive ghost of the outgoing sheet (core/ui/Modal.tsx).
  */
 
 test.describe('WM2.3 data-entry determinism', () => {
@@ -63,27 +62,47 @@ test.describe('WM2.3 data-entry determinism', () => {
     await expect(page.getByText('1,530 kcal left', { exact: true })).toHaveCount(0);
   });
 
-  test('quick-capture → command swap leaves exactly one interactive layer', async ({ page }) => {
-    await openCommandScreen(page);
-    await expect(page.getByText('Command center', { exact: true })).toBeVisible();
-    await expect(page.locator('#command-input')).toBeVisible({ timeout: 15_000 });
+  test('retained overlay transitions leave at most one interactive layer', async ({ page }) => {
+    await goToTab(page, 'overview');
 
-    // The outgoing quick-capture sheet must be fully unmounted (closing-phase
-    // contract): its "Add something" header is gone from the a11y tree, so a
-    // stray tap cannot land on a ghost layer.
+    await page.getByRole('button', { name: 'Quick capture', exact: true }).click();
+    await expect(page.getByText('Add something', { exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('dialog')).toHaveCount(1);
+
+    const captureInput = page.getByPlaceholder('What do you want to remember?');
+    await captureInput.fill('30m run tomorrow');
+    await expect(captureInput).toHaveValue('30m run tomorrow');
+
+    await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(page.getByText('Add something', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Quick capture', exact: true })).toBeVisible();
+
+    // Swapping to Settings opens exactly one interactive dialog with no Quick Capture ghost.
+    await page.getByRole('button', { name: 'Open settings', exact: true }).click();
+    await expect(page.getByText('Theme and display', { exact: true })).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(page.getByRole('dialog')).toHaveCount(1);
     await expect(page.getByText('Add something', { exact: true })).toHaveCount(0);
 
-    // The command modal is THE interactive layer: its primary input accepts
-    // typing immediately (no focus trap ambiguity with a fading sheet).
-    await page.locator('#command-input').fill('30m run tomorrow');
-    await expect(page.locator('#command-input')).toHaveValue('30m run tomorrow');
+    await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(page.getByText('Theme and display', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
 
-    await page.getByRole('button', { name: 'Close' }).click({ force: true });
-    await expect(page.locator('#command-input')).toBeHidden();
+    // Quick Capture -> Focus navigation dismisses the sheet cleanly with no orphaned modal.
+    await page.getByRole('button', { name: 'Quick capture', exact: true }).click();
+    const addDialog = page.getByRole('dialog', { name: 'Add' });
+    await expect(addDialog).toBeVisible({ timeout: 15_000 });
+    await addDialog.getByRole('button', { name: 'Focus', exact: true }).click();
+    await addDialog.getByRole('button', { name: 'Start Focus', exact: true }).click();
 
-    // After closing, the sheet's launcher is back and the command modal is
-    // fully gone — no orphaned interactive layer remains.
-    await expect(page.getByRole('button', { name: 'Quick capture', exact: true })).toBeVisible();
-    await expect(page.locator('#command-input')).toHaveCount(0);
+    await expect(page.getByText('Add something', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(
+      page
+        .getByRole('tablist', { name: 'Section tabs' })
+        .getByRole('tab', { name: 'Focus', exact: true }),
+    ).toHaveAttribute('aria-selected', 'true');
   });
 });

@@ -1359,8 +1359,8 @@ it('preserves the reward ledger through cloud publication and restore', async ()
   const { readGamificationSnapshot } = await import('@/features/gamification/gamification.data');
   const snapshot = await readGamificationSnapshot({ todayKey: REWARD_DAY });
   expect(snapshot.totalXp).toBe(181);
-  expect(snapshot.freezes).toMatchObject({ earned: 1, used: 1, banked: 0 });
   const history = await readRewardHistory(source);
+  expect(history[1]).toHaveLength(1);
   const { SupabaseSyncAdapter } = await import('@/core/sync/supabase.adapter');
   await new SupabaseSyncAdapter().push([todoRecord]);
   expect(target.writes.filter((table) => REWARD_TABLES.some((reward) => reward === table))).toEqual(

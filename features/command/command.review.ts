@@ -6,12 +6,10 @@ import {
   parseHabitRuleHistory,
 } from '@/features/habits/habits.domain';
 import { listRoutines } from '@/features/workout/workout.data';
-import { listGoals } from '@/features/goals/goals.data';
 import { listTodos } from '@/features/todos/todos.data';
 import { isActiveHabit } from '@/features/overview/overview.domain';
 import { createId } from '@/lib/id';
 import { timestampToLocalDateKey, toDateKey } from '@/lib/time';
-import { projectColorMissingField, resolveProjectColorLabel } from './commandProjectColor';
 import {
   isImplicitDayCommand,
   isValidCommandDateKey,
@@ -20,7 +18,6 @@ import {
 import {
   resolutionMessage,
   resolveHabitReference,
-  resolveGoalReference,
   resolveTodoReference,
   resolveWorkoutRoutineReference,
   normalizeEntityReference,
@@ -225,15 +222,6 @@ function draftFieldStillMissing(
   validationMessage: string | null,
 ): boolean {
   if (field === 'fields') return validationMessage !== null;
-  // A project color is only "still missing" while the CURRENT draft color is
-  // uncommittable: the reviewed draft keeps this entry after the user picks a
-  // real color, and the stale copy must not keep confirm disabled forever.
-  if (field === 'color' && draft.kind === 'create_project') {
-    return projectColorMissingField(draft.fields.color) !== null;
-  }
-  // A `reviewDay` refusal is a property of the review, not of the draft's
-  // fields: it is recomputed from (and cleared by) the next review's stamp, so
-  // carrying it here would keep the command refused forever.
   if (field === 'reviewDay') return false;
 
   let value: string | number | null | undefined;
@@ -395,31 +383,13 @@ function prepareCreateReview(draft: DraftAiAction, todayDateKey: string): Comman
   }
 
   if (draft.kind === 'create_project') {
-    // Preview/commit divergence guard: the executor resolves the color through
-    // `COMMAND_PROJECT_COLOR_HEX` and `normalizeProjectColor` then writes the
-    // palette default for anything it cannot map. Previewing the raw draft
-    // word ("navy") therefore promised a color the row never received. An
-    // unmappable color is a needs_input correction, not a silent substitution.
-    const colorMissing = projectColorMissingField(draft.fields.color);
-    const projectMissing = colorMissing
-      ? [...missingFields.filter((missing) => missing.field !== 'color'), colorMissing]
-      : missingFields;
     return makeReview(draft, {
       reviewedDateKey: todayDateKey,
-      status: projectMissing.length > 0 ? 'needs_input' : 'ready',
-      missingFields: projectMissing,
-      title: 'Create Project',
-      subtitle: 'Nothing has been saved yet.',
-      rows: [
-        { label: 'Project', value: draft.fields.name?.trim() || 'Needs a name' },
-        {
-          label: 'Color',
-          value: colorMissing
-            ? 'Needs a supported color'
-            : resolveProjectColorLabel(draft.fields.color),
-        },
-        { label: 'Target date', value: draft.fields.targetDate ?? 'No target date' },
-      ],
+      status: 'unsupported',
+      missingFields: [],
+      title: 'Unsupported command',
+      subtitle: 'Projects have been retired.',
+      rows: [],
       sideEffect: null,
     });
   }
@@ -543,23 +513,6 @@ function selectRoutineResolution(
   if (
     !selected ||
     normalizeEntityReference(selected.name) !== normalizeEntityReference(reference)
-  ) {
-    return resolution;
-  }
-  return { status: 'exact', entity: selected };
-}
-
-function selectGoalResolution(
-  resolution: EntityResolution<Goal>,
-  goals: Goal[],
-  reference: string | null,
-  selectedEntityId: string | null | undefined,
-): EntityResolution<Goal> {
-  if (!selectedEntityId || !reference) return resolution;
-  const selected = goals.find((goal) => goal.id === selectedEntityId);
-  if (
-    !selected ||
-    normalizeEntityReference(selected.title) !== normalizeEntityReference(reference)
   ) {
     return resolution;
   }
@@ -746,61 +699,15 @@ export async function prepareCommandReview(
     });
   }
 
-  if (draft.kind === 'update_goal_progress') {
-    const goals = await listGoals();
-    const resolution = selectGoalResolution(
-      resolveGoalReference(draft.fields.goalTitle, goals, goals),
-      goals,
-      draft.fields.goalTitle,
-      input.selectedEntityId,
-    );
-    const entity = resolution.status === 'exact' ? resolution.entity : null;
-    return resolutionReview(draft, resolution, {
+  if (draft.kind === 'update_goal_progress' || draft.kind === 'add_todo_to_daily_plan') {
+    return makeReview(draft, {
       reviewedDateKey: todayDateKey,
-      title: 'Update Goal Progress',
-      subtitle: 'The Goal remains unchanged until confirmation.',
-      rows: [
-        { label: 'Goal', value: entity?.title ?? draft.fields.goalTitle ?? 'Needs a goal title' },
-        {
-          label: 'Progress',
-          value:
-            entity === null
-              ? `${draft.fields.percent ?? '?'}%`
-              : `${entity.progress_percent}% → ${draft.fields.percent}%`,
-        },
-      ],
-      sideEffect: 'Normal Goal completion status reconciliation will run after confirmation.',
-    });
-  }
-
-  if (draft.kind === 'add_todo_to_daily_plan') {
-    const todos = await listTodos();
-    const resolution = selectTodoResolution(
-      resolveTodoReference(draft.fields.todoTitle, todos, todos),
-      todos,
-      draft.fields.todoTitle,
-      input.selectedEntityId,
-    );
-    const entity =
-      resolution.status === 'exact' || resolution.status === 'already_satisfied'
-        ? resolution.entity
-        : null;
-    const plannedDate = draft.fields.dateKey ?? todayDateKey;
-    return resolutionReview(draft, resolution, {
-      reviewedDateKey: todayDateKey,
-      // A plan add with no `dateKey` typed targeted "today" as previewed; the
-      // same click after midnight would land on tomorrow's plan.
-      missingFields: [
-        ...draft.missingFields.filter((missing) => missing.field !== 'reviewDay'),
-        ...staleDayMissingField(draft, todayDateKey),
-      ],
-      title: 'Add Todo to Daily Plan',
-      subtitle: 'The plan remains unchanged until confirmation.',
-      rows: [
-        { label: 'Todo', value: entity?.title ?? draft.fields.todoTitle ?? 'Needs a Todo title' },
-        { label: 'Plan date', value: plannedDate },
-      ],
-      sideEffect: 'The plan keeps at most three top priorities; existing entries are preserved.',
+      status: 'unsupported',
+      missingFields: [],
+      title: 'Unsupported command',
+      subtitle: 'Goals and Daily Plans have been retired.',
+      rows: [],
+      sideEffect: null,
     });
   }
 

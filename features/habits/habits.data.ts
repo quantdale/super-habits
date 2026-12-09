@@ -177,6 +177,8 @@ async function resolveHabitAssociation(
 export type IncrementHabitResult = {
   count: number;
   linkedActions: LinkedActionsDispatchResult;
+  /** Set when the check-in committed to SQLite but post-commit linked actions threw. */
+  linkedActionsError?: string | null;
 };
 
 export async function incrementHabit(
@@ -229,6 +231,17 @@ export async function incrementHabit(
         habit.target_per_day,
         creationDateKey,
       );
+      // RA-HAB-01: enforce binary (target_per_day = 1) cap inside the write
+      // transaction so rapid taps or linked/command calls cannot push count > 1.
+      if (targetPerDay === 1) {
+        const existing = await transactionDb.getFirstAsync<{ count: number }>(
+          `SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?`,
+          [habitId, dateKey],
+        );
+        if ((existing?.count ?? 0) >= 1) {
+          return { changed: false, value: { sourceEvent: null, count: existing!.count } };
+        }
+      }
       const row = await transactionDb.getFirstAsync<{ id: string; count: number }>(
         `INSERT INTO habit_completions (id, habit_id, date_key, count, created_at, updated_at)
          VALUES (?, ?, ?, 1, ?, ?)
@@ -280,7 +293,10 @@ export async function incrementHabit(
       return { changed: true, value: { sourceEvent, count: row.count } };
     },
   });
-  if (outcome.changed) requestHabitReminderReconciliation();
+  if (outcome.changed) {
+    requestHabitReminderReconciliation();
+    requestHabitDataRefresh();
+  }
   const { count, sourceEvent } = outcome.value;
   if (!sourceEvent) {
     return {
@@ -289,14 +305,26 @@ export async function incrementHabit(
     };
   }
 
-  const processResult = await linkedActionsEngine.processSourceAction(sourceEvent);
-  return {
-    count,
-    linkedActions: {
-      matchedRuleCount: processResult.matchedRuleCount,
-      notices: processResult.notices,
-    },
-  };
+  // RA-HAB-02: the habit check-in has already committed to SQLite. A failure
+  // in post-commit linked-action dispatch must not throw and misreport that
+  // the check-in failed to save.
+  try {
+    const processResult = await linkedActionsEngine.processSourceAction(sourceEvent);
+    return {
+      count,
+      linkedActions: {
+        matchedRuleCount: processResult.matchedRuleCount,
+        notices: processResult.notices,
+      },
+    };
+  } catch (error) {
+    console.error('[habits] post-commit linked actions failed after incrementHabit', error);
+    return {
+      count,
+      linkedActions: EMPTY_LINKED_ACTIONS_RESULT,
+      linkedActionsError: 'Check-in saved, but linked actions could not run.',
+    };
+  }
 }
 
 export type NotificationHabitCompletionResult = {

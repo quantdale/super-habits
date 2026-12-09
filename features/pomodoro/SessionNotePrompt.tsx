@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { useAppTheme } from '@/core/providers/themeContext';
 import { Button } from '@/core/ui/Button';
-import { describePlanningWriteError } from '@/features/planning-hub/planningWriteError';
+import { describePlanningWriteError } from '@/core/ui/writeError';
 import { setPomodoroSessionMeta } from './pomodoro.data';
 import { useUnsavedDraft } from '@/core/ui/unsavedDrafts';
 

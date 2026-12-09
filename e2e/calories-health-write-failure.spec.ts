@@ -550,27 +550,4 @@ test.describe('Calories / Health write-failure honesty', () => {
     expect(await countRows(page, `SELECT COUNT(*) AS n FROM calorie_entries`)).toBe(1);
     await returnToApp(page);
   });
-
-  test('Health is a read-only router: no write controls, and its rows switch sections', async ({
-    page,
-  }) => {
-    await page.goto('/#health', { waitUntil: 'domcontentloaded' });
-    await page.getByRole('tablist', { name: 'Section tabs' }).waitFor({ timeout: 20_000 });
-    const panel = page.locator('#sh-section-panel-health');
-    await expect(panel).not.toHaveAttribute('aria-hidden', 'true');
-
-    // The surface owns exactly two routing rows (plus the Settings icon);
-    // there is no add/edit/delete affordance anywhere on it.
-    await expect(panel.getByRole('button', { name: 'Open Workout' })).toBeVisible();
-    await expect(panel.getByRole('button', { name: 'Open Calories' })).toBeVisible();
-    await expect(panel.getByLabel(/Delete|Edit|Add|Remove|Save/)).toHaveCount(0);
-
-    await panel.getByRole('button', { name: 'Open Calories' }).click();
-    await page.getByRole('tablist', { name: 'Section tabs' }).waitFor({ timeout: 20_000 });
-    await expect(page.locator('#sh-section-panel-calories')).not.toHaveAttribute(
-      'aria-hidden',
-      'true',
-    );
-    await expect(page.getByText('2,000 kcal left')).toBeVisible({ timeout: 15_000 });
-  });
 });

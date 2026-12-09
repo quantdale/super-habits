@@ -266,12 +266,11 @@ describe('housekeeping ledger cost', () => {
     ).toBeNull();
   });
 
-  it('pays each quest once per day across a multi-award pass', async () => {
+  it('writes zero retired quest or badge rows across a multi-award pass', async () => {
     const { habits, gamification, time, domain } = await loadModules();
     const todayKey = time.toDateKey();
     const yesterday = domain.shiftDateKey(todayKey, -1);
 
-    // Enough same-day habit check-ins to satisfy the habit-driven quests.
     for (let index = 0; index < 4; index += 1) {
       const habitId = await habits.addHabit(`Quest ${index}`, 1);
       for (const dateKey of [todayKey, yesterday]) {
@@ -294,43 +293,22 @@ describe('housekeeping ledger cost', () => {
     const questRows = await db.getAllAsync<{ date_key: string; quest_id: string }>(
       `SELECT date_key, quest_id FROM gamification_quests ORDER BY date_key ASC, quest_id ASC`,
     );
-    const keys = questRows.map((row) => `${row.date_key}:${row.quest_id}`);
-    expect(new Set(keys).size).toBe(keys.length);
+    expect(questRows).toEqual([]);
 
-    // Every paid quest has exactly one quest event, and vice versa.
     const questEvents = await db.getAllAsync<{ source_key: string; date_key: string }>(
       `SELECT source_key, date_key FROM gamification_events WHERE event_kind = 'quest'`,
     );
-    expect(questEvents).toHaveLength(questRows.length);
+    expect(questEvents).toEqual([]);
 
     const snapshot = await gamification.readGamificationSnapshot({ todayKey });
     expect(snapshot.streak.current).toBeGreaterThan(0);
-    expect(snapshot.badges.length).toBeGreaterThan(0);
+    expect(snapshot.badges).toEqual([]);
   });
 });
 
-/**
- * The pass snapshot may only advance state the award ITSELF creates.
- *
- * `habitCheckins`, `focusSessions`, `workouts` and `nutritionDays` are counted
- * from the FEATURE tables (`habit_completions`, `pomodoro_sessions`,
- * `workout_logs`, `calorie_entries`), which an award never writes. Advancing
- * them from award events invents activity the user never logged and can write a
- * badge row past a threshold they have not reached.
- *
- * This is only observable at PASS TIME: a fresh read afterwards recounts from
- * the feature tables and hides the flaw. So the assertion is on the badge rows
- * the pass itself wrote — the durable side effect of the inflated counter.
- */
-describe('housekeeping badge counters stay feature-derived', () => {
-  /** Threshholds of the `habits` family: [50, 250, 1000, 3000]. */
+describe('housekeeping retired badge writes stay zero', () => {
   const FIRST_HABITS_TIER = 50;
 
-  /**
-   * Seed `habitCount` habits each checked in on every day of the 7-day window.
-   * A pass over this awards (habits × 7) action events, so an event-counting
-   * counter reaches ~7x the true feature row count.
-   */
   async function seedWindow(habitCount: number, todayKey: string): Promise<number> {
     const { habits, domain } = await loadModules();
     const window = [];
@@ -344,52 +322,21 @@ describe('housekeeping badge counters stay feature-derived', () => {
     return habitCount * window.length;
   }
 
-  it('does not unlock a habits badge the feature tables have not reached', async () => {
+  it('writes zero retired badge rows below or above legacy tier thresholds', async () => {
     const { gamification, time } = await loadModules();
     const todayKey = time.toDateKey();
 
-    // 2 habits × 7 days = 14 real check-in rows: below the first tier (50).
-    // The pass awards 14 action events plus milestone/quest events, so an
-    // event-counting counter would still not reach 50 here — but the point of
-    // this case is the durable invariant, checked below the threshold.
-    const trueRows = await seedWindow(2, todayKey);
-    expect(trueRows).toBeLessThan(FIRST_HABITS_TIER);
-
-    await gamification.runGamificationHousekeeping({ todayKey });
-
-    const unlocked = await db.getAllAsync<{ badge_id: string; family: string }>(
-      `SELECT badge_id, family FROM gamification_badges WHERE family = 'habits'`,
-    );
-    // The user logged 14 check-ins; no habits badge may exist.
-    expect(unlocked).toEqual([]);
-
-    const snapshot = await gamification.readGamificationSnapshot({ todayKey });
-    const progress = snapshot.badges.find((badge) => badge.id === 'habits:1')?.progress;
-    expect(progress).toBe(trueRows);
-  });
-
-  it('never writes a habits badge row from inflated pass counters', async () => {
-    const { gamification, time } = await loadModules();
-    const todayKey = time.toDateKey();
-
-    // 20 habits x 7 days = 140 real check-in rows: past tier 1 (50) but well
-    // short of tier 2 (250). A pass awards ONE habit event per row, so an
-    // event-counting counter lands at ~280 — past tier 2 — which is exactly the
-    // wrong unlock this test pins.
     const trueRows = await seedWindow(20, todayKey);
     expect(trueRows).toBeGreaterThanOrEqual(FIRST_HABITS_TIER);
-    expect(trueRows).toBeLessThan(250);
 
     await gamification.runGamificationHousekeeping({ todayKey });
 
     const unlocked = await db.getAllAsync<{ badge_id: string }>(
-      `SELECT badge_id FROM gamification_badges WHERE family = 'habits' ORDER BY badge_id ASC`,
+      `SELECT badge_id FROM gamification_badges`,
     );
-    // Exactly tier 1 — never a tier the feature rows do not support.
-    expect(unlocked.map((row) => row.badge_id)).toEqual(['habits:1']);
+    expect(unlocked).toEqual([]);
 
     const snapshot = await gamification.readGamificationSnapshot({ todayKey });
-    expect(snapshot.badges.find((badge) => badge.id === 'habits:1')?.progress).toBe(trueRows);
-    expect(snapshot.badges.find((badge) => badge.id === 'habits:2')?.unlocked).toBe(false);
+    expect(snapshot.badges).toEqual([]);
   });
 });

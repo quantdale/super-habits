@@ -157,7 +157,7 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
   const dayGeneration = useDayRolloverGeneration();
   const todayKey = toDateKey();
   const { showNotice } = useInAppNotices();
-  const { recordAction } = useGamification();
+  const { claimAction, recordAction } = useGamification();
   const { confirm, confirmationDialog } = useConfirmationDialog();
   const { begin: beginRefresh } = useGuardedAsyncRefresh();
   const [habits, setHabits] = useState<Habit[]>([]);
@@ -629,6 +629,7 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
         binaryWrites.current.add(habitId);
         setBusyHabitIds(new Set(binaryWrites.current));
       }
+      const releaseRewardClaim = claimAction('habit', habitId);
       try {
         const result = await incrementHabit(habitId, dateKey);
         for (const notice of result.linkedActions.notices) {
@@ -637,12 +638,7 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
         if (result.count <= 0) {
           setCheckInError('Check-in did not save. Try again.');
         } else {
-          setCheckInError(null);
-          // Show the committed count now. The full refresh below re-reads the
-          // whole completion history (streaks, grid) and on a long history
-          // took close to a second, so the tap looked ignored until it landed.
-          // `result.count` is the value the write transaction returned, so
-          // this is not optimistic; the refresh then reconciles everything.
+          setCheckInError(result.linkedActionsError ?? null);
           setCountsByHabitDate((previous) => ({
             ...previous,
             [habitId]: { ...previous[habitId], [dateKey]: result.count },
@@ -663,10 +659,11 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
       } catch {
         setCheckInError('Check-in did not save. Try again.');
       } finally {
+        releaseRewardClaim();
         releaseBinaryWrite(habitId);
       }
     },
-    [recordAction, refresh, releaseBinaryWrite, showNotice],
+    [claimAction, recordAction, refresh, releaseBinaryWrite, showNotice],
   );
 
   const handleDecrement = useCallback(

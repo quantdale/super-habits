@@ -199,7 +199,7 @@ export function SettingsSectionHeading({
 
   return (
     <View style={{ marginBottom: spacing.md }}>
-      <Text variant="label" style={{ color: readableAccent(accentColor, tokens.surface) }}>
+      <Text variant="label" style={{ color: readableAccent(accentColor, tokens.background) }}>
         {eyebrow}
       </Text>
       <Text variant="titleMd" className="mt-0.5">

@@ -15,7 +15,6 @@ import { useAppTheme } from '@/core/providers/themeContext';
 import { useDayRolloverGeneration } from '@/core/providers/dayRolloverContext';
 import { typography } from '@/core/theme/designTokens';
 import { POMODORO_SECTION_KEY, SECTION_COLORS, SECTION_HUES } from '@/constants/sectionColors';
-import { useCommandLauncherSuppressed } from '@/features/command/commandCenterContext';
 import { useGamification } from '@/features/gamification/gamificationContext';
 import {
   listPomodoroSessionsForDateRange,
@@ -109,7 +108,7 @@ type TimerNotice = { title: string; body: string };
 export function PomodoroScreen({ isActive }: { isActive: boolean }) {
   const { tokens, sectionAccents } = useAppTheme();
   const { register: registerCommandTimer } = usePomodoroCommandBridge();
-  const { recordAction } = useGamification();
+  const { claimAction, recordAction } = useGamification();
   const { confirm, confirmationDialog } = useConfirmationDialog();
   const dayGeneration = useDayRolloverGeneration();
   const { begin: beginRefresh } = useGuardedAsyncRefresh();
@@ -223,7 +222,6 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
     // being read back as idle.
     if (!startInFlightRef.current && (isRunning || isPaused)) sessionActiveRef.current = true;
   });
-  useCommandLauncherSuppressed('pomodoro-active-session', isStarting || isRunning || isPaused);
 
   const clearAutoStartTimer = useCallback(() => {
     if (autoStartTimerRef.current !== null) {
@@ -420,6 +418,7 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
       const meta = assoc
         ? { linkedTodoId: assoc.todoId, linkedTodoTitle: assoc.todoTitle }
         : undefined;
+      const releaseRewardClaim = claimAction('focus');
       try {
         const result = await recordCompletedPomodoroSession({
           startedAtIso: log.startedAtIso,
@@ -447,10 +446,12 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
           meta: meta ?? null,
         }).catch(() => undefined);
         setLogSaveFailed(true);
+      } finally {
+        releaseRewardClaim();
       }
       void loadHistory();
     },
-    [loadHistory, recordAction],
+    [claimAction, loadHistory, recordAction],
   );
 
   const runCompletionEffects = useCallback(() => {

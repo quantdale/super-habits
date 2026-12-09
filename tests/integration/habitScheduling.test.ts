@@ -229,8 +229,10 @@ describe('real SQLite habit scheduling persistence', () => {
       effectiveFromDate: tomorrow,
     });
 
+    // Today's effective target is 1 (future target 3 starts tomorrow), so
+    // RA-HAB-01 caps today's binary habit at 1.
     expect((await habits.incrementHabit(id, today)).count).toBe(1);
-    expect((await habits.incrementHabit(id, today)).count).toBe(2);
+    expect((await habits.incrementHabit(id, today)).count).toBe(1);
 
     const targetApplied = await habits.ensureHabitDailyTargetFromLinkedAction({
       habitId: id,

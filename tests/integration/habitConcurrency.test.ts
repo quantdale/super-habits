@@ -35,13 +35,15 @@ describe('habit threshold concurrency', () => {
       habits.incrementHabit(habitId, dateKey),
     ]);
 
-    expect(results.map((result) => result.count).sort()).toEqual([1, 2]);
+    // RA-HAB-01: binary habits (target=1) cap at 1 inside the transaction, so
+    // two concurrent increments both observe count=1 and fire the threshold once.
+    expect(results.map((result) => result.count).sort()).toEqual([1, 1]);
     expect(
       await db.getFirstAsync<{ count: number }>(
         'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
         [habitId, dateKey],
       ),
-    ).toEqual({ count: 2 });
+    ).toEqual({ count: 1 });
     expect(
       await db.getFirstAsync<{ count: number }>(
         `SELECT COUNT(*) AS count

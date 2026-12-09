@@ -18,8 +18,6 @@ import type { TodoPriority } from './types';
  * (product decision — see TodosScreen's selection view).
  */
 
-type ProjectOption = { id: string; name: string };
-
 type Props = {
   selectedCount: number;
   totalCount: number;
@@ -28,8 +26,6 @@ type Props = {
   onComplete: () => void;
   onDelete: () => void;
   onPriorityChange: (priority: TodoPriority) => void;
-  projects: ProjectOption[];
-  onAssignProject: (projectId: string | null) => void;
   onExit: () => void;
   accentColor: string;
 };
@@ -42,8 +38,6 @@ export function TodoBulkBar({
   onComplete,
   onDelete,
   onPriorityChange,
-  projects,
-  onAssignProject,
   onExit,
   accentColor,
 }: Props) {
@@ -98,30 +92,6 @@ export function TodoBulkBar({
             }}
           />
         ))}
-        {projects.length > 0 ? (
-          <>
-            <PillChip
-              label="No project"
-              active={false}
-              color={accentColor}
-              onPress={() => {
-                if (disabled) return;
-                onAssignProject(null);
-              }}
-            />
-            {projects.slice(0, 6).map((project) => (
-              <PillChip
-                key={project.id}
-                label={project.name}
-                active={false}
-                color={accentColor}
-                onPress={() => {
-                  if (!disabled) onAssignProject(project.id);
-                }}
-              />
-            ))}
-          </>
-        ) : null}
       </View>
       <View className="flex-row gap-2">
         <View className="flex-1">

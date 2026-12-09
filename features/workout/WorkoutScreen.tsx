@@ -6,7 +6,6 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { RectButton } from 'react-native-gesture-handler';
 import { Screen } from '@/core/ui/Screen';
 import { Card } from '@/core/ui/Card';
-import { useCommandLauncherSuppressed } from '@/features/command/commandCenterContext';
 import { EmptyStateCard } from '@/core/ui/EmptyStateCard';
 import { PageHeader } from '@/core/ui/PageHeader';
 import { useAppTheme } from '@/core/providers/themeContext';
@@ -465,7 +464,7 @@ function WeekStripRow({
 
 export function WorkoutScreen({ isActive }: { isActive: boolean }) {
   const { tokens, sectionAccents, resolvedTheme } = useAppTheme();
-  const { recordAction } = useGamification();
+  const { claimAction, recordAction } = useGamification();
   const dayGeneration = useDayRolloverGeneration();
   const colorText = sectionAccents.workout.text;
   // Hero inks resolved against the fixed Coral face (see workoutLanding.visual).
@@ -568,7 +567,6 @@ export function WorkoutScreen({ isActive }: { isActive: boolean }) {
   // rejected save in this dialog was silent there.
   const [bodyWeightError, setBodyWeightError] = useState<string | null>(null);
   const [workoutPreferences, setWorkoutPreferences] = useState<WorkoutPreferences | null>(null);
-  useCommandLauncherSuppressed('workout-session-active', currentView.type === 'session');
   // At content-max widths the history/analytics stack composes into a
   // two-column grid; below it the single-column flow stays (one responsive
   // tree — only one branch renders, no duplicated reads).
@@ -1915,6 +1913,7 @@ export function WorkoutScreen({ isActive }: { isActive: boolean }) {
                 onCompleteWorkout={() => {
                   if (!quickCompleteGuardRef.current.tryStart()) return;
                   void (async () => {
+                    const releaseRewardClaim = claimAction('workout');
                     try {
                       const result = await completeRoutine(row.routineId);
                       // Attribute the award to the log just written; a skipped
@@ -1933,6 +1932,7 @@ export function WorkoutScreen({ isActive }: { isActive: boolean }) {
                         workoutWriteFailureCopy(error, 'Could not log the workout. Try again.'),
                       );
                     } finally {
+                      releaseRewardClaim();
                       quickCompleteGuardRef.current.finish();
                     }
                   })();

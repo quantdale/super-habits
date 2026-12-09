@@ -9,17 +9,6 @@ import {
   type BackupSnapshotEntity,
 } from '@/core/backup/backup.types';
 import {
-  BADGE_FAMILY_DEFINITIONS,
-  streakMilestoneXp,
-} from '@/features/gamification/gamification.domain';
-import {
-  DAILY_QUEST_POOL,
-  STREAK_FREEZE_GRANT_MILESTONES,
-  STREAK_MILESTONES,
-  STREAK_MULTIPLIER_STEPS,
-  XP_AWARDS,
-} from '@/features/gamification/gamification.types';
-import {
   LINKED_ACTION_DIRECTION_POLICIES,
   LINKED_ACTION_EFFECT_TYPES_BY_TARGET_ENTITY,
   LINKED_ACTION_FEATURES,
@@ -947,8 +936,9 @@ export function validateBackupRow(entity: BackupEntity, input: unknown): Validat
   return errors.length > 0 ? { ok: false, errors } : { ok: true, row: input };
 }
 
-const REWARD_QUEST_IDS = new Set(DAILY_QUEST_POOL.map(({ id }) => id));
-const REWARD_BADGE_FAMILIES = new Set<string>(BADGE_FAMILY_DEFINITIONS.map(({ family }) => family));
+const REWARD_EVENT_KIND_PATTERN = /^[a-z][a-z0-9_]{0,63}$/;
+const REWARD_SLUG_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+const MAX_REWARD_EVENT_XP = 100_000;
 
 function isRewardTimestamp(value: unknown): boolean {
   return (
@@ -956,52 +946,26 @@ function isRewardTimestamp(value: unknown): boolean {
   );
 }
 
-function isRewardEvent(row: Record<string, unknown>, date: string): boolean {
+/**
+ * Structural validation for historical reward events (RA-BKP-04).
+ * Decoupled from mutable runtime quest/badge/milestone constant pools so
+ * retired reward IDs or historical event kinds never reject old backups.
+ */
+function isRewardEvent(row: Record<string, unknown>, _date: string): boolean {
   const { id, event_kind: kind, source_key: source, xp } = row;
-  if (
-    typeof id !== 'string' ||
-    !/^gxp_-?\d+_[a-z0-9]{8}$/.test(id) ||
-    typeof source !== 'string' ||
-    source.length === 0 ||
-    !isRewardTimestamp(row.created_at)
-  )
-    return false;
-
-  switch (kind) {
-    case 'freeze_grant':
-      return xp === 0 && STREAK_FREEZE_GRANT_MILESTONES.some((day) => source === `freeze:${day}`);
-    case 'streak_milestone':
-      return STREAK_MILESTONES.some(
-        (day) => source === `streak:${day}` && xp === streakMilestoneXp(day),
-      );
-    case 'quest':
-      return (
-        xp === XP_AWARDS.quest &&
-        source.startsWith(`${date}:`) &&
-        REWARD_QUEST_IDS.has(source.slice(11))
-      );
-    case 'perfect_day':
-      return source === date && xp === XP_AWARDS.perfect_day;
-    case 'nutrition':
-      return source === date && isActionXp(kind, xp);
-    case 'habit':
-      return source.startsWith(`${date}:`) && source.length > 11 && isActionXp(kind, xp);
-    case 'todo':
-      // Older installs used a bare todo identity. Keep the original receipt.
-      return isActionXp(kind, xp);
-    case 'focus':
-    case 'workout':
-    case 'plan':
-    case 'review':
-      return isActionXp(kind, xp);
-    default:
-      return false;
-  }
-}
-
-function isActionXp(kind: keyof typeof XP_AWARDS, xp: unknown): boolean {
-  return STREAK_MULTIPLIER_STEPS.some(
-    ({ multiplier }) => xp === Math.round(XP_AWARDS[kind] * multiplier),
+  return (
+    typeof id === 'string' &&
+    /^gxp_-?\d+_[a-z0-9]{8}$/.test(id) &&
+    typeof kind === 'string' &&
+    REWARD_EVENT_KIND_PATTERN.test(kind) &&
+    typeof source === 'string' &&
+    source.length > 0 &&
+    source.length <= 200 &&
+    typeof xp === 'number' &&
+    Number.isInteger(xp) &&
+    xp >= 0 &&
+    xp <= MAX_REWARD_EVENT_XP &&
+    isRewardTimestamp(row.created_at)
   );
 }
 
@@ -1032,16 +996,18 @@ export function validateBackupSnapshotRow(
     case 'gamification_quests':
       valid =
         typeof row.quest_id === 'string' &&
-        REWARD_QUEST_IDS.has(row.quest_id) &&
+        REWARD_SLUG_PATTERN.test(row.quest_id) &&
         row.id === `${row.date_key}:${row.quest_id}` &&
         isRewardTimestamp(row.completed_at);
       break;
     case 'gamification_badges':
       valid =
         typeof row.family === 'string' &&
-        REWARD_BADGE_FAMILIES.has(row.family) &&
+        REWARD_SLUG_PATTERN.test(row.family) &&
         typeof row.tier === 'number' &&
-        [1, 2, 3, 4].includes(row.tier) &&
+        Number.isInteger(row.tier) &&
+        row.tier >= 1 &&
+        row.tier <= 10 &&
         row.id === row.badge_id &&
         row.badge_id === `${row.family}:${row.tier}` &&
         isRewardTimestamp(row.unlocked_at);

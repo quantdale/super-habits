@@ -11,8 +11,8 @@ function delivery(date: number) {
     notification: {
       date,
       request: {
-        identifier: 'weekly-review-reminder:weekly',
-        content: { data: { kind: 'weekly-review-reminder', version: 1 } },
+        identifier: 'workout-day-reminder:2026-12-08',
+        content: { data: { kind: 'workout-day-reminder', version: 1 } },
         trigger: null,
       },
     },
@@ -33,8 +33,7 @@ describe('notification delivery queue', () => {
         openTodo: () => {},
         markDone: async () => {},
         snoozeTodo: async () => {},
-        openWeeklyReview: open,
-        openWorkout: () => {},
+        openWorkout: open,
       });
       clear();
     };

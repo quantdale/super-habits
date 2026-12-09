@@ -43,8 +43,6 @@ import { nowIso } from '@/lib/time';
 import { requestHabitReminderReconciliation } from '@/core/notifications/habitReminderSignals';
 import { requestWorkoutReminderReconciliation } from '@/core/notifications/workoutReminderSignals';
 import { reconcileTodoReminders } from '@/core/notifications/todoReminderScheduler';
-import { syncDailyPlanReminder } from '@/core/notifications/dailyPlanReminderScheduler';
-import { syncWeeklyReviewReminder } from '@/core/notifications/weeklyReviewReminderScheduler';
 import type {
   CalorieEntry,
   BodyWeightEntry,
@@ -68,7 +66,13 @@ import type {
   WorkoutWeeklyPlanEntry,
 } from '@/core/db/types';
 import type { LinkedActionRuleRow } from '@/core/linked-actions/linkedActions.types';
-import type { WeeklyReview } from '@/features/weekly-review/weeklyReview.types';
+import {
+  applyRemoteDailyPlans,
+  applyRemoteGoals,
+  applyRemoteProjects,
+  applyRemoteWeeklyReviews,
+  type WeeklyReview,
+} from '@/core/backup/legacyPlanningImport';
 import { applyRemoteTodos, applyRemoteTodoRecurrenceSeries } from '@/features/todos/todos.data';
 import { applyRemoteHabits, applyRemoteHabitCompletions } from '@/features/habits/habits.data';
 import {
@@ -76,9 +80,6 @@ import {
   applyRemoteSavedMeals,
 } from '@/features/calories/calories.data';
 import { applyRemotePomodoroSessions } from '@/features/pomodoro/pomodoro.data';
-import { applyRemoteProjects } from '@/features/projects/projects.data';
-import { applyRemoteGoals } from '@/features/goals/goals.data';
-import { applyRemoteDailyPlans } from '@/features/daily-plan/dailyPlan.data';
 import {
   applyRemoteRoutineExercises,
   applyRemoteRoutineExerciseSets,
@@ -92,7 +93,6 @@ import {
   applyRemoteWorkoutWeeklyPlan,
 } from '@/features/workout/workout.data';
 import { applyRemoteLinkedActionRules } from '@/core/linked-actions/linkedActions.data';
-import { applyRemoteWeeklyReviews } from '@/features/weekly-review/weeklyReview.data';
 
 /**
  * Portable Data Import V1.
@@ -492,8 +492,6 @@ export async function confirmPortableImport(input: {
   // imported rows using the device's existing preferences.
   if (!('notificationPreferences' in file.settings && file.settings.notificationPreferences)) {
     void reconcileTodoReminders();
-    void syncDailyPlanReminder().catch(() => undefined);
-    void syncWeeklyReviewReminder().catch(() => undefined);
   }
 
   // If a durable owner now exists, enqueue the imported state for that

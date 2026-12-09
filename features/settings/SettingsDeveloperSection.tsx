@@ -1,35 +1,20 @@
 import { Text } from '@/core/ui/Text';
 import { View } from 'react-native';
 import { useAppTheme } from '@/core/providers/themeContext';
-import { Button } from '@/core/ui/Button';
 import { SettingsGroup, SettingsRow, SettingsSectionHeading } from './SettingsSharedUi';
 import { ScreenSection } from '@/core/ui/ScreenSection';
-import { ValidationError } from '@/core/ui/ValidationError';
 
 const INTERNAL_ACCENT = '#7c2d12';
 
-type SettingsDeveloperSectionProps = {
-  commandInternalRolloutAvailable: boolean;
-  commandRolloutEnabledOnDevice: boolean;
-  commandRolloutLoading: boolean;
-  commandRolloutError: string | null;
-  onToggleParserRollout: (enabled: boolean) => void;
-};
-
-export function SettingsDeveloperSection({
-  commandInternalRolloutAvailable,
-  commandRolloutEnabledOnDevice,
-  commandRolloutLoading,
-  commandRolloutError,
-  onToggleParserRollout,
-}: SettingsDeveloperSectionProps) {
+/** Development-only diagnostics panel. Hidden completely in production builds. */
+export function SettingsDeveloperSection() {
   const { tokens } = useAppTheme();
 
   return (
     <ScreenSection className="mb-0">
       <SettingsSectionHeading
         eyebrow="Developer / Internal"
-        title="Rollout and diagnostics"
+        title="Development diagnostics"
         accentColor={INTERNAL_ACCENT}
       />
       <SettingsGroup accentColor={INTERNAL_ACCENT}>
@@ -41,77 +26,20 @@ export function SettingsDeveloperSection({
           }}
         >
           <Text variant="label" style={{ color: tokens.dangerText }}>
-            Internal only — rollout testing and diagnostics, not everyday setup.
+            Development build only — hidden in production builds.
           </Text>
         </View>
 
         <View className="mt-4">
           <SettingsRow
             first
-            label="Internal parser rollout"
-            value={
-              commandInternalRolloutAvailable
-                ? 'This build can test the model-backed parser.'
-                : 'This build does not expose the internal model parser rollout.'
-            }
-            explanation="Internal controls are for rollout testing and product diagnostics, not everyday setup."
-            statusLabel={commandInternalRolloutAvailable ? 'Available' : 'Unavailable'}
-            statusTone={commandInternalRolloutAvailable ? 'accent' : 'warning'}
-            accentColor={INTERNAL_ACCENT}
-          />
-          <SettingsRow
-            label="Device preference"
-            value={
-              commandRolloutLoading
-                ? 'Loading the saved internal parser preference for this device...'
-                : commandRolloutEnabledOnDevice
-                  ? 'Model-backed parsing is enabled on this device.'
-                  : 'Model-backed parsing is disabled on this device; the command shell stays on the mock parser.'
-            }
-            explanation="Turning it off returns to the mock parser immediately. These controls are device-local."
-            statusLabel={
-              commandRolloutLoading
-                ? 'Loading'
-                : commandRolloutEnabledOnDevice
-                  ? 'Enabled'
-                  : 'Disabled'
-            }
-            statusTone={
-              commandRolloutLoading
-                ? 'neutral'
-                : commandRolloutEnabledOnDevice
-                  ? 'accent'
-                  : 'neutral'
-            }
-            accentColor={INTERNAL_ACCENT}
-          />
-          <SettingsRow
             label="Linked Actions editor"
-            value="Create or edit a habit to manage linked rules."
-            explanation="Applied rules still surface through the in-app notice banner."
-            statusLabel="Habits"
+            value="Create or edit a habit or task to manage linked rules."
+            explanation="Applied rules surface through the in-app notice banner."
+            statusLabel="Active"
             last
           />
         </View>
-
-        <ValidationError message={commandRolloutError} />
-
-        {commandInternalRolloutAvailable ? (
-          <View className="mt-2 gap-2">
-            <Button
-              label={commandRolloutLoading ? 'Saving...' : 'Enable model parser'}
-              onPress={() => onToggleParserRollout(true)}
-              disabled={commandRolloutLoading || commandRolloutEnabledOnDevice}
-              color={INTERNAL_ACCENT}
-            />
-            <Button
-              label={commandRolloutLoading ? 'Saving...' : 'Use mock parser only'}
-              onPress={() => onToggleParserRollout(false)}
-              variant="ghost"
-              disabled={commandRolloutLoading || !commandRolloutEnabledOnDevice}
-            />
-          </View>
-        ) : null}
       </SettingsGroup>
     </ScreenSection>
   );

@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { defineJourney } from '../helpers/journey';
 import { resetAll } from '../helpers/reset';
-import { queryRows, returnToApp } from '../helpers/dbHarness';
+import { returnToApp } from '../helpers/dbHarness';
 import {
   expectRows,
   expectUnchanged,
@@ -504,8 +504,8 @@ defineJourney({
         await returnToApp(page);
         await page.getByRole('button', { name: 'Quick capture', exact: true }).click();
         await expect(page.getByText('Add something', { exact: true })).toBeVisible();
-        // Calorie destination, two identical captures.
-        await page.getByRole('button', { name: 'Calorie', exact: true }).click();
+        // Meal destination, two identical captures.
+        await page.getByRole('button', { name: 'Meal', exact: true }).click();
         await page.getByRole('textbox', { name: 'Food name', exact: true }).fill('Double capture');
         await page.getByRole('textbox', { name: 'Calories', exact: true }).fill('250');
         await page.getByRole('button', { name: 'lunch', exact: true }).click();
@@ -521,48 +521,35 @@ defineJourney({
         await foodName.fill('Double capture');
         await kcalInput.fill('250');
         await page.getByText('Capture', { exact: true }).click({ force: true });
-        // Two entries in the recent list, newest first.
-        await expect(page.getByRole('button', { name: /^Undo Double capture/ })).toHaveCount(2);
+        // Two entries in the recent list, newest first. Recent captures and
+        // their Undo controls are strictly session-only in memory (60s expiry,
+        // RA-PLAN-06), so perform the undo in-session before navigating to the
+        // DB harness.
+        const undoButtons = page.getByRole('button', { name: /^Undo Double capture/ });
+        await expect(undoButtons).toHaveCount(2);
+        // Recent captures are listed newest first, so the OLDER capture is the
+        // last Undo control in the list.
+        await undoButtons.last().click();
+        await expect(undoButtons).toHaveCount(1);
 
-        // Row identity before the undo: oldest first, so [0] is the FIRST capture.
-        const before = await queryRows(
+        // Exactly one matching row remains in SQLite (the second capture).
+        await expectRows(
           page,
           "SELECT id, food_name, calories FROM calorie_entries WHERE deleted_at IS NULL AND food_name = 'Double capture' ORDER BY created_at ASC",
+          (rows) => {
+            expect(rows).toHaveLength(1);
+            expect(rows[0]?.food_name).toBe('Double capture');
+            expect(Number(rows[0]?.calories)).toBe(250);
+          },
         );
-        expect(before).toHaveLength(2);
-        const [firstCapture, secondCapture] = before;
 
-        // The row oracle navigates into the DB harness, so the overlay is
-        // reopened from scratch: its recent-capture list is restored from
-        // storage and the undo closures are REBUILT, which is the path that
-        // must resolve the captured row's identity.
+        // After a full reload, the session-only undo list does not return
+        // (RA-PLAN-06), while the last-used destination mode persists.
         await returnToApp(page);
         await page.getByRole('button', { name: 'Quick capture', exact: true }).click();
         await expect(page.getByText('Add something', { exact: true })).toBeVisible();
-        // The restore effect applies the persisted last-used destination AFTER
-        // it loads the recent list, so the Calorie inputs appearing is the
-        // signal that the restore has committed and the Undo controls are the
-        // rebuilt closures (clicking before that races the restore).
         await expect(page.getByRole('textbox', { name: 'Calories', exact: true })).toBeVisible();
-
-        // Recent captures are listed newest first, so the OLDER capture is the
-        // last Undo control in the list.
-        const undoButtons = page.getByRole('button', { name: /^Undo Double capture/ });
-        await expect(undoButtons).toHaveCount(2);
-        // No force: Playwright's stability check waits out the modal's fade-in
-        // and the auto-focus scroll, so the press cannot land on a stale box.
-        await undoButtons.last().click();
-        await expect(undoButtons).toHaveCount(1);
-        // Exactly one matching row remains, and it is the SECOND capture — the
-        // pre-change value-matching undo deleted the newer row instead.
-        await expectRows(
-          page,
-          "SELECT id FROM calorie_entries WHERE deleted_at IS NULL AND food_name = 'Double capture' ORDER BY created_at ASC",
-          (rows) => {
-            expect(rows.map((row) => row.id)).toEqual([secondCapture.id]);
-            expect(rows[0]?.id).not.toBe(firstCapture.id);
-          },
-        );
+        await expect(page.getByRole('button', { name: /^Undo Double capture/ })).toHaveCount(0);
       },
     },
   ],

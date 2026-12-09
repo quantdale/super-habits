@@ -29,8 +29,8 @@ import type { HeroIconName } from '@/core/ui/illustrations/icons';
  * 8-digit alpha hex by hand — `tintOver` is 6-digit only.
  */
 
-/** The six capture destinations. Labels are product strings (pinned by E2E). */
-export type CaptureTypeKey = 'todo' | 'habit' | 'calorie' | 'project' | 'goal' | 'focus';
+/** The four core capture destinations. */
+export type CaptureTypeKey = 'todo' | 'habit' | 'calorie' | 'focus';
 
 export type CaptureTypeOption = {
   key: CaptureTypeKey;
@@ -42,9 +42,7 @@ export type CaptureTypeOption = {
 export const CAPTURE_TYPE_OPTIONS: readonly CaptureTypeOption[] = [
   { key: 'todo', label: 'Task', icon: 'TodosIcon' },
   { key: 'habit', label: 'Habit', icon: 'HabitsIcon' },
-  { key: 'calorie', label: 'Calorie', icon: 'CaloriesIcon' },
-  { key: 'project', label: 'Project', icon: 'GardenIcon' },
-  { key: 'goal', label: 'Goal', icon: 'TrophyIcon' },
+  { key: 'calorie', label: 'Meal', icon: 'CaloriesIcon' },
   { key: 'focus', label: 'Focus', icon: 'FocusIcon' },
 ];
 

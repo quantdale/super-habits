@@ -50,6 +50,7 @@ import { TodoListToolbar } from './TodoListToolbar';
 import { TodoBulkBar } from './TodoBulkBar';
 import {
   applyTodoListQuery,
+  dedupeActiveDailyRecurringTodos,
   findMissingRecurrenceIds,
   getTodayDateKey,
   groupTodosByDueWindow,
@@ -60,7 +61,6 @@ import {
 import { createSubmitGuard } from '@/lib/submitGuard';
 import {
   addTodo,
-  bulkAssignTodosProject,
   bulkRemoveTodos,
   bulkSetTodoCompletion,
   bulkUpdateTodoPriority,
@@ -79,8 +79,6 @@ import {
   updateTodoOrder,
 } from '@/features/todos/todos.data';
 import type { BulkTodoOutcome } from '@/features/todos/todos.data';
-import { listProjects } from '@/features/projects/projects.data';
-import { listGoals } from '@/features/goals/goals.data';
 
 const COLOR = SECTION_COLORS.todos;
 const TODO_LINKED_ACTION_SOURCE_KEY = 'todo-linked-actions-source';
@@ -92,7 +90,7 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
   const colorText = sectionAccents.todos.text;
   const todosAccent = sectionAccents.todos.fill;
   const { showNotice } = useInAppNotices();
-  const { recordAction } = useGamification();
+  const { claimAction, recordAction } = useGamification();
   const { confirm, confirmationDialog } = useConfirmationDialog();
   const reducedMotion = useReducedMotion();
   const settleDuration = useMotionDuration('feedback');
@@ -122,10 +120,6 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [settlingIds, setSettlingIds] = useState<string[]>([]);
-  const [projectOptions, setProjectOptions] = useState<{ id: string; name: string }[]>([]);
-  const [goalOptions, setGoalOptions] = useState<{ id: string; title: string }[]>([]);
-  const [editProjectId, setEditProjectId] = useState<string | null>(null);
-  const [editGoalId, setEditGoalId] = useState<string | null>(null);
   const submitGuardRef = useRef(createSubmitGuard());
   const lastRecurrenceExpansionDateKeyRef = useRef<string | null>(null);
   // Bumped whenever the edit form resets/changes target so a slow linked-action
@@ -274,8 +268,6 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
     setIsRecurring(false);
     setEditRecurrenceScope('instance');
     setEditingId(null);
-    setEditProjectId(null);
-    setEditGoalId(null);
     setShowDatePicker(false);
     setTodoError(null);
     setLinkedActionRows([]);
@@ -291,7 +283,6 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
 
   const openNewTodoModal = () => {
     resetForm();
-    void loadAssociationOptions();
     setModalVisible(true);
   };
 
@@ -333,8 +324,6 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
           notes: notes.trim(),
           dueDate: dueDate ?? null,
           priority,
-          projectId: editProjectId,
-          goalId: editGoalId,
           ...(isRecurring && editingTodo?.recurrence !== 'daily'
             ? { recurrence: 'daily' as const }
             : {}),
@@ -381,20 +370,12 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
           dueDate: string | null;
           priority: typeof priority;
           recurrence: 'daily' | null;
-          // `AUD-SH13-A`: the creation dialog's selections must reach the data
-          // layer. Edit mode already passed them; create mode used to drop both,
-          // so a newly created task silently lost the Project and Goal the user
-          // had just chosen.
-          projectId: string | null;
-          goalId: string | null;
         } = {
           title: title.trim(),
           notes: notes.trim() || undefined,
           dueDate: dueDate ?? null,
           priority,
           recurrence: isRecurring ? 'daily' : null,
-          projectId: editProjectId,
-          goalId: editGoalId,
         };
         if (isRecurringLinkedActionSource) {
           await addTodo(payload);
@@ -415,59 +396,42 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
     }
   };
 
-  const loadAssociationOptions = useCallback(async () => {
+  const startEdit = useCallback(async (todo: Todo) => {
+    setEditingId(todo.id);
+    setTitle(todo.title);
+    setNotes(todo.notes ?? '');
+    setDueDate(todo.due_date);
+    setPriority(todo.priority);
+    setTodoError(null);
+    setLinkedActionsError(null);
+    setLinkedActionRows([]);
+    setLinkedActionsLoading(todo.recurrence !== 'daily');
+    setModalVisible(true);
+
+    if (todo.recurrence === 'daily') {
+      setLinkedActionsLoading(false);
+      return;
+    }
+
+    editLoadSeqRef.current += 1;
+    const loadSeq = editLoadSeqRef.current;
     try {
-      const [projects, goals] = await Promise.all([listProjects(), listGoals()]);
-      setProjectOptions(projects.map((p) => ({ id: p.id, name: p.name })));
-      setGoalOptions(goals.map((g) => ({ id: g.id, title: g.title })));
-    } catch {
-      setProjectOptions([]);
-      setGoalOptions([]);
+      const rules = await listTodoLinkedActionRules(todo.id);
+      const rows = await buildLinkedActionEditorRowsFromRules(rules);
+      // The form was reset or retargeted while loading; drop the stale result.
+      if (editLoadSeqRef.current !== loadSeq) return;
+      setLinkedActionRows(rows);
+    } catch (error) {
+      if (editLoadSeqRef.current !== loadSeq) return;
+      setLinkedActionsError(
+        error instanceof Error ? error.message : 'Could not load linked actions for this task.',
+      );
+    } finally {
+      if (editLoadSeqRef.current === loadSeq) {
+        setLinkedActionsLoading(false);
+      }
     }
   }, []);
-
-  const startEdit = useCallback(
-    async (todo: Todo) => {
-      setEditingId(todo.id);
-      setTitle(todo.title);
-      setNotes(todo.notes ?? '');
-      setDueDate(todo.due_date);
-      setPriority(todo.priority);
-      setEditProjectId(todo.project_id);
-      setEditGoalId(todo.goal_id);
-      void loadAssociationOptions();
-      setTodoError(null);
-      setLinkedActionsError(null);
-      setLinkedActionRows([]);
-      setLinkedActionsLoading(todo.recurrence !== 'daily');
-      setModalVisible(true);
-
-      if (todo.recurrence === 'daily') {
-        setLinkedActionsLoading(false);
-        return;
-      }
-
-      editLoadSeqRef.current += 1;
-      const loadSeq = editLoadSeqRef.current;
-      try {
-        const rules = await listTodoLinkedActionRules(todo.id);
-        const rows = await buildLinkedActionEditorRowsFromRules(rules);
-        // The form was reset or retargeted while loading; drop the stale result.
-        if (editLoadSeqRef.current !== loadSeq) return;
-        setLinkedActionRows(rows);
-      } catch (error) {
-        if (editLoadSeqRef.current !== loadSeq) return;
-        setLinkedActionsError(
-          error instanceof Error ? error.message : 'Could not load linked actions for this task.',
-        );
-      } finally {
-        if (editLoadSeqRef.current === loadSeq) {
-          setLinkedActionsLoading(false);
-        }
-      }
-    },
-    [loadAssociationOptions],
-  );
 
   const handleToggleTodo = useCallback(
     async (todo: Todo) => {
@@ -475,51 +439,56 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
       // reads around the write; see shouldAwardTodoFastPath for why a
       // midnight-straddle completion must not take the fast path.
       const actionDateKey = toDateKey();
+      const releaseRewardClaim = claimAction('todo', todo.id);
       let result: Awaited<ReturnType<typeof toggleTodo>>;
       try {
-        result = await toggleTodo(todo);
-      } catch (error) {
-        // A failed toggle must never escape as an unhandled rejection; the row
-        // stays in its pre-tap state and the notice invites a retry (mirrors
-        // the bulk path's catch below).
-        showNotice(
-          createLinkedActionsNotice({
-            message:
-              error instanceof Error && error.message
-                ? error.message
-                : 'That task could not be updated. Try again.',
-            reason: 'todo_toggle_failed',
-            source: { feature: 'todos', entityType: 'todo' },
-            target: { feature: 'todos', entityType: 'todo' },
-          }),
-        );
-        return;
+        try {
+          result = await toggleTodo(todo);
+        } catch (error) {
+          // A failed toggle must never escape as an unhandled rejection; the row
+          // stays in its pre-tap state and the notice invites a retry (mirrors
+          // the bulk path's catch below).
+          showNotice(
+            createLinkedActionsNotice({
+              message:
+                error instanceof Error && error.message
+                  ? error.message
+                  : 'That task could not be updated. Try again.',
+              reason: 'todo_toggle_failed',
+              source: { feature: 'todos', entityType: 'todo' },
+              target: { feature: 'todos', entityType: 'todo' },
+            }),
+          );
+          return;
+        }
+        // The write landed on nothing (row deleted elsewhere or lost race):
+        // refresh so the list stops showing a ghost, and say so instead of
+        // running the settle animation for a change that never happened.
+        if (result.noop) {
+          showNotice(
+            createLinkedActionsNotice({
+              message: 'That task is no longer available.',
+              reason: 'todo_toggle_noop',
+              source: { feature: 'todos', entityType: 'todo' },
+              target: { feature: 'todos', entityType: 'todo' },
+            }),
+          );
+          void refresh();
+          return;
+        }
+        for (const notice of result.linkedActions.notices) {
+          showNotice(notice);
+        }
+        // Fast path only for confirmed completions (idempotent per todo id,
+        // so a replay can never double-award). The no-op path returned above, so
+        // this only runs for a real state change; the un-complete direction
+        // degrades to reconcile backfill/silence because a stale-prop award would
+        // mint phantom XP, mirroring shouldAwardHabitFastPath.
+        if (shouldAwardTodoFastPath(result.completed, actionDateKey, toDateKey()))
+          recordAction('todo', todo.id);
+      } finally {
+        releaseRewardClaim();
       }
-      // The write landed on nothing (row deleted elsewhere or lost race):
-      // refresh so the list stops showing a ghost, and say so instead of
-      // running the settle animation for a change that never happened.
-      if (result.noop) {
-        showNotice(
-          createLinkedActionsNotice({
-            message: 'That task is no longer available.',
-            reason: 'todo_toggle_noop',
-            source: { feature: 'todos', entityType: 'todo' },
-            target: { feature: 'todos', entityType: 'todo' },
-          }),
-        );
-        void refresh();
-        return;
-      }
-      for (const notice of result.linkedActions.notices) {
-        showNotice(notice);
-      }
-      // Fast path only for confirmed completions (idempotent per todo id,
-      // so a replay can never double-award). The no-op path returned above, so
-      // this only runs for a real state change; the un-complete direction
-      // degrades to reconcile backfill/silence because a stale-prop award would
-      // mint phantom XP, mirroring shouldAwardHabitFastPath.
-      if (shouldAwardTodoFastPath(result.completed, actionDateKey, toDateKey()))
-        recordAction('todo', todo.id);
       if (todo.completed === 0 && !reducedMotion) {
         // Hold the just-completed row in the list while the settle animation
         // plays, then let the normal refresh remove it.
@@ -537,7 +506,7 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
       }
       void refresh();
     },
-    [recordAction, refresh, reducedMotion, settleDuration, showNotice],
+    [claimAction, recordAction, refresh, reducedMotion, settleDuration, showNotice],
   );
 
   const requestDeleteTodo = useCallback(
@@ -749,11 +718,6 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
       runBulkAction(() => bulkUpdateTodoPriority(selectedIds, priority), 'Updated'),
     [runBulkAction, selectedIds],
   );
-  const handleBulkAssignProject = useCallback(
-    (projectId: string | null) =>
-      runBulkAction(() => bulkAssignTodosProject(selectedIds, projectId), 'Updated'),
-    [runBulkAction, selectedIds],
-  );
 
   // Selection lives above the render window and is keyed by durable todo id.
   // Count equality is insufficient when the search/filter changes to another
@@ -868,10 +832,6 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
     },
     [canReorderManually, pendingIdSet, pendingTasks, refresh, showNotice],
   );
-  const projectNameById = useMemo(
-    () => new Map(projectOptions.map((p) => [p.id, p.name])),
-    [projectOptions],
-  );
   const renderTodoItem = useCallback(
     ({ item, drag, isActive }: RenderItemParams<Todo>) => (
       <ScaleDecorator>
@@ -884,11 +844,10 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
           onEdit={() => {
             void startEdit(item);
           }}
-          projectName={item.project_id ? (projectNameById.get(item.project_id) ?? null) : null}
         />
       </ScaleDecorator>
     ),
-    [canReorderManually, handleToggleTodo, projectNameById, requestDeleteTodo, startEdit],
+    [canReorderManually, handleToggleTodo, requestDeleteTodo, startEdit],
   );
   const renderGroupedTodoItem = ({ item }: { item: Todo }) =>
     selectionMode ? (
@@ -901,7 +860,6 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
         onToggle={() => handleToggleTodo(item)}
         onDelete={() => void requestDeleteTodo(item)}
         onEdit={() => void startEdit(item)}
-        projectName={item.project_id ? (projectNameById.get(item.project_id) ?? null) : null}
       />
     );
   // Cell rows are memoized on (item, extraData); "today"-derived row meta must
@@ -948,7 +906,7 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
   const summaryAtoms = (
     <View className="mb-1 flex-row flex-wrap items-center" style={{ gap: 6 }}>
       <Text variant="caption" tone="muted" style={{ fontSize: 12 }}>
-        {`${pendingTasks.length} open`}
+        {`${dedupeActiveDailyRecurringTodos(pendingTasks).length} open`}
       </Text>
       <Text variant="caption" tone="muted" style={{ fontSize: 12 }}>
         ·
@@ -1003,8 +961,6 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
             onComplete={() => void handleBulkComplete()}
             onDelete={() => void handleBulkDelete()}
             onPriorityChange={(priority) => void handleBulkPriority(priority)}
-            projects={projectOptions}
-            onAssignProject={(projectId) => void handleBulkAssignProject(projectId)}
             onExit={exitSelectionMode}
             accentColor={todosAccent}
           />
@@ -1025,7 +981,6 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
                 <IconButton
                   icon="playlist-add-check"
                   onPress={() => {
-                    void loadAssociationOptions();
                     setSelectionMode(true);
                   }}
                   accessibilityLabel="Enter multi-select mode"
@@ -1318,54 +1273,6 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
                     Stop repeating (keeps history)
                   </Text>
                 </Pressable>
-              </View>
-            ) : null}
-            {projectOptions.length > 0 ? (
-              <View className="mb-3">
-                <Text variant="label" style={{ color: tokens.text, marginBottom: 4 }}>
-                  Project
-                </Text>
-                <View className="flex-row flex-wrap gap-2">
-                  <PillChip
-                    label="None"
-                    active={editProjectId === null}
-                    color={COLOR}
-                    onPress={() => setEditProjectId(null)}
-                  />
-                  {projectOptions.map((project) => (
-                    <PillChip
-                      key={project.id}
-                      label={project.name}
-                      active={editProjectId === project.id}
-                      color={COLOR}
-                      onPress={() => setEditProjectId(project.id)}
-                    />
-                  ))}
-                </View>
-              </View>
-            ) : null}
-            {goalOptions.length > 0 ? (
-              <View className="mb-3">
-                <Text variant="label" style={{ color: tokens.text, marginBottom: 4 }}>
-                  Goal
-                </Text>
-                <View className="flex-row flex-wrap gap-2">
-                  <PillChip
-                    label="None"
-                    active={editGoalId === null}
-                    color={COLOR}
-                    onPress={() => setEditGoalId(null)}
-                  />
-                  {goalOptions.map((goal) => (
-                    <PillChip
-                      key={goal.id}
-                      label={goal.title}
-                      active={editGoalId === goal.id}
-                      color={COLOR}
-                      onPress={() => setEditGoalId(goal.id)}
-                    />
-                  ))}
-                </View>
               </View>
             ) : null}
             <TextField

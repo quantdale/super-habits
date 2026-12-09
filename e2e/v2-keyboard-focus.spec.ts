@@ -1,7 +1,6 @@
 import { type Locator } from '@playwright/test';
 import { expect, test, type Page } from './fixtures';
-import { planningHubTab, sectionTab, TAB_LABELS } from './helpers/navigation';
-import { openCommandScreen } from './helpers/commandObservation';
+import { sectionTab, TAB_LABELS } from './helpers/navigation';
 import { queryRows } from './helpers/dbHarness';
 import { seedFixture } from './helpers/seed';
 
@@ -355,16 +354,11 @@ test('Tab never lands on an offscreen gesture-only control', async ({ page }) =>
   }
 });
 
-type OverlayName = 'settings' | 'command' | 'quick-capture' | 'hub' | 'weekly-review';
+type OverlayName = 'settings' | 'quick-capture';
 
 const OVERLAYS: Record<OverlayName, { dialog: string; opener: string }> = {
   settings: { dialog: 'Settings', opener: 'Open settings' },
-  command: { dialog: 'Command center', opener: 'Quick capture' },
   'quick-capture': { dialog: 'Add', opener: 'Quick capture' },
-  hub: { dialog: 'Plan', opener: 'Plan today' },
-  // The only 390px path to the review is the hub's Progress view; see the
-  // quarantined focus-return case below.
-  'weekly-review': { dialog: 'Weekly Review', opener: 'Open weekly review' },
 };
 
 /** Open one overlay through shipped product UI only, and pin its named dialog. */
@@ -374,22 +368,9 @@ async function openOverlay(page: Page, name: OverlayName): Promise<void> {
     case 'settings':
       await page.getByRole('button', { name: 'Open settings' }).click();
       break;
-    case 'command':
-      await openCommandScreen(page);
-      break;
     case 'quick-capture':
       await page.getByRole('button', { name: 'Quick capture', exact: true }).click();
       break;
-    case 'hub':
-      await page.getByRole('button', { name: 'Plan today' }).click();
-      break;
-    case 'weekly-review': {
-      await page.getByRole('button', { name: 'Plan today' }).click();
-      await expect(planningHubTab(page, 'Progress')).toBeVisible({ timeout: 20_000 });
-      await planningHubTab(page, 'Progress').click();
-      await page.getByRole('dialog').getByRole('button', { name: 'Open weekly review' }).click();
-      break;
-    }
   }
   const dialog = page.getByRole('dialog', { name: OVERLAYS[name].dialog });
   await expect(dialog).toBeVisible({ timeout: 20_000 });
@@ -444,8 +425,10 @@ async function expectFocusTrapped(page: Page, dialogName: string): Promise<Set<s
   return stops;
 }
 
-/** 2a — trap + Escape for all five overlays, light and dark. */
-test('the five overlays trap focus while open and close on Escape', async ({ page }) => {
+/** 2a — trap + Escape for active overlays, light and dark. */
+test('Settings and Quick Capture overlays trap focus while open and close on Escape', async ({
+  page,
+}) => {
   test.setTimeout(420_000);
   await prepare(page);
 
@@ -465,15 +448,11 @@ test('the five overlays trap focus while open and close on Escape', async ({ pag
 });
 
 /** 2b — dismissal returns focus to the control that opened the overlay. */
-test('Settings, Command Center, quick capture and the Planning Hub return focus to their opener', async ({
-  page,
-}) => {
+test('Settings and Quick Capture return focus to their opener', async ({ page }) => {
   test.setTimeout(420_000);
   await prepare(page);
 
-  // The Weekly Review is covered by its own case below: at 390px it opens from
-  // the hub, which the review dismisses before opening the review.
-  const returning: OverlayName[] = ['settings', 'command', 'quick-capture', 'hub'];
+  const returning: OverlayName[] = ['settings', 'quick-capture'];
   for (const theme of ['light', 'dark'] as const) {
     await setTheme(page, theme);
     for (const name of returning) {
@@ -490,36 +469,6 @@ test('Settings, Command Center, quick capture and the Planning Hub return focus 
         `${theme} ${name}: dismissal returns focus to "${OVERLAYS[name].opener}"`,
       ).toBeFocused({ timeout: 10_000 });
     }
-  }
-});
-
-// Released former CG-13 regression. Historical RED measurements:
-// 2026-11-10 at 390x844 light and dark: the hub's Progress view is the only
-// shipped path to the Weekly Review at phone width. `openWeeklyReview`
-// (`core/providers/NavigationProvider.tsx`) deliberately dismisses the hub
-// before opening the review, so the invoking `Open weekly review` control is
-// unmounted by the time the review closes. After Escape the review's own
-// React-Native-Web focus restore cannot find its opener and focus lands on
-// `document.body`: `document.activeElement === BODY`, no visible ring anywhere.
-// (The wide-layout path — Overview's own `Open weekly review` card, only
-// rendered at >= 1280 — does return focus correctly, which scopes the defect
-// to the hub-opened variant.) The body below is the release assertion: focus
-// must land somewhere a keyboard user can continue from, i.e. the `Plan today`
-// control that opened the chain.
-test('the Weekly Review returns focus to a control when it is dismissed', async ({ page }) => {
-  test.setTimeout(420_000);
-  await prepare(page);
-
-  for (const theme of ['light', 'dark'] as const) {
-    await setTheme(page, theme);
-    await openOverlay(page, 'weekly-review');
-    await expectFocusTrapped(page, OVERLAYS['weekly-review'].dialog);
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(
-      page.getByRole('button', { name: 'Plan today' }),
-      `${theme}: dismissal returns focus to the control that opened the chain`,
-    ).toBeFocused({ timeout: 10_000 });
   }
 });
 
