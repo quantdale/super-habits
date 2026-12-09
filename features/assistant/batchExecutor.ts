@@ -171,6 +171,14 @@ export type ItemStepProgress =
       updatedSetIds: string[];
       updatedSetUpdatedAt?: Record<string, string>;
       hasCommittedSubWrite: boolean;
+    }
+  | {
+      kind: 'create_todo';
+      todoId: string;
+    }
+  | {
+      kind: 'log_nutrition_entry';
+      entryId: string;
     };
 
 export type DurableExecutionLedgerEntry = {
@@ -432,6 +440,10 @@ function hasCommittedSubWrite(progress: ItemStepProgress | undefined): boolean {
       return progress.appliedDelta > 0;
     case 'modify_workout_sets':
       return progress.hasCommittedSubWrite || progress.updatedSetIds.length > 0;
+    case 'create_todo':
+      return Boolean(progress.todoId);
+    case 'log_nutrition_entry':
+      return Boolean(progress.entryId);
     default:
       return false;
   }
@@ -1097,8 +1109,18 @@ async function executeSingleItem(
           p.priority === 'low' || p.priority === 'high' || p.priority === 'normal'
             ? (p.priority as TodoPriority)
             : 'normal';
-        const todoId = await addTodo({ title, notes, dueDate, priority });
-        if (typeof p.refKey === 'string' && p.refKey.trim()) {
+        const existingProg = ledgerEntry.itemProgress[item.itemId];
+        let todoId =
+          existingProg?.kind === 'create_todo' && existingProg.todoId ? existingProg.todoId : '';
+        if (!todoId) {
+          todoId = await addTodo({ title, notes, dueDate, priority });
+          ledgerEntry.itemProgress[item.itemId] = { kind: 'create_todo', todoId };
+          if (typeof p.refKey === 'string' && p.refKey.trim()) {
+            createdRefs.set(p.refKey, todoId);
+            ledgerEntry.createdRefs[p.refKey] = todoId;
+          }
+          await checkpoint();
+        } else if (typeof p.refKey === 'string' && p.refKey.trim()) {
           createdRefs.set(p.refKey, todoId);
           ledgerEntry.createdRefs[p.refKey] = todoId;
         }
@@ -1618,16 +1640,25 @@ async function executeSingleItem(
           typeof p.consumedOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.consumedOn)
             ? p.consumedOn
             : toDateKey();
-        const entryId = await addCalorieEntry({
-          foodName,
-          calories,
-          protein,
-          carbs,
-          fats,
-          fiber,
-          mealType,
-          consumedOn,
-        });
+        const existingProg = ledgerEntry.itemProgress[item.itemId];
+        let entryId =
+          existingProg?.kind === 'log_nutrition_entry' && existingProg.entryId
+            ? existingProg.entryId
+            : '';
+        if (!entryId) {
+          entryId = await addCalorieEntry({
+            foodName,
+            calories,
+            protein,
+            carbs,
+            fats,
+            fiber,
+            mealType,
+            consumedOn,
+          });
+          ledgerEntry.itemProgress[item.itemId] = { kind: 'log_nutrition_entry', entryId };
+          await checkpoint();
+        }
         const createdEntry = await readCalorieEntryRow(entryId);
         emitSectionRefresh(['calories']);
         return {

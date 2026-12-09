@@ -2759,4 +2759,135 @@ describe('M4 Phase 4A AI Assistant execution-safety invariants (real SQLite)', (
       await db.closeAsync();
     }
   });
+
+  it('26. resumes committed create_todo and log_nutrition_entry IDs when post-insert reads fail instead of inserting duplicates', async () => {
+    const db = await freshDatabase();
+    try {
+      const {
+        createExecutionToken,
+        executeAssistantUndo,
+        executeConfirmedBatch,
+        getDurableExecutionLedgerEntry,
+        resetAssistantExecutionLedgerForTest,
+      } = await import('@/features/assistant/batchExecutor');
+      resetAssistantExecutionLedgerForTest();
+
+      const originalGetFirstAsync = db.getFirstAsync.bind(db);
+
+      // A) create_todo: fail the first post-insert SELECT FROM todos WHERE id = ?
+      let todoReadFailuresRemaining = 1;
+      const getFirstSpy = vi
+        .spyOn(db, 'getFirstAsync')
+        .mockImplementation(async <T>(sql: string, params?: readonly unknown[]) => {
+          if (
+            todoReadFailuresRemaining > 0 &&
+            sql.includes('FROM todos') &&
+            sql.includes('WHERE id = ?')
+          ) {
+            todoReadFailuresRemaining -= 1;
+            throw new Error('Simulated transient post-insert read failure for todo');
+          }
+          return originalGetFirstAsync<T>(sql, params);
+        });
+
+      const todoToken = createExecutionToken();
+      const todoItem: ProposedActionItem = {
+        itemId: 'post_read_todo_1',
+        kind: 'create_todo',
+        title: 'Create resilient task',
+        summary: 'Create resilient task',
+        payload: { title: 'Resilient task', refKey: 'resilient_ref' },
+      };
+      const todoFail = await executeConfirmedBatch({
+        executionToken: todoToken,
+        items: [todoItem],
+      });
+      expect(todoFail.status).toBe('failed');
+      const todosAfterFail = await db.getAllAsync<{ id: string }>(
+        'SELECT id FROM todos WHERE title = ? AND deleted_at IS NULL',
+        ['Resilient task'],
+      );
+      expect(todosAfterFail).toHaveLength(1);
+      const todoLedger = await getDurableExecutionLedgerEntry(todoToken);
+      expect(todoLedger?.itemProgress?.post_read_todo_1).toEqual({
+        kind: 'create_todo',
+        todoId: todosAfterFail[0].id,
+      });
+
+      const todoRetry = await executeConfirmedBatch({
+        executionToken: todoToken,
+        items: [todoItem],
+        isRetryOfPartialFailure: true,
+      });
+      expect(todoRetry.status).toBe('completed');
+      const todosAfterRetry = await db.getAllAsync<{ id: string }>(
+        'SELECT id FROM todos WHERE title = ? AND deleted_at IS NULL',
+        ['Resilient task'],
+      );
+      expect(todosAfterRetry).toHaveLength(1);
+      expect(todosAfterRetry[0].id).toBe(todosAfterFail[0].id);
+      if (todoRetry.status === 'completed' && todoRetry.outcomes[0]?.undo) {
+        const undoRes = await executeAssistantUndo(todoRetry.outcomes[0].undo);
+        expect(undoRes.ok).toBe(true);
+      }
+
+      // B) log_nutrition_entry: fail the first post-insert SELECT FROM calorie_entries WHERE id = ?
+      let calReadFailuresRemaining = 1;
+      getFirstSpy.mockImplementation(async <T>(sql: string, params?: readonly unknown[]) => {
+        if (
+          calReadFailuresRemaining > 0 &&
+          sql.includes('FROM calorie_entries') &&
+          sql.includes('WHERE id = ?')
+        ) {
+          calReadFailuresRemaining -= 1;
+          throw new Error('Simulated transient post-insert read failure for calorie entry');
+        }
+        return originalGetFirstAsync<T>(sql, params);
+      });
+
+      const calToken = createExecutionToken();
+      const calItem: ProposedActionItem = {
+        itemId: 'post_read_cal_1',
+        kind: 'log_nutrition_entry',
+        title: 'Log Greek Yogurt',
+        summary: 'Log Greek Yogurt',
+        payload: { foodName: 'Resilient Greek Yogurt', mealType: 'snack', calories: 180 },
+      };
+      const calFail = await executeConfirmedBatch({
+        executionToken: calToken,
+        items: [calItem],
+      });
+      expect(calFail.status).toBe('failed');
+      const calsAfterFail = await db.getAllAsync<{ id: string }>(
+        'SELECT id FROM calorie_entries WHERE food_name = ? AND deleted_at IS NULL',
+        ['Resilient Greek Yogurt'],
+      );
+      expect(calsAfterFail).toHaveLength(1);
+      const calLedger = await getDurableExecutionLedgerEntry(calToken);
+      expect(calLedger?.itemProgress?.post_read_cal_1).toEqual({
+        kind: 'log_nutrition_entry',
+        entryId: calsAfterFail[0].id,
+      });
+
+      const calRetry = await executeConfirmedBatch({
+        executionToken: calToken,
+        items: [calItem],
+        isRetryOfPartialFailure: true,
+      });
+      expect(calRetry.status).toBe('completed');
+      const calsAfterRetry = await db.getAllAsync<{ id: string }>(
+        'SELECT id FROM calorie_entries WHERE food_name = ? AND deleted_at IS NULL',
+        ['Resilient Greek Yogurt'],
+      );
+      expect(calsAfterRetry).toHaveLength(1);
+      expect(calsAfterRetry[0].id).toBe(calsAfterFail[0].id);
+      if (calRetry.status === 'completed' && calRetry.outcomes[0]?.undo) {
+        const undoCal = await executeAssistantUndo(calRetry.outcomes[0].undo);
+        expect(undoCal.ok).toBe(true);
+      }
+    } finally {
+      vi.restoreAllMocks();
+      await db.closeAsync();
+    }
+  });
 });
