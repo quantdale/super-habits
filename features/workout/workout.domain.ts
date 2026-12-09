@@ -1,3 +1,4 @@
+import { parseNumericInput } from '@/lib/numericInput';
 import type { RoutineWithExercises, WorkoutLog } from './types';
 import type { ActivityDay, HeatmapDay } from '@/features/shared/activityTypes';
 import type {
@@ -305,6 +306,17 @@ export type LoggedSet = {
  * kg world (#182 stamps real units going forward). */
 export function resolveWeightUnit(unit: WorkoutWeightUnit | null | undefined): WorkoutWeightUnit {
   return unit ?? 'kg';
+}
+
+/** Resolve the user's training weight display unit from preferences, falling back
+ * to a configured body-weight goal unit and finally kg for legacy payloads. */
+export function resolveTrainingWeightUnit(
+  preferences?: {
+    trainingWeightUnit?: WorkoutWeightUnit | null;
+    goalWeight?: { unit: WorkoutWeightUnit } | null;
+  } | null,
+): WorkoutWeightUnit {
+  return resolveWeightUnit(preferences?.trainingWeightUnit ?? preferences?.goalWeight?.unit);
 }
 
 /** Convert a recorded set weight into one comparison/display unit so mixed
@@ -1186,6 +1198,7 @@ export type ProgressionRecommendation = {
     | 'unknown_or_skipped'
     | 'invalid_measurement'
     | 'completed_prescription'
+    | 'missed_prescription'
     | 'range_not_capped';
   explanation: string;
 };
@@ -1342,6 +1355,16 @@ export function recommendProgression(input: ProgressionInput): ProgressionRecomm
 
   const minReps = input.minReps as number;
   const maxReps = input.maxReps as number;
+  // RA-WRK-06: double progression must hold when any working set misses the
+  // rep-range floor instead of prematurely recommending an increase.
+  const allMetFloor = input.latestSets.every((set) => (set.reps ?? 0) >= minReps);
+  if (!allMetFloor) {
+    return holdRecommendation(
+      input,
+      'missed_prescription',
+      `At least one working set fell below ${minReps} reps; hold load and build to ${minReps}–${maxReps} reps.`,
+    );
+  }
   const allAtCeiling = input.latestSets.every((set) => (set.reps ?? 0) >= maxReps);
   if (!allAtCeiling) {
     const nextMin = Math.min(maxReps, minReps + 1);
@@ -1481,6 +1504,84 @@ export function computeTrainingTotals(
     measurableVolume,
     trainingDays: days.size,
     recentPrs,
+  };
+}
+
+export type HistoricalSetEditValidation =
+  { ok: true; weight: number | null; reps: number | null } | { ok: false; error: string };
+
+/**
+ * Validate historical set editor inputs before writing to SQLite.
+ * Distinguishes intentionally blank fields (which clear to `null`) from
+ * malformed or fractional inputs (which must reject instead of silently
+ * erasing recorded measurements).
+ */
+export function parseHistoricalSetEditInputs(
+  weightInput: string,
+  repsInput: string,
+): HistoricalSetEditValidation {
+  const trimmedWeight = weightInput.trim();
+  const parsedWeight =
+    trimmedWeight === '' ? null : parseNumericInput(trimmedWeight, { allowDecimal: true });
+  if (trimmedWeight !== '' && (parsedWeight === null || parsedWeight < 0)) {
+    return { ok: false, error: 'Enter a valid non-negative weight or leave blank.' };
+  }
+
+  const trimmedReps = repsInput.trim();
+  const parsedReps =
+    trimmedReps === '' ? null : parseNumericInput(trimmedReps, { allowDecimal: false });
+  if (trimmedReps !== '' && (parsedReps === null || parsedReps < 0)) {
+    return { ok: false, error: 'Enter a whole number for reps or leave blank.' };
+  }
+
+  return { ok: true, weight: parsedWeight, reps: parsedReps };
+}
+
+export type ExerciseProgressChartPoint = {
+  logId: string;
+  completedAt: string;
+  value: number;
+};
+
+export type ExerciseProgressChartSeries = {
+  metricLabel: string;
+  points: ExerciseProgressChartPoint[];
+};
+
+/**
+ * Select ONE consistent metric across an exercise's progress chart so sessions
+ * without a recorded measurement are omitted instead of plotting different
+ * units (such as `performedSets`) on the same scale as `bestEstimated1RM`.
+ */
+export function selectExerciseProgressChartSeries(
+  points: readonly ExerciseHistoryPoint[],
+  maxPoints = 8,
+): ExerciseProgressChartSeries {
+  const specs: {
+    label: string;
+    pick: (pt: ExerciseHistoryPoint) => number;
+  }[] = [
+    { label: 'Est. 1RM trend', pick: (pt) => pt.bestEstimated1RM },
+    { label: 'Session volume trend', pick: (pt) => pt.measurableVolume },
+    { label: 'Timed hold trend', pick: (pt) => pt.bestTimedDurationSeconds },
+    { label: 'Distance trend', pick: (pt) => pt.bestCardioDistance },
+    { label: 'Performed sets trend', pick: (pt) => pt.performedSets },
+  ];
+
+  const chosen =
+    specs.find((spec) => points.some((pt) => spec.pick(pt) > 0)) ?? specs[specs.length - 1];
+  const seriesPoints = points
+    .map((pt) => ({
+      logId: pt.logId,
+      completedAt: pt.completedAt,
+      value: chosen.pick(pt),
+    }))
+    .filter((pt) => pt.value > 0)
+    .slice(-maxPoints);
+
+  return {
+    metricLabel: chosen.label,
+    points: seriesPoints,
   };
 }
 

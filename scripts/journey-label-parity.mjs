@@ -85,7 +85,7 @@ for (const file of collectFiles(e2eDir)) {
 // A click on a button whose name is a *stale* label is the rot we saw. We
 // cannot know intent, so only flag clicks using labels that look like tab
 // names but match no current rail label AND resemble a known-section word.
-const knownSectionWords = ['Overview', 'To Do', 'Habits', 'Focus', 'Workout', 'Calories', 'Today'];
+const knownSectionWords = ['Overview', 'To Do', 'Habits', 'Focus', 'Workout', 'Calories', 'Nutrition', 'Today'];
 const staleSectionWords = new Set(['Overview']); // names a rail section but is not a rail label
 for (const file of collectFiles(e2eDir)) {
   if (file.endsWith('journey-label-parity.test.ts')) continue;

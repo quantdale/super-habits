@@ -94,7 +94,7 @@ const NAV_ITEMS: NavItem[] = [
   { name: 'habits', label: 'Habits', heroIcon: HabitsIcon, hue: SECTION_HUES.habits },
   { name: 'pomodoro', label: 'Focus', heroIcon: FocusIcon, hue: SECTION_HUES.focus },
   { name: 'workout', label: 'Workout', heroIcon: WorkoutIcon, hue: SECTION_HUES.workout },
-  { name: 'calories', label: 'Calories', heroIcon: CaloriesIcon, hue: SECTION_HUES.calories },
+  { name: 'calories', label: 'Nutrition', heroIcon: CaloriesIcon, hue: SECTION_HUES.calories },
 ];
 
 const NAV_TAB_COUNT = NAV_ITEMS.length;

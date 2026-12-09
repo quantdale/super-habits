@@ -13,7 +13,7 @@ export const TAB_LABELS = {
   habits: 'Habits',
   pomodoro: 'Focus',
   workout: 'Workout',
-  calories: 'Calories',
+  calories: 'Nutrition',
   health: 'Health',
 } as const;
 

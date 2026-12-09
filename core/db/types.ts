@@ -107,6 +107,8 @@ export type Habit = BaseEntity & {
   status?: HabitLifecycleStatus;
   /** JSON-serialized HabitLifecycleInterval[] (migration 20); optional for legacy rows. */
   lifecycle_history?: string | null;
+  /** Optional measurement unit (migration 28), e.g. 'min', 'glasses', 'pages'. */
+  unit?: string | null;
 };
 
 export type HabitCompletion = {
@@ -131,6 +133,9 @@ export type PomodoroSession = {
    * linked_todo_title is a display snapshot that survives todo rename/delete. */
   linked_todo_id?: string | null;
   linked_todo_title?: string | null;
+  /** Optional linked habit snapshot (migration 28); survives habit rename/delete. */
+  linked_habit_id?: string | null;
+  linked_habit_name?: string | null;
   note?: string | null;
 };
 

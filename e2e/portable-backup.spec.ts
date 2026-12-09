@@ -102,8 +102,9 @@ test.describe('Portable data export & import', () => {
     expect(file.format).toBe('superhabits-portable-backup');
     expect(file.formatVersion).toBe(3);
     expect(file.backupSchemaVersion).toBe(2);
-    // Scope 10 adds reward history to the complete Scope 9 feature dataset.
-    expect(file.backupScopeVersion).toBe(10);
+    // Scope 11 adds Migration 28 (`habits.unit`, `pomodoro_sessions.linked_habit_*`)
+    // alongside Scope 10 reward history and the complete Scope 9 feature dataset.
+    expect(file.backupScopeVersion).toBe(11);
     expect(typeof file.exportedAt).toBe('string');
     const entities = file.entities as Record<string, unknown[]>;
     expect(Object.keys(entities)).toHaveLength(26);
@@ -321,11 +322,11 @@ test.describe('Portable data export & import', () => {
     const defaultGoal = '2000 kcal, 150g protein, 200g carbs, 65g fats.';
     const importedGoal = '2400 kcal, 150g protein, 200g carbs, 65g fats.';
     await expect(page.getByText(defaultGoal, { exact: true })).toBeVisible();
-    const calories = page.getByLabel('Calories (kcal)', { exact: true });
+    const calories = page.getByRole('textbox', { name: 'Calories (kcal)', exact: true });
     await calories.fill('2400');
     await page.getByRole('button', { name: 'Save nutrition defaults' }).click();
     await expect(page.getByText(importedGoal, { exact: true })).toBeVisible();
-    const focusMinutes = page.getByLabel('Focus minutes', { exact: true });
+    const focusMinutes = page.getByRole('textbox', { name: 'Focus minutes', exact: true });
     await expect(page.getByRole('button', { name: 'Save timer defaults' })).toBeEnabled();
     await focusMinutes.fill('35');
     await page.getByRole('button', { name: 'Save timer defaults' }).click();
@@ -377,7 +378,7 @@ test.describe('Portable data export & import', () => {
     await openSettingsScreen(page);
     await dismissStartupRestorePromptIfPresent(page);
 
-    const calories = page.getByLabel('Calories (kcal)', { exact: true });
+    const calories = page.getByRole('textbox', { name: 'Calories (kcal)', exact: true });
     await calories.fill('1800');
     await page.getByRole('button', { name: 'Save nutrition defaults' }).click();
     await expect(

@@ -55,7 +55,6 @@ import {
   applyPendingThemeApplication,
   canonicalizeSettingsPayload,
   isValidRecoverableSettings,
-  normalizeRecoverableSettings,
   projectCertifiedRecoverableSettings,
   stagePendingThemeApplication,
 } from '@/core/backup/backupSettings';
@@ -428,15 +427,22 @@ async function fetchPublishedGenerationRows(ownerUserId: string): Promise<{
   const decoded = decodeGenerationContents(parsedManifest, chunks);
   if (!isValidRecoverableSettings(decoded.settingsPayload))
     throw new Error('[restore] Published settings payload is malformed.');
-  const settingsPayload = normalizeRecoverableSettings(decoded.settingsPayload);
+  const settingsPayload = projectCertifiedRecoverableSettings(
+    decoded.settingsPayload,
+    parsedManifest.settingsVersion,
+  );
   // The new protocol was verified above against its own frozen byte contract.
   // Adapt its verified content to the common row/graph/import pipeline; legacy
   // manifests continue using their original checksums, unchanged.
   const generationEntities = BACKUP_ENTITIES.filter((entity) => entity in parsedManifest.entities);
-  const includesRewards = parsedManifest.scopeVersion === BACKUP_SNAPSHOT_SCOPE_VERSION;
-  // Adapt the feature rows to the existing mutable-scope pipeline. Reward
-  // chunks have already been checksummed against the immutable manifest.
-  const featureScope = includesRewards ? BACKUP_SCOPE_VERSION : parsedManifest.scopeVersion;
+  const includesRewards =
+    parsedManifest.scopeVersion === 10 ||
+    parsedManifest.scopeVersion === BACKUP_SNAPSHOT_SCOPE_VERSION;
+  // Adapt Scope 10 (which adds rewards onto Scope 9 feature columns) to Scope 9,
+  // while preserving Scope 11's extended feature columns (habits.unit and Focus
+  // habit associations) through verification and import.
+  const featureScope =
+    parsedManifest.scopeVersion === 10 ? BACKUP_SCOPE_VERSION : parsedManifest.scopeVersion;
   const generationColumns = backupEntityColumnsForScope(featureScope);
   const manifest: BackupManifest = {
     backupSchemaVersion: parsedManifest.backupSchemaVersion,
@@ -452,7 +458,9 @@ async function fetchPublishedGenerationRows(ownerUserId: string): Promise<{
     settingsVersion: parsedManifest.settingsVersion,
     settingsMetadata: {
       version: parsedManifest.settingsVersion,
-      checksum: canonicalizeSettingsPayload(settingsPayload),
+      checksum: canonicalizeSettingsPayload(settingsPayload, {
+        settingsVersion: parsedManifest.settingsVersion,
+      }),
     },
   };
   return {
@@ -884,15 +892,10 @@ async function restoreBackupForOwner(
   // payload against the frozen V3 text. Anything else fails closed as
   // unsupported_version.
   const settingsVersion = settingsRow.settings_version;
-  const isCurrentSettingsVersion = settingsVersion === BACKUP_SETTINGS_VERSION;
-  const isHistoricalSettingsV2 = settingsVersion === 2;
-  const isHistoricalSettingsV3 = settingsVersion === 3;
-  const isHistoricalSettingsV4 = settingsVersion === 4;
+  const supportedSettingsVersions = [2, 3, 4, 5, BACKUP_SETTINGS_VERSION];
   if (
-    (!isCurrentSettingsVersion &&
-      !isHistoricalSettingsV2 &&
-      !isHistoricalSettingsV3 &&
-      !isHistoricalSettingsV4) ||
+    typeof settingsVersion !== 'number' ||
+    !supportedSettingsVersions.includes(settingsVersion) ||
     settingsRow.settings_version !== manifest.settingsVersion ||
     settingsRow.settings_version !== manifest.settingsMetadata.version
   ) {
@@ -919,15 +922,8 @@ async function restoreBackupForOwner(
     settingsRow.payload,
     settingsVersion,
   );
-  const historicalSettingsVersion = isHistoricalSettingsV2
-    ? 2
-    : isHistoricalSettingsV3
-      ? 3
-      : isHistoricalSettingsV4
-        ? 4
-        : undefined;
   const settingsChecksum = canonicalizeSettingsPayload(normalizedSettings, {
-    settingsVersion: historicalSettingsVersion ?? BACKUP_SETTINGS_VERSION,
+    settingsVersion,
   });
   if (settingsChecksum !== manifest.settingsMetadata.checksum) {
     return {

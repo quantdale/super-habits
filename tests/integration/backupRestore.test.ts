@@ -920,6 +920,126 @@ describe('backup completeness v2 restore', () => {
     }
   });
 
+  it('preserves Scope 11 habit units and Focus habit links through published-generation cloud restore', async () => {
+    const recording = buildRecordingSupabase();
+    installSupabaseMock(recording.supabase);
+    const sourceDb = await freshDatabase();
+    const { setLocalDatasetOwner } = await import('@/core/auth/account.data');
+    const { addHabit } = await import('@/features/habits/habits.data');
+    const { recordCompletedPomodoroSession } = await import('@/features/pomodoro/pomodoro.data');
+    await setLocalDatasetOwner(sourceDb as never, 'user_a');
+    const habitId = await addHabit(
+      'Read',
+      20,
+      'anytime',
+      undefined,
+      undefined,
+      undefined,
+      null,
+      null,
+      null,
+      'pages',
+    );
+    await recordCompletedPomodoroSession({
+      startedAtIso: '2026-08-03T09:00:00.000Z',
+      endedAtIso: '2026-08-03T09:25:00.000Z',
+      durationSeconds: 1500,
+      type: 'focus',
+      meta: {
+        linkedHabitId: habitId,
+        linkedHabitName: 'Read',
+      },
+    });
+    const checkpoint = await import('@/core/backup/backupCheckpoint');
+    await checkpoint.runBackupMaintenance();
+    await sourceDb.closeAsync();
+
+    const { heads, generations, chunks } = recording.generationRemote;
+    const head = heads.get('user_a');
+    if (!head) throw new Error('Source Scope 11 backup was not published');
+    const generation = generations.get(`user_a:${head.snapshot_id}`);
+    if (!generation) throw new Error('Published Scope 11 generation was not recorded');
+    const remote = new Map([
+      ['backup_generation_head', [head]],
+      ['backup_generation', [generation]],
+      [
+        'backup_generation_chunk',
+        [...chunks.values()].filter((chunk) => chunk.snapshot_id === head.snapshot_id),
+      ],
+    ]);
+    installSupabaseMock(buildServingSupabase(remote).supabase);
+    const targetDb = await freshDatabase();
+    try {
+      const { restoreFromRemoteBackupV2 } = await import('@/core/backup/backupRestore');
+      const { listHabits } = await import('@/features/habits/habits.data');
+      const result = await restoreFromRemoteBackupV2();
+      expect(result, result.status === 'invalid' ? result.message : undefined).toMatchObject({
+        status: 'restored',
+        importedCounts: { habits: 1, pomodoro_sessions: 1 },
+      });
+      const restoredHabits = await listHabits();
+      expect(restoredHabits[0]?.unit).toBe('pages');
+      const restoredSession = await targetDb.getFirstAsync<{
+        linked_habit_id: string | null;
+        linked_habit_name: string | null;
+      }>('SELECT linked_habit_id, linked_habit_name FROM pomodoro_sessions LIMIT 1');
+      expect(restoredSession).toEqual({
+        linked_habit_id: habitId,
+        linked_habit_name: 'Read',
+      });
+    } finally {
+      await targetDb.closeAsync();
+    }
+  });
+
+  it('preserves trainingWeightUnit: lb across cloud Backup V2 checkpoint and Restore V2', async () => {
+    const recording = buildRecordingSupabase();
+    installSupabaseMock(recording.supabase);
+    const sourceDb = await freshDatabase();
+    const { setLocalDatasetOwner } = await import('@/core/auth/account.data');
+    const { saveWorkoutPreferences } = await import('@/features/workout/workout.data');
+    await setLocalDatasetOwner(sourceDb as never, 'user_a');
+    await saveWorkoutPreferences({
+      effortScale: 'rpe',
+      goalWeight: null,
+      workoutReminder: null,
+      trainingWeightUnit: 'lb',
+    });
+    const checkpoint = await import('@/core/backup/backupCheckpoint');
+    await checkpoint.runBackupMaintenance();
+    await sourceDb.closeAsync();
+
+    const { heads, generations, chunks } = recording.generationRemote;
+    const head = heads.get('user_a');
+    if (!head) throw new Error('Source backup was not published');
+    const generation = generations.get(`user_a:${head.snapshot_id}`);
+    if (!generation) throw new Error('Published generation was not recorded');
+    const remote = new Map([
+      ['backup_generation_head', [head]],
+      ['backup_generation', [generation]],
+      [
+        'backup_generation_chunk',
+        [...chunks.values()].filter((chunk) => chunk.snapshot_id === head.snapshot_id),
+      ],
+    ]);
+    installSupabaseMock(buildServingSupabase(remote).supabase);
+    const targetDb = await freshDatabase();
+    try {
+      const { restoreFromRemoteBackupV2 } = await import('@/core/backup/backupRestore');
+      const { getWorkoutPreferences } = await import('@/features/workout/workout.data');
+      const result = await restoreFromRemoteBackupV2();
+      expect(result.status).toBe('restored');
+      expect(await getWorkoutPreferences()).toEqual({
+        effortScale: 'rpe',
+        goalWeight: null,
+        workoutReminder: null,
+        trainingWeightUnit: 'lb',
+      });
+    } finally {
+      await targetDb.closeAsync();
+    }
+  });
+
   it('restores the complete scope semantically and without side effects', async () => {
     // --- Phase 1: source device publishes its backup. ---
     const recording = buildRecordingSupabase();
@@ -1378,7 +1498,7 @@ describe('backup completeness v2 restore', () => {
     const version = await targetDb.getFirstAsync<{ value: string }>(
       "SELECT value FROM app_meta WHERE key = 'db_schema_version'",
     );
-    expect(version?.value).toBe('27');
+    expect(version?.value).toBe('28');
     const metaAfter = await targetDb.getAllAsync<{ key: string; value: string }>(
       'SELECT key, value FROM app_meta ORDER BY key ASC',
     );

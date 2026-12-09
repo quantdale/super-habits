@@ -23,6 +23,7 @@ import {
   findPresetById,
   normalizePomodoroPresets,
   normalizePomodoroSettings,
+  resolveRunningDeadlineMs,
   type ActiveTimerIntent,
   type PomodoroMode,
   type PomodoroPreset,
@@ -41,6 +42,8 @@ import {
 export type PomodoroSessionMetaInput = {
   linkedTodoId?: string | null;
   linkedTodoTitle?: string | null;
+  linkedHabitId?: string | null;
+  linkedHabitName?: string | null;
   note?: string | null;
 };
 
@@ -124,8 +127,10 @@ async function insertPomodoroSessionRecord(input: {
            created_at,
            linked_todo_id,
            linked_todo_title,
+           linked_habit_id,
+           linked_habit_name,
            note
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           input.id,
           input.startedAtIso,
@@ -137,6 +142,8 @@ async function insertPomodoroSessionRecord(input: {
           // and a follow-up metadata write can never detach it again.
           normalizeMetaId(input.meta?.linkedTodoId),
           normalizeMetaTitle(input.meta?.linkedTodoTitle),
+          normalizeMetaId(input.meta?.linkedHabitId),
+          normalizeMetaTitle(input.meta?.linkedHabitName),
           normalizeMetaNote(input.meta?.note),
         ],
       );
@@ -434,8 +441,10 @@ export async function applyRemotePomodoroSessions(
          created_at,
          linked_todo_id,
          linked_todo_title,
+         linked_habit_id,
+         linked_habit_name,
          note
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         row.id,
         row.started_at,
@@ -446,6 +455,8 @@ export async function applyRemotePomodoroSessions(
         // Legacy rows predate the metadata columns; absent = null.
         row.linked_todo_id ?? null,
         row.linked_todo_title ?? null,
+        row.linked_habit_id ?? null,
+        row.linked_habit_name ?? null,
         row.note ?? null,
       ],
     );
@@ -456,7 +467,7 @@ export async function applyRemotePomodoroSessions(
 // Durable active-timer intent (crash/reload reconciliation)
 // ---------------------------------------------------------------------------
 
-function normalizeActiveTimerIntent(value: unknown): ActiveTimerIntent | null {
+export function normalizeActiveTimerIntent(value: unknown): ActiveTimerIntent | null {
   if (!value || typeof value !== 'object') return null;
   const candidate = value as Record<string, unknown>;
   if (typeof candidate.startedAtIso !== 'string' || candidate.startedAtIso.length === 0)
@@ -475,6 +486,13 @@ function normalizeActiveTimerIntent(value: unknown): ActiveTimerIntent | null {
     typeof candidate.completedFocus !== 'number' ||
     !Number.isInteger(candidate.completedFocus) ||
     candidate.completedFocus < 0
+  ) {
+    return null;
+  }
+  if (
+    candidate.runningDeadlineIso != null &&
+    (typeof candidate.runningDeadlineIso !== 'string' ||
+      !Number.isFinite(Date.parse(candidate.runningDeadlineIso)))
   ) {
     return null;
   }
@@ -499,10 +517,128 @@ function normalizeActiveTimerIntent(value: unknown): ActiveTimerIntent | null {
     // fall back to `startedAt + totalSeconds`, which re-created the audited
     // phantom-completion bug on the very next reload. Kept absent (not null) for
     // legacy/paused intents so their stored shape is unchanged.
-    ...(typeof candidate.runningDeadlineIso === 'string' &&
-    !Number.isNaN(new Date(candidate.runningDeadlineIso).getTime())
+    ...(typeof candidate.runningDeadlineIso === 'string'
       ? { runningDeadlineIso: candidate.runningDeadlineIso }
       : {}),
+    ...(candidate.state === 'running' || candidate.state === 'paused'
+      ? { state: candidate.state }
+      : {}),
+    ...(typeof candidate.linkedTodoId === 'string' && candidate.linkedTodoId.length > 0
+      ? { linkedTodoId: candidate.linkedTodoId }
+      : {}),
+    ...(typeof candidate.linkedTodoTitle === 'string' && candidate.linkedTodoTitle.length > 0
+      ? { linkedTodoTitle: candidate.linkedTodoTitle }
+      : {}),
+    ...(typeof candidate.linkedHabitId === 'string' && candidate.linkedHabitId.length > 0
+      ? { linkedHabitId: candidate.linkedHabitId }
+      : {}),
+    ...(typeof candidate.linkedHabitName === 'string' && candidate.linkedHabitName.length > 0
+      ? { linkedHabitName: candidate.linkedHabitName }
+      : {}),
+  };
+}
+
+let pendingRecoveredFocusCycleCount: number | null = null;
+
+/**
+ * Consume the Focus cycle count recovered by `reconcilePomodoroActiveTimerAtBoot`
+ * when an active Focus session expired before `PomodoroScreen` mounted.
+ */
+export function consumeRecoveredFocusCycleCount(): number | null {
+  const value = pendingRecoveredFocusCycleCount;
+  pendingRecoveredFocusCycleCount = null;
+  return value;
+}
+
+export type BootTimerReconcileResult =
+  | { status: 'none' }
+  | { status: 'cleared_invalid' }
+  | { status: 'restored_paused'; remainingSeconds: number }
+  | { status: 'still_running'; remainingSeconds: number }
+  | { status: 'completed'; logged: boolean; completedFocus?: number };
+
+/**
+ * Option A boot-time reconciliation for persisted Focus timers (RA-FOC-01).
+ *
+ * - Malformed / invalid intents -> cleared with zero rows logged.
+ * - Paused intents -> preserved as paused, NEVER auto-completed.
+ * - Running intents before deadline -> preserved for live countdown restore.
+ * - Running intents at/past deadline -> logs focus session exactly once
+ *   (deduped by `started_at`) and clears the active intent.
+ */
+export async function reconcilePomodoroActiveTimerAtBoot(
+  nowMs: number = Date.now(),
+): Promise<BootTimerReconcileResult> {
+  const db = await getDatabase();
+  const rawText = await getAppMetaText(db, appMetaKeys.pomodoroActiveTimer);
+  if (rawText === null) return { status: 'none' };
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawText);
+  } catch {
+    await clearPomodoroActiveTimer();
+    return { status: 'cleared_invalid' };
+  }
+
+  const intent = normalizeActiveTimerIntent(parsed);
+  if (!intent) {
+    await clearPomodoroActiveTimer();
+    return { status: 'cleared_invalid' };
+  }
+
+  // Paused sessions MUST NEVER auto-complete regardless of elapsed wall-clock time.
+  if (intent.state === 'paused' || intent.pausedRemainingSeconds != null) {
+    return {
+      status: 'restored_paused',
+      remainingSeconds: Math.min(
+        intent.totalSeconds,
+        Math.max(1, intent.pausedRemainingSeconds ?? intent.totalSeconds),
+      ),
+    };
+  }
+
+  const deadlineMs = resolveRunningDeadlineMs(intent);
+  if (!Number.isFinite(deadlineMs)) {
+    await clearPomodoroActiveTimer();
+    return { status: 'cleared_invalid' };
+  }
+
+  if (nowMs < deadlineMs) {
+    const remainingSeconds = Math.min(
+      intent.totalSeconds,
+      Math.max(1, Math.ceil((deadlineMs - nowMs) / 1000)),
+    );
+    return { status: 'still_running', remainingSeconds };
+  }
+
+  let logged = false;
+  let completedFocus: number | undefined;
+  if (intent.mode === 'focus') {
+    const startedMs = new Date(intent.startedAtIso).getTime();
+    const endedAtIso = new Date(startedMs + intent.totalSeconds * 1000).toISOString();
+    const result = await recordCompletedPomodoroSession({
+      startedAtIso: intent.startedAtIso,
+      endedAtIso,
+      durationSeconds: intent.totalSeconds,
+      type: 'focus',
+      meta: {
+        linkedTodoId: intent.linkedTodoId ?? null,
+        linkedTodoTitle: intent.linkedTodoTitle ?? null,
+        linkedHabitId: intent.linkedHabitId ?? null,
+        linkedHabitName: intent.linkedHabitName ?? null,
+        note: null,
+      },
+    });
+    logged = result.inserted;
+    completedFocus = intent.completedFocus + 1;
+    pendingRecoveredFocusCycleCount = completedFocus;
+  }
+  await clearPomodoroActiveTimer();
+  return {
+    status: 'completed',
+    logged,
+    ...(completedFocus !== undefined ? { completedFocus } : {}),
   };
 }
 
@@ -585,6 +721,8 @@ function normalizePendingLogEntry(candidate: Record<string, unknown>): PendingPo
     meta = {
       linkedTodoId: typeof rawMeta.linkedTodoId === 'string' ? rawMeta.linkedTodoId : null,
       linkedTodoTitle: typeof rawMeta.linkedTodoTitle === 'string' ? rawMeta.linkedTodoTitle : null,
+      linkedHabitId: typeof rawMeta.linkedHabitId === 'string' ? rawMeta.linkedHabitId : null,
+      linkedHabitName: typeof rawMeta.linkedHabitName === 'string' ? rawMeta.linkedHabitName : null,
       note: typeof rawMeta.note === 'string' ? rawMeta.note : null,
     };
   }

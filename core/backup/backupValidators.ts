@@ -447,6 +447,7 @@ const HABIT_RULES: FieldRule[] = [
   nullableIsoRule('deleted_at'),
   optionalColumnRule('project_id', isNullableIdText),
   optionalColumnRule('goal_id', isNullableIdText),
+  optionalColumnRule('unit', isNullableString),
   optionalColumnRule('status', (v) => isEnum(v, ['active', 'paused', 'archived'])),
   {
     required: () => null,
@@ -732,6 +733,8 @@ const POMODORO_SESSION_RULES: FieldRule[] = [
   // V5 session metadata columns: optional for historical rows.
   optionalColumnRule('linked_todo_id', isNullableIdText),
   optionalColumnRule('linked_todo_title', isNullableString),
+  optionalColumnRule('linked_habit_id', isNullableIdText),
+  optionalColumnRule('linked_habit_name', isNullableString),
   optionalColumnRule('note', isNullableString),
 ];
 

@@ -1,4 +1,5 @@
 import { getDatabase } from '@/core/db/client';
+import type { StarterTemplatePack } from './starterTemplates';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   appMetaKeys,
@@ -1076,6 +1077,38 @@ export type LogWorkoutSessionResult = {
   reason?: string | null;
 };
 
+/**
+ * RA-WRK-07: Validate logged workout set payloads at the data boundary so
+ * invalid negative/NaN/non-finite numbers or out-of-range effort ratings can
+ * never enter SQLite from any caller.
+ */
+function assertValidLoggedSessionSet(set: LoggedSessionSetInput, exerciseName: string): void {
+  const checkNonNegativeFinite = (value: number | null | undefined, field: string) => {
+    if (value == null) return;
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+      throw new Error(
+        `Invalid ${field} for ${exerciseName}: must be a non-negative finite number.`,
+      );
+    }
+  };
+  checkNonNegativeFinite(set.weight, 'weight');
+  checkNonNegativeFinite(set.reps, 'reps');
+  checkNonNegativeFinite(set.durationSeconds, 'duration');
+  checkNonNegativeFinite(set.distance, 'distance');
+  checkNonNegativeFinite(set.pace, 'pace');
+  if (set.effortValue != null) {
+    if (typeof set.effortValue !== 'number' || !Number.isFinite(set.effortValue)) {
+      throw new Error(`Invalid effort value for ${exerciseName}.`);
+    }
+    if (set.effortScale === 'rpe' && (set.effortValue < 1 || set.effortValue > 10)) {
+      throw new Error(`RPE for ${exerciseName} must be between 1 and 10.`);
+    }
+    if (set.effortScale === 'rir' && (set.effortValue < 0 || set.effortValue > 10)) {
+      throw new Error(`RIR for ${exerciseName} must be between 0 and 10.`);
+    }
+  }
+}
+
 export async function logWorkoutSession(input: {
   routineId: string;
   notes?: string;
@@ -1099,6 +1132,16 @@ export async function logWorkoutSession(input: {
    *  the derived duration. */
   activeDurationSeconds?: number | null;
 }): Promise<LogWorkoutSessionResult> {
+  for (const ex of input.exercises) {
+    if (!Number.isInteger(ex.setsCompleted) || ex.setsCompleted < 0) {
+      throw new Error(`Invalid setsCompleted for ${ex.exerciseName}.`);
+    }
+    if (ex.sets) {
+      for (const s of ex.sets) {
+        assertValidLoggedSessionSet(s, ex.exerciseName);
+      }
+    }
+  }
   const db = await getDatabase();
   const logId = createId('wrk');
   const now = nowIso();
@@ -1983,6 +2026,62 @@ function normalizeWorkoutSessionDraft(value: unknown): WorkoutSessionDraft | nul
 }
 
 /** Read the resumable workout draft, or null when no session is in flight. */
+/**
+ * RA-WRK-05: True when `workout.active_session_draft` contains non-null data
+ * that fails JSON parsing or draft normalization. Never throws.
+ */
+export async function hasCorruptedWorkoutSessionDraft(): Promise<boolean> {
+  const db = await getDatabase();
+  const encoded = await getAppMetaText(db, appMetaKeys.workoutActiveSessionDraft);
+  if (encoded === null) return false;
+  try {
+    const parsed = JSON.parse(encoded) as unknown;
+    return normalizeWorkoutSessionDraft(parsed) === null;
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Create all editable routines, exercises, and default prescribed sets from a
+ * starter template pack (`Full Body`, `Upper / Lower`, `Push / Pull / Legs`).
+ */
+export async function createStarterTemplatePack(pack: StarterTemplatePack): Promise<string[]> {
+  const createdRoutineIds: string[] = [];
+  for (const routine of pack.routines) {
+    const beforeIds = new Set((await listRoutines()).map((r) => r.id));
+    await addRoutine(routine.name, routine.description, routine.goalTag);
+    const created = (await listRoutines()).find((r) => !beforeIds.has(r.id));
+    if (!created) continue;
+    const routineId = created.id;
+    createdRoutineIds.push(routineId);
+    for (let idx = 0; idx < routine.exercises.length; idx++) {
+      const ex = routine.exercises[idx];
+      const exerciseId = await addExercise({
+        routineId,
+        name: ex.exerciseName,
+        sortOrder: idx + 1,
+        catalogExerciseId: ex.catalogExerciseId,
+        modality: ex.modality,
+        progressionMode: ex.modality === 'weighted_strength' ? 'double' : 'none',
+        progressionMinReps: ex.repsMin,
+        progressionMaxReps: ex.repsMax,
+      });
+      for (let s = 0; s < ex.targetSets; s++) {
+        await addSet({
+          exerciseId,
+          activeSeconds: ex.targetDurationSeconds ?? 45,
+          restSeconds: ex.restSeconds,
+          targetRepsMin: ex.repsMin,
+          targetRepsMax: ex.repsMax,
+          targetDurationSeconds: ex.targetDurationSeconds ?? null,
+        });
+      }
+    }
+  }
+  return createdRoutineIds;
+}
+
 export async function getWorkoutSessionDraft(): Promise<WorkoutSessionDraft | null> {
   const db = await getDatabase();
   return readWorkoutSessionDraft(db);
@@ -3160,12 +3259,15 @@ export type WorkoutPreferences = {
   effortScale: WorkoutEffortScale;
   goalWeight: { value: number; unit: WorkoutWeightUnit } | null;
   workoutReminder: { enabled: boolean; time: { hour: number; minute: number } } | null;
+  /** Explicit training weight display unit (RA-WRK-01); never rewrites stored rows. */
+  trainingWeightUnit?: WorkoutWeightUnit;
 };
 
 const DEFAULT_WORKOUT_PREFERENCES: WorkoutPreferences = {
   effortScale: 'off',
   goalWeight: null,
   workoutReminder: null,
+  trainingWeightUnit: 'kg',
 };
 
 function normalizeWorkoutPreferences(value: unknown): WorkoutPreferences | null {
@@ -3175,6 +3277,7 @@ function normalizeWorkoutPreferences(value: unknown): WorkoutPreferences | null 
     candidate.effortScale === 'rir' || candidate.effortScale === 'rpe'
       ? candidate.effortScale
       : 'off';
+  const trainingWeightUnit: WorkoutWeightUnit = candidate.trainingWeightUnit === 'lb' ? 'lb' : 'kg';
   const rawGoal = candidate.goalWeight;
   const goal = rawGoal && typeof rawGoal === 'object' ? (rawGoal as Record<string, unknown>) : null;
   const goalUnit: WorkoutWeightUnit | null =
@@ -3208,7 +3311,181 @@ function normalizeWorkoutPreferences(value: unknown): WorkoutPreferences | null 
     time.minute <= 59
       ? { enabled: reminder?.enabled === true, time: { hour: time.hour, minute: time.minute } }
       : null;
-  return { effortScale, goalWeight, workoutReminder };
+  return { effortScale, goalWeight, workoutReminder, trainingWeightUnit };
+}
+
+export type ExerciseAllTimePersonalRecords = {
+  bestWeight: number | null;
+  bestReps: number | null;
+  bestE1rm: number | null;
+  bestDurationSeconds: number | null;
+  bestDistance: number | null;
+  bestPace: number | null;
+  totalSessions: number;
+};
+
+const LB_PER_KG = 2.2046226218;
+
+function normalizeWeightToUnit(
+  weight: number,
+  sourceUnit: string | null | undefined,
+  targetUnit: WorkoutWeightUnit,
+): number {
+  const fromUnit: WorkoutWeightUnit = sourceUnit === 'lb' ? 'lb' : 'kg';
+  if (fromUnit === targetUnit) return weight;
+  return targetUnit === 'lb' ? weight * LB_PER_KG : weight / LB_PER_KG;
+}
+
+/**
+ * RA-WRK-04: All-time aggregate personal records for an exercise across all
+ * modalities, leveraging Migration 28's `idx_workout_session_exercises_log_id`.
+ * Normalizes mixed `kg`/`lb` set logs into `weightUnit` before comparing loads
+ * and computing estimated 1RM.
+ */
+export async function getExerciseAllTimePersonalRecords(input: {
+  catalogExerciseId?: string | null;
+  exerciseName: string;
+  weightUnit?: WorkoutWeightUnit;
+}): Promise<ExerciseAllTimePersonalRecords> {
+  const db = await getDatabase();
+  const targetUnit: WorkoutWeightUnit = input.weightUnit === 'lb' ? 'lb' : 'kg';
+  const whereClause = input.catalogExerciseId
+    ? `wse.catalog_exercise_id = ?`
+    : `LOWER(wse.exercise_name) = LOWER(?)`;
+  const param = input.catalogExerciseId ?? input.exerciseName.trim();
+  const rows = await db.getAllAsync<{
+    log_id: string;
+    completed: number | null;
+    weight: number | null;
+    weight_unit: string | null;
+    reps: number | null;
+    duration_seconds: number | null;
+    distance: number | null;
+    pace: number | null;
+  }>(
+    `SELECT
+       wse.log_id,
+       wss.completed,
+       wss.weight,
+       wss.weight_unit,
+       wss.reps,
+       wss.duration_seconds,
+       wss.distance,
+       wss.pace
+     FROM workout_session_exercises wse
+     LEFT JOIN workout_session_sets wss ON wss.session_exercise_id = wse.id
+     WHERE ${whereClause}`,
+    [param],
+  );
+
+  const sessions = new Set<string>();
+  let bestWeight: number | null = null;
+  let bestReps: number | null = null;
+  let bestE1rm: number | null = null;
+  let bestDurationSeconds: number | null = null;
+  let bestDistance: number | null = null;
+  let bestPace: number | null = null;
+
+  for (const row of rows) {
+    sessions.add(row.log_id);
+    if (row.completed !== 1) continue;
+    if (row.weight != null && row.weight > 0) {
+      const normalized = normalizeWeightToUnit(row.weight, row.weight_unit, targetUnit);
+      if (bestWeight === null || normalized > bestWeight) bestWeight = normalized;
+      if (row.reps != null && row.reps > 0) {
+        const e1rm = normalized * (1.0 + row.reps / 30.0);
+        if (bestE1rm === null || e1rm > bestE1rm) bestE1rm = e1rm;
+      }
+    }
+    if (row.reps != null && row.reps > 0 && (bestReps === null || row.reps > bestReps)) {
+      bestReps = row.reps;
+    }
+    if (
+      row.duration_seconds != null &&
+      row.duration_seconds > 0 &&
+      (bestDurationSeconds === null || row.duration_seconds > bestDurationSeconds)
+    ) {
+      bestDurationSeconds = row.duration_seconds;
+    }
+    if (
+      row.distance != null &&
+      row.distance > 0 &&
+      (bestDistance === null || row.distance > bestDistance)
+    ) {
+      bestDistance = row.distance;
+    }
+    if (row.pace != null && row.pace > 0 && (bestPace === null || row.pace < bestPace)) {
+      bestPace = row.pace;
+    }
+  }
+
+  return {
+    bestWeight: bestWeight !== null ? Math.round(bestWeight * 10) / 10 : null,
+    bestReps,
+    bestE1rm: bestE1rm !== null ? Math.round(bestE1rm * 10) / 10 : null,
+    bestDurationSeconds,
+    bestDistance,
+    bestPace,
+    totalSessions: sessions.size,
+  };
+}
+
+/**
+ * Post-hoc edit for a single logged workout set (M2 Task 4.4). Validates
+ * values identically to `logWorkoutSession` and enqueues backup sync.
+ */
+export async function updateWorkoutSessionSet(input: {
+  setId: string;
+  exerciseName: string;
+  weight?: number | null;
+  reps?: number | null;
+  durationSeconds?: number | null;
+  distance?: number | null;
+  pace?: number | null;
+  completed?: boolean;
+}): Promise<boolean> {
+  assertValidLoggedSessionSet(
+    {
+      setNumber: 1,
+      weight: input.weight ?? null,
+      reps: input.reps ?? null,
+      durationSeconds: input.durationSeconds ?? null,
+      distance: input.distance ?? null,
+      pace: input.pace ?? null,
+      completed: input.completed ?? true,
+    },
+    input.exerciseName,
+  );
+  const db = await getDatabase();
+  const now = nowIso();
+  const outcome = await runBackupMutation<boolean>({
+    db,
+    mutate: async (transactionDb, enqueue) => {
+      const result = await transactionDb.runAsync(
+        `UPDATE workout_session_sets
+         SET weight = ?, reps = ?, duration_seconds = ?, distance = ?, pace = ?, completed = ?
+         WHERE id = ?`,
+        [
+          input.weight ?? null,
+          input.reps ?? null,
+          input.durationSeconds ?? null,
+          input.distance ?? null,
+          input.pace ?? null,
+          input.completed === false ? 0 : 1,
+          input.setId,
+        ],
+      );
+      if (result.changes !== 1) return { changed: false, value: false };
+      enqueue({
+        entity: 'workout_session_sets',
+        id: input.setId,
+        updatedAt: now,
+        operation: 'update',
+      });
+      return { changed: true, value: true };
+    },
+  });
+  return outcome.value;
 }
 
 export async function getWorkoutPreferences(): Promise<WorkoutPreferences> {

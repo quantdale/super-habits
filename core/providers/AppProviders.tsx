@@ -50,6 +50,7 @@ import { PomodoroCommandBridgeProvider } from '@/features/pomodoro/pomodoroComma
 // Bootstrap step 5: one-time promotion of pre-v20 device-local Pomodoro
 // session metadata into the durable columns (see the pipeline call site).
 import { migrateLegacySessionMeta } from '@/features/pomodoro/pomodoro.sessionMeta';
+import { reconcilePomodoroActiveTimerAtBoot } from '@/features/pomodoro/pomodoro.data';
 import { recoverPendingLinkedActions } from '@/core/linked-actions/linkedActions.recovery';
 
 export function AppProviders({ children }: PropsWithChildren) {
@@ -228,6 +229,16 @@ export function AppProviders({ children }: PropsWithChildren) {
         await migrateLegacySessionMeta();
       } catch (e) {
         console.error('[pomodoro] legacy session metadata promotion failed', e);
+      }
+      if (cancelled) return;
+
+      // Option A boot-time Focus timer reconciliation (RA-FOC-01): completes
+      // genuinely expired running sessions exactly once and clears invalid
+      // intents without waiting for PomodoroScreen to mount.
+      try {
+        await reconcilePomodoroActiveTimerAtBoot();
+      } catch (e) {
+        console.error('[pomodoro] boot active-timer reconciliation failed', e);
       }
       if (cancelled) return;
 

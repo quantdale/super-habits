@@ -305,14 +305,16 @@ export function validatePortableBackupFile(input: unknown): PortableValidationRe
       7: KNOWN_HISTORICAL_BACKUP_SCOPE_V7_ENTITY_SET,
       8: KNOWN_HISTORICAL_BACKUP_SCOPE_V8_ENTITY_SET,
       [BACKUP_SCOPE_VERSION]: BACKUP_ENTITIES,
+      10: BACKUP_SNAPSHOT_ENTITIES,
       [BACKUP_SNAPSHOT_SCOPE_VERSION]: BACKUP_SNAPSHOT_ENTITIES,
     };
     const expectsRewards = input.formatVersion === PORTABLE_BACKUP_FORMAT_VERSION;
+    const isRewardScope = explicitScope === 10 || explicitScope === BACKUP_SNAPSHOT_SCOPE_VERSION;
     if (
       typeof explicitScope !== 'number' ||
       !Number.isInteger(explicitScope) ||
       !scopes[explicitScope] ||
-      expectsRewards !== (explicitScope === BACKUP_SNAPSHOT_SCOPE_VERSION)
+      expectsRewards !== isRewardScope
     ) {
       errors.push(
         `This file uses backup scope version ${String(explicitScope)}, which this app cannot import.`,
@@ -415,18 +417,22 @@ export function validatePortableBackupFile(input: unknown): PortableValidationRe
   const isHistoricalSettingsV2 = settingsVersion === 2;
   const isHistoricalSettingsV3 = settingsVersion === 3;
   const isHistoricalSettingsV4 = settingsVersion === 4;
+  const isHistoricalSettingsV5 = settingsVersion === 5;
   const historicalVersion = isHistoricalSettingsV2
     ? 2
     : isHistoricalSettingsV3
       ? 3
       : isHistoricalSettingsV4
         ? 4
-        : undefined;
+        : isHistoricalSettingsV5
+          ? 5
+          : undefined;
   if (
     !isCurrentSettingsVersion &&
     !isHistoricalSettingsV2 &&
     !isHistoricalSettingsV3 &&
-    !isHistoricalSettingsV4
+    !isHistoricalSettingsV4 &&
+    !isHistoricalSettingsV5
   ) {
     errors.push(`The file carries an unsupported settings version ${String(settings.version)}.`);
   }

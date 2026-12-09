@@ -5,7 +5,7 @@ import { size } from '@/core/theme/designTokens';
 import { SECTION_COLORS } from '@/constants/sectionColors';
 import { useAppTheme } from '@/core/providers/themeContext';
 import { readableAccent, tintOver } from '@/core/theme/contrast';
-import type { WorkoutEffortScale } from '@/core/db/types';
+import type { WorkoutEffortScale, WorkoutWeightUnit } from '@/core/db/types';
 import { enqueueBackupSettingsRecord } from '@/core/sync/syncedMutation';
 import {
   getWorkoutPreferences,
@@ -27,6 +27,7 @@ export function SettingsWorkoutSection() {
   const { tokens } = useAppTheme();
   const accentText = readableAccent(ACCENT, tintOver(tokens.surfaceElevated, ACCENT, 0.18), 7);
   const [effortScale, setEffortScale] = useState<WorkoutEffortScale>('off');
+  const [trainingWeightUnit, setTrainingWeightUnit] = useState<WorkoutWeightUnit>('kg');
   const [workoutPreferences, setWorkoutPreferences] = useState<WorkoutPreferences | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -39,6 +40,7 @@ export function SettingsWorkoutSection() {
       const prefs = await getWorkoutPreferences();
       setWorkoutPreferences(prefs);
       setEffortScale(prefs.effortScale);
+      setTrainingWeightUnit(prefs.trainingWeightUnit ?? 'kg');
       setError(null);
     } catch (err) {
       console.error('[SettingsWorkoutSection] load failed', err);
@@ -75,6 +77,28 @@ export function SettingsWorkoutSection() {
     } catch (err) {
       console.error('[SettingsWorkoutSection] effort scale save failed', err);
       setError('Unable to save the effort scale right now.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleChangeWeightUnit = async (nextUnit: WorkoutWeightUnit) => {
+    setSaving(true);
+    setError(null);
+    setSavedNote(null);
+    try {
+      const current = await getWorkoutPreferences();
+      const next: WorkoutPreferences = { ...current, trainingWeightUnit: nextUnit };
+      await saveWorkoutPreferences(next);
+      setWorkoutPreferences(next);
+      setTrainingWeightUnit(nextUnit);
+      void enqueueBackupSettingsRecord().catch((err: unknown) =>
+        console.warn('[backup] settings enqueue after weight unit change failed', err),
+      );
+      setSavedNote(`Training weight unit set to ${nextUnit}. Existing logs stay unchanged.`);
+    } catch (err) {
+      console.error('[SettingsWorkoutSection] weight unit save failed', err);
+      setError('Unable to save the training weight unit right now.');
     } finally {
       setSaving(false);
     }
@@ -120,6 +144,44 @@ export function SettingsWorkoutSection() {
                     style={{ color: active ? accentText : tokens.textMuted }}
                   >
                     {scale === 'off' ? 'Off' : scale.toUpperCase()}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+
+        <View className="mt-4 border-t pt-4" style={{ borderColor: tokens.border }}>
+          <Text variant="bodyMd" className="font-bold">
+            Training weight unit
+          </Text>
+          <Text variant="caption" tone="muted">
+            Display unit for workout sets and routines. Changing units never alters historical logs.
+          </Text>
+          <View className="mt-2 flex-row flex-wrap gap-2">
+            {(['kg', 'lb'] as WorkoutWeightUnit[]).map((unit) => {
+              const active = trainingWeightUnit === unit;
+              return (
+                <Pressable
+                  key={unit}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Training weight unit ${unit}`}
+                  accessibilityState={{ selected: active }}
+                  disabled={loading || saving || workoutPreferences === null}
+                  onPress={() => void handleChangeWeightUnit(unit)}
+                  className="justify-center rounded-xl border px-3 py-2"
+                  style={{
+                    minHeight: Platform.OS === 'web' ? size.webTouchTargetMin : undefined,
+                    borderColor: active ? ACCENT : tokens.border,
+                    backgroundColor: active ? `${ACCENT}18` : tokens.surfaceElevated,
+                  }}
+                >
+                  <Text
+                    variant="bodyMd"
+                    className="font-bold"
+                    style={{ color: active ? accentText : tokens.textMuted }}
+                  >
+                    {unit.toUpperCase()}
                   </Text>
                 </Pressable>
               );

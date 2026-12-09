@@ -247,8 +247,8 @@ test.describe('Workout', () => {
     // exercise row and once under "Session personal records".
     const detail = page.getByRole('dialog');
     await expect(detail.getByText('Bench Press').first()).toBeVisible();
-    await expect(page.getByText(/80 × 8/)).toBeVisible();
-    await expect(detail.getByText(/est\. 1RM 101/)).toBeVisible();
+    await expect(page.getByText(/80 kg × 8/)).toBeVisible();
+    await expect(detail.getByText(/est\. 1RM 101 kg · top 80 kg/)).toBeVisible();
     await expect(page.getByText('Duration')).toBeVisible();
     await expect(page.getByText('Quick log — no exercises recorded.')).not.toBeVisible();
   });

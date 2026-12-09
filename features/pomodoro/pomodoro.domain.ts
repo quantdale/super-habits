@@ -215,11 +215,17 @@ export function buildPomodoroHeatmapDays(
   });
 }
 
-/** Consecutive days with activity, counting from today backward (uses heatmap values). */
+/** Consecutive days with activity, counting from today backward (today-grace RA-FOC-05). */
 export function computePomodoroStreakFromHeatmapDays(heatmapDays: HeatmapDay[]): number {
   if (heatmapDays.length === 0) return 0;
   let streak = 0;
-  for (let i = heatmapDays.length - 1; i >= 0; i--) {
+  let start = heatmapDays.length - 1;
+  // Today-grace (RA-FOC-05): if today has no focus session yet, preserve the
+  // active streak ending yesterday until today ends.
+  if (heatmapDays[start].value === 0 && start > 0) {
+    start -= 1;
+  }
+  for (let i = start; i >= 0; i--) {
     if (heatmapDays[i].value > 0) streak++;
     else break;
   }
@@ -518,6 +524,13 @@ export type ActiveTimerIntent = {
    * back to the historical `startedAt + totalSeconds` reading.
    */
   runningDeadlineIso?: string | null;
+  /** Explicit Option A timer state ('running' | 'paused'); absent on legacy intents. */
+  state?: 'running' | 'paused';
+  /** Optional associated Task/Habit carried through boot-time completion. */
+  linkedTodoId?: string | null;
+  linkedTodoTitle?: string | null;
+  linkedHabitId?: string | null;
+  linkedHabitName?: string | null;
 };
 
 export type ActiveTimerReconciliation =
@@ -542,11 +555,20 @@ export function planActiveTimerReconcile(
   if (hasLoggedRow) return { kind: 'already-logged', notificationId: intent.notificationId };
   // A paused session's countdown was frozen when the process died, so its
   // nominal deadline is meaningless: it can never be honored as complete.
-  if (intent.pausedRemainingSeconds != null) {
+  if (intent.state === 'paused' || intent.pausedRemainingSeconds != null) {
+    return { kind: 'interrupted', notificationId: intent.notificationId };
+  }
+  // A malformed non-null running deadline must never fall back to
+  // startedAt + totalSeconds and falsely auto-complete.
+  if (
+    intent.runningDeadlineIso != null &&
+    (typeof intent.runningDeadlineIso !== 'string' ||
+      !Number.isFinite(Date.parse(intent.runningDeadlineIso)))
+  ) {
     return { kind: 'interrupted', notificationId: intent.notificationId };
   }
   const endMs = resolveRunningDeadlineMs(intent);
-  if (intent.mode === 'focus' && nowMs >= endMs) {
+  if (intent.mode === 'focus' && Number.isFinite(endMs) && nowMs >= endMs) {
     return { kind: 'complete-unlogged', notificationId: intent.notificationId };
   }
   return { kind: 'interrupted', notificationId: intent.notificationId };

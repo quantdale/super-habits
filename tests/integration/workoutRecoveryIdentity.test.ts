@@ -168,14 +168,15 @@ describe('R3-01: durable pending state is a fail-closed start boundary', () => {
         setPendingSave: vi.fn(),
         confirm: vi.fn(),
         startRoutineRef: { current: vi.fn() },
+        alert,
         Alert: { alert },
       });
       await start('wrk_performed');
       expect(setCurrentView).not.toHaveBeenCalled();
-      expect(alert).toHaveBeenCalledWith(
-        'Could not check finished workouts',
-        expect.stringContaining('kept'),
-      );
+      expect(alert).toHaveBeenCalledWith({
+        title: 'Could not check finished workouts',
+        message: expect.stringContaining('kept'),
+      });
       const preserved = await db.getFirstAsync<{ value: string }>(
         "SELECT value FROM app_meta WHERE key = 'workout.pending_save'",
       );
@@ -554,6 +555,7 @@ describe('active workout drafts preserve performed identity', () => {
           confirm: vi.fn(),
           startRoutineRef: { current: vi.fn() },
           resumeDraftRef: { current: vi.fn() },
+          alert,
           Alert: { alert },
         })(pending.routineId);
         expect(setCurrentView).not.toHaveBeenCalled();
@@ -578,13 +580,14 @@ describe('active workout drafts preserve performed identity', () => {
         draft: restored,
         getDraftWorkoutRoutine: domain.getDraftWorkoutRoutine,
         setCurrentView,
+        alert,
         Alert: { alert },
       })();
       expect(setCurrentView).not.toHaveBeenCalled();
-      expect(alert).toHaveBeenCalledWith(
-        'Workout recovery unavailable',
-        expect.stringContaining('older workout draft'),
-      );
+      expect(alert).toHaveBeenCalledWith({
+        title: 'Workout recovery unavailable',
+        message: expect.stringContaining('older workout draft'),
+      });
       expect((await workout.getWorkoutSessionDraft())?.enteredSets).toEqual(ENTERED);
     } finally {
       await db.closeAsync();

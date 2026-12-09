@@ -193,7 +193,7 @@ describe('tests/integration/migrations', () => {
       'SELECT value FROM app_meta WHERE key = ?',
       ['db_schema_version'],
     );
-    expect(row?.value).toBe('27');
+    expect(row?.value).toBe('28');
 
     const dateKeyFormat = await db.getFirstAsync<{ value: string }>(
       'SELECT value FROM app_meta WHERE key = ?',
@@ -389,7 +389,7 @@ describe('tests/integration/migrations', () => {
         'SELECT value FROM app_meta WHERE key = ?',
         ['db_schema_version'],
       );
-      expect(v1?.value).toBe('27');
+      expect(v1?.value).toBe('28');
       await session1.closeAsync();
 
       // Session 2: reopen the SAME file. Bootstrap DDL (CREATE TABLE IF NOT
@@ -400,7 +400,7 @@ describe('tests/integration/migrations', () => {
         'SELECT value FROM app_meta WHERE key = ?',
         ['db_schema_version'],
       );
-      expect(v2?.value).toBe('27');
+      expect(v2?.value).toBe('28');
 
       const sessions = await session2.getAllAsync<{ name: string }>(
         "SELECT name FROM sqlite_master WHERE type = 'table'",
@@ -511,7 +511,7 @@ describe('tests/integration/migrations', () => {
         'SELECT value FROM app_meta WHERE key = ?',
         ['db_schema_version'],
       );
-      expect(version?.value).toBe('27');
+      expect(version?.value).toBe('28');
 
       const index = await db.getFirstAsync<{ name: string }>(
         "SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'idx_todos_pending_sort'",
@@ -647,7 +647,7 @@ describe('tests/integration/migrations', () => {
         'SELECT value FROM app_meta WHERE key = ?',
         ['db_schema_version'],
       );
-      expect(version?.value).toBe('27');
+      expect(version?.value).toBe('28');
 
       const todo = await db.getFirstAsync<{ title: string }>(
         'SELECT title FROM todos WHERE id = ?',
@@ -754,7 +754,7 @@ describe('tests/integration/migrations', () => {
         'SELECT value FROM app_meta WHERE key = ?',
         ['db_schema_version'],
       );
-      expect(finalVersion?.value).toBe('27');
+      expect(finalVersion?.value).toBe('28');
       await retried.closeAsync();
     } finally {
       appMetaFailures.failVersionSixBump = false;

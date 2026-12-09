@@ -1513,9 +1513,15 @@ try {
 const clientSnapshotScope = read('core/backup/backup.types.ts').match(
   /^export const BACKUP_SNAPSHOT_SCOPE_VERSION = (\d+);/m,
 )?.[1];
-const rewardCapabilityDefinition = rewardMigration.match(
-  /CREATE OR REPLACE FUNCTION public\.backup_generation_capabilities\(\)[\s\S]*?\$\$;/,
-)?.[0];
+const allMigrationSql = migrationNames
+  .map((name) => read(path.join('supabase', 'migrations', name)))
+  .join('\n');
+const capabilityMatches = [
+  ...allMigrationSql.matchAll(
+    /CREATE OR REPLACE FUNCTION public\.backup_generation_capabilities\(\)[\s\S]*?\$\$;/g,
+  ),
+];
+const rewardCapabilityDefinition = capabilityMatches[capabilityMatches.length - 1]?.[0];
 const rewardCapabilityScope = rewardCapabilityDefinition?.match(/'scope_version',\s*(\d+)/)?.[1];
 if (!clientSnapshotScope || rewardCapabilityScope !== clientSnapshotScope)
   failures.push('reward capability scope must match the client snapshot scope');

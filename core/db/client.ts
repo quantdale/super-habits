@@ -15,7 +15,7 @@ let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
  * would re-enter that block on the next launch, including the destructive
  * block-6 ordering backfill). Bump this with every appended migration block.
  */
-const EXPECTED_SCHEMA_VERSION = 27;
+const EXPECTED_SCHEMA_VERSION = 28;
 
 const bootstrapStatements = [
   ...(Platform.OS === 'web' ? [] : ['PRAGMA journal_mode = WAL;']),
@@ -1078,6 +1078,34 @@ async function runMigrations(db: SQLite.SQLiteDatabase): Promise<void> {
         CREATE INDEX IF NOT EXISTS idx_todos_recurrence_spawn_parent
           ON todos (recurrence_spawned_by_id) WHERE recurrence_spawned_by_id IS NOT NULL;
       `);
+    });
+  }
+
+  // Migration 28 (M2 core experience): optional habit measurement units,
+  // Focus-to-Habit session linkage, and hot-path workout/linked-action indexes.
+  if (version < 28) {
+    await applyMigration(db, 28, async () => {
+      await addColumnIfMissing(db, 'habits', 'unit', 'TEXT');
+      await addColumnIfMissing(db, 'pomodoro_sessions', 'linked_habit_id', 'TEXT');
+      await addColumnIfMissing(db, 'pomodoro_sessions', 'linked_habit_name', 'TEXT');
+      const sessionExerciseCols = await db.getAllAsync<{ name: string }>(
+        'PRAGMA table_info(workout_session_exercises)',
+      );
+      if (sessionExerciseCols.some((col) => col.name === 'log_id')) {
+        await db.execAsync(`
+          CREATE INDEX IF NOT EXISTS idx_workout_session_exercises_log_id
+            ON workout_session_exercises (log_id);
+        `);
+      }
+      const linkedEventCols = await db.getAllAsync<{ name: string }>(
+        'PRAGMA table_info(linked_action_events)',
+      );
+      if (linkedEventCols.some((col) => col.name === 'occurred_at')) {
+        await db.execAsync(`
+          CREATE INDEX IF NOT EXISTS idx_linked_action_events_occurred_at
+            ON linked_action_events (occurred_at DESC);
+        `);
+      }
     });
   }
 

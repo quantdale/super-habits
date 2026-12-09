@@ -98,10 +98,13 @@ export async function addHabit(
   reminderTime: string | null = null,
   projectId?: string | null,
   goalId?: string | null,
+  unit?: string | null,
 ): Promise<string> {
   // Data-layer hard reject (same contract as the UI validateHabit path +
   // non-empty weekdays): non-UI writers must never land an invalid row.
   assertHabitWrite({ name, targetPerDay, weekdays });
+  const normalizedUnit =
+    typeof unit === 'string' && unit.trim().length > 0 ? unit.trim().slice(0, 24) : null;
   const parsedReminderTime = reminderTime === null ? null : parseHabitReminderTime(reminderTime);
   if (reminderTime !== null && !parsedReminderTime) {
     throw new Error('Reminder time must use HH:MM local time.');
@@ -122,7 +125,7 @@ export async function addHabit(
       // and persisted a Project-backed Goal with `project_id = null`.
       const resolution = await resolveHabitAssociation(transactionDb, { projectId, goalId });
       await transactionDb.runAsync(
-        'INSERT INTO habits (id, name, target_per_day, reminder_time, category, icon, color, rule_history, project_id, goal_id, created_at, updated_at, deleted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)',
+        'INSERT INTO habits (id, name, target_per_day, reminder_time, category, icon, color, rule_history, project_id, goal_id, unit, created_at, updated_at, deleted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)',
         [
           id,
           name,
@@ -134,6 +137,7 @@ export async function addHabit(
           serializeHabitRuleHistory(ruleHistory),
           resolution.nextProjectId,
           resolution.nextGoalId,
+          normalizedUnit,
           now,
           now,
         ],
@@ -910,6 +914,7 @@ export async function addHabitWithLinkedActionRules(input: {
   reminderTime?: string | null;
   projectId?: string | null;
   goalId?: string | null;
+  unit?: string | null;
   rules: SaveLinkedActionRuleForSourceInput[];
 }): Promise<string> {
   // Prevalidate the row before any write exists (same contract as addHabit).
@@ -944,8 +949,12 @@ export async function addHabitWithLinkedActionRules(input: {
         projectId: input.projectId,
         goalId: input.goalId,
       });
+      const normalizedUnit =
+        typeof input.unit === 'string' && input.unit.trim().length > 0
+          ? input.unit.trim().slice(0, 24)
+          : null;
       await transactionDb.runAsync(
-        'INSERT INTO habits (id, name, target_per_day, reminder_time, category, icon, color, rule_history, project_id, goal_id, created_at, updated_at, deleted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)',
+        'INSERT INTO habits (id, name, target_per_day, reminder_time, category, icon, color, rule_history, project_id, goal_id, unit, created_at, updated_at, deleted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)',
         [
           id,
           input.name,
@@ -957,6 +966,7 @@ export async function addHabitWithLinkedActionRules(input: {
           serializeHabitRuleHistory(ruleHistory),
           resolution.nextProjectId,
           resolution.nextGoalId,
+          normalizedUnit,
           now,
           now,
         ],
@@ -1036,6 +1046,7 @@ async function applyHabitUpdateWithinTransaction(
     weekdays?: readonly HabitWeekday[];
     effectiveFromDate?: string;
     reminderTime?: string | null;
+    unit?: string | null;
   },
   now: string,
 ): Promise<boolean> {
@@ -1049,8 +1060,9 @@ async function applyHabitUpdateWithinTransaction(
     reminder_time: string | null;
     created_at: string;
     rule_history: string | null;
+    unit: string | null;
   }>(
-    `SELECT target_per_day, reminder_time, created_at, rule_history
+    `SELECT target_per_day, reminder_time, created_at, rule_history, unit
      FROM habits
      WHERE id = ?
        AND deleted_at IS NULL`,
@@ -1094,8 +1106,15 @@ async function applyHabitUpdateWithinTransaction(
     ? formatHabitReminderTime(parsedReminderTime)
     : null;
 
+  const nextUnit =
+    updates.unit === undefined
+      ? (existing.unit ?? null)
+      : typeof updates.unit === 'string' && updates.unit.trim().length > 0
+        ? updates.unit.trim().slice(0, 24)
+        : null;
+
   const mutation = await transactionDb.runAsync(
-    'UPDATE habits SET name = ?, target_per_day = ?, reminder_time = ?, category = ?, icon = ?, color = ?, rule_history = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL',
+    'UPDATE habits SET name = ?, target_per_day = ?, reminder_time = ?, category = ?, icon = ?, color = ?, rule_history = ?, unit = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL',
     [
       updates.name,
       updates.targetPerDay,
@@ -1104,6 +1123,7 @@ async function applyHabitUpdateWithinTransaction(
       updates.icon ?? DEFAULT_HABIT_ICON,
       updates.color ?? DEFAULT_HABIT_COLOR,
       serializeHabitRuleHistory(nextHistory),
+      nextUnit,
       now,
       habitId,
     ],
@@ -1463,8 +1483,9 @@ export async function applyRemoteHabits(
          project_id,
          goal_id,
          status,
-         lifecycle_history
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         lifecycle_history,
+         unit
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         row.id,
         row.name,
@@ -1482,6 +1503,7 @@ export async function applyRemoteHabits(
         // Legacy rows predate the lifecycle columns; absent status = 'active'.
         row.status ?? 'active',
         row.lifecycle_history ?? null,
+        row.unit ?? null,
       ],
     );
   }

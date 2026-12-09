@@ -1022,7 +1022,9 @@ export class SupabaseSyncAdapter implements SyncAdapter {
       null,
     );
     const pendingChecksum = pendingSettings
-      ? canonicalizeSettingsPayload(pendingSettings.payload)
+      ? canonicalizeSettingsPayload(pendingSettings.payload, {
+          settingsVersion: manifest.settingsMetadata.version,
+        })
       : null;
     if (pendingChecksum !== manifest.settingsMetadata.checksum) {
       await setAppMetaText(db, appMetaKeys.backupPendingManifest, 'null');

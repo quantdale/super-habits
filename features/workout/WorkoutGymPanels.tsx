@@ -14,6 +14,7 @@ import {
   convertWeight,
   exerciseHistoryKey,
   formatWorkoutTime,
+  selectExerciseProgressChartSeries,
 } from './workout.domain';
 import type { WorkoutPerformanceRow } from './workout.data';
 
@@ -203,6 +204,51 @@ export function WorkoutProgressCard({
                     : ''}
                 </Text>
               ) : null}
+              {selectedHistory && selectedHistory.points.length > 1
+                ? (() => {
+                    const series = selectExerciseProgressChartSeries(selectedHistory.points, 8);
+                    if (series.points.length <= 1) return null;
+                    const maxVal = Math.max(1, ...series.points.map((pt) => pt.value));
+                    return (
+                      <View
+                        className="mt-3 rounded-xl border px-3 pt-2 pb-2"
+                        style={{ borderColor: tokens.border }}
+                      >
+                        <Text
+                          className="mb-2 text-[10px] font-semibold uppercase"
+                          style={{ color: tokens.textMuted }}
+                        >
+                          {series.metricLabel}
+                        </Text>
+                        <View className="h-20 flex-row items-end gap-2">
+                          {series.points.map((pt, idx) => {
+                            const height = 14 + (pt.value / maxVal) * 46;
+                            return (
+                              <View
+                                key={`${pt.logId}-${idx}`}
+                                className="min-w-0 flex-1 items-center justify-end"
+                              >
+                                <View
+                                  className="w-full rounded-t-md"
+                                  style={{ height, backgroundColor: `${COLOR}99` }}
+                                />
+                                <Text
+                                  className="mt-1 text-[10px]"
+                                  style={{ color: tokens.textMuted }}
+                                >
+                                  {new Date(pt.completedAt).toLocaleDateString('en', {
+                                    month: 'numeric',
+                                    day: 'numeric',
+                                  })}
+                                </Text>
+                              </View>
+                            );
+                          })}
+                        </View>
+                      </View>
+                    );
+                  })()
+                : null}
               {selectedExerciseRows.slice(0, 8).map((row) => (
                 <Text
                   key={`${row.logId}-${row.setNumber}`}

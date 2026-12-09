@@ -239,8 +239,8 @@ test.describe('Workout Gym V2', () => {
       .click();
     const detail = page.getByRole('dialog');
     await expect(detail.getByText('Barbell Bench Press', { exact: true }).first()).toBeVisible();
-    await expect(detail.getByText(/80 × 8/)).toBeVisible();
-    await expect(detail.getByText(/est\. 1RM 101/)).toBeVisible();
+    await expect(detail.getByText(/80\s*(?:kg|lb)\s*×\s*8/)).toBeVisible();
+    await expect(detail.getByText(/est\. 1RM 101/).first()).toBeVisible();
 
     await page.reload();
     await page.waitForLoadState('load');

@@ -55,7 +55,7 @@ function remote() {
             sequence_reservation_version: 1,
             backup_schema_version: 2,
             scope_version: capabilityScope,
-            settings_version: 5,
+            settings_version: BACKUP_SETTINGS_VERSION,
           },
           error: null,
         };

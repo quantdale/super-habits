@@ -8,6 +8,9 @@ import {
   convertWeight,
   findNewPersonalRecords,
   lookupPreviousSet,
+  parseHistoricalSetEditInputs,
+  resolveTrainingWeightUnit,
+  selectExerciseProgressChartSeries,
   type ExerciseHistoryEntry,
   type LoggedSet,
 } from '@/features/workout/workout.domain';
@@ -202,5 +205,73 @@ describe('display-unit reporting (History detail / Progress / Totals)', () => {
     );
     expect(records[0].bestTopSetWeight).toBeCloseTo(80 * KG_TO_LB, 6);
     expect(records[0].bestEstimated1RM).toBeCloseTo(80 * (1 + 5 / 30) * KG_TO_LB, 6);
+  });
+
+  it('resolveTrainingWeightUnit prefers trainingWeightUnit over goalWeight and defaults to kg', () => {
+    expect(resolveTrainingWeightUnit({ trainingWeightUnit: 'lb', goalWeight: null })).toBe('lb');
+    expect(
+      resolveTrainingWeightUnit({ trainingWeightUnit: 'lb', goalWeight: { unit: 'kg' } }),
+    ).toBe('lb');
+    expect(
+      resolveTrainingWeightUnit({ trainingWeightUnit: 'kg', goalWeight: { unit: 'lb' } }),
+    ).toBe('kg');
+    expect(resolveTrainingWeightUnit({ goalWeight: { unit: 'lb' } })).toBe('lb');
+    expect(resolveTrainingWeightUnit(null)).toBe('kg');
+    expect(resolveTrainingWeightUnit(undefined)).toBe('kg');
+  });
+
+  it('parseHistoricalSetEditInputs accepts blank or valid numbers and rejects invalid/fractional reps', () => {
+    expect(parseHistoricalSetEditInputs('', '')).toEqual({ ok: true, weight: null, reps: null });
+    expect(parseHistoricalSetEditInputs('82.5', '10')).toEqual({
+      ok: true,
+      weight: 82.5,
+      reps: 10,
+    });
+    expect(parseHistoricalSetEditInputs('82,5', '0')).toEqual({
+      ok: true,
+      weight: 82.5,
+      reps: 0,
+    });
+    expect(parseHistoricalSetEditInputs('abc', '8')).toMatchObject({ ok: false });
+    expect(parseHistoricalSetEditInputs('-5', '8')).toMatchObject({ ok: false });
+    expect(parseHistoricalSetEditInputs('80', '8.5')).toMatchObject({ ok: false });
+    expect(parseHistoricalSetEditInputs('80', 'xyz')).toMatchObject({ ok: false });
+  });
+
+  it('selectExerciseProgressChartSeries picks one metric for the whole series and omits unmeasured sessions', () => {
+    const series = selectExerciseProgressChartSeries([
+      {
+        logId: 'log_1',
+        completedAt: '2026-10-01T10:00:00.000Z',
+        bestEstimated1RM: 0,
+        measurableVolume: 0,
+        bestTimedDurationSeconds: 0,
+        bestCardioDistance: 0,
+        performedSets: 3,
+      },
+      {
+        logId: 'log_2',
+        completedAt: '2026-10-05T10:00:00.000Z',
+        bestEstimated1RM: 93.3,
+        measurableVolume: 1200,
+        bestTimedDurationSeconds: 0,
+        bestCardioDistance: 0,
+        performedSets: 3,
+      },
+      {
+        logId: 'log_3',
+        completedAt: '2026-10-10T10:00:00.000Z',
+        bestEstimated1RM: 99.2,
+        measurableVolume: 1275,
+        bestTimedDurationSeconds: 0,
+        bestCardioDistance: 0,
+        performedSets: 3,
+      },
+    ]);
+    expect(series.metricLabel).toBe('Est. 1RM trend');
+    expect(series.points).toEqual([
+      { logId: 'log_2', completedAt: '2026-10-05T10:00:00.000Z', value: 93.3 },
+      { logId: 'log_3', completedAt: '2026-10-10T10:00:00.000Z', value: 99.2 },
+    ]);
   });
 });

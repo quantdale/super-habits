@@ -41,9 +41,9 @@ test.describe('Calories unsaved draft guard', () => {
 
   test('clearing the draft removes the guard', async ({ page }) => {
     await goToTab(page, 'calories');
-    await page.locator('#cal-entry-protein').fill('12');
+    await page.getByRole('textbox', { name: 'Calories entry protein', exact: true }).fill('12');
     await expect.poll(() => unloadIsGuarded(page)).toBe(true);
-    await page.locator('#cal-entry-protein').fill('');
+    await page.getByRole('textbox', { name: 'Calories entry protein', exact: true }).fill('');
     await expect.poll(() => unloadIsGuarded(page)).toBe(false);
   });
 });

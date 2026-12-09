@@ -17,17 +17,29 @@ import { spacing, layout, radius } from '@/core/theme/designTokens';
 
 import { GamificationCard } from './cards/GamificationCard';
 import { ShellRewardChips } from '@/features/gamification/ShellRewardChips';
+import { useGamification } from '@/features/gamification/gamificationContext';
 import {
   getCalorieGoal,
   hasCalorieEntriesInRange,
   listCalorieEntries,
 } from '@/features/calories/calories.data';
-import { getAllHabitCompletionsForRange, listHabits } from '@/features/habits/habits.data';
+import {
+  getAllHabitCompletionsForRange,
+  incrementHabit,
+  listHabits,
+} from '@/features/habits/habits.data';
+import {
+  getHabitTargetForDate,
+  isHabitScheduledOn,
+  parseHabitRuleHistory,
+} from '@/features/habits/habits.domain';
 import {
   getPomodoroActiveTimer,
   listPomodoroSessionsForDateRange,
 } from '@/features/pomodoro/pomodoro.data';
-import { listTodos } from '@/features/todos/todos.data';
+import { listTodos, toggleTodo } from '@/features/todos/todos.data';
+import { dedupeActiveDailyRecurringTodos } from '@/features/todos/todos.domain';
+import type { Habit, Todo } from '@/core/db/types';
 import {
   getWorkoutSessionDraft,
   listRoutines,
@@ -42,7 +54,7 @@ import { TodosCard } from './cards/TodosCard';
 import { WorkoutCard } from './cards/WorkoutCard';
 import { CustomizeCardsPanel } from './CustomizeCardsPanel';
 import { FirstRunOnboardingCard } from './FirstRunOnboardingCard';
-import { NextBestActionHero } from './NextBestActionHero';
+import { TodayChecklistCard, type TodayChecklistHabit } from './TodayChecklistCard';
 import { TodayProgressStrip } from './TodayProgressStrip';
 import { loadCardLayout, saveCardLayout } from './cardLayout.storage';
 import {
@@ -92,6 +104,10 @@ const EMPTY_SUMMARIES: OverviewSummaries = {
 type OverviewLoadResult = {
   summaries: OverviewSummaries;
   nextBestAction: NextBestAction | null;
+  todayTasks: Todo[];
+  todayHabits: TodayChecklistHabit[];
+  focusTimerActive: boolean;
+  focusTimerPaused: boolean;
   /** Raw dataset presence for the zero-data gate (see hasTrackedDashboardData). */
   presence: Omit<DashboardDataPresence, 'workoutTodayState'>;
 };
@@ -164,9 +180,37 @@ async function loadSummaries(): Promise<OverviewLoadResult> {
     focusTimerIntent !== null &&
     !Number.isNaN(new Date(focusTimerIntent.startedAtIso).getTime()) &&
     timestampToLocalDateKey(focusTimerIntent.startedAtIso) === today;
+  const focusTimerPaused = focusTimerActive && focusTimerIntent?.pausedRemainingSeconds != null;
+
+  const todayTasks = dedupeActiveDailyRecurringTodos(
+    todos.filter(
+      (todo) => todo.completed === 0 && todo.due_date !== null && todo.due_date <= today,
+    ),
+  );
+
+  const completionByHabit = new Map(completionsToday.map((c) => [c.habit_id, c.count]));
+  const todayHabits: TodayChecklistHabit[] = [];
+  for (const habit of habits) {
+    if ((habit.status ?? 'active') !== 'active') continue;
+    const creationDateKey = timestampToLocalDateKey(habit.created_at);
+    const rules = parseHabitRuleHistory(habit.rule_history);
+    if (!isHabitScheduledOn(rules, today, habit.target_per_day, creationDateKey)) continue;
+    const target = getHabitTargetForDate(rules, today, habit.target_per_day, creationDateKey);
+    const count = completionByHabit.get(habit.id) ?? 0;
+    todayHabits.push({
+      habit,
+      count,
+      target,
+      completed: count >= target,
+    });
+  }
 
   return {
     summaries,
+    todayTasks,
+    todayHabits,
+    focusTimerActive,
+    focusTimerPaused,
     presence: {
       todosTotal: todos.length,
       habitsTotal: habits.length,
@@ -192,6 +236,7 @@ async function loadSummaries(): Promise<OverviewLoadResult> {
 
 export function OverviewScreen({ isActive }: { isActive: boolean }) {
   const { setActiveSection, openSettings } = useAppNavigation();
+  const { recordAction } = useGamification();
   const dayGeneration = useDayRolloverGeneration();
   const { tokens, sectionAccents } = useAppTheme();
 
@@ -201,8 +246,12 @@ export function OverviewScreen({ isActive }: { isActive: boolean }) {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [summaries, setSummaries] = useState<OverviewSummaries>(EMPTY_SUMMARIES);
+  const [todayTasks, setTodayTasks] = useState<Todo[]>([]);
+  const [todayHabits, setTodayHabits] = useState<TodayChecklistHabit[]>([]);
+  const [focusTimerActive, setFocusTimerActive] = useState(false);
+  const [focusTimerPaused, setFocusTimerPaused] = useState(false);
   const [presence, setPresence] = useState<OverviewLoadResult['presence'] | null>(null);
-  const [nextBestAction, setNextBestAction] = useState<NextBestAction | null>(null);
+  const [, setNextBestAction] = useState<NextBestAction | null>(null);
   const refreshRequestRef = useRef(0);
   const mountedRef = useRef(true);
   /** Card-layout hydration must never overwrite an explicit customize action
@@ -225,6 +274,10 @@ export function OverviewScreen({ isActive }: { isActive: boolean }) {
       if (!isCurrent()) return;
       if (cardLayoutPrecedence.shouldApplyPersisted()) setCardLayout(nextLayout);
       setSummaries(nextLoad.summaries);
+      setTodayTasks(nextLoad.todayTasks);
+      setTodayHabits(nextLoad.todayHabits);
+      setFocusTimerActive(nextLoad.focusTimerActive);
+      setFocusTimerPaused(nextLoad.focusTimerPaused);
       setPresence(nextLoad.presence);
       setNextBestAction(nextLoad.nextBestAction);
       setLoadError(null);
@@ -313,6 +366,36 @@ export function OverviewScreen({ isActive }: { isActive: boolean }) {
     [setActiveSection],
   );
 
+  const handleChecklistToggleTodo = useCallback(
+    async (todo: Todo) => {
+      try {
+        await toggleTodo(todo);
+        if (todo.completed === 0) {
+          void recordAction('todo', todo.id);
+        }
+        await refresh();
+      } catch (err) {
+        console.error('[OverviewScreen] checklist toggleTodo failed', err);
+      }
+    },
+    [recordAction, refresh],
+  );
+
+  const handleChecklistIncrementHabit = useCallback(
+    async (habit: Habit) => {
+      try {
+        const result = await incrementHabit(habit.id, toDateKey());
+        if (result.count > 0) {
+          void recordAction('habit', habit.id);
+        }
+        await refresh();
+      } catch (err) {
+        console.error('[OverviewScreen] checklist incrementHabit failed', err);
+      }
+    },
+    [recordAction, refresh],
+  );
+
   const { width } = useWindowDimensions();
   // ≥1024: the operational core stays in the main column and secondary
   // reflection modules (Momentum Garden, weekly review) move beside it —
@@ -378,9 +461,10 @@ export function OverviewScreen({ isActive }: { isActive: boolean }) {
                 </Text>
               </View>
               <View style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'center' }}>
-                {/* P10 (§7 Shell): Streak + XP chips live in the Today header —
-                    inline at ≥600, their own row under the title below it. */}
-                {isNarrowHeader ? null : <ShellRewardChips />}
+                {/* Single non-duplicated Streak/XP pill: on desktop >=1024 the
+                    wide sidebar owns ShellRewardChips; on narrow/tablet Today
+                    header owns it. */}
+                {isNarrowHeader || isWideLayout ? null : <ShellRewardChips />}
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={isCustomizing ? 'Done customizing' : 'Customize dashboard'}
@@ -441,43 +525,44 @@ export function OverviewScreen({ isActive }: { isActive: boolean }) {
           ) : null}
 
           {!isLoading && !loadError ? (
-            <View className="mt-5 gap-4">
-              {nextBestAction ? <NextBestActionHero action={nextBestAction} /> : null}
-              <TodayProgressStrip
-                todayKey={todayKey}
-                todos={summaries.todos}
-                habits={summaries.habits}
-                focus={summaries.focus}
-                workout={summaries.workout}
-                calories={summaries.calories}
-              />
-            </View>
-          ) : null}
-
-          {isLoading && !isRefreshing ? (
-            <View style={{ marginTop: spacing.xl, gap: spacing.lg }}>
-              <SkeletonBlock height={168} radius={radius.lg} />
-              <SkeletonBlock height={112} radius={radius.lg} />
-              <SkeletonBlock height={140} radius={radius.lg} />
-            </View>
-          ) : loadError ? (
-            <EmptyStateCard
-              accentColor={sectionAccents[POMODORO_SECTION_KEY].fill}
-              title="Your dashboard couldn't load"
-              description={loadError}
+            <View
+              className="mt-5"
+              style={{
+                flexDirection: isWideLayout ? 'row' : 'column',
+                alignItems: isWideLayout ? 'flex-start' : 'stretch',
+                gap: spacing.lg,
+              }}
             >
-              <Button
-                label="Try again"
-                accessibilityLabel="Retry loading the dashboard"
-                icon="refresh"
-                onPress={() => {
-                  void refresh();
-                }}
-              />
-            </EmptyStateCard>
-          ) : (
-            <View className="mt-5 gap-4">
-              <View style={{ gap: spacing.md }}>
+              <View style={{ flex: isWideLayout ? 1.15 : undefined, gap: spacing.md }}>
+                <TodayChecklistCard
+                  todayTasks={todayTasks}
+                  todayHabits={todayHabits}
+                  focusTimerActive={focusTimerActive}
+                  focusTimerPaused={focusTimerPaused}
+                  workoutState={summaries.workout.todayState}
+                  plannedWorkoutName={summaries.workout.plannedWorkoutName ?? null}
+                  hasWorkoutRoutines={(presence?.routinesTotal ?? 0) > 0}
+                  onToggleTodo={(todo) => {
+                    void handleChecklistToggleTodo(todo);
+                  }}
+                  onIncrementHabit={(habit) => {
+                    void handleChecklistIncrementHabit(habit);
+                  }}
+                  onOpenFocus={() => setActiveSection('pomodoro')}
+                  onOpenWorkout={() => setActiveSection('workout')}
+                  onOpenTodos={() => setActiveSection('todos')}
+                  onOpenHabits={() => setActiveSection('habits')}
+                />
+                <TodayProgressStrip
+                  todayKey={todayKey}
+                  todos={summaries.todos}
+                  habits={summaries.habits}
+                  focus={summaries.focus}
+                  workout={summaries.workout}
+                  calories={summaries.calories}
+                />
+              </View>
+              <View style={{ flex: isWideLayout ? 0.85 : undefined, gap: spacing.md }}>
                 {cardLayout.map((id) => (
                   <View key={id}>{renderCard(id)}</View>
                 ))}
@@ -503,17 +588,40 @@ export function OverviewScreen({ isActive }: { isActive: boolean }) {
                     </View>
                   </EmptyStateCard>
                 ) : null}
+                {!isCustomizing ? (
+                  <FirstRunOnboardingCard
+                    hasAnyData={hasAnyData}
+                    onDataChanged={() => {
+                      void refresh();
+                    }}
+                  />
+                ) : null}
               </View>
-              {!isCustomizing ? (
-                <FirstRunOnboardingCard
-                  hasAnyData={hasAnyData}
-                  onDataChanged={() => {
-                    void refresh();
-                  }}
-                />
-              ) : null}
             </View>
-          )}
+          ) : null}
+
+          {isLoading && !isRefreshing ? (
+            <View style={{ marginTop: spacing.xl, gap: spacing.lg }}>
+              <SkeletonBlock height={168} radius={radius.lg} />
+              <SkeletonBlock height={112} radius={radius.lg} />
+              <SkeletonBlock height={140} radius={radius.lg} />
+            </View>
+          ) : loadError ? (
+            <EmptyStateCard
+              accentColor={sectionAccents[POMODORO_SECTION_KEY].fill}
+              title="Your dashboard couldn't load"
+              description={loadError}
+            >
+              <Button
+                label="Try again"
+                accessibilityLabel="Retry loading the dashboard"
+                icon="refresh"
+                onPress={() => {
+                  void refresh();
+                }}
+              />
+            </EmptyStateCard>
+          ) : null}
         </View>
       </ScrollView>
     </View>

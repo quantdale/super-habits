@@ -233,11 +233,18 @@ describe('computePomodoroStreakFromHeatmapDays', () => {
     ).toBe(2);
   });
 
-  it('returns 0 when today has no activity', () => {
+  it('preserves yesterday streak with today grace (RA-FOC-05) and returns 0 when both today and yesterday have no activity', () => {
     expect(
       computePomodoroStreakFromHeatmapDays([
         { dateKey: '2025-01-01', value: 1 },
         { dateKey: '2025-01-02', value: 0 },
+      ]),
+    ).toBe(1);
+    expect(
+      computePomodoroStreakFromHeatmapDays([
+        { dateKey: '2025-01-01', value: 1 },
+        { dateKey: '2025-01-02', value: 0 },
+        { dateKey: '2025-01-03', value: 0 },
       ]),
     ).toBe(0);
   });
@@ -385,6 +392,40 @@ describe('planActiveTimerReconcile', () => {
   it('treats an unpaused legacy intent (no paused field) as before', () => {
     // Legacy intents persisted without the marker keep running-deadline logic.
     expect(planActiveTimerReconcile({ ...intent }, false, endMs).kind).toBe('complete-unlogged');
+  });
+
+  it('never auto-completes a state=paused intent even when pausedRemainingSeconds is null', () => {
+    const pausedWithoutRem: ActiveTimerIntent = {
+      ...intent,
+      state: 'paused',
+      pausedRemainingSeconds: null,
+      runningDeadlineIso: null,
+    };
+    expect(planActiveTimerReconcile(pausedWithoutRem, false, endMs + 86_400_000)).toEqual({
+      kind: 'interrupted',
+      notificationId: 'notif-1',
+    });
+  });
+
+  it('rejects malformed non-null runningDeadlineIso instead of falling back to startedAt + totalSeconds', () => {
+    const malformed: ActiveTimerIntent = {
+      ...intent,
+      state: 'running',
+      runningDeadlineIso: 'not-a-date',
+    };
+    expect(planActiveTimerReconcile(malformed, false, endMs + 86_400_000)).toEqual({
+      kind: 'interrupted',
+      notificationId: 'notif-1',
+    });
+  });
+
+  it('still completes legacy running intents when runningDeadlineIso is null or omitted', () => {
+    expect(
+      planActiveTimerReconcile({ ...intent, runningDeadlineIso: null }, false, endMs).kind,
+    ).toBe('complete-unlogged');
+    expect(
+      planActiveTimerReconcile({ ...intent, runningDeadlineIso: undefined }, false, endMs).kind,
+    ).toBe('complete-unlogged');
   });
 });
 

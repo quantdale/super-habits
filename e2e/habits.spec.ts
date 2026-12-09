@@ -311,7 +311,7 @@ test.describe('Scheduled habits', () => {
     await openHabitDetails(page, 'Read target history');
     await page.getByRole('dialog').getByRole('tab', { name: 'Settings', exact: true }).click();
     await page.getByRole('button', { name: 'Edit habit' }).click();
-    await page.getByLabel('Target per day', { exact: true }).fill('2');
+    await page.getByRole('textbox', { name: 'Target per day', exact: true }).fill('2');
     await page.getByText('Save changes', { exact: true }).locator('..').click({ force: true });
     // Wait for the committed close, not for `Save changes` to hide: the label
     // disappears as soon as the button enters its loading state, and a guard on

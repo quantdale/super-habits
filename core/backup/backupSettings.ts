@@ -40,14 +40,14 @@ import {
   type RecoverableWeeklyReviewReminder,
 } from '@/core/backup/legacyPlanningImport';
 import { sha256Hex } from '@/lib/checksum';
-import { BACKUP_SETTINGS_VERSION, type RecoverableSettingsV5 } from '@/core/backup/backup.types';
+import { BACKUP_SETTINGS_VERSION, type RecoverableSettingsV6 } from '@/core/backup/backup.types';
 
 const THEME_MODE_STORAGE_KEY = 'superhabits.theme.mode';
 const THEME_SLOTS_STORAGE_KEY = 'superhabits.theme.slots.v2';
 
 export const THEME_MODES = ['light', 'dark', 'system'] as const;
 
-type RestoredTheme = RecoverableSettingsV5['theme'];
+type RestoredTheme = RecoverableSettingsV6['theme'];
 const restoredThemeListeners = new Set<(theme: RestoredTheme) => void>();
 
 /** Subscribe mounted UI to theme settings applied by import or restore. */
@@ -76,6 +76,7 @@ export type RecoverableWorkoutPreferences = {
   effortScale: 'off' | 'rir' | 'rpe';
   goalWeight: { value: number; unit: 'kg' | 'lb' } | null;
   workoutReminder: { enabled: boolean; time: TimeOfDay } | null;
+  trainingWeightUnit?: 'kg' | 'lb';
 };
 
 /**
@@ -95,7 +96,7 @@ export function buildRecoverableSettings(input: {
   workoutRestSeconds?: number | null;
   notificationPreferences?: RecoverableNotificationPreferences | null;
   workoutPreferences?: RecoverableWorkoutPreferences | null;
-}): RecoverableSettingsV5 {
+}): RecoverableSettingsV6 {
   return {
     calorieGoal: input.calorieGoal,
     pomodoroSettings: input.pomodoroSettings,
@@ -222,7 +223,16 @@ function normalizeRecoverableWorkoutPreferences(
               };
         })()
       : null;
-  return { effortScale, goalWeight, workoutReminder };
+  const trainingWeightUnit =
+    candidate.trainingWeightUnit === 'lb' || candidate.trainingWeightUnit === 'kg'
+      ? candidate.trainingWeightUnit
+      : undefined;
+  return {
+    effortScale,
+    goalWeight,
+    workoutReminder,
+    ...(trainingWeightUnit !== undefined ? { trainingWeightUnit } : {}),
+  };
 }
 
 /**
@@ -232,7 +242,7 @@ function normalizeRecoverableWorkoutPreferences(
  * payloads (without the newer V3/V4 keys) normalize cleanly — absent keys
  * become null.
  */
-export function normalizeRecoverableSettings(input: unknown): RecoverableSettingsV5 {
+export function normalizeRecoverableSettings(input: unknown): RecoverableSettingsV6 {
   const candidate = input && typeof input === 'object' ? (input as Record<string, unknown>) : {};
   const calorieGoal =
     candidate.calorieGoal === null || candidate.calorieGoal === undefined
@@ -293,7 +303,7 @@ export function normalizeRecoverableSettings(input: unknown): RecoverableSetting
   };
 }
 
-export function isValidRecoverableSettings(input: unknown): input is RecoverableSettingsV5 {
+export function isValidRecoverableSettings(input: unknown): input is RecoverableSettingsV6 {
   if (!input || typeof input !== 'object') return false;
   const candidate = input as Record<string, unknown>;
   if (
@@ -426,7 +436,7 @@ export function canonicalSettingsPayloadText(
     canonical.notificationPreferences = null;
     if (requestedVersion < 5) return JSON.stringify(canonical);
     canonical.workoutPreferences = normalized.workoutPreferences
-      ? canonicalWorkoutPreferences(normalized.workoutPreferences)
+      ? canonicalWorkoutPreferences(normalized.workoutPreferences, requestedVersion)
       : null;
     return JSON.stringify(canonical);
   }
@@ -462,7 +472,7 @@ export function canonicalSettingsPayloadText(
   };
   if (requestedVersion < 5) return JSON.stringify(canonical);
   canonical.workoutPreferences = normalized.workoutPreferences
-    ? canonicalWorkoutPreferences(normalized.workoutPreferences)
+    ? canonicalWorkoutPreferences(normalized.workoutPreferences, requestedVersion)
     : null;
   return JSON.stringify(canonical);
 }
@@ -471,8 +481,8 @@ export function canonicalSettingsPayloadText(
 export function projectCertifiedRecoverableSettings(
   payload: unknown,
   settingsVersion: number,
-): RecoverableSettingsV5 {
-  if (![2, 3, 4, BACKUP_SETTINGS_VERSION].includes(settingsVersion)) {
+): RecoverableSettingsV6 {
+  if (![2, 3, 4, 5, BACKUP_SETTINGS_VERSION].includes(settingsVersion)) {
     throw new Error('Unsupported recoverable-settings integrity version.');
   }
   const normalized = normalizeRecoverableSettings(payload);
@@ -495,8 +505,11 @@ export function projectCertifiedRecoverableSettings(
   return certified;
 }
 
-function canonicalWorkoutPreferences(preferences: RecoverableWorkoutPreferences) {
-  return {
+function canonicalWorkoutPreferences(
+  preferences: RecoverableWorkoutPreferences,
+  settingsVersion: number,
+) {
+  const base = {
     effortScale: preferences.effortScale,
     goalWeight: preferences.goalWeight
       ? { value: preferences.goalWeight.value, unit: preferences.goalWeight.unit }
@@ -510,6 +523,14 @@ function canonicalWorkoutPreferences(preferences: RecoverableWorkoutPreferences)
           },
         }
       : null,
+  };
+  if (settingsVersion < 6) {
+    // Frozen V5 canonical shape — byte-identical to pre-V6 payloads.
+    return base;
+  }
+  return {
+    ...base,
+    trainingWeightUnit: preferences.trainingWeightUnit ?? null,
   };
 }
 
@@ -598,7 +619,7 @@ async function readLiveNotificationPreferenceOverrides(): Promise<{
 export async function readRecoverableSettings(
   db: SQLite.SQLiteDatabase,
   options: { failOnSqliteReadError?: boolean } = {},
-): Promise<RecoverableSettingsV5> {
+): Promise<RecoverableSettingsV6> {
   async function readSetting<T>(
     key: Parameters<typeof getAppMetaJsonOrDefault>[1],
     fallback: T,
@@ -709,7 +730,7 @@ export async function readRecoverableSettings(
 export async function applyRecoverableSettingsToSqlite(
   db: SQLite.SQLiteDatabase,
   payload: unknown,
-): Promise<RecoverableSettingsV5> {
+): Promise<RecoverableSettingsV6> {
   const normalized = normalizeRecoverableSettings(payload);
   if (normalized.calorieGoal) {
     await setAppMetaJson(db, appMetaKeys.calorieGoal, normalized.calorieGoal);
