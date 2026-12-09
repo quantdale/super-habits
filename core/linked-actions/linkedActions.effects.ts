@@ -82,6 +82,7 @@ export const linkedActionEffectRegistry: Record<string, LinkedActionEffectExecut
       executionId: plan.executionId,
       focusMinutes,
     });
+    if (result.applied === false) return result;
     return { ...result, creditedDateKey: dateKey };
   },
   'habit.ensure_daily_target': async (plan) => {
@@ -97,6 +98,7 @@ export const linkedActionEffectRegistry: Record<string, LinkedActionEffectExecut
       dateKey,
       executionId: plan.executionId,
     });
+    if (result.applied === false) return result;
     return { ...result, creditedDateKey: dateKey };
   },
   'calorie.log': async (plan) => {

@@ -31,6 +31,8 @@ export type LinkedActionEffectPlan = {
 
 export type LinkedActionEffectAdapterResult = {
   status: 'applied' | 'skipped';
+  /** Explicitly `false` when an in-flight execution was cancelled before commit. */
+  applied?: boolean;
   reason?: string | null;
   targetLabel?: string | null;
   producedEntityType?: LinkedActionEffectProducedEntityType | null;

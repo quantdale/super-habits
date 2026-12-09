@@ -881,11 +881,15 @@ export async function updateLinkedActionExecutionInTransaction(
 }
 
 /**
- * Atomically mark a claimed execution `applied` inside the caller's effect
- * transaction and merge reversal metadata (`appliedDelta`, `creditedDateKey`)
+ * Atomically mark a claimed (`running`) execution `applied` inside the caller's
+ * effect transaction and merge reversal metadata (`appliedDelta`, `creditedDateKey`)
  * into `notice_payload` JSON so crash recovery / reversal never has to guess
  * the contribution or credited day if the process exits before post-commit
  * notice enrichment.
+ *
+ * Returns `true` ONLY when this call transitioned `status = 'running' -> 'applied'`.
+ * When cancellation/settlement already marked the execution `'skipped'` or deleted
+ * it, returns `false` so the caller aborts without mutating target progress.
  */
 export async function markLinkedActionExecutionAppliedInTransaction(
   db: SQLite.SQLiteDatabase,
@@ -894,7 +898,7 @@ export async function markLinkedActionExecutionAppliedInTransaction(
     appliedDelta?: number;
     creditedDateKey?: string;
   },
-): Promise<void> {
+): Promise<boolean> {
   const fields: string[] = ['updated_at = ?', "status = 'applied'", 'error_message = NULL'];
   const values: (string | number | null)[] = [nowIso()];
 
@@ -921,12 +925,11 @@ export async function markLinkedActionExecutionAppliedInTransaction(
   const result = await db.runAsync(
     `UPDATE linked_action_executions
      SET ${fields.join(', ')}
-     WHERE id = ?`,
+     WHERE id = ?
+       AND status = 'running'`,
     values,
   );
-  if (result.changes !== 1) {
-    throw new Error(`Linked action execution ${executionId} was not found while marking applied.`);
-  }
+  return (result?.changes ?? 0) === 1;
 }
 
 async function updateLinkedActionExecutionInDatabase(

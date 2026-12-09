@@ -2256,4 +2256,342 @@ describe('M3 Linked Actions canonical emitters, reconciliation & hygiene (real S
       await db.closeAsync();
     }
   });
+
+  it('Codex P2 #1: aborts cancelled running habit effects without overwriting skipped execution or mutating completions/outbox', async () => {
+    const db = await freshDatabase();
+    let dispatchSpy: { mockRestore: () => void } | null = null;
+    try {
+      const { addHabit, ensureHabitDailyTargetFromLinkedAction, incrementHabitFromLinkedAction } =
+        await import('@/features/habits/habits.data');
+      const { addCalorieEntry, deleteCalorieEntry } =
+        await import('@/features/calories/calories.data');
+      const { getLinkedActionEvent } = await import('@/core/linked-actions/linkedActions.data');
+      const engineModule = await import('@/core/linked-actions/linkedActions.engine');
+      const { toDateKey } = await import('@/lib/time');
+
+      const todayKey = toDateKey();
+      const habit1Id = await addHabit('Habit 1 First Rule', 2);
+      const habit2Id = await addHabit('Habit 2 Second Rule', 2);
+      const habit1bId = await addHabit('Habit 1b Engine Race', 2);
+      const habit2bId = await addHabit('Habit 2b Engine Race', 2);
+
+      await db.runAsync(
+        `INSERT INTO linked_action_rules
+           (id, status, direction_policy, source_feature, source_entity_type, source_entity_id, trigger_type,
+            target_feature, target_entity_type, target_entity_id, effect_type, effect_payload, created_at, updated_at, deleted_at)
+         VALUES ('lrule_p2_race_1', 'active', 'one_way', 'calories', 'calorie_log', 'breakfast', 'calorie.entry_logged',
+                 'habits', 'habit', ?, 'habit.increment', '{"amount":1,"dateStrategy":"source_date"}', '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z', NULL),
+                ('lrule_p2_race_2', 'active', 'one_way', 'calories', 'calorie_log', 'breakfast', 'calorie.entry_logged',
+                 'habits', 'habit', ?, 'habit.increment', '{"amount":1,"dateStrategy":"source_date"}', '2026-01-02T00:00:00.000Z', '2026-01-02T00:00:00.000Z', NULL),
+                ('lrule_p2_race_b1', 'active', 'one_way', 'calories', 'calorie_log', 'lunch', 'calorie.entry_logged',
+                 'habits', 'habit', ?, 'habit.increment', '{"amount":1,"dateStrategy":"source_date"}', '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z', NULL),
+                ('lrule_p2_race_b2', 'active', 'one_way', 'calories', 'calorie_log', 'lunch', 'calorie.entry_logged',
+                 'habits', 'habit', ?, 'habit.increment', '{"amount":1,"dateStrategy":"source_date"}', '2026-01-02T00:00:00.000Z', '2026-01-02T00:00:00.000Z', NULL)`,
+        [habit1Id, habit2Id, habit1bId, habit2bId],
+      );
+
+      // Part A: Rule 1 applies, Rule 2 is claimed ('running'), then source is deleted so Rule 2 is marked 'skipped'.
+      dispatchSpy = vi
+        .spyOn(engineModule.linkedActionsEngine, 'processSourceAction')
+        .mockRejectedValueOnce(new Error('pause before dispatch'));
+
+      const entry1Id = await addCalorieEntry({
+        foodName: 'Breakfast Race',
+        calories: 300,
+        protein: 20,
+        carbs: 30,
+        fats: 10,
+        fiber: 4,
+        mealType: 'breakfast',
+        consumedOn: todayKey,
+      });
+      dispatchSpy.mockRestore();
+      dispatchSpy = null;
+
+      const event1Row = (await db.getFirstAsync<{ id: string }>(
+        'SELECT id FROM linked_action_events WHERE source_record_id = ?',
+        [entry1Id],
+      ))!;
+      const event1 = (await getLinkedActionEvent(event1Row.id))!;
+
+      const interruptedEngine = new engineModule.LinkedActionsEngine({
+        beforeEffect: (_executionId, plan) => {
+          if (plan.rule.id === 'lrule_p2_race_2') {
+            throw new engineModule.LinkedActionCrashError('pause while rule 2 is running');
+          }
+        },
+      });
+      await expect(interruptedEngine.processSourceAction(event1)).rejects.toThrow(
+        'pause while rule 2 is running',
+      );
+
+      const rule2BeforeDelete = (await db.getFirstAsync<{ id: string; status: string }>(
+        'SELECT id, status FROM linked_action_executions WHERE rule_id = ? AND source_event_id = ?',
+        ['lrule_p2_race_2', event1.eventId],
+      ))!;
+      expect(rule2BeforeDelete.status).toBe('running');
+      expect(
+        (
+          await db.getFirstAsync<{ count: number }>(
+            'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+            [habit1Id, todayKey],
+          )
+        )?.count,
+      ).toBe(1);
+
+      expect(await deleteCalorieEntry(entry1Id)).toBe('deleted');
+
+      const rule2AfterDelete = (await db.getFirstAsync<{
+        id: string;
+        status: string;
+        error_message: string | null;
+      }>('SELECT id, status, error_message FROM linked_action_executions WHERE id = ?', [
+        rule2BeforeDelete.id,
+      ]))!;
+      expect(rule2AfterDelete).toEqual({
+        id: rule2BeforeDelete.id,
+        status: 'skipped',
+        error_message: 'source_deleted',
+      });
+      expect(
+        await db.getFirstAsync<{ count: number }>(
+          'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+          [habit1Id, todayKey],
+        ),
+      ).toBeNull();
+
+      const outboxBeforeLateCall = (await db.getFirstAsync<{ n: number }>(
+        "SELECT COUNT(*) AS n FROM sync_outbox WHERE entity = 'habit_completions'",
+      ))!;
+
+      // Direct call to incrementHabitFromLinkedAction with Rule 2's cancelled executionId must abort cleanly.
+      const lateIncrement = await incrementHabitFromLinkedAction({
+        habitId: habit2Id,
+        amount: 1,
+        dateKey: todayKey,
+        executionId: rule2BeforeDelete.id,
+      });
+      expect(lateIncrement).toMatchObject({
+        status: 'skipped',
+        applied: false,
+        reason: 'source_cancelled',
+      });
+
+      // Same atomic guard applies to ensureHabitDailyTargetFromLinkedAction.
+      const lateEnsure = await ensureHabitDailyTargetFromLinkedAction({
+        habitId: habit2Id,
+        minimumCount: 1,
+        dateKey: todayKey,
+        executionId: rule2BeforeDelete.id,
+      });
+      expect(lateEnsure).toMatchObject({
+        status: 'skipped',
+        applied: false,
+        reason: 'source_cancelled',
+      });
+
+      expect(
+        await db.getFirstAsync<{ status: string; error_message: string | null }>(
+          'SELECT status, error_message FROM linked_action_executions WHERE id = ?',
+          [rule2BeforeDelete.id],
+        ),
+      ).toEqual({ status: 'skipped', error_message: 'source_deleted' });
+      expect(
+        await db.getFirstAsync<{ count: number }>(
+          'SELECT count FROM habit_completions WHERE habit_id = ?',
+          [habit2Id],
+        ),
+      ).toBeNull();
+      expect(
+        await db.getFirstAsync<{ n: number }>(
+          "SELECT COUNT(*) AS n FROM sync_outbox WHERE entity = 'habit_completions'",
+        ),
+      ).toEqual(outboxBeforeLateCall);
+
+      // Part B: Full LinkedActionsEngine dispatch where source deletion happens mid-loop in beforeEffect for Rule 2.
+      const notices: string[] = [];
+      let dispatchResult: Awaited<
+        ReturnType<typeof engineModule.linkedActionsEngine.processSourceAction>
+      > | null = null;
+      dispatchSpy = vi
+        .spyOn(engineModule.linkedActionsEngine, 'processSourceAction')
+        .mockImplementation(async (input, mode) => {
+          const raceEngine = new engineModule.LinkedActionsEngine({
+            onNotice: (notice) => {
+              notices.push(notice.payload.message);
+            },
+            beforeEffect: async (_executionId, plan) => {
+              if (plan.rule.id === 'lrule_p2_race_b2') {
+                await deleteCalorieEntry(plan.sourceEvent.sourceRecordId!);
+              }
+            },
+          });
+          dispatchResult = await raceEngine.processSourceAction(input, mode);
+          return dispatchResult;
+        });
+
+      const entry2Id = await addCalorieEntry({
+        foodName: 'Lunch Race',
+        calories: 500,
+        protein: 35,
+        carbs: 45,
+        fats: 15,
+        fiber: 6,
+        mealType: 'lunch',
+        consumedOn: todayKey,
+      });
+      dispatchSpy.mockRestore();
+      dispatchSpy = null;
+
+      expect(dispatchResult).not.toBeNull();
+      expect(dispatchResult!.effects).toHaveLength(2);
+      expect(dispatchResult!.effects[0]).toMatchObject({
+        ruleId: 'lrule_p2_race_b1',
+        status: 'applied',
+      });
+      expect(dispatchResult!.effects[1]).toMatchObject({
+        ruleId: 'lrule_p2_race_b2',
+        status: 'skipped',
+        reason: 'source_cancelled',
+        notice: null,
+      });
+      expect(notices).toHaveLength(1);
+      expect(notices[0]).toContain('Habit 1b Engine Race');
+
+      const event2Row = (await db.getFirstAsync<{ id: string }>(
+        'SELECT id FROM linked_action_events WHERE source_record_id = ?',
+        [entry2Id],
+      ))!;
+      const bExecutions = await db.getAllAsync<{
+        rule_id: string;
+        status: string;
+        error_message: string | null;
+      }>(
+        'SELECT rule_id, status, error_message FROM linked_action_executions WHERE source_event_id = ? ORDER BY created_at ASC',
+        [event2Row.id],
+      );
+      expect(bExecutions).toEqual([
+        { rule_id: 'lrule_p2_race_b1', status: 'reversed', error_message: null },
+        { rule_id: 'lrule_p2_race_b2', status: 'skipped', error_message: 'source_deleted' },
+      ]);
+      expect(
+        await db.getFirstAsync<{ count: number }>(
+          'SELECT count FROM habit_completions WHERE habit_id = ?',
+          [habit1bId],
+        ),
+      ).toBeNull();
+      expect(
+        await db.getFirstAsync<{ count: number }>(
+          'SELECT count FROM habit_completions WHERE habit_id = ?',
+          [habit2bId],
+        ),
+      ).toBeNull();
+    } finally {
+      dispatchSpy?.mockRestore();
+      await db.closeAsync();
+    }
+  });
+
+  it('Codex P2 #2: deleteHabit immediately reverses applied linked Habit B across all dates including >7 days ago', async () => {
+    const db = await freshDatabase();
+    const realNow = new Date();
+    realNow.setHours(12, 0, 0, 0);
+    const twentyDaysAgo = new Date(realNow.getTime() - 20 * 24 * 60 * 60 * 1000);
+    twentyDaysAgo.setHours(12, 0, 0, 0);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      const { addHabit, deleteHabit, incrementHabit } =
+        await import('@/features/habits/habits.data');
+      const { replaceLinkedActionRulesForSourceEntity } =
+        await import('@/core/linked-actions/linkedActions.data');
+      const { recoverPendingLinkedActions } =
+        await import('@/core/linked-actions/linkedActions.recovery');
+      const { toDateKey } = await import('@/lib/time');
+
+      vi.setSystemTime(twentyDaysAgo);
+      const olderDateKey = toDateKey(twentyDaysAgo);
+      const habitAId = await addHabit('Habit A Source', 1);
+      const habitBId = await addHabit('Habit B Target', 3);
+
+      await replaceLinkedActionRulesForSourceEntity({
+        feature: 'habits',
+        entityType: 'habit',
+        entityId: habitAId,
+        rules: [
+          {
+            triggerType: 'habit.completed_for_day',
+            target: {
+              feature: 'habits',
+              entityType: 'habit',
+              entityId: habitBId,
+              effect: {
+                kind: 'progress',
+                type: 'habit.increment',
+                amount: 1,
+                dateStrategy: 'source_date',
+              },
+            },
+          },
+        ],
+      });
+
+      // Complete Habit A 20 days ago (outside the 7-day startup sweep window) -> Habit B increments to 1.
+      await incrementHabit(habitAId, olderDateKey);
+      expect(
+        (
+          await db.getFirstAsync<{ count: number }>(
+            'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+            [habitBId, olderDateKey],
+          )
+        )?.count,
+      ).toBe(1);
+
+      // Advance 20 days to today and complete Habit A again -> Habit B increments to 1 on today too.
+      vi.setSystemTime(realNow);
+      const todayKey = toDateKey(realNow);
+      expect(await recoverPendingLinkedActions()).toEqual({
+        replayedEvents: 0,
+        skippedEvents: 0,
+        failedEvents: 0,
+      });
+
+      await incrementHabit(habitAId, todayKey);
+      expect(
+        (
+          await db.getFirstAsync<{ count: number }>(
+            'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+            [habitBId, todayKey],
+          )
+        )?.count,
+      ).toBe(1);
+
+      // Delete Habit A -> must immediately reverse Habit B back to 0 across ALL dates (including 20 days ago).
+      await deleteHabit(habitAId);
+
+      expect(
+        await db.getFirstAsync<{ count: number }>(
+          'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+          [habitBId, olderDateKey],
+        ),
+      ).toBeNull();
+      expect(
+        await db.getFirstAsync<{ count: number }>(
+          'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+          [habitBId, todayKey],
+        ),
+      ).toBeNull();
+
+      const executions = await db.getAllAsync<{ status: string }>(
+        'SELECT status FROM linked_action_executions ORDER BY created_at ASC',
+      );
+      expect(executions).toHaveLength(2);
+      expect(executions.every((row) => row.status === 'reversed')).toBe(true);
+
+      // Repeated delete remains an idempotent no-op.
+      await deleteHabit(habitAId);
+    } finally {
+      vi.useRealTimers();
+      await db.closeAsync();
+    }
+  });
 });
