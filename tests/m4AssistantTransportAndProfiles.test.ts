@@ -446,4 +446,58 @@ describe('M4 BYOM AI profiles, credentials & transport', () => {
       ),
     ).toBe(true);
   });
+
+  it('discards malformed persisted cards with missing nested action/payload/estimate fields during parseValidatedCardsJson', async () => {
+    const { parseValidatedCardsJson } = await import('@/features/assistant/cardSchemas');
+    const cardsJson = JSON.stringify([
+      // Malformed action_preview: action is {} (missing itemId, kind, title, summary, payload)
+      {
+        type: 'action_preview',
+        id: 'bad_preview_1',
+        executionToken: 'tok_1',
+        title: 'Bad preview',
+        action: {},
+        state: 'pending',
+      },
+      // Malformed batch_confirmation: item missing payload
+      {
+        type: 'batch_confirmation',
+        id: 'bad_batch_1',
+        executionToken: 'tok_2',
+        title: 'Bad batch',
+        items: [{ itemId: 'i1', kind: 'create_todo', title: 'T', summary: 'S' }],
+        state: 'pending',
+      },
+      // Malformed numeric_stepper: broken nutritionEstimate
+      {
+        type: 'numeric_stepper',
+        id: 'bad_stepper_1',
+        title: 'Bad stepper',
+        value: 1,
+        min: 1,
+        max: 10,
+        step: 1,
+        unit: 'serving',
+        nutritionEstimate: {},
+      },
+      // Valid action_preview passes through intact
+      {
+        type: 'action_preview',
+        id: 'good_preview_1',
+        executionToken: 'tok_3',
+        title: 'Create task',
+        action: {
+          itemId: 'i_good',
+          kind: 'create_todo',
+          title: 'Create task',
+          summary: 'Buy milk',
+          payload: { title: 'Buy milk' },
+        },
+        state: 'pending',
+      },
+    ]);
+    const parsed = parseValidatedCardsJson(cardsJson);
+    expect(parsed).toHaveLength(1);
+    expect(parsed[0]?.id).toBe('good_preview_1');
+  });
 });

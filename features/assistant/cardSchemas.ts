@@ -251,6 +251,72 @@ const VALID_CARD_TYPES = new Set<AssistantCard['type']>([
   'clarification',
 ]);
 
+const VALID_MUTATION_KINDS = new Set<ProposedMutationKind>([
+  'create_todo',
+  'complete_todo',
+  'edit_todo',
+  'reschedule_todo',
+  'create_habit',
+  'log_habit_progress',
+  'edit_habit_schedule',
+  'create_workout_routine',
+  'add_workout_exercises',
+  'modify_workout_sets',
+  'start_focus_session',
+  'log_nutrition_entry',
+  'create_linked_action',
+]);
+
+const VALID_ACTION_PREVIEW_STATES = new Set<ActionPreviewCard['state']>([
+  'pending',
+  'confirmed',
+  'cancelled',
+  'stale',
+  'failed',
+]);
+
+const VALID_BATCH_STATES = new Set<BatchConfirmationCard['state']>([
+  'pending',
+  'completed',
+  'partial_failure',
+  'cancelled',
+  'stale',
+]);
+
+const VALID_MEAL_TYPES = new Set(['breakfast', 'lunch', 'dinner', 'snack']);
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value && typeof value === 'object' && !Array.isArray(value));
+}
+
+function isValidNutritionPerUnitEstimate(value: unknown): value is NutritionPerUnitEstimate {
+  if (!isPlainRecord(value)) return false;
+  return (
+    typeof value.calories === 'number' &&
+    Number.isFinite(value.calories) &&
+    typeof value.protein === 'number' &&
+    Number.isFinite(value.protein) &&
+    typeof value.carbs === 'number' &&
+    Number.isFinite(value.carbs) &&
+    typeof value.fats === 'number' &&
+    Number.isFinite(value.fats) &&
+    (value.fiber === undefined || (typeof value.fiber === 'number' && Number.isFinite(value.fiber)))
+  );
+}
+
+function isValidProposedActionItem(value: unknown): value is ProposedActionItem {
+  if (!isPlainRecord(value)) return false;
+  return (
+    typeof value.itemId === 'string' &&
+    value.itemId.length > 0 &&
+    typeof value.kind === 'string' &&
+    VALID_MUTATION_KINDS.has(value.kind as ProposedMutationKind) &&
+    typeof value.title === 'string' &&
+    typeof value.summary === 'string' &&
+    isPlainRecord(value.payload)
+  );
+}
+
 export function parseValidatedCardsJson(cardsJson: string | null | undefined): AssistantCard[] {
   if (!cardsJson) return [];
   try {
@@ -263,41 +329,114 @@ export function parseValidatedCardsJson(cardsJson: string | null | undefined): A
 }
 
 export function isValidAssistantCard(value: unknown): value is AssistantCard {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
-  const obj = value as Record<string, unknown>;
+  if (!isPlainRecord(value)) return false;
+  const obj = value;
   if (typeof obj.id !== 'string' || !obj.id) return false;
   if (typeof obj.type !== 'string' || !VALID_CARD_TYPES.has(obj.type as AssistantCard['type'])) {
     return false;
   }
   switch (obj.type) {
     case 'choice':
-      return typeof obj.title === 'string' && Array.isArray(obj.options);
-    case 'numeric_stepper':
       return (
         typeof obj.title === 'string' &&
-        typeof obj.value === 'number' &&
-        typeof obj.unit === 'string'
+        typeof obj.multiSelect === 'boolean' &&
+        Array.isArray(obj.options) &&
+        obj.options.every(
+          (o) =>
+            isPlainRecord(o) &&
+            typeof o.id === 'string' &&
+            typeof o.label === 'string' &&
+            typeof o.value === 'string',
+        )
       );
+    case 'numeric_stepper': {
+      const baseOk =
+        typeof obj.title === 'string' &&
+        typeof obj.value === 'number' &&
+        Number.isFinite(obj.value) &&
+        typeof obj.min === 'number' &&
+        Number.isFinite(obj.min) &&
+        typeof obj.max === 'number' &&
+        Number.isFinite(obj.max) &&
+        typeof obj.step === 'number' &&
+        Number.isFinite(obj.step) &&
+        typeof obj.unit === 'string';
+      if (!baseOk) return false;
+      if (obj.unitOptions !== undefined) {
+        if (
+          !Array.isArray(obj.unitOptions) ||
+          !obj.unitOptions.every(
+            (opt) =>
+              isPlainRecord(opt) &&
+              typeof opt.label === 'string' &&
+              typeof opt.unit === 'string' &&
+              (opt.perUnit === undefined || isValidNutritionPerUnitEstimate(opt.perUnit)),
+          )
+        ) {
+          return false;
+        }
+      }
+      if (obj.nutritionEstimate !== undefined) {
+        if (!isPlainRecord(obj.nutritionEstimate)) return false;
+        const est = obj.nutritionEstimate;
+        if (
+          typeof est.foodName !== 'string' ||
+          typeof est.mealType !== 'string' ||
+          !VALID_MEAL_TYPES.has(est.mealType) ||
+          !isValidNutritionPerUnitEstimate(est.perUnit) ||
+          typeof est.executionToken !== 'string' ||
+          est.executionToken.length === 0
+        ) {
+          return false;
+        }
+      }
+      return true;
+    }
     case 'date_time':
-      return typeof obj.title === 'string' && typeof obj.dateKey === 'string';
+      return (
+        typeof obj.title === 'string' &&
+        typeof obj.dateKey === 'string' &&
+        typeof obj.includeTime === 'boolean'
+      );
     case 'action_preview':
       return (
         typeof obj.executionToken === 'string' &&
+        obj.executionToken.length > 0 &&
         typeof obj.title === 'string' &&
-        Boolean(obj.action && typeof obj.action === 'object')
+        isValidProposedActionItem(obj.action) &&
+        typeof obj.state === 'string' &&
+        VALID_ACTION_PREVIEW_STATES.has(obj.state as ActionPreviewCard['state'])
       );
     case 'batch_confirmation':
       return (
         typeof obj.executionToken === 'string' &&
+        obj.executionToken.length > 0 &&
         typeof obj.title === 'string' &&
-        Array.isArray(obj.items)
+        Array.isArray(obj.items) &&
+        obj.items.every(isValidProposedActionItem) &&
+        typeof obj.state === 'string' &&
+        VALID_BATCH_STATES.has(obj.state as BatchConfirmationCard['state'])
       );
     case 'success_undo':
-      return typeof obj.title === 'string' && typeof obj.summary === 'string';
+      return (
+        typeof obj.title === 'string' &&
+        typeof obj.summary === 'string' &&
+        (obj.undo === undefined || (isPlainRecord(obj.undo) && typeof obj.undo.kind === 'string'))
+      );
     case 'data_summary':
-      return typeof obj.title === 'string' && Array.isArray(obj.metrics);
+      return (
+        typeof obj.title === 'string' &&
+        Array.isArray(obj.metrics) &&
+        obj.metrics.every(
+          (m) => isPlainRecord(m) && typeof m.label === 'string' && typeof m.valueText === 'string',
+        )
+      );
     case 'clarification':
-      return typeof obj.prompt === 'string' && Array.isArray(obj.quickReplies);
+      return (
+        typeof obj.prompt === 'string' &&
+        Array.isArray(obj.quickReplies) &&
+        obj.quickReplies.every((q) => typeof q === 'string')
+      );
     default:
       return false;
   }
