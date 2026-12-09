@@ -1363,11 +1363,7 @@ async function executeSingleItem(
           }
         }
         if (!routineId) {
-          const beforeIds = new Set((await listRoutines()).map((r) => r.id));
-          await addRoutine(name, description);
-          const createdRoutine = (await listRoutines()).find((r) => !beforeIds.has(r.id));
-          if (!createdRoutine) throw new Error('Failed to locate newly created routine.');
-          routineId = createdRoutine.id;
+          routineId = await addRoutine(name, description);
           progress.routineId = routineId;
           ledgerEntry.itemProgress[item.itemId] = progress;
           if (typeof p.refKey === 'string' && p.refKey.trim()) {

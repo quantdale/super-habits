@@ -429,6 +429,60 @@ function asStr(value: unknown, fallback = ''): string {
   return typeof value === 'string' ? value : fallback;
 }
 
+const GRAM_OR_ML_UNITS = new Set([
+  'g',
+  'gram',
+  'grams',
+  'ml',
+  'milliliter',
+  'milliliters',
+  'millilitre',
+  'millilitres',
+]);
+
+const OUNCE_UNITS = new Set(['oz', 'ounce', 'ounces', 'fl oz', 'fluid ounce', 'fluid ounces']);
+
+const KILOGRAM_OR_LITER_UNITS = new Set([
+  'kg',
+  'kilogram',
+  'kilograms',
+  'l',
+  'liter',
+  'liters',
+  'litre',
+  'litres',
+]);
+
+export function resolveNutritionStepperBounds(
+  unit: string,
+  initialValue: number,
+): { min: number; max: number; step: number } {
+  const normalizedUnit = unit.trim().toLowerCase().replace(/\s+/g, ' ');
+  const safeInitial = Number.isFinite(initialValue) && initialValue > 0 ? initialValue : 1;
+
+  let baseMin = 0.5;
+  let step = 0.5;
+  let unitMax = 50;
+
+  if (GRAM_OR_ML_UNITS.has(normalizedUnit)) {
+    baseMin = 1;
+    step = 10;
+    unitMax = 5000;
+  } else if (OUNCE_UNITS.has(normalizedUnit)) {
+    baseMin = 0.5;
+    step = 1;
+    unitMax = 200;
+  } else if (KILOGRAM_OR_LITER_UNITS.has(normalizedUnit)) {
+    baseMin = 0.1;
+    step = 0.25;
+    unitMax = 20;
+  }
+
+  const min = safeInitial < baseMin ? safeInitial : baseMin;
+  const max = Math.max(unitMax, Math.ceil(safeInitial * 2));
+  return { min, max, step };
+}
+
 async function buildModifyWorkoutSetsProposedItem(
   rawArgs: Record<string, unknown>,
 ): Promise<ProposedActionItem> {
@@ -1539,6 +1593,7 @@ export async function dispatchAllowlistedTool(
         fiber: typeof rawArgs.fiberPerUnit === 'number' ? rawArgs.fiberPerUnit : 0,
       };
       const token = createExecutionToken();
+      const stepperBounds = resolveNutritionStepperBounds(unit, quantity);
       return {
         toolResponseText: JSON.stringify({
           requiresConfirmation: true,
@@ -1552,9 +1607,9 @@ export async function dispatchAllowlistedTool(
             title: `Log ${foodName}`,
             subtitle: 'Estimate · Adjust quantity before confirming.',
             value: quantity,
-            min: 0.5,
-            max: 20,
-            step: 0.5,
+            min: stepperBounds.min,
+            max: stepperBounds.max,
+            step: stepperBounds.step,
             unit,
             nutritionEstimate: {
               foodName,

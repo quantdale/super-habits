@@ -1012,4 +1012,83 @@ describe('M4 Assistant runtime, batch safety, prompt injection & optional conver
     clearApiKey(fallbackProfRes.profile.id);
     await db.closeAsync();
   });
+
+  it('propose_nutrition_entry scales numeric_stepper bounds to gram/ml and serving units without clamping proposed quantities', async () => {
+    const db = await freshDatabase();
+    const { dispatchAllowlistedTool } = await import('@/features/assistant/toolRegistry');
+
+    // 1. Gram-based meal (150 g rice) must not clamp to 20
+    const gramRes = await dispatchAllowlistedTool(
+      'propose_nutrition_entry',
+      {
+        foodName: 'Steamed Rice',
+        quantity: 150,
+        unit: 'g',
+        mealType: 'lunch',
+        caloriesPerUnit: 1.3,
+        proteinPerUnit: 0.027,
+        carbsPerUnit: 0.28,
+        fatsPerUnit: 0.003,
+      },
+      {},
+    );
+    expect(gramRes.cards).toHaveLength(1);
+    const gramCard = gramRes.cards[0];
+    expect(gramCard?.type).toBe('numeric_stepper');
+    if (gramCard?.type === 'numeric_stepper') {
+      expect(gramCard.value).toBe(150);
+      expect(gramCard.min).toBeLessThanOrEqual(150);
+      expect(gramCard.min).toBe(1);
+      expect(gramCard.max).toBeGreaterThanOrEqual(300);
+      expect(gramCard.max).toBe(5000);
+      expect(gramCard.step).toBe(10);
+    }
+
+    // 2. Serving-based meal (2 servings) retains sensible serving bounds
+    const servingRes = await dispatchAllowlistedTool(
+      'propose_nutrition_entry',
+      {
+        foodName: 'Greek Yogurt Bowl',
+        quantity: 2,
+        unit: 'servings',
+        mealType: 'breakfast',
+        caloriesPerUnit: 180,
+        proteinPerUnit: 15,
+        carbsPerUnit: 20,
+        fatsPerUnit: 4,
+      },
+      {},
+    );
+    expect(servingRes.cards).toHaveLength(1);
+    const servingCard = servingRes.cards[0];
+    expect(servingCard?.type).toBe('numeric_stepper');
+    if (servingCard?.type === 'numeric_stepper') {
+      expect(servingCard.value).toBe(2);
+      expect(servingCard.min).toBe(0.5);
+      expect(servingCard.max).toBe(50);
+      expect(servingCard.step).toBe(0.5);
+    }
+
+    // 3. Large gram quantity (> 2500 g) still expands max to at least 2x initialValue
+    const largeGramRes = await dispatchAllowlistedTool(
+      'propose_nutrition_entry',
+      {
+        foodName: 'Water',
+        quantity: 3000,
+        unit: 'ml',
+        mealType: 'snack',
+        caloriesPerUnit: 0,
+      },
+      {},
+    );
+    const largeCard = largeGramRes.cards[0];
+    expect(largeCard?.type).toBe('numeric_stepper');
+    if (largeCard?.type === 'numeric_stepper') {
+      expect(largeCard.min).toBe(1);
+      expect(largeCard.max).toBeGreaterThanOrEqual(6000);
+      expect(largeCard.step).toBe(10);
+    }
+
+    await db.closeAsync();
+  });
 });

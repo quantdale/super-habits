@@ -184,7 +184,7 @@ export async function addRoutine(
   name: string,
   description: string,
   goalTag?: string | null,
-): Promise<void> {
+): Promise<string> {
   // Data-layer hard reject (same contract as the UI validateRoutineName
   // path): non-UI writers must never land an empty/overlong row.
   assertRoutineWrite({ name });
@@ -209,6 +209,7 @@ export async function addRoutine(
       return { changed: true, value: undefined };
     },
   });
+  return id;
 }
 
 export type RoutineUpdate = Partial<{

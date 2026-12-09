@@ -1934,4 +1934,78 @@ describe('M4 Phase 4A AI Assistant execution-safety invariants (real SQLite)', (
       await db.closeAsync();
     }
   });
+
+  it('15. attaches each routine exercise list to its own exact inserted routine ID under concurrent confirmations', async () => {
+    const db = await freshDatabase();
+    const {
+      createExecutionToken,
+      executeConfirmedBatch,
+      getDurableExecutionLedgerEntry,
+      resetAssistantExecutionLedgerForTest,
+    } = await import('@/features/assistant/batchExecutor');
+    const workoutData = await import('@/features/workout/workout.data');
+    resetAssistantExecutionLedgerForTest();
+
+    const tokenA = createExecutionToken();
+    const tokenB = createExecutionToken();
+
+    const itemA: ProposedActionItem = {
+      itemId: 'concurrent_routine_a',
+      kind: 'create_workout_routine',
+      title: 'Create Push Day',
+      summary: 'Push Day (2 exercises)',
+      payload: {
+        name: 'Concurrent Push Day',
+        refKey: 'push_ref',
+        exercises: [
+          { name: 'Barbell Bench Press', sets: 3, reps: 8 },
+          { name: 'Overhead Press', sets: 3, reps: 10 },
+        ],
+      },
+    };
+    const itemB: ProposedActionItem = {
+      itemId: 'concurrent_routine_b',
+      kind: 'create_workout_routine',
+      title: 'Create Pull Day',
+      summary: 'Pull Day (2 exercises)',
+      payload: {
+        name: 'Concurrent Pull Day',
+        refKey: 'pull_ref',
+        exercises: [
+          { name: 'Pull-up', sets: 3, reps: 8 },
+          { name: 'Barbell Row', sets: 3, reps: 10 },
+        ],
+      },
+    };
+
+    try {
+      const [resA, resB] = await Promise.all([
+        executeConfirmedBatch({ executionToken: tokenA, items: [itemA] }),
+        executeConfirmedBatch({ executionToken: tokenB, items: [itemB] }),
+      ]);
+
+      expect(resA.status).toBe('completed');
+      expect(resB.status).toBe('completed');
+
+      const routines = await workoutData.listRoutines();
+      const pushRoutine = routines.find((r) => r.name === 'Concurrent Push Day');
+      const pullRoutine = routines.find((r) => r.name === 'Concurrent Pull Day');
+      expect(pushRoutine).toBeDefined();
+      expect(pullRoutine).toBeDefined();
+      expect(pushRoutine!.id).not.toBe(pullRoutine!.id);
+
+      const pushExercises = await workoutData.listExercises(pushRoutine!.id);
+      const pullExercises = await workoutData.listExercises(pullRoutine!.id);
+
+      expect(pushExercises.map((e) => e.name)).toEqual(['Barbell Bench Press', 'Overhead Press']);
+      expect(pullExercises.map((e) => e.name)).toEqual(['Pull-up', 'Barbell Row']);
+
+      const ledgerA = await getDurableExecutionLedgerEntry(tokenA);
+      const ledgerB = await getDurableExecutionLedgerEntry(tokenB);
+      expect(ledgerA?.createdRefs.push_ref).toBe(pushRoutine!.id);
+      expect(ledgerB?.createdRefs.pull_ref).toBe(pullRoutine!.id);
+    } finally {
+      await db.closeAsync();
+    }
+  });
 });
