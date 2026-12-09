@@ -77,7 +77,7 @@ export const powerUser = definePersona({
   id: 'power-user',
   name: 'Priya, the Power User',
   description:
-    'Runs a Pomodoro while planning workouts, wires linked actions between features, uses recurring tasks and the command center. Long, block-focused sessions.',
+    'Runs a Pomodoro while planning workouts, wires linked actions between features, and uses recurring tasks. Long, block-focused sessions.',
   goals: [
     'chain features with linked actions',
     'schedule focus sessions around workouts',
@@ -92,9 +92,9 @@ export const powerUser = definePersona({
     offlineToggleRate: 0.01,
     tabHideRate: 0.06,
     sessionLength: { minMinutes: 15, maxMinutes: 60 },
-    featureAffinity: { pomodoro: 3, workout: 3, todos: 3, command: 2, calories: 2 },
+    featureAffinity: { pomodoro: 3, workout: 3, todos: 3, calories: 2 },
   },
-  traits: ['power', 'linked-actions', 'command-center'],
+  traits: ['power', 'linked-actions'],
 });
 
 /** P4 — Sam: double-taps, submits empty forms, deletes the wrong item, reloads mid-save. */

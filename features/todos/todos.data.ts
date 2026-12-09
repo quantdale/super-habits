@@ -12,6 +12,7 @@ import type {
 import {
   deleteLinkedActionRulesForTargetEntity,
   listLinkedActionRulesForSourceEntity,
+  markLinkedActionExecutionAppliedInTransaction,
   persistLinkedActionEventIfRuleMatchesInTransaction,
   replaceLinkedActionRulesForSourceEntity,
   settlePendingLinkedActionEventsForSourceInTransaction,
@@ -2009,6 +2010,7 @@ export async function removeTodo(id: string): Promise<void> {
 
 export async function completeTodoFromLinkedAction(
   todoId: string,
+  options?: { executionId?: string },
 ): Promise<LinkedActionEffectAdapterResult> {
   const db = await getDatabase();
   const todo = await db.getFirstAsync<Pick<Todo, 'id' | 'title' | 'completed' | 'deleted_at'>>(
@@ -2031,10 +2033,39 @@ export async function completeTodoFromLinkedAction(
   }
 
   const now = nowIso();
-  const outcome = await runSyncedMutation({
+  const outcome = await runSyncedMutation<{
+    status: 'applied' | 'skipped';
+    reason?: string;
+    executionFinalized?: boolean;
+  }>({
     db,
     record: { entity: 'todos', id: todoId, updatedAt: now, operation: 'update' },
     mutate: async (transactionDb) => {
+      const current = await transactionDb.getFirstAsync<
+        Pick<Todo, 'id' | 'completed' | 'deleted_at'>
+      >(`SELECT id, completed, deleted_at FROM todos WHERE id = ?`, [todoId]);
+      if (!current || current.deleted_at !== null) {
+        return { changed: false, value: { status: 'skipped', reason: 'target_missing' } };
+      }
+      if (current.completed === 1) {
+        return { changed: false, value: { status: 'skipped', reason: 'already_completed' } };
+      }
+      if (options?.executionId) {
+        const finalized = await markLinkedActionExecutionAppliedInTransaction(
+          transactionDb,
+          options.executionId,
+        );
+        if (!finalized) {
+          return {
+            changed: false,
+            value: {
+              status: 'skipped',
+              reason: 'source_cancelled',
+              executionFinalized: true,
+            },
+          };
+        }
+      }
       const result = await transactionDb.runAsync(
         `UPDATE todos
          SET completed = 1, completed_at = ?, updated_at = ?, recurrence_touched = 1
@@ -2043,15 +2074,25 @@ export async function completeTodoFromLinkedAction(
            AND deleted_at IS NULL`,
         [now, now, todoId],
       );
-      return { changed: result.changes === 1, value: undefined };
+      if (result.changes !== 1) {
+        return { changed: false, value: { status: 'skipped', reason: 'already_completed' } };
+      }
+      return {
+        changed: true,
+        value: {
+          status: 'applied',
+          ...(options?.executionId ? { executionFinalized: true } : {}),
+        },
+      };
     },
   });
 
-  if (!outcome.changed) {
+  if (!outcome.changed || outcome.value.status !== 'applied') {
     return {
       status: 'skipped',
-      reason: 'already_completed',
+      reason: outcome.value.reason ?? 'already_completed',
       targetLabel: todo.title,
+      ...(outcome.value.executionFinalized ? { executionFinalized: true } : {}),
     };
   }
 
@@ -2061,6 +2102,7 @@ export async function completeTodoFromLinkedAction(
   return {
     status: 'applied',
     targetLabel: todo.title,
+    ...(outcome.value.executionFinalized ? { executionFinalized: true } : {}),
   };
 }
 

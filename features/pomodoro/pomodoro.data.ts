@@ -10,7 +10,10 @@ import type * as SQLite from 'expo-sqlite';
 import { PomodoroSession } from '@/core/db/types';
 import type { LinkedActionEffectAdapterResult } from '@/core/linked-actions/linkedActions.types';
 import { linkedActionsEngine } from '@/core/linked-actions/linkedActions.engine';
-import { persistLinkedActionEventIfRuleMatchesInTransaction } from '@/core/linked-actions/linkedActions.data';
+import {
+  markLinkedActionExecutionAppliedInTransaction,
+  persistLinkedActionEventIfRuleMatchesInTransaction,
+} from '@/core/linked-actions/linkedActions.data';
 import { emitSectionRefresh } from '@/core/notifications/sectionRefreshBus';
 import { createId } from '@/lib/id';
 import { getUtcIsoRangeForLocalDateKeys, nowIso, toDateKey } from '@/lib/time';
@@ -86,10 +89,13 @@ async function insertPomodoroSessionRecord(input: {
    */
   dedupeByStartedAt?: boolean;
   originKind?: 'user' | 'linked_action';
+  linkedActionExecutionId?: string;
 }): Promise<{
   id: string;
   sessionType: PomodoroSession['session_type'];
   inserted: boolean;
+  cancelled?: boolean;
+  executionFinalized?: boolean;
 }> {
   const db = await getDatabase();
   const createdAt = nowIso();
@@ -97,6 +103,8 @@ async function insertPomodoroSessionRecord(input: {
     id: string;
     sessionType: PomodoroSession['session_type'];
     inserted: boolean;
+    cancelled?: boolean;
+    executionFinalized?: boolean;
   };
   let persistedEventId: string | null = null;
   const outcome = await runBackupMutation<Outcome>({
@@ -120,6 +128,25 @@ async function insertPomodoroSessionRecord(input: {
             inserted: false,
           },
         };
+      }
+
+      if (input.linkedActionExecutionId) {
+        const finalized = await markLinkedActionExecutionAppliedInTransaction(
+          transactionDb,
+          input.linkedActionExecutionId,
+        );
+        if (!finalized) {
+          return {
+            changed: false,
+            value: {
+              id: input.id,
+              sessionType: input.type,
+              inserted: false,
+              cancelled: true,
+              executionFinalized: true,
+            },
+          };
+        }
       }
 
       await transactionDb.runAsync(
@@ -186,6 +213,7 @@ async function insertPomodoroSessionRecord(input: {
           id: input.id,
           sessionType: input.type,
           inserted: true,
+          ...(input.linkedActionExecutionId ? { executionFinalized: true } : {}),
         },
       };
     },
@@ -453,6 +481,7 @@ export async function logPomodoroSessionFromLinkedAction(input: {
    * clock would date the focus block — and its reward — to the wrong day.
    */
   endedAtIso?: string;
+  executionId?: string;
 }): Promise<LinkedActionEffectAdapterResult> {
   const endedAt = new Date(input.endedAtIso ?? new Date().toISOString());
   // The backup/portable contract for this column is a whole number of seconds
@@ -468,13 +497,24 @@ export async function logPomodoroSessionFromLinkedAction(input: {
     durationSeconds,
     type: input.type,
     originKind: 'linked_action',
+    linkedActionExecutionId: input.executionId,
   });
+
+  if (record.cancelled) {
+    return {
+      status: 'skipped',
+      reason: 'source_cancelled',
+      targetLabel: record.sessionType,
+      executionFinalized: true,
+    };
+  }
 
   return {
     status: 'applied',
     targetLabel: record.sessionType,
     producedEntityType: 'pomodoro_session',
     producedEntityId: record.id,
+    ...(record.executionFinalized ? { executionFinalized: true } : {}),
   };
 }
 

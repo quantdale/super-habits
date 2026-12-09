@@ -3203,4 +3203,221 @@ describe('M3 Linked Actions canonical emitters, reconciliation & hygiene (real S
       await db.closeAsync();
     }
   });
+
+  it('M5 audit fix #1: updateCalorieEntry excludes replacement event from post-commit reversal under concurrent recovery', async () => {
+    const db = await freshDatabase();
+    let reconcileSpy: { mockRestore: () => void } | null = null;
+    try {
+      const { addHabit } = await import('@/features/habits/habits.data');
+      const { addCalorieEntry, updateCalorieEntry } =
+        await import('@/features/calories/calories.data');
+      const { linkedActionsEngine } = await import('@/core/linked-actions/linkedActions.engine');
+      const { recoverPendingLinkedActions } =
+        await import('@/core/linked-actions/linkedActions.recovery');
+      const { toDateKey } = await import('@/lib/time');
+
+      const todayKey = toDateKey();
+      const breakfastHabitId = await addHabit('Breakfast Log', 2);
+      const dinnerHabitId = await addHabit('Dinner Log', 2);
+
+      await db.runAsync(
+        `INSERT INTO linked_action_rules
+           (id, status, direction_policy, source_feature, source_entity_type, source_entity_id, trigger_type,
+            target_feature, target_entity_type, target_entity_id, effect_type, effect_payload, created_at, updated_at, deleted_at)
+         VALUES ('lrule_m5_cal_bf', 'active', 'one_way', 'calories', 'calorie_log', 'breakfast', 'calorie.entry_logged',
+                 'habits', 'habit', ?, 'habit.increment', '{"amount":1,"dateStrategy":"source_date"}', '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z', NULL),
+                ('lrule_m5_cal_dn', 'active', 'one_way', 'calories', 'calorie_log', 'dinner', 'calorie.entry_logged',
+                 'habits', 'habit', ?, 'habit.increment', '{"amount":1,"dateStrategy":"source_date"}', '2026-01-02T00:00:00.000Z', '2026-01-02T00:00:00.000Z', NULL)`,
+        [breakfastHabitId, dinnerHabitId],
+      );
+
+      const entryId = await addCalorieEntry({
+        foodName: 'Chicken Bowl',
+        calories: 500,
+        protein: 40,
+        carbs: 45,
+        fats: 12,
+        fiber: 6,
+        mealType: 'breakfast',
+        consumedOn: todayKey,
+      });
+
+      // Simulate startup recovery running BETWEEN updateCalorieEntry's tx commit
+      // and its post-commit reconcileReversedSourceAction call.
+      const originalReconcile =
+        linkedActionsEngine.reconcileReversedSourceAction.bind(linkedActionsEngine);
+      reconcileSpy = vi
+        .spyOn(linkedActionsEngine, 'reconcileReversedSourceAction')
+        .mockImplementationOnce(async (input) => {
+          // Concurrent recovery reverses old breakfast event and replays new dinner event to 'applied'.
+          await recoverPendingLinkedActions();
+          return originalReconcile(input);
+        });
+
+      const status = await updateCalorieEntry(entryId, {
+        foodName: 'Chicken Bowl',
+        protein: 40,
+        carbs: 45,
+        fats: 12,
+        fiber: 6,
+        mealType: 'dinner',
+        consumedOn: todayKey,
+      });
+      expect(status).toBe('updated');
+
+      // Breakfast habit must be reversed (null/0); Dinner habit MUST remain applied (count = 1), never wiped!
+      expect(
+        await db.getFirstAsync<{ count: number }>(
+          'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+          [breakfastHabitId, todayKey],
+        ),
+      ).toBeNull();
+      expect(
+        (
+          await db.getFirstAsync<{ count: number }>(
+            'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+            [dinnerHabitId, todayKey],
+          )
+        )?.count,
+      ).toBe(1);
+    } finally {
+      reconcileSpy?.mockRestore();
+      await db.closeAsync();
+    }
+  });
+
+  it('M5 audit fix #2: non-habit linked effect aborts cleanly without committing target write when source is deleted in-flight', async () => {
+    const db = await freshDatabase();
+    let dispatchSpy: { mockRestore: () => void } | null = null;
+    try {
+      const { addTodo, completeTodo, removeTodo } = await import('@/features/todos/todos.data');
+      const { replaceLinkedActionRulesForSourceEntity } =
+        await import('@/core/linked-actions/linkedActions.data');
+      const engineModule = await import('@/core/linked-actions/linkedActions.engine');
+
+      const sourceTodoId = await addTodo({ title: 'Source task deleted mid-flight' });
+      const targetTodoId = await addTodo({ title: 'Target task must stay incomplete' });
+
+      await replaceLinkedActionRulesForSourceEntity({
+        feature: 'todos',
+        entityType: 'todo',
+        entityId: sourceTodoId,
+        rules: [
+          {
+            triggerType: 'todo.completed',
+            target: {
+              feature: 'todos',
+              entityType: 'todo',
+              entityId: targetTodoId,
+              effect: {
+                kind: 'binary',
+                type: 'todo.complete',
+              },
+            },
+          },
+        ],
+      });
+
+      let dispatchResult: Awaited<
+        ReturnType<typeof engineModule.linkedActionsEngine.processSourceAction>
+      > | null = null;
+      dispatchSpy = vi
+        .spyOn(engineModule.linkedActionsEngine, 'processSourceAction')
+        .mockImplementationOnce(async (input, mode) => {
+          const raceEngine = new engineModule.LinkedActionsEngine({
+            beforeEffect: async () => {
+              // Source todo is deleted while the execution is 'running'.
+              await removeTodo(sourceTodoId);
+            },
+          });
+          dispatchResult = await raceEngine.processSourceAction(input, mode);
+          return dispatchResult;
+        });
+
+      const completed = await completeTodo(sourceTodoId);
+      expect(completed.linkedActionsError).toBeUndefined();
+      expect(dispatchResult).not.toBeNull();
+      expect(dispatchResult!.effects).toHaveLength(1);
+      expect(dispatchResult!.effects[0]).toMatchObject({
+        status: 'skipped',
+        reason: 'source_cancelled',
+        notice: null,
+      });
+
+      // Target todo MUST remain incomplete (0) because the source was deleted before target commit.
+      expect(
+        (
+          await db.getFirstAsync<{ completed: number }>(
+            'SELECT completed FROM todos WHERE id = ?',
+            [targetTodoId],
+          )
+        )?.completed,
+      ).toBe(0);
+    } finally {
+      dispatchSpy?.mockRestore();
+      await db.closeAsync();
+    }
+  });
+
+  it('M5 reward idempotency: undo and re-apply of a linked action never produces duplicate gamification_events rows', async () => {
+    const db = await freshDatabase();
+    try {
+      const { addHabit } = await import('@/features/habits/habits.data');
+      const { addTodo, completeTodo, setTodoCompletionState } =
+        await import('@/features/todos/todos.data');
+      const { replaceLinkedActionRulesForSourceEntity } =
+        await import('@/core/linked-actions/linkedActions.data');
+      const { reconcileGamificationActivity } =
+        await import('@/features/gamification/gamification.data');
+      const { toDateKey } = await import('@/lib/time');
+
+      const todayKey = toDateKey();
+      const habitId = await addHabit('Read Daily', 1);
+      const todoId = await addTodo({ title: 'Finish chapter 1' });
+
+      await replaceLinkedActionRulesForSourceEntity({
+        feature: 'todos',
+        entityType: 'todo',
+        entityId: todoId,
+        rules: [
+          {
+            triggerType: 'todo.completed',
+            target: {
+              feature: 'habits',
+              entityType: 'habit',
+              entityId: habitId,
+              effect: {
+                kind: 'progress',
+                type: 'habit.increment',
+                amount: 1,
+                dateStrategy: 'source_date',
+              },
+            },
+          },
+        ],
+      });
+
+      await completeTodo(todoId);
+      await reconcileGamificationActivity({ todayKey });
+
+      // Reopen (reverses habit credit) and re-complete (re-applies habit credit), then reconcile again.
+      await setTodoCompletionState(todoId, 0);
+      await reconcileGamificationActivity({ todayKey });
+      await completeTodo(todoId);
+      await reconcileGamificationActivity({ todayKey });
+
+      const todoAwards = await db.getAllAsync<{ id: string }>(
+        "SELECT id FROM gamification_events WHERE event_kind = 'todo' AND date_key = ?",
+        [todayKey],
+      );
+      const habitAwards = await db.getAllAsync<{ id: string }>(
+        "SELECT id FROM gamification_events WHERE event_kind = 'habit' AND date_key = ?",
+        [todayKey],
+      );
+      expect(todoAwards).toHaveLength(1);
+      expect(habitAwards).toHaveLength(1);
+    } finally {
+      await db.closeAsync();
+    }
+  });
 });

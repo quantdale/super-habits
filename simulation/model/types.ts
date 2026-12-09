@@ -38,11 +38,10 @@ export type RunMode = 'deterministic' | 'seeded' | 'exploratory';
 export type SectionName = 'overview' | 'todos' | 'habits' | 'pomodoro' | 'workout' | 'calories';
 
 /**
- * Any surface the user can reach: the six sections plus the Settings modal and
- * the Command Center overlay. Used for openSurface-style steps and for a
- * persona's feature affinity.
+ * Any surface the user can reach: the six sections plus the Settings modal.
+ * Used for openSurface-style steps and for a persona's feature affinity.
  */
-export type SurfaceName = SectionName | 'settings' | 'command';
+export type SurfaceName = SectionName | 'settings';
 
 /**
  * Aliased for readability of persona feature-affinity declarations.
@@ -201,11 +200,6 @@ export type SemanticStepName =
   // navigation
   | 'switchSection'
   | 'openSettings'
-  | 'openCommand'
-  // Command Center V2
-  | 'commandPreview'
-  | 'commandConfirm'
-  | 'askQuestion'
   // entity actions
   | 'createTodo'
   | 'toggleTodo'
@@ -243,18 +237,6 @@ interface StepBase {
   oracles?: Oracle[];
 }
 
-/** A bounded assertion about one Command Center preview row. */
-export interface CommandPreviewCheck {
-  label: string;
-  contains: string;
-}
-
-/** Outcomes the deterministic Command Center parser/review can expose. */
-export type CommandPreviewOutcome = 'ready' | 'needs_input' | 'unsupported';
-
-/** Outcomes the read-only Ask surface can expose. */
-export type AskStepOutcome = 'answer' | 'unsupported' | 'unavailable' | 'disabled';
-
 /**
  * A single semantic step. This is a discriminated union keyed on `kind`; the
  * catalog in `steps.ts` records each kind's category, whether it mutates, and
@@ -264,25 +246,6 @@ export type SemanticStep =
   // ---- navigation ----
   | ({ kind: 'switchSection'; tab: SectionName } & StepBase)
   | ({ kind: 'openSettings'; bucket?: string } & StepBase)
-  | ({ kind: 'openCommand' } & StepBase)
-  | ({
-      kind: 'commandPreview';
-      input: string;
-      expectedOutcome: CommandPreviewOutcome;
-      previewRows?: CommandPreviewCheck[];
-    } & StepBase)
-  | ({
-      kind: 'commandConfirm';
-      input: string;
-      previewRows?: CommandPreviewCheck[];
-      successText?: string;
-    } & StepBase)
-  | ({
-      kind: 'askQuestion';
-      question: string;
-      expectedOutcome: AskStepOutcome;
-      contains?: string;
-    } & StepBase)
   // ---- entity actions ----
   | ({
       kind: 'createTodo';
