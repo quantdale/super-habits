@@ -1501,4 +1501,340 @@ describe('M4 Phase 4A AI Assistant execution-safety invariants (real SQLite)', (
 
     await db.closeAsync();
   });
+
+  it('14. checkpoints modify_workout_sets per set so mid-action retry passes stale validation, skips updated sets, rejects genuine external edits, and supports safe Undo', async () => {
+    const db = await freshDatabase();
+    try {
+      const {
+        computeTargetStateHash,
+        createExecutionToken,
+        executeAssistantUndo,
+        executeConfirmedBatch,
+        getDurableExecutionLedgerEntry,
+        resetAssistantExecutionLedgerForTest,
+      } = await import('@/features/assistant/batchExecutor');
+      const workoutData = await import('@/features/workout/workout.data');
+      resetAssistantExecutionLedgerForTest();
+
+      await workoutData.addRoutine('Upper Strength', '');
+      const routineId = (await workoutData.listRoutines())[0].id;
+
+      const createExerciseWithThreeSets = async (name: string) => {
+        const exerciseId = await workoutData.addExercise({
+          routineId,
+          name,
+          sortOrder: (await workoutData.listExercises(routineId)).length + 1,
+          modality: 'weighted_strength',
+          supportsExternalLoad: true,
+        });
+        const s1 = await workoutData.addSet({
+          exerciseId,
+          activeSeconds: 45,
+          restSeconds: 60,
+          targetRepsMin: 8,
+          targetRepsMax: 8,
+          targetLoad: 60,
+        });
+        const s2 = await workoutData.addSet({
+          exerciseId,
+          activeSeconds: 45,
+          restSeconds: 75,
+          targetRepsMin: 8,
+          targetRepsMax: 10,
+          targetLoad: 65,
+        });
+        const s3 = await workoutData.addSet({
+          exerciseId,
+          activeSeconds: 45,
+          restSeconds: 90,
+          targetRepsMin: 10,
+          targetRepsMax: 12,
+          targetLoad: 70,
+        });
+        return { exerciseId, setIds: [s1, s2, s3] as const };
+      };
+
+      // A) 3-set update fails transiently on 2nd updateSetPrescription call, then retries cleanly and supports Safe Undo
+      const exA = await createExerciseWithThreeSets('Bench Press');
+      const itemA: ProposedActionItem = {
+        itemId: 'mod_sets_a',
+        kind: 'modify_workout_sets',
+        title: 'Update Bench Press sets',
+        summary: 'Update 3 sets to 12 reps @ 80 kg, 120s rest',
+        payload: {
+          exerciseId: exA.exerciseId,
+          reps: 12,
+          load: 80,
+          restSeconds: 120,
+        },
+      };
+      itemA.expectedStateHash = await computeTargetStateHash(itemA);
+
+      const originalUpdateSetPrescription = workoutData.updateSetPrescription;
+      const attempt1Calls: string[] = [];
+      let transientSpy = vi
+        .spyOn(workoutData, 'updateSetPrescription')
+        .mockImplementation(async (setId, updates) => {
+          attempt1Calls.push(setId);
+          if (attempt1Calls.length === 2) {
+            throw new Error('Transient set 2 failure');
+          }
+          return originalUpdateSetPrescription(setId, updates);
+        });
+
+      const tokenA = createExecutionToken();
+      const attempt1 = await executeConfirmedBatch({
+        executionToken: tokenA,
+        items: [itemA],
+      });
+      transientSpy.mockRestore();
+
+      expect(attempt1.status).toBe('failed');
+      expect(attempt1Calls).toEqual([exA.setIds[0], exA.setIds[1]]);
+
+      // Set 1 committed; Sets 2 & 3 remained untouched
+      const afterFailSetsA = await workoutData.listSets(exA.exerciseId);
+      expect(afterFailSetsA).toHaveLength(3);
+      expect(afterFailSetsA[0]).toMatchObject({
+        id: exA.setIds[0],
+        target_reps_min: 12,
+        target_reps_max: 12,
+        target_load: 80,
+        rest_seconds: 120,
+      });
+      expect(afterFailSetsA[1]).toMatchObject({
+        id: exA.setIds[1],
+        target_reps_min: 8,
+        target_reps_max: 10,
+        target_load: 65,
+        rest_seconds: 75,
+      });
+      expect(afterFailSetsA[2]).toMatchObject({
+        id: exA.setIds[2],
+        target_reps_min: 10,
+        target_reps_max: 12,
+        target_load: 70,
+        rest_seconds: 90,
+      });
+
+      const ledgerAfterFailA = await getDurableExecutionLedgerEntry(tokenA);
+      expect(ledgerAfterFailA?.status).toBe('failed');
+      const progA = ledgerAfterFailA?.itemProgress.mod_sets_a;
+      expect(progA).toMatchObject({
+        kind: 'modify_workout_sets',
+        exerciseId: exA.exerciseId,
+        updatedSetIds: [exA.setIds[0]],
+        hasCommittedSubWrite: true,
+      });
+      if (progA?.kind === 'modify_workout_sets') {
+        expect(progA.beforeSets).toHaveLength(3);
+        expect(progA.beforeSets[0]).toMatchObject({
+          id: exA.setIds[0],
+          targetRepsMin: 8,
+          targetRepsMax: 8,
+          targetLoad: 60,
+          restSeconds: 60,
+        });
+      }
+
+      // Simulate full reload and retry with the same executionToken
+      resetAssistantExecutionLedgerForTest();
+      const retryCalls: string[] = [];
+      const retrySpy = vi
+        .spyOn(workoutData, 'updateSetPrescription')
+        .mockImplementation(async (setId, updates) => {
+          retryCalls.push(setId);
+          return originalUpdateSetPrescription(setId, updates);
+        });
+
+      const retryResA = await executeConfirmedBatch({
+        executionToken: tokenA,
+        items: [itemA],
+        isRetryOfPartialFailure: true,
+      });
+      retrySpy.mockRestore();
+
+      expect(retryResA.status).toBe('completed');
+      if (retryResA.status !== 'completed') return;
+      // Set 1 was skipped; only Sets 2 & 3 were updated
+      expect(retryCalls).toEqual([exA.setIds[1], exA.setIds[2]]);
+
+      const afterRetrySetsA = await workoutData.listSets(exA.exerciseId);
+      for (const s of afterRetrySetsA) {
+        expect(s).toMatchObject({
+          target_reps_min: 12,
+          target_reps_max: 12,
+          target_load: 80,
+          rest_seconds: 120,
+        });
+      }
+
+      const undoA = retryResA.outcomes[0]?.undo;
+      expect(undoA?.kind).toBe('restore_workout_sets');
+      if (!undoA || undoA.kind !== 'restore_workout_sets') return;
+
+      const undoResA = await executeAssistantUndo(undoA);
+      expect(undoResA).toMatchObject({ ok: true, status: 'undone' });
+
+      // All 3 sets restored to their original pre-attempt-1 prescriptions!
+      const afterUndoSetsA = await workoutData.listSets(exA.exerciseId);
+      expect(afterUndoSetsA[0]).toMatchObject({
+        id: exA.setIds[0],
+        target_reps_min: 8,
+        target_reps_max: 8,
+        target_load: 60,
+        rest_seconds: 60,
+      });
+      expect(afterUndoSetsA[1]).toMatchObject({
+        id: exA.setIds[1],
+        target_reps_min: 8,
+        target_reps_max: 10,
+        target_load: 65,
+        rest_seconds: 75,
+      });
+      expect(afterUndoSetsA[2]).toMatchObject({
+        id: exA.setIds[2],
+        target_reps_min: 10,
+        target_reps_max: 12,
+        target_load: 70,
+        rest_seconds: 90,
+      });
+
+      // B) External edit to an UNTOUCHED set (Set 2) after Attempt 1 fails -> Retry MUST reject as stale
+      const exB = await createExerciseWithThreeSets('Incline Press');
+      const itemB: ProposedActionItem = {
+        itemId: 'mod_sets_b',
+        kind: 'modify_workout_sets',
+        title: 'Update Incline Press sets',
+        summary: 'Update 3 sets to 12 reps @ 80 kg',
+        payload: { exerciseId: exB.exerciseId, reps: 12, load: 80, restSeconds: 120 },
+      };
+      itemB.expectedStateHash = await computeTargetStateHash(itemB);
+
+      let callsB = 0;
+      transientSpy = vi
+        .spyOn(workoutData, 'updateSetPrescription')
+        .mockImplementation(async (setId, updates) => {
+          callsB += 1;
+          if (callsB === 2) throw new Error('Transient set 2 failure B');
+          return originalUpdateSetPrescription(setId, updates);
+        });
+      const tokenB = createExecutionToken();
+      expect((await executeConfirmedBatch({ executionToken: tokenB, items: [itemB] })).status).toBe(
+        'failed',
+      );
+      transientSpy.mockRestore();
+
+      // Genuine external user edit to untouched Set 2
+      await originalUpdateSetPrescription(exB.setIds[1], { targetLoad: 95 });
+      resetAssistantExecutionLedgerForTest();
+      const staleRetryB = await executeConfirmedBatch({
+        executionToken: tokenB,
+        items: [itemB],
+        isRetryOfPartialFailure: true,
+      });
+      expect(staleRetryB.status).toBe('stale');
+      const setsAfterStaleB = await workoutData.listSets(exB.exerciseId);
+      expect(setsAfterStaleB[1].target_load).toBe(95);
+      expect(setsAfterStaleB[2].target_load).toBe(70);
+
+      // C) External edit to ALREADY-UPDATED set (Set 1) after Attempt 1 fails -> Retry MUST reject as stale
+      const exC = await createExerciseWithThreeSets('Overhead Press');
+      const itemC: ProposedActionItem = {
+        itemId: 'mod_sets_c',
+        kind: 'modify_workout_sets',
+        title: 'Update Overhead Press sets',
+        summary: 'Update 3 sets to 12 reps @ 80 kg',
+        payload: { exerciseId: exC.exerciseId, reps: 12, load: 80, restSeconds: 120 },
+      };
+      itemC.expectedStateHash = await computeTargetStateHash(itemC);
+
+      let callsC = 0;
+      transientSpy = vi
+        .spyOn(workoutData, 'updateSetPrescription')
+        .mockImplementation(async (setId, updates) => {
+          callsC += 1;
+          if (callsC === 2) throw new Error('Transient set 2 failure C');
+          return originalUpdateSetPrescription(setId, updates);
+        });
+      const tokenC = createExecutionToken();
+      expect((await executeConfirmedBatch({ executionToken: tokenC, items: [itemC] })).status).toBe(
+        'failed',
+      );
+      transientSpy.mockRestore();
+
+      // Genuine external user edit to already-updated Set 1 afterward
+      await originalUpdateSetPrescription(exC.setIds[0], { targetLoad: 85 });
+      resetAssistantExecutionLedgerForTest();
+      const staleRetryC = await executeConfirmedBatch({
+        executionToken: tokenC,
+        items: [itemC],
+        isRetryOfPartialFailure: true,
+      });
+      expect(staleRetryC.status).toBe('stale');
+      const setsAfterStaleC = await workoutData.listSets(exC.exerciseId);
+      expect(setsAfterStaleC[0].target_load).toBe(85);
+      expect(setsAfterStaleC[1].target_load).toBe(65);
+      expect(setsAfterStaleC[2].target_load).toBe(70);
+
+      // D) Post-completion external edit refuses Safe Undo as skipped_modified
+      const exD = await createExerciseWithThreeSets('Barbell Row');
+      const itemD: ProposedActionItem = {
+        itemId: 'mod_sets_d',
+        kind: 'modify_workout_sets',
+        title: 'Update Barbell Row sets',
+        summary: 'Update 3 sets to 12 reps @ 80 kg',
+        payload: { exerciseId: exD.exerciseId, reps: 12, load: 80, restSeconds: 120 },
+      };
+      itemD.expectedStateHash = await computeTargetStateHash(itemD);
+      const okResD = await executeConfirmedBatch({
+        executionToken: createExecutionToken(),
+        items: [itemD],
+      });
+      expect(okResD.status).toBe('completed');
+      if (okResD.status !== 'completed') return;
+      await originalUpdateSetPrescription(exD.setIds[2], { targetLoad: 99 });
+      const refusedUndoD = await executeAssistantUndo(okResD.outcomes[0].undo!);
+      expect(refusedUndoD).toMatchObject({ ok: false, status: 'skipped_modified' });
+      expect((await workoutData.listSets(exD.exerciseId))[2].target_load).toBe(99);
+
+      // E) Failure on Set 1 (0 sub-writes committed) leaves hasCommittedSubWrite false and enforces stale validation
+      const exE = await createExerciseWithThreeSets('Lat Pulldown');
+      const itemE: ProposedActionItem = {
+        itemId: 'mod_sets_e',
+        kind: 'modify_workout_sets',
+        title: 'Update Lat Pulldown sets',
+        summary: 'Update 3 sets to 12 reps @ 80 kg',
+        payload: { exerciseId: exE.exerciseId, reps: 12, load: 80, restSeconds: 120 },
+      };
+      itemE.expectedStateHash = await computeTargetStateHash(itemE);
+      transientSpy = vi
+        .spyOn(workoutData, 'updateSetPrescription')
+        .mockRejectedValueOnce(new Error('Transient set 1 failure'));
+      const tokenE = createExecutionToken();
+      expect((await executeConfirmedBatch({ executionToken: tokenE, items: [itemE] })).status).toBe(
+        'failed',
+      );
+      transientSpy.mockRestore();
+
+      const ledgerE = await getDurableExecutionLedgerEntry(tokenE);
+      expect(ledgerE?.itemProgress.mod_sets_e).toMatchObject({
+        kind: 'modify_workout_sets',
+        updatedSetIds: [],
+        hasCommittedSubWrite: false,
+      });
+
+      await originalUpdateSetPrescription(exE.setIds[0], { targetLoad: 77 });
+      resetAssistantExecutionLedgerForTest();
+      const staleRetryE = await executeConfirmedBatch({
+        executionToken: tokenE,
+        items: [itemE],
+        isRetryOfPartialFailure: true,
+      });
+      expect(staleRetryE.status).toBe('stale');
+    } finally {
+      vi.restoreAllMocks();
+      await db.closeAsync();
+    }
+  });
 });

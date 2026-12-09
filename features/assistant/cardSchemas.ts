@@ -129,6 +129,21 @@ export type BatchConfirmationCard = {
   statusMessage?: string;
 };
 
+export type WorkoutSetSnapshot = {
+  id: string;
+  setNumber: number;
+  activeSeconds: number;
+  restSeconds: number;
+  targetRepsMin: number | null;
+  targetRepsMax: number | null;
+  targetLoad: number | null;
+  targetDurationSeconds: number | null;
+  targetDistance: number | null;
+  targetPace: number | null;
+  deletedAt: string | null;
+  updatedAt: string;
+};
+
 export type UndoDescriptor =
   | {
       kind: 'delete_todo';
@@ -171,6 +186,13 @@ export type UndoDescriptor =
       expectedFiber?: number;
       expectedMealType?: string;
       expectedConsumedOn?: string;
+    }
+  | {
+      kind: 'restore_workout_sets';
+      exerciseId: string;
+      beforeSets: WorkoutSetSnapshot[];
+      afterSets: WorkoutSetSnapshot[];
+      expectedExerciseUpdatedAt?: string;
     };
 
 export type SuccessUndoCard = {

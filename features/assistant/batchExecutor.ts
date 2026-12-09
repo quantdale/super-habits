@@ -27,7 +27,7 @@ import {
   updateTodo,
 } from '@/features/todos/todos.data';
 import type { TodoPriority } from '@/features/todos/types';
-import type { WorkoutModality } from '@/core/db/types';
+import type { RoutineExercise, RoutineExerciseSet, WorkoutModality } from '@/core/db/types';
 import {
   exerciseSupportsExternalLoad,
   findBuiltInExerciseByName,
@@ -39,7 +39,7 @@ import {
   addSet,
   listExercises,
   listRoutines,
-  listSets,
+  updateSet,
   updateSetPrescription,
 } from '@/features/workout/workout.data';
 import type { FocusStartResult } from '@/features/command/command.executor';
@@ -52,6 +52,7 @@ import {
   readHabitAndCompletion,
   readLinkedActionEntitySnapshot,
   readLinkedActionRulesSnapshot,
+  readRoutineExerciseSetRow,
   readRoutineExerciseSnapshot,
   readTodoRow,
   readWorkoutLogSnapshot,
@@ -62,6 +63,7 @@ import type {
   ProposedActionDetailedStatus,
   ProposedActionItem,
   UndoDescriptor,
+  WorkoutSetSnapshot,
 } from './cardSchemas';
 import type { AppSection } from '@/core/providers/navigationContext';
 
@@ -76,8 +78,8 @@ import type { AppSection } from '@/core/providers/navigationContext';
  *   `createdRefs`, `itemProgress`, `undoPayloads`, and `updatedAt` across reloads
  *   and interrupted `in_flight` runs without leaking into backups or storing secrets.
  * - Multi-step individual actions (`create_workout_routine`, `add_workout_exercises`,
- *   `log_habit_progress`) checkpoint per-sub-write `itemProgress` durably so retries
- *   never duplicate routines, exercises, sets, or habit increments.
+ *   `log_habit_progress`, `modify_workout_sets`) checkpoint per-sub-write
+ *   `itemProgress` durably so retries never duplicate or re-corrupt mutations.
  * - Revalidates target record state + child records (`expectedStateHash`) at
  *   confirmation time and rejects stale confirmations cleanly without mutating.
  * - Safe Undo verifies post-mutation snapshots before reverting and refuses to
@@ -161,6 +163,14 @@ export type ItemStepProgress =
       habitId: string;
       dateKey: string;
       appliedDelta: number;
+    }
+  | {
+      kind: 'modify_workout_sets';
+      exerciseId: string;
+      beforeSets: WorkoutSetSnapshot[];
+      updatedSetIds: string[];
+      updatedSetUpdatedAt?: Record<string, string>;
+      hasCommittedSubWrite: boolean;
     };
 
 export type DurableExecutionLedgerEntry = {
@@ -400,6 +410,8 @@ function hasCommittedSubWrite(progress: ItemStepProgress | undefined): boolean {
       return progress.exercises.length > 0;
     case 'log_habit_progress':
       return progress.appliedDelta > 0;
+    case 'modify_workout_sets':
+      return progress.hasCommittedSubWrite || progress.updatedSetIds.length > 0;
     default:
       return false;
   }
@@ -414,6 +426,8 @@ function getUndoLockKey(undo: UndoDescriptor): string {
       return `${undo.kind}:${undo.habitId}:${undo.dateKey}`;
     case 'delete_calorie_entry':
       return `${undo.kind}:${undo.entryId}`;
+    case 'restore_workout_sets':
+      return `${undo.kind}:${undo.exerciseId}`;
   }
 }
 
@@ -567,34 +581,7 @@ export async function computeTargetStateHash(item: ProposedActionItem): Promise<
       if (!exerciseId) return 'exercise:none';
       const snap = await readRoutineExerciseSnapshot(exerciseId);
       if (!snap) return `exercise:${exerciseId}:missing`;
-      const { exercise, sets } = snap;
-      return `exercise:${sha256Hex(
-        JSON.stringify({
-          exercise: {
-            id: exercise.id,
-            routine_id: exercise.routine_id,
-            name: exercise.name,
-            sort_order: exercise.sort_order,
-            notes: exercise.notes ?? null,
-            deleted_at: exercise.deleted_at ?? null,
-            updated_at: exercise.updated_at,
-          },
-          sets: sets.map((s) => ({
-            id: s.id,
-            set_number: s.set_number,
-            active_seconds: s.active_seconds,
-            rest_seconds: s.rest_seconds,
-            target_reps_min: s.target_reps_min ?? null,
-            target_reps_max: s.target_reps_max ?? null,
-            target_load: s.target_load ?? null,
-            target_duration_seconds: s.target_duration_seconds ?? null,
-            target_distance: s.target_distance ?? null,
-            target_pace: s.target_pace ?? null,
-            deleted_at: s.deleted_at ?? null,
-            updated_at: s.updated_at,
-          })),
-        }),
-      )}`;
+      return computeExerciseSnapshotHash(snap.exercise, snap.sets);
     }
     case 'create_linked_action': {
       const sourceFeature = asStr(payload.sourceFeature).trim();
@@ -640,6 +627,181 @@ export async function computeTargetStateHash(item: ProposedActionItem): Promise<
 
 function asStr(value: unknown, fallback = ''): string {
   return typeof value === 'string' ? value : fallback;
+}
+
+function toWorkoutSetSnapshot(s: RoutineExerciseSet): WorkoutSetSnapshot {
+  return {
+    id: s.id,
+    setNumber: s.set_number,
+    activeSeconds: s.active_seconds,
+    restSeconds: s.rest_seconds,
+    targetRepsMin: s.target_reps_min ?? null,
+    targetRepsMax: s.target_reps_max ?? null,
+    targetLoad: s.target_load ?? null,
+    targetDurationSeconds: s.target_duration_seconds ?? null,
+    targetDistance: s.target_distance ?? null,
+    targetPace: s.target_pace ?? null,
+    deletedAt: s.deleted_at ?? null,
+    updatedAt: s.updated_at,
+  };
+}
+
+function computeExerciseSnapshotHash(
+  exercise: RoutineExercise,
+  sets: RoutineExerciseSet[],
+): string {
+  return `exercise:${sha256Hex(
+    JSON.stringify({
+      exercise: {
+        id: exercise.id,
+        routine_id: exercise.routine_id,
+        name: exercise.name,
+        sort_order: exercise.sort_order,
+        notes: exercise.notes ?? null,
+        deleted_at: exercise.deleted_at ?? null,
+        updated_at: exercise.updated_at,
+      },
+      sets: sets.map((s) => ({
+        id: s.id,
+        set_number: s.set_number,
+        active_seconds: s.active_seconds,
+        rest_seconds: s.rest_seconds,
+        target_reps_min: s.target_reps_min ?? null,
+        target_reps_max: s.target_reps_max ?? null,
+        target_load: s.target_load ?? null,
+        target_duration_seconds: s.target_duration_seconds ?? null,
+        target_distance: s.target_distance ?? null,
+        target_pace: s.target_pace ?? null,
+        deleted_at: s.deleted_at ?? null,
+        updated_at: s.updated_at,
+      })),
+    }),
+  )}`;
+}
+
+function resolveModifyWorkoutSetTargets(payload: Record<string, unknown>): {
+  targetReps?: number;
+  targetLoad?: number;
+  restSeconds?: number;
+} {
+  const targetReps =
+    typeof payload.reps === 'number' && Number.isFinite(payload.reps) && payload.reps >= 1
+      ? Math.round(payload.reps)
+      : undefined;
+  const targetLoad =
+    typeof payload.load === 'number' && Number.isFinite(payload.load) && payload.load >= 0
+      ? payload.load
+      : undefined;
+  const restSeconds =
+    typeof payload.restSeconds === 'number' &&
+    Number.isFinite(payload.restSeconds) &&
+    payload.restSeconds >= 0
+      ? Math.round(payload.restSeconds)
+      : undefined;
+  return { targetReps, targetLoad, restSeconds };
+}
+
+function setMatchesSnapshot(current: RoutineExerciseSet, expected: WorkoutSetSnapshot): boolean {
+  return (
+    current.updated_at === expected.updatedAt &&
+    current.set_number === expected.setNumber &&
+    current.active_seconds === expected.activeSeconds &&
+    current.rest_seconds === expected.restSeconds &&
+    (current.target_reps_min ?? null) === expected.targetRepsMin &&
+    (current.target_reps_max ?? null) === expected.targetRepsMax &&
+    (current.target_load ?? null) === expected.targetLoad &&
+    (current.target_duration_seconds ?? null) === expected.targetDurationSeconds &&
+    (current.target_distance ?? null) === expected.targetDistance &&
+    (current.target_pace ?? null) === expected.targetPace &&
+    (current.deleted_at ?? null) === expected.deletedAt
+  );
+}
+
+/**
+ * Revalidates a partially-completed `modify_workout_sets` retry against
+ * `expectedStateHash`: sets in `progress.updatedSetIds` whose live prescriptions
+ * still match our earlier attempt are restored to `progress.beforeSets` in the
+ * reconstructed snapshot, while any external edit to an already-updated set, an
+ * untouched set, set count, or the parent exercise still triggers `stale`.
+ */
+async function revalidatePartialModifyWorkoutSets(
+  item: ProposedActionItem,
+  progress: Extract<ItemStepProgress, { kind: 'modify_workout_sets' }>,
+  createdRefs: Map<string, string>,
+): Promise<boolean> {
+  if (!item.expectedStateHash) return true;
+  const rawExerciseId = asStr(item.payload.exerciseId).trim();
+  const exerciseId = createdRefs.get(rawExerciseId) ?? rawExerciseId;
+  if (!exerciseId || exerciseId !== progress.exerciseId) return false;
+
+  const snap = await readRoutineExerciseSnapshot(exerciseId);
+  if (!snap || snap.exercise.deleted_at !== null) return false;
+  if (snap.sets.length !== progress.beforeSets.length) return false;
+
+  const beforeById = new Map(progress.beforeSets.map((s) => [s.id, s]));
+  const updatedSetIdSet = new Set(progress.updatedSetIds);
+  const liveById = new Map(snap.sets.map((s) => [s.id, s]));
+  for (const updatedId of updatedSetIdSet) {
+    if (!liveById.has(updatedId) || !beforeById.has(updatedId)) {
+      return false;
+    }
+  }
+
+  const { targetReps, targetLoad, restSeconds } = resolveModifyWorkoutSetTargets(item.payload);
+  const reconstructedSets: RoutineExerciseSet[] = [];
+
+  for (const liveSet of snap.sets) {
+    if (!updatedSetIdSet.has(liveSet.id)) {
+      reconstructedSets.push(liveSet);
+      continue;
+    }
+    const beforeSet = beforeById.get(liveSet.id);
+    if (!beforeSet) return false;
+
+    const recordedUpdatedAt = progress.updatedSetUpdatedAt?.[liveSet.id];
+    if (recordedUpdatedAt !== undefined && liveSet.updated_at !== recordedUpdatedAt) {
+      return false;
+    }
+
+    const expectedRepsMin = targetReps !== undefined ? targetReps : beforeSet.targetRepsMin;
+    const expectedRepsMax = targetReps !== undefined ? targetReps : beforeSet.targetRepsMax;
+    const expectedLoad = targetLoad !== undefined ? targetLoad : beforeSet.targetLoad;
+    const expectedRest = restSeconds !== undefined ? restSeconds : beforeSet.restSeconds;
+
+    if (
+      (liveSet.target_reps_min ?? null) !== expectedRepsMin ||
+      (liveSet.target_reps_max ?? null) !== expectedRepsMax ||
+      (liveSet.target_load ?? null) !== expectedLoad ||
+      liveSet.rest_seconds !== expectedRest ||
+      liveSet.set_number !== beforeSet.setNumber ||
+      liveSet.active_seconds !== beforeSet.activeSeconds ||
+      (liveSet.target_duration_seconds ?? null) !== beforeSet.targetDurationSeconds ||
+      (liveSet.target_distance ?? null) !== beforeSet.targetDistance ||
+      (liveSet.target_pace ?? null) !== beforeSet.targetPace ||
+      (liveSet.deleted_at ?? null) !== beforeSet.deletedAt
+    ) {
+      return false;
+    }
+
+    reconstructedSets.push({
+      id: beforeSet.id,
+      exercise_id: snap.exercise.id,
+      set_number: beforeSet.setNumber,
+      active_seconds: beforeSet.activeSeconds,
+      rest_seconds: beforeSet.restSeconds,
+      target_reps_min: beforeSet.targetRepsMin,
+      target_reps_max: beforeSet.targetRepsMax,
+      target_load: beforeSet.targetLoad,
+      target_duration_seconds: beforeSet.targetDurationSeconds,
+      target_distance: beforeSet.targetDistance,
+      target_pace: beforeSet.targetPace,
+      created_at: liveSet.created_at,
+      updated_at: beforeSet.updatedAt,
+      deleted_at: beforeSet.deletedAt,
+    });
+  }
+
+  return computeExerciseSnapshotHash(snap.exercise, reconstructedSets) === item.expectedStateHash;
 }
 
 type NormalizedAssistantSetInput = {
@@ -1288,33 +1450,98 @@ async function executeSingleItem(
         };
       }
       case 'modify_workout_sets': {
-        const exerciseId = asStr(p.exerciseId).trim();
+        const rawExerciseId = asStr(p.exerciseId).trim();
+        const exerciseId = createdRefs.get(rawExerciseId) ?? rawExerciseId;
         if (!exerciseId) throw new Error('Exercise ID is required.');
-        const sets = await listSets(exerciseId);
-        if (sets.length === 0) throw new Error('No sets found for this exercise.');
-        const targetReps =
-          typeof p.reps === 'number' && p.reps >= 1 ? Math.round(p.reps) : undefined;
-        const targetLoad = typeof p.load === 'number' && p.load >= 0 ? p.load : undefined;
-        const restSeconds =
-          typeof p.restSeconds === 'number' && p.restSeconds >= 0
-            ? Math.round(p.restSeconds)
-            : undefined;
-        for (const setRow of sets) {
-          await updateSetPrescription(setRow.id, {
-            ...(targetReps !== undefined
-              ? { targetRepsMin: targetReps, targetRepsMax: targetReps }
-              : {}),
-            ...(targetLoad !== undefined ? { targetLoad } : {}),
-            ...(restSeconds !== undefined ? { restSeconds } : {}),
-          });
+        const initialSnap = await readRoutineExerciseSnapshot(exerciseId);
+        if (!initialSnap || initialSnap.exercise.deleted_at) {
+          throw new Error('Exercise no longer exists.');
         }
+        if (initialSnap.sets.length === 0) {
+          throw new Error('No sets found for this exercise.');
+        }
+        const { targetReps, targetLoad, restSeconds } = resolveModifyWorkoutSetTargets(p);
+
+        const existingProg = ledgerEntry.itemProgress[item.itemId];
+        const hasPriorProgress =
+          existingProg &&
+          existingProg.kind === 'modify_workout_sets' &&
+          existingProg.exerciseId === exerciseId &&
+          existingProg.updatedSetIds.length > 0 &&
+          existingProg.beforeSets.length > 0;
+        const progress: Extract<ItemStepProgress, { kind: 'modify_workout_sets' }> =
+          hasPriorProgress
+            ? {
+                kind: 'modify_workout_sets',
+                exerciseId: existingProg.exerciseId,
+                beforeSets: existingProg.beforeSets,
+                updatedSetIds: [...existingProg.updatedSetIds],
+                updatedSetUpdatedAt: existingProg.updatedSetUpdatedAt
+                  ? { ...existingProg.updatedSetUpdatedAt }
+                  : {},
+                hasCommittedSubWrite: true,
+              }
+            : {
+                kind: 'modify_workout_sets',
+                exerciseId,
+                beforeSets: initialSnap.sets.map(toWorkoutSetSnapshot),
+                updatedSetIds: [],
+                updatedSetUpdatedAt: {},
+                hasCommittedSubWrite: false,
+              };
+
+        const recordProgress = async (): Promise<void> => {
+          ledgerEntry.itemProgress[item.itemId] = progress;
+          await checkpoint();
+        };
+
+        const updatedSetIdSet = new Set(progress.updatedSetIds);
+        const setUpdates = {
+          ...(targetReps !== undefined
+            ? { targetRepsMin: targetReps, targetRepsMax: targetReps }
+            : {}),
+          ...(targetLoad !== undefined ? { targetLoad } : {}),
+          ...(restSeconds !== undefined ? { restSeconds } : {}),
+        };
+
+        for (const setRow of initialSnap.sets) {
+          if (updatedSetIdSet.has(setRow.id)) {
+            continue;
+          }
+          await recordProgress();
+          await updateSetPrescription(setRow.id, setUpdates);
+          const refreshedSet = await readRoutineExerciseSetRow(setRow.id);
+          progress.updatedSetIds.push(setRow.id);
+          updatedSetIdSet.add(setRow.id);
+          progress.hasCommittedSubWrite = true;
+          if (refreshedSet) {
+            progress.updatedSetUpdatedAt = {
+              ...(progress.updatedSetUpdatedAt ?? {}),
+              [setRow.id]: refreshedSet.updated_at,
+            };
+          }
+          await recordProgress();
+        }
+
+        const afterSnap = await readRoutineExerciseSnapshot(exerciseId);
         emitSectionRefresh(['workout']);
         return {
           itemId: item.itemId,
           status: 'succeeded',
           detailedStatus: 'succeeded',
-          summary: `Updated ${sets.length} set${sets.length === 1 ? '' : 's'}.`,
+          summary: `Updated ${initialSnap.sets.length} set${initialSnap.sets.length === 1 ? '' : 's'}.`,
           section: 'workout',
+          ...(afterSnap
+            ? {
+                undo: {
+                  kind: 'restore_workout_sets',
+                  exerciseId,
+                  beforeSets: progress.beforeSets,
+                  afterSets: afterSnap.sets.map(toWorkoutSetSnapshot),
+                  expectedExerciseUpdatedAt: afterSnap.exercise.updated_at,
+                },
+              }
+            : {}),
         };
       }
       case 'start_focus_session': {
@@ -1618,28 +1845,32 @@ export async function executeConfirmedBatch(input: {
     // Revalidate target state hashes before mutating (reject stale confirmations).
     for (const item of input.items) {
       if (completedSet.has(item.itemId)) continue;
-      // Only skip stale revalidation when the item has already committed at least
-      // one durable sub-write (routine created, exercises added, or delta > 0).
-      if (hasCommittedSubWrite(itemProgress[item.itemId])) continue;
-      if (item.expectedStateHash) {
-        const currentHash = await computeTargetStateHash(item);
-        if (currentHash !== item.expectedStateHash) {
-          return {
-            status: 'stale',
-            outcomes: input.items.map((it) => ({
-              itemId: it.itemId,
-              status: 'skipped',
-              detailedStatus: completedSet.has(it.itemId)
-                ? 'resumed_already_done'
-                : 'skipped_stale',
-              summary:
-                it.itemId === item.itemId
-                  ? `Stale target state: ${it.title}`
-                  : `Skipped due to stale target: ${it.title}`,
-            })),
-            summary: `"${item.title}" changed since this preview was created. Ask the assistant to refresh the preview before confirming.`,
-          };
+      const progress = itemProgress[item.itemId];
+      let isStale = false;
+      if (progress?.kind === 'modify_workout_sets' && progress.updatedSetIds.length > 0) {
+        if (item.expectedStateHash) {
+          isStale = !(await revalidatePartialModifyWorkoutSets(item, progress, createdRefs));
         }
+      } else if (!hasCommittedSubWrite(progress) && item.expectedStateHash) {
+        // Only skip stale revalidation when the item has already committed at least
+        // one durable sub-write (routine created, exercises added, or delta > 0).
+        const currentHash = await computeTargetStateHash(item);
+        isStale = currentHash !== item.expectedStateHash;
+      }
+      if (isStale) {
+        return {
+          status: 'stale',
+          outcomes: input.items.map((it) => ({
+            itemId: it.itemId,
+            status: 'skipped',
+            detailedStatus: completedSet.has(it.itemId) ? 'resumed_already_done' : 'skipped_stale',
+            summary:
+              it.itemId === item.itemId
+                ? `Stale target state: ${it.title}`
+                : `Skipped due to stale target: ${it.title}`,
+          })),
+          summary: `"${item.title}" changed since this preview was created. Ask the assistant to refresh the preview before confirming.`,
+        };
       }
     }
 
@@ -1856,6 +2087,66 @@ export async function executeAssistantUndo(undo: UndoDescriptor): Promise<Assist
         await deleteCalorieEntry(undo.entryId);
         emitSectionRefresh(['calories']);
         return { ok: true, status: 'undone', message: 'Removed logged nutrition entry.' };
+      }
+      case 'restore_workout_sets': {
+        const snap = await readRoutineExerciseSnapshot(undo.exerciseId);
+        if (!snap || snap.exercise.deleted_at) {
+          return { ok: false, status: 'not_found', message: 'Exercise no longer exists.' };
+        }
+        if (
+          undo.expectedExerciseUpdatedAt !== undefined &&
+          snap.exercise.updated_at !== undo.expectedExerciseUpdatedAt
+        ) {
+          return {
+            ok: false,
+            status: 'skipped_modified',
+            message: 'Skipped undo: this exercise was edited after the assistant updated its sets.',
+          };
+        }
+        if (snap.sets.length !== undo.afterSets.length) {
+          return {
+            ok: false,
+            status: 'skipped_modified',
+            message: 'Skipped undo: exercise sets were modified after the assistant updated them.',
+          };
+        }
+        const currentById = new Map(snap.sets.map((s) => [s.id, s]));
+        const modified = undo.afterSets.some((expected) => {
+          const current = currentById.get(expected.id);
+          if (!current) return true;
+          return !setMatchesSnapshot(current, expected);
+        });
+        if (modified) {
+          return {
+            ok: false,
+            status: 'skipped_modified',
+            message: 'Skipped undo: exercise sets were edited after the assistant updated them.',
+          };
+        }
+        for (const before of undo.beforeSets) {
+          if (!currentById.has(before.id)) {
+            return {
+              ok: false,
+              status: 'skipped_modified',
+              message:
+                'Skipped undo: exercise sets were modified after the assistant updated them.',
+            };
+          }
+        }
+        for (const before of undo.beforeSets) {
+          await updateSet(before.id, {
+            activeSeconds: before.activeSeconds,
+            restSeconds: before.restSeconds,
+            targetRepsMin: before.targetRepsMin,
+            targetRepsMax: before.targetRepsMax,
+            targetLoad: before.targetLoad,
+            targetDurationSeconds: before.targetDurationSeconds,
+            targetDistance: before.targetDistance,
+            targetPace: before.targetPace,
+          });
+        }
+        emitSectionRefresh(['workout']);
+        return { ok: true, status: 'undone', message: 'Reverted exercise set prescriptions.' };
       }
       default:
         return { ok: false, status: 'failed', message: 'Undo is not available for this action.' };

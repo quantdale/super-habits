@@ -179,6 +179,15 @@ export async function readRoutineExerciseSnapshot(
   return { exercise, sets };
 }
 
+export async function readRoutineExerciseSetRow(setId: string): Promise<RoutineExerciseSet | null> {
+  const db = await getDatabase();
+  const row = await db.getFirstAsync<RoutineExerciseSet>(
+    'SELECT * FROM routine_exercise_sets WHERE id = ?',
+    [setId],
+  );
+  return row ?? null;
+}
+
 export async function readLinkedActionRulesSnapshot(input: {
   sourceFeature: string;
   sourceEntityType: string;
