@@ -2964,4 +2964,40 @@ describe('M4 Phase 4A AI Assistant execution-safety invariants (real SQLite)', (
       await db.closeAsync();
     }
   });
+
+  it('28. creates quantitative habits with unit in the 10th addHabit argument instead of goalId', async () => {
+    const db = await freshDatabase();
+    try {
+      const { createExecutionToken, executeConfirmedBatch, resetAssistantExecutionLedgerForTest } =
+        await import('@/features/assistant/batchExecutor');
+      const { listHabits } = await import('@/features/habits/habits.data');
+      resetAssistantExecutionLedgerForTest();
+
+      const res = await executeConfirmedBatch({
+        executionToken: createExecutionToken(),
+        items: [
+          {
+            itemId: 'create_habit_unit_1',
+            kind: 'create_habit',
+            title: 'Create Read 30 pages',
+            summary: 'Read 30 pages daily',
+            payload: {
+              name: 'Read',
+              targetPerDay: 30,
+              category: 'evening',
+              unit: 'pages',
+            },
+          },
+        ],
+      });
+      expect(res.status).toBe('completed');
+      const created = (await listHabits()).find((h) => h.name === 'Read');
+      expect(created).toBeDefined();
+      expect(created?.target_per_day).toBe(30);
+      expect(created?.unit).toBe('pages');
+      expect(created?.goal_id).toBeNull();
+    } finally {
+      await db.closeAsync();
+    }
+  });
 });

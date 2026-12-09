@@ -1252,8 +1252,9 @@ async function executeSingleItem(
           typeof p.icon === 'string' ? (p.icon as HabitIcon) : DEFAULT_HABIT_ICON,
           typeof p.color === 'string' ? p.color : DEFAULT_HABIT_COLOR,
           weekdays,
-          undefined,
-          undefined,
+          null,
+          null,
+          null,
           unit,
         );
         if (typeof p.refKey === 'string' && p.refKey.trim()) {
