@@ -39,9 +39,11 @@ import { OverviewScreen } from '@/features/overview/OverviewScreen';
 import { TodosScreen } from '@/features/todos/TodosScreen';
 import { HabitsScreen } from '@/features/habits/HabitsScreen';
 import { PomodoroScreen } from '@/features/pomodoro/PomodoroScreen';
+import { usePomodoroCommandBridge } from '@/features/pomodoro/pomodoroCommandBridgeContext';
 import { WorkoutScreen } from '@/features/workout/WorkoutScreen';
 import { CaloriesScreen } from '@/features/calories/CaloriesScreen';
 import { SettingsScreen } from '@/features/settings/SettingsScreen';
+import { GlobalAssistantHost } from '@/features/assistant/GlobalAssistantHost';
 import { QuickCaptureOverlay } from '@/features/quick-capture/QuickCaptureOverlay';
 import { AchievementsScreen } from '@/features/gamification/AchievementsScreen';
 import { ShellRewardChips } from '@/features/gamification/ShellRewardChips';
@@ -443,6 +445,19 @@ export default function Index() {
     openSettings,
   } = useAppNavigation();
   const { width: screenWidth } = useWindowDimensions();
+  const [isAssistantOpen, setIsAssistantOpen] = useState(false);
+  const { requestFocusSession } = usePomodoroCommandBridge();
+  const assistantExecutionContext = useMemo(
+    () => ({
+      startFocusSession: async (durationMinutes: number) => {
+        if (activeSection !== 'pomodoro') {
+          setActiveSection('pomodoro');
+        }
+        return requestFocusSession(durationMinutes);
+      },
+    }),
+    [activeSection, requestFocusSession, setActiveSection],
+  );
   const { top: safeAreaTop, bottom: safeAreaBottom } = useSafeAreaInsets();
   const useSideRail = screenWidth >= layout.railBreakpoint;
   // Content must end above the floating phone bar (§7 Shell). Without this
@@ -737,7 +752,11 @@ export default function Index() {
             leave an undismissable card — the fallback offers Close (and the Modal
             keeps its own title-bar close). */}
         <SectionErrorBoundary label="Settings" onDismiss={closeSettings}>
-          <SettingsScreen visible={isSettingsOpen} onRequestClose={closeSettings} />
+          <SettingsScreen
+            visible={isSettingsOpen}
+            onRequestClose={closeSettings}
+            onOpenAssistant={() => setIsAssistantOpen(true)}
+          />
         </SectionErrorBoundary>
       </Modal>
 
@@ -764,6 +783,15 @@ export default function Index() {
           <AchievementsScreen />
         </SectionErrorBoundary>
       </Modal>
+
+      <GlobalAssistantHost
+        visible={isAssistantOpen}
+        onOpen={() => setIsAssistantOpen(true)}
+        onClose={() => setIsAssistantOpen(false)}
+        onOpenSettings={openSettings}
+        executionContext={assistantExecutionContext}
+        bottomOffset={useSideRail ? 24 : phoneBarReserve + 12}
+      />
     </View>
   );
 }

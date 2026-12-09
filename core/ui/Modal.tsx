@@ -38,6 +38,8 @@ export type ModalProps = {
   modalLayout?: ModalLayout;
   /** Optional action area that stays visible while a scrollable body moves. */
   footer?: ReactNode;
+  /** Optional panel max width in logical pixels (defaults to `layout.modalMaxWidth + 60`). */
+  maxWidth?: number;
 };
 
 // Android's native RNModal window does not always propagate the provider's
@@ -71,6 +73,7 @@ export function Modal({
   scroll = false,
   modalLayout = 'dialog',
   footer,
+  maxWidth = layout.modalMaxWidth + 60,
 }: ModalProps) {
   const { tokens, resolvedTheme } = useAppTheme();
   const reducedMotion = useReducedMotion();
@@ -159,6 +162,7 @@ export function Modal({
             style={[
               styles.panel,
               {
+                maxWidth,
                 backgroundColor: tokens.surface,
                 borderColor: tokens.border,
                 paddingBottom: isBottomSheet ? Math.max(modalBottomInset, spacing.lg) : 0,

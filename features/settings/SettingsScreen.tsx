@@ -30,6 +30,7 @@ import { SettingsDeveloperSection } from '@/features/settings/SettingsDeveloperS
 import { SettingsPomodoroSection } from '@/features/settings/SettingsPomodoroSection';
 import { SettingsNotificationsSection } from '@/features/settings/SettingsNotificationsSection';
 import { SettingsWorkoutSection } from '@/features/settings/SettingsWorkoutSection';
+import { SettingsAssistantSection } from '@/features/assistant/SettingsAssistantSection';
 import {
   buildCalorieGoalForm,
   buildPomodoroForm,
@@ -42,6 +43,7 @@ import {
 type SettingsScreenProps = {
   visible: boolean;
   onRequestClose: () => void;
+  onOpenAssistant?: () => void;
 };
 
 /**
@@ -52,7 +54,7 @@ type SettingsScreenProps = {
  *   4. Module Defaults (Notifications, Focus timer, Workout defaults, Nutrition defaults)
  *   5. About & Diagnostics (+ dev-only diagnostics when `__DEV__` is true)
  */
-export function SettingsScreen({ visible, onRequestClose }: SettingsScreenProps) {
+export function SettingsScreen({ visible, onRequestClose, onOpenAssistant }: SettingsScreenProps) {
   const { mode, resolvedTheme, themeId, setMode, setTheme, tokens } = useAppTheme();
   const {
     authBootstrapReady,
@@ -402,7 +404,21 @@ export function SettingsScreen({ visible, onRequestClose }: SettingsScreenProps)
         onRevert={handleCalorieRevert}
       />
 
-      {/* 5. About & Diagnostics */}
+      {/* 5. Optional BYOM Assistant */}
+      <SectionErrorBoundary label="Assistant">
+        <SettingsAssistantSection
+          onOpenAssistant={
+            onOpenAssistant
+              ? () => {
+                  onRequestClose();
+                  onOpenAssistant();
+                }
+              : undefined
+          }
+        />
+      </SectionErrorBoundary>
+
+      {/* 6. About & Diagnostics */}
       <SettingsAboutSection />
       {__DEV__ ? <SettingsDeveloperSection /> : null}
     </Screen>

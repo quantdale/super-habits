@@ -36,8 +36,54 @@ import { canonicalizeRow, checksumRows, sha256Hex } from '@/lib/checksum';
 import {
   PORTABLE_BACKUP_FORMAT,
   PORTABLE_BACKUP_FORMAT_VERSION,
+  type PortableAiConversationsBundle,
   type PortableBackupFile,
 } from '@/core/portable/portable.types';
+
+const AI_CONVERSATION_COLUMNS = ['id', 'title', 'created_at', 'updated_at'] as const;
+const AI_MESSAGE_COLUMNS = [
+  'id',
+  'conversation_id',
+  'role',
+  'content',
+  'cards_json',
+  'created_at',
+] as const;
+
+const CREDENTIAL_LEAK_PATTERNS: readonly RegExp[] = [
+  /assistant\.profiles\.v1/i,
+  /superhabits\.ai\.(sessionKey|browserKey)\./i,
+  /Authorization\s*:\s*Bearer\s+\S+/i,
+  /\bsk-[A-Za-z0-9_-]{20,}\b/,
+];
+
+/**
+ * Fails closed if any serialized backup content appears to contain an active
+ * AI credential or provider secret.
+ */
+export function assertNoAiCredentialsInSerializedPayload(
+  serializedJson: string,
+  knownSecrets: readonly string[] = [],
+): { ok: true } | { ok: false; reason: string } {
+  for (const secret of knownSecrets) {
+    const trimmed = secret.trim();
+    if (trimmed.length >= 8 && serializedJson.includes(trimmed)) {
+      return {
+        ok: false,
+        reason: 'Backup export blocked because an API key was detected in the payload.',
+      };
+    }
+  }
+  for (const pattern of CREDENTIAL_LEAK_PATTERNS) {
+    if (pattern.test(serializedJson)) {
+      return {
+        ok: false,
+        reason: 'Backup export blocked because credential metadata was detected in the payload.',
+      };
+    }
+  }
+  return { ok: true };
+}
 
 /**
  * Portable backup envelope — canonicalization + validation (pure).
@@ -129,6 +175,16 @@ export function canonicalPortablePayloadText(
   }
   lines.push('settings:');
   lines.push(canonicalSettingsPayloadText(file.settings, { settingsVersion }));
+  if (file.aiConversations !== undefined) {
+    lines.push('aiConversations:');
+    for (const row of sortedRows(file.aiConversations.conversations)) {
+      lines.push(canonicalizeRow(row, AI_CONVERSATION_COLUMNS));
+    }
+    lines.push('aiMessages:');
+    for (const row of sortedRows(file.aiConversations.messages)) {
+      lines.push(canonicalizeRow(row, AI_MESSAGE_COLUMNS));
+    }
+  }
   return lines.join('\n');
 }
 
@@ -155,6 +211,7 @@ export function buildPortableBackupFile(input: {
   ownerFingerprint: string | null;
   rowsByEntity: Partial<Record<BackupSnapshotEntity, Record<string, unknown>[]>>;
   settings: unknown;
+  aiConversations?: PortableAiConversationsBundle;
 }): PortableBackupFile {
   const entities: PortableBackupFile['entities'] = {};
   const entityIntegrity: PortableBackupFile['integrity']['entities'] = {};
@@ -178,6 +235,14 @@ export function buildPortableBackupFile(input: {
     },
     entities,
     settings: normalizedSettings,
+    ...(input.aiConversations !== undefined
+      ? {
+          aiConversations: {
+            conversations: sortedRows(input.aiConversations.conversations),
+            messages: sortedRows(input.aiConversations.messages),
+          },
+        }
+      : {}),
     integrity: {
       entities: entityIntegrity,
       settings: { version: BACKUP_SETTINGS_VERSION, checksum: settingsChecksum },
@@ -451,6 +516,76 @@ export function validatePortableBackupFile(input: unknown): PortableValidationRe
     }
   }
 
+  // Optional AI conversation history (Decision 3).
+  let validatedAiConversations: PortableAiConversationsBundle | undefined;
+  if (input.aiConversations !== undefined) {
+    if (!isRecord(input.aiConversations)) {
+      errors.push('The file\u2019s AI conversation section is malformed.');
+    } else if (
+      !Array.isArray(input.aiConversations.conversations) ||
+      !Array.isArray(input.aiConversations.messages)
+    ) {
+      errors.push('The file\u2019s AI conversation rows must be arrays.');
+    } else {
+      const convIds = new Set<string>();
+      const cleanConvs: Record<string, unknown>[] = [];
+      const cleanMsgs: Record<string, unknown>[] = [];
+      for (const row of input.aiConversations.conversations) {
+        if (
+          !isRecord(row) ||
+          typeof row.id !== 'string' ||
+          typeof row.title !== 'string' ||
+          typeof row.created_at !== 'string' ||
+          typeof row.updated_at !== 'string'
+        ) {
+          errors.push('An AI conversation row is malformed.');
+          break;
+        }
+        convIds.add(row.id);
+        cleanConvs.push({
+          id: row.id,
+          title: row.title,
+          created_at: row.created_at,
+          updated_at: row.updated_at,
+        });
+      }
+      for (const row of input.aiConversations.messages) {
+        if (
+          !isRecord(row) ||
+          typeof row.id !== 'string' ||
+          typeof row.conversation_id !== 'string' ||
+          (row.role !== 'user' && row.role !== 'assistant' && row.role !== 'system') ||
+          typeof row.content !== 'string' ||
+          (row.cards_json !== null &&
+            row.cards_json !== undefined &&
+            typeof row.cards_json !== 'string') ||
+          typeof row.created_at !== 'string'
+        ) {
+          errors.push('An AI message row is malformed.');
+          break;
+        }
+        if (!convIds.has(row.conversation_id)) {
+          errors.push(
+            `Broken relationship: AI message ${row.id} references missing conversation ${row.conversation_id}.`,
+          );
+          break;
+        }
+        cleanMsgs.push({
+          id: row.id,
+          conversation_id: row.conversation_id,
+          role: row.role,
+          content: row.content,
+          cards_json: row.cards_json ?? null,
+          created_at: row.created_at,
+        });
+      }
+      validatedAiConversations = {
+        conversations: sortedRows(cleanConvs),
+        messages: sortedRows(cleanMsgs),
+      };
+    }
+  }
+
   // Envelope payload checksum (covers identity fields + every canonical row).
   if (typeof integrity.payloadChecksum === 'string') {
     // SAFETY: the envelope/source fields, scope, rows and settings were checked
@@ -465,6 +600,9 @@ export function validatePortableBackupFile(input: unknown): PortableValidationRe
       source: input.source,
       entities: rowsByEntity,
       settings: normalizeRecoverableSettings(input.settings),
+      ...(validatedAiConversations !== undefined
+        ? { aiConversations: validatedAiConversations }
+        : {}),
     } as unknown as PortableBackupFile;
     const actualPayloadChecksum = computePortablePayloadChecksum(candidate, {
       entities: scopeEntities,
@@ -505,6 +643,9 @@ export function validatePortableBackupFile(input: unknown): PortableValidationRe
         input.settings,
         historicalVersion ?? BACKUP_SETTINGS_VERSION,
       ),
+      ...(validatedAiConversations !== undefined
+        ? { aiConversations: validatedAiConversations }
+        : {}),
     } as unknown as PortableBackupFile,
   };
 }

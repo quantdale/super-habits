@@ -15,7 +15,7 @@ let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
  * would re-enter that block on the next launch, including the destructive
  * block-6 ordering backfill). Bump this with every appended migration block.
  */
-const EXPECTED_SCHEMA_VERSION = 28;
+const EXPECTED_SCHEMA_VERSION = 29;
 
 const bootstrapStatements = [
   ...(Platform.OS === 'web' ? [] : ['PRAGMA journal_mode = WAL;']),
@@ -1106,6 +1106,32 @@ async function runMigrations(db: SQLite.SQLiteDatabase): Promise<void> {
             ON linked_action_events (occurred_at DESC);
         `);
       }
+    });
+  }
+
+  // Migration 29 (M4 optional BYOM AI assistant): local-only conversation
+  // history tables. Excluded from cloud sync; optionally included in portable
+  // exports when the user explicitly opts in (credentials are never stored here).
+  if (version < 29) {
+    await applyMigration(db, 29, async () => {
+      await db.execAsync(`
+        CREATE TABLE IF NOT EXISTS ai_conversations (
+          id TEXT PRIMARY KEY NOT NULL,
+          title TEXT NOT NULL,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS ai_messages (
+          id TEXT PRIMARY KEY NOT NULL,
+          conversation_id TEXT NOT NULL,
+          role TEXT NOT NULL,
+          content TEXT NOT NULL,
+          cards_json TEXT,
+          created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_ai_messages_conversation_created
+          ON ai_messages (conversation_id, created_at);
+      `);
     });
   }
 

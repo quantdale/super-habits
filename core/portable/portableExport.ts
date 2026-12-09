@@ -16,12 +16,17 @@ import {
 } from '@/lib/portableOwnerFingerprint';
 import { nowIso } from '@/lib/time';
 import {
+  assertNoAiCredentialsInSerializedPayload,
   buildPortableBackupFile,
   portableExportFileName,
   formatBytes,
   validatePortableBackupFile,
 } from '@/core/portable/portableFormat';
-import { PORTABLE_V1_MAX_BYTES } from '@/core/portable/portable.types';
+import {
+  PORTABLE_V1_MAX_BYTES,
+  type PortableAiConversationsBundle,
+} from '@/core/portable/portable.types';
+import { collectKnownSecretValuesForLeakCheck } from '@/features/assistant/aiProfiles';
 import type { BackupSnapshotEntity, RecoverableSettingsV2 } from '@/core/backup/backup.types';
 
 /**
@@ -44,6 +49,7 @@ export type PortableSnapshot = {
   rowsByEntity: Partial<Record<BackupSnapshotEntity, Record<string, unknown>[]>>;
   settings: RecoverableSettingsV2;
   ownerFingerprint: string | null;
+  aiConversations?: PortableAiConversationsBundle;
 };
 
 export type PortableExportResult =
@@ -60,6 +66,7 @@ export type PortableExportResult =
 
 async function capturePortableSnapshot(
   db: Awaited<ReturnType<typeof getDatabase>>,
+  includeAiConversations: boolean,
 ): Promise<PortableSnapshot> {
   return withSQLiteTransaction(db, async (transactionDb) => {
     const rowsByEntity: Partial<Record<BackupSnapshotEntity, Record<string, unknown>[]>> = {};
@@ -71,6 +78,16 @@ async function capturePortableSnapshot(
     }
     for (const entity of BACKUP_REWARD_ENTITIES) {
       rowsByEntity[entity] = await readRewardBackupRows(transactionDb, entity);
+    }
+    let aiConversations: PortableAiConversationsBundle | undefined;
+    if (includeAiConversations) {
+      const conversations = await transactionDb.getAllAsync<Record<string, unknown>>(
+        'SELECT id, title, created_at, updated_at FROM ai_conversations ORDER BY id ASC',
+      );
+      const messages = await transactionDb.getAllAsync<Record<string, unknown>>(
+        'SELECT id, conversation_id, role, content, cards_json, created_at FROM ai_messages ORDER BY id ASC',
+      );
+      aiConversations = { conversations, messages };
     }
     // Theme lives in AsyncStorage and is read close to the SQLite snapshot;
     // the caller re-verifies the combined canonical settings text after the
@@ -87,6 +104,7 @@ async function capturePortableSnapshot(
       rowsByEntity,
       settings,
       ownerFingerprint,
+      ...(aiConversations !== undefined ? { aiConversations } : {}),
     };
   });
 }
@@ -97,14 +115,17 @@ async function capturePortableSnapshot(
  * deterministic filename.
  */
 export async function exportPortableBackup(options?: {
+  /** Opt-in inclusion of local AI conversation history (Decision 3: default false; credentials always excluded). */
+  includeAiConversations?: boolean;
   /** Test-only escape hatch for sealing intentionally corrupted DB fixtures to test importer rejection. */
   skipSelfValidation?: boolean;
 }): Promise<PortableExportResult> {
   try {
     const db = await getDatabase();
+    const includeAiConversations = options?.includeAiConversations === true;
     let snapshot: PortableSnapshot | null = null;
     for (let attempt = 0; attempt < 2; attempt += 1) {
-      snapshot = await capturePortableSnapshot(db);
+      snapshot = await capturePortableSnapshot(db, includeAiConversations);
       // Cross-store coherence: the theme (AsyncStorage) is captured close to
       // the SQLite snapshot; if the canonical settings text changed while we
       // were reading, recapture once. The second capture is accepted
@@ -127,8 +148,18 @@ export async function exportPortableBackup(options?: {
       ownerFingerprint: snapshot!.ownerFingerprint,
       rowsByEntity: snapshot!.rowsByEntity,
       settings: snapshot!.settings,
+      ...(snapshot!.aiConversations !== undefined
+        ? { aiConversations: snapshot!.aiConversations }
+        : {}),
     });
     const json = JSON.stringify(file, null, 2);
+    const credentialGuard = assertNoAiCredentialsInSerializedPayload(
+      json,
+      collectKnownSecretValuesForLeakCheck(),
+    );
+    if (!credentialGuard.ok) {
+      return { ok: false, error: credentialGuard.reason };
+    }
     const byteLength = utf8Bytes(json).length;
     // Round-trip contract: every SUCCESSFUL V1 export must fit within the V1
     // import size bound. An oversized dataset fails here — before any file is

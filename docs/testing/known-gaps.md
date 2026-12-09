@@ -95,7 +95,7 @@ Every entry below is either a contract gap or a capability gap. If a new uncover
 
 **Decided contract (W15):** every visual golden compares strictly (`maxDiffPixels: 0`, no masks).
 
-- **Reason (observed 2026-10-30, UI v2 P6/P7):** `e2e/visual-regression.spec.ts:424` (`todos-390-dark`) failed on PR #168 run `40938811411` attempts 1 and 2 (5,613 px) and on PR #173 run `40940542299` (4,915 px), but passed on PR #168 run `40932996057` and PR #173 run `40947289113` with the same golden and no change to To Do code between them. The diffs are small, sub-threshold antialiasing deltas confined to the tab-bar edge and its icons (max channel delta 95), not a layout change, so the capture is nondeterministic on the hosted runner.
+- **Reason (observed 2026-10-30, UI v2 P6/P7):** `e2e/visual-regression.spec.ts:452` (`todos-390-dark`) failed on PR #168 run `40938811411` attempts 1 and 2 (5,613 px) and on PR #173 run `40940542299` (4,915 px), but passed on PR #168 run `40932996057` and PR #173 run `40947289113` with the same golden and no change to To Do code between them. The diffs are small, sub-threshold antialiasing deltas confined to the tab-bar edge and its icons (max channel delta 95), not a layout change, so the capture is nondeterministic on the hosted runner.
 - **Handling:** treated as a known flake for merge decisions (alongside the five W15 cases already failing on main). The flaky capture is **not** adopted as a golden (adopting it would only flip which state fails), the assertion is not loosened, and no mask is added. Close this entry once the tab-bar edge capture is made deterministic (for example by settling the tab-bar cross-fade before capture) and the test passes on consecutive hosted runs.
 
 ### CG-11 — v2 secondary surfaces: dark colour tiers are not AA on a third (mid-tone) canvas — CLOSED
@@ -527,9 +527,11 @@ holes — and run for real against `dist-sync/` in the `journeys-sync` lane
   the account boundary) — the same dummy-Supabase boundary, gated by
   `requireAccountBoundary()` when no Supabase request is seen.
 - `e2e/journeys/command-center-v2-ask.spec.ts` (P6 Ask V2 deterministic
-  boundary) — the Ask edge route only exists when a Supabase boundary is
-  present, so on standard `dist/` no Supabase request is ever seen and every
-  step releases as fixme with the reason naming the lane.
+  boundary — **retired/deleted in M1** `product-reset-alignment-and-retirement`;
+  see `docs/testing/product-reset-test-disposition.md`) — historically, the Ask
+  edge route only existed when a Supabase boundary was present, so on standard
+  `dist/` no Supabase request was seen and every step released as fixme with
+  the reason naming the lane.
 
 **Closing path:** none needed; keep the runtime gates. This entry exists so
 the standing rule holds — every skipped or quarantined test is named here —
@@ -654,17 +656,16 @@ withdrawn — at every captured state; its behavioral twin is the same
 `e2e/pomodoro.spec.ts`.
 No failed behavioral test is quarantined by this evidence-only gate.
 
-**W10 instruments (2026-10-12):** `e2e/calories-w10-audit.spec.ts` captures the
-W10 before/after Calories matrices (`docs/ui-ux/v3-audit/w10/`, 17 + 20
-inspected captures) under the same `VISUAL_AUDIT=1` gate.
-`e2e/health-nav-w10-measure.spec.ts` is the D3 navigation measurement
-instrument: it is gated on `D3_MEASURE=1` (not a gate the standard battery
-runs) because it writes campaign evidence JSON
-(`docs/ui-ux/v3-audit/w10/d3-*.json`) and is intentionally model-aware so the
-five-destination and six-tab builds are measured by the same probe. Its
-shipped-model behavioral twin is `e2e/health-nav-w10.spec.ts`, which runs
-unconditionally in the standard Chromium battery (6/6). No failed behavioral
-test is quarantined by either W10 evidence gate.
+**W10 instruments (2026-10-12; `health-nav-w10*.spec.ts` retired/deleted in M1):**
+`e2e/calories-w10-audit.spec.ts` captures the W10 before/after Nutrition
+(`calories`) matrices (`docs/ui-ux/v3-audit/w10/`, 17 + 20 inspected captures)
+under the same `VISUAL_AUDIT=1` gate. `e2e/health-nav-w10-measure.spec.ts` and
+its shipped-model behavioral twin `e2e/health-nav-w10.spec.ts`
+(`e2e/health-nav-w10*.spec.ts`) were **retired/deleted in M1**
+(`product-reset-alignment-and-retirement` — see
+`docs/testing/product-reset-test-disposition.md`) alongside the retired 5-tab
+`health` experiment. No failed behavioral test is quarantined by either W10
+evidence gate.
 
 **Closing path:** opt in on demand — `VISUAL_AUDIT=1 npx playwright test
 e2e/visual-audit.spec.ts`. Screenshots land in `docs/ui-ux/v3-audit/` and are
@@ -807,9 +808,11 @@ the W13 Settings / Command Center / Achievements reconstruction. It is not a
 behavioral regression test and is not supposed to run in every standard CI
 lane. Normal behavior is covered unconditionally by
 `e2e/secondary-surface-w13.spec.ts` (settings value authority, row detail
-disclosure, command input-first, preview-before-confirm), `e2e/settings.spec.ts`,
-`e2e/command.spec.ts`, `e2e/gamification.spec.ts` and `e2e/theming.spec.ts`. The
-opt-in instrument produced the before captures under
+disclosure, preview-before-confirm), `e2e/settings.spec.ts`,
+`e2e/gamification.spec.ts` and `e2e/theming.spec.ts` (`e2e/command.spec.ts` was
+retired/deleted in M1 `product-reset-alignment-and-retirement`; see
+`docs/testing/product-reset-test-disposition.md`). The opt-in instrument
+produced the before captures under
 `docs/ui-ux/v3-audit/w13/before/` and the after captures under
 `docs/ui-ux/v3-audit/w13/after/`. No behavioral assertion is skipped in the
 standard lane in reliance on those screenshots.

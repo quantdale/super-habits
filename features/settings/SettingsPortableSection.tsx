@@ -1,6 +1,7 @@
 import { Text } from '@/core/ui/Text';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
+import { BooleanSwitch as Switch } from '@/core/ui/BooleanSwitch';
 import { useAppTheme } from '@/core/providers/themeContext';
 import { useAppBootstrapState } from '@/core/providers/appBootstrapContext';
 
@@ -37,6 +38,7 @@ export function SettingsPortableSection({ onRestored }: { onRestored: () => void
   const { tokens } = useAppTheme();
   const { refreshAccountState } = useAppBootstrapState();
   const [exporting, setExporting] = useState(false);
+  const [includeAiConversations, setIncludeAiConversations] = useState(false);
   const [importing, setImporting] = useState(false);
   const [validating, setValidating] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -127,7 +129,7 @@ export function SettingsPortableSection({ onRestored }: { onRestored: () => void
     setError(null);
     setMessage(null);
     try {
-      const result = await exportPortableBackup();
+      const result = await exportPortableBackup({ includeAiConversations });
       if (!result.ok) {
         setError(result.error);
         return;
@@ -153,7 +155,7 @@ export function SettingsPortableSection({ onRestored }: { onRestored: () => void
     } finally {
       setExporting(false);
     }
-  }, [exporting]);
+  }, [exporting, includeAiConversations]);
 
   const runImportPreparation = useCallback(async (fileName: string, text: string) => {
     setValidating(true);
@@ -312,6 +314,25 @@ export function SettingsPortableSection({ onRestored }: { onRestored: () => void
         ) : null}
 
         <View className="mt-4 gap-2">
+          <View
+            className="flex-row items-center justify-between gap-3 rounded-xl border px-3 py-2.5"
+            style={{ borderColor: tokens.border, backgroundColor: tokens.surfaceElevated }}
+          >
+            <View className="min-w-0 flex-1">
+              <Text variant="bodyMd" className="font-semibold" style={{ color: tokens.text }}>
+                Include AI conversation history
+              </Text>
+              <Text variant="caption" tone="muted">
+                Off by default. API keys and provider settings are never included.
+              </Text>
+            </View>
+            <Switch
+              value={includeAiConversations}
+              onValueChange={setIncludeAiConversations}
+              accessibilityLabel="Include AI conversation history (API keys are never included)"
+              trackColor={{ false: tokens.border, true: PORTABLE_ACCENT }}
+            />
+          </View>
           <Button
             label={exporting ? 'Exporting...' : 'Export data'}
             onPress={() => void handleExport()}
@@ -411,6 +432,11 @@ export function SettingsPortableSection({ onRestored }: { onRestored: () => void
                   {label}: {count.toLocaleString()}
                 </Text>
               ))}
+              {preview.aiConversationCount && preview.aiConversationCount > 0 ? (
+                <Text variant="caption" tone="muted" className="mt-1">
+                  AI conversations: {preview.aiConversationCount.toLocaleString()}
+                </Text>
+              ) : null}
               <Text variant="caption" tone="muted" className="mt-1">
                 Settings: {preview.settingsIncluded ? 'included' : 'not included'}
               </Text>

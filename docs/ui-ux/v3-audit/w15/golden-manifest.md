@@ -1,6 +1,6 @@
 # W15 golden-baseline manifest
 
-30 curated `toHaveScreenshot` goldens under
+22 curated `toHaveScreenshot` goldens under
 `e2e/__screenshots__/visual-regression.spec.ts/`.
 
 **Capture environment.** `npm run build:e2e` artifact (hermetic, 0 Supabase
@@ -27,38 +27,30 @@ platform; the reviewed manifest note requirement below still applies.
 **Fixture classes.** FIRST_RUN = `resetAll` only (no seed). TYPICAL / HEAVY per
 `e2e/helpers/seed.ts`.
 
-| #   | Snapshot                               | Surface        | Fixture             | Viewport | Theme | Rationale                                                |
-| --- | -------------------------------------- | -------------- | ------------------- | -------- | ----- | -------------------------------------------------------- |
-| 1   | `shell-today-first-run-390-light`      | Today          | FIRST_RUN           | 390×844  | light | First-run empty shell anatomy and onboarding affordances |
-| 2   | `shell-today-first-run-360-light`      | Today          | FIRST_RUN           | 360×740  | light | Narrow-phone first-run reflow (no clipping)              |
-| 3   | `shell-today-390-light`                | Today          | TYPICAL             | 390×844  | light | Primary phone home: hero, glance strip, plan, rewards    |
-| 4   | `shell-today-390-dark`                 | Today          | TYPICAL             | 390×844  | dark  | Dark hero contrast (SYS-10) and dark surface ladder      |
-| 5   | `shell-today-768-light`                | Today          | TYPICAL             | 768×1024 | light | Tablet gutter/rhythm                                     |
-| 6   | `shell-today-1280-light`               | Today          | TYPICAL             | 1280×800 | light | Desktop rail + two-column glance                         |
-| 7   | `todos-390-light`                      | To Do          | TYPICAL             | 390×844  | light | Flat row grammar, one summary line (SYS-05)              |
-| 8   | `todos-390-dark`                       | To Do          | TYPICAL             | 390×844  | dark  | Dark rows, danger ink for overdue, checkbox contrast     |
-| 9   | `todos-long-title-390-light`           | To Do          | TYPICAL + LONG_TEXT | 390×844  | light | Wrap-never-clip row growth                               |
-| 10  | `todos-empty-360-light`                | To Do          | FIRST_RUN           | 360×740  | light | Empty state + one action at narrow width                 |
-| 11  | `todos-heavy-1280-light`               | To Do          | HEAVY               | 1280×800 | light | Virtualized HEAVY list density                           |
-| 12  | `habits-390-light`                     | Habits         | TYPICAL             | 390×844  | light | Daily check-in row anatomy                               |
-| 13  | `habits-quantitative-detail-390-light` | Habits         | TYPICAL             | 390×844  | light | Quantitative habit detail + section tabs                 |
-| 14  | `focus-idle-390-light`                 | Focus          | TYPICAL             | 390×844  | light | Calm idle timer screen                                   |
-| 15  | `workout-landing-390-light`            | Workout        | TYPICAL             | 390×844  | light | Training-state header + quick-start rows                 |
-| 16  | `calories-390-light`                   | Calories       | TYPICAL             | 390×844  | light | Logging-first day summary + macros                       |
-| 17  | `calories-390-dark`                    | Calories       | TYPICAL             | 390×844  | dark  | Dark nutrition surfaces                                  |
-| 18  | `quick-capture-390-light`              | Quick Capture  | TYPICAL             | 390×844  | light | Sheet anatomy: X + primary + Describe it                 |
-| 19  | `settings-top-390-light`               | Settings       | TYPICAL             | 390×844  | light | W13 grouped rows + single value authority + `Details`    |
-| 20  | `settings-top-1280-dark`               | Settings       | TYPICAL             | 1280×800 | dark  | Grouped settings in dark at wide width                   |
-| 21  | `settings-backup-390-light`            | Settings       | TYPICAL             | 390×844  | light | Backup/restore rows and scope coverage                   |
-| 22  | `command-input-390-light`              | Command Center | TYPICAL             | 390×844  | light | W13 input-first shell (no CURRENT SECTION panel)         |
-| 23  | `achievements-390-light`               | Achievements   | TYPICAL             | 390×844  | light | W13 milestone-first + next target                        |
-| 24  | `review-step1-390-light`               | Weekly Review  | TYPICAL             | 390×844  | light | W12 narrative-first step 1 + `All numbers`               |
-| 25  | `review-step1-390-dark`                | Weekly Review  | TYPICAL             | 390×844  | dark  | W12 review in dark                                       |
-| 26  | `progress-details-390-light`           | Progress       | TYPICAL             | 390×844  | light | W12 headline rows + expanded details disclosure          |
-| 27  | `timeline-filters-390-light`           | Activity       | TYPICAL             | 390×844  | light | W12 flat rows + open filter disclosure                   |
-| 28  | `timeline-1280-light`                  | Activity       | TYPICAL             | 1280×800 | light | Timeline at wide width                                   |
-| 29  | `plan-hub-today-390-light`             | Planning Hub   | TYPICAL             | 390×844  | light | Daily plan intention-first hierarchy                     |
-| 30  | `plan-hub-projects-768-light`          | Planning Hub   | TYPICAL             | 768×1024 | light | Projects list at tablet width                            |
+| #   | Snapshot                               | Surface       | Fixture             | Viewport | Theme | Rationale                                                |
+| --- | -------------------------------------- | ------------- | ------------------- | -------- | ----- | -------------------------------------------------------- |
+| 1   | `shell-today-first-run-390-light`      | Today         | FIRST_RUN           | 390×844  | light | First-run empty shell anatomy and onboarding affordances |
+| 2   | `shell-today-first-run-360-light`      | Today         | FIRST_RUN           | 360×740  | light | Narrow-phone first-run reflow (no clipping)              |
+| 3   | `shell-today-390-light`                | Today         | TYPICAL             | 390×844  | light | Primary phone home: hero, glance strip, plan, rewards    |
+| 4   | `shell-today-390-dark`                 | Today         | TYPICAL             | 390×844  | dark  | Dark hero contrast (SYS-10) and dark surface ladder      |
+| 5   | `shell-today-768-light`                | Today         | TYPICAL             | 768×1024 | light | Tablet gutter/rhythm                                     |
+| 6   | `shell-today-1280-light`               | Today         | TYPICAL             | 1280×800 | light | Desktop rail + two-column glance                         |
+| 7   | `todos-390-light`                      | To Do         | TYPICAL             | 390×844  | light | Flat row grammar, one summary line (SYS-05)              |
+| 8   | `todos-390-dark`                       | To Do         | TYPICAL             | 390×844  | dark  | Dark rows, danger ink for overdue, checkbox contrast     |
+| 9   | `todos-long-title-390-light`           | To Do         | TYPICAL + LONG_TEXT | 390×844  | light | Wrap-never-clip row growth                               |
+| 10  | `todos-empty-360-light`                | To Do         | FIRST_RUN           | 360×740  | light | Empty state + one action at narrow width                 |
+| 11  | `todos-heavy-1280-light`               | To Do         | HEAVY               | 1280×800 | light | Virtualized HEAVY list density                           |
+| 12  | `habits-390-light`                     | Habits        | TYPICAL             | 390×844  | light | Daily check-in row anatomy                               |
+| 13  | `habits-quantitative-detail-390-light` | Habits        | TYPICAL             | 390×844  | light | Quantitative habit detail + section tabs                 |
+| 14  | `focus-idle-390-light`                 | Focus         | TYPICAL             | 390×844  | light | Calm idle timer screen                                   |
+| 15  | `workout-landing-390-light`            | Workout       | TYPICAL             | 390×844  | light | Training-state header + quick-start rows                 |
+| 16  | `calories-390-light`                   | Nutrition     | TYPICAL             | 390×844  | light | Logging-first day summary + macros                       |
+| 17  | `calories-390-dark`                    | Nutrition     | TYPICAL             | 390×844  | dark  | Dark nutrition surfaces                                  |
+| 18  | `quick-capture-390-light`              | Quick Capture | TYPICAL             | 390×844  | light | Sheet anatomy: X + primary                               |
+| 19  | `settings-top-390-light`               | Settings      | TYPICAL             | 390×844  | light | W13 grouped rows + single value authority + `Details`    |
+| 20  | `settings-top-1280-dark`               | Settings      | TYPICAL             | 1280×800 | dark  | Grouped settings in dark at wide width                   |
+| 21  | `settings-backup-390-light`            | Settings      | TYPICAL             | 390×844  | light | Backup/restore rows and scope coverage                   |
+| 22  | `achievements-390-light`               | Achievements  | TYPICAL             | 390×844  | light | W13 milestone-first + next target                        |
 
 **Masking:** none. The fixed clock makes the date heading (`TUESDAY, OCTOBER 13`),
 the greeting (`Good evening`) and every week strip deterministic, so no region
@@ -113,7 +105,7 @@ Normal comparison runs, not snapshot-update mode, are the acceptance evidence.
 | 2026-10-18 | `achievements-390-light`, `plan-hub-projects-768-light`, `settings-top-1280-dark`, `shell-today-1280-light`, `shell-today-390-dark`, `shell-today-390-light`, `shell-today-768-light`, `timeline-1280-light` | `superhabits-reliability-recovery-successor` (C1, `c3d204a`) | Reward-truth update: housekeeping now pays backdated activity across a bounded 7-day lookback (C1). Fixture days that were previously unpaid now earn XP/streak/level, so reward-derived text and unlocked-badge state differ. Attribution verified by rebuilding with only the lookback reverted (34/34 goldens pass) and restored (the same 9 fail); every other UI region is pixel-identical, and diff concentrations are reward/level text and the tab band that carries the level state. | `maxDiffPixels` stays 0; no region is masked                                                                                                                                                                                                                                                                                                                                                                    |
 
 | 2026-10-21 | all 30 (renamed `…-win32.png`; `…-linux.png` added) | `e2e-stabilization-visual-fidelity` (hosted run `39545583888`, head `a70026ec`) | Platform-scoping corpus split: hosted 31/31 mismatches at `maxDiffPixels: 0` were glyph-edge text rasterization drift (DirectWrite vs FreeType; ratios 0.01–0.04, identical layout/bboxes). `win32` goldens are byte-identical renames of the reviewed corpus (verified: 30/30 SHA-256 match); `linux` goldens derive from the hosted actual captures after per-image classification as rasterization-only. | Strict comparison retained (`maxDiffPixels: 0`, no masks); per-platform regeneration via `npm run visual:update`; adversarial review accepted (P2 note: provenance evidence lives in the preserved hosted archives) |
-| 2026-12-08 | 22 retained core Linux goldens (8 retired removed) | `feat/m1-product-reset-alignment` & `feat/m2-brilliant-duolingo-core` (ubuntu-24.04 CI captures) | Product reset retirement removed 8 snapshots for retired surfaces (`command-input`, `review-step1` light/dark, `progress-details`, `timeline-filters`, `timeline-1280`, `plan-hub-today`, `plan-hub-projects`). Retained 22 core baselines updated from hosted `ubuntu-24.04` Chromium captures for M1 retirement + M2 70% Brilliant / 30% Duolingo redesign (`Nutrition` rename, Today checklist-first layout, Settings consolidation, deterministic `settings-backup-390-light` via `reveal`). | Every updated Linux golden individually visually inspected before commit; `maxDiffPixels: 0`, no masks, and all 4 negative readiness controls remain strictly enforced. |
+| 2026-12-08 | 22 retained core Linux goldens (8 retired removed) | `feat/m1-product-reset-alignment` & `feat/m2-brilliant-duolingo-core` (ubuntu-24.04 CI captures) | Product reset retirement removed 8 snapshots for retired surfaces (`command-input`, `review-step1` light/dark, `progress-details`, `timeline-filters`, `timeline-1280`, `plan-hub-today`, `plan-hub-projects`). Retained 22 core baselines updated from hosted `ubuntu-24.04` Chromium captures for M1 retirement + M2 70% Brilliant / 30% Duolingo redesign (`Nutrition` rename, Today checklist-first layout, Settings consolidation, deterministic `settings-backup-390-light` via `reveal`). CI compares the reviewed `ubuntu-24.04` `linux` corpus (22/22 passing); the local `win32` PNGs remain pre-reset until the next Windows regeneration. | Every updated Linux golden individually visually inspected before commit; `maxDiffPixels: 0`, no masks, and all 4 negative readiness controls remain strictly enforced. |
 
 Future changes append a row with the source revision and the reason.
 

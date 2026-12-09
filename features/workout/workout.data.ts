@@ -185,7 +185,7 @@ export async function addRoutine(
   name: string,
   description: string,
   goalTag?: string | null,
-): Promise<void> {
+): Promise<string> {
   // Data-layer hard reject (same contract as the UI validateRoutineName
   // path): non-UI writers must never land an empty/overlong row.
   assertRoutineWrite({ name });
@@ -210,6 +210,7 @@ export async function addRoutine(
       return { changed: true, value: undefined };
     },
   });
+  return id;
 }
 
 export type RoutineUpdate = Partial<{
@@ -897,19 +898,149 @@ export async function listSets(exerciseId: string): Promise<RoutineExerciseSet[]
   );
 }
 
-export async function updateSet(
+export interface SetUpdateInput {
+  activeSeconds?: number;
+  restSeconds?: number;
+  targetRepsMin?: number | null;
+  targetRepsMax?: number | null;
+  targetLoad?: number | null;
+  targetDurationSeconds?: number | null;
+  targetDistance?: number | null;
+  targetPace?: number | null;
+}
+
+async function applySetUpdateInTransaction(
+  transactionDb: Awaited<ReturnType<typeof getDatabase>>,
+  enqueue: (intent: {
+    entity: 'workout_routines' | 'routine_exercise_sets';
+    id: string;
+    updatedAt: string;
+    operation: 'update';
+  }) => void,
   id: string,
-  updates: {
-    activeSeconds?: number;
-    restSeconds?: number;
-    targetRepsMin?: number | null;
-    targetRepsMax?: number | null;
-    targetLoad?: number | null;
-    targetDurationSeconds?: number | null;
-    targetDistance?: number | null;
-    targetPace?: number | null;
-  },
-): Promise<void> {
+  updates: SetUpdateInput,
+  now: string,
+  options: { requireExisting: boolean; touchedRoutineIds: Set<string> },
+): Promise<boolean> {
+  const hasPrescriptionUpdate =
+    updates.targetRepsMin !== undefined ||
+    updates.targetRepsMax !== undefined ||
+    updates.targetLoad !== undefined ||
+    updates.targetDurationSeconds !== undefined ||
+    updates.targetDistance !== undefined ||
+    updates.targetPace !== undefined;
+  if (
+    updates.activeSeconds === undefined &&
+    updates.restSeconds === undefined &&
+    !hasPrescriptionUpdate
+  ) {
+    return false;
+  }
+  const activeSet = await transactionDb.getFirstAsync<{
+    active_seconds: number;
+    rest_seconds: number;
+    target_reps_min: number | null;
+    target_reps_max: number | null;
+    target_load: number | null;
+    target_duration_seconds: number | null;
+    target_distance: number | null;
+    target_pace: number | null;
+    routine_id: string;
+  }>(
+    `SELECT s.active_seconds, s.rest_seconds, s.target_reps_min, s.target_reps_max,
+            s.target_load, s.target_duration_seconds, s.target_distance, s.target_pace,
+            e.routine_id
+     FROM routine_exercise_sets s
+     INNER JOIN routine_exercises e ON e.id = s.exercise_id AND e.deleted_at IS NULL
+     INNER JOIN workout_routines r ON r.id = e.routine_id AND r.deleted_at IS NULL
+     WHERE s.id = ? AND s.deleted_at IS NULL`,
+    [id],
+  );
+  if (!activeSet) {
+    if (options.requireExisting) {
+      throw new Error('Exercise set was deleted while updating.');
+    }
+    return false;
+  }
+  // Read and validate the complete current set inside the serialized
+  // mutation. Builder timing and prescription fields can be edited from
+  // separate controls at nearly the same time; an outside read would let
+  // the slower writer restore stale values from the other control.
+  const nextActive = updates.activeSeconds ?? activeSet.active_seconds;
+  const nextRest = updates.restSeconds ?? activeSet.rest_seconds;
+  const timingErr = validateSetTiming(nextActive, nextRest);
+  if (timingErr) throw new Error(timingErr);
+  const prescription = {
+    targetRepsMin:
+      updates.targetRepsMin === undefined ? activeSet.target_reps_min : updates.targetRepsMin,
+    targetRepsMax:
+      updates.targetRepsMax === undefined ? activeSet.target_reps_max : updates.targetRepsMax,
+    targetLoad: updates.targetLoad === undefined ? activeSet.target_load : updates.targetLoad,
+    targetDurationSeconds:
+      updates.targetDurationSeconds === undefined
+        ? activeSet.target_duration_seconds
+        : updates.targetDurationSeconds,
+    targetDistance:
+      updates.targetDistance === undefined ? activeSet.target_distance : updates.targetDistance,
+    targetPace: updates.targetPace === undefined ? activeSet.target_pace : updates.targetPace,
+  };
+  assertSetPrescriptionWrite(prescription, {
+    storedRepRange: {
+      min: activeSet.target_reps_min,
+      max: activeSet.target_reps_max,
+    },
+    repRangeEdited: updates.targetRepsMin !== undefined || updates.targetRepsMax !== undefined,
+  });
+  const update = hasPrescriptionUpdate
+    ? await transactionDb.runAsync(
+        `UPDATE routine_exercise_sets
+         SET active_seconds = ?, rest_seconds = ?,
+             target_reps_min = ?, target_reps_max = ?, target_load = ?,
+             target_duration_seconds = ?, target_distance = ?, target_pace = ?,
+             updated_at = ?
+         WHERE id = ? AND deleted_at IS NULL`,
+        [
+          nextActive,
+          nextRest,
+          prescription.targetRepsMin,
+          prescription.targetRepsMax,
+          prescription.targetLoad,
+          prescription.targetDurationSeconds,
+          prescription.targetDistance,
+          prescription.targetPace,
+          now,
+          id,
+        ],
+      )
+    : await transactionDb.runAsync(
+        `UPDATE routine_exercise_sets
+         SET active_seconds = ?, rest_seconds = ?, updated_at = ?
+         WHERE id = ? AND deleted_at IS NULL`,
+        [nextActive, nextRest, now, id],
+      );
+  if (update.changes !== 1) {
+    if (options.requireExisting) {
+      throw new Error('Exercise set could not be updated.');
+    }
+    return false;
+  }
+  if (!options.touchedRoutineIds.has(activeSet.routine_id)) {
+    if (!(await touchWorkoutRoutine(transactionDb, activeSet.routine_id, now))) {
+      throw new Error('Routine was deleted while updating the set.');
+    }
+    options.touchedRoutineIds.add(activeSet.routine_id);
+    enqueue({
+      entity: 'workout_routines',
+      id: activeSet.routine_id,
+      updatedAt: now,
+      operation: 'update',
+    });
+  }
+  enqueue({ entity: 'routine_exercise_sets', id, updatedAt: now, operation: 'update' });
+  return true;
+}
+
+export async function updateSet(id: string, updates: SetUpdateInput): Promise<void> {
   const db = await getDatabase();
   const now = nowIso();
   const hasPrescriptionUpdate =
@@ -928,95 +1059,42 @@ export async function updateSet(
   await runBackupMutation({
     db,
     mutate: async (transactionDb, enqueue) => {
-      const activeSet = await transactionDb.getFirstAsync<{
-        active_seconds: number;
-        rest_seconds: number;
-        target_reps_min: number | null;
-        target_reps_max: number | null;
-        target_load: number | null;
-        target_duration_seconds: number | null;
-        target_distance: number | null;
-        target_pace: number | null;
-        routine_id: string;
-      }>(
-        `SELECT s.active_seconds, s.rest_seconds, s.target_reps_min, s.target_reps_max,
-                s.target_load, s.target_duration_seconds, s.target_distance, s.target_pace,
-                e.routine_id
-       FROM routine_exercise_sets s
-       INNER JOIN routine_exercises e ON e.id = s.exercise_id AND e.deleted_at IS NULL
-       INNER JOIN workout_routines r ON r.id = e.routine_id AND r.deleted_at IS NULL
-       WHERE s.id = ? AND s.deleted_at IS NULL`,
-        [id],
-      );
-      if (!activeSet) return { changed: false, value: undefined };
-      // Read and validate the complete current set inside the serialized
-      // mutation. Builder timing and prescription fields can be edited from
-      // separate controls at nearly the same time; an outside read would let
-      // the slower writer restore stale values from the other control.
-      const nextActive = updates.activeSeconds ?? activeSet.active_seconds;
-      const nextRest = updates.restSeconds ?? activeSet.rest_seconds;
-      const timingErr = validateSetTiming(nextActive, nextRest);
-      if (timingErr) throw new Error(timingErr);
-      const prescription = {
-        targetRepsMin:
-          updates.targetRepsMin === undefined ? activeSet.target_reps_min : updates.targetRepsMin,
-        targetRepsMax:
-          updates.targetRepsMax === undefined ? activeSet.target_reps_max : updates.targetRepsMax,
-        targetLoad: updates.targetLoad === undefined ? activeSet.target_load : updates.targetLoad,
-        targetDurationSeconds:
-          updates.targetDurationSeconds === undefined
-            ? activeSet.target_duration_seconds
-            : updates.targetDurationSeconds,
-        targetDistance:
-          updates.targetDistance === undefined ? activeSet.target_distance : updates.targetDistance,
-        targetPace: updates.targetPace === undefined ? activeSet.target_pace : updates.targetPace,
-      };
-      assertSetPrescriptionWrite(prescription, {
-        storedRepRange: {
-          min: activeSet.target_reps_min,
-          max: activeSet.target_reps_max,
-        },
-        repRangeEdited: updates.targetRepsMin !== undefined || updates.targetRepsMax !== undefined,
+      const changed = await applySetUpdateInTransaction(transactionDb, enqueue, id, updates, now, {
+        requireExisting: false,
+        touchedRoutineIds: new Set<string>(),
       });
-      const update = hasPrescriptionUpdate
-        ? await transactionDb.runAsync(
-            `UPDATE routine_exercise_sets
-           SET active_seconds = ?, rest_seconds = ?,
-               target_reps_min = ?, target_reps_max = ?, target_load = ?,
-               target_duration_seconds = ?, target_distance = ?, target_pace = ?,
-               updated_at = ?
-           WHERE id = ? AND deleted_at IS NULL`,
-            [
-              nextActive,
-              nextRest,
-              prescription.targetRepsMin,
-              prescription.targetRepsMax,
-              prescription.targetLoad,
-              prescription.targetDurationSeconds,
-              prescription.targetDistance,
-              prescription.targetPace,
-              now,
-              id,
-            ],
-          )
-        : await transactionDb.runAsync(
-            `UPDATE routine_exercise_sets
-           SET active_seconds = ?, rest_seconds = ?, updated_at = ?
-           WHERE id = ? AND deleted_at IS NULL`,
-            [nextActive, nextRest, now, id],
-          );
-      if (update.changes !== 1) return { changed: false, value: undefined };
-      if (!(await touchWorkoutRoutine(transactionDb, activeSet.routine_id, now))) {
-        throw new Error('Routine was deleted while updating the set.');
+      return { changed, value: undefined };
+    },
+  });
+}
+
+/**
+ * Atomically updates multiple routine sets in a single SQLite transaction so
+ * any mid-batch validation or persistence failure rolls back all earlier sets.
+ */
+export async function updateSetsAtomically(
+  entries: readonly { id: string; updates: SetUpdateInput }[],
+): Promise<void> {
+  if (entries.length === 0) return;
+  const db = await getDatabase();
+  const now = nowIso();
+  await runBackupMutation({
+    db,
+    mutate: async (transactionDb, enqueue) => {
+      const touchedRoutineIds = new Set<string>();
+      let anyChanged = false;
+      for (const entry of entries) {
+        const changed = await applySetUpdateInTransaction(
+          transactionDb,
+          enqueue,
+          entry.id,
+          entry.updates,
+          now,
+          { requireExisting: true, touchedRoutineIds },
+        );
+        if (changed) anyChanged = true;
       }
-      enqueue({
-        entity: 'workout_routines',
-        id: activeSet.routine_id,
-        updatedAt: now,
-        operation: 'update',
-      });
-      enqueue({ entity: 'routine_exercise_sets', id, updatedAt: now, operation: 'update' });
-      return { changed: true, value: undefined };
+      return { changed: anyChanged, value: undefined };
     },
   });
 }

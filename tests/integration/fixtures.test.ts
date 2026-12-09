@@ -41,7 +41,7 @@ describe('tests/integration/fixtures', { timeout: 30_000 }, () => {
       'SELECT value FROM app_meta WHERE key = ?',
       ['db_schema_version'],
     );
-    expect(version?.value).toBe('28');
+    expect(version?.value).toBe('29');
     await db.closeAsync();
   });
 

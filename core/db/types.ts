@@ -333,3 +333,19 @@ export type DailyPlan = BaseEntity & {
   status: DailyPlanStatus;
   completed_at?: string | null;
 };
+
+export type AiConversation = {
+  id: string;
+  title: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AiMessage = {
+  id: string;
+  conversation_id: string;
+  role: 'user' | 'assistant' | 'system';
+  content: string;
+  cards_json: string | null;
+  created_at: string;
+};

@@ -165,7 +165,7 @@ describe('tests/integration/corpus', { timeout: 120_000 }, () => {
     expect(JSON.parse(pendingLogs ?? '[]')).toHaveLength(1);
 
     const version = await metaValue(db, 'db_schema_version');
-    expect(version).toBe('28');
+    expect(version).toBe('29');
     await db.closeAsync();
   });
 

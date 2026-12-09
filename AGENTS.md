@@ -153,7 +153,7 @@ Key product facts:
 
 - Single SQLite connection through `getDatabase()` in `core/db/client.ts`.
 - Bootstrap DDL runs on first open, then sequential migrations in `runMigrations()`.
-- Current stored schema version: **28** (`app_meta.db_schema_version`), adding optional habit units (`habits.unit`), Focus-to-Habit linkage (`pomodoro_sessions.linked_habit_id`/`linked_habit_name`), and hot-path indexes (`idx_workout_session_exercises_log_id`, `idx_linked_action_events_occurred_at`) (28), above exact completion-spawn parent links for timezone-safe atomic recurring undo (27), above canonical `todo_recurrence_series` content and occurrence date/edit provenance independently of one-off edits (26), above the local reward ledger (25: `gamification_events`, `gamification_streak_freezes`, `gamification_quests`, `gamification_badges` — backed up by portable format 3 and immutable cloud scope 10), on top of the earlier durable state: processed-notification-action state, the SQLite sync outbox and its durable owner binding, the planning entities (16–19), the hardening-wave-v2 durable-state promotion (20: habit lifecycle columns, Pomodoro session metadata columns, `workout_session_sets`, workout timing columns), migration 21 (`daily_plans.top_todo_titles`), Gym V2's routine/session/catalog/planning/body-weight tables (22), deep Gym V2 semantic metadata (23: aliases, instructions, unilateral and external-load snapshots), and hot-path range indexes (24: `pomodoro_sessions.started_at`, `workout_logs.completed_at`, `habit_completions.date_key`, partial `idx_todos_pending_sort`). Next migration: add a new `if (version < 29) { ... }` block.
+- Current stored schema version: **29** (`app_meta.db_schema_version`), adding local-only optional BYOM AI assistant conversation tables (`ai_conversations`, `ai_messages` + `idx_ai_messages_conversation_created`) (29), above optional habit units (`habits.unit`), Focus-to-Habit linkage (`pomodoro_sessions.linked_habit_id`/`linked_habit_name`), and hot-path indexes (`idx_workout_session_exercises_log_id`, `idx_linked_action_events_occurred_at`) (28), above exact completion-spawn parent links for timezone-safe atomic recurring undo (27), above canonical `todo_recurrence_series` content and occurrence date/edit provenance independently of one-off edits (26), above the local reward ledger (25: `gamification_events`, `gamification_streak_freezes`, `gamification_quests`, `gamification_badges` — backed up by portable format 3 and immutable cloud scope 10), on top of the earlier durable state: processed-notification-action state, the SQLite sync outbox and its durable owner binding, the planning entities (16–19), the hardening-wave-v2 durable-state promotion (20: habit lifecycle columns, Pomodoro session metadata columns, `workout_session_sets`, workout timing columns), migration 21 (`daily_plans.top_todo_titles`), Gym V2's routine/session/catalog/planning/body-weight tables (22), deep Gym V2 semantic metadata (23: aliases, instructions, unilateral and external-load snapshots), and hot-path range indexes (24: `pomodoro_sessions.started_at`, `workout_logs.completed_at`, `habit_completions.date_key`, partial `idx_todos_pending_sort`). Next migration: add a new `if (version < 30) { ... }` block.
 - `core/db/schema.sql` remains a **reference-only partial snapshot** and is never executed at runtime. It records the v15 owner-bound outbox addition, but it is not a complete replacement for the bootstrap DDL + migration blocks in `core/db/client.ts`; derive the real schema from those runtime sources.
 - Entity TypeScript shapes live in `core/db/types.ts`.
 
@@ -260,35 +260,36 @@ Current exceptions:
 
 ## Entity ID Prefixes (`createId`)
 
-| Entity                                                     | Prefix                    |
-| ---------------------------------------------------------- | ------------------------- |
-| `todos`                                                    | `todo`                    |
-| `habits`                                                   | `habit`                   |
-| `habit_completions`                                        | `hcmp`                    |
-| `calorie_entries`                                          | `cal`                     |
-| `saved_meals`                                              | `smeal`                   |
-| `workout_routines`, `workout_logs`                         | `wrk`                     |
-| `routine_exercises`                                        | `ex`                      |
-| `routine_exercise_sets`                                    | `eset`                    |
-| `workout_session_exercises`                                | `wsex`                    |
-| `workout_session_sets`                                     | `sset`                    |
-| `workout_weekly_plan`                                      | `wplan`                   |
-| `workout_schedule_overrides`                               | `wover`                   |
-| `body_weight_entries`                                      | `bw`                      |
-| `custom_exercises`                                         | `cex`                     |
-| `pomodoro_sessions`                                        | `pom`                     |
-| pomodoro preset (app_meta payload)                         | `ppre`                    |
-| guest profile (`app_meta`)                                 | `guest`                   |
-| recurring todo series                                      | `rec`                     |
-| `projects`                                                 | `proj`                    |
-| `goals`                                                    | `goal`                    |
-| `daily_plans`                                              | `dplan`                   |
-| `weekly_reviews`                                           | `wrev`                    |
-| `linked_action_rules`                                      | `link`                    |
-| linked-action chains/events/executions (local operational) | `lchain`, `levt`, `lexec` |
-| gamification ledger event (`gamification_events`)          | `gxp`                     |
-| backup generation snapshot (`core/backup/generations`)     | `gsnap`                   |
-| command history/drafts (`app_meta` local)                  | `cmd`                     |
+| Entity                                                                            | Prefix                                          |
+| --------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `todos`                                                                           | `todo`                                          |
+| `habits`                                                                          | `habit`                                         |
+| `habit_completions`                                                               | `hcmp`                                          |
+| `calorie_entries`                                                                 | `cal`                                           |
+| `saved_meals`                                                                     | `smeal`                                         |
+| `workout_routines`, `workout_logs`                                                | `wrk`                                           |
+| `routine_exercises`                                                               | `ex`                                            |
+| `routine_exercise_sets`                                                           | `eset`                                          |
+| `workout_session_exercises`                                                       | `wsex`                                          |
+| `workout_session_sets`                                                            | `sset`                                          |
+| `workout_weekly_plan`                                                             | `wplan`                                         |
+| `workout_schedule_overrides`                                                      | `wover`                                         |
+| `body_weight_entries`                                                             | `bw`                                            |
+| `custom_exercises`                                                                | `cex`                                           |
+| `pomodoro_sessions`                                                               | `pom`                                           |
+| pomodoro preset (app_meta payload)                                                | `ppre`                                          |
+| guest profile (`app_meta`)                                                        | `guest`                                         |
+| recurring todo series                                                             | `rec`                                           |
+| `projects`                                                                        | `proj`                                          |
+| `goals`                                                                           | `goal`                                          |
+| `daily_plans`                                                                     | `dplan`                                         |
+| `weekly_reviews`                                                                  | `wrev`                                          |
+| `linked_action_rules`                                                             | `link`                                          |
+| linked-action chains/events/executions (local operational)                        | `lchain`, `levt`, `lexec`                       |
+| gamification ledger event (`gamification_events`)                                 | `gxp`                                           |
+| backup generation snapshot (`core/backup/generations`)                            | `gsnap`                                         |
+| command history/drafts (`app_meta` local)                                         | `cmd`                                           |
+| optional BYOM AI assistant (`ai_conversations`, `ai_messages`, profiles, batches) | `aiconv`, `aimsg`, `aiprof`, `aibatch`, `aitok` |
 
 ## Build, Run, and Test Commands
 
