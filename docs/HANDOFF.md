@@ -1,7 +1,23 @@
-# SuperHabits handoff (2026-12-04)
+# SuperHabits handoff (2026-12-09 — Product Reset Integrated)
 
-This is the current engineering handoff for anyone continuing
-[quantdale/super-habits](https://github.com/quantdale/super-habits). It reflects
+> **Product Reset Final Integration (2026-12-09).** All four Super Habits Product Reset milestones (`Rev 2026-12-08-gate-a-r2`, canonical ExecPlan `.agent/execplans/super-habits-product-reset-roadmap.md`, `Status: COMPLETED`) are **merged and integrated into `main`** via normal merge commits with exact-head live GitHub Codex CLEAN PASSes and 100% green CI:
+>
+> - **PR #331** (`feat/m1-product-reset-alignment`, HEAD `d591dc1a`) — Genuine retirement of obsolete planning/health/legacy-command subsystems (Scope 3–10 backup import preserved), Quick Capture & Settings consolidation, M1 core data fixes. OpenSpec `product-reset-alignment-and-retirement` 22/22 `[x]`.
+> - **PR #332** (`feat/m2-brilliant-duolingo-core`, HEAD `c0194f18`) — Refero-locked 70% Brilliant / 30% Duolingo UX across all 6 core modules (Today, To Do, Habits, Focus, Workout, Nutrition), Focus Option A wall-clock deadline persistence, `Nutrition` rename & shared `NumberStepperField`, OpenGym-benchmarked Workout upgrades + 44/44 original WebP visual assets, append-only Migration 28. OpenSpec `brilliant-duolingo-core-experience` 22/22 `[x]`.
+> - **PR #333** (`feat/m3-linked-actions-and-pwa-qualification`, HEAD `7f402c79` → `main` `e6dd6cac`) — **`CORE PWA QUALIFIED`**: canonical Linked Actions across all 5 triggers with undo/edit/delete reconciliation, portable export self-validation & crash-escape boundaries, PWA precaching, contrast/a11y/security headers, and full deterministic simulation reconciliation (post-merge `main` CI run `48286202946` 100% `SUCCESS`). OpenSpec `simple-linked-actions-and-pwa-qualification` 21/21 `[x]`.
+> - **PR #334** (`feat/m4-optional-byom-ai-assistant`, HEAD `ca464aef` → `main` `8525d28a3265a6fb817f80365e7cd90820ff5af5`) — **`AI LOCALLY QUALIFIED`**: optional off-by-default BYOM OpenAI-compatible AI Assistant, append-only **Migration 29** (current schema version **29**), `sessionStorage` default + opt-in `localStorage` credentials with zero-leak guards, optional conversation backup (off by default), allowlisted capability-driven tool registry, all 8 interactive UI cards, durable checkpoint/retry/stale/undo safety, exact-head Codex CLEAN PASS (`issuecomment-7559877786`, `2026-12-09T17:25:28Z`), PR CI `48360595728` 100% `SUCCESS`, and post-merge `main` CI run [`48364849040`](https://github.com/quantdale/super-habits/actions/runs/48364849040) 100% `SUCCESS` (`quality`, `e2e` including `journeys@main` + complete `scenarios-main` + `dist-sync`, and `e2e-feature 1/4..4/4`). OpenSpec `optional-byom-ai-assistant` 13/14 `[x]` (task `6.2` intentionally deferred as separately authorized live-provider qualification).
+> - **Final Qualification Posture & Preserved Holds:**
+>   - `CORE PWA QUALIFIED`: **ACHIEVED & INTEGRATED** on `main` (`8525d28a`).
+>   - `AI LOCALLY QUALIFIED`: **ACHIEVED & INTEGRATED** on `main` (`8525d28a`).
+>   - `AI PROVIDER-QUALIFIED` (installed PWA with live owner credentials): **NOT CLAIMED** (separately authorized activity).
+>   - `RELEASED` (production deploy / native stores): **NOT CLAIMED** (separately authorized activity; `WP-08`/`WP-10`/`WP-53` owner gates remain open; `vercel.json` `git.deploymentEnabled.main: false` preserved; Supabase `kruubbynsmxzxfdunaal` paused; `EXPO_PUBLIC_CLOUD_ACCOUNT_ENABLED` unset; PR `#194` preserved untouched).
+>
+> ---
+>
+> _Historical 2026-12-04 baseline handoff preserved below for reference (where statements below predate Schema v29 / the 2026-12-09 Product Reset integration, the top summary above, `.agent/execplans/super-habits-product-reset-roadmap.md`, and `docs/PROJECT_STRUCTURE_MAP.md` are authoritative):_
+
+This is the historical engineering handoff for anyone continuing
+[quantdale/super-habits](https://github.com/quantdale/super-habits). It reflected
 state as of 2026-12-04, 10:45 Asia/Manila.
 
 `docs/PROJECT-PAUSE-HANDOFF.md` is a historical owner-pause record from
