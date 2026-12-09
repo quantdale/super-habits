@@ -446,15 +446,20 @@ function getUndoLockKey(undo: UndoDescriptor): string {
   }
 }
 
-export async function computeTargetStateHash(item: ProposedActionItem): Promise<string> {
+export async function computeTargetStateHash(
+  item: ProposedActionItem,
+  createdRefs?: ReadonlyMap<string, string>,
+): Promise<string> {
   const payload = item.payload;
+  const resolveRef = (raw: string): string => (raw ? (createdRefs?.get(raw) ?? raw) : raw);
 
-  const workoutLogId =
+  const rawWorkoutLogId =
     typeof payload.workoutLogId === 'string' && payload.workoutLogId.trim()
       ? payload.workoutLogId.trim()
       : typeof payload.logId === 'string' && payload.logId.trim()
         ? payload.logId.trim()
         : '';
+  const workoutLogId = resolveRef(rawWorkoutLogId);
   if (workoutLogId) {
     const snap = await readWorkoutLogSnapshot(workoutLogId);
     if (!snap) return `workout_log:${workoutLogId}:missing`;
@@ -500,7 +505,7 @@ export async function computeTargetStateHash(item: ProposedActionItem): Promise<
     case 'complete_todo':
     case 'edit_todo':
     case 'reschedule_todo': {
-      const todoId = typeof payload.todoId === 'string' ? payload.todoId.trim() : '';
+      const todoId = resolveRef(typeof payload.todoId === 'string' ? payload.todoId.trim() : '');
       if (!todoId) return 'todo:none';
       const target = await readTodoRow(todoId);
       if (!target) return `todo:${todoId}:missing`;
@@ -520,7 +525,7 @@ export async function computeTargetStateHash(item: ProposedActionItem): Promise<
     }
     case 'log_habit_progress':
     case 'edit_habit_schedule': {
-      const habitId = typeof payload.habitId === 'string' ? payload.habitId.trim() : '';
+      const habitId = resolveRef(typeof payload.habitId === 'string' ? payload.habitId.trim() : '');
       if (!habitId) return 'habit:none';
       const dateKey =
         typeof payload.dateKey === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(payload.dateKey)
@@ -548,7 +553,9 @@ export async function computeTargetStateHash(item: ProposedActionItem): Promise<
       )}`;
     }
     case 'add_workout_exercises': {
-      const routineId = typeof payload.routineId === 'string' ? payload.routineId.trim() : '';
+      const routineId = resolveRef(
+        typeof payload.routineId === 'string' ? payload.routineId.trim() : '',
+      );
       if (!routineId) return 'routine:none';
       const snap = await readWorkoutRoutineSnapshot(routineId);
       if (!snap) return `routine:${routineId}:missing`;
@@ -592,7 +599,9 @@ export async function computeTargetStateHash(item: ProposedActionItem): Promise<
       )}`;
     }
     case 'modify_workout_sets': {
-      const exerciseId = typeof payload.exerciseId === 'string' ? payload.exerciseId.trim() : '';
+      const exerciseId = resolveRef(
+        typeof payload.exerciseId === 'string' ? payload.exerciseId.trim() : '',
+      );
       if (!exerciseId) return 'exercise:none';
       const snap = await readRoutineExerciseSnapshot(exerciseId);
       if (!snap) return `exercise:${exerciseId}:missing`;
@@ -602,11 +611,11 @@ export async function computeTargetStateHash(item: ProposedActionItem): Promise<
       const sourceFeature = asStr(payload.sourceFeature).trim();
       const sourceEntityType =
         asStr(payload.sourceEntityType).trim() || inferLinkedSourceEntityType(sourceFeature);
-      const sourceEntityId = asStr(payload.sourceEntityId).trim();
+      const sourceEntityId = resolveRef(asStr(payload.sourceEntityId).trim());
       const targetFeature = asStr(payload.targetFeature).trim();
       const targetEntityType =
         asStr(payload.targetEntityType).trim() || inferLinkedTargetEntityType(targetFeature);
-      const targetEntityId = asStr(payload.targetEntityId).trim();
+      const targetEntityId = resolveRef(asStr(payload.targetEntityId).trim());
       if (!sourceFeature || !sourceEntityType || !sourceEntityId) {
         return 'linked_action:none';
       }
@@ -1869,19 +1878,23 @@ export async function executeConfirmedBatch(input: {
         if (item.expectedStateHash) {
           isStale = !(await revalidatePartialModifyWorkoutSets(item, progress, createdRefs));
         }
-      } else if (!hasCommittedSubWrite(progress) && item.expectedStateHash) {
+      } else if (
+        !hasCommittedSubWrite(progress) &&
+        (item.expectedStateHash ||
+          Object.prototype.hasOwnProperty.call(remainingBaselineHashes, item.itemId))
+      ) {
         // Only skip stale revalidation when the item has already committed at least
         // one durable sub-write (routine created, exercises added, or delta > 0).
-        // When an earlier item in this same batch already mutated the same target,
-        // compare against the checkpointed post-write baseline so retries succeed
-        // while external edits made after the partial failure are still rejected.
+        // When an earlier item in this same batch already created or mutated the target,
+        // compare against the checkpointed post-write baseline (with createdRefs resolved)
+        // so retries succeed while external edits made after partial failure are rejected.
         const expectedHash = Object.prototype.hasOwnProperty.call(
           remainingBaselineHashes,
           item.itemId,
         )
           ? remainingBaselineHashes[item.itemId]
           : item.expectedStateHash;
-        const currentHash = await computeTargetStateHash(item);
+        const currentHash = await computeTargetStateHash(item, createdRefs);
         isStale = currentHash !== expectedHash;
       }
       if (isStale) {
@@ -1946,11 +1959,13 @@ export async function executeConfirmedBatch(input: {
           ledgerEntry.undoPayloads[item.itemId] = outcome.undo;
         }
         for (const remainingItem of input.items) {
-          if (completedSet.has(remainingItem.itemId) || !remainingItem.expectedStateHash) {
+          if (completedSet.has(remainingItem.itemId)) {
             continue;
           }
-          remainingBaselineHashes[remainingItem.itemId] =
-            await computeTargetStateHash(remainingItem);
+          const nextHash = await computeTargetStateHash(remainingItem, createdRefs);
+          if (remainingItem.expectedStateHash || !nextHash.endsWith(':stateless')) {
+            remainingBaselineHashes[remainingItem.itemId] = nextHash;
+          }
         }
         await checkpoint();
       }

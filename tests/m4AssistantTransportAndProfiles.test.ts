@@ -360,4 +360,90 @@ describe('M4 BYOM AI profiles, credentials & transport', () => {
       recomputeNutritionTotals({ calories: 1.3, protein: 0.027, carbs: 0.28, fats: 0.003 }, 150),
     ).toEqual({ calories: 195, protein: 4.1, carbs: 42, fats: 0.5, fiber: 0 });
   });
+
+  it('serializes assistant tool_calls and tool-role messages into plain text when supportsTools is false', async () => {
+    let capturedBody: { messages: Record<string, unknown>[] } | null = null;
+    const res = await requestChatCompletion({
+      profile: {
+        baseUrl: 'https://mock.provider.example/v1',
+        modelId: 'text-only-model',
+        supportsTools: false,
+      },
+      apiKey: 'sk-fallback-history-key-12345',
+      messages: [
+        { role: 'system', content: 'You are Super Habits.' },
+        { role: 'user', content: 'How am I doing today?' },
+        {
+          role: 'assistant',
+          content: '',
+          tool_calls: [
+            {
+              id: 'call_1',
+              type: 'function',
+              function: { name: 'get_today_summary', arguments: '{}' },
+            },
+          ],
+        },
+        {
+          role: 'tool',
+          tool_call_id: 'call_1',
+          name: 'get_today_summary',
+          content: '{"pendingTasks":3,"habitsCompleted":2,"habitsTotal":4}',
+        },
+      ],
+      tools: [
+        {
+          type: 'function',
+          function: {
+            name: 'get_today_summary',
+            description: 'Get summary',
+            parameters: { type: 'object', properties: {} },
+          },
+        },
+      ],
+      fetchImpl: async (_url, init) => {
+        capturedBody = JSON.parse(String(init?.body ?? '{}')) as {
+          messages: Record<string, unknown>[];
+        };
+        return {
+          ok: true,
+          status: 200,
+          text: async () =>
+            JSON.stringify({
+              choices: [
+                {
+                  message: {
+                    role: 'assistant',
+                    content:
+                      '{"reply":"You have 3 tasks left and 2 of 4 habits done.","tool_calls":[]}',
+                  },
+                },
+              ],
+            }),
+        } as unknown as Response;
+      },
+    });
+    expect(res.ok).toBe(true);
+    expect(capturedBody).not.toBeNull();
+    const sentMessages = capturedBody!.messages;
+    expect(sentMessages.some((m) => m.role === 'tool')).toBe(false);
+    expect(sentMessages.some((m) => 'tool_calls' in m || 'tool_call_id' in m)).toBe(false);
+    expect(
+      sentMessages.some(
+        (m) =>
+          m.role === 'assistant' &&
+          typeof m.content === 'string' &&
+          m.content.includes('get_today_summary'),
+      ),
+    ).toBe(true);
+    expect(
+      sentMessages.some(
+        (m) =>
+          m.role === 'user' &&
+          typeof m.content === 'string' &&
+          m.content.includes('Tool result for get_today_summary') &&
+          m.content.includes('"pendingTasks":3'),
+      ),
+    ).toBe(true);
+  });
 });

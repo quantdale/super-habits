@@ -417,6 +417,43 @@ export function parseStructuredIntentFallback(
   }
 }
 
+function serializeMessagesForTextFallback(
+  messages: OpenAiChatMessage[],
+): { role: 'system' | 'user' | 'assistant'; content: string }[] {
+  return messages.map((msg) => {
+    if (msg.role === 'tool') {
+      const toolName = msg.name ?? 'tool';
+      const callId = msg.tool_call_id ? ` (${msg.tool_call_id})` : '';
+      return {
+        role: 'user',
+        content: `Tool result for ${toolName}${callId}:\n${msg.content ?? ''}`,
+      };
+    }
+    if (msg.role === 'assistant' && msg.tool_calls && msg.tool_calls.length > 0) {
+      const serializedCalls = msg.tool_calls.map((tc) => {
+        let parsedArgs: unknown = tc.function.arguments;
+        try {
+          parsedArgs = JSON.parse(tc.function.arguments);
+        } catch {
+          // Keep raw string when arguments are not valid JSON.
+        }
+        return { name: tc.function.name, arguments: parsedArgs };
+      });
+      return {
+        role: 'assistant',
+        content: JSON.stringify({
+          reply: msg.content ?? '',
+          tool_calls: serializedCalls,
+        }),
+      };
+    }
+    return {
+      role: msg.role,
+      content: msg.content ?? '',
+    };
+  });
+}
+
 export async function requestChatCompletion(input: {
   profile: Pick<AiProviderProfile, 'baseUrl' | 'modelId' | 'supportsTools'>;
   apiKey: string;
@@ -447,7 +484,7 @@ export async function requestChatCompletion(input: {
       messages: useTools
         ? input.messages
         : [
-            ...input.messages,
+            ...serializeMessagesForTextFallback(input.messages),
             ...(input.tools.length > 0
               ? [
                   {

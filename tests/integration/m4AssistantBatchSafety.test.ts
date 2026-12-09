@@ -2598,6 +2598,52 @@ describe('M4 Phase 4A AI Assistant execution-safety invariants (real SQLite)', (
         isRetryOfPartialFailure: true,
       });
       expect(retryStale.status).toBe('stale');
+
+      // C) Batch creating a task with refKey followed by a dependent item targeting that refKey:
+      // external edit to the created task between partial_failure and retry MUST be rejected as stale!
+      const refCreate: ProposedActionItem = {
+        itemId: 'ref_create_1',
+        kind: 'create_todo',
+        title: 'Create launch checklist',
+        summary: 'Create launch checklist',
+        payload: { title: 'Launch checklist', refKey: 'ref_launch_todo' },
+      };
+      const refFollowup: ProposedActionItem = {
+        itemId: 'ref_followup_2',
+        kind: 'reschedule_todo',
+        title: 'Reschedule launch checklist',
+        summary: 'Reschedule launch checklist',
+        payload: { todoId: 'ref_launch_todo', dueDate: 'invalid-date' },
+      };
+      refFollowup.expectedStateHash = await computeTargetStateHash(refFollowup);
+
+      const refToken = createExecutionToken();
+      const refAttempt1 = await executeConfirmedBatch({
+        executionToken: refToken,
+        items: [refCreate, refFollowup],
+      });
+      expect(refAttempt1.status).toBe('partial_failure');
+
+      const createdRow = await db.getFirstAsync<{ id: string }>(
+        'SELECT id FROM todos WHERE title = ? AND deleted_at IS NULL',
+        ['Launch checklist'],
+      );
+      expect(createdRow?.id).toBeTruthy();
+
+      // External user edits the newly created task before retry
+      await updateTodo(createdRow!.id, { title: 'User edited launch checklist' });
+      refFollowup.payload = { todoId: 'ref_launch_todo', dueDate: '2026-12-22' };
+      const refRetry = await executeConfirmedBatch({
+        executionToken: refToken,
+        items: [refCreate, refFollowup],
+        isRetryOfPartialFailure: true,
+      });
+      expect(refRetry.status).toBe('stale');
+      const untouchedRow = await db.getFirstAsync<{ title: string; due_date: string | null }>(
+        'SELECT title, due_date FROM todos WHERE id = ?',
+        [createdRow!.id],
+      );
+      expect(untouchedRow).toEqual({ title: 'User edited launch checklist', due_date: null });
     } finally {
       await db.closeAsync();
     }
