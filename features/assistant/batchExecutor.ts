@@ -328,12 +328,17 @@ function pruneLedgerEntries(
   if (all.length <= ASSISTANT_EXECUTION_LEDGER_MAX_ENTRIES) {
     return entries;
   }
-  all.sort((a, b) => {
+  const byNewest = (a: DurableExecutionLedgerEntry, b: DurableExecutionLedgerEntry): number => {
     if (a.updatedAt === b.updatedAt) return 0;
     return a.updatedAt > b.updatedAt ? -1 : 1;
-  });
+  };
+  // Always retain unresolved recovery checkpoints (in_flight / partial_failure / failed)
+  // ahead of completed entries so subsequent completed actions never evict pending retries.
+  const unresolved = all.filter((e) => e.status !== 'completed').sort(byNewest);
+  const completed = all.filter((e) => e.status === 'completed').sort(byNewest);
+  const prioritized = [...unresolved, ...completed];
   const kept: Record<string, DurableExecutionLedgerEntry> = {};
-  for (const entry of all.slice(0, ASSISTANT_EXECUTION_LEDGER_MAX_ENTRIES)) {
+  for (const entry of prioritized.slice(0, ASSISTANT_EXECUTION_LEDGER_MAX_ENTRIES)) {
     kept[entry.token] = entry;
   }
   return kept;
@@ -1348,6 +1353,8 @@ async function executeSingleItem(
           name: nextName,
           targetPerDay: nextTarget,
           category: nextCategory,
+          icon: existing.icon,
+          color: existing.color,
           weekdays: nextWeekdays,
           reminderTime:
             p.reminderTime !== undefined
@@ -1831,6 +1838,20 @@ export async function executeConfirmedBatch(input: {
                 summary: `Already processed: ${item.title}`,
               })),
         summary: 'This confirmation was already processed. Use Retry failed items if needed.',
+      };
+    }
+
+    if (input.isRetryOfPartialFailure && !existing) {
+      return {
+        status: 'stale',
+        outcomes: input.items.map((item) => ({
+          itemId: item.itemId,
+          status: 'skipped',
+          detailedStatus: 'skipped_stale',
+          summary: `Recovery checkpoint expired: ${item.title}`,
+        })),
+        summary:
+          'The recovery checkpoint for this retry has expired. Ask the assistant for a fresh preview before confirming.',
       };
     }
 

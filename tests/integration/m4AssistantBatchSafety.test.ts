@@ -2648,4 +2648,115 @@ describe('M4 Phase 4A AI Assistant execution-safety invariants (real SQLite)', (
       await db.closeAsync();
     }
   });
+
+  it('25. preserves habit icon/color on edit_habit_schedule and retains unresolved recovery checkpoints across 65 completed executions', async () => {
+    const db = await freshDatabase();
+    try {
+      const {
+        ASSISTANT_EXECUTION_LEDGER_MAX_ENTRIES,
+        createExecutionToken,
+        executeConfirmedBatch,
+        getDurableExecutionLedgerEntry,
+        resetAssistantExecutionLedgerForTest,
+      } = await import('@/features/assistant/batchExecutor');
+      const { addHabit, listHabits } = await import('@/features/habits/habits.data');
+      const { listExercises, listRoutines } = await import('@/features/workout/workout.data');
+      resetAssistantExecutionLedgerForTest();
+
+      // A) edit_habit_schedule preserves custom icon & color
+      const habitId = await addHabit('Deep Reading', 1, 'evening', 'menu-book', '#ff0000');
+      const editRes = await executeConfirmedBatch({
+        executionToken: createExecutionToken(),
+        items: [
+          {
+            itemId: 'keep_appearance_1',
+            kind: 'edit_habit_schedule',
+            title: 'Update Deep Reading target',
+            summary: 'Update Deep Reading target',
+            payload: { habitId, targetPerDay: 3 },
+          },
+        ],
+      });
+      expect(editRes.status).toBe('completed');
+      const updatedHabit = (await listHabits()).find((h) => h.id === habitId);
+      expect(updatedHabit?.target_per_day).toBe(3);
+      expect(updatedHabit?.icon).toBe('menu-book');
+      expect(updatedHabit?.color).toBe('#ff0000');
+
+      // B) Unresolved routine-creation checkpoint survives >64 subsequent completed actions
+      const routineToken = createExecutionToken();
+      const routineItem: ProposedActionItem = {
+        itemId: 'retain_ckpt_routine',
+        kind: 'create_workout_routine',
+        title: 'Create Upper Body',
+        summary: 'Create Upper Body',
+        payload: {
+          name: 'Upper Body Retained',
+          exercises: [
+            { name: 'Bench Press', sets: 2, reps: 8 },
+            { name: 'X'.repeat(140), sets: 2, reps: 8 }, // fails on exercise #2 after routine created
+          ],
+        },
+      };
+      const firstFail = await executeConfirmedBatch({
+        executionToken: routineToken,
+        items: [routineItem],
+      });
+      expect(firstFail.status).toBe('failed');
+      expect((await listRoutines()).filter((r) => r.name === 'Upper Body Retained')).toHaveLength(
+        1,
+      );
+
+      // Run 65 completed executions (> 64 LRU limit)
+      for (let i = 0; i < ASSISTANT_EXECUTION_LEDGER_MAX_ENTRIES + 1; i += 1) {
+        const res = await executeConfirmedBatch({
+          executionToken: createExecutionToken(),
+          items: [
+            {
+              itemId: `fill_${i}`,
+              kind: 'create_todo',
+              title: `Filler task ${i}`,
+              summary: `Filler task ${i}`,
+              payload: { title: `Filler task ${i}` },
+            },
+          ],
+        });
+        expect(res.status).toBe('completed');
+      }
+
+      // Unresolved checkpoint MUST still be present in ledger
+      expect(await getDurableExecutionLedgerEntry(routineToken)).not.toBeNull();
+
+      // Fix exercise #2 and retry -> resumes existing routine instead of creating a duplicate!
+      (routineItem.payload.exercises as { name: string; sets: number; reps: number }[])[1].name =
+        'Pull-up';
+      const resumed = await executeConfirmedBatch({
+        executionToken: routineToken,
+        items: [routineItem],
+        isRetryOfPartialFailure: true,
+      });
+      expect(resumed.status).toBe('completed');
+      const routines = (await listRoutines()).filter((r) => r.name === 'Upper Body Retained');
+      expect(routines).toHaveLength(1);
+      expect(await listExercises(routines[0].id)).toHaveLength(2);
+
+      // C) Retrying a token whose checkpoint no longer exists returns stale instead of duplicating
+      const expiredRetry = await executeConfirmedBatch({
+        executionToken: 'aitok_expired_missing_checkpoint',
+        items: [
+          {
+            itemId: 'expired_item_1',
+            kind: 'create_todo',
+            title: 'Should not duplicate',
+            summary: 'Should not duplicate',
+            payload: { title: 'Should not duplicate' },
+          },
+        ],
+        isRetryOfPartialFailure: true,
+      });
+      expect(expiredRetry.status).toBe('stale');
+    } finally {
+      await db.closeAsync();
+    }
+  });
 });
