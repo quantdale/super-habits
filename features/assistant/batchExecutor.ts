@@ -187,6 +187,14 @@ export type ItemStepProgress =
   | {
       kind: 'log_nutrition_entry';
       entryId: string;
+      committedFoodName?: string;
+      committedCalories?: number;
+      committedProtein?: number;
+      committedCarbs?: number;
+      committedFats?: number;
+      committedFiber?: number;
+      committedMealType?: MealType;
+      committedConsumedOn?: string;
     };
 
 export type DurableExecutionLedgerEntry = {
@@ -1682,7 +1690,18 @@ async function executeSingleItem(
             mealType,
             consumedOn,
           });
-          ledgerEntry.itemProgress[item.itemId] = { kind: 'log_nutrition_entry', entryId };
+          ledgerEntry.itemProgress[item.itemId] = {
+            kind: 'log_nutrition_entry',
+            entryId,
+            committedFoodName: foodName,
+            committedCalories: calories,
+            committedProtein: protein,
+            committedCarbs: carbs,
+            committedFats: fats,
+            committedFiber: fiber,
+            committedMealType: mealType,
+            committedConsumedOn: consumedOn,
+          };
           await checkpoint();
         }
         let createdEntry = await readCalorieEntryRow(entryId);
@@ -2010,6 +2029,27 @@ export async function executeConfirmedBatch(input: {
       ) {
         const currentHash = await computeTargetStateHash(item, createdRefs);
         isStale = currentHash !== progress.lastRoutineStateHash;
+      } else if (progress?.kind === 'log_nutrition_entry' && progress.entryId) {
+        const current = await readCalorieEntryRow(progress.entryId);
+        if (
+          !current ||
+          current.deleted_at ||
+          (progress.committedFoodName !== undefined &&
+            current.food_name !== progress.committedFoodName) ||
+          (progress.committedCalories !== undefined &&
+            current.calories !== progress.committedCalories) ||
+          (progress.committedProtein !== undefined &&
+            current.protein !== progress.committedProtein) ||
+          (progress.committedCarbs !== undefined && current.carbs !== progress.committedCarbs) ||
+          (progress.committedFats !== undefined && current.fats !== progress.committedFats) ||
+          (progress.committedFiber !== undefined && current.fiber !== progress.committedFiber) ||
+          (progress.committedMealType !== undefined &&
+            current.meal_type !== progress.committedMealType) ||
+          (progress.committedConsumedOn !== undefined &&
+            current.consumed_on !== progress.committedConsumedOn)
+        ) {
+          isStale = true;
+        }
       } else if (
         !hasCommittedSubWrite(progress) &&
         (item.expectedStateHash ||

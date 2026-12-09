@@ -15,10 +15,9 @@ import {
   clearAllConversations,
   createConversation,
   deleteConversation,
-  getConversationMessageById,
   getConversationMessages,
   listConversations,
-  updateMessageCardsJson,
+  updateCardInConversationMessage,
 } from './assistantHistory.data';
 import { runAssistantTurn } from './assistantRuntime';
 import {
@@ -214,22 +213,16 @@ export function AssistantSurface({
     cardId: string,
     updater: (card: AssistantCard) => AssistantCard,
   ) => {
-    const targetMsg =
-      (await getConversationMessageById(messageId)) ??
-      messagesRef.current.find((m) => m.id === messageId);
-    if (!targetMsg) return;
-    const currentCards = parseValidatedCardsJson(targetMsg.cards_json);
-    const nextCards = currentCards.map((c) => (c.id === cardId ? updater(c) : c));
-    const serialized = JSON.stringify(nextCards);
-    await updateMessageCardsJson(messageId, serialized);
-    if (!isMountedRef.current || activeConversationIdRef.current !== targetMsg.conversation_id) {
+    const updated = await updateCardInConversationMessage(messageId, cardId, updater);
+    if (!updated) return;
+    if (!isMountedRef.current || activeConversationIdRef.current !== updated.conversationId) {
       return;
     }
     messagesRef.current = messagesRef.current.map((m) =>
-      m.id === messageId ? { ...m, cards_json: serialized } : m,
+      m.id === messageId ? { ...m, cards_json: updated.serialized } : m,
     );
     setMessages((prev) =>
-      prev.map((m) => (m.id === messageId ? { ...m, cards_json: serialized } : m)),
+      prev.map((m) => (m.id === messageId ? { ...m, cards_json: updated.serialized } : m)),
     );
   };
 

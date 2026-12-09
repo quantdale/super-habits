@@ -2864,7 +2864,7 @@ describe('M4 Phase 4A AI Assistant execution-safety invariants (real SQLite)', (
       );
       expect(calsAfterFail).toHaveLength(1);
       const calLedger = await getDurableExecutionLedgerEntry(calToken);
-      expect(calLedger?.itemProgress?.post_read_cal_1).toEqual({
+      expect(calLedger?.itemProgress?.post_read_cal_1).toMatchObject({
         kind: 'log_nutrition_entry',
         entryId: calsAfterFail[0].id,
       });
@@ -3113,6 +3113,138 @@ describe('M4 Phase 4A AI Assistant execution-safety invariants (real SQLite)', (
       );
       const reloaded = await getConversationMessageById(msgA!.id);
       expect(reloaded?.cards_json).toContain('"undone":true');
+    } finally {
+      vi.restoreAllMocks();
+      await db.closeAsync();
+    }
+  });
+
+  it('30. serializes concurrent same-message card updates and rejects externally modified nutrition rows as stale on retry', async () => {
+    const db = await freshDatabase();
+    try {
+      const { createExecutionToken, executeConfirmedBatch, resetAssistantExecutionLedgerForTest } =
+        await import('@/features/assistant/batchExecutor');
+      const {
+        appendConversationMessage,
+        createConversation,
+        getConversationMessageById,
+        updateCardInConversationMessage,
+      } = await import('@/features/assistant/assistantHistory.data');
+      const { parseValidatedCardsJson } = await import('@/features/assistant/cardSchemas');
+      const { updateCalorieEntry } = await import('@/features/calories/calories.data');
+      resetAssistantExecutionLedgerForTest();
+
+      // A) Concurrent card updates on the same message must preserve BOTH updates
+      const conv = await createConversation('Concurrent Cards');
+      const msg = await appendConversationMessage({
+        conversationId: conv.id,
+        role: 'assistant',
+        content: 'Two undo cards',
+        cardsJson: JSON.stringify([
+          { type: 'success_undo', id: 'card_1', title: 'One', summary: 'One' },
+          { type: 'success_undo', id: 'card_2', title: 'Two', summary: 'Two' },
+        ]),
+      });
+      expect(msg).not.toBeNull();
+      await Promise.all([
+        updateCardInConversationMessage(msg!.id, 'card_1', (c) =>
+          c.type === 'success_undo' ? { ...c, undone: true, summary: 'Undone 1' } : c,
+        ),
+        updateCardInConversationMessage(msg!.id, 'card_2', (c) =>
+          c.type === 'success_undo' ? { ...c, undone: true, summary: 'Undone 2' } : c,
+        ),
+      ]);
+      const finalMsg = await getConversationMessageById(msg!.id);
+      const finalCards = parseValidatedCardsJson(finalMsg?.cards_json);
+      expect(finalCards).toHaveLength(2);
+      expect(finalCards.every((c) => c.type === 'success_undo' && c.undone === true)).toBe(true);
+
+      // B) External edit in Calories after failed post-insert read rejects assistant retry as stale
+      const originalGetFirstAsync = db.getFirstAsync.bind(db);
+      let failOnce = true;
+      const spy = vi
+        .spyOn(db, 'getFirstAsync')
+        .mockImplementation(async <T>(sql: string, params?: readonly unknown[]) => {
+          if (failOnce && sql.includes('FROM calorie_entries') && sql.includes('WHERE id = ?')) {
+            failOnce = false;
+            throw new Error('Simulated post-insert read failure');
+          }
+          return originalGetFirstAsync<T>(sql, params);
+        });
+
+      const token = createExecutionToken();
+      const attempt1 = await executeConfirmedBatch({
+        executionToken: token,
+        items: [
+          {
+            itemId: 'nut_ext_edit_1',
+            kind: 'log_nutrition_entry',
+            title: 'Log Apple',
+            summary: '1 apple · 95 kcal',
+            isEstimate: true,
+            payload: {
+              foodName: 'Apple (1 medium)',
+              mealType: 'snack',
+              calories: 95,
+              protein: 0,
+              carbs: 25,
+              fats: 0,
+              fiber: 4,
+            },
+          },
+        ],
+      });
+      expect(attempt1.status).toBe('failed');
+      spy.mockRestore();
+
+      const inserted = await db.getFirstAsync<{ id: string }>(
+        'SELECT id FROM calorie_entries WHERE deleted_at IS NULL',
+      );
+      expect(inserted?.id).toBeTruthy();
+
+      // User manually corrects the meal in Nutrition before retrying the assistant card
+      await updateCalorieEntry(inserted!.id, {
+        foodName: 'User Corrected Green Apple',
+        protein: 1,
+        carbs: 20,
+        fats: 0,
+        fiber: 4,
+        mealType: 'breakfast',
+      });
+
+      const retryRes = await executeConfirmedBatch({
+        executionToken: token,
+        items: [
+          {
+            itemId: 'nut_ext_edit_1',
+            kind: 'log_nutrition_entry',
+            title: 'Log Apple',
+            summary: '2 apples · 190 kcal',
+            isEstimate: true,
+            payload: {
+              foodName: 'Apple (2 medium)',
+              mealType: 'snack',
+              calories: 190,
+              protein: 0,
+              carbs: 50,
+              fats: 0,
+              fiber: 8,
+            },
+          },
+        ],
+        isRetryOfPartialFailure: true,
+      });
+      expect(retryRes.status).toBe('stale');
+
+      // User's manual correction MUST remain intact!
+      const preserved = await db.getFirstAsync<{ food_name: string; meal_type: string }>(
+        'SELECT food_name, meal_type FROM calorie_entries WHERE id = ?',
+        [inserted!.id],
+      );
+      expect(preserved).toEqual({
+        food_name: 'User Corrected Green Apple',
+        meal_type: 'breakfast',
+      });
     } finally {
       vi.restoreAllMocks();
       await db.closeAsync();

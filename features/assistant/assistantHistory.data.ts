@@ -4,6 +4,7 @@ import { withSQLiteTransaction } from '@/core/db/transactions';
 import type { AiConversation, AiMessage } from '@/core/db/types';
 import { createId } from '@/lib/id';
 import { nowIso } from '@/lib/time';
+import { parseValidatedCardsJson, type AssistantCard } from './cardSchemas';
 
 /**
  * Local-only SQLite persistence for optional BYOM AI Assistant conversations
@@ -107,6 +108,34 @@ export async function updateMessageCardsJson(
   const db = await getDatabase();
   await withSQLiteTransaction(db, async (tx) => {
     await tx.runAsync('UPDATE ai_messages SET cards_json = ? WHERE id = ?', [cardsJson, messageId]);
+  });
+}
+
+/**
+ * Atomically reads, updates one card, and writes `cards_json` inside a single
+ * serialized SQLite transaction so concurrent confirmations or Undo taps on
+ * sibling cards in the same message never clobber each other.
+ */
+export async function updateCardInConversationMessage(
+  messageId: string,
+  cardId: string,
+  updater: (card: AssistantCard) => AssistantCard,
+): Promise<{ conversationId: string; serialized: string } | null> {
+  const db = await getDatabase();
+  return withSQLiteTransaction(db, async (tx) => {
+    const row = await tx.getFirstAsync<Pick<AiMessage, 'id' | 'conversation_id' | 'cards_json'>>(
+      'SELECT id, conversation_id, cards_json FROM ai_messages WHERE id = ?',
+      [messageId],
+    );
+    if (!row) return null;
+    const currentCards = parseValidatedCardsJson(row.cards_json);
+    const nextCards = currentCards.map((c) => (c.id === cardId ? updater(c) : c));
+    const serialized = JSON.stringify(nextCards);
+    await tx.runAsync('UPDATE ai_messages SET cards_json = ? WHERE id = ?', [
+      serialized,
+      messageId,
+    ]);
+    return { conversationId: row.conversation_id, serialized };
   });
 }
 
