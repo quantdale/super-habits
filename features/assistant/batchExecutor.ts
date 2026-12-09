@@ -1678,14 +1678,21 @@ async function executeSingleItem(
       case 'log_nutrition_entry': {
         const foodName = asStr(p.foodName).trim();
         if (!foodName) throw new Error('Food name is required.');
-        const calories =
-          typeof p.calories === 'number' && Number.isFinite(p.calories) && p.calories >= 0
-            ? Math.round(p.calories)
-            : 0;
-        const protein = typeof p.protein === 'number' && Number.isFinite(p.protein) ? p.protein : 0;
-        const carbs = typeof p.carbs === 'number' && Number.isFinite(p.carbs) ? p.carbs : 0;
-        const fats = typeof p.fats === 'number' && Number.isFinite(p.fats) ? p.fats : 0;
-        const fiber = typeof p.fiber === 'number' && Number.isFinite(p.fiber) ? p.fiber : 0;
+        if (typeof p.calories !== 'number' || !Number.isFinite(p.calories) || p.calories < 0) {
+          throw new Error('Calories must be a non-negative number.');
+        }
+        const calories = Math.round(p.calories);
+        const parseNonNegMacro = (raw: unknown, label: string): number => {
+          if (raw === undefined || raw === null) return 0;
+          if (typeof raw !== 'number' || !Number.isFinite(raw) || raw < 0) {
+            throw new Error(`${label} must be a non-negative number.`);
+          }
+          return raw;
+        };
+        const protein = parseNonNegMacro(p.protein, 'Protein');
+        const carbs = parseNonNegMacro(p.carbs, 'Carbs');
+        const fats = parseNonNegMacro(p.fats, 'Fats');
+        const fiber = parseNonNegMacro(p.fiber, 'Fiber');
         const mealType: MealType =
           p.mealType === 'breakfast' ||
           p.mealType === 'lunch' ||

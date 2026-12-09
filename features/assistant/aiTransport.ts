@@ -417,17 +417,36 @@ export function parseStructuredIntentFallback(
   }
 }
 
+export function formatToolsForStructuredFallback(tools: readonly OpenAiToolDefinition[]): string {
+  const definitions = tools.map((tool) => ({
+    name: tool.function.name,
+    description: tool.function.description,
+    parameters: tool.function.parameters,
+  }));
+  return (
+    'Your endpoint does not support native tools. Reply ONLY with a JSON object: ' +
+    '{"reply":"short text","tool_calls":[{"name":"<tool_name>","arguments":{...}}]}. ' +
+    'Use only these allowlisted tools and follow their exact parameter schemas: ' +
+    JSON.stringify(definitions)
+  );
+}
+
 function serializeMessagesForTextFallback(
   messages: OpenAiChatMessage[],
 ): { role: 'system' | 'user' | 'assistant'; content: string }[] {
-  return messages.map((msg) => {
+  const result: { role: 'system' | 'user' | 'assistant'; content: string }[] = [];
+  for (const msg of messages) {
     if (msg.role === 'tool') {
       const toolName = msg.name ?? 'tool';
       const callId = msg.tool_call_id ? ` (${msg.tool_call_id})` : '';
-      return {
-        role: 'user',
-        content: `Tool result for ${toolName}${callId}:\n${msg.content ?? ''}`,
-      };
+      const entryText = `Tool result for ${toolName}${callId}:\n${msg.content ?? ''}`;
+      const prev = result[result.length - 1];
+      if (prev && prev.role === 'user' && prev.content.startsWith('Tool result for ')) {
+        prev.content = `${prev.content}\n\n${entryText}`;
+      } else {
+        result.push({ role: 'user', content: entryText });
+      }
+      continue;
     }
     if (msg.role === 'assistant' && msg.tool_calls && msg.tool_calls.length > 0) {
       const serializedCalls = msg.tool_calls.map((tc) => {
@@ -439,19 +458,40 @@ function serializeMessagesForTextFallback(
         }
         return { name: tc.function.name, arguments: parsedArgs };
       });
-      return {
+      result.push({
         role: 'assistant',
         content: JSON.stringify({
           reply: msg.content ?? '',
           tool_calls: serializedCalls,
         }),
-      };
+      });
+      continue;
     }
-    return {
+    result.push({
       role: msg.role,
       content: msg.content ?? '',
+    });
+  }
+  return result;
+}
+
+function buildFallbackMessages(
+  messages: OpenAiChatMessage[],
+  tools: readonly OpenAiToolDefinition[],
+): { role: 'system' | 'user' | 'assistant'; content: string }[] {
+  const serialized = serializeMessagesForTextFallback(messages);
+  if (tools.length === 0) return serialized;
+  const fallbackContent = formatToolsForStructuredFallback(tools);
+  if (serialized[0]?.role === 'system') {
+    const mergedFirst = {
+      role: 'system' as const,
+      content: serialized[0].content
+        ? `${serialized[0].content}\n\n${fallbackContent}`
+        : fallbackContent,
     };
-  });
+    return [mergedFirst, ...serialized.slice(1)];
+  }
+  return [{ role: 'system' as const, content: fallbackContent }, ...serialized];
 }
 
 export async function requestChatCompletion(input: {
@@ -481,21 +521,7 @@ export async function requestChatCompletion(input: {
   const sendOnce = async (useTools: boolean): Promise<ChatCompletionResult> => {
     const bodyPayload: Record<string, unknown> = {
       model: input.profile.modelId.trim(),
-      messages: useTools
-        ? input.messages
-        : [
-            ...serializeMessagesForTextFallback(input.messages),
-            ...(input.tools.length > 0
-              ? [
-                  {
-                    role: 'system' as const,
-                    content:
-                      'Your endpoint does not support native tools. Reply ONLY with a JSON object: {"reply":"short text","tool_calls":[{"name":"<tool_name>","arguments":{...}}]} using only these allowed tool names: ' +
-                      input.tools.map((t) => t.function.name).join(', '),
-                  },
-                ]
-              : []),
-          ],
+      messages: useTools ? input.messages : buildFallbackMessages(input.messages, input.tools),
       temperature: 0.2,
       max_tokens: 900,
     };

@@ -1091,4 +1091,252 @@ describe('M4 Assistant runtime, batch safety, prompt injection & optional conver
 
     await db.closeAsync();
   });
+
+  it('rejects propose_nutrition_entry with missing or invalid caloriesPerUnit instead of silently defaulting to 0 kcal', async () => {
+    const db = await freshDatabase();
+    const { buildProposedActionItemsForToolCall, dispatchAllowlistedTool } =
+      await import('@/features/assistant/toolRegistry');
+
+    // Guessed `calories` instead of required `caloriesPerUnit` -> rejected cleanly
+    const missingPerUnit = await dispatchAllowlistedTool(
+      'propose_nutrition_entry',
+      {
+        foodName: 'Boiled Eggs',
+        quantity: 3,
+        unit: 'egg',
+        calories: 216,
+      },
+      {},
+    );
+    expect(missingPerUnit.cards).toHaveLength(0);
+    expect(missingPerUnit.toolResponseText).toContain('caloriesPerUnit');
+
+    // Batched path also rejects missing caloriesPerUnit rather than creating a 0 kcal item
+    const batchedMissing = await buildProposedActionItemsForToolCall('propose_nutrition_entry', {
+      foodName: 'Boiled Eggs',
+      quantity: 3,
+      unit: 'egg',
+      calories: 216,
+    });
+    expect(batchedMissing.kind).toBe('passthrough');
+    if (batchedMissing.kind === 'passthrough') {
+      expect(batchedMissing.cards).toHaveLength(0);
+      expect(batchedMissing.toolResponseText).toContain('caloriesPerUnit');
+    }
+
+    // Negative macro or non-positive quantity is rejected
+    const negativeMacro = await dispatchAllowlistedTool(
+      'propose_nutrition_entry',
+      {
+        foodName: 'Oats',
+        quantity: 1,
+        unit: 'bowl',
+        caloriesPerUnit: 150,
+        proteinPerUnit: -4,
+      },
+      {},
+    );
+    expect(negativeMacro.cards).toHaveLength(0);
+    expect(negativeMacro.toolResponseText).toContain('proteinPerUnit');
+
+    const badQty = await dispatchAllowlistedTool(
+      'propose_nutrition_entry',
+      {
+        foodName: 'Oats',
+        quantity: 0,
+        unit: 'bowl',
+        caloriesPerUnit: 150,
+      },
+      {},
+    );
+    expect(badQty.cards).toHaveLength(0);
+    expect(badQty.toolResponseText).toContain('quantity');
+
+    // Optional null macros (common from JSON-mode models) are treated as 0
+    const nullMacro = await dispatchAllowlistedTool(
+      'propose_nutrition_entry',
+      {
+        foodName: 'Banana',
+        quantity: 1,
+        unit: 'medium',
+        caloriesPerUnit: 105,
+        fiberPerUnit: null,
+      },
+      {},
+    );
+    expect(nullMacro.cards).toHaveLength(1);
+    expect(nullMacro.cards[0]?.type).toBe('numeric_stepper');
+
+    // propose_action_batch safely skips non-object elements and rejects invalid batch nutrition items
+    const badBatchNutrition = await dispatchAllowlistedTool(
+      'propose_action_batch',
+      {
+        title: 'Log lunch',
+        actions: [
+          null,
+          {
+            kind: 'log_nutrition_entry',
+            title: 'Log Eggs',
+            summary: 'Eggs',
+            payload: { foodName: 'Eggs', caloriesPerUnit: 72 },
+          },
+        ],
+      },
+      {},
+    );
+    expect(badBatchNutrition.cards).toHaveLength(0);
+    expect(badBatchNutrition.toolResponseText).toContain('calories');
+
+    const { createExecutionToken, executeConfirmedBatch } =
+      await import('@/features/assistant/batchExecutor');
+    const directInvalidCalories = await executeConfirmedBatch({
+      executionToken: createExecutionToken(),
+      items: [
+        {
+          itemId: 'bad_cal_item',
+          kind: 'log_nutrition_entry',
+          title: 'Log bad meal',
+          summary: 'Missing calories',
+          payload: { foodName: 'Mystery Meal' },
+        },
+      ],
+    });
+    expect(directInvalidCalories.status).toBe('failed');
+
+    await db.closeAsync();
+  });
+
+  it('preserves pending and updated interactive proposal cards across multi-turn follow-up requests', async () => {
+    const db = await freshDatabase();
+    const { clearApiKey, upsertAiProfile } = await import('@/features/assistant/aiProfiles');
+    const { createConversation, updateCardInConversationMessage } =
+      await import('@/features/assistant/assistantHistory.data');
+    const { runAssistantTurn } = await import('@/features/assistant/assistantRuntime');
+
+    const profRes = await upsertAiProfile({
+      name: 'Follow-up Context Mock',
+      baseUrl,
+      modelId: 'mock-gpt-4o-mini',
+      apiKey: 'sk-followup-card-context-12345',
+      allowLoopbackForTest: true,
+    });
+    expect(profRes.ok).toBe(true);
+    if (!profRes.ok) return;
+
+    const conv = await createConversation('Push Day refinement');
+    const sentRequests: { messages: { role: string; content: string | null }[] }[] = [];
+
+    const multiTurnFetch: typeof fetch = async (_url, init) => {
+      const reqBody = JSON.parse(String(init?.body ?? '{}')) as {
+        messages: { role: string; content: string | null }[];
+      };
+      sentRequests.push(reqBody);
+      const lastMsg = reqBody.messages[reqBody.messages.length - 1];
+      if (lastMsg?.role === 'tool') {
+        return new Response(
+          JSON.stringify({
+            choices: [{ message: { content: 'Review the interactive card below.' } }],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+
+      const lastUser = (lastMsg?.content ?? '').toLowerCase();
+      if (lastUser.includes('create a push day routine')) {
+        return new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content: null,
+                  tool_calls: [
+                    {
+                      id: 'call_routine_1',
+                      type: 'function',
+                      function: {
+                        name: 'propose_workout_routine',
+                        arguments: JSON.stringify({
+                          name: 'Push Day',
+                          exercises: [
+                            { name: 'Bench Press', sets: 3, reps: 8, load: 80 },
+                            { name: 'Overhead Press', sets: 3, reps: 10, load: 45 },
+                          ],
+                        }),
+                      },
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+
+      return new Response(
+        JSON.stringify({
+          choices: [{ message: { content: 'Updated your routine proposal.' } }],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    };
+
+    try {
+      // Turn 1: propose workout routine with short caption
+      const turn1 = await runAssistantTurn({
+        conversationId: conv.id,
+        userText: 'Create a Push Day routine',
+        profile: profRes.profile,
+        fetchImpl: multiTurnFetch,
+        allowLoopbackForTest: true,
+      });
+      expect(turn1.ok).toBe(true);
+      if (!turn1.ok) return;
+      expect(turn1.assistantMessage.content).toBe('Review the interactive card below.');
+      const proposalCard = turn1.cards[0];
+      expect(proposalCard?.type).toBe('action_preview');
+      if (!proposalCard || proposalCard.type !== 'action_preview') return;
+
+      // Turn 2: follow-up edit references the unpersisted pending proposal
+      const turn2 = await runAssistantTurn({
+        conversationId: conv.id,
+        userText: 'Make the second exercise four sets instead',
+        profile: profRes.profile,
+        fetchImpl: multiTurnFetch,
+        allowLoopbackForTest: true,
+      });
+      expect(turn2.ok).toBe(true);
+      const turn2Request = sentRequests[sentRequests.length - 1];
+      const priorAssistantTurn = turn2Request.messages.find((m) => m.role === 'assistant');
+      expect(priorAssistantTurn?.content).toContain('Push Day');
+      expect(priorAssistantTurn?.content).toContain('Bench Press');
+      expect(priorAssistantTurn?.content).toContain('Overhead Press');
+      expect(priorAssistantTurn?.content).toContain('"sets":3');
+      expect(priorAssistantTurn?.content).toContain('"state":"pending"');
+      expect(priorAssistantTurn?.content).not.toContain(proposalCard.executionToken);
+
+      // Update persisted card state to cancelled, then verify Turn 3 sees updated status
+      await updateCardInConversationMessage(turn1.assistantMessage.id, proposalCard.id, (card) =>
+        card.type === 'action_preview'
+          ? { ...card, state: 'cancelled', statusMessage: 'Cancelled.' }
+          : card,
+      );
+      const turn3 = await runAssistantTurn({
+        conversationId: conv.id,
+        userText: 'What happened to my Push Day proposal?',
+        profile: profRes.profile,
+        fetchImpl: multiTurnFetch,
+        allowLoopbackForTest: true,
+      });
+      expect(turn3.ok).toBe(true);
+      const turn3Request = sentRequests[sentRequests.length - 1];
+      const cancelledAssistantMsg = turn3Request.messages.find(
+        (m) => m.role === 'assistant' && m.content?.includes('Push Day'),
+      );
+      expect(cancelledAssistantMsg?.content).toContain('"state":"cancelled"');
+    } finally {
+      clearApiKey(profRes.profile.id);
+      await db.closeAsync();
+    }
+  });
 });

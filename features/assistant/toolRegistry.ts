@@ -66,6 +66,24 @@ function addDaysToDateKey(dateKey: string, deltaDays: number): string {
  *   arbitrary SQL/code, retired planning entities.
  */
 
+const ALLOWED_BATCH_KIND_LIST: readonly ProposedMutationKind[] = [
+  'create_todo',
+  'complete_todo',
+  'edit_todo',
+  'reschedule_todo',
+  'create_habit',
+  'log_habit_progress',
+  'edit_habit_schedule',
+  'create_workout_routine',
+  'add_workout_exercises',
+  'modify_workout_sets',
+  'start_focus_session',
+  'log_nutrition_entry',
+  'create_linked_action',
+];
+
+const ALLOWED_BATCH_KINDS = new Set<ProposedMutationKind>(ALLOWED_BATCH_KIND_LIST);
+
 export const ASSISTANT_TOOL_DEFINITIONS: OpenAiToolDefinition[] = [
   {
     type: 'function',
@@ -386,10 +404,14 @@ export const ASSISTANT_TOOL_DEFINITIONS: OpenAiToolDefinition[] = [
               type: 'object',
               required: ['kind', 'title', 'summary', 'payload'],
               properties: {
-                kind: { type: 'string' },
+                kind: { type: 'string', enum: [...ALLOWED_BATCH_KIND_LIST] },
                 title: { type: 'string' },
                 summary: { type: 'string' },
-                payload: { type: 'object' },
+                payload: {
+                  type: 'object',
+                  description:
+                    'Action arguments matching kind: create_todo({title,dueDate?,priority?,notes?}), complete_todo({todoId}), edit_todo/reschedule_todo({todoId,title?,dueDate?,priority?}), create_habit({name,targetPerDay?,unit?,category?}), log_habit_progress({habitId,delta?,dateKey?}), edit_habit_schedule({habitId,name?,targetPerDay?,category?,weekdays?}), create_workout_routine({name,description?,exercises?}), add_workout_exercises({routineId,exercises}), modify_workout_sets({exerciseId,reps?,load?,restSeconds?}), start_focus_session({durationMinutes}), log_nutrition_entry({foodName,mealType?,calories,protein?,carbs?,fats?,fiber?}), create_linked_action({sourceFeature,sourceEntityType,sourceEntityId,triggerType,targetFeature,targetEntityId,plainSummary}).',
+                },
               },
             },
           },
@@ -421,24 +443,165 @@ export function isMutationToolName(toolName: string): boolean {
   return MUTATION_TOOL_NAMES.has(toolName);
 }
 
-const ALLOWED_BATCH_KINDS = new Set<ProposedMutationKind>([
-  'create_todo',
-  'complete_todo',
-  'edit_todo',
-  'reschedule_todo',
-  'create_habit',
-  'log_habit_progress',
-  'edit_habit_schedule',
-  'create_workout_routine',
-  'add_workout_exercises',
-  'modify_workout_sets',
-  'start_focus_session',
-  'log_nutrition_entry',
-  'create_linked_action',
-]);
-
 function asStr(value: unknown, fallback = ''): string {
   return typeof value === 'string' ? value : fallback;
+}
+
+type ValidatedNutritionProposalArgs = {
+  foodName: string;
+  quantity: number;
+  unit: string;
+  mealType: 'breakfast' | 'lunch' | 'dinner' | 'snack';
+  perUnit: {
+    calories: number;
+    protein: number;
+    carbs: number;
+    fats: number;
+    fiber: number;
+  };
+};
+
+function parseNutritionProposalArgs(
+  rawArgs: Record<string, unknown>,
+): { ok: true; value: ValidatedNutritionProposalArgs } | { ok: false; error: string } {
+  const foodName = typeof rawArgs.foodName === 'string' ? rawArgs.foodName.trim() : '';
+  if (!foodName) {
+    return { ok: false, error: 'propose_nutrition_entry requires a non-empty foodName.' };
+  }
+  const quantity = rawArgs.quantity;
+  if (typeof quantity !== 'number' || !Number.isFinite(quantity) || quantity <= 0) {
+    return {
+      ok: false,
+      error: 'propose_nutrition_entry requires a positive numeric quantity.',
+    };
+  }
+  const unit = typeof rawArgs.unit === 'string' ? rawArgs.unit.trim() : '';
+  if (!unit) {
+    return { ok: false, error: 'propose_nutrition_entry requires a non-empty unit.' };
+  }
+  const caloriesPerUnit = rawArgs.caloriesPerUnit;
+  if (
+    typeof caloriesPerUnit !== 'number' ||
+    !Number.isFinite(caloriesPerUnit) ||
+    caloriesPerUnit < 0
+  ) {
+    return {
+      ok: false,
+      error:
+        'propose_nutrition_entry requires a non-negative numeric caloriesPerUnit (calories per 1 unit).',
+    };
+  }
+
+  const parseOptionalMacro = (
+    field: 'proteinPerUnit' | 'carbsPerUnit' | 'fatsPerUnit' | 'fiberPerUnit',
+  ): { ok: true; value: number } | { ok: false; error: string } => {
+    const raw = rawArgs[field];
+    if (raw === undefined || raw === null) return { ok: true, value: 0 };
+    if (typeof raw !== 'number' || !Number.isFinite(raw) || raw < 0) {
+      return {
+        ok: false,
+        error: `propose_nutrition_entry requires ${field} to be a non-negative number when provided.`,
+      };
+    }
+    return { ok: true, value: raw };
+  };
+
+  const protein = parseOptionalMacro('proteinPerUnit');
+  if (!protein.ok) return protein;
+  const carbs = parseOptionalMacro('carbsPerUnit');
+  if (!carbs.ok) return carbs;
+  const fats = parseOptionalMacro('fatsPerUnit');
+  if (!fats.ok) return fats;
+  const fiber = parseOptionalMacro('fiberPerUnit');
+  if (!fiber.ok) return fiber;
+
+  const mealType =
+    rawArgs.mealType === 'breakfast' ||
+    rawArgs.mealType === 'lunch' ||
+    rawArgs.mealType === 'dinner' ||
+    rawArgs.mealType === 'snack'
+      ? rawArgs.mealType
+      : 'snack';
+
+  return {
+    ok: true,
+    value: {
+      foodName,
+      quantity,
+      unit,
+      mealType,
+      perUnit: {
+        calories: caloriesPerUnit,
+        protein: protein.value,
+        carbs: carbs.value,
+        fats: fats.value,
+        fiber: fiber.value,
+      },
+    },
+  };
+}
+
+function validateBatchNutritionPayload(
+  payload: Record<string, unknown>,
+): { ok: true } | { ok: false; error: string } {
+  const foodName = typeof payload.foodName === 'string' ? payload.foodName.trim() : '';
+  if (!foodName) {
+    return { ok: false, error: 'Batch log_nutrition_entry requires a non-empty foodName.' };
+  }
+  const calories = payload.calories;
+  if (typeof calories !== 'number' || !Number.isFinite(calories) || calories < 0) {
+    return {
+      ok: false,
+      error: 'Batch log_nutrition_entry requires a non-negative numeric calories value.',
+    };
+  }
+  for (const field of ['protein', 'carbs', 'fats', 'fiber'] as const) {
+    const val = payload[field];
+    if (val === undefined || val === null) continue;
+    if (typeof val !== 'number' || !Number.isFinite(val) || val < 0) {
+      return {
+        ok: false,
+        error: `Batch log_nutrition_entry requires ${field} to be a non-negative number when provided.`,
+      };
+    }
+  }
+  return { ok: true };
+}
+
+async function parseBatchActionItems(
+  rawActionsInput: unknown,
+): Promise<{ ok: true; items: ProposedActionItem[] } | { ok: false; error: string }> {
+  const rawActions = Array.isArray(rawActionsInput) ? rawActionsInput : [];
+  const items: ProposedActionItem[] = [];
+  for (const rawAct of rawActions.slice(0, 8)) {
+    if (!rawAct || typeof rawAct !== 'object' || Array.isArray(rawAct)) continue;
+    const act = rawAct as Record<string, unknown>;
+    const kind = asStr(act.kind) as ProposedMutationKind;
+    if (!ALLOWED_BATCH_KINDS.has(kind)) continue;
+    const payload =
+      act.payload && typeof act.payload === 'object' && !Array.isArray(act.payload)
+        ? (act.payload as Record<string, unknown>)
+        : {};
+    if (kind === 'log_nutrition_entry') {
+      const check = validateBatchNutritionPayload(payload);
+      if (!check.ok) return check;
+    }
+    const proposed: ProposedActionItem = {
+      itemId: createId('aibatch'),
+      kind,
+      title: asStr(act.title, kind),
+      summary: asStr(act.summary),
+      ...(kind === 'log_nutrition_entry' ? { isEstimate: true } : {}),
+      payload,
+      status: 'pending',
+    };
+    proposed.expectedStateHash = await computeTargetStateHash(proposed);
+    items.push(proposed);
+  }
+  if (items.length === 0) {
+    return { ok: false, error: 'No valid allowlisted actions in batch.' };
+  }
+  return { ok: true, items };
 }
 
 async function buildModifyWorkoutSetsProposedItem(
@@ -764,25 +927,15 @@ export async function buildProposedActionItemsForToolCall(
     }
 
     case 'propose_nutrition_entry': {
-      const foodName = asStr(rawArgs.foodName, 'Meal').trim();
-      const quantity =
-        typeof rawArgs.quantity === 'number' && rawArgs.quantity > 0 ? rawArgs.quantity : 1;
-      const unit =
-        typeof rawArgs.unit === 'string' && rawArgs.unit.trim() ? rawArgs.unit.trim() : 'serving';
-      const mealType =
-        rawArgs.mealType === 'breakfast' ||
-        rawArgs.mealType === 'lunch' ||
-        rawArgs.mealType === 'dinner' ||
-        rawArgs.mealType === 'snack'
-          ? rawArgs.mealType
-          : 'snack';
-      const perUnit = {
-        calories: typeof rawArgs.caloriesPerUnit === 'number' ? rawArgs.caloriesPerUnit : 0,
-        protein: typeof rawArgs.proteinPerUnit === 'number' ? rawArgs.proteinPerUnit : 0,
-        carbs: typeof rawArgs.carbsPerUnit === 'number' ? rawArgs.carbsPerUnit : 0,
-        fats: typeof rawArgs.fatsPerUnit === 'number' ? rawArgs.fatsPerUnit : 0,
-        fiber: typeof rawArgs.fiberPerUnit === 'number' ? rawArgs.fiberPerUnit : 0,
-      };
+      const parsed = parseNutritionProposalArgs(rawArgs);
+      if (!parsed.ok) {
+        return {
+          kind: 'passthrough',
+          toolResponseText: JSON.stringify({ error: parsed.error }),
+          cards: [],
+        };
+      }
+      const { foodName, quantity, unit, mealType, perUnit } = parsed.value;
       const totals = recomputeNutritionTotals(perUnit, quantity);
       return {
         kind: 'items',
@@ -818,35 +971,15 @@ export async function buildProposedActionItemsForToolCall(
     }
 
     case 'propose_action_batch': {
-      const rawActions = Array.isArray(rawArgs.actions)
-        ? (rawArgs.actions as Record<string, unknown>[])
-        : [];
-      const items: ProposedActionItem[] = [];
-      for (const act of rawActions.slice(0, 8)) {
-        const kind = asStr(act.kind) as ProposedMutationKind;
-        if (!ALLOWED_BATCH_KINDS.has(kind)) continue;
-        const proposed: ProposedActionItem = {
-          itemId: createId('aibatch'),
-          kind,
-          title: asStr(act.title, kind),
-          summary: asStr(act.summary),
-          payload:
-            act.payload && typeof act.payload === 'object' && !Array.isArray(act.payload)
-              ? (act.payload as Record<string, unknown>)
-              : {},
-          status: 'pending',
-        };
-        proposed.expectedStateHash = await computeTargetStateHash(proposed);
-        items.push(proposed);
-      }
-      if (items.length === 0) {
+      const parsed = await parseBatchActionItems(rawArgs.actions);
+      if (!parsed.ok) {
         return {
           kind: 'passthrough',
-          toolResponseText: JSON.stringify({ error: 'No valid allowlisted actions in batch.' }),
+          toolResponseText: JSON.stringify({ error: parsed.error }),
           cards: [],
         };
       }
-      return { kind: 'items', items };
+      return { kind: 'items', items: parsed.items };
     }
 
     default:
@@ -1579,25 +1712,14 @@ export async function dispatchAllowlistedTool(
     }
 
     case 'propose_nutrition_entry': {
-      const foodName = asStr(rawArgs.foodName, 'Meal').trim();
-      const quantity =
-        typeof rawArgs.quantity === 'number' && rawArgs.quantity > 0 ? rawArgs.quantity : 1;
-      const unit =
-        typeof rawArgs.unit === 'string' && rawArgs.unit.trim() ? rawArgs.unit.trim() : 'serving';
-      const mealType =
-        rawArgs.mealType === 'breakfast' ||
-        rawArgs.mealType === 'lunch' ||
-        rawArgs.mealType === 'dinner' ||
-        rawArgs.mealType === 'snack'
-          ? rawArgs.mealType
-          : 'snack';
-      const perUnit = {
-        calories: typeof rawArgs.caloriesPerUnit === 'number' ? rawArgs.caloriesPerUnit : 0,
-        protein: typeof rawArgs.proteinPerUnit === 'number' ? rawArgs.proteinPerUnit : 0,
-        carbs: typeof rawArgs.carbsPerUnit === 'number' ? rawArgs.carbsPerUnit : 0,
-        fats: typeof rawArgs.fatsPerUnit === 'number' ? rawArgs.fatsPerUnit : 0,
-        fiber: typeof rawArgs.fiberPerUnit === 'number' ? rawArgs.fiberPerUnit : 0,
-      };
+      const parsed = parseNutritionProposalArgs(rawArgs);
+      if (!parsed.ok) {
+        return {
+          toolResponseText: JSON.stringify({ error: parsed.error }),
+          cards: [],
+        };
+      }
+      const { foodName, quantity, unit, mealType, perUnit } = parsed.value;
       const token = createExecutionToken();
       const stepperBounds = resolveNutritionStepperBounds(unit, quantity);
       return {
@@ -1656,33 +1778,14 @@ export async function dispatchAllowlistedTool(
 
     case 'propose_action_batch': {
       const title = asStr(rawArgs.title, 'Confirm actions').trim();
-      const rawActions = Array.isArray(rawArgs.actions)
-        ? (rawArgs.actions as Record<string, unknown>[])
-        : [];
-      const items: ProposedActionItem[] = [];
-      for (const act of rawActions.slice(0, 8)) {
-        const kind = asStr(act.kind) as ProposedMutationKind;
-        if (!ALLOWED_BATCH_KINDS.has(kind)) continue;
-        const proposed: ProposedActionItem = {
-          itemId: createId('aibatch'),
-          kind,
-          title: asStr(act.title, kind),
-          summary: asStr(act.summary),
-          payload:
-            act.payload && typeof act.payload === 'object' && !Array.isArray(act.payload)
-              ? (act.payload as Record<string, unknown>)
-              : {},
-          status: 'pending',
-        };
-        proposed.expectedStateHash = await computeTargetStateHash(proposed);
-        items.push(proposed);
-      }
-      if (items.length === 0) {
+      const parsed = await parseBatchActionItems(rawArgs.actions);
+      if (!parsed.ok) {
         return {
-          toolResponseText: JSON.stringify({ error: 'No valid allowlisted actions in batch.' }),
+          toolResponseText: JSON.stringify({ error: parsed.error }),
           cards: [],
         };
       }
+      const { items } = parsed;
       const token = createExecutionToken();
       return {
         toolResponseText: JSON.stringify({

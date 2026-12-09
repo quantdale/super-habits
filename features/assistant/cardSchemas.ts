@@ -304,6 +304,10 @@ function isValidNutritionPerUnitEstimate(value: unknown): value is NutritionPerU
   );
 }
 
+function isOptionalString(value: unknown): boolean {
+  return value === undefined || typeof value === 'string';
+}
+
 function isValidProposedActionItem(value: unknown): value is ProposedActionItem {
   if (!isPlainRecord(value)) return false;
   return (
@@ -313,7 +317,11 @@ function isValidProposedActionItem(value: unknown): value is ProposedActionItem 
     VALID_MUTATION_KINDS.has(value.kind as ProposedMutationKind) &&
     typeof value.title === 'string' &&
     typeof value.summary === 'string' &&
-    isPlainRecord(value.payload)
+    isPlainRecord(value.payload) &&
+    isOptionalString(value.errorMessage) &&
+    isOptionalString(value.status) &&
+    isOptionalString(value.detailedStatus) &&
+    (value.isEstimate === undefined || typeof value.isEstimate === 'boolean')
   );
 }
 
@@ -339,19 +347,26 @@ export function isValidAssistantCard(value: unknown): value is AssistantCard {
     case 'choice':
       return (
         typeof obj.title === 'string' &&
+        isOptionalString(obj.subtitle) &&
         typeof obj.multiSelect === 'boolean' &&
+        (obj.selectedValues === undefined ||
+          (Array.isArray(obj.selectedValues) &&
+            obj.selectedValues.every((v) => typeof v === 'string'))) &&
+        (obj.submitted === undefined || typeof obj.submitted === 'boolean') &&
         Array.isArray(obj.options) &&
         obj.options.every(
           (o) =>
             isPlainRecord(o) &&
             typeof o.id === 'string' &&
             typeof o.label === 'string' &&
-            typeof o.value === 'string',
+            typeof o.value === 'string' &&
+            isOptionalString(o.description),
         )
       );
     case 'numeric_stepper': {
       const baseOk =
         typeof obj.title === 'string' &&
+        isOptionalString(obj.subtitle) &&
         typeof obj.value === 'number' &&
         Number.isFinite(obj.value) &&
         typeof obj.min === 'number' &&
@@ -360,7 +375,8 @@ export function isValidAssistantCard(value: unknown): value is AssistantCard {
         Number.isFinite(obj.max) &&
         typeof obj.step === 'number' &&
         Number.isFinite(obj.step) &&
-        typeof obj.unit === 'string';
+        typeof obj.unit === 'string' &&
+        (obj.confirmed === undefined || typeof obj.confirmed === 'boolean');
       if (!baseOk) return false;
       if (obj.unitOptions !== undefined) {
         if (
@@ -395,14 +411,19 @@ export function isValidAssistantCard(value: unknown): value is AssistantCard {
     case 'date_time':
       return (
         typeof obj.title === 'string' &&
+        isOptionalString(obj.subtitle) &&
         typeof obj.dateKey === 'string' &&
-        typeof obj.includeTime === 'boolean'
+        isOptionalString(obj.timeValue) &&
+        typeof obj.includeTime === 'boolean' &&
+        (obj.submitted === undefined || typeof obj.submitted === 'boolean')
       );
     case 'action_preview':
       return (
         typeof obj.executionToken === 'string' &&
         obj.executionToken.length > 0 &&
         typeof obj.title === 'string' &&
+        isOptionalString(obj.subtitle) &&
+        isOptionalString(obj.statusMessage) &&
         isValidProposedActionItem(obj.action) &&
         typeof obj.state === 'string' &&
         VALID_ACTION_PREVIEW_STATES.has(obj.state as ActionPreviewCard['state'])
@@ -412,6 +433,8 @@ export function isValidAssistantCard(value: unknown): value is AssistantCard {
         typeof obj.executionToken === 'string' &&
         obj.executionToken.length > 0 &&
         typeof obj.title === 'string' &&
+        isOptionalString(obj.subtitle) &&
+        isOptionalString(obj.statusMessage) &&
         Array.isArray(obj.items) &&
         obj.items.every(isValidProposedActionItem) &&
         typeof obj.state === 'string' &&
@@ -421,11 +444,13 @@ export function isValidAssistantCard(value: unknown): value is AssistantCard {
       return (
         typeof obj.title === 'string' &&
         typeof obj.summary === 'string' &&
+        (obj.undone === undefined || typeof obj.undone === 'boolean') &&
         (obj.undo === undefined || (isPlainRecord(obj.undo) && typeof obj.undo.kind === 'string'))
       );
     case 'data_summary':
       return (
         typeof obj.title === 'string' &&
+        isOptionalString(obj.subtitle) &&
         Array.isArray(obj.metrics) &&
         obj.metrics.every(
           (m) => isPlainRecord(m) && typeof m.label === 'string' && typeof m.valueText === 'string',
