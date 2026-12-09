@@ -35,7 +35,13 @@ import { linkedActionsEngine } from '@/core/linked-actions/linkedActions.engine'
 
 import { emitSectionRefresh } from '@/core/notifications/sectionRefreshBus';
 import { createId } from '@/lib/id';
-import { getUtcIsoRangeForLocalDateKeys, isValidDateKey, nowIso, toDateKey } from '@/lib/time';
+import {
+  getUtcIsoRangeForLocalDateKeys,
+  isValidDateKey,
+  nowIso,
+  timestampToLocalDateKey,
+  toDateKey,
+} from '@/lib/time';
 import {
   runBackupMutation,
   runRecoverableSettingsMutation,
@@ -1200,6 +1206,9 @@ export async function logWorkoutSession(input: {
   const db = await getDatabase();
   const logId = createId('wrk');
   const now = nowIso();
+  const endedAtMs = Date.parse(input.endedAt ?? '');
+  const completedAt = Number.isFinite(endedAtMs) ? new Date(endedAtMs).toISOString() : now;
+  const completedDateKey = timestampToLocalDateKey(completedAt);
   const override = input.activeDurationSeconds;
   const durationSeconds =
     typeof override === 'number' && Number.isFinite(override) && override >= 0
@@ -1229,13 +1238,12 @@ export async function logWorkoutSession(input: {
         pending?.routineId === input.routineId && pending.startedAtIso === input.startedAt
           ? pending.routineSnapshot
           : undefined;
-      const endedAtMs = Date.parse(input.endedAt ?? '');
       const record = await insertWorkoutLogRecord({
         db: transactionDb,
         logId,
         routineId: input.routineId,
         notes: input.notes ?? null,
-        completedAtIso: Number.isFinite(endedAtMs) ? new Date(endedAtMs).toISOString() : now,
+        completedAtIso: completedAt,
         createdAtIso: now,
         startedAtIso: input.startedAt ?? null,
         endedAtIso: input.endedAt ?? null,
@@ -1362,8 +1370,8 @@ export async function logWorkoutSession(input: {
           entityId: input.routineId,
           triggerType: 'workout.completed',
           sourceRecordId: logId,
-          sourceDateKey: toDateKey(new Date(now)),
-          occurredAt: now,
+          sourceDateKey: completedDateKey,
+          occurredAt: completedAt,
           label: routineRowInTx?.name ?? 'Workout',
         },
       );
@@ -1390,8 +1398,8 @@ export async function logWorkoutSession(input: {
         entityId: input.routineId,
         triggerType: 'workout.completed',
         sourceRecordId: outcome.value.logId,
-        sourceDateKey: toDateKey(new Date(now)),
-        occurredAt: now,
+        sourceDateKey: completedDateKey,
+        occurredAt: completedAt,
         label: routineRow?.name ?? 'Workout',
       });
     } catch (error) {

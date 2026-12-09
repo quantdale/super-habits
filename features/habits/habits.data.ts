@@ -30,6 +30,7 @@ import {
   claimLinkedActionExecutionReversalInTransaction,
   deleteLinkedActionRulesForTargetEntity,
   listLinkedActionRulesForSourceEntity,
+  markLinkedActionExecutionAppliedInTransaction,
   persistLinkedActionEventIfRuleMatchesInTransaction,
   replaceLinkedActionRulesForSourceEntity,
   settlePendingLinkedActionEventsForSourceInTransaction,
@@ -1425,9 +1426,9 @@ export async function incrementHabitFromLinkedAction(input: {
       }
 
       if (input.executionId) {
-        await updateLinkedActionExecutionInTransaction(transactionDb, input.executionId, {
-          status: 'applied',
-          errorMessage: null,
+        await markLinkedActionExecutionAppliedInTransaction(transactionDb, input.executionId, {
+          appliedDelta: actualDelta,
+          creditedDateKey: input.dateKey,
         });
       }
       return {
@@ -1574,14 +1575,14 @@ export async function ensureHabitDailyTargetFromLinkedAction(input: {
           operation: 'create',
         });
       }
+      const previousCount = existing?.count ?? 0;
+      const appliedDelta = Math.max(0, (updatedCompletion?.count ?? desiredCount) - previousCount);
       if (input.executionId) {
-        await updateLinkedActionExecutionInTransaction(transactionDb, input.executionId, {
-          status: 'applied',
-          errorMessage: null,
+        await markLinkedActionExecutionAppliedInTransaction(transactionDb, input.executionId, {
+          appliedDelta,
+          creditedDateKey: input.dateKey,
         });
       }
-      const previousCount = existing?.count ?? 0;
-      const appliedDelta = Math.max(0, desiredCount - previousCount);
       return {
         changed: true,
         value: {
