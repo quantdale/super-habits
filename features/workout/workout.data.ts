@@ -27,6 +27,7 @@ import {
 import type { LinkedActionEffectAdapterResult } from '@/core/linked-actions/linkedActions.types';
 import {
   deleteLinkedActionRulesForTargetEntity,
+  markLinkedActionExecutionAppliedInTransaction,
   replaceLinkedActionRulesForSourceEntity,
   persistLinkedActionEventIfRuleMatchesInTransaction,
   settlePendingLinkedActionEventsForSourceInTransaction,
@@ -1422,42 +1423,84 @@ export async function logWorkoutFromLinkedAction(input: {
    * clock would date the session — and its reward — to the wrong day.
    */
   completedAtIso?: string;
+  executionId?: string;
 }): Promise<LinkedActionEffectAdapterResult> {
   const db = await getDatabase();
   const now = input.completedAtIso ?? nowIso();
-  const outcome = await runBackupMutation<CompleteRoutineResult>({
-    db,
-    mutate: async (transactionDb, enqueue) => {
-      const record = await insertWorkoutLogRecord({
-        db: transactionDb,
-        logId: input.id,
-        routineId: input.routineId,
-        notes: input.notes ?? null,
-        completedAtIso: now,
-        createdAtIso: now,
-        // Linked-action completions record no timed session.
-        startedAtIso: null,
-        endedAtIso: null,
-        durationSeconds: null,
-        requireActiveRoutine: true,
-        enqueue,
-      });
-      const applied = record.status === 'applied';
-      return {
-        changed: applied,
-        value: {
-          status: record.status,
-          reason: record.reason,
-          routineName: record.routineName,
-          logId: applied ? input.id : null,
-        } satisfies CompleteRoutineResult,
-      };
+  const outcome = await runBackupMutation<CompleteRoutineResult & { executionFinalized?: boolean }>(
+    {
+      db,
+      mutate: async (transactionDb, enqueue) => {
+        if (input.executionId) {
+          const activeRoutine = await transactionDb.getFirstAsync<{ id: string; name: string }>(
+            `SELECT id, name FROM workout_routines WHERE id = ? AND deleted_at IS NULL`,
+            [input.routineId],
+          );
+          if (!activeRoutine) {
+            return {
+              changed: false,
+              value: {
+                status: 'skipped',
+                reason: 'target_missing',
+                routineName: null,
+                logId: null,
+              },
+            };
+          }
+          const finalized = await markLinkedActionExecutionAppliedInTransaction(
+            transactionDb,
+            input.executionId,
+          );
+          if (!finalized) {
+            return {
+              changed: false,
+              value: {
+                status: 'skipped',
+                reason: 'source_cancelled',
+                routineName: activeRoutine.name,
+                logId: null,
+                executionFinalized: true,
+              },
+            };
+          }
+        }
+        const record = await insertWorkoutLogRecord({
+          db: transactionDb,
+          logId: input.id,
+          routineId: input.routineId,
+          notes: input.notes ?? null,
+          completedAtIso: now,
+          createdAtIso: now,
+          // Linked-action completions record no timed session.
+          startedAtIso: null,
+          endedAtIso: null,
+          durationSeconds: null,
+          requireActiveRoutine: true,
+          enqueue,
+        });
+        const applied = record.status === 'applied';
+        return {
+          changed: applied,
+          value: {
+            status: record.status,
+            reason: record.reason,
+            routineName: record.routineName,
+            logId: applied ? input.id : null,
+            ...(applied && input.executionId ? { executionFinalized: true } : {}),
+          },
+        };
+      },
     },
-  });
+  );
 
   const record = outcome.value;
   if (record.status !== 'applied') {
-    return { status: 'skipped', reason: record.reason ?? 'target_missing' };
+    return {
+      status: 'skipped',
+      reason: record.reason ?? 'target_missing',
+      ...(record.routineName ? { targetLabel: record.routineName } : {}),
+      ...(record.executionFinalized ? { executionFinalized: true } : {}),
+    };
   }
 
   return {
@@ -1465,6 +1508,7 @@ export async function logWorkoutFromLinkedAction(input: {
     targetLabel: record.routineName ?? undefined,
     producedEntityType: 'workout_log',
     producedEntityId: input.id,
+    ...(record.executionFinalized ? { executionFinalized: true } : {}),
   };
 }
 

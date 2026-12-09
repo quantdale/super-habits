@@ -58,7 +58,7 @@ export const linkedActionEffectRegistry: Record<string, LinkedActionEffectExecut
     if (!targetId) {
       return { status: 'skipped', reason: 'missing_target_entity' };
     }
-    return completeTodoFromLinkedAction(targetId);
+    return completeTodoFromLinkedAction(targetId, { executionId: plan.executionId });
   },
   'habit.increment': async (plan) => {
     const targetId = plan.rule.target.entityId;
@@ -116,6 +116,7 @@ export const linkedActionEffectRegistry: Record<string, LinkedActionEffectExecut
       fiber: effect.fiber,
       mealType: effect.mealType,
       consumedOn: resolveDateKey(plan, effect.dateStrategy),
+      executionId: plan.executionId,
     });
   },
   'workout.log': async (plan) => {
@@ -132,6 +133,7 @@ export const linkedActionEffectRegistry: Record<string, LinkedActionEffectExecut
       routineId: targetId,
       notes: effect.notes,
       completedAtIso: sourceOccurredAt(plan),
+      executionId: plan.executionId,
     });
   },
   'pomodoro.log': async (plan) => {
@@ -144,6 +146,7 @@ export const linkedActionEffectRegistry: Record<string, LinkedActionEffectExecut
       durationSeconds: effect.durationSeconds,
       type: effect.sessionType,
       endedAtIso: sourceOccurredAt(plan),
+      executionId: plan.executionId,
     });
   },
 };

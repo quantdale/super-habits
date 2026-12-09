@@ -743,6 +743,30 @@ export class LinkedActionsEngine {
             } as typeof baseNoticePayload)
           : null;
 
+        if (
+          outcome.executionFinalized &&
+          outcome.status === 'skipped' &&
+          outcome.reason === 'source_cancelled'
+        ) {
+          effects.push({
+            executionId: execution.id,
+            ruleId: executionPlan.rule.id,
+            status: 'skipped',
+            effectType: executionPlan.rule.target.effect.type,
+            effectFingerprint: executionPlan.effectFingerprint,
+            targetFeature: executionPlan.rule.target.feature,
+            targetEntityType: executionPlan.rule.target.entityType,
+            targetEntityId: executionPlan.rule.target.entityId,
+            producedEntityType: null,
+            producedEntityId: null,
+            reason: outcome.reason,
+            errorMessage: null,
+            notice: null,
+            noticePreview: null,
+          });
+          continue;
+        }
+
         await updateLinkedActionExecution(execution.id, {
           ...(outcome.executionFinalized ? {} : { status: outcome.status }),
           producedEntityType,
@@ -808,6 +832,27 @@ export class LinkedActionsEngine {
           });
           continue;
         }
+        if (!committed) {
+          // Source cancellation/settlement deleted the pending execution row
+          // while this adapter was in flight; never throw a secondary error.
+          effects.push({
+            executionId: execution.id,
+            ruleId: executionPlan.rule.id,
+            status: 'skipped',
+            effectType: executionPlan.rule.target.effect.type,
+            effectFingerprint: executionPlan.effectFingerprint,
+            targetFeature: executionPlan.rule.target.feature,
+            targetEntityType: executionPlan.rule.target.entityType,
+            targetEntityId: executionPlan.rule.target.entityId,
+            producedEntityType: null,
+            producedEntityId: null,
+            reason: 'source_cancelled',
+            errorMessage: null,
+            notice: null,
+            noticePreview: null,
+          });
+          continue;
+        }
         await updateLinkedActionExecution(execution.id, {
           status: 'failed',
           errorMessage: message,
@@ -853,6 +898,7 @@ export class LinkedActionsEngine {
     sourceRecordId?: string | null;
     sourceDateKey?: string | null;
     sourceEventId?: string | null;
+    excludeEventId?: string | null;
   }): Promise<{ reversedCount: number }> {
     const applied = await listAppliedExecutionsForSource(input);
     if (applied.length === 0) return { reversedCount: 0 };

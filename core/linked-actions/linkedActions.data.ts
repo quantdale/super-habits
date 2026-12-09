@@ -1644,6 +1644,7 @@ export async function listAppliedExecutionsForSource(input: {
   sourceRecordId?: string | null;
   sourceDateKey?: string | null;
   sourceEventId?: string | null;
+  excludeEventId?: string | null;
 }): Promise<AppliedExecutionWithEvent[]> {
   const db = await getDatabase();
   const clauses: string[] = [
@@ -1668,6 +1669,11 @@ export async function listAppliedExecutionsForSource(input: {
     }
   } else {
     return [];
+  }
+
+  if (input.excludeEventId) {
+    clauses.push(`e.id != ?`);
+    params.push(input.excludeEventId);
   }
 
   const rows = await db.getAllAsync<

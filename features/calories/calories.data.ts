@@ -5,6 +5,7 @@ import { CalorieEntry, SavedMeal } from '@/core/db/types';
 import type { LinkedActionEffectAdapterResult } from '@/core/linked-actions/linkedActions.types';
 import { linkedActionsEngine } from '@/core/linked-actions/linkedActions.engine';
 import {
+  markLinkedActionExecutionAppliedInTransaction,
   persistLinkedActionEventIfRuleMatchesInTransaction,
   settlePendingLinkedActionEventsForSourceInTransaction,
 } from '@/core/linked-actions/linkedActions.data';
@@ -470,6 +471,7 @@ async function updateCalorieEntryNow(
         feature: 'calories',
         entityType: 'calorie_log',
         sourceRecordId: id,
+        excludeEventId: result.value.newEventId,
       });
       if (result.value.newEventId) {
         await linkedActionsEngine.processSourceAction({
@@ -771,6 +773,7 @@ export async function addCalorieEntryFromLinkedAction(input: {
   fiber: number;
   mealType: 'breakfast' | 'lunch' | 'dinner' | 'snack';
   consumedOn: string;
+  executionId?: string;
 }): Promise<LinkedActionEffectAdapterResult> {
   assertConsumableDateKey(input.consumedOn);
   // Fail closed with the exact UI messages (the engine records the throw as a
@@ -800,7 +803,12 @@ export async function addCalorieEntryFromLinkedAction(input: {
 
   const foodName = input.foodName.trim();
   const now = nowIso();
-  const outcome = await runSyncedMutation({
+  const outcome = await runSyncedMutation<{
+    id: string;
+    food_name: string;
+    cancelled?: boolean;
+    executionFinalized?: boolean;
+  }>({
     db,
     record: { entity: 'calorie_entries', id: input.id, updatedAt: now, operation: 'create' },
     mutate: async (transactionDb) => {
@@ -809,6 +817,23 @@ export async function addCalorieEntryFromLinkedAction(input: {
         [input.id],
       );
       if (concurrent) return { changed: false, value: concurrent };
+      if (input.executionId) {
+        const finalized = await markLinkedActionExecutionAppliedInTransaction(
+          transactionDb,
+          input.executionId,
+        );
+        if (!finalized) {
+          return {
+            changed: false,
+            value: {
+              id: input.id,
+              food_name: foodName,
+              cancelled: true,
+              executionFinalized: true,
+            },
+          };
+        }
+      }
       await transactionDb.runAsync(
         `INSERT INTO calorie_entries (
        id,
@@ -838,9 +863,24 @@ export async function addCalorieEntryFromLinkedAction(input: {
           now,
         ],
       );
-      return { changed: true, value: { id: input.id, food_name: foodName } };
+      return {
+        changed: true,
+        value: {
+          id: input.id,
+          food_name: foodName,
+          ...(input.executionId ? { executionFinalized: true } : {}),
+        },
+      };
     },
   });
+  if (outcome.value.cancelled) {
+    return {
+      status: 'skipped',
+      reason: 'source_cancelled',
+      targetLabel: outcome.value.food_name,
+      executionFinalized: true,
+    };
+  }
   // Automated one-off logging never maintains the saved-meal catalog: a
   // linked-action log is not an explicit "save this meal" choice, so it must
   // not create/update a saved_meals row or inflate use_count. Replay
@@ -851,6 +891,7 @@ export async function addCalorieEntryFromLinkedAction(input: {
     targetLabel: outcome.value.food_name,
     producedEntityType: 'calorie_log',
     producedEntityId: outcome.value.id,
+    ...(outcome.value.executionFinalized ? { executionFinalized: true } : {}),
   };
 }
 
