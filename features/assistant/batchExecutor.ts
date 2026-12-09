@@ -2051,9 +2051,7 @@ export async function executeAssistantUndo(undo: UndoDescriptor): Promise<Assist
             message: 'Skipped undo: habit progress changed after the assistant logged it.',
           };
         }
-        for (let i = 0; i < undo.delta; i += 1) {
-          await decrementHabit(undo.habitId, undo.dateKey);
-        }
+        await decrementHabit(undo.habitId, undo.dateKey, undo.delta);
         emitSectionRefresh(['habits']);
         return { ok: true, status: 'undone', message: 'Reverted habit progress.' };
       }

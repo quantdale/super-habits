@@ -2468,6 +2468,33 @@ describe('M4 Phase 4A AI Assistant execution-safety invariants (real SQLite)', (
         ['Oatmeal (1 bowl)'],
       );
       expect(entries).toHaveLength(1);
+
+      // C) Multi-increment reverse_habit_increment Undo applies the full delta atomically in one transaction
+      const { addHabit, getHabitCountByDate, incrementHabit } =
+        await import('@/features/habits/habits.data');
+      const { toDateKey } = await import('@/lib/time');
+      const today = toDateKey();
+      const waterId = await addHabit('Water Glasses', 10, 'anytime');
+      await incrementHabit(waterId, today); // baseline count = 1
+      const logPlus3 = await executeConfirmedBatch({
+        executionToken: createExecutionToken(),
+        items: [
+          {
+            itemId: 'atomic_habit_undo_1',
+            kind: 'log_habit_progress',
+            title: 'Log +3 Water Glasses',
+            summary: 'Log +3 Water Glasses',
+            payload: { habitId: waterId, habitName: 'Water Glasses', delta: 3, dateKey: today },
+          },
+        ],
+      });
+      expect(logPlus3.status).toBe('completed');
+      expect(await getHabitCountByDate(waterId, today)).toBe(4);
+      if (logPlus3.status === 'completed' && logPlus3.outcomes[0]?.undo) {
+        const undoHabitRes = await executeAssistantUndo(logPlus3.outcomes[0].undo);
+        expect(undoHabitRes.ok).toBe(true);
+        expect(await getHabitCountByDate(waterId, today)).toBe(1);
+      }
     } finally {
       await db.closeAsync();
     }

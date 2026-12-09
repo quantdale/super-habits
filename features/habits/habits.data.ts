@@ -601,7 +601,12 @@ async function runCompleteHabitFromNotification(input: {
  * write transaction left behind (0 when the row was removed or never existed),
  * so the screen can show the committed value without a full history reload.
  */
-export async function decrementHabit(habitId: string, dateKey = toDateKey()): Promise<number> {
+export async function decrementHabit(
+  habitId: string,
+  dateKey = toDateKey(),
+  delta = 1,
+): Promise<number> {
+  const amount = Number.isFinite(delta) ? Math.max(1, Math.round(delta)) : 1;
   const db = await getDatabase();
   const now = nowIso();
   // Atomic decrement inside a transaction with a durable backup intent:
@@ -634,8 +639,8 @@ export async function decrementHabit(habitId: string, dateKey = toDateKey()): Pr
         [habitId],
       );
       await transactionDb.runAsync(
-        'UPDATE habit_completions SET count = count - 1, updated_at = ? WHERE habit_id = ? AND date_key = ? AND count > 0',
-        [now, habitId, dateKey],
+        'UPDATE habit_completions SET count = MAX(0, count - ?), updated_at = ? WHERE habit_id = ? AND date_key = ? AND count > 0',
+        [amount, now, habitId, dateKey],
       );
       const remaining = await transactionDb.getFirstAsync<{ count: number }>(
         `SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?`,
