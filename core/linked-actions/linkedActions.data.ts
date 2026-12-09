@@ -591,6 +591,7 @@ export async function listPendingRecoveryLinkedActionEvents(
     `SELECT e.*
      FROM linked_action_events AS e
      WHERE e.occurred_at >= ?
+       AND (CASE WHEN json_valid(e.payload) = 1 THEN json_extract(e.payload, '$._cancelledReason') ELSE NULL END) IS NULL
        AND EXISTS (
          SELECT 1
          FROM linked_action_rules AS r
@@ -808,7 +809,14 @@ export async function createLinkedActionExecution(
        error_message,
        created_at,
        updated_at
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     )
+     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+     WHERE EXISTS (
+       SELECT 1
+       FROM linked_action_events AS ev
+       WHERE ev.id = ?
+         AND (CASE WHEN json_valid(ev.payload) = 1 THEN json_extract(ev.payload, '$._cancelledReason') ELSE NULL END) IS NULL
+     )
      ON CONFLICT DO NOTHING`,
     [
       row.id,
@@ -829,6 +837,7 @@ export async function createLinkedActionExecution(
       row.error_message,
       row.created_at,
       row.updated_at,
+      row.source_event_id,
     ],
   );
   const persisted =
@@ -849,6 +858,19 @@ export async function createLinkedActionExecution(
       [record.chainId, record.ruleId, record.effectFingerprint],
     ));
   if (!persisted) {
+    const latestEvent = await db.getFirstAsync<{ cancelled_reason: string | null }>(
+      `SELECT CASE WHEN json_valid(payload) = 1 THEN json_extract(payload, '$._cancelledReason') ELSE NULL END AS cancelled_reason
+       FROM linked_action_events
+       WHERE id = ?`,
+      [record.sourceEventId],
+    );
+    if (!latestEvent || latestEvent.cancelled_reason) {
+      return {
+        ...record,
+        status: 'skipped',
+        errorMessage: latestEvent?.cancelled_reason ?? 'source_cancelled',
+      };
+    }
     throw new Error(`Linked action execution ${record.id} was not persisted.`);
   }
   return normalizeLinkedActionExecutionRow(persisted);
@@ -926,7 +948,13 @@ export async function markLinkedActionExecutionAppliedInTransaction(
     `UPDATE linked_action_executions
      SET ${fields.join(', ')}
      WHERE id = ?
-       AND status = 'running'`,
+       AND status = 'running'
+       AND EXISTS (
+         SELECT 1
+         FROM linked_action_events AS ev
+         WHERE ev.id = linked_action_executions.source_event_id
+           AND (CASE WHEN json_valid(ev.payload) = 1 THEN json_extract(ev.payload, '$._cancelledReason') ELSE NULL END) IS NULL
+       )`,
     values,
   );
   return (result?.changes ?? 0) === 1;
@@ -991,6 +1019,12 @@ export async function claimLinkedActionExecution(
        AND (
          status IN ('planned', 'failed')
          OR (status = 'running' AND updated_at <= ?)
+       )
+       AND EXISTS (
+         SELECT 1
+         FROM linked_action_events AS ev
+         WHERE ev.id = linked_action_executions.source_event_id
+           AND (CASE WHEN json_valid(ev.payload) = 1 THEN json_extract(ev.payload, '$._cancelledReason') ELSE NULL END) IS NULL
        )`,
     [nowIso(), id, staleBefore],
   );
@@ -1104,6 +1138,146 @@ export async function settlePendingLinkedActionEventsForSourceInTransaction(
        )`,
     params,
   );
+
+  // Persist event-level cancellation on any surviving events (events retained
+  // because they hold terminal receipts such as an already-applied sibling rule)
+  // AND pre-settle all matching rules that have not yet created executions so an
+  // in-flight engine loop cannot mint and apply a fresh execution for a sibling
+  // rule after source deletion/settlement has finished.
+  await transactionDb.runAsync(
+    `UPDATE linked_action_events
+     SET payload = json_set(
+       CASE WHEN json_valid(payload) = 1 AND json_type(payload) = 'object' THEN payload ELSE '{}' END,
+       '$._cancelledReason',
+       ?
+     )
+     WHERE ${eventFilterSql}`,
+    [reason, ...params],
+  );
+
+  const survivingEventRows =
+    (await transactionDb.getAllAsync<LinkedActionEventRow>(
+      `SELECT *
+       FROM linked_action_events
+       WHERE ${eventFilterSql}`,
+      params,
+    )) ?? [];
+  for (const eventRow of survivingEventRows) {
+    await insertSkippedExecutionsForUnsettledRulesInTransaction(
+      transactionDb,
+      normalizeLinkedActionEventRow(eventRow),
+      reason,
+      updatedAt,
+    );
+  }
+}
+
+async function insertSkippedExecutionsForUnsettledRulesInTransaction(
+  transactionDb: SQLite.SQLiteDatabase,
+  event: LinkedActionEventRecord,
+  reason: string,
+  now: string,
+): Promise<void> {
+  const ruleRows =
+    (await transactionDb.getAllAsync<LinkedActionRuleRow>(
+      `SELECT *
+       FROM linked_action_rules
+       WHERE deleted_at IS NULL
+         AND status = 'active'
+         AND source_feature = ?
+         AND source_entity_type = ?
+         AND trigger_type = ?
+         AND (source_entity_id = ? OR source_entity_id IS NULL)
+         AND created_at <= ?
+       ORDER BY created_at ASC`,
+      [event.feature, event.entityType, event.triggerType, event.entityId, event.recordedAt],
+    )) ?? [];
+
+  for (const ruleRow of ruleRows) {
+    const rule = normalizeLinkedActionRuleRow(ruleRow);
+    if (!isSupportedLinkedActionRule(rule)) continue;
+    const existing = await transactionDb.getFirstAsync<{ id: string }>(
+      `SELECT id
+       FROM linked_action_executions
+       WHERE rule_id = ?
+         AND source_event_id = ?`,
+      [rule.id, event.eventId],
+    );
+    if (existing) continue;
+
+    const effectFingerprint = [
+      rule.id,
+      rule.target.feature,
+      rule.target.entityType,
+      rule.target.entityId ?? 'none',
+      rule.target.effect.type,
+      serializeLinkedActionEffectPayload(rule.target.effect),
+    ].join('|');
+    const row = buildLinkedActionExecutionRow({
+      id: createId('lexec'),
+      ruleId: rule.id,
+      sourceEventId: event.eventId,
+      chainId: event.chain.chainId,
+      rootEventId: event.chain.rootEventId,
+      originRuleId: event.origin.originRuleId,
+      effectType: rule.target.effect.type,
+      effectFingerprint,
+      status: 'skipped',
+      targetFeature: rule.target.feature,
+      targetEntityType: rule.target.entityType,
+      targetEntityId: rule.target.entityId,
+      producedEntityType: null,
+      producedEntityId: null,
+      noticePayload: null,
+      errorMessage: reason,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    await transactionDb.runAsync(
+      `INSERT INTO linked_action_executions (
+         id,
+         rule_id,
+         source_event_id,
+         chain_id,
+         root_event_id,
+         origin_rule_id,
+         effect_type,
+         effect_fingerprint,
+         status,
+         target_feature,
+         target_entity_type,
+         target_entity_id,
+         produced_entity_type,
+         produced_entity_id,
+         notice_payload,
+         error_message,
+         created_at,
+         updated_at
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT DO NOTHING`,
+      [
+        row.id,
+        row.rule_id,
+        row.source_event_id,
+        row.chain_id,
+        row.root_event_id,
+        row.origin_rule_id,
+        row.effect_type,
+        row.effect_fingerprint,
+        row.status,
+        row.target_feature,
+        row.target_entity_type,
+        row.target_entity_id,
+        row.produced_entity_type,
+        row.produced_entity_id,
+        row.notice_payload,
+        row.error_message,
+        row.created_at,
+        row.updated_at,
+      ],
+    );
+  }
 }
 
 function resolveEventSourceRecordId(event: LinkedActionEventRecord): string | null {
@@ -1300,105 +1474,18 @@ export async function settleCancelledLinkedActionEvent(
       [reason, now, event.eventId],
     );
 
-    const ruleRows = await transactionDb.getAllAsync<LinkedActionRuleRow>(
-      `SELECT *
-       FROM linked_action_rules
-       WHERE deleted_at IS NULL
-         AND status = 'active'
-         AND source_feature = ?
-         AND source_entity_type = ?
-         AND trigger_type = ?
-         AND (source_entity_id = ? OR source_entity_id IS NULL)
-         AND created_at <= ?
-       ORDER BY created_at ASC`,
-      [event.feature, event.entityType, event.triggerType, event.entityId, event.recordedAt],
+    await transactionDb.runAsync(
+      `UPDATE linked_action_events
+       SET payload = json_set(
+         CASE WHEN json_valid(payload) = 1 AND json_type(payload) = 'object' THEN payload ELSE '{}' END,
+         '$._cancelledReason',
+         ?
+       )
+       WHERE id = ?`,
+      [reason, event.eventId],
     );
 
-    for (const ruleRow of ruleRows) {
-      const rule = normalizeLinkedActionRuleRow(ruleRow);
-      if (!isSupportedLinkedActionRule(rule)) continue;
-      const existing = await transactionDb.getFirstAsync<{ id: string }>(
-        `SELECT id
-         FROM linked_action_executions
-         WHERE rule_id = ?
-           AND source_event_id = ?`,
-        [rule.id, event.eventId],
-      );
-      if (existing) continue;
-
-      const effectFingerprint = [
-        rule.id,
-        rule.target.feature,
-        rule.target.entityType,
-        rule.target.entityId ?? 'none',
-        rule.target.effect.type,
-        serializeLinkedActionEffectPayload(rule.target.effect),
-      ].join('|');
-      const row = buildLinkedActionExecutionRow({
-        id: createId('lexec'),
-        ruleId: rule.id,
-        sourceEventId: event.eventId,
-        chainId: event.chain.chainId,
-        rootEventId: event.chain.rootEventId,
-        originRuleId: event.origin.originRuleId,
-        effectType: rule.target.effect.type,
-        effectFingerprint,
-        status: 'skipped',
-        targetFeature: rule.target.feature,
-        targetEntityType: rule.target.entityType,
-        targetEntityId: rule.target.entityId,
-        producedEntityType: null,
-        producedEntityId: null,
-        noticePayload: null,
-        errorMessage: reason,
-        createdAt: now,
-        updatedAt: now,
-      });
-
-      await transactionDb.runAsync(
-        `INSERT INTO linked_action_executions (
-           id,
-           rule_id,
-           source_event_id,
-           chain_id,
-           root_event_id,
-           origin_rule_id,
-           effect_type,
-           effect_fingerprint,
-           status,
-           target_feature,
-           target_entity_type,
-           target_entity_id,
-           produced_entity_type,
-           produced_entity_id,
-           notice_payload,
-           error_message,
-           created_at,
-           updated_at
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT DO NOTHING`,
-        [
-          row.id,
-          row.rule_id,
-          row.source_event_id,
-          row.chain_id,
-          row.root_event_id,
-          row.origin_rule_id,
-          row.effect_type,
-          row.effect_fingerprint,
-          row.status,
-          row.target_feature,
-          row.target_entity_type,
-          row.target_entity_id,
-          row.produced_entity_type,
-          row.produced_entity_id,
-          row.notice_payload,
-          row.error_message,
-          row.created_at,
-          row.updated_at,
-        ],
-      );
-    }
+    await insertSkippedExecutionsForUnsettledRulesInTransaction(transactionDb, event, reason, now);
   });
 }
 

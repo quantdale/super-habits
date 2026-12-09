@@ -2594,4 +2594,210 @@ describe('M3 Linked Actions canonical emitters, reconciliation & hygiene (real S
       await db.closeAsync();
     }
   });
+
+  it('Codex P2 #3: deleting calorie entry during rule 1 afterEffectBeforeFinalize (and beforeEffect) cancels not-yet-created sibling rule 2', async () => {
+    const db = await freshDatabase();
+    let dispatchSpy: { mockRestore: () => void } | null = null;
+    try {
+      const { addHabit } = await import('@/features/habits/habits.data');
+      const { addCalorieEntry, deleteCalorieEntry } =
+        await import('@/features/calories/calories.data');
+      const engineModule = await import('@/core/linked-actions/linkedActions.engine');
+      const { toDateKey } = await import('@/lib/time');
+
+      const todayKey = toDateKey();
+      const ruleCreatedAt = '2026-01-01T00:00:00.000Z';
+
+      const habitAId = await addHabit('Habit A Sibling Cancel', 3, 'anytime');
+      const habitBId = await addHabit('Habit B Sibling Cancel', 3, 'anytime');
+      await db.runAsync(
+        `UPDATE habits SET created_at = ?, rule_history = '[]', lifecycle_history = '[]'`,
+        [ruleCreatedAt],
+      );
+
+      await db.runAsync(
+        `INSERT INTO linked_action_rules
+           (id, status, direction_policy, source_feature, source_entity_type, source_entity_id, trigger_type,
+            target_feature, target_entity_type, target_entity_id, effect_type, effect_payload, created_at, updated_at, deleted_at)
+         VALUES (?, 'active', 'one_way', 'calories', 'calorie_log', NULL, 'calorie.entry_logged',
+                 'habits', 'habit', ?, 'habit.increment', ?, ?, ?, NULL),
+                (?, 'active', 'one_way', 'calories', 'calorie_log', NULL, 'calorie.entry_logged',
+                 'habits', 'habit', ?, 'habit.increment', ?, ?, ?, NULL)`,
+        [
+          'lrule_p2_sibling_1',
+          habitAId,
+          JSON.stringify({ amount: 1, dateStrategy: 'source_date' }),
+          ruleCreatedAt,
+          ruleCreatedAt,
+          'lrule_p2_sibling_2',
+          habitBId,
+          JSON.stringify({ amount: 1, dateStrategy: 'source_date' }),
+          '2026-01-01T00:00:01.000Z',
+          '2026-01-01T00:00:01.000Z',
+        ],
+      );
+
+      // Part A: Delete calorie entry in rule 1's afterEffectBeforeFinalize hook
+      // (rule 1 is already applied; rule 2 has NOT yet created an execution).
+      const noticesA: string[] = [];
+      let resultA: Awaited<
+        ReturnType<typeof engineModule.linkedActionsEngine.processSourceAction>
+      > | null = null;
+      dispatchSpy = vi
+        .spyOn(engineModule.linkedActionsEngine, 'processSourceAction')
+        .mockImplementation(async (input, mode) => {
+          const raceEngine = new engineModule.LinkedActionsEngine({
+            onNotice: (notice) => {
+              noticesA.push(notice.payload.message);
+            },
+            afterEffectBeforeFinalize: async (_executionId, plan) => {
+              if (plan.rule.id === 'lrule_p2_sibling_1') {
+                await deleteCalorieEntry(plan.sourceEvent.sourceRecordId!);
+              }
+            },
+          });
+          resultA = await raceEngine.processSourceAction(input, mode);
+          return resultA;
+        });
+
+      const entryAId = await addCalorieEntry({
+        foodName: 'Sibling Cancel A',
+        calories: 400,
+        protein: 30,
+        carbs: 40,
+        fats: 12,
+        fiber: 5,
+        mealType: 'lunch',
+        consumedOn: todayKey,
+      });
+      dispatchSpy.mockRestore();
+      dispatchSpy = null;
+
+      expect(resultA).not.toBeNull();
+      expect(resultA!.effects).toHaveLength(2);
+      expect(resultA!.effects[0]).toMatchObject({
+        ruleId: 'lrule_p2_sibling_1',
+        status: 'applied',
+      });
+      expect(resultA!.effects[1]).toMatchObject({
+        ruleId: 'lrule_p2_sibling_2',
+        status: 'skipped',
+        reason: 'source_deleted',
+        notice: null,
+      });
+      expect(noticesA).toHaveLength(1);
+      expect(noticesA[0]).toContain('Habit A Sibling Cancel');
+
+      // Rule 1's habit was reversed to 0, and rule 2's habit was NEVER credited.
+      expect(
+        await db.getFirstAsync<{ count: number }>(
+          'SELECT count FROM habit_completions WHERE habit_id = ?',
+          [habitAId],
+        ),
+      ).toBeNull();
+      expect(
+        await db.getFirstAsync<{ count: number }>(
+          'SELECT count FROM habit_completions WHERE habit_id = ?',
+          [habitBId],
+        ),
+      ).toBeNull();
+
+      const eventARow = (await db.getFirstAsync<{ id: string }>(
+        'SELECT id FROM linked_action_events WHERE source_record_id = ?',
+        [entryAId],
+      ))!;
+      const execsA = await db.getAllAsync<{
+        rule_id: string;
+        status: string;
+        error_message: string | null;
+      }>(
+        'SELECT rule_id, status, error_message FROM linked_action_executions WHERE source_event_id = ? ORDER BY rule_id ASC',
+        [eventARow.id],
+      );
+      expect(execsA).toEqual([
+        { rule_id: 'lrule_p2_sibling_1', status: 'reversed', error_message: null },
+        { rule_id: 'lrule_p2_sibling_2', status: 'skipped', error_message: 'source_deleted' },
+      ]);
+
+      // Part B: Delete calorie entry in rule 1's beforeEffect hook
+      // (no terminal execution exists yet, so settlement deletes the event row outright).
+      const noticesB: string[] = [];
+      let resultB: Awaited<
+        ReturnType<typeof engineModule.linkedActionsEngine.processSourceAction>
+      > | null = null;
+      dispatchSpy = vi
+        .spyOn(engineModule.linkedActionsEngine, 'processSourceAction')
+        .mockImplementation(async (input, mode) => {
+          const raceEngine = new engineModule.LinkedActionsEngine({
+            onNotice: (notice) => {
+              noticesB.push(notice.payload.message);
+            },
+            beforeEffect: async (_executionId, plan) => {
+              if (plan.rule.id === 'lrule_p2_sibling_1') {
+                await deleteCalorieEntry(plan.sourceEvent.sourceRecordId!);
+              }
+            },
+          });
+          resultB = await raceEngine.processSourceAction(input, mode);
+          return resultB;
+        });
+
+      const entryBId = await addCalorieEntry({
+        foodName: 'Sibling Cancel B',
+        calories: 350,
+        protein: 25,
+        carbs: 35,
+        fats: 10,
+        fiber: 4,
+        mealType: 'dinner',
+        consumedOn: todayKey,
+      });
+      dispatchSpy.mockRestore();
+      dispatchSpy = null;
+
+      expect(resultB).not.toBeNull();
+      expect(resultB!.effects).toHaveLength(2);
+      expect(resultB!.effects[0]).toMatchObject({
+        ruleId: 'lrule_p2_sibling_1',
+        status: 'skipped',
+        reason: 'source_cancelled',
+        notice: null,
+      });
+      expect(resultB!.effects[1]).toMatchObject({
+        ruleId: 'lrule_p2_sibling_2',
+        status: 'skipped',
+        reason: 'source_cancelled',
+        notice: null,
+      });
+      expect(noticesB).toHaveLength(0);
+
+      expect(
+        await db.getFirstAsync<{ count: number }>(
+          'SELECT count FROM habit_completions WHERE habit_id = ?',
+          [habitAId],
+        ),
+      ).toBeNull();
+      expect(
+        await db.getFirstAsync<{ count: number }>(
+          'SELECT count FROM habit_completions WHERE habit_id = ?',
+          [habitBId],
+        ),
+      ).toBeNull();
+      expect(
+        await db.getFirstAsync<{ id: string }>(
+          'SELECT id FROM linked_action_events WHERE source_record_id = ?',
+          [entryBId],
+        ),
+      ).toBeNull();
+      expect(
+        await db.getAllAsync<{ id: string }>(
+          'SELECT id FROM linked_action_executions WHERE source_event_id = ?',
+          [resultB!.sourceEvent.eventId],
+        ),
+      ).toEqual([]);
+    } finally {
+      dispatchSpy?.mockRestore();
+      await db.closeAsync();
+    }
+  });
 });
