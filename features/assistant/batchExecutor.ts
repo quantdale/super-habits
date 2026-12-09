@@ -39,8 +39,8 @@ import {
   addSet,
   listExercises,
   listRoutines,
-  updateSet,
   updateSetPrescription,
+  updateSetsAtomically,
 } from '@/features/workout/workout.data';
 import type { FocusStartResult } from '@/features/command/command.executor';
 import { sha256Hex } from '@/lib/checksum';
@@ -2133,18 +2133,21 @@ export async function executeAssistantUndo(undo: UndoDescriptor): Promise<Assist
             };
           }
         }
-        for (const before of undo.beforeSets) {
-          await updateSet(before.id, {
-            activeSeconds: before.activeSeconds,
-            restSeconds: before.restSeconds,
-            targetRepsMin: before.targetRepsMin,
-            targetRepsMax: before.targetRepsMax,
-            targetLoad: before.targetLoad,
-            targetDurationSeconds: before.targetDurationSeconds,
-            targetDistance: before.targetDistance,
-            targetPace: before.targetPace,
-          });
-        }
+        await updateSetsAtomically(
+          undo.beforeSets.map((before) => ({
+            id: before.id,
+            updates: {
+              activeSeconds: before.activeSeconds,
+              restSeconds: before.restSeconds,
+              targetRepsMin: before.targetRepsMin,
+              targetRepsMax: before.targetRepsMax,
+              targetLoad: before.targetLoad,
+              targetDurationSeconds: before.targetDurationSeconds,
+              targetDistance: before.targetDistance,
+              targetPace: before.targetPace,
+            },
+          })),
+        );
         emitSectionRefresh(['workout']);
         return { ok: true, status: 'undone', message: 'Reverted exercise set prescriptions.' };
       }

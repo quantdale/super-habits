@@ -446,24 +446,36 @@ export function AssistantSurface({
       if (!est) return;
       const effectivePerUnit = selectedPerUnit ?? est.perUnit;
       const totals = recomputeNutritionTotals(effectivePerUnit, quantity);
-      const res = await executeConfirmedBatch({
-        executionToken: est.executionToken,
-        items: [
-          {
-            itemId: card.id,
-            kind: 'log_nutrition_entry',
-            title: `Log ${est.foodName}`,
-            summary: `${quantity} ${unit} · ${totals.calories} kcal`,
-            isEstimate: true,
-            payload: {
-              foodName: `${est.foodName} (${quantity} ${unit})`,
-              mealType: est.mealType,
-              ...totals,
-            },
+      const nutritionItems: ProposedActionItem[] = [
+        {
+          itemId: card.id,
+          kind: 'log_nutrition_entry',
+          title: `Log ${est.foodName}`,
+          summary: `${quantity} ${unit} · ${totals.calories} kcal`,
+          isEstimate: true,
+          payload: {
+            foodName: `${est.foodName} (${quantity} ${unit})`,
+            mealType: est.mealType,
+            ...totals,
           },
-        ],
+        },
+      ];
+      let res = await executeConfirmedBatch({
+        executionToken: est.executionToken,
+        items: nutritionItems,
         context: executionContext,
       });
+      if (
+        res.status === 'already_executed' &&
+        (res.priorStatus === 'failed' || res.priorStatus === 'partial_failure')
+      ) {
+        res = await executeConfirmedBatch({
+          executionToken: est.executionToken,
+          items: nutritionItems,
+          isRetryOfPartialFailure: true,
+          context: executionContext,
+        });
+      }
       if (
         res.status === 'completed' ||
         (res.status === 'already_executed' && res.priorStatus === 'completed')

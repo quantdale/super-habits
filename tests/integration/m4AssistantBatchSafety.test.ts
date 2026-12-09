@@ -2338,4 +2338,138 @@ describe('M4 Phase 4A AI Assistant execution-safety invariants (real SQLite)', (
       await db.closeAsync();
     }
   });
+
+  it('23. rolls back multi-set restore_workout_sets Undo atomically on mid-batch failure and allows retrying failed nutrition confirmation', async () => {
+    const db = await freshDatabase();
+    try {
+      const {
+        createExecutionToken,
+        executeAssistantUndo,
+        executeConfirmedBatch,
+        resetAssistantExecutionLedgerForTest,
+      } = await import('@/features/assistant/batchExecutor');
+      const { addExercise, addRoutine, addSet, listRoutines, listSets } =
+        await import('@/features/workout/workout.data');
+      resetAssistantExecutionLedgerForTest();
+
+      // A) Multi-set Undo rolls back atomically if a later set fails validation
+      await addRoutine('Atomic Undo Routine', '');
+      const routineId = (await listRoutines())[0].id;
+      const exerciseId = await addExercise({ routineId, name: 'Barbell Row', sortOrder: 1 });
+      const set1Id = await addSet({
+        exerciseId,
+        activeSeconds: 45,
+        restSeconds: 60,
+        targetRepsMin: 8,
+        targetRepsMax: 8,
+        targetLoad: 60,
+      });
+      const set2Id = await addSet({
+        exerciseId,
+        activeSeconds: 45,
+        restSeconds: 60,
+        targetRepsMin: 8,
+        targetRepsMax: 8,
+        targetLoad: 60,
+      });
+
+      const modifyRes = await executeConfirmedBatch({
+        executionToken: createExecutionToken(),
+        items: [
+          {
+            itemId: 'atomic_undo_mod_1',
+            kind: 'modify_workout_sets',
+            title: 'Update Barbell Row to 12 reps',
+            summary: 'Update Barbell Row to 12 reps',
+            payload: { exerciseId, reps: 12 },
+          },
+        ],
+      });
+      expect(modifyRes.status).toBe('completed');
+      if (modifyRes.status !== 'completed') return;
+      const undo = modifyRes.outcomes[0]?.undo;
+      expect(undo?.kind).toBe('restore_workout_sets');
+      if (!undo || undo.kind !== 'restore_workout_sets') return;
+
+      // Inject an invalid activeSeconds on the second set's before-snapshot so set #2 fails mid-transaction
+      const failingUndo = {
+        ...undo,
+        beforeSets: undo.beforeSets.map((s, idx) => (idx === 1 ? { ...s, activeSeconds: -1 } : s)),
+      };
+      const failedUndoRes = await executeAssistantUndo(failingUndo);
+      expect(failedUndoRes.ok).toBe(false);
+      expect(failedUndoRes.status).toBe('failed');
+
+      // Both sets MUST still be at 12 reps (set #1 was rolled back atomically, not left at [8, 12])
+      const setsAfterFailedUndo = await listSets(exerciseId);
+      expect(setsAfterFailedUndo.find((s) => s.id === set1Id)?.target_reps_min).toBe(12);
+      expect(setsAfterFailedUndo.find((s) => s.id === set2Id)?.target_reps_min).toBe(12);
+
+      // Retrying the valid Undo now succeeds cleanly because afterSets still matches!
+      const retryUndoRes = await executeAssistantUndo(undo);
+      expect(retryUndoRes.ok).toBe(true);
+      const setsAfterRetryUndo = await listSets(exerciseId);
+      expect(setsAfterRetryUndo.find((s) => s.id === set1Id)?.target_reps_min).toBe(8);
+      expect(setsAfterRetryUndo.find((s) => s.id === set2Id)?.target_reps_min).toBe(8);
+
+      // B) Failed nutrition confirmation can be retried with the same executionToken via isRetryOfPartialFailure
+      const nutritionToken = createExecutionToken();
+      const firstFail = await executeConfirmedBatch({
+        executionToken: nutritionToken,
+        items: [
+          {
+            itemId: 'nut_retry_1',
+            kind: 'log_nutrition_entry',
+            title: 'Log Oatmeal',
+            summary: '1 bowl · 350 kcal',
+            isEstimate: true,
+            payload: { foodName: '', mealType: 'breakfast', calories: 350 },
+          },
+        ],
+      });
+      expect(firstFail.status).toBe('failed');
+
+      // Simulating UI pressing Confirm & log again (or after reload): first call returns already_executed + priorStatus: 'failed'
+      const dupCheck = await executeConfirmedBatch({
+        executionToken: nutritionToken,
+        items: [
+          {
+            itemId: 'nut_retry_1',
+            kind: 'log_nutrition_entry',
+            title: 'Log Oatmeal',
+            summary: '1 bowl · 350 kcal',
+            isEstimate: true,
+            payload: { foodName: 'Oatmeal (1 bowl)', mealType: 'breakfast', calories: 350 },
+          },
+        ],
+      });
+      expect(dupCheck.status).toBe('already_executed');
+      if (dupCheck.status === 'already_executed') {
+        expect(dupCheck.priorStatus).toBe('failed');
+      }
+
+      const retried = await executeConfirmedBatch({
+        executionToken: nutritionToken,
+        items: [
+          {
+            itemId: 'nut_retry_1',
+            kind: 'log_nutrition_entry',
+            title: 'Log Oatmeal',
+            summary: '1 bowl · 350 kcal',
+            isEstimate: true,
+            payload: { foodName: 'Oatmeal (1 bowl)', mealType: 'breakfast', calories: 350 },
+          },
+        ],
+        isRetryOfPartialFailure: true,
+      });
+      expect(retried.status).toBe('completed');
+      const entries = await db.getAllAsync<{ food_name: string }>(
+        'SELECT food_name FROM calorie_entries WHERE deleted_at IS NULL AND food_name = ?',
+        ['Oatmeal (1 bowl)'],
+      );
+      expect(entries).toHaveLength(1);
+    } finally {
+      await db.closeAsync();
+    }
+  });
 });
