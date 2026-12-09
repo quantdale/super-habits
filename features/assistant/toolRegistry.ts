@@ -5,7 +5,11 @@ import {
   listHabits,
 } from '@/features/habits/habits.data';
 import { listPomodoroSessionsForDateRange } from '@/features/pomodoro/pomodoro.data';
-import { listPendingTodos, listTodos } from '@/features/todos/todos.data';
+import {
+  listPendingTodos,
+  listTodoLinkedActionRules,
+  listTodos,
+} from '@/features/todos/todos.data';
 import { getBuiltInExercise } from '@/features/workout/exerciseCatalog';
 import {
   listExercises,
@@ -24,10 +28,13 @@ import {
 } from './batchExecutor';
 import {
   recomputeNutritionTotals,
+  resolveNutritionStepperBounds,
   type AssistantCard,
   type ProposedActionItem,
   type ProposedMutationKind,
 } from './cardSchemas';
+
+export { resolveNutritionStepperBounds };
 
 function addDaysToDateKey(dateKey: string, deltaDays: number): string {
   const date = dateKeyToLocalDate(dateKey);
@@ -427,60 +434,6 @@ const ALLOWED_BATCH_KINDS = new Set<ProposedMutationKind>([
 
 function asStr(value: unknown, fallback = ''): string {
   return typeof value === 'string' ? value : fallback;
-}
-
-const GRAM_OR_ML_UNITS = new Set([
-  'g',
-  'gram',
-  'grams',
-  'ml',
-  'milliliter',
-  'milliliters',
-  'millilitre',
-  'millilitres',
-]);
-
-const OUNCE_UNITS = new Set(['oz', 'ounce', 'ounces', 'fl oz', 'fluid ounce', 'fluid ounces']);
-
-const KILOGRAM_OR_LITER_UNITS = new Set([
-  'kg',
-  'kilogram',
-  'kilograms',
-  'l',
-  'liter',
-  'liters',
-  'litre',
-  'litres',
-]);
-
-export function resolveNutritionStepperBounds(
-  unit: string,
-  initialValue: number,
-): { min: number; max: number; step: number } {
-  const normalizedUnit = unit.trim().toLowerCase().replace(/\s+/g, ' ');
-  const safeInitial = Number.isFinite(initialValue) && initialValue > 0 ? initialValue : 1;
-
-  let baseMin = 0.5;
-  let step = 0.5;
-  let unitMax = 50;
-
-  if (GRAM_OR_ML_UNITS.has(normalizedUnit)) {
-    baseMin = 1;
-    step = 10;
-    unitMax = 5000;
-  } else if (OUNCE_UNITS.has(normalizedUnit)) {
-    baseMin = 0.5;
-    step = 1;
-    unitMax = 200;
-  } else if (KILOGRAM_OR_LITER_UNITS.has(normalizedUnit)) {
-    baseMin = 0.1;
-    step = 0.25;
-    unitMax = 20;
-  }
-
-  const min = safeInitial < baseMin ? safeInitial : baseMin;
-  const max = Math.max(unitMax, Math.ceil(safeInitial * 2));
-  return { min, max, step };
 }
 
 async function buildModifyWorkoutSetsProposedItem(
@@ -1101,6 +1054,8 @@ export async function dispatchAllowlistedTool(
         };
       }
       const target = matches[0];
+      const linkedRules = await listTodoLinkedActionRules(target.id);
+      const hasActiveLinks = linkedRules.some((r) => r.status === 'active');
       const token = createExecutionToken();
       const item: ProposedActionItem = {
         itemId: createId('aibatch'),
@@ -1109,6 +1064,23 @@ export async function dispatchAllowlistedTool(
         summary: target.title,
         payload: { todoId: target.id, title: target.title },
       };
+      if (hasActiveLinks) {
+        item.expectedStateHash = await computeTargetStateHash(item);
+        return {
+          toolResponseText: JSON.stringify({ requiresConfirmation: true, executionToken: token }),
+          cards: [
+            {
+              type: 'action_preview',
+              id: createId('aibatch'),
+              executionToken: token,
+              title: item.title,
+              subtitle: 'This task has active linked actions. Confirm before completing.',
+              action: item,
+              state: 'pending',
+            },
+          ],
+        };
+      }
       const res = await executeConfirmedBatch({
         executionToken: token,
         items: [item],

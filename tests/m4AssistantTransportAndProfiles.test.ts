@@ -349,4 +349,15 @@ describe('M4 BYOM AI profiles, credentials & transport', () => {
     expect(findBuiltInExerciseByName('Dips')?.id).toBe('builtin_dips');
     expect(findBuiltInExerciseByName('Nonexistent Custom Lift')).toBeNull();
   });
+
+  it('rescales nutrition stepper bounds and recomputes totals for alternate unit options', async () => {
+    const { recomputeNutritionTotals, resolveNutritionStepperBounds } =
+      await import('@/features/assistant/cardSchemas');
+    expect(resolveNutritionStepperBounds('g', 150)).toEqual({ min: 1, max: 5000, step: 10 });
+    expect(resolveNutritionStepperBounds('oz', 6)).toEqual({ min: 0.5, max: 200, step: 1 });
+    expect(resolveNutritionStepperBounds('serving', 1)).toEqual({ min: 0.5, max: 50, step: 0.5 });
+    expect(
+      recomputeNutritionTotals({ calories: 1.3, protein: 0.027, carbs: 0.28, fats: 0.003 }, 150),
+    ).toEqual({ calories: 195, protein: 4.1, carbs: 42, fats: 0.5, fiber: 0 });
+  });
 });

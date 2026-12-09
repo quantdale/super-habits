@@ -432,6 +432,11 @@ export function SettingsPortableSection({ onRestored }: { onRestored: () => void
                   {label}: {count.toLocaleString()}
                 </Text>
               ))}
+              {preview.aiConversationCount && preview.aiConversationCount > 0 ? (
+                <Text variant="caption" tone="muted" className="mt-1">
+                  AI conversations: {preview.aiConversationCount.toLocaleString()}
+                </Text>
+              ) : null}
               <Text variant="caption" tone="muted" className="mt-1">
                 Settings: {preview.settingsIncluded ? 'included' : 'not included'}
               </Text>

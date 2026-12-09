@@ -2008,4 +2008,109 @@ describe('M4 Phase 4A AI Assistant execution-safety invariants (real SQLite)', (
       await db.closeAsync();
     }
   });
+
+  it('M5 audit fix: complete_todo requires confirmation when active linked actions exist and auto-executes otherwise', async () => {
+    const db = await freshDatabase();
+    try {
+      const { addHabit } = await import('@/features/habits/habits.data');
+      const { addTodo } = await import('@/features/todos/todos.data');
+      const { replaceLinkedActionRulesForSourceEntity } =
+        await import('@/core/linked-actions/linkedActions.data');
+      const { executeConfirmedBatch } = await import('@/features/assistant/batchExecutor');
+      const { dispatchAllowlistedTool } = await import('@/features/assistant/toolRegistry');
+      const { toDateKey } = await import('@/lib/time');
+
+      const todayKey = toDateKey();
+      const habitId = await addHabit('Reading Habit', 1);
+      const linkedTodoId = await addTodo({ title: 'Read linked chapter' });
+      const plainTodoId = await addTodo({ title: 'Plain unlinked task' });
+
+      await replaceLinkedActionRulesForSourceEntity({
+        feature: 'todos',
+        entityType: 'todo',
+        entityId: linkedTodoId,
+        rules: [
+          {
+            triggerType: 'todo.completed',
+            target: {
+              feature: 'habits',
+              entityType: 'habit',
+              entityId: habitId,
+              effect: {
+                kind: 'progress',
+                type: 'habit.increment',
+                amount: 1,
+                dateStrategy: 'source_date',
+              },
+            },
+          },
+        ],
+      });
+
+      // Linked todo MUST return action_preview instead of auto-completing.
+      const linkedRes = await dispatchAllowlistedTool(
+        'complete_todo',
+        { todoId: linkedTodoId },
+        {},
+      );
+      expect(linkedRes.cards).toHaveLength(1);
+      expect(linkedRes.cards[0]?.type).toBe('action_preview');
+      expect(
+        (
+          await db.getFirstAsync<{ completed: number }>(
+            'SELECT completed FROM todos WHERE id = ?',
+            [linkedTodoId],
+          )
+        )?.completed,
+      ).toBe(0);
+      expect(
+        await db.getFirstAsync<{ count: number }>(
+          'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+          [habitId, todayKey],
+        ),
+      ).toBeNull();
+
+      // Confirming the preview completes the todo and fires the linked action once.
+      const previewCard = linkedRes.cards[0];
+      expect(previewCard?.type).toBe('action_preview');
+      if (previewCard?.type === 'action_preview') {
+        const confirmed = await executeConfirmedBatch({
+          executionToken: previewCard.executionToken,
+          items: [previewCard.action],
+        });
+        expect(confirmed.status).toBe('completed');
+        expect(
+          (
+            await db.getFirstAsync<{ completed: number }>(
+              'SELECT completed FROM todos WHERE id = ?',
+              [linkedTodoId],
+            )
+          )?.completed,
+        ).toBe(1);
+        expect(
+          (
+            await db.getFirstAsync<{ count: number }>(
+              'SELECT count FROM habit_completions WHERE habit_id = ? AND date_key = ?',
+              [habitId, todayKey],
+            )
+          )?.count,
+        ).toBe(1);
+      }
+
+      // Unlinked todo still auto-executes with success_undo.
+      const plainRes = await dispatchAllowlistedTool('complete_todo', { todoId: plainTodoId }, {});
+      expect(plainRes.cards).toHaveLength(1);
+      expect(plainRes.cards[0]?.type).toBe('success_undo');
+      expect(
+        (
+          await db.getFirstAsync<{ completed: number }>(
+            'SELECT completed FROM todos WHERE id = ?',
+            [plainTodoId],
+          )
+        )?.completed,
+      ).toBe(1);
+    } finally {
+      await db.closeAsync();
+    }
+  });
 });

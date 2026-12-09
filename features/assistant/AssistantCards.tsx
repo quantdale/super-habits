@@ -8,6 +8,7 @@ import { Text } from '@/core/ui/Text';
 import { dateKeyToLocalDate, toDateKey } from '@/lib/time';
 import {
   recomputeNutritionTotals,
+  resolveNutritionStepperBounds,
   type ActionPreviewCard,
   type AssistantCard,
   type BatchConfirmationCard,
@@ -16,6 +17,7 @@ import {
   type DataSummaryCard,
   type DateTimeCard,
   type NumericStepperCard,
+  type NutritionPerUnitEstimate,
   type ProposedActionItem,
   type SuccessUndoCard,
   type UndoDescriptor,
@@ -41,6 +43,7 @@ export type AssistantCardCallbacks = {
     card: NumericStepperCard,
     quantity: number,
     unit: string,
+    perUnit?: NutritionPerUnitEstimate,
   ) => Promise<void>;
   onUndo: (card: SuccessUndoCard, undo: UndoDescriptor) => Promise<void>;
   onNavigateSection: (section: AppSection) => void;
@@ -131,6 +134,7 @@ function NumericStepperCardView({
     card: NumericStepperCard,
     quantity: number,
     unit: string,
+    perUnit?: NutritionPerUnitEstimate,
   ) => Promise<void>;
   onSendQuickReply: (text: string) => void;
 }) {
@@ -143,6 +147,10 @@ function NumericStepperCardView({
   const parsedQty = Number.parseFloat(qtyText.replace(',', '.'));
   const safeQty = Number.isFinite(parsedQty) && parsedQty > 0 ? parsedQty : card.value;
   const totals = perUnit ? recomputeNutritionTotals(perUnit, safeQty) : null;
+  const activeBounds =
+    unit === card.unit
+      ? { min: card.min, max: card.max, step: card.step }
+      : resolveNutritionStepperBounds(unit, safeQty);
 
   return (
     <View
@@ -208,9 +216,9 @@ function NumericStepperCardView({
           label={`Quantity (${unit})`}
           value={qtyText}
           onChange={setQtyText}
-          min={card.min}
-          max={card.max}
-          step={card.step}
+          min={activeBounds.min}
+          max={activeBounds.max}
+          step={activeBounds.step}
           unit={unit}
           allowDecimal
         />
@@ -241,8 +249,8 @@ function NumericStepperCardView({
             disabled={submitting}
             onPress={() => {
               setSubmitting(true);
-              void onConfirmNutritionStepper(card, safeQty, unit).finally(() =>
-                setSubmitting(false),
+              void onConfirmNutritionStepper(card, safeQty, unit, perUnit ?? undefined).finally(
+                () => setSubmitting(false),
               );
             }}
           />

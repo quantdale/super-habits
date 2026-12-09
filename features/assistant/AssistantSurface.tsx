@@ -34,6 +34,7 @@ import {
   type AssistantCard,
   type BatchConfirmationCard,
   type NumericStepperCard,
+  type NutritionPerUnitEstimate,
   type ProposedActionItem,
   type SuccessUndoCard,
   type UndoDescriptor,
@@ -63,6 +64,8 @@ export function AssistantSurface({
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   const activeConversationIdRef = useRef<string | null>(null);
   const [messages, setMessages] = useState<AiMessage[]>([]);
+  const messagesRef = useRef<AiMessage[]>([]);
+  messagesRef.current = messages;
   const [draft, setDraft] = useState('');
   const [pendingConvIds, setPendingConvIds] = useState<string[]>([]);
   const pendingConvIdsRef = useRef<Set<string>>(new Set());
@@ -208,11 +211,14 @@ export function AssistantSurface({
     cardId: string,
     updater: (card: AssistantCard) => AssistantCard,
   ) => {
-    const targetMsg = messages.find((m) => m.id === messageId);
+    const targetMsg = messagesRef.current.find((m) => m.id === messageId);
     if (!targetMsg) return;
     const currentCards = parseValidatedCardsJson(targetMsg.cards_json);
     const nextCards = currentCards.map((c) => (c.id === cardId ? updater(c) : c));
     const serialized = JSON.stringify(nextCards);
+    messagesRef.current = messagesRef.current.map((m) =>
+      m.id === messageId ? { ...m, cards_json: serialized } : m,
+    );
     await updateMessageCardsJson(messageId, serialized);
     if (!isMountedRef.current) return;
     setMessages((prev) =>
@@ -387,10 +393,16 @@ export function AssistantSurface({
           : c,
       );
     },
-    onConfirmNutritionStepper: async (card: NumericStepperCard, quantity: number, unit: string) => {
+    onConfirmNutritionStepper: async (
+      card: NumericStepperCard,
+      quantity: number,
+      unit: string,
+      selectedPerUnit?: NutritionPerUnitEstimate,
+    ) => {
       const est = card.nutritionEstimate;
       if (!est) return;
-      const totals = recomputeNutritionTotals(est.perUnit, quantity);
+      const effectivePerUnit = selectedPerUnit ?? est.perUnit;
+      const totals = recomputeNutritionTotals(effectivePerUnit, quantity);
       const res = await executeConfirmedBatch({
         executionToken: est.executionToken,
         items: [
