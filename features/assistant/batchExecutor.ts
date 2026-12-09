@@ -8,7 +8,11 @@ import type {
   LinkedActionSourceEntityType,
   LinkedActionTriggerType,
 } from '@/core/linked-actions/linkedActions.types';
-import { addCalorieEntry, deleteCalorieEntry } from '@/features/calories/calories.data';
+import {
+  addCalorieEntry,
+  deleteCalorieEntry,
+  updateCalorieEntry,
+} from '@/features/calories/calories.data';
 import type { MealType } from '@/features/calories/types';
 import {
   addHabit,
@@ -1662,10 +1666,11 @@ async function executeSingleItem(
             ? p.consumedOn
             : toDateKey();
         const existingProg = ledgerEntry.itemProgress[item.itemId];
-        let entryId =
+        const resumedEntryId =
           existingProg?.kind === 'log_nutrition_entry' && existingProg.entryId
             ? existingProg.entryId
             : '';
+        let entryId = resumedEntryId;
         if (!entryId) {
           entryId = await addCalorieEntry({
             foodName,
@@ -1680,13 +1685,44 @@ async function executeSingleItem(
           ledgerEntry.itemProgress[item.itemId] = { kind: 'log_nutrition_entry', entryId };
           await checkpoint();
         }
-        const createdEntry = await readCalorieEntryRow(entryId);
+        let createdEntry = await readCalorieEntryRow(entryId);
+        if (resumedEntryId && (!createdEntry || createdEntry.deleted_at)) {
+          throw new Error('Nutrition entry was deleted before confirmation could finish.');
+        }
+        if (
+          resumedEntryId &&
+          createdEntry &&
+          !createdEntry.deleted_at &&
+          (createdEntry.food_name !== foodName ||
+            createdEntry.calories !== calories ||
+            createdEntry.protein !== protein ||
+            createdEntry.carbs !== carbs ||
+            createdEntry.fats !== fats ||
+            createdEntry.fiber !== fiber ||
+            createdEntry.meal_type !== mealType ||
+            createdEntry.consumed_on !== consumedOn)
+        ) {
+          await updateCalorieEntry(entryId, {
+            foodName,
+            calories,
+            protein,
+            carbs,
+            fats,
+            fiber,
+            mealType,
+            consumedOn,
+          });
+          createdEntry = await readCalorieEntryRow(entryId);
+        }
+        const reportedFoodName = createdEntry?.food_name ?? foodName;
+        const reportedCalories = createdEntry?.calories ?? calories;
+        const reportedMealType = createdEntry?.meal_type ?? mealType;
         emitSectionRefresh(['calories']);
         return {
           itemId: item.itemId,
           status: 'succeeded',
           detailedStatus: 'succeeded',
-          summary: `Logged ${foodName} (${calories} kcal, ${mealType}).`,
+          summary: `Logged ${reportedFoodName} (${reportedCalories} kcal, ${reportedMealType}).`,
           section: 'calories',
           undo: {
             kind: 'delete_calorie_entry',

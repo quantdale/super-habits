@@ -56,6 +56,14 @@ export async function getConversationMessages(conversationId: string): Promise<A
   );
 }
 
+export async function getConversationMessageById(messageId: string): Promise<AiMessage | null> {
+  const db = await getDatabase();
+  return db.getFirstAsync<AiMessage>(
+    'SELECT id, conversation_id, role, content, cards_json, created_at FROM ai_messages WHERE id = ?',
+    [messageId],
+  );
+}
+
 export async function appendConversationMessage(input: {
   conversationId: string;
   role: 'user' | 'assistant' | 'system';

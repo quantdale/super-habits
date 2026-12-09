@@ -3000,4 +3000,122 @@ describe('M4 Phase 4A AI Assistant execution-safety invariants (real SQLite)', (
       await db.closeAsync();
     }
   });
+
+  it('29. reconciles edited nutrition quantity in place on retry after failed post-insert read and loads messages by ID across conversations', async () => {
+    const db = await freshDatabase();
+    try {
+      const {
+        createExecutionToken,
+        executeAssistantUndo,
+        executeConfirmedBatch,
+        resetAssistantExecutionLedgerForTest,
+      } = await import('@/features/assistant/batchExecutor');
+      const {
+        appendConversationMessage,
+        createConversation,
+        getConversationMessageById,
+        updateMessageCardsJson,
+      } = await import('@/features/assistant/assistantHistory.data');
+      resetAssistantExecutionLedgerForTest();
+
+      // A) Fail first post-insert read for a 100 kcal nutrition entry, then retry with 200 kcal
+      const originalGetFirstAsync = db.getFirstAsync.bind(db);
+      let failOnce = true;
+      const spy = vi
+        .spyOn(db, 'getFirstAsync')
+        .mockImplementation(async <T>(sql: string, params?: readonly unknown[]) => {
+          if (failOnce && sql.includes('FROM calorie_entries') && sql.includes('WHERE id = ?')) {
+            failOnce = false;
+            throw new Error('Simulated post-insert read failure');
+          }
+          return originalGetFirstAsync<T>(sql, params);
+        });
+
+      const token = createExecutionToken();
+      const firstAttempt = await executeConfirmedBatch({
+        executionToken: token,
+        items: [
+          {
+            itemId: 'nut_reconcile_1',
+            kind: 'log_nutrition_entry',
+            title: 'Log Banana',
+            summary: '1 banana · 100 kcal',
+            isEstimate: true,
+            payload: {
+              foodName: 'Banana (1 medium)',
+              mealType: 'snack',
+              calories: 100,
+              protein: 0,
+              carbs: 25,
+              fats: 0,
+              fiber: 0,
+            },
+          },
+        ],
+      });
+      expect(firstAttempt.status).toBe('failed');
+      spy.mockRestore();
+
+      // User adjusts quantity to 2 bananas (200 kcal) and retries with the same executionToken
+      const retryAttempt = await executeConfirmedBatch({
+        executionToken: token,
+        items: [
+          {
+            itemId: 'nut_reconcile_1',
+            kind: 'log_nutrition_entry',
+            title: 'Log Banana',
+            summary: '2 bananas · 200 kcal',
+            isEstimate: true,
+            payload: {
+              foodName: 'Banana (2 medium)',
+              mealType: 'snack',
+              calories: 200,
+              protein: 0,
+              carbs: 50,
+              fats: 0,
+              fiber: 0,
+            },
+          },
+        ],
+        isRetryOfPartialFailure: true,
+      });
+      expect(retryAttempt.status).toBe('completed');
+      const rows = await db.getAllAsync<{ id: string; food_name: string; calories: number }>(
+        'SELECT id, food_name, calories FROM calorie_entries WHERE deleted_at IS NULL',
+      );
+      expect(rows).toHaveLength(1);
+      expect(rows[0]?.food_name).toBe('Banana (2 medium)');
+      expect(rows[0]?.calories).toBe(200);
+      if (retryAttempt.status === 'completed' && retryAttempt.outcomes[0]?.undo) {
+        const undoRes = await executeAssistantUndo(retryAttempt.outcomes[0].undo);
+        expect(undoRes.ok).toBe(true);
+      }
+
+      // B) getConversationMessageById loads and persists card updates independently of active conversation
+      const convA = await createConversation('Conv A');
+      await createConversation('Conv B');
+      const msgA = await appendConversationMessage({
+        conversationId: convA.id,
+        role: 'assistant',
+        content: 'Preview',
+        cardsJson: JSON.stringify([
+          { type: 'success_undo', id: 'c1', title: 'Done', summary: 'v1' },
+        ]),
+      });
+      expect(msgA).not.toBeNull();
+      const loaded = await getConversationMessageById(msgA!.id);
+      expect(loaded?.conversation_id).toBe(convA.id);
+      await updateMessageCardsJson(
+        msgA!.id,
+        JSON.stringify([
+          { type: 'success_undo', id: 'c1', title: 'Done', summary: 'v2', undone: true },
+        ]),
+      );
+      const reloaded = await getConversationMessageById(msgA!.id);
+      expect(reloaded?.cards_json).toContain('"undone":true');
+    } finally {
+      vi.restoreAllMocks();
+      await db.closeAsync();
+    }
+  });
 });
