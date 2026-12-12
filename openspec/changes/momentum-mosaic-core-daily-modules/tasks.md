@@ -9,4 +9,4 @@
 ## 2. M2 Visual Gate & Integration
 
 - [x] 2.1 Capture M2 intermediate visual comparison screenshots (`320/390/1440px`, dark/light, populated & empty) against pinned HTML reference and verify Today & To Do parity.
-- [ ] 2.2 Run M2 unit, integration, E2E, green PR CI, exact-head Codex review, and merge to `main`.
+- [x] 2.2 Run M2 unit, integration, E2E, green PR CI, exact-head Codex review, and merge to `main`.

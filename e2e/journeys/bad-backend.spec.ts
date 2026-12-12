@@ -105,7 +105,7 @@ async function addTodoViaUi(page: Page, title: string): Promise<void> {
 async function addHabitViaUi(page: Page, name: string): Promise<void> {
   await ensureAppContext(page);
   await switchSection(page, 'habits');
-  await expect(page.getByText('Daily check-in')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/Today's consistency/i)).toBeVisible({ timeout: 15_000 });
   const nameField = page.getByLabel('Habit name');
   await page.getByLabel('Add habit').click({ force: true });
   await nameField.waitFor({ state: 'visible', timeout: 8_000 });

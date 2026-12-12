@@ -75,7 +75,7 @@ async function ensureCompletedShown(page: Page): Promise<void> {
 
 async function createTargetHabit(page: Page): Promise<void> {
   await switchSection(page, 'habits');
-  await expect(page.getByText('Daily check-in')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/Today's consistency/i)).toBeVisible({ timeout: 15_000 });
   await page.getByLabel('Add habit').click({ force: true });
   await page.getByLabel('Habit name').fill(TARGET);
   await page.getByText('Create habit', { exact: true }).locator('..').click({ force: true });
