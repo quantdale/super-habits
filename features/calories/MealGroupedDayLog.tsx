@@ -45,7 +45,7 @@ function EntryActionButton({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       hitSlop={4}
-      className="h-9 w-9 items-center justify-center rounded-2xl border active:opacity-85"
+      className="h-[44px] w-[44px] items-center justify-center rounded-2xl border active:opacity-85"
       style={{
         borderColor: tokens.border,
         backgroundColor,
@@ -199,7 +199,7 @@ function MealGroupCard({
             accessibilityRole="button"
             accessibilityLabel={`Add food to ${section.label}`}
             hitSlop={4}
-            className="ml-1 h-[34px] w-[34px] items-center justify-center rounded-xl border active:opacity-85"
+            className="ml-1 h-[44px] w-[44px] items-center justify-center rounded-xl border active:opacity-85"
             style={{
               backgroundColor: tokens.surfaceSunken,
               borderColor: tokens.border,

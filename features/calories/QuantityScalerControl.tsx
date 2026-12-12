@@ -59,7 +59,7 @@ export function QuantityScalerControl({
                 accessibilityRole="button"
                 accessibilityLabel={`Unit ${option.label}`}
                 accessibilityState={{ selected }}
-                className="min-h-[30px] justify-center rounded-full border px-2.5 py-[5px]"
+                className="min-h-[44px] min-w-[44px] items-center justify-center rounded-full border px-3 py-2"
                 style={{
                   backgroundColor: selected ? MODULE_TILES.nutrition.tile : tokens.surface,
                   borderColor: selected ? MODULE_TILES.nutrition.onTileFill : tokens.border,
@@ -114,7 +114,7 @@ export function QuantityScalerControl({
               accessibilityRole="button"
               accessibilityLabel={`Set quantity to ${preset} ${unitConfig.label}`}
               accessibilityState={{ selected: isCurrent }}
-              className="min-h-8 justify-center rounded-full border px-[11px] py-1.5"
+              className="min-h-[44px] min-w-[44px] items-center justify-center rounded-full border px-3 py-2"
               style={{
                 backgroundColor: isCurrent ? MODULE_TILES.nutrition.tile : tokens.surface,
                 borderColor: isCurrent ? MODULE_TILES.nutrition.onTileFill : tokens.border,

@@ -477,7 +477,7 @@ defineJourney({
 
         // Saved-meal picker: 'Browse saved meals (15)' → modal search.
         await page.getByLabel('Form view').click();
-        const browse = page.getByText('Browse saved meals (15)', { exact: true });
+        const browse = page.getByRole('button', { name: 'Browse saved meals (15)', exact: true });
         await browse.scrollIntoViewIfNeeded();
         await browse.click();
         await expect(page.getByText('Saved meals', { exact: true })).toBeVisible();
@@ -604,10 +604,9 @@ const SECTION_MARKERS: Record<SectionName, string> = {
   // W9: the landing is training-first — the quick-start section is the
   // always-rendered marker for the Workout section.
   workout: 'Quick start',
-  // W10: the macro summary's title is always rendered in both Calories
-  // modes (the SYS-06 doc subtitle it replaces was deleted with the
-  // reconstruction) and is unique to this section.
-  calories: 'Macros',
+  // M3 Nutrition Studio: the macro summary's title is always rendered in both
+  // Form and Diary modes and is unique to this section.
+  calories: 'Daily macro breakdown',
 };
 
 // ---------------------------------------------------------------------------

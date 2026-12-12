@@ -11,6 +11,7 @@ import { useConfirmationDialog } from '@/core/ui/useConfirmationDialog';
 import { Button } from '@/core/ui/Button';
 import { Modal } from '@/core/ui/Modal';
 import { TwoColumnGrid } from '@/core/ui/layout/TwoColumnGrid';
+import { SupportingHeaderActions } from '@/core/shell/SupportingHeaderActions';
 import { WorkspacePage } from '@/core/ui/layout/WorkspacePage';
 import { SegmentedControl } from '@/core/ui/SegmentedControl';
 import { Text } from '@/core/ui/Text';
@@ -821,20 +822,27 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
       moduleTag="Workspace / Nutrition"
       moduleAccentColor={MODULE_TILES.nutrition.tile}
       headerActions={
-        <Pressable
-          onPress={() => openManualAddModal('')}
-          accessibilityRole="button"
-          accessibilityLabel="Add food entry"
-          className="min-h-[40px] flex-row items-center gap-[5px] rounded-2xl px-4 py-[10px] active:opacity-85"
-          style={{
-            backgroundColor: MODULE_TILES.nutrition.tile,
-          }}
-        >
-          <MaterialIcons name="add" size={18} color={MODULE_TILES.nutrition.ink} />
-          <Text variant="label" className="font-bold" style={{ color: MODULE_TILES.nutrition.ink }}>
-            Food
-          </Text>
-        </Pressable>
+        <View className="flex-row items-center gap-2">
+          <SupportingHeaderActions />
+          <Pressable
+            onPress={() => openManualAddModal('')}
+            accessibilityRole="button"
+            accessibilityLabel="Add food entry"
+            className="min-h-[44px] flex-row items-center gap-[5px] rounded-2xl px-4 py-[10px] active:opacity-85"
+            style={{
+              backgroundColor: MODULE_TILES.nutrition.tile,
+            }}
+          >
+            <MaterialIcons name="add" size={18} color={MODULE_TILES.nutrition.ink} />
+            <Text
+              variant="label"
+              className="font-bold"
+              style={{ color: MODULE_TILES.nutrition.ink }}
+            >
+              Food
+            </Text>
+          </Pressable>
+        </View>
       }
     >
       <TwoColumnGrid

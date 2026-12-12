@@ -6,6 +6,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { RectButton } from 'react-native-gesture-handler';
 import { Card } from '@/core/ui/Card';
 import { EmptyStateCard } from '@/core/ui/EmptyStateCard';
+import { SupportingHeaderActions } from '@/core/shell/SupportingHeaderActions';
 import { HeroPanel, MetricTrio, TwoColumnGrid, WorkspacePage } from '@/core/ui/layout';
 import { ModuleArt } from '@/core/ui/artwork';
 import { useAppTheme } from '@/core/providers/themeContext';
@@ -1791,6 +1792,7 @@ export function WorkoutScreen({ isActive }: { isActive: boolean }) {
         subtitle="Train with intention."
         moduleTag="Workspace / Workout"
         moduleAccentColor={MODULE_TILES.workout.tile}
+        headerActions={<SupportingHeaderActions />}
         scroll
       >
         <ValidationError message={actionError} />

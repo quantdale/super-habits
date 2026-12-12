@@ -95,7 +95,7 @@ export function CaloriesEntryFields({
       ) : null}
 
       <View className="flex-row flex-wrap gap-2">
-        <View className="min-w-[155px] grow basis-[45%]">
+        <View className="min-w-[190px] grow basis-[45%]">
           <NumberStepperField
             label="Protein"
             inputAccessibilityLabel={`Calories ${fieldIdPrefix === 'cal-edit' ? 'edit' : 'entry'} protein`}
@@ -111,7 +111,7 @@ export function CaloriesEntryFields({
             lipColor={mintLip}
           />
         </View>
-        <View className="min-w-[155px] grow basis-[45%]">
+        <View className="min-w-[190px] grow basis-[45%]">
           <NumberStepperField
             label="Carbs"
             inputAccessibilityLabel={`Calories ${fieldIdPrefix === 'cal-edit' ? 'edit' : 'entry'} carbs`}
@@ -127,7 +127,7 @@ export function CaloriesEntryFields({
             lipColor={mintLip}
           />
         </View>
-        <View className="min-w-[155px] grow basis-[45%]">
+        <View className="min-w-[190px] grow basis-[45%]">
           <NumberStepperField
             label="Fats"
             inputAccessibilityLabel={`Calories ${fieldIdPrefix === 'cal-edit' ? 'edit' : 'entry'} fat`}
@@ -143,7 +143,7 @@ export function CaloriesEntryFields({
             lipColor={mintLip}
           />
         </View>
-        <View className="min-w-[155px] grow basis-[45%]">
+        <View className="min-w-[190px] grow basis-[45%]">
           <NumberStepperField
             label="Fiber"
             inputAccessibilityLabel={`Calories ${fieldIdPrefix === 'cal-edit' ? 'edit' : 'entry'} fiber`}

@@ -22,7 +22,7 @@ Tracks real browser-rendered intermediate visual checkpoints across M1–M5 (Ame
 
 ## M2 Checkpoint — Today (Approved Lock), To Do (10/10 Lock) & Habits
 
-- Status: **PASS (Local Browser Gate — Chromium 1440px, 390px, 320px × Dark & Light)**; Linux CI visual baseline refresh pending M2 PR CI run.
+- Status: **PASS & MERGED TO `main` (`9ac9884c`, PR `#336`, exact-head Codex clean on `c290625c36`, 26/26 Linux visual baselines PASS at `maxDiffPixels: 0`, post-merge `main` CI `49000482232` SUCCESS)**.
 - Evidence (`2026-12-12`, `feat/mm-m2-today-todo-habits` rebased onto `68d83261`):
   - Captured 27 Chromium screenshots across `1440×900`, `390×844`, and `320×640` in Dark & Light modes across Today (`overview`), To Do (`todos`), and Habits (`habits`), populated & empty states, with 0 console errors and 0 page errors.
   - Visual review against pinned HTML reference caught and fixed 4 real defects before opening PR:
@@ -34,8 +34,14 @@ Tracks real browser-rendered intermediate visual checkpoints across M1–M5 (Ame
 
 ## M3 Checkpoint — Focus, Workout & Nutrition Studios
 
-- Status: Pending M3 implementation.
-- Target viewports: `320px`, `390px`, `1440px` × Dark & Light (idle + active Focus + active Workout + populated Nutrition).
+- Status: **PASS (Local Browser Gate — Chromium 1440px, 390px, 320px × Dark & Light)**; Linux CI visual baseline refresh pending M3 PR CI run.
+- Evidence (`2026-12-12`, `feat/mm-m3-focus-workout-nutrition` rebased onto `9ac9884c`):
+  - Captured 22 Chromium screenshots across `1440×900`, `390×844`, and `320×640` in Dark & Light modes across Focus (idle + active + `ActiveSessionMiniBar` on Today), Workout, and Nutrition, with 0 console errors and 0 page errors.
+  - Visual review against pinned HTML reference and proactive pre-PR E2E sweep caught and fixed:
+    1. `CaloriesDailyHero.tsx`: dark-mode contrast defect on the `0% of daily goal` footer strip inside the mint hero tile (`1.10:1` dark ink on dark `tokens.surface`); switched to a translucent light pill (`rgba(255, 255, 255, 0.72)`) with `MODULE_TILES.nutrition.ink` and `trackColor="rgba(29, 56, 49, 0.14)"`, verified crisp in re-captured Dark Mode desktop & mobile PNGs and 13/13 `a11y.spec.ts` PASS.
+    2. `WorkspacePage.tsx`: restored explicit `flex: 1` on `<SafeAreaView>` and `<ScrollView>` so all `scroll={true}` workspaces own a single bounded viewport scroller on web (`workout-w95.spec.ts` 100% PASS).
+    3. Universal 44×44px touch targets across Focus (`Custom focus duration`), Nutrition (`QuantityScalerControl` unit/preset chips, `MealGroupedDayLog` add/edit/delete, `CaloriesEntryFields` macro inputs, `+ Food` header CTA) + `SupportingHeaderActions` wired into all 3 headers (`v2-responsive-sweep.spec.ts` 100% PASS).
+  - Emulation disclosure: Verified on Playwright Chromium desktop/mobile viewports; physical iPhone Safari / Android device testing not yet executed in M3.
 
 ## M4 Checkpoint — Momentum, Simplified AI Assistant, Settings & App Icons
 

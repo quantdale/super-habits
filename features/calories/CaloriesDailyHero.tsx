@@ -1,7 +1,6 @@
 import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import { MODULE_TILES } from '@/constants/sectionColors';
 import { size } from '@/core/theme/designTokens';
-import { useAppTheme } from '@/core/providers/themeContext';
 import { ModuleArt } from '@/core/ui/artwork/ModuleArt';
 import { HeroPanel } from '@/core/ui/layout/HeroPanel';
 import { ProgressBar } from '@/core/ui/ProgressBar';
@@ -65,7 +64,6 @@ export function CaloriesDailyHero({
   macroRows = [],
   onEditGoal,
 }: Props) {
-  const { tokens } = useAppTheme();
   const { width } = useWindowDimensions();
   const isCompact = width < COMPACT_BREAKPOINT;
   const ringSize = isCompact ? 104 : 118;
@@ -80,16 +78,20 @@ export function CaloriesDailyHero({
           <View
             className="gap-1.5 rounded-2xl border px-3 py-[10px]"
             style={{
-              backgroundColor: tokens.surface,
-              borderColor: tokens.border,
+              backgroundColor: 'rgba(255, 255, 255, 0.72)',
+              borderColor: 'rgba(29, 56, 49, 0.16)',
             }}
           >
             <View className="flex-row flex-wrap items-center justify-between gap-1">
-              <Text variant="caption" tone="muted">
+              <Text
+                variant="caption"
+                className="font-semibold"
+                style={{ color: MODULE_TILES.nutrition.ink }}
+              >
                 {goal > 0 ? `${Math.round(percent)}% of daily goal` : 'No daily goal set'}
               </Text>
               {over ? (
-                <Text variant="caption" tone="warning">
+                <Text variant="caption" className="font-semibold" style={{ color: '#9A3412' }}>
                   {formatKcal(overBy)} kcal over goal
                 </Text>
               ) : null}
@@ -97,6 +99,7 @@ export function CaloriesDailyHero({
             <ProgressBar
               progress={fraction}
               accentColor={barFill}
+              trackColor="rgba(29, 56, 49, 0.14)"
               height={CALORIES_HERO_BAR_HEIGHT}
               accessibilityLabel="Daily calories progress"
             />

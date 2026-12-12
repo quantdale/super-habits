@@ -13,7 +13,8 @@ import {
 /** W9.1: history and insights sit behind one collapsed disclosure. */
 async function openWorkoutHistory(page: Page) {
   await page.getByRole('button', { name: 'History and insights' }).click();
-  await expect(page.getByText('Recent sessions')).toBeVisible();
+  await expect(page.getByText('Recent workouts')).toBeVisible();
+  await expect(page.getByText('Workout history')).toBeVisible();
 }
 
 test.describe('Workout', () => {
@@ -29,7 +30,7 @@ test.describe('Workout', () => {
     await expect(page.getByText('Add routine', { exact: true })).toBeVisible();
     const section = page.locator(ACTIVE_SECTION_SELECTOR);
     await expect(section.getByText('Quick start')).toBeVisible();
-    await expect(section.getByText('This week')).toBeVisible();
+    await expect(section.getByText('This week', { exact: true }).first()).toBeVisible();
     await expect(page.getByRole('button', { name: 'History and insights' })).toBeVisible();
     await expect(page.getByText('Workout history')).toHaveCount(0);
   });
@@ -550,7 +551,7 @@ test.describe('Workout', () => {
     await detail.getByRole('button', { name: 'Delete logged session' }).click();
     await page.getByText('Delete session', { exact: true }).last().click({ force: true });
 
-    await expect(page.getByText('Recent sessions')).toHaveCount(0);
+    await expect(page.getByText('Recent workouts')).toHaveCount(0);
     // The routine template survives; only the mistaken log row is gone.
     await expect(page.getByText('Oops quick log', { exact: true }).first()).toBeVisible();
     const countAfterDelete = await queryRows(page, 'SELECT COUNT(*) AS n FROM workout_logs');

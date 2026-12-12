@@ -8,6 +8,7 @@ import { Button } from '@/core/ui/Button';
 import { FeatureStatCard } from '@/core/ui/FeatureStatCard';
 import { SegmentedControl } from '@/core/ui/SegmentedControl';
 import { FocusOrbitalDial } from '@/core/ui/artwork';
+import { SupportingHeaderActions } from '@/core/shell/SupportingHeaderActions';
 import { MetricTrio, TwoColumnGrid, WorkspacePage } from '@/core/ui/layout';
 import { useConfirmationDialog } from '@/core/ui/useConfirmationDialog';
 import { useActiveSessions } from '@/core/providers/activeSessionContext';
@@ -1355,7 +1356,7 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
                     style={{ color: stageInk }}
                     accessibilityLabel={timerStatus}
                   >
-                    {completionSummary.minutes} min
+                    Focused {completionSummary.minutes} min
                   </Text>
                   <Text variant="caption" style={{ color: stageSubtleInk }}>
                     {summaryTodayMinutes} min focused today
@@ -1498,7 +1499,7 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
                 accessibilityRole="button"
                 accessibilityLabel="Custom focus duration"
                 onPress={() => setShowSettings((v) => !v)}
-                className="min-h-[38px] items-center justify-center rounded-2xl border px-[14px] py-[9px] active:opacity-80"
+                className="min-h-[44px] items-center justify-center rounded-2xl border px-[14px] py-[9px] active:opacity-80"
                 style={{
                   backgroundColor:
                     isCustomFocusDuration || showSettings
@@ -1960,15 +1961,18 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
       moduleTag="Workspace / Focus"
       moduleAccentColor={MODULE_TILES.focus.tile}
       headerActions={
-        showConfiguration ? (
-          <Button
-            label={showSettings ? 'Close durations' : 'Durations'}
-            icon="tune"
-            size="sm"
-            variant="secondary"
-            onPress={() => setShowSettings((v) => !v)}
-          />
-        ) : null
+        <View className="flex-row items-center gap-2">
+          <SupportingHeaderActions />
+          {showConfiguration ? (
+            <Button
+              label={showSettings ? 'Close durations' : 'Durations'}
+              icon="tune"
+              size="sm"
+              variant="secondary"
+              onPress={() => setShowSettings((v) => !v)}
+            />
+          ) : null}
+        </View>
       }
     >
       <BackgroundWarning visible={showWarning} onDismiss={() => setShowWarning(false)} />
