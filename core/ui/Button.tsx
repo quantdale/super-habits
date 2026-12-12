@@ -110,7 +110,8 @@ export function Button({
           ? REWARD_HUES.accent.bright
           : solidFace;
 
-  const solidInk = variant === 'danger' ? tokens.onSolid : tokens.buttonText;
+  const solidInk =
+    variant === 'danger' ? inkOnFill(solidFace, '#FFFFFF', '#10131A') : tokens.buttonText;
   const labelColor = inactive
     ? tokens.textSubtle
     : isCelebration && !color

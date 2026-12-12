@@ -523,15 +523,21 @@ export default function Index() {
     >
       {/* Desktop (>=1024px) 220px sidebar / Tablet (650–1023px) 68px icon rail */}
       {useSideRail ? (
-        <View
+        <ScrollView
+          showsVerticalScrollIndicator={false}
           style={{
             width: isWideSidebar ? 220 : 68,
-            paddingHorizontal: isWideSidebar ? 14 : 8,
-            paddingTop: 22,
-            paddingBottom: 16,
+            flexGrow: 0,
+            flexShrink: 0,
             backgroundColor: tokens.tabRail,
             borderRightWidth: 1,
             borderRightColor: tokens.tabRailBorder,
+          }}
+          contentContainerStyle={{
+            flexGrow: 1,
+            paddingHorizontal: isWideSidebar ? 14 : 8,
+            paddingTop: 22,
+            paddingBottom: 16,
             gap: 20,
           }}
         >
@@ -676,7 +682,7 @@ export default function Index() {
               </Text>
             </View>
           ) : null}
-        </View>
+        </ScrollView>
       ) : null}
 
       {/* Main workspace column + docked persistent mini-session slot */}

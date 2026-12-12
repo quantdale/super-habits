@@ -564,7 +564,10 @@ export function AssistantSurface({
     ));
 
   const surfaceBody = (
-    <View className={isWide ? 'flex-1 flex-row gap-4' : 'flex-1 gap-3'} style={{ minHeight: 420 }}>
+    <View
+      className={isWide ? 'flex-1 flex-row gap-4' : 'flex-1 gap-3'}
+      style={inline ? { minHeight: 0 } : { minHeight: 420 }}
+    >
       {isWide ? (
         <View
           className="w-56 rounded-2xl border p-2.5"

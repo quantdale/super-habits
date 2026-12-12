@@ -187,28 +187,23 @@ test.describe('Accessibility conformance', () => {
     ).toEqual([]);
   });
 
-  // Contextual modal sheet AA check (Momentum Mosaic M1: Settings is a dedicated
-  // page and the 7th-slot Quick Capture FAB was retired; verify contextual Modal
-  // sheets via the To Do "Add new task" sheet).
-  test('the New Task modal sheet has no AA contrast, name, id, or hidden-focus defects', async ({
+  // Quick Capture is a contextual bottom-sheet modal ("Quick add") reachable from
+  // the Today header and desktop/tablet sidebar.
+  test('the Quick Capture overlay has no AA contrast, name, id, or hidden-focus defects', async ({
     page,
   }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    const rail = page.getByRole('tablist', { name: 'Section tabs' });
-    await expect(rail.getByRole('tab', { name: 'To Do', exact: true })).toBeVisible({
-      timeout: 30_000,
-    });
-    await rail.getByRole('tab', { name: 'To Do', exact: true }).click();
-    await page.getByRole('button', { name: 'Add task with details', exact: true }).click();
-    await expect(page.getByRole('dialog', { name: 'Add new task' })).toBeVisible({
-      timeout: 15_000,
-    });
+    await expect(
+      page.getByRole('tablist', { name: 'Section tabs' }).getByRole('tab', { name: 'Today' }),
+    ).toBeVisible({ timeout: 30_000 });
+    await page.getByRole('button', { name: 'Quick capture', exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'Quick add' })).toBeVisible({ timeout: 15_000 });
     await page.waitForTimeout(800);
     const result = await page.evaluate(auditPage);
-    expect(result.contrast, 'new task modal: WCAG AA contrast').toEqual([]);
-    expect(result.nameless, 'new task modal: controls without accessible names').toEqual([]);
-    expect(result.duplicateIds, 'new task modal: duplicate element ids').toEqual([]);
-    expect(result.hiddenFocusable, 'new task modal: focusable content inside aria-hidden').toEqual(
+    expect(result.contrast, 'quick capture: WCAG AA contrast').toEqual([]);
+    expect(result.nameless, 'quick capture: controls without accessible names').toEqual([]);
+    expect(result.duplicateIds, 'quick capture: duplicate element ids').toEqual([]);
+    expect(result.hiddenFocusable, 'quick capture: focusable content inside aria-hidden').toEqual(
       [],
     );
   });
@@ -299,15 +294,11 @@ test.describe('Accessibility conformance', () => {
       dialogName: 'New Habit',
     },
     {
-      name: 'New Task',
+      name: 'Quick Capture',
       open: async (page: Page) => {
-        await page
-          .getByRole('tablist', { name: 'Section tabs' })
-          .getByRole('tab', { name: 'To Do', exact: true })
-          .click();
-        await page.getByRole('button', { name: 'Add task with details', exact: true }).click();
+        await page.getByRole('button', { name: 'Quick capture', exact: true }).click();
       },
-      dialogName: 'Add new task',
+      dialogName: 'Quick add',
     },
   ]) {
     test(`the ${overlay.name} overlay traps keyboard focus`, async ({ page }) => {

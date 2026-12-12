@@ -354,14 +354,14 @@ test('Tab never lands on an offscreen gesture-only control', async ({ page }) =>
   }
 });
 
-type OverlayName = 'new-habit' | 'new-task';
+type OverlayName = 'new-habit' | 'quick-capture';
 
 const OVERLAYS: Record<
   OverlayName,
-  { section: 'habits' | 'todos'; dialog: string; opener: string }
+  { section: 'habits' | 'overview'; dialog: string; opener: string }
 > = {
   'new-habit': { section: 'habits', dialog: 'New Habit', opener: 'Add habit' },
-  'new-task': { section: 'todos', dialog: 'Add new task', opener: 'Add task with details' },
+  'quick-capture': { section: 'overview', dialog: 'Quick add', opener: 'Quick capture' },
 };
 
 /** Open one contextual modal through shipped product UI only, and pin its named dialog. */
@@ -449,7 +449,7 @@ test('Contextual modal overlays return focus to their opener', async ({ page }) 
   test.setTimeout(420_000);
   await prepare(page);
 
-  const returning: OverlayName[] = ['new-habit', 'new-task'];
+  const returning: OverlayName[] = ['new-habit', 'quick-capture'];
   for (const theme of ['light', 'dark'] as const) {
     await setTheme(page, theme);
     for (const name of returning) {

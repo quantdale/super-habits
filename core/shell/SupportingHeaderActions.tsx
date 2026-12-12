@@ -37,8 +37,8 @@ export function SupportingHeaderActions({
   const iconButtonStyle = (dest: AppDestination) => {
     const active = activeDestination === dest;
     return {
-      width: isCompact ? 38 : 40,
-      height: isCompact ? 38 : 40,
+      width: 44,
+      height: 44,
       borderRadius: 11,
       alignItems: 'center' as const,
       justifyContent: 'center' as const,
