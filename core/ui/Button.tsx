@@ -1,19 +1,11 @@
 import { MaterialIcons } from '@expo/vector-icons';
-import { useState } from 'react';
-import {
-  ActivityIndicator,
-  Animated,
-  Platform,
-  Pressable,
-  View,
-  type TextStyle,
-} from 'react-native';
+import { ActivityIndicator, Platform, Pressable, View, type TextStyle } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { Text } from '@/core/ui/Text';
 import { useAppTheme } from '@/core/providers/themeContext';
-import { size, spacing, springs, typography } from '@/core/theme/designTokens';
+import { size, spacing, typography } from '@/core/theme/designTokens';
 import { inkOnFill, readableAccent, readableSurface } from '@/core/theme/contrast';
 import { useReducedMotion } from '@/core/theme/motion';
-import { USE_NATIVE_DRIVER } from '@/core/ui/nativeDriver';
 import { useKeyboardFocusRing } from '@/core/ui/useKeyboardFocusRing';
 import { REWARD_HUES, SECTION_ON_BRIGHT_INK } from '@/constants/sectionColors';
 
@@ -96,7 +88,7 @@ export function Button({
   const { tokens } = useAppTheme();
   const reducedMotion = useReducedMotion();
   const focusRing = useKeyboardFocusRing(tokens.accent);
-  const [scale] = useState(() => new Animated.Value(1));
+  const scale = useSharedValue(1);
   const inactive = disabled || loading;
   const metrics = SIZES[sizeRole];
   const isCelebration = variant === 'celebrate';
@@ -133,20 +125,26 @@ export function Button({
             );
 
   const settle = (toValue: number) => {
-    if (reducedMotion || inactive) return;
-    Animated.spring(scale, {
-      toValue,
-      useNativeDriver: USE_NATIVE_DRIVER,
-      ...springs.press,
-    }).start();
+    if (reducedMotion || inactive) {
+      scale.value = 1;
+      return;
+    }
+    scale.value = withSpring(toValue, {
+      stiffness: 360,
+      damping: 18,
+    });
   };
+
+  const animatedScaleStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
 
   const minHeight =
     Platform.OS === 'web' ? Math.max(metrics.height, size.webTouchTargetMin) : metrics.height;
 
   return (
     <View className={className} style={{ alignSelf: fullWidth ? 'stretch' : 'flex-start' }}>
-      <Animated.View style={{ transform: [{ scale }] }}>
+      <Animated.View style={animatedScaleStyle}>
         <Pressable
           disabled={inactive}
           onPress={onPress}

@@ -114,7 +114,7 @@ test.describe('P20 reward surfaces', () => {
       if (strip) {
         for (const path of Array.from(strip.querySelectorAll('path'))) {
           const fill = path.getAttribute('fill');
-          if (fill === '#FF9A1F') flame += 1;
+          if (fill === '#FF9A1F' || fill === '#FFC9AF') flame += 1;
         }
       }
       return { flame };
@@ -131,7 +131,7 @@ test.describe('P20 reward surfaces', () => {
       await expect(dialog.getByText('This week')).toBeVisible();
 
       const overflow = await page.evaluate(() => {
-        const node = document.querySelector('[role="dialog"]');
+        const node = document.getElementById('sh-section-panel-momentum');
         let maxRight = 0;
         const offenders: string[] = [];
         const clipped: string[] = [];
@@ -173,30 +173,33 @@ test.describe('P20 reward surfaces', () => {
       ).toBeLessThanOrEqual(width + 1);
       expect(overflow.clipped, `${width}: no horizontally clipped content`).toEqual([]);
 
-      const closeBtn = dialog.getByRole('button', { name: 'Close' });
-      await expect(closeBtn).toBeVisible();
-      const box = await closeBtn.boundingBox();
-      expect(box!.height, `${width}: close target height`).toBeGreaterThanOrEqual(44);
-      expect(box!.width, `${width}: close target width`).toBeGreaterThanOrEqual(44);
-      await closeBtn.click();
-      await expect(dialog).toBeHidden();
+      // Direct 1-tap navigation returns to Today without modal dismissal.
+      await page
+        .getByRole('tablist', { name: 'Section tabs' })
+        .getByRole('tab', { name: 'Today', exact: true })
+        .click();
+      await expect(
+        page.getByRole('tablist', { name: 'Section tabs' }).getByRole('tab', { name: 'Today' }),
+      ).toHaveAttribute('aria-selected', 'true');
     }
   });
 
   test('the achievements surfaces are AA-clean in light and dark', async ({ page }) => {
     await seedFixture(page, 'TYPICAL');
-    const lightDialog = await openAchievements(page);
-    await expect(lightDialog.getByText('This week')).toBeVisible();
+    await page.evaluate(() => window.localStorage.setItem('superhabits.theme.mode', 'light'));
+    await hardReload(page);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    const lightPanel = await openAchievements(page);
+    await expect(lightPanel.getByText('This week')).toBeVisible();
     const light = await page.evaluate(auditPage);
     expect(light.contrast, 'achievements light: WCAG AA contrast').toEqual([]);
     expect(light.nameless, 'achievements light: controls without accessible names').toEqual([]);
-    await lightDialog.getByRole('button', { name: 'Close' }).click();
 
     await page.evaluate(() => window.localStorage.setItem('superhabits.theme.mode', 'dark'));
     await hardReload(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    const darkDialog = await openAchievements(page);
-    await expect(darkDialog.getByText('This week')).toBeVisible();
+    const darkPanel = await openAchievements(page);
+    await expect(darkPanel.getByText('This week')).toBeVisible();
     const dark = await page.evaluate(auditPage);
     expect(dark.contrast, 'achievements dark: WCAG AA contrast').toEqual([]);
     expect(dark.nameless, 'achievements dark: controls without accessible names').toEqual([]);

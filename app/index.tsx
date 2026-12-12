@@ -704,6 +704,7 @@ export default function Index() {
               <SectionErrorBoundary label="Momentum" onOpenSettings={() => openSettings()}>
                 {mountedDestinations.momentum || activeDestination === 'momentum' ? (
                   <WorkspacePage
+                    destination="momentum"
                     moduleTag="PERSONAL / PROGRESS"
                     moduleAccentColor={MODULE_TILES.momentum.tile}
                     title="Momentum"
@@ -726,6 +727,7 @@ export default function Index() {
                 {mountedDestinations.assistant || activeDestination === 'assistant' ? (
                   <View style={{ flex: 1, backgroundColor: tokens.background }}>
                     <AssistantSurface
+                      inline
                       visible={activeDestination === 'assistant'}
                       onRequestClose={closeAssistant}
                       onOpenSettings={openSettings}

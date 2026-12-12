@@ -1,6 +1,6 @@
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { useAppTheme } from '@/core/providers/themeContext';
-import { fonts, spacing } from '@/core/theme/designTokens';
+import { fonts } from '@/core/theme/designTokens';
 import { Text } from '@/core/ui/Text';
 
 export type MetricTrioItem = {
@@ -26,23 +26,29 @@ export function MetricTrio({ items, style, testID }: MetricTrioProps) {
   const { tokens } = useAppTheme();
 
   return (
-    <View testID={testID} style={[styles.grid, style]}>
+    <View testID={testID} className="w-full flex-row items-stretch gap-2.5" style={style}>
       {items.map((item, index) => (
         <View
           key={item.id ?? `${item.label}-${index}`}
           accessibilityLabel={item.accessibilityLabel ?? `${item.label}: ${item.value}`}
-          style={[
-            styles.cell,
-            {
-              backgroundColor: tokens.surfaceElevated,
-              borderColor: tokens.border,
-            },
-          ]}
+          className="min-w-0 flex-1 gap-0.5 rounded-[11px] border px-3 py-2.5"
+          style={{
+            backgroundColor: tokens.surfaceElevated,
+            borderColor: tokens.border,
+          }}
         >
-          <Text style={[styles.value, { color: item.valueColor ?? tokens.text }]} numberOfLines={1}>
+          <Text
+            className="text-xl leading-6 tracking-tight"
+            style={{
+              fontFamily: fonts.bold,
+              fontVariant: ['tabular-nums'],
+              color: item.valueColor ?? tokens.text,
+            }}
+            numberOfLines={1}
+          >
             {item.value}
           </Text>
-          <Text variant="caption" tone="muted" numberOfLines={1} style={styles.label}>
+          <Text variant="caption" tone="muted" numberOfLines={1} className="mt-0.5">
             {item.label}
           </Text>
         </View>
@@ -50,31 +56,3 @@ export function MetricTrio({ items, style, testID }: MetricTrioProps) {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  grid: {
-    flexDirection: 'row',
-    alignItems: 'stretch',
-    gap: spacing.sm + 2,
-    width: '100%',
-  },
-  cell: {
-    flex: 1,
-    minWidth: 0,
-    borderRadius: 11,
-    borderWidth: 1,
-    paddingVertical: 11,
-    paddingHorizontal: 12,
-    gap: 2,
-  },
-  value: {
-    fontSize: 20,
-    lineHeight: 24,
-    fontFamily: fonts.bold,
-    fontVariant: ['tabular-nums'],
-    letterSpacing: -0.2,
-  },
-  label: {
-    marginTop: 1,
-  },
-});

@@ -1,5 +1,7 @@
 import { createContext, useContext } from 'react';
 import type { ActiveTimerIntent } from '@/features/pomodoro/pomodoro.domain';
+import type { WorkoutSessionDraft } from '@/features/workout/workout.data';
+import { buildSessionExerciseInputs, buildTimerSequence } from '@/features/workout/workout.domain';
 
 export type ActiveFocusSummary = {
   mode: ActiveTimerIntent['mode'];
@@ -25,6 +27,29 @@ export const ActiveSessionContext = createContext<ActiveSessionContextValue>({
   activeWorkout: null,
   refreshActiveSessions: () => Promise.resolve(),
 });
+
+export function summarizeActiveWorkoutDraft(
+  draft: WorkoutSessionDraft | null,
+): ActiveWorkoutSummary | null {
+  if (!draft?.routineSnapshot) return null;
+  const phases = buildTimerSequence(buildSessionExerciseInputs(draft.routineSnapshot));
+  const dispositions = draft.dispositions ?? {};
+  let totalSets = 0;
+  let completedSets = 0;
+  for (let i = 0; i < phases.length; i++) {
+    if (phases[i].phase !== 'active') continue;
+    totalSets += 1;
+    if (dispositions[i] === 'completed') {
+      completedSets += 1;
+    }
+  }
+  const routineName = draft.routineSnapshot.name?.trim() || 'Active workout';
+  return {
+    routineName,
+    completedSets,
+    totalSets,
+  };
+}
 
 export function useActiveSessions(): ActiveSessionContextValue {
   return useContext(ActiveSessionContext);

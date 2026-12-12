@@ -198,7 +198,9 @@ async function waitForSettledDialog(page: Page): Promise<void> {
     .poll(
       async () => {
         const signature = await page.evaluate(() => {
-          const dialog = document.querySelector('[role="dialog"][aria-label="Assistant"]');
+          const dialog =
+            document.querySelector('[role="dialog"][aria-label="Assistant"]') ??
+            document.getElementById('sh-section-panel-assistant');
           if (!dialog) return 'absent';
           const box = dialog.getBoundingClientRect();
           if (box.width === 0 || box.height === 0) return 'collapsed';
@@ -224,7 +226,9 @@ async function auditAssistantDialogGeometry(
 ): Promise<void> {
   await waitForSettledDialog(page);
   const result = await page.evaluate((maxWidth) => {
-    const dialog = document.querySelector('[role="dialog"][aria-label="Assistant"]');
+    const dialog =
+      document.querySelector('[role="dialog"][aria-label="Assistant"]') ??
+      document.getElementById('sh-section-panel-assistant');
     if (!dialog) throw new Error('Assistant dialog not found');
 
     const isRendered = (node: HTMLElement): boolean => {

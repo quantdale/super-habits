@@ -1,13 +1,6 @@
 import type { ReactNode } from 'react';
-import {
-  StyleSheet,
-  useWindowDimensions,
-  View,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+import { useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SECTION_ON_BRIGHT_INK } from '@/constants/sectionColors';
-import { radius, spacing } from '@/core/theme/designTokens';
 import { CardInkContext } from '@/core/ui/cardInk';
 import { Text } from '@/core/ui/Text';
 
@@ -70,8 +63,8 @@ export function HeroPanel({
       <View
         testID={testID}
         accessibilityLabel={accessibilityLabel}
+        className="gap-3 overflow-hidden rounded-[18px]"
         style={[
-          styles.container,
           {
             backgroundColor,
             padding: resolvedPadding,
@@ -80,17 +73,24 @@ export function HeroPanel({
         ]}
       >
         {hasMetaBlock || artwork ? (
-          <View style={styles.topRow}>
+          <View className="flex-row items-center justify-between gap-3">
             {hasMetaBlock ? (
-              <View style={styles.metaColumn}>
+              <View className="min-w-0 flex-1 gap-1">
                 {eyebrow ? (
-                  <Text variant="caption" style={[styles.eyebrow, { color: inkColor }]}>
+                  <Text
+                    variant="caption"
+                    className="text-[11px] font-bold uppercase tracking-wider opacity-80"
+                    style={{ color: inkColor }}
+                  >
                     {eyebrow}
                   </Text>
                 ) : null}
                 {stat !== undefined ? (
                   typeof stat === 'string' || typeof stat === 'number' ? (
-                    <Text variant="metric" style={[styles.statText, { color: inkColor }]}>
+                    <Text
+                      variant="metric"
+                      style={{ color: inkColor, fontVariant: ['tabular-nums'] }}
+                    >
                       {stat}
                     </Text>
                   ) : (
@@ -98,14 +98,16 @@ export function HeroPanel({
                   )
                 ) : null}
                 {caption ? (
-                  <Text variant="bodyMd" style={[styles.caption, { color: inkColor }]}>
+                  <Text variant="bodyMd" className="opacity-90" style={{ color: inkColor }}>
                     {caption}
                   </Text>
                 ) : null}
               </View>
             ) : null}
 
-            {artwork ? <View style={styles.artworkSlot}>{artwork}</View> : null}
+            {artwork ? (
+              <View className="shrink-0 items-center justify-center">{artwork}</View>
+            ) : null}
           </View>
         ) : null}
 
@@ -117,76 +119,23 @@ export function HeroPanel({
             aria-valuemax={1}
             aria-valuenow={clampedProgress}
             accessibilityValue={{ min: 0, max: 1, now: clampedProgress }}
-            style={[styles.progressTrack, { backgroundColor: trackColor }]}
+            className="h-2 w-full overflow-hidden rounded-full"
+            style={{ backgroundColor: trackColor }}
           >
             <View
-              style={[
-                styles.progressFill,
-                {
-                  backgroundColor: resolvedFill,
-                  width: `${Math.round(clampedProgress * 1000) / 10}%`,
-                },
-              ]}
+              className="h-full rounded-full"
+              style={{
+                backgroundColor: resolvedFill,
+                width: `${Math.round(clampedProgress * 1000) / 10}%`,
+              }}
             />
           </View>
         ) : null}
 
-        {children ? <View style={styles.childrenSlot}>{children}</View> : null}
+        {children ? <View className="gap-2">{children}</View> : null}
 
-        {footer ? <View style={styles.footerSlot}>{footer}</View> : null}
+        {footer ? <View className="mt-1">{footer}</View> : null}
       </View>
     </CardInkContext.Provider>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    borderRadius: 18,
-    overflow: 'hidden',
-    gap: spacing.md,
-  },
-  topRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-  },
-  metaColumn: {
-    flex: 1,
-    minWidth: 0,
-    gap: 4,
-  },
-  eyebrow: {
-    opacity: 0.78,
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-  },
-  statText: {
-    fontVariant: ['tabular-nums'],
-  },
-  caption: {
-    opacity: 0.85,
-  },
-  artworkSlot: {
-    flexShrink: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  progressTrack: {
-    height: 8,
-    borderRadius: radius.full,
-    overflow: 'hidden',
-    width: '100%',
-  },
-  progressFill: {
-    height: '100%',
-    borderRadius: radius.full,
-  },
-  childrenSlot: {
-    width: '100%',
-  },
-  footerSlot: {
-    width: '100%',
-    paddingTop: 2,
-  },
-});

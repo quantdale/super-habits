@@ -1,9 +1,15 @@
-import type { ReactElement, ReactNode, RefObject } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactElement,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import {
   Platform,
   SafeAreaView,
   ScrollView,
-  StyleSheet,
   useWindowDimensions,
   View,
   type RefreshControlProps,
@@ -11,8 +17,10 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAppNavigation, type AppDestination } from '@/core/providers/navigationContext';
 import { useAppTheme } from '@/core/providers/themeContext';
-import { radius, spacing } from '@/core/theme/designTokens';
+import { spacing } from '@/core/theme/designTokens';
+import { useReducedMotion } from '@/core/theme/motion';
 import { Text } from '@/core/ui/Text';
 
 const WORKSPACE_MAX_WIDTH = 1160;
@@ -22,6 +30,8 @@ const ANDROID_NAVIGATION_FALLBACK = 48;
 
 export type WorkspacePageProps = {
   scrollRef?: RefObject<ScrollView | null>;
+  /** Optional destination key for reselect scroll-to-top registration. */
+  destination?: AppDestination;
   title?: string;
   subtitle?: string;
   moduleTag?: string;
@@ -46,6 +56,7 @@ function resolveHorizontalPadding(width: number): number {
 
 export function WorkspacePage({
   scrollRef,
+  destination,
   title,
   subtitle,
   moduleTag,
@@ -62,7 +73,20 @@ export function WorkspacePage({
 }: WorkspacePageProps) {
   const { width } = useWindowDimensions();
   const { tokens } = useAppTheme();
+  const { activeDestination, registerScrollTarget } = useAppNavigation();
+  const reducedMotion = useReducedMotion();
   const { bottom: safeAreaBottom } = useSafeAreaInsets();
+  const internalScrollRef = useRef<ScrollView | null>(null);
+  const resolvedScrollRef = scrollRef ?? internalScrollRef;
+  const [mountedDestination] = useState<AppDestination>(() => destination ?? activeDestination);
+  const scrollTargetDestination = destination ?? mountedDestination;
+
+  useEffect(() => {
+    if (!scroll) return;
+    return registerScrollTarget(scrollTargetDestination, () => {
+      resolvedScrollRef.current?.scrollTo({ y: 0, animated: !reducedMotion });
+    });
+  }, [registerScrollTarget, reducedMotion, resolvedScrollRef, scroll, scrollTargetDestination]);
 
   const isNarrow = width < DESKTOP_BREAKPOINT;
   const horizontalPadding = resolveHorizontalPadding(width);
@@ -80,21 +104,24 @@ export function WorkspacePage({
   const dotColor = moduleAccentColor ?? tokens.accent;
 
   const headerBlock = hasHeader ? (
-    <View style={styles.header}>
-      <View style={styles.headerTopRow}>
-        <View style={styles.headerTitleGroup}>
+    <View className="mb-4 gap-2">
+      <View className="flex-row items-start justify-between gap-3">
+        <View className="min-w-0 flex-1 gap-1">
           {moduleTag ? (
             <View
-              style={[
-                styles.moduleTagPill,
-                {
-                  backgroundColor: tokens.surfaceElevated,
-                  borderColor: tokens.border,
-                },
-              ]}
+              className="mb-1 flex-row items-center gap-1.5 self-start rounded-full border px-2.5 py-1"
+              style={{
+                backgroundColor: tokens.surfaceElevated,
+                borderColor: tokens.border,
+              }}
             >
-              <View style={[styles.moduleTagDot, { backgroundColor: dotColor }]} />
-              <Text variant="caption" tone="muted" style={styles.moduleTagText} numberOfLines={1}>
+              <View className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: dotColor }} />
+              <Text
+                variant="caption"
+                tone="muted"
+                className="text-[11px] font-bold uppercase tracking-wider"
+                numberOfLines={1}
+              >
                 {moduleTag}
               </Text>
             </View>
@@ -105,14 +132,14 @@ export function WorkspacePage({
             </Text>
           ) : null}
           {subtitle ? (
-            <Text variant="caption" tone="muted" style={styles.subtitle}>
+            <Text variant="caption" tone="muted" className="mt-0.5">
               {subtitle}
             </Text>
           ) : null}
         </View>
 
         {headerActions || headerRightExtra ? (
-          <View style={styles.headerRightCluster}>
+          <View className="shrink-0 flex-row items-center gap-2 pt-0.5">
             {headerActions}
             {headerRightExtra}
           </View>
@@ -120,27 +147,27 @@ export function WorkspacePage({
       </View>
 
       {showSupportingInHeader ? (
-        <View style={styles.supportingRow}>{supportingActions}</View>
+        <View className="flex-row flex-wrap items-center gap-2">{supportingActions}</View>
       ) : null}
     </View>
   ) : null;
 
   const innerContent = (
-    <View style={styles.contentShell}>
+    <View className="w-full self-center" style={{ maxWidth: WORKSPACE_MAX_WIDTH }}>
       {headerBlock}
       {children}
     </View>
   );
 
   return (
-    <SafeAreaView testID={testID} style={[styles.root, { backgroundColor: tokens.background }]}>
+    <SafeAreaView testID={testID} className="flex-1" style={{ backgroundColor: tokens.background }}>
       {scroll ? (
         <ScrollView
-          ref={scrollRef}
-          style={styles.scroll}
+          ref={resolvedScrollRef}
+          className="flex-1 bg-transparent"
           contentContainerStyle={[
-            styles.scrollContent,
             {
+              flexGrow: 1,
               paddingHorizontal: horizontalPadding,
               paddingTop: isNarrow ? spacing.md : spacing.lg,
               paddingBottom: resolvedPaddingBottom,
@@ -157,8 +184,8 @@ export function WorkspacePage({
         </ScrollView>
       ) : (
         <View
+          className="flex-1"
           style={[
-            styles.nonScrollBody,
             {
               paddingHorizontal: horizontalPadding,
               paddingTop: isNarrow ? spacing.md : spacing.lg,
@@ -167,7 +194,7 @@ export function WorkspacePage({
             contentContainerStyle,
           ]}
         >
-          <View style={styles.contentShellFill}>
+          <View className="w-full flex-1 self-center" style={{ maxWidth: WORKSPACE_MAX_WIDTH }}>
             {headerBlock}
             {children}
           </View>
@@ -176,83 +203,3 @@ export function WorkspacePage({
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-  },
-  scroll: {
-    flex: 1,
-    backgroundColor: 'transparent',
-  },
-  scrollContent: {
-    flexGrow: 1,
-  },
-  nonScrollBody: {
-    flex: 1,
-  },
-  contentShell: {
-    width: '100%',
-    maxWidth: WORKSPACE_MAX_WIDTH,
-    alignSelf: 'center',
-  },
-  contentShellFill: {
-    flex: 1,
-    width: '100%',
-    maxWidth: WORKSPACE_MAX_WIDTH,
-    alignSelf: 'center',
-  },
-  header: {
-    marginBottom: spacing.lg,
-    gap: spacing.sm,
-  },
-  headerTopRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-  },
-  headerTitleGroup: {
-    flex: 1,
-    minWidth: 0,
-  },
-  moduleTagPill: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-    borderRadius: radius.full,
-    borderWidth: 1,
-    marginBottom: 6,
-  },
-  moduleTagDot: {
-    width: 7,
-    height: 7,
-    borderRadius: radius.full,
-  },
-  moduleTagText: {
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
-  },
-  subtitle: {
-    marginTop: 2,
-  },
-  headerRightCluster: {
-    flexShrink: 0,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: spacing.sm,
-  },
-  supportingRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingTop: 2,
-  },
-});

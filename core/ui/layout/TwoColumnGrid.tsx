@@ -1,11 +1,5 @@
 import type { ReactNode } from 'react';
-import {
-  StyleSheet,
-  useWindowDimensions,
-  View,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+import { useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 
 const TWO_COLUMN_BREAKPOINT = 960;
 const DEFAULT_GAP = 16;
@@ -40,59 +34,47 @@ export function TwoColumnGrid({
   const isWide = width >= breakpoint;
 
   if (!secondary) {
-    return <View style={[styles.singleColumn, primaryStyle, style]}>{primary}</View>;
+    return (
+      <View className="w-full min-w-0" style={[primaryStyle, style]}>
+        {primary}
+      </View>
+    );
   }
 
   if (isWide) {
     return (
-      <View style={[styles.row, { gap }, style]}>
-        <View style={[styles.primaryWide, primaryStyle]}>{primary}</View>
-        <View style={[styles.secondaryWide, secondaryStyle]}>{secondary}</View>
+      <View className="w-full flex-row items-start" style={[{ gap }, style]}>
+        <View className="min-w-0" style={[{ flex: 1.6 }, primaryStyle]}>
+          {primary}
+        </View>
+        <View className="min-w-0 flex-1" style={secondaryStyle}>
+          {secondary}
+        </View>
       </View>
     );
   }
 
   return (
-    <View style={[styles.stacked, { gap }, style]}>
+    <View className="w-full flex-col" style={[{ gap }, style]}>
       {reverseOnMobile ? (
         <>
-          <View style={[styles.stackedSlot, secondaryStyle]}>{secondary}</View>
-          <View style={[styles.stackedSlot, primaryStyle]}>{primary}</View>
+          <View className="w-full min-w-0" style={secondaryStyle}>
+            {secondary}
+          </View>
+          <View className="w-full min-w-0" style={primaryStyle}>
+            {primary}
+          </View>
         </>
       ) : (
         <>
-          <View style={[styles.stackedSlot, primaryStyle]}>{primary}</View>
-          <View style={[styles.stackedSlot, secondaryStyle]}>{secondary}</View>
+          <View className="w-full min-w-0" style={primaryStyle}>
+            {primary}
+          </View>
+          <View className="w-full min-w-0" style={secondaryStyle}>
+            {secondary}
+          </View>
         </>
       )}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  singleColumn: {
-    width: '100%',
-    minWidth: 0,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    width: '100%',
-  },
-  primaryWide: {
-    flex: 1.6,
-    minWidth: 0,
-  },
-  secondaryWide: {
-    flex: 1,
-    minWidth: 0,
-  },
-  stacked: {
-    flexDirection: 'column',
-    width: '100%',
-  },
-  stackedSlot: {
-    width: '100%',
-    minWidth: 0,
-  },
-});

@@ -5,8 +5,8 @@ import { getWorkoutSessionDraft, type WorkoutSessionDraft } from '@/features/wor
 import { subscribeActiveSessionChanged } from '@/core/events/activeSessionBus';
 import {
   ActiveSessionContext,
+  summarizeActiveWorkoutDraft,
   type ActiveFocusSummary,
-  type ActiveWorkoutSummary,
 } from '@/core/providers/activeSessionContext';
 
 function summarizeFocus(
@@ -38,22 +38,8 @@ function summarizeFocus(
   };
 }
 
-function summarizeWorkout(draft: WorkoutSessionDraft | null): ActiveWorkoutSummary | null {
-  if (!draft) return null;
-  const exercises = draft.routineSnapshot?.exercises ?? [];
-  let totalSets = 0;
-  for (const ex of exercises) {
-    totalSets += ex.sets?.length ?? 0;
-  }
-  const completedSets = Object.values(draft.dispositions ?? {}).filter(
-    (status) => status === 'completed',
-  ).length;
-  const routineName = draft.routineSnapshot?.name?.trim() || 'Active workout';
-  return {
-    routineName,
-    completedSets,
-    totalSets: Math.max(totalSets, completedSets),
-  };
+function summarizeWorkout(draft: WorkoutSessionDraft | null) {
+  return summarizeActiveWorkoutDraft(draft);
 }
 
 export function ActiveSessionProvider({ children }: PropsWithChildren) {
