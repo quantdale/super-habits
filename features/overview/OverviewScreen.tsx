@@ -213,11 +213,15 @@ async function loadSummaries(): Promise<OverviewLoadResult> {
       timestampToLocalDateKey(todo.completed_at) === today,
   );
   // Show overdue + due-today pending tasks first, then tasks completed today;
-  // when nothing is due/overdue, retain the fallback pending preview alongside
-  // any completed-today items so completing one undated task does not hide the
-  // rest of the actionable preview or collapse the denominator to 1/1.
+  // when nothing is due/overdue, retain only undated pending preview tasks
+  // alongside any completed-today items so completing an undated task preserves
+  // the actionable inbox preview without pulling future-dated/tomorrow's
+  // recurring copies into today's denominator.
+  const undatedFallbackPending = summaries.todos.preview.filter(
+    (todo) => todo.completed === 0 && todo.due_date === null,
+  );
   const activePendingPool =
-    dueTodayOrOverduePending.length > 0 ? dueTodayOrOverduePending : summaries.todos.preview;
+    dueTodayOrOverduePending.length > 0 ? dueTodayOrOverduePending : undatedFallbackPending;
   const completedIds = new Set(completedTodayTodos.map((t) => t.id));
   const pendingNotCompleted = activePendingPool.filter((t) => !completedIds.has(t.id));
   const todayChecklistTasks = [...pendingNotCompleted, ...completedTodayTodos];
