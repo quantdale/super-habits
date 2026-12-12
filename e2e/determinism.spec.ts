@@ -89,11 +89,15 @@ test.describe('WM2.3 data-entry determinism', () => {
     });
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
-    // Direct 1-tap navigation to Focus switches cleanly with zero orphaned modals.
-    await page
-      .getByRole('tablist', { name: 'Section tabs' })
-      .getByRole('tab', { name: 'Focus', exact: true })
-      .click();
+    // Quick Capture -> Focus navigation dismisses the "Quick add" sheet cleanly with no orphaned modal.
+    await goToTab(page, 'overview');
+    await page.getByRole('button', { name: 'Quick capture', exact: true }).click();
+    const addDialog = page.getByRole('dialog', { name: 'Quick add' });
+    await expect(addDialog).toBeVisible({ timeout: 15_000 });
+    await addDialog.getByRole('button', { name: 'Focus', exact: true }).click();
+    await addDialog.getByRole('button', { name: 'Start Focus', exact: true }).click();
+
+    await expect(page.getByText('Add something', { exact: true })).toHaveCount(0);
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(
       page
