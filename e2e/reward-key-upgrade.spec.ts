@@ -126,9 +126,16 @@ test.describe('Todo reward key upgrade compatibility', () => {
     // `1 completed` paints from the list refresh, which does not wait for the
     // reward write (`recordAction('todo', id)` runs just before `refresh()`).
     // Reading the ledger on that signal alone races the write on a loaded
-    // runner. The shell XP chip is the user-visible proof the day-qualified row
+    // runner. The Momentum page is the user-visible proof the day-qualified row
     // landed: the seeded legacy row is worth 5 and today's completion adds 5.
-    await expect(page.getByRole('button', { name: /^XP total 10 / })).toBeVisible();
+    await page.getByRole('button', { name: 'Momentum', exact: true }).click();
+    const momentumPanel = page.locator('#sh-section-panel-momentum');
+    await expect(
+      momentumPanel
+        .getByText('Total XP', { exact: true })
+        .locator('..')
+        .getByText('10', { exact: true }),
+    ).toBeVisible();
 
     const rows = await queryRows(
       page,

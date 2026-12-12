@@ -101,11 +101,14 @@ test.describe('P18 Settings grammar', () => {
     await expect(nord).toBeVisible();
     await expect(nord).toHaveAttribute('aria-checked', 'false');
 
-    const light = picker.getByRole('radio', { name: /^Light, light theme/i });
-    await expect(light).toHaveAttribute('aria-checked', 'true');
+    const defaultDark = picker.getByRole('radio', { name: /^Momentum Mosaic Dark, dark theme/i });
+    await expect(defaultDark).toHaveAttribute('aria-checked', 'true');
+
+    const light = picker.getByRole('radio', { name: /^Momentum Mosaic Light, light theme/i });
+    await expect(light).toHaveAttribute('aria-checked', 'false');
 
     // The live preview is painted from the PREVIEWED theme, not the active one:
-    // compare the Nordic swatch canvas against the active (Light) canvas.
+    // compare the Nordic swatch canvas against the Light canvas.
     const previews = await picker.getByRole('radio', { name: /theme/i }).evaluateAll((nodes) =>
       nodes.map((node) => {
         const swatch = node.querySelector('[aria-hidden="true"]');
@@ -117,15 +120,14 @@ test.describe('P18 Settings grammar', () => {
       }),
     );
     const nordPreview = previews.find((entry) => /Nord Arctic/i.test(entry.name ?? ''));
-    const lightPreview = previews.find((entry) => /^Light, light theme/i.test(entry.name ?? ''));
+    const lightPreview = previews.find((entry) =>
+      /^Momentum Mosaic Light, light theme/i.test(entry.name ?? ''),
+    );
     expect(nordPreview?.background).toBeTruthy();
     expect(lightPreview?.background).toBeTruthy();
     expect(nordPreview!.background).not.toBe(lightPreview!.background);
 
-    // Close picker, switch to Dark mode on Settings, then re-open picker to select Nord Arctic.
-    await picker.getByRole('button', { name: 'Close' }).click();
-    await dialog.getByRole('button', { name: 'Dark', exact: true }).click();
-    picker = await openThemePicker(page, dialog);
+    // Select Nord Arctic (already in default Dark mode) and verify it sticks.
     await picker.getByRole('radio', { name: /Nord Arctic, dark theme/i }).click();
     await expect
       .poll(() => page.evaluate(() => document.documentElement.dataset.themeId))
@@ -136,10 +138,12 @@ test.describe('P18 Settings grammar', () => {
       'aria-checked',
       'true',
     );
-    await expect(picker.getByRole('radio', { name: /^Light, light theme/i })).toHaveAttribute(
-      'aria-checked',
-      'false',
-    );
+    await expect(
+      picker.getByRole('radio', { name: /^Momentum Mosaic Dark, dark theme/i }),
+    ).toHaveAttribute('aria-checked', 'false');
+    await expect(
+      picker.getByRole('radio', { name: /^Momentum Mosaic Light, light theme/i }),
+    ).toHaveAttribute('aria-checked', 'false');
   });
 
   test('Sounds/Haptics are two-position switches, not pill pairs', async ({ page }) => {
@@ -176,12 +180,12 @@ test.describe('P18 Settings grammar', () => {
     ).toBeVisible();
 
     // Persistence: the stored choice survives a reload (rewardFeedback.ts owns
-    // `superhabits.rewardFeedback`).
+    // `superhabits.rewardFeedback`). URL hash `#settings` restores Settings directly.
     await page.reload({ waitUntil: 'domcontentloaded' });
     await expect(page.getByRole('tablist', { name: 'Section tabs' })).toBeVisible({
       timeout: 30_000,
     });
-    await page.getByRole('button', { name: 'Open settings' }).click();
+    await openSettingsScreen(page);
     await expect(page.getByText('All reward sounds are off.', { exact: true })).toBeVisible({
       timeout: 20_000,
     });
@@ -299,8 +303,12 @@ test.describe('P18 Settings grammar', () => {
     ]) {
       await expect(dialog.getByText(text, { exact: true }).first()).toBeVisible();
     }
-    // Mode chips stay button-shaped toggles (theming.spec.ts clicks `Dark`).
+    // Mode chips stay button-shaped toggles (fresh install defaults to Dark).
     await expect(dialog.getByRole('button', { name: 'Dark', exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(dialog.getByRole('button', { name: 'Light', exact: true })).toHaveAttribute(
       'aria-pressed',
       'false',
     );

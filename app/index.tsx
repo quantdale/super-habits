@@ -524,6 +524,7 @@ export default function Index() {
       {/* Desktop (>=1024px) 220px sidebar / Tablet (650–1023px) 68px icon rail */}
       {useSideRail ? (
         <ScrollView
+          testID="sh-side-rail"
           showsVerticalScrollIndicator={false}
           style={{
             width: isWideSidebar ? 220 : 68,
@@ -756,7 +757,7 @@ export default function Index() {
               isCore={false}
             >
               <SectionErrorBoundary label="Settings" onDismiss={closeSettings}>
-                {mountedDestinations.settings || activeDestination === 'settings' ? (
+                {activeDestination === 'settings' ? (
                   <ScrollView
                     style={{ flex: 1, backgroundColor: tokens.background }}
                     contentContainerStyle={{
