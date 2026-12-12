@@ -128,11 +128,20 @@ test.describe('To Do write-failure honesty', () => {
       page.getByRole('checkbox', { name: 'Mark complete: Blocked complete' }),
     ).toHaveCount(0);
 
-    // The reward commits asynchronously after the Todo. Wait for its XP
-    // snapshot before queryRows navigates away and tears down the app.
-    await page.getByRole('tab', { name: 'Today', exact: true }).click();
+    // The reward commits asynchronously after the Todo. Wait for Momentum's
+    // committed XP total before queryRows navigates away and tears down the app.
+    await page
+      .getByRole('button', {
+        name: /^(Open )?Momentum$|Level & Streak card — open achievements/,
+      })
+      .first()
+      .click();
+    const momentumPanel = page.locator('#sh-section-panel-momentum');
     await expect(
-      page.getByRole('button', { name: /^XP total [1-9]\d* — open achievements$/ }),
+      momentumPanel
+        .getByText('Total XP', { exact: true })
+        .locator('..')
+        .getByText(/^[1-9]\d*$/),
     ).toBeVisible({ timeout: 15_000 });
 
     const afterRetry = await queryRows(

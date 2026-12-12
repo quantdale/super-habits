@@ -95,21 +95,18 @@ async function countRows(page: Page, sql: string): Promise<number> {
  */
 async function settleRewards(page: Page): Promise<void> {
   await page
-    .getByRole('tablist', { name: 'Section tabs' })
-    .getByRole('tab', { name: 'Today', exact: true })
+    .getByRole('button', {
+      name: /^(Open )?Momentum$|Level & Streak card — open achievements/,
+    })
+    .first()
     .click();
-  await expect
-    .poll(
-      async () => {
-        const label = await page
-          .getByRole('button', { name: /^XP total \d+ — open achievements$/ })
-          .first()
-          .getAttribute('aria-label');
-        return Number(/^XP total (\d+)/.exec(label ?? '')?.[1] ?? 0);
-      },
-      { timeout: 15_000 },
-    )
-    .toBeGreaterThan(0);
+  const momentumPanel = page.locator('#sh-section-panel-momentum');
+  await expect(
+    momentumPanel
+      .getByText('Total XP', { exact: true })
+      .locator('..')
+      .getByText(/^[1-9]\d*$/),
+  ).toBeVisible({ timeout: 15_000 });
 }
 
 async function openSavedMeals(page: Page): Promise<Locator> {
