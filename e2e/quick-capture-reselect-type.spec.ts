@@ -12,7 +12,7 @@ async function openQuickCapture(page: Page) {
   await expect(page.getByPlaceholder('What do you want to remember?')).toBeVisible({
     timeout: 20_000,
   });
-  return page.getByRole('dialog', { name: 'Add' });
+  return page.getByRole('dialog', { name: 'Quick add' });
 }
 
 test.describe('Quick capture: re-selecting the current type', () => {

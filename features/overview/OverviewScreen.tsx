@@ -236,7 +236,7 @@ async function loadSummaries(): Promise<OverviewLoadResult> {
 }
 
 export function OverviewScreen({ isActive }: { isActive: boolean }) {
-  const { setActiveSection, openSettings, openQuickCapture } = useAppNavigation();
+  const { setActiveSection, openSettings, openQuickCapture, openAssistant } = useAppNavigation();
   const { recordAction } = useGamification();
   const dayGeneration = useDayRolloverGeneration();
   const { tokens, sectionAccents } = useAppTheme();
@@ -498,21 +498,40 @@ export function OverviewScreen({ isActive }: { isActive: boolean }) {
                   />
                 </Pressable>
                 {isNarrowHeader ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Quick capture"
-                    onPress={openQuickCapture}
-                    style={{
-                      width: 44,
-                      height: 44,
-                      borderRadius: radius.full,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: tokens.button,
-                    }}
-                  >
-                    <MaterialIcons name="add" size={20} color={tokens.buttonText} />
-                  </Pressable>
+                  <>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Open assistant"
+                      onPress={openAssistant}
+                      style={{
+                        width: 44,
+                        height: 44,
+                        borderRadius: radius.full,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: tokens.surface,
+                        borderWidth: 1.5,
+                        borderColor: tokens.border,
+                      }}
+                    >
+                      <MaterialIcons name="auto-awesome" size={19} color={tokens.text} />
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Quick capture"
+                      onPress={openQuickCapture}
+                      style={{
+                        width: 44,
+                        height: 44,
+                        borderRadius: radius.full,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: tokens.button,
+                      }}
+                    >
+                      <MaterialIcons name="add" size={20} color={tokens.buttonText} />
+                    </Pressable>
+                  </>
                 ) : null}
                 <Pressable
                   accessibilityRole="button"

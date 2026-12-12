@@ -439,8 +439,8 @@ async function prepare(page: Page, theme: 'light' | 'dark' = 'light'): Promise<v
 type Overlay = 'settings' | 'quick-capture';
 
 const DIALOG_SCOPE = {
-  settings: '[role="dialog"][aria-label="Settings"]',
-  'quick-capture': '[role="dialog"][aria-label="Add"]',
+  settings: '#sh-section-panel-settings',
+  'quick-capture': '[role="dialog"][aria-label="Quick add"]',
 } as const;
 
 async function openOverlay(page: Page, overlay: Overlay): Promise<string> {
@@ -448,22 +448,32 @@ async function openOverlay(page: Page, overlay: Overlay): Promise<string> {
     case 'settings': {
       await showSection(page, TAB_LABELS.overview);
       await openSettingsScreen(page);
-      await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible({ timeout: 20_000 });
+      await expect(page.locator('#sh-section-panel-settings')).toHaveAttribute(
+        'aria-hidden',
+        'false',
+        { timeout: 20_000 },
+      );
       await waitForSettledGeometry(page, DIALOG_SCOPE.settings);
       return DIALOG_SCOPE.settings;
     }
     case 'quick-capture': {
       await showSection(page, TAB_LABELS.overview);
       await page.getByRole('button', { name: 'Quick capture', exact: true }).click();
-      await expect(page.getByRole('dialog', { name: 'Add' })).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByRole('dialog', { name: 'Quick add' })).toBeVisible({
+        timeout: 20_000,
+      });
       await waitForSettledGeometry(page, DIALOG_SCOPE['quick-capture']);
       return DIALOG_SCOPE['quick-capture'];
     }
   }
 }
 
-/** Close an overlay the way a user would. */
-async function dismissOverlay(page: Page, _overlay: Overlay): Promise<void> {
+/** Close an overlay or return from Settings the way a user would. */
+async function dismissOverlay(page: Page, overlay: Overlay): Promise<void> {
+  if (overlay === 'settings') {
+    await page.getByRole('button', { name: 'Close settings' }).click();
+    return;
+  }
   await closeOverlay(page);
 }
 

@@ -110,24 +110,23 @@ export function Button({
           ? REWARD_HUES.accent.bright
           : solidFace;
 
+  const solidInk = variant === 'danger' ? tokens.onSolid : tokens.buttonText;
   const labelColor = inactive
     ? tokens.textSubtle
     : isCelebration && !color
       ? REWARD_HUES.accent.text
-      : variant === 'danger'
-        ? tokens.onSolid
-        : solid
-          ? tokens.buttonText
-          : onColor
-            ? inkOnFill(
-                onColor,
-                readableAccent(color ?? tokens.button, onColor),
-                SECTION_ON_BRIGHT_INK,
-              )
-            : readableAccent(
-                color ?? tokens.button,
-                variant === 'ghost' ? tokens.background : tokens.surface,
-              );
+      : solid
+        ? solidInk
+        : onColor
+          ? inkOnFill(
+              onColor,
+              readableAccent(color ?? tokens.button, onColor),
+              SECTION_ON_BRIGHT_INK,
+            )
+          : readableAccent(
+              color ?? tokens.button,
+              variant === 'ghost' ? tokens.background : tokens.surface,
+            );
 
   const settle = (toValue: number) => {
     if (reducedMotion || inactive) {
