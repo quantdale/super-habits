@@ -379,7 +379,7 @@ test.describe('M4 Optional BYOM AI Assistant (mock OpenAI-compatible qualificati
     await followUpDone;
 
     // Wait for the background conversation list update to land in UI
-    const dialog = page.getByRole('dialog', { name: 'Assistant' });
+    const dialog = page.locator('#sh-section-panel-assistant');
     await expect(dialog.getByText('Add task Buy coffee')).toBeVisible({ timeout: 10_000 });
 
     // Active New chat MUST stay empty and never display the originating conversation's cards
@@ -406,7 +406,7 @@ test.describe('M4 Optional BYOM AI Assistant (mock OpenAI-compatible qualificati
     await configureMockAssistantProfile(page);
 
     await openAssistantPage(page);
-    const dialog = page.getByRole('dialog', { name: 'Assistant' });
+    const dialog = page.locator('#sh-section-panel-assistant');
     await expect(dialog).toBeVisible({ timeout: 10_000 });
 
     // Narrow empty chat: History button visible alongside New chat & Provider settings; all controls >= 44x44
