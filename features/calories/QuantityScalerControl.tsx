@@ -1,7 +1,6 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { MODULE_TILES, SECTION_HUES } from '@/constants/sectionColors';
 import { useAppTheme } from '@/core/providers/themeContext';
-import { radius, spacing } from '@/core/theme/designTokens';
 import { NumberStepperField } from '@/core/ui/NumberStepperField';
 import { Text } from '@/core/ui/Text';
 import { parseNumericInput } from '@/lib/numericInput';
@@ -35,16 +34,14 @@ export function QuantityScalerControl({
 
   return (
     <View
-      style={[
-        styles.container,
-        {
-          backgroundColor: tokens.surfaceSunken,
-          borderColor: tokens.border,
-        },
-      ]}
+      className="mb-3 gap-1 rounded-[20px] border p-3"
+      style={{
+        backgroundColor: tokens.surfaceSunken,
+        borderColor: tokens.border,
+      }}
     >
-      <View style={styles.headerRow}>
-        <View style={styles.titleCluster}>
+      <View className="mb-1 flex-row flex-wrap items-center justify-between gap-2">
+        <View className="gap-0.5">
           <Text variant="label" tone="muted">
             Portion &amp; unit
           </Text>
@@ -52,7 +49,7 @@ export function QuantityScalerControl({
             Step ±{unitConfig.step} {unitConfig.shortLabel}
           </Text>
         </View>
-        <View style={styles.unitPills}>
+        <View className="flex-row flex-wrap gap-1.5">
           {PORTION_UNITS.map((option) => {
             const selected = option.value === unit;
             return (
@@ -62,19 +59,17 @@ export function QuantityScalerControl({
                 accessibilityRole="button"
                 accessibilityLabel={`Unit ${option.label}`}
                 accessibilityState={{ selected }}
-                style={[
-                  styles.unitPill,
-                  {
-                    backgroundColor: selected ? MODULE_TILES.nutrition.tile : tokens.surface,
-                    borderColor: selected ? MODULE_TILES.nutrition.onTileFill : tokens.border,
-                  },
-                ]}
+                className="min-h-[30px] justify-center rounded-full border px-2.5 py-[5px]"
+                style={{
+                  backgroundColor: selected ? MODULE_TILES.nutrition.tile : tokens.surface,
+                  borderColor: selected ? MODULE_TILES.nutrition.onTileFill : tokens.border,
+                }}
               >
                 <Text
                   variant="caption"
+                  className={selected ? 'font-bold' : 'font-semibold'}
                   style={{
                     color: selected ? MODULE_TILES.nutrition.ink : tokens.textMuted,
-                    fontWeight: selected ? '700' : '600',
                   }}
                 >
                   {option.shortLabel}
@@ -106,7 +101,7 @@ export function QuantityScalerControl({
         }
       />
 
-      <View style={styles.presetsRow}>
+      <View className="flex-row flex-wrap gap-1.5">
         {unitConfig.presets.map((preset) => {
           const isCurrent = parsedQty !== null && Math.abs(parsedQty - preset) < 0.001;
           const presetLabel = unitConfig.allowDecimal
@@ -119,20 +114,17 @@ export function QuantityScalerControl({
               accessibilityRole="button"
               accessibilityLabel={`Set quantity to ${preset} ${unitConfig.label}`}
               accessibilityState={{ selected: isCurrent }}
-              style={[
-                styles.presetChip,
-                {
-                  backgroundColor: isCurrent ? MODULE_TILES.nutrition.tile : tokens.surface,
-                  borderColor: isCurrent ? MODULE_TILES.nutrition.onTileFill : tokens.border,
-                },
-              ]}
+              className="min-h-8 justify-center rounded-full border px-[11px] py-1.5"
+              style={{
+                backgroundColor: isCurrent ? MODULE_TILES.nutrition.tile : tokens.surface,
+                borderColor: isCurrent ? MODULE_TILES.nutrition.onTileFill : tokens.border,
+              }}
             >
               <Text
                 variant="caption"
+                className={isCurrent ? 'font-bold tabular-nums' : 'font-semibold tabular-nums'}
                 style={{
                   color: isCurrent ? MODULE_TILES.nutrition.ink : tokens.text,
-                  fontWeight: isCurrent ? '700' : '600',
-                  fontVariant: ['tabular-nums'],
                 }}
               >
                 {presetLabel}
@@ -144,50 +136,3 @@ export function QuantityScalerControl({
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-    gap: spacing.xs,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-    marginBottom: spacing.xs,
-  },
-  titleCluster: {
-    gap: 2,
-  },
-  unitPills: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  unitPill: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: radius.full,
-    borderWidth: 1,
-    minHeight: 30,
-    justifyContent: 'center',
-  },
-  presetsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.xs + 2,
-  },
-  presetChip: {
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-    borderRadius: radius.full,
-    borderWidth: 1,
-    minHeight: 32,
-    justifyContent: 'center',
-  },
-});

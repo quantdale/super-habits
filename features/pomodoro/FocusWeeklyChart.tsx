@@ -1,9 +1,8 @@
 import { useMemo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from '@/core/ui/Text';
 import { useAppTheme } from '@/core/providers/themeContext';
 import { MODULE_TILES, SECTION_HUES } from '@/constants/sectionColors';
-import { fonts, radius, spacing } from '@/core/theme/designTokens';
 import { timestampToLocalDateKey, toDateKey } from '@/lib/time';
 import type { PomodoroSession } from './types';
 
@@ -86,8 +85,8 @@ export function FocusWeeklyChart({ sessions, todayKey }: Props) {
   const emptyTrackFill = isDark ? 'rgba(222, 208, 250, 0.22)' : 'rgba(94, 67, 166, 0.16)';
 
   return (
-    <View style={styles.container}>
-      <View style={styles.barsRow} accessibilityRole="summary">
+    <View className="w-full">
+      <View className="flex-row items-end justify-between gap-2 pt-1" accessibilityRole="summary">
         {buckets.map((bucket) => {
           const hasActivity = bucket.minutes > 0;
           const height =
@@ -101,42 +100,42 @@ export function FocusWeeklyChart({ sessions, todayKey }: Props) {
           return (
             <View
               key={bucket.dateKey}
-              style={styles.column}
+              className="min-w-0 flex-1 items-center gap-2"
               accessibilityLabel={`${bucket.fullLabel}: ${bucket.minutes} minutes`}
             >
-              <View style={styles.barStage}>
+              <View
+                className="w-full items-center justify-end gap-[5px]"
+                style={{ height: MAX_BAR_HEIGHT + 22 }}
+              >
                 {hasActivity ? (
                   <Text
                     variant="caption"
-                    style={[
-                      styles.minuteLabel,
-                      { color: bucket.isToday ? tokens.text : tokens.textMuted },
-                    ]}
+                    className="font-medium tabular-nums"
+                    style={{
+                      fontSize: 11,
+                      lineHeight: 14,
+                      color: bucket.isToday ? tokens.text : tokens.textMuted,
+                    }}
                     numberOfLines={1}
                   >
                     {bucket.minutes}
                   </Text>
                 ) : null}
                 <View
-                  style={[
-                    styles.bar,
-                    {
-                      height,
-                      backgroundColor: hasActivity ? barFill : emptyTrackFill,
-                      opacity: hasActivity ? (bucket.isToday ? 1 : 0.86) : 1,
-                    },
-                  ]}
+                  className="w-full max-w-8 rounded-xl"
+                  style={{
+                    height,
+                    backgroundColor: hasActivity ? barFill : emptyTrackFill,
+                    opacity: hasActivity ? (bucket.isToday ? 1 : 0.86) : 1,
+                  }}
                 />
               </View>
               <Text
                 variant="caption"
-                style={[
-                  styles.dayLabel,
-                  {
-                    color: bucket.isToday ? tokens.text : tokens.textMuted,
-                    fontFamily: bucket.isToday ? fonts.bold : fonts.medium,
-                  },
-                ]}
+                className={bucket.isToday ? 'font-bold' : 'font-medium'}
+                style={{
+                  color: bucket.isToday ? tokens.text : tokens.textMuted,
+                }}
               >
                 {bucket.letter}
               </Text>
@@ -146,55 +145,10 @@ export function FocusWeeklyChart({ sessions, todayKey }: Props) {
       </View>
 
       {totalWeekMinutes === 0 ? (
-        <Text variant="caption" tone="muted" style={styles.emptyCaption}>
+        <Text variant="caption" tone="muted" className="mt-2.5 text-center">
           Complete a focus session to chart your week.
         </Text>
       ) : null}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    width: '100%',
-  },
-  barsRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-    paddingTop: spacing.xs,
-  },
-  column: {
-    flex: 1,
-    minWidth: 0,
-    alignItems: 'center',
-    gap: 8,
-  },
-  barStage: {
-    width: '100%',
-    height: MAX_BAR_HEIGHT + 22,
-    justifyContent: 'flex-end',
-    alignItems: 'center',
-    gap: 5,
-  },
-  minuteLabel: {
-    fontSize: 11,
-    lineHeight: 14,
-    fontVariant: ['tabular-nums'],
-    fontFamily: fonts.medium,
-  },
-  bar: {
-    width: '100%',
-    maxWidth: 32,
-    borderRadius: radius.sm,
-  },
-  dayLabel: {
-    fontSize: 12,
-    lineHeight: 16,
-  },
-  emptyCaption: {
-    marginTop: spacing.sm + 2,
-    textAlign: 'center',
-  },
-});
