@@ -1,6 +1,6 @@
 import { Text } from '@/core/ui/Text';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import {
   getMotionPreference,
   setMotionPreference,
@@ -8,11 +8,10 @@ import {
   type MotionPreference,
 } from '@/core/theme/motion';
 import { useAppTheme } from '@/core/providers/themeContext';
-import { PillChip } from '@/core/ui/PillChip';
 import { ScreenSection } from '@/core/ui/ScreenSection';
 import { Switch } from '@/core/ui/Switch';
-import { spacing } from '@/core/theme/designTokens';
-import { REWARD_COLORS } from '@/constants/sectionColors';
+import { radius, size, spacing } from '@/core/theme/designTokens';
+import { MODULE_TILES, REWARD_COLORS } from '@/constants/sectionColors';
 import {
   emitRewardFeedback,
   setRewardFeedbackPreferences,
@@ -33,19 +32,12 @@ const MOTION_DESCRIPTIONS: Record<MotionPreference, string> = {
 };
 
 /**
- * Settings → Accessibility (Playful Momentum §7: bold group titles, rows in
- * `depth.flat` groups, chunky Sprout switches, no narration paragraphs).
+ * Settings → Interaction & Accessibility:
+ * Segmented Motion preference + two-position switches for Haptics and Reward sounds.
  *
  * Motion persists exclusively through `setMotionPreference` (it writes
  * AsyncStorage itself); the modal remounts this section on every open, so the
  * initial read sees the hydrated value.
- *
- * Reward feedback is the pair the brief calls out: the two preferences are
- * real two-position switches on a Sprout-bright track with a white knob and
- * lip. Their position labels are the *existing* strings (`Haptics on` /
- * `Haptics off`, `Sounds on` / `Sounds off`) because those words are the
- * preference contract several specs address, and the behaviour is unchanged:
- * choosing "on" emits the same preview feedback the pills emitted.
  */
 export function SettingsAccessibilitySection() {
   const { tokens } = useAppTheme();
@@ -61,33 +53,67 @@ export function SettingsAccessibilitySection() {
         <SettingsSectionHeading
           eyebrow="Accessibility"
           title="Motion"
-          accentColor={tokens.textMuted}
+          accentColor={MODULE_TILES.todos.tile}
         />
         <SettingsGroup>
-          <View style={{ paddingBottom: spacing.md }}>
+          <View
+            style={{
+              paddingBottom: spacing.md,
+              borderBottomWidth: 1,
+              borderBottomColor: tokens.border,
+            }}
+          >
             <Text variant="bodyMd" className="font-bold">
               Reduce motion
             </Text>
-            <View className="mt-2 flex-row flex-wrap">
-              {MOTION_OPTIONS.map((option) => (
-                <PillChip
-                  key={option.value}
-                  label={option.label}
-                  active={preference === option.value}
-                  color={tokens.textMuted}
-                  onPress={() => {
-                    setMotionPreference(option.value);
-                    setPreferenceState(option.value);
-                  }}
-                />
-              ))}
+            <View
+              style={{
+                marginTop: spacing.sm,
+                flexDirection: 'row',
+                gap: 4,
+                padding: 4,
+                borderRadius: radius.md,
+                backgroundColor: tokens.surfaceSunken,
+                borderWidth: 1,
+                borderColor: tokens.border,
+              }}
+            >
+              {MOTION_OPTIONS.map((option) => {
+                const active = preference === option.value;
+                return (
+                  <Pressable
+                    key={option.value}
+                    accessibilityRole="button"
+                    accessibilityLabel={option.label}
+                    accessibilityState={{ selected: active }}
+                    aria-pressed={active}
+                    onPress={() => {
+                      setMotionPreference(option.value);
+                      setPreferenceState(option.value);
+                    }}
+                    style={{
+                      flex: 1,
+                      minHeight: size.touchTargetMin,
+                      borderRadius: radius.sm + 2,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      paddingHorizontal: spacing.sm,
+                      backgroundColor: active ? tokens.button : 'transparent',
+                    }}
+                  >
+                    <Text
+                      variant="bodyMd"
+                      className="font-bold"
+                      style={{ color: active ? tokens.buttonText : tokens.text }}
+                    >
+                      {option.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
             </View>
           </View>
 
-          {/* SUR-08: one row states the effective motion; the old
-              `Current selection` + `Active behavior` pair narrated the same
-              preference twice. Nothing in the app depends on animations
-              playing, so the guarantee sits in Details. */}
           <SettingsRow
             label="Effective motion"
             value={

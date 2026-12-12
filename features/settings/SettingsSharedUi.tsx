@@ -198,10 +198,30 @@ export function SettingsSectionHeading({
   const { tokens } = useAppTheme();
 
   return (
-    <View style={{ marginBottom: spacing.md }}>
-      <Text variant="label" style={{ color: readableAccent(accentColor, tokens.background) }}>
-        {eyebrow}
-      </Text>
+    <View style={{ marginBottom: spacing.sm + 2 }}>
+      <View className="flex-row items-center" style={{ gap: spacing.xs + 2 }}>
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no"
+          aria-hidden
+          style={{
+            width: 7,
+            height: 7,
+            borderRadius: radius.full,
+            backgroundColor: accentColor,
+          }}
+        />
+        <Text
+          variant="label"
+          style={{
+            color: readableAccent(accentColor, tokens.background),
+            textTransform: 'uppercase',
+            letterSpacing: 0.7,
+          }}
+        >
+          {eyebrow}
+        </Text>
+      </View>
       <Text variant="titleMd" className="mt-0.5">
         {title}
       </Text>
@@ -210,14 +230,10 @@ export function SettingsSectionHeading({
 }
 
 /**
- * `depth.flat` group for Settings rows (§7 "rows in `depth.flat` groups").
+ * Momentum Mosaic grouped settings card.
  *
- * One static card (2px `border` ring, radius 16, no lip, no blur shadow —
- * §5.7) whose rows are separated by hairline dividers. Deliberately *not*
- * `Card`/`ListGroup`: Settings rows own their own inset and divider logic
- * (first/last flags, disclosure blocks, nested controls), and P7's
- * `ListGroup` wraps each child in a divider container that would double up.
- * Bodies stay untinted; there is no nested card.
+ * One static card (`1px` crisp hairline border, `radius.lg`, no shadow blur)
+ * whose rows are separated by hairline dividers.
  */
 export function SettingsGroup({
   children,
@@ -226,22 +242,22 @@ export function SettingsGroup({
 }: {
   children: React.ReactNode;
   className?: string;
-  /** Optional hue for the group ring; at most a faint tint (§5.1 rule 2). */
+  /** Optional hue for the group border; at most a subtle tint. */
   accentColor?: string;
 }) {
   const { tokens } = useAppTheme();
-  const borderColor = accentColor ? tintOver(tokens.border, accentColor, 0.35) : tokens.border;
+  const borderColor = accentColor ? tintOver(tokens.border, accentColor, 0.28) : tokens.border;
 
   return (
     <View
       className={className}
       style={{
-        borderRadius: radius.md,
-        borderWidth: 2,
+        borderRadius: radius.lg,
+        borderWidth: 1,
         borderColor,
         backgroundColor: tokens.surface,
         paddingHorizontal: spacing.lg,
-        paddingVertical: spacing.md,
+        paddingVertical: spacing.lg,
       }}
     >
       {children}

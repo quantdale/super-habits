@@ -1,5 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
+import { MaterialIcons } from '@expo/vector-icons';
+import { MODULE_TILES } from '@/constants/sectionColors';
 import { useAppTheme } from '@/core/providers/themeContext';
 import type { AppSection } from '@/core/providers/navigationContext';
 import { Button } from '@/core/ui/Button';
@@ -49,6 +51,59 @@ export type AssistantCardCallbacks = {
   onNavigateSection: (section: AppSection) => void;
 };
 
+function CardShell({ children, borderColor }: { children: React.ReactNode; borderColor?: string }) {
+  const { tokens } = useAppTheme();
+  return (
+    <View
+      style={{
+        marginTop: 10,
+        borderRadius: 16,
+        borderWidth: 1,
+        borderColor: borderColor ?? tokens.border,
+        backgroundColor: tokens.surface,
+        padding: 14,
+      }}
+    >
+      {children}
+    </View>
+  );
+}
+
+function StatusPill({
+  label,
+  tone = 'neutral',
+}: {
+  label: string;
+  tone?: 'neutral' | 'warning' | 'success' | 'danger';
+}) {
+  const { tokens } = useAppTheme();
+  const palette =
+    tone === 'warning'
+      ? { bg: tokens.warningBackground, border: tokens.warningBorder, fg: tokens.warningText }
+      : tone === 'success'
+        ? { bg: tokens.successBackground, border: tokens.successBorder, fg: tokens.successText }
+        : tone === 'danger'
+          ? { bg: tokens.dangerBackground, border: tokens.dangerBorder, fg: tokens.dangerText }
+          : { bg: tokens.surfaceElevated, border: tokens.border, fg: tokens.textMuted };
+
+  return (
+    <View
+      style={{
+        borderRadius: 999,
+        borderWidth: 1,
+        borderColor: palette.border,
+        backgroundColor: palette.bg,
+        paddingHorizontal: 9,
+        paddingVertical: 3,
+      }}
+    >
+      <Text variant="caption" style={{ color: palette.fg, fontSize: 11, fontWeight: '800' }}>
+        {label}
+      </Text>
+    </View>
+  );
+}
+
 function ChoiceCardView({
   card,
   onSendQuickReply,
@@ -71,19 +126,16 @@ function ChoiceCardView({
   };
 
   return (
-    <View
-      className="mt-2 rounded-2xl border p-3"
-      style={{ borderColor: tokens.border, backgroundColor: tokens.surface }}
-    >
-      <Text variant="bodyMd" className="font-bold" style={{ color: tokens.text }}>
+    <CardShell>
+      <Text variant="bodyMd" style={{ color: tokens.text, fontWeight: '800' }}>
         {card.title}
       </Text>
       {card.subtitle ? (
-        <Text variant="caption" tone="muted" className="mt-0.5">
+        <Text variant="caption" tone="muted" style={{ marginTop: 2 }}>
           {card.subtitle}
         </Text>
       ) : null}
-      <View className="mt-2 flex-row flex-wrap gap-2">
+      <View style={{ marginTop: 10, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {card.options.map((opt) => {
           const isPicked = selected.includes(opt.value);
           return (
@@ -92,19 +144,29 @@ function ChoiceCardView({
               onPress={() => toggle(opt.value)}
               accessibilityRole="button"
               accessibilityLabel={opt.label}
-              className="rounded-full border px-3 py-2"
-              style={{
+              accessibilityState={{ selected: isPicked }}
+              style={({ pressed }) => ({
                 minHeight: 44,
                 minWidth: 44,
                 justifyContent: 'center',
-                borderColor: isPicked ? tokens.primary : tokens.border,
-                backgroundColor: isPicked ? tokens.chipBackground : tokens.surfaceElevated,
-              }}
+                borderRadius: 999,
+                borderWidth: 1,
+                borderColor: isPicked ? MODULE_TILES.assistant.onTileFill : tokens.border,
+                backgroundColor: isPicked
+                  ? MODULE_TILES.assistant.tile
+                  : pressed
+                    ? tokens.surfaceHover
+                    : tokens.surfaceElevated,
+                paddingHorizontal: 14,
+                paddingVertical: 8,
+              })}
             >
               <Text
                 variant="caption"
-                className="font-semibold"
-                style={{ color: isPicked ? tokens.primary : tokens.text }}
+                style={{
+                  color: isPicked ? MODULE_TILES.assistant.ink : tokens.text,
+                  fontWeight: '700',
+                }}
               >
                 {opt.label}
               </Text>
@@ -113,14 +175,16 @@ function ChoiceCardView({
         })}
       </View>
       {card.multiSelect && selected.length > 0 ? (
-        <View className="mt-2">
+        <View style={{ marginTop: 12 }}>
           <Button
             label={`Apply selected (${selected.length})`}
+            size="sm"
+            color={MODULE_TILES.assistant.onTileFill}
             onPress={() => onSendQuickReply(selected.join(', '))}
           />
         </View>
       ) : null}
-    </View>
+    </CardShell>
   );
 }
 
@@ -153,33 +217,28 @@ function NumericStepperCardView({
       : resolveNutritionStepperBounds(unit, safeQty);
 
   return (
-    <View
-      className="mt-2 rounded-2xl border p-3"
-      style={{ borderColor: tokens.border, backgroundColor: tokens.surface }}
-    >
-      <View className="flex-row items-center justify-between gap-2">
-        <Text variant="bodyMd" className="font-bold" style={{ color: tokens.text }}>
+    <CardShell>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 8,
+        }}
+      >
+        <Text variant="bodyMd" style={{ color: tokens.text, fontWeight: '800', flex: 1 }}>
           {card.title}
         </Text>
-        {card.nutritionEstimate ? (
-          <View
-            className="rounded-full px-2 py-0.5"
-            style={{ backgroundColor: tokens.warningBackground }}
-          >
-            <Text variant="caption" className="font-bold" style={{ color: tokens.warningText }}>
-              Estimate
-            </Text>
-          </View>
-        ) : null}
+        {card.nutritionEstimate ? <StatusPill label="Estimate" tone="warning" /> : null}
       </View>
       {card.subtitle ? (
-        <Text variant="caption" tone="muted" className="mt-0.5">
+        <Text variant="caption" tone="muted" style={{ marginTop: 2 }}>
           {card.subtitle}
         </Text>
       ) : null}
 
       {card.unitOptions && card.unitOptions.length > 0 ? (
-        <View className="mt-2 flex-row flex-wrap gap-1.5">
+        <View style={{ marginTop: 10, flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           {card.unitOptions.map((opt) => {
             const active = opt.unit === unit;
             return (
@@ -190,18 +249,25 @@ function NumericStepperCardView({
                   if (opt.perUnit) setPerUnit(opt.perUnit);
                 }}
                 accessibilityRole="button"
-                className="justify-center rounded-full border px-3 py-2"
+                accessibilityState={{ selected: active }}
                 style={{
                   minHeight: 44,
                   minWidth: 44,
-                  borderColor: active ? tokens.primary : tokens.border,
-                  backgroundColor: active ? tokens.chipBackground : tokens.surfaceElevated,
+                  justifyContent: 'center',
+                  borderRadius: 999,
+                  borderWidth: 1,
+                  borderColor: active ? MODULE_TILES.nutrition.onTileFill : tokens.border,
+                  backgroundColor: active ? MODULE_TILES.nutrition.tile : tokens.surfaceElevated,
+                  paddingHorizontal: 14,
+                  paddingVertical: 8,
                 }}
               >
                 <Text
                   variant="caption"
-                  className="font-semibold"
-                  style={{ color: active ? tokens.primary : tokens.text }}
+                  style={{
+                    color: active ? MODULE_TILES.nutrition.ink : tokens.text,
+                    fontWeight: '700',
+                  }}
                 >
                   {opt.label}
                 </Text>
@@ -211,7 +277,7 @@ function NumericStepperCardView({
         </View>
       ) : null}
 
-      <View className="mt-3">
+      <View style={{ marginTop: 12 }}>
         <NumberStepperField
           label={`Quantity (${unit})`}
           value={qtyText}
@@ -226,26 +292,33 @@ function NumericStepperCardView({
 
       {totals ? (
         <View
-          className="mt-2 rounded-xl px-3 py-2"
-          style={{ backgroundColor: tokens.surfaceElevated }}
+          style={{
+            marginTop: 10,
+            borderRadius: 12,
+            borderWidth: 1,
+            borderColor: tokens.border,
+            backgroundColor: tokens.surfaceElevated,
+            paddingHorizontal: 12,
+            paddingVertical: 10,
+          }}
         >
-          <Text variant="bodyMd" className="font-bold" style={{ color: tokens.text }}>
+          <Text variant="bodyMd" style={{ color: tokens.text, fontWeight: '800' }}>
             {totals.calories} kcal
           </Text>
-          <Text variant="caption" tone="muted">
+          <Text variant="caption" tone="muted" style={{ marginTop: 2 }}>
             Protein {totals.protein}g · Carbs {totals.carbs}g · Fat {totals.fats}g
           </Text>
         </View>
       ) : null}
 
-      <View className="mt-3 flex-row gap-2">
+      <View style={{ marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         {card.confirmed ? (
-          <Text variant="caption" className="font-semibold" style={{ color: tokens.accent }}>
-            Logged
-          </Text>
+          <StatusPill label="Logged" tone="success" />
         ) : card.nutritionEstimate ? (
           <Button
             label={submitting ? 'Logging...' : 'Confirm & log'}
+            size="sm"
+            color={MODULE_TILES.nutrition.onTileFill}
             disabled={submitting}
             onPress={() => {
               setSubmitting(true);
@@ -257,11 +330,13 @@ function NumericStepperCardView({
         ) : (
           <Button
             label={`Use ${safeQty} ${unit}`}
+            size="sm"
+            color={MODULE_TILES.assistant.onTileFill}
             onPress={() => onSendQuickReply(`${safeQty} ${unit}`)}
           />
         )}
       </View>
-    </View>
+    </CardShell>
   );
 }
 
@@ -280,52 +355,67 @@ function DateTimeCardView({
   const nextWeek = addDaysToDateKey(today, 7);
 
   return (
-    <View
-      className="mt-2 rounded-2xl border p-3"
-      style={{ borderColor: tokens.border, backgroundColor: tokens.surface }}
-    >
-      <Text variant="bodyMd" className="font-bold" style={{ color: tokens.text }}>
+    <CardShell>
+      <Text variant="bodyMd" style={{ color: tokens.text, fontWeight: '800' }}>
         {card.title}
       </Text>
-      <View className="mt-2 flex-row flex-wrap gap-2">
+      <View style={{ marginTop: 10, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {[
           { label: 'Today', value: today },
           { label: 'Tomorrow', value: tomorrow },
           { label: 'Next week', value: nextWeek },
-        ].map((preset) => (
-          <Pressable
-            key={preset.label}
-            onPress={() => setDateKey(preset.value)}
-            accessibilityRole="button"
-            className="justify-center rounded-full border px-3 py-2"
-            style={{
-              minHeight: 44,
-              minWidth: 44,
-              borderColor: dateKey === preset.value ? tokens.primary : tokens.border,
-              backgroundColor:
-                dateKey === preset.value ? tokens.chipBackground : tokens.surfaceElevated,
-            }}
-          >
-            <Text variant="caption" className="font-semibold" style={{ color: tokens.text }}>
-              {preset.label}
-            </Text>
-          </Pressable>
-        ))}
+        ].map((preset) => {
+          const active = dateKey === preset.value;
+          return (
+            <Pressable
+              key={preset.label}
+              onPress={() => setDateKey(preset.value)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              style={{
+                minHeight: 44,
+                minWidth: 44,
+                justifyContent: 'center',
+                borderRadius: 999,
+                borderWidth: 1,
+                borderColor: active ? MODULE_TILES.assistant.onTileFill : tokens.border,
+                backgroundColor: active ? MODULE_TILES.assistant.tile : tokens.surfaceElevated,
+                paddingHorizontal: 14,
+                paddingVertical: 8,
+              }}
+            >
+              <Text
+                variant="caption"
+                style={{
+                  color: active ? MODULE_TILES.assistant.ink : tokens.text,
+                  fontWeight: '700',
+                }}
+              >
+                {preset.label}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
-      <View className="mt-2 flex-row gap-2">
+      <View style={{ marginTop: 10, flexDirection: 'row', gap: 8 }}>
         <TextInput
           value={dateKey}
           onChangeText={setDateKey}
           accessibilityLabel="Date (YYYY-MM-DD)"
           placeholder="YYYY-MM-DD"
           placeholderTextColor={tokens.textSubtle}
-          className="flex-1 rounded-xl border px-3 py-2 text-sm"
           style={{
+            flex: 1,
             minHeight: 44,
             minWidth: 0,
+            borderRadius: 12,
+            borderWidth: 1,
             borderColor: tokens.border,
             color: tokens.text,
             backgroundColor: tokens.surfaceElevated,
+            paddingHorizontal: 12,
+            paddingVertical: 8,
+            fontSize: 14,
           }}
         />
         {card.includeTime ? (
@@ -335,26 +425,33 @@ function DateTimeCardView({
             accessibilityLabel="Time (HH:MM)"
             placeholder="09:00"
             placeholderTextColor={tokens.textSubtle}
-            className="w-24 rounded-xl border px-3 py-2 text-sm"
             style={{
+              width: 96,
               minHeight: 44,
               minWidth: 0,
+              borderRadius: 12,
+              borderWidth: 1,
               borderColor: tokens.border,
               color: tokens.text,
               backgroundColor: tokens.surfaceElevated,
+              paddingHorizontal: 12,
+              paddingVertical: 8,
+              fontSize: 14,
             }}
           />
         ) : null}
       </View>
-      <View className="mt-2">
+      <View style={{ marginTop: 10 }}>
         <Button
           label="Confirm date"
+          size="sm"
+          color={MODULE_TILES.assistant.onTileFill}
           onPress={() =>
             onSendQuickReply(card.includeTime ? `${dateKey} at ${timeValue}` : dateKey)
           }
         />
       </View>
-    </View>
+    </CardShell>
   );
 }
 
@@ -388,49 +485,99 @@ function ActionPreviewCardView({
   const isPending = card.state === 'pending';
   const isFailed = card.state === 'failed';
 
+  const statusTone =
+    card.state === 'confirmed'
+      ? 'success'
+      : card.state === 'failed'
+        ? 'danger'
+        : card.state === 'cancelled' || card.state === 'stale'
+          ? 'neutral'
+          : 'warning';
+
+  const statusLabel =
+    card.state === 'confirmed'
+      ? 'Applied'
+      : card.state === 'failed'
+        ? 'Failed'
+        : card.state === 'cancelled'
+          ? 'Cancelled'
+          : card.state === 'stale'
+            ? 'Outdated'
+            : 'Needs confirmation';
+
   return (
-    <View
-      className="mt-2 rounded-2xl border p-3"
-      style={{ borderColor: tokens.border, backgroundColor: tokens.surface }}
-    >
-      <Text variant="bodyMd" className="font-bold" style={{ color: tokens.text }}>
-        {card.title}
-      </Text>
+    <CardShell>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 8,
+        }}
+      >
+        <Text variant="bodyMd" style={{ color: tokens.text, fontWeight: '800', flex: 1 }}>
+          {card.title}
+        </Text>
+        <StatusPill label={statusLabel} tone={statusTone} />
+      </View>
       {card.subtitle ? (
-        <Text variant="caption" tone="muted" className="mt-0.5">
+        <Text variant="caption" tone="muted" style={{ marginTop: 2 }}>
           {card.subtitle}
         </Text>
       ) : null}
-      <Text variant="bodyMd" className="mt-2" style={{ color: tokens.text }}>
-        {card.action.summary}
-      </Text>
+
+      <View
+        style={{
+          marginTop: 10,
+          borderRadius: 12,
+          borderWidth: 1,
+          borderColor: tokens.border,
+          backgroundColor: tokens.surfaceElevated,
+          paddingHorizontal: 12,
+          paddingVertical: 10,
+        }}
+      >
+        <Text variant="bodyMd" style={{ color: tokens.text }}>
+          {card.action.summary}
+        </Text>
+      </View>
 
       {editableTitleKey && isPending ? (
         <TextInput
           value={editedName}
           onChangeText={setEditedName}
           accessibilityLabel="Edit preview title"
-          className="mt-2 rounded-xl border px-3 py-2 text-sm"
           style={{
+            marginTop: 10,
             minHeight: 44,
             minWidth: 0,
+            borderRadius: 12,
+            borderWidth: 1,
             borderColor: tokens.border,
             color: tokens.text,
             backgroundColor: tokens.surfaceElevated,
+            paddingHorizontal: 12,
+            paddingVertical: 8,
+            fontSize: 14,
           }}
         />
       ) : null}
 
       {card.statusMessage ? (
-        <Text variant="caption" className="mt-2 font-semibold" style={{ color: tokens.textMuted }}>
+        <Text
+          variant="caption"
+          style={{ marginTop: 8, color: tokens.textMuted, fontWeight: '600' }}
+        >
           {card.statusMessage}
         </Text>
       ) : null}
 
       {isPending ? (
-        <View className="mt-3 flex-row gap-2">
+        <View style={{ marginTop: 12, flexDirection: 'row', gap: 8 }}>
           <Button
             label={busy ? 'Applying...' : 'Confirm'}
+            size="sm"
+            color={MODULE_TILES.assistant.onTileFill}
             disabled={busy}
             onPress={() => {
               setBusy(true);
@@ -445,7 +592,8 @@ function ActionPreviewCardView({
           />
           <Button
             label="Cancel"
-            variant="ghost"
+            variant="secondary"
+            size="sm"
             disabled={busy}
             onPress={() => onCancelActionPreview(card)}
           />
@@ -453,9 +601,11 @@ function ActionPreviewCardView({
       ) : null}
 
       {isFailed ? (
-        <View className="mt-3 flex-row gap-2">
+        <View style={{ marginTop: 12, flexDirection: 'row', gap: 8 }}>
           <Button
             label={busy ? 'Retrying...' : 'Retry failed action'}
+            size="sm"
+            color={MODULE_TILES.assistant.onTileFill}
             disabled={busy}
             onPress={() => {
               setBusy(true);
@@ -464,7 +614,7 @@ function ActionPreviewCardView({
           />
         </View>
       ) : null}
-    </View>
+    </CardShell>
   );
 }
 
@@ -480,32 +630,63 @@ function BatchConfirmationCardView({
   const { tokens } = useAppTheme();
   const [busy, setBusy] = useState(false);
 
+  const statusTone =
+    card.state === 'completed'
+      ? 'success'
+      : card.state === 'partial_failure'
+        ? 'danger'
+        : card.state === 'cancelled'
+          ? 'neutral'
+          : 'warning';
+
+  const statusLabel =
+    card.state === 'completed'
+      ? 'Completed'
+      : card.state === 'partial_failure'
+        ? 'Partial failure'
+        : card.state === 'cancelled'
+          ? 'Cancelled'
+          : `${card.items.length} actions`;
+
   return (
-    <View
-      className="mt-2 rounded-2xl border p-3"
-      style={{ borderColor: tokens.border, backgroundColor: tokens.surface }}
-    >
-      <Text variant="bodyMd" className="font-bold" style={{ color: tokens.text }}>
-        {card.title}
-      </Text>
+    <CardShell>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 8,
+        }}
+      >
+        <Text variant="bodyMd" style={{ color: tokens.text, fontWeight: '800', flex: 1 }}>
+          {card.title}
+        </Text>
+        <StatusPill label={statusLabel} tone={statusTone} />
+      </View>
       {card.subtitle ? (
-        <Text variant="caption" tone="muted" className="mt-0.5">
+        <Text variant="caption" tone="muted" style={{ marginTop: 2 }}>
           {card.subtitle}
         </Text>
       ) : null}
 
-      <View className="mt-2 gap-1.5">
+      <View style={{ marginTop: 10, gap: 6 }}>
         {card.items.map((item, idx) => (
           <View
             key={item.itemId}
-            className="rounded-xl border px-3 py-2"
-            style={{ borderColor: tokens.border, backgroundColor: tokens.surfaceElevated }}
+            style={{
+              borderRadius: 12,
+              borderWidth: 1,
+              borderColor: tokens.border,
+              backgroundColor: tokens.surfaceElevated,
+              paddingHorizontal: 12,
+              paddingVertical: 9,
+            }}
           >
-            <Text variant="caption" className="font-semibold" style={{ color: tokens.text }}>
+            <Text variant="caption" style={{ color: tokens.text, fontWeight: '700' }}>
               {idx + 1}. {item.title}
               {item.status && item.status !== 'pending' ? ` (${item.status})` : ''}
             </Text>
-            <Text variant="caption" tone="muted">
+            <Text variant="caption" tone="muted" style={{ marginTop: 2 }}>
               {item.errorMessage ?? item.summary}
             </Text>
           </View>
@@ -513,15 +694,20 @@ function BatchConfirmationCardView({
       </View>
 
       {card.statusMessage ? (
-        <Text variant="caption" className="mt-2 font-semibold" style={{ color: tokens.textMuted }}>
+        <Text
+          variant="caption"
+          style={{ marginTop: 8, color: tokens.textMuted, fontWeight: '600' }}
+        >
           {card.statusMessage}
         </Text>
       ) : null}
 
       {card.state === 'pending' ? (
-        <View className="mt-3 flex-row gap-2">
+        <View style={{ marginTop: 12, flexDirection: 'row', gap: 8 }}>
           <Button
             label={busy ? 'Applying...' : `Confirm all (${card.items.length})`}
+            size="sm"
+            color={MODULE_TILES.assistant.onTileFill}
             disabled={busy}
             onPress={() => {
               setBusy(true);
@@ -530,7 +716,8 @@ function BatchConfirmationCardView({
           />
           <Button
             label="Cancel"
-            variant="ghost"
+            variant="secondary"
+            size="sm"
             disabled={busy}
             onPress={() => onCancelBatch(card)}
           />
@@ -538,9 +725,11 @@ function BatchConfirmationCardView({
       ) : null}
 
       {card.state === 'partial_failure' ? (
-        <View className="mt-3 flex-row gap-2">
+        <View style={{ marginTop: 12, flexDirection: 'row', gap: 8 }}>
           <Button
             label={busy ? 'Retrying...' : 'Retry failed items'}
+            size="sm"
+            color={MODULE_TILES.assistant.onTileFill}
             disabled={busy}
             onPress={() => {
               setBusy(true);
@@ -549,7 +738,7 @@ function BatchConfirmationCardView({
           />
         </View>
       ) : null}
-    </View>
+    </CardShell>
   );
 }
 
@@ -567,42 +756,50 @@ function SuccessUndoCardView({
   const undoingRef = useRef(false);
 
   return (
-    <View
-      className="mt-2 rounded-2xl border p-3"
-      style={{ borderColor: tokens.accent, backgroundColor: tokens.surface }}
-    >
-      <Text variant="bodyMd" className="font-bold" style={{ color: tokens.text }}>
-        {card.undone ? `${card.title} (undone)` : card.title}
-      </Text>
-      <Text variant="caption" tone="muted" className="mt-0.5">
+    <CardShell borderColor={card.undone ? tokens.border : tokens.successBorder}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <MaterialIcons
+          name={card.undone ? 'undo' : 'check-circle'}
+          size={18}
+          color={card.undone ? tokens.textMuted : tokens.successText}
+        />
+        <Text variant="bodyMd" style={{ color: tokens.text, fontWeight: '800', flex: 1 }}>
+          {card.undone ? `${card.title} (undone)` : card.title}
+        </Text>
+      </View>
+      <Text variant="caption" tone="muted" style={{ marginTop: 4 }}>
         {card.summary}
       </Text>
-      <View className="mt-2 flex-row flex-wrap gap-2">
-        {card.undo && !card.undone ? (
-          <Button
-            label={undoing ? 'Undoing...' : 'Undo'}
-            variant="ghost"
-            disabled={undoing}
-            onPress={() => {
-              if (undoingRef.current || !card.undo) return;
-              undoingRef.current = true;
-              setUndoing(true);
-              void onUndo(card, card.undo).finally(() => {
-                undoingRef.current = false;
-                setUndoing(false);
-              });
-            }}
-          />
-        ) : null}
-        {card.section ? (
-          <Button
-            label={card.deepLinkLabel ?? 'View'}
-            variant="ghost"
-            onPress={() => onNavigateSection(card.section!)}
-          />
-        ) : null}
-      </View>
-    </View>
+      {(card.undo && !card.undone) || card.section ? (
+        <View style={{ marginTop: 10, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {card.undo && !card.undone ? (
+            <Button
+              label={undoing ? 'Undoing...' : 'Undo'}
+              variant="secondary"
+              size="sm"
+              disabled={undoing}
+              onPress={() => {
+                if (undoingRef.current || !card.undo) return;
+                undoingRef.current = true;
+                setUndoing(true);
+                void onUndo(card, card.undo).finally(() => {
+                  undoingRef.current = false;
+                  setUndoing(false);
+                });
+              }}
+            />
+          ) : null}
+          {card.section ? (
+            <Button
+              label={card.deepLinkLabel ?? 'View'}
+              variant="ghost"
+              size="sm"
+              onPress={() => onNavigateSection(card.section!)}
+            />
+          ) : null}
+        </View>
+      ) : null}
+    </CardShell>
   );
 }
 
@@ -616,39 +813,49 @@ function DataSummaryCardView({
   const { tokens } = useAppTheme();
 
   return (
-    <View
-      className="mt-2 rounded-2xl border p-3"
-      style={{ borderColor: tokens.border, backgroundColor: tokens.surface }}
-    >
-      <Text variant="bodyMd" className="font-bold" style={{ color: tokens.text }}>
+    <CardShell>
+      <Text variant="bodyMd" style={{ color: tokens.text, fontWeight: '800' }}>
         {card.title}
       </Text>
       {card.subtitle ? (
-        <Text variant="caption" tone="muted" className="mt-0.5">
+        <Text variant="caption" tone="muted" style={{ marginTop: 2 }}>
           {card.subtitle}
         </Text>
       ) : null}
-      <View className="mt-2 gap-2">
+      <View style={{ marginTop: 10, gap: 10 }}>
         {card.metrics.map((metric) => (
           <View key={metric.label}>
-            <View className="flex-row items-center justify-between">
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 8,
+              }}
+            >
               <Text variant="caption" style={{ color: tokens.textMuted }}>
                 {metric.label}
               </Text>
-              <Text variant="caption" className="font-bold" style={{ color: tokens.text }}>
+              <Text variant="caption" style={{ color: tokens.text, fontWeight: '800' }}>
                 {metric.valueText}
               </Text>
             </View>
             {typeof metric.ratio === 'number' ? (
               <View
-                className="mt-1 h-2 overflow-hidden rounded-full"
-                style={{ backgroundColor: tokens.surfaceSunken }}
+                style={{
+                  marginTop: 5,
+                  height: 6,
+                  overflow: 'hidden',
+                  borderRadius: 999,
+                  backgroundColor: tokens.surfaceSunken,
+                }}
               >
                 <View
-                  className="h-full rounded-full"
                   style={{
+                    height: '100%',
+                    borderRadius: 999,
                     width: `${Math.max(0, Math.min(100, Math.round(metric.ratio * 100)))}%`,
-                    backgroundColor: tokens.primary,
+                    backgroundColor: MODULE_TILES.assistant.onTileFill,
                   }}
                 />
               </View>
@@ -657,15 +864,16 @@ function DataSummaryCardView({
         ))}
       </View>
       {card.section ? (
-        <View className="mt-2">
+        <View style={{ marginTop: 10 }}>
           <Button
             label="Open section"
             variant="ghost"
+            size="sm"
             onPress={() => onNavigateSection(card.section!)}
           />
         </View>
       ) : null}
-    </View>
+    </CardShell>
   );
 }
 
@@ -678,29 +886,30 @@ function ClarificationCardView({
 }) {
   const { tokens } = useAppTheme();
   return (
-    <View
-      className="mt-2 rounded-2xl border p-3"
-      style={{ borderColor: tokens.border, backgroundColor: tokens.surface }}
-    >
-      <Text variant="bodyMd" className="font-semibold" style={{ color: tokens.text }}>
+    <CardShell>
+      <Text variant="bodyMd" style={{ color: tokens.text, fontWeight: '700' }}>
         {card.prompt}
       </Text>
       {card.quickReplies.length > 0 ? (
-        <View className="mt-2 flex-row flex-wrap gap-2">
+        <View style={{ marginTop: 10, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {card.quickReplies.map((reply) => (
             <Pressable
               key={reply}
               onPress={() => onSendQuickReply(reply)}
               accessibilityRole="button"
-              className="justify-center rounded-full border px-3 py-2"
-              style={{
+              style={({ pressed }) => ({
                 minHeight: 44,
                 minWidth: 44,
-                borderColor: tokens.primary,
-                backgroundColor: tokens.chipBackground,
-              }}
+                justifyContent: 'center',
+                borderRadius: 999,
+                borderWidth: 1,
+                borderColor: tokens.border,
+                backgroundColor: pressed ? tokens.surfaceHover : tokens.surfaceElevated,
+                paddingHorizontal: 14,
+                paddingVertical: 8,
+              })}
             >
-              <Text variant="caption" className="font-semibold" style={{ color: tokens.primary }}>
+              <Text variant="caption" style={{ color: tokens.text, fontWeight: '700' }}>
                 {reply}
               </Text>
             </Pressable>
@@ -708,11 +917,11 @@ function ClarificationCardView({
         </View>
       ) : null}
       {card.allowFreeText ? (
-        <Text variant="caption" tone="muted" className="mt-2">
+        <Text variant="caption" tone="muted" style={{ marginTop: 8 }}>
           Or type your own answer below.
         </Text>
       ) : null}
-    </View>
+    </CardShell>
   );
 }
 
@@ -725,7 +934,7 @@ export function AssistantCardList({
 }) {
   if (cards.length === 0) return null;
   return (
-    <View className="mt-1">
+    <View style={{ marginTop: 2 }}>
       {cards.map((card) => {
         switch (card.type) {
           case 'choice':

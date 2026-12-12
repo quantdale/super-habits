@@ -1,15 +1,22 @@
 import { useState } from 'react';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Pressable, View } from 'react-native';
+import { MODULE_TILES } from '@/constants/sectionColors';
 import type { ResolvedTheme, ThemeMode } from '@/core/providers/themeContext';
 import { useAppTheme } from '@/core/providers/themeContext';
-import { DARK_THEME_IDS, LIGHT_THEME_IDS, THEME_REGISTRY, type ThemeId } from '@/core/theme';
+import {
+  DARK_THEME_IDS,
+  LIGHT_THEME_IDS,
+  THEME_REGISTRY,
+  type ThemeDefinition,
+  type ThemeId,
+} from '@/core/theme';
 import { Modal } from '@/core/ui/Modal';
 import { OptionRow } from '@/core/ui/OptionRow';
-import { PillChip } from '@/core/ui/PillChip';
 import { ScreenSection } from '@/core/ui/ScreenSection';
 import { Text } from '@/core/ui/Text';
 import { ThemePreviewCard } from '@/core/ui/ThemePreviewCard';
+import { useKeyboardFocusRing } from '@/core/ui/useKeyboardFocusRing';
 import { radius, size, spacing } from '@/core/theme/designTokens';
 import { SettingsGroup, SettingsRow, SettingsSectionHeading } from './SettingsSharedUi';
 
@@ -49,6 +56,173 @@ function getAppearanceSummary(mode: ThemeMode, resolvedTheme: ResolvedTheme) {
   };
 }
 
+function pairThemeIds(ids: readonly ThemeId[]): [ThemeId, ThemeId | null][] {
+  const rows: [ThemeId, ThemeId | null][] = [];
+  for (let i = 0; i < ids.length; i += 2) {
+    rows.push([ids[i], ids[i + 1] ?? null]);
+  }
+  return rows;
+}
+
+function ThemeSwatchCard({
+  theme,
+  selected,
+  onPress,
+}: {
+  theme: ThemeDefinition;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  const { tokens: activeTokens } = useAppTheme();
+  const ring = useKeyboardFocusRing(activeTokens.primary);
+  const t = theme.tokens;
+
+  const mosaicChips = [
+    theme.sectionOverrides?.todos?.fill ?? MODULE_TILES.todos.tile,
+    theme.sectionOverrides?.habits?.fill ?? MODULE_TILES.habits.tile,
+    theme.sectionOverrides?.focus?.fill ?? MODULE_TILES.focus.tile,
+    theme.sectionOverrides?.workout?.fill ?? MODULE_TILES.workout.tile,
+    theme.sectionOverrides?.calories?.fill ?? MODULE_TILES.nutrition.tile,
+  ];
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Select ${theme.name}, ${theme.appearance} theme`}
+      accessibilityState={{ selected }}
+      aria-pressed={selected}
+      onFocus={ring.onFocus}
+      onBlur={ring.onBlur}
+      onPress={onPress}
+      style={[
+        {
+          flex: 1,
+          minWidth: 0,
+          minHeight: size.touchTargetMin,
+          borderRadius: radius.md,
+          borderWidth: selected ? 2 : 1,
+          borderColor: selected ? activeTokens.primary : activeTokens.border,
+          backgroundColor: t.background,
+          overflow: 'hidden',
+          padding: spacing.sm,
+          gap: spacing.xs + 2,
+        },
+        ring.focusRingStyle,
+      ]}
+    >
+      {/* Mini canvas + surface + accent preview */}
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no"
+        aria-hidden
+        style={{
+          borderRadius: radius.sm,
+          backgroundColor: t.surface,
+          borderWidth: 1,
+          borderColor: t.border,
+          padding: spacing.xs + 2,
+          gap: spacing.xs + 1,
+        }}
+      >
+        <View
+          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+            <View
+              style={{
+                width: 9,
+                height: 9,
+                borderRadius: radius.full,
+                backgroundColor: t.primary,
+              }}
+            />
+            <View
+              style={{
+                width: 9,
+                height: 9,
+                borderRadius: radius.full,
+                backgroundColor: t.accent,
+              }}
+            />
+          </View>
+          <View
+            style={{
+              height: 12,
+              minWidth: 24,
+              paddingHorizontal: 5,
+              borderRadius: radius.full,
+              backgroundColor: t.button,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            {selected ? (
+              <MaterialIcons name="check" size={9} color={t.buttonText} />
+            ) : (
+              <View
+                style={{
+                  width: 10,
+                  height: 2.5,
+                  borderRadius: radius.full,
+                  backgroundColor: t.buttonText,
+                }}
+              />
+            )}
+          </View>
+        </View>
+
+        {/* Momentum Mosaic module preview chips */}
+        <View style={{ flexDirection: 'row', gap: 4 }}>
+          {mosaicChips.map((chipColor, index) => (
+            <View
+              key={`${theme.id}-chip-${index}`}
+              style={{
+                flex: 1,
+                height: 5,
+                borderRadius: radius.full,
+                backgroundColor: chipColor,
+              }}
+            />
+          ))}
+        </View>
+      </View>
+
+      {/* Theme name painted in previewed theme ink on previewed canvas (WCAG AAA) */}
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 4,
+        }}
+      >
+        <Text
+          variant="caption"
+          numberOfLines={1}
+          className="font-bold"
+          style={{ color: t.text, flex: 1 }}
+        >
+          {theme.name}
+        </Text>
+        {selected ? (
+          <View
+            style={{
+              width: 16,
+              height: 16,
+              borderRadius: radius.full,
+              backgroundColor: t.button,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <MaterialIcons name="check" size={11} color={t.buttonText} />
+          </View>
+        ) : null}
+      </View>
+    </Pressable>
+  );
+}
+
 type SettingsAppearanceSectionProps = {
   mode: ThemeMode;
   resolvedTheme: ResolvedTheme;
@@ -58,8 +232,9 @@ type SettingsAppearanceSectionProps = {
 };
 
 /**
- * Settings → Appearance: Light/Dark/System mode toggle + compact Theme row
- * opening a Theme Picker modal preserving all 14 existing theme IDs.
+ * Settings → Appearance & Themes:
+ * System/Light/Dark segmented mode selector + inline 2-column visual theme
+ * swatch cards for all 14 themes + accessible list picker modal.
  */
 export function SettingsAppearanceSection({
   mode,
@@ -73,6 +248,8 @@ export function SettingsAppearanceSection({
   const appearanceCopy = getAppearanceSummary(mode, resolvedTheme);
   const themeModeDescription = THEME_OPTIONS.find((option) => option.mode === mode)?.description;
   const activeTheme = THEME_REGISTRY[themeId];
+  const lightPairs = pairThemeIds(LIGHT_THEME_IDS);
+  const darkPairs = pairThemeIds(DARK_THEME_IDS);
 
   const handleChooseTheme = (id: ThemeId) => {
     onSelectTheme(id);
@@ -84,10 +261,11 @@ export function SettingsAppearanceSection({
       <SettingsSectionHeading
         eyebrow="Appearance"
         title="Theme and display"
-        accentColor={tokens.textMuted}
+        accentColor={MODULE_TILES.habits.tile}
       />
 
       <SettingsGroup>
+        {/* Segmented mode selector */}
         <View
           style={{
             paddingBottom: spacing.md,
@@ -98,16 +276,48 @@ export function SettingsAppearanceSection({
           <Text variant="bodyMd" className="font-bold">
             Theme mode
           </Text>
-          <View className="mt-2 flex-row flex-wrap">
-            {THEME_OPTIONS.map((option) => (
-              <PillChip
-                key={option.mode}
-                label={option.label}
-                active={mode === option.mode}
-                color={tokens.textMuted}
-                onPress={() => onSelectMode(option.mode)}
-              />
-            ))}
+          <View
+            style={{
+              marginTop: spacing.sm,
+              flexDirection: 'row',
+              gap: 4,
+              padding: 4,
+              borderRadius: radius.md,
+              backgroundColor: tokens.surfaceSunken,
+              borderWidth: 1,
+              borderColor: tokens.border,
+            }}
+          >
+            {THEME_OPTIONS.map((option) => {
+              const active = mode === option.mode;
+              return (
+                <Pressable
+                  key={option.mode}
+                  accessibilityRole="button"
+                  accessibilityLabel={option.label}
+                  accessibilityState={{ selected: active }}
+                  aria-pressed={active}
+                  onPress={() => onSelectMode(option.mode)}
+                  style={{
+                    flex: 1,
+                    minHeight: size.touchTargetMin,
+                    borderRadius: radius.sm + 2,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    paddingHorizontal: spacing.sm,
+                    backgroundColor: active ? tokens.button : 'transparent',
+                  }}
+                >
+                  <Text
+                    variant="bodyMd"
+                    className="font-bold"
+                    style={{ color: active ? tokens.buttonText : tokens.text }}
+                  >
+                    {option.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
         </View>
 
@@ -117,9 +327,10 @@ export function SettingsAppearanceSection({
           explanation={themeModeDescription}
           statusLabel={mode}
           statusTone="accent"
-          accentColor={tokens.textMuted}
+          accentColor={tokens.primary}
         />
 
+        {/* Compact picker trigger (preserves modal list picker & E2E selector) */}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Theme: ${activeTheme?.name ?? themeId}. Open theme picker`}
@@ -129,14 +340,15 @@ export function SettingsAppearanceSection({
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: spacing.md,
-            paddingTop: spacing.md,
+            paddingVertical: spacing.md,
+            borderBottomWidth: 1,
+            borderBottomColor: tokens.border,
             minHeight: size.touchTargetMin,
-            borderRadius: radius.md,
           }}
         >
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text variant="bodyMd" className="font-bold">
-              Theme
+              Theme palette
             </Text>
             <Text variant="caption" tone="muted">
               {activeTheme?.name ?? themeId} · {LIGHT_THEME_IDS.length + DARK_THEME_IDS.length}{' '}
@@ -148,6 +360,57 @@ export function SettingsAppearanceSection({
             <MaterialIcons name="chevron-right" size={20} color={tokens.textMuted} />
           </View>
         </Pressable>
+
+        {/* Inline 2-column visual theme swatch cards */}
+        <View style={{ paddingTop: spacing.md, gap: spacing.md }}>
+          <View style={{ gap: spacing.sm }}>
+            <Text variant="label" tone="muted">
+              LIGHT PALETTES ({LIGHT_THEME_IDS.length})
+            </Text>
+            {lightPairs.map(([leftId, rightId]) => (
+              <View key={`light-row-${leftId}`} style={{ flexDirection: 'row', gap: spacing.sm }}>
+                <ThemeSwatchCard
+                  theme={THEME_REGISTRY[leftId]}
+                  selected={themeId === leftId}
+                  onPress={() => onSelectTheme(leftId)}
+                />
+                {rightId ? (
+                  <ThemeSwatchCard
+                    theme={THEME_REGISTRY[rightId]}
+                    selected={themeId === rightId}
+                    onPress={() => onSelectTheme(rightId)}
+                  />
+                ) : (
+                  <View style={{ flex: 1 }} />
+                )}
+              </View>
+            ))}
+          </View>
+
+          <View style={{ gap: spacing.sm }}>
+            <Text variant="label" tone="muted">
+              DARK PALETTES ({DARK_THEME_IDS.length})
+            </Text>
+            {darkPairs.map(([leftId, rightId]) => (
+              <View key={`dark-row-${leftId}`} style={{ flexDirection: 'row', gap: spacing.sm }}>
+                <ThemeSwatchCard
+                  theme={THEME_REGISTRY[leftId]}
+                  selected={themeId === leftId}
+                  onPress={() => onSelectTheme(leftId)}
+                />
+                {rightId ? (
+                  <ThemeSwatchCard
+                    theme={THEME_REGISTRY[rightId]}
+                    selected={themeId === rightId}
+                    onPress={() => onSelectTheme(rightId)}
+                  />
+                ) : (
+                  <View style={{ flex: 1 }} />
+                )}
+              </View>
+            ))}
+          </View>
+        </View>
       </SettingsGroup>
 
       <Modal

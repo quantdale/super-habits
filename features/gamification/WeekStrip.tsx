@@ -1,7 +1,8 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { REWARD_HUES } from '@/constants/sectionColors';
 import { useAppTheme } from '@/core/providers/themeContext';
-import { radius, spacing, typography } from '@/core/theme/designTokens';
+import { radius, spacing } from '@/core/theme/designTokens';
+import { Text } from '@/core/ui/Text';
 import { FlameIcon, FreezeShieldIcon } from '@/core/ui/illustrations/icons';
 import { dateKeyToLocalDate } from '@/lib/time';
 import { weekDayNodeVisual } from './gamificationSurfaces.visual';
@@ -82,7 +83,7 @@ export function WeekStrip({ week, todayKey }: WeekStripProps) {
                 justifyContent: 'center',
               }}
             >
-              <Text style={{ ...typography.label, color: visual.ink }}>
+              <Text variant="label" style={{ color: visual.ink }}>
                 {WEEKDAY_INITIALS[dateKeyToLocalDate(day.dateKey).getDay()]}
               </Text>
             </View>

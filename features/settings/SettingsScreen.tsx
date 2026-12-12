@@ -1,7 +1,8 @@
 import { Text } from '@/core/ui/Text';
 import { useCallback, useEffect, useState } from 'react';
 import { MaterialIcons } from '@expo/vector-icons';
-import { Pressable, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
+import { MODULE_TILES } from '@/constants/sectionColors';
 import { useAppBootstrapState } from '@/core/providers/appBootstrapContext';
 import { useAppTheme } from '@/core/providers/themeContext';
 import { getRestorePreview, restoreFromRemoteBackup } from '@/core/sync/restore.coordinator';
@@ -47,14 +48,16 @@ type SettingsScreenProps = {
 };
 
 /**
- * Settings modal organized into 5 sections in render order:
- *   1. Appearance (Theme mode + compact 14-theme picker)
- *   2. Accessibility & Feedback
- *   3. Portable Backup (local-only / optional cloud status + Export/Import)
- *   4. Module Defaults (Notifications, Focus timer, Workout defaults, Nutrition defaults)
- *   5. About & Diagnostics (+ dev-only diagnostics when `__DEV__` is true)
+ * Momentum Mosaic Settings modal organized into 5 clear groups:
+ *   1. Appearance & Themes (System / Light / Dark segmented selector + 2-column 14-theme swatches)
+ *   2. Interaction & Accessibility (motion, haptics/sounds, reminders, focus, workout, nutrition)
+ *   3. AI Assistant (optional BYOM provider profiles, keys, and models)
+ *   4. Portable Data & Backup (local-only / optional cloud status + Portable Backup v3)
+ *   5. Privacy & App Info (local-first privacy statement, version, dev diagnostics when `__DEV__`)
  */
 export function SettingsScreen({ visible, onRequestClose, onOpenAssistant }: SettingsScreenProps) {
+  const { width } = useWindowDimensions();
+  const isWide = width >= 960;
   const { mode, resolvedTheme, themeId, setMode, setTheme, tokens } = useAppTheme();
   const {
     authBootstrapReady,
@@ -314,33 +317,9 @@ export function SettingsScreen({ visible, onRequestClose, onOpenAssistant }: Set
     setCalorieGoalForm(buildCalorieGoalForm(calorieGoal));
   };
 
-  return (
-    <Screen scroll>
-      <View className="mb-4 items-end">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Close settings"
-          className="flex-row items-center"
-          style={{
-            borderRadius: radius.lg,
-            borderWidth: 1,
-            borderColor: tokens.border,
-            backgroundColor: tokens.surface,
-            paddingHorizontal: spacing.md,
-            paddingVertical: spacing.sm,
-            minHeight: size.touchTargetMin - 4,
-            gap: spacing.xs,
-          }}
-          onPress={onRequestClose}
-        >
-          <MaterialIcons name="arrow-back" size={18} color={tokens.textMuted} />
-          <Text variant="bodyMd" className="font-bold">
-            Back
-          </Text>
-        </Pressable>
-      </View>
-
-      {/* 1. Appearance */}
+  const mainSections = (
+    <View style={{ flex: isWide ? 1 : undefined, minWidth: 0 }}>
+      {/* 1. Appearance & Themes */}
       <SettingsAppearanceSection
         mode={mode}
         resolvedTheme={resolvedTheme}
@@ -349,10 +328,46 @@ export function SettingsScreen({ visible, onRequestClose, onOpenAssistant }: Set
         onSelectTheme={setTheme}
       />
 
-      {/* 2. Accessibility & Feedback */}
+      {/* 2. Interaction & Accessibility */}
       <SettingsAccessibilitySection />
+      <SettingsNotificationsSection />
+      <SettingsPomodoroSection
+        pomodoroSettings={pomodoroSettings}
+        pomodoroForm={pomodoroForm}
+        pomodoroLoading={pomodoroLoading}
+        pomodoroSaving={pomodoroSaving}
+        pomodoroError={pomodoroError}
+        onFieldChange={handlePomodoroFieldChange}
+        onSave={handleSavePomodoroDefaults}
+        onRevert={handlePomodoroRevert}
+      />
+      <SettingsWorkoutSection />
+      <SettingsCaloriesSection
+        calorieGoal={calorieGoal}
+        calorieGoalForm={calorieGoalForm}
+        calorieGoalLoading={calorieGoalLoading}
+        calorieGoalSaving={calorieGoalSaving}
+        calorieGoalError={calorieGoalError}
+        onFieldChange={handleCalorieFieldChange}
+        onSave={handleSaveCalorieGoal}
+        onRevert={handleCalorieRevert}
+      />
 
-      {/* 3. Portable Backup */}
+      {/* 3. AI Assistant */}
+      <SectionErrorBoundary label="Assistant">
+        <SettingsAssistantSection
+          onOpenAssistant={
+            onOpenAssistant
+              ? () => {
+                  onRequestClose();
+                  onOpenAssistant();
+                }
+              : undefined
+          }
+        />
+      </SectionErrorBoundary>
+
+      {/* 4. Portable Data & Backup */}
       {cloudAccountEnabled ? (
         <SettingsBackupSection
           outboxSummary={outboxSummary}
@@ -379,48 +394,92 @@ export function SettingsScreen({ visible, onRequestClose, onOpenAssistant }: Set
       <SectionErrorBoundary label="Portable backup">
         <SettingsPortableSection onRestored={reloadRestoredDefaults} />
       </SectionErrorBoundary>
+    </View>
+  );
 
-      {/* 4. Module Defaults */}
-      <SettingsNotificationsSection />
-      <SettingsPomodoroSection
-        pomodoroSettings={pomodoroSettings}
-        pomodoroForm={pomodoroForm}
-        pomodoroLoading={pomodoroLoading}
-        pomodoroSaving={pomodoroSaving}
-        pomodoroError={pomodoroError}
-        onFieldChange={handlePomodoroFieldChange}
-        onSave={handleSavePomodoroDefaults}
-        onRevert={handlePomodoroRevert}
-      />
-      <SettingsWorkoutSection />
-      <SettingsCaloriesSection
-        calorieGoal={calorieGoal}
-        calorieGoalForm={calorieGoalForm}
-        calorieGoalLoading={calorieGoalLoading}
-        calorieGoalSaving={calorieGoalSaving}
-        calorieGoalError={calorieGoalError}
-        onFieldChange={handleCalorieFieldChange}
-        onSave={handleSaveCalorieGoal}
-        onRevert={handleCalorieRevert}
-      />
-
-      {/* 5. Optional BYOM Assistant */}
-      <SectionErrorBoundary label="Assistant">
-        <SettingsAssistantSection
-          onOpenAssistant={
-            onOpenAssistant
-              ? () => {
-                  onRequestClose();
-                  onOpenAssistant();
-                }
-              : undefined
-          }
-        />
-      </SectionErrorBoundary>
-
-      {/* 6. About & Diagnostics */}
+  const infoSections = (
+    <View style={isWide ? { width: 340, flexShrink: 0, gap: spacing.lg } : { gap: spacing.lg }}>
+      {/* 5. Privacy & App Info */}
       <SettingsAboutSection />
       {__DEV__ ? <SettingsDeveloperSection /> : null}
+    </View>
+  );
+
+  return (
+    <Screen scroll>
+      {/* Momentum Mosaic page header */}
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'flex-start',
+          justifyContent: 'space-between',
+          gap: spacing.md,
+          marginBottom: spacing.xl,
+        }}
+      >
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <View className="flex-row items-center" style={{ gap: spacing.xs + 2 }}>
+            <View
+              accessibilityElementsHidden
+              importantForAccessibility="no"
+              aria-hidden
+              style={{
+                width: 8,
+                height: 8,
+                borderRadius: radius.full,
+                backgroundColor: MODULE_TILES.assistant.tile,
+              }}
+            />
+            <Text
+              variant="label"
+              tone="muted"
+              style={{ textTransform: 'uppercase', letterSpacing: 0.9 }}
+            >
+              Personal / Settings
+            </Text>
+          </View>
+          <Text variant="titleLg" className="mt-1">
+            Settings
+          </Text>
+          <Text variant="bodyMd" tone="muted" className="mt-0.5">
+            Make this space yours.
+          </Text>
+        </View>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Close settings"
+          className="flex-row items-center"
+          style={{
+            borderRadius: radius.lg,
+            borderWidth: 1,
+            borderColor: tokens.border,
+            backgroundColor: tokens.surface,
+            paddingHorizontal: spacing.md,
+            paddingVertical: spacing.sm,
+            minHeight: size.touchTargetMin,
+            gap: spacing.xs,
+          }}
+          onPress={onRequestClose}
+        >
+          <MaterialIcons name="arrow-back" size={18} color={tokens.textMuted} />
+          <Text variant="bodyMd" className="font-bold">
+            Back
+          </Text>
+        </Pressable>
+      </View>
+
+      {isWide ? (
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xl }}>
+          {mainSections}
+          {infoSections}
+        </View>
+      ) : (
+        <>
+          {mainSections}
+          {infoSections}
+        </>
+      )}
     </Screen>
   );
 }

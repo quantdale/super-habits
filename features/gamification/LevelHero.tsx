@@ -1,10 +1,10 @@
 import { MaterialIcons } from '@expo/vector-icons';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { REWARD_HUES } from '@/constants/sectionColors';
 import { inkOnFill, WCAG_AA_TEXT } from '@/core/theme/contrast';
 import { useAppTheme } from '@/core/providers/themeContext';
-import { radius, spacing, typography } from '@/core/theme/designTokens';
-import { Text as AppText } from '@/core/ui/Text';
+import { radius, spacing } from '@/core/theme/designTokens';
+import { Text } from '@/core/ui/Text';
 import { FlameIcon } from '@/core/ui/illustrations/icons';
 import { XpBar } from './XpBar';
 import { XpRing } from './XpRing';
@@ -44,8 +44,12 @@ function RewardPill({ label, value }: { label: string; value: string }) {
       }}
     >
       <FlameIcon size={14} bright={hue.bright} lip={hue.lip} />
-      <Text style={{ ...typography.label, color: rewardAccents.streak.text }}>{value}</Text>
-      <Text style={{ ...typography.caption, color: labelInk }}>{label}</Text>
+      <Text variant="label" style={{ color: rewardAccents.streak.text }}>
+        {value}
+      </Text>
+      <Text variant="caption" style={{ color: labelInk }}>
+        {label}
+      </Text>
     </View>
   );
 }
@@ -89,10 +93,10 @@ export function LevelHero({ level, streak, size = 'compact' }: LevelHeroProps) {
         trackColor={ring.trackColor}
       >
         <View className="items-center">
-          <AppText variant={size === 'full' ? 'metric' : 'titleLg'} style={{ color: tokens.text }}>
+          <Text variant={size === 'full' ? 'metric' : 'titleLg'} style={{ color: tokens.text }}>
             {level.level}
-          </AppText>
-          <Text style={{ ...typography.label, color: tokens.textMuted, letterSpacing: 0.8 }}>
+          </Text>
+          <Text variant="label" style={{ color: tokens.textMuted, letterSpacing: 0.8 }}>
             LEVEL
           </Text>
         </View>
@@ -105,13 +109,14 @@ export function LevelHero({ level, streak, size = 'compact' }: LevelHeroProps) {
           alignItems: size === 'full' ? 'center' : 'flex-start',
         }}
       >
-        <AppText variant={size === 'full' ? 'titleMd' : 'bodyLg'} style={{ color: tokens.text }}>
+        <Text variant={size === 'full' ? 'titleMd' : 'bodyLg'} style={{ color: tokens.text }}>
           {level.title}
-        </AppText>
+        </Text>
         <Text
+          variant="caption"
           accessible
           accessibilityLabel={`Level ${level.level}, ${level.title}. ${level.xpIntoLevel} of ${level.xpForNextLevel} XP towards level ${level.level + 1}. ${level.xpToNextLevel} XP to go.`}
-          style={{ ...typography.caption, color: tokens.textMuted }}
+          style={{ color: tokens.textMuted }}
         >
           {level.xpIntoLevel}/{level.xpForNextLevel} XP · {level.xpToNextLevel} to level{' '}
           {level.level + 1}
@@ -137,7 +142,7 @@ export function LevelHero({ level, streak, size = 'compact' }: LevelHeroProps) {
         {streak.atRisk ? (
           <View className="flex-row items-center" style={{ gap: spacing.xs }}>
             <MaterialIcons name="info-outline" size={14} color={tokens.textMuted} />
-            <Text style={{ ...typography.caption, color: tokens.textMuted }}>
+            <Text variant="caption" style={{ color: tokens.textMuted }}>
               Today is still open — keep the streak alive.
             </Text>
           </View>

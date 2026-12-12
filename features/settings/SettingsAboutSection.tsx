@@ -1,16 +1,78 @@
 import { useState } from 'react';
 import { Platform, View } from 'react-native';
 import Constants from 'expo-constants';
+import { MODULE_TILES } from '@/constants/sectionColors';
 import { useAppTheme } from '@/core/providers/themeContext';
+import { radius, spacing } from '@/core/theme/designTokens';
 import { Button } from '@/core/ui/Button';
 import { ScreenSection } from '@/core/ui/ScreenSection';
 import { Text } from '@/core/ui/Text';
 import { SettingsGroup, SettingsRow, SettingsSectionHeading } from './SettingsSharedUi';
 
+function MomentumMosaicMark() {
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no"
+      aria-hidden
+      style={{
+        width: 36,
+        height: 36,
+        gap: 3,
+      }}
+    >
+      <View style={{ flex: 1, flexDirection: 'row', gap: 3 }}>
+        <View
+          style={{
+            flex: 1,
+            borderTopLeftRadius: 12,
+            borderTopRightRadius: 4,
+            borderBottomLeftRadius: 4,
+            borderBottomRightRadius: 4,
+            backgroundColor: MODULE_TILES.today.tile,
+          }}
+        />
+        <View
+          style={{
+            flex: 1,
+            borderTopLeftRadius: 4,
+            borderTopRightRadius: 12,
+            borderBottomLeftRadius: 4,
+            borderBottomRightRadius: 4,
+            backgroundColor: MODULE_TILES.habits.tile,
+          }}
+        />
+      </View>
+      <View style={{ flex: 1, flexDirection: 'row', gap: 3 }}>
+        <View
+          style={{
+            flex: 1,
+            borderTopLeftRadius: 4,
+            borderTopRightRadius: 4,
+            borderBottomLeftRadius: 12,
+            borderBottomRightRadius: 4,
+            backgroundColor: MODULE_TILES.focus.tile,
+          }}
+        />
+        <View
+          style={{
+            flex: 1,
+            borderTopLeftRadius: 4,
+            borderTopRightRadius: 4,
+            borderBottomLeftRadius: 4,
+            borderBottomRightRadius: 12,
+            backgroundColor: MODULE_TILES.workout.tile,
+          }}
+        />
+      </View>
+    </View>
+  );
+}
+
 /**
- * Settings → About & Diagnostics.
- * Reports app version, local-only privacy posture (explicitly no telemetry),
- * privacy link, and a copyable local diagnostics summary.
+ * Settings → Privacy & App Info.
+ * Reports app identity, version, local-only privacy posture (no telemetry),
+ * privacy policy link, and a copyable local diagnostics summary.
  */
 export function SettingsAboutSection() {
   const { tokens } = useAppTheme();
@@ -47,18 +109,38 @@ export function SettingsAboutSection() {
   return (
     <ScreenSection className="mb-0">
       <SettingsSectionHeading
-        eyebrow="About & Diagnostics"
+        eyebrow="Privacy & App Info"
         title="App info and privacy"
-        accentColor={tokens.textMuted}
+        accentColor={MODULE_TILES.today.tile}
       />
       <SettingsGroup>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing.md,
+            paddingBottom: spacing.md,
+            borderBottomWidth: 1,
+            borderBottomColor: tokens.border,
+          }}
+        >
+          <MomentumMosaicMark />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text variant="bodyMd" className="font-bold">
+              Super Habits
+            </Text>
+            <Text variant="caption" tone="muted">
+              Momentum Mosaic · Offline-first workspace
+            </Text>
+          </View>
+        </View>
+
         <SettingsRow
-          first
           label="Version"
           value={`Super Habits ${appVersion}`}
           statusLabel="Local-first"
           statusTone="accent"
-          accentColor={tokens.textMuted}
+          accentColor={tokens.primary}
         />
         <SettingsRow
           label="Privacy & telemetry"
@@ -86,8 +168,14 @@ export function SettingsAboutSection() {
         </View>
         {showNativePrivacy ? (
           <View
-            className="mt-3 rounded-xl border p-3"
-            style={{ borderColor: tokens.border, backgroundColor: tokens.surfaceElevated }}
+            style={{
+              marginTop: spacing.md,
+              borderRadius: radius.md,
+              borderWidth: 1,
+              padding: spacing.md,
+              borderColor: tokens.border,
+              backgroundColor: tokens.surfaceElevated,
+            }}
           >
             <Text variant="caption" className="font-bold" style={{ color: tokens.text }}>
               Local-First Privacy Summary

@@ -1,15 +1,30 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  ScrollView,
+  TextInput,
+  View,
+  useWindowDimensions,
+  type NativeSyntheticEvent,
+  type TextInputKeyPressEventData,
+} from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
+import { MODULE_TILES } from '@/constants/sectionColors';
 import type { AiConversation, AiMessage } from '@/core/db/types';
 import { useAppTheme } from '@/core/providers/themeContext';
 import { useAppNavigation, type AppSection } from '@/core/providers/navigationContext';
 import { Button } from '@/core/ui/Button';
-import { Modal } from '@/core/ui/Modal';
 import { Text } from '@/core/ui/Text';
 import { ValidationError } from '@/core/ui/ValidationError';
 import { createId } from '@/lib/id';
-import { getActiveAiProfile, hasApiKey, type AiProviderProfile } from './aiProfiles';
+import {
+  getActiveAiProfile,
+  hasApiKey,
+  subscribeAiProfilesChanged,
+  type AiProviderProfile,
+} from './aiProfiles';
 import {
   appendConversationMessage,
   clearAllConversations,
@@ -41,25 +56,33 @@ import {
 } from './cardSchemas';
 import { AssistantCardList } from './AssistantCards';
 
-const ASSISTANT_ACCENT = '#6366f1';
+const STARTER_SUGGESTIONS: readonly string[] = [
+  'Plan my day',
+  'Log a meal',
+  'Create a workout',
+  'Review my progress',
+  'Organize my pending tasks',
+  'Estimate calories and macros',
+];
+
+const CHAT_MAX_WIDTH = 760;
 
 export function AssistantSurface({
   visible,
-  onRequestClose,
+  onRequestClose: _onRequestClose,
   onOpenSettings,
   executionContext,
-  inline = false,
 }: {
   visible: boolean;
   onRequestClose: () => void;
   onOpenSettings: () => void;
   executionContext?: BatchExecutionContext;
-  inline?: boolean;
 }) {
   const { tokens } = useAppTheme();
   const { setActiveSection } = useAppNavigation();
   const { width } = useWindowDimensions();
   const isWide = width >= 900;
+  const isCompact = width < 520;
 
   const [profile, setProfile] = useState<AiProviderProfile | null>(null);
   const [conversations, setConversations] = useState<AiConversation[]>([]);
@@ -77,10 +100,15 @@ export function AssistantSurface({
   const creatingInitialConvRef = useRef(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
+
   const abortControllersRef = useRef<Map<string, AbortController>>(new Map());
   const creatingConvAbortRef = useRef<AbortController | null>(null);
   const viewEpochRef = useRef(0);
   const isMountedRef = useRef(true);
+  const composerInputRef = useRef<TextInput>(null);
+  const scrollViewRef = useRef<ScrollView>(null);
+  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const setActiveConvId = useCallback((nextId: string | null) => {
     activeConversationIdRef.current = nextId;
@@ -106,6 +134,7 @@ export function AssistantSurface({
     const abortMap = abortControllersRef.current;
     return () => {
       isMountedRef.current = false;
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
       creatingConvAbortRef.current?.abort();
       for (const controller of abortMap.values()) {
         controller.abort();
@@ -143,26 +172,44 @@ export function AssistantSurface({
     void Promise.resolve().then(() => loadState());
   }, [visible, loadState]);
 
-  const handleRequestClose = () => {
-    setHistoryOpen(false);
-    onRequestClose();
-  };
+  useEffect(() => {
+    return subscribeAiProfilesChanged(() => {
+      void getActiveAiProfile().then((next) => {
+        if (isMountedRef.current) setProfile(next);
+      });
+    });
+  }, []);
 
-  const selectConversation = async (id: string) => {
-    viewEpochRef.current += 1;
-    setActiveConvId(id);
-    setError(null);
-    setHistoryOpen(false);
-    const loaded = await getConversationMessages(id);
-    if (isMountedRef.current && activeConversationIdRef.current === id) {
-      setMessages(loaded);
-    }
-  };
+  const sending =
+    (activeConversationId === null && creatingInitialConv) ||
+    (activeConversationId !== null && pendingConvIds.includes(activeConversationId));
+
+  useEffect(() => {
+    if (!visible || messages.length === 0) return;
+    const timer = setTimeout(() => {
+      scrollViewRef.current?.scrollToEnd({ animated: true });
+    }, 40);
+    return () => clearTimeout(timer);
+  }, [visible, messages.length, sending]);
+
+  const selectConversation = useCallback(
+    async (id: string) => {
+      viewEpochRef.current += 1;
+      setActiveConvId(id);
+      setError(null);
+      if (!isWide) setHistoryOpen(false);
+      const loaded = await getConversationMessages(id);
+      if (isMountedRef.current && activeConversationIdRef.current === id) {
+        setMessages(loaded);
+      }
+    },
+    [isWide, setActiveConvId],
+  );
 
   const handleNewConversation = async () => {
     const myEpoch = ++viewEpochRef.current;
     setError(null);
-    setHistoryOpen(false);
+    if (!isWide) setHistoryOpen(false);
     const conv = await createConversation('New chat');
     if (!isMountedRef.current) return;
     setConversations((prev) => [conv, ...prev]);
@@ -170,29 +217,33 @@ export function AssistantSurface({
       setActiveConvId(conv.id);
       setMessages([]);
     }
+    composerInputRef.current?.focus();
   };
 
-  const handleDeleteConversation = async (id: string) => {
-    const myEpoch = ++viewEpochRef.current;
-    abortControllersRef.current.get(id)?.abort();
-    await deleteConversation(id);
-    const next = await listConversations();
-    if (!isMountedRef.current) return;
-    setConversations(next);
-    if (activeConversationIdRef.current === id && viewEpochRef.current === myEpoch) {
-      const nextId = next[0]?.id ?? null;
-      setActiveConvId(nextId);
-      setError(null);
-      if (nextId) {
-        const loaded = await getConversationMessages(nextId);
-        if (isMountedRef.current && activeConversationIdRef.current === nextId) {
-          setMessages(loaded);
+  const handleDeleteConversation = useCallback(
+    async (id: string) => {
+      const myEpoch = ++viewEpochRef.current;
+      abortControllersRef.current.get(id)?.abort();
+      await deleteConversation(id);
+      const next = await listConversations();
+      if (!isMountedRef.current) return;
+      setConversations(next);
+      if (activeConversationIdRef.current === id && viewEpochRef.current === myEpoch) {
+        const nextId = next[0]?.id ?? null;
+        setActiveConvId(nextId);
+        setError(null);
+        if (nextId) {
+          const loaded = await getConversationMessages(nextId);
+          if (isMountedRef.current && activeConversationIdRef.current === nextId) {
+            setMessages(loaded);
+          }
+        } else {
+          setMessages([]);
         }
-      } else {
-        setMessages([]);
       }
-    }
-  };
+    },
+    [setActiveConvId],
+  );
 
   const handleClearAll = async () => {
     viewEpochRef.current += 1;
@@ -312,6 +363,16 @@ export function AssistantSurface({
     }
   };
 
+  /**
+   * Starter suggestions ONLY prefill the composer and focus it.
+   * Never auto-submit or trigger a network request.
+   */
+  const handleSelectStarter = (prompt: string) => {
+    setError(null);
+    setDraft(prompt);
+    composerInputRef.current?.focus();
+  };
+
   const handleCancelRequest = () => {
     const currentId = activeConversationIdRef.current;
     if (currentId) {
@@ -322,13 +383,46 @@ export function AssistantSurface({
   };
 
   const handleNavigate = (section: AppSection) => {
+    setHistoryOpen(false);
     setActiveSection(section);
-    handleRequestClose();
   };
 
-  const sending =
-    (activeConversationId === null && creatingInitialConv) ||
-    (activeConversationId !== null && pendingConvIds.includes(activeConversationId));
+  const handleOpenProviderSettings = () => {
+    setHistoryOpen(false);
+    onOpenSettings();
+  };
+
+  const handleCopyMessage = useCallback(async (messageId: string, content: string) => {
+    try {
+      if (
+        Platform.OS === 'web' &&
+        typeof navigator !== 'undefined' &&
+        navigator.clipboard &&
+        typeof navigator.clipboard.writeText === 'function'
+      ) {
+        await navigator.clipboard.writeText(content);
+      }
+      if (!isMountedRef.current) return;
+      setCopiedMessageId(messageId);
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+      copiedTimerRef.current = setTimeout(() => {
+        if (isMountedRef.current) setCopiedMessageId(null);
+      }, 1500);
+    } catch {
+      // Ignore clipboard permission failures gracefully
+    }
+  }, []);
+
+  const handleComposerKeyPress = (e: NativeSyntheticEvent<TextInputKeyPressEventData>) => {
+    if (Platform.OS !== 'web') return;
+    const nativeEvt = e.nativeEvent as TextInputKeyPressEventData & { shiftKey?: boolean };
+    if (nativeEvt.key === 'Enter' && !nativeEvt.shiftKey) {
+      e.preventDefault();
+      if (draft.trim() && !sending) {
+        void sendText(draft);
+      }
+    }
+  };
 
   const makeCallbacks = (messageId: string, conversationId: string) => ({
     onSendQuickReply: (text: string) => {
@@ -529,108 +623,349 @@ export function AssistantSurface({
     onNavigateSection: handleNavigate,
   });
 
-  const renderConversationRows = (closeDrawerOnSelect: boolean) =>
-    conversations.map((conv) => (
-      <View key={conv.id} className="mb-1 flex-row items-center gap-1">
-        <Pressable
-          onPress={() => {
-            void selectConversation(conv.id);
-            if (closeDrawerOnSelect) setHistoryOpen(false);
-          }}
-          accessibilityRole="button"
-          accessibilityState={{ selected: conv.id === activeConversationId }}
-          className="min-w-0 flex-1 justify-center rounded-xl px-3 py-2"
-          style={{
-            minHeight: 44,
-            minWidth: 44,
-            backgroundColor:
-              conv.id === activeConversationId ? tokens.chipBackground : 'transparent',
-          }}
-        >
-          <Text variant="caption" numberOfLines={1} style={{ color: tokens.text }}>
-            {conv.title}
-          </Text>
-        </Pressable>
-        <Pressable
-          onPress={() => void handleDeleteConversation(conv.id)}
-          accessibilityRole="button"
-          accessibilityLabel={`Delete conversation ${conv.title}`}
-          className="items-center justify-center rounded-xl"
-          style={{ minWidth: 44, minHeight: 44 }}
-        >
-          <MaterialIcons name="delete-outline" size={20} color={tokens.textMuted} />
-        </Pressable>
-      </View>
-    ));
+  if (!visible) return null;
 
-  const surfaceBody = (
-    <View
-      className={isWide ? 'flex-1 flex-row gap-4' : 'flex-1 gap-3'}
-      style={inline ? { minHeight: 0 } : { minHeight: 420 }}
-    >
-      {isWide ? (
+  const activeConversation = conversations.find((c) => c.id === activeConversationId) ?? null;
+  const headerTitle =
+    activeConversation && messages.length > 0 ? activeConversation.title : 'Assistant';
+
+  const findPrecedingUserPrompt = (index: number): string | null => {
+    for (let i = index - 1; i >= 0; i -= 1) {
+      if (messages[i]?.role === 'user' && messages[i].content.trim()) {
+        return messages[i].content;
+      }
+    }
+    return null;
+  };
+
+  const renderConversationRows = () =>
+    conversations.map((conv) => {
+      const isSelected = conv.id === activeConversationId;
+      return (
         <View
-          className="w-56 rounded-2xl border p-2.5"
-          style={{ borderColor: tokens.border, backgroundColor: tokens.surfaceElevated }}
+          key={conv.id}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 4,
+            marginBottom: 4,
+          }}
         >
+          <Pressable
+            onPress={() => void selectConversation(conv.id)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: isSelected }}
+            style={({ pressed }) => ({
+              flex: 1,
+              minWidth: 0,
+              minHeight: 40,
+              justifyContent: 'center',
+              borderRadius: 10,
+              paddingHorizontal: 10,
+              paddingVertical: 8,
+              backgroundColor: isSelected
+                ? tokens.surfaceElevated
+                : pressed
+                  ? tokens.surfaceHover
+                  : 'transparent',
+            })}
+          >
+            <Text
+              variant="caption"
+              numberOfLines={1}
+              style={{
+                color: isSelected ? tokens.text : tokens.textMuted,
+                fontWeight: isSelected ? '700' : '500',
+              }}
+            >
+              {conv.title}
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => void handleDeleteConversation(conv.id)}
+            accessibilityRole="button"
+            accessibilityLabel={`Delete conversation ${conv.title}`}
+            style={({ pressed }) => ({
+              width: 36,
+              height: 36,
+              borderRadius: 9,
+              alignItems: 'center',
+              justifyContent: 'center',
+              opacity: pressed ? 0.7 : 1,
+            })}
+          >
+            <MaterialIcons name="delete-outline" size={18} color={tokens.textMuted} />
+          </Pressable>
+        </View>
+      );
+    });
+
+  return (
+    <View
+      style={{
+        flex: 1,
+        flexDirection: isWide ? 'row' : 'column',
+        backgroundColor: tokens.background,
+      }}
+    >
+      {/* Wide-screen collapsible History sidebar */}
+      {isWide && historyOpen ? (
+        <View
+          accessibilityLabel="Conversation history"
+          style={{
+            width: 260,
+            borderRightWidth: 1,
+            borderRightColor: tokens.border,
+            backgroundColor: tokens.surface,
+            padding: 12,
+            gap: 10,
+          }}
+        >
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              paddingHorizontal: 4,
+            }}
+          >
+            <Text variant="label" style={{ color: tokens.text, fontWeight: '800' }}>
+              History
+            </Text>
+            <Pressable
+              onPress={() => setHistoryOpen(false)}
+              accessibilityRole="button"
+              accessibilityLabel="Close history"
+              style={{
+                width: 32,
+                height: 32,
+                borderRadius: 8,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <MaterialIcons name="chevron-left" size={20} color={tokens.textMuted} />
+            </Pressable>
+          </View>
+
           <Button
             label="New chat"
-            color={ASSISTANT_ACCENT}
+            icon="add"
+            size="sm"
+            fullWidth
+            color={MODULE_TILES.assistant.onTileFill}
             onPress={() => void handleNewConversation()}
           />
-          <ScrollView className="mt-2" style={{ maxHeight: 340 }}>
-            {renderConversationRows(false)}
+
+          <ScrollView style={{ flex: 1 }}>
+            {conversations.length === 0 ? (
+              <Text variant="caption" tone="muted" style={{ paddingHorizontal: 6, paddingTop: 8 }}>
+                No saved conversations yet.
+              </Text>
+            ) : (
+              renderConversationRows()
+            )}
           </ScrollView>
+
           {conversations.length > 0 ? (
-            <Button label="Clear all" variant="ghost" onPress={() => void handleClearAll()} />
+            <View style={{ borderTopWidth: 1, borderTopColor: tokens.border, paddingTop: 8 }}>
+              <Button
+                label="Clear all"
+                variant="ghost"
+                size="sm"
+                fullWidth
+                onPress={() => void handleClearAll()}
+              />
+            </View>
           ) : null}
         </View>
       ) : null}
 
-      <View className="flex-1" style={{ minWidth: 0 }}>
-        <View className="flex-row flex-wrap items-center justify-between gap-2 pb-2">
-          <Text variant="caption" tone="muted" className="min-w-0 shrink">
-            {profile
-              ? `${profile.name} · ${profile.modelId}`
-              : 'No AI provider configured (off by default)'}
-          </Text>
-          <View className="flex-row flex-wrap items-center gap-2">
-            {!isWide ? (
-              <>
-                <Button
-                  label="History"
-                  variant={historyOpen ? 'secondary' : 'ghost'}
-                  size="sm"
-                  onPress={() => setHistoryOpen((prev) => !prev)}
+      {/* Main full-page conversation column */}
+      <View style={{ flex: 1, minWidth: 0, backgroundColor: tokens.background }}>
+        {/* Simple ChatGPT-style top header */}
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 10,
+            paddingHorizontal: isCompact ? 12 : 20,
+            paddingVertical: 10,
+            borderBottomWidth: 1,
+            borderBottomColor: tokens.border,
+            backgroundColor: tokens.background,
+          }}
+        >
+          <View
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}
+          >
+            <Pressable
+              onPress={() => setHistoryOpen((prev) => !prev)}
+              accessibilityRole="button"
+              accessibilityLabel="History"
+              accessibilityState={{ expanded: historyOpen }}
+              style={({ pressed }) => ({
+                minWidth: 40,
+                height: 40,
+                paddingHorizontal: isCompact ? 0 : 10,
+                borderRadius: 10,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+                backgroundColor: historyOpen ? tokens.surfaceElevated : 'transparent',
+                borderWidth: 1,
+                borderColor: historyOpen ? tokens.border : 'transparent',
+                opacity: pressed ? 0.8 : 1,
+              })}
+            >
+              <MaterialIcons
+                name="history"
+                size={19}
+                color={historyOpen ? tokens.text : tokens.textMuted}
+              />
+              {!isCompact ? (
+                <Text
+                  variant="caption"
+                  style={{
+                    color: historyOpen ? tokens.text : tokens.textMuted,
+                    fontWeight: '700',
+                  }}
+                >
+                  History
+                </Text>
+              ) : null}
+            </Pressable>
+
+            <View
+              style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 }}
+            >
+              <Text
+                variant="label"
+                numberOfLines={1}
+                style={{ color: tokens.text, fontWeight: '800', flexShrink: 1 }}
+              >
+                {headerTitle}
+              </Text>
+              <Pressable
+                onPress={handleOpenProviderSettings}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  profile
+                    ? `Active AI provider: ${profile.name}, model ${profile.modelId}`
+                    : 'No AI provider configured, off by default'
+                }
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 6,
+                  paddingHorizontal: 10,
+                  paddingVertical: 4,
+                  borderRadius: 999,
+                  backgroundColor: tokens.surface,
+                  borderWidth: 1,
+                  borderColor: tokens.border,
+                  maxWidth: isCompact ? 140 : 260,
+                }}
+              >
+                <View
+                  style={{
+                    width: 7,
+                    height: 7,
+                    borderRadius: 4,
+                    backgroundColor: profile ? MODULE_TILES.assistant.tile : tokens.textSubtle,
+                  }}
                 />
-                <Button
-                  label="New chat"
-                  variant="ghost"
-                  size="sm"
-                  onPress={() => void handleNewConversation()}
-                />
-              </>
-            ) : null}
-            <Button
-              label="Provider settings"
-              variant="ghost"
-              size={isWide ? 'md' : 'sm'}
-              onPress={() => {
-                handleRequestClose();
-                onOpenSettings();
-              }}
-            />
+                <Text
+                  variant="caption"
+                  numberOfLines={1}
+                  style={{ color: tokens.textMuted, fontSize: 11, fontWeight: '600' }}
+                >
+                  {profile ? `${profile.name} · ${profile.modelId}` : 'Off by default'}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Pressable
+              onPress={() => void handleNewConversation()}
+              accessibilityRole="button"
+              accessibilityLabel="New chat"
+              style={({ pressed }) => ({
+                minWidth: 40,
+                height: 40,
+                paddingHorizontal: isCompact ? 0 : 12,
+                borderRadius: 10,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+                backgroundColor: tokens.surface,
+                borderWidth: 1,
+                borderColor: tokens.border,
+                opacity: pressed ? 0.8 : 1,
+              })}
+            >
+              <MaterialIcons name="add" size={18} color={tokens.text} />
+              {!isCompact ? (
+                <Text variant="caption" style={{ color: tokens.text, fontWeight: '700' }}>
+                  New chat
+                </Text>
+              ) : null}
+            </Pressable>
+
+            <Pressable
+              onPress={handleOpenProviderSettings}
+              accessibilityRole="button"
+              accessibilityLabel="Provider settings"
+              style={({ pressed }) => ({
+                minWidth: 40,
+                height: 40,
+                paddingHorizontal: width >= 680 ? 12 : 0,
+                borderRadius: 10,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+                backgroundColor: tokens.surface,
+                borderWidth: 1,
+                borderColor: tokens.border,
+                opacity: pressed ? 0.8 : 1,
+              })}
+            >
+              <MaterialIcons name="tune" size={18} color={tokens.textMuted} />
+              {width >= 680 ? (
+                <Text variant="caption" style={{ color: tokens.text, fontWeight: '700' }}>
+                  Provider settings
+                </Text>
+              ) : null}
+            </Pressable>
           </View>
         </View>
 
+        {/* Narrow/tablet collapsible History drawer */}
         {!isWide && historyOpen ? (
           <View
             accessibilityLabel="Conversation history"
-            className="mb-2 rounded-2xl border p-2.5"
-            style={{ borderColor: tokens.border, backgroundColor: tokens.surfaceElevated }}
+            style={{
+              borderBottomWidth: 1,
+              borderBottomColor: tokens.border,
+              backgroundColor: tokens.surface,
+              paddingHorizontal: 14,
+              paddingVertical: 10,
+            }}
           >
-            <View className="mb-1.5 flex-row flex-wrap items-center justify-between gap-2">
-              <Text variant="caption" className="font-bold" style={{ color: tokens.text }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                marginBottom: 6,
+              }}
+            >
+              <Text variant="caption" style={{ color: tokens.text, fontWeight: '800' }}>
                 Saved conversations ({conversations.length})
               </Text>
               {conversations.length > 0 ? (
@@ -643,139 +978,400 @@ export function AssistantSurface({
               ) : null}
             </View>
             {conversations.length === 0 ? (
-              <Text variant="caption" tone="muted" className="py-2">
+              <Text variant="caption" tone="muted" style={{ paddingVertical: 6 }}>
                 No saved conversations yet.
               </Text>
             ) : (
-              <ScrollView style={{ maxHeight: 168 }}>{renderConversationRows(true)}</ScrollView>
+              <ScrollView style={{ maxHeight: 190 }}>{renderConversationRows()}</ScrollView>
             )}
           </View>
         ) : null}
 
-        <ValidationError message={error} />
-
+        {/* Conversation feed or centered empty state */}
         <ScrollView
-          className="rounded-2xl border p-3"
-          style={{
-            minHeight: !isWide && historyOpen ? 180 : 260,
-            maxHeight: !isWide && historyOpen ? 240 : 380,
-            borderColor: tokens.border,
-            backgroundColor: tokens.surfaceElevated,
+          ref={scrollViewRef}
+          style={{ flex: 1 }}
+          contentContainerStyle={{
+            flexGrow: 1,
+            width: '100%',
+            maxWidth: CHAT_MAX_WIDTH,
+            alignSelf: 'center',
+            paddingHorizontal: isCompact ? 14 : 24,
+            paddingTop: messages.length === 0 ? 28 : 20,
+            paddingBottom: 24,
+            justifyContent: messages.length === 0 ? 'center' : 'flex-start',
           }}
+          keyboardShouldPersistTaps="handled"
         >
           {messages.length === 0 ? (
-            <View className="items-center justify-center py-8">
-              <Text variant="bodyMd" className="font-semibold" style={{ color: tokens.text }}>
+            <View style={{ alignItems: 'center', paddingVertical: 20 }}>
+              {/* Compact geometric sparkle mark */}
+              <View
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                style={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: 16,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: MODULE_TILES.assistant.tile,
+                  marginBottom: 16,
+                }}
+              >
+                <MaterialIcons name="auto-awesome" size={24} color={MODULE_TILES.assistant.ink} />
+              </View>
+
+              <Text
+                variant="titleLg"
+                style={{
+                  color: tokens.text,
+                  textAlign: 'center',
+                  fontWeight: '800',
+                }}
+              >
                 How can I help today?
               </Text>
-              <Text variant="caption" tone="muted" className="mt-1 text-center">
-                Ask for a summary, log a meal estimate, add tasks, update habits, or build a workout
-                routine.
-              </Text>
-              <View className="mt-3 flex-row flex-wrap justify-center gap-2">
-                {['How is my day going?', 'Summarize my nutrition today', 'Add task: Buy milk'].map(
-                  (prompt) => (
-                    <Pressable
-                      key={prompt}
-                      onPress={() => void sendText(prompt)}
-                      accessibilityRole="button"
-                      className="justify-center rounded-full border px-3.5 py-2"
-                      style={{
-                        minHeight: 44,
-                        minWidth: 44,
-                        borderColor: tokens.border,
-                        backgroundColor: tokens.surface,
-                      }}
+
+              {!profile ? (
+                <Text
+                  variant="caption"
+                  tone="muted"
+                  style={{ marginTop: 8, textAlign: 'center', maxWidth: 420 }}
+                >
+                  No AI provider configured (off by default). Add a provider in Settings whenever
+                  you want to chat.
+                </Text>
+              ) : null}
+
+              {/* 6 starter suggestion chips — prefill composer ONLY, never auto-send */}
+              <View
+                style={{
+                  marginTop: 24,
+                  flexDirection: 'row',
+                  flexWrap: 'wrap',
+                  justifyContent: 'center',
+                  gap: 10,
+                  maxWidth: 620,
+                }}
+              >
+                {STARTER_SUGGESTIONS.map((prompt) => (
+                  <Pressable
+                    key={prompt}
+                    onPress={() => handleSelectStarter(prompt)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Prefill prompt: ${prompt}`}
+                    style={({ pressed }) => ({
+                      minHeight: 44,
+                      justifyContent: 'center',
+                      borderRadius: 999,
+                      borderWidth: 1,
+                      borderColor: tokens.border,
+                      backgroundColor: pressed ? tokens.surfaceElevated : tokens.surface,
+                      paddingHorizontal: 16,
+                      paddingVertical: 10,
+                    })}
+                  >
+                    <Text
+                      variant="caption"
+                      style={{ color: tokens.text, fontWeight: '600', fontSize: 13 }}
                     >
-                      <Text variant="caption" style={{ color: tokens.text }}>
-                        {prompt}
-                      </Text>
-                    </Pressable>
-                  ),
-                )}
+                      {prompt}
+                    </Text>
+                  </Pressable>
+                ))}
               </View>
             </View>
           ) : (
-            messages.map((msg) => {
-              const cards = parseValidatedCardsJson(msg.cards_json);
-              const isUser = msg.role === 'user';
-              return (
-                <View key={msg.id} className="mb-3">
+            <View style={{ gap: 18 }}>
+              {messages.map((msg, idx) => {
+                const cards = parseValidatedCardsJson(msg.cards_json);
+                const isUser = msg.role === 'user';
+                const isLastAssistant = !isUser && idx === messages.length - 1;
+                const precedingPrompt = isLastAssistant ? findPrecedingUserPrompt(idx) : null;
+                const isCopied = copiedMessageId === msg.id;
+
+                if (isUser) {
+                  return (
+                    <View key={msg.id} style={{ alignItems: 'flex-end' }}>
+                      <View
+                        style={{
+                          maxWidth: '82%',
+                          borderRadius: 18,
+                          borderBottomRightRadius: 6,
+                          paddingHorizontal: 15,
+                          paddingVertical: 10,
+                          backgroundColor: MODULE_TILES.assistant.tile,
+                        }}
+                      >
+                        <Text
+                          variant="bodyMd"
+                          style={{ color: MODULE_TILES.assistant.ink, lineHeight: 22 }}
+                        >
+                          {msg.content}
+                        </Text>
+                      </View>
+                    </View>
+                  );
+                }
+
+                return (
                   <View
-                    className="rounded-2xl px-3 py-2"
+                    key={msg.id}
                     style={{
-                      alignSelf: isUser ? 'flex-end' : 'flex-start',
-                      maxWidth: '92%',
-                      backgroundColor: isUser ? ASSISTANT_ACCENT : tokens.surface,
-                      borderWidth: isUser ? 0 : 1,
-                      borderColor: tokens.border,
+                      flexDirection: 'row',
+                      alignItems: 'flex-start',
+                      gap: 10,
                     }}
                   >
-                    <Text variant="bodyMd" style={{ color: isUser ? '#ffffff' : tokens.text }}>
-                      {msg.content}
-                    </Text>
+                    {!isCompact ? (
+                      <View
+                        accessibilityElementsHidden
+                        importantForAccessibility="no-hide-descendants"
+                        style={{
+                          width: 28,
+                          height: 28,
+                          borderRadius: 9,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          backgroundColor: MODULE_TILES.assistant.tile,
+                          marginTop: 2,
+                        }}
+                      >
+                        <MaterialIcons
+                          name="auto-awesome"
+                          size={15}
+                          color={MODULE_TILES.assistant.ink}
+                        />
+                      </View>
+                    ) : null}
+
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <View
+                        style={{
+                          borderRadius: 16,
+                          paddingHorizontal: 14,
+                          paddingVertical: 11,
+                          backgroundColor: tokens.surface,
+                          borderWidth: 1,
+                          borderColor: tokens.border,
+                        }}
+                      >
+                        <Text variant="bodyMd" style={{ color: tokens.text, lineHeight: 22 }}>
+                          {msg.content}
+                        </Text>
+                      </View>
+
+                      {cards.length > 0 ? (
+                        <AssistantCardList
+                          cards={cards}
+                          callbacks={makeCallbacks(msg.id, msg.conversation_id)}
+                        />
+                      ) : null}
+
+                      {/* Subtle message actions: Copy & Regenerate */}
+                      <View
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 6,
+                          marginTop: 6,
+                          paddingLeft: 2,
+                        }}
+                      >
+                        <Pressable
+                          onPress={() => void handleCopyMessage(msg.id, msg.content)}
+                          accessibilityRole="button"
+                          accessibilityLabel={isCopied ? 'Copied message' : 'Copy message'}
+                          hitSlop={6}
+                          style={({ pressed }) => ({
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 4,
+                            paddingHorizontal: 8,
+                            paddingVertical: 4,
+                            borderRadius: 8,
+                            backgroundColor: pressed ? tokens.surfaceElevated : 'transparent',
+                          })}
+                        >
+                          <MaterialIcons
+                            name={isCopied ? 'check' : 'content-copy'}
+                            size={14}
+                            color={tokens.textMuted}
+                          />
+                          <Text variant="caption" style={{ color: tokens.textMuted, fontSize: 12 }}>
+                            {isCopied ? 'Copied' : 'Copy'}
+                          </Text>
+                        </Pressable>
+
+                        {isLastAssistant && precedingPrompt && !sending ? (
+                          <Pressable
+                            onPress={() => void sendText(precedingPrompt)}
+                            accessibilityRole="button"
+                            accessibilityLabel="Regenerate response"
+                            hitSlop={6}
+                            style={({ pressed }) => ({
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              gap: 4,
+                              paddingHorizontal: 8,
+                              paddingVertical: 4,
+                              borderRadius: 8,
+                              backgroundColor: pressed ? tokens.surfaceElevated : 'transparent',
+                            })}
+                          >
+                            <MaterialIcons name="refresh" size={14} color={tokens.textMuted} />
+                            <Text
+                              variant="caption"
+                              style={{ color: tokens.textMuted, fontSize: 12 }}
+                            >
+                              Regenerate
+                            </Text>
+                          </Pressable>
+                        ) : null}
+                      </View>
+                    </View>
                   </View>
-                  {!isUser && cards.length > 0 ? (
-                    <AssistantCardList
-                      cards={cards}
-                      callbacks={makeCallbacks(msg.id, msg.conversation_id)}
-                    />
-                  ) : null}
+                );
+              })}
+
+              {sending ? (
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 10,
+                    paddingVertical: 4,
+                  }}
+                >
+                  <ActivityIndicator size="small" color={tokens.textMuted} />
+                  <Text variant="caption" tone="muted">
+                    Thinking...
+                  </Text>
                 </View>
-              );
-            })
+              ) : null}
+            </View>
           )}
         </ScrollView>
 
-        <View className="mt-3 flex-row items-center gap-2">
-          <TextInput
-            value={draft}
-            onChangeText={setDraft}
-            accessibilityLabel="Message assistant"
-            placeholder="Ask or command..."
-            placeholderTextColor={tokens.textSubtle}
-            onSubmitEditing={() => void sendText(draft)}
-            editable={!sending}
-            className="flex-1 rounded-xl border px-3 py-2.5 text-sm"
+        {/* Bottom multiline composer */}
+        <View
+          style={{
+            width: '100%',
+            maxWidth: CHAT_MAX_WIDTH,
+            alignSelf: 'center',
+            paddingHorizontal: isCompact ? 14 : 24,
+            paddingTop: 6,
+            paddingBottom: isCompact ? 10 : 18,
+          }}
+        >
+          <ValidationError message={error} />
+
+          <View
             style={{
-              minHeight: 44,
-              minWidth: 0,
+              flexDirection: 'row',
+              alignItems: 'flex-end',
+              gap: 8,
+              borderRadius: 20,
+              borderWidth: 1,
               borderColor: tokens.border,
-              color: tokens.text,
               backgroundColor: tokens.surface,
+              paddingLeft: 14,
+              paddingRight: 8,
+              paddingVertical: 8,
             }}
-          />
-          {sending ? (
-            <Button label="Cancel" variant="ghost" onPress={handleCancelRequest} />
-          ) : (
-            <Button
-              label="Send"
-              color={ASSISTANT_ACCENT}
-              disabled={!draft.trim()}
-              onPress={() => void sendText(draft)}
+          >
+            <TextInput
+              ref={composerInputRef}
+              multiline
+              value={draft}
+              onChangeText={setDraft}
+              onKeyPress={handleComposerKeyPress}
+              accessibilityLabel="Message assistant"
+              placeholder={
+                profile
+                  ? 'Message Assistant...'
+                  : 'Message Assistant (configure provider in Settings)...'
+              }
+              placeholderTextColor={tokens.textSubtle}
+              editable={!sending}
+              style={{
+                flex: 1,
+                minWidth: 0,
+                minHeight: 38,
+                maxHeight: 140,
+                color: tokens.text,
+                fontSize: 15,
+                lineHeight: 22,
+                paddingVertical: 6,
+              }}
             />
-          )}
+
+            {sending ? (
+              <Pressable
+                onPress={handleCancelRequest}
+                accessibilityRole="button"
+                accessibilityLabel="Stop response"
+                style={({ pressed }) => ({
+                  height: 40,
+                  paddingHorizontal: 12,
+                  borderRadius: 12,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 5,
+                  backgroundColor: tokens.dangerSolid,
+                  opacity: pressed ? 0.85 : 1,
+                })}
+              >
+                <MaterialIcons name="stop" size={18} color={tokens.onSolid} />
+                <Text variant="caption" style={{ color: tokens.onSolid, fontWeight: '800' }}>
+                  Stop
+                </Text>
+              </Pressable>
+            ) : (
+              <Pressable
+                onPress={() => void sendText(draft)}
+                disabled={!draft.trim()}
+                accessibilityRole="button"
+                accessibilityLabel="Send"
+                accessibilityState={{ disabled: !draft.trim() }}
+                style={({ pressed }) => ({
+                  height: 40,
+                  minWidth: 40,
+                  paddingHorizontal: 12,
+                  borderRadius: 12,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 5,
+                  backgroundColor: draft.trim()
+                    ? MODULE_TILES.assistant.tile
+                    : tokens.surfaceSunken,
+                  opacity: pressed && draft.trim() ? 0.85 : 1,
+                })}
+              >
+                <MaterialIcons
+                  name="arrow-upward"
+                  size={18}
+                  color={draft.trim() ? MODULE_TILES.assistant.ink : tokens.textSubtle}
+                />
+                {!isCompact ? (
+                  <Text
+                    variant="caption"
+                    style={{
+                      color: draft.trim() ? MODULE_TILES.assistant.ink : tokens.textSubtle,
+                      fontWeight: '800',
+                    }}
+                  >
+                    Send
+                  </Text>
+                ) : null}
+              </Pressable>
+            )}
+          </View>
         </View>
       </View>
     </View>
-  );
-
-  if (inline) {
-    if (!visible) return null;
-    return (
-      <View
-        className="flex-1 p-4"
-        style={{ backgroundColor: tokens.background }}
-        accessibilityLabel="Assistant"
-      >
-        {surfaceBody}
-      </View>
-    );
-  }
-
-  return (
-    <Modal visible={visible} onClose={handleRequestClose} title="Assistant" maxWidth={820}>
-      {surfaceBody}
-    </Modal>
   );
 }
