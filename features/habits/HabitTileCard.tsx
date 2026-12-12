@@ -129,6 +129,7 @@ function HabitTileCardInner({
   );
   const actionFocus = useKeyboardFocusRing(palette.ink);
   const decrementFocus = useKeyboardFocusRing(palette.ink);
+  const moreFocus = useKeyboardFocusRing(inactive ? tokens.accent : palette.ink);
   const detailFocus = useKeyboardFocusRing(inactive ? tokens.accent : palette.ink);
 
   const cardBg = inactive ? tokens.surfaceElevated : palette.tile;
@@ -189,12 +190,12 @@ function HabitTileCardInner({
           <Pressable
             onPress={onOpen}
             accessibilityRole="button"
-            accessibilityLabel={row.detailsLabel}
-            onFocus={detailFocus.onFocus}
-            onBlur={detailFocus.onBlur}
+            accessibilityLabel={`More options for ${row.name}`}
+            onFocus={moreFocus.onFocus}
+            onBlur={moreFocus.onBlur}
             hitSlop={6}
             className="h-8 w-8 items-center justify-center rounded-full"
-            style={detailFocus.focusRingStyle}
+            style={moreFocus.focusRingStyle}
           >
             <MaterialIcons name="more-horiz" size={20} color={inkColor} />
           </Pressable>
@@ -204,7 +205,10 @@ function HabitTileCardInner({
       {/* Title & quantitative progress */}
       <Pressable
         onPress={onOpen}
-        className="gap-[3px]"
+        onFocus={detailFocus.onFocus}
+        onBlur={detailFocus.onBlur}
+        className="gap-[3px] rounded-md"
+        style={detailFocus.focusRingStyle}
         accessibilityRole="button"
         accessibilityLabel={row.detailsLabel}
       >
@@ -257,11 +261,11 @@ function HabitTileCardInner({
             accessibilityState={{ disabled: disabled || row.count <= 0, busy }}
             onFocus={decrementFocus.onFocus}
             onBlur={decrementFocus.onBlur}
-            className="h-[38px] w-[38px] items-center justify-center rounded-[11px]"
-            style={({ pressed }) => [
+            className="h-[38px] w-[38px] items-center justify-center rounded-[11px] active:opacity-80"
+            style={[
               {
                 backgroundColor: pendingButtonBg,
-                opacity: disabled || row.count <= 0 ? 0.38 : pressed ? 0.8 : 1,
+                opacity: disabled || row.count <= 0 ? 0.38 : 1,
               },
               decrementFocus.focusRingStyle,
             ]}
@@ -278,11 +282,11 @@ function HabitTileCardInner({
             accessibilityState={{ disabled, busy }}
             onFocus={actionFocus.onFocus}
             onBlur={actionFocus.onBlur}
-            className="h-[38px] flex-1 flex-row items-center justify-center gap-[5px] rounded-[11px] px-2.5"
-            style={({ pressed }) => [
+            className="h-[38px] flex-1 flex-row items-center justify-center gap-[5px] rounded-[11px] px-2.5 active:opacity-90"
+            style={[
               {
                 backgroundColor: complete ? completeButtonBg : pendingButtonBg,
-                opacity: disabled ? 0.5 : pressed ? 0.86 : 1,
+                opacity: disabled ? 0.5 : 1,
               },
               actionFocus.focusRingStyle,
             ]}
@@ -317,11 +321,11 @@ function HabitTileCardInner({
           accessibilityState={{ disabled, busy, checked: complete }}
           onFocus={actionFocus.onFocus}
           onBlur={actionFocus.onBlur}
-          className="h-[38px] w-full flex-row items-center justify-center gap-[5px] rounded-[11px] px-2.5"
-          style={({ pressed }) => [
+          className="h-[38px] w-full flex-row items-center justify-center gap-[5px] rounded-[11px] px-2.5 active:opacity-90"
+          style={[
             {
               backgroundColor: complete ? completeButtonBg : pendingButtonBg,
-              opacity: disabled ? 0.5 : pressed ? 0.86 : 1,
+              opacity: disabled ? 0.5 : 1,
             },
             actionFocus.focusRingStyle,
           ]}

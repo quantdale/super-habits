@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import { FlashList } from '@shopify/flash-list';
 import { MaterialIcons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { LinkedActionsEditorSection } from '@/core/linked-actions/LinkedActionsEditorSection';
@@ -154,6 +162,14 @@ const DEFAULT_HABIT_REMINDER_TIME = '18:00';
 const EMPTY_COUNTS: Readonly<Record<string, number>> = {};
 
 type HabitsViewMode = 'today' | 'history';
+
+const TWO_COLUMN_BREAKPOINT = 960;
+
+type HabitTileRowItem = {
+  key: string;
+  rowIndex: number;
+  items: HabitCheckInRowModel[];
+};
 
 function resolveTileColumnCount(viewportWidth: number): number {
   if (viewportWidth >= 1120) return 3;
@@ -832,11 +848,21 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
     [activeHabits, ruleHistoryById, countsByHabitDate, todayKey, dayGeneration],
   );
 
+  const isWide = viewportWidth >= TWO_COLUMN_BREAKPOINT;
   const tileColumns = resolveTileColumnCount(viewportWidth);
   const tileRows = useMemo<HabitCheckInRowModel[][]>(
     () => chunkIntoRows(checkInRows, tileColumns),
     [checkInRows, tileColumns],
   );
+  const showTodayGrid = !loadError && habitsLoaded && habits.length > 0 && viewMode === 'today';
+  const tileRowItems = useMemo<HabitTileRowItem[]>(() => {
+    if (!showTodayGrid) return [];
+    return tileRows.map((items, rowIndex) => ({
+      key: items.map((row) => row.habitId).join('|'),
+      rowIndex,
+      items,
+    }));
+  }, [showTodayGrid, tileRows]);
   const showHistoryData = trendsOpen || viewMode === 'history';
   // Reflection is computed only when opened or viewing History; no yearly heatmap on a normal check-in.
   const trendsGrid = useMemo(() => {
@@ -879,8 +905,70 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
       ? `${selectedSummary.completedCount} / ${selectedSummary.scheduledCount}`
       : '0 / 0';
 
-  const primaryColumn = (
-    <View style={styles.primaryColumn}>
+  const renderTileRow = useCallback(
+    ({ item }: { item: HabitTileRowItem }) => (
+      <View style={styles.tileRowWrapper}>
+        <View style={styles.tileRow}>
+          {item.items.map((row, colIndex) => {
+            const habit = habitsById.get(row.habitId);
+            if (!habit) return null;
+            const flatIndex = item.rowIndex * tileColumns + colIndex;
+            return (
+              <View key={row.habitId} style={styles.tileCell}>
+                <HabitTileCard
+                  habit={habit}
+                  row={row}
+                  index={flatIndex}
+                  busy={busyHabitIds.has(habit.id)}
+                  onIncrement={() => {
+                    void handleIncrement(habit.id, selectedDateKey, !row.quantitative);
+                  }}
+                  onDecrement={() => {
+                    void handleDecrement(habit.id, selectedDateKey, !row.quantitative);
+                  }}
+                  onOpen={() => {
+                    setDetailHabit(habit);
+                    setLifecycleError(null);
+                  }}
+                />
+              </View>
+            );
+          })}
+          {item.items.length < tileColumns
+            ? Array.from({ length: tileColumns - item.items.length }, (_, spacerIdx) => (
+                <View key={`spacer-${spacerIdx}`} style={styles.tileCell} />
+              ))
+            : null}
+        </View>
+      </View>
+    ),
+    [busyHabitIds, habitsById, handleDecrement, handleIncrement, selectedDateKey, tileColumns],
+  );
+
+  const secondaryColumn = (
+    <HabitsAsideRail
+      activeHabits={activeHabits}
+      displayedHabits={displayedHabits}
+      stripDays={stripDays}
+      ruleHistoryById={ruleHistoryById}
+      countsByHabitDate={countsByHabitDate}
+      todayKey={todayKey}
+      selectedCompletedCount={selectedSummary.completedCount}
+      selectedScheduledCount={selectedSummary.scheduledCount}
+      overallStreak={overallStreak}
+      timeFilter={timeFilter}
+      onChangeTimeFilter={setTimeFilter}
+      onEditHabit={(habit) => void openEditModal(habit)}
+      onOpenDetail={(habit) => {
+        setDetailHabit(habit);
+        setLifecycleError(null);
+      }}
+      onOpenTrends={() => setTrendsOpen(true)}
+    />
+  );
+
+  const listHeader = (
+    <View style={styles.listHeader}>
       <HeroPanel
         backgroundColor={MODULE_TILES.habits.tile}
         inkColor={MODULE_TILES.habits.ink}
@@ -998,77 +1086,43 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
             onPress={() => setTrendsOpen(true)}
           />
         </View>
-      ) : (
-        <View style={styles.playgroundBlock}>
-          {tileRows.length === 0 ? (
-            <View
-              style={[
-                styles.emptyFilterCard,
-                {
-                  backgroundColor: tokens.surfaceElevated,
-                  borderColor: tokens.border,
-                },
-              ]}
-            >
-              <Text variant="bodyMd" tone="muted">
-                No habits in this view.
-              </Text>
-              {timeFilter !== 'all' || statusFilter !== 'active' ? (
-                <Button
-                  label="Show all active habits"
-                  variant="ghost"
-                  size="sm"
-                  onPress={() => {
-                    setTimeFilter('all');
-                    setStatusFilter('active');
-                  }}
-                />
-              ) : null}
-            </View>
-          ) : (
-            <View style={styles.tileGrid}>
-              {tileRows.map((rowItems, rowIndex) => (
-                <View key={`row-${rowIndex}`} style={styles.tileRow}>
-                  {rowItems.map((row, colIndex) => {
-                    const habit = habitsById.get(row.habitId);
-                    if (!habit) return null;
-                    const flatIndex = rowIndex * tileColumns + colIndex;
-                    return (
-                      <View key={row.habitId} style={styles.tileCell}>
-                        <HabitTileCard
-                          habit={habit}
-                          row={row}
-                          index={flatIndex}
-                          busy={busyHabitIds.has(habit.id)}
-                          onIncrement={() => {
-                            void handleIncrement(habit.id, selectedDateKey, !row.quantitative);
-                          }}
-                          onDecrement={() => {
-                            void handleDecrement(habit.id, selectedDateKey, !row.quantitative);
-                          }}
-                          onOpen={() => {
-                            setDetailHabit(habit);
-                            setLifecycleError(null);
-                          }}
-                        />
-                      </View>
-                    );
-                  })}
-                  {rowItems.length < tileColumns
-                    ? Array.from({ length: tileColumns - rowItems.length }, (_, spacerIdx) => (
-                        <View key={`spacer-${spacerIdx}`} style={styles.tileCell} />
-                      ))
-                    : null}
-                </View>
-              ))}
-            </View>
-          )}
+      ) : tileRows.length === 0 ? (
+        <View
+          style={[
+            styles.emptyFilterCard,
+            {
+              backgroundColor: tokens.surfaceElevated,
+              borderColor: tokens.border,
+            },
+          ]}
+        >
+          <Text variant="bodyMd" tone="muted">
+            No habits in this view.
+          </Text>
+          {timeFilter !== 'all' || statusFilter !== 'active' ? (
+            <Button
+              label="Show all active habits"
+              variant="ghost"
+              size="sm"
+              onPress={() => {
+                setTimeFilter('all');
+                setStatusFilter('active');
+              }}
+            />
+          ) : null}
+        </View>
+      ) : null}
+    </View>
+  );
 
-          {/* Full-width tactile Add Habit bar */}
+  const listFooter =
+    showTodayGrid || !isWide ? (
+      <View style={styles.listFooter}>
+        {showTodayGrid ? (
           <Pressable
             onPress={() => openAddModal(timeFilter === 'all' ? 'anytime' : timeFilter)}
             accessibilityRole="button"
-            accessibilityLabel="Add habit"
+            accessibilityLabel="Add another habit"
             style={({ pressed }) => [
               styles.addHabitBar,
               {
@@ -1083,35 +1137,42 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
               Add habit
             </Text>
           </Pressable>
-        </View>
-      )}
+        ) : null}
+        {!isWide ? secondaryColumn : null}
+      </View>
+    ) : null;
+
+  const primaryColumn = (
+    <View style={styles.primaryColumn}>
+      <FlashList
+        data={tileRowItems}
+        keyExtractor={(item) => item.key}
+        renderItem={renderTileRow}
+        extraData={busyHabitIds}
+        ListHeaderComponent={listHeader}
+        ListFooterComponent={listFooter}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingBottom: isWide ? 28 : 120 }}
+      />
     </View>
   );
 
-  const secondaryColumn = (
-    <HabitsAsideRail
-      activeHabits={activeHabits}
-      displayedHabits={displayedHabits}
-      stripDays={stripDays}
-      ruleHistoryById={ruleHistoryById}
-      countsByHabitDate={countsByHabitDate}
-      todayKey={todayKey}
-      selectedCompletedCount={selectedSummary.completedCount}
-      selectedScheduledCount={selectedSummary.scheduledCount}
-      overallStreak={overallStreak}
-      timeFilter={timeFilter}
-      onChangeTimeFilter={setTimeFilter}
-      onEditHabit={(habit) => void openEditModal(habit)}
-      onOpenDetail={(habit) => {
-        setDetailHabit(habit);
-        setLifecycleError(null);
-      }}
-      onOpenTrends={() => setTrendsOpen(true)}
-    />
+  const desktopSecondaryColumn = (
+    <ScrollView
+      style={styles.asideScroll}
+      contentContainerStyle={styles.asideScrollContent}
+      showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+    >
+      {secondaryColumn}
+    </ScrollView>
   );
 
   return (
     <WorkspacePage
+      scroll={false}
+      contentPaddingBottom={0}
       title="Habits"
       subtitle="Every little action adds up."
       moduleTag="Workspace / Habits"
@@ -1151,7 +1212,13 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
         </View>
       }
     >
-      <TwoColumnGrid primary={primaryColumn} secondary={secondaryColumn} />
+      <TwoColumnGrid
+        primary={primaryColumn}
+        secondary={isWide ? desktopSecondaryColumn : undefined}
+        style={styles.grid}
+        primaryStyle={{ flex: isWide ? 1.6 : 1, minHeight: 0, height: '100%' }}
+        secondaryStyle={styles.secondaryColumn}
+      />
 
       <Modal
         visible={filterSheetOpen}
@@ -1648,8 +1715,35 @@ const styles = StyleSheet.create({
     height: 40,
     borderRadius: 12,
   },
+  grid: {
+    flex: 1,
+    minHeight: 0,
+  },
   primaryColumn: {
+    flex: 1,
+    minHeight: 0,
+    width: '100%',
+  },
+  secondaryColumn: {
+    flex: 1,
+    minHeight: 0,
+    height: '100%',
+  },
+  asideScroll: {
+    flex: 1,
+    minHeight: 0,
+  },
+  asideScrollContent: {
+    paddingBottom: 28,
+  },
+  listHeader: {
     gap: spacing.md,
+    marginBottom: spacing.md,
+    width: '100%',
+  },
+  listFooter: {
+    gap: spacing.md,
+    paddingTop: 4,
     width: '100%',
   },
   controlsCluster: {
@@ -1671,9 +1765,6 @@ const styles = StyleSheet.create({
   stateBlock: {
     gap: spacing.md,
   },
-  playgroundBlock: {
-    gap: spacing.md,
-  },
   emptyFilterCard: {
     borderRadius: 16,
     borderWidth: 1,
@@ -1681,8 +1772,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
   },
-  tileGrid: {
-    gap: 12,
+  tileRowWrapper: {
+    paddingBottom: 12,
     width: '100%',
   },
   tileRow: {

@@ -120,8 +120,7 @@ export function TodayHabitsGrid({
           accessibilityLabel="Open Habits"
           onPress={onOpenHabits}
           hitSlop={8}
-          className="flex-row items-center gap-0.5 py-0.5"
-          style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+          className="flex-row items-center gap-0.5 py-0.5 active:opacity-70"
         >
           <Text variant="caption" tone="muted" className="font-bold tabular-nums">
             {counterLabel}
@@ -142,11 +141,8 @@ export function TodayHabitsGrid({
             accessibilityRole="button"
             accessibilityLabel="Add habit in Habits"
             onPress={onOpenHabits}
-            className="flex-row items-center gap-1 px-3 py-[7px] rounded-full"
-            style={({ pressed }) => ({
-              backgroundColor: MODULE_TILES.habits.tile,
-              opacity: pressed ? 0.85 : 1,
-            })}
+            className="flex-row items-center gap-1 px-3 py-[7px] rounded-full active:opacity-85"
+            style={{ backgroundColor: MODULE_TILES.habits.tile }}
           >
             <MaterialIcons name="add" size={15} color={MODULE_TILES.habits.ink} />
             <Text
@@ -174,12 +170,11 @@ export function TodayHabitsGrid({
                 accessibilityRole="button"
                 accessibilityLabel={`${item.habit.name}, ${countCopy}`}
                 onPress={() => onOpenHabit(item.habit.id)}
-                className="grow min-w-[140px] min-h-[132px] rounded-[20px] p-3.5 justify-between gap-2.5"
-                style={({ pressed }) => ({
+                className="grow min-w-[140px] min-h-[132px] rounded-[20px] p-3.5 justify-between gap-2.5 active:opacity-95"
+                style={{
                   backgroundColor: palette.tile,
                   flexBasis: isThreeCol ? '30%' : '47%',
-                  opacity: pressed ? 0.94 : 1,
-                })}
+                }}
               >
                 <View className="flex-row items-start justify-between gap-2">
                   <HabitObjectArt kind={artKind} size={34} />
@@ -195,13 +190,12 @@ export function TodayHabitsGrid({
                       onIncrementHabit(item.habit);
                     }}
                     hitSlop={6}
-                    className="w-8 h-8 rounded-[10px] items-center justify-center"
-                    style={({ pressed }) => ({
+                    className="w-8 h-8 rounded-[10px] items-center justify-center active:opacity-80"
+                    style={{
                       backgroundColor: item.completed
                         ? palette.onTileFill
                         : 'rgba(255, 255, 255, 0.72)',
-                      opacity: pressed ? 0.8 : 1,
-                    })}
+                    }}
                   >
                     <MaterialIcons
                       name={item.completed ? 'check' : 'add'}

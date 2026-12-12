@@ -270,10 +270,10 @@ test.describe('W9.5 Workout convergence', () => {
       });
       if (!scroller) return false;
       const before = scroller.scrollTop;
-      scroller.scrollTop = scroller.scrollHeight;
+      scroller.scrollTop = before === 0 ? scroller.scrollHeight : 0;
       const after = scroller.scrollTop;
       scroller.scrollTop = before;
-      return after > before;
+      return after !== before;
     });
     expect(moved).toBe(true);
     // Tab moves focus to another editable element of the same form: the

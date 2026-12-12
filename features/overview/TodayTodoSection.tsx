@@ -75,8 +75,7 @@ export function TodayTodoSection({
           accessibilityLabel="Open To Do"
           onPress={onOpenTodos}
           hitSlop={8}
-          className="flex-row items-center gap-0.5 py-0.5"
-          style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+          className="flex-row items-center gap-0.5 py-0.5 active:opacity-70"
         >
           <Text variant="caption" tone="muted" className="font-bold tabular-nums">
             {counterLabel}
@@ -94,11 +93,8 @@ export function TodayTodoSection({
             accessibilityRole="button"
             accessibilityLabel="Add task in To Do"
             onPress={onOpenTodos}
-            className="flex-row items-center gap-1 px-3 py-[7px] rounded-full"
-            style={({ pressed }) => ({
-              backgroundColor: MODULE_TILES.todos.tile,
-              opacity: pressed ? 0.85 : 1,
-            })}
+            className="flex-row items-center gap-1 px-3 py-[7px] rounded-full active:opacity-85"
+            style={{ backgroundColor: MODULE_TILES.todos.tile }}
           >
             <MaterialIcons name="add" size={15} color={MODULE_TILES.todos.ink} />
             <Text

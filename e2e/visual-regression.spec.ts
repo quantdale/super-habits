@@ -309,7 +309,10 @@ async function setDarkMode(page: Page): Promise<void> {
 }
 
 async function openSettings(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Open settings' }).click();
+  await page
+    .getByRole('button', { name: /^(Open )?settings$/i })
+    .first()
+    .click();
   await expect(page.getByText('Appearance', { exact: true }).first()).toBeVisible({
     timeout: 20_000,
   });
@@ -382,7 +385,7 @@ test.describe('W15 primary destinations', () => {
   test('to do typical (phone, light)', async ({ page }) => {
     await openWithFixture(page, PHONE, 'TYPICAL');
     await goToTab(page, 'todos');
-    await expect(page.getByText(/^\d+ open$/).first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText(/^\d+ left$/).first()).toBeVisible({ timeout: 20_000 });
     await capture(page, 'todos-390-light');
   });
 
@@ -428,7 +431,7 @@ test.describe('W15 primary destinations', () => {
   test('to do HEAVY (desktop, light)', async ({ page }) => {
     await openWithFixture(page, DESKTOP, 'HEAVY');
     await goToTab(page, 'todos');
-    await expect(page.getByText(/^\d+ open$/).first()).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(/^\d+ left$/).first()).toBeVisible({ timeout: 30_000 });
     await capture(page, 'todos-heavy-1280-light');
   });
 
@@ -437,7 +440,7 @@ test.describe('W15 primary destinations', () => {
     await setDarkMode(page);
     await goToTab(page, 'todos');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await expect(page.getByText(/^\d+ open$/).first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText(/^\d+ left$/).first()).toBeVisible({ timeout: 20_000 });
     await capture(page, 'todos-390-dark');
   });
 

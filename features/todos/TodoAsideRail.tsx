@@ -125,11 +125,10 @@ export function TodoAsideRail({
                 accessibilityLabel={`${row.label} priority: ${row.total} tasks, ${row.completed} complete`}
                 accessibilityState={{ selected: isSelected }}
                 aria-pressed={isSelected}
-                className={`flex-row items-center gap-3 py-[11px]${!isLast ? ' border-b' : ''}${isSelected ? ' -mx-1.5 rounded-xl px-1.5' : ''}`}
-                style={({ pressed }) => [
+                className={`flex-row items-center gap-3 py-[11px] active:opacity-80${!isLast ? ' border-b' : ''}${isSelected ? ' -mx-1.5 rounded-xl px-1.5' : ''}`}
+                style={[
                   !isLast && { borderBottomColor: tokens.border },
                   isSelected && { backgroundColor: tokens.surfaceElevated },
-                  pressed && { opacity: 0.82 },
                 ]}
               >
                 <View

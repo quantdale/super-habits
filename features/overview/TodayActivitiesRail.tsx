@@ -211,11 +211,8 @@ export function TodayActivitiesRail({
           accessibilityRole="button"
           accessibilityLabel={`Open Focus. ${focusHeadline}. ${focusSubtitle}`}
           onPress={onOpenFocus}
-          className="rounded-[20px] px-4 py-3.5 overflow-hidden relative"
-          style={({ pressed }) => ({
-            backgroundColor: MODULE_TILES.focus.tile,
-            opacity: pressed ? 0.92 : 1,
-          })}
+          className="rounded-[20px] px-4 py-3.5 overflow-hidden relative active:opacity-90"
+          style={{ backgroundColor: MODULE_TILES.focus.tile }}
         >
           <View className="gap-1 z-[1]">
             <View className="flex-row items-center justify-between mb-0.5">
@@ -269,11 +266,8 @@ export function TodayActivitiesRail({
           accessibilityRole="button"
           accessibilityLabel={`Open Workout. ${workoutCopy.headline}. ${workoutCopy.subtitle}`}
           onPress={onOpenWorkout}
-          className="rounded-[20px] px-4 py-3.5 overflow-hidden relative"
-          style={({ pressed }) => ({
-            backgroundColor: MODULE_TILES.workout.tile,
-            opacity: pressed ? 0.92 : 1,
-          })}
+          className="rounded-[20px] px-4 py-3.5 overflow-hidden relative active:opacity-90"
+          style={{ backgroundColor: MODULE_TILES.workout.tile }}
         >
           <View className="gap-1 z-[1]">
             <View className="flex-row items-center justify-between mb-0.5">
@@ -326,11 +320,8 @@ export function TodayActivitiesRail({
         accessibilityRole="button"
         accessibilityLabel={`Open Nutrition. ${calories.consumed} of ${calories.goal} kilocalories`}
         onPress={onOpenNutrition}
-        className="rounded-[20px] px-4 py-3.5 overflow-hidden relative"
-        style={({ pressed }) => ({
-          backgroundColor: MODULE_TILES.nutrition.tile,
-          opacity: pressed ? 0.92 : 1,
-        })}
+        className="rounded-[20px] px-4 py-3.5 overflow-hidden relative active:opacity-90"
+        style={{ backgroundColor: MODULE_TILES.nutrition.tile }}
       >
         <View className="gap-1 z-[1]">
           <View className="flex-row items-center justify-between mb-0.5">
@@ -422,12 +413,11 @@ export function TodayActivitiesRail({
               accessibilityRole="button"
               accessibilityLabel={`Level & Streak card — open achievements. Level ${currentLevel} ${levelTitle}. ${xpInto} of ${xpNext} XP to level ${currentLevel + 1}`}
               onPress={onOpenMomentum}
-              className="rounded-[20px] border px-4 py-3.5 flex-row items-center gap-3"
-              style={({ pressed }) => ({
+              className="rounded-[20px] border px-4 py-3.5 flex-row items-center gap-3 active:opacity-90"
+              style={{
                 backgroundColor: tokens.surface,
                 borderColor: tokens.border,
-                opacity: pressed ? 0.9 : 1,
-              })}
+              }}
             >
               <MomentumMedal size={46} />
               <View className="flex-1 min-w-0 gap-0.5">
