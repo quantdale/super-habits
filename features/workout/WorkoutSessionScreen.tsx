@@ -326,18 +326,10 @@ export function WorkoutSessionScreen({ routine, onFinish, onCancel, resume }: Pr
       },
     );
     // Seed entry defaults and retain skipped/unknown outcomes for progression.
-    void Promise.all([
-      listRecentLoggedSets(),
-      listRecentWorkoutSetOutcomes(),
-      getWorkoutPreferences(),
-    ])
-      .then(([rows, outcomes, prefs]) => {
+    void Promise.all([listRecentLoggedSets(), listRecentWorkoutSetOutcomes()])
+      .then(([rows, outcomes]) => {
         if (!cancelled) {
-          // History defaults land in the SESSION's unit: a resumed draft keeps
-          // the unit it was typed in, and a new session uses the active
-          // training weight unit so seeded numbers match the input labels.
-          const sessionUnit = resume?.weightUnit ?? resolveTrainingWeightUnit(prefs);
-          setPreviousLookup(buildPreviousSetLookup(rows, sessionUnit));
+          setRecentLoggedSets(rows);
           setRecentSetOutcomes(outcomes);
         }
       })
@@ -425,7 +417,24 @@ export function WorkoutSessionScreen({ routine, onFinish, onCancel, resume }: Pr
   } | null>(null);
   // Truthful finish: a failed save keeps the session and offers a retry.
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [previousLookup, setPreviousLookup] = useState<PreviousSetLookup | null>(null);
+  const [recentLoggedSets, setRecentLoggedSets] = useState<Awaited<
+    ReturnType<typeof listRecentLoggedSets>
+  > | null>(null);
+  // History defaults always reflect the active session's unit so switching
+  // units before logging keeps previous-set labels and defaults accurate.
+  const previousLookup: PreviousSetLookup | null = useMemo(
+    () => (recentLoggedSets ? buildPreviousSetLookup(recentLoggedSets, weightUnit) : null),
+    [recentLoggedSets, weightUnit],
+  );
+  // Once any weight is entered or a set is completed, lock the session's
+  // weight unit so recorded measurements can never be silently relabeled
+  // (e.g. a 60 kg set saved as 60 lb).
+  const weightUnitLocked = useMemo(
+    () =>
+      Object.values(enteredSets).some((entry) => entry.weight.trim().length > 0) ||
+      Object.values(dispositions).some((disposition) => disposition === 'completed'),
+    [dispositions, enteredSets],
+  );
   const [recentSetOutcomes, setRecentSetOutcomes] = useState<
     Awaited<ReturnType<typeof listRecentWorkoutSetOutcomes>>
   >([]);
@@ -1935,7 +1944,7 @@ export function WorkoutSessionScreen({ routine, onFinish, onCancel, resume }: Pr
             <View className="flex-row flex-wrap items-center justify-between gap-2">
               <View className="flex-row items-center gap-2">
                 <Text className="text-xs font-medium" style={{ color: tokens.textMuted }}>
-                  Weight unit
+                  {weightUnitLocked ? 'Weight unit (locked)' : 'Weight unit'}
                 </Text>
                 <View className="flex-row items-center gap-1.5">
                   {(['kg', 'lb'] as WorkoutWeightUnit[]).map((unitOption) => {
@@ -1943,13 +1952,17 @@ export function WorkoutSessionScreen({ routine, onFinish, onCancel, resume }: Pr
                     return (
                       <Pressable
                         key={unitOption}
-                        onPress={() => setWeightUnit(unitOption)}
+                        disabled={weightUnitLocked}
+                        onPress={() => {
+                          if (!weightUnitLocked) setWeightUnit(unitOption);
+                        }}
                         accessibilityRole="button"
                         accessibilityLabel={`Use ${unitOption} weight unit`}
-                        accessibilityState={{ selected }}
+                        accessibilityState={{ selected, disabled: weightUnitLocked }}
                         className="items-center justify-center rounded-xl border px-3 py-1.5"
                         style={{
                           minHeight: 36,
+                          opacity: weightUnitLocked && !selected ? 0.45 : 1,
                           backgroundColor: selected
                             ? MODULE_TILES.workout.tile
                             : tokens.surfaceElevated,
@@ -2073,9 +2086,6 @@ export function WorkoutSessionScreen({ routine, onFinish, onCancel, resume }: Pr
                 </View>
               </Animated.View>
             ) : null}
-
-            {/* Docked/prominent rest timer bar during rest phases */}
-            {restBarCard}
 
             {/* Active exercise performance card */}
             <Card accentColor={WORKOUT_COLOR} className="mb-0">
@@ -2323,6 +2333,9 @@ export function WorkoutSessionScreen({ routine, onFinish, onCancel, resume }: Pr
                 </Text>
               ) : null}
             </Card>
+
+            {/* Docked/prominent rest timer bar below the active set table */}
+            {restBarCard}
           </View>
         }
         secondary={

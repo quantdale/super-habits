@@ -124,7 +124,7 @@ test.describe('W9 Workout', () => {
       await page.setViewportSize({ width, height: 800 });
       const sundayNode = section.getByRole('button', { name: /^Sunday: / });
       await expect(sundayNode).toBeVisible();
-      const card = section.getByText('This week').locator('..').locator('..');
+      const card = section.getByText('This week').last().locator('..').locator('..');
       const sundayBox = await sundayNode.boundingBox();
       const cardBox = await card.boundingBox();
       expect(sundayBox, `Sunday node at ${width}px`).not.toBeNull();

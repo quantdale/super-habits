@@ -148,7 +148,7 @@ export function DiaryDayNavigator({
           onPress={() => onSelectDate(addLocalDays(selectedDateKey, -1))}
           accessibilityRole="button"
           accessibilityLabel="Previous day"
-          className="h-10 w-10 items-center justify-center rounded-2xl border active:opacity-85"
+          className="h-11 w-11 items-center justify-center rounded-2xl border active:opacity-85"
           style={{ borderColor: tokens.border, backgroundColor: tokens.surfaceSunken }}
         >
           <MaterialIcons name="chevron-left" size={20} color={tokens.text} />
@@ -157,19 +157,22 @@ export function DiaryDayNavigator({
         <View className="min-w-0 flex-1 items-center gap-0.5">
           <View className="flex-row items-center gap-1.5">
             <Text variant="titleMd">{formatNavLabel(selectedDateKey)}</Text>
-            {selectedDateKey !== today ? (
-              <Pressable
-                onPress={() => onSelectDate(today)}
-                accessibilityRole="button"
-                accessibilityLabel="Jump to today"
-                className="rounded-full px-[9px] py-[3px] active:opacity-85"
-                style={{ backgroundColor: sectionAccents.calories.tint }}
-              >
-                <Text variant="caption" className="font-bold" style={{ color: colorText }}>
-                  Today
-                </Text>
-              </Pressable>
-            ) : null}
+            <Pressable
+              onPress={() => onSelectDate(today)}
+              disabled={selectedDateKey === today}
+              accessibilityRole="button"
+              accessibilityLabel="Jump to today"
+              accessibilityState={{ disabled: selectedDateKey === today }}
+              className="rounded-full px-[9px] py-[3px] active:opacity-85"
+              style={{
+                backgroundColor: sectionAccents.calories.tint,
+                opacity: selectedDateKey === today ? 0.45 : 1,
+              }}
+            >
+              <Text variant="caption" className="font-bold" style={{ color: colorText }}>
+                Today
+              </Text>
+            </Pressable>
           </View>
           <Text variant="caption" tone="muted" numberOfLines={1} className="tabular-nums">
             {selectedSummary
@@ -183,7 +186,7 @@ export function DiaryDayNavigator({
           accessibilityRole="button"
           accessibilityLabel="Next day"
           disabled={selectedDateKey >= today}
-          className="h-10 w-10 items-center justify-center rounded-2xl border active:opacity-85"
+          className="h-11 w-11 items-center justify-center rounded-2xl border active:opacity-85"
           style={{
             borderColor: tokens.border,
             backgroundColor: tokens.surfaceSunken,

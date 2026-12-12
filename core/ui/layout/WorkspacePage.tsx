@@ -184,7 +184,9 @@ export function WorkspacePage({
       style={
         constrainViewport
           ? { flex: 1, minHeight: 0, overflow: 'hidden', backgroundColor: tokens.background }
-          : { flex: 1, backgroundColor: tokens.background }
+          : scroll
+            ? { flex: 1, backgroundColor: tokens.background }
+            : { backgroundColor: tokens.background }
       }
     >
       {scroll ? (

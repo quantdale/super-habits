@@ -63,11 +63,11 @@ test.describe('W10 Calories logging-first surface', () => {
     // 2. The daily summary repeats the fact exactly once (consumed-of-goal).
     await expect(page.getByText('Today · 1,300 of 2,000 kcal logged')).toBeVisible();
 
-    // 3. Vertical order: summary → macros → quick log → day log. The day log
-    //    must start below the quick-log card, and the history disclosure below
-    //    the day log.
+    // 3. Momentum Mosaic vertical order on phone: primary column (hero summary →
+    //    daily log → history disclosure) followed by secondary rail (quick log →
+    //    daily macro breakdown).
     const summaryBox = await page.getByText('Today · 1,300 of 2,000 kcal logged').boundingBox();
-    const macroBox = await page.getByText('Macros', { exact: true }).boundingBox();
+    const macroBox = await page.getByText('Daily macro breakdown', { exact: true }).boundingBox();
     const quickLogBox = await page.getByText('Recent foods', { exact: true }).boundingBox();
     const dayLogBox = await page.getByLabel('Daily log').boundingBox();
     const historyBox = await page
@@ -82,24 +82,28 @@ test.describe('W10 Calories logging-first surface', () => {
     })) {
       expect(box, `${name} box`).not.toBeNull();
     }
-    expect(summaryBox!.y).toBeLessThan(macroBox!.y);
-    expect(macroBox!.y).toBeLessThan(quickLogBox!.y);
-    expect(quickLogBox!.y).toBeLessThan(dayLogBox!.y);
+    expect(summaryBox!.y).toBeLessThan(dayLogBox!.y);
     expect(dayLogBox!.y).toBeLessThan(historyBox!.y);
+    expect(historyBox!.y).toBeLessThan(quickLogBox!.y);
+    expect(quickLogBox!.y).toBeLessThan(macroBox!.y);
   });
 
   test('wide viewports compose the two summaries side by side', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await seedW10Day(page);
     const summaryBox = await page.getByText('Today · 1,300 of 2,000 kcal logged').boundingBox();
-    const macroBox = await page.getByText('Macros', { exact: true }).boundingBox();
+    const quickLogBox = await page.getByText('Quick log', { exact: true }).boundingBox();
+    const macroBox = await page.getByText('Daily macro breakdown', { exact: true }).boundingBox();
     expect(summaryBox).not.toBeNull();
+    expect(quickLogBox).not.toBeNull();
     expect(macroBox).not.toBeNull();
-    // Same row, summary left of macros, day log still below both.
-    expect(Math.abs(summaryBox!.y - macroBox!.y)).toBeLessThan(80);
+    // Two-column desktop studio: hero summary in left column, Quick log + Daily
+    // macro breakdown in the right secondary rail, and day log below hero.
+    expect(summaryBox!.x).toBeLessThan(quickLogBox!.x);
     expect(summaryBox!.x).toBeLessThan(macroBox!.x);
+    expect(quickLogBox!.y).toBeLessThan(macroBox!.y);
     const dayLogBox = await page.getByLabel('Daily log').boundingBox();
-    expect(dayLogBox!.y).toBeGreaterThan(macroBox!.y);
+    expect(dayLogBox!.y).toBeGreaterThan(summaryBox!.y);
   });
 
   test('no daily fact renders twice (duplicate-UI elimination)', async ({ page }) => {
@@ -447,6 +451,6 @@ test.describe('W10 Calories logging-first surface', () => {
     await expect(page.getByLabel('Daily log').getByText('Salmon rice bowl')).toBeVisible();
     // The same shared hero + macro summary render in diary mode.
     await expect(page.getByText('700 kcal left', { exact: true })).toBeVisible();
-    await expect(page.getByText('Macros', { exact: true })).toBeVisible();
+    await expect(page.getByText('Daily macro breakdown', { exact: true })).toBeVisible();
   });
 });
