@@ -44,7 +44,7 @@ import { swipeLeftToRevealRowActions, rapidPress } from '../helpers/gestures';
 
 /** Open the add-habit modal and create a habit through the real UI. */
 async function createHabitViaUi(page: Page, name: string, target = 1): Promise<void> {
-  await expect(page.getByText('Daily check-in')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/Today's consistency/i)).toBeVisible({ timeout: 15_000 });
   const nameField = page.getByLabel('Habit name');
   await page.getByLabel('Add habit').click({ force: true });
   await nameField.waitFor({ state: 'visible', timeout: 8_000 });
@@ -271,7 +271,7 @@ defineJourney({
         // name until its next activation refresh — by-design staleness.
         await expect(
           page.locator(ACTIVE_SECTION_SELECTOR).getByText('Double-tap habit', { exact: true }),
-        ).not.toBeVisible({ timeout: 15_000 });
+        ).toHaveCount(0, { timeout: 15_000 });
 
         // Target is soft-deleted (still one row, deleted_at set — never hard-deleted).
         await expectRows(
@@ -308,7 +308,7 @@ defineJourney({
         // Wait for the existing completion-settle window to remove the pending
         // copy before expanding virtualized history. The checked flip alone
         // precedes that removal; swiping the retiring copy races its unmount.
-        await expect(page.getByText('0 open', { exact: true })).toBeVisible();
+        await expect(page.getByText('0 left', { exact: true })).toBeVisible();
         await expect(page.getByText(/Show completed/).first()).toBeVisible();
         await page
           .getByText(/Show completed/)
@@ -357,7 +357,11 @@ defineJourney({
         await openNewTodoModal(page);
         await page.getByPlaceholder(/Add a task/i).fill('Mid-save todo');
         // Click submit and reload without waiting for the modal to close.
-        await page.getByText('Add task', { exact: true }).locator('..').click({ force: true });
+        await page
+          .getByRole('dialog')
+          .getByText('Add task', { exact: true })
+          .locator('..')
+          .click({ force: true });
         await page.reload({ waitUntil: 'domcontentloaded' });
         await returnToApp(page);
         // App still usable after the mid-save reload.
@@ -436,7 +440,10 @@ defineJourney({
         await openNewTodoModal(page);
         await page.getByPlaceholder(/Add a task/i).fill('Double-submit todo');
         // Two complete presses in the same tick — the fastest a double-tap can land.
-        const submit = page.getByText('Add task', { exact: true }).locator('..');
+        const submit = page
+          .getByRole('dialog')
+          .getByText('Add task', { exact: true })
+          .locator('..');
         await rapidPress(submit, 2);
         await expect(page.getByText('Double-submit todo', { exact: true }).first()).toBeVisible();
         await expectRows(

@@ -83,10 +83,10 @@ export function TodoQuickCapture({ title, onTitleChange, onSubmit, onPersistErro
         accessibilityLabel="Quick add task title"
         className="min-w-0 flex-1 text-base"
         style={{
-          minHeight: 52,
-          borderRadius: radius.sm,
-          borderWidth: 2,
-          borderColor: focused ? tokens.accent : 'transparent',
+          minHeight: 50,
+          borderRadius: 11,
+          borderWidth: focused ? 2 : 1,
+          borderColor: focused ? tokens.accent : tokens.border,
           backgroundColor: focused ? tokens.surface : tokens.surfaceSunken,
           color: tokens.text,
           paddingHorizontal: spacing.md,

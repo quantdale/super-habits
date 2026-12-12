@@ -19,7 +19,10 @@ test.describe('W13 secondary surface grammar', () => {
   });
 
   async function openSettings(page: Page) {
-    await page.getByRole('button', { name: 'Open settings' }).click();
+    await page
+      .getByRole('button', { name: /^(Open )?settings$/i })
+      .first()
+      .click();
     await expect(page.getByText('Appearance', { exact: true }).first()).toBeVisible({
       timeout: 20_000,
     });

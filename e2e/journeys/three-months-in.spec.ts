@@ -118,7 +118,12 @@ defineJourney({
         const anchor = anchorKey;
         const pending = await num(
           page,
-          'SELECT COUNT(*) AS n FROM todos WHERE deleted_at IS NULL AND completed = 0',
+          `SELECT COUNT(*) AS n FROM (
+            SELECT CASE WHEN recurrence = 'daily' AND recurrence_id IS NOT NULL THEN 'daily:' || recurrence_id ELSE id END AS k
+            FROM todos
+            WHERE deleted_at IS NULL AND completed = 0
+            GROUP BY k
+          )`,
         );
         const calToday = await num(
           page,
@@ -136,11 +141,33 @@ defineJourney({
         // the expected card numbers from the same rows and window.
         const weekKeys = new Set<string>();
         for (let i = 0; i < 7; i++) weekKeys.add(offsetKey(anchor, -i));
-        const weekFocusSessions = await countRowsWithLocalKeyIn(
+        const focusRows = await queryRows(
           page,
-          "SELECT started_at AS ts FROM pomodoro_sessions WHERE session_type = 'focus'",
-          weekKeys,
+          "SELECT started_at AS ts, duration_seconds AS sec FROM pomodoro_sessions WHERE session_type = 'focus'",
         );
+        let todayFocusSec = 0;
+        let todayFocusSessions = 0;
+        let weekFocusSec = 0;
+        for (const r of focusRows) {
+          const d = new Date(String(r.ts));
+          const key = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+          const sec = Number(r.sec ?? 0);
+          if (key === anchor) {
+            todayFocusSec += sec;
+            todayFocusSessions += 1;
+          }
+          if (weekKeys.has(key)) {
+            weekFocusSec += sec;
+          }
+        }
+        const todayFocusMin = Math.round(todayFocusSec / 60);
+        const weekFocusMin = Math.round(weekFocusSec / 60);
+        const expectedFocusLabel =
+          todayFocusMin > 0
+            ? `Open Focus. ${todayFocusMin} min. ${todayFocusSessions} ${todayFocusSessions === 1 ? 'session' : 'sessions'} · Start`
+            : weekFocusMin > 0
+              ? `Open Focus. ${weekFocusMin} min. This week · Start`
+              : 'Open Focus. 0 min. Start a session';
         const weekWorkouts = await countRowsWithLocalKeyIn(
           page,
           'SELECT completed_at AS ts FROM workout_logs',
@@ -154,7 +181,7 @@ defineJourney({
         // Cold start: fresh navigation, timer starts before the request.
         const t0 = Date.now();
         await page.goto('/', { waitUntil: 'domcontentloaded' });
-        await expect(page.getByText(`${pending} pending`, { exact: true })).toBeVisible({
+        await expect(page.getByText('Your Activities', { exact: true })).toBeVisible({
           timeout: 25_000,
         });
         const coldStartMs = Date.now() - t0;
@@ -165,28 +192,32 @@ defineJourney({
           `cold Overview at HEAVY ${coldStartMs}ms > D14 ceiling 5000ms`,
         ).toBeLessThanOrEqual(5000);
         assertHeadroom('cold Overview', coldStartMs, 5000);
+        expect(pending).toBeGreaterThan(0);
 
         // The rest of the Overview aggregates, each checked against the same
-        // SQL the row oracle computed (week-scoped cards → week-scoped oracle).
-        await expect(page.getByText(`min · ${weekFocusSessions} sessions this week`)).toBeVisible();
-        // The redesigned Calories card renders the consumed number and the
-        // "/ <goal> kcal" label as sibling nodes.
+        // SQL the row oracle computed (Momentum Mosaic cards on Today).
         await expect(
-          page
-            .getByText('/ 2000 kcal', { exact: true })
-            .locator('..')
-            .getByText(String(calToday), { exact: true }),
+          page.getByRole('button', {
+            name: `Open To Do. ${pending} pending.`,
+            exact: true,
+          }),
         ).toBeVisible();
         await expect(
-          page
-            .getByText('sessions this week', { exact: true })
-            .locator('..')
-            .getByText(String(weekWorkouts), { exact: true }),
+          page.getByRole('button', {
+            name: expectedFocusLabel,
+            exact: true,
+          }),
         ).toBeVisible();
+        await expect(
+          page.getByRole('button', {
+            name: new RegExp(`Open Nutrition\\. ${calToday} of 2000 kilocalories`),
+          }),
+        ).toBeVisible();
+        await expect(page.getByText(`${weekWorkouts} this week`, { exact: false })).toBeVisible();
 
-        // Habit progress — the redesigned Overview Habits card states today's
-        // progress as "<completed> of <scheduled> complete" (no percentage).
-        const habitsLine = page.getByText(/\d+ of \d+ complete/).first();
+        // Habit progress — the Momentum Mosaic Habits card states today's
+        // progress as "<completed>/<scheduled> done".
+        const habitsLine = page.getByText(/\d+\/\d+ done/).last();
         await expect(habitsLine).toBeVisible();
         store('overviewHabitsLine', ((await habitsLine.textContent()) ?? '').trim());
       },
@@ -267,16 +298,18 @@ defineJourney({
         // visits do not add another today-instance for a covered series.
         await goToSection(page, 'todos');
         await expectSectionActive(page, SECTION_MARKERS.todos);
-        const openEl = page.getByText(/^\d+ open$/).first();
+        const openEl = page.getByText(/^\d+ left$/).first();
         await expect(openEl).toBeVisible();
         const openText = (await openEl.textContent()) ?? '';
-        const pending = Number(openText.match(/^(\d+) open/)?.[1] ?? 0);
+        const pending = Number(openText.match(/^(\d+) left/)?.[1] ?? 0);
         expect(
           pending,
           `pending after expansion (${pending}) should exceed the seeded 127`,
         ).toBeGreaterThan(127);
         const completed = 57; // the fixture's seeded completed count, pinned by the summary atom
-        await expect(page.getByText(`${completed} completed`, { exact: true })).toBeVisible();
+        await expect(
+          page.getByText(`${completed} of ${pending + completed} tasks complete`, { exact: true }),
+        ).toBeVisible();
 
         // Large-list scroll: 200+ seed todos rendered through a virtualized
         // FlatList — wheel inside the list body until a deep seeded row is
@@ -325,17 +358,19 @@ defineJourney({
         await returnToApp(page);
         await goToSection(page, 'habits');
         await expectSectionActive(page, SECTION_MARKERS.habits);
-        await page.getByRole('button', { name: 'Trends', exact: true }).click();
+        await page.getByRole('button', { name: 'History habits view', exact: true }).click();
+        await page.getByRole('button', { name: 'Open full trends', exact: true }).click();
 
         await expect(
           page.getByText(`${activeHabits} habits across your daily routine`, { exact: true }),
         ).toBeVisible();
         await expect(page.getByText('Highest current streak', { exact: true })).toBeVisible();
+        const trendsDialog = page.getByRole('dialog');
         await expect(
-          page.getByText('All habits over the last 52 weeks', { exact: true }),
+          trendsDialog.getByText('All habits over the last 52 weeks', { exact: true }),
         ).toBeVisible();
         await expect(
-          page.getByText('All habits — 52-week overview', { exact: true }),
+          trendsDialog.getByText('All habits — 52-week overview', { exact: true }),
         ).toBeVisible();
 
         // Boundary: the HabitsOverviewGrid explicitly renders weeks={52}; the
@@ -357,7 +392,7 @@ defineJourney({
         // counts), and the year Consistency stat must still render. The count
         // renders in the ring caption AND the Today stat detail; assert either.
         const overviewLine = storeOf<string>('overviewHabitsLine');
-        const counts = /(\d+) of (\d+) complete/.exec(overviewLine);
+        const counts = /(\d+)\/(\d+) done/.exec(overviewLine);
         expect(counts, `overview habits line: "${overviewLine}"`).not.toBeNull();
         await expect(
           page.getByText(`${counts![1]} of ${counts![2]} scheduled`, { exact: true }).first(),
@@ -558,11 +593,10 @@ const TAB_LABELS_NAMES: Record<SectionName, string> = {
 
 /** Unique, always-rendered content marker per section (used for switch completion). */
 const SECTION_MARKERS: Record<SectionName, string> = {
-  // The redesigned Overview's customize toggle is an icon button; "Plan today"
-  // is the always-rendered hero text on every load state.
-  overview: 'Today at a glance',
-  todos: 'TO DO',
-  habits: 'Daily check-in',
+  // Momentum Mosaic Today always renders "Your Activities" in every load state.
+  overview: 'Your Activities',
+  todos: 'Your tasks',
+  habits: "TODAY'S CONSISTENCY",
   // The Focus section identifies itself through the accessible timer region
   // ("Focus timer"), present in every timer state — the W8 rebuild removed the
   // documentation subtitle that used to serve as the marker.

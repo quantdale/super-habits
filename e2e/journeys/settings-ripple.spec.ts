@@ -116,7 +116,10 @@ defineJourney({
       run: async ({ page }) => {
         // --- Change the goal in Settings (default 2000 kcal). ---
         await ensureAppContext(page);
-        await page.getByRole('button', { name: 'Open settings' }).click();
+        await page
+          .getByRole('button', { name: /^(Open )?settings$/i })
+          .first()
+          .click();
         await expect(
           page.getByText('Daily calorie and macro goals', { exact: true }),
         ).toBeVisible();
@@ -200,7 +203,10 @@ defineJourney({
       run: async ({ page }) => {
         // --- Change the focus duration in Settings (default 25 min). ---
         await ensureAppContext(page);
-        await page.getByRole('button', { name: 'Open settings' }).click();
+        await page
+          .getByRole('button', { name: /^(Open )?settings$/i })
+          .first()
+          .click();
         await expect(page.getByText('Focus defaults', { exact: true })).toBeVisible();
         await page.getByText('Focus defaults', { exact: true }).scrollIntoViewIfNeeded();
         await expect(
@@ -260,7 +266,10 @@ defineJourney({
         await ensureAppContext(page);
         // The settings launcher lives in the Overview header.
         await switchSection(page, 'overview');
-        await page.getByRole('button', { name: 'Open settings' }).click();
+        await page
+          .getByRole('button', { name: /^(Open )?settings$/i })
+          .first()
+          .click();
         await expect(page.getByText('Theme and display', { exact: true })).toBeVisible();
         await page.getByRole('button', { name: 'Dark', exact: true }).click();
         await page.getByRole('button', { name: /Open theme picker/i }).click();
@@ -317,7 +326,10 @@ defineJourney({
 
         // Change the focus duration while the timer is paused.
         await switchSection(page, 'overview');
-        await page.getByRole('button', { name: 'Open settings' }).click();
+        await page
+          .getByRole('button', { name: /^(Open )?settings$/i })
+          .first()
+          .click();
         await expect(page.getByText('Focus defaults', { exact: true })).toBeVisible();
         await page.getByText('Focus defaults', { exact: true }).scrollIntoViewIfNeeded();
         await expect(

@@ -73,7 +73,10 @@ export async function actionSwitchSection(page: Page, tab: SectionName): Promise
 
 export async function actionOpenSettings(page: Page): Promise<string> {
   await ensureApp(page);
-  await page.getByRole('button', { name: 'Open settings', exact: true }).click();
+  await page
+    .getByRole('button', { name: /^(Open )?settings$/i })
+    .first()
+    .click();
   await expect(page.getByText('Theme and display', { exact: true })).toBeVisible({
     timeout: 15_000,
   });
@@ -94,7 +97,10 @@ export async function actionSetCalorieGoal(
   step: Extract<SemanticStep, { kind: 'setCalorieGoal' }>,
 ): Promise<string> {
   await ensureApp(page);
-  await page.getByRole('button', { name: 'Open settings', exact: true }).click();
+  await page
+    .getByRole('button', { name: /^(Open )?settings$/i })
+    .first()
+    .click();
   await expect(page.getByText('Theme and display', { exact: true })).toBeVisible({
     timeout: 15_000,
   });
@@ -199,7 +205,7 @@ export async function actionCreateHabit(
 ): Promise<string> {
   await ensureApp(page);
   await switchSection(page, 'habits');
-  await expect(page.getByText('Daily check-in')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/Today's consistency/i)).toBeVisible({ timeout: 15_000 });
   const nameField = page.getByLabel('Habit name');
   for (let attempt = 0; attempt < 3; attempt++) {
     await page.getByLabel('Add habit').click({ force: true });

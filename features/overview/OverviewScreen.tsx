@@ -1,29 +1,25 @@
-import { Text } from '@/core/ui/Text';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MaterialIcons } from '@expo/vector-icons';
-import { Pressable, RefreshControl, ScrollView, useWindowDimensions, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
-import { POMODORO_SECTION_KEY } from '@/constants/sectionColors';
-import { useAppNavigation } from '@/core/providers/navigationContext';
-import { useDayRolloverGeneration } from '@/core/providers/dayRolloverContext';
-import { useAppTheme } from '@/core/providers/themeContext';
-import { useActiveForegroundRefresh } from '@/lib/useForegroundRefresh';
+import { MODULE_TILES, POMODORO_SECTION_KEY } from '@/constants/sectionColors';
+import type { Habit, Todo } from '@/core/db/types';
 import { useSectionRefresh } from '@/core/notifications/sectionRefreshBus';
-import { buildDateRangeOldestFirst, timestampToLocalDateKey, toDateKey } from '@/lib/time';
-import { createPreferencePrecedenceGuard } from '@/lib/preferencePrecedence';
+import { useDayRolloverGeneration } from '@/core/providers/dayRolloverContext';
+import { useAppNavigation } from '@/core/providers/navigationContext';
+import { useAppTheme } from '@/core/providers/themeContext';
+import { SupportingHeaderActions } from '@/core/shell';
+import { radius } from '@/core/theme/designTokens';
 import { Button } from '@/core/ui/Button';
 import { EmptyStateCard } from '@/core/ui/EmptyStateCard';
+import { TwoColumnGrid, WorkspacePage } from '@/core/ui/layout';
 import { SkeletonBlock } from '@/core/ui/SkeletonBlock';
-import { spacing, layout, radius } from '@/core/theme/designTokens';
-
-import { GamificationCard } from './cards/GamificationCard';
-import { ShellRewardChips } from '@/features/gamification/ShellRewardChips';
-import { useGamification } from '@/features/gamification/gamificationContext';
 import {
   getCalorieGoal,
   hasCalorieEntriesInRange,
   listCalorieEntries,
 } from '@/features/calories/calories.data';
+import { useGamification } from '@/features/gamification/gamificationContext';
 import {
   getAllHabitCompletionsForRange,
   incrementHabit,
@@ -40,30 +36,25 @@ import {
 } from '@/features/pomodoro/pomodoro.data';
 import { listTodos, toggleTodo } from '@/features/todos/todos.data';
 import { dedupeActiveDailyRecurringTodos } from '@/features/todos/todos.domain';
-import type { Habit, Todo } from '@/core/db/types';
 import {
   getWorkoutSessionDraft,
   listRoutines,
   listWorkoutLogsForRange,
   resolveWorkoutScheduleForDate,
 } from '@/features/workout/workout.data';
+import { createPreferencePrecedenceGuard } from '@/lib/preferencePrecedence';
+import { buildDateRangeOldestFirst, timestampToLocalDateKey, toDateKey } from '@/lib/time';
+import { useActiveForegroundRefresh } from '@/lib/useForegroundRefresh';
 
-import { CaloriesCard } from './cards/CaloriesCard';
-import { FocusCard } from './cards/FocusCard';
-import { HabitsCard } from './cards/HabitsCard';
-import { TodosCard } from './cards/TodosCard';
-import { WorkoutCard } from './cards/WorkoutCard';
+import { loadCardLayout, saveCardLayout } from './cardLayout.storage';
 import { CustomizeCardsPanel } from './CustomizeCardsPanel';
 import { FirstRunOnboardingCard } from './FirstRunOnboardingCard';
-import { TodayChecklistCard, type TodayChecklistHabit } from './TodayChecklistCard';
-import { TodayProgressStrip } from './TodayProgressStrip';
-import { loadCardLayout, saveCardLayout } from './cardLayout.storage';
 import {
+  DEFAULT_CARD_LAYOUT,
   formatTodayHeading,
   getGreeting,
   hasTrackedDashboardData,
   listEmptyStateCtas,
-  pickNextBestAction,
   shapeCaloriesSummary,
   shapeFocusWeekSummary,
   shapeHabitsSummary,
@@ -74,11 +65,15 @@ import {
   type EmptyStateCta,
   type FocusWeekSummary,
   type HabitsSummary,
-  type NextBestAction,
   type OverviewCardId,
   type TodosSummary,
   type WorkoutSummary,
 } from './overview.domain';
+import { TodayActivitiesRail, type MacroProgress } from './TodayActivitiesRail';
+import type { TodayChecklistHabit } from './TodayChecklistCard';
+import { TodayHabitsGrid } from './TodayHabitsGrid';
+import { TodayMomentumHero } from './TodayMomentumHero';
+import { TodayTodoSection } from './TodayTodoSection';
 
 type OverviewSummaries = {
   todos: TodosSummary;
@@ -102,13 +97,25 @@ const EMPTY_SUMMARIES: OverviewSummaries = {
   calories: { consumed: 0, goal: 0, remaining: 0, ratio: 0 },
 };
 
+const EMPTY_MACROS: MacroProgress = {
+  protein: 0,
+  carbs: 0,
+  fats: 0,
+  proteinGoal: 150,
+  carbsGoal: 250,
+  fatsGoal: 65,
+};
+
 type OverviewLoadResult = {
   summaries: OverviewSummaries;
-  nextBestAction: NextBestAction | null;
-  todayTasks: Todo[];
+  todayChecklistTasks: Todo[];
+  todayPendingTaskCount: number;
   todayHabits: TodayChecklistHabit[];
+  focusMinutesToday: number;
+  focusSessionsToday: number;
   focusTimerActive: boolean;
   focusTimerPaused: boolean;
+  macros: MacroProgress;
   /** Raw dataset presence for the zero-data gate (see hasTrackedDashboardData). */
   presence: Omit<DashboardDataPresence, 'workoutTodayState'>;
 };
@@ -175,19 +182,45 @@ async function loadSummaries(): Promise<OverviewLoadResult> {
     calories: shapeCaloriesSummary(calorieEntries, calorieGoal.calories),
   };
 
-  // A persisted timer intent only counts as running/pausable when it belongs
-  // to today; stale intents from previous days are ignored.
+  let focusSecondsToday = 0;
+  let focusSessionsToday = 0;
+  for (const session of weekSessions) {
+    if (session.session_type !== 'focus') continue;
+    const parsed = new Date(session.started_at);
+    if (Number.isNaN(parsed.getTime())) continue;
+    if (timestampToLocalDateKey(session.started_at) === today) {
+      focusSecondsToday += session.duration_seconds;
+      focusSessionsToday += 1;
+    }
+  }
+  const focusMinutesToday = Math.round(focusSecondsToday / 60);
+
   const focusTimerActive =
     focusTimerIntent !== null &&
     !Number.isNaN(new Date(focusTimerIntent.startedAtIso).getTime()) &&
     timestampToLocalDateKey(focusTimerIntent.startedAtIso) === today;
   const focusTimerPaused = focusTimerActive && focusTimerIntent?.pausedRemainingSeconds != null;
 
-  const todayTasks = dedupeActiveDailyRecurringTodos(
+  const dueTodayOrOverduePending = dedupeActiveDailyRecurringTodos(
     todos.filter(
       (todo) => todo.completed === 0 && todo.due_date !== null && todo.due_date <= today,
     ),
   );
+  const completedTodayTodos = todos.filter(
+    (todo) =>
+      todo.completed === 1 &&
+      typeof todo.completed_at === 'string' &&
+      timestampToLocalDateKey(todo.completed_at) === today,
+  );
+  // Show overdue + due-today pending tasks first, then tasks completed today;
+  // when nothing is due/overdue, retain the fallback pending preview alongside
+  // any completed-today items so completing one undated task does not hide the
+  // rest of the actionable preview or collapse the denominator to 1/1.
+  const activePendingPool =
+    dueTodayOrOverduePending.length > 0 ? dueTodayOrOverduePending : summaries.todos.preview;
+  const completedIds = new Set(completedTodayTodos.map((t) => t.id));
+  const pendingNotCompleted = activePendingPool.filter((t) => !completedIds.has(t.id));
+  const todayChecklistTasks = [...pendingNotCompleted, ...completedTodayTodos];
 
   const completionByHabit = new Map(completionsToday.map((c) => [c.habit_id, c.count]));
   const todayHabits: TodayChecklistHabit[] = [];
@@ -206,12 +239,32 @@ async function loadSummaries(): Promise<OverviewLoadResult> {
     });
   }
 
+  let protein = 0;
+  let carbs = 0;
+  let fats = 0;
+  for (const entry of calorieEntries) {
+    protein += entry.protein ?? 0;
+    carbs += entry.carbs ?? 0;
+    fats += entry.fats ?? 0;
+  }
+
   return {
     summaries,
-    todayTasks,
+    todayChecklistTasks,
+    todayPendingTaskCount: pendingNotCompleted.length,
     todayHabits,
+    focusMinutesToday,
+    focusSessionsToday,
     focusTimerActive,
     focusTimerPaused,
+    macros: {
+      protein,
+      carbs,
+      fats,
+      proteinGoal: calorieGoal.protein,
+      carbsGoal: calorieGoal.carbs,
+      fatsGoal: calorieGoal.fats,
+    },
     presence: {
       todosTotal: todos.length,
       habitsTotal: habits.length,
@@ -221,38 +274,38 @@ async function loadSummaries(): Promise<OverviewLoadResult> {
       caloriesToday: calorieEntries.length,
       calorieHistoryInWindow: weekCalorieEntriesInUse,
     },
-    nextBestAction: pickNextBestAction({
-      todayKey: today,
-      todos: summaries.todos,
-      habits: summaries.habits,
-      focus: summaries.focus,
-      focusTimerActive,
-      workout: summaries.workout,
-      workoutRoutineCount: routines.length,
-      calories: summaries.calories,
-      caloriesInUse: weekCalorieEntriesInUse,
-    }),
   };
 }
 
 export function OverviewScreen({ isActive }: { isActive: boolean }) {
-  const { setActiveSection, openSettings, openQuickCapture, openAssistant } = useAppNavigation();
-  const { recordAction } = useGamification();
+  const {
+    setActiveSection,
+    setActiveDestination,
+    openHabit,
+    openQuickCapture,
+    registerScrollTarget,
+  } = useAppNavigation();
+  const { snapshot, recordAction } = useGamification();
   const dayGeneration = useDayRolloverGeneration();
   const { tokens, sectionAccents } = useAppTheme();
 
-  const [cardLayout, setCardLayout] = useState<OverviewCardId[]>([]);
+  const scrollRef = useRef<ScrollView | null>(null);
+  const [cardLayout, setCardLayout] = useState<OverviewCardId[]>(DEFAULT_CARD_LAYOUT);
   const [isCustomizing, setIsCustomizing] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [summaries, setSummaries] = useState<OverviewSummaries>(EMPTY_SUMMARIES);
-  const [todayTasks, setTodayTasks] = useState<Todo[]>([]);
+  const [todayChecklistTasks, setTodayChecklistTasks] = useState<Todo[]>([]);
+  const [todayPendingTaskCount, setTodayPendingTaskCount] = useState(0);
   const [todayHabits, setTodayHabits] = useState<TodayChecklistHabit[]>([]);
+  const [focusMinutesToday, setFocusMinutesToday] = useState(0);
+  const [focusSessionsToday, setFocusSessionsToday] = useState(0);
   const [focusTimerActive, setFocusTimerActive] = useState(false);
   const [focusTimerPaused, setFocusTimerPaused] = useState(false);
+  const [macros, setMacros] = useState<MacroProgress>(EMPTY_MACROS);
   const [presence, setPresence] = useState<OverviewLoadResult['presence'] | null>(null);
-  const [, setNextBestAction] = useState<NextBestAction | null>(null);
+
   const refreshRequestRef = useRef(0);
   const mountedRef = useRef(true);
   /** Card-layout hydration must never overwrite an explicit customize action
@@ -266,6 +319,12 @@ export function OverviewScreen({ isActive }: { isActive: boolean }) {
     };
   }, []);
 
+  useEffect(() => {
+    return registerScrollTarget('overview', () => {
+      scrollRef.current?.scrollTo({ y: 0, animated: true });
+    });
+  }, [registerScrollTarget]);
+
   const refresh = useCallback(async () => {
     const requestId = ++refreshRequestRef.current;
     const isCurrent = () => mountedRef.current && refreshRequestRef.current === requestId;
@@ -275,17 +334,18 @@ export function OverviewScreen({ isActive }: { isActive: boolean }) {
       if (!isCurrent()) return;
       if (cardLayoutPrecedence.shouldApplyPersisted()) setCardLayout(nextLayout);
       setSummaries(nextLoad.summaries);
-      setTodayTasks(nextLoad.todayTasks);
+      setTodayChecklistTasks(nextLoad.todayChecklistTasks);
+      setTodayPendingTaskCount(nextLoad.todayPendingTaskCount);
       setTodayHabits(nextLoad.todayHabits);
+      setFocusMinutesToday(nextLoad.focusMinutesToday);
+      setFocusSessionsToday(nextLoad.focusSessionsToday);
       setFocusTimerActive(nextLoad.focusTimerActive);
       setFocusTimerPaused(nextLoad.focusTimerPaused);
+      setMacros(nextLoad.macros);
       setPresence(nextLoad.presence);
-      setNextBestAction(nextLoad.nextBestAction);
       setLoadError(null);
     } catch (err) {
       if (!isCurrent()) return;
-      // F7: a failed load must stay visible — per-card empty copy would read
-      // as fake "all clear" data. The error panel below offers a retry.
       console.error('[OverviewScreen] refresh failed', err);
       setLoadError(err instanceof Error ? err.message : 'Could not load your dashboard.');
     } finally {
@@ -320,58 +380,6 @@ export function OverviewScreen({ isActive }: { isActive: boolean }) {
     [cardLayoutPrecedence],
   );
 
-  const renderCard = useCallback(
-    (id: OverviewCardId) => {
-      switch (id) {
-        case 'progress':
-          return <GamificationCard />;
-        case 'todos':
-          return <TodosCard summary={summaries.todos} loading={isLoading} />;
-        case 'habits':
-          return <HabitsCard summary={summaries.habits} loading={isLoading} />;
-        case 'focus':
-          return (
-            <FocusCard
-              summary={
-                summaries.focus.perDayMinutes.length > 0
-                  ? summaries.focus
-                  : {
-                      ...summaries.focus,
-                      perDayMinutes: buildDateRangeOldestFirst(7).map((dateKey) => ({
-                        dateKey,
-                        minutes: 0,
-                      })),
-                    }
-              }
-              loading={isLoading}
-            />
-          );
-        case 'workout':
-          return <WorkoutCard summary={summaries.workout} loading={isLoading} />;
-        case 'calories':
-          return <CaloriesCard summary={summaries.calories} loading={isLoading} />;
-      }
-    },
-    [isLoading, summaries],
-  );
-
-  const greeting = getGreeting(new Date().getHours());
-  const todayHeading = formatTodayHeading(new Date());
-  const todayKey = toDateKey();
-  const hasAnyData =
-    presence !== null &&
-    hasTrackedDashboardData({
-      ...presence,
-      workoutTodayState: summaries.workout.todayState,
-    });
-  const starterCtas = listEmptyStateCtas(summaries);
-  const openCtaDestination = useCallback(
-    (cta: EmptyStateCta) => {
-      setActiveSection(cta.destination.section);
-    },
-    [setActiveSection],
-  );
-
   const handleChecklistToggleTodo = useCallback(
     async (todo: Todo) => {
       try {
@@ -402,270 +410,222 @@ export function OverviewScreen({ isActive }: { isActive: boolean }) {
     [recordAction, refresh],
   );
 
-  const { width } = useWindowDimensions();
-  // ≥1024: the operational core stays in the main column and secondary
-  // reflection modules (Momentum Garden, weekly review) move beside it —
-  // wide layouts use space intentionally instead of stretching a phone stack
-  // (W5: defect SUR-02).
-  const isWideLayout = width >= 1024;
-  // Phone/tablet widths (360–599): the streak/XP chips move to their own row
-  // under the title so the date and greeting never wrap (P11 r2). At ≥600 the
-  // P10 inline header still applies.
-  const isNarrowHeader = width < 600;
+  const greeting = getGreeting(new Date().getHours());
+  const todayHeading = formatTodayHeading(new Date());
+  const todayKey = toDateKey();
+
+  const hasAnyData =
+    presence !== null &&
+    hasTrackedDashboardData({
+      ...presence,
+      workoutTodayState: summaries.workout.todayState,
+    });
+  const starterCtas = listEmptyStateCtas(summaries);
+
+  const openCtaDestination = useCallback(
+    (cta: EmptyStateCta) => {
+      setActiveSection(cta.destination.section);
+    },
+    [setActiveSection],
+  );
+
+  const tasksTotalForToday = todayPendingTaskCount + summaries.todos.completedTodayCount;
+  const completedActions = summaries.todos.completedTodayCount + summaries.habits.completedToday;
+  const totalActions = tasksTotalForToday + summaries.habits.scheduledToday;
+
+  const showFocus = cardLayout.includes('focus');
+  const showWorkout = cardLayout.includes('workout');
+  const showNutrition = cardLayout.includes('calories');
+  const showProgress = cardLayout.includes('progress');
+
+  const headerActions = (
+    <View className="flex-row items-center gap-2">
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={isCustomizing ? 'Done customizing' : 'Customize dashboard'}
+        accessibilityState={{ selected: isCustomizing }}
+        onPress={() => setIsCustomizing((prev) => !prev)}
+        className="h-11 w-11 items-center justify-center rounded-[11px] border active:opacity-85"
+        style={{
+          backgroundColor: isCustomizing ? MODULE_TILES.today.tile : tokens.surface,
+          borderColor: isCustomizing ? MODULE_TILES.today.tile : tokens.border,
+        }}
+      >
+        <MaterialIcons
+          name={isCustomizing ? 'check' : 'tune'}
+          size={18}
+          color={isCustomizing ? MODULE_TILES.today.ink : tokens.text}
+        />
+      </Pressable>
+      <SupportingHeaderActions
+        primaryAction={{
+          label: 'Add',
+          onPress: openQuickCapture,
+          backgroundColor: MODULE_TILES.habits.tile,
+          inkColor: MODULE_TILES.habits.ink,
+          accessibilityLabel: 'Quick capture',
+        }}
+      />
+    </View>
+  );
+
+  const primarySectionOrder = cardLayout.filter(
+    (id): id is 'todos' | 'habits' => id === 'todos' || id === 'habits',
+  );
+  const secondarySectionOrder = cardLayout.filter(
+    (id): id is 'focus' | 'workout' | 'calories' | 'progress' =>
+      id === 'focus' || id === 'workout' || id === 'calories' || id === 'progress',
+  );
+
+  const primaryColumn = (
+    <View className="gap-4">
+      <TodayMomentumHero
+        xpToday={snapshot?.xpToday ?? 0}
+        completedActions={completedActions}
+        totalActions={totalActions}
+        streakDays={snapshot?.streak.current ?? 0}
+      />
+
+      {primarySectionOrder.map((cardId) => {
+        if (cardId === 'todos') {
+          return (
+            <TodayTodoSection
+              key="todos"
+              tasks={todayChecklistTasks}
+              completedCount={summaries.todos.completedTodayCount}
+              totalCount={tasksTotalForToday}
+              pendingCount={summaries.todos.pendingCount}
+              todayKey={todayKey}
+              onToggleTodo={(todo) => {
+                void handleChecklistToggleTodo(todo);
+              }}
+              onOpenTodos={() => setActiveSection('todos')}
+            />
+          );
+        }
+        return (
+          <TodayHabitsGrid
+            key="habits"
+            habits={todayHabits}
+            completedCount={summaries.habits.completedToday}
+            scheduledCount={summaries.habits.scheduledToday}
+            onIncrementHabit={(habit) => {
+              void handleChecklistIncrementHabit(habit);
+            }}
+            onOpenHabit={openHabit}
+            onOpenHabits={() => setActiveSection('habits')}
+          />
+        );
+      })}
+    </View>
+  );
+
+  const secondaryColumn = (
+    <View className="gap-4">
+      <TodayActivitiesRail
+        activityOrder={secondarySectionOrder}
+        showFocus={showFocus}
+        showWorkout={showWorkout}
+        showNutrition={showNutrition}
+        showProgress={showProgress}
+        focusMinutesToday={focusMinutesToday}
+        focusSessionsToday={focusSessionsToday}
+        focusMinutesWeek={summaries.focus.focusMinutes}
+        focusTimerActive={focusTimerActive}
+        focusTimerPaused={focusTimerPaused}
+        workout={summaries.workout}
+        calories={summaries.calories}
+        macros={macros}
+        level={snapshot?.level ?? null}
+        week={snapshot?.week ?? []}
+        todayKey={todayKey}
+        onOpenFocus={() => setActiveSection('pomodoro')}
+        onOpenWorkout={() => setActiveSection('workout')}
+        onOpenNutrition={() => setActiveSection('calories')}
+        onOpenMomentum={() => setActiveDestination('momentum')}
+      />
+
+      {!isCustomizing && !hasAnyData ? (
+        <EmptyStateCard
+          accentColor={sectionAccents[POMODORO_SECTION_KEY].fill}
+          title="Nothing tracked yet"
+          description="Start with any feature and your Today workspace will fill in automatically."
+        >
+          <View className="flex-row flex-wrap items-center justify-center gap-2">
+            {starterCtas.map((cta, index) => (
+              <Button
+                key={cta.label}
+                label={cta.label}
+                size="sm"
+                variant={index === 0 ? 'primary' : 'secondary'}
+                color={index === 0 ? sectionAccents[POMODORO_SECTION_KEY].fill : undefined}
+                onPress={() => openCtaDestination(cta)}
+              />
+            ))}
+          </View>
+        </EmptyStateCard>
+      ) : null}
+
+      {!isCustomizing ? (
+        <FirstRunOnboardingCard
+          hasAnyData={hasAnyData}
+          onDataChanged={() => {
+            void refresh();
+          }}
+        />
+      ) : null}
+    </View>
+  );
 
   return (
-    <View className="flex-1" style={{ backgroundColor: tokens.background }}>
-      <ScrollView
-        className="flex-1"
-        contentContainerStyle={{
-          paddingHorizontal: layout.pagePadding,
-          paddingTop: spacing.md,
-          paddingBottom: 180,
-        }}
-        nestedScrollEnabled
-        keyboardShouldPersistTaps="handled"
-        refreshControl={
-          <RefreshControl
-            refreshing={isRefreshing}
-            onRefresh={() => {
+    <WorkspacePage
+      scrollRef={scrollRef}
+      moduleTag={todayHeading}
+      moduleAccentColor={MODULE_TILES.today.tile}
+      title="Make it count."
+      subtitle={`${greeting} · Build a little more momentum today.`}
+      headerActions={headerActions}
+      refreshControl={
+        <RefreshControl
+          refreshing={isRefreshing}
+          onRefresh={() => {
+            void refresh();
+          }}
+          tintColor={MODULE_TILES.today.onTileFill}
+          colors={[MODULE_TILES.today.onTileFill]}
+        />
+      }
+    >
+      {isCustomizing ? (
+        <View className="mb-3">
+          <CustomizeCardsPanel layout={cardLayout} onChange={handleLayoutChange} />
+        </View>
+      ) : null}
+
+      {isLoading && !isRefreshing ? (
+        <View className="gap-4">
+          <SkeletonBlock height={156} radius={radius.lg} />
+          <SkeletonBlock height={172} radius={radius.lg} />
+          <SkeletonBlock height={140} radius={radius.lg} />
+        </View>
+      ) : loadError ? (
+        <EmptyStateCard
+          accentColor={sectionAccents[POMODORO_SECTION_KEY].fill}
+          title="Your dashboard couldn't load"
+          description={loadError}
+        >
+          <Button
+            label="Try again"
+            accessibilityLabel="Retry loading the dashboard"
+            icon="refresh"
+            onPress={() => {
               void refresh();
             }}
-            tintColor={sectionAccents[POMODORO_SECTION_KEY].fill}
-            colors={[sectionAccents[POMODORO_SECTION_KEY].fill]}
           />
-        }
-      >
-        <View
-          className="mx-auto w-full"
-          style={{ maxWidth: isWideLayout ? layout.dashboardMaxWidth : layout.contentMaxWidth }}
-        >
-          <View style={{ gap: spacing.md }}>
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'flex-start',
-                justifyContent: 'space-between',
-                gap: spacing.md,
-              }}
-            >
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text
-                  variant="label"
-                  tone="muted"
-                  numberOfLines={1}
-                  style={{ letterSpacing: 0.8, textTransform: 'uppercase' }}
-                >
-                  {todayHeading}
-                </Text>
-                <Text
-                  variant="titleLg"
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.9}
-                >
-                  {greeting}
-                </Text>
-              </View>
-              <View style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'center' }}>
-                {/* Single non-duplicated Streak/XP pill: on desktop >=1024 the
-                    wide sidebar owns ShellRewardChips; on narrow/tablet Today
-                    header owns it. */}
-                {isNarrowHeader || isWideLayout ? null : <ShellRewardChips />}
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={isCustomizing ? 'Done customizing' : 'Customize dashboard'}
-                  accessibilityState={{ selected: isCustomizing }}
-                  onPress={() => setIsCustomizing((prev) => !prev)}
-                  style={{
-                    width: 48,
-                    height: 48,
-                    borderRadius: radius.full,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: isCustomizing
-                      ? sectionAccents[POMODORO_SECTION_KEY].fill
-                      : tokens.surface,
-                    borderWidth: 1.5,
-                    borderColor: isCustomizing
-                      ? sectionAccents[POMODORO_SECTION_KEY].fill
-                      : tokens.border,
-                  }}
-                >
-                  <MaterialIcons
-                    name={isCustomizing ? 'check' : 'tune'}
-                    size={20}
-                    color={isCustomizing ? tokens.onSolid : tokens.text}
-                  />
-                </Pressable>
-                {isNarrowHeader ? (
-                  <>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="Open assistant"
-                      onPress={openAssistant}
-                      style={{
-                        width: 44,
-                        height: 44,
-                        borderRadius: radius.full,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        backgroundColor: tokens.surface,
-                        borderWidth: 1.5,
-                        borderColor: tokens.border,
-                      }}
-                    >
-                      <MaterialIcons name="auto-awesome" size={19} color={tokens.text} />
-                    </Pressable>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="Quick capture"
-                      onPress={openQuickCapture}
-                      style={{
-                        width: 44,
-                        height: 44,
-                        borderRadius: radius.full,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        backgroundColor: tokens.button,
-                      }}
-                    >
-                      <MaterialIcons name="add" size={20} color={tokens.buttonText} />
-                    </Pressable>
-                  </>
-                ) : null}
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Open settings"
-                  onPress={openSettings}
-                  style={{
-                    width: 48,
-                    height: 48,
-                    borderRadius: radius.full,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: tokens.surface,
-                    borderWidth: 1.5,
-                    borderColor: tokens.border,
-                  }}
-                >
-                  <MaterialIcons name="settings" size={20} color={tokens.text} />
-                </Pressable>
-              </View>
-            </View>
-
-            {isNarrowHeader ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <ShellRewardChips />
-              </View>
-            ) : null}
-          </View>
-
-          {isCustomizing ? (
-            <View className="mt-5">
-              <CustomizeCardsPanel layout={cardLayout} onChange={handleLayoutChange} />
-            </View>
-          ) : null}
-
-          {!isLoading && !loadError ? (
-            <View
-              className="mt-5"
-              style={{
-                flexDirection: isWideLayout ? 'row' : 'column',
-                alignItems: isWideLayout ? 'flex-start' : 'stretch',
-                gap: spacing.lg,
-              }}
-            >
-              <View style={{ flex: isWideLayout ? 1.15 : undefined, gap: spacing.md }}>
-                <TodayChecklistCard
-                  todayTasks={todayTasks}
-                  todayHabits={todayHabits}
-                  focusTimerActive={focusTimerActive}
-                  focusTimerPaused={focusTimerPaused}
-                  workoutState={summaries.workout.todayState}
-                  plannedWorkoutName={summaries.workout.plannedWorkoutName ?? null}
-                  hasWorkoutRoutines={(presence?.routinesTotal ?? 0) > 0}
-                  onToggleTodo={(todo) => {
-                    void handleChecklistToggleTodo(todo);
-                  }}
-                  onIncrementHabit={(habit) => {
-                    void handleChecklistIncrementHabit(habit);
-                  }}
-                  onOpenFocus={() => setActiveSection('pomodoro')}
-                  onOpenWorkout={() => setActiveSection('workout')}
-                  onOpenTodos={() => setActiveSection('todos')}
-                  onOpenHabits={() => setActiveSection('habits')}
-                />
-                <TodayProgressStrip
-                  todayKey={todayKey}
-                  todos={summaries.todos}
-                  habits={summaries.habits}
-                  focus={summaries.focus}
-                  workout={summaries.workout}
-                  calories={summaries.calories}
-                />
-              </View>
-              <View style={{ flex: isWideLayout ? 0.85 : undefined, gap: spacing.md }}>
-                {cardLayout.map((id) => (
-                  <View key={id}>{renderCard(id)}</View>
-                ))}
-                {!isCustomizing && !hasAnyData ? (
-                  <EmptyStateCard
-                    accentColor={sectionAccents[POMODORO_SECTION_KEY].fill}
-                    title="Nothing tracked yet"
-                    description="Start with any feature and this dashboard will begin filling in automatically."
-                  >
-                    <View className="flex-row flex-wrap items-center justify-center gap-2">
-                      {starterCtas.map((cta, index) => (
-                        <Button
-                          key={cta.label}
-                          label={cta.label}
-                          size="sm"
-                          variant={index === 0 ? 'primary' : 'secondary'}
-                          color={
-                            index === 0 ? sectionAccents[POMODORO_SECTION_KEY].fill : undefined
-                          }
-                          onPress={() => openCtaDestination(cta)}
-                        />
-                      ))}
-                    </View>
-                  </EmptyStateCard>
-                ) : null}
-                {!isCustomizing ? (
-                  <FirstRunOnboardingCard
-                    hasAnyData={hasAnyData}
-                    onDataChanged={() => {
-                      void refresh();
-                    }}
-                  />
-                ) : null}
-              </View>
-            </View>
-          ) : null}
-
-          {isLoading && !isRefreshing ? (
-            <View style={{ marginTop: spacing.xl, gap: spacing.lg }}>
-              <SkeletonBlock height={168} radius={radius.lg} />
-              <SkeletonBlock height={112} radius={radius.lg} />
-              <SkeletonBlock height={140} radius={radius.lg} />
-            </View>
-          ) : loadError ? (
-            <EmptyStateCard
-              accentColor={sectionAccents[POMODORO_SECTION_KEY].fill}
-              title="Your dashboard couldn't load"
-              description={loadError}
-            >
-              <Button
-                label="Try again"
-                accessibilityLabel="Retry loading the dashboard"
-                icon="refresh"
-                onPress={() => {
-                  void refresh();
-                }}
-              />
-            </EmptyStateCard>
-          ) : null}
-        </View>
-      </ScrollView>
-    </View>
+        </EmptyStateCard>
+      ) : (
+        <TwoColumnGrid primary={primaryColumn} secondary={secondaryColumn} />
+      )}
+    </WorkspacePage>
   );
 }

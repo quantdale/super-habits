@@ -206,7 +206,11 @@ defineJourney({
         await switchSection(page, 'todos');
         await page.getByRole('button', { name: 'Add task with details', exact: true }).click();
         await page.getByPlaceholder(/Add a task/i).fill('Commute ride');
-        await page.getByText('Add task', { exact: true }).locator('..').click({ force: true });
+        await page
+          .getByRole('dialog')
+          .getByText('Add task', { exact: true })
+          .locator('..')
+          .click({ force: true });
         await expect(page.getByText('Commute ride').first()).toBeVisible();
       },
     },
@@ -219,7 +223,11 @@ defineJourney({
         await switchSection(page, 'todos');
         await page.getByRole('button', { name: 'Add task with details', exact: true }).click();
         await page.getByPlaceholder(/Add a task/i).fill('Draft reply');
-        await page.getByText('Add task', { exact: true }).locator('..').click({ force: true });
+        await page
+          .getByRole('dialog')
+          .getByText('Add task', { exact: true })
+          .locator('..')
+          .click({ force: true });
         await expect(page.getByText('Draft reply').first()).toBeVisible();
         // The completion toggle is a semantic checkbox; the old structural
         // XPath (../../preceding-sibling::*[1]) no longer resolves after the
@@ -234,7 +242,7 @@ defineJourney({
 
         // habits: create then delete — must dedupe to one delete record.
         await switchSection(page, 'habits');
-        await expect(page.getByText('Daily check-in')).toBeVisible({ timeout: 15_000 });
+        await expect(page.getByText(/Today's consistency/i)).toBeVisible({ timeout: 15_000 });
         await page.getByLabel('Add habit').click({ force: true });
         await page.getByLabel('Habit name').fill('Stretch');
         await page.getByText('Create habit', { exact: true }).locator('..').click({ force: true });

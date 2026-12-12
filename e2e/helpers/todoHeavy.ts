@@ -25,10 +25,9 @@ export async function seedTodoHeavy(page: Page) {
   await returnToApp(page);
   await goToTab(page, 'todos');
   await expect(page.getByRole('checkbox', { name: /^Mark complete:/ }).first()).toBeVisible();
-  const open = Number(((await page.getByText(/^\d+ open$/).textContent()) ?? '').split(' ')[0]);
-  const completed = Number(
-    ((await page.getByText(/^\d+ completed$/).textContent()) ?? '').split(' ')[0],
-  );
+  const open = Number(((await page.getByText(/^\d+ left$/).textContent()) ?? '').split(' ')[0]);
+  const completedText = (await page.getByText(/^\d+ of \d+ tasks complete$/).textContent()) ?? '';
+  const completed = Number(completedText.split(' ')[0]);
   expect(open).toBeGreaterThan(200);
   expect(completed).toBeGreaterThan(200);
   return { open, completed, seeded: 520 };

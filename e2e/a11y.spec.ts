@@ -97,11 +97,14 @@ test.describe('Accessibility conformance', () => {
 
   test('the Settings overlay has no name, id, or hidden-focus defects', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await expect(page.getByRole('button', { name: 'Open settings' })).toBeVisible({
+    await expect(page.getByRole('button', { name: /^(Open )?settings$/i }).first()).toBeVisible({
       timeout: 30_000,
     });
     await page.waitForTimeout(2500);
-    await page.getByRole('button', { name: 'Open settings' }).click();
+    await page
+      .getByRole('button', { name: /^(Open )?settings$/i })
+      .first()
+      .click();
     await page.waitForTimeout(1200);
     const result = await page.evaluate(auditPage);
     expect(result.nameless, 'settings: controls without accessible names').toEqual([]);
@@ -112,7 +115,10 @@ test.describe('Accessibility conformance', () => {
   test('the Settings overlay has no AA contrast defects', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(2500);
-    await page.getByRole('button', { name: 'Open settings' }).click();
+    await page
+      .getByRole('button', { name: /^(Open )?settings$/i })
+      .first()
+      .click();
     await page.waitForTimeout(1200);
     const result = await page.evaluate(auditPage);
     expect(result.contrast, 'settings: WCAG AA contrast').toEqual([]);
@@ -135,7 +141,10 @@ test.describe('Accessibility conformance', () => {
       .poll(() => page.evaluate(() => document.documentElement.getAttribute('data-theme')))
       .toBe('dark');
     await page.waitForTimeout(2500);
-    await page.getByRole('button', { name: 'Open settings' }).click();
+    await page
+      .getByRole('button', { name: /^(Open )?settings$/i })
+      .first()
+      .click();
     await expect
       .poll(() => page.evaluate(() => document.documentElement.getAttribute('data-theme')))
       .toBe('dark');
@@ -172,7 +181,10 @@ test.describe('Accessibility conformance', () => {
       .poll(() => page.evaluate(() => document.documentElement.getAttribute('data-theme-id')))
       .toBe('cyberpunk-neon');
     await page.waitForTimeout(2500);
-    await page.getByRole('button', { name: 'Open settings' }).click();
+    await page
+      .getByRole('button', { name: /^(Open )?settings$/i })
+      .first()
+      .click();
     await expect
       .poll(() => page.evaluate(() => document.documentElement.getAttribute('data-theme-id')))
       .toBe('cyberpunk-neon');

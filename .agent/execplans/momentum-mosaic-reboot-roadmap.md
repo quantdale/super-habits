@@ -46,24 +46,24 @@ Transform Super Habits from a functional-but-2/10 visual baseline (`689b190a3cbe
 
 ## Current Checkpoint
 
-- Current milestone: Milestone M1 (`feat/mm-m1-design-system-and-shell`) — PR & CI integration
-- Completed: Phase A & B0 complete (ExecPlan, durable ledgers, 5 OpenSpec changes validated 100/100, 3 Momentum Mosaic app icon candidates generated); WP-M1.1 (tokens & Dark/Light themes, 266/266 contrast checks), WP-M1.2 (core UI primitives & layout toolkit), WP-M1.3 (geometric artwork kit + Sprout/clipart retirement), WP-M1.4 (persistent 9-page OPFS-safe shell, URL hash sync, Back/Forward, `ActiveSessionProvider` + `ActiveSessionMiniBar`, universal supporting-page header access), M1 Dark+Light visual gate (`1440/390/320px`, 39 screenshots, 0 errors).
-- In progress: Verifying local Playwright `e2e/a11y.spec.ts` + `pwa` smoke checks, then opening M1 PR for hosted CI, Linux visual baseline refresh from CI artifacts, exact-head Codex review, and merge to `main`.
-- Important modified files: `core/theme/`, `constants/sectionColors.ts`, `core/providers/`, `core/events/activeSessionBus.ts`, `core/shell/`, `core/ui/`, `core/ui/artwork/`, `core/ui/layout/`, `app/_layout.tsx`, `app/+html.tsx`, `app/index.tsx`, `global.css`, `assets/asset-manifest.json`, `e2e/a11y.spec.ts`, `tests/`, `docs/design/momentum-mosaic/`, `openspec/changes/momentum-mosaic-*/`, `.agent/execplans/momentum-mosaic-reboot-roadmap.md`.
-- Last successful validation: `npm run qa:fast` PASS (185 unit files / 3,411 tests, `tsc` 0 errors, `eslint` 0 warnings, 5/5 repo guards PASS), `TZ=Asia/Manila npm run test:integration` PASS (157 files / 1,050 tests), `npm run validate:themes` PASS (266/266), `npm run openspec:validate` PASS (100/100), `npm run brand:inventory` PASS, `npm run agent:plan:validate:all` PASS, `npm run build:e2e` PASS (0 Supabase hosts), M1 Chromium visual gate PASS (39 shots, Dark+Light, 0 errors).
+- Current milestone: Milestone M2 (Today, To Do, and Habits Playground) — Browser Visual Gate complete, opening PR to `main`
+- Completed: Phase A & B0 complete; **M1 MERGED TO `main` (`68d83261`, PR `#335`, exact-head Codex clean on `7bb6cb86f0`, 100% green PR CI including 26/26 Linux visual baselines at `maxDiffPixels: 0`)**; M2 (`features/overview/` approved Today lock, `features/todos/` 10/10 To Do lock, `features/habits/` Habits Playground, plus mobile `<520px` header stacking in `WorkspacePage`/`PageHeader`, desktop Today dedup, and Habits `SupportingHeaderActions`) rebased cleanly onto `68d83261` and verified locally; M3 (`039b5c9c`) and M4 (`1bf1ef50`) built and unit+integration verified in isolated worktrees ready for sequential rebase.
+- In progress: Verifying final M2 `PageHeader` mobile To Do screenshot, running full M2 local checks, opening M2 PR to `main`, refreshing M2 Linux visual baselines from CI artifacts, and confirming post-merge M1 `main` CI (`48960078549`).
+- Important modified files: `features/overview/`, `features/todos/`, `features/habits/`, `core/ui/layout/WorkspacePage.tsx`, `core/ui/PageHeader.tsx`, `docs/design/momentum-mosaic/visual-qualification-ledger.md`, `openspec/changes/momentum-mosaic-core-daily-modules/tasks.md`, `.agent/execplans/momentum-mosaic-reboot-roadmap.md`.
+- Last successful validation: M1 PR `#335` 100% green CI + exact-head Codex clean on `7bb6cb86f0`; M2 `npm run qa:fast` PASS (185 unit files / 3,412 tests, `tsc` 0 errors, `eslint` 0 warnings, 5/5 repo guards PASS), `npm run build:e2e` PASS, M2 Browser Visual Gate PASS (27 Chromium shots across `1440/390/320px` × Dark & Light, 0 errors).
 - Current failures: None.
 - Relevant quarantines: Existing standing quarantines in `docs/testing/known-gaps.md` (CG-10 `todos-390-dark`, §21 manifest race); none added.
 - Blockers: None.
 - Condition required to unblock: None.
 - Exact resume action after unblock: None.
-- Exact next action: Confirm Playwright `a11y.spec.ts` + `pwa` pass, commit and push `feat/mm-m1-design-system-and-shell`, open M1 PR to `main`, refresh Linux visual baselines from CI artifacts, obtain green PR CI + exact-head Codex review, merge to `main`, and fan out M2/M3/M4 in parallel worktrees.
-- Remaining definition of done: Merge M1 to `main` (green PR + post-merge `main` CI + Codex review), complete M2–M5 with intermediate visual gates, green PR + post-merge `main` CI, exact-head Codex clean reviews, isolated Vercel preview URL, and Owner Review Package.
+- Exact next action: Commit and push the M2 branch, open the M2 PR to `main`, refresh Linux visual baselines from CI artifacts, obtain green PR CI + exact-head Codex clean, merge to `main`, then sequentially rebase & integrate M3 → M4 → M5.
+- Remaining definition of done: Merge M2, M3, M4, and M5 to `main` (each with intermediate visual gate, green PR + post-merge `main` CI, and exact-head Codex clean review), deliver isolated Vercel preview URL, and present Owner Review Package.
 
 ## Progress
 
 - [x] Phase A — Exhaustive exploration, HTML reference verification, Refero research, visual audit, and Gate A owner approval (`2026-12-12`)
 - [x] Phase B0 — Canonical ExecPlan, durable ledgers, and 5 OpenSpec changes validated (`openspec:validate`)
-- [ ] M1 — Design system tokens, dark/light themes, `core/ui/` primitives, geometric artwork, 3 icon candidates, 9-page OPFS-safe shell, `ActiveSessionMiniBar`, M1 visual gate, PR CI + Codex review + merge to `main`
+- [x] M1 — Design system tokens, dark/light themes, `core/ui/` primitives, geometric artwork, 3 icon candidates, 9-page OPFS-safe shell, `ActiveSessionMiniBar`, M1 visual gate, PR `#335` CI + Codex clean + merged to `main` (`68d83261`)
 - [ ] M2 — Today (approved lock), To Do (10/10 lock), Habits Playground, M2 visual gate, PR CI + Codex review + merge to `main`
 - [ ] M3 — Focus Studio, Workout Studio, Nutrition Studio, M3 visual gate, PR CI + Codex review + merge to `main`
 - [ ] M4 — Momentum page, Simplified ChatGPT-style AI Assistant, 6-group Settings, 12 secondary themes, full app icon suite, M4 visual gate, PR CI + Codex review + merge to `main`
@@ -93,6 +93,8 @@ Transform Super Habits from a functional-but-2/10 visual baseline (`689b190a3cbe
 - `2026-12-12` — `npm run validate:themes` (M1) — PASS — 266/266 contrast checks PASS.
 - `2026-12-12` — `npm run openspec:validate` & `npm run brand:inventory` & `npm run agent:plan:validate:all` (M1) — PASS.
 - `2026-12-12` — M1 Browser Visual Gate (`1440px`, `390px`, `320px` × Dark & Light, 9 pages + `#todos` deep-link + Back/Forward) — PASS — 39 screenshots, 0 console/page errors.
+- `2026-12-12` — M1 PR `#335` (`7bb6cb86f0`) merged to `main` (`68d83261`) — PASS — 100% green CI (`quality`, `e2e`, `e2e-feature 1/4–4/4`, 26/26 Linux visual baselines, `Vercel`, `Snyk`) + clean exact-head Codex review.
+- `2026-12-12` — M2 Browser Visual Gate (`1440px`, `390px`, `320px` × Dark & Light, Today/To Do/Habits populated & empty) — PASS — 27 screenshots, 0 console/page errors; 4 mobile/desktop header refinements applied and verified.
 
 ## Changed Files / Areas
 

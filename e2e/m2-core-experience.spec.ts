@@ -159,7 +159,7 @@ test.describe('M2 — Habits optional unit & Focus-to-Habit linkage', () => {
     await goToTab(page, 'habits');
 
     // Open New Habit modal and fill name + optional unit.
-    await expect(page.getByText('Daily check-in')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/Today's consistency/i)).toBeVisible({ timeout: 15_000 });
     await page.getByLabel('Add habit').click({ force: true });
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Habit name').fill('Deep Reading');
@@ -168,7 +168,9 @@ test.describe('M2 — Habits optional unit & Focus-to-Habit linkage', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
     // Habit is visible with its name and optional unit.
-    await expect(page.getByText('Deep Reading', { exact: true })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText('Deep Reading', { exact: true }).first()).toBeVisible({
+      timeout: 10_000,
+    });
     await expect(page.getByText(/pages/i).first()).toBeVisible();
 
     // Switch to Focus and link the newly created habit.
@@ -232,7 +234,10 @@ test.describe('M2 — Workout starter templates, kg/lb unit switch & post-hoc se
 
     // 2. Switch training weight unit from kg to lb in Settings.
     await switchSection(page, 'overview');
-    await page.getByRole('button', { name: 'Open settings' }).click();
+    await page
+      .getByRole('button', { name: /^(Open )?settings$/i })
+      .first()
+      .click();
     await expect(page.getByText('Theme and display', { exact: true })).toBeVisible({
       timeout: 10_000,
     });

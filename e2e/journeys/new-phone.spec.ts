@@ -402,7 +402,10 @@ defineJourney({
         await expect(page.getByText(PROMPT_SUBTITLE)).toHaveCount(0);
         // Independent surface: dismissal suppressed only the prompt, not restore.
         // Settings still reports the device as empty and eligible.
-        await page.getByRole('button', { name: 'Open settings' }).click();
+        await page
+          .getByRole('button', { name: /^(Open )?settings$/i })
+          .first()
+          .click();
         await expect(page.getByText(EMPTY_DEVICE_MESSAGE)).toBeVisible();
         await expect(page.getByText('Allowed').first()).toBeVisible();
         await expect(page.getByRole('button', { name: 'Restore backup' }).first()).toBeEnabled();
@@ -418,7 +421,11 @@ defineJourney({
         await page.getByRole('tab', { name: 'To Do', exact: true }).click();
         await page.getByRole('button', { name: 'Add task with details', exact: true }).click();
         await page.getByPlaceholder(/Add a task/i).fill('New phone todo');
-        await page.getByText('Add task', { exact: true }).locator('..').click({ force: true });
+        await page
+          .getByRole('dialog')
+          .getByText('Add task', { exact: true })
+          .locator('..')
+          .click({ force: true });
         await expect(page.getByText('New phone todo').first()).toBeVisible();
 
         // Row-level: exactly one todo row, not zero and not duplicated.
@@ -432,7 +439,10 @@ defineJourney({
 
         // The one-way door: Settings now reports restore as blocked.
         await returnToApp(page);
-        await page.getByRole('button', { name: 'Open settings' }).click();
+        await page
+          .getByRole('button', { name: /^(Open )?settings$/i })
+          .first()
+          .click();
         await expectRestoreBlockedInSettings(page);
         await page.getByRole('button', { name: 'Close' }).first().click();
 
@@ -550,7 +560,10 @@ defineJourney({
         // Decided contract: not an empty device → no restore prompt, restore
         // blocked with the local-data-present gate.
         await expect(page.getByText(PROMPT_SUBTITLE)).toHaveCount(0);
-        await page.getByRole('button', { name: 'Open settings' }).click();
+        await page
+          .getByRole('button', { name: /^(Open )?settings$/i })
+          .first()
+          .click();
         await expectRestoreBlockedInSettings(page);
       },
     },

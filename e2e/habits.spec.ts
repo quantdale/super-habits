@@ -7,7 +7,7 @@ import { queryRows } from './helpers/dbHarness';
 
 /** Opens the add-habit modal from the header action. */
 async function openAddHabitModal(page: Page) {
-  await expect(page.getByText('Daily check-in')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/Today's consistency/i)).toBeVisible({ timeout: 15_000 });
   const nameField = page.getByLabel('Habit name');
   for (let attempt = 0; attempt < 3; attempt++) {
     await page.getByLabel('Add habit').click({ force: true });
@@ -30,7 +30,7 @@ test.describe('Habits', () => {
     await goToTab(page, 'habits');
     await clearDatabase(page);
     await goToTab(page, 'habits');
-    await expect(page.getByText('Daily check-in')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/Today's consistency/i)).toBeVisible({ timeout: 15_000 });
   });
 
   test('habit editor primary action stays inside the dialog viewport', async ({ page }) => {
@@ -58,7 +58,7 @@ test.describe('Habits', () => {
     const createDialog = page.getByRole('dialog');
     await createDialog.getByLabel('Habit name').fill('Footer edit habit');
     await createDialog.getByRole('button', { name: 'Create habit', exact: true }).click();
-    await expect(page.getByText('Footer edit habit', { exact: true })).toBeVisible();
+    await expect(page.getByText('Footer edit habit', { exact: true }).first()).toBeVisible();
 
     await openHabitDetails(page, 'Footer edit habit');
     await page.getByRole('dialog').getByRole('tab', { name: 'Settings', exact: true }).click();
@@ -210,7 +210,7 @@ test.describe('Scheduled habits', () => {
     await goToTab(page, 'habits');
     await clearDatabase(page);
     await goToTab(page, 'habits');
-    await expect(page.getByText('Daily check-in')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/Today's consistency/i)).toBeVisible({ timeout: 15_000 });
   });
 
   test('creates an M/W/F habit and treats off-days as neutral', async ({ page }) => {
@@ -296,7 +296,7 @@ test.describe('Scheduled habits', () => {
     await openAddHabitModal(page);
     await page.getByLabel('Habit name').fill('Read target history');
     await page.getByText('Create habit', { exact: true }).locator('..').click({ force: true });
-    await expect(page.getByText('Read target history', { exact: true })).toBeVisible();
+    await expect(page.getByText('Read target history', { exact: true }).first()).toBeVisible();
 
     await page
       .getByRole('checkbox', { name: 'Read target history: 0 of 1 today. Check in.' })

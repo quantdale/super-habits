@@ -337,7 +337,10 @@ defineJourney({
         generationRemote.reset();
         await resetAll(page);
         await returnToApp(page);
-        await page.getByRole('button', { name: 'Open settings' }).click();
+        await page
+          .getByRole('button', { name: /^(Open )?settings$/i })
+          .first()
+          .click();
         await expect(page.getByText('Anonymous / unprotected', { exact: true })).toBeVisible();
         await page.getByRole('button', { name: 'Close settings' }).click();
 
@@ -345,7 +348,11 @@ defineJourney({
         await page.getByRole('tab', { name: TAB_LABELS.todos, exact: true }).click();
         await page.getByRole('button', { name: 'Add task with details', exact: true }).click();
         await page.getByPlaceholder(/Add a task/i).fill('First synced todo');
-        await page.getByText('Add task', { exact: true }).locator('..').click({ force: true });
+        await page
+          .getByRole('dialog')
+          .getByText('Add task', { exact: true })
+          .locator('..')
+          .click({ force: true });
         await expect(page.getByPlaceholder(/Add a task/i)).toBeHidden({ timeout: 15_000 });
 
         // Trigger a background flush (NetInfo online signal) and wait for the
@@ -393,7 +400,11 @@ defineJourney({
         await page.getByRole('tab', { name: TAB_LABELS.todos, exact: true }).click();
         await page.getByRole('button', { name: 'Add task with details', exact: true }).click();
         await page.getByPlaceholder(/Add a task/i).fill('Todo while code pending');
-        await page.getByText('Add task', { exact: true }).locator('..').click({ force: true });
+        await page
+          .getByRole('dialog')
+          .getByText('Add task', { exact: true })
+          .locator('..')
+          .click({ force: true });
         await expect(page.getByPlaceholder(/Add a task/i)).toBeHidden({ timeout: 15_000 });
         await page.evaluate(() => {
           const conn = (
@@ -463,7 +474,10 @@ defineJourney({
           .getByRole('tablist', { name: 'Section tabs' })
           .getByRole('tab', { name: TAB_LABELS.overview, exact: true })
           .click();
-        await page.getByRole('button', { name: 'Open settings' }).click();
+        await page
+          .getByRole('button', { name: /^(Open )?settings$/i })
+          .first()
+          .click();
         await expect(page.getByText('Anonymous / unprotected', { exact: true })).toBeVisible();
         await page.getByLabel('Protected account email').fill('other@example.com');
         await page.getByRole('button', { name: 'Recover existing backup', exact: true }).click();

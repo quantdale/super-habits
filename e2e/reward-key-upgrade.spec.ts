@@ -46,7 +46,7 @@ test.describe('Todo reward key upgrade compatibility', () => {
       .getByRole('checkbox', { name: 'Mark complete: Water the plants' })
       .first()
       .click({ force: true });
-    await expect(page.getByText('1 completed', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^1 of \d+ tasks complete$/)).toBeVisible();
 
     const [todo] = await queryRows(page, `SELECT id FROM todos WHERE title = 'Water the plants'`);
     const todoId = todo.id as string;
@@ -74,7 +74,11 @@ test.describe('Todo reward key upgrade compatibility', () => {
     await returnToApp(page);
     await hardReload(page);
     await goToTab(page, 'overview');
-    await expect(page.getByText('Level & Streak').first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByLabel(/Today's momentum: plus 5 XP/)).toBeVisible({ timeout: 20_000 });
+    await page
+      .getByRole('button', { name: /Level 1, Starter|^(Open )?Momentum$/i })
+      .first()
+      .click();
     await expect(page.getByLabel(LEVEL_LABEL)).toBeVisible();
     // The day still reads as active (the legacy row carries XP), so the streak
     // surface did not lose the day either. Assert BEFORE opening the DB harness:
@@ -100,7 +104,7 @@ test.describe('Todo reward key upgrade compatibility', () => {
       .getByRole('checkbox', { name: 'Mark complete: Water the plants' })
       .first()
       .click({ force: true });
-    await expect(page.getByText('1 completed', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^1 of \d+ tasks complete$/)).toBeVisible();
 
     const [todo] = await queryRows(page, `SELECT id FROM todos WHERE title = 'Water the plants'`);
     const todoId = todo.id as string;
@@ -122,7 +126,7 @@ test.describe('Todo reward key upgrade compatibility', () => {
     // A genuine completion today is a NEW action and must pay.
     const checkbox = page.getByRole('checkbox', { name: 'Mark complete: Water the plants' });
     await checkbox.first().click({ force: true });
-    await expect(page.getByText('1 completed', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^1 of \d+ tasks complete$/)).toBeVisible();
     // `1 completed` paints from the list refresh, which does not wait for the
     // reward write (`recordAction('todo', id)` runs just before `refresh()`).
     // Reading the ledger on that signal alone races the write on a loaded

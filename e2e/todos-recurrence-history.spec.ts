@@ -18,8 +18,8 @@ test.describe('Recurring task lifecycle review', () => {
     await page.getByText('Repeat daily', { exact: true }).click();
     await submitTodoModal(page);
     await page.getByRole('checkbox', { name: 'Mark complete: Historical daily title' }).click();
-    await expect(page.getByText('1 completed', { exact: true })).toBeVisible();
-    await expect(page.getByText('1 open', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^1 of \d+ tasks complete$/)).toBeVisible();
+    await expect(page.getByText('1 left', { exact: true })).toBeVisible();
     const completedTab = page.getByRole('button', { name: 'Completed', exact: true });
     const allTab = page.getByRole('button', { name: 'All', exact: true });
     await completedTab.click();

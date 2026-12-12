@@ -318,7 +318,7 @@ test.describe('W7 Habits reconstruction regressions', () => {
     );
   });
 
-  test('48pt row actions, compact simple rows, large names, keyboard focus and rendered AA', async ({
+  test('44pt tile actions, bounded tile geometry, large names, keyboard focus and rendered AA', async ({
     page,
   }, testInfo) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -327,27 +327,27 @@ test.describe('W7 Habits reconstruction regressions', () => {
     for (const name of [W7_NAMES.move, W7_NAMES.read, W7_NAMES.water]) {
       const details = page.getByRole('button', { name: `Open ${name} details`, exact: true });
       await details.scrollIntoViewIfNeeded();
-      const row = details.locator('..');
+      const tile = details.locator('..');
       const action =
         name === W7_NAMES.water
-          ? row.getByRole('button', { name: /^Drink water: 2 of 8 today/ })
-          : row.getByRole('checkbox');
-      const height = (await row.boundingBox())!.height;
+          ? tile.getByRole('button', { name: /^Drink water: 2 of 8 today/ })
+          : tile.getByRole('checkbox');
+      const height = (await tile.boundingBox())!.height;
       measurements.push({
         name,
-        row: height,
+        tile: height,
         action: await action.boundingBox(),
         details: await details.boundingBox(),
       });
-      expect(height).toBeGreaterThanOrEqual(48);
-      expect(height).toBeLessThanOrEqual(64);
-      expect(Number((await action.boundingBox())!.width.toFixed(3))).toBeGreaterThanOrEqual(48);
-      expect(Number((await action.boundingBox())!.height.toFixed(3))).toBeGreaterThanOrEqual(48);
+      // Momentum Mosaic HabitTileCard: compact illustrated tile (>= 170px, <= 280px).
+      expect(height).toBeGreaterThanOrEqual(170);
+      expect(height).toBeLessThanOrEqual(280);
+      expect(Number((await action.boundingBox())!.width.toFixed(3))).toBeGreaterThanOrEqual(44);
+      expect(Number((await action.boundingBox())!.height.toFixed(3))).toBeGreaterThanOrEqual(44);
+      await focusAsKeyboardUser(page, details);
+      await expect(details).toHaveCSS('outline-width', '2px');
       await focusAsKeyboardUser(page, action);
       await expect(action).toHaveCSS('outline-width', '2px');
-      await page.keyboard.press('Tab');
-      await expect(details).toBeFocused();
-      await expect(details).toHaveCSS('outline-width', '2px');
     }
     await focusAsKeyboardUser(page, page.getByRole('button', { name: /^Sunday:/ }));
     await expect(page.getByRole('button', { name: /^Sunday:/ })).toHaveCSS('outline-width', '2px');

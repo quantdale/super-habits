@@ -39,7 +39,10 @@ export async function openCommandScreen(page: Page) {
 
 export async function openSettingsScreen(page: Page) {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Open settings' }).click();
+  await page
+    .getByRole('button', { name: /^(Open )?settings$/i })
+    .first()
+    .click();
   await expect(page.getByText('Theme and display', { exact: true })).toBeVisible();
 }
 

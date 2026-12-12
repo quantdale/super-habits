@@ -286,12 +286,12 @@ async function openWithFixture(
     timeout: 20_000,
   });
   if (fixture === 'TYPICAL') {
-    // Await reconciled Today content (level/XP and Today's checklist) rather than
+    // Await reconciled Today content (Momentum hero & Your Activities) rather than
     // an intermediate startup snapshot.
     await expect(page.getByText(/Level \d+|XP/i).first()).toBeVisible({
       timeout: 20_000,
     });
-    await expect(page.getByText("Today's checklist", { exact: true })).toBeVisible({
+    await expect(page.getByText('Your Activities', { exact: true })).toBeVisible({
       timeout: 20_000,
     });
   }
@@ -309,7 +309,10 @@ async function setDarkMode(page: Page): Promise<void> {
 }
 
 async function openSettings(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Open settings' }).click();
+  await page
+    .getByRole('button', { name: /^(Open )?settings$/i })
+    .first()
+    .click();
   await expect(page.getByText('Appearance', { exact: true }).first()).toBeVisible({
     timeout: 20_000,
   });
@@ -346,7 +349,7 @@ test.describe('W15 shell', () => {
   test('today populated (phone, light)', async ({ page }) => {
     await openWithFixture(page, PHONE, 'TYPICAL');
     await expect(page.getByText('Good evening')).toBeVisible();
-    await expect(page.getByText("Today's checklist", { exact: true })).toBeVisible();
+    await expect(page.getByText('Your Activities', { exact: true })).toBeVisible();
     await capture(page, 'shell-today-390-light');
   });
 
@@ -354,7 +357,7 @@ test.describe('W15 shell', () => {
     await openWithFixture(page, PHONE, 'TYPICAL');
     await setDarkMode(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await expect(page.getByText("Today's checklist", { exact: true })).toBeVisible({
+    await expect(page.getByText('Your Activities', { exact: true })).toBeVisible({
       timeout: 20_000,
     });
     await capture(page, 'shell-today-390-dark');
@@ -362,13 +365,13 @@ test.describe('W15 shell', () => {
 
   test('today populated (tablet, light)', async ({ page }) => {
     await openWithFixture(page, TABLET, 'TYPICAL');
-    await expect(page.getByText("Today's checklist", { exact: true })).toBeVisible();
+    await expect(page.getByText('Your Activities', { exact: true })).toBeVisible();
     await capture(page, 'shell-today-768-light');
   });
 
   test('today populated (desktop rail, light)', async ({ page }) => {
     await openWithFixture(page, DESKTOP, 'TYPICAL');
-    await expect(page.getByText("Today's checklist", { exact: true })).toBeVisible();
+    await expect(page.getByText('Your Activities', { exact: true })).toBeVisible();
     await expect(page.getByRole('tablist', { name: 'Section tabs' })).toBeVisible();
     await capture(page, 'shell-today-1280-light');
   });
@@ -382,7 +385,7 @@ test.describe('W15 primary destinations', () => {
   test('to do typical (phone, light)', async ({ page }) => {
     await openWithFixture(page, PHONE, 'TYPICAL');
     await goToTab(page, 'todos');
-    await expect(page.getByText(/^\d+ open$/).first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText(/^\d+ left$/).first()).toBeVisible({ timeout: 20_000 });
     await capture(page, 'todos-390-light');
   });
 
@@ -428,7 +431,7 @@ test.describe('W15 primary destinations', () => {
   test('to do HEAVY (desktop, light)', async ({ page }) => {
     await openWithFixture(page, DESKTOP, 'HEAVY');
     await goToTab(page, 'todos');
-    await expect(page.getByText(/^\d+ open$/).first()).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(/^\d+ left$/).first()).toBeVisible({ timeout: 30_000 });
     await capture(page, 'todos-heavy-1280-light');
   });
 
@@ -437,7 +440,7 @@ test.describe('W15 primary destinations', () => {
     await setDarkMode(page);
     await goToTab(page, 'todos');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await expect(page.getByText(/^\d+ open$/).first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText(/^\d+ left$/).first()).toBeVisible({ timeout: 20_000 });
     await capture(page, 'todos-390-dark');
   });
 
@@ -690,7 +693,7 @@ test.describe('W15 capture readiness self-checks', () => {
     // Mirror the `shell-today-390-light` state exactly.
     await openWithFixture(page, PHONE, 'TYPICAL');
     await expect(page.getByText('Good evening')).toBeVisible();
-    await expect(page.getByText("Today's checklist", { exact: true })).toBeVisible();
+    await expect(page.getByText('Your Activities', { exact: true })).toBeVisible();
     await prepareCapture(page);
     const strict = {
       animations: 'disabled' as const,

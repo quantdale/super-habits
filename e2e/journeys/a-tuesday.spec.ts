@@ -92,20 +92,25 @@ defineJourney({
         // Assert the Overview surfaces reflect those rows.
         await returnToApp(page);
         await switchTab(page, 'overview');
-        await expect(page.getByText('8 pending', { exact: true })).toBeVisible();
-        // The redesigned Overview Focus card is WEEK-scoped (last 7 local
-        // days) and counts only session_type='focus'. TYPICAL seeds 8
-        // sessions over daysAgo 0..7 with type i%3, so exactly i=0,3,6 are
-        // focus rows inside the week window → 3 sessions.
+        await expect(page.getByRole('button', { name: pendingText(8), exact: true })).toBeVisible();
+        // The redesigned Overview Focus card reflects today's or this week's focus
+        // minutes; TYPICAL seeds 3 focus sessions in the last 7 days.
         setActingStore('weekFocusBase', 3);
-        await expect(page.getByText('min · 3 sessions this week')).toBeVisible();
-        // The redesigned Calories card renders the consumed number and the
-        // "/ <goal> kcal" label as sibling nodes.
+        const focusCard = page.getByRole('button', {
+          name: /^Open Focus\. \d+ min\. \d+ sessions? · Start$/,
+        });
+        await expect(focusCard).toBeVisible();
+        const focusLabel = (await focusCard.getAttribute('aria-label')) ?? '';
+        const focusMatch = /^Open Focus\. (\d+) min\. (\d+) sessions? · Start$/.exec(focusLabel);
+        expect(focusMatch, `unexpected Focus card label: "${focusLabel}"`).not.toBeNull();
+        setActingStore('focusCardLabelBase', focusLabel);
+        setActingStore('todayFocusMinBase', Number(focusMatch![1]));
+        setActingStore('todayFocusSessionsBase', Number(focusMatch![2]));
         await expect(
-          page
-            .getByText('/ 2000 kcal', { exact: true })
-            .locator('..')
-            .getByText('600', { exact: true }),
+          page.getByRole('button', {
+            name: 'Open Nutrition. 600 of 2000 kilocalories',
+            exact: true,
+          }),
         ).toBeVisible();
 
         // Second, independent surface: the Focus section's own stat card. The
@@ -167,10 +172,13 @@ defineJourney({
         // leaked the habit ticks into other cards.
         await returnToApp(page);
         await switchTab(page, 'overview');
-        await expect(page.getByText('8 pending', { exact: true })).toBeVisible();
-        // Negative oracle: the week-scoped focus aggregate is unchanged.
+        await expect(page.getByRole('button', { name: pendingText(8), exact: true })).toBeVisible();
+        // Negative oracle: the Focus card aggregate is unchanged.
         await expect(
-          page.getByText(`min · ${getActingStore<number>('weekFocusBase')} sessions this week`),
+          page.getByRole('button', {
+            name: getActingStore<string>('focusCardLabelBase'),
+            exact: true,
+          }),
         ).toBeVisible();
       },
     },
@@ -180,7 +188,11 @@ defineJourney({
         await switchTab(page, 'todos');
         await page.getByRole('button', { name: 'Add task with details', exact: true }).click();
         await page.getByPlaceholder(/Add a task/i).fill('Buy groceries');
-        await page.getByText('Add task', { exact: true }).locator('..').click({ force: true });
+        await page
+          .getByRole('dialog')
+          .getByText('Add task', { exact: true })
+          .locator('..')
+          .click({ force: true });
         await expect(page.getByPlaceholder(/Add a task/i)).toBeHidden({ timeout: 15_000 });
 
         const today = await todayKey(page);
@@ -233,7 +245,8 @@ defineJourney({
         // this would fail).
         await switchTab(page, 'overview');
         await expect(
-          page.getByText(pendingText(getActingStore<number>('todosPendingAfterAdd')), {
+          page.getByRole('button', {
+            name: pendingText(getActingStore<number>('todosPendingAfterAdd')),
             exact: true,
           }),
         ).toBeVisible();
@@ -302,15 +315,13 @@ defineJourney({
         await expect(page.locator('body')).toContainText('124 kcal');
         await expect(page.getByText(/724 of 2,000 kcal logged/)).toBeVisible();
 
-        // Second surface: Overview daily total = seeded + 124 logged. The
-        // redesigned Calories card renders the consumed number and the
-        // "/ <goal> kcal" label as sibling nodes.
+        // Second surface: Overview daily total = seeded + 124 logged.
         await switchTab(page, 'overview');
         await expect(
-          page
-            .getByText('/ 2000 kcal', { exact: true })
-            .locator('..')
-            .getByText(String(getActingStore<number>('calTodayBaseSum') + 124), { exact: true }),
+          page.getByRole('button', {
+            name: `Open Nutrition. ${getActingStore<number>('calTodayBaseSum') + 124} of 2000 kilocalories`,
+            exact: true,
+          }),
         ).toBeVisible();
       },
     },
@@ -449,12 +460,12 @@ defineJourney({
           (rows) => setActingStore('todosPendingAfterFocus', Number(rows[0]?.n)),
         );
 
-        // Second surface: Overview's week-scoped focus card reflects the
-        // completed session (it landed today, inside the 7-day window).
+        // Second surface: Overview's Focus card reflects the exact completed 25-min session today.
+        const expectedFocusLabel = `Open Focus. ${getActingStore<number>('todayFocusMinBase') + 25} min. ${getActingStore<number>('todayFocusSessionsBase') + 1} sessions · Start`;
         await returnToApp(page);
         await switchTab(page, 'overview');
         await expect(
-          page.getByText(`min · ${getActingStore<number>('weekFocusBase') + 1} sessions this week`),
+          page.getByRole('button', { name: expectedFocusLabel, exact: true }),
         ).toBeVisible();
       },
     },
@@ -465,21 +476,23 @@ defineJourney({
         // (D11) — the completed session and all writes persist.
         const sessionsExpected = getActingStore<number>('pomodoroBase') + 1;
         const calTodayExpected = getActingStore<number>('calTodayBaseSum') + 124;
+        const expectedFocusLabel = `Open Focus. ${getActingStore<number>('todayFocusMinBase') + 25} min. ${getActingStore<number>('todayFocusSessionsBase') + 1} sessions · Start`;
         await returnToApp(page);
         await switchTab(page, 'overview');
         await expect(
-          page.getByText(pendingText(getActingStore<number>('todosPendingAfterFocus')), {
+          page.getByRole('button', {
+            name: pendingText(getActingStore<number>('todosPendingAfterFocus')),
             exact: true,
           }),
         ).toBeVisible();
         await expect(
-          page.getByText(`min · ${getActingStore<number>('weekFocusBase') + 1} sessions this week`),
+          page.getByRole('button', { name: expectedFocusLabel, exact: true }),
         ).toBeVisible();
         await expect(
-          page
-            .getByText('/ 2000 kcal', { exact: true })
-            .locator('..')
-            .getByText(String(calTodayExpected), { exact: true }),
+          page.getByRole('button', {
+            name: `Open Nutrition. ${calTodayExpected} of 2000 kilocalories`,
+            exact: true,
+          }),
         ).toBeVisible();
 
         // Second surfaces after reload. The Focus stat counts focus-type
@@ -616,9 +629,9 @@ function parseTime(txt: string, strict = true): number {
   return Number(m[1]) * 60 + Number(m[2]);
 }
 
-/** The Overview To-Do card text for a pending count (TodosCard renders "N pending"). */
-function pendingText(n: number): string {
-  return `${n} pending`;
+/** The Overview To-Do card accessible label for pending counts. */
+function pendingText(pendingCount: number): string {
+  return `Open To Do. ${pendingCount} pending.`;
 }
 
 // Module-scoped scratch pad so steps can carry values across the serial journey.

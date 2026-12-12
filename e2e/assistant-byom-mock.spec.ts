@@ -153,7 +153,10 @@ async function installMockAiRoute(
 }
 
 async function configureMockAssistantProfile(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Open settings' }).click();
+  await page
+    .getByRole('button', { name: /^(Open )?settings$/i })
+    .first()
+    .click();
   await expect(page.getByText('Bring your own AI model')).toBeVisible({ timeout: 10_000 });
   await page.getByRole('button', { name: 'Add provider profile' }).click();
 

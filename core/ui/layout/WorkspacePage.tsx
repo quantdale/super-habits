@@ -42,6 +42,12 @@ export type WorkspacePageProps = {
   supportingActions?: ReactNode;
   children: ReactNode;
   scroll?: boolean;
+  /**
+   * Constrain the page height strictly to the viewport (flex: 1, minHeight: 0,
+   * overflow: 'hidden') so virtualized inner lists (e.g. FlashList) measure a
+   * bounded viewport height on web.
+   */
+  constrainViewport?: boolean;
   contentPaddingBottom?: number;
   refreshControl?: ReactElement<RefreshControlProps>;
   contentContainerStyle?: StyleProp<ViewStyle>;
@@ -66,6 +72,7 @@ export function WorkspacePage({
   supportingActions,
   children,
   scroll = true,
+  constrainViewport = false,
   contentPaddingBottom,
   refreshControl,
   contentContainerStyle,
@@ -103,10 +110,15 @@ export function WorkspacePage({
   );
   const dotColor = moduleAccentColor ?? tokens.accent;
 
+  const isCompactHeader = width < 520;
   const headerBlock = hasHeader ? (
-    <View className="mb-4 gap-2">
-      <View className="flex-row items-start justify-between gap-3">
-        <View className="min-w-0 flex-1 gap-1">
+    <View className="mb-4 gap-2.5">
+      <View
+        className={
+          isCompactHeader ? 'flex-col gap-2.5' : 'flex-row items-start justify-between gap-3'
+        }
+      >
+        <View className={isCompactHeader ? 'w-full gap-1' : 'min-w-0 flex-1 gap-1'}>
           {moduleTag ? (
             <View
               className="mb-1 flex-row items-center gap-1.5 self-start rounded-full border px-2.5 py-1"
@@ -139,7 +151,13 @@ export function WorkspacePage({
         </View>
 
         {headerActions || headerRightExtra ? (
-          <View className="shrink-0 flex-row items-center gap-2 pt-0.5">
+          <View
+            className={
+              isCompactHeader
+                ? 'flex-row flex-wrap items-center gap-2'
+                : 'shrink-0 flex-row items-center gap-2 pt-0.5'
+            }
+          >
             {headerActions}
             {headerRightExtra}
           </View>
@@ -160,7 +178,15 @@ export function WorkspacePage({
   );
 
   return (
-    <SafeAreaView testID={testID} className="flex-1" style={{ backgroundColor: tokens.background }}>
+    <SafeAreaView
+      testID={testID}
+      className="flex-1"
+      style={
+        constrainViewport
+          ? { flex: 1, minHeight: 0, overflow: 'hidden', backgroundColor: tokens.background }
+          : { backgroundColor: tokens.background }
+      }
+    >
       {scroll ? (
         <ScrollView
           ref={resolvedScrollRef}
@@ -184,8 +210,9 @@ export function WorkspacePage({
         </ScrollView>
       ) : (
         <View
-          className="flex-1"
+          className={constrainViewport ? 'min-h-0 flex-1 overflow-hidden' : 'flex-1'}
           style={[
+            constrainViewport ? { flex: 1, minHeight: 0, overflow: 'hidden' } : null,
             {
               paddingHorizontal: horizontalPadding,
               paddingTop: isNarrow ? spacing.md : spacing.lg,
@@ -194,7 +221,17 @@ export function WorkspacePage({
             contentContainerStyle,
           ]}
         >
-          <View className="w-full flex-1 self-center" style={{ maxWidth: WORKSPACE_MAX_WIDTH }}>
+          <View
+            className={
+              constrainViewport
+                ? 'min-h-0 w-full flex-1 overflow-hidden self-center'
+                : 'w-full flex-1 self-center'
+            }
+            style={[
+              constrainViewport ? { flex: 1, minHeight: 0, overflow: 'hidden' } : null,
+              { maxWidth: WORKSPACE_MAX_WIDTH },
+            ]}
+          >
             {headerBlock}
             {children}
           </View>
