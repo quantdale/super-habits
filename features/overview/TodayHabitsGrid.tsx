@@ -141,7 +141,7 @@ export function TodayHabitsGrid({
             accessibilityRole="button"
             accessibilityLabel="Open Habits to create a habit"
             onPress={onOpenHabits}
-            className="flex-row items-center gap-1 px-3 py-[7px] rounded-full active:opacity-85"
+            className="min-h-[44px] flex-row items-center gap-1 rounded-full px-4 py-2 active:opacity-85"
             style={{ backgroundColor: MODULE_TILES.habits.tile }}
           >
             <MaterialIcons name="add" size={15} color={MODULE_TILES.habits.ink} />
