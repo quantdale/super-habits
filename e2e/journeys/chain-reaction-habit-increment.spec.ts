@@ -163,12 +163,16 @@ defineJourney({
         // M3 undo reconciliation: reopening the todo reverses the prior
         // habit.increment execution (status='reversed'), and re-completing
         // applies cleanly once again so the net habit completion stays 1.
-        await expectRowsEventually(page, executionsSql(), (rows) => {
-          expect(rows).toEqual([
-            { status: 'reversed', effect_type: 'habit.increment' },
-            { status: 'applied', effect_type: 'habit.increment' },
-          ]);
-        });
+        await expectRowsEventually(
+          page,
+          executionsSql(),
+          (rows) =>
+            rows.length === 2 &&
+            rows[0]?.status === 'reversed' &&
+            rows[0]?.effect_type === 'habit.increment' &&
+            rows[1]?.status === 'applied' &&
+            rows[1]?.effect_type === 'habit.increment',
+        );
         await expectRows(
           page,
           `SELECT COUNT(*) AS count FROM linked_action_events WHERE source_entity_id = (SELECT id FROM todos WHERE title = '${SOURCE}')`,

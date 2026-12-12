@@ -74,7 +74,11 @@ test.describe('Todo reward key upgrade compatibility', () => {
     await returnToApp(page);
     await hardReload(page);
     await goToTab(page, 'overview');
-    await expect(page.getByText('Level & Streak').first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByLabel(/Today's momentum: plus 5 XP/)).toBeVisible({ timeout: 20_000 });
+    await page
+      .getByRole('button', { name: /Level 1, Starter|^(Open )?Momentum$/i })
+      .first()
+      .click();
     await expect(page.getByLabel(LEVEL_LABEL)).toBeVisible();
     // The day still reads as active (the legacy row carries XP), so the streak
     // surface did not lose the day either. Assert BEFORE opening the DB harness:

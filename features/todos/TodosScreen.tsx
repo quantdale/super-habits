@@ -1093,7 +1093,7 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
   return (
     <WorkspacePage
       scroll={isShortViewport}
-      constrainViewport={!isShortViewport && isWide}
+      constrainViewport={isShortViewport || isWide}
       contentPaddingBottom={isWide ? 24 : 96}
     >
       <View
