@@ -118,7 +118,12 @@ defineJourney({
         const anchor = anchorKey;
         const pending = await num(
           page,
-          'SELECT COUNT(*) AS n FROM todos WHERE deleted_at IS NULL AND completed = 0',
+          `SELECT COUNT(*) AS n FROM (
+            SELECT CASE WHEN recurrence = 'daily' AND recurrence_id IS NOT NULL THEN 'daily:' || recurrence_id ELSE id END AS k
+            FROM todos
+            WHERE deleted_at IS NULL AND completed = 0
+            GROUP BY k
+          )`,
         );
         const calToday = await num(
           page,
@@ -191,6 +196,12 @@ defineJourney({
 
         // The rest of the Overview aggregates, each checked against the same
         // SQL the row oracle computed (Momentum Mosaic cards on Today).
+        await expect(
+          page.getByRole('button', {
+            name: `Open To Do. ${pending} pending.`,
+            exact: true,
+          }),
+        ).toBeVisible();
         await expect(
           page.getByRole('button', {
             name: expectedFocusLabel,
