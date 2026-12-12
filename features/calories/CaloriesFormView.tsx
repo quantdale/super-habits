@@ -1,35 +1,19 @@
-import { Button } from '@/core/ui/Button';
-import { Text } from '@/core/ui/Text';
-import { useAppTheme } from '@/core/providers/themeContext';
 import { Pressable, View } from 'react-native';
+import { useAppTheme } from '@/core/providers/themeContext';
+import { Button } from '@/core/ui/Button';
+import { Card } from '@/core/ui/Card';
+import { ScreenSection } from '@/core/ui/ScreenSection';
+import { Text } from '@/core/ui/Text';
 import { toDateKey } from '@/lib/time';
-import { CalorieQuickLogCard } from './CalorieQuickLogCard';
 import { CaloriesEntryFields } from './CaloriesEntryFields';
 import { MealGroupedDayLog } from './MealGroupedDayLog';
-import { ScreenSection } from '@/core/ui/ScreenSection';
-import { formatDayContextLabel } from './caloriesFormat';
 import type { MealGroup } from './MealGroupedDayLog';
-import type { FrequentFood } from './calories.domain';
-import type { CalorieEntry, MealType, SavedMeal } from './types';
-
-type SharedProps = {
-  accentColor: string;
-  recentMeals: SavedMeal[];
-  frequentFoods: FrequentFood[];
-  savedMealCount: number;
-  onSelectSavedMeal: (meal: SavedMeal) => void;
-  onSelectFrequentFood: (food: FrequentFood) => void;
-  onQuickAddKcal: (kcal: number) => Promise<void>;
-  onBrowseSavedMeals: () => void;
-};
+import type { PortionUnit } from './portionScaler';
+import { formatDayContextLabel } from './caloriesFormat';
+import type { CalorieEntry, MealType } from './types';
 
 /**
  * Which day the form is logging to, and a one-tap way back to today.
- *
- * The form logs to the shared day selection, so when the diary navigator is
- * parked on a past day the form must SAY so — a silent retarget is exactly
- * the failure this line prevents. On today it renders only "Today", so it
- * never reads as decoration on the common path.
  */
 function DayContextLine({
   logDateKey,
@@ -65,19 +49,13 @@ function DayContextLine({
   );
 }
 
-export type CaloriesFormViewProps = SharedProps & {
-  /**
-   * Face of this view's ONE primary action (the Berry "Add entry" CTA). It is
-   * the §5.1 appearance tier from `caloriesHeroVisual.ctaFace` (solid Berry in
-   * light, bright Berry in dark), not the raw `accentColor` fill: `Button`
-   * enforces the label floor on the face it is handed, so the tier decides
-   * white-vs-ink labels per appearance instead of one global choice.
-   */
+export type CaloriesFormViewProps = {
+  accentColor: string;
+  /** Face of this view's ONE primary action (the "Add entry" CTA). */
   primaryActionColor: string;
   groups: MealGroup[];
   collapsedMeals: Partial<Record<MealType, boolean>>;
-  /** Local day every control in this view logs to (today unless the diary
-   *  navigator moved the shared selection). */
+  /** Local day every control in this view logs to. */
   logDateKey: string;
   /** Return the shared day selection to today. */
   onLogToToday: () => void;
@@ -90,8 +68,13 @@ export type CaloriesFormViewProps = SharedProps & {
   mealOptions: readonly { value: MealType; label: string }[];
   computedKcal: number;
   calorieError: string | null;
+  quantity: string;
+  portionUnit: PortionUnit;
+  isScalingActive: boolean;
   /** Day-log write failure (a failed delete must never look deleted). */
   error?: string | null;
+  onQuantityChange: (value: string) => void;
+  onPortionUnitChange: (unit: PortionUnit) => void;
   onFoodChange: (value: string) => void;
   onProteinChange: (value: string) => void;
   onCarbsChange: (value: string) => void;
@@ -99,34 +82,24 @@ export type CaloriesFormViewProps = SharedProps & {
   onFiberChange: (value: string) => void;
   onMealTypeChange: (value: MealType) => void;
   onAddEntry: () => void;
+  onAddToMeal?: (mealType: MealType) => void;
   onToggleGroup: (mealType: MealType) => void;
   onEditEntry: (entry: CalorieEntry) => void;
   onDeleteEntry: (entry: CalorieEntry) => void;
 };
 
 /**
- * Form mode (V3 W10): the manual macro entry path, logging to the day the
- * surface is showing (today unless the diary navigator moved the shared day
- * selection). The quick-log card (recent/frequent chips, kcal quick add,
- * saved-meal browse) holds the fast entry paths, with the manual macro form as
- * this mode's single primary action — search-first add belongs to Diary mode,
- * where the form is a modal rather than an inline path. The meal-grouped day
- * log follows below.
+ * Form mode (Momentum Mosaic Nutrition Studio): inline manual macro & portion
+ * entry card in the primary column, followed by the compact meal-grouped diary.
+ * Quick-log shortcuts and macro breakdown live in the secondary rail.
  */
 export function CaloriesFormView({
   accentColor,
   primaryActionColor,
-  recentMeals,
-  frequentFoods,
-  savedMealCount,
   groups,
   collapsedMeals,
   logDateKey,
   onLogToToday,
-  onSelectSavedMeal,
-  onSelectFrequentFood,
-  onQuickAddKcal,
-  onBrowseSavedMeals,
   food,
   protein,
   carbs,
@@ -136,7 +109,12 @@ export function CaloriesFormView({
   mealOptions,
   computedKcal,
   calorieError,
+  quantity,
+  portionUnit,
+  isScalingActive,
   error,
+  onQuantityChange,
+  onPortionUnitChange,
   onFoodChange,
   onProteinChange,
   onCarbsChange,
@@ -144,63 +122,67 @@ export function CaloriesFormView({
   onFiberChange,
   onMealTypeChange,
   onAddEntry,
+  onAddToMeal,
   onToggleGroup,
   onEditEntry,
   onDeleteEntry,
 }: CaloriesFormViewProps) {
   return (
     <>
-      <CalorieQuickLogCard
-        accentColor={accentColor}
-        recentMeals={recentMeals}
-        frequentFoods={frequentFoods}
-        savedMealCount={savedMealCount}
-        onSelectSavedMeal={onSelectSavedMeal}
-        onSelectFrequentFood={onSelectFrequentFood}
-        onQuickAddKcal={onQuickAddKcal}
-        onBrowseSavedMeals={onBrowseSavedMeals}
-      >
-        <DayContextLine
-          logDateKey={logDateKey}
-          onLogToToday={onLogToToday}
-          accentColor={accentColor}
-        />
-        <CaloriesEntryFields
-          fieldIdPrefix="cal-entry"
-          food={food}
-          protein={protein}
-          carbs={carbs}
-          fats={fats}
-          fiber={fiber}
-          mealType={mealType}
-          mealOptions={mealOptions}
-          computedKcal={computedKcal}
-          calorieError={calorieError}
-          accentColor={accentColor}
-          onFoodChange={onFoodChange}
-          onProteinChange={onProteinChange}
-          onCarbsChange={onCarbsChange}
-          onFatsChange={onFatsChange}
-          onFiberChange={onFiberChange}
-          onMealTypeChange={onMealTypeChange}
-          footer={
-            <Button
-              label="Add entry"
-              accessibilityLabel="Save calorie entry"
-              size="lg"
-              onPress={onAddEntry}
-              color={primaryActionColor}
-            />
-          }
-        />
-      </CalorieQuickLogCard>
+      <ScreenSection>
+        <Card className="mb-0">
+          <View className="mb-2 flex-row items-center justify-between">
+            <Text variant="titleMd">Log food</Text>
+          </View>
+          <DayContextLine
+            logDateKey={logDateKey}
+            onLogToToday={onLogToToday}
+            accentColor={accentColor}
+          />
+          <CaloriesEntryFields
+            fieldIdPrefix="cal-entry"
+            food={food}
+            protein={protein}
+            carbs={carbs}
+            fats={fats}
+            fiber={fiber}
+            mealType={mealType}
+            mealOptions={mealOptions}
+            computedKcal={computedKcal}
+            calorieError={calorieError}
+            accentColor={accentColor}
+            quantity={quantity}
+            portionUnit={portionUnit}
+            isScalingActive={isScalingActive}
+            onQuantityChange={onQuantityChange}
+            onPortionUnitChange={onPortionUnitChange}
+            onFoodChange={onFoodChange}
+            onProteinChange={onProteinChange}
+            onCarbsChange={onCarbsChange}
+            onFatsChange={onFatsChange}
+            onFiberChange={onFiberChange}
+            onMealTypeChange={onMealTypeChange}
+            footer={
+              <Button
+                label="Add entry"
+                accessibilityLabel="Save calorie entry"
+                size="lg"
+                onPress={onAddEntry}
+                color={primaryActionColor}
+              />
+            }
+          />
+        </Card>
+      </ScreenSection>
 
       <ScreenSection accessibilityLabel="Daily log">
         <MealGroupedDayLog
           groups={groups}
           collapsedMeals={collapsedMeals}
           accentColor={accentColor}
+          dateKey={logDateKey}
           error={error}
+          onAddToMeal={onAddToMeal}
           onToggleGroup={onToggleGroup}
           onEditEntry={onEditEntry}
           onDeleteEntry={onDeleteEntry}

@@ -5,11 +5,13 @@ import Reanimated, { useAnimatedStyle } from 'react-native-reanimated';
 import { MaterialIcons } from '@expo/vector-icons';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useAppTheme } from '@/core/providers/themeContext';
-import { Screen } from '@/core/ui/Screen';
 import { Button } from '@/core/ui/Button';
 import { Card } from '@/core/ui/Card';
 import { EmptyStateCard } from '@/core/ui/EmptyStateCard';
-import { TrophyIcon, WorkoutIcon } from '@/core/ui/illustrations/icons';
+import { WorkoutIcon } from '@/core/ui/illustrations/icons';
+import { HeroPanel, MetricTrio, TwoColumnGrid, WorkspacePage } from '@/core/ui/layout';
+import { ModuleArt } from '@/core/ui/artwork';
+import { ProgressBar } from '@/core/ui/ProgressBar';
 import { ScreenSection } from '@/core/ui/ScreenSection';
 import { TextField } from '@/core/ui/TextField';
 import { NumberStepperField } from '@/core/ui/NumberStepperField';
@@ -20,7 +22,7 @@ import { fonts, radius } from '@/core/theme/designTokens';
 import { emitRewardFeedback } from '@/lib/rewardFeedback';
 import { useConfirmationDialog } from '@/core/ui/useConfirmationDialog';
 import { ExerciseDiagramCard } from './ExerciseDiagramCard';
-import { setCheckNodeVisual, workoutSessionHeaderVisual } from './workoutSessionSet.visual';
+import { setCheckNodeVisual } from './workoutSessionSet.visual';
 import { useGamification } from '@/features/gamification/gamificationContext';
 import {
   buildPreviousSetLookup,
@@ -82,7 +84,7 @@ import {
 } from './restTimerPreferences';
 import type { WorkoutEffortScale, WorkoutWeightUnit } from '@/core/db/types';
 import type { RoutineWithExercises } from './types';
-import { SECTION_COLORS } from '@/constants/sectionColors';
+import { MODULE_TILES, SECTION_COLORS } from '@/constants/sectionColors';
 import { USE_NATIVE_DRIVER } from '@/core/ui/nativeDriver';
 
 const WORKOUT_COLOR = SECTION_COLORS.workout;
@@ -277,7 +279,7 @@ type Props = {
 };
 
 export function WorkoutSessionScreen({ routine, onFinish, onCancel, resume }: Props) {
-  const { tokens, resolvedTheme } = useAppTheme();
+  const { tokens, sectionAccents } = useAppTheme();
   const { confirm, confirmationDialog } = useConfirmationDialog();
   const { claimAction, recordAction, celebrate } = useGamification();
   // Rest policy (Option A): stored `rest_seconds === 0` is intentional no
@@ -1299,95 +1301,101 @@ export function WorkoutSessionScreen({ routine, onFinish, onCancel, resume }: Pr
       weightUnit,
     );
     return (
-      <Screen>
-        <View className="flex-1 justify-center">
-          <Card accentColor={WORKOUT_COLOR}>
-            <View className="items-center gap-4 py-4">
-              <TrophyIcon size={48} bright={WORKOUT_COLOR} lip={WORKOUT_COLOR} />
-              <Text className="text-center text-2xl font-semibold" style={{ color: tokens.text }}>
+      <WorkspacePage
+        title="Workout"
+        subtitle="Session complete."
+        moduleTag="Workspace / Workout"
+        moduleAccentColor={MODULE_TILES.workout.tile}
+        scroll
+      >
+        <View className="gap-4">
+          <HeroPanel
+            backgroundColor={MODULE_TILES.workout.tile}
+            inkColor={MODULE_TILES.workout.ink}
+            eyebrow="Session logged"
+            artwork={<ModuleArt kind="workout" size={72} />}
+            footer={
+              <Button
+                label="Done"
+                onPress={onFinish}
+                color={MODULE_TILES.workout.ink}
+                size="lg"
+                fullWidth
+              />
+            }
+          >
+            <View className="gap-1">
+              <Text variant="titleLg" style={{ color: MODULE_TILES.workout.ink }}>
                 Workout saved
               </Text>
-              <Text className="text-center text-sm" style={{ color: tokens.textMuted }}>
+              <Text variant="bodyMd" style={{ color: MODULE_TILES.workout.ink, opacity: 0.85 }}>
                 {routine.name} is in your history.
               </Text>
-              <View className="flex-row gap-6">
-                <View className="items-center">
-                  <Text className="text-lg font-semibold" style={{ color: tokens.text }}>
-                    {formatWorkoutTime(elapsedSeconds)}
-                  </Text>
-                  <Text className="text-xs" style={{ color: tokens.textMuted }}>
-                    Duration
-                  </Text>
-                </View>
-                <View className="items-center">
-                  <Text className="text-lg font-semibold" style={{ color: tokens.text }}>
-                    {totalSets}
-                  </Text>
-                  <Text className="text-xs" style={{ color: tokens.textMuted }}>
-                    Sets done
-                  </Text>
-                </View>
-                <View className="items-center">
-                  <Text className="text-lg font-semibold" style={{ color: tokens.text }}>
-                    {summary.length}
-                  </Text>
-                  <Text className="text-xs" style={{ color: tokens.textMuted }}>
-                    Exercises
-                  </Text>
-                </View>
-                <View className="items-center">
-                  <Text className="text-lg font-semibold" style={{ color: tokens.text }}>
-                    {formatMetricNumber(totalVolume)}
-                  </Text>
-                  <Text className="text-xs" style={{ color: tokens.textMuted }}>
-                    Volume
-                  </Text>
-                </View>
-              </View>
-              {finishProgress.skippedSets > 0 ? (
-                <Text className="text-sm" style={{ color: tokens.textMuted }}>
-                  {finishProgress.skippedSets} set{finishProgress.skippedSets === 1 ? '' : 's'}{' '}
-                  skipped
-                </Text>
-              ) : null}
-              {savedOutcome.bookkeepingFailed ? (
-                // Honest secondary note: the log is durable; only the
-                // post-commit bookkeeping did not finish. The user is never
-                // invited to insert a second workout.
-                <Text
-                  className="text-sm"
-                  style={{ color: tokens.textMuted }}
-                  accessibilityLiveRegion="polite"
-                >
-                  Your workout is saved. Some cleanup after saving didn&apos;t finish — nothing more
-                  is needed.
-                </Text>
-              ) : null}
-              {savedOutcome.newRecords.length > 0 ? (
-                <View
-                  className="w-full rounded-2xl border px-4 py-3"
-                  style={{
-                    borderColor: `${WORKOUT_COLOR}33`,
-                    backgroundColor: `${WORKOUT_COLOR}14`,
-                  }}
-                >
-                  <Text className="text-sm font-semibold" style={{ color: WORKOUT_COLOR }}>
-                    New personal records
-                  </Text>
-                  {savedOutcome.newRecords.map((name) => (
-                    <Text key={name} className="mt-1 text-sm" style={{ color: tokens.text }}>
-                      {name}
-                    </Text>
-                  ))}
-                </View>
-              ) : null}
-              <View className="w-full">
-                <Button label="Done" onPress={onFinish} color={WORKOUT_COLOR} />
-              </View>
             </View>
+          </HeroPanel>
+
+          <Card accentColor={WORKOUT_COLOR}>
+            <MetricTrio
+              items={[
+                { id: 'duration', value: formatWorkoutTime(elapsedSeconds), label: 'Duration' },
+                { id: 'sets', value: totalSets, label: 'Sets done' },
+                { id: 'exercises', value: summary.length, label: 'Exercises' },
+              ]}
+            />
+            <View
+              className="mt-3 flex-row items-center justify-between rounded-xl border px-3 py-2.5"
+              style={{ borderColor: tokens.border, backgroundColor: tokens.surfaceElevated }}
+            >
+              <Text variant="caption" tone="muted">
+                Volume ({weightUnit})
+              </Text>
+              <Text
+                className="text-base font-bold"
+                style={{ color: tokens.text, fontVariant: ['tabular-nums'] }}
+              >
+                {formatMetricNumber(totalVolume)}
+              </Text>
+            </View>
+            {finishProgress.skippedSets > 0 ? (
+              <Text className="mt-3 text-sm" style={{ color: tokens.textMuted }}>
+                {finishProgress.skippedSets} set{finishProgress.skippedSets === 1 ? '' : 's'}{' '}
+                skipped
+              </Text>
+            ) : null}
+            {savedOutcome.bookkeepingFailed ? (
+              <Text
+                className="mt-3 text-sm"
+                style={{ color: tokens.textMuted }}
+                accessibilityLiveRegion="polite"
+              >
+                Your workout is saved. Some cleanup after saving didn&apos;t finish — nothing more
+                is needed.
+              </Text>
+            ) : null}
+            {savedOutcome.newRecords.length > 0 ? (
+              <View
+                className="mt-3 w-full rounded-2xl border px-4 py-3"
+                style={{
+                  borderColor: `${WORKOUT_COLOR}44`,
+                  backgroundColor: `${WORKOUT_COLOR}16`,
+                }}
+              >
+                <Text
+                  className="text-sm font-semibold"
+                  style={{ color: sectionAccents.workout.text }}
+                >
+                  New personal records
+                </Text>
+                {savedOutcome.newRecords.map((name) => (
+                  <Text key={name} className="mt-1 text-sm" style={{ color: tokens.text }}>
+                    {name}
+                  </Text>
+                ))}
+              </View>
+            ) : null}
           </Card>
         </View>
-      </Screen>
+      </WorkspacePage>
     );
   }
 
@@ -1401,50 +1409,52 @@ export function WorkoutSessionScreen({ routine, onFinish, onCancel, resume }: Pr
       weightUnit,
     );
     return (
-      <Screen>
-        <View className="flex-1 justify-center">
-          <Card accentColor={WORKOUT_COLOR}>
-            <View className="items-center gap-4 py-4">
-              <TrophyIcon size={48} bright={WORKOUT_COLOR} lip={WORKOUT_COLOR} />
-              <Text className="text-center text-2xl font-semibold" style={{ color: tokens.text }}>
+      <WorkspacePage
+        title="Workout"
+        subtitle="Review and save your session."
+        moduleTag="Workspace / Workout"
+        moduleAccentColor={MODULE_TILES.workout.tile}
+        scroll
+      >
+        <View className="gap-4">
+          <HeroPanel
+            backgroundColor={MODULE_TILES.workout.tile}
+            inkColor={MODULE_TILES.workout.ink}
+            eyebrow={routine.name}
+            artwork={<ModuleArt kind="workout" size={72} />}
+          >
+            <View className="gap-1">
+              <Text variant="titleLg" style={{ color: MODULE_TILES.workout.ink }}>
                 Workout complete!
               </Text>
-              <Text className="text-center text-sm" style={{ color: tokens.textMuted }}>
+              <Text variant="bodyMd" style={{ color: MODULE_TILES.workout.ink, opacity: 0.85 }}>
                 {routine.name} is done. Save this session to update your history.
               </Text>
-              <View className="flex-row gap-6">
-                <View className="items-center">
-                  <Text className="text-lg font-semibold" style={{ color: tokens.text }}>
-                    {formatWorkoutTime(elapsedSeconds)}
-                  </Text>
-                  <Text className="text-xs" style={{ color: tokens.textMuted }}>
-                    Duration
-                  </Text>
-                </View>
-                <View className="items-center">
-                  <Text className="text-lg font-semibold" style={{ color: tokens.text }}>
-                    {totalSets}
-                  </Text>
-                  <Text className="text-xs" style={{ color: tokens.textMuted }}>
-                    Sets done
-                  </Text>
-                </View>
-                <View className="items-center">
-                  <Text className="text-lg font-semibold" style={{ color: tokens.text }}>
-                    {summary.length}
-                  </Text>
-                  <Text className="text-xs" style={{ color: tokens.textMuted }}>
-                    Exercises
-                  </Text>
-                </View>
-                <View className="items-center">
-                  <Text className="text-lg font-semibold" style={{ color: tokens.text }}>
-                    {formatMetricNumber(totalVolume)}
-                  </Text>
-                  <Text className="text-xs" style={{ color: tokens.textMuted }}>
-                    Volume
-                  </Text>
-                </View>
+            </View>
+          </HeroPanel>
+
+          <Card accentColor={WORKOUT_COLOR}>
+            <View className="gap-4">
+              <MetricTrio
+                items={[
+                  { id: 'duration', value: formatWorkoutTime(elapsedSeconds), label: 'Duration' },
+                  { id: 'sets', value: totalSets, label: 'Sets done' },
+                  { id: 'exercises', value: summary.length, label: 'Exercises' },
+                ]}
+              />
+              <View
+                className="flex-row items-center justify-between rounded-xl border px-3 py-2.5"
+                style={{ borderColor: tokens.border, backgroundColor: tokens.surfaceElevated }}
+              >
+                <Text variant="caption" tone="muted">
+                  Volume ({weightUnit})
+                </Text>
+                <Text
+                  className="text-base font-bold"
+                  style={{ color: tokens.text, fontVariant: ['tabular-nums'] }}
+                >
+                  {formatMetricNumber(totalVolume)}
+                </Text>
               </View>
               {skippedCount > 0 ? (
                 <Text className="text-sm" style={{ color: tokens.textMuted }}>
@@ -1468,35 +1478,39 @@ export function WorkoutSessionScreen({ routine, onFinish, onCancel, resume }: Pr
                   </Text>
                 </View>
               ) : null}
-              <View className="w-full">
-                <TextField
-                  label="Notes (optional)"
-                  value={notes}
-                  onChangeText={setNotes}
-                  placeholder="How did it go?"
-                />
-              </View>
-              <View className="w-full">
-                <Button
-                  label={isSaving ? 'Saving…' : saveError ? 'Try saving again' : 'Save and finish'}
-                  onPress={() => {
-                    setSaveError(null);
-                    void handleFinish();
-                  }}
-                  color={WORKOUT_COLOR}
-                  loading={isSaving}
-                />
-              </View>
+              <TextField
+                label="Notes (optional)"
+                value={notes}
+                onChangeText={setNotes}
+                placeholder="How did it go?"
+              />
+              <Button
+                label={isSaving ? 'Saving…' : saveError ? 'Try saving again' : 'Save and finish'}
+                onPress={() => {
+                  setSaveError(null);
+                  void handleFinish();
+                }}
+                color={WORKOUT_COLOR}
+                loading={isSaving}
+                size="lg"
+                fullWidth
+              />
             </View>
           </Card>
         </View>
-      </Screen>
+      </WorkspacePage>
     );
   }
 
   if (!currentPhase || sequence.length === 0) {
     return (
-      <Screen scroll>
+      <WorkspacePage
+        title="Workout"
+        subtitle={routine.name}
+        moduleTag="Workspace / Workout"
+        moduleAccentColor={MODULE_TILES.workout.tile}
+        scroll
+      >
         <ScreenSection className="flex-1 justify-center">
           <EmptyStateCard
             accentColor={WORKOUT_COLOR}
@@ -1508,7 +1522,7 @@ export function WorkoutSessionScreen({ routine, onFinish, onCancel, resume }: Pr
         <ScreenSection className="mb-0">
           <Button label="Back" variant="ghost" onPress={onCancel} />
         </ScreenSection>
-      </Screen>
+      </WorkspacePage>
     );
   }
 
@@ -1748,441 +1762,604 @@ export function WorkoutSessionScreen({ routine, onFinish, onCancel, resume }: Pr
   const progressLabel = `${sessionProgress.completedSets}/${sessionProgress.totalPrescribedSets} sets`;
   const skippedLabel =
     sessionProgress.skippedSets > 0 ? ` · ${sessionProgress.skippedSets} skipped` : '';
-
-  const headerVisual = workoutSessionHeaderVisual({
-    surface: tokens.surface,
-    text: tokens.text,
-    textMuted: tokens.textMuted,
-    appearance: resolvedTheme,
-  });
+  const remainingSets = Math.max(
+    0,
+    sessionProgress.totalPrescribedSets -
+      sessionProgress.completedSets -
+      sessionProgress.skippedSets,
+  );
+  const completionFraction =
+    sessionProgress.totalPrescribedSets > 0
+      ? sessionProgress.completedSets / sessionProgress.totalPrescribedSets
+      : 0;
+  const completionPercent = Math.round(completionFraction * 100);
   const timerLabel = formatWorkoutTime(elapsedSeconds);
 
-  return (
-    <Screen>
-      {confirmationDialog}
-      {/* Session header (§"Workout session"): tabular 800 timer + Coral Finish.
-          The band is a theme surface so content can never bleed through it, and
-          every ink on it resolves against that actual fill. */}
-      <View
-        className="mb-3 flex-row items-center justify-between gap-2 rounded-2xl border px-3 py-2"
-        style={{
-          backgroundColor: headerVisual.canvas,
-          borderColor: tokens.border,
-        }}
-      >
-        <Pressable
-          onPress={handleCancel}
-          accessibilityRole="button"
-          accessibilityLabel="End workout"
-          className="min-h-11 shrink-0 justify-center"
-          hitSlop={8}
-        >
-          <Text className="text-sm" style={{ color: headerVisual.mutedInk }}>
-            End workout
-          </Text>
-        </Pressable>
-        <View className="min-w-0 flex-1 items-center">
-          <Text
-            className="text-2xl"
-            style={{
-              color: headerVisual.ink,
-              fontFamily: fonts.bold,
-              fontVariant: ['tabular-nums'],
-            }}
-          >
-            {timerLabel}
-          </Text>
-          <Text className="text-[11px]" style={{ color: headerVisual.mutedInk }} numberOfLines={1}>
-            {routine.name}
-          </Text>
-        </View>
-        <Button
-          label="Finish"
-          accessibilityLabel="Finish workout"
-          color={headerVisual.finishFace}
-          className="shrink-0"
-          onPress={handleFinishEarly}
-        />
-      </View>
-
-      <View className="mb-3 flex-row items-center justify-center gap-2">
-        <Text className="text-sm font-semibold" style={{ color: tokens.text }}>
-          {progressLabel}
-        </Text>
-        <Text className="text-xs" style={{ color: tokens.textMuted }}>
-          {skippedLabel}
-        </Text>
-      </View>
-
-      {prNotice ? (
-        <Animated.View
-          className="mb-3"
-          style={{ opacity: prNoticeOpacity }}
-          accessibilityLiveRegion="polite"
-        >
-          <View
-            className="flex-row items-center gap-3 rounded-2xl border px-4 py-3"
-            style={{
-              backgroundColor: tokens.successBackground,
-              borderColor: tokens.successBorder,
-            }}
-          >
-            <MaterialIcons name="emoji-events" size={20} color={tokens.successText} />
+  const restBarCard = !isActive ? (
+    <View
+      className="rounded-2xl border px-4 py-3.5"
+      style={{
+        borderColor: `${WORKOUT_COLOR}66`,
+        backgroundColor: tokens.surfaceElevated,
+      }}
+      accessibilityLiveRegion="polite"
+    >
+      <View className="flex-row flex-wrap items-center justify-between gap-3">
+        <View className="min-w-0 flex-1">
+          <View className="flex-row items-center gap-1.5">
+            <MaterialIcons name="timer" size={14} color={sectionAccents.workout.text} />
             <Text
-              className="min-w-0 flex-1 text-sm font-semibold"
-              style={{ color: tokens.successText }}
-              numberOfLines={2}
+              className="text-xs font-semibold uppercase tracking-wide"
+              style={{ color: sectionAccents.workout.text }}
             >
-              {`PR! ${prNotice.exerciseName} · est. ${formatMetricNumber(prNotice.estimated1RM)} ${weightUnit}`}
+              Rest
             </Text>
-            <Pressable
-              onPress={dismissPrNotice}
-              accessibilityRole="button"
-              accessibilityLabel="Dismiss personal record notice"
-              hitSlop={8}
-            >
-              <MaterialIcons name="close" size={18} color={tokens.successText} />
-            </Pressable>
           </View>
-        </Animated.View>
-      ) : null}
-
-      <Card accentColor={WORKOUT_COLOR}>
-        <View className="flex-row items-center justify-between gap-2">
           <Text
-            className="min-w-0 flex-1 text-lg font-semibold"
-            style={{ color: tokens.text }}
-            numberOfLines={2}
+            className="mt-0.5 text-2xl font-bold"
+            style={{ color: tokens.text, fontVariant: ['tabular-nums'] }}
           >
-            {descriptorPhase.exerciseName}
+            {formatWorkoutTime(remaining)}
           </Text>
-          {descriptorPhase.totalSets > 0 ? (
-            <Text className="text-xs" style={{ color: tokens.textMuted }}>
-              {`Set ${descriptorPhase.setNumber} of ${descriptorPhase.totalSets}`}
-            </Text>
-          ) : null}
+          <Text className="mt-0.5 text-xs" style={{ color: tokens.textMuted }}>
+            {nextActivePhase
+              ? `Next: ${nextActivePhase.exerciseName} — Set ${nextActivePhase.setNumber} of ${nextActivePhase.totalSets}`
+              : 'Next: finish'}
+          </Text>
         </View>
-        <Text className="mt-1 text-xs" style={{ color: WORKOUT_COLOR }}>
-          {isLegacyFreeText ? 'Legacy strength entry' : descriptorPhase.modality?.replace('_', ' ')}{' '}
-          · {targetText}
-        </Text>
-        <View className="mt-1 flex-row items-center justify-between gap-2">
-          <Text className="min-w-0 flex-1 text-xs" style={{ color: tokens.textMuted }}>
-            {descriptorPhase.unilateral
-              ? 'Reps are recorded per side'
-              : 'Previous set shown per row'}
-          </Text>
+        <View className="flex-row items-center gap-2">
           <Pressable
-            onPress={() => setShowFormGuide((prev) => !prev)}
+            onPress={() => handleAdjustRemaining(-REST_SECONDS_STEP)}
             accessibilityRole="button"
-            accessibilityLabel={showFormGuide ? 'Hide form guide' : 'Show form guide'}
-            className="rounded-full border px-2.5 py-1"
+            accessibilityLabel={`Reduce rest by ${REST_SECONDS_STEP} seconds`}
+            className="items-center justify-center rounded-full"
             style={{
-              borderColor: showFormGuide ? WORKOUT_COLOR : tokens.border,
-              backgroundColor: tokens.surfaceElevated,
+              width: 44,
+              height: 44,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: tokens.surface,
+              borderWidth: 1,
+              borderColor: tokens.border,
             }}
           >
-            <Text className="text-xs font-medium" style={{ color: WORKOUT_COLOR }}>
-              {showFormGuide ? 'Hide form' : 'Form guide'}
+            <Text className="text-sm font-semibold" style={{ color: tokens.text }}>
+              −{REST_SECONDS_STEP}s
             </Text>
           </Pressable>
+          <Pressable
+            onPress={() => handleAdjustRemaining(REST_SECONDS_STEP)}
+            accessibilityRole="button"
+            accessibilityLabel={`Add ${REST_SECONDS_STEP} seconds of rest`}
+            className="items-center justify-center rounded-full"
+            style={{
+              width: 44,
+              height: 44,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: tokens.surface,
+              borderWidth: 1,
+              borderColor: tokens.border,
+            }}
+          >
+            <Text className="text-sm font-semibold" style={{ color: tokens.text }}>
+              +{REST_SECONDS_STEP}s
+            </Text>
+          </Pressable>
+          <Button
+            label="Skip rest"
+            variant="ghost"
+            onPress={handleSkip}
+            accessibilityLabel="Skip rest"
+          />
         </View>
-        {showFormGuide ? (
-          <View className="mt-2">
-            <ExerciseDiagramCard
-              catalogExerciseId={descriptorPhase.catalogExerciseId}
-              exerciseName={descriptorPhase.exerciseName}
-              accentColor={WORKOUT_COLOR}
-              compact
-            />
-          </View>
-        ) : null}
+      </View>
+    </View>
+  ) : null;
 
-        <View className="mt-3">
-          <View className="flex-row items-center gap-2 pb-1">
-            <Text
-              className="text-[11px] font-semibold uppercase"
-              style={{ color: tokens.textMuted, width: 32 }}
+  return (
+    <WorkspacePage
+      title="Workout"
+      subtitle="Train with intention."
+      moduleTag="Workspace / Workout"
+      moduleAccentColor={MODULE_TILES.workout.tile}
+      scroll
+    >
+      {confirmationDialog}
+      <TwoColumnGrid
+        primary={
+          <View className="gap-4">
+            {/* Active Momentum Mosaic peach HeroPanel */}
+            <HeroPanel
+              backgroundColor={MODULE_TILES.workout.tile}
+              inkColor={MODULE_TILES.workout.ink}
+              eyebrow={`${routine.name} · Active`}
+              progress={completionFraction}
+              trackColor={MODULE_TILES.workout.onTileTrack}
+              fillColor={MODULE_TILES.workout.onTileFill}
             >
-              Set
-            </Text>
-            <Text
-              className="min-w-0 flex-1 text-[11px] font-semibold uppercase"
-              style={{ color: tokens.textMuted }}
-            >
-              {isLoadBased
-                ? 'Previous · Log this set'
-                : isCardio
-                  ? 'Previous · Duration · Distance'
-                  : 'Previous · Duration'}
-            </Text>
-            <Text
-              className="text-center text-[11px] font-semibold uppercase"
-              style={{ color: tokens.textMuted, width: SET_NODE_TARGET }}
-            >
-              Done
-            </Text>
-          </View>
-          {setRows.map((row) => {
-            const isCurrent = row.state === 'current';
-            return (
+              <View className="flex-row flex-wrap items-center justify-between gap-3">
+                <View className="min-w-0 flex-1 gap-0.5">
+                  <View className="flex-row items-baseline gap-3">
+                    <Text
+                      className="text-2xl font-bold"
+                      style={{
+                        color: MODULE_TILES.workout.ink,
+                        fontFamily: fonts.bold,
+                        fontVariant: ['tabular-nums'],
+                      }}
+                    >
+                      {progressLabel}
+                    </Text>
+                    <Text
+                      className="text-base font-semibold"
+                      style={{
+                        color: MODULE_TILES.workout.ink,
+                        opacity: 0.82,
+                        fontVariant: ['tabular-nums'],
+                      }}
+                    >
+                      {timerLabel}
+                    </Text>
+                  </View>
+                  <Text
+                    className="text-xs"
+                    style={{ color: MODULE_TILES.workout.ink, opacity: 0.78 }}
+                  >
+                    {isActive ? 'Ready for the next set' : 'Resting between sets'}
+                    {skippedLabel}
+                  </Text>
+                </View>
+                <View className="flex-row items-center gap-2">
+                  <Button
+                    label="End workout"
+                    accessibilityLabel="End workout"
+                    variant="ghost"
+                    size="sm"
+                    onColor={MODULE_TILES.workout.tile}
+                    onPress={handleCancel}
+                  />
+                  <Button
+                    label="Finish"
+                    accessibilityLabel="Finish workout"
+                    icon="check"
+                    size="sm"
+                    color={MODULE_TILES.workout.ink}
+                    onPress={handleFinishEarly}
+                  />
+                </View>
+              </View>
+            </HeroPanel>
+
+            {/* Quick gym controls strip: Weight unit toggle (kg/lb) + rest default */}
+            <View className="flex-row flex-wrap items-center justify-between gap-2">
+              <View className="flex-row items-center gap-2">
+                <Text className="text-xs font-medium" style={{ color: tokens.textMuted }}>
+                  Weight unit
+                </Text>
+                <View className="flex-row items-center gap-1.5">
+                  {(['kg', 'lb'] as WorkoutWeightUnit[]).map((unitOption) => {
+                    const selected = weightUnit === unitOption;
+                    return (
+                      <Pressable
+                        key={unitOption}
+                        onPress={() => setWeightUnit(unitOption)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Use ${unitOption} weight unit`}
+                        accessibilityState={{ selected }}
+                        className="items-center justify-center rounded-xl border px-3 py-1.5"
+                        style={{
+                          minHeight: 36,
+                          backgroundColor: selected
+                            ? MODULE_TILES.workout.tile
+                            : tokens.surfaceElevated,
+                          borderColor: selected ? MODULE_TILES.workout.tile : tokens.border,
+                        }}
+                      >
+                        <Text
+                          className="text-xs font-semibold"
+                          style={{
+                            color: selected ? MODULE_TILES.workout.ink : tokens.text,
+                          }}
+                        >
+                          {unitOption}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+
               <View
-                key={row.phaseIndex}
-                className="flex-row items-center gap-2 border-t py-2"
+                className="flex-row items-center gap-2 rounded-xl border px-3 py-1.5"
                 style={{
-                  minHeight: 48,
-                  borderTopColor: tokens.border,
-                  backgroundColor: isCurrent ? `${WORKOUT_COLOR}0D` : 'transparent',
-                  borderRadius: isCurrent ? 12 : 0,
+                  minHeight: 36,
+                  backgroundColor: tokens.surfaceElevated,
+                  borderColor: tokens.border,
                 }}
+              >
+                <MaterialIcons name="timer" size={14} color={tokens.textMuted} />
+                <Text
+                  className="text-xs font-medium"
+                  style={{ color: tokens.text, fontVariant: ['tabular-nums'] }}
+                >
+                  Rest {restDefault === null ? '…' : `${restDefault}s`}
+                </Text>
+                <Pressable
+                  onPress={() => handleAdjustRestDefault(-REST_SECONDS_STEP)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Decrease default rest to at least ${REST_SECONDS_MIN} seconds`}
+                  hitSlop={8}
+                  className="px-1"
+                >
+                  <Text
+                    className="text-sm font-bold"
+                    style={{ color: sectionAccents.workout.text }}
+                  >
+                    −
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => handleAdjustRestDefault(REST_SECONDS_STEP)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Increase default rest up to ${REST_SECONDS_MAX} seconds`}
+                  hitSlop={8}
+                  className="px-1"
+                >
+                  <Text
+                    className="text-sm font-bold"
+                    style={{ color: sectionAccents.workout.text }}
+                  >
+                    +
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+
+            {restDefault !== null &&
+            persistedRestDefault !== null &&
+            restDefault !== persistedRestDefault ? (
+              <Pressable
+                onPress={handlePersistRestDefault}
+                accessibilityRole="button"
+                accessibilityLabel="Save default rest for future workouts"
+                className="self-end"
+                hitSlop={8}
               >
                 <Text
-                  className="text-sm font-semibold"
+                  className="text-xs font-semibold"
+                  style={{ color: sectionAccents.workout.text }}
+                >
+                  Save as default for future workouts
+                </Text>
+              </Pressable>
+            ) : null}
+
+            {restPersistError ? (
+              <Text
+                accessibilityRole="alert"
+                className="text-xs"
+                style={{ color: tokens.dangerText }}
+              >
+                Could not save the default rest. Try again.
+              </Text>
+            ) : null}
+
+            {prNotice ? (
+              <Animated.View style={{ opacity: prNoticeOpacity }} accessibilityLiveRegion="polite">
+                <View
+                  className="flex-row items-center gap-3 rounded-2xl border px-4 py-3"
                   style={{
-                    width: 32,
-                    color:
-                      row.state === 'skipped' || row.state === 'upcoming'
-                        ? tokens.textMuted
-                        : tokens.text,
+                    backgroundColor: tokens.successBackground,
+                    borderColor: tokens.successBorder,
                   }}
                 >
-                  {row.setNumber}
-                </Text>
-                <View className="min-w-0 flex-1">
-                  <Text className="text-[11px]" style={{ color: tokens.textMuted }}>
-                    {previousText(row)}
+                  <MaterialIcons name="emoji-events" size={20} color={tokens.successText} />
+                  <Text
+                    className="min-w-0 flex-1 text-sm font-semibold"
+                    style={{ color: tokens.successText }}
+                    numberOfLines={2}
+                  >
+                    {`PR! ${prNotice.exerciseName} · est. ${formatMetricNumber(prNotice.estimated1RM)} ${weightUnit}`}
                   </Text>
-                  {row.state === 'upcoming' ? (
-                    <Text className="text-sm" style={{ color: tokens.textMuted }}>
-                      —
-                    </Text>
-                  ) : row.state === 'current' ? (
-                    renderSetInputs(row)
-                  ) : (
-                    renderRecordedSet(row)
-                  )}
-                  {/* Completion status as plain text: the checked node above is
-                      decorative (hidden from assistive tech), so without this
-                      line a completed row would expose only its number and
-                      measurements. Non-interactive — never a button, and never
-                      the old visible "Done" caption that collides with the
-                      summary's Done button in test selectors. */}
-                  {row.state === 'completed' ? (
-                    <Text className="text-[11px]" style={{ color: tokens.textMuted }}>
-                      {`Set ${row.setNumber} completed`}
-                    </Text>
-                  ) : null}
+                  <Pressable
+                    onPress={dismissPrNotice}
+                    accessibilityRole="button"
+                    accessibilityLabel="Dismiss personal record notice"
+                    hitSlop={8}
+                  >
+                    <MaterialIcons name="close" size={18} color={tokens.successText} />
+                  </Pressable>
                 </View>
-                {row.state === 'completed' ? (
-                  <SetCheckNode checked />
-                ) : row.state === 'skipped' ? (
-                  <View className="items-center" style={{ width: SET_NODE_TARGET }}>
-                    <MaterialIcons
-                      name="remove-circle-outline"
-                      size={22}
-                      color={tokens.textMuted}
-                    />
+              </Animated.View>
+            ) : null}
+
+            {/* Docked/prominent rest timer bar during rest phases */}
+            {restBarCard}
+
+            {/* Active exercise performance card */}
+            <Card accentColor={WORKOUT_COLOR} className="mb-0">
+              <View className="flex-row items-center gap-3">
+                <View
+                  className="h-10 w-10 items-center justify-center rounded-xl"
+                  style={{ backgroundColor: MODULE_TILES.workout.tile }}
+                  accessibilityElementsHidden
+                  importantForAccessibility="no"
+                >
+                  <MaterialIcons name="fitness-center" size={20} color={MODULE_TILES.workout.ink} />
+                </View>
+                <View className="min-w-0 flex-1">
+                  <View className="flex-row items-center justify-between gap-2">
                     <Text
-                      className="text-[9px] font-semibold uppercase"
-                      style={{ color: tokens.textMuted }}
+                      className="min-w-0 flex-1 text-lg font-semibold"
+                      style={{ color: tokens.text }}
+                      numberOfLines={2}
                     >
-                      Skip
+                      {descriptorPhase.exerciseName}
                     </Text>
+                    {descriptorPhase.totalSets > 0 ? (
+                      <Text
+                        className="text-xs font-medium"
+                        style={{ color: tokens.textMuted, fontVariant: ['tabular-nums'] }}
+                      >
+                        {`Set ${descriptorPhase.setNumber} of ${descriptorPhase.totalSets}`}
+                      </Text>
+                    ) : null}
                   </View>
-                ) : row.state === 'current' ? (
-                  <SetCheckNode
-                    checked={false}
-                    label={`Complete set ${row.setNumber}`}
-                    onPress={handleCompleteSet}
-                  />
-                ) : (
-                  <View className="items-center" style={{ width: SET_NODE_TARGET }}>
-                    <View
-                      className="rounded-full border"
-                      style={{
-                        width: 22,
-                        height: 22,
-                        borderColor: setCheckNodeVisual({
-                          checked: false,
-                          surface: tokens.surface,
-                          text: tokens.text,
-                          textMuted: tokens.textMuted,
-                          onSolid: tokens.onSolid,
-                        }).outline,
-                      }}
-                    />
-                  </View>
-                )}
+                  <Text
+                    className="mt-0.5 text-xs font-medium"
+                    style={{ color: sectionAccents.workout.text }}
+                  >
+                    {isLegacyFreeText
+                      ? 'Legacy strength entry'
+                      : descriptorPhase.modality?.replace('_', ' ')}{' '}
+                    · {targetText}
+                  </Text>
+                </View>
               </View>
-            );
-          })}
-        </View>
 
-        {effortScale !== 'off' && actionableRow ? (
-          <View className="mt-3">
-            <NumberStepperField
-              label={effortScale === 'rir' ? 'RIR (reps in reserve)' : 'RPE (1–10)'}
-              value={actionableRow.entered.effort ?? ''}
-              onChange={(value) => updateEnteredValues(actionableRow.phaseIndex, { effort: value })}
-              min={effortScale === 'rir' ? 0 : 1}
-              max={10}
-              placeholder="—"
-            />
+              <View className="mt-2.5 flex-row items-center justify-between gap-2">
+                <Text className="min-w-0 flex-1 text-xs" style={{ color: tokens.textMuted }}>
+                  {descriptorPhase.unilateral
+                    ? 'Reps are recorded per side'
+                    : 'Previous set shown per row'}
+                </Text>
+                <Pressable
+                  onPress={() => setShowFormGuide((prev) => !prev)}
+                  accessibilityRole="button"
+                  accessibilityLabel={showFormGuide ? 'Hide form guide' : 'Show form guide'}
+                  className="rounded-full border px-3 py-1"
+                  style={{
+                    borderColor: showFormGuide ? WORKOUT_COLOR : tokens.border,
+                    backgroundColor: tokens.surfaceElevated,
+                  }}
+                >
+                  <Text
+                    className="text-xs font-semibold"
+                    style={{ color: sectionAccents.workout.text }}
+                  >
+                    {showFormGuide ? 'Hide form' : 'Form guide'}
+                  </Text>
+                </Pressable>
+              </View>
+
+              {showFormGuide ? (
+                <View className="mt-3">
+                  <ExerciseDiagramCard
+                    catalogExerciseId={descriptorPhase.catalogExerciseId}
+                    exerciseName={descriptorPhase.exerciseName}
+                    accentColor={WORKOUT_COLOR}
+                    compact
+                  />
+                </View>
+              ) : null}
+
+              <View className="mt-3">
+                <View className="flex-row items-center gap-2 pb-1.5">
+                  <Text
+                    className="text-[11px] font-semibold uppercase"
+                    style={{ color: tokens.textMuted, width: 32 }}
+                  >
+                    Set
+                  </Text>
+                  <Text
+                    className="min-w-0 flex-1 text-[11px] font-semibold uppercase"
+                    style={{ color: tokens.textMuted }}
+                  >
+                    {isLoadBased
+                      ? `Previous · Log (${weightUnit})`
+                      : isCardio
+                        ? 'Previous · Duration · Distance'
+                        : 'Previous · Duration'}
+                  </Text>
+                  <Text
+                    className="text-center text-[11px] font-semibold uppercase"
+                    style={{ color: tokens.textMuted, width: SET_NODE_TARGET }}
+                  >
+                    Done
+                  </Text>
+                </View>
+                {setRows.map((row) => {
+                  const isCurrent = row.state === 'current';
+                  return (
+                    <View
+                      key={row.phaseIndex}
+                      className="flex-row items-center gap-2 border-t py-2.5"
+                      style={{
+                        minHeight: 48,
+                        borderTopColor: tokens.border,
+                        backgroundColor: isCurrent ? `${WORKOUT_COLOR}12` : 'transparent',
+                        borderRadius: isCurrent ? 12 : 0,
+                        paddingHorizontal: isCurrent ? 6 : 0,
+                      }}
+                    >
+                      <Text
+                        className="text-sm font-semibold"
+                        style={{
+                          width: 32,
+                          fontVariant: ['tabular-nums'],
+                          color:
+                            row.state === 'skipped' || row.state === 'upcoming'
+                              ? tokens.textMuted
+                              : tokens.text,
+                        }}
+                      >
+                        {row.setNumber}
+                      </Text>
+                      <View className="min-w-0 flex-1">
+                        <Text
+                          className="text-[11px]"
+                          style={{ color: tokens.textMuted, fontVariant: ['tabular-nums'] }}
+                        >
+                          {previousText(row)}
+                        </Text>
+                        {row.state === 'upcoming' ? (
+                          <Text className="text-sm" style={{ color: tokens.textMuted }}>
+                            —
+                          </Text>
+                        ) : row.state === 'current' ? (
+                          renderSetInputs(row)
+                        ) : (
+                          renderRecordedSet(row)
+                        )}
+                        {row.state === 'completed' ? (
+                          <Text className="text-[11px]" style={{ color: tokens.textMuted }}>
+                            {`Set ${row.setNumber} completed`}
+                          </Text>
+                        ) : null}
+                      </View>
+                      {row.state === 'completed' ? (
+                        <SetCheckNode checked />
+                      ) : row.state === 'skipped' ? (
+                        <View className="items-center" style={{ width: SET_NODE_TARGET }}>
+                          <MaterialIcons
+                            name="remove-circle-outline"
+                            size={22}
+                            color={tokens.textMuted}
+                          />
+                          <Text
+                            className="text-[9px] font-semibold uppercase"
+                            style={{ color: tokens.textMuted }}
+                          >
+                            Skip
+                          </Text>
+                        </View>
+                      ) : row.state === 'current' ? (
+                        <SetCheckNode
+                          checked={false}
+                          label={`Complete set ${row.setNumber}`}
+                          onPress={handleCompleteSet}
+                        />
+                      ) : (
+                        <View className="items-center" style={{ width: SET_NODE_TARGET }}>
+                          <View
+                            className="rounded-full border"
+                            style={{
+                              width: 22,
+                              height: 22,
+                              borderColor: setCheckNodeVisual({
+                                checked: false,
+                                surface: tokens.surface,
+                                text: tokens.text,
+                                textMuted: tokens.textMuted,
+                                onSolid: tokens.onSolid,
+                              }).outline,
+                            }}
+                          />
+                        </View>
+                      )}
+                    </View>
+                  );
+                })}
+              </View>
+
+              {effortScale !== 'off' && actionableRow ? (
+                <View className="mt-3">
+                  <NumberStepperField
+                    label={effortScale === 'rir' ? 'RIR (reps in reserve)' : 'RPE (1–10)'}
+                    value={actionableRow.entered.effort ?? ''}
+                    onChange={(value) =>
+                      updateEnteredValues(actionableRow.phaseIndex, { effort: value })
+                    }
+                    min={effortScale === 'rir' ? 0 : 1}
+                    max={10}
+                    placeholder="—"
+                  />
+                </View>
+              ) : null}
+
+              {progressionGuidance}
+
+              <View className="mt-4 flex-row flex-wrap items-center gap-2">
+                {!isRunning ? (
+                  <Button label="Start" onPress={handleStart} color={WORKOUT_COLOR} />
+                ) : null}
+                {isActive ? (
+                  <Button
+                    label="Skip set"
+                    variant="ghost"
+                    onPress={handleSkip}
+                    accessibilityLabel="Skip set"
+                  />
+                ) : null}
+                {canAddSet ? (
+                  <Button
+                    label="Add set"
+                    variant="ghost"
+                    onPress={handleAddSet}
+                    accessibilityLabel="Add set"
+                  />
+                ) : null}
+              </View>
+
+              {isRunning && isActive && actionableRow ? (
+                <Text
+                  className="mt-3 text-center text-xs"
+                  style={{ color: tokens.textMuted, fontVariant: ['tabular-nums'] }}
+                >
+                  {phaseRunsOnTimer(actionableRow.phase)
+                    ? `Work timer ${formatWorkoutTime(remaining)}`
+                    : `Work timer ${formatWorkoutTime(remaining)} · pacing aid — complete the set when done`}
+                </Text>
+              ) : null}
+            </Card>
           </View>
-        ) : null}
-
-        {progressionGuidance}
-
-        <View className="mt-4 flex-row flex-wrap items-center gap-2">
-          {!isRunning ? <Button label="Start" onPress={handleStart} color={WORKOUT_COLOR} /> : null}
-          {isActive ? (
-            <Button
-              label="Skip set"
-              variant="ghost"
-              onPress={handleSkip}
-              accessibilityLabel="Skip set"
-            />
-          ) : null}
-          {canAddSet ? (
-            <Button
-              label="Add set"
-              variant="ghost"
-              onPress={handleAddSet}
-              accessibilityLabel="Add set"
-            />
-          ) : null}
-        </View>
-
-        {isRunning && isActive && actionableRow ? (
-          <Text className="mt-3 text-center text-xs" style={{ color: tokens.textMuted }}>
-            {phaseRunsOnTimer(actionableRow.phase)
-              ? `Work timer ${formatWorkoutTime(remaining)}`
-              : `Work timer ${formatWorkoutTime(remaining)} · pacing aid — complete the set when done`}
-          </Text>
-        ) : null}
-      </Card>
-
-      {!isActive ? (
-        <View
-          className="mt-3 rounded-2xl border px-4 py-3"
-          style={{
-            borderColor: `${WORKOUT_COLOR}55`,
-            backgroundColor: tokens.surfaceElevated,
-          }}
-          accessibilityLiveRegion="polite"
-        >
-          <View className="flex-row items-center justify-between gap-3">
-            <View className="min-w-0 flex-1">
-              <Text className="text-xs font-semibold uppercase" style={{ color: WORKOUT_COLOR }}>
-                Rest
+        }
+        secondary={
+          <View className="gap-4">
+            <Card accentColor={WORKOUT_COLOR} className="mb-0">
+              <Text variant="titleMd" style={{ color: tokens.text }} className="mb-2.5">
+                Session overview
               </Text>
-              <Text className="mt-0.5 text-2xl font-semibold" style={{ color: tokens.text }}>
-                {formatWorkoutTime(remaining)}
-              </Text>
-              <Text className="mt-0.5 text-xs" style={{ color: tokens.textMuted }}>
-                {nextActivePhase
-                  ? `Next: ${nextActivePhase.exerciseName} — Set ${nextActivePhase.setNumber} of ${nextActivePhase.totalSets}`
-                  : 'Next: finish'}
-              </Text>
-            </View>
-            <View className="flex-row items-center gap-2">
-              <Pressable
-                onPress={() => handleAdjustRemaining(-REST_SECONDS_STEP)}
-                accessibilityRole="button"
-                accessibilityLabel={`Reduce rest by ${REST_SECONDS_STEP} seconds`}
-                className="items-center justify-center rounded-full"
-                style={{
-                  width: 44,
-                  height: 44,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: tokens.surface,
-                  borderWidth: 1,
-                  borderColor: tokens.border,
-                }}
-              >
-                <Text className="text-sm font-semibold" style={{ color: tokens.text }}>
-                  −{REST_SECONDS_STEP}s
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={() => handleAdjustRemaining(REST_SECONDS_STEP)}
-                accessibilityRole="button"
-                accessibilityLabel={`Add ${REST_SECONDS_STEP} seconds of rest`}
-                className="items-center justify-center rounded-full"
-                style={{
-                  width: 44,
-                  height: 44,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: tokens.surface,
-                  borderWidth: 1,
-                  borderColor: tokens.border,
-                }}
-              >
-                <Text className="text-sm font-semibold" style={{ color: tokens.text }}>
-                  +{REST_SECONDS_STEP}s
-                </Text>
-              </Pressable>
-              <Button
-                label="Skip rest"
-                variant="ghost"
-                onPress={handleSkip}
-                accessibilityLabel="Skip rest"
+              <MetricTrio
+                items={[
+                  { id: 'sets-done', value: sessionProgress.completedSets, label: 'Sets' },
+                  { id: 'remaining', value: remainingSets, label: 'Remaining' },
+                  { id: 'complete-pct', value: `${completionPercent}%`, label: 'Complete' },
+                ]}
               />
-            </View>
-          </View>
-        </View>
-      ) : null}
+              <View className="mt-3">
+                <ProgressBar progress={completionFraction} accentColor={WORKOUT_COLOR} height={6} />
+              </View>
+            </Card>
 
-      <View className="mt-3 flex-row items-center justify-center gap-3">
-        <Text className="text-xs" style={{ color: tokens.textMuted }}>
-          Default for new sets: {restDefault === null ? '…' : `${restDefault}s`}
-        </Text>
-        <Pressable
-          onPress={() => handleAdjustRestDefault(-REST_SECONDS_STEP)}
-          accessibilityRole="button"
-          accessibilityLabel={`Decrease default rest to at least ${REST_SECONDS_MIN} seconds`}
-          hitSlop={8}
-        >
-          <Text className="text-sm font-semibold text-workout">−</Text>
-        </Pressable>
-        <Pressable
-          onPress={() => handleAdjustRestDefault(REST_SECONDS_STEP)}
-          accessibilityRole="button"
-          accessibilityLabel={`Increase default rest up to ${REST_SECONDS_MAX} seconds`}
-          hitSlop={8}
-        >
-          <Text className="text-sm font-semibold text-workout">+</Text>
-        </Pressable>
-      </View>
-      {restDefault !== null &&
-      persistedRestDefault !== null &&
-      restDefault !== persistedRestDefault ? (
-        <Pressable
-          onPress={handlePersistRestDefault}
-          accessibilityRole="button"
-          accessibilityLabel="Save default rest for future workouts"
-          className="self-center"
-          hitSlop={8}
-        >
-          <Text className="mt-2 text-xs font-semibold text-workout">
-            Save as default for future workouts
-          </Text>
-        </Pressable>
-      ) : null}
-      <Text className="mt-2 text-center text-xs" style={{ color: tokens.textMuted }}>
-        Sets at 0s skip rest and run back-to-back.
-      </Text>
-      {restPersistError ? (
-        <Text
-          accessibilityRole="alert"
-          className="mt-2 text-center text-xs"
-          style={{ color: tokens.dangerText }}
-        >
-          Could not save the default rest. Try again.
-        </Text>
-      ) : null}
-    </Screen>
+            <Card accentColor={WORKOUT_COLOR} className="mb-0">
+              <Text variant="titleMd" style={{ color: tokens.text }}>
+                Up next
+              </Text>
+              <Text className="mt-1.5 text-sm" style={{ color: tokens.textMuted }}>
+                {nextActivePhase
+                  ? `${nextActivePhase.exerciseName} · Set ${nextActivePhase.setNumber} of ${nextActivePhase.totalSets}`
+                  : 'Final set — finish to save your workout.'}
+              </Text>
+              <Text className="mt-2 text-xs" style={{ color: tokens.textMuted }}>
+                Default for new sets: {restDefault === null ? '…' : `${restDefault}s`}. Sets at 0s
+                skip rest and run back-to-back.
+              </Text>
+            </Card>
+          </View>
+        }
+      />
+    </WorkspacePage>
   );
 }

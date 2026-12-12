@@ -4,18 +4,13 @@ import { useAppTheme } from '@/core/providers/themeContext';
 import { ScreenSection } from '@/core/ui/ScreenSection';
 import { Button } from '@/core/ui/Button';
 import { Text } from '@/core/ui/Text';
-import { DiaryQuickAddSearch, CalorieQuickLogCard } from './CalorieQuickLogCard';
 import { CopyDayModal, DiaryDayNavigator } from './DiaryDayNavigator';
 import { MealGroupedDayLog } from './MealGroupedDayLog';
 import type { MealGroup } from './MealGroupedDayLog';
-import type { FrequentFood } from './calories.domain';
-import type { CalorieEntry, DailySummary, MealType, SavedMeal } from './types';
+import type { CalorieEntry, DailySummary, MealType } from './types';
 
 type Props = {
   accentColor: string;
-  recentMeals: SavedMeal[];
-  frequentFoods: FrequentFood[];
-  allSavedMeals: SavedMeal[];
   groups: MealGroup[];
   collapsedMeals: Partial<Record<MealType, boolean>>;
   /** Diary day selection owned by CaloriesScreen; entries follow it. */
@@ -26,11 +21,7 @@ type Props = {
   copyStatus: string | null;
   /** Write failure surfaced beside the day log (never a silent failed delete). */
   error?: string | null;
-  onSelectSavedMeal: (meal: SavedMeal) => void;
-  onSelectFrequentFood: (food: FrequentFood) => void;
-  onQuickAddKcal: (kcal: number) => Promise<void>;
-  onBrowseSavedMeals: () => void;
-  onManualAdd: (query: string) => void;
+  onManualAdd: (query: string, mealType?: MealType) => void;
   onToggleGroup: (mealType: MealType) => void;
   onSelectDate: (dateKey: string) => void;
   onCopyFromDay: (sourceDateKey: string) => void;
@@ -39,27 +30,18 @@ type Props = {
 };
 
 /**
- * Diary mode (V3 W10): the day-oriented view. Quick add (recent/frequent
- * chips, kcal quick add, search-first add) sits above the day navigator, and
- * the meal-grouped day log follows with copy-day beside the navigator. The
- * daily summary and macro summary are owned by the screen so both modes share
- * them.
+ * Diary mode (Momentum Mosaic Nutrition Studio):
+ * Day navigator + compact meal-grouped diary cards in the primary column,
+ * while Quick log and Daily macro breakdown anchor the secondary rail.
  */
 export function CaloriesDiaryView({
   accentColor,
-  recentMeals,
-  frequentFoods,
-  allSavedMeals,
   groups,
   collapsedMeals,
   selectedDateKey,
   summaries,
   copyStatus,
   error,
-  onSelectSavedMeal,
-  onSelectFrequentFood,
-  onQuickAddKcal,
-  onBrowseSavedMeals,
   onManualAdd,
   onToggleGroup,
   onSelectDate,
@@ -72,27 +54,8 @@ export function CaloriesDiaryView({
 
   return (
     <>
-      <CalorieQuickLogCard
-        accentColor={accentColor}
-        recentMeals={recentMeals}
-        frequentFoods={frequentFoods}
-        savedMealCount={allSavedMeals.length}
-        onSelectSavedMeal={onSelectSavedMeal}
-        onSelectFrequentFood={onSelectFrequentFood}
-        onQuickAddKcal={onQuickAddKcal}
-        onBrowseSavedMeals={onBrowseSavedMeals}
-      >
-        <DiaryQuickAddSearch
-          accentColor={accentColor}
-          allSavedMeals={allSavedMeals}
-          onSelectSavedMeal={onSelectSavedMeal}
-          onBrowseSavedMeals={onBrowseSavedMeals}
-          onManualAdd={onManualAdd}
-        />
-      </CalorieQuickLogCard>
-
       <ScreenSection accessibilityLabel="Daily log">
-        <View className="mb-3">
+        <View className="mb-4">
           <DiaryDayNavigator
             selectedDateKey={selectedDateKey}
             summaries={summaries}
@@ -113,7 +76,9 @@ export function CaloriesDiaryView({
           groups={groups}
           collapsedMeals={collapsedMeals}
           accentColor={accentColor}
+          dateKey={selectedDateKey}
           error={error}
+          onAddToMeal={(meal) => onManualAdd('', meal)}
           emptyAction={
             <Button
               label="Add entry"

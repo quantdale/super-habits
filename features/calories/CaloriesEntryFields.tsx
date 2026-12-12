@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { View } from 'react-native';
-import { SECTION_HUES } from '@/constants/sectionColors';
+import { StyleSheet, View } from 'react-native';
+import { MODULE_TILES, SECTION_HUES } from '@/constants/sectionColors';
 import { Text } from '@/core/ui/Text';
 import { useAppTheme } from '@/core/providers/themeContext';
 import { NumberStepperField } from '@/core/ui/NumberStepperField';
@@ -8,6 +8,8 @@ import { PillChip } from '@/core/ui/PillChip';
 import { TextField } from '@/core/ui/TextField';
 import { ValidationError } from '@/core/ui/ValidationError';
 import { radius, spacing } from '@/core/theme/designTokens';
+import { QuantityScalerControl } from './QuantityScalerControl';
+import type { PortionUnit } from './portionScaler';
 import type { MealType } from './types';
 
 type MealOption = {
@@ -28,6 +30,11 @@ type CaloriesEntryFieldsProps = {
   computedKcal: number;
   calorieError: string | null;
   accentColor: string;
+  quantity?: string;
+  portionUnit?: PortionUnit;
+  isScalingActive?: boolean;
+  onQuantityChange?: (value: string) => void;
+  onPortionUnitChange?: (unit: PortionUnit) => void;
   onFoodChange: (value: string) => void;
   onProteinChange: (value: string) => void;
   onCarbsChange: (value: string) => void;
@@ -50,6 +57,11 @@ export function CaloriesEntryFields({
   computedKcal,
   calorieError,
   accentColor,
+  quantity,
+  portionUnit = 'serving',
+  isScalingActive = false,
+  onQuantityChange,
+  onPortionUnitChange,
   onFoodChange,
   onProteinChange,
   onCarbsChange,
@@ -59,8 +71,8 @@ export function CaloriesEntryFields({
   footer,
 }: CaloriesEntryFieldsProps) {
   const { tokens } = useAppTheme();
-  const berryBright = SECTION_HUES.calories.bright;
-  const berryLip = SECTION_HUES.calories.lip;
+  const mintBright = SECTION_HUES.calories.bright;
+  const mintLip = SECTION_HUES.calories.lip;
 
   return (
     <>
@@ -72,8 +84,19 @@ export function CaloriesEntryFields({
         onChangeText={onFoodChange}
         placeholder="Greek yogurt"
       />
+
+      {quantity !== undefined && onQuantityChange && onPortionUnitChange ? (
+        <QuantityScalerControl
+          quantity={quantity}
+          unit={portionUnit}
+          onQuantityChange={onQuantityChange}
+          onUnitChange={onPortionUnitChange}
+          isScalingActive={isScalingActive}
+        />
+      ) : null}
+
       <View className="flex-row flex-wrap gap-2">
-        <View className="min-w-[160px] grow basis-[45%]">
+        <View className="min-w-[155px] grow basis-[45%]">
           <NumberStepperField
             label="Protein"
             inputAccessibilityLabel={`Calories ${fieldIdPrefix === 'cal-edit' ? 'edit' : 'entry'} protein`}
@@ -85,11 +108,11 @@ export function CaloriesEntryFields({
             allowDecimal={allowFractionalMacros}
             unit="g"
             placeholder="0"
-            accentColor={berryBright}
-            lipColor={berryLip}
+            accentColor={mintBright}
+            lipColor={mintLip}
           />
         </View>
-        <View className="min-w-[160px] grow basis-[45%]">
+        <View className="min-w-[155px] grow basis-[45%]">
           <NumberStepperField
             label="Carbs"
             inputAccessibilityLabel={`Calories ${fieldIdPrefix === 'cal-edit' ? 'edit' : 'entry'} carbs`}
@@ -101,11 +124,11 @@ export function CaloriesEntryFields({
             allowDecimal={allowFractionalMacros}
             unit="g"
             placeholder="0"
-            accentColor={berryBright}
-            lipColor={berryLip}
+            accentColor={mintBright}
+            lipColor={mintLip}
           />
         </View>
-        <View className="min-w-[160px] grow basis-[45%]">
+        <View className="min-w-[155px] grow basis-[45%]">
           <NumberStepperField
             label="Fats"
             inputAccessibilityLabel={`Calories ${fieldIdPrefix === 'cal-edit' ? 'edit' : 'entry'} fat`}
@@ -117,11 +140,11 @@ export function CaloriesEntryFields({
             allowDecimal={allowFractionalMacros}
             unit="g"
             placeholder="0"
-            accentColor={berryBright}
-            lipColor={berryLip}
+            accentColor={mintBright}
+            lipColor={mintLip}
           />
         </View>
-        <View className="min-w-[160px] grow basis-[45%]">
+        <View className="min-w-[155px] grow basis-[45%]">
           <NumberStepperField
             label="Fiber"
             inputAccessibilityLabel={`Calories ${fieldIdPrefix === 'cal-edit' ? 'edit' : 'entry'} fiber`}
@@ -133,28 +156,34 @@ export function CaloriesEntryFields({
             allowDecimal={allowFractionalMacros}
             unit="g"
             placeholder="0"
-            accentColor={berryBright}
-            lipColor={berryLip}
+            accentColor={mintBright}
+            lipColor={mintLip}
           />
         </View>
       </View>
+
       <View
-        className="mb-3"
-        style={{
-          backgroundColor: tokens.surfaceSunken,
-          borderRadius: radius.lg,
-          padding: spacing.md,
-        }}
+        style={[
+          styles.kcalSummary,
+          {
+            backgroundColor: MODULE_TILES.nutrition.tile,
+          },
+        ]}
       >
-        <View className="flex-row items-center gap-3">
-          <Text variant="bodyMd" tone="muted">
+        <View style={styles.kcalSummaryLeft}>
+          <Text variant="label" style={{ color: MODULE_TILES.nutrition.ink, opacity: 0.78 }}>
             Calories (kcal)
           </Text>
-          <Text variant="metric" style={{ flex: 1, textAlign: 'right', color: tokens.text }}>
-            {computedKcal > 0 ? computedKcal : 0}
+          <Text variant="caption" style={{ color: MODULE_TILES.nutrition.ink, opacity: 0.85 }}>
+            P {protein || '0'}g · C {carbs || '0'}g · F {fats || '0'}g
+            {fiber && fiber !== '0' ? ` · Fi ${fiber}g` : ''}
           </Text>
         </View>
+        <Text variant="metric" style={[styles.kcalValue, { color: MODULE_TILES.nutrition.ink }]}>
+          {computedKcal > 0 ? computedKcal : 0}
+        </Text>
       </View>
+
       <Text className="mb-2 text-sm font-medium" style={{ color: tokens.textMuted }}>
         Meal
       </Text>
@@ -174,3 +203,25 @@ export function CaloriesEntryFields({
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  kcalSummary: {
+    borderRadius: radius.lg,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 4,
+    marginBottom: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
+  kcalSummaryLeft: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  kcalValue: {
+    fontVariant: ['tabular-nums'],
+    textAlign: 'right',
+  },
+});

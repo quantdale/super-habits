@@ -4,9 +4,9 @@ import { View } from 'react-native';
 import { BarChart } from 'react-native-gifted-charts';
 import { useAppTheme } from '@/core/providers/themeContext';
 import type { WeeklyVolumePoint } from './workout.domain';
-import { SECTION_COLORS } from '@/constants/sectionColors';
+import { MODULE_TILES } from '@/constants/sectionColors';
 
-const COLOR = SECTION_COLORS.workout;
+const BAR_COLOR = MODULE_TILES.workout.tile;
 
 type Props = {
   data: WeeklyVolumePoint[];
@@ -28,10 +28,13 @@ export function WeeklyVolumeChart({ data }: Props) {
   const barData = data.map((point) => ({
     value: point.totalSets,
     label: point.weekStartKey,
-    frontColor: point.totalSets > 0 ? COLOR : tokens.border,
+    frontColor: point.totalSets > 0 ? BAR_COLOR : tokens.surfaceElevated,
     topLabelComponent: () =>
       point.totalSets > 0 ? (
-        <Text className="text-xs" style={{ color: tokens.textMuted }}>
+        <Text
+          className="text-[11px] font-semibold"
+          style={{ color: tokens.textMuted, fontVariant: ['tabular-nums'] }}
+        >
           {point.totalSets}
         </Text>
       ) : null,
@@ -42,7 +45,7 @@ export function WeeklyVolumeChart({ data }: Props) {
     <View className="w-full">
       <BarChart
         data={barData}
-        barWidth={26}
+        barWidth={24}
         spacing={12}
         roundedTop
         roundedBottom

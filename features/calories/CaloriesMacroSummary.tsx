@@ -1,9 +1,9 @@
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useAppTheme } from '@/core/providers/themeContext';
 import { Button } from '@/core/ui/Button';
 import { Card } from '@/core/ui/Card';
 import { Text } from '@/core/ui/Text';
-import { radius } from '@/core/theme/designTokens';
+import { radius, spacing } from '@/core/theme/designTokens';
 import { CALORIES_MINI_BAR_HEIGHT } from './caloriesHero.visual';
 import { formatGrams } from './caloriesFormat';
 
@@ -17,40 +17,55 @@ export type MacroSummaryRow = {
   over: boolean;
 };
 
+type MacroTotals = {
+  protein: number;
+  carbs: number;
+  fats: number;
+  fiber?: number;
+};
+
 type Props = {
   rows: MacroSummaryRow[];
-  /** Berry fill resolved for the flat face (`caloriesHeroVisual.barFill`). */
+  /** Raw daily macro totals for the 3-tile breakdown (works even if targets are 0). */
+  totals?: MacroTotals;
+  /** Resolved fill for the flat face (`caloriesHeroVisual.barFill`). */
   barFill: string;
-  /** Berry-aware muted ink resolved for the flat face. */
+  /** Contrast-resolved muted ink for the flat face. */
   mutedInk: string;
   onEditTargets: () => void;
 };
 
 /**
- * Macro summary (V3 W10, restyled by Playful Momentum P17): protein, carbs and
- * fats as three **labeled mini bars** — one row per macro with the logged/target
- * pair, the factual remainder, and an 8px Berry bar. A macro whose target is
- * unset or zero renders no row. The proportional donut that used to repeat these
- * three values stays removed and the three `0g / N g` pairs the W10 contract
- * asserts are unchanged.
- *
- * One hue: every bar on the screen — the hero's 14px daily bar and these three
- * mini bars — uses the same resolved Berry tier, so the surface never reads as
- * a rainbow row (§4.2 "one hue per job"). The mini bars are static fills (no
- * per-row sweep): they sit inside a static summary, so only the hero bar
- * animates its value change.
- *
- * Accessibility: each bar is a decorative mark next to the same numbers stated
- * as text (`P 95g / 150g`), so it is hidden from assistive tech rather than
- * announced as a second, unlabeled progress value.
+ * Daily macro breakdown card (Momentum Mosaic right-rail panel):
+ * - 3 crisp metric tiles showing logged Protein, Carbs, and Fat grams
+ * - Target progress rows with remaining/over grams and 8px progress bars
+ *   (preserving the contrast contract and decorative accessibility semantics).
  */
-export function CaloriesMacroSummary({ rows, barFill, mutedInk, onEditTargets }: Props) {
+export function CaloriesMacroSummary({ rows, totals, barFill, mutedInk, onEditTargets }: Props) {
   const { tokens } = useAppTheme();
+
+  const tileItems = [
+    {
+      key: 'protein',
+      label: 'Protein',
+      value: totals?.protein ?? rows.find((r) => r.key === 'protein')?.actual ?? 0,
+    },
+    {
+      key: 'carbs',
+      label: 'Carbs',
+      value: totals?.carbs ?? rows.find((r) => r.key === 'carbs')?.actual ?? 0,
+    },
+    {
+      key: 'fats',
+      label: 'Fat',
+      value: totals?.fats ?? rows.find((r) => r.key === 'fats')?.actual ?? 0,
+    },
+  ] as const;
 
   return (
     <Card className="mb-4">
-      <View className="mb-3 flex-row items-center justify-between gap-2">
-        <Text variant="titleMd">Macros</Text>
+      <View style={styles.headerRow}>
+        <Text variant="titleMd">Daily macro breakdown</Text>
         <Button
           label="Edit targets"
           variant="ghost"
@@ -59,46 +74,123 @@ export function CaloriesMacroSummary({ rows, barFill, mutedInk, onEditTargets }:
           onPress={onEditTargets}
         />
       </View>
-      <View className="gap-3">
-        {rows.map((row) => (
-          <View key={row.key}>
-            <View className="mb-1 flex-row flex-wrap items-center justify-between gap-x-3">
-              <Text variant="bodyMd">{row.label}</Text>
-              <View className="flex-row items-center gap-2">
-                <Text variant="bodyMd" style={{ color: tokens.text }}>
-                  {formatGrams(row.actual)}g / {formatGrams(row.target)}g
-                </Text>
-                <Text variant="caption" style={{ color: mutedInk }}>
-                  {row.over
-                    ? `${formatGrams(row.actual - row.target)}g over`
-                    : `${row.remaining}g left`}
-                </Text>
-              </View>
-            </View>
-            <View
-              accessibilityElementsHidden
-              importantForAccessibility="no"
-              style={{
-                height: CALORIES_MINI_BAR_HEIGHT,
-                borderRadius: radius.full,
+
+      <View style={styles.tileRow}>
+        {tileItems.map((item) => (
+          <View
+            key={item.key}
+            style={[
+              styles.tile,
+              {
                 backgroundColor: tokens.surfaceSunken,
-                overflow: 'hidden',
-              }}
-            >
-              <View
-                style={{
-                  // Berry is used at 100% width for an over-target row so the
-                  // mark never disappears; the numeric caption states the excess.
-                  width: `${Math.min(100, Math.max(0, row.percent))}%`,
-                  height: '100%',
-                  borderRadius: radius.full,
-                  backgroundColor: barFill,
-                }}
-              />
-            </View>
+                borderColor: tokens.border,
+              },
+            ]}
+          >
+            <Text variant="titleMd" style={[styles.tileValue, { color: tokens.text }]}>
+              {formatGrams(item.value)}g
+            </Text>
+            <Text variant="caption" tone="muted">
+              {item.label}
+            </Text>
           </View>
         ))}
       </View>
+
+      {rows.length > 0 ? (
+        <View style={styles.barsList}>
+          {rows.map((row) => (
+            <View key={row.key}>
+              <View style={styles.rowHeader}>
+                <Text variant="bodyMd">{row.label}</Text>
+                <View style={styles.rowValues}>
+                  <Text variant="bodyMd" style={[styles.tabular, { color: tokens.text }]}>
+                    {formatGrams(row.actual)}g / {formatGrams(row.target)}g
+                  </Text>
+                  <Text variant="caption" style={[styles.tabular, { color: mutedInk }]}>
+                    {row.over
+                      ? `${formatGrams(row.actual - row.target)}g over`
+                      : `${row.remaining}g left`}
+                  </Text>
+                </View>
+              </View>
+              <View
+                accessibilityElementsHidden
+                importantForAccessibility="no"
+                style={{
+                  height: CALORIES_MINI_BAR_HEIGHT,
+                  borderRadius: radius.full,
+                  backgroundColor: tokens.surfaceSunken,
+                  overflow: 'hidden',
+                }}
+              >
+                <View
+                  style={{
+                    width: `${Math.min(100, Math.max(0, row.percent))}%`,
+                    height: '100%',
+                    borderRadius: radius.full,
+                    backgroundColor: barFill,
+                  }}
+                />
+              </View>
+            </View>
+          ))}
+        </View>
+      ) : (
+        <Text variant="caption" tone="muted" style={styles.emptyTargetsNote}>
+          Set macro targets to track daily Protein, Carbs, and Fat goals.
+        </Text>
+      )}
     </Card>
   );
 }
+
+const styles = StyleSheet.create({
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  tileRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  tile: {
+    flex: 1,
+    minWidth: 0,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: spacing.sm + 4,
+    gap: 2,
+  },
+  tileValue: {
+    fontVariant: ['tabular-nums'],
+    fontWeight: '800',
+  },
+  barsList: {
+    gap: spacing.md,
+  },
+  rowHeader: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.xs,
+    marginBottom: 5,
+  },
+  rowValues: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  tabular: {
+    fontVariant: ['tabular-nums'],
+  },
+  emptyTargetsNote: {
+    marginTop: 2,
+  },
+});
