@@ -164,26 +164,27 @@ const SURFACES: readonly Surface[] = [
   },
   {
     name: 'achievements',
-    scope: OVERLAY,
+    scope: { kind: 'panel', panelId: 'sh-section-panel-momentum' },
     open: async (page) => {
       await page.goto('/', { waitUntil: 'domcontentloaded' });
       const trigger = page
-        .getByRole('button', { name: /Level & Streak|open achievements/i })
+        .getByRole('button', { name: /Level & Streak|open achievements|Momentum/i })
         .first();
+      const panel = page.locator('#sh-section-panel-momentum');
       for (let attempt = 0; attempt < 3; attempt++) {
         await trigger.click({ force: true });
         try {
-          await page
-            .getByRole('dialog', { name: 'Level & Streak' })
+          await panel
+            .getByText('Momentum', { exact: true })
+            .first()
             .waitFor({ state: 'visible', timeout: 8000 });
           break;
         } catch {
-          if (attempt === 2) throw new Error('Achievements overlay did not open');
+          if (attempt === 2) throw new Error('Momentum page did not open');
         }
       }
-      const dialog = page.getByRole('dialog', { name: 'Level & Streak' });
-      await expect(dialog.getByText('Total XP', { exact: true })).toBeVisible();
-      await expect(dialog.getByText('This week', { exact: true })).toBeVisible();
+      await expect(panel.getByText('Total XP', { exact: true })).toBeVisible();
+      await expect(panel.getByText('This week', { exact: true })).toBeVisible();
     },
   },
 ];
