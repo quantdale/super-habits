@@ -42,6 +42,12 @@ export type WorkspacePageProps = {
   supportingActions?: ReactNode;
   children: ReactNode;
   scroll?: boolean;
+  /**
+   * Constrain the page height strictly to the viewport (flex: 1, minHeight: 0,
+   * overflow: 'hidden') so virtualized inner lists (e.g. FlashList) measure a
+   * bounded viewport height on web.
+   */
+  constrainViewport?: boolean;
   contentPaddingBottom?: number;
   refreshControl?: ReactElement<RefreshControlProps>;
   contentContainerStyle?: StyleProp<ViewStyle>;
@@ -66,6 +72,7 @@ export function WorkspacePage({
   supportingActions,
   children,
   scroll = true,
+  constrainViewport = false,
   contentPaddingBottom,
   refreshControl,
   contentContainerStyle,
@@ -174,7 +181,11 @@ export function WorkspacePage({
     <SafeAreaView
       testID={testID}
       className="flex-1"
-      style={{ flex: 1, minHeight: 0, overflow: 'hidden', backgroundColor: tokens.background }}
+      style={
+        constrainViewport
+          ? { flex: 1, minHeight: 0, overflow: 'hidden', backgroundColor: tokens.background }
+          : { backgroundColor: tokens.background }
+      }
     >
       {scroll ? (
         <ScrollView
@@ -199,12 +210,10 @@ export function WorkspacePage({
         </ScrollView>
       ) : (
         <View
-          className="min-h-0 flex-1 overflow-hidden"
+          className={constrainViewport ? 'min-h-0 flex-1 overflow-hidden' : 'flex-1'}
           style={[
+            constrainViewport ? { flex: 1, minHeight: 0, overflow: 'hidden' } : null,
             {
-              flex: 1,
-              minHeight: 0,
-              overflow: 'hidden',
               paddingHorizontal: horizontalPadding,
               paddingTop: isNarrow ? spacing.md : spacing.lg,
               paddingBottom: resolvedPaddingBottom,
@@ -213,8 +222,15 @@ export function WorkspacePage({
           ]}
         >
           <View
-            className="min-h-0 w-full flex-1 overflow-hidden self-center"
-            style={{ flex: 1, minHeight: 0, overflow: 'hidden', maxWidth: WORKSPACE_MAX_WIDTH }}
+            className={
+              constrainViewport
+                ? 'min-h-0 w-full flex-1 overflow-hidden self-center'
+                : 'w-full flex-1 self-center'
+            }
+            style={[
+              constrainViewport ? { flex: 1, minHeight: 0, overflow: 'hidden' } : null,
+              { maxWidth: WORKSPACE_MAX_WIDTH },
+            ]}
           >
             {headerBlock}
             {children}

@@ -1149,6 +1149,7 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
   return (
     <WorkspacePage
       scroll={false}
+      constrainViewport
       contentPaddingBottom={0}
       title="Habits"
       subtitle="Every little action adds up."

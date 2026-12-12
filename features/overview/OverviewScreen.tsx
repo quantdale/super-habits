@@ -1,6 +1,6 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
 import { MODULE_TILES, POMODORO_SECTION_KEY } from '@/constants/sectionColors';
 import type { Habit, Todo } from '@/core/db/types';
@@ -9,7 +9,7 @@ import { useDayRolloverGeneration } from '@/core/providers/dayRolloverContext';
 import { useAppNavigation } from '@/core/providers/navigationContext';
 import { useAppTheme } from '@/core/providers/themeContext';
 import { SupportingHeaderActions } from '@/core/shell';
-import { radius, spacing } from '@/core/theme/designTokens';
+import { radius } from '@/core/theme/designTokens';
 import { Button } from '@/core/ui/Button';
 import { EmptyStateCard } from '@/core/ui/EmptyStateCard';
 import { TwoColumnGrid, WorkspacePage } from '@/core/ui/layout';
@@ -439,20 +439,17 @@ export function OverviewScreen({ isActive }: { isActive: boolean }) {
   const showProgress = cardLayout.includes('progress');
 
   const headerActions = (
-    <View style={styles.headerActionGroup}>
+    <View className="flex-row items-center gap-2">
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={isCustomizing ? 'Done customizing' : 'Customize dashboard'}
         accessibilityState={{ selected: isCustomizing }}
         onPress={() => setIsCustomizing((prev) => !prev)}
-        style={({ pressed }) => [
-          styles.customizeButton,
-          {
-            backgroundColor: isCustomizing ? MODULE_TILES.today.tile : tokens.surface,
-            borderColor: isCustomizing ? MODULE_TILES.today.tile : tokens.border,
-            opacity: pressed ? 0.85 : 1,
-          },
-        ]}
+        className="h-10 w-10 items-center justify-center rounded-[11px] border active:opacity-85"
+        style={{
+          backgroundColor: isCustomizing ? MODULE_TILES.today.tile : tokens.surface,
+          borderColor: isCustomizing ? MODULE_TILES.today.tile : tokens.border,
+        }}
       >
         <MaterialIcons
           name={isCustomizing ? 'check' : 'tune'}
@@ -481,7 +478,7 @@ export function OverviewScreen({ isActive }: { isActive: boolean }) {
   );
 
   const primaryColumn = (
-    <View style={styles.columnStack}>
+    <View className="gap-4">
       <TodayMomentumHero
         xpToday={snapshot?.xpToday ?? 0}
         completedActions={completedActions}
@@ -524,7 +521,7 @@ export function OverviewScreen({ isActive }: { isActive: boolean }) {
   );
 
   const secondaryColumn = (
-    <View style={styles.columnStack}>
+    <View className="gap-4">
       <TodayActivitiesRail
         activityOrder={secondarySectionOrder}
         showFocus={showFocus}
@@ -554,7 +551,7 @@ export function OverviewScreen({ isActive }: { isActive: boolean }) {
           title="Nothing tracked yet"
           description="Start with any feature and your Today workspace will fill in automatically."
         >
-          <View style={styles.ctaRow}>
+          <View className="flex-row flex-wrap items-center justify-center gap-2">
             {starterCtas.map((cta, index) => (
               <Button
                 key={cta.label}
@@ -600,13 +597,13 @@ export function OverviewScreen({ isActive }: { isActive: boolean }) {
       }
     >
       {isCustomizing ? (
-        <View style={styles.customizeWrap}>
+        <View className="mb-3">
           <CustomizeCardsPanel layout={cardLayout} onChange={handleLayoutChange} />
         </View>
       ) : null}
 
       {isLoading && !isRefreshing ? (
-        <View style={styles.loadingStack}>
+        <View className="gap-4">
           <SkeletonBlock height={156} radius={radius.lg} />
           <SkeletonBlock height={172} radius={radius.lg} />
           <SkeletonBlock height={140} radius={radius.lg} />
@@ -632,35 +629,3 @@ export function OverviewScreen({ isActive }: { isActive: boolean }) {
     </WorkspacePage>
   );
 }
-
-const styles = StyleSheet.create({
-  headerActionGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  customizeButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 11,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  customizeWrap: {
-    marginBottom: spacing.md,
-  },
-  columnStack: {
-    gap: spacing.lg,
-  },
-  loadingStack: {
-    gap: spacing.lg,
-  },
-  ctaRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-  },
-});

@@ -23,7 +23,7 @@ test.describe('Pomodoro', () => {
   test('shows empty session history behind the History entry', async ({ page }) => {
     await page.getByRole('button', { name: 'History', exact: true }).click();
     await expect(page.getByText('Complete a session to start your garden')).toBeVisible();
-    await expect(page.locator('text=/ min$/')).toHaveCount(0);
+    await expect(page.locator('#sh-section-panel-pomodoro').locator('text=/ min$/')).toHaveCount(0);
   });
 
   test('starts timer and shows running state', async ({ page }) => {

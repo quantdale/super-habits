@@ -96,9 +96,16 @@ defineJourney({
         // The redesigned Overview Focus card reflects today's or this week's focus
         // minutes; TYPICAL seeds 3 focus sessions in the last 7 days.
         setActingStore('weekFocusBase', 3);
-        const focusCard = page.getByRole('button', { name: /^Open Focus\. \d+ min\./ });
+        const focusCard = page.getByRole('button', {
+          name: /^Open Focus\. \d+ min\. \d+ sessions? · Start$/,
+        });
         await expect(focusCard).toBeVisible();
-        setActingStore('focusCardLabelBase', (await focusCard.getAttribute('aria-label')) ?? '');
+        const focusLabel = (await focusCard.getAttribute('aria-label')) ?? '';
+        const focusMatch = /^Open Focus\. (\d+) min\. (\d+) sessions? · Start$/.exec(focusLabel);
+        expect(focusMatch, `unexpected Focus card label: "${focusLabel}"`).not.toBeNull();
+        setActingStore('focusCardLabelBase', focusLabel);
+        setActingStore('todayFocusMinBase', Number(focusMatch![1]));
+        setActingStore('todayFocusSessionsBase', Number(focusMatch![2]));
         await expect(
           page.getByRole('button', {
             name: 'Open Nutrition. 600 of 2000 kilocalories',
@@ -453,11 +460,12 @@ defineJourney({
           (rows) => setActingStore('todosPendingAfterFocus', Number(rows[0]?.n)),
         );
 
-        // Second surface: Overview's Focus card reflects the completed session today.
+        // Second surface: Overview's Focus card reflects the exact completed 25-min session today.
+        const expectedFocusLabel = `Open Focus. ${getActingStore<number>('todayFocusMinBase') + 25} min. ${getActingStore<number>('todayFocusSessionsBase') + 1} sessions · Start`;
         await returnToApp(page);
         await switchTab(page, 'overview');
         await expect(
-          page.getByRole('button', { name: /^Open Focus\. \d+ min\. \d+ sessions? · Start$/ }),
+          page.getByRole('button', { name: expectedFocusLabel, exact: true }),
         ).toBeVisible();
       },
     },
@@ -468,6 +476,7 @@ defineJourney({
         // (D11) — the completed session and all writes persist.
         const sessionsExpected = getActingStore<number>('pomodoroBase') + 1;
         const calTodayExpected = getActingStore<number>('calTodayBaseSum') + 124;
+        const expectedFocusLabel = `Open Focus. ${getActingStore<number>('todayFocusMinBase') + 25} min. ${getActingStore<number>('todayFocusSessionsBase') + 1} sessions · Start`;
         await returnToApp(page);
         await switchTab(page, 'overview');
         await expect(
@@ -477,7 +486,7 @@ defineJourney({
           }),
         ).toBeVisible();
         await expect(
-          page.getByRole('button', { name: /^Open Focus\. \d+ min\. \d+ sessions? · Start$/ }),
+          page.getByRole('button', { name: expectedFocusLabel, exact: true }),
         ).toBeVisible();
         await expect(
           page.getByRole('button', {

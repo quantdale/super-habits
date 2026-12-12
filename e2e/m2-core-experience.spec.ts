@@ -168,7 +168,9 @@ test.describe('M2 — Habits optional unit & Focus-to-Habit linkage', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
     // Habit is visible with its name and optional unit.
-    await expect(page.getByText('Deep Reading', { exact: true })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText('Deep Reading', { exact: true }).first()).toBeVisible({
+      timeout: 10_000,
+    });
     await expect(page.getByText(/pages/i).first()).toBeVisible();
 
     // Switch to Focus and link the newly created habit.
