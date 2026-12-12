@@ -2,6 +2,7 @@ import { Text } from '@/core/ui/Text';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
+import { MODULE_TILES } from '@/constants/sectionColors';
 import { useAppTheme } from '@/core/providers/themeContext';
 import { Button } from '@/core/ui/Button';
 import { Card } from '@/core/ui/Card';
@@ -105,7 +106,7 @@ export function CopyDayModal({ visible, summaries, targetDateKey, onCopy, onClos
 }
 
 export function CopyDayButton({ onPress }: { onPress: () => void }) {
-  return <Button label="Copy a previous day" variant="ghost" onPress={onPress} />;
+  return <Button label="Copy a previous day" variant="ghost" size="sm" onPress={onPress} />;
 }
 
 type NavigatorProps = {
@@ -116,8 +117,8 @@ type NavigatorProps = {
 };
 
 /**
- * Diary day navigation: prev/next buttons, a Monday-start week strip with
- * logged-day dots, and a per-day totals header. Informational only.
+ * Momentum Mosaic day navigator: prev/next buttons, Monday-start week strip
+ * with mint active highlight and logged-day dots, plus copy-day shortcut.
  */
 export function DiaryDayNavigator({
   selectedDateKey,
@@ -141,52 +142,62 @@ export function DiaryDayNavigator({
   const selectedSummary = summaries.find((s) => s.dateKey === selectedDateKey);
 
   return (
-    <Card
-      variant="header"
-      accentColor={sectionAccents.calories.fill}
-      headerTitle={formatNavLabel(selectedDateKey)}
-      headerSubtitle={
-        selectedSummary
-          ? `${Math.round(selectedSummary.totalCalories)} kcal · P ${Math.round(selectedSummary.totalProtein)}g · C ${Math.round(selectedSummary.totalCarbs)}g · F ${Math.round(selectedSummary.totalFats)}g`
-          : 'No entries logged on this day.'
-      }
-      className="mb-0"
-    >
-      <View className="mb-3 flex-row items-center justify-between">
+    <Card className="mb-0">
+      <View className="mb-3 flex-row items-center justify-between gap-2">
         <Pressable
           onPress={() => onSelectDate(addLocalDays(selectedDateKey, -1))}
           accessibilityRole="button"
           accessibilityLabel="Previous day"
-          className="h-12 w-12 items-center justify-center rounded-2xl border"
-          style={{ borderColor: tokens.border }}
+          className="h-11 w-11 items-center justify-center rounded-2xl border active:opacity-85"
+          style={{ borderColor: tokens.border, backgroundColor: tokens.surfaceSunken }}
         >
           <MaterialIcons name="chevron-left" size={20} color={tokens.text} />
         </Pressable>
-        <Pressable
-          onPress={() => onSelectDate(today)}
-          accessibilityRole="button"
-          accessibilityLabel="Jump to today"
-          disabled={selectedDateKey === today}
-          className="rounded-full px-3 py-1.5"
-          style={{ opacity: selectedDateKey === today ? 0.4 : 1 }}
-        >
-          <Text className="text-xs font-semibold" style={{ color: colorText }}>
-            Today
+
+        <View className="min-w-0 flex-1 items-center gap-0.5">
+          <View className="flex-row items-center gap-1.5">
+            <Text variant="titleMd">{formatNavLabel(selectedDateKey)}</Text>
+            <Pressable
+              onPress={() => onSelectDate(today)}
+              disabled={selectedDateKey === today}
+              accessibilityRole="button"
+              accessibilityLabel="Jump to today"
+              accessibilityState={{ disabled: selectedDateKey === today }}
+              className="rounded-full px-[9px] py-[3px] active:opacity-85"
+              style={{
+                backgroundColor: sectionAccents.calories.tint,
+                opacity: selectedDateKey === today ? 0.45 : 1,
+              }}
+            >
+              <Text variant="caption" className="font-bold" style={{ color: colorText }}>
+                Today
+              </Text>
+            </Pressable>
+          </View>
+          <Text variant="caption" tone="muted" numberOfLines={1} className="tabular-nums">
+            {selectedSummary
+              ? `${Math.round(selectedSummary.totalCalories)} kcal · P ${Math.round(selectedSummary.totalProtein)}g · C ${Math.round(selectedSummary.totalCarbs)}g · F ${Math.round(selectedSummary.totalFats)}g`
+              : 'No entries logged on this day.'}
           </Text>
-        </Pressable>
+        </View>
+
         <Pressable
           onPress={() => onSelectDate(addLocalDays(selectedDateKey, 1))}
           accessibilityRole="button"
           accessibilityLabel="Next day"
           disabled={selectedDateKey >= today}
-          className="h-12 w-12 items-center justify-center rounded-2xl border"
-          style={{ borderColor: tokens.border, opacity: selectedDateKey >= today ? 0.4 : 1 }}
+          className="h-11 w-11 items-center justify-center rounded-2xl border active:opacity-85"
+          style={{
+            borderColor: tokens.border,
+            backgroundColor: tokens.surfaceSunken,
+            opacity: selectedDateKey >= today ? 0.38 : 1,
+          }}
         >
           <MaterialIcons name="chevron-right" size={20} color={tokens.text} />
         </Pressable>
       </View>
 
-      <View className="mb-3 flex-row justify-between">
+      <View className="mb-2 flex-row justify-between gap-1">
         {weekStrip.map((dateKey) => {
           const isSelected = dateKey === selectedDateKey;
           const isFuture = dateKey > today;
@@ -199,32 +210,39 @@ export function DiaryDayNavigator({
               accessibilityLabel={`Select ${formatNavLabel(dateKey)}`}
               accessibilityState={{ selected: isSelected }}
               disabled={isFuture}
-              className="items-center gap-1 rounded-xl px-2 py-1.5"
-              style={[
-                { minWidth: 38 },
-                isSelected ? { backgroundColor: sectionAccents.calories.tint } : null,
-              ]}
+              className="min-w-[36px] flex-1 items-center gap-[3px] rounded-2xl py-[7px] active:opacity-85"
+              style={{
+                backgroundColor: isSelected ? MODULE_TILES.nutrition.tile : 'transparent',
+                opacity: isFuture ? 0.4 : 1,
+              }}
             >
               <Text
-                className="text-[10px] font-medium uppercase"
-                style={{ color: isFuture ? tokens.textMuted : tokens.textMuted }}
+                variant="caption"
+                className="font-bold uppercase"
+                style={{
+                  color: isSelected ? MODULE_TILES.nutrition.ink : tokens.textMuted,
+                  fontSize: 10,
+                }}
               >
                 {shortWeekday(dateKey)}
               </Text>
               <Text
-                className="text-sm font-semibold"
+                variant="bodyMd"
+                className="font-bold tabular-nums"
                 style={{
-                  color: isFuture ? tokens.textMuted : isSelected ? colorText : tokens.text,
+                  color: isSelected ? MODULE_TILES.nutrition.ink : tokens.text,
                 }}
               >
                 {dayNumber(dateKey)}
               </Text>
               <View
+                className="h-[5px] w-[5px] rounded-full"
                 style={{
-                  width: 5,
-                  height: 5,
-                  borderRadius: 3,
-                  backgroundColor: logged ? colorText : 'transparent',
+                  backgroundColor: logged
+                    ? isSelected
+                      ? MODULE_TILES.nutrition.onTileFill
+                      : colorText
+                    : 'transparent',
                 }}
               />
             </Pressable>
@@ -232,7 +250,9 @@ export function DiaryDayNavigator({
         })}
       </View>
 
-      <CopyDayButton onPress={onCopyDay} />
+      <View className="items-start">
+        <CopyDayButton onPress={onCopyDay} />
+      </View>
     </Card>
   );
 }

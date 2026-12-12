@@ -1,16 +1,18 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { MaterialIcons } from '@expo/vector-icons';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { SECTION_COLORS } from '@/constants/sectionColors';
+import { MODULE_TILES, SECTION_COLORS } from '@/constants/sectionColors';
 import { useAppTheme } from '@/core/providers/themeContext';
 import { useDayRolloverGeneration } from '@/core/providers/dayRolloverContext';
 import { useGamification } from '@/features/gamification/gamificationContext';
 import { useConfirmationDialog } from '@/core/ui/useConfirmationDialog';
 import { Button } from '@/core/ui/Button';
 import { Modal } from '@/core/ui/Modal';
-import { PageHeader } from '@/core/ui/PageHeader';
-import { Screen } from '@/core/ui/Screen';
+import { TwoColumnGrid } from '@/core/ui/layout/TwoColumnGrid';
+import { SupportingHeaderActions } from '@/core/shell/SupportingHeaderActions';
+import { WorkspacePage } from '@/core/ui/layout/WorkspacePage';
 import { SegmentedControl } from '@/core/ui/SegmentedControl';
 import { Text } from '@/core/ui/Text';
 import { TextField } from '@/core/ui/TextField';
@@ -67,6 +69,7 @@ import {
   validateConsumedDateKey,
 } from '@/lib/validation';
 import { CalorieGoalModal } from './CalorieGoalModal';
+import { CalorieQuickLogCard, DiaryQuickAddSearch } from './CalorieQuickLogCard';
 import { loadMacroTargets, saveMacroTargets } from './caloriesTargets';
 import { MacroTargetsModal } from './MacroTargetsModal';
 import { CaloriesDailyHero } from './CaloriesDailyHero';
@@ -76,6 +79,12 @@ import { CaloriesEntryFields } from './CaloriesEntryFields';
 import { CaloriesFormView } from './CaloriesFormView';
 import { CaloriesHistorySection } from './CaloriesHistorySection';
 import { CaloriesMacroSummary } from './CaloriesMacroSummary';
+import {
+  getPortionUnitConfig,
+  scaleNutritionByQuantity,
+  type BaseNutritionSnapshot,
+  type PortionUnit,
+} from './portionScaler';
 import { SavedMealSearchModal } from './SavedMealSearchModal';
 import { formatDayContextLabel, formatKcal } from './caloriesFormat';
 import type { MealGroup } from './MealGroupedDayLog';
@@ -116,8 +125,6 @@ function ViewModeSwitch({
   /** Section accent for the selected segment (§6 SegmentedControl). */
   accentColor: string;
 }) {
-  // The control stretches to the hero width so both segment labels get an
-  // equal half and the sliding pill always lands exactly on its label.
   return (
     <SegmentedControl
       options={VIEW_MODE_OPTIONS.map((option) => ({
@@ -134,19 +141,14 @@ function ViewModeSwitch({
 }
 
 /**
- * Calories (V3 W10 reconstruction, R5): one logging-first surface with two
- * entry modes. The remaining-kcal number is the dominant daily indicator
- * (screen title); a compact macro summary carries totals and targets; every
- * fast entry path sits in one quick-log card; the day's entries are
- * meal-grouped with immediately accessible edit/delete actions; and all
- * historical trends live behind one collapsed disclosure so analytics never
- * compete with logging. Doc-copy subtitles (SYS-06) are gone, food chips
- * wrap instead of truncating (SYS-18), and no floating control overlaps the
- * form (SUR-07).
+ * Momentum Mosaic Nutrition Studio:
+ * Mint HeroPanel with animated calorie ring + inline macro bars, ergonomic
+ * portion/unit quantity scaling, compact Meal Diary cards, and right-rail
+ * Quick log + Daily macro breakdown inside a responsive TwoColumnGrid.
  *
- * Persistence semantics are unchanged from the pre-W10 surface: the same
- * data-layer write paths, sync/backup intents, saved-meal maintenance rules,
- * goal/target persistence, and day-correction contract.
+ * Persistence semantics are unchanged: the same data-layer write paths,
+ * sync/backup intents, saved-meal maintenance rules, goal/target persistence,
+ * unsaved-draft guard, and day-correction contract.
  */
 export function CaloriesScreen({ isActive }: { isActive: boolean }) {
   const { tokens, sectionAccents, resolvedTheme } = useAppTheme();
@@ -160,6 +162,9 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
   const [fats, setFats] = useState('');
   const [fiber, setFiber] = useState('');
   const [mealType, setMealType] = useState<MealType>('breakfast');
+  const [portionUnit, setPortionUnit] = useState<PortionUnit>('serving');
+  const [quantity, setQuantity] = useState('1');
+  const [baseNutrition, setBaseNutrition] = useState<BaseNutritionSnapshot | null>(null);
   const [calorieError, setCalorieError] = useState<string | null>(null);
   const [entries, setEntries] = useState<CalorieEntry[]>([]);
   const [goal, setGoal] = useState<CalorieGoal>(DEFAULT_GOAL);
@@ -170,70 +175,25 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
   const [frequentFoods, setFrequentFoods] = useState<FrequentFood[]>([]);
   const [searchSheetVisible, setSearchSheetVisible] = useState(false);
   const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
-  /**
-   * Stored kcal + macros of the row being edited or the meal chip prefilled
-   * into the draft. The stored kcal stands in for the macro-derived value
-   * while the macro fields still match this source (kcal-only "Quick add"
-   * rows and explicit-kcal rows from the command path cannot be derived from
-   * macros at all); `resolveEntryKcal` switches to derivation as soon as the
-   * user edits a macro.
-   */
   const [kcalSource, setKcalSource] = useState<EntryKcalSource | null>(null);
   const [entryDateKey, setEntryDateKey] = useState<string>(() => toDateKey());
   const [showEntryDatePicker, setShowEntryDatePicker] = useState(false);
   const [entryModalVisible, setEntryModalVisible] = useState(false);
   const [isSavingEntry, setIsSavingEntry] = useState(false);
-  /**
-   * Field snapshot taken when the edit modal opens, so an untouched edit
-   * session never counts as unsaved input. Null on the create path.
-   */
   const [editBaseline, setEditBaseline] = useState<string | null>(null);
   const entrySubmitGuard = useRef(createSubmitGuard());
   const [viewMode, setViewMode] = useState<CaloriesViewMode>('form');
-  /** AsyncStorage hydration resolves asynchronously; on a slow cold start it
-   *  can settle AFTER the user already tapped the view switch, and a plain
-   *  setViewMode(stored) would silently revert their choice. The shared
-   *  precedence guard owns the F-05 contract (see lib/preferencePrecedence). */
   const viewPreferenceGuard = useMemo(() => createPreferencePrecedenceGuard(), []);
   const [collapsedMeals, setCollapsedMeals] = useState<Partial<Record<MealType, boolean>>>({});
   const [macroTargets, setMacroTargets] = useState<MacroTargets | null>(null);
   const [macroSaveNote, setMacroSaveNote] = useState<string | null>(null);
   const [targetsSheetVisible, setTargetsSheetVisible] = useState(false);
-  // Diary day selection (findings 1/6): defaults to today; the diary
-  // navigator moves it and every entry read follows it.
   const [selectedDateKey, setSelectedDateKey] = useState(() => toDateKey());
-  /** True while the diary selection tracks the current local day. An explicit
-   *  past-day navigation detaches it so a midnight tick never yanks the user
-   *  away from the day they deliberately opened (decided contract D9b). */
   const [followsToday, setFollowsToday] = useState(true);
   const [copyStatus, setCopyStatus] = useState<string | null>(null);
-  /** Day-log write failure (a failed delete must never look deleted). */
   const [deleteError, setDeleteError] = useState<string | null>(null);
-  /** History & insights disclosure (W10): collapsed by default so the logging
-   *  surface leads and the heavy rolling derivations only run while open. */
   const [historyOpen, setHistoryOpen] = useState(false);
 
-  /**
-   * The ONE day the Calories surface shows AND writes to.
-   *
-   * Both modes share it: the diary navigator moves `selectedDateKey`, and the
-   * inline form, the quick-add chips, the kcal quick add, and the manual-add
-   * modal all log to this resolved day (audit C #14 — Form mode used to fall
-   * back to an implicit "today").
-   *
-   * A selection that has drifted into the future (a clock/timezone move
-   * BACKWARDS past an explicitly selected past day, or a restored preference)
-   * collapses onto today — and the DISPLAY follows the same collapse, because
-   * showing a day the writes do not reach silently files meals onto a day the
-   * visible diary never showed.
-   *
-   * The memo also depends on `dayGeneration` (the app-wide local-day signal):
-   * a backwards clock/timezone move can turn an explicitly selected past day
-   * into a future one WITHOUT touching `selectedDateKey` (D9b keeps that
-   * pinned), so a selection-only dependency list would keep serving the day it
-   * cached before the move and the diary would stay on a day its writes cannot
-   * reach.
-   */
   // `dayGeneration` is an INTENTIONAL extra dep: it re-anchors "today" at local
   // midnight (and on the rollover provider's foreground check) even when the
   // selection identity is unchanged, so the surface cannot keep a stale day.
@@ -248,14 +208,9 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
     const isCurrent = beginRefresh();
     const startYear = new Date();
     startYear.setDate(startYear.getDate() - 364);
-    // Rolling 30-day window feeding the Frequent chips (most-logged foods).
     const startWindow = new Date();
     startWindow.setDate(startWindow.getDate() - 29);
 
-    // The diary's saved-meal search is interactive as soon as the Calories
-    // section appears. Start its small catalog independently of the heavier
-    // entry/summary reads and publish it as soon as it is ready so an early
-    // search never waits for unrelated aggregate work.
     const entriesPromise = listCalorieEntries(surfaceDateKey);
     const savedMealsPromise = Promise.all([listRecentSavedMeals(5), searchSavedMeals('')]);
     const summaryPromise = getCalorieSummaryByRange(toDateKey(startYear), toDateKey(new Date()));
@@ -284,8 +239,6 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
     setFrequentFoods(buildFrequentFoods(windowEntries));
   }, [beginRefresh, surfaceDateKey]);
 
-  // A mutation may finish after navigation or midnight. Refresh the day
-  // currently on screen while keeping the mutation targeted at its original row/day.
   const refreshAfterMutation = useRef(refresh);
   useLayoutEffect(() => {
     refreshAfterMutation.current = refresh;
@@ -295,18 +248,10 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
   useSectionRefresh('calories', refresh, isActive);
 
   useEffect(() => {
-    // D9b: when the local day rolls over, a selection that pointed at
-    // "today" must follow the new day so the active section never renders
-    // yesterday's totals under the Today header. An explicitly selected
-    // past day stays put — while it is still a past day.
     if (followsToday) {
       queueMicrotask(() => setSelectedDateKey(todayKey));
       return;
     }
-    // A BACKWARDS day change (clock or timezone moved before the explicitly
-    // selected day) makes that pin impossible: `surfaceDateKey` already clamps
-    // the surface to today, and keeping the stale pin would snap the surface
-    // back to an unreachable day on the next forward move. Release it.
     if (selectedDateKey > todayKey) {
       queueMicrotask(() => {
         setSelectedDateKey(todayKey);
@@ -382,6 +327,19 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
         })),
     [todayTotals, effectiveTargets],
   );
+  const macroSummaryRows = useMemo(
+    () =>
+      macroTargetBars.map(({ key, label, actual, target, progress }) => ({
+        key,
+        label,
+        actual,
+        target,
+        percent: progress.percent,
+        remaining: progress.remaining,
+        over: progress.over,
+      })),
+    [macroTargetBars],
+  );
   const groupedEntries = useMemo<MealGroup[]>(
     () =>
       MEAL_OPTIONS.map((option) => {
@@ -395,9 +353,6 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
       }).filter((section) => section.entries.length > 0),
     [entries],
   );
-  // History facts are cheap rollups over the already-loaded 365-day summary;
-  // the expensive chart/heatmap derivations only run while the disclosure is
-  // open, so the logging surface's refresh cost stays bounded.
   const daysLogged = useMemo(
     () => summary364.reduce((count, day) => (day.totalCalories > 0 ? count + 1 : count), 0),
     [summary364],
@@ -415,8 +370,6 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
     () => (historyOpen ? buildCalorieHeatmapDays(summary364, goal.calories, 365) : null),
     [historyOpen, summary364, goal.calories],
   );
-  // Existing rows can contain fractional grams from command or linked-action
-  // logs. Use the same parsed values for the preview, validation and update.
   const macroInputOptions = editingEntryId ? EDIT_MACRO_INPUT : undefined;
   const draftMacros = useMemo(
     () => ({
@@ -432,24 +385,13 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
     const { protein, carbs, fats, fiber } = draftMacros;
     return kcalFromMacros(protein, carbs, fats, fiber);
   }, [kcalSource, draftMacros]);
-  /**
-   * Pre-submit consumed-date validation for the edit modal (mirrors
-   * `assertConsumableDateKey`): the error surfaces as soon as the date
-   * becomes invalid/future, and Save stays disabled until it is saveable.
-   * Null on the create path (no free date field there).
-   */
   const entryDateError = useMemo(
     () => (editingEntryId ? validateConsumedDateKey(entryDateKey) : null),
     [editingEntryId, entryDateKey],
   );
-  // End of today (local) capping the native date picker. Computed per
-  // render (cheap) so a midnight rollover can never leave a stale cap.
   const entryDateMax = new Date();
   entryDateMax.setHours(23, 59, 59, 999);
 
-  // Stable identity: `handleDeleteEntry` is a `useCallback` that resets the
-  // form on the deleted row's own edit session, so this must not be a fresh
-  // closure per render (`react-hooks/exhaustive-deps`).
   const resetCalorieForm = useCallback(() => {
     setFood('');
     setProtein('');
@@ -457,9 +399,9 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
     setFats('');
     setFiber('');
     setMealType('breakfast');
-    // The edit-only date field starts on the day the surface is showing, so a
-    // stale value from a previous edit session can never survive a reset
-    // (audit C §3.6).
+    setPortionUnit('serving');
+    setQuantity('1');
+    setBaseNutrition(null);
     setEntryDateKey(surfaceDateKey);
     setShowEntryDatePicker(false);
     setEditingEntryId(null);
@@ -468,12 +410,6 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
     setEditBaseline(null);
   }, [surfaceDateKey]);
 
-  /**
-   * Unsaved entry input (web: guards refresh/close and PWA update apply). A
-   * create draft is dirty once any field holds text; an edit session once a
-   * field differs from the row it opened with. Input already handed to the
-   * save is not a draft any more: the write queue owns it.
-   */
   const entryDraftSnapshot = JSON.stringify([
     food,
     protein,
@@ -482,6 +418,7 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
     fiber,
     mealType,
     entryDateKey,
+    effectiveKcal,
   ]);
   const hasUnsavedEntryDraft =
     !isSavingEntry &&
@@ -492,30 +429,94 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
 
   const setAndPersistViewMode = useCallback(
     (nextMode: CaloriesViewMode) => {
-      // A manual choice always wins over the still-pending AsyncStorage
-      // hydration (see viewPreferenceGuard).
       viewPreferenceGuard.markChoiceMade();
       setViewMode(nextMode);
-      // The selected day is SHARED by both modes, so switching views must not
-      // silently retarget the day the user is looking at. Entering Form mode
-      // from a past diary day keeps that day — the header, the totals and the
-      // day log all name it via `formatDayContext`/the day log, so nothing can
-      // be labelled "Today" while showing another day (decided contract D9b).
       setCopyStatus(null);
       void AsyncStorage.setItem(CALORIES_VIEW_MODE_STORAGE_KEY, nextMode).catch(() => undefined);
     },
     [viewPreferenceGuard],
   );
 
+  /** Re-anchor base nutrition whenever the user manually edits a macro field. */
+  const syncBaseFromManualMacros = useCallback(
+    (nextProtein: string, nextCarbs: string, nextFats: string, nextFiber: string) => {
+      const unitCfg = getPortionUnitConfig(portionUnit);
+      const parsedQty =
+        parseNumericInput(quantity, { allowDecimal: unitCfg.allowDecimal }) ??
+        unitCfg.defaultQuantity;
+      const safeQty = parsedQty > 0 ? parsedQty : unitCfg.defaultQuantity;
+      const p = parseNumericInput(nextProtein, macroInputOptions) ?? 0;
+      const c = parseNumericInput(nextCarbs, macroInputOptions) ?? 0;
+      const f = parseNumericInput(nextFats, macroInputOptions) ?? 0;
+      const fi = parseNumericInput(nextFiber, macroInputOptions) ?? 0;
+      if (p > 0 || c > 0 || f > 0 || fi > 0) {
+        setBaseNutrition({
+          baseQuantity: safeQty,
+          protein: p,
+          carbs: c,
+          fats: f,
+          fiber: fi,
+          calories: null,
+        });
+      } else {
+        setBaseNutrition(null);
+      }
+    },
+    [portionUnit, quantity, macroInputOptions],
+  );
+
+  const handleQuantityChange = useCallback(
+    (nextQtyText: string) => {
+      setCalorieError(null);
+      setQuantity(nextQtyText);
+      const unitCfg = getPortionUnitConfig(portionUnit);
+      const parsedQty = parseNumericInput(nextQtyText, { allowDecimal: unitCfg.allowDecimal });
+      if (!baseNutrition || parsedQty === null || parsedQty <= 0) return;
+
+      const allowFractional = editingEntryId !== null;
+      const scaled = scaleNutritionByQuantity(baseNutrition, parsedQty, allowFractional);
+      setProtein(scaled.protein);
+      setCarbs(scaled.carbs);
+      setFats(scaled.fats);
+      setFiber(scaled.fiber);
+      if (scaled.calories !== null) {
+        setKcalSource({
+          calories: scaled.calories,
+          protein: parseNumericInput(scaled.protein, macroInputOptions) ?? 0,
+          carbs: parseNumericInput(scaled.carbs, macroInputOptions) ?? 0,
+          fats: parseNumericInput(scaled.fats, macroInputOptions) ?? 0,
+          fiber: parseNumericInput(scaled.fiber, macroInputOptions) ?? 0,
+        });
+      }
+    },
+    [portionUnit, baseNutrition, editingEntryId, macroInputOptions],
+  );
+
+  const handlePortionUnitChange = useCallback(
+    (nextUnit: PortionUnit) => {
+      if (nextUnit === portionUnit) return;
+      const nextCfg = getPortionUnitConfig(nextUnit);
+      setPortionUnit(nextUnit);
+      setQuantity(String(nextCfg.defaultQuantity));
+      const { protein: p, carbs: c, fats: f, fiber: fi } = draftMacros;
+      if (p > 0 || c > 0 || f > 0 || fi > 0 || effectiveKcal > 0) {
+        setBaseNutrition({
+          baseQuantity: nextCfg.defaultQuantity,
+          protein: p,
+          carbs: c,
+          fats: f,
+          fiber: fi,
+          calories: kcalSource ? effectiveKcal : null,
+        });
+      }
+    },
+    [draftMacros, effectiveKcal, kcalSource, portionUnit],
+  );
+
   /** Shared prefill for saved-meal and frequent-food chips; identical tap path. */
   const applyMealToDraft = useCallback((meal: MealPrefillSource) => {
     setCalorieError(null);
     setEditingEntryId(null);
-    // Draft fields are integer-only, so the stored macros are rendered in the
-    // same whole grams the form submits and the `kcalSource` describes THOSE
-    // grams with the meal's own kcal. Prefilling the raw numbers put text the
-    // form can never parse into an integer field ("12.5"), which submit
-    // collapsed to 0 and refused — a one-tap re-log that could not be saved.
     const draft = prefillDraftFromMeal({
       food_name: meal.food_name,
       calories: meal.calories,
@@ -531,6 +532,16 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
     setFats(draft.fats);
     setFiber(draft.fiber);
     setMealType(meal.meal_type as MealType);
+    setPortionUnit('serving');
+    setQuantity('1');
+    setBaseNutrition({
+      baseQuantity: 1,
+      protein: draft.kcalSource.protein,
+      carbs: draft.kcalSource.carbs,
+      fats: draft.kcalSource.fats,
+      fiber: draft.kcalSource.fiber,
+      calories: draft.kcalSource.calories,
+    });
   }, []);
 
   const handleSelectSavedMeal = useCallback(
@@ -560,6 +571,16 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
     setFats(String(entry.fats));
     setFiber(String(entry.fiber ?? 0));
     setMealType(entry.meal_type);
+    setPortionUnit('serving');
+    setQuantity('1');
+    setBaseNutrition({
+      baseQuantity: 1,
+      protein: entry.protein,
+      carbs: entry.carbs,
+      fats: entry.fats,
+      fiber: entry.fiber ?? 0,
+      calories: entry.calories,
+    });
     setEntryDateKey(entry.consumed_on);
     setShowEntryDatePicker(false);
     setEditingEntryId(entry.id);
@@ -570,8 +591,6 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
       fats: entry.fats,
       fiber: entry.fiber ?? 0,
     });
-    // Surface a legacy future date immediately (Save is also disabled
-    // via entryDateError); today/past entries clear any stale error.
     setCalorieError(validateConsumedDateKey(entry.consumed_on));
     setEditBaseline(
       JSON.stringify([
@@ -582,25 +601,26 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
         String(entry.fiber ?? 0),
         entry.meal_type,
         entry.consumed_on,
+        entry.calories,
       ]),
     );
     setEntryModalVisible(true);
   };
 
-  const openManualAddModal = (query = '') => {
+  const openManualAddModal = (query = '', targetMeal?: MealType) => {
     const prefilledFood = query.trim();
     resetCalorieForm();
     if (prefilledFood) {
       setFood(prefilledFood);
+    }
+    if (targetMeal) {
+      setMealType(targetMeal);
     }
     setEntryModalVisible(true);
   };
 
   const handleDeleteEntry = useCallback(
     async (entry: CalorieEntry) => {
-      // Entries are deleted from a visible row action, so the destructive step
-      // is confirmed explicitly (the retired swipe-to-reveal protected against
-      // stray taps by hiding the action).
       const confirmed = await confirm({
         title: 'Delete entry',
         message: `Delete "${entry.food_name}" (${entry.calories} kcal)? This cannot be undone.`,
@@ -612,8 +632,6 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
       try {
         await deleteCalorieEntry(entry.id);
       } catch {
-        // A failed delete must never look like a deleted row: the entry stays
-        // in the log and the failure is surfaced next to it.
         setDeleteError('Could not delete entry. Please try again.');
         return;
       }
@@ -639,11 +657,6 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
     setSelectedDateKey(dateKey);
   }, []);
 
-  /**
-   * Copy a previous day into the selected diary day. The structured
-   * CopyDayResult is surfaced as inline status text; refresh() then reloads
-   * the selected day so copied entries appear immediately.
-   */
   const handleCopyFromDay = useCallback(
     async (sourceDateKey: string) => {
       try {
@@ -660,7 +673,6 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
           setCopyStatus('That day cannot be copied onto the selected day.');
         }
       } catch {
-        // The copy is all-or-nothing: a failure left the selected day intact.
         setCopyStatus('Copy failed. Nothing was changed.');
       }
       await refreshAfterMutation.current();
@@ -668,17 +680,6 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
     [surfaceDateKey],
   );
 
-  /**
-   * Kcal-only quick add. calorie_entries stores an explicit calories column,
-   * so a zero-macro entry needs no fabricated macros and no schema change;
-   * it rides the same create path (sync/backup intents included) as the full
-   * form and logs onto the diary's selected day (today in form mode).
-   *
-   * A one-off kcal log is not a reusable meal, so saved-meal catalog
-   * maintenance is skipped ({@link addCalorieEntry} `maintainSavedMeal:
-   * false`): no phantom "Quick add" row, no use_count inflation, no chip
-   * pollution.
-   */
   const handleQuickAddKcal = useCallback(
     async (kcal: number) => {
       const releaseRewardClaim = claimAction('nutrition', surfaceDateKey);
@@ -700,18 +701,19 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
       } finally {
         releaseRewardClaim();
       }
-      // Resolve once the entry has committed, without waiting for the day
-      // refresh: QuickAddKcal's same-tick guard is held until this resolves,
-      // and holding it through the whole refresh (364-day summary, frequent
-      // foods) silently dropped a second preset pressed meanwhile. The newest
-      // refresh wins (beginRefresh). A failed re-read must not be reported as
-      // a failed save; the next refresh reconciles the list.
       void refreshAfterMutation.current().catch(() => undefined);
     },
     [claimAction, surfaceDateKey, recordAction],
   );
 
   const handleSubmit = () => {
+    const unitCfg = getPortionUnitConfig(portionUnit);
+    const parsedQty = parseNumericInput(quantity, { allowDecimal: unitCfg.allowDecimal });
+    if (parsedQty === null || parsedQty <= 0) {
+      setCalorieError('Portion quantity must be greater than 0.');
+      return;
+    }
+
     const entryError = validateCalorieEntry(food, protein, carbs, fats, fiber, macroInputOptions);
     if (entryError) {
       setCalorieError(entryError);
@@ -724,9 +726,6 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
       return;
     }
 
-    // Pre-submit consumed-date check (edit path only): refuse before the
-    // submit guard with the exact data-layer message, so the user gets
-    // feedback before — not after — the throw in `updateCalorieEntry`.
     if (editingEntryId) {
       const dateError = validateConsumedDateKey(entryDateKey);
       if (dateError) {
@@ -736,7 +735,6 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
     }
 
     setCalorieError(null);
-    // Double-submit guard: rapid re-taps must not create duplicate entries.
     if (!entrySubmitGuard.current.tryStart()) return;
     setIsSavingEntry(true);
     void (async () => {
@@ -749,14 +747,8 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
             ...draftMacros,
             mealType,
             consumedOn: entryDateKey,
-            // The effective kcal the modal displayed: kept while the macros
-            // still match the row (kcal-only and explicit-kcal rows),
-            // recomputed by the data layer as soon as a macro changed.
             calories: effectiveKcal,
           });
-          // A row deleted meanwhile (e.g. by sync from another device) must
-          // never look saved: keep the modal open with the reason and reload
-          // the day log so the vanished entry disappears immediately.
           const editError = calorieEditSaveError(updateResult);
           if (editError) {
             setCalorieError(editError);
@@ -764,12 +756,6 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
             return;
           }
         } else {
-          // Both modes log to the day the surface is showing (`surfaceDateKey`),
-          // never an implicit "today": a meal added while the diary sits on
-          // last Tuesday belongs to last Tuesday. The same resolved value feeds
-          // the reads and the hero, so a backwards clock/timezone move can
-          // clamp the day without the write landing somewhere the diary never
-          // displayed.
           await addCalorieEntry({
             foodName: food.trim(),
             calories: effectiveKcal,
@@ -824,11 +810,6 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
   );
 
   const overBy = goalProgress.over ? consumedKcal - goal.calories : 0;
-  // P17 §7 Calories: one hue. The card is a flat theme surface, so the Berry
-  // tier is chosen against THAT fill in the current appearance (`solid` Berry
-  // is 5.60:1 on a white card while `bright` Berry is 2.58:1 there; the tiers
-  // swap in dark). Every berry-shaped mark on the surface — daily bar, macro
-  // mini bars, metric and caption inks — reads from this one resolved pair.
   const heroVisual = caloriesHeroVisual({
     appearance: resolvedTheme,
     accentFill: sectionAccents.calories.fill,
@@ -842,162 +823,195 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
     ? `${formatKcal(overBy)} kcal over`
     : `${formatKcal(goalProgress.remaining)} kcal left`;
 
+  const isScalingActive = baseNutrition !== null;
+
   return (
-    <Screen
-      scroll
-      hero={
-        <View>
-          {/* §6 PageHeader: titleLg section name, no doc-copy subtitle and no
-              second overline repeating it. The remaining-kcal number is the
-              hero card's `metric` headline right below, so the daily fact still
-              renders exactly once (W10 duplicate-UI contract). */}
-          <PageHeader title="Nutrition" />
-          <View className="mt-4">
-            <ViewModeSwitch
-              value={viewMode}
-              onChange={setAndPersistViewMode}
-              // §6 SegmentedControl: the selected label sits on the WHITE thumb,
-              // so the accent must be the text-safe tier (bright Berry is
-              // 2.58:1 on white; solid Berry is 5.60:1).
-              accentColor={heroVisual.segmentedAccent}
-            />
-          </View>
+    <WorkspacePage
+      title="Nutrition"
+      subtitle="Fuel your day, your way."
+      moduleTag="Workspace / Nutrition"
+      moduleAccentColor={MODULE_TILES.nutrition.tile}
+      headerActions={
+        <View className="flex-row items-center gap-2">
+          <SupportingHeaderActions />
+          <Pressable
+            onPress={() => openManualAddModal('')}
+            accessibilityRole="button"
+            accessibilityLabel="Add food entry"
+            className="min-h-[44px] flex-row items-center gap-[5px] rounded-2xl px-4 py-[10px] active:opacity-85"
+            style={{
+              backgroundColor: MODULE_TILES.nutrition.tile,
+            }}
+          >
+            <MaterialIcons name="add" size={18} color={MODULE_TILES.nutrition.ink} />
+            <Text
+              variant="label"
+              className="font-bold"
+              style={{ color: MODULE_TILES.nutrition.ink }}
+            >
+              Food
+            </Text>
+          </Pressable>
         </View>
       }
     >
-      {/* One daily summary + one compact macro summary; at content-max widths
-          they compose side by side, on phones they stack (single responsive
-          tree — only one branch renders). */}
-      <View className="mb-6 flex-row flex-wrap" style={{ gap: 16 }}>
-        <View className="min-w-[280px] flex-1">
-          <CaloriesDailyHero
-            label={remainingLabel}
-            consumed={consumedKcal}
-            goal={goal.calories}
-            over={goalProgress.over}
-            overBy={overBy}
-            percent={goalProgress.percent}
-            dateKey={surfaceDateKey}
-            barFill={heroVisual.barFill}
-            mutedInk={heroVisual.mutedInk}
-            metricInk={heroVisual.metricInk}
-            onEditGoal={() => setGoalSheetVisible(true)}
-          />
-        </View>
-        <View className="min-w-[280px] flex-1">
-          <CaloriesMacroSummary
-            rows={macroTargetBars.map(({ key, label, actual, target, progress }) => ({
-              key,
-              label,
-              actual,
-              target,
-              percent: progress.percent,
-              remaining: progress.remaining,
-              over: progress.over,
-            }))}
-            barFill={heroVisual.barFill}
-            mutedInk={heroVisual.mutedInk}
-            onEditTargets={() => setTargetsSheetVisible(true)}
-          />
-          {macroSaveNote ? (
-            <Text variant="caption" tone="warning" accessibilityLabel="Macro targets backup status">
-              {macroSaveNote}
-            </Text>
-          ) : null}
-        </View>
-      </View>
+      <TwoColumnGrid
+        primary={
+          <View>
+            <CaloriesDailyHero
+              label={remainingLabel}
+              consumed={consumedKcal}
+              goal={goal.calories}
+              over={goalProgress.over}
+              overBy={overBy}
+              percent={goalProgress.percent}
+              dateKey={surfaceDateKey}
+              barFill={heroVisual.barFill}
+              mutedInk={MODULE_TILES.nutrition.ink}
+              metricInk={MODULE_TILES.nutrition.ink}
+              macroRows={macroSummaryRows}
+              onEditGoal={() => setGoalSheetVisible(true)}
+            />
 
-      {viewMode === 'form' ? (
-        <CaloriesFormView
-          accentColor={COLOR}
-          primaryActionColor={heroVisual.ctaFace}
-          recentMeals={recentMeals}
-          frequentFoods={frequentFoods}
-          savedMealCount={allSavedMeals.length}
-          groups={groupedEntries}
-          collapsedMeals={collapsedMeals}
-          // Form mode's "Logging to …" line names the day the form writes to, and
-          // the reset seed for the edit-only date field starts there too.
-          logDateKey={surfaceDateKey}
-          onLogToToday={() => handleSelectDiaryDate(toDateKey())}
-          food={food}
-          protein={protein}
-          carbs={carbs}
-          fats={fats}
-          fiber={fiber}
-          mealType={mealType}
-          mealOptions={MEAL_OPTIONS}
-          computedKcal={effectiveKcal}
-          calorieError={calorieError}
-          onSelectSavedMeal={handleSelectSavedMeal}
-          onSelectFrequentFood={handleSelectFrequentFood}
-          onQuickAddKcal={handleQuickAddKcal}
-          onBrowseSavedMeals={() => setSearchSheetVisible(true)}
-          onFoodChange={(value) => {
-            setCalorieError(null);
-            setFood(value);
-          }}
-          onProteinChange={(value) => {
-            setCalorieError(null);
-            setProtein(value);
-          }}
-          onCarbsChange={(value) => {
-            setCalorieError(null);
-            setCarbs(value);
-          }}
-          onFatsChange={(value) => {
-            setCalorieError(null);
-            setFats(value);
-          }}
-          onFiberChange={(value) => {
-            setCalorieError(null);
-            setFiber(value);
-          }}
-          onMealTypeChange={(value) => {
-            setCalorieError(null);
-            setMealType(value);
-          }}
-          onAddEntry={handleSubmit}
-          onToggleGroup={toggleMealGroup}
-          onEditEntry={openEntryEditModal}
-          onDeleteEntry={handleDeleteEntry}
-          error={deleteError}
-        />
-      ) : (
-        <CaloriesDiaryView
-          accentColor={COLOR}
-          recentMeals={recentMeals}
-          frequentFoods={frequentFoods}
-          allSavedMeals={allSavedMeals}
-          groups={groupedEntries}
-          collapsedMeals={collapsedMeals}
-          selectedDateKey={surfaceDateKey}
-          summaries={summary364}
-          copyStatus={copyStatus}
-          error={deleteError}
-          onSelectSavedMeal={handleSelectSavedMeal}
-          onSelectFrequentFood={handleSelectFrequentFood}
-          onQuickAddKcal={handleQuickAddKcal}
-          onBrowseSavedMeals={() => setSearchSheetVisible(true)}
-          onManualAdd={openManualAddModal}
-          onToggleGroup={toggleMealGroup}
-          onSelectDate={handleSelectDiaryDate}
-          onCopyFromDay={handleCopyFromDay}
-          onEditEntry={openEntryEditModal}
-          onDeleteEntry={handleDeleteEntry}
-        />
-      )}
+            <View className="mb-3">
+              <ViewModeSwitch
+                value={viewMode}
+                onChange={setAndPersistViewMode}
+                accentColor={heroVisual.segmentedAccent}
+              />
+            </View>
 
-      <CaloriesHistorySection
-        open={historyOpen}
-        onToggle={() => setHistoryOpen((open) => !open)}
-        accentColor={COLOR}
-        dailyTrend={dailyTrend}
-        summaries={summary364}
-        heatmapDays={calorieHeatmapDays}
-        goalKcal={goal.calories}
-        daysLogged={daysLogged}
-        averageKcal={averageKcal}
+            {viewMode === 'form' ? (
+              <CaloriesFormView
+                accentColor={COLOR}
+                primaryActionColor={heroVisual.ctaFace}
+                groups={groupedEntries}
+                collapsedMeals={collapsedMeals}
+                logDateKey={surfaceDateKey}
+                onLogToToday={() => handleSelectDiaryDate(toDateKey())}
+                food={food}
+                protein={protein}
+                carbs={carbs}
+                fats={fats}
+                fiber={fiber}
+                mealType={mealType}
+                mealOptions={MEAL_OPTIONS}
+                computedKcal={effectiveKcal}
+                calorieError={calorieError}
+                quantity={quantity}
+                portionUnit={portionUnit}
+                isScalingActive={isScalingActive}
+                onQuantityChange={handleQuantityChange}
+                onPortionUnitChange={handlePortionUnitChange}
+                onFoodChange={(value) => {
+                  setCalorieError(null);
+                  setFood(value);
+                }}
+                onProteinChange={(value) => {
+                  setCalorieError(null);
+                  setProtein(value);
+                  syncBaseFromManualMacros(value, carbs, fats, fiber);
+                }}
+                onCarbsChange={(value) => {
+                  setCalorieError(null);
+                  setCarbs(value);
+                  syncBaseFromManualMacros(protein, value, fats, fiber);
+                }}
+                onFatsChange={(value) => {
+                  setCalorieError(null);
+                  setFats(value);
+                  syncBaseFromManualMacros(protein, carbs, value, fiber);
+                }}
+                onFiberChange={(value) => {
+                  setCalorieError(null);
+                  setFiber(value);
+                  syncBaseFromManualMacros(protein, carbs, fats, value);
+                }}
+                onMealTypeChange={(value) => {
+                  setCalorieError(null);
+                  setMealType(value);
+                }}
+                onAddEntry={handleSubmit}
+                onAddToMeal={(meal) => openManualAddModal('', meal)}
+                onToggleGroup={toggleMealGroup}
+                onEditEntry={openEntryEditModal}
+                onDeleteEntry={handleDeleteEntry}
+                error={deleteError}
+              />
+            ) : (
+              <CaloriesDiaryView
+                accentColor={COLOR}
+                groups={groupedEntries}
+                collapsedMeals={collapsedMeals}
+                selectedDateKey={surfaceDateKey}
+                summaries={summary364}
+                copyStatus={copyStatus}
+                error={deleteError}
+                onManualAdd={openManualAddModal}
+                onToggleGroup={toggleMealGroup}
+                onSelectDate={handleSelectDiaryDate}
+                onCopyFromDay={handleCopyFromDay}
+                onEditEntry={openEntryEditModal}
+                onDeleteEntry={handleDeleteEntry}
+              />
+            )}
+
+            <CaloriesHistorySection
+              open={historyOpen}
+              onToggle={() => setHistoryOpen((open) => !open)}
+              accentColor={COLOR}
+              dailyTrend={dailyTrend}
+              summaries={summary364}
+              heatmapDays={calorieHeatmapDays}
+              goalKcal={goal.calories}
+              daysLogged={daysLogged}
+              averageKcal={averageKcal}
+            />
+          </View>
+        }
+        secondary={
+          <View>
+            <CalorieQuickLogCard
+              accentColor={COLOR}
+              recentMeals={recentMeals}
+              frequentFoods={frequentFoods}
+              savedMealCount={allSavedMeals.length}
+              onSelectSavedMeal={handleSelectSavedMeal}
+              onSelectFrequentFood={handleSelectFrequentFood}
+              onQuickAddKcal={handleQuickAddKcal}
+              onBrowseSavedMeals={() => setSearchSheetVisible(true)}
+              onCustomFood={() => openManualAddModal('')}
+            >
+              {viewMode === 'diary' ? (
+                <DiaryQuickAddSearch
+                  accentColor={COLOR}
+                  allSavedMeals={allSavedMeals}
+                  onSelectSavedMeal={handleSelectSavedMeal}
+                  onBrowseSavedMeals={() => setSearchSheetVisible(true)}
+                  onManualAdd={openManualAddModal}
+                />
+              ) : null}
+            </CalorieQuickLogCard>
+
+            <CaloriesMacroSummary
+              rows={macroSummaryRows}
+              totals={todayTotals}
+              barFill={heroVisual.barFill}
+              mutedInk={heroVisual.mutedInk}
+              onEditTargets={() => setTargetsSheetVisible(true)}
+            />
+            {macroSaveNote ? (
+              <Text
+                variant="caption"
+                tone="warning"
+                accessibilityLabel="Macro targets backup status"
+                className="mb-3 px-1"
+              >
+                {macroSaveNote}
+              </Text>
+            ) : null}
+          </View>
+        }
       />
 
       <CalorieGoalModal
@@ -1014,9 +1028,6 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
         visible={targetsSheetVisible}
         currentTargets={effectiveTargets}
         onSave={async (next) => {
-          // Local-first: the save only throws when the local write itself
-          // failed. A committed local value with an unrecorded backup intent
-          // still closes the editor and reports the unconfirmed backup.
           const result = await saveMacroTargets(next);
           setMacroTargets(next);
           setMacroSaveNote(
@@ -1113,6 +1124,11 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
           computedKcal={effectiveKcal}
           calorieError={calorieError}
           accentColor={COLOR}
+          quantity={quantity}
+          portionUnit={portionUnit}
+          isScalingActive={isScalingActive}
+          onQuantityChange={handleQuantityChange}
+          onPortionUnitChange={handlePortionUnitChange}
           onFoodChange={(value) => {
             setCalorieError(null);
             setFood(value);
@@ -1120,18 +1136,22 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
           onProteinChange={(value) => {
             setCalorieError(null);
             setProtein(value);
+            syncBaseFromManualMacros(value, carbs, fats, fiber);
           }}
           onCarbsChange={(value) => {
             setCalorieError(null);
             setCarbs(value);
+            syncBaseFromManualMacros(protein, value, fats, fiber);
           }}
           onFatsChange={(value) => {
             setCalorieError(null);
             setFats(value);
+            syncBaseFromManualMacros(protein, carbs, value, fiber);
           }}
           onFiberChange={(value) => {
             setCalorieError(null);
             setFiber(value);
+            syncBaseFromManualMacros(protein, carbs, fats, value);
           }}
           onMealTypeChange={(value) => {
             setCalorieError(null);
@@ -1142,6 +1162,6 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
       </Modal>
 
       {confirmationDialog}
-    </Screen>
+    </WorkspacePage>
   );
 }

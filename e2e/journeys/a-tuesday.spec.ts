@@ -119,7 +119,7 @@ defineJourney({
         // behind the secondary History entry (W8), so open it first.
         await switchTab(page, 'pomodoro');
         await page.getByRole('button', { name: 'History', exact: true }).click();
-        await expectFocusStat(page, 'Focus sessions', '3');
+        await expectFocusStat(page, '52 weeks', '3');
       },
     },
     {
@@ -269,7 +269,7 @@ defineJourney({
         await expect(
           page
             .getByText('Calories (kcal)', { exact: true })
-            .locator('..')
+            .locator('../..')
             .getByText('124', { exact: true }),
         ).toBeVisible();
         await page
@@ -502,7 +502,7 @@ defineJourney({
         await page.getByRole('button', { name: 'History', exact: true }).click();
         await expectFocusStat(
           page,
-          'Focus sessions',
+          '52 weeks',
           String(getActingStore<number>('weekFocusBase') + 1),
         );
         await switchTab(page, 'habits');

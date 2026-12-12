@@ -7,6 +7,7 @@ import { Card } from '@/core/ui/Card';
 import { EmptyStateCard } from '@/core/ui/EmptyStateCard';
 import { Text } from '@/core/ui/Text';
 import { ValidationError } from '@/core/ui/ValidationError';
+import { formatDayContextLabel, formatKcal } from './caloriesFormat';
 import type { CalorieEntry, MealType } from './types';
 
 export type MealGroup = {
@@ -43,10 +44,14 @@ function EntryActionButton({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      className="h-11 w-11 items-center justify-center rounded-2xl border"
-      style={{ borderColor: tokens.border, backgroundColor }}
+      hitSlop={4}
+      className="h-[44px] w-[44px] items-center justify-center rounded-2xl border active:opacity-85"
+      style={{
+        borderColor: tokens.border,
+        backgroundColor,
+      }}
     >
-      <MaterialIcons name={icon} size={18} color={iconColor} />
+      <MaterialIcons name={icon} size={17} color={iconColor} />
     </Pressable>
   );
 }
@@ -68,35 +73,54 @@ const CalorieEntryRow = memo(
     const { tokens, sectionAccents } = useAppTheme();
 
     return (
-      <View className="flex-row items-center gap-3 px-4 py-3">
-        <View className="min-w-0 flex-1">
-          <View className="flex-row flex-wrap items-baseline justify-between gap-x-3">
-            <Text variant="bodyMd" className="min-w-0 flex-1" numberOfLines={2}>
-              {entry.food_name}
-            </Text>
-            <Text variant="label" style={{ color: sectionAccents.calories.text }}>
-              {entry.calories} kcal
+      <View className="flex-row flex-wrap items-center justify-between gap-2 px-3 py-[11px]">
+        <View className="min-w-[150px] flex-1 gap-0.5">
+          <Text
+            variant="bodyMd"
+            className="font-semibold"
+            style={{ color: tokens.text }}
+            numberOfLines={2}
+          >
+            {entry.food_name}
+          </Text>
+          <View className="flex-row items-center">
+            <Text variant="caption" tone="muted" className="tabular-nums">
+              P {entry.protein} / C {entry.carbs} / F {entry.fats} g
+              {entry.fiber > 0 ? ` · Fi ${entry.fiber}g` : ''}
             </Text>
           </View>
-          <Text variant="caption" tone="muted" className="mt-0.5">
-            P {entry.protein}g · C {entry.carbs}g · F {entry.fats}g · Fiber {entry.fiber}g
-          </Text>
         </View>
-        <View className="flex-row gap-2">
-          <EntryActionButton
-            icon="edit"
-            accessibilityLabel={`Edit ${entry.food_name}`}
-            iconColor={sectionAccents.calories.text}
-            backgroundColor={tokens.surface}
-            onPress={() => onEdit(entry)}
-          />
-          <EntryActionButton
-            icon="delete-outline"
-            accessibilityLabel={`Delete ${entry.food_name}`}
-            iconColor={tokens.dangerText}
-            backgroundColor={tokens.dangerBackground}
-            onPress={() => onDelete(entry)}
-          />
+
+        <View className="shrink-0 flex-row items-center gap-2">
+          <View
+            className="rounded-full px-[10px] py-[5px]"
+            style={{ backgroundColor: sectionAccents.calories.tint }}
+          >
+            <Text
+              variant="label"
+              className="tabular-nums"
+              style={{ color: sectionAccents.calories.text }}
+            >
+              {formatKcal(entry.calories)} kcal
+            </Text>
+          </View>
+
+          <View className="flex-row items-center gap-1.5">
+            <EntryActionButton
+              icon="edit"
+              accessibilityLabel={`Edit ${entry.food_name}`}
+              iconColor={sectionAccents.calories.text}
+              backgroundColor={tokens.surface}
+              onPress={() => onEdit(entry)}
+            />
+            <EntryActionButton
+              icon="delete-outline"
+              accessibilityLabel={`Delete ${entry.food_name}`}
+              iconColor={tokens.dangerText}
+              backgroundColor={tokens.dangerBackground}
+              onPress={() => onDelete(entry)}
+            />
+          </View>
         </View>
       </View>
     );
@@ -117,12 +141,14 @@ function MealGroupCard({
   section,
   collapsed,
   onToggle,
+  onAddToMeal,
   onEdit,
   onDelete,
 }: {
   section: MealGroup;
   collapsed: boolean;
   onToggle: () => void;
+  onAddToMeal?: (mealType: MealType) => void;
   onEdit: (entry: CalorieEntry) => void;
   onDelete: (entry: CalorieEntry) => void;
 }) {
@@ -130,41 +156,59 @@ function MealGroupCard({
 
   return (
     <Card className="mb-3" innerClassName="p-0">
-      <Pressable
-        onPress={onToggle}
-        accessibilityRole="button"
-        accessibilityLabel={`${section.label} meals`}
-        accessibilityState={{ expanded: !collapsed }}
-        // RN Web does not map accessibilityState.expanded for role=button, so
-        // the disclosure state is forwarded explicitly (screen readers need it).
-        aria-expanded={!collapsed}
-        className="flex-row items-center gap-3 px-4 py-3"
-      >
-        <View
-          className="h-11 w-11 items-center justify-center rounded-2xl"
-          style={{ backgroundColor: sectionAccents.calories.tint }}
+      <View className="flex-row items-center pr-3">
+        <Pressable
+          onPress={onToggle}
+          accessibilityRole="button"
+          accessibilityLabel={`${section.label} meals`}
+          accessibilityState={{ expanded: !collapsed }}
+          // RN Web does not map accessibilityState.expanded for role=button, so
+          // the disclosure state is forwarded explicitly (screen readers need it).
+          aria-expanded={!collapsed}
+          className="min-w-0 flex-1 flex-row items-center gap-3 px-3 py-3 active:opacity-85"
         >
-          <MaterialIcons
-            name={MEAL_ICONS[section.mealType]}
-            size={22}
-            color={sectionAccents.calories.text}
-          />
-        </View>
-        <View className="min-w-0 flex-1">
-          <Text variant="titleMd">{section.label}</Text>
-          <Text variant="caption" tone="muted">
-            {formatMealCount(section.entries.length)}
+          <View
+            className="h-[38px] w-[38px] items-center justify-center rounded-2xl"
+            style={{ backgroundColor: sectionAccents.calories.tint }}
+          >
+            <MaterialIcons
+              name={MEAL_ICONS[section.mealType]}
+              size={20}
+              color={sectionAccents.calories.text}
+            />
+          </View>
+          <View className="min-w-0 flex-1">
+            <Text variant="titleMd">{section.label}</Text>
+            <Text variant="caption" tone="muted">
+              {formatMealCount(section.entries.length)}
+            </Text>
+          </View>
+          <Text variant="label" className="tabular-nums" style={{ color: tokens.textMuted }}>
+            {formatKcal(section.totalCalories)} kcal
           </Text>
-        </View>
-        <Text variant="label" style={{ color: sectionAccents.calories.text }}>
-          {section.totalCalories} kcal
-        </Text>
-        <MaterialIcons
-          name={collapsed ? 'expand-more' : 'expand-less'}
-          size={22}
-          color={tokens.iconMuted}
-        />
-      </Pressable>
+          <MaterialIcons
+            name={collapsed ? 'expand-more' : 'expand-less'}
+            size={20}
+            color={tokens.iconMuted}
+          />
+        </Pressable>
+
+        {onAddToMeal ? (
+          <Pressable
+            onPress={() => onAddToMeal(section.mealType)}
+            accessibilityRole="button"
+            accessibilityLabel={`Add food to ${section.label}`}
+            hitSlop={4}
+            className="ml-1 h-[44px] w-[44px] items-center justify-center rounded-xl border active:opacity-85"
+            style={{
+              backgroundColor: tokens.surfaceSunken,
+              borderColor: tokens.border,
+            }}
+          >
+            <MaterialIcons name="add" size={18} color={tokens.text} />
+          </Pressable>
+        ) : null}
+      </View>
 
       {!collapsed ? (
         <View style={{ borderTopWidth: 1, borderTopColor: tokens.border }}>
@@ -186,34 +230,46 @@ type Props = {
   groups: MealGroup[];
   collapsedMeals: Partial<Record<MealType, boolean>>;
   accentColor: string;
+  /** Optional date key shown in the "Food diary" section header. */
+  dateKey?: string;
   /** Write failure surfaced beside the log (never a silent failed delete). */
   error?: string | null;
   /** Optional single action for the empty state (diary mode offers manual add). */
   emptyAction?: ReactNode;
+  /** Optional per-meal quick-add handler (+ button on each meal card). */
+  onAddToMeal?: (mealType: MealType) => void;
   onToggleGroup: (mealType: MealType) => void;
   onEditEntry: (entry: CalorieEntry) => void;
   onDeleteEntry: (entry: CalorieEntry) => void;
 };
 
 /**
- * The day's entries grouped by meal (V3 W10). One shared anatomy for both
- * Form and Diary modes: meal header with item count and kcal total, compact
- * entry rows with immediately accessible Edit/Delete actions (no swipe
- * gesture required), and a quiet empty state. The caller owns the enclosing
- * screen section (and its `Daily log` accessibility label).
+ * Compact Meal Diary Cards (Momentum Mosaic Nutrition Studio):
+ * Shared anatomy for both Form and Diary modes with a "Food diary" header,
+ * compact meal group cards, inline P/C/F + kcal badges, and direct edit/delete.
  */
 export function MealGroupedDayLog({
   groups,
   collapsedMeals,
   accentColor,
+  dateKey,
   error,
   emptyAction,
+  onAddToMeal,
   onToggleGroup,
   onEditEntry,
   onDeleteEntry,
 }: Props) {
   return (
     <>
+      <View className="mb-[10px] flex-row items-baseline justify-between px-0.5">
+        <Text variant="titleMd">Food diary</Text>
+        {dateKey ? (
+          <Text variant="caption" tone="muted">
+            {formatDayContextLabel(dateKey)}
+          </Text>
+        ) : null}
+      </View>
       <ValidationError message={error ?? null} />
       {groups.length === 0 ? (
         <EmptyStateCard
@@ -231,6 +287,7 @@ export function MealGroupedDayLog({
             section={section}
             collapsed={collapsedMeals[section.mealType] ?? false}
             onToggle={() => onToggleGroup(section.mealType)}
+            onAddToMeal={onAddToMeal}
             onEdit={onEditEntry}
             onDelete={onDeleteEntry}
           />

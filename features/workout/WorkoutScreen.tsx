@@ -1,23 +1,19 @@
 import { Text } from '@/core/ui/Text';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, View, useWindowDimensions } from 'react-native';
-import { layout, size, spacing } from '@/core/theme/designTokens';
+import { Platform, Pressable, View } from 'react-native';
+import { size, spacing } from '@/core/theme/designTokens';
 import { MaterialIcons } from '@expo/vector-icons';
 import { RectButton } from 'react-native-gesture-handler';
-import { Screen } from '@/core/ui/Screen';
 import { Card } from '@/core/ui/Card';
 import { EmptyStateCard } from '@/core/ui/EmptyStateCard';
-import { PageHeader } from '@/core/ui/PageHeader';
+import { SupportingHeaderActions } from '@/core/shell/SupportingHeaderActions';
+import { HeroPanel, MetricTrio, TwoColumnGrid, WorkspacePage } from '@/core/ui/layout';
+import { ModuleArt } from '@/core/ui/artwork';
 import { useAppTheme } from '@/core/providers/themeContext';
 import { useDayRolloverGeneration } from '@/core/providers/dayRolloverContext';
 import { ScreenSection } from '@/core/ui/ScreenSection';
 import { SectionLabel } from '@/core/ui/SectionLabel';
-import {
-  quickStartCardVisual,
-  workoutDayNodeVisual,
-  workoutHeroVisual,
-  type WorkoutDayState,
-} from './workoutLanding.visual';
+import { workoutDayNodeVisual, type WorkoutDayState } from './workoutLanding.visual';
 import { TextField } from '@/core/ui/TextField';
 import { Button } from '@/core/ui/Button';
 import { MenuSheet } from '@/core/ui/MenuSheet';
@@ -106,7 +102,7 @@ import { WorkoutHistoryDetailModal } from './WorkoutHistoryDetail';
 import { QuickLogBadge } from './QuickLogBadge';
 import { WeeklyVolumeChart } from './WeeklyVolumeChart';
 
-import { SECTION_COLORS } from '@/constants/sectionColors';
+import { MODULE_TILES, SECTION_COLORS } from '@/constants/sectionColors';
 import { SwipeableCard } from '@/core/ui/SwipeableCard';
 import { ValidationError } from '@/core/ui/ValidationError';
 import { useConfirmationDialog } from '@/core/ui/useConfirmationDialog';
@@ -147,10 +143,6 @@ function QuickStartRoutineRow({
   accentColor: string;
 }) {
   const { tokens, sectionAccents } = useAppTheme();
-  // §"Quick start": pressable routine card lede = dumbbell hero icon. The tile
-  // is the Coral tint wash; the glyph uses the theme accent TEXT tier
-  // (Coral bright on a wash is only 2.16-2.83:1).
-  const cardVisual = quickStartCardVisual({ accentText: sectionAccents.workout.text });
   const meta = [
     `${row.exerciseCount} exercise${row.exerciseCount === 1 ? '' : 's'}`,
     `${row.setCount} set${row.setCount === 1 ? '' : 's'}`,
@@ -175,11 +167,11 @@ function QuickStartRoutineRow({
           <View className="flex-row items-center gap-3">
             <View
               className="h-10 w-10 items-center justify-center rounded-xl"
-              style={{ backgroundColor: cardVisual.iconTile }}
+              style={{ backgroundColor: MODULE_TILES.workout.tile }}
               accessibilityElementsHidden
               importantForAccessibility="no"
             >
-              <MaterialIcons name="fitness-center" size={22} color={cardVisual.iconInk} />
+              <MaterialIcons name="fitness-center" size={20} color={MODULE_TILES.workout.ink} />
             </View>
             <View className="min-w-0 flex-1">
               <View className="flex-row items-center gap-2">
@@ -195,11 +187,9 @@ function QuickStartRoutineRow({
                     className="rounded-full px-2 py-0.5"
                     style={{ backgroundColor: `${accentColor}22` }}
                   >
-                    {/* Coral bright on its own 13% wash is 2.46:1 — use the
-                        accent text tier resolved for this appearance. */}
                     <Text
                       className="text-[11px] font-semibold"
-                      style={{ color: cardVisual.iconInk }}
+                      style={{ color: sectionAccents.workout.text }}
                     >
                       Today
                     </Text>
@@ -467,19 +457,10 @@ function WeekStripRow({
 }
 
 export function WorkoutScreen({ isActive }: { isActive: boolean }) {
-  const { tokens, sectionAccents, resolvedTheme } = useAppTheme();
+  const { tokens, sectionAccents } = useAppTheme();
   const { claimAction, recordAction } = useGamification();
   const dayGeneration = useDayRolloverGeneration();
   const colorText = sectionAccents.workout.text;
-  // Hero inks resolved against the fixed Coral face (see workoutLanding.visual).
-  const heroVisual = workoutHeroVisual({
-    text: tokens.text,
-    textMuted: tokens.textMuted,
-    button: tokens.button,
-    appearance: resolvedTheme,
-  });
-  const heroInk = heroVisual.ink;
-  const heroMutedInk = heroVisual.muttedInk;
   const { confirm, alert, confirmationDialog } = useConfirmationDialog();
   const [corruptedDraft, setCorruptedDraft] = useState(false);
   const [creatingTemplateId, setCreatingTemplateId] = useState<string | null>(null);
@@ -573,10 +554,6 @@ export function WorkoutScreen({ isActive }: { isActive: boolean }) {
   // rejected save in this dialog was silent there.
   const [bodyWeightError, setBodyWeightError] = useState<string | null>(null);
   const [workoutPreferences, setWorkoutPreferences] = useState<WorkoutPreferences | null>(null);
-  // At content-max widths the history/analytics stack composes into a
-  // two-column grid; below it the single-column flow stays (one responsive
-  // tree — only one branch renders, no duplicated reads).
-  const isWide = useWindowDimensions().width >= layout.contentMaxWidth;
 
   const refresh = useCallback(async () => {
     const isCurrent = beginRefresh();
@@ -1280,53 +1257,93 @@ export function WorkoutScreen({ isActive }: { isActive: boolean }) {
   const exerciseCountByLog = new Map(
     sessionExerciseCounts.map((row) => [row.logId, row.exerciseCount]),
   );
-  const recentSessionsSection =
+
+  // Recent workouts card for the secondary rail (mirrors Momentum Mosaic studio layout).
+  const recentWorkoutsRailCard =
     recentLogs.length > 0 ? (
-      <ScreenSection>
-        <View className="mb-4 mt-1">
-          <Text className="text-base font-semibold" style={{ color: tokens.text }}>
-            Recent sessions
+      <Card accentColor={COLOR} className="mb-0">
+        <View className="mb-3 flex-row items-center justify-between gap-2">
+          <Text variant="titleMd" style={{ color: tokens.text }}>
+            Recent workouts
           </Text>
-          <Text className="mt-1 text-sm" style={{ color: tokens.textMuted }}>
-            Tap a session to see every exercise and set you completed.
+          <Text variant="caption" tone="muted">
+            Tap to inspect
           </Text>
         </View>
-        {recentLogs.map((log) => {
-          const routine = routines.find((r) => r.id === log.routine_id);
-          const isQuickLog = isQuickLoggedSession(exerciseCountByLog.get(log.id) ?? 0);
-          return (
-            <Card key={log.id} accentColor={COLOR} style={{ marginBottom: 12 }}>
-              <RectButton
-                onPress={() => setDetailLogId(log.id)}
-                accessibilityRole="button"
-                accessibilityLabel={`Open session from ${log.completed_at}`}
-                style={{ backgroundColor: 'transparent' }}
+        <View className="gap-2">
+          {recentLogs.map((log, index) => {
+            const routine = routines.find((r) => r.id === log.routine_id);
+            const isQuickLog = isQuickLoggedSession(exerciseCountByLog.get(log.id) ?? 0);
+            const exerciseCount = exerciseCountByLog.get(log.id) ?? 0;
+            return (
+              <View
+                key={log.id}
+                style={{
+                  borderTopWidth: index === 0 ? 0 : 1,
+                  borderTopColor: tokens.border,
+                  paddingTop: index === 0 ? 0 : 8,
+                }}
               >
-                <View className="flex-row items-center gap-2">
-                  <Text className="flex-1 text-base font-semibold" style={{ color: tokens.text }}>
-                    {routine?.name ?? 'Workout'}
-                  </Text>
-                  {isQuickLog ? <QuickLogBadge /> : null}
-                </View>
-                <Text className="mt-1 text-sm" style={{ color: tokens.textMuted }}>
-                  {new Date(log.completed_at).toLocaleString('en', {
-                    month: 'short',
-                    day: 'numeric',
-                    hour: 'numeric',
-                    minute: '2-digit',
-                  })}
-                </Text>
-              </RectButton>
-            </Card>
-          );
-        })}
-      </ScreenSection>
+                <RectButton
+                  onPress={() => setDetailLogId(log.id)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Open session from ${log.completed_at}`}
+                  style={{ backgroundColor: 'transparent' }}
+                >
+                  <View className="flex-row items-center gap-3 py-1">
+                    <View
+                      className="h-9 w-9 items-center justify-center rounded-xl"
+                      style={{ backgroundColor: MODULE_TILES.workout.tile }}
+                      accessibilityElementsHidden
+                      importantForAccessibility="no"
+                    >
+                      <MaterialIcons
+                        name="fitness-center"
+                        size={17}
+                        color={MODULE_TILES.workout.ink}
+                      />
+                    </View>
+                    <View className="min-w-0 flex-1">
+                      <View className="flex-row items-center gap-2">
+                        <Text
+                          className="min-w-0 flex-1 text-sm font-semibold"
+                          style={{ color: tokens.text }}
+                          numberOfLines={1}
+                        >
+                          {routine?.name ?? 'Workout'}
+                        </Text>
+                        {isQuickLog ? <QuickLogBadge /> : null}
+                      </View>
+                      <Text className="mt-0.5 text-xs" style={{ color: tokens.textMuted }}>
+                        {new Date(log.completed_at).toLocaleString('en', {
+                          month: 'short',
+                          day: 'numeric',
+                          hour: 'numeric',
+                          minute: '2-digit',
+                        })}
+                      </Text>
+                    </View>
+                    {exerciseCount > 0 ? (
+                      <Text
+                        className="text-xs font-semibold"
+                        style={{ color: tokens.textMuted, fontVariant: ['tabular-nums'] }}
+                      >
+                        {exerciseCount} ex
+                      </Text>
+                    ) : null}
+                  </View>
+                </RectButton>
+              </View>
+            );
+          })}
+        </View>
+      </Card>
     ) : null;
 
   // Rendered only while the History & insights disclosure is open; the
   // totals themselves are gated on `historyOpen` above.
   const analyticsCardSection = trainingTotals ? (
-    <ScreenSection>
+    <View className="gap-4">
       <WorkoutTotalsCard
         sessions={trainingTotals.sessions}
         sets={trainingTotals.completedSets}
@@ -1350,65 +1367,48 @@ export function WorkoutScreen({ isActive }: { isActive: boolean }) {
         onEdit={openBodyWeightModal}
         onDelete={(entry) => void handleDeleteBodyWeight(entry)}
       />
-    </ScreenSection>
+    </View>
   ) : null;
 
   const volumeSection = (
-    <ScreenSection className="mb-0">
-      <Card
-        variant="header"
-        accentColor={COLOR}
-        headerTitle="Weekly volume"
-        headerSubtitle="Completed sets per week over the last 8 weeks."
-        headerRight={<MaterialIcons name="bar-chart" size={22} color={tokens.textOnAccent} />}
-        className="mb-0"
-      >
-        {weeklyVolume.some((w) => w.totalSets > 0) ? (
-          <WeeklyVolumeChart data={weeklyVolume} />
-        ) : (
-          <Text className="text-sm" style={{ color: tokens.textMuted }}>
-            Complete a session to start filling your weekly volume chart.
-          </Text>
-        )}
-      </Card>
-    </ScreenSection>
+    <Card
+      variant="header"
+      accentColor={COLOR}
+      headerTitle="Weekly volume"
+      headerSubtitle="Completed sets per week over the last 8 weeks."
+      headerRight={<MaterialIcons name="bar-chart" size={22} color={tokens.textOnAccent} />}
+      className="mb-0"
+    >
+      {weeklyVolume.some((w) => w.totalSets > 0) ? (
+        <WeeklyVolumeChart data={weeklyVolume} />
+      ) : (
+        <Text className="text-sm" style={{ color: tokens.textMuted }}>
+          Complete a session to start filling your weekly volume chart.
+        </Text>
+      )}
+    </Card>
   );
 
   const historySection = (
-    <ScreenSection className="mb-0">
-      <Card
-        variant="header"
-        accentColor={COLOR}
-        headerTitle="Workout history"
-        headerSubtitle="Session intensity over the last 52 weeks."
-        headerRight={<MaterialIcons name="insights" size={22} color={tokens.textOnAccent} />}
-        className="mb-0"
-      >
-        <View className="w-full min-w-0 items-center justify-center">
-          <GitHubHeatmap days={workoutHeatmapDays} color={COLOR} weeks={52} />
-        </View>
-      </Card>
-    </ScreenSection>
+    <Card
+      variant="header"
+      accentColor={COLOR}
+      headerTitle="Workout history"
+      headerSubtitle="Session intensity over the last 52 weeks."
+      headerRight={<MaterialIcons name="insights" size={22} color={tokens.textOnAccent} />}
+      className="mb-0"
+    >
+      <View className="w-full min-w-0 items-center justify-center">
+        <GitHubHeatmap days={workoutHeatmapDays} color={COLOR} weeks={52} />
+      </View>
+    </Card>
   );
 
-  const historyAnalyticsComposition = isWide ? (
-    <View className="flex-row flex-wrap" style={{ gap: spacing.lg, alignItems: 'flex-start' }}>
-      <View className="flex-1" style={{ minWidth: 300, gap: spacing.lg }}>
-        {recentSessionsSection}
-        {volumeSection}
-      </View>
-      <View className="flex-1" style={{ minWidth: 300, gap: spacing.lg }}>
-        {analyticsCardSection}
-        {historySection}
-      </View>
-    </View>
-  ) : (
-    <>
-      {recentSessionsSection}
+  const historyAnalyticsComposition = (
+    <View className="gap-4">
       {analyticsCardSection}
-      {volumeSection}
       {historySection}
-    </>
+    </View>
   );
 
   return (
@@ -1787,359 +1787,394 @@ export function WorkoutScreen({ isActive }: { isActive: boolean }) {
         }))}
       />
       {confirmationDialog}
-      {/* Exactly one page-level scroll authority: a single scroll-enabled
-          `Screen` owns the landing. A nested scroll-enabled Screen would
-          duplicate the safe-area shell, scroll containers, responsive
-          gutters, bottom-navigation clearance, and keyboard behavior. */}
-      <Screen scroll>
-        <ScreenSection>
-          <PageHeader title="Workout" />
-          <ValidationError message={actionError} />
-          <View className="mt-1 flex-row items-center gap-2">
-            <MaterialIcons name="today" size={14} color={tokens.textMuted} />
-            <Text className="min-w-0 flex-1 text-sm" style={{ color: tokens.textMuted }}>
-              {trainingState.contextLine}
-            </Text>
-            {trainingState.completedToday ? (
-              <Text className="text-xs font-semibold" style={{ color: tokens.successText }}>
-                Logged
-              </Text>
-            ) : null}
-          </View>
-          {/* §"Workout landing": Coral status hero (Rest day / Routine today)
-              with ONE Coral lg CTA. The hero face is the fixed §5.1 Coral
-              bright, so every ink on it is resolved against THAT fill
-              (`workoutHeroVisual`) — theme text lands at ~2.4:1 there — and the
-              face-less secondary actions pass `onColor` for the same reason. */}
-          <Card variant="hero" accentColor={COLOR} className="mt-3">
-            <Text
-              className="text-xs font-medium uppercase tracking-wide"
-              style={{ color: heroInk }}
-            >
-              {/* §"Workout landing": the hero names the day's status. The
-                  eyebrow never repeats the headline, so `getByText('Rest day')`
-                  stays a single node for the W9 hierarchy assertions. */}
-              {trainingState.kind === 'scheduled' ? 'Routine today' : 'Today'}
-            </Text>
-            <Text
-              variant="titleMd"
-              style={{ color: heroInk }}
-              accessibilityLabel={`Training status: ${trainingState.headline}`}
-            >
-              {trainingState.headline}
-            </Text>
-            <Text className="mt-1 text-sm" style={{ color: heroMutedInk }}>
-              {trainingState.detail}
-            </Text>
-            {trainingState.primaryLabel ? (
-              <View className="mt-4">
-                <Button
-                  label={trainingState.primaryLabel}
-                  accessibilityLabel={
-                    trainingState.kind === 'resume' && draftRoutineName
-                      ? `Resume workout · ${draftRoutineName}`
-                      : undefined
-                  }
-                  size="lg"
-                  onPress={handlePrimaryAction}
-                  color={heroVisual.ctaFace}
-                  fullWidth
+      <WorkspacePage
+        title="Workout"
+        subtitle="Train with intention."
+        moduleTag="Workspace / Workout"
+        moduleAccentColor={MODULE_TILES.workout.tile}
+        headerActions={<SupportingHeaderActions />}
+        scroll
+      >
+        <ValidationError message={actionError} />
+        <TwoColumnGrid
+          primary={
+            <View className="gap-5">
+              {/* Momentum Mosaic peach HeroPanel with geometric dumbbell artwork. */}
+              <HeroPanel
+                backgroundColor={MODULE_TILES.workout.tile}
+                inkColor={MODULE_TILES.workout.ink}
+                eyebrow={trainingState.kind === 'scheduled' ? 'Routine today' : 'Today'}
+                artwork={<ModuleArt kind="workout" size={72} />}
+                footer={
+                  <View className="gap-2">
+                    {trainingState.primaryLabel ? (
+                      <Button
+                        label={trainingState.primaryLabel}
+                        accessibilityLabel={
+                          trainingState.kind === 'resume' && draftRoutineName
+                            ? `Resume workout · ${draftRoutineName}`
+                            : undefined
+                        }
+                        icon={trainingState.kind === 'scheduled' ? 'play-arrow' : undefined}
+                        size="lg"
+                        onPress={handlePrimaryAction}
+                        color={MODULE_TILES.workout.ink}
+                        fullWidth
+                      />
+                    ) : null}
+                    {trainingState.kind === 'resume' ? (
+                      <Button
+                        label="Discard workout"
+                        variant="ghost"
+                        onColor={MODULE_TILES.workout.tile}
+                        onPress={() => void handleDiscardDraft()}
+                        fullWidth
+                      />
+                    ) : null}
+                    {trainingState.kind === 'pending-save' ? (
+                      <Button
+                        label="Discard finished workout"
+                        variant="ghost"
+                        onColor={MODULE_TILES.workout.tile}
+                        onPress={() => void handleDiscardPendingSave()}
+                        fullWidth
+                      />
+                    ) : null}
+                    {trainingState.kind !== 'resume' ? (
+                      <View className="flex-row flex-wrap gap-2">
+                        <View className="min-w-[140px] flex-1">
+                          <Button
+                            label="Change today"
+                            variant="ghost"
+                            size="sm"
+                            onColor={MODULE_TILES.workout.tile}
+                            onPress={() => {
+                              setDaySheetError(null);
+                              setDaySheet({ weekday: todayWeekdayNum, scope: 'today' });
+                            }}
+                          />
+                        </View>
+                        {trainingState.kind === 'scheduled' ? (
+                          <View className="min-w-[140px] flex-1">
+                            <Button
+                              label="Move workout to another day"
+                              variant="ghost"
+                              size="sm"
+                              onColor={MODULE_TILES.workout.tile}
+                              onPress={() => {
+                                const next = new Date();
+                                next.setDate(next.getDate() + 1);
+                                setRescheduleDateInput(toDateKey(next));
+                                setRescheduleError(null);
+                                setRescheduleVisible(true);
+                              }}
+                            />
+                          </View>
+                        ) : (
+                          <View className="min-w-[140px] flex-1">
+                            <Button
+                              label="Plan week"
+                              variant="ghost"
+                              size="sm"
+                              onColor={MODULE_TILES.workout.tile}
+                              onPress={() => {
+                                setWeekError(null);
+                                setWeekEditorVisible(true);
+                              }}
+                            />
+                          </View>
+                        )}
+                      </View>
+                    ) : null}
+                  </View>
+                }
+              >
+                <View className="gap-1">
+                  <Text
+                    variant="titleLg"
+                    style={{ color: MODULE_TILES.workout.ink }}
+                    accessibilityLabel={`Training status: ${trainingState.headline}`}
+                  >
+                    {trainingState.headline}
+                  </Text>
+                  <Text variant="bodyMd" style={{ color: MODULE_TILES.workout.ink, opacity: 0.85 }}>
+                    {trainingState.detail}
+                  </Text>
+                  <View className="mt-1 flex-row items-center gap-2">
+                    <MaterialIcons name="today" size={14} color={MODULE_TILES.workout.ink} />
+                    <Text
+                      className="min-w-0 flex-1 text-xs"
+                      style={{ color: MODULE_TILES.workout.ink, opacity: 0.78 }}
+                    >
+                      {trainingState.contextLine}
+                    </Text>
+                    {trainingState.completedToday ? (
+                      <View
+                        className="rounded-full px-2 py-0.5"
+                        style={{ backgroundColor: MODULE_TILES.workout.onTileTrack }}
+                      >
+                        <Text
+                          className="text-[11px] font-semibold"
+                          style={{ color: MODULE_TILES.workout.ink }}
+                        >
+                          Logged
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
+                </View>
+              </HeroPanel>
+
+              {corruptedDraft ? (
+                <Card accentColor={COLOR} className="mb-0">
+                  <Text variant="titleMd" style={{ color: tokens.text }}>
+                    Saved workout draft couldn&apos;t be read
+                  </Text>
+                  <Text variant="bodyMd" tone="muted" className="mt-1">
+                    A previous in-progress session draft appears corrupted. Discard it to start
+                    fresh without affecting your saved history or routines.
+                  </Text>
+                  <View className="mt-3 flex-row justify-end">
+                    <Button
+                      label="Discard corrupted draft"
+                      variant="danger"
+                      size="sm"
+                      onPress={() => {
+                        void clearWorkoutSessionDraft().then(() => {
+                          setCorruptedDraft(false);
+                          void refresh();
+                        });
+                      }}
+                    />
+                  </View>
+                </Card>
+              ) : null}
+
+              <ScreenSection className="mb-0">
+                <SectionLabel>Quick start</SectionLabel>
+                {routines.length === 0 ? (
+                  <EmptyStateCard
+                    accentColor={COLOR}
+                    className="mb-0"
+                    title="No routines yet"
+                    description="Start with an editable starter plan or create a custom routine below."
+                    icon={<MaterialIcons name="fitness-center" size={26} color={colorText} />}
+                  >
+                    <View className="mt-2 w-full gap-2">
+                      {STARTER_WORKOUT_TEMPLATES.map((pack: StarterTemplatePack) => (
+                        <Button
+                          key={pack.id}
+                          label={`Start ${pack.title}`}
+                          size="sm"
+                          variant="secondary"
+                          color={COLOR}
+                          loading={creatingTemplateId === pack.id}
+                          disabled={creatingTemplateId !== null}
+                          onPress={() => {
+                            setCreatingTemplateId(pack.id);
+                            void createStarterTemplatePack(pack)
+                              .then(() => refresh())
+                              .catch((err) => {
+                                void alert({
+                                  title: 'Could not add starter plan',
+                                  message:
+                                    err instanceof Error
+                                      ? err.message
+                                      : 'Could not create starter routines. Try again.',
+                                });
+                              })
+                              .finally(() => setCreatingTemplateId(null));
+                          }}
+                        />
+                      ))}
+                    </View>
+                  </EmptyStateCard>
+                ) : (
+                  quickStartRows.map((row) => (
+                    <QuickStartRoutineRow
+                      key={row.routineId}
+                      row={row}
+                      accentColor={COLOR}
+                      onOpenDetail={() => openRoutineModal(row.routineId, row.name)}
+                      onStart={() => void startRoutineById(row.routineId)}
+                      onCompleteWorkout={() => {
+                        if (!quickCompleteGuardRef.current.tryStart()) return;
+                        void (async () => {
+                          const releaseRewardClaim = claimAction('workout');
+                          try {
+                            const result = await completeRoutine(row.routineId);
+                            // Attribute the award to the log just written; a skipped
+                            // write (missing routine) earns no XP.
+                            if (result.status === 'applied' && result.logId) {
+                              recordAction('workout', result.logId);
+                            }
+                            setActionError(null);
+                            void refresh();
+                          } catch (error) {
+                            // A rejected quick log must not look like a logged
+                            // session: no reward was attributed and nothing is in
+                            // history, so say it on the landing that owns the action
+                            // and keep the ring free for a retry.
+                            setActionError(
+                              workoutWriteFailureCopy(
+                                error,
+                                'Could not log the workout. Try again.',
+                              ),
+                            );
+                          } finally {
+                            releaseRewardClaim();
+                            quickCompleteGuardRef.current.finish();
+                          }
+                        })();
+                      }}
+                      onRequestDelete={async () => {
+                        const routine = routines.find((item) => item.id === row.routineId);
+                        if (routine) await handleDeleteRoutine(routine);
+                      }}
+                    />
+                  ))
+                )}
+              </ScreenSection>
+
+              <ScreenSection className="mb-0">
+                <SectionLabel>New routine</SectionLabel>
+                <Card accentColor={COLOR} className="mb-0">
+                  <TextField
+                    label="Routine name"
+                    accessibilityLabel="New routine name"
+                    value={name}
+                    onChangeText={(t) => {
+                      setWorkoutError(null);
+                      setName(t);
+                    }}
+                    placeholder="Push Day"
+                  />
+                  <TextField
+                    label="Description"
+                    accessibilityLabel="New routine description"
+                    value={description}
+                    onChangeText={(t) => {
+                      setWorkoutError(null);
+                      setDescription(t);
+                    }}
+                    placeholder="Bench + accessories"
+                  />
+                  <ValidationError message={workoutError} />
+                  <Button label="Add routine" onPress={onCreate} color={COLOR} />
+                </Card>
+              </ScreenSection>
+            </View>
+          }
+          secondary={
+            <View className="gap-4">
+              <Card accentColor={COLOR} className="mb-0">
+                <Text variant="titleMd" style={{ color: tokens.text }} className="mb-2.5">
+                  Training rhythm
+                </Text>
+                <MetricTrio
+                  items={[
+                    {
+                      id: 'this-week',
+                      value: `${completedWeekdaysThisWeek.length}/7`,
+                      label: 'This week',
+                    },
+                    { id: 'streak', value: `${workoutStreak}d`, label: 'Streak' },
+                    { id: 'active-days', value: workoutDaysCount, label: 'Days logged' },
+                  ]}
                 />
-              </View>
-            ) : null}
-            {trainingState.kind === 'resume' ? (
-              <View className="mt-2">
-                <Button
-                  label="Discard workout"
-                  variant="ghost"
-                  onColor={COLOR}
-                  onPress={() => void handleDiscardDraft()}
-                  fullWidth
-                />
-              </View>
-            ) : null}
-            {trainingState.kind === 'pending-save' ? (
-              <View className="mt-2">
-                <Button
-                  label="Discard finished workout"
-                  variant="ghost"
-                  onColor={COLOR}
-                  onPress={() => void handleDiscardPendingSave()}
-                  fullWidth
-                />
-              </View>
-            ) : null}
-            {trainingState.kind !== 'resume' ? (
-              <View className="mt-3 flex-row flex-wrap gap-2">
-                <View className="min-w-[140px] flex-1">
+              </Card>
+
+              <View>
+                <View className="mb-2 flex-row items-center justify-between">
+                  <SectionLabel className="mb-0">This week</SectionLabel>
                   <Button
-                    label="Change today"
+                    label="Edit plan"
                     variant="ghost"
                     size="sm"
-                    onColor={COLOR}
+                    accessibilityLabel="Edit weekly plan"
                     onPress={() => {
-                      setDaySheetError(null);
-                      setDaySheet({ weekday: todayWeekdayNum, scope: 'today' });
+                      setWeekError(null);
+                      setWeekEditorVisible(true);
                     }}
                   />
                 </View>
-                {trainingState.kind === 'scheduled' ? (
-                  <View className="min-w-[140px] flex-1">
-                    <Button
-                      label="Move workout to another day"
-                      variant="ghost"
-                      size="sm"
-                      onColor={COLOR}
-                      onPress={() => {
-                        const next = new Date();
-                        next.setDate(next.getDate() + 1);
-                        setRescheduleDateInput(toDateKey(next));
-                        setRescheduleError(null);
-                        setRescheduleVisible(true);
+                <Card accentColor={COLOR} className="mb-0">
+                  <View className="pb-2">
+                    <WeekDayNodesRow
+                      cells={weekStrip}
+                      onOpenDay={(cell) => {
+                        setDaySheetError(null);
+                        setDaySheet({
+                          weekday: cell.weekday,
+                          scope: cell.isToday ? 'today' : 'weekly',
+                        });
                       }}
                     />
                   </View>
-                ) : (
-                  <View className="min-w-[140px] flex-1">
-                    <Button
-                      label="Plan week"
-                      variant="ghost"
-                      size="sm"
-                      onColor={COLOR}
-                      onPress={() => {
-                        setWeekError(null);
-                        setWeekEditorVisible(true);
-                      }}
-                    />
-                  </View>
-                )}
-              </View>
-            ) : null}
-          </Card>
-        </ScreenSection>
-
-        {corruptedDraft ? (
-          <ScreenSection>
-            <Card accentColor={COLOR}>
-              <Text variant="titleMd" style={{ color: tokens.text }}>
-                Saved workout draft couldn&apos;t be read
-              </Text>
-              <Text variant="bodyMd" tone="muted" className="mt-1">
-                A previous in-progress session draft appears corrupted. Discard it to start fresh
-                without affecting your saved history or routines.
-              </Text>
-              <View className="mt-3 flex-row justify-end">
-                <Button
-                  label="Discard corrupted draft"
-                  variant="danger"
-                  size="sm"
-                  onPress={() => {
-                    void clearWorkoutSessionDraft().then(() => {
-                      setCorruptedDraft(false);
-                      void refresh();
-                    });
-                  }}
-                />
-              </View>
-            </Card>
-          </ScreenSection>
-        ) : null}
-
-        <ScreenSection>
-          <SectionLabel>Quick start</SectionLabel>
-          {routines.length === 0 ? (
-            <EmptyStateCard
-              accentColor={COLOR}
-              className="mb-0"
-              title="No routines yet"
-              description="Start with an editable starter plan or create a custom routine below."
-              icon={<MaterialIcons name="fitness-center" size={26} color={colorText} />}
-            >
-              <View className="mt-2 w-full gap-2">
-                {STARTER_WORKOUT_TEMPLATES.map((pack: StarterTemplatePack) => (
-                  <Button
-                    key={pack.id}
-                    label={`Start ${pack.title}`}
-                    size="sm"
-                    variant="secondary"
-                    color={COLOR}
-                    loading={creatingTemplateId === pack.id}
-                    disabled={creatingTemplateId !== null}
-                    onPress={() => {
-                      setCreatingTemplateId(pack.id);
-                      void createStarterTemplatePack(pack)
-                        .then(() => refresh())
-                        .catch((err) => {
-                          void alert({
-                            title: 'Could not add starter plan',
-                            message:
-                              err instanceof Error
-                                ? err.message
-                                : 'Could not create starter routines. Try again.',
-                          });
-                        })
-                        .finally(() => setCreatingTemplateId(null));
-                    }}
-                  />
-                ))}
-              </View>
-            </EmptyStateCard>
-          ) : (
-            quickStartRows.map((row) => (
-              <QuickStartRoutineRow
-                key={row.routineId}
-                row={row}
-                accentColor={COLOR}
-                onOpenDetail={() => openRoutineModal(row.routineId, row.name)}
-                onStart={() => void startRoutineById(row.routineId)}
-                onCompleteWorkout={() => {
-                  if (!quickCompleteGuardRef.current.tryStart()) return;
-                  void (async () => {
-                    const releaseRewardClaim = claimAction('workout');
-                    try {
-                      const result = await completeRoutine(row.routineId);
-                      // Attribute the award to the log just written; a skipped
-                      // write (missing routine) earns no XP.
-                      if (result.status === 'applied' && result.logId) {
-                        recordAction('workout', result.logId);
+                  {weekStrip.map((cell) => (
+                    <WeekStripRow
+                      key={cell.weekday}
+                      cell={cell}
+                      onRest={() =>
+                        void assignWeekday(cell.weekday, null, cell.isToday ? 'today' : 'weekly')
                       }
-                      setActionError(null);
-                      void refresh();
-                    } catch (error) {
-                      // A rejected quick log must not look like a logged
-                      // session: no reward was attributed and nothing is in
-                      // history, so say it on the landing that owns the action
-                      // and keep the ring free for a retry.
-                      setActionError(
-                        workoutWriteFailureCopy(error, 'Could not log the workout. Try again.'),
-                      );
-                    } finally {
-                      releaseRewardClaim();
-                      quickCompleteGuardRef.current.finish();
-                    }
-                  })();
-                }}
-                onRequestDelete={async () => {
-                  const routine = routines.find((item) => item.id === row.routineId);
-                  if (routine) await handleDeleteRoutine(routine);
-                }}
-              />
-            ))
-          )}
-        </ScreenSection>
+                      onAssign={() => {
+                        setDaySheetError(null);
+                        setDaySheet({
+                          weekday: cell.weekday,
+                          scope: cell.isToday ? 'today' : 'weekly',
+                        });
+                      }}
+                    />
+                  ))}
+                </Card>
+              </View>
 
-        <ScreenSection>
-          <View className="mb-2 flex-row items-center justify-between">
-            <SectionLabel className="mb-0">This week</SectionLabel>
-            <Button
-              label="Edit plan"
-              variant="ghost"
-              size="sm"
-              accessibilityLabel="Edit weekly plan"
-              onPress={() => {
-                setWeekError(null);
-                setWeekEditorVisible(true);
-              }}
-            />
-          </View>
-          <Card accentColor={COLOR} className="mb-0">
-            <View className="pb-2">
-              <WeekDayNodesRow
-                cells={weekStrip}
-                onOpenDay={(cell) => {
-                  setDaySheetError(null);
-                  setDaySheet({
-                    weekday: cell.weekday,
-                    scope: cell.isToday ? 'today' : 'weekly',
-                  });
-                }}
-              />
-            </View>
-            {weekStrip.map((cell) => (
-              <WeekStripRow
-                key={cell.weekday}
-                cell={cell}
-                onRest={() =>
-                  void assignWeekday(cell.weekday, null, cell.isToday ? 'today' : 'weekly')
-                }
-                onAssign={() => {
-                  setDaySheetError(null);
-                  setDaySheet({
-                    weekday: cell.weekday,
-                    scope: cell.isToday ? 'today' : 'weekly',
-                  });
-                }}
-              />
-            ))}
-          </Card>
-        </ScreenSection>
+              {recentWorkoutsRailCard}
 
-        <ScreenSection>
-          <SectionLabel>New routine</SectionLabel>
-          <Card accentColor={COLOR} className="mb-0">
-            <TextField
-              label="Routine name"
-              accessibilityLabel="New routine name"
-              value={name}
-              onChangeText={(t) => {
-                setWorkoutError(null);
-                setName(t);
-              }}
-              placeholder="Push Day"
-            />
-            <TextField
-              label="Description"
-              accessibilityLabel="New routine description"
-              value={description}
-              onChangeText={(t) => {
-                setWorkoutError(null);
-                setDescription(t);
-              }}
-              placeholder="Bench + accessories"
-            />
-            <ValidationError message={workoutError} />
-            <Button label="Add routine" onPress={onCreate} color={COLOR} />
-          </Card>
-        </ScreenSection>
+              {volumeSection}
 
-        <ScreenSection className="mb-0">
-          <Pressable
-            onPress={() => setHistoryOpen((open) => !open)}
-            accessibilityRole="button"
-            accessibilityState={{ expanded: historyOpen }}
-            accessibilityLabel="History and insights"
-            className="flex-row items-center justify-between py-2"
-          >
-            <View className="min-w-0 flex-1">
-              <SectionLabel className="mb-0">History &amp; insights</SectionLabel>
-              <Text className="mt-1 text-sm" style={{ color: tokens.textMuted }}>
-                {workoutStripHasActivity
-                  ? `${workoutDaysCount} workout days · streak ${workoutStreak} · last 52 weeks`
-                  : 'Sessions, personal records, body weight, volume, and your training heatmap.'}
-              </Text>
+              <Card accentColor={COLOR} className="mb-0">
+                <Pressable
+                  onPress={() => setHistoryOpen((open) => !open)}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: historyOpen }}
+                  accessibilityLabel="History and insights"
+                  className="flex-row items-center justify-between py-1"
+                >
+                  <View className="min-w-0 flex-1">
+                    <SectionLabel className="mb-0">History &amp; insights</SectionLabel>
+                    <Text className="mt-1 text-xs" style={{ color: tokens.textMuted }}>
+                      {workoutStripHasActivity
+                        ? `${workoutDaysCount} workout days · streak ${workoutStreak} · last 52 weeks`
+                        : 'Personal records, body weight, totals, and your 52-week heatmap.'}
+                    </Text>
+                  </View>
+                  <MaterialIcons
+                    name={historyOpen ? 'expand-less' : 'expand-more'}
+                    size={22}
+                    color={tokens.iconMuted}
+                  />
+                </Pressable>
+                {historyOpen ? (
+                  <View className="mt-3">
+                    {!workoutStripHasActivity ? (
+                      <EmptyStateCard
+                        accentColor={COLOR}
+                        className="mb-4"
+                        title="Complete a workout to start tracking"
+                        description="Your routine history and yearly intensity map will appear here once you log a session."
+                        icon={<MaterialIcons name="self-improvement" size={26} color={colorText} />}
+                      />
+                    ) : null}
+                    {historyAnalyticsComposition}
+                  </View>
+                ) : null}
+              </Card>
             </View>
-            <MaterialIcons
-              name={historyOpen ? 'expand-less' : 'expand-more'}
-              size={22}
-              color={tokens.iconMuted}
-            />
-          </Pressable>
-          {historyOpen ? (
-            <View className="mt-2">
-              {!workoutStripHasActivity ? (
-                <EmptyStateCard
-                  accentColor={COLOR}
-                  className="mb-4"
-                  title="Complete a workout to start tracking"
-                  description="Your routine history and yearly intensity map will appear here once you log a session."
-                  icon={<MaterialIcons name="self-improvement" size={26} color={colorText} />}
-                />
-              ) : null}
-              {historyAnalyticsComposition}
-            </View>
-          ) : null}
-        </ScreenSection>
-      </Screen>
+          }
+        />
+      </WorkspacePage>
     </>
   );
 }

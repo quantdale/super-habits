@@ -1,16 +1,15 @@
+import { MaterialIcons } from '@expo/vector-icons';
 import { Text } from '@/core/ui/Text';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Platform, View } from 'react-native';
+import { AppState, Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import { acquireFocusWakeLock, playFocusCompletionChime } from '@/lib/focusAudio';
-import { Screen } from '@/core/ui/Screen';
 import { Card } from '@/core/ui/Card';
 import { Button } from '@/core/ui/Button';
 import { FeatureStatCard } from '@/core/ui/FeatureStatCard';
-import { PageHeader } from '@/core/ui/PageHeader';
 import { SegmentedControl } from '@/core/ui/SegmentedControl';
-import { ScreenSection } from '@/core/ui/ScreenSection';
-import { ProgressRing } from '@/core/ui/ProgressRing';
-import { ModuleArt } from '@/core/ui/artwork';
+import { FocusOrbitalDial } from '@/core/ui/artwork';
+import { SupportingHeaderActions } from '@/core/shell/SupportingHeaderActions';
+import { MetricTrio, TwoColumnGrid, WorkspacePage } from '@/core/ui/layout';
 import { useConfirmationDialog } from '@/core/ui/useConfirmationDialog';
 import { useActiveSessions } from '@/core/providers/activeSessionContext';
 import { useAppTheme } from '@/core/providers/themeContext';
@@ -96,6 +95,7 @@ import { PomodoroPresetSelector } from './PomodoroPresetSelector';
 import { TodoAssociationPicker, type HabitAssociation } from './TodoAssociationPicker';
 import { SessionNotePrompt } from './SessionNotePrompt';
 import { RecentSessionsList } from './RecentSessionsList';
+import { FocusWeeklyChart } from './FocusWeeklyChart';
 import { PomodoroPresetManagerModal } from './PomodoroPresetManager';
 import { SessionMetaEditModal } from './SessionMetaEditModal';
 import {
@@ -107,8 +107,8 @@ const COLOR = SECTION_COLORS[POMODORO_SECTION_KEY];
 /** Section solid: the face of the screen's one Grape primary (v2 C5). */
 const SOLID = SECTION_HUES[POMODORO_SECTION_KEY].solid;
 
-/** Staged sapling sizes (v2 §7 Focus): discrete growth at 25/50/75/100%. */
-const SAPLING_SIZES = [32, 42, 52, 62] as const;
+/** Quick-pick focus durations surfaced directly on the Focus Studio stage. */
+const QUICK_FOCUS_MINUTES = [15, 25, 45, 60] as const;
 
 /** Accessible name of the timer region; stable across all six timer states. */
 const TIMER_REGION_LABEL = 'Focus timer';
@@ -116,8 +116,11 @@ const TIMER_REGION_LABEL = 'Focus timer';
 type TimerNotice = { title: string; body: string };
 
 export function PomodoroScreen({ isActive }: { isActive: boolean }) {
-  const { tokens, sectionAccents } = useAppTheme();
+  const { tokens, sectionAccents, resolvedTheme } = useAppTheme();
   const { registerFocusToggleHandler } = useActiveSessions();
+  const { width: viewportWidth } = useWindowDimensions();
+  const isDark = resolvedTheme === 'dark';
+  const isCompactViewport = viewportWidth < 640;
   const { register: registerCommandTimer } = usePomodoroCommandBridge();
   const { claimAction, recordAction } = useGamification();
   const { confirm, confirmationDialog } = useConfirmationDialog();
@@ -1146,20 +1149,20 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
   );
   const idleUntouched = showConfiguration && remaining === totalSeconds;
 
-  // Historical models are derived only when the History disclosure is open;
-  // the one-second tick must never recompute or mount them.
+  // Derived stats & streak are keyed on `sessions` + `todayKey` so the
+  // one-second countdown tick never recomputes them.
   const todayKey = toDateKey(new Date());
-  const focusStats = useMemo(
-    () => (showHistory ? computeFocusStats(sessions, new Date()) : null),
-    [showHistory, sessions],
-  );
-  const pomodoroHeatmapDays = useMemo(
-    () => (showHistory ? buildPomodoroHeatmapDays(sessions, 364) : []),
-    [showHistory, sessions],
-  );
+  const focusStats = useMemo(() => {
+    const [yearStr, monthStr, dayStr] = todayKey.split('-');
+    return computeFocusStats(
+      sessions,
+      new Date(Number(yearStr), Number(monthStr) - 1, Number(dayStr)),
+    );
+  }, [sessions, todayKey]);
+  const pomodoroHeatmapDays = useMemo(() => buildPomodoroHeatmapDays(sessions, 364), [sessions]);
   const pomodoroStreak = useMemo(
-    () => (showHistory ? computePomodoroStreakFromHeatmapDays(pomodoroHeatmapDays) : 0),
-    [showHistory, pomodoroHeatmapDays],
+    () => computePomodoroStreakFromHeatmapDays(pomodoroHeatmapDays),
+    [pomodoroHeatmapDays],
   );
   // Today's total including the just-finished session even before the history
   // reload lands (exact started_at match against the loaded rows).
@@ -1180,15 +1183,25 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
     return todayMinutes + (alreadyCounted ? 0 : completionSummary.minutes);
   }, [completionSummary, sessions, todayKey]);
 
+  const handleQuickDuration = (focusMinutes: number) => {
+    if (!mayMutateConfiguration(sessionClaims())) return;
+    if (currentModeRef.current !== 'focus') {
+      setCurrentMode('focus');
+      currentModeRef.current = 'focus';
+    }
+    void handleSaveSettings({
+      ...settingsRef.current,
+      focusMinutes,
+    });
+  };
+
   const minutes = String(Math.floor(remaining / 60)).padStart(2, '0');
   const seconds = String(remaining % 60).padStart(2, '0');
-  // Staged sapling + session ring progress. The stage moves only when a
-  // 25/50/75% threshold is crossed — static between stages, an event, never
-  // ambient motion (§9 C6).
-  const sessionProgress = activeSession && totalSeconds > 0 ? 1 - remaining / totalSeconds : 0;
-  const growthStage = activeSession
-    ? Math.min(SAPLING_SIZES.length - 1, Math.floor(sessionProgress * 4))
-    : 0;
+  const dialProgress = summaryVisible
+    ? 1
+    : activeSession && totalSeconds > 0
+      ? Math.max(0.01, remaining / totalSeconds)
+      : 1;
   const startLabel =
     currentMode === 'focus' ? 'Start focus' : `Start ${getModeLabel(currentMode).toLowerCase()}`;
 
@@ -1202,6 +1215,49 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
     ? `Completed, ${completionSummary?.minutes} minutes focused`
     : resolveTimerStatus(renderedPhase, getModeLabel(currentMode), `${minutes}:${seconds}`);
 
+  const stageBackground = isDark
+    ? isRunning
+      ? '#261F3B'
+      : (MODULE_TILES.focus.stageDark ?? '#2E2842')
+    : isRunning
+      ? '#E7DDFB'
+      : (MODULE_TILES.focus.stageLight ?? '#EFE9FC');
+  const stageBorder = isDark
+    ? isRunning
+      ? 'rgba(222, 208, 250, 0.44)'
+      : 'rgba(222, 208, 250, 0.16)'
+    : isRunning
+      ? 'rgba(94, 67, 166, 0.42)'
+      : 'rgba(94, 67, 166, 0.18)';
+  const stageInk = isDark ? '#F6F2FF' : MODULE_TILES.focus.ink;
+  const stageSubtleInk = isDark ? 'rgba(246, 242, 255, 0.72)' : 'rgba(42, 34, 61, 0.72)';
+  const dialAccent = isDark ? MODULE_TILES.focus.tile : SECTION_HUES.focus.solid;
+  const dialTrack = isDark ? 'rgba(222, 208, 250, 0.18)' : 'rgba(94, 67, 166, 0.16)';
+  const dialSize = isCompactViewport ? 228 : 252;
+  const isCustomFocusDuration = !QUICK_FOCUS_MINUTES.includes(
+    settings.focusMinutes as (typeof QUICK_FOCUS_MINUTES)[number],
+  );
+  const studioEyebrow = summaryVisible
+    ? 'Session complete'
+    : isRunning
+      ? 'In the zone'
+      : isPaused
+        ? 'Session paused'
+        : isStarting
+          ? 'Starting session'
+          : 'Ready when you are';
+  const ghostPillWrapStyle = isDark
+    ? {
+        backgroundColor: MODULE_TILES.focus.tile,
+        borderRadius: 12,
+      }
+    : undefined;
+  const stageCardStyle = {
+    backgroundColor: stageBackground,
+    borderWidth: 1,
+    borderColor: stageBorder,
+  };
+
   const timerText = (
     <Text
       className="text-center text-5xl"
@@ -1209,8 +1265,11 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
       // The `text-5xl` class is the stable e2e size hook; metricLg (56/68) is
       // re-applied inline because a class-declared size wins over the role's.
       style={{
-        fontSize: typography.metricLg.fontSize,
-        lineHeight: typography.metricLg.lineHeight,
+        fontSize: isCompactViewport ? 48 : typography.metricLg.fontSize,
+        lineHeight: isCompactViewport ? 56 : typography.metricLg.lineHeight,
+        color: stageInk,
+        fontVariant: ['tabular-nums'],
+        letterSpacing: -1,
       }}
       accessibilityLabel={timerStatus}
     >
@@ -1218,240 +1277,298 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
     </Text>
   );
 
-  return (
-    <Screen scroll>
-      <ScreenSection>
-        <PageHeader title="Focus" />
-      </ScreenSection>
-
-      <BackgroundWarning visible={showWarning} onDismiss={() => setShowWarning(false)} />
-
-      {presetApplyError && !showConfiguration ? (
-        <ScreenSection>
-          {/* The preset surfaces are withdrawn while a session owns the clock,
-              so a rejection that lands AFTER Start has none of them left to
-              report on. This makes the failure visible without ever touching
-              the running session (the governing preset is deliberately kept).
-              Mutually exclusive with the inline copy beside the selector, so
-              the failure is never reported twice. */}
-          <Text accessibilityRole="alert" variant="bodyMd" style={{ color: tokens.dangerText }}>
-            {presetApplyError}
-          </Text>
-        </ScreenSection>
-      ) : null}
-
-      {interruptedNotice ||
-      recoveredNotice ||
-      logSaveFailed ||
-      notificationScheduleFailed ||
-      startFailedNotice ? (
-        <ScreenSection>
-          {interruptedNotice ? (
-            <View
-              className="mb-3 rounded-2xl border px-3 py-2"
-              style={{ borderColor: tokens.border }}
+  const primaryColumn = (
+    <View className="w-full gap-3">
+      {/* Momentum Mosaic Focus Studio centerpiece stage */}
+      <Card variant="hero" accentColor={COLOR} className="mb-0" style={stageCardStyle}>
+        <View
+          className={
+            isCompactViewport
+              ? 'w-full items-center gap-4 px-0 py-1.5'
+              : 'w-full items-center gap-4 px-2 py-[14px]'
+          }
+        >
+          {/* Top atmospheric eyebrow + live session phase pill */}
+          <View className="w-full flex-row flex-wrap items-center justify-between gap-2">
+            <Text
+              variant="caption"
+              className="font-semibold uppercase tracking-[1.1px]"
+              style={{ color: stageSubtleInk }}
+              numberOfLines={1}
             >
-              <Text className="text-sm font-medium" style={{ color: tokens.text }}>
-                {interruptedNotice.title}
-              </Text>
-              <Text className="mt-0.5 text-xs" style={{ color: tokens.textMuted }}>
-                {interruptedNotice.body}
-              </Text>
-              <View className="mt-2 self-start">
-                <Button
-                  label="Dismiss"
-                  variant="ghost"
-                  onPress={() => setInterruptedNotice(null)}
-                />
-              </View>
-            </View>
-          ) : null}
-          {recoveredNotice ? (
+              {studioEyebrow}
+            </Text>
             <View
-              className="mb-3 rounded-2xl border px-3 py-2"
+              className="flex-row items-center gap-1.5 rounded-full border px-[10px] py-1"
               style={{
-                borderColor: tokens.successBorder,
-                backgroundColor: tokens.successBackground,
+                backgroundColor: isDark ? 'rgba(222, 208, 250, 0.14)' : 'rgba(94, 67, 166, 0.10)',
+                borderColor: isDark ? 'rgba(222, 208, 250, 0.24)' : 'rgba(94, 67, 166, 0.20)',
               }}
             >
-              <Text className="text-sm font-medium" style={{ color: tokens.successText }}>
-                {recoveredNotice.title}
+              <View
+                className="h-[7px] w-[7px] rounded-full"
+                style={{
+                  backgroundColor: isRunning
+                    ? dialAccent
+                    : isPaused
+                      ? tokens.warningSolid
+                      : stageSubtleInk,
+                }}
+              />
+              <Text variant="caption" className="font-semibold" style={{ color: stageInk }}>
+                {resolvePhaseHeadline(renderedPhase, getModeLabel(currentMode))}
               </Text>
-              <Text className="mt-0.5 text-xs" style={{ color: tokens.successText }}>
-                {recoveredNotice.body}
-              </Text>
-              <View className="mt-2 self-start">
-                <Button label="Dismiss" variant="ghost" onPress={() => setRecoveredNotice(null)} />
-              </View>
             </View>
-          ) : null}
-          {notificationScheduleFailed ? (
-            <View
-              className="mb-3 rounded-2xl border px-3 py-2"
-              style={{
-                borderColor: tokens.warningBorder,
-                backgroundColor: tokens.warningBackground,
-              }}
-            >
-              <Text className="text-sm font-medium" style={{ color: tokens.warningText }}>
-                End notification was not scheduled
-              </Text>
-              <Text className="mt-0.5 text-xs" style={{ color: tokens.warningText }}>
-                The countdown is still running. Notification permission or scheduling failed, so you
-                may not be alerted when it ends.
-              </Text>
-              <View className="mt-2 self-start">
-                <Button
-                  label="Dismiss"
-                  variant="ghost"
-                  onPress={() => setNotificationScheduleFailed(false)}
-                />
-              </View>
-            </View>
-          ) : null}
-          {logSaveFailed ? (
-            <View className="rounded-2xl border px-3 py-2" style={{ borderColor: tokens.border }}>
-              <Text className="text-sm font-medium" style={{ color: tokens.text }}>
-                A completed focus could not be saved
-              </Text>
-              <Text className="mt-0.5 text-xs" style={{ color: tokens.textMuted }}>
-                Storage kept failing after several retries, so that session is missing from your
-                history.
-              </Text>
-              <View className="mt-2 self-start">
-                <Button label="Dismiss" variant="ghost" onPress={() => setLogSaveFailed(false)} />
-              </View>
-            </View>
-          ) : null}
-          {startFailedNotice ? (
-            <View
-              className="mt-3 rounded-2xl border px-3 py-2"
-              style={{
-                borderColor: tokens.warningBorder,
-                backgroundColor: tokens.warningBackground,
-              }}
-            >
-              <Text className="text-sm font-medium" style={{ color: tokens.warningText }}>
-                The timer did not start
-              </Text>
-              <Text className="mt-0.5 text-xs" style={{ color: tokens.warningText }}>
-                The countdown could not be scheduled, so nothing was recorded. Try starting the
-                timer again.
-              </Text>
-              <View className="mt-2 self-start">
-                <Button
-                  label="Dismiss"
-                  variant="ghost"
-                  onPress={() => setStartFailedNotice(false)}
-                />
-              </View>
-            </View>
-          ) : null}
-        </ScreenSection>
-      ) : null}
+          </View>
 
-      <ScreenSection>
-        {/* §6 hero face: `Text` forces the Card's AA ink unless a caller passes
-            an explicit `style.color`, which opts out. No text on this face may
-            set a muted color or dim with opacity — both fail AA on Grape. */}
-        <Card variant="hero" accentColor={COLOR} className="mb-0">
+          {/* Dimensional Orbital Timer Dial */}
           <View
             accessibilityRole="timer"
             accessibilityLabel={TIMER_REGION_LABEL}
-            className="w-full items-center"
+            className="w-full items-center gap-2"
           >
-            <Text className="text-xs font-medium uppercase tracking-wide">
-              {summaryVisible
-                ? 'Session complete'
-                : resolvePhaseHeadline(renderedPhase, getModeLabel(currentMode))}
-            </Text>
-
             {summaryVisible && completionSummary ? (
-              <>
-                {/* Session completion emblem — inline and non-blocking. */}
-                <View className="mt-2">
-                  <ModuleArt kind="focus" size={72} />
-                </View>
-                <Text
-                  className="mt-2 text-center"
-                  variant="metric"
-                  accessibilityLabel={timerStatus}
-                >
-                  Focused {completionSummary.minutes} min
-                </Text>
-                {completionSummary.linkedTodoTitle ? (
-                  <Text className="mt-1 text-center text-sm" numberOfLines={1}>
-                    {completionSummary.linkedTodoTitle}
-                  </Text>
-                ) : null}
-                <Text className="mt-1 text-center text-xs">
-                  {summaryTodayMinutes} min focused today
-                </Text>
-              </>
-            ) : (
-              <>
-                <View className="mt-2 h-[68px] items-end justify-end">
-                  <ModuleArt kind="focus" size={SAPLING_SIZES[growthStage]} />
-                </View>
-                {activeSession ? (
-                  <ProgressRing
-                    progress={sessionProgress}
-                    size={220}
-                    stroke={12}
-                    accentColor={MODULE_TILES.focus.onTileFill}
-                    trackColor={MODULE_TILES.focus.onTileTrack}
+              <View
+                className="relative items-center justify-center"
+                style={{ width: dialSize, height: dialSize }}
+              >
+                <FocusOrbitalDial
+                  progress={1}
+                  size={dialSize}
+                  accentColor={dialAccent}
+                  trackColor={dialTrack}
+                  strokeWidth={11}
+                />
+                <View className="absolute inset-0 items-center justify-center gap-0.5 px-6">
+                  <View
+                    className="mb-1 h-11 w-11 items-center justify-center rounded-full"
+                    style={{
+                      backgroundColor: isDark
+                        ? 'rgba(222, 208, 250, 0.18)'
+                        : 'rgba(94, 67, 166, 0.12)',
+                    }}
                   >
-                    {timerText}
-                  </ProgressRing>
-                ) : (
-                  timerText
-                )}
-              </>
+                    <MaterialIcons name="check" size={24} color={dialAccent} />
+                  </View>
+                  <Text
+                    variant="metric"
+                    className="text-center tabular-nums"
+                    style={{ color: stageInk }}
+                    accessibilityLabel={timerStatus}
+                  >
+                    Focused {completionSummary.minutes} min
+                  </Text>
+                  <Text variant="caption" style={{ color: stageSubtleInk }}>
+                    {summaryTodayMinutes} min focused today
+                  </Text>
+                  {completionSummary.linkedTodoTitle ? (
+                    <Text
+                      variant="caption"
+                      className="mt-1 text-center font-semibold"
+                      style={{ color: stageInk }}
+                      numberOfLines={1}
+                    >
+                      {completionSummary.linkedTodoTitle}
+                    </Text>
+                  ) : null}
+                </View>
+              </View>
+            ) : (
+              <View
+                className="relative items-center justify-center"
+                style={{ width: dialSize, height: dialSize }}
+              >
+                <FocusOrbitalDial
+                  progress={dialProgress}
+                  size={dialSize}
+                  accentColor={dialAccent}
+                  trackColor={dialTrack}
+                  strokeWidth={11}
+                />
+                <View className="absolute inset-0 items-center justify-center gap-0.5 px-6">
+                  {timerText}
+                  <Text
+                    variant="caption"
+                    className="mt-0.5 font-medium"
+                    style={{ color: stageSubtleInk }}
+                    numberOfLines={1}
+                  >
+                    {activeSession
+                      ? currentMode === 'focus'
+                        ? 'Focus session'
+                        : getModeLabel(currentMode)
+                      : currentMode === 'focus'
+                        ? 'Focus duration'
+                        : `${getModeLabel(currentMode)} duration`}
+                  </Text>
+                </View>
+              </View>
             )}
 
+            {activeSession && (pendingAssociation || pendingHabit) ? (
+              <View
+                className="max-w-[90%] flex-row items-center gap-1.5 rounded-full px-3 py-[5px]"
+                style={{
+                  backgroundColor: isDark ? 'rgba(222, 208, 250, 0.14)' : 'rgba(94, 67, 166, 0.10)',
+                }}
+              >
+                <MaterialIcons name="track-changes" size={14} color={dialAccent} />
+                <Text
+                  variant="caption"
+                  className="font-medium"
+                  style={{ color: stageInk }}
+                  numberOfLines={1}
+                >
+                  {[
+                    pendingAssociation ? `“${pendingAssociation.todoTitle}”` : null,
+                    pendingHabit ? `“${pendingHabit.habitName}”` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </Text>
+              </View>
+            ) : null}
+
             {cycleSentence ? (
-              <Text className="mt-2 text-center text-xs" accessibilityRole="text">
+              <Text
+                variant="caption"
+                className="text-center"
+                style={{ color: stageSubtleInk }}
+                accessibilityRole="text"
+              >
                 {cycleSentence}
               </Text>
             ) : null}
 
-            {activeSession && pendingAssociation ? (
-              <Text className="mt-2 text-center text-xs" numberOfLines={1}>
-                Focusing on “{pendingAssociation.todoTitle}”
-              </Text>
-            ) : null}
-
             {phaseAnnouncement ? (
-              <Text accessibilityLiveRegion="polite" className="mt-1 text-center text-xs">
+              <Text
+                accessibilityLiveRegion="polite"
+                variant="caption"
+                className="text-center"
+                style={{ color: stageSubtleInk }}
+              >
                 {phaseAnnouncement}
               </Text>
             ) : null}
           </View>
 
-          <View className="mt-4 gap-3">
-            {summaryVisible && completionSummary ? (
-              <>
-                {notePromptSessionId ? (
-                  <SessionNotePrompt
-                    sessionId={notePromptSessionId}
-                    onSaved={() => {
-                      setNotePromptSessionId(null);
-                      void loadHistory();
+          {/* Quick Duration Preset Pills (idle focus mode) */}
+          {showConfiguration && currentMode === 'focus' ? (
+            <View
+              className="w-full flex-row flex-wrap items-center justify-center gap-2"
+              accessibilityRole="radiogroup"
+            >
+              {QUICK_FOCUS_MINUTES.map((mins) => {
+                const selected = settings.focusMinutes === mins;
+                return (
+                  <Pressable
+                    key={mins}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected }}
+                    accessibilityLabel={`${mins} minutes focus`}
+                    onPress={() => handleQuickDuration(mins)}
+                    className="min-h-[38px] items-center justify-center rounded-2xl border px-[14px] py-[9px] active:opacity-80"
+                    style={{
+                      backgroundColor: selected
+                        ? isDark
+                          ? MODULE_TILES.focus.tile
+                          : SECTION_HUES.focus.solid
+                        : isDark
+                          ? 'rgba(222, 208, 250, 0.12)'
+                          : 'rgba(94, 67, 166, 0.08)',
+                      borderColor: selected
+                        ? 'transparent'
+                        : isDark
+                          ? 'rgba(222, 208, 250, 0.20)'
+                          : 'rgba(94, 67, 166, 0.16)',
                     }}
-                    onDismiss={() => setNotePromptSessionId(null)}
-                  />
+                  >
+                    <Text
+                      variant="label"
+                      className="font-semibold tabular-nums"
+                      style={{
+                        color: selected ? (isDark ? MODULE_TILES.focus.ink : '#FFFFFF') : stageInk,
+                      }}
+                    >
+                      {mins} min
+                    </Text>
+                  </Pressable>
+                );
+              })}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Custom focus duration"
+                onPress={() => setShowSettings((v) => !v)}
+                className="min-h-[44px] items-center justify-center rounded-2xl border px-[14px] py-[9px] active:opacity-80"
+                style={{
+                  backgroundColor:
+                    isCustomFocusDuration || showSettings
+                      ? isDark
+                        ? MODULE_TILES.focus.tile
+                        : SECTION_HUES.focus.solid
+                      : isDark
+                        ? 'rgba(222, 208, 250, 0.12)'
+                        : 'rgba(94, 67, 166, 0.08)',
+                  borderColor:
+                    isCustomFocusDuration || showSettings
+                      ? 'transparent'
+                      : isDark
+                        ? 'rgba(222, 208, 250, 0.20)'
+                        : 'rgba(94, 67, 166, 0.16)',
+                }}
+              >
+                <Text
+                  variant="label"
+                  className="font-semibold tabular-nums"
+                  style={{
+                    color:
+                      isCustomFocusDuration || showSettings
+                        ? isDark
+                          ? MODULE_TILES.focus.ink
+                          : '#FFFFFF'
+                        : stageInk,
+                  }}
+                >
+                  {isCustomFocusDuration ? `${settings.focusMinutes} min` : 'Custom'}
+                </Text>
+              </Pressable>
+            </View>
+          ) : null}
+
+          {/* Primary Tactile Controls */}
+          <View className="w-full items-center gap-[10px]">
+            {summaryVisible && completionSummary ? (
+              <View className="w-full items-center gap-3">
+                {notePromptSessionId ? (
+                  <View
+                    className="w-full rounded-[20px] border p-3"
+                    style={{
+                      backgroundColor: tokens.surface,
+                      borderColor: tokens.border,
+                    }}
+                  >
+                    <SessionNotePrompt
+                      sessionId={notePromptSessionId}
+                      onSaved={() => {
+                        setNotePromptSessionId(null);
+                        void loadHistory();
+                      }}
+                      onDismiss={() => setNotePromptSessionId(null)}
+                    />
+                  </View>
                 ) : null}
-                <View className="flex-row flex-wrap gap-3">
-                  <View className="min-w-[8rem] flex-1">
+                <View className="w-full max-w-[340px] flex-row flex-wrap gap-[10px]">
+                  <View className="min-w-[112px] flex-1">
                     <Button
                       label={startLabel}
                       size="lg"
+                      icon="play-arrow"
                       onPress={startBreakFromSummary}
                       color={SOLID}
                       fullWidth
                     />
                   </View>
-                  <View className="min-w-[8rem] flex-1">
+                  <View className="min-w-[112px] flex-1" style={ghostPillWrapStyle}>
                     <Button
                       label="Done"
                       variant="ghost"
@@ -1461,17 +1578,20 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
                     />
                   </View>
                 </View>
-              </>
+              </View>
             ) : null}
 
             {idleUntouched ? (
-              <Button
-                label={startLabel}
-                size="lg"
-                onPress={() => void start()}
-                color={SOLID}
-                fullWidth
-              />
+              <View className="w-full max-w-[260px]">
+                <Button
+                  label={startLabel}
+                  size="lg"
+                  icon="play-arrow"
+                  onPress={() => void start()}
+                  color={SOLID}
+                  fullWidth
+                />
+              </View>
             ) : null}
 
             {/* Exactly one startup action: the press is accepted and its
@@ -1480,28 +1600,38 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
                 phase, and the clock above is the selected duration, not a
                 countdown that already started. */}
             {isStarting ? (
-              <Button
-                label="Starting…"
-                accessibilityLabel={`${startLabel} — starting`}
-                variant="ghost"
-                onColor={COLOR}
-                disabled
-                onPress={() => {}}
-                fullWidth
-              />
+              <View className="w-full max-w-[260px]" style={ghostPillWrapStyle}>
+                <Button
+                  label="Starting…"
+                  accessibilityLabel={`${startLabel} — starting`}
+                  variant="ghost"
+                  onColor={COLOR}
+                  disabled
+                  onPress={() => {}}
+                  fullWidth
+                />
+              </View>
             ) : null}
 
             {isRunning ? (
-              <View className="flex-row flex-wrap gap-3">
-                <View className="min-w-[6rem] flex-1">
-                  <Button label="Pause" variant="secondary" onPress={pause} fullWidth />
+              <View className="w-full max-w-[340px] flex-row flex-wrap gap-[10px]">
+                <View className="min-w-[112px] flex-1">
+                  <Button
+                    label="Pause"
+                    icon="pause"
+                    size="lg"
+                    variant="secondary"
+                    onPress={pause}
+                    fullWidth
+                  />
                 </View>
-                <View className="min-w-[6rem] flex-1">
+                <View className="min-w-[112px] flex-1" style={ghostPillWrapStyle}>
                   {/* Ghost face = transparent, so the label is painted on the
                       hero's fixed Grape fill: it must be derived from THAT
                       fill, not `tokens.background`. */}
                   <Button
                     label="End"
+                    size="lg"
                     variant="ghost"
                     onColor={COLOR}
                     onPress={() => void requestEndSession()}
@@ -1512,13 +1642,21 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
             ) : null}
 
             {isPaused ? (
-              <View className="flex-row flex-wrap gap-3">
-                <View className="min-w-[6rem] flex-1">
-                  <Button label="Resume" onPress={() => void resume()} color={SOLID} fullWidth />
+              <View className="w-full max-w-[340px] flex-row flex-wrap gap-[10px]">
+                <View className="min-w-[112px] flex-1">
+                  <Button
+                    label="Resume"
+                    icon="play-arrow"
+                    size="lg"
+                    onPress={() => void resume()}
+                    color={SOLID}
+                    fullWidth
+                  />
                 </View>
-                <View className="min-w-[6rem] flex-1">
+                <View className="min-w-[112px] flex-1" style={ghostPillWrapStyle}>
                   <Button
                     label="End"
+                    size="lg"
                     variant="ghost"
                     onColor={COLOR}
                     onPress={() => void requestEndSession()}
@@ -1529,287 +1667,457 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
             ) : null}
 
             {showConfiguration ? (
-              <Text className="text-center text-xs">
+              <Text
+                variant="caption"
+                className="mt-0.5 text-center"
+                style={{ color: stageSubtleInk }}
+              >
                 Up next: {getModeLabel(upNextMode)} ({upNextMinutes} min)
               </Text>
             ) : null}
           </View>
-        </Card>
-      </ScreenSection>
+        </View>
+      </Card>
 
       {notePromptSessionId && showConfiguration ? (
-        <ScreenSection>
-          <Card variant="standard" accentColor={COLOR} className="mb-0">
-            <Text className="text-sm font-semibold" style={{ color: tokens.text }}>
-              Session complete
-            </Text>
-            <Text className="mt-1 text-xs" style={{ color: tokens.textMuted }}>
-              Add an optional note to remember what this session was for.
-            </Text>
-            <View className="mt-3">
-              <SessionNotePrompt
-                sessionId={notePromptSessionId}
-                onSaved={() => {
-                  setNotePromptSessionId(null);
-                  void loadHistory();
-                }}
-                onDismiss={() => setNotePromptSessionId(null)}
-              />
-            </View>
-          </Card>
-        </ScreenSection>
+        <Card
+          variant="standard"
+          accentColor={COLOR}
+          headerTitle="Session complete"
+          headerSubtitle="Add an optional note to remember what this session was for."
+          className="mb-0"
+        >
+          <SessionNotePrompt
+            sessionId={notePromptSessionId}
+            onSaved={() => {
+              setNotePromptSessionId(null);
+              void loadHistory();
+            }}
+            onDismiss={() => setNotePromptSessionId(null)}
+          />
+        </Card>
       ) : null}
 
+      {/* Studio Mode, Presets & Custom Durations */}
       {showConfiguration ? (
-        <ScreenSection>
-          <Card variant="standard" accentColor={COLOR} className="mb-0">
-            <Text className="text-sm font-semibold" style={{ color: tokens.text }}>
-              Session length
+        <Card
+          variant="standard"
+          accentColor={COLOR}
+          headerTitle="Session rhythm"
+          headerSubtitle="Switch phase, apply a saved preset, or fine-tune durations."
+          className="mb-0"
+        >
+          <SegmentedControl
+            options={(['focus', 'short_break', 'long_break'] as PomodoroMode[]).map((mode) => ({
+              value: mode,
+              label: getModeLabel(mode),
+            }))}
+            value={currentMode}
+            // CG-12 (`docs/testing/known-gaps.md`): the mode tabs are the
+            // Focus surface's primary control, and a 36pt face is a 36px
+            // DOM box on web (`hitSlop` never reaches the DOM). Ask the
+            // shared control for a real 44pt face — layout, not slop.
+            minSegmentHeight={44}
+            onChange={(mode) => {
+              // The guard is synchronous and reads the live claims, so it
+              // holds for a stale render, a queued press, a keyboard arrow,
+              // and a callback captured before Start. A mode switch resets
+              // timer references, so it may never run against a session
+              // that is already claimed — including one whose notification
+              // is still being scheduled.
+              if (!mayMutateConfiguration(sessionClaims())) return;
+              clearAutoStartTimer();
+              // Idle-only control: configuration never discards a session,
+              // so switching here just selects the next timer to run.
+              setCompletionSummary(null);
+              setCurrentMode(mode);
+              currentModeRef.current = mode;
+              const d = getModeDuration(mode, settings);
+              setTotalSeconds(d);
+              totalSecondsRef.current = d;
+              applyRemaining(d);
+              lastTickTime.current = null;
+              setStartedAt(null);
+              startedAtRef.current = null;
+            }}
+            accentColor={COLOR}
+            accessibilityLabel="Focus timer mode"
+          />
+
+          <View className="mt-3 flex-row flex-wrap items-center gap-2">
+            <PomodoroPresetSelector
+              presets={presets}
+              activePresetId={highlightedPresetId}
+              onSelect={(p) => void handleSelectPreset(p)}
+            />
+            <Button
+              label="Edit durations"
+              variant="ghost"
+              onPress={() => setShowSettings((v) => !v)}
+            />
+            <Button
+              label="Manage presets"
+              accessibilityLabel="Manage presets"
+              variant="ghost"
+              onPress={() => setPresetManagerVisible(true)}
+            />
+          </View>
+
+          {presetApplyError ? (
+            <Text
+              accessibilityRole="alert"
+              variant="bodyMd"
+              className="mt-2"
+              style={{ color: tokens.dangerText }}
+            >
+              {presetApplyError}
             </Text>
-            <View className="mt-3">
-              <SegmentedControl
-                options={(['focus', 'short_break', 'long_break'] as PomodoroMode[]).map((mode) => ({
-                  value: mode,
-                  label: getModeLabel(mode),
-                }))}
-                value={currentMode}
-                // CG-12 (`docs/testing/known-gaps.md`): the mode tabs are the
-                // Focus surface's primary control, and a 36pt face is a 36px
-                // DOM box on web (`hitSlop` never reaches the DOM). Ask the
-                // shared control for a real 44pt face — layout, not slop.
-                minSegmentHeight={44}
-                onChange={(mode) => {
-                  // The guard is synchronous and reads the live claims, so it
-                  // holds for a stale render, a queued press, a keyboard arrow,
-                  // and a callback captured before Start. A mode switch resets
-                  // timer references, so it may never run against a session
-                  // that is already claimed — including one whose notification
-                  // is still being scheduled.
-                  if (!mayMutateConfiguration(sessionClaims())) return;
-                  clearAutoStartTimer();
-                  // Idle-only control: configuration never discards a session,
-                  // so switching here just selects the next timer to run.
-                  setCompletionSummary(null);
-                  setCurrentMode(mode);
-                  currentModeRef.current = mode;
-                  const d = getModeDuration(mode, settings);
-                  setTotalSeconds(d);
-                  totalSecondsRef.current = d;
-                  applyRemaining(d);
-                  lastTickTime.current = null;
-                  setStartedAt(null);
-                  startedAtRef.current = null;
-                }}
-                accentColor={COLOR}
-                accessibilityLabel="Focus timer mode"
-              />
-            </View>
-            <View className="mt-4">
-              <PomodoroPresetSelector
-                presets={presets}
-                activePresetId={highlightedPresetId}
-                onSelect={(p) => void handleSelectPreset(p)}
-              />
-              {presetApplyError ? (
-                <Text
-                  accessibilityRole="alert"
-                  variant="bodyMd"
-                  style={{ color: tokens.dangerText }}
-                  className="mt-2"
-                >
-                  {presetApplyError}
-                </Text>
-              ) : null}
-            </View>
-            <View className="mt-3 flex-row flex-wrap gap-2">
-              <Button
-                label="Edit durations"
-                variant="ghost"
-                onPress={() => setShowSettings((v) => !v)}
-              />
-              <Button
-                label="Manage presets"
-                accessibilityLabel="Manage presets"
-                variant="ghost"
-                onPress={() => setPresetManagerVisible(true)}
-              />
-            </View>
-          </Card>
-        </ScreenSection>
+          ) : null}
+        </Card>
       ) : null}
 
       {showSettings ? (
-        <ScreenSection>
-          <PomodoroSettingsInline
-            settings={settings}
-            onSave={handleSaveSettings}
-            onCancel={() => setShowSettings(false)}
-          />
-        </ScreenSection>
+        <PomodoroSettingsInline
+          settings={settings}
+          onSave={handleSaveSettings}
+          onCancel={() => setShowSettings(false)}
+        />
       ) : null}
 
+      {/* Task / Habit Focus Link */}
       {showConfiguration && currentMode === 'focus' ? (
-        <ScreenSection>
-          <Card variant="standard" accentColor={COLOR} className="mb-0">
-            <Text className="text-sm font-semibold" style={{ color: tokens.text }}>
-              Link a task or habit
-            </Text>
-            <Text className="mt-1 text-xs" style={{ color: tokens.textMuted }}>
-              {pendingAssociation || pendingHabit
-                ? `Next focus will be linked to ${[
-                    pendingAssociation ? `“${pendingAssociation.todoTitle}”` : null,
-                    pendingHabit ? `“${pendingHabit.habitName}”` : null,
-                  ]
-                    .filter(Boolean)
-                    .join(' + ')}.`
-                : 'Optionally attach an open task or habit to your next focus session.'}
-            </Text>
-            {showLinkTodo ? (
-              <View className="mt-3 gap-3">
-                <TodoAssociationPicker
-                  todos={todos}
-                  habits={habits}
-                  selected={pendingAssociation}
-                  selectedHabit={pendingHabit}
-                  onSelect={setPendingAssociation}
-                  onSelectHabit={setPendingHabit}
-                  onRetryLoad={() => void loadTodos()}
-                  loading={todosLoading}
-                />
-                <View className="self-start">
-                  <Button label="Done" variant="ghost" onPress={() => setShowLinkTodo(false)} />
-                </View>
-              </View>
-            ) : (
-              <View className="mt-3 self-start">
-                <Button
-                  label={
-                    pendingAssociation || pendingHabit
-                      ? 'Change linked task or habit'
-                      : 'Choose a task or habit'
-                  }
-                  variant="ghost"
-                  onPress={() => {
-                    setShowLinkTodo(true);
-                    if (todos.length === 0 && habits.length === 0) void loadTodos();
-                  }}
-                />
-              </View>
-            )}
-          </Card>
-        </ScreenSection>
-      ) : null}
-
-      {showConfiguration ? (
-        <ScreenSection>
-          <View className="self-start">
-            <Button
-              label={showHistory ? 'Hide history' : 'History'}
-              variant="ghost"
-              onPress={() => setShowHistory((v) => !v)}
-            />
-          </View>
-        </ScreenSection>
-      ) : null}
-
-      {showConfiguration && showHistory ? (
-        <ScreenSection className="mb-0">
-          <Card variant="standard" accentColor={COLOR} className="mb-0">
-            <Text className="text-sm font-semibold" style={{ color: tokens.text }}>
-              Focus history
-            </Text>
-            <Text className="mt-1 text-xs" style={{ color: tokens.textMuted }}>
-              Recent sessions, garden, and the last 52 weeks of activity.
-            </Text>
-            <View className="mt-3 flex-row flex-wrap gap-3">
-              <View className="min-w-[200px] flex-1">
-                <FeatureStatCard
-                  accentColor={COLOR}
-                  textColor={textColor}
-                  icon="timer"
-                  title="Focus sessions"
-                  value={sessions.length}
-                  subtitle="Last 52 weeks"
-                  note={sessions.length > 0 ? 'Completed focus sessions' : 'No sessions logged yet'}
-                />
-              </View>
-              <View className="min-w-[200px] flex-1">
-                <FeatureStatCard
-                  accentColor={COLOR}
-                  textColor={textColor}
-                  icon="local-fire-department"
-                  title="Current streak"
-                  value={pomodoroStreak}
-                  subtitle="Consecutive focus days"
-                  note={
-                    pomodoroStreak > 0
-                      ? 'Keep the streak alive'
-                      : 'Your next session starts the streak'
-                  }
-                />
+        <Card
+          variant="standard"
+          accentColor={COLOR}
+          headerTitle="Focus target"
+          headerSubtitle={
+            pendingAssociation || pendingHabit
+              ? `Next focus links to ${[
+                  pendingAssociation ? `“${pendingAssociation.todoTitle}”` : null,
+                  pendingHabit ? `“${pendingHabit.habitName}”` : null,
+                ]
+                  .filter(Boolean)
+                  .join(' + ')}.`
+              : 'Optionally link an open task or habit to your next session.'
+          }
+          className="mb-0"
+        >
+          {showLinkTodo ? (
+            <View className="gap-3">
+              <TodoAssociationPicker
+                todos={todos}
+                habits={habits}
+                selected={pendingAssociation}
+                selectedHabit={pendingHabit}
+                onSelect={setPendingAssociation}
+                onSelectHabit={setPendingHabit}
+                onRetryLoad={() => void loadTodos()}
+                loading={todosLoading}
+              />
+              <View className="self-start">
+                <Button label="Done" variant="ghost" onPress={() => setShowLinkTodo(false)} />
               </View>
             </View>
-            {focusStats ? (
-              <View className="mt-3 flex-row flex-wrap gap-3">
-                <View className="min-w-[110px] flex-1">
-                  <FeatureStatCard
-                    accentColor={COLOR}
-                    textColor={textColor}
-                    icon="today"
-                    title="Today"
-                    value={`${focusStats.todayMinutes}m`}
-                    subtitle={`${focusStats.todaySessions} session${focusStats.todaySessions === 1 ? '' : 's'}`}
-                    note={focusStats.todayMinutes > 0 ? 'Focused today' : 'No focus yet today'}
-                  />
-                </View>
-                <View className="min-w-[110px] flex-1">
-                  <FeatureStatCard
-                    accentColor={COLOR}
-                    textColor={textColor}
-                    icon="date-range"
-                    title="This week"
-                    value={`${focusStats.weekMinutes}m`}
-                    subtitle={`${focusStats.weekSessions} session${focusStats.weekSessions === 1 ? '' : 's'}`}
-                    note="Last 7 days"
-                  />
-                </View>
-                <View className="min-w-[110px] flex-1">
-                  <FeatureStatCard
-                    accentColor={COLOR}
-                    textColor={textColor}
-                    icon="insights"
-                    title="30 days"
-                    value={`${focusStats.thirtyDayMinutes}m`}
-                    subtitle={
-                      focusStats.bestDay
-                        ? `Best day ${focusStats.bestDay.minutes}m`
-                        : `${focusStats.thirtyDaySessions} sessions`
-                    }
-                    note={
-                      focusStats.bestDay ? `Best on ${focusStats.bestDay.dateKey}` : 'No data yet'
-                    }
-                  />
-                </View>
-              </View>
-            ) : null}
-            <View className="mt-4">
-              <RecentSessionsList
-                sessions={sessions}
-                onEdit={(session) => {
-                  setMetaEditSession(session);
-                  if (todos.length === 0) void loadTodos();
+          ) : (
+            <View className="self-start">
+              <Button
+                label={
+                  pendingAssociation || pendingHabit
+                    ? 'Change linked task or habit'
+                    : 'Choose a task or habit'
+                }
+                icon="link"
+                variant="secondary"
+                size="sm"
+                onPress={() => {
+                  setShowLinkTodo(true);
+                  if (todos.length === 0 && habits.length === 0) void loadTodos();
                 }}
               />
             </View>
-            <View className="mt-4">
-              <GardenGrid sessions={sessions} />
-            </View>
-            <View className="mt-6 w-full min-w-0 items-center justify-center">
-              <GitHubHeatmap days={pomodoroHeatmapDays} color={COLOR} weeks={52} />
-            </View>
-          </Card>
-        </ScreenSection>
+          )}
+        </Card>
       ) : null}
+    </View>
+  );
+
+  const asideColumn = (
+    <View className="w-full gap-3">
+      {/* Focused today — MetricTrio from real DB data */}
+      <Card variant="standard" accentColor={COLOR} headerTitle="Focused today" className="mb-0">
+        <MetricTrio
+          items={[
+            {
+              id: 'minutes',
+              value: focusStats.todayMinutes,
+              label: 'Minutes',
+              accessibilityLabel: `${focusStats.todayMinutes} minutes focused today`,
+            },
+            {
+              id: 'sessions',
+              value: focusStats.todaySessions,
+              label: 'Sessions',
+              accessibilityLabel: `${focusStats.todaySessions} sessions completed today`,
+            },
+            {
+              id: 'streak',
+              value: pomodoroStreak,
+              label: 'Day streak',
+              accessibilityLabel: `${pomodoroStreak} day focus streak`,
+            },
+          ]}
+        />
+        <Text variant="caption" tone="muted" className="mt-[10px]">
+          {focusStats.weekMinutes > 0
+            ? `${focusStats.weekMinutes} min across ${focusStats.weekSessions} session${focusStats.weekSessions === 1 ? '' : 's'} in the last 7 days.`
+            : 'Your timer stays recoverable across tabs and reloads.'}
+        </Text>
+      </Card>
+
+      {/* This week — 7-day lavender bar chart from real sessions */}
+      <Card variant="standard" accentColor={COLOR} headerTitle="This week" className="mb-0">
+        <FocusWeeklyChart sessions={sessions} todayKey={todayKey} />
+      </Card>
+
+      {/* Session history — recent completed focus sessions */}
+      <Card
+        variant="standard"
+        accentColor={COLOR}
+        headerTitle="Session history"
+        headerRight={
+          showConfiguration ? (
+            <Button
+              label={showHistory ? 'Hide insights' : 'History'}
+              size="sm"
+              variant="ghost"
+              onPress={() => setShowHistory((v) => !v)}
+            />
+          ) : null
+        }
+        className="mb-0"
+      >
+        <RecentSessionsList
+          sessions={sessions}
+          maxRows={showHistory ? 10 : 5}
+          onEdit={(session) => {
+            setMetaEditSession(session);
+            if (todos.length === 0) void loadTodos();
+          }}
+        />
+      </Card>
+
+      {/* Expanded 52-week heatmap & focus garden disclosure */}
+      {showConfiguration && showHistory ? (
+        <Card
+          variant="standard"
+          accentColor={COLOR}
+          headerTitle="Long-term focus"
+          headerSubtitle="30-day totals, focus garden, and 52-week consistency."
+          className="mb-0"
+        >
+          <View className="flex-row flex-wrap gap-[10px]">
+            <View className="min-w-[132px] flex-1">
+              <FeatureStatCard
+                accentColor={COLOR}
+                textColor={textColor}
+                icon="timer"
+                title="52 weeks"
+                value={sessions.length}
+                subtitle="Completed sessions"
+                note={sessions.length > 0 ? 'Focus sessions logged' : 'No sessions logged yet'}
+              />
+            </View>
+            <View className="min-w-[132px] flex-1">
+              <FeatureStatCard
+                accentColor={COLOR}
+                textColor={textColor}
+                icon="insights"
+                title="30 days"
+                value={`${focusStats.thirtyDayMinutes}m`}
+                subtitle={
+                  focusStats.bestDay
+                    ? `Best ${focusStats.bestDay.minutes}m`
+                    : `${focusStats.thirtyDaySessions} sessions`
+                }
+                note={focusStats.bestDay ? `Best on ${focusStats.bestDay.dateKey}` : 'No data yet'}
+              />
+            </View>
+          </View>
+          <View className="mt-3">
+            <GardenGrid sessions={sessions} />
+          </View>
+          <View className="mt-4 w-full min-w-0 items-center justify-center">
+            <GitHubHeatmap days={pomodoroHeatmapDays} color={COLOR} weeks={52} />
+          </View>
+        </Card>
+      ) : null}
+    </View>
+  );
+
+  return (
+    <WorkspacePage
+      title="Focus"
+      subtitle="One thing at a time."
+      moduleTag="Workspace / Focus"
+      moduleAccentColor={MODULE_TILES.focus.tile}
+      headerActions={
+        <View className="flex-row items-center gap-2">
+          <SupportingHeaderActions />
+          {showConfiguration ? (
+            <Button
+              label={showSettings ? 'Close durations' : 'Durations'}
+              icon="tune"
+              size="sm"
+              variant="secondary"
+              onPress={() => setShowSettings((v) => !v)}
+            />
+          ) : null}
+        </View>
+      }
+    >
+      <BackgroundWarning visible={showWarning} onDismiss={() => setShowWarning(false)} />
+
+      {presetApplyError && !showConfiguration ? (
+        <View className="mb-3 w-full gap-2">
+          {/* The preset surfaces are withdrawn while a session owns the clock,
+              so a rejection that lands AFTER Start has none of them left to
+              report on. This makes the failure visible without ever touching
+              the running session (the governing preset is deliberately kept).
+              Mutually exclusive with the inline copy beside the selector, so
+              the failure is never reported twice. */}
+          <Text accessibilityRole="alert" variant="bodyMd" style={{ color: tokens.dangerText }}>
+            {presetApplyError}
+          </Text>
+        </View>
+      ) : null}
+
+      {interruptedNotice ||
+      recoveredNotice ||
+      logSaveFailed ||
+      notificationScheduleFailed ||
+      startFailedNotice ? (
+        <View className="mb-3 w-full gap-2">
+          {interruptedNotice ? (
+            <View
+              className="rounded-[20px] border px-[14px] py-[11px]"
+              style={{ borderColor: tokens.border, backgroundColor: tokens.surface }}
+            >
+              <Text variant="label" style={{ color: tokens.text }}>
+                {interruptedNotice.title}
+              </Text>
+              <Text variant="caption" tone="muted" className="mt-0.5">
+                {interruptedNotice.body}
+              </Text>
+              <View className="mt-1 self-start">
+                <Button
+                  label="Dismiss"
+                  size="sm"
+                  variant="ghost"
+                  onPress={() => setInterruptedNotice(null)}
+                />
+              </View>
+            </View>
+          ) : null}
+          {recoveredNotice ? (
+            <View
+              className="rounded-[20px] border px-[14px] py-[11px]"
+              style={{
+                borderColor: tokens.successBorder,
+                backgroundColor: tokens.successBackground,
+              }}
+            >
+              <Text variant="label" style={{ color: tokens.successText }}>
+                {recoveredNotice.title}
+              </Text>
+              <Text variant="caption" className="mt-0.5" style={{ color: tokens.successText }}>
+                {recoveredNotice.body}
+              </Text>
+              <View className="mt-1 self-start">
+                <Button
+                  label="Dismiss"
+                  size="sm"
+                  variant="ghost"
+                  onPress={() => setRecoveredNotice(null)}
+                />
+              </View>
+            </View>
+          ) : null}
+          {notificationScheduleFailed ? (
+            <View
+              className="rounded-[20px] border px-[14px] py-[11px]"
+              style={{
+                borderColor: tokens.warningBorder,
+                backgroundColor: tokens.warningBackground,
+              }}
+            >
+              <Text variant="label" style={{ color: tokens.warningText }}>
+                End notification was not scheduled
+              </Text>
+              <Text variant="caption" className="mt-0.5" style={{ color: tokens.warningText }}>
+                The countdown is still running. Notification permission or scheduling failed, so you
+                may not be alerted when it ends.
+              </Text>
+              <View className="mt-1 self-start">
+                <Button
+                  label="Dismiss"
+                  size="sm"
+                  variant="ghost"
+                  onPress={() => setNotificationScheduleFailed(false)}
+                />
+              </View>
+            </View>
+          ) : null}
+          {logSaveFailed ? (
+            <View
+              className="rounded-[20px] border px-[14px] py-[11px]"
+              style={{ borderColor: tokens.border, backgroundColor: tokens.surface }}
+            >
+              <Text variant="label" style={{ color: tokens.text }}>
+                A completed focus could not be saved
+              </Text>
+              <Text variant="caption" tone="muted" className="mt-0.5">
+                Storage kept failing after several retries, so that session is missing from your
+                history.
+              </Text>
+              <View className="mt-1 self-start">
+                <Button
+                  label="Dismiss"
+                  size="sm"
+                  variant="ghost"
+                  onPress={() => setLogSaveFailed(false)}
+                />
+              </View>
+            </View>
+          ) : null}
+          {startFailedNotice ? (
+            <View
+              className="rounded-[20px] border px-[14px] py-[11px]"
+              style={{
+                borderColor: tokens.warningBorder,
+                backgroundColor: tokens.warningBackground,
+              }}
+            >
+              <Text variant="label" style={{ color: tokens.warningText }}>
+                The timer did not start
+              </Text>
+              <Text variant="caption" className="mt-0.5" style={{ color: tokens.warningText }}>
+                The countdown could not be scheduled, so nothing was recorded. Try starting the
+                timer again.
+              </Text>
+              <View className="mt-1 self-start">
+                <Button
+                  label="Dismiss"
+                  size="sm"
+                  variant="ghost"
+                  onPress={() => setStartFailedNotice(false)}
+                />
+              </View>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+
+      <TwoColumnGrid primary={primaryColumn} secondary={asideColumn} />
 
       <PomodoroPresetManagerModal
         visible={presetManagerVisible}
@@ -1830,7 +2138,7 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
         }}
       />
       {confirmationDialog}
-    </Screen>
+    </WorkspacePage>
   );
 }
 

@@ -74,7 +74,7 @@ test.describe('W9.5 Workout rendered surfaces', () => {
 
     // History & insights disclosure expanded.
     await section.getByRole('button', { name: 'History and insights' }).click();
-    await expect(page.getByText('Recent sessions')).toBeVisible();
+    await expect(page.getByText('Recent workouts')).toBeVisible();
     await shot(page, '390-workout-history-expanded');
 
     // Dark theme, populated landing.

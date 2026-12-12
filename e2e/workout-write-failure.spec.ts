@@ -953,7 +953,7 @@ test.describe('Workout write-failure honesty', () => {
     const retried = page.getByRole('dialog', { name: 'Session detail' });
     await retried.getByRole('button', { name: 'Delete logged session' }).click();
     await page.getByText('Delete session', { exact: true }).last().click({ force: true });
-    await expect(page.getByText('Recent sessions')).toHaveCount(0);
+    await expect(page.getByText('Recent workouts')).toHaveCount(0);
 
     const afterRetry = await queryRows(page, `SELECT COUNT(*) AS n FROM workout_logs`);
     expect(Number(afterRetry[0]?.n ?? -1)).toBe(0);

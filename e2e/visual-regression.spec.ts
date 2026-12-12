@@ -487,7 +487,7 @@ test.describe('W15 primary destinations', () => {
     await expect(page.getByText('Nutrition', { exact: true }).first()).toBeVisible({
       timeout: 20_000,
     });
-    await expect(page.getByText('Macros')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText('Daily macro breakdown')).toBeVisible({ timeout: 20_000 });
     await capture(page, 'calories-390-light');
   });
 
@@ -499,7 +499,7 @@ test.describe('W15 primary destinations', () => {
     await expect(page.getByText('Nutrition', { exact: true }).first()).toBeVisible({
       timeout: 20_000,
     });
-    await expect(page.getByText('Macros')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText('Daily macro breakdown')).toBeVisible({ timeout: 20_000 });
     await capture(page, 'calories-390-dark');
   });
 });

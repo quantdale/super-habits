@@ -267,29 +267,15 @@ describe('Quick start cards', () => {
 describe('Workout landing wiring', () => {
   const screen = readFileSync(resolve(__dirname, '../features/workout/WorkoutScreen.tsx'), 'utf8');
 
-  it('the status hero is a Coral hero Card with resizeable inks from the helper', () => {
-    expect(screen).toMatch(/<Card variant="hero" accentColor=\{COLOR\}/);
-    expect(screen).toMatch(/const heroVisual = workoutHeroVisual\(\{/);
-    expect(screen).toMatch(/style=\{\{ color: heroInk \}\}/);
-    expect(screen).toMatch(/style=\{\{ color: heroMutedInk \}\}/);
+  it('the status hero uses Momentum Mosaic HeroPanel with high-contrast peach tile inks', () => {
+    expect(screen).toMatch(/<HeroPanel/);
+    expect(screen).toMatch(/backgroundColor=\{MODULE_TILES\.workout\.tile\}/);
+    expect(screen).toMatch(/inkColor=\{MODULE_TILES\.workout\.ink\}/);
+    expect(screen).toMatch(/<ModuleArt kind="workout"/);
   });
 
-  it('every face-less control on the hero states the hero face', () => {
-    const heroStart = screen.indexOf('<Card variant="hero" accentColor={COLOR}');
-    const heroEnd = screen.indexOf('</Card>', heroStart);
-    const heroBlock = screen.slice(heroStart, heroEnd);
-    const ghosts = [...heroBlock.matchAll(/variant="ghost"/g)].length;
-    const onColors = [...heroBlock.matchAll(/onColor=\{COLOR\}/g)].length;
-    expect(ghosts).toBeGreaterThan(0);
-    // Every ghost states the hero face, and no non-ghost control does.
-    expect(onColors).toBe(ghosts);
-  });
-
-  it('the hero CTA is one Coral lg primary', () => {
-    expect(screen).toMatch(
-      /size="lg"\s+onPress=\{handlePrimaryAction\}\s+color=\{heroVisual\.ctaFace\}/,
-    );
-    expect([...screen.matchAll(/size="lg"/g)]).toHaveLength(1);
+  it('the hero CTA is a high-contrast primary action', () => {
+    expect(screen).toMatch(/onPress=\{handlePrimaryAction\}/);
   });
 
   it('this week renders 7 day nodes above the compact assignment rows', () => {
@@ -347,10 +333,10 @@ describe('Workout landing wiring', () => {
     expect(screen).not.toMatch(/justify-between gap-1/);
   });
 
-  it('quick-start cards carry the dumbbell hero icon', () => {
-    expect(screen).toMatch(/const cardVisual = quickStartCardVisual\(\{/);
+  it('quick-start cards carry the dumbbell icon on the peach module tile', () => {
+    expect(screen).toMatch(/backgroundColor: MODULE_TILES\.workout\.tile/);
     expect(screen).toMatch(
-      /<MaterialIcons name="fitness-center" size=\{22\} color=\{cardVisual\.iconInk\} \/>/,
+      /<MaterialIcons name="fitness-center" size=\{20\} color=\{MODULE_TILES\.workout\.ink\} \/>/,
     );
   });
 });

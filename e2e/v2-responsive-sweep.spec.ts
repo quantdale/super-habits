@@ -3,7 +3,6 @@ import { sectionTab, TAB_LABELS } from './helpers/navigation';
 import { seedFixture } from './helpers/seed';
 import { clearDatabase } from './helpers/db';
 import { openSettingsScreen } from './helpers/commandObservation';
-import { layout } from '@/core/theme/designTokens';
 
 /**
  * V2 responsive sweep — one instrument for the promises the P1–P21 restyle
@@ -853,12 +852,9 @@ test.describe('V2 responsive sweep', () => {
           `${width} ${section.key}: the content area is the viewport minus the side rail`,
         ).toBe(width - (shell.rail && shell.rail.top === 0 ? shell.rail.width : 0));
 
-        // Momentum Mosaic workspaces (Today, To Do, Habits) use WorkspacePage
-        // (`WORKSPACE_MAX_WIDTH = 1160`), while legacy Screen-based tabs still cap at 640px.
-        const cap =
-          section.key === 'overview' || section.key === 'todos' || section.key === 'habits'
-            ? 1160
-            : layout.contentMaxWidth;
+        // All six Momentum Mosaic core workspaces use WorkspacePage
+        // (`WORKSPACE_MAX_WIDTH = 1160`).
+        const cap = 1160;
         expect(
           payload.width,
           `${width} ${section.key}: content is no wider than ${cap}px`,
@@ -912,10 +908,7 @@ test.describe('V2 responsive sweep', () => {
           payload.textLeaves,
           `empty ${width} ${section.key}: the section renders text to measure`,
         ).toBeGreaterThan(1);
-        const cap =
-          section.key === 'overview' || section.key === 'todos' || section.key === 'habits'
-            ? 1160
-            : layout.contentMaxWidth;
+        const cap = 1160;
         expect(
           payload.width,
           `empty ${width} ${section.key}: content is no wider than ${cap}px`,

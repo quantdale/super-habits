@@ -184,13 +184,16 @@ export function WorkspacePage({
       style={
         constrainViewport
           ? { flex: 1, minHeight: 0, overflow: 'hidden', backgroundColor: tokens.background }
-          : { backgroundColor: tokens.background }
+          : scroll
+            ? { flex: 1, backgroundColor: tokens.background }
+            : { backgroundColor: tokens.background }
       }
     >
       {scroll ? (
         <ScrollView
           ref={resolvedScrollRef}
           className="flex-1 bg-transparent"
+          style={{ flex: 1, backgroundColor: 'transparent' }}
           contentContainerStyle={[
             {
               flexGrow: 1,

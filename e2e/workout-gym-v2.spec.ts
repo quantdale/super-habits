@@ -232,7 +232,7 @@ test.describe('Workout Gym V2', () => {
     await page.getByRole('button', { name: 'Done', exact: true }).click();
 
     await page.getByRole('button', { name: 'History and insights' }).click();
-    await expect(page.getByText('Recent sessions')).toBeVisible();
+    await expect(page.getByText('Recent workouts')).toBeVisible();
     await page
       .getByLabel(/Open session from/)
       .first()
@@ -410,7 +410,7 @@ test.describe('Workout Gym V2', () => {
     await page.getByRole('button', { name: 'Done', exact: true }).click();
 
     await page.getByRole('button', { name: 'History and insights' }).click();
-    await expect(page.getByText('Recent sessions')).toBeVisible();
+    await expect(page.getByText('Recent workouts')).toBeVisible();
     await page
       .getByLabel(/Open session from/)
       .first()

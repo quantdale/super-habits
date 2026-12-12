@@ -4,8 +4,9 @@ import { Pressable, View } from 'react-native';
 import { Card } from '@/core/ui/Card';
 import { Button } from '@/core/ui/Button';
 import { PillChip } from '@/core/ui/PillChip';
+import { MetricTrio } from '@/core/ui/layout';
 import { useAppTheme } from '@/core/providers/themeContext';
-import { SECTION_COLORS } from '@/constants/sectionColors';
+import { MODULE_TILES } from '@/constants/sectionColors';
 import type { BodyWeightEntry, WorkoutModality, WorkoutWeightUnit } from '@/core/db/types';
 import type { BodyWeightTrend, PersonalRecord, ExerciseHistoryEntry } from './workout.domain';
 import {
@@ -18,7 +19,7 @@ import {
 } from './workout.domain';
 import type { WorkoutPerformanceRow } from './workout.data';
 
-const COLOR = SECTION_COLORS.workout;
+const COLOR = MODULE_TILES.workout.tile;
 
 function formatRecord(record: PersonalRecord): string {
   const metrics: string[] = [];
@@ -442,30 +443,43 @@ export function WorkoutTotalsCard({
   const { tokens } = useAppTheme();
   return (
     <Card accentColor={COLOR}>
-      <Text className="text-sm font-semibold" style={{ color: tokens.text }}>
+      <Text variant="titleMd" style={{ color: tokens.text }}>
         Training totals
       </Text>
-      <View className="mt-3 flex-row flex-wrap gap-3">
-        {[
-          ['Sessions', sessions],
-          ['Completed sets', sets],
-          ['Training days', trainingDays],
-          ['Training time', formatWorkoutTime(durationSeconds)],
-          ['Measurable volume', Math.round(volume)],
-        ].map(([label, value]) => (
-          <View
-            key={String(label)}
-            className="min-w-[105px] flex-1 rounded-xl border px-3 py-2"
-            style={{ borderColor: tokens.border }}
-          >
-            <Text className="text-lg font-semibold" style={{ color: tokens.text }}>
-              {String(value)}
-            </Text>
-            <Text className="text-[11px]" style={{ color: tokens.textMuted }}>
-              {label}
-            </Text>
-          </View>
-        ))}
+      <View className="mt-3 gap-2.5">
+        <MetricTrio
+          items={[
+            { id: 'sessions', value: sessions, label: 'Sessions' },
+            { id: 'sets', value: sets, label: 'Completed sets' },
+            { id: 'days', value: trainingDays, label: 'Training days' },
+          ]}
+        />
+        <View className="flex-row gap-2.5">
+          {[
+            ['Training time', formatWorkoutTime(durationSeconds)],
+            ['Measurable volume', Math.round(volume)],
+          ].map(([label, value]) => (
+            <View
+              key={String(label)}
+              className="min-w-0 flex-1 rounded-[11px] border px-3 py-2.5"
+              style={{
+                borderColor: tokens.border,
+                backgroundColor: tokens.surfaceElevated,
+              }}
+            >
+              <Text
+                className="text-lg font-bold"
+                style={{ color: tokens.text, fontVariant: ['tabular-nums'] }}
+                numberOfLines={1}
+              >
+                {String(value)}
+              </Text>
+              <Text variant="caption" tone="muted" numberOfLines={1}>
+                {label}
+              </Text>
+            </View>
+          ))}
+        </View>
       </View>
     </Card>
   );

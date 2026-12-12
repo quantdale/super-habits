@@ -1,10 +1,11 @@
+import { MaterialIcons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
 import { useState, memo, useMemo } from 'react';
 import { Pressable, View } from 'react-native';
+import { MODULE_TILES } from '@/constants/sectionColors';
 import { useAppTheme } from '@/core/providers/themeContext';
 import { Button } from '@/core/ui/Button';
 import { Card } from '@/core/ui/Card';
-import { ScreenSection } from '@/core/ui/ScreenSection';
 import { Text } from '@/core/ui/Text';
 import { TextField } from '@/core/ui/TextField';
 import { FrequentFoodChips, SavedMealChips } from './SavedMealChips';
@@ -43,7 +44,7 @@ export const DiaryQuickAddSearch = memo(function DiaryQuickAddSearch({
   };
 
   return (
-    <>
+    <View className="mt-1">
       <TextField
         label="Search saved meals"
         value={query}
@@ -91,15 +92,21 @@ export const DiaryQuickAddSearch = memo(function DiaryQuickAddSearch({
           <Button
             label="Browse saved"
             variant="ghost"
+            size="sm"
             disabled={allSavedMeals.length === 0}
             onPress={onBrowseSavedMeals}
           />
         </View>
         <View className="flex-1">
-          <Button label="Manual add" onPress={() => onManualAdd(query)} color={accentColor} />
+          <Button
+            label="Manual add"
+            size="sm"
+            onPress={() => onManualAdd(query)}
+            color={accentColor}
+          />
         </View>
       </View>
-    </>
+    </View>
   );
 });
 
@@ -112,15 +119,16 @@ type Props = {
   onSelectFrequentFood: (food: FrequentFood) => void;
   onQuickAddKcal: (kcal: number) => Promise<void>;
   onBrowseSavedMeals: () => void;
-  /** Form mode: the manual macro form. Diary mode: the search-first add. */
-  children: ReactNode;
+  /** Optional quick shortcut row to open custom food modal. */
+  onCustomFood?: () => void;
+  /** Optional body slot (search-first add in Diary mode). */
+  children?: ReactNode;
 };
 
 /**
- * One logging card (V3 W10, R5): every fast entry path in one place — recent
- * foods, frequent foods, kcal quick add, saved-meal browsing — followed by the
- * mode's primary entry path (the manual macro form in Form mode, search-first
- * add in Diary mode). The card owns exactly one primary action per mode.
+ * Momentum Mosaic Quick log card (right rail on desktop, stacked on mobile):
+ * Fast entry shortcuts — recent meals, frequent foods, quick-add kcal,
+ * custom food shortcut, and saved-meal search/browse.
  */
 export function CalorieQuickLogCard({
   accentColor,
@@ -131,27 +139,65 @@ export function CalorieQuickLogCard({
   onSelectFrequentFood,
   onQuickAddKcal,
   onBrowseSavedMeals,
+  onCustomFood,
   children,
 }: Props) {
+  const { tokens } = useAppTheme();
+
   return (
-    <ScreenSection>
-      <Card className="mb-0">
-        <SavedMealChips meals={recentMeals} onSelect={onSelectSavedMeal} />
-        <FrequentFoodChips foods={frequentFoods} onSelect={onSelectFrequentFood} />
-        <QuickAddKcal onSubmit={onQuickAddKcal} accentColor={accentColor} />
+    <Card className="mb-4">
+      <View className="mb-[10px] flex-row items-center justify-between gap-2">
+        <Text variant="titleMd">Quick log</Text>
         {savedMealCount > 0 ? (
-          <View className="mb-3 self-start">
-            <Button
-              label={`Browse saved meals (${savedMealCount})`}
-              variant="secondary"
-              icon="search"
-              size="sm"
-              onPress={onBrowseSavedMeals}
-            />
-          </View>
+          <Button
+            label={`Saved (${savedMealCount})`}
+            variant="ghost"
+            icon="search"
+            size="sm"
+            accessibilityLabel={`Browse saved meals (${savedMealCount})`}
+            onPress={onBrowseSavedMeals}
+          />
         ) : null}
-        {children}
-      </Card>
-    </ScreenSection>
+      </View>
+
+      {onCustomFood ? (
+        <Pressable
+          onPress={onCustomFood}
+          accessibilityRole="button"
+          accessibilityLabel="Log custom food"
+          className="mb-3 flex-row items-center gap-3 rounded-2xl border p-[10px] active:opacity-85"
+          style={{
+            backgroundColor: tokens.surfaceSunken,
+            borderColor: tokens.border,
+          }}
+        >
+          <View
+            className="h-9 w-9 items-center justify-center rounded-xl"
+            style={{ backgroundColor: MODULE_TILES.today.tile }}
+          >
+            <MaterialIcons name="restaurant" size={18} color={MODULE_TILES.today.ink} />
+          </View>
+          <View className="min-w-0 flex-1">
+            <Text variant="bodyMd" className="font-semibold">
+              Custom food
+            </Text>
+            <Text variant="caption" tone="muted">
+              Enter your own macros &amp; portion
+            </Text>
+          </View>
+          <View
+            className="h-8 w-8 items-center justify-center rounded-xl border"
+            style={{ backgroundColor: tokens.surface, borderColor: tokens.border }}
+          >
+            <MaterialIcons name="add" size={18} color={tokens.text} />
+          </View>
+        </Pressable>
+      ) : null}
+
+      <SavedMealChips meals={recentMeals} onSelect={onSelectSavedMeal} />
+      <FrequentFoodChips foods={frequentFoods} onSelect={onSelectFrequentFood} />
+      <QuickAddKcal onSubmit={onQuickAddKcal} accentColor={accentColor} />
+      {children}
+    </Card>
   );
 }

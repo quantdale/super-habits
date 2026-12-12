@@ -1,7 +1,9 @@
-import { Text } from '@/core/ui/Text';
+import { MaterialIcons } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/core/ui/Text';
 import { useAppTheme } from '@/core/providers/themeContext';
+import { MODULE_TILES } from '@/constants/sectionColors';
 import type { PomodoroSession } from './types';
 import { formatSessionDuration, formatSessionTime } from './pomodoro.domain';
 
@@ -9,77 +11,119 @@ type Props = {
   sessions: PomodoroSession[];
   /** When provided, rows become pressable for post-hoc note/link correction. */
   onEdit?: (session: PomodoroSession) => void;
+  /** Maximum rows to display (defaults to 10). */
+  maxRows?: number;
 };
 
-const MAX_ROWS = 10;
+const DEFAULT_MAX_ROWS = 10;
 
 /**
- * Recent completed-session history with durable per-row metadata (linked
- * todo snapshot, completion note) surfaced next to each row.
+ * Recent completed-session history with Momentum Mosaic lavender icon tiles,
+ * linked task/habit metadata, completion note preview, and tabular-nums duration.
  */
-export function RecentSessionsList({ sessions, onEdit }: Props) {
+export function RecentSessionsList({ sessions, onEdit, maxRows = DEFAULT_MAX_ROWS }: Props) {
   const { tokens } = useAppTheme();
-  const rows = sessions.filter((s) => s.session_type === 'focus').slice(0, MAX_ROWS);
+  const rows = sessions.filter((s) => s.session_type === 'focus').slice(0, maxRows);
 
   if (rows.length === 0) {
     return (
-      <Text className="text-sm" style={{ color: tokens.textMuted }}>
-        No completed focus sessions yet. Finish a timer to start your history.
-      </Text>
+      <View
+        className="flex-row items-center gap-3 rounded-2xl border p-3"
+        style={{
+          backgroundColor: tokens.surfaceElevated,
+          borderColor: tokens.border,
+        }}
+      >
+        <View
+          className="h-9 w-9 shrink-0 items-center justify-center rounded-2xl"
+          style={{ backgroundColor: MODULE_TILES.focus.tile }}
+        >
+          <MaterialIcons name="timer" size={18} color={MODULE_TILES.focus.ink} />
+        </View>
+        <View className="min-w-0 flex-1 gap-0.5">
+          <Text variant="label" style={{ color: tokens.text }}>
+            No completed sessions yet
+          </Text>
+          <Text variant="caption" tone="muted" className="mt-px">
+            Finish a focus timer to build your session log.
+          </Text>
+        </View>
+      </View>
     );
   }
 
   return (
-    <View className="gap-2">
-      {rows.map((session) => {
+    <View className="w-full">
+      {rows.map((session, index) => {
         const linkedTodoTitle = session.linked_todo_title ?? null;
+        const linkedHabitName = session.linked_habit_name ?? null;
+        const title = linkedTodoTitle ?? linkedHabitName ?? 'Focus session';
+        const secondaryLink = linkedTodoTitle && linkedHabitName ? ` · ${linkedHabitName}` : '';
         const note = session.note ?? null;
-        const rowContent = (
-          <>
-            <View className="flex-row items-center justify-between">
+        const isLast = index === rows.length - 1;
+
+        const inner = (
+          <View className="flex-row items-center gap-3">
+            <View
+              className="h-9 w-9 shrink-0 items-center justify-center rounded-2xl"
+              style={{ backgroundColor: MODULE_TILES.focus.tile }}
+            >
+              <MaterialIcons name="timer" size={18} color={MODULE_TILES.focus.ink} />
+            </View>
+            <View className="min-w-0 flex-1 gap-px">
               <Text
-                className="flex-1 text-sm font-medium"
+                variant="label"
+                className="font-semibold"
                 style={{ color: tokens.text }}
                 numberOfLines={1}
               >
-                {linkedTodoTitle ?? 'Focus session'}
+                {title}
               </Text>
-              <Text className="ml-2 text-sm" style={{ color: tokens.textMuted }}>
+              <Text variant="caption" tone="muted" className="mt-px" numberOfLines={1}>
+                {formatSessionTime(session.started_at)}
+                {secondaryLink}
+              </Text>
+              {note ? (
+                <Text variant="caption" tone="muted" className="mt-[3px] italic" numberOfLines={2}>
+                  “{note}”
+                </Text>
+              ) : null}
+            </View>
+            <View className="shrink-0 items-end pl-2">
+              <Text
+                variant="label"
+                className="font-semibold tabular-nums"
+                style={{ color: tokens.text }}
+                numberOfLines={1}
+              >
                 {formatSessionDuration(session.duration_seconds)}
               </Text>
             </View>
-            <Text className="mt-0.5 text-xs" style={{ color: tokens.textMuted }}>
-              {formatSessionTime(session.started_at)}
-            </Text>
-            {note ? (
-              <Text
-                className="mt-1 text-xs italic"
-                style={{ color: tokens.textMuted }}
-                numberOfLines={2}
-              >
-                “{note}”
-              </Text>
-            ) : null}
-          </>
+          </View>
         );
-        const rowStyle = {
-          borderColor: tokens.border,
-          backgroundColor: tokens.surfaceElevated,
-        };
+
+        const dividerStyle = !isLast
+          ? { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: tokens.border }
+          : undefined;
+
         return onEdit ? (
           <Pressable
             key={session.id}
             accessibilityRole="button"
             accessibilityLabel={`Edit focus session from ${formatSessionTime(session.started_at)}`}
             onPress={() => onEdit(session)}
-            className="rounded-2xl border px-3 py-2"
-            style={rowStyle}
+            className="min-h-[52px] justify-center py-[11px] active:opacity-75"
+            style={dividerStyle}
           >
-            {rowContent}
+            {inner}
           </Pressable>
         ) : (
-          <View key={session.id} className="rounded-2xl border px-3 py-2" style={rowStyle}>
-            {rowContent}
+          <View
+            key={session.id}
+            className="min-h-[52px] justify-center py-[11px]"
+            style={dividerStyle}
+          >
+            {inner}
           </View>
         );
       })}

@@ -270,7 +270,7 @@ test.describe('M2 — Workout starter templates, kg/lb unit switch & post-hoc se
 
     // 4. Open History -> Session detail -> Edit Back Squat set 1 post-hoc.
     await page.getByRole('button', { name: 'History and insights' }).click();
-    await expect(page.getByText('Recent sessions')).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText('Recent workouts')).toBeVisible({ timeout: 10_000 });
     await page
       .getByLabel(/Open session from/)
       .first()

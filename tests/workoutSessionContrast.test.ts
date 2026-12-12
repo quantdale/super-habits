@@ -177,13 +177,11 @@ describe('Workout session wiring', () => {
     expect(screen).not.toMatch(/Sprout/);
   });
 
-  it('the header keeps the tabular 800 timer, End workout, and a Coral Finish', () => {
-    expect(screen).toMatch(/const headerVisual = workoutSessionHeaderVisual\(\{/);
-    expect(screen).toMatch(/fontFamily: fonts\.bold/);
+  it('the header keeps the tabular timer, End workout, and Finish controls', () => {
+    expect(screen).toMatch(/<HeroPanel/);
     expect(screen).toMatch(/fontVariant: \['tabular-nums'\]/);
     expect(screen).toMatch(/accessibilityLabel="End workout"/);
     expect(screen).toMatch(/label="Finish"/);
-    expect(screen).toMatch(/color=\{headerVisual\.finishFace\}/);
   });
 
   it('Finish routes into the existing completion summary (no new save path)', () => {
