@@ -6,6 +6,7 @@ import { Modal } from '@/core/ui/Modal';
 import { Button } from '@/core/ui/Button';
 import { PillChip } from '@/core/ui/PillChip';
 import { useAppTheme } from '@/core/providers/themeContext';
+import { MODULE_TILES } from '@/constants/sectionColors';
 import { radius, size, spacing } from '@/core/theme/designTokens';
 import type { TodoDueWindow, TodoSortMode, TodoListFilters } from './todos.domain';
 import type { TodoPriority } from './types';
@@ -43,12 +44,9 @@ type Props = {
 };
 
 /**
- * Flat search + filter/sort access for the To Do list (campaign SUR-03): one
- * unframed search well and an adjacent filter/sort button — no card-in-card
- * chrome. Frequent retrieval stays one tap away (type to search); infrequent
- * sort/due/priority controls live in a compact bottom sheet instead of
- * permanent chip rows. Purely presentational: all query logic lives in
- * todos.domain.ts (applyTodoListQuery).
+ * Momentum Mosaic search + filter/sort bar inside the "Your tasks" card:
+ * quiet `Find a task` label above a clean `Search tasks` input well and an
+ * adjacent filter/sort tune button opening the bottom-sheet filter controls.
  */
 export function TodoListToolbar({
   search,
@@ -58,7 +56,7 @@ export function TodoListToolbar({
   sort,
   onSortChange,
 }: Props) {
-  const { tokens } = useAppTheme();
+  const { tokens, resolvedTheme } = useAppTheme();
   const [sheetOpen, setSheetOpen] = useState(false);
   const activeFilterCount =
     ((filters.priority ?? 'all') !== 'all' ? 1 : 0) +
@@ -67,79 +65,89 @@ export function TodoListToolbar({
     (filters.goalId !== undefined ? 1 : 0) +
     (sort !== 'manual' ? 1 : 0);
 
+  const activeAccent =
+    resolvedTheme === 'dark' ? MODULE_TILES.todos.tile : MODULE_TILES.todos.onTileFill;
+
   return (
-    <View className="mb-2 flex-row items-center" style={{ gap: spacing.sm }}>
-      <View
-        className="min-w-0 flex-1 flex-row items-center"
-        style={{
-          minHeight: size.touchTargetMin,
-          borderRadius: radius.md,
-          borderWidth: 1,
-          borderColor: tokens.border,
-          backgroundColor: tokens.surfaceSunken,
-          paddingHorizontal: spacing.md,
-          gap: spacing.sm,
-        }}
-      >
-        <MaterialIcons name="search" size={18} color={tokens.iconMuted} />
-        <TextInput
-          accessibilityLabel="Search tasks"
-          className="min-w-0 flex-1 text-base"
+    <View className="mb-3" style={{ gap: 6 }}>
+      <Text variant="caption" style={{ color: tokens.text, fontWeight: '600' }}>
+        Find a task
+      </Text>
+      <View className="flex-row items-center" style={{ gap: spacing.sm }}>
+        <View
+          className="min-w-0 flex-1 flex-row items-center"
           style={{
-            color: tokens.text,
-            paddingVertical: spacing.sm,
-            minHeight: Platform.OS === 'web' ? size.webTouchTargetMin : undefined,
+            minHeight: size.touchTargetMin,
+            borderRadius: 11,
+            borderWidth: 1,
+            borderColor: tokens.border,
+            backgroundColor: tokens.surfaceSunken,
+            paddingHorizontal: spacing.md,
+            gap: spacing.sm,
           }}
-          value={search}
-          onChangeText={onSearchChange}
-          placeholder="Search tasks"
-          placeholderTextColor={tokens.textMuted}
-          returnKeyType="search"
-        />
-        {search.length > 0 ? (
-          <Pressable
-            onPress={() => onSearchChange('')}
-            accessibilityRole="button"
-            accessibilityLabel="Clear search"
-            hitSlop={8}
-            style={
-              Platform.OS === 'web'
-                ? {
-                    minHeight: size.webTouchTargetMin,
-                    minWidth: size.webTouchTargetMin,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }
-                : undefined
-            }
-          >
-            <MaterialIcons name="close" size={18} color={tokens.iconMuted} />
-          </Pressable>
-        ) : null}
+        >
+          <MaterialIcons name="search" size={18} color={tokens.iconMuted} />
+          <TextInput
+            accessibilityLabel="Search tasks"
+            className="min-w-0 flex-1 text-base"
+            style={{
+              color: tokens.text,
+              paddingVertical: spacing.sm,
+              minHeight: Platform.OS === 'web' ? size.webTouchTargetMin : undefined,
+            }}
+            value={search}
+            onChangeText={onSearchChange}
+            placeholder="Search tasks"
+            placeholderTextColor={tokens.textMuted}
+            returnKeyType="search"
+          />
+          {search.length > 0 ? (
+            <Pressable
+              onPress={() => onSearchChange('')}
+              accessibilityRole="button"
+              accessibilityLabel="Clear search"
+              hitSlop={8}
+              style={
+                Platform.OS === 'web'
+                  ? {
+                      minHeight: size.webTouchTargetMin,
+                      minWidth: size.webTouchTargetMin,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }
+                  : undefined
+              }
+            >
+              <MaterialIcons name="close" size={18} color={tokens.iconMuted} />
+            </Pressable>
+          ) : null}
+        </View>
+        <Pressable
+          onPress={() => setSheetOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel={
+            activeFilterCount > 0
+              ? `Filter and sort, ${activeFilterCount} active`
+              : 'Filter and sort'
+          }
+          accessibilityState={{ selected: activeFilterCount > 0 }}
+          className="items-center justify-center"
+          style={{
+            width: size.touchTargetMin,
+            height: size.touchTargetMin,
+            borderRadius: radius.md,
+            borderWidth: 1,
+            borderColor: activeFilterCount > 0 ? activeAccent : tokens.border,
+            backgroundColor: activeFilterCount > 0 ? tokens.surfaceElevated : tokens.surface,
+          }}
+        >
+          <MaterialIcons
+            name="tune"
+            size={20}
+            color={activeFilterCount > 0 ? activeAccent : tokens.iconMuted}
+          />
+        </Pressable>
       </View>
-      <Pressable
-        onPress={() => setSheetOpen(true)}
-        accessibilityRole="button"
-        accessibilityLabel={
-          activeFilterCount > 0 ? `Filter and sort, ${activeFilterCount} active` : 'Filter and sort'
-        }
-        accessibilityState={{ selected: activeFilterCount > 0 }}
-        className="items-center justify-center"
-        style={{
-          width: size.touchTargetMin,
-          height: size.touchTargetMin,
-          borderRadius: radius.md,
-          borderWidth: 1,
-          borderColor: activeFilterCount > 0 ? tokens.accent : tokens.border,
-          backgroundColor: tokens.surface,
-        }}
-      >
-        <MaterialIcons
-          name="tune"
-          size={20}
-          color={activeFilterCount > 0 ? tokens.accent : tokens.iconMuted}
-        />
-      </Pressable>
 
       <Modal
         visible={sheetOpen}

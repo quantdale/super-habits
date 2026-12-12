@@ -736,7 +736,10 @@ defineJourney({
         await expect(page.getByText(PROMPT_SUBTITLE)).toBeHidden({ timeout: 20_000 });
 
         // Settings now shows the complete-V2 coverage state.
-        await page.getByRole('button', { name: 'Open settings' }).click();
+        await page
+          .getByRole('button', { name: /^(Open )?settings$/i })
+          .first()
+          .click();
         await expect(page.getByText('Complete (V2)').first()).toBeVisible({ timeout: 10_000 });
         await expect(
           page.getByText(/A verified complete V2 backup exists\./).first(),

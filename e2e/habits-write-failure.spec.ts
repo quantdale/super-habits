@@ -45,7 +45,7 @@ async function seedHabit(page: Page): Promise<void> {
   );
   await returnToApp(page);
   await goToTab(page, 'habits');
-  await expect(page.getByText('Daily check-in', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/Today's consistency/i)).toBeVisible({ timeout: 15_000 });
 }
 
 async function openDetail(page: Page): Promise<void> {

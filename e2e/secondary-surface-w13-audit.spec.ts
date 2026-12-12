@@ -28,7 +28,10 @@ async function shot(page: Page, name: string): Promise<void> {
 
 async function openSettings(page: Page): Promise<void> {
   await goToTab(page, 'overview');
-  await page.getByRole('button', { name: 'Open settings' }).click();
+  await page
+    .getByRole('button', { name: /^(Open )?settings$/i })
+    .first()
+    .click();
   await expect(page.getByText('Appearance', { exact: true }).first()).toBeVisible({
     timeout: 20_000,
   });

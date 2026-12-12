@@ -259,7 +259,8 @@ test.describe('W9.5 Workout convergence', () => {
     await expect(nameField).toHaveValue(/7/);
     // The page still scrolls while the keyboard field holds focus.
     const moved = await page.evaluate(() => {
-      const scroller = Array.from(document.querySelectorAll('*')).find((el) => {
+      const panel = document.querySelector('#sh-section-panel-workout') ?? document;
+      const scroller = Array.from(panel.querySelectorAll('*')).find((el) => {
         const style = getComputedStyle(el);
         return (
           (style.overflowY === 'auto' || style.overflowY === 'scroll') &&
@@ -269,10 +270,10 @@ test.describe('W9.5 Workout convergence', () => {
       });
       if (!scroller) return false;
       const before = scroller.scrollTop;
-      scroller.scrollTop = scroller.scrollHeight;
+      scroller.scrollTop = before === 0 ? scroller.scrollHeight : 0;
       const after = scroller.scrollTop;
       scroller.scrollTop = before;
-      return after > before;
+      return after !== before;
     });
     expect(moved).toBe(true);
     // Tab moves focus to another editable element of the same form: the

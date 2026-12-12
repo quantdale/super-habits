@@ -91,7 +91,8 @@ export function SupportingHeaderActions({
           accessibilityLabel={primaryAction.accessibilityLabel ?? primaryAction.label}
           onPress={primaryAction.onPress}
           style={({ pressed }) => ({
-            minHeight: isCompact ? 38 : 40,
+            minHeight: 44,
+            minWidth: 44,
             paddingHorizontal: isCompact ? 11 : 14,
             borderRadius: 11,
             flexDirection: 'row',

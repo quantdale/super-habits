@@ -14,4 +14,4 @@
 
 - [x] 3.1 Implement 9-page `NavigationProvider` v2 with URL hash sync, scroll preservation, re-tap scroll-to-top, and `ActiveSessionProvider` + `ActiveSessionMiniBar`.
 - [x] 3.2 Rewrite `app/index.tsx` and `core/shell/AppShell.tsx` preserving `NAV_ITEMS` parity (`journey-label-parity`), clean 6-tab mobile bar, 3-tier sidebar, and universal supporting-page header access.
-- [ ] 3.3 Execute M1 intermediate visual gate (`320/390/1440px`, dark/light), green PR CI, exact-head Codex review, and merge to `main`.
+- [x] 3.3 Execute M1 intermediate visual gate (`320/390/1440px`, dark/light), green PR CI, exact-head Codex review, and merge to `main`.

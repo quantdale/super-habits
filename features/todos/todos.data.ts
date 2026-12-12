@@ -1531,10 +1531,6 @@ async function setTodoCompletion(
 
   if (spawnedCopy) await syncReminderSafely(spawnedCopy);
 
-  if (outcome.changed) {
-    emitSectionRefresh(['todos']);
-  }
-
   // Reopen reconciliation: retract attributable linked effects when a completed
   // todo is unchecked so subsequent re-completion can re-apply cleanly once.
   if (previous === 1 && next === 0) {
@@ -1547,6 +1543,10 @@ async function setTodoCompletion(
     } catch (error) {
       console.warn('[linked-actions] todo reopen reversal failed', error);
     }
+  }
+
+  if (outcome.changed) {
+    emitSectionRefresh(['todos']);
   }
 
   if (previous !== 0 || next !== 1 || current.recurrence === 'daily' || !linkedEventId) {

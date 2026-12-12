@@ -75,7 +75,7 @@ async function ensureCompletedShown(page: Page): Promise<void> {
 
 async function createTargetHabit(page: Page): Promise<void> {
   await switchSection(page, 'habits');
-  await expect(page.getByText('Daily check-in')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/Today's consistency/i)).toBeVisible({ timeout: 15_000 });
   await page.getByLabel('Add habit').click({ force: true });
   await page.getByLabel('Habit name').fill(TARGET);
   await page.getByText('Create habit', { exact: true }).locator('..').click({ force: true });
@@ -152,8 +152,13 @@ defineJourney({
         await switchSection(page, 'todos');
         await ensureCompletedShown(page);
         await toggleTodo(page, SOURCE);
+        await expect(page.getByText('1 left', { exact: true })).toBeVisible({ timeout: 10_000 });
         await page.getByRole('button', { name: 'All', exact: true }).click();
         await toggleTodo(page, SOURCE);
+        await expect(page.getByText('0 left', { exact: true })).toBeVisible({ timeout: 10_000 });
+        await expect(page.getByText(`Added progress to ${TARGET}.`, { exact: true })).toBeVisible({
+          timeout: 15_000,
+        });
 
         // M3 undo reconciliation: reopening the todo reverses the prior
         // habit.increment execution (status='reversed'), and re-completing

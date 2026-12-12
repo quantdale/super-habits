@@ -75,7 +75,7 @@ test.describe('P20 reward surfaces', () => {
     page,
   }) => {
     await goToTab(page, 'habits');
-    await expect(page.getByText('Daily check-in')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/Today's consistency/i)).toBeVisible({ timeout: 15_000 });
     const nameField = page.getByLabel('Habit name');
     for (let attempt = 0; attempt < 3; attempt++) {
       await page.getByLabel('Add habit').click({ force: true });

@@ -45,7 +45,7 @@ export async function openW7Habits(page: Page): Promise<void> {
   // Opacity-zero mounted sections are still "visible" to Playwright. Wait
   // for the actual section crossfade to finish, not merely for mounted copy.
   await expect(
-    page.locator(ACTIVE_SECTION_SELECTOR).getByText('Daily check-in', { exact: true }),
+    page.locator(ACTIVE_SECTION_SELECTOR).getByText(/Today's consistency/i),
   ).toBeVisible();
 }
 

@@ -100,7 +100,7 @@ test.describe('Section crash isolation', () => {
 
     // (b) Other sections still render: switch to To Do and prove real content.
     await goToTab(page, 'todos');
-    await expect(page.getByText('Todos', { exact: true }).last()).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('To Do', { exact: true }).last()).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText('Something went wrong', { exact: true })).toHaveCount(0);
 
     // Every section the boundary protects is still reachable and healthy.
@@ -187,7 +187,10 @@ test.describe('Overlay crash containment', () => {
     });
     await page.goto('/', { waitUntil: 'domcontentloaded' });
 
-    await page.getByRole('button', { name: 'Open settings' }).click();
+    await page
+      .getByRole('button', { name: /^(Open )?settings$/i })
+      .first()
+      .click();
     const settingsCard = page.getByText('Settings could not be shown', { exact: true });
     await expect(settingsCard).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText('Something went wrong', { exact: true })).toHaveCount(0);
@@ -207,7 +210,10 @@ test.describe('Overlay crash containment', () => {
         window as unknown as { __shRestoreDateToLocaleTimeString?: () => void }
       ).__shRestoreDateToLocaleTimeString?.();
     });
-    await page.getByRole('button', { name: 'Open settings' }).click();
+    await page
+      .getByRole('button', { name: /^(Open )?settings$/i })
+      .first()
+      .click();
     await expect(page.getByText('Theme and display', { exact: true })).toBeVisible({
       timeout: 15_000,
     });

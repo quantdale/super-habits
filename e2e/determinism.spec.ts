@@ -83,7 +83,10 @@ test.describe('WM2.3 data-entry determinism', () => {
 
     // Navigating to the dedicated Settings page leaves zero modal dialogs open.
     await goToTab(page, 'overview');
-    await page.getByRole('button', { name: 'Open settings', exact: true }).click();
+    await page
+      .getByRole('button', { name: /^(Open )?settings$/i })
+      .first()
+      .click();
     await expect(page.getByText('Theme and display', { exact: true })).toBeVisible({
       timeout: 15_000,
     });

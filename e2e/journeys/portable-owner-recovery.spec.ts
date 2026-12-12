@@ -289,7 +289,11 @@ async function seedPortableTodo(page: Page, title: string): Promise<void> {
   await page.getByRole('tab', { name: TAB_LABELS.todos, exact: true }).click();
   await page.getByRole('button', { name: 'Add task with details', exact: true }).click();
   await page.getByPlaceholder(/Add a task/i).fill(title);
-  await page.getByText('Add task', { exact: true }).locator('..').click({ force: true });
+  await page
+    .getByRole('dialog')
+    .getByText('Add task', { exact: true })
+    .locator('..')
+    .click({ force: true });
   await expect(page.getByPlaceholder(/Add a task/i)).toBeHidden({ timeout: 15_000 });
 }
 

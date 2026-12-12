@@ -11,7 +11,7 @@ import { SECTION_HUES, SECTION_ON_BRIGHT_INK } from '@/constants/sectionColors';
 import type { HabitCheckInRowModel } from './habitCheckIn.domain';
 import type { Habit } from './types';
 import { useHabitCheckboxKeyboard } from './useHabitCheckboxKeyboard';
-import { ProgressRing } from './ProgressRing';
+import { ProgressRing } from '@/core/ui/ProgressRing';
 
 type Props = {
   habit: Habit;
@@ -221,10 +221,10 @@ function HabitProgressNode({
           <View style={{ position: 'absolute' }}>
             <ProgressRing
               size={44}
-              strokeWidth={4}
+              stroke={4}
               progress={target > 0 ? Math.min(1, count / target) : 0}
-              backgroundColor={tokens.surfaceSunken}
-              progressColor={complete ? HUE.bright : HUE.solid}
+              trackColor={tokens.surfaceSunken}
+              accentColor={complete ? HUE.bright : HUE.solid}
             />
           </View>
           <Text

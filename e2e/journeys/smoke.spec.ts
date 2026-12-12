@@ -47,7 +47,11 @@ defineJourney({
         await switchSection(page, 'todos');
         await page.getByRole('button', { name: 'Add task with details', exact: true }).click();
         await page.getByPlaceholder(/Add a task/i).fill('Smoke journey todo');
-        await page.getByText('Add task', { exact: true }).locator('..').click({ force: true });
+        await page
+          .getByRole('dialog')
+          .getByText('Add task', { exact: true })
+          .locator('..')
+          .click({ force: true });
         await expect(page.getByText('Smoke journey todo').first()).toBeVisible();
         await expectRows(
           page,

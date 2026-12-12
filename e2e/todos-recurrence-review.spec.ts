@@ -16,11 +16,11 @@ test.describe('Recurring task lifecycle review', () => {
     await page.getByText('Repeat daily', { exact: true }).click();
     await submitTodoModal(page);
     await page.getByRole('checkbox', { name: 'Mark complete: Daily reload check' }).click();
-    await expect(page.getByText('1 completed', { exact: true })).toBeVisible();
-    await expect(page.getByText('1 open', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^1 of \d+ tasks complete$/)).toBeVisible();
+    await expect(page.getByText('1 left', { exact: true })).toBeVisible();
     await page.reload();
     await goToTab(page, 'todos');
-    await expect(page.getByText('1 open', { exact: true })).toBeVisible();
+    await expect(page.getByText('1 left', { exact: true })).toBeVisible();
     expect(
       await queryRows(
         page,
@@ -42,14 +42,14 @@ test.describe('Recurring task lifecycle review', () => {
     await page.getByLabel('More actions for Skip this daily copy').click();
     await page.getByRole('button', { name: 'Delete', exact: true }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
-    await expect(page.getByText('1 open', { exact: true })).toBeVisible();
+    await expect(page.getByText('1 left', { exact: true })).toBeVisible();
     await page.reload();
     await goToTab(page, 'todos');
     // Wait for the post-rollover list read, not the initial empty render.
     await expect(
       page.getByRole('button', { name: 'Edit task: Reload sentinel', exact: true }),
     ).toBeVisible();
-    await expect(page.getByText('1 open', { exact: true })).toBeVisible();
+    await expect(page.getByText('1 left', { exact: true })).toBeVisible();
     expect(await queryRows(page, 'SELECT title FROM todos WHERE deleted_at IS NULL')).toEqual([
       { title: 'Reload sentinel' },
     ]);

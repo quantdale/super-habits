@@ -631,7 +631,7 @@ export default function Index() {
           >
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Quick capture"
+              accessibilityLabel="Quick add"
               onPress={openQuickCapture}
               style={{
                 minHeight: 44,

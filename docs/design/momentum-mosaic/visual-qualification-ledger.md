@@ -11,7 +11,7 @@ Tracks real browser-rendered intermediate visual checkpoints across M1–M5 (Ame
 
 ## M1 Checkpoint — Design System, Artwork Core & 9-Page Shell
 
-- Status: **PASS (Local Browser Gate — Chromium 1440px, 390px, 320px × Dark & Light)**; Linux CI visual baselines refresh pending M1 PR CI run.
+- Status: **PASS & MERGED TO `main` (`68d83261`, PR `#335`, exact-head Codex clean on `7bb6cb86f0`, 26/26 Linux visual baselines PASS at `maxDiffPixels: 0`)**.
 - Evidence (`2026-12-12`, `feat/mm-m1-design-system-and-shell`):
   - Captured 39 Chromium screenshots across `1440×900`, `390×844`, and `320×640` in Dark (fresh-install default `data-theme="dark"`) and Light (`data-theme="light"`) modes across all 9 destinations (`#overview`, `#todos`, `#habits`, `#pomodoro`, `#workout`, `#calories`, `#momentum`, `#assistant`, `#settings`).
   - Zero console errors and zero page errors across all viewports and themes.
@@ -22,8 +22,15 @@ Tracks real browser-rendered intermediate visual checkpoints across M1–M5 (Ame
 
 ## M2 Checkpoint — Today (Approved Lock), To Do (10/10 Lock) & Habits
 
-- Status: Pending M2 implementation.
-- Target viewports: `320px`, `390px`, `1440px` × Dark & Light (populated & empty).
+- Status: **PASS (Local Browser Gate — Chromium 1440px, 390px, 320px × Dark & Light)**; Linux CI visual baseline refresh pending M2 PR CI run.
+- Evidence (`2026-12-12`, `feat/mm-m2-today-todo-habits` rebased onto `68d83261`):
+  - Captured 27 Chromium screenshots across `1440×900`, `390×844`, and `320×640` in Dark & Light modes across Today (`overview`), To Do (`todos`), and Habits (`habits`), populated & empty states, with 0 console errors and 0 page errors.
+  - Visual review against pinned HTML reference caught and fixed 4 real defects before opening PR:
+    1. `WorkspacePage.tsx`: stack header vertically on narrow phones (`<520px`) so titles never squeeze into a narrow column next to action buttons.
+    2. `PageHeader.tsx`: apply the same `<520px` vertical header stacking so To Do's `WORKSPACE / TO DO` title & subtitle remain full-width on `390px` and `320px`.
+    3. `OverviewScreen.tsx`: removed `alwaysShowSupporting` so desktop Today (`>=1024px`) does not duplicate sidebar Personal nav icons, and aligned primary `+ Add` label to `Quick capture`.
+    4. `HabitsScreen.tsx`: added `<SupportingHeaderActions />` so mobile/tablet Habits exposes universal Momentum, Assistant, and Settings access (Amendment #5).
+  - Emulation disclosure: Verified on Playwright Chromium desktop/mobile viewports; physical iPhone Safari / Android device testing not yet executed in M2.
 
 ## M3 Checkpoint — Focus, Workout & Nutrition Studios
 

@@ -9,10 +9,9 @@ import { TAB_LABELS } from './navigation';
 
 const SECTION_HEADINGS: Record<keyof typeof TAB_LABELS, string> = {
   // The redesigned Overview dashboard renders no "Overview" heading and its
-  // hero copy varies (time-of-day greeting). "Today at a glance" is rendered
-  // on Today across populated and empty states.
-  overview: 'Today at a glance',
-  todos: 'Todos',
+  // Momentum Mosaic Today renders "Your Activities" across populated and empty states.
+  overview: 'Your Activities',
+  todos: 'To Do',
   habits: 'Habits',
   // The W8-rebuilt Focus section identifies itself by its compact "Focus"
   // heading and the "Focus timer" region — the documentation subtitle and

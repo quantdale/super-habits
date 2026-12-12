@@ -176,8 +176,8 @@ test.describe('Todos', () => {
     await expect(page.getByText('Daily stretch').filter({ visible: true }).last()).toBeVisible();
     // Wait for the post-completion refresh: the remaining visible copy must
     // be the spawned pending one (1 open / 1 completed), not a stale row.
-    await expect(page.getByText('1 open', { exact: true })).toBeVisible();
-    await expect(page.getByText('1 completed', { exact: true })).toBeVisible();
+    await expect(page.getByText('1 left', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^1 of \d+ tasks complete$/)).toBeVisible();
 
     // Series-scope rename on the pending copy: history keeps the old title.
     await page.getByLabel('More actions for Daily stretch').first().click({ force: true });
@@ -235,7 +235,7 @@ test.describe('Todos', () => {
     await page.getByText('Repeat daily', { exact: true }).click({ force: true });
     await submitTodoModal(page);
     await expect(page.getByText('Daily undated').filter({ visible: true }).last()).toBeVisible();
-    await expect(page.getByText('1 open', { exact: true })).toBeVisible();
+    await expect(page.getByText('1 left', { exact: true })).toBeVisible();
 
     await page.reload();
     await page.waitForLoadState('load');
@@ -243,7 +243,7 @@ test.describe('Todos', () => {
 
     // Still exactly one pending copy — not a second row for the same series.
     await expect(page.getByText('Daily undated').filter({ visible: true }).last()).toBeVisible();
-    await expect(page.getByText('1 open', { exact: true })).toBeVisible();
+    await expect(page.getByText('1 left', { exact: true })).toBeVisible();
 
     const rows = await queryRows(
       page,
@@ -270,8 +270,8 @@ test.describe('Todos', () => {
       .click({ force: true });
 
     // Completing today's copy mints tomorrow's: the series keeps moving.
-    await expect(page.getByText('1 completed', { exact: true })).toBeVisible();
-    await expect(page.getByText('1 open', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^1 of \d+ tasks complete$/)).toBeVisible();
+    await expect(page.getByText('1 left', { exact: true })).toBeVisible();
 
     const rows = await queryRows(
       page,
@@ -297,8 +297,8 @@ test.describe('Todos', () => {
       .getByRole('checkbox', { name: 'Mark complete: Daily review' })
       .first()
       .click({ force: true });
-    await expect(page.getByText('1 open', { exact: true })).toBeVisible();
-    await expect(page.getByText('1 completed', { exact: true })).toBeVisible();
+    await expect(page.getByText('1 left', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^1 of \d+ tasks complete$/)).toBeVisible();
 
     // Reopening it must retract that spawn: the user is left with ONE pending
     // copy, never the reopened row plus an untouched copy beside it.
@@ -319,8 +319,8 @@ test.describe('Todos', () => {
     // cannot prove the write finished. The completed count disappearing is the
     // observable that only the reopen produces; without it the row oracle below
     // races the reopen transaction on a slow machine.
-    await expect(page.getByText('1 completed', { exact: true })).toBeHidden();
-    await expect(page.getByText('1 open', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^0 of \d+ tasks complete$/)).toBeVisible();
+    await expect(page.getByText('1 left', { exact: true })).toBeVisible();
     await allTab.click();
     await expect(allTab).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('checkbox', { name: 'Mark complete: Daily review' })).toHaveCount(

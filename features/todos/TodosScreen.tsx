@@ -1,12 +1,11 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, SectionList, View } from 'react-native';
+import { Platform, Pressable, SectionList, useWindowDimensions, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import DraggableFlatList, {
   type RenderItemParams,
   ScaleDecorator,
 } from 'react-native-draggable-flatlist';
-import { Screen } from '@/core/ui/Screen';
 import { Text } from '@/core/ui/Text';
 import { Modal } from '@/core/ui/Modal';
 import { Card } from '@/core/ui/Card';
@@ -24,7 +23,7 @@ import type { SaveLinkedActionRuleForSourceInput } from '@/core/linked-actions/l
 import { EmptyStateCard } from '@/core/ui/EmptyStateCard';
 import { IconButton } from '@/core/ui/IconButton';
 import { PageHeader } from '@/core/ui/PageHeader';
-import { ScreenSection } from '@/core/ui/ScreenSection';
+import { HeroPanel, TwoColumnGrid, WorkspacePage } from '@/core/ui/layout';
 import { TodoEmptyStateScroll } from './TodoEmptyStateScroll';
 import { TextField } from '@/core/ui/TextField';
 import { Button } from '@/core/ui/Button';
@@ -33,9 +32,9 @@ import { ModuleArt } from '@/core/ui/artwork';
 import { useConfirmationDialog } from '@/core/ui/useConfirmationDialog';
 import { useAppTheme } from '@/core/providers/themeContext';
 import { useMotionDuration, useReducedMotion } from '@/core/theme/motion';
-import { spacing } from '@/core/theme/designTokens';
+import { radius, size, spacing } from '@/core/theme/designTokens';
 import { useDayRolloverGeneration } from '@/core/providers/dayRolloverContext';
-import { SECTION_COLORS } from '@/constants/sectionColors';
+import { MODULE_TILES, SECTION_COLORS } from '@/constants/sectionColors';
 import { toDateKey } from '@/lib/time';
 import { useActiveForegroundRefresh } from '@/lib/useForegroundRefresh';
 import { useSectionRefresh } from '@/core/notifications/sectionRefreshBus';
@@ -49,6 +48,7 @@ import { TodoItem } from './TodoItem';
 import { TodoQuickCapture } from './TodoQuickCapture';
 import { TodoListToolbar } from './TodoListToolbar';
 import { TodoBulkBar } from './TodoBulkBar';
+import { TodoAsideRail, type PriorityBreakdownRow } from './TodoAsideRail';
 import {
   applyTodoListQuery,
   dedupeActiveDailyRecurringTodos,
@@ -82,9 +82,14 @@ import {
 import type { BulkTodoOutcome } from '@/features/todos/todos.data';
 
 const COLOR = SECTION_COLORS.todos;
+const TODO_TILE = MODULE_TILES.todos;
 const TODO_LINKED_ACTION_SOURCE_KEY = 'todo-linked-actions-source';
+const TWO_COLUMN_BREAKPOINT = 960;
 
 export function TodosScreen({ isActive }: { isActive: boolean }) {
+  const { width, height } = useWindowDimensions();
+  const isWide = width >= TWO_COLUMN_BREAKPOINT;
+  const isShortViewport = !isWide && height < 700;
   const { tokens, sectionAccents } = useAppTheme();
   const dayGeneration = useDayRolloverGeneration();
   const { begin: beginRefresh } = useGuardedAsyncRefresh();
@@ -96,9 +101,6 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
   const reducedMotion = useReducedMotion();
   const settleDuration = useMotionDuration('feedback');
   const [title, setTitle] = useState('');
-  // Quick Add draft: owned here (not inside TodoQuickCapture) so unsaved text
-  // survives the empty<->populated transition, which swaps Screen's scrolling
-  // container and recreates the Quick Capture subtree.
   const [quickDraft, setQuickDraft] = useState('');
   const [notes, setNotes] = useState('');
   const [dueDate, setDueDate] = useState<string | null>(null);
@@ -123,8 +125,6 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
   const [settlingIds, setSettlingIds] = useState<string[]>([]);
   const submitGuardRef = useRef(createSubmitGuard());
   const lastRecurrenceExpansionDateKeyRef = useRef<string | null>(null);
-  // Bumped whenever the edit form resets/changes target so a slow linked-action
-  // load for a previous edit can never land after resetForm().
   const editLoadSeqRef = useRef(0);
 
   const setItemsIfChanged = useCallback((nextItems: Todo[]) => {
@@ -149,8 +149,6 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
     });
   }, []);
 
-  // Just-completed rows stay listed for the settle-animation window before the
-  // refresh-derived filter drops them from the pending list.
   const pendingTasks = useMemo(
     () => [
       ...items.filter((t) => t.completed === 0),
@@ -159,10 +157,6 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
     [items, settlingIds],
   );
   const todayKey = getTodayDateKey();
-  // Boolean logic must not compare a string to a boolean (`(x && y) === true`
-  // is always false when x is a string), or priority/due-window-only views
-  // silently fall into the default branch — losing group headers/empty state
-  // and enabling drag-reorder on a filtered subset.
   const queryActive =
     search.trim().length > 0 ||
     (filters.priority !== undefined && filters.priority !== 'all') ||
@@ -187,9 +181,7 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
       ),
     [completedTasks, settlingIds, search, filters, sortMode, todayKey],
   );
-  // Two scrolling architectures: manual pending order stays draggable. Query,
-  // selection, and expanded history share one windowed SectionList; history is
-  // item data, never an eagerly rendered footer or a nested scrolling list.
+
   const listSections = useMemo(() => {
     if (showCompleted && !selectionMode) {
       return visibleCompleted.length > 0
@@ -226,12 +218,22 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
     completedTasks,
     settlingIds,
   ]);
+
   const hasCompleted = useMemo(() => completedTasks.length > 0, [completedTasks]);
   const editingTodo = useMemo(
     () => (editingId ? (items.find((item) => item.id === editingId) ?? null) : null),
     [editingId, items],
   );
   const isRecurringLinkedActionSource = editingTodo?.recurrence === 'daily' || isRecurring;
+
+  const dedupedOpenCount = useMemo(
+    () => dedupeActiveDailyRecurringTodos(pendingTasks).length,
+    [pendingTasks],
+  );
+  const doneCount = completedTasks.length;
+  const totalCount = dedupedOpenCount + doneCount;
+  const completionFraction = totalCount > 0 ? doneCount / totalCount : 0;
+
   const overdueTasksCount = useMemo(
     () => pendingTasks.filter((todo) => todo.due_date && todo.due_date < todayKey).length,
     [pendingTasks, todayKey],
@@ -241,14 +243,32 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
     [pendingTasks, todayKey],
   );
 
+  const priorityBreakdown = useMemo<PriorityBreakdownRow[]>(() => {
+    const dedupedItems = dedupeActiveDailyRecurringTodos(items);
+    const priorities: { priority: TodoPriority; label: string }[] = [
+      { priority: 'urgent', label: 'Urgent' },
+      { priority: 'normal', label: 'Normal' },
+      { priority: 'low', label: 'Low' },
+    ];
+    return priorities.map(({ priority: prio, label }) => {
+      const matching = dedupedItems.filter((todo) => todo.priority === prio);
+      return {
+        priority: prio,
+        label,
+        total: matching.length,
+        completed: matching.filter((todo) => todo.completed === 1).length,
+      };
+    });
+  }, [items]);
+
   const refresh = useCallback(() => listTodos().then(setItemsIfChanged), [setItemsIfChanged]);
 
   const loadTodosOnFocus = useCallback(async () => {
     const isCurrent = beginRefresh();
-    const todayKey = getTodayDateKey();
-    if (lastRecurrenceExpansionDateKeyRef.current !== todayKey) {
+    const currentTodayKey = getTodayDateKey();
+    if (lastRecurrenceExpansionDateKeyRef.current !== currentTodayKey) {
       const allTodos = await listAllActiveTodosForRecurrence();
-      const missingIds = findMissingRecurrenceIds(allTodos, todayKey);
+      const missingIds = findMissingRecurrenceIds(allTodos, currentTodayKey);
 
       if (missingIds.length > 0) {
         const templates = await getRecurringTodosByIds(missingIds);
@@ -262,15 +282,13 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
                 notes: template.notes,
                 priority: template.priority,
                 recurrenceId,
-                dueDate: todayKey,
+                dueDate: currentTodayKey,
               },
             ];
           }),
         );
       }
-      // Same-day focus/foreground events still refresh the list, but do not
-      // repeat the full recurrence snapshot scan for this mounted screen.
-      lastRecurrenceExpansionDateKeyRef.current = todayKey;
+      lastRecurrenceExpansionDateKeyRef.current = currentTodayKey;
     }
     const list = await listTodos();
     if (!isCurrent()) return;
@@ -281,9 +299,6 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
   useSectionRefresh('todos', loadTodosOnFocus, isActive);
 
   const resetForm = useCallback(() => {
-    // Invalidate any in-flight linked-action load for a previous edit target
-    // so its setLinkedActionRows/setLinkedActionsError can never land after
-    // this reset (cancel-mid-load race).
     editLoadSeqRef.current += 1;
     setTitle('');
     setNotes('');
@@ -338,11 +353,6 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
       }
 
       if (editingId) {
-        // `AUD-SH14-B`: the edit is ONE composed operation. The first attempt at
-        // this left an unconditional `updateTodo` ahead of the composed call, so
-        // a failing rule write left the title/associations committed while the
-        // OLD rules remained — a half-applied edit the helper tests could not see
-        // because they never executed this screen orchestration.
         const editFields = {
           title: title.trim(),
           notes: notes.trim(),
@@ -356,17 +366,11 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
           editRecurrenceScope === 'series' && editingTodo?.completed === 1;
         if (!preserveCompletedHistory) {
           if (isRecurringLinkedActionSource) {
-            // Recurring sources cannot own rules, so there is no pair to compose.
             await updateTodo(editingId, editFields);
           } else {
             await updateTodoWithLinkedActionRules(editingId, editFields, linkedActionRules);
           }
         }
-        // Series scope can be opened from completed history. Only the template
-        // API may run there; an instance edit first would rewrite that history.
-        // The series template is a separate entity with its own identity, so it
-        // is updated after the composed save — its failure is reported without
-        // undoing a committed task edit.
         if (editRecurrenceScope === 'series' && editingTodo?.recurrence_id) {
           try {
             await updateRecurringSeriesTemplate(editingTodo.recurrence_id, {
@@ -385,9 +389,6 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
           }
         }
       } else {
-        // AUD-SH14-A: the parent and its rules commit together. A failure now
-        // rolls the parent back, so retrying cannot create a second task with
-        // the same title.
         const payload: {
           title: string;
           notes?: string;
@@ -411,8 +412,6 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
       resetForm();
       void refresh();
     } catch (error) {
-      // A rejected save must be visible and keep the editor open on the typed
-      // values — never a silent no-op (the modal only closes on a real save).
       setTodoError(error instanceof Error ? error.message : 'Could not save the task.');
     } finally {
       submitGuardRef.current.finish();
@@ -442,7 +441,6 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
     try {
       const rules = await listTodoLinkedActionRules(todo.id);
       const rows = await buildLinkedActionEditorRowsFromRules(rules);
-      // The form was reset or retargeted while loading; drop the stale result.
       if (editLoadSeqRef.current !== loadSeq) return;
       setLinkedActionRows(rows);
     } catch (error) {
@@ -459,9 +457,6 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
 
   const handleToggleTodo = useCallback(
     async (todo: Todo) => {
-      // The local day the completion belongs to is bracketed by the clock
-      // reads around the write; see shouldAwardTodoFastPath for why a
-      // midnight-straddle completion must not take the fast path.
       const actionDateKey = toDateKey();
       const releaseRewardClaim = claimAction('todo', todo.id);
       let result: Awaited<ReturnType<typeof toggleTodo>>;
@@ -469,9 +464,6 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
         try {
           result = await toggleTodo(todo);
         } catch (error) {
-          // A failed toggle must never escape as an unhandled rejection; the row
-          // stays in its pre-tap state and the notice invites a retry (mirrors
-          // the bulk path's catch below).
           showNotice(
             createLinkedActionsNotice({
               message:
@@ -485,9 +477,6 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
           );
           return;
         }
-        // The write landed on nothing (row deleted elsewhere or lost race):
-        // refresh so the list stops showing a ghost, and say so instead of
-        // running the settle animation for a change that never happened.
         if (result.noop) {
           showNotice(
             createLinkedActionsNotice({
@@ -503,26 +492,18 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
         for (const notice of result.linkedActions.notices) {
           showNotice(notice);
         }
-        // Fast path only for confirmed completions (idempotent per todo id,
-        // so a replay can never double-award). The no-op path returned above, so
-        // this only runs for a real state change; the un-complete direction
-        // degrades to reconcile backfill/silence because a stale-prop award would
-        // mint phantom XP, mirroring shouldAwardHabitFastPath.
         if (shouldAwardTodoFastPath(result.completed, actionDateKey, toDateKey()))
           recordAction('todo', todo.id);
       } finally {
         releaseRewardClaim();
       }
       if (todo.completed === 0 && !reducedMotion) {
-        // Hold the just-completed row in the list while the settle animation
-        // plays, then let the normal refresh remove it.
         setSettlingIds((prev) => (prev.includes(todo.id) ? prev : [...prev, todo.id]));
         try {
           await refresh();
           await new Promise((resolve) => setTimeout(resolve, settleDuration));
         } catch {
-          // A failed refresh surfaces on the next focus refresh; completion
-          // itself already succeeded above.
+          // Focus refresh recovers if list reload fails after write.
         } finally {
           setSettlingIds((prev) => prev.filter((id) => id !== todo.id));
         }
@@ -576,8 +557,6 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
     try {
       await removeTodo(target.id);
     } catch (error) {
-      // Keep the editor open on failure so the user can retry; the delete
-      // intent is untouched.
       showNotice(
         createLinkedActionsNotice({
           message:
@@ -629,18 +608,10 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
 
   const handleQuickAdd = useCallback(
     async (quickTitle: string) => {
-      // Quick capture has no editor form: validate here and REJECT on failure —
-      // rejecting is what preserves the typed input (submitInlineQuickAdd clears
-      // it only on a resolved persist; a normal return here would report
-      // 'persisted' and discard the over-length draft — final review P2).
-      // The single failure notice is emitted by handleQuickAddPersistError.
       const validationError = validateTodo(quickTitle, '', null);
       if (validationError) {
         throw new Error(validationError);
       }
-      // A rejected write is reported through TodoQuickCapture's onPersistError
-      // slot (the typed input is preserved and the write never escapes as an
-      // unhandled rejection) — see submitInlineQuickAdd's failure contract.
       await addTodo({ title: quickTitle });
       void refresh();
     },
@@ -649,8 +620,6 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
 
   const handleQuickAddPersistError = useCallback(
     (error: unknown) => {
-      // Storage-classified failures get actionable copy (quota → export a
-      // backup); ordinary failures keep their own message.
       showNotice(
         createLinkedActionsNotice({
           message: getSaveFailureMessage(error, 'Could not add the task. Try again.'),
@@ -676,17 +645,12 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
     setSelectedIds([]);
   }, []);
 
-  /** Past-tense verb so the partial-outcome notice reads naturally per action. */
   type BulkActionVerb = 'Completed' | 'Deleted' | 'Updated';
 
   const runBulkAction = useCallback(
     async (action: () => Promise<BulkTodoOutcome>, appliedVerb: BulkActionVerb) => {
       try {
         const outcome = await action();
-        // Surface partial applications (same spirit as CaloriesScreen's
-        // CopyDayResult handling): skipped rows were missing/tombstoned or
-        // already in the desired state, and staying silent would make a
-        // partially-applied batch look fully successful.
         if (outcome.skipped > 0) {
           const total = outcome.changed + outcome.skipped;
           showNotice(
@@ -701,8 +665,6 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
           );
         }
       } catch (error) {
-        // A failed bulk edit must never strand the screen in selection mode
-        // with stale rows or escape as an unhandled rejection.
         showNotice(
           createLinkedActionsNotice({
             message:
@@ -725,7 +687,6 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
     [runBulkAction, selectedIds],
   );
   const handleBulkDelete = useCallback(async () => {
-    // Bulk delete gets the same guardrail as single-row swipe delete.
     const confirmed = await confirm({
       title: 'Delete tasks',
       message: `Delete ${selectedIds.length} selected ${
@@ -738,14 +699,11 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
     await runBulkAction(() => bulkRemoveTodos(selectedIds), 'Deleted');
   }, [confirm, runBulkAction, selectedIds]);
   const handleBulkPriority = useCallback(
-    (priority: TodoPriority) =>
-      runBulkAction(() => bulkUpdateTodoPriority(selectedIds, priority), 'Updated'),
+    (prio: TodoPriority) =>
+      runBulkAction(() => bulkUpdateTodoPriority(selectedIds, prio), 'Updated'),
     [runBulkAction, selectedIds],
   );
 
-  // Selection lives above the render window and is keyed by durable todo id.
-  // Count equality is insufficient when the search/filter changes to another
-  // same-sized result set: Select all must always describe the visible ids.
   const allSelected =
     visiblePending.length > 0 && visiblePending.every((todo) => selectedIds.includes(todo.id));
   const toggleSelectAll = useCallback(() => {
@@ -792,7 +750,7 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
               backgroundColor: selected ? todosAccent : 'transparent',
             }}
           >
-            {selected ? <MaterialIcons name="check" size={16} color={tokens.onSolid} /> : null}
+            {selected ? <MaterialIcons name="check" size={16} color={TODO_TILE.ink} /> : null}
           </View>
           <Text variant="bodyMd" className="min-w-0 flex-1" style={{ color: tokens.text }}>
             {todo.title}
@@ -806,15 +764,11 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
       todosAccent,
       tokens.border,
       tokens.borderStrong,
-      tokens.onSolid,
       tokens.text,
       toggleSelected,
     ],
   );
-  // Manual reorder is only meaningful when every pending row is visible in its
-  // true order. The render branches already keep DraggableFlatList out of
-  // selection/filtered views; this flag additionally gates the drag activation
-  // and persistence below so a filtered subset can never rewrite sort_order.
+
   const canReorderManually =
     !selectionMode &&
     !queryActive &&
@@ -824,9 +778,6 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
   const handleDragBegin = useCallback(() => {}, []);
   const handleDragEnd = useCallback(
     async ({ data }: { data: Todo[] }) => {
-      // updateTodoOrder assigns ABSOLUTE sort_order 1..N to exactly the ids it
-      // receives, so persisting a reordered filtered subset would corrupt the
-      // global manual order. Persist only the full pending list.
       const isFullPendingList =
         data.length === pendingTasks.length &&
         new Set(data.map((item) => item.id)).size === pendingTasks.length &&
@@ -841,8 +792,6 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
       try {
         await updateTodoOrder(data.map((d) => d.id));
       } catch (error) {
-        // The reorder above was optimistic: a rejected write must surface and
-        // re-sync the list to SQLite's order instead of silently snapping back.
         showNotice(
           createLinkedActionsNotice({
             message: error instanceof Error ? error.message : 'Could not save the new task order.',
@@ -856,13 +805,14 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
     },
     [canReorderManually, pendingIdSet, pendingTasks, refresh, showNotice],
   );
+
   const renderTodoItem = useCallback(
-    ({ item, drag, isActive }: RenderItemParams<Todo>) => (
+    ({ item, drag, isActive: itemActive }: RenderItemParams<Todo>) => (
       <ScaleDecorator>
         <TodoItem
           todo={item}
           onLongPress={canReorderManually ? drag : () => {}}
-          isActive={isActive}
+          isActive={itemActive}
           onToggle={() => handleToggleTodo(item)}
           onDelete={() => void requestDeleteTodo(item)}
           onEdit={() => {
@@ -873,6 +823,7 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
     ),
     [canReorderManually, handleToggleTodo, requestDeleteTodo, startEdit],
   );
+
   const renderGroupedTodoItem = ({ item }: { item: Todo }) =>
     selectionMode ? (
       renderSelectableRow(item)
@@ -886,21 +837,44 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
         onEdit={() => void startEdit(item)}
       />
     );
-  // Cell rows are memoized on (item, extraData); "today"-derived row meta must
-  // re-render at local-midnight rollover even when no todo row changed.
+
   const groupedExtraData = useMemo(() => ({ selectedIds, todayKey }), [selectedIds, todayKey]);
 
-  const completedDisclosure = hasCompleted ? (
-    <View className="flex-row py-2">
-      <PillChip
-        label={showCompleted ? 'Hide completed' : 'Show completed'}
-        accessibilityLabel={`${showCompleted ? 'Hide' : 'Show'} completed tasks`}
-        active={showCompleted}
-        color={todosAccent}
-        onPress={() => setShowCompleted((value) => !value)}
-      />
-    </View>
-  ) : null;
+  const handleSelectAsidePriority = useCallback((nextPriority: TodoPriority | 'all') => {
+    setShowCompleted(false);
+    setFilters((prev) => ({ ...prev, priority: nextPriority }));
+  }, []);
+
+  const asideRail = (
+    <TodoAsideRail
+      totalCount={totalCount}
+      openCount={dedupedOpenCount}
+      doneCount={doneCount}
+      overdueCount={overdueTasksCount}
+      dueTodayCount={dueTodayCount}
+      breakdown={priorityBreakdown}
+      activePriority={filters.priority ?? 'all'}
+      onSelectPriority={handleSelectAsidePriority}
+    />
+  );
+
+  const completedDisclosure =
+    hasCompleted || !isWide ? (
+      <View style={{ gap: spacing.md, paddingTop: spacing.sm }}>
+        {hasCompleted ? (
+          <View className="flex-row py-1">
+            <PillChip
+              label={showCompleted ? 'Hide completed' : 'Show completed'}
+              accessibilityLabel={`${showCompleted ? 'Hide' : 'Show'} completed tasks`}
+              active={showCompleted}
+              color={todosAccent}
+              onPress={() => setShowCompleted((value) => !value)}
+            />
+          </View>
+        ) : null}
+        {!isWide ? asideRail : null}
+      </View>
+    ) : null;
 
   const todoLinkedActionSource: LinkedActionEditorSourceOption = {
     key: TODO_LINKED_ACTION_SOURCE_KEY,
@@ -924,136 +898,31 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
     </EmptyStateCard>
   );
 
-  // One authoritative summary (campaign SYS-05): each count appears exactly
-  // once, as its own text atom, in this order. The completed count lives here
-  // and nowhere else — the completed toggle carries no number.
-  const summaryAtoms = (
-    <View className="mb-1 flex-row flex-wrap items-center" style={{ gap: 6 }}>
-      <Text variant="caption" tone="muted" style={{ fontSize: 12 }}>
-        {`${dedupeActiveDailyRecurringTodos(pendingTasks).length} open`}
-      </Text>
-      <Text variant="caption" tone="muted" style={{ fontSize: 12 }}>
-        ·
-      </Text>
-      <Text variant="caption" tone="muted" style={{ fontSize: 12 }}>
-        {`${completedTasks.length} completed`}
-      </Text>
-      {dueTodayCount > 0 ? (
-        <>
-          <Text variant="caption" tone="muted" style={{ fontSize: 12 }}>
-            ·
-          </Text>
-          <Text variant="caption" tone="muted" style={{ fontSize: 12 }}>
-            {`${dueTodayCount} due today`}
-          </Text>
-        </>
-      ) : null}
-      {overdueTasksCount > 0 ? (
-        <>
-          <Text variant="caption" tone="muted" style={{ fontSize: 12 }}>
-            ·
-          </Text>
-          <Text variant="caption" style={{ fontSize: 12, color: tokens.dangerText }}>
-            {`${overdueTasksCount} overdue`}
-          </Text>
-        </>
-      ) : null}
-    </View>
-  );
+  const primaryColumn = (
+    <View style={{ flex: 1, minHeight: 0, gap: spacing.lg }}>
+      <HeroPanel
+        backgroundColor={TODO_TILE.tile}
+        inkColor={TODO_TILE.ink}
+        eyebrow="ON YOUR LIST"
+        stat={`${dedupedOpenCount} left`}
+        caption={`${doneCount} of ${totalCount} tasks complete`}
+        progress={completionFraction}
+        trackColor={TODO_TILE.onTileTrack}
+        fillColor={TODO_TILE.onTileFill}
+        artwork={<ModuleArt kind="todo" size={76} />}
+        accessibilityLabel={`On your list: ${dedupedOpenCount} left, ${doneCount} of ${totalCount} tasks complete`}
+      />
 
-  const hero = (
-    <View>
-      {selectionMode ? (
-        <View>
-          <PageHeader
-            eyebrow="TO DO"
-            title={`${selectedIds.length} selected`}
-            actions={
-              <IconButton
-                icon="close"
-                onPress={exitSelectionMode}
-                accessibilityLabel="Exit multi-select mode"
-                accentColor={colorText}
-              />
-            }
-          />
-          <TodoBulkBar
-            selectedCount={selectedIds.length}
-            totalCount={visiblePending.length}
-            allSelected={allSelected}
-            onToggleSelectAll={toggleSelectAll}
-            onComplete={() => void handleBulkComplete()}
-            onDelete={() => void handleBulkDelete()}
-            onPriorityChange={(priority) => void handleBulkPriority(priority)}
-            onExit={exitSelectionMode}
-            accentColor={todosAccent}
-          />
-        </View>
-      ) : (
-        <>
-          <PageHeader
-            eyebrow="TO DO"
-            title="Todos"
-            actions={
-              <View className="flex-row items-center" style={{ gap: 4 }}>
-                <IconButton
-                  icon="post-add"
-                  onPress={openNewTodoModal}
-                  accessibilityLabel="Add task with details"
-                  accentColor={colorText}
-                />
-                <IconButton
-                  icon="playlist-add-check"
-                  onPress={() => {
-                    setSelectionMode(true);
-                  }}
-                  accessibilityLabel="Enter multi-select mode"
-                  accentColor={colorText}
-                />
-              </View>
-            }
-          />
-          {summaryAtoms}
-        </>
-      )}
-    </View>
-  );
-
-  return (
-    <View className="flex-1">
-      {/* `scroll` is pinned FALSE (never derived from `totallyEmpty`).
-          `Screen` swaps its scrolling container for a plain view when `scroll`
-          flips, so deriving that flag from the todo count made the
-          empty<->populated transition change the container's ELEMENT TYPE. React
-          then unmounts and recreates the whole child subtree — including the
-          Quick Capture `TextInput`. Lifting the draft here preserved the VALUE
-          but destroyed the DOM node and its focus, so keystrokes still in
-          flight were silently dropped (observed: a 115-character title landed
-          as "Call th" when the fixture list finished loading mid-typing).
-          Keeping one stable, non-scrolling container means the input node is
-          never recreated, so value, focus and in-flight keystrokes all survive.
-          The populated branch already required a non-scrolling parent (its
-          `DraggableFlatList`/`SectionList` own scrolling). The empty branch is
-          NOT short enough to fit on a short viewport — measured: its stack ends
-          ~440px down, so on a landscape phone (~390px tall) the "Add your first
-          task" action was clipped with no scroller at all. It therefore owns a
-          separate child scroll region (`TodoEmptyStateScroll`) placed AFTER the
-          quick-add row, which keeps the input mounted while the cards scroll. */}
-      <Screen scroll={false} hero={hero}>
-        <View className="flex-1">
-          {/* Single stable Quick Capture (Quick-Add durability): rendered ONCE,
-              outside the empty/populated conditional, so its draft text and
-              input focus survive an empty<->populated transition without the
-              subtree unmounting and discarding unsaved input. Previously one
-              instance lived in each branch and the swap discarded the draft. */}
-          <TodoQuickCapture
-            title={quickDraft}
-            onTitleChange={setQuickDraft}
-            onSubmit={handleQuickAdd}
-            onPersistError={handleQuickAddPersistError}
-          />
+      <Card
+        variant="header"
+        headerTitle="Your tasks"
+        className="mb-0"
+        style={{ flex: 1, minHeight: 0 }}
+        innerClassName="min-h-0 flex-1 px-4 pb-3 pt-3"
+      >
+        <View style={{ flex: 1, minHeight: 0 }}>
           {!selectionMode ? (
-            <View className="mb-2 flex-row flex-wrap items-center" style={{ gap: 6 }}>
+            <View className="mb-3 flex-row flex-wrap items-center" style={{ gap: 6 }}>
               {(
                 [
                   { id: 'all', label: 'All' },
@@ -1068,11 +937,8 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
                     ? showCompleted
                     : !showCompleted && (filters.dueWindow ?? 'all') === tab.id;
                 return (
-                  <PillChip
+                  <Pressable
                     key={tab.id}
-                    label={tab.label}
-                    active={active}
-                    color={todosAccent}
                     onPress={() => {
                       if (tab.id === 'completed') {
                         setFilters((prev) => ({ ...prev, dueWindow: 'all' }));
@@ -1082,40 +948,67 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
                         setFilters((prev) => ({ ...prev, dueWindow: tab.id }));
                       }
                     }}
-                  />
+                    accessibilityRole="button"
+                    accessibilityLabel={tab.label}
+                    accessibilityState={{ selected: active }}
+                    aria-pressed={active}
+                    style={({ pressed }) => ({
+                      minHeight: Platform.OS === 'web' ? size.webTouchTargetMin : 36,
+                      paddingHorizontal: 14,
+                      paddingVertical: 7,
+                      borderRadius: 11,
+                      borderWidth: 1,
+                      borderColor: active ? TODO_TILE.tile : tokens.border,
+                      backgroundColor: active ? TODO_TILE.tile : 'transparent',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      opacity: pressed ? 0.84 : 1,
+                    })}
+                  >
+                    <Text
+                      variant="label"
+                      style={{
+                        color: active ? TODO_TILE.ink : tokens.textMuted,
+                        fontWeight: active ? '700' : '600',
+                      }}
+                    >
+                      {tab.label}
+                    </Text>
+                  </Pressable>
                 );
               })}
             </View>
           ) : null}
-          {/* The empty branch supplies its own scroll region: the page-level
-              scroller is pinned off (see the comment above) so the quick-add
-              input node survives the transition, and this stack is tall enough
-              to clip the "Add your first task" action on a landscape phone
-              without one. It sits AFTER the quick-add row, so the input stays
-              mounted and in place while only the cards scroll. */}
+
+          <TodoQuickCapture
+            title={quickDraft}
+            onTitleChange={setQuickDraft}
+            onSubmit={handleQuickAdd}
+            onPersistError={handleQuickAddPersistError}
+          />
+
           {totallyEmpty ? (
             <TodoEmptyStateScroll>
-              <ScreenSection>{noPendingTasksCard}</ScreenSection>
+              <View style={{ gap: spacing.lg }}>
+                {noPendingTasksCard}
+                {!isWide ? asideRail : null}
+              </View>
             </TodoEmptyStateScroll>
           ) : null}
 
           {!totallyEmpty ? (
             <>
-              <View>
-                <TodoListToolbar
-                  search={search}
-                  onSearchChange={setSearch}
-                  filters={filters}
-                  onFiltersChange={setFilters}
-                  sort={sortMode}
-                  onSortChange={setSortMode}
-                />
-              </View>
-              <ScreenSection className="min-h-0 mb-0 flex-1">
+              <TodoListToolbar
+                search={search}
+                onSearchChange={setSearch}
+                filters={filters}
+                onFiltersChange={setFilters}
+                sort={sortMode}
+                onSortChange={setSortMode}
+              />
+              <View className="min-h-0 flex-1">
                 {selectionMode || queryActive || showCompleted ? (
                   <SectionList
-                    // Mode changes remount the window, never the screen's id-
-                    // keyed selection. Query changes retain input focus.
                     key={
                       selectionMode
                         ? 'selection'
@@ -1139,6 +1032,7 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
                     ListHeaderComponent={
                       !selectionMode && !queryActive && !showCompleted ? completedDisclosure : null
                     }
+                    ListFooterComponent={!isWide ? asideRail : null}
                     ListEmptyComponent={
                       <EmptyStateCard
                         accentColor={todosAccent}
@@ -1168,9 +1062,6 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
                   />
                 ) : (
                   <DraggableFlatList
-                    // Rows render "today"-derived due meta; remount the list
-                    // when the local day changes so the meta cannot survive a
-                    // midnight rollover inside memoized rows.
                     key={todayKey}
                     data={visiblePending}
                     keyExtractor={todoKeyExtractor}
@@ -1188,238 +1079,322 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
                     extraData={todayKey}
                   />
                 )}
-              </ScreenSection>
+              </View>
             </>
           ) : null}
         </View>
-        <Modal
-          visible={modalVisible}
-          onClose={closeModal}
-          scroll
-          // The visible heading lives in the `Card variant="header"` below, so
-          // the dialog container would otherwise be announced as an unnamed
-          // dialog (see core/ui/dialogA11y).
-          accessibilityLabel={editingId ? 'Edit task' : 'Add new task'}
+      </Card>
+    </View>
+  );
+
+  return (
+    <WorkspacePage
+      scroll={false}
+      constrainViewport={isShortViewport || isWide}
+      contentPaddingBottom={isWide ? 24 : 96}
+    >
+      <View
+        style={{
+          flex: 1,
+          minHeight: 0,
+          gap: spacing.lg,
+        }}
+      >
+        {selectionMode ? (
+          <View>
+            <PageHeader
+              eyebrow="WORKSPACE / TO DO"
+              title={`${selectedIds.length} selected`}
+              actions={
+                <IconButton
+                  icon="close"
+                  onPress={exitSelectionMode}
+                  accessibilityLabel="Exit multi-select mode"
+                  accentColor={colorText}
+                />
+              }
+            />
+            <TodoBulkBar
+              selectedCount={selectedIds.length}
+              totalCount={visiblePending.length}
+              allSelected={allSelected}
+              onToggleSelectAll={toggleSelectAll}
+              onComplete={() => void handleBulkComplete()}
+              onDelete={() => void handleBulkDelete()}
+              onPriorityChange={(prio) => void handleBulkPriority(prio)}
+              onExit={exitSelectionMode}
+              accentColor={todosAccent}
+            />
+          </View>
+        ) : (
+          <PageHeader
+            eyebrow="WORKSPACE / TO DO"
+            title="To Do"
+            subtitle="Clear the small things. Make room for the big things."
+            actions={
+              <View className="flex-row items-center" style={{ gap: spacing.sm }}>
+                <IconButton
+                  icon="playlist-add-check"
+                  onPress={() => {
+                    setSelectionMode(true);
+                  }}
+                  accessibilityLabel="Enter multi-select mode"
+                  accentColor={colorText}
+                />
+                <Pressable
+                  onPress={openNewTodoModal}
+                  accessibilityRole="button"
+                  accessibilityLabel="Add task with details"
+                  style={({ pressed }) => ({
+                    minHeight: size.webTouchTargetMin,
+                    paddingHorizontal: 16,
+                    borderRadius: radius.md,
+                    backgroundColor: TODO_TILE.tile,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 6,
+                    opacity: pressed ? 0.84 : 1,
+                  })}
+                >
+                  <MaterialIcons name="add" size={18} color={TODO_TILE.ink} />
+                  <Text variant="label" style={{ color: TODO_TILE.ink, fontWeight: '700' }}>
+                    Task
+                  </Text>
+                </Pressable>
+              </View>
+            }
+          />
+        )}
+
+        <TwoColumnGrid
+          primary={primaryColumn}
+          secondary={isWide ? asideRail : undefined}
+          style={{ flex: 1, minHeight: 0, alignItems: 'stretch' }}
+          primaryStyle={{ flex: isWide ? 1.6 : 1, minHeight: 0, height: '100%' }}
+          secondaryStyle={{ flex: 1, minHeight: 0 }}
+        />
+      </View>
+
+      <Modal
+        visible={modalVisible}
+        onClose={closeModal}
+        scroll
+        accessibilityLabel={editingId ? 'Edit task' : 'Add new task'}
+      >
+        <Card
+          variant="header"
+          accentColor={SECTION_COLORS.todos}
+          headerTitle={editingId ? 'Edit task' : 'Add new task'}
         >
-          <Card
-            variant="header"
-            accentColor={SECTION_COLORS.todos}
-            headerTitle={editingId ? 'Edit task' : 'Add new task'}
-          >
+          <TextField
+            label="Title"
+            value={title}
+            onChangeText={(t) => {
+              setTodoError(null);
+              setTitle(t);
+            }}
+            placeholder="Add a task..."
+          />
+          {Platform.OS === 'web' ? (
             <TextField
-              label="Title"
-              value={title}
+              label="Due date (YYYY-MM-DD)"
+              value={dueDate ?? ''}
               onChangeText={(t) => {
                 setTodoError(null);
-                setTitle(t);
+                setDueDate(t.trim() || null);
               }}
-              placeholder="Add a task..."
+              placeholder="Optional"
             />
-            {Platform.OS === 'web' ? (
-              <TextField
-                label="Due date (YYYY-MM-DD)"
-                value={dueDate ?? ''}
-                onChangeText={(t) => {
-                  setTodoError(null);
-                  setDueDate(t.trim() || null);
-                }}
-                placeholder="Optional"
-              />
-            ) : (
-              <>
-                <Pressable
-                  onPress={() => setShowDatePicker(true)}
-                  className="mb-3 flex-row items-center gap-2 py-2"
-                >
-                  <Text className="text-sm" style={{ color: tokens.textMuted }}>
-                    {dueDate ? `Due: ${dueDate}` : 'Add due date (optional)'}
-                  </Text>
-                  {dueDate ? (
-                    <Pressable
-                      onPress={() => {
-                        setTodoError(null);
-                        setDueDate(null);
-                      }}
-                      hitSlop={8}
-                    >
-                      <Text className="text-xs text-rose-400">✕ clear</Text>
-                    </Pressable>
-                  ) : null}
-                </Pressable>
-                {showDatePicker ? (
-                  <DateTimePicker
-                    value={dueDate ? new Date(dueDate + 'T12:00:00') : new Date()}
-                    mode="date"
-                    display="default"
-                    onChange={(event, selectedDate) => {
-                      setShowDatePicker(false);
-                      if (event.type === 'set' && selectedDate) {
-                        setTodoError(null);
-                        setDueDate(toDateKey(selectedDate));
-                      }
-                    }}
-                  />
-                ) : null}
-              </>
-            )}
-            <View className="mb-3 flex-row flex-wrap">
-              {(['urgent', 'normal', 'low'] as TodoPriority[]).map((p) => (
-                <PillChip
-                  key={p}
-                  label={p}
-                  active={priority === p}
-                  color={COLOR}
-                  onPress={() => {
-                    setTodoError(null);
-                    setPriority(p);
-                  }}
-                />
-              ))}
-            </View>
-            {!editingId || editingTodo?.recurrence !== 'daily' ? (
+          ) : (
+            <>
               <Pressable
-                onPress={() => {
-                  setTodoError(null);
-                  setIsRecurring((v) => !v);
-                }}
-                accessibilityRole="checkbox"
-                accessibilityLabel="Repeat task daily"
-                accessibilityState={{ checked: isRecurring }}
-                aria-checked={isRecurring}
+                onPress={() => setShowDatePicker(true)}
                 className="mb-3 flex-row items-center gap-2 py-2"
               >
-                <View
-                  className="h-6 w-6 items-center justify-center rounded-full border-2"
-                  style={{
-                    borderColor: isRecurring ? todosAccent : tokens.borderStrong,
-                    backgroundColor: isRecurring ? todosAccent : 'transparent',
+                <Text className="text-sm" style={{ color: tokens.textMuted }}>
+                  {dueDate ? `Due: ${dueDate}` : 'Add due date (optional)'}
+                </Text>
+                {dueDate ? (
+                  <Pressable
+                    onPress={() => {
+                      setTodoError(null);
+                      setDueDate(null);
+                    }}
+                    hitSlop={8}
+                  >
+                    <Text className="text-xs text-rose-400">✕ clear</Text>
+                  </Pressable>
+                ) : null}
+              </Pressable>
+              {showDatePicker ? (
+                <DateTimePicker
+                  value={dueDate ? new Date(dueDate + 'T12:00:00') : new Date()}
+                  mode="date"
+                  display="default"
+                  onChange={(event, selectedDate) => {
+                    setShowDatePicker(false);
+                    if (event.type === 'set' && selectedDate) {
+                      setTodoError(null);
+                      setDueDate(toDateKey(selectedDate));
+                    }
                   }}
-                >
-                  {isRecurring ? (
-                    <Text variant="label" style={{ color: tokens.onSolid, fontSize: 12 }}>
-                      ↻
-                    </Text>
-                  ) : null}
-                </View>
-                <Text variant="bodyMd" tone="muted">
-                  Repeat daily
+                />
+              ) : null}
+            </>
+          )}
+          <View className="mb-3 flex-row flex-wrap">
+            {(['urgent', 'normal', 'low'] as TodoPriority[]).map((p) => (
+              <PillChip
+                key={p}
+                label={p}
+                active={priority === p}
+                color={COLOR}
+                onPress={() => {
+                  setTodoError(null);
+                  setPriority(p);
+                }}
+              />
+            ))}
+          </View>
+          {!editingId || editingTodo?.recurrence !== 'daily' ? (
+            <Pressable
+              onPress={() => {
+                setTodoError(null);
+                setIsRecurring((v) => !v);
+              }}
+              accessibilityRole="checkbox"
+              accessibilityLabel="Repeat task daily"
+              accessibilityState={{ checked: isRecurring }}
+              aria-checked={isRecurring}
+              className="mb-3 flex-row items-center gap-2 py-2"
+            >
+              <View
+                className="h-6 w-6 items-center justify-center rounded-full border-2"
+                style={{
+                  borderColor: isRecurring ? todosAccent : tokens.borderStrong,
+                  backgroundColor: isRecurring ? todosAccent : 'transparent',
+                }}
+              >
+                {isRecurring ? (
+                  <Text variant="label" style={{ color: TODO_TILE.ink, fontSize: 12 }}>
+                    ↻
+                  </Text>
+                ) : null}
+              </View>
+              <Text variant="bodyMd" tone="muted">
+                Repeat daily
+              </Text>
+            </Pressable>
+          ) : null}
+          {editingId && editingTodo?.recurrence === 'daily' ? (
+            <View className="mb-3">
+              <Text variant="label" style={{ color: tokens.text, marginBottom: 4 }}>
+                Apply changes to
+              </Text>
+              <View className="mb-1 flex-row flex-wrap gap-2">
+                <PillChip
+                  label="This task"
+                  active={editRecurrenceScope === 'instance'}
+                  color={COLOR}
+                  onPress={() => setEditRecurrenceScope('instance')}
+                />
+                <PillChip
+                  label="This & future tasks"
+                  active={editRecurrenceScope === 'series'}
+                  color={COLOR}
+                  onPress={() => setEditRecurrenceScope('series')}
+                />
+              </View>
+              <Text variant="caption" tone="muted" style={{ marginBottom: 8 }}>
+                {editRecurrenceScope === 'series'
+                  ? 'This copy and the daily ones after it change. Completed copies keep their original text.'
+                  : 'Only this copy changes. Future daily copies keep the old text.'}
+              </Text>
+              <Pressable
+                onPress={requestStopRecurring}
+                accessibilityRole="button"
+                accessibilityLabel="Stop repeating this task"
+                className="py-2"
+              >
+                <Text variant="bodyMd" style={{ color: colorText }}>
+                  Stop repeating (keeps history)
                 </Text>
               </Pressable>
-            ) : null}
-            {editingId && editingTodo?.recurrence === 'daily' ? (
-              <View className="mb-3">
-                <Text variant="label" style={{ color: tokens.text, marginBottom: 4 }}>
-                  Apply changes to
-                </Text>
-                <View className="mb-1 flex-row flex-wrap gap-2">
-                  <PillChip
-                    label="This task"
-                    active={editRecurrenceScope === 'instance'}
-                    color={COLOR}
-                    onPress={() => setEditRecurrenceScope('instance')}
-                  />
-                  <PillChip
-                    label="This & future tasks"
-                    active={editRecurrenceScope === 'series'}
-                    color={COLOR}
-                    onPress={() => setEditRecurrenceScope('series')}
-                  />
-                </View>
-                <Text variant="caption" tone="muted" style={{ marginBottom: 8 }}>
-                  {editRecurrenceScope === 'series'
-                    ? 'This copy and the daily ones after it change. Completed copies keep their original text.'
-                    : 'Only this copy changes. Future daily copies keep the old text.'}
-                </Text>
-                <Pressable
-                  onPress={requestStopRecurring}
-                  accessibilityRole="button"
-                  accessibilityLabel="Stop repeating this task"
-                  className="py-2"
-                >
-                  <Text variant="bodyMd" style={{ color: colorText }}>
-                    Stop repeating (keeps history)
-                  </Text>
-                </Pressable>
-              </View>
-            ) : null}
-            <TextField
-              label="Notes"
-              value={notes}
-              onChangeText={(t) => {
-                setTodoError(null);
-                setNotes(t);
-              }}
-              placeholder="Optional notes"
-            />
-            {editingId ? (
-              <Button
-                label="Delete task"
-                variant="danger"
-                onPress={() => void handleDeleteFromEditor()}
-                disabled={isSubmitting}
-              />
-            ) : null}
-            <ValidationError message={todoError} />
-          </Card>
-
-          <Card
-            variant="header"
-            accentColor={SECTION_COLORS.todos}
-            headerTitle="Linked Actions"
-            headerSubtitle="Optional explicit rules that run when this task is completed."
-          >
-            {isRecurringLinkedActionSource ? (
-              <Text className="text-sm" style={{ color: colorText }}>
-                {
-                  "Linked actions attach to one task copy, and each day's repeat is a new copy \u2014 recurring tasks can't be sources yet."
-                }
-              </Text>
-            ) : linkedActionsLoading ? (
-              <Text className="text-sm" style={{ color: colorText }}>
-                Loading linked actions...
-              </Text>
-            ) : (
-              <LinkedActionsEditorSection
-                sourceOptions={[todoLinkedActionSource]}
-                selectedSourceKey={TODO_LINKED_ACTION_SOURCE_KEY}
-                rows={linkedActionRows}
-                onRowsChange={(rows) => {
-                  setLinkedActionsError(null);
-                  setLinkedActionRows(rows);
-                }}
-                allowSourceSelection={false}
-                allowedTargetFeatures={TODO_LINKED_ACTIONS_EDITOR_CONFIG.allowedTargetFeatures}
-                allowedTriggerTypes={TODO_LINKED_ACTIONS_EDITOR_CONFIG.allowedTriggerTypes}
-                allowCreateNewTarget={TODO_LINKED_ACTIONS_EDITOR_CONFIG.allowCreateNewTarget}
-                introTitle="Task completion rules"
-                introDescription="Choose a target task or habit and the effect that should run when this task is completed."
-              />
-            )}
-            <ValidationError message={linkedActionsError} />
-
-            <View className="mt-3 flex-row gap-2">
-              <View className="flex-1">
-                <Button
-                  label="Cancel"
-                  variant="ghost"
-                  onPress={closeModal}
-                  disabled={isSubmitting}
-                />
-              </View>
-              <View className="flex-1">
-                <Button
-                  label={editingId ? 'Save changes' : 'Add task'}
-                  onPress={onSave}
-                  disabled={isSubmitting}
-                  color={COLOR}
-                />
-              </View>
             </View>
-          </Card>
-        </Modal>
+          ) : null}
+          <TextField
+            label="Notes"
+            value={notes}
+            onChangeText={(t) => {
+              setTodoError(null);
+              setNotes(t);
+            }}
+            placeholder="Optional notes"
+          />
+          {editingId ? (
+            <Button
+              label="Delete task"
+              variant="danger"
+              onPress={() => void handleDeleteFromEditor()}
+              disabled={isSubmitting}
+            />
+          ) : null}
+          <ValidationError message={todoError} />
+        </Card>
 
-        {confirmationDialog}
-      </Screen>
-    </View>
+        <Card
+          variant="header"
+          accentColor={SECTION_COLORS.todos}
+          headerTitle="Linked Actions"
+          headerSubtitle="Optional explicit rules that run when this task is completed."
+        >
+          {isRecurringLinkedActionSource ? (
+            <Text className="text-sm" style={{ color: colorText }}>
+              {
+                "Linked actions attach to one task copy, and each day's repeat is a new copy \u2014 recurring tasks can't be sources yet."
+              }
+            </Text>
+          ) : linkedActionsLoading ? (
+            <Text className="text-sm" style={{ color: colorText }}>
+              Loading linked actions...
+            </Text>
+          ) : (
+            <LinkedActionsEditorSection
+              sourceOptions={[todoLinkedActionSource]}
+              selectedSourceKey={TODO_LINKED_ACTION_SOURCE_KEY}
+              rows={linkedActionRows}
+              onRowsChange={(rows) => {
+                setLinkedActionsError(null);
+                setLinkedActionRows(rows);
+              }}
+              allowSourceSelection={false}
+              allowedTargetFeatures={TODO_LINKED_ACTIONS_EDITOR_CONFIG.allowedTargetFeatures}
+              allowedTriggerTypes={TODO_LINKED_ACTIONS_EDITOR_CONFIG.allowedTriggerTypes}
+              allowCreateNewTarget={TODO_LINKED_ACTIONS_EDITOR_CONFIG.allowCreateNewTarget}
+              introTitle="Task completion rules"
+              introDescription="Choose a target task or habit and the effect that should run when this task is completed."
+            />
+          )}
+          <ValidationError message={linkedActionsError} />
+
+          <View className="mt-3 flex-row gap-2">
+            <View className="flex-1">
+              <Button label="Cancel" variant="ghost" onPress={closeModal} disabled={isSubmitting} />
+            </View>
+            <View className="flex-1">
+              <Button
+                label={editingId ? 'Save changes' : 'Add task'}
+                onPress={onSave}
+                disabled={isSubmitting}
+                color={COLOR}
+              />
+            </View>
+          </View>
+        </Card>
+      </Modal>
+
+      {confirmationDialog}
+    </WorkspacePage>
   );
 }

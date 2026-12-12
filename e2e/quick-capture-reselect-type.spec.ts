@@ -8,7 +8,10 @@ import { goToTab } from './helpers/navigation';
  */
 
 async function openQuickCapture(page: Page) {
-  await page.getByRole('button', { name: 'Quick capture', exact: true }).click();
+  await page
+    .getByRole('button', { name: /^Quick (capture|add)$/ })
+    .first()
+    .click();
   await expect(page.getByPlaceholder('What do you want to remember?')).toBeVisible({
     timeout: 20_000,
   });

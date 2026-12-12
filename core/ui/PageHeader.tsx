@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 import { SupportingHeaderActions } from '@/core/shell/SupportingHeaderActions';
 import { Text } from '@/core/ui/Text';
 import { useAppTheme } from '@/core/providers/themeContext';
@@ -18,7 +18,8 @@ type PageHeaderProps = {
  * Compact Momentum Mosaic screen header. On narrow/tablet viewports (`<1024px`),
  * automatically exposes Assistant, Momentum, and Settings shortcuts unless opted out,
  * ensuring supporting destinations are reachable from every module without returning
- * to Today (Amendment #5).
+ * to Today (Amendment #5). Stacks vertically on narrow phones (`<520px`) so titles
+ * never wrap into a cramped column beside the action cluster.
  */
 export function PageHeader({
   title,
@@ -29,14 +30,21 @@ export function PageHeader({
   hideSupportingActions = false,
 }: PageHeaderProps) {
   const { tokens } = useAppTheme();
+  const { width } = useWindowDimensions();
+  const isCompactHeader = width < 520;
 
   return (
     <View
-      className={['flex-row flex-wrap items-start justify-between gap-3', className]
+      className={[
+        isCompactHeader
+          ? 'flex-col gap-2.5'
+          : 'flex-row flex-wrap items-start justify-between gap-3',
+        className,
+      ]
         .filter(Boolean)
         .join(' ')}
     >
-      <View className="min-w-0 flex-1">
+      <View className={isCompactHeader ? 'w-full' : 'min-w-0 flex-1'}>
         {eyebrow ? (
           <Text
             variant="caption"
@@ -55,7 +63,13 @@ export function PageHeader({
           </Text>
         ) : null}
       </View>
-      <View className="shrink-0 flex-row flex-wrap items-center justify-end gap-2">
+      <View
+        className={
+          isCompactHeader
+            ? 'flex-row flex-wrap items-center gap-2'
+            : 'shrink-0 flex-row flex-wrap items-center justify-end gap-2'
+        }
+      >
         {!hideSupportingActions ? <SupportingHeaderActions /> : null}
         {actions}
       </View>

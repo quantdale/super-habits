@@ -41,10 +41,12 @@ function executionsSql(): string {
     ORDER BY e.created_at ASC`;
 }
 
-/** @returns the authoritative summary atoms rendered in the Todos header. */
+/** @returns the authoritative summary atoms rendered in the Todos hero. */
 async function expectQueueCounts(page: Page, pending: number, completed: number): Promise<void> {
-  await expect(page.getByText(`${pending} open`, { exact: true })).toBeVisible();
-  await expect(page.getByText(`${completed} completed`, { exact: true })).toBeVisible();
+  await expect(page.getByText(`${pending} left`, { exact: true })).toBeVisible();
+  await expect(
+    page.getByText(`${completed} of ${pending + completed} tasks complete`, { exact: true }),
+  ).toBeVisible();
 }
 
 /** Toggle the semantic todo checkbox in the active section and wait for the
