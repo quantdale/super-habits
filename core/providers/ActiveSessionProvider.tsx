@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
 import { getPomodoroActiveTimer, savePomodoroActiveTimer } from '@/features/pomodoro/pomodoro.data';
-import type { ActiveTimerIntent } from '@/features/pomodoro/pomodoro.domain';
+import {
+  computeResumeDeadlineIso,
+  timerEndNotificationCopy,
+  type ActiveTimerIntent,
+} from '@/features/pomodoro/pomodoro.domain';
+import { cancelScheduledNotification, scheduleTimerEndNotification } from '@/lib/notifications';
 import { getWorkoutSessionDraft, type WorkoutSessionDraft } from '@/features/workout/workout.data';
 import { subscribeActiveSessionChanged } from '@/core/events/activeSessionBus';
 import {
@@ -111,26 +116,38 @@ export function ActiveSessionProvider({ children }: PropsWithChildren) {
       if (!current) return;
       const now = Date.now();
       const isPaused = current.state === 'paused' || current.pausedRemainingSeconds != null;
-      const nextIntent: ActiveTimerIntent = isPaused
-        ? {
-            ...current,
-            state: 'running',
-            runningDeadlineIso: new Date(
-              now +
-                Math.max(1, Math.round(current.pausedRemainingSeconds ?? current.totalSeconds)) *
-                  1000,
-            ).toISOString(),
-            pausedRemainingSeconds: null,
-          }
-        : {
-            ...current,
-            state: 'paused',
-            runningDeadlineIso: null,
-            pausedRemainingSeconds:
-              current.runningDeadlineIso && Number.isFinite(Date.parse(current.runningDeadlineIso))
-                ? Math.max(1, Math.ceil((Date.parse(current.runningDeadlineIso) - now) / 1000))
-                : current.totalSeconds,
-          };
+      await cancelScheduledNotification(current.notificationId ?? null).catch(() => undefined);
+      let nextIntent: ActiveTimerIntent;
+      if (isPaused) {
+        const remainingSeconds = Math.max(
+          1,
+          Math.round(current.pausedRemainingSeconds ?? current.totalSeconds),
+        );
+        const { title, body } = timerEndNotificationCopy(current.mode);
+        const nextNotificationId = await scheduleTimerEndNotification(
+          remainingSeconds,
+          title,
+          body,
+        ).catch(() => null);
+        nextIntent = {
+          ...current,
+          state: 'running',
+          notificationId: nextNotificationId,
+          runningDeadlineIso: computeResumeDeadlineIso(now, remainingSeconds),
+          pausedRemainingSeconds: null,
+        };
+      } else {
+        nextIntent = {
+          ...current,
+          state: 'paused',
+          notificationId: null,
+          runningDeadlineIso: null,
+          pausedRemainingSeconds:
+            current.runningDeadlineIso && Number.isFinite(Date.parse(current.runningDeadlineIso))
+              ? Math.max(1, Math.ceil((Date.parse(current.runningDeadlineIso) - now) / 1000))
+              : current.totalSeconds,
+        };
+      }
       await savePomodoroActiveTimer(nextIntent);
       setFocusIntent(nextIntent);
       setNowMs(now);
