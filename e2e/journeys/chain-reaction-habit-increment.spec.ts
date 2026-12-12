@@ -157,8 +157,10 @@ defineJourney({
         await switchSection(page, 'todos');
         await ensureCompletedShown(page);
         await toggleTodo(page, SOURCE);
+        await expect(page.getByText('1 left', { exact: true })).toBeVisible({ timeout: 10_000 });
         await page.getByRole('button', { name: 'All', exact: true }).click();
         await toggleTodo(page, SOURCE);
+        await expect(page.getByText('0 left', { exact: true })).toBeVisible({ timeout: 10_000 });
 
         // M3 undo reconciliation: reopening the todo reverses the prior
         // habit.increment execution (status='reversed'), and re-completing

@@ -445,7 +445,7 @@ export function OverviewScreen({ isActive }: { isActive: boolean }) {
         accessibilityLabel={isCustomizing ? 'Done customizing' : 'Customize dashboard'}
         accessibilityState={{ selected: isCustomizing }}
         onPress={() => setIsCustomizing((prev) => !prev)}
-        className="h-10 w-10 items-center justify-center rounded-[11px] border active:opacity-85"
+        className="h-11 w-11 items-center justify-center rounded-[11px] border active:opacity-85"
         style={{
           backgroundColor: isCustomizing ? MODULE_TILES.today.tile : tokens.surface,
           borderColor: isCustomizing ? MODULE_TILES.today.tile : tokens.border,

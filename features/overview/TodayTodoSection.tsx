@@ -81,7 +81,7 @@ export function TodayTodoSection({
           accessibilityLabel={openLabel}
           onPress={onOpenTodos}
           hitSlop={8}
-          className="flex-row items-center gap-0.5 py-0.5 active:opacity-70"
+          className="min-h-[44px] flex-row items-center gap-0.5 py-0.5 active:opacity-70"
         >
           <Text variant="caption" tone="muted" className="font-bold tabular-nums">
             {counterLabel}
@@ -140,30 +140,33 @@ export function TodayTodoSection({
                     isDone ? `Mark incomplete: ${todo.title}` : `Complete ${todo.title}`
                   }
                   onPress={() => onToggleTodo(todo)}
-                  hitSlop={8}
-                  className="w-6 h-6 rounded-full border-[1.5px] items-center justify-center shrink-0"
-                  style={
-                    isDone
-                      ? {
-                          backgroundColor: MODULE_TILES.habits.tile,
-                          borderColor: MODULE_TILES.habits.tile,
-                        }
-                      : {
-                          backgroundColor: 'transparent',
-                          borderColor: tokens.borderStrong,
-                        }
-                  }
+                  className="-m-2.5 h-11 w-11 shrink-0 items-center justify-center"
                 >
-                  {isDone ? (
-                    <MaterialIcons name="check" size={15} color={MODULE_TILES.habits.ink} />
-                  ) : null}
+                  <View
+                    className="h-6 w-6 items-center justify-center rounded-full border-[1.5px]"
+                    style={
+                      isDone
+                        ? {
+                            backgroundColor: MODULE_TILES.habits.tile,
+                            borderColor: MODULE_TILES.habits.tile,
+                          }
+                        : {
+                            backgroundColor: 'transparent',
+                            borderColor: tokens.borderStrong,
+                          }
+                    }
+                  >
+                    {isDone ? (
+                      <MaterialIcons name="check" size={15} color={MODULE_TILES.habits.ink} />
+                    ) : null}
+                  </View>
                 </Pressable>
 
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Open task ${todo.title} in To Do`}
                   onPress={onOpenTodos}
-                  className="flex-1 min-w-0 gap-0.5"
+                  className="min-h-[44px] min-w-0 flex-1 justify-center gap-0.5"
                 >
                   <Text
                     variant="bodyMd"

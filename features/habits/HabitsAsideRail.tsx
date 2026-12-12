@@ -160,7 +160,7 @@ function HabitsAsideRailInner({
                   onPress={() => onOpenDetail(habit)}
                   accessibilityRole="button"
                   accessibilityLabel={`Consistency history for ${habit.name}`}
-                  className="flex-row items-center gap-2"
+                  className="min-h-[44px] flex-row items-center gap-2"
                 >
                   <View className="min-w-0 flex-1">
                     <Text
@@ -330,7 +330,7 @@ function HabitsAsideRailInner({
                     onPress={() => onEditHabit(habit)}
                     accessibilityRole="button"
                     accessibilityLabel={`Configure ${habit.name}`}
-                    className="min-h-8 items-center justify-center rounded-[9px] border px-3 py-1.5 active:opacity-85"
+                    className="min-h-[44px] min-w-[44px] items-center justify-center rounded-[9px] border px-3 py-1.5 active:opacity-85"
                     style={{
                       backgroundColor: tokens.surfaceSunken,
                       borderColor: tokens.border,

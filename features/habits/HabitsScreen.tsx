@@ -957,7 +957,7 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
             accessibilityRole="button"
             accessibilityLabel="Today habits view"
             accessibilityState={{ selected: viewMode === 'today' }}
-            className="h-[38px] items-center justify-center rounded-[11px] border px-4"
+            className="h-11 items-center justify-center rounded-[11px] border px-4"
             style={
               viewMode === 'today'
                 ? { backgroundColor: MODULE_TILES.habits.tile, borderColor: 'transparent' }
@@ -980,7 +980,7 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
             accessibilityRole="button"
             accessibilityLabel="History habits view"
             accessibilityState={{ selected: viewMode === 'history' }}
-            className="h-[38px] items-center justify-center rounded-[11px] border px-4"
+            className="h-11 items-center justify-center rounded-[11px] border px-4"
             style={
               viewMode === 'history'
                 ? { backgroundColor: MODULE_TILES.habits.tile, borderColor: 'transparent' }
@@ -1163,7 +1163,7 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
             onPress={() => openAddModal(timeFilter === 'all' ? 'anytime' : timeFilter)}
             accessibilityRole="button"
             accessibilityLabel="Add habit"
-            className="h-10 flex-row items-center justify-center gap-[5px] rounded-[12px] px-3.5 active:opacity-85"
+            className="h-11 flex-row items-center justify-center gap-[5px] rounded-[12px] px-3.5 active:opacity-85"
             style={{ backgroundColor: MODULE_TILES.habits.tile }}
           >
             <MaterialIcons name="add" size={18} color={MODULE_TILES.habits.ink} />

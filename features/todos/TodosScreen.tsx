@@ -1006,10 +1006,7 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
                 sort={sortMode}
                 onSortChange={setSortMode}
               />
-              <View
-                className="min-h-0 flex-1"
-                style={isShortViewport ? { minHeight: 280 } : undefined}
-              >
+              <View className="min-h-0 flex-1">
                 {selectionMode || queryActive || showCompleted ? (
                   <SectionList
                     key={
@@ -1092,13 +1089,13 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
 
   return (
     <WorkspacePage
-      scroll={isShortViewport}
+      scroll={false}
       constrainViewport={isShortViewport || isWide}
       contentPaddingBottom={isWide ? 24 : 96}
     >
       <View
         style={{
-          flex: isShortViewport ? undefined : 1,
+          flex: 1,
           minHeight: 0,
           gap: spacing.lg,
         }}

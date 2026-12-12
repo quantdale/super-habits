@@ -853,12 +853,12 @@ test.describe('V2 responsive sweep', () => {
           `${width} ${section.key}: the content area is the viewport minus the side rail`,
         ).toBe(width - (shell.rail && shell.rail.top === 0 ? shell.rail.width : 0));
 
-        // The whole promise: the content the user reads stays inside the
-        // documented cap (640 phone-like column, 1040 for the composed Today
-        // dashboard — docs/ui-ux/16-playful-momentum.md §5.6) and is centred in
-        // the content area. Both numbers come from the design tokens, never from
-        // what the DOM happens to declare, so dropping the cap fails here.
-        const cap = section.key === 'overview' ? layout.dashboardMaxWidth : layout.contentMaxWidth;
+        // Momentum Mosaic workspaces (Today, To Do, Habits) use WorkspacePage
+        // (`WORKSPACE_MAX_WIDTH = 1160`), while legacy Screen-based tabs still cap at 640px.
+        const cap =
+          section.key === 'overview' || section.key === 'todos' || section.key === 'habits'
+            ? 1160
+            : layout.contentMaxWidth;
         expect(
           payload.width,
           `${width} ${section.key}: content is no wider than ${cap}px`,
@@ -912,7 +912,10 @@ test.describe('V2 responsive sweep', () => {
           payload.textLeaves,
           `empty ${width} ${section.key}: the section renders text to measure`,
         ).toBeGreaterThan(1);
-        const cap = section.key === 'overview' ? layout.dashboardMaxWidth : layout.contentMaxWidth;
+        const cap =
+          section.key === 'overview' || section.key === 'todos' || section.key === 'habits'
+            ? 1160
+            : layout.contentMaxWidth;
         expect(
           payload.width,
           `empty ${width} ${section.key}: content is no wider than ${cap}px`,

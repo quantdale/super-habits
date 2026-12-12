@@ -120,7 +120,7 @@ export function TodayHabitsGrid({
           accessibilityLabel="Open Habits"
           onPress={onOpenHabits}
           hitSlop={8}
-          className="flex-row items-center gap-0.5 py-0.5 active:opacity-70"
+          className="min-h-[44px] flex-row items-center gap-0.5 py-0.5 active:opacity-70"
         >
           <Text variant="caption" tone="muted" className="font-bold tabular-nums">
             {counterLabel}
@@ -190,7 +190,7 @@ export function TodayHabitsGrid({
                       onIncrementHabit(item.habit);
                     }}
                     hitSlop={6}
-                    className="w-8 h-8 rounded-[10px] items-center justify-center active:opacity-80"
+                    className="h-11 w-11 items-center justify-center rounded-[12px] active:opacity-80"
                     style={{
                       backgroundColor: item.completed
                         ? palette.onTileFill

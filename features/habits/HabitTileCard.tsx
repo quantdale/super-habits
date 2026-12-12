@@ -162,7 +162,7 @@ function HabitTileCardInner({
           onPress={onOpen}
           accessibilityRole="button"
           accessibilityLabel={`Inspect ${row.name}`}
-          className="h-[42px] w-[42px] items-center justify-center"
+          className="h-11 w-11 items-center justify-center"
         >
           <Animated.View style={animatedTileStyle}>
             <HabitObjectArt kind={objectKind} size={40} />
@@ -193,7 +193,7 @@ function HabitTileCardInner({
             onFocus={moreFocus.onFocus}
             onBlur={moreFocus.onBlur}
             hitSlop={6}
-            className="h-8 w-8 items-center justify-center rounded-full"
+            className="h-11 w-11 items-center justify-center rounded-full"
             style={moreFocus.focusRingStyle}
           >
             <MaterialIcons name="more-horiz" size={20} color={inkColor} />
@@ -206,7 +206,7 @@ function HabitTileCardInner({
         onPress={onOpen}
         onFocus={detailFocus.onFocus}
         onBlur={detailFocus.onBlur}
-        className="gap-[3px] rounded-md"
+        className="min-h-[44px] justify-center gap-[3px] rounded-md"
         style={detailFocus.focusRingStyle}
         accessibilityRole="button"
         accessibilityLabel={row.detailsLabel}
