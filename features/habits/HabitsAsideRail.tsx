@@ -329,7 +329,7 @@ function HabitsAsideRailInner({
                   <Pressable
                     onPress={() => onEditHabit(habit)}
                     accessibilityRole="button"
-                    accessibilityLabel={`Edit ${habit.name}`}
+                    accessibilityLabel={`Configure ${habit.name}`}
                     className="min-h-8 items-center justify-center rounded-[9px] border px-3 py-1.5 active:opacity-85"
                     style={{
                       backgroundColor: tokens.surfaceSunken,

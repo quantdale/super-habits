@@ -147,7 +147,7 @@ test.describe('Habits — boundary inputs', () => {
 
   test('overview grid renders with no habits (empty state)', async ({ page }) => {
     await goToTab(page, 'habits');
-    await page.getByRole('button', { name: 'Trends', exact: true }).click();
+    await page.getByRole('button', { name: 'History habits view', exact: true }).click();
     await expect(page.locator('body')).toContainText('0%');
     await expect(page.locator('body')).not.toContainText('NaN');
     await expect(page.locator('body')).not.toContainText('undefined');

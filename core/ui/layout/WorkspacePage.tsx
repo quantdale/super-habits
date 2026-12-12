@@ -171,7 +171,11 @@ export function WorkspacePage({
   );
 
   return (
-    <SafeAreaView testID={testID} className="flex-1" style={{ backgroundColor: tokens.background }}>
+    <SafeAreaView
+      testID={testID}
+      className="flex-1"
+      style={{ flex: 1, minHeight: 0, overflow: 'hidden', backgroundColor: tokens.background }}
+    >
       {scroll ? (
         <ScrollView
           ref={resolvedScrollRef}
@@ -195,9 +199,12 @@ export function WorkspacePage({
         </ScrollView>
       ) : (
         <View
-          className="flex-1"
+          className="min-h-0 flex-1 overflow-hidden"
           style={[
             {
+              flex: 1,
+              minHeight: 0,
+              overflow: 'hidden',
               paddingHorizontal: horizontalPadding,
               paddingTop: isNarrow ? spacing.md : spacing.lg,
               paddingBottom: resolvedPaddingBottom,
@@ -205,7 +212,10 @@ export function WorkspacePage({
             contentContainerStyle,
           ]}
         >
-          <View className="w-full flex-1 self-center" style={{ maxWidth: WORKSPACE_MAX_WIDTH }}>
+          <View
+            className="min-h-0 w-full flex-1 overflow-hidden self-center"
+            style={{ flex: 1, minHeight: 0, overflow: 'hidden', maxWidth: WORKSPACE_MAX_WIDTH }}
+          >
             {headerBlock}
             {children}
           </View>

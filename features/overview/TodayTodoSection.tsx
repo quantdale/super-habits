@@ -10,6 +10,7 @@ export type TodayTodoSectionProps = {
   tasks: Todo[];
   completedCount: number;
   totalCount: number;
+  pendingCount?: number;
   todayKey: string;
   onToggleTodo: (todo: Todo) => void;
   onOpenTodos: () => void;
@@ -50,6 +51,7 @@ export function TodayTodoSection({
   tasks,
   completedCount,
   totalCount,
+  pendingCount,
   todayKey,
   onToggleTodo,
   onOpenTodos,
@@ -57,6 +59,10 @@ export function TodayTodoSection({
   const { tokens } = useAppTheme();
   const visibleTasks = tasks.slice(0, 5);
   const counterLabel = totalCount > 0 ? `${completedCount}/${totalCount} done` : 'View all';
+  const openLabel =
+    pendingCount != null && pendingCount > 0
+      ? `Open To Do. ${pendingCount} pending.`
+      : 'Open To Do';
 
   return (
     <View
@@ -72,7 +78,7 @@ export function TodayTodoSection({
         </Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Open To Do"
+          accessibilityLabel={openLabel}
           onPress={onOpenTodos}
           hitSlop={8}
           className="flex-row items-center gap-0.5 py-0.5 active:opacity-70"

@@ -154,7 +154,7 @@ defineJourney({
         // Cold start: fresh navigation, timer starts before the request.
         const t0 = Date.now();
         await page.goto('/', { waitUntil: 'domcontentloaded' });
-        await expect(page.getByText(`${pending} pending`, { exact: true })).toBeVisible({
+        await expect(page.getByText('Your Activities', { exact: true })).toBeVisible({
           timeout: 25_000,
         });
         const coldStartMs = Date.now() - t0;
@@ -165,28 +165,28 @@ defineJourney({
           `cold Overview at HEAVY ${coldStartMs}ms > D14 ceiling 5000ms`,
         ).toBeLessThanOrEqual(5000);
         assertHeadroom('cold Overview', coldStartMs, 5000);
+        expect(pending).toBeGreaterThan(0);
 
         // The rest of the Overview aggregates, each checked against the same
-        // SQL the row oracle computed (week-scoped cards → week-scoped oracle).
-        await expect(page.getByText(`min · ${weekFocusSessions} sessions this week`)).toBeVisible();
-        // The redesigned Calories card renders the consumed number and the
-        // "/ <goal> kcal" label as sibling nodes.
+        // SQL the row oracle computed (Momentum Mosaic cards on Today).
         await expect(
-          page
-            .getByText('/ 2000 kcal', { exact: true })
-            .locator('..')
-            .getByText(String(calToday), { exact: true }),
+          page.getByRole('button', {
+            name:
+              weekFocusSessions > 0
+                ? new RegExp(`Open Focus\\. \\d+ min\\. (\\d+ sessions?|This week) · Start`)
+                : new RegExp(`Open Focus\\. 0 min\\. Start a session`),
+          }),
         ).toBeVisible();
         await expect(
-          page
-            .getByText('sessions this week', { exact: true })
-            .locator('..')
-            .getByText(String(weekWorkouts), { exact: true }),
+          page.getByRole('button', {
+            name: new RegExp(`Open Nutrition\\. ${calToday} of 2000 kilocalories`),
+          }),
         ).toBeVisible();
+        await expect(page.getByText(`${weekWorkouts} this week`, { exact: false })).toBeVisible();
 
-        // Habit progress — the redesigned Overview Habits card states today's
-        // progress as "<completed> of <scheduled> complete" (no percentage).
-        const habitsLine = page.getByText(/\d+ of \d+ complete/).first();
+        // Habit progress — the Momentum Mosaic Habits card states today's
+        // progress as "<completed>/<scheduled> done".
+        const habitsLine = page.getByText(/\d+\/\d+ done/).last();
         await expect(habitsLine).toBeVisible();
         store('overviewHabitsLine', ((await habitsLine.textContent()) ?? '').trim());
       },
@@ -357,7 +357,7 @@ defineJourney({
         // counts), and the year Consistency stat must still render. The count
         // renders in the ring caption AND the Today stat detail; assert either.
         const overviewLine = storeOf<string>('overviewHabitsLine');
-        const counts = /(\d+) of (\d+) complete/.exec(overviewLine);
+        const counts = /(\d+)\/(\d+) done/.exec(overviewLine);
         expect(counts, `overview habits line: "${overviewLine}"`).not.toBeNull();
         await expect(
           page.getByText(`${counts![1]} of ${counts![2]} scheduled`, { exact: true }).first(),

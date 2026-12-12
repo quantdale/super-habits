@@ -105,7 +105,10 @@ async function dismissStartupRestorePromptIfPresent(page: Page): Promise<void> {
 }
 
 async function openSettings(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Open settings' }).click();
+  await page
+    .getByRole('button', { name: /^(Open )?settings$/i })
+    .first()
+    .click();
   await expect(page.getByText('Backup identity', { exact: true })).toBeVisible();
   await dismissStartupRestorePromptIfPresent(page);
 }

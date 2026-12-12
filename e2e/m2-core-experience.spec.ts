@@ -232,7 +232,10 @@ test.describe('M2 — Workout starter templates, kg/lb unit switch & post-hoc se
 
     // 2. Switch training weight unit from kg to lb in Settings.
     await switchSection(page, 'overview');
-    await page.getByRole('button', { name: 'Open settings' }).click();
+    await page
+      .getByRole('button', { name: /^(Open )?settings$/i })
+      .first()
+      .click();
     await expect(page.getByText('Theme and display', { exact: true })).toBeVisible({
       timeout: 10_000,
     });

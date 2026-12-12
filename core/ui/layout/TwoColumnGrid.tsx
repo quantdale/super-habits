@@ -43,7 +43,7 @@ export function TwoColumnGrid({
 
   if (isWide) {
     return (
-      <View className="w-full flex-row items-start" style={[{ gap }, style]}>
+      <View className="w-full flex-row" style={[{ gap, alignItems: 'flex-start' }, style]}>
         <View className="min-w-0" style={[{ flex: 1.6 }, primaryStyle]}>
           {primary}
         </View>

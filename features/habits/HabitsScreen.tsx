@@ -165,26 +165,12 @@ type HabitsViewMode = 'today' | 'history';
 
 const TWO_COLUMN_BREAKPOINT = 960;
 
-type HabitTileRowItem = {
-  key: string;
-  rowIndex: number;
-  items: HabitCheckInRowModel[];
-};
-
 function resolveTileColumnCount(viewportWidth: number): number {
   if (viewportWidth >= 1120) return 3;
   if (viewportWidth >= 960) return 2;
   if (viewportWidth >= 700) return 3;
   if (viewportWidth >= 360) return 2;
   return 1;
-}
-
-function chunkIntoRows<T>(items: readonly T[], columns: number): T[][] {
-  const rows: T[][] = [];
-  for (let i = 0; i < items.length; i += columns) {
-    rows.push(items.slice(i, i + columns));
-  }
-  return rows;
 }
 
 export function HabitsScreen({ isActive }: { isActive: boolean }) {
@@ -850,19 +836,11 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
 
   const isWide = viewportWidth >= TWO_COLUMN_BREAKPOINT;
   const tileColumns = resolveTileColumnCount(viewportWidth);
-  const tileRows = useMemo<HabitCheckInRowModel[][]>(
-    () => chunkIntoRows(checkInRows, tileColumns),
-    [checkInRows, tileColumns],
-  );
   const showTodayGrid = !loadError && habitsLoaded && habits.length > 0 && viewMode === 'today';
-  const tileRowItems = useMemo<HabitTileRowItem[]>(() => {
-    if (!showTodayGrid) return [];
-    return tileRows.map((items, rowIndex) => ({
-      key: items.map((row) => row.habitId).join('|'),
-      rowIndex,
-      items,
-    }));
-  }, [showTodayGrid, tileRows]);
+  const gridItems = useMemo<HabitCheckInRowModel[]>(
+    () => (showTodayGrid ? checkInRows : []),
+    [checkInRows, showTodayGrid],
+  );
   const showHistoryData = trendsOpen || viewMode === 'history';
   // Reflection is computed only when opened or viewing History; no yearly heatmap on a normal check-in.
   const trendsGrid = useMemo(() => {
@@ -905,43 +883,39 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
       ? `${selectedSummary.completedCount} / ${selectedSummary.scheduledCount}`
       : '0 / 0';
 
-  const renderTileRow = useCallback(
-    ({ item }: { item: HabitTileRowItem }) => (
-      <View style={styles.tileRowWrapper}>
-        <View style={styles.tileRow}>
-          {item.items.map((row, colIndex) => {
-            const habit = habitsById.get(row.habitId);
-            if (!habit) return null;
-            const flatIndex = item.rowIndex * tileColumns + colIndex;
-            return (
-              <View key={row.habitId} style={styles.tileCell}>
-                <HabitTileCard
-                  habit={habit}
-                  row={row}
-                  index={flatIndex}
-                  busy={busyHabitIds.has(habit.id)}
-                  onIncrement={() => {
-                    void handleIncrement(habit.id, selectedDateKey, !row.quantitative);
-                  }}
-                  onDecrement={() => {
-                    void handleDecrement(habit.id, selectedDateKey, !row.quantitative);
-                  }}
-                  onOpen={() => {
-                    setDetailHabit(habit);
-                    setLifecycleError(null);
-                  }}
-                />
-              </View>
-            );
-          })}
-          {item.items.length < tileColumns
-            ? Array.from({ length: tileColumns - item.items.length }, (_, spacerIdx) => (
-                <View key={`spacer-${spacerIdx}`} style={styles.tileCell} />
-              ))
-            : null}
+  const renderTileItem = useCallback(
+    ({ item: row, index }: { item: HabitCheckInRowModel; index: number }) => {
+      const habit = habitsById.get(row.habitId);
+      if (!habit) return null;
+      const colIndex = tileColumns > 1 ? index % tileColumns : 0;
+      return (
+        <View
+          style={{
+            flex: 1,
+            paddingBottom: 12,
+            paddingLeft: colIndex > 0 ? 6 : 0,
+            paddingRight: colIndex < tileColumns - 1 ? 6 : 0,
+          }}
+        >
+          <HabitTileCard
+            habit={habit}
+            row={row}
+            index={index}
+            busy={busyHabitIds.has(habit.id)}
+            onIncrement={() => {
+              void handleIncrement(habit.id, selectedDateKey, !row.quantitative);
+            }}
+            onDecrement={() => {
+              void handleDecrement(habit.id, selectedDateKey, !row.quantitative);
+            }}
+            onOpen={() => {
+              setDetailHabit(habit);
+              setLifecycleError(null);
+            }}
+          />
         </View>
-      </View>
-    ),
+      );
+    },
     [busyHabitIds, habitsById, handleDecrement, handleIncrement, selectedDateKey, tileColumns],
   );
 
@@ -1062,6 +1036,15 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
           <SkeletonBlock height={176} radius={18} />
           <SkeletonBlock height={176} radius={18} />
         </View>
+      ) : viewMode === 'history' ? (
+        <View style={styles.stateBlock}>
+          <HabitsOverviewGrid consistencyPercent={consistencyPct} heatmapDays={habitHeatmapDays} />
+          <Button
+            label="Open full trends"
+            variant="secondary"
+            onPress={() => setTrendsOpen(true)}
+          />
+        </View>
       ) : habits.length === 0 ? (
         <View style={styles.stateBlock}>
           <EmptyStateCard
@@ -1077,16 +1060,7 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
             />
           </EmptyStateCard>
         </View>
-      ) : viewMode === 'history' ? (
-        <View style={styles.stateBlock}>
-          <HabitsOverviewGrid consistencyPercent={consistencyPct} heatmapDays={habitHeatmapDays} />
-          <Button
-            label="Open full trends"
-            variant="secondary"
-            onPress={() => setTrendsOpen(true)}
-          />
-        </View>
-      ) : tileRows.length === 0 ? (
+      ) : checkInRows.length === 0 ? (
         <View
           style={[
             styles.emptyFilterCard,
@@ -1145,9 +1119,12 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
   const primaryColumn = (
     <View style={styles.primaryColumn}>
       <FlashList
-        data={tileRowItems}
-        keyExtractor={(item) => item.key}
-        renderItem={renderTileRow}
+        key={`habits-grid-${tileColumns}`}
+        data={gridItems}
+        numColumns={tileColumns}
+        drawDistance={250}
+        keyExtractor={(item) => item.habitId}
+        renderItem={renderTileItem}
         extraData={busyHabitIds}
         ListHeaderComponent={listHeader}
         ListFooterComponent={listFooter}
@@ -1215,9 +1192,9 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
       <TwoColumnGrid
         primary={primaryColumn}
         secondary={isWide ? desktopSecondaryColumn : undefined}
-        style={styles.grid}
+        style={[styles.grid, { flex: 1, minHeight: 0, alignItems: 'stretch' }]}
         primaryStyle={{ flex: isWide ? 1.6 : 1, minHeight: 0, height: '100%' }}
-        secondaryStyle={styles.secondaryColumn}
+        secondaryStyle={[styles.secondaryColumn, { minHeight: 0, height: '100%' }]}
       />
 
       <Modal
@@ -1723,6 +1700,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 0,
     width: '100%',
+    overflow: 'hidden',
   },
   secondaryColumn: {
     flex: 1,
@@ -1771,20 +1749,6 @@ const styles = StyleSheet.create({
     padding: 20,
     alignItems: 'center',
     gap: spacing.sm,
-  },
-  tileRowWrapper: {
-    paddingBottom: 12,
-    width: '100%',
-  },
-  tileRow: {
-    flexDirection: 'row',
-    alignItems: 'stretch',
-    gap: 12,
-    width: '100%',
-  },
-  tileCell: {
-    flex: 1,
-    minWidth: 0,
   },
   addHabitBar: {
     width: '100%',

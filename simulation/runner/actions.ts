@@ -73,7 +73,10 @@ export async function actionSwitchSection(page: Page, tab: SectionName): Promise
 
 export async function actionOpenSettings(page: Page): Promise<string> {
   await ensureApp(page);
-  await page.getByRole('button', { name: 'Open settings', exact: true }).click();
+  await page
+    .getByRole('button', { name: /^(Open )?settings$/i })
+    .first()
+    .click();
   await expect(page.getByText('Theme and display', { exact: true })).toBeVisible({
     timeout: 15_000,
   });
@@ -94,7 +97,10 @@ export async function actionSetCalorieGoal(
   step: Extract<SemanticStep, { kind: 'setCalorieGoal' }>,
 ): Promise<string> {
   await ensureApp(page);
-  await page.getByRole('button', { name: 'Open settings', exact: true }).click();
+  await page
+    .getByRole('button', { name: /^(Open )?settings$/i })
+    .first()
+    .click();
   await expect(page.getByText('Theme and display', { exact: true })).toBeVisible({
     timeout: 15_000,
   });

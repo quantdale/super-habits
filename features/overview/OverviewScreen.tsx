@@ -497,6 +497,7 @@ export function OverviewScreen({ isActive }: { isActive: boolean }) {
               tasks={todayChecklistTasks}
               completedCount={summaries.todos.completedTodayCount}
               totalCount={tasksTotalForToday}
+              pendingCount={summaries.todos.pendingCount}
               todayKey={todayKey}
               onToggleTodo={(todo) => {
                 void handleChecklistToggleTodo(todo);

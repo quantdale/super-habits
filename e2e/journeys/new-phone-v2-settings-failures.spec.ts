@@ -426,7 +426,10 @@ defineJourney({
         }
         // Settings UI must not claim a complete V2 backup for a manifest that
         // cannot certify settings integrity.
-        await page.getByRole('button', { name: 'Open settings' }).click();
+        await page
+          .getByRole('button', { name: /^(Open )?settings$/i })
+          .first()
+          .click();
         await expect(page.getByText('Invalid').first()).toBeVisible({ timeout: 10_000 });
         await page.getByRole('button', { name: 'Close' }).first().click();
       },
@@ -466,7 +469,10 @@ defineJourney({
         expect(Number(rows[0]?.todos)).toBe(1);
         expect(JSON.parse(String(rows[0]?.goal ?? '{}')).calories).toBe(2100);
         await returnToApp(page);
-        await page.getByRole('button', { name: 'Open settings' }).click();
+        await page
+          .getByRole('button', { name: /^(Open )?settings$/i })
+          .first()
+          .click();
         await expect(page.getByText('Complete (V2)').first()).toBeVisible({ timeout: 10_000 });
         await page.getByRole('button', { name: 'Close' }).first().click();
         await expect(page.locator(ACTIVE_SECTION_SELECTOR).first()).toBeVisible();

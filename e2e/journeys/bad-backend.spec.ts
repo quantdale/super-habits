@@ -98,7 +98,11 @@ async function addTodoViaUi(page: Page, title: string): Promise<void> {
   await switchSection(page, 'todos');
   await page.getByRole('button', { name: 'Add task with details', exact: true }).click();
   await page.getByPlaceholder(/Add a task/i).fill(title);
-  await page.getByText('Add task', { exact: true }).locator('..').click({ force: true });
+  await page
+    .getByRole('dialog')
+    .getByText('Add task', { exact: true })
+    .locator('..')
+    .click({ force: true });
   await expect(page.getByText(title).first()).toBeVisible();
 }
 
@@ -124,7 +128,10 @@ async function assertSettingsSyncPill(
   pill: 'Failing' | 'Synced' | 'Pending',
 ): Promise<void> {
   await ensureAppContext(page);
-  await page.getByRole('button', { name: 'Open settings' }).click();
+  await page
+    .getByRole('button', { name: /^(Open )?settings$/i })
+    .first()
+    .click();
   await page.getByText('Outbox sync', { exact: true }).scrollIntoViewIfNeeded();
   await expect(page.getByText('Outbox sync', { exact: true })).toBeVisible();
   await expect(page.getByText(pill, { exact: true })).toBeVisible();

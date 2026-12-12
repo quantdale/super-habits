@@ -357,7 +357,11 @@ defineJourney({
         await openNewTodoModal(page);
         await page.getByPlaceholder(/Add a task/i).fill('Mid-save todo');
         // Click submit and reload without waiting for the modal to close.
-        await page.getByText('Add task', { exact: true }).locator('..').click({ force: true });
+        await page
+          .getByRole('dialog')
+          .getByText('Add task', { exact: true })
+          .locator('..')
+          .click({ force: true });
         await page.reload({ waitUntil: 'domcontentloaded' });
         await returnToApp(page);
         // App still usable after the mid-save reload.
@@ -436,7 +440,10 @@ defineJourney({
         await openNewTodoModal(page);
         await page.getByPlaceholder(/Add a task/i).fill('Double-submit todo');
         // Two complete presses in the same tick — the fastest a double-tap can land.
-        const submit = page.getByText('Add task', { exact: true }).locator('..');
+        const submit = page
+          .getByRole('dialog')
+          .getByText('Add task', { exact: true })
+          .locator('..');
         await rapidPress(submit, 2);
         await expect(page.getByText('Double-submit todo', { exact: true }).first()).toBeVisible();
         await expectRows(

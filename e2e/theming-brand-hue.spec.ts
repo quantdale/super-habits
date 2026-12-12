@@ -344,7 +344,10 @@ test.describe('Theme brand-hue swaps (§5.4)', () => {
       expect(tokens.button, `${theme.id} settings --sh-button`).toBe(theme.button);
       expect(tokens.primary, `${theme.id} settings --sh-primary`).toBe(theme.primary);
 
-      await page.getByRole('button', { name: 'Open settings' }).click();
+      await page
+        .getByRole('button', { name: /^(Open )?settings$/i })
+        .first()
+        .click();
       await expect(page.getByText('Theme and display', { exact: true })).toBeVisible();
       await page.waitForTimeout(600);
       const result = await page.evaluate(auditPage);

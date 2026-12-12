@@ -47,8 +47,7 @@ test.describe('Gamification', () => {
     await createHabit(page, HABIT);
 
     await goToTab(page, 'overview');
-    await expect(page.getByText('Level & Streak').first()).toBeVisible();
-    await expect(page.getByText('No rewards yet')).toBeVisible();
+    await expect(page.getByLabel(/Today's momentum: plus 0 XP/)).toBeVisible();
 
     await goToTab(page, 'habits');
     await page.getByLabel(new RegExp(`${HABIT}: 0 of 1 today`)).click({ force: true });
@@ -66,12 +65,23 @@ test.describe('Gamification', () => {
     await expect(celebration).toBeHidden();
 
     await goToTab(page, 'overview');
-    await expect(page.getByText('Complete day — every habit is done')).toBeVisible();
+    await expect(page.getByLabel(/Today's momentum: plus 35 XP/)).toBeVisible();
+
+    // Open Momentum page to verify the exact Level/XP curve contract (10 + 25 = 35 XP).
+    await page
+      .getByRole('button', { name: /Level 1, Starter|^(Open )?Momentum$/i })
+      .first()
+      .click();
     await expect(page.getByLabel(/Level 1, Starter\. 35 of 50 XP towards level 2/)).toBeVisible();
     await expect(page.getByLabel(/1 active day in the last week/)).toBeVisible();
 
     // The reward is durable: reopening the app keeps the award.
     await hardReload(page);
+    await expect(page.getByLabel(/Today's momentum: plus 35 XP/)).toBeVisible();
+    await page
+      .getByRole('button', { name: /Level 1, Starter|^(Open )?Momentum$/i })
+      .first()
+      .click();
     await expect(page.getByLabel(/Level 1, Starter\. 35 of 50 XP towards level 2/)).toBeVisible();
   });
 
@@ -93,6 +103,11 @@ test.describe('Gamification', () => {
     });
 
     await goToTab(page, 'overview');
+    await expect(page.getByLabel(/Today's momentum: plus 35 XP/)).toBeVisible();
+    await page
+      .getByRole('button', { name: /Level 1, Starter|^(Open )?Momentum$/i })
+      .first()
+      .click();
     await expect(page.getByLabel(/Level 1, Starter\. 35 of 50 XP towards level 2/)).toBeVisible();
   });
 

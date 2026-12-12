@@ -268,7 +268,7 @@ function HabitTileCardInner({
               accessibilityState={{ disabled: disabled || row.count <= 0, busy }}
               onFocus={decrementFocus.onFocus}
               onBlur={decrementFocus.onBlur}
-              className="h-[38px] w-[38px] items-center justify-center rounded-[11px] active:opacity-80"
+              className="h-[44px] w-[44px] items-center justify-center rounded-[11px] active:opacity-80"
               style={[
                 {
                   backgroundColor: pendingButtonBg,
@@ -289,7 +289,7 @@ function HabitTileCardInner({
               accessibilityState={{ disabled, busy }}
               onFocus={actionFocus.onFocus}
               onBlur={actionFocus.onBlur}
-              className="h-[38px] flex-1 flex-row items-center justify-center gap-[5px] rounded-[11px] px-2.5 active:opacity-90"
+              className="h-[44px] flex-1 flex-row items-center justify-center gap-[5px] rounded-[11px] px-2.5 active:opacity-90"
               style={[
                 {
                   backgroundColor: complete ? completeButtonBg : pendingButtonBg,
@@ -328,7 +328,7 @@ function HabitTileCardInner({
             accessibilityState={{ disabled, busy, checked: complete }}
             onFocus={actionFocus.onFocus}
             onBlur={actionFocus.onBlur}
-            className="h-[38px] w-full flex-row items-center justify-center gap-[5px] rounded-[11px] px-2.5 active:opacity-90"
+            className="h-[44px] w-full flex-row items-center justify-center gap-[5px] rounded-[11px] px-2.5 active:opacity-90"
             style={[
               {
                 backgroundColor: complete ? completeButtonBg : pendingButtonBg,
