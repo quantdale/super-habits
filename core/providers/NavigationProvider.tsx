@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type PropsWithChildren } from 'react';
+import { BackHandler, Platform } from 'react-native';
 import {
   NavigationContext,
   type AppDestination,
@@ -224,6 +225,18 @@ export function NavigationProvider({ children }: PropsWithChildren) {
     if (activeDestinationRef.current === 'assistant') {
       returnToCoreSection();
     }
+  }, [returnToCoreSection]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (!isCoreSection(activeDestinationRef.current)) {
+        returnToCoreSection();
+        return true;
+      }
+      return false;
+    });
+    return () => subscription.remove();
   }, [returnToCoreSection]);
 
   useEffect(() => {

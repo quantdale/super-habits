@@ -117,6 +117,7 @@ const sectionPanelId = (section: AppDestination) => `sh-section-panel-${section}
 type TabButtonProps = {
   item: NavItem;
   isFocused: boolean;
+  isTabStop: boolean;
   layout: ShellNavLayout;
   controlsId: string;
   onPress: () => void;
@@ -126,6 +127,7 @@ type TabButtonProps = {
 function TabButton({
   item,
   isFocused,
+  isTabStop,
   layout: layoutRole,
   controlsId,
   onPress,
@@ -169,7 +171,7 @@ function TabButton({
       accessibilityState={{ selected: isFocused }}
       aria-selected={isFocused}
       aria-controls={controlsId}
-      tabIndex={Platform.OS === 'web' ? (isFocused ? 0 : -1) : undefined}
+      tabIndex={Platform.OS === 'web' ? (isTabStop ? 0 : -1) : undefined}
       focusable
       onPress={onPress}
       onFocus={focusRing.onFocus}
@@ -485,11 +487,14 @@ export default function Index() {
 
   function buildCoreTab(item: NavItem, layoutRole: ShellNavLayout) {
     const isFocused = activeDestination === item.name;
+    const isTabStop =
+      isFocused || (activeDestination !== activeSection && item.name === activeSection);
     return (
       <TabButton
         key={item.name}
         item={item}
         isFocused={isFocused}
+        isTabStop={isTabStop}
         layout={layoutRole}
         controlsId={sectionPanelId(item.name)}
         onPress={() => setActiveSection(item.name)}
