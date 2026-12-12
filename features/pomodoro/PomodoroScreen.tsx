@@ -12,6 +12,7 @@ import { ScreenSection } from '@/core/ui/ScreenSection';
 import { ProgressRing } from '@/core/ui/ProgressRing';
 import { ModuleArt } from '@/core/ui/artwork';
 import { useConfirmationDialog } from '@/core/ui/useConfirmationDialog';
+import { useActiveSessions } from '@/core/providers/activeSessionContext';
 import { useAppTheme } from '@/core/providers/themeContext';
 import { useDayRolloverGeneration } from '@/core/providers/dayRolloverContext';
 import { typography } from '@/core/theme/designTokens';
@@ -111,6 +112,7 @@ type TimerNotice = { title: string; body: string };
 
 export function PomodoroScreen({ isActive }: { isActive: boolean }) {
   const { tokens, sectionAccents } = useAppTheme();
+  const { registerFocusToggleHandler } = useActiveSessions();
   const { register: registerCommandTimer } = usePomodoroCommandBridge();
   const { claimAction, recordAction } = useGamification();
   const { confirm, confirmationDialog } = useConfirmationDialog();
@@ -1019,6 +1021,21 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
       resumeInFlightRef.current = false;
     }
   };
+
+  const miniBarToggleRef = useRef<() => void | Promise<void>>(() => {});
+  useEffect(() => {
+    miniBarToggleRef.current = () => {
+      if (isRunning) {
+        pause();
+      } else if (isPaused) {
+        return resume();
+      }
+    };
+  });
+
+  useEffect(() => {
+    return registerFocusToggleHandler(() => miniBarToggleRef.current());
+  }, [registerFocusToggleHandler]);
 
   /** Discard an in-flight session. Only ever called after confirmation. */
   const discardActiveSession = useCallback(() => {

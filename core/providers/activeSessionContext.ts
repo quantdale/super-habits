@@ -20,12 +20,16 @@ export type ActiveSessionContextValue = {
   activeFocus: ActiveFocusSummary | null;
   activeWorkout: ActiveWorkoutSummary | null;
   refreshActiveSessions: () => Promise<void>;
+  toggleFocusPause: () => Promise<void>;
+  registerFocusToggleHandler: (handler: () => void | Promise<void>) => () => void;
 };
 
 export const ActiveSessionContext = createContext<ActiveSessionContextValue>({
   activeFocus: null,
   activeWorkout: null,
   refreshActiveSessions: () => Promise.resolve(),
+  toggleFocusPause: () => Promise.resolve(),
+  registerFocusToggleHandler: () => () => {},
 });
 
 export function summarizeActiveWorkoutDraft(

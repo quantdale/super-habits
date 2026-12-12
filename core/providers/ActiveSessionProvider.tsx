@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState, type PropsWithChildren } from 'react';
-import { getPomodoroActiveTimer } from '@/features/pomodoro/pomodoro.data';
+import { useCallback, useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
+import { getPomodoroActiveTimer, savePomodoroActiveTimer } from '@/features/pomodoro/pomodoro.data';
 import type { ActiveTimerIntent } from '@/features/pomodoro/pomodoro.domain';
 import { getWorkoutSessionDraft, type WorkoutSessionDraft } from '@/features/workout/workout.data';
 import { subscribeActiveSessionChanged } from '@/core/events/activeSessionBus';
@@ -89,9 +89,71 @@ export function ActiveSessionProvider({ children }: PropsWithChildren) {
   const activeFocus = useMemo(() => summarizeFocus(focusIntent, nowMs), [focusIntent, nowMs]);
   const activeWorkout = useMemo(() => summarizeWorkout(workoutDraft), [workoutDraft]);
 
+  const focusToggleHandlerRef = useRef<(() => void | Promise<void>) | null>(null);
+
+  const registerFocusToggleHandler = useCallback((handler: () => void | Promise<void>) => {
+    focusToggleHandlerRef.current = handler;
+    return () => {
+      if (focusToggleHandlerRef.current === handler) {
+        focusToggleHandlerRef.current = null;
+      }
+    };
+  }, []);
+
+  const toggleFocusPause = useCallback(async () => {
+    if (focusToggleHandlerRef.current) {
+      await focusToggleHandlerRef.current();
+      await refreshActiveSessions();
+      return;
+    }
+    try {
+      const current = await getPomodoroActiveTimer();
+      if (!current) return;
+      const now = Date.now();
+      const isPaused = current.state === 'paused' || current.pausedRemainingSeconds != null;
+      const nextIntent: ActiveTimerIntent = isPaused
+        ? {
+            ...current,
+            state: 'running',
+            runningDeadlineIso: new Date(
+              now +
+                Math.max(1, Math.round(current.pausedRemainingSeconds ?? current.totalSeconds)) *
+                  1000,
+            ).toISOString(),
+            pausedRemainingSeconds: null,
+          }
+        : {
+            ...current,
+            state: 'paused',
+            runningDeadlineIso: null,
+            pausedRemainingSeconds:
+              current.runningDeadlineIso && Number.isFinite(Date.parse(current.runningDeadlineIso))
+                ? Math.max(1, Math.ceil((Date.parse(current.runningDeadlineIso) - now) / 1000))
+                : current.totalSeconds,
+          };
+      await savePomodoroActiveTimer(nextIntent);
+      setFocusIntent(nextIntent);
+      setNowMs(now);
+    } catch {
+      // Best-effort toggle against canonical SQLite app_meta.
+    }
+  }, [refreshActiveSessions]);
+
   const value = useMemo(
-    () => ({ activeFocus, activeWorkout, refreshActiveSessions }),
-    [activeFocus, activeWorkout, refreshActiveSessions],
+    () => ({
+      activeFocus,
+      activeWorkout,
+      refreshActiveSessions,
+      toggleFocusPause,
+      registerFocusToggleHandler,
+    }),
+    [
+      activeFocus,
+      activeWorkout,
+      refreshActiveSessions,
+      toggleFocusPause,
+      registerFocusToggleHandler,
+    ],
   );
 
   return <ActiveSessionContext.Provider value={value}>{children}</ActiveSessionContext.Provider>;

@@ -19,7 +19,7 @@ function formatClock(totalSeconds: number): string {
  * another destination.
  */
 export function ActiveSessionMiniBar() {
-  const { activeFocus, activeWorkout } = useActiveSessions();
+  const { activeFocus, activeWorkout, toggleFocusPause } = useActiveSessions();
   const { activeDestination, setActiveDestination } = useAppNavigation();
 
   const showFocus = activeFocus != null && activeDestination !== 'pomodoro';
@@ -30,65 +30,84 @@ export function ActiveSessionMiniBar() {
   return (
     <View style={{ gap: 6 }}>
       {showFocus && activeFocus ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Return to active ${activeFocus.label}: ${formatClock(activeFocus.remainingSeconds)}`}
-          onPress={() => setActiveDestination('pomodoro')}
-          style={({ pressed }) => ({
+        <View
+          style={{
             flexDirection: 'row',
             alignItems: 'center',
-            gap: 10,
+            gap: 8,
             backgroundColor: '#302642',
             borderWidth: 1,
             borderColor: '#4E3F6B',
             borderRadius: 13,
-            paddingHorizontal: 12,
-            paddingVertical: 10,
-            minHeight: 48,
-            opacity: pressed ? 0.92 : 1,
-          })}
+            paddingHorizontal: 10,
+            paddingVertical: 8,
+            minHeight: 52,
+          }}
         >
-          <View
-            style={{
-              width: 32,
-              height: 32,
-              borderRadius: 9,
-              backgroundColor: 'rgba(222, 208, 250, 0.16)',
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Return to active ${activeFocus.label}: ${formatClock(activeFocus.remainingSeconds)}`}
+            onPress={() => setActiveDestination('pomodoro')}
+            style={({ pressed }) => ({
+              flex: 1,
+              minWidth: 0,
+              minHeight: 44,
+              flexDirection: 'row',
               alignItems: 'center',
-              justifyContent: 'center',
-            }}
+              gap: 10,
+              opacity: pressed ? 0.9 : 1,
+            })}
           >
-            <MaterialIcons name="timer" size={18} color={MODULE_TILES.focus.tile} />
-          </View>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text variant="caption" style={{ color: '#D4C5E9', fontSize: 11 }} numberOfLines={1}>
-              {activeFocus.label} · {activeFocus.paused ? 'Paused' : 'In progress'}
-            </Text>
-            <Text
-              variant="label"
+            <View
               style={{
-                color: '#F8EFFF',
-                fontSize: 15,
-                fontWeight: '800',
-                fontVariant: ['tabular-nums'],
+                width: 32,
+                height: 32,
+                borderRadius: 9,
+                backgroundColor: 'rgba(222, 208, 250, 0.16)',
+                alignItems: 'center',
+                justifyContent: 'center',
               }}
             >
-              {formatClock(activeFocus.remainingSeconds)}
-            </Text>
-          </View>
-          <View
-            style={{
-              width: 34,
-              height: 34,
-              borderRadius: 9,
-              backgroundColor: 'rgba(255, 255, 255, 0.14)',
+              <MaterialIcons name="timer" size={18} color={MODULE_TILES.focus.tile} />
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text variant="caption" style={{ color: '#D4C5E9', fontSize: 11 }} numberOfLines={1}>
+                {activeFocus.label} · {activeFocus.paused ? 'Paused' : 'In progress'}
+              </Text>
+              <Text
+                variant="label"
+                style={{
+                  color: '#F8EFFF',
+                  fontSize: 15,
+                  fontWeight: '800',
+                  fontVariant: ['tabular-nums'],
+                }}
+              >
+                {formatClock(activeFocus.remainingSeconds)}
+              </Text>
+            </View>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={activeFocus.paused ? 'Resume focus session' : 'Pause focus session'}
+            onPress={() => void toggleFocusPause()}
+            style={({ pressed }) => ({
+              width: 44,
+              height: 44,
+              borderRadius: 10,
+              backgroundColor: 'rgba(222, 208, 250, 0.22)',
               alignItems: 'center',
               justifyContent: 'center',
-            }}
+              opacity: pressed ? 0.85 : 1,
+            })}
           >
-            <MaterialIcons name="north-east" size={17} color="#F8EFFF" />
-          </View>
-        </Pressable>
+            <MaterialIcons
+              name={activeFocus.paused ? 'play-arrow' : 'pause'}
+              size={20}
+              color="#F8EFFF"
+            />
+          </Pressable>
+        </View>
       ) : null}
 
       {showWorkout && activeWorkout ? (
