@@ -1,8 +1,8 @@
 import { MaterialIcons } from '@expo/vector-icons';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { MODULE_TILES, REWARD_COLORS, REWARD_HUES } from '@/constants/sectionColors';
 import { useAppTheme } from '@/core/providers/themeContext';
-import { fonts, radius, spacing } from '@/core/theme/designTokens';
+import { radius } from '@/core/theme/designTokens';
 import { MomentumMedal } from '@/core/ui/artwork';
 import { Card } from '@/core/ui/Card';
 import { EmptyStateCard } from '@/core/ui/EmptyStateCard';
@@ -110,7 +110,7 @@ export function AchievementsScreen() {
 
   if (isLoading && !snapshot) {
     return (
-      <View style={styles.skeletonStack}>
+      <View className="gap-4">
         <SkeletonBlock height={156} radius={radius.lg} />
         <SkeletonBlock height={76} radius={radius.md} />
         <SkeletonBlock height={132} radius={radius.md} />
@@ -135,7 +135,7 @@ export function AchievementsScreen() {
   const momentumTile = MODULE_TILES.momentum;
 
   const primaryColumn = (
-    <View style={styles.columnStack}>
+    <View className="gap-4">
       {/* Momentum Level Hero */}
       <HeroPanel
         backgroundColor={momentumTile.tile}
@@ -146,7 +146,7 @@ export function AchievementsScreen() {
         artwork={<MomentumMedal size={isCompact ? 64 : 78} />}
         accessibilityLabel={`Level ${level.level}, ${level.title}. ${level.xpIntoLevel} of ${level.xpForNextLevel} XP towards level ${level.level + 1}. ${level.xpToNextLevel} XP to go.`}
       >
-        <View style={styles.heroBody}>
+        <View className="gap-2.5">
           <ProgressBar
             progress={level.ratio}
             accentColor={momentumTile.onTileFill}
@@ -154,15 +154,13 @@ export function AchievementsScreen() {
             height={8}
             accessibilityLabel={`Level progress: ${level.xpIntoLevel} of ${level.xpForNextLevel} XP`}
           />
-          <View style={styles.heroBadgeRow}>
+          <View className="flex-row flex-wrap items-center gap-2">
             <View
-              style={[
-                styles.streakBadge,
-                {
-                  backgroundColor: 'rgba(48, 43, 34, 0.10)',
-                  borderColor: 'rgba(48, 43, 34, 0.16)',
-                },
-              ]}
+              className="flex-row items-center gap-1.5 rounded-full border px-2.5 py-[5px]"
+              style={{
+                backgroundColor: 'rgba(48, 43, 34, 0.10)',
+                borderColor: 'rgba(48, 43, 34, 0.16)',
+              }}
             >
               <FlameIcon
                 size={14}
@@ -175,13 +173,11 @@ export function AchievementsScreen() {
             </View>
             {xpToday > 0 ? (
               <View
-                style={[
-                  styles.streakBadge,
-                  {
-                    backgroundColor: 'rgba(48, 43, 34, 0.08)',
-                    borderColor: 'rgba(48, 43, 34, 0.14)',
-                  },
-                ]}
+                className="flex-row items-center gap-1.5 rounded-full border px-2.5 py-[5px]"
+                style={{
+                  backgroundColor: 'rgba(48, 43, 34, 0.08)',
+                  borderColor: 'rgba(48, 43, 34, 0.14)',
+                }}
               >
                 <Text variant="label" style={{ color: momentumTile.ink }}>
                   +{xpToday} XP today
@@ -190,9 +186,13 @@ export function AchievementsScreen() {
             ) : null}
           </View>
           {streak.atRisk ? (
-            <View style={styles.atRiskRow}>
+            <View className="flex-row items-center gap-1.5">
               <MaterialIcons name="info-outline" size={14} color={momentumTile.ink} />
-              <Text variant="caption" style={[styles.atRiskText, { color: momentumTile.ink }]}>
+              <Text
+                variant="caption"
+                className="shrink opacity-85"
+                style={{ color: momentumTile.ink }}
+              >
                 Today is still open — log any action to keep your streak alive.
               </Text>
             </View>
@@ -235,24 +235,22 @@ export function AchievementsScreen() {
         }
         className="mb-0"
       >
-        <View style={styles.moduleList}>
+        <View className="gap-0.5">
           {moduleRows.map((row, index) => (
             <View
               key={row.id}
-              style={[
-                styles.moduleRow,
-                index < moduleRows.length - 1
-                  ? {
-                      borderBottomWidth: StyleSheet.hairlineWidth,
-                      borderBottomColor: tokens.border,
-                    }
-                  : null,
-              ]}
+              className={`flex-row items-center gap-3 py-2.5${index < moduleRows.length - 1 ? ' border-b' : ''}`}
+              style={
+                index < moduleRows.length - 1 ? { borderBottomColor: tokens.border } : undefined
+              }
             >
-              <View style={[styles.moduleTileIcon, { backgroundColor: row.tile }]}>
+              <View
+                className="h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[10px]"
+                style={{ backgroundColor: row.tile }}
+              >
                 <MaterialIcons name={row.icon} size={18} color={row.ink} />
               </View>
-              <View style={styles.moduleRowText}>
+              <View className="min-w-0 flex-1 gap-[1px]">
                 <Text variant="label" style={{ color: tokens.text }}>
                   {row.label}
                 </Text>
@@ -261,20 +259,16 @@ export function AchievementsScreen() {
                 </Text>
               </View>
               <View
-                style={[
-                  styles.moduleCountPill,
-                  {
-                    backgroundColor: row.active ? tokens.surfaceElevated : tokens.surfaceSunken,
-                    borderColor: tokens.border,
-                  },
-                ]}
+                className="min-w-[36px] items-center justify-center rounded-full border px-2.5 py-1"
+                style={{
+                  backgroundColor: row.active ? tokens.surfaceElevated : tokens.surfaceSunken,
+                  borderColor: tokens.border,
+                }}
               >
                 <Text
                   variant="label"
-                  style={[
-                    styles.moduleCountText,
-                    { color: row.active ? tokens.text : tokens.textMuted },
-                  ]}
+                  className="tabular-nums"
+                  style={{ color: row.active ? tokens.text : tokens.textMuted }}
                 >
                   {row.value}
                 </Text>
@@ -287,7 +281,7 @@ export function AchievementsScreen() {
   );
 
   const secondaryColumn = (
-    <View style={styles.columnStack}>
+    <View className="gap-4">
       {/* 7-Day Weekly Consistency Strip */}
       <Card
         variant="header"
@@ -299,15 +293,17 @@ export function AchievementsScreen() {
         }
         headerRight={
           <View
-            style={[
-              styles.weekBadge,
-              {
-                backgroundColor: tokens.surfaceElevated,
-                borderColor: tokens.border,
-              },
-            ]}
+            className="rounded-full border px-[9px] py-1"
+            style={{
+              backgroundColor: tokens.surfaceElevated,
+              borderColor: tokens.border,
+            }}
           >
-            <Text variant="caption" style={[styles.weekBadgeText, { color: tokens.text }]}>
+            <Text
+              variant="caption"
+              className="font-bold tabular-nums"
+              style={{ color: tokens.text }}
+            >
               {activeWeekDays}/{week.length} days
             </Text>
           </View>
@@ -324,20 +320,18 @@ export function AchievementsScreen() {
         headerSubtitle="Live ledger totals for today."
         className="mb-0"
       >
-        <View style={styles.momentumSummaryStack}>
-          <View style={styles.momentumStatRow}>
+        <View className="gap-0.5">
+          <View className="flex-row items-center justify-between gap-3 py-[9px]">
             <Text variant="bodyMd" tone="muted">
               XP earned today
             </Text>
-            <Text variant="label" style={[styles.tabularValue, { color: tokens.text }]}>
+            <Text variant="label" className="tabular-nums" style={{ color: tokens.text }}>
               +{xpToday} XP
             </Text>
           </View>
           <View
-            style={[
-              styles.momentumStatRow,
-              { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: tokens.border },
-            ]}
+            className="flex-row items-center justify-between gap-3 border-t py-[9px]"
+            style={{ borderTopColor: tokens.border }}
           >
             <Text variant="bodyMd" tone="muted">
               Streak status
@@ -351,15 +345,13 @@ export function AchievementsScreen() {
             </Text>
           </View>
           <View
-            style={[
-              styles.momentumStatRow,
-              { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: tokens.border },
-            ]}
+            className="flex-row items-center justify-between gap-3 border-t py-[9px]"
+            style={{ borderTopColor: tokens.border }}
           >
             <Text variant="bodyMd" tone="muted">
               Next level
             </Text>
-            <Text variant="label" style={[styles.tabularValue, { color: tokens.text }]}>
+            <Text variant="label" className="tabular-nums" style={{ color: tokens.text }}>
               {level.xpToNextLevel} XP to go
             </Text>
           </View>
@@ -370,96 +362,3 @@ export function AchievementsScreen() {
 
   return <TwoColumnGrid primary={primaryColumn} secondary={secondaryColumn} />;
 }
-
-const styles = StyleSheet.create({
-  skeletonStack: {
-    gap: spacing.lg,
-  },
-  columnStack: {
-    gap: spacing.lg,
-  },
-  heroBody: {
-    gap: spacing.sm + 2,
-  },
-  heroBadgeRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  streakBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingVertical: 5,
-    paddingHorizontal: 10,
-    borderRadius: radius.full,
-    borderWidth: 1,
-  },
-  atRiskRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs + 2,
-  },
-  atRiskText: {
-    opacity: 0.85,
-    flexShrink: 1,
-  },
-  weekBadge: {
-    paddingVertical: 4,
-    paddingHorizontal: 9,
-    borderRadius: radius.full,
-    borderWidth: 1,
-  },
-  weekBadgeText: {
-    fontFamily: fonts.bold,
-    fontVariant: ['tabular-nums'],
-  },
-  moduleList: {
-    gap: 2,
-  },
-  moduleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: 10,
-  },
-  moduleTileIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-  },
-  moduleRowText: {
-    flex: 1,
-    minWidth: 0,
-    gap: 1,
-  },
-  moduleCountPill: {
-    minWidth: 36,
-    paddingVertical: 4,
-    paddingHorizontal: 10,
-    borderRadius: radius.full,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  moduleCountText: {
-    fontVariant: ['tabular-nums'],
-  },
-  momentumSummaryStack: {
-    gap: 2,
-  },
-  momentumStatRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 9,
-    gap: spacing.md,
-  },
-  tabularValue: {
-    fontVariant: ['tabular-nums'],
-  },
-});
