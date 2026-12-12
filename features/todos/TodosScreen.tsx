@@ -89,7 +89,7 @@ const TWO_COLUMN_BREAKPOINT = 960;
 export function TodosScreen({ isActive }: { isActive: boolean }) {
   const { width, height } = useWindowDimensions();
   const isWide = width >= TWO_COLUMN_BREAKPOINT;
-  const isShortViewport = height < 760;
+  const isShortViewport = !isWide && height < 700;
   const { tokens, sectionAccents } = useAppTheme();
   const dayGeneration = useDayRolloverGeneration();
   const { begin: beginRefresh } = useGuardedAsyncRefresh();
@@ -1091,7 +1091,11 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
   );
 
   return (
-    <WorkspacePage scroll={isShortViewport} contentPaddingBottom={isWide ? 24 : 96}>
+    <WorkspacePage
+      scroll={isShortViewport}
+      constrainViewport={!isShortViewport && isWide}
+      contentPaddingBottom={isWide ? 24 : 96}
+    >
       <View
         style={{
           flex: isShortViewport ? undefined : 1,
@@ -1169,7 +1173,7 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
         <TwoColumnGrid
           primary={primaryColumn}
           secondary={isWide ? asideRail : undefined}
-          style={{ flex: 1, minHeight: 0 }}
+          style={{ flex: 1, minHeight: 0, alignItems: 'stretch' }}
           primaryStyle={{ flex: isWide ? 1.6 : 1, minHeight: 0, height: '100%' }}
           secondaryStyle={{ flex: 1, minHeight: 0 }}
         />

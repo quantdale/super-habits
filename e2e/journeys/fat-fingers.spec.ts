@@ -271,7 +271,7 @@ defineJourney({
         // name until its next activation refresh — by-design staleness.
         await expect(
           page.locator(ACTIVE_SECTION_SELECTOR).getByText('Double-tap habit', { exact: true }),
-        ).not.toBeVisible({ timeout: 15_000 });
+        ).toHaveCount(0, { timeout: 15_000 });
 
         // Target is soft-deleted (still one row, deleted_at set — never hard-deleted).
         await expectRows(
@@ -308,7 +308,7 @@ defineJourney({
         // Wait for the existing completion-settle window to remove the pending
         // copy before expanding virtualized history. The checked flip alone
         // precedes that removal; swiping the retiring copy races its unmount.
-        await expect(page.getByText('0 open', { exact: true })).toBeVisible();
+        await expect(page.getByText('0 left', { exact: true })).toBeVisible();
         await expect(page.getByText(/Show completed/).first()).toBeVisible();
         await page
           .getByText(/Show completed/)

@@ -136,11 +136,33 @@ defineJourney({
         // the expected card numbers from the same rows and window.
         const weekKeys = new Set<string>();
         for (let i = 0; i < 7; i++) weekKeys.add(offsetKey(anchor, -i));
-        const weekFocusSessions = await countRowsWithLocalKeyIn(
+        const focusRows = await queryRows(
           page,
-          "SELECT started_at AS ts FROM pomodoro_sessions WHERE session_type = 'focus'",
-          weekKeys,
+          "SELECT started_at AS ts, duration_seconds AS sec FROM pomodoro_sessions WHERE session_type = 'focus'",
         );
+        let todayFocusSec = 0;
+        let todayFocusSessions = 0;
+        let weekFocusSec = 0;
+        for (const r of focusRows) {
+          const d = new Date(String(r.ts));
+          const key = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+          const sec = Number(r.sec ?? 0);
+          if (key === anchor) {
+            todayFocusSec += sec;
+            todayFocusSessions += 1;
+          }
+          if (weekKeys.has(key)) {
+            weekFocusSec += sec;
+          }
+        }
+        const todayFocusMin = Math.round(todayFocusSec / 60);
+        const weekFocusMin = Math.round(weekFocusSec / 60);
+        const expectedFocusLabel =
+          todayFocusMin > 0
+            ? `Open Focus. ${todayFocusMin} min. ${todayFocusSessions} ${todayFocusSessions === 1 ? 'session' : 'sessions'} · Start`
+            : weekFocusMin > 0
+              ? `Open Focus. ${weekFocusMin} min. This week · Start`
+              : 'Open Focus. 0 min. Start a session';
         const weekWorkouts = await countRowsWithLocalKeyIn(
           page,
           'SELECT completed_at AS ts FROM workout_logs',
@@ -171,10 +193,8 @@ defineJourney({
         // SQL the row oracle computed (Momentum Mosaic cards on Today).
         await expect(
           page.getByRole('button', {
-            name:
-              weekFocusSessions > 0
-                ? new RegExp(`Open Focus\\. \\d+ min\\. (\\d+ sessions?|This week) · Start`)
-                : new RegExp(`Open Focus\\. 0 min\\. Start a session`),
+            name: expectedFocusLabel,
+            exact: true,
           }),
         ).toBeVisible();
         await expect(
@@ -267,16 +287,18 @@ defineJourney({
         // visits do not add another today-instance for a covered series.
         await goToSection(page, 'todos');
         await expectSectionActive(page, SECTION_MARKERS.todos);
-        const openEl = page.getByText(/^\d+ open$/).first();
+        const openEl = page.getByText(/^\d+ left$/).first();
         await expect(openEl).toBeVisible();
         const openText = (await openEl.textContent()) ?? '';
-        const pending = Number(openText.match(/^(\d+) open/)?.[1] ?? 0);
+        const pending = Number(openText.match(/^(\d+) left/)?.[1] ?? 0);
         expect(
           pending,
           `pending after expansion (${pending}) should exceed the seeded 127`,
         ).toBeGreaterThan(127);
         const completed = 57; // the fixture's seeded completed count, pinned by the summary atom
-        await expect(page.getByText(`${completed} completed`, { exact: true })).toBeVisible();
+        await expect(
+          page.getByText(`${completed} of ${pending + completed} tasks complete`, { exact: true }),
+        ).toBeVisible();
 
         // Large-list scroll: 200+ seed todos rendered through a virtualized
         // FlatList — wheel inside the list body until a deep seeded row is
@@ -325,17 +347,19 @@ defineJourney({
         await returnToApp(page);
         await goToSection(page, 'habits');
         await expectSectionActive(page, SECTION_MARKERS.habits);
-        await page.getByRole('button', { name: 'Trends', exact: true }).click();
+        await page.getByRole('button', { name: 'History habits view', exact: true }).click();
+        await page.getByRole('button', { name: 'Open full trends', exact: true }).click();
 
         await expect(
           page.getByText(`${activeHabits} habits across your daily routine`, { exact: true }),
         ).toBeVisible();
         await expect(page.getByText('Highest current streak', { exact: true })).toBeVisible();
+        const trendsDialog = page.getByRole('dialog');
         await expect(
-          page.getByText('All habits over the last 52 weeks', { exact: true }),
+          trendsDialog.getByText('All habits over the last 52 weeks', { exact: true }),
         ).toBeVisible();
         await expect(
-          page.getByText('All habits — 52-week overview', { exact: true }),
+          trendsDialog.getByText('All habits — 52-week overview', { exact: true }),
         ).toBeVisible();
 
         // Boundary: the HabitsOverviewGrid explicitly renders weeks={52}; the
@@ -561,7 +585,7 @@ const SECTION_MARKERS: Record<SectionName, string> = {
   // Momentum Mosaic Today always renders "Your Activities" in every load state.
   overview: 'Your Activities',
   todos: 'Your tasks',
-  habits: "Today's consistency",
+  habits: "TODAY'S CONSISTENCY",
   // The Focus section identifies itself through the accessible timer region
   // ("Focus timer"), present in every timer state — the W8 rebuild removed the
   // documentation subtitle that used to serve as the marker.

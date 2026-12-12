@@ -1,6 +1,11 @@
 import { expect, type Page } from '@playwright/test';
 import { defineJourney } from '../helpers/journey';
-import { ACTIVE_SECTION_SELECTOR, expectRows, switchSection } from '../helpers/oracles';
+import {
+  ACTIVE_SECTION_SELECTOR,
+  expectRows,
+  expectRowsEventually,
+  switchSection,
+} from '../helpers/oracles';
 import { resetAll } from '../helpers/reset';
 import { returnToApp } from '../helpers/dbHarness';
 import { openNewTodoModal, submitTodoModal } from '../helpers/navigation';
@@ -158,7 +163,7 @@ defineJourney({
         // M3 undo reconciliation: reopening the todo reverses the prior
         // habit.increment execution (status='reversed'), and re-completing
         // applies cleanly once again so the net habit completion stays 1.
-        await expectRows(page, executionsSql(), (rows) => {
+        await expectRowsEventually(page, executionsSql(), (rows) => {
           expect(rows).toEqual([
             { status: 'reversed', effect_type: 'habit.increment' },
             { status: 'applied', effect_type: 'habit.increment' },

@@ -1,12 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { MaterialIcons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
@@ -38,7 +31,7 @@ import { TwoColumnGrid } from '@/core/ui/layout/TwoColumnGrid';
 import { HeroPanel } from '@/core/ui/layout/HeroPanel';
 import { ModuleArt } from '@/core/ui/artwork/ModuleArt';
 import { SparkIllustration } from '@/core/ui/illustrations/SparkIllustration';
-import { fonts, spacing } from '@/core/theme/designTokens';
+import { fonts } from '@/core/theme/designTokens';
 import { useAppTheme } from '@/core/providers/themeContext';
 import { useAppNavigation } from '@/core/providers/navigationContext';
 import { useDayRolloverGeneration } from '@/core/providers/dayRolloverContext';
@@ -942,7 +935,7 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
   );
 
   const listHeader = (
-    <View style={styles.listHeader}>
+    <View className="mb-3 w-full gap-3">
       <HeroPanel
         backgroundColor={MODULE_TILES.habits.tile}
         inkColor={MODULE_TILES.habits.ink}
@@ -957,19 +950,19 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
       />
 
       {/* Mode toggle + Past-week day picker */}
-      <View style={styles.controlsCluster}>
-        <View style={styles.modePillRow}>
+      <View className="gap-2">
+        <View className="flex-row items-center gap-2">
           <Pressable
             onPress={() => setViewMode('today')}
             accessibilityRole="button"
             accessibilityLabel="Today habits view"
             accessibilityState={{ selected: viewMode === 'today' }}
-            style={[
-              styles.modePill,
+            className="h-[38px] items-center justify-center rounded-[11px] border px-4"
+            style={
               viewMode === 'today'
                 ? { backgroundColor: MODULE_TILES.habits.tile, borderColor: 'transparent' }
-                : { backgroundColor: tokens.surfaceElevated, borderColor: tokens.border },
-            ]}
+                : { backgroundColor: tokens.surfaceElevated, borderColor: tokens.border }
+            }
           >
             <Text
               variant="label"
@@ -987,12 +980,12 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
             accessibilityRole="button"
             accessibilityLabel="History habits view"
             accessibilityState={{ selected: viewMode === 'history' }}
-            style={[
-              styles.modePill,
+            className="h-[38px] items-center justify-center rounded-[11px] border px-4"
+            style={
               viewMode === 'history'
                 ? { backgroundColor: MODULE_TILES.habits.tile, borderColor: 'transparent' }
-                : { backgroundColor: tokens.surfaceElevated, borderColor: tokens.border },
-            ]}
+                : { backgroundColor: tokens.surfaceElevated, borderColor: tokens.border }
+            }
           >
             <Text
               variant="label"
@@ -1025,19 +1018,19 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
       </View>
 
       {loadError ? (
-        <View style={styles.stateBlock}>
+        <View className="gap-3">
           <Text accessibilityRole="alert" variant="bodyMd" style={{ color: tokens.dangerText }}>
             {loadError}
           </Text>
           <Button label="Retry loading habits" variant="ghost" onPress={() => void refresh()} />
         </View>
       ) : !habitsLoaded ? (
-        <View style={styles.stateBlock} accessibilityLabel="Loading habits">
+        <View className="gap-3" accessibilityLabel="Loading habits">
           <SkeletonBlock height={176} radius={18} />
           <SkeletonBlock height={176} radius={18} />
         </View>
       ) : viewMode === 'history' ? (
-        <View style={styles.stateBlock}>
+        <View className="gap-3">
           <HabitsOverviewGrid consistencyPercent={consistencyPct} heatmapDays={habitHeatmapDays} />
           <Button
             label="Open full trends"
@@ -1046,7 +1039,7 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
           />
         </View>
       ) : habits.length === 0 ? (
-        <View style={styles.stateBlock}>
+        <View className="gap-3">
           <EmptyStateCard
             accentColor={SECTION_COLORS.habits}
             title="No habits yet"
@@ -1062,13 +1055,11 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
         </View>
       ) : checkInRows.length === 0 ? (
         <View
-          style={[
-            styles.emptyFilterCard,
-            {
-              backgroundColor: tokens.surfaceElevated,
-              borderColor: tokens.border,
-            },
-          ]}
+          className="items-center gap-2 rounded-2xl border p-5"
+          style={{
+            backgroundColor: tokens.surfaceElevated,
+            borderColor: tokens.border,
+          }}
         >
           <Text variant="bodyMd" tone="muted">
             No habits in this view.
@@ -1091,20 +1082,17 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
 
   const listFooter =
     showTodayGrid || !isWide ? (
-      <View style={styles.listFooter}>
+      <View className="w-full gap-3 pt-1">
         {showTodayGrid ? (
           <Pressable
             onPress={() => openAddModal(timeFilter === 'all' ? 'anytime' : timeFilter)}
             accessibilityRole="button"
             accessibilityLabel="Add another habit"
-            style={({ pressed }) => [
-              styles.addHabitBar,
-              {
-                backgroundColor: tokens.surfaceElevated,
-                borderColor: tokens.border,
-                opacity: pressed ? 0.82 : 1,
-              },
-            ]}
+            className="h-[46px] w-full flex-row items-center justify-center gap-1.5 rounded-[14px] border active:opacity-80"
+            style={{
+              backgroundColor: tokens.surfaceElevated,
+              borderColor: tokens.border,
+            }}
           >
             <MaterialIcons name="add" size={18} color={tokens.text} />
             <Text variant="label" style={{ color: tokens.text, fontFamily: fonts.bold }}>
@@ -1117,7 +1105,10 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
     ) : null;
 
   const primaryColumn = (
-    <View style={styles.primaryColumn}>
+    <View
+      className="min-h-0 w-full flex-1 overflow-hidden"
+      style={{ flex: 1, minHeight: 0, width: '100%', overflow: 'hidden' }}
+    >
       <FlashList
         key={`habits-grid-${tileColumns}`}
         data={gridItems}
@@ -1137,8 +1128,9 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
 
   const desktopSecondaryColumn = (
     <ScrollView
-      style={styles.asideScroll}
-      contentContainerStyle={styles.asideScrollContent}
+      className="min-h-0 flex-1"
+      style={{ flex: 1, minHeight: 0 }}
+      contentContainerStyle={{ paddingBottom: 28 }}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
     >
@@ -1156,7 +1148,7 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
       moduleTag="Workspace / Habits"
       moduleAccentColor={MODULE_TILES.habits.tile}
       headerActions={
-        <View style={styles.headerActionCluster}>
+        <View className="flex-row items-center gap-2">
           <SupportingHeaderActions />
           <IconButton
             icon="tune"
@@ -1171,13 +1163,8 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
             onPress={() => openAddModal(timeFilter === 'all' ? 'anytime' : timeFilter)}
             accessibilityRole="button"
             accessibilityLabel="Add habit"
-            style={({ pressed }) => [
-              styles.headerAddButton,
-              {
-                backgroundColor: MODULE_TILES.habits.tile,
-                opacity: pressed ? 0.86 : 1,
-              },
-            ]}
+            className="h-10 flex-row items-center justify-center gap-[5px] rounded-[12px] px-3.5 active:opacity-85"
+            style={{ backgroundColor: MODULE_TILES.habits.tile }}
           >
             <MaterialIcons name="add" size={18} color={MODULE_TILES.habits.ink} />
             <Text
@@ -1193,9 +1180,9 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
       <TwoColumnGrid
         primary={primaryColumn}
         secondary={isWide ? desktopSecondaryColumn : undefined}
-        style={[styles.grid, { flex: 1, minHeight: 0, alignItems: 'stretch' }]}
+        style={{ flex: 1, minHeight: 0, alignItems: 'stretch' }}
         primaryStyle={{ flex: isWide ? 1.6 : 1, minHeight: 0, height: '100%' }}
-        secondaryStyle={[styles.secondaryColumn, { minHeight: 0, height: '100%' }]}
+        secondaryStyle={{ flex: 1, minHeight: 0, height: '100%' }}
       />
 
       <Modal
@@ -1677,88 +1664,3 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
     </WorkspacePage>
   );
 }
-
-const styles = StyleSheet.create({
-  headerActionCluster: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  headerAddButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
-    paddingHorizontal: 14,
-    height: 40,
-    borderRadius: 12,
-  },
-  grid: {
-    flex: 1,
-    minHeight: 0,
-  },
-  primaryColumn: {
-    flex: 1,
-    minHeight: 0,
-    width: '100%',
-    overflow: 'hidden',
-  },
-  secondaryColumn: {
-    flex: 1,
-    minHeight: 0,
-    height: '100%',
-  },
-  asideScroll: {
-    flex: 1,
-    minHeight: 0,
-  },
-  asideScrollContent: {
-    paddingBottom: 28,
-  },
-  listHeader: {
-    gap: spacing.md,
-    marginBottom: spacing.md,
-    width: '100%',
-  },
-  listFooter: {
-    gap: spacing.md,
-    paddingTop: 4,
-    width: '100%',
-  },
-  controlsCluster: {
-    gap: spacing.sm,
-  },
-  modePillRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  modePill: {
-    paddingHorizontal: 16,
-    height: 38,
-    borderRadius: 11,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stateBlock: {
-    gap: spacing.md,
-  },
-  emptyFilterCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 20,
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  addHabitBar: {
-    width: '100%',
-    height: 46,
-    borderRadius: 14,
-    borderWidth: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-});
