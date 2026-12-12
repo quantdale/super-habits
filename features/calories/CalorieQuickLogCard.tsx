@@ -1,10 +1,9 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
 import { useState, memo, useMemo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { MODULE_TILES } from '@/constants/sectionColors';
 import { useAppTheme } from '@/core/providers/themeContext';
-import { radius, spacing } from '@/core/theme/designTokens';
 import { Button } from '@/core/ui/Button';
 import { Card } from '@/core/ui/Card';
 import { Text } from '@/core/ui/Text';
@@ -45,7 +44,7 @@ export const DiaryQuickAddSearch = memo(function DiaryQuickAddSearch({
   };
 
   return (
-    <View style={styles.searchBlock}>
+    <View className="mt-1">
       <TextField
         label="Search saved meals"
         value={query}
@@ -147,7 +146,7 @@ export function CalorieQuickLogCard({
 
   return (
     <Card className="mb-4">
-      <View style={styles.headerRow}>
+      <View className="mb-[10px] flex-row items-center justify-between gap-2">
         <Text variant="titleMd">Quick log</Text>
         {savedMealCount > 0 ? (
           <Button
@@ -166,19 +165,20 @@ export function CalorieQuickLogCard({
           onPress={onCustomFood}
           accessibilityRole="button"
           accessibilityLabel="Log custom food"
-          style={[
-            styles.customFoodRow,
-            {
-              backgroundColor: tokens.surfaceSunken,
-              borderColor: tokens.border,
-            },
-          ]}
+          className="mb-3 flex-row items-center gap-3 rounded-2xl border p-[10px] active:opacity-85"
+          style={{
+            backgroundColor: tokens.surfaceSunken,
+            borderColor: tokens.border,
+          }}
         >
-          <View style={[styles.customFoodIcon, { backgroundColor: MODULE_TILES.today.tile }]}>
+          <View
+            className="h-9 w-9 items-center justify-center rounded-xl"
+            style={{ backgroundColor: MODULE_TILES.today.tile }}
+          >
             <MaterialIcons name="restaurant" size={18} color={MODULE_TILES.today.ink} />
           </View>
-          <View style={styles.customFoodMeta}>
-            <Text variant="bodyMd" style={styles.customFoodTitle}>
+          <View className="min-w-0 flex-1">
+            <Text variant="bodyMd" className="font-semibold">
               Custom food
             </Text>
             <Text variant="caption" tone="muted">
@@ -186,10 +186,8 @@ export function CalorieQuickLogCard({
             </Text>
           </View>
           <View
-            style={[
-              styles.customFoodPlus,
-              { backgroundColor: tokens.surface, borderColor: tokens.border },
-            ]}
+            className="h-8 w-8 items-center justify-center rounded-xl border"
+            style={{ backgroundColor: tokens.surface, borderColor: tokens.border }}
           >
             <MaterialIcons name="add" size={18} color={tokens.text} />
           </View>
@@ -203,47 +201,3 @@ export function CalorieQuickLogCard({
     </Card>
   );
 }
-
-const styles = StyleSheet.create({
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-    marginBottom: spacing.sm + 2,
-  },
-  customFoodRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm + 4,
-    padding: spacing.sm + 2,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    marginBottom: spacing.md,
-  },
-  customFoodIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  customFoodMeta: {
-    flex: 1,
-    minWidth: 0,
-  },
-  customFoodTitle: {
-    fontWeight: '600',
-  },
-  customFoodPlus: {
-    width: 32,
-    height: 32,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  searchBlock: {
-    marginTop: spacing.xs,
-  },
-});

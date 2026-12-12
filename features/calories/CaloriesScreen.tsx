@@ -1,12 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { MODULE_TILES, SECTION_COLORS } from '@/constants/sectionColors';
 import { useAppTheme } from '@/core/providers/themeContext';
 import { useDayRolloverGeneration } from '@/core/providers/dayRolloverContext';
-import { radius, spacing } from '@/core/theme/designTokens';
 import { useGamification } from '@/features/gamification/gamificationContext';
 import { useConfirmationDialog } from '@/core/ui/useConfirmationDialog';
 import { Button } from '@/core/ui/Button';
@@ -826,15 +825,13 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
           onPress={() => openManualAddModal('')}
           accessibilityRole="button"
           accessibilityLabel="Add food entry"
-          style={[
-            styles.headerAddBtn,
-            {
-              backgroundColor: MODULE_TILES.nutrition.tile,
-            },
-          ]}
+          className="min-h-[40px] flex-row items-center gap-[5px] rounded-2xl px-4 py-[10px] active:opacity-85"
+          style={{
+            backgroundColor: MODULE_TILES.nutrition.tile,
+          }}
         >
           <MaterialIcons name="add" size={18} color={MODULE_TILES.nutrition.ink} />
-          <Text variant="label" style={{ color: MODULE_TILES.nutrition.ink, fontWeight: '700' }}>
+          <Text variant="label" className="font-bold" style={{ color: MODULE_TILES.nutrition.ink }}>
             Food
           </Text>
         </Pressable>
@@ -858,7 +855,7 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
               onEditGoal={() => setGoalSheetVisible(true)}
             />
 
-            <View style={styles.modeSwitchWrap}>
+            <View className="mb-3">
               <ViewModeSwitch
                 value={viewMode}
                 onChange={setAndPersistViewMode}
@@ -990,7 +987,7 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
                 variant="caption"
                 tone="warning"
                 accessibilityLabel="Macro targets backup status"
-                style={styles.macroSaveNote}
+                className="mb-3 px-1"
               >
                 {macroSaveNote}
               </Text>
@@ -1150,22 +1147,3 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
     </WorkspacePage>
   );
 }
-
-const styles = StyleSheet.create({
-  headerAddBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: radius.md,
-    minHeight: 40,
-  },
-  modeSwitchWrap: {
-    marginBottom: spacing.md,
-  },
-  macroSaveNote: {
-    marginBottom: spacing.md,
-    paddingHorizontal: spacing.xs,
-  },
-});

@@ -4,7 +4,6 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/core/ui/Text';
 import { useAppTheme } from '@/core/providers/themeContext';
 import { MODULE_TILES } from '@/constants/sectionColors';
-import { fonts, radius, spacing } from '@/core/theme/designTokens';
 import type { PomodoroSession } from './types';
 import { formatSessionDuration, formatSessionTime } from './pomodoro.domain';
 
@@ -29,22 +28,23 @@ export function RecentSessionsList({ sessions, onEdit, maxRows = DEFAULT_MAX_ROW
   if (rows.length === 0) {
     return (
       <View
-        style={[
-          styles.emptyState,
-          {
-            backgroundColor: tokens.surfaceElevated,
-            borderColor: tokens.border,
-          },
-        ]}
+        className="flex-row items-center gap-3 rounded-2xl border p-3"
+        style={{
+          backgroundColor: tokens.surfaceElevated,
+          borderColor: tokens.border,
+        }}
       >
-        <View style={[styles.iconTile, { backgroundColor: MODULE_TILES.focus.tile }]}>
+        <View
+          className="h-9 w-9 shrink-0 items-center justify-center rounded-2xl"
+          style={{ backgroundColor: MODULE_TILES.focus.tile }}
+        >
           <MaterialIcons name="timer" size={18} color={MODULE_TILES.focus.ink} />
         </View>
-        <View style={styles.emptyTextCol}>
+        <View className="min-w-0 flex-1 gap-0.5">
           <Text variant="label" style={{ color: tokens.text }}>
             No completed sessions yet
           </Text>
-          <Text variant="caption" tone="muted" style={styles.emptySubtitle}>
+          <Text variant="caption" tone="muted" className="mt-px">
             Finish a focus timer to build your session log.
           </Text>
         </View>
@@ -53,7 +53,7 @@ export function RecentSessionsList({ sessions, onEdit, maxRows = DEFAULT_MAX_ROW
   }
 
   return (
-    <View style={styles.list}>
+    <View className="w-full">
       {rows.map((session, index) => {
         const linkedTodoTitle = session.linked_todo_title ?? null;
         const linkedHabitName = session.linked_habit_name ?? null;
@@ -63,32 +63,37 @@ export function RecentSessionsList({ sessions, onEdit, maxRows = DEFAULT_MAX_ROW
         const isLast = index === rows.length - 1;
 
         const inner = (
-          <View style={styles.rowInner}>
-            <View style={[styles.iconTile, { backgroundColor: MODULE_TILES.focus.tile }]}>
+          <View className="flex-row items-center gap-3">
+            <View
+              className="h-9 w-9 shrink-0 items-center justify-center rounded-2xl"
+              style={{ backgroundColor: MODULE_TILES.focus.tile }}
+            >
               <MaterialIcons name="timer" size={18} color={MODULE_TILES.focus.ink} />
             </View>
-            <View style={styles.textCol}>
+            <View className="min-w-0 flex-1 gap-px">
               <Text
                 variant="label"
-                style={[styles.title, { color: tokens.text }]}
+                className="font-semibold"
+                style={{ color: tokens.text }}
                 numberOfLines={1}
               >
                 {title}
               </Text>
-              <Text variant="caption" tone="muted" style={styles.metaLine} numberOfLines={1}>
+              <Text variant="caption" tone="muted" className="mt-px" numberOfLines={1}>
                 {formatSessionTime(session.started_at)}
                 {secondaryLink}
               </Text>
               {note ? (
-                <Text variant="caption" tone="muted" style={styles.noteLine} numberOfLines={2}>
+                <Text variant="caption" tone="muted" className="mt-[3px] italic" numberOfLines={2}>
                   “{note}”
                 </Text>
               ) : null}
             </View>
-            <View style={styles.durationCol}>
+            <View className="shrink-0 items-end pl-2">
               <Text
                 variant="label"
-                style={[styles.duration, { color: tokens.text }]}
+                className="font-semibold tabular-nums"
+                style={{ color: tokens.text }}
                 numberOfLines={1}
               >
                 {formatSessionDuration(session.duration_seconds)}
@@ -107,12 +112,17 @@ export function RecentSessionsList({ sessions, onEdit, maxRows = DEFAULT_MAX_ROW
             accessibilityRole="button"
             accessibilityLabel={`Edit focus session from ${formatSessionTime(session.started_at)}`}
             onPress={() => onEdit(session)}
-            style={({ pressed }) => [styles.row, dividerStyle, pressed ? { opacity: 0.72 } : null]}
+            className="min-h-[52px] justify-center py-[11px] active:opacity-75"
+            style={dividerStyle}
           >
             {inner}
           </Pressable>
         ) : (
-          <View key={session.id} style={[styles.row, dividerStyle]}>
+          <View
+            key={session.id}
+            className="min-h-[52px] justify-center py-[11px]"
+            style={dividerStyle}
+          >
             {inner}
           </View>
         );
@@ -120,67 +130,3 @@ export function RecentSessionsList({ sessions, onEdit, maxRows = DEFAULT_MAX_ROW
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  list: {
-    width: '100%',
-  },
-  row: {
-    paddingVertical: 11,
-    minHeight: 52,
-    justifyContent: 'center',
-  },
-  rowInner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  iconTile: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-  },
-  textCol: {
-    flex: 1,
-    minWidth: 0,
-    gap: 1,
-  },
-  title: {
-    fontFamily: fonts.semibold,
-  },
-  metaLine: {
-    marginTop: 1,
-  },
-  noteLine: {
-    marginTop: 3,
-    fontStyle: 'italic',
-  },
-  durationCol: {
-    flexShrink: 0,
-    alignItems: 'flex-end',
-    paddingLeft: spacing.sm,
-  },
-  duration: {
-    fontFamily: fonts.semibold,
-    fontVariant: ['tabular-nums'],
-  },
-  emptyState: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    padding: 12,
-  },
-  emptyTextCol: {
-    flex: 1,
-    minWidth: 0,
-    gap: 2,
-  },
-  emptySubtitle: {
-    marginTop: 1,
-  },
-});

@@ -1,9 +1,8 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
 import { memo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useAppTheme } from '@/core/providers/themeContext';
-import { radius, spacing } from '@/core/theme/designTokens';
 import { Card } from '@/core/ui/Card';
 import { EmptyStateCard } from '@/core/ui/EmptyStateCard';
 import { Text } from '@/core/ui/Text';
@@ -46,13 +45,11 @@ function EntryActionButton({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       hitSlop={4}
-      style={[
-        styles.actionBtn,
-        {
-          borderColor: tokens.border,
-          backgroundColor,
-        },
-      ]}
+      className="h-9 w-9 items-center justify-center rounded-2xl border active:opacity-85"
+      style={{
+        borderColor: tokens.border,
+        backgroundColor,
+      }}
     >
       <MaterialIcons name={icon} size={17} color={iconColor} />
     </Pressable>
@@ -76,38 +73,39 @@ const CalorieEntryRow = memo(
     const { tokens, sectionAccents } = useAppTheme();
 
     return (
-      <View style={styles.entryRow}>
-        <View style={styles.entryMain}>
+      <View className="flex-row flex-wrap items-center justify-between gap-2 px-3 py-[11px]">
+        <View className="min-w-[150px] flex-1 gap-0.5">
           <Text
             variant="bodyMd"
-            style={[styles.foodName, { color: tokens.text }]}
+            className="font-semibold"
+            style={{ color: tokens.text }}
             numberOfLines={2}
           >
             {entry.food_name}
           </Text>
-          <View style={styles.macroLine}>
-            <Text variant="caption" tone="muted" style={styles.tabular}>
+          <View className="flex-row items-center">
+            <Text variant="caption" tone="muted" className="tabular-nums">
               P {entry.protein} / C {entry.carbs} / F {entry.fats} g
               {entry.fiber > 0 ? ` · Fi ${entry.fiber}g` : ''}
             </Text>
           </View>
         </View>
 
-        <View style={styles.entryRight}>
+        <View className="shrink-0 flex-row items-center gap-2">
           <View
-            style={[
-              styles.kcalBadge,
-              {
-                backgroundColor: sectionAccents.calories.tint,
-              },
-            ]}
+            className="rounded-full px-[10px] py-[5px]"
+            style={{ backgroundColor: sectionAccents.calories.tint }}
           >
-            <Text variant="label" style={[styles.tabular, { color: sectionAccents.calories.text }]}>
+            <Text
+              variant="label"
+              className="tabular-nums"
+              style={{ color: sectionAccents.calories.text }}
+            >
               {formatKcal(entry.calories)} kcal
             </Text>
           </View>
 
-          <View style={styles.actionsCluster}>
+          <View className="flex-row items-center gap-1.5">
             <EntryActionButton
               icon="edit"
               accessibilityLabel={`Edit ${entry.food_name}`}
@@ -158,7 +156,7 @@ function MealGroupCard({
 
   return (
     <Card className="mb-3" innerClassName="p-0">
-      <View style={styles.groupHeaderRow}>
+      <View className="flex-row items-center pr-3">
         <Pressable
           onPress={onToggle}
           accessibilityRole="button"
@@ -167,22 +165,25 @@ function MealGroupCard({
           // RN Web does not map accessibilityState.expanded for role=button, so
           // the disclosure state is forwarded explicitly (screen readers need it).
           aria-expanded={!collapsed}
-          style={styles.groupToggleArea}
+          className="min-w-0 flex-1 flex-row items-center gap-3 px-3 py-3 active:opacity-85"
         >
-          <View style={[styles.mealIconBox, { backgroundColor: sectionAccents.calories.tint }]}>
+          <View
+            className="h-[38px] w-[38px] items-center justify-center rounded-2xl"
+            style={{ backgroundColor: sectionAccents.calories.tint }}
+          >
             <MaterialIcons
               name={MEAL_ICONS[section.mealType]}
               size={20}
               color={sectionAccents.calories.text}
             />
           </View>
-          <View style={styles.groupTitleBlock}>
+          <View className="min-w-0 flex-1">
             <Text variant="titleMd">{section.label}</Text>
             <Text variant="caption" tone="muted">
               {formatMealCount(section.entries.length)}
             </Text>
           </View>
-          <Text variant="label" style={[styles.groupKcal, { color: tokens.textMuted }]}>
+          <Text variant="label" className="tabular-nums" style={{ color: tokens.textMuted }}>
             {formatKcal(section.totalCalories)} kcal
           </Text>
           <MaterialIcons
@@ -198,13 +199,11 @@ function MealGroupCard({
             accessibilityRole="button"
             accessibilityLabel={`Add food to ${section.label}`}
             hitSlop={4}
-            style={[
-              styles.mealAddBtn,
-              {
-                backgroundColor: tokens.surfaceSunken,
-                borderColor: tokens.border,
-              },
-            ]}
+            className="ml-1 h-[34px] w-[34px] items-center justify-center rounded-xl border active:opacity-85"
+            style={{
+              backgroundColor: tokens.surfaceSunken,
+              borderColor: tokens.border,
+            }}
           >
             <MaterialIcons name="add" size={18} color={tokens.text} />
           </Pressable>
@@ -263,7 +262,7 @@ export function MealGroupedDayLog({
 }: Props) {
   return (
     <>
-      <View style={styles.sectionHeader}>
+      <View className="mb-[10px] flex-row items-baseline justify-between px-0.5">
         <Text variant="titleMd">Food diary</Text>
         {dateKey ? (
           <Text variant="caption" tone="muted">
@@ -297,98 +296,3 @@ export function MealGroupedDayLog({
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    marginBottom: spacing.sm + 2,
-    paddingHorizontal: 2,
-  },
-  groupHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingRight: spacing.md,
-  },
-  groupToggleArea: {
-    flex: 1,
-    minWidth: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm + 4,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm + 4,
-  },
-  mealIconBox: {
-    width: 38,
-    height: 38,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  groupTitleBlock: {
-    flex: 1,
-    minWidth: 0,
-  },
-  groupKcal: {
-    fontVariant: ['tabular-nums'],
-  },
-  mealAddBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginLeft: spacing.xs,
-  },
-  entryRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm + 3,
-  },
-  entryMain: {
-    flex: 1,
-    minWidth: 150,
-    gap: 2,
-  },
-  foodName: {
-    fontWeight: '600',
-  },
-  macroLine: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  entryRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    flexShrink: 0,
-  },
-  kcalBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: radius.full,
-  },
-  actionsCluster: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  actionBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tabular: {
-    fontVariant: ['tabular-nums'],
-  },
-});

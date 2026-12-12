@@ -1,10 +1,9 @@
 import { Text } from '@/core/ui/Text';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useMemo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { MODULE_TILES } from '@/constants/sectionColors';
 import { useAppTheme } from '@/core/providers/themeContext';
-import { radius, spacing } from '@/core/theme/designTokens';
 import { Button } from '@/core/ui/Button';
 import { Card } from '@/core/ui/Card';
 import { EmptyStateCard } from '@/core/ui/EmptyStateCard';
@@ -144,36 +143,35 @@ export function DiaryDayNavigator({
 
   return (
     <Card className="mb-0">
-      <View style={styles.topRow}>
+      <View className="mb-3 flex-row items-center justify-between gap-2">
         <Pressable
           onPress={() => onSelectDate(addLocalDays(selectedDateKey, -1))}
           accessibilityRole="button"
           accessibilityLabel="Previous day"
-          style={[
-            styles.navBtn,
-            { borderColor: tokens.border, backgroundColor: tokens.surfaceSunken },
-          ]}
+          className="h-10 w-10 items-center justify-center rounded-2xl border active:opacity-85"
+          style={{ borderColor: tokens.border, backgroundColor: tokens.surfaceSunken }}
         >
           <MaterialIcons name="chevron-left" size={20} color={tokens.text} />
         </Pressable>
 
-        <View style={styles.centerMeta}>
-          <View style={styles.titleRow}>
+        <View className="min-w-0 flex-1 items-center gap-0.5">
+          <View className="flex-row items-center gap-1.5">
             <Text variant="titleMd">{formatNavLabel(selectedDateKey)}</Text>
             {selectedDateKey !== today ? (
               <Pressable
                 onPress={() => onSelectDate(today)}
                 accessibilityRole="button"
                 accessibilityLabel="Jump to today"
-                style={[styles.todayPill, { backgroundColor: sectionAccents.calories.tint }]}
+                className="rounded-full px-[9px] py-[3px] active:opacity-85"
+                style={{ backgroundColor: sectionAccents.calories.tint }}
               >
-                <Text variant="caption" style={{ color: colorText, fontWeight: '700' }}>
+                <Text variant="caption" className="font-bold" style={{ color: colorText }}>
                   Today
                 </Text>
               </Pressable>
             ) : null}
           </View>
-          <Text variant="caption" tone="muted" numberOfLines={1} style={styles.tabular}>
+          <Text variant="caption" tone="muted" numberOfLines={1} className="tabular-nums">
             {selectedSummary
               ? `${Math.round(selectedSummary.totalCalories)} kcal · P ${Math.round(selectedSummary.totalProtein)}g · C ${Math.round(selectedSummary.totalCarbs)}g · F ${Math.round(selectedSummary.totalFats)}g`
               : 'No entries logged on this day.'}
@@ -185,20 +183,18 @@ export function DiaryDayNavigator({
           accessibilityRole="button"
           accessibilityLabel="Next day"
           disabled={selectedDateKey >= today}
-          style={[
-            styles.navBtn,
-            {
-              borderColor: tokens.border,
-              backgroundColor: tokens.surfaceSunken,
-              opacity: selectedDateKey >= today ? 0.38 : 1,
-            },
-          ]}
+          className="h-10 w-10 items-center justify-center rounded-2xl border active:opacity-85"
+          style={{
+            borderColor: tokens.border,
+            backgroundColor: tokens.surfaceSunken,
+            opacity: selectedDateKey >= today ? 0.38 : 1,
+          }}
         >
           <MaterialIcons name="chevron-right" size={20} color={tokens.text} />
         </Pressable>
       </View>
 
-      <View style={styles.weekStrip}>
+      <View className="mb-2 flex-row justify-between gap-1">
         {weekStrip.map((dateKey) => {
           const isSelected = dateKey === selectedDateKey;
           const isFuture = dateKey > today;
@@ -211,124 +207,49 @@ export function DiaryDayNavigator({
               accessibilityLabel={`Select ${formatNavLabel(dateKey)}`}
               accessibilityState={{ selected: isSelected }}
               disabled={isFuture}
-              style={[
-                styles.dayCell,
-                isSelected
-                  ? { backgroundColor: MODULE_TILES.nutrition.tile }
-                  : { backgroundColor: 'transparent' },
-                isFuture ? { opacity: 0.4 } : null,
-              ]}
+              className="min-w-[36px] flex-1 items-center gap-[3px] rounded-2xl py-[7px] active:opacity-85"
+              style={{
+                backgroundColor: isSelected ? MODULE_TILES.nutrition.tile : 'transparent',
+                opacity: isFuture ? 0.4 : 1,
+              }}
             >
               <Text
                 variant="caption"
-                style={[
-                  styles.weekdayText,
-                  {
-                    color: isSelected ? MODULE_TILES.nutrition.ink : tokens.textMuted,
-                  },
-                ]}
+                className="font-bold uppercase"
+                style={{
+                  color: isSelected ? MODULE_TILES.nutrition.ink : tokens.textMuted,
+                  fontSize: 10,
+                }}
               >
                 {shortWeekday(dateKey)}
               </Text>
               <Text
                 variant="bodyMd"
-                style={[
-                  styles.dayNumberText,
-                  {
-                    color: isSelected ? MODULE_TILES.nutrition.ink : tokens.text,
-                  },
-                ]}
+                className="font-bold tabular-nums"
+                style={{
+                  color: isSelected ? MODULE_TILES.nutrition.ink : tokens.text,
+                }}
               >
                 {dayNumber(dateKey)}
               </Text>
               <View
-                style={[
-                  styles.loggedDot,
-                  {
-                    backgroundColor: logged
-                      ? isSelected
-                        ? MODULE_TILES.nutrition.onTileFill
-                        : colorText
-                      : 'transparent',
-                  },
-                ]}
+                className="h-[5px] w-[5px] rounded-full"
+                style={{
+                  backgroundColor: logged
+                    ? isSelected
+                      ? MODULE_TILES.nutrition.onTileFill
+                      : colorText
+                    : 'transparent',
+                }}
               />
             </Pressable>
           );
         })}
       </View>
 
-      <View style={styles.footerRow}>
+      <View className="items-start">
         <CopyDayButton onPress={onCopyDay} />
       </View>
     </Card>
   );
 }
-
-const styles = StyleSheet.create({
-  topRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-    marginBottom: spacing.md,
-  },
-  navBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  centerMeta: {
-    flex: 1,
-    minWidth: 0,
-    alignItems: 'center',
-    gap: 2,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs + 2,
-  },
-  todayPill: {
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-    borderRadius: radius.full,
-  },
-  weekStrip: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 4,
-    marginBottom: spacing.sm,
-  },
-  dayCell: {
-    flex: 1,
-    minWidth: 36,
-    alignItems: 'center',
-    gap: 3,
-    borderRadius: radius.md,
-    paddingVertical: 7,
-  },
-  weekdayText: {
-    fontSize: 10,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-  },
-  dayNumberText: {
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
-  },
-  loggedDot: {
-    width: 5,
-    height: 5,
-    borderRadius: radius.full,
-  },
-  footerRow: {
-    alignItems: 'flex-start',
-  },
-  tabular: {
-    fontVariant: ['tabular-nums'],
-  },
-});

@@ -1,9 +1,8 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { useAppTheme } from '@/core/providers/themeContext';
 import { Button } from '@/core/ui/Button';
 import { Card } from '@/core/ui/Card';
 import { Text } from '@/core/ui/Text';
-import { radius, spacing } from '@/core/theme/designTokens';
 import { CALORIES_MINI_BAR_HEIGHT } from './caloriesHero.visual';
 import { formatGrams } from './caloriesFormat';
 
@@ -64,7 +63,7 @@ export function CaloriesMacroSummary({ rows, totals, barFill, mutedInk, onEditTa
 
   return (
     <Card className="mb-4">
-      <View style={styles.headerRow}>
+      <View className="mb-3 flex-row items-center justify-between gap-2">
         <Text variant="titleMd">Daily macro breakdown</Text>
         <Button
           label="Edit targets"
@@ -75,19 +74,21 @@ export function CaloriesMacroSummary({ rows, totals, barFill, mutedInk, onEditTa
         />
       </View>
 
-      <View style={styles.tileRow}>
+      <View className="mb-3 flex-row gap-2">
         {tileItems.map((item) => (
           <View
             key={item.key}
-            style={[
-              styles.tile,
-              {
-                backgroundColor: tokens.surfaceSunken,
-                borderColor: tokens.border,
-              },
-            ]}
+            className="min-w-0 flex-1 gap-0.5 rounded-2xl border px-[10px] py-3"
+            style={{
+              backgroundColor: tokens.surfaceSunken,
+              borderColor: tokens.border,
+            }}
           >
-            <Text variant="titleMd" style={[styles.tileValue, { color: tokens.text }]}>
+            <Text
+              variant="titleMd"
+              className="font-extrabold tabular-nums"
+              style={{ color: tokens.text }}
+            >
               {formatGrams(item.value)}g
             </Text>
             <Text variant="caption" tone="muted">
@@ -98,16 +99,16 @@ export function CaloriesMacroSummary({ rows, totals, barFill, mutedInk, onEditTa
       </View>
 
       {rows.length > 0 ? (
-        <View style={styles.barsList}>
+        <View className="gap-3">
           {rows.map((row) => (
             <View key={row.key}>
-              <View style={styles.rowHeader}>
+              <View className="mb-[5px] flex-row flex-wrap items-center justify-between gap-1">
                 <Text variant="bodyMd">{row.label}</Text>
-                <View style={styles.rowValues}>
-                  <Text variant="bodyMd" style={[styles.tabular, { color: tokens.text }]}>
+                <View className="flex-row items-center gap-2">
+                  <Text variant="bodyMd" className="tabular-nums" style={{ color: tokens.text }}>
                     {formatGrams(row.actual)}g / {formatGrams(row.target)}g
                   </Text>
-                  <Text variant="caption" style={[styles.tabular, { color: mutedInk }]}>
+                  <Text variant="caption" className="tabular-nums" style={{ color: mutedInk }}>
                     {row.over
                       ? `${formatGrams(row.actual - row.target)}g over`
                       : `${row.remaining}g left`}
@@ -117,18 +118,16 @@ export function CaloriesMacroSummary({ rows, totals, barFill, mutedInk, onEditTa
               <View
                 accessibilityElementsHidden
                 importantForAccessibility="no"
+                className="overflow-hidden rounded-full"
                 style={{
                   height: CALORIES_MINI_BAR_HEIGHT,
-                  borderRadius: radius.full,
                   backgroundColor: tokens.surfaceSunken,
-                  overflow: 'hidden',
                 }}
               >
                 <View
+                  className="h-full rounded-full"
                   style={{
                     width: `${Math.min(100, Math.max(0, row.percent))}%`,
-                    height: '100%',
-                    borderRadius: radius.full,
                     backgroundColor: barFill,
                   }}
                 />
@@ -137,60 +136,10 @@ export function CaloriesMacroSummary({ rows, totals, barFill, mutedInk, onEditTa
           ))}
         </View>
       ) : (
-        <Text variant="caption" tone="muted" style={styles.emptyTargetsNote}>
+        <Text variant="caption" tone="muted" className="mt-0.5">
           Set macro targets to track daily Protein, Carbs, and Fat goals.
         </Text>
       )}
     </Card>
   );
 }
-
-const styles = StyleSheet.create({
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-    marginBottom: spacing.md,
-  },
-  tileRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    marginBottom: spacing.md,
-  },
-  tile: {
-    flex: 1,
-    minWidth: 0,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    paddingHorizontal: spacing.sm + 2,
-    paddingVertical: spacing.sm + 4,
-    gap: 2,
-  },
-  tileValue: {
-    fontVariant: ['tabular-nums'],
-    fontWeight: '800',
-  },
-  barsList: {
-    gap: spacing.md,
-  },
-  rowHeader: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.xs,
-    marginBottom: 5,
-  },
-  rowValues: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  tabular: {
-    fontVariant: ['tabular-nums'],
-  },
-  emptyTargetsNote: {
-    marginTop: 2,
-  },
-});

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { MODULE_TILES, SECTION_HUES } from '@/constants/sectionColors';
 import { Text } from '@/core/ui/Text';
 import { useAppTheme } from '@/core/providers/themeContext';
@@ -7,7 +7,6 @@ import { NumberStepperField } from '@/core/ui/NumberStepperField';
 import { PillChip } from '@/core/ui/PillChip';
 import { TextField } from '@/core/ui/TextField';
 import { ValidationError } from '@/core/ui/ValidationError';
-import { radius, spacing } from '@/core/theme/designTokens';
 import { QuantityScalerControl } from './QuantityScalerControl';
 import type { PortionUnit } from './portionScaler';
 import type { MealType } from './types';
@@ -163,23 +162,31 @@ export function CaloriesEntryFields({
       </View>
 
       <View
-        style={[
-          styles.kcalSummary,
-          {
-            backgroundColor: MODULE_TILES.nutrition.tile,
-          },
-        ]}
+        className="mb-3 flex-row items-center justify-between gap-3 rounded-[20px] px-3 py-3"
+        style={{ backgroundColor: MODULE_TILES.nutrition.tile }}
       >
-        <View style={styles.kcalSummaryLeft}>
-          <Text variant="label" style={{ color: MODULE_TILES.nutrition.ink, opacity: 0.78 }}>
+        <View className="min-w-0 flex-1 gap-0.5">
+          <Text
+            variant="label"
+            className="opacity-[0.78]"
+            style={{ color: MODULE_TILES.nutrition.ink }}
+          >
             Calories (kcal)
           </Text>
-          <Text variant="caption" style={{ color: MODULE_TILES.nutrition.ink, opacity: 0.85 }}>
+          <Text
+            variant="caption"
+            className="opacity-85"
+            style={{ color: MODULE_TILES.nutrition.ink }}
+          >
             P {protein || '0'}g · C {carbs || '0'}g · F {fats || '0'}g
             {fiber && fiber !== '0' ? ` · Fi ${fiber}g` : ''}
           </Text>
         </View>
-        <Text variant="metric" style={[styles.kcalValue, { color: MODULE_TILES.nutrition.ink }]}>
+        <Text
+          variant="metric"
+          className="text-right tabular-nums"
+          style={{ color: MODULE_TILES.nutrition.ink }}
+        >
           {computedKcal > 0 ? computedKcal : 0}
         </Text>
       </View>
@@ -203,25 +210,3 @@ export function CaloriesEntryFields({
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  kcalSummary: {
-    borderRadius: radius.lg,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm + 4,
-    marginBottom: spacing.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-  },
-  kcalSummaryLeft: {
-    flex: 1,
-    minWidth: 0,
-    gap: 2,
-  },
-  kcalValue: {
-    fontVariant: ['tabular-nums'],
-    textAlign: 'right',
-  },
-});

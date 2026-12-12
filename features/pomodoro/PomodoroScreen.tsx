@@ -1,7 +1,7 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import { Text } from '@/core/ui/Text';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AppState, Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import { acquireFocusWakeLock, playFocusCompletionChime } from '@/lib/focusAudio';
 import { Card } from '@/core/ui/Card';
 import { Button } from '@/core/ui/Button';
@@ -13,7 +13,7 @@ import { useConfirmationDialog } from '@/core/ui/useConfirmationDialog';
 import { useActiveSessions } from '@/core/providers/activeSessionContext';
 import { useAppTheme } from '@/core/providers/themeContext';
 import { useDayRolloverGeneration } from '@/core/providers/dayRolloverContext';
-import { fonts, radius, spacing, typography } from '@/core/theme/designTokens';
+import { typography } from '@/core/theme/designTokens';
 import {
   MODULE_TILES,
   POMODORO_SECTION_KEY,
@@ -1277,49 +1277,44 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
   );
 
   const primaryColumn = (
-    <View style={styles.columnStack}>
+    <View className="w-full gap-3">
       {/* Momentum Mosaic Focus Studio centerpiece stage */}
       <Card variant="hero" accentColor={COLOR} className="mb-0" style={stageCardStyle}>
         <View
-          style={[
-            styles.studioStage,
-            {
-              paddingVertical: isCompactViewport ? 6 : 14,
-              paddingHorizontal: isCompactViewport ? 0 : 8,
-            },
-          ]}
+          className={
+            isCompactViewport
+              ? 'w-full items-center gap-4 px-0 py-1.5'
+              : 'w-full items-center gap-4 px-2 py-[14px]'
+          }
         >
           {/* Top atmospheric eyebrow + live session phase pill */}
-          <View style={styles.stageHeaderRow}>
+          <View className="w-full flex-row flex-wrap items-center justify-between gap-2">
             <Text
               variant="caption"
-              style={[styles.studioEyebrow, { color: stageSubtleInk }]}
+              className="font-semibold uppercase tracking-[1.1px]"
+              style={{ color: stageSubtleInk }}
               numberOfLines={1}
             >
               {studioEyebrow}
             </Text>
             <View
-              style={[
-                styles.phaseBadge,
-                {
-                  backgroundColor: isDark ? 'rgba(222, 208, 250, 0.14)' : 'rgba(94, 67, 166, 0.10)',
-                  borderColor: isDark ? 'rgba(222, 208, 250, 0.24)' : 'rgba(94, 67, 166, 0.20)',
-                },
-              ]}
+              className="flex-row items-center gap-1.5 rounded-full border px-[10px] py-1"
+              style={{
+                backgroundColor: isDark ? 'rgba(222, 208, 250, 0.14)' : 'rgba(94, 67, 166, 0.10)',
+                borderColor: isDark ? 'rgba(222, 208, 250, 0.24)' : 'rgba(94, 67, 166, 0.20)',
+              }}
             >
               <View
-                style={[
-                  styles.phaseDot,
-                  {
-                    backgroundColor: isRunning
-                      ? dialAccent
-                      : isPaused
-                        ? tokens.warningSolid
-                        : stageSubtleInk,
-                  },
-                ]}
+                className="h-[7px] w-[7px] rounded-full"
+                style={{
+                  backgroundColor: isRunning
+                    ? dialAccent
+                    : isPaused
+                      ? tokens.warningSolid
+                      : stageSubtleInk,
+                }}
               />
-              <Text variant="caption" style={[styles.phaseBadgeText, { color: stageInk }]}>
+              <Text variant="caption" className="font-semibold" style={{ color: stageInk }}>
                 {resolvePhaseHeadline(renderedPhase, getModeLabel(currentMode))}
               </Text>
             </View>
@@ -1329,10 +1324,13 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
           <View
             accessibilityRole="timer"
             accessibilityLabel={TIMER_REGION_LABEL}
-            style={styles.timerRegion}
+            className="w-full items-center gap-2"
           >
             {summaryVisible && completionSummary ? (
-              <View style={[styles.dialWrap, { width: dialSize, height: dialSize }]}>
+              <View
+                className="relative items-center justify-center"
+                style={{ width: dialSize, height: dialSize }}
+              >
                 <FocusOrbitalDial
                   progress={1}
                   size={dialSize}
@@ -1340,22 +1338,21 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
                   trackColor={dialTrack}
                   strokeWidth={11}
                 />
-                <View style={styles.dialOverlay}>
+                <View className="absolute inset-0 items-center justify-center gap-0.5 px-6">
                   <View
-                    style={[
-                      styles.completeBadge,
-                      {
-                        backgroundColor: isDark
-                          ? 'rgba(222, 208, 250, 0.18)'
-                          : 'rgba(94, 67, 166, 0.12)',
-                      },
-                    ]}
+                    className="mb-1 h-11 w-11 items-center justify-center rounded-full"
+                    style={{
+                      backgroundColor: isDark
+                        ? 'rgba(222, 208, 250, 0.18)'
+                        : 'rgba(94, 67, 166, 0.12)',
+                    }}
                   >
                     <MaterialIcons name="check" size={24} color={dialAccent} />
                   </View>
                   <Text
                     variant="metric"
-                    style={[styles.completeMetric, { color: stageInk }]}
+                    className="text-center tabular-nums"
+                    style={{ color: stageInk }}
                     accessibilityLabel={timerStatus}
                   >
                     {completionSummary.minutes} min
@@ -1366,7 +1363,8 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
                   {completionSummary.linkedTodoTitle ? (
                     <Text
                       variant="caption"
-                      style={[styles.completeLinked, { color: stageInk }]}
+                      className="mt-1 text-center font-semibold"
+                      style={{ color: stageInk }}
                       numberOfLines={1}
                     >
                       {completionSummary.linkedTodoTitle}
@@ -1375,7 +1373,10 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
                 </View>
               </View>
             ) : (
-              <View style={[styles.dialWrap, { width: dialSize, height: dialSize }]}>
+              <View
+                className="relative items-center justify-center"
+                style={{ width: dialSize, height: dialSize }}
+              >
                 <FocusOrbitalDial
                   progress={dialProgress}
                   size={dialSize}
@@ -1383,11 +1384,12 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
                   trackColor={dialTrack}
                   strokeWidth={11}
                 />
-                <View style={styles.dialOverlay}>
+                <View className="absolute inset-0 items-center justify-center gap-0.5 px-6">
                   {timerText}
                   <Text
                     variant="caption"
-                    style={[styles.dialSubtitle, { color: stageSubtleInk }]}
+                    className="mt-0.5 font-medium"
+                    style={{ color: stageSubtleInk }}
                     numberOfLines={1}
                   >
                     {activeSession
@@ -1404,19 +1406,16 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
 
             {activeSession && (pendingAssociation || pendingHabit) ? (
               <View
-                style={[
-                  styles.linkedTargetChip,
-                  {
-                    backgroundColor: isDark
-                      ? 'rgba(222, 208, 250, 0.14)'
-                      : 'rgba(94, 67, 166, 0.10)',
-                  },
-                ]}
+                className="max-w-[90%] flex-row items-center gap-1.5 rounded-full px-3 py-[5px]"
+                style={{
+                  backgroundColor: isDark ? 'rgba(222, 208, 250, 0.14)' : 'rgba(94, 67, 166, 0.10)',
+                }}
               >
                 <MaterialIcons name="track-changes" size={14} color={dialAccent} />
                 <Text
                   variant="caption"
-                  style={[styles.linkedTargetText, { color: stageInk }]}
+                  className="font-medium"
+                  style={{ color: stageInk }}
                   numberOfLines={1}
                 >
                   {[
@@ -1432,7 +1431,8 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
             {cycleSentence ? (
               <Text
                 variant="caption"
-                style={[styles.stageMetaText, { color: stageSubtleInk }]}
+                className="text-center"
+                style={{ color: stageSubtleInk }}
                 accessibilityRole="text"
               >
                 {cycleSentence}
@@ -1443,7 +1443,8 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
               <Text
                 accessibilityLiveRegion="polite"
                 variant="caption"
-                style={[styles.stageMetaText, { color: stageSubtleInk }]}
+                className="text-center"
+                style={{ color: stageSubtleInk }}
               >
                 {phaseAnnouncement}
               </Text>
@@ -1452,7 +1453,10 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
 
           {/* Quick Duration Preset Pills (idle focus mode) */}
           {showConfiguration && currentMode === 'focus' ? (
-            <View style={styles.durationPillsRow} accessibilityRole="radiogroup">
+            <View
+              className="w-full flex-row flex-wrap items-center justify-center gap-2"
+              accessibilityRole="radiogroup"
+            >
               {QUICK_FOCUS_MINUTES.map((mins) => {
                 const selected = settings.focusMinutes === mins;
                 return (
@@ -1462,37 +1466,28 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
                     accessibilityState={{ selected }}
                     accessibilityLabel={`${mins} minutes focus`}
                     onPress={() => handleQuickDuration(mins)}
-                    style={({ pressed }) => [
-                      styles.durationPill,
-                      {
-                        backgroundColor: selected
-                          ? isDark
-                            ? MODULE_TILES.focus.tile
-                            : SECTION_HUES.focus.solid
-                          : isDark
-                            ? 'rgba(222, 208, 250, 0.12)'
-                            : 'rgba(94, 67, 166, 0.08)',
-                        borderColor: selected
-                          ? 'transparent'
-                          : isDark
-                            ? 'rgba(222, 208, 250, 0.20)'
-                            : 'rgba(94, 67, 166, 0.16)',
-                        opacity: pressed ? 0.8 : 1,
-                      },
-                    ]}
+                    className="min-h-[38px] items-center justify-center rounded-2xl border px-[14px] py-[9px] active:opacity-80"
+                    style={{
+                      backgroundColor: selected
+                        ? isDark
+                          ? MODULE_TILES.focus.tile
+                          : SECTION_HUES.focus.solid
+                        : isDark
+                          ? 'rgba(222, 208, 250, 0.12)'
+                          : 'rgba(94, 67, 166, 0.08)',
+                      borderColor: selected
+                        ? 'transparent'
+                        : isDark
+                          ? 'rgba(222, 208, 250, 0.20)'
+                          : 'rgba(94, 67, 166, 0.16)',
+                    }}
                   >
                     <Text
                       variant="label"
-                      style={[
-                        styles.durationPillText,
-                        {
-                          color: selected
-                            ? isDark
-                              ? MODULE_TILES.focus.ink
-                              : '#FFFFFF'
-                            : stageInk,
-                        },
-                      ]}
+                      className="font-semibold tabular-nums"
+                      style={{
+                        color: selected ? (isDark ? MODULE_TILES.focus.ink : '#FFFFFF') : stageInk,
+                      }}
                     >
                       {mins} min
                     </Text>
@@ -1503,40 +1498,35 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
                 accessibilityRole="button"
                 accessibilityLabel="Custom focus duration"
                 onPress={() => setShowSettings((v) => !v)}
-                style={({ pressed }) => [
-                  styles.durationPill,
-                  {
-                    backgroundColor:
-                      isCustomFocusDuration || showSettings
-                        ? isDark
-                          ? MODULE_TILES.focus.tile
-                          : SECTION_HUES.focus.solid
-                        : isDark
-                          ? 'rgba(222, 208, 250, 0.12)'
-                          : 'rgba(94, 67, 166, 0.08)',
-                    borderColor:
-                      isCustomFocusDuration || showSettings
-                        ? 'transparent'
-                        : isDark
-                          ? 'rgba(222, 208, 250, 0.20)'
-                          : 'rgba(94, 67, 166, 0.16)',
-                    opacity: pressed ? 0.8 : 1,
-                  },
-                ]}
+                className="min-h-[38px] items-center justify-center rounded-2xl border px-[14px] py-[9px] active:opacity-80"
+                style={{
+                  backgroundColor:
+                    isCustomFocusDuration || showSettings
+                      ? isDark
+                        ? MODULE_TILES.focus.tile
+                        : SECTION_HUES.focus.solid
+                      : isDark
+                        ? 'rgba(222, 208, 250, 0.12)'
+                        : 'rgba(94, 67, 166, 0.08)',
+                  borderColor:
+                    isCustomFocusDuration || showSettings
+                      ? 'transparent'
+                      : isDark
+                        ? 'rgba(222, 208, 250, 0.20)'
+                        : 'rgba(94, 67, 166, 0.16)',
+                }}
               >
                 <Text
                   variant="label"
-                  style={[
-                    styles.durationPillText,
-                    {
-                      color:
-                        isCustomFocusDuration || showSettings
-                          ? isDark
-                            ? MODULE_TILES.focus.ink
-                            : '#FFFFFF'
-                          : stageInk,
-                    },
-                  ]}
+                  className="font-semibold tabular-nums"
+                  style={{
+                    color:
+                      isCustomFocusDuration || showSettings
+                        ? isDark
+                          ? MODULE_TILES.focus.ink
+                          : '#FFFFFF'
+                        : stageInk,
+                  }}
                 >
                   {isCustomFocusDuration ? `${settings.focusMinutes} min` : 'Custom'}
                 </Text>
@@ -1545,18 +1535,16 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
           ) : null}
 
           {/* Primary Tactile Controls */}
-          <View style={styles.controlsCluster}>
+          <View className="w-full items-center gap-[10px]">
             {summaryVisible && completionSummary ? (
-              <View style={styles.summaryActionsStack}>
+              <View className="w-full items-center gap-3">
                 {notePromptSessionId ? (
                   <View
-                    style={[
-                      styles.notePromptSurface,
-                      {
-                        backgroundColor: tokens.surface,
-                        borderColor: tokens.border,
-                      },
-                    ]}
+                    className="w-full rounded-[20px] border p-3"
+                    style={{
+                      backgroundColor: tokens.surface,
+                      borderColor: tokens.border,
+                    }}
                   >
                     <SessionNotePrompt
                       sessionId={notePromptSessionId}
@@ -1568,8 +1556,8 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
                     />
                   </View>
                 ) : null}
-                <View style={styles.dualActionRow}>
-                  <View style={styles.actionFlex}>
+                <View className="w-full max-w-[340px] flex-row flex-wrap gap-[10px]">
+                  <View className="min-w-[112px] flex-1">
                     <Button
                       label={startLabel}
                       size="lg"
@@ -1579,7 +1567,7 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
                       fullWidth
                     />
                   </View>
-                  <View style={[styles.actionFlex, ghostPillWrapStyle]}>
+                  <View className="min-w-[112px] flex-1" style={ghostPillWrapStyle}>
                     <Button
                       label="Done"
                       variant="ghost"
@@ -1593,7 +1581,7 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
             ) : null}
 
             {idleUntouched ? (
-              <View style={styles.primaryActionWrap}>
+              <View className="w-full max-w-[260px]">
                 <Button
                   label={startLabel}
                   size="lg"
@@ -1611,7 +1599,7 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
                 phase, and the clock above is the selected duration, not a
                 countdown that already started. */}
             {isStarting ? (
-              <View style={[styles.primaryActionWrap, ghostPillWrapStyle]}>
+              <View className="w-full max-w-[260px]" style={ghostPillWrapStyle}>
                 <Button
                   label="Starting…"
                   accessibilityLabel={`${startLabel} — starting`}
@@ -1625,8 +1613,8 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
             ) : null}
 
             {isRunning ? (
-              <View style={styles.dualActionRow}>
-                <View style={styles.actionFlex}>
+              <View className="w-full max-w-[340px] flex-row flex-wrap gap-[10px]">
+                <View className="min-w-[112px] flex-1">
                   <Button
                     label="Pause"
                     icon="pause"
@@ -1636,7 +1624,7 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
                     fullWidth
                   />
                 </View>
-                <View style={[styles.actionFlex, ghostPillWrapStyle]}>
+                <View className="min-w-[112px] flex-1" style={ghostPillWrapStyle}>
                   {/* Ghost face = transparent, so the label is painted on the
                       hero's fixed Grape fill: it must be derived from THAT
                       fill, not `tokens.background`. */}
@@ -1653,8 +1641,8 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
             ) : null}
 
             {isPaused ? (
-              <View style={styles.dualActionRow}>
-                <View style={styles.actionFlex}>
+              <View className="w-full max-w-[340px] flex-row flex-wrap gap-[10px]">
+                <View className="min-w-[112px] flex-1">
                   <Button
                     label="Resume"
                     icon="play-arrow"
@@ -1664,7 +1652,7 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
                     fullWidth
                   />
                 </View>
-                <View style={[styles.actionFlex, ghostPillWrapStyle]}>
+                <View className="min-w-[112px] flex-1" style={ghostPillWrapStyle}>
                   <Button
                     label="End"
                     size="lg"
@@ -1678,7 +1666,11 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
             ) : null}
 
             {showConfiguration ? (
-              <Text variant="caption" style={[styles.upNextText, { color: stageSubtleInk }]}>
+              <Text
+                variant="caption"
+                className="mt-0.5 text-center"
+                style={{ color: stageSubtleInk }}
+              >
                 Up next: {getModeLabel(upNextMode)} ({upNextMinutes} min)
               </Text>
             ) : null}
@@ -1751,7 +1743,7 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
             accessibilityLabel="Focus timer mode"
           />
 
-          <View style={styles.rhythmActionsRow}>
+          <View className="mt-3 flex-row flex-wrap items-center gap-2">
             <PomodoroPresetSelector
               presets={presets}
               activePresetId={highlightedPresetId}
@@ -1774,7 +1766,8 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
             <Text
               accessibilityRole="alert"
               variant="bodyMd"
-              style={{ color: tokens.dangerText, marginTop: spacing.sm }}
+              className="mt-2"
+              style={{ color: tokens.dangerText }}
             >
               {presetApplyError}
             </Text>
@@ -1809,7 +1802,7 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
           className="mb-0"
         >
           {showLinkTodo ? (
-            <View style={styles.linkPickerStack}>
+            <View className="gap-3">
               <TodoAssociationPicker
                 todos={todos}
                 habits={habits}
@@ -1820,12 +1813,12 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
                 onRetryLoad={() => void loadTodos()}
                 loading={todosLoading}
               />
-              <View style={styles.selfStart}>
+              <View className="self-start">
                 <Button label="Done" variant="ghost" onPress={() => setShowLinkTodo(false)} />
               </View>
             </View>
           ) : (
-            <View style={styles.selfStart}>
+            <View className="self-start">
               <Button
                 label={
                   pendingAssociation || pendingHabit
@@ -1848,7 +1841,7 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
   );
 
   const asideColumn = (
-    <View style={styles.columnStack}>
+    <View className="w-full gap-3">
       {/* Focused today — MetricTrio from real DB data */}
       <Card variant="standard" accentColor={COLOR} headerTitle="Focused today" className="mb-0">
         <MetricTrio
@@ -1873,7 +1866,7 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
             },
           ]}
         />
-        <Text variant="caption" tone="muted" style={styles.asideFootnote}>
+        <Text variant="caption" tone="muted" className="mt-[10px]">
           {focusStats.weekMinutes > 0
             ? `${focusStats.weekMinutes} min across ${focusStats.weekSessions} session${focusStats.weekSessions === 1 ? '' : 's'} in the last 7 days.`
             : 'Your timer stays recoverable across tabs and reloads.'}
@@ -1921,8 +1914,8 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
           headerSubtitle="30-day totals, focus garden, and 52-week consistency."
           className="mb-0"
         >
-          <View style={styles.longTermStatsRow}>
-            <View style={styles.longTermStatCell}>
+          <View className="flex-row flex-wrap gap-[10px]">
+            <View className="min-w-[132px] flex-1">
               <FeatureStatCard
                 accentColor={COLOR}
                 textColor={textColor}
@@ -1933,7 +1926,7 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
                 note={sessions.length > 0 ? 'Focus sessions logged' : 'No sessions logged yet'}
               />
             </View>
-            <View style={styles.longTermStatCell}>
+            <View className="min-w-[132px] flex-1">
               <FeatureStatCard
                 accentColor={COLOR}
                 textColor={textColor}
@@ -1949,10 +1942,10 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
               />
             </View>
           </View>
-          <View style={styles.gardenSection}>
+          <View className="mt-3">
             <GardenGrid sessions={sessions} />
           </View>
-          <View style={styles.heatmapSection}>
+          <View className="mt-4 w-full min-w-0 items-center justify-center">
             <GitHubHeatmap days={pomodoroHeatmapDays} color={COLOR} weeks={52} />
           </View>
         </Card>
@@ -1981,7 +1974,7 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
       <BackgroundWarning visible={showWarning} onDismiss={() => setShowWarning(false)} />
 
       {presetApplyError && !showConfiguration ? (
-        <View style={styles.noticeStack}>
+        <View className="mb-3 w-full gap-2">
           {/* The preset surfaces are withdrawn while a session owns the clock,
               so a rejection that lands AFTER Start has none of them left to
               report on. This makes the failure visible without ever touching
@@ -1999,21 +1992,19 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
       logSaveFailed ||
       notificationScheduleFailed ||
       startFailedNotice ? (
-        <View style={styles.noticeStack}>
+        <View className="mb-3 w-full gap-2">
           {interruptedNotice ? (
             <View
-              style={[
-                styles.noticeBox,
-                { borderColor: tokens.border, backgroundColor: tokens.surface },
-              ]}
+              className="rounded-[20px] border px-[14px] py-[11px]"
+              style={{ borderColor: tokens.border, backgroundColor: tokens.surface }}
             >
               <Text variant="label" style={{ color: tokens.text }}>
                 {interruptedNotice.title}
               </Text>
-              <Text variant="caption" tone="muted" style={styles.noticeBody}>
+              <Text variant="caption" tone="muted" className="mt-0.5">
                 {interruptedNotice.body}
               </Text>
-              <View style={styles.noticeDismiss}>
+              <View className="mt-1 self-start">
                 <Button
                   label="Dismiss"
                   size="sm"
@@ -2025,21 +2016,19 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
           ) : null}
           {recoveredNotice ? (
             <View
-              style={[
-                styles.noticeBox,
-                {
-                  borderColor: tokens.successBorder,
-                  backgroundColor: tokens.successBackground,
-                },
-              ]}
+              className="rounded-[20px] border px-[14px] py-[11px]"
+              style={{
+                borderColor: tokens.successBorder,
+                backgroundColor: tokens.successBackground,
+              }}
             >
               <Text variant="label" style={{ color: tokens.successText }}>
                 {recoveredNotice.title}
               </Text>
-              <Text variant="caption" style={[styles.noticeBody, { color: tokens.successText }]}>
+              <Text variant="caption" className="mt-0.5" style={{ color: tokens.successText }}>
                 {recoveredNotice.body}
               </Text>
-              <View style={styles.noticeDismiss}>
+              <View className="mt-1 self-start">
                 <Button
                   label="Dismiss"
                   size="sm"
@@ -2051,22 +2040,20 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
           ) : null}
           {notificationScheduleFailed ? (
             <View
-              style={[
-                styles.noticeBox,
-                {
-                  borderColor: tokens.warningBorder,
-                  backgroundColor: tokens.warningBackground,
-                },
-              ]}
+              className="rounded-[20px] border px-[14px] py-[11px]"
+              style={{
+                borderColor: tokens.warningBorder,
+                backgroundColor: tokens.warningBackground,
+              }}
             >
               <Text variant="label" style={{ color: tokens.warningText }}>
                 End notification was not scheduled
               </Text>
-              <Text variant="caption" style={[styles.noticeBody, { color: tokens.warningText }]}>
+              <Text variant="caption" className="mt-0.5" style={{ color: tokens.warningText }}>
                 The countdown is still running. Notification permission or scheduling failed, so you
                 may not be alerted when it ends.
               </Text>
-              <View style={styles.noticeDismiss}>
+              <View className="mt-1 self-start">
                 <Button
                   label="Dismiss"
                   size="sm"
@@ -2078,19 +2065,17 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
           ) : null}
           {logSaveFailed ? (
             <View
-              style={[
-                styles.noticeBox,
-                { borderColor: tokens.border, backgroundColor: tokens.surface },
-              ]}
+              className="rounded-[20px] border px-[14px] py-[11px]"
+              style={{ borderColor: tokens.border, backgroundColor: tokens.surface }}
             >
               <Text variant="label" style={{ color: tokens.text }}>
                 A completed focus could not be saved
               </Text>
-              <Text variant="caption" tone="muted" style={styles.noticeBody}>
+              <Text variant="caption" tone="muted" className="mt-0.5">
                 Storage kept failing after several retries, so that session is missing from your
                 history.
               </Text>
-              <View style={styles.noticeDismiss}>
+              <View className="mt-1 self-start">
                 <Button
                   label="Dismiss"
                   size="sm"
@@ -2102,22 +2087,20 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
           ) : null}
           {startFailedNotice ? (
             <View
-              style={[
-                styles.noticeBox,
-                {
-                  borderColor: tokens.warningBorder,
-                  backgroundColor: tokens.warningBackground,
-                },
-              ]}
+              className="rounded-[20px] border px-[14px] py-[11px]"
+              style={{
+                borderColor: tokens.warningBorder,
+                backgroundColor: tokens.warningBackground,
+              }}
             >
               <Text variant="label" style={{ color: tokens.warningText }}>
                 The timer did not start
               </Text>
-              <Text variant="caption" style={[styles.noticeBody, { color: tokens.warningText }]}>
+              <Text variant="caption" className="mt-0.5" style={{ color: tokens.warningText }}>
                 The countdown could not be scheduled, so nothing was recorded. Try starting the
                 timer again.
               </Text>
-              <View style={styles.noticeDismiss}>
+              <View className="mt-1 self-start">
                 <Button
                   label="Dismiss"
                   size="sm"
@@ -2161,207 +2144,3 @@ function formatClock(totalSeconds: number): string {
   const seconds = String(totalSeconds % 60).padStart(2, '0');
   return `${minutes}:${seconds}`;
 }
-
-const styles = StyleSheet.create({
-  columnStack: {
-    width: '100%',
-    gap: spacing.md,
-  },
-  noticeStack: {
-    width: '100%',
-    gap: spacing.sm,
-    marginBottom: spacing.md,
-  },
-  noticeBox: {
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-  },
-  noticeBody: {
-    marginTop: 2,
-  },
-  noticeDismiss: {
-    marginTop: spacing.xs,
-    alignSelf: 'flex-start',
-  },
-  studioStage: {
-    width: '100%',
-    alignItems: 'center',
-    gap: spacing.lg,
-  },
-  stageHeaderRow: {
-    width: '100%',
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-  },
-  studioEyebrow: {
-    textTransform: 'uppercase',
-    letterSpacing: 1.1,
-    fontFamily: fonts.semibold,
-  },
-  phaseBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: radius.full,
-    borderWidth: 1,
-  },
-  phaseDot: {
-    width: 7,
-    height: 7,
-    borderRadius: radius.full,
-  },
-  phaseBadgeText: {
-    fontFamily: fonts.semibold,
-  },
-  timerRegion: {
-    width: '100%',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  dialWrap: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-  },
-  dialOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 24,
-    gap: 2,
-  },
-  dialSubtitle: {
-    marginTop: 2,
-    fontFamily: fonts.medium,
-  },
-  completeBadge: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 4,
-  },
-  completeMetric: {
-    fontVariant: ['tabular-nums'],
-    textAlign: 'center',
-  },
-  completeLinked: {
-    marginTop: 4,
-    textAlign: 'center',
-    fontFamily: fonts.semibold,
-  },
-  linkedTargetChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: radius.full,
-    maxWidth: '90%',
-  },
-  linkedTargetText: {
-    fontFamily: fonts.medium,
-  },
-  stageMetaText: {
-    textAlign: 'center',
-  },
-  durationPillsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    width: '100%',
-  },
-  durationPill: {
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    minHeight: 38,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  durationPillText: {
-    fontFamily: fonts.semibold,
-    fontVariant: ['tabular-nums'],
-  },
-  controlsCluster: {
-    width: '100%',
-    alignItems: 'center',
-    gap: spacing.sm + 2,
-  },
-  primaryActionWrap: {
-    width: '100%',
-    maxWidth: 260,
-  },
-  dualActionRow: {
-    width: '100%',
-    maxWidth: 340,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm + 2,
-  },
-  actionFlex: {
-    minWidth: 112,
-    flex: 1,
-  },
-  summaryActionsStack: {
-    width: '100%',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  notePromptSurface: {
-    width: '100%',
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    padding: spacing.md,
-  },
-  upNextText: {
-    textAlign: 'center',
-    marginTop: 2,
-  },
-  rhythmActionsRow: {
-    marginTop: spacing.md,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  linkPickerStack: {
-    gap: spacing.md,
-  },
-  selfStart: {
-    alignSelf: 'flex-start',
-  },
-  asideFootnote: {
-    marginTop: spacing.sm + 2,
-  },
-  longTermStatsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm + 2,
-  },
-  longTermStatCell: {
-    minWidth: 132,
-    flex: 1,
-  },
-  gardenSection: {
-    marginTop: spacing.md,
-  },
-  heatmapSection: {
-    marginTop: spacing.lg,
-    width: '100%',
-    minWidth: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
