@@ -62,37 +62,37 @@ test.describe('WM2.3 data-entry determinism', () => {
     await expect(page.getByText('1,530 kcal left', { exact: true })).toHaveCount(0);
   });
 
-  test('retained overlay transitions leave at most one interactive layer', async ({ page }) => {
-    await goToTab(page, 'overview');
+  test('retained shell and contextual modal transitions leave at most one interactive layer', async ({
+    page,
+  }) => {
+    await goToTab(page, 'todos');
 
-    await page.getByRole('button', { name: 'Quick capture', exact: true }).click();
-    await expect(page.getByText('Add something', { exact: true })).toBeVisible({ timeout: 15_000 });
+    // Contextual modal opens cleanly with exactly one dialog layer.
+    await page.getByRole('button', { name: 'Add task with details', exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'Add new task' })).toBeVisible({
+      timeout: 15_000,
+    });
     await expect(page.getByRole('dialog')).toHaveCount(1);
 
-    const captureInput = page.getByPlaceholder('What do you want to remember?');
-    await captureInput.fill('30m run tomorrow');
-    await expect(captureInput).toHaveValue('30m run tomorrow');
+    const titleInput = page.getByPlaceholder('Add a task...', { exact: true });
+    await titleInput.fill('30m run tomorrow');
+    await expect(titleInput).toHaveValue('30m run tomorrow');
 
-    await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
-    await expect(page.getByText('Add something', { exact: true })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Quick capture', exact: true })).toBeVisible();
 
-    // Swapping to Settings opens exactly one interactive dialog with no Quick Capture ghost.
+    // Navigating to the dedicated Settings page leaves zero modal dialogs open.
+    await goToTab(page, 'overview');
     await page.getByRole('button', { name: 'Open settings', exact: true }).click();
     await expect(page.getByText('Theme and display', { exact: true })).toBeVisible({
       timeout: 15_000,
     });
-    await expect(page.getByRole('dialog')).toHaveCount(1);
-    await expect(page.getByText('Add something', { exact: true })).toHaveCount(0);
-
-    await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
-    await expect(page.getByText('Theme and display', { exact: true })).toHaveCount(0);
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
-    // Quick Capture -> Focus navigation dismisses the sheet cleanly with no orphaned modal.
+    // Quick Capture -> Focus navigation dismisses the "Quick add" sheet cleanly with no orphaned modal.
+    await goToTab(page, 'overview');
     await page.getByRole('button', { name: 'Quick capture', exact: true }).click();
-    const addDialog = page.getByRole('dialog', { name: 'Add' });
+    const addDialog = page.getByRole('dialog', { name: 'Quick add' });
     await expect(addDialog).toBeVisible({ timeout: 15_000 });
     await addDialog.getByRole('button', { name: 'Focus', exact: true }).click();
     await addDialog.getByRole('button', { name: 'Start Focus', exact: true }).click();

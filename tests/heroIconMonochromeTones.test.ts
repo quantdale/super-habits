@@ -132,10 +132,8 @@ describe('P10 r2: inactive tab hero icons keep their duotone detail', () => {
     }
   });
 
-  it('the shell call site uses the helper and never flattens both passes to one token', () => {
+  it('the shell never flattens both hero icon passes to one muted token', () => {
     const source = readFileSync(join(__dirname, '..', 'app', 'index.tsx'), 'utf8');
-    expect(source).toContain('heroIconMonochromeTones(tokens.textMuted, tokens.iconMuted)');
-    // The defect expression must not come back.
     expect(source).not.toMatch(/bright=\{[^}]*iconMuted\}\s*\n\s*lip=\{[^}]*iconMuted\}/);
     expect(source).not.toContain('bright={tokens.iconMuted}');
     expect(source).not.toContain('lip={tokens.iconMuted}');

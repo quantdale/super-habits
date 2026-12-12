@@ -1,39 +1,40 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
 import {
-  Animated,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   View,
   useWindowDimensions,
   type ViewProps,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { runOnJS, useSharedValue } from 'react-native-reanimated';
+import Animated, {
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { SECTION_HUES } from '@/constants/sectionColors';
+import { MODULE_TILES } from '@/constants/sectionColors';
 import { useAppTheme } from '@/core/providers/themeContext';
-import { type AppSection, useAppNavigation } from '@/core/providers/navigationContext';
+import {
+  type AppDestination,
+  type AppSection,
+  type SupportingDestination,
+  useAppNavigation,
+} from '@/core/providers/navigationContext';
+import { ActiveSessionMiniBar } from '@/core/shell/ActiveSessionMiniBar';
+import { SupportingHeaderActions } from '@/core/shell/SupportingHeaderActions';
+import { BrandMark } from '@/core/ui/artwork';
 import { Modal } from '@/core/ui/Modal';
 import { SectionErrorBoundary } from '@/core/ui/SectionErrorBoundary';
-import { Pressable3D } from '@/core/ui/Pressable3D';
 import { Text } from '@/core/ui/Text';
-import { Sprout } from '@/core/ui/illustrations/Sprout';
-import {
-  CaloriesIcon,
-  FocusIcon,
-  HabitsIcon,
-  TodayIcon,
-  TodosIcon,
-  WorkoutIcon,
-  heroIconMonochromeTones,
-  type HeroIconProps,
-} from '@/core/ui/illustrations/icons';
+import { WorkspacePage } from '@/core/ui/layout';
 import { useKeyboardFocusRing } from '@/core/ui/useKeyboardFocusRing';
 import { useSpaceActivation } from '@/core/ui/useSpaceActivation';
-import { elevation, layout, radius, size, spacing } from '@/core/theme/designTokens';
+import { spacing } from '@/core/theme/designTokens';
 import { useReducedMotion } from '@/core/theme/motion';
 import { OverviewScreen } from '@/features/overview/OverviewScreen';
 import { TodosScreen } from '@/features/todos/TodosScreen';
@@ -43,82 +44,58 @@ import { usePomodoroCommandBridge } from '@/features/pomodoro/pomodoroCommandBri
 import { WorkoutScreen } from '@/features/workout/WorkoutScreen';
 import { CaloriesScreen } from '@/features/calories/CaloriesScreen';
 import { SettingsScreen } from '@/features/settings/SettingsScreen';
-import { GlobalAssistantHost } from '@/features/assistant/GlobalAssistantHost';
+import { AssistantSurface } from '@/features/assistant/AssistantSurface';
 import { QuickCaptureOverlay } from '@/features/quick-capture/QuickCaptureOverlay';
 import { AchievementsScreen } from '@/features/gamification/AchievementsScreen';
-import { ShellRewardChips } from '@/features/gamification/ShellRewardChips';
-import { USE_NATIVE_DRIVER } from '@/core/ui/nativeDriver';
 
 type NavItem = {
   name: AppSection;
   label: string;
-  /** P10: duotone hero icon for the destination tile (§5.9). */
-  heroIcon: React.ComponentType<HeroIconProps>;
-  /** P10: section hue painting the active tile + duotone icon (§7 Shell). */
-  hue: (typeof SECTION_HUES)[keyof typeof SECTION_HUES];
+  icon: keyof typeof MaterialIcons.glyphMap;
 };
 
-/** How a destination tile lays out: phone bar, narrow rail, wide sidebar. */
+type SupportingNavItem = {
+  name: SupportingDestination;
+  label: string;
+  icon: keyof typeof MaterialIcons.glyphMap;
+};
+
 export type ShellNavLayout = 'bar' | 'rail' | 'rail-wide';
 
-/**
- * Minimum width of a phone-bar destination. V3 §9/§13 require >=44pt touch
- * targets and >=11px labels; six destinations plus the capture slot still fit
- * a 360px viewport when each destination keeps this floor.
- */
-const BAR_TAB_MIN_WIDTH = 44;
-
-/**
- * Phone-bar pill height (P10 §7 Shell): 2px border + `spacing.xs` bar padding
- * + the tallest child — the capture slot's 52px face + 4px lip = 56px.
- * Together with the bar's `Math.max(safeAreaBottom, spacing.sm)` bottom offset
- * this is the band the floating pill owns above the viewport bottom.
- */
-const PHONE_BAR_PILL_HEIGHT = 68;
-
-/**
- * Six phone destinations (D3 validation gate, W10 — measured evidence in
- * `docs/ui-ux/v3-audit/w10/`): Today, To Do, Habits, Focus, Workout,
- * Calories, plus the capture slot. The five-destination Health-parent model
- * added a tap to starting a workout and logging a meal, so the six-tab
- * fallback shipped with the V3 visual restyle. `health` remains a valid
- * AppSection (deep links, linked-action targets, command executor) without a
- * bar destination.
- * Labels are part of the test/observability contract
- * (`journey-label-parity`), so any label change updates the parity guard's
- * consumers in the same commit.
- */
-// NOTE: `journey-label-parity.mjs` parses `{ name: '…', label: '…'` pairs from
-// this block — keep each entry's `name`/`label` prefix contiguous on one line.
+// NOTE: `scripts/journey-label-parity.mjs` regex-parses `{ name: '…', label: '…'`
+// pairs from `const NAV_ITEMS: NavItem[] = [...]` — keep each entry short on one line.
 const NAV_ITEMS: NavItem[] = [
-  { name: 'overview', label: 'Today', heroIcon: TodayIcon, hue: SECTION_HUES.habits },
-  { name: 'todos', label: 'To Do', heroIcon: TodosIcon, hue: SECTION_HUES.todos },
-  { name: 'habits', label: 'Habits', heroIcon: HabitsIcon, hue: SECTION_HUES.habits },
-  { name: 'pomodoro', label: 'Focus', heroIcon: FocusIcon, hue: SECTION_HUES.focus },
-  { name: 'workout', label: 'Workout', heroIcon: WorkoutIcon, hue: SECTION_HUES.workout },
-  { name: 'calories', label: 'Nutrition', heroIcon: CaloriesIcon, hue: SECTION_HUES.calories },
+  { name: 'overview', label: 'Today', icon: 'wb-sunny' },
+  { name: 'todos', label: 'To Do', icon: 'checklist' },
+  { name: 'habits', label: 'Habits', icon: 'autorenew' },
+  { name: 'pomodoro', label: 'Focus', icon: 'timer' },
+  { name: 'workout', label: 'Workout', icon: 'fitness-center' },
+  { name: 'calories', label: 'Nutrition', icon: 'restaurant' },
+];
+
+const NAV_ITEM_STYLE: Record<AppSection, { tileColor: string; tileInk: string }> = {
+  overview: { tileColor: MODULE_TILES.today.tile, tileInk: MODULE_TILES.today.ink },
+  todos: { tileColor: MODULE_TILES.todos.tile, tileInk: MODULE_TILES.todos.ink },
+  habits: { tileColor: MODULE_TILES.habits.tile, tileInk: MODULE_TILES.habits.ink },
+  pomodoro: { tileColor: MODULE_TILES.focus.tile, tileInk: MODULE_TILES.focus.ink },
+  workout: { tileColor: MODULE_TILES.workout.tile, tileInk: MODULE_TILES.workout.ink },
+  calories: { tileColor: MODULE_TILES.nutrition.tile, tileInk: MODULE_TILES.nutrition.ink },
+};
+
+const SUPPORTING_NAV_ITEMS: SupportingNavItem[] = [
+  { name: 'momentum', label: 'Momentum', icon: 'emoji-events' },
+  { name: 'assistant', label: 'Assistant', icon: 'auto-awesome' },
+  { name: 'settings', label: 'Settings', icon: 'settings' },
 ];
 
 const NAV_TAB_COUNT = NAV_ITEMS.length;
 const LAST_TAB_INDEX = NAV_TAB_COUNT - 1;
 
-/**
- * Wide-rail destinations: the same six sections (every destination is
- * directly reachable on desktop, so rail items highlight exactly). The W4.5
- * Health group label is gone with the six-tab model.
- */
-const RAIL_ITEMS: NavItem[] = NAV_ITEMS;
-
-/** Rail index a given section reports for swipe/highlight purposes. */
 function railIndexFor(section: AppSection): number {
   return NAV_ITEMS.findIndex((item) => item.name === section);
 }
 
 const SECTION_SCREENS: Record<AppSection, React.ComponentType<{ isActive: boolean }>> = {
-  // Navigation changes only the active screen's `isActive` prop. Memoizing
-  // the permanently mounted screens prevents inactive HEAVY lists/charts
-  // from rebuilding on every tab switch while preserving their own state and
-  // activation/foreground refresh effects.
   overview: memo(OverviewScreen),
   todos: memo(TodosScreen),
   habits: memo(HabitsScreen),
@@ -127,84 +104,48 @@ const SECTION_SCREENS: Record<AppSection, React.ComponentType<{ isActive: boolea
   calories: memo(CaloriesScreen),
 };
 
-/**
- * Surface name shown by a section's recovery card. Derived from the rail labels
- * so a crash names EXACTLY the destination the user tapped (and cannot drift
- * from `NAV_ITEMS`).
- */
-function sectionSurfaceLabel(section: AppSection): string {
-  return NAV_ITEMS.find((item) => item.name === section)?.label ?? section;
+function destinationSurfaceLabel(dest: AppDestination): string {
+  const core = NAV_ITEMS.find((item) => item.name === dest);
+  if (core) return core.label;
+  const sup = SUPPORTING_NAV_ITEMS.find((item) => item.name === dest);
+  return sup?.label ?? dest;
 }
 
-/** Sections reachable only through the Health parent on the phone rail. */
-// The six-tab model (W10 D3) gives Workout and Calories their own
-// destinations; `health` is still a valid section for deep links, linked
-// actions and command routing, but it is not a bar destination.
+const sectionTabId = (section: AppSection) => `sh-section-tab-${section}`;
+const sectionPanelId = (section: AppDestination) => `sh-section-panel-${section}`;
 
 type TabButtonProps = {
   item: NavItem;
   isFocused: boolean;
+  isTabStop: boolean;
   layout: ShellNavLayout;
-  /** DOM id of the section panel this tab controls (`aria-controls`). */
   controlsId: string;
   onPress: () => void;
-  /** Receives Arrow key presses; returns the section focus should follow. */
   onArrowKey?: (direction: -1 | 1) => AppSection | null;
 };
 
-/** DOM ids linking every nav tab to the section panel it controls. */
-const sectionTabId = (section: AppSection) => `sh-section-tab-${section}`;
-const sectionPanelId = (section: AppSection) => `sh-section-panel-${section}`;
-
-/**
- * One navigation destination: icon over label, with a tinted active capsule.
- *
- * Audit C §11: this is a `tab` inside a `tablist` (matching
- * `core/ui/SegmentedControl.tsx`), not a `button` inside a `tablist` — a
- * `tablist` whose children are buttons is invalid ARIA, so assistive tech
- * neither announces position/count nor honours `aria-selected`.
- */
 function TabButton({
   item,
   isFocused,
+  isTabStop,
   layout: layoutRole,
   controlsId,
   onPress,
   onArrowKey,
 }: TabButtonProps) {
-  const { tokens, resolvedTheme } = useAppTheme();
-  const isDark = resolvedTheme === 'dark';
-  // P10 tiles (§7 Shell): active tile = section tint face + 2px section-bright
-  // ring; the duotone hero icon paints in the section hue when active and in
-  // monochrome `iconMuted` when not.
-  const hue = item.hue;
-  const tint = isDark ? hue.tintDark : hue.tintLight;
-  const ink = isDark ? hue.bright : hue.solid;
-  // r2 defect fix: the inactive icon keeps its duotone detail in two distinct
-  // muted tones (never one flat silhouette); both stay >= 3:1 vs the tile.
-  const monochrome = heroIconMonochromeTones(tokens.textMuted, tokens.iconMuted);
-  const focusRing = useKeyboardFocusRing(tokens.accent);
-  const isRail = layoutRole !== 'bar';
+  const { tokens } = useAppTheme();
+  const focusRing = useKeyboardFocusRing(tokens.ring);
+  const isBar = layoutRole === 'bar';
   const isWide = layoutRole === 'rail-wide';
-  const HeroIcon = item.heroIcon;
   const railRef = useSpaceActivation({ role: 'tab', onActivate: onPress });
-  // The parent rebuilds `onArrowKey` on every render; keeping it in a ref lets
-  // the DOM listener subscribe once instead of churning on each layout pass.
   const arrowKeyRef = useRef(onArrowKey);
+
   useEffect(() => {
     arrowKeyRef.current = onArrowKey;
   }, [onArrowKey]);
 
-  /**
-   * WAI-ARIA tabs keyboard support (web only): ArrowRight/ArrowLeft move the
-   * selection (and the roving tab stop) with the existing navigation path, so
-   * the rail behaves the way `role="tablist"` promises. Registered as a DOM
-   * listener on the tab element itself, matching
-   * `core/ui/SegmentedControl.tsx`.
-   */
   useEffect(() => {
     if (Platform.OS !== 'web') return;
-    // SAFETY: only web reaches here; on web the ref is an HTMLElement.
     const node = railRef.current as unknown as HTMLElement | null;
     if (!node) return;
     const listener = (event: KeyboardEvent) => {
@@ -213,13 +154,13 @@ function TabButton({
       if (!handler) return;
       event.preventDefault();
       const nextSection = handler(event.key === 'ArrowLeft' ? -1 : 1);
-      // Roving tabindex: focus follows selection, so the newly selected tab is
-      // the tab stop the user continues from.
       if (nextSection) document.getElementById(sectionTabId(nextSection))?.focus();
     };
     node.addEventListener('keydown', listener);
     return () => node.removeEventListener('keydown', listener);
   }, [railRef]);
+
+  const { tileColor, tileInk } = NAV_ITEM_STYLE[item.name];
 
   return (
     <Pressable
@@ -230,195 +171,222 @@ function TabButton({
       accessibilityState={{ selected: isFocused }}
       aria-selected={isFocused}
       aria-controls={controlsId}
-      // Roving tabindex (WAI-ARIA tabs): only the selected destination is a
-      // tab stop, so a keyboard user tabs INTO the rail once and then moves
-      // with the arrow keys instead of tabbing through all six destinations on
-      // every pass. `tabIndex` is forwarded verbatim by RN-Web. Web only:
-      // native RN maps `tabIndex={-1}` to `focusable={false}`, and the arrow-key
-      // handler above is web-only, so native keeps every destination focusable.
-      tabIndex={Platform.OS === 'web' ? (isFocused ? 0 : -1) : undefined}
+      tabIndex={Platform.OS === 'web' ? (isTabStop ? 0 : -1) : undefined}
       focusable
       onPress={onPress}
       onFocus={focusRing.onFocus}
       onBlur={focusRing.onBlur}
       style={[
+        isBar
+          ? {
+              flex: 1,
+              minWidth: 44,
+              minHeight: 48,
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 3,
+              paddingVertical: 4,
+              paddingHorizontal: 2,
+              borderRadius: 10,
+            }
+          : isWide
+            ? {
+                width: '100%',
+                minHeight: 46,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 11,
+                paddingHorizontal: 10,
+                paddingVertical: 8,
+                borderRadius: 11,
+                backgroundColor: isFocused ? MODULE_TILES.today.tile : 'transparent',
+              }
+            : {
+                width: '100%',
+                minHeight: 46,
+                alignItems: 'center',
+                justifyContent: 'center',
+                paddingVertical: 6,
+                borderRadius: 11,
+                backgroundColor: isFocused ? MODULE_TILES.today.tile : 'transparent',
+              },
+        focusRing.focusRingStyle,
+      ]}
+    >
+      <View
+        style={{
+          width: isBar ? 34 : 30,
+          height: isBar ? 28 : 30,
+          borderRadius: 8,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: isBar ? (isFocused ? tileColor : 'transparent') : tileColor,
+        }}
+      >
+        <MaterialIcons
+          name={item.icon}
+          size={isBar ? 19 : 17}
+          color={isBar ? (isFocused ? tileInk : tokens.textMuted) : tileInk}
+        />
+      </View>
+
+      {isWide ? (
+        <>
+          <Text
+            variant="label"
+            style={{
+              flex: 1,
+              fontSize: 13,
+              fontWeight: isFocused ? '800' : '600',
+              color: isFocused ? '#302B22' : tokens.text,
+            }}
+            numberOfLines={1}
+          >
+            {item.label}
+          </Text>
+          {isFocused ? (
+            <View
+              style={{
+                width: 6,
+                height: 6,
+                borderRadius: 3,
+                backgroundColor: '#8E631C',
+              }}
+            />
+          ) : null}
+        </>
+      ) : isBar ? (
+        <Text
+          variant="caption"
+          style={{
+            fontSize: 10,
+            lineHeight: 12,
+            fontWeight: isFocused ? '800' : '600',
+            color: isFocused ? tokens.text : tokens.textMuted,
+            textAlign: 'center',
+          }}
+          numberOfLines={1}
+        >
+          {item.label}
+        </Text>
+      ) : null}
+    </Pressable>
+  );
+}
+
+function SupportingRailButton({
+  item,
+  isFocused,
+  isWide,
+  onPress,
+}: {
+  item: SupportingNavItem;
+  isFocused: boolean;
+  isWide: boolean;
+  onPress: () => void;
+}) {
+  const { tokens } = useAppTheme();
+  const focusRing = useKeyboardFocusRing(tokens.ring);
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={item.label}
+      accessibilityState={{ selected: isFocused }}
+      onPress={onPress}
+      onFocus={focusRing.onFocus}
+      onBlur={focusRing.onBlur}
+      style={[
         {
-          // Bar destinations hug their label and share the leftover width, so a
-          // six-destination bar never truncates a label at 360px (V3 §9: labels
-          // >= 11px, no truncated tabs). The explicit width floor keeps every
-          // destination at or above the 44pt touch-target minimum.
-          flexGrow: isRail ? undefined : 1,
-          flexShrink: isRail ? undefined : 1,
-          flexBasis: isRail ? undefined : 'auto',
-          // Rail items stretch; bar destinations keep a 44pt touch-target floor
-          // (the old `minWidth: 0` let six destinations shrink under it at 360).
-          minWidth: isRail ? undefined : BAR_TAB_MIN_WIDTH,
-          width: isRail ? '100%' : undefined,
+          width: '100%',
+          minHeight: 44,
           flexDirection: isWide ? 'row' : 'column',
           alignItems: 'center',
           justifyContent: isWide ? 'flex-start' : 'center',
-          gap: isWide ? spacing.sm : 2,
-          paddingVertical: isRail ? spacing.sm : spacing.xs,
-          paddingHorizontal: isWide ? spacing.md : isRail ? spacing.sm : 0,
-          minHeight: isWide ? 48 : size.touchTargetMin,
-          borderRadius: 14,
-          backgroundColor: isFocused ? tint : 'transparent',
+          gap: isWide ? 11 : 0,
+          paddingHorizontal: isWide ? 10 : 6,
+          paddingVertical: 8,
+          borderRadius: 10,
+          backgroundColor: isFocused ? tokens.surfaceElevated : 'transparent',
         },
         focusRing.focusRingStyle,
       ]}
     >
-      {isFocused ? (
-        // The active tile's 2px section-bright border (§6 Tabs). Painted as an
-        // absolute ring so the label keeps the full slot width and never
-        // truncates at 360px.
-        <View
-          pointerEvents="none"
-          style={{
-            position: 'absolute',
-            top: 0,
-            right: 0,
-            bottom: 0,
-            left: 0,
-            borderRadius: 14,
-            borderWidth: 2,
-            borderColor: hue.bright,
-          }}
-        />
-      ) : null}
-      <HeroIcon
-        size={28}
-        bright={isFocused ? hue.bright : monochrome.bright}
-        lip={isFocused ? hue.lip : monochrome.lip}
+      <MaterialIcons
+        name={item.icon}
+        size={19}
+        color={isFocused ? tokens.text : tokens.textMuted}
       />
-      <Text
-        variant="caption"
-        style={{
-          color: isFocused ? ink : tokens.textMuted,
-          fontSize: isWide ? 15 : isRail ? 12 : 11,
-          fontWeight: isWide ? '800' : undefined,
-          letterSpacing: 0.1,
-          // W16 (native qualification): Android's Nunito metrics render wider
-          // than the web build's, so `numberOfLines={1}` ellipsised long
-          // destinations (measured on-device: `Tod…`, `Habi…`, `Worko…`,
-          // `Calori…` inside a 55.6dp slot). Asking the label to use the full
-          // slot width removes the false ellipsis without changing the label,
-          // its size, the tab count or the touch targets. Web keeps the same
-          // single-line contract and a 360px bar still fits every label.
-          alignSelf: 'stretch',
-          textAlign: 'center',
-        }}
-        numberOfLines={1}
-      >
-        {item.label}
-      </Text>
+      {isWide ? (
+        <Text
+          variant="label"
+          style={{
+            fontSize: 13,
+            fontWeight: isFocused ? '800' : '600',
+            color: isFocused ? tokens.text : tokens.textMuted,
+          }}
+          numberOfLines={1}
+        >
+          {item.label}
+        </Text>
+      ) : null}
     </Pressable>
   );
 }
 
 /**
- * The quick-capture affordance: the phone bar's round Sprout slot (or the
- * rail's header action on wide screens). P10 (§6 Tabs): a 52px round Sprout
- * Pressable3D with a white "+" — the brand face replaces the old gradient so
- * the capture control follows the §5.7 "no gradients on surfaces" rule. The
- * `add` glyph stays a MaterialIcons fallback where `a11yAudit` expects it.
- * The face is the SOLID Sprout tier (§5.1: solid = white-label AA variant):
- * white on solid #1A7F2B is 5.10:1, white on bright #4DC93A only 2.16:1.
+ * Unified Reanimated v4 destination container. Keeps visited pages mounted for
+ * instant switching and scroll preservation, while marking inactive subtrees
+ * `inert` on web for clean keyboard focus order.
  */
-function CaptureButton({ onPress, variant }: { onPress: () => void; variant: 'bar' | 'rail' }) {
-  const diameter = variant === 'bar' ? 52 : 44;
-  return (
-    <Pressable3D
-      lip={4}
-      faceColor={SECTION_HUES.habits.solid}
-      lipColor={SECTION_HUES.habits.lip}
-      radius={radius.full}
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel="Quick capture"
-      contentStyle={{
-        width: diameter,
-        height: diameter,
-        borderRadius: radius.full,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <MaterialIcons name="add" size={variant === 'bar' ? 28 : 24} color="#FFFFFF" />
-    </Pressable3D>
-  );
-}
-
-/** Cross-fades the active section while keeping every visited section mounted. */
-function SectionContainer({
+function DestinationPanel({
   children,
   isActive,
-  section,
+  destination,
+  isCore,
   ...rest
-}: { isActive: boolean; children: React.ReactNode; section: AppSection } & ViewProps) {
+}: {
+  isActive: boolean;
+  children: React.ReactNode;
+  destination: AppDestination;
+  isCore: boolean;
+} & ViewProps) {
   const reducedMotion = useReducedMotion();
-  const [opacity] = useState(() => new Animated.Value(isActive ? 1 : 0));
-  const [translate] = useState(() => new Animated.Value(isActive ? 0 : 12));
+  const opacitySV = useSharedValue(isActive ? 1 : 0);
   const containerRef = useRef<View>(null);
 
   useEffect(() => {
-    // §5.8 reduced motion: no translate at all and an opacity cross-fade of at
-    // most 120ms — same branch shape as core/ui/Modal.tsx, Switch.tsx and
-    // SegmentedControl.tsx, which snap their values under reduced motion. A
-    // timed ramp cannot honour that budget here: a section's first mount costs
-    // tens of ms of render between the press and the effect (measured 40-60ms),
-    // so a timed 120ms fade lands well past the 120ms + one-frame contract and
-    // reads as a slow dissolve rather than a reduced-motion state change.
     if (reducedMotion) {
-      opacity.setValue(isActive ? 1 : 0);
-      translate.setValue(0);
+      opacitySV.value = isActive ? 1 : 0;
       return;
     }
+    opacitySV.value = withTiming(isActive ? 1 : 0, { duration: 150 });
+  }, [isActive, opacitySV, reducedMotion]);
 
-    Animated.parallel([
-      Animated.timing(opacity, {
-        toValue: isActive ? 1 : 0,
-        duration: 200,
-        useNativeDriver: USE_NATIVE_DRIVER,
-      }),
-      Animated.timing(translate, {
-        toValue: isActive ? 0 : 12,
-        duration: 240,
-        useNativeDriver: USE_NATIVE_DRIVER,
-      }),
-    ]).start();
-  }, [isActive, opacity, reducedMotion, translate]);
-
-  // Mounted-but-inactive sections keep their state for the cross-fade and are
-  // aria-hidden, but that alone leaves their controls in the keyboard tab
-  // order. Mark the subtree `inert` on web so focus cannot land on a control
-  // the user cannot see.
   useEffect(() => {
     if (Platform.OS !== 'web') return;
-    // SAFETY: only web reaches here; on web the ref is attached to a View,
-    // which react-native-web renders as an HTMLElement. Type checks the RN
-    // ViewProps contract cannot express (a DOM node only exists on web).
     const node = containerRef.current as unknown as HTMLElement | null;
     if (!node || typeof node.setAttribute !== 'function') return;
     if (isActive) node.removeAttribute('inert');
     else node.setAttribute('inert', '');
   }, [isActive]);
 
+  const animatedStyle = useAnimatedStyle(() => ({
+    opacity: opacitySV.value,
+  }));
+
   return (
     <Animated.View
       ref={containerRef}
       {...rest}
-      id={sectionPanelId(section)}
-      // `role` (not `accessibilityRole`): RN's `AccessibilityRole` union omits
-      // `tabpanel`, while the ARIA `Role` union includes it and RN maps `role`
-      // to native accessibility on iOS/Android.
-      role="tabpanel"
-      aria-labelledby={sectionTabId(section)}
+      id={sectionPanelId(destination)}
+      role={isCore ? 'tabpanel' : 'region'}
+      aria-labelledby={isCore ? sectionTabId(destination as AppSection) : undefined}
       aria-hidden={!isActive}
       style={[
         StyleSheet.absoluteFill,
+        animatedStyle,
         {
-          opacity,
-          transform: [{ translateY: translate }],
           pointerEvents: isActive ? 'auto' : 'none',
           zIndex: isActive ? 1 : 0,
         },
@@ -433,57 +401,48 @@ export default function Index() {
   const { tokens } = useAppTheme();
   const {
     activeSection,
-    mountedSections,
+    activeDestination,
+    mountedDestinations,
     setActiveSection,
-    isSettingsOpen,
+    setActiveDestination,
     closeSettings,
     isQuickCaptureOpen,
     openQuickCapture,
     closeQuickCapture,
-    isAchievementsOpen,
-    closeAchievements,
     openSettings,
+    openAssistant,
+    closeAssistant,
   } = useAppNavigation();
   const { width: screenWidth } = useWindowDimensions();
-  const [isAssistantOpen, setIsAssistantOpen] = useState(false);
   const { requestFocusSession } = usePomodoroCommandBridge();
+  const { top: safeAreaTop, bottom: safeAreaBottom } = useSafeAreaInsets();
+
   const assistantExecutionContext = useMemo(
     () => ({
       startFocusSession: async (durationMinutes: number) => {
-        if (activeSection !== 'pomodoro') {
-          setActiveSection('pomodoro');
+        if (activeDestination !== 'pomodoro') {
+          setActiveDestination('pomodoro');
         }
         return requestFocusSession(durationMinutes);
       },
     }),
-    [activeSection, requestFocusSession, setActiveSection],
+    [activeDestination, requestFocusSession, setActiveDestination],
   );
-  const { top: safeAreaTop, bottom: safeAreaBottom } = useSafeAreaInsets();
-  const useSideRail = screenWidth >= layout.railBreakpoint;
-  // Content must end above the floating phone bar (§7 Shell). Without this
-  // reserve the sections viewport runs under the pill: the last rows rest
-  // hidden behind the bar, and a scroll-into-view can park a row under it
-  // where pointer/forced clicks land on the pill instead of the control.
-  const phoneBarReserve = useSideRail
-    ? 0
-    : Math.max(safeAreaBottom, spacing.sm) + PHONE_BAR_PILL_HEIGHT + spacing.sm;
-  // P10 (§7 Shell): 900–1279 keeps an 80px tile rail; >=1280 gets the full
-  // 248px sidebar with labels, the Sprout Add button and the reward chips.
-  const isWideSidebar = screenWidth >= 1280;
 
-  // The highlighted bar destination: with the six-tab model every section
-  // owns its destination, so the active section highlights exactly.
-  const navActiveSection: AppSection = activeSection;
+  // Momentum Mosaic 3-tier breakpoints:
+  // <650px mobile bottom bar | 650–1023px 68px icon rail | >=1024px 220px sidebar
+  const isMobile = screenWidth < 650;
+  const isWideSidebar = screenWidth >= 1024;
+  const useSideRail = !isMobile;
 
-  const currentIndex = useMemo(() => railIndexFor(activeSection), [activeSection]);
-
+  const currentCoreIndex = useMemo(() => railIndexFor(activeSection), [activeSection]);
   const isDeadZone = useSharedValue(false);
-  const tabIndex = useSharedValue(Math.max(currentIndex, 0));
+  const tabIndex = useSharedValue(Math.max(currentCoreIndex, 0));
   const screenWidthSV = useSharedValue(screenWidth);
 
   useEffect(() => {
-    if (currentIndex >= 0) tabIndex.value = currentIndex;
-  }, [currentIndex, tabIndex]);
+    if (currentCoreIndex >= 0) tabIndex.value = currentCoreIndex;
+  }, [currentCoreIndex, tabIndex]);
 
   useEffect(() => {
     screenWidthSV.value = screenWidth;
@@ -501,7 +460,7 @@ export default function Index() {
   const pan = useMemo(
     () =>
       Gesture.Pan()
-        .activeOffsetX([-30, 30])
+        .activeOffsetX([-32, 32])
         .onStart((event) => {
           'worklet';
           const w = screenWidthSV.value;
@@ -522,61 +481,20 @@ export default function Index() {
             }
           }
         }),
-    // isDeadZone/screenWidthSV/tabIndex are Reanimated SharedValues: stable
-    // refs read via `.value` inside worklets, not render-time dependencies.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [navigateToIndex],
   );
 
-  const openCapture = useCallback(() => {
-    // Open the sheet after the opening gesture completes. Creating
-    // the modal window synchronously inside the press lets the
-    // gesture's release re-target to freshly laid-out sheet content
-    // under the finger, skipping the sheet straight into advanced
-    // capture on small screens.
-    setTimeout(() => openQuickCapture(), 0);
-  }, [openQuickCapture]);
-
-  const sections = (
-    <GestureDetector gesture={pan}>
-      <View
-        className="flex-1"
-        style={{ flex: 1, backgroundColor: tokens.background, marginBottom: phoneBarReserve }}
-      >
-        {(Object.keys(SECTION_SCREENS) as AppSection[]).map((section) => {
-          const ScreenComponent = SECTION_SCREENS[section];
-          const isActive = activeSection === section;
-          const isMounted = mountedSections[section] || isActive;
-          return (
-            <SectionContainer key={section} section={section} isActive={isActive}>
-              {/* Crash isolation: a render-time throw in ONE section mounts this
-                  section's recovery card instead of replacing the whole app
-                  (the route-level boundary in `app/_layout.tsx` was the only
-                  recovery surface, and every section stays mounted). The rail,
-                  the other sections and Settings keep working. */}
-              <SectionErrorBoundary
-                label={sectionSurfaceLabel(section)}
-                // The control that opens Settings lives inside each section's own
-                // header, so a crashed section would otherwise take the user's
-                // only portable-backup escape hatch with it.
-                onOpenSettings={() => openSettings()}
-              >
-                {isMounted ? <ScreenComponent isActive={isActive} /> : null}
-              </SectionErrorBoundary>
-            </SectionContainer>
-          );
-        })}
-      </View>
-    </GestureDetector>
-  );
-
-  /** One navigation destination button; highlight + layout resolved by caller. */
-  function buildTabButton(item: NavItem, isFocused: boolean, layoutRole: ShellNavLayout) {
+  function buildCoreTab(item: NavItem, layoutRole: ShellNavLayout) {
+    const isFocused = activeDestination === item.name;
+    const isTabStop =
+      isFocused || (activeDestination !== activeSection && item.name === activeSection);
     return (
       <TabButton
         key={item.name}
         item={item}
         isFocused={isFocused}
+        isTabStop={isTabStop}
         layout={layoutRole}
         controlsId={sectionPanelId(item.name)}
         onPress={() => setActiveSection(item.name)}
@@ -591,19 +509,7 @@ export default function Index() {
     );
   }
 
-  const navItems = NAV_ITEMS.map((item) =>
-    buildTabButton(
-      item,
-      navActiveSection === item.name,
-      useSideRail ? (isWideSidebar ? 'rail-wide' : 'rail') : 'bar',
-    ),
-  );
-
-  /** Rail/sidebar buttons highlight exactly — every child is directly visible. */
   const railLayout: ShellNavLayout = isWideSidebar ? 'rail-wide' : 'rail';
-  const railItems = RAIL_ITEMS.map((item) =>
-    buildTabButton(item, activeSection === item.name, railLayout),
-  );
 
   return (
     <View
@@ -615,183 +521,331 @@ export default function Index() {
         paddingTop: safeAreaTop,
       }}
     >
+      {/* Desktop (>=1024px) 220px sidebar / Tablet (650–1023px) 68px icon rail */}
       {useSideRail ? (
-        <View
-          accessibilityLabel="Section tabs"
-          accessibilityRole="tablist"
+        <ScrollView
+          testID="sh-side-rail"
+          showsVerticalScrollIndicator={false}
           style={{
-            width: isWideSidebar ? 248 : 80,
-            paddingHorizontal: spacing.sm,
-            paddingVertical: spacing.lg,
-            gap: spacing.sm,
+            width: isWideSidebar ? 220 : 68,
+            flexGrow: 0,
+            flexShrink: 0,
             backgroundColor: tokens.tabRail,
             borderRightWidth: 1,
             borderRightColor: tokens.tabRailBorder,
           }}
+          contentContainerStyle={{
+            flexGrow: 1,
+            paddingHorizontal: isWideSidebar ? 14 : 8,
+            paddingTop: 22,
+            paddingBottom: 16,
+            gap: 20,
+          }}
         >
-          <View
+          {/* Momentum Mosaic Brand Mark */}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Super Habits — Today"
+            onPress={() => setActiveDestination('overview')}
             style={{
-              alignItems: isWideSidebar ? 'stretch' : 'center',
-              marginBottom: spacing.md,
-              gap: spacing.sm,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: isWideSidebar ? 'flex-start' : 'center',
+              gap: 10,
+              paddingHorizontal: isWideSidebar ? 6 : 0,
             }}
           >
-            <View
+            <BrandMark size={34} />
+            {isWideSidebar ? (
+              <Text
+                variant="titleMd"
+                style={{
+                  color: tokens.text,
+                  fontSize: 16,
+                  lineHeight: 18,
+                  fontWeight: '900',
+                  letterSpacing: -0.5,
+                }}
+              >
+                {'super\nhabits.'}
+              </Text>
+            ) : null}
+          </Pressable>
+
+          {/* WORKSPACE (6 Core Modules) */}
+          <View style={{ gap: 4 }}>
+            {isWideSidebar ? (
+              <Text
+                variant="caption"
+                style={{
+                  fontSize: 10,
+                  fontWeight: '800',
+                  letterSpacing: 1.2,
+                  textTransform: 'uppercase',
+                  color: tokens.textMuted,
+                  paddingHorizontal: 10,
+                  marginBottom: 4,
+                }}
+              >
+                Workspace
+              </Text>
+            ) : null}
+            <View accessibilityLabel="Section tabs" accessibilityRole="tablist" style={{ gap: 3 }}>
+              {NAV_ITEMS.map((item) => buildCoreTab(item, railLayout))}
+            </View>
+          </View>
+
+          {/* PERSONAL (3 Dedicated Supporting Pages) */}
+          <View style={{ gap: 4 }}>
+            {isWideSidebar ? (
+              <Text
+                variant="caption"
+                style={{
+                  fontSize: 10,
+                  fontWeight: '800',
+                  letterSpacing: 1.2,
+                  textTransform: 'uppercase',
+                  color: tokens.textMuted,
+                  paddingHorizontal: 10,
+                  marginBottom: 4,
+                }}
+              >
+                Personal
+              </Text>
+            ) : null}
+            <View style={{ gap: 3 }}>
+              {SUPPORTING_NAV_ITEMS.map((item) => (
+                <SupportingRailButton
+                  key={item.name}
+                  item={item}
+                  isFocused={activeDestination === item.name}
+                  isWide={isWideSidebar}
+                  onPress={() => setActiveDestination(item.name)}
+                />
+              ))}
+            </View>
+          </View>
+
+          <View
+            style={{ paddingHorizontal: isWideSidebar ? 6 : 2, paddingTop: 12, paddingBottom: 8 }}
+          >
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Quick capture"
+              onPress={openQuickCapture}
               style={{
+                minHeight: 44,
+                borderRadius: 11,
                 flexDirection: 'row',
                 alignItems: 'center',
-                justifyContent: isWideSidebar ? 'flex-start' : 'center',
-                gap: spacing.sm,
+                justifyContent: 'center',
+                gap: 6,
+                backgroundColor: tokens.button,
+                paddingHorizontal: isWideSidebar ? 12 : 0,
+              }}
+            >
+              <MaterialIcons name="add" size={18} color={tokens.buttonText} />
+              {isWideSidebar ? (
+                <Text
+                  variant="label"
+                  style={{ fontSize: 13, fontWeight: '800', color: tokens.buttonText }}
+                >
+                  Quick add
+                </Text>
+              ) : null}
+            </Pressable>
+          </View>
+
+          {/* Local-first indicator footer */}
+          {isWideSidebar ? (
+            <View
+              style={{
+                marginTop: 'auto',
+                borderTopWidth: 1,
+                borderTopColor: tokens.border,
+                paddingTop: 14,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 8,
+                paddingHorizontal: 8,
               }}
             >
               <View
                 style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: radius.md,
-                  alignItems: 'center',
-                  justifyContent: 'center',
+                  width: 7,
+                  height: 7,
+                  borderRadius: 4,
+                  backgroundColor: '#84B65C',
                 }}
-              >
-                <LinearGradient
-                  colors={[tokens.brandGradient[0], tokens.brandGradient[1]]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={StyleSheet.absoluteFill}
-                />
-                <MaterialIcons name="bolt" size={24} color={tokens.buttonText} />
-              </View>
-              {/* Mascot mark (§7 Shell sidebar): Sprout beside the logo. */}
-              {isWideSidebar ? <Sprout pose="idle" size={28} /> : null}
-            </View>
-            {isWideSidebar ? (
-              <Pressable3D
-                lip={4}
-                faceColor={SECTION_HUES.habits.solid}
-                lipColor={SECTION_HUES.habits.lip}
-                radius={16}
-                onPress={openCapture}
-                accessibilityRole="button"
-                accessibilityLabel="Quick capture"
-                contentStyle={{
-                  height: 52,
-                  borderRadius: 16,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: spacing.sm,
-                }}
-              >
-                <MaterialIcons name="add" size={24} color="#FFFFFF" />
-                <Text variant="label" style={{ fontSize: 16, fontWeight: '800', color: '#FFFFFF' }}>
-                  Add
-                </Text>
-              </Pressable3D>
-            ) : (
-              <CaptureButton onPress={openCapture} variant="rail" />
-            )}
-          </View>
-          {railItems}
-          {/* Sidebar footer (§7 Shell): Streak + XP chips on desktop. */}
-          {isWideSidebar ? (
-            <View style={{ marginTop: 'auto', paddingTop: spacing.md }}>
-              <ShellRewardChips />
+              />
+              <Text variant="caption" style={{ fontSize: 11, color: tokens.textMuted }}>
+                Local-first · SQLite
+              </Text>
             </View>
           ) : null}
-        </View>
+        </ScrollView>
       ) : null}
 
-      <View style={{ flex: 1 }}>{sections}</View>
+      {/* Main workspace column + docked persistent mini-session slot */}
+      <View style={{ flex: 1, minWidth: 0, backgroundColor: tokens.background }}>
+        <GestureDetector gesture={pan}>
+          <View style={{ flex: 1, minHeight: 0 }}>
+            {/* 6 Core Module Pages */}
+            {(Object.keys(SECTION_SCREENS) as AppSection[]).map((section) => {
+              const ScreenComponent = SECTION_SCREENS[section];
+              const isActive = activeDestination === section;
+              const isMounted = mountedDestinations[section] || isActive;
+              return (
+                <DestinationPanel key={section} destination={section} isActive={isActive} isCore>
+                  <SectionErrorBoundary
+                    label={destinationSurfaceLabel(section)}
+                    onOpenSettings={() => openSettings()}
+                  >
+                    {isMounted ? <ScreenComponent isActive={isActive} /> : null}
+                  </SectionErrorBoundary>
+                </DestinationPanel>
+              );
+            })}
 
-      {!useSideRail ? (
-        <View
-          style={{
-            position: 'absolute',
-            left: spacing.sm,
-            right: spacing.sm,
-            bottom: Math.max(safeAreaBottom, spacing.sm),
-            zIndex: 20,
-          }}
-        >
+            {/* Dedicated Supporting Page 1: Momentum */}
+            <DestinationPanel
+              destination="momentum"
+              isActive={activeDestination === 'momentum'}
+              isCore={false}
+            >
+              <SectionErrorBoundary label="Momentum" onOpenSettings={() => openSettings()}>
+                {mountedDestinations.momentum || activeDestination === 'momentum' ? (
+                  <WorkspacePage
+                    destination="momentum"
+                    moduleTag="PERSONAL / PROGRESS"
+                    moduleAccentColor={MODULE_TILES.momentum.tile}
+                    title="Momentum"
+                    subtitle="See what small steps can become."
+                    supportingActions={<SupportingHeaderActions />}
+                  >
+                    <AchievementsScreen />
+                  </WorkspacePage>
+                ) : null}
+              </SectionErrorBoundary>
+            </DestinationPanel>
+
+            {/* Dedicated Supporting Page 2: AI Assistant */}
+            <DestinationPanel
+              destination="assistant"
+              isActive={activeDestination === 'assistant'}
+              isCore={false}
+            >
+              <SectionErrorBoundary label="Assistant" onOpenSettings={() => openSettings()}>
+                {mountedDestinations.assistant || activeDestination === 'assistant' ? (
+                  <View style={{ flex: 1, backgroundColor: tokens.background }}>
+                    <AssistantSurface
+                      inline
+                      visible={activeDestination === 'assistant'}
+                      onRequestClose={closeAssistant}
+                      onOpenSettings={openSettings}
+                      executionContext={assistantExecutionContext}
+                    />
+                  </View>
+                ) : null}
+              </SectionErrorBoundary>
+            </DestinationPanel>
+
+            {/* Dedicated Supporting Page 3: Settings */}
+            <DestinationPanel
+              destination="settings"
+              isActive={activeDestination === 'settings'}
+              isCore={false}
+            >
+              <SectionErrorBoundary label="Settings" onDismiss={closeSettings}>
+                {activeDestination === 'settings' ? (
+                  <ScrollView
+                    style={{ flex: 1, backgroundColor: tokens.background }}
+                    contentContainerStyle={{
+                      maxWidth: 1160,
+                      width: '100%',
+                      alignSelf: 'center',
+                      paddingHorizontal: isMobile ? 14 : 28,
+                      paddingTop: 18,
+                      paddingBottom: 40,
+                    }}
+                  >
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        marginBottom: 16,
+                      }}
+                    >
+                      <View>
+                        <Text
+                          variant="caption"
+                          style={{
+                            fontSize: 10,
+                            fontWeight: '800',
+                            letterSpacing: 1.2,
+                            textTransform: 'uppercase',
+                            color: tokens.textMuted,
+                          }}
+                        >
+                          Personal / Settings
+                        </Text>
+                        <Text variant="display" style={{ color: tokens.text, marginTop: 2 }}>
+                          Settings
+                        </Text>
+                      </View>
+                      {isMobile ? <SupportingHeaderActions /> : null}
+                    </View>
+                    <SettingsScreen
+                      visible={activeDestination === 'settings'}
+                      onRequestClose={closeSettings}
+                      onOpenAssistant={openAssistant}
+                    />
+                  </ScrollView>
+                ) : null}
+              </SectionErrorBoundary>
+            </DestinationPanel>
+          </View>
+        </GestureDetector>
+
+        {/* Persistent Active Mini-Session Bar (Focus / Workout) */}
+        <View style={{ paddingHorizontal: isMobile ? 10 : 22, paddingBottom: 8 }}>
+          <ActiveSessionMiniBar />
+        </View>
+
+        {/* Mobile (<650px): Clean 6-item persistent bottom navigation bar (NO 7th FAB) */}
+        {isMobile ? (
           <View
             accessibilityLabel="Section tabs"
             accessibilityRole="tablist"
             style={{
               flexDirection: 'row',
               alignItems: 'center',
+              backgroundColor: tokens.surface,
+              borderTopWidth: 1,
+              borderTopColor: tokens.border,
               paddingHorizontal: spacing.xs,
-              paddingVertical: spacing.xs,
-              borderRadius: radius.xl,
-              backgroundColor: tokens.tabRail,
-              // P10 (§7 Shell): the bar is a 2px-border white pill of tiles.
-              borderWidth: 2,
-              borderColor: tokens.tabRailBorder,
-              ...elevation.level2,
-              shadowColor: tokens.glow,
-              shadowOpacity: 0.18,
+              paddingTop: 6,
+              paddingBottom: Math.max(safeAreaBottom, 6),
             }}
           >
-            {navItems.slice(0, 3)}
-            <View style={{ width: 52, alignItems: 'center', justifyContent: 'center' }}>
-              <CaptureButton onPress={openCapture} variant="bar" />
-            </View>
-            {navItems.slice(3)}
+            {NAV_ITEMS.map((item) => buildCoreTab(item, 'bar'))}
           </View>
-        </View>
-      ) : null}
+        ) : null}
+      </View>
 
-      <Modal
-        visible={isSettingsOpen}
-        onClose={closeSettings}
-        title="Settings"
-        scroll
-        modalLayout="drawer"
-      >
-        {/* Overlay containment: Settings owns the only portable-backup export
-            path, so a render-time throw inside it must neither kill the shell nor
-            leave an undismissable card — the fallback offers Close (and the Modal
-            keeps its own title-bar close). */}
-        <SectionErrorBoundary label="Settings" onDismiss={closeSettings}>
-          <SettingsScreen
-            visible={isSettingsOpen}
-            onRequestClose={closeSettings}
-            onOpenAssistant={() => setIsAssistantOpen(true)}
-          />
-        </SectionErrorBoundary>
-      </Modal>
-
+      {/* Contextual Action Sheet: Quick Add (strictly contextual, never a full module) */}
       <Modal
         visible={isQuickCaptureOpen}
         onClose={closeQuickCapture}
-        title="Add"
+        title="Quick add"
         scroll
         modalLayout="bottom-sheet"
       >
-        <SectionErrorBoundary label="Add" onDismiss={closeQuickCapture}>
+        <SectionErrorBoundary label="Quick add" onDismiss={closeQuickCapture}>
           <QuickCaptureOverlay />
         </SectionErrorBoundary>
       </Modal>
-
-      <Modal
-        visible={isAchievementsOpen}
-        onClose={closeAchievements}
-        title="Level & Streak"
-        scroll
-        modalLayout="drawer"
-      >
-        <SectionErrorBoundary label="Level & Streak" onDismiss={closeAchievements}>
-          <AchievementsScreen />
-        </SectionErrorBoundary>
-      </Modal>
-
-      <GlobalAssistantHost
-        visible={isAssistantOpen}
-        onOpen={() => setIsAssistantOpen(true)}
-        onClose={() => setIsAssistantOpen(false)}
-        onOpenSettings={openSettings}
-        executionContext={assistantExecutionContext}
-        bottomOffset={useSideRail ? 24 : phoneBarReserve + 12}
-      />
     </View>
   );
 }

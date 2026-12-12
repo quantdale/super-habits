@@ -82,17 +82,18 @@ describe('THEME_REGISTRY invariants', () => {
     expect(THEME_IDS.length).toBeGreaterThanOrEqual(14);
   });
 
-  it('defaults carry the P1 §5.2/§5.3 token values', () => {
+  it('defaults carry the Momentum Mosaic dark and light token values', () => {
     const l = getTheme(DEFAULT_LIGHT_THEME_ID).tokens;
-    expect(l.primary).toBe('#1A7F2B');
-    expect(l.primaryBright).toBe('#4DC93A');
-    expect(l.buttonLip).toBe('#135B1F');
-    expect(l.textSubtle).toBe('#656D80');
+    expect(l.background).toBe('#F8F7F2');
+    expect(l.surface).toBe('#FFFEFB');
+    expect(l.primary).toBe('#3F6A20');
+    expect(l.primaryBright).toBe('#D1ED9A');
     const d = getTheme(DEFAULT_DARK_THEME_ID).tokens;
-    expect(d.primary).toBe('#4DC93A');
-    expect(d.primaryBright).toBe('#4DC93A');
-    expect(d.buttonLip).toBe('#1A7F2B');
-    expect(d.textSubtle).toBe('#8A93A6');
+    expect(d.background).toBe('#20231F');
+    expect(d.surface).toBe('#292E27');
+    expect(d.surfaceEmphasized).toBe('#343D2D');
+    expect(d.primary).toBe('#B9DE78');
+    expect(d.primaryBright).toBe('#D1ED9A');
   });
 });
 
@@ -245,8 +246,8 @@ describe('textOnAccent matches its pre-PR value in every theme', () => {
    * therefore also the only entry that has to pin `textOnAccent`.
    */
   const PRE_PR_BUTTON_TEXT: Record<string, string> = {
-    light: '#FFFFFF',
-    dark: '#10131A',
+    light: '#20281B',
+    dark: '#20281B',
     'midnight-blue': '#ffffff',
     'forest-green': '#052e1f',
     'ocean-teal': '#ffffff',

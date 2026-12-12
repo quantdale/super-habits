@@ -259,16 +259,27 @@ test.describe('Workout finish celebration (P16 trophy card)', () => {
         )
         .toEqual([{ date_key: rewardDay }]);
 
-      // ...and the persisted ledger is what the Today header renders: the chips
-      // read the same rows after a reload.
+      // ...and the persisted ledger is what Momentum renders after a reload.
       await returnToApp(page);
-      await page.getByRole('tab', { name: 'Today', exact: true }).click();
+      await page
+        .getByRole('button', {
+          name: /^(Open )?Momentum$|Level & Streak card — open achievements/,
+        })
+        .first()
+        .click();
+      const momentumPanel = page.locator('#sh-section-panel-momentum');
       await expect(
-        page.getByRole('button', { name: /^XP total [1-9]\d* — open achievements$/ }),
-      ).toBeVisible();
+        momentumPanel
+          .getByText('Total XP', { exact: true })
+          .locator('..')
+          .getByText(/^[1-9]\d*$/),
+      ).toBeVisible({ timeout: 15_000 });
       await expect(
-        page.getByRole('button', { name: 'Streak 1 days — open achievements' }),
-      ).toBeVisible();
+        momentumPanel
+          .getByText('Best streak', { exact: true })
+          .locator('..')
+          .getByText('1', { exact: true }),
+      ).toBeVisible({ timeout: 15_000 });
     });
   }
 });

@@ -439,8 +439,8 @@ async function prepare(page: Page, theme: 'light' | 'dark' = 'light'): Promise<v
 type Overlay = 'settings' | 'quick-capture';
 
 const DIALOG_SCOPE = {
-  settings: '[role="dialog"][aria-label="Settings"]',
-  'quick-capture': '[role="dialog"][aria-label="Add"]',
+  settings: '#sh-section-panel-settings',
+  'quick-capture': '[role="dialog"][aria-label="Quick add"]',
 } as const;
 
 async function openOverlay(page: Page, overlay: Overlay): Promise<string> {
@@ -448,22 +448,35 @@ async function openOverlay(page: Page, overlay: Overlay): Promise<string> {
     case 'settings': {
       await showSection(page, TAB_LABELS.overview);
       await openSettingsScreen(page);
-      await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible({ timeout: 20_000 });
+      await expect(page.locator('#sh-section-panel-settings')).not.toHaveAttribute(
+        'aria-hidden',
+        'true',
+        { timeout: 20_000 },
+      );
+      await expect(
+        page.locator('#sh-section-panel-settings').getByText('Theme and display', { exact: true }),
+      ).toBeVisible({ timeout: 20_000 });
       await waitForSettledGeometry(page, DIALOG_SCOPE.settings);
       return DIALOG_SCOPE.settings;
     }
     case 'quick-capture': {
       await showSection(page, TAB_LABELS.overview);
       await page.getByRole('button', { name: 'Quick capture', exact: true }).click();
-      await expect(page.getByRole('dialog', { name: 'Add' })).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByRole('dialog', { name: 'Quick add' })).toBeVisible({
+        timeout: 20_000,
+      });
       await waitForSettledGeometry(page, DIALOG_SCOPE['quick-capture']);
       return DIALOG_SCOPE['quick-capture'];
     }
   }
 }
 
-/** Close an overlay the way a user would. */
-async function dismissOverlay(page: Page, _overlay: Overlay): Promise<void> {
+/** Close an overlay or return from Settings the way a user would. */
+async function dismissOverlay(page: Page, overlay: Overlay): Promise<void> {
+  if (overlay === 'settings') {
+    await page.getByRole('button', { name: 'Close settings' }).click();
+    return;
+  }
   await closeOverlay(page);
 }
 
@@ -626,10 +639,11 @@ type ShellGeometry = {
 /** Measure the shell (rail / bottom bar) without touching the content. */
 async function measureShell(page: Page): Promise<ShellGeometry> {
   return page.evaluate(() => {
-    const rail = document.querySelector('[aria-label="Section tabs"]');
+    const sideRail = document.querySelector('[data-testid="sh-side-rail"]');
+    const rail = sideRail ?? document.querySelector('[aria-label="Section tabs"]');
     const railBox = rail ? rail.getBoundingClientRect() : null;
     const railWidth = railBox ? Math.round(railBox.width * 10) / 10 : 0;
-    const isSideRail = Boolean(railBox && Math.round(railBox.y * 10) / 10 === 0);
+    const isSideRail = Boolean(sideRail && railBox && Math.round(railBox.y * 10) / 10 === 0);
     const fieldWidth = window.innerWidth - (isSideRail ? railWidth : 0);
     return {
       rail: railBox
@@ -805,7 +819,14 @@ test.describe('V2 responsive sweep', () => {
     test.setTimeout(420_000);
     await prepare(page);
 
-    for (const width of [899, 900, 1280] as const) {
+    // Below 650px the bottom bar owns the bottom edge and there is no side rail.
+    await page.setViewportSize({ width: 649, height: 900 });
+    await showSection(page, TAB_LABELS.overview);
+    const mobileShell = await measureShell(page);
+    expect(mobileShell.rail, '649 overview: the bottom bar renders').not.toBeNull();
+    expect(mobileShell.rail!.top, '649 overview: the bar sits at the bottom').toBeGreaterThan(600);
+
+    for (const width of [768, 1024, 1280] as const) {
       await page.setViewportSize({ width, height: 900 });
       for (const section of SECTIONS) {
         await showSection(page, section.label);
@@ -847,13 +868,12 @@ test.describe('V2 responsive sweep', () => {
           `${width} ${section.key}: each payload region is centred in the ${shell.fieldWidth}px content area`,
         ).toBeLessThanOrEqual(1.5);
 
-        // Nav shell swap: >= 900 is the side rail (80px, widening to the 248px
-        // labelled sidebar at >= 1280); below 900 the bottom bar owns the
-        // bottom edge and there is no sidebar.
-        if (width >= 900) {
+        // Nav shell swap (Momentum Mosaic 3-tier breakpoints):
+        // < 650px bottom bar | 650–1023px 68px icon rail | >= 1024px 220px sidebar.
+        if (width >= 650) {
           expect(shell.rail, `${width} ${section.key}: the side rail renders`).not.toBeNull();
           expect(shell.rail!.width, `${width} ${section.key}: side rail width`).toBe(
-            width >= 1280 ? 248 : 80,
+            width >= 1024 ? 220 : 68,
           );
           expect(shell.rail!.top, `${width} ${section.key}: the rail starts at the top edge`).toBe(
             0,
@@ -877,7 +897,7 @@ test.describe('V2 responsive sweep', () => {
     // renders its own empty card. The wrappers must still obey the same geometry
     // with fewer controls mounted.
     await clearDatabase(page);
-    for (const width of [899, 900, 1280] as const) {
+    for (const width of [768, 1024, 1280] as const) {
       await page.setViewportSize({ width, height: 900 });
       for (const section of SECTIONS) {
         await showSection(page, section.label);

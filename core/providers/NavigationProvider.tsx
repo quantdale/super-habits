@@ -1,11 +1,20 @@
 import { useCallback, useEffect, useRef, useState, type PropsWithChildren } from 'react';
-import { NavigationContext, type AppSection } from '@/core/providers/navigationContext';
-
+import { BackHandler, Platform } from 'react-native';
+import {
+  NavigationContext,
+  type AppDestination,
+  type AppSection,
+  type SupportingDestination,
+} from '@/core/providers/navigationContext';
 import { isHistoryMirrorAvailable } from '@/core/providers/historyMirror';
 
-export type { AppSection } from '@/core/providers/navigationContext';
+export type {
+  AppDestination,
+  AppSection,
+  SupportingDestination,
+} from '@/core/providers/navigationContext';
 
-const KNOWN_SECTIONS: readonly string[] = [
+const CORE_SECTIONS: readonly AppSection[] = [
   'overview',
   'todos',
   'habits',
@@ -14,32 +23,54 @@ const KNOWN_SECTIONS: readonly string[] = [
   'calories',
 ];
 
-/**
- * Bounded re-check schedule (ms after a popstate) for reading the destination
- * URL. A forward navigation fires popstate ONCE with a transient empty hash
- * while expo-router re-syncs the location, and never fires a second event for
- * the settled `#section`, so a single settled read can still catch the
- * transient state (the shell may also remount, cancelling a timer in effect
- * cleanup — later attempts run from the new provider instance). The section is
- * adopted from the first attempt that reads a stamp; 'overview' is only
- * applied once every attempt has failed. The tail runs past 400ms because the
- * settled hash can arrive late (a shell remount between the transient strip
- * and the settle was probe-observed ~45ms out; slower machines need headroom).
- */
-const POPSTATE_RECHECK_MS = [40, 120, 260, 420, 800, 1400];
+const SUPPORTING_DESTINATIONS: readonly SupportingDestination[] = [
+  'momentum',
+  'assistant',
+  'settings',
+];
+
+const ALL_DESTINATIONS: readonly AppDestination[] = [...CORE_SECTIONS, ...SUPPORTING_DESTINATIONS];
+
+function isCoreSection(dest: AppDestination): dest is AppSection {
+  return (CORE_SECTIONS as readonly string[]).includes(dest);
+}
 
 /**
- * The live section applier for background history rechecks.
- *
- * The rechecks must OUTLIVE a provider remount: a shell-resetting history
- * transition unmounts and remounts this provider, whose effect cleanup must
- * NOT cancel every pending recheck exactly when the URL is about to settle.
- * Timers therefore live at module scope, are never cancelled by unmount
- * (only by the next popstate or by a successful adoption), and act through
- * this ref; a null ref (nothing mounted) simply makes them no-ops.
+ * Canonical URL hash tokens for all 9 pages plus backwards-compatible aliases
+ * (`#overview`, `#pomodoro`, `#calories`, `#progress`).
  */
-let applySectionFromHistory: ((section: AppSection) => void) | null = null;
-let readActiveSectionFromHistory: (() => AppSection) | null = null;
+const HASH_TO_DESTINATION: Record<string, AppDestination> = {
+  today: 'overview',
+  overview: 'overview',
+  todos: 'todos',
+  habits: 'habits',
+  focus: 'pomodoro',
+  pomodoro: 'pomodoro',
+  workout: 'workout',
+  nutrition: 'calories',
+  calories: 'calories',
+  momentum: 'momentum',
+  progress: 'momentum',
+  assistant: 'assistant',
+  settings: 'settings',
+};
+
+const DESTINATION_TO_HASH: Record<AppDestination, string> = {
+  overview: 'overview',
+  todos: 'todos',
+  habits: 'habits',
+  pomodoro: 'pomodoro',
+  workout: 'workout',
+  calories: 'calories',
+  momentum: 'momentum',
+  assistant: 'assistant',
+  settings: 'settings',
+};
+
+const POPSTATE_RECHECK_MS = [40, 120, 260, 420, 800, 1400];
+
+let applyDestinationFromHistory: ((dest: AppDestination) => void) | null = null;
+let readActiveDestinationFromHistory: (() => AppDestination) | null = null;
 let popStateRecheckTimers: ReturnType<typeof setTimeout>[] = [];
 
 function clearPopStateRechecks(): void {
@@ -47,25 +78,26 @@ function clearPopStateRechecks(): void {
   popStateRecheckTimers = [];
 }
 
-/**
- * Read the destination section after a popstate or an empty-hash mount,
- * retrying on a bounded schedule. A forward navigation reports a TRANSIENT
- * empty hash and never fires a second event when the settled `#section`
- * appears, and the shell remount mid-transition can even miss the popstate
- * entirely, so a single read is not enough. A stamp that differs from the
- * active section is adopted immediately; one that matches keeps the remaining
- * attempts alive (it may be this provider's own mount stamp racing a late
- * settle). 'overview' is applied only when the schedule ends with NO stamp.
- */
-function scheduleHistorySectionAdoption(): void {
+function readHistoryDestination(): AppDestination | null {
+  if (!isHistoryMirrorAvailable()) return null;
+  const raw = window.location.hash.replace(/^#/, '').trim().toLowerCase();
+  return HASH_TO_DESTINATION[raw] ?? null;
+}
+
+function stampHistoryDestination(dest: AppDestination): void {
+  if (!isHistoryMirrorAvailable()) return;
+  window.history.pushState(window.history.state, '', `#${DESTINATION_TO_HASH[dest]}`);
+}
+
+function scheduleHistoryDestinationAdoption(): void {
   clearPopStateRechecks();
   const lastIndex = POPSTATE_RECHECK_MS.length - 1;
   popStateRecheckTimers = POPSTATE_RECHECK_MS.map((delay, index) =>
     setTimeout(() => {
-      const apply = applySectionFromHistory;
-      const readActive = readActiveSectionFromHistory;
+      const apply = applyDestinationFromHistory;
+      const readActive = readActiveDestinationFromHistory;
       if (!apply || !readActive) return;
-      const stamped = readHistorySection();
+      const stamped = readHistoryDestination();
       if (stamped) {
         if (stamped !== readActive()) {
           clearPopStateRechecks();
@@ -78,10 +110,7 @@ function scheduleHistorySectionAdoption(): void {
       if (index === lastIndex) {
         clearPopStateRechecks();
         apply('overview');
-        // Stamp the fallback entry too (same contract as the mount effect):
-        // a hash-less entry would make a later back/forward transition remount
-        // the bootstrap. replaceState keeps the entry count intact.
-        if (!readHistorySection()) {
+        if (!readHistoryDestination()) {
           window.history.replaceState(window.history.state, '', '#overview');
         }
       }
@@ -89,118 +118,159 @@ function scheduleHistorySectionAdoption(): void {
   );
 }
 
-/**
- * URL-hash stamp for the section a history entry represents (web only).
- *
- * The hash — not `history.state` — is deliberate: expo-router's
- * `createMemoryHistory.replace` rewrites `history.state` to `{ id }` on startup
- * and on every popstate (its `onStateChange` else-branch), silently dropping
- * any extra state keys, while it preserves `location.hash` verbatim
- * (`pathWithHash = path + location.hash`). The URL survives that rewriting,
- * reloads, and SW-update reloads, and it makes sections deep-linkable
- * (`/#habits`). Back/forward between sections depends on this stamp.
- */
-function readHistorySection(): AppSection | null {
-  if (!isHistoryMirrorAvailable()) return null;
-  const hash = window.location.hash.replace(/^#/, '');
-  return KNOWN_SECTIONS.includes(hash) ? (hash as AppSection) : null;
-}
-
-function stampHistorySection(section: AppSection): void {
-  if (!isHistoryMirrorAvailable()) return;
-  window.history.pushState(window.history.state, '', `#${section}`);
-}
+const INITIAL_MOUNTED_DESTINATIONS: Record<AppDestination, boolean> = {
+  overview: true,
+  todos: false,
+  habits: false,
+  pomodoro: false,
+  workout: false,
+  calories: false,
+  momentum: false,
+  assistant: false,
+  settings: false,
+};
 
 export function NavigationProvider({ children }: PropsWithChildren) {
-  const [activeSection, setActiveSectionState] = useState<AppSection>('overview');
-  const [mountedSections, setMountedSections] = useState<Record<AppSection, boolean>>({
-    overview: true,
-    todos: false,
-    habits: false,
-    pomodoro: false,
-    workout: false,
-    calories: false,
-  });
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [activeDestination, setActiveDestinationState] = useState<AppDestination>('overview');
+  const [lastCoreSection, setLastCoreSection] = useState<AppSection>('overview');
+  const [mountedDestinations, setMountedDestinations] = useState<Record<AppDestination, boolean>>(
+    INITIAL_MOUNTED_DESTINATIONS,
+  );
   const [isQuickCaptureOpen, setIsQuickCaptureOpen] = useState(false);
-  const [isAchievementsOpen, setIsAchievementsOpen] = useState(false);
   const [pendingHabitFocusId, setPendingHabitFocusId] = useState<string | null>(null);
 
-  const openSettings = useCallback(() => setIsSettingsOpen(true), []);
-  const closeSettings = useCallback(() => setIsSettingsOpen(false), []);
-  const openQuickCapture = useCallback(() => setIsQuickCaptureOpen(true), []);
-  const closeQuickCapture = useCallback(() => setIsQuickCaptureOpen(false), []);
-  const openAchievements = useCallback(() => {
-    setIsSettingsOpen(false);
-    setIsQuickCaptureOpen(false);
-    setIsAchievementsOpen(true);
+  const activeDestinationRef = useRef<AppDestination>(activeDestination);
+  const lastCoreSectionRef = useRef<AppSection>(lastCoreSection);
+  const scrollTargetsRef = useRef<Partial<Record<AppDestination, () => void>>>({});
+
+  const registerScrollTarget = useCallback(
+    (destination: AppDestination, scrollToTop: () => void) => {
+      scrollTargetsRef.current[destination] = scrollToTop;
+      return () => {
+        if (scrollTargetsRef.current[destination] === scrollToTop) {
+          delete scrollTargetsRef.current[destination];
+        }
+      };
+    },
+    [],
+  );
+
+  const applyDestination = useCallback((dest: AppDestination) => {
+    if (!ALL_DESTINATIONS.includes(dest)) return;
+    activeDestinationRef.current = dest;
+    if (isCoreSection(dest)) {
+      lastCoreSectionRef.current = dest;
+      setLastCoreSection(dest);
+    }
+    setMountedDestinations((current) => (current[dest] ? current : { ...current, [dest]: true }));
+    setActiveDestinationState(dest);
   }, []);
-  const closeAchievements = useCallback(() => setIsAchievementsOpen(false), []);
-  const activeSectionRef = useRef<AppSection>(activeSection);
-  const applySection = useCallback((section: AppSection) => {
-    activeSectionRef.current = section;
-    setMountedSections((current) => (current[section] ? current : { ...current, [section]: true }));
-    setActiveSectionState(section);
-  }, []);
+
+  const setActiveDestination = useCallback(
+    (dest: AppDestination) => {
+      const changed = activeDestinationRef.current !== dest;
+      if (!changed) {
+        // Re-selecting the active destination returns it smoothly to the top.
+        scrollTargetsRef.current[dest]?.();
+        return;
+      }
+      applyDestination(dest);
+      stampHistoryDestination(dest);
+    },
+    [applyDestination],
+  );
+
   const setActiveSection = useCallback(
     (section: AppSection) => {
-      const changed = activeSectionRef.current !== section;
-      applySection(section);
-      // Browser back/forward must walk between sections instead of leaving the
-      // app: each real section change is a history entry. Re-selecting the
-      // current section and popstate restores never push.
-      if (changed) stampHistorySection(section);
+      setActiveDestination(section);
     },
-    [applySection],
+    [setActiveDestination],
   );
-  // Web history mirror (native has no window/history): adopt the stamped
-  // section after hydration (the prerendered shell always renders `overview`,
-  // so this must not run during render — also makes `/#habits` a deep link)
-  // and restore the stamped section on back/forward.
+
+  const openQuickCapture = useCallback(() => setIsQuickCaptureOpen(true), []);
+  const closeQuickCapture = useCallback(() => setIsQuickCaptureOpen(false), []);
+
+  const returnToCoreSection = useCallback(() => {
+    setActiveDestination(lastCoreSectionRef.current);
+  }, [setActiveDestination]);
+
+  const openSettings = useCallback(() => {
+    setIsQuickCaptureOpen(false);
+    setActiveDestination('settings');
+  }, [setActiveDestination]);
+
+  const closeSettings = useCallback(() => {
+    if (activeDestinationRef.current === 'settings') {
+      returnToCoreSection();
+    }
+  }, [returnToCoreSection]);
+
+  const openAchievements = useCallback(() => {
+    setIsQuickCaptureOpen(false);
+    setActiveDestination('momentum');
+  }, [setActiveDestination]);
+
+  const closeAchievements = useCallback(() => {
+    if (activeDestinationRef.current === 'momentum') {
+      returnToCoreSection();
+    }
+  }, [returnToCoreSection]);
+
+  const openAssistant = useCallback(() => {
+    setIsQuickCaptureOpen(false);
+    setActiveDestination('assistant');
+  }, [setActiveDestination]);
+
+  const closeAssistant = useCallback(() => {
+    if (activeDestinationRef.current === 'assistant') {
+      returnToCoreSection();
+    }
+  }, [returnToCoreSection]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (!isCoreSection(activeDestinationRef.current)) {
+        returnToCoreSection();
+        return true;
+      }
+      return false;
+    });
+    return () => subscription.remove();
+  }, [returnToCoreSection]);
+
   useEffect(() => {
     if (!isHistoryMirrorAvailable()) return;
-    const stamped = readHistorySection();
-    if (stamped && stamped !== activeSectionRef.current) applySection(stamped);
-    // Stamp THIS entry too, so the entry the session started on carries its
-    // section like every pushed one. Without it, going back from `#todos`
-    // lands on a hash-less `/`, which expo-router's linking layer treats as a
-    // route change and which remounts the bootstrap (probe-proven: the gate
-    // then reports "already open in another tab" for a lock this same tab
-    // still holds). replaceState keeps the entry count intact.
-    if (!readHistorySection()) {
-      window.history.replaceState(window.history.state, '', `#${activeSectionRef.current}`);
-      // The empty hash may be TRANSIENT: a forward navigation and even a
-      // shell remount mid-transition land here between expo-router's hash
-      // strip and its settle — which fires no popstate the new instance could
-      // hear. Keep re-reading the URL so a settled `#section` still wins over
-      // the stamp written above.
-      scheduleHistorySectionAdoption();
+    const stamped = readHistoryDestination();
+    if (stamped && stamped !== activeDestinationRef.current) applyDestination(stamped);
+    if (!readHistoryDestination()) {
+      window.history.replaceState(
+        window.history.state,
+        '',
+        `#${DESTINATION_TO_HASH[activeDestinationRef.current]}`,
+      );
+      scheduleHistoryDestinationAdoption();
     }
-    // Browser back/forward restores the section stamped on the destination
-    // entry. The read is deferred and retried (module-scoped so a provider
-    // remount cannot cancel it — see scheduleHistorySectionAdoption).
-    applySectionFromHistory = applySection;
-    const readActive = () => activeSectionRef.current;
-    readActiveSectionFromHistory = readActive;
-    const handlePopState = () => scheduleHistorySectionAdoption();
+    applyDestinationFromHistory = applyDestination;
+    const readActive = () => activeDestinationRef.current;
+    readActiveDestinationFromHistory = readActive;
+    const handlePopState = () => scheduleHistoryDestinationAdoption();
     window.addEventListener('popstate', handlePopState);
     return () => {
-      if (applySectionFromHistory === applySection) applySectionFromHistory = null;
-      if (readActiveSectionFromHistory === readActive) readActiveSectionFromHistory = null;
-      // Deliberately NOT clearPopStateRechecks(): a shell-resetting history
-      // transition remounts this provider mid-adoption, and cancelling here
-      // is exactly the bug the module-scope timers exist to survive.
+      if (applyDestinationFromHistory === applyDestination) applyDestinationFromHistory = null;
+      if (readActiveDestinationFromHistory === readActive) readActiveDestinationFromHistory = null;
       window.removeEventListener('popstate', handlePopState);
     };
-  }, [applySection]);
+  }, [applyDestination]);
+
   const openHabit = useCallback(
     (habitId: string) => {
       setPendingHabitFocusId(habitId);
-      setActiveSection('habits');
-      setIsSettingsOpen(false);
+      setActiveDestination('habits');
     },
-    [setActiveSection],
+    [setActiveDestination],
   );
+
   const consumePendingHabitFocus = useCallback(() => {
     let pending = pendingHabitFocusId;
     setPendingHabitFocusId((current) => {
@@ -210,23 +280,43 @@ export function NavigationProvider({ children }: PropsWithChildren) {
     return pending;
   }, [pendingHabitFocusId]);
 
+  const activeSection: AppSection = isCoreSection(activeDestination)
+    ? activeDestination
+    : lastCoreSection;
+
+  const mountedSections: Record<AppSection, boolean> = {
+    overview: mountedDestinations.overview,
+    todos: mountedDestinations.todos,
+    habits: mountedDestinations.habits,
+    pomodoro: mountedDestinations.pomodoro,
+    workout: mountedDestinations.workout,
+    calories: mountedDestinations.calories,
+  };
+
   return (
     <NavigationContext.Provider
       value={{
         activeSection,
+        activeDestination,
         mountedSections,
+        mountedDestinations,
         setActiveSection,
+        setActiveDestination,
+        registerScrollTarget,
         openHabit,
         consumePendingHabitFocus,
-        isSettingsOpen,
+        isSettingsOpen: activeDestination === 'settings',
         openSettings,
         closeSettings,
         isQuickCaptureOpen,
         openQuickCapture,
         closeQuickCapture,
-        isAchievementsOpen,
+        isAchievementsOpen: activeDestination === 'momentum',
         openAchievements,
         closeAchievements,
+        isAssistantOpen: activeDestination === 'assistant',
+        openAssistant,
+        closeAssistant,
       }}
     >
       {children}

@@ -145,7 +145,10 @@ defineJourney({
 
         // Close the drawer.
         await page.getByRole('button', { name: 'Close settings' }).click();
-        await expect(page.getByText('Theme and display', { exact: true })).toHaveCount(0);
+        await expect(page.locator('#sh-section-panel-settings')).toHaveAttribute(
+          'aria-hidden',
+          'true',
+        );
 
         // --- Ripple: the Calories section shows the new goal. ---
         await switchSection(page, 'calories');
@@ -216,7 +219,10 @@ defineJourney({
         ).toBeVisible({ timeout: 15_000 });
 
         await page.getByRole('button', { name: 'Close settings' }).click();
-        await expect(page.getByText('Theme and display', { exact: true })).toHaveCount(0);
+        await expect(page.locator('#sh-section-panel-settings')).toHaveAttribute(
+          'aria-hidden',
+          'true',
+        );
 
         // --- Ripple: the Focus section (first activation) shows the new duration. ---
         await switchSection(page, 'pomodoro');
@@ -268,7 +274,10 @@ defineJourney({
 
         // The theme is applied to the whole app while the drawer is open.
         await page.getByRole('button', { name: 'Close settings' }).click();
-        await expect(page.getByText('Theme and display', { exact: true })).toHaveCount(0);
+        await expect(page.locator('#sh-section-panel-settings')).toHaveAttribute(
+          'aria-hidden',
+          'true',
+        );
         await expect.poll(() => getThemeIdAttr(page)).toBe('nord-arctic');
 
         // --- AsyncStorage-backed slot (not just the current render). ---
@@ -326,7 +335,10 @@ defineJourney({
           ),
         ).toBeVisible({ timeout: 15_000 });
         await page.getByRole('button', { name: 'Close settings' }).click();
-        await expect(page.getByText('Theme and display', { exact: true })).toHaveCount(0);
+        await expect(page.locator('#sh-section-panel-settings')).toHaveAttribute(
+          'aria-hidden',
+          'true',
+        );
 
         // The paused session is untouched: still paused, same remaining time.
         await goToFocus(page);

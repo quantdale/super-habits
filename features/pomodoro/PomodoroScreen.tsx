@@ -10,12 +10,18 @@ import { PageHeader } from '@/core/ui/PageHeader';
 import { SegmentedControl } from '@/core/ui/SegmentedControl';
 import { ScreenSection } from '@/core/ui/ScreenSection';
 import { ProgressRing } from '@/core/ui/ProgressRing';
-import { Sprout } from '@/core/ui/illustrations/Sprout';
+import { ModuleArt } from '@/core/ui/artwork';
 import { useConfirmationDialog } from '@/core/ui/useConfirmationDialog';
+import { useActiveSessions } from '@/core/providers/activeSessionContext';
 import { useAppTheme } from '@/core/providers/themeContext';
 import { useDayRolloverGeneration } from '@/core/providers/dayRolloverContext';
 import { typography } from '@/core/theme/designTokens';
-import { POMODORO_SECTION_KEY, SECTION_COLORS, SECTION_HUES } from '@/constants/sectionColors';
+import {
+  MODULE_TILES,
+  POMODORO_SECTION_KEY,
+  SECTION_COLORS,
+  SECTION_HUES,
+} from '@/constants/sectionColors';
 import { useGamification } from '@/features/gamification/gamificationContext';
 import {
   listPomodoroSessionsForDateRange,
@@ -111,6 +117,7 @@ type TimerNotice = { title: string; body: string };
 
 export function PomodoroScreen({ isActive }: { isActive: boolean }) {
   const { tokens, sectionAccents } = useAppTheme();
+  const { registerFocusToggleHandler } = useActiveSessions();
   const { register: registerCommandTimer } = usePomodoroCommandBridge();
   const { claimAction, recordAction } = useGamification();
   const { confirm, confirmationDialog } = useConfirmationDialog();
@@ -1020,6 +1027,21 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
     }
   };
 
+  const miniBarToggleRef = useRef<() => void | Promise<void>>(() => {});
+  useEffect(() => {
+    miniBarToggleRef.current = () => {
+      if (isRunning) {
+        pause();
+      } else if (isPaused) {
+        return resume();
+      }
+    };
+  });
+
+  useEffect(() => {
+    return registerFocusToggleHandler(() => miniBarToggleRef.current());
+  }, [registerFocusToggleHandler]);
+
   /** Discard an in-flight session. Only ever called after confirmation. */
   const discardActiveSession = useCallback(() => {
     sessionActiveRef.current = false;
@@ -1346,10 +1368,9 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
 
             {summaryVisible && completionSummary ? (
               <>
-                {/* Garden plant moment: the sapling lands in the garden with
-                    success feedback — inline and non-blocking (§7 Finish). */}
+                {/* Session completion emblem — inline and non-blocking. */}
                 <View className="mt-2">
-                  <Sprout pose="proud" size={72} color={tokens.successSolid} />
+                  <ModuleArt kind="focus" size={72} />
                 </View>
                 <Text
                   className="mt-2 text-center"
@@ -1370,15 +1391,15 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
             ) : (
               <>
                 <View className="mt-2 h-[68px] items-end justify-end">
-                  <Sprout pose="idle" size={SAPLING_SIZES[growthStage]} />
+                  <ModuleArt kind="focus" size={SAPLING_SIZES[growthStage]} />
                 </View>
                 {activeSession ? (
                   <ProgressRing
                     progress={sessionProgress}
                     size={220}
                     stroke={12}
-                    accentColor="#FFFFFF"
-                    trackColor="rgba(255,255,255,0.35)"
+                    accentColor={MODULE_TILES.focus.onTileFill}
+                    trackColor={MODULE_TILES.focus.onTileTrack}
                   >
                     {timerText}
                   </ProgressRing>

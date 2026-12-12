@@ -250,11 +250,11 @@ test.describe('Portable data export & import', () => {
     async function expectTotalXp(xp: string) {
       await goToTab(page, 'overview');
       await page.getByRole('button', { name: /Level & Streak card — open achievements/ }).click();
-      const dialog = page.getByRole('dialog');
+      const panel = page.locator('#sh-section-panel-momentum');
       await expect(
-        dialog.getByText('Total XP', { exact: true }).locator('..').getByText(xp, { exact: true }),
+        panel.getByText('Total XP', { exact: true }).locator('..').getByText(xp, { exact: true }),
       ).toBeVisible();
-      await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+      await goToTab(page, 'overview');
     }
 
     await expectTotalXp('166');
@@ -335,7 +335,7 @@ test.describe('Portable data export & import', () => {
 
     await clearDatabase(page);
     await openSettingsScreen(page);
-    await expect(html).toHaveAttribute('data-theme-id', 'light');
+    await expect(html).toHaveAttribute('data-theme-id', 'dark');
     await expect(page.getByText(defaultGoal, { exact: true })).toBeVisible();
     await expect(focusMinutes).toHaveValue('25');
 

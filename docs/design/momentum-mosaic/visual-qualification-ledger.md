@@ -1,0 +1,41 @@
+# Momentum Mosaic — Visual Qualification Ledger
+
+Tracks real browser-rendered intermediate visual checkpoints across M1–M5 (Amendment #1 & Amendment #7) compared against the pinned Momentum Mosaic HTML prototype (`f2eb93203c24942dd81d2d6dc860a881f04f4c45`).
+
+> Note: Playwright Chromium / WebKit emulation is always distinguished explicitly from physical iPhone Safari / Android device testing. Passing automated tests does not establish visual acceptance; owner visual judgment controls acceptance.
+
+## Baseline (Phase A — `689b190a`)
+
+- Captured 42 reference screenshots (`1440×900` & `390×844`, dark & light, all 9 pages + active Focus/Workout/mini-session) and 12 current-app screenshots (`dist/`).
+- Confirmed defects logged: Sprout mascot, sterile white wireframe, broken single-column desktop stretch, 7-item cramped mobile bar, modal-trapped supporting pages, auto-submitting AI prompts, solid-purple PWA icons (`#8B5CF6`), Expo blueprint app icon, raw RN `Text` in gamification.
+
+## M1 Checkpoint — Design System, Artwork Core & 9-Page Shell
+
+- Status: **PASS (Local Browser Gate — Chromium 1440px, 390px, 320px × Dark & Light)**; Linux CI visual baselines refresh pending M1 PR CI run.
+- Evidence (`2026-12-12`, `feat/mm-m1-design-system-and-shell`):
+  - Captured 39 Chromium screenshots across `1440×900`, `390×844`, and `320×640` in Dark (fresh-install default `data-theme="dark"`) and Light (`data-theme="light"`) modes across all 9 destinations (`#overview`, `#todos`, `#habits`, `#pomodoro`, `#workout`, `#calories`, `#momentum`, `#assistant`, `#settings`).
+  - Zero console errors and zero page errors across all viewports and themes.
+  - Verified direct deep-link startup (`/#todos`), browser `Back`/`Forward` (`#todos` → `#habits` → `#todos` → `#habits`), and OPFS single-tab lock safety.
+  - Verified desktop 220px sidebar (`BrandMark` + `WORKSPACE` 6 colored module icon tiles inside warm butter `#FFE096` active pill + `PERSONAL` 3 supporting pages), 6-tab mobile bottom bar with zero overflow even at `320px`, universal mobile supporting-page header icons (`Assistant`, `Momentum`, `Settings`), and `ModuleArt` geometric empty-state artwork replacing retired Sprout/clipart.
+  - 3 non-blocking Momentum Mosaic app icon candidates saved to `docs/design/momentum-mosaic/icon-candidates/` (`candidate-a-flat-bevel.jpg`, `candidate-b-soft-3d-clay.jpg`, `candidate-c-editorial-pinwheel.jpg`) for owner selection.
+  - Emulation disclosure: Verified on Playwright Chromium desktop/mobile viewports; physical iPhone Safari / Android device testing not yet executed in M1.
+
+## M2 Checkpoint — Today (Approved Lock), To Do (10/10 Lock) & Habits
+
+- Status: Pending M2 implementation.
+- Target viewports: `320px`, `390px`, `1440px` × Dark & Light (populated & empty).
+
+## M3 Checkpoint — Focus, Workout & Nutrition Studios
+
+- Status: Pending M3 implementation.
+- Target viewports: `320px`, `390px`, `1440px` × Dark & Light (idle + active Focus + active Workout + populated Nutrition).
+
+## M4 Checkpoint — Momentum, Simplified AI Assistant, Settings & App Icons
+
+- Status: Pending M4 implementation.
+- Target viewports: `320px`, `390px`, `1440px` × Dark & Light (off/empty/prefilled-not-sent/populated Assistant + theme swatch cards + new app icons).
+
+## M5 Final Qualification — Full Matrix, WebKit & Preview Review Package
+
+- Status: Pending M5 implementation.
+- Target viewports: `320px`, `360px`, `390px`, `430px`, `768px`, `1440px` × Dark & Light × all interactive states + reduced motion + WebKit check.

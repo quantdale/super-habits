@@ -1,29 +1,33 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
+import { SupportingHeaderActions } from '@/core/shell/SupportingHeaderActions';
 import { Text } from '@/core/ui/Text';
 import { useAppTheme } from '@/core/providers/themeContext';
 
 type PageHeaderProps = {
   title: string;
-  /**
-   * Deprecated in V3 (docs/ui-ux/13 §5): screens must not carry explanatory
-   * doc-copy subtitles. Existing call sites keep rendering a muted caption
-   * until each screen wave removes it.
-   */
   subtitle?: string;
   actions?: ReactNode;
   className?: string;
-  /** Small uppercase kicker above the title (greeting, context, section name). */
   eyebrow?: string;
+  /** Suppresses the automatic mobile supporting-page shortcuts when a page renders its own. */
+  hideSupportingActions?: boolean;
 };
 
 /**
- * Compact screen header (V3): a 22/700 title with an optional kicker and a
- * right-aligned action cluster. Pop's oversized 900-weight hero block pushed
- * content below the fold on every phone screen; V3 headers stay under ~64px
- * so the first content element lands within the first ~200px.
+ * Compact Momentum Mosaic screen header. On narrow/tablet viewports (`<1024px`),
+ * automatically exposes Assistant, Momentum, and Settings shortcuts unless opted out,
+ * ensuring supporting destinations are reachable from every module without returning
+ * to Today (Amendment #5).
  */
-export function PageHeader({ title, subtitle, actions, className, eyebrow }: PageHeaderProps) {
+export function PageHeader({
+  title,
+  subtitle,
+  actions,
+  className,
+  eyebrow,
+  hideSupportingActions = false,
+}: PageHeaderProps) {
   const { tokens } = useAppTheme();
 
   return (
@@ -37,7 +41,7 @@ export function PageHeader({ title, subtitle, actions, className, eyebrow }: Pag
           <Text
             variant="caption"
             tone="muted"
-            style={{ letterSpacing: 0.8, marginBottom: 2, textTransform: 'uppercase' }}
+            style={{ letterSpacing: 1.0, marginBottom: 2, textTransform: 'uppercase' }}
           >
             {eyebrow}
           </Text>
@@ -51,11 +55,10 @@ export function PageHeader({ title, subtitle, actions, className, eyebrow }: Pag
           </Text>
         ) : null}
       </View>
-      {actions ? (
-        <View className="shrink-0 flex-row flex-wrap items-center justify-end gap-2">
-          {actions}
-        </View>
-      ) : null}
+      <View className="shrink-0 flex-row flex-wrap items-center justify-end gap-2">
+        {!hideSupportingActions ? <SupportingHeaderActions /> : null}
+        {actions}
+      </View>
     </View>
   );
 }

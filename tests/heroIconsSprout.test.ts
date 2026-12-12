@@ -1,11 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 
 /**
- * P9 hero icon + mascot render contract (docs/ui-ux/16-playful-momentum.md §5.9):
+ * Hero icon + Momentum Mosaic geometric artwork render contract:
  *
  * 1. Every one of the 14 hero icons renders as a duotone SVG on the 32 grid
  *    and paints both tones (`bright` + `lip`) from its props.
- * 2. Every Sprout pose renders distinct SVG geometry.
+ * 2. Every Momentum Mosaic geometric artwork component (`BrandMark`,
+ *    `TodayHeroSculpture`, `ModuleArt`, `HabitObjectArt`, `FocusOrbitalDial`,
+ *    `MomentumMedal`) renders crisp vector geometry with distinct variants.
  * 3. All of them are decorative: `accessibilityElementsHidden`,
  *    `importantForAccessibility="no-hide-descendants"`, `aria-hidden` — so
  *    accessible labels/names of surrounding controls never change.
@@ -47,15 +49,27 @@ vi.mock('react-native-svg', () => ({
   Svg: 'Svg',
   Circle: 'Circle',
   Ellipse: 'Ellipse',
+  G: 'G',
+  Line: 'Line',
+  LinearGradient: 'LinearGradient',
   Path: 'Path',
+  Polygon: 'Polygon',
   Rect: 'Rect',
   Defs: 'Defs',
   Stop: 'Stop',
 }));
 
 const { HERO_ICONS } = await import('@/core/ui/illustrations/icons');
-const { Sprout } = await import('@/core/ui/illustrations/Sprout');
-const { SPROUT_POSES } = await import('@/core/ui/illustrations/sproutPoses');
+const {
+  BrandMark,
+  TodayHeroSculpture,
+  ModuleArt,
+  MODULE_ART_KINDS,
+  HabitObjectArt,
+  HABIT_OBJECT_KINDS,
+  FocusOrbitalDial,
+  MomentumMedal,
+} = await import('@/core/ui/artwork');
 
 function walk(node: unknown, visit: (n: Node) => void) {
   if (node == null || typeof node !== 'object') return;
@@ -123,28 +137,82 @@ describe('P9 hero icons', () => {
   }
 });
 
-describe('P9 Sprout mascot', () => {
-  it('exposes the 5 poses', () => {
-    expect([...SPROUT_POSES]).toEqual(['idle', 'cheer', 'nap', 'think', 'proud']);
+describe('Momentum Mosaic geometric artwork kit', () => {
+  it('BrandMark renders the 4 rotated mosaic tiles and is hidden from accessibility', () => {
+    const tree = BrandMark({ size: 36 }) as unknown as Node;
+    const nodes = collect(tree);
+
+    expectDecorativeSvg(tree);
+    expect(tree.props.width).toBe(36);
+    expect(tree.props.height).toBe(36);
+    const fills = nodes.map((n) => n.props.fill).filter(Boolean);
+    expect(fills).toContain('#F4BD4A');
+    expect(fills).toContain('#A1C964');
+    expect(fills).toContain('#A991E5');
+    expect(fills).toContain('#EE9679');
   });
 
-  for (const pose of SPROUT_POSES) {
-    it(`${pose}: renders distinct geometry and is hidden from accessibility`, () => {
-      const tree = Sprout({ pose, size: 120 }) as unknown as Node;
-      const nodes = collect(tree);
+  it('TodayHeroSculpture and MomentumMedal render decorative SVG geometry', () => {
+    const hero = TodayHeroSculpture({ size: 140 }) as unknown as Node;
+    expectDecorativeSvg(hero);
+    expect(hero.props.width).toBe(140);
+    expect(collect(hero).length).toBeGreaterThan(10);
 
+    const medal = MomentumMedal({ size: 56 }) as unknown as Node;
+    expectDecorativeSvg(medal);
+    expect(medal.props.width).toBe(56);
+    expect(collect(medal).length).toBeGreaterThan(5);
+  });
+
+  it('ModuleArt supports all 7 module kinds with distinct geometry', () => {
+    expect([...MODULE_ART_KINDS]).toEqual([
+      'todo',
+      'habits',
+      'focus',
+      'workout',
+      'nutrition',
+      'momentum',
+      'assistant',
+    ]);
+
+    const rendered = MODULE_ART_KINDS.map((kind) => {
+      const tree = ModuleArt({ kind, size: 72 }) as unknown as Node;
       expectDecorativeSvg(tree);
-      expect(tree.props.width).toBe(120);
-      expect(tree.props.viewBox).toBe('0 0 96 96');
-      // Every pose draws the round face plus leaves/stem details.
-      expect(nodes.length).toBeGreaterThan(8);
+      expect(tree.props.width).toBe(72);
+      expect(collect(tree).length).toBeGreaterThan(4);
+      return JSON.stringify(tree);
     });
-  }
+    expect(new Set(rendered).size).toBe(MODULE_ART_KINDS.length);
+  });
 
-  it('poses differ from each other (geometry is pose-driven)', () => {
-    const rendered = SPROUT_POSES.map((pose) =>
-      JSON.stringify(Sprout({ pose, size: 120 }) as unknown as Node),
-    );
-    expect(new Set(rendered).size).toBe(SPROUT_POSES.length);
+  it('HabitObjectArt supports all 8 habit object kinds with distinct geometry', () => {
+    expect([...HABIT_OBJECT_KINDS]).toEqual([
+      'book',
+      'water',
+      'pill',
+      'leaf',
+      'bolt',
+      'sun',
+      'flame',
+      'dumbbell',
+    ]);
+
+    const rendered = HABIT_OBJECT_KINDS.map((kind) => {
+      const tree = HabitObjectArt({ kind, size: 44 }) as unknown as Node;
+      expectDecorativeSvg(tree);
+      expect(tree.props.width).toBe(44);
+      expect(collect(tree).length).toBeGreaterThan(2);
+      return JSON.stringify(tree);
+    });
+    expect(new Set(rendered).size).toBe(HABIT_OBJECT_KINDS.length);
+  });
+
+  it('FocusOrbitalDial clamps progress and renders concentric rings + marker', () => {
+    const idle = FocusOrbitalDial({ progress: 0, size: 220 }) as unknown as Node;
+    const mid = FocusOrbitalDial({ progress: 0.65, size: 220 }) as unknown as Node;
+    expectDecorativeSvg(idle);
+    expectDecorativeSvg(mid);
+    expect(mid.props.width).toBe(220);
+    expect(JSON.stringify(idle)).not.toBe(JSON.stringify(mid));
   });
 });

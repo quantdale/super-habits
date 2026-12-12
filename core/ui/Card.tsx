@@ -1,36 +1,26 @@
 import type { ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
+import { SECTION_ON_BRIGHT_INK } from '@/constants/sectionColors';
 import { Text } from '@/core/ui/Text';
 import { useAppTheme } from '@/core/providers/themeContext';
-import { cardDepth, flatDepth, radius, spacing } from '@/core/theme/designTokens';
+import { spacing } from '@/core/theme/designTokens';
 import { CardInkContext } from '@/core/ui/cardInk';
 
 /**
- * Card variants (docs/ui-ux/16-playful-momentum.md §5.7/§6):
- * - `flat`     — static info surface: white face, `depth.flat` (2px border,
- *   no lip, **no blur shadow**). This is the only depth a non-interactive
- *   surface may claim.
- * - `standard` — alias of `flat` (43 existing call sites keep working).
- * - `header`   — flat surface plus a quiet title row on the same surface.
- * - `stat`     — compact numeric tile (flat surface).
- * - `card`     — pressable-list surface: `depth.card` (2px ring + 4px
- *   `borderStrong` bottom lip). The Pressable3D half-pressed state is P5.
- * - `hero`     — the one emphasis surface a screen may own (≤1/screen):
- *   section **bright** face with ink text (default `faceTone="bright"`) or
- *   **solid** face with white text (`faceTone="solid"`), radius 20.
- * - `inset`    — plain sub-group container: no fill, no border (never a
- *   nested-card look).
- *
- * Bodies are never tinted and no card carries a blur shadow; depth comes from
- * P3's `depth` tokens only (§5.7).
+ * Momentum Mosaic Card variants:
+ * - `flat` / `standard` — crisp 1px `tokens.border`, `borderRadius: 16`, `tokens.surface`.
+ * - `header`            — surface plus a quiet title row on the same surface.
+ * - `stat`              — compact numeric tile.
+ * - `card`              — interactive list surface with crisp 1px border (no bottom lip).
+ * - `hero`              — colored emphasis surface (`borderRadius: 18`) with high-contrast ink.
+ * - `inset`             — transparent sub-group container with no fill or border.
  */
 export type CardVariant = 'flat' | 'card' | 'standard' | 'header' | 'stat' | 'hero' | 'inset';
 export type CardFaceTone = 'bright' | 'solid';
 
-/** Ink on a bright face (§5.1 "ink `#10131A` on bright"). */
-const HERO_INK = '#10131A';
+const HERO_INK = SECTION_ON_BRIGHT_INK;
 
-type CardProps = {
+export type CardProps = {
   children: ReactNode;
   /** Tints the border with this hue at low alpha (never the body). */
   accentColor?: string;
@@ -46,7 +36,7 @@ type CardProps = {
   style?: StyleProp<ViewStyle>;
   /** Standard/header variants: replaces default inner padding when set (e.g. `p-0`). */
   innerClassName?: string;
-  /** Accepted for compatibility; V3 cards are flat by default and this is a no-op. */
+  /** Accepted for compatibility; Momentum Mosaic cards are flat 1px-bordered surfaces. */
   flat?: boolean;
 };
 
@@ -78,51 +68,40 @@ export function Card({
 
   const isHero = variant === 'hero';
   const isInset = variant === 'inset';
-  const isPressableCard = variant === 'card';
 
   const backgroundColor = isHero
     ? (accentColor ?? tokens.primaryBright)
     : isInset
       ? 'transparent'
       : tokens.surface;
-  const borderColor = accentColor && !isInset ? withAlpha(accentColor, 0.22) : tokens.border;
+  const borderColor = accentColor && !isInset ? withAlpha(accentColor, 0.28) : tokens.border;
 
-  const surfaceDepth = isInset
-    ? null
-    : isHero
+  const surfaceBorder: ViewStyle | null =
+    isInset || isHero
       ? null
-      : isPressableCard
-        ? cardDepth({
-            border: borderColor,
-            borderStrong: tokens.borderStrong,
-            surfaceElevated: tokens.surfaceElevated,
-          })
-        : flatDepth({
-            border: borderColor,
-            borderStrong: tokens.borderStrong,
-            surfaceElevated: tokens.surfaceElevated,
-          });
+      : {
+          borderWidth: 1,
+          borderColor,
+        };
 
   const rootStyle: StyleProp<ViewStyle> = [
     {
-      borderRadius: radius.lg,
+      borderRadius: isHero ? 18 : 16,
       backgroundColor,
     },
-    surfaceDepth,
+    surfaceBorder,
     style,
   ];
 
   const rootClass = ['overflow-hidden', marginClass, extra].filter(Boolean).join(' ');
 
   if (variant === 'header' || (headerTitle && (variant === 'standard' || variant === 'flat'))) {
-    // Quiet title row on the same surface — the title carries the hierarchy;
-    // no band, no white-on-hue contrast risk.
     return (
       <View className={rootClass} style={rootStyle}>
         <View
           style={{
             paddingHorizontal: spacing.lg,
-            paddingTop: spacing.md,
+            paddingTop: spacing.md + 2,
             paddingBottom: headerTitle && headerSubtitle ? spacing.xs : 0,
             flexDirection: 'row',
             alignItems: 'center',
@@ -161,8 +140,6 @@ export function Card({
   }
 
   if (isHero) {
-    // §6 hero: colored face, ink text (bright) or white text (solid), the one
-    // illustration/mascot slot a screen may own. No shadow, no tint wash.
     const ink = faceTone === 'solid' ? tokens.onSolid : HERO_INK;
     return (
       <CardInkContext.Provider value={ink}>

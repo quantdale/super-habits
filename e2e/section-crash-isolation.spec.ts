@@ -120,7 +120,7 @@ test.describe('Section crash isolation', () => {
     await expect(page.getByText('Theme and display', { exact: true })).toBeVisible({
       timeout: 15_000,
     });
-    await page.getByRole('button', { name: 'Close', exact: true }).click();
+    await page.getByRole('button', { name: 'Close settings', exact: true }).click();
     await expect(todayCard).toBeVisible();
 
     // (d) "Try again" remounts the crashed section: with the external fault

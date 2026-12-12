@@ -5,27 +5,30 @@
 /*
  * ThemeProvider sets --sh-background (and one custom property per token) on
  * <html> once mounted, covering all 14 catalog themes without a per-theme
- * CSS rule. The literal fallbacks below only cover the gap between first
- * paint and that effect running, so they match the Light default.
+ * CSS rule. First-paint fallbacks match Momentum Mosaic Dark (fresh default)
+ * and Momentum Mosaic Light.
  */
 body,
 #root {
-  background-color: var(--sh-background, #f8f7ff);
+  background-color: var(--sh-background, #20231f);
+}
+
+html[data-theme='light'] body,
+html[data-theme='light'] #root {
+  background-color: var(--sh-background, #f8f7f2);
 }
 
 html[data-theme='dark'] body,
 html[data-theme='dark'] #root {
-  background-color: var(--sh-background, #0f1221);
+  background-color: var(--sh-background, #20231f);
 }
 
 /*
  * Text controls: replace the browser's default black focus ring with the
- * theme's accent so focus states match the rest of the Pop system. The accent
- * is published as a CSS variable by ThemeProvider; the literal fallback only
- * covers the first paint before that effect runs.
+ * Momentum Mosaic focus ring token.
  */
 input:focus,
 textarea:focus {
-  outline: 2px solid var(--sh-accent, #6d28d9);
+  outline: 2px solid var(--sh-ring, #b9de78);
   outline-offset: 1px;
 }

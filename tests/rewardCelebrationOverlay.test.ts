@@ -256,8 +256,8 @@ describe('RewardCelebrationOverlay workout finish card (P16 trophy hero)', () =>
     const tree = await renderOverlay();
     const trophies = findAll(tree, 'TrophyIcon');
     expect(trophies).toHaveLength(1);
-    expect(trophies[0].props['bright']).toBe('#FFC81F');
-    expect(trophies[0].props['lip']).toBe('#E0A800');
+    expect(trophies[0].props['bright']).toBe('#FFE096');
+    expect(trophies[0].props['lip']).toBe('#D6AE52');
     // No MaterialIcons glyph and no XP float on the finish card.
     expect(findAll(tree, 'MaterialIcons')).toHaveLength(0);
   });

@@ -1,4 +1,5 @@
 import { getDatabase } from '@/core/db/client';
+import { notifyActiveSessionChanged } from '@/core/events/activeSessionBus';
 import type { StarterTemplatePack } from './starterTemplates';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
@@ -2344,6 +2345,7 @@ export async function saveWorkoutSessionDraft(draft: WorkoutSessionDraft): Promi
     }
     await setAppMetaJson(transactionDb, appMetaKeys.workoutActiveSessionDraft, normalized);
   });
+  notifyActiveSessionChanged();
 }
 
 /** Clear the draft on finish, abandon, or discard. */
@@ -2363,6 +2365,7 @@ export async function clearWorkoutSessionDraft(
     }
     await deleteAppMetaKey(transactionDb, appMetaKeys.workoutActiveSessionDraft);
   });
+  notifyActiveSessionChanged();
 }
 
 /**

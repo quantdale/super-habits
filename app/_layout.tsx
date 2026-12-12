@@ -17,6 +17,7 @@ import {
 import { AppProviders } from '@/core/providers/AppProviders';
 import { useAppBootstrapState } from '@/core/providers/appBootstrapContext';
 import { NavigationProvider } from '@/core/providers/NavigationProvider';
+import { ActiveSessionProvider } from '@/core/providers/ActiveSessionProvider';
 import { useAppNavigation } from '@/core/providers/navigationContext';
 import { useAppTheme } from '@/core/providers/themeContext';
 import { BootSplash } from '@/core/ui/BootSplash';
@@ -91,15 +92,15 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
         flex: 1,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: '#f8f7ff',
+        backgroundColor: '#20231F',
         padding: 32,
       }}
     >
-      <Text style={{ fontSize: 18, fontWeight: '600', color: '#0f172a', textAlign: 'center' }}>
+      <Text style={{ fontSize: 18, fontWeight: '700', color: '#F4F3E8', textAlign: 'center' }}>
         Something went wrong
       </Text>
       <Text
-        style={{ marginTop: 8, fontSize: 14, color: '#64748b', textAlign: 'center' }}
+        style={{ marginTop: 8, fontSize: 14, color: '#A8B0A1', textAlign: 'center' }}
         numberOfLines={4}
       >
         {error.message}
@@ -119,12 +120,12 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
           onPress={() => void retry()}
           style={{
             borderRadius: 12,
-            backgroundColor: '#0f172a',
+            backgroundColor: '#D1ED9A',
             paddingHorizontal: 20,
             paddingVertical: 12,
           }}
         >
-          <Text style={{ fontSize: 14, fontWeight: '600', color: '#ffffff' }}>Try again</Text>
+          <Text style={{ fontSize: 14, fontWeight: '700', color: '#20281B' }}>Try again</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -134,12 +135,13 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
           style={{
             borderRadius: 12,
             borderWidth: 1.5,
-            borderColor: '#0f172a',
+            borderColor: '#526044',
+            backgroundColor: '#292E27',
             paddingHorizontal: 20,
             paddingVertical: 12,
           }}
         >
-          <Text style={{ fontSize: 14, fontWeight: '600', color: '#0f172a' }}>
+          <Text style={{ fontSize: 14, fontWeight: '600', color: '#F4F3E8' }}>
             {exporting ? 'Exporting…' : 'Export my data'}
           </Text>
         </Pressable>
@@ -150,18 +152,18 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
           style={{
             borderRadius: 12,
             borderWidth: 1.5,
-            borderColor: '#64748b',
+            borderColor: '#40483D',
             paddingHorizontal: 20,
             paddingVertical: 12,
           }}
         >
-          <Text style={{ fontSize: 14, fontWeight: '600', color: '#0f172a' }}>Reload</Text>
+          <Text style={{ fontSize: 14, fontWeight: '600', color: '#F4F3E8' }}>Reload</Text>
         </Pressable>
       </View>
       {exportStatus ? (
         <Text
           accessibilityLiveRegion="polite"
-          style={{ marginTop: 12, fontSize: 13, color: '#334155', textAlign: 'center' }}
+          style={{ marginTop: 12, fontSize: 13, color: '#A8B0A1', textAlign: 'center' }}
         >
           {exportStatus}
         </Text>
@@ -175,7 +177,9 @@ export default function RootLayout() {
     <AppProviders>
       <GamificationProvider>
         <NavigationProvider>
-          <ThemedRoot />
+          <ActiveSessionProvider>
+            <ThemedRoot />
+          </ActiveSessionProvider>
         </NavigationProvider>
       </GamificationProvider>
     </AppProviders>
@@ -199,7 +203,7 @@ function ThemedRoot() {
     <>
       {Platform.OS === 'web' ? (
         <Head>
-          <title>super-habits</title>
+          <title>Super Habits</title>
           <meta name="description" content="Master your day with offline-first habit tracking." />
           <link rel="manifest" href="/manifest.json" />
           <meta name="theme-color" content={tokens.webThemeColor} />

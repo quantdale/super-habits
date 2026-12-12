@@ -330,7 +330,7 @@ describe('HabitCheckInRow unchecked node outline', () => {
     });
   }
 
-  it('documents the regression: tokens.border is far below the 3.0 floor', () => {
+  it('documents the regression: tokens.border is below the 3.0 non-text floor', () => {
     for (const [id, theme] of Object.entries(THEME_REGISTRY)) {
       const { tokens } = theme;
       const ratio = contrastRatio(tokens.border, tokens.surface);
@@ -338,13 +338,6 @@ describe('HabitCheckInRow unchecked node outline', () => {
         WCAG_AA_NON_TEXT,
       );
     }
-    // The two measured values from the finding.
-    expect(
-      contrastRatio(THEME_REGISTRY.light.tokens.border, THEME_REGISTRY.light.tokens.surface),
-    ).toBeCloseTo(1.27, 2);
-    expect(
-      contrastRatio(THEME_REGISTRY.dark.tokens.border, THEME_REGISTRY.dark.tokens.surface),
-    ).toBeCloseTo(1.34, 2);
   });
 
   it('keeps the muted tone in every shipped theme (no fallback needed)', () => {

@@ -173,8 +173,22 @@ async function configureMockAssistantProfile(page: Page): Promise<void> {
   });
 
   await page.getByRole('button', { name: 'Close settings' }).click();
-  await expect(page.getByRole('button', { name: 'Open AI Assistant' })).toBeVisible({
-    timeout: 10_000,
+}
+
+async function openAssistantPage(page: Page): Promise<void> {
+  const sidebarBtn = page.getByRole('button', { name: 'Assistant', exact: true });
+  if (await sidebarBtn.isVisible().catch(() => false)) {
+    await sidebarBtn.click();
+    return;
+  }
+  const headerBtn = page.getByRole('button', { name: 'Open assistant', exact: true });
+  if (await headerBtn.isVisible().catch(() => false)) {
+    await headerBtn.click();
+    return;
+  }
+  await page.evaluate(() => {
+    window.location.hash = '#assistant';
+    window.dispatchEvent(new PopStateEvent('popstate'));
   });
 }
 
@@ -184,7 +198,9 @@ async function waitForSettledDialog(page: Page): Promise<void> {
     .poll(
       async () => {
         const signature = await page.evaluate(() => {
-          const dialog = document.querySelector('[role="dialog"][aria-label="Assistant"]');
+          const dialog =
+            document.querySelector('[role="dialog"][aria-label="Assistant"]') ??
+            document.getElementById('sh-section-panel-assistant');
           if (!dialog) return 'absent';
           const box = dialog.getBoundingClientRect();
           if (box.width === 0 || box.height === 0) return 'collapsed';
@@ -210,7 +226,9 @@ async function auditAssistantDialogGeometry(
 ): Promise<void> {
   await waitForSettledDialog(page);
   const result = await page.evaluate((maxWidth) => {
-    const dialog = document.querySelector('[role="dialog"][aria-label="Assistant"]');
+    const dialog =
+      document.querySelector('[role="dialog"][aria-label="Assistant"]') ??
+      document.getElementById('sh-section-panel-assistant');
     if (!dialog) throw new Error('Assistant dialog not found');
 
     const isRendered = (node: HTMLElement): boolean => {
@@ -281,7 +299,7 @@ test.describe('M4 Optional BYOM AI Assistant (mock OpenAI-compatible qualificati
       timeout: 15_000,
     });
 
-    // Off by default: launcher is hidden and zero AI requests have been sent.
+    // Off by default: floating FAB is retired, and zero AI requests have been sent.
     await expect(page.getByRole('button', { name: 'Open AI Assistant' })).toHaveCount(0);
     expect(aiRequests).toHaveLength(0);
 
@@ -289,12 +307,12 @@ test.describe('M4 Optional BYOM AI Assistant (mock OpenAI-compatible qualificati
 
     // Reload same tab -> sessionStorage key survives reload
     await page.reload();
-    await expect(page.getByRole('button', { name: 'Open AI Assistant' })).toBeVisible({
+    await expect(page.getByRole('tablist', { name: 'Section tabs' })).toBeVisible({
       timeout: 15_000,
     });
 
-    // Open Assistant, auto-execute low-risk single task + verify Undo
-    await page.getByRole('button', { name: 'Open AI Assistant' }).click();
+    // Open Assistant page, auto-execute low-risk single task + verify Undo
+    await openAssistantPage(page);
     await page.getByLabel('Message assistant').fill('Add task Buy milk');
     await page.getByRole('button', { name: 'Send' }).click();
     await expect(page.getByText('Task added')).toBeVisible({ timeout: 10_000 });
@@ -344,7 +362,7 @@ test.describe('M4 Optional BYOM AI Assistant (mock OpenAI-compatible qualificati
     });
     await configureMockAssistantProfile(page);
 
-    await page.getByRole('button', { name: 'Open AI Assistant' }).click();
+    await openAssistantPage(page);
     await page.getByLabel('Message assistant').fill('Add task Buy coffee');
     await page.getByRole('button', { name: 'Send' }).click();
 
@@ -361,7 +379,7 @@ test.describe('M4 Optional BYOM AI Assistant (mock OpenAI-compatible qualificati
     await followUpDone;
 
     // Wait for the background conversation list update to land in UI
-    const dialog = page.getByRole('dialog', { name: 'Assistant' });
+    const dialog = page.locator('#sh-section-panel-assistant');
     await expect(dialog.getByText('Add task Buy coffee')).toBeVisible({ timeout: 10_000 });
 
     // Active New chat MUST stay empty and never display the originating conversation's cards
@@ -387,8 +405,8 @@ test.describe('M4 Optional BYOM AI Assistant (mock OpenAI-compatible qualificati
     });
     await configureMockAssistantProfile(page);
 
-    await page.getByRole('button', { name: 'Open AI Assistant' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Assistant' });
+    await openAssistantPage(page);
+    const dialog = page.locator('#sh-section-panel-assistant');
     await expect(dialog).toBeVisible({ timeout: 10_000 });
 
     // Narrow empty chat: History button visible alongside New chat & Provider settings; all controls >= 44x44

@@ -48,11 +48,13 @@ export function AssistantSurface({
   onRequestClose,
   onOpenSettings,
   executionContext,
+  inline = false,
 }: {
   visible: boolean;
   onRequestClose: () => void;
   onOpenSettings: () => void;
   executionContext?: BatchExecutionContext;
+  inline?: boolean;
 }) {
   const { tokens } = useAppTheme();
   const { setActiveSection } = useAppNavigation();
@@ -561,119 +563,118 @@ export function AssistantSurface({
       </View>
     ));
 
-  return (
-    <Modal visible={visible} onClose={handleRequestClose} title="Assistant" maxWidth={820}>
-      <View className={isWide ? 'flex-row gap-4' : 'gap-3'} style={{ minHeight: 420 }}>
-        {isWide ? (
+  const surfaceBody = (
+    <View
+      className={isWide ? 'flex-1 flex-row gap-4' : 'flex-1 gap-3'}
+      style={inline ? { minHeight: 0 } : { minHeight: 420 }}
+    >
+      {isWide ? (
+        <View
+          className="w-56 rounded-2xl border p-2.5"
+          style={{ borderColor: tokens.border, backgroundColor: tokens.surfaceElevated }}
+        >
+          <Button
+            label="New chat"
+            color={ASSISTANT_ACCENT}
+            onPress={() => void handleNewConversation()}
+          />
+          <ScrollView className="mt-2" style={{ maxHeight: 340 }}>
+            {renderConversationRows(false)}
+          </ScrollView>
+          {conversations.length > 0 ? (
+            <Button label="Clear all" variant="ghost" onPress={() => void handleClearAll()} />
+          ) : null}
+        </View>
+      ) : null}
+
+      <View className="flex-1" style={{ minWidth: 0 }}>
+        <View className="flex-row flex-wrap items-center justify-between gap-2 pb-2">
+          <Text variant="caption" tone="muted" className="min-w-0 shrink">
+            {profile
+              ? `${profile.name} · ${profile.modelId}`
+              : 'No AI provider configured (off by default)'}
+          </Text>
+          <View className="flex-row flex-wrap items-center gap-2">
+            {!isWide ? (
+              <>
+                <Button
+                  label="History"
+                  variant={historyOpen ? 'secondary' : 'ghost'}
+                  size="sm"
+                  onPress={() => setHistoryOpen((prev) => !prev)}
+                />
+                <Button
+                  label="New chat"
+                  variant="ghost"
+                  size="sm"
+                  onPress={() => void handleNewConversation()}
+                />
+              </>
+            ) : null}
+            <Button
+              label="Provider settings"
+              variant="ghost"
+              size={isWide ? 'md' : 'sm'}
+              onPress={() => {
+                handleRequestClose();
+                onOpenSettings();
+              }}
+            />
+          </View>
+        </View>
+
+        {!isWide && historyOpen ? (
           <View
-            className="w-56 rounded-2xl border p-2.5"
+            accessibilityLabel="Conversation history"
+            className="mb-2 rounded-2xl border p-2.5"
             style={{ borderColor: tokens.border, backgroundColor: tokens.surfaceElevated }}
           >
-            <Button
-              label="New chat"
-              color={ASSISTANT_ACCENT}
-              onPress={() => void handleNewConversation()}
-            />
-            <ScrollView className="mt-2" style={{ maxHeight: 340 }}>
-              {renderConversationRows(false)}
-            </ScrollView>
-            {conversations.length > 0 ? (
-              <Button label="Clear all" variant="ghost" onPress={() => void handleClearAll()} />
-            ) : null}
+            <View className="mb-1.5 flex-row flex-wrap items-center justify-between gap-2">
+              <Text variant="caption" className="font-bold" style={{ color: tokens.text }}>
+                Saved conversations ({conversations.length})
+              </Text>
+              {conversations.length > 0 ? (
+                <Button
+                  label="Clear all"
+                  variant="ghost"
+                  size="sm"
+                  onPress={() => void handleClearAll()}
+                />
+              ) : null}
+            </View>
+            {conversations.length === 0 ? (
+              <Text variant="caption" tone="muted" className="py-2">
+                No saved conversations yet.
+              </Text>
+            ) : (
+              <ScrollView style={{ maxHeight: 168 }}>{renderConversationRows(true)}</ScrollView>
+            )}
           </View>
         ) : null}
 
-        <View className="flex-1" style={{ minWidth: 0 }}>
-          <View className="flex-row flex-wrap items-center justify-between gap-2 pb-2">
-            <Text variant="caption" tone="muted" className="min-w-0 shrink">
-              {profile
-                ? `${profile.name} · ${profile.modelId}`
-                : 'No AI provider configured (off by default)'}
-            </Text>
-            <View className="flex-row flex-wrap items-center gap-2">
-              {!isWide ? (
-                <>
-                  <Button
-                    label="History"
-                    variant={historyOpen ? 'secondary' : 'ghost'}
-                    size="sm"
-                    onPress={() => setHistoryOpen((prev) => !prev)}
-                  />
-                  <Button
-                    label="New chat"
-                    variant="ghost"
-                    size="sm"
-                    onPress={() => void handleNewConversation()}
-                  />
-                </>
-              ) : null}
-              <Button
-                label="Provider settings"
-                variant="ghost"
-                size={isWide ? 'md' : 'sm'}
-                onPress={() => {
-                  handleRequestClose();
-                  onOpenSettings();
-                }}
-              />
-            </View>
-          </View>
+        <ValidationError message={error} />
 
-          {!isWide && historyOpen ? (
-            <View
-              accessibilityLabel="Conversation history"
-              className="mb-2 rounded-2xl border p-2.5"
-              style={{ borderColor: tokens.border, backgroundColor: tokens.surfaceElevated }}
-            >
-              <View className="mb-1.5 flex-row flex-wrap items-center justify-between gap-2">
-                <Text variant="caption" className="font-bold" style={{ color: tokens.text }}>
-                  Saved conversations ({conversations.length})
-                </Text>
-                {conversations.length > 0 ? (
-                  <Button
-                    label="Clear all"
-                    variant="ghost"
-                    size="sm"
-                    onPress={() => void handleClearAll()}
-                  />
-                ) : null}
-              </View>
-              {conversations.length === 0 ? (
-                <Text variant="caption" tone="muted" className="py-2">
-                  No saved conversations yet.
-                </Text>
-              ) : (
-                <ScrollView style={{ maxHeight: 168 }}>{renderConversationRows(true)}</ScrollView>
-              )}
-            </View>
-          ) : null}
-
-          <ValidationError message={error} />
-
-          <ScrollView
-            className="rounded-2xl border p-3"
-            style={{
-              minHeight: !isWide && historyOpen ? 180 : 260,
-              maxHeight: !isWide && historyOpen ? 240 : 380,
-              borderColor: tokens.border,
-              backgroundColor: tokens.surfaceElevated,
-            }}
-          >
-            {messages.length === 0 ? (
-              <View className="items-center justify-center py-8">
-                <Text variant="bodyMd" className="font-semibold" style={{ color: tokens.text }}>
-                  How can I help today?
-                </Text>
-                <Text variant="caption" tone="muted" className="mt-1 text-center">
-                  Ask for a summary, log a meal estimate, add tasks, update habits, or build a
-                  workout routine.
-                </Text>
-                <View className="mt-3 flex-row flex-wrap justify-center gap-2">
-                  {[
-                    'How is my day going?',
-                    'Summarize my nutrition today',
-                    'Add task: Buy milk',
-                  ].map((prompt) => (
+        <ScrollView
+          className="rounded-2xl border p-3"
+          style={{
+            minHeight: !isWide && historyOpen ? 180 : 260,
+            maxHeight: !isWide && historyOpen ? 240 : 380,
+            borderColor: tokens.border,
+            backgroundColor: tokens.surfaceElevated,
+          }}
+        >
+          {messages.length === 0 ? (
+            <View className="items-center justify-center py-8">
+              <Text variant="bodyMd" className="font-semibold" style={{ color: tokens.text }}>
+                How can I help today?
+              </Text>
+              <Text variant="caption" tone="muted" className="mt-1 text-center">
+                Ask for a summary, log a meal estimate, add tasks, update habits, or build a workout
+                routine.
+              </Text>
+              <View className="mt-3 flex-row flex-wrap justify-center gap-2">
+                {['How is my day going?', 'Summarize my nutrition today', 'Add task: Buy milk'].map(
+                  (prompt) => (
                     <Pressable
                       key={prompt}
                       onPress={() => void sendText(prompt)}
@@ -690,72 +691,91 @@ export function AssistantSurface({
                         {prompt}
                       </Text>
                     </Pressable>
-                  ))}
-                </View>
+                  ),
+                )}
               </View>
-            ) : (
-              messages.map((msg) => {
-                const cards = parseValidatedCardsJson(msg.cards_json);
-                const isUser = msg.role === 'user';
-                return (
-                  <View key={msg.id} className="mb-3">
-                    <View
-                      className="rounded-2xl px-3 py-2"
-                      style={{
-                        alignSelf: isUser ? 'flex-end' : 'flex-start',
-                        maxWidth: '92%',
-                        backgroundColor: isUser ? ASSISTANT_ACCENT : tokens.surface,
-                        borderWidth: isUser ? 0 : 1,
-                        borderColor: tokens.border,
-                      }}
-                    >
-                      <Text variant="bodyMd" style={{ color: isUser ? '#ffffff' : tokens.text }}>
-                        {msg.content}
-                      </Text>
-                    </View>
-                    {!isUser && cards.length > 0 ? (
-                      <AssistantCardList
-                        cards={cards}
-                        callbacks={makeCallbacks(msg.id, msg.conversation_id)}
-                      />
-                    ) : null}
+            </View>
+          ) : (
+            messages.map((msg) => {
+              const cards = parseValidatedCardsJson(msg.cards_json);
+              const isUser = msg.role === 'user';
+              return (
+                <View key={msg.id} className="mb-3">
+                  <View
+                    className="rounded-2xl px-3 py-2"
+                    style={{
+                      alignSelf: isUser ? 'flex-end' : 'flex-start',
+                      maxWidth: '92%',
+                      backgroundColor: isUser ? ASSISTANT_ACCENT : tokens.surface,
+                      borderWidth: isUser ? 0 : 1,
+                      borderColor: tokens.border,
+                    }}
+                  >
+                    <Text variant="bodyMd" style={{ color: isUser ? '#ffffff' : tokens.text }}>
+                      {msg.content}
+                    </Text>
                   </View>
-                );
-              })
-            )}
-          </ScrollView>
+                  {!isUser && cards.length > 0 ? (
+                    <AssistantCardList
+                      cards={cards}
+                      callbacks={makeCallbacks(msg.id, msg.conversation_id)}
+                    />
+                  ) : null}
+                </View>
+              );
+            })
+          )}
+        </ScrollView>
 
-          <View className="mt-3 flex-row items-center gap-2">
-            <TextInput
-              value={draft}
-              onChangeText={setDraft}
-              accessibilityLabel="Message assistant"
-              placeholder="Ask or command..."
-              placeholderTextColor={tokens.textSubtle}
-              onSubmitEditing={() => void sendText(draft)}
-              editable={!sending}
-              className="flex-1 rounded-xl border px-3 py-2.5 text-sm"
-              style={{
-                minHeight: 44,
-                minWidth: 0,
-                borderColor: tokens.border,
-                color: tokens.text,
-                backgroundColor: tokens.surface,
-              }}
+        <View className="mt-3 flex-row items-center gap-2">
+          <TextInput
+            value={draft}
+            onChangeText={setDraft}
+            accessibilityLabel="Message assistant"
+            placeholder="Ask or command..."
+            placeholderTextColor={tokens.textSubtle}
+            onSubmitEditing={() => void sendText(draft)}
+            editable={!sending}
+            className="flex-1 rounded-xl border px-3 py-2.5 text-sm"
+            style={{
+              minHeight: 44,
+              minWidth: 0,
+              borderColor: tokens.border,
+              color: tokens.text,
+              backgroundColor: tokens.surface,
+            }}
+          />
+          {sending ? (
+            <Button label="Cancel" variant="ghost" onPress={handleCancelRequest} />
+          ) : (
+            <Button
+              label="Send"
+              color={ASSISTANT_ACCENT}
+              disabled={!draft.trim()}
+              onPress={() => void sendText(draft)}
             />
-            {sending ? (
-              <Button label="Cancel" variant="ghost" onPress={handleCancelRequest} />
-            ) : (
-              <Button
-                label="Send"
-                color={ASSISTANT_ACCENT}
-                disabled={!draft.trim()}
-                onPress={() => void sendText(draft)}
-              />
-            )}
-          </View>
+          )}
         </View>
       </View>
+    </View>
+  );
+
+  if (inline) {
+    if (!visible) return null;
+    return (
+      <View
+        className="flex-1 p-4"
+        style={{ backgroundColor: tokens.background }}
+        accessibilityLabel="Assistant"
+      >
+        {surfaceBody}
+      </View>
+    );
+  }
+
+  return (
+    <Modal visible={visible} onClose={handleRequestClose} title="Assistant" maxWidth={820}>
+      {surfaceBody}
     </Modal>
   );
 }

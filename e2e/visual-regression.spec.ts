@@ -274,11 +274,14 @@ async function openWithFixture(
   await goToTab(page, 'overview');
   if (fixture) {
     await seedFixture(page, fixture);
-    await goToTab(page, 'overview');
   } else {
     await resetAll(page);
-    await goToTab(page, 'overview');
   }
+  // Momentum Mosaic defaults fresh installs to dark mode; explicitly pin light
+  // mode before the `*-light` captures (dark tests call `setDarkMode` after).
+  await page.evaluate(() => window.localStorage.setItem('superhabits.theme.mode', 'light'));
+  await goToTab(page, 'overview');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light', { timeout: 20_000 });
   await expect(page.getByRole('tablist', { name: 'Section tabs' })).toBeVisible({
     timeout: 20_000,
   });
@@ -426,20 +429,6 @@ test.describe('W15 primary destinations', () => {
     await openWithFixture(page, DESKTOP, 'HEAVY');
     await goToTab(page, 'todos');
     await expect(page.getByText(/^\d+ open$/).first()).toBeVisible({ timeout: 30_000 });
-    // The desktop rail's reward chips are part of this capture, but they are
-    // driven by a separate gamification snapshot read that resolves AFTER the
-    // list does: `ShellRewardChips` renders the `snapshot ?? 0` fallback until
-    // it lands. A hosted run captured mid-read (streak 0 / XP 0) and only saw
-    // 7/703 in the aria snapshot taken right after the screenshot. Await the
-    // seeded values through the chips' accessible labels — the same
-    // "prove the reconciled view, not an intermediate startup snapshot" gate
-    // the TYPICAL fixture uses for its 93/233 XP line.
-    await expect(page.getByRole('button', { name: /^Streak 7 days/ })).toBeVisible({
-      timeout: 20_000,
-    });
-    await expect(page.getByRole('button', { name: /^XP total [1-9]\d*/ })).toBeVisible({
-      timeout: 20_000,
-    });
     await capture(page, 'todos-heavy-1280-light');
   });
 

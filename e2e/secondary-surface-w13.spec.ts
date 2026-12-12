@@ -24,7 +24,7 @@ test.describe('W13 secondary surface grammar', () => {
       timeout: 20_000,
     });
     await page.waitForTimeout(300);
-    return page.getByRole('dialog');
+    return page.locator('#sh-section-panel-settings');
   }
 
   test('Appearance states the theme once, not as duplicated narration rows', async ({ page }) => {
@@ -38,23 +38,23 @@ test.describe('W13 secondary surface grammar', () => {
     // One row owns the current appearance.
     await expect(dialog.getByText('Current appearance', { exact: true })).toBeVisible();
 
-    // And the mode is selected exactly once via the control. PillChip emits
-    // `aria-pressed` for its toggle state (added in W13; RN Web does not map
-    // `accessibilityState` to the DOM in this version).
+    // And the mode is selected exactly once via the control. Fresh installs
+    // default to Dark Momentum Mosaic, so Dark starts pressed and switching to
+    // Light updates that same single indicator without duplicating rows.
     const darkPill = dialog.getByRole('button', { name: 'Dark', exact: true });
+    const lightPill = dialog.getByRole('button', { name: 'Light', exact: true });
     await expect(darkPill).toBeVisible();
-    await expect(darkPill).toHaveAttribute('aria-pressed', 'false');
+    await expect(darkPill).toHaveAttribute('aria-pressed', 'true');
 
-    // Switching mode updates that same single indicator, not a new row. The
-    // `System`/`Light` motion pills later in the modal share these labels, so
-    // pin the unambiguous Dark pill and the visible appearance text instead.
-    await darkPill.click();
-    await expect(dialog.getByRole('button', { name: 'Dark', exact: true })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    await expect(dialog.getByText('Using dark mode across the app.')).toBeVisible();
+    await lightPill.click();
+    await expect(lightPill).toHaveAttribute('aria-pressed', 'true');
+    await expect(darkPill).toHaveAttribute('aria-pressed', 'false');
+    await expect(dialog.getByText('Using light mode across the app.')).toBeVisible();
     await expect(dialog.getByText('Current appearance', { exact: true })).toBeVisible();
+
+    await darkPill.click();
+    await expect(darkPill).toHaveAttribute('aria-pressed', 'true');
+    await expect(dialog.getByText('Using dark mode across the app.')).toBeVisible();
   });
 
   test('Settings explanations are collapsed until the row detail is requested', async ({

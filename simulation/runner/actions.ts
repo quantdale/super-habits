@@ -77,8 +77,8 @@ export async function actionOpenSettings(page: Page): Promise<string> {
   await expect(page.getByText('Theme and display', { exact: true })).toBeVisible({
     timeout: 15_000,
   });
-  // Close the shared drawer modal via its "Close" control.
-  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  // Return from the dedicated Settings page via its "Close settings" control.
+  await page.getByRole('button', { name: 'Close settings', exact: true }).click();
   await expect(page.getByText('Theme and display', { exact: true })).toHaveCount(0);
   return 'openSettings';
 }
@@ -109,7 +109,7 @@ export async function actionSetCalorieGoal(
   await expect(
     page.getByRole('button', { name: 'Save nutrition defaults', exact: true }),
   ).toBeVisible({ timeout: 15_000 });
-  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByRole('button', { name: 'Close settings', exact: true }).click();
   await expect(page.getByText('Theme and display', { exact: true })).toHaveCount(0);
   return `setCalorieGoal calories=${step.calories}`;
 }

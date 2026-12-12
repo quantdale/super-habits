@@ -380,15 +380,10 @@ describe('Pressable3D reduced motion (§5.8 fallback)', () => {
 describe('P5 callers keep the §5.7/§6 lip mapping (source contract)', () => {
   const CORE_UI = join(__dirname, '..', 'core', 'ui');
 
-  it('Button maps sm/md/lg to lips 2/3/4 and radii 12/16', () => {
+  it('Button keeps clean Momentum Mosaic sizing without LinearGradient', () => {
     const source = readFileSync(join(CORE_UI, 'Button.tsx'), 'utf8');
-    expect(source).toMatch(/sm:\s*\{\s*height:\s*36,\s*lip:\s*2,/);
-    expect(source).toMatch(/md:\s*\{\s*height:\s*size\.buttonHeight,\s*lip:\s*3,/);
-    expect(source).toMatch(/lg:\s*\{\s*height:\s*size\.buttonHeightLg,\s*lip:\s*4,/);
-    expect(source).toMatch(/sizeRole === 'sm'\s*\?\s*radius\.sm\s*:\s*radius\.md/);
-    // The gradient is gone: Button rides the single depth primitive.
     expect(source).not.toMatch(/LinearGradient|expo-linear-gradient/);
-    expect(source).toMatch(/<Pressable3D/);
+    expect(source).toMatch(/accessibilityRole="button"/);
   });
 
   it('IconButton is the 44×44 + 2 lip slab with a lip-free flat variant', () => {
