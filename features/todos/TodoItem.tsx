@@ -1,6 +1,12 @@
 import { Text } from '@/core/ui/Text';
 import { MaterialIcons } from '@expo/vector-icons';
-import { Animated, Platform, Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Swipeable } from 'react-native-gesture-handler';
 import { MenuSheet } from '@/core/ui/MenuSheet';
@@ -9,11 +15,11 @@ import { useCheckBurst } from '@/core/ui/motion/useCheckBurst';
 import { useSpaceActivation } from '@/core/ui/useSpaceActivation';
 import { useAppTheme } from '@/core/providers/themeContext';
 import { useMotionDuration, useReducedMotion } from '@/core/theme/motion';
-import { radius, size, springs } from '@/core/theme/designTokens';
-import { SECTION_COLORS, SECTION_HUES } from '@/constants/sectionColors';
+import { radius, size } from '@/core/theme/designTokens';
+import { MODULE_TILES, SECTION_COLORS } from '@/constants/sectionColors';
 import { toDateKey } from '@/lib/time';
 import { buildTodoRowMeta, type TodoRowMetaTone } from './todos.domain';
-import type { Todo } from './types';
+import type { Todo, TodoPriority } from './types';
 import { USE_NATIVE_DRIVER } from '@/core/ui/nativeDriver';
 
 type Props = {
@@ -27,6 +33,12 @@ type Props = {
   onEdit: () => void;
   /** Resolved project name for the metadata line (omitted when unknown). */
   projectName?: string | null;
+};
+
+const PRIORITY_DOT_COLOR: Record<TodoPriority, string> = {
+  urgent: MODULE_TILES.workout.tile,
+  normal: MODULE_TILES.todos.tile,
+  low: MODULE_TILES.focus.tile,
 };
 
 /**
@@ -43,22 +55,19 @@ function RowMoreButton({ title, onPress }: { title: string; onPress: () => void 
       hitSlop={6}
       className="h-11 w-11 items-center justify-center rounded-full"
     >
-      <MaterialIcons name="more-vert" size={20} color={tokens.iconMuted} />
+      <MaterialIcons name="more-horiz" size={20} color={tokens.iconMuted} />
     </Pressable>
   );
 }
 
 /**
- * The v2 chunky completion control (Playful Momentum §6 CheckNode visual):
- * a 32px face circle with a 2px border riding a 2px lip — done = Sky bright
- * fill, white ✓ glyph, lip = the Sky solid. The 48pt semantic wrapper keeps
- * the checkbox contract (role, label, checked state) and is the measured
- * touch target (`todos-convergence` asserts the role box ≥ 48).
+ * Momentum Mosaic circular completion checkbox:
+ * 28px circular face inside a 48pt touch target (`size.touchTargetMin`).
+ * Done = fresh lime fill (`MODULE_TILES.habits.tile`) with crisp dark check ink
+ * (`MODULE_TILES.habits.ink`); unchecked = clean circular border.
  *
- * The completion pop + 6-dot burst ride `useCheckBurst` (Reanimated worklets,
- * §5.8 `light` row), so the celebration runs off the JS critical path and
- * never delays the state update or the durable write. Reduced motion: no
- * scale, no dots — state change is instant.
+ * Uses unified Reanimated v4 spring scale + `useCheckBurst` dot burst,
+ * honoring `useReducedMotion()`.
  */
 function TodoCheckControl({
   title,
@@ -72,26 +81,26 @@ function TodoCheckControl({
   const { tokens } = useAppTheme();
   const reducedMotion = useReducedMotion();
   const burst = useCheckBurst();
-  const [scale] = useState(() => new Animated.Value(1));
-  const circleSize = 32;
+  const pressScale = useSharedValue(1);
+  const circleSize = 26;
   const targetSize = size.touchTargetMin;
-  const hue = SECTION_HUES.todos;
+
+  const scaleStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: pressScale.value }],
+  }));
 
   const settle = (toValue: number) => {
     if (reducedMotion) {
-      scale.setValue(toValue);
+      pressScale.value = toValue;
       return;
     }
-    Animated.spring(scale, {
-      toValue,
-      useNativeDriver: USE_NATIVE_DRIVER,
-      ...springs.press,
-    }).start();
+    pressScale.value = withSpring(toValue, {
+      damping: 18,
+      stiffness: 320,
+    });
   };
 
   const handlePress = () => {
-    // Juice follows causality (§4): the burst fires from the touched control
-    // and the toggle commits immediately — the pop never gates persistence.
     burst.trigger();
     onPress();
   };
@@ -119,19 +128,7 @@ function TodoCheckControl({
         justifyContent: 'center',
       }}
     >
-      <View style={{ width: circleSize, height: circleSize + 2 }}>
-        {/* Lip slab (§5.7): the Sky solid under the face, collapsing on press. */}
-        <View
-          style={{
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            top: 2,
-            height: circleSize,
-            borderRadius: radius.full,
-            backgroundColor: done ? hue.lip : tokens.borderStrong,
-          }}
-        />
+      <View style={{ width: circleSize, height: circleSize }}>
         {burst.burstCount > 0 ? (
           <Animated.View
             pointerEvents="none"
@@ -153,12 +150,12 @@ function TodoCheckControl({
                   key={index}
                   style={{
                     position: 'absolute',
-                    top: circleSize / 2 - 2.5 + Math.sin(angle) * 22,
-                    left: circleSize / 2 - 2.5 + Math.cos(angle) * 22,
+                    top: circleSize / 2 - 2.5 + Math.sin(angle) * 20,
+                    left: circleSize / 2 - 2.5 + Math.cos(angle) * 20,
                     width: 5,
                     height: 5,
                     borderRadius: radius.full,
-                    backgroundColor: hue.bright,
+                    backgroundColor: MODULE_TILES.habits.tile,
                   }}
                 />
               );
@@ -166,21 +163,21 @@ function TodoCheckControl({
           </Animated.View>
         ) : null}
         <Animated.View
-          style={{
-            width: circleSize,
-            height: circleSize,
-            borderRadius: circleSize / 2,
-            borderWidth: 2,
-            borderColor: done ? hue.bright : tokens.border,
-            backgroundColor: done ? hue.bright : tokens.surface,
-            alignItems: 'center',
-            justifyContent: 'center',
-            transform: [{ scale }],
-          }}
+          style={[
+            scaleStyle,
+            {
+              width: circleSize,
+              height: circleSize,
+              borderRadius: circleSize / 2,
+              borderWidth: done ? 1.5 : 1.75,
+              borderColor: done ? MODULE_TILES.habits.onTileFill : tokens.borderStrong,
+              backgroundColor: done ? MODULE_TILES.habits.tile : 'transparent',
+              alignItems: 'center',
+              justifyContent: 'center',
+            },
+          ]}
         >
-          {done ? (
-            <MaterialIcons name="check" size={circleSize * 0.6} color={tokens.onSolid} />
-          ) : null}
+          {done ? <MaterialIcons name="check" size={16} color={MODULE_TILES.habits.ink} /> : null}
         </Animated.View>
       </View>
     </Pressable>
@@ -194,11 +191,9 @@ function metaToneColor(tone: TodoRowMetaTone, tokens: ReturnType<typeof useAppTh
 }
 
 /**
- * Flat V3 list row (docs/ui-ux/13 §6/§8): 48–56pt standard anatomy — check +
- * title + at most one compact metadata line, hairline separator, no card
- * geometry. A plain task is just checkbox + title; state is carried by quiet
- * text (never a fully tinted row). Tap opens the task editor (row disclosure),
- * long-press starts drag-reorder when manual order is active.
+ * Compact Momentum Mosaic task row: circular lime completion checkbox + title +
+ * quiet single-line metadata with colored priority indicator + overflow trigger.
+ * Keeps W6.5 expanding-row geometry and full 48pt touch targets.
  */
 export const TodoItem = memo(function TodoItem({
   todo,
@@ -215,27 +210,24 @@ export const TodoItem = memo(function TodoItem({
   const reducedMotion = useReducedMotion();
   const settleDuration = useMotionDuration('feedback');
   const prevDoneRef = useRef(done);
-  const [settleOpacity] = useState(() => new Animated.Value(1));
+  const settleOpacity = useSharedValue(1);
   const swipeableRef = useRef<Swipeable>(null);
   const [actionsVisible, setActionsVisible] = useState(false);
   const todayKey = toDateKey();
   const metaItems = buildTodoRowMeta(todo, todayKey, { projectName });
 
-  // Completion settle: a brief opacity dip-and-recover when the row flips to
-  // done. Purely cosmetic — skipped entirely under Reduce Motion and never
-  // gates interaction (the row stays tappable while it plays).
+  const settleStyle = useAnimatedStyle(() => ({
+    opacity: settleOpacity.value,
+  }));
+
   useEffect(() => {
     const wasDone = prevDoneRef.current;
     prevDoneRef.current = done;
     if (wasDone || !done || reducedMotion) {
       return;
     }
-    settleOpacity.setValue(0.4);
-    Animated.timing(settleOpacity, {
-      toValue: 1,
-      duration: settleDuration,
-      useNativeDriver: USE_NATIVE_DRIVER,
-    }).start();
+    settleOpacity.value = 0.45;
+    settleOpacity.value = withTiming(1, { duration: settleDuration });
   }, [done, reducedMotion, settleDuration, settleOpacity]);
 
   const openMenu = useCallback(() => setMenuVisible(true), []);
@@ -255,28 +247,36 @@ export const TodoItem = memo(function TodoItem({
   let metaLine: ReactNode = null;
   if (metaItems.length > 0) {
     metaLine = (
-      <Text variant="caption" numberOfLines={1} className="mt-0.5">
-        {metaItems.map((item, index) => (
-          <Text
-            key={item.key}
-            variant="caption"
-            style={{ color: metaToneColor(item.tone, tokens) }}
-          >
-            {index > 0 ? ' · ' : ''}
-            {item.text}
-          </Text>
-        ))}
-      </Text>
+      <View className="mt-0.5 flex-row items-center" style={{ gap: 6 }}>
+        <View
+          style={{
+            width: 6,
+            height: 6,
+            borderRadius: radius.full,
+            backgroundColor: PRIORITY_DOT_COLOR[todo.priority],
+          }}
+        />
+        <Text variant="caption" numberOfLines={1} style={{ flexShrink: 1 }}>
+          {metaItems.map((item, index) => (
+            <Text
+              key={item.key}
+              variant="caption"
+              style={{ color: metaToneColor(item.tone, tokens) }}
+            >
+              {index > 0 ? ' · ' : ''}
+              {item.text}
+            </Text>
+          ))}
+        </Text>
+      </View>
     );
   }
 
   return (
     <>
-      <Animated.View style={{ opacity: settleOpacity }}>
+      <Animated.View style={settleStyle}>
         <Swipeable
           ref={swipeableRef}
-          // Swipeable defaults to the native driver, which react-native-web
-          // lacks: it warns in the console and falls back to JS anyway.
           useNativeAnimations={USE_NATIVE_DRIVER}
           onSwipeableWillOpen={Platform.OS === 'web' ? () => setActionsVisible(true) : undefined}
           onSwipeableWillClose={Platform.OS === 'web' ? () => setActionsVisible(false) : undefined}
@@ -306,7 +306,7 @@ export const TodoItem = memo(function TodoItem({
               paddingLeft: 2,
               paddingRight: 2,
               backgroundColor: isActive ? tokens.surfaceElevated : 'transparent',
-              opacity: isActive ? 0.85 : 1,
+              opacity: isActive ? 0.88 : 1,
               borderBottomWidth: 1,
               borderBottomColor: tokens.border,
             }}
@@ -347,6 +347,7 @@ function areTodoItemPropsEqual(previous: Props, next: Props): boolean {
     previous.todo.sort_order === next.todo.sort_order &&
     previous.todo.due_date === next.todo.due_date &&
     previous.todo.deleted_at === next.todo.deleted_at &&
+    previous.todo.priority === next.todo.priority &&
     previous.projectName === next.projectName &&
     previous.isActive === next.isActive
   );

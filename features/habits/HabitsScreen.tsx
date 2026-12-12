@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, View } from 'react-native';
-import { FlashList } from '@shopify/flash-list';
+import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { LinkedActionsEditorSection } from '@/core/linked-actions/LinkedActionsEditorSection';
@@ -12,13 +11,11 @@ import type {
   LinkedActionEditorSourceOption,
 } from '@/core/linked-actions/linkedActionsEditor.types';
 
-import { Screen } from '@/core/ui/Screen';
 import { Modal } from '@/core/ui/Modal';
 import { Card } from '@/core/ui/Card';
 import { Text } from '@/core/ui/Text';
 import { EmptyStateCard } from '@/core/ui/EmptyStateCard';
 import { IconButton } from '@/core/ui/IconButton';
-import { PageHeader } from '@/core/ui/PageHeader';
 import { StatBlock } from '@/core/ui/StatBlock';
 import { TextField } from '@/core/ui/TextField';
 import { NumberStepperField } from '@/core/ui/NumberStepperField';
@@ -27,7 +24,12 @@ import { SkeletonBlock } from '@/core/ui/SkeletonBlock';
 import { useConfirmationDialog } from '@/core/ui/useConfirmationDialog';
 import { PillChip } from '@/core/ui/PillChip';
 import { SegmentedControl } from '@/core/ui/SegmentedControl';
+import { WorkspacePage } from '@/core/ui/layout/WorkspacePage';
+import { TwoColumnGrid } from '@/core/ui/layout/TwoColumnGrid';
+import { HeroPanel } from '@/core/ui/layout/HeroPanel';
+import { ModuleArt } from '@/core/ui/artwork/ModuleArt';
 import { SparkIllustration } from '@/core/ui/illustrations/SparkIllustration';
+import { fonts, spacing } from '@/core/theme/designTokens';
 import { useAppTheme } from '@/core/providers/themeContext';
 import { useAppNavigation } from '@/core/providers/navigationContext';
 import { useDayRolloverGeneration } from '@/core/providers/dayRolloverContext';
@@ -72,11 +74,12 @@ import {
 } from '@/features/habits/habits.domain';
 import { migrateLegacyHabitLifecycle } from '@/features/habits/habitLifecycle.store';
 import type { HeatmapDay } from '@/features/shared/activityTypes';
-import { HabitCheckInRow } from '@/features/habits/HabitCheckInRow';
+import { HabitTileCard } from '@/features/habits/HabitTileCard';
+import { HabitsAsideRail, type HabitTimeFilter } from '@/features/habits/HabitsAsideRail';
 import { HabitEditorChoice } from '@/features/habits/HabitEditorChoice';
 import {
   buildHabitCheckInRow,
-  groupHabitCheckInRows,
+  formatHabitCheckInDatePhrase,
   summarizeHabitsForDate,
   type HabitCheckInRowModel,
 } from '@/features/habits/habitCheckIn.domain';
@@ -93,7 +96,7 @@ import {
   HABIT_COLORS,
   HABIT_ICONS,
 } from '@/features/habits/habitPresets';
-import { SECTION_COLORS } from '@/constants/sectionColors';
+import { MODULE_TILES, SECTION_COLORS } from '@/constants/sectionColors';
 import { toDateKey } from '@/lib/time';
 import { parseNumericInput } from '@/lib/numericInput';
 import { createSubmitGuard } from '@/lib/submitGuard';
@@ -147,12 +150,28 @@ const WEEKDAY_OPTIONS: { value: HabitWeekday; label: string; fullLabel: string }
 ];
 const DEFAULT_HABIT_REMINDER_TIME = '18:00';
 
-type CheckInListItem =
-  | { kind: 'header'; key: string; title: string; icon: (typeof TIME_GROUPS)[number]['icon'] }
-  | { kind: 'habit'; key: string; row: HabitCheckInRowModel };
 const EMPTY_COUNTS: Readonly<Record<string, number>> = {};
 
+type HabitsViewMode = 'today' | 'history';
+
+function resolveTileColumnCount(viewportWidth: number): number {
+  if (viewportWidth >= 1120) return 3;
+  if (viewportWidth >= 960) return 2;
+  if (viewportWidth >= 700) return 3;
+  if (viewportWidth >= 360) return 2;
+  return 1;
+}
+
+function chunkIntoRows<T>(items: readonly T[], columns: number): T[][] {
+  const rows: T[][] = [];
+  for (let i = 0; i < items.length; i += columns) {
+    rows.push(items.slice(i, i + columns));
+  }
+  return rows;
+}
+
 export function HabitsScreen({ isActive }: { isActive: boolean }) {
+  const { width: viewportWidth } = useWindowDimensions();
   const { tokens, sectionAccents } = useAppTheme();
   const { consumePendingHabitFocus } = useAppNavigation();
   const dayGeneration = useDayRolloverGeneration();
@@ -207,6 +226,8 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
   const [linkedActionsLoading, setLinkedActionsLoading] = useState(false);
   const [statusFilter, setStatusFilter] = useState<HabitStatusFilter>('active');
   const [sortMode, setSortMode] = useState<HabitSortMode>('default');
+  const [timeFilter, setTimeFilter] = useState<HabitTimeFilter>('all');
+  const [viewMode, setViewMode] = useState<HabitsViewMode>('today');
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
   const [trendsOpen, setTrendsOpen] = useState(false);
   const [checkInError, setCheckInError] = useState<string | null>(null);
@@ -783,18 +804,19 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
   );
   const checkInRows = useMemo(
     () =>
-      displayedHabits.map((habit) =>
-        buildHabitCheckInRow({
-          habit,
-          dateKey: selectedDateKey,
-          todayKey,
-          count: countsByHabitDate[habit.id]?.[selectedDateKey] ?? 0,
-          currentStreak: streakMap[habit.id] ?? 0,
-        }),
-      ),
-    [countsByHabitDate, displayedHabits, selectedDateKey, streakMap, todayKey],
+      displayedHabits
+        .filter((habit) => timeFilter === 'all' || (habit.category ?? 'anytime') === timeFilter)
+        .map((habit) =>
+          buildHabitCheckInRow({
+            habit,
+            dateKey: selectedDateKey,
+            todayKey,
+            count: countsByHabitDate[habit.id]?.[selectedDateKey] ?? 0,
+            currentStreak: streakMap[habit.id] ?? 0,
+          }),
+        ),
+    [countsByHabitDate, displayedHabits, selectedDateKey, streakMap, timeFilter, todayKey],
   );
-  const checkInGroups = useMemo(() => groupHabitCheckInRows(checkInRows), [checkInRows]);
   const habitsById = useMemo(() => new Map(habits.map((habit) => [habit.id, habit])), [habits]);
 
   // Last 7 days ending at today (today anchored last), with per-day
@@ -809,34 +831,30 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
     [activeHabits, ruleHistoryById, countsByHabitDate, todayKey, dayGeneration],
   );
 
-  const listItems = useMemo<CheckInListItem[]>(
-    () =>
-      checkInGroups.flatMap((group) => [
-        {
-          kind: 'header' as const,
-          key: `group-${group.key}`,
-          title: group.label,
-          icon: TIME_GROUPS.find((g) => g.key === group.key)?.icon ?? 'autorenew',
-        },
-        ...group.rows.map((row) => ({ kind: 'habit' as const, key: row.habitId, row })),
-      ]),
-    [checkInGroups],
+  const tileColumns = resolveTileColumnCount(viewportWidth);
+  const tileRows = useMemo<HabitCheckInRowModel[][]>(
+    () => chunkIntoRows(checkInRows, tileColumns),
+    [checkInRows, tileColumns],
   );
-  // Reflection is computed only when opened; no yearly heatmap on a normal check-in.
+  const showHistoryData = trendsOpen || viewMode === 'history';
+  // Reflection is computed only when opened or viewing History; no yearly heatmap on a normal check-in.
   const trendsGrid = useMemo(() => {
-    if (!trendsOpen) return [];
+    if (!showHistoryData) return [];
     const completions = Object.entries(countsByHabitDate).flatMap(([habit_id, counts]) =>
       Object.entries(counts).map(([date_key, count]) => ({ habit_id, date_key, count })),
     );
     return buildHabitGrid(habits, completions, 364, todayKey);
-  }, [countsByHabitDate, habits, todayKey, trendsOpen]);
+  }, [countsByHabitDate, habits, showHistoryData, todayKey]);
   const consistencyPct = useMemo(() => calculateOverallConsistency(trendsGrid), [trendsGrid]);
   const habitHeatmapDays = useMemo<HeatmapDay[]>(
-    () => (trendsOpen ? buildAggregatedHabitHeatmap(trendsGrid, 364) : []),
-    [trendsGrid, trendsOpen],
+    () => (showHistoryData ? buildAggregatedHabitHeatmap(trendsGrid, 364) : []),
+    [showHistoryData, trendsGrid],
   );
   const overallStreak = Math.max(0, ...Object.values(streakMap));
-  const filterCount = (statusFilter === 'active' ? 0 : 1) + (sortMode === 'default' ? 0 : 1);
+  const filterCount =
+    (statusFilter === 'active' ? 0 : 1) +
+    (sortMode === 'default' ? 0 : 1) +
+    (timeFilter === 'all' ? 0 : 1);
   const currentDetailHabit = detailHabit ? (habitsById.get(detailHabit.id) ?? null) : null;
   const detailRow = currentDetailHabit
     ? buildHabitCheckInRow({
@@ -848,69 +866,115 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
       })
     : null;
 
-  return (
-    <Screen
-      scroll={false}
-      padded
-      hero={
-        <View className="gap-2">
-          <PageHeader
-            eyebrow="Daily check-in"
-            title="Habits"
-            subtitle={habitsLoaded ? selectedSummary.label : 'Loading check-ins…'}
-            actions={
-              <View className="flex-row items-center gap-2">
-                <IconButton
-                  icon="add"
-                  onPress={() => openAddModal('anytime')}
-                  accessibilityLabel="Add habit"
-                  accentColor={sectionAccents.habits.text}
-                />
-                <IconButton
-                  icon="tune"
-                  onPress={() => setFilterSheetOpen(true)}
-                  accessibilityLabel={
-                    filterCount > 0 ? `Filter and sort, ${filterCount} active` : 'Filter and sort'
-                  }
-                  selected={filterCount > 0}
-                  accentColor={sectionAccents.habits.text}
-                />
-              </View>
-            }
-          />
-          {habitsLoaded ? (
-            <View accessibilityLabel="Check-in day">
-              <HabitDayStrip
-                days={stripDays}
-                selectedDateKey={selectedDateKey}
-                todayKey={todayKey}
-                onSelect={handleSelectDate}
-              />
-            </View>
-          ) : null}
-          {checkInError ? (
-            <Text accessibilityRole="alert" variant="caption" style={{ color: tokens.dangerText }}>
-              {checkInError}
+  const heroProgress =
+    selectedSummary.scheduledCount > 0
+      ? selectedSummary.completedCount / selectedSummary.scheduledCount
+      : 0;
+  const heroEyebrow = selectedSummary.isToday
+    ? "TODAY'S CONSISTENCY"
+    : formatHabitCheckInDatePhrase(selectedDateKey, todayKey).toUpperCase();
+  const heroStat =
+    selectedSummary.scheduledCount > 0
+      ? `${selectedSummary.completedCount} / ${selectedSummary.scheduledCount}`
+      : '0 / 0';
+
+  const primaryColumn = (
+    <View style={styles.primaryColumn}>
+      <HeroPanel
+        backgroundColor={MODULE_TILES.habits.tile}
+        inkColor={MODULE_TILES.habits.ink}
+        trackColor={MODULE_TILES.habits.onTileTrack}
+        fillColor={MODULE_TILES.habits.onTileFill}
+        eyebrow={heroEyebrow}
+        stat={heroStat}
+        caption={habitsLoaded ? selectedSummary.label : 'Loading check-ins…'}
+        progress={heroProgress}
+        artwork={<ModuleArt kind="habits" size={76} />}
+        accessibilityLabel={selectedSummary.accessibilityLabel}
+      />
+
+      {/* Mode toggle + Past-week day picker */}
+      <View style={styles.controlsCluster}>
+        <View style={styles.modePillRow}>
+          <Pressable
+            onPress={() => setViewMode('today')}
+            accessibilityRole="button"
+            accessibilityLabel="Today habits view"
+            accessibilityState={{ selected: viewMode === 'today' }}
+            style={[
+              styles.modePill,
+              viewMode === 'today'
+                ? { backgroundColor: MODULE_TILES.habits.tile, borderColor: 'transparent' }
+                : { backgroundColor: tokens.surfaceElevated, borderColor: tokens.border },
+            ]}
+          >
+            <Text
+              variant="label"
+              style={{
+                color: viewMode === 'today' ? MODULE_TILES.habits.ink : tokens.textMuted,
+                fontFamily: fonts.bold,
+              }}
+            >
+              Today
             </Text>
-          ) : null}
+          </Pressable>
+
+          <Pressable
+            onPress={() => setViewMode('history')}
+            accessibilityRole="button"
+            accessibilityLabel="History habits view"
+            accessibilityState={{ selected: viewMode === 'history' }}
+            style={[
+              styles.modePill,
+              viewMode === 'history'
+                ? { backgroundColor: MODULE_TILES.habits.tile, borderColor: 'transparent' }
+                : { backgroundColor: tokens.surfaceElevated, borderColor: tokens.border },
+            ]}
+          >
+            <Text
+              variant="label"
+              style={{
+                color: viewMode === 'history' ? MODULE_TILES.habits.ink : tokens.textMuted,
+                fontFamily: fonts.bold,
+              }}
+            >
+              History
+            </Text>
+          </Pressable>
         </View>
-      }
-    >
+
+        {habitsLoaded && viewMode === 'today' ? (
+          <View accessibilityLabel="Check-in day">
+            <HabitDayStrip
+              days={stripDays}
+              selectedDateKey={selectedDateKey}
+              todayKey={todayKey}
+              onSelect={handleSelectDate}
+            />
+          </View>
+        ) : null}
+
+        {checkInError ? (
+          <Text accessibilityRole="alert" variant="caption" style={{ color: tokens.dangerText }}>
+            {checkInError}
+          </Text>
+        ) : null}
+      </View>
+
       {loadError ? (
-        <View className="gap-3">
+        <View style={styles.stateBlock}>
           <Text accessibilityRole="alert" variant="bodyMd" style={{ color: tokens.dangerText }}>
             {loadError}
           </Text>
           <Button label="Retry loading habits" variant="ghost" onPress={() => void refresh()} />
         </View>
       ) : !habitsLoaded ? (
-        <View className="gap-3" accessibilityLabel="Loading habits">
-          <SkeletonBlock height={56} radius={12} />
-          <SkeletonBlock height={56} radius={12} />
-          <SkeletonBlock height={56} radius={12} />
+        <View style={styles.stateBlock} accessibilityLabel="Loading habits">
+          <SkeletonBlock height={176} radius={18} />
+          <SkeletonBlock height={176} radius={18} />
         </View>
       ) : habits.length === 0 ? (
-        <View>
+        <View style={styles.stateBlock}>
           <EmptyStateCard
             accentColor={SECTION_COLORS.habits}
             title="No habits yet"
@@ -923,57 +987,169 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
               onPress={() => openAddModal('anytime')}
             />
           </EmptyStateCard>
-          <View className="pt-4">
-            <Button label="Trends" variant="ghost" onPress={() => setTrendsOpen(true)} />
-          </View>
+        </View>
+      ) : viewMode === 'history' ? (
+        <View style={styles.stateBlock}>
+          <HabitsOverviewGrid consistencyPercent={consistencyPct} heatmapDays={habitHeatmapDays} />
+          <Button
+            label="Open full trends"
+            variant="secondary"
+            onPress={() => setTrendsOpen(true)}
+          />
         </View>
       ) : (
-        <FlashList
-          data={listItems}
-          keyExtractor={(item) => item.key}
-          getItemType={(item) => item.kind}
-          ListEmptyComponent={
-            <Text variant="bodyMd" tone="muted" className="py-6">
-              No habits in this view.
-            </Text>
-          }
-          renderItem={({ item }) => {
-            if (item.kind === 'header')
-              return (
-                <View className="flex-row items-center gap-1.5 pb-1 pt-4">
-                  <MaterialIcons name={item.icon} size={16} color={tokens.iconMuted} />
-                  <Text variant="label" tone="muted">
-                    {item.title}
-                  </Text>
-                </View>
-              );
-            const habit = habitsById.get(item.row.habitId);
-            if (!habit) return null;
-            return (
-              <HabitCheckInRow
-                habit={habit}
-                row={item.row}
-                busy={busyHabitIds.has(habit.id)}
-                onIncrement={() => {
-                  void handleIncrement(habit.id, selectedDateKey, !item.row.quantitative);
-                }}
-                onDecrement={() => {
-                  void handleDecrement(habit.id, selectedDateKey, !item.row.quantitative);
-                }}
-                onOpen={() => {
-                  setDetailHabit(habit);
-                  setLifecycleError(null);
-                }}
-              />
-            );
-          }}
-          ListFooterComponent={
-            <View className="pt-4">
-              <Button label="Trends" variant="ghost" onPress={() => setTrendsOpen(true)} />
+        <View style={styles.playgroundBlock}>
+          {tileRows.length === 0 ? (
+            <View
+              style={[
+                styles.emptyFilterCard,
+                {
+                  backgroundColor: tokens.surfaceElevated,
+                  borderColor: tokens.border,
+                },
+              ]}
+            >
+              <Text variant="bodyMd" tone="muted">
+                No habits in this view.
+              </Text>
+              {timeFilter !== 'all' || statusFilter !== 'active' ? (
+                <Button
+                  label="Show all active habits"
+                  variant="ghost"
+                  size="sm"
+                  onPress={() => {
+                    setTimeFilter('all');
+                    setStatusFilter('active');
+                  }}
+                />
+              ) : null}
             </View>
-          }
-        />
+          ) : (
+            <View style={styles.tileGrid}>
+              {tileRows.map((rowItems, rowIndex) => (
+                <View key={`row-${rowIndex}`} style={styles.tileRow}>
+                  {rowItems.map((row, colIndex) => {
+                    const habit = habitsById.get(row.habitId);
+                    if (!habit) return null;
+                    const flatIndex = rowIndex * tileColumns + colIndex;
+                    return (
+                      <View key={row.habitId} style={styles.tileCell}>
+                        <HabitTileCard
+                          habit={habit}
+                          row={row}
+                          index={flatIndex}
+                          busy={busyHabitIds.has(habit.id)}
+                          onIncrement={() => {
+                            void handleIncrement(habit.id, selectedDateKey, !row.quantitative);
+                          }}
+                          onDecrement={() => {
+                            void handleDecrement(habit.id, selectedDateKey, !row.quantitative);
+                          }}
+                          onOpen={() => {
+                            setDetailHabit(habit);
+                            setLifecycleError(null);
+                          }}
+                        />
+                      </View>
+                    );
+                  })}
+                  {rowItems.length < tileColumns
+                    ? Array.from({ length: tileColumns - rowItems.length }, (_, spacerIdx) => (
+                        <View key={`spacer-${spacerIdx}`} style={styles.tileCell} />
+                      ))
+                    : null}
+                </View>
+              ))}
+            </View>
+          )}
+
+          {/* Full-width tactile Add Habit bar */}
+          <Pressable
+            onPress={() => openAddModal(timeFilter === 'all' ? 'anytime' : timeFilter)}
+            accessibilityRole="button"
+            accessibilityLabel="Add habit"
+            style={({ pressed }) => [
+              styles.addHabitBar,
+              {
+                backgroundColor: tokens.surfaceElevated,
+                borderColor: tokens.border,
+                opacity: pressed ? 0.82 : 1,
+              },
+            ]}
+          >
+            <MaterialIcons name="add" size={18} color={tokens.text} />
+            <Text variant="label" style={{ color: tokens.text, fontFamily: fonts.bold }}>
+              Add habit
+            </Text>
+          </Pressable>
+        </View>
       )}
+    </View>
+  );
+
+  const secondaryColumn = (
+    <HabitsAsideRail
+      activeHabits={activeHabits}
+      displayedHabits={displayedHabits}
+      stripDays={stripDays}
+      ruleHistoryById={ruleHistoryById}
+      countsByHabitDate={countsByHabitDate}
+      todayKey={todayKey}
+      selectedCompletedCount={selectedSummary.completedCount}
+      selectedScheduledCount={selectedSummary.scheduledCount}
+      overallStreak={overallStreak}
+      timeFilter={timeFilter}
+      onChangeTimeFilter={setTimeFilter}
+      onEditHabit={(habit) => void openEditModal(habit)}
+      onOpenDetail={(habit) => {
+        setDetailHabit(habit);
+        setLifecycleError(null);
+      }}
+      onOpenTrends={() => setTrendsOpen(true)}
+    />
+  );
+
+  return (
+    <WorkspacePage
+      title="Habits"
+      subtitle="Every little action adds up."
+      moduleTag="Workspace / Habits"
+      moduleAccentColor={MODULE_TILES.habits.tile}
+      headerActions={
+        <View style={styles.headerActionCluster}>
+          <IconButton
+            icon="tune"
+            onPress={() => setFilterSheetOpen(true)}
+            accessibilityLabel={
+              filterCount > 0 ? `Filter and sort, ${filterCount} active` : 'Filter and sort'
+            }
+            selected={filterCount > 0}
+            accentColor={sectionAccents.habits.text}
+          />
+          <Pressable
+            onPress={() => openAddModal(timeFilter === 'all' ? 'anytime' : timeFilter)}
+            accessibilityRole="button"
+            accessibilityLabel="Add habit"
+            style={({ pressed }) => [
+              styles.headerAddButton,
+              {
+                backgroundColor: MODULE_TILES.habits.tile,
+                opacity: pressed ? 0.86 : 1,
+              },
+            ]}
+          >
+            <MaterialIcons name="add" size={18} color={MODULE_TILES.habits.ink} />
+            <Text
+              variant="label"
+              style={{ color: MODULE_TILES.habits.ink, fontFamily: fonts.bold }}
+            >
+              Habit
+            </Text>
+          </Pressable>
+        </View>
+      }
+    >
+      <TwoColumnGrid primary={primaryColumn} secondary={secondaryColumn} />
 
       <Modal
         visible={filterSheetOpen}
@@ -1451,6 +1627,80 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
         />
       ) : null}
       {confirmationDialog}
-    </Screen>
+    </WorkspacePage>
   );
 }
+
+const styles = StyleSheet.create({
+  headerActionCluster: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  headerAddButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingHorizontal: 14,
+    height: 40,
+    borderRadius: 12,
+  },
+  primaryColumn: {
+    gap: spacing.md,
+    width: '100%',
+  },
+  controlsCluster: {
+    gap: spacing.sm,
+  },
+  modePillRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  modePill: {
+    paddingHorizontal: 16,
+    height: 38,
+    borderRadius: 11,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stateBlock: {
+    gap: spacing.md,
+  },
+  playgroundBlock: {
+    gap: spacing.md,
+  },
+  emptyFilterCard: {
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 20,
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  tileGrid: {
+    gap: 12,
+    width: '100%',
+  },
+  tileRow: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    gap: 12,
+    width: '100%',
+  },
+  tileCell: {
+    flex: 1,
+    minWidth: 0,
+  },
+  addHabitBar: {
+    width: '100%',
+    height: 46,
+    borderRadius: 14,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+});
