@@ -405,6 +405,7 @@ export default function Index() {
     setActiveDestination,
     closeSettings,
     isQuickCaptureOpen,
+    openQuickCapture,
     closeQuickCapture,
     openSettings,
     openAssistant,
@@ -611,6 +612,36 @@ export default function Index() {
                 />
               ))}
             </View>
+          </View>
+
+          <View
+            style={{ paddingHorizontal: isWideSidebar ? 6 : 2, paddingTop: 12, paddingBottom: 8 }}
+          >
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Quick capture"
+              onPress={openQuickCapture}
+              style={{
+                minHeight: 44,
+                borderRadius: 11,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+                backgroundColor: tokens.button,
+                paddingHorizontal: isWideSidebar ? 12 : 0,
+              }}
+            >
+              <MaterialIcons name="add" size={18} color={tokens.buttonText} />
+              {isWideSidebar ? (
+                <Text
+                  variant="label"
+                  style={{ fontSize: 13, fontWeight: '800', color: tokens.buttonText }}
+                >
+                  Quick add
+                </Text>
+              ) : null}
+            </Pressable>
           </View>
 
           {/* Local-first indicator footer */}

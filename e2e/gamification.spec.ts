@@ -96,23 +96,30 @@ test.describe('Gamification', () => {
     await expect(page.getByLabel(/Level 1, Starter\. 35 of 50 XP towards level 2/)).toBeVisible();
   });
 
-  test('opens the achievements overlay from the dashboard card', async ({ page }) => {
+  test('opens the Momentum page from the dashboard card', async ({ page }) => {
     await createHabit(page, HABIT);
     await goToTab(page, 'overview');
 
     await page
-      .getByRole('button', { name: /Level & Streak|open achievements/i })
+      .getByRole('button', { name: /Level & Streak|open achievements|Momentum/i })
       .first()
       .click();
 
-    const dialog = page.getByRole('dialog');
-    await expect(dialog.getByText(/Level & Streak|Level \d+/i).first()).toBeVisible();
+    await expect(page.getByText('Momentum', { exact: true }).first()).toBeVisible({
+      timeout: 15_000,
+    });
     // M1 retired quest rotation, badge unlock board, and streak-freeze UI.
-    await expect(dialog.getByText("Today's quests")).toHaveCount(0);
-    await expect(dialog.getByText('Streak protection')).toHaveCount(0);
+    await expect(page.getByText("Today's quests")).toHaveCount(0);
+    await expect(page.getByText('Streak protection')).toHaveCount(0);
 
-    await dialog.getByRole('button', { name: 'Close' }).click();
-    await expect(dialog).toBeHidden();
+    // Direct 1-tap navigation returns to Today without modal dismissal.
+    await page
+      .getByRole('tablist', { name: 'Section tabs' })
+      .getByRole('tab', { name: 'Today', exact: true })
+      .click();
+    await expect(
+      page.getByRole('tablist', { name: 'Section tabs' }).getByRole('tab', { name: 'Today' }),
+    ).toHaveAttribute('aria-selected', 'true');
   });
 
   test('reward feedback preferences persist across reloads', async ({ page }) => {

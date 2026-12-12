@@ -274,11 +274,14 @@ async function openWithFixture(
   await goToTab(page, 'overview');
   if (fixture) {
     await seedFixture(page, fixture);
-    await goToTab(page, 'overview');
   } else {
     await resetAll(page);
-    await goToTab(page, 'overview');
   }
+  // Momentum Mosaic defaults fresh installs to dark mode; explicitly pin light
+  // mode before the `*-light` captures (dark tests call `setDarkMode` after).
+  await page.evaluate(() => window.localStorage.setItem('superhabits.theme.mode', 'light'));
+  await goToTab(page, 'overview');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light', { timeout: 20_000 });
   await expect(page.getByRole('tablist', { name: 'Section tabs' })).toBeVisible({
     timeout: 20_000,
   });

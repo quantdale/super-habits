@@ -173,8 +173,22 @@ async function configureMockAssistantProfile(page: Page): Promise<void> {
   });
 
   await page.getByRole('button', { name: 'Close settings' }).click();
-  await expect(page.getByRole('button', { name: 'Open AI Assistant' })).toBeVisible({
-    timeout: 10_000,
+}
+
+async function openAssistantPage(page: Page): Promise<void> {
+  const sidebarBtn = page.getByRole('button', { name: 'Assistant', exact: true });
+  if (await sidebarBtn.isVisible().catch(() => false)) {
+    await sidebarBtn.click();
+    return;
+  }
+  const headerBtn = page.getByRole('button', { name: 'Open assistant', exact: true });
+  if (await headerBtn.isVisible().catch(() => false)) {
+    await headerBtn.click();
+    return;
+  }
+  await page.evaluate(() => {
+    window.location.hash = '#assistant';
+    window.dispatchEvent(new PopStateEvent('popstate'));
   });
 }
 
@@ -281,7 +295,7 @@ test.describe('M4 Optional BYOM AI Assistant (mock OpenAI-compatible qualificati
       timeout: 15_000,
     });
 
-    // Off by default: launcher is hidden and zero AI requests have been sent.
+    // Off by default: floating FAB is retired, and zero AI requests have been sent.
     await expect(page.getByRole('button', { name: 'Open AI Assistant' })).toHaveCount(0);
     expect(aiRequests).toHaveLength(0);
 
@@ -289,12 +303,12 @@ test.describe('M4 Optional BYOM AI Assistant (mock OpenAI-compatible qualificati
 
     // Reload same tab -> sessionStorage key survives reload
     await page.reload();
-    await expect(page.getByRole('button', { name: 'Open AI Assistant' })).toBeVisible({
+    await expect(page.getByRole('tablist', { name: 'Section tabs' })).toBeVisible({
       timeout: 15_000,
     });
 
-    // Open Assistant, auto-execute low-risk single task + verify Undo
-    await page.getByRole('button', { name: 'Open AI Assistant' }).click();
+    // Open Assistant page, auto-execute low-risk single task + verify Undo
+    await openAssistantPage(page);
     await page.getByLabel('Message assistant').fill('Add task Buy milk');
     await page.getByRole('button', { name: 'Send' }).click();
     await expect(page.getByText('Task added')).toBeVisible({ timeout: 10_000 });
@@ -344,7 +358,7 @@ test.describe('M4 Optional BYOM AI Assistant (mock OpenAI-compatible qualificati
     });
     await configureMockAssistantProfile(page);
 
-    await page.getByRole('button', { name: 'Open AI Assistant' }).click();
+    await openAssistantPage(page);
     await page.getByLabel('Message assistant').fill('Add task Buy coffee');
     await page.getByRole('button', { name: 'Send' }).click();
 
@@ -387,7 +401,7 @@ test.describe('M4 Optional BYOM AI Assistant (mock OpenAI-compatible qualificati
     });
     await configureMockAssistantProfile(page);
 
-    await page.getByRole('button', { name: 'Open AI Assistant' }).click();
+    await openAssistantPage(page);
     const dialog = page.getByRole('dialog', { name: 'Assistant' });
     await expect(dialog).toBeVisible({ timeout: 10_000 });
 

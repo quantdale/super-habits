@@ -36,7 +36,7 @@ async function openSettings(page: Page) {
   await openSettingsScreen(page);
   const dismiss = page.getByText('Not now', { exact: true });
   if (await dismiss.isVisible().catch(() => false)) await dismiss.click();
-  return page.getByRole('dialog');
+  return page.locator('#sh-section-panel-settings');
 }
 
 async function openThemePicker(page: Page, dialog: Locator) {

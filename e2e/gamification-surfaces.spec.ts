@@ -46,19 +46,19 @@ async function waitForDialogSettled(page: Page): Promise<void> {
 async function openAchievements(page: Page) {
   await goToTab(page, 'overview');
   const trigger = page.getByRole('button', { name: ACHIEVEMENTS_TRIGGER });
-  const dialog = page.getByRole('dialog');
-  const title = dialog.getByText('Level & Streak');
+  const panel = page.locator('#sh-section-panel-momentum');
+  const title = panel.getByText('Momentum', { exact: true }).first();
   for (let attempt = 0; attempt < 3; attempt++) {
     await trigger.click({ force: true });
     try {
       await title.waitFor({ state: 'visible', timeout: 8_000 });
       break;
     } catch {
-      if (attempt === 2) throw new Error('Level & Streak overlay did not open');
+      if (attempt === 2) throw new Error('Momentum page did not open');
     }
   }
   await waitForDialogSettled(page);
-  return dialog;
+  return panel;
 }
 
 test.describe('P20 reward surfaces', () => {

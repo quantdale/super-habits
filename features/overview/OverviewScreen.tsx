@@ -236,7 +236,7 @@ async function loadSummaries(): Promise<OverviewLoadResult> {
 }
 
 export function OverviewScreen({ isActive }: { isActive: boolean }) {
-  const { setActiveSection, openSettings } = useAppNavigation();
+  const { setActiveSection, openSettings, openQuickCapture } = useAppNavigation();
   const { recordAction } = useGamification();
   const dayGeneration = useDayRolloverGeneration();
   const { tokens, sectionAccents } = useAppTheme();
@@ -497,6 +497,23 @@ export function OverviewScreen({ isActive }: { isActive: boolean }) {
                     color={isCustomizing ? tokens.onSolid : tokens.text}
                   />
                 </Pressable>
+                {isNarrowHeader ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Quick capture"
+                    onPress={openQuickCapture}
+                    style={{
+                      width: 44,
+                      height: 44,
+                      borderRadius: radius.full,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: tokens.button,
+                    }}
+                  >
+                    <MaterialIcons name="add" size={20} color={tokens.buttonText} />
+                  </Pressable>
+                ) : null}
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Open settings"

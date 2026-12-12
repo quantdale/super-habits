@@ -354,25 +354,22 @@ test('Tab never lands on an offscreen gesture-only control', async ({ page }) =>
   }
 });
 
-type OverlayName = 'settings' | 'quick-capture';
+type OverlayName = 'new-habit' | 'new-task';
 
-const OVERLAYS: Record<OverlayName, { dialog: string; opener: string }> = {
-  settings: { dialog: 'Settings', opener: 'Open settings' },
-  'quick-capture': { dialog: 'Add', opener: 'Quick capture' },
+const OVERLAYS: Record<
+  OverlayName,
+  { section: 'habits' | 'todos'; dialog: string; opener: string }
+> = {
+  'new-habit': { section: 'habits', dialog: 'New Habit', opener: 'Add habit' },
+  'new-task': { section: 'todos', dialog: 'Add new task', opener: 'Add task with details' },
 };
 
-/** Open one overlay through shipped product UI only, and pin its named dialog. */
+/** Open one contextual modal through shipped product UI only, and pin its named dialog. */
 async function openOverlay(page: Page, name: OverlayName): Promise<void> {
-  await showSection(page, 'overview');
-  switch (name) {
-    case 'settings':
-      await page.getByRole('button', { name: 'Open settings' }).click();
-      break;
-    case 'quick-capture':
-      await page.getByRole('button', { name: 'Quick capture', exact: true }).click();
-      break;
-  }
-  const dialog = page.getByRole('dialog', { name: OVERLAYS[name].dialog });
+  const spec = OVERLAYS[name];
+  await showSection(page, spec.section);
+  await page.getByRole('button', { name: spec.opener, exact: true }).first().click();
+  const dialog = page.getByRole('dialog', { name: spec.dialog });
   await expect(dialog).toBeVisible({ timeout: 20_000 });
   await expect(dialog).toHaveAttribute('aria-modal', 'true');
 }
@@ -448,15 +445,16 @@ test('Settings and Quick Capture overlays trap focus while open and close on Esc
 });
 
 /** 2b — dismissal returns focus to the control that opened the overlay. */
-test('Settings and Quick Capture return focus to their opener', async ({ page }) => {
+test('Contextual modal overlays return focus to their opener', async ({ page }) => {
   test.setTimeout(420_000);
   await prepare(page);
 
-  const returning: OverlayName[] = ['settings', 'quick-capture'];
+  const returning: OverlayName[] = ['new-habit', 'new-task'];
   for (const theme of ['light', 'dark'] as const) {
     await setTheme(page, theme);
     for (const name of returning) {
-      const opener = page.getByRole('button', { name: OVERLAYS[name].opener }).first();
+      await showSection(page, OVERLAYS[name].section);
+      const opener = page.getByRole('button', { name: OVERLAYS[name].opener, exact: true }).first();
       await expect(opener).toBeVisible({ timeout: 20_000 });
       await openOverlay(page, name);
       await page.keyboard.press('Escape');
@@ -465,7 +463,7 @@ test('Settings and Quick Capture return focus to their opener', async ({ page })
         `${theme} ${name}: Escape closes the overlay`,
       ).toHaveCount(0);
       await expect(
-        page.getByRole('button', { name: OVERLAYS[name].opener }).first(),
+        page.getByRole('button', { name: OVERLAYS[name].opener, exact: true }).first(),
         `${theme} ${name}: dismissal returns focus to "${OVERLAYS[name].opener}"`,
       ).toBeFocused({ timeout: 10_000 });
     }
