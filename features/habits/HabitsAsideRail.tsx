@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Text } from '@/core/ui/Text';
 import { MetricTrio } from '@/core/ui/layout/MetricTrio';
@@ -7,7 +7,6 @@ import { PillChip } from '@/core/ui/PillChip';
 import { Button } from '@/core/ui/Button';
 import { useAppTheme } from '@/core/providers/themeContext';
 import { MODULE_TILES, SECTION_COLORS } from '@/constants/sectionColors';
-import { fonts, radius, spacing } from '@/core/theme/designTokens';
 import {
   getHabitTargetForDate,
   habitCreationDateKey,
@@ -79,7 +78,7 @@ function HabitsAsideRailInner({
   const visibleDetailsHabits = displayedHabits.slice(0, 6);
 
   return (
-    <View style={styles.rail}>
+    <View className="w-full gap-3">
       {/* Daily Summary MetricTrio */}
       <MetricTrio
         items={[
@@ -107,15 +106,13 @@ function HabitsAsideRailInner({
 
       {/* Weekly Consistency Matrix Card */}
       <View
-        style={[
-          styles.panel,
-          {
-            backgroundColor: tokens.surfaceElevated,
-            borderColor: tokens.border,
-          },
-        ]}
+        className="gap-3 rounded-[18px] border p-4"
+        style={{
+          backgroundColor: tokens.surfaceElevated,
+          borderColor: tokens.border,
+        }}
       >
-        <View style={styles.panelHeader}>
+        <View className="flex-row items-center justify-between gap-2">
           <Text variant="titleMd" style={{ color: tokens.text }}>
             Consistency
           </Text>
@@ -129,20 +126,20 @@ function HabitsAsideRailInner({
             Add an active habit to track your 7-day consistency grid.
           </Text>
         ) : (
-          <View style={styles.matrixBody}>
+          <View className="gap-2">
             {/* Weekday column headers */}
-            <View style={styles.matrixRow}>
-              <View style={styles.matrixLabelCol} />
-              <View style={styles.matrixCellsRow}>
+            <View className="flex-row items-center gap-2">
+              <View className="min-w-0 flex-1" />
+              <View className="shrink-0 flex-row items-center gap-[5px]">
                 {stripDays.map((day) => {
                   const isToday = day.dateKey === todayKey;
                   return (
-                    <View key={day.dateKey} style={styles.matrixHeaderCell}>
+                    <View key={day.dateKey} className="w-6 items-center justify-center">
                       <Text
                         variant="caption"
+                        className={isToday ? 'font-bold' : 'font-medium'}
                         style={{
                           color: isToday ? sectionAccents.habits.text : tokens.textMuted,
-                          fontFamily: isToday ? fonts.bold : fonts.medium,
                         }}
                       >
                         {day.weekdayLabel}
@@ -163,18 +160,19 @@ function HabitsAsideRailInner({
                   onPress={() => onOpenDetail(habit)}
                   accessibilityRole="button"
                   accessibilityLabel={`Open ${habit.name} details`}
-                  style={styles.matrixRow}
+                  className="flex-row items-center gap-2"
                 >
-                  <View style={styles.matrixLabelCol}>
+                  <View className="min-w-0 flex-1">
                     <Text
                       variant="caption"
                       numberOfLines={1}
-                      style={{ color: tokens.text, fontFamily: fonts.semibold }}
+                      className="font-semibold"
+                      style={{ color: tokens.text }}
                     >
                       {habit.name}
                     </Text>
                   </View>
-                  <View style={styles.matrixCellsRow}>
+                  <View className="shrink-0 flex-row items-center gap-[5px]">
                     {stripDays.map((day) => {
                       const isToday = day.dateKey === todayKey;
                       const actionable = isHabitActionableOn(
@@ -199,32 +197,28 @@ function HabitsAsideRailInner({
                       return (
                         <View
                           key={day.dateKey}
-                          style={[
-                            styles.matrixCell,
-                            {
-                              backgroundColor: done
-                                ? MODULE_TILES.habits.tile
-                                : partial
-                                  ? sectionAccents.habits.tint
-                                  : tokens.surfaceSunken,
-                              borderColor: done
-                                ? MODULE_TILES.habits.onTileFill
-                                : isToday
-                                  ? sectionAccents.habits.text
-                                  : tokens.border,
-                              borderWidth: isToday && !done ? 1.5 : 1,
-                              opacity: actionable ? 1 : 0.45,
-                            },
-                          ]}
+                          className="h-6 w-6 items-center justify-center rounded-[7px]"
+                          style={{
+                            backgroundColor: done
+                              ? MODULE_TILES.habits.tile
+                              : partial
+                                ? sectionAccents.habits.tint
+                                : tokens.surfaceSunken,
+                            borderColor: done
+                              ? MODULE_TILES.habits.onTileFill
+                              : isToday
+                                ? sectionAccents.habits.text
+                                : tokens.border,
+                            borderWidth: isToday && !done ? 1.5 : 1,
+                            opacity: actionable ? 1 : 0.45,
+                          }}
                         >
                           {done ? (
                             <MaterialIcons name="check" size={13} color={MODULE_TILES.habits.ink} />
                           ) : partial ? (
                             <View
-                              style={[
-                                styles.partialDot,
-                                { backgroundColor: sectionAccents.habits.text },
-                              ]}
+                              className="h-1.5 w-1.5 rounded-full"
+                              style={{ backgroundColor: sectionAccents.habits.text }}
                             />
                           ) : null}
                         </View>
@@ -236,7 +230,7 @@ function HabitsAsideRailInner({
             })}
 
             {hiddenMatrixCount > 0 ? (
-              <Text variant="caption" tone="muted" style={styles.moreCaption}>
+              <Text variant="caption" tone="muted" className="mt-0.5">
                 +{hiddenMatrixCount} more in 52-week trends
               </Text>
             ) : null}
@@ -246,15 +240,13 @@ function HabitsAsideRailInner({
 
       {/* Quick Time-of-Day Filter Card */}
       <View
-        style={[
-          styles.panel,
-          {
-            backgroundColor: tokens.surfaceElevated,
-            borderColor: tokens.border,
-          },
-        ]}
+        className="gap-3 rounded-[18px] border p-4"
+        style={{
+          backgroundColor: tokens.surfaceElevated,
+          borderColor: tokens.border,
+        }}
       >
-        <View style={styles.panelHeader}>
+        <View className="flex-row items-center justify-between gap-2">
           <Text variant="titleMd" style={{ color: tokens.text }}>
             Routine window
           </Text>
@@ -270,7 +262,7 @@ function HabitsAsideRailInner({
             </Pressable>
           ) : null}
         </View>
-        <View style={styles.chipWrap}>
+        <View className="flex-row flex-wrap">
           {TIME_FILTER_OPTIONS.map((option) => (
             <PillChip
               key={option.key}
@@ -287,44 +279,46 @@ function HabitsAsideRailInner({
       {/* Habit Details Quick-Edit Card */}
       {visibleDetailsHabits.length > 0 ? (
         <View
-          style={[
-            styles.panel,
-            {
-              backgroundColor: tokens.surfaceElevated,
-              borderColor: tokens.border,
-            },
-          ]}
+          className="gap-3 rounded-[18px] border p-4"
+          style={{
+            backgroundColor: tokens.surfaceElevated,
+            borderColor: tokens.border,
+          }}
         >
-          <View style={styles.panelHeader}>
+          <View className="flex-row items-center justify-between gap-2">
             <Text variant="titleMd" style={{ color: tokens.text }}>
               Habit details
             </Text>
             <Button label="Trends" variant="ghost" size="sm" onPress={onOpenTrends} />
           </View>
 
-          <View style={styles.detailsList}>
+          <View className="gap-0">
             {visibleDetailsHabits.map((habit, index) => {
               const palette = resolveHabitTilePalette(habit, index);
               return (
                 <View
                   key={habit.id}
-                  style={[
-                    styles.detailRow,
-                    index > 0 ? { borderTopWidth: 1, borderTopColor: tokens.border } : null,
-                  ]}
+                  className={
+                    index > 0
+                      ? 'flex-row items-center gap-2.5 border-t py-2.5'
+                      : 'flex-row items-center gap-2.5 py-2.5'
+                  }
+                  style={index > 0 ? { borderTopColor: tokens.border } : undefined}
                 >
                   <View
-                    style={[styles.detailIconBadge, { backgroundColor: palette.tile }]}
+                    className="h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[10px]"
+                    style={{ backgroundColor: palette.tile }}
                     accessibilityElementsHidden
                     importantForAccessibility="no"
                   >
                     <MaterialIcons name={habit.icon} size={18} color={palette.ink} />
                   </View>
-                  <View style={styles.detailMeta}>
+                  <View className="min-w-0 flex-1 gap-[1px]">
                     <Text
                       variant="bodyMd"
                       numberOfLines={1}
-                      style={{ color: tokens.text, fontFamily: fonts.bold }}
+                      className="font-bold"
+                      style={{ color: tokens.text }}
                     >
                       {habit.name}
                     </Text>
@@ -336,16 +330,14 @@ function HabitsAsideRailInner({
                     onPress={() => onEditHabit(habit)}
                     accessibilityRole="button"
                     accessibilityLabel={`Edit ${habit.name}`}
-                    style={({ pressed }) => [
-                      styles.editButton,
-                      {
-                        backgroundColor: tokens.surfaceSunken,
-                        borderColor: tokens.border,
-                        opacity: pressed ? 0.78 : 1,
-                      },
-                    ]}
+                    className="min-h-8 items-center justify-center rounded-[9px] border px-3 py-1.5"
+                    style={({ pressed }) => ({
+                      backgroundColor: tokens.surfaceSunken,
+                      borderColor: tokens.border,
+                      opacity: pressed ? 0.78 : 1,
+                    })}
                   >
-                    <Text variant="caption" style={{ color: tokens.text, fontFamily: fonts.bold }}>
+                    <Text variant="caption" className="font-bold" style={{ color: tokens.text }}>
                       Edit
                     </Text>
                   </Pressable>
@@ -360,95 +352,3 @@ function HabitsAsideRailInner({
 }
 
 export const HabitsAsideRail = React.memo(HabitsAsideRailInner);
-
-const styles = StyleSheet.create({
-  rail: {
-    gap: spacing.md,
-    width: '100%',
-  },
-  panel: {
-    borderRadius: 18,
-    borderWidth: 1,
-    padding: 16,
-    gap: 12,
-  },
-  panelHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-  },
-  matrixBody: {
-    gap: 8,
-  },
-  matrixRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  matrixLabelCol: {
-    flex: 1,
-    minWidth: 0,
-  },
-  matrixCellsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    flexShrink: 0,
-  },
-  matrixHeaderCell: {
-    width: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  matrixCell: {
-    width: 24,
-    height: 24,
-    borderRadius: 7,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  partialDot: {
-    width: 6,
-    height: 6,
-    borderRadius: radius.full,
-  },
-  moreCaption: {
-    marginTop: 2,
-  },
-  chipWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-  },
-  detailsList: {
-    gap: 0,
-  },
-  detailRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingVertical: 10,
-  },
-  detailIconBadge: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-  },
-  detailMeta: {
-    flex: 1,
-    minWidth: 0,
-    gap: 1,
-  },
-  editButton: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 9,
-    borderWidth: 1,
-    minHeight: 32,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});

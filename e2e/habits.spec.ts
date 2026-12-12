@@ -7,7 +7,7 @@ import { queryRows } from './helpers/dbHarness';
 
 /** Opens the add-habit modal from the header action. */
 async function openAddHabitModal(page: Page) {
-  await expect(page.getByText('Daily check-in')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/Today's consistency/i)).toBeVisible({ timeout: 15_000 });
   const nameField = page.getByLabel('Habit name');
   for (let attempt = 0; attempt < 3; attempt++) {
     await page.getByLabel('Add habit').click({ force: true });
@@ -30,7 +30,7 @@ test.describe('Habits', () => {
     await goToTab(page, 'habits');
     await clearDatabase(page);
     await goToTab(page, 'habits');
-    await expect(page.getByText('Daily check-in')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/Today's consistency/i)).toBeVisible({ timeout: 15_000 });
   });
 
   test('habit editor primary action stays inside the dialog viewport', async ({ page }) => {
@@ -210,7 +210,7 @@ test.describe('Scheduled habits', () => {
     await goToTab(page, 'habits');
     await clearDatabase(page);
     await goToTab(page, 'habits');
-    await expect(page.getByText('Daily check-in')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/Today's consistency/i)).toBeVisible({ timeout: 15_000 });
   });
 
   test('creates an M/W/F habit and treats off-days as neutral', async ({ page }) => {

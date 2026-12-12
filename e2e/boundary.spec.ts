@@ -112,7 +112,7 @@ test.describe('Todos — boundary inputs', () => {
 test.describe('Habits — boundary inputs', () => {
   test('habit with target_per_day = 1 shows correct progress', async ({ page }) => {
     await goToTab(page, 'habits');
-    await expect(page.getByText('Daily check-in')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/Today's consistency/i)).toBeVisible({ timeout: 15_000 });
     await page.getByLabel('Add habit').click({ force: true });
     await page.getByLabel('Habit name').fill('One tap');
     await page.getByText('Create habit', { exact: true }).locator('..').click({ force: true });
@@ -125,7 +125,7 @@ test.describe('Habits — boundary inputs', () => {
   test('creating 10 habits across groups renders all groups', async ({ page }) => {
     test.setTimeout(90_000);
     await goToTab(page, 'habits');
-    await expect(page.getByText('Daily check-in')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/Today's consistency/i)).toBeVisible({ timeout: 15_000 });
     const groupNames = ['Anytime', 'Morning', 'Afternoon', 'Evening'] as const;
     for (let i = 0; i < 10; i++) {
       await page.getByLabel('Add habit').click({ force: true });

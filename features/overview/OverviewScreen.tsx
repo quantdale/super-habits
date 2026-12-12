@@ -213,12 +213,14 @@ async function loadSummaries(): Promise<OverviewLoadResult> {
       timestampToLocalDateKey(todo.completed_at) === today,
   );
   // Show overdue + due-today pending tasks first, then tasks completed today;
-  // if nothing is due or completed today, surface top pending tasks so the
-  // Today checklist stays immediately actionable.
-  const todayChecklistTasks =
-    dueTodayOrOverduePending.length > 0 || completedTodayTodos.length > 0
-      ? [...dueTodayOrOverduePending, ...completedTodayTodos]
-      : summaries.todos.preview;
+  // when nothing is due/overdue, retain the fallback pending preview alongside
+  // any completed-today items so completing one undated task does not hide the
+  // rest of the actionable preview or collapse the denominator to 1/1.
+  const activePendingPool =
+    dueTodayOrOverduePending.length > 0 ? dueTodayOrOverduePending : summaries.todos.preview;
+  const completedIds = new Set(completedTodayTodos.map((t) => t.id));
+  const pendingNotCompleted = activePendingPool.filter((t) => !completedIds.has(t.id));
+  const todayChecklistTasks = [...pendingNotCompleted, ...completedTodayTodos];
 
   const completionByHabit = new Map(completionsToday.map((c) => [c.habit_id, c.count]));
   const todayHabits: TodayChecklistHabit[] = [];
@@ -249,7 +251,7 @@ async function loadSummaries(): Promise<OverviewLoadResult> {
   return {
     summaries,
     todayChecklistTasks,
-    todayPendingTaskCount: dueTodayOrOverduePending.length,
+    todayPendingTaskCount: pendingNotCompleted.length,
     todayHabits,
     focusMinutesToday,
     focusSessionsToday,
@@ -431,8 +433,6 @@ export function OverviewScreen({ isActive }: { isActive: boolean }) {
   const completedActions = summaries.todos.completedTodayCount + summaries.habits.completedToday;
   const totalActions = tasksTotalForToday + summaries.habits.scheduledToday;
 
-  const showTodos = cardLayout.includes('todos');
-  const showHabits = cardLayout.includes('habits');
   const showFocus = cardLayout.includes('focus');
   const showWorkout = cardLayout.includes('workout');
   const showNutrition = cardLayout.includes('calories');
@@ -472,6 +472,14 @@ export function OverviewScreen({ isActive }: { isActive: boolean }) {
     </View>
   );
 
+  const primarySectionOrder = cardLayout.filter(
+    (id): id is 'todos' | 'habits' => id === 'todos' || id === 'habits',
+  );
+  const secondarySectionOrder = cardLayout.filter(
+    (id): id is 'focus' | 'workout' | 'calories' | 'progress' =>
+      id === 'focus' || id === 'workout' || id === 'calories' || id === 'progress',
+  );
+
   const primaryColumn = (
     <View style={styles.columnStack}>
       <TodayMomentumHero
@@ -481,37 +489,43 @@ export function OverviewScreen({ isActive }: { isActive: boolean }) {
         streakDays={snapshot?.streak.current ?? 0}
       />
 
-      {showTodos ? (
-        <TodayTodoSection
-          tasks={todayChecklistTasks}
-          completedCount={summaries.todos.completedTodayCount}
-          totalCount={tasksTotalForToday}
-          todayKey={todayKey}
-          onToggleTodo={(todo) => {
-            void handleChecklistToggleTodo(todo);
-          }}
-          onOpenTodos={() => setActiveSection('todos')}
-        />
-      ) : null}
-
-      {showHabits ? (
-        <TodayHabitsGrid
-          habits={todayHabits}
-          completedCount={summaries.habits.completedToday}
-          scheduledCount={summaries.habits.scheduledToday}
-          onIncrementHabit={(habit) => {
-            void handleChecklistIncrementHabit(habit);
-          }}
-          onOpenHabit={openHabit}
-          onOpenHabits={() => setActiveSection('habits')}
-        />
-      ) : null}
+      {primarySectionOrder.map((cardId) => {
+        if (cardId === 'todos') {
+          return (
+            <TodayTodoSection
+              key="todos"
+              tasks={todayChecklistTasks}
+              completedCount={summaries.todos.completedTodayCount}
+              totalCount={tasksTotalForToday}
+              todayKey={todayKey}
+              onToggleTodo={(todo) => {
+                void handleChecklistToggleTodo(todo);
+              }}
+              onOpenTodos={() => setActiveSection('todos')}
+            />
+          );
+        }
+        return (
+          <TodayHabitsGrid
+            key="habits"
+            habits={todayHabits}
+            completedCount={summaries.habits.completedToday}
+            scheduledCount={summaries.habits.scheduledToday}
+            onIncrementHabit={(habit) => {
+              void handleChecklistIncrementHabit(habit);
+            }}
+            onOpenHabit={openHabit}
+            onOpenHabits={() => setActiveSection('habits')}
+          />
+        );
+      })}
     </View>
   );
 
   const secondaryColumn = (
     <View style={styles.columnStack}>
       <TodayActivitiesRail
+        activityOrder={secondarySectionOrder}
         showFocus={showFocus}
         showWorkout={showWorkout}
         showNutrition={showNutrition}

@@ -259,7 +259,8 @@ test.describe('W9.5 Workout convergence', () => {
     await expect(nameField).toHaveValue(/7/);
     // The page still scrolls while the keyboard field holds focus.
     const moved = await page.evaluate(() => {
-      const scroller = Array.from(document.querySelectorAll('*')).find((el) => {
+      const panel = document.querySelector('#sh-section-panel-workout') ?? document;
+      const scroller = Array.from(panel.querySelectorAll('*')).find((el) => {
         const style = getComputedStyle(el);
         return (
           (style.overflowY === 'auto' || style.overflowY === 'scroll') &&

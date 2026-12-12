@@ -1,5 +1,5 @@
 import React, { useCallback } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -12,7 +12,6 @@ import { HabitObjectArt } from '@/core/ui/artwork/HabitObjectArt';
 import { useAppTheme } from '@/core/providers/themeContext';
 import { useReducedMotion } from '@/core/theme/motion';
 import { useKeyboardFocusRing } from '@/core/ui/useKeyboardFocusRing';
-import { fonts, radius, spacing } from '@/core/theme/designTokens';
 import type { HabitCheckInRowModel } from './habitCheckIn.domain';
 import type { Habit } from './types';
 import { useHabitCheckboxKeyboard } from './useHabitCheckboxKeyboard';
@@ -148,9 +147,9 @@ function HabitTileCardInner({
 
   return (
     <Animated.View
+      className="min-h-[178px] justify-between gap-2.5 rounded-[18px] p-3.5"
       style={[
         animatedTileStyle,
-        styles.tile,
         {
           backgroundColor: cardBg,
           borderColor: cardBorder,
@@ -160,24 +159,30 @@ function HabitTileCardInner({
       ]}
     >
       {/* Top row: Geometric object illustration + overflow detail trigger */}
-      <View style={styles.topRow}>
+      <View className="flex-row items-start justify-between gap-1">
         <Pressable
           onPress={onOpen}
           accessibilityRole="button"
           accessibilityLabel={`Inspect ${row.name}`}
-          style={styles.artSlot}
+          className="h-[42px] w-[42px] items-center justify-center"
         >
           <HabitObjectArt kind={objectKind} size={40} />
         </Pressable>
 
-        <View style={styles.topRightCluster}>
+        <View className="flex-row items-center gap-1">
           {row.currentStreak > 0 && !inactive ? (
             <View
-              style={[styles.streakBadge, { backgroundColor: 'rgba(255, 255, 255, 0.42)' }]}
+              className="flex-row items-center gap-0.5 rounded-full px-[7px] py-[3px]"
+              style={{ backgroundColor: 'rgba(255, 255, 255, 0.42)' }}
               accessibilityLabel={`Current streak: ${row.currentStreak} scheduled occurrences`}
             >
               <MaterialIcons name="local-fire-department" size={13} color={palette.ink} />
-              <Text style={[styles.streakText, { color: palette.ink }]}>{row.currentStreak}</Text>
+              <Text
+                className="text-xs leading-[15px] font-bold tabular-nums"
+                style={{ color: palette.ink }}
+              >
+                {row.currentStreak}
+              </Text>
             </View>
           ) : null}
 
@@ -188,7 +193,8 @@ function HabitTileCardInner({
             onFocus={detailFocus.onFocus}
             onBlur={detailFocus.onBlur}
             hitSlop={6}
-            style={[styles.moreButton, detailFocus.focusRingStyle]}
+            className="h-8 w-8 items-center justify-center rounded-full"
+            style={detailFocus.focusRingStyle}
           >
             <MaterialIcons name="more-horiz" size={20} color={inkColor} />
           </Pressable>
@@ -198,17 +204,22 @@ function HabitTileCardInner({
       {/* Title & quantitative progress */}
       <Pressable
         onPress={onOpen}
-        style={styles.bodyBlock}
+        className="gap-[3px]"
         accessibilityRole="button"
         accessibilityLabel={row.detailsLabel}
       >
-        <Text numberOfLines={2} style={[styles.title, { color: inkColor }]}>
+        <Text
+          numberOfLines={2}
+          className="font-bold"
+          style={{ color: inkColor, lineHeight: 20, letterSpacing: -0.15 }}
+        >
           {row.name}
         </Text>
-        <View style={styles.progressMetaRow}>
+        <View className="flex-row items-center justify-between">
           <Text
             numberOfLines={1}
-            style={[styles.progressRatio, { color: mutedInkColor, opacity: inactive ? 1 : 0.78 }]}
+            className="text-xs font-semibold tabular-nums"
+            style={{ color: mutedInkColor, opacity: inactive ? 1 : 0.78 }}
           >
             {inactive ? blockStatusLabel(row) : progressText}
           </Text>
@@ -223,22 +234,21 @@ function HabitTileCardInner({
         aria-valuemax={1}
         aria-valuenow={progressFraction}
         accessibilityValue={{ min: 0, max: 1, now: progressFraction }}
-        style={[styles.progressTrack, { backgroundColor: trackColor }]}
+        className="h-[5px] w-full overflow-hidden rounded-full"
+        style={{ backgroundColor: trackColor }}
       >
         <View
-          style={[
-            styles.progressFill,
-            {
-              backgroundColor: fillColor,
-              width: `${Math.round(progressFraction * 1000) / 10}%`,
-            },
-          ]}
+          className="h-full rounded-full"
+          style={{
+            backgroundColor: fillColor,
+            width: `${Math.round(progressFraction * 1000) / 10}%`,
+          }}
         />
       </View>
 
       {/* Bottom tactile action bar */}
       {row.quantitative ? (
-        <View style={styles.stepperRow}>
+        <View className="flex-row items-center gap-1.5">
           <Pressable
             onPress={handleDecrementAction}
             disabled={disabled || row.count <= 0}
@@ -247,8 +257,8 @@ function HabitTileCardInner({
             accessibilityState={{ disabled: disabled || row.count <= 0, busy }}
             onFocus={decrementFocus.onFocus}
             onBlur={decrementFocus.onBlur}
+            className="h-[38px] w-[38px] items-center justify-center rounded-[11px]"
             style={({ pressed }) => [
-              styles.decrementButton,
               {
                 backgroundColor: pendingButtonBg,
                 opacity: disabled || row.count <= 0 ? 0.38 : pressed ? 0.8 : 1,
@@ -268,8 +278,8 @@ function HabitTileCardInner({
             accessibilityState={{ disabled, busy }}
             onFocus={actionFocus.onFocus}
             onBlur={actionFocus.onBlur}
+            className="h-[38px] flex-1 flex-row items-center justify-center gap-[5px] rounded-[11px] px-2.5"
             style={({ pressed }) => [
-              styles.primaryActionButton,
               {
                 backgroundColor: complete ? completeButtonBg : pendingButtonBg,
                 opacity: disabled ? 0.5 : pressed ? 0.86 : 1,
@@ -284,10 +294,12 @@ function HabitTileCardInner({
             />
             <Text
               numberOfLines={1}
-              style={[
-                styles.actionLabel,
-                { color: complete ? completeButtonInk : pendingButtonInk },
-              ]}
+              className="font-bold"
+              style={{
+                color: complete ? completeButtonInk : pendingButtonInk,
+                fontSize: 13,
+                lineHeight: 16,
+              }}
             >
               {complete ? 'Done' : incrementLabel}
             </Text>
@@ -305,9 +317,8 @@ function HabitTileCardInner({
           accessibilityState={{ disabled, busy, checked: complete }}
           onFocus={actionFocus.onFocus}
           onBlur={actionFocus.onBlur}
+          className="h-[38px] w-full flex-row items-center justify-center gap-[5px] rounded-[11px] px-2.5"
           style={({ pressed }) => [
-            styles.primaryActionButton,
-            styles.fullWidthAction,
             {
               backgroundColor: complete ? completeButtonBg : pendingButtonBg,
               opacity: disabled ? 0.5 : pressed ? 0.86 : 1,
@@ -322,7 +333,12 @@ function HabitTileCardInner({
           />
           <Text
             numberOfLines={1}
-            style={[styles.actionLabel, { color: complete ? completeButtonInk : pendingButtonInk }]}
+            className="font-bold"
+            style={{
+              color: complete ? completeButtonInk : pendingButtonInk,
+              fontSize: 13,
+              lineHeight: 16,
+            }}
           >
             {inactive ? blockStatusLabel(row) : complete ? 'Done' : incrementLabel}
           </Text>
@@ -333,112 +349,3 @@ function HabitTileCardInner({
 }
 
 export const HabitTileCard = React.memo(HabitTileCardInner);
-
-const styles = StyleSheet.create({
-  tile: {
-    borderRadius: 18,
-    padding: 14,
-    gap: 10,
-    justifyContent: 'space-between',
-    minHeight: 178,
-  },
-  topRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: spacing.xs,
-  },
-  artSlot: {
-    width: 42,
-    height: 42,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  topRightCluster: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  streakBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    borderRadius: radius.full,
-  },
-  streakText: {
-    fontSize: 12,
-    lineHeight: 15,
-    fontFamily: fonts.bold,
-    fontVariant: ['tabular-nums'],
-  },
-  moreButton: {
-    width: 32,
-    height: 32,
-    borderRadius: radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  bodyBlock: {
-    gap: 3,
-  },
-  title: {
-    fontSize: 15,
-    lineHeight: 20,
-    fontFamily: fonts.bold,
-    letterSpacing: -0.15,
-  },
-  progressMetaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  progressRatio: {
-    fontSize: 12,
-    lineHeight: 16,
-    fontFamily: fonts.semibold,
-    fontVariant: ['tabular-nums'],
-  },
-  progressTrack: {
-    height: 5,
-    borderRadius: radius.full,
-    overflow: 'hidden',
-    width: '100%',
-  },
-  progressFill: {
-    height: '100%',
-    borderRadius: radius.full,
-  },
-  stepperRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  decrementButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 11,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  primaryActionButton: {
-    flex: 1,
-    height: 38,
-    borderRadius: 11,
-    paddingHorizontal: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
-  },
-  fullWidthAction: {
-    flex: 0,
-    width: '100%',
-  },
-  actionLabel: {
-    fontSize: 13,
-    lineHeight: 16,
-    fontFamily: fonts.bold,
-  },
-});

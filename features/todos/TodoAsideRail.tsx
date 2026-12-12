@@ -1,8 +1,7 @@
 import { MaterialIcons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { MODULE_TILES } from '@/constants/sectionColors';
 import { useAppTheme } from '@/core/providers/themeContext';
-import { radius, spacing } from '@/core/theme/designTokens';
 import { Card } from '@/core/ui/Card';
 import { MetricTrio } from '@/core/ui/layout';
 import { ProgressBar } from '@/core/ui/ProgressBar';
@@ -73,9 +72,9 @@ export function TodoAsideRail({
     resolvedTheme === 'dark' ? MODULE_TILES.todos.tile : MODULE_TILES.todos.onTileFill;
 
   return (
-    <View style={styles.rail}>
+    <View className="gap-4">
       <Card variant="header" headerTitle="Daily overview" className="mb-0">
-        <View style={styles.overviewBody}>
+        <View className="gap-3">
           <MetricTrio
             items={[
               { id: 'tasks', value: totalCount, label: 'Tasks' },
@@ -91,7 +90,7 @@ export function TodoAsideRail({
             accessibilityLabel={`Task completion: ${doneCount} of ${totalCount} done`}
           />
           {dueTodayCount > 0 || overdueCount > 0 ? (
-            <View style={styles.statusRow}>
+            <View className="flex-row flex-wrap items-center gap-1.5">
               {dueTodayCount > 0 ? (
                 <Text variant="caption" tone="muted">
                   {`${dueTodayCount} due today`}
@@ -126,26 +125,21 @@ export function TodoAsideRail({
                 accessibilityLabel={`${row.label} priority: ${row.total} tasks, ${row.completed} complete`}
                 accessibilityState={{ selected: isSelected }}
                 aria-pressed={isSelected}
+                className={`flex-row items-center gap-3 py-[11px]${!isLast ? ' border-b' : ''}${isSelected ? ' -mx-1.5 rounded-xl px-1.5' : ''}`}
                 style={({ pressed }) => [
-                  styles.breakdownRow,
-                  !isLast && {
-                    borderBottomWidth: 1,
-                    borderBottomColor: tokens.border,
-                  },
-                  isSelected && {
-                    backgroundColor: tokens.surfaceElevated,
-                    borderRadius: radius.sm,
-                    marginHorizontal: -6,
-                    paddingHorizontal: 6,
-                  },
+                  !isLast && { borderBottomColor: tokens.border },
+                  isSelected && { backgroundColor: tokens.surfaceElevated },
                   pressed && { opacity: 0.82 },
                 ]}
               >
-                <View style={[styles.iconTile, { backgroundColor: tileSpec.tile }]}>
+                <View
+                  className="h-9 w-9 shrink-0 items-center justify-center rounded-[10px]"
+                  style={{ backgroundColor: tileSpec.tile }}
+                >
                   <MaterialIcons name={tileSpec.icon} size={18} color={tileSpec.ink} />
                 </View>
-                <View style={styles.rowText}>
-                  <Text variant="bodyMd" style={{ color: tokens.text, fontWeight: '700' }}>
+                <View className="min-w-0 flex-1 gap-[1px]">
+                  <Text variant="bodyMd" className="font-bold" style={{ color: tokens.text }}>
                     {row.label}
                   </Text>
                   <Text variant="caption" tone="muted">
@@ -154,7 +148,8 @@ export function TodoAsideRail({
                 </View>
                 <Text
                   variant="bodyMd"
-                  style={[styles.rowCount, { color: tokens.text }]}
+                  className="shrink-0 font-bold tabular-nums"
+                  style={{ color: tokens.text }}
                   numberOfLines={1}
                 >
                   {row.total}
@@ -167,42 +162,3 @@ export function TodoAsideRail({
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  rail: {
-    gap: spacing.lg,
-  },
-  overviewBody: {
-    gap: spacing.md,
-  },
-  statusRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: 6,
-  },
-  breakdownRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: 11,
-  },
-  iconTile: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-  },
-  rowText: {
-    flex: 1,
-    minWidth: 0,
-    gap: 1,
-  },
-  rowCount: {
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
-    flexShrink: 0,
-  },
-});

@@ -1,10 +1,9 @@
 import { MaterialIcons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 
 import { MODULE_TILES, type ModuleTilePalette } from '@/constants/sectionColors';
 import type { Habit } from '@/core/db/types';
 import { useAppTheme } from '@/core/providers/themeContext';
-import { radius, spacing } from '@/core/theme/designTokens';
 import { HabitObjectArt, type HabitObjectKind } from '@/core/ui/artwork';
 import { Text } from '@/core/ui/Text';
 
@@ -111,9 +110,9 @@ export function TodayHabitsGrid({
   const counterLabel = scheduledCount > 0 ? `${completedCount}/${scheduledCount} done` : 'View all';
 
   return (
-    <View style={styles.section}>
-      <View style={styles.headerRow}>
-        <Text variant="titleMd" style={{ color: tokens.text, fontWeight: '800' }}>
+    <View className="gap-2.5">
+      <View className="flex-row items-center justify-between px-0.5">
+        <Text variant="titleMd" className="font-extrabold" style={{ color: tokens.text }}>
           Habits
         </Text>
         <Pressable
@@ -121,9 +120,10 @@ export function TodayHabitsGrid({
           accessibilityLabel="Open Habits"
           onPress={onOpenHabits}
           hitSlop={8}
-          style={({ pressed }) => [styles.headerLink, { opacity: pressed ? 0.7 : 1 }]}
+          className="flex-row items-center gap-0.5 py-0.5"
+          style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
         >
-          <Text variant="caption" tone="muted" style={styles.headerLinkText}>
+          <Text variant="caption" tone="muted" className="font-bold tabular-nums">
             {counterLabel}
           </Text>
           <MaterialIcons name="chevron-right" size={16} color={tokens.textMuted} />
@@ -132,34 +132,34 @@ export function TodayHabitsGrid({
 
       {visibleHabits.length === 0 ? (
         <View
-          style={[
-            styles.emptyCard,
-            { backgroundColor: tokens.surface, borderColor: tokens.border },
-          ]}
+          className="rounded-[20px] border px-[18px] py-4 flex-row items-center justify-between gap-3"
+          style={{ backgroundColor: tokens.surface, borderColor: tokens.border }}
         >
-          <Text variant="bodyMd" tone="muted" style={{ flex: 1 }}>
+          <Text variant="bodyMd" tone="muted" className="flex-1">
             No habits scheduled for today.
           </Text>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Add habit in Habits"
             onPress={onOpenHabits}
-            style={({ pressed }) => [
-              styles.emptyCta,
-              {
-                backgroundColor: MODULE_TILES.habits.tile,
-                opacity: pressed ? 0.85 : 1,
-              },
-            ]}
+            className="flex-row items-center gap-1 px-3 py-[7px] rounded-full"
+            style={({ pressed }) => ({
+              backgroundColor: MODULE_TILES.habits.tile,
+              opacity: pressed ? 0.85 : 1,
+            })}
           >
             <MaterialIcons name="add" size={15} color={MODULE_TILES.habits.ink} />
-            <Text variant="caption" style={{ color: MODULE_TILES.habits.ink, fontWeight: '800' }}>
+            <Text
+              variant="caption"
+              className="font-extrabold"
+              style={{ color: MODULE_TILES.habits.ink }}
+            >
               Add habit
             </Text>
           </Pressable>
         </View>
       ) : (
-        <View style={styles.grid}>
+        <View className="flex-row flex-wrap gap-3">
           {visibleHabits.map((item, index) => {
             const palette = HABIT_TILE_PALETTES[index % HABIT_TILE_PALETTES.length];
             const artKind = resolveHabitArtKind(item.habit, index);
@@ -174,16 +174,14 @@ export function TodayHabitsGrid({
                 accessibilityRole="button"
                 accessibilityLabel={`${item.habit.name}, ${countCopy}`}
                 onPress={() => onOpenHabit(item.habit.id)}
-                style={({ pressed }) => [
-                  styles.tile,
-                  {
-                    backgroundColor: palette.tile,
-                    flexBasis: isThreeCol ? '30%' : '47%',
-                    opacity: pressed ? 0.94 : 1,
-                  },
-                ]}
+                className="grow min-w-[140px] min-h-[132px] rounded-[20px] p-3.5 justify-between gap-2.5"
+                style={({ pressed }) => ({
+                  backgroundColor: palette.tile,
+                  flexBasis: isThreeCol ? '30%' : '47%',
+                  opacity: pressed ? 0.94 : 1,
+                })}
               >
-                <View style={styles.tileTopRow}>
+                <View className="flex-row items-start justify-between gap-2">
                   <HabitObjectArt kind={artKind} size={34} />
                   <Pressable
                     accessibilityRole="button"
@@ -197,13 +195,13 @@ export function TodayHabitsGrid({
                       onIncrementHabit(item.habit);
                     }}
                     hitSlop={6}
-                    style={({ pressed }) => [
-                      styles.actionButton,
-                      item.completed
-                        ? { backgroundColor: palette.onTileFill }
-                        : { backgroundColor: 'rgba(255, 255, 255, 0.72)' },
-                      { opacity: pressed ? 0.8 : 1 },
-                    ]}
+                    className="w-8 h-8 rounded-[10px] items-center justify-center"
+                    style={({ pressed }) => ({
+                      backgroundColor: item.completed
+                        ? palette.onTileFill
+                        : 'rgba(255, 255, 255, 0.72)',
+                      opacity: pressed ? 0.8 : 1,
+                    })}
                   >
                     <MaterialIcons
                       name={item.completed ? 'check' : 'add'}
@@ -213,34 +211,34 @@ export function TodayHabitsGrid({
                   </Pressable>
                 </View>
 
-                <View style={styles.tileTextBlock}>
+                <View className="gap-0.5">
                   <Text
                     variant="label"
                     numberOfLines={2}
-                    style={[styles.tileTitle, { color: palette.ink }]}
+                    className="text-sm leading-[18px] font-extrabold"
+                    style={{ color: palette.ink }}
                   >
                     {item.habit.name}
                   </Text>
                   <Text
                     variant="caption"
                     numberOfLines={1}
-                    style={[styles.tileMeta, { color: palette.ink }]}
+                    className="font-semibold opacity-[0.72] tabular-nums"
+                    style={{ color: palette.ink }}
                   >
                     {countCopy}
                   </Text>
                 </View>
 
-                <View style={styles.segmentRow}>
+                <View className="flex-row items-center gap-1">
                   {Array.from({ length: SEGMENT_COUNT }).map((_, segIdx) => (
                     <View
                       key={segIdx}
-                      style={[
-                        styles.segment,
-                        {
-                          backgroundColor:
-                            segIdx < filledSegments ? palette.onTileFill : palette.onTileTrack,
-                        },
-                      ]}
+                      className="flex-1 h-1 rounded-full"
+                      style={{
+                        backgroundColor:
+                          segIdx < filledSegments ? palette.onTileFill : palette.onTileTrack,
+                      }}
                     />
                   ))}
                 </View>
@@ -252,93 +250,3 @@ export function TodayHabitsGrid({
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  section: {
-    gap: spacing.sm + 2,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 2,
-  },
-  headerLink: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-    paddingVertical: 2,
-  },
-  headerLinkText: {
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
-  },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.md,
-  },
-  tile: {
-    flexGrow: 1,
-    minWidth: 140,
-    borderRadius: radius.lg,
-    padding: 14,
-    justifyContent: 'space-between',
-    gap: 10,
-    minHeight: 132,
-  },
-  tileTopRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  actionButton: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tileTextBlock: {
-    gap: 2,
-  },
-  tileTitle: {
-    fontWeight: '800',
-    fontSize: 14,
-    lineHeight: 18,
-  },
-  tileMeta: {
-    fontWeight: '600',
-    opacity: 0.72,
-    fontVariant: ['tabular-nums'],
-  },
-  segmentRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  segment: {
-    flex: 1,
-    height: 4,
-    borderRadius: radius.full,
-  },
-  emptyCard: {
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    paddingHorizontal: 18,
-    paddingVertical: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-  },
-  emptyCta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: radius.full,
-  },
-});

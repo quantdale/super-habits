@@ -100,7 +100,7 @@ test.describe('Section crash isolation', () => {
 
     // (b) Other sections still render: switch to To Do and prove real content.
     await goToTab(page, 'todos');
-    await expect(page.getByText('Todos', { exact: true }).last()).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('To Do', { exact: true }).last()).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText('Something went wrong', { exact: true })).toHaveCount(0);
 
     // Every section the boundary protects is still reachable and healthy.

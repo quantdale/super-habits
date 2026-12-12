@@ -21,7 +21,7 @@ test.setTimeout(180_000);
 
 async function shot(page: Page, name: string) {
   await expect(
-    page.locator(ACTIVE_SECTION_SELECTOR).getByText('Daily check-in', { exact: true }),
+    page.locator(ACTIVE_SECTION_SELECTOR).getByText(/Today's consistency/i),
   ).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   await expect(page.getByLabel('Loading activity heatmap', { exact: true })).toHaveCount(0);

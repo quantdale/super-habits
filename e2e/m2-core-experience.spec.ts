@@ -159,7 +159,7 @@ test.describe('M2 — Habits optional unit & Focus-to-Habit linkage', () => {
     await goToTab(page, 'habits');
 
     // Open New Habit modal and fill name + optional unit.
-    await expect(page.getByText('Daily check-in')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/Today's consistency/i)).toBeVisible({ timeout: 15_000 });
     await page.getByLabel('Add habit').click({ force: true });
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Habit name').fill('Deep Reading');
