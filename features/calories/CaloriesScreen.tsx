@@ -418,6 +418,7 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
     fiber,
     mealType,
     entryDateKey,
+    effectiveKcal,
   ]);
   const hasUnsavedEntryDraft =
     !isSavingEntry &&
@@ -599,6 +600,7 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
         String(entry.fiber ?? 0),
         entry.meal_type,
         entry.consumed_on,
+        entry.calories,
       ]),
     );
     setEntryModalVisible(true);
