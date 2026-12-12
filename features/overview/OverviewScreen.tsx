@@ -461,13 +461,12 @@ export function OverviewScreen({ isActive }: { isActive: boolean }) {
         />
       </Pressable>
       <SupportingHeaderActions
-        alwaysShowSupporting
         primaryAction={{
           label: 'Add',
           onPress: openQuickCapture,
           backgroundColor: MODULE_TILES.habits.tile,
           inkColor: MODULE_TILES.habits.ink,
-          accessibilityLabel: 'Quick add',
+          accessibilityLabel: 'Quick capture',
         }}
       />
     </View>

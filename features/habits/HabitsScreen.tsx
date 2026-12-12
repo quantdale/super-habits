@@ -25,6 +25,7 @@ import { useConfirmationDialog } from '@/core/ui/useConfirmationDialog';
 import { PillChip } from '@/core/ui/PillChip';
 import { SegmentedControl } from '@/core/ui/SegmentedControl';
 import { WorkspacePage } from '@/core/ui/layout/WorkspacePage';
+import { SupportingHeaderActions } from '@/core/shell';
 import { TwoColumnGrid } from '@/core/ui/layout/TwoColumnGrid';
 import { HeroPanel } from '@/core/ui/layout/HeroPanel';
 import { ModuleArt } from '@/core/ui/artwork/ModuleArt';
@@ -1117,6 +1118,7 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
       moduleAccentColor={MODULE_TILES.habits.tile}
       headerActions={
         <View style={styles.headerActionCluster}>
+          <SupportingHeaderActions />
           <IconButton
             icon="tune"
             onPress={() => setFilterSheetOpen(true)}

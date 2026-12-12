@@ -103,10 +103,15 @@ export function WorkspacePage({
   );
   const dotColor = moduleAccentColor ?? tokens.accent;
 
+  const isCompactHeader = width < 520;
   const headerBlock = hasHeader ? (
-    <View className="mb-4 gap-2">
-      <View className="flex-row items-start justify-between gap-3">
-        <View className="min-w-0 flex-1 gap-1">
+    <View className="mb-4 gap-2.5">
+      <View
+        className={
+          isCompactHeader ? 'flex-col gap-2.5' : 'flex-row items-start justify-between gap-3'
+        }
+      >
+        <View className={isCompactHeader ? 'w-full gap-1' : 'min-w-0 flex-1 gap-1'}>
           {moduleTag ? (
             <View
               className="mb-1 flex-row items-center gap-1.5 self-start rounded-full border px-2.5 py-1"
@@ -139,7 +144,13 @@ export function WorkspacePage({
         </View>
 
         {headerActions || headerRightExtra ? (
-          <View className="shrink-0 flex-row items-center gap-2 pt-0.5">
+          <View
+            className={
+              isCompactHeader
+                ? 'flex-row flex-wrap items-center gap-2'
+                : 'shrink-0 flex-row items-center gap-2 pt-0.5'
+            }
+          >
             {headerActions}
             {headerRightExtra}
           </View>
