@@ -321,7 +321,7 @@ test.describe('W6.5 To Do convergence', () => {
     await page.getByPlaceholder('Quick add', { exact: true }).fill('Order Done');
     await page.getByRole('button', { name: 'Add task', exact: true }).click();
     await page.getByRole('checkbox', { name: 'Mark complete: Order Done', exact: true }).click();
-    await expect(page.getByText('3 open', { exact: true })).toBeVisible();
+    await expect(page.getByText('3 left', { exact: true })).toBeVisible();
     const completedTab = page.getByRole('button', { name: 'Completed', exact: true });
     const allTab = page.getByRole('button', { name: 'All', exact: true });
     await completedTab.click();

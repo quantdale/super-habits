@@ -87,8 +87,9 @@ const TODO_LINKED_ACTION_SOURCE_KEY = 'todo-linked-actions-source';
 const TWO_COLUMN_BREAKPOINT = 960;
 
 export function TodosScreen({ isActive }: { isActive: boolean }) {
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const isWide = width >= TWO_COLUMN_BREAKPOINT;
+  const isShortViewport = height < 760;
   const { tokens, sectionAccents } = useAppTheme();
   const dayGeneration = useDayRolloverGeneration();
   const { begin: beginRefresh } = useGuardedAsyncRefresh();
@@ -1005,7 +1006,10 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
                 sort={sortMode}
                 onSortChange={setSortMode}
               />
-              <View className="min-h-0 flex-1">
+              <View
+                className="min-h-0 flex-1"
+                style={isShortViewport ? { minHeight: 280 } : undefined}
+              >
                 {selectionMode || queryActive || showCompleted ? (
                   <SectionList
                     key={
@@ -1087,8 +1091,14 @@ export function TodosScreen({ isActive }: { isActive: boolean }) {
   );
 
   return (
-    <WorkspacePage scroll={false} contentPaddingBottom={isWide ? 24 : 96}>
-      <View style={{ flex: 1, minHeight: 0, gap: spacing.lg }}>
+    <WorkspacePage scroll={isShortViewport} contentPaddingBottom={isWide ? 24 : 96}>
+      <View
+        style={{
+          flex: isShortViewport ? undefined : 1,
+          minHeight: 0,
+          gap: spacing.lg,
+        }}
+      >
         {selectionMode ? (
           <View>
             <PageHeader

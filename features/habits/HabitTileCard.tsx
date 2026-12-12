@@ -147,142 +147,188 @@ function HabitTileCardInner({
   const pendingButtonInk = inactive ? tokens.textMuted : palette.ink;
 
   return (
-    <Animated.View
-      className="min-h-[178px] justify-between gap-2.5 rounded-[18px] p-3.5"
-      style={[
-        animatedTileStyle,
-        {
+    <Animated.View style={animatedTileStyle}>
+      <View
+        className="min-h-[178px] justify-between gap-2.5 rounded-[18px] p-3.5"
+        style={{
           backgroundColor: cardBg,
           borderColor: cardBorder,
           borderWidth: inactive ? 1 : 0,
           opacity: inactive ? 0.82 : 1,
-        },
-      ]}
-    >
-      {/* Top row: Geometric object illustration + overflow detail trigger */}
-      <View className="flex-row items-start justify-between gap-1">
-        <Pressable
-          onPress={onOpen}
-          accessibilityRole="button"
-          accessibilityLabel={`Inspect ${row.name}`}
-          className="h-[42px] w-[42px] items-center justify-center"
-        >
-          <HabitObjectArt kind={objectKind} size={40} />
-        </Pressable>
-
-        <View className="flex-row items-center gap-1">
-          {row.currentStreak > 0 && !inactive ? (
-            <View
-              className="flex-row items-center gap-0.5 rounded-full px-[7px] py-[3px]"
-              style={{ backgroundColor: 'rgba(255, 255, 255, 0.42)' }}
-              accessibilityLabel={`Current streak: ${row.currentStreak} scheduled occurrences`}
-            >
-              <MaterialIcons name="local-fire-department" size={13} color={palette.ink} />
-              <Text
-                className="text-xs leading-[15px] font-bold tabular-nums"
-                style={{ color: palette.ink }}
-              >
-                {row.currentStreak}
-              </Text>
-            </View>
-          ) : null}
-
+        }}
+      >
+        {/* Top row: Geometric object illustration + overflow detail trigger */}
+        <View className="flex-row items-start justify-between gap-1">
           <Pressable
             onPress={onOpen}
             accessibilityRole="button"
-            accessibilityLabel={`More options for ${row.name}`}
-            onFocus={moreFocus.onFocus}
-            onBlur={moreFocus.onBlur}
-            hitSlop={6}
-            className="h-8 w-8 items-center justify-center rounded-full"
-            style={moreFocus.focusRingStyle}
+            accessibilityLabel={`Inspect ${row.name}`}
+            className="h-[42px] w-[42px] items-center justify-center"
           >
-            <MaterialIcons name="more-horiz" size={20} color={inkColor} />
+            <HabitObjectArt kind={objectKind} size={40} />
           </Pressable>
-        </View>
-      </View>
 
-      {/* Title & quantitative progress */}
-      <Pressable
-        onPress={onOpen}
-        onFocus={detailFocus.onFocus}
-        onBlur={detailFocus.onBlur}
-        className="gap-[3px] rounded-md"
-        style={detailFocus.focusRingStyle}
-        accessibilityRole="button"
-        accessibilityLabel={row.detailsLabel}
-      >
-        <Text
-          numberOfLines={2}
-          className="font-bold"
-          style={{ color: inkColor, lineHeight: 20, letterSpacing: -0.15 }}
+          <View className="flex-row items-center gap-1">
+            {row.currentStreak > 0 && !inactive ? (
+              <View
+                className="flex-row items-center gap-0.5 rounded-full px-[7px] py-[3px]"
+                style={{ backgroundColor: 'rgba(255, 255, 255, 0.42)' }}
+                accessibilityLabel={`Current streak: ${row.currentStreak} scheduled occurrences`}
+              >
+                <MaterialIcons name="local-fire-department" size={13} color={palette.ink} />
+                <Text
+                  className="text-xs leading-[15px] font-bold tabular-nums"
+                  style={{ color: palette.ink }}
+                >
+                  {row.currentStreak}
+                </Text>
+              </View>
+            ) : null}
+
+            <Pressable
+              onPress={onOpen}
+              accessibilityRole="button"
+              accessibilityLabel={`More options for ${row.name}`}
+              onFocus={moreFocus.onFocus}
+              onBlur={moreFocus.onBlur}
+              hitSlop={6}
+              className="h-8 w-8 items-center justify-center rounded-full"
+              style={moreFocus.focusRingStyle}
+            >
+              <MaterialIcons name="more-horiz" size={20} color={inkColor} />
+            </Pressable>
+          </View>
+        </View>
+
+        {/* Title & quantitative progress */}
+        <Pressable
+          onPress={onOpen}
+          onFocus={detailFocus.onFocus}
+          onBlur={detailFocus.onBlur}
+          className="gap-[3px] rounded-md"
+          style={detailFocus.focusRingStyle}
+          accessibilityRole="button"
+          accessibilityLabel={row.detailsLabel}
         >
-          {row.name}
-        </Text>
-        <View className="flex-row items-center justify-between">
           <Text
-            numberOfLines={1}
-            className="text-xs font-semibold tabular-nums"
-            style={{ color: mutedInkColor, opacity: inactive ? 1 : 0.78 }}
+            numberOfLines={2}
+            className="font-bold"
+            style={{ color: inkColor, lineHeight: 20, letterSpacing: -0.15 }}
           >
-            {inactive ? blockStatusLabel(row) : progressText}
+            {row.name}
           </Text>
-        </View>
-      </Pressable>
+          {row.scheduleLabel && row.scheduleLabel !== 'Every day' ? (
+            <Text
+              numberOfLines={1}
+              className="text-[11px] font-semibold"
+              style={{ color: mutedInkColor }}
+            >
+              {row.scheduleLabel}
+            </Text>
+          ) : null}
+          <View className="flex-row items-center justify-between">
+            <Text
+              numberOfLines={1}
+              className="text-xs font-semibold tabular-nums"
+              style={{ color: mutedInkColor, opacity: inactive ? 1 : 0.78 }}
+            >
+              {inactive ? blockStatusLabel(row) : progressText}
+            </Text>
+          </View>
+        </Pressable>
 
-      {/* Progress bar */}
-      <View
-        accessibilityRole="progressbar"
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={1}
-        aria-valuenow={progressFraction}
-        accessibilityValue={{ min: 0, max: 1, now: progressFraction }}
-        className="h-[5px] w-full overflow-hidden rounded-full"
-        style={{ backgroundColor: trackColor }}
-      >
+        {/* Progress bar */}
         <View
-          className="h-full rounded-full"
-          style={{
-            backgroundColor: fillColor,
-            width: `${Math.round(progressFraction * 1000) / 10}%`,
-          }}
-        />
-      </View>
+          accessibilityRole="progressbar"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={1}
+          aria-valuenow={progressFraction}
+          accessibilityValue={{ min: 0, max: 1, now: progressFraction }}
+          className="h-[5px] w-full overflow-hidden rounded-full"
+          style={{ backgroundColor: trackColor }}
+        >
+          <View
+            className="h-full rounded-full"
+            style={{
+              backgroundColor: fillColor,
+              width: `${Math.round(progressFraction * 1000) / 10}%`,
+            }}
+          />
+        </View>
 
-      {/* Bottom tactile action bar */}
-      {row.quantitative ? (
-        <View className="flex-row items-center gap-1.5">
-          <Pressable
-            onPress={handleDecrementAction}
-            disabled={disabled || row.count <= 0}
-            accessibilityRole="button"
-            accessibilityLabel={row.decrementLabel}
-            accessibilityState={{ disabled: disabled || row.count <= 0, busy }}
-            onFocus={decrementFocus.onFocus}
-            onBlur={decrementFocus.onBlur}
-            className="h-[38px] w-[38px] items-center justify-center rounded-[11px] active:opacity-80"
-            style={[
-              {
-                backgroundColor: pendingButtonBg,
-                opacity: disabled || row.count <= 0 ? 0.38 : 1,
-              },
-              decrementFocus.focusRingStyle,
-            ]}
-          >
-            <MaterialIcons name="remove" size={18} color={pendingButtonInk} />
-          </Pressable>
+        {/* Bottom tactile action bar */}
+        {row.quantitative ? (
+          <View className="flex-row items-center gap-1.5">
+            <Pressable
+              onPress={handleDecrementAction}
+              disabled={disabled || row.count <= 0}
+              accessibilityRole="button"
+              accessibilityLabel={row.decrementLabel}
+              accessibilityState={{ disabled: disabled || row.count <= 0, busy }}
+              onFocus={decrementFocus.onFocus}
+              onBlur={decrementFocus.onBlur}
+              className="h-[38px] w-[38px] items-center justify-center rounded-[11px] active:opacity-80"
+              style={[
+                {
+                  backgroundColor: pendingButtonBg,
+                  opacity: disabled || row.count <= 0 ? 0.38 : 1,
+                },
+                decrementFocus.focusRingStyle,
+              ]}
+            >
+              <MaterialIcons name="remove" size={18} color={pendingButtonInk} />
+            </Pressable>
 
+            <Pressable
+              onPress={handlePrimaryAction}
+              disabled={disabled}
+              accessibilityRole="button"
+              accessibilityLabel={row.actionLabel}
+              aria-busy={busy}
+              accessibilityState={{ disabled, busy }}
+              onFocus={actionFocus.onFocus}
+              onBlur={actionFocus.onBlur}
+              className="h-[38px] flex-1 flex-row items-center justify-center gap-[5px] rounded-[11px] px-2.5 active:opacity-90"
+              style={[
+                {
+                  backgroundColor: complete ? completeButtonBg : pendingButtonBg,
+                  opacity: disabled ? 0.5 : 1,
+                },
+                actionFocus.focusRingStyle,
+              ]}
+            >
+              <MaterialIcons
+                name={complete ? 'check' : 'add'}
+                size={16}
+                color={complete ? completeButtonInk : pendingButtonInk}
+              />
+              <Text
+                numberOfLines={1}
+                className="font-bold"
+                style={{
+                  color: complete ? completeButtonInk : pendingButtonInk,
+                  fontSize: 13,
+                  lineHeight: 16,
+                }}
+              >
+                {complete ? 'Done' : incrementLabel}
+              </Text>
+            </Pressable>
+          </View>
+        ) : (
           <Pressable
+            ref={binaryActionRef}
             onPress={handlePrimaryAction}
             disabled={disabled}
-            accessibilityRole="button"
+            accessibilityRole="checkbox"
             accessibilityLabel={row.actionLabel}
+            aria-checked={complete}
             aria-busy={busy}
-            accessibilityState={{ disabled, busy }}
+            accessibilityState={{ disabled, busy, checked: complete }}
             onFocus={actionFocus.onFocus}
             onBlur={actionFocus.onBlur}
-            className="h-[38px] flex-1 flex-row items-center justify-center gap-[5px] rounded-[11px] px-2.5 active:opacity-90"
+            className="h-[38px] w-full flex-row items-center justify-center gap-[5px] rounded-[11px] px-2.5 active:opacity-90"
             style={[
               {
                 backgroundColor: complete ? completeButtonBg : pendingButtonBg,
@@ -305,49 +351,11 @@ function HabitTileCardInner({
                 lineHeight: 16,
               }}
             >
-              {complete ? 'Done' : incrementLabel}
+              {inactive ? blockStatusLabel(row) : complete ? 'Done' : incrementLabel}
             </Text>
           </Pressable>
-        </View>
-      ) : (
-        <Pressable
-          ref={binaryActionRef}
-          onPress={handlePrimaryAction}
-          disabled={disabled}
-          accessibilityRole="checkbox"
-          accessibilityLabel={row.actionLabel}
-          aria-checked={complete}
-          aria-busy={busy}
-          accessibilityState={{ disabled, busy, checked: complete }}
-          onFocus={actionFocus.onFocus}
-          onBlur={actionFocus.onBlur}
-          className="h-[38px] w-full flex-row items-center justify-center gap-[5px] rounded-[11px] px-2.5 active:opacity-90"
-          style={[
-            {
-              backgroundColor: complete ? completeButtonBg : pendingButtonBg,
-              opacity: disabled ? 0.5 : 1,
-            },
-            actionFocus.focusRingStyle,
-          ]}
-        >
-          <MaterialIcons
-            name={complete ? 'check' : 'add'}
-            size={16}
-            color={complete ? completeButtonInk : pendingButtonInk}
-          />
-          <Text
-            numberOfLines={1}
-            className="font-bold"
-            style={{
-              color: complete ? completeButtonInk : pendingButtonInk,
-              fontSize: 13,
-              lineHeight: 16,
-            }}
-          >
-            {inactive ? blockStatusLabel(row) : complete ? 'Done' : incrementLabel}
-          </Text>
-        </Pressable>
-      )}
+        )}
+      </View>
     </Animated.View>
   );
 }

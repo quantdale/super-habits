@@ -139,7 +139,7 @@ export function TodayHabitsGrid({
           </Text>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Add habit in Habits"
+            accessibilityLabel="Open Habits to create a habit"
             onPress={onOpenHabits}
             className="flex-row items-center gap-1 px-3 py-[7px] rounded-full active:opacity-85"
             style={{ backgroundColor: MODULE_TILES.habits.tile }}

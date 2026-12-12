@@ -558,11 +558,10 @@ const TAB_LABELS_NAMES: Record<SectionName, string> = {
 
 /** Unique, always-rendered content marker per section (used for switch completion). */
 const SECTION_MARKERS: Record<SectionName, string> = {
-  // The redesigned Overview's customize toggle is an icon button; "Plan today"
-  // is the always-rendered hero text on every load state.
-  overview: 'Today at a glance',
-  todos: 'TO DO',
-  habits: 'Daily check-in',
+  // Momentum Mosaic Today always renders "Your Activities" in every load state.
+  overview: 'Your Activities',
+  todos: 'Your tasks',
+  habits: "Today's consistency",
   // The Focus section identifies itself through the accessible timer region
   // ("Focus timer"), present in every timer state — the W8 rebuild removed the
   // documentation subtitle that used to serve as the marker.

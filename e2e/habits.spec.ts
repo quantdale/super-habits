@@ -58,7 +58,7 @@ test.describe('Habits', () => {
     const createDialog = page.getByRole('dialog');
     await createDialog.getByLabel('Habit name').fill('Footer edit habit');
     await createDialog.getByRole('button', { name: 'Create habit', exact: true }).click();
-    await expect(page.getByText('Footer edit habit', { exact: true })).toBeVisible();
+    await expect(page.getByText('Footer edit habit', { exact: true }).first()).toBeVisible();
 
     await openHabitDetails(page, 'Footer edit habit');
     await page.getByRole('dialog').getByRole('tab', { name: 'Settings', exact: true }).click();
@@ -296,7 +296,7 @@ test.describe('Scheduled habits', () => {
     await openAddHabitModal(page);
     await page.getByLabel('Habit name').fill('Read target history');
     await page.getByText('Create habit', { exact: true }).locator('..').click({ force: true });
-    await expect(page.getByText('Read target history', { exact: true })).toBeVisible();
+    await expect(page.getByText('Read target history', { exact: true }).first()).toBeVisible();
 
     await page
       .getByRole('checkbox', { name: 'Read target history: 0 of 1 today. Check in.' })

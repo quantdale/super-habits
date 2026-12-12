@@ -58,19 +58,15 @@ test.describe('Today glance integrity', () => {
 
     // Tasks counts today's completions against today's actionable set:
     // 1 completed today, 1 due today pending, 1 overdue pending.
-    await expect(page.getByRole('button', { name: 'Tasks: 1 of 3 done. Open To-Do' })).toBeVisible({
+    await expect(page.getByText('1/3 done', { exact: true }).first()).toBeVisible({
       timeout: 20_000,
     });
+    await expect(page.getByText('1/2 done', { exact: true }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: /Open Focus\. 30 min/ })).toBeVisible();
     await expect(
-      page.getByRole('button', { name: 'Habits: 1 of 2 complete. Open Habits' }),
+      page.getByRole('button', { name: /Open Nutrition\. 500 of 2000 kilocalories/ }),
     ).toBeVisible();
-    await expect(
-      page.getByRole('button', { name: 'Focus: 30 minutes today. Open Focus' }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole('button', { name: 'Calories: 500 of 2000. Open Calories' }),
-    ).toBeVisible();
-    await expect(page.getByRole('button', { name: /Workout: [^.]*. Open Workout/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Open Workout\./ })).toBeVisible();
 
     // Row oracle: the strip must have been computed from these rows, not from a
     // previous day's snapshot.
@@ -103,9 +99,9 @@ test.describe('Today glance integrity', () => {
     await returnToApp(page);
     await goToTab(page, 'overview');
 
-    // The To-Do card already reports the tracked list ("All clear" means "there
-    // is a list and nothing is pending"), so first-run surfaces contradict it.
-    await expect(page.getByText('All clear')).toBeVisible({ timeout: 20_000 });
+    // Prior-day history suppresses first-run onboarding surfaces even when
+    // nothing is scheduled today.
+    await expect(page.getByText('No tasks scheduled for today.')).toBeVisible({ timeout: 20_000 });
     await expect(page.getByText('Nothing tracked yet')).toHaveCount(0);
     await expect(page.getByText('Getting started')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Add your first task' })).toHaveCount(0);
@@ -146,24 +142,22 @@ test.describe('Today across local midnight', () => {
     await goToTab(page, 'overview');
 
     // Today: one obligation, nothing done.
-    await expect(page.getByRole('button', { name: 'Tasks: 0 of 1 done. Open To-Do' })).toBeVisible({
+    await expect(page.getByText('0/1 done', { exact: true }).first()).toBeVisible({
       timeout: 20_000,
     });
-    await expect(page.getByText('1 due today')).toBeVisible();
+    await expect(page.getByText('Pay the bill', { exact: true })).toBeVisible();
+    await expect(page.getByText('Today', { exact: true }).first()).toBeVisible();
 
     // Cross local midnight with the app mounted; no row changes.
     await advanceToNextDay(page);
     // The heading is derived at render time from the local clock.
-    await expect(page.getByText(/^Tuesday, August 4$/)).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText(/^Tuesday, August 4$/i)).toBeVisible({ timeout: 20_000 });
     // The customized layout survived (hidden cards stay hidden).
-    await expect(page.getByRole('button', { name: /Workout card/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Open Workout\./ })).toHaveCount(0);
     // The same row is now yesterday's: the card must say overdue, and the
-    // glance fraction must keep counting today's completions only.
-    await expect(page.getByText('1 overdue')).toBeVisible();
-    await expect(page.getByText('1 due today')).toHaveCount(0);
-    await expect(
-      page.getByRole('button', { name: 'Tasks: 0 of 1 done. Open To-Do' }),
-    ).toBeVisible();
+    // completion fraction must keep counting today's completions only.
+    await expect(page.getByText('Overdue', { exact: true }).first()).toBeVisible();
+    await expect(page.getByText('0/1 done', { exact: true }).first()).toBeVisible();
 
     const rows = await queryRows(page, `SELECT id, due_date FROM todos WHERE deleted_at IS NULL`);
     expect(rows).toEqual([{ id: 'todo_rollover', due_date: '2026-08-03' }]);
