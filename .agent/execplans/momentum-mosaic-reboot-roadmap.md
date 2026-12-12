@@ -46,17 +46,17 @@ Transform Super Habits from a functional-but-2/10 visual baseline (`689b190a3cbe
 
 ## Current Checkpoint
 
-- Current milestone: Milestone M2 (Today, To Do, and Habits Playground) — Browser Visual Gate complete, opening PR to `main`
-- Completed: Phase A & B0 complete; **M1 MERGED TO `main` (`68d83261`, PR `#335`, exact-head Codex clean on `7bb6cb86f0`, 100% green PR CI including 26/26 Linux visual baselines at `maxDiffPixels: 0`)**; M2 (`features/overview/` approved Today lock, `features/todos/` 10/10 To Do lock, `features/habits/` Habits Playground, plus mobile `<520px` header stacking in `WorkspacePage`/`PageHeader`, desktop Today dedup, and Habits `SupportingHeaderActions`) rebased cleanly onto `68d83261` and verified locally; M3 (`039b5c9c`) and M4 (`1bf1ef50`) built and unit+integration verified in isolated worktrees ready for sequential rebase.
-- In progress: Verifying final M2 `PageHeader` mobile To Do screenshot, running full M2 local checks, opening M2 PR to `main`, refreshing M2 Linux visual baselines from CI artifacts, and confirming post-merge M1 `main` CI (`48960078549`).
-- Important modified files: `features/overview/`, `features/todos/`, `features/habits/`, `core/ui/layout/WorkspacePage.tsx`, `core/ui/PageHeader.tsx`, `docs/design/momentum-mosaic/visual-qualification-ledger.md`, `openspec/changes/momentum-mosaic-core-daily-modules/tasks.md`, `.agent/execplans/momentum-mosaic-reboot-roadmap.md`.
-- Last successful validation: M1 PR `#335` 100% green CI + exact-head Codex clean on `7bb6cb86f0`; M2 `npm run qa:fast` PASS (185 unit files / 3,412 tests, `tsc` 0 errors, `eslint` 0 warnings, 5/5 repo guards PASS), `npm run build:e2e` PASS, M2 Browser Visual Gate PASS (27 Chromium shots across `1440/390/320px` × Dark & Light, 0 errors).
+- Current milestone: Milestone M2 (Today, To Do, and Habits Playground) — PR `#336` final CI race fix pushed, awaiting green CI & merge to `main`
+- Completed: Phase A & B0 complete; **M1 MERGED TO `main` (`68d83261`, PR `#335`, exact-head Codex clean on `7bb6cb86f0`, 100% green PR CI + post-merge `main` CI `48960078549` SUCCESS)**; M2 (`features/overview/` approved Today lock, `features/todos/` 10/10 To Do lock, `features/habits/` Habits Playground, 26/26 Linux visual baselines at `maxDiffPixels: 0`, exact-head Codex clean on `3f3b0bad`) passed every PR `#336` job except `chain-reaction-habit-increment.spec.ts:189`, which is now fixed by ordering `emitSectionRefresh(['todos'])` after reopen `reconcileReversedSourceAction` in `features/todos/todos.data.ts` and waiting for the linked-action notice before DB harness inspection; M3 (`6d8d1589`) and M4 (`fbe12f1d`) are NativeWind-migrated and ready in isolated worktrees.
+- In progress: Pushing the `setTodoCompletion` reopen-order + `chain-reaction-habit-increment.spec.ts` fix to PR `#336`, verifying 100% green CI + exact-head Codex clean, and merging M2 to `main`.
+- Important modified files: `features/todos/todos.data.ts`, `e2e/journeys/chain-reaction-habit-increment.spec.ts`, `.agent/execplans/momentum-mosaic-reboot-roadmap.md`.
+- Last successful validation: M1 post-merge `main` CI (`48960078549`) PASS; M2 PR `#336` (`3f3b0bad`) `quality`, `e2e-feature 1/4–4/4`, 26/26 Linux visual baselines, `Vercel`, `Snyk`, and exact-head Codex review PASS; post-fix `npm run qa:fast` (185 files / 3,412 tests, 0 TS/ESLint issues) + `tests/integration/m3LinkedActionsIntegrity.test.ts` (31/31) PASS.
 - Current failures: None.
 - Relevant quarantines: Existing standing quarantines in `docs/testing/known-gaps.md` (CG-10 `todos-390-dark`, §21 manifest race); none added.
 - Blockers: None.
 - Condition required to unblock: None.
 - Exact resume action after unblock: None.
-- Exact next action: Commit and push the M2 branch, open the M2 PR to `main`, refresh Linux visual baselines from CI artifacts, obtain green PR CI + exact-head Codex clean, merge to `main`, then sequentially rebase & integrate M3 → M4 → M5.
+- Exact next action: Verify Playwright chain-reaction journeys locally, commit and push to PR `#336`, request `@codex review` on the new exact head, merge M2 to `main` once 100% green, then sequentially rebase & integrate M3 → M4 → M5.
 - Remaining definition of done: Merge M2, M3, M4, and M5 to `main` (each with intermediate visual gate, green PR + post-merge `main` CI, and exact-head Codex clean review), deliver isolated Vercel preview URL, and present Owner Review Package.
 
 ## Progress
