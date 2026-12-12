@@ -6,6 +6,7 @@ import {
   setAppMetaJson,
 } from '@/core/db/appMeta';
 import { getDatabase } from '@/core/db/client';
+import { notifyActiveSessionChanged } from '@/core/events/activeSessionBus';
 import type * as SQLite from 'expo-sqlite';
 import { PomodoroSession } from '@/core/db/types';
 import type { LinkedActionEffectAdapterResult } from '@/core/linked-actions/linkedActions.types';
@@ -759,12 +760,14 @@ export async function savePomodoroActiveTimer(intent: ActiveTimerIntent): Promis
   if (!normalized) return;
   const db = await getDatabase();
   await setAppMetaJson(db, appMetaKeys.pomodoroActiveTimer, normalized);
+  notifyActiveSessionChanged();
 }
 
 /** Clear the intent on completion, abandon, or after reconciliation. */
 export async function clearPomodoroActiveTimer(): Promise<void> {
   const db = await getDatabase();
   await deleteAppMetaKey(db, appMetaKeys.pomodoroActiveTimer);
+  notifyActiveSessionChanged();
 }
 
 /** Whether a session row already exists for an exact `started_at` value. */

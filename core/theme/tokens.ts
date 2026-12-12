@@ -30,6 +30,8 @@ export type ThemeTokens = {
   background: string;
   surface: string;
   surfaceElevated: string;
+  /** Emphasized feature surface (e.g. Today Momentum hero: #343D2D dark / #E9CE8A light). */
+  surfaceEmphasized: string;
   /** Recessed tray: input wells, progress tracks, inactive segments. */
   surfaceSunken: string;
   surfaceHover: string;
@@ -42,6 +44,8 @@ export type ThemeTokens = {
   borderStrong: string;
   tabRail: string;
   tabRailBorder: string;
+  /** Focus / highlight ring token. */
+  ring: string;
   shadowColor: string;
 
   // ── Content ─────────────────────────────────────────────────────────
@@ -109,10 +113,12 @@ export type ThemeInput = Pick<
       | 'buttonLip'
       | 'textSubtle'
       | 'surfaceSunken'
+      | 'surfaceEmphasized'
       | 'surfaceHover'
       | 'surfaceActive'
       | 'overlayScrim'
       | 'borderStrong'
+      | 'ring'
       | 'shadowColor'
       | 'iconMuted'
       | 'textOnAccent'

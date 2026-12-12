@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
+import { useAppTheme } from '@/core/providers/themeContext';
 import { Card } from '@/core/ui/Card';
 import { Text } from '@/core/ui/Text';
 import { SparkIllustration } from '@/core/ui/illustrations/SparkIllustration';
-import { radius, spacing } from '@/core/theme/designTokens';
+import { spacing } from '@/core/theme/designTokens';
 
-type EmptyStateCardProps = {
+export type EmptyStateCardProps = {
   accentColor: string;
   title: string;
   description?: string;
@@ -19,9 +20,8 @@ type EmptyStateCardProps = {
 };
 
 /**
- * Empty state (V3): modest art, one clear sentence, and (when the caller passes
- * it) exactly one next action. Quieted from Pop — a smaller illustration on a
- * neutral surface reads calm instead of celebratory (docs/ui-ux/13 §11).
+ * Momentum Mosaic empty state card: calm elevated art badge, clear headline,
+ * concise description, and a single focused next action.
  */
 export function EmptyStateCard({
   accentColor,
@@ -32,28 +32,33 @@ export function EmptyStateCard({
   children,
   className,
 }: EmptyStateCardProps) {
+  const { tokens } = useAppTheme();
+
   return (
     <Card className={className}>
-      <View style={{ alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.md }}>
+      <View style={{ alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.lg }}>
         <View
           style={{
-            width: 120,
-            height: 120,
-            borderRadius: radius.lg,
+            width: illustration ? 112 : 84,
+            height: illustration ? 112 : 84,
+            borderRadius: 16,
+            backgroundColor: illustration ? 'transparent' : tokens.surfaceElevated,
+            borderWidth: illustration ? 0 : 1,
+            borderColor: tokens.border,
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          {illustration ?? icon ?? <SparkIllustration color={accentColor} size={120} />}
+          {illustration ?? icon ?? <SparkIllustration color={accentColor} size={64} />}
         </View>
-        <Text variant="titleMd" style={{ textAlign: 'center' }}>
+        <Text variant="titleMd" style={{ textAlign: 'center', marginTop: 2 }}>
           {title}
         </Text>
         {description ? (
           <Text
             variant="bodyMd"
             tone="muted"
-            style={{ textAlign: 'center', paddingHorizontal: spacing.md }}
+            style={{ textAlign: 'center', paddingHorizontal: spacing.md, maxWidth: 420 }}
           >
             {description}
           </Text>

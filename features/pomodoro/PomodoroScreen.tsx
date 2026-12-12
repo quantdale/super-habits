@@ -10,7 +10,7 @@ import { PageHeader } from '@/core/ui/PageHeader';
 import { SegmentedControl } from '@/core/ui/SegmentedControl';
 import { ScreenSection } from '@/core/ui/ScreenSection';
 import { ProgressRing } from '@/core/ui/ProgressRing';
-import { Sprout } from '@/core/ui/illustrations/Sprout';
+import { ModuleArt } from '@/core/ui/artwork';
 import { useConfirmationDialog } from '@/core/ui/useConfirmationDialog';
 import { useAppTheme } from '@/core/providers/themeContext';
 import { useDayRolloverGeneration } from '@/core/providers/dayRolloverContext';
@@ -1346,10 +1346,9 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
 
             {summaryVisible && completionSummary ? (
               <>
-                {/* Garden plant moment: the sapling lands in the garden with
-                    success feedback — inline and non-blocking (§7 Finish). */}
+                {/* Session completion emblem — inline and non-blocking. */}
                 <View className="mt-2">
-                  <Sprout pose="proud" size={72} color={tokens.successSolid} />
+                  <ModuleArt kind="focus" size={72} />
                 </View>
                 <Text
                   className="mt-2 text-center"
@@ -1370,7 +1369,7 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
             ) : (
               <>
                 <View className="mt-2 h-[68px] items-end justify-end">
-                  <Sprout pose="idle" size={SAPLING_SIZES[growthStage]} />
+                  <ModuleArt kind="focus" size={SAPLING_SIZES[growthStage]} />
                 </View>
                 {activeSession ? (
                   <ProgressRing

@@ -284,64 +284,6 @@ describe('useCheckBurst', () => {
   });
 });
 
-describe('useXpFloat', () => {
-  it('full motion: rises 24px and fades over 600ms ease-out', async () => {
-    await withPreference('full', async () => {
-      const { useXpFloat, XP_FLOAT_RISE_PX } = await import('@/core/ui/motion/useXpFloat');
-      const float = useXpFloat();
-
-      expect(XP_FLOAT_RISE_PX).toBe(24);
-      expect(float.reduced).toBe(false);
-      expect(styleKeys(float.floatStyle)).toEqual(['opacity', 'transform']);
-
-      float.trigger();
-      expect(float.rise.value).toBe(-24);
-      expect(float.opacity.value).toBe(0);
-      expect(timingCalls()).toEqual([
-        {
-          api: 'withTiming',
-          toValue: -24,
-          config: { duration: 600, easing: expect.any(Function) },
-        },
-        {
-          api: 'withTiming',
-          toValue: 0,
-          config: { duration: 600, easing: expect.any(Function) },
-        },
-      ]);
-    });
-  });
-
-  it('reduced motion: fades out in place over 120ms, no translate', async () => {
-    await withPreference('reduced', async () => {
-      const { useXpFloat } = await import('@/core/ui/motion/useXpFloat');
-      const float = useXpFloat();
-
-      expect(float.reduced).toBe(true);
-      expect(styleKeys(float.floatStyle)).toEqual(['opacity']);
-
-      float.trigger();
-      expect(float.rise.value).toBe(0);
-      expect(timingCalls()).toEqual([{ api: 'withTiming', toValue: 0, config: { duration: 120 } }]);
-
-      // A second award on the same mounted float must start visible again.
-      const writes: unknown[] = [];
-      let current: unknown = float.opacity.value;
-      Object.defineProperty(float.opacity, 'value', {
-        configurable: true,
-        get: () => current,
-        set: (next: unknown) => {
-          writes.push(next);
-          current = next;
-        },
-      });
-      float.trigger();
-      expect(writes[0]).toBe(1);
-      expect(writes).toHaveLength(2);
-    });
-  });
-});
-
 describe('useProgressFill', () => {
   it('full motion: fill eases over 450ms and runs one 300ms sweep', async () => {
     await withPreference('full', async () => {

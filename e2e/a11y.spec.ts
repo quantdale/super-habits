@@ -187,22 +187,28 @@ test.describe('Accessibility conformance', () => {
     ).toEqual([]);
   });
 
-  // Quick Capture is a global bottom-sheet overlay reachable from every tab.
-  test('the Quick Capture overlay has no AA contrast, name, id, or hidden-focus defects', async ({
+  // Contextual modal sheet AA check (Momentum Mosaic M1: Settings is a dedicated
+  // page and the 7th-slot Quick Capture FAB was retired; verify contextual Modal
+  // sheets via the To Do "Add new task" sheet).
+  test('the New Task modal sheet has no AA contrast, name, id, or hidden-focus defects', async ({
     page,
   }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await expect(
-      page.getByRole('tablist', { name: 'Section tabs' }).getByRole('tab', { name: 'Today' }),
-    ).toBeVisible({ timeout: 30_000 });
-    await page.getByRole('button', { name: 'Quick capture' }).click();
-    await expect(page.getByRole('dialog', { name: 'Add' })).toBeVisible({ timeout: 15_000 });
+    const rail = page.getByRole('tablist', { name: 'Section tabs' });
+    await expect(rail.getByRole('tab', { name: 'To Do', exact: true })).toBeVisible({
+      timeout: 30_000,
+    });
+    await rail.getByRole('tab', { name: 'To Do', exact: true }).click();
+    await page.getByRole('button', { name: 'Add task with details', exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'Add new task' })).toBeVisible({
+      timeout: 15_000,
+    });
     await page.waitForTimeout(800);
     const result = await page.evaluate(auditPage);
-    expect(result.contrast, 'quick capture: WCAG AA contrast').toEqual([]);
-    expect(result.nameless, 'quick capture: controls without accessible names').toEqual([]);
-    expect(result.duplicateIds, 'quick capture: duplicate element ids').toEqual([]);
-    expect(result.hiddenFocusable, 'quick capture: focusable content inside aria-hidden').toEqual(
+    expect(result.contrast, 'new task modal: WCAG AA contrast').toEqual([]);
+    expect(result.nameless, 'new task modal: controls without accessible names').toEqual([]);
+    expect(result.duplicateIds, 'new task modal: duplicate element ids').toEqual([]);
+    expect(result.hiddenFocusable, 'new task modal: focusable content inside aria-hidden').toEqual(
       [],
     );
   });
@@ -282,18 +288,26 @@ test.describe('Accessibility conformance', () => {
   // dialog at any step.
   for (const overlay of [
     {
-      name: 'Settings',
+      name: 'New Habit',
       open: async (page: Page) => {
-        await page.getByRole('button', { name: 'Open settings' }).click();
+        await page
+          .getByRole('tablist', { name: 'Section tabs' })
+          .getByRole('tab', { name: 'Habits', exact: true })
+          .click();
+        await page.getByRole('button', { name: 'Add habit', exact: true }).click();
       },
-      dialogName: 'Settings',
+      dialogName: 'New Habit',
     },
     {
-      name: 'Quick Capture',
+      name: 'New Task',
       open: async (page: Page) => {
-        await page.getByRole('button', { name: 'Quick capture' }).click();
+        await page
+          .getByRole('tablist', { name: 'Section tabs' })
+          .getByRole('tab', { name: 'To Do', exact: true })
+          .click();
+        await page.getByRole('button', { name: 'Add task with details', exact: true }).click();
       },
-      dialogName: 'Add',
+      dialogName: 'Add new task',
     },
   ]) {
     test(`the ${overlay.name} overlay traps keyboard focus`, async ({ page }) => {
@@ -423,9 +437,14 @@ test.describe('Accessibility conformance', () => {
   // on the same container.
   test('modal sheets are named, modal dialogs', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await page.getByRole('button', { name: 'Open settings' }).click();
+    const rail = page.getByRole('tablist', { name: 'Section tabs' });
+    await expect(rail.getByRole('tab', { name: 'Habits', exact: true })).toBeVisible({
+      timeout: 30_000,
+    });
+    await rail.getByRole('tab', { name: 'Habits', exact: true }).click();
+    await page.getByRole('button', { name: 'Add habit', exact: true }).click();
 
-    const dialog = page.getByRole('dialog', { name: 'Settings' });
+    const dialog = page.getByRole('dialog', { name: 'New Habit' });
     await expect(dialog).toBeVisible({ timeout: 15_000 });
     await expect(dialog).toHaveAttribute('aria-modal', 'true');
 
@@ -435,12 +454,18 @@ test.describe('Accessibility conformance', () => {
 
     // Dismissing removes the dialog from the role query entirely.
     await dialog.getByRole('button', { name: 'Close' }).first().click();
-    await expect(page.getByRole('dialog', { name: 'Settings' })).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'New Habit' })).toHaveCount(0);
 
     // A second, differently-titled sheet proves the name is the sheet's own
     // title and not a constant applied to every modal.
-    await page.getByRole('button', { name: 'Quick capture' }).click();
-    await expect(page.getByRole('dialog', { name: 'Add' })).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByRole('dialog', { name: 'Add' })).toHaveAttribute('aria-modal', 'true');
+    await rail.getByRole('tab', { name: 'To Do', exact: true }).click();
+    await page.getByRole('button', { name: 'Add task with details', exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'Add new task' })).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(page.getByRole('dialog', { name: 'Add new task' })).toHaveAttribute(
+      'aria-modal',
+      'true',
+    );
   });
 });

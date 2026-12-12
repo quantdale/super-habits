@@ -1,21 +1,32 @@
 import { createContext, useContext } from 'react';
 
 /**
- * The primary app sections. These double as command-center launch contexts
- * and linked-action navigation targets. "pomodoro" is the canonical feature
- * name even though the user-facing section label is "Focus".
- *
- * V3 adds `health`, the phone navigation parent for workout + calories
- * (five-destination model — docs/ui-ux/13 §9). `workout` and `calories` stay
- * first-class sections: deep links, linked-action targets, and the command
- * executor keep working; the Health surface is their phone-nav home.
+ * The six core product modules. "pomodoro" and "calories" remain canonical
+ * internal keys while UI labels are "Focus" and "Nutrition".
  */
 export type AppSection = 'overview' | 'todos' | 'habits' | 'pomodoro' | 'workout' | 'calories';
 
+/**
+ * Dedicated supporting pages (no longer modal drawers).
+ */
+export type SupportingDestination = 'momentum' | 'assistant' | 'settings';
+
+/** All nine first-class navigable pages in the Momentum Mosaic shell. */
+export type AppDestination = AppSection | SupportingDestination;
+
 export type NavigationContextValue = {
+  /** Currently active core module (kept for backwards compatibility with core callers). */
   activeSection: AppSection;
+  /** Currently visible page among all 9 destinations (6 core + 3 supporting). */
+  activeDestination: AppDestination;
+  /** Lazy-mount map for core modules. */
   mountedSections: Record<AppSection, boolean>;
+  /** Lazy-mount map for all 9 destinations. */
+  mountedDestinations: Record<AppDestination, boolean>;
   setActiveSection: (section: AppSection) => void;
+  setActiveDestination: (destination: AppDestination) => void;
+  /** Register a scroll-to-top callback for re-selecting the active destination. */
+  registerScrollTarget: (destination: AppDestination, scrollToTop: () => void) => () => void;
   openHabit: (habitId: string) => void;
   consumePendingHabitFocus: () => string | null;
   isSettingsOpen: boolean;
@@ -27,6 +38,9 @@ export type NavigationContextValue = {
   isAchievementsOpen: boolean;
   openAchievements: () => void;
   closeAchievements: () => void;
+  isAssistantOpen: boolean;
+  openAssistant: () => void;
+  closeAssistant: () => void;
 };
 
 const NavigationContext = createContext<NavigationContextValue | null>(null);

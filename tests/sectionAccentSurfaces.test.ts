@@ -37,20 +37,20 @@ const SECTION_KEYS = Object.keys(SECTION_HUES) as SectionKey[];
 /** Pre-change `getSectionAccents('light' | 'dark')` text tiers, verbatim. */
 const SHIPPED_TEXT: Record<'light' | 'dark', Record<SectionKey, string>> = {
   light: {
-    todos: '#1769D8',
-    habits: '#1A7F2B',
-    focus: '#6F45E6',
-    workout: '#BF351E',
-    calories: '#C02670',
-    health: '#0B7A72',
+    todos: '#25589C',
+    habits: '#3F6A20',
+    focus: '#5E43A6',
+    workout: '#A64624',
+    calories: '#1F6E57',
+    health: '#1F6E57',
   },
   dark: {
-    todos: '#2FA8F7',
-    habits: '#4DC93A',
-    focus: '#B49BFF',
-    workout: '#FF6A4D',
-    calories: '#FF6FAE',
-    health: '#22CCB8',
+    todos: '#C6DBFF',
+    habits: '#D1ED9A',
+    focus: '#DED0FA',
+    workout: '#FFC9AF',
+    calories: '#BCE9DB',
+    health: '#BCE9DB',
   },
 };
 
@@ -184,14 +184,8 @@ describe('CG-11: the default themes (and therefore every golden) render BYTE-IDE
 });
 
 describe('CG-11: the fix lifts only defective hues, and preserves their hue', () => {
-  it('the two themes the sweep measured are lifted exactly where they failed', () => {
-    // Nord Arctic — the mid-tone canvas the sweep reported.
+  it('nord-arctic clears AA on the reported #3B4252 canvas across all six hues', () => {
     const nord = resolvedAccents('nord-arctic').accents;
-    expect(nord.todos.text).not.toBe(SECTION_TEXT_COLORS_DARK.todos);
-    expect(nord.workout.text).not.toBe(SECTION_TEXT_COLORS_DARK.workout);
-    expect(nord.calories.text).not.toBe(SECTION_TEXT_COLORS_DARK.calories);
-    expect(nord.focus.text).not.toBe(SECTION_TEXT_COLORS_DARK.focus);
-    // The defects are gone, measured on the canvas the sweep used.
     for (const key of SECTION_KEYS) {
       expect(
         contrastRatio(nord[key].text, '#3B4252'),

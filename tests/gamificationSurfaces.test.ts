@@ -173,7 +173,7 @@ describe('QuestRow Gold bar + chest (§7 depth.card)', () => {
       });
       expect(visual.cardBorder).toBe(tokens.border);
       expect(visual.cardLip).toBe(tokens.borderStrong);
-      expect(visual.barColor).toBe('#FFC81F');
+      expect(visual.barColor).toBe('#FFE096');
     });
   }
 
@@ -190,9 +190,9 @@ describe('LevelHero ring (§7 Gold polish)', () => {
   for (const [id, theme] of Object.entries(THEME_REGISTRY)) {
     it(`${id}: the ring arc is Gold on the sunken track`, () => {
       const ring = levelRingVisual(theme.tokens);
-      expect(ring.arcColor).toBe('#FFC81F');
+      expect(ring.arcColor).toBe('#FFE096');
       expect(ring.trackColor).toBe(theme.tokens.surfaceSunken);
-      expect(ring.lipColor).toBe('#E0A800');
+      expect(ring.lipColor).toBe('#D6AE52');
       // The arc is a progress fill, not a component boundary: the §5.6 bar
       // language is a bright fill on the sunken track (the same pair
       // `core/ui/ProgressBar` ships). What must stay legible is the level

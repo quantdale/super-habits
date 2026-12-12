@@ -24,11 +24,13 @@ import { useProgressFill } from '@/core/ui/motion/useProgressFill';
 export type ProgressBarProps = {
   /** Fill fraction. Out-of-range and NaN values clamp to 0..1. */
   progress: number;
-  /** Fill hue — a section bright (§5.1). Defaults to brand bright. */
+  /** Fill hue — defaults to brand bright. */
   accentColor?: string;
+  /** Optional track color override (defaults to `tokens.surfaceSunken`). */
+  trackColor?: string;
   /** Optional value label rendered inside the bar on the right. */
   valueLabel?: string;
-  /** Track height. The §6 default is 14. */
+  /** Track height. Momentum Mosaic default is 10. */
   height?: number;
   className?: string;
   style?: StyleProp<ViewStyle>;
@@ -45,8 +47,9 @@ function clampProgressFraction(fraction: number): number {
 export function ProgressBar({
   progress,
   accentColor,
+  trackColor,
   valueLabel,
-  height = 14,
+  height = 10,
   className,
   style,
   testID,
@@ -78,7 +81,7 @@ export function ProgressBar({
         {
           height,
           borderRadius: radius.full,
-          backgroundColor: tokens.surfaceSunken,
+          backgroundColor: trackColor ?? tokens.surfaceSunken,
           overflow: 'hidden',
         },
         style,
@@ -95,18 +98,7 @@ export function ProgressBar({
           },
         ]}
       >
-        {/* Static 4px lighter top highlight (§6). */}
-        <View
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            height: 4,
-            backgroundColor: 'rgba(255,255,255,0.35)',
-          }}
-        />
-        {/* One 300ms sweep per fill (§5.8); never runs under reduced motion. */}
+        {/* One 300ms subtle sheen sweep per fill; never runs under reduced motion. */}
         <Animated.View
           style={[
             sweepStyle,
@@ -116,7 +108,7 @@ export function ProgressBar({
               left: 0,
               right: 0,
               bottom: 0,
-              backgroundColor: 'rgba(255,255,255,0.35)',
+              backgroundColor: 'rgba(255,255,255,0.22)',
             },
           ]}
         />

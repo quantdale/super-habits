@@ -49,10 +49,7 @@ export function Chip({ label, accessibilityLabel, active, color, onPress, icon }
     }).start();
   };
 
-  // §5.1 tint: the hue mixed 14% into white (light) / 18% into the dark card
-  // face; the selected label is the solid, contrast-guaranteed on that tint.
-  const tintBase = resolvedTheme === 'dark' ? '#1A1F2B' : '#FFFFFF';
-  const activeBackground = tintOver(tintBase, color, resolvedTheme === 'dark' ? 0.18 : 0.14);
+  const activeBackground = tintOver(tokens.surface, color, resolvedTheme === 'dark' ? 0.22 : 0.16);
   const activeInk = readableAccent(color, activeBackground);
 
   return (
@@ -66,7 +63,7 @@ export function Chip({ label, accessibilityLabel, active, color, onPress, icon }
     >
       <Pressable
         onPress={onPress}
-        onPressIn={() => settle(0.96)}
+        onPressIn={() => settle(0.97)}
         onPressOut={() => settle(1)}
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel ?? label}
@@ -79,9 +76,9 @@ export function Chip({ label, accessibilityLabel, active, color, onPress, icon }
         // it directly instead of relying on the unmapped state object.
         aria-pressed={active}
         hitSlop={{ top: 2, bottom: 2 }}
-        style={{
+        style={({ pressed }) => ({
           borderRadius: radius.full,
-          borderWidth: 2,
+          borderWidth: 1,
           paddingHorizontal: spacing.md + 2,
           paddingVertical: spacing.xs + 2,
           minHeight: Platform.OS === 'web' ? size.webTouchTargetMin : 40,
@@ -91,9 +88,10 @@ export function Chip({ label, accessibilityLabel, active, color, onPress, icon }
           alignItems: 'center',
           justifyContent: 'center',
           gap: spacing.xs,
-          backgroundColor: active ? activeBackground : tokens.chipBackground,
-          borderColor: active ? color : tokens.chipBorder,
-        }}
+          backgroundColor: active ? activeBackground : tokens.surface,
+          borderColor: active ? color : tokens.border,
+          opacity: pressed ? 0.84 : 1,
+        })}
       >
         {icon ? (
           <Text style={{ ...typography.label, color: active ? activeInk : tokens.textMuted }}>

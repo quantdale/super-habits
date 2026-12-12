@@ -58,7 +58,9 @@ function kebabToCamelCssVar(key: string): string {
 }
 
 export function ThemeProvider({ children }: PropsWithChildren) {
-  const [mode, setModeState] = useState<ThemeMode>('system');
+  // Fresh installs default to Dark Momentum Mosaic (owner-approved default #1).
+  // Existing users' saved AsyncStorage / backup theme preferences overwrite this on mount.
+  const [mode, setModeState] = useState<ThemeMode>('dark');
   const [systemTheme, setSystemTheme] = useState<SystemTheme>(Appearance.getColorScheme() ?? null);
   const [slots, setSlots] = useState<ThemeSlots>(DEFAULT_SLOTS);
 
