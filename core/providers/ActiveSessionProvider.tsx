@@ -95,6 +95,7 @@ export function ActiveSessionProvider({ children }: PropsWithChildren) {
   const activeWorkout = useMemo(() => summarizeWorkout(workoutDraft), [workoutDraft]);
 
   const focusToggleHandlerRef = useRef<(() => void | Promise<void>) | null>(null);
+  const focusToggleInFlightRef = useRef(false);
 
   const registerFocusToggleHandler = useCallback((handler: () => void | Promise<void>) => {
     focusToggleHandlerRef.current = handler;
@@ -106,12 +107,14 @@ export function ActiveSessionProvider({ children }: PropsWithChildren) {
   }, []);
 
   const toggleFocusPause = useCallback(async () => {
-    if (focusToggleHandlerRef.current) {
-      await focusToggleHandlerRef.current();
-      await refreshActiveSessions();
-      return;
-    }
+    if (focusToggleInFlightRef.current) return;
+    focusToggleInFlightRef.current = true;
     try {
+      if (focusToggleHandlerRef.current) {
+        await focusToggleHandlerRef.current();
+        await refreshActiveSessions();
+        return;
+      }
       const current = await getPomodoroActiveTimer();
       if (!current) return;
       const now = Date.now();
@@ -153,6 +156,8 @@ export function ActiveSessionProvider({ children }: PropsWithChildren) {
       setNowMs(now);
     } catch {
       // Best-effort toggle against canonical SQLite app_meta.
+    } finally {
+      focusToggleInFlightRef.current = false;
     }
   }, [refreshActiveSessions]);
 

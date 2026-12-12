@@ -16,7 +16,12 @@ import { useActiveSessions } from '@/core/providers/activeSessionContext';
 import { useAppTheme } from '@/core/providers/themeContext';
 import { useDayRolloverGeneration } from '@/core/providers/dayRolloverContext';
 import { typography } from '@/core/theme/designTokens';
-import { POMODORO_SECTION_KEY, SECTION_COLORS, SECTION_HUES } from '@/constants/sectionColors';
+import {
+  MODULE_TILES,
+  POMODORO_SECTION_KEY,
+  SECTION_COLORS,
+  SECTION_HUES,
+} from '@/constants/sectionColors';
 import { useGamification } from '@/features/gamification/gamificationContext';
 import {
   listPomodoroSessionsForDateRange,
@@ -1393,8 +1398,8 @@ export function PomodoroScreen({ isActive }: { isActive: boolean }) {
                     progress={sessionProgress}
                     size={220}
                     stroke={12}
-                    accentColor="#FFFFFF"
-                    trackColor="rgba(255,255,255,0.35)"
+                    accentColor={MODULE_TILES.focus.onTileFill}
+                    trackColor={MODULE_TILES.focus.onTileTrack}
                   >
                     {timerText}
                   </ProgressRing>
