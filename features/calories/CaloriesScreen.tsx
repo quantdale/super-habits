@@ -494,6 +494,7 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
 
   const handlePortionUnitChange = useCallback(
     (nextUnit: PortionUnit) => {
+      if (nextUnit === portionUnit) return;
       const nextCfg = getPortionUnitConfig(nextUnit);
       setPortionUnit(nextUnit);
       setQuantity(String(nextCfg.defaultQuantity));
@@ -509,7 +510,7 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
         });
       }
     },
-    [draftMacros, effectiveKcal, kcalSource],
+    [draftMacros, effectiveKcal, kcalSource, portionUnit],
   );
 
   /** Shared prefill for saved-meal and frequent-food chips; identical tap path. */
@@ -706,6 +707,13 @@ export function CaloriesScreen({ isActive }: { isActive: boolean }) {
   );
 
   const handleSubmit = () => {
+    const unitCfg = getPortionUnitConfig(portionUnit);
+    const parsedQty = parseNumericInput(quantity, { allowDecimal: unitCfg.allowDecimal });
+    if (parsedQty === null || parsedQty <= 0) {
+      setCalorieError('Portion quantity must be greater than 0.');
+      return;
+    }
+
     const entryError = validateCalorieEntry(food, protein, carbs, fats, fiber, macroInputOptions);
     if (entryError) {
       setCalorieError(entryError);
