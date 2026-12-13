@@ -45,13 +45,14 @@ Tracks real browser-rendered intermediate visual checkpoints across M1–M5 (Ame
 
 ## M4 Checkpoint — Momentum, Simplified AI Assistant, Settings & Themes
 
-- Status: **PASS (Local Browser Gate — Chromium 1440px, 390px, 320px × Dark & Light)**; Linux CI visual baseline refresh pending M4 PR CI run.
-- Evidence (`2026-12-13`, `feat/mm-m4-momentum-assistant-settings` rebased onto `fa2d3d8d`):
+- Status: **PASS (Local Browser Gate + 4 Linux CI Baselines Visually Verified & Adopted on PR `#338`)**; PR `#338` merge gated on external GitHub Codex review usage-limit reset.
+- Evidence (`2026-12-13`, `feat/mm-m4-momentum-assistant-settings` rebased onto `fa2d3d8d`, PR `#338`):
   - Captured 19 Chromium screenshots across `1440×900`, `390×844`, and `320×640` in Dark & Light modes across Momentum (`#momentum`), Simplified AI Assistant (`#assistant` off/empty/prefilled-not-sent), and Settings (`#settings`), with 0 console errors and 0 page errors.
   - Verified strictly prefill-only starter suggestions (`ASSISTANT_STARTER_PREFILL: { inputVal: 'Plan my day', stillShowsEmptyHeading: true }` + `tests/assistantStarterPrefill.test.ts`).
+  - Visually inspected all 4 refreshed Linux CI PNGs from run `49141342193` artifact `16688385308` (`settings-top-390-light`, `settings-top-1280-dark`, `settings-backup-390-light`, `achievements-390-light`) via `read_file` and adopted into `e2e/__screenshots__/visual-regression.spec.ts/` + `docs/ui-ux/v3-audit/w15/golden-manifest.md`.
   - Visual review caught and fixed:
     1. `app/index.tsx` + `SettingsScreen.tsx`: removed duplicate `"Personal / Settings / Settings"` header + double `<ScrollView>` wrapper and migrated `SettingsScreen` to `WorkspacePage` (`1160px` wide desktop two-column layout + `<SupportingHeaderActions />`), re-verified crisp in desktop Dark/Light & mobile Dark PNGs.
-    2. `AssistantSurface.tsx`: restored `inline?: boolean` + `minHeight: 0` + raised all interactive header/composer/drawer controls (`History`, `Active AI provider` pill, `New chat`, `Provider settings`, `Stop response`, `Send`, `Delete conversation`, `Close history`) to `>= 44×44px` CSS hit areas.
+    2. `AssistantSurface.tsx`: restored `inline?: boolean` + `minHeight: 0` + raised all interactive header/composer/drawer controls (including conversation rows in `renderConversationRows`) to `>= 44×44px` CSS hit areas (`e2e/assistant-byom-mock.spec.ts` 3/3 PASS).
   - Emulation disclosure: Verified on Playwright Chromium desktop/mobile viewports; physical iPhone Safari / Android device testing not yet executed in M4.
 
 ## M5 Final Qualification — Full Matrix, WebKit & Preview Review Package
