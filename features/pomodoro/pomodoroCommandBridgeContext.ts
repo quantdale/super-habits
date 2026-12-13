@@ -6,6 +6,8 @@ export type PomodoroCommandStartResult =
   /** Startup was rejected (for example end-notification scheduling threw). */
   | { outcome: 'failed'; message: string };
 
+export type FocusStartResult = PomodoroCommandStartResult;
+
 export type PomodoroTimerRegistration = {
   startFocusSession: (durationMinutes: number) => Promise<PomodoroCommandStartResult>;
   isRunning: boolean;

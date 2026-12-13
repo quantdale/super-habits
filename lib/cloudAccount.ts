@@ -33,8 +33,7 @@
 export const CLOUD_ACCOUNT_FLAG = 'EXPO_PUBLIC_CLOUD_ACCOUNT_ENABLED';
 
 /**
- * Truthiness for public flags (matches the existing `readBooleanFlag` shape in
- * `features/command/commandConfig.ts` so one build cannot mean two things).
+ * Truthiness for public boolean flags across build-time environment variables.
  */
 export function readPublicBooleanFlag(value: string | undefined): boolean {
   if (!value) return false;

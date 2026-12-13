@@ -53,7 +53,7 @@ import {
   updateSetPrescription,
   updateSetsAtomically,
 } from '@/features/workout/workout.data';
-import type { FocusStartResult } from '@/features/command/command.executor';
+import type { FocusStartResult } from '@/features/pomodoro/pomodoroCommandBridgeContext';
 import { sha256Hex } from '@/lib/checksum';
 import { createId } from '@/lib/id';
 import { toDateKey } from '@/lib/time';

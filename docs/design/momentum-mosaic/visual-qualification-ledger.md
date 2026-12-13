@@ -55,7 +55,14 @@ Tracks real browser-rendered intermediate visual checkpoints across M1–M5 (Ame
     2. `AssistantSurface.tsx`: restored `inline?: boolean` + `minHeight: 0` + raised all interactive header/composer/drawer controls (including conversation rows in `renderConversationRows`) to `>= 44×44px` CSS hit areas (`e2e/assistant-byom-mock.spec.ts` 3/3 PASS).
   - Emulation disclosure: Verified on Playwright Chromium desktop/mobile viewports; physical iPhone Safari / Android device testing not yet executed in M4.
 
-## M5 Final Qualification — Full Matrix, WebKit & Preview Review Package
+## M5 Final Qualification — Full Matrix, Legacy Cleanup & Preview Review Package
 
-- Status: Pending M5 implementation.
-- Target viewports: `320px`, `360px`, `390px`, `430px`, `768px`, `1440px` × Dark & Light × all interactive states + reduced motion + WebKit check.
+- Status: **PASS (Local Chromium Qualification Gate)**; stacked M5 PR CI running; M4 PR `#338` & M5 PR merges gated strictly on external GitHub Codex review usage-limit reset.
+- Evidence (`2026-12-13`, `feat/mm-m5-cleanup-and-qualification` stacked on `67111852`):
+  - `e2e/m5-momentum-mosaic-qualification.spec.ts` **4/4 PASS** (33.7s):
+    1. Direct `#hash` deep-link startup (`/#todos`), browser `Back`/`Forward`, and OPFS SQLite persistence across reload (0 console/page errors).
+    2. Simultaneous active **Focus + Workout** sessions across modules, `ActiveSessionMiniBar` pause/resume/return, and automatic dual-session restoration across reload (0 console/page errors).
+    3. Responsive & theme matrix across `320×640`, `360×780`, `390×844`, `430×932`, `768×1024`, and `1440×900` in Dark & Light modes with `reducedMotion: 'reduce'` (0 horizontal overflow `scrollWidth <= innerWidth + 1`, saved Light/Dark theme persistence across reload, 0 console/page errors).
+    4. AI Assistant starter-suggestion prefill-only guard (tapping `"Plan my day"` prefills composer without auto-submitting and fires 0 outbound network requests).
+  - `e2e/a11y.spec.ts` **13/13 PASS**; `e2e/portable-backup.spec.ts` **11/11 PASS**.
+  - Emulation & device disclosure: Executed on Playwright Chromium desktop/mobile viewports. Playwright WebKit (`webkit-2272`) is not installed on this Windows host, and physical iPhone Safari / physical Android device testing was not executed. Chromium emulation is not represented as physical iPhone Safari qualification.

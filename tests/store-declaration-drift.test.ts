@@ -421,8 +421,8 @@ describe('store declaration drift guard', () => {
   });
 
   it('discloses conditional AI provider processing without asserting provider retention', () => {
-    const askSource = readFileSync(
-      resolve(repositoryRoot, 'features', 'command', 'types.ts'),
+    const assistantProviderSource = readFileSync(
+      resolve(repositoryRoot, 'features', 'assistant', 'aiProfiles.ts'),
       'utf8',
     );
     const parseSource = readFileSync(
@@ -433,7 +433,7 @@ describe('store declaration drift guard', () => {
       resolve(repositoryRoot, 'supabase', 'functions', 'user-ai-ask', 'index.js'),
       'utf8',
     );
-    expect(askSource).toContain("EXPO_PUBLIC_AI_ASK_INTERNAL_ROLLOUT === 'true'");
+    expect(assistantProviderSource).toContain('sessionStorage');
     expect(parseSource).toContain('Deno.env.get("OPENAI_API_KEY")');
     expect(answerSource).toContain('Deno.env.get("DEEPSEEK_API_KEY")');
 

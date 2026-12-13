@@ -96,34 +96,4 @@ describe('habit portable identity compatibility', () => {
       );
     });
   });
-
-  it('a Command Center habit with a non-palette icon/color survives a full import', async () => {
-    // The exact user path: Describe it → create a habit. The parser's
-    // `icon`/`color` strings are unconstrained model text, and the executor
-    // forwards them to `addHabit` verbatim.
-    await roundTrip(async () => {
-      const { executeDraftAction } = await import('@/features/command/command.executor');
-      const result = await executeDraftAction(
-        {
-          kind: 'create_habit',
-          rawText: 'add habit read a book',
-          parserKind: 'model_proxy',
-          parserVersion: 'v1',
-          confidence: 0.9,
-          status: 'ready',
-          warnings: [],
-          missingFields: [],
-          fields: {
-            name: 'Read a book',
-            targetPerDay: 1,
-            category: 'anytime',
-            icon: 'book',
-            color: 'teal 600',
-          },
-        } as never,
-        { executionToken: 'habit-portable-identity' },
-      );
-      expect(result.outcome).toBe('success');
-    });
-  });
 });
