@@ -72,11 +72,13 @@ export function AssistantSurface({
   onRequestClose: _onRequestClose,
   onOpenSettings,
   executionContext,
+  inline = false,
 }: {
   visible: boolean;
   onRequestClose: () => void;
   onOpenSettings: () => void;
   executionContext?: BatchExecutionContext;
+  inline?: boolean;
 }) {
   const { tokens } = useAppTheme();
   const { setActiveSection } = useAppNavigation();
@@ -658,7 +660,7 @@ export function AssistantSurface({
             style={({ pressed }) => ({
               flex: 1,
               minWidth: 0,
-              minHeight: 40,
+              minHeight: 44,
               justifyContent: 'center',
               borderRadius: 10,
               paddingHorizontal: 10,
@@ -686,8 +688,8 @@ export function AssistantSurface({
             accessibilityRole="button"
             accessibilityLabel={`Delete conversation ${conv.title}`}
             style={({ pressed }) => ({
-              width: 36,
-              height: 36,
+              width: 44,
+              height: 44,
               borderRadius: 9,
               alignItems: 'center',
               justifyContent: 'center',
@@ -700,10 +702,14 @@ export function AssistantSurface({
       );
     });
 
+  if (inline && !visible) return null;
+
   return (
     <View
+      accessibilityLabel="Assistant"
       style={{
         flex: 1,
+        minHeight: inline ? 0 : 420,
         flexDirection: isWide ? 'row' : 'column',
         backgroundColor: tokens.background,
       }}
@@ -737,8 +743,8 @@ export function AssistantSurface({
               accessibilityRole="button"
               accessibilityLabel="Close history"
               style={{
-                width: 32,
-                height: 32,
+                width: 44,
+                height: 44,
                 borderRadius: 8,
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -806,8 +812,8 @@ export function AssistantSurface({
               accessibilityLabel="History"
               accessibilityState={{ expanded: historyOpen }}
               style={({ pressed }) => ({
-                minWidth: 40,
-                height: 40,
+                minWidth: 44,
+                height: 44,
                 paddingHorizontal: isCompact ? 0 : 10,
                 borderRadius: 10,
                 flexDirection: 'row',
@@ -860,6 +866,7 @@ export function AssistantSurface({
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: 6,
+                  minHeight: 44,
                   paddingHorizontal: 10,
                   paddingVertical: 4,
                   borderRadius: 999,
@@ -894,8 +901,8 @@ export function AssistantSurface({
               accessibilityRole="button"
               accessibilityLabel="New chat"
               style={({ pressed }) => ({
-                minWidth: 40,
-                height: 40,
+                minWidth: 44,
+                height: 44,
                 paddingHorizontal: isCompact ? 0 : 12,
                 borderRadius: 10,
                 flexDirection: 'row',
@@ -921,8 +928,8 @@ export function AssistantSurface({
               accessibilityRole="button"
               accessibilityLabel="Provider settings"
               style={({ pressed }) => ({
-                minWidth: 40,
-                height: 40,
+                minWidth: 44,
+                height: 44,
                 paddingHorizontal: width >= 680 ? 12 : 0,
                 borderRadius: 10,
                 flexDirection: 'row',
@@ -1187,9 +1194,10 @@ export function AssistantSurface({
                           style={({ pressed }) => ({
                             flexDirection: 'row',
                             alignItems: 'center',
+                            minHeight: 44,
                             gap: 4,
-                            paddingHorizontal: 8,
-                            paddingVertical: 4,
+                            paddingHorizontal: 10,
+                            paddingVertical: 8,
                             borderRadius: 8,
                             backgroundColor: pressed ? tokens.surfaceElevated : 'transparent',
                           })}
@@ -1213,9 +1221,10 @@ export function AssistantSurface({
                             style={({ pressed }) => ({
                               flexDirection: 'row',
                               alignItems: 'center',
+                              minHeight: 44,
                               gap: 4,
-                              paddingHorizontal: 8,
-                              paddingVertical: 4,
+                              paddingHorizontal: 10,
+                              paddingVertical: 8,
                               borderRadius: 8,
                               backgroundColor: pressed ? tokens.surfaceElevated : 'transparent',
                             })}
@@ -1313,7 +1322,8 @@ export function AssistantSurface({
                 accessibilityRole="button"
                 accessibilityLabel="Stop response"
                 style={({ pressed }) => ({
-                  height: 40,
+                  height: 44,
+                  minWidth: 44,
                   paddingHorizontal: 12,
                   borderRadius: 12,
                   flexDirection: 'row',
@@ -1337,8 +1347,8 @@ export function AssistantSurface({
                 accessibilityLabel="Send"
                 accessibilityState={{ disabled: !draft.trim() }}
                 style={({ pressed }) => ({
-                  height: 40,
-                  minWidth: 40,
+                  height: 44,
+                  minWidth: 44,
                   paddingHorizontal: 12,
                   borderRadius: 12,
                   flexDirection: 'row',

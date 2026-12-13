@@ -100,7 +100,7 @@ test.describe('P20 reward surfaces', () => {
     const dialog = await openAchievements(page);
     await expect(dialog.getByText('Total XP')).toBeVisible();
     await expect(dialog.getByText('Best streak')).toBeVisible();
-    await expect(dialog.getByText('This week')).toBeVisible();
+    await expect(dialog.getByText('Your week')).toBeVisible();
     await expect(dialog.getByLabel(/1 active day in the last week/)).toBeVisible();
 
     const marks = await page.evaluate(() => {
@@ -128,7 +128,7 @@ test.describe('P20 reward surfaces', () => {
       await page.setViewportSize({ width, height: 844 });
       await goToTab(page, 'overview');
       const dialog = await openAchievements(page);
-      await expect(dialog.getByText('This week')).toBeVisible();
+      await expect(dialog.getByText('Your week')).toBeVisible();
 
       const overflow = await page.evaluate(() => {
         const node = document.getElementById('sh-section-panel-momentum');
@@ -190,7 +190,7 @@ test.describe('P20 reward surfaces', () => {
     await hardReload(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     const lightPanel = await openAchievements(page);
-    await expect(lightPanel.getByText('This week')).toBeVisible();
+    await expect(lightPanel.getByText('Your week')).toBeVisible();
     const light = await page.evaluate(auditPage);
     expect(light.contrast, 'achievements light: WCAG AA contrast').toEqual([]);
     expect(light.nameless, 'achievements light: controls without accessible names').toEqual([]);
@@ -199,7 +199,7 @@ test.describe('P20 reward surfaces', () => {
     await hardReload(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     const darkPanel = await openAchievements(page);
-    await expect(darkPanel.getByText('This week')).toBeVisible();
+    await expect(darkPanel.getByText('Your week')).toBeVisible();
     const dark = await page.evaluate(auditPage);
     expect(dark.contrast, 'achievements dark: WCAG AA contrast').toEqual([]);
     expect(dark.nameless, 'achievements dark: controls without accessible names').toEqual([]);

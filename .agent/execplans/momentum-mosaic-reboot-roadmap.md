@@ -46,17 +46,17 @@ Transform Super Habits from a functional-but-2/10 visual baseline (`689b190a3cbe
 
 ## Current Checkpoint
 
-- Current milestone: Milestone M3 (Focus, Workout, and Nutrition Studios) — Visual Gate & local E2E verified, preparing M3 PR to `main`
-- Completed: Phase A & B0 complete; **M1 MERGED TO `main` (`68d83261`, PR `#335`, exact-head Codex clean on `7bb6cb86f0`, post-merge `main` CI `48960078549` SUCCESS)**; **M2 MERGED TO `main` (`9ac9884c`, PR `#336`, exact-head Codex clean on `c290625c36`, 26/26 Linux visual baselines PASS, post-merge `main` CI `49000482232` SUCCESS)**; M3 (`feat/mm-m3-focus-workout-nutrition`) cleanly rebased onto `9ac9884c`, NativeWind-migrated (0 new `StyleSheet.create`), `SupportingHeaderActions` wired on all 3 headers, M3 Browser Visual Gate PASS (22 shots, `CaloriesDailyHero` dark contrast fixed & verified), and proactive pre-PR E2E sweep verified (`a11y`, `v2-responsive-sweep`, `calories`, `workout`, `workout-w95`, `v2-surfaces-aa`, `todos`); M4 (`fbe12f1d`) is NativeWind-migrated and ready in isolated worktree.
-- In progress: Completing M3 `pomodoro.spec.ts` + journeys verification, running full M3 local gates, opening M3 PR to `main`, refreshing M3 Linux visual baselines from CI artifacts, and obtaining green PR CI + exact-head Codex clean review.
-- Important modified files: `features/pomodoro/`, `features/workout/`, `features/calories/`, `core/ui/layout/WorkspacePage.tsx`, `e2e/v2-responsive-sweep.spec.ts`, `e2e/pomodoro.spec.ts`, `e2e/workout.spec.ts`, `e2e/workout-w95.spec.ts`, `docs/design/momentum-mosaic/visual-qualification-ledger.md`, `openspec/changes/momentum-mosaic-focus-workout-nutrition/tasks.md`, `.agent/execplans/momentum-mosaic-reboot-roadmap.md`.
-- Last successful validation: M2 post-merge `main` CI (`49000482232`) PASS; M3 `npm run qa:fast` PASS (185 unit files / 3,411 tests, `tsc` 0 errors, `eslint` 0 warnings, 5/5 guards OK), M3 Browser Visual Gate PASS (22 Chromium shots across `1440/390/320px` × Dark & Light, 0 errors), M3 pre-PR Chromium E2E PASS across `a11y` (13/13), `calories` (14/14), `v2-surfaces-aa` (4/4), `v2-responsive-sweep`, `workout` (18/18), `workout-w95`, and `todos`.
+- Current milestone: Milestone M4 (Momentum, Simplified AI Assistant, and Settings) — Visual Gate & local E2E verification in progress, preparing M4 PR to `main`
+- Completed: Phase A & B0 complete; **M1 MERGED TO `main` (`68d83261`, PR `#335`, post-merge `main` CI `48960078549` SUCCESS)**; **M2 MERGED TO `main` (`9ac9884c`, PR `#336`, post-merge `main` CI `49000482232` SUCCESS)**; **M3 MERGED TO `main` (`fa2d3d8d`, PR `#337`, exact-head Codex clean on `615de70af7`, 26/26 Linux visual baselines PASS, post-merge `main` CI `49015648989` SUCCESS)**; M4 (`feat/mm-m4-momentum-assistant-settings`) cleanly rebased onto `fa2d3d8d`, NativeWind-migrated (0 new `StyleSheet.create`), M4 Browser Visual Gate PASS (19 shots across `1440/390/320px` × Dark & Light, Settings double-header fixed & re-verified, starter suggestions verified prefill-only).
+- In progress: Verifying final M4 E2E fixes (`assistant-byom-mock`, `gamification-surfaces`, `v2-surfaces-aa`), running full M4 local gates, opening M4 PR to `main`, refreshing M4 Linux visual baselines from CI artifacts, and obtaining green PR CI + exact-head Codex clean review.
+- Important modified files: `app/index.tsx`, `features/gamification/`, `features/assistant/`, `features/settings/`, `tests/assistantStarterPrefill.test.ts`, `e2e/assistant-byom-mock.spec.ts`, `e2e/gamification-surfaces.spec.ts`, `e2e/v2-surfaces-aa.spec.ts`, `docs/design/momentum-mosaic/visual-qualification-ledger.md`, `openspec/changes/momentum-mosaic-progress-assistant-settings/tasks.md`, `.agent/execplans/momentum-mosaic-reboot-roadmap.md`.
+- Last successful validation: M3 post-merge `main` CI (`49015648989`) PASS; M4 `npm run qa:fast` PASS (186 unit files / 3,413 tests, `tsc` 0 errors, `eslint` 0 warnings, 5/5 guards OK), M4 Browser Visual Gate PASS (19 Chromium shots, 0 errors), M4 pre-PR E2E PASS across `a11y` (13/13), `gamification` (5/5), `portable-backup`, `theming-brand-hue`, `secondary-surface-w13`, `v2-responsive-sweep`.
 - Current failures: None.
 - Relevant quarantines: Existing standing quarantines in `docs/testing/known-gaps.md` (CG-10 `todos-390-dark`, §21 manifest race); none added.
 - Blockers: None.
 - Condition required to unblock: None.
 - Exact resume action after unblock: None.
-- Exact next action: Run full M3 local gates (`qa:fast`, `test:integration`, `validate:themes`, `openspec:validate`, `brand:inventory`, `agent:plan:validate:all`), commit & push `feat/mm-m3-focus-workout-nutrition`, open M3 PR to `main`, adopt visually verified Linux visual baselines, obtain green PR CI + exact-head Codex clean, merge to `main`, then integrate M4 → M5.
+- Exact next action: Confirm `assistant-byom-mock`, `gamification-surfaces`, and `v2-surfaces-aa` pass, run full M4 local gates, commit & push `feat/mm-m4-momentum-assistant-settings`, open M4 PR to `main`, adopt visually verified Linux visual baselines, obtain green PR CI + exact-head Codex clean, merge to `main`, then execute M5 cleanup, qualification, preview, and Owner Review Package.
 - Remaining definition of done: Merge M2, M3, M4, and M5 to `main` (each with intermediate visual gate, green PR + post-merge `main` CI, and exact-head Codex clean review), deliver isolated Vercel preview URL, and present Owner Review Package.
 
 ## Progress
@@ -65,7 +65,7 @@ Transform Super Habits from a functional-but-2/10 visual baseline (`689b190a3cbe
 - [x] Phase B0 — Canonical ExecPlan, durable ledgers, and 5 OpenSpec changes validated (`openspec:validate`)
 - [x] M1 — Design system tokens, dark/light themes, `core/ui/` primitives, geometric artwork, 3 icon candidates, 9-page OPFS-safe shell, `ActiveSessionMiniBar`, M1 visual gate, PR `#335` CI + Codex clean + merged to `main` (`68d83261`)
 - [x] M2 — Today (approved lock), To Do (10/10 lock), Habits Playground, M2 visual gate, PR `#336` CI + Codex clean (`c290625c36`) + merged to `main` (`9ac9884c`, post-merge `main` CI `49000482232` SUCCESS)
-- [ ] M3 — Focus Studio, Workout Studio, Nutrition Studio, M3 visual gate, PR CI + Codex review + merge to `main`
+- [x] M3 — Focus Studio, Workout Studio, Nutrition Studio, M3 visual gate, PR `#337` CI + Codex clean (`615de70af7`) + merged to `main` (`fa2d3d8d`, post-merge `main` CI `49015648989` SUCCESS)
 - [ ] M4 — Momentum page, Simplified ChatGPT-style AI Assistant, 6-group Settings, 12 secondary themes, full app icon suite, M4 visual gate, PR CI + Codex review + merge to `main`
 - [ ] M5 — Delete `features/command/` & obsolete tests, strengthened session/320px/WebKit/backup qualification, Linux CI visual goldens, PR CI + Codex review + post-merge `main` CI, Vercel preview & Owner Review Package
 
@@ -97,6 +97,8 @@ Transform Super Habits from a functional-but-2/10 visual baseline (`689b190a3cbe
 - `2026-12-12` — M2 Browser Visual Gate (`1440px`, `390px`, `320px` × Dark & Light, Today/To Do/Habits populated & empty) — PASS — 27 screenshots, 0 console/page errors; 4 mobile/desktop header refinements applied and verified.
 - `2026-12-12` — M2 PR `#336` (`c290625c36`) merged to `main` (`9ac9884c`) — PASS — 100% green PR CI + clean exact-head Codex review + post-merge `main` CI (`49000482232`) SUCCESS.
 - `2026-12-12` — M3 Browser Visual Gate (`1440px`, `390px`, `320px` × Dark & Light, Focus idle/active/mini-bar, Workout, Nutrition) — PASS — 22 screenshots, 0 console/page errors; `CaloriesDailyHero` dark-mode contrast strip fixed & verified.
+- `2026-12-12` — M3 PR `#337` (`615de70af7`) merged to `main` (`fa2d3d8d`) — PASS — 100% green PR CI + clean exact-head Codex review + post-merge `main` CI (`49015648989`) SUCCESS.
+- `2026-12-13` — M4 Browser Visual Gate (`1440px`, `390px`, `320px` × Dark & Light, Momentum, Simplified AI Assistant off/empty/prefilled-not-sent, Settings) — PASS — 19 screenshots, 0 console/page errors; Settings double-header removed & re-verified crisp.
 
 ## Changed Files / Areas
 

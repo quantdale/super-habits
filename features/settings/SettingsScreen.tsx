@@ -10,7 +10,8 @@ import type { RestorePreview } from '@/core/sync/restore.types';
 import { syncEngine } from '@/core/sync/sync.engine';
 import { describeRestoredCounts } from '@/core/backup/backupRestore';
 import { resolveBackupGenerationConflictKeepLocal } from '@/core/backup/backupConflictResolution';
-import { Screen } from '@/core/ui/Screen';
+import { SupportingHeaderActions } from '@/core/shell/SupportingHeaderActions';
+import { WorkspacePage } from '@/core/ui/layout/WorkspacePage';
 import { SectionErrorBoundary } from '@/core/ui/SectionErrorBoundary';
 import { spacing, radius, size } from '@/core/theme/designTokens';
 import { DEFAULT_GOAL, getCalorieGoal, setCalorieGoal } from '@/features/calories/calories.data';
@@ -406,50 +407,18 @@ export function SettingsScreen({ visible, onRequestClose, onOpenAssistant }: Set
   );
 
   return (
-    <Screen scroll>
-      {/* Momentum Mosaic page header */}
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'flex-start',
-          justifyContent: 'space-between',
-          gap: spacing.md,
-          marginBottom: spacing.xl,
-        }}
-      >
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <View className="flex-row items-center" style={{ gap: spacing.xs + 2 }}>
-            <View
-              accessibilityElementsHidden
-              importantForAccessibility="no"
-              aria-hidden
-              style={{
-                width: 8,
-                height: 8,
-                borderRadius: radius.full,
-                backgroundColor: MODULE_TILES.assistant.tile,
-              }}
-            />
-            <Text
-              variant="label"
-              tone="muted"
-              style={{ textTransform: 'uppercase', letterSpacing: 0.9 }}
-            >
-              Personal / Settings
-            </Text>
-          </View>
-          <Text variant="titleLg" className="mt-1">
-            Settings
-          </Text>
-          <Text variant="bodyMd" tone="muted" className="mt-0.5">
-            Make this space yours.
-          </Text>
-        </View>
-
+    <WorkspacePage
+      destination="settings"
+      moduleTag="PERSONAL / SETTINGS"
+      moduleAccentColor={MODULE_TILES.assistant.tile}
+      title="Settings"
+      subtitle="Make this space yours."
+      supportingActions={<SupportingHeaderActions />}
+      headerActions={
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Close settings"
-          className="flex-row items-center"
+          className="flex-row items-center active:opacity-85"
           style={{
             borderRadius: radius.lg,
             borderWidth: 1,
@@ -467,8 +436,9 @@ export function SettingsScreen({ visible, onRequestClose, onOpenAssistant }: Set
             Back
           </Text>
         </Pressable>
-      </View>
-
+      }
+      scroll
+    >
       {isWide ? (
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xl }}>
           {mainSections}
@@ -480,6 +450,6 @@ export function SettingsScreen({ visible, onRequestClose, onOpenAssistant }: Set
           {infoSections}
         </>
       )}
-    </Screen>
+    </WorkspacePage>
   );
 }

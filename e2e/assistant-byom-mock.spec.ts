@@ -370,7 +370,9 @@ test.describe('M4 Optional BYOM AI Assistant (mock OpenAI-compatible qualificati
     await page.getByRole('button', { name: 'Send' }).click();
 
     await slowTurnStarted;
-    await expect(page.getByRole('button', { name: 'Cancel' })).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByRole('button', { name: 'Stop response' })).toBeVisible({
+      timeout: 5_000,
+    });
 
     // Switch to a brand new chat while the first completion is still pending
     await page.getByRole('button', { name: 'New chat' }).click();
@@ -381,8 +383,9 @@ test.describe('M4 Optional BYOM AI Assistant (mock OpenAI-compatible qualificati
     releaseSlowTurn!();
     await followUpDone;
 
-    // Wait for the background conversation list update to land in UI
+    // Open the collapsible History drawer to verify the background conversation updated
     const dialog = page.locator('#sh-section-panel-assistant');
+    await dialog.getByRole('button', { name: 'History' }).click();
     await expect(dialog.getByText('Add task Buy coffee')).toBeVisible({ timeout: 10_000 });
 
     // Active New chat MUST stay empty and never display the originating conversation's cards

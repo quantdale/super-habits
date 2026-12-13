@@ -184,7 +184,7 @@ const SURFACES: readonly Surface[] = [
         }
       }
       await expect(panel.getByText('Total XP', { exact: true })).toBeVisible();
-      await expect(panel.getByText('This week', { exact: true })).toBeVisible();
+      await expect(panel.getByText('Your week', { exact: true })).toBeVisible();
     },
   },
 ];

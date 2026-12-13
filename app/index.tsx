@@ -758,50 +758,13 @@ export default function Index() {
             >
               <SectionErrorBoundary label="Settings" onDismiss={closeSettings}>
                 {activeDestination === 'settings' ? (
-                  <ScrollView
-                    style={{ flex: 1, backgroundColor: tokens.background }}
-                    contentContainerStyle={{
-                      maxWidth: 1160,
-                      width: '100%',
-                      alignSelf: 'center',
-                      paddingHorizontal: isMobile ? 14 : 28,
-                      paddingTop: 18,
-                      paddingBottom: 40,
-                    }}
-                  >
-                    <View
-                      style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        marginBottom: 16,
-                      }}
-                    >
-                      <View>
-                        <Text
-                          variant="caption"
-                          style={{
-                            fontSize: 10,
-                            fontWeight: '800',
-                            letterSpacing: 1.2,
-                            textTransform: 'uppercase',
-                            color: tokens.textMuted,
-                          }}
-                        >
-                          Personal / Settings
-                        </Text>
-                        <Text variant="display" style={{ color: tokens.text, marginTop: 2 }}>
-                          Settings
-                        </Text>
-                      </View>
-                      {isMobile ? <SupportingHeaderActions /> : null}
-                    </View>
+                  <View style={{ flex: 1, backgroundColor: tokens.background }}>
                     <SettingsScreen
                       visible={activeDestination === 'settings'}
                       onRequestClose={closeSettings}
                       onOpenAssistant={openAssistant}
                     />
-                  </ScrollView>
+                  </View>
                 ) : null}
               </SectionErrorBoundary>
             </DestinationPanel>

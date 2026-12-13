@@ -2,9 +2,9 @@
 
 ## 1. Momentum, AI Assistant & Settings Pages
 
-- [ ] 1.1 Rebuild `features/gamification/` into the dedicated Momentum page with real-data milestones, `core/ui/Text` everywhere, and Reanimated `RewardCelebrationOverlay`.
-- [ ] 1.2 Replace modal/FAB `GlobalAssistantHost.tsx` with dedicated ChatGPT-style `AssistantScreen.tsx` enforcing prefill-only editable starter suggestions, multiline composer, Send/Stop/Copy/Regenerate, and restyled inline `AssistantCards.tsx`.
-- [ ] 1.3 Rebuild `features/settings/` into the dedicated 6-group Settings page with visual 2-column theme swatch cards.
+- [x] 1.1 Rebuild `features/gamification/` into the dedicated Momentum page with real-data milestones, `core/ui/Text` everywhere, and Reanimated `RewardCelebrationOverlay`.
+- [x] 1.2 Replace modal/FAB `GlobalAssistantHost.tsx` with dedicated ChatGPT-style `AssistantScreen.tsx` enforcing prefill-only editable starter suggestions, multiline composer, Send/Stop/Copy/Regenerate, and restyled inline `AssistantCards.tsx`.
+- [x] 1.3 Rebuild `features/settings/` into the dedicated 6-group Settings page with visual 2-column theme swatch cards.
 
 ## 2. Secondary Themes, App Icons & M4 Visual Gate
 

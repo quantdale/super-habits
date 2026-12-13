@@ -34,7 +34,7 @@ Tracks real browser-rendered intermediate visual checkpoints across M1–M5 (Ame
 
 ## M3 Checkpoint — Focus, Workout & Nutrition Studios
 
-- Status: **PASS (Local Browser Gate — Chromium 1440px, 390px, 320px × Dark & Light)**; Linux CI visual baseline refresh pending M3 PR CI run.
+- Status: **PASS & MERGED TO `main` (`fa2d3d8d`, PR `#337`, exact-head Codex clean on `615de70af7`, 26/26 Linux visual baselines PASS at `maxDiffPixels: 0`, post-merge `main` CI `49015648989` SUCCESS)**.
 - Evidence (`2026-12-12`, `feat/mm-m3-focus-workout-nutrition` rebased onto `9ac9884c`):
   - Captured 22 Chromium screenshots across `1440×900`, `390×844`, and `320×640` in Dark & Light modes across Focus (idle + active + `ActiveSessionMiniBar` on Today), Workout, and Nutrition, with 0 console errors and 0 page errors.
   - Visual review against pinned HTML reference and proactive pre-PR E2E sweep caught and fixed:
@@ -43,10 +43,16 @@ Tracks real browser-rendered intermediate visual checkpoints across M1–M5 (Ame
     3. Universal 44×44px touch targets across Focus (`Custom focus duration`), Nutrition (`QuantityScalerControl` unit/preset chips, `MealGroupedDayLog` add/edit/delete, `CaloriesEntryFields` macro inputs, `+ Food` header CTA) + `SupportingHeaderActions` wired into all 3 headers (`v2-responsive-sweep.spec.ts` 100% PASS).
   - Emulation disclosure: Verified on Playwright Chromium desktop/mobile viewports; physical iPhone Safari / Android device testing not yet executed in M3.
 
-## M4 Checkpoint — Momentum, Simplified AI Assistant, Settings & App Icons
+## M4 Checkpoint — Momentum, Simplified AI Assistant, Settings & Themes
 
-- Status: Pending M4 implementation.
-- Target viewports: `320px`, `390px`, `1440px` × Dark & Light (off/empty/prefilled-not-sent/populated Assistant + theme swatch cards + new app icons).
+- Status: **PASS (Local Browser Gate — Chromium 1440px, 390px, 320px × Dark & Light)**; Linux CI visual baseline refresh pending M4 PR CI run.
+- Evidence (`2026-12-13`, `feat/mm-m4-momentum-assistant-settings` rebased onto `fa2d3d8d`):
+  - Captured 19 Chromium screenshots across `1440×900`, `390×844`, and `320×640` in Dark & Light modes across Momentum (`#momentum`), Simplified AI Assistant (`#assistant` off/empty/prefilled-not-sent), and Settings (`#settings`), with 0 console errors and 0 page errors.
+  - Verified strictly prefill-only starter suggestions (`ASSISTANT_STARTER_PREFILL: { inputVal: 'Plan my day', stillShowsEmptyHeading: true }` + `tests/assistantStarterPrefill.test.ts`).
+  - Visual review caught and fixed:
+    1. `app/index.tsx` + `SettingsScreen.tsx`: removed duplicate `"Personal / Settings / Settings"` header + double `<ScrollView>` wrapper and migrated `SettingsScreen` to `WorkspacePage` (`1160px` wide desktop two-column layout + `<SupportingHeaderActions />`), re-verified crisp in desktop Dark/Light & mobile Dark PNGs.
+    2. `AssistantSurface.tsx`: restored `inline?: boolean` + `minHeight: 0` + raised all interactive header/composer/drawer controls (`History`, `Active AI provider` pill, `New chat`, `Provider settings`, `Stop response`, `Send`, `Delete conversation`, `Close history`) to `>= 44×44px` CSS hit areas.
+  - Emulation disclosure: Verified on Playwright Chromium desktop/mobile viewports; physical iPhone Safari / Android device testing not yet executed in M4.
 
 ## M5 Final Qualification — Full Matrix, WebKit & Preview Review Package
 
