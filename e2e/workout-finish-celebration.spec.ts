@@ -278,7 +278,7 @@ test.describe('Workout finish celebration (P16 trophy card)', () => {
         momentumPanel
           .getByText('Best streak', { exact: true })
           .locator('..')
-          .getByText('1', { exact: true }),
+          .getByText('1d', { exact: true }),
       ).toBeVisible({ timeout: 15_000 });
     });
   }
