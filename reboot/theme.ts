@@ -1,201 +1,303 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { Platform } from 'react-native';
 
-export type WorldThemeId = 'sunlit' | 'starlight' | 'matcha' | 'berry';
+export type WorldThemeId = 'atelier' | 'obsidian' | 'terrarium' | 'sunset';
+
+export type AccentScale = {
+  base: string;
+  deep: string;
+  soft: string;
+  border: string;
+  onColor: string;
+};
 
 export type WorldPalette = {
   id: WorldThemeId;
   name: string;
-  tagline: string;
+  subtitle: string;
+  badge: string;
   isDark: boolean;
+
+  // Surfaces & Atmospheric Canvas
   bg: string;
-  bgAmbientA: string;
-  bgAmbientB: string;
-  surface: string;
-  surfaceAlt: string;
-  surfaceBevel: string;
-  surfaceBorder: string;
+  bgWash: string;
+  dotColor: string;
+  railBg: string;
   dockBg: string;
-  dockBorder: string;
+  surface: string;
+  surfaceRaised: string;
+  surfaceSubtle: string;
+  surfaceWarm: string;
+  darkStage: string;
+  darkStageCard: string;
+  darkStageBorder: string;
+
+  // Borders & Physical Lips
+  border: string;
+  borderStrong: string;
+  lipNeutral: string;
+
+  // Typography Ink
   ink: string;
   inkSoft: string;
   inkMuted: string;
+  inkInverse: string;
+
+  // Rich Joyful Accent Scales (calibrated base / 3D lip deep / soft wash)
   coral: string;
-  coralDark: string;
+  coralDeep: string;
   coralSoft: string;
-  mint: string;
-  mintDark: string;
-  mintSoft: string;
-  sky: string;
-  skyDark: string;
-  skySoft: string;
-  gold: string;
-  goldDark: string;
-  goldSoft: string;
+  green: string;
+  greenDeep: string;
+  greenSoft: string;
+  blue: string;
+  blueDeep: string;
+  blueSoft: string;
+  amber: string;
+  amberDeep: string;
+  amberSoft: string;
   violet: string;
-  violetDark: string;
+  violetDeep: string;
   violetSoft: string;
   pink: string;
-  pinkDark: string;
+  pinkDeep: string;
   pinkSoft: string;
-  shadowColor: string;
+  volt: string;
+  voltDeep: string;
+  voltSoft: string;
+  cyan: string;
+  cyanDeep: string;
+  cyanSoft: string;
+
+  swatch: [string, string, string, string];
 };
 
 export const WORLD_PALETTES: Record<WorldThemeId, WorldPalette> = {
-  sunlit: {
-    id: 'sunlit',
+  atelier: {
+    id: 'atelier',
     name: 'Sunlit Atelier',
-    tagline: 'Warm cream clay & sunlit citrus',
+    subtitle: 'Warm tactile paper, crisp porcelain plaques & vivid studio ink',
+    badge: 'DEFAULT',
     isDark: false,
-    bg: '#FFF8EE',
-    bgAmbientA: '#FFE9D2',
-    bgAmbientB: '#DFF8EE',
+    bg: '#F6F2EA',
+    bgWash: '#EFE9DC',
+    dotColor: 'rgba(24, 22, 32, 0.055)',
+    railBg: '#FCFBF8',
+    dockBg: 'rgba(255, 255, 255, 0.94)',
     surface: '#FFFFFF',
-    surfaceAlt: '#FFF3E2',
-    surfaceBevel: '#E7D8C3',
-    surfaceBorder: '#F0E4D2',
-    dockBg: 'rgba(255, 253, 249, 0.94)',
-    dockBorder: '#E9DBC7',
-    ink: '#1F1830',
-    inkSoft: '#4E4466',
-    inkMuted: '#867B9E',
-    coral: '#FF613C',
-    coralDark: '#D94321',
-    coralSoft: '#FFE8E0',
-    mint: '#00C288',
-    mintDark: '#00996A',
-    mintSoft: '#DDFBF0',
-    sky: '#3282F6',
-    skyDark: '#1E61C9',
-    skySoft: '#E2EEFF',
-    gold: '#FFB700',
-    goldDark: '#D89200',
-    goldSoft: '#FFF3CC',
-    violet: '#8B5CF6',
-    violetDark: '#6A3AD9',
-    violetSoft: '#EFE8FF',
-    pink: '#FF4582',
-    pinkDark: '#D62460',
-    pinkSoft: '#FFE4EE',
-    shadowColor: '#8A6B4A',
+    surfaceRaised: '#FFFFFF',
+    surfaceSubtle: '#EFEAE0',
+    surfaceWarm: '#FFF7EC',
+    darkStage: '#151420',
+    darkStageCard: '#1F1D2E',
+    darkStageBorder: 'rgba(255, 255, 255, 0.11)',
+    border: 'rgba(24, 22, 32, 0.09)',
+    borderStrong: 'rgba(24, 22, 32, 0.16)',
+    lipNeutral: '#DDD6C7',
+    ink: '#171520',
+    inkSoft: '#4E4B60',
+    inkMuted: '#88849A',
+    inkInverse: '#FAF8F4',
+    coral: '#FF4F38',
+    coralDeep: '#CE311C',
+    coralSoft: '#FFECE8',
+    green: '#16C364',
+    greenDeep: '#0D944A',
+    greenSoft: '#E3FAEC',
+    blue: '#2764FF',
+    blueDeep: '#1844C7',
+    blueSoft: '#E8F0FF',
+    amber: '#F59E0B',
+    amberDeep: '#C47700',
+    amberSoft: '#FEF3D7',
+    violet: '#7A4BFF',
+    violetDeep: '#582AD6',
+    violetSoft: '#EFEAFF',
+    pink: '#EC3E85',
+    pinkDeep: '#BF2262',
+    pinkSoft: '#FDE8F1',
+    volt: '#C5EE19',
+    voltDeep: '#95B807',
+    voltSoft: '#F3FBD0',
+    cyan: '#0EA5E9',
+    cyanDeep: '#047EB8',
+    cyanSoft: '#E4F5FE',
+    swatch: ['#F6F2EA', '#FF4F38', '#16C364', '#2764FF'],
   },
-  starlight: {
-    id: 'starlight',
-    name: 'Starlight Toybox',
-    tagline: 'Velvet indigo & glowing clay',
+  obsidian: {
+    id: 'obsidian',
+    name: 'Obsidian Arcade',
+    subtitle: 'Velvet midnight studio with electric volt, coral & iris glow',
+    badge: 'DARK',
     isDark: true,
-    bg: '#131024',
-    bgAmbientA: '#241B47',
-    bgAmbientB: '#122E38',
-    surface: '#1F1A38',
-    surfaceAlt: '#292249',
-    surfaceBevel: '#0E0B1C',
-    surfaceBorder: '#342C59',
-    dockBg: 'rgba(29, 24, 52, 0.94)',
-    dockBorder: '#3B3166',
-    ink: '#FAF8FF',
-    inkSoft: '#CCC4E4',
-    inkMuted: '#9288B5',
-    coral: '#FF6E4A',
-    coralDark: '#CC4322',
-    coralSoft: 'rgba(255, 110, 74, 0.18)',
-    mint: '#22DDA1',
-    mintDark: '#0FA675',
-    mintSoft: 'rgba(34, 221, 161, 0.17)',
-    sky: '#4E9BFF',
-    skyDark: '#2672D8',
-    skySoft: 'rgba(78, 155, 255, 0.18)',
-    gold: '#FFC72C',
-    goldDark: '#CC9400',
-    goldSoft: 'rgba(255, 199, 44, 0.18)',
-    violet: '#A87DFF',
-    violetDark: '#7C4CE8',
-    violetSoft: 'rgba(168, 125, 255, 0.2)',
-    pink: '#FF5C93',
-    pinkDark: '#CE2E66',
-    pinkSoft: 'rgba(255, 92, 147, 0.18)',
-    shadowColor: '#04020C',
+    bg: '#0E0D15',
+    bgWash: '#141221',
+    dotColor: 'rgba(255, 255, 255, 0.045)',
+    railBg: '#141320',
+    dockBg: 'rgba(22, 21, 34, 0.95)',
+    surface: '#191826',
+    surfaceRaised: '#211F32',
+    surfaceSubtle: '#232136',
+    surfaceWarm: '#241E2B',
+    darkStage: '#0B0A12',
+    darkStageCard: '#171625',
+    darkStageBorder: 'rgba(255, 255, 255, 0.1)',
+    border: 'rgba(255, 255, 255, 0.085)',
+    borderStrong: 'rgba(255, 255, 255, 0.16)',
+    lipNeutral: '#09080F',
+    ink: '#F8F6F2',
+    inkSoft: '#B9B6CE',
+    inkMuted: '#7E7B96',
+    inkInverse: '#12111B',
+    coral: '#FF5B45',
+    coralDeep: '#C73421',
+    coralSoft: 'rgba(255, 91, 69, 0.17)',
+    green: '#22DC74',
+    greenDeep: '#109E4E',
+    greenSoft: 'rgba(34, 220, 116, 0.16)',
+    blue: '#4B8EFF',
+    blueDeep: '#2462D4',
+    blueSoft: 'rgba(75, 142, 255, 0.16)',
+    amber: '#FFB224',
+    amberDeep: '#CC8200',
+    amberSoft: 'rgba(255, 178, 36, 0.17)',
+    violet: '#9F75FF',
+    violetDeep: '#7143DB',
+    violetSoft: 'rgba(159, 117, 255, 0.18)',
+    pink: '#F55FA0',
+    pinkDeep: '#C43272',
+    pinkSoft: 'rgba(245, 95, 160, 0.17)',
+    volt: '#CAF63A',
+    voltDeep: '#98BE16',
+    voltSoft: 'rgba(202, 246, 58, 0.16)',
+    cyan: '#2AD4FF',
+    cyanDeep: '#099AC2',
+    cyanSoft: 'rgba(42, 212, 255, 0.16)',
+    swatch: ['#0E0D15', '#CAF63A', '#FF5B45', '#9F75FF'],
   },
-  matcha: {
-    id: 'matcha',
-    name: 'Matcha Garden',
-    tagline: 'Botanical milk & pistachio dew',
+  terrarium: {
+    id: 'terrarium',
+    name: 'Botanical Terrarium',
+    subtitle: 'Serene sage mist, porcelain cards & sunlit moss emerald',
+    badge: 'CALM',
     isDark: false,
-    bg: '#F3FAF1',
-    bgAmbientA: '#DCF4D7',
-    bgAmbientB: '#FFF2CE',
-    surface: '#FFFFFF',
-    surfaceAlt: '#EAF6E7',
-    surfaceBevel: '#CBE0C6',
-    surfaceBorder: '#DCECD8',
-    dockBg: 'rgba(252, 255, 251, 0.94)',
-    dockBorder: '#CEE3C9',
-    ink: '#152A1D',
-    inkSoft: '#415D4B',
-    inkMuted: '#72907C',
-    coral: '#FF6B47',
-    coralDark: '#D84B2A',
-    coralSoft: '#FFE8E2',
-    mint: '#1BBF76',
-    mintDark: '#129459',
-    mintSoft: '#DDF9EB',
-    sky: '#2A95E5',
-    skyDark: '#1771B8',
-    skySoft: '#DFF1FF',
-    gold: '#F5B300',
-    goldDark: '#C99000',
-    goldSoft: '#FFF5CC',
-    violet: '#8D63F2',
-    violetDark: '#683FD1',
-    violetSoft: '#F0E9FF',
-    pink: '#F55388',
-    pinkDark: '#CB2F64',
-    pinkSoft: '#FFE5EE',
-    shadowColor: '#4E7358',
+    bg: '#EDF3EC',
+    bgWash: '#E1ECE0',
+    dotColor: 'rgba(19, 35, 26, 0.055)',
+    railBg: '#F8FBF7',
+    dockBg: 'rgba(252, 254, 251, 0.94)',
+    surface: '#FCFDFB',
+    surfaceRaised: '#FFFFFF',
+    surfaceSubtle: '#E2ECE0',
+    surfaceWarm: '#F4F9EC',
+    darkStage: '#122119',
+    darkStageCard: '#1A3024',
+    darkStageBorder: 'rgba(255, 255, 255, 0.11)',
+    border: 'rgba(19, 35, 26, 0.09)',
+    borderStrong: 'rgba(19, 35, 26, 0.17)',
+    lipNeutral: '#CBDAC8',
+    ink: '#13231A',
+    inkSoft: '#455D4F',
+    inkMuted: '#7E9587',
+    inkInverse: '#F8FBF7',
+    coral: '#F05B3B',
+    coralDeep: '#C23C1F',
+    coralSoft: '#FDECE7',
+    green: '#15B865',
+    greenDeep: '#0C8A49',
+    greenSoft: '#DFF8EA',
+    blue: '#2778F5',
+    blueDeep: '#1854BC',
+    blueSoft: '#E6F1FF',
+    amber: '#EC9D17',
+    amberDeep: '#BC7500',
+    amberSoft: '#FDF3D7',
+    violet: '#7E52EB',
+    violetDeep: '#5C31C7',
+    violetSoft: '#EFEAFF',
+    pink: '#E5447E',
+    pinkDeep: '#B8255A',
+    pinkSoft: '#FCE8F0',
+    volt: '#BBE61C',
+    voltDeep: '#8EB309',
+    voltSoft: '#EFFAD0',
+    cyan: '#0FA6C9',
+    cyanDeep: '#077D99',
+    cyanSoft: '#E1F6FB',
+    swatch: ['#EDF3EC', '#15B865', '#F05B3B', '#EC9D17'],
   },
-  berry: {
-    id: 'berry',
-    name: 'Berry Fizz',
-    tagline: 'Blush cream & sparkling raspberry',
+  sunset: {
+    id: 'sunset',
+    name: 'Sunset Pop',
+    subtitle: 'Sun-drenched apricot cream, tangerine coral & berry bounce',
+    badge: 'WARM',
     isDark: false,
-    bg: '#FFF4F7',
-    bgAmbientA: '#FFDCE9',
-    bgAmbientB: '#EAE0FF',
+    bg: '#FFF3E9',
+    bgWash: '#FCE6D4',
+    dotColor: 'rgba(35, 20, 32, 0.055)',
+    railBg: '#FFFBF7',
+    dockBg: 'rgba(255, 252, 249, 0.95)',
     surface: '#FFFFFF',
-    surfaceAlt: '#FFEBF2',
-    surfaceBevel: '#E9C9D7',
-    surfaceBorder: '#F4DAE6',
-    dockBg: 'rgba(255, 251, 253, 0.94)',
-    dockBorder: '#EED0DD',
-    ink: '#29152E',
-    inkSoft: '#5F4167',
-    inkMuted: '#997AA1',
-    coral: '#FF5E45',
-    coralDark: '#D63D26',
-    coralSoft: '#FFE7E2',
-    mint: '#00C493',
-    mintDark: '#009972',
-    mintSoft: '#DCFBF2',
-    sky: '#4083F7',
-    skyDark: '#2361CE',
-    skySoft: '#E3EEFF',
-    gold: '#FFAE00',
-    goldDark: '#D48B00',
-    goldSoft: '#FFF2CC',
-    violet: '#9356F7',
-    violetDark: '#6F34D4',
-    violetSoft: '#F1E6FF',
-    pink: '#F7367B',
-    pinkDark: '#C9195A',
-    pinkSoft: '#FFE1EC',
-    shadowColor: '#8B5470',
+    surfaceRaised: '#FFFFFF',
+    surfaceSubtle: '#F9E6D8',
+    surfaceWarm: '#FFF6EB',
+    darkStage: '#20131F',
+    darkStageCard: '#2E1C2D',
+    darkStageBorder: 'rgba(255, 255, 255, 0.12)',
+    border: 'rgba(35, 20, 32, 0.09)',
+    borderStrong: 'rgba(35, 20, 32, 0.16)',
+    lipNeutral: '#ECD2BE',
+    ink: '#221420',
+    inkSoft: '#5F485B',
+    inkMuted: '#998294',
+    inkInverse: '#FFFBF7',
+    coral: '#FF5A2A',
+    coralDeep: '#D13B0F',
+    coralSoft: '#FFEDE6',
+    green: '#12BA7B',
+    greenDeep: '#0A8E5C',
+    greenSoft: '#E0F9EF',
+    blue: '#3A66FF',
+    blueDeep: '#2245C9',
+    blueSoft: '#E9EEFF',
+    amber: '#F5A514',
+    amberDeep: '#C47E00',
+    amberSoft: '#FEF4D8',
+    violet: '#7C4DFF',
+    violetDeep: '#582BD6',
+    violetSoft: '#F0EBFF',
+    pink: '#E8337B',
+    pinkDeep: '#BC1C5C',
+    pinkSoft: '#FDE7F0',
+    volt: '#C5EE19',
+    voltDeep: '#95B807',
+    voltSoft: '#F4FCD4',
+    cyan: '#0FA6C9',
+    cyanDeep: '#077D99',
+    cyanSoft: '#E2F6FB',
+    swatch: ['#FFF3E9', '#FF5A2A', '#E8337B', '#12BA7B'],
   },
 };
 
-export const WORLD_ORDER: WorldThemeId[] = ['sunlit', 'starlight', 'matcha', 'berry'];
+export const WORLD_ORDER: WorldThemeId[] = ['atelier', 'obsidian', 'terrarium', 'sunset'];
 
-export const DISPLAY_FONT = Platform.OS === 'web' ? 'Fredoka, Nunito, sans-serif' : 'Nunito_900Black';
-export const BODY_FONT = Platform.OS === 'web' ? 'Nunito, sans-serif' : 'Nunito_700Bold';
+export const DISPLAY_FONT =
+  Platform.OS === 'web'
+    ? '"Bricolage Grotesque", "Plus Jakarta Sans", -apple-system, sans-serif'
+    : 'Nunito_900Black';
+export const SERIF_FONT =
+  Platform.OS === 'web'
+    ? '"Fraunces", Georgia, serif'
+    : 'Nunito_700Bold';
+export const SANS_FONT =
+  Platform.OS === 'web'
+    ? '"Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif'
+    : 'Nunito_600SemiBold';
+export const MONO_FONT =
+  Platform.OS === 'web'
+    ? '"JetBrains Mono", ui-monospace, SFMono-Regular, monospace'
+    : 'Nunito_800ExtraBold';
+export const BODY_FONT = SANS_FONT;
 
 type RebootThemeContextValue = {
   themeId: WorldThemeId;
@@ -205,16 +307,23 @@ type RebootThemeContextValue = {
 };
 
 const RebootThemeContext = createContext<RebootThemeContextValue | null>(null);
+const STORAGE_KEY = 'superhabits.v3.worldTheme';
 
-const STORAGE_KEY = 'superhabits.reboot.worldTheme';
+function normalizeStoredTheme(raw: string | null): WorldThemeId {
+  if (!raw) return 'atelier';
+  if (raw in WORLD_PALETTES) return raw as WorldThemeId;
+  if (raw === 'nightplum' || raw === 'obsidian') return 'obsidian';
+  if (raw === 'citrus' || raw === 'terrarium') return 'terrarium';
+  if (raw === 'berryvolt' || raw === 'sunset') return 'sunset';
+  return 'atelier';
+}
 
 export function RebootThemeProvider({ children }: { children: React.ReactNode }) {
   const [themeId, setThemeIdState] = useState<WorldThemeId>(() => {
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
-      const saved = window.localStorage.getItem(STORAGE_KEY) as WorldThemeId | null;
-      if (saved && saved in WORLD_PALETTES) return saved;
+      return normalizeStoredTheme(window.localStorage.getItem(STORAGE_KEY));
     }
-    return 'sunlit';
+    return 'atelier';
   });
 
   const setThemeId = (next: WorldThemeId) => {
@@ -234,9 +343,10 @@ export function RebootThemeProvider({ children }: { children: React.ReactNode })
   useEffect(() => {
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
       document.documentElement.style.setProperty('--sh-reboot-bg', palette.bg);
+      document.documentElement.style.setProperty('--sh-reboot-dot', palette.dotColor);
       document.body.style.backgroundColor = palette.bg;
     }
-  }, [palette.bg]);
+  }, [palette.bg, palette.dotColor]);
 
   const value = useMemo(
     () => ({ themeId, palette, setThemeId, cycleTheme }),

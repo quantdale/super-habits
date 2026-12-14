@@ -1,18 +1,15 @@
-import type { ImageSourcePropType } from 'react-native';
-
-export const WORLD_ART = {
-  heroSanctuary: require('@/assets/worlds/hero_sanctuary.jpg') as ImageSourcePropType,
-  mascotPip: require('@/assets/worlds/mascot_pip.jpg') as ImageSourcePropType,
-  pipCelebrating: require('@/assets/worlds/pip_celebrating.jpg') as ImageSourcePropType,
-  worldHabits: require('@/assets/worlds/world_habits.jpg') as ImageSourcePropType,
-  worldTodos: require('@/assets/worlds/world_todos.jpg') as ImageSourcePropType,
-  worldFocus: require('@/assets/worlds/world_focus.jpg') as ImageSourcePropType,
-  worldWorkout: require('@/assets/worlds/world_workout.jpg') as ImageSourcePropType,
-  worldNutrition: require('@/assets/worlds/world_nutrition.jpg') as ImageSourcePropType,
-  worldTrophy: require('@/assets/worlds/world_trophy.jpg') as ImageSourcePropType,
-  badgeStreak: require('@/assets/worlds/badge_streak.jpg') as ImageSourcePropType,
-  badgeZen: require('@/assets/worlds/badge_zen.jpg') as ImageSourcePropType,
-  badgeSpark: require('@/assets/worlds/badge_spark.jpg') as ImageSourcePropType,
-  islandMapDiorama: require('@/assets/worlds/island_map_diorama.jpg') as ImageSourcePropType,
-  stickerPassportCrest: require('@/assets/worlds/sticker_passport_crest.jpg') as ImageSourcePropType,
+/**
+ * Super Habits V3 — Bespoke Toymaker's Atelier Visual Asset Library
+ * Every artwork is statically bundled for web + native with zero runtime URLs.
+ */
+export const STUDIO_ART = {
+  heroSanctuaryDay: require('../assets/v3/hero_sanctuary_day.jpg'),
+  heroSanctuaryNight: require('../assets/v3/hero_sanctuary_night.jpg'),
+  companionPip: require('../assets/v3/companion_pip_happy.jpg'),
+  gardenTerrarium: require('../assets/v3/garden_terrarium.jpg'),
+  tasksDesk: require('../assets/v3/tasks_desk.jpg'),
+  focusChronometer: require('../assets/v3/focus_chronometer.jpg'),
+  workoutTotem: require('../assets/v3/workout_totem.jpg'),
+  nutritionBento: require('../assets/v3/nutrition_bento.jpg'),
+  trophyCrest: require('../assets/v3/trophy_crest.jpg'),
 } as const;

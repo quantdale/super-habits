@@ -1,278 +1,421 @@
 import React, { useMemo, useState } from 'react';
 import {
+  Image,
+  Platform,
   Pressable,
-  ScrollView,
   Text,
   TextInput,
   View,
   useWindowDimensions,
+  type ViewStyle,
 } from 'react-native';
-import { MaterialIcons } from '@expo/vector-icons';
-import type { Todo, TodoPriority } from '@/core/db/types';
-import { WORLD_ART } from '@/reboot/assets';
-import {
-  ChipPill,
-  ClayButton,
-  ClayCard,
-  WorldHeroBanner,
-} from '@/reboot/components/ClayPrimitives';
-import { useRebootFX } from '@/reboot/soundAndBurst';
+import { Ionicons } from '@expo/vector-icons';
+import { DISPLAY_FONT, MONO_FONT, SANS_FONT, SERIF_FONT, useWorldTheme } from '@/reboot/theme';
 import { useRebootData } from '@/reboot/store/useRebootData';
-import { DISPLAY_FONT, useWorldTheme } from '@/reboot/theme';
+import { useRebootFX } from '@/reboot/soundAndBurst';
+import { STUDIO_ART } from '@/reboot/assets';
+import {
+  FilterChip,
+  GlossyProgressBar,
+  KickerLabel,
+  StudioHeader,
+  TactileButton,
+  TactileCard,
+} from '@/reboot/components/TactileKit';
+import type { Todo, TodoPriority } from '@/core/db/types';
 
-export function QuestBoardScreen({ onFocusTodo }: { onFocusTodo: (todo: Todo) => void }) {
+export function QuestBoardScreen({
+  onLaunchFocus,
+}: {
+  onLaunchFocus: (todo: Todo) => void;
+}) {
   const { palette } = useWorldTheme();
-  const { triggerBurst, playSound } = useRebootFX();
   const data = useRebootData();
+  const { playSound, triggerBurst, triggerMilestone } = useRebootFX();
   const { width } = useWindowDimensions();
-  const isWide = width >= 900;
+  const isWide = width >= 860;
 
   const [title, setTitle] = useState('');
+  const [notes, setNotes] = useState('');
   const [priority, setPriority] = useState<TodoPriority>('normal');
-  const [filter, setFilter] = useState<'active' | 'urgent' | 'done'>('active');
+  const [filter, setFilter] = useState<'open' | 'urgent' | 'done'>('open');
 
-  const priorityMeta = (p: TodoPriority) => {
-    if (p === 'urgent') return { color: palette.coral, dark: palette.coralDark, label: '🔥 Urgent' };
-    if (p === 'low') return { color: palette.mint, dark: palette.mintDark, label: '🌿 Chill' };
-    return { color: palette.sky, dark: palette.skyDark, label: '⚡ Focus' };
-  };
+  const openTodos = useMemo(() => data.todos.filter((t) => !t.completed), [data.todos]);
+  const urgentTodos = useMemo(() => openTodos.filter((t) => t.priority === 'urgent'), [openTodos]);
+  const doneTodos = useMemo(() => data.todos.filter((t) => !!t.completed), [data.todos]);
 
-  const filteredTodos = useMemo(() => {
-    if (filter === 'done') return data.todos.filter((t) => t.completed === 1);
-    if (filter === 'urgent') return data.todos.filter((t) => t.completed === 0 && t.priority === 'urgent');
-    return data.todos.filter((t) => t.completed === 0);
-  }, [data.todos, filter]);
+  const visibleTodos =
+    filter === 'open' ? openTodos : filter === 'urgent' ? urgentTodos : doneTodos;
 
-  const activeCount = useMemo(() => data.todos.filter((t) => t.completed === 0).length, [data.todos]);
-  const doneCount = useMemo(() => data.todos.filter((t) => t.completed === 1).length, [data.todos]);
+  const questGoal = 3;
+  const questProgress = Math.min(1, doneTodos.length / questGoal);
 
-  const handleLaunchQuest = async () => {
-    if (!title.trim()) return;
-    const text = title.trim();
+  const handleAdd = async () => {
+    const clean = title.trim();
+    if (!clean) return;
     setTitle('');
-    await data.createTodo({ title: text, priority });
+    setNotes('');
+    await data.createTodo({ title: clean, priority, notes: notes.trim() || undefined });
+    playSound('pop');
     triggerBurst({
-      title: 'Quest Ticket Issued!',
-      subtitle: text,
+      title: 'Task captured',
+      subtitle: clean,
       xp: 5,
-      color: priorityMeta(priority).color,
+      color: priority === 'urgent' ? palette.coral : palette.blue,
     });
   };
 
+  const handleToggle = async (todo: Todo) => {
+    const prevDoneCount = doneTodos.length;
+    const becomingDone = await data.flipTodo(todo);
+    if (becomingDone) {
+      if (prevDoneCount + 1 === questGoal) {
+        triggerMilestone({
+          title: 'Daily Quest Chest Unlocked!',
+          subtitle: `You knocked out ${questGoal} key tasks today. Super clean execution!`,
+          xp: 60,
+          badgeKind: 'star',
+          accentColor: palette.blue,
+          ctaLabel: 'Claim +60 XP',
+        });
+      } else {
+        playSound('combo');
+        triggerBurst({
+          title: 'Done & dusted!',
+          subtitle: todo.title,
+          xp: 20,
+          color: palette.green,
+          celebratePip: true,
+        });
+      }
+    } else {
+      playSound('tap');
+    }
+  };
+
+  const handleMove = async (index: number, delta: -1 | 1) => {
+    const target = index + delta;
+    if (target < 0 || target >= openTodos.length) return;
+    const ids = openTodos.map((t) => t.id);
+    const [moved] = ids.splice(index, 1);
+    ids.splice(target, 0, moved);
+    playSound('tap');
+    await data.reorderTodos(ids);
+  };
+
+  const priorityMeta = (p: TodoPriority) => {
+    if (p === 'urgent') return { label: 'Urgent', color: palette.coral, soft: palette.coralSoft, icon: 'flame' as const };
+    if (p === 'low') return { label: 'Chill', color: palette.green, soft: palette.greenSoft, icon: 'leaf' as const };
+    return { label: 'Focus', color: palette.blue, soft: palette.blueSoft, icon: 'flash' as const };
+  };
+
   return (
-    <ScrollView
-      showsVerticalScrollIndicator={false}
-      contentContainerStyle={{
-        paddingHorizontal: isWide ? 28 : 16,
-        paddingTop: 12,
-        paddingBottom: 132,
-        maxWidth: 1240,
-        width: '100%',
-        alignSelf: 'center',
-        gap: 20,
-      }}
-    >
-      <WorldHeroBanner
-        image={WORLD_ART.worldTodos}
-        eyebrow="🎟️ QUEST DESK"
-        title="Turn today’s list into tiny wins."
-        subtitle={`${activeCount} active quests on your desk · ${doneCount} stamped complete`}
-        accentColor={palette.sky}
+    <View style={{ gap: 22 }}>
+      <StudioHeader
+        kicker="DAILY WORKSPACE"
+        kickerColor={palette.blue}
+        title="Tasks & Quests"
+        squiggleColor={palette.coral}
+        subtitle="Clear your head, claim your priorities, and launch straight into deep focus."
       />
 
-      {/* QUICK-FIRE TICKET COMPOSER */}
-      <ClayCard style={{ padding: 18, gap: 14 }}>
-        <View style={{ flexDirection: isWide ? 'row' : 'column', gap: 12 }}>
-          <TextInput
-            value={title}
-            onChangeText={setTitle}
-            onSubmitEditing={() => void handleLaunchQuest()}
-            placeholder="Write a new quest ticket & hit Enter..."
-            placeholderTextColor={palette.inkMuted}
+      {/* TOP GRID: INLINE CAPTURE STUDIO + QUEST BANNER */}
+      <View style={{ flexDirection: isWide ? 'row' : 'column', gap: 18 }}>
+        {/* SUPERLIST INSTANT COMPOSER */}
+        <TactileCard variant="raised" style={{ flex: 1.5, padding: 20, gap: 14 }}>
+          <KickerLabel color={palette.blue}>INSTANT CAPTURE</KickerLabel>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <TextInput
+              value={title}
+              onChangeText={setTitle}
+              onSubmitEditing={() => void handleAdd()}
+              placeholder="What do you want to finish today?"
+              placeholderTextColor={palette.inkMuted}
+              style={{
+                flex: 1,
+                fontFamily: DISPLAY_FONT,
+                fontWeight: '700',
+                fontSize: 18,
+                color: palette.ink,
+                backgroundColor: palette.surfaceSubtle,
+                borderRadius: 16,
+                paddingHorizontal: 16,
+                paddingVertical: 13,
+                borderWidth: 1.5,
+                borderColor: palette.border,
+              }}
+            />
+            <TactileButton
+              label="Add"
+              icon="add"
+              tone={priority === 'urgent' ? 'coral' : priority === 'low' ? 'green' : 'blue'}
+              size="lg"
+              disabled={!title.trim()}
+              onPress={() => void handleAdd()}
+            />
+          </View>
+
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {(['urgent', 'normal', 'low'] as TodoPriority[]).map((p) => {
+                const meta = priorityMeta(p);
+                const active = priority === p;
+                return (
+                  <Pressable
+                    key={p}
+                    onPress={() => {
+                      playSound('tap');
+                      setPriority(p);
+                    }}
+                    style={[
+                      {
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 5,
+                        paddingHorizontal: 12,
+                        paddingVertical: 7,
+                        borderRadius: 999,
+                        backgroundColor: active ? meta.color : meta.soft,
+                      },
+                      Platform.OS === 'web' ? ({ cursor: 'pointer' } as ViewStyle) : null,
+                    ]}
+                  >
+                    <Ionicons name={meta.icon} size={13} color={active ? '#FFFFFF' : meta.color} />
+                    <Text
+                      style={{
+                        fontFamily: SANS_FONT,
+                        fontWeight: '800',
+                        fontSize: 12,
+                        color: active ? '#FFFFFF' : meta.color,
+                      }}
+                    >
+                      {meta.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <TextInput
+              value={notes}
+              onChangeText={setNotes}
+              placeholder="Optional note or link..."
+              placeholderTextColor={palette.inkMuted}
+              style={{
+                minWidth: 180,
+                flex: 1,
+                fontFamily: SANS_FONT,
+                fontWeight: '500',
+                fontSize: 13,
+                color: palette.inkSoft,
+                paddingHorizontal: 10,
+                paddingVertical: 6,
+              }}
+            />
+          </View>
+        </TactileCard>
+
+        {/* DAILY QUEST CHEST + BESPOKE DESK ART */}
+        <TactileCard variant="raised" style={{ flex: 1, padding: 18, flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+          <View
             style={{
-              flex: 1,
-              backgroundColor: palette.surfaceAlt,
+              width: 96,
+              height: 96,
               borderRadius: 20,
-              paddingHorizontal: 18,
-              paddingVertical: 14,
-              fontSize: 16,
-              fontWeight: '700',
-              color: palette.ink,
-              borderWidth: 2,
-              borderColor: palette.surfaceBorder,
+              overflow: 'hidden',
+              borderWidth: 1.5,
+              borderColor: palette.border,
+              backgroundColor: '#F6F2EA',
             }}
-          />
-          <ClayButton
-            label="Issue Quest"
-            icon="confirmation-number"
-            color={priorityMeta(priority).color}
-            shadowColor={priorityMeta(priority).dark}
-            disabled={!title.trim()}
-            onPress={() => void handleLaunchQuest()}
-          />
-        </View>
-
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-            {(['urgent', 'normal', 'low'] as TodoPriority[]).map((p) => {
-              const m = priorityMeta(p);
-              return (
-                <ChipPill
-                  key={p}
-                  label={m.label}
-                  active={priority === p}
-                  color={m.color}
-                  onPress={() => setPriority(p)}
-                />
-              );
-            })}
+          >
+            <Image source={STUDIO_ART.tasksDesk} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
           </View>
-
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <ChipPill
-              label={`Active (${activeCount})`}
-              active={filter === 'active'}
-              color={palette.sky}
-              onPress={() => setFilter('active')}
-            />
-            <ChipPill
-              label="Urgent"
-              emoji="🔥"
-              active={filter === 'urgent'}
-              color={palette.coral}
-              onPress={() => setFilter('urgent')}
-            />
-            <ChipPill
-              label={`Done (${doneCount})`}
-              emoji="✅"
-              active={filter === 'done'}
-              color={palette.mint}
-              onPress={() => setFilter('done')}
-            />
+          <View style={{ flex: 1, gap: 8 }}>
+            <KickerLabel color={palette.coral}>DAILY QUEST</KickerLabel>
+            <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 18, color: palette.ink }}>
+              {doneTodos.length >= questGoal ? 'Quest Complete! ✨' : `Finish ${questGoal} tasks`}
+            </Text>
+            <GlossyProgressBar ratio={questProgress} color={doneTodos.length >= questGoal ? palette.green : palette.coral} height={11} />
+            <Text style={{ fontFamily: MONO_FONT, fontWeight: '700', fontSize: 11, color: palette.inkMuted }}>
+              {Math.min(doneTodos.length, questGoal)}/{questGoal} cleared • +60 XP bonus
+            </Text>
           </View>
-        </View>
-      </ClayCard>
+        </TactileCard>
+      </View>
 
-      {/* QUEST TICKET STACK */}
-      {filteredTodos.length === 0 ? (
-        <ClayCard style={{ padding: 30, alignItems: 'center', gap: 8 }}>
-          <Text style={{ fontFamily: DISPLAY_FONT, fontSize: 22, fontWeight: '700', color: palette.ink }}>
-            {filter === 'done' ? 'No stamped quests yet!' : 'Desk is spotless! ✨'}
+      {/* FILTER TABS */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <FilterChip label="Today" active={filter === 'open'} accent={palette.blue} count={openTodos.length} onPress={() => setFilter('open')} />
+        <FilterChip label="Urgent" active={filter === 'urgent'} accent={palette.coral} count={urgentTodos.length} onPress={() => setFilter('urgent')} />
+        <FilterChip label="Completed" active={filter === 'done'} accent={palette.green} count={doneTodos.length} onPress={() => setFilter('done')} />
+      </View>
+
+      {/* TASK LIST */}
+      {visibleTodos.length === 0 ? (
+        <TactileCard variant="inset" style={{ padding: 36, alignItems: 'center', gap: 10 }}>
+          <Ionicons name="checkmark-done-circle" size={38} color={palette.green} />
+          <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 20, color: palette.ink }}>
+            {filter === 'done' ? 'No completed tasks yet today' : 'Crisp & clear!'}
           </Text>
-          <Text style={{ fontSize: 14, fontWeight: '700', color: palette.inkMuted }}>
+          <Text style={{ fontFamily: SERIF_FONT, fontStyle: 'italic', fontSize: 15, color: palette.inkSoft }}>
             {filter === 'done'
-              ? 'Check off your first quest above to hear that crisp stamp.'
-              : 'Drop a quick quest above or take a victory breather.'}
+              ? 'Check off your first task above to hear the celebratory pop.'
+              : 'Your list is spotless. Capture your next spark above.'}
           </Text>
-        </ClayCard>
+        </TactileCard>
       ) : (
-        <View style={{ gap: 12 }}>
-          {filteredTodos.map((todo) => {
+        <View style={{ gap: 10 }}>
+          {visibleTodos.map((todo, idx) => {
             const meta = priorityMeta(todo.priority);
-            const isDone = todo.completed === 1;
+            const isDone = !!todo.completed;
             return (
-              <ClayCard
+              <TactileCard
                 key={todo.id}
-                accentColor={isDone ? palette.mint : meta.color}
+                variant="raised"
+                accentColor={isDone ? palette.green : undefined}
                 style={{
-                  padding: 16,
+                  paddingVertical: 14,
+                  paddingHorizontal: 16,
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: 14,
                   opacity: isDone ? 0.78 : 1,
                 }}
               >
+                {/* Tactile Superlist Checkbox */}
                 <Pressable
-                  onPress={async () => {
-                    const becomingDone = await data.flipTodo(todo);
-                    if (becomingDone) {
-                      triggerBurst({
-                        title: 'Quest Stamped!',
-                        subtitle: todo.title,
-                        xp: 20,
-                        color: meta.color,
-                      });
-                    } else {
-                      playSound('tap');
-                    }
-                  }}
-                  style={{
-                    width: 40,
-                    height: 40,
-                    borderRadius: 14,
-                    backgroundColor: isDone ? palette.mint : `${meta.color}1C`,
-                    borderWidth: 2.5,
-                    borderColor: isDone ? palette.mint : meta.color,
-                    borderBottomWidth: 4,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
+                  onPress={() => void handleToggle(todo)}
+                  style={[
+                    {
+                      width: 30,
+                      height: 30,
+                      borderRadius: 10,
+                      borderWidth: 2.5,
+                      borderColor: isDone ? palette.green : meta.color,
+                      backgroundColor: isDone ? palette.green : palette.surface,
+                      borderBottomWidth: isDone ? 2.5 : 4,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    },
+                    Platform.OS === 'web' ? ({ cursor: 'pointer' } as ViewStyle) : null,
+                  ]}
                 >
-                  <MaterialIcons
-                    name="check"
-                    size={22}
-                    color={isDone ? '#FFFFFF' : `${meta.color}66`}
-                  />
+                  {isDone ? <Ionicons name="checkmark" size={18} color="#FFFFFF" /> : null}
                 </Pressable>
 
-                <View style={{ flex: 1 }}>
-                  <Text
-                    style={{
-                      fontFamily: DISPLAY_FONT,
-                      fontSize: 18,
-                      fontWeight: '700',
-                      color: palette.ink,
-                      textDecorationLine: isDone ? 'line-through' : 'none',
-                    }}
-                  >
-                    {todo.title}
-                  </Text>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
-                    <View
+                {/* Title & Notes */}
+                <View style={{ flex: 1, gap: 2 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <Text
                       style={{
-                        backgroundColor: `${meta.color}22`,
-                        paddingHorizontal: 9,
-                        paddingVertical: 2,
-                        borderRadius: 999,
+                        fontFamily: DISPLAY_FONT,
+                        fontWeight: '700',
+                        fontSize: 16,
+                        color: isDone ? palette.inkMuted : palette.ink,
+                        textDecorationLine: isDone ? 'line-through' : 'none',
                       }}
                     >
-                      <Text style={{ fontSize: 11, fontWeight: '900', color: meta.color }}>
+                      {todo.title}
+                    </Text>
+                    <View
+                      style={{
+                        paddingHorizontal: 8,
+                        paddingVertical: 2,
+                        borderRadius: 99,
+                        backgroundColor: meta.soft,
+                      }}
+                    >
+                      <Text style={{ fontFamily: SANS_FONT, fontWeight: '800', fontSize: 10, color: meta.color }}>
                         {meta.label}
                       </Text>
                     </View>
-                    {todo.due_date ? (
-                      <Text style={{ fontSize: 12, fontWeight: '700', color: palette.inkMuted }}>
-                        Due {todo.due_date}
-                      </Text>
-                    ) : null}
                   </View>
+                  {todo.notes ? (
+                    <Text style={{ fontFamily: SANS_FONT, fontSize: 13, color: palette.inkSoft }} numberOfLines={1}>
+                      {todo.notes}
+                    </Text>
+                  ) : null}
                 </View>
 
-                {!isDone ? (
-                  <ClayButton
-                    label="Orbit"
-                    icon="rocket-launch"
-                    size="sm"
-                    color={palette.violet}
-                    shadowColor={palette.violetDark}
-                    onPress={() => onFocusTodo(todo)}
-                  />
-                ) : null}
+                {/* Actions: Focus Launch, Reorder, Delete */}
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  {!isDone ? (
+                    <Pressable
+                      onPress={() => {
+                        playSound('tap');
+                        onLaunchFocus(todo);
+                      }}
+                      style={[
+                        {
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 5,
+                          paddingHorizontal: 12,
+                          paddingVertical: 7,
+                          borderRadius: 999,
+                          backgroundColor: palette.violetSoft,
+                        },
+                        Platform.OS === 'web' ? ({ cursor: 'pointer' } as ViewStyle) : null,
+                      ]}
+                    >
+                      <Ionicons name="timer" size={14} color={palette.violet} />
+                      <Text style={{ fontFamily: SANS_FONT, fontWeight: '800', fontSize: 12, color: palette.violet }}>
+                        Focus
+                      </Text>
+                    </Pressable>
+                  ) : null}
 
-                <Pressable
-                  onPress={async () => {
-                    playSound('tap');
-                    await data.deleteTodoById(todo.id);
-                  }}
-                  style={{ padding: 8, opacity: 0.55 }}
-                >
-                  <MaterialIcons name="delete-outline" size={20} color={palette.inkMuted} />
-                </Pressable>
-              </ClayCard>
+                  {filter === 'open' && openTodos.length > 1 ? (
+                    <View style={{ flexDirection: 'row', gap: 2 }}>
+                      <Pressable
+                        onPress={() => void handleMove(idx, -1)}
+                        disabled={idx === 0}
+                        style={[
+                          {
+                            padding: 6,
+                            opacity: idx === 0 ? 0.25 : 0.7,
+                          },
+                          Platform.OS === 'web' ? ({ cursor: idx === 0 ? 'default' : 'pointer' } as ViewStyle) : null,
+                        ]}
+                      >
+                        <Ionicons name="chevron-up" size={16} color={palette.inkSoft} />
+                      </Pressable>
+                      <Pressable
+                        onPress={() => void handleMove(idx, 1)}
+                        disabled={idx === openTodos.length - 1}
+                        style={[
+                          {
+                            padding: 6,
+                            opacity: idx === openTodos.length - 1 ? 0.25 : 0.7,
+                          },
+                          Platform.OS === 'web'
+                            ? ({ cursor: idx === openTodos.length - 1 ? 'default' : 'pointer' } as ViewStyle)
+                            : null,
+                        ]}
+                      >
+                        <Ionicons name="chevron-down" size={16} color={palette.inkSoft} />
+                      </Pressable>
+                    </View>
+                  ) : null}
+
+                  <Pressable
+                    onPress={() => {
+                      playSound('tap');
+                      void data.deleteTodoById(todo.id);
+                    }}
+                    style={[
+                      { padding: 7, borderRadius: 10 },
+                      Platform.OS === 'web' ? ({ cursor: 'pointer' } as ViewStyle) : null,
+                    ]}
+                  >
+                    <Ionicons name="trash-outline" size={17} color={palette.inkMuted} />
+                  </Pressable>
+                </View>
+              </TactileCard>
             );
           })}
         </View>
       )}
-    </ScrollView>
+    </View>
   );
 }

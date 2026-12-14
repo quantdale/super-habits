@@ -203,13 +203,13 @@ function ThemedRoot() {
     <>
       {Platform.OS === 'web' ? (
         <Head>
-          <title>Super Habits — Living Sanctuary</title>
+          <title>Super Habits</title>
           <meta
             name="description"
-            content="A joyful, tactile living-world studio for habits, quests, focus, movement, and flavor."
+            content="A joyful, tactile daily companion for habits, tasks, focus, workouts, and nutrition."
           />
           <link rel="manifest" href="/manifest.json" />
-          <meta name="theme-color" content="#FFF8EE" />
+          <meta name="theme-color" content="#F6F2EA" />
         </Head>
       ) : null}
       <StatusBar style={tokens.statusBarStyle} />

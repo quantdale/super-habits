@@ -1,938 +1,909 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
-  Animated,
-  Easing,
   Image,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
   useWindowDimensions,
+  type ViewStyle,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { MaterialIcons } from '@expo/vector-icons';
-import { WORLD_ART } from '@/reboot/assets';
-import { SKY_MOOD_META, SKY_MOOD_ORDER, type SkyMood } from '@/reboot/components/AmbientSkyCanvas';
-import { ClayButton, ClayCard, RingGauge, SectionHeader } from '@/reboot/components/ClayPrimitives';
-import { FloatingIslandMap } from '@/reboot/components/FloatingIslandMap';
-import { useRebootFX } from '@/reboot/soundAndBurst';
+import { DISPLAY_FONT, MONO_FONT, SANS_FONT, SERIF_FONT, useWorldTheme } from '@/reboot/theme';
 import { useRebootData } from '@/reboot/store/useRebootData';
-import { DISPLAY_FONT, useWorldTheme } from '@/reboot/theme';
-import type { RebootTab } from '@/reboot/types';
-import type { Todo } from '@/core/db/types';
+import { useRebootFX } from '@/reboot/soundAndBurst';
+import { STUDIO_ART } from '@/reboot/assets';
+import {
+  GlossyProgressBar,
+  KickerLabel,
+  RitualCheckButton,
+  StudioRing,
+  SuperSquiggle,
+  TactileButton,
+  TactileCard,
+} from '@/reboot/components/TactileKit';
+import type { AppDestination } from '@/core/providers/navigationContext';
+import type { Habit, Todo } from '@/core/db/types';
 
-const PIP_CHEERS = [
-  'Pip is buzzing with sunlight! Tap a bubble to bloom.',
-  'Tiny steps stack into giant islands. You’ve got this!',
-  'Ooh! Pop one habit right now for a burst of stardust!',
-  'Your sanctuary feels extra cozy today. Ready to flow?',
-  'High five! Pip saved a golden leaf just for you.',
-];
-
-function greetingForHour(): string {
+function getGreeting(): string {
   const hr = new Date().getHours();
   if (hr < 12) return 'Good morning';
-  if (hr < 17) return 'Sunny afternoon';
-  return 'Cozy evening';
+  if (hr < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
+function getDateLabel(): string {
+  return new Date().toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+function weekdayLetter(dateKey: string): string {
+  const parts = dateKey.split('-').map((n) => parseInt(n, 10));
+  if (parts.length !== 3) return '';
+  const d = new Date(parts[0], parts[1] - 1, parts[2]);
+  return ['S', 'M', 'T', 'W', 'T', 'F', 'S'][d.getDay()] ?? '';
+}
+
+function getPipQuote(energy: number, habitsDone: number, habitsTotal: number, focusMin: number): string {
+  if (habitsTotal === 0) return 'Plant your first habit or load a Demo Day — let’s build something joyful!';
+  if (habitsDone >= habitsTotal && habitsTotal > 0) {
+    return 'Every single daily ritual is blooming! You’re radiating pure momentum today.';
+  }
+  if (energy >= 65) return `Energy is at ${energy}% — one crisp focus sprint will lock in an unforgettable day.`;
+  if (focusMin > 0) return `Already ${focusMin}m of deep focus banked! Ready to pop the next habit?`;
+  return 'Small tactile wins stack up fast. Pick one easy ritual and feel the spark!';
 }
 
 export function SanctuaryHome({
   onNavigate,
-  onOpenSpark,
-  onOpenPassport,
-  skyMood,
-  onChangeSkyMood,
-  onFocusTodo,
+  onOpenQuickAdd,
+  onLaunchFocus,
 }: {
-  onNavigate: (tab: RebootTab) => void;
-  onOpenSpark: () => void;
-  onOpenPassport: () => void;
-  skyMood: SkyMood;
-  onChangeSkyMood: (mood: SkyMood) => void;
-  onFocusTodo: (todo: Todo) => void;
+  onNavigate: (section: AppDestination) => void;
+  onOpenQuickAdd: () => void;
+  onLaunchFocus: (todo?: Todo | null) => void;
 }) {
   const { palette } = useWorldTheme();
-  const { triggerBurst, playSound } = useRebootFX();
   const data = useRebootData();
+  const { playSound, triggerBurst, triggerMilestone } = useRebootFX();
   const { width } = useWindowDimensions();
+
   const isWide = width >= 920;
+  const isCompact = width < 560;
 
-  const [heroMode, setHeroMode] = useState<'sanctuary' | 'map'>('sanctuary');
-  const [pipCheerIdx, setPipCheerIdx] = useState(0);
-  const [pipExcited, setPipExcited] = useState(false);
-  const pipBounce = useRef(new Animated.Value(1)).current;
-  const pipFloat = useRef(new Animated.Value(0)).current;
-  const pipTilt = useRef(new Animated.Value(0)).current;
-  const heartPop = useRef(new Animated.Value(0)).current;
+  const [quickTaskText, setQuickTaskText] = useState('');
 
-  useEffect(() => {
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pipFloat, {
-          toValue: -4,
-          duration: 1700,
-          easing: Easing.inOut(Easing.sin),
-          useNativeDriver: true,
-        }),
-        Animated.timing(pipFloat, {
-          toValue: 0,
-          duration: 1700,
-          easing: Easing.inOut(Easing.sin),
-          useNativeDriver: true,
-        }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [pipFloat]);
+  const habitsTotal = data.habits.length;
+  const habitsRatio = habitsTotal > 0 ? data.habitsDoneToday / habitsTotal : 0;
+  const activeTodos = useMemo(() => data.todos.filter((t) => !t.completed), [data.todos]);
+  const calorieGoal = Math.max(1200, data.calorieGoal?.calories || 2150);
+  const calorieRatio = Math.min(1, data.caloriesToday / calorieGoal);
 
-  const handlePetPip = () => {
-    setPipExcited(true);
-    setPipCheerIdx((i) => (i + 1) % PIP_CHEERS.length);
-    playSound('pop');
-    heartPop.setValue(0);
-    Animated.parallel([
-      Animated.sequence([
-        Animated.spring(pipBounce, { toValue: 1.16, tension: 260, friction: 6, useNativeDriver: true }),
-        Animated.spring(pipBounce, { toValue: 1, tension: 180, friction: 8, useNativeDriver: true }),
-      ]),
-      Animated.sequence([
-        Animated.timing(pipTilt, { toValue: -1, duration: 85, useNativeDriver: true }),
-        Animated.timing(pipTilt, { toValue: 1, duration: 110, useNativeDriver: true }),
-        Animated.timing(pipTilt, { toValue: 0, duration: 95, useNativeDriver: true }),
-      ]),
-      Animated.timing(heartPop, {
-        toValue: 1,
-        duration: 850,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-    ]).start();
-    setTimeout(() => setPipExcited(false), 1800);
+  const last7Days = useMemo(() => {
+    return data.mosaic28.slice(-7).map((c) => ({
+      dateKey: c.dateKey,
+      label: weekdayLetter(c.dateKey),
+      active: c.intensity > 0,
+      isToday: c.dateKey === data.todayKey,
+    }));
+  }, [data.mosaic28, data.todayKey]);
+
+  const handlePopHabit = async (habit: Habit) => {
+    const wasAllDone = habitsTotal > 0 && data.habitsDoneToday >= habitsTotal;
+    const willBeAllDone =
+      !wasAllDone &&
+      (data.todayHabitCounts[habit.id] ?? 0) + 1 >= habit.target_per_day &&
+      data.habitsDoneToday + 1 >= habitsTotal;
+
+    const res = await data.popHabit(habit);
+    if (res.justFinished && willBeAllDone) {
+      triggerMilestone({
+        title: 'All Daily Rituals Blooming!',
+        subtitle: `You nurtured every single habit (${habitsTotal}/${habitsTotal}) today. Pip is thrilled!`,
+        xp: 75,
+        badgeKind: 'bloom',
+        accentColor: palette.green,
+        ctaLabel: 'Celebrate & Continue',
+      });
+    } else if (res.justFinished) {
+      playSound('combo');
+      triggerBurst({
+        title: `${habit.name} complete!`,
+        subtitle: 'Your garden & streak just leveled up',
+        xp: 25,
+        color: habit.color || palette.green,
+        celebratePip: true,
+      });
+    } else {
+      playSound('combo');
+    }
   };
 
-  const pipMood = useMemo(() => {
-    if (pipExcited) return { label: '💖 Giggling!', color: palette.pink };
-    if (data.isEmptyWorkspace) return { label: '🫧 Sleepy Sprout', color: palette.sky };
-    if (data.energyScore >= 75 || (data.habits.length > 0 && data.habitsDoneToday === data.habits.length)) {
-      return { label: '🌟 Radiant Superstar', color: palette.gold };
+  const handleToggleTodo = async (todo: Todo) => {
+    const done = await data.flipTodo(todo);
+    if (done) {
+      playSound('combo');
+      triggerBurst({
+        title: 'Task knocked out!',
+        subtitle: todo.title,
+        xp: 20,
+        color: palette.coral,
+        celebratePip: true,
+      });
+    } else {
+      playSound('tap');
     }
-    if (data.energyScore >= 40) return { label: '✨ Flowing Friend', color: palette.mint };
-    return { label: '🌱 Curious Explorer', color: palette.coral };
-  }, [pipExcited, data.isEmptyWorkspace, data.energyScore, data.habits.length, data.habitsDoneToday, palette]);
+  };
 
-  const pipRotate = pipTilt.interpolate({
-    inputRange: [-1, 0, 1],
-    outputRange: ['-7deg', '0deg', '7deg'],
-  });
-  const heartTranslateY = heartPop.interpolate({
-    inputRange: [0, 1],
-    outputRange: [6, -26],
-  });
-  const heartOpacity = heartPop.interpolate({
-    inputRange: [0, 0.2, 0.75, 1],
-    outputRange: [0, 1, 1, 0],
-  });
+  const handleInlineAddTask = async () => {
+    const title = quickTaskText.trim();
+    if (!title) return;
+    setQuickTaskText('');
+    await data.createTodo({ title, priority: 'normal' });
+    playSound('pop');
+    triggerBurst({ title: 'Added to Today', subtitle: title, xp: 5, color: palette.blue });
+  };
 
-  const pendingTodos = useMemo(
-    () => data.todos.filter((t) => t.completed === 0).slice(0, 4),
-    [data.todos],
-  );
+  const heroArt = palette.isDark ? STUDIO_ART.heroSanctuaryNight : STUDIO_ART.heroSanctuaryDay;
+  const heroOverlayColors: [string, string, string] = palette.isDark
+    ? ['rgba(17, 16, 28, 0.94)', 'rgba(17, 16, 28, 0.65)', 'rgba(17, 16, 28, 0.06)']
+    : ['rgba(248, 245, 239, 0.95)', 'rgba(248, 245, 239, 0.68)', 'rgba(248, 245, 239, 0.02)'];
 
-  const pipLine = useMemo(() => {
-    if (data.isEmptyWorkspace) {
-      return 'Your floating island is fresh! Sprout a starter day in 1 tap or plant your first habit.';
-    }
-    if (data.energyScore >= 80) {
-      return 'WHOA!! Your sanctuary is glowing at peak radiance! Pip is wearing celebration shades!';
-    }
-    if (data.habits.length > 0 && data.habitsDoneToday === data.habits.length) {
-      return 'Every single habit bloomed today! Pip is doing backflips!';
-    }
-    return PIP_CHEERS[pipCheerIdx];
-  }, [data.isEmptyWorkspace, data.energyScore, data.habits.length, data.habitsDoneToday, pipCheerIdx]);
+  const pipQuote = getPipQuote(data.energyScore, data.habitsDoneToday, habitsTotal, data.focusMinutesToday);
 
-  const showCelebratingPip = pipExcited || data.energyScore >= 75;
+  const studioPortals: {
+    id: AppDestination;
+    title: string;
+    metric: string;
+    detail: string;
+    accent: string;
+    soft: string;
+    art: any;
+  }[] = [
+    {
+      id: 'pomodoro',
+      title: 'Focus Chronometer',
+      metric: `${data.focusMinutesToday}m`,
+      detail: 'deep work banked',
+      accent: palette.violet,
+      soft: palette.violetSoft,
+      art: STUDIO_ART.focusChronometer,
+    },
+    {
+      id: 'workout',
+      title: 'Workout Arena',
+      metric: `${data.workoutsThisWeek}`,
+      detail: data.workoutsThisWeek === 1 ? 'session this week' : 'sessions this week',
+      accent: palette.coral,
+      soft: palette.coralSoft,
+      art: STUDIO_ART.workoutTotem,
+    },
+    {
+      id: 'calories',
+      title: 'Nutrition Kitchen',
+      metric: `${data.caloriesToday}`,
+      detail: `of ${calorieGoal} kcal`,
+      accent: palette.amber,
+      soft: palette.amberSoft,
+      art: STUDIO_ART.nutritionBento,
+    },
+    {
+      id: 'momentum',
+      title: 'Trophy Passport',
+      metric: `Lv ${data.level}`,
+      detail: `${data.xpTotal} XP earned`,
+      accent: palette.green,
+      soft: palette.greenSoft,
+      art: STUDIO_ART.trophyCrest,
+    },
+  ];
 
   return (
-    <ScrollView
-      showsVerticalScrollIndicator={false}
-      contentContainerStyle={{
-        paddingHorizontal: isWide ? 28 : 16,
-        paddingTop: 12,
-        paddingBottom: 132,
-        maxWidth: 1240,
-        width: '100%',
-        alignSelf: 'center',
-        gap: 22,
-      }}
-    >
-      {/* HERO VIEW SWITCHER + SKY MOOD PILL BAR */}
-      <View
+    <View style={{ gap: 22 }}>
+      {/* HERO LIVING ISLAND DIORAMA STAGE */}
+      <TactileCard
+        variant="hero"
         style={{
-          flexDirection: isWide ? 'row' : 'column',
-          alignItems: isWide ? 'center' : 'stretch',
-          justifyContent: 'space-between',
-          gap: 10,
-        }}
-      >
-        {/* Sanctuary View vs Island Map Toggle */}
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 6,
-            backgroundColor: palette.surface,
-            padding: 5,
-            borderRadius: 22,
-            borderWidth: 2,
-            borderColor: palette.surfaceBorder,
-            borderBottomWidth: 4,
-            borderBottomColor: palette.surfaceBevel,
-            alignSelf: isWide ? 'flex-start' : 'flex-start',
-          }}
-        >
-          {(
-            [
-              { id: 'sanctuary', label: 'Sanctuary View', emoji: '🏡', color: palette.coral },
-              { id: 'map', label: 'Island Map', emoji: '🏝️', color: palette.mint },
-            ] as const
-          ).map((opt) => {
-            const active = heroMode === opt.id;
-            return (
-              <Pressable
-                key={opt.id}
-                onPress={() => {
-                  if (heroMode !== opt.id) {
-                    playSound('pop');
-                    setHeroMode(opt.id);
-                  }
-                }}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 6,
-                  paddingHorizontal: 14,
-                  paddingVertical: 8,
-                  borderRadius: 16,
-                  backgroundColor: active ? opt.color : 'transparent',
-                }}
-              >
-                <Text style={{ fontSize: 14 }}>{opt.emoji}</Text>
-                <Text
-                  style={{
-                    fontFamily: DISPLAY_FONT,
-                    fontSize: 13.5,
-                    fontWeight: '700',
-                    color: active ? '#FFFFFF' : palette.inkSoft,
-                  }}
-                >
-                  {opt.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        {/* Sky Mood Pill Switcher + Passport Trigger */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
-        >
-          {SKY_MOOD_ORDER.map((moodId) => {
-            const meta = SKY_MOOD_META[moodId];
-            const active = skyMood === moodId;
-            const hue = meta.accent(palette);
-            return (
-              <Pressable
-                key={moodId}
-                onPress={() => {
-                  playSound('pop');
-                  onChangeSkyMood(moodId);
-                }}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 5,
-                  paddingHorizontal: 12,
-                  paddingVertical: 7,
-                  borderRadius: 999,
-                  backgroundColor: active ? hue : palette.surface,
-                  borderWidth: 2,
-                  borderColor: active ? hue : palette.surfaceBorder,
-                  borderBottomWidth: active ? 4 : 3,
-                  borderBottomColor: active ? 'rgba(0,0,0,0.22)' : palette.surfaceBevel,
-                }}
-              >
-                <Text style={{ fontSize: 13 }}>{meta.emoji}</Text>
-                <Text
-                  style={{
-                    fontSize: 12,
-                    fontWeight: '900',
-                    color: active ? (moodId === 'sunny' ? '#1F1830' : '#FFFFFF') : palette.inkSoft,
-                  }}
-                >
-                  {meta.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-
-          <Pressable
-            onPress={onOpenPassport}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 5,
-              paddingHorizontal: 12,
-              paddingVertical: 7,
-              borderRadius: 999,
-              backgroundColor: palette.goldSoft,
-              borderWidth: 2,
-              borderColor: palette.gold,
-              borderBottomWidth: 3,
-              borderBottomColor: palette.goldDark,
-            }}
-          >
-            <Text style={{ fontSize: 13 }}>🛂</Text>
-            <Text
-              style={{
-                fontSize: 12,
-                fontWeight: '900',
-                color: palette.isDark ? '#FFFFFF' : palette.ink,
-              }}
-            >
-              Stamp Book
-            </Text>
-          </Pressable>
-        </ScrollView>
-      </View>
-
-      {/* CINEMATIC LIVING SANCTUARY HERO OR INTERACTIVE ISLAND MAP */}
-      {heroMode === 'map' ? (
-        <FloatingIslandMap onNavigate={onNavigate} onOpenSpark={onOpenSpark} />
-      ) : (
-      <View
-        style={{
-          borderRadius: 36,
           overflow: 'hidden',
-          borderWidth: 2,
-          borderColor: palette.isDark ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.92)',
-          borderBottomWidth: 7,
-          borderBottomColor: palette.isDark ? 'rgba(0,0,0,0.6)' : palette.surfaceBevel,
-          shadowColor: palette.shadowColor,
-          shadowOffset: { width: 0, height: 16 },
-          shadowOpacity: palette.isDark ? 0.45 : 0.2,
-          shadowRadius: 28,
-          elevation: 10,
-          minHeight: isWide ? 310 : 340,
+          minHeight: isCompact ? undefined : 300,
+          backgroundColor: palette.isDark ? '#11101C' : '#F8F5EF',
         }}
       >
-        <Image
-          source={WORLD_ART.heroSanctuary}
-          resizeMode="cover"
-          style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]}
-        />
-        <LinearGradient
-          colors={
-            palette.isDark
-              ? ['rgba(16, 12, 34, 0.88)', 'rgba(16, 12, 34, 0.52)', 'rgba(16, 12, 34, 0.22)']
-              : ['rgba(26, 19, 44, 0.72)', 'rgba(26, 19, 44, 0.32)', 'rgba(26, 19, 44, 0.08)']
-          }
-          start={{ x: 0, y: 0.4 }}
-          end={{ x: 1, y: 0.5 }}
-          style={StyleSheet.absoluteFill}
-        />
+        {isCompact ? (
+          <View style={{ width: '100%', height: 195, overflow: 'hidden' }}>
+            <Image
+              source={heroArt}
+              style={{ width: '100%', height: '100%' }}
+              resizeMode="cover"
+            />
+          </View>
+        ) : (
+          <>
+            <Image
+              source={heroArt}
+              style={[
+                StyleSheet.absoluteFillObject,
+                {
+                  width: '100%',
+                  height: '100%',
+                },
+              ]}
+              resizeMode="cover"
+            />
+
+            {/* Smooth atmospheric gradient veil so typography pops cleanly on left while island shines on right */}
+            <LinearGradient
+              colors={heroOverlayColors}
+              locations={[0, 0.48, 0.85]}
+              start={{ x: 0, y: 0.5 }}
+              end={{ x: 1, y: 0.5 }}
+              style={StyleSheet.absoluteFillObject}
+              pointerEvents="none"
+            />
+          </>
+        )}
 
         <View
           style={{
-            flex: 1,
-            padding: isWide ? 30 : 20,
-            flexDirection: isWide ? 'row' : 'column',
-            alignItems: isWide ? 'flex-end' : 'stretch',
+            padding: isCompact ? 20 : 30,
             justifyContent: 'space-between',
-            gap: 20,
-          }}
-        >
-          {/* Left: Greeting + Interactive Pip Speech Bubble */}
-          <View style={{ flex: 1, gap: 14, justifyContent: 'space-between' }}>
-            <View style={{ gap: 6 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <View
-                  style={{
-                    backgroundColor: palette.coral,
-                    paddingHorizontal: 12,
-                    paddingVertical: 5,
-                    borderRadius: 999,
-                  }}
-                >
-                  <Text style={{ color: '#FFF', fontSize: 11, fontWeight: '900', letterSpacing: 1 }}>
-                    ✦ LIVING SANCTUARY
-                  </Text>
-                </View>
-                <View
-                  style={{
-                    backgroundColor: 'rgba(255,255,255,0.2)',
-                    paddingHorizontal: 12,
-                    paddingVertical: 5,
-                    borderRadius: 999,
-                  }}
-                >
-                  <Text style={{ color: '#FFF', fontSize: 12, fontWeight: '800' }}>
-                    🔥 {data.streakDays} day streak · Lv.{data.level}
-                  </Text>
-                </View>
-              </View>
-
-              <Text
-                style={{
-                  fontFamily: DISPLAY_FONT,
-                  fontSize: isWide ? 42 : 32,
-                  lineHeight: isWide ? 46 : 36,
-                  fontWeight: '700',
-                  color: '#FFFFFF',
-                  textShadowColor: 'rgba(0,0,0,0.3)',
-                  textShadowOffset: { width: 0, height: 3 },
-                  textShadowRadius: 10,
-                }}
-              >
-                {greetingForHour()},{'\n'}let’s make today glow.
-              </Text>
-            </View>
-
-            {/* Interactive Pip Companion Pod */}
-            <Pressable
-              onPress={handlePetPip}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 14,
-                backgroundColor: palette.isDark
-                  ? 'rgba(30, 24, 56, 0.88)'
-                  : 'rgba(255, 251, 244, 0.92)',
-                padding: 12,
-                paddingRight: 18,
-                borderRadius: 26,
-                borderWidth: 2,
-                borderColor: 'rgba(255,255,255,0.75)',
-                maxWidth: 500,
-              }}
-            >
-              <View style={{ position: 'relative' }}>
-                <Animated.View
-                  style={{
-                    transform: [
-                      { translateY: pipFloat },
-                      { scale: pipBounce },
-                      { rotate: pipRotate },
-                    ],
-                  }}
-                >
-                  <Image
-                    source={showCelebratingPip ? WORLD_ART.pipCelebrating : WORLD_ART.mascotPip}
-                    style={{
-                      width: 64,
-                      height: 64,
-                      borderRadius: 22,
-                      borderWidth: 2.5,
-                      borderColor: pipMood.color,
-                    }}
-                  />
-                </Animated.View>
-                <Animated.View
-                  pointerEvents="none"
-                  style={{
-                    position: 'absolute',
-                    top: -6,
-                    right: -6,
-                    opacity: heartOpacity,
-                    transform: [{ translateY: heartTranslateY }],
-                  }}
-                >
-                  <Text style={{ fontSize: 18 }}>💖</Text>
-                </Animated.View>
-              </View>
-              <View style={{ flex: 1 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
-                  <Text
-                    style={{
-                      fontSize: 11,
-                      fontWeight: '900',
-                      color: palette.coral,
-                      textTransform: 'uppercase',
-                      letterSpacing: 0.8,
-                    }}
-                  >
-                    Pip · Tap to high-five!
-                  </Text>
-                  <View
-                    style={{
-                      backgroundColor: `${pipMood.color}24`,
-                      paddingHorizontal: 8,
-                      paddingVertical: 2,
-                      borderRadius: 999,
-                    }}
-                  >
-                    <Text style={{ fontSize: 10, fontWeight: '900', color: pipMood.color }}>
-                      {pipMood.label}
-                    </Text>
-                  </View>
-                </View>
-                <Text
-                  style={{
-                    fontSize: 14,
-                    fontWeight: '800',
-                    color: palette.ink,
-                    lineHeight: 19,
-                    marginTop: 3,
-                  }}
-                >
-                  {pipLine}
-                </Text>
-              </View>
-            </Pressable>
-          </View>
-
-          {/* Right: Glowing Day Energy Medallion */}
-          <View
-            style={{
-              backgroundColor: palette.isDark
-                ? 'rgba(27, 21, 51, 0.9)'
-                : 'rgba(255, 252, 246, 0.93)',
-              borderRadius: 30,
-              padding: 18,
-              alignItems: 'center',
-              gap: 10,
-              borderWidth: 2,
-              borderColor: 'rgba(255,255,255,0.8)',
-              minWidth: isWide ? 210 : undefined,
-              flexDirection: isWide ? 'column' : 'row',
-              justifyContent: 'space-between',
-            }}
-          >
-            <RingGauge
-              progress={data.energyScore / 100}
-              size={isWide ? 114 : 88}
-              strokeWidth={12}
-              color={data.energyScore >= 75 ? palette.mint : palette.coral}
-              centerTop={`${data.energyScore}%`}
-              centerBottom="Energy"
-            />
-            <View style={{ alignItems: isWide ? 'center' : 'flex-start', gap: 8, flex: isWide ? 0 : 1 }}>
-              <Text
-                style={{
-                  fontFamily: DISPLAY_FONT,
-                  fontSize: 16,
-                  fontWeight: '700',
-                  color: palette.ink,
-                }}
-              >
-                {data.habitsDoneToday}/{data.habits.length || 0} Habits · {data.focusMinutesToday}m Focus
-              </Text>
-              <ClayButton
-                label="Quick Spark"
-                icon="bolt"
-                size="sm"
-                color={palette.coral}
-                shadowColor={palette.coralDark}
-                onPress={onOpenSpark}
-              />
-            </View>
-          </View>
-        </View>
-      </View>
-      )}
-
-      {/* ONE-CLICK VIBRANT PLAYGROUND SEEDER WHEN FRESH */}
-      {data.isEmptyWorkspace ? (
-        <ClayCard
-          accentColor={palette.gold}
-          tintBg={palette.goldSoft}
-          style={{
-            padding: 22,
-            flexDirection: isWide ? 'row' : 'column',
-            alignItems: isWide ? 'center' : 'flex-start',
-            justifyContent: 'space-between',
+            minHeight: isCompact ? undefined : 300,
+            maxWidth: isWide ? '56%' : '100%',
             gap: 16,
           }}
         >
-          <View style={{ flex: 1, gap: 4 }}>
-            <Text style={{ fontFamily: DISPLAY_FONT, fontSize: 22, fontWeight: '700', color: palette.ink }}>
-              ✨ Want to see your world burst to life?
-            </Text>
-            <Text style={{ fontSize: 14, fontWeight: '700', color: palette.inkSoft, lineHeight: 20 }}>
-              Load a playful local starter day — habits, quests, tasty meals, workout routines, and a focus orbit — stored safely in your local SQLite playground.
-            </Text>
-          </View>
-          <ClayButton
-            label={data.seeding ? 'Sprouting World…' : 'Sprout Vibrant Playground'}
-            icon="auto-awesome"
-            size="lg"
-            color={palette.mint}
-            shadowColor={palette.mintDark}
-            disabled={data.seeding}
-            onPress={async () => {
-              await data.seedPlaygroundData();
-              triggerBurst({
-                title: 'Welcome to Your Living World!',
-                subtitle: 'Habits, quests, workouts & meals sprouted!',
-                xp: 100,
-                color: palette.mint,
-                celebratePip: true,
-              });
-            }}
-          />
-        </ClayCard>
-      ) : null}
-
-      {/* HABIT BUBBLE POPPERS — INSTANT TACTILE DOPAMINE */}
-      <View>
-        <SectionHeader
-          title="Pop Today’s Habit Bubbles"
-          subtitle="Tap any glossy orb to fill it with momentum & watch Pip celebrate"
-          action={
-            <Pressable onPress={() => onNavigate('habits')}>
-              <Text style={{ color: palette.coral, fontWeight: '900', fontSize: 14 }}>
-                Open Garden →
+          {/* Top Kicker Row */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+                paddingHorizontal: 12,
+                paddingVertical: 6,
+                borderRadius: 999,
+                backgroundColor: palette.isDark ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.85)',
+                borderWidth: 1,
+                borderColor: palette.border,
+              }}
+            >
+              <Ionicons name="sunny" size={14} color={palette.amber} />
+              <Text style={{ fontFamily: SANS_FONT, fontWeight: '800', fontSize: 12, color: palette.ink }}>
+                {getDateLabel()}
               </Text>
-            </Pressable>
-          }
-        />
+            </View>
 
-        {data.habits.length === 0 ? (
-          <ClayCard style={{ padding: 24, alignItems: 'center', gap: 10 }}>
-            <Text style={{ fontSize: 15, fontWeight: '800', color: palette.inkSoft }}>
-              No habits planted yet — open Habit Garden or tap + Spark!
-            </Text>
-            <ClayButton
-              label="Plant First Habit"
-              icon="spa"
-              color={palette.mint}
-              shadowColor={palette.mintDark}
-              onPress={() => onNavigate('habits')}
-            />
-          </ClayCard>
-        ) : (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
-            {data.habits.slice(0, 6).map((habit) => {
-              const count = data.todayHabitCounts[habit.id] ?? 0;
-              const pct = Math.min(1, count / Math.max(1, habit.target_per_day));
-              const done = count >= habit.target_per_day;
-              const hue = habit.color || palette.mint;
-
-              return (
-                <ClayCard
-                  key={habit.id}
-                  accentColor={done ? hue : undefined}
-                  tintBg={done ? (palette.isDark ? `${hue}2A` : `${hue}18`) : palette.surface}
-                  onPress={async () => {
-                    const res = await data.popHabit(habit);
-                    triggerBurst({
-                      title: res.justFinished ? `${habit.name} Bloomed!` : `+1 ${habit.name}`,
-                      subtitle: `${res.nextCount} / ${habit.target_per_day} today`,
-                      xp: 15,
-                      color: hue,
-                      celebratePip: res.justFinished,
-                    });
-                  }}
-                  containerStyle={{
-                    width: isWide ? '31.8%' : '47.5%',
-                    minWidth: isWide ? 180 : 140,
-                    flexGrow: 1,
-                  }}
-                  style={{
-                    padding: 16,
-                    gap: 12,
-                  }}
-                >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <View
-                      style={{
-                        width: 46,
-                        height: 46,
-                        borderRadius: 18,
-                        backgroundColor: done ? hue : `${hue}24`,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        borderBottomWidth: 3,
-                        borderBottomColor: done ? 'rgba(0,0,0,0.2)' : `${hue}44`,
-                      }}
-                    >
-                      <MaterialIcons
-                        name={(done ? 'check' : habit.icon) as keyof typeof MaterialIcons.glyphMap}
-                        size={24}
-                        color={done ? '#FFFFFF' : hue}
-                      />
-                    </View>
-                    <View
-                      style={{
-                        backgroundColor: done ? hue : palette.surfaceAlt,
-                        paddingHorizontal: 10,
-                        paddingVertical: 5,
-                        borderRadius: 999,
-                      }}
-                    >
-                      <Text
-                        style={{
-                          fontSize: 12,
-                          fontWeight: '900',
-                          color: done ? '#FFFFFF' : palette.inkSoft,
-                        }}
-                      >
-                        {count}/{habit.target_per_day}
-                      </Text>
-                    </View>
-                  </View>
-
-                  <Text
-                    style={{
-                      fontFamily: DISPLAY_FONT,
-                      fontSize: 17,
-                      lineHeight: 21,
-                      fontWeight: '700',
-                      color: palette.ink,
-                    }}
-                    numberOfLines={2}
-                  >
-                    {habit.name}
-                  </Text>
-
-                  {/* Liquid Fill Bar */}
-                  <View
-                    style={{
-                      height: 10,
-                      borderRadius: 999,
-                      backgroundColor: palette.isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.06)',
-                      overflow: 'hidden',
-                    }}
-                  >
-                    <View
-                      style={{
-                        width: `${Math.round(pct * 100)}%`,
-                        height: '100%',
-                        borderRadius: 999,
-                        backgroundColor: hue,
-                      }}
-                    />
-                  </View>
-                </ClayCard>
-              );
-            })}
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 5,
+                paddingHorizontal: 11,
+                paddingVertical: 6,
+                borderRadius: 999,
+                backgroundColor: palette.coralSoft,
+                borderWidth: 1,
+                borderColor: `${palette.coral}35`,
+              }}
+            >
+              <Ionicons name="flame" size={14} color={palette.coral} />
+              <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 12, color: palette.coral }}>
+                {data.streakDays}d streak
+              </Text>
+            </View>
           </View>
-        )}
+
+          {/* Hero Editorial Title */}
+          <View>
+            <Text
+              style={{
+                fontFamily: DISPLAY_FONT,
+                fontWeight: '800',
+                fontSize: isCompact ? 34 : 44,
+                lineHeight: isCompact ? 38 : 48,
+                letterSpacing: -1.2,
+                color: palette.ink,
+              }}
+            >
+              {getGreeting()}.
+            </Text>
+            <View style={{ marginTop: 4 }}>
+              <SuperSquiggle color={palette.coral} width={118} height={12} />
+            </View>
+            <Text
+              style={{
+                fontFamily: SERIF_FONT,
+                fontStyle: 'italic',
+                fontSize: 16,
+                lineHeight: 23,
+                color: palette.inkSoft,
+                marginTop: 8,
+                maxWidth: 420,
+              }}
+            >
+              {pipQuote}
+            </Text>
+          </View>
+
+          {/* Hero Action Bar */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+            <TactileButton
+              label="Start 25m Focus"
+              icon="play"
+              tone="coral"
+              size="md"
+              onPress={() => onLaunchFocus(activeTodos[0] ?? null)}
+            />
+            <TactileButton
+              label="Quick Capture"
+              icon="add"
+              tone="surface"
+              size="md"
+              onPress={onOpenQuickAdd}
+            />
+            {data.isEmptyWorkspace ? (
+              <TactileButton
+                label={data.seeding ? 'Planting...' : 'Load Demo Day'}
+                icon="sparkles"
+                tone="green"
+                size="md"
+                disabled={data.seeding}
+                onPress={() => {
+                  playSound('fanfare');
+                  void data.seedPlaygroundData();
+                }}
+              />
+            ) : null}
+          </View>
+        </View>
+      </TactileCard>
+
+      {/* LIVE DAILY PULSE BAR (4 CRISP METRIC STRIPS) */}
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          gap: 14,
+        }}
+      >
+        <TactileCard
+          variant="raised"
+          onPress={() => onNavigate('habits')}
+          containerStyle={{ flex: 1, minWidth: 165 }}
+          style={{ padding: 16, gap: 10 }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <KickerLabel color={palette.green}>HABITS</KickerLabel>
+            <Ionicons name="leaf" size={16} color={palette.green} />
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
+            <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 28, color: palette.ink }}>
+              {data.habitsDoneToday}
+            </Text>
+            <Text style={{ fontFamily: MONO_FONT, fontWeight: '700', fontSize: 15, color: palette.inkMuted }}>
+              /{habitsTotal}
+            </Text>
+          </View>
+          <GlossyProgressBar ratio={habitsRatio} color={palette.green} height={10} />
+        </TactileCard>
+
+        <TactileCard
+          variant="raised"
+          onPress={() => onNavigate('todos')}
+          containerStyle={{ flex: 1, minWidth: 165 }}
+          style={{ padding: 16, gap: 10 }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <KickerLabel color={palette.blue}>TASKS</KickerLabel>
+            <Ionicons name="checkmark-circle" size={16} color={palette.blue} />
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
+            <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 28, color: palette.ink }}>
+              {data.todosDoneToday}
+            </Text>
+            <Text style={{ fontFamily: MONO_FONT, fontWeight: '700', fontSize: 15, color: palette.inkMuted }}>
+              /{data.todos.length}
+            </Text>
+          </View>
+          <GlossyProgressBar
+            ratio={data.todos.length > 0 ? data.todosDoneToday / data.todos.length : 0}
+            color={palette.blue}
+            height={10}
+          />
+        </TactileCard>
+
+        <TactileCard
+          variant="raised"
+          onPress={() => onNavigate('calories')}
+          containerStyle={{ flex: 1, minWidth: 165 }}
+          style={{ padding: 16, gap: 10 }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <KickerLabel color={palette.amber}>FUEL</KickerLabel>
+            <Ionicons name="restaurant" size={16} color={palette.amber} />
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
+            <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 28, color: palette.ink }}>
+              {data.caloriesToday}
+            </Text>
+            <Text style={{ fontFamily: SANS_FONT, fontWeight: '700', fontSize: 12, color: palette.inkMuted }}>
+              kcal
+            </Text>
+          </View>
+          <GlossyProgressBar ratio={calorieRatio} color={palette.amber} height={10} />
+        </TactileCard>
+
+        <TactileCard
+          variant="raised"
+          onPress={() => onNavigate('momentum')}
+          containerStyle={{ flex: 1, minWidth: 165 }}
+          style={{ padding: 16, gap: 10 }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <KickerLabel color={palette.coral}>DAILY ENERGY</KickerLabel>
+            <Ionicons name="flash" size={16} color={palette.coral} />
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
+            <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 28, color: palette.ink }}>
+              {data.energyScore}%
+            </Text>
+            <Text style={{ fontFamily: SANS_FONT, fontWeight: '700', fontSize: 12, color: palette.inkMuted }}>
+              Lv {data.level}
+            </Text>
+          </View>
+          <GlossyProgressBar ratio={data.energyScore / 100} color={palette.coral} height={10} />
+        </TactileCard>
       </View>
 
-      {/* ASYMMETRIC LIVING WORLD BENTO: QUESTS + 4 REALM PORTALS */}
+      {/* MAIN TWO-COLUMN STUDIO WORKSPACE */}
       <View
         style={{
           flexDirection: isWide ? 'row' : 'column',
-          gap: 18,
-          alignItems: 'stretch',
+          alignItems: 'flex-start',
+          gap: 20,
         }}
       >
-        {/* Left: Active Quests Strip */}
-        <ClayCard style={{ flex: 1.25, padding: 20, gap: 12 }}>
-          <SectionHeader
-            title="Quest Tickets"
-            subtitle="Stamp done or launch straight into Focus Orbit"
-            action={
-              <Pressable onPress={() => onNavigate('todos')}>
-                <Text style={{ color: palette.sky, fontWeight: '900', fontSize: 13 }}>All →</Text>
-              </Pressable>
-            }
-          />
-          {pendingTodos.length === 0 ? (
-            <View style={{ paddingVertical: 20, alignItems: 'center', gap: 10 }}>
-              <Text style={{ fontSize: 15, fontWeight: '800', color: palette.inkMuted }}>
-                All quests stamped! Desk is crystal clear ✨
-              </Text>
-              <ClayButton
-                label="Add a Quest"
-                icon="add-task"
+        {/* LEFT COLUMN: INTERACTIVE RITUALS + PRIORITY TASKS */}
+        <View style={{ flex: isWide ? 1.45 : undefined, width: isWide ? undefined : '100%', gap: 20 }}>
+          {/* TODAY'S RITUALS DECK */}
+          <TactileCard variant="raised" style={{ padding: 22, gap: 16 }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: 12,
+              }}
+            >
+              <View style={{ flexShrink: 1, minWidth: 180 }}>
+                <KickerLabel color={palette.green}>TODAY’S RITUALS</KickerLabel>
+                <Text
+                  style={{
+                    fontFamily: DISPLAY_FONT,
+                    fontWeight: '800',
+                    fontSize: isCompact ? 20 : 22,
+                    color: palette.ink,
+                    marginTop: 2,
+                  }}
+                >
+                  Tap to nurture your streak
+                </Text>
+              </View>
+              <TactileButton
+                label="Garden"
+                iconRight="arrow-forward"
+                tone="surface"
                 size="sm"
-                color={palette.sky}
-                shadowColor={palette.skyDark}
+                onPress={() => onNavigate('habits')}
+              />
+            </View>
+
+            {data.habits.length === 0 ? (
+              <TactileCard variant="inset" style={{ padding: 22, alignItems: 'center', gap: 12 }}>
+                <Text
+                  style={{
+                    fontFamily: SERIF_FONT,
+                    fontStyle: 'italic',
+                    fontSize: 15,
+                    color: palette.inkSoft,
+                    textAlign: 'center',
+                  }}
+                >
+                  Your garden soil is fresh and ready. Plant a daily ritual or load a curated Demo Day!
+                </Text>
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <TactileButton
+                    label="Plant First Habit"
+                    icon="leaf"
+                    tone="green"
+                    size="sm"
+                    onPress={() => onNavigate('habits')}
+                  />
+                  <TactileButton
+                    label="Load Demo Day"
+                    icon="sparkles"
+                    tone="surface"
+                    size="sm"
+                    onPress={() => void data.seedPlaygroundData()}
+                  />
+                </View>
+              </TactileCard>
+            ) : (
+              <View style={{ gap: 10 }}>
+                {data.habits.slice(0, 5).map((habit) => {
+                  const count = data.todayHabitCounts[habit.id] ?? 0;
+                  const done = count >= habit.target_per_day;
+                  const color = habit.color || palette.green;
+                  return (
+                    <View
+                      key={habit.id}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 12,
+                        padding: 12,
+                        borderRadius: 18,
+                        backgroundColor: done ? `${color}14` : palette.surfaceSubtle,
+                        borderWidth: 1.5,
+                        borderColor: done ? `${color}45` : 'transparent',
+                      }}
+                    >
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
+                        <View
+                          style={{
+                            width: 40,
+                            height: 40,
+                            borderRadius: 14,
+                            backgroundColor: color,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          <Ionicons name={done ? 'checkmark' : 'leaf'} size={20} color="#FFFFFF" />
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <Text
+                            style={{
+                              fontFamily: DISPLAY_FONT,
+                              fontWeight: '700',
+                              fontSize: 16,
+                              color: palette.ink,
+                            }}
+                            numberOfLines={1}
+                          >
+                            {habit.name}
+                          </Text>
+                          <Text
+                            style={{
+                              fontFamily: MONO_FONT,
+                              fontWeight: '700',
+                              fontSize: 11,
+                              color: done ? color : palette.inkMuted,
+                              marginTop: 2,
+                            }}
+                          >
+                            {count}/{habit.target_per_day} {habit.unit ?? 'today'}
+                          </Text>
+                        </View>
+                      </View>
+                      <View style={{ minWidth: isCompact ? 124 : 156, flexShrink: 0 }}>
+                        <RitualCheckButton
+                          compact
+                          done={done}
+                          color={color}
+                          progressLabel={habit.target_per_day > 1 ? `+1 (${count}/${habit.target_per_day})` : 'Check in'}
+                          onComplete={() => void handlePopHabit(habit)}
+                          onUndo={() => void data.unpopHabit(habit)}
+                        />
+                      </View>
+                    </View>
+                  );
+                })}
+              </View>
+            )}
+          </TactileCard>
+
+          {/* PRIORITY TASKS + SUPERLIST INLINE ADD */}
+          <TactileCard variant="raised" style={{ padding: 22, gap: 14 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <View>
+                <KickerLabel color={palette.blue}>PRIORITY TASKS</KickerLabel>
+                <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 22, color: palette.ink, marginTop: 2 }}>
+                  What moves the needle today
+                </Text>
+              </View>
+              <TactileButton
+                label="All Tasks"
+                iconRight="arrow-forward"
+                tone="surface"
+                size="sm"
                 onPress={() => onNavigate('todos')}
               />
             </View>
-          ) : (
-            <View style={{ gap: 10 }}>
-              {pendingTodos.map((todo) => {
-                const stampColor =
-                  todo.priority === 'urgent'
-                    ? palette.coral
-                    : todo.priority === 'low'
-                      ? palette.mint
-                      : palette.sky;
-                return (
-                  <View
-                    key={todo.id}
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 12,
-                      padding: 12,
-                      borderRadius: 20,
-                      backgroundColor: palette.surfaceAlt,
-                      borderLeftWidth: 5,
-                      borderLeftColor: stampColor,
-                    }}
-                  >
-                    <Pressable
-                      onPress={async () => {
-                        const done = await data.flipTodo(todo);
-                        if (done) {
-                          triggerBurst({
-                            title: 'Quest Stamped!',
-                            subtitle: todo.title,
-                            xp: 20,
-                            color: stampColor,
-                          });
-                        }
-                      }}
+
+            {/* Instant Inline Superlist Composer */}
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 10,
+                paddingHorizontal: 14,
+                paddingVertical: 8,
+                borderRadius: 16,
+                backgroundColor: palette.surfaceSubtle,
+                borderWidth: 1.5,
+                borderColor: palette.border,
+              }}
+            >
+              <Ionicons name="add-circle" size={22} color={palette.blue} />
+              <TextInput
+                value={quickTaskText}
+                onChangeText={setQuickTaskText}
+                onSubmitEditing={() => void handleInlineAddTask()}
+                placeholder="Drop a quick task and press Enter..."
+                placeholderTextColor={palette.inkMuted}
+                style={{
+                  flex: 1,
+                  fontFamily: SANS_FONT,
+                  fontWeight: '600',
+                  fontSize: 14,
+                  color: palette.ink,
+                  paddingVertical: 6,
+                }}
+              />
+              {quickTaskText.trim().length > 0 ? (
+                <TactileButton label="Add" tone="blue" size="sm" onPress={() => void handleInlineAddTask()} />
+              ) : null}
+            </View>
+
+            {activeTodos.length === 0 ? (
+              <View style={{ paddingVertical: 14, alignItems: 'center' }}>
+                <Text style={{ fontFamily: SERIF_FONT, fontStyle: 'italic', fontSize: 15, color: palette.inkMuted }}>
+                  Inbox zero! Enjoy the clarity or toss in a new quest above.
+                </Text>
+              </View>
+            ) : (
+              <View style={{ gap: 8 }}>
+                {activeTodos.slice(0, 4).map((todo) => {
+                  const pColor =
+                    todo.priority === 'urgent'
+                      ? palette.coral
+                      : todo.priority === 'low'
+                        ? palette.green
+                        : palette.blue;
+                  return (
+                    <View
+                      key={todo.id}
                       style={{
-                        width: 28,
-                        height: 28,
-                        borderRadius: 10,
-                        borderWidth: 2.5,
-                        borderColor: stampColor,
-                        backgroundColor: palette.surface,
+                        flexDirection: 'row',
                         alignItems: 'center',
-                        justifyContent: 'center',
+                        gap: 12,
+                        paddingVertical: 10,
+                        paddingHorizontal: 12,
+                        borderRadius: 16,
+                        backgroundColor: palette.surfaceSubtle,
                       }}
                     >
-                      <MaterialIcons name="check" size={16} color={`${stampColor}55`} />
-                    </Pressable>
-                    <View style={{ flex: 1 }}>
+                      <Pressable
+                        onPress={() => void handleToggleTodo(todo)}
+                        style={[
+                          {
+                            width: 26,
+                            height: 26,
+                            borderRadius: 9,
+                            borderWidth: 2.5,
+                            borderColor: pColor,
+                            backgroundColor: palette.surface,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          },
+                          Platform.OS === 'web' ? ({ cursor: 'pointer' } as ViewStyle) : null,
+                        ]}
+                      />
                       <Text
-                        style={{ fontSize: 15, fontWeight: '800', color: palette.ink }}
+                        style={{
+                          flex: 1,
+                          fontFamily: SANS_FONT,
+                          fontWeight: '700',
+                          fontSize: 15,
+                          color: palette.ink,
+                        }}
                         numberOfLines={1}
                       >
                         {todo.title}
                       </Text>
-                      <Text style={{ fontSize: 11, fontWeight: '800', color: stampColor, textTransform: 'uppercase' }}>
-                        {todo.priority === 'urgent' ? '🔥 Urgent' : todo.priority === 'low' ? '🌿 Chill' : '⚡ Focus'}
-                      </Text>
+                      <Pressable
+                        onPress={() => {
+                          playSound('tap');
+                          onLaunchFocus(todo);
+                        }}
+                        style={[
+                          {
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 4,
+                            paddingHorizontal: 10,
+                            paddingVertical: 6,
+                            borderRadius: 999,
+                            backgroundColor: palette.violetSoft,
+                          },
+                          Platform.OS === 'web' ? ({ cursor: 'pointer' } as ViewStyle) : null,
+                        ]}
+                      >
+                        <Ionicons name="timer" size={13} color={palette.violet} />
+                        <Text style={{ fontFamily: SANS_FONT, fontWeight: '800', fontSize: 11, color: palette.violet }}>
+                          Focus
+                        </Text>
+                      </Pressable>
                     </View>
-                    <Pressable
-                      onPress={() => {
-                        playSound('tap');
-                        onFocusTodo(todo);
-                      }}
-                      style={{
-                        backgroundColor: palette.violetSoft,
-                        paddingHorizontal: 10,
-                        paddingVertical: 7,
-                        borderRadius: 12,
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 4,
-                      }}
-                    >
-                      <MaterialIcons name="rocket-launch" size={15} color={palette.violet} />
-                      <Text style={{ fontSize: 11, fontWeight: '900', color: palette.violet }}>
-                        Orbit
-                      </Text>
-                    </Pressable>
-                  </View>
-                );
-              })}
-            </View>
-          )}
-        </ClayCard>
+                  );
+                })}
+              </View>
+            )}
+          </TactileCard>
+        </View>
 
-        {/* Right: 2x2 Illustrated World Portals */}
-        <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
-          {[
-            {
-              tab: 'focus' as RebootTab,
-              title: 'Observatory',
-              stat: `${data.focusMinutesToday}m today`,
-              color: palette.violet,
-              art: WORLD_ART.worldFocus,
-            },
-            {
-              tab: 'workout' as RebootTab,
-              title: 'Energy Arena',
-              stat: `${data.workoutsThisWeek} this week`,
-              color: palette.coral,
-              art: WORLD_ART.worldWorkout,
-            },
-            {
-              tab: 'nutrition' as RebootTab,
-              title: 'Flavor Kitchen',
-              stat: `${data.caloriesToday} kcal`,
-              color: palette.gold,
-              art: WORLD_ART.worldNutrition,
-            },
-            {
-              tab: 'vault' as RebootTab,
-              title: 'Trophy Vault',
-              stat: `${data.xpTotal} XP · Lv.${data.level}`,
-              color: palette.pink,
-              art: WORLD_ART.worldTrophy,
-            },
-          ].map((portal) => (
-            <Pressable
-              key={portal.tab}
-              onPress={() => {
-                playSound('tap');
-                onNavigate(portal.tab);
-              }}
-              style={{
-                width: '47.5%',
-                flexGrow: 1,
-                minHeight: 144,
-                borderRadius: 28,
-                overflow: 'hidden',
-                borderWidth: 2,
-                borderColor: palette.surfaceBorder,
-                borderBottomWidth: 5,
-                borderBottomColor: palette.surfaceBevel,
-              }}
-            >
-              <Image
-                source={portal.art}
-                resizeMode="cover"
-                style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]}
-              />
-              <LinearGradient
-                colors={['rgba(18,14,32,0.08)', 'rgba(18,14,32,0.78)']}
-                style={StyleSheet.absoluteFill}
-              />
-              <View style={{ flex: 1, justifyContent: 'flex-end', padding: 14 }}>
-                <View
-                  style={{
-                    alignSelf: 'flex-start',
-                    backgroundColor: portal.color,
-                    paddingHorizontal: 9,
-                    paddingVertical: 3,
-                    borderRadius: 999,
-                    marginBottom: 4,
-                  }}
-                >
-                  <Text style={{ color: '#FFF', fontSize: 10, fontWeight: '900' }}>
-                    {portal.stat}
+        {/* RIGHT COLUMN: PIP COMPANION CARD + STUDIO BENTO PORTALS */}
+        <View style={{ flex: isWide ? 1 : undefined, width: isWide ? undefined : '100%', gap: 20 }}>
+          {/* PIP COMPANION & BRILLIANT STREAK CARD */}
+          <TactileCard variant="raised" style={{ padding: 20, gap: 16 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+              <View
+                style={{
+                  width: 82,
+                  height: 82,
+                  borderRadius: 999,
+                  overflow: 'hidden',
+                  borderWidth: 2.5,
+                  borderColor: palette.isDark ? 'rgba(255, 206, 115, 0.55)' : palette.borderStrong,
+                  backgroundColor: '#FAF8F4',
+                }}
+              >
+                <Image source={STUDIO_ART.companionPip} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <KickerLabel color={palette.coral}>COMPANION PIP</KickerLabel>
+                  <View
+                    style={{
+                      paddingHorizontal: 7,
+                      paddingVertical: 2,
+                      borderRadius: 99,
+                      backgroundColor: palette.voltSoft,
+                    }}
+                  >
+                    <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 10, color: palette.isDark ? palette.volt : '#536800' }}>
+                      LV {data.level}
+                    </Text>
+                  </View>
+                </View>
+                <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 20, color: palette.ink, marginTop: 2 }}>
+                  {data.streakDays}-Day Momentum
+                </Text>
+                <View style={{ marginTop: 8, gap: 4 }}>
+                  <GlossyProgressBar ratio={data.levelProgress} color={palette.amber} height={9} />
+                  <Text style={{ fontFamily: MONO_FONT, fontWeight: '700', fontSize: 11, color: palette.inkMuted }}>
+                    {data.xpTotal % 250} / 250 XP to Level {data.level + 1}
                   </Text>
                 </View>
-                <Text
-                  style={{
-                    fontFamily: DISPLAY_FONT,
-                    fontSize: 19,
-                    fontWeight: '700',
-                    color: '#FFFFFF',
-                  }}
-                >
-                  {portal.title}
-                </Text>
               </View>
-            </Pressable>
-          ))}
+            </View>
+
+            {/* Brilliant-style 7-Day Electric Bolt Strip */}
+            <TactileCard variant="inset" style={{ padding: 14 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                {last7Days.map((day) => (
+                  <View key={day.dateKey} style={{ alignItems: 'center', gap: 6 }}>
+                    <View
+                      style={{
+                        width: 34,
+                        height: 34,
+                        borderRadius: 999,
+                        backgroundColor: day.active
+                          ? palette.volt
+                          : palette.isDark
+                            ? 'rgba(255,255,255,0.06)'
+                            : 'rgba(24,22,32,0.06)',
+                        borderWidth: day.isToday ? 2 : 0,
+                        borderColor: day.isToday ? palette.ink : 'transparent',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Ionicons
+                        name="flash"
+                        size={16}
+                        color={day.active ? '#161A04' : palette.inkMuted}
+                      />
+                    </View>
+                    <Text
+                      style={{
+                        fontFamily: SANS_FONT,
+                        fontWeight: day.isToday ? '800' : '600',
+                        fontSize: 11,
+                        color: day.isToday ? palette.ink : palette.inkMuted,
+                      }}
+                    >
+                      {day.label}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            </TactileCard>
+          </TactileCard>
+
+          {/* 2x2 STUDIO BENTO PORTALS WITH BESPOKE ARTWORK */}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
+            {studioPortals.map((portal) => (
+              <TactileCard
+                key={portal.id}
+                variant="raised"
+                onPress={() => {
+                  playSound('tap');
+                  onNavigate(portal.id);
+                }}
+                containerStyle={{ width: isCompact ? '100%' : '47.5%', flexGrow: 1 }}
+                style={{ padding: 16, gap: 12 }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <View
+                    style={{
+                      width: 52,
+                      height: 52,
+                      borderRadius: 16,
+                      overflow: 'hidden',
+                      borderWidth: 1.5,
+                      borderColor: palette.border,
+                    }}
+                  >
+                    <Image source={portal.art} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+                  </View>
+                  <View
+                    style={{
+                      width: 28,
+                      height: 28,
+                      borderRadius: 99,
+                      backgroundColor: portal.soft,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Ionicons name="arrow-forward" size={14} color={portal.accent} />
+                  </View>
+                </View>
+
+                <View>
+                  <Text style={{ fontFamily: SANS_FONT, fontWeight: '800', fontSize: 12, color: palette.inkSoft }}>
+                    {portal.title}
+                  </Text>
+                  <Text
+                    style={{
+                      fontFamily: MONO_FONT,
+                      fontWeight: '800',
+                      fontSize: 22,
+                      color: palette.ink,
+                      marginTop: 2,
+                    }}
+                  >
+                    {portal.metric}
+                  </Text>
+                  <Text style={{ fontFamily: SANS_FONT, fontWeight: '600', fontSize: 11, color: palette.inkMuted }}>
+                    {portal.detail}
+                  </Text>
+                </View>
+              </TactileCard>
+            ))}
+          </View>
         </View>
       </View>
-    </ScrollView>
+    </View>
   );
 }

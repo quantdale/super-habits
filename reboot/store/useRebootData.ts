@@ -21,7 +21,7 @@ import {
   listHabits,
   type HabitCompletionRow,
 } from '@/features/habits/habits.data';
-import { addTodo, listTodos, removeTodo, toggleTodo } from '@/features/todos/todos.data';
+import { addTodo, listTodos, removeTodo, toggleTodo, updateTodoOrder } from '@/features/todos/todos.data';
 import { listPomodoroSessions, logPomodoroSession } from '@/features/pomodoro/pomodoro.data';
 import {
   addExercise,
@@ -37,6 +37,7 @@ import {
   deleteCalorieEntry,
   getCalorieGoal,
   listCalorieEntries,
+  listCalorieEntriesInRange,
   setCalorieGoal,
   type CalorieGoal,
 } from '@/features/calories/calories.data';
@@ -45,6 +46,22 @@ import { useGamification } from '@/features/gamification/gamificationContext';
 
 export type RoutineWithExercises = WorkoutRoutine & {
   exercises: RoutineExercise[];
+};
+
+export type DailyCalorieSummary = {
+  dateKey: string;
+  label: string;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fats: number;
+};
+
+export type LoggedArenaSet = {
+  setNumber: number;
+  weight: number | null;
+  reps: number | null;
+  completed: boolean;
 };
 
 export type RebootDataContextValue = {
@@ -59,6 +76,7 @@ export type RebootDataContextValue = {
   routines: RoutineWithExercises[];
   workoutLogs: WorkoutLog[];
   calorieEntries: CalorieEntry[];
+  caloriesLast7Days: DailyCalorieSummary[];
   calorieGoal: CalorieGoal;
   energyScore: number;
   habitsDoneToday: number;
@@ -68,6 +86,9 @@ export type RebootDataContextValue = {
   proteinToday: number;
   carbsToday: number;
   fatsToday: number;
+  waterCups: number;
+  addWaterCup: () => void;
+  removeWaterCup: () => void;
   workoutsThisWeek: number;
   xpTotal: number;
   level: number;
@@ -90,6 +111,7 @@ export type RebootDataContextValue = {
   createTodo: (input: { title: string; priority: TodoPriority; notes?: string }) => Promise<void>;
   flipTodo: (todo: Todo) => Promise<boolean>;
   deleteTodoById: (id: string) => Promise<void>;
+  reorderTodos: (orderedIds: string[]) => Promise<void>;
   logFocusMinutes: (minutes: number, linkedTodo?: Todo | null) => Promise<void>;
   createRoutineWithExercises: (input: {
     name: string;
@@ -102,6 +124,7 @@ export type RebootDataContextValue = {
     routine: RoutineWithExercises;
     durationSeconds: number;
     completedSetsByExercise: Record<string, number>;
+    setsByExercise?: Record<string, LoggedArenaSet[]>;
   }) => Promise<void>;
   logMeal: (input: {
     foodName: string;
@@ -131,6 +154,7 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
   const [routines, setRoutines] = useState<RoutineWithExercises[]>([]);
   const [workoutLogs, setWorkoutLogs] = useState<WorkoutLog[]>([]);
   const [calorieEntries, setCalorieEntries] = useState<CalorieEntry[]>([]);
+  const [calorieEntriesWeek, setCalorieEntriesWeek] = useState<CalorieEntry[]>([]);
   const [calorieGoal, setCalorieGoalState] = useState<CalorieGoal>({
     calories: 2150,
     protein: 140,
@@ -140,9 +164,39 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
 
   const todayKey = toDateKey();
 
+  const [waterCups, setWaterCups] = useState<number>(() => {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      const saved = window.localStorage.getItem(`superhabits.water.${toDateKey()}`);
+      const parsed = saved ? parseInt(saved, 10) : 0;
+      return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+    }
+    return 0;
+  });
+
+  const addWaterCup = useCallback(() => {
+    setWaterCups((prev) => {
+      const next = Math.min(20, prev + 1);
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.setItem(`superhabits.water.${todayKey}`, String(next));
+      }
+      return next;
+    });
+  }, [todayKey]);
+
+  const removeWaterCup = useCallback(() => {
+    setWaterCups((prev) => {
+      const next = Math.max(0, prev - 1);
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.setItem(`superhabits.water.${todayKey}`, String(next));
+      }
+      return next;
+    });
+  }, [todayKey]);
+
   const refreshAll = useCallback(async () => {
     try {
       const start28 = addLocalDays(todayKey, -27);
+      const start7 = addLocalDays(todayKey, -6);
       const [
         loadedHabits,
         loadedCompletions,
@@ -151,6 +205,7 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
         loadedRoutines,
         loadedWorkoutLogs,
         loadedCalories,
+        loadedCaloriesWeek,
         loadedGoal,
       ] = await Promise.all([
         listHabits(),
@@ -160,6 +215,7 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
         listRoutines(),
         listWorkoutLogsForRange(start28, todayKey),
         listCalorieEntries(todayKey),
+        listCalorieEntriesInRange(start7, todayKey),
         getCalorieGoal(),
       ]);
 
@@ -177,6 +233,7 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       setRoutines(routinesWithEx);
       setWorkoutLogs(loadedWorkoutLogs);
       setCalorieEntries(loadedCalories);
+      setCalorieEntriesWeek(loadedCaloriesWeek);
       setCalorieGoalState(loadedGoal);
     } catch (err) {
       console.warn('[reboot] refreshAll error:', err);
@@ -239,6 +296,32 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       fatsToday: Math.round(f),
     };
   }, [calorieEntries]);
+
+  const caloriesLast7Days = useMemo<DailyCalorieSummary[]>(() => {
+    const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const byDate: Record<string, { calories: number; protein: number; carbs: number; fats: number }> = {};
+    for (const e of calorieEntriesWeek) {
+      const dk = e.consumed_on;
+      if (!byDate[dk]) byDate[dk] = { calories: 0, protein: 0, carbs: 0, fats: 0 };
+      byDate[dk].calories += e.calories;
+      byDate[dk].protein += e.protein;
+      byDate[dk].carbs += e.carbs;
+      byDate[dk].fats += e.fats;
+    }
+    return Array.from({ length: 7 }, (_, i) => {
+      const dk = addLocalDays(todayKey, i - 6);
+      const dayIdx = new Date(`${dk}T12:00:00`).getDay();
+      const row = byDate[dk];
+      return {
+        dateKey: dk,
+        label: weekdays[dayIdx] ?? dk.slice(-2),
+        calories: Math.round(row?.calories ?? 0),
+        protein: Math.round(row?.protein ?? 0),
+        carbs: Math.round(row?.carbs ?? 0),
+        fats: Math.round(row?.fats ?? 0),
+      };
+    });
+  }, [calorieEntriesWeek, todayKey]);
 
   const workoutsThisWeek = useMemo(() => {
     const weekAgo = addLocalDays(todayKey, -6);
@@ -424,6 +507,27 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
     [refreshAll],
   );
 
+  const reorderTodos = useCallback(
+    async (orderedIds: string[]) => {
+      if (orderedIds.length === 0) return;
+      // Optimistically reorder active todos for instant tactile feedback
+      setTodos((prev) => {
+        const byId = new Map(prev.map((t) => [t.id, t]));
+        const reorderedActive: Todo[] = [];
+        for (const id of orderedIds) {
+          const item = byId.get(id);
+          if (item) reorderedActive.push(item);
+        }
+        const orderedSet = new Set(orderedIds);
+        const remaining = prev.filter((t) => !orderedSet.has(t.id));
+        return [...reorderedActive, ...remaining];
+      });
+      await updateTodoOrder(orderedIds);
+      await refreshAll();
+    },
+    [refreshAll],
+  );
+
   const logFocusMinutes = useCallback(
     async (minutes: number, linkedTodo?: Todo | null) => {
       const end = new Date();
@@ -469,16 +573,29 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       routine: RoutineWithExercises;
       durationSeconds: number;
       completedSetsByExercise: Record<string, number>;
+      setsByExercise?: Record<string, LoggedArenaSet[]>;
     }) => {
       const endIso = nowIso();
       const startIso = new Date(Date.now() - Math.max(60, input.durationSeconds) * 1000).toISOString();
       const exercisesPayload =
         input.routine.exercises.length > 0
-          ? input.routine.exercises.map((ex) => ({
-              exerciseName: ex.name,
-              setsCompleted: input.completedSetsByExercise[ex.id] ?? 3,
-              modality: ex.modality ?? 'weighted_strength',
-            }))
+          ? input.routine.exercises.map((ex) => {
+              const exSets = input.setsByExercise?.[ex.id];
+              return {
+                exerciseName: ex.name,
+                setsCompleted: input.completedSetsByExercise[ex.id] ?? 3,
+                modality: ex.modality ?? 'weighted_strength',
+                sets: exSets
+                  ? exSets.map((s) => ({
+                      setNumber: s.setNumber,
+                      weight: s.weight,
+                      reps: s.reps,
+                      completed: s.completed,
+                      weightUnit: 'kg' as const,
+                    }))
+                  : undefined,
+              };
+            })
           : [{ exerciseName: input.routine.name, setsCompleted: 3 }];
 
       await logWorkoutSession({
@@ -586,13 +703,13 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       );
 
       // Routines
-      const r1 = await addRoutine('Upper Body Ignite', 'Push, pull & glowing shoulder energy', 'Strength');
+      const r1 = await addRoutine('Upper Body Ignite', 'Press, pull, and shoulder stability', 'Strength');
       await addExercise({ routineId: r1, name: 'Incline Dumbbell Press', sortOrder: 0 });
       await addExercise({ routineId: r1, name: 'Single-Arm Cable Row', sortOrder: 1 });
       await addExercise({ routineId: r1, name: 'Overhead Arnold Press', sortOrder: 2 });
       await addExercise({ routineId: r1, name: 'Weighted Chin-Ups', sortOrder: 3 });
 
-      const r2 = await addRoutine('Sunlit Mobility & Core', '20-min playful kinetic flow & hollow holds', 'Mobility');
+      const r2 = await addRoutine('Sunlit Mobility & Core', '20-minute kinetic flow and core stability', 'Mobility');
       await addExercise({ routineId: r2, name: 'World’s Greatest Stretch', sortOrder: 0, modality: 'timed' });
       await addExercise({ routineId: r2, name: 'Hollow Body Rocks', sortOrder: 1, modality: 'bodyweight' });
       await addExercise({ routineId: r2, name: 'Kettlebell Swings', sortOrder: 2, modality: 'weighted_strength' });
@@ -629,6 +746,25 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
         consumedOn: todayKey,
       });
 
+      // Historical meals across previous 3 days for a vibrant 7-day Flavor Rhythm chart
+      const historicalMeals = [
+        { offset: -1, foodName: 'Mediterranean Harvest Plate', calories: 1940, protein: 126, carbs: 205, fats: 64 },
+        { offset: -2, foodName: 'Citrus Grilled Chicken & Quinoa', calories: 2110, protein: 138, carbs: 218, fats: 68 },
+        { offset: -3, foodName: 'Miso Ramen & Crispy Tofu Day', calories: 1760, protein: 108, carbs: 196, fats: 58 },
+      ];
+      for (const hm of historicalMeals) {
+        await addCalorieEntry({
+          foodName: hm.foodName,
+          calories: hm.calories,
+          protein: hm.protein,
+          carbs: hm.carbs,
+          fats: hm.fats,
+          fiber: 14,
+          mealType: 'lunch',
+          consumedOn: addLocalDays(todayKey, hm.offset),
+        });
+      }
+
       await refreshAll();
     } catch (err) {
       console.warn('[reboot] seedPlaygroundData error:', err);
@@ -650,6 +786,7 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       routines,
       workoutLogs,
       calorieEntries,
+      caloriesLast7Days,
       calorieGoal,
       energyScore,
       habitsDoneToday,
@@ -659,6 +796,9 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       proteinToday,
       carbsToday,
       fatsToday,
+      waterCups,
+      addWaterCup,
+      removeWaterCup,
       workoutsThisWeek,
       xpTotal,
       level,
@@ -674,6 +814,7 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       createTodo,
       flipTodo,
       deleteTodoById,
+      reorderTodos,
       logFocusMinutes,
       createRoutineWithExercises,
       removeRoutineById,
@@ -695,6 +836,7 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       routines,
       workoutLogs,
       calorieEntries,
+      caloriesLast7Days,
       calorieGoal,
       energyScore,
       habitsDoneToday,
@@ -704,6 +846,9 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       proteinToday,
       carbsToday,
       fatsToday,
+      waterCups,
+      addWaterCup,
+      removeWaterCup,
       workoutsThisWeek,
       xpTotal,
       level,
@@ -719,6 +864,7 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       createTodo,
       flipTodo,
       deleteTodoById,
+      reorderTodos,
       logFocusMinutes,
       createRoutineWithExercises,
       removeRoutineById,

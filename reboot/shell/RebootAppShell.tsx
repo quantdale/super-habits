@@ -1,34 +1,43 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Animated,
-  Easing,
   Image,
   Modal,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
   useWindowDimensions,
+  type ViewStyle,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { MaterialIcons } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { Todo } from '@/core/db/types';
-import { WORLD_ART } from '@/reboot/assets';
-import { AmbientSkyCanvas, SKY_MOOD_ORDER, type SkyMood } from '@/reboot/components/AmbientSkyCanvas';
-import { ChipPill, ClayButton, ClayCard } from '@/reboot/components/ClayPrimitives';
-import { StickerPassportModal } from '@/reboot/components/StickerPassportModal';
-import { useRebootFX } from '@/reboot/soundAndBurst';
-import { useRebootData } from '@/reboot/store/useRebootData';
+import { Ionicons } from '@expo/vector-icons';
 import {
   DISPLAY_FONT,
+  MONO_FONT,
+  SANS_FONT,
+  SERIF_FONT,
   WORLD_ORDER,
   WORLD_PALETTES,
   useWorldTheme,
 } from '@/reboot/theme';
-import type { RebootTab } from '@/reboot/types';
+import { useRebootFX } from '@/reboot/soundAndBurst';
+import { useRebootData } from '@/reboot/store/useRebootData';
+import { STUDIO_ART } from '@/reboot/assets';
+import {
+  FilterChip,
+  GlossyProgressBar,
+  KickerLabel,
+  TactileButton,
+  TactileCard,
+} from '@/reboot/components/TactileKit';
+import {
+  useAppNavigation,
+  type AppDestination,
+} from '@/core/providers/navigationContext';
+import type { Todo } from '@/core/db/types';
 import { SanctuaryHome } from '@/reboot/screens/SanctuaryHome';
 import { HabitGardenScreen } from '@/reboot/screens/HabitGardenScreen';
 import { QuestBoardScreen } from '@/reboot/screens/QuestBoardScreen';
@@ -37,833 +46,853 @@ import { EnergyArenaScreen } from '@/reboot/screens/EnergyArenaScreen';
 import { FlavorKitchenScreen } from '@/reboot/screens/FlavorKitchenScreen';
 import { TrophyVaultScreen } from '@/reboot/screens/TrophyVaultScreen';
 
-type DockItem = {
-  id: RebootTab;
+export type NavItem = {
+  id: AppDestination;
   label: string;
-  icon: keyof typeof MaterialIcons.glyphMap;
-  accent: (p: ReturnType<typeof useWorldTheme>['palette']) => string;
+  shortLabel: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  iconOutline: keyof typeof Ionicons.glyphMap;
+  accentKey: 'coral' | 'green' | 'blue' | 'violet' | 'amber' | 'pink';
 };
 
-const LEFT_DOCK: DockItem[] = [
-  { id: 'home', label: 'Home', icon: 'wb-sunny', accent: (p) => p.coral },
-  { id: 'habits', label: 'Garden', icon: 'spa', accent: (p) => p.mint },
-  { id: 'todos', label: 'Quests', icon: 'confirmation-number', accent: (p) => p.sky },
+export const STUDIO_NAV_ITEMS: NavItem[] = [
+  { id: 'overview', label: 'Today', shortLabel: 'Today', icon: 'sunny', iconOutline: 'sunny-outline', accentKey: 'coral' },
+  { id: 'habits', label: 'Habits', shortLabel: 'Habits', icon: 'leaf', iconOutline: 'leaf-outline', accentKey: 'green' },
+  { id: 'todos', label: 'Tasks', shortLabel: 'Tasks', icon: 'checkbox', iconOutline: 'checkbox-outline', accentKey: 'blue' },
+  { id: 'pomodoro', label: 'Focus', shortLabel: 'Focus', icon: 'timer', iconOutline: 'timer-outline', accentKey: 'violet' },
+  { id: 'workout', label: 'Workout', shortLabel: 'Gym', icon: 'barbell', iconOutline: 'barbell-outline', accentKey: 'coral' },
+  { id: 'calories', label: 'Nutrition', shortLabel: 'Food', icon: 'restaurant', iconOutline: 'restaurant-outline', accentKey: 'amber' },
+  { id: 'momentum', label: 'Passport', shortLabel: 'Streaks', icon: 'trophy', iconOutline: 'trophy-outline', accentKey: 'pink' },
 ];
 
-const RIGHT_DOCK: DockItem[] = [
-  { id: 'focus', label: 'Orbit', icon: 'auto-awesome', accent: (p) => p.violet },
-  { id: 'workout', label: 'Arena', icon: 'bolt', accent: (p) => p.coral },
-  { id: 'nutrition', label: 'Kitchen', icon: 'restaurant', accent: (p) => p.gold },
-];
+const HASH_TO_SECTION: Record<string, AppDestination> = {
+  today: 'overview',
+  overview: 'overview',
+  habits: 'habits',
+  tasks: 'todos',
+  todos: 'todos',
+  focus: 'pomodoro',
+  pomodoro: 'pomodoro',
+  workout: 'workout',
+  gym: 'workout',
+  nutrition: 'calories',
+  calories: 'calories',
+  streaks: 'momentum',
+  passport: 'momentum',
+  momentum: 'momentum',
+};
 
-const VALID_TABS: RebootTab[] = ['home', 'habits', 'todos', 'focus', 'workout', 'nutrition', 'vault'];
-
-function readTabFromHash(): RebootTab {
-  if (Platform.OS !== 'web' || typeof window === 'undefined') return 'home';
-  const raw = window.location.hash.replace(/^#/, '').trim() as RebootTab;
-  return VALID_TABS.includes(raw) ? raw : 'home';
-}
+const SECTION_TO_HASH: Partial<Record<AppDestination, string>> = {
+  overview: 'today',
+  habits: 'habits',
+  todos: 'tasks',
+  pomodoro: 'focus',
+  workout: 'workout',
+  calories: 'nutrition',
+  momentum: 'passport',
+};
 
 export function RebootAppShell() {
-  const { palette, themeId, setThemeId, cycleTheme } = useWorldTheme();
+  const { palette, themeId, setThemeId } = useWorldTheme();
   const { soundEnabled, setSoundEnabled, playSound, triggerBurst } = useRebootFX();
   const data = useRebootData();
+  const { activeDestination, setActiveDestination } = useAppNavigation();
   const { width } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
-  const isCompact = width < 640;
 
-  const [activeTab, setActiveTab] = useState<RebootTab>(() => readTabFromHash());
-  const [focusTodoTarget, setFocusTodoTarget] = useState<Todo | null>(null);
-  const [sparkOpen, setSparkOpen] = useState(false);
-  const [studioOpen, setStudioOpen] = useState(false);
-  const [passportOpen, setPassportOpen] = useState(false);
-  const [skyMood, setSkyMoodState] = useState<SkyMood>(() => {
-    if (Platform.OS === 'web' && typeof window !== 'undefined') {
-      const saved = window.localStorage.getItem('superhabits.reboot.skyMood') as SkyMood | null;
-      if (saved && SKY_MOOD_ORDER.includes(saved)) return saved;
-    }
-    return palette.isDark ? 'fireflies' : 'sunny';
-  });
-
-  const setSkyMood = (next: SkyMood) => {
-    setSkyMoodState(next);
-    if (Platform.OS === 'web' && typeof window !== 'undefined') {
-      window.localStorage.setItem('superhabits.reboot.skyMood', next);
-    }
+  const isDesktop = width >= 980;
+  const activeSection: AppDestination = activeDestination;
+  const onSelectSection = (dest: AppDestination) => {
+    playSound('tap');
+    setActiveDestination(dest);
   };
 
-  const stageAnim = useRef(new Animated.Value(1)).current;
-  const sparkOrbScale = useRef(new Animated.Value(1)).current;
+  const [focusLinkedTodo, setFocusLinkedTodo] = useState<Todo | null>(null);
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const [quickMode, setQuickMode] = useState<'task' | 'habit' | 'meal'>('task');
+  const [quickTitle, setQuickTitle] = useState('');
+  const [quickCalories, setQuickCalories] = useState('420');
+  const [quickMealType, setQuickMealType] = useState<'breakfast' | 'lunch' | 'dinner' | 'snack'>('lunch');
+  const [worldModalOpen, setWorldModalOpen] = useState(false);
 
-  // Spark quick-add state
-  const [sparkKind, setSparkKind] = useState<'habit' | 'quest' | 'meal'>('quest');
-  const [sparkText, setSparkText] = useState('');
-  const [sparkNumber, setSparkNumber] = useState('420');
+  const handleLaunchFocus = (todo?: Todo | null) => {
+    setFocusLinkedTodo(todo ?? null);
+    setActiveDestination('pomodoro');
+  };
 
-  useEffect(() => {
-    stageAnim.setValue(0);
-    Animated.timing(stageAnim, {
-      toValue: 1,
-      duration: 240,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
-    }).start();
-  }, [activeTab, stageAnim]);
-
+  // Global Cmd+K / Ctrl+K Quick Capture shortcut on web
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
-    const onHashChange = () => {
-      const next = readTabFromHash();
-      setActiveTab((cur) => (cur === next ? cur : next));
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setQuickAddOpen((v) => !v);
+      }
     };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  const navigate = (tab: RebootTab) => {
-    if (tab !== activeTab) playSound('tap');
-    setActiveTab(tab);
-    if (Platform.OS === 'web' && typeof window !== 'undefined') {
-      const targetHash = `#${tab}`;
-      if (window.location.hash !== targetHash) {
-        window.history.replaceState(null, '', targetHash);
+  // URL hash sync
+  const initializedHashRef = useRef(false);
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    if (!initializedHashRef.current) {
+      initializedHashRef.current = true;
+      const raw = window.location.hash.replace(/^#\/?/, '').toLowerCase();
+      const target = HASH_TO_SECTION[raw];
+      if (target && target !== activeSection) {
+        setActiveDestination(target);
+        return;
       }
     }
-  };
+    const desired = SECTION_TO_HASH[activeSection] ?? 'today';
+    const current = window.location.hash.replace(/^#\/?/, '').toLowerCase();
+    if (current !== desired) {
+      window.history.replaceState(null, '', `#${desired}`);
+    }
+  }, [activeSection, setActiveDestination]);
 
-  const handleFocusTodo = (todo: Todo) => {
-    setFocusTodoTarget(todo);
-    navigate('focus');
-  };
+  // Smooth spring entrance on studio switch
+  const contentFade = useRef(new Animated.Value(1)).current;
+  const contentShift = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    contentFade.setValue(0.5);
+    contentShift.setValue(8);
+    Animated.parallel([
+      Animated.timing(contentFade, { toValue: 1, duration: 210, useNativeDriver: true }),
+      Animated.spring(contentShift, { toValue: 0, tension: 200, friction: 20, useNativeDriver: true }),
+    ]).start();
+  }, [activeSection, contentFade, contentShift]);
 
-  const handleSparkSubmit = async () => {
-    const clean = sparkText.trim();
-    if (!clean) return;
-    if (sparkKind === 'habit') {
+  const handleQuickSave = async () => {
+    const trimmed = quickTitle.trim();
+    if (!trimmed) return;
+    if (quickMode === 'task') {
+      await data.createTodo({ title: trimmed, priority: 'normal' });
+      triggerBurst({ title: 'Task added!', subtitle: trimmed, xp: 10, color: palette.blue });
+    } else if (quickMode === 'habit') {
       await data.createHabit({
-        name: clean,
+        name: trimmed,
         targetPerDay: 1,
         category: 'anytime',
-        icon: 'spa',
-        color: palette.mint,
+        icon: 'wb-sunny',
+        color: palette.green,
       });
-      triggerBurst({ title: 'Habit Sprouted!', subtitle: clean, xp: 15, color: palette.mint });
-    } else if (sparkKind === 'quest') {
-      await data.createTodo({ title: clean, priority: 'normal' });
-      triggerBurst({ title: 'Quest Ticket Issued!', subtitle: clean, xp: 10, color: palette.sky });
+      triggerBurst({ title: 'Habit planted!', subtitle: trimmed, xp: 15, color: palette.green, celebratePip: true });
     } else {
-      const kcal = Math.max(50, Number(sparkNumber) || 400);
+      const kcal = Math.max(10, parseInt(quickCalories, 10) || 400);
       await data.logMeal({
-        foodName: clean,
+        foodName: trimmed,
         calories: kcal,
         protein: Math.round((kcal * 0.25) / 4),
         carbs: Math.round((kcal * 0.45) / 4),
         fats: Math.round((kcal * 0.3) / 9),
-        mealType: 'snack',
+        mealType: quickMealType,
       });
-      triggerBurst({ title: 'Plate Logged!', subtitle: `${clean} · ${kcal} kcal`, xp: 15, color: palette.gold });
+      triggerBurst({ title: 'Meal logged!', subtitle: `${trimmed} • ${kcal} kcal`, xp: 12, color: palette.amber });
     }
-    setSparkText('');
-    setSparkOpen(false);
+    setQuickTitle('');
+    setQuickAddOpen(false);
   };
 
-  const renderDockButton = (item: DockItem) => {
-    const selected = activeTab === item.id;
-    const hue = item.accent(palette);
-    return (
-      <Pressable
-        key={item.id}
-        onPress={() => navigate(item.id)}
-        style={{
-          alignItems: 'center',
-          justifyContent: 'center',
-          paddingHorizontal: isCompact ? 8 : 14,
-          paddingVertical: 8,
-          borderRadius: 20,
-          backgroundColor: selected ? `${hue}22` : 'transparent',
-          minWidth: isCompact ? 46 : 66,
-          gap: 3,
-        }}
-      >
-        <View
-          style={{
-            width: 34,
-            height: 30,
-            borderRadius: 12,
-            backgroundColor: selected ? hue : 'transparent',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <MaterialIcons
-            name={item.icon}
-            size={20}
-            color={selected ? '#FFFFFF' : palette.inkMuted}
-          />
-        </View>
-        <Text
-          style={{
-            fontSize: 10,
-            fontWeight: selected ? '900' : '700',
-            color: selected ? hue : palette.inkMuted,
-          }}
-        >
-          {item.label}
-        </Text>
-      </Pressable>
-    );
+  const activeTodoCount = data.todos.filter((t) => !t.completed).length;
+
+  const badgeFor = (id: AppDestination): string | null => {
+    if (id === 'habits' && data.habits.length > 0) return `${data.habitsDoneToday}/${data.habits.length}`;
+    if (id === 'todos' && activeTodoCount > 0) return `${activeTodoCount}`;
+    if (id === 'pomodoro' && data.focusMinutesToday > 0) return `${data.focusMinutesToday}m`;
+    if (id === 'calories' && data.caloriesToday > 0) return `${data.caloriesToday}`;
+    return null;
   };
+
+  const webDotCanvasStyle = (
+    Platform.OS === 'web'
+      ? {
+          backgroundImage: `radial-gradient(${palette.dotColor} 1.3px, transparent 1.3px)`,
+          backgroundSize: '22px 22px',
+        }
+      : {}
+  ) as ViewStyle;
+
+  const renderActiveStudio = () => {
+    if (activeSection === 'overview') {
+      return (
+        <SanctuaryHome
+          onNavigate={onSelectSection}
+          onOpenQuickAdd={() => setQuickAddOpen(true)}
+          onLaunchFocus={handleLaunchFocus}
+        />
+      );
+    }
+    if (activeSection === 'habits') return <HabitGardenScreen />;
+    if (activeSection === 'todos') return <QuestBoardScreen onLaunchFocus={handleLaunchFocus} />;
+    if (activeSection === 'pomodoro') {
+      return (
+        <FocusObservatoryScreen
+          initialLinkedTodo={focusLinkedTodo}
+          onClearLinkedTodo={() => setFocusLinkedTodo(null)}
+        />
+      );
+    }
+    if (activeSection === 'workout') return <EnergyArenaScreen />;
+    if (activeSection === 'calories') return <FlavorKitchenScreen />;
+    return <TrophyVaultScreen />;
+  };
+
+  const mobileDockItems = STUDIO_NAV_ITEMS.slice(0, 6);
 
   return (
-    <View
-      style={{
-        flex: 1,
-        backgroundColor: palette.bg,
-        paddingTop: insets.top,
-        position: 'relative',
-        overflow: 'hidden',
-      }}
-    >
-      {/* AMBIENT LUMINOUS CLAY BLOBS IN BACKDROP */}
-      <View
-        pointerEvents="none"
-        style={{
-          position: 'absolute',
-          top: -120,
-          left: -100,
-          width: 420,
-          height: 420,
-          borderRadius: 999,
-          backgroundColor: palette.bgAmbientA,
-          opacity: palette.isDark ? 0.55 : 0.72,
-        }}
-      />
-      <View
-        pointerEvents="none"
-        style={{
-          position: 'absolute',
-          bottom: -140,
-          right: -100,
-          width: 460,
-          height: 460,
-          borderRadius: 999,
-          backgroundColor: palette.bgAmbientB,
-          opacity: palette.isDark ? 0.45 : 0.7,
-        }}
-      />
-
-      {/* AMBIENT ANIMATED SKY PARTICLES */}
-      <AmbientSkyCanvas mood={skyMood} />
-
-      {/* TOP LIVING COMPANION RIBBON */}
-      <View
-        style={{
-          paddingHorizontal: isCompact ? 14 : 28,
-          paddingTop: 10,
-          paddingBottom: 8,
-          maxWidth: 1240,
-          width: '100%',
-          alignSelf: 'center',
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 10,
-          zIndex: 20,
-        }}
-      >
-        {/* Brand Home Medallion */}
-        <Pressable
-          onPress={() => navigate('home')}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}
-        >
-          <View
-            style={{
-              width: 44,
-              height: 44,
-              borderRadius: 16,
-              overflow: 'hidden',
-              borderWidth: 2,
-              borderColor: palette.coral,
-              borderBottomWidth: 4,
-              borderBottomColor: palette.coralDark,
-            }}
-          >
-            <Image source={WORLD_ART.mascotPip} style={{ width: '100%', height: '100%' }} />
-          </View>
-          <View>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <Text
-                style={{
-                  fontFamily: DISPLAY_FONT,
-                  fontSize: isCompact ? 20 : 24,
-                  fontWeight: '700',
-                  color: palette.ink,
-                  letterSpacing: -0.4,
-                }}
-              >
-                super habits
-              </Text>
-              <Text
-                style={{
-                  fontFamily: DISPLAY_FONT,
-                  fontSize: isCompact ? 22 : 26,
-                  fontWeight: '700',
-                  color: palette.coral,
-                }}
-              >
-                .
-              </Text>
-            </View>
-            {!isCompact ? (
-              <Text style={{ fontSize: 11, fontWeight: '800', color: palette.inkMuted, marginTop: -3 }}>
-                {palette.name} · Local Sanctuary
-              </Text>
-            ) : null}
-          </View>
-        </Pressable>
-
-        {/* Live Companion Status Pills */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          {/* Vault / XP Pill */}
-          <Pressable
-            onPress={() => navigate('vault')}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 6,
-              backgroundColor: activeTab === 'vault' ? palette.pink : palette.surface,
-              paddingHorizontal: 12,
-              paddingVertical: 8,
-              borderRadius: 999,
-              borderWidth: 2,
-              borderColor: activeTab === 'vault' ? palette.pink : palette.surfaceBorder,
-              borderBottomWidth: 4,
-              borderBottomColor: activeTab === 'vault' ? palette.pinkDark : palette.surfaceBevel,
-            }}
-          >
-            <Text style={{ fontSize: 14 }}>🏆</Text>
-            <Text
-              style={{
-                fontSize: 13,
-                fontWeight: '900',
-                color: activeTab === 'vault' ? '#FFFFFF' : palette.ink,
-              }}
-            >
-              Lv.{data.level}
-            </Text>
-            {!isCompact ? (
-              <Text
-                style={{
-                  fontSize: 12,
-                  fontWeight: '800',
-                  color: activeTab === 'vault' ? 'rgba(255,255,255,0.9)' : palette.goldDark,
-                }}
-              >
-                {data.xpTotal} XP
-              </Text>
-            ) : null}
-          </Pressable>
-
-          {/* Sticker Passport Trigger */}
-          <Pressable
-            onPress={() => {
-              playSound('pop');
-              setPassportOpen(true);
-            }}
-            accessibilityLabel="Open sticker stamp passport"
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 6,
-              backgroundColor: palette.goldSoft,
-              paddingHorizontal: isCompact ? 10 : 12,
-              paddingVertical: 8,
-              borderRadius: 999,
-              borderWidth: 2,
-              borderColor: palette.gold,
-              borderBottomWidth: 4,
-              borderBottomColor: palette.goldDark,
-            }}
-          >
-            <Text style={{ fontSize: 14 }}>🛂</Text>
-            {!isCompact ? (
-              <Text
-                style={{
-                  fontSize: 12.5,
-                  fontWeight: '900',
-                  color: palette.isDark ? '#FFFFFF' : palette.ink,
-                }}
-              >
-                Passport
-              </Text>
-            ) : null}
-          </Pressable>
-
-          {/* 1-Tap World Theme Switcher */}
-          <Pressable
-            onPress={() => {
-              playSound('pop');
-              cycleTheme();
-            }}
-            accessibilityLabel="Switch world theme"
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 15,
-              backgroundColor: palette.surface,
-              borderWidth: 2,
-              borderColor: palette.surfaceBorder,
-              borderBottomWidth: 4,
-              borderBottomColor: palette.surfaceBevel,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <MaterialIcons
-              name={palette.isDark ? 'wb-sunny' : 'nightlight-round'}
-              size={20}
-              color={palette.isDark ? palette.gold : palette.violet}
-            />
-          </Pressable>
-
-          {/* Studio Settings */}
-          <Pressable
-            onPress={() => {
-              playSound('tap');
-              setStudioOpen(true);
-            }}
-            accessibilityLabel="Open studio palette and settings"
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 15,
-              backgroundColor: palette.surface,
-              borderWidth: 2,
-              borderColor: palette.surfaceBorder,
-              borderBottomWidth: 4,
-              borderBottomColor: palette.surfaceBevel,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <MaterialIcons name="tune" size={20} color={palette.ink} />
-          </Pressable>
-        </View>
-      </View>
-
-      {/* MAIN REALM STAGE */}
-      <Animated.View
-        style={{
-          flex: 1,
-          zIndex: 10,
-          opacity: stageAnim.interpolate({
-            inputRange: [0, 1],
-            outputRange: [0.35, 1],
-          }),
-          transform: [
-            {
-              translateY: stageAnim.interpolate({
-                inputRange: [0, 1],
-                outputRange: [12, 0],
-              }),
-            },
-            {
-              scale: stageAnim.interpolate({
-                inputRange: [0, 1],
-                outputRange: [0.988, 1],
-              }),
-            },
-          ],
-        }}
-      >
-        {activeTab === 'home' ? (
-          <SanctuaryHome
-            onNavigate={navigate}
-            onOpenSpark={() => {
-              playSound('pop');
-              setSparkOpen(true);
-            }}
-            onOpenPassport={() => {
-              playSound('pop');
-              setPassportOpen(true);
-            }}
-            skyMood={skyMood}
-            onChangeSkyMood={setSkyMood}
-            onFocusTodo={handleFocusTodo}
-          />
-        ) : null}
-        {activeTab === 'habits' ? <HabitGardenScreen /> : null}
-        {activeTab === 'todos' ? <QuestBoardScreen onFocusTodo={handleFocusTodo} /> : null}
-        {activeTab === 'focus' ? (
-          <FocusObservatoryScreen
-            initialTodo={focusTodoTarget}
-            onClearInitialTodo={() => setFocusTodoTarget(null)}
-          />
-        ) : null}
-        {activeTab === 'workout' ? <EnergyArenaScreen /> : null}
-        {activeTab === 'nutrition' ? <FlavorKitchenScreen /> : null}
-        {activeTab === 'vault' ? <TrophyVaultScreen /> : null}
-      </Animated.View>
-
-      {/* FLOATING SPATIAL ISLAND DOCK */}
-      <View
-        pointerEvents="box-none"
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          bottom: Math.max(16, insets.bottom + 10),
-          alignItems: 'center',
-          zIndex: 40,
-          paddingHorizontal: 10,
-        }}
-      >
+    <View style={[styles.root, { backgroundColor: palette.bg }, webDotCanvasStyle]}>
+      {/* ================================================================= */}
+      {/* DESKTOP SCULPTED STUDIO RAIL                                      */}
+      {/* ================================================================= */}
+      {isDesktop ? (
         <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: isCompact ? 2 : 6,
-            backgroundColor: palette.dockBg,
-            paddingHorizontal: isCompact ? 8 : 14,
-            paddingVertical: 7,
-            borderRadius: 32,
-            borderWidth: 2,
-            borderColor: palette.dockBorder,
-            borderBottomWidth: 6,
-            borderBottomColor: palette.surfaceBevel,
-            shadowColor: palette.shadowColor,
-            shadowOffset: { width: 0, height: 14 },
-            shadowOpacity: palette.isDark ? 0.5 : 0.2,
-            shadowRadius: 24,
-            elevation: 14,
-            ...(Platform.OS === 'web'
-              ? ({ backdropFilter: 'blur(16px)' } as Record<string, string>)
-              : {}),
-          }}
+          style={[
+            styles.rail,
+            {
+              backgroundColor: palette.railBg,
+              borderRightColor: palette.border,
+            },
+          ]}
         >
-          {LEFT_DOCK.map(renderDockButton)}
-
-          {/* GLOWING 3D SPARK ORB */}
+          {/* BRAND LOCKUP WITH PIP */}
           <Pressable
-            onPress={() => {
-              playSound('pop');
-              setSparkOpen(true);
-            }}
-            onPressIn={() => {
-              Animated.spring(sparkOrbScale, {
-                toValue: 0.9,
-                tension: 300,
-                friction: 14,
-                useNativeDriver: true,
-              }).start();
-            }}
-            onPressOut={() => {
-              Animated.spring(sparkOrbScale, {
-                toValue: 1,
-                tension: 220,
-                friction: 10,
-                useNativeDriver: true,
-              }).start();
-            }}
-            accessibilityLabel="Quick Spark add"
-            style={{
-              marginHorizontal: isCompact ? 4 : 8,
-            }}
-          >
-            <Animated.View style={{ transform: [{ scale: sparkOrbScale }] }}>
-              <LinearGradient
-                colors={[palette.coral, palette.pink]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={{
-                  width: 52,
-                  height: 52,
-                  borderRadius: 20,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  borderWidth: 2,
-                  borderColor: 'rgba(255,255,255,0.85)',
-                  borderBottomWidth: 5,
-                  borderBottomColor: palette.coralDark,
-                  shadowColor: palette.coral,
-                  shadowOffset: { width: 0, height: 6 },
-                  shadowOpacity: 0.36,
-                  shadowRadius: 12,
-                  elevation: 8,
-                }}
-              >
-                <MaterialIcons name="add" size={28} color="#FFFFFF" />
-              </LinearGradient>
-            </Animated.View>
-          </Pressable>
-
-          {RIGHT_DOCK.map(renderDockButton)}
-        </View>
-      </View>
-
-      {/* SPARK QUICK-CAPTURE MODAL */}
-      <Modal visible={sparkOpen} transparent animationType="fade" onRequestClose={() => setSparkOpen(false)}>
-        <Pressable
-          onPress={() => setSparkOpen(false)}
-          style={styles.modalBackdrop}
-        >
-          <Pressable
-            onPress={(e) => e.stopPropagation()}
+            onPress={() => onSelectSection('overview')}
             style={[
-              styles.modalCard,
-              {
-                backgroundColor: palette.surface,
-                borderColor: palette.surfaceBorder,
-                borderBottomColor: palette.surfaceBevel,
-              },
+              { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 6, marginBottom: 16 },
+              Platform.OS === 'web' ? ({ cursor: 'pointer' } as ViewStyle) : null,
             ]}
           >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <Image source={WORLD_ART.mascotPip} style={{ width: 48, height: 48, borderRadius: 18 }} />
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontFamily: DISPLAY_FONT, fontSize: 24, fontWeight: '700', color: palette.ink }}>
-                  ✦ Quick Spark
-                </Text>
-                <Text style={{ fontSize: 13, fontWeight: '700', color: palette.inkMuted }}>
-                  Drop anything into your world in 2 seconds
+            <View
+              style={{
+                width: 44,
+                height: 44,
+                borderRadius: 15,
+                overflow: 'hidden',
+                borderWidth: 2,
+                borderColor: palette.coral,
+                backgroundColor: '#FAF8F4',
+              }}
+            >
+              <Image source={STUDIO_ART.companionPip} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+            </View>
+            <View>
+              <Text
+                style={{
+                  fontFamily: DISPLAY_FONT,
+                  fontWeight: '800',
+                  fontSize: 19,
+                  color: palette.ink,
+                  letterSpacing: -0.5,
+                }}
+              >
+                Super Habits
+              </Text>
+              <Text style={{ fontFamily: SANS_FONT, fontWeight: '700', fontSize: 11, color: palette.inkMuted }}>
+                {palette.name}
+              </Text>
+            </View>
+          </Pressable>
+
+          {/* LIVE MINI STREAK & LEVEL CARD */}
+          <Pressable
+            onPress={() => onSelectSection('momentum')}
+            style={[
+              {
+                padding: 13,
+                borderRadius: 18,
+                backgroundColor: palette.surfaceSubtle,
+                borderWidth: 1.5,
+                borderColor: palette.border,
+                marginBottom: 16,
+                gap: 8,
+              },
+              Platform.OS === 'web' ? ({ cursor: 'pointer' } as ViewStyle) : null,
+            ]}
+          >
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                <Ionicons name="flame" size={16} color={palette.coral} />
+                <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 13, color: palette.ink }}>
+                  {data.streakDays}d streak
                 </Text>
               </View>
+              <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 11, color: palette.amberDeep }}>
+                LV {data.level}
+              </Text>
+            </View>
+            <GlossyProgressBar ratio={data.levelProgress} color={palette.coral} height={8} />
+          </Pressable>
+
+          {/* NAVIGATION STACK */}
+          <View style={{ flex: 1, gap: 5 }}>
+            {STUDIO_NAV_ITEMS.map((item) => {
+              const active = activeSection === item.id;
+              const accent = palette[item.accentKey];
+              const badge = badgeFor(item.id);
+              return (
+                <Pressable
+                  key={item.id}
+                  onPress={() => onSelectSection(item.id)}
+                  style={[
+                    {
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      paddingVertical: 11,
+                      paddingHorizontal: 13,
+                      borderRadius: 16,
+                      backgroundColor: active ? (palette.isDark ? `${accent}24` : `${accent}16`) : 'transparent',
+                      borderWidth: 1.5,
+                      borderColor: active ? `${accent}50` : 'transparent',
+                    },
+                    Platform.OS === 'web' ? ({ cursor: 'pointer', userSelect: 'none' } as ViewStyle) : null,
+                  ]}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 11 }}>
+                    <View
+                      style={{
+                        width: 30,
+                        height: 30,
+                        borderRadius: 10,
+                        backgroundColor: active ? accent : palette.surfaceSubtle,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Ionicons
+                        name={active ? item.icon : item.iconOutline}
+                        size={16}
+                        color={active ? '#FFFFFF' : palette.inkSoft}
+                      />
+                    </View>
+                    <Text
+                      style={{
+                        fontFamily: DISPLAY_FONT,
+                        fontWeight: active ? '800' : '700',
+                        fontSize: 15,
+                        color: active ? palette.ink : palette.inkSoft,
+                      }}
+                    >
+                      {item.label}
+                    </Text>
+                  </View>
+
+                  {badge ? (
+                    <View
+                      style={{
+                        paddingHorizontal: 8,
+                        paddingVertical: 3,
+                        borderRadius: 99,
+                        backgroundColor: active ? accent : palette.surfaceSubtle,
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontFamily: MONO_FONT,
+                          fontWeight: '800',
+                          fontSize: 11,
+                          color: active ? '#FFFFFF' : palette.inkMuted,
+                        }}
+                      >
+                        {badge}
+                      </Text>
+                    </View>
+                  ) : null}
+                </Pressable>
+              );
+            })}
+          </View>
+
+          {/* RAIL BOTTOM CONTROLS */}
+          <View style={{ gap: 10, paddingTop: 12, borderTopWidth: 1, borderTopColor: palette.border }}>
+            <TactileButton
+              label="Quick Capture"
+              icon="add"
+              tone="coral"
+              size="md"
+              fullWidth
+              onPress={() => setQuickAddOpen(true)}
+            />
+
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Pressable
+                onPress={() => {
+                  playSound('tap');
+                  setWorldModalOpen(true);
+                }}
+                style={[
+                  {
+                    flex: 1,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 8,
+                    paddingVertical: 10,
+                    paddingHorizontal: 12,
+                    borderRadius: 14,
+                    backgroundColor: palette.surfaceSubtle,
+                    borderWidth: 1,
+                    borderColor: palette.border,
+                  },
+                  Platform.OS === 'web' ? ({ cursor: 'pointer' } as ViewStyle) : null,
+                ]}
+              >
+                <View style={{ flexDirection: 'row', gap: 3 }}>
+                  {palette.swatch.slice(1).map((c, idx) => (
+                    <View key={idx} style={{ width: 9, height: 9, borderRadius: 99, backgroundColor: c }} />
+                  ))}
+                </View>
+                <Text style={{ fontFamily: SANS_FONT, fontWeight: '800', fontSize: 12, color: palette.ink }}>
+                  Worlds
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => {
+                  setSoundEnabled(!soundEnabled);
+                }}
+                accessibilityLabel="Toggle sound effects"
+                style={[
+                  {
+                    width: 42,
+                    height: 40,
+                    borderRadius: 14,
+                    backgroundColor: palette.surfaceSubtle,
+                    borderWidth: 1,
+                    borderColor: palette.border,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  },
+                  Platform.OS === 'web' ? ({ cursor: 'pointer' } as ViewStyle) : null,
+                ]}
+              >
+                <Ionicons
+                  name={soundEnabled ? 'volume-high' : 'volume-mute'}
+                  size={18}
+                  color={soundEnabled ? palette.ink : palette.inkMuted}
+                />
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      ) : null}
+
+      {/* ================================================================= */}
+      {/* MAIN SCROLLABLE STUDIO CANVAS                                     */}
+      {/* ================================================================= */}
+      <View style={{ flex: 1 }}>
+        {/* MOBILE TOP BAR */}
+        {!isDesktop ? (
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              paddingHorizontal: 16,
+              paddingTop: 14,
+              paddingBottom: 10,
+              backgroundColor: palette.dockBg,
+              borderBottomWidth: 1,
+              borderBottomColor: palette.border,
+            }}
+          >
+            <Pressable
+              onPress={() => onSelectSection('overview')}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}
+            >
+              <View
+                style={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: 12,
+                  overflow: 'hidden',
+                  borderWidth: 1.5,
+                  borderColor: palette.coral,
+                }}
+              >
+                <Image source={STUDIO_ART.companionPip} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+              </View>
+              <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 17, color: palette.ink }}>
+                Super Habits
+              </Text>
+            </Pressable>
+
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Pressable
+                onPress={() => onSelectSection('momentum')}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 5,
+                  paddingHorizontal: 11,
+                  paddingVertical: 6,
+                  borderRadius: 99,
+                  backgroundColor: activeSection === 'momentum' ? palette.coral : palette.coralSoft,
+                }}
+              >
+                <Ionicons name="trophy" size={13} color={activeSection === 'momentum' ? '#FFFFFF' : palette.coral} />
+                <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 12, color: activeSection === 'momentum' ? '#FFFFFF' : palette.coral }}>
+                  {data.streakDays}d
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => {
+                  playSound('tap');
+                  setWorldModalOpen(true);
+                }}
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: 12,
+                  backgroundColor: palette.surfaceSubtle,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Ionicons name="color-palette" size={18} color={palette.ink} />
+              </Pressable>
+
+              <TactileButton
+                icon="add"
+                tone="coral"
+                size="sm"
+                onPress={() => setQuickAddOpen(true)}
+              />
+            </View>
+          </View>
+        ) : null}
+
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{
+            paddingHorizontal: isDesktop ? 36 : 16,
+            paddingTop: isDesktop ? 32 : 18,
+            paddingBottom: isDesktop ? 64 : 128,
+            maxWidth: 1180,
+            width: '100%',
+            alignSelf: 'center',
+          }}
+          showsVerticalScrollIndicator={false}
+        >
+          <Animated.View style={{ opacity: contentFade, transform: [{ translateY: contentShift }] }}>
+            {renderActiveStudio()}
+          </Animated.View>
+        </ScrollView>
+
+        {/* MOBILE FLOATING SCULPTED BOTTOM DOCK */}
+        {!isDesktop ? (
+          <View
+            pointerEvents="box-none"
+            style={{
+              position: 'absolute',
+              bottom: 14,
+              left: 12,
+              right: 12,
+              alignItems: 'center',
+            }}
+          >
+            <View
+              style={[
+                {
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-around',
+                  width: '100%',
+                  maxWidth: 460,
+                  paddingVertical: 8,
+                  paddingHorizontal: 6,
+                  borderRadius: 24,
+                  backgroundColor: palette.dockBg,
+                  borderWidth: 1.5,
+                  borderColor: palette.borderStrong,
+                  borderBottomWidth: 4,
+                  borderBottomColor: palette.lipNeutral,
+                },
+                Platform.OS === 'web'
+                  ? ({ boxShadow: '0 14px 36px rgba(18, 16, 28, 0.16)', backdropFilter: 'blur(14px)' } as ViewStyle)
+                  : null,
+              ]}
+            >
+              {mobileDockItems.map((item) => {
+                const active = activeSection === item.id;
+                const accent = palette[item.accentKey];
+                return (
+                  <Pressable
+                    key={item.id}
+                    onPress={() => onSelectSection(item.id)}
+                    style={{
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      paddingVertical: 6,
+                      paddingHorizontal: 10,
+                      borderRadius: 16,
+                      backgroundColor: active ? `${accent}1E` : 'transparent',
+                      gap: 2,
+                    }}
+                  >
+                    <Ionicons
+                      name={active ? item.icon : item.iconOutline}
+                      size={20}
+                      color={active ? accent : palette.inkMuted}
+                    />
+                    <Text
+                      style={{
+                        fontFamily: SANS_FONT,
+                        fontWeight: active ? '800' : '600',
+                        fontSize: 10,
+                        color: active ? accent : palette.inkMuted,
+                      }}
+                    >
+                      {item.shortLabel}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        ) : null}
+      </View>
+
+      {/* ================================================================= */}
+      {/* GLOBAL QUICK CAPTURE MODAL (⌘K / +)                               */}
+      {/* ================================================================= */}
+      <Modal visible={quickAddOpen} transparent animationType="fade" onRequestClose={() => setQuickAddOpen(false)}>
+        <View style={styles.modalBackdrop}>
+          <TactileCard variant="hero" style={{ width: '100%', maxWidth: 460, padding: 26, gap: 16 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <View>
+                <KickerLabel color={palette.coral}>COMMAND CAPTURE</KickerLabel>
+                <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 24, color: palette.ink }}>
+                  Add to Your Day
+                </Text>
+              </View>
+              <Pressable onPress={() => setQuickAddOpen(false)} style={{ padding: 6 }}>
+                <Ionicons name="close" size={24} color={palette.inkSoft} />
+              </Pressable>
             </View>
 
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <ChipPill
-                label="Quest"
-                emoji="🎟️"
-                active={sparkKind === 'quest'}
-                color={palette.sky}
-                onPress={() => setSparkKind('quest')}
-              />
-              <ChipPill
-                label="Habit"
-                emoji="🌿"
-                active={sparkKind === 'habit'}
-                color={palette.mint}
-                onPress={() => setSparkKind('habit')}
-              />
-              <ChipPill
-                label="Meal"
-                emoji="🥑"
-                active={sparkKind === 'meal'}
-                color={palette.gold}
-                onPress={() => setSparkKind('meal')}
-              />
+              <FilterChip label="Task" active={quickMode === 'task'} accent={palette.blue} onPress={() => setQuickMode('task')} />
+              <FilterChip label="Habit" active={quickMode === 'habit'} accent={palette.green} onPress={() => setQuickMode('habit')} />
+              <FilterChip label="Meal" active={quickMode === 'meal'} accent={palette.amber} onPress={() => setQuickMode('meal')} />
             </View>
 
             <TextInput
-              value={sparkText}
-              onChangeText={setSparkText}
-              onSubmitEditing={() => void handleSparkSubmit()}
+              value={quickTitle}
+              onChangeText={setQuickTitle}
+              onSubmitEditing={() => void handleQuickSave()}
+              autoFocus
               placeholder={
-                sparkKind === 'habit'
-                  ? 'e.g. Evening journal 5 mins…'
-                  : sparkKind === 'meal'
-                    ? 'e.g. Matcha smoothie bowl…'
-                    : 'e.g. Ship new prototype…'
+                quickMode === 'task'
+                  ? 'e.g. Ship landing page polish'
+                  : quickMode === 'habit'
+                    ? 'e.g. Read 15 minutes before bed'
+                    : 'e.g. Berry protein smoothie'
               }
               placeholderTextColor={palette.inkMuted}
-              autoFocus
               style={{
-                backgroundColor: palette.surfaceAlt,
-                borderRadius: 18,
-                paddingHorizontal: 16,
-                paddingVertical: 14,
-                fontSize: 16,
+                fontFamily: DISPLAY_FONT,
                 fontWeight: '700',
+                fontSize: 17,
                 color: palette.ink,
+                backgroundColor: palette.surfaceSubtle,
+                borderRadius: 16,
+                padding: 15,
+                borderWidth: 1.5,
+                borderColor: palette.border,
               }}
             />
 
-            {sparkKind === 'meal' ? (
-              <TextInput
-                value={sparkNumber}
-                onChangeText={setSparkNumber}
-                keyboardType="numeric"
-                placeholder="Calories (kcal)"
-                placeholderTextColor={palette.inkMuted}
-                style={{
-                  backgroundColor: palette.surfaceAlt,
-                  borderRadius: 16,
-                  paddingHorizontal: 16,
-                  paddingVertical: 12,
-                  fontSize: 15,
-                  fontWeight: '800',
-                  color: palette.ink,
-                }}
-              />
+            {quickMode === 'meal' ? (
+              <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+                <View style={{ flex: 1, gap: 4 }}>
+                  <KickerLabel>ESTIMATED KCAL</KickerLabel>
+                  <TextInput
+                    value={quickCalories}
+                    onChangeText={setQuickCalories}
+                    keyboardType="numeric"
+                    style={{
+                      fontFamily: MONO_FONT,
+                      fontWeight: '800',
+                      fontSize: 16,
+                      color: palette.ink,
+                      backgroundColor: palette.surfaceSubtle,
+                      borderRadius: 12,
+                      padding: 11,
+                    }}
+                  />
+                </View>
+                <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', flex: 1.6, marginTop: 14 }}>
+                  {(['breakfast', 'lunch', 'dinner', 'snack'] as const).map((mt) => (
+                    <FilterChip
+                      key={mt}
+                      label={mt}
+                      active={quickMealType === mt}
+                      accent={palette.amber}
+                      onPress={() => setQuickMealType(mt)}
+                    />
+                  ))}
+                </View>
+              </View>
             ) : null}
 
             <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10 }}>
-              <ClayButton
-                label="Close"
-                color={palette.surfaceAlt}
-                shadowColor={palette.surfaceBevel}
-                textColor={palette.ink}
-                onPress={() => setSparkOpen(false)}
-              />
-              <ClayButton
-                label="Spark It!"
-                icon="bolt"
-                color={
-                  sparkKind === 'habit'
-                    ? palette.mint
-                    : sparkKind === 'meal'
-                      ? palette.gold
-                      : palette.sky
-                }
-                shadowColor="rgba(0,0,0,0.25)"
-                disabled={!sparkText.trim()}
-                onPress={() => void handleSparkSubmit()}
+              <TactileButton label="Cancel" tone="surface" size="md" onPress={() => setQuickAddOpen(false)} />
+              <TactileButton
+                label="Capture"
+                icon="sparkles"
+                tone={quickMode === 'task' ? 'blue' : quickMode === 'habit' ? 'green' : 'amber'}
+                size="md"
+                disabled={!quickTitle.trim()}
+                onPress={() => void handleQuickSave()}
               />
             </View>
-          </Pressable>
-        </Pressable>
+          </TactileCard>
+        </View>
       </Modal>
 
-      {/* STUDIO PALETTE & SANDBOX MODAL */}
-      <Modal visible={studioOpen} transparent animationType="fade" onRequestClose={() => setStudioOpen(false)}>
-        <Pressable onPress={() => setStudioOpen(false)} style={styles.modalBackdrop}>
-          <Pressable
-            onPress={(e) => e.stopPropagation()}
-            style={[
-              styles.modalCard,
-              {
-                backgroundColor: palette.surface,
-                borderColor: palette.surfaceBorder,
-                borderBottomColor: palette.surfaceBevel,
-              },
-            ]}
+      {/* ================================================================= */}
+      {/* NOT BORING INSPIRED WORLD SKINS & STUDIO PREFERENCES MODAL        */}
+      {/* ================================================================= */}
+      <Modal visible={worldModalOpen} transparent animationType="none" onRequestClose={() => setWorldModalOpen(false)}>
+        <View style={styles.modalBackdrop}>
+          <TactileCard
+            variant="hero"
+            style={{
+              width: '100%',
+              maxWidth: 540,
+              maxHeight: '90%',
+              padding: 24,
+              gap: 16,
+              backgroundColor: palette.surface,
+            }}
           >
-            <Text style={{ fontFamily: DISPLAY_FONT, fontSize: 26, fontWeight: '700', color: palette.ink }}>
-              🎨 World Studio
-            </Text>
-            <Text style={{ fontSize: 13, fontWeight: '700', color: palette.inkMuted, marginTop: -8 }}>
-              Switch your entire sensory palette anytime
-            </Text>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <View>
+                <KickerLabel color={palette.coral}>ATMOSPHERE & SKINS</KickerLabel>
+                <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 24, color: palette.ink }}>
+                  Choose Your World
+                </Text>
+              </View>
+              <Pressable onPress={() => setWorldModalOpen(false)} style={{ padding: 6 }}>
+                <Ionicons name="close" size={24} color={palette.inkSoft} />
+              </Pressable>
+            </View>
 
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
               {WORLD_ORDER.map((id) => {
-                const wp = WORLD_PALETTES[id];
+                const w = WORLD_PALETTES[id];
                 const selected = themeId === id;
                 return (
                   <Pressable
                     key={id}
                     onPress={() => {
-                      playSound('pop');
+                      playSound('combo');
                       setThemeId(id);
                     }}
-                    style={{
-                      width: '48%',
-                      flexGrow: 1,
-                      padding: 14,
-                      borderRadius: 22,
-                      backgroundColor: wp.bg,
-                      borderWidth: selected ? 3 : 2,
-                      borderColor: selected ? wp.coral : wp.surfaceBorder,
-                      gap: 6,
-                    }}
+                    style={[
+                      {
+                        width: '48%',
+                        flexGrow: 1,
+                        padding: 16,
+                        borderRadius: 20,
+                        backgroundColor: w.bg,
+                        borderWidth: selected ? 2.5 : 1.5,
+                        borderColor: selected ? w.coral : w.borderStrong,
+                        gap: 10,
+                      },
+                      Platform.OS === 'web' ? ({ cursor: 'pointer' } as ViewStyle) : null,
+                    ]}
                   >
-                    <View style={{ flexDirection: 'row', gap: 6 }}>
-                      {[wp.coral, wp.mint, wp.gold, wp.violet].map((dot) => (
-                        <View
-                          key={dot}
-                          style={{ width: 14, height: 14, borderRadius: 999, backgroundColor: dot }}
-                        />
-                      ))}
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <View style={{ flexDirection: 'row', gap: 5 }}>
+                        {w.swatch.map((c, idx) => (
+                          <View
+                            key={idx}
+                            style={{
+                              width: 14,
+                              height: 14,
+                              borderRadius: 99,
+                              backgroundColor: c,
+                              borderWidth: 1,
+                              borderColor: 'rgba(0,0,0,0.12)',
+                            }}
+                          />
+                        ))}
+                      </View>
+                      {selected ? (
+                        <Ionicons name="checkmark-circle" size={18} color={w.coral} />
+                      ) : (
+                        <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 10, color: w.inkMuted }}>
+                          {w.badge}
+                        </Text>
+                      )}
                     </View>
-                    <Text style={{ fontFamily: DISPLAY_FONT, fontSize: 16, fontWeight: '700', color: wp.ink }}>
-                      {wp.name}
+                    <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 16, color: w.ink }}>
+                      {w.name}
                     </Text>
-                    <Text style={{ fontSize: 11, fontWeight: '700', color: wp.inkMuted }}>
-                      {wp.tagline}
+                    <Text style={{ fontFamily: SANS_FONT, fontSize: 11, color: w.inkSoft, lineHeight: 15 }}>
+                      {w.subtitle}
                     </Text>
                   </Pressable>
                 );
               })}
             </View>
 
-            <ClayCard tintBg={palette.surfaceAlt} bevelHeight={3} style={{ padding: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <View>
-                <Text style={{ fontSize: 15, fontWeight: '800', color: palette.ink }}>
-                  🔊 Tactile Sound Effects
-                </Text>
-                <Text style={{ fontSize: 12, fontWeight: '700', color: palette.inkMuted }}>
-                  Marimba pops & celebration chimes
-                </Text>
-              </View>
-              <ClayButton
-                label={soundEnabled ? 'On' : 'Muted'}
+            {/* Studio Toggles & Demo Day */}
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: palette.border }}>
+              <TactileButton
+                label={soundEnabled ? 'Tactile Audio: On' : 'Tactile Audio: Off'}
+                icon={soundEnabled ? 'volume-high' : 'volume-mute'}
+                tone="surface"
                 size="sm"
-                color={soundEnabled ? palette.mint : palette.inkMuted}
-                shadowColor="rgba(0,0,0,0.22)"
                 onPress={() => setSoundEnabled(!soundEnabled)}
               />
-            </ClayCard>
-
-            <ClayCard tintBg={palette.goldSoft} accentColor={palette.gold} bevelHeight={3} style={{ padding: 14, gap: 10 }}>
-              <Text style={{ fontSize: 14, fontWeight: '900', color: palette.ink }}>
-                ✨ Local Playground Demo Data
-              </Text>
-              <Text style={{ fontSize: 12, fontWeight: '700', color: palette.inkSoft }}>
-                Populates joyful sample habits, quests, workouts, focus & meals locally in SQLite (isolated from production).
-              </Text>
-              <ClayButton
-                label={data.seeding ? 'Sprouting…' : 'Sprout Sample Day'}
-                icon="auto-awesome"
-                size="sm"
-                color={palette.coral}
-                shadowColor={palette.coralDark}
-                disabled={data.seeding}
-                onPress={async () => {
-                  await data.seedPlaygroundData();
-                  setStudioOpen(false);
-                  triggerBurst({
-                    title: 'Playground Sprouted!',
-                    subtitle: 'All 6 worlds are now bursting with life',
-                    xp: 100,
-                    color: palette.mint,
-                    celebratePip: true,
-                  });
-                }}
-              />
-            </ClayCard>
-
-            <ClayButton
-              label="Done"
-              color={palette.ink}
-              shadowColor="rgba(0,0,0,0.35)"
-              textColor={palette.isDark ? '#131024' : '#FFFFFF'}
-              onPress={() => setStudioOpen(false)}
-            />
-          </Pressable>
-        </Pressable>
+              {data.isEmptyWorkspace ? (
+                <TactileButton
+                  label="Seed Demo Day"
+                  icon="sparkles"
+                  tone="green"
+                  size="sm"
+                  onPress={() => {
+                    setWorldModalOpen(false);
+                    void data.seedPlaygroundData();
+                  }}
+                />
+              ) : (
+                <Text style={{ fontFamily: SERIF_FONT, fontStyle: 'italic', fontSize: 12, color: palette.inkMuted }}>
+                  Local SQLite data active & safe
+                </Text>
+              )}
+            </View>
+          </TactileCard>
+        </View>
       </Modal>
-
-      {/* COLLECTIBLE STICKER STAMP PASSPORT MODAL */}
-      <StickerPassportModal visible={passportOpen} onClose={() => setPassportOpen(false)} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    flexDirection: 'row',
+    minHeight: '100%',
+  },
+  rail: {
+    width: 262,
+    borderRightWidth: 1,
+    paddingHorizontal: 16,
+    paddingVertical: 20,
+    justifyContent: 'space-between',
+  },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(18, 12, 32, 0.56)',
+    backgroundColor: 'rgba(14, 13, 21, 0.78)',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 18,
-  },
-  modalCard: {
-    width: '100%',
-    maxWidth: 490,
-    borderRadius: 34,
-    padding: 24,
-    borderWidth: 2,
-    borderBottomWidth: 7,
-    gap: 16,
+    padding: 20,
   },
 });

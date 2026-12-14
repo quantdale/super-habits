@@ -1,566 +1,801 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+  Image,
   Modal,
+  Platform,
   Pressable,
-  ScrollView,
+  StyleSheet,
   Text,
   TextInput,
   View,
   useWindowDimensions,
+  type ViewStyle,
 } from 'react-native';
-import { MaterialIcons } from '@expo/vector-icons';
-import { WORLD_ART } from '@/reboot/assets';
+import { Ionicons } from '@expo/vector-icons';
+import { DISPLAY_FONT, MONO_FONT, SANS_FONT, SERIF_FONT, useWorldTheme } from '@/reboot/theme';
 import {
-  ChipPill,
-  ClayButton,
-  ClayCard,
-  SectionHeader,
-  WorldHeroBanner,
-} from '@/reboot/components/ClayPrimitives';
+  useRebootData,
+  type LoggedArenaSet,
+  type RoutineWithExercises,
+} from '@/reboot/store/useRebootData';
 import { useRebootFX } from '@/reboot/soundAndBurst';
-import { type RoutineWithExercises, useRebootData } from '@/reboot/store/useRebootData';
-import { DISPLAY_FONT, useWorldTheme } from '@/reboot/theme';
+import { STUDIO_ART } from '@/reboot/assets';
+import {
+  GlossyProgressBar,
+  KickerLabel,
+  StudioHeader,
+  TactileButton,
+  TactileCard,
+} from '@/reboot/components/TactileKit';
 
 const STARTER_ROUTINES = [
   {
     name: 'Upper Body Ignite',
-    description: 'Press, row & glowing shoulder power',
+    description: 'Press, pull & sculpted shoulder stability in 35m',
     goalTag: 'Strength',
-    color: '#FF613C',
-    exercises: ['Incline Dumbbell Press', 'Single-Arm Cable Row', 'Arnold Press', 'Chin-Ups'],
+    exercises: ['Incline Dumbbell Press', 'Single-Arm Cable Row', 'Overhead Arnold Press', 'Weighted Chin-Ups'],
   },
   {
-    name: 'Lower Power Surge',
-    description: 'Explosive squats, lunges & glute drive',
+    name: 'Full Body Kinetic',
+    description: '4 explosive compound movements for total power',
     goalTag: 'Power',
-    color: '#3282F6',
-    exercises: ['Goblet Squats', 'Romanian Deadlifts', 'Walking Lunges', 'Standing Calf Raises'],
+    exercises: ['Barbell Back Squat', 'Romanian Deadlift', 'Dumbbell Bench Press', 'Hanging Leg Raises'],
   },
   {
     name: 'Sunlit Mobility Flow',
-    description: 'Playful 20-min kinetic stretch & core',
+    description: 'Unlock hips, thoracic spine & deep core control',
     goalTag: 'Mobility',
-    color: '#00C288',
-    exercises: ['World’s Greatest Stretch', 'Hollow Body Holds', 'Kettlebell Swings', 'Cat-Cow Flow'],
+    exercises: ['World’s Greatest Stretch', 'Kettlebell Swings', 'Hollow Body Hold', 'Glute Bridge March'],
   },
 ];
 
-const CARD_COLORS = ['#FF613C', '#00C288', '#3282F6', '#8B5CF6', '#FF4582'];
+type LiveSet = {
+  setNumber: number;
+  weight: number;
+  reps: number;
+  completed: boolean;
+};
+
+function formatClock(sec: number): string {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
 
 export function EnergyArenaScreen() {
   const { palette } = useWorldTheme();
-  const { triggerBurst, playSound } = useRebootFX();
   const data = useRebootData();
+  const { playSound, triggerBurst, triggerMilestone } = useRebootFX();
   const { width } = useWindowDimensions();
-  const isWide = width >= 900;
+  const isWide = width >= 860;
 
   const [activeRoutine, setActiveRoutine] = useState<RoutineWithExercises | null>(null);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [restSec, setRestSec] = useState(0);
-  const [checkedSets, setCheckedSets] = useState<Record<string, boolean>>({});
-  const [creatorOpen, setCreatorOpen] = useState(false);
+  const [restTotal, setRestTotal] = useState(60);
+  const [liveSets, setLiveSets] = useState<Record<string, LiveSet[]>>({});
 
+  // Custom routine modal
+  const [createOpen, setCreateOpen] = useState(false);
   const [newName, setNewName] = useState('');
   const [newDesc, setNewDesc] = useState('');
-  const [newExercises, setNewExercises] = useState('Push-Ups, Squats, Plank');
+  const [newTag, setNewTag] = useState('Strength');
+  const [newExercises, setNewExercises] = useState('Barbell Squat, Push-Ups, Dumbbell Row');
 
   useEffect(() => {
     if (!activeRoutine) return;
-    const id = setInterval(() => {
-      setElapsedSec((s) => s + 1);
-      setRestSec((r) => (r > 0 ? r - 1 : 0));
-    }, 1000);
+    const id = setInterval(() => setElapsedSec((s) => s + 1), 1000);
     return () => clearInterval(id);
   }, [activeRoutine]);
 
+  useEffect(() => {
+    if (restSec <= 0) return;
+    const id = setInterval(() => {
+      setRestSec((s) => {
+        if (s <= 1) {
+          playSound('chime');
+          return 0;
+        }
+        return s - 1;
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [restSec, playSound]);
+
   const startSession = (routine: RoutineWithExercises) => {
-    setActiveRoutine(routine);
+    playSound('chime');
+    const init: Record<string, LiveSet[]> = {};
+    routine.exercises.forEach((ex) => {
+      init[ex.id] = [
+        { setNumber: 1, weight: 20, reps: 10, completed: false },
+        { setNumber: 2, weight: 20, reps: 10, completed: false },
+        { setNumber: 3, weight: 20, reps: 10, completed: false },
+      ];
+    });
+    setLiveSets(init);
     setElapsedSec(0);
     setRestSec(0);
-    setCheckedSets({});
-    playSound('complete');
+    setRestTotal(60);
+    setActiveRoutine(routine);
   };
 
-  const toggleSet = (exId: string, setNum: number) => {
-    const key = `${exId}::${setNum}`;
-    const next = !checkedSets[key];
-    setCheckedSets((cur) => ({ ...cur, [key]: next }));
-    if (next) {
-      playSound('pop');
-      setRestSec(60);
-    } else {
-      playSound('tap');
-    }
-  };
-
-  const finishSession = async () => {
-    if (!activeRoutine) return;
-    const completedSetsByExercise: Record<string, number> = {};
-    for (const ex of activeRoutine.exercises) {
-      let count = 0;
-      for (let s = 1; s <= 3; s++) {
-        if (checkedSets[`${ex.id}::${s}`]) count++;
+  const toggleSet = (exId: string, idx: number) => {
+    setLiveSets((prev) => {
+      const rows = [...(prev[exId] ?? [])];
+      const cur = rows[idx];
+      if (!cur) return prev;
+      const nextDone = !cur.completed;
+      rows[idx] = { ...cur, completed: nextDone };
+      if (nextDone) {
+        playSound('combo');
+        setRestTotal(60);
+        setRestSec(60);
+      } else {
+        playSound('tap');
       }
-      completedSetsByExercise[ex.id] = Math.max(1, count);
+      return { ...prev, [exId]: rows };
+    });
+  };
+
+  const updateSetField = (exId: string, idx: number, field: 'weight' | 'reps', delta: number) => {
+    playSound('tick');
+    setLiveSets((prev) => {
+      const rows = [...(prev[exId] ?? [])];
+      const cur = rows[idx];
+      if (!cur) return prev;
+      rows[idx] = { ...cur, [field]: Math.max(0, cur[field] + delta) };
+      return { ...prev, [exId]: rows };
+    });
+  };
+
+  const addSetRow = (exId: string) => {
+    playSound('tap');
+    setLiveSets((prev) => {
+      const rows = prev[exId] ?? [];
+      const last = rows[rows.length - 1] ?? { weight: 20, reps: 10 };
+      return {
+        ...prev,
+        [exId]: [...rows, { setNumber: rows.length + 1, weight: last.weight, reps: last.reps, completed: false }],
+      };
+    });
+  };
+
+  const sessionStats = useMemo(() => {
+    let done = 0;
+    let total = 0;
+    let volume = 0;
+    Object.values(liveSets).forEach((rows) => {
+      rows.forEach((r) => {
+        total++;
+        if (r.completed) {
+          done++;
+          volume += r.weight * r.reps;
+        }
+      });
+    });
+    return { done, total, volume };
+  }, [liveSets]);
+
+  const finishWorkout = async () => {
+    if (!activeRoutine) return;
+    const completedByEx: Record<string, number> = {};
+    const setsByEx: Record<string, LoggedArenaSet[]> = {};
+    for (const [exId, rows] of Object.entries(liveSets)) {
+      completedByEx[exId] = rows.filter((r) => r.completed).length;
+      setsByEx[exId] = rows.map((r) => ({
+        setNumber: r.setNumber,
+        weight: r.weight,
+        reps: r.reps,
+        completed: r.completed,
+      }));
     }
     const routineName = activeRoutine.name;
+    const vol = sessionStats.volume;
+    const dur = Math.max(60, elapsedSec);
+
     await data.completeWorkout({
       routine: activeRoutine,
-      durationSeconds: Math.max(60, elapsedSec),
-      completedSetsByExercise,
+      durationSeconds: dur,
+      completedSetsByExercise: completedByEx,
+      setsByExercise: setsByEx,
     });
     setActiveRoutine(null);
-    triggerBurst({
-      title: `${routineName} Crushed! ⚡`,
-      subtitle: 'Session logged to your Energy Arena',
-      xp: 60,
-      color: palette.coral,
-      celebratePip: true,
+    triggerMilestone({
+      title: `${routineName} Crushed!`,
+      subtitle: `${sessionStats.done} sets completed • ${vol.toLocaleString()} kg moved in ${formatClock(dur)}.`,
+      xp: 90,
+      badgeKind: 'mover',
+      accentColor: '#CAF63A',
+      ctaLabel: 'Lock In Gains',
     });
   };
 
   const handleCreateRoutine = async () => {
     if (!newName.trim()) return;
-    const list = newExercises
+    const exList = newExercises
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean);
     await data.createRoutineWithExercises({
       name: newName.trim(),
-      description: newDesc.trim() || 'Custom Arena Routine',
-      exercises: list.length > 0 ? list : [newName.trim()],
+      description: newDesc.trim() || 'Custom studio strength program',
+      goalTag: newTag,
+      exercises: exList.length > 0 ? exList : ['Push-Ups', 'Squats', 'Plank'],
     });
+    playSound('celebrate');
+    triggerBurst({ title: 'Routine built!', subtitle: newName.trim(), xp: 20, color: palette.coral });
     setNewName('');
     setNewDesc('');
-    setCreatorOpen(false);
-    triggerBurst({
-      title: 'Routine Added!',
-      subtitle: newName.trim(),
-      xp: 15,
-      color: palette.coral,
-    });
+    setCreateOpen(false);
   };
 
-  return (
-    <ScrollView
-      showsVerticalScrollIndicator={false}
-      contentContainerStyle={{
-        paddingHorizontal: isWide ? 28 : 16,
-        paddingTop: 12,
-        paddingBottom: 132,
-        maxWidth: 1240,
-        width: '100%',
-        alignSelf: 'center',
-        gap: 20,
-      }}
-    >
-      <WorldHeroBanner
-        image={WORLD_ART.worldWorkout}
-        eyebrow="⚡ ENERGY ARENA"
-        title="Move your body with kinetic joy."
-        subtitle={`${data.workoutsThisWeek} sessions completed this week · ${data.routines.length} routines ready to launch`}
-        accentColor={palette.coral}
-        footerAction={
-          !activeRoutine ? (
-            <ClayButton
-              label="Build Custom Routine"
-              icon="fitness-center"
-              color={palette.coral}
-              shadowColor={palette.coralDark}
-              onPress={() => setCreatorOpen(true)}
-            />
-          ) : undefined
-        }
-      />
-
-      {/* ACTIVE LIVE WORKOUT ARENA */}
-      {activeRoutine ? (
-        <ClayCard accentColor={palette.coral} style={{ padding: 24, gap: 18 }}>
-          <View
-            style={{
-              flexDirection: isWide ? 'row' : 'column',
-              alignItems: isWide ? 'center' : 'flex-start',
-              justifyContent: 'space-between',
-              gap: 12,
-            }}
-          >
+  // =========================================================================
+  // LIVE ACTIVE WORKOUT MODE (Train Fitness / openGym high-contrast telemetry)
+  // =========================================================================
+  if (activeRoutine) {
+    const setRatio = sessionStats.total > 0 ? sessionStats.done / sessionStats.total : 0;
+    return (
+      <View style={{ gap: 18 }}>
+        {/* STICKY OBSIDIAN LIVE TELEMETRY BAR */}
+        <TactileCard variant="darkStage" style={{ padding: 22, gap: 16 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
             <View>
-              <Text style={{ fontSize: 12, fontWeight: '900', color: palette.coral, textTransform: 'uppercase' }}>
-                🔥 LIVE SESSION IN PROGRESS
-              </Text>
-              <Text style={{ fontFamily: DISPLAY_FONT, fontSize: 28, fontWeight: '700', color: palette.ink }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+                <View style={{ width: 8, height: 8, borderRadius: 99, backgroundColor: '#CAF63A' }} />
+                <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 11, color: '#CAF63A' }}>
+                  LIVE SESSION
+                </Text>
+              </View>
+              <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 26, color: '#FFFFFF', marginTop: 2 }}>
                 {activeRoutine.name}
               </Text>
             </View>
+
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <View
-                style={{
-                  backgroundColor: palette.coralSoft,
-                  paddingHorizontal: 14,
-                  paddingVertical: 8,
-                  borderRadius: 999,
+              <TactileButton
+                label="Cancel"
+                tone="surface"
+                size="sm"
+                onPress={() => {
+                  playSound('tap');
+                  setActiveRoutine(null);
                 }}
-              >
-                <Text style={{ fontFamily: DISPLAY_FONT, fontSize: 18, fontWeight: '700', color: palette.coral }}>
-                  ⏱ {Math.floor(elapsedSec / 60)}:{String(elapsedSec % 60).padStart(2, '0')}
+              />
+              <TactileButton
+                label="Finish Workout"
+                icon="checkmark-done"
+                tone="volt"
+                size="md"
+                onPress={() => void finishWorkout()}
+              />
+            </View>
+          </View>
+
+          {/* Telemetry Counters */}
+          <View style={{ flexDirection: 'row', gap: 12, flexWrap: 'wrap' }}>
+            <View style={{ flex: 1, minWidth: 110, padding: 12, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.06)' }}>
+              <Text style={{ fontFamily: SANS_FONT, fontWeight: '700', fontSize: 10, color: 'rgba(255,255,255,0.55)' }}>
+                ELAPSED
+              </Text>
+              <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 24, color: '#FFFFFF', marginTop: 2 }}>
+                {formatClock(elapsedSec)}
+              </Text>
+            </View>
+            <View style={{ flex: 1, minWidth: 110, padding: 12, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.06)' }}>
+              <Text style={{ fontFamily: SANS_FONT, fontWeight: '700', fontSize: 10, color: 'rgba(255,255,255,0.55)' }}>
+                SETS DONE
+              </Text>
+              <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 24, color: '#CAF63A', marginTop: 2 }}>
+                {sessionStats.done}/{sessionStats.total}
+              </Text>
+            </View>
+            <View style={{ flex: 1, minWidth: 110, padding: 12, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.06)' }}>
+              <Text style={{ fontFamily: SANS_FONT, fontWeight: '700', fontSize: 10, color: 'rgba(255,255,255,0.55)' }}>
+                VOLUME
+              </Text>
+              <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 24, color: '#FF5B45', marginTop: 2 }}>
+                {sessionStats.volume.toLocaleString()} <Text style={{ fontSize: 13 }}>kg</Text>
+              </Text>
+            </View>
+          </View>
+
+          <GlossyProgressBar ratio={setRatio} color="#CAF63A" trackColor="rgba(255,255,255,0.1)" height={10} />
+
+          {/* LIVE AUTO REST TIMER BAR (Train Fitness inspired!) */}
+          {restSec > 0 ? (
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: 12,
+                borderRadius: 16,
+                backgroundColor: 'rgba(255, 91, 69, 0.18)',
+                borderWidth: 1,
+                borderColor: 'rgba(255, 91, 69, 0.45)',
+              }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <Ionicons name="hourglass" size={18} color="#FF5B45" />
+                <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 18, color: '#FFFFFF' }}>
+                  REST {formatClock(restSec)}
                 </Text>
               </View>
-              {restSec > 0 ? (
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <Pressable
+                  onPress={() => {
+                    playSound('tick');
+                    setRestSec((s) => s + 15);
+                    setRestTotal((t) => t + 15);
+                  }}
+                  style={[
+                    { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.14)' },
+                    Platform.OS === 'web' ? ({ cursor: 'pointer' } as ViewStyle) : null,
+                  ]}
+                >
+                  <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 12, color: '#FFFFFF' }}>+15s</Text>
+                </Pressable>
                 <Pressable
                   onPress={() => setRestSec(0)}
-                  style={{
-                    backgroundColor: palette.sky,
-                    paddingHorizontal: 14,
-                    paddingVertical: 8,
-                    borderRadius: 999,
-                  }}
+                  style={[
+                    { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 99, backgroundColor: '#FF5B45' },
+                    Platform.OS === 'web' ? ({ cursor: 'pointer' } as ViewStyle) : null,
+                  ]}
                 >
-                  <Text style={{ fontSize: 13, fontWeight: '900', color: '#FFF' }}>
-                    Rest {restSec}s ✕
-                  </Text>
+                  <Text style={{ fontFamily: SANS_FONT, fontWeight: '800', fontSize: 12, color: '#FFFFFF' }}>Skip</Text>
                 </Pressable>
-              ) : null}
-            </View>
-          </View>
-
-          <View style={{ gap: 12 }}>
-            {(activeRoutine.exercises.length > 0
-              ? activeRoutine.exercises
-              : [{ id: 'solo', name: activeRoutine.name }]
-            ).map((ex) => (
-              <View
-                key={ex.id}
-                style={{
-                  padding: 16,
-                  borderRadius: 22,
-                  backgroundColor: palette.surfaceAlt,
-                  flexDirection: isWide ? 'row' : 'column',
-                  alignItems: isWide ? 'center' : 'flex-start',
-                  justifyContent: 'space-between',
-                  gap: 12,
-                }}
-              >
-                <Text style={{ fontFamily: DISPLAY_FONT, fontSize: 18, fontWeight: '700', color: palette.ink }}>
-                  {ex.name}
-                </Text>
-                <View style={{ flexDirection: 'row', gap: 10 }}>
-                  {[1, 2, 3].map((setNum) => {
-                    const checked = Boolean(checkedSets[`${ex.id}::${setNum}`]);
-                    return (
-                      <Pressable
-                        key={setNum}
-                        onPress={() => toggleSet(ex.id, setNum)}
-                        style={{
-                          paddingHorizontal: 16,
-                          paddingVertical: 10,
-                          borderRadius: 16,
-                          backgroundColor: checked ? palette.mint : palette.surface,
-                          borderWidth: 2,
-                          borderColor: checked ? palette.mint : palette.surfaceBorder,
-                          borderBottomWidth: 4,
-                          borderBottomColor: checked ? palette.mintDark : palette.surfaceBevel,
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          gap: 6,
-                        }}
-                      >
-                        <MaterialIcons
-                          name={checked ? 'check-circle' : 'radio-button-unchecked'}
-                          size={18}
-                          color={checked ? '#FFFFFF' : palette.inkMuted}
-                        />
-                        <Text
-                          style={{
-                            fontSize: 13,
-                            fontWeight: '900',
-                            color: checked ? '#FFFFFF' : palette.ink,
-                          }}
-                        >
-                          Set {setNum}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
               </View>
-            ))}
-          </View>
-
-          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 12, marginTop: 6 }}>
-            <ClayButton
-              label="Leave"
-              color={palette.surfaceAlt}
-              shadowColor={palette.surfaceBevel}
-              textColor={palette.ink}
-              onPress={() => setActiveRoutine(null)}
-            />
-            <ClayButton
-              label="Finish & Claim +60 XP"
-              icon="emoji-events"
-              size="lg"
-              color={palette.mint}
-              shadowColor={palette.mintDark}
-              onPress={() => void finishSession()}
-            />
-          </View>
-        </ClayCard>
-      ) : null}
-
-      {/* ROUTINE DECK */}
-      <View>
-        <SectionHeader
-          title="Your Training Deck"
-          subtitle="Tap Launch to pop sets & run live rest timers"
-        />
-
-        {data.routines.length === 0 ? (
-          <ClayCard style={{ padding: 24, gap: 16 }}>
-            <Text style={{ fontFamily: DISPLAY_FONT, fontSize: 22, fontWeight: '700', color: palette.ink }}>
-              Pick a 1-Tap Starter Routine Pack 🏋️
-            </Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
-              {STARTER_ROUTINES.map((pack) => (
-                <ClayCard
-                  key={pack.name}
-                  accentColor={pack.color}
-                  style={{ width: isWide ? '31.5%' : '100%', flexGrow: 1, padding: 18, gap: 10 }}
-                >
-                  <Text style={{ fontFamily: DISPLAY_FONT, fontSize: 19, fontWeight: '700', color: palette.ink }}>
-                    {pack.name}
-                  </Text>
-                  <Text style={{ fontSize: 13, fontWeight: '700', color: palette.inkMuted }}>
-                    {pack.description}
-                  </Text>
-                  <ClayButton
-                    label="Add Pack"
-                    icon="add"
-                    size="sm"
-                    color={pack.color}
-                    shadowColor="rgba(0,0,0,0.25)"
-                    onPress={async () => {
-                      await data.createRoutineWithExercises(pack);
-                      triggerBurst({
-                        title: `${pack.name} Ready!`,
-                        subtitle: `${pack.exercises.length} exercises loaded`,
-                        xp: 15,
-                        color: pack.color,
-                      });
-                    }}
-                  />
-                </ClayCard>
-              ))}
             </View>
-          </ClayCard>
-        ) : (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
-            {data.routines.map((routine, idx) => {
-              const hue = CARD_COLORS[idx % CARD_COLORS.length];
-              return (
-                <ClayCard
-                  key={routine.id}
-                  accentColor={hue}
-                  style={{
-                    width: isWide ? '48.6%' : '100%',
-                    flexGrow: 1,
-                    padding: 20,
-                    gap: 14,
-                  }}
-                >
-                  <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
-                    <View style={{ flex: 1, gap: 4 }}>
-                      <View
-                        style={{
-                          alignSelf: 'flex-start',
-                          backgroundColor: `${hue}22`,
-                          paddingHorizontal: 10,
-                          paddingVertical: 3,
-                          borderRadius: 999,
-                        }}
-                      >
-                        <Text style={{ fontSize: 11, fontWeight: '900', color: hue }}>
-                          {routine.goal_tag ?? 'ENERGY'}
-                        </Text>
-                      </View>
-                      <Text style={{ fontFamily: DISPLAY_FONT, fontSize: 22, fontWeight: '700', color: palette.ink }}>
-                        {routine.name}
-                      </Text>
-                      {routine.description ? (
-                        <Text style={{ fontSize: 13, fontWeight: '700', color: palette.inkMuted }}>
-                          {routine.description}
-                        </Text>
-                      ) : null}
-                    </View>
-                    <Pressable
-                      onPress={async () => {
-                        playSound('tap');
-                        await data.removeRoutineById(routine.id);
+          ) : null}
+        </TactileCard>
+
+        {/* EXERCISE SET LOGGER CARDS */}
+        {activeRoutine.exercises.map((ex, exIdx) => {
+          const rows = liveSets[ex.id] ?? [];
+          return (
+            <TactileCard key={ex.id} variant="raised" style={{ padding: 20, gap: 14 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <View
+                    style={{
+                      width: 32,
+                      height: 32,
+                      borderRadius: 10,
+                      backgroundColor: palette.coralSoft,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 13, color: palette.coral }}>
+                      {exIdx + 1}
+                    </Text>
+                  </View>
+                  <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 19, color: palette.ink }}>
+                    {ex.name}
+                  </Text>
+                </View>
+                <TactileButton label="+ Set" tone="surface" size="sm" onPress={() => addSetRow(ex.id)} />
+              </View>
+
+              {/* Column Labels */}
+              <View style={{ flexDirection: 'row', paddingHorizontal: 8 }}>
+                <Text style={{ width: 44, fontFamily: SANS_FONT, fontWeight: '800', fontSize: 11, color: palette.inkMuted }}>SET</Text>
+                <Text style={{ flex: 1, textAlign: 'center', fontFamily: SANS_FONT, fontWeight: '800', fontSize: 11, color: palette.inkMuted }}>WEIGHT (KG)</Text>
+                <Text style={{ flex: 1, textAlign: 'center', fontFamily: SANS_FONT, fontWeight: '800', fontSize: 11, color: palette.inkMuted }}>REPS</Text>
+                <Text style={{ width: 52, textAlign: 'center', fontFamily: SANS_FONT, fontWeight: '800', fontSize: 11, color: palette.inkMuted }}>DONE</Text>
+              </View>
+
+              <View style={{ gap: 8 }}>
+                {rows.map((row, rIdx) => (
+                  <View
+                    key={row.setNumber}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 8,
+                      padding: 8,
+                      borderRadius: 15,
+                      backgroundColor: row.completed ? palette.greenSoft : palette.surfaceSubtle,
+                      borderWidth: 1.5,
+                      borderColor: row.completed ? `${palette.green}55` : 'transparent',
+                    }}
+                  >
+                    <View
+                      style={{
+                        width: 36,
+                        height: 36,
+                        borderRadius: 11,
+                        backgroundColor: palette.surface,
+                        alignItems: 'center',
+                        justifyContent: 'center',
                       }}
-                      style={{ padding: 6, opacity: 0.55 }}
                     >
-                      <MaterialIcons name="delete-outline" size={20} color={palette.inkMuted} />
+                      <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 14, color: palette.ink }}>
+                        {row.setNumber}
+                      </Text>
+                    </View>
+
+                    {/* Weight Stepper */}
+                    <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                      <Pressable
+                        onPress={() => updateSetField(ex.id, rIdx, 'weight', -2.5)}
+                        style={{ padding: 6, borderRadius: 8, backgroundColor: palette.surface }}
+                      >
+                        <Ionicons name="remove" size={14} color={palette.inkSoft} />
+                      </Pressable>
+                      <Text style={{ minWidth: 44, textAlign: 'center', fontFamily: MONO_FONT, fontWeight: '800', fontSize: 16, color: palette.ink }}>
+                        {row.weight}
+                      </Text>
+                      <Pressable
+                        onPress={() => updateSetField(ex.id, rIdx, 'weight', 2.5)}
+                        style={{ padding: 6, borderRadius: 8, backgroundColor: palette.surface }}
+                      >
+                        <Ionicons name="add" size={14} color={palette.inkSoft} />
+                      </Pressable>
+                    </View>
+
+                    {/* Reps Stepper */}
+                    <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                      <Pressable
+                        onPress={() => updateSetField(ex.id, rIdx, 'reps', -1)}
+                        style={{ padding: 6, borderRadius: 8, backgroundColor: palette.surface }}
+                      >
+                        <Ionicons name="remove" size={14} color={palette.inkSoft} />
+                      </Pressable>
+                      <Text style={{ minWidth: 32, textAlign: 'center', fontFamily: MONO_FONT, fontWeight: '800', fontSize: 16, color: palette.ink }}>
+                        {row.reps}
+                      </Text>
+                      <Pressable
+                        onPress={() => updateSetField(ex.id, rIdx, 'reps', 1)}
+                        style={{ padding: 6, borderRadius: 8, backgroundColor: palette.surface }}
+                      >
+                        <Ionicons name="add" size={14} color={palette.inkSoft} />
+                      </Pressable>
+                    </View>
+
+                    {/* Tactile Check */}
+                    <Pressable
+                      onPress={() => toggleSet(ex.id, rIdx)}
+                      style={[
+                        {
+                          width: 44,
+                          height: 40,
+                          borderRadius: 12,
+                          backgroundColor: row.completed ? palette.green : palette.surface,
+                          borderWidth: 1.5,
+                          borderColor: row.completed ? palette.greenDeep : palette.borderStrong,
+                          borderBottomWidth: row.completed ? 3 : 4,
+                          borderBottomColor: row.completed ? palette.greenDeep : palette.lipNeutral,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        },
+                        Platform.OS === 'web' ? ({ cursor: 'pointer' } as ViewStyle) : null,
+                      ]}
+                    >
+                      <Ionicons name="checkmark" size={20} color={row.completed ? '#FFFFFF' : palette.inkMuted} />
                     </Pressable>
                   </View>
+                ))}
+              </View>
+            </TactileCard>
+          );
+        })}
+      </View>
+    );
+  }
 
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                    {routine.exercises.slice(0, 5).map((ex) => (
-                      <View
-                        key={ex.id}
-                        style={{
-                          backgroundColor: palette.surfaceAlt,
-                          paddingHorizontal: 10,
-                          paddingVertical: 5,
-                          borderRadius: 12,
-                        }}
-                      >
-                        <Text style={{ fontSize: 12, fontWeight: '800', color: palette.inkSoft }}>
-                          {ex.name}
+  // =========================================================================
+  // WORKOUT ARENA HOME (openGym Kinetic Studio)
+  // =========================================================================
+  return (
+    <View style={{ gap: 22 }}>
+      <StudioHeader
+        kicker="KINETIC GYM STUDIO"
+        kickerColor={palette.coral}
+        title="Workout Arena"
+        squiggleColor={palette.coral}
+        subtitle="High-energy strength, effortless set logging, and zero gym friction."
+        rightSlot={
+          <TactileButton
+            label="New Routine"
+            icon="add"
+            tone="coral"
+            size="md"
+            onPress={() => setCreateOpen(true)}
+          />
+        }
+      />
+
+      {/* DARK ATHLETIC HERO STAGE WITH WORKOUT TOTEM */}
+      <TactileCard
+        variant="darkStage"
+        style={{
+          padding: 24,
+          flexDirection: isWide ? 'row' : 'column',
+          alignItems: 'center',
+          gap: 24,
+        }}
+      >
+        <View
+          style={{
+            width: isWide ? 196 : 160,
+            height: isWide ? 196 : 160,
+            borderRadius: 26,
+            overflow: 'hidden',
+            borderWidth: 1.5,
+            borderColor: 'rgba(255,255,255,0.12)',
+            backgroundColor: '#14131E',
+          }}
+        >
+          <Image source={STUDIO_ART.workoutTotem} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+        </View>
+
+        <View style={{ flex: 1, width: '100%', gap: 14 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View style={{ paddingHorizontal: 11, paddingVertical: 5, borderRadius: 99, backgroundColor: 'rgba(202, 246, 58, 0.16)' }}>
+              <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 11, color: '#CAF63A' }}>
+                WEEKLY RHYTHM
+              </Text>
+            </View>
+            <Text style={{ fontFamily: MONO_FONT, fontWeight: '700', fontSize: 12, color: 'rgba(255,255,255,0.6)' }}>
+              {data.workoutLogs.length} sessions logged
+            </Text>
+          </View>
+
+          <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 30, color: '#FFFFFF', letterSpacing: -0.7 }}>
+            {data.workoutsThisWeek} {data.workoutsThisWeek === 1 ? 'session' : 'sessions'} this week
+          </Text>
+
+          <Text style={{ fontFamily: SERIF_FONT, fontStyle: 'italic', fontSize: 15, color: 'rgba(255,255,255,0.72)' }}>
+            Pick a routine below to launch the live set logger & automatic rest timer.
+          </Text>
+
+          <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap', marginTop: 2 }}>
+            {data.routines[0] ? (
+              <TactileButton
+                label={`Start ${data.routines[0].name}`}
+                icon="flash"
+                tone="volt"
+                size="md"
+                onPress={() => startSession(data.routines[0])}
+              />
+            ) : (
+              <TactileButton
+                label="Install Starter Routines"
+                icon="sparkles"
+                tone="volt"
+                size="md"
+                onPress={async () => {
+                  for (const sr of STARTER_ROUTINES) {
+                    await data.createRoutineWithExercises(sr);
+                  }
+                  playSound('fanfare');
+                  triggerBurst({ title: '3 studio routines ready!', xp: 25, color: '#CAF63A', celebratePip: true });
+                }}
+              />
+            )}
+          </View>
+        </View>
+      </TactileCard>
+
+      {/* YOUR ROUTINES GRID */}
+      <View style={{ gap: 12 }}>
+        <KickerLabel color={palette.inkSoft}>YOUR ROUTINE DECK ({data.routines.length})</KickerLabel>
+
+        {data.routines.length === 0 ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
+            {STARTER_ROUTINES.map((sr) => (
+              <TactileCard
+                key={sr.name}
+                variant="raised"
+                containerStyle={{ width: isWide ? '31.5%' : '100%', flexGrow: 1 }}
+                style={{ padding: 20, gap: 12 }}
+              >
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 99, backgroundColor: palette.coralSoft }}>
+                    <Text style={{ fontFamily: SANS_FONT, fontWeight: '800', fontSize: 11, color: palette.coral }}>
+                      {sr.goalTag}
+                    </Text>
+                  </View>
+                  <Text style={{ fontFamily: MONO_FONT, fontWeight: '700', fontSize: 11, color: palette.inkMuted }}>
+                    {sr.exercises.length} moves
+                  </Text>
+                </View>
+                <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 20, color: palette.ink }}>
+                  {sr.name}
+                </Text>
+                <Text style={{ fontFamily: SANS_FONT, fontSize: 13, color: palette.inkSoft }}>
+                  {sr.description}
+                </Text>
+                <TactileButton
+                  label="Add to My Deck"
+                  icon="add"
+                  tone="coral"
+                  size="sm"
+                  onPress={async () => {
+                    await data.createRoutineWithExercises(sr);
+                    playSound('pop');
+                    triggerBurst({ title: `${sr.name} added!`, xp: 10, color: palette.coral });
+                  }}
+                />
+              </TactileCard>
+            ))}
+          </View>
+        ) : (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
+            {data.routines.map((routine) => (
+              <TactileCard
+                key={routine.id}
+                variant="raised"
+                containerStyle={{ width: isWide ? '48.6%' : '100%', flexGrow: 1 }}
+                style={{ padding: 22, gap: 14, justifyContent: 'space-between' }}
+              >
+                <View style={{ gap: 14 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
+                  <View style={{ flex: 1 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 99, backgroundColor: palette.coralSoft }}>
+                        <Text style={{ fontFamily: SANS_FONT, fontWeight: '800', fontSize: 11, color: palette.coral }}>
+                          {routine.goal_tag || 'Strength'}
                         </Text>
                       </View>
-                    ))}
+                      <Text style={{ fontFamily: MONO_FONT, fontWeight: '700', fontSize: 11, color: palette.inkMuted }}>
+                        {routine.exercises.length} exercises
+                      </Text>
+                    </View>
+                    <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 22, color: palette.ink, marginTop: 8 }}>
+                      {routine.name}
+                    </Text>
+                    {routine.description ? (
+                      <Text style={{ fontFamily: SANS_FONT, fontSize: 13, color: palette.inkSoft, marginTop: 3 }}>
+                        {routine.description}
+                      </Text>
+                    ) : null}
                   </View>
 
-                  <ClayButton
-                    label="Launch Live Session"
-                    icon="bolt"
-                    color={hue}
-                    shadowColor="rgba(0,0,0,0.25)"
-                    onPress={() => startSession(routine)}
-                  />
-                </ClayCard>
-              );
-            })}
+                  <Pressable
+                    onPress={() => {
+                      playSound('tap');
+                      void data.removeRoutineById(routine.id);
+                    }}
+                    style={{ padding: 6 }}
+                  >
+                    <Ionicons name="trash-outline" size={17} color={palette.inkMuted} />
+                  </Pressable>
+                </View>
+
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                  {routine.exercises.slice(0, 5).map((ex) => (
+                    <View
+                      key={ex.id}
+                      style={{
+                        paddingHorizontal: 10,
+                        paddingVertical: 5,
+                        borderRadius: 10,
+                        backgroundColor: palette.surfaceSubtle,
+                      }}
+                    >
+                      <Text style={{ fontFamily: SANS_FONT, fontWeight: '700', fontSize: 12, color: palette.inkSoft }}>
+                        {ex.name}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+                </View>
+
+                <TactileButton
+                  label="Launch Live Session"
+                  icon="play"
+                  tone="coral"
+                  size="md"
+                  fullWidth
+                  onPress={() => startSession(routine)}
+                />
+              </TactileCard>
+            ))}
           </View>
         )}
       </View>
 
-      {/* RECENT LOGS */}
-      {data.workoutLogs.length > 0 ? (
-        <ClayCard style={{ padding: 20, gap: 12 }}>
-          <SectionHeader title="Victory Log" subtitle="Recent Arena finishes" />
-          <View style={{ gap: 8 }}>
-            {data.workoutLogs.slice(0, 5).map((log) => (
-              <View
-                key={log.id}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  padding: 12,
-                  borderRadius: 18,
-                  backgroundColor: palette.surfaceAlt,
-                }}
-              >
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                  <MaterialIcons name="emoji-events" size={20} color={palette.gold} />
-                  <View>
-                    <Text style={{ fontSize: 15, fontWeight: '800', color: palette.ink }}>
-                      {log.routine_name ?? 'Arena Session'}
-                    </Text>
-                    <Text style={{ fontSize: 12, fontWeight: '700', color: palette.inkMuted }}>
-                      {new Date(log.completed_at).toLocaleDateString()} ·{' '}
-                      {log.duration_seconds ? `${Math.max(1, Math.round(log.duration_seconds / 60))} min` : 'Logged'}
-                    </Text>
-                  </View>
-                </View>
-                <Text style={{ fontSize: 12, fontWeight: '900', color: palette.mint }}>+60 XP</Text>
+      {/* CREATE ROUTINE MODAL */}
+      <Modal visible={createOpen} transparent animationType="fade" onRequestClose={() => setCreateOpen(false)}>
+        <View style={styles.modalBackdrop}>
+          <TactileCard variant="hero" style={{ width: '100%', maxWidth: 460, padding: 26, gap: 16 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <View>
+                <KickerLabel color={palette.coral}>PROGRAM BUILDER</KickerLabel>
+                <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 24, color: palette.ink }}>
+                  Create Routine
+                </Text>
               </View>
-            ))}
-          </View>
-        </ClayCard>
-      ) : null}
+              <Pressable onPress={() => setCreateOpen(false)} style={{ padding: 6 }}>
+                <Ionicons name="close" size={24} color={palette.inkSoft} />
+              </Pressable>
+            </View>
 
-      {/* CUSTOM ROUTINE MODAL */}
-      <Modal visible={creatorOpen} transparent animationType="fade" onRequestClose={() => setCreatorOpen(false)}>
-        <Pressable
-          onPress={() => setCreatorOpen(false)}
-          style={{
-            flex: 1,
-            backgroundColor: 'rgba(18,12,32,0.58)',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 18,
-          }}
-        >
-          <Pressable
-            onPress={(e) => e.stopPropagation()}
-            style={{
-              width: '100%',
-              maxWidth: 480,
-              backgroundColor: palette.surface,
-              borderRadius: 32,
-              padding: 24,
-              borderWidth: 2,
-              borderColor: palette.surfaceBorder,
-              borderBottomWidth: 7,
-              borderBottomColor: palette.surfaceBevel,
-              gap: 14,
-            }}
-          >
-            <Text style={{ fontFamily: DISPLAY_FONT, fontSize: 25, fontWeight: '700', color: palette.ink }}>
-              ⚡ Craft Arena Routine
-            </Text>
-            <TextInput
-              value={newName}
-              onChangeText={setNewName}
-              placeholder="Routine name (e.g. Kettlebell Spark)"
-              placeholderTextColor={palette.inkMuted}
-              style={{
-                backgroundColor: palette.surfaceAlt,
-                borderRadius: 16,
-                padding: 14,
-                fontSize: 15,
-                fontWeight: '700',
-                color: palette.ink,
-              }}
-            />
-            <TextInput
-              value={newDesc}
-              onChangeText={setNewDesc}
-              placeholder="Short vibe / note"
-              placeholderTextColor={palette.inkMuted}
-              style={{
-                backgroundColor: palette.surfaceAlt,
-                borderRadius: 16,
-                padding: 14,
-                fontSize: 15,
-                fontWeight: '700',
-                color: palette.ink,
-              }}
-            />
-            <TextInput
-              value={newExercises}
-              onChangeText={setNewExercises}
-              placeholder="Exercises separated by commas"
-              placeholderTextColor={palette.inkMuted}
-              style={{
-                backgroundColor: palette.surfaceAlt,
-                borderRadius: 16,
-                padding: 14,
-                fontSize: 14,
-                fontWeight: '700',
-                color: palette.ink,
-              }}
-            />
-            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10 }}>
-              <ClayButton
-                label="Cancel"
-                color={palette.surfaceAlt}
-                shadowColor={palette.surfaceBevel}
-                textColor={palette.ink}
-                onPress={() => setCreatorOpen(false)}
+            <View style={{ gap: 6 }}>
+              <KickerLabel>ROUTINE NAME</KickerLabel>
+              <TextInput
+                value={newName}
+                onChangeText={setNewName}
+                placeholder="e.g. Push Day Sculpt"
+                placeholderTextColor={palette.inkMuted}
+                style={{
+                  fontFamily: SANS_FONT,
+                  fontWeight: '700',
+                  fontSize: 15,
+                  color: palette.ink,
+                  backgroundColor: palette.surfaceSubtle,
+                  borderRadius: 14,
+                  padding: 13,
+                }}
               />
-              <ClayButton
+            </View>
+
+            <View style={{ gap: 6 }}>
+              <KickerLabel>DESCRIPTION</KickerLabel>
+              <TextInput
+                value={newDesc}
+                onChangeText={setNewDesc}
+                placeholder="Chest, shoulders, triceps power"
+                placeholderTextColor={palette.inkMuted}
+                style={{
+                  fontFamily: SANS_FONT,
+                  fontWeight: '600',
+                  fontSize: 14,
+                  color: palette.ink,
+                  backgroundColor: palette.surfaceSubtle,
+                  borderRadius: 14,
+                  padding: 13,
+                }}
+              />
+            </View>
+
+            <View style={{ gap: 6 }}>
+              <KickerLabel>EXERCISES (COMMA SEPARATED)</KickerLabel>
+              <TextInput
+                value={newExercises}
+                onChangeText={setNewExercises}
+                multiline
+                placeholder="Barbell Squat, Dumbbell Bench, Pull-Ups"
+                placeholderTextColor={palette.inkMuted}
+                style={{
+                  fontFamily: SANS_FONT,
+                  fontWeight: '600',
+                  fontSize: 14,
+                  color: palette.ink,
+                  backgroundColor: palette.surfaceSubtle,
+                  borderRadius: 14,
+                  padding: 13,
+                  minHeight: 74,
+                }}
+              />
+            </View>
+
+            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10 }}>
+              <TactileButton label="Cancel" tone="surface" size="md" onPress={() => setCreateOpen(false)} />
+              <TactileButton
                 label="Save Routine"
-                icon="check"
-                color={palette.coral}
-                shadowColor={palette.coralDark}
+                icon="barbell"
+                tone="coral"
+                size="md"
                 disabled={!newName.trim()}
                 onPress={() => void handleCreateRoutine()}
               />
             </View>
-          </Pressable>
-        </Pressable>
+          </TactileCard>
+        </View>
       </Modal>
-    </ScrollView>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(14, 13, 21, 0.65)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 20,
+  },
+});
