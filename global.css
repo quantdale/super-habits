@@ -1,34 +1,45 @@
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800;900&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/*
- * ThemeProvider sets --sh-background (and one custom property per token) on
- * <html> once mounted, covering all 14 catalog themes without a per-theme
- * CSS rule. First-paint fallbacks match Momentum Mosaic Dark (fresh default)
- * and Momentum Mosaic Light.
- */
+html,
 body,
 #root {
-  background-color: var(--sh-background, #20231f);
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background-color: var(--sh-reboot-bg, #FFF8EE);
+  font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-html[data-theme='light'] body,
-html[data-theme='light'] #root {
-  background-color: var(--sh-background, #f8f7f2);
+* {
+  box-sizing: border-box;
 }
 
-html[data-theme='dark'] body,
-html[data-theme='dark'] #root {
-  background-color: var(--sh-background, #20231f);
+/* Soft playful scrollbars on web */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
 }
 
-/*
- * Text controls: replace the browser's default black focus ring with the
- * Momentum Mosaic focus ring token.
- */
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(120, 100, 140, 0.22);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(120, 100, 140, 0.38);
+}
+
 input:focus,
 textarea:focus {
-  outline: 2px solid var(--sh-ring, #b9de78);
-  outline-offset: 1px;
+  outline: none;
 }

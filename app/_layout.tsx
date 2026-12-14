@@ -203,15 +203,17 @@ function ThemedRoot() {
     <>
       {Platform.OS === 'web' ? (
         <Head>
-          <title>Super Habits</title>
-          <meta name="description" content="Master your day with offline-first habit tracking." />
+          <title>Super Habits — Living Sanctuary</title>
+          <meta
+            name="description"
+            content="A joyful, tactile living-world studio for habits, quests, focus, movement, and flavor."
+          />
           <link rel="manifest" href="/manifest.json" />
-          <meta name="theme-color" content={tokens.webThemeColor} />
+          <meta name="theme-color" content="#FFF8EE" />
         </Head>
       ) : null}
       <StatusBar style={tokens.statusBarStyle} />
       <Stack screenOptions={{ headerShown: false }} />
-      <RewardCelebrationOverlay />
       <InAppNoticeBanner />
       <UpdateAvailableBanner />
       <ConnectivityIndicator />
