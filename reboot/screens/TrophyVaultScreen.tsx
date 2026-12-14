@@ -71,7 +71,7 @@ export function TrophyVaultScreen() {
       title: 'First Spark',
       desc: 'Start your momentum streak',
       unlocked: data.streakDays >= 1 || data.xpTotal > 0,
-      art: STUDIO_ART.trophyCrest,
+      art: STUDIO_ART.passportMonument,
       accent: palette.coral,
     },
     {
@@ -79,31 +79,31 @@ export function TrophyVaultScreen() {
       title: 'Botanical Keeper',
       desc: 'Complete 3+ daily habits',
       unlocked: data.habitsDoneToday >= 3 || data.habitCompletions.length >= 5,
-      art: STUDIO_ART.gardenTerrarium,
+      art: STUDIO_ART.habitsGrove,
       accent: palette.green,
     },
     {
       id: 'focus',
-      title: 'Chronometer Ace',
+      title: 'Observatory Ace',
       desc: 'Finish a deep focus sprint',
       unlocked: data.pomodoroSessions.length >= 1,
-      art: STUDIO_ART.focusChronometer,
+      art: STUDIO_ART.focusObservatory,
       accent: palette.violet,
     },
     {
       id: 'mover',
-      title: 'Kinetic Iron',
+      title: 'Summit Climber',
       desc: 'Complete a gym workout session',
       unlocked: data.workoutLogs.length >= 1,
-      art: STUDIO_ART.workoutTotem,
+      art: STUDIO_ART.workoutSummit,
       accent: palette.volt,
     },
     {
       id: 'chef',
-      title: 'Culinary Balance',
+      title: 'Orchard Harvest',
       desc: 'Track 2+ meals in Nutrition',
       unlocked: data.calorieEntries.length >= 2,
-      art: STUDIO_ART.nutritionBento,
+      art: STUDIO_ART.nutritionOrchard,
       accent: palette.amber,
     },
     {
@@ -111,7 +111,7 @@ export function TrophyVaultScreen() {
       title: 'Pip’s Best Friend',
       desc: 'Reach Level 2 (250+ XP)',
       unlocked: data.level >= 2,
-      art: STUDIO_ART.companionPip,
+      art: palette.isDark ? STUDIO_ART.companionPipNight : STUDIO_ART.companionPip,
       accent: palette.pink,
     },
   ];
@@ -128,32 +128,28 @@ export function TrophyVaultScreen() {
         subtitle="Celebrate consistency without guilt — every bright day leaves a permanent mark."
       />
 
-      {/* HERO STREAK SHRINE (BRILLIANT + DUOLINGO CRAFT) */}
+      {/* HERO STREAK MONUMENT STAGE */}
       <TactileCard
         variant="hero"
         style={{
-          padding: 26,
+          overflow: 'hidden',
           flexDirection: isWide ? 'row' : 'column',
-          alignItems: 'center',
-          gap: 26,
-          backgroundColor: palette.isDark ? '#1B1726' : '#FFFBF3',
+          alignItems: 'stretch',
+          backgroundColor: palette.isDark ? '#1A1E34' : '#FDF8EE',
         }}
       >
         <View
           style={{
-            width: 158,
-            height: 158,
-            borderRadius: 999,
+            width: isWide ? 240 : '100%',
+            minHeight: isWide ? 220 : 200,
             overflow: 'hidden',
-            borderWidth: 3,
-            borderColor: palette.isDark ? 'rgba(255, 206, 115, 0.6)' : palette.borderStrong,
-            backgroundColor: '#FAF8F4',
+            backgroundColor: '#F5EFE5',
           }}
         >
-          <Image source={STUDIO_ART.trophyCrest} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+          <Image source={STUDIO_ART.passportMonument} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
         </View>
 
-        <View style={{ flex: 1, width: '100%', gap: 14 }}>
+        <View style={{ flex: 1, width: '100%', padding: 26, justifyContent: 'center', gap: 14 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
               <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 48, color: palette.ink, letterSpacing: -2 }}>
@@ -335,10 +331,10 @@ export function TrophyVaultScreen() {
         </TactileCard>
       </View>
 
-      {/* COLLECTIBLE 3D STUDIO RELICS VAULT */}
+      {/* SANCTUARY MONUMENTS & COLLECTIBLE POSTCARDS */}
       <View style={{ gap: 12 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <KickerLabel color={palette.inkSoft}>COLLECTIBLE 3D RELICS ({unlockedCount}/{relics.length} UNLOCKED)</KickerLabel>
+          <KickerLabel color={palette.inkSoft}>SANCTUARY MONUMENTS ({unlockedCount}/{relics.length} UNLOCKED)</KickerLabel>
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
           {relics.map((relic) => (
@@ -347,46 +343,46 @@ export function TrophyVaultScreen() {
               variant="raised"
               accentColor={relic.unlocked ? relic.accent : undefined}
               containerStyle={{ width: isWide ? '31.5%' : '47.5%', flexGrow: 1 }}
-              style={{ padding: 16, alignItems: 'center', gap: 12, opacity: relic.unlocked ? 1 : 0.56 }}
+              style={{ overflow: 'hidden', opacity: relic.unlocked ? 1 : 0.6 }}
             >
               <View
                 style={{
-                  width: 86,
-                  height: 86,
-                  borderRadius: 22,
+                  width: '100%',
+                  height: 124,
                   overflow: 'hidden',
-                  borderWidth: 2,
-                  borderColor: relic.unlocked ? relic.accent : palette.border,
+                  backgroundColor: palette.surfaceSubtle,
                 }}
               >
                 <Image source={relic.art} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
               </View>
-              <View style={{ alignItems: 'center', gap: 3 }}>
-                <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 16, color: palette.ink, textAlign: 'center' }}>
-                  {relic.title}
-                </Text>
-                <Text style={{ fontFamily: SANS_FONT, fontSize: 12, color: palette.inkSoft, textAlign: 'center' }}>
-                  {relic.desc}
-                </Text>
-              </View>
-              <View
-                style={{
-                  paddingHorizontal: 10,
-                  paddingVertical: 4,
-                  borderRadius: 99,
-                  backgroundColor: relic.unlocked ? `${relic.accent}22` : palette.surfaceSubtle,
-                }}
-              >
-                <Text
+              <View style={{ padding: 15, alignItems: 'center', gap: 8 }}>
+                <View style={{ alignItems: 'center', gap: 3 }}>
+                  <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 16, color: palette.ink, textAlign: 'center' }}>
+                    {relic.title}
+                  </Text>
+                  <Text style={{ fontFamily: SANS_FONT, fontSize: 12, color: palette.inkSoft, textAlign: 'center' }}>
+                    {relic.desc}
+                  </Text>
+                </View>
+                <View
                   style={{
-                    fontFamily: MONO_FONT,
-                    fontWeight: '800',
-                    fontSize: 10,
-                    color: relic.unlocked ? (relic.accent === palette.volt && !palette.isDark ? '#546A00' : relic.accent) : palette.inkMuted,
+                    paddingHorizontal: 10,
+                    paddingVertical: 4,
+                    borderRadius: 99,
+                    backgroundColor: relic.unlocked ? `${relic.accent}22` : palette.surfaceSubtle,
                   }}
                 >
-                  {relic.unlocked ? 'UNLOCKED' : 'LOCKED'}
-                </Text>
+                  <Text
+                    style={{
+                      fontFamily: MONO_FONT,
+                      fontWeight: '800',
+                      fontSize: 10,
+                      color: relic.unlocked ? (relic.accent === palette.volt && !palette.isDark ? '#546A00' : relic.accent) : palette.inkMuted,
+                    }}
+                  >
+                    {relic.unlocked ? 'UNLOCKED' : 'LOCKED'}
+                  </Text>
+                </View>
               </View>
             </TactileCard>
           ))}

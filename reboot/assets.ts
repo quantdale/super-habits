@@ -1,15 +1,33 @@
 /**
- * Super Habits V3 — Bespoke Toymaker's Atelier Visual Asset Library
- * Every artwork is statically bundled for web + native with zero runtime URLs.
+ * Super Habits V4 — Matte Low-Poly Architectural & Papercraft Visual Suite
+ * Cohesive flat-shaded polygonal dioramas statically bundled for web + native.
  */
 export const STUDIO_ART = {
-  heroSanctuaryDay: require('../assets/v3/hero_sanctuary_day.jpg'),
-  heroSanctuaryNight: require('../assets/v3/hero_sanctuary_night.jpg'),
-  companionPip: require('../assets/v3/companion_pip_happy.jpg'),
-  gardenTerrarium: require('../assets/v3/garden_terrarium.jpg'),
-  tasksDesk: require('../assets/v3/tasks_desk.jpg'),
-  focusChronometer: require('../assets/v3/focus_chronometer.jpg'),
-  workoutTotem: require('../assets/v3/workout_totem.jpg'),
-  nutritionBento: require('../assets/v3/nutrition_bento.jpg'),
-  trophyCrest: require('../assets/v3/trophy_crest.jpg'),
+  // Four world-matched atmospheric hero vistas (Today sanctuary)
+  heroValleyDay: require('../assets/v4/hero_valley_day.jpg'),
+  heroValleyNight: require('../assets/v4/hero_valley_night.jpg'),
+  heroValleyMoss: require('../assets/v4/hero_valley_moss.jpg'),
+  heroValleyCanyon: require('../assets/v4/hero_valley_canyon.jpg'),
+
+  // Companion Pip — matte folded-paper low-poly sprout spirit (day & twilight)
+  companionPip: require('../assets/v4/companion_pip.jpg'),
+  companionPipNight: require('../assets/v4/companion_pip_twilight.jpg'),
+
+  // Six bespoke matte low-poly architectural studio worlds
+  habitsGrove: require('../assets/v4/scene_habits_grove.jpg'),
+  tasksAtelier: require('../assets/v4/scene_tasks_atelier.jpg'),
+  focusObservatory: require('../assets/v4/scene_focus_observatory.jpg'),
+  workoutSummit: require('../assets/v4/scene_workout_summit.jpg'),
+  nutritionOrchard: require('../assets/v4/scene_nutrition_orchard.jpg'),
+  passportMonument: require('../assets/v4/scene_passport_monument.jpg'),
+
+  // Compatibility aliases
+  heroSanctuaryDay: require('../assets/v4/hero_valley_day.jpg'),
+  heroSanctuaryNight: require('../assets/v4/hero_valley_night.jpg'),
+  gardenTerrarium: require('../assets/v4/scene_habits_grove.jpg'),
+  tasksDesk: require('../assets/v4/scene_tasks_atelier.jpg'),
+  focusChronometer: require('../assets/v4/scene_focus_observatory.jpg'),
+  workoutTotem: require('../assets/v4/scene_workout_summit.jpg'),
+  nutritionBento: require('../assets/v4/scene_nutrition_orchard.jpg'),
+  trophyCrest: require('../assets/v4/scene_passport_monument.jpg'),
 } as const;

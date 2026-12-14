@@ -501,27 +501,31 @@ export function FocusObservatoryScreen({
           </View>
         </TactileCard>
 
-        {/* RIGHT RACK: CHRONOMETER ART + LINKED TASK + AMBIENT MIXER */}
+        {/* RIGHT RACK: OBSERVATORY VISTA + LINKED TASK + AMBIENT MIXER */}
         <View style={{ flex: isWide ? 1 : undefined, width: isWide ? undefined : '100%', gap: 18 }}>
-          {/* SCULPTURAL HARDWARE CARD + PINNED TASK */}
-          <TactileCard variant="raised" style={{ padding: 18, gap: 14 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-              <View
-                style={{
-                  width: 84,
-                  height: 84,
-                  borderRadius: 20,
-                  overflow: 'hidden',
-                  borderWidth: 1.5,
-                  borderColor: palette.borderStrong,
-                  backgroundColor: '#141222',
-                }}
-              >
-                <Image source={STUDIO_ART.focusChronometer} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
-              </View>
-              <View style={{ flex: 1 }}>
+          {/* LOW-POLY OBSERVATORY VISTA + PINNED TASK */}
+          <TactileCard variant="raised" style={{ overflow: 'hidden' }}>
+            <View
+              style={{
+                width: '100%',
+                height: 186,
+                overflow: 'hidden',
+                backgroundColor: '#161B33',
+              }}
+            >
+              <Image
+                source={STUDIO_ART.focusObservatory}
+                style={[
+                  { width: '100%', height: '100%' },
+                  Platform.OS === 'web' ? ({ objectPosition: 'center 22%' } as any) : null,
+                ]}
+                resizeMode="cover"
+              />
+            </View>
+            <View style={{ padding: 18, gap: 14 }}>
+              <View>
                 <KickerLabel color={palette.violet}>TARGET OBJECTIVE</KickerLabel>
-                <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 18, color: palette.ink, marginTop: 2 }} numberOfLines={2}>
+                <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 19, color: palette.ink, marginTop: 3 }} numberOfLines={2}>
                   {linkedTodo ? linkedTodo.title : 'Open Creative Flow'}
                 </Text>
                 {linkedTodo ? (
@@ -538,53 +542,53 @@ export function FocusObservatoryScreen({
                   </Pressable>
                 ) : null}
               </View>
-            </View>
 
-            {activeTodos.length > 0 ? (
-              <View style={{ gap: 8 }}>
-                <Text style={{ fontFamily: SANS_FONT, fontWeight: '700', fontSize: 11, color: palette.inkMuted }}>
-                  PIN AN OPEN TASK TO THIS SPRINT
-                </Text>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
-                  {activeTodos.slice(0, 4).map((t) => {
-                    const selected = linkedTodoId === t.id;
-                    return (
-                      <Pressable
-                        key={t.id}
-                        onPress={() => {
-                          playSound('tap');
-                          setLinkedTodoId(selected ? null : t.id);
-                        }}
-                        style={[
-                          {
-                            paddingHorizontal: 11,
-                            paddingVertical: 6,
-                            borderRadius: 999,
-                            maxWidth: '100%',
-                            backgroundColor: selected ? palette.violet : palette.surfaceSubtle,
-                            borderWidth: 1,
-                            borderColor: selected ? palette.violet : palette.border,
-                          },
-                          Platform.OS === 'web' ? ({ cursor: 'pointer' } as ViewStyle) : null,
-                        ]}
-                      >
-                        <Text
-                          style={{
-                            fontFamily: SANS_FONT,
-                            fontWeight: '700',
-                            fontSize: 12,
-                            color: selected ? '#FFFFFF' : palette.inkSoft,
+              {activeTodos.length > 0 ? (
+                <View style={{ gap: 8 }}>
+                  <Text style={{ fontFamily: SANS_FONT, fontWeight: '700', fontSize: 11, color: palette.inkMuted }}>
+                    PIN AN OPEN TASK TO THIS SPRINT
+                  </Text>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
+                    {activeTodos.slice(0, 4).map((t) => {
+                      const selected = linkedTodoId === t.id;
+                      return (
+                        <Pressable
+                          key={t.id}
+                          onPress={() => {
+                            playSound('tap');
+                            setLinkedTodoId(selected ? null : t.id);
                           }}
-                          numberOfLines={1}
+                          style={[
+                            {
+                              paddingHorizontal: 11,
+                              paddingVertical: 6,
+                              borderRadius: 999,
+                              maxWidth: '100%',
+                              backgroundColor: selected ? palette.violet : palette.surfaceSubtle,
+                              borderWidth: 1,
+                              borderColor: selected ? palette.violet : palette.border,
+                            },
+                            Platform.OS === 'web' ? ({ cursor: 'pointer' } as ViewStyle) : null,
+                          ]}
                         >
-                          {t.title}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
+                          <Text
+                            style={{
+                              fontFamily: SANS_FONT,
+                              fontWeight: '700',
+                              fontSize: 12,
+                              color: selected ? '#FFFFFF' : palette.inkSoft,
+                            }}
+                            numberOfLines={1}
+                          >
+                            {t.title}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
                 </View>
-              </View>
-            ) : null}
+              ) : null}
+            </View>
           </TactileCard>
 
           {/* AMBIENT SOUNDSCAPE MIXER */}

@@ -215,22 +215,19 @@ export function QuestBoardScreen({
           </View>
         </TactileCard>
 
-        {/* DAILY QUEST CHEST + BESPOKE DESK ART */}
-        <TactileCard variant="raised" style={{ flex: 1, padding: 18, flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+        {/* DAILY QUEST COURTYARD + LOW-POLY ATELIER SCENE */}
+        <TactileCard variant="raised" style={{ flex: 1, overflow: 'hidden', flexDirection: 'row', alignItems: 'stretch' }}>
           <View
             style={{
-              width: 96,
-              height: 96,
-              borderRadius: 20,
+              width: isWide ? 156 : 124,
+              minHeight: 138,
               overflow: 'hidden',
-              borderWidth: 1.5,
-              borderColor: palette.border,
-              backgroundColor: '#F6F2EA',
+              backgroundColor: palette.surfaceSubtle,
             }}
           >
-            <Image source={STUDIO_ART.tasksDesk} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+            <Image source={STUDIO_ART.tasksAtelier} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
           </View>
-          <View style={{ flex: 1, gap: 8 }}>
+          <View style={{ flex: 1, padding: 18, justifyContent: 'center', gap: 8 }}>
             <KickerLabel color={palette.coral}>DAILY QUEST</KickerLabel>
             <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 18, color: palette.ink }}>
               {doneTodos.length >= questGoal ? 'Quest Complete! ✨' : `Finish ${questGoal} tasks`}

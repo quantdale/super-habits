@@ -33,6 +33,7 @@ import {
   TactileButton,
   TactileCard,
 } from '@/reboot/components/TactileKit';
+import { PolyBackdrop } from '@/reboot/components/PolyBackdrop';
 import {
   useAppNavigation,
   type AppDestination,
@@ -205,14 +206,12 @@ export function RebootAppShell() {
     return null;
   };
 
-  const webDotCanvasStyle = (
-    Platform.OS === 'web'
-      ? {
-          backgroundImage: `radial-gradient(${palette.dotColor} 1.3px, transparent 1.3px)`,
-          backgroundSize: '22px 22px',
-        }
-      : {}
-  ) as ViewStyle;
+  const worldPreviewArt = {
+    atelier: STUDIO_ART.heroValleyDay,
+    obsidian: STUDIO_ART.heroValleyNight,
+    terrarium: STUDIO_ART.heroValleyMoss,
+    sunset: STUDIO_ART.heroValleyCanyon,
+  } as const;
 
   const renderActiveStudio = () => {
     if (activeSection === 'overview') {
@@ -242,7 +241,8 @@ export function RebootAppShell() {
   const mobileDockItems = STUDIO_NAV_ITEMS.slice(0, 6);
 
   return (
-    <View style={[styles.root, { backgroundColor: palette.bg }, webDotCanvasStyle]}>
+    <View style={[styles.root, { backgroundColor: palette.bg }]}>
+      <PolyBackdrop />
       {/* ================================================================= */}
       {/* DESKTOP SCULPTED STUDIO RAIL                                      */}
       {/* ================================================================= */}
@@ -268,14 +268,18 @@ export function RebootAppShell() {
               style={{
                 width: 44,
                 height: 44,
-                borderRadius: 15,
+                borderRadius: 14,
                 overflow: 'hidden',
-                borderWidth: 2,
-                borderColor: palette.coral,
-                backgroundColor: '#FAF8F4',
+                borderWidth: 1.5,
+                borderColor: palette.borderStrong,
+                backgroundColor: palette.isDark ? '#14182B' : '#F5F0E6',
               }}
             >
-              <Image source={STUDIO_ART.companionPip} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+              <Image
+                source={palette.isDark ? STUDIO_ART.companionPipNight : STUDIO_ART.companionPip}
+                style={{ width: '100%', height: '100%' }}
+                resizeMode="cover"
+              />
             </View>
             <View>
               <Text
@@ -506,13 +510,18 @@ export function RebootAppShell() {
                 style={{
                   width: 34,
                   height: 34,
-                  borderRadius: 12,
+                  borderRadius: 11,
                   overflow: 'hidden',
                   borderWidth: 1.5,
-                  borderColor: palette.coral,
+                  borderColor: palette.borderStrong,
+                  backgroundColor: palette.isDark ? '#14182B' : '#F5F0E6',
                 }}
               >
-                <Image source={STUDIO_ART.companionPip} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+                <Image
+                  source={palette.isDark ? STUDIO_ART.companionPipNight : STUDIO_ART.companionPip}
+                  style={{ width: '100%', height: '100%' }}
+                  resizeMode="cover"
+                />
               </View>
               <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 17, color: palette.ink }}>
                 Super Habits
@@ -797,46 +806,54 @@ export function RebootAppShell() {
                       {
                         width: '48%',
                         flexGrow: 1,
-                        padding: 16,
                         borderRadius: 20,
+                        overflow: 'hidden',
                         backgroundColor: w.bg,
                         borderWidth: selected ? 2.5 : 1.5,
                         borderColor: selected ? w.coral : w.borderStrong,
-                        gap: 10,
                       },
                       Platform.OS === 'web' ? ({ cursor: 'pointer' } as ViewStyle) : null,
                     ]}
                   >
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <View style={{ flexDirection: 'row', gap: 5 }}>
-                        {w.swatch.map((c, idx) => (
-                          <View
-                            key={idx}
-                            style={{
-                              width: 14,
-                              height: 14,
-                              borderRadius: 99,
-                              backgroundColor: c,
-                              borderWidth: 1,
-                              borderColor: 'rgba(0,0,0,0.12)',
-                            }}
-                          />
-                        ))}
-                      </View>
-                      {selected ? (
-                        <Ionicons name="checkmark-circle" size={18} color={w.coral} />
-                      ) : (
-                        <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 10, color: w.inkMuted }}>
-                          {w.badge}
-                        </Text>
-                      )}
+                    <View style={{ width: '100%', height: 68, overflow: 'hidden', backgroundColor: w.bgWash }}>
+                      <Image
+                        source={worldPreviewArt[id]}
+                        style={{ width: '100%', height: '100%' }}
+                        resizeMode="cover"
+                      />
                     </View>
-                    <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 16, color: w.ink }}>
-                      {w.name}
-                    </Text>
-                    <Text style={{ fontFamily: SANS_FONT, fontSize: 11, color: w.inkSoft, lineHeight: 15 }}>
-                      {w.subtitle}
-                    </Text>
+                    <View style={{ padding: 13, gap: 7 }}>
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <View style={{ flexDirection: 'row', gap: 5 }}>
+                          {w.swatch.map((c, idx) => (
+                            <View
+                              key={idx}
+                              style={{
+                                width: 12,
+                                height: 12,
+                                borderRadius: 99,
+                                backgroundColor: c,
+                                borderWidth: 1,
+                                borderColor: 'rgba(0,0,0,0.14)',
+                              }}
+                            />
+                          ))}
+                        </View>
+                        {selected ? (
+                          <Ionicons name="checkmark-circle" size={18} color={w.coral} />
+                        ) : (
+                          <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 10, color: w.inkMuted }}>
+                            {w.badge}
+                          </Text>
+                        )}
+                      </View>
+                      <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 15, color: w.ink }}>
+                        {w.name}
+                      </Text>
+                      <Text style={{ fontFamily: SANS_FONT, fontSize: 11, color: w.inkSoft, lineHeight: 15 }}>
+                        {w.subtitle}
+                      </Text>
+                    </View>
                   </Pressable>
                 );
               })}

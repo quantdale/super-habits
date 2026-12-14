@@ -152,77 +152,84 @@ export function FlavorKitchenScreen() {
         }
       />
 
-      {/* CULINARY HERO STAGE: BENTO ART + CALORIE RING + MACRO BARS */}
+      {/* CULINARY HERO STAGE: ORCHARD VISTA + CALORIE RING + MACRO BARS */}
       <TactileCard
         variant="hero"
         style={{
-          padding: 24,
+          overflow: 'hidden',
           flexDirection: isWide ? 'row' : 'column',
-          alignItems: 'center',
-          gap: 24,
-          backgroundColor: palette.isDark ? '#1D1817' : '#FFFBF3',
+          alignItems: 'stretch',
+          backgroundColor: palette.isDark ? '#1D1819' : '#FDF8EF',
         }}
       >
-        {/* Appetizing Studio Bento Illustration */}
+        {/* Full-bleed Matte Low-Poly Mediterranean Orchard Scene */}
         <View
           style={{
-            width: isWide ? 240 : '100%',
-            height: isWide ? 190 : 180,
-            borderRadius: 24,
+            width: isWide ? 290 : '100%',
+            minHeight: isWide ? 228 : 190,
             overflow: 'hidden',
-            borderWidth: 2,
-            borderColor: palette.borderStrong,
+            backgroundColor: palette.isDark ? '#241E1C' : '#F3E5D2',
           }}
         >
-          <Image source={STUDIO_ART.nutritionBento} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+          <Image source={STUDIO_ART.nutritionOrchard} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
         </View>
 
-        {/* Central Sculptural Calorie Ring */}
-        <View style={{ alignItems: 'center', gap: 6 }}>
-          <StudioRing
-            size={150}
-            strokeWidth={14}
-            progress={calRatio}
-            color={palette.coral}
-            colorEnd={palette.amber}
-            label={`${calLeft}`}
-            sublabel="kcal left"
-          />
-          <Text style={{ fontFamily: MONO_FONT, fontWeight: '700', fontSize: 12, color: palette.inkSoft }}>
-            {data.caloriesToday} / {goalCal} kcal
-          </Text>
-        </View>
-
-        {/* 3 Crisp Macro Progress Tracks */}
-        <View style={{ flex: 1, width: '100%', gap: 14 }}>
-          <View style={{ gap: 6 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 15, color: palette.ink }}>Protein</Text>
-              <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 13, color: palette.coral }}>
-                {data.proteinToday}g <Text style={{ color: palette.inkMuted }}>/ {goalProtein}g</Text>
-              </Text>
-            </View>
-            <GlossyProgressBar ratio={data.proteinToday / goalProtein} color={palette.coral} height={11} />
+        <View
+          style={{
+            flex: 1,
+            flexDirection: isWide ? 'row' : 'column',
+            alignItems: 'center',
+            gap: 24,
+            padding: 24,
+          }}
+        >
+          {/* Central Sculptural Calorie Ring */}
+          <View style={{ alignItems: 'center', gap: 6 }}>
+            <StudioRing
+              size={150}
+              strokeWidth={14}
+              progress={calRatio}
+              color={palette.coral}
+              colorEnd={palette.amber}
+              label={`${calLeft}`}
+              sublabel="kcal left"
+            />
+            <Text style={{ fontFamily: MONO_FONT, fontWeight: '700', fontSize: 12, color: palette.inkSoft }}>
+              {data.caloriesToday} / {goalCal} kcal
+            </Text>
           </View>
 
-          <View style={{ gap: 6 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 15, color: palette.ink }}>Carbs</Text>
-              <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 13, color: palette.amber }}>
-                {data.carbsToday}g <Text style={{ color: palette.inkMuted }}>/ {goalCarbs}g</Text>
-              </Text>
+          {/* 3 Crisp Macro Progress Tracks */}
+          <View style={{ flex: 1, width: '100%', gap: 14 }}>
+            <View style={{ gap: 6 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 15, color: palette.ink }}>Protein</Text>
+                <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 13, color: palette.coral }}>
+                  {data.proteinToday}g <Text style={{ color: palette.inkMuted }}>/ {goalProtein}g</Text>
+                </Text>
+              </View>
+              <GlossyProgressBar ratio={data.proteinToday / goalProtein} color={palette.coral} height={11} />
             </View>
-            <GlossyProgressBar ratio={data.carbsToday / goalCarbs} color={palette.amber} height={11} />
-          </View>
 
-          <View style={{ gap: 6 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 15, color: palette.ink }}>Healthy Fats</Text>
-              <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 13, color: palette.blue }}>
-                {data.fatsToday}g <Text style={{ color: palette.inkMuted }}>/ {goalFats}g</Text>
-              </Text>
+            <View style={{ gap: 6 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 15, color: palette.ink }}>Carbs</Text>
+                <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 13, color: palette.amber }}>
+                  {data.carbsToday}g <Text style={{ color: palette.inkMuted }}>/ {goalCarbs}g</Text>
+                </Text>
+              </View>
+              <GlossyProgressBar ratio={data.carbsToday / goalCarbs} color={palette.amber} height={11} />
             </View>
-            <GlossyProgressBar ratio={data.fatsToday / goalFats} color={palette.blue} height={11} />
+
+            <View style={{ gap: 6 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 15, color: palette.ink }}>Healthy Fats</Text>
+                <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 13, color: palette.blue }}>
+                  {data.fatsToday}g <Text style={{ color: palette.inkMuted }}>/ {goalFats}g</Text>
+                </Text>
+              </View>
+              <GlossyProgressBar ratio={data.fatsToday / goalFats} color={palette.blue} height={11} />
+            </View>
           </View>
         </View>
       </TactileCard>

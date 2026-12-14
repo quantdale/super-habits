@@ -506,31 +506,27 @@ export function EnergyArenaScreen() {
         }
       />
 
-      {/* DARK ATHLETIC HERO STAGE WITH WORKOUT TOTEM */}
+      {/* DARK ALPINE SUMMIT HERO STAGE */}
       <TactileCard
         variant="darkStage"
         style={{
-          padding: 24,
+          overflow: 'hidden',
           flexDirection: isWide ? 'row' : 'column',
-          alignItems: 'center',
-          gap: 24,
+          alignItems: 'stretch',
         }}
       >
         <View
           style={{
-            width: isWide ? 196 : 160,
-            height: isWide ? 196 : 160,
-            borderRadius: 26,
+            width: isWide ? 310 : '100%',
+            minHeight: isWide ? 236 : 200,
             overflow: 'hidden',
-            borderWidth: 1.5,
-            borderColor: 'rgba(255,255,255,0.12)',
-            backgroundColor: '#14131E',
+            backgroundColor: '#191B2C',
           }}
         >
-          <Image source={STUDIO_ART.workoutTotem} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+          <Image source={STUDIO_ART.workoutSummit} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
         </View>
 
-        <View style={{ flex: 1, width: '100%', gap: 14 }}>
+        <View style={{ flex: 1, width: '100%', padding: 24, justifyContent: 'center', gap: 14 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ paddingHorizontal: 11, paddingVertical: 5, borderRadius: 99, backgroundColor: 'rgba(202, 246, 58, 0.16)' }}>
               <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 11, color: '#CAF63A' }}>

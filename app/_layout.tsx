@@ -209,7 +209,7 @@ function ThemedRoot() {
             content="A joyful, tactile daily companion for habits, tasks, focus, workouts, and nutrition."
           />
           <link rel="manifest" href="/manifest.json" />
-          <meta name="theme-color" content="#F6F2EA" />
+          <meta name="theme-color" content="#F5F0E6" />
         </Head>
       ) : null}
       <StatusBar style={tokens.statusBarStyle} />

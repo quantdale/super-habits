@@ -18,7 +18,7 @@ import Svg, {
   Defs,
   LinearGradient as SvgGradient,
   Path,
-  Rect,
+  Polygon,
   Stop,
 } from 'react-native-svg';
 import { DISPLAY_FONT, MONO_FONT, SANS_FONT, SERIF_FONT, useWorldTheme } from '@/reboot/theme';
@@ -164,18 +164,17 @@ export function TactileButton({
           overflow: 'hidden',
         }}
       >
-        {/* Subtle studio top specular sheen on solid buttons */}
+        {/* Subtle matte cardstock top edge bevel (non-glossy) */}
         {resolved.hasLip && tone !== 'surface' ? (
           <View
             pointerEvents="none"
             style={{
               position: 'absolute',
-              top: 2,
-              left: 10,
-              right: 10,
-              height: 3,
-              borderRadius: 99,
-              backgroundColor: 'rgba(255,255,255,0.22)',
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 1.5,
+              backgroundColor: 'rgba(255,255,255,0.14)',
             }}
           />
         ) : null}
@@ -301,7 +300,8 @@ export function TactileCard({
 }
 
 /**
- * Duolingo-style glossy progress bar with inner top gleam.
+ * Matte faceted architectural progress track (zero plastic gloss).
+ * Uses subtle folded-paper tonal banding rather than shiny specular streaks.
  */
 export function GlossyProgressBar({
   ratio,
@@ -327,7 +327,7 @@ export function GlossyProgressBar({
           height,
           borderRadius: 999,
           backgroundColor:
-            trackColor ?? (palette.isDark ? 'rgba(255,255,255,0.11)' : 'rgba(24,22,32,0.09)'),
+            trackColor ?? (palette.isDark ? 'rgba(243,233,210,0.09)' : 'rgba(28,26,36,0.08)'),
           overflow: 'hidden',
           width: '100%',
         },
@@ -341,16 +341,16 @@ export function GlossyProgressBar({
             height: '100%',
             borderRadius: 999,
             backgroundColor: color,
-            justifyContent: 'flex-start',
-            paddingTop: Math.max(2, height * 0.18),
-            paddingHorizontal: Math.max(4, height * 0.35),
+            overflow: 'hidden',
+            justifyContent: 'flex-end',
           }}
         >
+          {/* Matte folded shadow edge along lower third for cardstock depth */}
           <View
             style={{
-              height: Math.max(2.5, height * 0.28),
-              borderRadius: 999,
-              backgroundColor: 'rgba(255,255,255,0.34)',
+              height: Math.max(2, Math.round(height * 0.28)),
+              width: '100%',
+              backgroundColor: 'rgba(0,0,0,0.14)',
             }}
           />
         </View>
@@ -360,12 +360,12 @@ export function GlossyProgressBar({
 }
 
 /**
- * Superlist-inspired playful hand-drawn SVG squiggle accent.
+ * Architectural low-poly ridge crest accent (replaces generic SaaS squiggles).
  */
 export function SuperSquiggle({
   color,
-  width = 120,
-  height = 14,
+  width = 96,
+  height = 10,
   variant = 'wave',
 }: {
   color: string;
@@ -373,16 +373,25 @@ export function SuperSquiggle({
   height?: number;
   variant?: 'wave' | 'zigzag' | 'loop';
 }) {
-  const d =
-    variant === 'zigzag'
-      ? 'M3 10 L15 3 L27 10 L39 3 L51 10 L63 3 L75 10 L87 3 L99 10 L111 3'
-      : variant === 'loop'
-        ? 'M4 10 C 16 1, 28 1, 34 8 C 40 14, 52 14, 62 6 C 72 -1, 88 2, 98 9 C 106 14, 114 8, 117 5'
-        : 'M3 8 Q 16 1, 29 8 T 55 8 T 81 8 T 107 8 T 117 7';
+  if (variant === 'zigzag') {
+    return (
+      <Svg width={width} height={height} viewBox="0 0 96 10" fill="none">
+        <Polygon points="0,10 14,1 28,10" fill={color} />
+        <Polygon points="14,1 28,10 22,10" fill="rgba(0,0,0,0.18)" />
+        <Polygon points="24,10 42,2 60,10" fill={color} opacity={0.55} />
+        <Polygon points="54,10 68,4 82,10" fill={color} opacity={0.28} />
+      </Svg>
+    );
+  }
 
   return (
-    <Svg width={width} height={height} viewBox="0 0 120 14" fill="none">
-      <Path d={d} stroke={color} strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" />
+    <Svg width={width} height={height} viewBox="0 0 96 10" fill="none">
+      {/* Crisp Monument-Valley faceted ridge trio */}
+      <Polygon points="0,10 16,1 32,10" fill={color} />
+      <Polygon points="16,1 32,10 21,10" fill="rgba(0,0,0,0.16)" />
+      <Polygon points="28,10 48,3 66,10" fill={color} opacity={0.52} />
+      <Polygon points="48,3 66,10 55,10" fill="rgba(0,0,0,0.12)" />
+      <Polygon points="62,10 78,5 94,10" fill={color} opacity={0.26} />
     </Svg>
   );
 }
@@ -488,6 +497,15 @@ export function StudioRing({
   );
 }
 
+function isBrightFill(hex: string): boolean {
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return false;
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  return (r * 299 + g * 587 + b * 114) / 1000 > 158;
+}
+
 /**
  * Atoms + Duolingo hybrid interactive check-in button:
  * Supports BOTH instant single tap AND satisfying press-and-hold fill!
@@ -511,6 +529,8 @@ export function RitualCheckButton({
   const { playSound } = useRebootFX();
   const [pressed, setPressed] = useState(false);
   const bounce = useRef(new Animated.Value(1)).current;
+  const brightDone = isBrightFill(color);
+  const doneFg = brightDone ? '#1C1A24' : '#FFFFFF';
 
   const fire = () => {
     Animated.sequence([
@@ -579,19 +599,19 @@ export function RitualCheckButton({
                 width: 22,
                 height: 22,
                 borderRadius: 999,
-                backgroundColor: done ? 'rgba(255,255,255,0.25)' : color,
+                backgroundColor: done ? (brightDone ? 'rgba(28,26,36,0.14)' : 'rgba(255,255,255,0.25)') : color,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <Ionicons name={done ? 'checkmark' : 'add'} size={14} color="#FFFFFF" />
+              <Ionicons name={done ? 'checkmark' : 'add'} size={14} color={done ? doneFg : '#FFFFFF'} />
             </View>
             <Text
               style={{
                 fontFamily: DISPLAY_FONT,
                 fontWeight: '800',
                 fontSize: compact ? 13 : 14,
-                color: done ? '#FFFFFF' : palette.ink,
+                color: done ? doneFg : palette.ink,
               }}
               numberOfLines={1}
             >
@@ -731,56 +751,69 @@ export function WaterVesselWidget({
       </View>
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
-        {/* Animated Liquid Glass Vessel */}
+        {/* Faceted Low-Poly Matte Hydration Carafe */}
         <Animated.View style={{ transform: [{ scale: pulse }] }}>
           <Pressable onPress={handleDrink} style={Platform.OS === 'web' ? ({ cursor: 'pointer' } as ViewStyle) : null}>
-            <Svg width={86} height={112} viewBox="0 0 86 112">
+            <Svg width={88} height={114} viewBox="0 0 88 114">
               <Defs>
                 <ClipPath id={`cupClip-${uid}`}>
-                  <Path d="M12 14 L74 14 L67 98 C66.5 103 62 106 57 106 L29 106 C24 106 19.5 103 19 98 Z" />
+                  <Polygon points="14,14 74,14 66,98 54,106 34,106 22,98" />
                 </ClipPath>
-                <SvgGradient id={`waterGrad-${uid}`} x1="0" y1="0" x2="0" y2="1">
-                  <Stop offset="0%" stopColor="#38BDF8" />
-                  <Stop offset="100%" stopColor="#0284C7" />
-                </SvgGradient>
               </Defs>
 
-              {/* Outer tumbler silhouette */}
-              <Path
-                d="M12 14 L74 14 L67 98 C66.5 103 62 106 57 106 L29 106 C24 106 19.5 103 19 98 Z"
-                fill={palette.isDark ? 'rgba(56,189,248,0.09)' : '#EEF7FC'}
-                stroke={palette.isDark ? 'rgba(56,189,248,0.38)' : '#BAE6FD'}
-                strokeWidth={2.5}
+              {/* Outer matte stoneware / faceted paper vessel silhouette */}
+              <Polygon
+                points="14,14 74,14 66,98 54,106 34,106 22,98"
+                fill={palette.isDark ? '#1D2C3A' : '#EBF4F6'}
+                stroke={palette.isDark ? 'rgba(130,198,218,0.4)' : '#B8D8E0'}
+                strokeWidth={2}
               />
 
-              {/* Rising liquid with curved wave top */}
-              <Path
-                clipPath={`url(#cupClip-${uid})`}
-                d={`M0 ${liquidTop} Q 22 ${liquidTop - 6}, 43 ${liquidTop} T 86 ${liquidTop} L86 120 L0 120 Z`}
-                fill={`url(#waterGrad-${uid})`}
+              {/* Subtle architectural side facets on empty carafe */}
+              <Polygon
+                points="14,14 34,14 34,106 22,98"
+                fill={palette.isDark ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.42)'}
               />
-              {/* Back lighter crest */}
+              <Polygon
+                points="54,14 74,14 66,98 54,106"
+                fill={palette.isDark ? 'rgba(0,0,0,0.2)' : 'rgba(20,70,88,0.06)'}
+              />
+
+              {/* Rising flat-shaded faceted water planes */}
               {ratio > 0 ? (
-                <Path
-                  clipPath={`url(#cupClip-${uid})`}
-                  d={`M0 ${liquidTop + 3} Q 25 ${liquidTop + 8}, 48 ${liquidTop + 2} T 86 ${liquidTop + 3} L86 120 L0 120 Z`}
-                  fill="rgba(255,255,255,0.22)"
-                />
+                <>
+                  <Polygon
+                    clipPath={`url(#cupClip-${uid})`}
+                    points={`0,${liquidTop} 32,${liquidTop - 4} 58,${liquidTop + 3} 88,${liquidTop - 2} 88,120 0,120`}
+                    fill="#26A2BD"
+                  />
+                  {/* Left sunlit water facet */}
+                  <Polygon
+                    clipPath={`url(#cupClip-${uid})`}
+                    points={`0,${liquidTop} 32,${liquidTop - 4} 38,114 0,114`}
+                    fill="#48BDD6"
+                  />
+                  {/* Right shaded water facet */}
+                  <Polygon
+                    clipPath={`url(#cupClip-${uid})`}
+                    points={`54,${liquidTop + 2} 88,${liquidTop - 2} 88,114 52,114`}
+                    fill="#197C94"
+                  />
+                  {/* Crisp faceted surface horizon line */}
+                  <Polygon
+                    clipPath={`url(#cupClip-${uid})`}
+                    points={`10,${liquidTop} 32,${liquidTop - 4} 58,${liquidTop + 3} 78,${liquidTop - 1} 58,${liquidTop + 7} 32,${liquidTop + 1}`}
+                    fill="#8BE0F0"
+                    opacity={0.7}
+                  />
+                </>
               ) : null}
 
-              {/* Specular glass gleam */}
-              <Rect x={20} y={24} width={5} height={58} rx={2.5} fill="rgba(255,255,255,0.45)" />
+              {/* Minimal geometric measurement ticks along right edge */}
+              <Path d="M60 36 L67 36 M59 56 L66 56 M58 76 L65 76" stroke={palette.isDark ? 'rgba(243,233,210,0.3)' : 'rgba(22,38,48,0.22)'} strokeWidth={1.6} strokeLinecap="round" />
 
-              {/* Playful happy face on glass */}
-              <Circle cx={35} cy={62} r={2.8} fill={ratio > 0.45 ? '#FFFFFF' : palette.ink} />
-              <Circle cx={51} cy={62} r={2.8} fill={ratio > 0.45 ? '#FFFFFF' : palette.ink} />
-              <Path
-                d={ratio >= 1 ? 'M37 70 Q 43 77 49 70' : 'M38 71 Q 43 75 48 71'}
-                stroke={ratio > 0.45 ? '#FFFFFF' : palette.ink}
-                strokeWidth={2.4}
-                strokeLinecap="round"
-                fill="none"
-              />
+              {/* Clean rim top bevel */}
+              <Polygon points="14,14 74,14 70,19 18,19" fill={palette.isDark ? 'rgba(243,233,210,0.12)' : 'rgba(255,255,255,0.65)'} />
             </Svg>
           </Pressable>
         </Animated.View>

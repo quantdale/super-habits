@@ -69,7 +69,7 @@ export function SanctuaryHome({
   onOpenQuickAdd: () => void;
   onLaunchFocus: (todo?: Todo | null) => void;
 }) {
-  const { palette } = useWorldTheme();
+  const { palette, themeId } = useWorldTheme();
   const data = useRebootData();
   const { playSound, triggerBurst, triggerMilestone } = useRebootFX();
   const { width } = useWindowDimensions();
@@ -150,10 +150,32 @@ export function SanctuaryHome({
     triggerBurst({ title: 'Added to Today', subtitle: title, xp: 5, color: palette.blue });
   };
 
-  const heroArt = palette.isDark ? STUDIO_ART.heroSanctuaryNight : STUDIO_ART.heroSanctuaryDay;
-  const heroOverlayColors: [string, string, string] = palette.isDark
-    ? ['rgba(17, 16, 28, 0.94)', 'rgba(17, 16, 28, 0.65)', 'rgba(17, 16, 28, 0.06)']
-    : ['rgba(248, 245, 239, 0.95)', 'rgba(248, 245, 239, 0.68)', 'rgba(248, 245, 239, 0.02)'];
+  const heroArt =
+    themeId === 'obsidian'
+      ? STUDIO_ART.heroValleyNight
+      : themeId === 'terrarium'
+        ? STUDIO_ART.heroValleyMoss
+        : themeId === 'sunset'
+          ? STUDIO_ART.heroValleyCanyon
+          : STUDIO_ART.heroValleyDay;
+
+  const heroBaseBg =
+    themeId === 'obsidian'
+      ? '#131626'
+      : themeId === 'terrarium'
+        ? '#E7EFE7'
+        : themeId === 'sunset'
+          ? '#FBF0E2'
+          : '#F5EFE5';
+
+  const heroOverlayColors: [string, string, string] =
+    themeId === 'obsidian'
+      ? ['rgba(16, 19, 34, 0.88)', 'rgba(16, 19, 34, 0.48)', 'rgba(16, 19, 34, 0)']
+      : themeId === 'terrarium'
+        ? ['rgba(235, 242, 234, 0.88)', 'rgba(235, 242, 234, 0.44)', 'rgba(235, 242, 234, 0)']
+        : themeId === 'sunset'
+          ? ['rgba(250, 240, 228, 0.88)', 'rgba(250, 240, 228, 0.44)', 'rgba(250, 240, 228, 0)']
+          : ['rgba(245, 239, 229, 0.88)', 'rgba(245, 239, 229, 0.44)', 'rgba(245, 239, 229, 0)'];
 
   const pipQuote = getPipQuote(data.energyScore, data.habitsDoneToday, habitsTotal, data.focusMinutesToday);
 
@@ -168,58 +190,61 @@ export function SanctuaryHome({
   }[] = [
     {
       id: 'pomodoro',
-      title: 'Focus Chronometer',
+      title: 'Focus Observatory',
       metric: `${data.focusMinutesToday}m`,
       detail: 'deep work banked',
       accent: palette.violet,
       soft: palette.violetSoft,
-      art: STUDIO_ART.focusChronometer,
+      art: STUDIO_ART.focusObservatory,
     },
     {
       id: 'workout',
-      title: 'Workout Arena',
+      title: 'Workout Summit',
       metric: `${data.workoutsThisWeek}`,
       detail: data.workoutsThisWeek === 1 ? 'session this week' : 'sessions this week',
       accent: palette.coral,
       soft: palette.coralSoft,
-      art: STUDIO_ART.workoutTotem,
+      art: STUDIO_ART.workoutSummit,
     },
     {
       id: 'calories',
-      title: 'Nutrition Kitchen',
+      title: 'Nutrition Orchard',
       metric: `${data.caloriesToday}`,
       detail: `of ${calorieGoal} kcal`,
       accent: palette.amber,
       soft: palette.amberSoft,
-      art: STUDIO_ART.nutritionBento,
+      art: STUDIO_ART.nutritionOrchard,
     },
     {
       id: 'momentum',
-      title: 'Trophy Passport',
+      title: 'Trophy Monument',
       metric: `Lv ${data.level}`,
       detail: `${data.xpTotal} XP earned`,
       accent: palette.green,
       soft: palette.greenSoft,
-      art: STUDIO_ART.trophyCrest,
+      art: STUDIO_ART.passportMonument,
     },
   ];
 
   return (
     <View style={{ gap: 22 }}>
-      {/* HERO LIVING ISLAND DIORAMA STAGE */}
+      {/* HERO MATTE LOW-POLY VALLEY SANCTUARY STAGE */}
       <TactileCard
         variant="hero"
         style={{
           overflow: 'hidden',
-          minHeight: isCompact ? undefined : 300,
-          backgroundColor: palette.isDark ? '#11101C' : '#F8F5EF',
+          minHeight: isCompact ? undefined : 334,
+          backgroundColor: heroBaseBg,
         }}
       >
         {isCompact ? (
-          <View style={{ width: '100%', height: 195, overflow: 'hidden' }}>
+          <View style={{ width: '100%', height: 210, overflow: 'hidden', backgroundColor: heroBaseBg }}>
             <Image
               source={heroArt}
-              style={{ width: '100%', height: '100%' }}
+              style={[
+                { width: '100%', height: '100%' },
+                Platform.OS === 'web' ? ({ objectPosition: 'right 20%' } as any) : null,
+              ]}
               resizeMode="cover"
             />
           </View>
@@ -233,14 +258,15 @@ export function SanctuaryHome({
                   width: '100%',
                   height: '100%',
                 },
+                Platform.OS === 'web' ? ({ objectPosition: 'right 18%' } as any) : null,
               ]}
               resizeMode="cover"
             />
 
-            {/* Smooth atmospheric gradient veil so typography pops cleanly on left while island shines on right */}
+            {/* Gentle atmospheric edge fade only behind left copy so the low-poly architecture stands crisp */}
             <LinearGradient
               colors={heroOverlayColors}
-              locations={[0, 0.48, 0.85]}
+              locations={[0, 0.44, 0.72]}
               start={{ x: 0, y: 0.5 }}
               end={{ x: 1, y: 0.5 }}
               style={StyleSheet.absoluteFillObject}
@@ -760,14 +786,18 @@ export function SanctuaryHome({
                 style={{
                   width: 82,
                   height: 82,
-                  borderRadius: 999,
+                  borderRadius: 20,
                   overflow: 'hidden',
-                  borderWidth: 2.5,
-                  borderColor: palette.isDark ? 'rgba(255, 206, 115, 0.55)' : palette.borderStrong,
-                  backgroundColor: '#FAF8F4',
+                  borderWidth: 1.5,
+                  borderColor: palette.borderStrong,
+                  backgroundColor: palette.isDark ? '#14182B' : '#F5F0E6',
                 }}
               >
-                <Image source={STUDIO_ART.companionPip} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+                <Image
+                  source={palette.isDark ? STUDIO_ART.companionPipNight : STUDIO_ART.companionPip}
+                  style={{ width: '100%', height: '100%' }}
+                  resizeMode="cover"
+                />
               </View>
               <View style={{ flex: 1 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -840,7 +870,7 @@ export function SanctuaryHome({
             </TactileCard>
           </TactileCard>
 
-          {/* 2x2 STUDIO BENTO PORTALS WITH BESPOKE ARTWORK */}
+          {/* 2x2 STUDIO SCENIC WORLD PORTALS */}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
             {studioPortals.map((portal) => (
               <TactileCard
@@ -851,53 +881,52 @@ export function SanctuaryHome({
                   onNavigate(portal.id);
                 }}
                 containerStyle={{ width: isCompact ? '100%' : '47.5%', flexGrow: 1 }}
-                style={{ padding: 16, gap: 12 }}
+                style={{ overflow: 'hidden' }}
               >
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <View
-                    style={{
-                      width: 52,
-                      height: 52,
-                      borderRadius: 16,
-                      overflow: 'hidden',
-                      borderWidth: 1.5,
-                      borderColor: palette.border,
-                    }}
-                  >
-                    <Image source={portal.art} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
-                  </View>
-                  <View
-                    style={{
-                      width: 28,
-                      height: 28,
-                      borderRadius: 99,
-                      backgroundColor: portal.soft,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <Ionicons name="arrow-forward" size={14} color={portal.accent} />
-                  </View>
+                <View style={{ width: '100%', height: 92, overflow: 'hidden', backgroundColor: palette.surfaceSubtle }}>
+                  <Image source={portal.art} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
                 </View>
 
-                <View>
-                  <Text style={{ fontFamily: SANS_FONT, fontWeight: '800', fontSize: 12, color: palette.inkSoft }}>
-                    {portal.title}
-                  </Text>
-                  <Text
-                    style={{
-                      fontFamily: MONO_FONT,
-                      fontWeight: '800',
-                      fontSize: 22,
-                      color: palette.ink,
-                      marginTop: 2,
-                    }}
-                  >
-                    {portal.metric}
-                  </Text>
-                  <Text style={{ fontFamily: SANS_FONT, fontWeight: '600', fontSize: 11, color: palette.inkMuted }}>
-                    {portal.detail}
-                  </Text>
+                <View style={{ padding: 14, gap: 6 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                    <Text
+                      style={{ fontFamily: SANS_FONT, fontWeight: '800', fontSize: 12, color: palette.inkSoft, flex: 1 }}
+                      numberOfLines={1}
+                    >
+                      {portal.title}
+                    </Text>
+                    <View
+                      style={{
+                        width: 24,
+                        height: 24,
+                        borderRadius: 99,
+                        backgroundColor: portal.soft,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Ionicons name="arrow-forward" size={12} color={portal.accent} />
+                    </View>
+                  </View>
+
+                  <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+                    <Text
+                      style={{
+                        fontFamily: MONO_FONT,
+                        fontWeight: '800',
+                        fontSize: 22,
+                        color: palette.ink,
+                      }}
+                    >
+                      {portal.metric}
+                    </Text>
+                    <Text
+                      style={{ fontFamily: SANS_FONT, fontWeight: '600', fontSize: 11, color: palette.inkMuted, flexShrink: 1 }}
+                      numberOfLines={1}
+                    >
+                      {portal.detail}
+                    </Text>
+                  </View>
                 </View>
               </TactileCard>
             ))}

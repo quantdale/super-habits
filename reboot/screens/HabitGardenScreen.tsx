@@ -232,40 +232,36 @@ export function HabitGardenScreen() {
         }
       />
 
-      {/* AVOCATION-INSPIRED LIVING BOTANICAL TERRARIUM STAGE */}
+      {/* MATTE LOW-POLY BOTANICAL GROVE STAGE */}
       <TactileCard
         variant="hero"
         style={{
           overflow: 'hidden',
-          padding: isCompact ? 18 : 26,
           flexDirection: isWide ? 'row' : 'column',
-          alignItems: 'center',
-          gap: 24,
-          backgroundColor: palette.isDark ? '#14201A' : '#F8F5EE',
+          alignItems: 'stretch',
+          backgroundColor: palette.isDark ? '#15221B' : '#FBF8F1',
         }}
       >
         <Animated.View
           style={{
-            width: isWide ? 290 : '100%',
-            height: isWide ? 210 : 195,
-            borderRadius: 24,
+            width: isWide ? 330 : '100%',
+            minHeight: isWide ? 240 : 205,
             overflow: 'hidden',
-            borderWidth: 2,
-            borderColor: palette.borderStrong,
+            backgroundColor: palette.isDark ? '#182820' : '#ECE7DC',
             transform: [{ scale: gardenBounce }],
           }}
         >
-          <Image source={STUDIO_ART.gardenTerrarium} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+          <Image source={STUDIO_ART.habitsGrove} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
           {waterSpark ? (
             <View
               style={{
                 position: 'absolute',
-                bottom: 12,
-                right: 12,
+                bottom: 14,
+                right: 14,
                 paddingHorizontal: 12,
                 paddingVertical: 6,
                 borderRadius: 999,
-                backgroundColor: 'rgba(22, 195, 100, 0.92)',
+                backgroundColor: 'rgba(43, 153, 98, 0.94)',
               }}
             >
               <Text style={{ fontFamily: SANS_FONT, fontWeight: '800', fontSize: 12, color: '#FFFFFF' }}>
@@ -275,7 +271,7 @@ export function HabitGardenScreen() {
           ) : null}
         </Animated.View>
 
-        <View style={{ flex: 1, width: '100%', gap: 14 }}>
+        <View style={{ flex: 1, width: '100%', padding: isCompact ? 18 : 26, justifyContent: 'center', gap: 14 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
             <View
               style={{

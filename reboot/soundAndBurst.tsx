@@ -149,7 +149,7 @@ function synthJoyfulSound(kind: SoundKind, comboStep = 0) {
   }
 }
 
-const SPARK_COLORS = ['#FF4F38', '#16C364', '#2764FF', '#F59E0B', '#7A4BFF', '#EC3E85', '#C5EE19'];
+const SPARK_COLORS = ['#DF563B', '#2B9962', '#3464DC', '#E49B23', '#6F52D9', '#D9467C', '#B8DC28'];
 
 function ConfettiBurst({ burstId, count = 24, spread = 1 }: { burstId: number; count?: number; spread?: number }) {
   const particles = useMemo(
@@ -218,7 +218,15 @@ function ConfettiBurst({ burstId, count = 24, spread = 1 }: { burstId: number; c
   );
 }
 
-function MilestoneSpotlight({ badgeKind, accent }: { badgeKind?: MilestonePayload['badgeKind']; accent: string }) {
+function MilestoneSpotlight({
+  badgeKind,
+  accent,
+  isDark,
+}: {
+  badgeKind?: MilestonePayload['badgeKind'];
+  accent: string;
+  isDark?: boolean;
+}) {
   const floatAnim = useRef(new Animated.Value(0)).current;
   const popAnim = useRef(new Animated.Value(0.82)).current;
 
@@ -236,34 +244,37 @@ function MilestoneSpotlight({ badgeKind, accent }: { badgeKind?: MilestonePayloa
 
   const art =
     badgeKind === 'focus'
-      ? STUDIO_ART.focusChronometer
+      ? STUDIO_ART.focusObservatory
       : badgeKind === 'mover'
-        ? STUDIO_ART.workoutTotem
+        ? STUDIO_ART.workoutSummit
         : badgeKind === 'bloom'
-          ? STUDIO_ART.companionPip
-          : STUDIO_ART.trophyCrest;
+          ? isDark
+            ? STUDIO_ART.companionPipNight
+            : STUDIO_ART.companionPip
+          : STUDIO_ART.passportMonument;
 
   return (
     <View style={{ width: 184, height: 184, alignItems: 'center', justifyContent: 'center' }}>
       <View
         style={{
           position: 'absolute',
-          width: 178,
-          height: 178,
-          borderRadius: 999,
+          width: 174,
+          height: 174,
+          borderRadius: 42,
           backgroundColor: accent,
-          opacity: 0.22,
+          opacity: 0.16,
+          transform: [{ rotate: '8deg' }],
         }}
       />
       <Animated.View
         style={{
           width: 152,
           height: 152,
-          borderRadius: 36,
+          borderRadius: 28,
           overflow: 'hidden',
-          borderWidth: 3,
-          borderColor: 'rgba(255,255,255,0.85)',
-          backgroundColor: '#FAF8F4',
+          borderWidth: 2,
+          borderColor: 'rgba(245, 240, 230, 0.78)',
+          backgroundColor: '#F5F0E6',
           transform: [{ scale: popAnim }, { translateY: floatAnim }],
         }}
       >
@@ -468,7 +479,7 @@ export function RebootFXProvider({ children }: { children: React.ReactNode }) {
                   : null,
               ]}
             >
-              <MilestoneSpotlight badgeKind={milestone.badgeKind} accent={mAccent} />
+              <MilestoneSpotlight badgeKind={milestone.badgeKind} accent={mAccent} isDark={palette.isDark} />
 
               <View
                 style={{
