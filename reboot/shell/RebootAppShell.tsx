@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
+  Animated,
+  Easing,
   Image,
   Modal,
   Platform,
@@ -15,7 +17,9 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Todo } from '@/core/db/types';
 import { WORLD_ART } from '@/reboot/assets';
+import { AmbientSkyCanvas, SKY_MOOD_ORDER, type SkyMood } from '@/reboot/components/AmbientSkyCanvas';
 import { ChipPill, ClayButton, ClayCard } from '@/reboot/components/ClayPrimitives';
+import { StickerPassportModal } from '@/reboot/components/StickerPassportModal';
 import { useRebootFX } from '@/reboot/soundAndBurst';
 import { useRebootData } from '@/reboot/store/useRebootData';
 import {
@@ -52,6 +56,14 @@ const RIGHT_DOCK: DockItem[] = [
   { id: 'nutrition', label: 'Kitchen', icon: 'restaurant', accent: (p) => p.gold },
 ];
 
+const VALID_TABS: RebootTab[] = ['home', 'habits', 'todos', 'focus', 'workout', 'nutrition', 'vault'];
+
+function readTabFromHash(): RebootTab {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return 'home';
+  const raw = window.location.hash.replace(/^#/, '').trim() as RebootTab;
+  return VALID_TABS.includes(raw) ? raw : 'home';
+}
+
 export function RebootAppShell() {
   const { palette, themeId, setThemeId, cycleTheme } = useWorldTheme();
   const { soundEnabled, setSoundEnabled, playSound, triggerBurst } = useRebootFX();
@@ -60,24 +72,68 @@ export function RebootAppShell() {
   const insets = useSafeAreaInsets();
   const isCompact = width < 640;
 
-  const [activeTab, setActiveTab] = useState<RebootTab>('home');
+  const [activeTab, setActiveTab] = useState<RebootTab>(() => readTabFromHash());
   const [focusTodoTarget, setFocusTodoTarget] = useState<Todo | null>(null);
   const [sparkOpen, setSparkOpen] = useState(false);
   const [studioOpen, setStudioOpen] = useState(false);
+  const [passportOpen, setPassportOpen] = useState(false);
+  const [skyMood, setSkyMoodState] = useState<SkyMood>(() => {
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      const saved = window.localStorage.getItem('superhabits.reboot.skyMood') as SkyMood | null;
+      if (saved && SKY_MOOD_ORDER.includes(saved)) return saved;
+    }
+    return palette.isDark ? 'fireflies' : 'sunny';
+  });
+
+  const setSkyMood = (next: SkyMood) => {
+    setSkyMoodState(next);
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      window.localStorage.setItem('superhabits.reboot.skyMood', next);
+    }
+  };
+
+  const stageAnim = useRef(new Animated.Value(1)).current;
+  const sparkOrbScale = useRef(new Animated.Value(1)).current;
 
   // Spark quick-add state
   const [sparkKind, setSparkKind] = useState<'habit' | 'quest' | 'meal'>('quest');
   const [sparkText, setSparkText] = useState('');
   const [sparkNumber, setSparkNumber] = useState('420');
 
+  useEffect(() => {
+    stageAnim.setValue(0);
+    Animated.timing(stageAnim, {
+      toValue: 1,
+      duration: 240,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }, [activeTab, stageAnim]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const onHashChange = () => {
+      const next = readTabFromHash();
+      setActiveTab((cur) => (cur === next ? cur : next));
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
   const navigate = (tab: RebootTab) => {
     if (tab !== activeTab) playSound('tap');
     setActiveTab(tab);
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      const targetHash = `#${tab}`;
+      if (window.location.hash !== targetHash) {
+        window.history.replaceState(null, '', targetHash);
+      }
+    }
   };
 
   const handleFocusTodo = (todo: Todo) => {
     setFocusTodoTarget(todo);
-    setActiveTab('focus');
+    navigate('focus');
   };
 
   const handleSparkSubmit = async () => {
@@ -196,6 +252,9 @@ export function RebootAppShell() {
         }}
       />
 
+      {/* AMBIENT ANIMATED SKY PARTICLES */}
+      <AmbientSkyCanvas mood={skyMood} />
+
       {/* TOP LIVING COMPANION RIBBON */}
       <View
         style={{
@@ -305,6 +364,41 @@ export function RebootAppShell() {
             ) : null}
           </Pressable>
 
+          {/* Sticker Passport Trigger */}
+          <Pressable
+            onPress={() => {
+              playSound('pop');
+              setPassportOpen(true);
+            }}
+            accessibilityLabel="Open sticker stamp passport"
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 6,
+              backgroundColor: palette.goldSoft,
+              paddingHorizontal: isCompact ? 10 : 12,
+              paddingVertical: 8,
+              borderRadius: 999,
+              borderWidth: 2,
+              borderColor: palette.gold,
+              borderBottomWidth: 4,
+              borderBottomColor: palette.goldDark,
+            }}
+          >
+            <Text style={{ fontSize: 14 }}>🛂</Text>
+            {!isCompact ? (
+              <Text
+                style={{
+                  fontSize: 12.5,
+                  fontWeight: '900',
+                  color: palette.isDark ? '#FFFFFF' : palette.ink,
+                }}
+              >
+                Passport
+              </Text>
+            ) : null}
+          </Pressable>
+
           {/* 1-Tap World Theme Switcher */}
           <Pressable
             onPress={() => {
@@ -358,7 +452,30 @@ export function RebootAppShell() {
       </View>
 
       {/* MAIN REALM STAGE */}
-      <View style={{ flex: 1, zIndex: 10 }}>
+      <Animated.View
+        style={{
+          flex: 1,
+          zIndex: 10,
+          opacity: stageAnim.interpolate({
+            inputRange: [0, 1],
+            outputRange: [0.35, 1],
+          }),
+          transform: [
+            {
+              translateY: stageAnim.interpolate({
+                inputRange: [0, 1],
+                outputRange: [12, 0],
+              }),
+            },
+            {
+              scale: stageAnim.interpolate({
+                inputRange: [0, 1],
+                outputRange: [0.988, 1],
+              }),
+            },
+          ],
+        }}
+      >
         {activeTab === 'home' ? (
           <SanctuaryHome
             onNavigate={navigate}
@@ -366,6 +483,12 @@ export function RebootAppShell() {
               playSound('pop');
               setSparkOpen(true);
             }}
+            onOpenPassport={() => {
+              playSound('pop');
+              setPassportOpen(true);
+            }}
+            skyMood={skyMood}
+            onChangeSkyMood={setSkyMood}
             onFocusTodo={handleFocusTodo}
           />
         ) : null}
@@ -380,7 +503,7 @@ export function RebootAppShell() {
         {activeTab === 'workout' ? <EnergyArenaScreen /> : null}
         {activeTab === 'nutrition' ? <FlavorKitchenScreen /> : null}
         {activeTab === 'vault' ? <TrophyVaultScreen /> : null}
-      </View>
+      </Animated.View>
 
       {/* FLOATING SPATIAL ISLAND DOCK */}
       <View
@@ -426,34 +549,52 @@ export function RebootAppShell() {
               playSound('pop');
               setSparkOpen(true);
             }}
+            onPressIn={() => {
+              Animated.spring(sparkOrbScale, {
+                toValue: 0.9,
+                tension: 300,
+                friction: 14,
+                useNativeDriver: true,
+              }).start();
+            }}
+            onPressOut={() => {
+              Animated.spring(sparkOrbScale, {
+                toValue: 1,
+                tension: 220,
+                friction: 10,
+                useNativeDriver: true,
+              }).start();
+            }}
             accessibilityLabel="Quick Spark add"
             style={{
               marginHorizontal: isCompact ? 4 : 8,
             }}
           >
-            <LinearGradient
-              colors={[palette.coral, palette.pink]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={{
-                width: 52,
-                height: 52,
-                borderRadius: 20,
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderWidth: 2,
-                borderColor: 'rgba(255,255,255,0.85)',
-                borderBottomWidth: 5,
-                borderBottomColor: palette.coralDark,
-                shadowColor: palette.coral,
-                shadowOffset: { width: 0, height: 6 },
-                shadowOpacity: 0.36,
-                shadowRadius: 12,
-                elevation: 8,
-              }}
-            >
-              <MaterialIcons name="add" size={28} color="#FFFFFF" />
-            </LinearGradient>
+            <Animated.View style={{ transform: [{ scale: sparkOrbScale }] }}>
+              <LinearGradient
+                colors={[palette.coral, palette.pink]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={{
+                  width: 52,
+                  height: 52,
+                  borderRadius: 20,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  borderWidth: 2,
+                  borderColor: 'rgba(255,255,255,0.85)',
+                  borderBottomWidth: 5,
+                  borderBottomColor: palette.coralDark,
+                  shadowColor: palette.coral,
+                  shadowOffset: { width: 0, height: 6 },
+                  shadowOpacity: 0.36,
+                  shadowRadius: 12,
+                  elevation: 8,
+                }}
+              >
+                <MaterialIcons name="add" size={28} color="#FFFFFF" />
+              </LinearGradient>
+            </Animated.View>
           </Pressable>
 
           {RIGHT_DOCK.map(renderDockButton)}
@@ -695,11 +836,15 @@ export function RebootAppShell() {
               label="Done"
               color={palette.ink}
               shadowColor="rgba(0,0,0,0.35)"
+              textColor={palette.isDark ? '#131024' : '#FFFFFF'}
               onPress={() => setStudioOpen(false)}
             />
           </Pressable>
         </Pressable>
       </Modal>
+
+      {/* COLLECTIBLE STICKER STAMP PASSPORT MODAL */}
+      <StickerPassportModal visible={passportOpen} onClose={() => setPassportOpen(false)} />
     </View>
   );
 }

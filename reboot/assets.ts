@@ -13,4 +13,6 @@ export const WORLD_ART = {
   badgeStreak: require('@/assets/worlds/badge_streak.jpg') as ImageSourcePropType,
   badgeZen: require('@/assets/worlds/badge_zen.jpg') as ImageSourcePropType,
   badgeSpark: require('@/assets/worlds/badge_spark.jpg') as ImageSourcePropType,
+  islandMapDiorama: require('@/assets/worlds/island_map_diorama.jpg') as ImageSourcePropType,
+  stickerPassportCrest: require('@/assets/worlds/sticker_passport_crest.jpg') as ImageSourcePropType,
 } as const;

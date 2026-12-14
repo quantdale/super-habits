@@ -1,6 +1,7 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
+  Easing,
   Image,
   Platform,
   Pressable,
@@ -13,7 +14,9 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialIcons } from '@expo/vector-icons';
 import { WORLD_ART } from '@/reboot/assets';
+import { SKY_MOOD_META, SKY_MOOD_ORDER, type SkyMood } from '@/reboot/components/AmbientSkyCanvas';
 import { ClayButton, ClayCard, RingGauge, SectionHeader } from '@/reboot/components/ClayPrimitives';
+import { FloatingIslandMap } from '@/reboot/components/FloatingIslandMap';
 import { useRebootFX } from '@/reboot/soundAndBurst';
 import { useRebootData } from '@/reboot/store/useRebootData';
 import { DISPLAY_FONT, useWorldTheme } from '@/reboot/theme';
@@ -38,10 +41,16 @@ function greetingForHour(): string {
 export function SanctuaryHome({
   onNavigate,
   onOpenSpark,
+  onOpenPassport,
+  skyMood,
+  onChangeSkyMood,
   onFocusTodo,
 }: {
   onNavigate: (tab: RebootTab) => void;
   onOpenSpark: () => void;
+  onOpenPassport: () => void;
+  skyMood: SkyMood;
+  onChangeSkyMood: (mood: SkyMood) => void;
   onFocusTodo: (todo: Todo) => void;
 }) {
   const { palette } = useWorldTheme();
@@ -50,20 +59,82 @@ export function SanctuaryHome({
   const { width } = useWindowDimensions();
   const isWide = width >= 920;
 
+  const [heroMode, setHeroMode] = useState<'sanctuary' | 'map'>('sanctuary');
   const [pipCheerIdx, setPipCheerIdx] = useState(0);
   const [pipExcited, setPipExcited] = useState(false);
   const pipBounce = useRef(new Animated.Value(1)).current;
+  const pipFloat = useRef(new Animated.Value(0)).current;
+  const pipTilt = useRef(new Animated.Value(0)).current;
+  const heartPop = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pipFloat, {
+          toValue: -4,
+          duration: 1700,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+        Animated.timing(pipFloat, {
+          toValue: 0,
+          duration: 1700,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [pipFloat]);
 
   const handlePetPip = () => {
     setPipExcited(true);
     setPipCheerIdx((i) => (i + 1) % PIP_CHEERS.length);
     playSound('pop');
-    Animated.sequence([
-      Animated.spring(pipBounce, { toValue: 1.16, tension: 260, friction: 6, useNativeDriver: true }),
-      Animated.spring(pipBounce, { toValue: 1, tension: 180, friction: 8, useNativeDriver: true }),
+    heartPop.setValue(0);
+    Animated.parallel([
+      Animated.sequence([
+        Animated.spring(pipBounce, { toValue: 1.16, tension: 260, friction: 6, useNativeDriver: true }),
+        Animated.spring(pipBounce, { toValue: 1, tension: 180, friction: 8, useNativeDriver: true }),
+      ]),
+      Animated.sequence([
+        Animated.timing(pipTilt, { toValue: -1, duration: 85, useNativeDriver: true }),
+        Animated.timing(pipTilt, { toValue: 1, duration: 110, useNativeDriver: true }),
+        Animated.timing(pipTilt, { toValue: 0, duration: 95, useNativeDriver: true }),
+      ]),
+      Animated.timing(heartPop, {
+        toValue: 1,
+        duration: 850,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
     ]).start();
     setTimeout(() => setPipExcited(false), 1800);
   };
+
+  const pipMood = useMemo(() => {
+    if (pipExcited) return { label: '💖 Giggling!', color: palette.pink };
+    if (data.isEmptyWorkspace) return { label: '🫧 Sleepy Sprout', color: palette.sky };
+    if (data.energyScore >= 75 || (data.habits.length > 0 && data.habitsDoneToday === data.habits.length)) {
+      return { label: '🌟 Radiant Superstar', color: palette.gold };
+    }
+    if (data.energyScore >= 40) return { label: '✨ Flowing Friend', color: palette.mint };
+    return { label: '🌱 Curious Explorer', color: palette.coral };
+  }, [pipExcited, data.isEmptyWorkspace, data.energyScore, data.habits.length, data.habitsDoneToday, palette]);
+
+  const pipRotate = pipTilt.interpolate({
+    inputRange: [-1, 0, 1],
+    outputRange: ['-7deg', '0deg', '7deg'],
+  });
+  const heartTranslateY = heartPop.interpolate({
+    inputRange: [0, 1],
+    outputRange: [6, -26],
+  });
+  const heartOpacity = heartPop.interpolate({
+    inputRange: [0, 0.2, 0.75, 1],
+    outputRange: [0, 1, 1, 0],
+  });
 
   const pendingTodos = useMemo(
     () => data.todos.filter((t) => t.completed === 0).slice(0, 4),
@@ -98,7 +169,152 @@ export function SanctuaryHome({
         gap: 22,
       }}
     >
-      {/* CINEMATIC LIVING SANCTUARY HERO */}
+      {/* HERO VIEW SWITCHER + SKY MOOD PILL BAR */}
+      <View
+        style={{
+          flexDirection: isWide ? 'row' : 'column',
+          alignItems: isWide ? 'center' : 'stretch',
+          justifyContent: 'space-between',
+          gap: 10,
+        }}
+      >
+        {/* Sanctuary View vs Island Map Toggle */}
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 6,
+            backgroundColor: palette.surface,
+            padding: 5,
+            borderRadius: 22,
+            borderWidth: 2,
+            borderColor: palette.surfaceBorder,
+            borderBottomWidth: 4,
+            borderBottomColor: palette.surfaceBevel,
+            alignSelf: isWide ? 'flex-start' : 'flex-start',
+          }}
+        >
+          {(
+            [
+              { id: 'sanctuary', label: 'Sanctuary View', emoji: '🏡', color: palette.coral },
+              { id: 'map', label: 'Island Map', emoji: '🏝️', color: palette.mint },
+            ] as const
+          ).map((opt) => {
+            const active = heroMode === opt.id;
+            return (
+              <Pressable
+                key={opt.id}
+                onPress={() => {
+                  if (heroMode !== opt.id) {
+                    playSound('pop');
+                    setHeroMode(opt.id);
+                  }
+                }}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 6,
+                  paddingHorizontal: 14,
+                  paddingVertical: 8,
+                  borderRadius: 16,
+                  backgroundColor: active ? opt.color : 'transparent',
+                }}
+              >
+                <Text style={{ fontSize: 14 }}>{opt.emoji}</Text>
+                <Text
+                  style={{
+                    fontFamily: DISPLAY_FONT,
+                    fontSize: 13.5,
+                    fontWeight: '700',
+                    color: active ? '#FFFFFF' : palette.inkSoft,
+                  }}
+                >
+                  {opt.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {/* Sky Mood Pill Switcher + Passport Trigger */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
+        >
+          {SKY_MOOD_ORDER.map((moodId) => {
+            const meta = SKY_MOOD_META[moodId];
+            const active = skyMood === moodId;
+            const hue = meta.accent(palette);
+            return (
+              <Pressable
+                key={moodId}
+                onPress={() => {
+                  playSound('pop');
+                  onChangeSkyMood(moodId);
+                }}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 5,
+                  paddingHorizontal: 12,
+                  paddingVertical: 7,
+                  borderRadius: 999,
+                  backgroundColor: active ? hue : palette.surface,
+                  borderWidth: 2,
+                  borderColor: active ? hue : palette.surfaceBorder,
+                  borderBottomWidth: active ? 4 : 3,
+                  borderBottomColor: active ? 'rgba(0,0,0,0.22)' : palette.surfaceBevel,
+                }}
+              >
+                <Text style={{ fontSize: 13 }}>{meta.emoji}</Text>
+                <Text
+                  style={{
+                    fontSize: 12,
+                    fontWeight: '900',
+                    color: active ? (moodId === 'sunny' ? '#1F1830' : '#FFFFFF') : palette.inkSoft,
+                  }}
+                >
+                  {meta.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+
+          <Pressable
+            onPress={onOpenPassport}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 5,
+              paddingHorizontal: 12,
+              paddingVertical: 7,
+              borderRadius: 999,
+              backgroundColor: palette.goldSoft,
+              borderWidth: 2,
+              borderColor: palette.gold,
+              borderBottomWidth: 3,
+              borderBottomColor: palette.goldDark,
+            }}
+          >
+            <Text style={{ fontSize: 13 }}>🛂</Text>
+            <Text
+              style={{
+                fontSize: 12,
+                fontWeight: '900',
+                color: palette.isDark ? '#FFFFFF' : palette.ink,
+              }}
+            >
+              Stamp Book
+            </Text>
+          </Pressable>
+        </ScrollView>
+      </View>
+
+      {/* CINEMATIC LIVING SANCTUARY HERO OR INTERACTIVE ISLAND MAP */}
+      {heroMode === 'map' ? (
+        <FloatingIslandMap onNavigate={onNavigate} onOpenSpark={onOpenSpark} />
+      ) : (
       <View
         style={{
           borderRadius: 36,
@@ -205,37 +421,73 @@ export function SanctuaryHome({
                 maxWidth: 500,
               }}
             >
-              <Animated.View style={{ transform: [{ scale: pipBounce }] }}>
-                <Image
-                  source={showCelebratingPip ? WORLD_ART.pipCelebrating : WORLD_ART.mascotPip}
+              <View style={{ position: 'relative' }}>
+                <Animated.View
                   style={{
-                    width: 64,
-                    height: 64,
-                    borderRadius: 22,
-                    borderWidth: 2,
-                    borderColor: palette.gold,
-                  }}
-                />
-              </Animated.View>
-              <View style={{ flex: 1 }}>
-                <Text
-                  style={{
-                    fontSize: 11,
-                    fontWeight: '900',
-                    color: palette.coral,
-                    textTransform: 'uppercase',
-                    letterSpacing: 0.8,
+                    transform: [
+                      { translateY: pipFloat },
+                      { scale: pipBounce },
+                      { rotate: pipRotate },
+                    ],
                   }}
                 >
-                  Pip · Tap to high-five!
-                </Text>
+                  <Image
+                    source={showCelebratingPip ? WORLD_ART.pipCelebrating : WORLD_ART.mascotPip}
+                    style={{
+                      width: 64,
+                      height: 64,
+                      borderRadius: 22,
+                      borderWidth: 2.5,
+                      borderColor: pipMood.color,
+                    }}
+                  />
+                </Animated.View>
+                <Animated.View
+                  pointerEvents="none"
+                  style={{
+                    position: 'absolute',
+                    top: -6,
+                    right: -6,
+                    opacity: heartOpacity,
+                    transform: [{ translateY: heartTranslateY }],
+                  }}
+                >
+                  <Text style={{ fontSize: 18 }}>💖</Text>
+                </Animated.View>
+              </View>
+              <View style={{ flex: 1 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+                  <Text
+                    style={{
+                      fontSize: 11,
+                      fontWeight: '900',
+                      color: palette.coral,
+                      textTransform: 'uppercase',
+                      letterSpacing: 0.8,
+                    }}
+                  >
+                    Pip · Tap to high-five!
+                  </Text>
+                  <View
+                    style={{
+                      backgroundColor: `${pipMood.color}24`,
+                      paddingHorizontal: 8,
+                      paddingVertical: 2,
+                      borderRadius: 999,
+                    }}
+                  >
+                    <Text style={{ fontSize: 10, fontWeight: '900', color: pipMood.color }}>
+                      {pipMood.label}
+                    </Text>
+                  </View>
+                </View>
                 <Text
                   style={{
                     fontSize: 14,
                     fontWeight: '800',
                     color: palette.ink,
                     lineHeight: 19,
-                    marginTop: 2,
+                    marginTop: 3,
                   }}
                 >
                   {pipLine}
@@ -292,6 +544,7 @@ export function SanctuaryHome({
           </View>
         </View>
       </View>
+      )}
 
       {/* ONE-CLICK VIBRANT PLAYGROUND SEEDER WHEN FRESH */}
       {data.isEmptyWorkspace ? (
@@ -385,10 +638,12 @@ export function SanctuaryHome({
                       celebratePip: res.justFinished,
                     });
                   }}
-                  style={{
+                  containerStyle={{
                     width: isWide ? '31.8%' : '47.5%',
-                    minWidth: 155,
+                    minWidth: isWide ? 180 : 140,
                     flexGrow: 1,
+                  }}
+                  style={{
                     padding: 16,
                     gap: 12,
                   }}
