@@ -1,4 +1,75 @@
-# SuperHabits handoff (2026-12-09 — Product Reset Integrated)
+# SuperHabits Handoff — Project Parked Indefinitely (2026-12-15)
+
+> **FINAL PARKED STATE (2026-12-15 — Owner-Directed Indefinite Freeze).** Super Habits is officially parked indefinitely on `main` following the consolidation and stabilization of the **Super Habits V2 Living Sanctuary** experience (`reboot/super-habits-v2` merged cleanly via `--no-ff` into `main`, preserving complete branch history). No active development servers, background tasks, or autonomous campaigns remain running.
+>
+> **Production & Data Holds Preserved Untouched:**
+>
+> - `vercel.json` retains `git.deploymentEnabled.main: false` (pushing `main` does **not** deploy to production).
+> - Existing Vercel deployment, Supabase state, credentials, personal data, and backups are untouched.
+> - Do **not** resume production deployment or cloud account activation without explicit owner authorization.
+
+## Current Architecture & Implementation State (V2 Living Sanctuary on `main`)
+
+The shipped app entry point [app/index.tsx](../app/index.tsx) renders `<RebootAppShell />` ([reboot/shell/RebootAppShell.tsx](../reboot/shell/RebootAppShell.tsx)), backed by the existing local-first SQLite database (`core/db/`, **schema version 29**, WAL on native, SQLite WASM + OPFS on web) and feature data layers (`features/*/*.data.ts`) through [reboot/store/useRebootData.ts](../reboot/store/useRebootData.ts).
+
+| Surface                | Key Files                                                                                                                                                                   | Shipped State                                                                                                                                                                                                                                                                                                                                      |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Shell & Navigation** | `reboot/shell/RebootAppShell.tsx`, `reboot/theme.ts`, `reboot/assets.ts`                                                                                                    | Single-page shell with 4 low-poly valley world themes (`Sunlit Valley`, `Twilight Ridge`, `Moss Pavilion`, `Canyon Dusk`), responsive desktop sidebar + 6-tab mobile bottom bar (`Today / Habits / Tasks / Focus / Gym / Food`), progressive Quick Add sheet, and Passport header pill.                                                            |
+| **Today**              | `reboot/screens/SanctuaryHome.tsx`                                                                                                                                          | Minimalist low-poly valley hero, one primary contextual CTA, daily pulse bar (`Habits / Tasks / Fuel / Focus / ⚡ Energy % / Streak`), collapsible 7-day rhythm & Pip strip, and focused Today pillars.                                                                                                                                            |
+| **Habits**             | `reboot/screens/HabitGardenScreen.tsx`, `reboot/components/LivingHabitConservatory.tsx`, `reboot/progression/livingWorlds.ts`, `reboot/progression/speciesPrefs.ts`         | Living 16-step adaptive botanical conservatory across 16 plant species (empty pot at `0/16` → full tree/bloom at `16/16`, scaling automatically for any daily target), living dew-drop bottle, species picker, restored `Time ▾` progressive filter (`All times / Morning / Afternoon / Evening / Anytime`), and collapsible 21-day history grids. |
+| **Tasks**              | `reboot/screens/QuestBoardScreen.tsx`, `reboot/components/LivingTaskMonument.tsx`, `reboot/components/monument3d/{Monument3DCanvas,builders}.ts`                            | Interactive Three.js 3D low-poly monument with 7 rotating weekday worlds, drag-to-orbit + 4 camera presets (`3/4 / Front / Side / Aerial`), progressive tier drop-in animations, milestone rays/motion/sky lanterns, and `visibilitychange` + `IntersectionObserver` RAF pause.                                                                    |
+| **Focus**              | `reboot/screens/FocusObservatoryScreen.tsx`                                                                                                                                 | Intentionally left unchanged per owner preference; persists Pomodoro sessions to SQLite.                                                                                                                                                                                                                                                           |
+| **Workout**            | `reboot/screens/EnergyArenaScreen.tsx`, `reboot/workout/{exerciseLibrary,ExerciseDemoStage}.ts(x)`, `reboot/workout/studio3d/{mannequin,animations,Exercise3DCanvas}.ts(x)` | 48-exercise 3D low-poly form studio with 2-bone IK mannequin, 15 studio props, `3/4 View / Side / Front` camera presets, 360° orbit, tempo/muscle cues, and inline live-set logging. All 48 exercises × 3 angles (`144` renders) were visually audited and 15 exercises fixed and re-verified clean.                                               |
+| **Nutrition**          | `reboot/screens/FlavorKitchenScreen.tsx`, `reboot/components/LivingCulinaryTable.tsx`, `reboot/nutrition/{foodAtlas,FoodAtlasCard}.ts(x)`, `public/media/foods/*.webp`      | Living low-poly stoneware bento platter + 3 macro vessels + hydration glass vessel + searchable Global Pantry featuring 90 custom matte low-poly `.webp` icons (`358.6 KB` total), `"Approx. per serving"` disclosure, mathematically verified P/C/F-to-kcal entries, and false-positive-free diary icon matching.                                 |
+| **Passport**           | `reboot/screens/TrophyVaultScreen.tsx`                                                                                                                                      | Clean level, streak, XP, and achievement overview.                                                                                                                                                                                                                                                                                                 |
+
+## Known Limitations & Unresolved Issues (Resume Checklist)
+
+When resuming development in a future session, address these known items before cutting a production release:
+
+1. **Legacy Navigation & E2E Selector Drift (Intentional V2 Shell Delta):**
+   - `tests/healthNavigationW10.test.ts` (`1/188` unit failure) and `scripts/journey-label-parity.mjs` expect the pre-reboot `NAV_ITEMS` array in `app/index.tsx` (`To Do`, `Calories`).
+   - Pre-reboot Playwright specs that rely on `e2e/helpers/dbHarness.ts` (`getByRole('tab', { name: 'Today' | 'To Do' })`) or the legacy Settings modal button (`e2e/local-only-mode.spec.ts`, `e2e/not-found-route.spec.ts`, `e2e/web-console-warnings.spec.ts`, and feature journey specs) fail until `RebootAppShell` adds semantic `accessibilityRole="tab"` / Settings access and E2E selectors are updated to the V2 shell.
+   - Note: `e2e/infrastructure.spec.ts` (`10/10`) and `npm run test:integration` (`157/157` active files, `1,050/1,050` SQLite tests) pass on `main`.
+2. **Settings / Backup & Restore UI Wiring in V2 Shell:**
+   - The underlying local-only portable backup, Backup Completeness V2 (`core/backup/`), and `features/settings/SettingsScreen.tsx` remain intact in the repository, but `RebootAppShell` does not yet expose a Settings modal trigger to reach them from the V2 UI.
+3. **Native iOS / Android Parity for 3D Canvases & Food Icons:**
+   - `Monument3DCanvas` and `Exercise3DCanvas` use WebGL (`three`) on Web/PWA and display graceful fallback cards on native (`Platform.OS !== 'web'`).
+   - `FoodIconTile` loads `/media/foods/*.webp` on web (cached offline by `public/sw.js`); native builds need static `require()` asset mapping or bundled asset loading for offline food icons.
+4. **Device-Local V2 Preferences vs Backup Manifest:**
+   - `habitSpecies`, `taskStructureMode`, and daily `waterCups` persist cross-platform (`localStorage` on web, `AsyncStorage` on native) but are not yet part of `RecoverableSettingsV6` in `core/backup/backupSettings.ts`.
+5. **Repo-Wide Legacy Lint Debt:**
+   - All V2 files touched during consolidation pass ESLint with `0` errors; older pre-reboot files in the repo still have baseline Prettier/ESLint warnings (`npm run lint` repo-wide is not zero-warning).
+6. **Production Release Holds:**
+   - `vercel.json` holds `main` deployments (`git.deploymentEnabled.main: false`). Re-enabling production deploy, Supabase cloud backup, or store submissions remains owner-gated.
+
+## How to Resume Development Later
+
+```bash
+# 1. Start from clean main
+git checkout main && git pull --ff-only origin main
+npm install
+
+# 2. Local development or hermetic local PWA preview (zero Supabase calls)
+npx expo start --web
+# OR build & serve hermetic static PWA locally:
+npm run build:e2e && node scripts/serve-e2e.js   # http://localhost:8081
+
+# 3. Verification baseline
+npm run typecheck
+npm run test:unit
+npm run test:integration
+npm run openspec:validate
+```
+
+**Archived References Preserved Losslessly:**
+
+- Historical unmerged branch tips are preserved as Git tags (`archive/*`, `audit/pre-recovery-f242787`) and key reference branches on `origin` (`backup/pre-wipe-2026-10-15-super-habits-audit-pre-recovery-f242787`, `design/momentum-mosaic-reference`).
+- Consolidation & closeout ExecPlans: `.agent/execplans/v2-consolidation-stabilization.md` and `.agent/execplans/project-parked-closeout-2026-12-15.md`.
+
+---
+
+# Historical Handoff Archive (2026-12-09 — Product Reset Integrated)
 
 > **Product Reset Final Integration (2026-12-09).** All four Super Habits Product Reset milestones (`Rev 2026-12-08-gate-a-r2`, canonical ExecPlan `.agent/execplans/super-habits-product-reset-roadmap.md`, `Status: COMPLETED`) are **merged and integrated into `main`** via normal merge commits with exact-head live GitHub Codex CLEAN PASSes and 100% green CI:
 >
