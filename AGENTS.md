@@ -119,7 +119,7 @@ Key product facts:
 | `package.json`         | Dependencies, scripts, version `1.0.0`, main `expo-router/entry`                                                                                                                                          |
 | `app.json`             | Expo config: scheme `superhabits`, Android package `com.dale16.superhabits`, web static export, COOP/COEP headers, plugins                                                                                |
 | `eas.json`             | EAS Build profiles (`development`, `preview` APK, `production`, `e2e-test`); CLI `>= 18.5.0`                                                                                                              |
-| `vercel.json`          | Static web PWA deploy: `npm run build:web` → `dist/`, SPA rewrite, COOP/COEP headers                                                                                                                      |
+| `vercel.json`          | Static web PWA auto-deploy on `main` (`git.deploymentEnabled.main: true`): `npm run build:web` → `dist/`, SPA rewrite, COOP/COEP headers, PWA no-cache headers                                            |
 | `tsconfig.json`        | Expo TS base, strict, `@/*` → `./*`, Vitest globals                                                                                                                                                       |
 | `metro.config.js`      | Metro + NativeWind, `.wasm` asset extension, dev COOP/COEP middleware                                                                                                                                     |
 | `babel.config.js`      | Presets: `babel-preset-expo`, `nativewind/babel`; plugin: `react-native-reanimated/plugin` (must be last)                                                                                                 |
@@ -444,12 +444,16 @@ node.exe` or `killall node` — those kill unrelated user processes.
 
 ## Deployment
 
-### Vercel (Web PWA)
+### Vercel (Web PWA — Automatic Production Deployments on `main`)
 
-- Build command: `npm run build:web`
+- **Permanent Owner Policy (2026-12-15):** Super Habits is under active development and `https://super-habits.vercel.app` is the owner's live personal testing environment. Every push to `main` automatically triggers a Vercel production deployment (`vercel.json` `git.deploymentEnabled.main: true`; `snyk-fix-*`, `campaign/*`, and `frontend-v3-*` remain disabled). Agents do **not** need separate deployment authorization after pushing verified work to `main`; always run `npm run qa:fast` (and applicable tests) before pushing, and never force-push `main`.
+- Project: `super-habits` (`https://super-habits.vercel.app`) — Node `22.x`.
+- Build command: `npm run build:web` (runs Expo static web export with `SH_SIM_BRIDGE=disabled`, fail-closed bridge scan, and automatic content-derived `CACHE_VERSION` injection via `scripts/pwa-shell-revision.mjs` into `dist/sw.js` so installed PWAs detect and apply updates).
+- Production environment variables configured on Vercel: `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` (preserving existing Supabase configuration; `EXPO_PUBLIC_CLOUD_ACCOUNT_ENABLED` remains opt-in/unset unless explicitly enabled).
+- Ignore step: `scripts/vercel-ignore-build.sh` skips rebuilds only for pure documentation/agent-bookkeeping commits (`*.md`, `docs/*`, `.agent/*`, `openspec/*`).
 - Output directory: `dist`
 - SPA rewrite: `/(.*)` → `/index.html`
-- Headers: `Cross-Origin-Embedder-Policy: require-corp`, `Cross-Origin-Opener-Policy: same-origin`
+- Headers: `Cross-Origin-Embedder-Policy: require-corp`, `Cross-Origin-Opener-Policy: same-origin` (required for OPFS SQLite), plus `Cache-Control: no-cache, no-store, must-revalidate` on `/sw.js`, `/index.html`, and `/manifest.json`.
 
 ### EAS (Native Android preview)
 
@@ -465,7 +469,7 @@ eas build -p android --profile preview
 
 ### CI (GitHub Actions)
 
-`.github/workflows/ci.yml` runs four jobs — `quality`, `e2e`, `e2e-feature` (chromium feature suite in 4 shards, PR + main push) and `nightly` (daily cron `0 17 * * *` UTC = 01:00 Asia/Manila) — lane ids match `simulation/matrix.ts`. Jobs have finite timeouts. The Vercel Git production hold prevents direct deployment from `main`; the account-side branch protection and promotion gate (RA-OPS-01) remain separate requirements:
+`.github/workflows/ci.yml` runs four jobs — `quality`, `e2e`, `e2e-feature` (chromium feature suite in 4 shards, PR + main push) and `nightly` (daily cron `0 17 * * *` UTC = 01:00 Asia/Manila) — lane ids match `simulation/matrix.ts`. Jobs have finite timeouts. Per the owner's permanent active-development policy, pushes to `main` automatically deploy to Vercel production (`https://super-habits.vercel.app`) as a personal live testing environment while CI continues running full quality/E2E verification:
 
 1. **quality** — `npm run typecheck` + `npm run lint` + `npm run test` (Vitest
    runs **both** projects — unit **and** integration — under `TZ=Asia/Manila`).

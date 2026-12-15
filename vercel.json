@@ -5,7 +5,7 @@
   "outputDirectory": "dist",
   "git": {
     "deploymentEnabled": {
-      "main": false,
+      "main": true,
       "snyk-fix-*": false,
       "campaign/*": false,
       "frontend-v3-*": false

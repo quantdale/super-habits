@@ -172,14 +172,17 @@ Internal rollout note:
 
 ### Vercel PWA Deployment
 
-This repo is configured for static Expo web export.
+This repo automatically deploys `main` pushes to Vercel production (`https://super-habits.vercel.app`) as a static Expo web PWA (`vercel.json` `git.deploymentEnabled.main: true`; bot and campaign branches remain disabled).
 
-- Build command: `npm run build:web`
+- Build command: `npm run build:web` (runs Expo static export + injects a content-derived `CACHE_VERSION` into `dist/sw.js` so installed PWAs receive updates automatically)
 - Output directory: `dist`
+- Node version: `22.x`
+- Production env vars configured in Vercel: `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`
 - SPA rewrite: `/(.*)` -> `/index.html` (from `vercel.json`)
 - Required headers (configured in `vercel.json`):
   - `Cross-Origin-Embedder-Policy: require-corp`
   - `Cross-Origin-Opener-Policy: same-origin`
+  - `Cache-Control: no-cache, no-store, must-revalidate` on `/sw.js`, `/index.html`, and `/manifest.json`
 
 Recommended validation after deploy:
 

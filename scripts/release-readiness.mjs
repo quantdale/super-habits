@@ -20,8 +20,10 @@
  *      green. A red gate is a blocker regardless of why.
  *   2. Owner actions outstanding: `[OWNER ACTION]` markers plus the R01–R16
  *      inventory rows that have no recorded resolution.
- *   3. Production hold: the Vercel Git-deployment hold for `main` must be
- *      PRESENT. Removing it is a release decision, so its absence is a blocker.
+ *   3. Production deploy policy: `vercel.json` must explicitly declare
+ *      `git.deploymentEnabled.main: true` (owner-authorized continuous
+ *      production deploy policy for personal testing on `super-habits.vercel.app`)
+ *      with no wildcard bypass rules re-enabling disabled bot/campaign namespaces.
  *   4. Native signing: the release posture record must still say UNPROVEN. A
  *      record that claims provenance without an artifact is itself a blocker
  *      (it would be a false certification).
@@ -254,7 +256,7 @@ export function checkOwnerActions() {
   return blockers;
 }
 
-/** 3. Production deployment hold must still be in place. */
+/** 3. Production deployment policy must be explicit and free of wildcard bypasses. */
 export function checkProductionHold() {
   const blockers = [];
   const parsed = readJson('vercel.json');
@@ -262,8 +264,8 @@ export function checkProductionHold() {
     blockers.push({
       id: 'PROD-HOLD',
       severity: SEVERITY,
-      detail: `vercel.json is unreadable (${parsed.reason}), so the production deployment hold cannot be verified`,
-      ownerAction: 'Restore vercel.json with the documented hold.',
+      detail: `vercel.json is unreadable (${parsed.reason}), so the production deployment policy cannot be verified`,
+      ownerAction: 'Restore vercel.json with the documented deployment rules.',
     });
     return blockers;
   }
@@ -271,28 +273,24 @@ export function checkProductionHold() {
 
   const enabled = vercel?.git?.deploymentEnabled ?? {};
   // Vercel precedence: if a branch matches multiple rules and ANY is true, a
-  // deployment occurs. So `main: false` alone is not sufficient evidence while
-  // any wildcard-ish rule is truthy. NC-1: the previous check only noticed the
-  // literal keys `*`/`**`, so `"ma*": true` (or a string-truthy value) could
-  // certify a bypassed hold as safe. Glob semantics for these keys are a
-  // Vercel-side behavior this script cannot observe, so the CONSERVATIVE
-  // reading is the only honest one: any pattern-shaped key with a non-false
-  // value is a potential bypass and must block.
+  // deployment occurs. `main: true` is explicitly owner-authorized for automatic
+  // production deploys, while any wildcard-ish pattern with a non-false value
+  // would bypass the disabled bot/campaign namespaces and must block.
   const wildcardBypass = Object.entries(enabled).filter(
     ([branch, value]) => /[*?{[]/.test(branch) && value !== false,
   );
   const hasWildcardTrue = wildcardBypass.length > 0;
-  if (enabled.main !== false || hasWildcardTrue) {
+  if (enabled.main !== true || hasWildcardTrue) {
     blockers.push({
       id: 'PROD-HOLD',
       severity: SEVERITY,
       detail: hasWildcardTrue
-        ? `pattern-shaped deployment rules with non-false values override \`main: false\` in Vercel precedence: ${wildcardBypass
+        ? `pattern-shaped deployment rules with non-false values override disabled namespaces in Vercel precedence: ${wildcardBypass
             .map(([branch, value]) => `${branch}=${JSON.stringify(value)}`)
             .join(', ')}`
-        : `vercel.json git.deploymentEnabled.main is ${JSON.stringify(enabled.main)}, not false`,
+        : `vercel.json git.deploymentEnabled.main is ${JSON.stringify(enabled.main)}, expected true under owner-authorized continuous main deployment`,
       ownerAction:
-        'This is a RELEASE DECISION, not a bug. Only remove the hold as part of an authorized production release.',
+        'Ensure vercel.json sets git.deploymentEnabled.main: true and keeps bot/campaign wildcard patterns false.',
     });
   }
   return blockers;

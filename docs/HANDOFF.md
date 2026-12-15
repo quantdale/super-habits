@@ -1,12 +1,13 @@
-# SuperHabits Handoff — Project Parked Indefinitely (2026-12-15)
+# SuperHabits Handoff — Active Development & Continuous Production Testing (2026-12-15)
 
-> **FINAL PARKED STATE (2026-12-15 — Owner-Directed Indefinite Freeze).** Super Habits is officially parked indefinitely on `main` following the consolidation and stabilization of the **Super Habits V2 Living Sanctuary** experience (`reboot/super-habits-v2` merged cleanly via `--no-ff` into `main`, preserving complete branch history). No active development servers, background tasks, or autonomous campaigns remain running.
+> **ACTIVE DEVELOPMENT POLICY (2026-12-15 — Owner-Directed Continuous Production Testing).** Super Habits is under active development on `main` (V2 Living Sanctuary + 256-exercise Forma 4.0 3D Workout Studio). The live production site at `https://super-habits.vercel.app` is the owner's personal testing environment.
 >
-> **Production & Data Holds Preserved Untouched:**
+> **Permanent Deployment & Data Policy:**
 >
-> - `vercel.json` retains `git.deploymentEnabled.main: false` (pushing `main` does **not** deploy to production).
-> - Existing Vercel deployment, Supabase state, credentials, personal data, and backups are untouched.
-> - Do **not** resume production deployment or cloud account activation without explicit owner authorization.
+> - `vercel.json` enables `git.deploymentEnabled.main: true` — pushing to `main` **automatically deploys** to Vercel production (`https://super-habits.vercel.app`) via `npm run build:web` (Node `22.x`). Bot/campaign branches (`snyk-fix-*`, `campaign/*`, `frontend-v3-*`) remain disabled.
+> - Production Supabase environment variables (`EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`) are configured in Vercel Production, preserving existing Supabase configuration and OPFS SQLite personal data (`EXPO_PUBLIC_CLOUD_ACCOUNT_ENABLED` remains opt-in/unset).
+> - Every production build injects a content-derived `CACHE_VERSION` (`sha-...`) into `dist/sw.js` with `Cache-Control: no-cache, no-store, must-revalidate` so installed PWAs receive updates automatically.
+> - Agents no longer need separate manual authorization to deploy after pushing verified changes to `main`. Always run quality gates before pushing and never force-push `main`.
 
 ## Current Architecture & Implementation State (V2 Living Sanctuary on `main`)
 
@@ -40,8 +41,8 @@ When resuming development in a future session, address these known items before 
    - `habitSpecies`, `taskStructureMode`, and daily `waterCups` persist cross-platform (`localStorage` on web, `AsyncStorage` on native) but are not yet part of `RecoverableSettingsV6` in `core/backup/backupSettings.ts`.
 5. **Repo-Wide Legacy Lint Debt:**
    - All V2 files touched during consolidation pass ESLint with `0` errors; older pre-reboot files in the repo still have baseline Prettier/ESLint warnings (`npm run lint` repo-wide is not zero-warning).
-6. **Production Release Holds:**
-   - `vercel.json` holds `main` deployments (`git.deploymentEnabled.main: false`). Re-enabling production deploy, Supabase cloud backup, or store submissions remains owner-gated.
+6. **Continuous Production Deployment Policy:**
+   - `vercel.json` enables automatic production deployments on `main` (`git.deploymentEnabled.main: true`) for personal live testing on `https://super-habits.vercel.app`. Native store submissions and Supabase schema migrations remain separately owner-gated.
 
 ## How to Resume Development Later
 
@@ -382,7 +383,7 @@ From the 2026-12-01 audit (base was then `3c1fd6bf`). Ranked:
    markers in `docs/release/` (support email, privacy approval, store forms,
    signing, screenshots, final authorization R15). The web PWA can ship without
    native store items; native cannot.
-6. **[CODE in place, account-side gate open]** `vercel.json` holds Git-triggered production deploys from `main`. `scripts/release-readiness.mjs` still checks the hold. Required GitHub checks and controlled Vercel promotion need independent verification.
+6. **[ACTIVE POLICY — 2026-12-15]** `vercel.json` automatically deploys `main` pushes to Vercel production (`https://super-habits.vercel.app`) as the owner's personal live testing environment; `scripts/release-readiness.mjs` and `tests/vercelProductionHold.test.ts` enforce `main: true` with no wildcard bypasses of disabled bot/campaign namespaces.
 7. **[CODE]** Web console warnings (expo-notifications push-token listener and
    `useNativeDriver` on web): fixed in
    [#311](https://github.com/quantdale/super-habits/pull/311) with
@@ -394,7 +395,7 @@ From the 2026-12-01 audit (base was then `3c1fd6bf`). Ranked:
 ## Hosting
 
 - **Vercel:** the only project for this repository is `super-habits`
-  (`super-habits.vercel.app`). `vercel.json` holds automatic `main` deployment during qualification. This does not enable dashboard branch protection or CI-gated promotion. Do not recreate the old duplicate Vercel project of the
+  (`super-habits.vercel.app`). `vercel.json` sets `git.deploymentEnabled.main: true` so every non-docs push to `main` automatically builds (`npm run build:web`, Node `22.x`) and deploys to production with Vercel Production Supabase env vars and content-derived PWA service worker revisions. Do not recreate the old duplicate Vercel project of the
   legacy compact name; see `docs/branding/canonical-name-migration.md`.
 - **Supabase:** project `kruubbynsmxzxfdunaal` is paused (INACTIVE). Do not
   unpause it and do not deploy migrations. Local-only is the shipping path.

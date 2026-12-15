@@ -11,7 +11,7 @@ SuperHabits is an offline-first React Native + Expo app rendered as a **single-p
 Stack: React Native 0.83.10, Expo 55 (`~55.0.28`), TypeScript 5.9, expo-router, SQLite
 (expo-sqlite WAL mode), NativeWind 4, Vitest.
 Target: Web (PWA), iOS, Android.
-Status: Active MVP. **Web PWA** can be deployed to **Vercel** using root `vercel.json` (`npm run build:web` → `dist/`, COOP/COEP headers, SPA rewrites).
+Status: Active development. **Web PWA** automatically deploys to **Vercel production** (`https://super-habits.vercel.app`) on every push to `main` via root `vercel.json` (`git.deploymentEnabled.main: true`, `npm run build:web` → `dist/`, COOP/COEP headers, SPA rewrites, content-derived PWA `CACHE_VERSION`, and Vercel-hosted production Supabase env vars). No manual deployment authorization is needed after pushing verified changes to `main`.
 Current stored schema version: **29** (see `app_meta.db_schema_version`). Next migration: add a new **`if (version < 30) { ... }`** block in `runMigrations()` in `core/db/client.ts` when a schema change lands.
 
 Current product-shell facts to preserve:
