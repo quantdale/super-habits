@@ -1,15 +1,11 @@
-import React, { useMemo } from 'react';
-import { Image, Text, View, useWindowDimensions } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { Image, Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { DISPLAY_FONT, MONO_FONT, SANS_FONT, SERIF_FONT, useWorldTheme } from '@/reboot/theme';
 import { useRebootData } from '@/reboot/store/useRebootData';
+import { useRebootFX } from '@/reboot/soundAndBurst';
 import { STUDIO_ART } from '@/reboot/assets';
-import {
-  GlossyProgressBar,
-  KickerLabel,
-  StudioHeader,
-  TactileCard,
-} from '@/reboot/components/TactileKit';
+import { GlossyProgressBar, KickerLabel, TactileCard } from '@/reboot/components/TactileKit';
 
 function weekdayLetter(dateKey: string): string {
   const parts = dateKey.split('-').map((n) => parseInt(n, 10));
@@ -21,8 +17,10 @@ function weekdayLetter(dateKey: string): string {
 export function TrophyVaultScreen() {
   const { palette } = useWorldTheme();
   const data = useRebootData();
+  const { playSound } = useRebootFX();
   const { width } = useWindowDimensions();
   const isWide = width >= 860;
+  const [vaultTab, setVaultTab] = useState<'rhythm' | 'relics'>('rhythm');
 
   const last7 = useMemo(() => {
     return data.mosaic28.slice(-7).map((c) => ({
@@ -33,7 +31,10 @@ export function TrophyVaultScreen() {
     }));
   }, [data.mosaic28, data.todayKey]);
 
-  const activeDays28 = useMemo(() => data.mosaic28.filter((c) => c.intensity > 0).length, [data.mosaic28]);
+  const activeDays28 = useMemo(
+    () => data.mosaic28.filter((c) => c.intensity > 0).length,
+    [data.mosaic28],
+  );
 
   const dailyQuests = [
     {
@@ -120,13 +121,30 @@ export function TrophyVaultScreen() {
 
   return (
     <View style={{ gap: 22 }}>
-      <StudioHeader
-        kicker="ADVENTURE PASSPORT"
-        kickerColor={palette.coral}
-        title="Streaks & Relics"
-        squiggleColor={palette.amber}
-        subtitle="Celebrate consistency without guilt — every bright day leaves a permanent mark."
-      />
+      <View>
+        <Text
+          style={{
+            fontFamily: DISPLAY_FONT,
+            fontWeight: '800',
+            fontSize: 30,
+            letterSpacing: -0.8,
+            color: palette.ink,
+          }}
+        >
+          Passport & Streaks
+        </Text>
+        <Text
+          style={{
+            fontFamily: SERIF_FONT,
+            fontStyle: 'italic',
+            fontSize: 14,
+            color: palette.inkSoft,
+            marginTop: 2,
+          }}
+        >
+          Celebrate consistency without guilt — every bright day leaves a mark.
+        </Text>
+      </View>
 
       {/* HERO STREAK MONUMENT STAGE */}
       <TactileCard
@@ -146,16 +164,43 @@ export function TrophyVaultScreen() {
             backgroundColor: '#F5EFE5',
           }}
         >
-          <Image source={STUDIO_ART.passportMonument} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+          <Image
+            source={STUDIO_ART.passportMonument}
+            style={{ width: '100%', height: '100%' }}
+            resizeMode="cover"
+          />
         </View>
 
         <View style={{ flex: 1, width: '100%', padding: 26, justifyContent: 'center', gap: 14 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: 10,
+            }}
+          >
             <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-              <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 48, color: palette.ink, letterSpacing: -2 }}>
+              <Text
+                style={{
+                  fontFamily: MONO_FONT,
+                  fontWeight: '800',
+                  fontSize: 48,
+                  color: palette.ink,
+                  letterSpacing: -2,
+                }}
+              >
                 {data.streakDays}
               </Text>
-              <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 22, color: palette.coral }}>
+              <Text
+                style={{
+                  fontFamily: DISPLAY_FONT,
+                  fontWeight: '800',
+                  fontSize: 22,
+                  color: palette.coral,
+                }}
+              >
                 day streak
               </Text>
             </View>
@@ -167,7 +212,14 @@ export function TrophyVaultScreen() {
                 backgroundColor: palette.amberSoft,
               }}
             >
-              <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 13, color: palette.amberDeep }}>
+              <Text
+                style={{
+                  fontFamily: MONO_FONT,
+                  fontWeight: '800',
+                  fontSize: 13,
+                  color: palette.amberDeep,
+                }}
+              >
                 LEVEL {data.level} • {data.xpTotal} XP
               </Text>
             </View>
@@ -176,7 +228,9 @@ export function TrophyVaultScreen() {
           <GlossyProgressBar ratio={data.levelProgress} color={palette.amber} height={13} />
 
           {/* Brilliant 7-Day Volt Bolts */}
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 6, marginTop: 4 }}>
+          <View
+            style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 6, marginTop: 4 }}
+          >
             {last7.map((d) => (
               <View key={d.dateKey} style={{ flex: 1, alignItems: 'center', gap: 6 }}>
                 <View
@@ -191,7 +245,11 @@ export function TrophyVaultScreen() {
                     justifyContent: 'center',
                   }}
                 >
-                  <Ionicons name="flash" size={18} color={d.active ? '#171B04' : palette.inkMuted} />
+                  <Ionicons
+                    name="flash"
+                    size={18}
+                    color={d.active ? '#171B04' : palette.inkMuted}
+                  />
                 </View>
                 <Text
                   style={{
@@ -209,185 +267,327 @@ export function TrophyVaultScreen() {
         </View>
       </TactileCard>
 
-      {/* TWO-COLUMN: DAILY QUESTS + 28-DAY ACTIVITY MOSAIC */}
-      <View style={{ flexDirection: isWide ? 'row' : 'column', gap: 20 }}>
-        {/* DAILY QUESTS */}
-        <TactileCard variant="raised" style={{ flex: 1.15, padding: 22, gap: 14 }}>
-          <View>
-            <KickerLabel color={palette.coral}>DAILY BONUS QUESTS</KickerLabel>
-            <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 21, color: palette.ink, marginTop: 2 }}>
-              Today’s Bonus Quests
-            </Text>
-          </View>
-
-          <View style={{ gap: 12 }}>
-            {dailyQuests.map((q) => {
-              const ratio = Math.min(1, q.current / q.target);
-              const done = q.current >= q.target;
-              return (
-                <View
-                  key={q.id}
-                  style={{
-                    padding: 14,
-                    borderRadius: 18,
-                    backgroundColor: done ? `${q.color}16` : palette.surfaceSubtle,
-                    borderWidth: 1.5,
-                    borderColor: done ? `${q.color}48` : 'transparent',
-                    gap: 9,
-                  }}
-                >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
-                      <View
-                        style={{
-                          width: 34,
-                          height: 34,
-                          borderRadius: 11,
-                          backgroundColor: q.color,
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                        }}
-                      >
-                        <Ionicons name={done ? 'checkmark' : q.icon} size={17} color="#FFFFFF" />
-                      </View>
-                      <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 15, color: palette.ink }}>
-                        {q.title}
-                      </Text>
-                    </View>
-                    <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 12, color: q.color }}>
-                      +{q.xp} XP
-                    </Text>
-                  </View>
-                  <GlossyProgressBar ratio={ratio} color={q.color} height={10} />
-                  <Text style={{ fontFamily: MONO_FONT, fontWeight: '700', fontSize: 11, color: palette.inkMuted }}>
-                    {q.current} / {q.target} {done ? '• Claimed!' : 'in progress'}
-                  </Text>
-                </View>
-              );
-            })}
-          </View>
-        </TactileCard>
-
-        {/* 28-DAY ACTIVITY MOSAIC */}
-        <TactileCard variant="raised" style={{ flex: 1, padding: 22, gap: 14 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <View>
-              <KickerLabel color={palette.green}>28-DAY CONSISTENCY</KickerLabel>
-              <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 21, color: palette.ink, marginTop: 2 }}>
-                Living Rhythm Map
-              </Text>
-            </View>
-            <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 14, color: palette.green }}>
-              {activeDays28}/28 days
-            </Text>
-          </View>
-
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {data.mosaic28.map((cell) => {
-              const isToday = cell.dateKey === data.todayKey;
-              const bg =
-                cell.intensity === 0
-                  ? palette.surfaceSubtle
-                  : cell.intensity === 1
-                    ? `${palette.green}45`
-                    : cell.intensity === 2
-                      ? `${palette.green}80`
-                      : cell.intensity === 3
-                        ? palette.green
-                        : palette.coral;
-
-              return (
-                <View
-                  key={cell.dateKey}
-                  style={{
-                    width: '12.4%',
-                    aspectRatio: 1,
-                    borderRadius: 10,
-                    backgroundColor: bg,
-                    borderWidth: isToday ? 2.5 : 0,
-                    borderColor: isToday ? palette.ink : 'transparent',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Text
-                    style={{
-                      fontFamily: MONO_FONT,
-                      fontWeight: '700',
-                      fontSize: 10,
-                      color: cell.intensity >= 3 ? '#FFFFFF' : palette.inkMuted,
-                    }}
-                  >
-                    {cell.dateKey.slice(-2)}
-                  </Text>
-                </View>
-              );
-            })}
-          </View>
-
-          <Text style={{ fontFamily: SERIF_FONT, fontStyle: 'italic', fontSize: 13, color: palette.inkMuted }}>
-            Brighter emerald & coral tiles celebrate high-momentum days across habits, focus, and workouts.
-          </Text>
-        </TactileCard>
-      </View>
-
-      {/* SANCTUARY MONUMENTS & COLLECTIBLE POSTCARDS */}
-      <View style={{ gap: 12 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <KickerLabel color={palette.inkSoft}>SANCTUARY MONUMENTS ({unlockedCount}/{relics.length} UNLOCKED)</KickerLabel>
-        </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
-          {relics.map((relic) => (
-            <TactileCard
-              key={relic.id}
-              variant="raised"
-              accentColor={relic.unlocked ? relic.accent : undefined}
-              containerStyle={{ width: isWide ? '31.5%' : '47.5%', flexGrow: 1 }}
-              style={{ overflow: 'hidden', opacity: relic.unlocked ? 1 : 0.6 }}
+      {/* CLEAN PROGRESSIVE DISCLOSURE TABS: QUESTS & RHYTHM | RELICS VAULT */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        {(
+          [
+            { id: 'rhythm', label: 'Quests & 28-Day Map', icon: 'calendar-outline' },
+            {
+              id: 'relics',
+              label: `Relics Vault (${unlockedCount}/${relics.length})`,
+              icon: 'trophy-outline',
+            },
+          ] as const
+        ).map((tab) => {
+          const active = vaultTab === tab.id;
+          return (
+            <Pressable
+              key={tab.id}
+              onPress={() => {
+                playSound('tick');
+                setVaultTab(tab.id);
+              }}
+              style={[
+                {
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 7,
+                  paddingHorizontal: 16,
+                  paddingVertical: 10,
+                  borderRadius: 14,
+                  backgroundColor: active ? palette.coral : palette.surfaceRaised,
+                  borderWidth: 1.5,
+                  borderColor: active ? palette.coralDeep : palette.borderStrong,
+                  borderBottomWidth: active ? 4 : 3,
+                  borderBottomColor: active ? palette.coralDeep : palette.lipNeutral,
+                },
+                Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+              ]}
             >
-              <View
+              <Ionicons name={tab.icon} size={15} color={active ? '#FFFFFF' : palette.inkSoft} />
+              <Text
                 style={{
-                  width: '100%',
-                  height: 124,
-                  overflow: 'hidden',
-                  backgroundColor: palette.surfaceSubtle,
+                  fontFamily: SANS_FONT,
+                  fontWeight: '800',
+                  fontSize: 13,
+                  color: active ? '#FFFFFF' : palette.ink,
                 }}
               >
-                <Image source={relic.art} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
-              </View>
-              <View style={{ padding: 15, alignItems: 'center', gap: 8 }}>
-                <View style={{ alignItems: 'center', gap: 3 }}>
-                  <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 16, color: palette.ink, textAlign: 'center' }}>
-                    {relic.title}
-                  </Text>
-                  <Text style={{ fontFamily: SANS_FONT, fontSize: 12, color: palette.inkSoft, textAlign: 'center' }}>
-                    {relic.desc}
-                  </Text>
-                </View>
-                <View
-                  style={{
-                    paddingHorizontal: 10,
-                    paddingVertical: 4,
-                    borderRadius: 99,
-                    backgroundColor: relic.unlocked ? `${relic.accent}22` : palette.surfaceSubtle,
-                  }}
-                >
-                  <Text
+                {tab.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {vaultTab === 'rhythm' ? (
+        /* TWO-COLUMN: DAILY QUESTS + 28-DAY ACTIVITY MOSAIC */
+        <View style={{ flexDirection: isWide ? 'row' : 'column', gap: 20 }}>
+          {/* DAILY QUESTS */}
+          <TactileCard variant="raised" style={{ flex: 1.15, padding: 22, gap: 14 }}>
+            <View>
+              <KickerLabel color={palette.coral}>DAILY BONUS QUESTS</KickerLabel>
+              <Text
+                style={{
+                  fontFamily: DISPLAY_FONT,
+                  fontWeight: '800',
+                  fontSize: 21,
+                  color: palette.ink,
+                  marginTop: 2,
+                }}
+              >
+                Today’s Bonus Quests
+              </Text>
+            </View>
+
+            <View style={{ gap: 12 }}>
+              {dailyQuests.map((q) => {
+                const ratio = Math.min(1, q.current / q.target);
+                const done = q.current >= q.target;
+                return (
+                  <View
+                    key={q.id}
                     style={{
-                      fontFamily: MONO_FONT,
-                      fontWeight: '800',
-                      fontSize: 10,
-                      color: relic.unlocked ? (relic.accent === palette.volt && !palette.isDark ? '#546A00' : relic.accent) : palette.inkMuted,
+                      padding: 14,
+                      borderRadius: 18,
+                      backgroundColor: done ? `${q.color}16` : palette.surfaceSubtle,
+                      borderWidth: 1.5,
+                      borderColor: done ? `${q.color}48` : 'transparent',
+                      gap: 9,
                     }}
                   >
-                    {relic.unlocked ? 'UNLOCKED' : 'LOCKED'}
-                  </Text>
-                </View>
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 10,
+                      }}
+                    >
+                      <View
+                        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}
+                      >
+                        <View
+                          style={{
+                            width: 34,
+                            height: 34,
+                            borderRadius: 11,
+                            backgroundColor: q.color,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          <Ionicons name={done ? 'checkmark' : q.icon} size={17} color="#FFFFFF" />
+                        </View>
+                        <Text
+                          style={{
+                            fontFamily: DISPLAY_FONT,
+                            fontWeight: '800',
+                            fontSize: 15,
+                            color: palette.ink,
+                          }}
+                        >
+                          {q.title}
+                        </Text>
+                      </View>
+                      <Text
+                        style={{
+                          fontFamily: MONO_FONT,
+                          fontWeight: '800',
+                          fontSize: 12,
+                          color: q.color,
+                        }}
+                      >
+                        +{q.xp} XP
+                      </Text>
+                    </View>
+                    <GlossyProgressBar ratio={ratio} color={q.color} height={10} />
+                    <Text
+                      style={{
+                        fontFamily: MONO_FONT,
+                        fontWeight: '700',
+                        fontSize: 11,
+                        color: palette.inkMuted,
+                      }}
+                    >
+                      {q.current} / {q.target} {done ? '• Claimed!' : 'in progress'}
+                    </Text>
+                  </View>
+                );
+              })}
+            </View>
+          </TactileCard>
+
+          {/* 28-DAY ACTIVITY MOSAIC */}
+          <TactileCard variant="raised" style={{ flex: 1, padding: 22, gap: 14 }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+              }}
+            >
+              <View>
+                <KickerLabel color={palette.green}>28-DAY CONSISTENCY</KickerLabel>
+                <Text
+                  style={{
+                    fontFamily: DISPLAY_FONT,
+                    fontWeight: '800',
+                    fontSize: 21,
+                    color: palette.ink,
+                    marginTop: 2,
+                  }}
+                >
+                  Living Rhythm Map
+                </Text>
               </View>
-            </TactileCard>
-          ))}
+              <Text
+                style={{
+                  fontFamily: MONO_FONT,
+                  fontWeight: '800',
+                  fontSize: 14,
+                  color: palette.green,
+                }}
+              >
+                {activeDays28}/28 days
+              </Text>
+            </View>
+
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {data.mosaic28.map((cell) => {
+                const isToday = cell.dateKey === data.todayKey;
+                const bg =
+                  cell.intensity === 0
+                    ? palette.surfaceSubtle
+                    : cell.intensity === 1
+                      ? `${palette.green}45`
+                      : cell.intensity === 2
+                        ? `${palette.green}80`
+                        : cell.intensity === 3
+                          ? palette.green
+                          : palette.coral;
+
+                return (
+                  <View
+                    key={cell.dateKey}
+                    style={{
+                      width: '12.4%',
+                      aspectRatio: 1,
+                      borderRadius: 10,
+                      backgroundColor: bg,
+                      borderWidth: isToday ? 2.5 : 0,
+                      borderColor: isToday ? palette.ink : 'transparent',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontFamily: MONO_FONT,
+                        fontWeight: '700',
+                        fontSize: 10,
+                        color: cell.intensity >= 3 ? '#FFFFFF' : palette.inkMuted,
+                      }}
+                    >
+                      {cell.dateKey.slice(-2)}
+                    </Text>
+                  </View>
+                );
+              })}
+            </View>
+
+            <Text
+              style={{
+                fontFamily: SERIF_FONT,
+                fontStyle: 'italic',
+                fontSize: 13,
+                color: palette.inkMuted,
+              }}
+            >
+              Brighter emerald & coral tiles celebrate high-momentum days across habits, focus, and
+              workouts.
+            </Text>
+          </TactileCard>
         </View>
-      </View>
+      ) : (
+        /* SANCTUARY MONUMENTS & COLLECTIBLE POSTCARDS */
+        <View style={{ gap: 12 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
+            {relics.map((relic) => (
+              <TactileCard
+                key={relic.id}
+                variant="raised"
+                accentColor={relic.unlocked ? relic.accent : undefined}
+                containerStyle={{ width: isWide ? '31.5%' : '47.5%', flexGrow: 1 }}
+                style={{ overflow: 'hidden', opacity: relic.unlocked ? 1 : 0.6 }}
+              >
+                <View
+                  style={{
+                    width: '100%',
+                    height: 124,
+                    overflow: 'hidden',
+                    backgroundColor: palette.surfaceSubtle,
+                  }}
+                >
+                  <Image
+                    source={relic.art}
+                    style={{ width: '100%', height: '100%' }}
+                    resizeMode="cover"
+                  />
+                </View>
+                <View style={{ padding: 15, alignItems: 'center', gap: 8 }}>
+                  <View style={{ alignItems: 'center', gap: 3 }}>
+                    <Text
+                      style={{
+                        fontFamily: DISPLAY_FONT,
+                        fontWeight: '800',
+                        fontSize: 16,
+                        color: palette.ink,
+                        textAlign: 'center',
+                      }}
+                    >
+                      {relic.title}
+                    </Text>
+                    <Text
+                      style={{
+                        fontFamily: SANS_FONT,
+                        fontSize: 12,
+                        color: palette.inkSoft,
+                        textAlign: 'center',
+                      }}
+                    >
+                      {relic.desc}
+                    </Text>
+                  </View>
+                  <View
+                    style={{
+                      paddingHorizontal: 10,
+                      paddingVertical: 4,
+                      borderRadius: 99,
+                      backgroundColor: relic.unlocked ? `${relic.accent}22` : palette.surfaceSubtle,
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontFamily: MONO_FONT,
+                        fontWeight: '800',
+                        fontSize: 10,
+                        color: relic.unlocked
+                          ? relic.accent === palette.volt && !palette.isDark
+                            ? '#546A00'
+                            : relic.accent
+                          : palette.inkMuted,
+                      }}
+                    >
+                      {relic.unlocked ? 'UNLOCKED' : 'LOCKED'}
+                    </Text>
+                  </View>
+                </View>
+              </TactileCard>
+            ))}
+          </View>
+        </View>
+      )}
     </View>
   );
 }

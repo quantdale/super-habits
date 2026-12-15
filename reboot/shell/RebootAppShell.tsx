@@ -11,7 +11,6 @@ import {
   TextInput,
   View,
   useWindowDimensions,
-  type ViewStyle,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -28,16 +27,12 @@ import { useRebootData } from '@/reboot/store/useRebootData';
 import { STUDIO_ART } from '@/reboot/assets';
 import {
   FilterChip,
-  GlossyProgressBar,
   KickerLabel,
   TactileButton,
   TactileCard,
 } from '@/reboot/components/TactileKit';
 import { PolyBackdrop } from '@/reboot/components/PolyBackdrop';
-import {
-  useAppNavigation,
-  type AppDestination,
-} from '@/core/providers/navigationContext';
+import { useAppNavigation, type AppDestination } from '@/core/providers/navigationContext';
 import type { Todo } from '@/core/db/types';
 import { SanctuaryHome } from '@/reboot/screens/SanctuaryHome';
 import { HabitGardenScreen } from '@/reboot/screens/HabitGardenScreen';
@@ -57,13 +52,62 @@ export type NavItem = {
 };
 
 export const STUDIO_NAV_ITEMS: NavItem[] = [
-  { id: 'overview', label: 'Today', shortLabel: 'Today', icon: 'sunny', iconOutline: 'sunny-outline', accentKey: 'coral' },
-  { id: 'habits', label: 'Habits', shortLabel: 'Habits', icon: 'leaf', iconOutline: 'leaf-outline', accentKey: 'green' },
-  { id: 'todos', label: 'Tasks', shortLabel: 'Tasks', icon: 'checkbox', iconOutline: 'checkbox-outline', accentKey: 'blue' },
-  { id: 'pomodoro', label: 'Focus', shortLabel: 'Focus', icon: 'timer', iconOutline: 'timer-outline', accentKey: 'violet' },
-  { id: 'workout', label: 'Workout', shortLabel: 'Gym', icon: 'barbell', iconOutline: 'barbell-outline', accentKey: 'coral' },
-  { id: 'calories', label: 'Nutrition', shortLabel: 'Food', icon: 'restaurant', iconOutline: 'restaurant-outline', accentKey: 'amber' },
-  { id: 'momentum', label: 'Passport', shortLabel: 'Streaks', icon: 'trophy', iconOutline: 'trophy-outline', accentKey: 'pink' },
+  {
+    id: 'overview',
+    label: 'Today',
+    shortLabel: 'Today',
+    icon: 'sunny',
+    iconOutline: 'sunny-outline',
+    accentKey: 'coral',
+  },
+  {
+    id: 'habits',
+    label: 'Habits',
+    shortLabel: 'Habits',
+    icon: 'leaf',
+    iconOutline: 'leaf-outline',
+    accentKey: 'green',
+  },
+  {
+    id: 'todos',
+    label: 'Tasks',
+    shortLabel: 'Tasks',
+    icon: 'checkbox',
+    iconOutline: 'checkbox-outline',
+    accentKey: 'blue',
+  },
+  {
+    id: 'pomodoro',
+    label: 'Focus',
+    shortLabel: 'Focus',
+    icon: 'timer',
+    iconOutline: 'timer-outline',
+    accentKey: 'violet',
+  },
+  {
+    id: 'workout',
+    label: 'Workout',
+    shortLabel: 'Gym',
+    icon: 'barbell',
+    iconOutline: 'barbell-outline',
+    accentKey: 'coral',
+  },
+  {
+    id: 'calories',
+    label: 'Nutrition',
+    shortLabel: 'Food',
+    icon: 'restaurant',
+    iconOutline: 'restaurant-outline',
+    accentKey: 'amber',
+  },
+  {
+    id: 'momentum',
+    label: 'Passport',
+    shortLabel: 'Streaks',
+    icon: 'trophy',
+    iconOutline: 'trophy-outline',
+    accentKey: 'pink',
+  },
 ];
 
 const HASH_TO_SECTION: Record<string, AppDestination> = {
@@ -112,7 +156,9 @@ export function RebootAppShell() {
   const [quickMode, setQuickMode] = useState<'task' | 'habit' | 'meal'>('task');
   const [quickTitle, setQuickTitle] = useState('');
   const [quickCalories, setQuickCalories] = useState('420');
-  const [quickMealType, setQuickMealType] = useState<'breakfast' | 'lunch' | 'dinner' | 'snack'>('lunch');
+  const [quickMealType, setQuickMealType] = useState<'breakfast' | 'lunch' | 'dinner' | 'snack'>(
+    'lunch',
+  );
   const [worldModalOpen, setWorldModalOpen] = useState(false);
 
   const handleLaunchFocus = (todo?: Todo | null) => {
@@ -161,7 +207,12 @@ export function RebootAppShell() {
     contentShift.setValue(8);
     Animated.parallel([
       Animated.timing(contentFade, { toValue: 1, duration: 210, useNativeDriver: true }),
-      Animated.spring(contentShift, { toValue: 0, tension: 200, friction: 20, useNativeDriver: true }),
+      Animated.spring(contentShift, {
+        toValue: 0,
+        tension: 200,
+        friction: 20,
+        useNativeDriver: true,
+      }),
     ]).start();
   }, [activeSection, contentFade, contentShift]);
 
@@ -179,7 +230,13 @@ export function RebootAppShell() {
         icon: 'wb-sunny',
         color: palette.green,
       });
-      triggerBurst({ title: 'Habit planted!', subtitle: trimmed, xp: 15, color: palette.green, celebratePip: true });
+      triggerBurst({
+        title: 'Habit planted!',
+        subtitle: trimmed,
+        xp: 15,
+        color: palette.green,
+        celebratePip: true,
+      });
     } else {
       const kcal = Math.max(10, parseInt(quickCalories, 10) || 400);
       await data.logMeal({
@@ -190,7 +247,12 @@ export function RebootAppShell() {
         fats: Math.round((kcal * 0.3) / 9),
         mealType: quickMealType,
       });
-      triggerBurst({ title: 'Meal logged!', subtitle: `${trimmed} • ${kcal} kcal`, xp: 12, color: palette.amber });
+      triggerBurst({
+        title: 'Meal logged!',
+        subtitle: `${trimmed} • ${kcal} kcal`,
+        xp: 12,
+        color: palette.amber,
+      });
     }
     setQuickTitle('');
     setQuickAddOpen(false);
@@ -199,7 +261,8 @@ export function RebootAppShell() {
   const activeTodoCount = data.todos.filter((t) => !t.completed).length;
 
   const badgeFor = (id: AppDestination): string | null => {
-    if (id === 'habits' && data.habits.length > 0) return `${data.habitsDoneToday}/${data.habits.length}`;
+    if (id === 'habits' && data.habits.length > 0)
+      return `${data.habitsDoneToday}/${data.habits.length}`;
     if (id === 'todos' && activeTodoCount > 0) return `${activeTodoCount}`;
     if (id === 'pomodoro' && data.focusMinutesToday > 0) return `${data.focusMinutesToday}m`;
     if (id === 'calories' && data.caloriesToday > 0) return `${data.caloriesToday}`;
@@ -260,8 +323,14 @@ export function RebootAppShell() {
           <Pressable
             onPress={() => onSelectSection('overview')}
             style={[
-              { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 6, marginBottom: 16 },
-              Platform.OS === 'web' ? ({ cursor: 'pointer' } as ViewStyle) : null,
+              {
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 12,
+                paddingHorizontal: 6,
+                marginBottom: 16,
+              },
+              Platform.OS === 'web' ? { cursor: 'pointer' } : null,
             ]}
           >
             <View
@@ -293,40 +362,59 @@ export function RebootAppShell() {
               >
                 Super Habits
               </Text>
-              <Text style={{ fontFamily: SANS_FONT, fontWeight: '700', fontSize: 11, color: palette.inkMuted }}>
+              <Text
+                style={{
+                  fontFamily: SANS_FONT,
+                  fontWeight: '700',
+                  fontSize: 11,
+                  color: palette.inkMuted,
+                }}
+              >
                 {palette.name}
               </Text>
             </View>
           </Pressable>
 
-          {/* LIVE MINI STREAK & LEVEL CARD */}
+          {/* QUIET STREAK & LEVEL PILL (taps open Passport) */}
           <Pressable
             onPress={() => onSelectSection('momentum')}
             style={[
               {
-                padding: 13,
-                borderRadius: 18,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                paddingHorizontal: 12,
+                paddingVertical: 8,
+                borderRadius: 13,
                 backgroundColor: palette.surfaceSubtle,
-                borderWidth: 1.5,
-                borderColor: palette.border,
                 marginBottom: 16,
-                gap: 8,
               },
-              Platform.OS === 'web' ? ({ cursor: 'pointer' } as ViewStyle) : null,
+              Platform.OS === 'web' ? { cursor: 'pointer' } : null,
             ]}
           >
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                <Ionicons name="flame" size={16} color={palette.coral} />
-                <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 13, color: palette.ink }}>
-                  {data.streakDays}d streak
-                </Text>
-              </View>
-              <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 11, color: palette.amberDeep }}>
-                LV {data.level}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+              <Ionicons name="flame" size={14} color={palette.coral} />
+              <Text
+                style={{
+                  fontFamily: MONO_FONT,
+                  fontWeight: '800',
+                  fontSize: 12,
+                  color: palette.ink,
+                }}
+              >
+                {data.streakDays}d streak
               </Text>
             </View>
-            <GlossyProgressBar ratio={data.levelProgress} color={palette.coral} height={8} />
+            <Text
+              style={{
+                fontFamily: MONO_FONT,
+                fontWeight: '800',
+                fontSize: 11,
+                color: palette.inkMuted,
+              }}
+            >
+              LV {data.level}
+            </Text>
           </Pressable>
 
           {/* NAVIGATION STACK */}
@@ -347,11 +435,15 @@ export function RebootAppShell() {
                       paddingVertical: 11,
                       paddingHorizontal: 13,
                       borderRadius: 16,
-                      backgroundColor: active ? (palette.isDark ? `${accent}24` : `${accent}16`) : 'transparent',
+                      backgroundColor: active
+                        ? palette.isDark
+                          ? `${accent}24`
+                          : `${accent}16`
+                        : 'transparent',
                       borderWidth: 1.5,
                       borderColor: active ? `${accent}50` : 'transparent',
                     },
-                    Platform.OS === 'web' ? ({ cursor: 'pointer', userSelect: 'none' } as ViewStyle) : null,
+                    Platform.OS === 'web' ? { cursor: 'pointer', userSelect: 'none' } : null,
                   ]}
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 11 }}>
@@ -384,25 +476,16 @@ export function RebootAppShell() {
                   </View>
 
                   {badge ? (
-                    <View
+                    <Text
                       style={{
-                        paddingHorizontal: 8,
-                        paddingVertical: 3,
-                        borderRadius: 99,
-                        backgroundColor: active ? accent : palette.surfaceSubtle,
+                        fontFamily: MONO_FONT,
+                        fontWeight: active ? '800' : '700',
+                        fontSize: 11,
+                        color: active ? accent : palette.inkMuted,
                       }}
                     >
-                      <Text
-                        style={{
-                          fontFamily: MONO_FONT,
-                          fontWeight: '800',
-                          fontSize: 11,
-                          color: active ? '#FFFFFF' : palette.inkMuted,
-                        }}
-                      >
-                        {badge}
-                      </Text>
-                    </View>
+                      {badge}
+                    </Text>
                   ) : null}
                 </Pressable>
               );
@@ -410,12 +493,14 @@ export function RebootAppShell() {
           </View>
 
           {/* RAIL BOTTOM CONTROLS */}
-          <View style={{ gap: 10, paddingTop: 12, borderTopWidth: 1, borderTopColor: palette.border }}>
+          <View
+            style={{ gap: 10, paddingTop: 12, borderTopWidth: 1, borderTopColor: palette.border }}
+          >
             <TactileButton
-              label="Quick Capture"
+              label="Quick Add"
               icon="add"
-              tone="coral"
-              size="md"
+              tone="surface"
+              size="sm"
               fullWidth
               onPress={() => setQuickAddOpen(true)}
             />
@@ -440,15 +525,25 @@ export function RebootAppShell() {
                     borderWidth: 1,
                     borderColor: palette.border,
                   },
-                  Platform.OS === 'web' ? ({ cursor: 'pointer' } as ViewStyle) : null,
+                  Platform.OS === 'web' ? { cursor: 'pointer' } : null,
                 ]}
               >
                 <View style={{ flexDirection: 'row', gap: 3 }}>
                   {palette.swatch.slice(1).map((c, idx) => (
-                    <View key={idx} style={{ width: 9, height: 9, borderRadius: 99, backgroundColor: c }} />
+                    <View
+                      key={idx}
+                      style={{ width: 9, height: 9, borderRadius: 99, backgroundColor: c }}
+                    />
                   ))}
                 </View>
-                <Text style={{ fontFamily: SANS_FONT, fontWeight: '800', fontSize: 12, color: palette.ink }}>
+                <Text
+                  style={{
+                    fontFamily: SANS_FONT,
+                    fontWeight: '800',
+                    fontSize: 12,
+                    color: palette.ink,
+                  }}
+                >
                   Worlds
                 </Text>
               </Pressable>
@@ -469,7 +564,7 @@ export function RebootAppShell() {
                     alignItems: 'center',
                     justifyContent: 'center',
                   },
-                  Platform.OS === 'web' ? ({ cursor: 'pointer' } as ViewStyle) : null,
+                  Platform.OS === 'web' ? { cursor: 'pointer' } : null,
                 ]}
               >
                 <Ionicons
@@ -523,7 +618,14 @@ export function RebootAppShell() {
                   resizeMode="cover"
                 />
               </View>
-              <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 17, color: palette.ink }}>
+              <Text
+                style={{
+                  fontFamily: DISPLAY_FONT,
+                  fontWeight: '800',
+                  fontSize: 17,
+                  color: palette.ink,
+                }}
+              >
                 Super Habits
               </Text>
             </Pressable>
@@ -541,8 +643,19 @@ export function RebootAppShell() {
                   backgroundColor: activeSection === 'momentum' ? palette.coral : palette.coralSoft,
                 }}
               >
-                <Ionicons name="trophy" size={13} color={activeSection === 'momentum' ? '#FFFFFF' : palette.coral} />
-                <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 12, color: activeSection === 'momentum' ? '#FFFFFF' : palette.coral }}>
+                <Ionicons
+                  name="trophy"
+                  size={13}
+                  color={activeSection === 'momentum' ? '#FFFFFF' : palette.coral}
+                />
+                <Text
+                  style={{
+                    fontFamily: MONO_FONT,
+                    fontWeight: '800',
+                    fontSize: 12,
+                    color: activeSection === 'momentum' ? '#FFFFFF' : palette.coral,
+                  }}
+                >
                   {data.streakDays}d
                 </Text>
               </Pressable>
@@ -586,7 +699,9 @@ export function RebootAppShell() {
           }}
           showsVerticalScrollIndicator={false}
         >
-          <Animated.View style={{ opacity: contentFade, transform: [{ translateY: contentShift }] }}>
+          <Animated.View
+            style={{ opacity: contentFade, transform: [{ translateY: contentShift }] }}
+          >
             {renderActiveStudio()}
           </Animated.View>
         </ScrollView>
@@ -621,7 +736,10 @@ export function RebootAppShell() {
                   borderBottomColor: palette.lipNeutral,
                 },
                 Platform.OS === 'web'
-                  ? ({ boxShadow: '0 14px 36px rgba(18, 16, 28, 0.16)', backdropFilter: 'blur(14px)' } as ViewStyle)
+                  ? {
+                      boxShadow: '0 14px 36px rgba(18, 16, 28, 0.16)',
+                      backdropFilter: 'blur(14px)',
+                    }
                   : null,
               ]}
             >
@@ -668,13 +786,34 @@ export function RebootAppShell() {
       {/* ================================================================= */}
       {/* GLOBAL QUICK CAPTURE MODAL (⌘K / +)                               */}
       {/* ================================================================= */}
-      <Modal visible={quickAddOpen} transparent animationType="fade" onRequestClose={() => setQuickAddOpen(false)}>
+      <Modal
+        visible={quickAddOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setQuickAddOpen(false)}
+      >
         <View style={styles.modalBackdrop}>
-          <TactileCard variant="hero" style={{ width: '100%', maxWidth: 460, padding: 26, gap: 16 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <TactileCard
+            variant="hero"
+            style={{ width: '100%', maxWidth: 460, padding: 26, gap: 16 }}
+          >
+            <View
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+              }}
+            >
               <View>
                 <KickerLabel color={palette.coral}>COMMAND CAPTURE</KickerLabel>
-                <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 24, color: palette.ink }}>
+                <Text
+                  style={{
+                    fontFamily: DISPLAY_FONT,
+                    fontWeight: '800',
+                    fontSize: 24,
+                    color: palette.ink,
+                  }}
+                >
                   Add to Your Day
                 </Text>
               </View>
@@ -684,9 +823,24 @@ export function RebootAppShell() {
             </View>
 
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <FilterChip label="Task" active={quickMode === 'task'} accent={palette.blue} onPress={() => setQuickMode('task')} />
-              <FilterChip label="Habit" active={quickMode === 'habit'} accent={palette.green} onPress={() => setQuickMode('habit')} />
-              <FilterChip label="Meal" active={quickMode === 'meal'} accent={palette.amber} onPress={() => setQuickMode('meal')} />
+              <FilterChip
+                label="Task"
+                active={quickMode === 'task'}
+                accent={palette.blue}
+                onPress={() => setQuickMode('task')}
+              />
+              <FilterChip
+                label="Habit"
+                active={quickMode === 'habit'}
+                accent={palette.green}
+                onPress={() => setQuickMode('habit')}
+              />
+              <FilterChip
+                label="Meal"
+                active={quickMode === 'meal'}
+                accent={palette.amber}
+                onPress={() => setQuickMode('meal')}
+              />
             </View>
 
             <TextInput
@@ -734,7 +888,15 @@ export function RebootAppShell() {
                     }}
                   />
                 </View>
-                <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', flex: 1.6, marginTop: 14 }}>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    gap: 6,
+                    flexWrap: 'wrap',
+                    flex: 1.6,
+                    marginTop: 14,
+                  }}
+                >
                   {(['breakfast', 'lunch', 'dinner', 'snack'] as const).map((mt) => (
                     <FilterChip
                       key={mt}
@@ -749,7 +911,12 @@ export function RebootAppShell() {
             ) : null}
 
             <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10 }}>
-              <TactileButton label="Cancel" tone="surface" size="md" onPress={() => setQuickAddOpen(false)} />
+              <TactileButton
+                label="Cancel"
+                tone="surface"
+                size="md"
+                onPress={() => setQuickAddOpen(false)}
+              />
               <TactileButton
                 label="Capture"
                 icon="sparkles"
@@ -766,7 +933,12 @@ export function RebootAppShell() {
       {/* ================================================================= */}
       {/* NOT BORING INSPIRED WORLD SKINS & STUDIO PREFERENCES MODAL        */}
       {/* ================================================================= */}
-      <Modal visible={worldModalOpen} transparent animationType="none" onRequestClose={() => setWorldModalOpen(false)}>
+      <Modal
+        visible={worldModalOpen}
+        transparent
+        animationType="none"
+        onRequestClose={() => setWorldModalOpen(false)}
+      >
         <View style={styles.modalBackdrop}>
           <TactileCard
             variant="hero"
@@ -779,10 +951,23 @@ export function RebootAppShell() {
               backgroundColor: palette.surface,
             }}
           >
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+              }}
+            >
               <View>
                 <KickerLabel color={palette.coral}>ATMOSPHERE & SKINS</KickerLabel>
-                <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 24, color: palette.ink }}>
+                <Text
+                  style={{
+                    fontFamily: DISPLAY_FONT,
+                    fontWeight: '800',
+                    fontSize: 24,
+                    color: palette.ink,
+                  }}
+                >
                   Choose Your World
                 </Text>
               </View>
@@ -812,10 +997,17 @@ export function RebootAppShell() {
                         borderWidth: selected ? 2.5 : 1.5,
                         borderColor: selected ? w.coral : w.borderStrong,
                       },
-                      Platform.OS === 'web' ? ({ cursor: 'pointer' } as ViewStyle) : null,
+                      Platform.OS === 'web' ? { cursor: 'pointer' } : null,
                     ]}
                   >
-                    <View style={{ width: '100%', height: 68, overflow: 'hidden', backgroundColor: w.bgWash }}>
+                    <View
+                      style={{
+                        width: '100%',
+                        height: 68,
+                        overflow: 'hidden',
+                        backgroundColor: w.bgWash,
+                      }}
+                    >
                       <Image
                         source={worldPreviewArt[id]}
                         style={{ width: '100%', height: '100%' }}
@@ -823,7 +1015,13 @@ export function RebootAppShell() {
                       />
                     </View>
                     <View style={{ padding: 13, gap: 7 }}>
-                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <View
+                        style={{
+                          flexDirection: 'row',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                        }}
+                      >
                         <View style={{ flexDirection: 'row', gap: 5 }}>
                           {w.swatch.map((c, idx) => (
                             <View
@@ -842,15 +1040,36 @@ export function RebootAppShell() {
                         {selected ? (
                           <Ionicons name="checkmark-circle" size={18} color={w.coral} />
                         ) : (
-                          <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 10, color: w.inkMuted }}>
+                          <Text
+                            style={{
+                              fontFamily: MONO_FONT,
+                              fontWeight: '800',
+                              fontSize: 10,
+                              color: w.inkMuted,
+                            }}
+                          >
                             {w.badge}
                           </Text>
                         )}
                       </View>
-                      <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 15, color: w.ink }}>
+                      <Text
+                        style={{
+                          fontFamily: DISPLAY_FONT,
+                          fontWeight: '800',
+                          fontSize: 15,
+                          color: w.ink,
+                        }}
+                      >
                         {w.name}
                       </Text>
-                      <Text style={{ fontFamily: SANS_FONT, fontSize: 11, color: w.inkSoft, lineHeight: 15 }}>
+                      <Text
+                        style={{
+                          fontFamily: SANS_FONT,
+                          fontSize: 11,
+                          color: w.inkSoft,
+                          lineHeight: 15,
+                        }}
+                      >
                         {w.subtitle}
                       </Text>
                     </View>
@@ -860,7 +1079,18 @@ export function RebootAppShell() {
             </View>
 
             {/* Studio Toggles & Demo Day */}
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: palette.border }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: 10,
+                paddingTop: 10,
+                borderTopWidth: 1,
+                borderTopColor: palette.border,
+              }}
+            >
               <TactileButton
                 label={soundEnabled ? 'Tactile Audio: On' : 'Tactile Audio: Off'}
                 icon={soundEnabled ? 'volume-high' : 'volume-mute'}
@@ -880,7 +1110,14 @@ export function RebootAppShell() {
                   }}
                 />
               ) : (
-                <Text style={{ fontFamily: SERIF_FONT, fontStyle: 'italic', fontSize: 12, color: palette.inkMuted }}>
+                <Text
+                  style={{
+                    fontFamily: SERIF_FONT,
+                    fontStyle: 'italic',
+                    fontSize: 12,
+                    color: palette.inkMuted,
+                  }}
+                >
                   Local SQLite data active & safe
                 </Text>
               )}
