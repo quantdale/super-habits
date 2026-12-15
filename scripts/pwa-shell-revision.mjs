@@ -67,7 +67,7 @@ export function shellRevisionInputs(distDir) {
   // serving the old icon forever. Every regular file at the export root is
   // included except the worker itself (already excluded below), so a newly added
   // root asset cannot silently escape the hash either.
-  const directories = ['_expo/static/js/web', '_expo/static/css', 'assets'];
+  const directories = ['_expo/static/js/web', '_expo/static/css', 'assets', 'media'];
   const files = new Set();
 
   for (const relative of roots) {
@@ -133,11 +133,16 @@ export function computeShellRevision(distDir) {
  * @param revision the computed revision
  */
 export function injectShellRevision(sourceTemplate, revision) {
-  return sourceTemplate
-    // Replace any previously-injected cache version, then the raw token.
-    .replace(/const CACHE_VERSION = '(?:v\d+|sha-[0-9a-f]+)';/, `const CACHE_VERSION = 'sha-${revision}';`)
-    .replace(/const CACHE_VERSION = '[^']*';/, `const CACHE_VERSION = 'sha-${revision}';`)
-    .replace(new RegExp(REVISION_TOKEN, 'g'), `sha-${revision}`);
+  return (
+    sourceTemplate
+      // Replace any previously-injected cache version, then the raw token.
+      .replace(
+        /const CACHE_VERSION = '(?:v\d+|sha-[0-9a-f]+)';/,
+        `const CACHE_VERSION = 'sha-${revision}';`,
+      )
+      .replace(/const CACHE_VERSION = '[^']*';/, `const CACHE_VERSION = 'sha-${revision}';`)
+      .replace(new RegExp(REVISION_TOKEN, 'g'), `sha-${revision}`)
+  );
 }
 
 /**

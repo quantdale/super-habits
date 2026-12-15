@@ -1,0 +1,37 @@
+import { createContext, useContext } from 'react';
+
+export type SoundKind =
+  'pop' | 'complete' | 'celebrate' | 'tap' | 'chime' | 'splash' | 'combo' | 'tick' | 'fanfare';
+
+export type MilestonePayload = {
+  title: string;
+  subtitle: string;
+  xp?: number;
+  badgeKind?: 'flame' | 'focus' | 'mover' | 'star' | 'bloom' | 'hydration';
+  accentColor?: string;
+  ctaLabel?: string;
+};
+
+export type RebootFXContextValue = {
+  soundEnabled: boolean;
+  setSoundEnabled: (v: boolean) => void;
+  reduceMotion: boolean;
+  playSound: (kind: SoundKind) => void;
+  triggerBurst: (opts: {
+    title: string;
+    subtitle?: string;
+    xp?: number;
+    color?: string;
+    celebratePip?: boolean;
+  }) => void;
+  showError: (title: string, subtitle?: string) => void;
+  triggerMilestone: (opts: MilestonePayload) => void;
+};
+
+export const RebootFXContext = createContext<RebootFXContextValue | null>(null);
+
+export function useRebootFX(): RebootFXContextValue {
+  const ctx = useContext(RebootFXContext);
+  if (!ctx) throw new Error('useRebootFX must be inside RebootFXProvider');
+  return ctx;
+}

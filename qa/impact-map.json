@@ -33,6 +33,8 @@
       "id": "workout-gym-v2",
       "patterns": [
         "features/workout/**",
+        "reboot/screens/EnergyArenaScreen.tsx",
+        "reboot/workout/**",
         "tests/workout.*",
         "tests/integration/workout*",
         "tests/workoutReminderScheduler.test.ts",
@@ -165,6 +167,7 @@
       "patterns": [
         "app/**",
         "core/ui/**",
+        "reboot/**",
         "features/*/*Screen.tsx",
         "features/settings/**",
         "app.json",
@@ -177,7 +180,14 @@
     },
     {
       "id": "native-pomodoro-notifications",
-      "patterns": ["features/pomodoro/**", "lib/notifications.ts", "core/providers/**", "eas.json"],
+      "patterns": [
+        "features/pomodoro/**",
+        "reboot/screens/FocusObservatoryScreen.tsx",
+        "reboot/store/useRebootSession.ts",
+        "lib/notifications.ts",
+        "core/providers/**",
+        "eas.json"
+      ],
       "gates": [
         "qa:fast",
         "qa:integration",

@@ -425,15 +425,24 @@ async function emitLiveEnv(info: ProjectInfo, marker: string): Promise<void> {
   // Fetch the anon key via the CLI (list all keys; pick the anon one).
   const keysOut = await supabase(['projects', 'api-keys', '--project-ref', info.ref]);
   let anonKey = '';
+  let observedKeyNames: string[] | null = null;
   try {
     const keys = JSON.parse(keysOut) as { name?: string; api_key?: string }[];
-    const anon = keys.find((k) => k.name === 'anon');
-    if (anon?.api_key) anonKey = anon.api_key;
+    if (Array.isArray(keys)) {
+      observedKeyNames = keys.map((k) =>
+        typeof k.name === 'string' && k.name ? k.name : '<unnamed>',
+      );
+      const anon = keys.find((k) => k.name === 'anon');
+      if (anon?.api_key) anonKey = anon.api_key;
+    }
   } catch {
-    // fall through — anonKey stays empty and the guard/env write will flag it
+    // fall through — anonKey stays empty; never echo raw keysOut which may hold secrets
   }
   if (!anonKey) {
-    failFast(`Could not read the anon key from CLI output for ${info.ref}: ${keysOut}`);
+    const detail = observedKeyNames
+      ? `observed key names: [${observedKeyNames.join(', ')}]`
+      : 'CLI output was not valid JSON (redacted)';
+    failFast(`Could not read the anon key from CLI output for ${info.ref} (${detail}).`);
   }
 
   const url = projectHostFromRef(info.ref);

@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import {
   Animated,
   Easing,
@@ -22,7 +22,7 @@ import Svg, {
   Stop,
 } from 'react-native-svg';
 import { DISPLAY_FONT, MONO_FONT, SANS_FONT, SERIF_FONT, useWorldTheme } from '@/reboot/theme';
-import { useRebootFX } from '@/reboot/soundAndBurst';
+import { useRebootFX } from '@/reboot/rebootFxContext';
 
 export type StudioIconName = keyof typeof Ionicons.glyphMap;
 
@@ -46,6 +46,7 @@ export function TactileButton({
   shape = 'squircle',
   fullWidth,
   disabled,
+  accessibilityLabel,
   style,
 }: {
   label?: string;
@@ -59,6 +60,7 @@ export function TactileButton({
   shape?: 'pill' | 'squircle';
   fullWidth?: boolean;
   disabled?: boolean;
+  accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
 }) {
   const { palette } = useWorldTheme();
@@ -190,6 +192,9 @@ export function TactileButton({
 
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPressIn={() => {
         setPressed(true);
@@ -285,7 +290,7 @@ export function TactileCard({
   containerStyle?: StyleProp<ViewStyle>;
 }) {
   const { palette } = useWorldTheme();
-  const scale = useRef(new Animated.Value(1)).current;
+  const [scale] = useState(() => new Animated.Value(1));
 
   const isDarkStage = variant === 'darkStage';
   const bg =
@@ -347,7 +352,7 @@ export function TactileCard({
           toValue: 0.982,
           tension: 340,
           friction: 22,
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         }).start();
       }}
       onPressOut={() => {
@@ -355,7 +360,7 @@ export function TactileCard({
           toValue: 1,
           tension: 260,
           friction: 16,
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         }).start();
       }}
     >
@@ -602,14 +607,24 @@ export function RitualCheckButton({
   const { palette } = useWorldTheme();
   const { playSound } = useRebootFX();
   const [pressed, setPressed] = useState(false);
-  const bounce = useRef(new Animated.Value(1)).current;
+  const [bounce] = useState(() => new Animated.Value(1));
   const brightDone = isBrightFill(color);
   const doneFg = brightDone ? '#1C1A24' : '#FFFFFF';
 
   const fire = () => {
     Animated.sequence([
-      Animated.spring(bounce, { toValue: 0.97, tension: 380, friction: 20, useNativeDriver: true }),
-      Animated.spring(bounce, { toValue: 1, tension: 260, friction: 16, useNativeDriver: true }),
+      Animated.spring(bounce, {
+        toValue: 0.97,
+        tension: 380,
+        friction: 20,
+        useNativeDriver: Platform.OS !== 'web',
+      }),
+      Animated.spring(bounce, {
+        toValue: 1,
+        tension: 260,
+        friction: 16,
+        useNativeDriver: Platform.OS !== 'web',
+      }),
     ]).start();
     onComplete();
   };
@@ -646,6 +661,9 @@ export function RitualCheckButton({
 
       <Animated.View style={{ flex: 1, minWidth: 0, transform: [{ scale: bounce }] }}>
         <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={done ? 'Completed' : progressLabel}
+          accessibilityState={{ checked: done }}
           onPressIn={() => setPressed(true)}
           onPressOut={() => setPressed(false)}
           onPress={fire}
@@ -778,13 +796,23 @@ export function WaterVesselWidget({
   const ratio = Math.max(0, Math.min(1, cups / Math.max(1, goalCups)));
   const liquidTop = 104 - ratio * 84; // y coordinate from 104 (empty) to 20 (full)
 
-  const pulse = useRef(new Animated.Value(1)).current;
+  const [pulse] = useState(() => new Animated.Value(1));
 
   const handleDrink = () => {
     playSound('splash');
     Animated.sequence([
-      Animated.spring(pulse, { toValue: 1.07, tension: 320, friction: 10, useNativeDriver: true }),
-      Animated.spring(pulse, { toValue: 1, tension: 240, friction: 14, useNativeDriver: true }),
+      Animated.spring(pulse, {
+        toValue: 1.07,
+        tension: 320,
+        friction: 10,
+        useNativeDriver: Platform.OS !== 'web',
+      }),
+      Animated.spring(pulse, {
+        toValue: 1,
+        tension: 240,
+        friction: 14,
+        useNativeDriver: Platform.OS !== 'web',
+      }),
     ]).start();
     onAddCup();
   };
@@ -1087,6 +1115,9 @@ export function FilterChip({
 
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={typeof count === 'number' ? `${label} (${count})` : label}
+      accessibilityState={{ selected: active }}
       onPress={() => {
         playSound('tap');
         onPress();
@@ -1147,12 +1178,12 @@ export function FilterChip({
  * Animated pulsing equalizer bars for live Focus soundscapes.
  */
 export function LiveSoundBars({ active, color }: { active: boolean; color: string }) {
-  const bars = [
-    useRef(new Animated.Value(0.35)).current,
-    useRef(new Animated.Value(0.65)).current,
-    useRef(new Animated.Value(0.45)).current,
-    useRef(new Animated.Value(0.8)).current,
-  ];
+  const [bars] = useState(() => [
+    new Animated.Value(0.35),
+    new Animated.Value(0.65),
+    new Animated.Value(0.45),
+    new Animated.Value(0.8),
+  ]);
 
   useEffect(() => {
     if (!active) {
@@ -1166,20 +1197,20 @@ export function LiveSoundBars({ active, color }: { active: boolean; color: strin
             toValue: 0.95,
             duration: 320 + idx * 110,
             easing: Easing.inOut(Easing.sin),
-            useNativeDriver: true,
+            useNativeDriver: Platform.OS !== 'web',
           }),
           Animated.timing(val, {
             toValue: 0.22,
             duration: 290 + idx * 95,
             easing: Easing.inOut(Easing.sin),
-            useNativeDriver: true,
+            useNativeDriver: Platform.OS !== 'web',
           }),
         ]),
       ),
     );
     anims.forEach((a) => a.start());
     return () => anims.forEach((a) => a.stop());
-  }, [active]);
+  }, [active, bars]);
 
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 3, height: 18 }}>

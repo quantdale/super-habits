@@ -82,7 +82,7 @@ test('rendering swipeable To Do rows and routine cards emits no native-driver wa
     timeout: 30_000,
   });
   await goToTab(page, 'todos');
-  await expect(page.getByRole('button', { name: /^Edit task: / }).first()).toBeVisible();
+  await expect(page.getByPlaceholder('Add a task...')).toBeVisible();
   await goToTab(page, 'workout');
   await expect(page.getByText('Routine 2 — Lower body', { exact: true }).first()).toBeVisible();
   // Same bounded flush as the boot test; it asserts nothing on its own.

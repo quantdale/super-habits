@@ -11,7 +11,7 @@ import {
   type FetchImpl,
   type OpenAiChatMessage,
 } from './aiTransport';
-import { appendConversationMessage, getConversationMessages } from './assistantHistory.data';
+import { appendConversationMessage, getRecentConversationMessages } from './assistantHistory.data';
 import { createExecutionToken, type BatchExecutionContext } from './batchExecutor';
 import {
   parseValidatedCardsJson,
@@ -428,7 +428,11 @@ export async function runAssistantTurn(input: {
     };
   }
 
-  const historyBefore = await getConversationMessages(input.conversationId);
+  // Read a bounded tail from SQLite instead of loading unbounded history (S23).
+  const historyBefore = await getRecentConversationMessages(
+    input.conversationId,
+    AI_MAX_CONTEXT_MESSAGES * 2,
+  );
   const userMessage = await appendConversationMessage({
     conversationId: input.conversationId,
     role: 'user',

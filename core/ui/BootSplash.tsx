@@ -27,7 +27,11 @@ export function BootSplash() {
           backgroundColor: '#F5F0E6',
         }}
       >
-        <Image source={STUDIO_ART.companionPip} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+        <Image
+          source={STUDIO_ART.companionPip}
+          style={{ width: '100%', height: '100%' }}
+          resizeMode="cover"
+        />
       </View>
       <Text
         style={{

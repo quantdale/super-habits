@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Modal,
   Platform,
@@ -13,7 +13,10 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { DISPLAY_FONT, MONO_FONT, SANS_FONT, SERIF_FONT, useWorldTheme } from '@/reboot/theme';
 import { useRebootData } from '@/reboot/store/useRebootData';
-import { useRebootFX } from '@/reboot/soundAndBurst';
+import { useRebootFX } from '@/reboot/rebootFxContext';
+import { useAppNavigation } from '@/core/providers/navigationContext';
+import { getSaveFailureMessage } from '@/core/storage/storageSafety';
+import { getHabitTargetForDate, isHabitActionableOn } from '@/features/habits/habits.domain';
 import {
   FilterChip,
   HabitMatrixStrip,
@@ -106,7 +109,8 @@ const CATEGORIES: { id: HabitCategory; label: string }[] = [
 export function HabitGardenScreen() {
   const { palette } = useWorldTheme();
   const data = useRebootData();
-  const { playSound, triggerBurst, triggerMilestone } = useRebootFX();
+  const { playSound, triggerBurst, showError, triggerMilestone } = useRebootFX();
+  const { activeDestination, consumePendingHabitFocus } = useAppNavigation();
   const { width } = useWindowDimensions();
 
   const isWide = width >= 840;
@@ -116,7 +120,12 @@ export function HabitGardenScreen() {
   const [timeDrawerOpen, setTimeDrawerOpen] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  const creatingRef = useRef(false);
+  const [loadingStarters, setLoadingStarters] = useState(false);
   const [detailHabitId, setDetailHabitId] = useState<string | null>(null);
+  const [confirmRemoveHabit, setConfirmRemoveHabit] = useState<Habit | null>(null);
   const [selectedHabitId, setSelectedHabitId] = useState<string | null>(null);
   const [speciesPrefs, setSpeciesPrefs] =
     useState<Record<string, PlantSpeciesId>>(readHabitSpeciesPrefs);
@@ -134,6 +143,19 @@ export function HabitGardenScreen() {
       active = false;
     };
   }, []);
+
+  // Honor notification deep-links targeting a specific habit (P07).
+  useEffect(() => {
+    if (activeDestination !== 'habits') return undefined;
+    const focused = consumePendingHabitFocus();
+    if (!focused) return undefined;
+    const timer = setTimeout(() => {
+      setSelectedHabitId(focused);
+      setDetailHabitId(focused);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [activeDestination, consumePendingHabitFocus]);
+
   const [waterPulseKey, setWaterPulseKey] = useState(0);
   const [plantPulseMap, setPlantPulseMap] = useState<Record<string, number>>({});
 
@@ -146,7 +168,15 @@ export function HabitGardenScreen() {
   const [newCategory, setNewCategory] = useState<HabitCategory>('anytime');
   const [newSpecies, setNewSpecies] = useState<'random' | PlantSpeciesId>('random');
 
-  // Auto-assign varied random species by default to any habit that doesn't have one yet
+  // Auto-assign varied random species by default (deferred write avoids setState-in-effect warning)
+  const resolvedSpeciesPrefs = useMemo(() => {
+    if (!speciesHydrated || data.habits.length === 0) return speciesPrefs;
+    return ensureRandomSpeciesForHabits(
+      data.habits.map((h) => h.id),
+      speciesPrefs,
+    ).next;
+  }, [data.habits, speciesHydrated, speciesPrefs]);
+
   useEffect(() => {
     if (!speciesHydrated || data.habits.length === 0) return;
     const { next, changed } = ensureRandomSpeciesForHabits(
@@ -154,7 +184,6 @@ export function HabitGardenScreen() {
       speciesPrefs,
     );
     if (changed) {
-      setSpeciesPrefs(next);
       writeHabitSpeciesPrefs(next);
     }
   }, [data.habits, speciesHydrated, speciesPrefs]);
@@ -176,49 +205,78 @@ export function HabitGardenScreen() {
   const conservatory = useMemo(
     () =>
       computeConservatoryState(
-        data.habits,
+        data.dueHabits,
         data.habitCompletions,
         data.todayHabitCounts,
         data.todayKey,
-        speciesPrefs,
+        resolvedSpeciesPrefs,
       ),
-    [data.habits, data.habitCompletions, data.todayHabitCounts, data.todayKey, speciesPrefs],
+    [
+      data.dueHabits,
+      data.habitCompletions,
+      data.todayHabitCounts,
+      data.todayKey,
+      resolvedSpeciesPrefs,
+    ],
   );
 
-  const plantById = useMemo(() => {
+  const allPlantsById = useMemo(() => {
+    const full = computeConservatoryState(
+      data.habits,
+      data.habitCompletions,
+      data.todayHabitCounts,
+      data.todayKey,
+      resolvedSpeciesPrefs,
+    );
     const map: Record<string, HabitPlantState> = {};
-    for (const p of conservatory.plants) {
+    for (const p of full.plants) {
       map[p.habit.id] = p;
     }
     return map;
-  }, [conservatory.plants]);
+  }, [
+    data.habits,
+    data.habitCompletions,
+    data.todayHabitCounts,
+    data.todayKey,
+    resolvedSpeciesPrefs,
+  ]);
 
-  useEffect(() => {
-    if (conservatory.plants.length > 0 && (!selectedHabitId || !plantById[selectedHabitId])) {
-      setSelectedHabitId(conservatory.plants[0].habit.id);
-    }
-  }, [conservatory.plants, selectedHabitId, plantById]);
+  const effectiveSelectedHabitId =
+    selectedHabitId && allPlantsById[selectedHabitId]
+      ? selectedHabitId
+      : (conservatory.plants[0]?.habit.id ?? null);
 
   const setHabitSpecies = (habitId: string, species: PlantSpeciesId) => {
     setSpeciesPrefs((prev) => {
-      const next = { ...prev, [habitId]: species };
+      const next = { ...resolvedSpeciesPrefs, ...prev, [habitId]: species };
       writeHabitSpeciesPrefs(next);
       return next;
     });
   };
 
-  const totalHabits = data.habits.length;
+  // Daily progress denominator uses due (scheduled) habits only (P18).
+  const totalHabits = data.dueHabits.length;
   const doneHabits = data.habitsDoneToday;
+
+  const restDayIdSet = useMemo(
+    () => new Set(data.restDayHabits.map((h) => h.id)),
+    [data.restDayHabits],
+  );
 
   const filteredHabits = useMemo(() => {
     return data.habits.filter((h) => {
-      const done = (data.todayHabitCounts[h.id] ?? 0) >= h.target_per_day;
-      if (statusFilter === 'todo' && done) return false;
+      const isRest = restDayIdSet.has(h.id);
+      const target = Math.max(
+        1,
+        getHabitTargetForDate(h.rule_history, data.todayKey, h.target_per_day),
+      );
+      const done = !isRest && (data.todayHabitCounts[h.id] ?? 0) >= target;
+      if (statusFilter === 'todo' && (done || isRest)) return false;
       if (statusFilter === 'done' && !done) return false;
       if (timeFilter !== 'all' && h.category !== timeFilter) return false;
       return true;
     });
-  }, [data.habits, data.todayHabitCounts, statusFilter, timeFilter]);
+  }, [data.habits, data.todayHabitCounts, data.todayKey, restDayIdSet, statusFilter, timeFilter]);
 
   const pulsePlant = (habitId: string) => {
     setWaterPulseKey((k) => k + 1);
@@ -226,117 +284,147 @@ export function HabitGardenScreen() {
   };
 
   const handlePop = async (habit: Habit) => {
+    if (restDayIdSet.has(habit.id)) {
+      showError('Rest day', `${habit.name} is not scheduled today.`);
+      return;
+    }
+    const target = Math.max(
+      1,
+      getHabitTargetForDate(habit.rule_history, data.todayKey, habit.target_per_day),
+    );
     const wasAllDone = totalHabits > 0 && doneHabits >= totalHabits;
     const willBeAllDone =
       !wasAllDone &&
-      (data.todayHabitCounts[habit.id] ?? 0) + 1 >= habit.target_per_day &&
+      (data.todayHabitCounts[habit.id] ?? 0) + 1 >= target &&
       doneHabits + 1 >= totalHabits;
 
-    const res = await data.popHabit(habit);
-    setSelectedHabitId(habit.id);
-    pulsePlant(habit.id);
-    playSound('splash');
+    try {
+      const res = await data.popHabit(habit);
+      if (!res.applied) {
+        showError('Not updated', `${habit.name} could not be incremented today.`);
+        return;
+      }
+      setSelectedHabitId(habit.id);
+      pulsePlant(habit.id);
+      playSound('splash');
 
-    if (res.justFinished && willBeAllDone) {
-      triggerMilestone({
-        title: 'Conservatory in Full Bloom!',
-        subtitle: `All ${totalHabits} pots grew from empty soil to full maturity today.`,
-        xp: 80,
-        badgeKind: 'bloom',
-        accentColor: palette.green,
-      });
-    } else if (res.justFinished) {
-      playSound('combo');
-      const spName = plantById[habit.id]?.species.name ?? 'Specimen';
-      triggerBurst({
-        title: `${spName} fully grown!`,
-        subtitle: `${habit.name} reached step 16/16 today`,
-        xp: 25,
-        color: habit.color || palette.green,
-        celebratePip: true,
-      });
-    } else {
-      playSound('combo');
+      if (res.justFinished && willBeAllDone) {
+        triggerMilestone({
+          title: 'Conservatory in Full Bloom!',
+          subtitle: `All ${totalHabits} pots grew from empty soil to full maturity today.`,
+          xp: 0,
+          badgeKind: 'bloom',
+          accentColor: palette.green,
+        });
+      } else if (res.justFinished) {
+        playSound('combo');
+        const spName = allPlantsById[habit.id]?.species.name ?? 'Specimen';
+        triggerBurst({
+          title: `${spName} fully grown!`,
+          subtitle: `${habit.name} reached step 16/16 today`,
+          color: habit.color || palette.green,
+          celebratePip: true,
+        });
+      } else {
+        playSound('combo');
+      }
+    } catch (err) {
+      showError('Check-in failed', getSaveFailureMessage(err, 'Could not save habit check-in.'));
     }
   };
 
   const handleUndo = async (habit: Habit) => {
-    await data.unpopHabit(habit);
-    setSelectedHabitId(habit.id);
-    playSound('tap');
+    try {
+      await data.unpopHabit(habit);
+      setSelectedHabitId(habit.id);
+      playSound('tap');
+    } catch (err) {
+      showError('Undo failed', getSaveFailureMessage(err, 'Could not undo habit check-in.'));
+    }
   };
 
-  const parsedNewTarget = Math.max(1, Math.min(500, parseInt(newTargetText, 10) || 1));
-
-  const [pendingSpecies, setPendingSpecies] = useState<{
-    name: string;
-    species: PlantSpeciesId;
-    beforeIds: Set<string>;
-  } | null>(null);
+  // Match persistence limit in lib/validation.ts (1..99 — P17).
+  const parsedNewTarget = Math.max(1, Math.min(99, parseInt(newTargetText, 10) || 1));
 
   const handleCreate = async () => {
-    if (!newName.trim()) return;
-    const beforeIds = new Set(data.habits.map((h) => h.id));
-    const chosenSpecies =
-      newSpecies === 'random' ? pickRandomSpecies(Object.values(speciesPrefs)) : newSpecies;
-
-    await data.createHabit({
-      name: newName.trim(),
-      targetPerDay: parsedNewTarget,
-      category: newCategory,
-      icon: newIcon,
-      color: newColor,
-      unit: newUnit.trim() || 'times',
-    });
-
-    setPendingSpecies({ name: newName.trim(), species: chosenSpecies, beforeIds });
-    playSound('celebrate');
-    triggerBurst({
-      title: 'Fresh pot placed!',
-      subtitle: `${newName.trim()} starts empty and grows across 16 steps`,
-      xp: 15,
-      color: newColor,
-    });
-    setNewName('');
-    setNewTargetText('8');
-    setNewSpecies('random');
-    setCreateOpen(false);
-  };
-
-  useEffect(() => {
-    if (!pendingSpecies) return;
-    const created = data.habits.find(
-      (h) => !pendingSpecies.beforeIds.has(h.id) && h.name === pendingSpecies.name,
-    );
-    if (created) {
-      setHabitSpecies(created.id, pendingSpecies.species);
-      setSelectedHabitId(created.id);
-      setPendingSpecies(null);
+    const cleanName = newName.trim();
+    if (!cleanName || creatingRef.current) return;
+    setCreateError(null);
+    const rawNum = parseInt(newTargetText, 10);
+    if (!Number.isFinite(rawNum) || rawNum < 1 || rawNum > 99) {
+      setCreateError('Daily target must be between 1 and 99.');
+      return;
     }
-  }, [data.habits, pendingSpecies]);
+
+    const chosenSpecies =
+      newSpecies === 'random' ? pickRandomSpecies(Object.values(resolvedSpeciesPrefs)) : newSpecies;
+
+    creatingRef.current = true;
+    setCreating(true);
+    try {
+      const createdId = await data.createHabit({
+        name: cleanName,
+        targetPerDay: rawNum,
+        category: newCategory,
+        icon: newIcon,
+        color: newColor,
+        unit: newUnit.trim() || 'times',
+      });
+      setHabitSpecies(createdId, chosenSpecies);
+      setSelectedHabitId(createdId);
+      playSound('celebrate');
+      triggerBurst({
+        title: 'Fresh pot placed!',
+        subtitle: `${cleanName} starts empty and grows across 16 steps`,
+        color: newColor,
+      });
+      setNewName('');
+      setNewTargetText('8');
+      setNewSpecies('random');
+      setCreateError(null);
+      setCreateOpen(false);
+    } catch (err) {
+      const msg = getSaveFailureMessage(err, 'Could not create habit.');
+      setCreateError(msg);
+      showError('Habit not saved', msg);
+    } finally {
+      creatingRef.current = false;
+      setCreating(false);
+    }
+  };
 
   const handleLoadStarters = async () => {
-    for (const item of STARTER_HABITS) {
-      await data.createHabit({
-        name: item.name,
-        targetPerDay: item.target,
-        category: item.category,
-        icon: item.icon,
-        color: item.color,
-        unit: item.unit,
+    if (loadingStarters) return;
+    setLoadingStarters(true);
+    try {
+      await data.createHabitsBatch(
+        STARTER_HABITS.map((item) => ({
+          name: item.name,
+          targetPerDay: item.target,
+          category: item.category,
+          icon: item.icon,
+          color: item.color,
+          unit: item.unit,
+        })),
+      );
+      playSound('fanfare');
+      triggerBurst({
+        title: '4 fresh pots placed!',
+        subtitle: 'Log your first check-in to watch them sprout',
+        color: palette.green,
+        celebratePip: true,
       });
+    } catch (err) {
+      showError(
+        'Could not add starters',
+        getSaveFailureMessage(err, 'Failed to add starter habits.'),
+      );
+    } finally {
+      setLoadingStarters(false);
     }
-    playSound('fanfare');
-    triggerBurst({
-      title: '4 fresh pots placed!',
-      subtitle: 'Log your first check-in to watch them sprout',
-      xp: 30,
-      color: palette.green,
-      celebratePip: true,
-    });
   };
 
-  const detailPlant = detailHabitId ? (plantById[detailHabitId] ?? null) : null;
+  const detailPlant = detailHabitId ? (allPlantsById[detailHabitId] ?? null) : null;
 
   return (
     <View style={{ gap: 22 }}>
@@ -386,12 +474,15 @@ export function HabitGardenScreen() {
       {/* INTERACTIVE 16-STEP LIVING CONSERVATORY */}
       <LivingHabitConservatory
         conservatory={conservatory}
-        selectedHabitId={selectedHabitId}
+        selectedHabitId={effectiveSelectedHabitId}
         onSelectHabit={(id) => setSelectedHabitId(id)}
         onWaterHabit={(plant) => void handlePop(plant.habit)}
         onUndoHabit={(plant) => void handleUndo(plant.habit)}
         onChangeSpecies={setHabitSpecies}
-        onPlantFirst={() => setCreateOpen(true)}
+        onPlantFirst={() => {
+          setCreateError(null);
+          setCreateOpen(true);
+        }}
         onLoadStarters={() => void handleLoadStarters()}
         waterPulseKey={waterPulseKey}
         plantPulseMap={plantPulseMap}
@@ -587,15 +678,33 @@ export function HabitGardenScreen() {
       ) : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
           {filteredHabits.map((habit) => {
-            const plant = plantById[habit.id];
+            const plant = allPlantsById[habit.id];
+            const isRestDay = restDayIdSet.has(habit.id);
             const color = habit.color || palette.green;
             const count = data.todayHabitCounts[habit.id] ?? 0;
-            const done = count >= habit.target_per_day;
+            const todayTarget = Math.max(
+              1,
+              getHabitTargetForDate(habit.rule_history, data.todayKey, habit.target_per_day),
+            );
+            const done = !isRestDay && count >= todayTarget;
             const streak = plant?.streak ?? 0;
             const byDate = completionMap[habit.id] ?? {};
+            // Evaluate each historical cell against its effective-dated target (P19).
             const ratios21 = last21Keys.map((dk, idx) => {
               const c = idx === last21Keys.length - 1 ? count : (byDate[dk] ?? 0);
-              return Math.min(1, c / Math.max(1, habit.target_per_day));
+              const dayTarget = Math.max(
+                1,
+                getHabitTargetForDate(habit.rule_history, dk, habit.target_per_day),
+              );
+              const actionable = isHabitActionableOn(
+                habit.rule_history,
+                dk,
+                habit.target_per_day,
+                undefined,
+                habit.lifecycle_history,
+              );
+              if (!actionable && c === 0) return 0;
+              return Math.min(1, c / dayTarget);
             });
 
             return (
@@ -763,18 +872,41 @@ export function HabitGardenScreen() {
                   </View>
                 ) : null}
 
-                {/* Tactile 3D Water / Check-In Button */}
-                <RitualCheckButton
-                  done={done}
-                  color={color}
-                  progressLabel={
-                    habit.target_per_day > 1
-                      ? `Water +1 (${count}/${habit.target_per_day})`
-                      : 'Grow Today'
-                  }
-                  onComplete={() => void handlePop(habit)}
-                  onUndo={count > 0 ? () => void handleUndo(habit) : undefined}
-                />
+                {/* Tactile 3D Water / Check-In Button (honest rest-day lock — P18) */}
+                {isRestDay ? (
+                  <View
+                    style={{
+                      paddingVertical: 11,
+                      paddingHorizontal: 14,
+                      borderRadius: 15,
+                      backgroundColor: palette.surfaceSubtle,
+                      borderWidth: 1,
+                      borderColor: palette.border,
+                      alignItems: 'center',
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontFamily: SANS_FONT,
+                        fontWeight: '700',
+                        fontSize: 13,
+                        color: palette.inkMuted,
+                      }}
+                    >
+                      Scheduled rest day
+                    </Text>
+                  </View>
+                ) : (
+                  <RitualCheckButton
+                    done={done}
+                    color={color}
+                    progressLabel={
+                      todayTarget > 1 ? `Water +1 (${count}/${todayTarget})` : 'Grow Today'
+                    }
+                    onComplete={() => void handlePop(habit)}
+                    onUndo={count > 0 ? () => void handleUndo(habit) : undefined}
+                  />
+                )}
               </TactileCard>
             );
           })}
@@ -1012,13 +1144,23 @@ export function HabitGardenScreen() {
                   >
                     <TactileButton
                       icon="remove"
+                      accessibilityLabel="Decrease daily target"
                       tone="surface"
                       size="sm"
                       onPress={() => setNewTargetText(String(Math.max(1, parsedNewTarget - 1)))}
                     />
                     <TextInput
                       value={newTargetText}
-                      onChangeText={(txt) => setNewTargetText(txt.replace(/[^0-9]/g, ''))}
+                      onChangeText={(txt) => {
+                        const digits = txt.replace(/[^0-9]/g, '');
+                        if (!digits) {
+                          setNewTargetText('');
+                        } else {
+                          const clamped = Math.min(99, parseInt(digits, 10));
+                          setNewTargetText(String(clamped));
+                        }
+                        if (createError) setCreateError(null);
+                      }}
                       keyboardType="numeric"
                       style={{
                         fontFamily: MONO_FONT,
@@ -1031,9 +1173,10 @@ export function HabitGardenScreen() {
                     />
                     <TactileButton
                       icon="add"
+                      accessibilityLabel="Increase daily target"
                       tone="surface"
                       size="sm"
-                      onPress={() => setNewTargetText(String(Math.min(500, parsedNewTarget + 1)))}
+                      onPress={() => setNewTargetText(String(Math.min(99, parsedNewTarget + 1)))}
                     />
                   </View>
                 </View>
@@ -1139,6 +1282,20 @@ export function HabitGardenScreen() {
                 </View>
               </View>
 
+              {createError ? (
+                <Text
+                  accessibilityRole="alert"
+                  style={{
+                    fontFamily: SANS_FONT,
+                    fontWeight: '700',
+                    fontSize: 12,
+                    color: palette.coral,
+                  }}
+                >
+                  {createError}
+                </Text>
+              ) : null}
+
               <View
                 style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 4 }}
               >
@@ -1146,14 +1303,15 @@ export function HabitGardenScreen() {
                   label="Cancel"
                   tone="surface"
                   size="md"
+                  disabled={creating}
                   onPress={() => setCreateOpen(false)}
                 />
                 <TactileButton
-                  label="Place Pot"
+                  label={creating ? 'Saving...' : 'Place Pot'}
                   icon="leaf"
                   customColor={newColor}
                   size="md"
-                  disabled={!newName.trim()}
+                  disabled={!newName.trim() || creating}
                   onPress={() => void handleCreate()}
                 />
               </View>
@@ -1223,7 +1381,12 @@ export function HabitGardenScreen() {
                     </Text>
                   </View>
                 </View>
-                <Pressable onPress={() => setDetailHabitId(null)} style={{ padding: 6 }}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Close habit details"
+                  onPress={() => setDetailHabitId(null)}
+                  style={{ padding: 6 }}
+                >
                   <Ionicons name="close" size={24} color={palette.inkSoft} />
                 </Pressable>
               </View>
@@ -1283,34 +1446,94 @@ export function HabitGardenScreen() {
                   icon="trash"
                   tone="surface"
                   size="sm"
-                  onPress={async () => {
-                    const id = detailPlant.habit.id;
-                    setDetailHabitId(null);
-                    await data.removeHabitById(id);
+                  onPress={() => {
                     playSound('tap');
+                    setConfirmRemoveHabit(detailPlant.habit);
                   }}
                 />
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   {detailPlant.todayCount > 0 ? (
                     <TactileButton
                       icon="arrow-undo"
+                      accessibilityLabel="Undo check-in"
                       tone="surface"
                       size="sm"
                       onPress={() => void handleUndo(detailPlant.habit)}
                     />
                   ) : null}
-                  <TactileButton
-                    label="Water +1"
-                    icon="water"
-                    customColor={detailPlant.habit.color || palette.green}
-                    size="sm"
-                    onPress={() => void handlePop(detailPlant.habit)}
-                  />
+                  {!restDayIdSet.has(detailPlant.habit.id) ? (
+                    <TactileButton
+                      label="Water +1"
+                      icon="water"
+                      customColor={detailPlant.habit.color || palette.green}
+                      size="sm"
+                      onPress={() => void handlePop(detailPlant.habit)}
+                    />
+                  ) : null}
                 </View>
               </View>
             </TactileCard>
           </View>
         ) : null}
+      </Modal>
+
+      {/* CONFIRM REMOVE HABIT MODAL (P06, P09) */}
+      <Modal
+        visible={confirmRemoveHabit !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setConfirmRemoveHabit(null)}
+      >
+        <View style={styles.modalBackdrop}>
+          <TactileCard
+            variant="hero"
+            style={{ width: '100%', maxWidth: 420, padding: 24, gap: 14 }}
+          >
+            <KickerLabel color={palette.coral}>REMOVE HABIT</KickerLabel>
+            <Text
+              style={{
+                fontFamily: DISPLAY_FONT,
+                fontWeight: '800',
+                fontSize: 22,
+                color: palette.ink,
+              }}
+            >
+              Remove “{confirmRemoveHabit?.name}”?
+            </Text>
+            <Text style={{ fontFamily: SANS_FONT, fontSize: 14, color: palette.inkSoft }}>
+              This removes the habit from your conservatory shelf.
+            </Text>
+            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10 }}>
+              <TactileButton
+                label="Cancel"
+                tone="surface"
+                size="sm"
+                onPress={() => setConfirmRemoveHabit(null)}
+              />
+              <TactileButton
+                label="Remove Habit"
+                icon="trash"
+                tone="coral"
+                size="sm"
+                onPress={async () => {
+                  const target = confirmRemoveHabit;
+                  if (!target) return;
+                  try {
+                    await data.removeHabitById(target.id);
+                    setConfirmRemoveHabit(null);
+                    setDetailHabitId(null);
+                    playSound('tap');
+                  } catch (err) {
+                    showError(
+                      'Could not remove habit',
+                      getSaveFailureMessage(err, 'Failed to remove habit.'),
+                    );
+                  }
+                }}
+              />
+            </View>
+          </TactileCard>
+        </View>
       </Modal>
     </View>
   );

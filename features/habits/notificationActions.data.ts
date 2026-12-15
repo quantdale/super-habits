@@ -92,3 +92,18 @@ export async function claimNotificationAction(
     claimNotificationActionInTransaction(transactionDb, input),
   );
 }
+
+/**
+ * Release a durable notification-action claim when the downstream OS
+ * operation (e.g. scheduling a snoozed replacement notification) failed, so a
+ * retried response is not permanently rejected as a duplicate (S25).
+ */
+export async function releaseNotificationActionClaim(actionKey: string): Promise<void> {
+  const db = await getDatabase();
+  await withSQLiteTransaction(db, async (transactionDb) => {
+    await transactionDb.runAsync(
+      'DELETE FROM processed_notification_actions WHERE action_key = ?',
+      [actionKey],
+    );
+  });
+}

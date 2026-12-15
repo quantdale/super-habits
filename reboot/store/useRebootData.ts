@@ -1,4 +1,12 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import type {
@@ -8,9 +16,11 @@ import type {
   HabitIcon,
   PomodoroSession,
   RoutineExercise,
+  RoutineExerciseSet,
   Todo,
   TodoPriority,
   WorkoutLog,
+  WorkoutModality,
   WorkoutRoutine,
 } from '@/core/db/types';
 import { addLocalDays, nowIso, toDateKey } from '@/lib/time';
@@ -24,19 +34,35 @@ import {
   type HabitCompletionRow,
 } from '@/features/habits/habits.data';
 import {
+  getHabitTargetForDate,
+  isHabitActionableOn,
+  shouldAwardHabitFastPath,
+} from '@/features/habits/habits.domain';
+import {
   addTodo,
+  createRecurringInstances,
+  getRecurringTodosByIds,
+  listAllActiveTodosForRecurrence,
   listTodos,
   removeTodo,
+  setTodoCompletionState,
   toggleTodo,
   updateTodoOrder,
 } from '@/features/todos/todos.data';
-import { listPomodoroSessions, logPomodoroSession } from '@/features/pomodoro/pomodoro.data';
+import { findMissingRecurrenceIds } from '@/features/todos/todos.domain';
+import {
+  getPomodoroSettings,
+  listPomodoroSessionsForDateRange,
+  logPomodoroSession,
+} from '@/features/pomodoro/pomodoro.data';
 import {
   addExercise,
   addRoutine,
   deleteRoutine,
+  getWorkoutPreferences,
   listExercises,
   listRoutines,
+  listSets,
   listWorkoutLogsForRange,
   logWorkoutSession,
 } from '@/features/workout/workout.data';
@@ -50,10 +76,27 @@ import {
   type CalorieGoal,
 } from '@/features/calories/calories.data';
 import { useAppBootstrapState } from '@/core/providers/appBootstrapContext';
+import { useDayRolloverGeneration } from '@/core/providers/dayRolloverContext';
+import { subscribeToRewardRestore } from '@/core/backup/rewardRestoreSignal';
+import { subscribeSectionRefresh } from '@/core/notifications/sectionRefreshBus';
+import { useInAppNotices } from '@/core/providers/inAppNoticeContext';
 import { useGamification } from '@/features/gamification/gamificationContext';
+import { levelFromXp } from '@/features/gamification/gamification.domain';
+import { useForegroundRefresh } from '@/lib/useForegroundRefresh';
+import {
+  validateExerciseName,
+  validateHabit,
+  validateRoutineName,
+  validateTodo,
+} from '@/lib/validation';
+import { inferExerciseModality } from '@/reboot/workout/exerciseLibrary';
+
+export type RoutineExerciseWithSets = RoutineExercise & {
+  sets: RoutineExerciseSet[];
+};
 
 export type RoutineWithExercises = WorkoutRoutine & {
-  exercises: RoutineExercise[];
+  exercises: RoutineExerciseWithSets[];
 };
 
 export type DailyCalorieSummary = {
@@ -69,18 +112,26 @@ export type LoggedArenaSet = {
   setNumber: number;
   weight: number | null;
   reps: number | null;
+  durationSeconds?: number | null;
+  weightUnit?: 'kg' | 'lb' | null;
   completed: boolean;
 };
 
 export type RebootDataContextValue = {
   loading: boolean;
+  loadError: string | null;
   seeding: boolean;
   todayKey: string;
   habits: Habit[];
+  dueHabits: Habit[];
+  restDayHabits: Habit[];
   habitCompletions: HabitCompletionRow[];
   todayHabitCounts: Record<string, number>;
   todos: Todo[];
   pomodoroSessions: PomodoroSession[];
+  pomodoroDefaultMinutes: number;
+  workoutDefaultRestSeconds: number;
+  workoutWeightUnit: 'kg' | 'lb';
   routines: RoutineWithExercises[];
   workoutLogs: WorkoutLog[];
   calorieEntries: CalorieEntry[];
@@ -101,11 +152,15 @@ export type RebootDataContextValue = {
   xpTotal: number;
   level: number;
   levelProgress: number;
+  xpIntoLevel: number;
+  xpForNextLevel: number;
   streakDays: number;
   mosaic28: { dateKey: string; intensity: number }[];
   isEmptyWorkspace: boolean;
   refreshAll: () => Promise<void>;
-  popHabit: (habit: Habit) => Promise<{ nextCount: number; justFinished: boolean }>;
+  popHabit: (
+    habit: Habit,
+  ) => Promise<{ nextCount: number; justFinished: boolean; applied: boolean }>;
   unpopHabit: (habit: Habit) => Promise<void>;
   createHabit: (input: {
     name: string;
@@ -114,23 +169,46 @@ export type RebootDataContextValue = {
     icon: HabitIcon;
     color: string;
     unit?: string;
-  }) => Promise<void>;
+  }) => Promise<string>;
+  createHabitsBatch: (
+    inputs: {
+      name: string;
+      targetPerDay: number;
+      category: HabitCategory;
+      icon: HabitIcon;
+      color: string;
+      unit?: string;
+    }[],
+  ) => Promise<number>;
   removeHabitById: (habitId: string) => Promise<void>;
   createTodo: (input: { title: string; priority: TodoPriority; notes?: string }) => Promise<void>;
   flipTodo: (todo: Todo) => Promise<boolean>;
   deleteTodoById: (id: string) => Promise<void>;
   reorderTodos: (orderedIds: string[]) => Promise<void>;
-  logFocusMinutes: (minutes: number, linkedTodo?: Todo | null) => Promise<void>;
+  logFocusMinutes: (
+    minutes: number,
+    linkedTodo?: Todo | null,
+    timing?: { startedAtIso?: string; durationSeconds?: number },
+  ) => Promise<void>;
   createRoutineWithExercises: (input: {
     name: string;
     description: string;
     goalTag?: string;
     exercises: string[];
   }) => Promise<void>;
+  createRoutinesBatch: (
+    inputs: {
+      name: string;
+      description: string;
+      goalTag?: string;
+      exercises: string[];
+    }[],
+  ) => Promise<number>;
   removeRoutineById: (id: string) => Promise<void>;
   completeWorkout: (input: {
     routine: RoutineWithExercises;
     durationSeconds: number;
+    startedAtIso?: string;
     completedSetsByExercise: Record<string, number>;
     setsByExercise?: Record<string, LoggedArenaSet[]>;
   }) => Promise<void>;
@@ -140,6 +218,7 @@ export type RebootDataContextValue = {
     protein: number;
     carbs: number;
     fats: number;
+    fiber?: number;
     mealType: 'breakfast' | 'lunch' | 'dinner' | 'snack';
   }) => Promise<void>;
   removeMeal: (id: string) => Promise<void>;
@@ -149,16 +228,63 @@ export type RebootDataContextValue = {
 
 const RebootDataContext = createContext<RebootDataContextValue | null>(null);
 
+function safeReadWebStorage(key: string): string | null {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return null;
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function safeWriteWaterStorage(key: string, value: number): void {
+  const raw = String(value);
+  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(key, raw);
+    } catch {
+      // Ignore storage quota or private-mode errors (S07).
+    }
+    return;
+  }
+  void AsyncStorage.setItem(key, raw).catch(() => undefined);
+}
+
+function todoCompletionLocalDateKey(todo: Todo): string | null {
+  if (todo.completed !== 1) return null;
+  if (todo.completed_at) {
+    const parsed = new Date(todo.completed_at);
+    if (!Number.isNaN(parsed.getTime())) {
+      return toDateKey(parsed);
+    }
+  }
+  return todo.due_date ?? null;
+}
+
+function safeTimestampDateKey(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return toDateKey(parsed);
+}
+
 export function RebootDataProvider({ children }: { children: React.ReactNode }) {
-  const { authBootstrapReady } = useAppBootstrapState();
+  const { authBootstrapReady, accountState } = useAppBootstrapState();
+  const dayGeneration = useDayRolloverGeneration();
   const gamification = useGamification();
+  const { showNotice } = useInAppNotices();
+
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [seeding, setSeeding] = useState(false);
 
   const [habits, setHabits] = useState<Habit[]>([]);
   const [habitCompletions, setHabitCompletions] = useState<HabitCompletionRow[]>([]);
   const [todos, setTodos] = useState<Todo[]>([]);
   const [pomodoroSessions, setPomodoroSessions] = useState<PomodoroSession[]>([]);
+  const [pomodoroDefaultMinutes, setPomodoroDefaultMinutes] = useState(25);
+  const workoutDefaultRestSeconds = 60;
+  const [workoutWeightUnit, setWorkoutWeightUnit] = useState<'kg' | 'lb'>('kg');
   const [routines, setRoutines] = useState<RoutineWithExercises[]>([]);
   const [workoutLogs, setWorkoutLogs] = useState<WorkoutLog[]>([]);
   const [calorieEntries, setCalorieEntries] = useState<CalorieEntry[]>([]);
@@ -170,106 +296,340 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
     fats: 70,
   });
 
-  const todayKey = toDateKey();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- dayGeneration intentionally re-anchors todayKey at local midnight (P07).
+  const todayKey = useMemo(() => toDateKey(), [dayGeneration]);
 
   const [waterCups, setWaterCups] = useState<number>(() => {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      const saved = window.localStorage.getItem(`superhabits.water.${toDateKey()}`);
-      const parsed = saved ? parseInt(saved, 10) : 0;
-      return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
-    }
-    return 0;
+    const saved = safeReadWebStorage(`superhabits.water.${toDateKey()}`);
+    const parsed = saved ? parseInt(saved, 10) : 0;
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
   });
 
+  const waterCupsRef = useRef(waterCups);
+  useEffect(() => {
+    waterCupsRef.current = waterCups;
+  }, [waterCups]);
+
+  const refreshSeqRef = useRef(0);
+  const lastRecurrenceDateRef = useRef<string | null>(null);
+  const flipTodoInFlightRef = useRef(new Set<string>());
+
   const addWaterCup = useCallback(() => {
-    setWaterCups((prev) => {
-      const next = Math.min(20, prev + 1);
-      const storageKey = `superhabits.water.${todayKey}`;
-      if (Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage) {
-        window.localStorage.setItem(storageKey, String(next));
-      } else {
-        void AsyncStorage.setItem(storageKey, String(next)).catch(() => {});
-      }
-      return next;
-    });
+    const next = Math.min(20, waterCupsRef.current + 1);
+    waterCupsRef.current = next;
+    setWaterCups(next);
+    safeWriteWaterStorage(`superhabits.water.${todayKey}`, next);
   }, [todayKey]);
 
   const removeWaterCup = useCallback(() => {
-    setWaterCups((prev) => {
-      const next = Math.max(0, prev - 1);
-      const storageKey = `superhabits.water.${todayKey}`;
-      if (Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage) {
-        window.localStorage.setItem(storageKey, String(next));
-      } else {
-        void AsyncStorage.setItem(storageKey, String(next)).catch(() => {});
+    const next = Math.max(0, waterCupsRef.current - 1);
+    waterCupsRef.current = next;
+    setWaterCups(next);
+    safeWriteWaterStorage(`superhabits.water.${todayKey}`, next);
+  }, [todayKey]);
+
+  const ensureDailyTodoRollover = useCallback(async (currentTodayKey: string) => {
+    if (lastRecurrenceDateRef.current === currentTodayKey) return;
+    try {
+      const allTodos = await listAllActiveTodosForRecurrence();
+      const missingIds = findMissingRecurrenceIds(allTodos, currentTodayKey);
+      if (missingIds.length > 0) {
+        const templates = await getRecurringTodosByIds(missingIds);
+        await createRecurringInstances(
+          templates.flatMap((template) => {
+            const recurrenceId = template.recurrence_id;
+            if (!recurrenceId) return [];
+            return [
+              {
+                title: template.title,
+                notes: template.notes,
+                priority: template.priority,
+                recurrenceId,
+                dueDate: currentTodayKey,
+              },
+            ];
+          }),
+        );
       }
-      return next;
+      lastRecurrenceDateRef.current = currentTodayKey;
+    } catch (err) {
+      console.warn('[reboot] daily todo recurrence rollover failed:', err);
+    }
+  }, []);
+
+  const loadRoutinesWithExercisesAndSets = useCallback(async (): Promise<{
+    routines: RoutineWithExercises[];
+    hadError: boolean;
+  }> => {
+    const loadedRoutines = await listRoutines();
+    let hadError = false;
+    const settledRoutines = await Promise.allSettled(
+      loadedRoutines.map(async (routine) => {
+        const exercises = await listExercises(routine.id);
+        const settledExercises = await Promise.allSettled(
+          exercises.map(async (ex) => ({
+            ...ex,
+            sets: await listSets(ex.id),
+          })),
+        );
+        const exercisesWithSets: RoutineExerciseWithSets[] = settledExercises.map((res, idx) => {
+          if (res.status === 'fulfilled') return res.value;
+          hadError = true;
+          return { ...exercises[idx], sets: [] };
+        });
+        return { ...routine, exercises: exercisesWithSets };
+      }),
+    );
+    const out: RoutineWithExercises[] = [];
+    settledRoutines.forEach((res, idx) => {
+      if (res.status === 'fulfilled') {
+        out.push(res.value);
+      } else {
+        hadError = true;
+        out.push({ ...loadedRoutines[idx], exercises: [] });
+      }
     });
+    return { routines: out, hadError };
+  }, []);
+
+  // Targeted slice refresh helpers (S11) so single-domain mutations do not pay
+  // for a full workspace + N-routine query sweep.
+  const refreshHabitsSlice = useCallback(async () => {
+    const start90 = addLocalDays(todayKey, -89);
+    const [loadedHabits, loadedCompletions] = await Promise.all([
+      listHabits(),
+      getAllHabitCompletionsForRange(start90, todayKey),
+    ]);
+    setHabits(loadedHabits.filter((h) => (h.status ?? 'active') === 'active'));
+    setHabitCompletions(loadedCompletions);
+  }, [todayKey]);
+
+  const refreshTodosSlice = useCallback(async () => {
+    await ensureDailyTodoRollover(todayKey);
+    const loadedTodos = await listTodos();
+    setTodos(loadedTodos);
+  }, [todayKey, ensureDailyTodoRollover]);
+
+  const refreshFocusSlice = useCallback(async () => {
+    const start28 = addLocalDays(todayKey, -27);
+    const [loadedPomodoros, pomSettings] = await Promise.all([
+      listPomodoroSessionsForDateRange(start28, todayKey),
+      getPomodoroSettings(),
+    ]);
+    setPomodoroSessions(loadedPomodoros);
+    setPomodoroDefaultMinutes(pomSettings.focusMinutes);
+  }, [todayKey]);
+
+  const refreshWorkoutsSlice = useCallback(async () => {
+    const start28 = addLocalDays(todayKey, -27);
+    const [routinesRes, loadedWorkoutLogs, workoutPrefs] = await Promise.all([
+      loadRoutinesWithExercisesAndSets(),
+      listWorkoutLogsForRange(start28, todayKey),
+      getWorkoutPreferences(),
+    ]);
+    setRoutines(routinesRes.routines);
+    setWorkoutLogs(loadedWorkoutLogs);
+    setWorkoutWeightUnit(workoutPrefs.trainingWeightUnit ?? 'kg');
+  }, [todayKey, loadRoutinesWithExercisesAndSets]);
+
+  const refreshNutritionSlice = useCallback(async () => {
+    const start7 = addLocalDays(todayKey, -6);
+    const [loadedCalories, loadedCaloriesWeek, loadedGoal] = await Promise.all([
+      listCalorieEntries(todayKey),
+      listCalorieEntriesInRange(start7, todayKey),
+      getCalorieGoal(),
+    ]);
+    setCalorieEntries(loadedCalories);
+    setCalorieEntriesWeek(loadedCaloriesWeek);
+    setCalorieGoalState(loadedGoal);
   }, [todayKey]);
 
   const refreshAll = useCallback(async () => {
+    const seq = ++refreshSeqRef.current;
     try {
+      await ensureDailyTodoRollover(todayKey);
       const start90 = addLocalDays(todayKey, -89);
       const start28 = addLocalDays(todayKey, -27);
       const start7 = addLocalDays(todayKey, -6);
-      const [
-        loadedHabits,
-        loadedCompletions,
-        loadedTodos,
-        loadedPomodoros,
-        loadedRoutines,
-        loadedWorkoutLogs,
-        loadedCalories,
-        loadedCaloriesWeek,
-        loadedGoal,
-      ] = await Promise.all([
+      const waterStorageKey = `superhabits.water.${todayKey}`;
+
+      const results = await Promise.allSettled([
         listHabits(),
         getAllHabitCompletionsForRange(start90, todayKey),
         listTodos(),
-        listPomodoroSessions(40),
-        listRoutines(),
+        listPomodoroSessionsForDateRange(start28, todayKey),
+        loadRoutinesWithExercisesAndSets(),
         listWorkoutLogsForRange(start28, todayKey),
         listCalorieEntries(todayKey),
         listCalorieEntriesInRange(start7, todayKey),
         getCalorieGoal(),
+        getPomodoroSettings(),
+        getWorkoutPreferences(),
+        Platform.OS === 'web'
+          ? Promise.resolve(safeReadWebStorage(waterStorageKey))
+          : AsyncStorage.getItem(waterStorageKey).catch(() => null),
       ]);
 
-      const routinesWithEx: RoutineWithExercises[] = await Promise.all(
-        loadedRoutines.map(async (r) => ({
-          ...r,
-          exercises: await listExercises(r.id),
-        })),
-      );
+      // Discard stale overlapping refreshes (P08).
+      if (seq !== refreshSeqRef.current) return;
 
-      setHabits(loadedHabits.filter((h) => (h.status ?? 'active') === 'active'));
-      setHabitCompletions(loadedCompletions);
-      setTodos(loadedTodos);
-      setPomodoroSessions(loadedPomodoros);
-      setRoutines(routinesWithEx);
-      setWorkoutLogs(loadedWorkoutLogs);
-      setCalorieEntries(loadedCalories);
-      setCalorieEntriesWeek(loadedCaloriesWeek);
-      setCalorieGoalState(loadedGoal);
-      const waterStorageKey = `superhabits.water.${todayKey}`;
-      const rawTodayWater =
-        Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage
-          ? window.localStorage.getItem(waterStorageKey)
-          : await AsyncStorage.getItem(waterStorageKey).catch(() => null);
-      const loadedTodayWater = parseInt(rawTodayWater ?? '0', 10);
-      if (Number.isFinite(loadedTodayWater) && loadedTodayWater >= 0) {
-        setWaterCups(loadedTodayWater);
+      const failedNames: string[] = [];
+      const [
+        habitsRes,
+        completionsRes,
+        todosRes,
+        pomodorosRes,
+        routinesRes,
+        workoutLogsRes,
+        caloriesRes,
+        caloriesWeekRes,
+        goalRes,
+        pomSettingsRes,
+        workoutPrefsRes,
+        waterRes,
+      ] = results;
+
+      if (habitsRes.status === 'fulfilled') {
+        setHabits(habitsRes.value.filter((h) => (h.status ?? 'active') === 'active'));
+      } else {
+        failedNames.push('habits');
+      }
+      if (completionsRes.status === 'fulfilled') {
+        setHabitCompletions(completionsRes.value);
+      } else {
+        failedNames.push('habit history');
+      }
+      if (todosRes.status === 'fulfilled') {
+        setTodos(todosRes.value);
+      } else {
+        failedNames.push('tasks');
+      }
+      if (pomodorosRes.status === 'fulfilled') {
+        setPomodoroSessions(pomodorosRes.value);
+      } else {
+        failedNames.push('focus sessions');
+      }
+      if (routinesRes.status === 'fulfilled') {
+        setRoutines(routinesRes.value.routines);
+        if (routinesRes.value.hadError) failedNames.push('some routine exercises');
+      } else {
+        failedNames.push('routines');
+      }
+      if (workoutLogsRes.status === 'fulfilled') {
+        setWorkoutLogs(workoutLogsRes.value);
+      } else {
+        failedNames.push('workout history');
+      }
+      if (caloriesRes.status === 'fulfilled') {
+        setCalorieEntries(caloriesRes.value);
+      } else {
+        failedNames.push('meals');
+      }
+      if (caloriesWeekRes.status === 'fulfilled') {
+        setCalorieEntriesWeek(caloriesWeekRes.value);
+      } else {
+        failedNames.push('7-day nutrition');
+      }
+      if (goalRes.status === 'fulfilled') {
+        setCalorieGoalState(goalRes.value);
+      } else {
+        failedNames.push('nutrition goals');
+      }
+      if (pomSettingsRes.status === 'fulfilled') {
+        setPomodoroDefaultMinutes(pomSettingsRes.value.focusMinutes);
+      }
+      if (workoutPrefsRes.status === 'fulfilled') {
+        setWorkoutWeightUnit(workoutPrefsRes.value.trainingWeightUnit ?? 'kg');
+      }
+      if (waterRes.status === 'fulfilled') {
+        const parsedWater = parseInt(waterRes.value ?? '0', 10);
+        if (Number.isFinite(parsedWater) && parsedWater >= 0) {
+          waterCupsRef.current = parsedWater;
+          setWaterCups(parsedWater);
+        }
+      }
+
+      if (failedNames.length > 0) {
+        const msg = `Some local data could not be loaded (${failedNames.join(', ')}). Tap Retry to refresh.`;
+        console.warn('[reboot] refreshAll partial failure:', failedNames);
+        setLoadError(msg);
+      } else {
+        setLoadError(null);
       }
     } catch (err) {
+      if (seq !== refreshSeqRef.current) return;
       console.warn('[reboot] refreshAll error:', err);
+      setLoadError('Unable to load your local workspace right now. Tap Retry to try again.');
     } finally {
-      setLoading(false);
+      if (seq === refreshSeqRef.current) {
+        setLoading(false);
+      }
     }
-  }, [todayKey]);
+  }, [todayKey, ensureDailyTodoRollover, loadRoutinesWithExercisesAndSets]);
 
+  // Initial load + day rollover load
   useEffect(() => {
-    if (!authBootstrapReady) return;
-    void refreshAll();
+    if (!authBootstrapReady) return undefined;
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void refreshAll();
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [authBootstrapReady, refreshAll]);
+
+  // Refresh on foreground return (P07)
+  useForegroundRefresh(
+    useCallback(() => {
+      if (!authBootstrapReady) return;
+      void refreshAll();
+    }, [authBootstrapReady, refreshAll]),
+  );
+
+  // Refresh immediately when portable or cloud restore completes (P07)
+  useEffect(() => {
+    if (!authBootstrapReady) return undefined;
+    return subscribeToRewardRestore(() => {
+      lastRecurrenceDateRef.current = null;
+      void refreshAll();
+    });
+  }, [authBootstrapReady, refreshAll]);
+
+  // Refresh when external flows (notifications, linked actions, Settings, assistant)
+  // mutate underlying SQLite tables (P07).
+  useEffect(() => {
+    if (!authBootstrapReady) return undefined;
+    return subscribeSectionRefresh((sections) => {
+      if (sections.length === 0 || sections.includes('overview')) {
+        void refreshAll();
+        return;
+      }
+      if (sections.includes('habits')) {
+        void refreshHabitsSlice().catch(() => void refreshAll());
+      }
+      if (sections.includes('todos')) {
+        void refreshTodosSlice().catch(() => void refreshAll());
+      }
+      if (sections.includes('pomodoro')) {
+        void refreshFocusSlice().catch(() => void refreshAll());
+      }
+      if (sections.includes('workout')) {
+        void refreshWorkoutsSlice().catch(() => void refreshAll());
+      }
+      if (sections.includes('calories')) {
+        void refreshNutritionSlice().catch(() => void refreshAll());
+      }
+    });
+  }, [
+    authBootstrapReady,
+    refreshAll,
+    refreshHabitsSlice,
+    refreshTodosSlice,
+    refreshFocusSlice,
+    refreshWorkoutsSlice,
+    refreshNutritionSlice,
+  ]);
 
   const todayHabitCounts = useMemo(() => {
     const map: Record<string, number> = {};
@@ -281,18 +641,63 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
     return map;
   }, [habitCompletions, todayKey]);
 
+  // Separate actionable (due today) habits from off-day habits (P18).
+  const { dueHabits, restDayHabits } = useMemo(() => {
+    const due: Habit[] = [];
+    const rest: Habit[] = [];
+    for (const h of habits) {
+      const creationDateKey = safeTimestampDateKey(h.created_at) ?? undefined;
+      if (
+        isHabitActionableOn(
+          h.rule_history,
+          todayKey,
+          h.target_per_day,
+          creationDateKey,
+          h.lifecycle_history,
+        )
+      ) {
+        due.push(h);
+      } else {
+        rest.push(h);
+      }
+    }
+    return { dueHabits: due, restDayHabits: rest };
+  }, [habits, todayKey]);
+
   const habitsDoneToday = useMemo(
-    () => habits.filter((h) => (todayHabitCounts[h.id] ?? 0) >= h.target_per_day).length,
-    [habits, todayHabitCounts],
+    () =>
+      dueHabits.filter((h) => {
+        const target = Math.max(
+          1,
+          getHabitTargetForDate(h.rule_history, todayKey, h.target_per_day),
+        );
+        return (todayHabitCounts[h.id] ?? 0) >= target;
+      }).length,
+    [dueHabits, todayHabitCounts, todayKey],
   );
 
-  const todosDoneToday = useMemo(() => todos.filter((t) => t.completed === 1).length, [todos]);
+  // Count only tasks actually completed today (P21), matching the 3D Monument.
+  const todosDoneToday = useMemo(() => {
+    let count = 0;
+    for (const t of todos) {
+      if (t.completed !== 1) continue;
+      const dk = todoCompletionLocalDateKey(t);
+      if (dk === todayKey) count += 1;
+    }
+    return count;
+  }, [todos, todayKey]);
 
+  const dueOpenTodosCount = useMemo(
+    () => todos.filter((t) => t.completed === 0 && (!t.due_date || t.due_date <= todayKey)).length,
+    [todos, todayKey],
+  );
+
+  // Bucket focus sessions by `started_at` (matching gamification.data.ts — P16).
   const focusMinutesToday = useMemo(() => {
     let sec = 0;
     for (const s of pomodoroSessions) {
       if (s.session_type !== 'focus') continue;
-      if (toDateKey(new Date(s.ended_at)) === todayKey) {
+      if (safeTimestampDateKey(s.started_at) === todayKey) {
         sec += s.duration_seconds;
       }
     }
@@ -349,27 +754,33 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
 
   const workoutsThisWeek = useMemo(() => {
     const weekAgo = addLocalDays(todayKey, -6);
-    return workoutLogs.filter((l) => toDateKey(new Date(l.completed_at)) >= weekAgo).length;
+    return workoutLogs.filter((l) => {
+      const dk = safeTimestampDateKey(l.completed_at);
+      return dk !== null && dk >= weekAgo;
+    }).length;
   }, [workoutLogs, todayKey]);
 
   const energyScore = useMemo(() => {
-    const habitRatio = habits.length > 0 ? habitsDoneToday / habits.length : 0;
+    const habitRatio = dueHabits.length > 0 ? habitsDoneToday / dueHabits.length : 0;
+    const dueTotalToday = dueOpenTodosCount + todosDoneToday;
     const todoRatio =
-      todos.length > 0 ? Math.min(1, todosDoneToday / Math.min(todos.length, 4)) : 0;
-    const focusRatio = Math.min(1, focusMinutesToday / 25);
+      dueTotalToday > 0 ? Math.min(1, todosDoneToday / Math.min(dueTotalToday, 4)) : 0;
+    const focusRatio = Math.min(1, focusMinutesToday / Math.max(1, pomodoroDefaultMinutes));
     const goalKcal =
       Number.isFinite(calorieGoal?.calories) && calorieGoal.calories > 0
         ? calorieGoal.calories
         : 2150;
-    const fuelRatio =
-      calorieEntries.length > 0 ? Math.min(1, caloriesToday / Math.max(1200, goalKcal)) : 0;
+    // Respect valid stored calorie goals (500..6000) without flooring to 1200 (P25).
+    const fuelRatio = calorieEntries.length > 0 ? Math.min(1, caloriesToday / goalKcal) : 0;
     const workoutBonus = workoutsThisWeek > 0 ? 0.12 : 0;
 
+    // Include workoutsThisWeek in the empty check so workout-only days earn credit (P21).
     if (
-      habits.length === 0 &&
-      todos.length === 0 &&
+      dueHabits.length === 0 &&
+      dueTotalToday === 0 &&
       calorieEntries.length === 0 &&
-      pomodoroSessions.length === 0
+      focusMinutesToday === 0 &&
+      workoutsThisWeek === 0
     ) {
       return 0;
     }
@@ -377,18 +788,19 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       habitRatio * 0.45 + todoRatio * 0.25 + focusRatio * 0.15 + fuelRatio * 0.15 + workoutBonus;
     return Number.isFinite(raw) ? Math.min(100, Math.round(raw * 100)) : 0;
   }, [
-    habits.length,
+    dueHabits.length,
     habitsDoneToday,
-    todos.length,
+    dueOpenTodosCount,
     todosDoneToday,
     focusMinutesToday,
+    pomodoroDefaultMinutes,
     calorieEntries.length,
     caloriesToday,
     calorieGoal?.calories,
     workoutsThisWeek,
-    pomodoroSessions.length,
   ]);
 
+  // Include habits, workouts, focus sessions, completed tasks, and logged meals in mosaic28 (P28).
   const mosaic28 = useMemo(() => {
     const byDate: Record<string, number> = {};
     for (const row of habitCompletions) {
@@ -397,81 +809,81 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       }
     }
     for (const w of workoutLogs) {
-      const k = toDateKey(new Date(w.completed_at));
-      byDate[k] = (byDate[k] ?? 0) + 3;
+      const k = safeTimestampDateKey(w.completed_at);
+      if (k) byDate[k] = (byDate[k] ?? 0) + 3;
     }
     for (const s of pomodoroSessions) {
       if (s.session_type === 'focus') {
-        const k = toDateKey(new Date(s.ended_at));
-        byDate[k] = (byDate[k] ?? 0) + 2;
+        const k = safeTimestampDateKey(s.started_at);
+        if (k) byDate[k] = (byDate[k] ?? 0) + 2;
+      }
+    }
+    for (const t of todos) {
+      const k = todoCompletionLocalDateKey(t);
+      if (k) byDate[k] = (byDate[k] ?? 0) + 1;
+    }
+    for (const m of calorieEntriesWeek) {
+      if (m.consumed_on) {
+        byDate[m.consumed_on] = (byDate[m.consumed_on] ?? 0) + 1;
       }
     }
     return Array.from({ length: 28 }, (_, idx) => {
       const dk = addLocalDays(todayKey, idx - 27);
       return { dateKey: dk, intensity: Math.min(4, byDate[dk] ?? 0) };
     });
-  }, [habitCompletions, workoutLogs, pomodoroSessions, todayKey]);
+  }, [habitCompletions, workoutLogs, pomodoroSessions, todos, calorieEntriesWeek, todayKey]);
 
-  const streakDays = useMemo(() => {
-    if (gamification.snapshot?.streak?.current && gamification.snapshot.streak.current > 0) {
-      return gamification.snapshot.streak.current;
-    }
-    let streak = 0;
-    for (let i = mosaic28.length - 1; i >= 0; i--) {
-      if (mosaic28[i].intensity > 0) streak++;
-      else if (i < mosaic28.length - 1) break;
-    }
-    return streak;
-  }, [gamification.snapshot, mosaic28]);
+  // Durable ledger is the single source of truth for streak, XP, and level (P27, P28).
+  const streakDays = gamification.snapshot?.streak?.current ?? 0;
+  const xpTotal = gamification.snapshot?.totalXp ?? 0;
+  const levelInfo = useMemo(() => levelFromXp(xpTotal), [xpTotal]);
+  const level = levelInfo.level;
+  const levelProgress = levelInfo.ratio;
+  const xpIntoLevel = levelInfo.xpIntoLevel;
+  const xpForNextLevel = levelInfo.xpForNextLevel;
 
-  const xpTotal = useMemo(() => {
-    const snapXp = gamification.snapshot?.totalXp ?? 0;
-    const derived =
-      habitCompletions.reduce((acc, r) => acc + r.count * 15, 0) +
-      todosDoneToday * 20 +
-      pomodoroSessions.length * 35 +
-      workoutLogs.length * 60 +
-      calorieEntries.length * 10;
-    return Math.max(snapXp, derived);
-  }, [
-    gamification.snapshot,
-    habitCompletions,
-    todosDoneToday,
-    pomodoroSessions.length,
-    workoutLogs.length,
-    calorieEntries.length,
-  ]);
-
-  const level = Math.max(1, Math.floor(xpTotal / 250) + 1);
-  const levelProgress = (xpTotal % 250) / 250;
-
+  // Never report empty while loading, on read error, or when any durable records exist (P03, P04).
   const isEmptyWorkspace =
     !loading &&
+    loadError === null &&
+    !accountState.hasUserData &&
     habits.length === 0 &&
     todos.length === 0 &&
     routines.length === 0 &&
-    calorieEntries.length === 0;
+    workoutLogs.length === 0 &&
+    pomodoroSessions.length === 0 &&
+    calorieEntries.length === 0 &&
+    calorieEntriesWeek.length === 0;
 
   const popHabit = useCallback(
     async (habit: Habit) => {
       const prev = todayHabitCounts[habit.id] ?? 0;
+      const target = Math.max(
+        1,
+        getHabitTargetForDate(habit.rule_history, todayKey, habit.target_per_day),
+      );
       const res = await incrementHabit(habit.id, todayKey);
-      gamification.recordAction('habit', habit.id);
-      await refreshAll();
+      const applied = res.count > prev;
+      for (const notice of res.linkedActions.notices) showNotice(notice);
+      if (applied && shouldAwardHabitFastPath(todayKey, res.count, todayKey)) {
+        gamification.recordAction('habit', habit.id);
+      }
+      await refreshHabitsSlice();
       return {
         nextCount: res.count,
-        justFinished: prev < habit.target_per_day && res.count >= habit.target_per_day,
+        justFinished: applied && prev < target && res.count >= target,
+        applied,
       };
     },
-    [todayHabitCounts, todayKey, gamification, refreshAll],
+    [todayHabitCounts, todayKey, gamification, refreshHabitsSlice, showNotice],
   );
 
   const unpopHabit = useCallback(
     async (habit: Habit) => {
       await decrementHabit(habit.id, todayKey, 1);
-      await refreshAll();
+      await refreshHabitsSlice();
     },
-    [todayKey, refreshAll],
+    [todayKey, refreshHabitsSlice],
   );
 
   const createHabit = useCallback(
@@ -483,8 +895,11 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       color: string;
       unit?: string;
     }) => {
-      await addHabit(
-        input.name.trim(),
+      const trimmed = input.name.trim();
+      const validationError = validateHabit(trimmed, input.targetPerDay);
+      if (validationError) throw new Error(validationError);
+      const id = await addHabit(
+        trimmed,
         input.targetPerDay,
         input.category,
         input.icon,
@@ -495,58 +910,113 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
         null,
         input.unit ?? null,
       );
-      await refreshAll();
+      await refreshHabitsSlice();
+      return id;
     },
-    [refreshAll],
+    [refreshHabitsSlice],
+  );
+
+  const createHabitsBatch = useCallback(
+    async (
+      inputs: {
+        name: string;
+        targetPerDay: number;
+        category: HabitCategory;
+        icon: HabitIcon;
+        color: string;
+        unit?: string;
+      }[],
+    ) => {
+      for (const input of inputs) {
+        const err = validateHabit(input.name.trim(), input.targetPerDay);
+        if (err) throw new Error(err);
+      }
+      let created = 0;
+      for (const input of inputs) {
+        await addHabit(
+          input.name.trim(),
+          input.targetPerDay,
+          input.category,
+          input.icon,
+          input.color,
+          undefined,
+          null,
+          null,
+          null,
+          input.unit ?? null,
+        );
+        created += 1;
+      }
+      await refreshHabitsSlice();
+      return created;
+    },
+    [refreshHabitsSlice],
   );
 
   const removeHabitById = useCallback(
     async (habitId: string) => {
       await deleteHabit(habitId);
-      await refreshAll();
+      await refreshHabitsSlice();
     },
-    [refreshAll],
+    [refreshHabitsSlice],
   );
 
   const createTodo = useCallback(
     async (input: { title: string; priority: TodoPriority; notes?: string }) => {
+      const trimmed = input.title.trim();
+      const cleanNotes = input.notes?.trim() || '';
+      const validationError = validateTodo(trimmed, cleanNotes, todayKey);
+      if (validationError) throw new Error(validationError);
       await addTodo({
-        title: input.title.trim(),
+        title: trimmed,
         priority: input.priority,
-        notes: input.notes?.trim() || undefined,
+        notes: cleanNotes || undefined,
         dueDate: todayKey,
       });
-      await refreshAll();
+      await refreshTodosSlice();
     },
-    [todayKey, refreshAll],
+    [todayKey, refreshTodosSlice],
   );
 
   const flipTodo = useCallback(
     async (todo: Todo) => {
-      const becomingDone = todo.completed === 0;
-      await toggleTodo(todo);
-      if (becomingDone) {
-        gamification.recordAction('todo', todo.id);
+      // Guard rapid double-taps AND use explicit target state so duplicate
+      // clicks are idempotent instead of silently undoing completion (P05).
+      if (flipTodoInFlightRef.current.has(todo.id)) {
+        return todo.completed === 0;
       }
-      await refreshAll();
-      return becomingDone;
+      flipTodoInFlightRef.current.add(todo.id);
+      try {
+        const targetCompleted: 0 | 1 = todo.completed === 0 ? 1 : 0;
+        const result = await setTodoCompletionState(todo.id, targetCompleted);
+        for (const notice of result.linkedActions.notices) showNotice(notice);
+        const becameDone = result.completed === 1 && todo.completed === 0;
+        if (becameDone) {
+          gamification.recordAction('todo', todo.id);
+        }
+        await refreshTodosSlice();
+        return result.completed === 1;
+      } finally {
+        flipTodoInFlightRef.current.delete(todo.id);
+      }
     },
-    [gamification, refreshAll],
+    [gamification, refreshTodosSlice, showNotice],
   );
 
   const deleteTodoById = useCallback(
     async (id: string) => {
       await removeTodo(id);
-      await refreshAll();
+      await refreshTodosSlice();
     },
-    [refreshAll],
+    [refreshTodosSlice],
   );
 
   const reorderTodos = useCallback(
     async (orderedIds: string[]) => {
       if (orderedIds.length === 0) return;
-      // Optimistically reorder active todos for instant tactile feedback
+      let previousSnapshot: Todo[] | null = null;
       setTodos((prev) => {
+        previousSnapshot = prev;
         const byId = new Map(prev.map((t) => [t.id, t]));
         const reorderedActive: Todo[] = [];
         for (const id of orderedIds) {
@@ -557,106 +1027,200 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
         const remaining = prev.filter((t) => !orderedSet.has(t.id));
         return [...reorderedActive, ...remaining];
       });
-      await updateTodoOrder(orderedIds);
-      await refreshAll();
+      try {
+        await updateTodoOrder(orderedIds);
+        await refreshTodosSlice();
+      } catch (err) {
+        // Roll back optimistic order on persistence rejection (P06).
+        if (previousSnapshot) {
+          setTodos(previousSnapshot);
+        }
+        throw err;
+      }
     },
-    [refreshAll],
+    [refreshTodosSlice],
   );
 
   const logFocusMinutes = useCallback(
-    async (minutes: number, linkedTodo?: Todo | null) => {
-      const end = new Date();
-      const start = new Date(end.getTime() - minutes * 60 * 1000);
-      const id = await logPomodoroSession(
-        start.toISOString(),
-        end.toISOString(),
-        minutes * 60,
-        'focus',
-        {
-          linkedTodoId: linkedTodo?.id ?? null,
-          linkedTodoTitle: linkedTodo?.title ?? null,
-        },
+    async (
+      minutes: number,
+      linkedTodo?: Todo | null,
+      timing?: { startedAtIso?: string; durationSeconds?: number },
+    ) => {
+      const durationSec = Math.max(
+        1,
+        Math.round(timing?.durationSeconds ?? Math.max(1, minutes) * 60),
       );
+      const end = new Date();
+      const startIso =
+        timing?.startedAtIso && Number.isFinite(Date.parse(timing.startedAtIso))
+          ? timing.startedAtIso
+          : new Date(end.getTime() - durationSec * 1000).toISOString();
+      const id = await logPomodoroSession(startIso, end.toISOString(), durationSec, 'focus', {
+        linkedTodoId: linkedTodo?.id ?? null,
+        linkedTodoTitle: linkedTodo?.title ?? null,
+      });
       gamification.recordAction('focus', id);
-      await refreshAll();
+      await refreshFocusSlice();
     },
-    [gamification, refreshAll],
+    [gamification, refreshFocusSlice],
+  );
+
+  const insertValidatedRoutine = useCallback(
+    async (input: { name: string; description: string; goalTag?: string; exercises: string[] }) => {
+      const cleanName = input.name.trim();
+      const nameErr = validateRoutineName(cleanName);
+      if (nameErr) throw new Error(nameErr);
+
+      const cleanExercises = input.exercises.map((e) => e.trim()).filter(Boolean);
+      for (const exName of cleanExercises) {
+        const exErr = validateExerciseName(exName);
+        if (exErr) throw new Error(exErr);
+      }
+
+      const routineId = await addRoutine(
+        cleanName,
+        input.description.trim(),
+        input.goalTag ?? 'Strength',
+      );
+      try {
+        for (let i = 0; i < cleanExercises.length; i++) {
+          const exName = cleanExercises[i];
+          const modality: WorkoutModality = inferExerciseModality(exName);
+          await addExercise({
+            routineId,
+            name: exName,
+            sortOrder: i,
+            modality,
+            supportsExternalLoad: modality === 'weighted_strength',
+          });
+        }
+      } catch (err) {
+        // Avoid leaving a half-created routine behind on exercise write failure (P12).
+        await deleteRoutine(routineId).catch(() => undefined);
+        throw err;
+      }
+      return routineId;
+    },
+    [],
   );
 
   const createRoutineWithExercises = useCallback(
     async (input: { name: string; description: string; goalTag?: string; exercises: string[] }) => {
-      const routineId = await addRoutine(
-        input.name.trim(),
-        input.description.trim(),
-        input.goalTag ?? 'Strength',
-      );
-      for (let i = 0; i < input.exercises.length; i++) {
-        const exName = input.exercises[i].trim();
-        if (!exName) continue;
-        await addExercise({
-          routineId,
-          name: exName,
-          sortOrder: i,
-          modality: 'weighted_strength',
-        });
-      }
-      await refreshAll();
+      await insertValidatedRoutine(input);
+      await refreshWorkoutsSlice();
     },
-    [refreshAll],
+    [insertValidatedRoutine, refreshWorkoutsSlice],
+  );
+
+  const createRoutinesBatch = useCallback(
+    async (
+      inputs: {
+        name: string;
+        description: string;
+        goalTag?: string;
+        exercises: string[];
+      }[],
+    ) => {
+      for (const input of inputs) {
+        const nameErr = validateRoutineName(input.name.trim());
+        if (nameErr) throw new Error(nameErr);
+        for (const ex of input.exercises) {
+          const exName = ex.trim();
+          if (!exName) continue;
+          const exErr = validateExerciseName(exName);
+          if (exErr) throw new Error(exErr);
+        }
+      }
+      let created = 0;
+      for (const input of inputs) {
+        await insertValidatedRoutine(input);
+        created += 1;
+      }
+      await refreshWorkoutsSlice();
+      return created;
+    },
+    [insertValidatedRoutine, refreshWorkoutsSlice],
   );
 
   const removeRoutineById = useCallback(
     async (id: string) => {
       await deleteRoutine(id);
-      await refreshAll();
+      await refreshWorkoutsSlice();
     },
-    [refreshAll],
+    [refreshWorkoutsSlice],
   );
 
   const completeWorkout = useCallback(
     async (input: {
       routine: RoutineWithExercises;
       durationSeconds: number;
+      startedAtIso?: string;
       completedSetsByExercise: Record<string, number>;
       setsByExercise?: Record<string, LoggedArenaSet[]>;
     }) => {
-      const endIso = nowIso();
-      const startIso = new Date(
-        Date.now() - Math.max(60, input.durationSeconds) * 1000,
-      ).toISOString();
-      const exercisesPayload =
-        input.routine.exercises.length > 0
-          ? input.routine.exercises.map((ex) => {
-              const exSets = input.setsByExercise?.[ex.id];
-              return {
-                exerciseName: ex.name,
-                setsCompleted: input.completedSetsByExercise[ex.id] ?? 3,
-                modality: ex.modality ?? 'weighted_strength',
-                sets: exSets
-                  ? exSets.map((s) => ({
-                      setNumber: s.setNumber,
-                      weight: s.weight,
-                      reps: s.reps,
-                      completed: s.completed,
-                      weightUnit: 'kg' as const,
-                    }))
-                  : undefined,
-              };
-            })
-          : [{ exerciseName: input.routine.name, setsCompleted: 3 }];
+      const totalCompletedSets = Object.values(input.completedSetsByExercise).reduce(
+        (sum, n) => sum + Math.max(0, n),
+        0,
+      );
+      if (totalCompletedSets <= 0) {
+        throw new Error('Complete at least one set before finishing the workout.');
+      }
 
-      await logWorkoutSession({
+      const safeDurationSec = Math.max(1, Math.round(input.durationSeconds));
+      const endIso = nowIso();
+      const startIso =
+        input.startedAtIso && Number.isFinite(Date.parse(input.startedAtIso))
+          ? input.startedAtIso
+          : new Date(Date.now() - safeDurationSec * 1000).toISOString();
+
+      // Forward real exercise identity, modality, and modality-accurate set rows
+      // without fabricating 3 completed sets on empty routines (P13, P14).
+      const exercisesPayload = input.routine.exercises
+        .map((ex) => {
+          const exSets = input.setsByExercise?.[ex.id];
+          const modality = ex.modality ?? 'weighted_strength';
+          const completedCount =
+            input.completedSetsByExercise[ex.id] ??
+            (exSets ? exSets.filter((s) => s.completed).length : 0);
+          return {
+            exerciseName: ex.name,
+            setsCompleted: completedCount,
+            catalogExerciseId: ex.catalog_exercise_id ?? null,
+            modality,
+            unilateral: ex.unilateral === 1,
+            supportsExternalLoad:
+              ex.supports_external_load === 1 || modality === 'weighted_strength',
+            sets: exSets
+              ? exSets.map((s) => ({
+                  setNumber: s.setNumber,
+                  weight: modality === 'weighted_strength' ? s.weight : null,
+                  reps: modality === 'timed' ? null : s.reps,
+                  durationSeconds: modality === 'timed' ? (s.durationSeconds ?? null) : null,
+                  completed: s.completed,
+                  weightUnit:
+                    modality === 'weighted_strength' ? (s.weightUnit ?? workoutWeightUnit) : null,
+                }))
+              : undefined,
+          };
+        })
+        .filter((ex) => ex.setsCompleted > 0 || (ex.sets && ex.sets.length > 0));
+
+      const result = await logWorkoutSession({
         routineId: input.routine.id,
         notes: 'Logged in Energy Arena',
         exercises: exercisesPayload,
         startedAt: startIso,
         endedAt: endIso,
-        activeDurationSeconds: Math.max(60, input.durationSeconds),
+        activeDurationSeconds: safeDurationSec,
       });
-      gamification.recordAction('workout', input.routine.id);
-      await refreshAll();
+      // Report the newly logged workout's ID (not routine ID!) to the reward ledger (P26).
+      if (result.status === 'applied' && result.logId) {
+        gamification.recordAction('workout', result.logId);
+      }
+      await refreshWorkoutsSlice();
     },
-    [gamification, refreshAll],
+    [gamification, refreshWorkoutsSlice, workoutWeightUnit],
   );
 
   const logMeal = useCallback(
@@ -666,6 +1230,7 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       protein: number;
       carbs: number;
       fats: number;
+      fiber?: number;
       mealType: 'breakfast' | 'lunch' | 'dinner' | 'snack';
     }) => {
       await addCalorieEntry({
@@ -674,29 +1239,31 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
         protein: Math.max(0, Math.round(input.protein)),
         carbs: Math.max(0, Math.round(input.carbs)),
         fats: Math.max(0, Math.round(input.fats)),
-        fiber: 4,
+        // Do not fabricate 4g of fiber for every meal (P23).
+        fiber: Math.max(0, Math.round(input.fiber ?? 0)),
         mealType: input.mealType,
         consumedOn: todayKey,
       });
-      gamification.recordAction('nutrition', input.foodName);
-      await refreshAll();
+      // Report consumed_on date key (not food name!) to the reward ledger (P26).
+      gamification.recordAction('nutrition', todayKey);
+      await refreshNutritionSlice();
     },
-    [todayKey, gamification, refreshAll],
+    [todayKey, gamification, refreshNutritionSlice],
   );
 
   const removeMeal = useCallback(
     async (id: string) => {
       await deleteCalorieEntry(id);
-      await refreshAll();
+      await refreshNutritionSlice();
     },
-    [refreshAll],
+    [refreshNutritionSlice],
   );
 
   const updateCalorieTarget = useCallback(
     async (targetCalories: number) => {
       const next: CalorieGoal = {
         ...calorieGoal,
-        calories: Math.max(1000, Math.min(5000, targetCalories)),
+        calories: Math.max(500, Math.min(6000, Math.round(targetCalories))),
       };
       await setCalorieGoal(next);
       setCalorieGoalState(next);
@@ -732,7 +1299,7 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
         null,
         'glasses',
       );
-      const h3 = await addHabit(
+      await addHabit(
         'Deep Creative Reading',
         1,
         'evening',
@@ -756,7 +1323,7 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
         null,
         'breaks',
       );
-      const h5 = await addHabit(
+      await addHabit(
         'Mobility & Stretch Flow',
         1,
         'morning',
@@ -769,22 +1336,12 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
         'min',
       );
 
-      // Give a living day feel right away with partial completions + 5-day history!
+      // Seed honest today check-ins only (no impossible pre-creation backdated writes — P20).
       await incrementHabit(h1, todayKey);
-      await incrementHabit(h2, todayKey);
-      await incrementHabit(h2, todayKey);
-      await incrementHabit(h2, todayKey);
-      await incrementHabit(h2, todayKey);
-      await incrementHabit(h2, todayKey);
-      await incrementHabit(h4, todayKey);
-
-      for (let d = 1; d <= 5; d++) {
-        const dk = addLocalDays(todayKey, -d);
-        await incrementHabit(h1, dk);
-        await incrementHabit(h2, dk);
-        if (d % 2 === 1) await incrementHabit(h3, dk);
-        if (d <= 3) await incrementHabit(h5, dk);
+      for (let i = 0; i < 5; i += 1) {
+        await incrementHabit(h2, todayKey);
       }
+      await incrementHabit(h4, todayKey);
 
       await addTodo({
         title: 'Polish hero illustrations for launch deck',
@@ -820,16 +1377,36 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
         { linkedTodoTitle: 'Polish hero illustrations for launch deck' },
       );
 
-      // Routines
+      // Routines with accurate modalities
       const r1 = await addRoutine(
         'Upper Body Ignite',
         'Press, pull, and shoulder stability',
         'Strength',
       );
-      await addExercise({ routineId: r1, name: 'Incline Dumbbell Press', sortOrder: 0 });
-      await addExercise({ routineId: r1, name: 'Single-Arm Cable Row', sortOrder: 1 });
-      await addExercise({ routineId: r1, name: 'Overhead Arnold Press', sortOrder: 2 });
-      await addExercise({ routineId: r1, name: 'Weighted Chin-Ups', sortOrder: 3 });
+      await addExercise({
+        routineId: r1,
+        name: 'Incline Dumbbell Press',
+        sortOrder: 0,
+        modality: 'weighted_strength',
+      });
+      await addExercise({
+        routineId: r1,
+        name: 'Single-Arm Cable Row',
+        sortOrder: 1,
+        modality: 'weighted_strength',
+      });
+      await addExercise({
+        routineId: r1,
+        name: 'Overhead Arnold Press',
+        sortOrder: 2,
+        modality: 'weighted_strength',
+      });
+      await addExercise({
+        routineId: r1,
+        name: 'Weighted Chin-Ups',
+        sortOrder: 3,
+        modality: 'weighted_strength',
+      });
 
       const r2 = await addRoutine(
         'Sunlit Mobility & Core',
@@ -841,12 +1418,14 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
         name: 'World’s Greatest Stretch',
         sortOrder: 0,
         modality: 'timed',
+        supportsExternalLoad: false,
       });
       await addExercise({
         routineId: r2,
         name: 'Hollow Body Rocks',
         sortOrder: 1,
         modality: 'bodyweight',
+        supportsExternalLoad: false,
       });
       await addExercise({
         routineId: r2,
@@ -887,7 +1466,6 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
         consumedOn: todayKey,
       });
 
-      // Historical meals across previous 3 days for a vibrant 7-day Flavor Rhythm chart
       const historicalMeals = [
         {
           offset: -1,
@@ -930,6 +1508,7 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       await refreshAll();
     } catch (err) {
       console.warn('[reboot] seedPlaygroundData error:', err);
+      setLoadError('Could not finish loading the demo workspace. Partial sample items may exist.');
     } finally {
       setSeeding(false);
     }
@@ -938,13 +1517,19 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
   const value = useMemo<RebootDataContextValue>(
     () => ({
       loading,
+      loadError,
       seeding,
       todayKey,
       habits,
+      dueHabits,
+      restDayHabits,
       habitCompletions,
       todayHabitCounts,
       todos,
       pomodoroSessions,
+      pomodoroDefaultMinutes,
+      workoutDefaultRestSeconds,
+      workoutWeightUnit,
       routines,
       workoutLogs,
       calorieEntries,
@@ -965,6 +1550,8 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       xpTotal,
       level,
       levelProgress,
+      xpIntoLevel,
+      xpForNextLevel,
       streakDays,
       mosaic28,
       isEmptyWorkspace,
@@ -972,6 +1559,7 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       popHabit,
       unpopHabit,
       createHabit,
+      createHabitsBatch,
       removeHabitById,
       createTodo,
       flipTodo,
@@ -979,6 +1567,7 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       reorderTodos,
       logFocusMinutes,
       createRoutineWithExercises,
+      createRoutinesBatch,
       removeRoutineById,
       completeWorkout,
       logMeal,
@@ -988,13 +1577,19 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
     }),
     [
       loading,
+      loadError,
       seeding,
       todayKey,
       habits,
+      dueHabits,
+      restDayHabits,
       habitCompletions,
       todayHabitCounts,
       todos,
       pomodoroSessions,
+      pomodoroDefaultMinutes,
+      workoutDefaultRestSeconds,
+      workoutWeightUnit,
       routines,
       workoutLogs,
       calorieEntries,
@@ -1015,6 +1610,8 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       xpTotal,
       level,
       levelProgress,
+      xpIntoLevel,
+      xpForNextLevel,
       streakDays,
       mosaic28,
       isEmptyWorkspace,
@@ -1022,6 +1619,7 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       popHabit,
       unpopHabit,
       createHabit,
+      createHabitsBatch,
       removeHabitById,
       createTodo,
       flipTodo,
@@ -1029,6 +1627,7 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       reorderTodos,
       logFocusMinutes,
       createRoutineWithExercises,
+      createRoutinesBatch,
       removeRoutineById,
       completeWorkout,
       logMeal,

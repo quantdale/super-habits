@@ -199,10 +199,20 @@ export class SyncEngine {
       // and silently lose the `excluded.revision > sync_outbox.revision`
       // upsert guard — leaving stale records that exact-revision removal can
       // never delete (checkpoint starvation / stranded hard deletes). Recover
-      // the floor from the durable table, then rethrow so bootstrap still logs
-      // the degraded start (the rows themselves retry on the next launch).
-      const floor = await this.persistence.loadOutboxMaxRevision?.().catch(() => 0);
-      this.nextRevision = Math.max(this.nextRevision, Number(floor) || 0);
+      // the floor from the durable table; if THAT secondary read also fails
+      // (S20), fall back to a high monotonic epoch floor (`Date.now()`) rather
+      // than 0 so future allocations still strictly beat prior sequential rows.
+      let floor: number;
+      if (this.persistence.loadOutboxMaxRevision) {
+        try {
+          floor = Number(await this.persistence.loadOutboxMaxRevision()) || 0;
+        } catch {
+          floor = Date.now();
+        }
+      } else {
+        floor = Date.now();
+      }
+      this.nextRevision = Math.max(this.nextRevision, floor);
       throw error;
     }
     for (const record of outbox) {

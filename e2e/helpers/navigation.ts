@@ -9,11 +9,12 @@ import { Page } from '@playwright/test';
  */
 export const TAB_LABELS = {
   overview: 'Today',
-  todos: 'To Do',
+  todos: 'Tasks',
   habits: 'Habits',
   pomodoro: 'Focus',
   workout: 'Workout',
   calories: 'Nutrition',
+  momentum: 'Passport',
   health: 'Health',
 } as const;
 

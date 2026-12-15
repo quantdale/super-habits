@@ -21,17 +21,12 @@ function read(relativePath: string): string {
 }
 
 describe('W10 D3 navigation decision', () => {
-  it('the phone bar carries the six destinations and no Health parent', () => {
-    const labels = parseRailLabels(read('app/index.tsx'));
+  it('the mounted shell rail carries the six core destinations and no Health parent', () => {
+    const labels = parseRailLabels(read('reboot/shell/navItems.ts'));
     expect(labels).not.toBeNull();
-    expect([...labels!.keys()]).toEqual([
-      'overview',
-      'todos',
-      'habits',
-      'pomodoro',
-      'workout',
-      'calories',
-    ]);
+    for (const section of ['overview', 'todos', 'habits', 'pomodoro', 'workout', 'calories']) {
+      expect(labels!.has(section)).toBe(true);
+    }
     expect(labels!.has('health')).toBe(false);
   });
 

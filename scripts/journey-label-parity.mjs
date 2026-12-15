@@ -1,28 +1,39 @@
 /**
- * Journey-label parity guard (WM2.4, openspec
- * harden-warm-momentum-2-4-reliability-performance-completion-v1).
+ * Journey-label parity guard (WM2.4, reconciled for the V2 Living Sanctuary
+ * shell whose authoritative rail lives in `reboot/shell/navItems.ts`).
  *
- * Root cause it guards against: the P2 heavy journey clicked tab
- * 'Overview' for ~30 days after the WM2.0 rename to 'Today' because the
- * journeys project skips PR lanes and nothing else compared labels.
+ * Root cause it guards against: E2E helpers and journeys clicking stale rail
+ * labels after a shell rename without any fast static check catching the drift.
  *
- * Single source of truth: the NAV_ITEMS literal block in app/index.tsx.
+ * Single source of truth: `STUDIO_NAV_ITEMS` in `reboot/shell/navItems.ts`
+ * (with backwards-compatible parsing of legacy `NAV_ITEMS` blocks).
  * Checked consumers: every e2e helper/journey tab-label map plus inline
- * getByRole('button', { name: '<label>' }) tab clicks.
+ * `getByRole('button', { name: '<label>', exact: true })` tab clicks.
  *
  * Exit 1 with a named diff on any mismatch. Wired into `qa:fast`.
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const root = process.cwd();
 
 /**
- * Parse the NAV_ITEMS rail block from app/index.tsx source text.
- * Exported for the parser unit test.
+ * Parse rail labels from either the mounted V2 `STUDIO_NAV_ITEMS` block
+ * (`reboot/shell/navItems.ts`) or a legacy `NAV_ITEMS` block (`app/index.tsx`).
+ * Exported for unit tests — importing this module never triggers CLI side effects.
  */
-export function parseRailLabels(appIndexSource) {
-  const navBlock = appIndexSource.match(/const NAV_ITEMS: NavItem\[\] = \[([\s\S]*?)\];/);
+export function parseRailLabels(source) {
+  const studioBlock = source.match(/export const STUDIO_NAV_ITEMS: NavItem\[\] = \[([\s\S]*?)\];/);
+  if (studioBlock) {
+    const railLabels = new Map();
+    for (const entry of studioBlock[1].matchAll(/id:\s*'([^']+)'[\s\S]*?label:\s*'([^']+)'/g)) {
+      railLabels.set(entry[1], entry[2]);
+    }
+    return railLabels.size > 0 ? railLabels : null;
+  }
+
+  const navBlock = source.match(/const NAV_ITEMS: NavItem\[\] = \[([\s\S]*?)\];/);
   if (!navBlock) return null;
   const railLabels = new Map();
   for (const entry of navBlock[1].matchAll(/\{ name: '([^']+)', label: '([^']+)'/g)) {
@@ -30,25 +41,6 @@ export function parseRailLabels(appIndexSource) {
   }
   return railLabels.size > 0 ? railLabels : null;
 }
-const failures = [];
-
-// --- Source of truth: NAV_ITEMS in app/index.tsx -----------------------
-const appIndex = readFileSync(join(root, 'app', 'index.tsx'), 'utf8');
-const railLabels = parseRailLabels(appIndex);
-if (!railLabels) {
-  console.error('journey-label-parity: cannot parse NAV_ITEMS { name, label } entries in app/index.tsx');
-  process.exit(1);
-}
-
-// --- Consumers 1: explicit label maps in e2e ---------------------------
-const e2eDir = join(root, 'e2e');
-const labelMapPatterns = [
-  // TAB_LABELS = { overview: 'Today', ... }
-  { name: 'TAB_LABELS', regex: /const TAB_LABELS(?::[^=]*)?= \{([\s\S]*?)\} as const/ },
-  // TAB_LABELS_NAMES: Record<SectionName, string> = { overview: 'Today', ... }
-  { name: 'TAB_LABELS_NAMES', regex: /const TAB_LABELS_NAMES(?::[^=]*)?= \{([\s\S]*?)\};/ },
-];
-const sectionNameToRailKey = { overview: 'overview', pomodoro: 'pomodoro' };
 
 function collectFiles(dir, files = []) {
   for (const entry of readdirSync(dir)) {
@@ -59,58 +51,101 @@ function collectFiles(dir, files = []) {
   return files;
 }
 
-for (const file of collectFiles(e2eDir)) {
-  const source = readFileSync(file, 'utf8');
-  for (const map of labelMapPatterns) {
-    const block = source.match(map.regex);
-    if (!block) continue;
-    for (const entry of block[1].matchAll(/(\w+):\s*'([^']+)'/g)) {
-      const key = entry[1];
-      const label = entry[2];
-      const railKey = sectionNameToRailKey[key] ?? key;
-      const expected = railLabels.get(railKey);
-      // Keys that are not rail sections (e.g. extra metadata maps) are
-      // skipped — only tab-label keys are guarded.
-      if (!railLabels.has(railKey)) continue;
-      if (expected !== label) {
-        failures.push(
-          `${file}: map "${map.name}" ${key}: '${label}' != app rail '${expected}'`,
-        );
+export function runParityCheck(baseDir = root) {
+  const failures = [];
+
+  // --- Source of truth: mounted rail in reboot/shell/navItems.ts ----------
+  const studioNavPath = join(baseDir, 'reboot', 'shell', 'navItems.ts');
+  const legacyIndexPath = join(baseDir, 'app', 'index.tsx');
+  const sourcePath = existsSync(studioNavPath) ? studioNavPath : legacyIndexPath;
+  const railSource = readFileSync(sourcePath, 'utf8');
+  const railLabels = parseRailLabels(railSource);
+  if (!railLabels) {
+    return {
+      ok: false,
+      railLabels: null,
+      failures: [
+        `journey-label-parity: cannot parse STUDIO_NAV_ITEMS or NAV_ITEMS entries in ${sourcePath}`,
+      ],
+    };
+  }
+
+  // --- Consumers 1: explicit label maps in e2e ----------------------------
+  const e2eDir = join(baseDir, 'e2e');
+  const labelMapPatterns = [
+    // TAB_LABELS = { overview: 'Today', ... }
+    { name: 'TAB_LABELS', regex: /const TAB_LABELS(?::[^=]*)?= \{([\s\S]*?)\} as const/ },
+    // TAB_LABELS_NAMES: Record<SectionName, string> = { overview: 'Today', ... }
+    { name: 'TAB_LABELS_NAMES', regex: /const TAB_LABELS_NAMES(?::[^=]*)?= \{([\s\S]*?)\};/ },
+  ];
+  const sectionNameToRailKey = { overview: 'overview', pomodoro: 'pomodoro' };
+
+  for (const file of collectFiles(e2eDir)) {
+    const source = readFileSync(file, 'utf8');
+    for (const map of labelMapPatterns) {
+      const block = source.match(map.regex);
+      if (!block) continue;
+      for (const entry of block[1].matchAll(/(\w+):\s*'([^']+)'/g)) {
+        const key = entry[1];
+        const label = entry[2];
+        const railKey = sectionNameToRailKey[key] ?? key;
+        const expected = railLabels.get(railKey);
+        if (!railLabels.has(railKey)) continue;
+        if (expected !== label) {
+          failures.push(`${file}: map "${map.name}" ${key}: '${label}' != app rail '${expected}'`);
+        }
       }
     }
   }
-}
 
-// --- Consumers 2: inline tab clicks by exact rail label ----------------
-// A click on a button whose name is a *stale* label is the rot we saw. We
-// cannot know intent, so only flag clicks using labels that look like tab
-// names but match no current rail label AND resemble a known-section word.
-const knownSectionWords = ['Overview', 'To Do', 'Habits', 'Focus', 'Workout', 'Calories', 'Nutrition', 'Today'];
-const staleSectionWords = new Set(['Overview']); // names a rail section but is not a rail label
-for (const file of collectFiles(e2eDir)) {
-  if (file.endsWith('journey-label-parity.test.ts')) continue;
-  const source = readFileSync(file, 'utf8');
-  for (const entry of source.matchAll(/getByRole\('button',\s*\{\s*name:\s*'([^']+)',\s*exact:\s*true\s*\}\)/g)) {
-    const name = entry[1];
-    if (staleSectionWords.has(name)) {
-      failures.push(`${file}: inline tab click on stale label '${name}' (rail has no such label)`);
-    } else if (
-      knownSectionWords.includes(name) &&
-      ![...railLabels.values()].includes(name)
-    ) {
-      failures.push(`${file}: inline tab click '${name}' is not a current rail label`);
+  // --- Consumers 2: inline tab clicks by exact rail label -----------------
+  const knownSectionWords = [
+    'Overview',
+    'To Do',
+    'Tasks',
+    'Habits',
+    'Focus',
+    'Workout',
+    'Calories',
+    'Nutrition',
+    'Today',
+    'Passport',
+  ];
+  const staleSectionWords = new Set(['Overview']);
+  for (const file of collectFiles(e2eDir)) {
+    if (file.endsWith('journey-label-parity.test.ts')) continue;
+    const source = readFileSync(file, 'utf8');
+    for (const entry of source.matchAll(
+      /getByRole\('button',\s*\{\s*name:\s*'([^']+)',\s*exact:\s*true\s*\}\)/g,
+    )) {
+      const name = entry[1];
+      if (staleSectionWords.has(name)) {
+        failures.push(
+          `${file}: inline tab click on stale label '${name}' (rail has no such label)`,
+        );
+      } else if (knownSectionWords.includes(name) && ![...railLabels.values()].includes(name)) {
+        failures.push(`${file}: inline tab click '${name}' is not a current rail label`);
+      }
     }
   }
+
+  return { ok: failures.length === 0, railLabels, failures };
 }
 
-// --- Report -------------------------------------------------------------
-if (failures.length > 0) {
-  console.error(`journey-label-parity: ${failures.length} mismatch(es):`);
-  for (const failure of failures) console.error(`  - ${failure}`);
-  process.exit(1);
+const isDirectRun =
+  typeof process.argv[1] === 'string' &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isDirectRun) {
+  const result = runParityCheck(root);
+  if (!result.ok) {
+    console.error(`journey-label-parity: ${result.failures.length} mismatch(es):`);
+    for (const failure of result.failures) console.error(`  - ${failure}`);
+    process.exit(1);
+  }
+  console.log(
+    `journey-label-parity: OK — rail [${[...result.railLabels.entries()]
+      .map(([key, label]) => `${key}=${label}`)
+      .join(', ')}]; all e2e label maps and inline tab clicks agree`,
+  );
 }
-console.log(
-  `journey-label-parity: OK — rail [${[...railLabels.entries()]
-    .map(([key, label]) => `${key}=${label}`)
-    .join(', ')}]; all e2e label maps and inline tab clicks agree`,
-);

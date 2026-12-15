@@ -528,6 +528,7 @@ export function validatePortableBackupFile(input: unknown): PortableValidationRe
       errors.push('The file\u2019s AI conversation rows must be arrays.');
     } else {
       const convIds = new Set<string>();
+      const msgIds = new Set<string>();
       const cleanConvs: Record<string, unknown>[] = [];
       const cleanMsgs: Record<string, unknown>[] = [];
       for (const row of input.aiConversations.conversations) {
@@ -539,6 +540,10 @@ export function validatePortableBackupFile(input: unknown): PortableValidationRe
           typeof row.updated_at !== 'string'
         ) {
           errors.push('An AI conversation row is malformed.');
+          break;
+        }
+        if (convIds.has(row.id)) {
+          errors.push(`Duplicate AI conversation id: ${row.id}.`);
           break;
         }
         convIds.add(row.id);
@@ -564,6 +569,11 @@ export function validatePortableBackupFile(input: unknown): PortableValidationRe
           errors.push('An AI message row is malformed.');
           break;
         }
+        if (msgIds.has(row.id)) {
+          errors.push(`Duplicate AI message id: ${row.id}.`);
+          break;
+        }
+        msgIds.add(row.id);
         if (!convIds.has(row.conversation_id)) {
           errors.push(
             `Broken relationship: AI message ${row.id} references missing conversation ${row.conversation_id}.`,

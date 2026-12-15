@@ -76,8 +76,8 @@ SuperHabits is an offline-first productivity app that runs as a Progressive Web 
 
 Key product facts:
 
-- Six tab surfaces (section labels; internal section keys in parentheses): **Today** (`overview`), **To Do** (`todos`), **Habits**, **Focus** (`pomodoro`), **Workout**, and **Calories**.
-- A single-page experience: the six sections are rendered inside `app/index.tsx` behind a `NavigationContext.activeSection` state, with a section switcher of plain `Pressable` items — a floating bottom tab bar on narrow viewports and a left side rail on wide viewports. Settings is a full-screen **modal**; the Command Center is a **global overlay** (no `/command` route).
+- Six core studios (rail labels; internal section keys in parentheses): **Today** (`overview`), **Habits** (`habits`), **Tasks** (`todos`), **Focus** (`pomodoro`), **Workout** (`workout`), and **Nutrition** (`calories`), plus **Passport** (`momentum`) and a full-screen **Settings** modal.
+- A single-page experience: `app/index.tsx` mounts the V2 Living Sanctuary shell (`reboot/shell/RebootAppShell.tsx`, rail definitions in `reboot/shell/navItems.ts`) behind `NavigationContext.activeDestination`, with a `tablist` section switcher — a floating bottom dock on narrow viewports and a scrollable left rail on wide viewports. Settings (`features/settings/SettingsScreen.tsx`) opens as a full-screen **modal** from the shell and `#settings` hash. All `reboot/` views read/write exclusively through `features/*.data.ts` and `features/*.domain.ts`.
 - Local **SQLite** is the source of truth; writes may optionally be pushed to **Supabase** as a backup.
 - UI follows the **Pop** design system (`docs/ui-ux/12-pop-design-system.md`): Nunito type through `core/ui/Text`, chunky rounded surfaces, per-section hues via `useAppTheme().sectionAccents`, and tactile motion that honours reduced motion.
 - A **local-only reward layer** (migration 25: XP/levels, streaks + freezes, rotating daily quests, 36 badge tiers, celebration overlay, haptics/synth tones) reads the authoritative feature tables and writes its own four tables, captured in portable and immutable cloud backups without row-level sync (`docs/knowledge-base/gamification.md`).
@@ -87,7 +87,7 @@ Key product facts:
 - A local-only dataset owner binding (`app_meta.account.owner_user_id`) prevents session loss or wrong-account Auth state from silently rebinding local data; local use continues while remote sync/restore is paused.
 - The command center launches as a **global overlay** mounted by `GlobalCommandCenterHost` in `app/_layout.tsx`; there is no `/command` route.
 - Calories supports **Form** and **Diary** modes and remembers the last selected view in AsyncStorage (`superhabits.calories.viewMode`).
-- Backup Completeness V2: backfill (`backup.scope_version = 9`), the
+- Backup Completeness V2: backfill (`backup.scope_version = 9`; snapshot/generation scope `11` including rewards; settings version `6`; portable format `3` with local AI history), the
   completeness checkpoint, and Restore V2 live in `core/backup/`; the sync
   adapter backs all 22 recoverable entity tables plus synthetic
   `user_backup_settings` / `backup_manifest` records, including Gym V2 custom

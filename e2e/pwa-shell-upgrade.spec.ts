@@ -1,5 +1,5 @@
 import { type Page, test, expect } from './fixtures';
-import { goToTab, openNewTodoModal, submitTodoModal } from './helpers/navigation';
+import { goToTab } from './helpers/navigation';
 
 /**
  * AUD-SH05-A/B — a REAL two-build PWA shell upgrade.
@@ -103,13 +103,14 @@ test.describe('real two-build shell upgrade', () => {
       /^sha-[0-9a-f]+$/,
     );
 
-    // Local data written under build A must survive the upgrade. Uses the shared
-    // navigation helpers so the modal interaction matches every other spec.
+    // Local data written under build A must survive the upgrade. Uses the live
+    // V2 Tasks composer inside QuestBoardScreen.
     const todoTitle = `shell-upgrade-${Date.now()}`;
     await goToTab(page, 'todos');
-    await openNewTodoModal(page);
-    await page.getByPlaceholder(/Add a task/i).fill(todoTitle);
-    await submitTodoModal(page);
+    const taskInput = page.getByPlaceholder('Add a task...');
+    await taskInput.waitFor({ state: 'visible', timeout: 15_000 });
+    await taskInput.fill(todoTitle);
+    await page.getByRole('button', { name: 'Add', exact: true }).click();
     await expect(page.getByText(todoTitle).first()).toBeVisible({ timeout: 15_000 });
 
     // Serve build B at the SAME origin so it is a genuine upgrade, then ask the

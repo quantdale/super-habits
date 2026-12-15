@@ -1,9 +1,9 @@
-import React, { useEffect, useId, useRef } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { Animated, Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { ClipPath, Defs, G, Polygon } from 'react-native-svg';
 import { DISPLAY_FONT, MONO_FONT, SANS_FONT, SERIF_FONT, useWorldTheme } from '@/reboot/theme';
-import { useRebootFX } from '@/reboot/soundAndBurst';
+import { useRebootFX } from '@/reboot/rebootFxContext';
 import { TactileCard } from '@/reboot/components/TactileKit';
 import type {
   CulinaryTableState,
@@ -19,14 +19,24 @@ import type {
  */
 function LowPolyBentoDish({ course, pulseKey }: { course: PlatedCourseState; pulseKey: number }) {
   const { palette } = useWorldTheme();
-  const pop = useRef(new Animated.Value(1)).current;
+  const [pop] = useState(() => new Animated.Value(1));
   const prevKey = useRef(pulseKey);
 
   useEffect(() => {
     if (pulseKey > prevKey.current) {
       Animated.sequence([
-        Animated.spring(pop, { toValue: 1.09, tension: 320, friction: 9, useNativeDriver: true }),
-        Animated.spring(pop, { toValue: 1, tension: 210, friction: 14, useNativeDriver: true }),
+        Animated.spring(pop, {
+          toValue: 1.09,
+          tension: 320,
+          friction: 9,
+          useNativeDriver: Platform.OS !== 'web',
+        }),
+        Animated.spring(pop, {
+          toValue: 1,
+          tension: 210,
+          friction: 14,
+          useNativeDriver: Platform.OS !== 'web',
+        }),
       ]).start();
     }
     prevKey.current = pulseKey;
@@ -150,14 +160,24 @@ function LowPolyBentoDish({ course, pulseKey }: { course: PlatedCourseState; pul
 function MacroKitchenVessel({ vessel, pulseKey }: { vessel: MacroVesselState; pulseKey: number }) {
   const { palette } = useWorldTheme();
   const uid = useId().replace(/:/g, '');
-  const pulse = useRef(new Animated.Value(1)).current;
+  const [pulse] = useState(() => new Animated.Value(1));
   const prevKey = useRef(pulseKey);
 
   useEffect(() => {
     if (pulseKey > prevKey.current) {
       Animated.sequence([
-        Animated.spring(pulse, { toValue: 1.08, tension: 310, friction: 9, useNativeDriver: true }),
-        Animated.spring(pulse, { toValue: 1, tension: 210, friction: 14, useNativeDriver: true }),
+        Animated.spring(pulse, {
+          toValue: 1.08,
+          tension: 310,
+          friction: 9,
+          useNativeDriver: Platform.OS !== 'web',
+        }),
+        Animated.spring(pulse, {
+          toValue: 1,
+          tension: 210,
+          friction: 14,
+          useNativeDriver: Platform.OS !== 'web',
+        }),
       ]).start();
     }
     prevKey.current = pulseKey;

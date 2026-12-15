@@ -9,7 +9,6 @@ import {
 } from '@/core/backup/backupSettings';
 import { getDatabase } from '@/core/db/client';
 import { withSQLiteTransaction } from '@/core/db/transactions';
-import { utf8Bytes } from '@/lib/checksum';
 import {
   isPortableOwnerFingerprint,
   portableOwnerFingerprint,
@@ -109,6 +108,61 @@ async function capturePortableSnapshot(
   });
 }
 
+function utf8ByteLength(text: string): number {
+  let bytes = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    let code = text.charCodeAt(i);
+    if (code >= 0xd800 && code <= 0xdbff && i + 1 < text.length) {
+      const next = text.charCodeAt(i + 1);
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        code = 0x10000 + ((code - 0xd800) << 10) + (next - 0xdc00);
+        i += 1;
+      }
+    }
+    if (code <= 0x7f) bytes += 1;
+    else if (code <= 0x7ff) bytes += 2;
+    else if (code <= 0xffff) bytes += 3;
+    else bytes += 4;
+  }
+  return bytes;
+}
+
+/**
+ * Conservative lower-bound UTF-8 byte estimate across captured rows so an
+ * obviously oversized dataset fails BEFORE allocating canonical checksum
+ * inputs, a pretty-printed JSON copy, and a UTF-8 buffer (S16).
+ */
+function estimateSnapshotMinBytes(snapshot: PortableSnapshot): number {
+  let bytes = 0;
+  const countRow = (row: Record<string, unknown>) => {
+    for (const [k, v] of Object.entries(row)) {
+      bytes += k.length + 4;
+      if (typeof v === 'string') bytes += utf8ByteLength(v) + 2;
+      else if (typeof v === 'number' || typeof v === 'boolean') bytes += String(v).length;
+      else if (v !== null && v !== undefined) bytes += 8;
+      else bytes += 4;
+    }
+  };
+  for (const rows of Object.values(snapshot.rowsByEntity)) {
+    if (!rows) continue;
+    for (const row of rows) {
+      countRow(row);
+      if (bytes > PORTABLE_V1_MAX_BYTES) return bytes;
+    }
+  }
+  if (snapshot.aiConversations) {
+    for (const row of snapshot.aiConversations.conversations) {
+      countRow(row);
+      if (bytes > PORTABLE_V1_MAX_BYTES) return bytes;
+    }
+    for (const row of snapshot.aiConversations.messages) {
+      countRow(row);
+      if (bytes > PORTABLE_V1_MAX_BYTES) return bytes;
+    }
+  }
+  return bytes;
+}
+
 /**
  * Export the complete recoverable dataset as ONE self-contained portable
  * file. Never mutates user data. Returns the serialized JSON + a
@@ -140,6 +194,19 @@ export async function exportPortableBackup(options?: {
       }
     }
 
+    const estimatedMinBytes = estimateSnapshotMinBytes(snapshot!);
+    if (estimatedMinBytes > PORTABLE_V1_MAX_BYTES) {
+      return {
+        ok: false,
+        reason: 'too_large',
+        byteLength: estimatedMinBytes,
+        maxBytes: PORTABLE_V1_MAX_BYTES,
+        error: `Your dataset is larger than Portable Backup V1 can safely package (estimated at least ${formatBytes(
+          estimatedMinBytes,
+        )}; supported maximum ${formatBytes(PORTABLE_V1_MAX_BYTES)}). No portable file was created. Your local data was not changed.`,
+      };
+    }
+
     const exportedAt = nowIso();
     const file = buildPortableBackupFile({
       exportedAt,
@@ -160,7 +227,7 @@ export async function exportPortableBackup(options?: {
     if (!credentialGuard.ok) {
       return { ok: false, error: credentialGuard.reason };
     }
-    const byteLength = utf8Bytes(json).length;
+    const byteLength = utf8ByteLength(json);
     // Round-trip contract: every SUCCESSFUL V1 export must fit within the V1
     // import size bound. An oversized dataset fails here — before any file is
     // presented — instead of producing a backup that the V1 importer would

@@ -137,7 +137,9 @@ async function precacheShell() {
 }
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(precacheShell().then(() => self.skipWaiting()));
+  // Stay in the `waiting` state after precaching so UpdateAvailableBanner can
+  // let the user apply the update (via SKIP_WAITING) once drafts/writes settle.
+  event.waitUntil(precacheShell());
 });
 
 self.addEventListener('message', (event) => {

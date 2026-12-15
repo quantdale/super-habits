@@ -5,7 +5,10 @@ import {
   type NotificationPermissionState,
   type NotificationRequest,
 } from '@/lib/notifications';
-import { claimNotificationAction } from '@/features/habits/notificationActions.data';
+import {
+  claimNotificationAction,
+  releaseNotificationActionClaim,
+} from '@/features/habits/notificationActions.data';
 import type { LinkedActionProcessResult } from '@/core/linked-actions/linkedActions.types';
 import { TODO_REMINDER_DATA_KIND, TODO_REMINDER_DATA_VERSION } from '@/lib/notificationConstants';
 import {
@@ -256,28 +259,35 @@ async function runSnooze(
       processedAt: now.toISOString(),
     });
     if (!claimed) return { status: 'duplicate', identifier };
-    // Replace the base reminder with the snoozed one so it cannot also fire.
-    await adapter.cancel(todoReminderIdentifier(input.todoId));
-    for (const stale of existing) await adapter.cancel(stale.identifier);
-
-    const fireAt = new Date(now.getTime() + TODO_REMINDER_SNOOZE_MINUTES * 60 * 1000);
-    await adapter.schedule({
-      identifier,
-      title: todo!.title.trim() || 'Todo reminder',
-      body: TODO_REMINDER_BODY,
-      // The replacement carries the BASE occurrence's id so its actions land
-      // in the same claim namespace as the original delivery.
-      data: {
-        kind: TODO_REMINDER_DATA_KIND,
-        version: TODO_REMINDER_DATA_VERSION,
-        todoId: input.todoId,
-        occurrenceId: input.occurrenceId,
-        dueAt: fireAt.toISOString(),
-        snoozed: true,
-      },
-      fireAt,
-    });
-    return { status: 'scheduled', identifier };
+    try {
+      const fireAt = new Date(now.getTime() + TODO_REMINDER_SNOOZE_MINUTES * 60 * 1000);
+      // Schedule the snoozed replacement BEFORE canceling the base reminder so
+      // a scheduling failure leaves neither a consumed claim nor a cancelled
+      // base reminder (S25).
+      await adapter.schedule({
+        identifier,
+        title: todo!.title.trim() || 'Todo reminder',
+        body: TODO_REMINDER_BODY,
+        // The replacement carries the BASE occurrence's id so its actions land
+        // in the same claim namespace as the original delivery.
+        data: {
+          kind: TODO_REMINDER_DATA_KIND,
+          version: TODO_REMINDER_DATA_VERSION,
+          todoId: input.todoId,
+          occurrenceId: input.occurrenceId,
+          dueAt: fireAt.toISOString(),
+          snoozed: true,
+        },
+        fireAt,
+      });
+      // Replace the base reminder with the snoozed one so it cannot also fire.
+      await adapter.cancel(todoReminderIdentifier(input.todoId));
+      for (const stale of existing) await adapter.cancel(stale.identifier);
+      return { status: 'scheduled', identifier };
+    } catch (scheduleError) {
+      await releaseNotificationActionClaim(input.actionKey).catch(() => undefined);
+      throw scheduleError;
+    }
   } catch (error) {
     return { status: 'failed', identifier, error };
   }

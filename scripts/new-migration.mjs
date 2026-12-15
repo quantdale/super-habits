@@ -23,7 +23,7 @@
  *   node scripts/new-migration.mjs
  */
 import { readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -114,110 +114,140 @@ function isOnlyCommentsAndWhitespace(source, start, end) {
   return true;
 }
 
-let source;
-try {
-  source = readFileSync(CLIENT_PATH, 'utf8');
-} catch (err) {
-  fail(`cannot read core/db/client.ts (${err.message})`);
-}
-const eol = source.includes('\r\n') ? '\r\n' : '\n';
+/**
+ * Pure transformation that inserts the next inert `if (version < N+1)` stub
+ * immediately after the newest migration block — strictly BEFORE the trailing
+ * `headVersion !== String(EXPECTED_SCHEMA_VERSION)` invariant check inside
+ * `runMigrations()`.
+ */
+export function buildNextMigrationSource(source) {
+  const eol = source.includes('\r\n') ? '\r\n' : '\n';
 
-// Locate `runMigrations()` and its closing brace — the insertion anchor. The
-// version-persist statement does not exist here: `applyMigration()` persists
-// each bump, so the new block goes at the end of the function body.
-const sigIndex = source.indexOf('async function runMigrations(');
-if (sigIndex === -1) {
-  fail(
-    `could not find 'async function runMigrations(' in core/db/client.ts — ` +
-      `the anchor pattern has changed; update this script.`,
-  );
-}
-const bodyOpen = source.indexOf('{', sigIndex);
-if (bodyOpen === -1) {
-  fail(`could not find the opening brace of runMigrations() in core/db/client.ts.`);
-}
-const closeIndex = findClosingBrace(source, bodyOpen);
-if (closeIndex === -1) {
-  fail(`could not find the closing brace of runMigrations() in core/db/client.ts.`);
-}
+  const sigIndex = source.indexOf('async function runMigrations(');
+  if (sigIndex === -1) {
+    throw new Error(
+      `could not find 'async function runMigrations(' in core/db/client.ts — ` +
+        `the anchor pattern has changed; update this script.`,
+    );
+  }
+  const bodyOpen = source.indexOf('{', sigIndex);
+  if (bodyOpen === -1) {
+    throw new Error(`could not find the opening brace of runMigrations() in core/db/client.ts.`);
+  }
+  const closeIndex = findClosingBrace(source, bodyOpen);
+  if (closeIndex === -1) {
+    throw new Error(`could not find the closing brace of runMigrations() in core/db/client.ts.`);
+  }
 
-const blocks = [...source.slice(bodyOpen, closeIndex).matchAll(MIGRATION_BLOCK_RE)];
-if (blocks.length === 0) {
-  fail(
-    `no 'if (version < N)' migration blocks found inside runMigrations() in ` +
-      `core/db/client.ts — the block pattern has changed; update this script.`,
-  );
-}
+  const blocks = [...source.slice(bodyOpen, closeIndex).matchAll(MIGRATION_BLOCK_RE)];
+  if (blocks.length === 0) {
+    throw new Error(
+      `no 'if (version < N)' migration blocks found inside runMigrations() in ` +
+        `core/db/client.ts — the block pattern has changed; update this script.`,
+    );
+  }
 
-const versions = blocks.map((m) => Number(m[1]));
-const maxVersion = Math.max(...versions);
-const target = maxVersion + 1;
+  const versions = blocks.map((m) => Number(m[1]));
+  const maxVersion = Math.max(...versions);
+  const target = maxVersion + 1;
 
-// Idempotency guard 1: a block for the target version already exists.
-if (new RegExp(`if \\(version < ${target}\\)\\s*\\{`).test(source)) {
-  fail(
-    `a migration block for version ${target} already exists in core/db/client.ts ` +
-      `— refusing to insert a duplicate.`,
-  );
-}
+  // Idempotency guard 1: a block for the target version already exists.
+  if (new RegExp(`if \\(version < ${target}\\)\\s*\\{`).test(source)) {
+    throw new Error(
+      `a migration block for version ${target} already exists in core/db/client.ts ` +
+        `— refusing to insert a duplicate.`,
+    );
+  }
 
-// Idempotency guard 2: the newest block is still the scaffold stub (comments
-// only) — implement or remove it before scaffolding the next version.
-const newestBlock = blocks[blocks.length - 1];
-// Match indices are relative to the function-body slice; re-base to absolute.
-const newestBlockOpen = bodyOpen + newestBlock.index + newestBlock[0].indexOf('{');
-const newestBlockClose = findClosingBrace(source, newestBlockOpen);
-if (
-  newestBlockClose !== -1 &&
-  isOnlyCommentsAndWhitespace(source, newestBlockOpen + 1, newestBlockClose)
-) {
-  fail(
-    `the newest migration block (version ${maxVersion}) in core/db/client.ts is ` +
-      `still the unmodified scaffold stub — implement it (or remove it via ` +
-      `'git checkout core/db/client.ts') before scaffolding version ${target}.`,
-  );
-}
+  // Idempotency guard 2: the newest block is still the scaffold stub (comments
+  // only) — implement or remove it before scaffolding the next version.
+  const newestBlock = blocks[blocks.length - 1];
+  const newestBlockOpen = bodyOpen + newestBlock.index + newestBlock[0].indexOf('{');
+  const newestBlockClose = findClosingBrace(source, newestBlockOpen);
+  if (newestBlockClose === -1) {
+    throw new Error(
+      `could not find the closing brace of the newest migration block (version ${maxVersion}) in core/db/client.ts.`,
+    );
+  }
+  if (isOnlyCommentsAndWhitespace(source, newestBlockOpen + 1, newestBlockClose)) {
+    throw new Error(
+      `the newest migration block (version ${maxVersion}) in core/db/client.ts is ` +
+        `still the unmodified scaffold stub — implement it (or remove it via ` +
+        `'git checkout core/db/client.ts') before scaffolding version ${target}.`,
+    );
+  }
 
-const stub = [
-  `  if (version < ${target}) {`,
-  `    // TODO(migration ${target}): implement the next schema migration.`,
-  `    //`,
-  `    // Pattern — uncomment, fill in, and remove the TODO:`,
-  `    //   await applyMigration(db, ${target}, async () => {`,
-  `    //     await addColumnIfMissing(db, 'todos', 'some_column', 'TEXT');`,
-  `    //     // or: await db.execAsync('CREATE TABLE IF NOT EXISTS ...');`,
-  `    //   });`,
-  `    //`,
-  `    // Non-negotiable invariants (see AGENTS.md):`,
-  `    //   - Soft delete only: never DELETE FROM synced entity tables; use`,
-  `    //     'UPDATE ... SET deleted_at = datetime('now')' and filter reads`,
-  `    //     with 'WHERE deleted_at IS NULL'.`,
-  `    //   - Sync enqueue: after INSERT/UPDATE on todos, habits,`,
-  `    //     calorie_entries or workout_routines, call syncEngine.enqueue(...)`,
-  `    //     in the feature data layer.`,
-  `    //   - Append-only: do not edit earlier migration blocks.`,
-  `    //   - applyMigration(db, ${target}, ...) persists the version bump`,
-  `    //     atomically — no manual app_meta write is needed here.`,
-  `  }`,
-].join(eol);
+  const stub = [
+    `  if (version < ${target}) {`,
+    `    // TODO(migration ${target}): implement the next schema migration.`,
+    `    //`,
+    `    // Pattern — uncomment, fill in, and remove the TODO:`,
+    `    //   await applyMigration(db, ${target}, async () => {`,
+    `    //     await addColumnIfMissing(db, 'todos', 'some_column', 'TEXT');`,
+    `    //     // or: await db.execAsync('CREATE TABLE IF NOT EXISTS ...');`,
+    `    //   });`,
+    `    //`,
+    `    // Non-negotiable invariants (see AGENTS.md):`,
+    `    //   - Soft delete only: never DELETE FROM synced entity tables; use`,
+    `    //     'UPDATE ... SET deleted_at = datetime('now')' and filter reads`,
+    `    //     with 'WHERE deleted_at IS NULL'.`,
+    `    //   - Sync enqueue: after INSERT/UPDATE on todos, habits,`,
+    `    //     calorie_entries or workout_routines, call syncEngine.enqueue(...)`,
+    `    //     in the feature data layer.`,
+    `    //   - Append-only: do not edit earlier migration blocks.`,
+    `    //   - applyMigration(db, ${target}, ...) persists the version bump`,
+    `    //     atomically — no manual app_meta write is needed here.`,
+    `  }`,
+  ].join(eol);
 
-const nextSteps = [
-  `Migration stub for version ${target} inserted in core/db/client.ts (detected max: ${maxVersion}).`,
-  ``,
-  `Next steps:`,
-  `  1. Implement the migration inside the new 'if (version < ${target})' block.`,
-  `  2. If the migration adds/changes tables or columns, update the entity`,
-  `     types in core/db/types.ts.`,
-  `  3. Add or adjust coverage in tests/integration/migrations.test.ts`,
-  `     (stored-version assertions, EXPECTED_TABLES / EXPECTED_NAMED_INDEXES).`,
-  `  4. Hand-update the reference snapshot core/db/schema.sql if the schema changed.`,
-  `  5. Verify: npm run typecheck && npm test -- --project integration`,
-].join(eol);
-
-try {
-  writeFileSync(CLIENT_PATH, source.slice(0, closeIndex) + stub + eol + source.slice(closeIndex));
-} catch (err) {
-  fail(`cannot write core/db/client.ts (${err.message})`);
+  // Insert right after the newest `if (version < maxVersion) { ... }` block so
+  // the new block executes BEFORE the trailing `headVersion` invariant check.
+  const insertAt = newestBlockClose + 1;
+  const nextSource = source.slice(0, insertAt) + eol + eol + stub + source.slice(insertAt);
+  return { nextSource, maxVersion, target, eol };
 }
 
-console.log(nextSteps);
+const isDirectRun =
+  typeof process.argv[1] === 'string' &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isDirectRun) {
+  let source;
+  try {
+    source = readFileSync(CLIENT_PATH, 'utf8');
+  } catch (err) {
+    fail(`cannot read core/db/client.ts (${err.message})`);
+  }
+
+  let result;
+  try {
+    result = buildNextMigrationSource(source);
+  } catch (err) {
+    fail(err instanceof Error ? err.message : String(err));
+  }
+
+  const { nextSource, maxVersion, target, eol } = result;
+  const nextSteps = [
+    `Migration stub for version ${target} inserted in core/db/client.ts (detected max: ${maxVersion}).`,
+    ``,
+    `Next steps:`,
+    `  1. Implement the migration inside the new 'if (version < ${target})' block.`,
+    `  2. Bump EXPECTED_SCHEMA_VERSION to ${target} in core/db/client.ts and update`,
+    `     schema-version references in AGENTS.md, CLAUDE.md, .cursor/rules/superhabits-rules.mdc,`,
+    `     and .cursor/agents/data-agent.md.`,
+    `  3. If the migration adds/changes tables or columns, update the entity`,
+    `     types in core/db/types.ts.`,
+    `  4. Add or adjust coverage in tests/integration/migrations.test.ts`,
+    `     (stored-version assertions, EXPECTED_TABLES / EXPECTED_NAMED_INDEXES).`,
+    `  5. Hand-update the reference snapshot core/db/schema.sql if the schema changed.`,
+    `  6. Verify: npm run typecheck && npm test -- --project integration`,
+  ].join(eol);
+
+  try {
+    writeFileSync(CLIENT_PATH, nextSource);
+  } catch (err) {
+    fail(`cannot write core/db/client.ts (${err.message})`);
+  }
+
+  console.log(nextSteps);
+}

@@ -20,8 +20,8 @@ const OVERVIEW_PANEL = (page: import('@playwright/test').Page) =>
   page.locator('#sh-section-panel-overview');
 
 async function expectWorkoutActive(page: import('@playwright/test').Page) {
-  await expect(WORKOUT_PANEL(page)).not.toHaveAttribute('aria-hidden', 'true');
-  await expect(OVERVIEW_PANEL(page)).toHaveAttribute('aria-hidden', 'true');
+  await expect(WORKOUT_PANEL(page)).toBeVisible();
+  await expect(OVERVIEW_PANEL(page)).toHaveCount(0);
 }
 
 test.describe('Deep-linked section hashes', () => {

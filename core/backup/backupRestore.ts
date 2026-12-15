@@ -1052,8 +1052,13 @@ async function restoreBackupForOwner(
 
   // Post-restore reconciliation: apply the staged theme settings to
   // AsyncStorage (durable marker; retried on bootstrap until it succeeds),
-  // then ONLY current/future reminder scheduling.
-  await applyPendingThemeApplication({ fromImport: true });
+  // then ONLY current/future reminder scheduling. Isolated from the committed
+  // restore result so a post-commit error cannot report a failed restore.
+  try {
+    await applyPendingThemeApplication({ fromImport: true });
+  } catch (error) {
+    console.warn('[backupRestore] post-commit theme application failed; will retry on boot', error);
+  }
   requestHabitReminderReconciliation();
   requestWorkoutReminderReconciliation();
   // Older backups did not include notification preferences. Reconcile their

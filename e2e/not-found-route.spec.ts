@@ -19,7 +19,7 @@ test('an unknown URL hydrates cleanly and lands in the app', async ({ page }) =>
 
   await expect.poll(() => new URL(page.url()).pathname, { timeout: 20_000 }).toBe('/');
   await expect(sectionRail(page)).toBeVisible();
-  await expect(sectionRail(page).getByRole('tab')).toHaveCount(6);
+  await expect(sectionRail(page).getByRole('tab')).toHaveCount(7);
 
   expect(pageErrors, `unknown URL produced page errors:\n${pageErrors.join('\n')}`).toEqual([]);
 });

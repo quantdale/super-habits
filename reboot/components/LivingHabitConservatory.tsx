@@ -20,7 +20,7 @@ import Svg, {
   Stop,
 } from 'react-native-svg';
 import { DISPLAY_FONT, MONO_FONT, SANS_FONT, SERIF_FONT, useWorldTheme } from '@/reboot/theme';
-import { useRebootFX } from '@/reboot/soundAndBurst';
+import { useRebootFX } from '@/reboot/rebootFxContext';
 import { TactileButton, TactileCard } from '@/reboot/components/TactileKit';
 import {
   MAX_GROWTH_STEPS,
@@ -73,10 +73,7 @@ export function LowPolyPlantSpecimen({
   const [displayStep, setDisplayStep] = useState(targetStep);
 
   useEffect(() => {
-    if (instant) {
-      setDisplayStep(targetStep);
-      return;
-    }
+    if (instant) return;
     if (displayStep === targetStep) return;
     const diff = Math.abs(targetStep - displayStep);
     // Faster ticks for big jumps (e.g., 0 -> 16 takes ~0.95s), deliberate ticks for +1/+2 jumps
@@ -87,9 +84,9 @@ export function LowPolyPlantSpecimen({
     return () => clearTimeout(timer);
   }, [displayStep, targetStep, instant]);
 
-  const springScale = useRef(new Animated.Value(1)).current;
-  const dropY = useRef(new Animated.Value(0)).current;
-  const dropOpacity = useRef(new Animated.Value(0)).current;
+  const [springScale] = useState(() => new Animated.Value(1));
+  const [dropY] = useState(() => new Animated.Value(0));
+  const [dropOpacity] = useState(() => new Animated.Value(0));
   const prevKeyRef = useRef(animateKey ?? 0);
 
   useEffect(() => {
@@ -103,24 +100,28 @@ export function LowPolyPlantSpecimen({
             toValue: 1.07,
             tension: 310,
             friction: 10,
-            useNativeDriver: true,
+            useNativeDriver: Platform.OS !== 'web',
           }),
           Animated.spring(springScale, {
             toValue: 1,
             tension: 210,
             friction: 14,
-            useNativeDriver: true,
+            useNativeDriver: Platform.OS !== 'web',
           }),
         ]),
         Animated.timing(dropY, {
           toValue: 14,
           duration: 420,
           easing: Easing.in(Easing.quad),
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         }),
         Animated.sequence([
           Animated.delay(220),
-          Animated.timing(dropOpacity, { toValue: 0, duration: 220, useNativeDriver: true }),
+          Animated.timing(dropOpacity, {
+            toValue: 0,
+            duration: 220,
+            useNativeDriver: Platform.OS !== 'web',
+          }),
         ]),
       ]).start();
     }
@@ -128,7 +129,7 @@ export function LowPolyPlantSpecimen({
   }, [animateKey, springScale, dropY, dropOpacity]);
 
   const pot = POT_PALETTES[species.potTone];
-  const s = displayStep;
+  const s = instant ? targetStep : displayStep;
   const stem = species.stemColor;
   const leaf = species.leafPrimary;
   const leafHi = species.leafLight;
@@ -987,14 +988,24 @@ function AvocationDewCarafe({
   const uid = useId().replace(/:/g, '');
   const clamped = Math.max(0, Math.min(1, ratio));
   const liquidTop = 104 - clamped * 76;
-  const pulse = useRef(new Animated.Value(1)).current;
+  const [pulse] = useState(() => new Animated.Value(1));
   const prevKey = useRef(pulseKey);
 
   useEffect(() => {
     if (pulseKey > prevKey.current) {
       Animated.sequence([
-        Animated.spring(pulse, { toValue: 1.08, tension: 310, friction: 9, useNativeDriver: true }),
-        Animated.spring(pulse, { toValue: 1, tension: 220, friction: 14, useNativeDriver: true }),
+        Animated.spring(pulse, {
+          toValue: 1.08,
+          tension: 310,
+          friction: 9,
+          useNativeDriver: Platform.OS !== 'web',
+        }),
+        Animated.spring(pulse, {
+          toValue: 1,
+          tension: 220,
+          friction: 14,
+          useNativeDriver: Platform.OS !== 'web',
+        }),
       ]).start();
     }
     prevKey.current = pulseKey;

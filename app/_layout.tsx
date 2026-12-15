@@ -25,7 +25,6 @@ import { InAppNoticeBanner } from '@/core/ui/InAppNoticeBanner';
 import { UpdateAvailableBanner } from '@/core/ui/UpdateAvailableBanner';
 import { ConnectivityIndicator } from '@/core/ui/ConnectivityIndicator';
 import { GamificationProvider } from '@/features/gamification/GamificationProvider';
-import { RewardCelebrationOverlay } from '@/features/gamification/RewardCelebrationOverlay';
 import * as Notifications from '@/lib/expoNotifications';
 import {
   dispatchNotificationResponse,
@@ -252,7 +251,12 @@ function NotificationResponseHost() {
             openHabit(input.habitId);
           },
           snooze: async (input) => {
-            await snoozeHabitReminderAction(input);
+            const result = await snoozeHabitReminderAction(input);
+            if (result.status === 'failed') {
+              throw result.error instanceof Error
+                ? result.error
+                : new Error('Habit reminder snooze scheduling failed.');
+            }
             openHabit(input.habitId);
           },
           openTodo: () => setActiveSection('todos'),
@@ -262,7 +266,12 @@ function NotificationResponseHost() {
             setActiveSection('todos');
           },
           snoozeTodo: async (input) => {
-            await snoozeTodoReminderAction(input);
+            const result = await snoozeTodoReminderAction(input);
+            if (result.status === 'failed') {
+              throw result.error instanceof Error
+                ? result.error
+                : new Error('Todo reminder snooze scheduling failed.');
+            }
             setActiveSection('todos');
           },
           openWorkout: () => {

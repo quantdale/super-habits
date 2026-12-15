@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Modal,
   Platform,
@@ -12,7 +12,9 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { DISPLAY_FONT, MONO_FONT, SANS_FONT, SERIF_FONT, useWorldTheme } from '@/reboot/theme';
 import { useRebootData } from '@/reboot/store/useRebootData';
-import { useRebootFX } from '@/reboot/soundAndBurst';
+import { useRebootFX } from '@/reboot/rebootFxContext';
+import { getSaveFailureMessage } from '@/core/storage/storageSafety';
+import type { CalorieEntry } from '@/core/db/types';
 import {
   FilterChip,
   KickerLabel,
@@ -44,7 +46,7 @@ const MEAL_SECTIONS: {
 export function FlavorKitchenScreen() {
   const { palette } = useWorldTheme();
   const data = useRebootData();
-  const { playSound, triggerBurst } = useRebootFX();
+  const { playSound, triggerBurst, showError } = useRebootFX();
   const { width } = useWindowDimensions();
   const isWide = width >= 880;
 
@@ -52,11 +54,15 @@ export function FlavorKitchenScreen() {
   const [kitchenTab, setKitchenTab] = useState<'table' | 'pantry'>('table');
   const [showTrend, setShowTrend] = useState(false);
   const [foodName, setFoodName] = useState('');
-  const [calories, setCalories] = useState('450');
-  const [protein, setProtein] = useState('30');
-  const [carbs, setCarbs] = useState('45');
-  const [fats, setFats] = useState('15');
+  const [calories, setCalories] = useState('');
+  const [protein, setProtein] = useState('');
+  const [carbs, setCarbs] = useState('');
+  const [fats, setFats] = useState('');
   const [mealType, setMealType] = useState<MealCourseId>('lunch');
+  const [logError, setLogError] = useState<string | null>(null);
+  const [savingMeal, setSavingMeal] = useState(false);
+  const savingMealRef = useRef(false);
+  const [confirmDeleteMeal, setConfirmDeleteMeal] = useState<CalorieEntry | null>(null);
   const [mealPulseKey, setMealPulseKey] = useState(0);
   const [coursePulseMap, setCoursePulseMap] = useState<Partial<Record<MealCourseId, number>>>({});
 
@@ -79,7 +85,14 @@ export function FlavorKitchenScreen() {
     setCoursePulseMap((prev) => ({ ...prev, [courseId]: (prev[courseId] ?? 0) + 1 }));
   };
 
+  // Reset fields cleanly for a fresh meal so previous dish macros never leak (P24).
   const openCourseModal = (courseId: MealCourseId) => {
+    setFoodName('');
+    setCalories('');
+    setProtein('');
+    setCarbs('');
+    setFats('');
+    setLogError(null);
     setMealType(courseId);
     setLogOpen(true);
   };
@@ -90,28 +103,37 @@ export function FlavorKitchenScreen() {
     setProtein(String(item.protein));
     setCarbs(String(item.carbs));
     setFats(String(item.fats));
+    setLogError(null);
     setMealType(item.defaultCourse);
     setLogOpen(true);
   };
 
   const quickPlateAtlasItem = async (item: FoodAtlasItem) => {
-    await data.logMeal({
-      foodName: item.name,
-      calories: item.calories,
-      protein: item.protein,
-      carbs: item.carbs,
-      fats: item.fats,
-      mealType: item.defaultCourse,
-    });
-    pulseMeal(item.defaultCourse);
-    playSound('combo');
-    triggerBurst({
-      title: `Plated ${item.name}`,
-      subtitle: `+${item.calories} kcal • vessels rising`,
-      xp: 15,
-      color: item.accent,
-      celebratePip: true,
-    });
+    if (savingMealRef.current) return;
+    savingMealRef.current = true;
+    try {
+      await data.logMeal({
+        foodName: item.name,
+        calories: item.calories,
+        protein: item.protein,
+        carbs: item.carbs,
+        fats: item.fats,
+        fiber: 0,
+        mealType: item.defaultCourse,
+      });
+      pulseMeal(item.defaultCourse);
+      playSound('combo');
+      triggerBurst({
+        title: `Plated ${item.name}`,
+        subtitle: `+${item.calories} kcal • vessels rising`,
+        color: item.accent,
+        celebratePip: true,
+      });
+    } catch (err) {
+      showError('Meal not saved', getSaveFailureMessage(err, 'Could not plate meal.'));
+    } finally {
+      savingMealRef.current = false;
+    }
   };
 
   const modalMatchedFood = useMemo(() => matchFoodIconForMealName(foodName), [foodName]);
@@ -120,26 +142,80 @@ export function FlavorKitchenScreen() {
     return searchFoodAtlas({ query: foodName }).slice(0, 4);
   }, [foodName]);
 
+  const parseMacroField = (
+    raw: string,
+    label: string,
+  ): { ok: true; value: number } | { ok: false; error: string } => {
+    const trimmed = raw.trim();
+    if (!trimmed) return { ok: true, value: 0 };
+    const num = Number(trimmed);
+    if (!Number.isFinite(num) || num < 0 || num > 2000) {
+      return { ok: false, error: `${label} must be between 0 and 2,000 g.` };
+    }
+    return { ok: true, value: Math.round(num) };
+  };
+
   const handleCustomLog = async () => {
-    if (!foodName.trim()) return;
-    await data.logMeal({
-      foodName: foodName.trim(),
-      calories: parseInt(calories, 10) || 0,
-      protein: parseInt(protein, 10) || 0,
-      carbs: parseInt(carbs, 10) || 0,
-      fats: parseInt(fats, 10) || 0,
-      mealType,
-    });
-    pulseMeal(mealType);
-    playSound('celebrate');
-    triggerBurst({
-      title: 'Dish plated onto your bento!',
-      subtitle: `${foodName.trim()} (${calories} kcal)`,
-      xp: 15,
-      color: palette.amber,
-    });
-    setFoodName('');
-    setLogOpen(false);
+    const cleanName = foodName.trim();
+    if (!cleanName || savingMealRef.current) return;
+    setLogError(null);
+
+    const parsedCal = Number(calories.trim());
+    if (!calories.trim() || !Number.isFinite(parsedCal) || parsedCal <= 0 || parsedCal > 10000) {
+      setLogError('Enter a valid calorie amount between 1 and 10,000 kcal.');
+      return;
+    }
+    const pRes = parseMacroField(protein, 'Protein');
+    if (!pRes.ok) {
+      setLogError(pRes.error);
+      return;
+    }
+    const cRes = parseMacroField(carbs, 'Carbs');
+    if (!cRes.ok) {
+      setLogError(cRes.error);
+      return;
+    }
+    const fRes = parseMacroField(fats, 'Fats');
+    if (!fRes.ok) {
+      setLogError(fRes.error);
+      return;
+    }
+
+    const persistedKcal = Math.round(parsedCal);
+    savingMealRef.current = true;
+    setSavingMeal(true);
+    try {
+      await data.logMeal({
+        foodName: cleanName,
+        calories: persistedKcal,
+        protein: pRes.value,
+        carbs: cRes.value,
+        fats: fRes.value,
+        fiber: 0,
+        mealType,
+      });
+      pulseMeal(mealType);
+      playSound('celebrate');
+      triggerBurst({
+        title: 'Dish plated onto your bento!',
+        subtitle: `${cleanName} (${persistedKcal} kcal)`,
+        color: palette.amber,
+      });
+      setFoodName('');
+      setCalories('');
+      setProtein('');
+      setCarbs('');
+      setFats('');
+      setLogError(null);
+      setLogOpen(false);
+    } catch (err) {
+      const msg = getSaveFailureMessage(err, 'Could not save meal.');
+      setLogError(msg);
+      showError('Meal not saved', msg);
+    } finally {
+      savingMealRef.current = false;
+      setSavingMeal(false);
+    }
   };
 
   const goalCal = table.calorieGoal;
@@ -186,7 +262,7 @@ export function FlavorKitchenScreen() {
           icon="add"
           tone="amber"
           size="md"
-          onPress={() => setLogOpen(true)}
+          onPress={() => openCourseModal(mealType)}
         />
       </View>
 
@@ -439,9 +515,10 @@ export function FlavorKitchenScreen() {
                               {Math.round(entry.calories)}
                             </Text>
                             <Pressable
+                              accessibilityRole="button"
                               onPress={() => {
                                 playSound('tap');
-                                void data.removeMeal(entry.id);
+                                setConfirmDeleteMeal(entry);
                               }}
                               accessibilityLabel={`Remove ${entry.food_name}`}
                               style={[
@@ -616,7 +693,12 @@ export function FlavorKitchenScreen() {
                   Log a Meal
                 </Text>
               </View>
-              <Pressable onPress={() => setLogOpen(false)} style={{ padding: 6 }}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Close Log Meal"
+                onPress={() => setLogOpen(false)}
+                style={{ padding: 6 }}
+              >
                 <Ionicons name="close" size={24} color={palette.inkSoft} />
               </Pressable>
             </View>
@@ -707,16 +789,21 @@ export function FlavorKitchenScreen() {
 
             <View style={{ flexDirection: 'row', gap: 10 }}>
               {[
-                { label: 'KCAL', val: calories, set: setCalories },
-                { label: 'PRO (g)', val: protein, set: setProtein },
-                { label: 'CARB (g)', val: carbs, set: setCarbs },
-                { label: 'FAT (g)', val: fats, set: setFats },
+                { label: 'KCAL', val: calories, set: setCalories, placeholder: '450' },
+                { label: 'PRO (g)', val: protein, set: setProtein, placeholder: '0' },
+                { label: 'CARB (g)', val: carbs, set: setCarbs, placeholder: '0' },
+                { label: 'FAT (g)', val: fats, set: setFats, placeholder: '0' },
               ].map((f) => (
                 <View key={f.label} style={{ flex: 1, gap: 4 }}>
                   <KickerLabel>{f.label}</KickerLabel>
                   <TextInput
                     value={f.val}
-                    onChangeText={f.set}
+                    onChangeText={(txt) => {
+                      f.set(txt);
+                      if (logError) setLogError(null);
+                    }}
+                    placeholder={f.placeholder}
+                    placeholderTextColor={palette.inkMuted}
                     keyboardType="numeric"
                     style={{
                       fontFamily: MONO_FONT,
@@ -733,20 +820,93 @@ export function FlavorKitchenScreen() {
               ))}
             </View>
 
+            {logError ? (
+              <Text
+                accessibilityRole="alert"
+                style={{
+                  fontFamily: SANS_FONT,
+                  fontWeight: '700',
+                  fontSize: 12,
+                  color: palette.coral,
+                }}
+              >
+                {logError}
+              </Text>
+            ) : null}
+
             <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10 }}>
               <TactileButton
                 label="Cancel"
                 tone="surface"
                 size="md"
+                disabled={savingMeal}
                 onPress={() => setLogOpen(false)}
               />
               <TactileButton
-                label="Plate Meal"
+                label={savingMeal ? 'Saving...' : 'Plate Meal'}
                 icon="checkmark"
                 tone="amber"
                 size="md"
-                disabled={!foodName.trim()}
+                disabled={!foodName.trim() || savingMeal}
                 onPress={() => void handleCustomLog()}
+              />
+            </View>
+          </TactileCard>
+        </View>
+      </Modal>
+
+      {/* CONFIRM DELETE MEAL MODAL (P09) */}
+      <Modal
+        visible={confirmDeleteMeal !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setConfirmDeleteMeal(null)}
+      >
+        <View style={styles.modalBackdrop}>
+          <TactileCard
+            variant="hero"
+            style={{ width: '100%', maxWidth: 420, padding: 24, gap: 14 }}
+          >
+            <KickerLabel color={palette.coral}>REMOVE MEAL</KickerLabel>
+            <Text
+              style={{
+                fontFamily: DISPLAY_FONT,
+                fontWeight: '800',
+                fontSize: 22,
+                color: palette.ink,
+              }}
+            >
+              Remove this meal?
+            </Text>
+            <Text style={{ fontFamily: SANS_FONT, fontSize: 14, color: palette.inkSoft }}>
+              “{confirmDeleteMeal?.food_name}” ({Math.round(confirmDeleteMeal?.calories ?? 0)} kcal)
+              will be removed from today’s diary.
+            </Text>
+            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10 }}>
+              <TactileButton
+                label="Cancel"
+                tone="surface"
+                size="sm"
+                onPress={() => setConfirmDeleteMeal(null)}
+              />
+              <TactileButton
+                label="Remove Meal"
+                icon="trash"
+                tone="coral"
+                size="sm"
+                onPress={async () => {
+                  const target = confirmDeleteMeal;
+                  if (!target) return;
+                  try {
+                    await data.removeMeal(target.id);
+                    setConfirmDeleteMeal(null);
+                  } catch (err) {
+                    showError(
+                      'Could not remove meal',
+                      getSaveFailureMessage(err, 'Failed to remove meal.'),
+                    );
+                  }
+                }}
               />
             </View>
           </TactileCard>

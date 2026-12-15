@@ -10,35 +10,22 @@ tags:
     timeout: 30000
 - waitForAnimationToEnd:
     timeout: 8000
-# Current single-page shell: six sections behind the flat section switcher
-# (floating bottom tab bar on phones, side rail on wide screens).
-# Markers mirror e2e/journeys SECTION_MARKERS (kept in sync with web journeys).
-# The redesigned Overview's customize control is an icon button (no visible
-# text), so the always-rendered hero text "Plan today" is the marker.
+# Current mounted shell: V2 Living Sanctuary (`RebootAppShell`), six core
+# sections + Passport behind the "Section tabs" landmark (bottom dock on narrow
+# screens, side rail on wide screens).
 - extendedWaitUntil:
-    visible: 'Plan today'
+    visible: 'Quick Add'
     timeout: 10000
 - assertNotVisible:
     text: '.*Expo Head: Add the handoff origin.*'
-# Tab taps are scoped to the section switcher's "Section tabs" landmark:
-# the bottom tab bar sits after section content in the native hierarchy, so an
-# unscoped text match (e.g. "Today" in the Calories summary card header) can
-# win index 0 and land on inert content instead of the tab.
-# Settle waits before each section tap: on a slow emulator Maestro aims taps
-# from a still-settling hierarchy and the tap lands on stale coordinates
-# (Wave 8: tap COMPLETED on the right element but the section never
-# activated). No assertion semantics change.
 - waitForAnimationToEnd:
     timeout: 8000
 - tapOn:
-    text: 'To Do'
+    text: 'Tasks'
     childOf:
       text: 'Section tabs'
-# W6 removed the Pop-era doc subtitle ('Offline-first task manager.'); the
-# To Do surface now identifies itself with its own section title, which is
-# always rendered (W6.5/W12 keep it).
 - extendedWaitUntil:
-    visible: 'Todos'
+    visible: 'Tasks'
     timeout: 10000
 - waitForAnimationToEnd:
     timeout: 8000
@@ -46,11 +33,8 @@ tags:
     text: 'Habits'
     childOf:
       text: 'Section tabs'
-# W7 rebuilt Habits as a date-scoped daily check-in and removed the Pop-era
-# time-of-day groups ('Anytime', 'Morning', ...). The section's own eyebrow is
-# the current marker and matches the web journey's 'Daily check-in' entry.
 - extendedWaitUntil:
-    visible: 'DAILY CHECK-IN'
+    visible: 'Habit Garden'
     timeout: 10000
 - waitForAnimationToEnd:
     timeout: 8000
@@ -58,13 +42,8 @@ tags:
     text: 'Focus'
     childOf:
       text: 'Section tabs'
-# Focus marker: 'Start focus', a single-occurrence element that
-# pomodoro-lifecycle matched and passed on in the same run. The long
-# two-line subtitle it replaces was present, on screen, and still reported
-# not visible by Maestro in run 36423379932. Full evidence and the withdrawn
-# first attempt: openspec/changes/final-certification-closure/ios-flow-classification.md
 - extendedWaitUntil:
-    visible: 'Start focus'
+    visible: 'Engage Focus'
     timeout: 10000
 - waitForAnimationToEnd:
     timeout: 8000
@@ -72,25 +51,19 @@ tags:
     text: 'Workout'
     childOf:
       text: 'Section tabs'
-# Workout became a training-first workspace (W9/W9.5): the quick-start section
-# is the always-rendered marker and matches the web journey's 'Quick start'
-# SECTION_MARKERS entry. (The onboarding subtitle it replaces was W9 copy.)
 - extendedWaitUntil:
-    visible: 'QUICK START'
+    visible: 'Workout Arena'
     timeout: 10000
 - waitForAnimationToEnd:
     timeout: 8000
 - tapOn:
-    text: 'Calories'
+    text: 'Nutrition'
     childOf:
       text: 'Section tabs'
 - waitForAnimationToEnd:
     timeout: 8000
-# The cold Calories mount can paint before the accessibility tree exposes its
-# summary. The previous exact-SHA run passed this same assertion slowly; keep a
-# longer bounded wait for the initial render.
 - extendedWaitUntil:
-    visible: '2,000 kcal left'
+    visible: 'Nutrition Table'
     timeout: 30000
 - waitForAnimationToEnd:
     timeout: 8000
@@ -98,16 +71,12 @@ tags:
     text: 'Today'
     childOf:
       text: 'Section tabs'
-# Return-visit render runs under full six-section mount plus Maestro polling
-# load: Wave 8 failure dumps prove the tap navigates correctly and
-# 'Plan today' renders with valid bounds, but after the 10s window. 30s
-# matches the launch 'Today' budget above; assertions unchanged.
 - extendedWaitUntil:
-    visible: 'Plan today'
+    visible: 'Quick Add'
     timeout: 30000
 - tapOn: 'Open settings'
 - extendedWaitUntil:
     visible: 'Close settings'
     timeout: 5000
 - tapOn: 'Close settings'
-- assertVisible: 'Plan today'
+- assertVisible: 'Quick Add'

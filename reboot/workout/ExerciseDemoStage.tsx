@@ -4,11 +4,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { MUSCLE_LABELS, type ExerciseDemoEntry } from '@/reboot/workout/exerciseLibrary';
 import {
   EXERCISE_CAMERA_ANGLES,
-  Exercise3DCanvas,
   type ExerciseAngleId,
-} from '@/reboot/workout/studio3d/Exercise3DCanvas';
+} from '@/reboot/workout/studio3d/cameraAngles';
+import { Exercise3DCanvas } from '@/reboot/workout/studio3d/Exercise3DCanvas';
 import { DISPLAY_FONT, MONO_FONT, SANS_FONT, SERIF_FONT, useWorldTheme } from '@/reboot/theme';
-import { useRebootFX } from '@/reboot/soundAndBurst';
+import { useRebootFX } from '@/reboot/rebootFxContext';
 
 const ANGLE_ORDER: ExerciseAngleId[] = ['three_quarter', 'side', 'front'];
 
@@ -31,6 +31,7 @@ export function ExerciseDemoStage({
   const [playing, setPlaying] = useState(true);
   const [speed, setSpeed] = useState<0.5 | 1>(1);
   const [phaseIdx, setPhaseIdx] = useState<0 | 1 | 2 | 3>(0);
+  const [inFallback, setInFallback] = useState(Platform.OS !== 'web');
 
   const stageHeight = compact ? 248 : 320;
   const activePhaseLabel = exercise.phaseLabels[phaseIdx] ?? exercise.phaseLabels[0];
@@ -63,6 +64,7 @@ export function ExerciseDemoStage({
           isDarkTheme={palette.isDark}
           height={stageHeight}
           onPhaseChange={setPhaseIdx}
+          onFallbackChange={setInFallback}
         />
 
         {/* TOP-LEFT: Exercise Kicker + Live Rep Phase */}
@@ -104,28 +106,30 @@ export function ExerciseDemoStage({
               </Text>
             </View>
 
-            <View
-              style={{
-                paddingHorizontal: 9,
-                paddingVertical: 4,
-                borderRadius: 99,
-                backgroundColor: 'rgba(202, 246, 58, 0.18)',
-                borderWidth: 1,
-                borderColor: 'rgba(202, 246, 58, 0.36)',
-              }}
-            >
-              <Text
+            {!inFallback ? (
+              <View
                 style={{
-                  fontFamily: MONO_FONT,
-                  fontWeight: '800',
-                  fontSize: 10,
-                  color: '#CAF63A',
-                  letterSpacing: 0.5,
+                  paddingHorizontal: 9,
+                  paddingVertical: 4,
+                  borderRadius: 99,
+                  backgroundColor: 'rgba(202, 246, 58, 0.18)',
+                  borderWidth: 1,
+                  borderColor: 'rgba(202, 246, 58, 0.36)',
                 }}
               >
-                {playing ? activePhaseLabel : 'PAUSED'}
-              </Text>
-            </View>
+                <Text
+                  style={{
+                    fontFamily: MONO_FONT,
+                    fontWeight: '800',
+                    fontSize: 10,
+                    color: '#CAF63A',
+                    letterSpacing: 0.5,
+                  }}
+                >
+                  {playing ? activePhaseLabel : 'PAUSED'}
+                </Text>
+              </View>
+            ) : null}
           </View>
 
           {!compact ? (
@@ -145,7 +149,7 @@ export function ExerciseDemoStage({
           ) : null}
         </View>
 
-        {/* TOP-RIGHT: Playback Controls (Play/Pause, 0.5x Slow-Mo, Optional Close) */}
+        {/* TOP-RIGHT: Playback Controls (hidden in static fallback mode — S06) */}
         <View
           style={{
             position: 'absolute',
@@ -156,58 +160,64 @@ export function ExerciseDemoStage({
             gap: 6,
           }}
         >
-          <Pressable
-            onPress={() => {
-              playSound('tick');
-              setSpeed((s) => (s === 1 ? 0.5 : 1));
-            }}
-            accessibilityLabel="Toggle demonstration speed"
-            style={[
-              {
-                paddingHorizontal: 10,
-                paddingVertical: 6,
-                borderRadius: 99,
-                backgroundColor: speed === 0.5 ? '#E49B23' : 'rgba(16, 20, 36, 0.72)',
-                borderWidth: 1,
-                borderColor: speed === 0.5 ? '#F5C469' : 'rgba(255,255,255,0.16)',
-              },
-              Platform.OS === 'web' ? { cursor: 'pointer' } : null,
-            ]}
-          >
-            <Text
-              style={{
-                fontFamily: MONO_FONT,
-                fontWeight: '800',
-                fontSize: 11,
-                color: '#FFFFFF',
-              }}
-            >
-              {speed === 0.5 ? '0.5× Slow' : '1×'}
-            </Text>
-          </Pressable>
+          {!inFallback ? (
+            <>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  playSound('tick');
+                  setSpeed((s) => (s === 1 ? 0.5 : 1));
+                }}
+                accessibilityLabel="Toggle demonstration speed"
+                style={[
+                  {
+                    paddingHorizontal: 10,
+                    paddingVertical: 6,
+                    borderRadius: 99,
+                    backgroundColor: speed === 0.5 ? '#E49B23' : 'rgba(16, 20, 36, 0.72)',
+                    borderWidth: 1,
+                    borderColor: speed === 0.5 ? '#F5C469' : 'rgba(255,255,255,0.16)',
+                  },
+                  Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+                ]}
+              >
+                <Text
+                  style={{
+                    fontFamily: MONO_FONT,
+                    fontWeight: '800',
+                    fontSize: 11,
+                    color: '#FFFFFF',
+                  }}
+                >
+                  {speed === 0.5 ? '0.5× Slow' : '1×'}
+                </Text>
+              </Pressable>
 
-          <Pressable
-            onPress={() => {
-              playSound('tap');
-              setPlaying((p) => !p);
-            }}
-            accessibilityLabel={playing ? 'Pause animation' : 'Play animation'}
-            style={[
-              {
-                width: 32,
-                height: 32,
-                borderRadius: 99,
-                backgroundColor: 'rgba(16, 20, 36, 0.76)',
-                borderWidth: 1,
-                borderColor: 'rgba(255,255,255,0.18)',
-                alignItems: 'center',
-                justifyContent: 'center',
-              },
-              Platform.OS === 'web' ? { cursor: 'pointer' } : null,
-            ]}
-          >
-            <Ionicons name={playing ? 'pause' : 'play'} size={15} color="#FFFFFF" />
-          </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  playSound('tap');
+                  setPlaying((p) => !p);
+                }}
+                accessibilityLabel={playing ? 'Pause animation' : 'Play animation'}
+                style={[
+                  {
+                    width: 32,
+                    height: 32,
+                    borderRadius: 99,
+                    backgroundColor: 'rgba(16, 20, 36, 0.76)',
+                    borderWidth: 1,
+                    borderColor: 'rgba(255,255,255,0.18)',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  },
+                  Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+                ]}
+              >
+                <Ionicons name={playing ? 'pause' : 'play'} size={15} color="#FFFFFF" />
+              </Pressable>
+            </>
+          ) : null}
 
           {onClose ? (
             <Pressable
@@ -235,87 +245,93 @@ export function ExerciseDemoStage({
           ) : null}
         </View>
 
-        {/* BOTTOM-LEFT: Drag to Orbit Cue */}
-        <View
-          pointerEvents="none"
-          style={{
-            position: 'absolute',
-            bottom: 12,
-            left: 14,
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 5,
-            paddingHorizontal: 10,
-            paddingVertical: 5,
-            borderRadius: 99,
-            backgroundColor: 'rgba(16, 20, 36, 0.66)',
-            borderWidth: 1,
-            borderColor: 'rgba(255,255,255,0.12)',
-          }}
-        >
-          <Ionicons name="move-outline" size={12} color="rgba(255,255,255,0.8)" />
-          <Text
-            style={{
-              fontFamily: SANS_FONT,
-              fontWeight: '700',
-              fontSize: 11,
-              color: 'rgba(255,255,255,0.85)',
-            }}
-          >
-            Drag to orbit 360°
-          </Text>
-        </View>
-
-        {/* BOTTOM-RIGHT: 3 Dedicated Camera Angle Pills (3/4 View | Side | Front) */}
-        <View
-          style={{
-            position: 'absolute',
-            bottom: 12,
-            right: 14,
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 4,
-            padding: 4,
-            borderRadius: 99,
-            backgroundColor: 'rgba(16, 20, 36, 0.78)',
-            borderWidth: 1,
-            borderColor: 'rgba(255,255,255,0.14)',
-          }}
-        >
-          {ANGLE_ORDER.map((id) => {
-            const active = angleId === id;
-            return (
-              <Pressable
-                key={id}
-                onPress={() => {
-                  playSound('tick');
-                  setAngleId(id);
-                  setAngleTrigger((n) => n + 1);
+        {/* BOTTOM OVERLAYS: Orbit cue & camera angles (hidden in static fallback — S06) */}
+        {!inFallback ? (
+          <>
+            <View
+              pointerEvents="none"
+              style={{
+                position: 'absolute',
+                bottom: 12,
+                left: 14,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 5,
+                paddingHorizontal: 10,
+                paddingVertical: 5,
+                borderRadius: 99,
+                backgroundColor: 'rgba(16, 20, 36, 0.66)',
+                borderWidth: 1,
+                borderColor: 'rgba(255,255,255,0.12)',
+              }}
+            >
+              <Ionicons name="move-outline" size={12} color="rgba(255,255,255,0.8)" />
+              <Text
+                style={{
+                  fontFamily: SANS_FONT,
+                  fontWeight: '700',
+                  fontSize: 11,
+                  color: 'rgba(255,255,255,0.85)',
                 }}
-                style={[
-                  {
-                    paddingHorizontal: 11,
-                    paddingVertical: 5,
-                    borderRadius: 99,
-                    backgroundColor: active ? '#DF563B' : 'transparent',
-                  },
-                  Platform.OS === 'web' ? { cursor: 'pointer' } : null,
-                ]}
               >
-                <Text
-                  style={{
-                    fontFamily: SANS_FONT,
-                    fontWeight: '800',
-                    fontSize: 11,
-                    color: active ? '#FFFFFF' : 'rgba(255,255,255,0.75)',
-                  }}
-                >
-                  {EXERCISE_CAMERA_ANGLES[id].label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+                Drag to orbit 360°
+              </Text>
+            </View>
+
+            <View
+              style={{
+                position: 'absolute',
+                bottom: 12,
+                right: 14,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 4,
+                padding: 4,
+                borderRadius: 99,
+                backgroundColor: 'rgba(16, 20, 36, 0.78)',
+                borderWidth: 1,
+                borderColor: 'rgba(255,255,255,0.14)',
+              }}
+            >
+              {ANGLE_ORDER.map((id) => {
+                const active = angleId === id;
+                return (
+                  <Pressable
+                    key={id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${EXERCISE_CAMERA_ANGLES[id].label} camera`}
+                    accessibilityState={{ selected: active }}
+                    onPress={() => {
+                      playSound('tick');
+                      setAngleId(id);
+                      setAngleTrigger((n) => n + 1);
+                    }}
+                    style={[
+                      {
+                        paddingHorizontal: 11,
+                        paddingVertical: 5,
+                        borderRadius: 99,
+                        backgroundColor: active ? '#BD3D24' : 'transparent',
+                      },
+                      Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+                    ]}
+                  >
+                    <Text
+                      style={{
+                        fontFamily: SANS_FONT,
+                        fontWeight: '800',
+                        fontSize: 11,
+                        color: active ? '#FFFFFF' : 'rgba(255,255,255,0.75)',
+                      }}
+                    >
+                      {EXERCISE_CAMERA_ANGLES[id].label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </>
+        ) : null}
       </View>
 
       {/* ACTIVE MUSCLE LEGEND + FORM CUES FOOTER */}

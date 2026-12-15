@@ -3,9 +3,11 @@ import { Image, Platform, Pressable, Text, View, useWindowDimensions } from 'rea
 import { Ionicons } from '@expo/vector-icons';
 import { DISPLAY_FONT, MONO_FONT, SANS_FONT, SERIF_FONT, useWorldTheme } from '@/reboot/theme';
 import { useRebootData } from '@/reboot/store/useRebootData';
-import { useRebootFX } from '@/reboot/soundAndBurst';
+import { useRebootFX } from '@/reboot/rebootFxContext';
 import { STUDIO_ART } from '@/reboot/assets';
 import { GlossyProgressBar, KickerLabel, TactileCard } from '@/reboot/components/TactileKit';
+import { useGamification } from '@/features/gamification/gamificationContext';
+import type { QuestMetric } from '@/features/gamification/gamification.types';
 
 function weekdayLetter(dateKey: string): string {
   const parts = dateKey.split('-').map((n) => parseInt(n, 10));
@@ -17,6 +19,7 @@ function weekdayLetter(dateKey: string): string {
 export function TrophyVaultScreen() {
   const { palette } = useWorldTheme();
   const data = useRebootData();
+  const { snapshot } = useGamification();
   const { playSound } = useRebootFX();
   const { width } = useWindowDimensions();
   const isWide = width >= 860;
@@ -36,50 +39,117 @@ export function TrophyVaultScreen() {
     [data.mosaic28],
   );
 
-  const dailyQuests = [
-    {
-      id: 'q-habits',
-      title: 'Nurture 3 Daily Habits',
-      current: Math.min(3, data.habitsDoneToday),
-      target: 3,
-      xp: 50,
-      color: palette.green,
-      icon: 'leaf' as const,
-    },
-    {
-      id: 'q-focus',
-      title: 'Bank 25 Minutes of Focus',
-      current: Math.min(25, data.focusMinutesToday),
-      target: 25,
-      xp: 60,
-      color: palette.violet,
-      icon: 'timer' as const,
-    },
-    {
-      id: 'q-fuel',
-      title: 'Log 2 Balanced Meals',
-      current: Math.min(2, data.calorieEntries.length),
-      target: 2,
-      xp: 40,
-      color: palette.amber,
-      icon: 'restaurant' as const,
-    },
-  ];
+  const completedHabitDaysInWindow = useMemo(() => {
+    const targetById = new Map(data.habits.map((h) => [h.id, h.target_per_day]));
+    return data.habitCompletions.filter((row) => {
+      const target = targetById.get(row.habit_id);
+      return target != null && row.count >= target;
+    }).length;
+  }, [data.habits, data.habitCompletions]);
+
+  const focusSessionCountInWindow = useMemo(
+    () => data.pomodoroSessions.filter((s) => s.session_type === 'focus').length,
+    [data.pomodoroSessions],
+  );
+
+  const unlockedBadgeFamilies = useMemo(() => {
+    const families = new Set<string>();
+    for (const badge of snapshot?.badges ?? []) {
+      if (badge.unlocked) families.add(badge.family);
+    }
+    return families;
+  }, [snapshot?.badges]);
+
+  const questVisual = (
+    metric: QuestMetric,
+  ): {
+    color: string;
+    icon: 'leaf' | 'checkmark-circle' | 'timer' | 'barbell' | 'restaurant' | 'flash';
+  } => {
+    switch (metric) {
+      case 'habit_checkins':
+        return { color: palette.green, icon: 'leaf' };
+      case 'todos_completed':
+      case 'plan_committed':
+        return { color: palette.blue, icon: 'checkmark-circle' };
+      case 'focus_sessions':
+      case 'focus_minutes':
+        return { color: palette.violet, icon: 'timer' };
+      case 'workouts':
+        return { color: palette.coral, icon: 'barbell' };
+      case 'meals_logged':
+        return { color: palette.amber, icon: 'restaurant' };
+      case 'xp_earned':
+      default:
+        return { color: palette.coral, icon: 'flash' };
+    }
+  };
+
+  const hasLedgerQuests = (snapshot?.quests?.length ?? 0) > 0;
+  const dailyQuests = hasLedgerQuests
+    ? (snapshot?.quests ?? []).map((q) => {
+        const visual = questVisual(q.metric);
+        return {
+          id: q.id,
+          title: q.title,
+          current: Math.min(q.target, q.progress),
+          target: q.target,
+          xp: q.xpReward,
+          statusLabel: q.paid ? 'Claimed!' : q.complete ? 'Completed' : 'in progress',
+          color: visual.color,
+          icon: visual.icon,
+        };
+      })
+    : [
+        {
+          id: 'm-habits',
+          title: 'Complete 3 Due Habits',
+          current: Math.min(3, data.habitsDoneToday),
+          target: 3,
+          xp: null as number | null,
+          statusLabel: data.habitsDoneToday >= 3 ? 'Goal met' : 'in progress',
+          color: palette.green,
+          icon: 'leaf' as const,
+        },
+        {
+          id: 'm-focus',
+          title: 'Bank 25 Minutes of Focus',
+          current: Math.min(25, data.focusMinutesToday),
+          target: 25,
+          xp: null as number | null,
+          statusLabel: data.focusMinutesToday >= 25 ? 'Goal met' : 'in progress',
+          color: palette.violet,
+          icon: 'timer' as const,
+        },
+        {
+          id: 'm-fuel',
+          title: 'Log 2 Meals',
+          current: Math.min(2, data.calorieEntries.length),
+          target: 2,
+          xp: null as number | null,
+          statusLabel: data.calorieEntries.length >= 2 ? 'Goal met' : 'in progress',
+          color: palette.amber,
+          icon: 'restaurant' as const,
+        },
+      ];
 
   const relics = [
     {
       id: 'spark',
       title: 'First Spark',
       desc: 'Start your momentum streak',
-      unlocked: data.streakDays >= 1 || data.xpTotal > 0,
+      unlocked: data.streakDays >= 1 || data.xpTotal > 0 || unlockedBadgeFamilies.has('streak'),
       art: STUDIO_ART.passportMonument,
       accent: palette.coral,
     },
     {
       id: 'bloom',
       title: 'Botanical Keeper',
-      desc: 'Complete 3+ daily habits',
-      unlocked: data.habitsDoneToday >= 3 || data.habitCompletions.length >= 5,
+      desc: 'Complete 3+ habit targets',
+      unlocked:
+        data.habitsDoneToday >= 3 ||
+        completedHabitDaysInWindow >= 3 ||
+        unlockedBadgeFamilies.has('habits'),
       art: STUDIO_ART.habitsGrove,
       accent: palette.green,
     },
@@ -87,7 +157,7 @@ export function TrophyVaultScreen() {
       id: 'focus',
       title: 'Observatory Ace',
       desc: 'Finish a deep focus sprint',
-      unlocked: data.pomodoroSessions.length >= 1,
+      unlocked: focusSessionCountInWindow >= 1 || unlockedBadgeFamilies.has('focus'),
       art: STUDIO_ART.focusObservatory,
       accent: palette.violet,
     },
@@ -95,7 +165,7 @@ export function TrophyVaultScreen() {
       id: 'mover',
       title: 'Summit Climber',
       desc: 'Complete a gym workout session',
-      unlocked: data.workoutLogs.length >= 1,
+      unlocked: data.workoutLogs.length >= 1 || unlockedBadgeFamilies.has('workouts'),
       art: STUDIO_ART.workoutSummit,
       accent: palette.volt,
     },
@@ -103,15 +173,15 @@ export function TrophyVaultScreen() {
       id: 'chef',
       title: 'Orchard Harvest',
       desc: 'Track 2+ meals in Nutrition',
-      unlocked: data.calorieEntries.length >= 2,
+      unlocked: data.calorieEntries.length >= 2 || unlockedBadgeFamilies.has('nutrition'),
       art: STUDIO_ART.nutritionOrchard,
       accent: palette.amber,
     },
     {
       id: 'companion',
       title: 'Pip’s Best Friend',
-      desc: 'Reach Level 2 (250+ XP)',
-      unlocked: data.level >= 2,
+      desc: 'Reach Level 2',
+      unlocked: data.level >= 2 || unlockedBadgeFamilies.has('level'),
       art: palette.isDark ? STUDIO_ART.companionPipNight : STUDIO_ART.companionPip,
       accent: palette.pink,
     },
@@ -268,7 +338,10 @@ export function TrophyVaultScreen() {
       </TactileCard>
 
       {/* CLEAN PROGRESSIVE DISCLOSURE TABS: QUESTS & RHYTHM | RELICS VAULT */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+      <View
+        accessibilityRole="tablist"
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}
+      >
         {(
           [
             { id: 'rhythm', label: 'Quests & 28-Day Map', icon: 'calendar-outline' },
@@ -283,6 +356,9 @@ export function TrophyVaultScreen() {
           return (
             <Pressable
               key={tab.id}
+              accessibilityRole="tab"
+              accessibilityLabel={tab.label}
+              accessibilityState={{ selected: active }}
               onPress={() => {
                 playSound('tick');
                 setVaultTab(tab.id);
@@ -326,7 +402,9 @@ export function TrophyVaultScreen() {
           {/* DAILY QUESTS */}
           <TactileCard variant="raised" style={{ flex: 1.15, padding: 22, gap: 14 }}>
             <View>
-              <KickerLabel color={palette.coral}>DAILY BONUS QUESTS</KickerLabel>
+              <KickerLabel color={palette.coral}>
+                {hasLedgerQuests ? 'DAILY BONUS QUESTS' : 'DAILY MILESTONES'}
+              </KickerLabel>
               <Text
                 style={{
                   fontFamily: DISPLAY_FONT,
@@ -336,7 +414,7 @@ export function TrophyVaultScreen() {
                   marginTop: 2,
                 }}
               >
-                Today’s Bonus Quests
+                {hasLedgerQuests ? 'Today’s Bonus Quests' : 'Today’s Daily Milestones'}
               </Text>
             </View>
 
@@ -390,16 +468,18 @@ export function TrophyVaultScreen() {
                           {q.title}
                         </Text>
                       </View>
-                      <Text
-                        style={{
-                          fontFamily: MONO_FONT,
-                          fontWeight: '800',
-                          fontSize: 12,
-                          color: q.color,
-                        }}
-                      >
-                        +{q.xp} XP
-                      </Text>
+                      {q.xp != null ? (
+                        <Text
+                          style={{
+                            fontFamily: MONO_FONT,
+                            fontWeight: '800',
+                            fontSize: 12,
+                            color: q.color,
+                          }}
+                        >
+                          +{q.xp} XP
+                        </Text>
+                      ) : null}
                     </View>
                     <GlossyProgressBar ratio={ratio} color={q.color} height={10} />
                     <Text
@@ -410,7 +490,7 @@ export function TrophyVaultScreen() {
                         color: palette.inkMuted,
                       }}
                     >
-                      {q.current} / {q.target} {done ? '• Claimed!' : 'in progress'}
+                      {q.current} / {q.target} • {q.statusLabel}
                     </Text>
                   </View>
                 );
@@ -504,8 +584,8 @@ export function TrophyVaultScreen() {
                 color: palette.inkMuted,
               }}
             >
-              Brighter emerald & coral tiles celebrate high-momentum days across habits, focus, and
-              workouts.
+              Brighter emerald & coral tiles celebrate high-momentum days across habits, tasks,
+              focus, workouts, and nutrition.
             </Text>
           </TactileCard>
         </View>

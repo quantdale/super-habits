@@ -51,22 +51,24 @@ export function downloadBlobOnWeb(fileName: string, blob: Blob): void {
  * be broken by a failed cleanup.
  */
 export async function savePortableFileNative(fileName: string, json: string): Promise<void> {
+  if (!(await Sharing.isAvailableAsync())) {
+    throw new Error('Sharing is not available on this device.');
+  }
   const file = new FileSystem.File(FileSystem.Paths.cache, fileName);
   file.create({ overwrite: true, intermediates: true });
-  file.write(json);
-  if (await Sharing.isAvailableAsync()) {
+  try {
+    file.write(json);
     await Sharing.shareAsync(file.uri, {
       mimeType: PORTABLE_MIME_TYPE,
       dialogTitle: 'Export Super Habits backup',
       UTI: 'public.json',
     });
-  } else {
-    throw new Error('Sharing is not available on this device.');
-  }
-  try {
-    if (file.exists) file.delete();
-  } catch {
-    // Best-effort cleanup; a leftover cache file is harmless.
+  } finally {
+    try {
+      if (file.exists) file.delete();
+    } catch {
+      // Best-effort cleanup; a leftover cache file is harmless.
+    }
   }
 }
 

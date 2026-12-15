@@ -209,9 +209,9 @@ export function AppProviders({ children }: PropsWithChildren) {
       // Durable sync hydration must precede any revision allocation or flush:
       // `syncEngine.hydrate()` restores the persisted max revision so a new
       // local write cannot allocate a low revision that loses to the durable
-      // guard (`excluded.revision > sync_outbox.revision`). This is local I/O
-      // and never waits on the network, so it does not wedge startup.
-      await syncEngine.hydrate().catch((e) => {
+      // guard (`excluded.revision > sync_outbox.revision`). Bounded with
+      // `withLocalDbTimeout` so a stalled local read cannot wedge startup (S14).
+      await withLocalDbTimeout(syncEngine.hydrate(), 'sync hydration').catch((e) => {
         console.error('[sync] hydrate failed', e);
       });
       if (!cancelled) setSyncHydrated(true);
@@ -227,7 +227,7 @@ export function AppProviders({ children }: PropsWithChildren) {
       // on the next launch. Runs after hydrate so its outbox intents allocate
       // against the restored durable revision.
       try {
-        await migrateLegacySessionMeta();
+        await withLocalDbTimeout(migrateLegacySessionMeta(), 'legacy pomodoro metadata');
       } catch (e) {
         console.error('[pomodoro] legacy session metadata promotion failed', e);
       }
@@ -237,7 +237,10 @@ export function AppProviders({ children }: PropsWithChildren) {
       // genuinely expired running sessions exactly once and clears invalid
       // intents without waiting for PomodoroScreen to mount.
       try {
-        await reconcilePomodoroActiveTimerAtBoot();
+        await withLocalDbTimeout(
+          reconcilePomodoroActiveTimerAtBoot(),
+          'pomodoro boot reconciliation',
+        );
       } catch (e) {
         console.error('[pomodoro] boot active-timer reconciliation failed', e);
       }
@@ -251,12 +254,15 @@ export function AppProviders({ children }: PropsWithChildren) {
       // restored durable revision. Best-effort and exactly-once by the
       // engine's guards; a failure retries on the next launch.
       try {
-        const recovery = await recoverPendingLinkedActions();
+        const recovery = await withLocalDbTimeout(
+          recoverPendingLinkedActions(),
+          'linked-action recovery',
+        );
         if (recovery.failedEvents > 0) {
           console.warn('[linked-actions] startup recovery had failures', recovery);
         }
         // RA-HAB-03: prune settled linked-action events/executions older than 30 days.
-        await pruneSettledLinkedActionHistory(30);
+        await withLocalDbTimeout(pruneSettledLinkedActionHistory(30), 'linked-action pruning');
       } catch (e) {
         console.error('[linked-actions] startup recovery failed', e);
       }
@@ -571,20 +577,37 @@ export function AppProviders({ children }: PropsWithChildren) {
   const handleRestoreFromPrompt = async () => {
     setRestorePromptBusy(true);
     setRestorePromptError(null);
+    let result: Awaited<ReturnType<typeof restoreFromRemoteBackup>>;
     try {
-      const result = await restoreFromRemoteBackup();
-      const nextPreview = await getRestorePreview();
-      setRestorePreview(nextPreview);
-      const outcome = resolveRestorePromptOutcome({
-        result,
-        nextPreview,
-      });
-      setShowRestorePrompt(!outcome.dismissPrompt);
-      setRestorePromptError(outcome.errorMessage);
+      result = await restoreFromRemoteBackup();
     } catch (e) {
       console.error('[restore] restoreFromRemoteBackup failed', e);
       setShowRestorePrompt(true);
       setRestorePromptError('Restore failed. Your local data was left unchanged.');
+      setRestorePromptBusy(false);
+      return;
+    }
+
+    try {
+      let nextPreview: RestorePreview | null = null;
+      try {
+        nextPreview = await getRestorePreview();
+        setRestorePreview(nextPreview);
+      } catch (previewError) {
+        console.warn('[restore] post-restore preview refresh failed', previewError);
+      }
+      if (result.status === 'restored') {
+        // Restore already committed — never claim local data was left unchanged.
+        setShowRestorePrompt(false);
+        setRestorePromptError(null);
+        return;
+      }
+      const outcome = resolveRestorePromptOutcome({
+        result,
+        nextPreview: nextPreview ?? result.preview,
+      });
+      setShowRestorePrompt(!outcome.dismissPrompt);
+      setRestorePromptError(outcome.errorMessage);
     } finally {
       setRestorePromptBusy(false);
     }

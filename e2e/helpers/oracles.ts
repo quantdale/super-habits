@@ -8,22 +8,13 @@ import {
 import { TAB_LABELS } from './navigation';
 
 const SECTION_HEADINGS: Record<keyof typeof TAB_LABELS, string> = {
-  // The redesigned Overview dashboard renders no "Overview" heading and its
-  // Momentum Mosaic Today renders "Your Activities" across populated and empty states.
-  overview: 'Your Activities',
-  todos: 'To Do',
+  overview: 'Good',
+  todos: 'Tasks',
   habits: 'Habits',
-  // The W8-rebuilt Focus section identifies itself by its compact "Focus"
-  // heading and the "Focus timer" region — the documentation subtitle and
-  // product-name hero were removed with the timer rebuild.
   pomodoro: 'Focus',
   workout: 'Workout',
-  // The W10 Calories hero carries the section eyebrow "Calories" and the
-  // remaining-kcal title; the eyebrow is the stable identity string (the
-  // SYS-06 doc subtitle it replaced was deleted with the reconstruction).
   calories: 'Nutrition',
-  // The W10 six-tab model retired the Health parent from the bar; the surface
-  // still exists for deep links/commands and keeps its PageHeader title.
+  momentum: 'Passport & Streaks',
   health: 'Health',
 };
 

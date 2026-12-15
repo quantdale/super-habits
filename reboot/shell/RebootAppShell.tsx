@@ -22,8 +22,9 @@ import {
   WORLD_PALETTES,
   useWorldTheme,
 } from '@/reboot/theme';
-import { useRebootFX } from '@/reboot/soundAndBurst';
+import { useRebootFX } from '@/reboot/rebootFxContext';
 import { useRebootData } from '@/reboot/store/useRebootData';
+import { useRebootSession } from '@/reboot/store/useRebootSession';
 import { STUDIO_ART } from '@/reboot/assets';
 import {
   FilterChip,
@@ -32,7 +33,10 @@ import {
   TactileCard,
 } from '@/reboot/components/TactileKit';
 import { PolyBackdrop } from '@/reboot/components/PolyBackdrop';
+import { STUDIO_NAV_ITEMS } from '@/reboot/shell/navItems';
 import { useAppNavigation, type AppDestination } from '@/core/providers/navigationContext';
+import { getSaveFailureMessage } from '@/core/storage/storageSafety';
+import { SettingsScreen } from '@/features/settings/SettingsScreen';
 import type { Todo } from '@/core/db/types';
 import { SanctuaryHome } from '@/reboot/screens/SanctuaryHome';
 import { HabitGardenScreen } from '@/reboot/screens/HabitGardenScreen';
@@ -42,136 +46,65 @@ import { EnergyArenaScreen } from '@/reboot/screens/EnergyArenaScreen';
 import { FlavorKitchenScreen } from '@/reboot/screens/FlavorKitchenScreen';
 import { TrophyVaultScreen } from '@/reboot/screens/TrophyVaultScreen';
 
-export type NavItem = {
-  id: AppDestination;
-  label: string;
-  shortLabel: string;
-  icon: keyof typeof Ionicons.glyphMap;
-  iconOutline: keyof typeof Ionicons.glyphMap;
-  accentKey: 'coral' | 'green' | 'blue' | 'violet' | 'amber' | 'pink';
-};
-
-export const STUDIO_NAV_ITEMS: NavItem[] = [
-  {
-    id: 'overview',
-    label: 'Today',
-    shortLabel: 'Today',
-    icon: 'sunny',
-    iconOutline: 'sunny-outline',
-    accentKey: 'coral',
-  },
-  {
-    id: 'habits',
-    label: 'Habits',
-    shortLabel: 'Habits',
-    icon: 'leaf',
-    iconOutline: 'leaf-outline',
-    accentKey: 'green',
-  },
-  {
-    id: 'todos',
-    label: 'Tasks',
-    shortLabel: 'Tasks',
-    icon: 'checkbox',
-    iconOutline: 'checkbox-outline',
-    accentKey: 'blue',
-  },
-  {
-    id: 'pomodoro',
-    label: 'Focus',
-    shortLabel: 'Focus',
-    icon: 'timer',
-    iconOutline: 'timer-outline',
-    accentKey: 'violet',
-  },
-  {
-    id: 'workout',
-    label: 'Workout',
-    shortLabel: 'Gym',
-    icon: 'barbell',
-    iconOutline: 'barbell-outline',
-    accentKey: 'coral',
-  },
-  {
-    id: 'calories',
-    label: 'Nutrition',
-    shortLabel: 'Food',
-    icon: 'restaurant',
-    iconOutline: 'restaurant-outline',
-    accentKey: 'amber',
-  },
-  {
-    id: 'momentum',
-    label: 'Passport',
-    shortLabel: 'Streaks',
-    icon: 'trophy',
-    iconOutline: 'trophy-outline',
-    accentKey: 'pink',
-  },
-];
-
-const HASH_TO_SECTION: Record<string, AppDestination> = {
-  today: 'overview',
-  overview: 'overview',
-  habits: 'habits',
-  tasks: 'todos',
-  todos: 'todos',
-  focus: 'pomodoro',
-  pomodoro: 'pomodoro',
-  workout: 'workout',
-  gym: 'workout',
-  nutrition: 'calories',
-  calories: 'calories',
-  streaks: 'momentum',
-  passport: 'momentum',
-  momentum: 'momentum',
-};
-
-const SECTION_TO_HASH: Partial<Record<AppDestination, string>> = {
-  overview: 'today',
-  habits: 'habits',
-  todos: 'tasks',
-  pomodoro: 'focus',
-  workout: 'workout',
-  calories: 'nutrition',
-  momentum: 'passport',
-};
-
 export function RebootAppShell() {
   const { palette, themeId, setThemeId } = useWorldTheme();
-  const { soundEnabled, setSoundEnabled, playSound, triggerBurst } = useRebootFX();
+  const { soundEnabled, setSoundEnabled, reduceMotion, playSound, triggerBurst, showError } =
+    useRebootFX();
   const data = useRebootData();
-  const { activeDestination, setActiveDestination } = useAppNavigation();
+  const session = useRebootSession();
+  const {
+    activeDestination,
+    activeSection: coreActiveSection,
+    setActiveDestination,
+    openSettings,
+    closeSettings,
+  } = useAppNavigation();
   const { width } = useWindowDimensions();
 
   const isDesktop = width >= 980;
-  const activeSection: AppDestination = activeDestination;
+  // Settings and Assistant open the Settings modal over the last core studio
+  // rather than silently falling through to Passport (S02, P01, S24).
+  const settingsOpen = activeDestination === 'settings' || activeDestination === 'assistant';
+  const displayedSection: AppDestination = settingsOpen ? coreActiveSection : activeDestination;
+
   const onSelectSection = (dest: AppDestination) => {
     playSound('tap');
     setActiveDestination(dest);
+  };
+
+  const handleCloseSettings = () => {
+    closeSettings();
+    void data.refreshAll();
   };
 
   const [focusLinkedTodo, setFocusLinkedTodo] = useState<Todo | null>(null);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [quickMode, setQuickMode] = useState<'task' | 'habit' | 'meal'>('task');
   const [quickTitle, setQuickTitle] = useState('');
-  const [quickCalories, setQuickCalories] = useState('420');
+  const [quickCalories, setQuickCalories] = useState('');
   const [quickMealType, setQuickMealType] = useState<'breakfast' | 'lunch' | 'dinner' | 'snack'>(
     'lunch',
   );
+  const [quickError, setQuickError] = useState<string | null>(null);
+  const [quickSaving, setQuickSaving] = useState(false);
+  const quickSavingRef = useRef(false);
+
   const [worldModalOpen, setWorldModalOpen] = useState(false);
+  const [confirmDemoOpen, setConfirmDemoOpen] = useState(false);
 
   const handleLaunchFocus = (todo?: Todo | null) => {
     setFocusLinkedTodo(todo ?? null);
+    session.setFocusLinkedTodoId(todo?.id ?? null);
     setActiveDestination('pomodoro');
   };
 
   // Global Cmd+K / Ctrl+K Quick Capture shortcut on web
   useEffect(() => {
-    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return undefined;
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
+        setQuickError(null);
         setQuickAddOpen((v) => !v);
       }
     };
@@ -179,90 +112,102 @@ export function RebootAppShell() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // URL hash sync
-  const initializedHashRef = useRef(false);
+  // Smooth spring entrance on studio switch (honors reduced motion — S05)
+  const [contentFade] = useState(() => new Animated.Value(1));
+  const [contentShift] = useState(() => new Animated.Value(0));
   useEffect(() => {
-    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
-    if (!initializedHashRef.current) {
-      initializedHashRef.current = true;
-      const raw = window.location.hash.replace(/^#\/?/, '').toLowerCase();
-      const target = HASH_TO_SECTION[raw];
-      if (target && target !== activeSection) {
-        setActiveDestination(target);
-        return;
-      }
+    if (reduceMotion) {
+      contentFade.setValue(1);
+      contentShift.setValue(0);
+      return;
     }
-    const desired = SECTION_TO_HASH[activeSection] ?? 'today';
-    const current = window.location.hash.replace(/^#\/?/, '').toLowerCase();
-    if (current !== desired) {
-      window.history.replaceState(null, '', `#${desired}`);
-    }
-  }, [activeSection, setActiveDestination]);
-
-  // Smooth spring entrance on studio switch
-  const contentFade = useRef(new Animated.Value(1)).current;
-  const contentShift = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
     contentFade.setValue(0.5);
     contentShift.setValue(8);
     Animated.parallel([
-      Animated.timing(contentFade, { toValue: 1, duration: 210, useNativeDriver: true }),
+      Animated.timing(contentFade, {
+        toValue: 1,
+        duration: 210,
+        useNativeDriver: Platform.OS !== 'web',
+      }),
       Animated.spring(contentShift, {
         toValue: 0,
         tension: 200,
         friction: 20,
-        useNativeDriver: true,
+        useNativeDriver: Platform.OS !== 'web',
       }),
     ]).start();
-  }, [activeSection, contentFade, contentShift]);
+  }, [displayedSection, contentFade, contentShift, reduceMotion]);
 
   const handleQuickSave = async () => {
     const trimmed = quickTitle.trim();
-    if (!trimmed) return;
-    if (quickMode === 'task') {
-      await data.createTodo({ title: trimmed, priority: 'normal' });
-      triggerBurst({ title: 'Task added!', subtitle: trimmed, xp: 10, color: palette.blue });
-    } else if (quickMode === 'habit') {
-      await data.createHabit({
-        name: trimmed,
-        targetPerDay: 1,
-        category: 'anytime',
-        icon: 'wb-sunny',
-        color: palette.green,
-      });
-      triggerBurst({
-        title: 'Habit planted!',
-        subtitle: trimmed,
-        xp: 15,
-        color: palette.green,
-        celebratePip: true,
-      });
-    } else {
-      const kcal = Math.max(10, parseInt(quickCalories, 10) || 400);
-      await data.logMeal({
-        foodName: trimmed,
-        calories: kcal,
-        protein: Math.round((kcal * 0.25) / 4),
-        carbs: Math.round((kcal * 0.45) / 4),
-        fats: Math.round((kcal * 0.3) / 9),
-        mealType: quickMealType,
-      });
-      triggerBurst({
-        title: 'Meal logged!',
-        subtitle: `${trimmed} • ${kcal} kcal`,
-        xp: 12,
-        color: palette.amber,
-      });
+    if (!trimmed || quickSavingRef.current) return;
+    setQuickError(null);
+
+    if (quickMode === 'meal') {
+      const parsed = Number(quickCalories.trim());
+      if (!quickCalories.trim() || !Number.isFinite(parsed) || parsed <= 0 || parsed > 10000) {
+        setQuickError('Enter a valid calorie amount between 1 and 10,000 kcal.');
+        return;
+      }
     }
-    setQuickTitle('');
-    setQuickAddOpen(false);
+
+    quickSavingRef.current = true;
+    setQuickSaving(true);
+    try {
+      if (quickMode === 'task') {
+        await data.createTodo({ title: trimmed, priority: 'normal' });
+        triggerBurst({ title: 'Task added!', subtitle: trimmed, color: palette.blue });
+      } else if (quickMode === 'habit') {
+        await data.createHabit({
+          name: trimmed,
+          targetPerDay: 1,
+          category: 'anytime',
+          icon: 'wb-sunny',
+          color: palette.green,
+        });
+        triggerBurst({
+          title: 'Habit planted!',
+          subtitle: trimmed,
+          color: palette.green,
+          celebratePip: true,
+        });
+      } else {
+        const kcal = Math.round(Number(quickCalories.trim()));
+        // Honest quick calorie capture: do not fabricate protein/carbs/fats/fiber (P23).
+        await data.logMeal({
+          foodName: trimmed,
+          calories: kcal,
+          protein: 0,
+          carbs: 0,
+          fats: 0,
+          fiber: 0,
+          mealType: quickMealType,
+        });
+        triggerBurst({
+          title: 'Meal logged!',
+          subtitle: `${trimmed} • ${kcal} kcal`,
+          color: palette.amber,
+        });
+      }
+      setQuickTitle('');
+      setQuickCalories('');
+      setQuickError(null);
+      setQuickAddOpen(false);
+    } catch (err) {
+      const msg = getSaveFailureMessage(err, 'Could not save this item. Please check your input.');
+      setQuickError(msg);
+      showError('Save failed', msg);
+    } finally {
+      quickSavingRef.current = false;
+      setQuickSaving(false);
+    }
   };
 
   const activeTodoCount = data.todos.filter((t) => !t.completed).length;
 
   const badgeFor = (id: AppDestination): string | null => {
-    if (id === 'habits' && data.habits.length > 0)
-      return `${data.habitsDoneToday}/${data.habits.length}`;
+    if (id === 'habits' && data.dueHabits.length > 0)
+      return `${data.habitsDoneToday}/${data.dueHabits.length}`;
     if (id === 'todos' && activeTodoCount > 0) return `${activeTodoCount}`;
     if (id === 'pomodoro' && data.focusMinutesToday > 0) return `${data.focusMinutesToday}m`;
     if (id === 'calories' && data.caloriesToday > 0) return `${data.caloriesToday}`;
@@ -277,18 +222,22 @@ export function RebootAppShell() {
   } as const;
 
   const renderActiveStudio = () => {
-    if (activeSection === 'overview') {
+    if (displayedSection === 'overview') {
       return (
         <SanctuaryHome
           onNavigate={onSelectSection}
-          onOpenQuickAdd={() => setQuickAddOpen(true)}
+          onOpenQuickAdd={() => {
+            setQuickError(null);
+            setQuickAddOpen(true);
+          }}
           onLaunchFocus={handleLaunchFocus}
+          onRequestDemoDay={() => setConfirmDemoOpen(true)}
         />
       );
     }
-    if (activeSection === 'habits') return <HabitGardenScreen />;
-    if (activeSection === 'todos') return <QuestBoardScreen onLaunchFocus={handleLaunchFocus} />;
-    if (activeSection === 'pomodoro') {
+    if (displayedSection === 'habits') return <HabitGardenScreen />;
+    if (displayedSection === 'todos') return <QuestBoardScreen onLaunchFocus={handleLaunchFocus} />;
+    if (displayedSection === 'pomodoro') {
       return (
         <FocusObservatoryScreen
           initialLinkedTodo={focusLinkedTodo}
@@ -296,8 +245,8 @@ export function RebootAppShell() {
         />
       );
     }
-    if (activeSection === 'workout') return <EnergyArenaScreen />;
-    if (activeSection === 'calories') return <FlavorKitchenScreen />;
+    if (displayedSection === 'workout') return <EnergyArenaScreen />;
+    if (displayedSection === 'calories') return <FlavorKitchenScreen />;
     return <TrophyVaultScreen />;
   };
 
@@ -321,6 +270,8 @@ export function RebootAppShell() {
         >
           {/* BRAND LOCKUP WITH PIP */}
           <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Super Habits Home"
             onPress={() => onSelectSection('overview')}
             style={[
               {
@@ -328,7 +279,7 @@ export function RebootAppShell() {
                 alignItems: 'center',
                 gap: 12,
                 paddingHorizontal: 6,
-                marginBottom: 16,
+                marginBottom: 14,
               },
               Platform.OS === 'web' ? { cursor: 'pointer' } : null,
             ]}
@@ -377,6 +328,8 @@ export function RebootAppShell() {
 
           {/* QUIET STREAK & LEVEL PILL (taps open Passport) */}
           <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Open Passport, ${data.streakDays} day streak, Level ${data.level}`}
             onPress={() => onSelectSection('momentum')}
             style={[
               {
@@ -387,7 +340,7 @@ export function RebootAppShell() {
                 paddingVertical: 8,
                 borderRadius: 13,
                 backgroundColor: palette.surfaceSubtle,
-                marginBottom: 16,
+                marginBottom: 12,
               },
               Platform.OS === 'web' ? { cursor: 'pointer' } : null,
             ]}
@@ -417,22 +370,32 @@ export function RebootAppShell() {
             </Text>
           </Pressable>
 
-          {/* NAVIGATION STACK */}
-          <View style={{ flex: 1, gap: 5 }}>
+          {/* SCROLLABLE NAVIGATION STACK (never obstructed on short desktop viewports — S01) */}
+          <ScrollView
+            accessibilityRole="tablist"
+            accessibilityLabel="Section tabs"
+            style={{ flex: 1, minHeight: 0 }}
+            contentContainerStyle={{ gap: 5, paddingBottom: 10 }}
+            showsVerticalScrollIndicator={false}
+          >
             {STUDIO_NAV_ITEMS.map((item) => {
-              const active = activeSection === item.id;
+              const active = displayedSection === item.id;
               const accent = palette[item.accentKey];
               const badge = badgeFor(item.id);
               return (
                 <Pressable
                   key={item.id}
+                  accessibilityRole="tab"
+                  accessibilityLabel={item.label}
+                  accessibilityState={{ selected: active }}
+                  aria-selected={active}
                   onPress={() => onSelectSection(item.id)}
                   style={[
                     {
                       flexDirection: 'row',
                       alignItems: 'center',
                       justifyContent: 'space-between',
-                      paddingVertical: 11,
+                      paddingVertical: 10,
                       paddingHorizontal: 13,
                       borderRadius: 16,
                       backgroundColor: active
@@ -490,11 +453,17 @@ export function RebootAppShell() {
                 </Pressable>
               );
             })}
-          </View>
+          </ScrollView>
 
-          {/* RAIL BOTTOM CONTROLS */}
+          {/* RAIL BOTTOM CONTROLS (including Settings & Backup — P01) */}
           <View
-            style={{ gap: 10, paddingTop: 12, borderTopWidth: 1, borderTopColor: palette.border }}
+            style={{
+              gap: 10,
+              paddingTop: 12,
+              borderTopWidth: 1,
+              borderTopColor: palette.border,
+              flexShrink: 0,
+            }}
           >
             <TactileButton
               label="Quick Add"
@@ -502,11 +471,16 @@ export function RebootAppShell() {
               tone="surface"
               size="sm"
               fullWidth
-              onPress={() => setQuickAddOpen(true)}
+              onPress={() => {
+                setQuickError(null);
+                setQuickAddOpen(true);
+              }}
             />
 
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Choose world theme"
                 onPress={() => {
                   playSound('tap');
                   setWorldModalOpen(true);
@@ -519,7 +493,7 @@ export function RebootAppShell() {
                     justifyContent: 'center',
                     gap: 8,
                     paddingVertical: 10,
-                    paddingHorizontal: 12,
+                    paddingHorizontal: 10,
                     borderRadius: 14,
                     backgroundColor: palette.surfaceSubtle,
                     borderWidth: 1,
@@ -549,13 +523,15 @@ export function RebootAppShell() {
               </Pressable>
 
               <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Toggle sound effects"
+                accessibilityState={{ selected: soundEnabled }}
                 onPress={() => {
                   setSoundEnabled(!soundEnabled);
                 }}
-                accessibilityLabel="Toggle sound effects"
                 style={[
                   {
-                    width: 42,
+                    width: 40,
                     height: 40,
                     borderRadius: 14,
                     backgroundColor: palette.surfaceSubtle,
@@ -569,8 +545,36 @@ export function RebootAppShell() {
               >
                 <Ionicons
                   name={soundEnabled ? 'volume-high' : 'volume-mute'}
-                  size={18}
+                  size={17}
                   color={soundEnabled ? palette.ink : palette.inkMuted}
+                />
+              </Pressable>
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Open settings"
+                onPress={() => {
+                  playSound('tap');
+                  openSettings();
+                }}
+                style={[
+                  {
+                    width: 40,
+                    height: 40,
+                    borderRadius: 14,
+                    backgroundColor: settingsOpen ? palette.coralSoft : palette.surfaceSubtle,
+                    borderWidth: 1,
+                    borderColor: settingsOpen ? palette.coral : palette.border,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  },
+                  Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+                ]}
+              >
+                <Ionicons
+                  name="settings-outline"
+                  size={17}
+                  color={settingsOpen ? palette.coral : palette.ink}
                 />
               </Pressable>
             </View>
@@ -598,6 +602,8 @@ export function RebootAppShell() {
             }}
           >
             <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Super Habits Home"
               onPress={() => onSelectSection('overview')}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}
             >
@@ -630,30 +636,33 @@ export function RebootAppShell() {
               </Text>
             </Pressable>
 
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
               <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Open Passport, ${data.streakDays} day streak`}
                 onPress={() => onSelectSection('momentum')}
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: 5,
-                  paddingHorizontal: 11,
+                  paddingHorizontal: 10,
                   paddingVertical: 6,
                   borderRadius: 99,
-                  backgroundColor: activeSection === 'momentum' ? palette.coral : palette.coralSoft,
+                  backgroundColor:
+                    displayedSection === 'momentum' ? palette.coral : palette.coralSoft,
                 }}
               >
                 <Ionicons
                   name="trophy"
                   size={13}
-                  color={activeSection === 'momentum' ? '#FFFFFF' : palette.coral}
+                  color={displayedSection === 'momentum' ? '#FFFFFF' : palette.coral}
                 />
                 <Text
                   style={{
                     fontFamily: MONO_FONT,
                     fontWeight: '800',
                     fontSize: 12,
-                    color: activeSection === 'momentum' ? '#FFFFFF' : palette.coral,
+                    color: displayedSection === 'momentum' ? '#FFFFFF' : palette.coral,
                   }}
                 >
                   {data.streakDays}d
@@ -661,27 +670,52 @@ export function RebootAppShell() {
               </Pressable>
 
               <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Choose world theme"
                 onPress={() => {
                   playSound('tap');
                   setWorldModalOpen(true);
                 }}
                 style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: 12,
+                  width: 34,
+                  height: 34,
+                  borderRadius: 11,
                   backgroundColor: palette.surfaceSubtle,
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
               >
-                <Ionicons name="color-palette" size={18} color={palette.ink} />
+                <Ionicons name="color-palette" size={17} color={palette.ink} />
+              </Pressable>
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Open settings"
+                onPress={() => {
+                  playSound('tap');
+                  openSettings();
+                }}
+                style={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: 11,
+                  backgroundColor: palette.surfaceSubtle,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Ionicons name="settings-outline" size={17} color={palette.ink} />
               </Pressable>
 
               <TactileButton
                 icon="add"
+                accessibilityLabel="Quick Add"
                 tone="coral"
                 size="sm"
-                onPress={() => setQuickAddOpen(true)}
+                onPress={() => {
+                  setQuickError(null);
+                  setQuickAddOpen(true);
+                }}
               />
             </View>
           </View>
@@ -699,7 +733,44 @@ export function RebootAppShell() {
           }}
           showsVerticalScrollIndicator={false}
         >
+          {data.loadError ? (
+            <View
+              accessibilityRole="alert"
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 12,
+                padding: 14,
+                marginBottom: 16,
+                borderRadius: 16,
+                backgroundColor: palette.coralSoft,
+                borderWidth: 1.5,
+                borderColor: palette.coral,
+              }}
+            >
+              <Text
+                style={{
+                  flex: 1,
+                  fontFamily: SANS_FONT,
+                  fontWeight: '700',
+                  fontSize: 13,
+                  color: palette.ink,
+                }}
+              >
+                {data.loadError}
+              </Text>
+              <TactileButton
+                label="Retry"
+                tone="coral"
+                size="sm"
+                onPress={() => void data.refreshAll()}
+              />
+            </View>
+          ) : null}
+
           <Animated.View
+            nativeID={`sh-section-panel-${displayedSection}`}
             style={{ opacity: contentFade, transform: [{ translateY: contentShift }] }}
           >
             {renderActiveStudio()}
@@ -719,6 +790,8 @@ export function RebootAppShell() {
             }}
           >
             <View
+              accessibilityRole="tablist"
+              accessibilityLabel="Section tabs"
               style={[
                 {
                   flexDirection: 'row',
@@ -744,11 +817,15 @@ export function RebootAppShell() {
               ]}
             >
               {mobileDockItems.map((item) => {
-                const active = activeSection === item.id;
+                const active = displayedSection === item.id;
                 const accent = palette[item.accentKey];
                 return (
                   <Pressable
                     key={item.id}
+                    accessibilityRole="tab"
+                    accessibilityLabel={item.label}
+                    accessibilityState={{ selected: active }}
+                    aria-selected={active}
                     onPress={() => onSelectSection(item.id)}
                     style={{
                       alignItems: 'center',
@@ -784,12 +861,24 @@ export function RebootAppShell() {
       </View>
 
       {/* ================================================================= */}
+      {/* FULL-SCREEN SETTINGS & PORTABLE BACKUP MODAL (P01, S02, S24)      */}
+      {/* ================================================================= */}
+      <Modal
+        visible={settingsOpen}
+        animationType={reduceMotion ? 'none' : 'slide'}
+        presentationStyle="fullScreen"
+        onRequestClose={handleCloseSettings}
+      >
+        <SettingsScreen visible={settingsOpen} onRequestClose={handleCloseSettings} />
+      </Modal>
+
+      {/* ================================================================= */}
       {/* GLOBAL QUICK CAPTURE MODAL (⌘K / +)                               */}
       {/* ================================================================= */}
       <Modal
         visible={quickAddOpen}
         transparent
-        animationType="fade"
+        animationType={reduceMotion ? 'none' : 'fade'}
         onRequestClose={() => setQuickAddOpen(false)}
       >
         <View style={styles.modalBackdrop}>
@@ -817,7 +906,12 @@ export function RebootAppShell() {
                   Add to Your Day
                 </Text>
               </View>
-              <Pressable onPress={() => setQuickAddOpen(false)} style={{ padding: 6 }}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Close Quick Add"
+                onPress={() => setQuickAddOpen(false)}
+                style={{ padding: 6 }}
+              >
                 <Ionicons name="close" size={24} color={palette.inkSoft} />
               </Pressable>
             </View>
@@ -827,27 +921,40 @@ export function RebootAppShell() {
                 label="Task"
                 active={quickMode === 'task'}
                 accent={palette.blue}
-                onPress={() => setQuickMode('task')}
+                onPress={() => {
+                  setQuickMode('task');
+                  setQuickError(null);
+                }}
               />
               <FilterChip
                 label="Habit"
                 active={quickMode === 'habit'}
                 accent={palette.green}
-                onPress={() => setQuickMode('habit')}
+                onPress={() => {
+                  setQuickMode('habit');
+                  setQuickError(null);
+                }}
               />
               <FilterChip
                 label="Meal"
                 active={quickMode === 'meal'}
                 accent={palette.amber}
-                onPress={() => setQuickMode('meal')}
+                onPress={() => {
+                  setQuickMode('meal');
+                  setQuickError(null);
+                }}
               />
             </View>
 
             <TextInput
               value={quickTitle}
-              onChangeText={setQuickTitle}
+              onChangeText={(txt) => {
+                setQuickTitle(txt);
+                if (quickError) setQuickError(null);
+              }}
               onSubmitEditing={() => void handleQuickSave()}
               autoFocus
+              editable={!quickSaving}
               placeholder={
                 quickMode === 'task'
                   ? 'e.g. Ship landing page polish'
@@ -870,44 +977,75 @@ export function RebootAppShell() {
             />
 
             {quickMode === 'meal' ? (
-              <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-                <View style={{ flex: 1, gap: 4 }}>
-                  <KickerLabel>ESTIMATED KCAL</KickerLabel>
-                  <TextInput
-                    value={quickCalories}
-                    onChangeText={setQuickCalories}
-                    keyboardType="numeric"
+              <View style={{ gap: 8 }}>
+                <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+                  <View style={{ flex: 1, gap: 4 }}>
+                    <KickerLabel>CALORIES (KCAL)</KickerLabel>
+                    <TextInput
+                      value={quickCalories}
+                      onChangeText={(txt) => {
+                        setQuickCalories(txt);
+                        if (quickError) setQuickError(null);
+                      }}
+                      keyboardType="numeric"
+                      editable={!quickSaving}
+                      placeholder="e.g. 420"
+                      placeholderTextColor={palette.inkMuted}
+                      style={{
+                        fontFamily: MONO_FONT,
+                        fontWeight: '800',
+                        fontSize: 16,
+                        color: palette.ink,
+                        backgroundColor: palette.surfaceSubtle,
+                        borderRadius: 12,
+                        padding: 11,
+                      }}
+                    />
+                  </View>
+                  <View
                     style={{
-                      fontFamily: MONO_FONT,
-                      fontWeight: '800',
-                      fontSize: 16,
-                      color: palette.ink,
-                      backgroundColor: palette.surfaceSubtle,
-                      borderRadius: 12,
-                      padding: 11,
+                      flexDirection: 'row',
+                      gap: 6,
+                      flexWrap: 'wrap',
+                      flex: 1.6,
+                      marginTop: 14,
                     }}
-                  />
+                  >
+                    {(['breakfast', 'lunch', 'dinner', 'snack'] as const).map((mt) => (
+                      <FilterChip
+                        key={mt}
+                        label={mt}
+                        active={quickMealType === mt}
+                        accent={palette.amber}
+                        onPress={() => setQuickMealType(mt)}
+                      />
+                    ))}
+                  </View>
                 </View>
-                <View
+                <Text
                   style={{
-                    flexDirection: 'row',
-                    gap: 6,
-                    flexWrap: 'wrap',
-                    flex: 1.6,
-                    marginTop: 14,
+                    fontFamily: SANS_FONT,
+                    fontSize: 11,
+                    color: palette.inkMuted,
                   }}
                 >
-                  {(['breakfast', 'lunch', 'dinner', 'snack'] as const).map((mt) => (
-                    <FilterChip
-                      key={mt}
-                      label={mt}
-                      active={quickMealType === mt}
-                      accent={palette.amber}
-                      onPress={() => setQuickMealType(mt)}
-                    />
-                  ))}
-                </View>
+                  Quick Add records calories only. Use Nutrition Table to log detailed macros.
+                </Text>
               </View>
+            ) : null}
+
+            {quickError ? (
+              <Text
+                accessibilityRole="alert"
+                style={{
+                  fontFamily: SANS_FONT,
+                  fontWeight: '700',
+                  fontSize: 12,
+                  color: palette.coral,
+                }}
+              >
+                {quickError}
+              </Text>
             ) : null}
 
             <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10 }}>
@@ -915,14 +1053,15 @@ export function RebootAppShell() {
                 label="Cancel"
                 tone="surface"
                 size="md"
+                disabled={quickSaving}
                 onPress={() => setQuickAddOpen(false)}
               />
               <TactileButton
-                label="Capture"
+                label={quickSaving ? 'Saving...' : 'Capture'}
                 icon="sparkles"
                 tone={quickMode === 'task' ? 'blue' : quickMode === 'habit' ? 'green' : 'amber'}
                 size="md"
-                disabled={!quickTitle.trim()}
+                disabled={!quickTitle.trim() || quickSaving}
                 onPress={() => void handleQuickSave()}
               />
             </View>
@@ -931,7 +1070,7 @@ export function RebootAppShell() {
       </Modal>
 
       {/* ================================================================= */}
-      {/* NOT BORING INSPIRED WORLD SKINS & STUDIO PREFERENCES MODAL        */}
+      {/* WORLD SKINS & STUDIO PREFERENCES MODAL                            */}
       {/* ================================================================= */}
       <Modal
         visible={worldModalOpen}
@@ -971,7 +1110,12 @@ export function RebootAppShell() {
                   Choose Your World
                 </Text>
               </View>
-              <Pressable onPress={() => setWorldModalOpen(false)} style={{ padding: 6 }}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Close World Picker"
+                onPress={() => setWorldModalOpen(false)}
+                style={{ padding: 6 }}
+              >
                 <Ionicons name="close" size={24} color={palette.inkSoft} />
               </Pressable>
             </View>
@@ -983,6 +1127,9 @@ export function RebootAppShell() {
                 return (
                   <Pressable
                     key={id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${w.name} world theme`}
+                    accessibilityState={{ selected }}
                     onPress={() => {
                       playSound('combo');
                       setThemeId(id);
@@ -1078,7 +1225,7 @@ export function RebootAppShell() {
               })}
             </View>
 
-            {/* Studio Toggles & Demo Day */}
+            {/* Studio Toggles, Settings & Demo Day */}
             <View
               style={{
                 flexDirection: 'row',
@@ -1091,13 +1238,25 @@ export function RebootAppShell() {
                 borderTopColor: palette.border,
               }}
             >
-              <TactileButton
-                label={soundEnabled ? 'Tactile Audio: On' : 'Tactile Audio: Off'}
-                icon={soundEnabled ? 'volume-high' : 'volume-mute'}
-                tone="surface"
-                size="sm"
-                onPress={() => setSoundEnabled(!soundEnabled)}
-              />
+              <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                <TactileButton
+                  label={soundEnabled ? 'Audio: On' : 'Audio: Off'}
+                  icon={soundEnabled ? 'volume-high' : 'volume-mute'}
+                  tone="surface"
+                  size="sm"
+                  onPress={() => setSoundEnabled(!soundEnabled)}
+                />
+                <TactileButton
+                  label="Settings & Backup"
+                  icon="settings-outline"
+                  tone="surface"
+                  size="sm"
+                  onPress={() => {
+                    setWorldModalOpen(false);
+                    openSettings();
+                  }}
+                />
+              </View>
               {data.isEmptyWorkspace ? (
                 <TactileButton
                   label="Seed Demo Day"
@@ -1106,7 +1265,7 @@ export function RebootAppShell() {
                   size="sm"
                   onPress={() => {
                     setWorldModalOpen(false);
-                    void data.seedPlaygroundData();
+                    setConfirmDemoOpen(true);
                   }}
                 />
               ) : (
@@ -1125,6 +1284,75 @@ export function RebootAppShell() {
           </TactileCard>
         </View>
       </Modal>
+
+      {/* ================================================================= */}
+      {/* DEMO DAY CONFIRMATION MODAL (P03: explicit backup disclosure)     */}
+      {/* ================================================================= */}
+      <Modal
+        visible={confirmDemoOpen}
+        transparent
+        animationType={reduceMotion ? 'none' : 'fade'}
+        onRequestClose={() => setConfirmDemoOpen(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <TactileCard
+            variant="hero"
+            style={{ width: '100%', maxWidth: 440, padding: 24, gap: 14 }}
+          >
+            <KickerLabel color={palette.green}>SAMPLE WORKSPACE</KickerLabel>
+            <Text
+              style={{
+                fontFamily: DISPLAY_FONT,
+                fontWeight: '800',
+                fontSize: 22,
+                color: palette.ink,
+              }}
+            >
+              Load a Demo Day?
+            </Text>
+            <Text
+              style={{
+                fontFamily: SANS_FONT,
+                fontSize: 14,
+                lineHeight: 20,
+                color: palette.inkSoft,
+              }}
+            >
+              This writes real sample habits, tasks, routines, a focus session, and meals into your
+              local database. If you plan to import a backup file on this device, open Settings and
+              import first—file import requires a completely empty workspace.
+            </Text>
+            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10 }}>
+              <TactileButton
+                label="Cancel"
+                tone="surface"
+                size="sm"
+                onPress={() => setConfirmDemoOpen(false)}
+              />
+              <TactileButton
+                label="Import Backup Instead"
+                tone="surface"
+                size="sm"
+                onPress={() => {
+                  setConfirmDemoOpen(false);
+                  openSettings();
+                }}
+              />
+              <TactileButton
+                label="Load Demo"
+                icon="sparkles"
+                tone="green"
+                size="sm"
+                onPress={() => {
+                  setConfirmDemoOpen(false);
+                  playSound('fanfare');
+                  void data.seedPlaygroundData();
+                }}
+              />
+            </View>
+          </TactileCard>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -1139,7 +1367,7 @@ const styles = StyleSheet.create({
     width: 262,
     borderRightWidth: 1,
     paddingHorizontal: 16,
-    paddingVertical: 20,
+    paddingVertical: 18,
     justifyContent: 'space-between',
   },
   modalBackdrop: {

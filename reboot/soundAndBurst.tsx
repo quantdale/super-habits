@@ -1,5 +1,6 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AccessibilityInfo,
   Animated,
   Easing,
   Image,
@@ -9,23 +10,13 @@ import {
   StyleSheet,
   Text,
   View,
-  type ViewStyle,
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
+import { setRewardFeedbackPreferences, useRewardFeedbackPreferences } from '@/lib/rewardFeedback';
 import { DISPLAY_FONT, MONO_FONT, SANS_FONT, SERIF_FONT, useWorldTheme } from '@/reboot/theme';
 import { STUDIO_ART } from '@/reboot/assets';
-
-export type SoundKind =
-  | 'pop'
-  | 'complete'
-  | 'celebrate'
-  | 'tap'
-  | 'chime'
-  | 'splash'
-  | 'combo'
-  | 'tick'
-  | 'fanfare';
+import { RebootFXContext, type MilestonePayload, type SoundKind } from '@/reboot/rebootFxContext';
 
 type CelebrationToast = {
   id: number;
@@ -34,32 +25,8 @@ type CelebrationToast = {
   xp?: number;
   color: string;
   spark?: boolean;
+  isError?: boolean;
 };
-
-export type MilestonePayload = {
-  title: string;
-  subtitle: string;
-  xp: number;
-  badgeKind?: 'flame' | 'focus' | 'mover' | 'star' | 'bloom' | 'hydration';
-  accentColor?: string;
-  ctaLabel?: string;
-};
-
-type RebootFXContextValue = {
-  soundEnabled: boolean;
-  setSoundEnabled: (v: boolean) => void;
-  playSound: (kind: SoundKind) => void;
-  triggerBurst: (opts: {
-    title: string;
-    subtitle?: string;
-    xp?: number;
-    color?: string;
-    celebratePip?: boolean;
-  }) => void;
-  triggerMilestone: (opts: MilestonePayload) => void;
-};
-
-const RebootFXContext = createContext<RebootFXContextValue | null>(null);
 
 let sharedAudioCtx: AudioContext | null = null;
 const PENTATONIC_SCALE = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51];
@@ -78,7 +45,7 @@ function getWebAudioContext(): AudioContext | null {
     }
   }
   if (sharedAudioCtx.state === 'suspended') {
-    void sharedAudioCtx.resume().catch(() => {});
+    void sharedAudioCtx.resume().catch(() => undefined);
   }
   return sharedAudioCtx;
 }
@@ -113,14 +80,11 @@ function synthJoyfulSound(kind: SoundKind, comboStep = 0) {
   };
 
   if (kind === 'tap') {
-    // Tactile mechanical wooden/keycap thock
     playTone(260, 0, 0.028, 'triangle', 0.045, 140);
     playTone(620, 0, 0.018, 'sine', 0.025, 420);
   } else if (kind === 'tick') {
-    // Watch crown rotary detent click
     playTone(980, 0, 0.018, 'triangle', 0.032, 620);
   } else if (kind === 'splash') {
-    // Waterllama droplet ploop
     playTone(340, 0, 0.08, 'sine', 0.065, 760);
     playTone(580, 0.05, 0.11, 'sine', 0.055, 1140);
   } else if (kind === 'combo') {
@@ -149,9 +113,17 @@ function synthJoyfulSound(kind: SoundKind, comboStep = 0) {
   }
 }
 
-const SPARK_COLORS = ['#DF563B', '#2B9962', '#3464DC', '#E49B23', '#6F52D9', '#D9467C', '#B8DC28'];
+const SPARK_COLORS = ['#BD3D24', '#1F7D4E', '#3464DC', '#E49B23', '#6F52D9', '#D9467C', '#B8DC28'];
 
-function ConfettiBurst({ burstId, count = 24, spread = 1 }: { burstId: number; count?: number; spread?: number }) {
+function ConfettiBurst({
+  burstId,
+  count = 24,
+  spread = 1,
+}: {
+  burstId: number;
+  count?: number;
+  spread?: number;
+}) {
   const particles = useMemo(
     () =>
       Array.from({ length: count }, (_, idx) => {
@@ -171,7 +143,7 @@ function ConfettiBurst({ burstId, count = 24, spread = 1 }: { burstId: number; c
     [count, spread],
   );
 
-  const progress = useRef(new Animated.Value(0)).current;
+  const [progress] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     progress.setValue(0);
@@ -179,7 +151,7 @@ function ConfettiBurst({ burstId, count = 24, spread = 1 }: { burstId: number; c
       toValue: 1,
       duration: 840,
       easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
+      useNativeDriver: Platform.OS !== 'web',
     }).start();
   }, [burstId, progress]);
 
@@ -209,7 +181,12 @@ function ConfettiBurst({ burstId, count = 24, spread = 1 }: { burstId: number; c
                   outputRange: [p.shape === 2 ? '45deg' : '0deg', `${p.rot}deg`],
                 }),
               },
-              { scale: progress.interpolate({ inputRange: [0, 0.25, 1], outputRange: [0.2, 1.25, 0.3] }) },
+              {
+                scale: progress.interpolate({
+                  inputRange: [0, 0.25, 1],
+                  outputRange: [0.2, 1.25, 0.3],
+                }),
+              },
             ],
           }}
         />
@@ -222,25 +199,47 @@ function MilestoneSpotlight({
   badgeKind,
   accent,
   isDark,
+  reduceMotion,
 }: {
   badgeKind?: MilestonePayload['badgeKind'];
   accent: string;
   isDark?: boolean;
+  reduceMotion: boolean;
 }) {
-  const floatAnim = useRef(new Animated.Value(0)).current;
-  const popAnim = useRef(new Animated.Value(0.82)).current;
+  const [floatAnim] = useState(() => new Animated.Value(0));
+  const [popAnim] = useState(() => new Animated.Value(reduceMotion ? 1 : 0.82));
 
   useEffect(() => {
-    Animated.spring(popAnim, { toValue: 1, tension: 140, friction: 9, useNativeDriver: true }).start();
+    if (reduceMotion) {
+      popAnim.setValue(1);
+      floatAnim.setValue(0);
+      return undefined;
+    }
+    Animated.spring(popAnim, {
+      toValue: 1,
+      tension: 140,
+      friction: 9,
+      useNativeDriver: Platform.OS !== 'web',
+    }).start();
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(floatAnim, { toValue: -7, duration: 1700, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(floatAnim, { toValue: 4, duration: 1700, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(floatAnim, {
+          toValue: -7,
+          duration: 1700,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: Platform.OS !== 'web',
+        }),
+        Animated.timing(floatAnim, {
+          toValue: 4,
+          duration: 1700,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: Platform.OS !== 'web',
+        }),
       ]),
     );
     loop.start();
     return () => loop.stop();
-  }, [floatAnim, popAnim]);
+  }, [floatAnim, popAnim, reduceMotion]);
 
   const art =
     badgeKind === 'focus'
@@ -286,22 +285,63 @@ function MilestoneSpotlight({
 
 export function RebootFXProvider({ children }: { children: React.ReactNode }) {
   const { palette } = useWorldTheme();
-  const [soundEnabled, setSoundEnabled] = useState(true);
+  // Single source of truth with Settings -> Accessibility reward feedback prefs (S05).
+  const feedbackPrefs = useRewardFeedbackPreferences();
+  const soundEnabled = feedbackPrefs.sound;
+  const hapticsEnabled = feedbackPrefs.haptics;
+
+  const setSoundEnabled = useCallback((next: boolean) => {
+    setRewardFeedbackPreferences({ sound: next });
+  }, []);
+
+  const [reduceMotion, setReduceMotion] = useState<boolean>(() => {
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && window.matchMedia) {
+      try {
+        return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      } catch {
+        return false;
+      }
+    }
+    return false;
+  });
+
+  useEffect(() => {
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && window.matchMedia) {
+      const mql = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const onChange = (ev: MediaQueryListEvent) => setReduceMotion(ev.matches);
+      mql.addEventListener?.('change', onChange);
+      return () => mql.removeEventListener?.('change', onChange);
+    }
+    let active = true;
+    void AccessibilityInfo.isReduceMotionEnabled()
+      .then((enabled) => {
+        if (active) setReduceMotion(enabled);
+      })
+      .catch(() => undefined);
+    const sub = AccessibilityInfo.addEventListener?.('reduceMotionChanged', (enabled) => {
+      if (active) setReduceMotion(enabled);
+    });
+    return () => {
+      active = false;
+      sub?.remove?.();
+    };
+  }, []);
+
   const [toast, setToast] = useState<CelebrationToast | null>(null);
   const [milestone, setMilestone] = useState<(MilestonePayload & { id: number }) | null>(null);
   const seqRef = useRef(0);
   const comboRef = useRef<{ count: number; lastAt: number }>({ count: 0, lastAt: 0 });
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const toastAnim = useRef(new Animated.Value(0)).current;
+  const [toastAnim] = useState(() => new Animated.Value(0));
 
   const playSound = useCallback(
     (kind: SoundKind) => {
-      if (Platform.OS !== 'web') {
+      if (Platform.OS !== 'web' && hapticsEnabled) {
         void Haptics.impactAsync(
           kind === 'celebrate' || kind === 'fanfare'
             ? Haptics.ImpactFeedbackStyle.Medium
             : Haptics.ImpactFeedbackStyle.Light,
-        ).catch(() => {});
+        ).catch(() => undefined);
       }
       if (!soundEnabled) return;
       if (kind === 'combo') {
@@ -317,7 +357,39 @@ export function RebootFXProvider({ children }: { children: React.ReactNode }) {
         synthJoyfulSound(kind);
       }
     },
-    [soundEnabled],
+    [soundEnabled, hapticsEnabled],
+  );
+
+  const presentToast = useCallback(
+    (nextToast: CelebrationToast, durationMs: number) => {
+      setToast(nextToast);
+      if (reduceMotion) {
+        toastAnim.setValue(1);
+      } else {
+        toastAnim.setValue(0);
+        Animated.spring(toastAnim, {
+          toValue: 1,
+          tension: 170,
+          friction: 13,
+          useNativeDriver: Platform.OS !== 'web',
+        }).start();
+      }
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => {
+        if (reduceMotion) {
+          setToast((cur) => (cur?.id === nextToast.id ? null : cur));
+          return;
+        }
+        Animated.timing(toastAnim, {
+          toValue: 0,
+          duration: 210,
+          useNativeDriver: Platform.OS !== 'web',
+        }).start(() => {
+          setToast((cur) => (cur?.id === nextToast.id ? null : cur));
+        });
+      }, durationMs);
+    },
+    [reduceMotion, toastAnim],
   );
 
   const triggerBurst = useCallback(
@@ -330,35 +402,36 @@ export function RebootFXProvider({ children }: { children: React.ReactNode }) {
     }) => {
       const id = ++seqRef.current;
       playSound(opts.celebratePip ? 'celebrate' : 'complete');
-      setToast({
-        id,
-        title: opts.title,
-        subtitle: opts.subtitle,
-        xp: opts.xp,
-        color: opts.color ?? palette.green,
-        spark: opts.celebratePip,
-      });
-
-      toastAnim.setValue(0);
-      Animated.spring(toastAnim, {
-        toValue: 1,
-        tension: 170,
-        friction: 13,
-        useNativeDriver: true,
-      }).start();
-
-      if (timerRef.current) clearTimeout(timerRef.current);
-      timerRef.current = setTimeout(() => {
-        Animated.timing(toastAnim, {
-          toValue: 0,
-          duration: 210,
-          useNativeDriver: true,
-        }).start(() => {
-          setToast((cur) => (cur?.id === id ? null : cur));
-        });
-      }, 2400);
+      presentToast(
+        {
+          id,
+          title: opts.title,
+          subtitle: opts.subtitle,
+          xp: opts.xp,
+          color: opts.color ?? palette.green,
+          spark: opts.celebratePip && !reduceMotion,
+        },
+        2400,
+      );
     },
-    [palette.green, playSound, toastAnim],
+    [palette.green, playSound, presentToast, reduceMotion],
+  );
+
+  const showError = useCallback(
+    (title: string, subtitle?: string) => {
+      const id = ++seqRef.current;
+      presentToast(
+        {
+          id,
+          title,
+          subtitle,
+          color: palette.coral,
+          isError: true,
+        },
+        3800,
+      );
+    },
+    [palette.coral, presentToast],
   );
 
   const triggerMilestone = useCallback(
@@ -371,8 +444,24 @@ export function RebootFXProvider({ children }: { children: React.ReactNode }) {
   );
 
   const value = useMemo(
-    () => ({ soundEnabled, setSoundEnabled, playSound, triggerBurst, triggerMilestone }),
-    [soundEnabled, playSound, triggerBurst, triggerMilestone],
+    () => ({
+      soundEnabled,
+      setSoundEnabled,
+      reduceMotion,
+      playSound,
+      triggerBurst,
+      showError,
+      triggerMilestone,
+    }),
+    [
+      soundEnabled,
+      setSoundEnabled,
+      reduceMotion,
+      playSound,
+      triggerBurst,
+      showError,
+      triggerMilestone,
+    ],
   );
 
   const mAccent = milestone?.accentColor ?? palette.coral;
@@ -381,10 +470,15 @@ export function RebootFXProvider({ children }: { children: React.ReactNode }) {
     <RebootFXContext.Provider value={value}>
       {children}
 
-      {/* FLOATING TACTILE XP TOAST */}
+      {/* FLOATING TACTILE TOAST (XP OR ERROR) */}
       {toast ? (
-        <View pointerEvents="none" style={styles.overlayRoot}>
-          {toast.spark ? <ConfettiBurst burstId={toast.id} count={24} /> : null}
+        <View
+          pointerEvents="none"
+          accessibilityLiveRegion={toast.isError ? 'assertive' : 'polite'}
+          accessibilityRole={toast.isError ? 'alert' : undefined}
+          style={styles.overlayRoot}
+        >
+          {toast.spark && !reduceMotion ? <ConfettiBurst burstId={toast.id} count={24} /> : null}
           <Animated.View
             style={[
               styles.toastPill,
@@ -393,24 +487,24 @@ export function RebootFXProvider({ children }: { children: React.ReactNode }) {
                 borderColor: `${toast.color}60`,
                 borderBottomColor: toast.color,
                 opacity: toastAnim,
-                transform: [
-                  {
-                    translateY: toastAnim.interpolate({
-                      inputRange: [0, 1],
-                      outputRange: [-24, 0],
-                    }),
-                  },
-                  {
-                    scale: toastAnim.interpolate({
-                      inputRange: [0, 1],
-                      outputRange: [0.92, 1],
-                    }),
-                  },
-                ],
+                transform: reduceMotion
+                  ? []
+                  : [
+                      {
+                        translateY: toastAnim.interpolate({
+                          inputRange: [0, 1],
+                          outputRange: [-24, 0],
+                        }),
+                      },
+                      {
+                        scale: toastAnim.interpolate({
+                          inputRange: [0, 1],
+                          outputRange: [0.92, 1],
+                        }),
+                      },
+                    ],
               },
-              Platform.OS === 'web'
-                ? ({ boxShadow: '0 16px 40px rgba(18, 16, 28, 0.16)' } as ViewStyle)
-                : null,
+              Platform.OS === 'web' ? { boxShadow: '0 16px 40px rgba(18, 16, 28, 0.16)' } : null,
             ]}
           >
             <View
@@ -423,16 +517,33 @@ export function RebootFXProvider({ children }: { children: React.ReactNode }) {
                 justifyContent: 'center',
               }}
             >
-              <Ionicons name="sparkles" size={18} color="#FFFFFF" />
+              <Ionicons
+                name={toast.isError ? 'alert-circle' : 'sparkles'}
+                size={18}
+                color="#FFFFFF"
+              />
             </View>
             <View style={{ flexShrink: 1 }}>
-              <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 15, color: palette.ink }}>
+              <Text
+                style={{
+                  fontFamily: DISPLAY_FONT,
+                  fontWeight: '800',
+                  fontSize: 15,
+                  color: palette.ink,
+                }}
+              >
                 {toast.title}
               </Text>
               {toast.subtitle ? (
                 <Text
-                  style={{ fontFamily: SANS_FONT, fontWeight: '600', fontSize: 12, color: palette.inkSoft, marginTop: 1 }}
-                  numberOfLines={1}
+                  style={{
+                    fontFamily: SANS_FONT,
+                    fontWeight: '600',
+                    fontSize: 12,
+                    color: palette.inkSoft,
+                    marginTop: 1,
+                  }}
+                  numberOfLines={2}
                 >
                   {toast.subtitle}
                 </Text>
@@ -447,7 +558,14 @@ export function RebootFXProvider({ children }: { children: React.ReactNode }) {
                   backgroundColor: `${toast.color}20`,
                 }}
               >
-                <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 12, color: toast.color }}>
+                <Text
+                  style={{
+                    fontFamily: MONO_FONT,
+                    fontWeight: '800',
+                    fontSize: 12,
+                    color: toast.color,
+                  }}
+                >
                   +{toast.xp} XP
                 </Text>
               </View>
@@ -460,12 +578,14 @@ export function RebootFXProvider({ children }: { children: React.ReactNode }) {
       <Modal
         visible={!!milestone}
         transparent
-        animationType="fade"
+        animationType={reduceMotion ? 'none' : 'fade'}
         onRequestClose={() => setMilestone(null)}
       >
         {milestone ? (
           <View style={styles.milestoneBackdrop}>
-            <ConfettiBurst burstId={milestone.id} count={32} spread={1.5} />
+            {!reduceMotion ? (
+              <ConfettiBurst burstId={milestone.id} count={32} spread={1.5} />
+            ) : null}
             <View
               style={[
                 styles.milestoneCard,
@@ -474,26 +594,38 @@ export function RebootFXProvider({ children }: { children: React.ReactNode }) {
                   borderColor: palette.borderStrong,
                   borderBottomColor: palette.lipNeutral,
                 },
-                Platform.OS === 'web'
-                  ? ({ boxShadow: '0 28px 80px rgba(0, 0, 0, 0.45)' } as ViewStyle)
-                  : null,
+                Platform.OS === 'web' ? { boxShadow: '0 28px 80px rgba(0, 0, 0, 0.45)' } : null,
               ]}
             >
-              <MilestoneSpotlight badgeKind={milestone.badgeKind} accent={mAccent} isDark={palette.isDark} />
+              <MilestoneSpotlight
+                badgeKind={milestone.badgeKind}
+                accent={mAccent}
+                isDark={palette.isDark}
+                reduceMotion={reduceMotion}
+              />
 
-              <View
-                style={{
-                  marginTop: 14,
-                  paddingHorizontal: 14,
-                  paddingVertical: 6,
-                  borderRadius: 999,
-                  backgroundColor: `${mAccent}20`,
-                }}
-              >
-                <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 13, color: mAccent }}>
-                  +{milestone.xp} XP UNLOCKED
-                </Text>
-              </View>
+              {(milestone.xp ?? 0) > 0 ? (
+                <View
+                  style={{
+                    marginTop: 14,
+                    paddingHorizontal: 14,
+                    paddingVertical: 6,
+                    borderRadius: 999,
+                    backgroundColor: `${mAccent}20`,
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontFamily: MONO_FONT,
+                      fontWeight: '800',
+                      fontSize: 13,
+                      color: mAccent,
+                    }}
+                  >
+                    +{milestone.xp} XP UNLOCKED
+                  </Text>
+                </View>
+              ) : null}
 
               <Text
                 style={{
@@ -524,6 +656,8 @@ export function RebootFXProvider({ children }: { children: React.ReactNode }) {
               </Text>
 
               <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={milestone.ctaLabel ?? 'Keep the streak going'}
                 onPress={() => {
                   playSound('tap');
                   setMilestone(null);
@@ -539,10 +673,17 @@ export function RebootFXProvider({ children }: { children: React.ReactNode }) {
                     borderBottomColor: 'rgba(0,0,0,0.26)',
                     alignItems: 'center',
                   },
-                  Platform.OS === 'web' ? ({ cursor: 'pointer' } as ViewStyle) : null,
+                  Platform.OS === 'web' ? { cursor: 'pointer' } : null,
                 ]}
               >
-                <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 16, color: '#FFFFFF' }}>
+                <Text
+                  style={{
+                    fontFamily: DISPLAY_FONT,
+                    fontWeight: '800',
+                    fontSize: 16,
+                    color: '#FFFFFF',
+                  }}
+                >
                   {milestone.ctaLabel ?? 'Keep the streak going'}
                 </Text>
               </Pressable>
@@ -552,12 +693,6 @@ export function RebootFXProvider({ children }: { children: React.ReactNode }) {
       </Modal>
     </RebootFXContext.Provider>
   );
-}
-
-export function useRebootFX(): RebootFXContextValue {
-  const ctx = useContext(RebootFXContext);
-  if (!ctx) throw new Error('useRebootFX must be inside RebootFXProvider');
-  return ctx;
 }
 
 const styles = StyleSheet.create({

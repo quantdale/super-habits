@@ -44,9 +44,18 @@ jobs:
           fi
           echo "project-ref=$PROJECT_REF" >> "$GITHUB_OUTPUT"
 
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check Edge Functions before deploy
+        run: |
+          deno check supabase/functions/parse-ai-command/index.ts
+          deno check supabase/functions/user-ai-ask/index.ts
+
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: '2.113.0'
 
       - name: Deploy parse-ai-command
         run: supabase functions deploy parse-ai-command --project-ref "${{ steps.secrets.outputs.project-ref }}"

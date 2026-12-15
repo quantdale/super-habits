@@ -88,8 +88,16 @@ export function PolyBackdrop() {
         <Rect x="0" y="0" width="1440" height="900" fill={`url(#polySky-${themeId})`} />
 
         {/* Subtle Top-Right Geometric Sky Facet Planes */}
-        <Polygon points="860,0 1440,0 1440,260 1120,145" fill={c.accentFacet} opacity={c.starColor ? 0.24 : 0.22} />
-        <Polygon points="1120,145 1440,260 1440,0" fill={c.farRidge} opacity={c.starColor ? 0.22 : 0.18} />
+        <Polygon
+          points="860,0 1440,0 1440,260 1120,145"
+          fill={c.accentFacet}
+          opacity={c.starColor ? 0.24 : 0.22}
+        />
+        <Polygon
+          points="1120,145 1440,260 1440,0"
+          fill={c.farRidge}
+          opacity={c.starColor ? 0.22 : 0.18}
+        />
 
         {/* Crisp Diamond Star Facets for Twilight Ridge */}
         {c.starColor ? (
@@ -97,24 +105,48 @@ export function PolyBackdrop() {
             <Polygon points="220,90 223,95 220,100 217,95" fill={c.starColor} opacity={0.55} />
             <Polygon points="440,140 442,144 440,148 438,144" fill={c.starColor} opacity={0.38} />
             <Polygon points="790,74 793,79 790,84 787,79" fill={c.starColor} opacity={0.48} />
-            <Polygon points="1040,118 1043,124 1040,130 1037,124" fill={c.starColor} opacity={0.62} />
+            <Polygon
+              points="1040,118 1043,124 1040,130 1037,124"
+              fill={c.starColor}
+              opacity={0.62}
+            />
             <Polygon points="1280,82 1282,86 1280,90 1278,86" fill={c.starColor} opacity={0.45} />
             <Polygon points="610,192 612,195 610,198 608,195" fill={c.starColor} opacity={0.32} />
           </>
         ) : null}
 
         {/* Distant Low-Poly Mountain Range (Layer 1) */}
-        <Polygon points="0,730 190,635 370,710 610,605 860,700 1090,618 1310,682 1440,630 1440,900 0,900" fill={c.farRidge} opacity={0.55} />
-        <Polygon points="610,605 860,700 720,760 540,740" fill={c.accentFacet} opacity={c.starColor ? 0.25 : 0.26} />
-        <Polygon points="1090,618 1310,682 1170,770 980,745" fill={c.midRidgeRight} opacity={0.45} />
+        <Polygon
+          points="0,730 190,635 370,710 610,605 860,700 1090,618 1310,682 1440,630 1440,900 0,900"
+          fill={c.farRidge}
+          opacity={0.55}
+        />
+        <Polygon
+          points="610,605 860,700 720,760 540,740"
+          fill={c.accentFacet}
+          opacity={c.starColor ? 0.25 : 0.26}
+        />
+        <Polygon
+          points="1090,618 1310,682 1170,770 980,745"
+          fill={c.midRidgeRight}
+          opacity={0.45}
+        />
 
         {/* Midground Faceted Ridges (Layer 2) */}
-        <Polygon points="0,785 260,692 510,775 780,715 1040,792 1280,706 1440,765 1440,900 0,900" fill={c.midRidgeLeft} opacity={0.55} />
+        <Polygon
+          points="0,785 260,692 510,775 780,715 1040,792 1280,706 1440,765 1440,900 0,900"
+          fill={c.midRidgeLeft}
+          opacity={0.55}
+        />
         <Polygon points="260,692 510,775 340,860 120,835" fill={c.midRidgeRight} opacity={0.42} />
         <Polygon points="1280,706 1440,765 1440,900 1160,900" fill={c.nearShadow} opacity={0.45} />
 
         {/* Foreground Grounded Low-Poly Valley Rim (Layer 3) */}
-        <Polygon points="0,842 320,788 640,852 960,802 1240,855 1440,816 1440,900 0,900" fill={c.nearRidge} opacity={0.62} />
+        <Polygon
+          points="0,842 320,788 640,852 960,802 1240,855 1440,816 1440,900 0,900"
+          fill={c.nearRidge}
+          opacity={0.62}
+        />
         <Polygon points="320,788 640,852 460,900 170,900" fill={c.nearShadow} opacity={0.35} />
         <Polygon points="960,802 1240,855 1070,900 830,900" fill={c.nearShadow} opacity={0.35} />
       </Svg>

@@ -86,12 +86,10 @@ test.describe('Local-only mode — background sync triggers', () => {
       timeout: 30_000,
     });
     // A real local write puts a record in the (local) backup outbox.
-    await page.getByRole('tab', { name: 'To Do', exact: true }).click();
-    await page.getByPlaceholder('Quick add').fill('Local-only outbox probe');
-    await page.keyboard.press('Enter');
-    await expect(
-      page.getByRole('button', { name: 'Edit task: Local-only outbox probe', exact: true }),
-    ).toBeVisible();
+    await page.getByRole('tab', { name: 'Tasks', exact: true }).click();
+    await page.getByPlaceholder('Add a task...').fill('Local-only outbox probe');
+    await page.getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(page.getByText('Local-only outbox probe', { exact: true }).first()).toBeVisible();
 
     // The two background flush triggers: the tab going hidden (web) and the
     // 30 s retry interval. With no remote, neither may attempt a push.

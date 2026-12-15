@@ -1,6 +1,11 @@
 import type { CalorieEntry, Habit, Todo, TodoPriority } from '@/core/db/types';
 import type { HabitCompletionRow } from '@/features/habits/habits.data';
 import type { CalorieGoal } from '@/features/calories/calories.data';
+import {
+  getHabitRuleForDate,
+  getHabitTargetForDate,
+  isHabitActionableOn,
+} from '@/features/habits/habits.domain';
 import { addLocalDays, toDateKey } from '@/lib/time';
 
 /* ============================================================================
@@ -483,7 +488,8 @@ export function computeHabitPlantState(
   todayCountOverride?: number,
   speciesOverride?: PlantSpeciesId | null,
 ): HabitPlantState {
-  const target = Math.max(1, habit.target_per_day || 1);
+  const fallbackTarget = Math.max(1, habit.target_per_day || 1);
+  const target = Math.max(1, getHabitTargetForDate(habit.rule_history, todayKey, fallbackTarget));
   const todayCount =
     todayCountOverride !== undefined ? todayCountOverride : (completionsForHabit[todayKey] ?? 0);
 
@@ -496,19 +502,39 @@ export function computeHabitPlantState(
     mergedDates.set(todayKey, todayCount);
   }
 
+  // Evaluate each historical day against its effective-dated target (P19).
   let completedDays = 0;
   let nurturedDays = 0;
-  for (const c of mergedDates.values()) {
+  for (const [dk, c] of mergedDates.entries()) {
     if (c > 0) nurturedDays += 1;
-    if (c >= target) completedDays += 1;
+    const dayTarget = Math.max(1, getHabitTargetForDate(habit.rule_history, dk, fallbackTarget));
+    if (c >= dayTarget) completedDays += 1;
   }
 
-  // Real consecutive streak (allowing today to still be in progress)
+  // Real consecutive streak respecting effective-dated schedules, off-days,
+  // and lifecycle masks (P19). Today may still be in progress.
   let streak = 0;
   for (let i = 0; i < 90; i++) {
     const dk = addLocalDays(todayKey, -i);
+    const ruleForDay = getHabitRuleForDate(habit.rule_history, dk, fallbackTarget);
+    if (ruleForDay === null) {
+      // Reached pre-creation boundary.
+      break;
+    }
+    const actionable = isHabitActionableOn(
+      habit.rule_history,
+      dk,
+      fallbackTarget,
+      undefined,
+      habit.lifecycle_history,
+    );
+    if (!actionable) {
+      // Off-days and paused intervals do not break an active streak.
+      continue;
+    }
+    const dayTarget = Math.max(1, ruleForDay.target_per_day || fallbackTarget);
     const c = i === 0 ? todayCount : (completionsForHabit[dk] ?? 0);
-    if (c >= target) {
+    if (c >= dayTarget) {
       streak += 1;
     } else if (i === 0) {
       continue;
@@ -1190,19 +1216,13 @@ export function computeMonumentState(
 
   const openCount = todos.filter((t) => !t.completed).length;
 
-  const allCompleted = todos
-    .filter((t) => !!t.completed)
-    .slice()
-    .sort((a, b) => {
-      const ta = a.completed_at ?? a.updated_at ?? a.created_at;
-      const tb = b.completed_at ?? b.updated_at ?? b.created_at;
-      return ta.localeCompare(tb);
-    });
-
+  // Partition today's completed tasks vs past days BEFORE sorting so we only
+  // sort today's completions rather than the entire lifetime archive (S12).
   const todayCompleted: Todo[] = [];
   const pastByDate = new Map<string, number>();
 
-  for (const t of allCompleted) {
+  for (const t of todos) {
+    if (!t.completed) continue;
     const dk = todoCompletionDateKey(t);
     if (!dk || dk >= todayKey) {
       todayCompleted.push(t);
@@ -1210,6 +1230,12 @@ export function computeMonumentState(
       pastByDate.set(dk, (pastByDate.get(dk) ?? 0) + 1);
     }
   }
+
+  todayCompleted.sort((a, b) => {
+    const ta = a.completed_at ?? a.updated_at ?? a.created_at;
+    const tb = b.completed_at ?? b.updated_at ?? b.created_at;
+    return ta.localeCompare(tb);
+  });
 
   const tierDefs = structure.tiers;
   const pieces: MonumentPiece[] = todayCompleted.map((todo, idx) => {
@@ -1346,8 +1372,21 @@ function computeMacroVessel(
   current: number,
   goal: number,
 ): MacroVesselState {
-  const safeGoal = Math.max(1, Math.round(goal));
+  const safeGoal = Math.max(0, Math.round(goal));
   const safeCurrent = Math.max(0, Math.round(current));
+  if (safeGoal === 0) {
+    return {
+      id,
+      label,
+      vesselName,
+      currentGrams: safeCurrent,
+      goalGrams: 0,
+      remainingGrams: 0,
+      rawRatio: 0,
+      fillRatio: 0,
+      status: safeCurrent === 0 ? 'empty' : 'building',
+    };
+  }
   const rawRatio = safeCurrent / safeGoal;
   const fillRatio = Math.max(0, Math.min(1, rawRatio));
   let status: MacroVesselStatus = 'empty';
@@ -1375,10 +1414,16 @@ export function computeCulinaryTableState(
   waterCups: number,
   waterGoal = 8,
 ): CulinaryTableState {
-  const goalCal = Math.max(1200, Math.round(goal?.calories || 2150));
-  const goalProtein = Math.max(50, Math.round(goal?.protein || 140));
-  const goalCarbs = Math.max(50, Math.round(goal?.carbs || 220));
-  const goalFats = Math.max(20, Math.round(goal?.fats || 70));
+  // Respect valid stored goals from calories.domain (500..6000 kcal, macro >= 0)
+  // without silently flooring to 1200 or substituting 0 with defaults (P25).
+  const goalCal =
+    goal && Number.isFinite(goal.calories) && goal.calories > 0 ? Math.round(goal.calories) : 2150;
+  const goalProtein =
+    goal && Number.isFinite(goal.protein) && goal.protein >= 0 ? Math.round(goal.protein) : 140;
+  const goalCarbs =
+    goal && Number.isFinite(goal.carbs) && goal.carbs >= 0 ? Math.round(goal.carbs) : 220;
+  const goalFats =
+    goal && Number.isFinite(goal.fats) && goal.fats >= 0 ? Math.round(goal.fats) : 70;
 
   const buckets: Record<MealCourseId, CalorieEntry[]> = {
     breakfast: [],

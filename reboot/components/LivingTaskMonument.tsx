@@ -1,14 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { DISPLAY_FONT, MONO_FONT, SANS_FONT, SERIF_FONT, useWorldTheme } from '@/reboot/theme';
-import { useRebootFX } from '@/reboot/soundAndBurst';
+import { useRebootFX } from '@/reboot/rebootFxContext';
 import { TactileCard } from '@/reboot/components/TactileKit';
-import {
-  CAMERA_PRESETS,
-  Monument3DCanvas,
-  type CameraPresetId,
-} from '@/reboot/components/monument3d/Monument3DCanvas';
+import { Monument3DCanvas } from '@/reboot/components/monument3d/Monument3DCanvas';
+import { CAMERA_PRESETS, type CameraPresetId } from '@/reboot/components/monument3d/cameraPresets';
 import {
   TASK_STRUCTURES,
   type MonumentPiece,
@@ -64,17 +61,16 @@ export function LivingTaskMonument({
   const [worldsOpen, setWorldsOpen] = useState(false);
   const [ledgerOpen, setLedgerOpen] = useState(false);
 
-  useEffect(() => {
-    if (monument.pieces.length === 0) {
-      setSelectedPieceIdx(null);
-    } else if (selectedPieceIdx === null || selectedPieceIdx >= monument.pieces.length) {
-      setSelectedPieceIdx(monument.pieces.length - 1);
-    }
-  }, [monument.pieces.length, selectedPieceIdx]);
+  const effectiveSelectedIdx =
+    monument.pieces.length === 0
+      ? null
+      : selectedPieceIdx !== null && selectedPieceIdx < monument.pieces.length
+        ? selectedPieceIdx
+        : monument.pieces.length - 1;
 
   const isDarkStage = monument.skyPhase === 'twilight' || palette.isDark;
   const selectedPiece =
-    selectedPieceIdx !== null ? (monument.pieces[selectedPieceIdx] ?? null) : null;
+    effectiveSelectedIdx !== null ? (monument.pieces[effectiveSelectedIdx] ?? null) : null;
 
   const pieceTones = monument.pieces.map((p) => p.materialTone);
 

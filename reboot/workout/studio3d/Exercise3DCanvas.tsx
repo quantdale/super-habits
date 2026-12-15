@@ -7,18 +7,11 @@ import {
   buildStudioEquipment,
   evaluateExerciseAnimation,
 } from '@/reboot/workout/studio3d/animations';
+import {
+  EXERCISE_CAMERA_ANGLES,
+  type ExerciseAngleId,
+} from '@/reboot/workout/studio3d/cameraAngles';
 import { SANS_FONT } from '@/reboot/theme';
-
-export type ExerciseAngleId = 'three_quarter' | 'side' | 'front';
-
-export const EXERCISE_CAMERA_ANGLES: Record<
-  ExerciseAngleId,
-  { label: string; theta: number; phi: number; radiusMul: number }
-> = {
-  three_quarter: { label: '3/4 View', theta: 0.72, phi: 1.24, radiusMul: 1.0 },
-  side: { label: 'Side', theta: Math.PI / 2 - 0.14, phi: 1.34, radiusMul: 1.05 },
-  front: { label: 'Front', theta: 0.0, phi: 1.32, radiusMul: 1.02 },
-};
 
 function disposeObject3D(obj: THREE.Object3D) {
   obj.traverse((child) => {
@@ -44,6 +37,7 @@ export function Exercise3DCanvas({
   isDarkTheme,
   height = 310,
   onPhaseChange,
+  onFallbackChange,
 }: {
   exercise: ExerciseDemoEntry;
   angleId: ExerciseAngleId;
@@ -53,6 +47,7 @@ export function Exercise3DCanvas({
   isDarkTheme: boolean;
   height?: number;
   onPhaseChange?: (phaseIndex: 0 | 1 | 2 | 3) => void;
+  onFallbackChange?: (isFallback: boolean) => void;
 }) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const [webglFailed, setWebglFailed] = useState(false);
@@ -63,8 +58,27 @@ export function Exercise3DCanvas({
     speed,
     isDarkTheme,
     onPhaseChange,
+    dirty: true,
   });
-  liveRef.current = { exercise, playing, speed, isDarkTheme, onPhaseChange };
+  const wakeLoopRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    liveRef.current = {
+      exercise,
+      playing,
+      speed,
+      isDarkTheme,
+      onPhaseChange,
+      dirty: true,
+    };
+    wakeLoopRef.current?.();
+  }, [exercise, playing, speed, isDarkTheme, onPhaseChange]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web') {
+      onFallbackChange?.(true);
+    }
+  }, [onFallbackChange]);
 
   const baseRadius = exercise.cameraRadius ?? 3.2;
   const baseFocusY = exercise.focusY ?? 0.9;
@@ -99,6 +113,8 @@ export function Exercise3DCanvas({
     orbitRef.current.targetPhi = p.phi;
     orbitRef.current.targetRadius = r;
     orbitRef.current.targetY = fy;
+    liveRef.current.dirty = true;
+    wakeLoopRef.current?.();
   }, [
     angleId,
     angleTrigger,
@@ -108,6 +124,11 @@ export function Exercise3DCanvas({
     exercise.sideTheta,
     exercise.frontTheta,
   ]);
+
+  const onFallbackChangeRef = useRef(onFallbackChange);
+  useEffect(() => {
+    onFallbackChangeRef.current = onFallbackChange;
+  }, [onFallbackChange]);
 
   useEffect(() => {
     if (Platform.OS !== 'web') return;
@@ -122,8 +143,11 @@ export function Exercise3DCanvas({
         powerPreference: 'high-performance',
       });
     } catch {
-      setWebglFailed(true);
-      return;
+      const failTimer = setTimeout(() => {
+        setWebglFailed(true);
+        onFallbackChangeRef.current?.(true);
+      }, 0);
+      return () => clearTimeout(failTimer);
     }
 
     const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
@@ -248,7 +272,6 @@ export function Exercise3DCanvas({
         rafId = 0;
         return;
       }
-      rafId = requestAnimationFrame(tick);
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
       lastTs = now;
 
@@ -289,6 +312,21 @@ export function Exercise3DCanvas({
       camera.lookAt(0, o.curTargetY, 0);
 
       renderer.render(scene, camera);
+      liveRef.current.dirty = false;
+
+      // Stop scheduling RAF when paused and camera has settled to eliminate idle GPU burn (S13).
+      const orbitSettled =
+        !o.dragging &&
+        Math.abs(o.targetTheta - o.theta) < 1e-4 &&
+        Math.abs(o.targetPhi - o.phi) < 1e-4 &&
+        Math.abs(o.targetRadius - o.radius) < 1e-4 &&
+        Math.abs(o.targetY - o.curTargetY) < 1e-4;
+
+      if (!isPlaying && orbitSettled && !liveRef.current.dirty) {
+        rafId = 0;
+        return;
+      }
+      rafId = requestAnimationFrame(tick);
     };
 
     const ensureLoopRunning = () => {
@@ -297,6 +335,14 @@ export function Exercise3DCanvas({
         rafId = requestAnimationFrame(tick);
       }
     };
+    wakeLoopRef.current = ensureLoopRunning;
+
+    const wakeOnPointer = () => {
+      liveRef.current.dirty = true;
+      ensureLoopRunning();
+    };
+    canvas.addEventListener('pointerdown', wakeOnPointer);
+    canvas.addEventListener('pointermove', wakeOnPointer);
 
     const onVisibilityChange = () => {
       isDocVisible = !document.hidden;
@@ -319,10 +365,13 @@ export function Exercise3DCanvas({
     rafId = requestAnimationFrame(tick);
 
     return () => {
+      wakeLoopRef.current = null;
       if (rafId) cancelAnimationFrame(rafId);
       ro?.disconnect();
       io?.disconnect();
       document.removeEventListener('visibilitychange', onVisibilityChange);
+      canvas.removeEventListener('pointerdown', wakeOnPointer);
+      canvas.removeEventListener('pointermove', wakeOnPointer);
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerup', onPointerUp);

@@ -21,7 +21,7 @@ import {
   type FoodAtlasItem,
 } from '@/reboot/nutrition/foodAtlas';
 import { DISPLAY_FONT, MONO_FONT, SANS_FONT, useWorldTheme } from '@/reboot/theme';
-import { useRebootFX } from '@/reboot/soundAndBurst';
+import { useRebootFX } from '@/reboot/rebootFxContext';
 import { KickerLabel, TactileCard } from '@/reboot/components/TactileKit';
 
 const ICON_COASTER_BG = '#F5F0E6';

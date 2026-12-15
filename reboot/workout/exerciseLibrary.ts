@@ -1,3 +1,5 @@
+import type { WorkoutModality } from '@/core/db/types';
+
 export type MuscleZoneId =
   | 'chest'
   | 'back'
@@ -1336,15 +1338,47 @@ export function getExerciseDemoById(id: string): ExerciseDemoEntry | null {
   return BY_ID.get(id) ?? null;
 }
 
+/** Generic movement/anatomy words that should not match an unrelated exercise alone. */
+const GENERIC_EXERCISE_TOKENS = new Set([
+  'left',
+  'right',
+  'single',
+  'double',
+  'arm',
+  'leg',
+  'body',
+  'full',
+  'upper',
+  'lower',
+  'weighted',
+  'machine',
+  'cable',
+  'dumbbell',
+  'barbell',
+  'kettlebell',
+  'band',
+  'stretch',
+  'rotation',
+  'hold',
+  'raise',
+  'raises',
+  'press',
+  'curl',
+  'row',
+  'march',
+  'walk',
+  'flow',
+]);
+
 /**
- * Resolves any exercise name (e.g. "Flat Chest Press", "Incline Dumbbell Press",
- * "Weighted Chin-Ups", "Barbell Back Squat", "DB Row") to the closest matching
- * ExerciseDemoEntry in our library so every routine item always gets a tailored
- * 3D biomechanical demonstration.
+ * Resolves a recognized exercise name (e.g. "Flat Chest Press", "Incline Dumbbell Press",
+ * "Weighted Chin-Ups", "Barbell Back Squat", "DB Row") to its matching ExerciseDemoEntry,
+ * or returns `null` when the name is unrecognized (P15: never show Barbell Bench Press
+ * for "Swimming" or "CustomXYZ").
  */
-export function resolveExerciseDemoByName(name: string): ExerciseDemoEntry {
+export function findExerciseDemoByName(name: string): ExerciseDemoEntry | null {
   const q = normalizeQuery(name);
-  if (!q) return EXERCISE_LIBRARY[0];
+  if (!q) return null;
 
   // 1. Exact id, canonical name, or alias match
   for (const item of EXERCISE_LIBRARY) {
@@ -1361,7 +1395,7 @@ export function resolveExerciseDemoByName(name: string): ExerciseDemoEntry {
   for (const item of EXERCISE_LIBRARY) {
     const candidates = [item.name, ...item.aliases].map(normalizeQuery);
     for (const cand of candidates) {
-      if (q.includes(cand) || cand.includes(q)) {
+      if (cand.length >= 4 && (q.includes(cand) || cand.includes(q))) {
         const score = Math.min(q.length, cand.length) * 2 - Math.abs(q.length - cand.length) * 0.2;
         if (!bestSub || score > bestSub.score) {
           bestSub = { item, score };
@@ -1373,26 +1407,86 @@ export function resolveExerciseDemoByName(name: string): ExerciseDemoEntry {
     return bestSub.item;
   }
 
-  // 3. Token overlap scoring with equipment/pattern boosts
-  const qTokens = new Set(q.split(' ').filter((w) => w.length > 1));
-  let bestToken: { item: ExerciseDemoEntry; score: number } | null = null;
+  // 3. Token overlap scoring against canonical name + aliases only (excluding
+  // broad bodyPart/equipment metadata so e.g. "Neck rotation" never matches
+  // "World's Greatest Stretch"). Require either >= 2 matching tokens or a
+  // single distinctive non-generic movement token.
+  const qTokens = q.split(' ').filter((w) => w.length > 1);
+  if (qTokens.length === 0) return null;
+  const qTokenSet = new Set(qTokens);
+  let bestToken: {
+    item: ExerciseDemoEntry;
+    score: number;
+    matchedCount: number;
+    distinctive: boolean;
+  } | null = null;
+
   for (const item of EXERCISE_LIBRARY) {
-    const haystack = normalizeQuery(
-      `${item.name} ${item.aliases.join(' ')} ${item.bodyPart} ${item.equipment} ${item.primaryMuscles.join(' ')}`,
+    const nameTokens = new Set(
+      normalizeQuery(`${item.name} ${item.aliases.join(' ')}`)
+        .split(' ')
+        .filter((w) => w.length > 1),
     );
-    const hTokens = new Set(haystack.split(' '));
-    let overlap = 0;
-    for (const t of qTokens) {
-      if (hTokens.has(t)) overlap += 3;
-      else if (t.endsWith('s') && hTokens.has(t.slice(0, -1))) overlap += 2.5;
-      else if (haystack.includes(t) && t.length >= 4) overlap += 1.5;
+    let score = 0;
+    let matchedCount = 0;
+    let distinctive = false;
+    for (const t of qTokenSet) {
+      const singular = t.endsWith('s') && t.length > 3 ? t.slice(0, -1) : null;
+      if (nameTokens.has(t) || (singular && nameTokens.has(singular))) {
+        const isGeneric =
+          GENERIC_EXERCISE_TOKENS.has(t) ||
+          (singular ? GENERIC_EXERCISE_TOKENS.has(singular) : false);
+        score += isGeneric ? 2 : 4;
+        matchedCount += 1;
+        if (!isGeneric) distinctive = true;
+      }
     }
-    if (overlap > 0 && (!bestToken || overlap > bestToken.score)) {
-      bestToken = { item, score: overlap };
+    const qualifies =
+      distinctive &&
+      matchedCount >= 1 &&
+      (qTokenSet.size === 1 || matchedCount >= 2 || score >= 4) &&
+      matchedCount / qTokenSet.size >= 0.4;
+    if (qualifies && (!bestToken || score > bestToken.score)) {
+      bestToken = { item, score, matchedCount, distinctive };
     }
   }
 
-  return bestToken?.item ?? EXERCISE_LIBRARY[0];
+  return bestToken?.item ?? null;
+}
+
+/**
+ * Backwards-compatible resolver that returns the closest library entry (or
+ * the default first entry when unmatched). UI surfaces that display form cues
+ * should prefer `findExerciseDemoByName` so unrecognized custom movements do
+ * not receive unrelated coaching instructions.
+ */
+export function resolveExerciseDemoByName(name: string): ExerciseDemoEntry {
+  return findExerciseDemoByName(name) ?? EXERCISE_LIBRARY[0];
+}
+
+/** Infer a sensible default workout modality from an exercise name (P14). */
+export function inferExerciseModality(name: string): WorkoutModality {
+  const q = normalizeQuery(name);
+  if (
+    /\b(plank|hold|stretch|mobility|yoga|hang|wall sit|jump rope|run|running|jog|sprint|row erg|bike|cycling|swim|swimming|walk|walking)\b/.test(
+      q,
+    )
+  ) {
+    return 'timed';
+  }
+  const matched = findExerciseDemoByName(name);
+  if (matched) {
+    if (matched.bodyPart === 'cardio' || matched.bodyPart === 'mobility') return 'timed';
+    if (matched.equipment === 'bodyweight') return 'bodyweight';
+  }
+  if (
+    /\b(push ups?|pushups?|pull ups?|pullups?|chin ups?|chinups?|burpees?|crunch(?:es)?|sit ups?|situps?|dips?|glute bridges?|mountain climbers?|bodyweight)\b/.test(
+      q,
+    )
+  ) {
+    return 'bodyweight';
+  }
+  return 'weighted_strength';
 }
 
 export function filterExerciseLibrary(options: {

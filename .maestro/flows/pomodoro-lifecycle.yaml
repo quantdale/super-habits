@@ -16,23 +16,13 @@ tags:
     # Scope to the section switcher (unscoped index-0 can hit inert content).
     childOf:
       text: 'Section tabs'
-- tapOn: 'Start focus'
-- assertVisible: 'Pause'
+- tapOn: 'Engage Focus'
+- assertVisible: 'Pause Flow'
 - pressKey: home
 - launchApp:
     stopApp: false
 - extendedWaitUntil:
-    visible: 'Pause'
+    visible: 'Pause Flow'
     timeout: 5000
-# Bring the timer controls on-screen (Maestro synthetic scrollUntilVisible
-# does not move the section ScrollView; coordinate swipes do).
-- swipe:
-    start: '50%, 66%'
-    end: '50%, 40%'
-    duration: 350
-# Ending an in-flight session goes through the end confirmation; the
-# destructive action there is labelled "End session".
-- tapOn: 'End'
-- assertVisible: 'End this focus session?'
-- tapOn: 'End session'
-- assertVisible: 'Start focus'
+- tapOn: 'Reset focus timer'
+- assertVisible: 'Engage Focus'

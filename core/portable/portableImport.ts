@@ -196,10 +196,28 @@ function emptinessEligibility(local: LocalAccountDataState): PortableImportEligi
   return { kind: 'eligible', message: 'This device is empty and can receive the backup.' };
 }
 
+async function hasLocalAiConversationData(
+  db: Awaited<ReturnType<typeof getDatabase>>,
+): Promise<boolean> {
+  try {
+    const conv = await db.getFirstAsync<{ count: number }>(
+      'SELECT COUNT(*) AS count FROM ai_conversations',
+    );
+    if (Number(conv?.count ?? 0) > 0) return true;
+    const msg = await db.getFirstAsync<{ count: number }>(
+      'SELECT COUNT(*) AS count FROM ai_messages',
+    );
+    return Number(msg?.count ?? 0) > 0;
+  } catch {
+    return false;
+  }
+}
+
 function buildPreview(
   fileName: string,
   file: PortableBackupFile,
   local: LocalAccountDataState,
+  hasAiConversations: boolean,
 ): PortableImportPreview {
   const counts: Partial<Record<BackupSnapshotEntity, number>> = {};
   let totalRows = 0;
@@ -208,7 +226,14 @@ function buildPreview(
     counts[entity] = rows.length;
     totalRows += rows.length;
   }
-  const eligibility = emptinessEligibility(local);
+  const eligibility: PortableImportEligibility = hasAiConversations
+    ? {
+        kind: 'blocked',
+        reason: 'device_not_empty',
+        message:
+          'Import is only available on an empty device. This device contains local data, so nothing was changed.',
+      }
+    : emptinessEligibility(local);
   const owner = evaluateOwnerCompatibility(local, file.source.ownerFingerprint);
   // Owner mismatch blocks the preview just like a populated device: the file
   // is incompatible with this device's durable owner and must not proceed to
@@ -269,8 +294,11 @@ export async function preparePortableImport(input: {
     };
   }
   const db = await getDatabase();
-  const local = await inspectLocalAccountDataState(db);
-  const preview = buildPreview(input.fileName, validation.file, local);
+  const [local, hasAiData] = await Promise.all([
+    inspectLocalAccountDataState(db),
+    hasLocalAiConversationData(db),
+  ]);
+  const preview = buildPreview(input.fileName, validation.file, local, hasAiData);
   if (preview.eligibility.kind === 'blocked') {
     return {
       status: 'rejected',
@@ -329,7 +357,8 @@ export async function confirmPortableImport(input: {
       // Re-verify complete emptiness and owner INSIDE the transaction: local
       // rows written between the preview and this point must abort the import.
       const transactionState = await inspectLocalAccountDataState(transactionDb);
-      if (!isDeviceEmptyForPortableImport(transactionState)) {
+      const hasAiData = await hasLocalAiConversationData(transactionDb);
+      if (!isDeviceEmptyForPortableImport(transactionState) || hasAiData) {
         return {
           reason: 'local_data_present',
           message:
@@ -414,13 +443,13 @@ export async function confirmPortableImport(input: {
       if (file.aiConversations) {
         for (const conv of file.aiConversations.conversations) {
           await transactionDb.runAsync(
-            'INSERT OR IGNORE INTO ai_conversations (id, title, created_at, updated_at) VALUES (?, ?, ?, ?)',
+            'INSERT INTO ai_conversations (id, title, created_at, updated_at) VALUES (?, ?, ?, ?)',
             [String(conv.id), String(conv.title), String(conv.created_at), String(conv.updated_at)],
           );
         }
         for (const msg of file.aiConversations.messages) {
           await transactionDb.runAsync(
-            'INSERT OR IGNORE INTO ai_messages (id, conversation_id, role, content, cards_json, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+            'INSERT INTO ai_messages (id, conversation_id, role, content, cards_json, created_at) VALUES (?, ?, ?, ?, ?, ?)',
             [
               String(msg.id),
               String(msg.conversation_id),
@@ -509,8 +538,17 @@ export async function confirmPortableImport(input: {
 
   // Post-commit reconciliation: apply the staged theme settings to
   // AsyncStorage (durable marker; retried on bootstrap until it succeeds),
-  // then ONLY current/future reminder scheduling.
-  await applyPendingThemeApplication({ fromImport: true });
+  // then ONLY current/future reminder scheduling. Every post-commit step is
+  // isolated so a reconciliation error never masquerades as an import failure
+  // after SQLite has already committed.
+  try {
+    await applyPendingThemeApplication({ fromImport: true });
+  } catch (error) {
+    console.warn(
+      '[portableImport] post-commit theme application failed; will retry on boot',
+      error,
+    );
+  }
   requestHabitReminderReconciliation();
   requestWorkoutReminderReconciliation();
   // Older files had no notification preferences to replay. Reconcile their
@@ -525,13 +563,13 @@ export async function confirmPortableImport(input: {
   // background concern: the import itself has already committed, so an
   // enqueue failure must not surface as an import failure — the next
   // maintenance cycle retries the backfill.
-  const ownerUserId = await getLocalDatasetOwner(db);
-  if (ownerUserId) {
-    try {
+  try {
+    const ownerUserId = await getLocalDatasetOwner(db);
+    if (ownerUserId) {
       await ensureBackupBackfill();
-    } catch {
-      // Backfill retries on the next maintenance cycle; local use is intact.
     }
+  } catch {
+    // Backfill retries on the next maintenance cycle; local use is intact.
   }
 
   const importedCounts = Object.fromEntries(

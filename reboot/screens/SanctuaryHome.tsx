@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   Image,
+  type ImageStyle,
   Platform,
   Pressable,
   StyleSheet,
@@ -13,7 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { DISPLAY_FONT, MONO_FONT, SANS_FONT, SERIF_FONT, useWorldTheme } from '@/reboot/theme';
 import { useRebootData } from '@/reboot/store/useRebootData';
-import { useRebootFX } from '@/reboot/soundAndBurst';
+import { useRebootFX } from '@/reboot/rebootFxContext';
 import { STUDIO_ART } from '@/reboot/assets';
 import {
   KickerLabel,
@@ -70,34 +71,41 @@ export function SanctuaryHome({
   onNavigate,
   onOpenQuickAdd,
   onLaunchFocus,
+  onRequestDemoDay,
 }: {
   onNavigate: (section: AppDestination) => void;
   onOpenQuickAdd: () => void;
   onLaunchFocus: (todo?: Todo | null) => void;
+  onRequestDemoDay: () => void;
 }) {
   const { palette, themeId } = useWorldTheme();
   const data = useRebootData();
-  const { playSound, triggerBurst, triggerMilestone } = useRebootFX();
+  const { playSound, triggerBurst, triggerMilestone, showError } = useRebootFX();
   const { width } = useWindowDimensions();
 
   const isWide = width >= 900;
   const isCompact = width < 560;
 
   const [quickTaskText, setQuickTaskText] = useState('');
+  const [addingTask, setAddingTask] = useState(false);
   const [showCompletedHabits, setShowCompletedHabits] = useState(false);
   const [showRhythmStrip, setShowRhythmStrip] = useState(false);
 
-  const habitsTotal = data.habits.length;
+  const habitsTotal = data.dueHabits.length;
   const pendingHabits = useMemo(
-    () => data.habits.filter((h) => (data.todayHabitCounts[h.id] ?? 0) < h.target_per_day),
-    [data.habits, data.todayHabitCounts],
+    () => data.dueHabits.filter((h) => (data.todayHabitCounts[h.id] ?? 0) < h.target_per_day),
+    [data.dueHabits, data.todayHabitCounts],
   );
   const completedHabits = useMemo(
-    () => data.habits.filter((h) => (data.todayHabitCounts[h.id] ?? 0) >= h.target_per_day),
-    [data.habits, data.todayHabitCounts],
+    () => data.dueHabits.filter((h) => (data.todayHabitCounts[h.id] ?? 0) >= h.target_per_day),
+    [data.dueHabits, data.todayHabitCounts],
   );
-  const activeTodos = useMemo(() => data.todos.filter((t) => !t.completed), [data.todos]);
-  const calorieGoal = Math.max(1200, data.calorieGoal?.calories || 2150);
+  const activeTodos = useMemo(
+    () => data.todos.filter((t) => !t.completed && (!t.due_date || t.due_date <= data.todayKey)),
+    [data.todos, data.todayKey],
+  );
+  const todayTaskTotal = activeTodos.length + data.todosDoneToday;
+  const calorieGoal = data.calorieGoal?.calories || 2150;
 
   const last7Days = useMemo(() => {
     return data.mosaic28.slice(-7).map((c) => ({
@@ -127,53 +135,80 @@ export function SanctuaryHome({
       (data.todayHabitCounts[habit.id] ?? 0) + 1 >= habit.target_per_day &&
       data.habitsDoneToday + 1 >= habitsTotal;
 
-    const res = await data.popHabit(habit);
-    if (res.justFinished && willBeAllDone) {
-      triggerMilestone({
-        title: 'All Daily Rituals Blooming!',
-        subtitle: `You nurtured every habit (${habitsTotal}/${habitsTotal}) today.`,
-        xp: 75,
-        badgeKind: 'bloom',
-        accentColor: palette.green,
-        ctaLabel: 'Celebrate & Continue',
-      });
-    } else if (res.justFinished) {
-      playSound('combo');
-      triggerBurst({
-        title: `${habit.name} complete!`,
-        subtitle: 'Your garden & streak just leveled up',
-        xp: 25,
-        color: habit.color || palette.green,
-        celebratePip: true,
-      });
-    } else {
-      playSound('combo');
+    try {
+      const res = await data.popHabit(habit);
+      if (!res.applied) return;
+      if (res.justFinished && willBeAllDone) {
+        triggerMilestone({
+          title: 'All Daily Rituals Blooming!',
+          subtitle: `You nurtured every due habit (${habitsTotal}/${habitsTotal}) today.`,
+          badgeKind: 'bloom',
+          accentColor: palette.green,
+          ctaLabel: 'Celebrate & Continue',
+        });
+      } else if (res.justFinished) {
+        playSound('combo');
+        triggerBurst({
+          title: `${habit.name} complete!`,
+          subtitle: 'Your garden & streak just leveled up',
+          color: habit.color || palette.green,
+          celebratePip: true,
+        });
+      } else {
+        playSound('combo');
+      }
+    } catch (err) {
+      showError(
+        'Could not check in habit',
+        err instanceof Error ? err.message : 'Please try again.',
+      );
+    }
+  };
+
+  const handleUnpopHabit = async (habit: Habit) => {
+    try {
+      await data.unpopHabit(habit);
+    } catch (err) {
+      showError(
+        'Could not undo check-in',
+        err instanceof Error ? err.message : 'Please try again.',
+      );
     }
   };
 
   const handleToggleTodo = async (todo: Todo) => {
-    const done = await data.flipTodo(todo);
-    if (done) {
-      playSound('combo');
-      triggerBurst({
-        title: 'Task knocked out!',
-        subtitle: todo.title,
-        xp: 20,
-        color: palette.coral,
-        celebratePip: true,
-      });
-    } else {
-      playSound('tap');
+    try {
+      const done = await data.flipTodo(todo);
+      if (done) {
+        playSound('combo');
+        triggerBurst({
+          title: 'Task knocked out!',
+          subtitle: todo.title,
+          color: palette.coral,
+          celebratePip: true,
+        });
+      } else {
+        playSound('tap');
+      }
+    } catch (err) {
+      showError('Could not update task', err instanceof Error ? err.message : 'Please try again.');
     }
   };
 
   const handleInlineAddTask = async () => {
     const title = quickTaskText.trim();
-    if (!title) return;
-    setQuickTaskText('');
-    await data.createTodo({ title, priority: 'normal' });
-    playSound('pop');
-    triggerBurst({ title: 'Added to Today', subtitle: title, xp: 5, color: palette.blue });
+    if (!title || addingTask) return;
+    setAddingTask(true);
+    try {
+      await data.createTodo({ title, priority: 'normal' });
+      setQuickTaskText('');
+      playSound('pop');
+      triggerBurst({ title: 'Added to Today', subtitle: title, color: palette.blue });
+    } catch (err) {
+      showError('Could not add task', err instanceof Error ? err.message : 'Please try again.');
+    } finally {
+      setAddingTask(false);
+    }
   };
 
   const heroArt =
@@ -225,7 +260,7 @@ export function SanctuaryHome({
     {
       id: 'todos',
       label: 'Tasks',
-      value: `${data.todosDoneToday}/${data.todos.length}`,
+      value: `${data.todosDoneToday}/${todayTaskTotal}`,
       dot: palette.blue,
     },
     { id: 'calories', label: 'Fuel', value: `${data.caloriesToday} kcal`, dot: palette.amber },
@@ -304,7 +339,7 @@ export function SanctuaryHome({
               habit.target_per_day > 1 ? `+1 (${count}/${habit.target_per_day})` : 'Done'
             }
             onComplete={() => void handlePopHabit(habit)}
-            onUndo={count > 0 ? () => void data.unpopHabit(habit) : undefined}
+            onUndo={count > 0 ? () => void handleUnpopHabit(habit) : undefined}
           />
         </View>
       </View>
@@ -337,7 +372,9 @@ export function SanctuaryHome({
                 source={heroArt}
                 style={[
                   { width: '100%', height: '100%' },
-                  Platform.OS === 'web' ? ({ objectPosition: 'right 20%' } as any) : null,
+                  Platform.OS === 'web'
+                    ? ({ objectPosition: 'right 20%' } as unknown as ImageStyle)
+                    : null,
                 ]}
                 resizeMode="cover"
               />
@@ -349,7 +386,9 @@ export function SanctuaryHome({
                 style={[
                   StyleSheet.absoluteFillObject,
                   { width: '100%', height: '100%' },
-                  Platform.OS === 'web' ? ({ objectPosition: 'right 18%' } as any) : null,
+                  Platform.OS === 'web'
+                    ? ({ objectPosition: 'right 18%' } as unknown as ImageStyle)
+                    : null,
                 ]}
                 resizeMode="cover"
               />
@@ -425,13 +464,13 @@ export function SanctuaryHome({
                   size="md"
                   disabled={data.seeding}
                   onPress={() => {
-                    playSound('fanfare');
-                    void data.seedPlaygroundData();
+                    playSound('tap');
+                    onRequestDemoDay();
                   }}
                 />
               ) : (
                 <TactileButton
-                  label="Start 25m Focus"
+                  label={`Start ${data.pomodoroDefaultMinutes}m Focus`}
                   icon="play"
                   tone="coral"
                   size="md"
@@ -598,7 +637,7 @@ export function SanctuaryHome({
                     color: palette.inkMuted,
                   }}
                 >
-                  {data.xpTotal % 250} / 250 XP to next level
+                  {data.xpIntoLevel} / {data.xpForNextLevel} XP to next level
                 </Text>
               </View>
             </View>
@@ -675,7 +714,9 @@ export function SanctuaryHome({
                   ? `${pendingHabits.length} left today`
                   : habitsTotal > 0
                     ? 'All habits blooming'
-                    : 'Start your garden'}
+                    : data.restDayHabits.length > 0
+                      ? 'Rest day in the garden'
+                      : 'Start your garden'}
               </Text>
             </View>
             <Pressable
@@ -710,10 +751,12 @@ export function SanctuaryHome({
                   textAlign: 'center',
                 }}
               >
-                Plant your first daily ritual and watch it grow across 16 steps.
+                {data.restDayHabits.length > 0
+                  ? `${data.restDayHabits.length} scheduled habit${data.restDayHabits.length === 1 ? ' is' : 's are'} resting today.`
+                  : 'Plant your first daily ritual and watch it grow across 16 steps.'}
               </Text>
               <TactileButton
-                label="Plant First Habit"
+                label={data.restDayHabits.length > 0 ? 'Open Garden' : 'Plant First Habit'}
                 icon="leaf"
                 tone="green"
                 size="sm"
@@ -833,9 +876,10 @@ export function SanctuaryHome({
             />
             {quickTaskText.trim().length > 0 ? (
               <TactileButton
-                label="Add"
+                label={addingTask ? 'Adding...' : 'Add'}
                 tone="blue"
                 size="sm"
+                disabled={addingTask}
                 onPress={() => void handleInlineAddTask()}
               />
             ) : null}

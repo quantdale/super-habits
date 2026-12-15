@@ -52,18 +52,15 @@ describe('Maestro flows avoid constructs proven to fail on the iOS CI target', (
 
   it('native-smoke asserts the Focus section on a single-occurrence element', () => {
     const flow = read('native-smoke.yaml');
-    // 'Start focus' is exposed once on the failure screen and is the exact
-    // element pomodoro-lifecycle matched and passed on in run 36423379932.
-    expect(flow).toMatch(/visible:\s*'Start focus'/);
-    // The wrapped subtitle is the element that was present, on screen, and
-    // still reported not visible. Assert on selectors, not prose: the flow
-    // comment records why it was removed.
+    // 'Engage Focus' is the live primary CTA in FocusObservatoryScreen.
+    expect(flow).toMatch(/visible:\s*'Engage Focus'/);
+    // The wrapped legacy subtitle must never return.
     expect(flow).not.toMatch(/(visible|assertVisible):\s*'Classic sequence/);
   });
 
   it('native-smoke still walks all six sections', () => {
     const flow = read('native-smoke.yaml');
-    for (const section of ['To Do', 'Habits', 'Focus', 'Workout', 'Calories', 'Today']) {
+    for (const section of ['Tasks', 'Habits', 'Focus', 'Workout', 'Nutrition', 'Today']) {
       expect(flow).toContain(`text: '${section}'`);
     }
   });

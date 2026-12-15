@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 
 export type WorldThemeId = 'atelier' | 'obsidian' | 'terrarium' | 'sunset';
@@ -95,14 +96,14 @@ export const WORLD_PALETTES: Record<WorldThemeId, WorldPalette> = {
     borderStrong: 'rgba(27, 25, 36, 0.15)',
     lipNeutral: '#D9D0BF',
     ink: '#1C1A24',
-    inkSoft: '#534F63',
-    inkMuted: '#888397',
+    inkSoft: '#4E4A5E',
+    inkMuted: '#635E74',
     inkInverse: '#FAF7F1',
-    coral: '#DF563B',
-    coralDeep: '#B33B24',
+    coral: '#BD3D24',
+    coralDeep: '#962B16',
     coralSoft: '#FCEBE7',
-    green: '#2B9962',
-    greenDeep: '#1E7348',
+    green: '#1F7D4E',
+    greenDeep: '#155C38',
     greenSoft: '#E4F5EC',
     blue: '#3464DC',
     blueDeep: '#2248AD',
@@ -146,8 +147,8 @@ export const WORLD_PALETTES: Record<WorldThemeId, WorldPalette> = {
     borderStrong: 'rgba(243, 233, 210, 0.17)',
     lipNeutral: '#0B0D18',
     ink: '#F5F0E6',
-    inkSoft: '#B9BED4',
-    inkMuted: '#7E85A3',
+    inkSoft: '#C3C8DC',
+    inkMuted: '#9BA3C2',
     inkInverse: '#121526',
     coral: '#EB684C',
     coralDeep: '#BE452B',
@@ -197,14 +198,14 @@ export const WORLD_PALETTES: Record<WorldThemeId, WorldPalette> = {
     borderStrong: 'rgba(22, 38, 30, 0.15)',
     lipNeutral: '#C7D7C6',
     ink: '#16261E',
-    inkSoft: '#496154',
-    inkMuted: '#7E9689',
+    inkSoft: '#435A4E',
+    inkMuted: '#526A5D',
     inkInverse: '#F6FAF5',
-    coral: '#DC5B3F',
-    coralDeep: '#B03E26',
+    coral: '#B93D23',
+    coralDeep: '#912C17',
     coralSoft: '#FBECE8',
-    green: '#258F5C',
-    greenDeep: '#186B43',
+    green: '#1D7A4D',
+    greenDeep: '#135936',
     greenSoft: '#DFF3E9',
     blue: '#3474DF',
     blueDeep: '#2053AE',
@@ -248,14 +249,14 @@ export const WORLD_PALETTES: Record<WorldThemeId, WorldPalette> = {
     borderStrong: 'rgba(35, 23, 32, 0.15)',
     lipNeutral: '#E4CBB6',
     ink: '#231720',
-    inkSoft: '#614B5C',
-    inkMuted: '#998292',
+    inkSoft: '#594454',
+    inkMuted: '#6F5969',
     inkInverse: '#FDF8F2',
-    coral: '#DF5534',
-    coralDeep: '#B33B1E',
+    coral: '#BD3B1D',
+    coralDeep: '#942A12',
     coralSoft: '#FDECE6',
-    green: '#23946F',
-    greenDeep: '#166F52',
+    green: '#1A7A5B',
+    greenDeep: '#115A42',
     greenSoft: '#E1F4EC',
     blue: '#3F69DC',
     blueDeep: '#284BB0',
@@ -285,10 +286,7 @@ export const DISPLAY_FONT =
   Platform.OS === 'web'
     ? '"Bricolage Grotesque", "Plus Jakarta Sans", -apple-system, sans-serif'
     : 'Nunito_900Black';
-export const SERIF_FONT =
-  Platform.OS === 'web'
-    ? '"Fraunces", Georgia, serif'
-    : 'Nunito_700Bold';
+export const SERIF_FONT = Platform.OS === 'web' ? '"Fraunces", Georgia, serif' : 'Nunito_700Bold';
 export const SANS_FONT =
   Platform.OS === 'web'
     ? '"Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif'
@@ -318,25 +316,65 @@ function normalizeStoredTheme(raw: string | null): WorldThemeId {
   return 'atelier';
 }
 
-export function RebootThemeProvider({ children }: { children: React.ReactNode }) {
-  const [themeId, setThemeIdState] = useState<WorldThemeId>(() => {
-    if (Platform.OS === 'web' && typeof window !== 'undefined') {
-      return normalizeStoredTheme(window.localStorage.getItem(STORAGE_KEY));
-    }
-    return 'atelier';
-  });
+function safeReadWebTheme(): string | null {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return null;
+  try {
+    return window.localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
 
-  const setThemeId = (next: WorldThemeId) => {
+export function RebootThemeProvider({ children }: { children: React.ReactNode }) {
+  const [themeId, setThemeIdState] = useState<WorldThemeId>(() =>
+    normalizeStoredTheme(safeReadWebTheme()),
+  );
+
+  // Hydrate persisted world theme on native (S07).
+  useEffect(() => {
+    if (Platform.OS === 'web') return undefined;
+    let active = true;
+    void AsyncStorage.getItem(STORAGE_KEY)
+      .then((stored) => {
+        if (active && stored) {
+          setThemeIdState(normalizeStoredTheme(stored));
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const setThemeId = useCallback((next: WorldThemeId) => {
     setThemeIdState(next);
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
-      window.localStorage.setItem(STORAGE_KEY, next);
+      try {
+        window.localStorage.setItem(STORAGE_KEY, next);
+      } catch {
+        // Ignore storage quota or denied-storage errors (S07).
+      }
+      return;
     }
-  };
+    void AsyncStorage.setItem(STORAGE_KEY, next).catch(() => undefined);
+  }, []);
 
-  const cycleTheme = () => {
-    const idx = WORLD_ORDER.indexOf(themeId);
-    setThemeId(WORLD_ORDER[(idx + 1) % WORLD_ORDER.length]);
-  };
+  const cycleTheme = useCallback(() => {
+    setThemeIdState((current) => {
+      const idx = WORLD_ORDER.indexOf(current);
+      const next = WORLD_ORDER[(idx + 1) % WORLD_ORDER.length];
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, next);
+        } catch {
+          // Ignore storage quota or denied-storage errors (S07).
+        }
+      } else {
+        void AsyncStorage.setItem(STORAGE_KEY, next).catch(() => undefined);
+      }
+      return next;
+    });
+  }, []);
 
   const palette = WORLD_PALETTES[themeId];
 
@@ -350,7 +388,7 @@ export function RebootThemeProvider({ children }: { children: React.ReactNode })
 
   const value = useMemo(
     () => ({ themeId, palette, setThemeId, cycleTheme }),
-    [themeId, palette],
+    [themeId, palette, setThemeId, cycleTheme],
   );
 
   return React.createElement(RebootThemeContext.Provider, { value }, children);

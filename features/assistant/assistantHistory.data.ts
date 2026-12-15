@@ -57,6 +57,23 @@ export async function getConversationMessages(conversationId: string): Promise<A
   );
 }
 
+/**
+ * Fetch only the most recent `limit` messages for bounded model context (S23),
+ * returned in chronological order (`created_at ASC, id ASC`).
+ */
+export async function getRecentConversationMessages(
+  conversationId: string,
+  limit: number,
+): Promise<AiMessage[]> {
+  const safeLimit = Math.max(1, Math.min(200, Math.floor(limit)));
+  const db = await getDatabase();
+  const rows = await db.getAllAsync<AiMessage>(
+    'SELECT id, conversation_id, role, content, cards_json, created_at FROM ai_messages WHERE conversation_id = ? ORDER BY created_at DESC, id DESC LIMIT ?',
+    [conversationId, safeLimit],
+  );
+  return rows.reverse();
+}
+
 export async function getConversationMessageById(messageId: string): Promise<AiMessage | null> {
   const db = await getDatabase();
   return db.getFirstAsync<AiMessage>(

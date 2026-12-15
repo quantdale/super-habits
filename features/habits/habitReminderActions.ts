@@ -7,7 +7,10 @@ import {
   type NotificationPermissionState,
   type NotificationRequest,
 } from '@/lib/notifications';
-import { claimNotificationAction } from '@/features/habits/notificationActions.data';
+import {
+  claimNotificationAction,
+  releaseNotificationActionClaim,
+} from '@/features/habits/notificationActions.data';
 import {
   HABIT_REMINDER_BODY,
   HABIT_REMINDER_DATA_KIND,
@@ -181,6 +184,7 @@ async function runSnooze(
       }
       return { status: 'duplicate', identifier };
     }
+    let claimedThisAttempt = false;
     // The OS drops a one-shot request after delivery. Keep deduplicating the
     // original response using its durable claim once it leaves that inventory.
     const { claimed } = await claimNotificationAction({
@@ -191,29 +195,37 @@ async function runSnooze(
       processedAt: now.toISOString(),
     });
     if (!claimed) return { status: 'duplicate', identifier };
-    for (const stale of existing) await adapter.cancel(stale.identifier);
+    claimedThisAttempt = true;
+    try {
+      for (const stale of existing) await adapter.cancel(stale.identifier);
 
-    const data: HabitReminderNotificationData = {
-      kind: HABIT_REMINDER_DATA_KIND,
-      version: HABIT_REMINDER_DATA_VERSION,
-      habitId: input.habitId,
-      dateKey: input.dateKey,
-      occurrenceId: getHabitReminderIdentifier(input.habitId, input.dateKey),
-      time: formatConfiguredTime(habit!.reminder_time),
-      fireAtMs: fireAt.getTime(),
-      snoozed: true,
-    };
-    await adapter.schedule({
-      identifier,
-      habitId: input.habitId,
-      dateKey: input.dateKey,
-      time: data.time,
-      fireAt,
-      title: habit!.name.trim() || 'Habit reminder',
-      body: HABIT_REMINDER_BODY,
-      data,
-    });
-    return { status: 'scheduled', identifier };
+      const data: HabitReminderNotificationData = {
+        kind: HABIT_REMINDER_DATA_KIND,
+        version: HABIT_REMINDER_DATA_VERSION,
+        habitId: input.habitId,
+        dateKey: input.dateKey,
+        occurrenceId: getHabitReminderIdentifier(input.habitId, input.dateKey),
+        time: formatConfiguredTime(habit!.reminder_time),
+        fireAtMs: fireAt.getTime(),
+        snoozed: true,
+      };
+      await adapter.schedule({
+        identifier,
+        habitId: input.habitId,
+        dateKey: input.dateKey,
+        time: data.time,
+        fireAt,
+        title: habit!.name.trim() || 'Habit reminder',
+        body: HABIT_REMINDER_BODY,
+        data,
+      });
+      return { status: 'scheduled', identifier };
+    } catch (scheduleError) {
+      if (claimedThisAttempt) {
+        await releaseNotificationActionClaim(input.actionKey).catch(() => undefined);
+      }
+      throw scheduleError;
+    }
   } catch (error) {
     return { status: 'failed', identifier, error };
   }

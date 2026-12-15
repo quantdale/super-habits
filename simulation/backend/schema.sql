@@ -63,6 +63,7 @@ CREATE TABLE IF NOT EXISTS public.habits (
   user_id          UUID NOT NULL DEFAULT auth.uid(),
   name             TEXT NOT NULL,
   target_per_day   INTEGER NOT NULL DEFAULT 1,
+  unit             TEXT,
   reminder_time    TEXT,
   category         TEXT NOT NULL DEFAULT 'anytime',
   icon             TEXT NOT NULL DEFAULT 'check-circle',
@@ -207,6 +208,8 @@ CREATE TABLE IF NOT EXISTS public.pomodoro_sessions (
   created_at        TEXT NOT NULL,
   linked_todo_id    TEXT,
   linked_todo_title TEXT,
+  linked_habit_id   TEXT,
+  linked_habit_name TEXT,
   note              TEXT
 );
 
@@ -896,3 +899,134 @@ ALTER TABLE public.habits
     FOREIGN KEY (project_id, user_id) REFERENCES public.projects (id, user_id) ON DELETE NO ACTION,
   ADD CONSTRAINT habits_goal_owner_fkey
     FOREIGN KEY (goal_id, user_id) REFERENCES public.goals (id, user_id) ON DELETE NO ACTION;
+
+-- Immutable backup-generation protocol tables (mirrors migrations
+-- 20261018000000_add_backup_generation_protocol.sql and
+-- 20261019162537_verify_and_reserve_backup_generations.sql).
+CREATE TABLE IF NOT EXISTS public.backup_generation (
+  user_id UUID NOT NULL DEFAULT auth.uid() REFERENCES auth.users(id) ON DELETE CASCADE,
+  snapshot_id TEXT NOT NULL,
+  sequence BIGINT NOT NULL,
+  protocol_version INTEGER NOT NULL,
+  backup_schema_version INTEGER NOT NULL,
+  scope_version INTEGER NOT NULL,
+  settings_version INTEGER NOT NULL,
+  manifest TEXT NOT NULL,
+  manifest_checksum TEXT NOT NULL,
+  captured_at TIMESTAMPTZ NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, snapshot_id),
+  CONSTRAINT backup_generation_sequence_positive CHECK (sequence > 0),
+  CONSTRAINT backup_generation_protocol_positive CHECK (protocol_version > 0),
+  CONSTRAINT backup_generation_schema_positive CHECK (backup_schema_version > 0),
+  CONSTRAINT backup_generation_checksum_shape CHECK (manifest_checksum ~ '^[0-9a-f]{64}$')
+);
+CREATE UNIQUE INDEX IF NOT EXISTS backup_generation_owner_sequence_key
+  ON public.backup_generation (user_id, sequence);
+
+CREATE TABLE IF NOT EXISTS public.backup_generation_chunk (
+  user_id UUID NOT NULL DEFAULT auth.uid() REFERENCES auth.users(id) ON DELETE CASCADE,
+  snapshot_id TEXT NOT NULL,
+  entity TEXT NOT NULL,
+  ordinal INTEGER NOT NULL,
+  payload TEXT NOT NULL,
+  checksum TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, snapshot_id, entity, ordinal),
+  CONSTRAINT backup_generation_chunk_generation_fk
+    FOREIGN KEY (user_id, snapshot_id)
+    REFERENCES public.backup_generation (user_id, snapshot_id)
+    ON DELETE CASCADE,
+  CONSTRAINT backup_generation_chunk_ordinal_non_negative CHECK (ordinal >= 0),
+  CONSTRAINT backup_generation_chunk_checksum_shape CHECK (checksum ~ '^[0-9a-f]{64}$')
+);
+CREATE INDEX IF NOT EXISTS backup_generation_chunk_lookup
+  ON public.backup_generation_chunk (user_id, snapshot_id, entity, ordinal);
+
+CREATE TABLE IF NOT EXISTS public.backup_generation_head (
+  user_id UUID PRIMARY KEY NOT NULL DEFAULT auth.uid() REFERENCES auth.users(id) ON DELETE CASCADE,
+  snapshot_id TEXT NOT NULL,
+  sequence BIGINT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT backup_generation_head_sequence_positive CHECK (sequence > 0),
+  CONSTRAINT backup_generation_head_generation_fk
+    FOREIGN KEY (user_id, snapshot_id)
+    REFERENCES public.backup_generation (user_id, snapshot_id)
+    ON DELETE RESTRICT
+);
+
+CREATE TABLE IF NOT EXISTS public.backup_generation_sequence_reservation (
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  snapshot_id TEXT NOT NULL,
+  sequence BIGINT NOT NULL CHECK (sequence > 0 AND sequence <= 9007199254740991),
+  PRIMARY KEY (user_id, snapshot_id),
+  UNIQUE (user_id, sequence)
+);
+
+CREATE TABLE IF NOT EXISTS public.backup_generation_publication (
+  user_id UUID NOT NULL,
+  snapshot_id TEXT NOT NULL,
+  sequence BIGINT NOT NULL,
+  published_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, snapshot_id),
+  FOREIGN KEY (user_id, snapshot_id) REFERENCES public.backup_generation (user_id, snapshot_id)
+    ON DELETE RESTRICT
+);
+
+ALTER TABLE public.backup_generation ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.backup_generation_chunk ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.backup_generation_head ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.backup_generation_sequence_reservation ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.backup_generation_publication ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL PRIVILEGES ON TABLE
+  public.backup_generation,
+  public.backup_generation_chunk,
+  public.backup_generation_head,
+  public.backup_generation_sequence_reservation,
+  public.backup_generation_publication
+  FROM PUBLIC, anon, authenticated;
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
+  public.backup_generation,
+  public.backup_generation_chunk,
+  public.backup_generation_head
+  TO authenticated, service_role;
+
+GRANT SELECT ON TABLE
+  public.backup_generation_sequence_reservation,
+  public.backup_generation_publication
+  TO authenticated;
+GRANT ALL ON TABLE
+  public.backup_generation_sequence_reservation,
+  public.backup_generation_publication
+  TO service_role;
+
+CREATE POLICY backup_generation_select_owner ON public.backup_generation
+  FOR SELECT TO authenticated USING ((select auth.uid()) = user_id);
+CREATE POLICY backup_generation_insert_owner ON public.backup_generation
+  FOR INSERT TO authenticated WITH CHECK ((select auth.uid()) = user_id);
+CREATE POLICY backup_generation_update_owner ON public.backup_generation
+  FOR UPDATE TO authenticated
+  USING ((select auth.uid()) = user_id)
+  WITH CHECK ((select auth.uid()) = user_id);
+CREATE POLICY backup_generation_delete_owner ON public.backup_generation
+  FOR DELETE TO authenticated USING ((select auth.uid()) = user_id);
+
+CREATE POLICY backup_generation_chunk_select_owner ON public.backup_generation_chunk
+  FOR SELECT TO authenticated USING ((select auth.uid()) = user_id);
+CREATE POLICY backup_generation_chunk_insert_owner ON public.backup_generation_chunk
+  FOR INSERT TO authenticated WITH CHECK ((select auth.uid()) = user_id);
+CREATE POLICY backup_generation_chunk_update_owner ON public.backup_generation_chunk
+  FOR UPDATE TO authenticated
+  USING ((select auth.uid()) = user_id)
+  WITH CHECK ((select auth.uid()) = user_id);
+
+CREATE POLICY backup_generation_head_select_owner ON public.backup_generation_head
+  FOR SELECT TO authenticated USING ((select auth.uid()) = user_id);
+CREATE POLICY backup_generation_reservation_select_owner
+  ON public.backup_generation_sequence_reservation
+  FOR SELECT TO authenticated USING ((select auth.uid()) = user_id);
+CREATE POLICY backup_generation_publication_select_owner
+  ON public.backup_generation_publication
+  FOR SELECT TO authenticated USING ((select auth.uid()) = user_id);

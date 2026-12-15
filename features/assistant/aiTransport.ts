@@ -18,6 +18,7 @@ export const AI_MAX_TOOL_CALLS = 6;
 export const AI_MAX_RETRIES = 1;
 export const AI_MAX_CONTEXT_MESSAGES = 12;
 export const AI_MAX_CONTEXT_BYTES = 8_192;
+export const AI_MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 
 export type AiTransportErrorKind =
   | 'config'
@@ -214,12 +215,68 @@ async function fetchTextWithTimeout(
     fetchPromise.catch(() => undefined);
     const response = await Promise.race([fetchPromise, abortPromise]);
 
-    const textPromise = response.text();
+    const contentLengthHeader = response.headers?.get?.('content-length');
+    const declaredBytes = contentLengthHeader ? Number(contentLengthHeader) : NaN;
+    if (Number.isFinite(declaredBytes) && declaredBytes > AI_MAX_RESPONSE_BYTES) {
+      controller.abort();
+      return {
+        ok: false,
+        kind: 'invalid_response',
+        status: response.status,
+        message: 'Provider response exceeded the maximum allowed size.',
+      };
+    }
+
+    const readBoundedText = async (): Promise<string> => {
+      const reader = response.body?.getReader?.();
+      if (!reader) {
+        const raw = await response.text();
+        if (raw.length > AI_MAX_RESPONSE_BYTES) {
+          throw new Error('RESPONSE_TOO_LARGE');
+        }
+        return raw;
+      }
+      const chunks: Uint8Array[] = [];
+      let total = 0;
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (value) {
+            total += value.byteLength;
+            if (total > AI_MAX_RESPONSE_BYTES) {
+              void reader.cancel().catch(() => undefined);
+              throw new Error('RESPONSE_TOO_LARGE');
+            }
+            chunks.push(value);
+          }
+        }
+      } finally {
+        reader.releaseLock();
+      }
+      const merged = new Uint8Array(total);
+      let offset = 0;
+      for (const chunk of chunks) {
+        merged.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+      return new TextDecoder('utf-8').decode(merged);
+    };
+
+    const textPromise = readBoundedText();
     textPromise.catch(() => undefined);
     let text = '';
     try {
       text = await Promise.race([textPromise, abortPromise]);
     } catch (readErr) {
+      if (readErr instanceof Error && readErr.message === 'RESPONSE_TOO_LARGE') {
+        return {
+          ok: false,
+          kind: 'invalid_response',
+          status: response.status,
+          message: 'Provider response exceeded the maximum allowed size.',
+        };
+      }
       if (timedOut || externallyAborted || options.signal?.aborted || controller.signal.aborted) {
         throw readErr;
       }

@@ -22,7 +22,8 @@ app/index.tsx — add the section to the section switcher behind `NavigationCont
 
 - **`features/overview/`** — `OverviewScreen.tsx` only (dashboard section). No `{overview}.data.ts` / `{overview}.domain.ts` in this folder; it composes data from existing modules.
 - **`features/settings/`** — `SettingsScreen.tsx` only. It is a full-screen **modal** (opened via `NavigationProvider.openSettings`), not a tab module or a route.
-- **`features/command/`** — experimental overlay-first shell rendered globally from `app/_layout.tsx` (`GlobalCommandCenterHost`); there is **no** `app/command.tsx` route. Current files include `CommandCenterProvider.tsx`, `CommandScreen.tsx`, `commandCenterConfig.ts`, `commandConfig.ts`, `commandInternalRollout.ts`, `commandParser.ts`, `command.domain.ts`, `command.executor.ts`, `mockCommandParser.ts`, `realCommandParser.ts`, and `types.ts` rather than the standard `{feature}.data.ts` pattern.
+- **`features/assistant/`** — optional off-by-default BYOM AI Assistant (`assistantRuntime.ts`, `aiTransport.ts`, `assistantHistory.data.ts`, `toolRegistry.ts`, `batchExecutor.ts`, `AssistantSurface.tsx`). `features/command/` retains only trimmed reusable validation/resolver/retrieval internals after legacy Command Center UI retirement (there is no `commandConfig.ts` or `/command` route).
+- **`reboot/`** — mounted V2 Living Sanctuary UI shell rendered from `app/index.tsx`, composing `features/*.data.ts` and `features/*.domain.ts` through `reboot/store/useRebootData.ts` and `reboot/store/useRebootSession.ts` (never calls `getDatabase()` directly).
 - **`features/shared/`** — cross-feature UI (`GitHubHeatmap`, `ActivityPreviewStrip`). Not a section-routed module.
 - **Nested screens** — e.g. `RoutineDetailScreen.tsx`, `WorkoutSessionScreen.tsx` alongside `WorkoutScreen.tsx` under `features/workout/` for multi-step flows.
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Image,
   Modal,
@@ -12,12 +12,10 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { DISPLAY_FONT, MONO_FONT, SANS_FONT, SERIF_FONT, useWorldTheme } from '@/reboot/theme';
-import {
-  useRebootData,
-  type LoggedArenaSet,
-  type RoutineWithExercises,
-} from '@/reboot/store/useRebootData';
-import { useRebootFX } from '@/reboot/soundAndBurst';
+import { useRebootData, type LoggedArenaSet } from '@/reboot/store/useRebootData';
+import { useRebootSession } from '@/reboot/store/useRebootSession';
+import { useRebootFX } from '@/reboot/rebootFxContext';
+import { getSaveFailureMessage } from '@/core/storage/storageSafety';
 import { STUDIO_ART } from '@/reboot/assets';
 import {
   GlossyProgressBar,
@@ -30,7 +28,7 @@ import {
   EXERCISE_LIBRARY,
   MUSCLE_LABELS,
   filterExerciseLibrary,
-  resolveExerciseDemoByName,
+  findExerciseDemoByName,
   type BodyPartCategory,
   type ExerciseDemoEntry,
 } from '@/reboot/workout/exerciseLibrary';
@@ -72,13 +70,6 @@ const STARTER_ROUTINES = [
   },
 ];
 
-type LiveSet = {
-  setNumber: number;
-  weight: number;
-  reps: number;
-  completed: boolean;
-};
-
 function formatClock(sec: number): string {
   const m = Math.floor(sec / 60);
   const s = sec % 60;
@@ -88,15 +79,35 @@ function formatClock(sec: number): string {
 export function EnergyArenaScreen() {
   const { palette } = useWorldTheme();
   const data = useRebootData();
-  const { playSound, triggerBurst, triggerMilestone } = useRebootFX();
+  const session = useRebootSession();
+  const { playSound, triggerBurst, showError, triggerMilestone } = useRebootFX();
   const { width } = useWindowDimensions();
   const isWide = width >= 860;
 
-  const [activeRoutine, setActiveRoutine] = useState<RoutineWithExercises | null>(null);
-  const [elapsedSec, setElapsedSec] = useState(0);
-  const [restSec, setRestSec] = useState(0);
-  const [liveSets, setLiveSets] = useState<Record<string, LiveSet[]>>({});
-  const [expandedDemoExId, setExpandedDemoExId] = useState<string | null>(null);
+  const {
+    activeRoutine,
+    workoutStartedAtMs,
+    workoutElapsedSec: elapsedSec,
+    workoutRestSec: restSec,
+    workoutLiveSets: liveSets,
+    expandedDemoExId,
+    setExpandedDemoExId,
+    startWorkoutSession: startSession,
+    cancelWorkoutSession,
+    toggleWorkoutSet: toggleSet,
+    updateWorkoutSetField: updateSetField,
+    addWorkoutSetRow: addSetRow,
+    adjustWorkoutRest,
+    skipWorkoutRest,
+  } = session;
+
+  const [finishing, setFinishing] = useState(false);
+  const finishingRef = useRef(false);
+  const [creatingRoutine, setCreatingRoutine] = useState(false);
+  const creatingRef = useRef(false);
+  const [installingStarters, setInstallingStarters] = useState(false);
+  const [confirmDeleteRoutineId, setConfirmDeleteRoutineId] = useState<string | null>(null);
+  const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
 
   // Arena home tab: Routines Deck vs 3D Form Library
   const [arenaTab, setArenaTab] = useState<'routines' | 'library'>('routines');
@@ -117,10 +128,19 @@ export function EnergyArenaScreen() {
   const [newExercises, setNewExercises] = useState(
     'Barbell Bench Press, Barbell Back Squat, Pull-Up',
   );
+  const [createError, setCreateError] = useState<string | null>(null);
 
   const openExerciseInFormStudio = (exerciseName: string) => {
+    const matched = findExerciseDemoByName(exerciseName);
+    if (!matched) {
+      showError(
+        'No 3D demo available',
+        `“${exerciseName}” is a custom movement with no 3D form demo.`,
+      );
+      return;
+    }
     playSound('pop');
-    setSelectedDemo(resolveExerciseDemoByName(exerciseName));
+    setSelectedDemo(matched);
     setArenaTab('library');
   };
 
@@ -135,161 +155,126 @@ export function EnergyArenaScreen() {
       }
       return [...list, demo.name].join(', ');
     });
+    setCreateError(null);
     setCreateOpen(true);
-  };
-
-  useEffect(() => {
-    if (!activeRoutine) return;
-    const id = setInterval(() => setElapsedSec((s) => s + 1), 1000);
-    return () => clearInterval(id);
-  }, [activeRoutine]);
-
-  useEffect(() => {
-    if (restSec <= 0) return;
-    const id = setInterval(() => {
-      setRestSec((s) => {
-        if (s <= 1) {
-          playSound('chime');
-          return 0;
-        }
-        return s - 1;
-      });
-    }, 1000);
-    return () => clearInterval(id);
-  }, [restSec, playSound]);
-
-  const startSession = (routine: RoutineWithExercises) => {
-    playSound('chime');
-    const init: Record<string, LiveSet[]> = {};
-    routine.exercises.forEach((ex) => {
-      init[ex.id] = [
-        { setNumber: 1, weight: 20, reps: 10, completed: false },
-        { setNumber: 2, weight: 20, reps: 10, completed: false },
-        { setNumber: 3, weight: 20, reps: 10, completed: false },
-      ];
-    });
-    setLiveSets(init);
-    setElapsedSec(0);
-    setRestSec(0);
-    setExpandedDemoExId(routine.exercises[0]?.id ?? null);
-    setActiveRoutine(routine);
-  };
-
-  const toggleSet = (exId: string, idx: number) => {
-    setLiveSets((prev) => {
-      const rows = [...(prev[exId] ?? [])];
-      const cur = rows[idx];
-      if (!cur) return prev;
-      const nextDone = !cur.completed;
-      rows[idx] = { ...cur, completed: nextDone };
-      if (nextDone) {
-        playSound('combo');
-        setRestSec(60);
-      } else {
-        playSound('tap');
-      }
-      return { ...prev, [exId]: rows };
-    });
-  };
-
-  const updateSetField = (exId: string, idx: number, field: 'weight' | 'reps', delta: number) => {
-    playSound('tick');
-    setLiveSets((prev) => {
-      const rows = [...(prev[exId] ?? [])];
-      const cur = rows[idx];
-      if (!cur) return prev;
-      rows[idx] = { ...cur, [field]: Math.max(0, cur[field] + delta) };
-      return { ...prev, [exId]: rows };
-    });
-  };
-
-  const addSetRow = (exId: string) => {
-    playSound('tap');
-    setLiveSets((prev) => {
-      const rows = prev[exId] ?? [];
-      const last = rows[rows.length - 1] ?? { weight: 20, reps: 10 };
-      return {
-        ...prev,
-        [exId]: [
-          ...rows,
-          { setNumber: rows.length + 1, weight: last.weight, reps: last.reps, completed: false },
-        ],
-      };
-    });
   };
 
   const sessionStats = useMemo(() => {
     let done = 0;
     let total = 0;
     let volume = 0;
-    Object.values(liveSets).forEach((rows) => {
+    const modalityByEx = new Map(
+      (activeRoutine?.exercises ?? []).map((ex) => [ex.id, ex.modality ?? 'weighted_strength']),
+    );
+    Object.entries(liveSets).forEach(([exId, rows]) => {
+      const modality = modalityByEx.get(exId) ?? 'weighted_strength';
       rows.forEach((r) => {
         total++;
         if (r.completed) {
           done++;
-          volume += r.weight * r.reps;
+          if (modality === 'weighted_strength') {
+            volume += r.weight * r.reps;
+          }
         }
       });
     });
     return { done, total, volume };
-  }, [liveSets]);
+  }, [liveSets, activeRoutine]);
 
   const finishWorkout = async () => {
-    if (!activeRoutine) return;
-    const completedByEx: Record<string, number> = {};
-    const setsByEx: Record<string, LoggedArenaSet[]> = {};
-    for (const [exId, rows] of Object.entries(liveSets)) {
-      completedByEx[exId] = rows.filter((r) => r.completed).length;
-      setsByEx[exId] = rows.map((r) => ({
-        setNumber: r.setNumber,
-        weight: r.weight,
-        reps: r.reps,
-        completed: r.completed,
-      }));
+    if (!activeRoutine || finishingRef.current) return;
+    if (sessionStats.done === 0) {
+      showError('No sets completed', 'Check off at least one completed set before finishing.');
+      return;
     }
-    const routineName = activeRoutine.name;
-    const vol = sessionStats.volume;
-    const dur = Math.max(60, elapsedSec);
+    finishingRef.current = true;
+    setFinishing(true);
+    try {
+      const completedByEx: Record<string, number> = {};
+      const setsByEx: Record<string, LoggedArenaSet[]> = {};
+      for (const [exId, rows] of Object.entries(liveSets)) {
+        completedByEx[exId] = rows.filter((r) => r.completed).length;
+        setsByEx[exId] = rows.map((r) => ({
+          setNumber: r.setNumber,
+          weight: r.weight,
+          reps: r.reps,
+          durationSeconds: r.durationSeconds,
+          weightUnit: r.weightUnit,
+          completed: r.completed,
+        }));
+      }
+      const routineName = activeRoutine.name;
+      const doneCount = sessionStats.done;
+      const vol = sessionStats.volume;
+      const dur = Math.max(1, elapsedSec);
 
-    await data.completeWorkout({
-      routine: activeRoutine,
-      durationSeconds: dur,
-      completedSetsByExercise: completedByEx,
-      setsByExercise: setsByEx,
-    });
-    setActiveRoutine(null);
-    triggerMilestone({
-      title: `${routineName} Crushed!`,
-      subtitle: `${sessionStats.done} sets completed • ${vol.toLocaleString()} kg moved in ${formatClock(dur)}.`,
-      xp: 90,
-      badgeKind: 'mover',
-      accentColor: '#CAF63A',
-      ctaLabel: 'Lock In Gains',
-    });
+      await data.completeWorkout({
+        routine: activeRoutine,
+        durationSeconds: dur,
+        startedAtIso:
+          workoutStartedAtMs !== null ? new Date(workoutStartedAtMs).toISOString() : undefined,
+        completedSetsByExercise: completedByEx,
+        setsByExercise: setsByEx,
+      });
+      cancelWorkoutSession();
+      triggerMilestone({
+        title: `${routineName} Crushed!`,
+        subtitle:
+          vol > 0
+            ? `${doneCount} ${doneCount === 1 ? 'set' : 'sets'} completed • ${vol.toLocaleString()} ${data.workoutWeightUnit} moved in ${formatClock(dur)}.`
+            : `${doneCount} ${doneCount === 1 ? 'set' : 'sets'} completed in ${formatClock(dur)}.`,
+        xp: 0,
+        badgeKind: 'mover',
+        accentColor: '#CAF63A',
+        ctaLabel: 'Lock In Gains',
+      });
+    } catch (err) {
+      const msg = getSaveFailureMessage(err, 'Could not save your workout session.');
+      showError('Workout save failed', msg);
+    } finally {
+      finishingRef.current = false;
+      setFinishing(false);
+    }
   };
 
   const handleCreateRoutine = async () => {
-    if (!newName.trim()) return;
-    const exList = newExercises
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-    await data.createRoutineWithExercises({
-      name: newName.trim(),
-      description: newDesc.trim() || 'Custom studio strength program',
-      goalTag: newTag,
-      exercises: exList.length > 0 ? exList : ['Push-Ups', 'Squats', 'Plank'],
-    });
-    playSound('celebrate');
-    triggerBurst({
-      title: 'Routine built!',
-      subtitle: newName.trim(),
-      xp: 20,
-      color: palette.coral,
-    });
-    setNewName('');
-    setNewDesc('');
-    setCreateOpen(false);
+    if (!newName.trim() || creatingRef.current) return;
+    setCreateError(null);
+    creatingRef.current = true;
+    setCreatingRoutine(true);
+    try {
+      const exList = newExercises
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const cleanName = newName.trim();
+      await data.createRoutineWithExercises({
+        name: cleanName,
+        description: newDesc.trim() || 'Custom studio strength program',
+        goalTag: newTag,
+        exercises: exList.length > 0 ? exList : ['Push-Ups', 'Squats', 'Plank'],
+      });
+      playSound('celebrate');
+      triggerBurst({
+        title: 'Routine built!',
+        subtitle: cleanName,
+        color: palette.coral,
+      });
+      setNewName('');
+      setNewDesc('');
+      setCreateError(null);
+      setCreateOpen(false);
+    } catch (err) {
+      const msg = getSaveFailureMessage(
+        err,
+        'Could not save routine. Check routine and exercise names.',
+      );
+      setCreateError(msg);
+      showError('Routine not saved', msg);
+    } finally {
+      creatingRef.current = false;
+      setCreatingRoutine(false);
+    }
   };
 
   // =========================================================================
@@ -344,16 +329,22 @@ export function EnergyArenaScreen() {
                 label="Cancel"
                 tone="surface"
                 size="sm"
+                disabled={finishing}
                 onPress={() => {
                   playSound('tap');
-                  setActiveRoutine(null);
+                  if (sessionStats.done > 0 || elapsedSec >= 10) {
+                    setConfirmCancelOpen(true);
+                  } else {
+                    cancelWorkoutSession();
+                  }
                 }}
               />
               <TactileButton
-                label="Finish Workout"
+                label={finishing ? 'Saving...' : 'Finish Workout'}
                 icon="checkmark-done"
                 tone="volt"
                 size="md"
+                disabled={finishing || sessionStats.done === 0}
                 onPress={() => void finishWorkout()}
               />
             </View>
@@ -451,7 +442,8 @@ export function EnergyArenaScreen() {
                   marginTop: 2,
                 }}
               >
-                {sessionStats.volume.toLocaleString()} <Text style={{ fontSize: 13 }}>kg</Text>
+                {sessionStats.volume.toLocaleString()}{' '}
+                <Text style={{ fontSize: 13 }}>{data.workoutWeightUnit}</Text>
               </Text>
             </View>
           </View>
@@ -492,10 +484,9 @@ export function EnergyArenaScreen() {
               </View>
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 <Pressable
-                  onPress={() => {
-                    playSound('tick');
-                    setRestSec((s) => s + 15);
-                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Add 15 seconds rest"
+                  onPress={() => adjustWorkoutRest(15)}
                   style={[
                     {
                       paddingHorizontal: 10,
@@ -518,7 +509,9 @@ export function EnergyArenaScreen() {
                   </Text>
                 </Pressable>
                 <Pressable
-                  onPress={() => setRestSec(0)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Skip rest timer"
+                  onPress={skipWorkoutRest}
                   style={[
                     {
                       paddingHorizontal: 10,
@@ -549,7 +542,10 @@ export function EnergyArenaScreen() {
         {activeRoutine.exercises.map((ex, exIdx) => {
           const rows = liveSets[ex.id] ?? [];
           const demoOpen = expandedDemoExId === ex.id;
-          const resolvedDemo = resolveExerciseDemoByName(ex.name);
+          const resolvedDemo = findExerciseDemoByName(ex.name);
+          const modality = ex.modality ?? 'weighted_strength';
+          const isTimed = modality === 'timed';
+          const isBodyweight = modality === 'bodyweight';
           return (
             <TactileCard key={ex.id} variant="raised" style={{ padding: 20, gap: 14 }}>
               <View
@@ -595,16 +591,18 @@ export function EnergyArenaScreen() {
                   </Text>
                 </View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <TactileButton
-                    label={demoOpen ? 'Hide Demo' : '3D Form'}
-                    icon="cube-outline"
-                    tone={demoOpen ? 'coral' : 'surface'}
-                    size="sm"
-                    onPress={() => {
-                      playSound('tap');
-                      setExpandedDemoExId((prev) => (prev === ex.id ? null : ex.id));
-                    }}
-                  />
+                  {resolvedDemo ? (
+                    <TactileButton
+                      label={demoOpen ? 'Hide Demo' : '3D Form'}
+                      icon="cube-outline"
+                      tone={demoOpen ? 'coral' : 'surface'}
+                      size="sm"
+                      onPress={() => {
+                        playSound('tap');
+                        setExpandedDemoExId((prev) => (prev === ex.id ? null : ex.id));
+                      }}
+                    />
+                  ) : null}
                   <TactileButton
                     label="+ Set"
                     tone="surface"
@@ -614,7 +612,7 @@ export function EnergyArenaScreen() {
                 </View>
               </View>
 
-              {demoOpen ? (
+              {demoOpen && resolvedDemo ? (
                 <ExerciseDemoStage
                   exercise={resolvedDemo}
                   compact
@@ -622,7 +620,7 @@ export function EnergyArenaScreen() {
                 />
               ) : null}
 
-              {/* Column Labels */}
+              {/* Modality-aware Column Labels (P14) */}
               <View style={{ flexDirection: 'row', paddingHorizontal: 8 }}>
                 <Text
                   style={{
@@ -635,6 +633,20 @@ export function EnergyArenaScreen() {
                 >
                   SET
                 </Text>
+                {!isTimed && !isBodyweight ? (
+                  <Text
+                    style={{
+                      flex: 1,
+                      textAlign: 'center',
+                      fontFamily: SANS_FONT,
+                      fontWeight: '800',
+                      fontSize: 11,
+                      color: palette.inkMuted,
+                    }}
+                  >
+                    WEIGHT ({data.workoutWeightUnit.toUpperCase()})
+                  </Text>
+                ) : null}
                 <Text
                   style={{
                     flex: 1,
@@ -645,19 +657,7 @@ export function EnergyArenaScreen() {
                     color: palette.inkMuted,
                   }}
                 >
-                  WEIGHT (KG)
-                </Text>
-                <Text
-                  style={{
-                    flex: 1,
-                    textAlign: 'center',
-                    fontFamily: SANS_FONT,
-                    fontWeight: '800',
-                    fontSize: 11,
-                    color: palette.inkMuted,
-                  }}
-                >
-                  REPS
+                  {isTimed ? 'SECONDS' : 'REPS'}
                 </Text>
                 <Text
                   style={{
@@ -710,43 +710,49 @@ export function EnergyArenaScreen() {
                       </Text>
                     </View>
 
-                    {/* Weight Stepper */}
-                    <View
-                      style={{
-                        flex: 1,
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 6,
-                      }}
-                    >
-                      <Pressable
-                        onPress={() => updateSetField(ex.id, rIdx, 'weight', -2.5)}
-                        style={{ padding: 6, borderRadius: 8, backgroundColor: palette.surface }}
-                      >
-                        <Ionicons name="remove" size={14} color={palette.inkSoft} />
-                      </Pressable>
-                      <Text
+                    {/* Weight Stepper (weighted strength only — P14) */}
+                    {!isTimed && !isBodyweight ? (
+                      <View
                         style={{
-                          minWidth: 44,
-                          textAlign: 'center',
-                          fontFamily: MONO_FONT,
-                          fontWeight: '800',
-                          fontSize: 16,
-                          color: palette.ink,
+                          flex: 1,
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 6,
                         }}
                       >
-                        {row.weight}
-                      </Text>
-                      <Pressable
-                        onPress={() => updateSetField(ex.id, rIdx, 'weight', 2.5)}
-                        style={{ padding: 6, borderRadius: 8, backgroundColor: palette.surface }}
-                      >
-                        <Ionicons name="add" size={14} color={palette.inkSoft} />
-                      </Pressable>
-                    </View>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Decrease weight for set ${row.setNumber}`}
+                          onPress={() => updateSetField(ex.id, rIdx, 'weight', -2.5)}
+                          style={{ padding: 6, borderRadius: 8, backgroundColor: palette.surface }}
+                        >
+                          <Ionicons name="remove" size={14} color={palette.inkSoft} />
+                        </Pressable>
+                        <Text
+                          style={{
+                            minWidth: 44,
+                            textAlign: 'center',
+                            fontFamily: MONO_FONT,
+                            fontWeight: '800',
+                            fontSize: 16,
+                            color: palette.ink,
+                          }}
+                        >
+                          {row.weight}
+                        </Text>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Increase weight for set ${row.setNumber}`}
+                          onPress={() => updateSetField(ex.id, rIdx, 'weight', 2.5)}
+                          style={{ padding: 6, borderRadius: 8, backgroundColor: palette.surface }}
+                        >
+                          <Ionicons name="add" size={14} color={palette.inkSoft} />
+                        </Pressable>
+                      </View>
+                    ) : null}
 
-                    {/* Reps Stepper */}
+                    {/* Reps or Duration Stepper (P14) */}
                     <View
                       style={{
                         flex: 1,
@@ -757,14 +763,27 @@ export function EnergyArenaScreen() {
                       }}
                     >
                       <Pressable
-                        onPress={() => updateSetField(ex.id, rIdx, 'reps', -1)}
+                        accessibilityRole="button"
+                        accessibilityLabel={
+                          isTimed
+                            ? `Decrease duration for set ${row.setNumber}`
+                            : `Decrease reps for set ${row.setNumber}`
+                        }
+                        onPress={() =>
+                          updateSetField(
+                            ex.id,
+                            rIdx,
+                            isTimed ? 'durationSeconds' : 'reps',
+                            isTimed ? -5 : -1,
+                          )
+                        }
                         style={{ padding: 6, borderRadius: 8, backgroundColor: palette.surface }}
                       >
                         <Ionicons name="remove" size={14} color={palette.inkSoft} />
                       </Pressable>
                       <Text
                         style={{
-                          minWidth: 32,
+                          minWidth: 38,
                           textAlign: 'center',
                           fontFamily: MONO_FONT,
                           fontWeight: '800',
@@ -772,10 +791,23 @@ export function EnergyArenaScreen() {
                           color: palette.ink,
                         }}
                       >
-                        {row.reps}
+                        {isTimed ? `${row.durationSeconds}s` : row.reps}
                       </Text>
                       <Pressable
-                        onPress={() => updateSetField(ex.id, rIdx, 'reps', 1)}
+                        accessibilityRole="button"
+                        accessibilityLabel={
+                          isTimed
+                            ? `Increase duration for set ${row.setNumber}`
+                            : `Increase reps for set ${row.setNumber}`
+                        }
+                        onPress={() =>
+                          updateSetField(
+                            ex.id,
+                            rIdx,
+                            isTimed ? 'durationSeconds' : 'reps',
+                            isTimed ? 5 : 1,
+                          )
+                        }
                         style={{ padding: 6, borderRadius: 8, backgroundColor: palette.surface }}
                       >
                         <Ionicons name="add" size={14} color={palette.inkSoft} />
@@ -784,6 +816,13 @@ export function EnergyArenaScreen() {
 
                     {/* Tactile Check */}
                     <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={
+                        row.completed
+                          ? `Mark set ${row.setNumber} incomplete`
+                          : `Complete set ${row.setNumber}`
+                      }
+                      accessibilityState={{ checked: row.completed }}
                       onPress={() => toggleSet(ex.id, rIdx)}
                       style={[
                         {
@@ -813,6 +852,52 @@ export function EnergyArenaScreen() {
             </TactileCard>
           );
         })}
+        {/* CANCEL ACTIVE WORKOUT CONFIRMATION (P09) */}
+        <Modal
+          visible={confirmCancelOpen}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setConfirmCancelOpen(false)}
+        >
+          <View style={styles.modalBackdrop}>
+            <TactileCard
+              variant="hero"
+              style={{ width: '100%', maxWidth: 420, padding: 24, gap: 14 }}
+            >
+              <KickerLabel color={palette.coral}>DISCARD SESSION</KickerLabel>
+              <Text
+                style={{
+                  fontFamily: DISPLAY_FONT,
+                  fontWeight: '800',
+                  fontSize: 22,
+                  color: palette.ink,
+                }}
+              >
+                End workout without saving?
+              </Text>
+              <Text style={{ fontFamily: SANS_FONT, fontSize: 14, color: palette.inkSoft }}>
+                Your in-progress sets and elapsed time for {activeRoutine.name} will be discarded.
+              </Text>
+              <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10 }}>
+                <TactileButton
+                  label="Keep Training"
+                  tone="surface"
+                  size="sm"
+                  onPress={() => setConfirmCancelOpen(false)}
+                />
+                <TactileButton
+                  label="Discard Session"
+                  tone="coral"
+                  size="sm"
+                  onPress={() => {
+                    setConfirmCancelOpen(false);
+                    cancelWorkoutSession();
+                  }}
+                />
+              </View>
+            </TactileCard>
+          </View>
+        </Modal>
       </View>
     );
   }
@@ -1179,7 +1264,7 @@ export function EnergyArenaScreen() {
                     color: 'rgba(255,255,255,0.6)',
                   }}
                 >
-                  {data.workoutLogs.length} sessions logged
+                  {data.workoutLogs.length} in last 28d
                 </Text>
               </View>
 
@@ -1218,21 +1303,30 @@ export function EnergyArenaScreen() {
                   />
                 ) : (
                   <TactileButton
-                    label="Install Starter Routines"
+                    label={installingStarters ? 'Installing...' : 'Install Starter Routines'}
                     icon="sparkles"
                     tone="volt"
                     size="md"
+                    disabled={installingStarters}
                     onPress={async () => {
-                      for (const sr of STARTER_ROUTINES) {
-                        await data.createRoutineWithExercises(sr);
+                      if (installingStarters) return;
+                      setInstallingStarters(true);
+                      try {
+                        await data.createRoutinesBatch(STARTER_ROUTINES);
+                        playSound('fanfare');
+                        triggerBurst({
+                          title: '3 studio routines ready!',
+                          color: '#CAF63A',
+                          celebratePip: true,
+                        });
+                      } catch (err) {
+                        showError(
+                          'Could not install starters',
+                          getSaveFailureMessage(err, 'Failed to add starter routines.'),
+                        );
+                      } finally {
+                        setInstallingStarters(false);
                       }
-                      playSound('fanfare');
-                      triggerBurst({
-                        title: '3 studio routines ready!',
-                        xp: 25,
-                        color: '#CAF63A',
-                        celebratePip: true,
-                      });
                     }}
                   />
                 )}
@@ -1395,9 +1489,11 @@ export function EnergyArenaScreen() {
                         </View>
 
                         <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Delete ${routine.name}`}
                           onPress={() => {
                             playSound('tap');
-                            void data.removeRoutineById(routine.id);
+                            setConfirmDeleteRoutineId(routine.id);
                           }}
                           style={{ padding: 6 }}
                         >
@@ -1406,12 +1502,43 @@ export function EnergyArenaScreen() {
                       </View>
 
                       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                        {routine.exercises.slice(0, 6).map((ex) => (
-                          <Pressable
-                            key={ex.id}
-                            onPress={() => openExerciseInFormStudio(ex.name)}
-                            style={[
-                              {
+                        {routine.exercises.slice(0, 6).map((ex) => {
+                          const hasDemo = findExerciseDemoByName(ex.name) !== null;
+                          return hasDemo ? (
+                            <Pressable
+                              key={ex.id}
+                              accessibilityRole="button"
+                              accessibilityLabel={`Inspect 3D form for ${ex.name}`}
+                              onPress={() => openExerciseInFormStudio(ex.name)}
+                              style={[
+                                {
+                                  flexDirection: 'row',
+                                  alignItems: 'center',
+                                  gap: 5,
+                                  paddingHorizontal: 10,
+                                  paddingVertical: 5,
+                                  borderRadius: 10,
+                                  backgroundColor: palette.surfaceSubtle,
+                                },
+                                Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+                              ]}
+                            >
+                              <Ionicons name="cube-outline" size={11} color={palette.coral} />
+                              <Text
+                                style={{
+                                  fontFamily: SANS_FONT,
+                                  fontWeight: '700',
+                                  fontSize: 12,
+                                  color: palette.inkSoft,
+                                }}
+                              >
+                                {ex.name}
+                              </Text>
+                            </Pressable>
+                          ) : (
+                            <View
+                              key={ex.id}
+                              style={{
                                 flexDirection: 'row',
                                 alignItems: 'center',
                                 gap: 5,
@@ -1419,23 +1546,21 @@ export function EnergyArenaScreen() {
                                 paddingVertical: 5,
                                 borderRadius: 10,
                                 backgroundColor: palette.surfaceSubtle,
-                              },
-                              Platform.OS === 'web' ? { cursor: 'pointer' } : null,
-                            ]}
-                          >
-                            <Ionicons name="cube-outline" size={11} color={palette.coral} />
-                            <Text
-                              style={{
-                                fontFamily: SANS_FONT,
-                                fontWeight: '700',
-                                fontSize: 12,
-                                color: palette.inkSoft,
                               }}
                             >
-                              {ex.name}
-                            </Text>
-                          </Pressable>
-                        ))}
+                              <Text
+                                style={{
+                                  fontFamily: SANS_FONT,
+                                  fontWeight: '700',
+                                  fontSize: 12,
+                                  color: palette.inkSoft,
+                                }}
+                              >
+                                {ex.name}
+                              </Text>
+                            </View>
+                          );
+                        })}
                       </View>
                     </View>
 
@@ -1487,7 +1612,12 @@ export function EnergyArenaScreen() {
                   Create Routine
                 </Text>
               </View>
-              <Pressable onPress={() => setCreateOpen(false)} style={{ padding: 6 }}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Close Create Routine"
+                onPress={() => setCreateOpen(false)}
+                style={{ padding: 6 }}
+              >
                 <Ionicons name="close" size={24} color={palette.inkSoft} />
               </Pressable>
             </View>
@@ -1551,20 +1681,93 @@ export function EnergyArenaScreen() {
               />
             </View>
 
+            {createError ? (
+              <Text
+                accessibilityRole="alert"
+                style={{
+                  fontFamily: SANS_FONT,
+                  fontWeight: '700',
+                  fontSize: 12,
+                  color: palette.coral,
+                }}
+              >
+                {createError}
+              </Text>
+            ) : null}
+
             <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10 }}>
               <TactileButton
                 label="Cancel"
                 tone="surface"
                 size="md"
+                disabled={creatingRoutine}
                 onPress={() => setCreateOpen(false)}
               />
               <TactileButton
-                label="Save Routine"
+                label={creatingRoutine ? 'Saving...' : 'Save Routine'}
                 icon="barbell"
                 tone="coral"
                 size="md"
-                disabled={!newName.trim()}
+                disabled={!newName.trim() || creatingRoutine}
                 onPress={() => void handleCreateRoutine()}
+              />
+            </View>
+          </TactileCard>
+        </View>
+      </Modal>
+
+      {/* CONFIRM DELETE ROUTINE MODAL (P09) */}
+      <Modal
+        visible={confirmDeleteRoutineId !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setConfirmDeleteRoutineId(null)}
+      >
+        <View style={styles.modalBackdrop}>
+          <TactileCard
+            variant="hero"
+            style={{ width: '100%', maxWidth: 420, padding: 24, gap: 14 }}
+          >
+            <KickerLabel color={palette.coral}>REMOVE ROUTINE</KickerLabel>
+            <Text
+              style={{
+                fontFamily: DISPLAY_FONT,
+                fontWeight: '800',
+                fontSize: 22,
+                color: palette.ink,
+              }}
+            >
+              Remove this routine?
+            </Text>
+            <Text style={{ fontFamily: SANS_FONT, fontSize: 14, color: palette.inkSoft }}>
+              Past logged workouts stay in your history, but this routine will be removed from your
+              deck.
+            </Text>
+            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10 }}>
+              <TactileButton
+                label="Cancel"
+                tone="surface"
+                size="sm"
+                onPress={() => setConfirmDeleteRoutineId(null)}
+              />
+              <TactileButton
+                label="Remove Routine"
+                icon="trash"
+                tone="coral"
+                size="sm"
+                onPress={async () => {
+                  const id = confirmDeleteRoutineId;
+                  if (!id) return;
+                  try {
+                    await data.removeRoutineById(id);
+                    setConfirmDeleteRoutineId(null);
+                  } catch (err) {
+                    showError(
+                      'Could not remove routine',
+                      getSaveFailureMessage(err, 'Failed to remove routine.'),
+                    );
+                  }
+                }}
               />
             </View>
           </TactileCard>
