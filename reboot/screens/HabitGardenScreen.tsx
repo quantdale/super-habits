@@ -11,12 +11,21 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import Svg, { Circle } from 'react-native-svg';
 import { DISPLAY_FONT, MONO_FONT, SANS_FONT, SERIF_FONT, useWorldTheme } from '@/reboot/theme';
 import { useRebootData } from '@/reboot/store/useRebootData';
 import { useRebootFX } from '@/reboot/rebootFxContext';
 import { useAppNavigation } from '@/core/providers/navigationContext';
 import { getSaveFailureMessage } from '@/core/storage/storageSafety';
-import { getHabitTargetForDate, isHabitActionableOn } from '@/features/habits/habits.domain';
+import {
+  buildDayCompletions,
+  calculateCurrentStreak,
+  formatHabitSchedule,
+  getHabitRuleForDate,
+  getHabitTargetForDate,
+  habitCreationDateKey,
+  isHabitActionableOn,
+} from '@/features/habits/habits.domain';
 import {
   FilterChip,
   HabitMatrixStrip,
@@ -25,30 +34,33 @@ import {
   TactileButton,
   TactileCard,
 } from '@/reboot/components/TactileKit';
+import { LivingHabitMonument } from '@/reboot/components/monument3d/LivingHabitMonument';
+import { MonumentInspectorModal } from '@/reboot/components/monument3d/MonumentInspectorModal';
+import type { MonumentId } from '@/reboot/progression/almanacCatalog';
 import {
-  LivingHabitConservatory,
-  LowPolyPlantSpecimen,
-} from '@/reboot/components/LivingHabitConservatory';
-import {
-  MAX_GROWTH_STEPS,
-  PLANT_SPECIES_LIST,
-  computeConservatoryState,
-  pickRandomSpecies,
-  type HabitPlantState,
-  type PlantSpeciesId,
-} from '@/reboot/progression/livingWorlds';
-import {
-  ensureRandomSpeciesForHabits,
-  loadHabitSpeciesPrefsAsync,
-  readHabitSpeciesPrefs,
-  writeHabitSpeciesPrefs,
-} from '@/reboot/progression/speciesPrefs';
+  COLLECTIBLE_THRESHOLD,
+  MAX_STRUCTURAL_STAGES,
+  computeEmbellishmentTier,
+  computeStructuralStage,
+} from '@/reboot/progression/almanacEngine';
 import { addLocalDays } from '@/lib/time';
 import type { Habit, HabitCategory, HabitIcon } from '@/core/db/types';
+import type { HabitCompletionRow } from '@/features/habits/habits.data';
 
-const SWATCHES = ['#2B9962', '#3464DC', '#DF563B', '#E49B23', '#6F52D9', '#D9467C'];
+const SWATCHES: readonly { hex: string; name: string }[] = [
+  { hex: '#1F7D4E', name: 'Emerald' },
+  { hex: '#3464DC', name: 'Cobalt' },
+  { hex: '#C6442B', name: 'Terracotta' },
+  { hex: '#B5760D', name: 'Ochre' },
+  { hex: '#6F52D9', name: 'Amethyst' },
+  { hex: '#BE3468', name: 'Crimson' },
+];
 
-const ICON_OPTIONS: { id: HabitIcon; ion: keyof typeof Ionicons.glyphMap; label: string }[] = [
+const ICON_OPTIONS: readonly {
+  id: HabitIcon;
+  ion: keyof typeof Ionicons.glyphMap;
+  label: string;
+}[] = [
   { id: 'wb-sunny', ion: 'sunny', label: 'Sun' },
   { id: 'water-drop', ion: 'water', label: 'Water' },
   { id: 'menu-book', ion: 'book', label: 'Read' },
@@ -57,7 +69,22 @@ const ICON_OPTIONS: { id: HabitIcon; ion: keyof typeof Ionicons.glyphMap; label:
   { id: 'bedtime', ion: 'moon', label: 'Sleep' },
 ];
 
-const STARTER_HABITS: {
+const HABIT_ICON_GLYPH: Record<HabitIcon, keyof typeof Ionicons.glyphMap> = {
+  'check-circle': 'checkmark-circle',
+  favorite: 'heart',
+  'local-drink': 'cafe',
+  'menu-book': 'book',
+  'fitness-center': 'barbell',
+  'wb-sunny': 'sunny',
+  bedtime: 'moon',
+  'self-improvement': 'body',
+  'water-drop': 'water',
+  coffee: 'cafe',
+  psychology: 'bulb',
+  spa: 'sparkles',
+};
+
+const STARTER_HABITS: readonly {
   name: string;
   target: number;
   unit: string;
@@ -70,7 +97,7 @@ const STARTER_HABITS: {
     target: 1,
     unit: 'walk',
     icon: 'wb-sunny',
-    color: '#E49B23',
+    color: '#B5760D',
     category: 'morning',
   },
   {
@@ -94,55 +121,236 @@ const STARTER_HABITS: {
     target: 1,
     unit: 'flow',
     icon: 'self-improvement',
-    color: '#2B9962',
+    color: '#1F7D4E',
     category: 'afternoon',
   },
 ];
 
-const CATEGORIES: { id: HabitCategory; label: string }[] = [
+const CATEGORIES: readonly { id: HabitCategory; label: string }[] = [
   { id: 'morning', label: 'Morning' },
   { id: 'afternoon', label: 'Afternoon' },
   { id: 'evening', label: 'Evening' },
   { id: 'anytime', label: 'Anytime' },
 ];
 
+const EMBELLISHMENT_TIER_NAMES: readonly [string, string, string, string] = [
+  'Landscape',
+  'Light',
+  'Motion',
+  'Radiance',
+];
+
+function resolveHabitIconGlyph(icon: HabitIcon | undefined): keyof typeof Ionicons.glyphMap {
+  if (!icon) return 'checkmark-circle';
+  return HABIT_ICON_GLYPH[icon] ?? 'checkmark-circle';
+}
+
+function hexLuminance(hex: string): number {
+  const clean = hex.replace('#', '');
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return 0.35;
+  const r = parseInt(clean.slice(0, 2), 16) / 255;
+  const g = parseInt(clean.slice(2, 4), 16) / 255;
+  const b = parseInt(clean.slice(4, 6), 16) / 255;
+  const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+function contrastRatio(lumA: number, lumB: number): number {
+  const hi = Math.max(lumA, lumB);
+  const lo = Math.min(lumA, lumB);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/**
+ * Ensures any habit accent text clears WCAG AA (>= 4.5:1) on the active card surface.
+ */
+function resolveAccessibleAccentText(
+  accentHex: string,
+  surfaceHex: string,
+  fallbackInk: string,
+): string {
+  const ratio = contrastRatio(hexLuminance(accentHex), hexLuminance(surfaceHex));
+  return ratio >= 4.5 ? accentHex : fallbackInk;
+}
+
+/**
+ * Ensures foreground glyph contrast >= 4.5:1 inside a solid accent fill.
+ */
+function resolveOnAccentFg(accentHex: string): string {
+  const lum = hexLuminance(accentHex);
+  return contrastRatio(1, lum) >= contrastRatio(lum, hexLuminance('#16141F'))
+    ? '#FFFFFF'
+    : '#16141F';
+}
+
+type HabitMetricSummary = {
+  habit: Habit;
+  todayCount: number;
+  todayTarget: number;
+  isRestDay: boolean;
+  done: boolean;
+  progressRatio: number;
+  streak: number;
+  scheduleLabel: string;
+  categoryLabel: string;
+  ratios21: number[];
+  hits21: number;
+};
+
+/**
+ * Crisp architectural emblem medallion with a circular daily progress ring.
+ */
+function HabitProgressMedallion({
+  icon,
+  color,
+  ratio,
+  done,
+  isRestDay,
+  size = 56,
+}: {
+  icon: HabitIcon;
+  color: string;
+  ratio: number;
+  done: boolean;
+  isRestDay?: boolean;
+  size?: number;
+}) {
+  const { palette } = useWorldTheme();
+  const strokeWidth = size >= 64 ? 4.5 : 4;
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const clamped = Math.max(0, Math.min(1, ratio));
+  const strokeDashoffset = circumference * (1 - clamped);
+  const innerSize = size - strokeWidth * 2 - 6;
+  const glyph = resolveHabitIconGlyph(icon);
+
+  const innerBg = isRestDay
+    ? palette.surfaceSubtle
+    : done
+      ? color
+      : palette.isDark
+        ? 'rgba(255, 255, 255, 0.07)'
+        : palette.surfaceSubtle;
+  const glyphColor = isRestDay
+    ? palette.inkMuted
+    : done
+      ? resolveOnAccentFg(color)
+      : resolveAccessibleAccentText(color, palette.surfaceSubtle, palette.ink);
+  const trackColor = palette.isDark ? 'rgba(245, 240, 230, 0.14)' : 'rgba(28, 26, 36, 0.1)';
+
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        alignItems: 'center',
+        justifyContent: 'center',
+        position: 'relative',
+        flexShrink: 0,
+      }}
+    >
+      <Svg
+        width={size}
+        height={size}
+        viewBox={`0 0 ${size} ${size}`}
+        style={{ position: 'absolute', top: 0, left: 0 }}
+      >
+        <Circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          stroke={trackColor}
+          strokeWidth={strokeWidth}
+          fill="none"
+        />
+        {!isRestDay && clamped > 0 ? (
+          <Circle
+            cx={size / 2}
+            cy={size / 2}
+            r={radius}
+            stroke={color}
+            strokeWidth={strokeWidth}
+            strokeDasharray={`${circumference} ${circumference}`}
+            strokeDashoffset={strokeDashoffset}
+            strokeLinecap="round"
+            fill="none"
+            rotation={-90}
+            origin={`${size / 2}, ${size / 2}`}
+          />
+        ) : null}
+      </Svg>
+
+      <View
+        style={{
+          width: innerSize,
+          height: innerSize,
+          borderRadius: 999,
+          backgroundColor: innerBg,
+          borderWidth: 1,
+          borderColor: done ? `${color}88` : palette.border,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Ionicons name={glyph} size={Math.round(innerSize * 0.5)} color={glyphColor} />
+      </View>
+
+      {done && !isRestDay ? (
+        <View
+          style={{
+            position: 'absolute',
+            right: -1,
+            bottom: -1,
+            width: 18,
+            height: 18,
+            borderRadius: 999,
+            backgroundColor: palette.isDark ? '#167445' : palette.green,
+            borderWidth: 2,
+            borderColor: palette.surface,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Ionicons name="checkmark" size={10} color="#FFFFFF" />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 export function HabitGardenScreen() {
   const { palette } = useWorldTheme();
   const data = useRebootData();
-  const { playSound, triggerBurst, showError, triggerMilestone } = useRebootFX();
-  const { activeDestination, consumePendingHabitFocus } = useAppNavigation();
+  const { playSound, triggerBurst, showError, triggerMilestone, reduceMotion } = useRebootFX();
+  const { activeDestination, consumePendingHabitFocus, setActiveDestination } = useAppNavigation();
   const { width } = useWindowDimensions();
 
   const isWide = width >= 840;
+  const isNarrow = width < 400;
 
   const [statusFilter, setStatusFilter] = useState<'all' | 'todo' | 'done'>('all');
   const [timeFilter, setTimeFilter] = useState<'all' | HabitCategory>('all');
   const [timeDrawerOpen, setTimeDrawerOpen] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
+  const [restSectionOpen, setRestSectionOpen] = useState(false);
+  const [inspectMonumentId, setInspectMonumentId] = useState<MonumentId | null>(null);
+
   const [createOpen, setCreateOpen] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const creatingRef = useRef(false);
   const [loadingStarters, setLoadingStarters] = useState(false);
+
   const [detailHabitId, setDetailHabitId] = useState<string | null>(null);
   const [confirmRemoveHabit, setConfirmRemoveHabit] = useState<Habit | null>(null);
-  const [selectedHabitId, setSelectedHabitId] = useState<string | null>(null);
-  const [speciesPrefs, setSpeciesPrefs] =
-    useState<Record<string, PlantSpeciesId>>(readHabitSpeciesPrefs);
-  const [speciesHydrated, setSpeciesHydrated] = useState(Platform.OS === 'web');
 
-  useEffect(() => {
-    if (Platform.OS === 'web') return;
-    let active = true;
-    void loadHabitSpeciesPrefsAsync().then((loaded) => {
-      if (!active) return;
-      setSpeciesPrefs((prev) => ({ ...loaded, ...prev }));
-      setSpeciesHydrated(true);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
+  // Creator form
+  const [newName, setNewName] = useState('');
+  const [newTargetText, setNewTargetText] = useState('8');
+  const [newUnit, setNewUnit] = useState('glasses');
+  const [newColor, setNewColor] = useState(SWATCHES[0].hex);
+  const [newIcon, setNewIcon] = useState<HabitIcon>('water-drop');
+  const [newCategory, setNewCategory] = useState<HabitCategory>('anytime');
 
   // Honor notification deep-links targeting a specific habit (P07).
   useEffect(() => {
@@ -150,153 +358,155 @@ export function HabitGardenScreen() {
     const focused = consumePendingHabitFocus();
     if (!focused) return undefined;
     const timer = setTimeout(() => {
-      setSelectedHabitId(focused);
       setDetailHabitId(focused);
     }, 0);
     return () => clearTimeout(timer);
   }, [activeDestination, consumePendingHabitFocus]);
-
-  const [waterPulseKey, setWaterPulseKey] = useState(0);
-  const [plantPulseMap, setPlantPulseMap] = useState<Record<string, number>>({});
-
-  // Creator form ('random' by default — user can pick any of the 16 varieties!)
-  const [newName, setNewName] = useState('');
-  const [newTargetText, setNewTargetText] = useState('8');
-  const [newUnit, setNewUnit] = useState('glasses');
-  const [newColor, setNewColor] = useState(SWATCHES[0]);
-  const [newIcon, setNewIcon] = useState<HabitIcon>('water-drop');
-  const [newCategory, setNewCategory] = useState<HabitCategory>('anytime');
-  const [newSpecies, setNewSpecies] = useState<'random' | PlantSpeciesId>('random');
-
-  // Auto-assign varied random species by default (deferred write avoids setState-in-effect warning)
-  const resolvedSpeciesPrefs = useMemo(() => {
-    if (!speciesHydrated || data.habits.length === 0) return speciesPrefs;
-    return ensureRandomSpeciesForHabits(
-      data.habits.map((h) => h.id),
-      speciesPrefs,
-    ).next;
-  }, [data.habits, speciesHydrated, speciesPrefs]);
-
-  useEffect(() => {
-    if (!speciesHydrated || data.habits.length === 0) return;
-    const { next, changed } = ensureRandomSpeciesForHabits(
-      data.habits.map((h) => h.id),
-      speciesPrefs,
-    );
-    if (changed) {
-      writeHabitSpeciesPrefs(next);
-    }
-  }, [data.habits, speciesHydrated, speciesPrefs]);
 
   const last21Keys = useMemo(
     () => Array.from({ length: 21 }, (_, i) => addLocalDays(data.todayKey, i - 20)),
     [data.todayKey],
   );
 
-  const completionMap = useMemo(() => {
-    const map: Record<string, Record<string, number>> = {};
+  const completionsByHabitId = useMemo(() => {
+    const grouped: Record<string, HabitCompletionRow[]> = {};
     for (const row of data.habitCompletions) {
-      if (!map[row.habit_id]) map[row.habit_id] = {};
-      map[row.habit_id][row.date_key] = row.count;
+      if (!grouped[row.habit_id]) grouped[row.habit_id] = [];
+      grouped[row.habit_id].push(row);
     }
-    return map;
+    return grouped;
   }, [data.habitCompletions]);
-
-  const conservatory = useMemo(
-    () =>
-      computeConservatoryState(
-        data.dueHabits,
-        data.habitCompletions,
-        data.todayHabitCounts,
-        data.todayKey,
-        resolvedSpeciesPrefs,
-      ),
-    [
-      data.dueHabits,
-      data.habitCompletions,
-      data.todayHabitCounts,
-      data.todayKey,
-      resolvedSpeciesPrefs,
-    ],
-  );
-
-  const allPlantsById = useMemo(() => {
-    const full = computeConservatoryState(
-      data.habits,
-      data.habitCompletions,
-      data.todayHabitCounts,
-      data.todayKey,
-      resolvedSpeciesPrefs,
-    );
-    const map: Record<string, HabitPlantState> = {};
-    for (const p of full.plants) {
-      map[p.habit.id] = p;
-    }
-    return map;
-  }, [
-    data.habits,
-    data.habitCompletions,
-    data.todayHabitCounts,
-    data.todayKey,
-    resolvedSpeciesPrefs,
-  ]);
-
-  const effectiveSelectedHabitId =
-    selectedHabitId && allPlantsById[selectedHabitId]
-      ? selectedHabitId
-      : (conservatory.plants[0]?.habit.id ?? null);
-
-  const setHabitSpecies = (habitId: string, species: PlantSpeciesId) => {
-    setSpeciesPrefs((prev) => {
-      const next = { ...resolvedSpeciesPrefs, ...prev, [habitId]: species };
-      writeHabitSpeciesPrefs(next);
-      return next;
-    });
-  };
-
-  // Daily progress denominator uses due (scheduled) habits only (P18).
-  const totalHabits = data.dueHabits.length;
-  const doneHabits = data.habitsDoneToday;
 
   const restDayIdSet = useMemo(
     () => new Set(data.restDayHabits.map((h) => h.id)),
     [data.restDayHabits],
   );
 
-  const filteredHabits = useMemo(() => {
-    return data.habits.filter((h) => {
-      const isRest = restDayIdSet.has(h.id);
-      const target = Math.max(
+  const habitMetricsById = useMemo(() => {
+    const map: Record<string, HabitMetricSummary> = {};
+    for (const habit of data.habits) {
+      const creationKey = habitCreationDateKey(habit.created_at);
+      const isRestDay = restDayIdSet.has(habit.id);
+      const todayCount = data.todayHabitCounts[habit.id] ?? 0;
+      const todayTarget = Math.max(
         1,
-        getHabitTargetForDate(h.rule_history, data.todayKey, h.target_per_day),
+        getHabitTargetForDate(habit.rule_history, data.todayKey, habit.target_per_day, creationKey),
       );
-      const done = !isRest && (data.todayHabitCounts[h.id] ?? 0) >= target;
-      if (statusFilter === 'todo' && (done || isRest)) return false;
+      const done = !isRestDay && todayCount >= todayTarget;
+      const progressRatio = isRestDay ? 0 : Math.min(1, todayCount / todayTarget);
+
+      const rows = completionsByHabitId[habit.id] ?? [];
+      const dayCompletions = buildDayCompletions(
+        rows,
+        habit.target_per_day,
+        90,
+        habit.rule_history,
+        creationKey,
+        data.todayKey,
+        habit.lifecycle_history,
+      );
+      const streak = calculateCurrentStreak(dayCompletions, data.todayKey);
+
+      const rule = getHabitRuleForDate(
+        habit.rule_history,
+        data.todayKey,
+        habit.target_per_day,
+        creationKey,
+      );
+      const scheduleLabel = rule ? formatHabitSchedule(rule.weekdays) : 'Every day';
+      const categoryLabel = CATEGORIES.find((c) => c.id === habit.category)?.label ?? 'Anytime';
+
+      const byDate: Record<string, number> = {};
+      for (const r of rows) {
+        byDate[r.date_key] = r.count;
+      }
+
+      // Evaluate each historical cell against its effective-dated target (P19).
+      const ratios21 = last21Keys.map((dk, idx) => {
+        const c = idx === last21Keys.length - 1 ? todayCount : (byDate[dk] ?? 0);
+        const dayTarget = Math.max(
+          1,
+          getHabitTargetForDate(habit.rule_history, dk, habit.target_per_day, creationKey),
+        );
+        const actionable = isHabitActionableOn(
+          habit.rule_history,
+          dk,
+          habit.target_per_day,
+          creationKey,
+          habit.lifecycle_history,
+        );
+        if (!actionable && c === 0) return 0;
+        return Math.min(1, c / dayTarget);
+      });
+
+      const hits21 = ratios21.filter((r) => r >= 1).length;
+
+      map[habit.id] = {
+        habit,
+        todayCount,
+        todayTarget,
+        isRestDay,
+        done,
+        progressRatio,
+        streak,
+        scheduleLabel,
+        categoryLabel,
+        ratios21,
+        hits21,
+      };
+    }
+    return map;
+  }, [
+    completionsByHabitId,
+    data.habits,
+    data.todayHabitCounts,
+    data.todayKey,
+    last21Keys,
+    restDayIdSet,
+  ]);
+
+  // Daily progress denominator uses due (scheduled) habits only (P18).
+  const totalDueHabits = data.dueHabits.length;
+  const doneDueHabits = data.habitsDoneToday;
+
+  const filteredDueHabits = useMemo(() => {
+    return data.dueHabits.filter((h) => {
+      const m = habitMetricsById[h.id];
+      const done = m?.done ?? false;
+      if (statusFilter === 'todo' && done) return false;
       if (statusFilter === 'done' && !done) return false;
       if (timeFilter !== 'all' && h.category !== timeFilter) return false;
       return true;
     });
-  }, [data.habits, data.todayHabitCounts, data.todayKey, restDayIdSet, statusFilter, timeFilter]);
+  }, [data.dueHabits, habitMetricsById, statusFilter, timeFilter]);
 
-  const pulsePlant = (habitId: string) => {
-    setWaterPulseKey((k) => k + 1);
-    setPlantPulseMap((prev) => ({ ...prev, [habitId]: (prev[habitId] ?? 0) + 1 }));
-  };
+  const filteredRestHabits = useMemo(() => {
+    if (timeFilter === 'all') return data.restDayHabits;
+    return data.restDayHabits.filter((h) => h.category === timeFilter);
+  }, [data.restDayHabits, timeFilter]);
+
+  const restSectionExpanded =
+    restSectionOpen || (data.dueHabits.length === 0 && filteredRestHabits.length > 0);
+
+  // High-contrast FilterChip accent tokens (guaranteed >= 4.5:1 with #FFFFFF foreground in all 4 themes)
+  const chipGreen = palette.isDark ? '#167445' : palette.green;
+  const chipBlue = palette.isDark ? '#2854B5' : palette.blue;
+  const chipAmber = '#965B00';
+  const chipViolet = palette.isDark ? '#5A3EC2' : palette.violet;
 
   const handlePop = async (habit: Habit) => {
     if (restDayIdSet.has(habit.id)) {
       showError('Rest day', `${habit.name} is not scheduled today.`);
       return;
     }
+
+    const creationKey = habitCreationDateKey(habit.created_at);
     const target = Math.max(
       1,
-      getHabitTargetForDate(habit.rule_history, data.todayKey, habit.target_per_day),
+      getHabitTargetForDate(habit.rule_history, data.todayKey, habit.target_per_day, creationKey),
     );
-    const wasAllDone = totalHabits > 0 && doneHabits >= totalHabits;
-    const willBeAllDone =
-      !wasAllDone &&
-      (data.todayHabitCounts[habit.id] ?? 0) + 1 >= target &&
-      doneHabits + 1 >= totalHabits;
+    const prevCount = data.todayHabitCounts[habit.id] ?? 0;
+    const prevAlmanac = data.almanacToday;
 
     try {
       const res = await data.popHabit(habit);
@@ -304,29 +514,74 @@ export function HabitGardenScreen() {
         showError('Not updated', `${habit.name} could not be incremented today.`);
         return;
       }
-      setSelectedHabitId(habit.id);
-      pulsePlant(habit.id);
-      playSound('splash');
 
-      if (res.justFinished && willBeAllDone) {
+      // Compute exact previous vs next Architectural Almanac thresholds
+      const prevHabitCredit = Math.min(1, prevCount / target);
+      const nextHabitCredit = Math.min(1, res.nextCount / target);
+      const deltaCredit = Math.max(0, nextHabitCredit - prevHabitCredit);
+      const scheduledCount = Math.max(1, prevAlmanac.scheduledCount);
+      const nextRatio = Math.min(1, (prevAlmanac.completedUnits + deltaCredit) / scheduledCount);
+      const nextStage = computeStructuralStage(nextRatio);
+      const nextEmbellishment = computeEmbellishmentTier(nextRatio).tier;
+      const monument = prevAlmanac.activeMonument;
+
+      const crossedCollectible =
+        !prevAlmanac.isCollectedToday && nextRatio >= COLLECTIBLE_THRESHOLD;
+      const crossedFullRadiance = prevAlmanac.embellishmentTier < 4 && nextEmbellishment === 4;
+      const crossedMidEmbellishment =
+        nextEmbellishment > prevAlmanac.embellishmentTier && nextEmbellishment < 4;
+      const advancedStage =
+        nextStage > prevAlmanac.structuralStage && nextStage < MAX_STRUCTURAL_STAGES;
+
+      if (crossedCollectible) {
+        // 75% (Stage 16/16) is genuine, complete victory! (triggerMilestone plays 'fanfare')
         triggerMilestone({
-          title: 'Conservatory in Full Bloom!',
-          subtitle: `All ${totalHabits} pots grew from empty soil to full maturity today.`,
+          title: 'Monument Complete & Collected!',
+          subtitle: crossedFullRadiance
+            ? `${monument.name} added to your Passport — plus Full Radiance bonus unlocked!`
+            : `${monument.name} added to your Passport!`,
           xp: 0,
-          badgeKind: 'bloom',
-          accentColor: palette.green,
+          badgeKind: 'star',
+          accentColor: monument.accentHex,
+          ctaLabel: 'Celebrate',
+        });
+      } else if (crossedFullRadiance) {
+        // 100% is pure joyful bonus delight — never an obligation!
+        playSound('celebrate');
+        triggerBurst({
+          title: 'Full Radiance Bonus Unlocked! ✨',
+          subtitle: `${monument.name} · ${monument.embellishmentLabels[3]}`,
+          color: monument.accentHex,
+          celebratePip: true,
+        });
+      } else if (crossedMidEmbellishment) {
+        const tierIdx = Math.max(0, Math.min(3, nextEmbellishment - 1));
+        const tierName = EMBELLISHMENT_TIER_NAMES[tierIdx] ?? 'Flourish';
+        const customLabel = monument.embellishmentLabels[tierIdx] ?? tierName;
+        playSound('chime');
+        triggerBurst({
+          title: `+Bonus: ${customLabel}!`,
+          subtitle: `${tierName} flourish (+${nextEmbellishment}/4) on ${monument.name}`,
+          color: palette.amber,
+          celebratePip: true,
+        });
+      } else if (advancedStage) {
+        const stageLabel = monument.stageLabels[Math.max(0, nextStage - 1)] ?? `Stage ${nextStage}`;
+        playSound('combo');
+        triggerBurst({
+          title: `Stage ${nextStage}/${MAX_STRUCTURAL_STAGES} · ${stageLabel}`,
+          subtitle: `${habit.name} raised today’s ${monument.name}`,
+          color: habit.color || monument.accentHex,
         });
       } else if (res.justFinished) {
         playSound('combo');
-        const spName = allPlantsById[habit.id]?.species.name ?? 'Specimen';
         triggerBurst({
-          title: `${spName} fully grown!`,
-          subtitle: `${habit.name} reached step 16/16 today`,
+          title: `${habit.name} complete!`,
+          subtitle: `${res.nextCount}/${target} ${habit.unit ?? 'done'} today`,
           color: habit.color || palette.green,
-          celebratePip: true,
         });
       } else {
-        playSound('combo');
+        playSound('pop');
       }
     } catch (err) {
       showError('Check-in failed', getSaveFailureMessage(err, 'Could not save habit check-in.'));
@@ -336,7 +591,6 @@ export function HabitGardenScreen() {
   const handleUndo = async (habit: Habit) => {
     try {
       await data.unpopHabit(habit);
-      setSelectedHabitId(habit.id);
       playSound('tap');
     } catch (err) {
       showError('Undo failed', getSaveFailureMessage(err, 'Could not undo habit check-in.'));
@@ -356,13 +610,10 @@ export function HabitGardenScreen() {
       return;
     }
 
-    const chosenSpecies =
-      newSpecies === 'random' ? pickRandomSpecies(Object.values(resolvedSpeciesPrefs)) : newSpecies;
-
     creatingRef.current = true;
     setCreating(true);
     try {
-      const createdId = await data.createHabit({
+      await data.createHabit({
         name: cleanName,
         targetPerDay: rawNum,
         category: newCategory,
@@ -370,17 +621,14 @@ export function HabitGardenScreen() {
         color: newColor,
         unit: newUnit.trim() || 'times',
       });
-      setHabitSpecies(createdId, chosenSpecies);
-      setSelectedHabitId(createdId);
       playSound('celebrate');
       triggerBurst({
-        title: 'Fresh pot placed!',
-        subtitle: `${cleanName} starts empty and grows across 16 steps`,
+        title: 'Habit added!',
+        subtitle: `${cleanName} now builds today’s ${data.almanacToday.activeMonument.name}`,
         color: newColor,
       });
       setNewName('');
       setNewTargetText('8');
-      setNewSpecies('random');
       setCreateError(null);
       setCreateOpen(false);
     } catch (err) {
@@ -409,8 +657,8 @@ export function HabitGardenScreen() {
       );
       playSound('fanfare');
       triggerBurst({
-        title: '4 fresh pots placed!',
-        subtitle: 'Log your first check-in to watch them sprout',
+        title: '4 starter habits ready!',
+        subtitle: `Check in to start raising today’s ${data.almanacToday.activeMonument.name}`,
         color: palette.green,
         celebratePip: true,
       });
@@ -424,11 +672,281 @@ export function HabitGardenScreen() {
     }
   };
 
-  const detailPlant = detailHabitId ? (allPlantsById[detailHabitId] ?? null) : null;
+  const detailMetric = detailHabitId ? (habitMetricsById[detailHabitId] ?? null) : null;
+  const activeMonument = data.almanacToday.activeMonument;
+  const perHabitSharePct =
+    data.almanacToday.scheduledCount > 0 ? Math.round(100 / data.almanacToday.scheduledCount) : 100;
+
+  const renderHabitCard = (habit: Habit) => {
+    const metric = habitMetricsById[habit.id];
+    if (!metric) return null;
+
+    const {
+      todayCount,
+      todayTarget,
+      isRestDay,
+      done,
+      progressRatio,
+      streak,
+      scheduleLabel,
+      categoryLabel,
+      ratios21,
+      hits21,
+    } = metric;
+    const color = habit.color || palette.green;
+    const progressTextColor = resolveAccessibleAccentText(
+      color,
+      palette.surfaceSubtle,
+      palette.ink,
+    );
+    const unitLabel = habit.unit?.trim() || 'today';
+    const showPartialUndo = !isRestDay && !done && todayCount > 0;
+
+    return (
+      <TactileCard
+        key={habit.id}
+        variant="raised"
+        accentColor={done ? color : undefined}
+        containerStyle={{ width: isWide ? '48.6%' : '100%', flexGrow: 1, minWidth: 0 }}
+        style={{ padding: isNarrow ? 16 : 20, gap: 14 }}
+      >
+        {/* Top Header with Sculpted Architectural Medallion */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Open ${habit.name} details. ${
+            isRestDay ? 'Scheduled rest day' : `${todayCount} of ${todayTarget} ${unitLabel}`
+          }, ${streak} day streak`}
+          onPress={() => {
+            playSound('tap');
+            setDetailHabitId(habit.id);
+          }}
+          style={[
+            {
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+              minHeight: 56,
+            },
+            Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+          ]}
+        >
+          <View
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 }}
+          >
+            <HabitProgressMedallion
+              icon={habit.icon}
+              color={color}
+              ratio={progressRatio}
+              done={done}
+              isRestDay={isRestDay}
+              size={56}
+            />
+            <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+              <Text
+                style={{
+                  fontFamily: DISPLAY_FONT,
+                  fontWeight: '800',
+                  fontSize: 17.5,
+                  color: palette.ink,
+                }}
+                numberOfLines={1}
+              >
+                {habit.name}
+              </Text>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 6,
+                  flexWrap: 'wrap',
+                }}
+              >
+                <Text
+                  style={{
+                    fontFamily: SANS_FONT,
+                    fontWeight: '700',
+                    fontSize: 12,
+                    color: palette.inkSoft,
+                  }}
+                >
+                  {categoryLabel}
+                  {scheduleLabel !== 'Every day' ? ` · ${scheduleLabel}` : ''}
+                </Text>
+                {!isRestDay ? (
+                  <View
+                    style={{
+                      paddingHorizontal: 8,
+                      paddingVertical: 2,
+                      borderRadius: 999,
+                      backgroundColor: palette.surfaceSubtle,
+                      borderWidth: 1,
+                      borderColor: done ? `${color}55` : palette.border,
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontFamily: MONO_FONT,
+                        fontWeight: '800',
+                        fontSize: 11,
+                        color: progressTextColor,
+                      }}
+                    >
+                      {todayCount}/{todayTarget} {unitLabel}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+            </View>
+          </View>
+
+          <View
+            accessible
+            accessibilityLabel={`${streak} day streak`}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 4,
+              paddingHorizontal: 10,
+              paddingVertical: 5,
+              borderRadius: 999,
+              backgroundColor: streak > 0 ? palette.coralSoft : palette.surfaceSubtle,
+              flexShrink: 0,
+            }}
+          >
+            <Ionicons name="flame" size={13} color={streak > 0 ? palette.coral : palette.inkSoft} />
+            <Text
+              style={{
+                fontFamily: MONO_FONT,
+                fontWeight: '800',
+                fontSize: 12,
+                color: streak > 0 ? palette.coral : palette.inkSoft,
+              }}
+            >
+              {streak}d
+            </Text>
+          </View>
+        </Pressable>
+
+        {/* Optional 21-Day Matrix (toggled via header or viewed in Detail Modal on card tap) */}
+        {showHistory ? (
+          <View
+            style={{
+              padding: 12,
+              borderRadius: 16,
+              backgroundColor: palette.surfaceSubtle,
+              gap: 8,
+            }}
+          >
+            <View
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 8,
+              }}
+            >
+              <Text
+                style={{
+                  fontFamily: SANS_FONT,
+                  fontWeight: '700',
+                  fontSize: 11,
+                  color: palette.inkSoft,
+                }}
+              >
+                LAST 21 DAYS
+              </Text>
+              <Text
+                style={{
+                  fontFamily: MONO_FONT,
+                  fontWeight: '700',
+                  fontSize: 11,
+                  color: palette.inkSoft,
+                }}
+              >
+                {hits21}/21 days hit
+              </Text>
+            </View>
+            <HabitMatrixStrip ratios={ratios21} color={color} columns={7} />
+          </View>
+        ) : null}
+
+        {/* Tactile Check-In Button (honest rest-day lock — P18) */}
+        {isRestDay ? (
+          <View
+            style={{
+              minHeight: 44,
+              paddingVertical: 10,
+              paddingHorizontal: 14,
+              borderRadius: 15,
+              backgroundColor: palette.surfaceSubtle,
+              borderWidth: 1,
+              borderColor: palette.border,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 6,
+            }}
+          >
+            <Ionicons name="moon-outline" size={14} color={palette.inkSoft} />
+            <Text
+              style={{
+                fontFamily: SANS_FONT,
+                fontWeight: '700',
+                fontSize: 13,
+                color: palette.inkSoft,
+              }}
+            >
+              Scheduled rest day
+            </Text>
+          </View>
+        ) : (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            {showPartialUndo ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Undo check-in for ${habit.name}`}
+                onPress={() => void handleUndo(habit)}
+                style={[
+                  {
+                    width: 44,
+                    height: 46,
+                    flexShrink: 0,
+                    borderRadius: 14,
+                    backgroundColor: palette.surfaceSubtle,
+                    borderWidth: 1.5,
+                    borderColor: palette.borderStrong,
+                    borderBottomWidth: 3.5,
+                    borderBottomColor: palette.lipNeutral,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  },
+                  Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+                ]}
+              >
+                <Ionicons name="arrow-undo" size={16} color={palette.inkSoft} />
+              </Pressable>
+            ) : null}
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <RitualCheckButton
+                done={done}
+                color={color}
+                progressLabel={
+                  todayTarget > 1 ? `Check in +1 (${todayCount}/${todayTarget})` : 'Check In Today'
+                }
+                onComplete={() => void handlePop(habit)}
+                onUndo={todayCount > 0 ? () => void handleUndo(habit) : undefined}
+              />
+            </View>
+          </View>
+        )}
+      </TactileCard>
+    );
+  };
 
   return (
     <View style={{ gap: 22 }}>
-      {/* COMPACT PAGE HEADER (keeps the Living Conservatory as the visual star) */}
+      {/* COMPACT PAGE HEADER */}
       <View
         style={{
           flexDirection: 'row',
@@ -438,7 +956,7 @@ export function HabitGardenScreen() {
           gap: 12,
         }}
       >
-        <View>
+        <View style={{ flexShrink: 1, minWidth: 180 }}>
           <Text
             style={{
               fontFamily: DISPLAY_FONT,
@@ -448,7 +966,7 @@ export function HabitGardenScreen() {
               color: palette.ink,
             }}
           >
-            Habit Garden
+            Habits
           </Text>
           <Text
             style={{
@@ -459,33 +977,36 @@ export function HabitGardenScreen() {
               marginTop: 2,
             }}
           >
-            Every pot grows across 16 daily steps as you check in.
+            Daily consistency builds today’s architectural masterpiece.
           </Text>
         </View>
         <TactileButton
-          label="Plant Habit"
+          label="New Habit"
+          accessibilityLabel="Add habit"
           icon="add"
           tone="green"
           size="md"
-          onPress={() => setCreateOpen(true)}
+          onPress={() => {
+            setCreateError(null);
+            setCreateOpen(true);
+          }}
         />
       </View>
 
-      {/* INTERACTIVE 16-STEP LIVING CONSERVATORY */}
-      <LivingHabitConservatory
-        conservatory={conservatory}
-        selectedHabitId={effectiveSelectedHabitId}
-        onSelectHabit={(id) => setSelectedHabitId(id)}
-        onWaterHabit={(plant) => void handlePop(plant.habit)}
-        onUndoHabit={(plant) => void handleUndo(plant.habit)}
-        onChangeSpecies={setHabitSpecies}
-        onPlantFirst={() => {
-          setCreateError(null);
-          setCreateOpen(true);
+      {/* INTERACTIVE 3D ARCHITECTURAL ALMANAC MONUMENT HERO */}
+      <LivingHabitMonument
+        almanac={data.almanacToday}
+        isDarkTheme={palette.isDark}
+        onSelectMonumentOverride={(id) => {
+          void data.selectTodayMonumentOverride(id).catch((err) => {
+            showError(
+              'Could not switch monument',
+              getSaveFailureMessage(err, 'Failed to update today’s monument selection.'),
+            );
+          });
         }}
-        onLoadStarters={() => void handleLoadStarters()}
-        waterPulseKey={waterPulseKey}
-        plantPulseMap={plantPulseMap}
+        onOpenInspector={(id) => setInspectMonumentId(id)}
+        onOpenAlmanac={() => setActiveDestination('momentum')}
       />
 
       {/* CLEAN FILTER BAR + PROGRESSIVE TIME-OF-DAY & 21-DAY HISTORY CONTROLS */}
@@ -503,37 +1024,40 @@ export function HabitGardenScreen() {
             <FilterChip
               label="All"
               active={statusFilter === 'all'}
-              accent={palette.green}
-              count={totalHabits}
+              accent={chipGreen}
+              count={totalDueHabits}
               onPress={() => setStatusFilter('all')}
             />
             <FilterChip
               label="To Do"
               active={statusFilter === 'todo'}
-              accent={palette.cyan}
-              count={Math.max(0, totalHabits - doneHabits)}
+              accent={chipBlue}
+              count={Math.max(0, totalDueHabits - doneDueHabits)}
               onPress={() => setStatusFilter('todo')}
             />
             <FilterChip
-              label="Grown"
+              label="Done"
               active={statusFilter === 'done'}
-              accent={palette.green}
-              count={doneHabits}
+              accent={chipGreen}
+              count={doneDueHabits}
               onPress={() => setStatusFilter('done')}
             />
 
             <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Filter habits by time of day"
+              accessibilityState={{ expanded: timeDrawerOpen }}
               onPress={() => {
                 playSound('tick');
                 setTimeDrawerOpen((v) => !v);
               }}
-              accessibilityLabel="Filter habits by time of day"
               style={[
                 {
+                  minHeight: 44,
                   flexDirection: 'row',
                   alignItems: 'center',
-                  gap: 5,
-                  paddingHorizontal: 12,
+                  gap: 6,
+                  paddingHorizontal: 13,
                   paddingVertical: 8,
                   borderRadius: 99,
                   backgroundColor:
@@ -542,22 +1066,22 @@ export function HabitGardenScreen() {
                       : palette.surfaceRaised,
                   borderWidth: 1.5,
                   borderColor:
-                    timeFilter !== 'all' || timeDrawerOpen ? `${palette.amber}66` : palette.border,
+                    timeFilter !== 'all' || timeDrawerOpen ? palette.amberDeep : palette.border,
                 },
                 Platform.OS === 'web' ? { cursor: 'pointer' } : null,
               ]}
             >
               <Ionicons
                 name="time-outline"
-                size={13}
-                color={timeFilter !== 'all' ? palette.amberDeep : palette.inkSoft}
+                size={14}
+                color={timeFilter !== 'all' ? palette.ink : palette.inkSoft}
               />
               <Text
                 style={{
                   fontFamily: SANS_FONT,
                   fontWeight: '800',
-                  fontSize: 12,
-                  color: timeFilter !== 'all' ? palette.amberDeep : palette.inkSoft,
+                  fontSize: 12.5,
+                  color: timeFilter !== 'all' ? palette.ink : palette.inkSoft,
                 }}
               >
                 {timeFilter === 'all'
@@ -566,44 +1090,54 @@ export function HabitGardenScreen() {
               </Text>
               <Ionicons
                 name={timeDrawerOpen ? 'chevron-up' : 'chevron-down'}
-                size={12}
-                color={timeFilter !== 'all' ? palette.amberDeep : palette.inkMuted}
+                size={13}
+                color={timeFilter !== 'all' ? palette.ink : palette.inkSoft}
               />
             </Pressable>
           </View>
 
-          {totalHabits > 0 ? (
+          {data.habits.length > 0 ? (
             <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={showHistory ? 'Hide 21-day history' : 'Show 21-day history'}
+              accessibilityState={{ selected: showHistory }}
               onPress={() => {
                 playSound('tick');
                 setShowHistory((v) => !v);
               }}
               style={[
                 {
+                  minHeight: 44,
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: 6,
-                  paddingHorizontal: 12,
-                  paddingVertical: 7,
+                  paddingHorizontal: 13,
+                  paddingVertical: 8,
                   borderRadius: 99,
                   backgroundColor: showHistory ? palette.greenSoft : palette.surfaceRaised,
-                  borderWidth: 1,
-                  borderColor: showHistory ? `${palette.green}55` : palette.border,
+                  borderWidth: 1.5,
+                  borderColor: showHistory ? palette.green : palette.border,
                 },
                 Platform.OS === 'web' ? { cursor: 'pointer' } : null,
               ]}
             >
               <Ionicons
                 name="calendar-outline"
-                size={13}
-                color={showHistory ? palette.green : palette.inkMuted}
+                size={14}
+                color={
+                  showHistory ? (palette.isDark ? palette.ink : palette.greenDeep) : palette.inkSoft
+                }
               />
               <Text
                 style={{
                   fontFamily: SANS_FONT,
                   fontWeight: '700',
-                  fontSize: 12,
-                  color: showHistory ? palette.green : palette.inkSoft,
+                  fontSize: 12.5,
+                  color: showHistory
+                    ? palette.isDark
+                      ? palette.ink
+                      : palette.greenDeep
+                    : palette.inkSoft,
                 }}
               >
                 {showHistory ? 'Hide 21-day grids' : '21-day history'}
@@ -617,7 +1151,7 @@ export function HabitGardenScreen() {
             <FilterChip
               label="All times"
               active={timeFilter === 'all'}
-              accent={palette.amber}
+              accent={chipAmber}
               onPress={() => setTimeFilter('all')}
             />
             {CATEGORIES.map((cat) => (
@@ -627,12 +1161,12 @@ export function HabitGardenScreen() {
                 active={timeFilter === cat.id}
                 accent={
                   cat.id === 'morning'
-                    ? palette.amber
+                    ? chipAmber
                     : cat.id === 'afternoon'
-                      ? palette.blue
+                      ? chipBlue
                       : cat.id === 'evening'
-                        ? palette.violet
-                        : palette.green
+                        ? chipViolet
+                        : chipGreen
                 }
                 count={data.habits.filter((h) => h.category === cat.id).length}
                 onPress={() => setTimeFilter((prev) => (prev === cat.id ? 'all' : cat.id))}
@@ -642,19 +1176,36 @@ export function HabitGardenScreen() {
         ) : null}
       </View>
 
-      {/* 2-COLUMN TACTILE HABIT CARDS WITH LIVE 16-STEP POTTED SPECIMEN */}
-      {filteredHabits.length === 0 ? (
-        <TactileCard variant="inset" style={{ padding: 34, alignItems: 'center', gap: 12 }}>
-          <Ionicons name="leaf-outline" size={34} color={palette.inkMuted} />
+      {/* DUE HABITS GRID OR CALM EMPTY STATE */}
+      {data.habits.length === 0 ? (
+        <TactileCard
+          variant="inset"
+          style={{ padding: isNarrow ? 24 : 34, alignItems: 'center', gap: 12 }}
+        >
+          <View
+            style={{
+              width: 52,
+              height: 52,
+              borderRadius: 16,
+              backgroundColor: palette.surface,
+              borderWidth: 1,
+              borderColor: palette.borderStrong,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Ionicons name="business-outline" size={26} color={palette.inkSoft} />
+          </View>
           <Text
             style={{
               fontFamily: DISPLAY_FONT,
               fontWeight: '800',
-              fontSize: 18,
+              fontSize: 19,
               color: palette.ink,
+              textAlign: 'center',
             }}
           >
-            No specimens in this view yet
+            Start your first daily habit
           </Text>
           <Text
             style={{
@@ -663,267 +1214,218 @@ export function HabitGardenScreen() {
               fontSize: 14,
               color: palette.inkSoft,
               textAlign: 'center',
+              maxWidth: 420,
             }}
           >
-            Switch filters or place a new habit pot on your conservatory shelf.
+            Each check-in raises today’s {activeMonument.name} stage by stage — reach 75% to seal it
+            in your Passport.
           </Text>
-          <TactileButton
-            label="Plant New Habit"
-            icon="add"
-            tone="green"
-            size="sm"
-            onPress={() => setCreateOpen(true)}
-          />
+          <View
+            style={{
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              justifyContent: 'center',
+              gap: 10,
+              marginTop: 4,
+            }}
+          >
+            <TactileButton
+              label="New Habit"
+              icon="add"
+              tone="green"
+              size="sm"
+              onPress={() => {
+                setCreateError(null);
+                setCreateOpen(true);
+              }}
+            />
+            <TactileButton
+              label={loadingStarters ? 'Adding starters...' : 'Load 4 Starters'}
+              icon="sparkles"
+              tone="surface"
+              size="sm"
+              disabled={loadingStarters}
+              onPress={() => void handleLoadStarters()}
+            />
+          </View>
         </TactileCard>
+      ) : filteredDueHabits.length === 0 ? (
+        data.dueHabits.length > 0 ? (
+          <TactileCard variant="inset" style={{ padding: 28, alignItems: 'center', gap: 10 }}>
+            <Ionicons
+              name={statusFilter === 'todo' ? 'checkmark-done-circle-outline' : 'filter-outline'}
+              size={30}
+              color={palette.inkSoft}
+            />
+            <Text
+              style={{
+                fontFamily: DISPLAY_FONT,
+                fontWeight: '800',
+                fontSize: 18,
+                color: palette.ink,
+                textAlign: 'center',
+              }}
+            >
+              {statusFilter === 'todo' && timeFilter === 'all'
+                ? 'All scheduled habits complete!'
+                : 'No habits in this view'}
+            </Text>
+            <Text
+              style={{
+                fontFamily: SERIF_FONT,
+                fontStyle: 'italic',
+                fontSize: 14,
+                color: palette.inkSoft,
+                textAlign: 'center',
+              }}
+            >
+              {statusFilter === 'todo' && timeFilter === 'all'
+                ? `Today’s ${activeMonument.name} shines at full radiance.`
+                : 'Try switching filters or add a new habit to your routine.'}
+            </Text>
+            {statusFilter !== 'all' || timeFilter !== 'all' ? (
+              <TactileButton
+                label="Show All Habits"
+                tone="surface"
+                size="sm"
+                onPress={() => {
+                  setStatusFilter('all');
+                  setTimeFilter('all');
+                }}
+              />
+            ) : null}
+          </TactileCard>
+        ) : null
       ) : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
-          {filteredHabits.map((habit) => {
-            const plant = allPlantsById[habit.id];
-            const isRestDay = restDayIdSet.has(habit.id);
-            const color = habit.color || palette.green;
-            const count = data.todayHabitCounts[habit.id] ?? 0;
-            const todayTarget = Math.max(
-              1,
-              getHabitTargetForDate(habit.rule_history, data.todayKey, habit.target_per_day),
-            );
-            const done = !isRestDay && count >= todayTarget;
-            const streak = plant?.streak ?? 0;
-            const byDate = completionMap[habit.id] ?? {};
-            // Evaluate each historical cell against its effective-dated target (P19).
-            const ratios21 = last21Keys.map((dk, idx) => {
-              const c = idx === last21Keys.length - 1 ? count : (byDate[dk] ?? 0);
-              const dayTarget = Math.max(
-                1,
-                getHabitTargetForDate(habit.rule_history, dk, habit.target_per_day),
-              );
-              const actionable = isHabitActionableOn(
-                habit.rule_history,
-                dk,
-                habit.target_per_day,
-                undefined,
-                habit.lifecycle_history,
-              );
-              if (!actionable && c === 0) return 0;
-              return Math.min(1, c / dayTarget);
-            });
-
-            return (
-              <TactileCard
-                key={habit.id}
-                variant="raised"
-                accentColor={done ? color : undefined}
-                containerStyle={{ width: isWide ? '48.6%' : '100%', flexGrow: 1 }}
-                style={{ padding: 20, gap: 16 }}
-              >
-                {/* Top Header with Live Sequential Potted Plant */}
-                <Pressable
-                  onPress={() => {
-                    playSound('tap');
-                    setSelectedHabitId(habit.id);
-                    setDetailHabitId(habit.id);
-                  }}
-                  style={[
-                    {
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: 12,
-                    },
-                    Platform.OS === 'web' ? { cursor: 'pointer' } : null,
-                  ]}
-                >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
-                    <View
-                      style={{
-                        width: 60,
-                        height: 60,
-                        borderRadius: 18,
-                        backgroundColor: done ? `${color}18` : palette.surfaceSubtle,
-                        borderWidth: 1,
-                        borderColor: done ? `${color}45` : palette.border,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      {plant ? (
-                        <LowPolyPlantSpecimen
-                          species={plant.species}
-                          growthStep={plant.growthStep}
-                          size={54}
-                          animateKey={plantPulseMap[habit.id] ?? 0}
-                        />
-                      ) : null}
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text
-                        style={{
-                          fontFamily: DISPLAY_FONT,
-                          fontWeight: '800',
-                          fontSize: 18,
-                          color: palette.ink,
-                        }}
-                        numberOfLines={1}
-                      >
-                        {habit.name}
-                      </Text>
-                      <View
-                        style={{
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          gap: 6,
-                          marginTop: 2,
-                          flexWrap: 'wrap',
-                        }}
-                      >
-                        <Text
-                          style={{
-                            fontFamily: SANS_FONT,
-                            fontWeight: '700',
-                            fontSize: 12,
-                            color: palette.inkMuted,
-                          }}
-                        >
-                          {plant
-                            ? `${plant.species.name} · ${plant.growthStep}/${MAX_GROWTH_STEPS}`
-                            : habit.category}
-                        </Text>
-                        <Text style={{ color: palette.inkMuted }}>•</Text>
-                        <Text
-                          style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 12, color }}
-                        >
-                          {count}/{habit.target_per_day} {habit.unit ?? 'today'}
-                        </Text>
-                      </View>
-                    </View>
-                  </View>
-
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 4,
-                      paddingHorizontal: 10,
-                      paddingVertical: 5,
-                      borderRadius: 999,
-                      backgroundColor: streak > 0 ? palette.coralSoft : palette.surfaceSubtle,
-                    }}
-                  >
-                    <Ionicons
-                      name="flame"
-                      size={13}
-                      color={streak > 0 ? palette.coral : palette.inkMuted}
-                    />
-                    <Text
-                      style={{
-                        fontFamily: MONO_FONT,
-                        fontWeight: '800',
-                        fontSize: 12,
-                        color: streak > 0 ? palette.coral : palette.inkMuted,
-                      }}
-                    >
-                      {streak}d
-                    </Text>
-                  </View>
-                </Pressable>
-
-                {/* Optional 21-Day Matrix (toggled via header or viewed in Detail Modal on card tap) */}
-                {showHistory ? (
-                  <View
-                    style={{
-                      padding: 12,
-                      borderRadius: 16,
-                      backgroundColor: palette.surfaceSubtle,
-                      gap: 8,
-                    }}
-                  >
-                    <View
-                      style={{
-                        flexDirection: 'row',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                      }}
-                    >
-                      <Text
-                        style={{
-                          fontFamily: SANS_FONT,
-                          fontWeight: '700',
-                          fontSize: 11,
-                          color: palette.inkMuted,
-                        }}
-                      >
-                        LAST 21 DAYS
-                      </Text>
-                      <Text
-                        style={{
-                          fontFamily: MONO_FONT,
-                          fontWeight: '700',
-                          fontSize: 11,
-                          color: palette.inkSoft,
-                        }}
-                      >
-                        {plant
-                          ? plant.growthStep >= MAX_GROWTH_STEPS
-                            ? `${plant.growthShortLabel} today`
-                            : `${plant.growthShortLabel} · +${plant.unitsToNextGrowth} to grow`
-                          : `${ratios21.filter((r) => r >= 1).length}/21 hit`}
-                      </Text>
-                    </View>
-                    <HabitMatrixStrip ratios={ratios21} color={color} columns={7} />
-                  </View>
-                ) : null}
-
-                {/* Tactile 3D Water / Check-In Button (honest rest-day lock — P18) */}
-                {isRestDay ? (
-                  <View
-                    style={{
-                      paddingVertical: 11,
-                      paddingHorizontal: 14,
-                      borderRadius: 15,
-                      backgroundColor: palette.surfaceSubtle,
-                      borderWidth: 1,
-                      borderColor: palette.border,
-                      alignItems: 'center',
-                    }}
-                  >
-                    <Text
-                      style={{
-                        fontFamily: SANS_FONT,
-                        fontWeight: '700',
-                        fontSize: 13,
-                        color: palette.inkMuted,
-                      }}
-                    >
-                      Scheduled rest day
-                    </Text>
-                  </View>
-                ) : (
-                  <RitualCheckButton
-                    done={done}
-                    color={color}
-                    progressLabel={
-                      todayTarget > 1 ? `Water +1 (${count}/${todayTarget})` : 'Grow Today'
-                    }
-                    onComplete={() => void handlePop(habit)}
-                    onUndo={count > 0 ? () => void handleUndo(habit) : undefined}
-                  />
-                )}
-              </TactileCard>
-            );
-          })}
+          {filteredDueHabits.map((habit) => renderHabitCard(habit))}
         </View>
       )}
+
+      {/* PEACEFUL COLLAPSIBLE "RESTING TODAY" SECTION (ZERO GUILT) */}
+      {filteredRestHabits.length > 0 ? (
+        <View style={{ gap: 12 }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Resting today, ${filteredRestHabits.length} ${
+              filteredRestHabits.length === 1 ? 'habit' : 'habits'
+            }`}
+            accessibilityState={{ expanded: restSectionExpanded }}
+            onPress={() => {
+              playSound('tick');
+              setRestSectionOpen((v) => !v);
+            }}
+            style={[
+              {
+                minHeight: 48,
+                paddingHorizontal: 16,
+                paddingVertical: 12,
+                borderRadius: 18,
+                backgroundColor: palette.surface,
+                borderWidth: 1,
+                borderColor: palette.border,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 10,
+              },
+              Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+            ]}
+          >
+            <View
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}
+            >
+              <View
+                style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: 999,
+                  backgroundColor: palette.surfaceSubtle,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                }}
+              >
+                <Ionicons name="moon-outline" size={16} color={palette.inkSoft} />
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text
+                  style={{
+                    fontFamily: DISPLAY_FONT,
+                    fontWeight: '800',
+                    fontSize: 15,
+                    color: palette.ink,
+                  }}
+                >
+                  Resting today ({filteredRestHabits.length})
+                </Text>
+                <Text
+                  style={{
+                    fontFamily: SANS_FONT,
+                    fontWeight: '600',
+                    fontSize: 12,
+                    color: palette.inkSoft,
+                  }}
+                >
+                  Scheduled off today — excluded from today’s monument target.
+                </Text>
+              </View>
+            </View>
+            <Ionicons
+              name={restSectionExpanded ? 'chevron-up' : 'chevron-down'}
+              size={18}
+              color={palette.inkSoft}
+            />
+          </Pressable>
+
+          {restSectionExpanded ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
+              {filteredRestHabits.map((habit) => renderHabitCard(habit))}
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+
+      {/* FULL-SCREEN INTERACTIVE 3D MONUMENT INSPECTOR MODAL */}
+      <MonumentInspectorModal
+        visible={Boolean(inspectMonumentId)}
+        monumentId={inspectMonumentId}
+        collectionEntry={
+          inspectMonumentId
+            ? (data.almanacCollection.byMonumentId[inspectMonumentId] ?? null)
+            : null
+        }
+        liveStage={
+          inspectMonumentId === data.almanacToday.activeMonument.id
+            ? data.almanacToday.structuralStage
+            : undefined
+        }
+        liveEmbellishment={
+          inspectMonumentId === data.almanacToday.activeMonument.id
+            ? data.almanacToday.embellishmentTier
+            : undefined
+        }
+        isDarkTheme={palette.isDark}
+        onClose={() => setInspectMonumentId(null)}
+      />
 
       {/* CREATE NEW HABIT MODAL */}
       <Modal
         visible={createOpen}
         transparent
-        animationType="fade"
+        animationType={reduceMotion ? 'none' : 'fade'}
         onRequestClose={() => setCreateOpen(false)}
       >
         <View style={styles.modalBackdrop}>
           <TactileCard
             variant="hero"
-            style={{ width: '100%', maxWidth: 520, padding: 24, gap: 16, maxHeight: '92%' }}
+            style={{
+              width: '100%',
+              maxWidth: 520,
+              padding: isNarrow ? 18 : 24,
+              gap: 16,
+              maxHeight: '92%',
+            }}
           >
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 16 }}>
               <View
@@ -931,22 +1433,56 @@ export function HabitGardenScreen() {
                   flexDirection: 'row',
                   alignItems: 'center',
                   justifyContent: 'space-between',
+                  gap: 10,
                 }}
               >
-                <View>
-                  <KickerLabel color={palette.green}>NEW 16-STEP SPECIMEN</KickerLabel>
-                  <Text
-                    style={{
-                      fontFamily: DISPLAY_FONT,
-                      fontWeight: '800',
-                      fontSize: 24,
-                      color: palette.ink,
-                    }}
-                  >
-                    Plant a Habit Pot
-                  </Text>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 12,
+                    flex: 1,
+                    minWidth: 0,
+                  }}
+                >
+                  <HabitProgressMedallion
+                    icon={newIcon}
+                    color={newColor}
+                    ratio={0.75}
+                    done={false}
+                    size={50}
+                  />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <KickerLabel color={palette.isDark ? palette.green : palette.greenDeep}>
+                      ARCHITECTURAL ALMANAC
+                    </KickerLabel>
+                    <Text
+                      style={{
+                        fontFamily: DISPLAY_FONT,
+                        fontWeight: '800',
+                        fontSize: 23,
+                        color: palette.ink,
+                      }}
+                    >
+                      New Habit
+                    </Text>
+                  </View>
                 </View>
-                <Pressable onPress={() => setCreateOpen(false)} style={{ padding: 6 }}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Close new habit modal"
+                  onPress={() => setCreateOpen(false)}
+                  style={[
+                    {
+                      minWidth: 44,
+                      minHeight: 44,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      borderRadius: 999,
+                    },
+                    Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+                  ]}
+                >
                   <Ionicons name="close" size={24} color={palette.inkSoft} />
                 </Pressable>
               </View>
@@ -958,6 +1494,8 @@ export function HabitGardenScreen() {
                   {STARTER_HABITS.map((tpl) => (
                     <Pressable
                       key={tpl.name}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Use template ${tpl.name}`}
                       onPress={() => {
                         playSound('tap');
                         setNewName(tpl.name);
@@ -966,15 +1504,18 @@ export function HabitGardenScreen() {
                         setNewColor(tpl.color);
                         setNewIcon(tpl.icon);
                         setNewCategory(tpl.category);
+                        setCreateError(null);
                       }}
                       style={[
                         {
-                          paddingHorizontal: 11,
-                          paddingVertical: 7,
+                          minHeight: 40,
+                          paddingHorizontal: 12,
+                          paddingVertical: 8,
                           borderRadius: 999,
                           backgroundColor: palette.surfaceSubtle,
                           borderWidth: 1,
                           borderColor: palette.border,
+                          justifyContent: 'center',
                         },
                         Platform.OS === 'web' ? { cursor: 'pointer' } : null,
                       ]}
@@ -994,121 +1535,16 @@ export function HabitGardenScreen() {
                 </View>
               </View>
 
-              {/* Choose Botanical Variety (Random by default!) */}
-              <View style={{ gap: 8 }}>
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                  }}
-                >
-                  <KickerLabel>PLANT VARIETY (16 TYPES)</KickerLabel>
-                  <Text
-                    style={{
-                      fontFamily: SANS_FONT,
-                      fontWeight: '700',
-                      fontSize: 11,
-                      color: palette.green,
-                    }}
-                  >
-                    {newSpecies === 'random'
-                      ? 'Random surprise'
-                      : PLANT_SPECIES_LIST.find((s) => s.id === newSpecies)?.name}
-                  </Text>
-                </View>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={{ gap: 8, paddingBottom: 4 }}
-                >
-                  <Pressable
-                    onPress={() => {
-                      playSound('tap');
-                      setNewSpecies('random');
-                    }}
-                    style={[
-                      {
-                        width: 88,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        paddingVertical: 10,
-                        paddingHorizontal: 6,
-                        borderRadius: 16,
-                        backgroundColor:
-                          newSpecies === 'random' ? palette.greenSoft : palette.surfaceSubtle,
-                        borderWidth: 1.5,
-                        borderColor: newSpecies === 'random' ? palette.green : palette.border,
-                        gap: 6,
-                      },
-                      Platform.OS === 'web' ? { cursor: 'pointer' } : null,
-                    ]}
-                  >
-                    <Ionicons
-                      name="shuffle"
-                      size={26}
-                      color={newSpecies === 'random' ? palette.green : palette.inkSoft}
-                    />
-                    <Text
-                      style={{
-                        fontFamily: SANS_FONT,
-                        fontWeight: '800',
-                        fontSize: 11,
-                        color: newSpecies === 'random' ? palette.green : palette.inkSoft,
-                      }}
-                    >
-                      Random
-                    </Text>
-                  </Pressable>
-
-                  {PLANT_SPECIES_LIST.map((sp) => {
-                    const active = newSpecies === sp.id;
-                    return (
-                      <Pressable
-                        key={sp.id}
-                        onPress={() => {
-                          playSound('tap');
-                          setNewSpecies(sp.id);
-                        }}
-                        style={[
-                          {
-                            width: 96,
-                            alignItems: 'center',
-                            paddingVertical: 8,
-                            paddingHorizontal: 6,
-                            borderRadius: 16,
-                            backgroundColor: active ? palette.greenSoft : palette.surfaceSubtle,
-                            borderWidth: 1.5,
-                            borderColor: active ? palette.green : palette.border,
-                            gap: 2,
-                          },
-                          Platform.OS === 'web' ? { cursor: 'pointer' } : null,
-                        ]}
-                      >
-                        <LowPolyPlantSpecimen species={sp} growthStep={16} size={48} instant />
-                        <Text
-                          style={{
-                            fontFamily: SANS_FONT,
-                            fontWeight: '800',
-                            fontSize: 11,
-                            color: active ? palette.green : palette.inkSoft,
-                          }}
-                          numberOfLines={1}
-                        >
-                          {sp.name}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
-              </View>
-
-              {/* Name */}
+              {/* Habit Name */}
               <View style={{ gap: 6 }}>
                 <KickerLabel>HABIT NAME</KickerLabel>
                 <TextInput
+                  accessibilityLabel="Habit name"
                   value={newName}
-                  onChangeText={setNewName}
+                  onChangeText={(val) => {
+                    setNewName(val);
+                    if (createError) setCreateError(null);
+                  }}
                   placeholder="e.g. Drink 8 glasses of water"
                   placeholderTextColor={palette.inkMuted}
                   style={{
@@ -1126,8 +1562,8 @@ export function HabitGardenScreen() {
                 />
               </View>
 
-              {/* Adaptive Daily Target (supports 1, 8, 16, 100, etc.) & Unit */}
-              <View style={{ flexDirection: 'row', gap: 14 }}>
+              {/* Daily Target (1..99) & Unit */}
+              <View style={{ flexDirection: isNarrow ? 'column' : 'row', gap: 14 }}>
                 <View style={{ flex: 1, gap: 6 }}>
                   <KickerLabel>DAILY TARGET</KickerLabel>
                   <View
@@ -1150,6 +1586,7 @@ export function HabitGardenScreen() {
                       onPress={() => setNewTargetText(String(Math.max(1, parsedNewTarget - 1)))}
                     />
                     <TextInput
+                      accessibilityLabel="Daily target value"
                       value={newTargetText}
                       onChangeText={(txt) => {
                         const digits = txt.replace(/[^0-9]/g, '');
@@ -1184,6 +1621,7 @@ export function HabitGardenScreen() {
                 <View style={{ flex: 1, gap: 6 }}>
                   <KickerLabel>UNIT LABEL</KickerLabel>
                   <TextInput
+                    accessibilityLabel="Unit label"
                     value={newUnit}
                     onChangeText={setNewUnit}
                     placeholder="glasses / pages"
@@ -1204,7 +1642,7 @@ export function HabitGardenScreen() {
                 </View>
               </View>
 
-              {/* Rhythm */}
+              {/* Time-of-day Rhythm */}
               <View style={{ gap: 6 }}>
                 <KickerLabel>RHYTHM</KickerLabel>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -1213,72 +1651,118 @@ export function HabitGardenScreen() {
                       key={c.id}
                       label={c.label}
                       active={newCategory === c.id}
-                      accent={newColor}
+                      accent={chipGreen}
                       onPress={() => setNewCategory(c.id)}
                     />
                   ))}
                 </View>
               </View>
 
-              {/* Accent Color & Icon */}
-              <View
-                style={{
-                  flexDirection: 'row',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  flexWrap: 'wrap',
-                  gap: 12,
-                }}
-              >
-                <View style={{ flexDirection: 'row', gap: 8 }}>
-                  {SWATCHES.map((sw) => (
-                    <Pressable
-                      key={sw}
-                      onPress={() => {
-                        playSound('tap');
-                        setNewColor(sw);
-                      }}
-                      style={[
-                        {
-                          width: 30,
-                          height: 30,
-                          borderRadius: 99,
-                          backgroundColor: sw,
-                          borderWidth: newColor === sw ? 3 : 0,
-                          borderColor: palette.ink,
-                        },
-                        Platform.OS === 'web' ? { cursor: 'pointer' } : null,
-                      ]}
-                    />
-                  ))}
+              {/* Accent Color Swatches */}
+              <View style={{ gap: 8 }}>
+                <KickerLabel>EMBLEM COLOR</KickerLabel>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                  {SWATCHES.map((sw) => {
+                    const selected = newColor === sw.hex;
+                    return (
+                      <Pressable
+                        key={sw.hex}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Select ${sw.name} color`}
+                        accessibilityState={{ selected }}
+                        onPress={() => {
+                          playSound('tap');
+                          setNewColor(sw.hex);
+                        }}
+                        style={[
+                          {
+                            width: 44,
+                            height: 44,
+                            borderRadius: 99,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            borderWidth: selected ? 2 : 1,
+                            borderColor: selected ? palette.ink : palette.border,
+                            backgroundColor: palette.surfaceSubtle,
+                          },
+                          Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+                        ]}
+                      >
+                        <View
+                          style={{
+                            width: 28,
+                            height: 28,
+                            borderRadius: 99,
+                            backgroundColor: sw.hex,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          {selected ? (
+                            <Ionicons
+                              name="checkmark"
+                              size={15}
+                              color={resolveOnAccentFg(sw.hex)}
+                            />
+                          ) : null}
+                        </View>
+                      </Pressable>
+                    );
+                  })}
                 </View>
-                <View style={{ flexDirection: 'row', gap: 6 }}>
-                  {ICON_OPTIONS.map((ic) => (
-                    <Pressable
-                      key={ic.id}
-                      onPress={() => {
-                        playSound('tap');
-                        setNewIcon(ic.id);
-                      }}
-                      style={[
-                        {
-                          width: 34,
-                          height: 34,
-                          borderRadius: 10,
-                          backgroundColor: newIcon === ic.id ? newColor : palette.surfaceSubtle,
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                        },
-                        Platform.OS === 'web' ? { cursor: 'pointer' } : null,
-                      ]}
-                    >
-                      <Ionicons
-                        name={ic.ion}
-                        size={17}
-                        color={newIcon === ic.id ? '#FFFFFF' : palette.inkSoft}
-                      />
-                    </Pressable>
-                  ))}
+              </View>
+
+              {/* Emblem Icon Picker */}
+              <View style={{ gap: 8 }}>
+                <KickerLabel>EMBLEM ICON</KickerLabel>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  {ICON_OPTIONS.map((ic) => {
+                    const selected = newIcon === ic.id;
+                    return (
+                      <Pressable
+                        key={ic.id}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Select ${ic.label} icon`}
+                        accessibilityState={{ selected }}
+                        onPress={() => {
+                          playSound('tap');
+                          setNewIcon(ic.id);
+                        }}
+                        style={[
+                          {
+                            minWidth: 44,
+                            minHeight: 44,
+                            paddingHorizontal: 10,
+                            borderRadius: 12,
+                            backgroundColor: selected ? newColor : palette.surfaceSubtle,
+                            borderWidth: 1,
+                            borderColor: selected ? newColor : palette.border,
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: 5,
+                          },
+                          Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+                        ]}
+                      >
+                        <Ionicons
+                          name={ic.ion}
+                          size={17}
+                          color={selected ? resolveOnAccentFg(newColor) : palette.inkSoft}
+                        />
+                        <Text
+                          style={{
+                            fontFamily: SANS_FONT,
+                            fontWeight: '700',
+                            fontSize: 12,
+                            color: selected ? resolveOnAccentFg(newColor) : palette.inkSoft,
+                          }}
+                        >
+                          {ic.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
                 </View>
               </View>
 
@@ -1288,7 +1772,7 @@ export function HabitGardenScreen() {
                   style={{
                     fontFamily: SANS_FONT,
                     fontWeight: '700',
-                    fontSize: 12,
+                    fontSize: 12.5,
                     color: palette.coral,
                   }}
                 >
@@ -1307,9 +1791,9 @@ export function HabitGardenScreen() {
                   onPress={() => setCreateOpen(false)}
                 />
                 <TactileButton
-                  label={creating ? 'Saving...' : 'Place Pot'}
-                  icon="leaf"
-                  customColor={newColor}
+                  label={creating ? 'Saving...' : 'Create Habit'}
+                  icon="checkmark-circle"
+                  tone="green"
                   size="md"
                   disabled={!newName.trim() || creating}
                   onPress={() => void handleCreate()}
@@ -1320,158 +1804,261 @@ export function HabitGardenScreen() {
         </View>
       </Modal>
 
-      {/* HABIT SPECIMEN DETAIL INSPECTOR MODAL */}
+      {/* HABIT DETAIL INSPECTOR MODAL */}
       <Modal
-        visible={!!detailPlant}
+        visible={Boolean(detailMetric)}
         transparent
-        animationType="fade"
+        animationType={reduceMotion ? 'none' : 'fade'}
         onRequestClose={() => setDetailHabitId(null)}
       >
-        {detailPlant ? (
+        {detailMetric ? (
           <View style={styles.modalBackdrop}>
             <TactileCard
               variant="hero"
-              style={{ width: '100%', maxWidth: 460, padding: 26, gap: 16 }}
+              style={{
+                width: '100%',
+                maxWidth: 480,
+                maxHeight: '92%',
+                padding: isNarrow ? 18 : 24,
+                gap: 16,
+              }}
             >
-              <View
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                }}
-              >
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
-                  <LowPolyPlantSpecimen
-                    species={detailPlant.species}
-                    growthStep={detailPlant.growthStep}
-                    size={78}
-                    animateKey={plantPulseMap[detailPlant.habit.id] ?? 0}
-                  />
-                  <View style={{ flex: 1 }}>
+              <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 16 }}>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 10,
+                  }}
+                >
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 14,
+                      flex: 1,
+                      minWidth: 0,
+                    }}
+                  >
+                    <HabitProgressMedallion
+                      icon={detailMetric.habit.icon}
+                      color={detailMetric.habit.color || palette.green}
+                      ratio={detailMetric.progressRatio}
+                      done={detailMetric.done}
+                      isRestDay={detailMetric.isRestDay}
+                      size={66}
+                    />
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text
+                        style={{
+                          fontFamily: DISPLAY_FONT,
+                          fontWeight: '800',
+                          fontSize: 21,
+                          color: palette.ink,
+                        }}
+                      >
+                        {detailMetric.habit.name}
+                      </Text>
+                      <Text
+                        style={{
+                          fontFamily: SANS_FONT,
+                          fontWeight: '700',
+                          fontSize: 13,
+                          color: palette.inkSoft,
+                          marginTop: 2,
+                        }}
+                      >
+                        {detailMetric.categoryLabel} · {detailMetric.scheduleLabel}
+                      </Text>
+                    </View>
+                  </View>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Close habit details"
+                    onPress={() => setDetailHabitId(null)}
+                    style={[
+                      {
+                        minWidth: 44,
+                        minHeight: 44,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        borderRadius: 999,
+                      },
+                      Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+                    ]}
+                  >
+                    <Ionicons name="close" size={24} color={palette.inkSoft} />
+                  </Pressable>
+                </View>
+
+                {/* Streak / Today / 21-Day KPIs */}
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <TactileCard
+                    variant="inset"
+                    style={{ flex: 1, padding: 12, alignItems: 'center', gap: 2 }}
+                  >
                     <Text
                       style={{
-                        fontFamily: DISPLAY_FONT,
+                        fontFamily: MONO_FONT,
                         fontWeight: '800',
-                        fontSize: 22,
+                        fontSize: 21,
+                        color: palette.coral,
+                      }}
+                    >
+                      {detailMetric.streak}d
+                    </Text>
+                    <KickerLabel>STREAK</KickerLabel>
+                  </TactileCard>
+                  <TactileCard
+                    variant="inset"
+                    style={{ flex: 1, padding: 12, alignItems: 'center', gap: 2 }}
+                  >
+                    <Text
+                      style={{
+                        fontFamily: MONO_FONT,
+                        fontWeight: '800',
+                        fontSize: 21,
                         color: palette.ink,
                       }}
                     >
-                      {detailPlant.habit.name}
+                      {detailMetric.todayCount}/{detailMetric.todayTarget}
                     </Text>
+                    <KickerLabel>TODAY</KickerLabel>
+                  </TactileCard>
+                  <TactileCard
+                    variant="inset"
+                    style={{ flex: 1, padding: 12, alignItems: 'center', gap: 2 }}
+                  >
                     <Text
                       style={{
-                        fontFamily: SANS_FONT,
+                        fontFamily: MONO_FONT,
+                        fontWeight: '800',
+                        fontSize: 21,
+                        color: palette.isDark ? palette.green : palette.greenDeep,
+                      }}
+                    >
+                      {detailMetric.hits21}/21
+                    </Text>
+                    <KickerLabel>21-DAY</KickerLabel>
+                  </TactileCard>
+                </View>
+
+                {/* 21-Day Consistency Matrix */}
+                <View
+                  style={{
+                    padding: 14,
+                    borderRadius: 16,
+                    backgroundColor: palette.surfaceSubtle,
+                    gap: 8,
+                  }}
+                >
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                    }}
+                  >
+                    <KickerLabel>LAST 21 DAYS</KickerLabel>
+                    <Text
+                      style={{
+                        fontFamily: MONO_FONT,
                         fontWeight: '700',
-                        fontSize: 13,
-                        color: palette.green,
-                      }}
-                    >
-                      {detailPlant.species.name} · Step {detailPlant.growthStep}/{MAX_GROWTH_STEPS}
-                    </Text>
-                    <Text
-                      style={{
-                        fontFamily: SERIF_FONT,
-                        fontStyle: 'italic',
-                        fontSize: 12,
+                        fontSize: 11,
                         color: palette.inkSoft,
-                        marginTop: 2,
                       }}
                     >
-                      {detailPlant.growthNote}
+                      {Math.round((detailMetric.hits21 / 21) * 100)}% consistency
                     </Text>
                   </View>
+                  <HabitMatrixStrip
+                    ratios={detailMetric.ratios21}
+                    color={detailMetric.habit.color || palette.green}
+                    columns={7}
+                  />
                 </View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Close habit details"
-                  onPress={() => setDetailHabitId(null)}
-                  style={{ padding: 6 }}
-                >
-                  <Ionicons name="close" size={24} color={palette.inkSoft} />
-                </Pressable>
-              </View>
 
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                <TactileCard variant="inset" style={{ flex: 1, padding: 12, alignItems: 'center' }}>
-                  <Text
-                    style={{
-                      fontFamily: MONO_FONT,
-                      fontWeight: '800',
-                      fontSize: 22,
-                      color: palette.coral,
-                    }}
-                  >
-                    {detailPlant.streak}d
-                  </Text>
-                  <KickerLabel>STREAK</KickerLabel>
-                </TactileCard>
-                <TactileCard variant="inset" style={{ flex: 1, padding: 12, alignItems: 'center' }}>
-                  <Text
-                    style={{
-                      fontFamily: MONO_FONT,
-                      fontWeight: '800',
-                      fontSize: 22,
-                      color: palette.green,
-                    }}
-                  >
-                    {detailPlant.growthStep}/16
-                  </Text>
-                  <KickerLabel>GROWTH</KickerLabel>
-                </TactileCard>
-                <TactileCard variant="inset" style={{ flex: 1, padding: 12, alignItems: 'center' }}>
-                  <Text
-                    style={{
-                      fontFamily: MONO_FONT,
-                      fontWeight: '800',
-                      fontSize: 22,
-                      color: palette.ink,
-                    }}
-                  >
-                    {detailPlant.todayCount}/{detailPlant.todayTarget}
-                  </Text>
-                  <KickerLabel>TODAY</KickerLabel>
-                </TactileCard>
-              </View>
-
-              <View
-                style={{
-                  flexDirection: 'row',
-                  justifyContent: 'space-between',
-                  gap: 10,
-                  marginTop: 4,
-                }}
-              >
-                <TactileButton
-                  label="Remove"
-                  icon="trash"
-                  tone="surface"
-                  size="sm"
-                  onPress={() => {
-                    playSound('tap');
-                    setConfirmRemoveHabit(detailPlant.habit);
+                {/* Calm Architectural Almanac Contribution Note */}
+                <View
+                  style={{
+                    padding: 14,
+                    borderRadius: 16,
+                    backgroundColor: palette.surfaceWarm,
+                    borderWidth: 1,
+                    borderColor: palette.border,
+                    gap: 6,
                   }}
-                />
-                <View style={{ flexDirection: 'row', gap: 8 }}>
-                  {detailPlant.todayCount > 0 ? (
-                    <TactileButton
-                      icon="arrow-undo"
-                      accessibilityLabel="Undo check-in"
-                      tone="surface"
-                      size="sm"
-                      onPress={() => void handleUndo(detailPlant.habit)}
-                    />
-                  ) : null}
-                  {!restDayIdSet.has(detailPlant.habit.id) ? (
-                    <TactileButton
-                      label="Water +1"
-                      icon="water"
-                      customColor={detailPlant.habit.color || palette.green}
-                      size="sm"
-                      onPress={() => void handlePop(detailPlant.habit)}
-                    />
-                  ) : null}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Ionicons name="business-outline" size={14} color={palette.inkSoft} />
+                    <KickerLabel color={palette.inkSoft}>ARCHITECTURAL ALMANAC</KickerLabel>
+                  </View>
+                  <Text
+                    style={{
+                      fontFamily: SERIF_FONT,
+                      fontStyle: 'italic',
+                      fontSize: 13.5,
+                      lineHeight: 19,
+                      color: palette.inkSoft,
+                    }}
+                  >
+                    {detailMetric.isRestDay
+                      ? `Resting today — this habit is excluded from today’s ${activeMonument.name} blueprint so your rhythm stays calm.`
+                      : detailMetric.done
+                        ? `Contributing full credit (+${perHabitSharePct}%) toward today’s ${activeMonument.name} (Stage ${data.almanacToday.structuralStage}/${MAX_STRUCTURAL_STAGES}).`
+                        : `Each check-in raises today’s ${activeMonument.name} (up to +${perHabitSharePct}% of today’s blueprint — reach 75% to seal it in your Passport).`}
+                  </Text>
                 </View>
-              </View>
+
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: 10,
+                    marginTop: 2,
+                  }}
+                >
+                  <TactileButton
+                    label="Remove"
+                    icon="trash"
+                    tone="surface"
+                    size="sm"
+                    onPress={() => {
+                      playSound('tap');
+                      setConfirmRemoveHabit(detailMetric.habit);
+                    }}
+                  />
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    {detailMetric.todayCount > 0 ? (
+                      <TactileButton
+                        icon="arrow-undo"
+                        accessibilityLabel="Undo check-in"
+                        tone="surface"
+                        size="sm"
+                        onPress={() => void handleUndo(detailMetric.habit)}
+                      />
+                    ) : null}
+                    {!detailMetric.isRestDay ? (
+                      <TactileButton
+                        label={
+                          detailMetric.done
+                            ? 'Completed'
+                            : detailMetric.todayTarget > 1
+                              ? `Check in +1`
+                              : 'Check In'
+                        }
+                        icon={detailMetric.done ? 'checkmark-circle' : 'add-circle'}
+                        tone="green"
+                        size="sm"
+                        onPress={() => void handlePop(detailMetric.habit)}
+                      />
+                    ) : null}
+                  </View>
+                </View>
+              </ScrollView>
             </TactileCard>
           </View>
         ) : null}
@@ -1481,7 +2068,7 @@ export function HabitGardenScreen() {
       <Modal
         visible={confirmRemoveHabit !== null}
         transparent
-        animationType="fade"
+        animationType={reduceMotion ? 'none' : 'fade'}
         onRequestClose={() => setConfirmRemoveHabit(null)}
       >
         <View style={styles.modalBackdrop}>
@@ -1500,8 +2087,16 @@ export function HabitGardenScreen() {
             >
               Remove “{confirmRemoveHabit?.name}”?
             </Text>
-            <Text style={{ fontFamily: SANS_FONT, fontSize: 14, color: palette.inkSoft }}>
-              This removes the habit from your conservatory shelf.
+            <Text
+              style={{
+                fontFamily: SANS_FONT,
+                fontSize: 14,
+                color: palette.inkSoft,
+                lineHeight: 20,
+              }}
+            >
+              This removes the habit from your daily list. Any monuments you already sealed in your
+              Passport stay preserved.
             </Text>
             <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10 }}>
               <TactileButton

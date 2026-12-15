@@ -1,33 +1,29 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { DISPLAY_FONT, SANS_FONT, SERIF_FONT, useWorldTheme } from '@/reboot/theme';
 import { useRebootData } from '@/reboot/store/useRebootData';
 import { useRebootFX } from '@/reboot/rebootFxContext';
+import { useAppNavigation } from '@/core/providers/navigationContext';
 import {
   FilterChip,
   KickerLabel,
   TactileButton,
   TactileCard,
 } from '@/reboot/components/TactileKit';
-import { LivingTaskMonument } from '@/reboot/components/LivingTaskMonument';
-import {
-  computeMonumentState,
-  getStructureForDateKey,
-  type TaskStructureId,
-} from '@/reboot/progression/livingWorlds';
-import {
-  loadTaskStructureModeAsync,
-  readTaskStructureMode,
-  writeTaskStructureMode,
-} from '@/reboot/progression/speciesPrefs';
+import { LivingTaskConservatory } from '@/reboot/components/botanical/LivingTaskConservatory';
+import { CULTIVAR_META, type PlantSpeciesId } from '@/reboot/progression/botanicalCatalog';
+import { TASKS_PER_PLANT, describeBotanicalStage } from '@/reboot/progression/taskConservatory';
 import { getSaveFailureMessage } from '@/core/storage/storageSafety';
 import type { Todo, TodoPriority } from '@/core/db/types';
+
+const BOTANICAL_MILESTONE_STEPS = new Set([1, 5, 10, 15, 17]);
 
 export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo) => void }) {
   const { palette } = useWorldTheme();
   const data = useRebootData();
-  const { playSound, triggerBurst, showError, triggerMilestone } = useRebootFX();
+  const fx = useRebootFX();
+  const nav = useAppNavigation();
 
   const [title, setTitle] = useState('');
   const [notes, setNotes] = useState('');
@@ -38,47 +34,15 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
   const [donePageSize, setDonePageSize] = useState(30);
   const [adding, setAdding] = useState(false);
   const addingRef = useRef(false);
+  const togglingIdsRef = useRef(new Set<string>());
   const [confirmDeleteTodo, setConfirmDeleteTodo] = useState<Todo | null>(null);
-  const [structureMode, setStructureMode] = useState<'auto' | TaskStructureId>(
-    readTaskStructureMode,
-  );
-
-  useEffect(() => {
-    if (Platform.OS === 'web') return;
-    let active = true;
-    void loadTaskStructureModeAsync().then((loaded) => {
-      if (active) setStructureMode(loaded);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
+  const [growthPulseKey, setGrowthPulseKey] = useState(0);
 
   const openTodos = useMemo(() => data.todos.filter((t) => !t.completed), [data.todos]);
   const urgentTodos = useMemo(() => openTodos.filter((t) => t.priority === 'urgent'), [openTodos]);
   const doneTodos = useMemo(() => data.todos.filter((t) => !!t.completed), [data.todos]);
 
-  const todayDefaultStructure = useMemo(
-    () => getStructureForDateKey(data.todayKey),
-    [data.todayKey],
-  );
-
-  const monument = useMemo(
-    () =>
-      computeMonumentState(
-        data.todos,
-        data.todayKey,
-        structureMode === 'auto' ? null : structureMode,
-      ),
-    [data.todos, data.todayKey, structureMode],
-  );
-
-  const handleSelectStructureMode = (next: 'auto' | TaskStructureId) => {
-    setStructureMode(next);
-    writeTaskStructureMode(next);
-  };
-
-  // Paginate historical Placed Stones so large restores do not stall ScrollView (S12).
+  // Paginate historical completed tasks so large restores do not stall ScrollView (S12).
   const visibleTodos =
     filter === 'open'
       ? openTodos
@@ -86,6 +50,17 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
         ? urgentTodos
         : doneTodos.slice(0, donePageSize);
   const hasMoreDone = filter === 'done' && doneTodos.length > donePageSize;
+
+  const handleSelectNextSeed = async (speciesId: PlantSpeciesId | null) => {
+    try {
+      await data.selectPreferredNextSpecies(speciesId);
+    } catch (err) {
+      fx.showError(
+        'Could not save seed choice',
+        getSaveFailureMessage(err, 'Failed to update your next conservatory seed.'),
+      );
+    }
+  };
 
   const handleAdd = async () => {
     const clean = title.trim();
@@ -97,14 +72,14 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
       // Clear fields ONLY after persistence succeeds (P06).
       setTitle('');
       setNotes('');
-      playSound('pop');
-      triggerBurst({
+      fx.playSound('pop');
+      fx.triggerBurst({
         title: 'Task captured',
         subtitle: clean,
         color: priority === 'urgent' ? palette.coral : palette.blue,
       });
     } catch (err) {
-      showError('Task not saved', getSaveFailureMessage(err, 'Could not add task.'));
+      fx.showError('Task not saved', getSaveFailureMessage(err, 'Could not add task.'));
     } finally {
       addingRef.current = false;
       setAdding(false);
@@ -112,52 +87,64 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
   };
 
   const handleToggle = async (todo: Todo) => {
-    const prevMonumentCount = monument.completedCount;
+    if (togglingIdsRef.current.has(todo.id)) return;
+    togglingIdsRef.current.add(todo.id);
+
+    const prevTotal = data.taskConservatory.totalCompletedTasks;
+    const growingPlant = data.taskConservatory.activePlant;
+    const wasIncomplete = todo.completed === 0;
+
     try {
       const becomingDone = await data.flipTodo(todo);
-      if (becomingDone) {
-        const nextCount = prevMonumentCount + 1;
-        if (nextCount === 3) {
-          triggerMilestone({
-            title: `${monument.structure.thresholds.raysLabel} Unlocked!`,
-            subtitle: `Three real accomplishments illuminated your ${monument.structure.name} with volumetric light.`,
+      if (wasIncomplete && becomingDone) {
+        setGrowthPulseKey((k) => k + 1);
+        const nextTotal = prevTotal + 1;
+        const reachedMaturity = nextTotal % TASKS_PER_PLANT === 0;
+
+        if (reachedMaturity) {
+          const cultivarMeta = CULTIVAR_META[growingPlant.cultivarTier];
+          const specimenLabel =
+            growingPlant.cycle >= 2
+              ? `${cultivarMeta.badgeLabel} ${growingPlant.species.name}`
+              : growingPlant.species.name;
+          fx.triggerMilestone({
+            title: `${specimenLabel} Matured!`,
+            subtitle: `Plant #${growingPlant.plantNumber} reached ${TASKS_PER_PLANT}/${TASKS_PER_PLANT}. Joined your Botanical Conservatory!`,
             xp: 0,
-            badgeKind: 'star',
-            accentColor: monument.structure.accentHex,
-            ctaLabel: 'Admire World',
-          });
-        } else if (nextCount === 5) {
-          triggerMilestone({
-            title: `${monument.structure.thresholds.motionLabel} Active!`,
-            subtitle: `Five tasks brought ${monument.structure.name} into full kinetic motion!`,
-            xp: 0,
-            badgeKind: 'star',
-            accentColor: monument.structure.accentHex,
-            ctaLabel: 'Watch It Move',
-          });
-        } else if (nextCount === 6) {
-          triggerMilestone({
-            title: `${monument.structure.name} Complete!`,
-            subtitle: `All 6 architectural tiers stand tall! Extra accomplishments now launch glowing sky lanterns.`,
-            xp: 0,
-            badgeKind: 'star',
-            accentColor: palette.amber,
-            ctaLabel: 'Celebrate Mastery',
+            badgeKind: 'bloom',
+            accentColor:
+              growingPlant.cycle >= 2 ? cultivarMeta.rimColor : growingPlant.species.bloomColor,
+            ctaLabel: 'Admire Conservatory',
           });
         } else {
-          playSound('combo');
-          triggerBurst({
-            title: nextCount > 6 ? 'Sky lantern released!' : `Tier #${nextCount} raised!`,
-            subtitle: todo.title,
-            color: palette.green,
-            celebratePip: true,
-          });
+          const nextStep = nextTotal % TASKS_PER_PLANT;
+          const stage = describeBotanicalStage(nextStep);
+          if (BOTANICAL_MILESTONE_STEPS.has(nextStep)) {
+            fx.playSound(nextStep === 17 ? 'complete' : 'splash');
+            fx.triggerBurst({
+              title: `Stage ${nextStep}/${TASKS_PER_PLANT} · ${stage.title}!`,
+              subtitle: `${growingPlant.species.name} · ${todo.title}`,
+              color: palette.green,
+              celebratePip: true,
+            });
+          } else {
+            fx.playSound('pop');
+            fx.triggerBurst({
+              title: `+1 Botanical Growth · Stage ${nextStep}/${TASKS_PER_PLANT}`,
+              subtitle: `${growingPlant.species.name} · ${todo.title}`,
+              color: palette.green,
+              celebratePip: true,
+            });
+          }
         }
       } else {
-        playSound('tap');
+        // Honest undo / retraction: step back calmly with zero phantom celebration.
+        fx.playSound('tap');
       }
     } catch (err) {
-      showError('Could not update task', getSaveFailureMessage(err, 'Failed to update task.'));
+      fx.showError('Could not update task', getSaveFailureMessage(err, 'Failed to update task.'));
+    } finally {
+      togglingIdsRef.current.delete(todo.id);
     }
   };
 
@@ -167,11 +154,11 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
     const ids = openTodos.map((t) => t.id);
     const [moved] = ids.splice(index, 1);
     ids.splice(target, 0, moved);
-    playSound('tap');
+    fx.playSound('tap');
     try {
       await data.reorderTodos(ids);
     } catch (err) {
-      showError('Reorder failed', getSaveFailureMessage(err, 'Could not save task order.'));
+      fx.showError('Reorder failed', getSaveFailureMessage(err, 'Could not save task order.'));
     }
   };
 
@@ -193,9 +180,11 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
     return { label: 'Focus', color: palette.blue, soft: palette.blueSoft, icon: 'flash' as const };
   };
 
+  const onAccentInk = palette.isDark ? palette.inkInverse : '#FFFFFF';
+
   return (
     <View style={{ gap: 22 }}>
-      {/* COMPACT PAGE HEADER (wrapped cleanly inside narrow 375px viewport — S01) */}
+      {/* COMPACT PAGE HEADER (wrapped cleanly inside narrow 360px viewport — S01) */}
       <View
         style={{
           flexDirection: 'row',
@@ -215,7 +204,7 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
               color: palette.ink,
             }}
           >
-            Tasks & Monument
+            Tasks
           </Text>
           <Text
             style={{
@@ -226,17 +215,17 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
               marginTop: 2,
             }}
           >
-            Every finished task builds another tier of today’s 3D world.
+            Every completed task grows your botanical conservatory.
           </Text>
         </View>
       </View>
 
-      {/* 3D LOW-POLY DAILY ARCHITECTURAL DIORAMA STAGE (7 Weekly Structures + Orbit Camera!) */}
-      <LivingTaskMonument
-        monument={monument}
-        structureMode={structureMode}
-        todayDefaultStructureId={todayDefaultStructure.id}
-        onSelectStructureMode={handleSelectStructureMode}
+      {/* TASKS — LIVING BOTANICAL CONSERVATORY (20 Growth Stages · Persists Across Days) */}
+      <LivingTaskConservatory
+        conservatory={data.taskConservatory}
+        growthPulseKey={growthPulseKey}
+        onSelectNextSeed={(id) => void handleSelectNextSeed(id)}
+        onOpenPassport={() => nav.setActiveDestination('momentum')}
       />
 
       {/* SUPERLIST-INSPIRED PROGRESSIVE COMPOSER (1 quiet line at rest; options reveal on focus) */}
@@ -250,6 +239,7 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
               backgroundColor: priorityMeta(priority).soft,
               alignItems: 'center',
               justifyContent: 'center',
+              flexShrink: 0,
             }}
           >
             <Ionicons name="add" size={20} color={priorityMeta(priority).color} />
@@ -266,6 +256,7 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
             placeholderTextColor={palette.inkMuted}
             style={{
               flex: 1,
+              minWidth: 0,
               fontFamily: DISPLAY_FONT,
               fontWeight: '700',
               fontSize: 16,
@@ -285,16 +276,20 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
           ) : (
             <Pressable
               onPress={() => {
-                playSound('tick');
+                fx.playSound('tick');
                 setComposerExpanded((v) => !v);
               }}
+              accessibilityRole="button"
               accessibilityLabel="Toggle task options"
               style={[
                 {
+                  minHeight: 36,
                   paddingHorizontal: 10,
                   paddingVertical: 6,
                   borderRadius: 99,
                   backgroundColor: palette.surfaceSubtle,
+                  justifyContent: 'center',
+                  flexShrink: 0,
                 },
                 Platform.OS === 'web' ? { cursor: 'pointer' } : null,
               ]}
@@ -326,7 +321,7 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
               borderTopColor: palette.border,
             }}
           >
-            <View style={{ flexDirection: 'row', gap: 6 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {(['urgent', 'normal', 'low'] as TodoPriority[]).map((p) => {
                 const meta = priorityMeta(p);
                 const active = priority === p;
@@ -337,7 +332,7 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
                     accessibilityLabel={`Priority ${meta.label}`}
                     accessibilityState={{ selected: active }}
                     onPress={() => {
-                      playSound('tap');
+                      fx.playSound('tap');
                       setPriority(p);
                     }}
                     style={[
@@ -353,13 +348,17 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
                       Platform.OS === 'web' ? { cursor: 'pointer' } : null,
                     ]}
                   >
-                    <Ionicons name={meta.icon} size={12} color={active ? '#FFFFFF' : meta.color} />
+                    <Ionicons
+                      name={meta.icon}
+                      size={12}
+                      color={active ? onAccentInk : meta.color}
+                    />
                     <Text
                       style={{
                         fontFamily: SANS_FONT,
                         fontWeight: '800',
                         fontSize: 11.5,
-                        color: active ? '#FFFFFF' : meta.color,
+                        color: active ? onAccentInk : meta.color,
                       }}
                     >
                       {meta.label}
@@ -375,7 +374,7 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
               placeholder="Optional note..."
               placeholderTextColor={palette.inkMuted}
               style={{
-                minWidth: 180,
+                minWidth: 160,
                 flex: 1,
                 fontFamily: SANS_FONT,
                 fontWeight: '500',
@@ -408,7 +407,7 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
           onPress={() => setFilter('urgent')}
         />
         <FilterChip
-          label="Placed Stones"
+          label="Completed"
           active={filter === 'done'}
           accent={palette.green}
           count={doneTodos.length}
@@ -426,9 +425,10 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
               fontWeight: '800',
               fontSize: 20,
               color: palette.ink,
+              textAlign: 'center',
             }}
           >
-            {filter === 'done' ? 'No stones placed yet today' : 'Crisp & clear!'}
+            {filter === 'done' ? 'No completed tasks yet' : 'Crisp & clear!'}
           </Text>
           <Text
             style={{
@@ -436,10 +436,11 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
               fontStyle: 'italic',
               fontSize: 15,
               color: palette.inkSoft,
+              textAlign: 'center',
             }}
           >
             {filter === 'done'
-              ? 'Complete your first task above to raise the limestone foundation.'
+              ? 'Complete your first task above to plant a seed in your conservatory.'
               : 'Your list is spotless. Capture your next spark above.'}
           </Text>
         </TactileCard>
@@ -454,20 +455,33 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
                 variant="raised"
                 accentColor={isDone ? palette.green : undefined}
                 style={{
-                  paddingVertical: 14,
-                  paddingHorizontal: 16,
+                  paddingVertical: 10,
+                  paddingHorizontal: 12,
                   flexDirection: 'row',
                   alignItems: 'center',
-                  gap: 14,
-                  opacity: isDone ? 0.84 : 1,
+                  gap: 8,
+                  opacity: isDone ? 0.92 : 1,
                 }}
               >
-                {/* Tactile Superlist Checkbox */}
+                {/* Tactile Superlist Checkbox (>= 44x44 accessible hit target) */}
                 <Pressable
                   onPress={() => void handleToggle(todo)}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: isDone }}
                   accessibilityLabel={isDone ? `Reopen ${todo.title}` : `Complete ${todo.title}`}
                   style={[
                     {
+                      width: 44,
+                      height: 44,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0,
+                    },
+                    Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+                  ]}
+                >
+                  <View
+                    style={{
                       width: 30,
                       height: 30,
                       borderRadius: 10,
@@ -477,22 +491,21 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
                       borderBottomWidth: isDone ? 2.5 : 4,
                       alignItems: 'center',
                       justifyContent: 'center',
-                    },
-                    Platform.OS === 'web' ? { cursor: 'pointer' } : null,
-                  ]}
-                >
-                  {isDone ? <Ionicons name="checkmark" size={18} color="#FFFFFF" /> : null}
+                    }}
+                  >
+                    {isDone ? <Ionicons name="checkmark" size={18} color={onAccentInk} /> : null}
+                  </View>
                 </Pressable>
 
                 {/* Title & Notes (clean, subtle priority dot instead of loud pill) */}
-                <View style={{ flex: 1, gap: 2 }}>
+                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     <Text
                       style={{
                         fontFamily: DISPLAY_FONT,
                         fontWeight: '700',
                         fontSize: 15.5,
-                        color: isDone ? palette.inkMuted : palette.ink,
+                        color: isDone ? palette.inkSoft : palette.ink,
                         textDecorationLine: isDone ? 'line-through' : 'none',
                         flexShrink: 1,
                       }}
@@ -507,6 +520,7 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
                           height: 7,
                           borderRadius: 99,
                           backgroundColor: palette.coral,
+                          flexShrink: 0,
                         }}
                       />
                     ) : null}
@@ -520,6 +534,7 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
                           fontWeight: '700',
                           fontSize: 10.5,
                           color: palette.inkMuted,
+                          flexShrink: 0,
                         }}
                       >
                         Due {todo.due_date}
@@ -538,11 +553,20 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
 
                 {/* Contextual Actions: 1 clean menu toggle reveals Focus, Reorder & Delete on demand */}
                 {openMenuTodoId === todo.id ? (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 2,
+                      flexShrink: 0,
+                    }}
+                  >
                     {!isDone ? (
                       <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Focus on ${todo.title}`}
                         onPress={() => {
-                          playSound('tap');
+                          fx.playSound('tap');
                           setOpenMenuTodoId(null);
                           onLaunchFocus(todo);
                         }}
@@ -611,7 +635,7 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
                     <Pressable
                       accessibilityRole="button"
                       onPress={() => {
-                        playSound('tap');
+                        fx.playSound('tap');
                         setOpenMenuTodoId(null);
                         setConfirmDeleteTodo(todo);
                       }}
@@ -625,6 +649,7 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
                     </Pressable>
 
                     <Pressable
+                      accessibilityRole="button"
                       onPress={() => setOpenMenuTodoId(null)}
                       accessibilityLabel="Close task actions"
                       style={[
@@ -637,13 +662,21 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
                   </View>
                 ) : (
                   <Pressable
+                    accessibilityRole="button"
                     onPress={() => {
-                      playSound('tick');
+                      fx.playSound('tick');
                       setOpenMenuTodoId(todo.id);
                     }}
                     accessibilityLabel={`Actions for ${todo.title}`}
                     style={[
-                      { padding: 7, borderRadius: 99 },
+                      {
+                        minWidth: 44,
+                        minHeight: 44,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        borderRadius: 99,
+                        flexShrink: 0,
+                      },
                       Platform.OS === 'web' ? { cursor: 'pointer' } : null,
                     ]}
                   >
@@ -712,7 +745,7 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
                     await data.deleteTodoById(target.id);
                     setConfirmDeleteTodo(null);
                   } catch (err) {
-                    showError(
+                    fx.showError(
                       'Could not delete task',
                       getSaveFailureMessage(err, 'Failed to remove task.'),
                     );

@@ -28,6 +28,7 @@ import {
   addHabit,
   decrementHabit,
   deleteHabit,
+  getAllHabitCompletions,
   getAllHabitCompletionsForRange,
   incrementHabit,
   listHabits,
@@ -90,6 +91,27 @@ import {
   validateTodo,
 } from '@/lib/validation';
 import { inferExerciseModality } from '@/reboot/workout/exerciseLibrary';
+import {
+  readConservatoryPrefs,
+  readSealedMonumentStamps,
+  saveConservatoryPrefs,
+  saveSealedMonumentStamps,
+  type ConservatoryUserPrefs,
+  type MonumentStampRecord,
+} from '@/features/gamification/almanacLedger.data';
+import type { MonumentId } from '@/reboot/progression/almanacCatalog';
+import {
+  buildAlmanacCollection,
+  computeTodayAlmanacState,
+  deriveHistoricalMonumentStamps,
+  type AlmanacCollectionSummary,
+  type TodayAlmanacState,
+} from '@/reboot/progression/almanacEngine';
+import { PLANT_SPECIES_BY_ID, type PlantSpeciesId } from '@/reboot/progression/botanicalCatalog';
+import {
+  computeTaskConservatoryState,
+  type TaskConservatoryState,
+} from '@/reboot/progression/taskConservatory';
 
 export type RoutineExerciseWithSets = RoutineExercise & {
   sets: RoutineExerciseSet[];
@@ -156,6 +178,13 @@ export type RebootDataContextValue = {
   xpForNextLevel: number;
   streakDays: number;
   mosaic28: { dateKey: string; intensity: number }[];
+  almanacToday: TodayAlmanacState;
+  almanacCollection: AlmanacCollectionSummary;
+  taskConservatory: TaskConservatoryState;
+  sealedMonumentStamps: MonumentStampRecord[];
+  conservatoryPrefs: ConservatoryUserPrefs;
+  selectTodayMonumentOverride: (monumentId: MonumentId | null) => Promise<void>;
+  selectPreferredNextSpecies: (speciesId: PlantSpeciesId | null) => Promise<void>;
   isEmptyWorkspace: boolean;
   refreshAll: () => Promise<void>;
   popHabit: (
@@ -268,6 +297,65 @@ function safeTimestampDateKey(iso: string | null | undefined): string | null {
   return toDateKey(parsed);
 }
 
+function mergePastDayMonumentStamps(
+  existingSealed: readonly MonumentStampRecord[],
+  derivedHistorical: readonly MonumentStampRecord[],
+  todayKey: string,
+): { merged: MonumentStampRecord[]; changed: boolean; signature: string } {
+  const byKey = new Map<string, MonumentStampRecord>();
+  for (const stamp of existingSealed) {
+    const key = `${stamp.monumentId}::${stamp.dateKey}`;
+    const prev = byKey.get(key);
+    if (!prev) {
+      byKey.set(key, stamp);
+    } else if (
+      stamp.embellishmentTier > prev.embellishmentTier ||
+      stamp.completionRatio > prev.completionRatio
+    ) {
+      byKey.set(key, {
+        ...prev,
+        completionRatio: Math.max(prev.completionRatio, stamp.completionRatio),
+        embellishmentTier: Math.max(prev.embellishmentTier, stamp.embellishmentTier),
+      });
+    }
+  }
+
+  let changed = false;
+  for (const stamp of derivedHistorical) {
+    // Never seal todayKey — today stays live in almanacToday so undos retract cleanly.
+    if (stamp.dateKey >= todayKey) continue;
+    const key = `${stamp.monumentId}::${stamp.dateKey}`;
+    const prev = byKey.get(key);
+    if (!prev) {
+      byKey.set(key, stamp);
+      changed = true;
+    } else if (stamp.embellishmentTier > prev.embellishmentTier) {
+      byKey.set(key, {
+        ...prev,
+        completionRatio: Math.max(prev.completionRatio, stamp.completionRatio),
+        embellishmentTier: Math.max(prev.embellishmentTier, stamp.embellishmentTier),
+      });
+      changed = true;
+    }
+  }
+
+  if (!changed) {
+    return { merged: existingSealed as MonumentStampRecord[], changed: false, signature: '' };
+  }
+
+  const merged = [...byKey.values()].sort((a, b) => {
+    if (a.dateKey !== b.dateKey) return a.dateKey < b.dateKey ? -1 : 1;
+    if (a.monumentId !== b.monumentId) return a.monumentId < b.monumentId ? -1 : 1;
+    return 0;
+  });
+
+  const signature = merged
+    .map((s) => `${s.monumentId}:${s.dateKey}:${s.embellishmentTier}`)
+    .join('|');
+
+  return { merged, changed: true, signature };
+}
+
 export function RebootDataProvider({ children }: { children: React.ReactNode }) {
   const { authBootstrapReady, accountState } = useAppBootstrapState();
   const dayGeneration = useDayRolloverGeneration();
@@ -278,8 +366,13 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
   const [loadError, setLoadError] = useState<string | null>(null);
   const [seeding, setSeeding] = useState(false);
 
+  const [allHabits, setAllHabits] = useState<Habit[]>([]);
   const [habits, setHabits] = useState<Habit[]>([]);
   const [habitCompletions, setHabitCompletions] = useState<HabitCompletionRow[]>([]);
+  const [allHabitCompletions, setAllHabitCompletions] = useState<HabitCompletionRow[]>([]);
+  const [sealedMonumentStamps, setSealedMonumentStamps] = useState<MonumentStampRecord[]>([]);
+  const [sealedStampsLoaded, setSealedStampsLoaded] = useState(false);
+  const [conservatoryPrefs, setConservatoryPrefs] = useState<ConservatoryUserPrefs>({});
   const [todos, setTodos] = useState<Todo[]>([]);
   const [pomodoroSessions, setPomodoroSessions] = useState<PomodoroSession[]>([]);
   const [pomodoroDefaultMinutes, setPomodoroDefaultMinutes] = useState(25);
@@ -313,6 +406,12 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
   const refreshSeqRef = useRef(0);
   const lastRecurrenceDateRef = useRef<string | null>(null);
   const flipTodoInFlightRef = useRef(new Set<string>());
+  const conservatoryPrefsRef = useRef<ConservatoryUserPrefs>(conservatoryPrefs);
+  const lastSealedSignatureRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    conservatoryPrefsRef.current = conservatoryPrefs;
+  }, [conservatoryPrefs]);
 
   const addWaterCup = useCallback(() => {
     const next = Math.min(20, waterCupsRef.current + 1);
@@ -396,12 +495,27 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
   // for a full workspace + N-routine query sweep.
   const refreshHabitsSlice = useCallback(async () => {
     const start90 = addLocalDays(todayKey, -89);
-    const [loadedHabits, loadedCompletions] = await Promise.all([
+    const [
+      loadedHabits,
+      loadedCompletions,
+      loadedAllCompletions,
+      loadedSealedStamps,
+      loadedConservatoryPrefs,
+    ] = await Promise.all([
       listHabits(),
       getAllHabitCompletionsForRange(start90, todayKey),
+      getAllHabitCompletions(),
+      readSealedMonumentStamps(),
+      readConservatoryPrefs(),
     ]);
+    setAllHabits(loadedHabits);
     setHabits(loadedHabits.filter((h) => (h.status ?? 'active') === 'active'));
     setHabitCompletions(loadedCompletions);
+    setAllHabitCompletions(loadedAllCompletions);
+    setSealedMonumentStamps(loadedSealedStamps);
+    setSealedStampsLoaded(true);
+    conservatoryPrefsRef.current = loadedConservatoryPrefs;
+    setConservatoryPrefs(loadedConservatoryPrefs);
   }, [todayKey]);
 
   const refreshTodosSlice = useCallback(async () => {
@@ -456,6 +570,7 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       const results = await Promise.allSettled([
         listHabits(),
         getAllHabitCompletionsForRange(start90, todayKey),
+        getAllHabitCompletions(),
         listTodos(),
         listPomodoroSessionsForDateRange(start28, todayKey),
         loadRoutinesWithExercisesAndSets(),
@@ -468,6 +583,8 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
         Platform.OS === 'web'
           ? Promise.resolve(safeReadWebStorage(waterStorageKey))
           : AsyncStorage.getItem(waterStorageKey).catch(() => null),
+        readSealedMonumentStamps(),
+        readConservatoryPrefs(),
       ]);
 
       // Discard stale overlapping refreshes (P08).
@@ -477,6 +594,7 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       const [
         habitsRes,
         completionsRes,
+        allCompletionsRes,
         todosRes,
         pomodorosRes,
         routinesRes,
@@ -487,9 +605,12 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
         pomSettingsRes,
         workoutPrefsRes,
         waterRes,
+        sealedStampsRes,
+        conservatoryPrefsRes,
       ] = results;
 
       if (habitsRes.status === 'fulfilled') {
+        setAllHabits(habitsRes.value);
         setHabits(habitsRes.value.filter((h) => (h.status ?? 'active') === 'active'));
       } else {
         failedNames.push('habits');
@@ -498,6 +619,14 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
         setHabitCompletions(completionsRes.value);
       } else {
         failedNames.push('habit history');
+      }
+      if (allCompletionsRes.status === 'fulfilled') {
+        setAllHabitCompletions(allCompletionsRes.value);
+      } else {
+        console.warn(
+          '[reboot] failed to load full habit completions for almanac:',
+          allCompletionsRes.reason,
+        );
       }
       if (todosRes.status === 'fulfilled') {
         setTodos(todosRes.value);
@@ -548,6 +677,18 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
           setWaterCups(parsedWater);
         }
       }
+      if (sealedStampsRes.status === 'fulfilled') {
+        setSealedMonumentStamps(sealedStampsRes.value);
+        setSealedStampsLoaded(true);
+      } else {
+        console.warn('[reboot] failed to load sealed monument stamps:', sealedStampsRes.reason);
+      }
+      if (conservatoryPrefsRes.status === 'fulfilled') {
+        conservatoryPrefsRef.current = conservatoryPrefsRes.value;
+        setConservatoryPrefs(conservatoryPrefsRes.value);
+      } else {
+        console.warn('[reboot] failed to load conservatory prefs:', conservatoryPrefsRes.reason);
+      }
 
       if (failedNames.length > 0) {
         const msg = `Some local data could not be loaded (${failedNames.join(', ')}). Tap Retry to refresh.`;
@@ -592,6 +733,7 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
     if (!authBootstrapReady) return undefined;
     return subscribeToRewardRestore(() => {
       lastRecurrenceDateRef.current = null;
+      lastSealedSignatureRef.current = null;
       void refreshAll();
     });
   }, [authBootstrapReady, refreshAll]);
@@ -841,6 +983,115 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
   const levelProgress = levelInfo.ratio;
   const xpIntoLevel = levelInfo.xpIntoLevel;
   const xpForNextLevel = levelInfo.xpForNextLevel;
+
+  // Architectural Almanac (Habits) — live today state + lossless historical collection
+  const todayMonumentOverride = conservatoryPrefs.festivalOverrideByDate?.[todayKey] ?? null;
+
+  const almanacToday = useMemo(
+    () =>
+      computeTodayAlmanacState(
+        allHabits,
+        todayHabitCounts,
+        todayKey,
+        sealedMonumentStamps,
+        todayMonumentOverride,
+      ),
+    [allHabits, todayHabitCounts, todayKey, sealedMonumentStamps, todayMonumentOverride],
+  );
+
+  const derivedHistoricalStamps = useMemo(
+    () => deriveHistoricalMonumentStamps(allHabits, allHabitCompletions, todayKey),
+    [allHabits, allHabitCompletions, todayKey],
+  );
+
+  const almanacCollection = useMemo(
+    () =>
+      buildAlmanacCollection(derivedHistoricalStamps, sealedMonumentStamps, almanacToday, todayKey),
+    [derivedHistoricalStamps, sealedMonumentStamps, almanacToday, todayKey],
+  );
+
+  // Automatic past-day stamp sealing (strictly dateKey < todayKey) for lossless durability.
+  useEffect(() => {
+    if (!authBootstrapReady || !sealedStampsLoaded) return undefined;
+    const { merged, changed, signature } = mergePastDayMonumentStamps(
+      sealedMonumentStamps,
+      derivedHistoricalStamps,
+      todayKey,
+    );
+    if (!changed || signature === lastSealedSignatureRef.current) return undefined;
+    lastSealedSignatureRef.current = signature;
+
+    let cancelled = false;
+    void saveSealedMonumentStamps(merged)
+      .then(() => {
+        if (!cancelled) {
+          setSealedMonumentStamps(merged);
+        }
+      })
+      .catch((err) => {
+        if (lastSealedSignatureRef.current === signature) {
+          lastSealedSignatureRef.current = null;
+        }
+        console.warn('[reboot] failed to seal historical monument stamps:', err);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    authBootstrapReady,
+    sealedStampsLoaded,
+    sealedMonumentStamps,
+    derivedHistoricalStamps,
+    todayKey,
+  ]);
+
+  // Living Botanical Conservatory (Tasks) — 20-task specimen progression
+  const preferredNextSpeciesId: PlantSpeciesId | null =
+    conservatoryPrefs.preferredNextSpeciesId &&
+    conservatoryPrefs.preferredNextSpeciesId in PLANT_SPECIES_BY_ID
+      ? (conservatoryPrefs.preferredNextSpeciesId as PlantSpeciesId)
+      : null;
+
+  const taskConservatory = useMemo(
+    () => computeTaskConservatoryState(todos, todayKey, preferredNextSpeciesId),
+    [todos, todayKey, preferredNextSpeciesId],
+  );
+
+  const selectTodayMonumentOverride = useCallback(
+    async (monumentId: MonumentId | null) => {
+      const current = conservatoryPrefsRef.current;
+      const nextOverrides: Record<string, string> = {
+        ...(current.festivalOverrideByDate ?? {}),
+      };
+      if (monumentId === null) {
+        delete nextOverrides[todayKey];
+      } else {
+        nextOverrides[todayKey] = monumentId;
+      }
+      const nextPrefs: ConservatoryUserPrefs = { ...current };
+      if (Object.keys(nextOverrides).length > 0) {
+        nextPrefs.festivalOverrideByDate = nextOverrides;
+      } else {
+        delete nextPrefs.festivalOverrideByDate;
+      }
+      await saveConservatoryPrefs(nextPrefs);
+      conservatoryPrefsRef.current = nextPrefs;
+      setConservatoryPrefs(nextPrefs);
+    },
+    [todayKey],
+  );
+
+  const selectPreferredNextSpecies = useCallback(async (speciesId: PlantSpeciesId | null) => {
+    const current = conservatoryPrefsRef.current;
+    const nextPrefs: ConservatoryUserPrefs = {
+      ...current,
+      preferredNextSpeciesId: speciesId,
+    };
+    await saveConservatoryPrefs(nextPrefs);
+    conservatoryPrefsRef.current = nextPrefs;
+    setConservatoryPrefs(nextPrefs);
+  }, []);
 
   // Never report empty while loading, on read error, or when any durable records exist (P03, P04).
   const isEmptyWorkspace =
@@ -1554,6 +1805,13 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       xpForNextLevel,
       streakDays,
       mosaic28,
+      almanacToday,
+      almanacCollection,
+      taskConservatory,
+      sealedMonumentStamps,
+      conservatoryPrefs,
+      selectTodayMonumentOverride,
+      selectPreferredNextSpecies,
       isEmptyWorkspace,
       refreshAll,
       popHabit,
@@ -1614,6 +1872,13 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       xpForNextLevel,
       streakDays,
       mosaic28,
+      almanacToday,
+      almanacCollection,
+      taskConservatory,
+      sealedMonumentStamps,
+      conservatoryPrefs,
+      selectTodayMonumentOverride,
+      selectPreferredNextSpecies,
       isEmptyWorkspace,
       refreshAll,
       popHabit,

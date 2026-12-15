@@ -1531,3 +1531,81 @@ export function computeCulinaryTableState(
     tableMoodNote,
   };
 }
+
+/* ============================================================================
+ * 4. ARCHITECTURAL ALMANAC (HABITS) & BOTANICAL CONSERVATORY (TASKS) RE-EXPORTS
+ * ============================================================================ */
+
+export {
+  ALL_MONUMENTS,
+  CALENDAR_MONUMENTS,
+  FESTIVAL_MONUMENTS,
+  MONUMENTS_BY_ID,
+  getCalendarMonumentForDay,
+  type CalendarMonumentId,
+  type MonumentId,
+  type MonumentMeta,
+  type MonumentSilhouetteKind,
+} from './almanacCatalog';
+
+export {
+  COLLECTIBLE_THRESHOLD,
+  MAX_EMBELLISHMENT_TIERS,
+  MAX_STRUCTURAL_STAGES,
+  buildAlmanacCollection,
+  computeDailyHabitRatio,
+  computeEmbellishmentTier,
+  computeStructuralStage,
+  computeTodayAlmanacState,
+  deriveHistoricalMonumentStamps,
+  resolveMonumentForDate,
+  type AlmanacCollectionEntry,
+  type AlmanacCollectionSummary,
+  type AlmanacSkyPhase,
+  type DailyHabitRatioResult,
+  type EarnedFestivalYearsInput,
+  type EmbellishmentResult,
+  type HabitCompletionEntry,
+  type MonumentStampRecord,
+  type ResolvedMonumentForDate,
+  type TodayAlmanacState,
+} from './almanacEngine';
+
+export {
+  ALL_FESTIVAL_IDS,
+  getActiveFestivalsForDate,
+  getUpcomingFestivals,
+  type ActiveFestivalMatch,
+  type FestivalId,
+  type FestivalOccurrence,
+  type UpcomingFestival,
+} from './festivalCalendar';
+
+export {
+  CULTIVAR_META,
+  CYCLE_1_DISCOVERY_ORDER,
+  PLANT_SPECIES_BY_ID as BOTANICAL_SPECIES_BY_ID,
+  PLANT_SPECIES_LIST as BOTANICAL_SPECIES_LIST,
+  getCultivarTierForCycle,
+  getSpeciesForPlantNumber,
+  resolveCultivarPalette,
+  type CultivarMeta,
+  type CultivarPalette,
+  type CultivarTier,
+  type PlantSpeciesId as BotanicalSpeciesId,
+  type PlantSpeciesMeta as BotanicalSpeciesMeta,
+  type PlantWing,
+  type PotTone,
+  type VesselShape,
+} from './botanicalCatalog';
+
+export {
+  TASKS_PER_PLANT,
+  TOTAL_SPECIES_COUNT,
+  computeTaskConservatoryState,
+  describeBotanicalStage,
+  type ActivePlantProgress,
+  type BotanicalStageDescription,
+  type CompletedSpecimenRecord,
+  type TaskConservatoryState,
+} from './taskConservatory';

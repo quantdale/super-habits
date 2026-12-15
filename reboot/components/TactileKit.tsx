@@ -633,6 +633,7 @@ export function RitualCheckButton({
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, width: '100%' }}>
       {done && onUndo ? (
         <Pressable
+          accessibilityRole="button"
           onPress={() => {
             playSound('tap');
             onUndo();
@@ -640,7 +641,7 @@ export function RitualCheckButton({
           accessibilityLabel="Undo check-in"
           style={[
             {
-              width: compact ? 36 : 42,
+              width: compact ? 36 : 44,
               height: compact ? 36 : 46,
               flexShrink: 0,
               borderRadius: 14,

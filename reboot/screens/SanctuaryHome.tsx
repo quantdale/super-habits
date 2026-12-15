@@ -23,11 +23,30 @@ import {
   TactileButton,
   TactileCard,
 } from '@/reboot/components/TactileKit';
-import { LowPolyPlantSpecimen } from '@/reboot/components/LivingHabitConservatory';
-import { computeConservatoryState } from '@/reboot/progression/livingWorlds';
-import { readHabitSpeciesPrefs } from '@/reboot/progression/speciesPrefs';
+import { MonumentMedallion } from '@/reboot/components/monument3d/MonumentMedallion';
+import { LowPolyPlantSpecimen } from '@/reboot/components/botanical/LowPolyPlantSpecimen';
+import { TOTAL_SPECIES_COUNT } from '@/reboot/progression/taskConservatory';
 import type { AppDestination } from '@/core/providers/navigationContext';
-import type { Habit, Todo } from '@/core/db/types';
+import type { Habit, HabitIcon, Todo } from '@/core/db/types';
+
+const HABIT_ION_ICONS: Record<HabitIcon, keyof typeof Ionicons.glyphMap> = {
+  'wb-sunny': 'sunny',
+  'water-drop': 'water',
+  'menu-book': 'book',
+  'self-improvement': 'body',
+  'fitness-center': 'barbell',
+  bedtime: 'moon',
+  'check-circle': 'checkmark-circle',
+  favorite: 'heart',
+  'local-drink': 'water',
+  coffee: 'cafe',
+  psychology: 'sparkles',
+  spa: 'leaf',
+};
+
+function getHabitIonIcon(icon: HabitIcon): keyof typeof Ionicons.glyphMap {
+  return HABIT_ION_ICONS[icon] ?? 'sparkles';
+}
 
 function getGreeting(): string {
   const hr = new Date().getHours();
@@ -80,7 +99,7 @@ export function SanctuaryHome({
 }) {
   const { palette, themeId } = useWorldTheme();
   const data = useRebootData();
-  const { playSound, triggerBurst, triggerMilestone, showError } = useRebootFX();
+  const { playSound, triggerBurst, triggerMilestone, showError, reduceMotion } = useRebootFX();
   const { width } = useWindowDimensions();
 
   const isWide = width >= 900;
@@ -116,17 +135,15 @@ export function SanctuaryHome({
     }));
   }, [data.mosaic28, data.todayKey]);
 
-  const homePlantsById = useMemo(() => {
-    const prefs = readHabitSpeciesPrefs();
-    const state = computeConservatoryState(
-      data.habits,
-      data.habitCompletions,
-      data.todayHabitCounts,
-      data.todayKey,
-      prefs,
-    );
-    return Object.fromEntries(state.plants.map((p) => [p.habit.id, p]));
-  }, [data.habits, data.habitCompletions, data.todayHabitCounts, data.todayKey]);
+  const almanac = data.almanacToday;
+  const isFestivalDay = almanac.activeMonument.kind === 'festival';
+  const festivalLabel = isFestivalDay ? (almanac.activeMonument.occasionName ?? 'Festival') : null;
+  const almanacPillText = almanac.isCollectedToday
+    ? `${almanac.activeMonument.name} · Collected ✨`
+    : `${almanac.activeMonument.name} · ${almanac.structuralStage}/16`;
+
+  const activePlant = data.taskConservatory.activePlant;
+  const plantPillText = `${activePlant.species.name} · ${activePlant.growthStep}/20`;
 
   const handlePopHabit = async (habit: Habit) => {
     const wasAllDone = habitsTotal > 0 && data.habitsDoneToday >= habitsTotal;
@@ -140,8 +157,8 @@ export function SanctuaryHome({
       if (!res.applied) return;
       if (res.justFinished && willBeAllDone) {
         triggerMilestone({
-          title: 'All Daily Rituals Blooming!',
-          subtitle: `You nurtured every due habit (${habitsTotal}/${habitsTotal}) today.`,
+          title: 'All Daily Rituals Complete!',
+          subtitle: `You completed every due habit (${habitsTotal}/${habitsTotal}) for ${almanac.activeMonument.name} today.`,
           badgeKind: 'bloom',
           accentColor: palette.green,
           ctaLabel: 'Celebrate & Continue',
@@ -150,7 +167,7 @@ export function SanctuaryHome({
         playSound('combo');
         triggerBurst({
           title: `${habit.name} complete!`,
-          subtitle: 'Your garden & streak just leveled up',
+          subtitle: 'Your Almanac monument & streak just advanced',
           color: habit.color || palette.green,
           celebratePip: true,
         });
@@ -284,28 +301,39 @@ export function SanctuaryHome({
           backgroundColor: done ? `${color}12` : palette.surfaceSubtle,
         }}
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 11, flex: 1 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 11, flex: 1, minWidth: 0 }}>
           <View
             style={{
               width: 40,
               height: 40,
-              borderRadius: 12,
-              backgroundColor: palette.surface,
+              borderRadius: 13,
+              backgroundColor: done ? `${color}22` : `${color}14`,
+              borderWidth: 1.5,
+              borderColor: done ? color : `${color}3D`,
+              borderBottomWidth: 2.5,
+              borderBottomColor: done ? color : `${color}55`,
               alignItems: 'center',
               justifyContent: 'center',
+              position: 'relative',
+              flexShrink: 0,
             }}
           >
-            {homePlantsById[habit.id] ? (
-              <LowPolyPlantSpecimen
-                species={homePlantsById[habit.id].species}
-                growthStep={homePlantsById[habit.id].growthStep}
-                size={34}
-              />
-            ) : (
-              <Ionicons name={done ? 'checkmark' : 'leaf'} size={18} color={color} />
-            )}
+            <Ionicons name={getHabitIonIcon(habit.icon)} size={18} color={color} />
+            <View
+              style={{
+                position: 'absolute',
+                bottom: -2,
+                right: -2,
+                width: 11,
+                height: 11,
+                borderRadius: 99,
+                borderWidth: 2,
+                borderColor: palette.surface,
+                backgroundColor: done ? color : count > 0 ? `${color}99` : palette.borderStrong,
+              }}
+            />
           </View>
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
             <Text
               style={{
                 fontFamily: DISPLAY_FONT,
@@ -697,9 +725,15 @@ export function SanctuaryHome({
           style={{ padding: 20, gap: 14 }}
         >
           <View
-            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: 10,
+            }}
           >
-            <View>
+            <View style={{ flexShrink: 1 }}>
               <KickerLabel color={palette.green}>HABITS</KickerLabel>
               <Text
                 style={{
@@ -713,30 +747,91 @@ export function SanctuaryHome({
                 {pendingHabits.length > 0
                   ? `${pendingHabits.length} left today`
                   : habitsTotal > 0
-                    ? 'All habits blooming'
+                    ? 'All rituals complete'
                     : data.restDayHabits.length > 0
-                      ? 'Rest day in the garden'
-                      : 'Start your garden'}
+                      ? 'Rest day in the Almanac'
+                      : 'Start your Almanac'}
               </Text>
             </View>
             <Pressable
-              onPress={() => onNavigate('habits')}
-              style={[
-                { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4 },
+              onPress={() => {
+                playSound('tap');
+                onNavigate('habits');
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`Open Habits Architectural Almanac: ${
+                festivalLabel ? `${festivalLabel} festival, ` : ''
+              }${almanac.activeMonument.name}, ${
+                almanac.isCollectedToday
+                  ? 'collected today'
+                  : `stage ${almanac.structuralStage} of 16`
+              }`}
+              style={({ pressed }) => [
+                {
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 8,
+                  minHeight: 44,
+                  maxWidth: '100%',
+                  flexShrink: 1,
+                  paddingVertical: 4,
+                  paddingLeft: 6,
+                  paddingRight: 11,
+                  borderRadius: 14,
+                  backgroundColor: palette.surface,
+                  borderWidth: 1,
+                  borderColor: almanac.isCollectedToday
+                    ? `${palette.green}66`
+                    : isFestivalDay
+                      ? `${palette.amber}77`
+                      : palette.border,
+                  opacity: pressed ? 0.86 : 1,
+                },
                 Platform.OS === 'web' ? { cursor: 'pointer' } : null,
               ]}
             >
-              <Text
-                style={{
-                  fontFamily: SANS_FONT,
-                  fontWeight: '800',
-                  fontSize: 12,
-                  color: palette.green,
-                }}
-              >
-                Garden
-              </Text>
-              <Ionicons name="arrow-forward" size={13} color={palette.green} />
+              <MonumentMedallion
+                monument={almanac.activeMonument}
+                size={34}
+                structuralStage={almanac.structuralStage}
+                embellishmentTier={almanac.embellishmentTier}
+              />
+              <View style={{ flexShrink: 1, minWidth: 0 }}>
+                {festivalLabel ? (
+                  <Text
+                    style={{
+                      fontFamily: MONO_FONT,
+                      fontWeight: '800',
+                      fontSize: 10,
+                      letterSpacing: 0.4,
+                      color: palette.isDark ? palette.amber : palette.coral,
+                    }}
+                    numberOfLines={1}
+                  >
+                    {`FESTIVAL · ${festivalLabel.toUpperCase()}`}
+                  </Text>
+                ) : null}
+                <Text
+                  style={{
+                    fontFamily: SANS_FONT,
+                    fontWeight: '800',
+                    fontSize: 12,
+                    color: almanac.isCollectedToday
+                      ? palette.isDark
+                        ? palette.green
+                        : palette.greenDeep
+                      : palette.ink,
+                  }}
+                  numberOfLines={1}
+                >
+                  {almanacPillText}
+                </Text>
+              </View>
+              <Ionicons
+                name="arrow-forward"
+                size={13}
+                color={palette.isDark ? palette.green : palette.greenDeep}
+              />
             </Pressable>
           </View>
 
@@ -753,11 +848,11 @@ export function SanctuaryHome({
               >
                 {data.restDayHabits.length > 0
                   ? `${data.restDayHabits.length} scheduled habit${data.restDayHabits.length === 1 ? ' is' : 's are'} resting today.`
-                  : 'Plant your first daily ritual and watch it grow across 16 steps.'}
+                  : `Add your first daily habit to raise ${almanac.activeMonument.name} across 16 architectural stages.`}
               </Text>
               <TactileButton
-                label={data.restDayHabits.length > 0 ? 'Open Garden' : 'Plant First Habit'}
-                icon="leaf"
+                label={data.restDayHabits.length > 0 ? 'Open Almanac' : 'Add First Habit'}
+                icon="sparkles"
                 tone="green"
                 size="sm"
                 onPress={() => onNavigate('habits')}
@@ -809,9 +904,15 @@ export function SanctuaryHome({
           style={{ padding: 20, gap: 14 }}
         >
           <View
-            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: 10,
+            }}
           >
-            <View>
+            <View style={{ flexShrink: 1 }}>
               <KickerLabel color={palette.blue}>TASKS</KickerLabel>
               <Text
                 style={{
@@ -826,23 +927,58 @@ export function SanctuaryHome({
               </Text>
             </View>
             <Pressable
-              onPress={() => onNavigate('todos')}
-              style={[
-                { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4 },
+              onPress={() => {
+                playSound('tap');
+                onNavigate('todos');
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`Open Tasks Botanical Conservatory: ${activePlant.species.name}, growth stage ${activePlant.growthStep} of 20`}
+              style={({ pressed }) => [
+                {
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 8,
+                  minHeight: 44,
+                  maxWidth: '100%',
+                  flexShrink: 1,
+                  paddingVertical: 4,
+                  paddingLeft: 6,
+                  paddingRight: 11,
+                  borderRadius: 14,
+                  backgroundColor: palette.surface,
+                  borderWidth: 1,
+                  borderColor: palette.border,
+                  opacity: pressed ? 0.86 : 1,
+                },
                 Platform.OS === 'web' ? { cursor: 'pointer' } : null,
               ]}
             >
-              <Text
-                style={{
-                  fontFamily: SANS_FONT,
-                  fontWeight: '800',
-                  fontSize: 12,
-                  color: palette.blue,
-                }}
-              >
-                3D Monument
-              </Text>
-              <Ionicons name="arrow-forward" size={13} color={palette.blue} />
+              <LowPolyPlantSpecimen
+                species={activePlant.species}
+                growthStep={activePlant.growthStep}
+                cultivarTier={activePlant.cultivarTier}
+                size={36}
+                instant
+                reduceMotion={reduceMotion}
+              />
+              <View style={{ flexShrink: 1, minWidth: 0 }}>
+                <Text
+                  style={{
+                    fontFamily: SANS_FONT,
+                    fontWeight: '800',
+                    fontSize: 12,
+                    color: palette.ink,
+                  }}
+                  numberOfLines={1}
+                >
+                  {plantPillText}
+                </Text>
+              </View>
+              <Ionicons
+                name="arrow-forward"
+                size={13}
+                color={palette.isDark ? palette.blue : palette.blueDeep}
+              />
             </Pressable>
           </View>
 
@@ -922,7 +1058,10 @@ export function SanctuaryHome({
                   >
                     <Pressable
                       onPress={() => void handleToggleTodo(todo)}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: false }}
                       accessibilityLabel={`Complete ${todo.title}`}
+                      hitSlop={10}
                       style={[
                         {
                           width: 24,
@@ -952,7 +1091,9 @@ export function SanctuaryHome({
                         playSound('tap');
                         onLaunchFocus(todo);
                       }}
+                      accessibilityRole="button"
                       accessibilityLabel={`Focus on ${todo.title}`}
+                      hitSlop={7}
                       style={[
                         {
                           width: 30,
@@ -1004,7 +1145,7 @@ export function SanctuaryHome({
           {
             id: 'momentum' as AppDestination,
             label: 'Passport & Relics',
-            meta: `Level ${data.level}`,
+            meta: `${data.almanacCollection.totalEarnedCount}/${data.almanacCollection.totalMonumentsCount} monuments · ${data.taskConservatory.uniqueDiscoveredCount}/${TOTAL_SPECIES_COUNT} plants`,
             icon: 'trophy-outline' as const,
             color: palette.green,
           },
@@ -1015,6 +1156,8 @@ export function SanctuaryHome({
               playSound('tap');
               onNavigate(studio.id);
             }}
+            accessibilityRole="button"
+            accessibilityLabel={`${studio.label}, ${studio.meta}`}
             style={[
               {
                 flex: 1,
@@ -1040,11 +1183,12 @@ export function SanctuaryHome({
                 backgroundColor: `${studio.color}18`,
                 alignItems: 'center',
                 justifyContent: 'center',
+                flexShrink: 0,
               }}
             >
               <Ionicons name={studio.icon} size={17} color={studio.color} />
             </View>
-            <View style={{ flex: 1 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
               <Text
                 style={{
                   fontFamily: DISPLAY_FONT,
@@ -1063,7 +1207,7 @@ export function SanctuaryHome({
                   fontSize: 11,
                   color: palette.inkMuted,
                 }}
-                numberOfLines={1}
+                numberOfLines={2}
               >
                 {studio.meta}
               </Text>
