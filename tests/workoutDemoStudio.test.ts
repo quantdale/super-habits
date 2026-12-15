@@ -5,7 +5,7 @@ import {
   filterExerciseLibrary,
   resolveExerciseDemoByName,
 } from '@/reboot/workout/exerciseLibrary';
-import { RIG_DIMS, solveTwoBoneIK } from '@/reboot/workout/studio3d/mannequin';
+import { RIG_DIMS, buildFormaRig, solveTwoBoneIK } from '@/reboot/workout/studio3d/mannequin';
 import {
   buildStudioEquipment,
   evaluateExerciseAnimation,
@@ -85,6 +85,49 @@ describe('3D Workout Form Studio library & kinematics', () => {
         }
         expect([0, 1, 2, 3]).toContain(out.phaseIndex);
       }
+    }
+  });
+
+  it('builds Forma 2.0 articulated rig and sculpted studio equipment with finite vertices and all 11 muscle zones', () => {
+    for (const isDark of [false, true]) {
+      const rig = buildFormaRig(isDark);
+      const eq = buildStudioEquipment(isDark);
+
+      const zoneKeys = Object.keys(rig.muscleZones);
+      expect(zoneKeys).toHaveLength(11);
+      for (const key of zoneKeys) {
+        expect(rig.muscleZones[key as keyof typeof rig.muscleZones].length).toBeGreaterThan(0);
+      }
+
+      // Verify muscle activation and reset behavior (including shorts-matched inactive glutes)
+      rig.setActiveMuscles(['chest', 'quads'], ['core'], 0.75);
+      expect(rig.muscleMats.chest.emissiveIntensity).toBeGreaterThan(0.2);
+      expect(rig.muscleMats.core.emissiveIntensity).toBeGreaterThan(0.1);
+      expect(rig.muscleMats.glutes.emissiveIntensity).toBe(0);
+
+      // Verify finite geometry across both Forma and all 15 equipment models
+      let meshCount = 0;
+      for (const root of [rig.root, eq.root]) {
+        root.traverse((obj) => {
+          if (obj instanceof THREE.Mesh) {
+            meshCount += 1;
+            const pos = obj.geometry.attributes.position as THREE.BufferAttribute;
+            expect(pos.count).toBeGreaterThan(0);
+            for (let i = 0; i < pos.count; i++) {
+              expect(Number.isFinite(pos.getX(i))).toBe(true);
+              expect(Number.isFinite(pos.getY(i))).toBe(true);
+              expect(Number.isFinite(pos.getZ(i))).toBe(true);
+            }
+          }
+        });
+      }
+      expect(meshCount).toBeGreaterThan(150);
+
+      // Pose update connects all 16 joints cleanly with zero NaNs
+      const frame = evaluateExerciseAnimation('flat_barbell_bench', 0.9, eq);
+      const joints = rig.updatePose(frame.pose);
+      expect(joints.neck.distanceTo(joints.ribcage)).toBeLessThan(0.05);
+      expect(joints.head.distanceTo(joints.neck)).toBeGreaterThan(0.1);
     }
   });
 });

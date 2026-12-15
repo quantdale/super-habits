@@ -7,6 +7,7 @@ import {
   type MaterialTone,
 } from '@/reboot/components/monument3d/builders';
 import { CAMERA_PRESETS, type CameraPresetId } from '@/reboot/components/monument3d/cameraPresets';
+import { createGradientDome } from '@/reboot/studio3d/sculptKit';
 import type { MonumentSkyPhase, TaskStructureId } from '@/reboot/progression/livingWorlds';
 import { SANS_FONT } from '@/reboot/theme';
 
@@ -139,40 +140,61 @@ export function Monument3DCanvas({
     const currentBg = new THREE.Color(resolveBgHex());
     const desiredBg = new THREE.Color(resolveBgHex());
     scene.background = currentBg;
-    scene.fog = new THREE.FogExp2(currentBg.getHex(), 0.026);
+    scene.fog = new THREE.FogExp2(currentBg.getHex(), 0.022);
+
+    // Subtle atmospheric sky-gradient dome synced live with skyPhase & theme
+    const domeTop = new THREE.Color();
+    const domeBottom = new THREE.Color();
+    const computeDomeStops = (base: THREE.Color) => {
+      domeTop.copy(base).multiplyScalar(0.92).lerp(new THREE.Color(0xcbdcf5), 0.14);
+      domeBottom.copy(base).multiplyScalar(0.86);
+    };
+    computeDomeStops(currentBg);
+    const skyDome = createGradientDome(
+      domeTop.getHex(),
+      currentBg.getHex(),
+      domeBottom.getHex(),
+      56,
+    );
+    scene.add(skyDome.mesh);
 
     const width = Math.max(200, container.clientWidth || 640);
     const h = Math.max(200, container.clientHeight || height);
     renderer.setSize(width, h, false);
 
-    const camera = new THREE.PerspectiveCamera(36, width / h, 0.2, 80);
+    const camera = new THREE.PerspectiveCamera(36, width / h, 0.2, 85);
 
     // Stylized Monument Valley / Tiny Glade 3-point lighting rig
     const hemi = new THREE.HemisphereLight(
       built.atmosphere.hemiSky,
       built.atmosphere.hemiGround,
-      0.82,
+      0.86,
     );
     scene.add(hemi);
 
-    const sun = new THREE.DirectionalLight(built.atmosphere.sunColor, 1.55);
+    const sun = new THREE.DirectionalLight(built.atmosphere.sunColor, 1.52);
     sun.position.set(7.5, 13.5, 8.5);
     sun.castShadow = true;
     sun.shadow.mapSize.width = 1024;
     sun.shadow.mapSize.height = 1024;
     sun.shadow.camera.near = 1;
-    sun.shadow.camera.far = 35;
-    const d = 6.2;
+    sun.shadow.camera.far = 32;
+    const d = 5.6;
     sun.shadow.camera.left = -d;
     sun.shadow.camera.right = d;
     sun.shadow.camera.top = d;
     sun.shadow.camera.bottom = -d;
-    sun.shadow.bias = -0.0006;
+    sun.shadow.bias = -0.0004;
+    sun.shadow.normalBias = 0.022;
     scene.add(sun);
 
-    const rimLight = new THREE.DirectionalLight(0xc2dcff, 0.35);
-    rimLight.position.set(-8, 5, -7);
+    const rimLight = new THREE.DirectionalLight(0xc2dcff, 0.44);
+    rimLight.position.set(-8, 5.5, -7);
     scene.add(rimLight);
+
+    const bounceFill = new THREE.DirectionalLight(0xffe0c2, 0.22);
+    bounceFill.position.set(-5, 2.5, 7);
+    scene.add(bounceFill);
 
     // Per-tier spring drop-in progress (0..1)
     const tierAnim = built.tierGroups.map((_, idx) => ({
@@ -252,11 +274,19 @@ export function Monument3DCanvas({
         isDarkTheme: dark,
       } = stateRef.current;
 
-      // Smooth atmospheric background & sun tint interpolation
+      // Smooth atmospheric background, sky-dome gradient & sun tint interpolation
       desiredBg.setHex(resolveBgHex());
-      currentBg.lerp(desiredBg, Math.min(1, dt * 3.5));
-      if (scene.fog instanceof THREE.FogExp2) {
-        scene.fog.color.copy(currentBg);
+      const bgDelta =
+        Math.abs(currentBg.r - desiredBg.r) +
+        Math.abs(currentBg.g - desiredBg.g) +
+        Math.abs(currentBg.b - desiredBg.b);
+      if (bgDelta > 0.001) {
+        currentBg.lerp(desiredBg, Math.min(1, dt * 3.5));
+        computeDomeStops(currentBg);
+        skyDome.setColors(domeTop, currentBg, domeBottom);
+        if (scene.fog instanceof THREE.FogExp2) {
+          scene.fog.color.copy(currentBg);
+        }
       }
       const isNightFeel = dark || sp === 'twilight';
       sun.intensity += ((isNightFeel ? 0.95 : 1.55) - sun.intensity) * Math.min(1, dt * 3.5);
@@ -391,6 +421,7 @@ export function Monument3DCanvas({
       dom.removeEventListener('pointermove', onPointerMove);
       dom.removeEventListener('pointerup', onPointerUp);
       dom.removeEventListener('pointercancel', onPointerUp);
+      disposeObject3D(skyDome.mesh);
       disposeObject3D(built.root);
       renderer.dispose();
       if (dom.parentNode === container) {

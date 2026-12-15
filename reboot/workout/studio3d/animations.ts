@@ -1,35 +1,9 @@
 import * as THREE from 'three';
 import type { MovementAnimId } from '@/reboot/workout/exerciseLibrary';
 import type { RigPose } from '@/reboot/workout/studio3d/mannequin';
+import { buildStudioEquipment, type EquipmentSet } from '@/reboot/workout/studio3d/equipment';
 
-export type EquipmentSet = {
-  root: THREE.Group;
-  hideAll: () => void;
-  flatBench: THREE.Group;
-  inclineBench: THREE.Group;
-  barbell: THREE.Group;
-  dumbbellL: THREE.Group;
-  dumbbellR: THREE.Group;
-  kettlebell: THREE.Group;
-  pullupRig: THREE.Group;
-  dipBars: THREE.Group;
-  cableTower: THREE.Group;
-  cableStack: THREE.Mesh;
-  cableStrands: THREE.Mesh[];
-  cableHandle: THREE.Group;
-  floorMat: THREE.Mesh;
-  calfBlock: THREE.Mesh;
-  legPress: THREE.Group;
-  legPressSled: THREE.Group;
-  treadmill: THREE.Group;
-  treadmillStripes: THREE.Mesh[];
-  bike: THREE.Group;
-  bikeWheel: THREE.Mesh;
-  rower: THREE.Group;
-  rowerSeat: THREE.Mesh;
-  rowerChain: THREE.Line;
-  jumpRopeLine: THREE.Line;
-};
+export { buildStudioEquipment, type EquipmentSet };
 
 export type AnimationFrameOutput = {
   pose: RigPose;
@@ -40,15 +14,6 @@ export type AnimationFrameOutput = {
   /** 0..1 rep cycle progress */
   cycle01: number;
 };
-
-function flatMat(hex: string, roughness = 0.82, metalness = 0.08): THREE.MeshStandardMaterial {
-  return new THREE.MeshStandardMaterial({
-    color: new THREE.Color(hex),
-    flatShading: true,
-    roughness,
-    metalness,
-  });
-}
 
 function easeInOut(t: number): number {
   const c = Math.max(0, Math.min(1, t));
@@ -117,423 +82,6 @@ function updateLinePoints(line: THREE.Line, pts: THREE.Vector3[]) {
   }
   line.geometry.setAttribute('position', new THREE.BufferAttribute(arr, 3));
   line.geometry.attributes.position.needsUpdate = true;
-}
-
-/**
- * Builds the minimalist Super Habits low-poly studio podium + all gym equipment props.
- */
-export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
-  const root = new THREE.Group();
-
-  const steelMat = flatMat('#363E56', 0.55, 0.38);
-  const chromeMat = flatMat('#C9D0DB', 0.34, 0.65);
-  const padMat = flatMat('#22273A', 0.85, 0.05);
-  const plateCoralMat = flatMat('#DF563B', 0.72, 0.08);
-  const plateDarkMat = flatMat('#2A3044', 0.78, 0.14);
-  const matFloorMat = flatMat(isDarkTheme ? '#2C4A3E' : '#4C8B6E', 0.9, 0.02);
-  const woodMat = flatMat('#C49566', 0.84, 0.04);
-
-  // --- PERMANENT ARCHITECTURAL FLOOR PODIUM ---
-  const podiumMat = flatMat(isDarkTheme ? '#21273F' : '#EAE1D0', 0.9, 0.02);
-  const podiumRimMat = flatMat(isDarkTheme ? '#2D3554' : '#D9CEBA', 0.88, 0.04);
-  const podium = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.86, 0.14, 12), podiumMat);
-  podium.position.y = -0.07;
-  podium.receiveShadow = true;
-  root.add(podium);
-
-  const ring = new THREE.Mesh(new THREE.RingGeometry(1.22, 1.26, 24), podiumRimMat);
-  ring.rotation.x = -Math.PI / 2;
-  ring.position.y = 0.003;
-  ring.receiveShadow = true;
-  root.add(ring);
-
-  // --- 1. FLAT BENCH (top surface at y = 0.44, oriented along Z from -0.62 to +0.58) ---
-  const flatBench = new THREE.Group();
-  const fbPad = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.08, 1.22), padMat);
-  fbPad.position.set(0, 0.4, -0.02);
-  fbPad.castShadow = true;
-  fbPad.receiveShadow = true;
-  flatBench.add(fbPad);
-  const fbSpine = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.07, 1.05), steelMat);
-  fbSpine.position.set(0, 0.33, -0.02);
-  flatBench.add(fbSpine);
-  for (const lz of [-0.46, 0.42]) {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.34, 0.07), steelMat);
-    leg.position.set(0, 0.17, lz);
-    leg.castShadow = true;
-    flatBench.add(leg);
-    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.045, 0.08), steelMat);
-    foot.position.set(0, 0.022, lz);
-    foot.castShadow = true;
-    flatBench.add(foot);
-  }
-  root.add(flatBench);
-
-  // --- 2. INCLINE BENCH (32° backrest pad) ---
-  const inclineBench = new THREE.Group();
-  const ibSeat = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.075, 0.36), padMat);
-  ibSeat.position.set(0, 0.4, 0.24);
-  ibSeat.rotation.x = -0.18;
-  ibSeat.castShadow = true;
-  inclineBench.add(ibSeat);
-  const ibBack = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.075, 0.84), padMat);
-  ibBack.position.set(0, 0.68, -0.22);
-  ibBack.rotation.x = 0.62;
-  ibBack.castShadow = true;
-  inclineBench.add(ibBack);
-  const ibBase = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.05, 1.05), steelMat);
-  ibBase.position.set(0, 0.025, 0.0);
-  inclineBench.add(ibBase);
-  const ibPost1 = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.38, 0.07), steelMat);
-  ibPost1.position.set(0, 0.2, 0.24);
-  inclineBench.add(ibPost1);
-  const ibPost2 = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.62, 0.07), steelMat);
-  ibPost2.position.set(0, 0.32, -0.32);
-  inclineBench.add(ibPost2);
-  root.add(inclineBench);
-
-  // --- 3. BARBELL (shaft along local X, total width 1.82) ---
-  const barbell = new THREE.Group();
-  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.84, 8), chromeMat);
-  shaft.rotation.z = Math.PI / 2;
-  shaft.castShadow = true;
-  barbell.add(shaft);
-  for (const side of [-1, 1]) {
-    const bigPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.052, 8), plateCoralMat);
-    bigPlate.rotation.z = Math.PI / 2;
-    bigPlate.position.x = side * 0.68;
-    bigPlate.castShadow = true;
-    barbell.add(bigPlate);
-
-    const medPlate = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.155, 0.155, 0.042, 8),
-      plateDarkMat,
-    );
-    medPlate.rotation.z = Math.PI / 2;
-    medPlate.position.x = side * 0.745;
-    medPlate.castShadow = true;
-    barbell.add(medPlate);
-
-    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.04, 6), chromeMat);
-    collar.rotation.z = Math.PI / 2;
-    collar.position.x = side * 0.62;
-    barbell.add(collar);
-  }
-  root.add(barbell);
-
-  // --- 4. HEX DUMBBELLS (L & R) ---
-  const makeDumbbell = () => {
-    const g = new THREE.Group();
-    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.18, 6), chromeMat);
-    grip.rotation.z = Math.PI / 2;
-    g.add(grip);
-    for (const s of [-1, 1]) {
-      const head = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 0.075, 6), plateDarkMat);
-      head.rotation.z = Math.PI / 2;
-      head.position.x = s * 0.11;
-      head.castShadow = true;
-      g.add(head);
-      const ringCap = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.045, 0.045, 0.08, 6),
-        plateCoralMat,
-      );
-      ringCap.rotation.z = Math.PI / 2;
-      ringCap.position.x = s * 0.11;
-      g.add(ringCap);
-    }
-    root.add(g);
-    return g;
-  };
-  const dumbbellL = makeDumbbell();
-  const dumbbellR = makeDumbbell();
-
-  // --- 5. KETTLEBELL ---
-  const kettlebell = new THREE.Group();
-  const kbBody = new THREE.Mesh(new THREE.IcosahedronGeometry(0.115, 1), plateDarkMat);
-  kbBody.position.y = -0.1;
-  kbBody.castShadow = true;
-  kettlebell.add(kbBody);
-  const kbBand = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.032, 8), plateCoralMat);
-  kbBand.position.y = -0.02;
-  kettlebell.add(kbBand);
-  const kbHandle = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.017, 6, 10, Math.PI), chromeMat);
-  kbHandle.position.y = -0.015;
-  kettlebell.add(kbHandle);
-  root.add(kettlebell);
-
-  // --- 6. PULL-UP GANTRY ---
-  const pullupRig = new THREE.Group();
-  for (const sx of [-0.66, 0.66]) {
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.075, 2.34, 0.075), steelMat);
-    post.position.set(sx, 1.17, 0);
-    post.castShadow = true;
-    pullupRig.add(post);
-    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.045, 0.72), steelMat);
-    foot.position.set(sx, 0.022, 0);
-    pullupRig.add(foot);
-  }
-  const topBar = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1.38, 8), chromeMat);
-  topBar.rotation.z = Math.PI / 2;
-  topBar.position.set(0, 2.22, 0);
-  topBar.castShadow = true;
-  pullupRig.add(topBar);
-  root.add(pullupRig);
-
-  // --- 7. PARALLEL DIP BARS ---
-  const dipBars = new THREE.Group();
-  for (const sx of [-0.3, 0.3]) {
-    const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.92, 8), chromeMat);
-    rail.rotation.x = Math.PI / 2;
-    rail.position.set(sx, 1.14, 0);
-    rail.castShadow = true;
-    dipBars.add(rail);
-    for (const sz of [-0.4, 0.4]) {
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.055, 1.14, 0.055), steelMat);
-      leg.position.set(sx, 0.57, sz);
-      leg.castShadow = true;
-      dipBars.add(leg);
-    }
-    const base = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.04, 0.96), steelMat);
-    base.position.set(sx, 0.02, 0);
-    dipBars.add(base);
-  }
-  const cross = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.045, 0.07), steelMat);
-  cross.position.set(0, 0.022, -0.4);
-  dipBars.add(cross);
-  root.add(dipBars);
-
-  // --- 8. CABLE TOWER (at z = +1.08) ---
-  const cableTower = new THREE.Group();
-  const towerFrameL = new THREE.Mesh(new THREE.BoxGeometry(0.055, 2.16, 0.055), steelMat);
-  towerFrameL.position.set(-0.32, 1.08, 1.08);
-  towerFrameL.castShadow = true;
-  cableTower.add(towerFrameL);
-  const towerFrameR = towerFrameL.clone();
-  towerFrameR.position.x = 0.32;
-  cableTower.add(towerFrameR);
-  const towerCap = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.08, 0.16), steelMat);
-  towerCap.position.set(0, 2.16, 1.06);
-  cableTower.add(towerCap);
-  const towerBase = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.06, 0.44), steelMat);
-  towerBase.position.set(0, 0.03, 1.08);
-  cableTower.add(towerBase);
-
-  const cableStack = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.46, 0.14), plateCoralMat);
-  cableStack.position.set(0, 0.36, 1.08);
-  cableStack.castShadow = true;
-  cableTower.add(cableStack);
-
-  const cableMat = flatMat('#E4EAF2', 0.35, 0.55);
-  const cableStrands: THREE.Mesh[] = [];
-  for (let i = 0; i < 2; i++) {
-    const strand = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 1, 6), cableMat);
-    strand.visible = false;
-    cableTower.add(strand);
-    cableStrands.push(strand);
-  }
-
-  const cableHandle = new THREE.Group();
-  const chBar = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.72, 8), chromeMat);
-  chBar.rotation.z = Math.PI / 2;
-  cableHandle.add(chBar);
-  cableTower.add(cableHandle);
-  root.add(cableTower);
-
-  // --- 9. FLOOR MAT ---
-  const floorMat = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.022, 1.86), matFloorMat);
-  floorMat.position.set(0, 0.011, 0);
-  floorMat.receiveShadow = true;
-  root.add(floorMat);
-
-  // --- 10. CALF RAISE BLOCK ---
-  const calfBlock = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.14, 0.26), woodMat);
-  calfBlock.position.set(0, 0.07, 0.06);
-  calfBlock.castShadow = true;
-  calfBlock.receiveShadow = true;
-  root.add(calfBlock);
-
-  // --- 11. LEG PRESS MACHINE ---
-  const legPress = new THREE.Group();
-  const lpBase = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.07, 1.65), steelMat);
-  lpBase.position.set(0, 0.035, 0.12);
-  legPress.add(lpBase);
-  const lpBackPad = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.08, 0.78), padMat);
-  lpBackPad.position.set(0, 0.42, -0.36);
-  lpBackPad.rotation.x = 0.72;
-  lpBackPad.castShadow = true;
-  legPress.add(lpBackPad);
-  const lpSeat = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.08, 0.32), padMat);
-  lpSeat.position.set(0, 0.2, 0.04);
-  legPress.add(lpSeat);
-  // Angled rails
-  for (const sx of [-0.3, 0.3]) {
-    const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1.35, 6), chromeMat);
-    rail.position.set(sx, 0.72, 0.56);
-    rail.rotation.x = -0.78;
-    legPress.add(rail);
-  }
-  const legPressSled = new THREE.Group();
-  const lpFootplate = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.44, 0.06), plateDarkMat);
-  lpFootplate.rotation.x = 0.78;
-  lpFootplate.castShadow = true;
-  legPressSled.add(lpFootplate);
-  for (const sx of [-0.36, 0.36]) {
-    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.05, 8), plateCoralMat);
-    p.rotation.z = Math.PI / 2;
-    p.position.set(sx, 0.06, 0.08);
-    legPressSled.add(p);
-  }
-  legPress.add(legPressSled);
-  root.add(legPress);
-
-  // --- 12. TREADMILL ---
-  const treadmill = new THREE.Group();
-  const tmDeck = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.11, 1.62), plateDarkMat);
-  tmDeck.position.set(0, 0.055, 0.02);
-  tmDeck.receiveShadow = true;
-  treadmill.add(tmDeck);
-  const treadmillStripes: THREE.Mesh[] = [];
-  for (let i = 0; i < 4; i++) {
-    const s = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.01, 0.045), plateCoralMat);
-    s.position.set(0, 0.112, -0.55 + i * 0.38);
-    treadmill.add(s);
-    treadmillStripes.push(s);
-  }
-  for (const sx of [-0.35, 0.35]) {
-    const upright = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.92, 0.065), steelMat);
-    upright.position.set(sx, 0.5, 0.68);
-    upright.rotation.x = -0.14;
-    treadmill.add(upright);
-  }
-  const tmConsole = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.12, 0.22), steelMat);
-  tmConsole.position.set(0, 0.96, 0.62);
-  tmConsole.rotation.x = 0.35;
-  treadmill.add(tmConsole);
-  root.add(treadmill);
-
-  // --- 13. STATIONARY BIKE ---
-  const bike = new THREE.Group();
-  const bkBase = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.055, 1.24), steelMat);
-  bkBase.position.set(0, 0.028, 0.04);
-  bike.add(bkBase);
-  const bikeWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.08, 10), plateCoralMat);
-  bikeWheel.rotation.z = Math.PI / 2;
-  bikeWheel.position.set(0, 0.34, 0.44);
-  bikeWheel.castShadow = true;
-  bike.add(bikeWheel);
-  const bkSeatPost = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.72, 0.06), steelMat);
-  bkSeatPost.position.set(0, 0.38, -0.26);
-  bkSeatPost.rotation.x = 0.12;
-  bike.add(bkSeatPost);
-  const bkSeat = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.07, 0.26), padMat);
-  bkSeat.position.set(0, 0.76, -0.28);
-  bike.add(bkSeat);
-  const bkStem = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.76, 0.06), steelMat);
-  bkStem.position.set(0, 0.62, 0.44);
-  bkStem.rotation.x = -0.18;
-  bike.add(bkStem);
-  const bkBars = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.48, 8), chromeMat);
-  bkBars.rotation.z = Math.PI / 2;
-  bkBars.position.set(0, 1.0, 0.36);
-  bike.add(bkBars);
-  root.add(bike);
-
-  // --- 14. ROWING ERGOMETER ---
-  const rower = new THREE.Group();
-  const rwRail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 1.66), chromeMat);
-  rwRail.position.set(0, 0.28, -0.04);
-  rower.add(rwRail);
-  const rwFlywheel = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.24, 0.24, 0.14, 10),
-    plateCoralMat,
-  );
-  rwFlywheel.rotation.z = Math.PI / 2;
-  rwFlywheel.position.set(0, 0.44, 0.84);
-  rwFlywheel.castShadow = true;
-  rower.add(rwFlywheel);
-  const rwLegBack = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.26, 0.07), steelMat);
-  rwLegBack.position.set(0, 0.13, -0.78);
-  rower.add(rwLegBack);
-  const rwLegFront = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.36, 0.08), steelMat);
-  rwLegFront.position.set(0, 0.18, 0.72);
-  rower.add(rwLegFront);
-  const rowerSeat = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.06, 0.24), padMat);
-  rowerSeat.position.set(0, 0.35, -0.2);
-  rowerSeat.castShadow = true;
-  rower.add(rowerSeat);
-  const rwChainGeo = new THREE.BufferGeometry();
-  updateLinePoints({ geometry: rwChainGeo } as THREE.Line, [
-    new THREE.Vector3(0, 0.56, 0.72),
-    new THREE.Vector3(0, 0.65, 0.2),
-  ]);
-  const rowerChain = new THREE.Line(
-    rwChainGeo,
-    new THREE.LineBasicMaterial({ color: isDarkTheme ? '#E8E1D3' : '#2C3349' }),
-  );
-  rower.add(rowerChain);
-  root.add(rower);
-
-  // --- 15. JUMP ROPE ---
-  const ropeGeo = new THREE.BufferGeometry();
-  updateLinePoints({ geometry: ropeGeo } as THREE.Line, [
-    new THREE.Vector3(-0.3, 0.9, 0.1),
-    new THREE.Vector3(0, 0.02, 0.4),
-    new THREE.Vector3(0.3, 0.9, 0.1),
-  ]);
-  const jumpRopeLine = new THREE.Line(ropeGeo, new THREE.LineBasicMaterial({ color: '#DF563B' }));
-  root.add(jumpRopeLine);
-
-  const hideAll = () => {
-    flatBench.visible = false;
-    flatBench.position.set(0, 0, 0);
-    flatBench.rotation.set(0, 0, 0);
-    inclineBench.visible = false;
-    barbell.visible = false;
-    dumbbellL.visible = false;
-    dumbbellR.visible = false;
-    kettlebell.visible = false;
-    pullupRig.visible = false;
-    dipBars.visible = false;
-    cableTower.visible = false;
-    cableHandle.scale.set(1, 1, 1);
-    floorMat.visible = false;
-    calfBlock.visible = false;
-    legPress.visible = false;
-    treadmill.visible = false;
-    bike.visible = false;
-    rower.visible = false;
-    jumpRopeLine.visible = false;
-  };
-  hideAll();
-
-  return {
-    root,
-    hideAll,
-    flatBench,
-    inclineBench,
-    barbell,
-    dumbbellL,
-    dumbbellR,
-    kettlebell,
-    pullupRig,
-    dipBars,
-    cableTower,
-    cableStack,
-    cableStrands,
-    cableHandle,
-    floorMat,
-    calfBlock,
-    legPress,
-    legPressSled,
-    treadmill,
-    treadmillStripes,
-    bike,
-    bikeWheel,
-    rower,
-    rowerSeat,
-    rowerChain,
-    jumpRopeLine,
-  };
 }
 
 /**
@@ -910,11 +458,11 @@ export function evaluateExerciseAnimation(
     const footR = new THREE.Vector3(-0.18, 0, 0.48);
 
     positionBarBetween(eq.cableHandle, handR, handL);
-    eq.cableStack.position.y = 0.32 + pull * 0.52;
+    eq.cableStack.position.y = 0.54 + pull * 0.48;
     positionCableStrands(eq.cableStrands, [
-      new THREE.Vector3(0, 2.12, 1.04),
-      new THREE.Vector3(0, 2.12, barZ),
-      new THREE.Vector3(0, barY, barZ),
+      new THREE.Vector3(0, 2.06, 0.84),
+      new THREE.Vector3(0, 2.06, barZ),
+      new THREE.Vector3(0, barY + 0.03, barZ),
     ]);
 
     return {
@@ -966,9 +514,9 @@ export function evaluateExerciseAnimation(
 
     positionBarBetween(eq.cableHandle, handR, handL);
     eq.cableHandle.scale.set(0.38, 1, 1);
-    eq.cableStack.position.y = 0.32 + pull * 0.46;
+    eq.cableStack.position.y = 0.54 + pull * 0.42;
     positionCableStrands(eq.cableStrands, [
-      new THREE.Vector3(0, 0.72, 1.04),
+      new THREE.Vector3(0, 0.72, 0.98),
       new THREE.Vector3(0, handleY, handleZ),
     ]);
 
@@ -1099,9 +647,9 @@ export function evaluateExerciseAnimation(
     pose.elbowPoleR.set(-0.85, 0.1, -0.5).normalize();
 
     positionBarBetween(eq.cableHandle, pose.handR, pose.handL);
-    eq.cableStack.position.y = 0.32 + pull * 0.38;
+    eq.cableStack.position.y = 0.54 + pull * 0.38;
     positionCableStrands(eq.cableStrands, [
-      new THREE.Vector3(0, 1.46, 1.04),
+      new THREE.Vector3(0, 1.46, 0.98),
       new THREE.Vector3(0, hy, hz),
     ]);
     return { pose, phaseIndex, contraction01: pull, cycle01 };
@@ -1157,11 +705,11 @@ export function evaluateExerciseAnimation(
 
     positionBarBetween(eq.cableHandle, pose.handR, pose.handL);
     eq.cableHandle.scale.set(0.45, 1, 1);
-    eq.cableStack.position.y = 0.32 + ext * 0.36;
+    eq.cableStack.position.y = 0.54 + ext * 0.36;
     positionCableStrands(eq.cableStrands, [
-      new THREE.Vector3(0, 2.08, 1.04),
-      new THREE.Vector3(0, 2.08, handZ + 0.12),
-      new THREE.Vector3(0, handY, handZ),
+      new THREE.Vector3(0, 2.06, 0.84),
+      new THREE.Vector3(0, 2.06, handZ + 0.12),
+      new THREE.Vector3(0, handY + 0.03, handZ),
     ]);
     return { pose, phaseIndex, contraction01: ext, cycle01 };
   }

@@ -11,11 +11,16 @@ import {
   EXERCISE_CAMERA_ANGLES,
   type ExerciseAngleId,
 } from '@/reboot/workout/studio3d/cameraAngles';
+import { createGradientDome } from '@/reboot/studio3d/sculptKit';
 import { SANS_FONT } from '@/reboot/theme';
 
 function disposeObject3D(obj: THREE.Object3D) {
   obj.traverse((child) => {
-    if (child instanceof THREE.Mesh || child instanceof THREE.Line) {
+    if (
+      child instanceof THREE.Mesh ||
+      child instanceof THREE.Line ||
+      child instanceof THREE.LineSegments
+    ) {
       const geo = child.geometry as THREE.BufferGeometry | undefined;
       geo?.dispose();
       const mat = child.material as THREE.Material | THREE.Material[] | undefined;
@@ -169,35 +174,45 @@ export function Exercise3DCanvas({
     const scene = new THREE.Scene();
     const bgHex = isDarkTheme ? '#121628' : '#1A1F34';
     scene.background = new THREE.Color(bgHex);
-    scene.fog = new THREE.Fog(bgHex, 7.5, 16.5);
+    scene.fog = new THREE.Fog(bgHex, 8.2, 18.0);
 
-    const camera = new THREE.PerspectiveCamera(36, 1.8, 0.1, 40);
+    // Subtle atmospheric studio cyclorama gradient backdrop
+    const dome = createGradientDome(
+      isDarkTheme ? '#0E1222' : '#14192C',
+      isDarkTheme ? '#1D2440' : '#262E4B',
+      isDarkTheme ? '#0A0D18' : '#121628',
+      28,
+    );
+    scene.add(dome.mesh);
 
-    // 3-Point Warm Low-Poly Studio Lighting
-    const hemi = new THREE.HemisphereLight('#FFF5E6', '#283252', 0.85);
+    const camera = new THREE.PerspectiveCamera(36, 1.8, 0.1, 45);
+
+    // Sculpted 3-Point Architectural Low-Poly Studio Lighting
+    const hemi = new THREE.HemisphereLight('#FFF6EA', '#2C375A', 0.88);
     scene.add(hemi);
 
-    const keyLight = new THREE.DirectionalLight('#FFEEDB', 1.48);
-    keyLight.position.set(3.8, 6.2, 4.4);
+    const keyLight = new THREE.DirectionalLight('#FFEEDB', 1.52);
+    keyLight.position.set(3.6, 6.4, 4.2);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.width = 1024;
     keyLight.shadow.mapSize.height = 1024;
     keyLight.shadow.camera.near = 1;
     keyLight.shadow.camera.far = 16;
-    const sc = 2.6;
+    const sc = 2.25;
     keyLight.shadow.camera.left = -sc;
     keyLight.shadow.camera.right = sc;
     keyLight.shadow.camera.top = sc;
     keyLight.shadow.camera.bottom = -sc;
-    keyLight.shadow.bias = -0.0005;
+    keyLight.shadow.bias = -0.0004;
+    keyLight.shadow.normalBias = 0.018;
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight('#7EB0FF', 0.62);
-    rimLight.position.set(-4.2, 3.6, -3.8);
+    const rimLight = new THREE.DirectionalLight('#86B8FF', 0.72);
+    rimLight.position.set(-4.2, 3.8, -3.6);
     scene.add(rimLight);
 
-    const warmFill = new THREE.DirectionalLight('#FFAA7A', 0.32);
-    warmFill.position.set(-2.5, 1.4, 3.5);
+    const warmFill = new THREE.DirectionalLight('#FFB484', 0.36);
+    warmFill.position.set(-2.6, 1.6, 3.6);
     scene.add(warmFill);
 
     // Build Low-Poly Mannequin + Studio Equipment
@@ -376,6 +391,7 @@ export function Exercise3DCanvas({
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerup', onPointerUp);
       canvas.removeEventListener('pointercancel', onPointerUp);
+      disposeObject3D(dome.mesh);
       disposeObject3D(rig.root);
       disposeObject3D(equipment.root);
       renderer.dispose();
