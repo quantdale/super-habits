@@ -137,10 +137,7 @@ async function precacheShell() {
 }
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(precacheShell());
-  // Do NOT skipWaiting here: a waiting worker is the update signal for the
-  // in-app "Update available" banner (core/pwa/registerServiceWorker.ts).
-  // The user applies it explicitly via SKIP_WAITING below.
+  event.waitUntil(precacheShell().then(() => self.skipWaiting()));
 });
 
 self.addEventListener('message', (event) => {
@@ -181,10 +178,35 @@ self.addEventListener('fetch', (event) => {
   // fetch stack directly (including Playwright's route interception).
   if (url.origin !== self.location.origin) return;
 
-  // The root is the same app shell with or without a query string. Resolve it
-  // by the precached URL so a launch link can open offline and stays on this
-  // worker's shell while a newer deployment is waiting.
-  const cacheKey = event.request.mode === 'navigate' && url.pathname === '/' ? '/' : event.request;
+  // For document navigations, prefer fresh network HTML so installed iOS PWAs
+  // and browsers always pick up the newest shell immediately while falling back
+  // to the precached shell when offline. Static hashed assets remain cache-first.
+  if (event.request.mode === 'navigate') {
+    const cacheKey = url.pathname === '/' ? '/' : event.request;
+    const response = (async () => {
+      try {
+        const fetched = await fetch(event.request, { cache: 'no-cache' });
+        if (fetched.ok) {
+          const cloned = fetched.clone();
+          await caches
+            .open(CACHE_NAME)
+            .then((cache) => cache.put(cacheKey, cloned))
+            .catch(() => undefined);
+        }
+        return fetched;
+      } catch {
+        const cached =
+          (await caches.match(cacheKey, { cacheName: CACHE_NAME }).catch(() => undefined)) ??
+          (await caches.match('/', { cacheName: CACHE_NAME }).catch(() => undefined));
+        if (cached) return cached;
+        throw new Error('Offline and no cached shell available');
+      }
+    })();
+    event.respondWith(response);
+    return;
+  }
+
+  const cacheKey = event.request;
   let cacheWrite = Promise.resolve();
   const response = (async () => {
     // Explicit cacheName: during the install/waiting window two generations
