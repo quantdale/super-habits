@@ -1,0 +1,374 @@
+import * as THREE from 'three';
+import type { RigPose } from '@/reboot/workout/studio3d/mannequin';
+import type { EquipmentSet } from '@/reboot/workout/studio3d/equipment';
+import type {
+  CableCrossoverStation,
+  SkiErgStation,
+} from '@/reboot/workout/studio3d/equipmentMachines';
+import type {
+  BattleRopesProp,
+  GymRingsProp,
+  LandmineProp,
+  ResistanceBandProp,
+} from '@/reboot/workout/studio3d/equipmentProps';
+
+export type AnimationFrameOutput = {
+  pose: RigPose;
+  /** 0..3 index matching ExerciseDemoEntry.phaseLabels */
+  phaseIndex: 0 | 1 | 2 | 3;
+  /** 0..1 contraction intensity for muscle glow pulse */
+  contraction01: number;
+  /** 0..1 rep cycle progress */
+  cycle01: number;
+};
+
+export type ExerciseAnimContext = {
+  cycle01: number;
+  depth: number;
+  phaseIndex: 0 | 1 | 2 | 3;
+  sine: number;
+  eq: EquipmentSet;
+};
+
+export type ExerciseEvaluator = (ctx: ExerciseAnimContext) => AnimationFrameOutput;
+
+export function easeInOut(t: number): number {
+  const c = Math.max(0, Math.min(1, t));
+  return c * c * (3 - 2 * c);
+}
+
+/**
+ * Athletic rep curve with realistic eccentric / bottom pause / concentric / lockout timing.
+ */
+export function athleticRepCurve(cycle01: number): { depth: number; phaseIndex: 0 | 1 | 2 | 3 } {
+  const t = ((cycle01 % 1) + 1) % 1;
+  if (t < 0.38) {
+    return { depth: easeInOut(t / 0.38), phaseIndex: 0 };
+  }
+  if (t < 0.5) {
+    return { depth: 1, phaseIndex: 1 };
+  }
+  if (t < 0.84) {
+    return { depth: 1 - easeInOut((t - 0.5) / 0.34), phaseIndex: 2 };
+  }
+  return { depth: 0, phaseIndex: 3 };
+}
+
+const _up = new THREE.Vector3(0, 1, 0);
+const _xAxis = new THREE.Vector3(1, 0, 0);
+const _zAxis = new THREE.Vector3(0, 0, 1);
+
+export function positionBarBetween(obj: THREE.Object3D, a: THREE.Vector3, b: THREE.Vector3) {
+  obj.position.lerpVectors(a, b, 0.5);
+  const dir = new THREE.Vector3().subVectors(b, a);
+  if (dir.lengthSq() < 1e-5) return;
+  dir.normalize();
+  obj.quaternion.setFromUnitVectors(_xAxis, dir);
+}
+
+export function positionSegmentBetween(mesh: THREE.Mesh, a: THREE.Vector3, b: THREE.Vector3) {
+  const dir = new THREE.Vector3().subVectors(b, a);
+  const len = dir.length();
+  if (len > 1e-4) {
+    mesh.visible = true;
+    mesh.position.lerpVectors(a, b, 0.5);
+    mesh.scale.set(1, len, 1);
+    mesh.quaternion.setFromUnitVectors(_up, dir.divideScalar(len));
+  } else {
+    mesh.visible = false;
+  }
+}
+
+export function toTowerLocal(eq: EquipmentSet, worldPt: THREE.Vector3): THREE.Vector3 {
+  eq.cableTower.updateMatrixWorld(true);
+  return eq.cableTower.worldToLocal(worldPt.clone());
+}
+
+export function positionCableStrands(strands: THREE.Mesh[], pts: THREE.Vector3[]) {
+  for (let i = 0; i < strands.length; i++) {
+    const seg = strands[i];
+    if (i + 1 < pts.length) {
+      positionSegmentBetween(seg, pts[i], pts[i + 1]);
+    } else {
+      seg.visible = false;
+    }
+  }
+}
+
+export function positionCableRope(
+  eq: EquipmentSet,
+  swivelPos: THREE.Vector3,
+  handL: THREE.Vector3,
+  handR: THREE.Vector3,
+) {
+  eq.cableRope.visible = true;
+  eq.cableRope.position.copy(swivelPos);
+
+  const placeSide = (strand: THREE.Mesh, stopper: THREE.Mesh, hand: THREE.Vector3) => {
+    const dir = new THREE.Vector3().subVectors(hand, swivelPos);
+    const len = dir.length();
+    if (len < 1e-4) return;
+    const unit = dir.clone().divideScalar(len);
+    const totalLen = len + 0.05;
+    strand.visible = true;
+    strand.position.copy(swivelPos).addScaledVector(unit, totalLen * 0.5);
+    strand.scale.set(1, totalLen, 1);
+    strand.quaternion.setFromUnitVectors(_up, unit);
+
+    stopper.visible = true;
+    stopper.position.copy(swivelPos).addScaledVector(unit, totalLen + 0.015);
+    stopper.quaternion.setFromUnitVectors(_up, unit);
+  };
+
+  placeSide(eq.cableRopeLeft, eq.cableRopeStopL, handL);
+  placeSide(eq.cableRopeRight, eq.cableRopeStopR, handR);
+}
+
+export function positionCrossoverCables(
+  cross: CableCrossoverStation,
+  pulleyY: number,
+  handL: THREE.Vector3,
+  handR: THREE.Vector3,
+) {
+  cross.pulleyL.position.y = pulleyY;
+  cross.pulleyR.position.y = pulleyY;
+  cross.handleL.position.copy(handL);
+  cross.handleR.position.copy(handR);
+
+  const pL = cross.pulleyL.position;
+  const pR = cross.pulleyR.position;
+  positionSegmentBetween(cross.strandL, pL, handL);
+  positionSegmentBetween(cross.strandR, pR, handR);
+  cross.handleL.lookAt(pL);
+  cross.handleR.lookAt(pR);
+}
+
+export function positionSkiErgCables(
+  ski: SkiErgStation,
+  handL: THREE.Vector3,
+  handR: THREE.Vector3,
+) {
+  const topL = new THREE.Vector3(0.2, 2.04, 0.58);
+  const topR = new THREE.Vector3(-0.2, 2.04, 0.58);
+  ski.handleL.position.copy(handL);
+  ski.handleR.position.copy(handR);
+  positionSegmentBetween(ski.strandL, topL, handL);
+  positionSegmentBetween(ski.strandR, topR, handR);
+}
+
+export function positionLandmineTo(landmine: LandmineProp, tipTarget: THREE.Vector3) {
+  const dir = new THREE.Vector3().subVectors(tipTarget, landmine.basePos);
+  const len = dir.length();
+  if (len < 1e-4) return;
+  dir.normalize();
+  landmine.bar.position.copy(tipTarget).addScaledVector(dir, -1.52);
+  landmine.bar.quaternion.setFromUnitVectors(_zAxis, dir);
+}
+
+export function positionRingsAt(
+  rings: GymRingsProp,
+  gripL: THREE.Vector3,
+  gripR: THREE.Vector3,
+  yawL = 0,
+  yawR = 0,
+) {
+  rings.ringL.position.copy(gripL);
+  rings.ringL.rotation.set(0, yawL, 0);
+  rings.ringR.position.copy(gripR);
+  rings.ringR.rotation.set(0, yawR, 0);
+
+  const topL = new THREE.Vector3(gripL.x, 2.34, 0);
+  const topR = new THREE.Vector3(gripR.x, 2.34, 0);
+  const attachL = new THREE.Vector3(gripL.x, gripL.y + 0.21, gripL.z);
+  const attachR = new THREE.Vector3(gripR.x, gripR.y + 0.21, gripR.z);
+  positionSegmentBetween(rings.strapL, topL, attachL);
+  positionSegmentBetween(rings.strapR, topR, attachR);
+}
+
+export function positionBandBetween(band: ResistanceBandProp, pts: THREE.Vector3[]) {
+  for (let i = 0; i < band.segments.length; i++) {
+    const seg = band.segments[i];
+    if (i + 1 < pts.length) {
+      positionSegmentBetween(seg, pts[i], pts[i + 1]);
+    } else {
+      seg.visible = false;
+    }
+  }
+}
+
+export function positionBattleRopes(
+  ropes: BattleRopesProp,
+  handL: THREE.Vector3,
+  handR: THREE.Vector3,
+  phaseRad: number,
+) {
+  const anchor = new THREE.Vector3(0, 0.14, 1.48);
+  const buildWave = (segs: THREE.Mesh[], start: THREE.Vector3, offsetRad: number) => {
+    const n = segs.length;
+    const pts: THREE.Vector3[] = [];
+    for (let i = 0; i <= n; i++) {
+      const u = i / n;
+      const x = THREE.MathUtils.lerp(start.x, anchor.x + (start.x > 0 ? 0.04 : -0.04), u);
+      const z = THREE.MathUtils.lerp(start.z, anchor.z, u);
+      const baseY = THREE.MathUtils.lerp(start.y, anchor.y, u);
+      const envelope = Math.sin(u * Math.PI);
+      const wave = Math.sin(u * Math.PI * 3.2 - phaseRad + offsetRad) * 0.22 * envelope;
+      pts.push(new THREE.Vector3(x, Math.max(0.03, baseY + wave), z));
+    }
+    for (let i = 0; i < n; i++) {
+      positionSegmentBetween(segs[i], pts[i], pts[i + 1]);
+    }
+  };
+  buildWave(ropes.ropeL, handL, 0);
+  buildWave(ropes.ropeR, handR, Math.PI);
+}
+
+export function updateLinePoints(line: THREE.Line, pts: THREE.Vector3[]) {
+  const arr = new Float32Array(pts.length * 3);
+  for (let i = 0; i < pts.length; i++) {
+    arr[i * 3] = pts[i].x;
+    arr[i * 3 + 1] = pts[i].y;
+    arr[i * 3 + 2] = pts[i].z;
+  }
+  line.geometry.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+  line.geometry.attributes.position.needsUpdate = true;
+}
+
+/**
+ * Clean standing default pose (facing +Z, figure's right = -X, left = +X).
+ */
+export function makeStandingBase(pelvisY = 0.88, torsoLeanRad = 0, stanceHalf = 0.16): RigPose {
+  const pelvis = new THREE.Vector3(0, pelvisY, 0);
+  const sinL = Math.sin(torsoLeanRad);
+  const cosL = Math.cos(torsoLeanRad);
+  const ribcage = new THREE.Vector3(0, pelvisY + 0.44 * cosL, 0.44 * sinL);
+  const head = new THREE.Vector3(0, pelvisY + 0.64 * cosL, 0.64 * sinL);
+  const torsoForward = new THREE.Vector3(0, -sinL, cosL).normalize();
+  const torsoRight = new THREE.Vector3(-1, 0, 0);
+
+  return {
+    pelvis,
+    ribcage,
+    head,
+    torsoForward,
+    torsoRight,
+    handL: new THREE.Vector3(0.28, pelvisY - 0.04, 0.05),
+    handR: new THREE.Vector3(-0.28, pelvisY - 0.04, 0.05),
+    footL: new THREE.Vector3(stanceHalf, 0, 0.02),
+    footR: new THREE.Vector3(-stanceHalf, 0, 0.02),
+    elbowPoleL: new THREE.Vector3(0.25, -0.1, -1).normalize(),
+    elbowPoleR: new THREE.Vector3(-0.25, -0.1, -1).normalize(),
+    kneePoleL: new THREE.Vector3(0.15, 0.1, 1).normalize(),
+    kneePoleR: new THREE.Vector3(-0.15, 0.1, 1).normalize(),
+  };
+}
+
+/**
+ * Clean seated pose on bench or machine seat (facing +Z).
+ */
+export function makeSeatedBase(
+  pelvisY = 0.5,
+  pelvisZ = 0,
+  leanRad = 0,
+  footZ = 0.44,
+  stanceHalf = 0.18,
+): RigPose {
+  const pelvis = new THREE.Vector3(0, pelvisY, pelvisZ);
+  const sinL = Math.sin(leanRad);
+  const cosL = Math.cos(leanRad);
+  const ribcage = new THREE.Vector3(0, pelvisY + 0.44 * cosL, pelvisZ + 0.44 * sinL);
+  const head = new THREE.Vector3(0, pelvisY + 0.64 * cosL, pelvisZ + 0.64 * sinL);
+  return {
+    pelvis,
+    ribcage,
+    head,
+    torsoForward: new THREE.Vector3(0, -sinL, cosL).normalize(),
+    torsoRight: new THREE.Vector3(-1, 0, 0),
+    handL: new THREE.Vector3(0.28, pelvisY + 0.2, pelvisZ + 0.2),
+    handR: new THREE.Vector3(-0.28, pelvisY + 0.2, pelvisZ + 0.2),
+    footL: new THREE.Vector3(stanceHalf, 0, footZ),
+    footR: new THREE.Vector3(-stanceHalf, 0, footZ),
+    elbowPoleL: new THREE.Vector3(0.4, -0.5, -0.7).normalize(),
+    elbowPoleR: new THREE.Vector3(-0.4, -0.5, -0.7).normalize(),
+    kneePoleL: new THREE.Vector3(0.12, 0.35, 0.92).normalize(),
+    kneePoleR: new THREE.Vector3(-0.12, 0.35, 0.92).normalize(),
+    headForward: new THREE.Vector3(0, 0, 1),
+  };
+}
+
+/**
+ * Clean supine flat bench pose (head at -Z, feet planted at +Z, chest facing +Y).
+ */
+export function makeSupineBenchPose(benchTop = 0.48): RigPose {
+  return {
+    pelvis: new THREE.Vector3(0, benchTop + 0.05, 0.14),
+    ribcage: new THREE.Vector3(0, benchTop + 0.08, -0.28),
+    head: new THREE.Vector3(0, benchTop + 0.07, -0.51),
+    torsoForward: new THREE.Vector3(0, 1, 0),
+    torsoRight: new THREE.Vector3(-1, 0, 0),
+    handL: new THREE.Vector3(0.32, benchTop + 0.56, -0.24),
+    handR: new THREE.Vector3(-0.32, benchTop + 0.56, -0.24),
+    footL: new THREE.Vector3(0.24, 0, 0.62),
+    footR: new THREE.Vector3(-0.24, 0, 0.62),
+    elbowPoleL: new THREE.Vector3(0.65, -0.58, 0.48).normalize(),
+    elbowPoleR: new THREE.Vector3(-0.65, -0.58, 0.48).normalize(),
+    kneePoleL: new THREE.Vector3(0.2, 0.7, 0.7).normalize(),
+    kneePoleR: new THREE.Vector3(-0.2, 0.7, 0.7).normalize(),
+    footForwardL: new THREE.Vector3(0.1, 0, 1),
+    footForwardR: new THREE.Vector3(-0.1, 0, 1),
+  };
+}
+
+/**
+ * Clean supine decline bench pose (head lower at -Z, knees hooked at +Z rollers).
+ */
+export function makeDeclineBenchPose(): RigPose {
+  return {
+    pelvis: new THREE.Vector3(0, 0.57, 0.14),
+    ribcage: new THREE.Vector3(0, 0.44, -0.26),
+    head: new THREE.Vector3(0, 0.37, -0.46),
+    torsoForward: new THREE.Vector3(0, 0.96, -0.28).normalize(),
+    torsoRight: new THREE.Vector3(-1, 0, 0),
+    handL: new THREE.Vector3(0.32, 0.96, -0.24),
+    handR: new THREE.Vector3(-0.32, 0.96, -0.24),
+    footL: new THREE.Vector3(0.14, 0.34, 0.6),
+    footR: new THREE.Vector3(-0.14, 0.34, 0.6),
+    elbowPoleL: new THREE.Vector3(0.65, -0.55, 0.52).normalize(),
+    elbowPoleR: new THREE.Vector3(-0.65, -0.55, 0.52).normalize(),
+    kneePoleL: new THREE.Vector3(0.12, 0.85, 0.5).normalize(),
+    kneePoleR: new THREE.Vector3(-0.12, 0.85, 0.5).normalize(),
+    footForwardL: new THREE.Vector3(0, -0.5, 0.86).normalize(),
+    footForwardR: new THREE.Vector3(0, -0.5, 0.86).normalize(),
+  };
+}
+
+/**
+ * Clean quadruped hands-and-knees base pose on the floor mat (facing +Z).
+ */
+export function makeQuadrupedPose(archDeltaY = 0): RigPose {
+  const pelvis = new THREE.Vector3(0, 0.46, -0.26);
+  const ribcage = new THREE.Vector3(0, 0.48, 0.18);
+  const spineMid = new THREE.Vector3(0, 0.47 + archDeltaY, -0.04);
+  const head = new THREE.Vector3(0, 0.5 - archDeltaY * 0.6, 0.38);
+  return {
+    pelvis,
+    spineMid,
+    ribcage,
+    head,
+    torsoForward: new THREE.Vector3(0, -1, 0),
+    torsoRight: new THREE.Vector3(-1, 0, 0),
+    handL: new THREE.Vector3(0.19, 0.03, 0.24),
+    handR: new THREE.Vector3(-0.19, 0.03, 0.24),
+    footL: new THREE.Vector3(0.13, 0.04, -0.68),
+    footR: new THREE.Vector3(-0.13, 0.04, -0.68),
+    elbowPoleL: new THREE.Vector3(0.25, 0.2, -0.95).normalize(),
+    elbowPoleR: new THREE.Vector3(-0.25, 0.2, -0.95).normalize(),
+    kneePoleL: new THREE.Vector3(0, -1, 0.15).normalize(),
+    kneePoleR: new THREE.Vector3(0, -1, 0.15).normalize(),
+    footForwardL: new THREE.Vector3(0, -0.2, -0.98).normalize(),
+    footForwardR: new THREE.Vector3(0, -0.2, -0.98).normalize(),
+    headForward: new THREE.Vector3(0, -0.82, 0.57).normalize(),
+    handPostureL: 'flat',
+    handPostureR: 'flat',
+  };
+}

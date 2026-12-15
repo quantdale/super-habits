@@ -25,12 +25,17 @@ import {
 } from '@/reboot/components/TactileKit';
 import {
   BODY_PART_FILTERS,
+  DIFFICULTY_FILTERS,
+  EQUIPMENT_FILTER_GROUPS,
   EXERCISE_LIBRARY,
   MUSCLE_LABELS,
+  STYLE_FILTERS,
   filterExerciseLibrary,
   findExerciseDemoByName,
   type BodyPartCategory,
   type ExerciseDemoEntry,
+  type ExerciseDifficulty,
+  type TrainingStyle,
 } from '@/reboot/workout/exerciseLibrary';
 import { ExerciseDemoStage } from '@/reboot/workout/ExerciseDemoStage';
 
@@ -114,11 +119,68 @@ export function EnergyArenaScreen() {
   const [selectedDemo, setSelectedDemo] = useState<ExerciseDemoEntry>(EXERCISE_LIBRARY[0]);
   const [libraryQuery, setLibraryQuery] = useState('');
   const [libraryBodyPart, setLibraryBodyPart] = useState<'all' | BodyPartCategory>('all');
+  const [libraryEquipmentGroup, setLibraryEquipmentGroup] =
+    useState<(typeof EQUIPMENT_FILTER_GROUPS)[number]['id']>('all');
+  const [libraryDifficulty, setLibraryDifficulty] = useState<'All' | ExerciseDifficulty>('All');
+  const [libraryStyle, setLibraryStyle] = useState<'All' | TrainingStyle>('All');
+  const [filtersExpanded, setFiltersExpanded] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(24);
+  const [builderSearch, setBuilderSearch] = useState('');
+
+  const bodyPartCounts = useMemo(() => {
+    const counts: Record<string, number> = { all: EXERCISE_LIBRARY.length };
+    for (const ex of EXERCISE_LIBRARY) {
+      counts[ex.bodyPart] = (counts[ex.bodyPart] ?? 0) + 1;
+    }
+    return counts;
+  }, []);
 
   const filteredLibrary = useMemo(
-    () => filterExerciseLibrary({ query: libraryQuery, bodyPart: libraryBodyPart }),
-    [libraryQuery, libraryBodyPart],
+    () =>
+      filterExerciseLibrary({
+        query: libraryQuery,
+        bodyPart: libraryBodyPart,
+        equipmentGroup: libraryEquipmentGroup,
+        difficulty: libraryDifficulty,
+        trainingStyle: libraryStyle,
+      }),
+    [libraryQuery, libraryBodyPart, libraryEquipmentGroup, libraryDifficulty, libraryStyle],
   );
+
+  const activeExtraFilterCount =
+    (libraryEquipmentGroup !== 'all' ? 1 : 0) +
+    (libraryDifficulty !== 'All' ? 1 : 0) +
+    (libraryStyle !== 'All' ? 1 : 0);
+
+  const hasAnyFilter =
+    libraryQuery.trim().length > 0 || libraryBodyPart !== 'all' || activeExtraFilterCount > 0;
+
+  const clearLibraryFilters = () => {
+    setLibraryQuery('');
+    setLibraryBodyPart('all');
+    setLibraryEquipmentGroup('all');
+    setLibraryDifficulty('All');
+    setLibraryStyle('All');
+    setVisibleCount(24);
+  };
+
+  const selectedFilteredIdx = useMemo(
+    () => filteredLibrary.findIndex((item) => item.id === selectedDemo.id),
+    [filteredLibrary, selectedDemo.id],
+  );
+
+  const stepSelectedExercise = (delta: -1 | 1) => {
+    const list = filteredLibrary.length > 0 ? filteredLibrary : EXERCISE_LIBRARY;
+    const curIdx = list.findIndex((item) => item.id === selectedDemo.id);
+    const nextIdx = curIdx === -1 ? 0 : (curIdx + delta + list.length) % list.length;
+    setSelectedDemo(list[nextIdx]);
+  };
+
+  const builderSuggestions = useMemo(() => {
+    const q = builderSearch.trim();
+    if (!q) return EXERCISE_LIBRARY.slice(0, 8);
+    return filterExerciseLibrary({ query: q }).slice(0, 8);
+  }, [builderSearch]);
 
   // Custom routine modal
   const [createOpen, setCreateOpen] = useState(false);
@@ -1016,55 +1078,126 @@ export function EnergyArenaScreen() {
 
       {arenaTab === 'library' ? (
         <View style={{ gap: 18 }}>
-          {/* INTERACTIVE 3-ANGLE 3D FORM DEMONSTRATION STAGE */}
-          <ExerciseDemoStage exercise={selectedDemo} onAddToRoutine={addDemoExerciseToBuilder} />
+          {/* INTERACTIVE 4-ANGLE 3D FORM DEMONSTRATION STAGE */}
+          <ExerciseDemoStage
+            exercise={selectedDemo}
+            positionLabel={
+              selectedFilteredIdx >= 0
+                ? `${selectedFilteredIdx + 1} / ${filteredLibrary.length}`
+                : undefined
+            }
+            onPrevExercise={() => stepSelectedExercise(-1)}
+            onNextExercise={() => stepSelectedExercise(1)}
+            onSelectExercise={(next) => setSelectedDemo(next)}
+            onAddToRoutine={addDemoExerciseToBuilder}
+          />
 
-          {/* SEARCH & BODY PART FILTER BAR */}
+          {/* SEARCH & MULTI-FACET FILTER BAR */}
           <TactileCard variant="raised" style={{ padding: 18, gap: 14 }}>
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 10,
-                backgroundColor: palette.surfaceSubtle,
-                borderRadius: 14,
-                paddingHorizontal: 14,
-                paddingVertical: 10,
-              }}
-            >
-              <Ionicons name="search" size={18} color={palette.inkMuted} />
-              <TextInput
-                value={libraryQuery}
-                onChangeText={setLibraryQuery}
-                placeholder="Search movement (e.g. flat chest press, squat, pull-up, row)..."
-                placeholderTextColor={palette.inkMuted}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <View
                 style={{
                   flex: 1,
-                  fontFamily: SANS_FONT,
-                  fontWeight: '700',
-                  fontSize: 14,
-                  color: palette.ink,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 10,
+                  backgroundColor: palette.surfaceSubtle,
+                  borderRadius: 14,
+                  paddingHorizontal: 14,
+                  paddingVertical: 10,
                 }}
-              />
-              {libraryQuery.length > 0 ? (
-                <Pressable
-                  onPress={() => setLibraryQuery('')}
-                  style={Platform.OS === 'web' ? { cursor: 'pointer' } : null}
+              >
+                <Ionicons name="search" size={18} color={palette.inkMuted} />
+                <TextInput
+                  value={libraryQuery}
+                  onChangeText={(val) => {
+                    setLibraryQuery(val);
+                    setVisibleCount(24);
+                  }}
+                  placeholder="Search 256 exercises (e.g. chest press, hack squat, rings, yoga)..."
+                  placeholderTextColor={palette.inkMuted}
+                  style={{
+                    flex: 1,
+                    fontFamily: SANS_FONT,
+                    fontWeight: '700',
+                    fontSize: 14,
+                    color: palette.ink,
+                  }}
+                />
+                {libraryQuery.length > 0 ? (
+                  <Pressable
+                    onPress={() => {
+                      setLibraryQuery('');
+                      setVisibleCount(24);
+                    }}
+                    style={Platform.OS === 'web' ? { cursor: 'pointer' } : null}
+                  >
+                    <Ionicons name="close-circle" size={18} color={palette.inkMuted} />
+                  </Pressable>
+                ) : null}
+              </View>
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Toggle equipment, level, and style filters"
+                onPress={() => {
+                  playSound('tick');
+                  setFiltersExpanded((v) => !v);
+                }}
+                style={[
+                  {
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 6,
+                    paddingHorizontal: 13,
+                    paddingVertical: 11,
+                    borderRadius: 14,
+                    backgroundColor:
+                      filtersExpanded || activeExtraFilterCount > 0
+                        ? palette.coralSoft
+                        : palette.surfaceSubtle,
+                    borderWidth: 1,
+                    borderColor:
+                      filtersExpanded || activeExtraFilterCount > 0 ? palette.coral : 'transparent',
+                  },
+                  Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+                ]}
+              >
+                <Ionicons
+                  name="options-outline"
+                  size={16}
+                  color={
+                    filtersExpanded || activeExtraFilterCount > 0 ? palette.coral : palette.inkSoft
+                  }
+                />
+                <Text
+                  style={{
+                    fontFamily: SANS_FONT,
+                    fontWeight: '800',
+                    fontSize: 12,
+                    color:
+                      filtersExpanded || activeExtraFilterCount > 0
+                        ? palette.coralDeep
+                        : palette.inkSoft,
+                  }}
                 >
-                  <Ionicons name="close-circle" size={18} color={palette.inkMuted} />
-                </Pressable>
-              ) : null}
+                  Filters{activeExtraFilterCount > 0 ? ` (${activeExtraFilterCount})` : ''}
+                </Text>
+              </Pressable>
             </View>
 
+            {/* Body Part Pills with live counts */}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {BODY_PART_FILTERS.map((bp) => {
                 const active = libraryBodyPart === bp.id;
+                const count = bodyPartCounts[bp.id] ?? 0;
                 return (
                   <Pressable
                     key={bp.id}
                     onPress={() => {
                       playSound('tick');
                       setLibraryBodyPart(bp.id);
+                      setVisibleCount(24);
                     }}
                     style={[
                       {
@@ -1086,123 +1219,351 @@ export function EnergyArenaScreen() {
                         color: active ? '#FFFFFF' : palette.inkSoft,
                       }}
                     >
-                      {bp.label}
+                      {bp.label} ({count})
                     </Text>
                   </Pressable>
                 );
               })}
             </View>
 
-            {/* EXERCISE CATALOGUE GRID */}
-            <View style={{ gap: 8 }}>
-              <KickerLabel color={palette.inkMuted}>
-                SELECT AN EXERCISE TO INSPECT ITS 3D FORM ({filteredLibrary.length})
-              </KickerLabel>
+            {/* Equipment Group Quick Filter Strip */}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {EQUIPMENT_FILTER_GROUPS.map((eqGroup) => {
+                const active = libraryEquipmentGroup === eqGroup.id;
+                return (
+                  <Pressable
+                    key={eqGroup.id}
+                    onPress={() => {
+                      playSound('tick');
+                      setLibraryEquipmentGroup(eqGroup.id);
+                      setVisibleCount(24);
+                    }}
+                    style={[
+                      {
+                        paddingHorizontal: 10,
+                        paddingVertical: 5,
+                        borderRadius: 99,
+                        backgroundColor: active ? palette.ink : palette.surfaceSubtle,
+                        borderWidth: 1,
+                        borderColor: active ? palette.ink : palette.borderStrong,
+                      },
+                      Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+                    ]}
+                  >
+                    <Text
+                      style={{
+                        fontFamily: MONO_FONT,
+                        fontWeight: '700',
+                        fontSize: 10,
+                        color: active ? palette.surface : palette.inkSoft,
+                      }}
+                    >
+                      {eqGroup.label.toUpperCase()}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            {/* Collapsible Difficulty & Training Style Facets */}
+            {filtersExpanded ? (
+              <View
+                style={{
+                  gap: 10,
+                  padding: 12,
+                  borderRadius: 14,
+                  backgroundColor: palette.surfaceSubtle,
+                }}
+              >
+                <View style={{ gap: 6 }}>
+                  <KickerLabel color={palette.inkMuted}>DIFFICULTY LEVEL</KickerLabel>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                    {DIFFICULTY_FILTERS.map((df) => {
+                      const active = libraryDifficulty === df;
+                      return (
+                        <Pressable
+                          key={df}
+                          onPress={() => {
+                            playSound('tick');
+                            setLibraryDifficulty(df);
+                            setVisibleCount(24);
+                          }}
+                          style={[
+                            {
+                              paddingHorizontal: 11,
+                              paddingVertical: 5,
+                              borderRadius: 99,
+                              backgroundColor: active ? palette.coral : palette.surface,
+                              borderWidth: 1,
+                              borderColor: active ? palette.coralDeep : palette.borderStrong,
+                            },
+                            Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+                          ]}
+                        >
+                          <Text
+                            style={{
+                              fontFamily: SANS_FONT,
+                              fontWeight: '800',
+                              fontSize: 11,
+                              color: active ? '#FFFFFF' : palette.inkSoft,
+                            }}
+                          >
+                            {df === 'All' ? 'All Levels' : df}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+
+                <View style={{ gap: 6 }}>
+                  <KickerLabel color={palette.inkMuted}>TRAINING STYLE</KickerLabel>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                    {STYLE_FILTERS.map((st) => {
+                      const active = libraryStyle === st;
+                      return (
+                        <Pressable
+                          key={st}
+                          onPress={() => {
+                            playSound('tick');
+                            setLibraryStyle(st);
+                            setVisibleCount(24);
+                          }}
+                          style={[
+                            {
+                              paddingHorizontal: 11,
+                              paddingVertical: 5,
+                              borderRadius: 99,
+                              backgroundColor: active ? palette.coral : palette.surface,
+                              borderWidth: 1,
+                              borderColor: active ? palette.coralDeep : palette.borderStrong,
+                            },
+                            Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+                          ]}
+                        >
+                          <Text
+                            style={{
+                              fontFamily: SANS_FONT,
+                              fontWeight: '800',
+                              fontSize: 11,
+                              color: active ? '#FFFFFF' : palette.inkSoft,
+                            }}
+                          >
+                            {st === 'All' ? 'All Styles' : st}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+              </View>
+            ) : null}
+
+            {/* EXERCISE CATALOGUE GRID (Paginated for crisp mobile/PWA performance) */}
+            <View style={{ gap: 10 }}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: 8,
+                }}
+              >
+                <KickerLabel color={palette.inkMuted}>
+                  SELECT AN EXERCISE TO INSPECT ITS 3D FORM ({filteredLibrary.length} OF{' '}
+                  {EXERCISE_LIBRARY.length})
+                </KickerLabel>
+                {hasAnyFilter ? (
+                  <Pressable
+                    onPress={() => {
+                      playSound('tap');
+                      clearLibraryFilters();
+                    }}
+                    style={Platform.OS === 'web' ? { cursor: 'pointer' } : null}
+                  >
+                    <Text
+                      style={{
+                        fontFamily: SANS_FONT,
+                        fontWeight: '800',
+                        fontSize: 12,
+                        color: palette.coral,
+                      }}
+                    >
+                      Clear filters
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </View>
 
               {filteredLibrary.length === 0 ? (
-                <View style={{ paddingVertical: 20, alignItems: 'center' }}>
+                <View style={{ paddingVertical: 20, alignItems: 'center', gap: 10 }}>
                   <Text
                     style={{
                       fontFamily: SANS_FONT,
                       fontWeight: '700',
                       fontSize: 14,
                       color: palette.inkMuted,
+                      textAlign: 'center',
                     }}
                   >
-                    No exercises match “{libraryQuery}”. Try “chest press”, “squat”, or “row”.
+                    No exercises match your current search and filters.
                   </Text>
+                  <TactileButton
+                    label="Reset All Filters"
+                    tone="surface"
+                    size="sm"
+                    onPress={clearLibraryFilters}
+                  />
                 </View>
               ) : (
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-                  {filteredLibrary.map((item) => {
-                    const isSelected = selectedDemo.id === item.id;
-                    return (
-                      <Pressable
-                        key={item.id}
-                        onPress={() => {
-                          playSound('pop');
-                          setSelectedDemo(item);
-                        }}
-                        style={[
-                          {
-                            width: isWide ? '32%' : '100%',
-                            flexGrow: 1,
-                            minWidth: 210,
-                            padding: 13,
-                            borderRadius: 15,
-                            backgroundColor: isSelected ? palette.coralSoft : palette.surfaceSubtle,
-                            borderWidth: 1.5,
-                            borderColor: isSelected ? palette.coral : 'transparent',
-                            gap: 6,
-                          },
-                          Platform.OS === 'web' ? { cursor: 'pointer' } : null,
-                        ]}
-                      >
-                        <View
-                          style={{
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            gap: 6,
+                <>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                    {filteredLibrary.slice(0, visibleCount).map((item) => {
+                      const isSelected = selectedDemo.id === item.id;
+                      return (
+                        <Pressable
+                          key={item.id}
+                          onPress={() => {
+                            playSound('pop');
+                            setSelectedDemo(item);
                           }}
+                          style={[
+                            {
+                              width: isWide ? '32%' : '100%',
+                              flexGrow: 1,
+                              minWidth: 210,
+                              padding: 13,
+                              borderRadius: 15,
+                              backgroundColor: isSelected
+                                ? palette.coralSoft
+                                : palette.surfaceSubtle,
+                              borderWidth: 1.5,
+                              borderColor: isSelected ? palette.coral : 'transparent',
+                              gap: 6,
+                            },
+                            Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+                          ]}
                         >
-                          <Text
-                            numberOfLines={1}
+                          <View
                             style={{
-                              flex: 1,
-                              fontFamily: DISPLAY_FONT,
-                              fontWeight: '800',
-                              fontSize: 15,
-                              color: isSelected ? palette.coralDeep : palette.ink,
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              gap: 6,
                             }}
                           >
-                            {item.name}
-                          </Text>
-                          {isSelected ? (
-                            <View
+                            <Text
+                              numberOfLines={1}
                               style={{
-                                width: 8,
-                                height: 8,
-                                borderRadius: 99,
-                                backgroundColor: palette.coral,
+                                flex: 1,
+                                fontFamily: DISPLAY_FONT,
+                                fontWeight: '800',
+                                fontSize: 15,
+                                color: isSelected ? palette.coralDeep : palette.ink,
                               }}
-                            />
-                          ) : null}
-                        </View>
-                        <View
+                            >
+                              {item.name}
+                            </Text>
+                            {isSelected ? (
+                              <View
+                                style={{
+                                  width: 8,
+                                  height: 8,
+                                  borderRadius: 99,
+                                  backgroundColor: palette.coral,
+                                }}
+                              />
+                            ) : (
+                              <Text
+                                style={{
+                                  fontFamily: MONO_FONT,
+                                  fontWeight: '700',
+                                  fontSize: 9,
+                                  color: palette.inkMuted,
+                                }}
+                              >
+                                {item.difficulty.slice(0, 3).toUpperCase()}
+                              </Text>
+                            )}
+                          </View>
+                          <View
+                            style={{
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              gap: 6,
+                            }}
+                          >
+                            <Text
+                              numberOfLines={1}
+                              style={{
+                                flex: 1,
+                                fontFamily: SANS_FONT,
+                                fontWeight: '700',
+                                fontSize: 11,
+                                color: palette.inkSoft,
+                              }}
+                            >
+                              {item.primaryMuscles.map((m) => MUSCLE_LABELS[m]).join(' · ')}
+                            </Text>
+                            <Text
+                              style={{
+                                fontFamily: MONO_FONT,
+                                fontWeight: '700',
+                                fontSize: 10,
+                                color: palette.inkMuted,
+                                textTransform: 'uppercase',
+                              }}
+                            >
+                              {item.equipment}
+                            </Text>
+                          </View>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+
+                  {filteredLibrary.length > visibleCount ? (
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                        gap: 10,
+                        paddingTop: 6,
+                      }}
+                    >
+                      <TactileButton
+                        label={`Show 24 more (${filteredLibrary.length - visibleCount} remaining)`}
+                        icon="chevron-down"
+                        tone="surface"
+                        size="sm"
+                        onPress={() => setVisibleCount((c) => c + 24)}
+                      />
+                      <Pressable
+                        onPress={() => {
+                          playSound('tick');
+                          setVisibleCount(filteredLibrary.length);
+                        }}
+                        style={
+                          Platform.OS === 'web' ? { cursor: 'pointer', padding: 6 } : { padding: 6 }
+                        }
+                      >
+                        <Text
                           style={{
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            gap: 6,
+                            fontFamily: SANS_FONT,
+                            fontWeight: '800',
+                            fontSize: 12,
+                            color: palette.coral,
                           }}
                         >
-                          <Text
-                            style={{
-                              fontFamily: SANS_FONT,
-                              fontWeight: '700',
-                              fontSize: 11,
-                              color: palette.inkSoft,
-                            }}
-                          >
-                            {item.primaryMuscles.map((m) => MUSCLE_LABELS[m]).join(' · ')}
-                          </Text>
-                          <Text
-                            style={{
-                              fontFamily: MONO_FONT,
-                              fontWeight: '700',
-                              fontSize: 10,
-                              color: palette.inkMuted,
-                              textTransform: 'uppercase',
-                            }}
-                          >
-                            {item.equipment}
-                          </Text>
-                        </View>
+                          Show all
+                        </Text>
                       </Pressable>
-                    );
-                  })}
-                </View>
+                    </View>
+                  ) : null}
+                </>
               )}
             </View>
           </TactileCard>
@@ -1679,6 +2040,63 @@ export function EnergyArenaScreen() {
                   minHeight: 74,
                 }}
               />
+
+              {/* Quick-add search from all 256 exercises */}
+              <View style={{ gap: 6, marginTop: 4 }}>
+                <TextInput
+                  value={builderSearch}
+                  onChangeText={setBuilderSearch}
+                  placeholder="Quick-add from 256 exercises..."
+                  placeholderTextColor={palette.inkMuted}
+                  style={{
+                    fontFamily: SANS_FONT,
+                    fontWeight: '600',
+                    fontSize: 12,
+                    color: palette.ink,
+                    backgroundColor: palette.surfaceSubtle,
+                    borderRadius: 10,
+                    paddingHorizontal: 11,
+                    paddingVertical: 8,
+                  }}
+                />
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5 }}>
+                  {builderSuggestions.map((ex) => (
+                    <Pressable
+                      key={ex.id}
+                      onPress={() => {
+                        playSound('tick');
+                        addDemoExerciseToBuilder(ex);
+                      }}
+                      style={[
+                        {
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 3,
+                          paddingHorizontal: 8,
+                          paddingVertical: 4,
+                          borderRadius: 99,
+                          backgroundColor: palette.surfaceSubtle,
+                          borderWidth: 1,
+                          borderColor: palette.borderStrong,
+                        },
+                        Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+                      ]}
+                    >
+                      <Ionicons name="add" size={11} color={palette.coral} />
+                      <Text
+                        style={{
+                          fontFamily: SANS_FONT,
+                          fontWeight: '700',
+                          fontSize: 11,
+                          color: palette.ink,
+                        }}
+                      >
+                        {ex.name}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
             </View>
 
             {createError ? (

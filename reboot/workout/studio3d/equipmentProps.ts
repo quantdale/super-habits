@@ -1,0 +1,524 @@
+import * as THREE from 'three';
+import {
+  createCurveTube,
+  createSmoothRoundedBox,
+  loftSmoothProfile,
+} from '@/reboot/studio3d/sculptKit';
+import {
+  addPart,
+  buildBumperPlate,
+  type EquipmentMaterials,
+} from '@/reboot/workout/studio3d/equipmentMaterials';
+
+export type EzBarProp = { root: THREE.Group };
+export type TrapBarProp = { root: THREE.Group };
+export type LandmineProp = { root: THREE.Group; bar: THREE.Group; basePos: THREE.Vector3 };
+export type PlyoBoxProp = { root: THREE.Group };
+export type ResistanceBandProp = { root: THREE.Group; segments: THREE.Mesh[] };
+export type MedicineBallProp = { root: THREE.Group };
+export type WeightPlateProp = { root: THREE.Group };
+export type AbWheelProp = { root: THREE.Group; wheel: THREE.Group };
+export type SwissBallProp = { root: THREE.Group };
+export type GymRingsProp = {
+  root: THREE.Group;
+  strapL: THREE.Mesh;
+  strapR: THREE.Mesh;
+  ringL: THREE.Group;
+  ringR: THREE.Group;
+};
+export type BattleRopesProp = {
+  root: THREE.Group;
+  ropeL: THREE.Mesh[];
+  ropeR: THREE.Mesh[];
+};
+export type ProwlerSledProp = { root: THREE.Group };
+export type FoamRollerProp = { root: THREE.Group };
+export type StudioWallProp = { root: THREE.Group };
+
+/** 1. Authentic Cambered EZ-Curl Bar (W-shaped shaft along local X + compact plates) */
+export function buildEzBar(m: EquipmentMaterials): EzBarProp {
+  const root = new THREE.Group();
+  const pts = [
+    new THREE.Vector3(-0.48, 0, 0),
+    new THREE.Vector3(-0.34, 0, 0),
+    new THREE.Vector3(-0.22, 0.036, 0.018),
+    new THREE.Vector3(-0.1, -0.022, -0.01),
+    new THREE.Vector3(0, 0.02, 0.01),
+    new THREE.Vector3(0.1, -0.022, -0.01),
+    new THREE.Vector3(0.22, 0.036, 0.018),
+    new THREE.Vector3(0.34, 0, 0),
+    new THREE.Vector3(0.48, 0, 0),
+  ];
+  const shaftGeo = createCurveTube(pts, 0.0155, 28, 12);
+  addPart(root, shaftGeo, m.chromeMat);
+
+  for (const sx of [-1, 1]) {
+    const sleeve = new THREE.CylinderGeometry(0.024, 0.024, 0.24, 16);
+    sleeve.rotateZ(Math.PI / 2);
+    addPart(root, sleeve, m.chromeMat, sx * 0.56, 0, 0);
+
+    const p1 = buildBumperPlate(0.145, 0.038, m.plateCoralMat, m.chromeMat);
+    p1.position.x = sx * 0.52;
+    root.add(p1);
+    const p2 = buildBumperPlate(0.115, 0.03, m.plateDarkMat, m.chromeMat);
+    p2.position.x = sx * 0.568;
+    root.add(p2);
+
+    const collar = new THREE.CylinderGeometry(0.034, 0.034, 0.03, 14);
+    collar.rotateZ(Math.PI / 2);
+    addPart(root, collar, m.stitchMat, sx * 0.608, 0, 0);
+  }
+  return { root };
+}
+
+/** 2. Open-Center Commercial Hex / Trap Bar (standing inside octagonal frame) */
+export function buildTrapBar(m: EquipmentMaterials): TrapBarProp {
+  const root = new THREE.Group();
+  const rX = 0.34;
+  const rZ = 0.32;
+  const hexPts = [
+    new THREE.Vector3(-rX, 0, -0.18),
+    new THREE.Vector3(-rX, 0, 0.18),
+    new THREE.Vector3(-0.16, 0, rZ),
+    new THREE.Vector3(0.16, 0, rZ),
+    new THREE.Vector3(rX, 0, 0.18),
+    new THREE.Vector3(rX, 0, -0.18),
+    new THREE.Vector3(0.16, 0, -rZ),
+    new THREE.Vector3(-0.16, 0, -rZ),
+    new THREE.Vector3(-rX, 0, -0.18),
+  ];
+  // Build sturdy tubular hex ring segments
+  const up = new THREE.Vector3(0, 1, 0);
+  for (let i = 0; i < hexPts.length - 1; i++) {
+    const a = hexPts[i];
+    const b = hexPts[i + 1];
+    const dir = new THREE.Vector3().subVectors(b, a);
+    const len = dir.length();
+    const seg = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.018, 0.018, len + 0.012, 12),
+      m.steelDarkMat,
+    );
+    seg.position.lerpVectors(a, b, 0.5);
+    seg.quaternion.setFromUnitVectors(up, dir.normalize());
+    seg.castShadow = true;
+    root.add(seg);
+  }
+  // Dual raised neutral handles + sleeves + bumper plates on ±X sides
+  for (const sx of [-1, 1]) {
+    const handle = new THREE.CylinderGeometry(0.017, 0.017, 0.28, 14);
+    handle.rotateX(Math.PI / 2);
+    addPart(root, handle, m.knurlMat, sx * rX, 0.085, 0);
+    for (const sz of [-0.14, 0.14]) {
+      addPart(
+        root,
+        new THREE.CylinderGeometry(0.015, 0.015, 0.09, 10),
+        m.steelMat,
+        sx * rX,
+        0.042,
+        sz,
+      );
+    }
+    const sleeve = new THREE.CylinderGeometry(0.025, 0.025, 0.34, 16);
+    sleeve.rotateZ(Math.PI / 2);
+    addPart(root, sleeve, m.chromeMat, sx * (rX + 0.18), 0, 0);
+
+    const p1 = buildBumperPlate(0.205, 0.052, m.plateCoralMat, m.chromeMat);
+    p1.position.x = sx * (rX + 0.1);
+    root.add(p1);
+    const p2 = buildBumperPlate(0.165, 0.042, m.plateDarkMat, m.chromeMat);
+    p2.position.x = sx * (rX + 0.165);
+    root.add(p2);
+  }
+  return { root };
+}
+
+/** 3. Commercial Floor Landmine Swivel Post + Pivoting Barbell Sleeve */
+export function buildLandmine(m: EquipmentMaterials): LandmineProp {
+  const root = new THREE.Group();
+  const basePos = new THREE.Vector3(0, 0.08, -0.78);
+  // Heavy floor anchor plate + swivel clevis
+  addPart(root, createSmoothRoundedBox(0.32, 0.04, 0.32, 0.008, 2), m.steelDarkMat, 0, 0.02, -0.78);
+  addPart(root, createSmoothRoundedBox(0.1, 0.1, 0.1, 0.01, 2), m.stitchMat, 0, 0.07, -0.78);
+
+  // Pivoting barbell running along local +Z from origin (0,0,0) at pivot to tip (0,0,1.62)
+  const bar = new THREE.Group();
+  bar.position.copy(basePos);
+  const sleevePivot = new THREE.CylinderGeometry(0.03, 0.03, 0.24, 14);
+  sleevePivot.rotateX(Math.PI / 2);
+  addPart(bar, sleevePivot, m.steelMat, 0, 0, 0.12);
+
+  const shaft = new THREE.CylinderGeometry(0.016, 0.016, 1.38, 16);
+  shaft.rotateX(Math.PI / 2);
+  addPart(bar, shaft, m.chromeMat, 0, 0, 0.86);
+
+  const tipSleeve = new THREE.CylinderGeometry(0.026, 0.026, 0.26, 16);
+  tipSleeve.rotateX(Math.PI / 2);
+  addPart(bar, tipSleeve, m.knurlMat, 0, 0, 1.5);
+
+  // Loaded Olympic bumper plate near the working tip (oriented along Z!)
+  const plate = buildBumperPlate(0.18, 0.048, m.plateCoralMat, m.chromeMat);
+  plate.rotation.y = Math.PI / 2;
+  plate.position.set(0, 0, 1.36);
+  bar.add(plate);
+
+  root.add(bar);
+  return { root, bar, basePos };
+}
+
+/** 4. Second Competition Kettlebell (for dual-KB exercises like Gorilla Row) */
+export function buildExtraKettlebell(m: EquipmentMaterials): THREE.Group {
+  const kb = new THREE.Group();
+  const kbBodyGeo = loftSmoothProfile(
+    [
+      { y: -0.195, rx: 0.074, rz: 0.074 },
+      { y: -0.174, rx: 0.106, rz: 0.106 },
+      { y: -0.115, rx: 0.122, rz: 0.122 },
+      { y: -0.055, rx: 0.102, rz: 0.102 },
+      { y: -0.022, rx: 0.068, rz: 0.068 },
+    ],
+    20,
+  );
+  addPart(kb, kbBodyGeo, m.plateDarkMat);
+  addPart(kb, new THREE.CylinderGeometry(0.07, 0.082, 0.024, 20), m.plateCoralMat, 0, -0.034, 0);
+  addPart(kb, new THREE.TorusGeometry(0.066, 0.016, 10, 20, Math.PI), m.chromeMat, 0, -0.016, 0);
+  for (const sx of [-0.064, 0.064]) {
+    addPart(
+      kb,
+      new THREE.CylinderGeometry(0.018, 0.024, 0.044, 12),
+      m.plateDarkMat,
+      sx,
+      -0.03,
+      0,
+      0,
+      0,
+      sx > 0 ? 0.24 : -0.24,
+    );
+  }
+  return kb;
+}
+
+/** 5. Chamfered 3-in-1 Hardwood Plyo Box (top surface at y = 0.50m) */
+export function buildPlyoBox(m: EquipmentMaterials): PlyoBoxProp {
+  const root = new THREE.Group();
+  addPart(root, createSmoothRoundedBox(0.62, 0.5, 0.52, 0.018, 2), m.woodMat, 0, 0.25, 0);
+  // Anti-slip top landing mat & coral edge trim
+  addPart(
+    root,
+    createSmoothRoundedBox(0.56, 0.012, 0.46, 0.005, 1),
+    m.rubberMat,
+    0,
+    0.504,
+    0,
+    0,
+    0,
+    0,
+    false,
+    true,
+  );
+  addPart(
+    root,
+    createSmoothRoundedBox(0.626, 0.024, 0.526, 0.006, 1),
+    m.stitchMat,
+    0,
+    0.45,
+    0,
+    0,
+    0,
+    0,
+    false,
+    false,
+  );
+  // Recessed side carry handle slots
+  for (const sx of [-0.312, 0.312]) {
+    addPart(
+      root,
+      createSmoothRoundedBox(0.012, 0.06, 0.16, 0.006, 1),
+      m.steelDarkMat,
+      sx,
+      0.32,
+      0,
+      0,
+      0,
+      0,
+      false,
+      false,
+    );
+  }
+  return { root };
+}
+
+/** 6. Dynamic Resistance Band (4 reusable cylinder segments bridging arbitrary world points) */
+export function buildResistanceBand(m: EquipmentMaterials): ResistanceBandProp {
+  const root = new THREE.Group();
+  const segments: THREE.Mesh[] = [];
+  for (let i = 0; i < 4; i++) {
+    const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 1, 10), m.bandMat);
+    seg.castShadow = true;
+    seg.visible = false;
+    root.add(seg);
+    segments.push(seg);
+  }
+  return { root, segments };
+}
+
+/** 7. Commercial Textured Slam / Medicine Ball (radius 0.145m) */
+export function buildMedicineBall(m: EquipmentMaterials): MedicineBallProp {
+  const root = new THREE.Group();
+  addPart(root, new THREE.SphereGeometry(0.145, 22, 16), m.rubberMat);
+  addPart(
+    root,
+    new THREE.TorusGeometry(0.144, 0.009, 8, 24),
+    m.stitchMat,
+    0,
+    0,
+    0,
+    Math.PI / 2,
+    0,
+    0,
+    false,
+    true,
+  );
+  addPart(
+    root,
+    new THREE.TorusGeometry(0.144, 0.007, 8, 24),
+    m.steelMat,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    false,
+    true,
+  );
+  return { root };
+}
+
+/** 8. Standalone 20kg Rubber Grip Weight Plate (local face normal along Z) */
+export function buildWeightPlate(m: EquipmentMaterials): WeightPlateProp {
+  const root = new THREE.Group();
+  const pl = buildBumperPlate(0.195, 0.044, m.plateCoralMat, m.chromeMat);
+  pl.rotation.y = Math.PI / 2;
+  root.add(pl);
+  // Grip slot accents
+  for (const ang of [0, (Math.PI * 2) / 3, (Math.PI * 4) / 3]) {
+    addPart(
+      root,
+      createSmoothRoundedBox(0.085, 0.028, 0.048, 0.006, 1),
+      m.steelDarkMat,
+      Math.cos(ang) * 0.125,
+      Math.sin(ang) * 0.125,
+      0,
+      0,
+      0,
+      ang + Math.PI / 2,
+      false,
+      false,
+    );
+  }
+  return { root };
+}
+
+/** 9. Dual-Wheel Commercial Ab Roller */
+export function buildAbWheel(m: EquipmentMaterials): AbWheelProp {
+  const root = new THREE.Group();
+  const axle = new THREE.CylinderGeometry(0.014, 0.014, 0.34, 14);
+  axle.rotateZ(Math.PI / 2);
+  addPart(root, axle, m.chromeMat);
+  for (const sx of [-0.12, 0.12]) {
+    const grip = new THREE.CylinderGeometry(0.019, 0.019, 0.11, 14);
+    grip.rotateZ(Math.PI / 2);
+    addPart(root, grip, m.rubberMat, sx, 0, 0);
+  }
+  const wheel = new THREE.Group();
+  for (const wx of [-0.024, 0.024]) {
+    const tire = new THREE.CylinderGeometry(0.092, 0.092, 0.032, 22);
+    tire.rotateZ(Math.PI / 2);
+    addPart(wheel, tire, m.rubberMat, wx, 0, 0);
+    const hub = new THREE.CylinderGeometry(0.056, 0.056, 0.036, 18);
+    hub.rotateZ(Math.PI / 2);
+    addPart(wheel, hub, m.stitchMat, wx, 0, 0, 0, 0, 0, false, true);
+  }
+  root.add(wheel);
+  return { root, wheel };
+}
+
+/** 10. 65cm Studio Stability / Swiss Ball */
+export function buildSwissBall(m: EquipmentMaterials): SwissBallProp {
+  const root = new THREE.Group();
+  addPart(root, new THREE.SphereGeometry(0.32, 26, 20), m.swissBallMat);
+  for (const ry of [-0.08, 0, 0.08]) {
+    const r = Math.sqrt(Math.max(0.01, 0.32 * 0.32 - ry * ry));
+    addPart(
+      root,
+      new THREE.TorusGeometry(r + 0.002, 0.004, 6, 28),
+      m.chromeMat,
+      0,
+      ry,
+      0,
+      Math.PI / 2,
+      0,
+      0,
+      false,
+      false,
+    );
+  }
+  return { root };
+}
+
+/** 11. Overhead Gymnastic Rings / Suspension Trainer (TRX) */
+export function buildGymRings(m: EquipmentMaterials): GymRingsProp {
+  const root = new THREE.Group();
+  // High rigging gantry frame
+  for (const sx of [-0.66, 0.66]) {
+    addPart(root, createSmoothRoundedBox(0.075, 2.38, 0.075, 0.01, 2), m.steelMat, sx, 1.19, 0);
+    addPart(
+      root,
+      createSmoothRoundedBox(0.14, 0.044, 0.72, 0.008, 2),
+      m.steelDarkMat,
+      sx,
+      0.022,
+      0,
+    );
+  }
+  addPart(root, createSmoothRoundedBox(1.4, 0.068, 0.068, 0.01, 2), m.steelDarkMat, 0, 2.36, 0);
+
+  const strapL = new THREE.Mesh(new THREE.BoxGeometry(0.028, 1, 0.007), m.rubberMat);
+  const strapR = new THREE.Mesh(new THREE.BoxGeometry(0.028, 1, 0.007), m.rubberMat);
+  strapL.castShadow = true;
+  strapR.castShadow = true;
+  root.add(strapL, strapR);
+
+  const makeRing = () => {
+    const g = new THREE.Group();
+    // Sculpted laminated birch wood Olympic ring (radius 0.11m, tube 0.016m)
+    const torus = new THREE.TorusGeometry(0.105, 0.016, 12, 24);
+    addPart(g, torus, m.woodMat, 0, 0.105, 0);
+    // Strap buckle cuff at top of ring
+    addPart(g, createSmoothRoundedBox(0.038, 0.045, 0.036, 0.006, 1), m.stitchMat, 0, 0.21, 0);
+    root.add(g);
+    return g;
+  };
+  const ringL = makeRing();
+  const ringR = makeRing();
+
+  return { root, strapL, strapR, ringL, ringR };
+}
+
+/** 12. Heavy Conditioning Battle Ropes (anchor post + twin 12-segment dynamic wave ropes) */
+export function buildBattleRopes(m: EquipmentMaterials): BattleRopesProp {
+  const root = new THREE.Group();
+  // Weighted anchor post at z = 1.48
+  addPart(root, createSmoothRoundedBox(0.32, 0.06, 0.32, 0.01, 2), m.steelDarkMat, 0, 0.03, 1.48);
+  addPart(root, new THREE.CylinderGeometry(0.045, 0.052, 0.34, 16), m.stitchMat, 0, 0.19, 1.48);
+
+  const segCount = 12;
+  const makeRope = () => {
+    const segs: THREE.Mesh[] = [];
+    for (let i = 0; i < segCount; i++) {
+      const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1, 10), m.ropeMat);
+      seg.castShadow = true;
+      root.add(seg);
+      segs.push(seg);
+    }
+    return segs;
+  };
+  const ropeL = makeRope();
+  const ropeR = makeRope();
+
+  return { root, ropeL, ropeR };
+}
+
+/** 13. Heavy Weighted Prowler Push Sled */
+export function buildProwlerSled(m: EquipmentMaterials): ProwlerSledProp {
+  const root = new THREE.Group();
+  // Twin floor skis
+  for (const sx of [-0.26, 0.26]) {
+    addPart(
+      root,
+      createSmoothRoundedBox(0.09, 0.032, 0.92, 0.008, 2),
+      m.steelDarkMat,
+      sx,
+      0.016,
+      0,
+    );
+    // Vertical chrome push poles at rear (-Z facing athlete)
+    addPart(root, new THREE.CylinderGeometry(0.022, 0.022, 0.96, 14), m.chromeMat, sx, 0.5, -0.34);
+    addPart(root, new THREE.CylinderGeometry(0.026, 0.026, 0.24, 14), m.rubberMat, sx, 0.84, -0.34);
+  }
+  // Cross deck & center weight horn + stacked bumper plates
+  addPart(root, createSmoothRoundedBox(0.6, 0.045, 0.44, 0.008, 2), m.steelMat, 0, 0.06, 0.06);
+  addPart(root, new THREE.CylinderGeometry(0.025, 0.025, 0.46, 14), m.chromeMat, 0, 0.3, 0.06);
+  for (let i = 0; i < 2; i++) {
+    const pl = buildBumperPlate(
+      0.2,
+      0.052,
+      i === 0 ? m.plateCoralMat : m.plateDarkMat,
+      m.chromeMat,
+    );
+    pl.rotation.z = Math.PI / 2;
+    pl.position.set(0, 0.11 + i * 0.056, 0.06);
+    root.add(pl);
+  }
+  return { root };
+}
+
+/** 14. Sculpted High-Density Mobility Foam Roller */
+export function buildFoamRoller(m: EquipmentMaterials): FoamRollerProp {
+  const root = new THREE.Group();
+  const body = new THREE.CylinderGeometry(0.075, 0.075, 0.48, 22);
+  body.rotateZ(Math.PI / 2);
+  addPart(root, body, m.foamRollerMat);
+  for (const rx of [-0.16, -0.06, 0.06, 0.16]) {
+    const ring = new THREE.TorusGeometry(0.076, 0.005, 6, 22);
+    ring.rotateY(Math.PI / 2);
+    addPart(root, ring, m.matTrimMat, rx, 0, 0, 0, 0, 0, false, true);
+  }
+  return { root };
+}
+
+/** 15. Architectural Studio Wall Panel (for Wall Sit, Wall Angels, HSPU, Ankle Mob, Tibialis) */
+export function buildStudioWall(m: EquipmentMaterials): StudioWallProp {
+  const root = new THREE.Group();
+  addPart(
+    root,
+    createSmoothRoundedBox(1.54, 2.32, 0.09, 0.016, 2),
+    m.wallMat,
+    0,
+    1.16,
+    -0.44,
+    0,
+    0,
+    0,
+    false,
+    true,
+  );
+  // Subtle recessed baseboard & vertical calibration accent strip
+  addPart(
+    root,
+    createSmoothRoundedBox(1.56, 0.08, 0.11, 0.008, 1),
+    m.steelDarkMat,
+    0,
+    0.04,
+    -0.44,
+    0,
+    0,
+    0,
+    false,
+    true,
+  );
+  addPart(
+    root,
+    createSmoothRoundedBox(0.022, 2.2, 0.01, 0.003, 1),
+    m.stitchMat,
+    0,
+    1.16,
+    -0.39,
+    0,
+    0,
+    0,
+    false,
+    false,
+  );
+  return { root };
+}

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   EXERCISE_LIBRARY,
   filterExerciseLibrary,
+  getRelatedExercises,
   resolveExerciseDemoByName,
 } from '@/reboot/workout/exerciseLibrary';
 import { RIG_DIMS, buildFormaRig, solveTwoBoneIK } from '@/reboot/workout/studio3d/mannequin';
@@ -10,22 +11,42 @@ import {
   buildStudioEquipment,
   evaluateExerciseAnimation,
 } from '@/reboot/workout/studio3d/animations';
+import { EXERCISE_CAMERA_ANGLES } from '@/reboot/workout/studio3d/cameraAngles';
 
 describe('3D Workout Form Studio library & kinematics', () => {
-  it('defines a complete, well-formed exercise catalogue with unique IDs and cues', () => {
-    expect(EXERCISE_LIBRARY.length).toBeGreaterThanOrEqual(40);
-    const ids = new Set(EXERCISE_LIBRARY.map((e) => e.id));
-    expect(ids.size).toBe(EXERCISE_LIBRARY.length);
+  it('defines an exact 256-exercise catalogue with unique IDs, animations, and balanced categories', () => {
+    expect(EXERCISE_LIBRARY).toHaveLength(256);
 
+    const ids = new Set(EXERCISE_LIBRARY.map((e) => e.id));
+    const animIds = new Set(EXERCISE_LIBRARY.map((e) => e.animId));
+    expect(ids.size).toBe(256);
+    expect(animIds.size).toBe(256);
+
+    const byBodyPart: Record<string, number> = {};
     for (const ex of EXERCISE_LIBRARY) {
+      byBodyPart[ex.bodyPart] = (byBodyPart[ex.bodyPart] ?? 0) + 1;
       expect(ex.primaryMuscles.length).toBeGreaterThan(0);
       expect(ex.formCues.length).toBeGreaterThanOrEqual(3);
       expect(ex.phaseLabels.length).toBe(4);
       expect(ex.description.length).toBeGreaterThan(10);
+      expect(ex.breathingCue && ex.breathingCue.length).toBeGreaterThan(8);
+      expect(ex.trainingStyle.length).toBeGreaterThan(0);
+      expect(ex.movementPattern.length).toBeGreaterThan(0);
     }
+
+    expect(byBodyPart).toEqual({
+      chest: 28,
+      back: 34,
+      shoulders: 28,
+      arms: 34,
+      legs: 48,
+      core: 32,
+      cardio: 26,
+      mobility: 26,
+    });
   });
 
-  it('resolves common aliases and starter routine names accurately', () => {
+  it('resolves common aliases, starter routine names, and newly expanded movements accurately', () => {
     expect(resolveExerciseDemoByName('Flat Chest Press').id).toBe('barbell_bench_press');
     expect(resolveExerciseDemoByName('Incline Dumbbell Press').id).toBe('incline_dumbbell_press');
     expect(resolveExerciseDemoByName('Single-Arm Cable Row').id).toBe('single_arm_cable_row');
@@ -37,15 +58,42 @@ describe('3D Workout Form Studio library & kinematics', () => {
     );
     expect(resolveExerciseDemoByName('Hollow Body Hold').id).toBe('hollow_body_hold');
     expect(resolveExerciseDemoByName('Glute Bridge March').id).toBe('glute_bridge');
+    expect(resolveExerciseDemoByName('Hack Squat').id).toBe('hack_squat');
+    expect(resolveExerciseDemoByName('Assault Air Bike').id).toBe('assault_air_bike');
+    expect(resolveExerciseDemoByName('Wall Angels').id).toBe('wall_angels');
   });
 
-  it('filters by alias query and body part', () => {
+  it('filters by alias query, body part, equipment group, difficulty, and style, and suggests related moves', () => {
     const chestPress = filterExerciseLibrary({ query: 'flat chest press' });
     expect(chestPress.some((e) => e.id === 'barbell_bench_press')).toBe(true);
 
     const backOnly = filterExerciseLibrary({ bodyPart: 'back' });
-    expect(backOnly.length).toBeGreaterThanOrEqual(4);
+    expect(backOnly).toHaveLength(34);
     expect(backOnly.every((e) => e.bodyPart === 'back')).toBe(true);
+
+    const cableLegs = filterExerciseLibrary({ bodyPart: 'legs', equipmentGroup: 'cable' });
+    expect(cableLegs.length).toBeGreaterThanOrEqual(2);
+    expect(cableLegs.every((e) => e.bodyPart === 'legs' && e.equipment === 'cable')).toBe(true);
+
+    const advancedCalisthenics = filterExerciseLibrary({
+      difficulty: 'Advanced',
+      trainingStyle: 'Calisthenics',
+    });
+    expect(advancedCalisthenics.length).toBeGreaterThanOrEqual(4);
+    expect(
+      advancedCalisthenics.every(
+        (e) => e.difficulty === 'Advanced' && e.trainingStyle === 'Calisthenics',
+      ),
+    ).toBe(true);
+
+    const bench = resolveExerciseDemoByName('Barbell Bench Press');
+    const related = getRelatedExercises(bench, 4);
+    expect(related).toHaveLength(4);
+    expect(related.every((r) => r.id !== bench.id)).toBe(true);
+  });
+
+  it('exposes all four studio camera angles including rear view', () => {
+    expect(Object.keys(EXERCISE_CAMERA_ANGLES)).toEqual(['three_quarter', 'side', 'front', 'rear']);
   });
 
   it('solves 2-bone analytical IK with exact bone lengths and zero NaNs', () => {
@@ -61,51 +109,71 @@ describe('3D Workout Form Studio library & kinematics', () => {
     expect(mid.distanceTo(target)).toBeCloseTo(RIG_DIMS.forearm, 3);
   });
 
-  it('evaluates every exercise animation cleanly across the full rep cycle without NaNs', () => {
+  it('evaluates all 256 exercise animations cleanly across full rep cycles and deterministic scrub checkpoints', () => {
     const eq = buildStudioEquipment(false);
+    const rig = buildFormaRig(false);
     const seenAnims = new Set(EXERCISE_LIBRARY.map((e) => e.animId));
-    expect(seenAnims.size).toBeGreaterThanOrEqual(35);
+    expect(seenAnims.size).toBe(256);
 
+    let nonFiniteCount = 0;
     for (const animId of seenAnims) {
-      for (const t of [0, 0.4, 1.1, 1.8, 2.6]) {
-        const out = evaluateExerciseAnimation(animId, t, eq);
+      for (const c of [0.05, 0.25, 0.45, 0.7, 0.92]) {
+        const out = evaluateExerciseAnimation(animId, 0, eq, c);
+        const solved = rig.updatePose(out.pose);
         const pts = [
-          out.pose.pelvis,
-          out.pose.ribcage,
-          out.pose.head,
-          out.pose.handL,
-          out.pose.handR,
-          out.pose.footL,
-          out.pose.footR,
+          solved.pelvis,
+          solved.ribcage,
+          solved.neck,
+          solved.head,
+          solved.handL,
+          solved.handR,
+          solved.footL,
+          solved.footR,
         ];
         for (const p of pts) {
-          expect(Number.isFinite(p.x)).toBe(true);
-          expect(Number.isFinite(p.y)).toBe(true);
-          expect(Number.isFinite(p.z)).toBe(true);
+          if (!Number.isFinite(p.x) || !Number.isFinite(p.y) || !Number.isFinite(p.z)) {
+            nonFiniteCount += 1;
+          }
         }
         expect([0, 1, 2, 3]).toContain(out.phaseIndex);
+        expect(out.cycle01).toBeCloseTo(c, 5);
       }
     }
+    expect(nonFiniteCount).toBe(0);
   });
 
-  it('builds Forma 2.0 articulated rig and sculpted studio equipment with finite vertices and all 11 muscle zones', () => {
+  it('builds Forma 4.0 articulated rig (15 muscle zones) and all 44 lazy-cached equipment stations with finite vertices', () => {
     for (const isDark of [false, true]) {
       const rig = buildFormaRig(isDark);
       const eq = buildStudioEquipment(isDark);
+      eq.ensureAllBuilt();
 
       const zoneKeys = Object.keys(rig.muscleZones);
-      expect(zoneKeys).toHaveLength(11);
+      expect(zoneKeys).toHaveLength(15);
       for (const key of zoneKeys) {
         expect(rig.muscleZones[key as keyof typeof rig.muscleZones].length).toBeGreaterThan(0);
       }
 
-      // Verify muscle activation and reset behavior (including shorts-matched inactive glutes)
-      rig.setActiveMuscles(['chest', 'quads'], ['core'], 0.75);
+      // Verify muscle activation, showHighlight toggle, and reset behavior
+      rig.setActiveMuscles(
+        ['chest', 'traps', 'obliques', 'adductors'],
+        ['core', 'lower_back'],
+        0.75,
+        true,
+      );
       expect(rig.muscleMats.chest.emissiveIntensity).toBeGreaterThan(0.2);
+      expect(rig.muscleMats.traps.emissiveIntensity).toBeGreaterThan(0.2);
+      expect(rig.muscleMats.obliques.emissiveIntensity).toBeGreaterThan(0.2);
+      expect(rig.muscleMats.adductors.emissiveIntensity).toBeGreaterThan(0.2);
       expect(rig.muscleMats.core.emissiveIntensity).toBeGreaterThan(0.1);
+      expect(rig.muscleMats.lower_back.emissiveIntensity).toBeGreaterThan(0.1);
       expect(rig.muscleMats.glutes.emissiveIntensity).toBe(0);
 
-      // Verify finite geometry across both Forma and all commercial gym equipment models
+      rig.setActiveMuscles(['chest'], ['core'], 0.75, false);
+      expect(rig.muscleMats.chest.emissiveIntensity).toBe(0);
+      expect(rig.muscleMats.core.emissiveIntensity).toBe(0);
+
+      // Verify finite geometry across Forma 4.0 and all 44 studio machines/props
       let meshCount = 0;
       let nonFiniteVertices = 0;
       for (const root of [rig.root, eq.root]) {
@@ -113,7 +181,10 @@ describe('3D Workout Form Studio library & kinematics', () => {
           if (obj instanceof THREE.Mesh) {
             meshCount += 1;
             const pos = obj.geometry.attributes.position as THREE.BufferAttribute;
-            expect(pos.count).toBeGreaterThan(0);
+            if (!pos || pos.count === 0) {
+              nonFiniteVertices += 1;
+              return;
+            }
             for (let i = 0; i < pos.count; i++) {
               if (
                 !Number.isFinite(pos.getX(i)) ||
@@ -127,17 +198,18 @@ describe('3D Workout Form Studio library & kinematics', () => {
         });
       }
       expect(nonFiniteVertices).toBe(0);
-      expect(meshCount).toBeGreaterThan(150);
+      expect(meshCount).toBeGreaterThan(400);
 
-      // Pose update connects all 16 joints cleanly with zero NaNs
-      const frame = evaluateExerciseAnimation('flat_barbell_bench', 0.9, eq);
-      const joints = rig.updatePose(frame.pose);
-      expect(joints.neck.distanceTo(joints.ribcage)).toBeLessThan(0.05);
-      expect(joints.head.distanceTo(joints.neck)).toBeGreaterThan(0.1);
+      // Pose update connects multi-segment spine, scapula lift, and wrist roll cleanly
+      const catCow = evaluateExerciseAnimation('cat_cow', 0, eq, 0.25);
+      expect(catCow.pose.spineMid).toBeDefined();
+      const solvedCat = rig.updatePose(catCow.pose);
+      expect(solvedCat.neck.distanceTo(solvedCat.ribcage)).toBeLessThan(0.08);
+      expect(solvedCat.head.distanceTo(solvedCat.neck)).toBeGreaterThan(0.1);
     }
   });
 
-  it('synchronizes new commercial gym hardware, swappable cable attachments, and pose-aware hands/gaze', () => {
+  it('synchronizes legacy and commercial gym machines, swappable cables, and Forma 4.0 hand/gaze rigs', () => {
     const eq = buildStudioEquipment(false);
     const rig = buildFormaRig(false);
 
@@ -160,6 +232,12 @@ describe('3D Workout Form Studio library & kinematics', () => {
     expect(eq.bike.visible).toBe(true);
     expect(eq.bikeCranks.rotation.x).toBeCloseTo(-eq.bikePedalL.rotation.x, 5);
     expect(eq.bikePedalL.rotation.x).toBeCloseTo(eq.bikePedalR.rotation.x, 5);
+
+    // Assault Air Bike dual arms + spinning fan + cranks
+    evaluateExerciseAnimation('assault_air_bike', 0.3, eq);
+    const ab = eq.use('assaultBike');
+    expect(ab.root.visible).toBe(true);
+    expect(ab.cranks.rotation.x).toBeCloseTo(-ab.pedalL.rotation.x, 5);
 
     // Ergonomic rowing handle + 1:2 drive-recovery sequencing
     const rowOut = evaluateExerciseAnimation('cardio_row', 0.6, eq);
@@ -200,7 +278,20 @@ describe('3D Workout Form Studio library & kinematics', () => {
     evaluateExerciseAnimation('bulgarian_split_squat', 0.8, eq);
     expect(eq.flatBench.rotation.y).toBeCloseTo(Math.PI / 2, 4);
 
-    // Flat-palm hand posture & independent gaze update cleanly on Forma 3.0
+    // New lazily-cached machines activate cleanly and hide on switch
+    evaluateExerciseAnimation('pec_deck_fly', 0.5, eq);
+    expect(eq.use('pecDeck').root.visible).toBe(true);
+    evaluateExerciseAnimation('hack_squat', 0.5, eq);
+    expect(eq.use('hackSquat').root.visible).toBe(true);
+    evaluateExerciseAnimation('battle_rope_waves', 0.5, eq);
+    expect(eq.use('battleRopes').root.visible).toBe(true);
+
+    // Smith rack bar visibility resets properly after leaning_db_lateral_raise
+    evaluateExerciseAnimation('leaning_db_lateral_raise', 0.5, eq);
+    evaluateExerciseAnimation('smith_machine_bench_press', 0.5, eq);
+    expect(eq.use('smithRack').bar.visible).toBe(true);
+
+    // Flat-palm hand posture & independent gaze update cleanly on Forma 4.0
     const pushUp = evaluateExerciseAnimation('push_up', 1.0, eq);
     expect(pushUp.pose.handPostureL).toBe('flat');
     expect(pushUp.pose.handPostureR).toBe('flat');

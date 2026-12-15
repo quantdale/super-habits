@@ -1,40 +1,109 @@
-import React, { useState } from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { MUSCLE_LABELS, type ExerciseDemoEntry } from '@/reboot/workout/exerciseLibrary';
+import {
+  MUSCLE_LABELS,
+  getRelatedExercises,
+  type ExerciseDemoEntry,
+} from '@/reboot/workout/exerciseLibrary';
 import {
   EXERCISE_CAMERA_ANGLES,
   type ExerciseAngleId,
 } from '@/reboot/workout/studio3d/cameraAngles';
-import { Exercise3DCanvas } from '@/reboot/workout/studio3d/Exercise3DCanvas';
+import {
+  Exercise3DCanvas,
+  type DemoPlaybackSpeed,
+} from '@/reboot/workout/studio3d/Exercise3DCanvas';
 import { DISPLAY_FONT, MONO_FONT, SANS_FONT, SERIF_FONT, useWorldTheme } from '@/reboot/theme';
 import { useRebootFX } from '@/reboot/rebootFxContext';
 
-const ANGLE_ORDER: ExerciseAngleId[] = ['three_quarter', 'side', 'front'];
+const ANGLE_ORDER: ExerciseAngleId[] = ['three_quarter', 'side', 'front', 'rear'];
+const PHASE_SCRUB_POINTS: readonly [number, number, number, number] = [0.18, 0.44, 0.68, 0.92];
+
+function nextSpeed(cur: DemoPlaybackSpeed): DemoPlaybackSpeed {
+  if (cur === 1) return 0.5;
+  if (cur === 0.5) return 1.5;
+  return 1;
+}
 
 export function ExerciseDemoStage({
   exercise,
   compact = false,
+  positionLabel,
+  onPrevExercise,
+  onNextExercise,
+  onSelectExercise,
   onAddToRoutine,
   onClose,
 }: {
   exercise: ExerciseDemoEntry;
   compact?: boolean;
+  positionLabel?: string;
+  onPrevExercise?: () => void;
+  onNextExercise?: () => void;
+  onSelectExercise?: (exercise: ExerciseDemoEntry) => void;
   onAddToRoutine?: (exercise: ExerciseDemoEntry) => void;
   onClose?: () => void;
 }) {
   const { palette } = useWorldTheme();
   const { playSound } = useRebootFX();
+  const { width: winWidth } = useWindowDimensions();
+  const isNarrow = winWidth < 560;
 
   const [angleId, setAngleId] = useState<ExerciseAngleId>('three_quarter');
   const [angleTrigger, setAngleTrigger] = useState(0);
-  const [playing, setPlaying] = useState(true);
-  const [speed, setSpeed] = useState<0.5 | 1>(1);
-  const [phaseIdx, setPhaseIdx] = useState<0 | 1 | 2 | 3>(0);
+  const [playingState, setPlayingState] = useState<{ exId: string; playing: boolean }>({
+    exId: exercise.id,
+    playing: true,
+  });
+  const [speed, setSpeed] = useState<DemoPlaybackSpeed>(1);
+  const [showMuscles, setShowMuscles] = useState(true);
+  const [scrubState, setScrubState] = useState<{ exId: string; cycle01: number | null }>({
+    exId: exercise.id,
+    cycle01: null,
+  });
+  const [phaseState, setPhaseState] = useState<{ exId: string; idx: 0 | 1 | 2 | 3 }>({
+    exId: exercise.id,
+    idx: 0,
+  });
   const [inFallback, setInFallback] = useState(Platform.OS !== 'web');
 
-  const stageHeight = compact ? 248 : 320;
+  const playing = playingState.exId === exercise.id ? playingState.playing : true;
+  const scrubCycle01 = scrubState.exId === exercise.id ? scrubState.cycle01 : null;
+  const phaseIdx = phaseState.exId === exercise.id ? phaseState.idx : 0;
+
+  const setPhaseIdx = (idx: 0 | 1 | 2 | 3) => setPhaseState({ exId: exercise.id, idx });
+
+  const relatedExercises = useMemo(
+    () => (compact || !onSelectExercise ? [] : getRelatedExercises(exercise, 4)),
+    [exercise, compact, onSelectExercise],
+  );
+
+  const stageHeight = compact ? 256 : 348;
   const activePhaseLabel = exercise.phaseLabels[phaseIdx] ?? exercise.phaseLabels[0];
+
+  const handleTogglePlay = () => {
+    playSound('tap');
+    if (scrubCycle01 !== null) {
+      setScrubState({ exId: exercise.id, cycle01: null });
+      setPlayingState({ exId: exercise.id, playing: true });
+    } else {
+      setPlayingState({ exId: exercise.id, playing: !playing });
+    }
+  };
+
+  const handleScrubPhase = (idx: 0 | 1 | 2 | 3) => {
+    playSound('tick');
+    const target = PHASE_SCRUB_POINTS[idx];
+    if (scrubCycle01 === target) {
+      setScrubState({ exId: exercise.id, cycle01: null });
+      setPlayingState({ exId: exercise.id, playing: true });
+    } else {
+      setScrubState({ exId: exercise.id, cycle01: target });
+      setPhaseState({ exId: exercise.id, idx });
+      setPlayingState({ exId: exercise.id, playing: false });
+    }
+  };
 
   return (
     <View
@@ -52,7 +121,7 @@ export function ExerciseDemoStage({
           position: 'relative',
           width: '100%',
           height: stageHeight,
-          backgroundColor: '#1A1F34',
+          backgroundColor: '#181E33',
         }}
       >
         <Exercise3DCanvas
@@ -61,6 +130,8 @@ export function ExerciseDemoStage({
           angleTrigger={angleTrigger}
           playing={playing}
           speed={speed}
+          showMuscles={showMuscles}
+          scrubCycle01={scrubCycle01}
           isDarkTheme={palette.isDark}
           height={stageHeight}
           onPhaseChange={setPhaseIdx}
@@ -73,38 +144,42 @@ export function ExerciseDemoStage({
           style={{
             position: 'absolute',
             top: 14,
-            left: 16,
-            right: 170,
+            left: 14,
+            right: isNarrow ? 156 : 210,
             gap: 4,
           }}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 6,
-                paddingHorizontal: 10,
-                paddingVertical: 4,
-                borderRadius: 99,
-                backgroundColor: 'rgba(16, 20, 36, 0.72)',
-                borderWidth: 1,
-                borderColor: 'rgba(255,255,255,0.14)',
-              }}
-            >
-              <View style={{ width: 7, height: 7, borderRadius: 99, backgroundColor: '#EF563B' }} />
-              <Text
+            {!isNarrow ? (
+              <View
                 style={{
-                  fontFamily: MONO_FONT,
-                  fontWeight: '800',
-                  fontSize: 10,
-                  color: '#FFFFFF',
-                  letterSpacing: 0.6,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 6,
+                  paddingHorizontal: 10,
+                  paddingVertical: 4,
+                  borderRadius: 99,
+                  backgroundColor: 'rgba(16, 20, 36, 0.76)',
+                  borderWidth: 1,
+                  borderColor: 'rgba(255,255,255,0.14)',
                 }}
               >
-                {exercise.equipment.toUpperCase()} · {exercise.difficulty.toUpperCase()}
-              </Text>
-            </View>
+                <View
+                  style={{ width: 7, height: 7, borderRadius: 99, backgroundColor: '#EF563B' }}
+                />
+                <Text
+                  style={{
+                    fontFamily: MONO_FONT,
+                    fontWeight: '800',
+                    fontSize: 10,
+                    color: '#FFFFFF',
+                    letterSpacing: 0.6,
+                  }}
+                >
+                  {exercise.equipment.toUpperCase()} · {exercise.difficulty.toUpperCase()}
+                </Text>
+              </View>
+            ) : null}
 
             {!inFallback ? (
               <View
@@ -112,44 +187,65 @@ export function ExerciseDemoStage({
                   paddingHorizontal: 9,
                   paddingVertical: 4,
                   borderRadius: 99,
-                  backgroundColor: 'rgba(202, 246, 58, 0.18)',
+                  backgroundColor:
+                    scrubCycle01 !== null ? 'rgba(239, 86, 59, 0.24)' : 'rgba(202, 246, 58, 0.18)',
                   borderWidth: 1,
-                  borderColor: 'rgba(202, 246, 58, 0.36)',
+                  borderColor:
+                    scrubCycle01 !== null ? 'rgba(239, 86, 59, 0.55)' : 'rgba(202, 246, 58, 0.36)',
                 }}
               >
                 <Text
+                  numberOfLines={1}
                   style={{
                     fontFamily: MONO_FONT,
                     fontWeight: '800',
                     fontSize: 10,
-                    color: '#CAF63A',
+                    color: scrubCycle01 !== null ? '#FF9D8A' : '#CAF63A',
                     letterSpacing: 0.5,
                   }}
                 >
-                  {playing ? activePhaseLabel : 'PAUSED'}
+                  {scrubCycle01 !== null
+                    ? `INSPECT: ${activePhaseLabel}`
+                    : playing
+                      ? activePhaseLabel
+                      : 'PAUSED'}
                 </Text>
               </View>
             ) : null}
           </View>
 
-          {!compact ? (
-            <Text
-              numberOfLines={1}
-              style={{
-                fontFamily: DISPLAY_FONT,
-                fontWeight: '800',
-                fontSize: 22,
-                color: '#FFFFFF',
-                letterSpacing: -0.4,
-                marginTop: 2,
-              }}
-            >
-              {exercise.name}
-            </Text>
+          {!compact && !isNarrow ? (
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 2 }}>
+              <Text
+                numberOfLines={1}
+                style={{
+                  fontFamily: DISPLAY_FONT,
+                  fontWeight: '800',
+                  fontSize: 22,
+                  color: '#FFFFFF',
+                  letterSpacing: -0.4,
+                  flexShrink: 1,
+                }}
+              >
+                {exercise.name}
+              </Text>
+              {positionLabel ? (
+                <Text
+                  style={{
+                    fontFamily: MONO_FONT,
+                    fontWeight: '700',
+                    fontSize: 11,
+                    color: 'rgba(255,255,255,0.58)',
+                  }}
+                >
+                  {positionLabel}
+                </Text>
+              ) : null}
+            </View>
           ) : null}
         </View>
 
-        {/* TOP-RIGHT: Playback Controls (hidden in static fallback mode — S06) */}
+        {/* TOP-RIGHT: Playback, Anatomy Glow, Speed, Prev/Next, Close */}
         <View
           style={{
             position: 'absolute',
@@ -162,11 +258,84 @@ export function ExerciseDemoStage({
         >
           {!inFallback ? (
             <>
+              {onPrevExercise && onNextExercise && !compact && !isNarrow ? (
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    borderRadius: 99,
+                    backgroundColor: 'rgba(16, 20, 36, 0.74)',
+                    borderWidth: 1,
+                    borderColor: 'rgba(255,255,255,0.16)',
+                    overflow: 'hidden',
+                  }}
+                >
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Previous exercise"
+                    onPress={() => {
+                      playSound('tick');
+                      onPrevExercise();
+                    }}
+                    style={[
+                      { paddingHorizontal: 8, paddingVertical: 6 },
+                      Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+                    ]}
+                  >
+                    <Ionicons name="chevron-back" size={14} color="#FFFFFF" />
+                  </Pressable>
+                  <View
+                    style={{ width: 1, height: 14, backgroundColor: 'rgba(255,255,255,0.16)' }}
+                  />
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Next exercise"
+                    onPress={() => {
+                      playSound('tick');
+                      onNextExercise();
+                    }}
+                    style={[
+                      { paddingHorizontal: 8, paddingVertical: 6 },
+                      Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+                    ]}
+                  >
+                    <Ionicons name="chevron-forward" size={14} color="#FFFFFF" />
+                  </Pressable>
+                </View>
+              ) : null}
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={showMuscles ? 'Hide muscle heatmap' : 'Show muscle heatmap'}
+                accessibilityState={{ selected: showMuscles }}
+                onPress={() => {
+                  playSound('tick');
+                  setShowMuscles((v) => !v);
+                }}
+                style={[
+                  {
+                    width: 32,
+                    height: 32,
+                    borderRadius: 99,
+                    backgroundColor: showMuscles
+                      ? 'rgba(239, 86, 59, 0.85)'
+                      : 'rgba(16, 20, 36, 0.74)',
+                    borderWidth: 1,
+                    borderColor: showMuscles ? '#FF8E77' : 'rgba(255,255,255,0.18)',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  },
+                  Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+                ]}
+              >
+                <Ionicons name="body-outline" size={15} color="#FFFFFF" />
+              </Pressable>
+
               <Pressable
                 accessibilityRole="button"
                 onPress={() => {
                   playSound('tick');
-                  setSpeed((s) => (s === 1 ? 0.5 : 1));
+                  setSpeed((s) => nextSpeed(s));
                 }}
                 accessibilityLabel="Toggle demonstration speed"
                 style={[
@@ -174,9 +343,19 @@ export function ExerciseDemoStage({
                     paddingHorizontal: 10,
                     paddingVertical: 6,
                     borderRadius: 99,
-                    backgroundColor: speed === 0.5 ? '#E49B23' : 'rgba(16, 20, 36, 0.72)',
+                    backgroundColor:
+                      speed === 0.5
+                        ? '#E49B23'
+                        : speed === 1.5
+                          ? '#2E7D6F'
+                          : 'rgba(16, 20, 36, 0.76)',
                     borderWidth: 1,
-                    borderColor: speed === 0.5 ? '#F5C469' : 'rgba(255,255,255,0.16)',
+                    borderColor:
+                      speed === 0.5
+                        ? '#F5C469'
+                        : speed === 1.5
+                          ? '#59C7B4'
+                          : 'rgba(255,255,255,0.16)',
                   },
                   Platform.OS === 'web' ? { cursor: 'pointer' } : null,
                 ]}
@@ -189,16 +368,13 @@ export function ExerciseDemoStage({
                     color: '#FFFFFF',
                   }}
                 >
-                  {speed === 0.5 ? '0.5× Slow' : '1×'}
+                  {speed === 0.5 ? '0.5×' : speed === 1.5 ? '1.5×' : '1×'}
                 </Text>
               </Pressable>
 
               <Pressable
                 accessibilityRole="button"
-                onPress={() => {
-                  playSound('tap');
-                  setPlaying((p) => !p);
-                }}
+                onPress={handleTogglePlay}
                 accessibilityLabel={playing ? 'Pause animation' : 'Play animation'}
                 style={[
                   {
@@ -245,50 +421,53 @@ export function ExerciseDemoStage({
           ) : null}
         </View>
 
-        {/* BOTTOM OVERLAYS: Orbit cue & camera angles (hidden in static fallback — S06) */}
+        {/* BOTTOM OVERLAYS: Orbit cue & 4 Camera Angles */}
         {!inFallback ? (
           <>
-            <View
-              pointerEvents="none"
-              style={{
-                position: 'absolute',
-                bottom: 12,
-                left: 14,
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 5,
-                paddingHorizontal: 10,
-                paddingVertical: 5,
-                borderRadius: 99,
-                backgroundColor: 'rgba(16, 20, 36, 0.66)',
-                borderWidth: 1,
-                borderColor: 'rgba(255,255,255,0.12)',
-              }}
-            >
-              <Ionicons name="move-outline" size={12} color="rgba(255,255,255,0.8)" />
-              <Text
+            {!isNarrow ? (
+              <View
+                pointerEvents="none"
                 style={{
-                  fontFamily: SANS_FONT,
-                  fontWeight: '700',
-                  fontSize: 11,
-                  color: 'rgba(255,255,255,0.85)',
+                  position: 'absolute',
+                  bottom: 12,
+                  left: 14,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 5,
+                  paddingHorizontal: 10,
+                  paddingVertical: 5,
+                  borderRadius: 99,
+                  backgroundColor: 'rgba(16, 20, 36, 0.66)',
+                  borderWidth: 1,
+                  borderColor: 'rgba(255,255,255,0.12)',
                 }}
               >
-                Drag to orbit 360°
-              </Text>
-            </View>
+                <Ionicons name="move-outline" size={12} color="rgba(255,255,255,0.8)" />
+                <Text
+                  style={{
+                    fontFamily: SANS_FONT,
+                    fontWeight: '700',
+                    fontSize: 11,
+                    color: 'rgba(255,255,255,0.85)',
+                  }}
+                >
+                  Drag to orbit 360°
+                </Text>
+              </View>
+            ) : null}
 
             <View
               style={{
                 position: 'absolute',
                 bottom: 12,
-                right: 14,
+                right: isNarrow ? undefined : 14,
+                alignSelf: isNarrow ? 'center' : undefined,
                 flexDirection: 'row',
                 alignItems: 'center',
-                gap: 4,
+                gap: 3,
                 padding: 4,
                 borderRadius: 99,
-                backgroundColor: 'rgba(16, 20, 36, 0.78)',
+                backgroundColor: 'rgba(16, 20, 36, 0.82)',
                 borderWidth: 1,
                 borderColor: 'rgba(255,255,255,0.14)',
               }}
@@ -308,7 +487,7 @@ export function ExerciseDemoStage({
                     }}
                     style={[
                       {
-                        paddingHorizontal: 11,
+                        paddingHorizontal: 10,
                         paddingVertical: 5,
                         borderRadius: 99,
                         backgroundColor: active ? '#BD3D24' : 'transparent',
@@ -334,9 +513,167 @@ export function ExerciseDemoStage({
         ) : null}
       </View>
 
+      {/* INTERACTIVE 4-PHASE BIOMECHANICAL TIMELINE SCRUBBER */}
+      {!inFallback ? (
+        <View
+          style={{
+            flexDirection: 'row',
+            backgroundColor: '#121628',
+            borderBottomWidth: 1,
+            borderBottomColor: palette.borderStrong,
+            paddingHorizontal: 10,
+            paddingVertical: 8,
+            gap: 6,
+          }}
+        >
+          {([0, 1, 2, 3] as const).map((idx) => {
+            const label = exercise.phaseLabels[idx] ?? `PHASE ${idx + 1}`;
+            const isCurrent = phaseIdx === idx;
+            const isLocked = scrubCycle01 === PHASE_SCRUB_POINTS[idx];
+            return (
+              <Pressable
+                key={idx}
+                accessibilityRole="button"
+                accessibilityLabel={`Inspect phase ${idx + 1}: ${label}`}
+                accessibilityState={{ selected: isCurrent }}
+                onPress={() => handleScrubPhase(idx)}
+                style={[
+                  {
+                    flex: 1,
+                    paddingHorizontal: 8,
+                    paddingVertical: 6,
+                    borderRadius: 10,
+                    backgroundColor: isLocked
+                      ? 'rgba(239, 86, 59, 0.28)'
+                      : isCurrent
+                        ? 'rgba(202, 246, 58, 0.16)'
+                        : 'rgba(255,255,255,0.04)',
+                    borderWidth: 1,
+                    borderColor: isLocked
+                      ? '#EF563B'
+                      : isCurrent
+                        ? 'rgba(202, 246, 58, 0.45)'
+                        : 'rgba(255,255,255,0.08)',
+                    alignItems: 'center',
+                    gap: 3,
+                  },
+                  Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+                ]}
+              >
+                <View
+                  style={{
+                    width: '100%',
+                    height: 3,
+                    borderRadius: 99,
+                    backgroundColor: isLocked
+                      ? '#EF563B'
+                      : isCurrent
+                        ? '#CAF63A'
+                        : 'rgba(255,255,255,0.16)',
+                  }}
+                />
+                <Text
+                  numberOfLines={1}
+                  style={{
+                    fontFamily: MONO_FONT,
+                    fontWeight: '800',
+                    fontSize: 9,
+                    color: isLocked ? '#FFB09F' : isCurrent ? '#CAF63A' : 'rgba(255,255,255,0.62)',
+                    letterSpacing: 0.3,
+                  }}
+                >
+                  {idx + 1}. {label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
+
       {/* ACTIVE MUSCLE LEGEND + FORM CUES FOOTER */}
       <View style={{ padding: compact ? 14 : 18, gap: compact ? 10 : 14 }}>
-        {/* Muscle Pills + Tempo + Optional Action */}
+        {/* Mobile Clean Title + Prev/Next Row (zero stage overlay collision!) */}
+        {!compact && isNarrow ? (
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 10,
+            }}
+          >
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text
+                style={{
+                  fontFamily: DISPLAY_FONT,
+                  fontWeight: '800',
+                  fontSize: 20,
+                  color: palette.ink,
+                  letterSpacing: -0.4,
+                }}
+              >
+                {exercise.name}
+              </Text>
+              <Text
+                style={{
+                  fontFamily: MONO_FONT,
+                  fontWeight: '700',
+                  fontSize: 10,
+                  color: palette.inkMuted,
+                }}
+              >
+                {exercise.equipment.toUpperCase()} · {exercise.difficulty.toUpperCase()}
+                {positionLabel ? ` · ${positionLabel}` : ''}
+              </Text>
+            </View>
+            {onPrevExercise && onNextExercise ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Previous exercise"
+                  onPress={() => {
+                    playSound('tick');
+                    onPrevExercise();
+                  }}
+                  style={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: 99,
+                    backgroundColor: palette.surfaceSubtle,
+                    borderWidth: 1,
+                    borderColor: palette.borderStrong,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Ionicons name="chevron-back" size={15} color={palette.ink} />
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Next exercise"
+                  onPress={() => {
+                    playSound('tick');
+                    onNextExercise();
+                  }}
+                  style={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: 99,
+                    backgroundColor: palette.surfaceSubtle,
+                    borderWidth: 1,
+                    borderColor: palette.borderStrong,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Ionicons name="chevron-forward" size={15} color={palette.ink} />
+                </Pressable>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
+
+        {/* Muscle Pills + Style/Pattern/Tempo + Optional Action */}
         <View
           style={{
             flexDirection: 'row',
@@ -346,7 +683,15 @@ export function ExerciseDemoStage({
             gap: 8,
           }}
         >
-          <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 6,
+              maxWidth: '100%',
+            }}
+          >
             {exercise.primaryMuscles.map((m) => (
               <View
                 key={`p-${m}`}
@@ -410,7 +755,35 @@ export function ExerciseDemoStage({
             ))}
           </View>
 
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 6,
+              maxWidth: '100%',
+            }}
+          >
+            <View
+              style={{
+                paddingHorizontal: 9,
+                paddingVertical: 4,
+                borderRadius: 99,
+                backgroundColor: palette.surfaceSubtle,
+              }}
+            >
+              <Text
+                style={{
+                  fontFamily: MONO_FONT,
+                  fontWeight: '800',
+                  fontSize: 10,
+                  color: palette.inkSoft,
+                }}
+              >
+                {exercise.trainingStyle.toUpperCase()} · {exercise.movementPattern.toUpperCase()}
+              </Text>
+            </View>
+
             <View
               style={{
                 paddingHorizontal: 9,
@@ -522,32 +895,116 @@ export function ExerciseDemoStage({
           ))}
         </View>
 
-        {/* Common Form Watch-Out */}
+        {/* Breathing Cue + Common Form Watch-Out */}
         {!compact ? (
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 8,
-              paddingHorizontal: 12,
-              paddingVertical: 9,
-              borderRadius: 12,
-              backgroundColor: palette.surfaceSubtle,
-            }}
-          >
-            <Ionicons name="alert-circle-outline" size={15} color={palette.amberDeep} />
-            <Text
+          <View style={{ gap: 8 }}>
+            <View
               style={{
-                flex: 1,
-                fontFamily: SANS_FONT,
-                fontWeight: '600',
-                fontSize: 12,
-                color: palette.inkSoft,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 8,
+                paddingHorizontal: 12,
+                paddingVertical: 8,
+                borderRadius: 12,
+                backgroundColor: palette.surfaceSubtle,
               }}
             >
-              <Text style={{ fontWeight: '800', color: palette.ink }}>Watch out: </Text>
-              {exercise.commonMistake}
+              <Ionicons name="leaf-outline" size={15} color={palette.green} />
+              <Text
+                style={{
+                  flex: 1,
+                  fontFamily: SANS_FONT,
+                  fontWeight: '600',
+                  fontSize: 12,
+                  color: palette.inkSoft,
+                }}
+              >
+                <Text style={{ fontWeight: '800', color: palette.ink }}>Breathing: </Text>
+                {exercise.breathingCue}
+              </Text>
+            </View>
+
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 8,
+                paddingHorizontal: 12,
+                paddingVertical: 9,
+                borderRadius: 12,
+                backgroundColor: palette.surfaceSubtle,
+              }}
+            >
+              <Ionicons name="alert-circle-outline" size={15} color={palette.amberDeep} />
+              <Text
+                style={{
+                  flex: 1,
+                  fontFamily: SANS_FONT,
+                  fontWeight: '600',
+                  fontSize: 12,
+                  color: palette.inkSoft,
+                }}
+              >
+                <Text style={{ fontWeight: '800', color: palette.ink }}>Watch out: </Text>
+                {exercise.commonMistake}
+              </Text>
+            </View>
+          </View>
+        ) : null}
+
+        {/* Related Exercises Quick-Jump Bar */}
+        {relatedExercises.length > 0 && onSelectExercise ? (
+          <View style={{ gap: 6, paddingTop: 2 }}>
+            <Text
+              style={{
+                fontFamily: MONO_FONT,
+                fontWeight: '800',
+                fontSize: 10,
+                color: palette.inkMuted,
+                letterSpacing: 0.6,
+              }}
+            >
+              RELATED MOVEMENTS
             </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {relatedExercises.map((rel) => (
+                <Pressable
+                  key={rel.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Switch 3D demo to ${rel.name}`}
+                  onPress={() => {
+                    playSound('pop');
+                    onSelectExercise(rel);
+                  }}
+                  style={[
+                    {
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 5,
+                      paddingHorizontal: 10,
+                      paddingVertical: 6,
+                      borderRadius: 99,
+                      backgroundColor: palette.surfaceSubtle,
+                      borderWidth: 1,
+                      borderColor: palette.borderStrong,
+                    },
+                    Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+                  ]}
+                >
+                  <Ionicons name="cube-outline" size={12} color={palette.coral} />
+                  <Text
+                    style={{
+                      fontFamily: SANS_FONT,
+                      fontWeight: '700',
+                      fontSize: 12,
+                      color: palette.ink,
+                    }}
+                  >
+                    {rel.name}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
           </View>
         ) : null}
       </View>

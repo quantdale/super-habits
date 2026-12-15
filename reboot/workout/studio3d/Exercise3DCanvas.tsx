@@ -11,6 +11,7 @@ import {
   EXERCISE_CAMERA_ANGLES,
   type ExerciseAngleId,
 } from '@/reboot/workout/studio3d/cameraAngles';
+import { createStudioEnvironment } from '@/reboot/workout/studio3d/studioEnv';
 import { createGradientDome } from '@/reboot/studio3d/sculptKit';
 import { SANS_FONT } from '@/reboot/theme';
 
@@ -33,12 +34,17 @@ function disposeObject3D(obj: THREE.Object3D) {
   });
 }
 
+export type DemoPlaybackSpeed = 0.5 | 1 | 1.5;
+
 export function Exercise3DCanvas({
   exercise,
   angleId,
   angleTrigger,
   playing,
   speed,
+  showMuscles = true,
+  scrubCycle01 = null,
+  zoomMultiplier = 1,
   isDarkTheme,
   height = 310,
   onPhaseChange,
@@ -48,7 +54,10 @@ export function Exercise3DCanvas({
   angleId: ExerciseAngleId;
   angleTrigger: number;
   playing: boolean;
-  speed: 0.5 | 1;
+  speed: DemoPlaybackSpeed;
+  showMuscles?: boolean;
+  scrubCycle01?: number | null;
+  zoomMultiplier?: number;
   isDarkTheme: boolean;
   height?: number;
   onPhaseChange?: (phaseIndex: 0 | 1 | 2 | 3) => void;
@@ -61,23 +70,32 @@ export function Exercise3DCanvas({
     exercise,
     playing,
     speed,
+    showMuscles,
+    scrubCycle01,
     isDarkTheme,
     onPhaseChange,
     dirty: true,
+    resetAnim: false,
   });
   const wakeLoopRef = useRef<(() => void) | null>(null);
+  const lastExerciseIdRef = useRef(exercise.id);
 
   useEffect(() => {
+    const exerciseChanged = lastExerciseIdRef.current !== exercise.id;
+    lastExerciseIdRef.current = exercise.id;
     liveRef.current = {
       exercise,
       playing,
       speed,
+      showMuscles,
+      scrubCycle01,
       isDarkTheme,
       onPhaseChange,
       dirty: true,
+      resetAnim: liveRef.current.resetAnim || exerciseChanged,
     };
     wakeLoopRef.current?.();
-  }, [exercise, playing, speed, isDarkTheme, onPhaseChange]);
+  }, [exercise, playing, speed, showMuscles, scrubCycle01, isDarkTheme, onPhaseChange]);
 
   useEffect(() => {
     if (Platform.OS !== 'web') {
@@ -94,8 +112,8 @@ export function Exercise3DCanvas({
     targetTheta: preset.theta,
     phi: preset.phi,
     targetPhi: preset.phi,
-    radius: baseRadius * preset.radiusMul,
-    targetRadius: baseRadius * preset.radiusMul,
+    radius: baseRadius * preset.radiusMul * zoomMultiplier,
+    targetRadius: baseRadius * preset.radiusMul * zoomMultiplier,
     targetY: baseFocusY,
     curTargetY: baseFocusY,
     dragging: false,
@@ -103,17 +121,19 @@ export function Exercise3DCanvas({
     lastY: 0,
   });
 
-  // Update smooth camera targets when angle pill or selected exercise changes
+  // Update smooth camera targets when angle pill, zoom, or selected exercise changes
   useEffect(() => {
     const p = EXERCISE_CAMERA_ANGLES[angleId];
-    const r = (exercise.cameraRadius ?? 3.2) * p.radiusMul;
+    const r = (exercise.cameraRadius ?? 3.2) * p.radiusMul * zoomMultiplier;
     const fy = exercise.focusY ?? 0.9;
     const resolvedTheta =
       angleId === 'side' && exercise.sideTheta !== undefined
         ? exercise.sideTheta
         : angleId === 'front' && exercise.frontTheta !== undefined
           ? exercise.frontTheta
-          : p.theta;
+          : angleId === 'rear' && exercise.rearTheta !== undefined
+            ? exercise.rearTheta
+            : p.theta;
     orbitRef.current.targetTheta = resolvedTheta;
     orbitRef.current.targetPhi = p.phi;
     orbitRef.current.targetRadius = r;
@@ -123,11 +143,13 @@ export function Exercise3DCanvas({
   }, [
     angleId,
     angleTrigger,
+    zoomMultiplier,
     exercise.id,
     exercise.cameraRadius,
     exercise.focusY,
     exercise.sideTheta,
     exercise.frontTheta,
+    exercise.rearTheta,
   ]);
 
   const onFallbackChangeRef = useRef(onFallbackChange);
@@ -160,7 +182,7 @@ export function Exercise3DCanvas({
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.06;
+    renderer.toneMappingExposure = 1.08;
 
     const canvas = renderer.domElement;
     canvas.style.width = '100%';
@@ -172,15 +194,26 @@ export function Exercise3DCanvas({
     container.appendChild(canvas);
 
     const scene = new THREE.Scene();
-    const bgHex = isDarkTheme ? '#121628' : '#1A1F34';
+    const bgHex = isDarkTheme ? '#111527' : '#181E33';
     scene.background = new THREE.Color(bgHex);
-    scene.fog = new THREE.Fog(bgHex, 8.2, 18.0);
+    scene.fog = new THREE.Fog(bgHex, 8.6, 18.5);
+
+    // Procedural Softbox Studio PMREM Environment for crisp chrome/steel/muscle speculars
+    let studioEnv: ReturnType<typeof createStudioEnvironment> | null = null;
+    try {
+      studioEnv = createStudioEnvironment(renderer, isDarkTheme);
+      scene.environment = studioEnv.envMap;
+      scene.environmentIntensity = isDarkTheme ? 0.88 : 1.02;
+    } catch {
+      // Fallback gracefully if headless WebGL lacks float render target extensions
+      studioEnv = null;
+    }
 
     // Subtle atmospheric studio cyclorama gradient backdrop
     const dome = createGradientDome(
-      isDarkTheme ? '#0E1222' : '#14192C',
-      isDarkTheme ? '#1D2440' : '#262E4B',
-      isDarkTheme ? '#0A0D18' : '#121628',
+      isDarkTheme ? '#0D1121' : '#14192C',
+      isDarkTheme ? '#1D2442' : '#27304F',
+      isDarkTheme ? '#0A0D18' : '#111629',
       28,
     );
     scene.add(dome.mesh);
@@ -188,17 +221,17 @@ export function Exercise3DCanvas({
     const camera = new THREE.PerspectiveCamera(36, 1.8, 0.1, 45);
 
     // Calibrated 4-Light Realistic Athletic Studio Lighting (Softbox Key + Cool Rim + Warm Bounce + Overhead)
-    const hemi = new THREE.HemisphereLight('#FFF8F0', '#2E3A5E', 0.92);
+    const hemi = new THREE.HemisphereLight('#FFF8F0', '#2E3A5E', 0.88);
     scene.add(hemi);
 
-    const keyLight = new THREE.DirectionalLight('#FFF1E2', 1.6);
+    const keyLight = new THREE.DirectionalLight('#FFF1E2', 1.55);
     keyLight.position.set(3.4, 6.2, 4.4);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.width = 1024;
     keyLight.shadow.mapSize.height = 1024;
     keyLight.shadow.camera.near = 1;
     keyLight.shadow.camera.far = 16;
-    const sc = 2.15;
+    const sc = 2.25;
     keyLight.shadow.camera.left = -sc;
     keyLight.shadow.camera.right = sc;
     keyLight.shadow.camera.top = sc;
@@ -211,7 +244,7 @@ export function Exercise3DCanvas({
     rimLight.position.set(-4.0, 4.1, -3.5);
     scene.add(rimLight);
 
-    const warmFill = new THREE.DirectionalLight('#FFC094', 0.42);
+    const warmFill = new THREE.DirectionalLight('#FFC094', 0.4);
     warmFill.position.set(-2.6, 1.8, 3.8);
     scene.add(warmFill);
 
@@ -219,7 +252,7 @@ export function Exercise3DCanvas({
     overheadFill.position.set(0.4, 7.2, -1.2);
     scene.add(overheadFill);
 
-    // Build Low-Poly Mannequin + Studio Equipment
+    // Build Forma 4.0 Articulated Athlete Rig + Lazily-Cached Studio Equipment
     const rig = buildFormaRig(isDarkTheme);
     const equipment = buildStudioEquipment(isDarkTheme);
     scene.add(equipment.root);
@@ -240,7 +273,7 @@ export function Exercise3DCanvas({
       ro.observe(container);
     }
 
-    // Pointer Drag-to-Orbit 360°
+    // Pointer Drag-to-Orbit 360° + Ctrl/Pinch Wheel Zoom
     const onPointerDown = (e: PointerEvent) => {
       orbitRef.current.dragging = true;
       orbitRef.current.lastX = e.clientX;
@@ -260,7 +293,7 @@ export function Exercise3DCanvas({
       orbitRef.current.lastY = e.clientY;
       orbitRef.current.targetTheta -= dx * 0.011;
       orbitRef.current.targetPhi = Math.max(
-        0.55,
+        0.5,
         Math.min(1.52, orbitRef.current.targetPhi - dy * 0.006),
       );
     };
@@ -273,11 +306,21 @@ export function Exercise3DCanvas({
         // ignore
       }
     };
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      const baseR = liveRef.current.exercise.cameraRadius ?? 3.2;
+      const next = orbitRef.current.targetRadius + Math.sign(e.deltaY) * 0.22;
+      orbitRef.current.targetRadius = Math.max(baseR * 0.65, Math.min(baseR * 1.55, next));
+      liveRef.current.dirty = true;
+      wakeLoopRef.current?.();
+    };
 
     canvas.addEventListener('pointerdown', onPointerDown);
     canvas.addEventListener('pointermove', onPointerMove);
     canvas.addEventListener('pointerup', onPointerUp);
     canvas.addEventListener('pointercancel', onPointerUp);
+    canvas.addEventListener('wheel', onWheel, { passive: false });
 
     let rafId = 0;
     let lastTs = performance.now();
@@ -298,17 +341,35 @@ export function Exercise3DCanvas({
         exercise: curEx,
         playing: isPlaying,
         speed: spd,
+        showMuscles: musclesVisible,
+        scrubCycle01: scrub,
         onPhaseChange: reportPhase,
       } = liveRef.current;
 
-      if (isPlaying) {
+      if (liveRef.current.resetAnim) {
+        animElapsed = 0;
+        lastReportedPhase = -1;
+        liveRef.current.resetAnim = false;
+      }
+
+      if (isPlaying && scrub === null) {
         animElapsed += dt * spd;
       }
 
       // Evaluate biomechanical pose & equipment transforms
-      const frame = evaluateExerciseAnimation(curEx.animId, animElapsed, equipment);
+      const frame = evaluateExerciseAnimation(
+        curEx.animId,
+        animElapsed,
+        equipment,
+        scrub !== null ? scrub : undefined,
+      );
       rig.updatePose(frame.pose);
-      rig.setActiveMuscles(curEx.primaryMuscles, curEx.secondaryMuscles, frame.contraction01);
+      rig.setActiveMuscles(
+        curEx.primaryMuscles,
+        curEx.secondaryMuscles,
+        frame.contraction01,
+        musclesVisible,
+      );
 
       if (frame.phaseIndex !== lastReportedPhase) {
         lastReportedPhase = frame.phaseIndex;
@@ -333,7 +394,7 @@ export function Exercise3DCanvas({
       renderer.render(scene, camera);
       liveRef.current.dirty = false;
 
-      // Stop scheduling RAF when paused and camera has settled to eliminate idle GPU burn (S13).
+      // Stop scheduling RAF when paused/scrubbed and camera has settled to eliminate idle GPU burn.
       const orbitSettled =
         !o.dragging &&
         Math.abs(o.targetTheta - o.theta) < 1e-4 &&
@@ -341,7 +402,7 @@ export function Exercise3DCanvas({
         Math.abs(o.targetRadius - o.radius) < 1e-4 &&
         Math.abs(o.targetY - o.curTargetY) < 1e-4;
 
-      if (!isPlaying && orbitSettled && !liveRef.current.dirty) {
+      if ((!isPlaying || scrub !== null) && orbitSettled && !liveRef.current.dirty) {
         rafId = 0;
         return;
       }
@@ -395,6 +456,8 @@ export function Exercise3DCanvas({
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerup', onPointerUp);
       canvas.removeEventListener('pointercancel', onPointerUp);
+      canvas.removeEventListener('wheel', onWheel);
+      studioEnv?.dispose();
       disposeObject3D(dome.mesh);
       disposeObject3D(rig.root);
       disposeObject3D(equipment.root);
@@ -433,7 +496,7 @@ export function Exercise3DCanvas({
   }
 
   return (
-    <View style={{ width: '100%', height, overflow: 'hidden', backgroundColor: '#1A1F34' }}>
+    <View style={{ width: '100%', height, overflow: 'hidden', backgroundColor: '#181E33' }}>
       <div
         ref={hostRef}
         style={{ width: '100%', height: '100%', position: 'relative' }}
