@@ -420,4 +420,114 @@ describe('3D Workout Form Studio library & kinematics', () => {
 
     expect(violations).toEqual([]);
   });
+
+  it('enforces bilateral continuity, loop wrap-around smoothness, torso handedness, and no joint collapse across all 256 exercises', () => {
+    const rig = buildFormaRig(false);
+    const eq = buildStudioEquipment(false);
+    const cycles = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9];
+    const violations: string[] = [];
+
+    const jointAngleDeg = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3) => {
+      const ba = new THREE.Vector3().subVectors(a, b);
+      const bc = new THREE.Vector3().subVectors(c, b);
+      if (ba.lengthSq() < 1e-8 || bc.lengthSq() < 1e-8) return 180;
+      return THREE.MathUtils.radToDeg(
+        Math.acos(THREE.MathUtils.clamp(ba.normalize().dot(bc.normalize()), -1, 1)),
+      );
+    };
+
+    const partIndices: readonly [number, string][] = [
+      [5, 'upperArmL'],
+      [6, 'upperArmR'],
+      [7, 'forearmL'],
+      [8, 'forearmR'],
+      [9, 'handL'],
+      [10, 'handR'],
+      [11, 'thighL'],
+      [12, 'thighR'],
+      [13, 'shinL'],
+      [14, 'shinR'],
+    ];
+
+    for (const ex of EXERCISE_LIBRARY) {
+      const firstQuats = new Map<number, THREE.Quaternion>();
+      const prevQuats = new Map<number, THREE.Quaternion>();
+      let firstPelvis: THREE.Vector3 | null = null;
+      let lastPelvis: THREE.Vector3 | null = null;
+      const maxJump = ex.bodyPart === 'cardio' ? 120 : 95;
+
+      for (let i = 0; i < cycles.length; i++) {
+        const c = cycles[i];
+        const out = evaluateExerciseAnimation(ex.animId, 0, eq, c);
+        const pose = out.pose;
+        const solved = rig.updatePose(pose);
+
+        if (i === 0) firstPelvis = solved.pelvis.clone();
+        lastPelvis = solved.pelvis.clone();
+
+        // 1. Strict right-handed torso basis (prevents inside-out thorax mirroring)
+        const spineDir = new THREE.Vector3().subVectors(solved.ribcage, solved.pelvis).normalize();
+        const tFwd = pose.torsoForward.clone().normalize();
+        const tRight = pose.torsoRight.clone().normalize();
+        const expRight = new THREE.Vector3().crossVectors(tFwd, spineDir);
+        if (expRight.lengthSq() > 1e-4) {
+          const align = tRight.dot(expRight.normalize());
+          if (align < 0.7) {
+            violations.push(`${ex.animId}@${c}: torso handedness skew (${align.toFixed(2)})`);
+          }
+        }
+
+        // 2. No elbow or knee hyper-collapse (< 25 deg)
+        const elL = jointAngleDeg(solved.shoulderL, solved.elbowL, solved.handL);
+        const elR = jointAngleDeg(solved.shoulderR, solved.elbowR, solved.handR);
+        if (Math.min(elL, elR) < 25) {
+          violations.push(
+            `${ex.animId}@${c}: elbow collapse L=${elL.toFixed(0)}deg R=${elR.toFixed(0)}deg`,
+          );
+        }
+        const knL = jointAngleDeg(solved.hipL, solved.kneeL, solved.footL);
+        const knR = jointAngleDeg(solved.hipR, solved.kneeR, solved.footR);
+        if (Math.min(knL, knR) < 25) {
+          violations.push(
+            `${ex.animId}@${c}: knee collapse L=${knL.toFixed(0)}deg R=${knR.toFixed(0)}deg`,
+          );
+        }
+
+        // 3. Bilateral limb & wrist quaternion continuity (no 180-deg flips on either side)
+        const children = rig.root.children;
+        for (const [idx, label] of partIndices) {
+          const cur = children[idx]?.quaternion.clone();
+          if (!cur) continue;
+          if (i === 0) firstQuats.set(idx, cur.clone());
+          const prev = prevQuats.get(idx);
+          if (prev) {
+            const deg = THREE.MathUtils.radToDeg(prev.angleTo(cur));
+            if (deg > maxJump) {
+              violations.push(`${ex.animId}@${c}: ${label} flip ${deg.toFixed(1)}deg`);
+            }
+          }
+          prevQuats.set(idx, cur);
+        }
+      }
+
+      // 4. Loop wrap-around continuity (0.9 -> 0.0 must not teleport pelvis or flip limbs)
+      if (firstPelvis && lastPelvis && firstPelvis.distanceTo(lastPelvis) > 0.35) {
+        violations.push(
+          `${ex.animId}: loop wrap pelvis snap ${(firstPelvis.distanceTo(lastPelvis) * 100).toFixed(1)}cm`,
+        );
+      }
+      for (const [idx, label] of partIndices) {
+        const q0 = firstQuats.get(idx);
+        const qLast = prevQuats.get(idx);
+        if (q0 && qLast) {
+          const deg = THREE.MathUtils.radToDeg(qLast.angleTo(q0));
+          if (deg > maxJump) {
+            violations.push(`${ex.animId}: loop wrap ${label} snap ${deg.toFixed(1)}deg`);
+          }
+        }
+      }
+    }
+
+    expect(violations).toEqual([]);
+  });
 });

@@ -30,6 +30,8 @@ export type SeatedMachineStation = {
   root: THREE.Group;
   armL: THREE.Group;
   armR: THREE.Group;
+  strutL: THREE.Mesh;
+  strutR: THREE.Mesh;
   chestPad: THREE.Group;
   backPad: THREE.Group;
 };
@@ -171,18 +173,18 @@ export function buildPreacherBench(m: EquipmentMaterials): PreacherBenchStation 
   armPad.rotation.x = 0.72;
   root.add(armPad);
 
-  // Front chrome barbell catch hooks
-  for (const sx of [-0.26, 0.26]) {
+  // Front chrome barbell catch hooks (wide enough to give knees/shins complete clearance)
+  for (const sx of [-0.29, 0.29]) {
     addPart(
       root,
       createSmoothRoundedBox(0.042, 0.52, 0.042, 0.006, 2),
       m.steelDarkMat,
       sx,
       0.3,
-      0.42,
+      0.44,
     );
-    addPart(root, createSmoothRoundedBox(0.036, 0.036, 0.1, 0.005, 2), m.chromeMat, sx, 0.57, 0.44);
-    addPart(root, createSmoothRoundedBox(0.036, 0.06, 0.022, 0.004, 2), m.stitchMat, sx, 0.6, 0.48);
+    addPart(root, createSmoothRoundedBox(0.036, 0.036, 0.1, 0.005, 2), m.chromeMat, sx, 0.57, 0.46);
+    addPart(root, createSmoothRoundedBox(0.036, 0.06, 0.022, 0.004, 2), m.stitchMat, sx, 0.6, 0.5);
   }
   return { root };
 }
@@ -576,6 +578,19 @@ export function buildHackSquat(m: EquipmentMaterials): HackSquatStation {
     shPad.position.set(sx, 0.38, -0.14);
     shPad.rotation.x = Math.PI - 0.65;
     sled.add(shPad);
+    // Ergonomic chrome-and-rubber shoulder-pad grab handles projecting forward for natural ~90° elbow bend
+    addPart(
+      sled,
+      createSmoothRoundedBox(0.028, 0.028, 0.24, 0.005, 2),
+      m.chromeMat,
+      sx + side * 0.05,
+      0.34,
+      0.06,
+      0.55,
+    );
+    const hGrip = new THREE.CylinderGeometry(0.017, 0.017, 0.16, 14);
+    hGrip.rotateX(Math.PI / 2 - 0.55);
+    addPart(sled, hGrip, m.rubberMat, sx + side * 0.05, 0.28, 0.17);
     // Side weight horns mounted into carriage bushings + Olympic bumper plates
     const horn = new THREE.CylinderGeometry(0.022, 0.022, 0.22, 14);
     horn.rotateZ(Math.PI / 2);
@@ -977,36 +992,34 @@ export function buildSeatedMachine(m: EquipmentMaterials): SeatedMachineStation 
   chestPad.add(cp);
   root.add(chestPad);
 
-  // Twin independent converging lever arms
+  // Twin independent converging lever handles + hinged chrome struts pinned to overhead pivot cams (±0.36, 1.50, 0.08)
   const makeLever = (side: -1 | 1) => {
     const g = new THREE.Group();
     const handle = new THREE.CylinderGeometry(0.019, 0.019, 0.2, 14);
     handle.rotateZ(Math.PI / 2);
     addPart(g, handle, m.rubberMat, 0, 0, 0);
-    addPart(
-      g,
-      createSmoothRoundedBox(0.036, 0.5, 0.044, 0.007, 2),
-      m.chromeMat,
-      side * 0.08,
-      0.25,
-      -0.02,
-    );
-    addPart(
-      g,
-      createSmoothRoundedBox(0.044, 0.044, 0.06, 0.006, 2),
-      m.steelDarkMat,
-      side * 0.08,
-      0.49,
-      -0.02,
-    );
     addPart(g, createSmoothRoundedBox(0.03, 0.03, 0.03, 0.005, 1), m.stitchMat, side * -0.09, 0, 0);
+    addPart(
+      g,
+      createSmoothRoundedBox(0.036, 0.044, 0.044, 0.006, 2),
+      m.steelDarkMat,
+      side * 0.09,
+      0,
+      0,
+    );
     root.add(g);
     return g;
   };
   const armL = makeLever(1);
   const armR = makeLever(-1);
+  const strutGeo = new THREE.CylinderGeometry(0.019, 0.019, 1, 12);
+  const strutL = new THREE.Mesh(strutGeo, m.chromeMat);
+  const strutR = new THREE.Mesh(strutGeo, m.chromeMat);
+  strutL.castShadow = true;
+  strutR.castShadow = true;
+  root.add(strutL, strutR);
 
-  return { root, armL, armR, chestPad, backPad };
+  return { root, armL, armR, strutL, strutR, chestPad, backPad };
 }
 
 /** 12. Commercial Seated Calf Raise Machine */

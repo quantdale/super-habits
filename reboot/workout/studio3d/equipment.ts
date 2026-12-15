@@ -850,7 +850,7 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
     createSmoothRoundedBox(0.64, 0.04, 0.044, 0.007, 2),
     steelDarkMat,
     0,
-    0.42,
+    0.16,
     -0.39,
   );
   root.add(dipBars);
@@ -1085,22 +1085,22 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
   );
   addPart(
     latThighPad,
-    createSmoothRoundedBox(0.054, 0.048, 0.22, 0.008, 2),
+    createSmoothRoundedBox(0.054, 0.048, 0.3, 0.008, 2),
     steelDarkMat,
     0,
-    0.635,
-    0.44,
+    0.63,
+    0.39,
   );
   const latAxle = new THREE.CylinderGeometry(0.015, 0.015, 0.48, 12);
   latAxle.rotateZ(Math.PI / 2);
-  addPart(latThighPad, latAxle, chromeMat, 0, 0.635, 0.34);
+  addPart(latThighPad, latAxle, chromeMat, 0, 0.63, 0.25);
   for (const sx of [-0.15, 0.15]) {
-    const tRoller = new THREE.CylinderGeometry(0.054, 0.054, 0.18, 18);
+    const tRoller = new THREE.CylinderGeometry(0.052, 0.052, 0.18, 18);
     tRoller.rotateZ(Math.PI / 2);
-    addPart(latThighPad, tRoller, padMat, sx, 0.635, 0.34);
-    const tCap = new THREE.CylinderGeometry(0.055, 0.055, 0.012, 16);
+    addPart(latThighPad, tRoller, padMat, sx, 0.63, 0.25);
+    const tCap = new THREE.CylinderGeometry(0.053, 0.053, 0.012, 16);
     tCap.rotateZ(Math.PI / 2);
-    addPart(latThighPad, tCap, stitchMat, sx * 1.62, 0.635, 0.34);
+    addPart(latThighPad, tCap, stitchMat, sx * 1.62, 0.63, 0.25);
   }
   cableTower.add(latThighPad);
 
@@ -1990,6 +1990,8 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
       lazyCache.seatedMachine.armL.rotation.set(0, 0, 0);
       lazyCache.seatedMachine.armR.position.set(-0.3, 0.98, 0.08);
       lazyCache.seatedMachine.armR.rotation.set(0, 0, 0);
+      lazyCache.seatedMachine.strutL.visible = false;
+      lazyCache.seatedMachine.strutR.visible = false;
     }
     if (lazyCache.seatedCalf) {
       lazyCache.seatedCalf.arm.rotation.set(0, 0, 0);

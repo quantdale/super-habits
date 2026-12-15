@@ -13,6 +13,8 @@ import {
 import { RIG_DIMS, type RigPose } from '@/reboot/workout/studio3d/mannequin';
 
 const MAX_SAFE_ARM = 0.542;
+const _xGrip = new THREE.Vector3(1, 0, 0);
+const _yGrip = new THREE.Vector3(0, 1, 0);
 
 /**
  * Estimates exact shoulder world position matching mannequin.ts and clamps `hand`
@@ -43,7 +45,7 @@ function clampPoseArm(pose: RigPose, side: 'L' | 'R', maxDist = MAX_SAFE_ARM): v
   );
   const shoulder = pose.ribcage
     .clone()
-    .addScaledVector(spineDir, -0.032 + lift)
+    .addScaledVector(spineDir, -0.022 + lift)
     .addScaledVector(right, side === 'L' ? -RIG_DIMS.shoulderHalfWidth : RIG_DIMS.shoulderHalfWidth)
     .addScaledVector(fwd, prot);
 
@@ -104,76 +106,76 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
     let phaseIndex: 0 | 1 | 2 | 3 = 0;
     let contraction01 = 0.5;
 
-    if (t < 0.22) {
+    if (t < 0.2) {
       // Phase 0: Stand -> deep crouch, hands reaching down cleanly outside thighs onto mat
-      const p = easeInOut(t / 0.22);
-      pelvisY = THREE.MathUtils.lerp(0.84, 0.38, p);
-      pelvisZ = THREE.MathUtils.lerp(0.0, -0.14, p);
-      lean = THREE.MathUtils.lerp(0.08, 1.12, p);
+      const p = easeInOut(t / 0.2);
+      pelvisY = THREE.MathUtils.lerp(0.84, 0.42, p);
+      pelvisZ = THREE.MathUtils.lerp(0.0, -0.12, p);
+      lean = THREE.MathUtils.lerp(0.08, 1.08, p);
       footX = THREE.MathUtils.lerp(0.2, 0.24, p);
-      footY = 0.024;
+      footY = 0.055;
       footZ = THREE.MathUtils.lerp(0.02, -0.04, p);
-      handX = THREE.MathUtils.lerp(0.26, 0.28, p);
+      handX = THREE.MathUtils.lerp(0.28, 0.32, p);
       handY = THREE.MathUtils.lerp(0.94, 0.036, p);
       handZ = THREE.MathUtils.lerp(0.18, 0.36, p);
       plankMix = p * 0.25;
       phaseIndex = 0;
       contraction01 = p * 0.7;
     } else if (t < 0.34) {
-      // Kick feet smoothly back into high plank
-      const p = easeInOut((t - 0.22) / 0.12);
-      pelvisY = THREE.MathUtils.lerp(0.38, 0.42, p);
-      pelvisZ = THREE.MathUtils.lerp(-0.14, 0.02, p);
-      lean = THREE.MathUtils.lerp(1.12, 1.32, p);
-      footX = THREE.MathUtils.lerp(0.24, 0.16, p);
-      footY = 0.024 + Math.sin(p * Math.PI) * 0.08 + p * 0.02;
-      footZ = THREE.MathUtils.lerp(-0.04, -0.72, p);
-      handX = 0.28;
+      // Kick feet smoothly back into ruler-straight high plank (zero knee sag or floor clip!)
+      const p = easeInOut((t - 0.2) / 0.14);
+      pelvisY = THREE.MathUtils.lerp(0.42, 0.44, p);
+      pelvisZ = THREE.MathUtils.lerp(-0.12, 0.0, p);
+      lean = THREE.MathUtils.lerp(1.08, 1.28, p);
+      footX = THREE.MathUtils.lerp(0.24, 0.15, p);
+      footY = THREE.MathUtils.lerp(0.055, 0.145, p) + Math.sin(p * Math.PI) * 0.09;
+      footZ = THREE.MathUtils.lerp(-0.04, -0.825, p);
+      handX = THREE.MathUtils.lerp(0.32, 0.28, p);
       handY = 0.036;
       handZ = THREE.MathUtils.lerp(0.36, 0.42, p);
       plankMix = THREE.MathUtils.lerp(0.25, 1, p);
       phaseIndex = 1;
       contraction01 = 0.7 + p * 0.2;
-    } else if (t < 0.5) {
-      // Controlled push-up dip in plank (hips & shins stay cleanly above floor!)
-      const p = (t - 0.34) / 0.16;
+    } else if (t < 0.54) {
+      // Crisp straight-body push-up dip (chest lowers while legs stay locked straight above floor)
+      const p = (t - 0.34) / 0.2;
       const dip = Math.sin(p * Math.PI);
-      pelvisY = 0.42 - dip * 0.08;
-      pelvisZ = 0.02;
-      lean = 1.32 + dip * 0.12;
-      footX = 0.16;
-      footY = 0.044;
-      footZ = -0.72;
+      pelvisY = 0.44 - dip * 0.11;
+      pelvisZ = 0.0;
+      lean = 1.28 + dip * 0.16;
+      footX = 0.15;
+      footY = 0.145;
+      footZ = -0.825 - dip * 0.015;
       handX = 0.28;
       handY = 0.036;
       handZ = 0.42;
       plankMix = 1;
       phaseIndex = 1;
       contraction01 = 0.8 + dip * 0.2;
-    } else if (t < 0.64) {
-      // Snap feet cleanly forward back into crouch
-      const p = easeInOut((t - 0.5) / 0.14);
-      pelvisY = THREE.MathUtils.lerp(0.42, 0.38, p);
-      pelvisZ = THREE.MathUtils.lerp(0.02, -0.14, p);
-      lean = THREE.MathUtils.lerp(1.32, 1.12, p);
-      footX = THREE.MathUtils.lerp(0.16, 0.24, p);
-      footY = 0.024 + Math.sin(p * Math.PI) * 0.08 + (1 - p) * 0.02;
-      footZ = THREE.MathUtils.lerp(-0.72, -0.04, p);
+    } else if (t < 0.68) {
+      // Snap feet cleanly forward back into athletic crouch
+      const p = easeInOut((t - 0.54) / 0.14);
+      pelvisY = THREE.MathUtils.lerp(0.44, 0.42, p);
+      pelvisZ = THREE.MathUtils.lerp(0.0, -0.12, p);
+      lean = THREE.MathUtils.lerp(1.28, 1.08, p);
+      footX = THREE.MathUtils.lerp(0.15, 0.24, p);
+      footY = THREE.MathUtils.lerp(0.145, 0.055, p) + Math.sin(p * Math.PI) * 0.09;
+      footZ = THREE.MathUtils.lerp(-0.825, -0.04, p);
       handX = 0.28;
       handY = 0.036;
       handZ = THREE.MathUtils.lerp(0.42, 0.36, p);
       plankMix = THREE.MathUtils.lerp(1, 0.25, p);
       phaseIndex = 2;
       contraction01 = 0.85;
-    } else if (t < 0.82) {
+    } else if (t < 0.84) {
       // Drive up smoothly from crouch into explosive vertical jump!
-      const rawP = (t - 0.64) / 0.18;
+      const rawP = (t - 0.68) / 0.16;
       const p = rawP * 0.5 + easeInOut(rawP) * 0.5;
-      pelvisY = THREE.MathUtils.lerp(0.38, 1.02, p);
-      pelvisZ = THREE.MathUtils.lerp(-0.14, 0.0, p);
-      lean = THREE.MathUtils.lerp(1.12, 0.02, p);
+      pelvisY = THREE.MathUtils.lerp(0.42, 1.02, p);
+      pelvisZ = THREE.MathUtils.lerp(-0.12, 0.0, p);
+      lean = THREE.MathUtils.lerp(1.08, 0.02, p);
       footX = THREE.MathUtils.lerp(0.24, 0.18, p);
-      footY = 0.024 + Math.max(0, (p - 0.45) / 0.55) * 0.2;
+      footY = 0.055 + Math.max(0, (p - 0.45) / 0.55) * 0.2;
       footZ = THREE.MathUtils.lerp(-0.04, 0.02, p);
       handX = THREE.MathUtils.lerp(0.28, 0.24, p);
       handY = THREE.MathUtils.lerp(0.036, 1.62, p);
@@ -183,13 +185,13 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
       contraction01 = 0.75 + p * 0.25;
     } else {
       // Soft landing & smooth forward arm arc back to exact t=0 ready stance
-      const rawP = (t - 0.82) / 0.18;
+      const rawP = (t - 0.84) / 0.16;
       const p = rawP * 0.5 + easeInOut(rawP) * 0.5;
       pelvisY = THREE.MathUtils.lerp(1.02, 0.84, p);
       pelvisZ = 0.0;
       lean = THREE.MathUtils.lerp(0.02, 0.08, p);
       footX = THREE.MathUtils.lerp(0.18, 0.2, p);
-      footY = 0.024 + (1 - p) * 0.2;
+      footY = 0.055 + (1 - p) * 0.2;
       footZ = 0.02;
       handX = THREE.MathUtils.lerp(0.24, 0.26, p);
       handY = THREE.MathUtils.lerp(1.62, 0.94, p);
@@ -214,16 +216,16 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
     const elbowPoleR = new THREE.Vector3(-elbowPoleL.x, elbowPoleL.y, elbowPoleL.z);
 
     const kneePoleL = new THREE.Vector3(
-      THREE.MathUtils.lerp(0.32, 0.08, plankMix),
-      THREE.MathUtils.lerp(0.1, -0.22, plankMix),
-      THREE.MathUtils.lerp(0.94, 0.97, plankMix),
+      THREE.MathUtils.lerp(0.32, 0.06, plankMix),
+      THREE.MathUtils.lerp(0.1, -0.1, plankMix),
+      THREE.MathUtils.lerp(0.94, 0.99, plankMix),
     ).normalize();
     const kneePoleR = new THREE.Vector3(-kneePoleL.x, kneePoleL.y, kneePoleL.z);
 
     const footFwd = new THREE.Vector3(
       0,
-      THREE.MathUtils.lerp(0, -0.62, plankMix),
-      THREE.MathUtils.lerp(1, 0.78, plankMix),
+      THREE.MathUtils.lerp(0, -0.76, plankMix),
+      THREE.MathUtils.lerp(1, 0.65, plankMix),
     ).normalize();
 
     const headForward = new THREE.Vector3(
@@ -260,31 +262,31 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
     return { pose, phaseIndex, contraction01, cycle01 };
   },
 
-  // 2. MOUNTAIN CLIMBER
+  // 2. MOUNTAIN CLIMBER (Straight High Plank + Crisp Alternating Knee Drives)
   mountain_climber: ({ cycle01, phaseIndex, eq }) => {
     eq.floorMat.visible = true;
-    const drive = Math.sin(cycle01 * Math.PI * 2);
+    const drive = Math.cos(cycle01 * Math.PI * 2);
     const lIn = Math.max(0, drive);
     const rIn = Math.max(0, -drive);
-    const pelvis = new THREE.Vector3(0, 0.45, -0.04);
-    const ribcage = new THREE.Vector3(0, 0.55, 0.39);
-    const head = new THREE.Vector3(0, 0.59, 0.59);
+    const pelvis = new THREE.Vector3(0, 0.46, -0.02);
+    const ribcage = new THREE.Vector3(0, 0.565, 0.4);
+    const head = new THREE.Vector3(0, 0.615, 0.6);
     const pose: RigPose = {
       pelvis,
       ribcage,
       head,
-      torsoForward: new THREE.Vector3(0, -0.97, 0.23).normalize(),
+      torsoForward: new THREE.Vector3(0, -0.96, 0.27).normalize(),
       torsoRight: new THREE.Vector3(-1, 0, 0),
-      handL: new THREE.Vector3(0.24, 0.032, 0.44),
-      handR: new THREE.Vector3(-0.24, 0.032, 0.44),
-      footL: new THREE.Vector3(0.14, 0.044 + lIn * 0.14, -0.76 + lIn * 0.62),
-      footR: new THREE.Vector3(-0.14, 0.044 + rIn * 0.14, -0.76 + rIn * 0.62),
+      handL: new THREE.Vector3(0.22, 0.028, 0.43),
+      handR: new THREE.Vector3(-0.22, 0.028, 0.43),
+      footL: new THREE.Vector3(0.14, 0.16 + lIn * 0.12, -0.835 + lIn * 0.7),
+      footR: new THREE.Vector3(-0.14, 0.16 + rIn * 0.12, -0.835 + rIn * 0.7),
       elbowPoleL: new THREE.Vector3(0.32, 0.25, -0.91).normalize(),
       elbowPoleR: new THREE.Vector3(-0.32, 0.25, -0.91).normalize(),
-      kneePoleL: new THREE.Vector3(0.12, -0.18 - lIn * 0.26, 0.96 - lIn * 0.08).normalize(),
-      kneePoleR: new THREE.Vector3(-0.12, -0.18 - rIn * 0.26, 0.96 - rIn * 0.08).normalize(),
-      footForwardL: new THREE.Vector3(0, -0.72, 0.69).normalize(),
-      footForwardR: new THREE.Vector3(0, -0.72, 0.69).normalize(),
+      kneePoleL: new THREE.Vector3(0.1, -0.16 - lIn * 0.26, 0.98 - lIn * 0.08).normalize(),
+      kneePoleR: new THREE.Vector3(-0.1, -0.16 - rIn * 0.26, 0.98 - rIn * 0.08).normalize(),
+      footForwardL: new THREE.Vector3(0, -0.78, 0.62).normalize(),
+      footForwardR: new THREE.Vector3(0, -0.78, 0.62).normalize(),
       headForward: new THREE.Vector3(0, -0.78, 0.62).normalize(),
       handPostureL: 'flat',
       handPostureR: 'flat',
@@ -343,6 +345,8 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
         torsoRight: new THREE.Vector3(-1, 0, 0),
         handL: new THREE.Vector3(0.22, 1.02, 0.36),
         handR: new THREE.Vector3(-0.22, 1.02, 0.36),
+        handGripAxisL: _xGrip,
+        handGripAxisR: _xGrip,
         footL: new THREE.Vector3(
           0.14,
           crankY + Math.sin(ph) * crankR,
@@ -392,7 +396,7 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
     }
 
     const seatZ = 0.18 - legDrive * 0.4;
-    const lean = 0.32 - hipSwing * 0.56;
+    const lean = 0.34 - hipSwing * 0.6;
     const pelvis = new THREE.Vector3(0, 0.44, seatZ);
     const ribcage = new THREE.Vector3(
       0,
@@ -400,8 +404,8 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
       seatZ + 0.44 * Math.sin(lean),
     );
     const head = new THREE.Vector3(0, 0.44 + 0.64 * Math.cos(lean), seatZ + 0.64 * Math.sin(lean));
-    const handleZ = ribcage.z + 0.45 - armPull * 0.25;
-    const handleY = 0.68 + armPull * 0.06;
+    const handleZ = ribcage.z + 0.45 - armPull * 0.26;
+    const handleY = 0.74 + armPull * 0.03;
     const handL = new THREE.Vector3(0.16, handleY, handleZ);
     const handR = new THREE.Vector3(-0.16, handleY, handleZ);
 
@@ -413,6 +417,8 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
       torsoRight: new THREE.Vector3(-1, 0, 0),
       handL,
       handR,
+      handGripAxisL: _xGrip,
+      handGripAxisR: _xGrip,
       footL: new THREE.Vector3(0.16, 0.32, 0.57),
       footR: new THREE.Vector3(-0.16, 0.32, 0.57),
       elbowPoleL: new THREE.Vector3(0.35, -0.2, -0.9).normalize(),
@@ -509,6 +515,8 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
       torsoRight: new THREE.Vector3(-1, 0, 0),
       handL: calcHandle(1, armSwing),
       handR: calcHandle(-1, -armSwing),
+      handGripAxisL: _yGrip,
+      handGripAxisR: _yGrip,
       footL: new THREE.Vector3(0.14, 0.32 + Math.sin(ph) * crankR, 0.04 + Math.cos(ph) * crankR),
       footR: new THREE.Vector3(-0.14, 0.32 - Math.sin(ph) * crankR, 0.04 - Math.cos(ph) * crankR),
       elbowPoleL: new THREE.Vector3(0.38, -0.65, -0.66).normalize(),
@@ -548,6 +556,8 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
     const handX = 0.24 + forwardArc * 0.04;
     pose.handL.set(handX, handY, handZ);
     pose.handR.set(-handX, handY, handZ);
+    pose.handGripAxisL = _xGrip;
+    pose.handGripAxisR = _xGrip;
     pose.elbowPoleL.set(0.85, -0.18, -0.49).normalize();
     pose.elbowPoleR.set(-0.85, -0.18, -0.49).normalize();
     pose.headForward = new THREE.Vector3(0, -0.25 * pull, 0.96).normalize();
@@ -593,38 +603,38 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
     let rackBlend = 0;
     let pIdx: 0 | 1 | 2 | 3 = 0;
 
-    if (t < 0.28) {
+    if (t < 0.26) {
       // First pull from mid-shin to mid-thigh
-      const p = easeInOut(t / 0.28);
+      const p = easeInOut(t / 0.26);
       pelvisY = THREE.MathUtils.lerp(0.54, 0.8, p);
       pelvisZ = THREE.MathUtils.lerp(-0.12, -0.04, p);
-      lean = THREE.MathUtils.lerp(0.8, 0.34, p);
+      lean = THREE.MathUtils.lerp(0.8, 0.3, p);
       barY = THREE.MathUtils.lerp(0.38, 0.78, p);
       barZ = THREE.MathUtils.lerp(0.22, 0.18, p);
       rackBlend = 0;
       pIdx = 0;
-    } else if (t < 0.48) {
-      // Second pull: explosive triple extension + high pull!
-      const p = easeInOut((t - 0.28) / 0.2);
-      pelvisY = THREE.MathUtils.lerp(0.8, 0.88, p);
+    } else if (t < 0.44) {
+      // Second pull: explosive triple extension + high pull transitioning smoothly into turnover
+      const p = easeInOut((t - 0.26) / 0.18);
+      pelvisY = THREE.MathUtils.lerp(0.8, 0.87, p);
       pelvisZ = THREE.MathUtils.lerp(-0.04, 0.0, p);
-      lean = THREE.MathUtils.lerp(0.34, -0.02, p);
+      lean = THREE.MathUtils.lerp(0.3, 0.02, p);
       barY = THREE.MathUtils.lerp(0.78, 1.18, p);
-      barZ = THREE.MathUtils.lerp(0.18, 0.16, p);
-      heelLift = Math.sin(p * Math.PI) * 0.06;
-      shrug = Math.sin(p * Math.PI) * 0.045;
-      rackBlend = p * 0.6;
+      barZ = THREE.MathUtils.lerp(0.18, 0.17, p);
+      heelLift = Math.sin(p * Math.PI) * 0.05;
+      shrug = Math.sin(p * Math.PI) * 0.04;
+      rackBlend = p * 0.72;
       pIdx = 1;
     } else if (t < 0.68) {
-      // Fast front-rack catch & stand tall
-      const p = easeInOut((t - 0.48) / 0.2);
+      // Crisp front-rack catch (elbows punched high at t=0.50!) & stand tall
+      const p = easeInOut((t - 0.44) / 0.24);
       const dip = Math.sin(p * Math.PI);
-      pelvisY = THREE.MathUtils.lerp(0.88, 0.84, p) - dip * 0.16;
+      pelvisY = THREE.MathUtils.lerp(0.87, 0.84, p) - dip * 0.16;
       pelvisZ = -dip * 0.06;
-      lean = THREE.MathUtils.lerp(-0.02, 0.06, p) + dip * 0.14;
-      barY = THREE.MathUtils.lerp(1.18, 1.24, p) - dip * 0.1;
-      barZ = 0.16;
-      rackBlend = THREE.MathUtils.lerp(0.6, 1, p);
+      lean = THREE.MathUtils.lerp(0.02, 0.06, p) + dip * 0.12;
+      barY = THREE.MathUtils.lerp(1.18, 1.24, p) - dip * 0.12;
+      barZ = 0.165;
+      rackBlend = THREE.MathUtils.lerp(0.72, 1, Math.min(1, p * 2.2));
       pIdx = 2;
     } else {
       // Controlled return from front rack to mid-shin setup (exact loop closure at t=1)
@@ -633,7 +643,7 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
       pelvisZ = THREE.MathUtils.lerp(0.0, -0.12, p);
       lean = THREE.MathUtils.lerp(0.06, 0.8, p);
       barY = THREE.MathUtils.lerp(1.24, 0.38, p);
-      barZ = THREE.MathUtils.lerp(0.16, 0.22, p);
+      barZ = THREE.MathUtils.lerp(0.165, 0.22, p);
       rackBlend = 1 - p;
       pIdx = 3;
     }
@@ -648,12 +658,12 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
     pose.shoulderLiftR = shrug;
     pose.handL.set(0.32, barY, barZ);
     pose.handR.set(-0.32, barY, barZ);
+    pose.handGripAxisL = _xGrip;
+    pose.handGripAxisR = _xGrip;
+    // Arc elbow pole smoothly outside around shoulder (no pole singularity flip during turnover!)
+    const poleAng = THREE.MathUtils.lerp(-0.55, 1.18, rackBlend);
     pose.elbowPoleL
-      .set(
-        THREE.MathUtils.lerp(0.86, 0.62, rackBlend),
-        THREE.MathUtils.lerp(0.08, 0.1, rackBlend),
-        THREE.MathUtils.lerp(-0.48, 0.76, rackBlend),
-      )
+      .set(Math.cos(poleAng) * 0.92, -0.18 + rackBlend * 0.24, Math.sin(poleAng))
       .normalize();
     pose.elbowPoleR.set(-pose.elbowPoleL.x, pose.elbowPoleL.y, pose.elbowPoleL.z);
     pose.headForward = new THREE.Vector3(0, 0.04, 0.99).normalize();
@@ -676,6 +686,8 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
     const barZ = pose.ribcage.z + 0.16 - press * 0.11;
     pose.handL.set(0.3, barY, barZ);
     pose.handR.set(-0.3, barY, barZ);
+    pose.handGripAxisL = _xGrip;
+    pose.handGripAxisR = _xGrip;
     pose.elbowPoleL.set(0.28 + press * 0.32, 0.14 - press * 0.28, 0.9 - press * 0.72).normalize();
     pose.elbowPoleR.set(-pose.elbowPoleL.x, pose.elbowPoleL.y, pose.elbowPoleL.z);
     pose.headForward = new THREE.Vector3(0, 0.06 * press, 0.99).normalize();
@@ -696,11 +708,12 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
     let kbY = 0.56;
     let kbZ = 0.16;
     let rackFactor = 0;
+    let pressFactor = 0;
     let pIdx: 0 | 1 | 2 | 3 = 0;
 
-    if (t < 0.24) {
+    if (t < 0.22) {
       // Hike centered between wide stance -> clean smoothly to front rack
-      const p = easeInOut(t / 0.24);
+      const p = easeInOut(t / 0.22);
       lean = (1 - p) * 0.62;
       pelvisY = THREE.MathUtils.lerp(0.74, 0.85, p);
       pelvisZ = THREE.MathUtils.lerp(-0.1, 0, p);
@@ -709,7 +722,7 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
       kbZ = THREE.MathUtils.lerp(0.14, 0.24, p) + Math.sin(p * Math.PI) * 0.1;
       rackFactor = p;
       pIdx = 0;
-    } else if (t < 0.36) {
+    } else if (t < 0.32) {
       // Front-rack pause
       lean = 0.02;
       pelvisY = 0.85;
@@ -718,29 +731,31 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
       kbZ = 0.24;
       rackFactor = 1;
       pIdx = 1;
-    } else if (t < 0.64) {
-      // Strict overhead press!
-      const p = easeInOut((t - 0.36) / 0.28);
+    } else if (t < 0.54) {
+      // Strict overhead press peaking cleanly at t=0.50..0.54!
+      const p = easeInOut((t - 0.32) / 0.22);
       lean = 0.02 * (1 - p);
       pelvisY = 0.85;
       kbX = THREE.MathUtils.lerp(-0.19, -0.22, p);
       kbY = THREE.MathUtils.lerp(1.18, 1.78, p);
       kbZ = THREE.MathUtils.lerp(0.24, 0.06, p);
       rackFactor = 1 - p * 0.8;
+      pressFactor = p;
       pIdx = 2;
-    } else if (t < 0.8) {
+    } else if (t < 0.78) {
       // Controlled lower back to front rack
-      const p = easeInOut((t - 0.64) / 0.16);
+      const p = easeInOut((t - 0.54) / 0.24);
       lean = 0.02 * p;
       pelvisY = 0.85;
       kbX = THREE.MathUtils.lerp(-0.22, -0.19, p);
       kbY = THREE.MathUtils.lerp(1.78, 1.18, p);
       kbZ = THREE.MathUtils.lerp(0.06, 0.24, p);
       rackFactor = 0.2 + p * 0.8;
+      pressFactor = 1 - p;
       pIdx = 3;
     } else {
       // Controlled drop back to centered hike setup (exact loop closure at t=1)
-      const p = easeInOut((t - 0.8) / 0.2);
+      const p = easeInOut((t - 0.78) / 0.22);
       lean = p * 0.62;
       pelvisY = THREE.MathUtils.lerp(0.85, 0.74, p);
       pelvisZ = THREE.MathUtils.lerp(0, -0.1, p);
@@ -758,7 +773,7 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
     pose.kneePoleL.set(0.32, 0.1, 0.94).normalize();
     pose.kneePoleR.set(-0.32, 0.1, 0.94).normalize();
     pose.handR.set(kbX, kbY, kbZ);
-    pose.handL.set(0.34, 0.94 + (pIdx === 2 ? 0.12 : 0), 0.1);
+    pose.handL.set(0.34, 0.94 + pressFactor * 0.12, 0.1);
     pose.elbowPoleR
       .set(
         THREE.MathUtils.lerp(-0.88, -0.62, rackFactor),
@@ -845,8 +860,8 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
       u < 0.42 ? 0.05 : THREE.MathUtils.lerp(0.05, 0.98, easeInOut((u - 0.42) / 0.58)),
       ribcage.z + 0.06,
     );
-    const footR = new THREE.Vector3(-0.18, 0.024, THREE.MathUtils.lerp(0.48, 0.04, u));
-    const footL = new THREE.Vector3(0.18, 0.024, THREE.MathUtils.lerp(0.72, -0.04, u));
+    const footR = new THREE.Vector3(-0.18, 0.055, THREE.MathUtils.lerp(0.5, 0.04, u));
+    const footL = new THREE.Vector3(0.18, 0.055, THREE.MathUtils.lerp(0.76, -0.04, u));
 
     // Eyes track upward toward the kettlebell while staying comfortably angled from upper spine
     const toBell = new THREE.Vector3().subVectors(handR, head).normalize();
@@ -865,6 +880,8 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
       handR,
       footL,
       footR,
+      footForwardL: new THREE.Vector3(0, 0, 1),
+      footForwardR: new THREE.Vector3(0, 0, 1),
       elbowPoleL: new THREE.Vector3(0.72, -0.25, -0.65).normalize(),
       elbowPoleR: new THREE.Vector3(-0.72, -0.15, -0.67).normalize(),
       kneePoleL: new THREE.Vector3(0.12, 0.65, 0.74).normalize(),
@@ -916,7 +933,7 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
       ribcage.z + 0.03,
     );
     // Free left hand glides cleanly down left inner shin toward ankle
-    const handL = new THREE.Vector3(0.25 + h * 0.04, 0.82 - h * 0.34, 0.12);
+    const handL = new THREE.Vector3(0.25 + h * 0.03, 0.82 - h * 0.44, 0.12);
 
     const toBell = new THREE.Vector3().subVectors(handR, head).normalize();
     const gaze = toBell
@@ -993,7 +1010,7 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
   // 17. PLYOMETRIC BOX JUMP (Countermovement Load -> Launch -> Soft Land Atop Box -> Step Down)
   box_jump: ({ cycle01, eq }) => {
     const box = eq.use('plyoBox');
-    box.root.position.set(0, 0, 0.52);
+    box.root.position.set(0, 0, 0.46);
     const t = ((cycle01 % 1) + 1) % 1;
     let pIdx: 0 | 1 | 2 | 3 = 0;
 
@@ -1007,58 +1024,58 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
     let handZ: number;
     let contraction01 = 0.5;
 
-    if (t < 0.26) {
+    if (t < 0.24) {
       // Countermovement quarter-squat load facing box
-      const p = easeInOut(t / 0.26);
+      const p = easeInOut(t / 0.24);
       pelvisY = THREE.MathUtils.lerp(0.84, 0.62, p);
-      pelvisZ = -0.36;
+      pelvisZ = -0.32;
       lean = THREE.MathUtils.lerp(0.06, 0.42, p);
       footY = 0;
-      footZ = -0.32;
+      footZ = -0.28;
       handX = THREE.MathUtils.lerp(0.26, 0.28, p);
       handY = THREE.MathUtils.lerp(0.84, 0.72, p);
-      handZ = THREE.MathUtils.lerp(-0.26, -0.46, p);
+      handZ = THREE.MathUtils.lerp(-0.22, -0.42, p);
       pIdx = 0;
       contraction01 = p * 0.6;
-    } else if (t < 0.56) {
-      // Explosive airborne flight arc clearing front edge of plyoBox (y = 0.510, z = 0.26..0.78)
-      const p = easeInOut((t - 0.26) / 0.3);
+    } else if (t < 0.54) {
+      // Explosive airborne flight arc clearing front edge of plyoBox (y = 0.510, z = 0.20..0.72)
+      const p = easeInOut((t - 0.24) / 0.3);
       const arc = Math.sin(p * Math.PI);
-      footY = THREE.MathUtils.lerp(0, 0.515, Math.pow(p, 0.62)) + arc * 0.26;
-      footZ = THREE.MathUtils.lerp(-0.32, 0.52, p);
-      pelvisY = THREE.MathUtils.lerp(0.62, 1.14, p) + arc * 0.28;
-      pelvisZ = THREE.MathUtils.lerp(-0.36, 0.48, p);
+      footY = THREE.MathUtils.lerp(0, 0.515, Math.pow(p, 0.62)) + arc * 0.24;
+      footZ = THREE.MathUtils.lerp(-0.28, 0.46, p);
+      pelvisY = THREE.MathUtils.lerp(0.62, 1.14, p) + arc * 0.26;
+      pelvisZ = THREE.MathUtils.lerp(-0.32, 0.42, p);
       lean = THREE.MathUtils.lerp(0.42, 0.24, p);
       handX = THREE.MathUtils.lerp(0.28, 0.26, p);
-      handY = THREE.MathUtils.lerp(0.72, 1.18, p) + arc * 0.42;
-      handZ = THREE.MathUtils.lerp(-0.46, 0.62, p) + arc * 0.2;
+      handY = THREE.MathUtils.lerp(0.72, 1.18, p) + arc * 0.38;
+      handZ = THREE.MathUtils.lerp(-0.42, 0.56, p) + arc * 0.18;
       pIdx = 1;
       contraction01 = 1;
-    } else if (t < 0.8) {
+    } else if (t < 0.72) {
       // Soft absorb & stand tall atop box (y = 0.515)
-      const p = easeInOut((t - 0.56) / 0.24);
+      const p = easeInOut((t - 0.54) / 0.18);
       pelvisY = THREE.MathUtils.lerp(1.14, 1.35, p);
-      pelvisZ = 0.48;
+      pelvisZ = 0.42;
       lean = THREE.MathUtils.lerp(0.24, 0.06, p);
       footY = 0.515;
-      footZ = 0.52;
+      footZ = 0.46;
       handX = 0.26;
       handY = THREE.MathUtils.lerp(1.18, 1.32, p);
-      handZ = THREE.MathUtils.lerp(0.62, 0.58, p);
+      handZ = THREE.MathUtils.lerp(0.56, 0.52, p);
       pIdx = 2;
       contraction01 = 0.7;
     } else {
-      // Controlled step down back to exact floor start (clearing front box edge cleanly)
-      const p = easeInOut((t - 0.8) / 0.2);
+      // Smooth controlled step down back to exact floor start (clearing front box edge cleanly)
+      const p = easeInOut((t - 0.72) / 0.28);
       const arc = Math.sin(p * Math.PI);
       pelvisY = THREE.MathUtils.lerp(1.35, 0.84, p) + arc * 0.06;
-      pelvisZ = THREE.MathUtils.lerp(0.48, -0.36, p);
+      pelvisZ = THREE.MathUtils.lerp(0.42, -0.32, p);
       lean = 0.06;
       footY = THREE.MathUtils.lerp(0.515, 0, Math.pow(p, 1.45)) + arc * 0.06;
-      footZ = THREE.MathUtils.lerp(0.52, -0.32, p);
+      footZ = THREE.MathUtils.lerp(0.46, -0.28, p);
       handX = 0.26;
       handY = THREE.MathUtils.lerp(1.32, 0.84, p);
-      handZ = THREE.MathUtils.lerp(0.58, -0.26, p);
+      handZ = THREE.MathUtils.lerp(0.52, -0.22, p);
       pIdx = 3;
       contraction01 = 0.35;
     }
@@ -1071,6 +1088,8 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
     pose.footR.set(-0.16, footY, footZ);
     pose.handL.set(handX, handY, handZ);
     pose.handR.set(-handX, handY, handZ);
+    pose.handGripAxisL = _xGrip;
+    pose.handGripAxisR = _xGrip;
     pose.elbowPoleL.set(0.68, -0.42, -0.6).normalize();
     pose.elbowPoleR.set(-0.68, -0.42, -0.6).normalize();
     pose.handPostureL = 'neutral';
@@ -1144,6 +1163,8 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
     pose.footR.set(-0.18, footY, footZ);
     pose.handL.set(handX, handY, handZ);
     pose.handR.set(-handX, handY, handZ);
+    pose.handGripAxisL = _xGrip;
+    pose.handGripAxisR = _xGrip;
     pose.elbowPoleL.set(0.68, -0.42, -0.6).normalize();
     pose.elbowPoleR.set(-0.68, -0.42, -0.6).normalize();
     pose.handPostureL = 'neutral';
@@ -1232,12 +1253,13 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
     return { pose, phaseIndex, contraction01: 0.55 + (hop / 0.26) * 0.45, cycle01 };
   },
 
-  // 21. LATERAL SKATER BOUNDS (Frontal-Plane Single-Leg Leap + Trailing Leg Curtsy Sweep)
+  // 21. LATERAL SKATER BOUNDS (Continuous Smooth Frontal-Plane Leap + Curtsy Sweep — Zero Snaps!)
   skater_hop: ({ cycle01, phaseIndex }) => {
     const ph = cycle01 * Math.PI * 2;
-    const xShift = Math.sin(ph) * 0.48; // -0.48 (right side) .. +0.48 (left side)
-    const air = Math.pow(Math.abs(Math.cos(ph)), 1.5) * 0.18;
-    const onLeft = xShift >= 0;
+    const side = Math.cos(ph); // +1 = landed on left (+X), -1 = landed on right (-X)
+    const xShift = side * 0.44;
+    const air = Math.pow(Math.abs(Math.sin(ph)), 1.4) * 0.18;
+    const lPlant = (side + 1) * 0.5; // 1 = left planted, 0 = left trailing curtsy behind right
 
     const pelvisY = 0.72 + air * 0.9;
     const pose = makeStandingBase(pelvisY, 0.34, 0.14);
@@ -1245,20 +1267,30 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
     pose.ribcage.x = xShift;
     pose.head.x = xShift;
 
-    if (onLeft) {
-      pose.footL.set(xShift + 0.06, air, 0.04);
-      pose.footR.set(xShift + 0.26, 0.16 + air, -0.34); // sweeping neatly behind!
-      pose.handL.set(xShift + 0.28, pelvisY + 0.02, -0.2);
-      pose.handR.set(xShift - 0.02, pelvisY - 0.04, 0.28);
-    } else {
-      pose.footR.set(xShift - 0.06, air, 0.04);
-      pose.footL.set(xShift - 0.26, 0.16 + air, -0.34);
-      pose.handR.set(xShift - 0.28, pelvisY + 0.02, -0.2);
-      pose.handL.set(xShift + 0.02, pelvisY - 0.04, 0.28);
-    }
+    // Smooth continuous foot & opposing arm interpolation across the entire lateral bound
+    pose.footL.set(
+      xShift + THREE.MathUtils.lerp(-0.24, 0.06, lPlant),
+      THREE.MathUtils.lerp(0.16, 0.0, lPlant) + air,
+      THREE.MathUtils.lerp(-0.32, 0.04, lPlant),
+    );
+    pose.footR.set(
+      xShift + THREE.MathUtils.lerp(-0.06, 0.24, lPlant),
+      THREE.MathUtils.lerp(0.0, 0.16, lPlant) + air,
+      THREE.MathUtils.lerp(0.04, -0.32, lPlant),
+    );
+    pose.handL.set(
+      xShift + THREE.MathUtils.lerp(0.02, 0.28, lPlant),
+      pelvisY + THREE.MathUtils.lerp(-0.04, 0.02, lPlant),
+      THREE.MathUtils.lerp(0.28, -0.2, lPlant),
+    );
+    pose.handR.set(
+      xShift + THREE.MathUtils.lerp(-0.28, -0.02, lPlant),
+      pelvisY + THREE.MathUtils.lerp(0.02, -0.04, lPlant),
+      THREE.MathUtils.lerp(-0.2, 0.28, lPlant),
+    );
     pose.handPostureL = 'neutral';
     pose.handPostureR = 'neutral';
-    return { pose, phaseIndex, contraction01: 0.55 + Math.abs(Math.sin(ph)) * 0.45, cycle01 };
+    return { pose, phaseIndex, contraction01: 0.55 + Math.abs(side) * 0.45, cycle01 };
   },
 
   // 22. JUMPING JACKS (Rhythmic Star-Spread Overhead Clap & Return)
@@ -1286,9 +1318,10 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
   // 23. HIGH KNEES SPRINT DRILL (Tall Elastic Pop with Hip-Height Knee Drives)
   high_knees: ({ cycle01, phaseIndex }) => {
     const ph = cycle01 * Math.PI * 2;
-    const lLift = Math.max(0, Math.sin(ph));
-    const rLift = Math.max(0, -Math.sin(ph));
-    const pop = Math.abs(Math.sin(ph)) * 0.03;
+    const drive = Math.cos(ph);
+    const lLift = Math.max(0, drive);
+    const rLift = Math.max(0, -drive);
+    const pop = Math.abs(drive) * 0.03;
     const pose = makeStandingBase(0.84 + pop, 0.04, 0.12);
 
     const plantLift = pop * 0.9;
@@ -1340,23 +1373,22 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
     let handY: number;
     let contraction01 = 0.6;
 
-    if (t < 0.32) {
+    if (t < 0.28) {
       // Hoist slam ball out in front of face & overhead onto balls of feet
-      const p = easeInOut(t / 0.32);
+      const p = easeInOut(t / 0.28);
       pelvisY = THREE.MathUtils.lerp(0.82, 0.86, p);
       pelvisZ = THREE.MathUtils.lerp(-0.04, 0.0, p);
       lean = THREE.MathUtils.lerp(0.22, -0.04, p);
       footY = p * 0.05;
       by = THREE.MathUtils.lerp(0.98, 1.74, p);
-      // Arc forward past head so ball center always stays >= 0.26m clear of head!
       bz = THREE.MathUtils.lerp(0.32, 0.15, p) + Math.sin(p * Math.PI) * 0.14;
       handY = by;
       pIdx = p < 0.6 ? 0 : 1;
       contraction01 = 0.5 + p * 0.4;
-    } else if (t < 0.66) {
-      // Explosive crunch & downward slam into the deck in front of widened thighs!
-      const rawP = (t - 0.32) / 0.34;
-      const p = rawP * 0.5 + easeInOut(rawP) * 0.5;
+    } else if (t < 0.56) {
+      // Explosive crunch & downward slam hitting the deck cleanly right at t=0.50..0.56!
+      const rawP = (t - 0.28) / 0.28;
+      const p = rawP * 0.45 + easeInOut(rawP) * 0.55;
       pelvisY = THREE.MathUtils.lerp(0.86, 0.56, p);
       pelvisZ = THREE.MathUtils.lerp(0.0, -0.14, p);
       lean = THREE.MathUtils.lerp(-0.04, 0.72, p);
@@ -1368,7 +1400,7 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
       contraction01 = 1;
     } else {
       // Athletic squat scoop & reset cleanly to t=0
-      const p = easeInOut((t - 0.66) / 0.34);
+      const p = easeInOut((t - 0.56) / 0.44);
       pelvisY = THREE.MathUtils.lerp(0.56, 0.82, p);
       pelvisZ = THREE.MathUtils.lerp(-0.14, -0.04, p);
       lean = THREE.MathUtils.lerp(0.72, 0.22, p);
@@ -1427,15 +1459,17 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
         torsoRight: new THREE.Vector3(-1, 0, 0),
         handL: new THREE.Vector3(0.26, 0.82, sledZ - 0.34),
         handR: new THREE.Vector3(-0.26, 0.82, sledZ - 0.34),
+        handGripAxisL: _yGrip,
+        handGripAxisR: _yGrip,
         footL: new THREE.Vector3(
           0.16,
           0.03 + Math.max(0, Math.sin(ph)) * 0.14,
-          -0.6 + lDrive * 0.26,
+          -0.57 + lDrive * 0.24,
         ),
         footR: new THREE.Vector3(
           -0.16,
           0.03 + Math.max(0, -Math.sin(ph)) * 0.14,
-          -0.6 + rDrive * 0.26,
+          -0.57 + rDrive * 0.24,
         ),
         elbowPoleL: new THREE.Vector3(0.3, -0.8, -0.5).normalize(),
         elbowPoleR: new THREE.Vector3(-0.3, -0.8, -0.5).normalize(),

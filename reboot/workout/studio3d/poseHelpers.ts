@@ -3,6 +3,7 @@ import type { RigPose } from '@/reboot/workout/studio3d/mannequin';
 import type { EquipmentSet } from '@/reboot/workout/studio3d/equipment';
 import type {
   CableCrossoverStation,
+  SeatedMachineStation,
   SkiErgStation,
 } from '@/reboot/workout/studio3d/equipmentMachines';
 import type {
@@ -141,6 +142,21 @@ export function positionCrossoverCables(
   positionSegmentBetween(cross.strandR, pR, handR);
   cross.handleL.lookAt(pL);
   cross.handleR.lookAt(pR);
+}
+
+export function positionSeatedMachineArms(
+  mach: SeatedMachineStation,
+  handL: THREE.Vector3,
+  handR: THREE.Vector3,
+) {
+  mach.armL.position.copy(handL);
+  mach.armR.position.copy(handR);
+  const camL = new THREE.Vector3(0.36, 1.5, 0.08);
+  const camR = new THREE.Vector3(-0.36, 1.5, 0.08);
+  const endL = new THREE.Vector3(handL.x + 0.09, handL.y, handL.z);
+  const endR = new THREE.Vector3(handR.x - 0.09, handR.y, handR.z);
+  positionSegmentBetween(mach.strutL, camL, endL);
+  positionSegmentBetween(mach.strutR, camR, endR);
 }
 
 export function positionSkiErgCables(
@@ -366,8 +382,8 @@ export function makeSupineBenchPose(benchTop = 0.48): RigPose {
     torsoRight: new THREE.Vector3(-1, 0, 0),
     handL: new THREE.Vector3(0.32, benchTop + 0.56, -0.24),
     handR: new THREE.Vector3(-0.32, benchTop + 0.56, -0.24),
-    footL: new THREE.Vector3(0.24, 0, 0.62),
-    footR: new THREE.Vector3(-0.24, 0, 0.62),
+    footL: new THREE.Vector3(0.24, 0, 0.54),
+    footR: new THREE.Vector3(-0.24, 0, 0.54),
     elbowPoleL: new THREE.Vector3(0.65, -0.58, 0.48).normalize(),
     elbowPoleR: new THREE.Vector3(-0.65, -0.58, 0.48).normalize(),
     kneePoleL: new THREE.Vector3(0.2, 0.7, 0.7).normalize(),
