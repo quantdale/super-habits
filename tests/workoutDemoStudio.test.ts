@@ -530,4 +530,177 @@ describe('3D Workout Form Studio library & kinematics', () => {
 
     expect(violations).toEqual([]);
   });
+
+  it('enforces bilateral grip mirror symmetry, canonical supinated/pronated thumb orientation, 50-frame shoe/hand smoothness, and dumbbell shaft alignment', () => {
+    const rig = buildFormaRig(false);
+    const eq = buildStudioEquipment(false);
+    const violations: string[] = [];
+
+    const getHandVectors = (handIdx: number, side: 1 | -1) => {
+      const q = rig.root.children[handIdx].quaternion;
+      const palm = new THREE.Vector3(0, 0, 1).applyQuaternion(q).normalize();
+      const thumb = new THREE.Vector3(-side, 0, 0).applyQuaternion(q).normalize();
+      return { palm, thumb };
+    };
+
+    const supinatedIds = [
+      'barbell_curl',
+      'ez_bar_curl',
+      'preacher_curl',
+      'seated_wrist_curl',
+      'chin_up',
+      'yates_row',
+      'cable_bicep_curl',
+      'drag_curl',
+      'dumbbell_curl',
+    ] as const;
+    const pronatedIds = [
+      'reverse_barbell_curl',
+      'pull_up',
+      'barbell_row',
+      'flat_barbell_bench',
+      'conventional_deadlift',
+      'behind_back_wrist_curl',
+      'reverse_wrist_curl',
+      'straight_bar_triceps_pushdown',
+      'ez_bar_skull_crusher',
+    ] as const;
+
+    for (const id of supinatedIds) {
+      const out = evaluateExerciseAnimation(id, 0, eq, 0.25);
+      rig.updatePose(out.pose);
+      const tRight = out.pose.torsoRight.clone().normalize();
+      const { thumb: tL } = getHandVectors(9, 1);
+      const { thumb: tR } = getHandVectors(10, -1);
+      // Left outward is -torsoRight, Right outward is +torsoRight
+      const outL = tL.dot(tRight.clone().negate());
+      const outR = tR.dot(tRight);
+      if (outL < 0.75 || outR < 0.75) {
+        violations.push(
+          `${id}: expected supinated thumbs outward, got L=${outL.toFixed(2)} R=${outR.toFixed(2)}`,
+        );
+      }
+    }
+
+    for (const id of pronatedIds) {
+      const out = evaluateExerciseAnimation(id, 0, eq, 0.25);
+      rig.updatePose(out.pose);
+      const tRight = out.pose.torsoRight.clone().normalize();
+      const { thumb: tL } = getHandVectors(9, 1);
+      const { thumb: tR } = getHandVectors(10, -1);
+      const outL = tL.dot(tRight.clone().negate());
+      const outR = tR.dot(tRight);
+      if (outL > -0.75 || outR > -0.75) {
+        violations.push(
+          `${id}: expected pronated thumbs inward, got L=${outL.toFixed(2)} R=${outR.toFixed(2)}`,
+        );
+      }
+    }
+
+    const dbAlignedIds = [
+      'flat_dumbbell_bench',
+      'incline_dumbbell_press',
+      'decline_dumbbell_press',
+      'dumbbell_floor_press',
+      'dumbbell_chest_fly',
+      'arnold_press',
+      'seated_dumbbell_shoulder_press',
+      'dumbbell_shoulder_press',
+      'dumbbell_skull_crusher',
+      'cross_body_hammer_curl',
+      'farmer_carry',
+      'renegade_row',
+      'chest_supported_db_row',
+    ] as const;
+    for (const id of dbAlignedIds) {
+      for (const c of [0, 0.25, 0.5, 0.75]) {
+        const out = evaluateExerciseAnimation(id, 0, eq, c);
+        rig.updatePose(out.pose);
+        eq.dumbbellL.updateMatrixWorld(true);
+        eq.dumbbellR.updateMatrixWorld(true);
+        const shaftL = new THREE.Vector3(1, 0, 0)
+          .applyQuaternion(eq.dumbbellL.quaternion)
+          .normalize();
+        const shaftR = new THREE.Vector3(1, 0, 0)
+          .applyQuaternion(eq.dumbbellR.quaternion)
+          .normalize();
+        const { thumb: tL } = getHandVectors(9, 1);
+        const { thumb: tR } = getHandVectors(10, -1);
+        const aL = Math.abs(tL.dot(shaftL));
+        const aR = Math.abs(tR.dot(shaftR));
+        if (aL < 0.75 || aR < 0.75) {
+          violations.push(
+            `${id}@${c}: dumbbell shaft alignment low L=${aL.toFixed(2)} R=${aR.toFixed(2)}`,
+          );
+        }
+      }
+    }
+
+    // 50-frame high-frequency audit across all 256 exercises: mirror grip symmetry & smooth shoe/hand motion
+    const steps = 50;
+    for (const ex of EXERCISE_LIBRARY) {
+      let prevShoeL: THREE.Quaternion | null = null;
+      let prevShoeR: THREE.Quaternion | null = null;
+      let prevHandL: THREE.Quaternion | null = null;
+      let prevHandR: THREE.Quaternion | null = null;
+
+      for (let i = 0; i < steps; i++) {
+        const c = i / steps;
+        const out = evaluateExerciseAnimation(ex.animId, 0, eq, c);
+        const pose = out.pose;
+        rig.updatePose(pose);
+
+        const qHandL = rig.root.children[9].quaternion.clone();
+        const qHandR = rig.root.children[10].quaternion.clone();
+        const qShoeL = rig.root.children[15].quaternion.clone();
+        const qShoeR = rig.root.children[16].quaternion.clone();
+
+        if (prevShoeL && prevShoeR && prevHandL && prevHandR) {
+          const sL = THREE.MathUtils.radToDeg(prevShoeL.angleTo(qShoeL));
+          const sR = THREE.MathUtils.radToDeg(prevShoeR.angleTo(qShoeR));
+          const hL = THREE.MathUtils.radToDeg(prevHandL.angleTo(qHandL));
+          const hR = THREE.MathUtils.radToDeg(prevHandR.angleTo(qHandR));
+          if (Math.max(sL, sR) > 30) {
+            violations.push(
+              `${ex.animId}@${c.toFixed(2)}: shoe pop L=${sL.toFixed(1)}deg R=${sR.toFixed(1)}deg`,
+            );
+          }
+          if (Math.max(hL, hR) > 35) {
+            violations.push(
+              `${ex.animId}@${c.toFixed(2)}: hand snap L=${hL.toFixed(1)}deg R=${hR.toFixed(1)}deg`,
+            );
+          }
+        }
+        prevShoeL = qShoeL;
+        prevShoeR = qShoeR;
+        prevHandL = qHandL;
+        prevHandR = qHandR;
+
+        // Check bilateral mirror symmetry on explicit handGripAxis exercises at symmetric poses
+        if (
+          i % 10 === 0 &&
+          pose.handGripAxisL &&
+          pose.handGripAxisR &&
+          Math.abs(pose.handL.x + pose.handR.x) < 0.04 &&
+          Math.abs(pose.handL.y - pose.handR.y) < 0.04 &&
+          Math.abs(pose.handL.z - pose.handR.z) < 0.04 &&
+          Math.abs(pose.torsoRight.y) < 0.2
+        ) {
+          const { palm: pL, thumb: tL } = getHandVectors(9, 1);
+          const { palm: pR, thumb: tR } = getHandVectors(10, -1);
+          const pRmir = new THREE.Vector3(-pR.x, pR.y, pR.z);
+          const tRmir = new THREE.Vector3(-tR.x, tR.y, tR.z);
+          const palmSym = pL.dot(pRmir);
+          const thumbSym = tL.dot(tRmir);
+          if (palmSym < 0.7 || thumbSym < 0.7) {
+            violations.push(
+              `${ex.animId}@${c.toFixed(2)}: bilateral grip mirror broken palmSym=${palmSym.toFixed(2)} thumbSym=${thumbSym.toFixed(2)}`,
+            );
+          }
+        }
+      }
+    }
+
+    expect(violations).toEqual([]);
+  });
 });

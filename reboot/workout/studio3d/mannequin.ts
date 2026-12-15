@@ -1458,6 +1458,11 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
   const MAX_ARM_REACH = RIG_DIMS.upperArm + RIG_DIMS.forearm - 0.005;
   const MAX_LEG_REACH = RIG_DIMS.thigh + RIG_DIMS.shin - 0.005;
 
+  const smoothstep01 = (edge0: number, edge1: number, x: number): number => {
+    const t = THREE.MathUtils.clamp((x - edge0) / (edge1 - edge0), 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+
   const resolveFootFrame = (
     hipPos: THREE.Vector3,
     footPos: THREE.Vector3,
@@ -1472,11 +1477,14 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
 
     if (overrideFwd && overrideFwd.lengthSq() > 1e-6) {
       outFwd.copy(overrideFwd).normalize();
-    } else if (footPos.y <= 0.055 && shinUpTmp.y > 0.35) {
-      outFwd.copy(defaultFootFwd);
     } else {
-      // Natural anatomical foot forward: project kneePole perpendicular to shin axis
-      outFwd.copy(kneePole).addScaledVector(shinUpTmp, -kneePole.dot(shinUpTmp));
+      // Natural anatomical foot forward blended smoothly with grounded horizontal forward
+      _v3.copy(kneePole).addScaledVector(shinUpTmp, -kneePole.dot(shinUpTmp));
+      if (_v3.lengthSq() < 1e-4) _v3.copy(defaultFootFwd);
+      else _v3.normalize();
+      const groundFwdW =
+        smoothstep01(0.095, 0.025, footPos.y) * smoothstep01(0.22, 0.48, shinUpTmp.y);
+      outFwd.copy(_v3).lerp(defaultFootFwd, groundFwdW);
       if (outFwd.lengthSq() < 1e-4) outFwd.copy(defaultFootFwd);
       else outFwd.normalize();
     }
@@ -1489,18 +1497,21 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
       if (outFwd.lengthSq() > 1e-5) outFwd.normalize();
     }
 
-    const isFloorGrounded = footPos.y <= 0.055 && Math.abs(outFwd.y) < 0.28 && shinUpTmp.y > 0.12;
+    // Universal zero-flip anatomical dorsal-up formula blended smoothly with world +Y near floor
+    const plantarWeight = THREE.MathUtils.clamp((-outFwd.dot(shinUpTmp) - 0.15) / 0.75, 0, 1);
+    outUp
+      .copy(shinUpTmp)
+      .multiplyScalar(1 - plantarWeight * 0.45)
+      .addScaledVector(kneePole, 0.22 + plantarWeight * 0.78);
+    if (outUp.lengthSq() < 1e-5) outUp.set(0, 1, 0);
+    else outUp.normalize();
 
-    if (isFloorGrounded) {
-      outUp.set(0, 1, 0);
-    } else {
-      // Universal zero-flip anatomical dorsal-up formula:
-      // shinUp dominates when ankle is near 90 deg; kneePole smoothly guides dorsum during plantarflexion
-      const plantarWeight = THREE.MathUtils.clamp((-outFwd.dot(shinUpTmp) - 0.15) / 0.75, 0, 1);
-      outUp
-        .copy(shinUpTmp)
-        .multiplyScalar(1 - plantarWeight * 0.45)
-        .addScaledVector(kneePole, 0.22 + plantarWeight * 0.78);
+    const floorUpW =
+      smoothstep01(0.095, 0.025, footPos.y) *
+      smoothstep01(0.4, 0.14, Math.abs(outFwd.y)) *
+      smoothstep01(0.05, 0.3, shinUpTmp.y);
+    if (floorUpW > 0) {
+      outUp.lerp(_upLocal, floorUpW);
     }
     outUp.addScaledVector(outFwd, -outUp.dot(outFwd));
     if (outUp.lengthSq() < 1e-5) {
@@ -1627,29 +1638,29 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
     resolveFootFrame(hipL, pose.footL, pose.kneePoleL, pose.footForwardL, footFwdL, shoeUpL);
     resolveFootFrame(hipR, pose.footR, pose.kneePoleR, pose.footForwardR, footFwdR, shoeUpR);
 
-    // Apply floor toe/heel clearance BEFORE leg IK so shoes NEVER detach from ankles!
+    // Apply floor toe/heel clearance BEFORE leg IK so shoes NEVER detach from ankles or clip floor!
+    const applyShoeFloorClearance = (
+      target: THREE.Vector3,
+      fwd: THREE.Vector3,
+      up: THREE.Vector3,
+    ) => {
+      if (target.y < -0.01) return;
+      // Check outsole extremities (toe tip +0.168, heel -0.055) + gentle lateral roll margin
+      const sideX = up.y * fwd.z - up.z * fwd.y;
+      const sideY = up.z * fwd.x - up.x * fwd.z;
+      const sideZ = up.x * fwd.y - up.y * fwd.x;
+      const sideLen = Math.hypot(sideX, sideY, sideZ);
+      const sideDropY = sideLen > 1e-5 ? (Math.abs(sideY) / sideLen) * 0.032 : 0;
+      const minShoeY =
+        Math.min(target.y, target.y + fwd.y * 0.168, target.y - fwd.y * 0.055) - sideDropY;
+      if (minShoeY < 0.004) {
+        target.y += 0.004 - minShoeY;
+      }
+    };
     footTargetL.copy(pose.footL);
-    if (footTargetL.y >= -0.01) {
-      const minShoeYL = Math.min(
-        footTargetL.y,
-        footTargetL.y + footFwdL.y * 0.168,
-        footTargetL.y - footFwdL.y * 0.055,
-      );
-      if (minShoeYL < 0.004) {
-        footTargetL.y += 0.004 - minShoeYL;
-      }
-    }
+    applyShoeFloorClearance(footTargetL, footFwdL, shoeUpL);
     footTargetR.copy(pose.footR);
-    if (footTargetR.y >= -0.01) {
-      const minShoeYR = Math.min(
-        footTargetR.y,
-        footTargetR.y + footFwdR.y * 0.168,
-        footTargetR.y - footFwdR.y * 0.055,
-      );
-      if (minShoeYR < 0.004) {
-        footTargetR.y += 0.004 - minShoeYR;
-      }
-    }
+    applyShoeFloorClearance(footTargetR, footFwdR, shoeUpR);
 
     // Clamp arm targets to anatomical reach so forearms never stretch like rubber bands
     clampTargetToReach(shoulderL, pose.handL, MAX_ARM_REACH, visualHandL);
@@ -1704,16 +1715,20 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
         if (footFwd.lengthSq() > 1e-5) footFwd.normalize();
       }
 
-      const isFloorGrounded =
-        footPos.y <= 0.055 && Math.abs(footFwd.y) < 0.28 && shinUpTmp.y > 0.12;
-      if (isFloorGrounded) {
-        outUp.set(0, 1, 0);
-      } else {
-        const plantarWeight = THREE.MathUtils.clamp((-footFwd.dot(shinUpTmp) - 0.15) / 0.75, 0, 1);
-        outUp
-          .copy(shinUpTmp)
-          .multiplyScalar(1 - plantarWeight * 0.45)
-          .addScaledVector(kneePole, 0.22 + plantarWeight * 0.78);
+      const plantarWeight = THREE.MathUtils.clamp((-footFwd.dot(shinUpTmp) - 0.15) / 0.75, 0, 1);
+      outUp
+        .copy(shinUpTmp)
+        .multiplyScalar(1 - plantarWeight * 0.45)
+        .addScaledVector(kneePole, 0.22 + plantarWeight * 0.78);
+      if (outUp.lengthSq() < 1e-5) outUp.set(0, 1, 0);
+      else outUp.normalize();
+
+      const floorUpW =
+        smoothstep01(0.095, 0.025, footPos.y) *
+        smoothstep01(0.4, 0.14, Math.abs(footFwd.y)) *
+        smoothstep01(0.05, 0.3, shinUpTmp.y);
+      if (floorUpW > 0) {
+        outUp.lerp(_upLocal, floorUpW);
       }
       outUp.addScaledVector(footFwd, -outUp.dot(footFwd));
       if (outUp.lengthSq() < 1e-5) {
@@ -1880,9 +1895,11 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
     else forearmDirR.set(0, -1, 0);
 
     const isFlatL =
-      postureL === 'flat' && (pose.handPalmNormalL !== undefined || forearmDirL.y < -0.35);
+      postureL === 'flat' &&
+      (pose.handPalmNormalL !== undefined || forearmDirL.y < -0.35 || visualHandL.y <= 0.14);
     const isFlatR =
-      postureR === 'flat' && (pose.handPalmNormalR !== undefined || forearmDirR.y < -0.35);
+      postureR === 'flat' &&
+      (pose.handPalmNormalR !== undefined || forearmDirR.y < -0.35 || visualHandR.y <= 0.14);
 
     const wristBackL = isFlatL ? 0.008 : Math.min(WRIST_TO_GRIP, faLenL * 0.25);
     const wristBackR = isFlatR ? 0.008 : Math.min(WRIST_TO_GRIP, faLenR * 0.25);
@@ -1915,8 +1932,15 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
         flatPalmNormal.copy(palmNormalOverride ?? _upLocal).normalize();
         if (handFwdOverride && handFwdOverride.lengthSq() > 1e-5) {
           flatFingerDir.copy(handFwdOverride);
+        } else if (Math.abs(forearmUnit.dot(flatPalmNormal)) < 0.45) {
+          // Horizontal forearms on mat (forearm plank, glute bridge, frog stretch): extend fingers along forearm!
+          flatFingerDir.copy(forearmUnit);
+          flatFingerDir.addScaledVector(flatPalmNormal, -flatFingerDir.dot(flatPalmNormal));
+          if (flatFingerDir.lengthSq() < 0.04) {
+            flatFingerDir.copy(spineDir);
+          }
         } else {
-          // Point fingers along torso/spine direction projected onto the support plane
+          // Vertical support forearms (push-up, quadruped): point fingers along torso/spine projected onto surface
           flatFingerDir.copy(spineDir);
           flatFingerDir.addScaledVector(flatPalmNormal, -flatFingerDir.dot(flatPalmNormal));
           if (flatFingerDir.lengthSq() < 0.04) {

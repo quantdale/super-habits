@@ -1,5 +1,9 @@
 import * as THREE from 'three';
 import {
+  alignHandToObjectAxis,
+  alignHandsToDumbbells,
+  applyBarGrip,
+  applyThumbGrip,
   makeDeclineBenchPose,
   makeSeatedBase,
   makeStandingBase,
@@ -13,7 +17,9 @@ import {
 } from '@/reboot/workout/studio3d/poseHelpers';
 
 const _xGrip = new THREE.Vector3(1, 0, 0);
+const _negX = new THREE.Vector3(-1, 0, 0);
 const _zGrip = new THREE.Vector3(0, 0, 1);
+const _negZ = new THREE.Vector3(0, 0, -1);
 
 export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
   // 1. Barbell Curl
@@ -24,8 +30,7 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     const ang = -1.35 + curl * 2.35;
     pose.handL.set(0.24, 1.04 + Math.sin(ang) * 0.27, 0.05 + Math.cos(ang) * 0.27);
     pose.handR.set(-0.24, 1.04 + Math.sin(ang) * 0.27, 0.05 + Math.cos(ang) * 0.27);
-    pose.handGripAxisL = _xGrip;
-    pose.handGripAxisR = _xGrip;
+    applyBarGrip(pose, 'supinated');
     pose.elbowPoleL.set(0.18, -0.5, -0.85).normalize();
     pose.elbowPoleR.set(-0.18, -0.5, -0.85).normalize();
     positionBarBetween(eq.barbell, pose.handR, pose.handL);
@@ -47,6 +52,7 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.dumbbellL.rotation.set(0, 0, 0);
     eq.dumbbellR.position.copy(pose.handR);
     eq.dumbbellR.rotation.set(0, 0, 0);
+    applyBarGrip(pose, 'supinated');
     return { pose, phaseIndex, contraction01: curl, cycle01 };
   },
 
@@ -120,7 +126,7 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
         torsoRight: new THREE.Vector3(-1, 0, 0),
         handL: new THREE.Vector3(0.3, 1.15, 0.04),
         handR: new THREE.Vector3(-0.3, 1.15, 0.04),
-        handGripAxisL: _zGrip,
+        handGripAxisL: _negZ,
         handGripAxisR: _zGrip,
         footL: new THREE.Vector3(0.11, 0.54 - drop * 0.75, -0.26),
         footR: new THREE.Vector3(-0.11, 0.54 - drop * 0.75, -0.26),
@@ -143,10 +149,7 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     const ang = -1.35 + curl * 2.38;
     pose.handL.set(0.22, 1.04 + Math.sin(ang) * 0.27, 0.06 + Math.cos(ang) * 0.27);
     pose.handR.set(-0.22, 1.04 + Math.sin(ang) * 0.27, 0.06 + Math.cos(ang) * 0.27);
-    pose.handGripAxisL = _xGrip;
-    pose.handGripAxisR = _xGrip;
-    pose.handRollL = 0.28;
-    pose.handRollR = -0.28;
+    applyBarGrip(pose, 'supinated');
     pose.elbowPoleL.set(0.18, -0.5, -0.85).normalize();
     pose.elbowPoleR.set(-0.18, -0.5, -0.85).normalize();
     positionBarBetween(ez.root, pose.handR, pose.handL);
@@ -185,15 +188,17 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     const aR = -1.32 + cR * 2.15;
     pose.handL.set(0.26 - cL * 0.2, 1.03 + Math.sin(aL) * 0.26, 0.1 + Math.cos(aL) * 0.24);
     pose.handR.set(-0.26 + cR * 0.2, 1.03 + Math.sin(aR) * 0.26, 0.1 + Math.cos(aR) * 0.24);
-    pose.handRollL = Math.PI / 2;
-    pose.handRollR = -Math.PI / 2;
     // Lateral-downward elbow poles keep upper arms outside the ribcage during cross-body sweep
     pose.elbowPoleL.set(0.72, -0.6, -0.35).normalize();
     pose.elbowPoleR.set(-0.72, -0.6, -0.35).normalize();
+    // Exact forearm-perpendicular hammer grip (zero collinearity flip, 0° dumbbell-to-hand alignment!)
+    const thumbL = new THREE.Vector3(-cL * 0.25, Math.cos(aL), -Math.sin(aL)).normalize();
+    const thumbR = new THREE.Vector3(cR * 0.25, Math.cos(aR), -Math.sin(aR)).normalize();
     eq.dumbbellL.position.copy(pose.handL);
-    eq.dumbbellL.rotation.set(0, Math.PI / 2 - cL * 0.72, aL * 0.75);
+    eq.dumbbellL.quaternion.setFromUnitVectors(_xGrip, thumbL);
     eq.dumbbellR.position.copy(pose.handR);
-    eq.dumbbellR.rotation.set(0, Math.PI / 2 + cR * 0.72, aR * 0.75);
+    eq.dumbbellR.quaternion.setFromUnitVectors(_xGrip, thumbR);
+    applyThumbGrip(pose, thumbL, thumbR);
     return { pose, phaseIndex, contraction01: Math.abs(wave), cycle01 };
   },
 
@@ -280,10 +285,8 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
         shoulderProtractR: 0.045,
         handL,
         handR,
-        handGripAxisL: _xGrip,
-        handGripAxisR: _xGrip,
-        handRollL: 0.24,
-        handRollR: -0.24,
+        handGripAxisL: _negX,
+        handGripAxisR: _negX,
         footL: new THREE.Vector3(0.24, 0, 0.16),
         footR: new THREE.Vector3(-0.24, 0, 0.16),
         elbowPoleL: new THREE.Vector3(0.06, -0.62, 0.78).normalize(),
@@ -365,6 +368,7 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.headForward = new THREE.Vector3(0, -0.5, 0.86).normalize();
     eq.dumbbellR.position.copy(pose.handR);
     eq.dumbbellR.rotation.set(0, 0, 0);
+    alignHandToObjectAxis(pose, 'R', eq.dumbbellR, _negX);
     return { pose, phaseIndex, contraction01: curl, cycle01 };
   },
 
@@ -377,8 +381,8 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     const pose = makeStandingBase(0.83, 0.12, 0.18);
     pose.footL.z = 0.22;
     pose.footR.z = -0.14;
-    const ang = -1.45 + curl * 1.9;
-    pose.handR.set(-0.25, 0.99 + Math.sin(ang) * 0.26, -0.12 + Math.cos(ang) * 0.26);
+    const ang = -1.3 + curl * 1.65;
+    pose.handR.set(-0.25, 0.99 + Math.sin(ang) * 0.26, -0.1 + Math.cos(ang) * 0.26);
     pose.handL.set(0.28, 0.83, 0.06);
     pose.handPostureL = 'neutral';
     pose.elbowPoleR.set(-0.18, -0.45, -0.87).normalize();
@@ -399,6 +403,7 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     const ang = -1.25 + curl * 2.25;
     pose.handL.set(0.24, 1.04 + Math.sin(ang) * 0.27, 0.08 + Math.cos(ang) * 0.27);
     pose.handR.set(-0.24, 1.04 + Math.sin(ang) * 0.27, 0.08 + Math.cos(ang) * 0.27);
+    applyBarGrip(pose, 'supinated');
     pose.elbowPoleL.set(0.18, -0.5, -0.85).normalize();
     pose.elbowPoleR.set(-0.18, -0.5, -0.85).normalize();
     positionBarBetween(eq.cableHandle, pose.handR, pose.handL);
@@ -476,6 +481,7 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     const pose = makeStandingBase(0.88, 0, 0.16);
     pose.handL.set(0.25, 0.78 + curl * 0.4, 0.14);
     pose.handR.set(-0.25, 0.78 + curl * 0.4, 0.14);
+    applyBarGrip(pose, 'supinated');
     // Strong backward elbow pole makes elbows glide cleanly behind torso!
     pose.elbowPoleL.set(0.12, 0.15, -0.98).normalize();
     pose.elbowPoleR.set(-0.12, 0.15, -0.98).normalize();
@@ -513,6 +519,7 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     const elbowZ = -0.32;
     pose.handL.set(0.16, elbowY + Math.sin(ang) * 0.26, elbowZ - Math.cos(ang) * 0.26);
     pose.handR.set(-0.16, elbowY + Math.sin(ang) * 0.26, elbowZ - Math.cos(ang) * 0.26);
+    applyBarGrip(pose, 'pronated');
     pose.elbowPoleL.set(0.15, 0.4, 0.9).normalize();
     pose.elbowPoleR.set(-0.15, 0.4, 0.9).normalize();
     positionBarBetween(ez.root, pose.handR, pose.handL);
@@ -533,10 +540,13 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.handR.set(-0.22, elbowY + Math.sin(ang) * 0.26, elbowZ - Math.cos(ang) * 0.26);
     pose.elbowPoleL.set(0.18, 0.4, 0.9).normalize();
     pose.elbowPoleR.set(-0.18, 0.4, 0.9).normalize();
+    // Neutral hammer skull-crusher grip: dumbbell shaft stays 90° perpendicular to swinging forearm!
+    const thumbDir = new THREE.Vector3(0, -Math.cos(ang), -Math.sin(ang)).normalize();
     eq.dumbbellL.position.copy(pose.handL);
-    eq.dumbbellL.rotation.set(0, Math.PI / 2, 0);
+    eq.dumbbellL.quaternion.setFromUnitVectors(_xGrip, thumbDir);
     eq.dumbbellR.position.copy(pose.handR);
-    eq.dumbbellR.rotation.set(0, Math.PI / 2, 0);
+    eq.dumbbellR.quaternion.setFromUnitVectors(_xGrip, thumbDir);
+    applyThumbGrip(pose, thumbDir, thumbDir);
     return { pose, phaseIndex, contraction01: ext, cycle01 };
   },
 
@@ -556,6 +566,7 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     const elbowZ = -0.32;
     pose.handL.set(0.17, elbowY + Math.sin(ang) * 0.265, elbowZ - Math.cos(ang) * 0.265);
     pose.handR.set(-0.17, elbowY + Math.sin(ang) * 0.265, elbowZ - Math.cos(ang) * 0.265);
+    applyBarGrip(pose, 'pronated');
     pose.elbowPoleL.set(0.15, 0.4, 0.9).normalize();
     pose.elbowPoleR.set(-0.15, 0.4, 0.9).normalize();
     positionBarBetween(ez.root, pose.handR, pose.handL);
@@ -594,7 +605,7 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.handR.set(-0.22, 1.04 + Math.sin(ang) * 0.28, 0.12 + Math.cos(ang) * 0.28);
     pose.handL.set(0.28, 0.94, 0.06);
     pose.handPostureL = 'neutral';
-    pose.handRollR = Math.PI; // underhand reverse grip!
+    applyThumbGrip(pose, undefined, _negX); // true underhand supinated reverse grip!
     pose.elbowPoleR.set(-0.15, -0.2, -0.95).normalize();
     eq.cableStack.position.y = 0.54 + ext * 0.32;
     positionCableStrands(eq.cableStrands, [new THREE.Vector3(0, 2.06, 0.76), pose.handR.clone()]);
@@ -613,6 +624,7 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     const hz = 0.14 + Math.cos(ang) * 0.28;
     pose.handL.set(0.2, hy, hz);
     pose.handR.set(-0.2, hy, hz);
+    applyBarGrip(pose, 'pronated');
     pose.elbowPoleL.set(0.15, -0.2, -0.95).normalize();
     pose.elbowPoleR.set(-0.15, -0.2, -0.95).normalize();
     positionBarBetween(eq.cableHandle, pose.handR, pose.handL);
@@ -650,6 +662,7 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
         torsoRight: new THREE.Vector3(-1, 0, 0),
         handL: new THREE.Vector3(0.07, 0.455, 0.36),
         handR,
+        handGripAxisR: _zGrip,
         footL: new THREE.Vector3(0.06, 0.46, -0.58),
         footR: new THREE.Vector3(-0.28, 0, -0.44),
         elbowPoleL: new THREE.Vector3(0.2, 0.3, -0.9).normalize(),
@@ -682,6 +695,7 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.dumbbellL.rotation.set(0, 0, (1 - ext) * 0.56);
     eq.dumbbellR.position.copy(pose.handR);
     eq.dumbbellR.rotation.set(0, 0, -(1 - ext) * 0.56);
+    alignHandsToDumbbells(pose, eq.dumbbellL, eq.dumbbellR, _negX, _xGrip);
     return { pose, phaseIndex, contraction01: ext, cycle01 };
   },
 
@@ -783,10 +797,7 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     const ang = -1.35 + curl * 2.3;
     pose.handL.set(0.22, 1.04 + Math.sin(ang) * 0.27, 0.06 + Math.cos(ang) * 0.27);
     pose.handR.set(-0.22, 1.04 + Math.sin(ang) * 0.27, 0.06 + Math.cos(ang) * 0.27);
-    pose.handGripAxisL = _xGrip;
-    pose.handGripAxisR = _xGrip;
-    pose.handRollL = Math.PI;
-    pose.handRollR = -Math.PI;
+    applyBarGrip(pose, 'pronated');
     pose.elbowPoleL.set(0.18, -0.5, -0.85).normalize();
     pose.elbowPoleR.set(-0.18, -0.5, -0.85).normalize();
     positionBarBetween(ez.root, pose.handR, pose.handL);
@@ -804,8 +815,7 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     const wy = 0.545 + curl * 0.09;
     pose.handL.set(0.19, wy, 0.44);
     pose.handR.set(-0.19, wy, 0.44);
-    pose.handGripAxisL = _xGrip;
-    pose.handGripAxisR = _xGrip;
+    applyBarGrip(pose, 'supinated');
     pose.elbowPoleL.set(0.12, -0.78, -0.62).normalize();
     pose.elbowPoleR.set(-0.12, -0.78, -0.62).normalize();
     pose.headForward = new THREE.Vector3(0, -0.45, 0.89).normalize();
@@ -825,8 +835,7 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     const wy = 0.53 + ext * 0.095;
     pose.handL.set(0.19, wy, 0.44);
     pose.handR.set(-0.19, wy, 0.44);
-    pose.handRollL = Math.PI;
-    pose.handRollR = -Math.PI;
+    applyBarGrip(pose, 'pronated');
     pose.elbowPoleL.set(0.12, -0.78, -0.62).normalize();
     pose.elbowPoleR.set(-0.12, -0.78, -0.62).normalize();
     pose.headForward = new THREE.Vector3(0, -0.45, 0.89).normalize();
@@ -845,10 +854,7 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     const wy = 0.78 + curl * 0.09;
     pose.handL.set(0.24, wy, -0.14);
     pose.handR.set(-0.24, wy, -0.14);
-    pose.handGripAxisL = _xGrip;
-    pose.handGripAxisR = _xGrip;
-    pose.handRollL = Math.PI;
-    pose.handRollR = -Math.PI;
+    applyBarGrip(pose, 'pronated');
     pose.elbowPoleL.set(0.2, 0.1, -0.95).normalize();
     pose.elbowPoleR.set(-0.2, 0.1, -0.95).normalize();
     positionBarBetween(eq.barbell, pose.handR, pose.handL);

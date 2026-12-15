@@ -14,7 +14,9 @@ import {
 
 const _xGrip = new THREE.Vector3(1, 0, 0);
 const _yGrip = new THREE.Vector3(0, 1, 0);
+const _negY = new THREE.Vector3(0, -1, 0);
 const _zGrip = new THREE.Vector3(0, 0, 1);
+const _negZ = new THREE.Vector3(0, 0, -1);
 
 export const CORE_ANIMS: Record<string, ExerciseEvaluator> = {
   // 1. Forearm Plank (Ruler-straight braced line from head through hips to toes)
@@ -23,15 +25,16 @@ export const CORE_ANIMS: Record<string, ExerciseEvaluator> = {
     const breathe = Math.sin(cycle01 * Math.PI * 2) * 0.012;
     return {
       pose: {
-        pelvis: new THREE.Vector3(0, 0.36 + breathe, -0.02),
-        ribcage: new THREE.Vector3(0, 0.38 + breathe, 0.42),
+        pelvis: new THREE.Vector3(0, 0.345 + breathe, -0.02),
+        ribcage: new THREE.Vector3(0, 0.375 + breathe, 0.42),
         head: new THREE.Vector3(0, 0.37 + breathe, 0.63),
         torsoForward: new THREE.Vector3(0, -1, 0),
         torsoRight: new THREE.Vector3(-1, 0, 0),
         handL: new THREE.Vector3(0.14, 0.04, 0.67),
         handR: new THREE.Vector3(-0.14, 0.04, 0.67),
-        footL: new THREE.Vector3(0.11, 0.145, -0.845),
-        footR: new THREE.Vector3(-0.11, 0.145, -0.845),
+        // Placed at exact ankle-offset straight leg length (0.824m) so knees lock ruler-straight!
+        footL: new THREE.Vector3(0.11, 0.145, -0.876),
+        footR: new THREE.Vector3(-0.11, 0.145, -0.876),
         elbowPoleL: new THREE.Vector3(0.14, -0.88, -0.45).normalize(),
         elbowPoleR: new THREE.Vector3(-0.14, -0.88, -0.45).normalize(),
         kneePoleL: new THREE.Vector3(0, -1, 0),
@@ -252,7 +255,7 @@ export const CORE_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.footR.set(-0.16, Math.max(0, -Math.sin(ph)) * 0.13, -Math.cos(ph) * 0.2);
     pose.handL.set(0.28, 0.76, 0.04);
     pose.handR.set(-0.28, 0.76, 0.04);
-    pose.handGripAxisL = _zGrip;
+    pose.handGripAxisL = _negZ;
     pose.handGripAxisR = _zGrip;
     eq.dumbbellL.position.copy(pose.handL);
     eq.dumbbellL.rotation.set(0, Math.PI / 2, 0);
@@ -291,7 +294,7 @@ export const CORE_ANIMS: Record<string, ExerciseEvaluator> = {
       Math.sin(torsoPitch),
     ).normalize();
     // Keep arms nearly straight (~0.53m reach) from kneeling through full extended rollout
-    const wheelZ = 0.28 + roll * 0.56;
+    const wheelZ = 0.28 + roll * 0.54;
     wheel.root.position.set(0, 0.092, wheelZ);
     wheel.wheel.rotation.x = roll * 7.2;
     return {
@@ -466,10 +469,10 @@ export const CORE_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.head.y = 0.57;
     if (pose.spineMid) pose.spineMid.y = 0.542;
     // Left arm + Right leg extend straight horizontally within anatomical reach
-    pose.handL.set(0.19, 0.028 + extL * 0.52, 0.23 + extL * 0.51);
+    pose.handL.set(0.19, 0.028 + extL * 0.52, 0.23 + extL * 0.495);
     pose.footR.set(-0.13, 0.11 + extL * 0.42, -0.64 - extL * 0.4);
     // Right arm + Left leg extend on opposite half
-    pose.handR.set(-0.19, 0.028 + extR * 0.52, 0.23 + extR * 0.51);
+    pose.handR.set(-0.19, 0.028 + extR * 0.52, 0.23 + extR * 0.495);
     pose.footL.set(0.13, 0.11 + extR * 0.42, -0.64 - extR * 0.4);
     pose.elbowPoleL.set(0.76, -0.42, -0.48).normalize();
     pose.elbowPoleR.set(-0.76, -0.42, -0.48).normalize();
@@ -992,7 +995,7 @@ export const CORE_ANIMS: Record<string, ExerciseEvaluator> = {
         torsoRight: new THREE.Vector3(-1, 0, 0),
         handL: new THREE.Vector3(0.31, 1.52, 0.26),
         handR: new THREE.Vector3(-0.31, 1.52, 0.26),
-        handGripAxisL: _yGrip,
+        handGripAxisL: _negY,
         handGripAxisR: _yGrip,
         footL: new THREE.Vector3(0.12, pelvis.y - Math.cos(legAng) * 0.815, Math.sin(legAng) * 0.8),
         footR: new THREE.Vector3(
@@ -1137,10 +1140,11 @@ export const CORE_ANIMS: Record<string, ExerciseEvaluator> = {
         shoulderLiftR: -0.024,
         handL: new THREE.Vector3(0.3, 1.15, 0.02),
         handR: new THREE.Vector3(-0.3, 1.15, 0.02),
-        handGripAxisL: _zGrip,
+        handGripAxisL: _negZ,
         handGripAxisR: _zGrip,
-        footL: new THREE.Vector3(0.09, 1.12 + breathe, 0.81),
-        footR: new THREE.Vector3(-0.09, 1.12 + breathe, 0.81),
+        // Account for 5.8cm sole-to-ankle offset so legs lock 100% ruler-straight horizontal!
+        footL: new THREE.Vector3(0.09, 1.12 + breathe, 0.86),
+        footR: new THREE.Vector3(-0.09, 1.12 + breathe, 0.86),
         elbowPoleL: new THREE.Vector3(0.2, 0, -0.98).normalize(),
         elbowPoleR: new THREE.Vector3(-0.2, 0, -0.98).normalize(),
         kneePoleL: new THREE.Vector3(0, 1, 0),
@@ -1158,7 +1162,7 @@ export const CORE_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.cableTower.rotation.y = Math.PI / 2;
     const press = 1 - depth;
     const pose = makeStandingBase(0.84, 0.06, 0.22);
-    const hz = 0.2 + press * 0.36;
+    const hz = 0.2 + press * 0.34;
     pose.handL.set(0.04, 1.18, hz);
     pose.handR.set(-0.04, 1.18, hz);
     pose.elbowPoleL.set(0.65, -0.5, -0.55).normalize();

@@ -14,7 +14,12 @@ export type SmithRackStation = { root: THREE.Group; bar: THREE.Group };
 export type PecDeckStation = { root: THREE.Group; armL: THREE.Group; armR: THREE.Group };
 export type LegExtMachineStation = { root: THREE.Group; arm: THREE.Group; lapPad: THREE.Group };
 export type HackSquatStation = { root: THREE.Group; sled: THREE.Group };
-export type HipMachineStation = { root: THREE.Group; armL: THREE.Group; armR: THREE.Group };
+export type HipMachineStation = {
+  root: THREE.Group;
+  armL: THREE.Group;
+  armR: THREE.Group;
+  setMode: (mode: 'abduction' | 'adduction') => void;
+};
 export type RomanChairStation = { root: THREE.Group };
 export type CaptainsChairStation = { root: THREE.Group };
 export type CableCrossoverStation = {
@@ -168,8 +173,8 @@ export function buildPreacherBench(m: EquipmentMaterials): PreacherBenchStation 
     0.22,
     -0.14,
   );
-  const armPad = buildUpholsteredPad(0.54, 0.085, 0.36, m.padMat, m.padBolsterMat, m.stitchMat);
-  armPad.position.set(0, 0.91, 0.16);
+  const armPad = buildUpholsteredPad(0.54, 0.082, 0.36, m.padMat, m.padBolsterMat, m.stitchMat);
+  armPad.position.set(0, 0.868, 0.195);
   armPad.rotation.x = 0.72;
   root.add(armPad);
 
@@ -311,23 +316,16 @@ export function buildPecDeck(m: EquipmentMaterials): PecDeckStation {
       -0.04,
       0.22,
     );
-    addPart(pivot, new THREE.CylinderGeometry(0.018, 0.018, 0.86, 14), m.chromeMat, 0, -0.47, 0.44);
-    // Ergonomic vertical rubber grip sleeve at shoulder height (y = 1.82 - 0.72 = 1.10)
-    addPart(pivot, new THREE.CylinderGeometry(0.023, 0.023, 0.28, 16), m.rubberMat, 0, -0.72, 0.44);
+    addPart(pivot, new THREE.CylinderGeometry(0.018, 0.018, 0.98, 14), m.chromeMat, 0, -0.53, 0.44);
+    // Ergonomic vertical rubber grip sleeve centered at hand height (y = 1.82 - 0.84 = 0.98)
+    addPart(pivot, new THREE.CylinderGeometry(0.023, 0.023, 0.28, 16), m.rubberMat, 0, -0.84, 0.44);
+    addPart(pivot, new THREE.CylinderGeometry(0.026, 0.026, 0.018, 14), m.stitchMat, 0, -0.7, 0.44);
     addPart(
       pivot,
       new THREE.CylinderGeometry(0.026, 0.026, 0.018, 14),
       m.stitchMat,
       0,
-      -0.58,
-      0.44,
-    );
-    addPart(
-      pivot,
-      new THREE.CylinderGeometry(0.026, 0.026, 0.018, 14),
-      m.stitchMat,
-      0,
-      -0.86,
+      -0.98,
       0.44,
     );
     root.add(pivot);
@@ -439,22 +437,29 @@ export function buildLegExtMachine(m: EquipmentMaterials): LegExtMachineStation 
   addPart(root, cam, m.steelDarkMat, -0.25, 0.52, 0.25);
   const arm = new THREE.Group();
   arm.position.set(0, 0.52, 0.25);
-  addPart(arm, createSmoothRoundedBox(0.042, 0.42, 0.042, 0.007, 2), m.chromeMat, -0.24, -0.21, 0);
+  addPart(
+    arm,
+    createSmoothRoundedBox(0.042, 0.325, 0.042, 0.007, 2),
+    m.chromeMat,
+    -0.24,
+    -0.162,
+    0,
+  );
   addPart(
     arm,
     createSmoothRoundedBox(0.038, 0.038, 0.06, 0.006, 2),
     m.chromeMat,
     -0.24,
-    -0.39,
+    -0.295,
     0.02,
   );
   const roller = new THREE.CylinderGeometry(0.05, 0.05, 0.46, 18);
   roller.rotateZ(Math.PI / 2);
-  addPart(arm, roller, m.padMat, 0, -0.39, 0.04);
+  addPart(arm, roller, m.padMat, 0, -0.295, 0.04);
   for (const rx of [-0.232, 0.232]) {
     const cap = new THREE.CylinderGeometry(0.052, 0.052, 0.014, 16);
     cap.rotateZ(Math.PI / 2);
-    addPart(arm, cap, m.stitchMat, rx, -0.39, 0.04);
+    addPart(arm, cap, m.stitchMat, rx, -0.295, 0.04);
   }
   root.add(arm);
 
@@ -609,10 +614,10 @@ export function buildHackSquat(m: EquipmentMaterials): HackSquatStation {
 export function buildHipMachine(m: EquipmentMaterials): HipMachineStation {
   const root = new THREE.Group();
   addPart(root, createSmoothRoundedBox(0.72, 0.052, 1.24, 0.01, 2), m.steelDarkMat, 0, 0.026, 0.08);
-  // Front weight stack housing
-  addPart(root, createSmoothRoundedBox(0.48, 1.32, 0.26, 0.018, 2), m.steelMat, 0, 0.68, 0.66);
-  addPart(root, createSmoothRoundedBox(0.36, 0.92, 0.14, 0.01, 2), m.plateDarkMat, 0, 0.6, 0.66);
-  addPart(root, createSmoothRoundedBox(0.38, 0.08, 0.16, 0.008, 2), m.plateCoralMat, 0, 0.86, 0.66);
+  // Compact low-profile front weight stack housing (keeps athlete clearly visible in front view)
+  addPart(root, createSmoothRoundedBox(0.46, 0.86, 0.24, 0.016, 2), m.steelMat, 0, 0.45, 0.66);
+  addPart(root, createSmoothRoundedBox(0.34, 0.6, 0.14, 0.01, 2), m.plateDarkMat, 0, 0.4, 0.66);
+  addPart(root, createSmoothRoundedBox(0.36, 0.07, 0.16, 0.008, 2), m.plateCoralMat, 0, 0.62, 0.66);
 
   // Grounded seat post & backrest post
   addPart(root, createSmoothRoundedBox(0.072, 0.44, 0.072, 0.01, 2), m.steelMat, 0, 0.24, -0.2);
@@ -671,40 +676,49 @@ export function buildHipMachine(m: EquipmentMaterials): HipMachineStation {
       -0.04,
       0.2,
     );
-    // Mounting bracket from chrome leg arm up into lateral knee pad
+    // Swivel knee pad assembly flips between outer thighs (abduction) and inner thighs (adduction)
+    const padAssembly = new THREE.Group();
+    padAssembly.position.set(0, 0, 0.34);
     addPart(
-      pivot,
+      padAssembly,
       createSmoothRoundedBox(0.075, 0.032, 0.036, 0.005, 2),
       m.steelMat,
       side * 0.035,
       -0.04,
-      0.34,
+      0,
     );
     addPart(
-      pivot,
+      padAssembly,
       createSmoothRoundedBox(0.032, 0.18, 0.036, 0.005, 2),
       m.steelMat,
       side * 0.075,
       0.045,
-      0.34,
+      0,
     );
-    // Knee pad oriented with cushion facing laterally (±X inward against thighs)
     const kneePad = buildUpholsteredPad(0.16, 0.078, 0.22, m.padMat, m.padBolsterMat, m.stitchMat);
-    kneePad.position.set(side * 0.06, 0.12, 0.34);
+    kneePad.position.set(side * 0.06, 0.12, 0);
     kneePad.rotation.z = side * (Math.PI / 2);
-    pivot.add(kneePad);
+    padAssembly.add(kneePad);
+    pivot.add(padAssembly);
     // Footrest peg
     addPart(pivot, createSmoothRoundedBox(0.04, 0.24, 0.04, 0.006, 2), m.steelMat, 0, -0.16, 0.4);
     const peg = new THREE.CylinderGeometry(0.016, 0.016, 0.12, 12);
     peg.rotateZ(Math.PI / 2);
     addPart(pivot, peg, m.rubberMat, side * 0.06, -0.26, 0.4);
     root.add(pivot);
-    return pivot;
+    return { pivot, padAssembly };
   };
-  const armL = makeLegArm(1);
-  const armR = makeLegArm(-1);
+  const left = makeLegArm(1);
+  const right = makeLegArm(-1);
 
-  return { root, armL, armR };
+  const setMode = (mode: 'abduction' | 'adduction') => {
+    const rotY = mode === 'adduction' ? Math.PI : 0;
+    left.padAssembly.rotation.y = rotY;
+    right.padAssembly.rotation.y = rotY;
+  };
+  setMode('abduction');
+
+  return { root, armL: left.pivot, armR: right.pivot, setMode };
 }
 
 /** 8. Commercial 45° Roman Chair / Back Extension & GHD Station */
@@ -923,25 +937,25 @@ export function buildCableCrossover(m: EquipmentMaterials): CableCrossoverStatio
 export function buildSeatedMachine(m: EquipmentMaterials): SeatedMachineStation {
   const root = new THREE.Group();
   addPart(root, createSmoothRoundedBox(0.76, 0.052, 1.18, 0.01, 2), m.steelDarkMat, 0, 0.026, 0);
-  // Rear/Front support spine + weight stack column
-  addPart(root, createSmoothRoundedBox(0.46, 1.54, 0.24, 0.016, 2), m.steelMat, 0, 0.79, -0.48);
-  addPart(root, createSmoothRoundedBox(0.34, 1.04, 0.14, 0.01, 2), m.plateDarkMat, 0, 0.68, -0.48);
+  // Rear/Front support spine + weight stack column (raised to 1.76m so shoulder press clears cams!)
+  addPart(root, createSmoothRoundedBox(0.46, 1.76, 0.24, 0.016, 2), m.steelMat, 0, 0.9, -0.48);
+  addPart(root, createSmoothRoundedBox(0.34, 1.16, 0.14, 0.01, 2), m.plateDarkMat, 0, 0.74, -0.48);
   addPart(
     root,
     createSmoothRoundedBox(0.36, 0.08, 0.16, 0.008, 2),
     m.plateCoralMat,
     0,
-    1.04,
+    1.12,
     -0.48,
   );
 
   // Overhead cantilevered boom + twin pivot crossbar tying lever arms to weight stack column
-  addPart(root, createSmoothRoundedBox(0.14, 0.076, 0.66, 0.012, 2), m.steelDarkMat, 0, 1.54, -0.2);
-  addPart(root, createSmoothRoundedBox(0.78, 0.064, 0.076, 0.01, 2), m.steelMat, 0, 1.5, 0.08);
+  addPart(root, createSmoothRoundedBox(0.14, 0.076, 0.66, 0.012, 2), m.steelDarkMat, 0, 1.76, -0.2);
+  addPart(root, createSmoothRoundedBox(0.78, 0.064, 0.076, 0.01, 2), m.steelMat, 0, 1.72, 0.08);
   for (const px of [-0.36, 0.36]) {
     const pivotCam = new THREE.CylinderGeometry(0.048, 0.048, 0.052, 16);
     pivotCam.rotateZ(Math.PI / 2);
-    addPart(root, pivotCam, m.chromeMat, px, 1.5, 0.08);
+    addPart(root, pivotCam, m.chromeMat, px, 1.72, 0.08);
   }
 
   // Seat

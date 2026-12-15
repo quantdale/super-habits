@@ -151,12 +151,88 @@ export function positionSeatedMachineArms(
 ) {
   mach.armL.position.copy(handL);
   mach.armR.position.copy(handR);
-  const camL = new THREE.Vector3(0.36, 1.5, 0.08);
-  const camR = new THREE.Vector3(-0.36, 1.5, 0.08);
+  const camL = new THREE.Vector3(0.36, 1.72, 0.08);
+  const camR = new THREE.Vector3(-0.36, 1.72, 0.08);
   const endL = new THREE.Vector3(handL.x + 0.09, handL.y, handL.z);
   const endR = new THREE.Vector3(handR.x - 0.09, handR.y, handR.z);
   positionSegmentBetween(mach.strutL, camL, endL);
   positionSegmentBetween(mach.strutR, camR, endR);
+}
+
+/**
+ * Sets mirror-safe world grip axes from desired THUMB directions for Left and Right hands.
+ * In `buildArticulatedHand`, Left thumb lies along local -X and Right thumb along local +X.
+ * Clears conflicting `handRoll` on any updated side to prevent double-flipping.
+ */
+export function applyThumbGrip(
+  pose: RigPose,
+  thumbDirL?: THREE.Vector3,
+  thumbDirR?: THREE.Vector3,
+) {
+  if (thumbDirL && thumbDirL.lengthSq() > 1e-6) {
+    pose.handGripAxisL = thumbDirL.clone().normalize().negate();
+    pose.handRollL = undefined;
+  }
+  if (thumbDirR && thumbDirR.lengthSq() > 1e-6) {
+    pose.handGripAxisR = thumbDirR.clone().normalize();
+    pose.handRollR = undefined;
+  }
+}
+
+/**
+ * Sets pronated (thumbs inward) or supinated (thumbs outward) grip along a horizontal bar axis
+ * (defaulting to +X = Right->Left for figures facing +Z).
+ */
+export function applyBarGrip(
+  pose: RigPose,
+  mode: 'pronated' | 'supinated',
+  barAxis: THREE.Vector3 = _xAxis,
+) {
+  const axis = barAxis.clone().normalize();
+  if (mode === 'supinated') axis.negate();
+  pose.handGripAxisL = axis.clone();
+  pose.handGripAxisR = axis.clone();
+  pose.handRollL = undefined;
+  pose.handRollR = undefined;
+}
+
+/**
+ * Aligns a single hand's closed grip cleanly around an equipment handle shaft (local +X by default)
+ * using `thumbHint` to pick the anatomically correct thumb direction along that shaft.
+ */
+export function alignHandToObjectAxis(
+  pose: RigPose,
+  side: 'L' | 'R',
+  obj: THREE.Object3D,
+  thumbHint: THREE.Vector3,
+  localAxis: THREE.Vector3 = _xAxis,
+) {
+  const worldAxis = localAxis.clone().applyQuaternion(obj.quaternion).normalize();
+  if (worldAxis.dot(thumbHint) < 0) {
+    worldAxis.negate();
+  }
+  if (side === 'L') {
+    pose.handGripAxisL = worldAxis.negate();
+    pose.handRollL = undefined;
+  } else {
+    pose.handGripAxisR = worldAxis;
+    pose.handRollR = undefined;
+  }
+}
+
+/**
+ * Aligns both hands cleanly around a pair of dumbbells (each shaft runs along local +X)
+ * using explicit thumb hints (e.g. inward for presses, forward/+Z for neutral rows/lunges/raises).
+ */
+export function alignHandsToDumbbells(
+  pose: RigPose,
+  dbL: THREE.Object3D,
+  dbR: THREE.Object3D,
+  thumbHintL: THREE.Vector3,
+  thumbHintR: THREE.Vector3,
+) {
+  alignHandToObjectAxis(pose, 'L', dbL, thumbHintL);
+  alignHandToObjectAxis(pose, 'R', dbR, thumbHintR);
 }
 
 export function positionSkiErgCables(
