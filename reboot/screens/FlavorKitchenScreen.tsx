@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Image,
   Modal,
   Platform,
   Pressable,
@@ -9,49 +8,37 @@ import {
   TextInput,
   View,
   useWindowDimensions,
-  type ViewStyle,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { DISPLAY_FONT, MONO_FONT, SANS_FONT, SERIF_FONT, useWorldTheme } from '@/reboot/theme';
 import { useRebootData } from '@/reboot/store/useRebootData';
 import { useRebootFX } from '@/reboot/soundAndBurst';
-import { STUDIO_ART } from '@/reboot/assets';
 import {
   FilterChip,
-  GlossyProgressBar,
   KickerLabel,
-  StudioHeader,
-  StudioRing,
   TactileButton,
   TactileCard,
   WaterVesselWidget,
 } from '@/reboot/components/TactileKit';
+import { LivingCulinaryTable } from '@/reboot/components/LivingCulinaryTable';
+import { computeCulinaryTableState, type MealCourseId } from '@/reboot/progression/livingWorlds';
+import {
+  matchFoodIconForMealName,
+  searchFoodAtlas,
+  type FoodAtlasItem,
+} from '@/reboot/nutrition/foodAtlas';
+import { FoodAtlasBrowser, FoodIconTile } from '@/reboot/nutrition/FoodAtlasCard';
 
-type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack';
-
-const QUICK_PANTRY: {
-  name: string;
-  calories: number;
-  protein: number;
-  carbs: number;
-  fats: number;
-  mealType: MealType;
-  tag: string;
+const MEAL_SECTIONS: {
+  id: MealCourseId;
+  label: string;
+  icon: keyof typeof Ionicons.glyphMap;
   color: string;
 }[] = [
-  { name: 'Avocado Toast & 2 Poached Eggs', calories: 460, protein: 24, carbs: 38, fats: 22, mealType: 'breakfast', tag: 'Breakfast', color: '#F59E0B' },
-  { name: 'Honey Miso Salmon Bento Bowl', calories: 640, protein: 42, carbs: 58, fats: 24, mealType: 'lunch', tag: 'Lunch', color: '#FF4F38' },
-  { name: 'Greek Yogurt Berry Crunch', calories: 310, protein: 26, carbs: 34, fats: 7, mealType: 'snack', tag: 'High Protein', color: '#EC3E85' },
-  { name: 'Grilled Chicken Quinoa Plate', calories: 580, protein: 48, carbs: 52, fats: 16, mealType: 'dinner', tag: 'Dinner', color: '#16C364' },
-  { name: 'Iced Pistachio Matcha Latte', calories: 175, protein: 6, carbs: 22, fats: 7, mealType: 'snack', tag: 'Boost', color: '#0EA5E9' },
-  { name: 'Whey Berry Recovery Shake', calories: 290, protein: 32, carbs: 28, fats: 5, mealType: 'snack', tag: 'Post-Gym', color: '#7A4BFF' },
-];
-
-const MEAL_SECTIONS: { id: MealType; label: string; icon: keyof typeof Ionicons.glyphMap; color: string }[] = [
-  { id: 'breakfast', label: 'Breakfast', icon: 'sunny', color: '#F59E0B' },
-  { id: 'lunch', label: 'Lunch', icon: 'restaurant', color: '#16C364' },
-  { id: 'dinner', label: 'Dinner', icon: 'moon', color: '#7A4BFF' },
-  { id: 'snack', label: 'Snacks & Drinks', icon: 'cafe', color: '#EC3E85' },
+  { id: 'breakfast', label: 'Breakfast', icon: 'sunny', color: '#E49B23' },
+  { id: 'lunch', label: 'Lunch', icon: 'restaurant', color: '#2B9962' },
+  { id: 'dinner', label: 'Dinner', icon: 'moon', color: '#6F52D9' },
+  { id: 'snack', label: 'Snacks & Drinks', icon: 'cafe', color: '#D9467C' },
 ];
 
 export function FlavorKitchenScreen() {
@@ -62,53 +49,76 @@ export function FlavorKitchenScreen() {
   const isWide = width >= 880;
 
   const [logOpen, setLogOpen] = useState(false);
+  const [kitchenTab, setKitchenTab] = useState<'table' | 'pantry'>('table');
+  const [showTrend, setShowTrend] = useState(false);
   const [foodName, setFoodName] = useState('');
   const [calories, setCalories] = useState('450');
   const [protein, setProtein] = useState('30');
   const [carbs, setCarbs] = useState('45');
   const [fats, setFats] = useState('15');
-  const [mealType, setMealType] = useState<MealType>('lunch');
+  const [mealType, setMealType] = useState<MealCourseId>('lunch');
+  const [mealPulseKey, setMealPulseKey] = useState(0);
+  const [coursePulseMap, setCoursePulseMap] = useState<Partial<Record<MealCourseId, number>>>({});
 
-  const goalCal = Math.max(1200, data.calorieGoal?.calories || 2150);
-  const goalProtein = Math.max(50, data.calorieGoal?.protein || 140);
-  const goalCarbs = Math.max(50, data.calorieGoal?.carbs || 220);
-  const goalFats = Math.max(20, data.calorieGoal?.fats || 70);
-
-  const calLeft = Math.max(0, goalCal - data.caloriesToday);
-  const calRatio = Math.min(1, data.caloriesToday / goalCal);
+  const table = useMemo(
+    () => computeCulinaryTableState(data.calorieEntries, data.calorieGoal, data.waterCups, 8),
+    [data.calorieEntries, data.calorieGoal, data.waterCups],
+  );
 
   const groupedMeals = useMemo(() => {
-    const map: Record<MealType, typeof data.calorieEntries> = {
-      breakfast: [],
-      lunch: [],
-      dinner: [],
-      snack: [],
+    return {
+      breakfast: table.courses.breakfast.entries,
+      lunch: table.courses.lunch.entries,
+      dinner: table.courses.dinner.entries,
+      snack: table.courses.snack.entries,
     };
-    for (const entry of data.calorieEntries) {
-      const k = (entry.meal_type as MealType) in map ? (entry.meal_type as MealType) : 'snack';
-      map[k].push(entry);
-    }
-    return map;
-  }, [data.calorieEntries]);
+  }, [table]);
 
-  const quickLog = async (item: (typeof QUICK_PANTRY)[number]) => {
+  const pulseMeal = (courseId: MealCourseId) => {
+    setMealPulseKey((k) => k + 1);
+    setCoursePulseMap((prev) => ({ ...prev, [courseId]: (prev[courseId] ?? 0) + 1 }));
+  };
+
+  const openCourseModal = (courseId: MealCourseId) => {
+    setMealType(courseId);
+    setLogOpen(true);
+  };
+
+  const openCustomizeDish = (item: FoodAtlasItem) => {
+    setFoodName(item.name);
+    setCalories(String(item.calories));
+    setProtein(String(item.protein));
+    setCarbs(String(item.carbs));
+    setFats(String(item.fats));
+    setMealType(item.defaultCourse);
+    setLogOpen(true);
+  };
+
+  const quickPlateAtlasItem = async (item: FoodAtlasItem) => {
     await data.logMeal({
       foodName: item.name,
       calories: item.calories,
       protein: item.protein,
       carbs: item.carbs,
       fats: item.fats,
-      mealType: item.mealType,
+      mealType: item.defaultCourse,
     });
+    pulseMeal(item.defaultCourse);
     playSound('combo');
     triggerBurst({
-      title: `Logged ${item.name}`,
-      subtitle: `+${item.calories} kcal • ${item.protein}g protein`,
+      title: `Plated ${item.name}`,
+      subtitle: `+${item.calories} kcal • vessels rising`,
       xp: 15,
-      color: item.color,
+      color: item.accent,
       celebratePip: true,
     });
   };
+
+  const modalMatchedFood = useMemo(() => matchFoodIconForMealName(foodName), [foodName]);
+  const modalSuggestions = useMemo(() => {
+    if (!foodName.trim()) return [];
+    return searchFoodAtlas({ query: foodName }).slice(0, 4);
+  }, [foodName]);
 
   const handleCustomLog = async () => {
     if (!foodName.trim()) return;
@@ -120,9 +130,10 @@ export function FlavorKitchenScreen() {
       fats: parseInt(fats, 10) || 0,
       mealType,
     });
+    pulseMeal(mealType);
     playSound('celebrate');
     triggerBurst({
-      title: 'Meal added to diary!',
+      title: 'Dish plated onto your bento!',
       subtitle: `${foodName.trim()} (${calories} kcal)`,
       xp: 15,
       color: palette.amber,
@@ -131,303 +142,477 @@ export function FlavorKitchenScreen() {
     setLogOpen(false);
   };
 
+  const goalCal = table.calorieGoal;
   const maxBarCal = Math.max(goalCal, ...data.caloriesLast7Days.map((d) => d.calories), 1);
 
   return (
     <View style={{ gap: 22 }}>
-      <StudioHeader
-        kicker="CULINARY & MACRO DIARY"
-        kickerColor={palette.amber}
-        title="Nutrition Kitchen"
-        squiggleColor={palette.amber}
-        subtitle="Nourish your energy with effortless macro clarity and playful hydration."
-        rightSlot={
-          <TactileButton
-            label="Log Custom Meal"
-            icon="add"
-            tone="amber"
-            size="md"
-            onPress={() => setLogOpen(true)}
-          />
-        }
-      />
-
-      {/* CULINARY HERO STAGE: ORCHARD VISTA + CALORIE RING + MACRO BARS */}
-      <TactileCard
-        variant="hero"
+      {/* COMPACT PAGE HEADER */}
+      <View
         style={{
-          overflow: 'hidden',
-          flexDirection: isWide ? 'row' : 'column',
-          alignItems: 'stretch',
-          backgroundColor: palette.isDark ? '#1D1819' : '#FDF8EF',
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: 12,
         }}
       >
-        {/* Full-bleed Matte Low-Poly Mediterranean Orchard Scene */}
-        <View
-          style={{
-            width: isWide ? 290 : '100%',
-            minHeight: isWide ? 228 : 190,
-            overflow: 'hidden',
-            backgroundColor: palette.isDark ? '#241E1C' : '#F3E5D2',
-          }}
-        >
-          <Image source={STUDIO_ART.nutritionOrchard} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+        <View style={{ flexShrink: 1, maxWidth: '100%' }}>
+          <Text
+            style={{
+              fontFamily: DISPLAY_FONT,
+              fontWeight: '800',
+              fontSize: 30,
+              letterSpacing: -0.8,
+              color: palette.ink,
+            }}
+          >
+            Nutrition Table
+          </Text>
+          <Text
+            style={{
+              fontFamily: SERIF_FONT,
+              fontStyle: 'italic',
+              fontSize: 14,
+              color: palette.inkSoft,
+              marginTop: 2,
+            }}
+          >
+            Plate meals onto stoneware and watch your vessels rise together.
+          </Text>
         </View>
+        <TactileButton
+          label="Plate Meal"
+          icon="add"
+          tone="amber"
+          size="md"
+          onPress={() => setLogOpen(true)}
+        />
+      </View>
 
-        <View
-          style={{
-            flex: 1,
-            flexDirection: isWide ? 'row' : 'column',
-            alignItems: 'center',
-            gap: 24,
-            padding: 24,
-          }}
-        >
-          {/* Central Sculptural Calorie Ring */}
-          <View style={{ alignItems: 'center', gap: 6 }}>
-            <StudioRing
-              size={150}
-              strokeWidth={14}
-              progress={calRatio}
-              color={palette.coral}
-              colorEnd={palette.amber}
-              label={`${calLeft}`}
-              sublabel="kcal left"
-            />
-            <Text style={{ fontFamily: MONO_FONT, fontWeight: '700', fontSize: 12, color: palette.inkSoft }}>
-              {data.caloriesToday} / {goalCal} kcal
-            </Text>
-          </View>
+      {/* INTERACTIVE LOW-POLY BENTO PLATTER + THREE TACTILE MACRO VESSELS */}
+      <LivingCulinaryTable
+        table={table}
+        onSelectCourse={openCourseModal}
+        mealPulseKey={mealPulseKey}
+        coursePulseMap={coursePulseMap}
+      />
 
-          {/* 3 Crisp Macro Progress Tracks */}
-          <View style={{ flex: 1, width: '100%', gap: 14 }}>
-            <View style={{ gap: 6 }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 15, color: palette.ink }}>Protein</Text>
-                <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 13, color: palette.coral }}>
-                  {data.proteinToday}g <Text style={{ color: palette.inkMuted }}>/ {goalProtein}g</Text>
-                </Text>
-              </View>
-              <GlossyProgressBar ratio={data.proteinToday / goalProtein} color={palette.coral} height={11} />
-            </View>
-
-            <View style={{ gap: 6 }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 15, color: palette.ink }}>Carbs</Text>
-                <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 13, color: palette.amber }}>
-                  {data.carbsToday}g <Text style={{ color: palette.inkMuted }}>/ {goalCarbs}g</Text>
-                </Text>
-              </View>
-              <GlossyProgressBar ratio={data.carbsToday / goalCarbs} color={palette.amber} height={11} />
-            </View>
-
-            <View style={{ gap: 6 }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 15, color: palette.ink }}>Healthy Fats</Text>
-                <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 13, color: palette.blue }}>
-                  {data.fatsToday}g <Text style={{ color: palette.inkMuted }}>/ {goalFats}g</Text>
-                </Text>
-              </View>
-              <GlossyProgressBar ratio={data.fatsToday / goalFats} color={palette.blue} height={11} />
-            </View>
-          </View>
-        </View>
-      </TactileCard>
-
-      {/* MAIN TWO-COLUMN KITCHEN */}
-      <View style={{ flexDirection: isWide ? 'row' : 'column', gap: 20, alignItems: 'flex-start' }}>
-        {/* LEFT: 1-TAP QUICK PANTRY + TODAY'S DIARY */}
-        <View style={{ flex: isWide ? 1.4 : undefined, width: isWide ? undefined : '100%', gap: 20 }}>
-          {/* 1-TAP QUICK PANTRY */}
-          <TactileCard variant="raised" style={{ padding: 20, gap: 14 }}>
-            <View>
-              <KickerLabel color={palette.coral}>ONE-TAP PANTRY</KickerLabel>
-              <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 20, color: palette.ink, marginTop: 2 }}>
-                Instant Fuel Presets
+      {/* CLEAN WORKSPACE SWITCHER: TODAY'S LOG | GLOBAL PANTRY (90) */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        {(
+          [
+            {
+              id: 'table',
+              label: `Today’s Log (${data.calorieEntries.length})`,
+              icon: 'restaurant-outline',
+            },
+            { id: 'pantry', label: 'Global Pantry (90)', icon: 'grid-outline' },
+          ] as const
+        ).map((tab) => {
+          const active = kitchenTab === tab.id;
+          return (
+            <Pressable
+              key={tab.id}
+              onPress={() => {
+                playSound('tick');
+                setKitchenTab(tab.id);
+              }}
+              style={[
+                {
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 7,
+                  paddingHorizontal: 16,
+                  paddingVertical: 10,
+                  borderRadius: 14,
+                  backgroundColor: active ? palette.amber : palette.surfaceRaised,
+                  borderWidth: 1.5,
+                  borderColor: active ? palette.amberDeep : palette.borderStrong,
+                  borderBottomWidth: active ? 4 : 3,
+                  borderBottomColor: active ? palette.amberDeep : palette.lipNeutral,
+                },
+                Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+              ]}
+            >
+              <Ionicons name={tab.icon} size={15} color={active ? '#FFFFFF' : palette.inkSoft} />
+              <Text
+                style={{
+                  fontFamily: SANS_FONT,
+                  fontWeight: '800',
+                  fontSize: 13,
+                  color: active ? '#FFFFFF' : palette.ink,
+                }}
+              >
+                {tab.label}
               </Text>
-            </View>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-              {QUICK_PANTRY.map((item) => (
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {kitchenTab === 'pantry' ? (
+        <FoodAtlasBrowser
+          onQuickPlate={(item) => void quickPlateAtlasItem(item)}
+          onCustomizeDish={openCustomizeDish}
+        />
+      ) : (
+        /* MAIN TWO-COLUMN SERENE DAILY LOG + HYDRATION VESSEL */
+        <View
+          style={{ flexDirection: isWide ? 'row' : 'column', gap: 20, alignItems: 'flex-start' }}
+        >
+          {/* LEFT: TODAY'S MEAL DIARY + ONE-TAP PANTRY INVITE */}
+          <View
+            style={{ flex: isWide ? 1.45 : undefined, width: isWide ? undefined : '100%', gap: 16 }}
+          >
+            <TactileCard variant="raised" style={{ padding: 20, gap: 16 }}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: 8,
+                }}
+              >
+                <View>
+                  <KickerLabel color={palette.amber}>TODAY’S DIARY</KickerLabel>
+                  <Text
+                    style={{
+                      fontFamily: DISPLAY_FONT,
+                      fontWeight: '800',
+                      fontSize: 20,
+                      color: palette.ink,
+                      marginTop: 2,
+                    }}
+                  >
+                    Plated Meals ({data.calorieEntries.length})
+                  </Text>
+                </View>
                 <Pressable
-                  key={item.name}
-                  onPress={() => void quickLog(item)}
+                  onPress={() => {
+                    playSound('pop');
+                    setKitchenTab('pantry');
+                  }}
                   style={[
                     {
-                      width: isWide ? '48.2%' : '100%',
-                      flexGrow: 1,
-                      padding: 14,
-                      borderRadius: 18,
-                      backgroundColor: palette.surfaceSubtle,
-                      borderWidth: 1.5,
-                      borderColor: palette.border,
-                      borderBottomWidth: 3.5,
-                      borderBottomColor: palette.lipNeutral,
+                      flexDirection: 'row',
+                      alignItems: 'center',
                       gap: 6,
+                      paddingHorizontal: 12,
+                      paddingVertical: 7,
+                      borderRadius: 99,
+                      backgroundColor: palette.coralSoft,
                     },
-                    Platform.OS === 'web' ? ({ cursor: 'pointer' } as ViewStyle) : null,
+                    Platform.OS === 'web' ? { cursor: 'pointer' } : null,
                   ]}
                 >
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <View style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 99, backgroundColor: `${item.color}20` }}>
-                      <Text style={{ fontFamily: SANS_FONT, fontWeight: '800', fontSize: 10, color: item.color }}>
-                        {item.tag}
-                      </Text>
-                    </View>
-                    <Ionicons name="add-circle" size={20} color={item.color} />
-                  </View>
-                  <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 15, color: palette.ink }}>
-                    {item.name}
-                  </Text>
-                  <Text style={{ fontFamily: MONO_FONT, fontWeight: '700', fontSize: 11, color: palette.inkMuted }}>
-                    {item.calories} kcal • P {item.protein}g • C {item.carbs}g • F {item.fats}g
+                  <Ionicons name="sparkles" size={13} color={palette.coral} />
+                  <Text
+                    style={{
+                      fontFamily: SANS_FONT,
+                      fontWeight: '800',
+                      fontSize: 12,
+                      color: palette.coral,
+                    }}
+                  >
+                    Browse 90 Foods
                   </Text>
                 </Pressable>
-              ))}
-            </View>
-          </TactileCard>
-
-          {/* TODAY'S MEAL DIARY */}
-          <TactileCard variant="raised" style={{ padding: 20, gap: 16 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <View>
-                <KickerLabel color={palette.amber}>TODAY’S DIARY</KickerLabel>
-                <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 20, color: palette.ink, marginTop: 2 }}>
-                  Logged Meals ({data.calorieEntries.length})
-                </Text>
               </View>
-            </View>
 
-            {data.calorieEntries.length === 0 ? (
-              <Text style={{ fontFamily: SERIF_FONT, fontStyle: 'italic', fontSize: 15, color: palette.inkMuted }}>
-                Tap any tasty preset above or log a custom meal to begin today’s food journal.
-              </Text>
-            ) : (
-              MEAL_SECTIONS.map((sec) => {
-                const items = groupedMeals[sec.id];
-                if (items.length === 0) return null;
-                const secTotal = items.reduce((a, b) => a + b.calories, 0);
-                return (
-                  <View key={sec.id} style={{ gap: 8 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
-                        <Ionicons name={sec.icon} size={15} color={sec.color} />
-                        <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 15, color: palette.ink }}>
-                          {sec.label}
-                        </Text>
-                      </View>
-                      <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 12, color: sec.color }}>
-                        {Math.round(secTotal)} kcal
-                      </Text>
-                    </View>
-                    {items.map((entry) => (
+              {data.calorieEntries.length === 0 ? (
+                <View style={{ paddingVertical: 14, gap: 12, alignItems: 'flex-start' }}>
+                  <Text
+                    style={{
+                      fontFamily: SERIF_FONT,
+                      fontStyle: 'italic',
+                      fontSize: 15,
+                      color: palette.inkMuted,
+                    }}
+                  >
+                    Tap any stoneware dish above or explore the 90-dish Global Pantry to plate your
+                    first meal.
+                  </Text>
+                  <TactileButton
+                    label="Open Global Pantry (90)"
+                    icon="grid-outline"
+                    tone="amber"
+                    size="sm"
+                    onPress={() => {
+                      playSound('pop');
+                      setKitchenTab('pantry');
+                    }}
+                  />
+                </View>
+              ) : (
+                MEAL_SECTIONS.map((sec) => {
+                  const items = groupedMeals[sec.id];
+                  if (items.length === 0) return null;
+                  const secTotal = items.reduce((a, b) => a + b.calories, 0);
+                  return (
+                    <View key={sec.id} style={{ gap: 8 }}>
                       <View
-                        key={entry.id}
                         style={{
                           flexDirection: 'row',
                           alignItems: 'center',
                           justifyContent: 'space-between',
-                          gap: 10,
-                          padding: 12,
-                          borderRadius: 15,
-                          backgroundColor: palette.surfaceSubtle,
                         }}
                       >
-                        <View style={{ flex: 1 }}>
-                          <Text style={{ fontFamily: SANS_FONT, fontWeight: '700', fontSize: 14, color: palette.ink }}>
-                            {entry.food_name}
-                          </Text>
-                          <Text style={{ fontFamily: MONO_FONT, fontWeight: '700', fontSize: 11, color: palette.inkMuted, marginTop: 2 }}>
-                            P {Math.round(entry.protein)}g • C {Math.round(entry.carbs)}g • F {Math.round(entry.fats)}g
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+                          <Ionicons name={sec.icon} size={15} color={sec.color} />
+                          <Text
+                            style={{
+                              fontFamily: DISPLAY_FONT,
+                              fontWeight: '800',
+                              fontSize: 15,
+                              color: palette.ink,
+                            }}
+                          >
+                            {sec.label}
                           </Text>
                         </View>
-                        <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 14, color: palette.ink }}>
-                          {Math.round(entry.calories)}
-                        </Text>
-                        <Pressable
-                          onPress={() => {
-                            playSound('tap');
-                            void data.removeMeal(entry.id);
+                        <Text
+                          style={{
+                            fontFamily: MONO_FONT,
+                            fontWeight: '800',
+                            fontSize: 12,
+                            color: sec.color,
                           }}
-                          style={{ padding: 6 }}
                         >
-                          <Ionicons name="trash-outline" size={16} color={palette.inkMuted} />
-                        </Pressable>
+                          {Math.round(secTotal)} kcal
+                        </Text>
                       </View>
-                    ))}
-                  </View>
-                );
-              })
-            )}
-          </TactileCard>
+                      {items.map((entry) => {
+                        const matched = matchFoodIconForMealName(entry.food_name);
+                        return (
+                          <View
+                            key={entry.id}
+                            style={{
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              gap: 12,
+                              padding: 11,
+                              borderRadius: 16,
+                              backgroundColor: palette.surfaceSubtle,
+                            }}
+                          >
+                            <FoodIconTile
+                              foodId={matched?.id ?? null}
+                              name={entry.food_name}
+                              size={44}
+                              radius={12}
+                            />
+                            <View style={{ flex: 1 }}>
+                              <Text
+                                style={{
+                                  fontFamily: SANS_FONT,
+                                  fontWeight: '700',
+                                  fontSize: 14,
+                                  color: palette.ink,
+                                }}
+                              >
+                                {entry.food_name}
+                              </Text>
+                              <Text
+                                style={{
+                                  fontFamily: MONO_FONT,
+                                  fontWeight: '700',
+                                  fontSize: 11,
+                                  color: palette.inkMuted,
+                                  marginTop: 2,
+                                }}
+                              >
+                                P {Math.round(entry.protein)}g • C {Math.round(entry.carbs)}g • F{' '}
+                                {Math.round(entry.fats)}g
+                              </Text>
+                            </View>
+                            <Text
+                              style={{
+                                fontFamily: MONO_FONT,
+                                fontWeight: '800',
+                                fontSize: 14,
+                                color: palette.ink,
+                              }}
+                            >
+                              {Math.round(entry.calories)}
+                            </Text>
+                            <Pressable
+                              onPress={() => {
+                                playSound('tap');
+                                void data.removeMeal(entry.id);
+                              }}
+                              accessibilityLabel={`Remove ${entry.food_name}`}
+                              style={[
+                                { padding: 6 },
+                                Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+                              ]}
+                            >
+                              <Ionicons name="trash-outline" size={16} color={palette.inkMuted} />
+                            </Pressable>
+                          </View>
+                        );
+                      })}
+                    </View>
+                  );
+                })
+              )}
+            </TactileCard>
+          </View>
+
+          {/* RIGHT: BELOVED HYDRATION CARAFE + COLLAPSIBLE 7-DAY TREND */}
+          <View
+            style={{ flex: isWide ? 1 : undefined, width: isWide ? undefined : '100%', gap: 16 }}
+          >
+            <WaterVesselWidget
+              cups={data.waterCups}
+              goalCups={8}
+              onAddCup={data.addWaterCup}
+              onRemoveCup={data.removeWaterCup}
+            />
+
+            {/* COLLAPSIBLE 7-DAY CALORIE RHYTHM BAR CHART */}
+            <TactileCard variant="raised" style={{ padding: 18, gap: 14 }}>
+              <Pressable
+                onPress={() => {
+                  playSound('tick');
+                  setShowTrend((v) => !v);
+                }}
+                style={[
+                  { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+                  Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+                ]}
+              >
+                <View>
+                  <Text
+                    style={{
+                      fontFamily: DISPLAY_FONT,
+                      fontWeight: '800',
+                      fontSize: 16,
+                      color: palette.ink,
+                    }}
+                  >
+                    7-Day Energy Trend
+                  </Text>
+                  <Text
+                    style={{
+                      fontFamily: MONO_FONT,
+                      fontWeight: '700',
+                      fontSize: 11,
+                      color: palette.inkMuted,
+                    }}
+                  >
+                    Goal {goalCal} kcal/day
+                  </Text>
+                </View>
+                <Ionicons
+                  name={showTrend ? 'chevron-up' : 'chevron-down'}
+                  size={18}
+                  color={palette.inkMuted}
+                />
+              </Pressable>
+
+              {showTrend ? (
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'flex-end',
+                    justifyContent: 'space-between',
+                    height: 126,
+                    gap: 8,
+                    paddingTop: 10,
+                  }}
+                >
+                  {data.caloriesLast7Days.map((day) => {
+                    const hPct =
+                      day.calories > 0
+                        ? Math.max(12, Math.round((day.calories / maxBarCal) * 100))
+                        : 6;
+                    const isToday = day.dateKey === data.todayKey;
+                    return (
+                      <View
+                        key={day.dateKey}
+                        style={{
+                          flex: 1,
+                          alignItems: 'center',
+                          gap: 6,
+                          height: '100%',
+                          justifyContent: 'flex-end',
+                        }}
+                      >
+                        <Text
+                          style={{
+                            fontFamily: MONO_FONT,
+                            fontWeight: '700',
+                            fontSize: 10,
+                            color: palette.inkMuted,
+                          }}
+                        >
+                          {day.calories > 0 ? day.calories : ''}
+                        </Text>
+                        <View
+                          style={{
+                            width: '100%',
+                            maxWidth: 32,
+                            height: `${hPct}%`,
+                            borderRadius: 10,
+                            backgroundColor: isToday
+                              ? palette.coral
+                              : day.calories > 0
+                                ? palette.amber
+                                : palette.surfaceSubtle,
+                          }}
+                        />
+                        <Text
+                          style={{
+                            fontFamily: SANS_FONT,
+                            fontWeight: isToday ? '800' : '600',
+                            fontSize: 11,
+                            color: isToday ? palette.ink : palette.inkMuted,
+                          }}
+                        >
+                          {day.label}
+                        </Text>
+                      </View>
+                    );
+                  })}
+                </View>
+              ) : null}
+            </TactileCard>
+          </View>
         </View>
-
-        {/* RIGHT: WATERLLAMA HYDRATION VESSEL + 7-DAY RHYTHM CHART */}
-        <View style={{ flex: isWide ? 1 : undefined, width: isWide ? undefined : '100%', gap: 20 }}>
-          <WaterVesselWidget
-            cups={data.waterCups}
-            goalCups={8}
-            onAddCup={data.addWaterCup}
-            onRemoveCup={data.removeWaterCup}
-          />
-
-          {/* 7-DAY CALORIE RHYTHM BAR CHART */}
-          <TactileCard variant="raised" style={{ padding: 20, gap: 16 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <View>
-                <KickerLabel color={palette.amber}>7-DAY RHYTHM</KickerLabel>
-                <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 19, color: palette.ink, marginTop: 2 }}>
-                  Daily Energy Trend
-                </Text>
-              </View>
-              <Text style={{ fontFamily: MONO_FONT, fontWeight: '700', fontSize: 11, color: palette.inkMuted }}>
-                Goal {goalCal}
-              </Text>
-            </View>
-
-            <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', height: 136, gap: 8, paddingTop: 12 }}>
-              {data.caloriesLast7Days.map((day) => {
-                const hPct = day.calories > 0 ? Math.max(12, Math.round((day.calories / maxBarCal) * 100)) : 6;
-                const isToday = day.dateKey === data.todayKey;
-                return (
-                  <View key={day.dateKey} style={{ flex: 1, alignItems: 'center', gap: 6, height: '100%', justifyContent: 'flex-end' }}>
-                    <Text style={{ fontFamily: MONO_FONT, fontWeight: '700', fontSize: 10, color: palette.inkMuted }}>
-                      {day.calories > 0 ? day.calories : ''}
-                    </Text>
-                    <View
-                      style={{
-                        width: '100%',
-                        maxWidth: 32,
-                        height: `${hPct}%`,
-                        borderRadius: 10,
-                        backgroundColor: isToday ? palette.coral : day.calories > 0 ? palette.amber : palette.surfaceSubtle,
-                      }}
-                    />
-                    <Text
-                      style={{
-                        fontFamily: SANS_FONT,
-                        fontWeight: isToday ? '800' : '600',
-                        fontSize: 11,
-                        color: isToday ? palette.ink : palette.inkMuted,
-                      }}
-                    >
-                      {day.label}
-                    </Text>
-                  </View>
-                );
-              })}
-            </View>
-          </TactileCard>
-        </View>
-      </View>
+      )}
 
       {/* LOG CUSTOM MEAL MODAL */}
-      <Modal visible={logOpen} transparent animationType="fade" onRequestClose={() => setLogOpen(false)}>
+      <Modal
+        visible={logOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setLogOpen(false)}
+      >
         <View style={styles.modalBackdrop}>
-          <TactileCard variant="hero" style={{ width: '100%', maxWidth: 460, padding: 26, gap: 16 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <TactileCard
+            variant="hero"
+            style={{ width: '100%', maxWidth: 460, padding: 26, gap: 16 }}
+          >
+            <View
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+              }}
+            >
               <View>
-                <KickerLabel color={palette.amber}>CUSTOM ENTRY</KickerLabel>
-                <Text style={{ fontFamily: DISPLAY_FONT, fontWeight: '800', fontSize: 24, color: palette.ink }}>
+                <KickerLabel color={palette.amber}>PLATE A DISH</KickerLabel>
+                <Text
+                  style={{
+                    fontFamily: DISPLAY_FONT,
+                    fontWeight: '800',
+                    fontSize: 24,
+                    color: palette.ink,
+                  }}
+                >
                   Log a Meal
                 </Text>
               </View>
@@ -448,21 +633,77 @@ export function FlavorKitchenScreen() {
               ))}
             </View>
 
-            <TextInput
-              value={foodName}
-              onChangeText={setFoodName}
-              placeholder="Meal name (e.g. Spicy Tuna Poke Bowl)"
-              placeholderTextColor={palette.inkMuted}
-              style={{
-                fontFamily: SANS_FONT,
-                fontWeight: '700',
-                fontSize: 15,
-                color: palette.ink,
-                backgroundColor: palette.surfaceSubtle,
-                borderRadius: 14,
-                padding: 13,
-              }}
-            />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <FoodIconTile
+                foodId={modalMatchedFood?.id ?? null}
+                name={foodName || 'Meal preview'}
+                size={52}
+                radius={14}
+              />
+              <TextInput
+                value={foodName}
+                onChangeText={setFoodName}
+                placeholder="Meal name (e.g. Chicken Adobo, Ramen, Poke Bowl)"
+                placeholderTextColor={palette.inkMuted}
+                style={{
+                  flex: 1,
+                  fontFamily: SANS_FONT,
+                  fontWeight: '700',
+                  fontSize: 15,
+                  color: palette.ink,
+                  backgroundColor: palette.surfaceSubtle,
+                  borderRadius: 14,
+                  padding: 13,
+                }}
+              />
+            </View>
+
+            {modalSuggestions.length > 0 &&
+            modalSuggestions[0].name.toLowerCase() !== foodName.trim().toLowerCase() ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                {modalSuggestions.map((sug) => (
+                  <Pressable
+                    key={sug.id}
+                    onPress={() => {
+                      playSound('tick');
+                      setFoodName(sug.name);
+                      setCalories(String(sug.calories));
+                      setProtein(String(sug.protein));
+                      setCarbs(String(sug.carbs));
+                      setFats(String(sug.fats));
+                      setMealType(sug.defaultCourse);
+                    }}
+                    style={[
+                      {
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 6,
+                        paddingRight: 10,
+                        paddingLeft: 4,
+                        paddingVertical: 4,
+                        borderRadius: 99,
+                        backgroundColor: palette.surfaceSubtle,
+                        borderWidth: 1,
+                        borderColor: palette.borderStrong,
+                      },
+                      Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+                    ]}
+                  >
+                    <FoodIconTile foodId={sug.id} name={sug.name} size={22} radius={99} />
+                    <Text
+                      style={{
+                        fontFamily: SANS_FONT,
+                        fontWeight: '700',
+                        fontSize: 11,
+                        color: palette.ink,
+                      }}
+                    >
+                      {sug.name}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
 
             <View style={{ flexDirection: 'row', gap: 10 }}>
               {[
@@ -493,9 +734,14 @@ export function FlavorKitchenScreen() {
             </View>
 
             <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10 }}>
-              <TactileButton label="Cancel" tone="surface" size="md" onPress={() => setLogOpen(false)} />
               <TactileButton
-                label="Save Meal"
+                label="Cancel"
+                tone="surface"
+                size="md"
+                onPress={() => setLogOpen(false)}
+              />
+              <TactileButton
+                label="Plate Meal"
                 icon="checkmark"
                 tone="amber"
                 size="md"
