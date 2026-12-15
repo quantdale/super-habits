@@ -17,7 +17,51 @@ import {
   type BuiltStructureScene,
   type MaterialTone,
 } from '@/reboot/components/monument3d/archKit';
-import { displaceWatertight } from '@/reboot/studio3d/sculptKit';
+import { displaceWatertight, loftProfile } from '@/reboot/studio3d/sculptKit';
+
+function addDesertPalm(
+  parent: THREE.Object3D,
+  x: number,
+  y: number,
+  z: number,
+  scale = 1,
+  seed = 655,
+): THREE.Group {
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+  g.scale.setScalar(scale);
+
+  // Gently curving segmented desert palm trunk
+  const trunk = loftProfile(
+    [
+      { y: 0, rx: 0.13, rz: 0.13 },
+      { y: 0.45, rx: 0.1, rz: 0.1, ox: 0.08 },
+      { y: 0.95, rx: 0.085, rz: 0.085, ox: 0.18 },
+      { y: 1.45, rx: 0.07, rz: 0.07, ox: 0.24 },
+    ],
+    6,
+  );
+  addShaded(g, trunk, 0x8f6240, { jitter: 0.04, seed: seed + 1 });
+
+  // 7 arching emerald palm fronds radiating from the crown
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2 + 0.2;
+    const frondG = new THREE.Group();
+    frondG.position.set(0.24, 1.44, 0);
+    frondG.rotation.y = a;
+    const blade = new THREE.ConeGeometry(0.14, 0.82, 4);
+    blade.scale(1, 1, 0.24);
+    blade.translate(0, 0.41, 0);
+    addShaded(frondG, blade, i % 2 === 0 ? 0x3b8c60 : 0x4da372, {
+      rx: 1.18,
+      jitter: 0.04,
+      seed: seed + 10 + i,
+    });
+    g.add(frondG);
+  }
+  parent.add(g);
+  return g;
+}
 
 function addDesertAgave(
   parent: THREE.Object3D,
@@ -89,7 +133,9 @@ export function buildAqueduct(tones: MaterialTone[]): BuiltStructureScene {
     seed: 601,
   });
 
-  addBlueprintBox(blueprintGroup, 3.8, 2.2, 1.1, 0, 1.3, -0.4, 0xdf563b);
+  // Bespoke triple-arch Roman viaduct + watch-gate wireframe silhouette (0/6 blueprint)
+  addBlueprintBox(blueprintGroup, 4.2, 2.25, 0.95, 0, 1.25, -0.55, 0xdf563b);
+  addBlueprintBox(blueprintGroup, 0.56, 1.45, 1.1, -1.65, 3.28, -0.55, 0xdf563b);
 
   // --- TIER 1: Stepped Turquoise Oasis Pool Basin & Sculpted Desert Agave Rosettes ---
   addShaded(tierGroups[0], new THREE.CylinderGeometry(1.62, 1.56, 0.14, 9), sandstoneWarm, {
@@ -129,7 +175,7 @@ export function buildAqueduct(tones: MaterialTone[]): BuiltStructureScene {
   addDesertAgave(tierGroups[0], -1.68, 0.12, 1.36, 0.92, 0x3b8a70, 615);
   addDesertAgave(tierGroups[0], 1.88, 0.12, 1.15, 1.05, 0x327d65, 625);
 
-  // --- TIER 2: Monumental TRUE Triple-Arch Sandstone Roman Viaduct ---
+  // --- TIER 2: Monumental TRUE Triple-Arch Sandstone Roman Viaduct + Carved Voussoir Archivolts ---
   // Three pierced semicircular Roman arch spans side by side!
   for (const ax of [-1.2, 0, 1.2]) {
     addArchFacade(tierGroups[1], {
@@ -143,9 +189,22 @@ export function buildAqueduct(tones: MaterialTone[]): BuiltStructureScene {
       archHeight: 1.72,
       style: 'round',
       color: sandstone,
+      archivoltColor: sandstoneWarm,
       keystoneColor: terracotta,
       seed: 640 + Math.round(ax * 10),
     });
+  }
+  // Carved terracotta spandrel medallions between adjacent Roman archways
+  for (const mx of [-0.6, 0.6]) {
+    for (const mz of [-0.09, -1.01]) {
+      addShaded(tierGroups[1], new THREE.CylinderGeometry(0.14, 0.14, 0.06, 8), terracotta, {
+        x: mx,
+        y: 1.94,
+        z: mz,
+        rx: Math.PI / 2,
+        seed: 648,
+      });
+    }
   }
   // Stepped battered pier buttresses & terracotta impost moldings on all 4 piers
   for (const px of [-1.82, -0.6, 0.6, 1.82]) {
@@ -206,6 +265,7 @@ export function buildAqueduct(tones: MaterialTone[]): BuiltStructureScene {
     archHeight: 0.98,
     style: 'round',
     color: sandstone,
+    archivoltColor: sandstoneWarm,
     keystoneColor: mesaDark,
     seed: 670,
   });
@@ -372,6 +432,24 @@ export function buildAqueduct(tones: MaterialTone[]): BuiltStructureScene {
     false,
   );
   fireFlame.scale.set(0.85, 1.4, 0.85);
+  // Twin sculpted terracotta amphorae beside campfire & arching oasis desert fan-palm!
+  const ampGeo = loftProfile(
+    [
+      { y: 0, rx: 0.06, rz: 0.06 },
+      { y: 0.14, rx: 0.13, rz: 0.13 },
+      { y: 0.25, rx: 0.065, rz: 0.065 },
+      { y: 0.31, rx: 0.095, rz: 0.095 },
+    ],
+    7,
+  );
+  addShaded(tierGroups[5], ampGeo, terracotta, { x: 2.16, y: 0.12, z: 1.46, seed: 719 });
+  addShaded(tierGroups[5], ampGeo.clone(), sandstoneWarm, {
+    x: 2.34,
+    y: 0.12,
+    z: 1.28,
+    seed: 720,
+  });
+  addDesertPalm(tierGroups[5], 2.12, 0.12, 0.42, 0.98, 722);
 
   // --- THRESHOLD 1 (>=3): Soft Diagonal Golden Canyon Sun-Shafts ---
   const shaftBeam1 = createVolumetricBeam({

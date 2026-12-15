@@ -11,6 +11,7 @@ function assertFiniteGeometry(
 ): { meshCount: number; triCount: number } {
   let meshCount = 0;
   let triCount = 0;
+  let nonFiniteVertices = 0;
   root.traverse((obj) => {
     if (obj instanceof THREE.Mesh) {
       meshCount += 1;
@@ -19,14 +20,19 @@ function assertFiniteGeometry(
       if (!pos) return;
       expect(pos.count, `${label} mesh has vertices`).toBeGreaterThan(0);
       for (let i = 0; i < pos.count; i++) {
-        expect(Number.isFinite(pos.getX(i)), `${label} finite X`).toBe(true);
-        expect(Number.isFinite(pos.getY(i)), `${label} finite Y`).toBe(true);
-        expect(Number.isFinite(pos.getZ(i)), `${label} finite Z`).toBe(true);
+        if (
+          !Number.isFinite(pos.getX(i)) ||
+          !Number.isFinite(pos.getY(i)) ||
+          !Number.isFinite(pos.getZ(i))
+        ) {
+          nonFiniteVertices += 1;
+        }
       }
       const idx = obj.geometry.index;
       triCount += idx ? idx.count / 3 : pos.count / 3;
     }
   });
+  expect(nonFiniteVertices, `${label} all vertices finite`).toBe(0);
   return { meshCount, triCount };
 }
 
@@ -59,8 +65,9 @@ describe('Tasks 3D Monument sculptural builders', () => {
       }
 
       const { meshCount, triCount } = assertFiniteGeometry(built.root, structureId);
-      expect(meshCount).toBeGreaterThanOrEqual(35);
-      expect(triCount).toBeGreaterThan(600);
+      expect(meshCount).toBeGreaterThanOrEqual(45);
+      expect(triCount).toBeGreaterThan(900);
+      expect(built.blueprintGroup.children.length).toBeGreaterThanOrEqual(2);
 
       // Verify bounding footprint stays compact (no exploded geometry)
       built.root.updateMatrixWorld(true);

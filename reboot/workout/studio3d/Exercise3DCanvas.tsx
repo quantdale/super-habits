@@ -187,33 +187,37 @@ export function Exercise3DCanvas({
 
     const camera = new THREE.PerspectiveCamera(36, 1.8, 0.1, 45);
 
-    // Sculpted 3-Point Architectural Low-Poly Studio Lighting
-    const hemi = new THREE.HemisphereLight('#FFF6EA', '#2C375A', 0.88);
+    // Calibrated 4-Light Realistic Athletic Studio Lighting (Softbox Key + Cool Rim + Warm Bounce + Overhead)
+    const hemi = new THREE.HemisphereLight('#FFF8F0', '#2E3A5E', 0.92);
     scene.add(hemi);
 
-    const keyLight = new THREE.DirectionalLight('#FFEEDB', 1.52);
-    keyLight.position.set(3.6, 6.4, 4.2);
+    const keyLight = new THREE.DirectionalLight('#FFF1E2', 1.6);
+    keyLight.position.set(3.4, 6.2, 4.4);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.width = 1024;
     keyLight.shadow.mapSize.height = 1024;
     keyLight.shadow.camera.near = 1;
     keyLight.shadow.camera.far = 16;
-    const sc = 2.25;
+    const sc = 2.15;
     keyLight.shadow.camera.left = -sc;
     keyLight.shadow.camera.right = sc;
     keyLight.shadow.camera.top = sc;
     keyLight.shadow.camera.bottom = -sc;
-    keyLight.shadow.bias = -0.0004;
-    keyLight.shadow.normalBias = 0.018;
+    keyLight.shadow.bias = -0.00035;
+    keyLight.shadow.normalBias = 0.014;
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight('#86B8FF', 0.72);
-    rimLight.position.set(-4.2, 3.8, -3.6);
+    const rimLight = new THREE.DirectionalLight('#93C2FF', 0.85);
+    rimLight.position.set(-4.0, 4.1, -3.5);
     scene.add(rimLight);
 
-    const warmFill = new THREE.DirectionalLight('#FFB484', 0.36);
-    warmFill.position.set(-2.6, 1.6, 3.6);
+    const warmFill = new THREE.DirectionalLight('#FFC094', 0.42);
+    warmFill.position.set(-2.6, 1.8, 3.8);
     scene.add(warmFill);
+
+    const overheadFill = new THREE.DirectionalLight('#EEF4FF', 0.28);
+    overheadFill.position.set(0.4, 7.2, -1.2);
+    scene.add(overheadFill);
 
     // Build Low-Poly Mannequin + Studio Equipment
     const rig = buildFormaRig(isDarkTheme);

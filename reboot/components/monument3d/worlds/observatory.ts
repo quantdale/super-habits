@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import {
   addBeveledBlock,
-  addBlueprintBox,
+  addBlueprintCone,
+  addBlueprintCylinder,
   addCarvedStairs,
   addFlutedColumn,
   addGoldenMotes,
@@ -51,7 +52,10 @@ export function buildObservatory(tones: MaterialTone[]): BuiltStructureScene {
     cragginess: 0.25,
     seed: 401,
   });
-  addBlueprintBox(blueprintGroup, 2.2, 2.8, 2.2, 0, 1.6, 0, 0x9a80f5);
+  // Bespoke octagonal observatory drum + dome wireframe silhouette (0/6 blueprint)
+  addBlueprintCylinder(blueprintGroup, 1.32, 1.44, 1.5, 8, 0, 1.12, 0, 0x9a80f5);
+  addBlueprintCylinder(blueprintGroup, 0.85, 1.28, 0.95, 10, 0, 2.34, 0, 0x9a80f5);
+  addBlueprintCone(blueprintGroup, 0.85, 0.45, 10, 0, 3.04, 0, 0x9a80f5);
 
   const brassMat = matte(brass, 0.36, 0.62);
 
@@ -220,7 +224,7 @@ export function buildObservatory(tones: MaterialTone[]): BuiltStructureScene {
   );
   void domeL;
   void domeR;
-  // Dark slate dome base skirt ring & brass shutter track ribs flanking the slit
+  // Dark slate dome base skirt ring, brass meridian ribs & sliding shutter rails flanking slit
   addShaded(tierGroups[3], new THREE.CylinderGeometry(1.3, 1.32, 0.14, 10), slate, {
     y: 1.99,
     seed: 487,
@@ -228,13 +232,36 @@ export function buildObservatory(tones: MaterialTone[]): BuiltStructureScene {
   for (const sx of [-0.26, 0.26]) {
     const rib = addMesh(
       tierGroups[3],
-      new THREE.TorusGeometry(1.26, 0.032, 5, 14, Math.PI),
+      new THREE.TorusGeometry(1.26, 0.036, 5, 14, Math.PI),
       brassMat,
       sx,
       1.95,
       0,
     );
     rib.rotation.y = Math.PI / 2;
+    // Projecting dark slate sliding shutter panels parked just beside the dome opening
+    const shutter = addMesh(
+      tierGroups[3],
+      new THREE.TorusGeometry(1.29, 0.048, 4, 12, Math.PI * 0.78),
+      matte(slate, 0.65, 0.35),
+      sx * 1.32,
+      1.96,
+      0,
+    );
+    shutter.rotation.y = Math.PI / 2;
+    shutter.rotation.z = 0.18;
+  }
+  // Meridian architectural ribs arcing symmetrically over the outer ivory dome shells
+  for (const ang of [Math.PI * 0.18, Math.PI * 0.36, -Math.PI * 0.18, -Math.PI * 0.36]) {
+    const mRib = addMesh(
+      tierGroups[3],
+      new THREE.TorusGeometry(1.26, 0.022, 4, 12, Math.PI),
+      matte(ivoryWarm, 0.82, 0.08),
+      0,
+      1.95,
+      0,
+    );
+    mRib.rotation.y = ang;
   }
 
   // Multi-stage sculpted brass refractor telescope aiming skyward through slit
@@ -262,10 +289,38 @@ export function buildObservatory(tones: MaterialTone[]): BuiltStructureScene {
     8,
   );
   addShaded(scope, tubeGeo, brass, { roughness: 0.36, metalness: 0.62, seed: 490 });
-  // Decorative accent bands around tube
+  // Decorative accent bands, side brass finder-scope & counterweight rod on equatorial mount
   addShaded(scope, new THREE.CylinderGeometry(0.195, 0.195, 0.14, 8), accent, {
     y: 1.34,
     seed: 491,
+  });
+  // Parallel miniature brass finder-scope mounted on twin bracket rings
+  addShaded(scope, new THREE.CylinderGeometry(0.045, 0.055, 0.56, 6), brass, {
+    x: 0.24,
+    y: 0.52,
+    roughness: 0.35,
+    metalness: 0.65,
+    seed: 492,
+  });
+  for (const by of [0.34, 0.68]) {
+    addMesh(scope, new THREE.BoxGeometry(0.16, 0.035, 0.035), matte(slate, 0.6, 0.4), 0.16, by, 0);
+  }
+  // Equatorial counterweight shaft & machined brass counterweights
+  addMesh(
+    scope,
+    new THREE.CylinderGeometry(0.02, 0.02, 0.42, 6),
+    matte(slate, 0.5, 0.5),
+    -0.24,
+    0.04,
+    0,
+  ).rotation.z = Math.PI / 2;
+  addShaded(scope, new THREE.CylinderGeometry(0.095, 0.095, 0.09, 8), brass, {
+    x: -0.38,
+    y: 0.04,
+    rz: Math.PI / 2,
+    roughness: 0.38,
+    metalness: 0.6,
+    seed: 493,
   });
   addMesh(
     scope,
@@ -362,7 +417,7 @@ export function buildObservatory(tones: MaterialTone[]): BuiltStructureScene {
     false,
   );
   moonMesh.rotation.z = 0.28;
-  // Tiny orbiting starlet beside the crescent moon
+  // Twin orbiting starlets flanking the crescent moon
   addMesh(
     moonPivot,
     new THREE.OctahedronGeometry(0.09, 0),
@@ -370,6 +425,16 @@ export function buildObservatory(tones: MaterialTone[]): BuiltStructureScene {
     1.62,
     0.26,
     0.18,
+    false,
+    false,
+  );
+  addMesh(
+    moonPivot,
+    new THREE.OctahedronGeometry(0.06, 0),
+    emissiveGlow(0xc8b5ff, 1.3),
+    2.45,
+    -0.34,
+    -0.16,
     false,
     false,
   );

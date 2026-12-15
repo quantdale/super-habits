@@ -73,6 +73,40 @@ function positionCableStrands(strands: THREE.Mesh[], pts: THREE.Vector3[]) {
   }
 }
 
+/**
+ * Positions the split dual-strand braided cable rope from a central swivel knot
+ * through both hands into sculpted rubber stopper bells (for face pulls & pushdowns).
+ */
+function positionCableRope(
+  eq: EquipmentSet,
+  swivelPos: THREE.Vector3,
+  handL: THREE.Vector3,
+  handR: THREE.Vector3,
+) {
+  eq.cableRope.visible = true;
+  eq.cableRope.position.copy(swivelPos);
+
+  const up = new THREE.Vector3(0, 1, 0);
+  const placeSide = (strand: THREE.Mesh, stopper: THREE.Mesh, hand: THREE.Vector3) => {
+    const dir = new THREE.Vector3().subVectors(hand, swivelPos);
+    const len = dir.length();
+    if (len < 1e-4) return;
+    const unit = dir.clone().divideScalar(len);
+    const totalLen = len + 0.05;
+    strand.visible = true;
+    strand.position.copy(swivelPos).addScaledVector(unit, totalLen * 0.5);
+    strand.scale.set(1, totalLen, 1);
+    strand.quaternion.setFromUnitVectors(up, unit);
+
+    stopper.visible = true;
+    stopper.position.copy(swivelPos).addScaledVector(unit, totalLen + 0.015);
+    stopper.quaternion.setFromUnitVectors(up, unit);
+  };
+
+  placeSide(eq.cableRopeLeft, eq.cableRopeStopL, handL);
+  placeSide(eq.cableRopeRight, eq.cableRopeStopR, handR);
+}
+
 function updateLinePoints(line: THREE.Line, pts: THREE.Vector3[]) {
   const arr = new Float32Array(pts.length * 3);
   for (let i = 0; i < pts.length; i++) {
@@ -179,6 +213,8 @@ export function evaluateExerciseAnimation(
 
     if (animId === 'flat_barbell_bench') {
       eq.barbell.visible = true;
+      eq.benchRack.visible = true;
+      eq.benchRack.position.set(0, 0, 0);
       // Slight natural J-curve: lockout at z=-0.26, y=1.10; chest touch at z=-0.18, y=0.69
       const barY = 1.09 - depth * 0.4;
       const barZ = -0.26 + depth * 0.08;
@@ -269,6 +305,8 @@ export function evaluateExerciseAnimation(
 
     if (animId === 'incline_barbell_press') {
       eq.barbell.visible = true;
+      eq.benchRack.visible = true;
+      eq.benchRack.position.set(0, 0, 0.14);
       positionBarBetween(eq.barbell, handR, handL);
     } else {
       eq.dumbbellL.visible = true;
@@ -314,11 +352,11 @@ export function evaluateExerciseAnimation(
     } else {
       eq.floorMat.visible = true;
     }
-    const baseAngle = isIncline ? 0.52 : 0.31;
-    const lowAngle = isIncline ? 0.32 : 0.08;
+    const baseAngle = isIncline ? 0.52 : 0.34;
+    const lowAngle = isIncline ? 0.34 : 0.16;
     const ang = baseAngle - depth * (baseAngle - lowAngle);
     const pivotZ = isIncline ? -0.82 : -0.78;
-    const footY = 0.03;
+    const footY = 0.04;
 
     const pelvis = new THREE.Vector3(
       0,
@@ -336,7 +374,7 @@ export function evaluateExerciseAnimation(
     // Standing facing +Z, pitching forward 90° -> right is STILL -X!
     const torsoRight = new THREE.Vector3(-1, 0, 0);
 
-    const handY = isIncline ? 0.45 : 0.03;
+    const handY = isIncline ? 0.45 : 0.042;
     const handZ = isIncline ? 0.46 : 0.46;
     const handL = new THREE.Vector3(0.28, handY, handZ);
     const handR = new THREE.Vector3(-0.28, handY, handZ);
@@ -359,8 +397,11 @@ export function evaluateExerciseAnimation(
         elbowPoleR: new THREE.Vector3(-0.62, 0.55, -0.56).normalize(),
         kneePoleL: new THREE.Vector3(0.1, -1, 0.2).normalize(),
         kneePoleR: new THREE.Vector3(-0.1, -1, 0.2).normalize(),
-        footForwardL: new THREE.Vector3(0, -0.7, 0.7),
-        footForwardR: new THREE.Vector3(0, -0.7, 0.7),
+        footForwardL: new THREE.Vector3(0, -0.78, 0.62).normalize(),
+        footForwardR: new THREE.Vector3(0, -0.78, 0.62).normalize(),
+        headForward: new THREE.Vector3(0, -0.92, 0.38).normalize(),
+        handPostureL: 'flat',
+        handPostureR: 'flat',
       },
       phaseIndex,
       contraction01: depth,
@@ -387,6 +428,7 @@ export function evaluateExerciseAnimation(
     pose.handR.set(-0.3, barY, barZ);
     pose.elbowPoleL.set(0.32, 0.65, -0.7).normalize();
     pose.elbowPoleR.set(-0.32, 0.65, -0.7).normalize();
+    pose.headForward = new THREE.Vector3(0, -0.45, 0.89).normalize();
     positionBarBetween(eq.barbell, pose.handR, pose.handL);
 
     return { pose, phaseIndex, contraction01: pull, cycle01 };
@@ -429,6 +471,9 @@ export function evaluateExerciseAnimation(
         elbowPoleR: new THREE.Vector3(-0.25, 0.75, -0.6).normalize(),
         kneePoleL: new THREE.Vector3(0, -0.95, 0.32).normalize(),
         kneePoleR: new THREE.Vector3(-0.2, 0.2, 1).normalize(),
+        headForward: new THREE.Vector3(0, -0.82, 0.57).normalize(),
+        handPostureL: 'flat',
+        handPostureR: 'grip',
       },
       phaseIndex,
       contraction01: pull,
@@ -437,10 +482,12 @@ export function evaluateExerciseAnimation(
   }
 
   // =========================================================================
-  // 6. LAT PULLDOWN
+  // 6. LAT PULLDOWN (Wide Angled Lat Bar + Thigh Hold-Down Pad)
   // =========================================================================
   if (animId === 'lat_pulldown') {
     eq.cableTower.visible = true;
+    eq.cableHandle.visible = true;
+    eq.latThighPad.visible = true;
     eq.flatBench.visible = true;
     const pull = 1 - depth;
     const pelvis = new THREE.Vector3(0, 0.5, 0.08);
@@ -460,7 +507,7 @@ export function evaluateExerciseAnimation(
     positionBarBetween(eq.cableHandle, handR, handL);
     eq.cableStack.position.y = 0.54 + pull * 0.48;
     positionCableStrands(eq.cableStrands, [
-      new THREE.Vector3(0, 2.06, 0.84),
+      new THREE.Vector3(0, 2.06, 0.76),
       new THREE.Vector3(0, 2.06, barZ),
       new THREE.Vector3(0, barY + 0.03, barZ),
     ]);
@@ -480,6 +527,7 @@ export function evaluateExerciseAnimation(
         elbowPoleR: new THREE.Vector3(-0.75, -0.5, -0.35).normalize(),
         kneePoleL: new THREE.Vector3(0.1, 0.3, 1).normalize(),
         kneePoleR: new THREE.Vector3(-0.1, 0.3, 1).normalize(),
+        headForward: new THREE.Vector3(0, 0.14, 0.99).normalize(),
       },
       phaseIndex,
       contraction01: pull,
@@ -488,13 +536,15 @@ export function evaluateExerciseAnimation(
   }
 
   // =========================================================================
-  // 7. SEATED CABLE ROW
+  // 7. SEATED CABLE ROW (Close Neutral V-Grip + Angled Foot Brace Plates)
   // =========================================================================
   if (animId === 'cable_row') {
     eq.cableTower.visible = true;
+    eq.cableVGrip.visible = true;
+    eq.cableFootPlate.visible = true;
     eq.flatBench.visible = true;
     const pull = 1 - depth;
-    const lean = 0.16 - pull * 0.24;
+    const lean = 0.14 - pull * 0.22;
     const pelvis = new THREE.Vector3(0, 0.49, -0.16);
     const ribcage = new THREE.Vector3(
       0,
@@ -505,19 +555,19 @@ export function evaluateExerciseAnimation(
     const torsoForward = new THREE.Vector3(0, -Math.sin(lean), Math.cos(lean)).normalize();
     const torsoRight = new THREE.Vector3(-1, 0, 0);
 
-    const handleZ = 0.44 - pull * 0.46;
+    const handleZ = 0.44 - pull * 0.44;
     const handleY = 0.72 - pull * 0.04;
-    const handL = new THREE.Vector3(0.1, handleY, handleZ);
-    const handR = new THREE.Vector3(-0.1, handleY, handleZ);
-    const footL = new THREE.Vector3(0.15, 0.2, 0.54);
-    const footR = new THREE.Vector3(-0.15, 0.2, 0.54);
+    const handL = new THREE.Vector3(0.095, handleY, handleZ);
+    const handR = new THREE.Vector3(-0.095, handleY, handleZ);
+    const footL = new THREE.Vector3(0.155, 0.21, 0.57);
+    const footR = new THREE.Vector3(-0.155, 0.21, 0.57);
 
-    positionBarBetween(eq.cableHandle, handR, handL);
-    eq.cableHandle.scale.set(0.38, 1, 1);
+    eq.cableVGrip.position.set(0, handleY, handleZ);
+    eq.cableVGrip.rotation.set(0, 0, 0);
     eq.cableStack.position.y = 0.54 + pull * 0.42;
     positionCableStrands(eq.cableStrands, [
       new THREE.Vector3(0, 0.72, 0.98),
-      new THREE.Vector3(0, handleY, handleZ),
+      new THREE.Vector3(0, handleY, handleZ + 0.13),
     ]);
 
     return {
@@ -535,6 +585,9 @@ export function evaluateExerciseAnimation(
         elbowPoleR: new THREE.Vector3(-0.35, -0.2, -0.9).normalize(),
         kneePoleL: new THREE.Vector3(0.08, 0.8, 0.6).normalize(),
         kneePoleR: new THREE.Vector3(-0.08, 0.8, 0.6).normalize(),
+        footForwardL: new THREE.Vector3(0, 0.91, 0.42).normalize(),
+        footForwardR: new THREE.Vector3(0, 0.91, 0.42).normalize(),
+        headForward: new THREE.Vector3(0, 0, 1),
       },
       phaseIndex,
       contraction01: pull,
@@ -631,27 +684,26 @@ export function evaluateExerciseAnimation(
   }
 
   // =========================================================================
-  // 11. FACE PULL
+  // 11. FACE PULL (Dual-Strand Braided Cable Rope + High External Rotation)
   // =========================================================================
   if (animId === 'face_pull') {
     eq.cableTower.visible = true;
     const pose = makeStandingBase(0.86, -0.06, 0.18);
     pose.footR.z = -0.16;
     const pull = 1 - depth;
-    const hz = 0.54 - pull * 0.38;
-    const hx = 0.12 + pull * 0.22;
-    const hy = 1.38 + pull * 0.08;
+    const hz = 0.54 - pull * 0.36;
+    const hx = 0.08 + pull * 0.24;
+    const hy = 1.42 + pull * 0.08;
     pose.handL.set(hx, hy, hz);
     pose.handR.set(-hx, hy, hz);
-    pose.elbowPoleL.set(0.85, 0.1, -0.5).normalize();
-    pose.elbowPoleR.set(-0.85, 0.1, -0.5).normalize();
+    pose.elbowPoleL.set(0.85, 0.14, -0.5).normalize();
+    pose.elbowPoleR.set(-0.85, 0.14, -0.5).normalize();
+    pose.headForward = new THREE.Vector3(0, 0.04, 1).normalize();
 
-    positionBarBetween(eq.cableHandle, pose.handR, pose.handL);
+    const swivel = new THREE.Vector3(0, 1.44 + pull * 0.02, hz + 0.14 + (1 - pull) * 0.08);
+    positionCableRope(eq, swivel, pose.handL, pose.handR);
     eq.cableStack.position.y = 0.54 + pull * 0.38;
-    positionCableStrands(eq.cableStrands, [
-      new THREE.Vector3(0, 1.46, 0.98),
-      new THREE.Vector3(0, hy, hz),
-    ]);
+    positionCableStrands(eq.cableStrands, [new THREE.Vector3(0, 1.46, 0.98), swivel]);
     return { pose, phaseIndex, contraction01: pull, cycle01 };
   }
 
@@ -689,27 +741,29 @@ export function evaluateExerciseAnimation(
   }
 
   // =========================================================================
-  // 13. TRICEPS PUSHDOWN
+  // 13. TRICEPS PUSHDOWN (Dual-Strand Braided Rope with Bottom Flare)
   // =========================================================================
   if (animId === 'triceps_pushdown') {
     eq.cableTower.visible = true;
     const pose = makeStandingBase(0.86, 0.12, 0.16);
-    const ext = 1 - depth; // 0 = bent 90°, 1 = pushed straight down
+    const ext = 1 - depth; // 0 = bent 90°, 1 = pushed straight down + flared outward
     const ang = 0.2 - ext * 1.45;
     const handY = 1.04 + Math.sin(ang) * 0.28;
     const handZ = 0.14 + Math.cos(ang) * 0.28;
-    pose.handL.set(0.14, handY, handZ);
-    pose.handR.set(-0.14, handY, handZ);
+    const spread = 0.1 + ext * 0.09; // authentic rope spread at bottom lockout!
+    pose.handL.set(spread, handY, handZ);
+    pose.handR.set(-spread, handY, handZ);
     pose.elbowPoleL.set(0.15, -0.2, -0.95).normalize();
     pose.elbowPoleR.set(-0.15, -0.2, -0.95).normalize();
+    pose.headForward = new THREE.Vector3(0, -0.12, 0.99).normalize();
 
-    positionBarBetween(eq.cableHandle, pose.handR, pose.handL);
-    eq.cableHandle.scale.set(0.45, 1, 1);
+    const swivel = new THREE.Vector3(0, handY + 0.16, handZ + 0.08);
+    positionCableRope(eq, swivel, pose.handL, pose.handR);
     eq.cableStack.position.y = 0.54 + ext * 0.36;
     positionCableStrands(eq.cableStrands, [
-      new THREE.Vector3(0, 2.06, 0.84),
-      new THREE.Vector3(0, 2.06, handZ + 0.12),
-      new THREE.Vector3(0, handY + 0.03, handZ),
+      new THREE.Vector3(0, 2.06, 0.76),
+      new THREE.Vector3(0, 2.06, swivel.z),
+      swivel,
     ]);
     return { pose, phaseIndex, contraction01: ext, cycle01 };
   }
@@ -790,6 +844,9 @@ export function evaluateExerciseAnimation(
     pose.torsoForward.set(0, -Math.sin(lean), Math.cos(lean)).normalize();
     pose.footL.set(0.22, 0, 0.04);
     pose.footR.set(-0.22, 0, 0.04);
+    pose.footForwardL = new THREE.Vector3(0.26, 0, 0.96).normalize();
+    pose.footForwardR = new THREE.Vector3(-0.26, 0, 0.96).normalize();
+    pose.headForward = new THREE.Vector3(0, -0.05, 1).normalize();
     pose.kneePoleL.set(0.28, 0.15, 0.95).normalize();
     pose.kneePoleR.set(-0.28, 0.15, 0.95).normalize();
 
@@ -827,24 +884,32 @@ export function evaluateExerciseAnimation(
   }
 
   // =========================================================================
-  // 17. ROMANIAN DEADLIFT & CONVENTIONAL DEADLIFT
+  // 17. ROMANIAN DEADLIFT & CONVENTIONAL DEADLIFT (Floor-Kissing Plates vs. High-Hip RDL)
   // =========================================================================
   if (animId === 'romanian_deadlift' || animId === 'conventional_deadlift') {
     eq.barbell.visible = true;
     const isConv = animId === 'conventional_deadlift';
-    const pelvisY = isConv ? 0.87 - depth * 0.3 : 0.87 - depth * 0.09;
-    const pelvisZ = -depth * (isConv ? 0.28 : 0.24);
-    const lean = 0.04 + depth * (isConv ? 1.02 : 1.14);
+    const pelvisY = isConv ? 0.87 - depth * 0.33 : 0.87 - depth * 0.09;
+    const pelvisZ = -depth * (isConv ? 0.27 : 0.25);
+    const lean = 0.04 + depth * (isConv ? 0.98 : 1.16);
     const pose = makeStandingBase(pelvisY, lean, 0.16);
     pose.pelvis.z = pelvisZ;
     pose.ribcage.set(0, pelvisY + 0.44 * Math.cos(lean), pelvisZ + 0.44 * Math.sin(lean));
     pose.head.set(0, pelvisY + 0.64 * Math.cos(lean), pelvisZ + 0.64 * Math.sin(lean));
     pose.torsoForward.set(0, -Math.sin(lean), Math.cos(lean)).normalize();
+    pose.headForward = new THREE.Vector3(
+      0,
+      -Math.sin(lean * 0.65),
+      Math.cos(lean * 0.65),
+    ).normalize();
+    pose.footForwardL = new THREE.Vector3(0.12, 0, 0.99).normalize();
+    pose.footForwardR = new THREE.Vector3(-0.12, 0, 0.99).normalize();
 
-    const barY = isConv ? 0.74 - depth * 0.5 : 0.74 - depth * 0.38;
-    const barZ = 0.14 + depth * 0.04;
-    pose.handL.set(0.26, barY, barZ);
-    pose.handR.set(-0.26, barY, barZ);
+    // Conventional deadlift bumper plates (r = 0.205) cleanly kiss the floor at bottom!
+    const barY = isConv ? 0.74 - depth * 0.53 : 0.74 - depth * 0.36;
+    const barZ = 0.13 + depth * (isConv ? 0.04 : 0.03);
+    pose.handL.set(0.27, barY, barZ);
+    pose.handR.set(-0.27, barY, barZ);
     pose.elbowPoleL.set(0.2, 0.1, -0.95).normalize();
     pose.elbowPoleR.set(-0.2, 0.1, -0.95).normalize();
     positionBarBetween(eq.barbell, pose.handR, pose.handL);
@@ -853,20 +918,25 @@ export function evaluateExerciseAnimation(
   }
 
   // =========================================================================
-  // 18. WALKING LUNGE & BULGARIAN SPLIT SQUAT
+  // 18. WALKING LUNGE & BULGARIAN SPLIT SQUAT (Crosswise Rear-Foot Bench!)
   // =========================================================================
   if (animId === 'lunge' || animId === 'bulgarian_split_squat') {
     const isBulg = animId === 'bulgarian_split_squat';
     if (isBulg) {
       eq.flatBench.visible = true;
-      eq.flatBench.position.set(0, 0, -0.68);
+      eq.flatBench.rotation.y = Math.PI / 2;
+      eq.flatBench.position.set(0, 0, -0.56);
     }
     eq.dumbbellL.visible = true;
     eq.dumbbellR.visible = true;
     const drop = depth * 0.36;
     const pose = makeStandingBase(0.84 - drop, 0.08 + depth * 0.1, 0.16);
     pose.footL.set(0.15, 0, 0.42);
-    pose.footR.set(-0.15, isBulg ? 0.44 : 0.02, -0.44);
+    pose.footR.set(-0.15, isBulg ? 0.46 : 0.02, -0.44);
+    pose.footForwardR = isBulg
+      ? new THREE.Vector3(0, -0.42, 0.91).normalize()
+      : new THREE.Vector3(0, -0.55, 0.83).normalize();
+    pose.headForward = new THREE.Vector3(0, 0, 1);
     pose.handL.set(0.26, pose.ribcage.y - 0.5, 0.04);
     pose.handR.set(-0.26, pose.ribcage.y - 0.5, 0.04);
     eq.dumbbellL.position.copy(pose.handL);
@@ -877,13 +947,14 @@ export function evaluateExerciseAnimation(
   }
 
   // =========================================================================
-  // 19. HIP THRUST & GLUTE BRIDGE
+  // 19. HIP THRUST & GLUTE BRIDGE (Crosswise Scapular Bench Edge + Chin Tuck!)
   // =========================================================================
   if (animId === 'hip_thrust' || animId === 'glute_bridge') {
     const isThrust = animId === 'hip_thrust';
     if (isThrust) {
       eq.flatBench.visible = true;
-      eq.flatBench.position.set(0, 0, -0.58);
+      eq.flatBench.rotation.y = Math.PI / 2;
+      eq.flatBench.position.set(0, 0, -0.34);
       eq.barbell.visible = true;
     } else {
       eq.floorMat.visible = true;
@@ -896,7 +967,7 @@ export function evaluateExerciseAnimation(
 
     const pelvis = new THREE.Vector3(0, pelvisY, pelvisZ);
     const ribcage = new THREE.Vector3(0, shoulderY, shoulderZ);
-    const head = new THREE.Vector3(0, shoulderY + (isThrust ? 0.14 : 0.04), shoulderZ - 0.2);
+    const head = new THREE.Vector3(0, shoulderY + (isThrust ? 0.15 : 0.04), shoulderZ - 0.18);
     const spine = new THREE.Vector3().subVectors(ribcage, pelvis).normalize();
     const torsoRight = new THREE.Vector3(-1, 0, 0);
     const torsoForward = new THREE.Vector3().crossVectors(torsoRight, spine).normalize();
@@ -905,10 +976,10 @@ export function evaluateExerciseAnimation(
     const footR = new THREE.Vector3(-0.2, 0, pelvisZ + 0.42);
     const handL = isThrust
       ? new THREE.Vector3(0.28, pelvisY + 0.09, pelvisZ + 0.02)
-      : new THREE.Vector3(0.26, 0.06, 0.02);
+      : new THREE.Vector3(0.26, 0.04, 0.02);
     const handR = isThrust
       ? new THREE.Vector3(-0.28, pelvisY + 0.09, pelvisZ + 0.02)
-      : new THREE.Vector3(-0.26, 0.06, 0.02);
+      : new THREE.Vector3(-0.26, 0.04, 0.02);
 
     if (isThrust) {
       positionBarBetween(eq.barbell, handR, handL);
@@ -929,6 +1000,11 @@ export function evaluateExerciseAnimation(
         elbowPoleR: new THREE.Vector3(-0.6, -0.5, -0.5).normalize(),
         kneePoleL: new THREE.Vector3(0.15, 0.85, 0.5).normalize(),
         kneePoleR: new THREE.Vector3(-0.15, 0.85, 0.5).normalize(),
+        headForward: isThrust
+          ? new THREE.Vector3(0, 0.46, 0.89).normalize()
+          : new THREE.Vector3(0, 0.92, 0.38).normalize(),
+        handPostureL: isThrust ? 'grip' : 'flat',
+        handPostureR: isThrust ? 'grip' : 'flat',
       },
       phaseIndex,
       contraction01: lift,
@@ -977,10 +1053,11 @@ export function evaluateExerciseAnimation(
   }
 
   // =========================================================================
-  // 21. LYING LEG CURL
+  // 21. LYING LEG CURL (Pivoting Ankle-Roller Lever Arm Tracking Shins!)
   // =========================================================================
   if (animId === 'lying_leg_curl') {
     eq.flatBench.visible = true;
+    eq.legCurlStation.visible = true;
     const curl = 1 - depth;
     const by = 0.52;
     const pelvis = new THREE.Vector3(0, by, -0.06);
@@ -991,9 +1068,10 @@ export function evaluateExerciseAnimation(
     const torsoRight = new THREE.Vector3(-1, 0, 0);
 
     const kneeZ = -0.46;
-    const shinAng = curl * 1.95; // 0 = straight back (-Z), 1.95 rad = curled up toward glutes
+    const shinAng = curl * 1.92; // 0 = straight back (-Z), 1.92 rad = curled up toward glutes
     const footY = by - 0.04 + Math.sin(shinAng) * 0.4;
     const footZ = kneeZ - Math.cos(shinAng) * 0.4;
+    eq.legCurlArm.rotation.x = shinAng;
 
     return {
       pose: {
@@ -1010,6 +1088,9 @@ export function evaluateExerciseAnimation(
         elbowPoleR: new THREE.Vector3(-0.8, 0.2, 0.2).normalize(),
         kneePoleL: new THREE.Vector3(0, -1, 0),
         kneePoleR: new THREE.Vector3(0, -1, 0),
+        footForwardL: new THREE.Vector3(0, -Math.cos(shinAng), -Math.sin(shinAng)).normalize(),
+        footForwardR: new THREE.Vector3(0, -Math.cos(shinAng), -Math.sin(shinAng)).normalize(),
+        headForward: new THREE.Vector3(0, -0.82, 0.57).normalize(),
       },
       phaseIndex,
       contraction01: curl,
@@ -1018,19 +1099,22 @@ export function evaluateExerciseAnimation(
   }
 
   // =========================================================================
-  // 22. STANDING CALF RAISE
+  // 22. STANDING CALF RAISE (Full Heel-Drop Stretch -> High Plantarflexion!)
   // =========================================================================
   if (animId === 'calf_raise') {
     eq.calfBlock.visible = true;
     const lift = 1 - depth;
-    const riseY = 0.1 + lift * 0.13;
+    const riseY = 0.08 + lift * 0.14;
     const pose = makeStandingBase(0.88 + riseY, 0, 0.14);
-    pose.footL.set(0.14, 0.12 + lift * 0.08, 0.02);
-    pose.footR.set(-0.14, 0.12 + lift * 0.08, 0.02);
-    pose.footForwardL = new THREE.Vector3(0, -0.35 + (1 - lift) * 0.55, 1).normalize();
-    pose.footForwardR = new THREE.Vector3(0, -0.35 + (1 - lift) * 0.55, 1).normalize();
+    // Balls of feet perched cleanly on calf block front edge so heels drop below block on stretch
+    pose.footL.set(0.14, 0.095 + lift * 0.11, -0.02);
+    pose.footR.set(-0.14, 0.095 + lift * 0.11, -0.02);
+    pose.footForwardL = new THREE.Vector3(0, 0.32 - lift * 0.68, 1).normalize();
+    pose.footForwardR = new THREE.Vector3(0, 0.32 - lift * 0.68, 1).normalize();
     pose.handL.set(0.24, pose.pelvis.y - 0.02, 0.04);
     pose.handR.set(-0.24, pose.pelvis.y - 0.02, 0.04);
+    pose.handPostureL = 'neutral';
+    pose.handPostureR = 'neutral';
     return { pose, phaseIndex, contraction01: lift, cycle01 };
   }
 
@@ -1058,6 +1142,11 @@ export function evaluateExerciseAnimation(
         elbowPoleR: new THREE.Vector3(-0.15, -0.85, -0.5).normalize(),
         kneePoleL: new THREE.Vector3(0, -1, 0),
         kneePoleR: new THREE.Vector3(0, -1, 0),
+        footForwardL: new THREE.Vector3(0, -0.82, 0.57).normalize(),
+        footForwardR: new THREE.Vector3(0, -0.82, 0.57).normalize(),
+        headForward: new THREE.Vector3(0, -0.96, 0.28).normalize(),
+        handPostureL: 'flat',
+        handPostureR: 'flat',
       },
       phaseIndex,
       contraction01: 0.72 + breathe * 10,
@@ -1089,6 +1178,8 @@ export function evaluateExerciseAnimation(
         elbowPoleR: new THREE.Vector3(-0.2, -0.98, 0).normalize(),
         kneePoleL: new THREE.Vector3(1, 0, 0),
         kneePoleR: new THREE.Vector3(1, 0, 0),
+        handPostureL: 'neutral',
+        handPostureR: 'flat',
       },
       phaseIndex,
       contraction01: 0.75 + breathe * 8,
@@ -1303,6 +1394,10 @@ export function evaluateExerciseAnimation(
           elbowPoleR: new THREE.Vector3(-0.6, 0.5, -0.6).normalize(),
           kneePoleL: new THREE.Vector3(0, -1, 0),
           kneePoleR: new THREE.Vector3(0, -1, 0),
+          footForwardL: new THREE.Vector3(0, -0.8, 0.6).normalize(),
+          footForwardR: new THREE.Vector3(0, -0.8, 0.6).normalize(),
+          handPostureL: 'flat',
+          handPostureR: 'flat',
         },
         phaseIndex: 1,
         contraction01: dip,
@@ -1353,6 +1448,11 @@ export function evaluateExerciseAnimation(
         elbowPoleR: new THREE.Vector3(-0.3, 0.2, -0.9).normalize(),
         kneePoleL: new THREE.Vector3(0.1, -0.8, 0.6).normalize(),
         kneePoleR: new THREE.Vector3(-0.1, -0.8, 0.6).normalize(),
+        footForwardL: new THREE.Vector3(0, -0.8, 0.6).normalize(),
+        footForwardR: new THREE.Vector3(0, -0.8, 0.6).normalize(),
+        headForward: new THREE.Vector3(0, -0.85, 0.52).normalize(),
+        handPostureL: 'flat',
+        handPostureR: 'flat',
       },
       phaseIndex,
       contraction01: Math.abs(drive),
@@ -1361,7 +1461,7 @@ export function evaluateExerciseAnimation(
   }
 
   // =========================================================================
-  // 30. WORLD'S GREATEST STRETCH (Mobility Flow)
+  // 30. WORLD'S GREATEST STRETCH (Mobility Flow — Eyes Follow Skyward Hand!)
   // =========================================================================
   if (animId === 'worlds_greatest_stretch') {
     eq.floorMat.visible = true;
@@ -1383,7 +1483,7 @@ export function evaluateExerciseAnimation(
         head,
         torsoForward,
         torsoRight,
-        // Left arm opens skyward, right hand stays planted on mat!
+        // Left arm opens skyward, right hand stays planted flat on mat!
         handL: new THREE.Vector3(0.12 + open * 0.22, 0.18 + open * 0.96, 0.34 - open * 0.06),
         handR: new THREE.Vector3(-0.18, 0.03, 0.44),
         footL: new THREE.Vector3(0.24, 0.02, 0.44),
@@ -1392,6 +1492,10 @@ export function evaluateExerciseAnimation(
         elbowPoleR: new THREE.Vector3(-0.4, 0.2, -0.8).normalize(),
         kneePoleL: new THREE.Vector3(0.2, 0.6, 0.8).normalize(),
         kneePoleR: new THREE.Vector3(0, -1, 0),
+        footForwardR: new THREE.Vector3(0, -0.75, 0.66).normalize(),
+        headForward: new THREE.Vector3(open * 0.72, -0.5 + open * 1.15, 0.42).normalize(),
+        handPostureL: 'neutral',
+        handPostureR: 'flat',
       },
       phaseIndex,
       contraction01: open,
@@ -1411,6 +1515,9 @@ export function evaluateExerciseAnimation(
     pose.footR.set(-0.12, 0.13 + Math.max(0, -Math.sin(ph)) * 0.22, -Math.cos(ph) * 0.34);
     pose.handL.set(0.25, 1.16 + Math.sin(ph + Math.PI) * 0.08, 0.18 - Math.cos(ph) * 0.24);
     pose.handR.set(-0.25, 1.16 + Math.sin(ph) * 0.08, 0.18 + Math.cos(ph) * 0.24);
+    pose.headForward = new THREE.Vector3(0, 0, 1);
+    pose.handPostureL = 'neutral';
+    pose.handPostureR = 'neutral';
     // Scroll treadmill belt stripes
     eq.treadmillStripes.forEach((s, idx) => {
       const z = ((((-0.6 + idx * 0.38 - cycle01 * 1.52) % 1.52) + 1.52) % 1.52) - 0.72;
@@ -1423,6 +1530,10 @@ export function evaluateExerciseAnimation(
     eq.bike.visible = true;
     const ph = cycle01 * Math.PI * 2;
     eq.bikeWheel.rotation.x = ph * 2;
+    // Sync rotating crank arms & self-leveling platform pedals exactly with Forma's shoes!
+    eq.bikeCranks.rotation.x = -ph;
+    eq.bikePedalL.rotation.x = ph;
+    eq.bikePedalR.rotation.x = ph;
     const pelvis = new THREE.Vector3(0, 0.84, -0.26);
     const ribcage = new THREE.Vector3(0, 1.18, -0.02);
     const head = new THREE.Vector3(0, 1.36, 0.12);
@@ -1452,6 +1563,7 @@ export function evaluateExerciseAnimation(
         elbowPoleR: new THREE.Vector3(-0.3, -0.7, -0.6).normalize(),
         kneePoleL: new THREE.Vector3(0.08, 0.6, 0.8).normalize(),
         kneePoleR: new THREE.Vector3(-0.08, 0.6, 0.8).normalize(),
+        headForward: new THREE.Vector3(0, -0.1, 0.99).normalize(),
       },
       phaseIndex,
       contraction01: sine,
@@ -1461,9 +1573,33 @@ export function evaluateExerciseAnimation(
 
   if (animId === 'cardio_row') {
     eq.rower.visible = true;
-    const drive = 1 - depth; // 0 = catch forward, 1 = finish pulled back
-    const seatZ = 0.16 - drive * 0.56;
-    const lean = 0.34 - drive * 0.62;
+    // Authentic 1:2 Rowing Ergometer Sequencing:
+    // Drive (0..0.38): Legs -> Hips -> Arms | Finish (0.38..0.46) | Recovery (0.46..1.0): Arms -> Hips -> Legs
+    const t = ((cycle01 % 1) + 1) % 1;
+    let legDrive: number;
+    let hipSwing: number;
+    let armPull: number;
+    let rowPhase: 0 | 1 | 2 | 3;
+
+    if (t < 0.38) {
+      rowPhase = 0;
+      legDrive = easeInOut(t / 0.24);
+      hipSwing = easeInOut((t - 0.12) / 0.2);
+      armPull = easeInOut((t - 0.2) / 0.18);
+    } else if (t < 0.46) {
+      rowPhase = 1;
+      legDrive = 1;
+      hipSwing = 1;
+      armPull = 1;
+    } else {
+      rowPhase = t < 0.86 ? 2 : 3;
+      armPull = 1 - easeInOut((t - 0.46) / 0.18);
+      hipSwing = 1 - easeInOut((t - 0.58) / 0.2);
+      legDrive = 1 - easeInOut((t - 0.72) / 0.26);
+    }
+
+    const seatZ = 0.16 - legDrive * 0.56;
+    const lean = 0.34 - hipSwing * 0.62;
     const pelvis = new THREE.Vector3(0, 0.44, seatZ);
     const ribcage = new THREE.Vector3(
       0,
@@ -1471,13 +1607,16 @@ export function evaluateExerciseAnimation(
       seatZ + 0.44 * Math.sin(lean),
     );
     const head = new THREE.Vector3(0, 0.44 + 0.64 * Math.cos(lean), seatZ + 0.64 * Math.sin(lean));
-    const handleZ = 0.62 - drive * 0.9;
-    const handleY = 0.66 + drive * 0.06;
+    const handleZ = ribcage.z + 0.48 - armPull * 0.38;
+    const handleY = 0.64 + armPull * 0.08;
+    const handL = new THREE.Vector3(0.16, handleY, handleZ);
+    const handR = new THREE.Vector3(-0.16, handleY, handleZ);
 
     eq.rowerSeat.position.z = seatZ;
+    positionBarBetween(eq.rowerHandle, handR, handL);
     updateLinePoints(eq.rowerChain, [
       new THREE.Vector3(0, 0.56, 0.72),
-      new THREE.Vector3(0, handleY, handleZ),
+      new THREE.Vector3(0, handleY, handleZ + 0.02),
     ]);
 
     return {
@@ -1487,23 +1626,28 @@ export function evaluateExerciseAnimation(
         head,
         torsoForward: new THREE.Vector3(0, -Math.sin(lean), Math.cos(lean)).normalize(),
         torsoRight: new THREE.Vector3(-1, 0, 0),
-        handL: new THREE.Vector3(0.16, handleY, handleZ),
-        handR: new THREE.Vector3(-0.16, handleY, handleZ),
+        handL,
+        handR,
         footL: new THREE.Vector3(0.14, 0.28, 0.56),
         footR: new THREE.Vector3(-0.14, 0.28, 0.56),
         elbowPoleL: new THREE.Vector3(0.35, -0.2, -0.9).normalize(),
         elbowPoleR: new THREE.Vector3(-0.35, -0.2, -0.9).normalize(),
         kneePoleL: new THREE.Vector3(0.1, 0.9, 0.3).normalize(),
         kneePoleR: new THREE.Vector3(-0.1, 0.9, 0.3).normalize(),
+        footForwardL: new THREE.Vector3(0, 0.78, 0.62).normalize(),
+        footForwardR: new THREE.Vector3(0, 0.78, 0.62).normalize(),
+        headForward: new THREE.Vector3(0, 0, 1),
       },
-      phaseIndex,
-      contraction01: drive,
+      phaseIndex: rowPhase,
+      contraction01: (legDrive + hipSwing + armPull) / 3,
       cycle01,
     };
   }
 
   if (animId === 'jump_rope') {
     eq.jumpRopeLine.visible = true;
+    eq.jumpRopeHandleL.visible = true;
+    eq.jumpRopeHandleR.visible = true;
     const ph = cycle01 * Math.PI * 2;
     const hop = Math.max(0, Math.sin(ph)) * 0.14;
     const pose = makeStandingBase(0.88 + hop, 0, 0.12);
@@ -1512,16 +1656,22 @@ export function evaluateExerciseAnimation(
     pose.handL.set(0.32, 0.94 + hop * 0.5, 0.16);
     pose.handR.set(-0.32, 0.94 + hop * 0.5, 0.16);
 
-    // Spinning rope parabolic arc
+    // Sculpted ergonomic handles pointing slightly outward from wrists
+    eq.jumpRopeHandleL.position.copy(pose.handL);
+    eq.jumpRopeHandleL.rotation.set(0, -0.18, -0.18);
+    eq.jumpRopeHandleR.position.copy(pose.handR);
+    eq.jumpRopeHandleR.rotation.set(0, Math.PI + 0.18, 0.18);
+
+    // Spinning rope parabolic arc anchored seamlessly to handle swivel tips!
     const ropePts: THREE.Vector3[] = [];
     const ropeAng = ph - Math.PI / 2;
-    const steps = 16;
+    const steps = 18;
     for (let i = 0; i <= steps; i++) {
       const u = i / steps;
-      const x = THREE.MathUtils.lerp(-0.32, 0.32, u);
+      const x = THREE.MathUtils.lerp(-0.4, 0.4, u);
       const arch = Math.sin(u * Math.PI);
-      const y = 0.94 + Math.sin(ropeAng) * arch * 0.92;
-      const z = 0.16 + Math.cos(ropeAng) * arch * 0.92;
+      const y = 0.93 + hop * 0.5 + Math.sin(ropeAng) * arch * 0.92;
+      const z = 0.17 + Math.cos(ropeAng) * arch * 0.92;
       ropePts.push(new THREE.Vector3(x, Math.max(0.02, y), z));
     }
     updateLinePoints(eq.jumpRopeLine, ropePts);

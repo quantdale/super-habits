@@ -105,8 +105,9 @@ describe('3D Workout Form Studio library & kinematics', () => {
       expect(rig.muscleMats.core.emissiveIntensity).toBeGreaterThan(0.1);
       expect(rig.muscleMats.glutes.emissiveIntensity).toBe(0);
 
-      // Verify finite geometry across both Forma and all 15 equipment models
+      // Verify finite geometry across both Forma and all commercial gym equipment models
       let meshCount = 0;
+      let nonFiniteVertices = 0;
       for (const root of [rig.root, eq.root]) {
         root.traverse((obj) => {
           if (obj instanceof THREE.Mesh) {
@@ -114,13 +115,18 @@ describe('3D Workout Form Studio library & kinematics', () => {
             const pos = obj.geometry.attributes.position as THREE.BufferAttribute;
             expect(pos.count).toBeGreaterThan(0);
             for (let i = 0; i < pos.count; i++) {
-              expect(Number.isFinite(pos.getX(i))).toBe(true);
-              expect(Number.isFinite(pos.getY(i))).toBe(true);
-              expect(Number.isFinite(pos.getZ(i))).toBe(true);
+              if (
+                !Number.isFinite(pos.getX(i)) ||
+                !Number.isFinite(pos.getY(i)) ||
+                !Number.isFinite(pos.getZ(i))
+              ) {
+                nonFiniteVertices += 1;
+              }
             }
           }
         });
       }
+      expect(nonFiniteVertices).toBe(0);
       expect(meshCount).toBeGreaterThan(150);
 
       // Pose update connects all 16 joints cleanly with zero NaNs
@@ -129,5 +135,77 @@ describe('3D Workout Form Studio library & kinematics', () => {
       expect(joints.neck.distanceTo(joints.ribcage)).toBeLessThan(0.05);
       expect(joints.head.distanceTo(joints.neck)).toBeGreaterThan(0.1);
     }
+  });
+
+  it('synchronizes new commercial gym hardware, swappable cable attachments, and pose-aware hands/gaze', () => {
+    const eq = buildStudioEquipment(false);
+    const rig = buildFormaRig(false);
+
+    // Bench press rack uprights on barbell bench & incline barbell press
+    evaluateExerciseAnimation('flat_barbell_bench', 1.0, eq);
+    expect(eq.benchRack.visible).toBe(true);
+    expect(eq.barbell.visible).toBe(true);
+
+    evaluateExerciseAnimation('incline_barbell_press', 1.0, eq);
+    expect(eq.benchRack.visible).toBe(true);
+    expect(eq.inclineBench.visible).toBe(true);
+
+    // Pivoting lying leg-curl roller arm tracks knee flexion
+    evaluateExerciseAnimation('lying_leg_curl', 0.4, eq);
+    expect(eq.legCurlStation.visible).toBe(true);
+    expect(eq.legCurlArm.rotation.x).toBeGreaterThan(0.1);
+
+    // Spinning bike cranks & self-leveling pedals stay counter-rotated
+    evaluateExerciseAnimation('cardio_bike', 0.35, eq);
+    expect(eq.bike.visible).toBe(true);
+    expect(eq.bikeCranks.rotation.x).toBeCloseTo(-eq.bikePedalL.rotation.x, 5);
+    expect(eq.bikePedalL.rotation.x).toBeCloseTo(eq.bikePedalR.rotation.x, 5);
+
+    // Ergonomic rowing handle + 1:2 drive-recovery sequencing
+    const rowOut = evaluateExerciseAnimation('cardio_row', 0.6, eq);
+    expect(eq.rower.visible).toBe(true);
+    expect(eq.rowerHandle.visible).toBe(true);
+    expect(rowOut.pose.headForward).toBeDefined();
+
+    // Swappable cable attachments: Lat bar + thigh pad, V-grip + footplate, Braided rope
+    evaluateExerciseAnimation('lat_pulldown', 0.8, eq);
+    expect(eq.cableHandle.visible).toBe(true);
+    expect(eq.latThighPad.visible).toBe(true);
+    expect(eq.cableVGrip.visible).toBe(false);
+    expect(eq.cableRope.visible).toBe(false);
+
+    evaluateExerciseAnimation('cable_row', 0.8, eq);
+    expect(eq.cableVGrip.visible).toBe(true);
+    expect(eq.cableFootPlate.visible).toBe(true);
+    expect(eq.cableHandle.visible).toBe(false);
+
+    for (const ropeAnim of ['face_pull', 'triceps_pushdown'] as const) {
+      evaluateExerciseAnimation(ropeAnim, 0.5, eq);
+      expect(eq.cableRope.visible).toBe(true);
+      expect(eq.cableRopeLeft.visible).toBe(true);
+      expect(eq.cableRopeRight.visible).toBe(true);
+      expect(eq.cableHandle.visible).toBe(false);
+    }
+
+    // Jump rope ergonomic handles
+    evaluateExerciseAnimation('jump_rope', 0.2, eq);
+    expect(eq.jumpRopeHandleL.visible).toBe(true);
+    expect(eq.jumpRopeHandleR.visible).toBe(true);
+
+    // Crosswise bench support on hip thrust & Bulgarian split squat
+    const thrust = evaluateExerciseAnimation('hip_thrust', 0.4, eq);
+    expect(eq.flatBench.rotation.y).toBeCloseTo(Math.PI / 2, 4);
+    expect(thrust.pose.headForward).toBeDefined();
+
+    evaluateExerciseAnimation('bulgarian_split_squat', 0.8, eq);
+    expect(eq.flatBench.rotation.y).toBeCloseTo(Math.PI / 2, 4);
+
+    // Flat-palm hand posture & independent gaze update cleanly on Forma 3.0
+    const pushUp = evaluateExerciseAnimation('push_up', 1.0, eq);
+    expect(pushUp.pose.handPostureL).toBe('flat');
+    expect(pushUp.pose.handPostureR).toBe('flat');
+    expect(pushUp.pose.headForward).toBeDefined();
+    const solved = rig.updatePose(pushUp.pose);
+    expect(Number.isFinite(solved.head.y)).toBe(true);
   });
 });

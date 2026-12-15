@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import {
   addArchFacade,
+  addBalustrade,
   addBeveledBlock,
   addBlueprintBox,
+  addBlueprintCone,
   addCarvedStairs,
   addFlutedColumn,
   addGoldenMotes,
@@ -59,10 +61,10 @@ export function buildSanctuary(tones: MaterialTone[]): BuiltStructureScene {
     seed: 101,
   });
 
-  // Blueprint wireframe ghost
+  // Bespoke Monument Valley pavilion wireframe ghost (0/6 blueprint)
   addBlueprintBox(blueprintGroup, 3.4, 0.45, 3.4, 0, 0.35, 0);
-  addBlueprintBox(blueprintGroup, 2.2, 2.0, 2.2, 0, 1.6, 0);
-  addBlueprintBox(blueprintGroup, 2.4, 0.9, 2.4, 0, 3.05, 0);
+  addBlueprintBox(blueprintGroup, 2.2, 2.1, 2.2, 0, 1.65, 0);
+  addBlueprintCone(blueprintGroup, 1.9, 1.18, 4, 0, 3.42, 0, 0x5c85e6, Math.PI / 4);
 
   // --- TIER 1: Carved Limestone Courtyard, Cheek-Wall Steps & Inlaid Compass Mosaic ---
   addBeveledBlock(tierGroups[0], 3.42, 0.32, 3.42, stone, 0, 0.28, 0, { bevel: 0.04, seed: 11 });
@@ -70,7 +72,7 @@ export function buildSanctuary(tones: MaterialTone[]): BuiltStructureScene {
     bevel: 0.03,
     seed: 12,
   });
-  // Carved stepped plinth rim corners
+  // Carved stepped plinth rim corners + subtle recessed pilaster bays along plinth flanks
   for (const [cx, cz] of [
     [-1.58, -1.58],
     [1.58, -1.58],
@@ -81,6 +83,17 @@ export function buildSanctuary(tones: MaterialTone[]): BuiltStructureScene {
       bevel: 0.025,
       seed: 15,
     });
+  }
+  for (let side = 0; side < 4; side++) {
+    const pG = new THREE.Group();
+    pG.rotation.y = (side * Math.PI) / 2;
+    for (const px of [-0.96, 0.96]) {
+      addBeveledBlock(pG, 0.14, 0.28, 0.08, stoneDeep, px, 0.28, 1.72, {
+        bevel: 0.01,
+        seed: 17 + side,
+      });
+    }
+    tierGroups[0].add(pG);
   }
   addCarvedStairs(tierGroups[0], {
     steps: 4,
@@ -154,7 +167,7 @@ export function buildSanctuary(tones: MaterialTone[]): BuiltStructureScene {
     });
   }
 
-  // --- TIER 3: TRUE Pierced Pointed Monument Valley Archways + Hanging Filigree Hearth Lantern ---
+  // --- TIER 3: TRUE Pierced Pointed Monument Valley Archways + Carved Archivolts & Hanging Filigree Lantern ---
   for (let i = 0; i < 4; i++) {
     const a = (i * Math.PI) / 2;
     const dist = 1.02;
@@ -170,8 +183,17 @@ export function buildSanctuary(tones: MaterialTone[]): BuiltStructureScene {
       archHeight: 0.96,
       style: 'pointed',
       color: stone,
+      archivoltColor: stoneWarm,
       keystoneColor: accent2,
       seed: 60 + i * 7,
+    });
+  }
+  // Subtle interior diagonal groin-vault stone ribs uniting the 4 columns beneath the ceiling
+  for (const ry of [Math.PI / 4, -Math.PI / 4]) {
+    addBeveledBlock(tierGroups[2], 2.48, 0.1, 0.12, stoneDeep, 0, 2.52, 0, {
+      bevel: 0.014,
+      ry,
+      seed: 78,
     });
   }
   // Stepped carved cornice entablature crowning all 4 arch facades
@@ -208,7 +230,7 @@ export function buildSanctuary(tones: MaterialTone[]): BuiltStructureScene {
     false,
     false,
   );
-  // Bronze lantern cage rings & crown cap
+  // Bronze lantern cage rings (equatorial + twin vertical filigree hoops) & crown cap
   addMesh(hearthLantern, new THREE.CylinderGeometry(0.16, 0.22, 0.06, 6), brassMat, 0, 0.18, 0);
   addMesh(hearthLantern, new THREE.CylinderGeometry(0.18, 0.1, 0.07, 6), brassMat, 0, -0.18, 0);
   addMesh(
@@ -219,6 +241,17 @@ export function buildSanctuary(tones: MaterialTone[]): BuiltStructureScene {
     0,
     0,
   ).rotation.x = Math.PI / 2;
+  for (const ry of [0, Math.PI / 2]) {
+    const vRing = addMesh(
+      hearthLantern,
+      new THREE.TorusGeometry(0.24, 0.013, 4, 12),
+      brassMat,
+      0,
+      0,
+      0,
+    );
+    vRing.rotation.y = ry;
+  }
   tierGroups[2].add(hearthLantern);
 
   // Sculpted dancing flame tongues on the corner braziers
@@ -256,10 +289,29 @@ export function buildSanctuary(tones: MaterialTone[]): BuiltStructureScene {
     bevel: 0.02,
     seed: 92,
   });
-  // Low stone terrace parapet rim & sculpted stone meditation bench
-  addBeveledBlock(tierGroups[3], 1.32, 0.16, 0.1, stoneWarm, 2.06, 1.1, 0.62, {
-    bevel: 0.015,
+  // Carved stone terrace balustrades framing the garden edge & sculpted stone meditation bench
+  addBalustrade(tierGroups[3], {
+    length: 1.26,
+    height: 0.28,
+    color: stone,
+    trimColor: stoneWarm,
+    x: 2.06,
+    y: 1.03,
+    z: 0.62,
+    posts: 5,
     seed: 93,
+  });
+  addBalustrade(tierGroups[3], {
+    length: 1.54,
+    height: 0.28,
+    color: stone,
+    trimColor: stoneWarm,
+    x: 2.68,
+    y: 1.03,
+    z: -0.15,
+    rotY: Math.PI / 2,
+    posts: 6,
+    seed: 97,
   });
   addBeveledBlock(tierGroups[3], 0.62, 0.08, 0.26, stoneWarm, 1.68, 1.26, 0.05, {
     bevel: 0.015,

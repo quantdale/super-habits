@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import {
   addBeveledBlock,
   addBlueprintBox,
+  addBlueprintCone,
+  addBlueprintCylinder,
   addGabledRoof,
   addGoldenMotes,
   addMesh,
@@ -56,7 +58,10 @@ export function buildWindmill(tones: MaterialTone[]): BuiltStructureScene {
     seed: 301,
   });
 
-  addBlueprintBox(blueprintGroup, 1.7, 3.0, 1.7, 0, 1.7, 0, 0x2b9962);
+  // Bespoke tapered windmill tower + conical cap + granary wireframe (0/6 blueprint)
+  addBlueprintCylinder(blueprintGroup, 0.78, 1.22, 2.4, 8, 0, 1.32, 0, 0x2b9962);
+  addBlueprintCone(blueprintGroup, 0.96, 1.08, 8, 0, 3.78, 0, 0x2b9962);
+  addBlueprintBox(blueprintGroup, 1.18, 0.86, 1.0, 1.38, 0.55, -0.15, 0x2b9962);
 
   // --- TIER 1: Golden Wheat Terrace with Grain Tufts, Split-Rail Fence & Cobble Path ---
   addBeveledBlock(tierGroups[0], 1.72, 0.22, 1.5, 0xc79238, -1.36, 0.21, 0.72, {
@@ -107,6 +112,22 @@ export function buildWindmill(tones: MaterialTone[]): BuiltStructureScene {
       seed: 340 + i,
     });
   });
+  // Subtle clusters of tiny faceted meadow wildflowers beside the cobblestone path
+  const flowerCols = [0xf26444, 0xf7d052, 0xf28db2, 0xfff5d6];
+  for (const [fx, fz, ci] of [
+    [-0.44, 1.66, 0],
+    [-0.28, 1.82, 1],
+    [0.82, 1.66, 2],
+    [1.18, 2.02, 3],
+    [0.12, 2.38, 1],
+  ] as const) {
+    addShaded(tierGroups[0], new THREE.OctahedronGeometry(0.055, 0), flowerCols[ci], {
+      x: fx,
+      y: 0.16,
+      z: fz,
+      seed: 345 + ci,
+    });
+  }
 
   // --- TIER 2: Battered Fieldstone Base & Whitewashed Timber-Framed Mill Tower ---
   const baseGeo = loftProfile(
@@ -160,7 +181,7 @@ export function buildWindmill(tones: MaterialTone[]): BuiltStructureScene {
     bevel: 0.02,
     seed: 360,
   });
-  // Exposed timber corner posts on granary
+  // Exposed timber corner posts + half-timbered diagonal framing braces on granary facade
   for (const [gx, gz] of [
     [0.82, -0.62],
     [1.94, -0.62],
@@ -169,6 +190,43 @@ export function buildWindmill(tones: MaterialTone[]): BuiltStructureScene {
   ]) {
     addBeveledBlock(tierGroups[2], 0.09, 0.88, 0.09, timberDark, gx, 0.56, gz, { seed: 361 });
   }
+  addBeveledBlock(tierGroups[2], 1.16, 0.06, 0.06, timberDark, 1.38, 0.24, 0.34, { seed: 364 });
+  for (const [bx, rz] of [
+    [1.04, 0.55],
+    [1.72, -0.55],
+  ] as const) {
+    addBeveledBlock(tierGroups[2], 0.055, 0.42, 0.05, timberDark, bx, 0.42, 0.34, {
+      rz,
+      seed: 366,
+    });
+  }
+  // Alpine wooden window flowerbox with tiny red & gold blooms beneath granary window
+  addBeveledBlock(tierGroups[2], 0.32, 0.075, 0.1, timber, 1.38, 0.44, 0.4, {
+    bevel: 0.008,
+    seed: 367,
+  });
+  for (let b = -1; b <= 1; b++) {
+    addShaded(
+      tierGroups[2],
+      new THREE.OctahedronGeometry(0.042, 0),
+      b === 0 ? 0xf5cc49 : 0xe0523c,
+      { x: 1.38 + b * 0.085, y: 0.495, z: 0.41, seed: 368 + b },
+    );
+  }
+  // Spoked wooden mill-cart wheel leaning artistically against granary outer wall!
+  const wheelG = new THREE.Group();
+  wheelG.position.set(2.04, 0.34, 0.06);
+  wheelG.rotation.set(0, Math.PI / 2, -0.18);
+  addMesh(wheelG, new THREE.TorusGeometry(0.24, 0.026, 5, 10), matte(timber, 0.85, 0.05));
+  for (let sp = 0; sp < 4; sp++) {
+    const spoke = addMesh(
+      wheelG,
+      new THREE.BoxGeometry(0.024, 0.46, 0.022),
+      matte(timberDark, 0.86, 0.04),
+    );
+    spoke.rotation.z = (sp * Math.PI) / 4;
+  }
+  tierGroups[2].add(wheelG);
   addGabledRoof(tierGroups[2], {
     x: 1.38,
     y: 0.96,
@@ -245,6 +303,26 @@ export function buildWindmill(tones: MaterialTone[]): BuiltStructureScene {
     rx: -0.44,
     seed: 380,
   });
+  // Projecting timber grain-sack hoist beam with pulley & hanging burlap sack on turret flank!
+  addBeveledBlock(tierGroups[3], 0.46, 0.07, 0.07, timberDark, -0.94, 2.94, 0.0, { seed: 381 });
+  addMesh(
+    tierGroups[3],
+    new THREE.CylinderGeometry(0.012, 0.012, 0.44, 5),
+    matte(0xc4a474, 0.9, 0.02),
+    -1.12,
+    2.7,
+    0,
+  );
+  const sackGeo = loftProfile(
+    [
+      { y: 0, rx: 0.11, rz: 0.09 },
+      { y: 0.12, rx: 0.12, rz: 0.1 },
+      { y: 0.24, rx: 0.055, rz: 0.055 },
+      { y: 0.28, rx: 0.07, rz: 0.07 },
+    ],
+    6,
+  );
+  addShaded(tierGroups[3], sackGeo, 0xd4b687, { x: -1.12, y: 2.26, z: 0, seed: 382 });
 
   // --- TIER 5: Four Intricately Latticed Rotating Linen Windmill Sails! ---
   const sailsHub = new THREE.Group();

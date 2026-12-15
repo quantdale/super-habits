@@ -37,6 +37,19 @@ export function matte(
   });
 }
 
+export function smoothMat(
+  color: number | string,
+  roughness = 0.62,
+  metalness = 0.06,
+): THREE.MeshStandardMaterial {
+  return new THREE.MeshStandardMaterial({
+    color: new THREE.Color(color),
+    roughness,
+    metalness,
+    flatShading: false,
+  });
+}
+
 export function matteVertex(roughness = 0.88, metalness = 0.04): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({
     color: 0xffffff,
@@ -568,4 +581,245 @@ export function createGradientDome(
   const mesh = new THREE.Mesh(geo, mat);
   mesh.renderOrder = -10;
   return { mesh, setColors: update };
+}
+
+/* ---------- Smooth-Shaded Realistic Sculpting Primitives ---------- */
+
+export type SmoothLoftRing = {
+  y: number;
+  rx: number;
+  rz: number;
+  ox?: number;
+  oz?: number;
+  shape?: (
+    angle: number,
+  ) => number | { rMul?: number; rxMul?: number; rzMul?: number; dy?: number };
+};
+
+/**
+ * Builds a watertight, indexed, smooth-normal organic BufferGeometry with
+ * seamless 360° shared-vertex wrap (zero vertical seam line).
+ * Designed for realistic human anatomy, muscles, shoes, and ergonomic gym gear.
+ */
+export function loftSmoothProfile(
+  rings: SmoothLoftRing[],
+  radialSegs = 20,
+  opts: { capBottom?: boolean; capTop?: boolean; angleOffset?: number } = {},
+): THREE.BufferGeometry {
+  const { capBottom = true, capTop = true, angleOffset = 0 } = opts;
+  const ringCount = rings.length;
+  const positions: number[] = [];
+  const indices: number[] = [];
+
+  for (let r = 0; r < ringCount; r++) {
+    const ring = rings[r];
+    const ox = ring.ox ?? 0;
+    const oz = ring.oz ?? 0;
+    for (let s = 0; s < radialSegs; s++) {
+      const a = angleOffset + (s / radialSegs) * Math.PI * 2;
+      let rxMul = 1;
+      let rzMul = 1;
+      let dy = 0;
+      if (ring.shape) {
+        const res = ring.shape(a);
+        if (typeof res === 'number') {
+          rxMul = res;
+          rzMul = res;
+        } else {
+          const baseMul = res.rMul ?? 1;
+          rxMul = baseMul * (res.rxMul ?? 1);
+          rzMul = baseMul * (res.rzMul ?? 1);
+          dy = res.dy ?? 0;
+        }
+      }
+      positions.push(
+        ox + Math.sin(a) * ring.rx * rxMul,
+        ring.y + dy,
+        oz + Math.cos(a) * ring.rz * rzMul,
+      );
+    }
+  }
+
+  for (let r = 0; r < ringCount - 1; r++) {
+    const rowA = r * radialSegs;
+    const rowB = (r + 1) * radialSegs;
+    for (let s = 0; s < radialSegs; s++) {
+      const sNext = (s + 1) % radialSegs;
+      const a = rowA + s;
+      const b = rowA + sNext;
+      const c = rowB + sNext;
+      const d = rowB + s;
+      indices.push(a, b, c, a, c, d);
+    }
+  }
+
+  if (capBottom && ringCount > 0) {
+    const cIdx = positions.length / 3;
+    positions.push(rings[0].ox ?? 0, rings[0].y, rings[0].oz ?? 0);
+    // Duplicate bottom ring vertices so flat cap normals never bend the smooth side-wall normals
+    const ringCopyStart = positions.length / 3;
+    for (let s = 0; s < radialSegs; s++) {
+      const src = s * 3;
+      positions.push(positions[src], positions[src + 1], positions[src + 2]);
+    }
+    for (let s = 0; s < radialSegs; s++) {
+      const sNext = (s + 1) % radialSegs;
+      indices.push(cIdx, ringCopyStart + sNext, ringCopyStart + s);
+    }
+  }
+
+  if (capTop && ringCount > 0) {
+    const lastRow = (ringCount - 1) * radialSegs;
+    const cIdx = positions.length / 3;
+    const last = rings[ringCount - 1];
+    positions.push(last.ox ?? 0, last.y, last.oz ?? 0);
+    // Duplicate top ring vertices so flat cap normals never bend the smooth side-wall normals
+    const ringCopyStart = positions.length / 3;
+    for (let s = 0; s < radialSegs; s++) {
+      const src = (lastRow + s) * 3;
+      positions.push(positions[src], positions[src + 1], positions[src + 2]);
+    }
+    for (let s = 0; s < radialSegs; s++) {
+      const sNext = (s + 1) % radialSegs;
+      indices.push(cIdx, ringCopyStart + s, ringCopyStart + sNext);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Smooth tube swept along a 3D Catmull-Rom curve — ideal for ergonomic handlebars,
+ * braided cable ropes, hydraulic hoses, and sculpted jump ropes.
+ */
+export function createCurveTube(
+  points: THREE.Vector3[],
+  radius: number,
+  tubularSegments = 16,
+  radialSegments = 8,
+): THREE.BufferGeometry {
+  const curve = new THREE.CatmullRomCurve3(points);
+  const geo = new THREE.TubeGeometry(curve, tubularSegments, radius, radialSegments, false);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Smooth rounded-bevel box (centered at origin) for plush gym upholstery & sleek housings.
+ */
+export function createSmoothRoundedBox(
+  w: number,
+  h: number,
+  d: number,
+  radius = Math.min(w, h, d) * 0.22,
+  bevelSegments = 2,
+): THREE.BufferGeometry {
+  const r = Math.min(radius, w * 0.42, h * 0.42, d * 0.42);
+  const hw = w / 2 - r;
+  const hh = h / 2 - r;
+  const depth = Math.max(0.004, d - r * 2);
+
+  const shape = new THREE.Shape();
+  shape.moveTo(-hw, -hh - r);
+  shape.lineTo(hw, -hh - r);
+  shape.quadraticCurveTo(hw + r, -hh - r, hw + r, -hh);
+  shape.lineTo(hw + r, hh);
+  shape.quadraticCurveTo(hw + r, hh + r, hw, hh + r);
+  shape.lineTo(-hw, hh + r);
+  shape.quadraticCurveTo(-hw - r, hh + r, -hw - r, hh);
+  shape.lineTo(-hw - r, -hh);
+  shape.quadraticCurveTo(-hw - r, -hh - r, -hw, -hh - r);
+  shape.closePath();
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth,
+    bevelEnabled: r > 0.002,
+    bevelThickness: r,
+    bevelSize: r * 0.015,
+    bevelSegments,
+    curveSegments: 2,
+  });
+  geo.translate(0, 0, -depth / 2);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Carved projecting archivolt rim molding following a semicircular or pointed arch curve.
+ * Centered at x=0, bottom at y=0, depth centered on z=0.
+ */
+export function createArchMolding(opts: {
+  archWidth: number;
+  archHeight: number;
+  rimWidth: number;
+  depth: number;
+  style?: 'round' | 'pointed';
+  curveSegs?: number;
+}): THREE.BufferGeometry {
+  const { archWidth, archHeight, rimWidth, depth, style = 'round', curveSegs = 10 } = opts;
+  const ihw = archWidth / 2;
+  const ohw = ihw + rimWidth;
+  const shape = new THREE.Shape();
+
+  if (style === 'pointed') {
+    const springY = Math.max(0.05, archHeight - ihw * 1.12);
+    const outerTop = archHeight + rimWidth * 1.15;
+    shape.moveTo(-ohw, springY);
+    for (let i = 1; i <= curveSegs; i++) {
+      const t = i / curveSegs;
+      const x = -ohw * (1 - t);
+      const y = springY + (outerTop - springY) * Math.pow(Math.sin(t * Math.PI * 0.5), 0.85);
+      shape.lineTo(x, y);
+    }
+    for (let i = 1; i <= curveSegs; i++) {
+      const t = i / curveSegs;
+      const x = ohw * t;
+      const y = springY + (outerTop - springY) * Math.pow(Math.sin((1 - t) * Math.PI * 0.5), 0.85);
+      shape.lineTo(x, y);
+    }
+    shape.lineTo(ihw, springY);
+    for (let i = 1; i <= curveSegs; i++) {
+      const t = i / curveSegs;
+      const x = ihw * (1 - t);
+      const y = springY + (archHeight - springY) * Math.pow(Math.sin(t * Math.PI * 0.5), 0.85);
+      shape.lineTo(x, y);
+    }
+    for (let i = 1; i <= curveSegs; i++) {
+      const t = i / curveSegs;
+      const x = -ihw * t;
+      const y =
+        springY + (archHeight - springY) * Math.pow(Math.sin((1 - t) * Math.PI * 0.5), 0.85);
+      shape.lineTo(x, y);
+    }
+  } else {
+    const r = Math.min(ihw, archHeight * 0.85);
+    const springY = Math.max(0.04, archHeight - r);
+    shape.moveTo(-ohw, springY);
+    for (let i = 1; i <= curveSegs; i++) {
+      const a = Math.PI - (i / curveSegs) * Math.PI;
+      shape.lineTo(Math.cos(a) * ohw, springY + Math.sin(a) * (r + rimWidth));
+    }
+    shape.lineTo(ihw, springY);
+    for (let i = 1; i <= curveSegs; i++) {
+      const a = (i / curveSegs) * Math.PI;
+      shape.lineTo(Math.cos(a) * ihw, springY + Math.sin(a) * r);
+    }
+  }
+  shape.closePath();
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth,
+    bevelEnabled: true,
+    bevelThickness: Math.min(0.014, depth * 0.14),
+    bevelSize: Math.min(0.01, rimWidth * 0.12),
+    bevelSegments: 1,
+    curveSegments: 1,
+  });
+  geo.translate(0, 0, -depth / 2);
+  geo.computeVertexNormals();
+  return geo;
 }

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {
+  createArchMolding,
   createArchWall,
   createBeveledBox,
   createVolumetricBeam,
@@ -391,6 +392,7 @@ export function addArchFacade(
     style?: 'round' | 'pointed' | 'chamfer';
     color: number;
     keystoneColor?: number;
+    archivoltColor?: number;
     seed?: number;
   },
 ): THREE.Group {
@@ -410,6 +412,26 @@ export function addArchFacade(
   });
   addShaded(g, archGeo, opts.color, { jitter: 0.026, aoBottom: 0.09, seed: opts.seed ?? 80 });
 
+  // Carved projecting archivolt rim molding framing the arch opening for architectural depth
+  if (opts.archivoltColor !== undefined && (opts.style ?? 'round') !== 'chamfer') {
+    const rimW = Math.min(0.085, (opts.width - opts.archWidth) * 0.28);
+    if (rimW > 0.025) {
+      const moldGeo = createArchMolding({
+        archWidth: opts.archWidth,
+        archHeight: opts.archHeight,
+        rimWidth: rimW,
+        depth: opts.depth + 0.048,
+        style: opts.style === 'pointed' ? 'pointed' : 'round',
+        curveSegs: 8,
+      });
+      addShaded(g, moldGeo, opts.archivoltColor, {
+        jitter: 0.024,
+        aoBottom: 0.08,
+        seed: (opts.seed ?? 80) + 3,
+      });
+    }
+  }
+
   if (opts.keystoneColor !== undefined) {
     const keyH = Math.min(0.22, (opts.height - opts.archHeight) * 0.72);
     if (keyH > 0.04) {
@@ -417,7 +439,7 @@ export function addArchFacade(
         g,
         keyH * 0.78,
         keyH,
-        opts.depth + 0.06,
+        opts.depth + 0.072,
         opts.keystoneColor,
         0,
         opts.archHeight + keyH * 0.35,
@@ -425,6 +447,72 @@ export function addArchFacade(
         { bevel: 0.014, seed: (opts.seed ?? 80) + 5 },
       );
     }
+  }
+
+  parent.add(g);
+  return g;
+}
+
+/**
+ * Carved classical stone balustrade with bottom curb, rhythmic balusters, and molded top handrail.
+ */
+export function addBalustrade(
+  parent: THREE.Object3D,
+  opts: {
+    length: number;
+    height?: number;
+    color: number;
+    trimColor?: number;
+    x: number;
+    y: number;
+    z: number;
+    rotY?: number;
+    posts?: number;
+    seed?: number;
+  },
+): THREE.Group {
+  const {
+    length,
+    height = 0.28,
+    color,
+    trimColor = color,
+    x,
+    y,
+    z,
+    rotY = 0,
+    posts = Math.max(3, Math.round(length / 0.22)),
+    seed = 95,
+  } = opts;
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+  g.rotation.y = rotY;
+
+  // Lower stone curb & molded top handrail
+  addBeveledBlock(g, length, 0.055, 0.085, trimColor, 0, 0.028, 0, {
+    bevel: 0.008,
+    seed: seed + 1,
+  });
+  addBeveledBlock(g, length + 0.04, 0.055, 0.095, color, 0, height - 0.028, 0, {
+    bevel: 0.009,
+    seed: seed + 2,
+  });
+
+  // Rhythmic carved balusters
+  const span = length - 0.12;
+  for (let i = 0; i < posts; i++) {
+    const u = posts === 1 ? 0 : i / (posts - 1) - 0.5;
+    const isEnd = i === 0 || i === posts - 1;
+    addBeveledBlock(
+      g,
+      isEnd ? 0.075 : 0.042,
+      height - 0.07,
+      isEnd ? 0.075 : 0.042,
+      isEnd ? trimColor : color,
+      u * span,
+      height / 2,
+      0,
+      { bevel: 0.006, seed: seed + 5 + i },
+    );
   }
 
   parent.add(g);
@@ -664,6 +752,15 @@ export function addTiledPyramidRoof(
     g.add(cornerG);
   }
 
+  // Subtle horizontal stepped terracotta tile courses wrapping the bellcast slope
+  for (const frac of [0.28, 0.56]) {
+    const courseW = width * (1 - frac * 0.72);
+    addBeveledBlock(g, courseW, 0.04, courseW, fasciaColor, 0, height * frac + 0.04, 0, {
+      bevel: 0.008,
+      seed: seed + Math.round(frac * 100),
+    });
+  }
+
   // Stepped terracotta & stone crown cap boss
   addBeveledBlock(g, 0.24, 0.11, 0.24, ridgeColor, 0, height + 0.03, 0, {
     bevel: 0.02,
@@ -725,7 +822,7 @@ export function addGabledRoof(
   const angle = Math.atan2(height, overW);
 
   for (const side of [-1, 1]) {
-    const slab = addBeveledBlock(
+    addBeveledBlock(
       g,
       slopeLen,
       0.085,
@@ -736,7 +833,39 @@ export function addGabledRoof(
       0,
       { bevel: 0.015, rz: side * -angle, seed: seed + 4 + side },
     );
-    void slab;
+    // Crisp standing-seam / timber batten ribs running down the roof slope
+    const ribCount = Math.max(2, Math.round(depth / 0.36));
+    for (let r = 0; r < ribCount; r++) {
+      const rz = -depth * 0.42 + (ribCount === 1 ? 0 : (r / (ribCount - 1)) * depth * 0.84);
+      addBeveledBlock(
+        g,
+        slopeLen * 0.96,
+        0.028,
+        0.034,
+        bargeColor,
+        side * (overW * 0.48),
+        height * 0.555,
+        rz,
+        { bevel: 0.004, rz: side * -angle, seed: seed + 20 + r },
+      );
+    }
+  }
+
+  // Molded bargeboard gable trim boards on front & rear roof eaves
+  for (const ez of [-(depth / 2 + 0.095), depth / 2 + 0.095]) {
+    for (const side of [-1, 1]) {
+      addBeveledBlock(
+        g,
+        slopeLen + 0.04,
+        0.095,
+        0.045,
+        bargeColor,
+        side * (overW * 0.48),
+        height * 0.52,
+        ez,
+        { bevel: 0.008, rz: side * -angle, seed: seed + 30 + side },
+      );
+    }
   }
 
   // Molded ridge beam cap along the peak
@@ -824,7 +953,23 @@ export function addPagodaRoof(
     seed: seed + 3,
   });
 
-  // Sculpted dark ridge spine & upturned corner ornaments
+  // Exposed projecting dark-timber under-eave rafter tails (taruki) on all 4 sides
+  const rafterCount = Math.max(4, Math.round(width * 2.2));
+  for (let side = 0; side < 4; side++) {
+    const rfG = new THREE.Group();
+    rfG.rotation.y = (side * Math.PI) / 2;
+    for (let r = 0; r < rafterCount; r++) {
+      const u = (r / (rafterCount - 1) - 0.5) * (width * 0.78);
+      addBeveledBlock(rfG, 0.038, 0.038, 0.16, woodColor, u, 0.105, width * 0.44, {
+        bevel: 0.005,
+        seed: seed + 40 + r,
+      });
+    }
+    g.add(rfG);
+  }
+
+  // Sculpted dark ridge spine, upturned corner ornaments & tiny hanging brass wind-bells (fūrin)
+  const bellMat = matte(0xdfa73c, 0.4, 0.58);
   for (let i = 0; i < 4; i++) {
     const a = (i * Math.PI) / 2 + Math.PI / 4;
     const tipX = Math.sin(a) * diag * 1.08;
@@ -835,6 +980,17 @@ export function addPagodaRoof(
       seed: seed + 10 + i,
     });
     fin.rotation.x = 0.25;
+    // Tiny hanging bronze wind-bell under upturned corner tip
+    addMesh(
+      g,
+      new THREE.ConeGeometry(0.036, 0.07, 5),
+      bellMat,
+      tipX * 0.96,
+      0.1,
+      tipZ * 0.96,
+      false,
+      false,
+    );
   }
 
   parent.add(g);
@@ -1116,6 +1272,47 @@ export function addBlueprintBox(
     new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.38 }),
   );
   line.position.set(x, y, z);
+  parent.add(line);
+}
+
+export function addBlueprintCylinder(
+  parent: THREE.Object3D,
+  rTop: number,
+  rBot: number,
+  h: number,
+  segs: number,
+  x: number,
+  y: number,
+  z: number,
+  color = 0x5c85e6,
+): void {
+  const edges = new THREE.EdgesGeometry(new THREE.CylinderGeometry(rTop, rBot, h, segs));
+  const line = new THREE.LineSegments(
+    edges,
+    new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.38 }),
+  );
+  line.position.set(x, y, z);
+  parent.add(line);
+}
+
+export function addBlueprintCone(
+  parent: THREE.Object3D,
+  r: number,
+  h: number,
+  segs: number,
+  x: number,
+  y: number,
+  z: number,
+  color = 0x5c85e6,
+  rotY = 0,
+): void {
+  const edges = new THREE.EdgesGeometry(new THREE.ConeGeometry(r, h, segs));
+  const line = new THREE.LineSegments(
+    edges,
+    new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.38 }),
+  );
+  line.position.set(x, y, z);
+  line.rotation.y = rotY;
   parent.add(line);
 }
 

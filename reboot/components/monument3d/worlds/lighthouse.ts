@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import {
   addBeveledBlock,
   addBlueprintBox,
+  addBlueprintCone,
+  addBlueprintCylinder,
   addCarvedStairs,
   addGabledRoof,
   addMesh,
@@ -132,7 +134,11 @@ export function buildLighthouse(tones: MaterialTone[]): BuiltStructureScene {
     rm.scale.y = 0.75;
   }
 
-  addBlueprintBox(blueprintGroup, 1.2, 3.4, 1.2, -0.2, 2.6, -0.2, 0x2699b5);
+  // Bespoke tapered octagonal lighthouse + cupola + keeper cottage wireframe (0/6 blueprint)
+  addBlueprintCylinder(blueprintGroup, 0.62, 1.02, 2.6, 8, -0.22, 2.28, -0.22, 0x2699b5);
+  addBlueprintCylinder(blueprintGroup, 0.56, 0.56, 0.68, 8, -0.22, 3.92, -0.22, 0x2699b5);
+  addBlueprintCone(blueprintGroup, 0.66, 0.68, 8, -0.22, 4.62, -0.22, 0x2699b5);
+  addBlueprintBox(blueprintGroup, 1.18, 0.74, 0.94, 0.88, 1.32, 0.26, 0x2699b5);
 
   // --- TIER 1: Planked Timber Harbor Pier, Lantern Post, Crates & Sculpted Sailboat ---
   // Pier stringers + individual beveled deck planks
@@ -158,6 +164,30 @@ export function buildLighthouse(tones: MaterialTone[]): BuiltStructureScene {
     ry: 0.22,
     seed: 228,
   });
+  // Coopered harbor barrel & iron mooring bollard with coiled hawser rope on pier
+  const pierBarrel = loftProfile(
+    [
+      { y: 0, rx: 0.1, rz: 0.1 },
+      { y: 0.14, rx: 0.125, rz: 0.125 },
+      { y: 0.28, rx: 0.1, rz: 0.1 },
+    ],
+    7,
+  );
+  addShaded(tierGroups[0], pierBarrel, 0x8a5b3a, { x: 1.46, y: 0.1, z: 1.44, seed: 226 });
+  addShaded(tierGroups[0], new THREE.CylinderGeometry(0.055, 0.068, 0.18, 6), slate, {
+    x: 2.04,
+    y: 0.19,
+    z: 0.74,
+    seed: 227,
+  });
+  addMesh(
+    tierGroups[0],
+    new THREE.TorusGeometry(0.075, 0.018, 4, 8),
+    matte(0xc4a474, 0.9, 0.02),
+    2.04,
+    0.13,
+    0.74,
+  ).rotation.x = Math.PI / 2;
   // Harbor lantern post on pier corner
   addShaded(tierGroups[0], new THREE.CylinderGeometry(0.025, 0.032, 0.68, 5), slate, {
     x: 2.08,
@@ -246,15 +276,45 @@ export function buildLighthouse(tones: MaterialTone[]): BuiltStructureScene {
     ry: Math.PI / 8,
     seed: 242,
   });
-  // Recessed stone doorway porch with timber door & brass porthole
+  // Recessed stone doorway porch with triangular pediment, timber door & brass porthole
   addBeveledBlock(tierGroups[1], 0.44, 0.58, 0.22, slate, lx, 1.38, lz + 0.88, {
     bevel: 0.02,
     seed: 243,
+  });
+  addShaded(tierGroups[1], new THREE.ConeGeometry(0.32, 0.2, 4), slate, {
+    x: lx,
+    y: 1.76,
+    z: lz + 0.9,
+    ry: Math.PI / 4,
+    seed: 245,
   });
   addBeveledBlock(tierGroups[1], 0.3, 0.48, 0.14, wood, lx, 1.34, lz + 0.94, {
     bevel: 0.012,
     seed: 244,
   });
+  // Crisp stone stringcourse molding collar between white & crimson bands
+  addShaded(tierGroups[1], new THREE.CylinderGeometry(0.865, 0.875, 0.07, 8), slate, {
+    x: lx,
+    y: 1.85,
+    z: lz,
+    ry: Math.PI / 8,
+    seed: 246,
+  });
+  // Curving low dry-stone coastal cliff parapet blocks framing the cliff rim
+  for (let i = 0; i < 4; i++) {
+    const a = 0.65 + i * 0.44;
+    addBeveledBlock(
+      tierGroups[1],
+      0.42,
+      0.22,
+      0.14,
+      0x6b7485,
+      -0.15 + Math.cos(a) * 1.66,
+      1.06,
+      -0.15 + Math.sin(a) * 1.66,
+      { bevel: 0.016, ry: -a + Math.PI / 2, seed: 247 + i },
+    );
+  }
   addMesh(
     tierGroups[1],
     new THREE.CylinderGeometry(0.11, 0.11, 0.08, 8),
@@ -465,7 +525,20 @@ export function buildLighthouse(tones: MaterialTone[]): BuiltStructureScene {
     jitter: 0.04,
     seed: 280,
   });
+  // Standing-seam brass ribs arcing over the 8-sided patina copper cupola
   const brassMat = matte(brass, 0.38, 0.58);
+  for (let i = 0; i < 4; i++) {
+    const rib = addMesh(
+      tierGroups[5],
+      new THREE.TorusGeometry(0.58, 0.016, 4, 12, Math.PI),
+      brassMat,
+      lx,
+      4.34,
+      lz,
+    );
+    rib.rotation.y = (i * Math.PI) / 4 + Math.PI / 8;
+    rib.scale.set(1.02, 1.12, 1.02);
+  }
   addMesh(tierGroups[5], new THREE.OctahedronGeometry(0.11, 0), brassMat, lx, 5.02, lz);
   addMesh(tierGroups[5], new THREE.CylinderGeometry(0.02, 0.032, 0.44, 5), brassMat, lx, 5.24, lz);
   // Two windswept sculpted coastal pines

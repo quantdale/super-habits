@@ -1,27 +1,23 @@
 import * as THREE from 'three';
 import type { MuscleZoneId } from '@/reboot/workout/exerciseLibrary';
-import {
-  createBeveledBox,
-  loftProfile,
-  matte,
-  matteVertex,
-  shadeGeometry,
-} from '@/reboot/studio3d/sculptKit';
+import { createSmoothRoundedBox, loftSmoothProfile, smoothMat } from '@/reboot/studio3d/sculptKit';
 
 /**
- * Exact anatomical lengths (meters-ish scale, total standing height ~1.76)
+ * Exact anatomical lengths (meters scale, realistic ~1.78m athletic proportions)
  */
 export const RIG_DIMS = {
   upperArm: 0.29,
   forearm: 0.27,
   thigh: 0.42,
   shin: 0.41,
-  shoulderHalfWidth: 0.21,
-  hipHalfWidth: 0.105,
+  shoulderHalfWidth: 0.192,
+  hipHalfWidth: 0.096,
   torsoHeight: 0.45,
   neckLen: 0.11,
-  footLen: 0.2,
+  footLen: 0.22,
 } as const;
+
+export type HandPosture = 'grip' | 'flat' | 'neutral';
 
 export type RigPose = {
   pelvis: THREE.Vector3;
@@ -43,6 +39,11 @@ export type RigPose = {
   /** Optional foot toe direction overrides (defaults to torsoForward projected flat) */
   footForwardL?: THREE.Vector3;
   footForwardR?: THREE.Vector3;
+  /** Optional independent gaze/face forward vector for natural cervical alignment */
+  headForward?: THREE.Vector3;
+  /** Optional hand posture overrides ('grip' for bars/bells, 'flat' for floor/bench support, 'neutral' for open) */
+  handPostureL?: HandPosture;
+  handPostureR?: HandPosture;
 };
 
 export type SolvedRigJoints = {
@@ -100,7 +101,7 @@ export function solveTwoBoneIK(
   _v1.subVectors(target, root);
   const rawDist = _v1.length();
   const minDist = Math.abs(L1 - L2) + 0.015;
-  const maxDist = L1 + L2 - 0.008;
+  const maxDist = L1 + L2 - 0.006;
   const d = Math.max(minDist, Math.min(maxDist, rawDist));
 
   if (rawDist < 1e-5) {
@@ -113,7 +114,6 @@ export function solveTwoBoneIK(
   const hSq = Math.max(0, L1 * L1 - a * a);
   const h = Math.sqrt(hSq);
 
-  // Orthogonalize poleHint against u
   _p.copy(poleHint).addScaledVector(_u, -poleHint.dot(_u));
   if (_p.lengthSq() < 1e-5) {
     _p.set(0, 0, 1).addScaledVector(_u, -_u.z);
@@ -157,94 +157,84 @@ function orientBetween(
   }
 }
 
-function addShadedMesh(
+function addSmoothMesh(
   parent: THREE.Object3D,
   geo: THREE.BufferGeometry,
-  color: string,
   mat: THREE.Material,
-  seed: number,
-  opts?: {
-    x?: number;
-    y?: number;
-    z?: number;
-    rx?: number;
-    ry?: number;
-    rz?: number;
-    jitter?: number;
-    aoBottom?: number;
-  },
+  x = 0,
+  y = 0,
+  z = 0,
+  rx = 0,
+  ry = 0,
+  rz = 0,
 ): THREE.Mesh {
-  const shaded = shadeGeometry(geo, color, {
-    jitter: opts?.jitter ?? 0.022,
-    aoBottom: opts?.aoBottom ?? 0.06,
-    topLift: 0.045,
-    bottomCool: 0.055,
-    seed,
-  });
-  const mesh = new THREE.Mesh(shaded, mat);
-  mesh.position.set(opts?.x ?? 0, opts?.y ?? 0, opts?.z ?? 0);
-  mesh.rotation.set(opts?.rx ?? 0, opts?.ry ?? 0, opts?.rz ?? 0);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  parent.add(mesh);
-  return mesh;
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  m.rotation.set(rx, ry, rz);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  parent.add(m);
+  return m;
 }
 
 /**
- * Creates a smooth anatomical muscle relief shell using loftProfile,
- * pinched at top/bottom and flattened in depth so it hugs the underlying limb/torso.
+ * Smooth organic anatomical muscle belly shell using indexed loftSmoothProfile.
  */
-function createMuscleShell(
+function createAnatomicalMuscle(
   width: number,
   height: number,
   depth: number,
-  opts?: { topTaper?: number; botTaper?: number; segs?: number; crownOffset?: number },
+  opts?: { topTaper?: number; botTaper?: number; crown?: number; segs?: number },
 ): THREE.BufferGeometry {
-  const topTaper = opts?.topTaper ?? 0.65;
-  const botTaper = opts?.botTaper ?? 0.6;
-  const segs = opts?.segs ?? 8;
-  const crown = opts?.crownOffset ?? 0.08;
+  const topTaper = opts?.topTaper ?? 0.62;
+  const botTaper = opts?.botTaper ?? 0.58;
+  const crown = opts?.crown ?? 0.08;
+  const segs = opts?.segs ?? 14;
   const hh = height / 2;
   const rx = width / 2;
   const rz = depth / 2;
-  return loftProfile(
+  return loftSmoothProfile(
     [
-      { y: -hh, rx: rx * botTaper * 0.45, rz: rz * 0.35 },
-      { y: -hh * 0.62, rx: rx * botTaper, rz: rz * 0.85 },
+      { y: -hh, rx: rx * 0.22, rz: rz * 0.18 },
+      { y: -hh * 0.72, rx: rx * botTaper, rz: rz * 0.76 },
+      { y: -hh * 0.25, rx: rx * 0.94, rz: rz * 0.96 },
       { y: hh * crown, rx: rx, rz: rz },
-      { y: hh * 0.66, rx: rx * topTaper, rz: rz * 0.88 },
-      { y: hh, rx: rx * topTaper * 0.45, rz: rz * 0.35 },
+      { y: hh * 0.58, rx: rx * topTaper, rz: rz * 0.84 },
+      { y: hh, rx: rx * 0.22, rz: rz * 0.18 },
     ],
     segs,
-    { angleOffset: Math.PI / segs },
   );
 }
 
 /**
- * Creates "Forma" — Super Habits' sculpted matte low-poly articulated studio trainer.
- * Features continuous ceramic-alabaster athletic anatomy, connected trapezius/neck collar,
- * faceted head with sleek wrap-around visor, tailored slate compression shorts, sculpted
- * gripping hands, stylized athletic trainers, and 11 flush anatomical muscle zones.
+ * Creates "Forma Pro" (v3) — Super Habits' smooth-shaded, anatomically proportioned
+ * athletic studio trainer with realistic musculature across 11 muscle zones, natural
+ * cervical alignment, pose-aware gripping/open hands, tailored compression shorts,
+ * and contoured athletic training shoes.
  */
 export function buildFormaRig(isDarkTheme: boolean): FormaRig {
   const root = new THREE.Group();
 
-  const bodyHex = isDarkTheme ? '#E8E0D2' : '#EFE7D8';
-  const bodyDeepHex = isDarkTheme ? '#CFC5B2' : '#D9CEBA';
-  const jointHex = isDarkTheme ? '#C4B9A5' : '#D4C8B4';
-  const shortsHex = '#293146';
-  const shortsTrimHex = '#3D4866';
-  const shoeUpperHex = '#2F3850';
-  const shoeSoleHex = '#EDE5D5';
-  const visorHex = '#DF563B';
-  const visorInsetHex = '#1E2436';
+  // Warm satin-matte anatomical studio sculpture materials (high legibility, zero plastic glare)
+  const bodyHex = isDarkTheme ? '#E3DACB' : '#EAE1D2';
+  const bodyToneHex = isDarkTheme ? '#D6CCB9' : '#DFD4C2';
+  const shortsHex = '#21273A';
+  const shortsTrimHex = '#323C57';
+  const shoeUpperHex = '#273047';
+  const shoeSoleHex = '#F0EAE0';
+  const sockHex = '#333D58';
+  const accentHex = '#E0553A';
+  const bandHex = '#1B2030';
 
-  const vBodyMat = matteVertex(0.84, 0.02);
-  const vShortsMat = matteVertex(0.86, 0.04);
-  const vShoeMat = matteVertex(0.82, 0.05);
-  const visorMat = matte(visorHex, 0.68, 0.1);
-  const visorInsetMat = matte(visorInsetHex, 0.78, 0.08);
-  const trimMat = matte(shortsTrimHex, 0.78, 0.06);
+  const bodyMat = smoothMat(bodyHex, 0.64, 0.03);
+  const bodyToneMat = smoothMat(bodyToneHex, 0.68, 0.03);
+  const shortsMat = smoothMat(shortsHex, 0.78, 0.04);
+  const shortsTrimMat = smoothMat(shortsTrimHex, 0.7, 0.06);
+  const shoeUpperMat = smoothMat(shoeUpperHex, 0.72, 0.05);
+  const shoeSoleMat = smoothMat(shoeSoleHex, 0.76, 0.03);
+  const sockMat = smoothMat(sockHex, 0.82, 0.02);
+  const accentMat = smoothMat(accentHex, 0.56, 0.1);
+  const bandMat = smoothMat(bandHex, 0.74, 0.08);
 
   const allMuscleIds: MuscleZoneId[] = [
     'chest',
@@ -269,8 +259,8 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
       color: new THREE.Color(restHex),
       emissive: new THREE.Color('#000000'),
       emissiveIntensity: 0,
-      flatShading: true,
-      roughness: id === 'glutes' ? 0.84 : 0.78,
+      flatShading: false,
+      roughness: id === 'glutes' ? 0.76 : 0.6,
       metalness: 0.04,
     });
     muscleZones[id] = [];
@@ -298,125 +288,136 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
   };
 
   // =========================================================================
-  // 1. SCULPTED ANATOMICAL TORSO (Pelvis y=-0.22 -> Ribcage y=+0.22 -> Traps y=+0.285)
+  // 1. REALISTIC ANATOMICAL TORSO (Pelvis y=-0.22 -> Ribcage y=+0.22 -> Collar y=+0.29)
   // =========================================================================
   const torsoGroup = new THREE.Group();
 
-  // Continuous athletic V-taper torso with sternum groove, lumbar curve & trapezius slope
-  const torsoGeo = loftProfile(
+  const torsoGeo = loftSmoothProfile(
     [
-      // Lower waist tuck into shorts waistband
+      // Lower waist anchor inside pelvic iliac crest
       { y: -0.235, rx: 0.132, rz: 0.095, oz: -0.004 },
-      // Narrow athletic waist / obliques
+      // Iliac / lower oblique curve
       {
-        y: -0.125,
-        rx: 0.125,
-        rz: 0.092,
-        oz: 0.002,
+        y: -0.175,
+        rx: 0.128,
+        rz: 0.094,
+        oz: 0.0,
+        shape: (a) => ({
+          rMul: 1 - Math.pow(Math.max(0, -Math.cos(a)), 3) * 0.08,
+        }),
+      },
+      // Narrow athletic waist with lumbar lordosis curve
+      {
+        y: -0.11,
+        rx: 0.124,
+        rz: 0.091,
+        oz: 0.004,
         shape: (a) => {
-          const backC = Math.max(0, -Math.cos(a));
-          return 1 - backC * 0.06;
+          const spine = Math.pow(Math.max(0, -Math.cos(a)), 4);
+          return 1 - spine * 0.1;
         },
       },
-      // Lower ribcage expansion
+      // Lower ribcage / costal arch flare
       {
-        y: -0.01,
-        rx: 0.146,
+        y: -0.025,
+        rx: 0.144,
         rz: 0.104,
-        oz: 0.006,
-        shape: (a) => {
-          const frontCenter = Math.pow(Math.max(0, Math.cos(a)), 4);
-          const backCenter = Math.pow(Math.max(0, -Math.cos(a)), 4);
-          return 1 - frontCenter * 0.03 - backCenter * 0.07;
-        },
-      },
-      // Mid-chest thoracic fullness
-      {
-        y: 0.105,
-        rx: 0.174,
-        rz: 0.114,
         oz: 0.008,
         shape: (a) => {
-          const frontCenter = Math.pow(Math.max(0, Math.cos(a)), 4);
-          const backCenter = Math.pow(Math.max(0, -Math.cos(a)), 4);
-          return 1 - frontCenter * 0.05 - backCenter * 0.08;
+          const sternum = Math.pow(Math.max(0, Math.cos(a)), 5);
+          const spine = Math.pow(Math.max(0, -Math.cos(a)), 4);
+          return 1 - sternum * 0.03 - spine * 0.09;
         },
       },
-      // Broad clavicle & acromion shoulder shelf
+      // Mid-thoracic ribcage & serratus breadth
       {
-        y: 0.195,
-        rx: 0.192,
-        rz: 0.098,
-        oz: 0.002,
+        y: 0.065,
+        rx: 0.168,
+        rz: 0.114,
+        oz: 0.009,
         shape: (a) => {
-          const side = Math.abs(Math.sin(a));
-          return 1 + side * 0.04;
+          const sternum = Math.pow(Math.max(0, Math.cos(a)), 5);
+          const spine = Math.pow(Math.max(0, -Math.cos(a)), 4);
+          return 1 - sternum * 0.055 - spine * 0.095;
         },
       },
-      // Upper trapezius slope seamlessly rising to neck base
-      { y: 0.252, rx: 0.098, rz: 0.068, oz: -0.004 },
-      // Neck collar seat (overlaps cleanly with neck mesh — zero floating gap!)
-      { y: 0.282, rx: 0.056, rz: 0.054, oz: -0.002 },
+      // Upper chest pectoral plane
+      {
+        y: 0.145,
+        rx: 0.184,
+        rz: 0.11,
+        oz: 0.008,
+        shape: (a) => {
+          const sternum = Math.pow(Math.max(0, Math.cos(a)), 5);
+          const spine = Math.pow(Math.max(0, -Math.cos(a)), 4);
+          return 1 - sternum * 0.045 - spine * 0.075;
+        },
+      },
+      // Clavicle & acromion shoulder shelf (broad, smoothly seated into deltoids)
+      {
+        y: 0.206,
+        rx: 0.194,
+        rz: 0.094,
+        oz: 0.002,
+        shape: (a) => 1 + Math.abs(Math.sin(a)) * 0.03,
+      },
+      // Upper trapezius slope rising smoothly to neck base
+      { y: 0.256, rx: 0.104, rz: 0.07, oz: -0.005 },
+      // Anatomical neck seat
+      { y: 0.29, rx: 0.056, rz: 0.054, oz: -0.002 },
     ],
-    10,
-    { angleOffset: Math.PI / 10 },
+    22,
   );
-  addShadedMesh(torsoGroup, torsoGeo, bodyHex, vBodyMat, 101, { jitter: 0.018, aoBottom: 0.07 });
+  addSmoothMesh(torsoGroup, torsoGeo, bodyMat);
 
-  // Subtle clavicle ridge bar across upper chest for crisp sculptural light catch
-  const clavicleGeo = createBeveledBox(0.24, 0.022, 0.03, 0.006);
-  addShadedMesh(torsoGroup, clavicleGeo, bodyHex, vBodyMat, 102, {
-    y: 0.202,
-    z: 0.082,
-    rx: -0.14,
-    jitter: 0.015,
-  });
-
-  // Sculpted Pectoralis Major shields (flush sculpted anatomical relief hugging the chest)
+  // CHEST: Sleek sculpted Pectoralis Major wrapping smoothly across the anterior chest wall
   for (const side of [-1, 1]) {
-    const pecGeo = loftProfile(
+    const pecGeo = loftSmoothProfile(
       [
-        { y: -0.056, rx: 0.072, rz: 0.02 },
-        { y: -0.014, rx: 0.086, rz: 0.03 },
-        { y: 0.036, rx: 0.08, rz: 0.024 },
-        { y: 0.062, rx: 0.058, rz: 0.012 },
+        { y: -0.052, rx: 0.068, rz: 0.008 },
+        { y: -0.022, rx: 0.088, rz: 0.022 },
+        { y: 0.016, rx: 0.09, rz: 0.024 },
+        { y: 0.05, rx: 0.074, rz: 0.016 },
+        { y: 0.068, rx: 0.042, rz: 0.006 },
       ],
-      8,
-      { angleOffset: Math.PI / 8 },
+      16,
     );
     addMusclePad(
       torsoGroup,
       'chest',
       pecGeo,
       side * 0.076,
-      0.118,
-      0.095,
-      0.11,
-      side * 0.24,
-      side * -0.05,
+      0.125,
+      0.091,
+      0.08,
+      side * 0.28,
+      side * -0.04,
     );
   }
 
-  // Sculpted Upper Back / Latissimus & Trapezius relief (hugging the rear ribcage cleanly!)
-  const trapGeo = loftProfile(
+  // BACK: Smooth continuous Trapezius diamond hood + sweeping Latissimus Dorsi wings
+  const trapGeo = loftSmoothProfile(
     [
-      { y: -0.075, rx: 0.042, rz: 0.018 },
-      { y: 0.015, rx: 0.112, rz: 0.03 },
-      { y: 0.075, rx: 0.064, rz: 0.022 },
+      { y: -0.09, rx: 0.032, rz: 0.006 },
+      { y: -0.015, rx: 0.09, rz: 0.017 },
+      { y: 0.045, rx: 0.132, rz: 0.02 },
+      { y: 0.095, rx: 0.064, rz: 0.014 },
+      { y: 0.118, rx: 0.038, rz: 0.006 },
     ],
-    6,
+    16,
   );
-  addMusclePad(torsoGroup, 'back', trapGeo, 0, 0.172, -0.086, 0.18, 0, 0);
+  addMusclePad(torsoGroup, 'back', trapGeo, 0, 0.172, -0.082, 0.2, 0, 0);
 
   for (const side of [-1, 1]) {
-    const latGeo = loftProfile(
+    const latGeo = loftSmoothProfile(
       [
-        { y: -0.115, rx: 0.036, rz: 0.016 },
-        { y: -0.02, rx: 0.068, rz: 0.03 },
-        { y: 0.075, rx: 0.082, rz: 0.032 },
-        { y: 0.115, rx: 0.052, rz: 0.018 },
+        { y: -0.115, rx: 0.028, rz: 0.006 },
+        { y: -0.035, rx: 0.068, rz: 0.018 },
+        { y: 0.05, rx: 0.088, rz: 0.022 },
+        { y: 0.105, rx: 0.07, rz: 0.016 },
+        { y: 0.128, rx: 0.032, rz: 0.006 },
       ],
-      7,
+      16,
     );
     addMusclePad(
       torsoGroup,
@@ -424,106 +425,93 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
       latGeo,
       side * 0.086,
       0.068,
-      -0.082,
-      -0.07,
-      side * -0.34,
+      -0.079,
+      -0.06,
+      side * -0.4,
       side * -0.14,
     );
   }
 
-  // Sculpted Core / Rectus Abdominis (chiseled low-profile anatomical planes + obliques)
+  // CORE: Broad, sleek anatomical Rectus Abdominis + Oblique panels nestled cleanly on waist
   const abRows = [
-    { y: -0.002, w: 0.064, h: 0.056, z: 0.096 },
-    { y: -0.064, w: 0.06, h: 0.054, z: 0.092 },
-    { y: -0.128, w: 0.054, h: 0.058, z: 0.088 },
+    { y: 0.012, w: 0.072, h: 0.052, z: 0.105 },
+    { y: -0.046, w: 0.068, h: 0.05, z: 0.097 },
+    { y: -0.104, w: 0.062, h: 0.056, z: 0.091 },
   ];
   for (const row of abRows) {
     for (const side of [-1, 1]) {
-      const abGeo = createMuscleShell(row.w, row.h, 0.026, {
-        topTaper: 0.9,
-        botTaper: 0.88,
-        segs: 6,
+      const abGeo = createAnatomicalMuscle(row.w, row.h, 0.018, {
+        topTaper: 0.88,
+        botTaper: 0.86,
+        segs: 12,
       });
-      addMusclePad(torsoGroup, 'core', abGeo, side * 0.034, row.y, row.z, 0.05, side * 0.14, 0);
+      addMusclePad(torsoGroup, 'core', abGeo, side * 0.039, row.y, row.z, 0.09, side * 0.16, 0);
     }
   }
   for (const side of [-1, 1]) {
-    const obGeo = createMuscleShell(0.058, 0.16, 0.022, {
-      topTaper: 0.85,
-      botTaper: 0.72,
-      segs: 6,
+    const obGeo = createAnatomicalMuscle(0.066, 0.175, 0.02, {
+      topTaper: 0.86,
+      botTaper: 0.74,
+      segs: 12,
     });
-    addMusclePad(
-      torsoGroup,
-      'core',
-      obGeo,
-      side * 0.096,
-      -0.072,
-      0.042,
-      0,
-      side * 0.84,
-      side * 0.05,
-    );
+    addMusclePad(torsoGroup, 'core', obGeo, side * 0.1, -0.064, 0.044, 0, side * 0.88, side * 0.04);
   }
 
   root.add(torsoGroup);
 
   // =========================================================================
-  // 2. SCULPTED PELVIS & TAILORED ATHLETIC COMPRESSION SHORTS
+  // 2. PELVIS & TAILORED ATHLETIC COMPRESSION SHORTS (Sleek Continuous Hip Taper)
   // =========================================================================
   const pelvisGroup = new THREE.Group();
 
-  const pelvisGeo = loftProfile(
+  const pelvisGeo = loftSmoothProfile(
     [
-      { y: -0.105, rx: 0.148, rz: 0.098 },
-      { y: -0.025, rx: 0.156, rz: 0.106 },
-      { y: 0.048, rx: 0.146, rz: 0.102 },
-      { y: 0.082, rx: 0.136, rz: 0.096 },
+      { y: -0.105, rx: 0.164, rz: 0.098 },
+      { y: -0.042, rx: 0.168, rz: 0.104 },
+      { y: 0.022, rx: 0.156, rz: 0.102 },
+      { y: 0.062, rx: 0.142, rz: 0.098 },
+      { y: 0.086, rx: 0.134, rz: 0.094 },
     ],
-    10,
-    { angleOffset: Math.PI / 10 },
+    22,
   );
-  addShadedMesh(pelvisGroup, pelvisGeo, shortsHex, vShortsMat, 110, {
-    jitter: 0.02,
-    aoBottom: 0.08,
-  });
+  addSmoothMesh(pelvisGroup, pelvisGeo, shortsMat);
 
-  // Tailored compression waistband ring + subtle coral side tag
-  const waistbandGeo = loftProfile(
+  // Smooth elastic compression waistband + subtle athletic front tab
+  const waistbandGeo = loftSmoothProfile(
     [
-      { y: 0.042, rx: 0.149, rz: 0.108 },
-      { y: 0.076, rx: 0.144, rz: 0.104 },
+      { y: 0.046, rx: 0.147, rz: 0.102 },
+      { y: 0.063, rx: 0.146, rz: 0.101 },
+      { y: 0.08, rx: 0.141, rz: 0.098 },
     ],
-    10,
-    { angleOffset: Math.PI / 10 },
+    22,
   );
-  const waistband = new THREE.Mesh(waistbandGeo, trimMat);
-  waistband.castShadow = true;
-  pelvisGroup.add(waistband);
+  addSmoothMesh(pelvisGroup, waistbandGeo, shortsTrimMat);
+  addSmoothMesh(
+    pelvisGroup,
+    createSmoothRoundedBox(0.036, 0.016, 0.012, 0.004, 2),
+    accentMat,
+    0,
+    0.063,
+    0.1,
+  );
 
-  // Subtle front waistband terracotta athletic emblem
-  const beltTab = new THREE.Mesh(createBeveledBox(0.036, 0.018, 0.012, 0.003), visorMat);
-  beltTab.position.set(0, 0.059, 0.105);
-  pelvisGroup.add(beltTab);
-
-  // Flush anatomically contoured Glute planes (match shorts when inactive, glow when active!)
+  // GLUTES: Sleek anatomical Gluteus Maximus contours integrated flush into shorts
   for (const side of [-1, 1]) {
-    const gluteGeo = loftProfile(
+    const gluteGeo = loftSmoothProfile(
       [
-        { y: -0.072, rx: 0.052, rz: 0.028 },
-        { y: -0.012, rx: 0.074, rz: 0.048 },
-        { y: 0.042, rx: 0.064, rz: 0.036 },
-        { y: 0.068, rx: 0.042, rz: 0.018 },
+        { y: -0.072, rx: 0.048, rz: 0.014 },
+        { y: -0.022, rx: 0.076, rz: 0.032 },
+        { y: 0.026, rx: 0.072, rz: 0.028 },
+        { y: 0.062, rx: 0.044, rz: 0.012 },
       ],
-      8,
-      { angleOffset: Math.PI / 8 },
+      16,
     );
     addMusclePad(
       pelvisGroup,
       'glutes',
       gluteGeo,
       side * 0.066,
-      -0.022,
+      -0.02,
       -0.084,
       -0.08,
       side * -0.18,
@@ -534,194 +522,231 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
   root.add(pelvisGroup);
 
   // =========================================================================
-  // 3. CONNECTED ANATOMICAL NECK & SCULPTED FACETED HEAD WITH WRAP VISOR
+  // 3. ANATOMICAL NECK & REALISTIC SCULPTED ATHLETE HEAD
   // =========================================================================
   const neckGroup = new THREE.Group();
-  const neckGeo = loftProfile(
+  const neckGeo = loftSmoothProfile(
     [
-      { y: -0.072, rx: 0.06, rz: 0.056 },
-      { y: -0.015, rx: 0.048, rz: 0.048 },
-      { y: 0.058, rx: 0.045, rz: 0.046 },
+      { y: -0.076, rx: 0.062, rz: 0.058 },
+      { y: -0.028, rx: 0.052, rz: 0.051 },
+      { y: 0.022, rx: 0.048, rz: 0.049 },
+      { y: 0.064, rx: 0.047, rz: 0.048 },
     ],
-    8,
-    { angleOffset: Math.PI / 8 },
+    16,
   );
-  addShadedMesh(neckGroup, neckGeo, bodyHex, vBodyMat, 120, { jitter: 0.018, aoBottom: 0.1 });
+  addSmoothMesh(neckGroup, neckGeo, bodyMat);
   root.add(neckGroup);
 
   const headGroup = new THREE.Group();
-  // Sculpted low-poly anatomical head (cranium, brow ridge, cheekbones, tapered jawline/chin)
-  const headGeo = loftProfile(
+  // Realistic sculpted anatomical head (cranium, brow ridge, nose bridge, cheekbones, jaw, chin, occiput)
+  const headGeo = loftSmoothProfile(
     [
-      // Chin apex
-      { y: -0.102, rx: 0.026, rz: 0.036, oz: 0.032 },
-      // Jawline & lower face
+      // Rounded chin apex
+      { y: -0.104, rx: 0.024, rz: 0.032, oz: 0.032 },
+      // Mandible / jawline taper
       {
-        y: -0.068,
-        rx: 0.068,
-        rz: 0.082,
-        oz: 0.016,
+        y: -0.078,
+        rx: 0.056,
+        rz: 0.074,
+        oz: 0.02,
         shape: (a) => {
-          const chin = Math.max(0, Math.cos(a));
-          return 1 + chin * 0.08;
+          const chin = Math.pow(Math.max(0, Math.cos(a)), 3);
+          return 1 + chin * 0.09;
         },
       },
-      // Cheekbone & nose-bridge plane
+      // Lower cheeks & mouth plane
       {
-        y: -0.018,
-        rx: 0.084,
-        rz: 0.096,
+        y: -0.042,
+        rx: 0.074,
+        rz: 0.088,
+        oz: 0.012,
+        shape: (a) => {
+          const mouth = Math.pow(Math.max(0, Math.cos(a)), 4);
+          return 1 + mouth * 0.06;
+        },
+      },
+      // Cheekbones (zygomatic arch) & sculpted nose tip/bridge
+      {
+        y: -0.008,
+        rx: 0.082,
+        rz: 0.095,
         oz: 0.008,
         shape: (a) => {
-          const nose = Math.pow(Math.max(0, Math.cos(a)), 6);
-          return 1 + nose * 0.09;
+          const nose = Math.pow(Math.max(0, Math.cos(a)), 10);
+          const cheek = Math.pow(Math.abs(Math.sin(a)) * Math.max(0, Math.cos(a)), 1.5);
+          return 1 + nose * 0.17 + cheek * 0.04;
         },
       },
-      // Brow ridge prominence
+      // Recessed orbital eye-line & nose bridge
       {
-        y: 0.024,
-        rx: 0.088,
-        rz: 0.102,
+        y: 0.016,
+        rx: 0.082,
+        rz: 0.096,
         oz: 0.004,
         shape: (a) => {
-          const brow = Math.pow(Math.max(0, Math.cos(a)), 2);
-          return 1 + brow * 0.05;
+          const noseBridge = Math.pow(Math.max(0, Math.cos(a)), 14);
+          const orbits = Math.pow(Math.max(0, Math.cos(a)), 2) * (1 - noseBridge);
+          return 1 + noseBridge * 0.09 - orbits * 0.035;
         },
       },
-      // Upper forehead & parietal crest
-      { y: 0.072, rx: 0.082, rz: 0.096, oz: -0.006 },
-      // Crown dome
-      { y: 0.106, rx: 0.052, rz: 0.064, oz: -0.01 },
-      { y: 0.12, rx: 0.018, rz: 0.024, oz: -0.01 },
+      // Supraorbital brow ridge
+      {
+        y: 0.036,
+        rx: 0.084,
+        rz: 0.1,
+        oz: 0.004,
+        shape: (a) => {
+          const brow = Math.pow(Math.max(0, Math.cos(a)), 2.5);
+          return 1 + brow * 0.045;
+        },
+      },
+      // Forehead & parietal fullness
+      { y: 0.072, rx: 0.081, rz: 0.097, oz: -0.005 },
+      // Cranium dome
+      { y: 0.104, rx: 0.062, rz: 0.076, oz: -0.01 },
+      { y: 0.122, rx: 0.024, rz: 0.03, oz: -0.01 },
     ],
-    10,
-    { angleOffset: Math.PI / 10 },
+    22,
   );
-  addShadedMesh(headGroup, headGeo, bodyHex, vBodyMat, 125, { jitter: 0.018, aoBottom: 0.09 });
+  addSmoothMesh(headGroup, headGeo, bodyMat);
 
-  // Subtle sculpted low-poly ear planes
+  // Subtle sculpted ears
   for (const side of [-1, 1]) {
-    const earGeo = createBeveledBox(0.018, 0.044, 0.026, 0.005);
-    addShadedMesh(headGroup, earGeo, bodyDeepHex, vBodyMat, 126 + side, {
-      x: side * 0.085,
-      y: -0.006,
-      z: -0.008,
-      ry: side * -0.18,
-    });
+    const earGeo = createSmoothRoundedBox(0.016, 0.046, 0.024, 0.007, 2);
+    addSmoothMesh(headGroup, earGeo, bodyToneMat, side * 0.084, -0.006, -0.008, 0, side * -0.18, 0);
   }
 
-  // Sleek wrap-around contoured athletic brow visor (hugs forehead curvature, never a floating plank!)
-  const buildVisorArc = (
-    rX: number,
-    rZ: number,
-    h: number,
-    thickness: number,
-    arcSpan: number,
-    segs: number,
-  ): THREE.BufferGeometry => {
-    const shape = new THREE.Shape();
-    const startA = -arcSpan / 2;
-    const endA = arcSpan / 2;
-    for (let i = 0; i <= segs; i++) {
-      const a = startA + (i / segs) * (endA - startA);
-      const x = Math.sin(a) * (rX + thickness);
-      const y = Math.cos(a) * (rZ + thickness);
-      if (i === 0) shape.moveTo(x, y);
-      else shape.lineTo(x, y);
-    }
-    for (let i = segs; i >= 0; i--) {
-      const a = startA + (i / segs) * (endA - startA);
-      const x = Math.sin(a) * rX;
-      const y = Math.cos(a) * rZ;
-      shape.lineTo(x, y);
-    }
-    shape.closePath();
-    const geo = new THREE.ExtrudeGeometry(shape, {
-      depth: h,
-      bevelEnabled: true,
-      bevelThickness: 0.004,
-      bevelSize: 0.003,
-      bevelSegments: 1,
-    });
-    // Map XY (+Y = front) -> XZ (+Z = front) with height along Y
-    geo.rotateX(Math.PI / 2);
-    geo.translate(0, h / 2, 0);
-    geo.computeVertexNormals();
-    return geo;
-  };
-
-  // Recessed dark eye-line band beneath the coral brow crest (facing +Z front!)
-  const eyeInset = new THREE.Mesh(
-    buildVisorArc(0.079, 0.095, 0.016, 0.009, Math.PI * 0.7, 8),
-    visorInsetMat,
+  // Sleek sculpted athletic hair cap (closely hugging cranium, temples, and tapered nape)
+  // Leaves brow, nose, cheeks, and jawline clean so gaze direction reads naturally & realistically.
+  const hairCapGeo = loftSmoothProfile(
+    [
+      // Tightly tapered nape / occiput edge (no overhang!)
+      {
+        y: -0.012,
+        rx: 0.076,
+        rz: 0.088,
+        oz: -0.002,
+        shape: (a) => {
+          const front = Math.max(0, Math.cos(a));
+          return { rMul: 1 - front * 0.28, dy: front * 0.064 };
+        },
+      },
+      // Temple & crown hairline band
+      {
+        y: 0.046,
+        rx: 0.085,
+        rz: 0.101,
+        oz: -0.002,
+        shape: (a) => {
+          const front = Math.max(0, Math.cos(a));
+          return { rMul: 1 + front * 0.01, dy: front * 0.012 };
+        },
+      },
+      // Swept athletic upper volume
+      {
+        y: 0.084,
+        rx: 0.083,
+        rz: 0.099,
+        oz: -0.005,
+        shape: (a) => 1 + Math.max(0, Math.cos(a)) * 0.028,
+      },
+      { y: 0.112, rx: 0.063, rz: 0.078, oz: -0.009 },
+      { y: 0.128, rx: 0.024, rz: 0.032, oz: -0.01 },
+    ],
+    22,
   );
-  eyeInset.position.set(0, 0.005, 0.008);
-  headGroup.add(eyeInset);
+  addSmoothMesh(headGroup, hairCapGeo, bandMat);
 
-  // Coral sculpted athletic headband / visor crest (flush wrap facing +Z front!)
-  const visorBand = new THREE.Mesh(
-    buildVisorArc(0.08, 0.096, 0.02, 0.012, Math.PI * 0.8, 8),
-    visorMat,
+  // Crisp, ultra-slim athletic headband ribbon flush along the hairline (subtle coral front accent)
+  const headbandGeo = loftSmoothProfile(
+    [
+      { y: 0.044, rx: 0.088, rz: 0.105, oz: 0.001 },
+      { y: 0.056, rx: 0.088, rz: 0.105, oz: 0.0 },
+    ],
+    22,
+    { capBottom: false, capTop: false },
   );
-  visorBand.position.set(0, 0.023, 0.006);
-  visorBand.castShadow = true;
-  headGroup.add(visorBand);
+  addSmoothMesh(headGroup, headbandGeo, shortsTrimMat);
+
+  const browShape = new THREE.Shape();
+  const arcSegs = 12;
+  const span = Math.PI * 0.44;
+  for (let i = 0; i <= arcSegs; i++) {
+    const a = -span / 2 + (i / arcSegs) * span;
+    const x = Math.sin(a) * 0.09;
+    const y = Math.cos(a) * 0.107;
+    if (i === 0) browShape.moveTo(x, y);
+    else browShape.lineTo(x, y);
+  }
+  for (let i = arcSegs; i >= 0; i--) {
+    const a = -span / 2 + (i / arcSegs) * span;
+    browShape.lineTo(Math.sin(a) * 0.084, Math.cos(a) * 0.101);
+  }
+  browShape.closePath();
+  const browGeo = new THREE.ExtrudeGeometry(browShape, {
+    depth: 0.008,
+    bevelEnabled: true,
+    bevelThickness: 0.002,
+    bevelSize: 0.0015,
+    bevelSegments: 2,
+  });
+  browGeo.rotateX(Math.PI / 2);
+  browGeo.translate(0, 0.004, 0);
+  browGeo.computeVertexNormals();
+  addSmoothMesh(headGroup, browGeo, accentMat, 0, 0.05, 0.002);
 
   root.add(headGroup);
 
   // =========================================================================
-  // 4. SCULPTED ANATOMICAL ARMS & GRIPPING ATHLETIC HANDS
+  // 4. REALISTIC ARMS & POSE-AWARE ARTICULATED HANDS (GRIP / FLAT / NEUTRAL)
   // =========================================================================
   const buildUpperArm = (side: -1 | 1) => {
     const g = new THREE.Group();
     const half = RIG_DIMS.upperArm / 2;
 
-    // Organically tapered humerus segment (local -Y = shoulder, +Y = elbow)
-    const armGeo = loftProfile(
+    const armGeo = loftSmoothProfile(
       [
-        { y: -half + 0.008, rx: 0.038, rz: 0.038 },
-        { y: -half * 0.4, rx: 0.052, rz: 0.054 },
-        { y: 0.01, rx: 0.048, rz: 0.05 },
-        { y: half * 0.65, rx: 0.042, rz: 0.042 },
-        { y: half + 0.008, rx: 0.039, rz: 0.038 },
+        { y: -half - 0.006, rx: 0.048, rz: 0.049 },
+        { y: -half * 0.45, rx: 0.052, rz: 0.054 },
+        { y: 0.0, rx: 0.048, rz: 0.05 },
+        { y: half * 0.58, rx: 0.042, rz: 0.043 },
+        { y: half + 0.004, rx: 0.04, rz: 0.04 },
       ],
-      8,
-      { angleOffset: Math.PI / 8 },
+      16,
     );
-    addShadedMesh(g, armGeo, bodyHex, vBodyMat, 140 + side, { jitter: 0.02 });
+    addSmoothMesh(g, armGeo, bodyMat);
 
-    // Sculpted Teardrop Deltoid Cap seamlessly rounding the top of the shoulder into the arm
-    const deltGeo = loftProfile(
+    // SHOULDERS: Seated anatomical 3-head teardrop deltoid wrapping cleanly over the glenohumeral cap
+    const deltGeo = loftSmoothProfile(
       [
-        { y: -0.054, rx: 0.024, rz: 0.026 },
-        { y: -0.036, rx: 0.052, rz: 0.054 },
-        { y: -0.006, rx: 0.064, rz: 0.063 },
-        { y: 0.038, rx: 0.056, rz: 0.054 },
-        { y: 0.082, rx: 0.032, rz: 0.034 },
-        { y: 0.112, rx: 0.012, rz: 0.014 },
+        { y: -0.056, rx: 0.026, rz: 0.028 },
+        { y: -0.036, rx: 0.054, rz: 0.054 },
+        { y: -0.004, rx: 0.062, rz: 0.061 },
+        { y: 0.036, rx: 0.055, rz: 0.054 },
+        { y: 0.082, rx: 0.036, rz: 0.036 },
+        { y: 0.11, rx: 0.014, rz: 0.014 },
       ],
-      8,
-      { angleOffset: Math.PI / 8 },
+      16,
     );
-    addMusclePad(g, 'shoulders', deltGeo, side * 0.002, -half + 0.032, 0, 0, 0, side * -0.05);
+    addMusclePad(g, 'shoulders', deltGeo, side * -0.006, -half + 0.006, 0, 0, 0, side * -0.04);
 
-    // Sculpted Biceps spindle (+Z flexion face)
-    const bicepGeo = createMuscleShell(0.062, RIG_DIMS.upperArm * 0.56, 0.042, {
-      topTaper: 0.72,
-      botTaper: 0.62,
-      segs: 7,
-      crownOffset: 0.05,
+    // BICEPS: Fusiform anterior upper-arm belly (+Z flexion side), pitched smoothly along arm taper
+    const bicepGeo = createAnatomicalMuscle(0.064, RIG_DIMS.upperArm * 0.56, 0.034, {
+      topTaper: 0.76,
+      botTaper: 0.64,
+      crown: 0.02,
+      segs: 14,
     });
-    addMusclePad(g, 'biceps', bicepGeo, 0, 0.014, 0.034);
+    addMusclePad(g, 'biceps', bicepGeo, 0, 0.016, 0.038, 0.05, 0, 0);
 
-    // Sculpted Triceps horseshoe relief (-Z extension face)
-    const tricepGeo = createMuscleShell(0.066, RIG_DIMS.upperArm * 0.6, 0.042, {
-      topTaper: 0.8,
-      botTaper: 0.55,
-      segs: 7,
-      crownOffset: -0.12,
+    // TRICEPS: Horseshoe posterior upper-arm head (-Z extension side)
+    const tricepGeo = createAnatomicalMuscle(0.068, RIG_DIMS.upperArm * 0.58, 0.036, {
+      topTaper: 0.82,
+      botTaper: 0.58,
+      crown: -0.1,
+      segs: 14,
     });
-    addMusclePad(g, 'triceps', tricepGeo, 0, 0.004, -0.034);
+    addMusclePad(g, 'triceps', tricepGeo, 0, 0.008, -0.038, -0.05, 0, 0);
 
     return g;
   };
@@ -730,144 +755,157 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
     const g = new THREE.Group();
     const half = RIG_DIMS.forearm / 2;
 
-    // Brachioradialis swell near elbow (-Y) tapering smoothly to wrist (+Y)
-    const faGeo = loftProfile(
+    // Realistic proximal brachioradialis fullness tapering cleanly to oval wrist
+    const faGeo = loftSmoothProfile(
       [
-        { y: -half - 0.006, rx: 0.041, rz: 0.04 },
-        { y: -half * 0.45, rx: 0.047, rz: 0.045 },
-        { y: 0.01, rx: 0.038, rz: 0.036 },
-        { y: half * 0.7, rx: 0.03, rz: 0.027 },
-        { y: half + 0.004, rx: 0.029, rz: 0.024 },
+        { y: -half - 0.004, rx: 0.042, rz: 0.041 },
+        { y: -half * 0.45, rx: 0.049, rz: 0.046 },
+        { y: 0.0, rx: 0.04, rz: 0.037 },
+        { y: half * 0.64, rx: 0.031, rz: 0.025 },
+        { y: half + 0.006, rx: 0.03, rz: 0.022 },
       ],
-      8,
-      { angleOffset: Math.PI / 8 },
+      16,
     );
-    addShadedMesh(g, faGeo, bodyHex, vBodyMat, 150 + side, { jitter: 0.02 });
+    addSmoothMesh(g, faGeo, bodyMat);
 
-    // Sculpted Forearm flexor/brachioradialis pad
-    const faMuscleGeo = createMuscleShell(0.052, RIG_DIMS.forearm * 0.58, 0.032, {
-      topTaper: 0.58,
-      botTaper: 0.85,
-      segs: 7,
-      crownOffset: -0.18,
+    // FOREARMS: Brachioradialis & flexor contour
+    const faMuscleGeo = createAnatomicalMuscle(0.056, RIG_DIMS.forearm * 0.6, 0.032, {
+      topTaper: 0.54,
+      botTaper: 0.86,
+      crown: -0.2,
+      segs: 12,
     });
-    addMusclePad(g, 'forearms', faMuscleGeo, side * 0.005, -0.022, 0.024);
+    addMusclePad(g, 'forearms', faMuscleGeo, side * 0.006, -0.024, 0.024);
 
     return g;
   };
 
-  // Sculpted stylized athletic hand (beveled palm, curled finger wedge, opposable thumb)
-  const buildHand = (side: -1 | 1) => {
+  /**
+   * Articulated sculpted athletic hand supporting 'grip' (bar/dumbbell curl),
+   * 'flat' (open palm on mat/bench), and 'neutral' (relaxed athletic hand).
+   */
+  const buildArticulatedHand = (side: -1 | 1) => {
     const g = new THREE.Group();
-    // Wrist cuff accent
-    const wristBand = new THREE.Mesh(new THREE.CylinderGeometry(0.031, 0.031, 0.018, 8), trimMat);
-    wristBand.position.set(0, -0.028, 0);
-    g.add(wristBand);
-    // Palm chassis
-    addShadedMesh(g, createBeveledBox(0.056, 0.058, 0.03, 0.008), bodyHex, vBodyMat, 160 + side, {
-      y: 0.006,
-    });
-    // Curled gripping fingers block
-    addShadedMesh(
+
+    // Subtle athletic wristband wrap right at wrist crease
+    addSmoothMesh(
       g,
-      createBeveledBox(0.054, 0.038, 0.034, 0.007),
-      bodyDeepHex,
-      vBodyMat,
-      163 + side,
-      {
-        y: 0.042,
-        z: 0.012,
-        rx: 0.42,
-      },
+      new THREE.CylinderGeometry(0.031, 0.032, 0.014, 14),
+      shortsTrimMat,
+      0,
+      -0.022,
+      0,
     );
-    // Sculpted thumb wrapping across grip
-    addShadedMesh(
-      g,
-      createBeveledBox(0.022, 0.038, 0.022, 0.005),
-      bodyDeepHex,
-      vBodyMat,
-      166 + side,
-      {
-        x: side * -0.028,
-        y: 0.02,
-        z: 0.02,
-        rx: 0.35,
-        rz: side * 0.48,
-      },
-    );
-    return g;
+
+    // Smooth sculpted palm & metacarpal pad (fuller natural human proportion)
+    const palm = createSmoothRoundedBox(0.068, 0.07, 0.028, 0.011, 2);
+    addSmoothMesh(g, palm, bodyMat, 0, 0.014, 0);
+
+    // Finger pivot (rotates smoothly between curled grip vs open flat palm!)
+    const fingersPivot = new THREE.Group();
+    fingersPivot.position.set(0, 0.046, 0.002);
+    const fingerSpecs = [
+      { x: side * -0.023, len: 0.052, r: 0.008 }, // index
+      { x: side * -0.008, len: 0.058, r: 0.0082 }, // middle
+      { x: side * 0.008, len: 0.054, r: 0.0078 }, // ring
+      { x: side * 0.022, len: 0.043, r: 0.0072 }, // pinky
+    ];
+    for (const f of fingerSpecs) {
+      const fGeo = new THREE.CapsuleGeometry(f.r, f.len * 0.55, 4, 8);
+      addSmoothMesh(fingersPivot, fGeo, bodyMat, f.x, f.len * 0.44, 0);
+    }
+    g.add(fingersPivot);
+
+    // Opposable thumb pivot
+    const thumbPivot = new THREE.Group();
+    thumbPivot.position.set(side * -0.031, 0.012, 0.008);
+    const thumbGeo = new THREE.CapsuleGeometry(0.0092, 0.028, 4, 8);
+    addSmoothMesh(thumbPivot, thumbGeo, bodyMat, 0, 0.02, 0.008, 0.35, 0, side * 0.32);
+    g.add(thumbPivot);
+
+    const setPosture = (posture: HandPosture) => {
+      if (posture === 'flat') {
+        fingersPivot.rotation.x = 0.06;
+        thumbPivot.rotation.set(0.08, 0, side * -0.25);
+      } else if (posture === 'neutral') {
+        fingersPivot.rotation.x = 0.42;
+        thumbPivot.rotation.set(0.28, 0, side * 0.08);
+      } else {
+        // 'grip' — fingers curled snugly around barbell / dumbbell / pull-up bar
+        fingersPivot.rotation.x = 1.18;
+        thumbPivot.rotation.set(0.62, 0, side * 0.38);
+      }
+    };
+    setPosture('grip');
+
+    return { group: g, setPosture };
   };
 
   const upperArmL = buildUpperArm(1);
   const upperArmR = buildUpperArm(-1);
   const forearmL = buildForearm(1);
   const forearmR = buildForearm(-1);
-  const handL = buildHand(1);
-  const handR = buildHand(-1);
-  root.add(upperArmL, upperArmR, forearmL, forearmR, handL, handR);
+  const handCtrlL = buildArticulatedHand(1);
+  const handCtrlR = buildArticulatedHand(-1);
+  root.add(upperArmL, upperArmR, forearmL, forearmR, handCtrlL.group, handCtrlR.group);
 
   // =========================================================================
-  // 5. SCULPTED ANATOMICAL LEGS & STYLIZED ATHLETIC TRAINERS
+  // 5. REALISTIC LEGS, SEAMLESS KNEES, TWIN-HEAD CALVES & ATHLETIC TRAINERS
   // =========================================================================
   const buildThigh = (side: -1 | 1) => {
     const g = new THREE.Group();
     const half = RIG_DIMS.thigh / 2;
 
-    // Organically lofted thigh with upper athletic fullness tapering to knee
-    const thighGeo = loftProfile(
+    // Realistic anatomical femur volume tapering smoothly from hip to knee (no hip overhang!)
+    const thighGeo = loftSmoothProfile(
       [
-        { y: -half - 0.012, rx: 0.086, rz: 0.09 },
-        { y: -half * 0.45, rx: 0.082, rz: 0.086 },
-        { y: 0.01, rx: 0.072, rz: 0.075 },
-        { y: half * 0.65, rx: 0.058, rz: 0.06 },
-        { y: half + 0.01, rx: 0.052, rz: 0.052 },
+        { y: -half - 0.008, rx: 0.078, rz: 0.084 },
+        { y: -half * 0.5, rx: 0.076, rz: 0.082 },
+        { y: 0.0, rx: 0.068, rz: 0.072 },
+        { y: half * 0.58, rx: 0.057, rz: 0.06 },
+        { y: half + 0.006, rx: 0.052, rz: 0.054 },
       ],
-      8,
-      { angleOffset: Math.PI / 8 },
+      18,
     );
-    addShadedMesh(g, thighGeo, bodyHex, vBodyMat, 170 + side, { jitter: 0.02 });
+    addSmoothMesh(g, thighGeo, bodyMat);
 
-    // Tailored athletic compression shorts leg sleeve with crisp contrast hem
-    const shortLegGeo = loftProfile(
+    // Tailored athletic compression short leg sleeve matching pelvis silhouette seamlessly
+    const shortLegGeo = loftSmoothProfile(
       [
-        { y: -half - 0.014, rx: 0.091, rz: 0.095 },
-        { y: -half * 0.42, rx: 0.086, rz: 0.09 },
-        { y: -0.022, rx: 0.079, rz: 0.082 },
+        { y: -half - 0.01, rx: 0.082, rz: 0.088 },
+        { y: -half * 0.48, rx: 0.08, rz: 0.086 },
+        { y: -0.022, rx: 0.074, rz: 0.078 },
       ],
-      8,
-      { angleOffset: Math.PI / 8 },
+      18,
     );
-    addShadedMesh(g, shortLegGeo, shortsHex, vShortsMat, 174 + side, { jitter: 0.018 });
+    addSmoothMesh(g, shortLegGeo, shortsMat);
 
-    const hemGeo = loftProfile(
+    const hemGeo = loftSmoothProfile(
       [
-        { y: -0.036, rx: 0.082, rz: 0.085 },
-        { y: -0.016, rx: 0.08, rz: 0.083 },
+        { y: -0.036, rx: 0.076, rz: 0.08 },
+        { y: -0.016, rx: 0.074, rz: 0.078 },
       ],
-      8,
-      { angleOffset: Math.PI / 8 },
+      18,
     );
-    const hem = new THREE.Mesh(hemGeo, trimMat);
-    hem.castShadow = true;
-    g.add(hem);
+    addSmoothMesh(g, hemGeo, shortsTrimMat);
 
-    // Sculpted Teardrop Quadriceps sweep (+Z front of thigh — sleek & integrated)
-    const quadGeo = createMuscleShell(0.112, RIG_DIMS.thigh * 0.66, 0.044, {
-      topTaper: 0.88,
-      botTaper: 0.68,
-      segs: 8,
-      crownOffset: 0.06,
+    // QUADS: Clean teardrop anterior thigh contour pitched to match femur taper (zero clipping!)
+    const quadGeo = createAnatomicalMuscle(0.094, RIG_DIMS.thigh * 0.46, 0.036, {
+      topTaper: 0.84,
+      botTaper: 0.64,
+      crown: 0.06,
+      segs: 16,
     });
-    addMusclePad(g, 'quads', quadGeo, side * 0.004, 0.038, 0.05);
+    addMusclePad(g, 'quads', quadGeo, side * 0.004, 0.076, 0.055, 0.09, 0, 0);
 
-    // Sculpted Hamstrings posterior sweep (-Z rear of thigh)
-    const hamGeo = createMuscleShell(0.104, RIG_DIMS.thigh * 0.62, 0.042, {
+    // HAMSTRINGS: Smooth posterior thigh belly pitched cleanly along rear femur contour
+    const hamGeo = createAnatomicalMuscle(0.088, RIG_DIMS.thigh * 0.45, 0.034, {
       topTaper: 0.82,
-      botTaper: 0.66,
-      segs: 8,
-      crownOffset: -0.06,
+      botTaper: 0.64,
+      crown: -0.06,
+      segs: 16,
     });
-    addMusclePad(g, 'hamstrings', hamGeo, 0, 0.03, -0.048);
+    addMusclePad(g, 'hamstrings', hamGeo, 0, 0.072, -0.054, -0.09, 0, 0);
 
     return g;
   };
@@ -876,41 +914,61 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
     const g = new THREE.Group();
     const half = RIG_DIMS.shin / 2;
 
-    // Anatomical lower leg: upper tibial plateau -> calf belly -> sleek Achilles ankle taper
-    const shinGeo = loftProfile(
+    // Anatomical lower leg: tibial plateau -> high gastrocnemius -> slender Achilles tendon -> ankle
+    const shinGeo = loftSmoothProfile(
       [
-        { y: -half - 0.008, rx: 0.052, rz: 0.054 },
-        { y: -half * 0.42, rx: 0.056, rz: 0.062, oz: -0.006 },
-        { y: 0.02, rx: 0.046, rz: 0.05, oz: -0.004 },
-        { y: half * 0.65, rx: 0.036, rz: 0.038 },
-        { y: half + 0.006, rx: 0.038, rz: 0.04 },
+        { y: -half - 0.006, rx: 0.053, rz: 0.055 },
+        { y: -half * 0.48, rx: 0.058, rz: 0.066, oz: -0.008 },
+        { y: -0.02, rx: 0.051, rz: 0.058, oz: -0.006 },
+        { y: half * 0.45, rx: 0.037, rz: 0.042, oz: -0.002 },
+        { y: half * 0.82, rx: 0.034, rz: 0.039 },
+        { y: half + 0.006, rx: 0.037, rz: 0.042 },
       ],
-      8,
-      { angleOffset: Math.PI / 8 },
+      18,
     );
-    addShadedMesh(g, shinGeo, bodyHex, vBodyMat, 180 + side, { jitter: 0.02 });
+    addSmoothMesh(g, shinGeo, bodyMat);
 
-    // Sculpted Athletic Ankle Sock Cuff just above trainer collar
-    const sockGeo = loftProfile(
+    // Athletic crew sock rising cleanly out of the trainer collar
+    const sockGeo = loftSmoothProfile(
       [
-        { y: half * 0.56, rx: 0.041, rz: 0.043 },
-        { y: half + 0.008, rx: 0.043, rz: 0.045 },
+        { y: half * 0.48, rx: 0.039, rz: 0.044 },
+        { y: half * 0.82, rx: 0.038, rz: 0.043 },
+        { y: half + 0.008, rx: 0.041, rz: 0.045 },
       ],
-      8,
-      { angleOffset: Math.PI / 8 },
+      16,
     );
-    const sock = new THREE.Mesh(sockGeo, trimMat);
-    sock.castShadow = true;
-    g.add(sock);
+    addSmoothMesh(g, sockGeo, sockMat);
+    // Subtle twin athletic sock collar stripes
+    addSmoothMesh(
+      g,
+      new THREE.TorusGeometry(0.04, 0.0035, 6, 16),
+      shoeSoleMat,
+      0,
+      half * 0.56,
+      0,
+      Math.PI / 2,
+    );
 
-    // Sculpted Diamond Gastrocnemius Calf (-Z rear upper shin)
-    const calfGeo = createMuscleShell(0.08, RIG_DIMS.shin * 0.52, 0.048, {
-      topTaper: 0.78,
-      botTaper: 0.45,
-      segs: 8,
-      crownOffset: -0.18,
-    });
-    addMusclePad(g, 'calves', calfGeo, 0, -0.048, -0.038);
+    // CALVES: Realistic twin-headed gastrocnemius relief tapering into Achilles tendon
+    for (const headSide of [-1, 1]) {
+      const calfHead = createAnatomicalMuscle(0.052, RIG_DIMS.shin * 0.46, 0.042, {
+        topTaper: 0.78,
+        botTaper: 0.4,
+        crown: -0.2,
+        segs: 12,
+      });
+      addMusclePad(
+        g,
+        'calves',
+        calfHead,
+        headSide * 0.018 + side * 0.002,
+        -0.06,
+        -0.04,
+        0,
+        headSide * -0.14,
+        0,
+      );
+    }
 
     return g;
   };
@@ -922,76 +980,101 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
   root.add(thighL, thighR, shinL, shinR);
 
   // =========================================================================
-  // 6. SEAMLESS ARTICULATION JOINTS & SCULPTED ATHLETIC TRAINERS
+  // 6. SEAMLESS ROUNDED ANATOMICAL JOINTS & SCULPTED ATHLETIC TRAINING SHOES
   // =========================================================================
-  const makeJoint = (r: number, seed: number) => {
-    const geo = shadeGeometry(new THREE.IcosahedronGeometry(r, 1), jointHex, {
-      jitter: 0.015,
-      aoBottom: 0.06,
-      seed,
-    });
-    const m = new THREE.Mesh(geo, vBodyMat);
-    m.castShadow = true;
-    m.receiveShadow = true;
-    root.add(m);
+  const makeSmoothJoint = (r: number) => {
+    const m = addSmoothMesh(root, new THREE.SphereGeometry(r, 14, 10), bodyMat);
     return m;
   };
 
-  const elbowJointL = makeJoint(0.043, 201);
-  const elbowJointR = makeJoint(0.043, 202);
-  const kneeJointL = makeJoint(0.055, 203);
-  const kneeJointR = makeJoint(0.055, 204);
+  const shoulderJointL = makeSmoothJoint(0.044);
+  const shoulderJointR = makeSmoothJoint(0.044);
+  const elbowJointL = makeSmoothJoint(0.041);
+  const elbowJointR = makeSmoothJoint(0.041);
+  const kneeJointL = makeSmoothJoint(0.053);
+  const kneeJointR = makeSmoothJoint(0.053);
 
-  // Sculpted Stylized Low-Poly Athletic Trainer (midsole wedge, contoured vamp, heel clip, collar)
-  const makeShoe = (side: -1 | 1) => {
+  // Realistic Contoured Athletic Training Shoe (rocker midsole, sculpted knit upper, laces, heel counter)
+  const makeAthleticShoe = () => {
     const g = new THREE.Group();
     const L = RIG_DIMS.footLen;
 
-    // Beveled sculpted foam midsole wedge (slightly thicker at heel, beveled toe rocker)
-    const midsoleGeo = createBeveledBox(0.098, 0.028, L * 1.04, 0.007);
-    addShadedMesh(g, midsoleGeo, shoeSoleHex, vShoeMat, 210 + side, {
-      y: 0.015,
-      z: 0.056,
-      jitter: 0.016,
-    });
-
-    // Coral heel stabilizer clip & lateral athletic racing stripe
-    const heelClip = new THREE.Mesh(createBeveledBox(0.102, 0.016, 0.068, 0.004), visorMat);
-    heelClip.position.set(0, 0.018, -0.012);
-    heelClip.castShadow = true;
-    g.add(heelClip);
-
-    // Sculpted upper shoe vamp (tapered loft from heel collar to beveled toe box)
-    const upperGeo = createBeveledBox(0.088, 0.046, L * 0.88, 0.012);
-    addShadedMesh(g, upperGeo, shoeUpperHex, vShoeMat, 214 + side, {
-      y: 0.044,
-      z: 0.048,
-      jitter: 0.02,
-    });
-
-    // Tapered toe cap
-    const toeGeo = createBeveledBox(0.08, 0.028, 0.065, 0.01);
-    addShadedMesh(g, toeGeo, shoeUpperHex, vShoeMat, 218 + side, {
-      y: 0.036,
-      z: 0.128,
-      rx: 0.16,
-      jitter: 0.02,
-    });
-
-    // Raised ankle collar & tongue tab
-    const collarGeo = createBeveledBox(0.084, 0.026, 0.072, 0.006);
-    addShadedMesh(g, collarGeo, shortsTrimHex, vShoeMat, 222 + side, {
-      y: 0.068,
-      z: 0.006,
-      rx: -0.12,
-    });
+    // Outsole rubber tread layer
+    addSmoothMesh(
+      g,
+      createSmoothRoundedBox(0.1, 0.012, L * 1.04, 0.004, 2),
+      bandMat,
+      0,
+      0.006,
+      0.06,
+    );
+    // Cushioned sculpted EVA foam midsole rocker
+    addSmoothMesh(
+      g,
+      createSmoothRoundedBox(0.102, 0.026, L * 1.03, 0.009, 3),
+      shoeSoleMat,
+      0,
+      0.022,
+      0.058,
+    );
+    // Coral heel stabilizer clip wrapping heel midsole
+    addSmoothMesh(
+      g,
+      createSmoothRoundedBox(0.106, 0.018, 0.072, 0.006, 2),
+      accentMat,
+      0,
+      0.024,
+      -0.01,
+    );
+    // Contoured knit upper shoe body
+    addSmoothMesh(
+      g,
+      createSmoothRoundedBox(0.09, 0.048, L * 0.86, 0.016, 3),
+      shoeUpperMat,
+      0,
+      0.05,
+      0.05,
+    );
+    // Tapered rounded toe box
+    addSmoothMesh(
+      g,
+      createSmoothRoundedBox(0.082, 0.03, 0.076, 0.014, 3),
+      shoeUpperMat,
+      0,
+      0.041,
+      0.132,
+      0.16,
+    );
+    // Padded ankle collar + raised tongue + 3 subtle horizontal lace bars
+    addSmoothMesh(
+      g,
+      createSmoothRoundedBox(0.084, 0.028, 0.072, 0.009, 2),
+      shortsTrimMat,
+      0,
+      0.072,
+      0.005,
+      -0.12,
+    );
+    for (let i = 0; i < 3; i++) {
+      addSmoothMesh(
+        g,
+        new THREE.CapsuleGeometry(0.0035, 0.032, 3, 6),
+        shoeSoleMat,
+        0,
+        0.072 - i * 0.007,
+        0.062 + i * 0.022,
+        0,
+        0,
+        Math.PI / 2,
+      );
+    }
 
     root.add(g);
     return g;
   };
 
-  const shoeL = makeShoe(1);
-  const shoeR = makeShoe(-1);
+  const shoeL = makeAthleticShoe();
+  const shoeR = makeAthleticShoe();
 
   // =========================================================================
   // 7. ANALYTICAL IK POSE UPDATER & MUSCLE ACTIVATION PULSE
@@ -1014,21 +1097,27 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
   const defaultFootFwd = new THREE.Vector3();
   const handTipL = new THREE.Vector3();
   const handTipR = new THREE.Vector3();
+  const headFwdVec = new THREE.Vector3();
 
   const updatePose = (pose: RigPose): SolvedRigJoints => {
     spineDir.subVectors(pose.ribcage, pose.pelvis).normalize();
     _v2.copy(pose.torsoRight).normalize();
 
-    shoulderL.copy(pose.ribcage).addScaledVector(_v2, -RIG_DIMS.shoulderHalfWidth);
-    shoulderR.copy(pose.ribcage).addScaledVector(_v2, RIG_DIMS.shoulderHalfWidth);
+    shoulderL
+      .copy(pose.ribcage)
+      .addScaledVector(spineDir, -0.032)
+      .addScaledVector(_v2, -RIG_DIMS.shoulderHalfWidth);
+    shoulderR
+      .copy(pose.ribcage)
+      .addScaledVector(spineDir, -0.032)
+      .addScaledVector(_v2, RIG_DIMS.shoulderHalfWidth);
     hipL.copy(pose.pelvis).addScaledVector(_v2, -RIG_DIMS.hipHalfWidth);
     hipR.copy(pose.pelvis).addScaledVector(_v2, RIG_DIMS.hipHalfWidth);
 
-    // Anchor neck solidly inside the upper trapezius collar -> skull base (eliminates floating head!)
     neckPos.copy(pose.ribcage).addScaledVector(spineDir, 0.02);
     neckTop.copy(pose.head).addScaledVector(spineDir, -0.045);
 
-    // Solve 2-bone IK for both arms and both legs
+    // Solve exact 2-bone IK for both arms and both legs
     solveTwoBoneIK(
       shoulderL,
       pose.handL,
@@ -1053,10 +1142,25 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
     pelvisGroup.position.copy(pose.pelvis);
     pelvisGroup.quaternion.copy(torsoGroup.quaternion);
 
-    // Connected Neck & Head
+    // Connected Neck & Head (supports natural independent gaze via pose.headForward!)
     orientBetween(neckGroup, neckPos, neckTop, pose.torsoForward, 0.13);
     headGroup.position.copy(pose.head);
-    headGroup.quaternion.copy(torsoGroup.quaternion);
+    if (pose.headForward && pose.headForward.lengthSq() > 1e-4) {
+      headFwdVec.copy(pose.headForward).normalize();
+      _yAxis.copy(spineDir);
+      // Orthogonalize gaze against cervical axis cleanly
+      _zAxis.copy(headFwdVec);
+      _xAxis.crossVectors(_yAxis, _zAxis);
+      if (_xAxis.lengthSq() < 1e-4) {
+        _xAxis.copy(_v2).negate();
+      }
+      _xAxis.normalize();
+      _yAxis.crossVectors(_zAxis, _xAxis).normalize();
+      _mat4.makeBasis(_xAxis, _yAxis, _zAxis);
+      headGroup.quaternion.setFromRotationMatrix(_mat4);
+    } else {
+      headGroup.quaternion.copy(torsoGroup.quaternion);
+    }
 
     // Arms: biceps face OPPOSITE elbowPole (flexion side)
     armFlexDirL.copy(pose.elbowPoleL).negate();
@@ -1066,13 +1170,15 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
     orientBetween(forearmL, elbowL, pose.handL, armFlexDirL, RIG_DIMS.forearm);
     orientBetween(forearmR, elbowR, pose.handR, armFlexDirR, RIG_DIMS.forearm);
 
-    // Orient sculpted gripping hands cleanly along forearm trajectory
+    // Pose-aware sculpted athletic hands
+    handCtrlL.setPosture(pose.handPostureL ?? 'grip');
+    handCtrlR.setPosture(pose.handPostureR ?? 'grip');
     handTipL.subVectors(pose.handL, elbowL).normalize().multiplyScalar(0.06).add(pose.handL);
     handTipR.subVectors(pose.handR, elbowR).normalize().multiplyScalar(0.06).add(pose.handR);
-    orientBetween(handL, pose.handL, handTipL, armFlexDirL);
-    orientBetween(handR, pose.handR, handTipR, armFlexDirR);
-    handL.position.copy(pose.handL);
-    handR.position.copy(pose.handR);
+    orientBetween(handCtrlL.group, pose.handL, handTipL, armFlexDirL);
+    orientBetween(handCtrlR.group, pose.handR, handTipR, armFlexDirR);
+    handCtrlL.group.position.copy(pose.handL);
+    handCtrlR.group.position.copy(pose.handR);
 
     // Legs: quads face TOWARD kneePole
     legFrontDirL.copy(pose.kneePoleL);
@@ -1082,13 +1188,15 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
     orientBetween(shinL, kneeL, pose.footL, legFrontDirL, RIG_DIMS.shin);
     orientBetween(shinR, kneeR, pose.footR, legFrontDirR, RIG_DIMS.shin);
 
-    // Seamless Joints
+    // Seamless anatomical joints
+    shoulderJointL.position.copy(shoulderL);
+    shoulderJointR.position.copy(shoulderR);
     elbowJointL.position.copy(elbowL);
     elbowJointR.position.copy(elbowR);
     kneeJointL.position.copy(kneeL);
     kneeJointR.position.copy(kneeR);
 
-    // Athletic Trainers flat on ground or oriented with leg
+    // Athletic trainers grounded cleanly or pitched to exercise foot angle
     defaultFootFwd.set(pose.torsoForward.x, 0, pose.torsoForward.z);
     if (defaultFootFwd.lengthSq() < 0.01) defaultFootFwd.set(0, 0, 1);
     defaultFootFwd.normalize();
@@ -1131,10 +1239,10 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
 
   const baseColor = new THREE.Color(bodyHex);
   const shortsBaseColor = new THREE.Color(shortsHex);
-  const primaryColor = new THREE.Color('#EF563B');
-  const primaryEmissive = new THREE.Color('#D93D22');
-  const secondaryColor = new THREE.Color('#E8A22C');
-  const secondaryEmissive = new THREE.Color('#B5760D');
+  const primaryColor = new THREE.Color('#EB5238');
+  const primaryEmissive = new THREE.Color('#CC371E');
+  const secondaryColor = new THREE.Color('#E69E28');
+  const secondaryEmissive = new THREE.Color('#AD6E0B');
 
   const setActiveMuscles = (
     primary: readonly MuscleZoneId[],
@@ -1148,11 +1256,11 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
       if (pSet.has(id)) {
         mat.color.copy(primaryColor);
         mat.emissive.copy(primaryEmissive);
-        mat.emissiveIntensity = 0.22 + pulse01 * 0.32;
+        mat.emissiveIntensity = 0.2 + pulse01 * 0.3;
       } else if (sSet.has(id)) {
         mat.color.copy(secondaryColor);
         mat.emissive.copy(secondaryEmissive);
-        mat.emissiveIntensity = 0.1 + pulse01 * 0.15;
+        mat.emissiveIntensity = 0.1 + pulse01 * 0.14;
       } else {
         mat.color.copy(id === 'glutes' ? shortsBaseColor : baseColor);
         mat.emissive.setHex(0x000000);

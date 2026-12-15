@@ -3,6 +3,7 @@ import {
   addArchFacade,
   addBeveledBlock,
   addBlueprintBox,
+  addBlueprintCone,
   addGoldenMotes,
   addMesh,
   addSculptedCloud,
@@ -51,7 +52,10 @@ export function buildBelfry(tones: MaterialTone[]): BuiltStructureScene {
     cragginess: 0.28,
     seed: 701,
   });
-  addBlueprintBox(blueprintGroup, 1.8, 3.8, 1.8, 0, 2.0, 0, 0x3464dc);
+  // Bespoke towering Gothic belfry hall + bell chamber + spire wireframe (0/6 blueprint)
+  addBlueprintBox(blueprintGroup, 1.72, 1.72, 1.72, 0, 1.24, 0, 0x3464dc);
+  addBlueprintBox(blueprintGroup, 1.36, 1.42, 1.36, 0, 2.9, 0, 0x3464dc);
+  addBlueprintCone(blueprintGroup, 1.12, 1.54, 4, 0, 4.46, 0, 0x3464dc, Math.PI / 4);
 
   const brassMat = matte(brass, 0.34, 0.65);
 
@@ -102,7 +106,7 @@ export function buildBelfry(tones: MaterialTone[]): BuiltStructureScene {
     );
   }
 
-  // --- TIER 2: Soaring Four-Face Pointed Gothic Belfry Hall & Levitating Gimbal Crystal ---
+  // --- TIER 2: Soaring Four-Face Pointed Gothic Belfry Hall, Archivolts & Flying Buttresses ---
   for (let i = 0; i < 4; i++) {
     const a = (i * Math.PI) / 2;
     addArchFacade(tierGroups[1], {
@@ -117,11 +121,12 @@ export function buildBelfry(tones: MaterialTone[]): BuiltStructureScene {
       archHeight: 1.32,
       style: 'pointed',
       color: ivory,
+      archivoltColor: stoneTrim,
       keystoneColor: keystoneAccent,
       seed: 720 + i * 5,
     });
   }
-  // Corner Gothic pier pilasters + molded upper gallery cornice
+  // Corner Gothic pier pilasters, flying buttress flyers from obelisks & molded upper cornice
   for (const [px, pz] of [
     [-0.78, -0.78],
     [0.78, -0.78],
@@ -132,6 +137,21 @@ export function buildBelfry(tones: MaterialTone[]): BuiltStructureScene {
       bevel: 0.02,
       seed: 735,
     });
+    // Graceful Gothic flying buttress strut springing from corner obelisk into upper belfry pier!
+    const ang = Math.atan2(px, pz);
+    const flyer = new THREE.Group();
+    flyer.rotation.y = ang;
+    addBeveledBlock(flyer, 0.11, 0.14, 0.74, ivory, 0, 1.32, 1.38, {
+      bevel: 0.012,
+      rx: 0.68,
+      seed: 737,
+    });
+    addBeveledBlock(flyer, 0.075, 0.08, 0.66, stoneTrim, 0, 1.16, 1.4, {
+      bevel: 0.008,
+      rx: 0.68,
+      seed: 738,
+    });
+    tierGroups[1].add(flyer);
   }
   addBeveledBlock(tierGroups[1], 1.88, 0.2, 1.88, stoneTrim, 0, 2.08, 0, {
     bevel: 0.025,
@@ -181,7 +201,7 @@ export function buildBelfry(tones: MaterialTone[]): BuiltStructureScene {
     tierGroups[2].add(stepG);
   }
 
-  // --- TIER 4: Upper Pointed-Arch Bell Chamber & Corner Gothic Pinnacles ---
+  // --- TIER 4: Upper Pointed-Arch Bell Chamber, Archivolts & Corner Gothic Pinnacles ---
   for (let i = 0; i < 4; i++) {
     const a = (i * Math.PI) / 2;
     addArchFacade(tierGroups[3], {
@@ -196,6 +216,7 @@ export function buildBelfry(tones: MaterialTone[]): BuiltStructureScene {
       archHeight: 1.12,
       style: 'pointed',
       color: ivory,
+      archivoltColor: stoneTrim,
       seed: 760 + i * 4,
     });
   }
@@ -244,6 +265,14 @@ export function buildBelfry(tones: MaterialTone[]): BuiltStructureScene {
     jitter: 0.03,
     seed: 781,
   });
+  // Embossed decorative bronze sound-bow band rings on the sanctuary bell
+  for (const [ry, rr] of [
+    [-0.42, 0.235],
+    [-0.68, 0.385],
+  ] as const) {
+    addMesh(bellPivot, new THREE.TorusGeometry(rr, 0.015, 4, 10), brassMat, 0, ry, 0).rotation.x =
+      Math.PI / 2;
+  }
   // Glowing bell clapper bob
   addMesh(
     bellPivot,
@@ -294,6 +323,22 @@ export function buildBelfry(tones: MaterialTone[]): BuiltStructureScene {
     aoBottom: 0.14,
     seed: 785,
   });
+  // Carved diagonal hip ribs with Gothic stone crocket buds climbing all 4 spire corners
+  for (let i = 0; i < 4; i++) {
+    const ribG = new THREE.Group();
+    ribG.rotation.y = (i * Math.PI) / 2 + Math.PI / 4;
+    for (let k = 0; k < 3; k++) {
+      const frac = 0.22 + k * 0.27;
+      const rr = (1 - frac) * 1.12 + 0.06;
+      const yy = 3.74 + frac * 1.46;
+      addShaded(ribG, new THREE.OctahedronGeometry(0.055 - k * 0.008, 0), stoneTrim, {
+        y: yy,
+        z: rr,
+        seed: 786 + i * 3 + k,
+      });
+    }
+    tierGroups[5].add(ribG);
+  }
   // 4 miniature decorative spire gable lucarnes on the roof flanks
   for (let i = 0; i < 4; i++) {
     const a = (i * Math.PI) / 2;

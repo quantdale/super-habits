@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {
   addBeveledBlock,
   addBlueprintBox,
+  addBlueprintCone,
   addCarvedStairs,
   addGoldenMotes,
   addMesh,
@@ -88,7 +89,11 @@ export function buildPagoda(tones: MaterialTone[]): BuiltStructureScene {
   });
   islandGroup.add(koiOrbit);
 
-  addBlueprintBox(blueprintGroup, 2.0, 3.2, 2.0, -0.35, 1.8, -0.35, 0xd9467c);
+  // Bespoke 3-tier Japanese pagoda wireframe silhouette (0/6 blueprint)
+  addBlueprintBox(blueprintGroup, 2.3, 1.0, 2.3, -0.35, 0.96, -0.35, 0xd9467c);
+  addBlueprintBox(blueprintGroup, 1.75, 0.85, 1.75, -0.35, 2.38, -0.35, 0xd9467c);
+  addBlueprintBox(blueprintGroup, 1.2, 0.7, 1.2, -0.35, 3.52, -0.35, 0xd9467c);
+  addBlueprintCone(blueprintGroup, 0.24, 1.05, 6, -0.35, 4.78, -0.35, 0xd9467c);
 
   const woodMat = matte(darkWood, 0.85, 0.04);
   const brassMat = matte(brass, 0.38, 0.58);
@@ -184,6 +189,68 @@ export function buildPagoda(tones: MaterialTone[]): BuiltStructureScene {
     false,
   );
   addShaded(toro, new THREE.ConeGeometry(0.24, 0.16, 6), stoneDark, { y: 0.72, seed: 543 });
+  // Traditional Vermilion Torii Entrance Gate + Tobi-ishi Zen Stepping Stones approaching bridge!
+  const torii = new THREE.Group();
+  torii.position.set(-0.98, 0.12, 2.12);
+  torii.rotation.y = 0.28;
+  for (const sx of [-0.42, 0.42]) {
+    // Dark stone plinth pedestal (kamebara) + gently canted vermilion pillar (hashira)
+    addShaded(torii, new THREE.CylinderGeometry(0.08, 0.1, 0.16, 6), stoneDark, {
+      x: sx,
+      y: 0.08,
+      seed: 544,
+    });
+    addShaded(torii, new THREE.CylinderGeometry(0.055, 0.068, 1.12, 6), vermilionAccent, {
+      x: sx,
+      y: 0.66,
+      rz: sx > 0 ? 0.04 : -0.04,
+      seed: 546,
+    });
+  }
+  // Lower tie beam (nuki) + central golden name tablet (gakuzuka) + sweeping top lintel (kasagi)
+  addBeveledBlock(torii, 1.14, 0.075, 0.08, vermilionAccent, 0, 0.98, 0, {
+    bevel: 0.01,
+    seed: 547,
+  });
+  addBeveledBlock(torii, 0.14, 0.22, 0.06, darkWood, 0, 1.12, 0.02, { bevel: 0.008, seed: 548 });
+  addBeveledBlock(torii, 1.38, 0.095, 0.14, vermilionAccent, 0, 1.24, 0, {
+    bevel: 0.012,
+    seed: 549,
+  });
+  addBeveledBlock(torii, 1.46, 0.055, 0.16, darkWood, 0, 1.31, 0, { bevel: 0.01, seed: 551 });
+  tierGroups[0].add(torii);
+
+  // Zen Tobi-ishi flat stepping stones winding from the Torii gate toward the stone steps
+  for (const [sx, sz, sr] of [
+    [-0.92, 1.66, 0.17],
+    [-0.64, 1.36, 0.15],
+    [-0.42, 1.08, 0.16],
+  ] as const) {
+    addShaded(tierGroups[0], new THREE.CylinderGeometry(sr, sr * 1.08, 0.055, 7), stone, {
+      x: sx,
+      y: 0.14,
+      z: sz,
+      seed: 552,
+    });
+  }
+  // Scattered floating pink sakura blossom petals resting on the koi pond surface
+  for (const [fx, fz] of [
+    [0.74, 0.68],
+    [1.48, 0.82],
+    [1.64, 1.32],
+    [0.88, 1.44],
+  ] as const) {
+    addMesh(
+      tierGroups[0],
+      new THREE.CylinderGeometry(0.045, 0.045, 0.012, 5),
+      matte(0xfcb8d0, 0.82, 0),
+      fx,
+      0.215,
+      fz,
+      false,
+      false,
+    );
+  }
   tierGroups[0].add(toro);
 
   // --- TIER 2: Battered Ishigaki Stone Base & Ground Shoji Pavilion with Kumiko Lattice ---
