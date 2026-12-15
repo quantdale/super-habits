@@ -1,7 +1,7 @@
 # ExecPlan: Architectural Almanac & Living Botanical Conservatory
 
 Plan-Version: 2
-Status: ACTIVE
+Status: COMPLETED
 
 ## Purpose / User Outcome
 
@@ -32,18 +32,18 @@ Transform Super Habits' Habits, Tasks, and Passport reward systems into a meanin
 
 ## Current Checkpoint
 
-- Current milestone: Phase 8 — Scoped commit, push to `main`, and live Vercel production deployment verification.
-- Completed: Phases 1–7 fully implemented, visually audited via live Chromium WebGL screenshots (desktop & 390px mobile), polished (`cameraPresets.ts`, mobile unobstructed 3D header, sequential Herbarium order, `RitualCheckButton` a11y role), and verified across all static, unit, integration, E2E, and production build gates.
-- In progress: Staging scoped files, pushing to `origin/main`, and verifying live production deployment at `https://super-habits.vercel.app`.
+- Current milestone: COMPLETE — All 8 phases implemented, verified locally, pushed to `origin/main` (`7a34a7cd`, `5f089afd`, `f9d11318`), automatically deployed by Vercel (`dpl_4SWmGKfBaUiqyg1sWGvRbEJxd2hB`), and verified live at `https://super-habits.vercel.app`.
+- Completed: Phases 1–8 fully complete.
+- In progress: None.
 - Important modified files: See `Changed Files / Areas` below.
-- Last successful validation: `npm run typecheck` (0 errors), `npm test` (351 files / 4,604 tests PASS), `npm run build:web` (PASS), `e2e/almanac-conservatory.spec.ts` (3/3 PASS), `e2e/infrastructure.spec.ts` (10/10 PASS), live Chromium WebGL audit (0 console errors, 0 horizontal overflow at 390px).
+- Last successful validation: Live production verification on `https://super-habits.vercel.app` (`HTTP 200`, `COOP: same-origin`, `COEP: require-corp`, `crossOriginIsolated: true`, Habits 3D WebGL canvas live, Tasks Conservatory live, Passport Almanac/Festivals/Conservatory live, `0` console/page errors) + `npm test` (351 files / 4,604 tests PASS) + `e2e/almanac-conservatory.spec.ts` (3/3 PASS) + `e2e/infrastructure.spec.ts` (10/10 PASS).
 - Current failures: None.
 - Relevant quarantines: None.
 - Blockers: None.
 - Condition required to unblock: None.
 - Exact resume action after unblock: None.
-- Exact next action: Commit scoped files, push to `origin/main`, wait for Vercel production deployment to go READY, verify the live website `https://super-habits.vercel.app`, and close out this ExecPlan as `COMPLETED`.
-- Remaining definition of done: Scoped commit pushed to `main` and live Vercel production site verified serving the new Architectural Almanac & Living Botanical Conservatory.
+- Exact next action: None — task complete.
+- Remaining definition of done: Complete — all criteria verified.
 
 ## Progress
 
@@ -54,7 +54,7 @@ Transform Super Habits' Habits, Tasks, and Passport reward systems into a meanin
 - [x] Phase 5: Parallel botanical SVG swarm — `CeramicPlanterSvg.tsx` + 24 zero-clone 20-stage species + `LowPolyPlantSpecimen.tsx` + `LivingTaskConservatory.tsx` (2026-12-15)
 - [x] Phase 6: Screen & UI rebuild — Habits Almanac, Tasks Conservatory, Passport Permanent Collection, Today SanctuaryHome, `useRebootData.ts` (2026-12-15)
 - [x] Phase 7: Automated unit/integration/E2E tests, live Chromium WebGL screenshot inspection & visual/a11y polish (2026-12-15)
-- [ ] Phase 8: Scoped git commit, push to `main`, live Vercel production verification, and ExecPlan closeout
+- [x] Phase 8: Scoped git commit, push to `main`, live Vercel production verification, and ExecPlan closeout (2026-12-15)
 
 ## Surprises & Discoveries
 
@@ -78,6 +78,7 @@ Transform Super Habits' Habits, Tasks, and Passport reward systems into a meanin
 - 2026-12-15 — `npx playwright test e2e/almanac-conservatory.spec.ts e2e/infrastructure.spec.ts --project=chromium` — PASS — 3/3 Almanac/Conservatory E2E + 10/10 Infrastructure E2E passed.
 - 2026-12-15 — Live Chromium WebGL visual & mobile overflow audit (`visual-audit.mjs`) — PASS — 0 console/page errors, `scrollWidth === 390` across Today, Habits, Tasks, and Passport, visually verified desktop + mobile renders.
 - 2026-12-15 — `npm run build:web` + all 5 repo guards (`journey-label-parity`, `quarantine-register-parity`, `release-profile-guard`, `cloud-native-isolation`, `release-facts-guard`) — PASS.
+- 2026-12-15 — Vercel automatic production deployment `dpl_4SWmGKfBaUiqyg1sWGvRbEJxd2hB` (`f9d11318`) — READY & LIVE — verified live at `https://super-habits.vercel.app` (`HTTP 200`, `COOP: same-origin`, `COEP: require-corp`, `crossOriginIsolated: true`, 3D WebGL canvas + Tasks Conservatory + Passport Almanac/Festivals/Conservatory live, `0` errors).
 
 ## Changed Files / Areas
 
@@ -91,11 +92,10 @@ Transform Super Habits' Habits, Tasks, and Passport reward systems into a meanin
 
 ## Recovery / Resume Instructions
 
-1. Verify `git status --short` confirms concurrent Workout files remain untouched.
-2. Verify Vercel production deployment at `https://super-habits.vercel.app` after pushing to `main`.
+1. Campaign complete. No remaining actions.
 
 ## Outcomes & Retrospective
 
-- Status: Active (pending final push and live Vercel production verification).
-- Summary: All 53 3D monuments, 24 20-stage botanical species, 4 rebuilt screens, and full test/visual gates are verified green.
-- Follow-up: Record pushed SHA and live Vercel deployment verification before marking COMPLETED.
+- Status: Completed.
+- Summary: Delivered the complete Architectural Almanac (53 bespoke 3D monuments across 31 calendar days & 22 world festivals with 16 structural stages + 4 bonus embellishment tiers, 75% collectible threshold, multi-day/overlap festival handling, and multi-year commemorations), the Living Botanical Conservatory for Tasks (24 zero-clone 20-stage species, 3 sculpted ceramic vessel shapes, Cycle 1 guaranteed discovery, Cycle 2–4+ Heritage Cultivars), and the evolved Passport Permanent Collection with an interactive 3D Construction Replay Inspector. All work shipped cleanly in 3 atomic commits (`7a34a7cd`, `5f089afd`, `f9d11318`) with zero interference to concurrent Workout session changes and verified live in production on Vercel (`dpl_4SWmGKfBaUiqyg1sWGvRbEJxd2hB`).
+- Follow-up: None required.
