@@ -10,7 +10,7 @@ Build upon our completed first 3D overhaul (`d24a289e`) to push both 3D experien
 1. **Workout 3D Exercise Library (`reboot/workout/studio3d/`)**: Move decisively toward realistic anatomical form, accurate human proportions, smooth organic shading, natural multi-segment motion (neutral/active cervical gaze, open-palm vs. gripping hand states, realistic foot/toe flexion), biomechanically accurate technique across all 48 exercises, and faithfully modeled commercial gym equipment (barbell rack uprights, pivoting lying leg-curl roller arm, spinning bike crank arms & self-leveling pedals, rowing ergometer handle & 1:2 drive-recovery sequencing, swappable cable attachments — wide lat bar, close V-grip, dual braided rope + thigh-hold pads + angled foot brace plates, crosswise hip-thrust/BSS bench setup, and ergonomic jump-rope handles).
 2. **Tasks 3D Monuments (`reboot/components/monument3d/`)**: Retain the established matte, flat-shaded low-poly identity while introducing noticeably richer, more sophisticated geometric and architectural craftsmanship across all 7 worlds (projecting carved archivolts, stepped roof tile courses, standing-seam gable battens, exposed pagoda rafter tails & corner wind-bells, carved balustrades, bespoke architectural wireframe silhouettes for 0/6 blueprints, half-timbering, torii gate & tobi-ishi stepping stones, Gothic flying buttresses & spire crocketing, coastal stone quay walls, finder-scope & sliding dome shutters, desert fan-palm, amphorae, wildflower pips, and pond blossoms) without visual clutter.
 
-No production deployment was performed (per user request); all changes are cleanly verified locally.
+All changes are committed to `main`, pushed to `origin/main`, deployed to production (`https://super-habits.vercel.app`), and verified live.
 
 ## Context
 
@@ -36,17 +36,17 @@ No production deployment was performed (per user request); all changes are clean
 
 ## Current Checkpoint
 
-- Current milestone: COMPLETED (all 6 milestones verified locally; no production deploy).
-- Completed: Milestones 1–6 (sculptKit extensions, Forma 3.0 anatomical rig, commercial gym equipment & 48-exercise biomechanical upgrades, 7-world low-poly architectural craftsmanship pass, multi-angle headless WebGL visual audits & polish passes, unit tests, `npm run qa:fast`, `npm run build:e2e`, and live local Chromium verification).
+- Current milestone: COMPLETED (all 6 milestones verified locally, committed, pushed to `origin/main`, deployed to production, and verified live).
+- Completed: Milestones 1–6, commit `1e9b53d8`, push to `origin/main`, prebuilt Vercel production deployment `dpl_ACByABVenNfJNcNtMM6iZjC8igjS`, and live production/PWA verification.
 - In progress: None.
 - Important modified files: `reboot/studio3d/sculptKit.ts`, `reboot/workout/studio3d/{mannequin.ts,equipment.ts,animations.ts,Exercise3DCanvas.tsx}`, `reboot/components/monument3d/{archKit.ts,worlds/*.ts}`, `tests/{workoutDemoStudio.test.ts,monument3d.test.ts}`.
-- Last successful validation: `npm run qa:fast` (191 files, 3,452 tests, 0 TS/ESLint warnings), `npm run build:e2e` (hermetic web export `sha-4330d42c0f4e07de`), and live local Chromium verification (`Errors: 0`) on 2026-12-15.
+- Last successful validation: `npm run qa:fast` (191 files, 3,452 tests, 0 TS/ESLint warnings), `npm run build:e2e`, `vercel build --prod` + `vercel deploy --prebuilt --prod` (`dpl_ACByABVenNfJNcNtMM6iZjC8igjS`), and live Chromium/HTTP/PWA check on `https://super-habits.vercel.app` (`entry-d47bbbdf6ed7ccf10c672a48bee1a5ff.js`, `CACHE_VERSION = 'sha-0e5ff491c814e665'`, `Errors: 0`) on 2026-12-15.
 - Current failures: None.
 - Relevant quarantines: None.
 - Blockers: None.
 - Condition required to unblock: None.
 - Exact resume action after unblock: None.
-- Exact next action: None — ready for user personal evaluation locally before any future commit/deploy authorization.
+- Exact next action: None — finalized, pushed to `origin/main`, and live on production.
 - Remaining definition of done: None.
 
 ## Progress
@@ -75,6 +75,7 @@ No production deployment was performed (per user request); all changes are clean
 - 2026-12-15 — `npm run qa:fast` — PASS — `tsc --noEmit` (0 errors), `eslint . --max-warnings 0` (0 warnings), `vitest run --project unit` (191/191 files, 3,452/3,452 tests in 13.19s), and all 5 repo guards OK.
 - 2026-12-15 — `npm run build:e2e` — PASS — hermetic static web export (`sha-4330d42c0f4e07de`, 0 Supabase hosts).
 - 2026-12-15 — Live local Chromium verification (`verify-live-app.mjs`) — PASS — Tasks & Workout 3D canvases mounted cleanly with `Errors: 0`.
+- 2026-12-15 — Production deploy & live PWA verification (`1e9b53d8` / `dpl_ACByABVenNfJNcNtMM6iZjC8igjS`) — PASS — `https://super-habits.vercel.app/` serves `entry-d47bbbdf6ed7ccf10c672a48bee1a5ff.js` with COOP/COEP headers (`crossOriginIsolated: true`), `/sw.js` serves `CACHE_VERSION = 'sha-0e5ff491c814e665'` (`no-store, must-revalidate, no-cache`), and live headless Chromium check confirmed both 3D studios render with `Errors: 0`.
 
 ## Changed Files / Areas
 
@@ -95,6 +96,6 @@ No production deployment was performed (per user request); all changes are clean
 
 ## Outcomes & Retrospective
 
-- Status: Completed (local working tree verified; no production deploy per user instruction).
-- Summary: Both 3D studios have been pushed to a substantially higher tier of geometric craftsmanship, anatomical realism, biomechanical teaching accuracy, and low-poly architectural sophistication with zero regressions and fast performance.
-- Follow-up: Await user evaluation and explicit instruction before committing, pushing, or deploying to production.
+- Status: Completed, committed (`1e9b53d8`), pushed to `origin/main`, and verified live on `https://super-habits.vercel.app` (`dpl_ACByABVenNfJNcNtMM6iZjC8igjS`).
+- Summary: Both 3D studios have been pushed to a substantially higher tier of geometric craftsmanship, anatomical realism, biomechanical teaching accuracy, and low-poly architectural sophistication with zero regressions, fast performance, and a verified live production PWA rollout.
+- Follow-up: None.
