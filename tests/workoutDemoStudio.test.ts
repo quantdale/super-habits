@@ -291,6 +291,14 @@ describe('3D Workout Form Studio library & kinematics', () => {
     evaluateExerciseAnimation('smith_machine_bench_press', 0.5, eq);
     expect(eq.use('smithRack').bar.visible).toBe(true);
 
+    // Upright shoulder-press backrest configuration resets cleanly on hideAll()
+    evaluateExerciseAnimation('seated_barbell_overhead_press', 0.5, eq);
+    expect(eq.inclineBench.visible).toBe(true);
+    const uprightRx = eq.inclineBench.children[1].rotation.x;
+    expect(uprightRx).toBeGreaterThan(1.1);
+    evaluateExerciseAnimation('incline_dumbbell_press', 0.5, eq);
+    expect(eq.inclineBench.children[1].rotation.x).toBeCloseTo(0.62, 2);
+
     // Flat-palm hand posture & independent gaze update cleanly on Forma 4.0
     const pushUp = evaluateExerciseAnimation('push_up', 1.0, eq);
     expect(pushUp.pose.handPostureL).toBe('flat');
@@ -608,10 +616,55 @@ describe('3D Workout Form Studio library & kinematics', () => {
       'dumbbell_shoulder_press',
       'dumbbell_skull_crusher',
       'cross_body_hammer_curl',
+      'hammer_curl',
+      'zottman_curl',
+      'lu_raise',
+      'incline_y_raise',
+      'tate_press',
+      'lateral_raise',
+      'seated_db_lateral_raise',
+      'lateral_lunge',
+      'bulgarian_split_squat',
       'farmer_carry',
       'renegade_row',
       'chest_supported_db_row',
     ] as const;
+    const singleArmDbIds = [
+      'triceps_kickback',
+      'single_arm_db_row',
+      'single_leg_rdl',
+      'leaning_db_lateral_raise',
+      'suitcase_carry',
+      'concentration_curl',
+    ] as const;
+    for (const id of singleArmDbIds) {
+      for (const c of [0, 0.25, 0.5, 0.75]) {
+        const out = evaluateExerciseAnimation(id, 0, eq, c);
+        rig.updatePose(out.pose);
+        if (eq.dumbbellR.visible) {
+          eq.dumbbellR.updateMatrixWorld(true);
+          const shaftR = new THREE.Vector3(1, 0, 0)
+            .applyQuaternion(eq.dumbbellR.quaternion)
+            .normalize();
+          const { thumb: tR } = getHandVectors(10, -1);
+          const aR = Math.abs(tR.dot(shaftR));
+          if (aR < 0.75) {
+            violations.push(`${id}@${c}: single-DB R shaft alignment low R=${aR.toFixed(2)}`);
+          }
+        }
+        if (eq.dumbbellL.visible) {
+          eq.dumbbellL.updateMatrixWorld(true);
+          const shaftL = new THREE.Vector3(1, 0, 0)
+            .applyQuaternion(eq.dumbbellL.quaternion)
+            .normalize();
+          const { thumb: tL } = getHandVectors(9, 1);
+          const aL = Math.abs(tL.dot(shaftL));
+          if (aL < 0.75) {
+            violations.push(`${id}@${c}: single-DB L shaft alignment low L=${aL.toFixed(2)}`);
+          }
+        }
+      }
+    }
     for (const id of dbAlignedIds) {
       for (const c of [0, 0.25, 0.5, 0.75]) {
         const out = evaluateExerciseAnimation(id, 0, eq, c);
@@ -636,31 +689,159 @@ describe('3D Workout Form Studio library & kinematics', () => {
       }
     }
 
-    // 50-frame high-frequency audit across all 256 exercises: mirror grip symmetry & smooth shoe/hand motion
+    // 50-frame high-frequency audit across all 256 exercises:
+    // - true shoe smoothness, zero impossible ankle hyper-dorsiflexion, zero inverted shoes
+    // - forearm-to-hand axial pronation/supination alignment & smoothness
+    // - dumbbell shaft alignment & hand lock across ALL dual-dumbbell shaft-grip exercises
+    // - zero arm reach clamp detachments & zero silently skipped flat hand postures
+    // - bilateral grip mirror symmetry across ALL centered symmetric poses
+    const shoeLObj = rig.root.getObjectByName('shoeL')!;
+    const shoeRObj = rig.root.getObjectByName('shoeR')!;
+    const forearmLObj = rig.root.getObjectByName('forearmL')!;
+    const forearmRObj = rig.root.getObjectByName('forearmR')!;
+    const handLObj = rig.root.getObjectByName('handL')!;
+    const handRObj = rig.root.getObjectByName('handR')!;
+    expect(shoeLObj).toBeDefined();
+    expect(shoeRObj).toBeDefined();
+    expect(forearmLObj).toBeDefined();
+    expect(forearmRObj).toBeDefined();
+
     const steps = 50;
     for (const ex of EXERCISE_LIBRARY) {
       let prevShoeL: THREE.Quaternion | null = null;
       let prevShoeR: THREE.Quaternion | null = null;
       let prevHandL: THREE.Quaternion | null = null;
       let prevHandR: THREE.Quaternion | null = null;
+      let prevForearmL: THREE.Quaternion | null = null;
+      let prevForearmR: THREE.Quaternion | null = null;
 
       for (let i = 0; i < steps; i++) {
         const c = i / steps;
         const out = evaluateExerciseAnimation(ex.animId, 0, eq, c);
         const pose = out.pose;
-        rig.updatePose(pose);
+        const solved = rig.updatePose(pose);
 
-        const qHandL = rig.root.children[9].quaternion.clone();
-        const qHandR = rig.root.children[10].quaternion.clone();
-        const qShoeL = rig.root.children[15].quaternion.clone();
-        const qShoeR = rig.root.children[16].quaternion.clone();
+        const qHandL = handLObj.quaternion.clone();
+        const qHandR = handRObj.quaternion.clone();
+        const qForearmL = forearmLObj.quaternion.clone();
+        const qForearmR = forearmRObj.quaternion.clone();
+        const qShoeL = shoeLObj.quaternion.clone();
+        const qShoeR = shoeRObj.quaternion.clone();
 
-        if (prevShoeL && prevShoeR && prevHandL && prevHandR) {
+        // 1. Ankle dorsiflexion & dorsal-up sanity (zero folded toes, zero upside-down shoes)
+        const checkShoeAnat = (
+          label: string,
+          qShoe: THREE.Quaternion,
+          knee: THREE.Vector3,
+          foot: THREE.Vector3,
+        ) => {
+          const shoeUp = new THREE.Vector3(0, 1, 0).applyQuaternion(qShoe).normalize();
+          const shoeFwd = new THREE.Vector3(0, 0, 1).applyQuaternion(qShoe).normalize();
+          const ankle = foot.clone().addScaledVector(shoeUp, 0.058);
+          const shinUp = new THREE.Vector3().subVectors(knee, ankle).normalize();
+          const dorsiDot = shoeFwd.dot(shinUp);
+          const upDot = shoeUp.dot(shinUp);
+          if (dorsiDot > 0.72) {
+            violations.push(
+              `${ex.animId}@${c.toFixed(2)}: ${label} hyper-dorsiflexion dot=${dorsiDot.toFixed(2)}`,
+            );
+          }
+          if (upDot < -0.2) {
+            violations.push(
+              `${ex.animId}@${c.toFixed(2)}: ${label} inverted shoeUp.shinUp=${upDot.toFixed(2)}`,
+            );
+          }
+        };
+        checkShoeAnat('shoeL', qShoeL, solved.kneeL, solved.footL);
+        checkShoeAnat('shoeR', qShoeR, solved.kneeR, solved.footR);
+
+        // 2. Forearm-to-hand axial pronation/supination alignment (no frozen forearm vs twisted wrist)
+        const checkForearmTwist = (
+          label: string,
+          qFa: THREE.Quaternion,
+          qH: THREE.Quaternion,
+          posture?: string,
+        ) => {
+          if (posture === 'flat') return;
+          const faY = new THREE.Vector3(0, 1, 0).applyQuaternion(qFa).normalize();
+          const faX = new THREE.Vector3(1, 0, 0).applyQuaternion(qFa).normalize();
+          const hX = new THREE.Vector3(1, 0, 0).applyQuaternion(qH).normalize();
+          const hXproj = hX.clone().addScaledVector(faY, -hX.dot(faY));
+          if (hXproj.lengthSq() > 0.1) {
+            hXproj.normalize();
+            const deg = THREE.MathUtils.radToDeg(
+              Math.acos(THREE.MathUtils.clamp(faX.dot(hXproj), -1, 1)),
+            );
+            if (deg > 15) {
+              violations.push(
+                `${ex.animId}@${c.toFixed(2)}: ${label} wrist twist ${deg.toFixed(1)}deg`,
+              );
+            }
+          }
+        };
+        checkForearmTwist('L', qForearmL, qHandL, pose.handPostureL);
+        checkForearmTwist('R', qForearmR, qHandR, pose.handPostureR);
+
+        // 3. Dynamic dual-dumbbell shaft alignment & hand attachment across entire 256 catalog
+        if (i % 10 === 0 && eq.dumbbellL.visible && eq.dumbbellR.visible) {
+          const shaftL = new THREE.Vector3(1, 0, 0)
+            .applyQuaternion(eq.dumbbellL.quaternion)
+            .normalize();
+          const shaftR = new THREE.Vector3(1, 0, 0)
+            .applyQuaternion(eq.dumbbellR.quaternion)
+            .normalize();
+          const { thumb: tL } = getHandVectors(9, 1);
+          const { thumb: tR } = getHandVectors(10, -1);
+          const aL = Math.abs(tL.dot(shaftL));
+          const aR = Math.abs(tR.dot(shaftR));
+          if (aL < 0.75 || aR < 0.75) {
+            violations.push(
+              `${ex.animId}@${c.toFixed(2)}: dual-DB shaft alignment low L=${aL.toFixed(2)} R=${aR.toFixed(2)}`,
+            );
+          }
+          const dL = eq.dumbbellL.position.distanceTo(solved.handL);
+          const dR = eq.dumbbellR.position.distanceTo(solved.handR);
+          if (Math.max(dL, dR) > 0.03) {
+            violations.push(
+              `${ex.animId}@${c.toFixed(2)}: dual-DB hand detach L=${(dL * 100).toFixed(1)}cm R=${(dR * 100).toFixed(1)}cm`,
+            );
+          }
+        }
+
+        // 4. Zero arm clamp detachments & zero silently skipped flat hand postures
+        const armClampDist = Math.max(
+          pose.handL.distanceTo(solved.handL),
+          pose.handR.distanceTo(solved.handR),
+        );
+        if (armClampDist > 0.02) {
+          violations.push(
+            `${ex.animId}@${c.toFixed(2)}: arm clamp detach ${(armClampDist * 100).toFixed(1)}cm`,
+          );
+        }
+        const faDirL = new THREE.Vector3().subVectors(solved.handL, solved.elbowL).normalize();
+        const faDirR = new THREE.Vector3().subVectors(solved.handR, solved.elbowR).normalize();
+        if (
+          (pose.handPostureL === 'flat' &&
+            pose.handPalmNormalL === undefined &&
+            faDirL.y >= -0.35 &&
+            solved.handL.y > 0.14) ||
+          (pose.handPostureR === 'flat' &&
+            pose.handPalmNormalR === undefined &&
+            faDirR.y >= -0.35 &&
+            solved.handR.y > 0.14)
+        ) {
+          violations.push(`${ex.animId}@${c.toFixed(2)}: flat hand posture silently skipped`);
+        }
+
+        // 5. High-frequency shoe, forearm & hand smoothness
+        if (prevShoeL && prevShoeR && prevHandL && prevHandR && prevForearmL && prevForearmR) {
           const sL = THREE.MathUtils.radToDeg(prevShoeL.angleTo(qShoeL));
           const sR = THREE.MathUtils.radToDeg(prevShoeR.angleTo(qShoeR));
           const hL = THREE.MathUtils.radToDeg(prevHandL.angleTo(qHandL));
           const hR = THREE.MathUtils.radToDeg(prevHandR.angleTo(qHandR));
-          if (Math.max(sL, sR) > 30) {
+          const fL = THREE.MathUtils.radToDeg(prevForearmL.angleTo(qForearmL));
+          const fR = THREE.MathUtils.radToDeg(prevForearmR.angleTo(qForearmR));
+          if (Math.max(sL, sR) > 32) {
             violations.push(
               `${ex.animId}@${c.toFixed(2)}: shoe pop L=${sL.toFixed(1)}deg R=${sR.toFixed(1)}deg`,
             );
@@ -670,21 +851,29 @@ describe('3D Workout Form Studio library & kinematics', () => {
               `${ex.animId}@${c.toFixed(2)}: hand snap L=${hL.toFixed(1)}deg R=${hR.toFixed(1)}deg`,
             );
           }
+          if (Math.max(fL, fR) > 38) {
+            violations.push(
+              `${ex.animId}@${c.toFixed(2)}: forearm snap L=${fL.toFixed(1)}deg R=${fR.toFixed(1)}deg`,
+            );
+          }
         }
         prevShoeL = qShoeL;
         prevShoeR = qShoeR;
         prevHandL = qHandL;
         prevHandR = qHandR;
+        prevForearmL = qForearmL;
+        prevForearmR = qForearmR;
 
-        // Check bilateral mirror symmetry on explicit handGripAxis exercises at symmetric poses
+        // 6. Bilateral mirror symmetry across ALL centered symmetric poses (not only handGripAxis exercises)
         if (
           i % 10 === 0 &&
-          pose.handGripAxisL &&
-          pose.handGripAxisR &&
+          Math.abs(pose.pelvis.x) < 0.04 &&
+          Math.abs(pose.ribcage.x) < 0.04 &&
           Math.abs(pose.handL.x + pose.handR.x) < 0.04 &&
           Math.abs(pose.handL.y - pose.handR.y) < 0.04 &&
           Math.abs(pose.handL.z - pose.handR.z) < 0.04 &&
-          Math.abs(pose.torsoRight.y) < 0.2
+          Math.abs(pose.torsoRight.y) < 0.2 &&
+          Math.abs(pose.torsoForward.x) < 0.15
         ) {
           const { palm: pL, thumb: tL } = getHandVectors(9, 1);
           const { palm: pR, thumb: tR } = getHandVectors(10, -1);

@@ -13,6 +13,7 @@ import {
   positionCableStrands,
   positionKettlebellAtHand,
   positionLandmineTo,
+  syncDualDumbbellsToGrip,
   toTowerLocal,
   type ExerciseEvaluator,
 } from '@/reboot/workout/studio3d/poseHelpers';
@@ -219,19 +220,16 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.head.set(0, pelvisY + 0.64 * Math.cos(lean), pelvisZ + 0.64 * Math.sin(lean));
     pose.torsoForward.set(0, -Math.sin(lean), Math.cos(lean)).normalize();
     pose.footL.set(0.16, 0, 0.38);
-    pose.footR.set(-0.16, 0.46, -0.4);
-    pose.footForwardR = new THREE.Vector3(0, -0.42, 0.91).normalize();
+    // Rear shoe rests laces-down cleanly ON TOP of the flat bench cushion (z=-0.54, top y=0.441)
+    pose.footR.set(-0.16, 0.515, -0.52);
+    pose.footForwardR = new THREE.Vector3(0, -0.22, -0.975).normalize();
     pose.headForward = new THREE.Vector3(0, 0, 1);
     const shoulderY = pose.ribcage.y - 0.032 * Math.cos(lean);
     pose.handL.set(0.34, shoulderY - 0.48, pose.ribcage.z + 0.06);
     pose.handR.set(-0.34, shoulderY - 0.48, pose.ribcage.z + 0.06);
     pose.elbowPoleL.set(0.72, -0.18, -0.67).normalize();
     pose.elbowPoleR.set(-0.72, -0.18, -0.67).normalize();
-    eq.dumbbellL.position.copy(pose.handL);
-    eq.dumbbellL.rotation.set(0, Math.PI / 2, 0);
-    eq.dumbbellR.position.copy(pose.handR);
-    eq.dumbbellR.rotation.set(0, Math.PI / 2, 0);
-    alignHandsToDumbbells(pose, eq.dumbbellL, eq.dumbbellR, _zGrip, _zGrip);
+    syncDualDumbbellsToGrip(pose, eq.dumbbellL, eq.dumbbellR, _zGrip, _zGrip);
     return { pose, phaseIndex, contraction01: depth, cycle01 };
   },
 
@@ -504,9 +502,11 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.kneePoleL.set(0.75, 0.15, 0.64).normalize();
     pose.kneePoleR.set(-0.75, 0.15, 0.64).normalize();
     const hy = pelvisY - 0.1;
-    pose.handL.set(0.055, hy, 0.14);
-    pose.handR.set(-0.055, hy, 0.14);
-    eq.dumbbellL.position.set(0, hy - 0.05, 0.14);
+    pose.handL.set(0.044, hy, 0.14);
+    pose.handR.set(-0.044, hy, 0.14);
+    pose.handGripAxisL = new THREE.Vector3(0, 0, -1);
+    pose.handGripAxisR = new THREE.Vector3(0, 0, 1);
+    eq.dumbbellL.position.set(0, hy - 0.052, 0.14);
     eq.dumbbellL.rotation.set(0, 0, Math.PI / 2);
     return { pose, phaseIndex, contraction01: depth, cycle01 };
   },
@@ -770,11 +770,7 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
     const shoulderZ = pose.ribcage.z - 0.032 * Math.sin(lean);
     pose.handL.set(shiftX + 0.26, shoulderY - 0.46, shoulderZ + 0.18);
     pose.handR.set(shiftX - 0.16, shoulderY - 0.46, shoulderZ + 0.22);
-    eq.dumbbellL.position.copy(pose.handL);
-    eq.dumbbellL.rotation.set(0, Math.PI / 2, 0);
-    eq.dumbbellR.position.copy(pose.handR);
-    eq.dumbbellR.rotation.set(0, Math.PI / 2, 0);
-    alignHandsToDumbbells(pose, eq.dumbbellL, eq.dumbbellR, _zGrip, _zGrip);
+    syncDualDumbbellsToGrip(pose, eq.dumbbellL, eq.dumbbellR, _zGrip, _zGrip);
     return { pose, phaseIndex, contraction01: depth, cycle01 };
   },
 
@@ -952,8 +948,14 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.head.set(0, pelvisY + 0.64 * Math.cos(lean), 0.64 * Math.sin(lean));
     pose.torsoForward.set(0, -Math.sin(lean), Math.cos(lean)).normalize();
     pose.footL.set(0.08, 0, 0.02); // planted standing leg
-    // Right leg sweeps cleanly behind in exact alignment with torso!
+    // Right leg sweeps cleanly behind in exact alignment with torso (kneePoleR rotates with hip extension to prevent shoe pop!)
     pose.footR.set(-0.1, pelvisY - 0.76 * Math.cos(lean), -0.76 * Math.sin(lean));
+    pose.kneePoleR.set(-0.1, -Math.sin(lean), Math.cos(lean)).normalize();
+    pose.footForwardR = new THREE.Vector3(
+      0,
+      -Math.sin(lean) * 0.75 - 0.15,
+      Math.cos(lean) * 0.85,
+    ).normalize();
     const shoulderY = pose.ribcage.y - 0.032 * Math.cos(lean);
     const shoulderZ = pose.ribcage.z - 0.032 * Math.sin(lean);
     pose.handR.set(-0.27, shoulderY - 0.49, shoulderZ + 0.08);
@@ -1448,11 +1450,11 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.ribcage.set(0, pelvisY + 0.44 * Math.cos(leanBack), -0.235 + 0.44 * Math.sin(leanBack));
     pose.head.set(0, pelvisY + 0.64 * Math.cos(leanBack), -0.235 + 0.64 * Math.sin(leanBack));
     pose.torsoForward.set(0, -Math.sin(leanBack), Math.cos(leanBack)).normalize();
-    pose.footL.set(0.14, 0.015 + lift * 0.048, 0.16 - lift * 0.02);
-    pose.footR.set(-0.14, 0.015 + lift * 0.048, 0.16 - lift * 0.02);
-    // Dynamic anterior shin dorsiflexion pulling toes clearly skyward!
-    pose.footForwardL = new THREE.Vector3(0, 0.04 + lift * 0.66, 1).normalize();
-    pose.footForwardR = new THREE.Vector3(0, 0.04 + lift * 0.66, 1).normalize();
+    pose.footL.set(0.14, 0.012 + lift * 0.022, 0.16 - lift * 0.015);
+    pose.footR.set(-0.14, 0.012 + lift * 0.022, 0.16 - lift * 0.015);
+    // Unmistakable anterior shin dorsiflexion pulling toes clearly skyward while heels stay grounded!
+    pose.footForwardL = new THREE.Vector3(0, 0.02 + lift * 0.72, 1).normalize();
+    pose.footForwardR = new THREE.Vector3(0, 0.02 + lift * 0.72, 1).normalize();
     pose.handL.set(0.22, pelvisY - 0.02, -0.05);
     pose.handR.set(-0.22, pelvisY - 0.02, -0.05);
     pose.elbowPoleL.set(0.84, -0.45, 0.3).normalize();

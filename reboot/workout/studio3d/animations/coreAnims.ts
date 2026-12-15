@@ -423,8 +423,8 @@ export const CORE_ANIMS: Record<string, ExerciseEvaluator> = {
     const footZ = -0.84 - saw;
     positionRingsAt(
       rings,
-      new THREE.Vector3(0.15, 0.26, footZ + 0.86 - 0.04),
-      new THREE.Vector3(-0.15, 0.26, footZ + 0.86 - 0.04),
+      new THREE.Vector3(0.145, 0.25, footZ + 0.86 + 0.02),
+      new THREE.Vector3(-0.145, 0.25, footZ + 0.86 + 0.02),
     );
     return {
       pose: {

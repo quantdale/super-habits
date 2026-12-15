@@ -120,12 +120,12 @@ function makePushUpPlankPose(opts: {
     elbowPoleL,
     elbowPoleR,
   } = opts;
-  // Toe-planted shoe orientation: toes point down-forward (-0.60, 0.80) so toe tip sits on surfaceY
-  const footFwd = new THREE.Vector3(0, -0.6, 0.8).normalize();
-  const footY = surfaceY + 0.6 * 0.168; // toe tip = footY - 0.6*0.168 = surfaceY
-  // Solved ankle joint sits 0.058m along shoeUp ≈ (0, 0.80, 0.60)
-  const anchorY = footY + 0.8 * 0.058;
-  const anchorZ = footZ + 0.6 * 0.058;
+  // Anatomical toe-planted shoe orientation: toes point down-forward (-0.82, 0.57) so ankle stays within natural dorsiflexion
+  const footFwd = new THREE.Vector3(0, -0.82, 0.57).normalize();
+  const footY = surfaceY + 0.82 * 0.172; // toe tip sits cleanly on surfaceY
+  // Solved ankle joint sits 0.058m along shoeUp ≈ (0, 0.57, 0.82)
+  const anchorY = footY + 0.57 * 0.058;
+  const anchorZ = footZ + 0.82 * 0.058;
 
   // Locked-straight athletic plank legs (0.818m <= 0.825m reach) so knees NEVER sag & lateral shifts stay grounded!
   const legLen = Math.abs(shiftX) > 0.01 ? 0.808 : 0.822;
@@ -738,11 +738,13 @@ export const CHEST_ANIMS: Record<string, ExerciseEvaluator> = {
     const reach = 0.47;
     const hy = 0.54 + Math.cos(ang) * reach;
     const hz = -0.22 - Math.sin(ang) * reach;
-    const handL = new THREE.Vector3(0.065, hy, hz);
-    const handR = new THREE.Vector3(-0.065, hy, hz);
+    const handL = new THREE.Vector3(0.046, hy, hz);
+    const handR = new THREE.Vector3(-0.046, hy, hz);
 
-    eq.dumbbellL.position.set(0, hy, hz);
-    eq.dumbbellL.rotation.set(0, 0, Math.PI / 2);
+    // Orient dumbbell radially along arm line so both diamond-cupped hands support the outer head cleanly!
+    const radialDir = new THREE.Vector3(0, Math.cos(ang), -Math.sin(ang)).normalize();
+    eq.dumbbellL.quaternion.setFromUnitVectors(_xGrip, radialDir);
+    eq.dumbbellL.position.set(0, hy, hz).addScaledVector(radialDir, -0.052);
 
     return {
       pose: {
@@ -754,6 +756,8 @@ export const CHEST_ANIMS: Record<string, ExerciseEvaluator> = {
         torsoRight: new THREE.Vector3(-1, 0, 0),
         handL,
         handR,
+        handGripAxisL: new THREE.Vector3(0, -Math.sin(ang), -Math.cos(ang)).normalize(),
+        handGripAxisR: new THREE.Vector3(0, Math.sin(ang), Math.cos(ang)).normalize(),
         footL: new THREE.Vector3(0.22, 0, 0.6),
         footR: new THREE.Vector3(-0.22, 0, 0.6),
         // Strong lateral ±X component keeps elbow bend plane smooth across entire YZ swing (zero flip!)
@@ -777,8 +781,9 @@ export const CHEST_ANIMS: Record<string, ExerciseEvaluator> = {
     const pose = makeStandingBase(0.86, 0, 0.17);
     const z = 0.305 + ext * 0.2;
     const handY = 1.22;
-    pose.handL.set(0.036, handY, z);
-    pose.handR.set(-0.036, handY, z);
+    // Flat palms pressed flush against both faces of the weight plate (half-thickness 0.019m)
+    pose.handL.set(0.016, handY, z);
+    pose.handR.set(-0.016, handY, z);
     pose.handPostureL = 'flat';
     pose.handPostureR = 'flat';
     pose.handPalmNormalL = new THREE.Vector3(1, 0, 0);

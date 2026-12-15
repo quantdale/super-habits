@@ -430,6 +430,8 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
         shoulderLiftR: 0.045 * (1 - pullR) - 0.018 * pullR + 0.02 * pullL,
         handL: new THREE.Vector3(0.46, 2.22, 0),
         handR: new THREE.Vector3(-0.46, 2.22, 0),
+        handGripAxisL: _xGrip,
+        handGripAxisR: _xGrip,
         footL: new THREE.Vector3(shiftX * 0.8 + 0.1, pelvisY - 0.72, -0.15),
         footR: new THREE.Vector3(shiftX * 0.8 - 0.1, pelvisY - 0.72, -0.15),
         elbowPoleL: new THREE.Vector3(0.7, -0.6, 0.35).normalize(),

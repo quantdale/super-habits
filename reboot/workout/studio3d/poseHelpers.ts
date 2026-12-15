@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { RigPose } from '@/reboot/workout/studio3d/mannequin';
+import { RIG_DIMS, solveTwoBoneIK, type RigPose } from '@/reboot/workout/studio3d/mannequin';
 import type { EquipmentSet } from '@/reboot/workout/studio3d/equipment';
 import type {
   CableCrossoverStation,
@@ -233,6 +233,109 @@ export function alignHandsToDumbbells(
 ) {
   alignHandToObjectAxis(pose, 'L', dbL, thumbHintL);
   alignHandToObjectAxis(pose, 'R', dbR, thumbHintR);
+}
+
+/**
+ * Solves the exact forearm direction from `pose` IK and aligns BOTH the dumbbell shaft (`local +X`)
+ * AND the hand grip axis strictly perpendicular to the forearm along `desiredThumbDir`.
+ * Guarantees |thumb · shaft| = 1.00, 0mm hand detachment, and zero dumbbell-forearm penetration.
+ */
+export function syncDumbbellToGrip(
+  pose: RigPose,
+  side: 'L' | 'R',
+  db: THREE.Object3D,
+  desiredThumbDir: THREE.Vector3,
+) {
+  const spineMid = pose.spineMid
+    ? pose.spineMid.clone()
+    : new THREE.Vector3().lerpVectors(pose.pelvis, pose.ribcage, 0.5);
+  const upperSpine = new THREE.Vector3().subVectors(pose.ribcage, spineMid);
+  if (upperSpine.lengthSq() < 1e-6) upperSpine.set(0, 1, 0);
+  else upperSpine.normalize();
+
+  const torsoFwd = pose.torsoForward.clone();
+  if (torsoFwd.lengthSq() < 1e-6) torsoFwd.set(0, 0, 1);
+  else torsoFwd.normalize();
+
+  const rawRight = pose.torsoRight.clone();
+  if (rawRight.lengthSq() < 1e-6) rawRight.set(-1, 0, 0);
+  else rawRight.normalize();
+
+  const orthoRight = new THREE.Vector3().crossVectors(torsoFwd, upperSpine);
+  if (orthoRight.lengthSq() < 1e-5) {
+    orthoRight.copy(rawRight);
+  } else {
+    orthoRight.normalize();
+    if (orthoRight.dot(rawRight) < 0) orthoRight.negate();
+  }
+
+  const lift = THREE.MathUtils.clamp(
+    (side === 'L' ? pose.shoulderLiftL : pose.shoulderLiftR) ?? 0,
+    -0.035,
+    0.055,
+  );
+  const prot = THREE.MathUtils.clamp(
+    (side === 'L' ? pose.shoulderProtractL : pose.shoulderProtractR) ?? 0,
+    -0.035,
+    0.045,
+  );
+  const sign = side === 'L' ? -1 : 1;
+  const shoulder = pose.ribcage
+    .clone()
+    .addScaledVector(upperSpine, -0.022 + lift)
+    .addScaledVector(orthoRight, sign * RIG_DIMS.shoulderHalfWidth)
+    .addScaledVector(torsoFwd, prot);
+
+  const rawHand = side === 'L' ? pose.handL : pose.handR;
+  const maxReach = RIG_DIMS.upperArm + RIG_DIMS.forearm - 0.005;
+  const hand = clampReach(shoulder, rawHand, maxReach);
+  const elbowPole = side === 'L' ? pose.elbowPoleL : pose.elbowPoleR;
+  const elbow = solveTwoBoneIK(shoulder, hand, RIG_DIMS.upperArm, RIG_DIMS.forearm, elbowPole);
+
+  const forearmDir = new THREE.Vector3().subVectors(hand, elbow);
+  if (forearmDir.lengthSq() < 1e-6) forearmDir.set(0, -1, 0);
+  else forearmDir.normalize();
+
+  // Project desiredThumbDir strictly perpendicular to forearmDir so hand & shaft match 100%
+  const thumb = desiredThumbDir
+    .clone()
+    .addScaledVector(forearmDir, -desiredThumbDir.dot(forearmDir));
+  if (thumb.lengthSq() < 1e-4) {
+    thumb.copy(orthoRight).addScaledVector(forearmDir, -orthoRight.dot(forearmDir));
+    if (thumb.lengthSq() < 1e-4) {
+      thumb.set(0, 0, 1).addScaledVector(forearmDir, -forearmDir.z);
+      if (thumb.lengthSq() < 1e-4) thumb.set(1, 0, 0);
+    }
+  }
+  thumb.normalize();
+
+  const localZ = new THREE.Vector3().crossVectors(thumb, forearmDir).normalize();
+  const localY = new THREE.Vector3().crossVectors(localZ, thumb).normalize();
+  const mat = new THREE.Matrix4().makeBasis(thumb, localY, localZ);
+  db.position.copy(hand);
+  db.quaternion.setFromRotationMatrix(mat);
+
+  if (side === 'L') {
+    pose.handGripAxisL = thumb.clone().negate();
+    pose.handRollL = undefined;
+  } else {
+    pose.handGripAxisR = thumb.clone();
+    pose.handRollR = undefined;
+  }
+}
+
+/**
+ * Convenience wrapper syncing both left and right dumbbells cleanly to their exact forearm-perpendicular grips.
+ */
+export function syncDualDumbbellsToGrip(
+  pose: RigPose,
+  dbL: THREE.Object3D,
+  dbR: THREE.Object3D,
+  desiredThumbL: THREE.Vector3,
+  desiredThumbR: THREE.Vector3,
+) {
+  syncDumbbellToGrip(pose, 'L', dbL, desiredThumbL);
+  syncDumbbellToGrip(pose, 'R', dbR, desiredThumbR);
 }
 
 export function positionSkiErgCables(

@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import {
   alignHandToObjectAxis,
   alignHandsToDumbbells,
-  applyThumbGrip,
   easeInOut,
   makeSeatedBase,
   makeStandingBase,
@@ -13,6 +12,7 @@ import {
   positionKettlebellAtHand,
   positionLandmineTo,
   positionSeatedMachineArms,
+  syncDualDumbbellsToGrip,
   toTowerLocal,
   type ExerciseEvaluator,
 } from '@/reboot/workout/studio3d/poseHelpers';
@@ -78,11 +78,7 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.handR.set(-0.2 - Math.sin(ang) * reach, 1.3 - Math.cos(ang) * reach, 0.08 + lift * 0.12);
     pose.elbowPoleL.set(0.2, 0.25, -0.94).normalize();
     pose.elbowPoleR.set(-0.2, 0.25, -0.94).normalize();
-    eq.dumbbellL.position.copy(pose.handL);
-    eq.dumbbellL.rotation.set(0, Math.PI / 2, 0);
-    eq.dumbbellR.position.copy(pose.handR);
-    eq.dumbbellR.rotation.set(0, Math.PI / 2, 0);
-    alignHandsToDumbbells(pose, eq.dumbbellL, eq.dumbbellR, _zGrip, _zGrip);
+    syncDualDumbbellsToGrip(pose, eq.dumbbellL, eq.dumbbellR, _zGrip, _zGrip);
     return { pose, phaseIndex, contraction01: lift, cycle01 };
   },
 
@@ -112,13 +108,14 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
   // 5. Seated Barbell Overhead Press
   seated_barbell_overhead_press: ({ depth, phaseIndex, cycle01, eq }) => {
     eq.inclineBench.visible = true;
+    eq.setInclineBenchAngle('upright');
     eq.barbell.visible = true;
     const press = 1 - depth;
-    const pose = makeSeatedBase(0.53, 0.14, -0.4, 0.58, 0.22);
+    const pose = makeSeatedBase(0.53, 0.12, -0.26, 0.56, 0.22);
     pose.shoulderLiftL = press * 0.038;
     pose.shoulderLiftR = press * 0.038;
-    const hy = 1.04 + press * 0.42;
-    const hz = 0.16 - press * 0.16;
+    const hy = 1.06 + press * 0.42;
+    const hz = 0.18 - press * 0.15;
     pose.handL.set(0.3, hy, hz);
     pose.handR.set(-0.3, hy, hz);
     pose.handGripAxisL = _xGrip;
@@ -132,41 +129,45 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
   // 6. Seated Dumbbell Shoulder Press
   seated_dumbbell_shoulder_press: ({ depth, phaseIndex, cycle01, eq }) => {
     eq.inclineBench.visible = true;
+    eq.setInclineBenchAngle('upright');
     eq.dumbbellL.visible = true;
     eq.dumbbellR.visible = true;
     const press = 1 - depth;
-    const pose = makeSeatedBase(0.53, 0.14, -0.4, 0.58, 0.22);
+    const pose = makeSeatedBase(0.53, 0.12, -0.26, 0.56, 0.22);
     pose.shoulderLiftL = press * 0.038;
     pose.shoulderLiftR = press * 0.038;
     const hx = 0.3 - press * 0.1;
-    const hy = 1.04 + press * 0.43;
-    const hz = 0.14 - press * 0.14;
+    const hy = 1.06 + press * 0.43;
+    const hz = 0.16 - press * 0.13;
     pose.handL.set(hx, hy, hz);
     pose.handR.set(-hx, hy, hz);
     pose.elbowPoleL.set(0.55, -0.7, 0.45).normalize();
     pose.elbowPoleR.set(-0.55, -0.7, 0.45).normalize();
-    eq.dumbbellL.position.copy(pose.handL);
-    eq.dumbbellL.rotation.set(0, -0.25, 0);
-    eq.dumbbellR.position.copy(pose.handR);
-    eq.dumbbellR.rotation.set(0, 0.25, 0);
-    alignHandsToDumbbells(pose, eq.dumbbellL, eq.dumbbellR, _negX, _xGrip);
+    syncDualDumbbellsToGrip(
+      pose,
+      eq.dumbbellL,
+      eq.dumbbellR,
+      new THREE.Vector3(-0.97, 0, -0.24).normalize(),
+      new THREE.Vector3(0.97, 0, -0.24).normalize(),
+    );
     return { pose, phaseIndex, contraction01: press, cycle01 };
   },
 
   // 7. Arnold Press (180° Rotational Press from Palms-In Front Rack to Overhead!)
   arnold_press: ({ depth, phaseIndex, cycle01, eq }) => {
     eq.inclineBench.visible = true;
+    eq.setInclineBenchAngle('upright');
     eq.dumbbellL.visible = true;
     eq.dumbbellR.visible = true;
     const press = 1 - depth;
-    // Seated flush against incline backrest (lean -0.40 rad)
-    const pose = makeSeatedBase(0.53, 0.14, -0.4, 0.58, 0.22);
+    // Seated flush against ~75° upright shoulder-press backrest (lean -0.26 rad)
+    const pose = makeSeatedBase(0.53, 0.12, -0.26, 0.56, 0.22);
     pose.shoulderLiftL = press * 0.038;
     pose.shoulderLiftR = press * 0.038;
     // Start close in front of face (with inner plate clearance) -> open wide -> converge overhead!
     const arcX = 0.175 + Math.sin(press * Math.PI) * 0.16 + press * 0.035;
-    const hy = 1.04 + press * 0.43;
-    const hz = 0.2 - press * 0.2;
+    const hy = 1.06 + press * 0.43;
+    const hz = 0.22 - press * 0.19;
     pose.handL.set(arcX, hy, hz);
     pose.handR.set(-arcX, hy, hz);
     pose.elbowPoleL.set(0.25 + press * 0.5, -0.7, 0.65 - press * 0.35).normalize();
@@ -175,11 +176,7 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
     const theta = press * Math.PI;
     const thumbL = new THREE.Vector3(Math.cos(theta), 0, -Math.sin(theta));
     const thumbR = new THREE.Vector3(-Math.cos(theta), 0, -Math.sin(theta));
-    eq.dumbbellL.position.copy(pose.handL);
-    eq.dumbbellL.rotation.set(0, theta, 0);
-    eq.dumbbellR.position.copy(pose.handR);
-    eq.dumbbellR.rotation.set(0, -theta, 0);
-    applyThumbGrip(pose, thumbL, thumbR);
+    syncDualDumbbellsToGrip(pose, eq.dumbbellL, eq.dumbbellR, thumbL, thumbR);
     return { pose, phaseIndex, contraction01: press, cycle01 };
   },
 
@@ -248,8 +245,8 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
         handGripAxisR: _xGrip,
         shoulderLiftL: press * 0.038,
         shoulderLiftR: press * 0.038,
-        footL: new THREE.Vector3(0.36, 0.04, 0.66),
-        footR: new THREE.Vector3(-0.36, 0.04, 0.66),
+        footL: new THREE.Vector3(0.32, 0.04, 0.62),
+        footR: new THREE.Vector3(-0.32, 0.04, 0.62),
         elbowPoleL: new THREE.Vector3(0.4, -0.7, 0.58).normalize(),
         elbowPoleR: new THREE.Vector3(-0.4, -0.7, 0.58).normalize(),
         kneePoleL: new THREE.Vector3(0.2, 1, 0).normalize(),
@@ -325,7 +322,7 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
         shoulderProtractR: press * 0.025,
         footL: new THREE.Vector3(0.18, 0.024, 0.36),
         // Rear toes tucked athletically onto mat so shin-ankle alignment is natural & above floor
-        footR: new THREE.Vector3(-0.14, 0.125, -0.45),
+        footR: new THREE.Vector3(-0.14, 0.15, -0.45),
         footForwardR: new THREE.Vector3(0, -0.82, 0.57).normalize(),
         elbowPoleL: new THREE.Vector3(0.3, -0.5, -0.8).normalize(),
         elbowPoleR: new THREE.Vector3(-0.32, -0.88, 0.34).normalize(),
@@ -557,11 +554,7 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.handR.set(-0.2 - Math.sin(ang) * reach, 0.94 - Math.cos(ang) * reach, 0.18 + lift * 0.11);
     pose.elbowPoleL.set(0.2, 0.35, -0.9).normalize();
     pose.elbowPoleR.set(-0.2, 0.35, -0.9).normalize();
-    eq.dumbbellL.position.copy(pose.handL);
-    eq.dumbbellL.rotation.set(0, Math.PI / 2, 0);
-    eq.dumbbellR.position.copy(pose.handR);
-    eq.dumbbellR.rotation.set(0, Math.PI / 2, 0);
-    alignHandsToDumbbells(pose, eq.dumbbellL, eq.dumbbellR, _zGrip, _zGrip);
+    syncDualDumbbellsToGrip(pose, eq.dumbbellL, eq.dumbbellR, _zGrip, _zGrip);
     return { pose, phaseIndex, contraction01: lift, cycle01 };
   },
 
@@ -580,13 +573,18 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.handR.set(-0.196 - Math.sin(ang) * reach, shY - Math.cos(ang) * reach, 0.08);
     pose.elbowPoleL.set(0.2, 0.25, -0.9).normalize();
     pose.elbowPoleR.set(-0.2, 0.25, -0.9).normalize();
-    // Continuous neutral-to-overhead Lu Raise grip (thumbs forward -> upward -> inward-back; zero flip!)
-    const luThumb = new THREE.Vector3(0, Math.sin(ang * 0.45), Math.cos(ang * 0.45)).normalize();
-    eq.dumbbellL.position.copy(pose.handL);
-    eq.dumbbellL.quaternion.setFromUnitVectors(_xGrip, luThumb);
-    eq.dumbbellR.position.copy(pose.handR);
-    eq.dumbbellR.quaternion.setFromUnitVectors(_xGrip, luThumb);
-    applyThumbGrip(pose, luThumb, luThumb);
+    // Continuous forearm-perpendicular Lu Raise grip (thumbs forward -> upward -> inward-back; zero flip!)
+    const luThumbL = new THREE.Vector3(
+      -Math.sin(ang * 0.5) * 0.35,
+      Math.sin(ang * 0.5) * 0.5,
+      Math.cos(ang * 0.5),
+    ).normalize();
+    const luThumbR = new THREE.Vector3(
+      Math.sin(ang * 0.5) * 0.35,
+      Math.sin(ang * 0.5) * 0.5,
+      Math.cos(ang * 0.5),
+    ).normalize();
+    syncDualDumbbellsToGrip(pose, eq.dumbbellL, eq.dumbbellR, luThumbL, luThumbR);
     return { pose, phaseIndex, contraction01: lift, cycle01 };
   },
 
@@ -890,33 +888,29 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
     const handL = shoulderL
       .clone()
       .addScaledVector(new THREE.Vector3(-dirR.x, dirR.y, dirR.z), reach);
-    // Thumbs-up Y-raise: shaft transitions smoothly from forward-down (-Z) to upright (+Y) perpendicular to arm!
-    const yThumb = new THREE.Vector3(0, lift * 0.88, -1 + lift * 0.52).normalize();
-    eq.dumbbellL.position.copy(handL);
-    eq.dumbbellL.quaternion.setFromUnitVectors(_xGrip, yThumb);
-    eq.dumbbellR.position.copy(handR);
-    eq.dumbbellR.quaternion.setFromUnitVectors(_xGrip, yThumb);
+    const pose = {
+      pelvis,
+      ribcage,
+      head,
+      torsoForward: new THREE.Vector3(0, -0.814, -0.581).normalize(),
+      torsoRight: new THREE.Vector3(1, 0, 0),
+      handL,
+      handR,
+      shoulderLiftL: lift * 0.03,
+      shoulderLiftR: lift * 0.03,
+      footL: new THREE.Vector3(-0.26, 0, 0.62),
+      footR: new THREE.Vector3(0.26, 0, 0.62),
+      elbowPoleL: new THREE.Vector3(-0.4, -0.4, 0.8).normalize(),
+      elbowPoleR: new THREE.Vector3(0.4, -0.4, 0.8).normalize(),
+      kneePoleL: new THREE.Vector3(-0.55, -0.25, -0.8).normalize(),
+      kneePoleR: new THREE.Vector3(0.55, -0.25, -0.8).normalize(),
+      headForward: new THREE.Vector3(0, -0.55, -0.83).normalize(),
+    };
+    // Thumbs-up Y-raise synced strictly perpendicular to each forearm!
+    const yThumb = new THREE.Vector3(0, lift * 0.92 + 0.08, -1 + lift * 0.72).normalize();
+    syncDualDumbbellsToGrip(pose, eq.dumbbellL, eq.dumbbellR, yThumb, yThumb);
     return {
-      pose: {
-        pelvis,
-        ribcage,
-        head,
-        torsoForward: new THREE.Vector3(0, -0.814, -0.581).normalize(),
-        torsoRight: new THREE.Vector3(1, 0, 0),
-        handL,
-        handR,
-        handGripAxisL: yThumb.clone().negate(),
-        handGripAxisR: yThumb.clone(),
-        shoulderLiftL: lift * 0.03,
-        shoulderLiftR: lift * 0.03,
-        footL: new THREE.Vector3(-0.26, 0, 0.62),
-        footR: new THREE.Vector3(0.26, 0, 0.62),
-        elbowPoleL: new THREE.Vector3(-0.4, -0.4, 0.8).normalize(),
-        elbowPoleR: new THREE.Vector3(0.4, -0.4, 0.8).normalize(),
-        kneePoleL: new THREE.Vector3(-0.55, -0.25, -0.8).normalize(),
-        kneePoleR: new THREE.Vector3(0.55, -0.25, -0.8).normalize(),
-        headForward: new THREE.Vector3(0, -0.55, -0.83).normalize(),
-      },
+      pose,
       phaseIndex,
       contraction01: lift,
       cycle01,

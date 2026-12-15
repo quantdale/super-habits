@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import {
   alignHandToObjectAxis,
-  alignHandsToDumbbells,
   applyBarGrip,
   applyThumbGrip,
   makeDeclineBenchPose,
@@ -12,6 +11,8 @@ import {
   positionCableRope,
   positionCableStrands,
   positionCrossoverCables,
+  syncDualDumbbellsToGrip,
+  syncDumbbellToGrip,
   toTowerLocal,
   type ExerciseEvaluator,
 } from '@/reboot/workout/studio3d/poseHelpers';
@@ -81,7 +82,7 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     return { pose, phaseIndex, contraction01: ext, cycle01 };
   },
 
-  // 4. Overhead Dumbbell Triceps Extension
+  // 4. Overhead Dumbbell Triceps Extension (Diamond-Cupped Two-Hand Grip Under Top Plate!)
   overhead_triceps_ext: ({ depth, phaseIndex, cycle01, eq }) => {
     eq.dumbbellL.visible = true;
     const pose = makeStandingBase(0.88, 0, 0.16);
@@ -92,12 +93,20 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     const handZ = 0.01 - Math.cos(ang) * 0.22;
     pose.shoulderLiftL = ext * 0.03;
     pose.shoulderLiftR = ext * 0.03;
-    pose.handL.set(0.06, handY, handZ);
-    pose.handR.set(-0.06, handY, handZ);
+    pose.handL.set(0.044, handY, handZ);
+    pose.handR.set(-0.044, handY, handZ);
+    pose.handGripAxisL = _negZ;
+    pose.handGripAxisR = _zGrip;
     pose.elbowPoleL.set(0.28, 0.55, 0.78).normalize();
     pose.elbowPoleR.set(-0.28, 0.55, 0.78).normalize();
-    eq.dumbbellL.position.set(0, handY, handZ);
-    eq.dumbbellL.rotation.set(0, 0, Math.PI / 2);
+    // Tilt vertical dumbbell cleanly along the forearm sweep so top plate rests directly on cupped palms
+    const dbAxis = new THREE.Vector3(
+      0,
+      Math.sin(ang * 0.75 + 0.45),
+      -Math.cos(ang * 0.75 + 0.45),
+    ).normalize();
+    eq.dumbbellL.quaternion.setFromUnitVectors(_xGrip, dbAxis);
+    eq.dumbbellL.position.set(0, handY, handZ).addScaledVector(dbAxis, -0.048);
     return { pose, phaseIndex, contraction01: ext, cycle01 };
   },
 
@@ -165,14 +174,10 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     const ang = -1.35 + curl * 2.35;
     pose.handL.set(0.26, 1.04 + Math.sin(ang) * 0.27, 0.05 + Math.cos(ang) * 0.27);
     pose.handR.set(-0.26, 1.04 + Math.sin(ang) * 0.27, 0.05 + Math.cos(ang) * 0.27);
-    pose.handRollL = Math.PI / 2;
-    pose.handRollR = -Math.PI / 2;
     pose.elbowPoleL.set(0.15, -0.5, -0.85).normalize();
     pose.elbowPoleR.set(-0.15, -0.5, -0.85).normalize();
-    eq.dumbbellL.position.copy(pose.handL);
-    eq.dumbbellL.rotation.set(0, Math.PI / 2, ang * 0.85);
-    eq.dumbbellR.position.copy(pose.handR);
-    eq.dumbbellR.rotation.set(0, Math.PI / 2, ang * 0.85);
+    const hammerThumb = new THREE.Vector3(0, Math.cos(ang), -Math.sin(ang)).normalize();
+    syncDualDumbbellsToGrip(pose, eq.dumbbellL, eq.dumbbellR, hammerThumb, hammerThumb);
     return { pose, phaseIndex, contraction01: curl, cycle01 };
   },
 
@@ -463,14 +468,17 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     const ang = -1.35 + curl * 2.35;
     pose.handL.set(0.26, 1.04 + Math.sin(ang) * 0.27, 0.05 + Math.cos(ang) * 0.27);
     pose.handR.set(-0.26, 1.04 + Math.sin(ang) * 0.27, 0.05 + Math.cos(ang) * 0.27);
-    pose.handRollL = roll;
-    pose.handRollR = -roll;
     pose.elbowPoleL.set(0.18, -0.5, -0.85).normalize();
     pose.elbowPoleR.set(-0.18, -0.5, -0.85).normalize();
-    eq.dumbbellL.position.copy(pose.handL);
-    eq.dumbbellL.rotation.set(0, 0, 0);
-    eq.dumbbellR.position.copy(pose.handR);
-    eq.dumbbellR.rotation.set(0, 0, 0);
+    // Smoothly rotate thumb (and dumbbell!) 180° around forearm axis:
+    // roll=0 -> supinated (thumbs outward ±X), roll=PI/2 -> hammer (thumbs up-back), roll=PI -> pronated (thumbs inward ∓X)
+    const perpUpY = Math.cos(ang);
+    const perpUpZ = -Math.sin(ang);
+    const cR = Math.cos(roll);
+    const sR = Math.sin(roll);
+    const thumbL = new THREE.Vector3(cR, sR * perpUpY, sR * perpUpZ).normalize();
+    const thumbR = new THREE.Vector3(-cR, sR * perpUpY, sR * perpUpZ).normalize();
+    syncDualDumbbellsToGrip(pose, eq.dumbbellL, eq.dumbbellR, thumbL, thumbR);
     return { pose, phaseIndex, contraction01: curl, cycle01 };
   },
 
@@ -651,29 +659,30 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
       elbowY + Math.sin(ang) * 0.265,
       elbowZ - Math.cos(ang) * 0.265,
     );
-    eq.dumbbellR.position.copy(handR);
-    eq.dumbbellR.rotation.set(0, Math.PI / 2, 0);
+    const pose = {
+      pelvis: new THREE.Vector3(0.02, 0.78, -0.2),
+      ribcage: new THREE.Vector3(0.02, 0.88, 0.24),
+      head: new THREE.Vector3(0.02, 0.94, 0.44),
+      torsoForward: new THREE.Vector3(0, -0.96, 0.28).normalize(),
+      torsoRight: new THREE.Vector3(-1, 0, 0),
+      handL: new THREE.Vector3(0.07, 0.455, 0.36),
+      handR,
+      footL: new THREE.Vector3(0.06, 0.46, -0.58),
+      footR: new THREE.Vector3(-0.28, 0, -0.44),
+      elbowPoleL: new THREE.Vector3(0.2, 0.3, -0.9).normalize(),
+      elbowPoleR: new THREE.Vector3(-0.18, 0.88, -0.44).normalize(),
+      kneePoleL: new THREE.Vector3(0, -0.95, 0.32).normalize(),
+      kneePoleR: new THREE.Vector3(-0.15, 0.2, 0.97).normalize(),
+      headForward: new THREE.Vector3(0, -0.82, 0.57).normalize(),
+      handPostureL: 'flat' as const,
+      handPalmNormalL: new THREE.Vector3(0, 1, 0),
+      handForwardL: new THREE.Vector3(0, 0, 1),
+    };
+    // True anatomical neutral kickback grip: thumb sweeps smoothly from forward (+Z) at bottom to downward (-Y) at full extension (0° forearm twist!)
+    const kbThumbR = new THREE.Vector3(0, -Math.cos(ang), -Math.sin(ang)).normalize();
+    syncDumbbellToGrip(pose, 'R', eq.dumbbellR, kbThumbR);
     return {
-      pose: {
-        pelvis: new THREE.Vector3(0.02, 0.78, -0.2),
-        ribcage: new THREE.Vector3(0.02, 0.88, 0.24),
-        head: new THREE.Vector3(0.02, 0.94, 0.44),
-        torsoForward: new THREE.Vector3(0, -0.96, 0.28).normalize(),
-        torsoRight: new THREE.Vector3(-1, 0, 0),
-        handL: new THREE.Vector3(0.07, 0.455, 0.36),
-        handR,
-        handGripAxisR: _zGrip,
-        footL: new THREE.Vector3(0.06, 0.46, -0.58),
-        footR: new THREE.Vector3(-0.28, 0, -0.44),
-        elbowPoleL: new THREE.Vector3(0.2, 0.3, -0.9).normalize(),
-        elbowPoleR: new THREE.Vector3(-0.18, 0.88, -0.44).normalize(),
-        kneePoleL: new THREE.Vector3(0, -0.95, 0.32).normalize(),
-        kneePoleR: new THREE.Vector3(-0.15, 0.2, 0.97).normalize(),
-        headForward: new THREE.Vector3(0, -0.82, 0.57).normalize(),
-        handPostureL: 'flat',
-        handPalmNormalL: new THREE.Vector3(0, 1, 0),
-        handForwardL: new THREE.Vector3(0, 0, 1),
-      },
+      pose,
       phaseIndex,
       contraction01: ext,
       cycle01,
@@ -691,11 +700,7 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.handR.set(-0.14 - ext * 0.12, 0.78 + ext * 0.3, -0.22);
     pose.elbowPoleL.set(0.95, 0.18, 0.22).normalize();
     pose.elbowPoleR.set(-0.95, 0.18, 0.22).normalize();
-    eq.dumbbellL.position.copy(pose.handL);
-    eq.dumbbellL.rotation.set(0, 0, (1 - ext) * 0.56);
-    eq.dumbbellR.position.copy(pose.handR);
-    eq.dumbbellR.rotation.set(0, 0, -(1 - ext) * 0.56);
-    alignHandsToDumbbells(pose, eq.dumbbellL, eq.dumbbellR, _negX, _xGrip);
+    syncDualDumbbellsToGrip(pose, eq.dumbbellL, eq.dumbbellR, _negX, _xGrip);
     return { pose, phaseIndex, contraction01: ext, cycle01 };
   },
 
@@ -703,11 +708,11 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
   diamond_push_up: ({ depth, phaseIndex, cycle01, eq }) => {
     eq.floorMat.visible = true;
     const ang = 0.3 - depth * 0.21;
-    const footFwd = new THREE.Vector3(0, -0.6, 0.8).normalize();
-    const footY = 0.024 + 0.6 * 0.168;
+    const footFwd = new THREE.Vector3(0, -0.82, 0.57).normalize();
+    const footY = 0.024 + 0.82 * 0.172;
     const footZ = -0.82;
-    const anchorY = footY + 0.8 * 0.058;
-    const anchorZ = footZ + 0.6 * 0.058;
+    const anchorY = footY + 0.57 * 0.058;
+    const anchorZ = footZ + 0.82 * 0.058;
     const legLen = 0.824;
     const sinA = Math.sin(ang);
     const cosA = Math.cos(ang);

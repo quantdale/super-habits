@@ -989,35 +989,36 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
     };
   },
 
-  // 16. KETTLEBELL HALO (Smooth 360° Wide Circular Orbit Clear of Crown of Head)
+  // 16. KETTLEBELL HALO (Tight 360° Head-Level Crown Orbit with Bent Elbows & Horn Grip)
   kettlebell_halo: ({ cycle01, phaseIndex, eq }) => {
     eq.kettlebell.visible = true;
     const pose = makeStandingBase(0.86, 0, 0.2);
     const ang = cycle01 * Math.PI * 2;
     const frontFactor = (1 + Math.cos(ang)) * 0.5; // 1 in front, 0 behind head
-    // Slight forward-centered oval keeps opposite arm comfortably bent & well clear of temples
-    const cx = Math.sin(ang) * 0.2;
-    const cz = 0.07 + Math.cos(ang) * 0.27;
-    // Drop to chest height in front, lift cleanly above crown at sides & behind head
-    const cy = 1.74 - Math.pow(frontFactor, 1.5) * 0.34;
+    // Tight authentic halo orbit around ear/nape level (skull center at y=1.50, z=0)
+    const cx = Math.sin(ang) * 0.22;
+    const cz = 0.04 + Math.cos(ang) * 0.24;
+    // Chest/chin height in front (1.36m) -> ear/nape level at sides & behind skull (1.56m)
+    const cy = 1.56 - Math.pow(frontFactor, 1.35) * 0.2;
 
-    pose.handL.set(cx + 0.11, cy, cz);
-    pose.handR.set(cx - 0.11, cy, cz);
-    pose.handGripAxisL = _negY;
-    pose.handGripAxisR = _yGrip;
-    const elbowLift = 0.35 + (1 - frontFactor) * 0.55;
-    pose.elbowPoleL.set(0.62, elbowLift, 0.58).normalize();
-    pose.elbowPoleR.set(-0.62, elbowLift, 0.58).normalize();
+    pose.handL.set(cx + 0.095, cy, cz);
+    pose.handR.set(cx - 0.095, cy, cz);
+    // Slightly tilted outward-forward horn grip avoids vertical forearm collinearity as bell orbits ears
+    pose.handGripAxisL = new THREE.Vector3(-0.32, -0.88, -0.35).normalize();
+    pose.handGripAxisR = new THREE.Vector3(-0.32, 0.88, 0.35).normalize();
+    const elbowLift = 0.28 + (1 - frontFactor) * 0.62;
+    pose.elbowPoleL.set(0.65, elbowLift, 0.52).normalize();
+    pose.elbowPoleR.set(-0.65, elbowLift, 0.52).normalize();
     pose.headForward = new THREE.Vector3(0, 0, 1);
     clampPoseArms(pose);
 
-    // Inverted kettlebell held cleanly by the horns (body sits above hands, completely clear of head)
+    // Inverted kettlebell held cleanly by the horns at exact midpoint of hands
     const bellCenterHand = new THREE.Vector3().lerpVectors(pose.handL, pose.handR, 0.5);
     positionKettlebellAtHand(
       eq.kettlebell,
       bellCenterHand,
       new THREE.Vector3(0, -1, 0),
-      new THREE.Vector3(Math.sin(ang), 0, Math.cos(ang)),
+      new THREE.Vector3(0, 0, 1),
     );
 
     return { pose, phaseIndex, contraction01: 0.55 + Math.abs(Math.sin(ang)) * 0.45, cycle01 };

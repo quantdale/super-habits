@@ -114,6 +114,8 @@ export type EquipmentSet = {
   ensureAllBuilt: () => void;
   flatBench: THREE.Group;
   inclineBench: THREE.Group;
+  /** Switches inclineBench backrest between standard ~36° incline and ~75° upright shoulder-press support (reset in hideAll). */
+  setInclineBenchAngle: (mode: 'incline' | 'upright') => void;
   benchRack: THREE.Group;
   legCurlStation: THREE.Group;
   legCurlArm: THREE.Group;
@@ -611,7 +613,7 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
     addPart(inclineBench, wheel, rubberMat, wx, 0.042, -0.53);
   }
   addPart(inclineBench, createSmoothRoundedBox(0.07, 0.36, 0.07, 0.01, 2), steelMat, 0, 0.2, 0.24);
-  addPart(
+  const ibRearPost = addPart(
     inclineBench,
     createSmoothRoundedBox(0.066, 0.66, 0.066, 0.01, 2),
     steelMat,
@@ -628,7 +630,7 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
     0.11,
     -0.14,
   );
-  addPart(
+  const ibStrut = addPart(
     inclineBench,
     new THREE.CylinderGeometry(0.015, 0.015, 0.5, 12),
     chromeMat,
@@ -637,6 +639,24 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
     -0.125,
     -0.18,
   );
+  const setInclineBenchAngle = (mode: 'incline' | 'upright') => {
+    if (mode === 'upright') {
+      // ~75° seated shoulder-press backrest matching seated spine at lean=-0.26 rad, pelvis=(0,0.53,0.12)
+      ibBack.position.set(0, 0.78, -0.075);
+      ibBack.rotation.x = 1.31;
+      ibRearPost.position.set(0, 0.36, -0.19);
+      ibRearPost.rotation.x = 0.24;
+      ibStrut.position.set(0, 0.36, -0.09);
+      ibStrut.rotation.x = 0.08;
+    } else {
+      ibBack.position.set(0, 0.68, -0.22);
+      ibBack.rotation.x = 0.62;
+      ibRearPost.position.set(0, 0.36, -0.28);
+      ibRearPost.rotation.x = -0.08;
+      ibStrut.position.set(0, 0.355, -0.125);
+      ibStrut.rotation.x = -0.18;
+    }
+  };
   root.add(inclineBench);
 
   // =========================================================================
@@ -1832,6 +1852,7 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
     inclineBench.position.set(0, 0, 0);
     inclineBench.rotation.set(0, 0, 0);
     inclineBench.scale.set(1, 1, 1);
+    setInclineBenchAngle('incline');
     benchRack.visible = false;
     benchRack.position.set(0, 0, 0);
     benchRack.rotation.set(0, 0, 0);
@@ -2049,6 +2070,7 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
     ensureAllBuilt,
     flatBench,
     inclineBench,
+    setInclineBenchAngle,
     benchRack,
     legCurlStation,
     legCurlArm,

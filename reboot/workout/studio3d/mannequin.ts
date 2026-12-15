@@ -884,7 +884,7 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
 
     const faGeo = loftSmoothProfile(
       [
-        { y: -half - 0.004, rx: 0.043, rz: 0.042 },
+        { y: -half - 0.004, rx: 0.043, rz: 0.043 },
         { y: -half * 0.45, rx: 0.049, rz: 0.046 },
         { y: 0.0, rx: 0.04, rz: 0.037 },
         { y: half * 0.64, rx: 0.03, rz: 0.024 },
@@ -976,6 +976,12 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
   const forearmR = buildForearm(-1);
   const handCtrlL = buildArticulatedHand(1);
   const handCtrlR = buildArticulatedHand(-1);
+  upperArmL.name = 'upperArmL';
+  upperArmR.name = 'upperArmR';
+  forearmL.name = 'forearmL';
+  forearmR.name = 'forearmR';
+  handCtrlL.group.name = 'handL';
+  handCtrlR.group.name = 'handR';
   root.add(upperArmL, upperArmR, forearmL, forearmR, handCtrlL.group, handCtrlR.group);
 
   // =========================================================================
@@ -1122,6 +1128,10 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
   const thighR = buildThigh(-1);
   const shinL = buildShin(1);
   const shinR = buildShin(-1);
+  thighL.name = 'thighL';
+  thighR.name = 'thighR';
+  shinL.name = 'shinL';
+  shinR.name = 'shinR';
   root.add(thighL, thighR, shinL, shinR);
 
   // =========================================================================
@@ -1392,6 +1402,8 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
 
   const shoeL = makeAthleticShoe();
   const shoeR = makeAthleticShoe();
+  shoeL.name = 'shoeL';
+  shoeR.name = 'shoeR';
 
   // =========================================================================
   // 7. MULTI-SEGMENT SPINE + ANALYTICAL IK POSE UPDATER & MUSCLE GLOW
@@ -1451,16 +1463,79 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
   const orthoPelvisRight = new THREE.Vector3();
   const headFwdVec = new THREE.Vector3();
   const shinUpTmp = new THREE.Vector3();
+  const footAntTmp = new THREE.Vector3();
 
   const ANKLE_HEIGHT = 0.058;
   const WRIST_TO_GRIP = 0.038;
   const FOREARM_MESH_LEN = 0.232;
   const MAX_ARM_REACH = RIG_DIMS.upperArm + RIG_DIMS.forearm - 0.005;
   const MAX_LEG_REACH = RIG_DIMS.thigh + RIG_DIMS.shin - 0.005;
+  const MAX_ANKLE_DORSI_DOT = 0.62; // ~38.3° dorsiflexion past 90° neutral
+  const MIN_ANKLE_PLANTAR_DOT = -0.94; // ~70° plantarflexion past 90° neutral
 
   const smoothstep01 = (edge0: number, edge1: number, x: number): number => {
     const t = THREE.MathUtils.clamp((x - edge0) / (edge1 - edge0), 0, 1);
     return t * t * (3 - 2 * t);
+  };
+
+  /**
+   * Exact orthogonal-decomposition clamp of ankle pitch (`fwd · shinUp ∈ [minPlantar, maxDorsi]`).
+   * Guarantees toes never fold impossibly onto the shin and plantarflexion never hits the -shinUp singularity.
+   */
+  const clampAnklePitch = (
+    fwd: THREE.Vector3,
+    shinUp: THREE.Vector3,
+    anteriorHint: THREE.Vector3,
+  ) => {
+    const d = fwd.dot(shinUp);
+    if (d <= MAX_ANKLE_DORSI_DOT && d >= MIN_ANKLE_PLANTAR_DOT) return;
+    const targetD = d > MAX_ANKLE_DORSI_DOT ? MAX_ANKLE_DORSI_DOT : MIN_ANKLE_PLANTAR_DOT;
+    _v3.copy(fwd).addScaledVector(shinUp, -d);
+    if (_v3.lengthSq() < 1e-4) {
+      _v3.copy(anteriorHint).addScaledVector(shinUp, -anteriorHint.dot(shinUp));
+      if (_v3.lengthSq() < 1e-4) {
+        _v3.copy(pelvisFwdNorm).addScaledVector(shinUp, -pelvisFwdNorm.dot(shinUp));
+      }
+      if (_v3.lengthSq() < 1e-4) {
+        _v3.set(0, 0, 1).addScaledVector(shinUp, -shinUp.z);
+        if (_v3.lengthSq() < 1e-4) _v3.set(1, 0, 0);
+      }
+    }
+    _v3.normalize();
+    const perpScale = Math.sqrt(Math.max(0, 1 - targetD * targetD));
+    fwd.copy(shinUp).multiplyScalar(targetD).addScaledVector(_v3, perpScale).normalize();
+  };
+
+  const solveShoeDorsalUp = (
+    shinUp: THREE.Vector3,
+    footPos: THREE.Vector3,
+    footFwd: THREE.Vector3,
+    anteriorHint: THREE.Vector3,
+    outUp: THREE.Vector3,
+  ) => {
+    // Exact anatomical dorsal normal: shinUp projected orthogonal to footFwd.
+    // Because footFwd·shinUp ∈ [-0.94, +0.62], |shinUp - (shinUp·footFwd)*footFwd| >= 0.341 ALWAYS,
+    // guaranteeing zero flips and shoeUp·shinUp > 0 across standing, plank, prone, supine, and inverted poses.
+    outUp.copy(shinUp).addScaledVector(footFwd, -shinUp.dot(footFwd));
+    if (outUp.lengthSq() < 1e-5) {
+      outUp.copy(anteriorHint).addScaledVector(footFwd, -anteriorHint.dot(footFwd));
+      if (outUp.lengthSq() < 1e-5) {
+        outUp.set(0, 1, 0).addScaledVector(footFwd, -footFwd.y);
+        if (outUp.lengthSq() < 1e-5) outUp.set(1, 0, 0);
+      }
+    }
+    outUp.normalize();
+
+    // Blend smoothly toward world +Y ONLY when foot is flat on floor and shin is reasonably upright
+    const floorUpW =
+      smoothstep01(0.095, 0.025, footPos.y) *
+      smoothstep01(0.35, 0.12, Math.abs(footFwd.y)) *
+      smoothstep01(0.25, 0.55, shinUp.y);
+    if (floorUpW > 0) {
+      outUp.lerp(_upLocal, floorUpW);
+      outUp.addScaledVector(footFwd, -outUp.dot(footFwd));
+      if (outUp.lengthSq() > 1e-5) outUp.normalize();
+    }
   };
 
   const resolveFootFrame = (
@@ -1475,53 +1550,28 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
     if (shinUpTmp.lengthSq() < 1e-6) shinUpTmp.set(0, 1, 0);
     else shinUpTmp.normalize();
 
+    footAntTmp.copy(kneePole).addScaledVector(shinUpTmp, -kneePole.dot(shinUpTmp));
+    if (footAntTmp.lengthSq() < 1e-4) {
+      footAntTmp.copy(defaultFootFwd).addScaledVector(shinUpTmp, -defaultFootFwd.dot(shinUpTmp));
+      if (footAntTmp.lengthSq() < 1e-4) footAntTmp.copy(defaultFootFwd);
+    }
+    footAntTmp.normalize();
+
     if (overrideFwd && overrideFwd.lengthSq() > 1e-6) {
       outFwd.copy(overrideFwd).normalize();
     } else {
-      // Natural anatomical foot forward blended smoothly with grounded horizontal forward
-      _v3.copy(kneePole).addScaledVector(shinUpTmp, -kneePole.dot(shinUpTmp));
-      if (_v3.lengthSq() < 1e-4) _v3.copy(defaultFootFwd);
-      else _v3.normalize();
+      // Blend anatomical anterior foot forward with horizontal floor forward only when grounded & upright
       const groundFwdW =
-        smoothstep01(0.095, 0.025, footPos.y) * smoothstep01(0.22, 0.48, shinUpTmp.y);
-      outFwd.copy(_v3).lerp(defaultFootFwd, groundFwdW);
-      if (outFwd.lengthSq() < 1e-4) outFwd.copy(defaultFootFwd);
+        smoothstep01(0.095, 0.025, footPos.y) *
+        smoothstep01(0.32, 0.6, shinUpTmp.y) *
+        smoothstep01(0.75, 0.35, defaultFootFwd.dot(shinUpTmp));
+      outFwd.copy(footAntTmp).lerp(defaultFootFwd, groundFwdW);
+      if (outFwd.lengthSq() < 1e-4) outFwd.copy(footAntTmp);
       else outFwd.normalize();
     }
 
-    // Prevent anatomically impossible extreme dorsiflexion (toes folding back onto shin),
-    // which would otherwise pass through the shoeUp singularity and flip the shoe 180 deg.
-    const dorsiDot = outFwd.dot(shinUpTmp);
-    if (dorsiDot > 0.68) {
-      outFwd.addScaledVector(shinUpTmp, -(dorsiDot - 0.68));
-      if (outFwd.lengthSq() > 1e-5) outFwd.normalize();
-    }
-
-    // Universal zero-flip anatomical dorsal-up formula blended smoothly with world +Y near floor
-    const plantarWeight = THREE.MathUtils.clamp((-outFwd.dot(shinUpTmp) - 0.15) / 0.75, 0, 1);
-    outUp
-      .copy(shinUpTmp)
-      .multiplyScalar(1 - plantarWeight * 0.45)
-      .addScaledVector(kneePole, 0.22 + plantarWeight * 0.78);
-    if (outUp.lengthSq() < 1e-5) outUp.set(0, 1, 0);
-    else outUp.normalize();
-
-    const floorUpW =
-      smoothstep01(0.095, 0.025, footPos.y) *
-      smoothstep01(0.4, 0.14, Math.abs(outFwd.y)) *
-      smoothstep01(0.05, 0.3, shinUpTmp.y);
-    if (floorUpW > 0) {
-      outUp.lerp(_upLocal, floorUpW);
-    }
-    outUp.addScaledVector(outFwd, -outUp.dot(outFwd));
-    if (outUp.lengthSq() < 1e-5) {
-      outUp.copy(pelvisFwdNorm).addScaledVector(outFwd, -pelvisFwdNorm.dot(outFwd));
-      if (outUp.lengthSq() < 1e-5) {
-        outUp.set(0, 1, 0).addScaledVector(outFwd, -outFwd.y);
-        if (outUp.lengthSq() < 1e-5) outUp.set(1, 0, 0);
-      }
-    }
-    outUp.normalize();
+    clampAnklePitch(outFwd, shinUpTmp, footAntTmp);
+    solveShoeDorsalUp(shinUpTmp, footPos, outFwd, footAntTmp, outUp);
   };
 
   const updatePose = (pose: RigPose): SolvedRigJoints => {
@@ -1634,25 +1684,31 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
     if (defaultFootFwd.lengthSq() < 0.01) defaultFootFwd.set(0, 0, 1);
     defaultFootFwd.normalize();
 
-    // Resolve natural ankle-aware foot frames BEFORE leg IK so shin terminates cleanly at ankle collar
-    resolveFootFrame(hipL, pose.footL, pose.kneePoleL, pose.footForwardL, footFwdL, shoeUpL);
-    resolveFootFrame(hipR, pose.footR, pose.kneePoleR, pose.footForwardR, footFwdR, shoeUpR);
+    // Pre-solve approximate knees from raw foot targets so resolveFootFrame uses the TRUE shin
+    // direction (knee -> foot) even for deeply bent-knee poses (kneeling, quadruped, seated, squat)!
+    solveTwoBoneIK(hipL, pose.footL, RIG_DIMS.thigh, RIG_DIMS.shin, pose.kneePoleL, kneeL);
+    solveTwoBoneIK(hipR, pose.footR, RIG_DIMS.thigh, RIG_DIMS.shin, pose.kneePoleR, kneeR);
 
-    // Apply floor toe/heel clearance BEFORE leg IK so shoes NEVER detach from ankles or clip floor!
+    // Resolve natural ankle-aware foot frames BEFORE leg IK so shin terminates cleanly at ankle collar
+    resolveFootFrame(kneeL, pose.footL, pose.kneePoleL, pose.footForwardL, footFwdL, shoeUpL);
+    resolveFootFrame(kneeR, pose.footR, pose.kneePoleR, pose.footForwardR, footFwdR, shoeUpR);
+
+    // Apply floor toe/heel/dorsum clearance BEFORE leg IK so shoes NEVER detach from ankles or clip floor!
     const applyShoeFloorClearance = (
       target: THREE.Vector3,
       fwd: THREE.Vector3,
       up: THREE.Vector3,
     ) => {
       if (target.y < -0.01) return;
-      // Check outsole extremities (toe tip +0.168, heel -0.055) + gentle lateral roll margin
+      // Check outsole & upper extremities (toe +0.172, heel -0.058, dorsum +0.076 along shoeUp) + lateral roll
       const sideX = up.y * fwd.z - up.z * fwd.y;
       const sideY = up.z * fwd.x - up.x * fwd.z;
       const sideZ = up.x * fwd.y - up.y * fwd.x;
       const sideLen = Math.hypot(sideX, sideY, sideZ);
-      const sideDropY = sideLen > 1e-5 ? (Math.abs(sideY) / sideLen) * 0.032 : 0;
+      const sideDropY = sideLen > 1e-5 ? (Math.abs(sideY) / sideLen) * 0.036 : 0;
+      const minUpDrop = Math.min(0, up.y * 0.076);
       const minShoeY =
-        Math.min(target.y, target.y + fwd.y * 0.168, target.y - fwd.y * 0.055) - sideDropY;
+        target.y + Math.min(0, fwd.y * 0.172, -fwd.y * 0.058) + minUpDrop - sideDropY;
       if (minShoeY < 0.004) {
         target.y += 0.004 - minShoeY;
       }
@@ -1709,33 +1765,14 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
       if (shinUpTmp.lengthSq() < 1e-6) shinUpTmp.set(0, 1, 0);
       else shinUpTmp.normalize();
 
-      const dorsiDot = footFwd.dot(shinUpTmp);
-      if (dorsiDot > 0.68) {
-        footFwd.addScaledVector(shinUpTmp, -(dorsiDot - 0.68));
-        if (footFwd.lengthSq() > 1e-5) footFwd.normalize();
-      }
+      footAntTmp.copy(kneePole).addScaledVector(shinUpTmp, -kneePole.dot(shinUpTmp));
+      if (footAntTmp.lengthSq() < 1e-4) footAntTmp.copy(defaultFootFwd);
+      else footAntTmp.normalize();
 
-      const plantarWeight = THREE.MathUtils.clamp((-footFwd.dot(shinUpTmp) - 0.15) / 0.75, 0, 1);
-      outUp
-        .copy(shinUpTmp)
-        .multiplyScalar(1 - plantarWeight * 0.45)
-        .addScaledVector(kneePole, 0.22 + plantarWeight * 0.78);
-      if (outUp.lengthSq() < 1e-5) outUp.set(0, 1, 0);
-      else outUp.normalize();
-
-      const floorUpW =
-        smoothstep01(0.095, 0.025, footPos.y) *
-        smoothstep01(0.4, 0.14, Math.abs(footFwd.y)) *
-        smoothstep01(0.05, 0.3, shinUpTmp.y);
-      if (floorUpW > 0) {
-        outUp.lerp(_upLocal, floorUpW);
-      }
-      outUp.addScaledVector(footFwd, -outUp.dot(footFwd));
-      if (outUp.lengthSq() < 1e-5) {
-        outUp.copy(pelvisFwdNorm).addScaledVector(footFwd, -pelvisFwdNorm.dot(footFwd));
-        if (outUp.lengthSq() < 1e-5) outUp.set(0, 1, 0);
-      }
-      outUp.normalize();
+      clampAnklePitch(footFwd, shinUpTmp, footAntTmp);
+      solveShoeDorsalUp(shinUpTmp, footPos, footFwd, footAntTmp, outUp);
+      // Keep shoe sole locked 100% cleanly to solved ankle collar after dorsal refinement
+      footPos.copy(anklePos).addScaledVector(outUp, -ANKLE_HEIGHT);
     };
     refineShoeUp(kneeL, ankleL, visualFootL, pose.kneePoleL, footFwdL, shoeUpL);
     refineShoeUp(kneeR, ankleR, visualFootR, pose.kneePoleR, footFwdR, shoeUpR);
@@ -1906,10 +1943,8 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
     wristL.copy(visualHandL).addScaledVector(forearmDirL, -wristBackL);
     wristR.copy(visualHandR).addScaledVector(forearmDirR, -wristBackR);
 
-    orientBetween(forearmL, elbowL, wristL, armFlexDirL, FOREARM_MESH_LEN);
-    orientBetween(forearmR, elbowR, wristR, armFlexDirR, FOREARM_MESH_LEN);
-
-    // Pose-aware sculpted athletic hands:
+    // Pose-aware sculpted athletic hands (solved BEFORE forearm axial twist so the forearm
+    // pronates/supinates continuously in sync with the hand's wrist/knuckle plane!):
     // - 'grip'/'fist': curled fingers & thumb wrap DIRECTLY around handPos (bar/dumbbell/handle centerline!)
     // - 'flat': realistic 90-degree wrist dorsiflexion flush on top of floor/bench support surface
     const orientHand = (
@@ -2022,6 +2057,38 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
       isFlatR,
       handTipR,
     );
+
+    // Orient forearms with continuous anatomical pronation/supination twist matched to the hand frame!
+    const orientForearmWithHand = (
+      forearm: THREE.Group,
+      elbow: THREE.Vector3,
+      wrist: THREE.Vector3,
+      handQuat: THREE.Quaternion,
+      fallbackFlexDir: THREE.Vector3,
+    ) => {
+      _yAxis.subVectors(wrist, elbow);
+      const len = _yAxis.length();
+      if (len < 1e-5) return;
+      _yAxis.divideScalar(len);
+
+      // Extract hand's local +X (knuckle/wrist width axis) and project perpendicular to forearm axis
+      _xAxis.set(1, 0, 0).applyQuaternion(handQuat);
+      _xAxis.addScaledVector(_yAxis, -_xAxis.dot(_yAxis));
+      if (_xAxis.lengthSq() > 0.04) {
+        _xAxis.normalize();
+        _zAxis.crossVectors(_xAxis, _yAxis).normalize();
+        _xAxis.crossVectors(_yAxis, _zAxis).normalize();
+        _mat4.makeBasis(_xAxis, _yAxis, _zAxis);
+        forearm.quaternion.setFromRotationMatrix(_mat4);
+        forearm.position.lerpVectors(elbow, wrist, 0.5);
+        forearm.scale.set(1, len / FOREARM_MESH_LEN, 1);
+      } else {
+        orientBetween(forearm, elbow, wrist, fallbackFlexDir, FOREARM_MESH_LEN);
+      }
+    };
+
+    orientForearmWithHand(forearmL, elbowL, wristL, handCtrlL.group.quaternion, armFlexDirL);
+    orientForearmWithHand(forearmR, elbowR, wristR, handCtrlR.group.quaternion, armFlexDirR);
 
     // Legs: twist-free anatomical bend plane (quads face away from knee flexion crease)
     computeAnatomicalLimbForward(
