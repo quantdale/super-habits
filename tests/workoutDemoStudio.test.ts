@@ -299,4 +299,125 @@ describe('3D Workout Form Studio library & kinematics', () => {
     const solved = rig.updatePose(pushUp.pose);
     expect(Number.isFinite(solved.head.y)).toBe(true);
   });
+
+  it('enforces anatomical reach, spine integrity, floor clearance, and flip-free kinematics across all 256 exercises', () => {
+    const eq = buildStudioEquipment(false);
+    const rig = buildFormaRig(false);
+    const cycles = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9];
+    const maxArmReach = RIG_DIMS.upperArm + RIG_DIMS.forearm; // 0.56m
+    const maxLegReach = RIG_DIMS.thigh + RIG_DIMS.shin; // 0.83m
+    const v = new THREE.Vector3();
+
+    const violations: string[] = [];
+
+    for (const ex of EXERCISE_LIBRARY) {
+      let prevUpperArmL: THREE.Quaternion | null = null;
+      let prevForearmL: THREE.Quaternion | null = null;
+      let prevThighL: THREE.Quaternion | null = null;
+      let prevShinL: THREE.Quaternion | null = null;
+
+      for (const c of cycles) {
+        const out = evaluateExerciseAnimation(ex.animId, 0, eq, c);
+        const pose = out.pose;
+        const solved = rig.updatePose(pose);
+
+        // 1. Anatomical arm reach (raw target must not wildly overshoot bone length)
+        const armL = solved.shoulderL.distanceTo(pose.handL);
+        const armR = solved.shoulderR.distanceTo(pose.handR);
+        if (Math.max(armL, armR) > maxArmReach * 1.02) {
+          violations.push(
+            `${ex.animId}@${c}: arm overstretch L=${armL.toFixed(3)} R=${armR.toFixed(3)}`,
+          );
+        }
+
+        // 2. Anatomical leg reach (measured to ankle collar 0.058m above shoe sole)
+        const legL = solved.hipL.distanceTo(pose.footL) - 0.058;
+        const legR = solved.hipR.distanceTo(pose.footR) - 0.058;
+        if (Math.max(legL, legR) > maxLegReach * 1.03) {
+          violations.push(
+            `${ex.animId}@${c}: leg overstretch L=${legL.toFixed(3)} R=${legR.toFixed(3)}`,
+          );
+        }
+
+        // 3. Spine length & smooth curvature (no origami kinks or taffy stretching)
+        const torsoLen = solved.pelvis.distanceTo(solved.ribcage);
+        const neckLen = solved.ribcage.distanceTo(solved.head);
+        if (torsoLen < 0.33 || torsoLen > 0.51) {
+          violations.push(`${ex.animId}@${c}: torso length ${torsoLen.toFixed(3)}m`);
+        }
+        if (neckLen < 0.145 || neckLen > 0.265) {
+          violations.push(`${ex.animId}@${c}: neck length ${neckLen.toFixed(3)}m`);
+        }
+        const lowerDir = new THREE.Vector3().subVectors(solved.spineMid, solved.pelvis).normalize();
+        const upperDir = new THREE.Vector3()
+          .subVectors(solved.ribcage, solved.spineMid)
+          .normalize();
+        const kinkDeg = THREE.MathUtils.radToDeg(
+          Math.acos(THREE.MathUtils.clamp(lowerDir.dot(upperDir), -1, 1)),
+        );
+        if (kinkDeg > 42) {
+          violations.push(`${ex.animId}@${c}: spine kink ${kinkDeg.toFixed(1)}deg`);
+        }
+
+        // 4. Orthogonal torso basis (no thorax collapse/skew)
+        const spineDir = new THREE.Vector3().subVectors(solved.ribcage, solved.pelvis).normalize();
+        const tFwd = pose.torsoForward.clone().normalize();
+        if (Math.abs(tFwd.dot(spineDir)) > 0.72) {
+          violations.push(
+            `${ex.animId}@${c}: non-orthogonal torsoForward·spine=${tFwd.dot(spineDir).toFixed(2)}`,
+          );
+        }
+
+        // 5. Floor clearance across rig vertices
+        rig.root.updateMatrixWorld(true);
+        let minY = Infinity;
+        rig.root.traverse((obj) => {
+          if (obj instanceof THREE.Mesh && obj.visible) {
+            const pos = obj.geometry.attributes.position as THREE.BufferAttribute | undefined;
+            if (!pos) return;
+            const step = Math.max(1, Math.floor(pos.count / 16));
+            for (let i = 0; i < pos.count; i += step) {
+              v.fromBufferAttribute(pos, i).applyMatrix4(obj.matrixWorld);
+              if (v.y < minY) minY = v.y;
+            }
+          }
+        });
+        if (minY < -0.03) {
+          violations.push(`${ex.animId}@${c}: floor clip minY=${minY.toFixed(3)}m`);
+        }
+
+        // 6. Frame-to-frame flip-free limb continuity (no 180-deg quaternion snaps)
+        const children = rig.root.children;
+        const curUpperArmL = children[5]?.quaternion.clone();
+        const curForearmL = children[7]?.quaternion.clone();
+        const curThighL = children[11]?.quaternion.clone();
+        const curShinL = children[13]?.quaternion.clone();
+        const maxJump = ex.bodyPart === 'cardio' ? 115 : 85;
+        if (prevUpperArmL && curUpperArmL) {
+          const deg = THREE.MathUtils.radToDeg(prevUpperArmL.angleTo(curUpperArmL));
+          if (deg > maxJump)
+            violations.push(`${ex.animId}@${c}: upperArmL jump ${deg.toFixed(1)}deg`);
+        }
+        if (prevForearmL && curForearmL) {
+          const deg = THREE.MathUtils.radToDeg(prevForearmL.angleTo(curForearmL));
+          if (deg > maxJump)
+            violations.push(`${ex.animId}@${c}: forearmL jump ${deg.toFixed(1)}deg`);
+        }
+        if (prevThighL && curThighL) {
+          const deg = THREE.MathUtils.radToDeg(prevThighL.angleTo(curThighL));
+          if (deg > maxJump) violations.push(`${ex.animId}@${c}: thighL jump ${deg.toFixed(1)}deg`);
+        }
+        if (prevShinL && curShinL) {
+          const deg = THREE.MathUtils.radToDeg(prevShinL.angleTo(curShinL));
+          if (deg > maxJump) violations.push(`${ex.animId}@${c}: shinL jump ${deg.toFixed(1)}deg`);
+        }
+        prevUpperArmL = curUpperArmL ?? null;
+        prevForearmL = curForearmL ?? null;
+        prevThighL = curThighL ?? null;
+        prevShinL = curShinL ?? null;
+      }
+    }
+
+    expect(violations).toEqual([]);
+  });
 });

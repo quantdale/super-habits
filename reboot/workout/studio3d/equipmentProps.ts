@@ -446,9 +446,9 @@ export function buildProwlerSled(m: EquipmentMaterials): ProwlerSledProp {
     addPart(root, new THREE.CylinderGeometry(0.022, 0.022, 0.96, 14), m.chromeMat, sx, 0.5, -0.34);
     addPart(root, new THREE.CylinderGeometry(0.026, 0.026, 0.24, 14), m.rubberMat, sx, 0.84, -0.34);
   }
-  // Cross deck & center weight horn + stacked bumper plates
-  addPart(root, createSmoothRoundedBox(0.6, 0.045, 0.44, 0.008, 2), m.steelMat, 0, 0.06, 0.06);
-  addPart(root, new THREE.CylinderGeometry(0.025, 0.025, 0.46, 14), m.chromeMat, 0, 0.3, 0.06);
+  // Cross deck seated cleanly flush onto twin floor skis + center weight horn & bumper plates
+  addPart(root, createSmoothRoundedBox(0.6, 0.045, 0.44, 0.008, 2), m.steelMat, 0, 0.052, 0.06);
+  addPart(root, new THREE.CylinderGeometry(0.025, 0.025, 0.46, 14), m.chromeMat, 0, 0.292, 0.06);
   for (let i = 0; i < 2; i++) {
     const pl = buildBumperPlate(
       0.2,
@@ -457,7 +457,7 @@ export function buildProwlerSled(m: EquipmentMaterials): ProwlerSledProp {
       m.chromeMat,
     );
     pl.rotation.z = Math.PI / 2;
-    pl.position.set(0, 0.11 + i * 0.056, 0.06);
+    pl.position.set(0, 0.102 + i * 0.056, 0.06);
     root.add(pl);
   }
   return { root };

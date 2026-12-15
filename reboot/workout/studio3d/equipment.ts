@@ -547,13 +547,15 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
   const legCurlArm = new THREE.Group();
   legCurlArm.position.set(0, 0.48, -0.46);
   for (const sx of [-0.21, 0.21]) {
+    // Angled side-bars connect pivot center (0, 0, 0) directly into roller shaft (0, 0.084, -0.35)
     addPart(
       legCurlArm,
-      createSmoothRoundedBox(0.032, 0.042, 0.36, 0.006, 2),
+      createSmoothRoundedBox(0.032, 0.042, 0.37, 0.006, 2),
       chromeMat,
       sx,
-      0.02,
-      -0.17,
+      0.042,
+      -0.175,
+      0.2355,
     );
   }
   const rollerShaft = new THREE.CylinderGeometry(0.015, 0.015, 0.46, 12);
@@ -611,12 +613,12 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
   addPart(inclineBench, createSmoothRoundedBox(0.07, 0.36, 0.07, 0.01, 2), steelMat, 0, 0.2, 0.24);
   addPart(
     inclineBench,
-    createSmoothRoundedBox(0.066, 0.56, 0.066, 0.01, 2),
+    createSmoothRoundedBox(0.066, 0.66, 0.066, 0.01, 2),
     steelMat,
     0,
-    0.34,
+    0.36,
     -0.28,
-    -0.12,
+    -0.08,
   );
   addPart(
     inclineBench,
@@ -628,12 +630,12 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
   );
   addPart(
     inclineBench,
-    new THREE.CylinderGeometry(0.015, 0.015, 0.48, 12),
+    new THREE.CylinderGeometry(0.015, 0.015, 0.5, 12),
     chromeMat,
     0,
-    0.36,
-    -0.1,
-    0.55,
+    0.355,
+    -0.125,
+    -0.18,
   );
   root.add(inclineBench);
 
@@ -914,6 +916,38 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
     false,
     false,
   );
+  // Slim front vertical pulley adjustment rail connecting mid/low/floor pulleys cleanly to base & boom
+  addPart(
+    cableTower,
+    createSmoothRoundedBox(0.046, 2.08, 0.024, 0.005, 2),
+    steelMat,
+    0,
+    1.08,
+    0.995,
+  );
+  addPart(
+    cableTower,
+    createSmoothRoundedBox(0.018, 2.04, 0.008, 0.002, 1),
+    chromeMat,
+    0,
+    1.08,
+    0.982,
+    0,
+    0,
+    0,
+    false,
+    true,
+  );
+  for (const py of [1.46, 0.72, 0.2]) {
+    addPart(
+      cableTower,
+      createSmoothRoundedBox(0.056, 0.064, 0.036, 0.005, 2),
+      steelDarkMat,
+      0,
+      py,
+      0.995,
+    );
+  }
   const midPulley = buildPulleyWheel(0.052, steelDarkMat, plateDarkMat, chromeMat);
   midPulley.position.set(0, 1.46, 0.98);
   cableTower.add(midPulley);
@@ -924,21 +958,32 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
   floorPulley.position.set(0, 0.2, 0.98);
   cableTower.add(floorPulley);
 
+  // Weight stack positioned so bottom plate stays >= 0.091m (cleanly above base top 0.067m) even at y=0.36
   const cableStack = new THREE.Mesh(
-    createSmoothRoundedBox(0.38, 0.044, 0.14, 0.007, 2),
+    createSmoothRoundedBox(0.38, 0.038, 0.14, 0.006, 2),
     plateCoralMat,
   );
   cableStack.position.set(0, 0.36, 1.08);
   cableStack.castShadow = true;
   cableStack.receiveShadow = true;
-  for (let i = 0; i < 7; i++) {
-    const py = -0.052 * (i + 1);
-    const pMat = i === 0 || i === 4 ? plateCoralMat : plateDarkMat;
-    addPart(cableStack, createSmoothRoundedBox(0.38, 0.04, 0.14, 0.006, 2), pMat, 0, py, 0);
+  for (const py of [0.042, 0.084]) {
+    addPart(
+      cableStack,
+      createSmoothRoundedBox(0.38, 0.034, 0.14, 0.005, 2),
+      plateDarkMat,
+      0,
+      py,
+      0,
+    );
   }
-  const selPin = new THREE.CylinderGeometry(0.014, 0.014, 0.04, 14);
+  for (let i = 0; i < 6; i++) {
+    const py = -0.042 * (i + 1);
+    const pMat = i === 0 || i === 3 ? plateCoralMat : plateDarkMat;
+    addPart(cableStack, createSmoothRoundedBox(0.38, 0.034, 0.14, 0.005, 2), pMat, 0, py, 0);
+  }
+  const selPin = new THREE.CylinderGeometry(0.014, 0.014, 0.026, 14);
   selPin.rotateX(Math.PI / 2);
-  addPart(cableStack, selPin, brassMat, 0, -0.156, -0.085, 0, 0, 0, false, false);
+  addPart(cableStack, selPin, brassMat, 0.08, -0.084, -0.074, 0, 0, 0, false, false);
   cableTower.add(cableStack);
 
   const cableStrands: THREE.Mesh[] = [];
@@ -1021,12 +1066,21 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
   cableTower.add(cableRope, cableRopeLeft, cableRopeRight, cableRopeStopL, cableRopeStopR);
 
   const latThighPad = new THREE.Group();
+  // Base tie bar anchoring thigh hold-down stanchion to tower base
   addPart(
     latThighPad,
-    createSmoothRoundedBox(0.052, 0.56, 0.052, 0.008, 2),
+    createSmoothRoundedBox(0.06, 0.042, 0.58, 0.007, 2),
+    steelDarkMat,
+    0,
+    0.022,
+    0.79,
+  );
+  addPart(
+    latThighPad,
+    createSmoothRoundedBox(0.052, 0.635, 0.052, 0.008, 2),
     steelMat,
     0,
-    0.28,
+    0.3175,
     0.52,
   );
   addPart(
@@ -1034,16 +1088,19 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
     createSmoothRoundedBox(0.054, 0.048, 0.22, 0.008, 2),
     steelDarkMat,
     0,
-    0.56,
+    0.635,
     0.44,
   );
+  const latAxle = new THREE.CylinderGeometry(0.015, 0.015, 0.48, 12);
+  latAxle.rotateZ(Math.PI / 2);
+  addPart(latThighPad, latAxle, chromeMat, 0, 0.635, 0.34);
   for (const sx of [-0.15, 0.15]) {
     const tRoller = new THREE.CylinderGeometry(0.054, 0.054, 0.18, 18);
     tRoller.rotateZ(Math.PI / 2);
-    addPart(latThighPad, tRoller, padMat, sx, 0.56, 0.34);
+    addPart(latThighPad, tRoller, padMat, sx, 0.635, 0.34);
     const tCap = new THREE.CylinderGeometry(0.055, 0.055, 0.012, 16);
     tCap.rotateZ(Math.PI / 2);
-    addPart(latThighPad, tCap, stitchMat, sx * 1.62, 0.56, 0.34);
+    addPart(latThighPad, tCap, stitchMat, sx * 1.62, 0.635, 0.34);
   }
   cableTower.add(latThighPad);
 
@@ -1056,7 +1113,16 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
     0.04,
     0.82,
   );
+  addPart(
+    cableFootPlate,
+    createSmoothRoundedBox(0.36, 0.046, 0.05, 0.007, 2),
+    steelMat,
+    0,
+    0.08,
+    0.59,
+  );
   for (const sx of [-0.155, 0.155]) {
+    // Angled +0.42 rad so rubber foot grip faces up & back (-Z) toward seated rower's feet
     addPart(
       cableFootPlate,
       createSmoothRoundedBox(0.145, 0.3, 0.026, 0.006, 2),
@@ -1064,16 +1130,16 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
       sx,
       0.22,
       0.62,
-      -0.42,
+      0.42,
     );
     addPart(
       cableFootPlate,
       createSmoothRoundedBox(0.115, 0.24, 0.008, 0.002, 1),
       rubberMat,
       sx,
-      0.224,
-      0.606,
-      -0.42,
+      0.227,
+      0.6045,
+      0.42,
       0,
       0,
       false,
@@ -1161,11 +1227,11 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
   const legPress = new THREE.Group();
   addPart(
     legPress,
-    createSmoothRoundedBox(0.8, 0.065, 1.66, 0.012, 2),
+    createSmoothRoundedBox(0.8, 0.065, 1.74, 0.012, 2),
     steelDarkMat,
     0,
     0.034,
-    0.12,
+    0.14,
   );
   for (const sx of [-0.3, 0.3]) {
     addPart(
@@ -1176,16 +1242,27 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
       0.59,
       0.96,
     );
+  }
+  // Rear backrest support posts aligned to backrest width (x = ±0.16)
+  for (const bx of [-0.16, 0.16]) {
     addPart(
       legPress,
-      createSmoothRoundedBox(0.054, 0.42, 0.054, 0.008, 2),
+      createSmoothRoundedBox(0.054, 0.46, 0.054, 0.008, 2),
       steelMat,
-      sx,
-      0.22,
-      -0.46,
-      -0.25,
+      bx,
+      0.28,
+      -0.5,
+      -0.14,
     );
   }
+  addPart(
+    legPress,
+    createSmoothRoundedBox(0.38, 0.044, 0.048, 0.008, 2),
+    steelDarkMat,
+    0,
+    0.3,
+    -0.5,
+  );
   addPart(
     legPress,
     createSmoothRoundedBox(0.7, 0.064, 0.072, 0.01, 2),
@@ -1198,6 +1275,8 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
   lpBack.position.set(0, 0.42, -0.36);
   lpBack.rotation.x = 0.72;
   legPress.add(lpBack);
+  // Grounded seat support post connecting seat pad cleanly to base
+  addPart(legPress, createSmoothRoundedBox(0.1, 0.14, 0.18, 0.01, 2), steelMat, 0, 0.115, 0.04);
   const lpSeat = buildUpholsteredPad(0.42, 0.08, 0.32, padMat, padBolsterMat, stitchMat);
   lpSeat.position.set(0, 0.2, 0.04);
   legPress.add(lpSeat);
@@ -1214,50 +1293,76 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
       0.04,
     );
   }
+  // Twin 45° chrome guide rails rising up & forward (+Z) from base cleanly to front uprights (z = 0.96)
   for (const sx of [-0.3, 0.3]) {
     addPart(
       legPress,
-      new THREE.CylinderGeometry(0.022, 0.022, 1.42, 16),
+      new THREE.CylinderGeometry(0.022, 0.022, 1.56, 16),
       chromeMat,
       sx,
-      0.72,
-      0.56,
-      -0.78,
+      0.595,
+      0.412,
+      0.78,
+    );
+    addPart(
+      legPress,
+      createSmoothRoundedBox(0.068, 0.072, 0.072, 0.009, 2),
+      steelMat,
+      sx,
+      0.07,
+      -0.14,
     );
   }
   const legPressSled = new THREE.Group();
-  addPart(
-    legPressSled,
-    createSmoothRoundedBox(0.64, 0.46, 0.065, 0.014, 2),
-    plateDarkMat,
-    0,
-    0,
-    0,
-    0.78,
-  );
+  // Footplate & aligned tread strips rotated -0.78 rad so tread faces down & -Z toward athlete's feet
+  const lpPlateGroup = new THREE.Group();
+  lpPlateGroup.rotation.x = -0.78;
+  addPart(lpPlateGroup, createSmoothRoundedBox(0.64, 0.46, 0.065, 0.014, 2), plateDarkMat, 0, 0, 0);
   for (let i = -2; i <= 2; i++) {
     addPart(
-      legPressSled,
-      new THREE.BoxGeometry(0.56, 0.014, 0.014),
+      lpPlateGroup,
+      new THREE.BoxGeometry(0.56, 0.016, 0.01),
       steelMat,
       0,
-      i * 0.07 * Math.cos(0.78) - 0.02,
-      -i * 0.07 * Math.sin(0.78) - 0.03,
-      0.78,
+      i * 0.075,
+      -0.034,
+      0,
       0,
       0,
       false,
       true,
     );
   }
-  for (const sx of [-0.36, 0.36]) {
+  legPressSled.add(lpPlateGroup);
+  // Steel carriage crossbar + twin rail bushings riding on the 45° chrome rails
+  addPart(
+    legPressSled,
+    createSmoothRoundedBox(0.64, 0.056, 0.056, 0.008, 2),
+    steelDarkMat,
+    0,
+    -0.042,
+    0.042,
+    -0.78,
+  );
+  for (const sx of [-0.3, 0.3]) {
+    const side = sx > 0 ? 1 : -1;
+    addPart(
+      legPressSled,
+      createSmoothRoundedBox(0.064, 0.34, 0.064, 0.009, 2),
+      steelDarkMat,
+      sx,
+      -0.042,
+      0.042,
+      0.78,
+    );
     const horn = new THREE.CylinderGeometry(0.022, 0.022, 0.22, 14);
     horn.rotateZ(Math.PI / 2);
-    addPart(legPressSled, horn, chromeMat, sx, 0.06, 0.08);
+    addPart(legPressSled, horn, chromeMat, side * 0.38, -0.042, 0.042);
     const lpPlate = buildBumperPlate(0.165, 0.048, plateCoralMat, chromeMat);
-    lpPlate.position.set(sx, 0.06, 0.08);
+    lpPlate.position.set(side * 0.4, -0.042, 0.042);
     legPressSled.add(lpPlate);
   }
+  legPressSled.position.set(0, 0.8, 0.54);
   legPress.add(legPressSled);
   root.add(legPress);
 
@@ -1288,7 +1393,7 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
   const treadmillStripes: THREE.Mesh[] = [];
   for (let i = 0; i < 4; i++) {
     const s = new THREE.Mesh(createSmoothRoundedBox(0.58, 0.01, 0.042, 0.003, 1), plateCoralMat);
-    s.position.set(0, 0.114, -0.55 + i * 0.38);
+    s.position.set(0, 0.114, -0.58 + i * 0.35);
     treadmill.add(s);
     treadmillStripes.push(s);
   }
@@ -1595,6 +1700,8 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
     false,
     false,
   );
+  // Foot stretcher crossbar & twin angled foot plates (+0.65 rad facing up & -Z toward athlete)
+  addPart(rower, createSmoothRoundedBox(0.32, 0.036, 0.036, 0.006, 2), steelMat, 0, 0.28, 0.59);
   for (const fx of [-0.14, 0.14]) {
     addPart(
       rower,
@@ -1603,16 +1710,16 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
       fx,
       0.3,
       0.58,
-      -0.65,
+      0.65,
     );
     addPart(
       rower,
       createSmoothRoundedBox(0.11, 0.032, 0.036, 0.005, 2),
       stitchMat,
       fx,
-      0.32,
-      0.56,
-      -0.65,
+      0.324,
+      0.581,
+      0.65,
     );
   }
   const rowerSeat = new THREE.Mesh(createSmoothRoundedBox(0.28, 0.056, 0.24, 0.014, 2), padMat);
@@ -1720,38 +1827,83 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
     flatBench.visible = false;
     flatBench.position.set(0, 0, 0);
     flatBench.rotation.set(0, 0, 0);
+    flatBench.scale.set(1, 1, 1);
     inclineBench.visible = false;
     inclineBench.position.set(0, 0, 0);
     inclineBench.rotation.set(0, 0, 0);
+    inclineBench.scale.set(1, 1, 1);
     benchRack.visible = false;
     benchRack.position.set(0, 0, 0);
     benchRack.rotation.set(0, 0, 0);
     legCurlStation.visible = false;
+    legCurlStation.position.set(0, 0, 0);
+    legCurlStation.rotation.set(0, 0, 0);
+    legCurlArm.position.set(0, 0.48, -0.46);
     legCurlArm.rotation.set(0, 0, 0);
     barbell.visible = false;
     barbell.position.set(0, 0, 0);
     barbell.rotation.set(0, 0, 0);
+    barbell.scale.set(1, 1, 1);
     dumbbellL.visible = false;
+    dumbbellL.position.set(0, 0, 0);
+    dumbbellL.rotation.set(0, 0, 0);
+    dumbbellL.scale.set(1, 1, 1);
     dumbbellR.visible = false;
+    dumbbellR.position.set(0, 0, 0);
+    dumbbellR.rotation.set(0, 0, 0);
+    dumbbellR.scale.set(1, 1, 1);
     kettlebell.visible = false;
+    kettlebell.position.set(0, 0, 0);
+    kettlebell.rotation.set(0, 0, 0);
+    kettlebell.scale.set(1, 1, 1);
     pullupRig.visible = false;
     pullupRig.position.set(0, 0, 0);
     pullupRig.rotation.set(0, 0, 0);
     dipBars.visible = false;
+    dipBars.position.set(0, 0, 0);
+    dipBars.rotation.set(0, 0, 0);
     cableTower.visible = false;
     cableTower.position.set(0, 0, 0);
     cableTower.rotation.set(0, 0, 0);
+    cableStack.position.set(0, 0.36, 1.08);
+    cableStack.rotation.set(0, 0, 0);
     cableHandle.visible = false;
+    cableHandle.position.set(0, 0, 0);
+    cableHandle.rotation.set(0, 0, 0);
     cableHandle.scale.set(1, 1, 1);
     cableVGrip.visible = false;
+    cableVGrip.position.set(0, 0, 0);
+    cableVGrip.rotation.set(0, 0, 0);
+    cableVGrip.scale.set(1, 1, 1);
     cableRope.visible = false;
+    cableRope.position.set(0, 0, 0);
+    cableRope.rotation.set(0, 0, 0);
     cableRopeLeft.visible = false;
+    cableRopeLeft.position.set(0, 0, 0);
+    cableRopeLeft.rotation.set(0, 0, 0);
+    cableRopeLeft.scale.set(1, 1, 1);
     cableRopeRight.visible = false;
+    cableRopeRight.position.set(0, 0, 0);
+    cableRopeRight.rotation.set(0, 0, 0);
+    cableRopeRight.scale.set(1, 1, 1);
     cableRopeStopL.visible = false;
+    cableRopeStopL.position.set(0, 0, 0);
+    cableRopeStopL.rotation.set(0, 0, 0);
     cableRopeStopR.visible = false;
+    cableRopeStopR.position.set(0, 0, 0);
+    cableRopeStopR.rotation.set(0, 0, 0);
     latThighPad.visible = false;
+    latThighPad.position.set(0, 0, 0);
+    latThighPad.rotation.set(0, 0, 0);
     cableFootPlate.visible = false;
-    for (const s of cableStrands) s.visible = false;
+    cableFootPlate.position.set(0, 0, 0);
+    cableFootPlate.rotation.set(0, 0, 0);
+    for (const s of cableStrands) {
+      s.visible = false;
+      s.position.set(0, 0, 0);
+      s.rotation.set(0, 0, 0);
+      s.scale.set(1, 1, 1);
+    }
     floorMat.visible = false;
     floorMat.position.set(0, 0.012, 0);
     floorMat.rotation.set(0, 0, 0);
@@ -1759,13 +1911,37 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
     calfBlock.position.set(0, 0.066, 0.06);
     calfBlock.rotation.set(0, 0, 0);
     legPress.visible = false;
+    legPress.position.set(0, 0, 0);
+    legPress.rotation.set(0, 0, 0);
+    legPressSled.position.set(0, 0.8, 0.54);
+    legPressSled.rotation.set(0, 0, 0);
     treadmill.visible = false;
+    treadmill.position.set(0, 0, 0);
     treadmill.rotation.set(0, 0, 0);
+    for (let i = 0; i < treadmillStripes.length; i++) {
+      treadmillStripes[i].position.set(0, 0.114, -0.58 + i * 0.35);
+    }
     bike.visible = false;
+    bike.position.set(0, 0, 0);
+    bike.rotation.set(0, 0, 0);
+    bikeWheel.rotation.set(0, 0, 0);
+    bikeCranks.rotation.set(0, 0, 0);
+    bikePedalL.rotation.set(0, 0, 0);
+    bikePedalR.rotation.set(0, 0, 0);
     rower.visible = false;
+    rower.position.set(0, 0, 0);
+    rower.rotation.set(0, 0, 0);
+    rowerSeat.position.set(0, 0.355, -0.2);
+    rowerSeat.rotation.set(0, 0, 0);
+    rowerHandle.position.set(0, 0, 0);
+    rowerHandle.rotation.set(0, 0, 0);
     jumpRopeLine.visible = false;
     jumpRopeHandleL.visible = false;
+    jumpRopeHandleL.position.set(0, 0, 0);
+    jumpRopeHandleL.rotation.set(0, 0, 0);
     jumpRopeHandleR.visible = false;
+    jumpRopeHandleR.position.set(0, 0, 0);
+    jumpRopeHandleR.rotation.set(0, 0, 0);
 
     for (const key of ALL_LAZY_KEYS) {
       const st = lazyCache[key];
@@ -1773,20 +1949,93 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
         st.root.visible = false;
         st.root.position.set(0, 0, 0);
         st.root.rotation.set(0, 0, 0);
+        st.root.scale.set(1, 1, 1);
       }
     }
     if (lazyCache.smithRack) {
       lazyCache.smithRack.bar.visible = true;
+      lazyCache.smithRack.bar.position.set(0, 1.2, 0.04);
+      lazyCache.smithRack.bar.rotation.set(0, 0, 0);
     }
-    if (lazyCache.resistanceBand) {
-      for (const seg of lazyCache.resistanceBand.segments) seg.visible = false;
+    if (lazyCache.pecDeck) {
+      lazyCache.pecDeck.armL.rotation.set(0, 0, 0);
+      lazyCache.pecDeck.armR.rotation.set(0, 0, 0);
+    }
+    if (lazyCache.legExtMachine) {
+      lazyCache.legExtMachine.arm.rotation.set(0, 0, 0);
+      lazyCache.legExtMachine.lapPad.visible = false;
+    }
+    if (lazyCache.hackSquat) {
+      lazyCache.hackSquat.sled.position.set(0, 0.88, -0.14);
+      lazyCache.hackSquat.sled.rotation.set(0, 0, 0);
+    }
+    if (lazyCache.hipMachine) {
+      lazyCache.hipMachine.armL.rotation.set(0, 0, 0);
+      lazyCache.hipMachine.armR.rotation.set(0, 0, 0);
+    }
+    if (lazyCache.cableCrossover) {
+      lazyCache.cableCrossover.pulleyL.position.set(1.04, 1.72, -0.06);
+      lazyCache.cableCrossover.pulleyR.position.set(-1.04, 1.72, -0.06);
+      lazyCache.cableCrossover.handleL.position.set(0, 0, 0);
+      lazyCache.cableCrossover.handleL.rotation.set(0, 0, 0);
+      lazyCache.cableCrossover.handleR.position.set(0, 0, 0);
+      lazyCache.cableCrossover.handleR.rotation.set(0, 0, 0);
+      lazyCache.cableCrossover.strandL.visible = false;
+      lazyCache.cableCrossover.strandR.visible = false;
     }
     if (lazyCache.seatedMachine) {
       lazyCache.seatedMachine.backPad.visible = true;
       lazyCache.seatedMachine.chestPad.visible = false;
+      lazyCache.seatedMachine.armL.position.set(0.3, 0.98, 0.08);
+      lazyCache.seatedMachine.armL.rotation.set(0, 0, 0);
+      lazyCache.seatedMachine.armR.position.set(-0.3, 0.98, 0.08);
+      lazyCache.seatedMachine.armR.rotation.set(0, 0, 0);
     }
-    if (lazyCache.legExtMachine) {
-      lazyCache.legExtMachine.lapPad.visible = false;
+    if (lazyCache.seatedCalf) {
+      lazyCache.seatedCalf.arm.rotation.set(0, 0, 0);
+    }
+    if (lazyCache.assaultBike) {
+      lazyCache.assaultBike.fan.rotation.set(0, 0, 0);
+      lazyCache.assaultBike.cranks.rotation.set(0, 0, 0);
+      lazyCache.assaultBike.pedalL.rotation.set(0, 0, 0);
+      lazyCache.assaultBike.pedalR.rotation.set(0, 0, 0);
+      lazyCache.assaultBike.armL.rotation.set(0, 0, 0);
+      lazyCache.assaultBike.armR.rotation.set(0, 0, 0);
+    }
+    if (lazyCache.skiErg) {
+      lazyCache.skiErg.handleL.position.set(0, 0, 0);
+      lazyCache.skiErg.handleL.rotation.set(0, 0, 0);
+      lazyCache.skiErg.handleR.position.set(0, 0, 0);
+      lazyCache.skiErg.handleR.rotation.set(0, 0, 0);
+      lazyCache.skiErg.strandL.visible = false;
+      lazyCache.skiErg.strandR.visible = false;
+    }
+    if (lazyCache.landmine) {
+      lazyCache.landmine.bar.position.copy(lazyCache.landmine.basePos);
+      lazyCache.landmine.bar.rotation.set(0, 0, 0);
+    }
+    if (lazyCache.resistanceBand) {
+      for (const seg of lazyCache.resistanceBand.segments) {
+        seg.visible = false;
+        seg.position.set(0, 0, 0);
+        seg.rotation.set(0, 0, 0);
+        seg.scale.set(1, 1, 1);
+      }
+    }
+    if (lazyCache.abWheel) {
+      lazyCache.abWheel.wheel.rotation.set(0, 0, 0);
+    }
+    if (lazyCache.gymRings) {
+      lazyCache.gymRings.ringL.position.set(0, 0, 0);
+      lazyCache.gymRings.ringL.rotation.set(0, 0, 0);
+      lazyCache.gymRings.ringR.position.set(0, 0, 0);
+      lazyCache.gymRings.ringR.rotation.set(0, 0, 0);
+      lazyCache.gymRings.strapL.visible = false;
+      lazyCache.gymRings.strapR.visible = false;
+    }
+    if (lazyCache.battleRopes) {
+      for (const seg of lazyCache.battleRopes.ropeL) seg.visible = false;
+      for (const seg of lazyCache.battleRopes.ropeR) seg.visible = false;
     }
   };
   hideAll();

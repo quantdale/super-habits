@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import {
+  easeInOut,
   makeSeatedBase,
   makeStandingBase,
   positionBarBetween,
   positionCableStrands,
+  positionKettlebellAtHand,
   positionLandmineTo,
   positionRingsAt,
   type ExerciseEvaluator,
@@ -23,6 +25,8 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
     const barZ = 0.24 - pull * 0.09;
     pose.handL.set(0.3, barY, barZ);
     pose.handR.set(-0.3, barY, barZ);
+    pose.shoulderProtractL = 0.025 * (1 - pull) - 0.025 * pull;
+    pose.shoulderProtractR = 0.025 * (1 - pull) - 0.025 * pull;
     pose.elbowPoleL.set(0.32, 0.65, -0.7).normalize();
     pose.elbowPoleR.set(-0.32, 0.65, -0.7).normalize();
     pose.headForward = new THREE.Vector3(0, -0.45, 0.89).normalize();
@@ -45,6 +49,7 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
         head: new THREE.Vector3(0.02, 0.94, 0.44),
         torsoForward: new THREE.Vector3(0, -0.96, 0.28).normalize(),
         torsoRight: new THREE.Vector3(-1, 0, 0),
+        shoulderProtractR: 0.025 * (1 - pull) - 0.025 * pull,
         handL: new THREE.Vector3(0.07, 0.45, 0.36),
         handR,
         footL: new THREE.Vector3(0.06, 0.46, -0.58),
@@ -55,6 +60,7 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
         kneePoleR: new THREE.Vector3(-0.2, 0.2, 1).normalize(),
         headForward: new THREE.Vector3(0, -0.82, 0.57).normalize(),
         handPostureL: 'flat',
+        handForwardL: new THREE.Vector3(0, 0, 1),
         handPostureR: 'grip',
       },
       phaseIndex,
@@ -71,15 +77,15 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.flatBench.visible = true;
     const pull = 1 - depth;
     const pelvis = new THREE.Vector3(0, 0.5, 0.08);
-    const lean = -0.14 - pull * 0.08;
-    const ribcage = new THREE.Vector3(0, 0.94, 0.08 + Math.sin(lean) * 0.44);
-    const head = new THREE.Vector3(0, 1.14, 0.08 + Math.sin(lean) * 0.64);
-    const barY = 1.56 - pull * 0.52;
-    const barZ = 0.24 - pull * 0.08;
-    const handL = new THREE.Vector3(0.36, barY, barZ);
-    const handR = new THREE.Vector3(-0.36, barY, barZ);
+    const lean = -0.06 - pull * 0.14;
+    const ribcage = new THREE.Vector3(0, 0.5 + 0.44 * Math.cos(lean), 0.08 + 0.44 * Math.sin(lean));
+    const head = new THREE.Vector3(0, 0.5 + 0.64 * Math.cos(lean), 0.08 + 0.64 * Math.sin(lean));
+    const barY = 1.43 - pull * 0.43;
+    const barZ = 0.18 - pull * 0.04;
+    const handL = new THREE.Vector3(0.35, barY, barZ);
+    const handR = new THREE.Vector3(-0.35, barY, barZ);
     positionBarBetween(eq.cableHandle, handR, handL);
-    eq.cableStack.position.y = 0.54 + pull * 0.48;
+    eq.cableStack.position.y = 0.44 + pull * 0.48;
     positionCableStrands(eq.cableStrands, [
       new THREE.Vector3(0, 2.06, 0.76),
       new THREE.Vector3(0, 2.06, barZ),
@@ -92,6 +98,10 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
         head,
         torsoForward: new THREE.Vector3(0, -Math.sin(lean), Math.cos(lean)).normalize(),
         torsoRight: new THREE.Vector3(-1, 0, 0),
+        shoulderLiftL: 0.045 * (1 - pull) - 0.018 * pull,
+        shoulderLiftR: 0.045 * (1 - pull) - 0.018 * pull,
+        shoulderProtractL: -0.02 * pull,
+        shoulderProtractR: -0.02 * pull,
         handL,
         handR,
         footL: new THREE.Vector3(0.18, 0, 0.48),
@@ -115,7 +125,7 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.cableFootPlate.visible = true;
     eq.flatBench.visible = true;
     const pull = 1 - depth;
-    const lean = 0.14 - pull * 0.22;
+    const lean = 0.18 - pull * 0.24;
     const pelvis = new THREE.Vector3(0, 0.49, -0.16);
     const ribcage = new THREE.Vector3(
       0,
@@ -123,13 +133,13 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
       -0.16 + 0.44 * Math.sin(lean),
     );
     const head = new THREE.Vector3(0, 0.49 + 0.64 * Math.cos(lean), -0.16 + 0.64 * Math.sin(lean));
-    const handleZ = 0.44 - pull * 0.44;
-    const handleY = 0.72 - pull * 0.04;
+    const handleZ = 0.41 - pull * 0.4;
+    const handleY = 0.72 - pull * 0.03;
     const handL = new THREE.Vector3(0.095, handleY, handleZ);
     const handR = new THREE.Vector3(-0.095, handleY, handleZ);
     eq.cableVGrip.position.set(0, handleY, handleZ);
     eq.cableVGrip.rotation.set(0, 0, 0);
-    eq.cableStack.position.y = 0.54 + pull * 0.42;
+    eq.cableStack.position.y = 0.44 + pull * 0.42;
     positionCableStrands(eq.cableStrands, [
       new THREE.Vector3(0, 0.72, 0.98),
       new THREE.Vector3(0, handleY, handleZ + 0.13),
@@ -141,6 +151,8 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
         head,
         torsoForward: new THREE.Vector3(0, -Math.sin(lean), Math.cos(lean)).normalize(),
         torsoRight: new THREE.Vector3(-1, 0, 0),
+        shoulderProtractL: 0.035 * (1 - pull) - 0.025 * pull,
+        shoulderProtractR: 0.035 * (1 - pull) - 0.025 * pull,
         handL,
         handR,
         footL: new THREE.Vector3(0.155, 0.21, 0.57),
@@ -163,18 +175,35 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
   pull_up: ({ depth, phaseIndex, cycle01, eq }) => {
     eq.pullupRig.visible = true;
     const pull = 1 - depth;
-    const rise = pull * 0.48;
+    const rise = pull * 0.38;
+    const lean = -0.2 * pull;
+    const pelvisY = 1.27 + rise;
+    const pelvisZ = -0.02;
+    const ribcage = new THREE.Vector3(
+      0,
+      pelvisY + 0.44 * Math.cos(lean),
+      pelvisZ + 0.44 * Math.sin(lean),
+    );
+    const head = new THREE.Vector3(
+      0,
+      pelvisY + 0.64 * Math.cos(lean),
+      pelvisZ + 0.64 * Math.sin(lean) - pull * 0.015,
+    );
     return {
       pose: {
-        pelvis: new THREE.Vector3(0, 1.15 + rise, -0.02),
-        ribcage: new THREE.Vector3(0, 1.59 + rise, -0.02),
-        head: new THREE.Vector3(0, 1.79 + rise, -0.02),
-        torsoForward: new THREE.Vector3(0, 0, 1),
+        pelvis: new THREE.Vector3(0, pelvisY, pelvisZ),
+        ribcage,
+        head,
+        torsoForward: new THREE.Vector3(0, -Math.sin(lean), Math.cos(lean)).normalize(),
         torsoRight: new THREE.Vector3(-1, 0, 0),
+        shoulderLiftL: 0.045 * (1 - pull) - 0.018 * pull,
+        shoulderLiftR: 0.045 * (1 - pull) - 0.018 * pull,
+        shoulderProtractL: -0.02 * pull,
+        shoulderProtractR: -0.02 * pull,
         handL: new THREE.Vector3(0.34, 2.22, 0),
         handR: new THREE.Vector3(-0.34, 2.22, 0),
-        footL: new THREE.Vector3(0.11, 0.42 + rise, -0.18),
-        footR: new THREE.Vector3(-0.11, 0.42 + rise, -0.18),
+        footL: new THREE.Vector3(0.11, pelvisY - 0.72, -0.18),
+        footR: new THREE.Vector3(-0.11, pelvisY - 0.72, -0.18),
         elbowPoleL: new THREE.Vector3(0.65, -0.65, 0.35).normalize(),
         elbowPoleR: new THREE.Vector3(-0.65, -0.65, 0.35).normalize(),
         kneePoleL: new THREE.Vector3(0.1, 0.1, 1).normalize(),
@@ -190,20 +219,37 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
   chin_up: ({ depth, phaseIndex, cycle01, eq }) => {
     eq.pullupRig.visible = true;
     const pull = 1 - depth;
-    const rise = pull * 0.5;
+    const rise = pull * 0.4;
+    const lean = -0.2 * pull;
+    const pelvisY = 1.26 + rise;
+    const pelvisZ = -0.03;
+    const ribcage = new THREE.Vector3(
+      0,
+      pelvisY + 0.44 * Math.cos(lean),
+      pelvisZ + 0.44 * Math.sin(lean),
+    );
+    const head = new THREE.Vector3(
+      0,
+      pelvisY + 0.64 * Math.cos(lean),
+      pelvisZ + 0.64 * Math.sin(lean) - pull * 0.01,
+    );
     return {
       pose: {
-        pelvis: new THREE.Vector3(0, 1.14 + rise, -0.03),
-        ribcage: new THREE.Vector3(0, 1.58 + rise, -0.02),
-        head: new THREE.Vector3(0, 1.78 + rise, -0.02),
-        torsoForward: new THREE.Vector3(0, 0.08, 0.99).normalize(),
+        pelvis: new THREE.Vector3(0, pelvisY, pelvisZ),
+        ribcage,
+        head,
+        torsoForward: new THREE.Vector3(0, -Math.sin(lean), Math.cos(lean)).normalize(),
         torsoRight: new THREE.Vector3(-1, 0, 0),
+        shoulderLiftL: 0.044 * (1 - pull) - 0.018 * pull,
+        shoulderLiftR: 0.044 * (1 - pull) - 0.018 * pull,
+        shoulderProtractL: -0.018 * pull,
+        shoulderProtractR: -0.018 * pull,
         handL: new THREE.Vector3(0.21, 2.22, 0),
         handR: new THREE.Vector3(-0.21, 2.22, 0),
         handRollL: Math.PI,
         handRollR: -Math.PI,
-        footL: new THREE.Vector3(0.1, 0.42 + rise, -0.18),
-        footR: new THREE.Vector3(-0.1, 0.42 + rise, -0.18),
+        footL: new THREE.Vector3(0.1, pelvisY - 0.72, -0.18),
+        footR: new THREE.Vector3(-0.1, pelvisY - 0.72, -0.18),
         elbowPoleL: new THREE.Vector3(0.18, -0.45, 0.87).normalize(),
         elbowPoleR: new THREE.Vector3(-0.18, -0.45, 0.87).normalize(),
         kneePoleL: new THREE.Vector3(0.08, 0.1, 1).normalize(),
@@ -219,20 +265,26 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
   neutral_grip_pull_up: ({ depth, phaseIndex, cycle01, eq }) => {
     eq.pullupRig.visible = true;
     const pull = 1 - depth;
-    const rise = pull * 0.48;
+    const rise = pull * 0.39;
+    const pelvisY = 1.26 + rise;
+    const bodyZ = 0.09 + pull * 0.03;
     return {
       pose: {
-        pelvis: new THREE.Vector3(0, 1.15 + rise, 0.08),
-        ribcage: new THREE.Vector3(0, 1.59 + rise, 0.08),
-        head: new THREE.Vector3(0, 1.79 + rise, 0.08),
+        pelvis: new THREE.Vector3(0, pelvisY, bodyZ),
+        ribcage: new THREE.Vector3(0, pelvisY + 0.44, bodyZ),
+        head: new THREE.Vector3(0, pelvisY + 0.64, bodyZ),
         torsoForward: new THREE.Vector3(0, 0, 1),
         torsoRight: new THREE.Vector3(-1, 0, 0),
+        shoulderLiftL: 0.044 * (1 - pull) - 0.018 * pull,
+        shoulderLiftR: 0.044 * (1 - pull) - 0.018 * pull,
+        shoulderProtractL: -0.018 * pull,
+        shoulderProtractR: -0.018 * pull,
         handL: new THREE.Vector3(0.22, 2.22, 0.12),
         handR: new THREE.Vector3(-0.22, 2.22, 0.12),
         handRollL: Math.PI / 2,
         handRollR: -Math.PI / 2,
-        footL: new THREE.Vector3(0.1, 0.42 + rise, -0.1),
-        footR: new THREE.Vector3(-0.1, 0.42 + rise, -0.1),
+        footL: new THREE.Vector3(0.1, pelvisY - 0.72, bodyZ - 0.16),
+        footR: new THREE.Vector3(-0.1, pelvisY - 0.72, bodyZ - 0.16),
         elbowPoleL: new THREE.Vector3(0.3, -0.5, 0.8).normalize(),
         elbowPoleR: new THREE.Vector3(-0.3, -0.5, 0.8).normalize(),
         kneePoleL: new THREE.Vector3(0.08, 0.1, 1).normalize(),
@@ -248,18 +300,35 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
   wide_grip_pull_up: ({ depth, phaseIndex, cycle01, eq }) => {
     eq.pullupRig.visible = true;
     const pull = 1 - depth;
-    const rise = pull * 0.44;
+    const rise = pull * 0.33;
+    const lean = -0.2 * pull;
+    const pelvisY = 1.32 + rise;
+    const pelvisZ = -0.02;
+    const ribcage = new THREE.Vector3(
+      0,
+      pelvisY + 0.44 * Math.cos(lean),
+      pelvisZ + 0.44 * Math.sin(lean),
+    );
+    const head = new THREE.Vector3(
+      0,
+      pelvisY + 0.64 * Math.cos(lean),
+      pelvisZ + 0.64 * Math.sin(lean) - pull * 0.015,
+    );
     return {
       pose: {
-        pelvis: new THREE.Vector3(0, 1.18 + rise, -0.02),
-        ribcage: new THREE.Vector3(0, 1.62 + rise, -0.02),
-        head: new THREE.Vector3(0, 1.82 + rise, -0.02),
-        torsoForward: new THREE.Vector3(0, 0, 1),
+        pelvis: new THREE.Vector3(0, pelvisY, pelvisZ),
+        ribcage,
+        head,
+        torsoForward: new THREE.Vector3(0, -Math.sin(lean), Math.cos(lean)).normalize(),
         torsoRight: new THREE.Vector3(-1, 0, 0),
-        handL: new THREE.Vector3(0.5, 2.22, 0),
-        handR: new THREE.Vector3(-0.5, 2.22, 0),
-        footL: new THREE.Vector3(0.11, 0.45 + rise, -0.16),
-        footR: new THREE.Vector3(-0.11, 0.45 + rise, -0.16),
+        shoulderLiftL: 0.048 * (1 - pull) - 0.018 * pull,
+        shoulderLiftR: 0.048 * (1 - pull) - 0.018 * pull,
+        shoulderProtractL: -0.02 * pull,
+        shoulderProtractR: -0.02 * pull,
+        handL: new THREE.Vector3(0.48, 2.22, 0),
+        handR: new THREE.Vector3(-0.48, 2.22, 0),
+        footL: new THREE.Vector3(0.11, pelvisY - 0.72, -0.16),
+        footR: new THREE.Vector3(-0.11, pelvisY - 0.72, -0.16),
         elbowPoleL: new THREE.Vector3(0.88, -0.45, 0.15).normalize(),
         elbowPoleR: new THREE.Vector3(-0.88, -0.45, 0.15).normalize(),
         kneePoleL: new THREE.Vector3(0.1, 0.1, 1).normalize(),
@@ -276,21 +345,27 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.pullupRig.visible = true;
     const s = Math.sin(cycle01 * Math.PI * 2);
     const pull = Math.abs(s);
-    const sideShift = Math.sign(s || 1) * pull * 0.16;
-    const rise = pull * 0.46;
+    const sideShift = s * 0.145;
+    const rise = pull * 0.3;
+    const pelvisY = 1.32 + rise;
+    const bodyX = -0.1;
     return {
       pose: {
-        pelvis: new THREE.Vector3(0, 1.14 + rise, sideShift),
-        ribcage: new THREE.Vector3(0, 1.58 + rise, sideShift),
-        head: new THREE.Vector3(0, 1.78 + rise, sideShift),
+        pelvis: new THREE.Vector3(bodyX, pelvisY, sideShift),
+        ribcage: new THREE.Vector3(bodyX, pelvisY + 0.44, sideShift),
+        head: new THREE.Vector3(bodyX, pelvisY + 0.64, sideShift),
         torsoForward: new THREE.Vector3(1, 0, 0),
         torsoRight: new THREE.Vector3(0, 0, 1),
-        handL: new THREE.Vector3(0.14, 2.22, 0),
-        handR: new THREE.Vector3(-0.14, 2.22, 0),
-        footL: new THREE.Vector3(-0.14, 0.42 + rise, sideShift + 0.1),
-        footR: new THREE.Vector3(-0.14, 0.42 + rise, sideShift - 0.1),
-        elbowPoleL: new THREE.Vector3(0.4, -0.6, 0.65).normalize(),
-        elbowPoleR: new THREE.Vector3(0.4, -0.6, -0.65).normalize(),
+        shoulderLiftL: 0.046 * (1 - pull) - 0.016 * pull,
+        shoulderLiftR: 0.046 * (1 - pull) - 0.016 * pull,
+        // Staggered neutral grip along the bar directly in front of the athlete's face/chest
+        handL: new THREE.Vector3(0.11, 2.22, 0),
+        handR: new THREE.Vector3(-0.01, 2.22, 0),
+        footL: new THREE.Vector3(bodyX - 0.12, pelvisY - 0.72, sideShift - 0.1),
+        footR: new THREE.Vector3(bodyX - 0.12, pelvisY - 0.72, sideShift + 0.1),
+        // With torsoRight = +Z, shoulderL is on -Z and shoulderR is on +Z; flare elbows forward & outward!
+        elbowPoleL: new THREE.Vector3(0.7, -0.35, -0.62).normalize(),
+        elbowPoleR: new THREE.Vector3(0.7, -0.35, 0.62).normalize(),
         kneePoleL: new THREE.Vector3(1, 0.1, 0).normalize(),
         kneePoleR: new THREE.Vector3(1, 0.1, 0).normalize(),
       },
@@ -305,19 +380,36 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.pullupRig.visible = true;
     const wave = Math.sin(cycle01 * Math.PI * 2);
     const pull = Math.abs(wave);
-    const shiftX = wave * 0.28;
-    const rise = pull * 0.42;
+    const shiftX = wave * 0.21;
+    const rise = pull * 0.32;
+    const lean = -0.2 * pull;
+    const pelvisY = 1.32 + rise;
+    const pelvisZ = -0.02;
+    const ribcage = new THREE.Vector3(
+      shiftX,
+      pelvisY + 0.44 * Math.cos(lean),
+      pelvisZ + 0.44 * Math.sin(lean),
+    );
+    const head = new THREE.Vector3(
+      shiftX,
+      pelvisY + 0.64 * Math.cos(lean),
+      pelvisZ + 0.64 * Math.sin(lean) - pull * 0.015,
+    );
+    const pullL = Math.max(0, wave);
+    const pullR = Math.max(0, -wave);
     return {
       pose: {
-        pelvis: new THREE.Vector3(shiftX * 0.85, 1.16 + rise, -0.02),
-        ribcage: new THREE.Vector3(shiftX, 1.6 + rise, -0.02),
-        head: new THREE.Vector3(shiftX, 1.8 + rise, -0.02),
-        torsoForward: new THREE.Vector3(0, 0, 1),
+        pelvis: new THREE.Vector3(shiftX * 0.85, pelvisY, pelvisZ),
+        ribcage,
+        head,
+        torsoForward: new THREE.Vector3(0, -Math.sin(lean), Math.cos(lean)).normalize(),
         torsoRight: new THREE.Vector3(-1, 0, 0),
-        handL: new THREE.Vector3(0.54, 2.22, 0),
-        handR: new THREE.Vector3(-0.54, 2.22, 0),
-        footL: new THREE.Vector3(shiftX * 0.8 + 0.1, 0.42 + rise, -0.14),
-        footR: new THREE.Vector3(shiftX * 0.8 - 0.1, 0.42 + rise, -0.14),
+        shoulderLiftL: 0.045 * (1 - pullL) - 0.018 * pullL + 0.02 * pullR,
+        shoulderLiftR: 0.045 * (1 - pullR) - 0.018 * pullR + 0.02 * pullL,
+        handL: new THREE.Vector3(0.46, 2.22, 0),
+        handR: new THREE.Vector3(-0.46, 2.22, 0),
+        footL: new THREE.Vector3(shiftX * 0.8 + 0.1, pelvisY - 0.72, -0.15),
+        footR: new THREE.Vector3(shiftX * 0.8 - 0.1, pelvisY - 0.72, -0.15),
         elbowPoleL: new THREE.Vector3(0.7, -0.6, 0.35).normalize(),
         elbowPoleR: new THREE.Vector3(-0.7, -0.6, 0.35).normalize(),
         kneePoleL: new THREE.Vector3(0.1, 0.1, 1).normalize(),
@@ -333,20 +425,21 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
   scapular_pull_up: ({ depth, phaseIndex, cycle01, eq }) => {
     eq.pullupRig.visible = true;
     const depress = 1 - depth;
-    const lift = depress * 0.09;
+    const lift = depress * 0.084;
+    const pelvisY = 1.26 + lift;
     return {
       pose: {
-        pelvis: new THREE.Vector3(0, 1.12 + lift, -0.02),
-        ribcage: new THREE.Vector3(0, 1.56 + lift, -0.02),
-        head: new THREE.Vector3(0, 1.76 + lift, -0.02),
+        pelvis: new THREE.Vector3(0, pelvisY, -0.02),
+        ribcage: new THREE.Vector3(0, pelvisY + 0.44, -0.02),
+        head: new THREE.Vector3(0, pelvisY + 0.64, -0.02),
         torsoForward: new THREE.Vector3(0, 0.06 * depress, 1).normalize(),
         torsoRight: new THREE.Vector3(-1, 0, 0),
-        shoulderLiftL: 0.04 - depress * 0.068,
-        shoulderLiftR: 0.04 - depress * 0.068,
+        shoulderLiftL: 0.052 - depress * 0.084,
+        shoulderLiftR: 0.052 - depress * 0.084,
         handL: new THREE.Vector3(0.28, 2.22, 0),
         handR: new THREE.Vector3(-0.28, 2.22, 0),
-        footL: new THREE.Vector3(0.1, 0.34 + lift, -0.04),
-        footR: new THREE.Vector3(-0.1, 0.34 + lift, -0.04),
+        footL: new THREE.Vector3(0.1, pelvisY - 0.76, -0.04),
+        footR: new THREE.Vector3(-0.1, pelvisY - 0.76, -0.04),
         elbowPoleL: new THREE.Vector3(0.5, 0, -0.85).normalize(),
         elbowPoleR: new THREE.Vector3(-0.5, 0, -0.85).normalize(),
         kneePoleL: new THREE.Vector3(0.05, 0, 1).normalize(),
@@ -362,19 +455,20 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
   dead_hang: ({ cycle01, phaseIndex, eq }) => {
     eq.pullupRig.visible = true;
     const breathe = Math.sin(cycle01 * Math.PI * 2) * 0.015;
+    const pelvisY = 1.25 + breathe;
     return {
       pose: {
-        pelvis: new THREE.Vector3(0, 1.11 + breathe, -0.01),
-        ribcage: new THREE.Vector3(0, 1.55 + breathe, -0.01),
-        head: new THREE.Vector3(0, 1.75 + breathe, -0.01),
+        pelvis: new THREE.Vector3(0, pelvisY, -0.01),
+        ribcage: new THREE.Vector3(0, pelvisY + 0.44, -0.01),
+        head: new THREE.Vector3(0, pelvisY + 0.64, -0.01),
         torsoForward: new THREE.Vector3(0, 0, 1),
         torsoRight: new THREE.Vector3(-1, 0, 0),
-        shoulderLiftL: 0.042,
-        shoulderLiftR: 0.042,
+        shoulderLiftL: 0.05,
+        shoulderLiftR: 0.05,
         handL: new THREE.Vector3(0.27, 2.22, 0),
         handR: new THREE.Vector3(-0.27, 2.22, 0),
-        footL: new THREE.Vector3(0.1, 0.32 + breathe, -0.02),
-        footR: new THREE.Vector3(-0.1, 0.32 + breathe, -0.02),
+        footL: new THREE.Vector3(0.1, pelvisY - 0.76, -0.02),
+        footR: new THREE.Vector3(-0.1, pelvisY - 0.76, -0.02),
         elbowPoleL: new THREE.Vector3(0.4, 0, -0.9).normalize(),
         elbowPoleR: new THREE.Vector3(-0.4, 0, -0.9).normalize(),
         kneePoleL: new THREE.Vector3(0.05, 0, 1).normalize(),
@@ -393,33 +487,53 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
     let rise: number;
     let zShift: number;
     let lean: number;
+    let dipBlend: number;
+    let footSwingZ: number;
     let phaseIndex: 0 | 1 | 2 | 3;
-    if (t < 0.32) {
-      const p = t / 0.32;
-      rise = p * 0.65;
-      zShift = -0.14 * Math.sin(p * Math.PI);
-      lean = 0.08 * p;
+
+    if (t < 0.3) {
+      const p = easeInOut(t / 0.3);
+      rise = p * 0.56;
+      zShift = -0.14 - p * 0.08;
+      lean = -0.06 * Math.sin(p * Math.PI);
+      dipBlend = easeInOut((t - 0.18) / 0.24) * 0.35;
+      footSwingZ = 0.09 * Math.sin(p * Math.PI);
       phaseIndex = 0;
-    } else if (t < 0.5) {
-      const p = (t - 0.32) / 0.18;
-      rise = 0.65 + p * 0.32;
-      zShift = -0.04 + p * 0.06;
-      lean = 0.38 * Math.sin(p * Math.PI);
+    } else if (t < 0.46) {
+      const p = easeInOut((t - 0.3) / 0.16);
+      rise = 0.56 + p * 0.3;
+      zShift = -0.22 + p * 0.01;
+      lean = p * 0.18;
+      dipBlend = 0.35 + p * 0.65;
+      footSwingZ = -0.04 * p;
       phaseIndex = 1;
-    } else if (t < 0.72) {
-      const p = (t - 0.5) / 0.22;
-      rise = 0.97 + p * 0.26;
-      zShift = 0.02 - p * 0.04;
-      lean = 0.18 * (1 - p);
+    } else if (t < 0.62) {
+      const p = easeInOut((t - 0.46) / 0.16);
+      rise = 0.86 + p * 0.12;
+      zShift = -0.21 + p * 0.01;
+      lean = 0.18 - p * 0.06;
+      dipBlend = 1;
+      footSwingZ = -0.04;
       phaseIndex = 2;
+    } else if (t < 0.8) {
+      const p = easeInOut((t - 0.62) / 0.18);
+      rise = 0.98 - p * 0.44;
+      zShift = -0.2 - p * 0.02;
+      lean = 0.12 * (1 - p);
+      dipBlend = 1 - p * 0.65;
+      footSwingZ = -0.04;
+      phaseIndex = 3;
     } else {
-      const p = (t - 0.72) / 0.28;
-      rise = 1.23 * (1 - p);
-      zShift = -0.02;
+      const p = easeInOut((t - 0.8) / 0.2);
+      rise = 0.54 * (1 - p);
+      zShift = -0.22 + p * 0.08;
       lean = 0;
+      dipBlend = 0.35 * (1 - p);
+      footSwingZ = -0.04 * (1 - p);
       phaseIndex = 3;
     }
-    const pelvisY = 1.14 + rise;
+
+    const pelvisY = 1.28 + rise;
     const pelvis = new THREE.Vector3(0, pelvisY, zShift);
     const ribcage = new THREE.Vector3(
       0,
@@ -431,6 +545,8 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
       pelvisY + 0.64 * Math.cos(lean),
       zShift + 0.64 * Math.sin(lean),
     );
+    const poleY = THREE.MathUtils.lerp(-0.35, 0.45, dipBlend);
+    const hangRatio = 1 - Math.min(1, rise / 0.4);
     return {
       pose: {
         pelvis,
@@ -438,17 +554,19 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
         head,
         torsoForward: new THREE.Vector3(0, -Math.sin(lean), Math.cos(lean)).normalize(),
         torsoRight: new THREE.Vector3(-1, 0, 0),
+        shoulderLiftL: 0.045 * hangRatio - 0.02 * dipBlend,
+        shoulderLiftR: 0.045 * hangRatio - 0.02 * dipBlend,
         handL: new THREE.Vector3(0.3, 2.22, 0),
         handR: new THREE.Vector3(-0.3, 2.22, 0),
-        footL: new THREE.Vector3(0.1, pelvisY - 0.78, zShift + (t < 0.32 ? 0.16 : -0.08)),
-        footR: new THREE.Vector3(-0.1, pelvisY - 0.78, zShift + (t < 0.32 ? 0.16 : -0.08)),
-        elbowPoleL: new THREE.Vector3(0.45, t > 0.35 && t < 0.75 ? 0.45 : -0.65, -0.6).normalize(),
-        elbowPoleR: new THREE.Vector3(-0.45, t > 0.35 && t < 0.75 ? 0.45 : -0.65, -0.6).normalize(),
+        footL: new THREE.Vector3(0.1, pelvisY - 0.74, zShift + footSwingZ),
+        footR: new THREE.Vector3(-0.1, pelvisY - 0.74, zShift + footSwingZ),
+        elbowPoleL: new THREE.Vector3(0.48, poleY, -0.82).normalize(),
+        elbowPoleR: new THREE.Vector3(-0.48, poleY, -0.82).normalize(),
         kneePoleL: new THREE.Vector3(0.08, 0.1, 1).normalize(),
         kneePoleR: new THREE.Vector3(-0.08, 0.1, 1).normalize(),
       },
       phaseIndex,
-      contraction01: Math.min(1, rise / 1.1),
+      contraction01: Math.min(1, rise / 0.94),
       cycle01,
     };
   },
@@ -456,17 +574,17 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
   // 14. Inverted Bodyweight Row (Suspended Under Low Smith Rack Bar)
   inverted_row: ({ depth, phaseIndex, cycle01, eq }) => {
     const smith = eq.use('smithRack');
-    smith.bar.position.set(0, 0.96, 0.04);
+    smith.bar.position.set(0, 0.94, 0.04);
     const pull = 1 - depth;
-    const pivotZ = 0.86;
-    const ang = 0.24 + pull * 0.28;
-    const pelvis = new THREE.Vector3(0, 0.06 + Math.sin(ang) * 0.78, pivotZ - Math.cos(ang) * 0.78);
+    const pivotZ = 1.06;
+    const ang = 0.32 + pull * 0.3;
+    const pelvis = new THREE.Vector3(0, 0.04 + Math.sin(ang) * 0.78, pivotZ - Math.cos(ang) * 0.78);
     const ribcage = new THREE.Vector3(
       0,
-      0.06 + Math.sin(ang) * 1.22,
+      0.04 + Math.sin(ang) * 1.22,
       pivotZ - Math.cos(ang) * 1.22,
     );
-    const head = new THREE.Vector3(0, 0.06 + Math.sin(ang) * 1.44, pivotZ - Math.cos(ang) * 1.44);
+    const head = new THREE.Vector3(0, 0.04 + Math.sin(ang) * 1.42, pivotZ - Math.cos(ang) * 1.42);
     return {
       pose: {
         pelvis,
@@ -474,8 +592,10 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
         head,
         torsoForward: new THREE.Vector3(0, Math.cos(ang), Math.sin(ang)).normalize(),
         torsoRight: new THREE.Vector3(-1, 0, 0),
-        handL: new THREE.Vector3(0.32, 0.96, 0.04),
-        handR: new THREE.Vector3(-0.32, 0.96, 0.04),
+        shoulderProtractL: 0.03 * (1 - pull) - 0.025 * pull,
+        shoulderProtractR: 0.03 * (1 - pull) - 0.025 * pull,
+        handL: new THREE.Vector3(0.3, 0.94, 0.04),
+        handR: new THREE.Vector3(-0.3, 0.94, 0.04),
         footL: new THREE.Vector3(0.13, 0.04, pivotZ),
         footR: new THREE.Vector3(-0.13, 0.04, pivotZ),
         elbowPoleL: new THREE.Vector3(0.55, -0.65, 0.45).normalize(),
@@ -495,17 +615,17 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
   ring_row: ({ depth, phaseIndex, cycle01, eq }) => {
     const rings = eq.use('gymRings');
     const pull = 1 - depth;
-    const pivotZ = 0.74;
-    const ang = 0.44 + pull * 0.34;
-    const pelvis = new THREE.Vector3(0, 0.06 + Math.sin(ang) * 0.78, pivotZ - Math.cos(ang) * 0.78);
+    const pivotZ = 0.94;
+    const ang = 0.42 + pull * 0.32;
+    const pelvis = new THREE.Vector3(0, 0.04 + Math.sin(ang) * 0.78, pivotZ - Math.cos(ang) * 0.78);
     const ribcage = new THREE.Vector3(
       0,
-      0.06 + Math.sin(ang) * 1.22,
+      0.04 + Math.sin(ang) * 1.22,
       pivotZ - Math.cos(ang) * 1.22,
     );
-    const head = new THREE.Vector3(0, 0.06 + Math.sin(ang) * 1.44, pivotZ - Math.cos(ang) * 1.44);
-    const handL = new THREE.Vector3(0.24 + pull * 0.06, 1.04 - pull * 0.04, 0.04 - pull * 0.1);
-    const handR = new THREE.Vector3(-0.24 - pull * 0.06, 1.04 - pull * 0.04, 0.04 - pull * 0.1);
+    const head = new THREE.Vector3(0, 0.04 + Math.sin(ang) * 1.42, pivotZ - Math.cos(ang) * 1.42);
+    const handL = new THREE.Vector3(0.24 + pull * 0.08, 1.04 - pull * 0.04, 0.02 - pull * 0.08);
+    const handR = new THREE.Vector3(-0.24 - pull * 0.08, 1.04 - pull * 0.04, 0.02 - pull * 0.08);
     positionRingsAt(rings, handL, handR, pull * 0.45, -pull * 0.45);
     return {
       pose: {
@@ -514,6 +634,8 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
         head,
         torsoForward: new THREE.Vector3(0, Math.cos(ang), Math.sin(ang)).normalize(),
         torsoRight: new THREE.Vector3(-1, 0, 0),
+        shoulderProtractL: 0.03 * (1 - pull) - 0.025 * pull,
+        shoulderProtractR: 0.03 * (1 - pull) - 0.025 * pull,
         handL,
         handR,
         footL: new THREE.Vector3(0.14, 0.04, pivotZ),
@@ -535,16 +657,18 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
   pendlay_row: ({ depth, phaseIndex, cycle01, eq }) => {
     eq.barbell.visible = true;
     const pull = 1 - depth;
-    const pose = makeStandingBase(0.78, 1.46, 0.2);
+    const pose = makeStandingBase(0.72, 1.52, 0.2);
     pose.pelvis.z = -0.24;
-    pose.ribcage.set(0, 0.84, 0.2);
-    pose.head.set(0, 0.88, 0.4);
-    pose.torsoForward.set(0, -0.98, 0.18).normalize();
+    pose.ribcage.set(0, 0.74, 0.2);
+    pose.head.set(0, 0.77, 0.4);
+    pose.torsoForward.set(0, -0.995, 0.08).normalize();
     pose.headForward = new THREE.Vector3(0, -0.78, 0.62).normalize();
-    const barY = 0.21 + pull * 0.56;
-    const barZ = 0.2;
-    pose.handL.set(0.32, barY, barZ);
-    pose.handR.set(-0.32, barY, barZ);
+    pose.shoulderProtractL = 0.035 * (1 - pull) - 0.025 * pull;
+    pose.shoulderProtractR = 0.035 * (1 - pull) - 0.025 * pull;
+    const barY = 0.21 + pull * 0.46;
+    const barZ = 0.19;
+    pose.handL.set(0.31, barY, barZ);
+    pose.handR.set(-0.31, barY, barZ);
     pose.elbowPoleL.set(0.35, 0.85, -0.35).normalize();
     pose.elbowPoleR.set(-0.35, 0.85, -0.35).normalize();
     positionBarBetween(eq.barbell, pose.handR, pose.handL);
@@ -555,16 +679,18 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
   yates_row: ({ depth, phaseIndex, cycle01, eq }) => {
     eq.barbell.visible = true;
     const pull = 1 - depth;
-    const pose = makeStandingBase(0.86, 0.52, 0.17);
+    const pose = makeStandingBase(0.84, 0.52, 0.17);
     pose.pelvis.z = -0.1;
-    pose.ribcage.set(0, 1.24, 0.12);
-    pose.head.set(0, 1.42, 0.22);
+    pose.ribcage.set(0, 1.22, 0.12);
+    pose.head.set(0, 1.4, 0.22);
     pose.torsoForward.set(0, -0.48, 0.88).normalize();
     pose.headForward = new THREE.Vector3(0, -0.25, 0.96).normalize();
-    const barY = 0.64 + pull * 0.24;
-    const barZ = 0.2 - pull * 0.12;
-    pose.handL.set(0.28, barY, barZ);
-    pose.handR.set(-0.28, barY, barZ);
+    pose.shoulderProtractL = 0.025 * (1 - pull) - 0.025 * pull;
+    pose.shoulderProtractR = 0.025 * (1 - pull) - 0.025 * pull;
+    const barY = 0.7 + pull * 0.2;
+    const barZ = 0.2 - pull * 0.1;
+    pose.handL.set(0.27, barY, barZ);
+    pose.handR.set(-0.27, barY, barZ);
     pose.handRollL = Math.PI;
     pose.handRollR = -Math.PI;
     pose.elbowPoleL.set(0.2, 0.35, -0.9).normalize();
@@ -577,17 +703,23 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
   t_bar_row: ({ depth, phaseIndex, cycle01, eq }) => {
     const lm = eq.use('landmine');
     const pull = 1 - depth;
-    const pose = makeStandingBase(0.82, 0.92, 0.22);
-    pose.pelvis.z = -0.1;
-    pose.ribcage.set(0, 1.08, 0.24);
-    pose.head.set(0, 1.22, 0.4);
-    pose.torsoForward.set(0, -0.72, 0.69).normalize();
+    const pose = makeStandingBase(0.82, 0.84, 0.26);
+    pose.pelvis.z = -0.02;
+    pose.ribcage.set(0, 1.12, 0.3);
+    pose.head.set(0, 1.26, 0.45);
+    pose.footL.set(0.26, 0, 0.1);
+    pose.footR.set(-0.26, 0, 0.1);
+    pose.kneePoleL.set(0.32, 0.15, 0.94).normalize();
+    pose.kneePoleR.set(-0.32, 0.15, 0.94).normalize();
+    pose.torsoForward.set(0, -0.73, 0.68).normalize();
     pose.headForward = new THREE.Vector3(0, -0.42, 0.91).normalize();
-    const tip = new THREE.Vector3(0, 0.48 + pull * 0.44, 0.38 - pull * 0.14);
-    pose.handL.set(0.11, tip.y, tip.z);
-    pose.handR.set(-0.11, tip.y, tip.z);
-    pose.elbowPoleL.set(0.38, 0.68, -0.62).normalize();
-    pose.elbowPoleR.set(-0.38, 0.68, -0.62).normalize();
+    pose.shoulderProtractL = 0.035 * (1 - pull) - 0.025 * pull;
+    pose.shoulderProtractR = 0.035 * (1 - pull) - 0.025 * pull;
+    const tip = new THREE.Vector3(0, 0.56 + pull * 0.24, 0.42 - pull * 0.04);
+    pose.handL.set(0.145, tip.y, tip.z);
+    pose.handR.set(-0.145, tip.y, tip.z);
+    pose.elbowPoleL.set(0.58, 0.62, -0.53).normalize();
+    pose.elbowPoleR.set(-0.58, 0.62, -0.53).normalize();
     positionLandmineTo(lm, tip);
     return { pose, phaseIndex, contraction01: pull, cycle01 };
   },
@@ -596,24 +728,26 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
   meadows_row: ({ depth, phaseIndex, cycle01, eq }) => {
     const lm = eq.use('landmine');
     lm.root.rotation.y = Math.PI / 2;
-    lm.root.position.set(0, 0, 0.15);
+    lm.root.position.set(0, 0, 0.18);
     const pull = 1 - depth;
-    const pose = makeStandingBase(0.8, 0.95, 0.2);
+    const pose = makeStandingBase(0.78, 0.96, 0.2);
     pose.pelvis.z = -0.14;
-    pose.ribcage.set(0, 1.04, 0.22);
-    pose.head.set(0, 1.18, 0.38);
-    pose.footL.set(0.2, 0, 0.26);
-    pose.footR.set(-0.2, 0, -0.2);
-    pose.torsoForward.set(0, -0.74, 0.67).normalize();
+    pose.ribcage.set(0, 1.0, 0.24);
+    pose.head.set(0, 1.12, 0.4);
+    pose.footL.set(0.2, 0, 0.14);
+    pose.footR.set(-0.2, 0, -0.22);
+    pose.torsoForward.set(0, -0.84, 0.54).normalize();
     pose.headForward = new THREE.Vector3(0, -0.45, 0.89).normalize();
+    pose.shoulderProtractR = 0.035 * (1 - pull) - 0.025 * pull;
     // Left forearm braced on front thigh, right hand rows landmine sleeve high!
-    pose.handL.set(0.18, 0.56, 0.26);
+    pose.handL.set(0.18, 0.54, 0.16);
     pose.handPostureL = 'flat';
-    const handR = new THREE.Vector3(-0.26, 0.42 + pull * 0.44, 0.26 - pull * 0.14);
+    pose.handForwardL = new THREE.Vector3(0, -0.25, 0.97).normalize();
+    const handR = new THREE.Vector3(-0.26, 0.48 + pull * 0.36, 0.28 - pull * 0.12);
     pose.handR.copy(handR);
-    pose.elbowPoleR.set(-0.45, 0.78, -0.42).normalize();
+    pose.elbowPoleR.set(-0.48, 0.78, -0.4).normalize();
     // Convert world tip into rotated landmine local frame
-    const localTip = new THREE.Vector3(0.15 - handR.z, handR.y, handR.x);
+    const localTip = new THREE.Vector3(0.18 - handR.z, handR.y, handR.x);
     positionLandmineTo(lm, localTip);
     return { pose, phaseIndex, contraction01: pull, cycle01 };
   },
@@ -640,6 +774,8 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
         head: new THREE.Vector3(0, by + 0.06, 0.44),
         torsoForward: new THREE.Vector3(0, -1, 0),
         torsoRight: new THREE.Vector3(-1, 0, 0),
+        shoulderProtractL: 0.025 * (1 - pull) - 0.025 * pull,
+        shoulderProtractR: 0.025 * (1 - pull) - 0.025 * pull,
         handL,
         handR,
         footL: new THREE.Vector3(0.14, by - 0.12, -0.96),
@@ -662,8 +798,8 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.dumbbellL.visible = true;
     eq.dumbbellR.visible = true;
     const pull = 1 - depth;
-    const hy = 0.46 + pull * 0.36;
-    const hz = -0.24 + pull * 0.18;
+    const hy = 0.42 + pull * 0.36;
+    const hz = -0.24 + pull * 0.16;
     const handL = new THREE.Vector3(0.28, hy, hz);
     const handR = new THREE.Vector3(-0.28, hy, hz);
     eq.dumbbellL.position.copy(handL);
@@ -672,19 +808,21 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.dumbbellR.rotation.set(0, Math.PI / 2, 0);
     return {
       pose: {
-        pelvis: new THREE.Vector3(0, 0.58, 0.18),
-        ribcage: new THREE.Vector3(0, 0.9, -0.14),
-        head: new THREE.Vector3(0, 1.06, -0.3),
-        torsoForward: new THREE.Vector3(0, -0.72, -0.69).normalize(),
+        pelvis: new THREE.Vector3(0, 0.62, 0.16),
+        ribcage: new THREE.Vector3(0, 0.9, -0.17),
+        head: new THREE.Vector3(0, 1.05, -0.31),
+        torsoForward: new THREE.Vector3(0, -0.76, -0.65).normalize(),
         torsoRight: new THREE.Vector3(1, 0, 0),
+        shoulderProtractL: 0.025 * (1 - pull) - 0.025 * pull,
+        shoulderProtractR: 0.025 * (1 - pull) - 0.025 * pull,
         handL: handR,
         handR: handL,
-        footL: new THREE.Vector3(-0.22, 0, 0.66),
-        footR: new THREE.Vector3(0.22, 0, 0.66),
-        elbowPoleL: new THREE.Vector3(-0.4, 0.7, 0.55).normalize(),
-        elbowPoleR: new THREE.Vector3(0.4, 0.7, 0.55).normalize(),
-        kneePoleL: new THREE.Vector3(0, -0.7, -0.7).normalize(),
-        kneePoleR: new THREE.Vector3(0, -0.7, -0.7).normalize(),
+        footL: new THREE.Vector3(-0.28, 0, 0.62),
+        footR: new THREE.Vector3(0.28, 0, 0.62),
+        elbowPoleL: new THREE.Vector3(-0.42, 0.72, 0.55).normalize(),
+        elbowPoleR: new THREE.Vector3(0.42, 0.72, 0.55).normalize(),
+        kneePoleL: new THREE.Vector3(-0.55, 0.3, 0.78).normalize(),
+        kneePoleR: new THREE.Vector3(0.55, 0.3, 0.78).normalize(),
         headForward: new THREE.Vector3(0, -0.45, -0.89).normalize(),
       },
       phaseIndex,
@@ -699,8 +837,10 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
     mach.backPad.visible = false;
     mach.chestPad.visible = true;
     const pull = 1 - depth;
-    const pose = makeSeatedBase(0.54, 0.0, 0.1, 0.44, 0.22);
-    const hz = 0.48 - pull * 0.34;
+    const pose = makeSeatedBase(0.565, 0.03, 0.16, 0.44, 0.22);
+    pose.shoulderProtractL = 0.03 * (1 - pull) - 0.025 * pull;
+    pose.shoulderProtractR = 0.03 * (1 - pull) - 0.025 * pull;
+    const hz = 0.5 - pull * 0.34;
     const hx = 0.24 + pull * 0.1;
     pose.handL.set(hx, 0.94, hz);
     pose.handR.set(-hx, 0.94, hz);
@@ -718,19 +858,24 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
     const wave = Math.sin(cycle01 * Math.PI * 2);
     const pullL = Math.max(0, wave);
     const pullR = Math.max(0, -wave);
-    const pose = makeStandingBase(0.7, 1.15, 0.34);
-    pose.pelvis.z = -0.2;
-    pose.ribcage.set(0, 0.9, 0.2);
-    pose.head.set(0, 1.0, 0.38);
-    pose.torsoForward.set(0, -0.88, 0.46).normalize();
+    const pose = makeStandingBase(0.66, 1.28, 0.42);
+    pose.pelvis.z = -0.22;
+    pose.ribcage.set(0, 0.78, 0.2);
+    pose.head.set(0, 0.88, 0.38);
+    pose.torsoForward.set(0, -0.96, 0.28).normalize();
     pose.headForward = new THREE.Vector3(0, -0.6, 0.8).normalize();
-    pose.handL.set(0.16, 0.24 + pullL * 0.48, 0.22 - pullL * 0.14);
-    pose.handR.set(-0.16, 0.24 + pullR * 0.48, 0.22 - pullR * 0.14);
-    pose.elbowPoleL.set(0.3, 0.8, -0.5).normalize();
-    pose.elbowPoleR.set(-0.3, 0.8, -0.5).normalize();
-    eq.kettlebell.position.set(pose.handL.x, pose.handL.y - 0.02, pose.handL.z);
-    eq.kettlebell.rotation.set(0, 0, 0);
-    kbR.root.position.set(pose.handR.x, pose.handR.y - 0.02, pose.handR.z);
+    pose.kneePoleL.set(0.62, 0.15, 0.77).normalize();
+    pose.kneePoleR.set(-0.62, 0.15, 0.77).normalize();
+    pose.shoulderProtractL = 0.03 * (1 - pullL) - 0.025 * pullL;
+    pose.shoulderProtractR = 0.03 * (1 - pullR) - 0.025 * pullR;
+    pose.handL.set(0.165 + pullL * 0.06, 0.245 + pullL * 0.42, 0.28 - pullL * 0.06);
+    pose.handR.set(-0.165 - pullR * 0.06, 0.245 + pullR * 0.42, 0.28 - pullR * 0.06);
+    pose.elbowPoleL.set(0.52, 0.75, -0.4).normalize();
+    pose.elbowPoleR.set(-0.52, 0.75, -0.4).normalize();
+    const kbUp = new THREE.Vector3(0, 1, 0);
+    const kbFwd = new THREE.Vector3(0, 0, 1);
+    positionKettlebellAtHand(eq.kettlebell, pose.handL, kbUp, kbFwd);
+    positionKettlebellAtHand(kbR.root, pose.handR, kbUp, kbFwd);
     return { pose, phaseIndex, contraction01: Math.abs(wave), cycle01 };
   },
 
@@ -742,25 +887,27 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
     const wave = Math.sin(cycle01 * Math.PI * 2);
     const pullL = Math.max(0, wave);
     const pullR = Math.max(0, -wave);
-    const handL = new THREE.Vector3(0.24, 0.09 + pullL * 0.38, 0.44 - pullL * 0.18);
-    const handR = new THREE.Vector3(-0.24, 0.09 + pullR * 0.38, 0.44 - pullR * 0.18);
+    const handL = new THREE.Vector3(0.23 + pullL * 0.04, 0.098 + pullL * 0.3, 0.38 - pullL * 0.22);
+    const handR = new THREE.Vector3(-0.23 - pullR * 0.04, 0.098 + pullR * 0.3, 0.38 - pullR * 0.22);
     eq.dumbbellL.position.copy(handL);
     eq.dumbbellL.rotation.set(0, Math.PI / 2, 0);
     eq.dumbbellR.position.copy(handR);
     eq.dumbbellR.rotation.set(0, Math.PI / 2, 0);
     return {
       pose: {
-        pelvis: new THREE.Vector3(0, 0.34, -0.02),
-        ribcage: new THREE.Vector3(0, 0.49, 0.4),
-        head: new THREE.Vector3(0, 0.56, 0.6),
-        torsoForward: new THREE.Vector3(0, -0.94, 0.34).normalize(),
+        pelvis: new THREE.Vector3(0, 0.36, -0.06),
+        ribcage: new THREE.Vector3(0, 0.54, 0.36),
+        head: new THREE.Vector3(0, 0.62, 0.55),
+        torsoForward: new THREE.Vector3(0, -0.92, 0.39).normalize(),
         torsoRight: new THREE.Vector3(-1, 0, 0),
+        shoulderProtractL: -0.025 * pullL,
+        shoulderProtractR: -0.025 * pullR,
         handL,
         handR,
-        footL: new THREE.Vector3(0.24, 0.03, -0.8),
-        footR: new THREE.Vector3(-0.24, 0.03, -0.8),
-        elbowPoleL: new THREE.Vector3(0.25, 0.78, -0.56).normalize(),
-        elbowPoleR: new THREE.Vector3(-0.25, 0.78, -0.56).normalize(),
+        footL: new THREE.Vector3(0.24, 0.03, -0.82),
+        footR: new THREE.Vector3(-0.24, 0.03, -0.82),
+        elbowPoleL: new THREE.Vector3(0.35, 0.85, -0.38).normalize(),
+        elbowPoleR: new THREE.Vector3(-0.35, 0.85, -0.38).normalize(),
         kneePoleL: new THREE.Vector3(0, -1, 0),
         kneePoleR: new THREE.Vector3(0, -1, 0),
         footForwardL: new THREE.Vector3(0, -0.78, 0.62).normalize(),
@@ -780,17 +927,17 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.latThighPad.visible = true;
     eq.flatBench.visible = true;
     const pull = 1 - depth;
-    const lean = -0.12 - pull * 0.1;
+    const lean = -0.05 - pull * 0.16;
     const pelvis = new THREE.Vector3(0, 0.5, 0.08);
-    const ribcage = new THREE.Vector3(0, 0.94, 0.08 + Math.sin(lean) * 0.44);
-    const head = new THREE.Vector3(0, 1.14, 0.08 + Math.sin(lean) * 0.64);
-    const hy = 1.48 - pull * 0.46;
-    const hz = 0.2 - pull * 0.04;
+    const ribcage = new THREE.Vector3(0, 0.5 + 0.44 * Math.cos(lean), 0.08 + 0.44 * Math.sin(lean));
+    const head = new THREE.Vector3(0, 0.5 + 0.64 * Math.cos(lean), 0.08 + 0.64 * Math.sin(lean));
+    const hy = 1.44 - pull * 0.44;
+    const hz = 0.18 - pull * 0.02;
     const handL = new THREE.Vector3(0.095, hy, hz);
     const handR = new THREE.Vector3(-0.095, hy, hz);
     eq.cableVGrip.position.set(0, hy, hz);
     eq.cableVGrip.rotation.set(-Math.PI / 2, 0, 0);
-    eq.cableStack.position.y = 0.54 + pull * 0.48;
+    eq.cableStack.position.y = 0.44 + pull * 0.48;
     positionCableStrands(eq.cableStrands, [
       new THREE.Vector3(0, 2.06, 0.76),
       new THREE.Vector3(0, 2.06, hz),
@@ -803,6 +950,10 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
         head,
         torsoForward: new THREE.Vector3(0, -Math.sin(lean), Math.cos(lean)).normalize(),
         torsoRight: new THREE.Vector3(-1, 0, 0),
+        shoulderLiftL: 0.045 * (1 - pull) - 0.018 * pull,
+        shoulderLiftR: 0.045 * (1 - pull) - 0.018 * pull,
+        shoulderProtractL: -0.02 * pull,
+        shoulderProtractR: -0.02 * pull,
         handL,
         handR,
         footL: new THREE.Vector3(0.18, 0, 0.48),
@@ -824,25 +975,27 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.cableTower.visible = true;
     eq.floorMat.visible = true;
     const pull = 1 - depth;
-    const handR = new THREE.Vector3(-0.24, 1.44 - pull * 0.52, 0.28 - pull * 0.16);
-    eq.cableStack.position.y = 0.54 + pull * 0.44;
+    const handR = new THREE.Vector3(-0.22 - pull * 0.03, 1.38 - pull * 0.52, 0.24 - pull * 0.16);
+    eq.cableStack.position.y = 0.44 + pull * 0.44;
     positionCableStrands(eq.cableStrands, [new THREE.Vector3(0, 2.06, 0.76), handR.clone()]);
     return {
       pose: {
-        pelvis: new THREE.Vector3(0, 0.48, -0.04),
-        ribcage: new THREE.Vector3(0, 0.92, -0.02),
-        head: new THREE.Vector3(0, 1.12, -0.02),
+        pelvis: new THREE.Vector3(0, 0.5, -0.04),
+        ribcage: new THREE.Vector3(0, 0.94, -0.02),
+        head: new THREE.Vector3(0, 1.14, -0.02),
         torsoForward: new THREE.Vector3(0, 0, 1),
         torsoRight: new THREE.Vector3(-1, 0, 0),
+        shoulderLiftR: 0.045 * (1 - pull) - 0.018 * pull,
         handL: new THREE.Vector3(0.26, 0.56, 0.22),
         handR,
         handPostureL: 'neutral',
-        footL: new THREE.Vector3(0.18, 0, 0.34),
-        footR: new THREE.Vector3(-0.14, 0.04, -0.46),
+        footL: new THREE.Vector3(0.18, 0.024, 0.34),
+        footR: new THREE.Vector3(-0.14, 0.16, -0.44),
+        footForwardR: new THREE.Vector3(0, -0.88, 0.47).normalize(),
         elbowPoleL: new THREE.Vector3(0.4, -0.4, -0.8).normalize(),
         elbowPoleR: new THREE.Vector3(-0.35, -0.78, -0.5).normalize(),
         kneePoleL: new THREE.Vector3(0.1, 0.35, 0.93).normalize(),
-        kneePoleR: new THREE.Vector3(0, -0.9, 0.42).normalize(),
+        kneePoleR: new THREE.Vector3(0, -0.85, 0.52).normalize(),
         headForward: new THREE.Vector3(0, 0.14, 0.99).normalize(),
       },
       phaseIndex,
@@ -861,6 +1014,8 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.ribcage.set(0, 1.24, -0.06);
     pose.head.set(0, 1.42, 0.04);
     pose.torsoForward.set(0, -0.35, 0.93).normalize();
+    pose.shoulderProtractL = 0.02 * (1 - pull) - 0.02 * pull;
+    pose.shoulderProtractR = 0.02 * (1 - pull) - 0.02 * pull;
     const ang = 0.25 - pull * 1.45; // high arc down to thighs!
     const reach = 0.52;
     const hy = 1.2 + Math.sin(ang) * reach;
@@ -870,7 +1025,7 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.elbowPoleL.set(0.3, -0.5, -0.8).normalize();
     pose.elbowPoleR.set(-0.3, -0.5, -0.8).normalize();
     positionBarBetween(eq.cableHandle, pose.handR, pose.handL);
-    eq.cableStack.position.y = 0.54 + pull * 0.44;
+    eq.cableStack.position.y = 0.44 + pull * 0.44;
     positionCableStrands(eq.cableStrands, [
       new THREE.Vector3(0, 2.06, 0.76),
       new THREE.Vector3(0, hy + 0.02, hz),
@@ -885,7 +1040,7 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.cableFootPlate.visible = true;
     eq.flatBench.visible = true;
     const pull = 1 - depth;
-    const lean = 0.1 - pull * 0.16;
+    const lean = 0.14 - pull * 0.2;
     const pelvis = new THREE.Vector3(0, 0.49, -0.16);
     const ribcage = new THREE.Vector3(
       0,
@@ -893,12 +1048,12 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
       -0.16 + 0.44 * Math.sin(lean),
     );
     const head = new THREE.Vector3(0, 0.49 + 0.64 * Math.cos(lean), -0.16 + 0.64 * Math.sin(lean));
-    const hz = 0.46 - pull * 0.42;
+    const hz = 0.41 - pull * 0.37;
     const hy = 0.88;
     const handL = new THREE.Vector3(0.32, hy, hz);
     const handR = new THREE.Vector3(-0.32, hy, hz);
     positionBarBetween(eq.cableHandle, handR, handL);
-    eq.cableStack.position.y = 0.54 + pull * 0.42;
+    eq.cableStack.position.y = 0.44 + pull * 0.42;
     positionCableStrands(eq.cableStrands, [
       new THREE.Vector3(0, 0.72, 0.98),
       new THREE.Vector3(0, hy, hz + 0.02),
@@ -910,6 +1065,8 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
         head,
         torsoForward: new THREE.Vector3(0, -Math.sin(lean), Math.cos(lean)).normalize(),
         torsoRight: new THREE.Vector3(-1, 0, 0),
+        shoulderProtractL: 0.035 * (1 - pull) - 0.025 * pull,
+        shoulderProtractR: 0.035 * (1 - pull) - 0.025 * pull,
         handL,
         handR,
         footL: new THREE.Vector3(0.155, 0.21, 0.57),
@@ -933,19 +1090,20 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.cableTower.visible = true;
     const pull = 1 - depth;
     const yaw = 0.22 - pull * 0.48;
-    const pose = makeStandingBase(0.86, 0.08, 0.2);
-    pose.footL.z = 0.26;
-    pose.footR.z = -0.22;
+    const pose = makeStandingBase(0.8, 0.08, 0.2);
+    pose.footL.z = 0.22;
+    pose.footR.z = -0.2;
     pose.pelvisForward = new THREE.Vector3(0, 0, 1);
     pose.pelvisRight = new THREE.Vector3(-1, 0, 0);
     pose.torsoForward.set(Math.sin(yaw), 0, Math.cos(yaw)).normalize();
     pose.torsoRight.set(-Math.cos(yaw), 0, Math.sin(yaw)).normalize();
-    pose.handR.set(-0.18 - pull * 0.12, 1.06, 0.56 - pull * 0.5);
-    pose.handL.set(0.28, 0.96, 0.12);
+    pose.shoulderProtractR = 0.03 * (1 - pull) - 0.025 * pull;
+    pose.handR.set(-0.18 - pull * 0.12, 1.0, 0.54 - pull * 0.48);
+    pose.handL.set(0.28, 0.9, 0.12);
     pose.handPostureL = 'neutral';
     pose.elbowPoleR.set(-0.35, -0.15, -0.92).normalize();
-    eq.cableStack.position.y = 0.54 + pull * 0.36;
-    positionCableStrands(eq.cableStrands, [new THREE.Vector3(0, 1.08, 0.98), pose.handR.clone()]);
+    eq.cableStack.position.y = 0.44 + pull * 0.36;
+    positionCableStrands(eq.cableStrands, [new THREE.Vector3(0, 1.0, 0.98), pose.handR.clone()]);
     return { pose, phaseIndex, contraction01: pull, cycle01 };
   },
 
@@ -962,6 +1120,8 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.ribcage.set(0, pelvisY + 0.44 * Math.cos(lean), pelvisZ + 0.44 * Math.sin(lean));
     pose.head.set(0, pelvisY + 0.64 * Math.cos(lean), pelvisZ + 0.64 * Math.sin(lean));
     pose.torsoForward.set(0, -Math.sin(lean), Math.cos(lean)).normalize();
+    pose.shoulderProtractL = -0.02 * (1 - depth);
+    pose.shoulderProtractR = -0.02 * (1 - depth);
     pose.footL.z = -0.1;
     pose.footR.z = -0.1;
     pose.handL.set(0.28, barY, 0.04);
@@ -976,7 +1136,7 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
     const pose = makeStandingBase(0.88, 0, 0.17);
     pose.shoulderLiftL = -0.015 + shrug * 0.068;
     pose.shoulderLiftR = -0.015 + shrug * 0.068;
-    const barY = 0.72 + shrug * 0.072;
+    const barY = 0.76 + shrug * 0.072;
     pose.handL.set(0.27, barY, 0.13);
     pose.handR.set(-0.27, barY, 0.13);
     positionBarBetween(eq.barbell, pose.handR, pose.handL);
@@ -991,7 +1151,7 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
     const pose = makeStandingBase(0.88, 0, 0.16);
     pose.shoulderLiftL = -0.015 + shrug * 0.068;
     pose.shoulderLiftR = -0.015 + shrug * 0.068;
-    const y = 0.72 + shrug * 0.072;
+    const y = 0.75 + shrug * 0.072;
     pose.handL.set(0.27, y, 0.02);
     pose.handR.set(-0.27, y, 0.02);
     eq.dumbbellL.position.copy(pose.handL);
@@ -1005,37 +1165,34 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
   back_extension: ({ depth, phaseIndex, cycle01, eq }) => {
     eq.use('romanChair');
     const ext = 1 - depth;
-    // Pelvis braced on 45° pad at (0, 0.78, 0.14); legs angled down-back to ankles at (0, 0.24, -0.44)
-    const pelvis = new THREE.Vector3(0, 0.78, 0.12);
-    // Hinge angle from 0.78 rad (aligned 45° neutral) down to 2.05 rad (folded forward)
-    const torsoAng = 0.72 + depth * 1.24;
-    const ribcage = new THREE.Vector3(
-      0,
-      pelvis.y + 0.44 * Math.cos(torsoAng),
-      pelvis.z + 0.44 * Math.sin(torsoAng),
-    );
-    const head = new THREE.Vector3(
-      0,
-      pelvis.y + 0.64 * Math.cos(torsoAng),
-      pelvis.z + 0.64 * Math.sin(torsoAng),
-    );
+    // Upper thighs braced cleanly on corrected 45° hip pads ((±0.14, 0.74, 0.20), rx=-0.72),
+    // heels tucked under ankle rollers ((±0.16, 0.34, -0.40)), soles planted on footplate ((0, 0.14, -0.46), rx=+0.72).
+    const pelvis = new THREE.Vector3(0, 0.93, 0.12);
+    // Hinge angle from 0.76 rad (aligned 45° neutral) down to 1.78 rad (folded forward cleanly over pads)
+    const torsoAng = 0.76 + depth * 1.02;
+    const sinA = Math.sin(torsoAng);
+    const cosA = Math.cos(torsoAng);
+    const ribcage = new THREE.Vector3(0, pelvis.y + 0.44 * cosA, pelvis.z + 0.44 * sinA);
+    const head = new THREE.Vector3(0, pelvis.y + 0.64 * cosA, pelvis.z + 0.64 * sinA);
+    const torsoForward = new THREE.Vector3(0, -sinA, cosA).normalize();
+    const handBase = ribcage.clone().addScaledVector(torsoForward, 0.14);
     return {
       pose: {
         pelvis,
         ribcage,
         head,
-        torsoForward: new THREE.Vector3(0, -Math.sin(torsoAng), Math.cos(torsoAng)).normalize(),
+        torsoForward,
         torsoRight: new THREE.Vector3(-1, 0, 0),
-        handL: new THREE.Vector3(0.14, ribcage.y - 0.06, ribcage.z + 0.14),
-        handR: new THREE.Vector3(-0.14, ribcage.y - 0.06, ribcage.z + 0.14),
-        footL: new THREE.Vector3(0.13, 0.22, -0.44),
-        footR: new THREE.Vector3(-0.13, 0.22, -0.44),
-        elbowPoleL: new THREE.Vector3(0.6, -0.6, 0.4).normalize(),
-        elbowPoleR: new THREE.Vector3(-0.6, -0.6, 0.4).normalize(),
-        kneePoleL: new THREE.Vector3(0, -0.7, 0.7).normalize(),
-        kneePoleR: new THREE.Vector3(0, -0.7, 0.7).normalize(),
-        footForwardL: new THREE.Vector3(0, -0.7, -0.7).normalize(),
-        footForwardR: new THREE.Vector3(0, -0.7, -0.7).normalize(),
+        handL: handBase.clone().add(new THREE.Vector3(0.16, -0.02, 0)),
+        handR: handBase.clone().add(new THREE.Vector3(-0.16, -0.02, 0)),
+        footL: new THREE.Vector3(0.15, 0.23, -0.4),
+        footR: new THREE.Vector3(-0.15, 0.23, -0.4),
+        elbowPoleL: new THREE.Vector3(0.72, -0.55, 0.42).normalize(),
+        elbowPoleR: new THREE.Vector3(-0.72, -0.55, 0.42).normalize(),
+        kneePoleL: new THREE.Vector3(0, -0.66, 0.75).normalize(),
+        kneePoleR: new THREE.Vector3(0, -0.66, 0.75).normalize(),
+        footForwardL: new THREE.Vector3(0, -0.66, 0.75).normalize(),
+        footForwardR: new THREE.Vector3(0, -0.66, 0.75).normalize(),
         handPostureL: 'neutral',
         handPostureR: 'neutral',
       },
@@ -1049,29 +1206,36 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
   superman_hold: ({ depth, phaseIndex, cycle01, eq }) => {
     eq.floorMat.visible = true;
     const arch = 1 - depth;
-    const pelvis = new THREE.Vector3(0, 0.14, -0.06);
-    const spineMid = new THREE.Vector3(0, 0.15 + arch * 0.04, 0.14);
-    const ribcage = new THREE.Vector3(0, 0.17 + arch * 0.18, 0.36);
-    const head = new THREE.Vector3(0, 0.19 + arch * 0.26, 0.56);
+    const pelvis = new THREE.Vector3(0, 0.15, -0.06);
+    const spineMid = new THREE.Vector3(0, 0.165 + arch * 0.05, 0.15);
+    const ribcage = new THREE.Vector3(0, 0.185 + arch * 0.17, 0.36 - arch * 0.02);
+    const head = new THREE.Vector3(0, 0.205 + arch * 0.25, 0.56 - arch * 0.03);
+    const handFwd = new THREE.Vector3(0, 0.12 + arch * 0.34, 1).normalize();
     return {
       pose: {
         pelvis,
         spineMid,
         ribcage,
         head,
-        torsoForward: new THREE.Vector3(0, -0.96, 0.28 + arch * 0.3).normalize(),
+        torsoForward: new THREE.Vector3(0, -0.96, 0.22 + arch * 0.34).normalize(),
         torsoRight: new THREE.Vector3(-1, 0, 0),
-        handL: new THREE.Vector3(0.24, 0.12 + arch * 0.32, 0.84),
-        handR: new THREE.Vector3(-0.24, 0.12 + arch * 0.32, 0.84),
-        footL: new THREE.Vector3(0.14, 0.08 + arch * 0.24, -0.84),
-        footR: new THREE.Vector3(-0.14, 0.08 + arch * 0.24, -0.84),
+        handL: new THREE.Vector3(0.24, 0.15 + arch * 0.34, 0.84 - arch * 0.06),
+        handR: new THREE.Vector3(-0.24, 0.15 + arch * 0.34, 0.84 - arch * 0.06),
+        footL: new THREE.Vector3(0.14, 0.19 + arch * 0.22, -0.89 + arch * 0.05),
+        footR: new THREE.Vector3(-0.14, 0.19 + arch * 0.22, -0.89 + arch * 0.05),
+        footForwardL: new THREE.Vector3(0, -0.25, -0.97).normalize(),
+        footForwardR: new THREE.Vector3(0, -0.25, -0.97).normalize(),
         elbowPoleL: new THREE.Vector3(0.55, 0.35, -0.7).normalize(),
         elbowPoleR: new THREE.Vector3(-0.55, 0.35, -0.7).normalize(),
-        kneePoleL: new THREE.Vector3(0, -1, 0),
-        kneePoleR: new THREE.Vector3(0, -1, 0),
-        headForward: new THREE.Vector3(0, -0.85, 0.52).normalize(),
+        kneePoleL: new THREE.Vector3(0.12, -0.99, 0).normalize(),
+        kneePoleR: new THREE.Vector3(-0.12, -0.99, 0).normalize(),
+        headForward: new THREE.Vector3(0, -0.78 + arch * 0.36, 0.62 + arch * 0.2).normalize(),
         handPostureL: 'flat',
         handPostureR: 'flat',
+        handForwardL: handFwd,
+        handForwardR: handFwd,
+        handPalmNormalL: new THREE.Vector3(0, 1, 0),
+        handPalmNormalR: new THREE.Vector3(0, 1, 0),
       },
       phaseIndex,
       contraction01: arch,

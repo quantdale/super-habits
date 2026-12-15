@@ -49,6 +49,12 @@ export type RigPose = {
   /** Optional hand posture overrides ('grip' for bars/bells, 'flat' for floor/bench support, 'neutral', 'fist') */
   handPostureL?: HandPosture;
   handPostureR?: HandPosture;
+  /** Optional finger pointing direction for flat/support hands */
+  handForwardL?: THREE.Vector3;
+  handForwardR?: THREE.Vector3;
+  /** Optional outward surface normal supporting flat palms (default +Y on horizontal surfaces) */
+  handPalmNormalL?: THREE.Vector3;
+  handPalmNormalR?: THREE.Vector3;
   /** Optional forearm/wrist roll in radians around forearm axis (pronation / neutral / supination) */
   handRollL?: number;
   handRollR?: number;
@@ -95,6 +101,8 @@ export type FormaRig = {
 
 const _v1 = new THREE.Vector3();
 const _v2 = new THREE.Vector3();
+const _v3 = new THREE.Vector3();
+const _v4 = new THREE.Vector3();
 const _u = new THREE.Vector3();
 const _p = new THREE.Vector3();
 const _xAxis = new THREE.Vector3();
@@ -103,6 +111,75 @@ const _zAxis = new THREE.Vector3();
 const _mat4 = new THREE.Matrix4();
 const _rollQuat = new THREE.Quaternion();
 const _upLocal = new THREE.Vector3(0, 1, 0);
+
+/**
+ * Computes a twist-free anatomical anterior direction for a 2-bone limb using its
+ * true geometric bend plane blended smoothly with the pole hint near full extension.
+ * Eliminates 180-degree quaternion pops when limbs pass near the pole axis.
+ */
+function computeAnatomicalLimbForward(
+  root: THREE.Vector3,
+  mid: THREE.Vector3,
+  end: THREE.Vector3,
+  poleHint: THREE.Vector3,
+  bendSign: 1 | -1,
+  fallbackRef: THREE.Vector3,
+  out: THREE.Vector3,
+): THREE.Vector3 {
+  // True geometric bend bisector: points into flexion crease (+1 = arm biceps, -1 = leg quads)
+  _v3.subVectors(root, mid);
+  if (_v3.lengthSq() > 1e-8) _v3.normalize();
+  _v4.subVectors(end, mid);
+  if (_v4.lengthSq() > 1e-8) _v4.normalize();
+  _v3.add(_v4).multiplyScalar(bendSign);
+  const bendLen = _v3.length();
+
+  // Orthogonalized pole hint against chord (end - root)
+  _u.subVectors(end, root);
+  if (_u.lengthSq() < 1e-8) _u.set(0, -1, 0);
+  else _u.normalize();
+
+  _p.copy(poleHint).multiplyScalar(-bendSign);
+  _p.addScaledVector(_u, -_p.dot(_u));
+  if (_p.lengthSq() < 1e-4) {
+    _p.copy(fallbackRef).addScaledVector(_u, -fallbackRef.dot(_u));
+    if (_p.lengthSq() < 1e-4) {
+      _p.set(0, 0, 1).addScaledVector(_u, -_u.z);
+      if (_p.lengthSq() < 1e-4) _p.set(1, 0, 0);
+    }
+  }
+  _p.normalize();
+
+  if (bendLen <= 0.05) {
+    return out.copy(_p);
+  }
+  _v3.divideScalar(bendLen);
+  // Smoothstep blend between pole hint (straight limb) and exact geometric bend plane (bent limb)
+  const t = THREE.MathUtils.clamp((bendLen - 0.05) / 0.28, 0, 1);
+  const w = t * t * (3 - 2 * t);
+  out.copy(_p).lerp(_v3, w);
+  if (out.lengthSq() < 1e-6) out.copy(_v3);
+  else out.normalize();
+  return out;
+}
+
+/**
+ * Clamps a limb target smoothly within anatomical bone length (L1 + L2) so forearms
+ * and shins never stretch past 100% bone length.
+ */
+function clampTargetToReach(
+  root: THREE.Vector3,
+  target: THREE.Vector3,
+  maxReach: number,
+  out: THREE.Vector3,
+): THREE.Vector3 {
+  _v1.subVectors(target, root);
+  const dist = _v1.length();
+  if (dist > maxReach && dist > 1e-5) {
+    return out.copy(root).addScaledVector(_v1, maxReach / dist);
+  }
+  return out.copy(target);
+}
 
 /**
  * Exact closed-form 2-bone analytical IK solver.
@@ -1125,15 +1202,26 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
   // =========================================================================
   // 6. SEAMLESS ROUNDED ANATOMICAL JOINTS & SCULPTED CROSS-TRAINING SHOES
   // =========================================================================
-  const makeSmoothJoint = (r: number) =>
-    addSmoothMesh(root, new THREE.SphereGeometry(r, 14, 10), bodyMat);
+  const makeSmoothJoint = (r: number, mat: THREE.Material = bodyMat) =>
+    addSmoothMesh(root, new THREE.SphereGeometry(r, 14, 10), mat);
 
-  const shoulderJointL = makeSmoothJoint(0.045);
-  const shoulderJointR = makeSmoothJoint(0.045);
+  const shoulderJointL = makeSmoothJoint(0.05);
+  const shoulderJointR = makeSmoothJoint(0.05);
   const elbowJointL = makeSmoothJoint(0.041);
   const elbowJointR = makeSmoothJoint(0.041);
+  const wristJointL = makeSmoothJoint(0.026);
+  const wristJointR = makeSmoothJoint(0.026);
+  const hipJointL = makeSmoothJoint(0.079, shortsMat);
+  const hipJointR = makeSmoothJoint(0.079, shortsMat);
   const kneeJointL = makeSmoothJoint(0.053);
   const kneeJointR = makeSmoothJoint(0.053);
+  const ankleJointL = makeSmoothJoint(0.038, sockMat);
+  const ankleJointR = makeSmoothJoint(0.038, sockMat);
+  const neckBaseJoint = makeSmoothJoint(0.054);
+
+  // Organic lumbar/waist transition bridge preventing creases during deep spinal flexion/extension
+  const waistBridge = addSmoothMesh(root, new THREE.SphereGeometry(1, 18, 12), bodyMat);
+  waistBridge.scale.set(0.136, 0.088, 0.098);
 
   const makeAthleticShoe = () => {
     const g = new THREE.Group();
@@ -1216,6 +1304,7 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
   const spineMid = new THREE.Vector3();
   const neckPos = new THREE.Vector3();
   const neckTop = new THREE.Vector3();
+  const neckDir = new THREE.Vector3();
   const shoulderL = new THREE.Vector3();
   const shoulderR = new THREE.Vector3();
   const hipL = new THREE.Vector3();
@@ -1224,9 +1313,20 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
   const elbowR = new THREE.Vector3();
   const kneeL = new THREE.Vector3();
   const kneeR = new THREE.Vector3();
+  const visualHandL = new THREE.Vector3();
+  const visualHandR = new THREE.Vector3();
+  const visualFootL = new THREE.Vector3();
+  const visualFootR = new THREE.Vector3();
+  const ankleL = new THREE.Vector3();
+  const ankleR = new THREE.Vector3();
+  const shoeUpL = new THREE.Vector3();
+  const shoeUpR = new THREE.Vector3();
+  const footFwdL = new THREE.Vector3();
+  const footFwdR = new THREE.Vector3();
   const spineDir = new THREE.Vector3();
   const upperSpineDir = new THREE.Vector3();
   const lowerSpineDir = new THREE.Vector3();
+  const avgSpineDir = new THREE.Vector3();
   const torsoFwdNorm = new THREE.Vector3();
   const pelvisFwdNorm = new THREE.Vector3();
   const pelvisRightNorm = new THREE.Vector3();
@@ -1238,7 +1338,71 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
   const defaultFootFwd = new THREE.Vector3();
   const handTipL = new THREE.Vector3();
   const handTipR = new THREE.Vector3();
+  const forearmDirL = new THREE.Vector3();
+  const forearmDirR = new THREE.Vector3();
+  const flatPalmNormal = new THREE.Vector3();
+  const flatFingerDir = new THREE.Vector3();
   const headFwdVec = new THREE.Vector3();
+  const shinUpTmp = new THREE.Vector3();
+
+  const ANKLE_HEIGHT = 0.058;
+  const MAX_ARM_REACH = RIG_DIMS.upperArm + RIG_DIMS.forearm - 0.005;
+  const MAX_LEG_REACH = RIG_DIMS.thigh + RIG_DIMS.shin - 0.005;
+
+  const resolveFootFrame = (
+    hipPos: THREE.Vector3,
+    footPos: THREE.Vector3,
+    kneePole: THREE.Vector3,
+    overrideFwd: THREE.Vector3 | undefined,
+    outFwd: THREE.Vector3,
+    outUp: THREE.Vector3,
+  ) => {
+    shinUpTmp.subVectors(hipPos, footPos);
+    if (shinUpTmp.lengthSq() < 1e-6) shinUpTmp.set(0, 1, 0);
+    else shinUpTmp.normalize();
+
+    if (overrideFwd && overrideFwd.lengthSq() > 1e-6) {
+      outFwd.copy(overrideFwd).normalize();
+    } else if (footPos.y <= 0.055 && shinUpTmp.y > 0.35) {
+      outFwd.copy(defaultFootFwd);
+    } else {
+      // Natural anatomical foot forward: project kneePole perpendicular to shin axis
+      outFwd.copy(kneePole).addScaledVector(shinUpTmp, -kneePole.dot(shinUpTmp));
+      if (outFwd.lengthSq() < 1e-4) outFwd.copy(defaultFootFwd);
+      else outFwd.normalize();
+    }
+
+    // Prevent anatomically impossible extreme dorsiflexion (toes folding back onto shin),
+    // which would otherwise pass through the shoeUp singularity and flip the shoe 180 deg.
+    const dorsiDot = outFwd.dot(shinUpTmp);
+    if (dorsiDot > 0.68) {
+      outFwd.addScaledVector(shinUpTmp, -(dorsiDot - 0.68));
+      if (outFwd.lengthSq() > 1e-5) outFwd.normalize();
+    }
+
+    const isFloorGrounded = footPos.y <= 0.055 && Math.abs(outFwd.y) < 0.28 && shinUpTmp.y > 0.12;
+
+    if (isFloorGrounded) {
+      outUp.set(0, 1, 0);
+    } else {
+      // Universal zero-flip anatomical dorsal-up formula:
+      // shinUp dominates when ankle is near 90 deg; kneePole smoothly guides dorsum during plantarflexion
+      const plantarWeight = THREE.MathUtils.clamp((-outFwd.dot(shinUpTmp) - 0.15) / 0.75, 0, 1);
+      outUp
+        .copy(shinUpTmp)
+        .multiplyScalar(1 - plantarWeight * 0.45)
+        .addScaledVector(kneePole, 0.22 + plantarWeight * 0.78);
+    }
+    outUp.addScaledVector(outFwd, -outUp.dot(outFwd));
+    if (outUp.lengthSq() < 1e-5) {
+      outUp.copy(pelvisFwdNorm).addScaledVector(outFwd, -pelvisFwdNorm.dot(outFwd));
+      if (outUp.lengthSq() < 1e-5) {
+        outUp.set(0, 1, 0).addScaledVector(outFwd, -outFwd.y);
+        if (outUp.lengthSq() < 1e-5) outUp.set(1, 0, 0);
+      }
+    }
+    outUp.normalize();
+  };
 
   const updatePose = (pose: RigPose): SolvedRigJoints => {
     if (pose.spineMid) {
@@ -1259,6 +1423,10 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
     if (lowerSpineDir.lengthSq() < 1e-6) lowerSpineDir.copy(spineDir);
     else lowerSpineDir.normalize();
 
+    avgSpineDir.addVectors(lowerSpineDir, upperSpineDir);
+    if (avgSpineDir.lengthSq() < 1e-6) avgSpineDir.copy(spineDir);
+    else avgSpineDir.normalize();
+
     torsoFwdNorm.copy(pose.torsoForward);
     if (torsoFwdNorm.lengthSq() < 1e-6) torsoFwdNorm.set(0, 0, 1);
     else torsoFwdNorm.normalize();
@@ -1267,6 +1435,13 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
     if (_v2.lengthSq() < 1e-6) _v2.set(-1, 0, 0);
     else _v2.normalize();
 
+    // Re-orthogonalize torsoFwdNorm against upperSpineDir if nearly collinear to prevent thorax flips
+    if (Math.abs(torsoFwdNorm.dot(upperSpineDir)) > 0.92) {
+      torsoFwdNorm.crossVectors(_v2, upperSpineDir);
+      if (torsoFwdNorm.lengthSq() < 1e-6) torsoFwdNorm.set(0, 0, 1);
+      else torsoFwdNorm.normalize();
+    }
+
     pelvisFwdNorm.copy(pose.pelvisForward ?? torsoFwdNorm);
     if (pelvisFwdNorm.lengthSq() < 1e-6) pelvisFwdNorm.copy(torsoFwdNorm);
     else pelvisFwdNorm.normalize();
@@ -1274,6 +1449,12 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
     pelvisRightNorm.copy(pose.pelvisRight ?? _v2);
     if (pelvisRightNorm.lengthSq() < 1e-6) pelvisRightNorm.copy(_v2);
     else pelvisRightNorm.normalize();
+
+    if (Math.abs(pelvisFwdNorm.dot(lowerSpineDir)) > 0.92) {
+      pelvisFwdNorm.crossVectors(pelvisRightNorm, lowerSpineDir);
+      if (pelvisFwdNorm.lengthSq() < 1e-6) pelvisFwdNorm.copy(torsoFwdNorm);
+      else pelvisFwdNorm.normalize();
+    }
 
     // Blended mid-abdomen forward direction distributes spinal twist smoothly
     midFwdNorm.addVectors(pelvisFwdNorm, torsoFwdNorm);
@@ -1306,12 +1487,38 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
     hipR.copy(pose.pelvis).addScaledVector(pelvisRightNorm, RIG_DIMS.hipHalfWidth);
 
     neckPos.copy(pose.ribcage).addScaledVector(upperSpineDir, 0.02);
-    neckTop.copy(pose.head).addScaledVector(upperSpineDir, -0.045);
+    neckDir.subVectors(pose.head, neckPos);
+    if (neckDir.lengthSq() < 1e-6) neckDir.copy(upperSpineDir);
+    else neckDir.normalize();
+    neckTop.copy(pose.head).addScaledVector(neckDir, -0.042);
 
-    // Solve exact 2-bone analytical IK for arms and legs
+    // Default horizontal foot forward for standing poses
+    defaultFootFwd.set(pelvisFwdNorm.x, 0, pelvisFwdNorm.z);
+    if (defaultFootFwd.lengthSq() < 0.01) defaultFootFwd.set(0, 0, 1);
+    defaultFootFwd.normalize();
+
+    // Resolve natural ankle-aware foot frames BEFORE leg IK so shin terminates cleanly at ankle collar
+    resolveFootFrame(hipL, pose.footL, pose.kneePoleL, pose.footForwardL, footFwdL, shoeUpL);
+    resolveFootFrame(hipR, pose.footR, pose.kneePoleR, pose.footForwardR, footFwdR, shoeUpR);
+
+    // Clamp arm targets to anatomical reach so forearms never stretch like rubber bands
+    clampTargetToReach(shoulderL, pose.handL, MAX_ARM_REACH, visualHandL);
+    clampTargetToReach(shoulderR, pose.handR, MAX_ARM_REACH, visualHandR);
+
+    // Compute ankle targets (5.8cm above sole along shoeUp) & clamp within anatomical leg reach
+    ankleL.copy(pose.footL).addScaledVector(shoeUpL, ANKLE_HEIGHT);
+    ankleR.copy(pose.footR).addScaledVector(shoeUpR, ANKLE_HEIGHT);
+    clampTargetToReach(hipL, ankleL, MAX_LEG_REACH, ankleL);
+    clampTargetToReach(hipR, ankleR, MAX_LEG_REACH, ankleR);
+
+    // Keep shoes cleanly attached to solved ankles
+    visualFootL.copy(ankleL).addScaledVector(shoeUpL, -ANKLE_HEIGHT);
+    visualFootR.copy(ankleR).addScaledVector(shoeUpR, -ANKLE_HEIGHT);
+
+    // Solve exact 2-bone analytical IK for arms and ankle-targeted legs
     solveTwoBoneIK(
       shoulderL,
-      pose.handL,
+      visualHandL,
       RIG_DIMS.upperArm,
       RIG_DIMS.forearm,
       pose.elbowPoleL,
@@ -1319,18 +1526,71 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
     );
     solveTwoBoneIK(
       shoulderR,
-      pose.handR,
+      visualHandR,
       RIG_DIMS.upperArm,
       RIG_DIMS.forearm,
       pose.elbowPoleR,
       elbowR,
     );
-    solveTwoBoneIK(hipL, pose.footL, RIG_DIMS.thigh, RIG_DIMS.shin, pose.kneePoleL, kneeL);
-    solveTwoBoneIK(hipR, pose.footR, RIG_DIMS.thigh, RIG_DIMS.shin, pose.kneePoleR, kneeR);
+    solveTwoBoneIK(hipL, ankleL, RIG_DIMS.thigh, RIG_DIMS.shin, pose.kneePoleL, kneeL);
+    solveTwoBoneIK(hipR, ankleR, RIG_DIMS.thigh, RIG_DIMS.shin, pose.kneePoleR, kneeR);
 
-    // Orient Multi-Segment Spine: Pelvis -> Abdomen -> Thorax
+    // Refine shoeUp from exact solved shin direction so ankle collar sits 100% flush with shin
+    const refineShoeUp = (
+      kneePos: THREE.Vector3,
+      anklePos: THREE.Vector3,
+      footPos: THREE.Vector3,
+      kneePole: THREE.Vector3,
+      footFwd: THREE.Vector3,
+      outUp: THREE.Vector3,
+    ) => {
+      shinUpTmp.subVectors(kneePos, anklePos);
+      if (shinUpTmp.lengthSq() < 1e-6) shinUpTmp.set(0, 1, 0);
+      else shinUpTmp.normalize();
+
+      const dorsiDot = footFwd.dot(shinUpTmp);
+      if (dorsiDot > 0.68) {
+        footFwd.addScaledVector(shinUpTmp, -(dorsiDot - 0.68));
+        if (footFwd.lengthSq() > 1e-5) footFwd.normalize();
+      }
+
+      const isFloorGrounded =
+        footPos.y <= 0.055 && Math.abs(footFwd.y) < 0.28 && shinUpTmp.y > 0.12;
+      if (isFloorGrounded) {
+        outUp.set(0, 1, 0);
+      } else {
+        const plantarWeight = THREE.MathUtils.clamp((-footFwd.dot(shinUpTmp) - 0.15) / 0.75, 0, 1);
+        outUp
+          .copy(shinUpTmp)
+          .multiplyScalar(1 - plantarWeight * 0.45)
+          .addScaledVector(kneePole, 0.22 + plantarWeight * 0.78);
+      }
+      outUp.addScaledVector(footFwd, -outUp.dot(footFwd));
+      if (outUp.lengthSq() < 1e-5) {
+        outUp.copy(pelvisFwdNorm).addScaledVector(footFwd, -pelvisFwdNorm.dot(footFwd));
+        if (outUp.lengthSq() < 1e-5) outUp.set(0, 1, 0);
+      }
+      outUp.normalize();
+    };
+    refineShoeUp(kneeL, ankleL, visualFootL, pose.kneePoleL, footFwdL, shoeUpL);
+    refineShoeUp(kneeR, ankleR, visualFootR, pose.kneePoleR, footFwdR, shoeUpR);
+
+    // Orient Multi-Segment Spine: Pelvis -> Abdomen -> Waist Bridge -> Thorax (clamped Y-scale prevents taffy stretch)
     orientBetween(abdomenGroup, pose.pelvis, spineMid, midFwdNorm, 0.225);
+    abdomenGroup.scale.y = THREE.MathUtils.clamp(abdomenGroup.scale.y, 0.8, 1.12);
     orientBetween(thoraxGroup, spineMid, pose.ribcage, torsoFwdNorm, 0.225);
+    thoraxGroup.scale.y = THREE.MathUtils.clamp(thoraxGroup.scale.y, 0.8, 1.12);
+
+    // Smooth lumbar/waist transition bridge centered at spineMid
+    waistBridge.position.copy(spineMid);
+    _yAxis.copy(avgSpineDir);
+    _zAxis.copy(midFwdNorm).addScaledVector(_yAxis, -midFwdNorm.dot(_yAxis));
+    if (_zAxis.lengthSq() < 1e-5) _zAxis.copy(torsoFwdNorm);
+    _zAxis.normalize();
+    _xAxis.crossVectors(_yAxis, _zAxis).normalize();
+    _zAxis.crossVectors(_xAxis, _yAxis).normalize();
+    _mat4.makeBasis(_xAxis, _yAxis, _zAxis);
+    waistBridge.quaternion.setFromRotationMatrix(_mat4);
 
     // Independent Pelvis Orientation (stays square during seated/standing twists!)
     pelvisGroup.position.copy(pose.pelvis);
@@ -1343,12 +1603,14 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
     _mat4.makeBasis(_xAxis, _yAxis, _zAxis);
     pelvisGroup.quaternion.setFromRotationMatrix(_mat4);
 
-    // Connected Neck & Head with independent cervical gaze
+    // Connected Neck & Head with independent cervical gaze (clamped neck scale prevents giraffe stretch)
     orientBetween(neckGroup, neckPos, neckTop, torsoFwdNorm, 0.13);
+    neckGroup.scale.y = THREE.MathUtils.clamp(neckGroup.scale.y, 0.72, 1.16);
+    neckBaseJoint.position.copy(neckPos);
     headGroup.position.copy(pose.head);
     if (pose.headForward && pose.headForward.lengthSq() > 1e-4) {
       headFwdVec.copy(pose.headForward).normalize();
-      _yAxis.copy(upperSpineDir);
+      _yAxis.copy(neckDir);
       _zAxis.copy(headFwdVec);
       _xAxis.crossVectors(_yAxis, _zAxis);
       if (_xAxis.lengthSq() < 1e-4) {
@@ -1362,68 +1624,191 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
       headGroup.quaternion.copy(thoraxGroup.quaternion);
     }
 
-    // Arms: biceps face OPPOSITE elbowPole (flexion side)
-    armFlexDirL.copy(pose.elbowPoleL).negate();
-    armFlexDirR.copy(pose.elbowPoleR).negate();
+    // Arms: twist-free anatomical bend plane (biceps face into flexion crease)
+    computeAnatomicalLimbForward(
+      shoulderL,
+      elbowL,
+      visualHandL,
+      pose.elbowPoleL,
+      1,
+      torsoFwdNorm,
+      armFlexDirL,
+    );
+    computeAnatomicalLimbForward(
+      shoulderR,
+      elbowR,
+      visualHandR,
+      pose.elbowPoleR,
+      1,
+      torsoFwdNorm,
+      armFlexDirR,
+    );
     orientBetween(upperArmL, shoulderL, elbowL, armFlexDirL, RIG_DIMS.upperArm);
     orientBetween(upperArmR, shoulderR, elbowR, armFlexDirR, RIG_DIMS.upperArm);
-    orientBetween(forearmL, elbowL, pose.handL, armFlexDirL, RIG_DIMS.forearm);
-    orientBetween(forearmR, elbowR, pose.handR, armFlexDirR, RIG_DIMS.forearm);
+    orientBetween(forearmL, elbowL, visualHandL, armFlexDirL, RIG_DIMS.forearm);
+    orientBetween(forearmR, elbowR, visualHandR, armFlexDirR, RIG_DIMS.forearm);
 
-    // Pose-aware sculpted athletic hands + optional forearm pronation/supination roll
-    handCtrlL.setPosture(pose.handPostureL ?? 'grip');
-    handCtrlR.setPosture(pose.handPostureR ?? 'grip');
-    handTipL.subVectors(pose.handL, elbowL).normalize().multiplyScalar(0.06).add(pose.handL);
-    handTipR.subVectors(pose.handR, elbowR).normalize().multiplyScalar(0.06).add(pose.handR);
-    orientBetween(handCtrlL.group, pose.handL, handTipL, armFlexDirL);
-    orientBetween(handCtrlR.group, pose.handR, handTipR, armFlexDirR);
-    if (pose.handRollL) {
-      _rollQuat.setFromAxisAngle(_upLocal, pose.handRollL);
-      handCtrlL.group.quaternion.multiply(_rollQuat);
-    }
-    if (pose.handRollR) {
-      _rollQuat.setFromAxisAngle(_upLocal, pose.handRollR);
-      handCtrlR.group.quaternion.multiply(_rollQuat);
-    }
-    handCtrlL.group.position.copy(pose.handL);
-    handCtrlR.group.position.copy(pose.handR);
+    // Pose-aware sculpted athletic hands with realistic 90-degree wrist dorsiflexion for flat floor/bench support
+    const orientHand = (
+      ctrl: { group: THREE.Group; setPosture: (p: HandPosture) => void },
+      elbowPos: THREE.Vector3,
+      handPos: THREE.Vector3,
+      flexDir: THREE.Vector3,
+      posture: HandPosture,
+      rollRad: number | undefined,
+      handFwdOverride: THREE.Vector3 | undefined,
+      palmNormalOverride: THREE.Vector3 | undefined,
+      forearmOut: THREE.Vector3,
+      tipTmp: THREE.Vector3,
+    ) => {
+      ctrl.setPosture(posture);
+      forearmOut.subVectors(handPos, elbowPos);
+      if (forearmOut.lengthSq() < 1e-6) forearmOut.set(0, -1, 0);
+      else forearmOut.normalize();
 
-    // Legs: quads face TOWARD kneePole
-    legFrontDirL.copy(pose.kneePoleL);
-    legFrontDirR.copy(pose.kneePoleR);
+      const useFlatSurfaceWrist =
+        posture === 'flat' && (palmNormalOverride !== undefined || forearmOut.y < -0.35);
+
+      if (useFlatSurfaceWrist) {
+        // Palm faces INTO the support surface (-palmNormal), fingers extend cleanly along the surface
+        flatPalmNormal.copy(palmNormalOverride ?? _upLocal).normalize();
+        if (handFwdOverride && handFwdOverride.lengthSq() > 1e-5) {
+          flatFingerDir.copy(handFwdOverride);
+        } else {
+          // Point fingers along torso/spine direction projected onto the support plane
+          flatFingerDir.copy(spineDir);
+          flatFingerDir.addScaledVector(flatPalmNormal, -flatFingerDir.dot(flatPalmNormal));
+          if (flatFingerDir.lengthSq() < 0.04) {
+            flatFingerDir.copy(torsoFwdNorm);
+            flatFingerDir.addScaledVector(flatPalmNormal, -flatFingerDir.dot(flatPalmNormal));
+          }
+          if (flatFingerDir.lengthSq() < 0.04) {
+            flatFingerDir.set(0, 0, 1);
+          }
+        }
+        flatFingerDir.addScaledVector(flatPalmNormal, -flatFingerDir.dot(flatPalmNormal));
+        if (flatFingerDir.lengthSq() < 1e-5) flatFingerDir.set(0, 0, 1);
+        flatFingerDir.normalize();
+
+        _yAxis.copy(flatFingerDir);
+        _zAxis.copy(flatPalmNormal).negate();
+        _xAxis.crossVectors(_yAxis, _zAxis).normalize();
+        _zAxis.crossVectors(_xAxis, _yAxis).normalize();
+        _mat4.makeBasis(_xAxis, _yAxis, _zAxis);
+        ctrl.group.quaternion.setFromRotationMatrix(_mat4);
+        ctrl.group.position
+          .copy(handPos)
+          .addScaledVector(flatPalmNormal, 0.015)
+          .addScaledVector(flatFingerDir, 0.018);
+        // Never allow flat palms/fingers to sink below the floor plane
+        if (palmNormalOverride === undefined && ctrl.group.position.y < 0.018) {
+          ctrl.group.position.y = 0.018;
+        }
+      } else {
+        tipTmp.copy(handPos).addScaledVector(forearmOut, 0.06);
+        orientBetween(ctrl.group, handPos, tipTmp, flexDir);
+        if (rollRad) {
+          _rollQuat.setFromAxisAngle(_upLocal, rollRad);
+          ctrl.group.quaternion.multiply(_rollQuat);
+        }
+        ctrl.group.position.copy(handPos).addScaledVector(forearmOut, -0.012);
+      }
+    };
+
+    orientHand(
+      handCtrlL,
+      elbowL,
+      visualHandL,
+      armFlexDirL,
+      pose.handPostureL ?? 'grip',
+      pose.handRollL,
+      pose.handForwardL,
+      pose.handPalmNormalL,
+      forearmDirL,
+      handTipL,
+    );
+    orientHand(
+      handCtrlR,
+      elbowR,
+      visualHandR,
+      armFlexDirR,
+      pose.handPostureR ?? 'grip',
+      pose.handRollR,
+      pose.handForwardR,
+      pose.handPalmNormalR,
+      forearmDirR,
+      handTipR,
+    );
+
+    // Legs: twist-free anatomical bend plane (quads face away from knee flexion crease)
+    computeAnatomicalLimbForward(
+      hipL,
+      kneeL,
+      ankleL,
+      pose.kneePoleL,
+      -1,
+      pelvisFwdNorm,
+      legFrontDirL,
+    );
+    computeAnatomicalLimbForward(
+      hipR,
+      kneeR,
+      ankleR,
+      pose.kneePoleR,
+      -1,
+      pelvisFwdNorm,
+      legFrontDirR,
+    );
     orientBetween(thighL, hipL, kneeL, legFrontDirL, RIG_DIMS.thigh);
     orientBetween(thighR, hipR, kneeR, legFrontDirR, RIG_DIMS.thigh);
-    orientBetween(shinL, kneeL, pose.footL, legFrontDirL, RIG_DIMS.shin);
-    orientBetween(shinR, kneeR, pose.footR, legFrontDirR, RIG_DIMS.shin);
+    orientBetween(shinL, kneeL, ankleL, legFrontDirL, RIG_DIMS.shin);
+    orientBetween(shinR, kneeR, ankleR, legFrontDirR, RIG_DIMS.shin);
 
     // Seamless anatomical joints
     shoulderJointL.position.copy(shoulderL);
     shoulderJointR.position.copy(shoulderR);
     elbowJointL.position.copy(elbowL);
     elbowJointR.position.copy(elbowR);
+    wristJointL.position.copy(visualHandL);
+    wristJointR.position.copy(visualHandR);
+    hipJointL.position.copy(hipL);
+    hipJointR.position.copy(hipR);
     kneeJointL.position.copy(kneeL);
     kneeJointR.position.copy(kneeR);
+    ankleJointL.position.copy(ankleL);
+    ankleJointR.position.copy(ankleR);
 
-    // Athletic cross-trainers grounded cleanly or pitched to exercise ankle angle
-    defaultFootFwd.set(pelvisFwdNorm.x, 0, pelvisFwdNorm.z);
-    if (defaultFootFwd.lengthSq() < 0.01) defaultFootFwd.set(0, 0, 1);
-    defaultFootFwd.normalize();
-
-    const orientShoe = (shoe: THREE.Group, footPos: THREE.Vector3, fwd: THREE.Vector3) => {
+    // Athletic cross-trainers oriented cleanly along universal zero-flip ankle frame
+    // with automatic floor-toe clearance so tucked push-up/plank toes rest ON the mat instead of sinking underground
+    const orientShoe = (
+      shoe: THREE.Group,
+      footPos: THREE.Vector3,
+      fwd: THREE.Vector3,
+      up: THREE.Vector3,
+    ) => {
       shoe.position.copy(footPos);
       _zAxis.copy(fwd).normalize();
-      _yAxis.set(0, 1, 0);
-      if (Math.abs(_zAxis.dot(_yAxis)) > 0.95) {
-        _yAxis.set(0, 0, 1);
-      }
+      _yAxis.copy(up).addScaledVector(_zAxis, -up.dot(_zAxis));
+      if (_yAxis.lengthSq() < 1e-5) _yAxis.set(0, 1, 0);
+      _yAxis.normalize();
       _xAxis.crossVectors(_yAxis, _zAxis).normalize();
       _yAxis.crossVectors(_zAxis, _xAxis).normalize();
       _mat4.makeBasis(_xAxis, _yAxis, _zAxis);
       shoe.quaternion.setFromRotationMatrix(_mat4);
+
+      // Compute lowest world-Y among toe tip (0,0,+0.168), heel (0,0,-0.055), and upper toe (0,0.06,+0.15)
+      if (footPos.y >= -0.01) {
+        const toeY = footPos.y + _zAxis.y * 0.168;
+        const heelY = footPos.y - _zAxis.y * 0.055;
+        const minShoeY = Math.min(footPos.y, toeY, heelY);
+        if (minShoeY < 0.004) {
+          shoe.position.y += 0.004 - minShoeY;
+        }
+      }
     };
 
-    orientShoe(shoeL, pose.footL, pose.footForwardL ?? defaultFootFwd);
-    orientShoe(shoeR, pose.footR, pose.footForwardR ?? defaultFootFwd);
+    orientShoe(shoeL, visualFootL, footFwdL, shoeUpL);
+    orientShoe(shoeR, visualFootR, footFwdR, shoeUpR);
 
     return {
       pelvis: pose.pelvis,
@@ -1435,14 +1820,14 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
       shoulderR,
       elbowL,
       elbowR,
-      handL: pose.handL,
-      handR: pose.handR,
+      handL: visualHandL.clone(),
+      handR: visualHandR.clone(),
       hipL,
       hipR,
       kneeL,
       kneeR,
-      footL: pose.footL,
-      footR: pose.footR,
+      footL: visualFootL.clone(),
+      footR: visualFootR.clone(),
     };
   };
 

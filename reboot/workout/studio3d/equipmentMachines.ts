@@ -70,8 +70,9 @@ export function buildDeclineBench(m: EquipmentMaterials): DeclineBenchStation {
     -0.28,
   );
   addPart(root, createSmoothRoundedBox(0.07, 0.24, 0.07, 0.01, 2), m.steelMat, 0, 0.14, -0.44);
-  addPart(root, createSmoothRoundedBox(0.07, 0.54, 0.07, 0.01, 2), m.steelMat, 0, 0.3, 0.42);
-  for (const lz of [-0.44, 0.46]) {
+  // Trimmed front leg meets spine underside cleanly at z = 0.44 without piercing pad
+  addPart(root, createSmoothRoundedBox(0.07, 0.49, 0.07, 0.01, 2), m.steelMat, 0, 0.275, 0.44);
+  for (const lz of [-0.44, 0.44]) {
     addPart(root, createSmoothRoundedBox(0.46, 0.046, 0.072, 0.008, 2), m.steelMat, 0, 0.026, lz);
     for (const fx of [-0.22, 0.22]) {
       addPart(
@@ -84,27 +85,39 @@ export function buildDeclineBench(m: EquipmentMaterials): DeclineBenchStation {
       );
     }
   }
-  // Twin knee & ankle foam roller locks at +Z end
+  // Twin knee & ankle foam roller locks cleanly clear of bench pad (+Z end)
   addPart(
     root,
-    createSmoothRoundedBox(0.052, 0.34, 0.052, 0.008, 2),
+    createSmoothRoundedBox(0.05, 0.19, 0.05, 0.008, 2),
     m.chromeMat,
     0,
-    0.46,
-    0.54,
-    0.38,
+    0.605,
+    0.515,
+    0.63,
+  );
+  addPart(
+    root,
+    createSmoothRoundedBox(0.05, 0.34, 0.05, 0.008, 2),
+    m.chromeMat,
+    0,
+    0.52,
+    0.595,
+    -0.155,
   );
   for (const [ry, rz] of [
-    [0.64, 0.49],
+    [0.68, 0.57],
     [0.36, 0.62],
   ] as const) {
-    for (const sx of [-0.15, 0.15]) {
+    const axle = new THREE.CylinderGeometry(0.015, 0.015, 0.46, 12);
+    axle.rotateZ(Math.PI / 2);
+    addPart(root, axle, m.chromeMat, 0, ry, rz);
+    for (const sx of [-0.16, 0.16]) {
       const roller = new THREE.CylinderGeometry(0.05, 0.05, 0.16, 16);
       roller.rotateZ(Math.PI / 2);
       addPart(root, roller, m.padMat, sx, ry, rz);
       const cap = new THREE.CylinderGeometry(0.051, 0.051, 0.012, 14);
       cap.rotateZ(Math.PI / 2);
-      addPart(root, cap, m.stitchMat, sx * 1.56, ry, rz);
+      addPart(root, cap, m.stitchMat, sx * 1.54, ry, rz);
     }
   }
   return { root };
@@ -275,7 +288,7 @@ export function buildPecDeck(m: EquipmentMaterials): PecDeckStation {
   seat.position.set(0, 0.46, 0.16);
   root.add(seat);
 
-  addPart(root, createSmoothRoundedBox(0.07, 0.92, 0.07, 0.01, 2), m.steelMat, 0, 0.72, -0.04);
+  addPart(root, createSmoothRoundedBox(0.07, 1.14, 0.07, 0.01, 2), m.steelMat, 0, 0.61, -0.04);
   const backPad = buildUpholsteredPad(0.3, 0.078, 0.72, m.padMat, m.padBolsterMat, m.stitchMat);
   backPad.position.set(0, 0.92, 0.0);
   backPad.rotation.x = Math.PI / 2;
@@ -327,8 +340,15 @@ export function buildPecDeck(m: EquipmentMaterials): PecDeckStation {
 /** 5. Commercial Seated Leg Extension / Seated Leg Curl Station */
 export function buildLegExtMachine(m: EquipmentMaterials): LegExtMachineStation {
   const root = new THREE.Group();
-  // Frame & side weight stack shroud
-  addPart(root, createSmoothRoundedBox(0.76, 0.052, 1.24, 0.01, 2), m.steelDarkMat, 0, 0.026, 0.02);
+  // Widened frame base cleanly supports side weight stack shroud
+  addPart(
+    root,
+    createSmoothRoundedBox(0.96, 0.052, 1.24, 0.01, 2),
+    m.steelDarkMat,
+    -0.1,
+    0.026,
+    0.02,
+  );
   addPart(root, createSmoothRoundedBox(0.22, 1.38, 0.44, 0.018, 2), m.steelMat, -0.44, 0.72, -0.06);
   addPart(
     root,
@@ -347,46 +367,85 @@ export function buildLegExtMachine(m: EquipmentMaterials): LegExtMachineStation 
     -0.06,
   );
 
-  // Seat & angled backrest
+  // Seat & angled backrest with grounded support posts
   addPart(root, createSmoothRoundedBox(0.076, 0.48, 0.076, 0.01, 2), m.steelMat, 0, 0.26, -0.04);
   const seat = buildUpholsteredPad(0.42, 0.08, 0.46, m.padMat, m.padBolsterMat, m.stitchMat);
   seat.position.set(0, 0.5, 0.02);
   root.add(seat);
 
+  addPart(root, createSmoothRoundedBox(0.068, 0.8, 0.068, 0.01, 2), m.steelMat, 0, 0.44, -0.32);
+  addPart(root, createSmoothRoundedBox(0.06, 0.06, 0.09, 0.008, 2), m.steelDarkMat, 0, 0.82, -0.29);
   const back = buildUpholsteredPad(0.38, 0.08, 0.66, m.padMat, m.padBolsterMat, m.stitchMat);
   back.position.set(0, 0.84, -0.26);
   back.rotation.x = 1.34;
   root.add(back);
 
-  // Side support grab handles
+  // Side support grab handles mounted on under-seat cross-bracket
+  addPart(root, createSmoothRoundedBox(0.56, 0.04, 0.04, 0.007, 2), m.steelMat, 0, 0.44, 0.04);
   for (const sx of [-0.26, 0.26]) {
+    addPart(root, createSmoothRoundedBox(0.032, 0.1, 0.032, 0.005, 2), m.steelMat, sx, 0.49, 0.04);
     const grip = new THREE.CylinderGeometry(0.017, 0.017, 0.22, 14);
     grip.rotateX(Math.PI / 2);
     addPart(root, grip, m.rubberMat, sx, 0.54, 0.04);
   }
 
-  // Optional thigh lap hold-down roller (visible for Seated Leg Curl)
+  // Optional thigh lap hold-down roller (y = 0.72 gives ~13cm thigh clearance above seat)
   const lapPad = new THREE.Group();
+  const lapShaft = new THREE.CylinderGeometry(0.015, 0.015, 0.5, 12);
+  lapShaft.rotateZ(Math.PI / 2);
+  addPart(lapPad, lapShaft, m.chromeMat, 0, 0.72, 0.18);
   const lapBar = new THREE.CylinderGeometry(0.052, 0.052, 0.44, 16);
   lapBar.rotateZ(Math.PI / 2);
-  addPart(lapPad, lapBar, m.padMat, 0, 0.69, 0.18);
+  addPart(lapPad, lapBar, m.padMat, 0, 0.72, 0.18);
+  for (const lx of [-0.222, 0.222]) {
+    const cap = new THREE.CylinderGeometry(0.053, 0.053, 0.012, 14);
+    cap.rotateZ(Math.PI / 2);
+    addPart(lapPad, cap, m.stitchMat, lx, 0.72, 0.18);
+  }
   addPart(
     lapPad,
-    createSmoothRoundedBox(0.04, 0.26, 0.04, 0.006, 2),
+    createSmoothRoundedBox(0.04, 0.24, 0.04, 0.006, 2),
     m.chromeMat,
-    -0.24,
-    0.58,
+    -0.25,
+    0.61,
     0.18,
+  );
+  addPart(
+    lapPad,
+    createSmoothRoundedBox(0.044, 0.044, 0.09, 0.006, 2),
+    m.steelDarkMat,
+    -0.25,
+    0.5,
+    0.215,
   );
   root.add(lapPad);
 
-  // Knee-axis pivot cam + lever arm + foam shin/ankle roller (origin at knee axis: y=0.52, z=0.25)
+  // Knee-axis pivot cam housing grounded to base + lever arm + foam shin/ankle roller
+  addPart(root, createSmoothRoundedBox(0.062, 0.5, 0.068, 0.009, 2), m.steelMat, -0.25, 0.27, 0.25);
+  addPart(
+    root,
+    createSmoothRoundedBox(0.24, 0.048, 0.052, 0.008, 2),
+    m.steelDarkMat,
+    -0.34,
+    0.52,
+    0.14,
+    0,
+    -0.55,
+  );
   const cam = new THREE.CylinderGeometry(0.08, 0.08, 0.048, 20);
   cam.rotateZ(Math.PI / 2);
   addPart(root, cam, m.steelDarkMat, -0.25, 0.52, 0.25);
   const arm = new THREE.Group();
   arm.position.set(0, 0.52, 0.25);
   addPart(arm, createSmoothRoundedBox(0.042, 0.42, 0.042, 0.007, 2), m.chromeMat, -0.24, -0.21, 0);
+  addPart(
+    arm,
+    createSmoothRoundedBox(0.038, 0.038, 0.06, 0.006, 2),
+    m.chromeMat,
+    -0.24,
+    -0.39,
+    0.02,
+  );
   const roller = new THREE.CylinderGeometry(0.05, 0.05, 0.46, 18);
   roller.rotateZ(Math.PI / 2);
   addPart(arm, roller, m.padMat, 0, -0.39, 0.04);
@@ -405,41 +464,124 @@ export function buildHackSquat(m: EquipmentMaterials): HackSquatStation {
   const root = new THREE.Group();
   // Heavy base frame
   addPart(root, createSmoothRoundedBox(0.84, 0.06, 1.72, 0.012, 2), m.steelDarkMat, 0, 0.032, 0.02);
-  // Twin 45° linear chrome rails rising toward -Z
+  // Twin 45° linear chrome rails rising up & back (-Z) from base (z=+0.36) to rear uprights (z=-0.78)
   for (const sx of [-0.32, 0.32]) {
-    const rail = new THREE.CylinderGeometry(0.024, 0.024, 1.95, 16);
-    addPart(root, rail, m.chromeMat, sx, 0.82, -0.18, 0.66, 0, 0);
+    const rail = new THREE.CylinderGeometry(0.024, 0.024, 1.86, 16);
+    addPart(root, rail, m.chromeMat, sx, 0.78, -0.21, -0.66, 0, 0);
+    // Lower rail mount bracket seated on base frame
+    addPart(root, createSmoothRoundedBox(0.072, 0.08, 0.08, 0.01, 2), m.steelMat, sx, 0.07, 0.36);
+    // Rear vertical upright column
     addPart(root, createSmoothRoundedBox(0.064, 1.48, 0.064, 0.01, 2), m.steelMat, sx, 0.76, -0.78);
   }
   addPart(root, createSmoothRoundedBox(0.74, 0.066, 0.08, 0.01, 2), m.steelDarkMat, 0, 1.48, -0.78);
 
-  // Angled diamond-plate foot platform at front (+Z)
+  // Angled diamond-plate foot platform at front (+Z) facing up & back (-Z) toward athlete's soles
+  const footPlatform = new THREE.Group();
+  footPlatform.position.set(0, 0.25, 0.68);
+  footPlatform.rotation.x = 0.72;
   addPart(
-    root,
+    footPlatform,
     createSmoothRoundedBox(0.76, 0.56, 0.056, 0.012, 2),
     m.plateDarkMat,
     0,
-    0.26,
-    0.66,
-    -0.88,
+    0,
+    0,
   );
+  for (let i = -2; i <= 2; i++) {
+    addPart(
+      footPlatform,
+      createSmoothRoundedBox(0.66, 0.018, 0.01, 0.002, 1),
+      m.rubberMat,
+      0,
+      i * 0.09,
+      -0.03,
+      0,
+      0,
+      0,
+      false,
+      true,
+    );
+  }
+  root.add(footPlatform);
+  // Twin rear support struts grounding the upper half of the footplate to the base
+  for (const sx of [-0.26, 0.26]) {
+    addPart(root, createSmoothRoundedBox(0.052, 0.36, 0.052, 0.008, 2), m.steelMat, sx, 0.21, 0.78);
+  }
 
-  // Sliding Backrest + Twin Shoulder Pads Carriage
+  // Sliding Backrest + Twin Shoulder Pads + Steel Carriage Frame & Linear Rail Bushings
   const sled = new THREE.Group();
   const backPad = buildUpholsteredPad(0.42, 0.085, 0.76, m.padMat, m.padBolsterMat, m.stitchMat);
-  backPad.rotation.x = -0.92;
+  backPad.rotation.x = 0.92; // cushion faces up & forward (+Z) toward athlete's back
   sled.add(backPad);
+
+  // Steel carriage frame behind backrest bridging both linear rail bushings & weight horns
+  for (const [cy, cz] of [
+    [0.18, -0.2],
+    [-0.19, 0.07],
+  ] as const) {
+    addPart(
+      sled,
+      createSmoothRoundedBox(0.68, 0.052, 0.052, 0.008, 2),
+      m.steelDarkMat,
+      0,
+      cy,
+      cz,
+      0.92,
+    );
+  }
+  addPart(
+    sled,
+    createSmoothRoundedBox(0.36, 0.044, 0.74, 0.008, 2),
+    m.steelMat,
+    0,
+    -0.036,
+    -0.048,
+    0.92,
+  );
+  // Top yoke crossbar connecting backrest carriage to twin shoulder pad arms
+  addPart(
+    sled,
+    createSmoothRoundedBox(0.48, 0.054, 0.054, 0.008, 2),
+    m.steelDarkMat,
+    0,
+    0.34,
+    -0.28,
+    0.92,
+  );
+
   for (const sx of [-0.17, 0.17]) {
+    const side = sx > 0 ? 1 : -1;
+    // Linear bearing sleeve riding cleanly on chrome guide rail at x = ±0.32
+    addPart(
+      sled,
+      createSmoothRoundedBox(0.068, 0.56, 0.068, 0.01, 2),
+      m.steelDarkMat,
+      side * 0.32,
+      -0.055,
+      -0.072,
+      -0.66,
+    );
+    // Steel shoulder pad mounting arm cantilevered forward from top yoke
+    addPart(
+      sled,
+      createSmoothRoundedBox(0.052, 0.052, 0.24, 0.008, 2),
+      m.steelMat,
+      sx,
+      0.39,
+      -0.2,
+      -0.65,
+    );
+    // Shoulder pad above backrest with cushion facing down-back onto athlete's shoulders
     const shPad = buildUpholsteredPad(0.14, 0.085, 0.24, m.padMat, m.padBolsterMat, m.stitchMat);
-    shPad.position.set(sx, 0.36, 0.08);
-    shPad.rotation.x = 0.28;
+    shPad.position.set(sx, 0.38, -0.14);
+    shPad.rotation.x = Math.PI - 0.65;
     sled.add(shPad);
-    // Side weight horns with Olympic bumper plates
+    // Side weight horns mounted into carriage bushings + Olympic bumper plates
     const horn = new THREE.CylinderGeometry(0.022, 0.022, 0.22, 14);
     horn.rotateZ(Math.PI / 2);
-    addPart(sled, horn, m.chromeMat, sx * 2.1, -0.06, -0.1);
+    addPart(sled, horn, m.chromeMat, side * 0.41, -0.055, -0.072);
     const pl = buildBumperPlate(0.17, 0.048, m.plateCoralMat, m.chromeMat);
-    pl.position.set(sx * 2.25, -0.06, -0.1);
+    pl.position.set(side * 0.44, -0.055, -0.072);
     sled.add(pl);
   }
   sled.position.set(0, 0.88, -0.14);
@@ -457,29 +599,84 @@ export function buildHipMachine(m: EquipmentMaterials): HipMachineStation {
   addPart(root, createSmoothRoundedBox(0.36, 0.92, 0.14, 0.01, 2), m.plateDarkMat, 0, 0.6, 0.66);
   addPart(root, createSmoothRoundedBox(0.38, 0.08, 0.16, 0.008, 2), m.plateCoralMat, 0, 0.86, 0.66);
 
-  // Seat & reclined backrest
+  // Grounded seat post & backrest post
+  addPart(root, createSmoothRoundedBox(0.072, 0.44, 0.072, 0.01, 2), m.steelMat, 0, 0.24, -0.2);
   const seat = buildUpholsteredPad(0.44, 0.078, 0.42, m.padMat, m.padBolsterMat, m.stitchMat);
   seat.position.set(0, 0.48, -0.2);
   root.add(seat);
+
+  addPart(root, createSmoothRoundedBox(0.066, 0.8, 0.066, 0.01, 2), m.steelMat, 0, 0.42, -0.51);
+  addPart(
+    root,
+    createSmoothRoundedBox(0.056, 0.056, 0.08, 0.008, 2),
+    m.steelDarkMat,
+    0,
+    0.8,
+    -0.49,
+  );
   const back = buildUpholsteredPad(0.38, 0.078, 0.64, m.padMat, m.padBolsterMat, m.stitchMat);
   back.position.set(0, 0.82, -0.46);
   back.rotation.x = 1.32;
   root.add(back);
 
-  // Dual pivoting leg arms with lateral knee pads & footrest pegs
+  // Side support handles connected to seat frame
+  addPart(root, createSmoothRoundedBox(0.6, 0.036, 0.036, 0.006, 2), m.steelMat, 0, 0.42, -0.14);
+  for (const sx of [-0.28, 0.28]) {
+    addPart(root, createSmoothRoundedBox(0.03, 0.12, 0.03, 0.005, 2), m.steelMat, sx, 0.48, -0.14);
+    const grip = new THREE.CylinderGeometry(0.016, 0.016, 0.2, 12);
+    grip.rotateX(Math.PI / 2);
+    addPart(root, grip, m.rubberMat, sx, 0.54, -0.14);
+  }
+
+  // Dual pivoting leg arms with grounded pivot stanchions, lateral knee pads & footrest pegs
   const makeLegArm = (side: -1 | 1) => {
+    addPart(
+      root,
+      createSmoothRoundedBox(0.052, 0.42, 0.052, 0.008, 2),
+      m.steelMat,
+      side * 0.12,
+      0.23,
+      -0.06,
+    );
+    addPart(
+      root,
+      new THREE.CylinderGeometry(0.034, 0.034, 0.044, 14),
+      m.chromeMat,
+      side * 0.12,
+      0.44,
+      -0.06,
+    );
     const pivot = new THREE.Group();
     pivot.position.set(side * 0.12, 0.44, -0.06);
     addPart(
       pivot,
-      createSmoothRoundedBox(0.044, 0.044, 0.42, 0.007, 2),
+      createSmoothRoundedBox(0.044, 0.044, 0.44, 0.007, 2),
       m.chromeMat,
       0,
       -0.04,
       0.2,
     );
-    const kneePad = buildUpholsteredPad(0.08, 0.16, 0.22, m.padMat, m.padBolsterMat, m.stitchMat);
+    // Mounting bracket from chrome leg arm up into lateral knee pad
+    addPart(
+      pivot,
+      createSmoothRoundedBox(0.075, 0.032, 0.036, 0.005, 2),
+      m.steelMat,
+      side * 0.035,
+      -0.04,
+      0.34,
+    );
+    addPart(
+      pivot,
+      createSmoothRoundedBox(0.032, 0.18, 0.036, 0.005, 2),
+      m.steelMat,
+      side * 0.075,
+      0.045,
+      0.34,
+    );
+    // Knee pad oriented with cushion facing laterally (±X inward against thighs)
+    const kneePad = buildUpholsteredPad(0.16, 0.078, 0.22, m.padMat, m.padBolsterMat, m.stitchMat);
     kneePad.position.set(side * 0.06, 0.12, 0.34);
+    kneePad.rotation.z = side * (Math.PI / 2);
     pivot.add(kneePad);
     // Footrest peg
     addPart(pivot, createSmoothRoundedBox(0.04, 0.24, 0.04, 0.006, 2), m.steelMat, 0, -0.16, 0.4);
@@ -500,38 +697,54 @@ export function buildRomanChair(m: EquipmentMaterials): RomanChairStation {
   const root = new THREE.Group();
   // Grounded A-frame base
   addPart(root, createSmoothRoundedBox(0.68, 0.05, 1.18, 0.01, 2), m.steelDarkMat, 0, 0.026, 0);
-  // Diagonal 45° spine rail
+  // Diagonal 45° spine rail connecting rear footplate area cleanly to front vertical post
   addPart(
     root,
-    createSmoothRoundedBox(0.08, 0.08, 1.08, 0.012, 2),
+    createSmoothRoundedBox(0.08, 0.08, 0.98, 0.012, 2),
     m.steelMat,
     0,
-    0.44,
-    -0.06,
+    0.41,
+    -0.09,
     -0.72,
   );
-  // Front vertical support & twin contoured hip pads (at y=0.76, z=0.22)
+  // Front vertical support + twin contoured hip pads facing up & back (-Z) toward athlete's hips
   addPart(root, createSmoothRoundedBox(0.07, 0.72, 0.07, 0.01, 2), m.steelMat, 0, 0.38, 0.28);
+  addPart(root, createSmoothRoundedBox(0.36, 0.048, 0.06, 0.008, 2), m.steelDarkMat, 0, 0.7, 0.24);
+  // Steel mounting crossbar for side grab handles
+  addPart(root, createSmoothRoundedBox(0.62, 0.044, 0.048, 0.007, 2), m.steelMat, 0, 0.6, 0.28);
   for (const sx of [-0.14, 0.14]) {
     const hipPad = buildUpholsteredPad(0.2, 0.085, 0.28, m.padMat, m.padBolsterMat, m.stitchMat);
     hipPad.position.set(sx, 0.74, 0.2);
-    hipPad.rotation.x = 0.72;
+    hipPad.rotation.x = -0.72; // cushion faces up & -Z toward athlete's hips
     root.add(hipPad);
-    // Side dip/support grab handles
+    // Side dip/support grab handles connected via vertical steel brackets
+    addPart(
+      root,
+      createSmoothRoundedBox(0.034, 0.08, 0.038, 0.005, 2),
+      m.steelDarkMat,
+      sx * 2.1,
+      0.63,
+      0.28,
+    );
     const handle = new THREE.CylinderGeometry(0.018, 0.018, 0.24, 14);
     handle.rotateX(Math.PI / 2);
     addPart(root, handle, m.rubberMat, sx * 2.1, 0.66, 0.32);
   }
-  // Rear calf/ankle lock roller pads + diamond steel footplate (at z=-0.46)
+  // Angled diamond steel footplate facing up & forward (+Z) toward athlete's soles
   addPart(
     root,
     createSmoothRoundedBox(0.46, 0.032, 0.28, 0.008, 2),
     m.plateDarkMat,
     0,
-    0.12,
+    0.14,
     -0.46,
-    -0.68,
+    0.72,
   );
+  // Rear calf/ankle lock roller pads mounted on grounded chrome stanchion & horizontal axle
+  addPart(root, createSmoothRoundedBox(0.046, 0.22, 0.046, 0.007, 2), m.chromeMat, 0, 0.24, -0.4);
+  const ankleAxle = new THREE.CylinderGeometry(0.016, 0.016, 0.48, 12);
+  ankleAxle.rotateZ(Math.PI / 2);
+  addPart(root, ankleAxle, m.chromeMat, 0, 0.34, -0.4);
   for (const sx of [-0.16, 0.16]) {
     const roller = new THREE.CylinderGeometry(0.052, 0.052, 0.16, 16);
     roller.rotateZ(Math.PI / 2);
@@ -543,17 +756,27 @@ export function buildRomanChair(m: EquipmentMaterials): RomanChairStation {
 /** 9. Commercial Captain's Chair / Vertical Knee Raise Tower */
 export function buildCaptainsChair(m: EquipmentMaterials): CaptainsChairStation {
   const root = new THREE.Group();
-  for (const sx of [-0.36, 0.36]) {
+  for (const sx of [-0.31, 0.31]) {
     addPart(root, createSmoothRoundedBox(0.08, 0.05, 0.96, 0.009, 2), m.steelDarkMat, sx, 0.026, 0);
     addPart(root, createSmoothRoundedBox(0.068, 1.56, 0.068, 0.01, 2), m.steelMat, sx, 0.8, -0.24);
-    // Horizontal forearm arm-rest beam + plush pad (y = 1.38)
+    // Horizontal forearm arm-rest beam + plush pad (y = 1.38, shoulder-matched ±0.31m width)
     addPart(root, createSmoothRoundedBox(0.06, 0.05, 0.56, 0.008, 2), m.steelMat, sx, 1.34, 0.04);
     const armPad = buildUpholsteredPad(0.13, 0.075, 0.44, m.padMat, m.padBolsterMat, m.stitchMat);
     armPad.position.set(sx, 1.39, 0.04);
     root.add(armPad);
     // Vertical front chrome hand grip
     addPart(root, new THREE.CylinderGeometry(0.019, 0.019, 0.18, 14), m.rubberMat, sx, 1.48, 0.26);
-    // Step-up foot pegs
+    // Step-up foot pegs supported by horizontal bar & angled gusset bracket from upright
+    addPart(root, createSmoothRoundedBox(0.046, 0.042, 0.38, 0.006, 2), m.steelMat, sx, 0.4, -0.05);
+    addPart(
+      root,
+      createSmoothRoundedBox(0.04, 0.34, 0.04, 0.006, 2),
+      m.steelDarkMat,
+      sx,
+      0.31,
+      -0.09,
+      1.03,
+    );
     addPart(
       root,
       createSmoothRoundedBox(0.14, 0.032, 0.09, 0.006, 2),
@@ -563,8 +786,9 @@ export function buildCaptainsChair(m: EquipmentMaterials): CaptainsChairStation 
       0.14,
     );
   }
-  // Vertical lumbar/thoracic backrest pad
-  addPart(root, createSmoothRoundedBox(0.76, 0.06, 0.06, 0.008, 2), m.steelDarkMat, 0, 1.32, -0.24);
+  // Lower rear tie bar & vertical lumbar/thoracic backrest pad
+  addPart(root, createSmoothRoundedBox(0.68, 0.05, 0.06, 0.008, 2), m.steelDarkMat, 0, 0.04, -0.24);
+  addPart(root, createSmoothRoundedBox(0.68, 0.06, 0.06, 0.008, 2), m.steelDarkMat, 0, 1.32, -0.24);
   const backPad = buildUpholsteredPad(0.36, 0.08, 0.62, m.padMat, m.padBolsterMat, m.stitchMat);
   backPad.position.set(0, 1.38, -0.16);
   backPad.rotation.x = Math.PI / 2;
@@ -577,32 +801,60 @@ export function buildCableCrossover(m: EquipmentMaterials): CableCrossoverStatio
   const root = new THREE.Group();
   const colX = 1.08;
   for (const sx of [-colX, colX]) {
+    const side = sx > 0 ? 1 : -1;
     addPart(root, createSmoothRoundedBox(0.075, 2.24, 0.075, 0.01, 2), m.steelMat, sx, 1.12, -0.18);
+    // Widened base extension cleanly seats both main column and side weight stack
     addPart(
       root,
-      createSmoothRoundedBox(0.24, 0.052, 0.64, 0.01, 2),
+      createSmoothRoundedBox(0.42, 0.052, 0.64, 0.01, 2),
       m.steelDarkMat,
-      sx,
+      sx + side * 0.09,
       0.026,
       -0.18,
     );
     // Chrome trolley slide bar
     addPart(root, new THREE.CylinderGeometry(0.014, 0.014, 2.04, 12), m.chromeMat, sx, 1.1, -0.08);
-    // Compact side weight stack
+    // Side weight stack guide rods & seated plate stack
+    for (const gz of [-0.3, -0.14]) {
+      addPart(
+        root,
+        new THREE.CylinderGeometry(0.009, 0.009, 1.04, 10),
+        m.chromeMat,
+        sx + side * 0.14,
+        0.57,
+        gz,
+      );
+    }
+    addPart(
+      root,
+      createSmoothRoundedBox(0.18, 0.036, 0.28, 0.006, 2),
+      m.rubberMat,
+      sx + side * 0.14,
+      0.07,
+      -0.22,
+    );
     addPart(
       root,
       createSmoothRoundedBox(0.16, 0.72, 0.24, 0.01, 2),
       m.plateDarkMat,
-      sx + (sx > 0 ? 0.12 : -0.12),
-      0.54,
+      sx + side * 0.14,
+      0.44,
       -0.22,
     );
     addPart(
       root,
       createSmoothRoundedBox(0.17, 0.06, 0.25, 0.008, 2),
       m.plateCoralMat,
-      sx + (sx > 0 ? 0.12 : -0.12),
-      0.78,
+      sx + side * 0.14,
+      0.68,
+      -0.22,
+    );
+    addPart(
+      root,
+      createSmoothRoundedBox(0.24, 0.044, 0.26, 0.008, 2),
+      m.steelDarkMat,
+      sx + side * 0.09,
+      1.08,
       -0.22,
     );
   }
@@ -668,33 +920,60 @@ export function buildSeatedMachine(m: EquipmentMaterials): SeatedMachineStation 
     -0.48,
   );
 
+  // Overhead cantilevered boom + twin pivot crossbar tying lever arms to weight stack column
+  addPart(root, createSmoothRoundedBox(0.14, 0.076, 0.66, 0.012, 2), m.steelDarkMat, 0, 1.54, -0.2);
+  addPart(root, createSmoothRoundedBox(0.78, 0.064, 0.076, 0.01, 2), m.steelMat, 0, 1.5, 0.08);
+  for (const px of [-0.36, 0.36]) {
+    const pivotCam = new THREE.CylinderGeometry(0.048, 0.048, 0.052, 16);
+    pivotCam.rotateZ(Math.PI / 2);
+    addPart(root, pivotCam, m.chromeMat, px, 1.5, 0.08);
+  }
+
   // Seat
   addPart(root, createSmoothRoundedBox(0.072, 0.44, 0.072, 0.01, 2), m.steelMat, 0, 0.24, 0.04);
   const seat = buildUpholsteredPad(0.36, 0.075, 0.34, m.padMat, m.padBolsterMat, m.stitchMat);
   seat.position.set(0, 0.47, 0.04);
   root.add(seat);
 
-  // Backrest pad (used for Machine Chest Press & Shoulder Press)
+  // Backrest pad with grounded mounting post (used for Machine Chest Press & Shoulder Press)
   const backPad = new THREE.Group();
+  addPart(backPad, createSmoothRoundedBox(0.06, 0.88, 0.06, 0.009, 2), m.steelMat, 0, 0.48, -0.24);
+  addPart(
+    backPad,
+    createSmoothRoundedBox(0.054, 0.054, 0.18, 0.008, 2),
+    m.steelDarkMat,
+    0,
+    0.48,
+    -0.35,
+  );
+  addPart(
+    backPad,
+    createSmoothRoundedBox(0.054, 0.054, 0.07, 0.008, 2),
+    m.steelDarkMat,
+    0,
+    0.88,
+    -0.21,
+  );
   const bp = buildUpholsteredPad(0.32, 0.08, 0.7, m.padMat, m.padBolsterMat, m.stitchMat);
   bp.position.set(0, 0.9, -0.18);
   bp.rotation.x = 1.48;
   backPad.add(bp);
   root.add(backPad);
 
-  // Front chest support pad (used for Chest-Supported Machine Row)
+  // Front chest support pad facing -Z toward seated athlete's chest (used for Machine Row)
   const chestPad = new THREE.Group();
+  addPart(chestPad, createSmoothRoundedBox(0.056, 0.9, 0.056, 0.008, 2), m.steelMat, 0, 0.49, 0.34);
   addPart(
     chestPad,
-    createSmoothRoundedBox(0.056, 0.74, 0.056, 0.008, 2),
-    m.steelMat,
+    createSmoothRoundedBox(0.05, 0.05, 0.08, 0.007, 2),
+    m.steelDarkMat,
     0,
-    0.42,
-    0.34,
+    0.92,
+    0.315,
   );
   const cp = buildUpholsteredPad(0.28, 0.08, 0.44, m.padMat, m.padBolsterMat, m.stitchMat);
   cp.position.set(0, 0.94, 0.28);
-  cp.rotation.x = 1.42;
+  cp.rotation.x = -1.42; // cushion faces -Z toward seated athlete's chest
   chestPad.add(cp);
   root.add(chestPad);
 
@@ -706,11 +985,19 @@ export function buildSeatedMachine(m: EquipmentMaterials): SeatedMachineStation 
     addPart(g, handle, m.rubberMat, 0, 0, 0);
     addPart(
       g,
-      createSmoothRoundedBox(0.036, 0.48, 0.044, 0.007, 2),
+      createSmoothRoundedBox(0.036, 0.5, 0.044, 0.007, 2),
       m.chromeMat,
       side * 0.08,
-      0.24,
-      -0.04,
+      0.25,
+      -0.02,
+    );
+    addPart(
+      g,
+      createSmoothRoundedBox(0.044, 0.044, 0.06, 0.006, 2),
+      m.steelDarkMat,
+      side * 0.08,
+      0.49,
+      -0.02,
     );
     addPart(g, createSmoothRoundedBox(0.03, 0.03, 0.03, 0.005, 1), m.stitchMat, side * -0.09, 0, 0);
     root.add(g);
@@ -735,29 +1022,52 @@ export function buildSeatedCalf(m: EquipmentMaterials): SeatedCalfStation {
   addPart(root, createSmoothRoundedBox(0.46, 0.14, 0.14, 0.01, 2), m.plateDarkMat, 0, 0.1, 0.24);
   addPart(root, createSmoothRoundedBox(0.44, 0.016, 0.12, 0.004, 1), m.rubberMat, 0, 0.175, 0.24);
 
-  // Pivoting knee-pad lever arm (pivots at front z=0.52)
+  // Grounded vertical pivot stanchion post from base to pivot (0, 0.36, 0.52)
+  addPart(root, createSmoothRoundedBox(0.072, 0.35, 0.072, 0.01, 2), m.steelMat, 0, 0.2, 0.52);
+  const pivotAxle = new THREE.CylinderGeometry(0.034, 0.034, 0.11, 16);
+  pivotAxle.rotateZ(Math.PI / 2);
+  addPart(root, pivotAxle, m.chromeMat, 0, 0.36, 0.52);
+
+  // Pivoting knee-pad lever arm connected directly to pivot (0, 0.36, 0.52)
   const arm = new THREE.Group();
   arm.position.set(0, 0.36, 0.52);
+  // Diagonal beam from pivot (0,0,0) cleanly to knee pad crossbar (0, 0.28, -0.34)
   addPart(
     arm,
-    createSmoothRoundedBox(0.06, 0.06, 0.56, 0.009, 2),
+    createSmoothRoundedBox(0.06, 0.06, 0.46, 0.009, 2),
     m.steelMat,
     0,
-    0.16,
-    -0.24,
-    -0.22,
+    0.14,
+    -0.17,
+    0.69,
+  );
+  addPart(
+    arm,
+    createSmoothRoundedBox(0.36, 0.044, 0.044, 0.007, 2),
+    m.steelDarkMat,
+    0,
+    0.28,
+    -0.34,
   );
   for (const sx of [-0.14, 0.14]) {
+    // Knee pad cushion flipped to face -Y (down onto athlete's knees!)
     const kPad = buildUpholsteredPad(0.14, 0.075, 0.18, m.padMat, m.padBolsterMat, m.stitchMat);
-    kPad.position.set(sx, 0.26, -0.34);
+    kPad.position.set(sx, 0.24, -0.34);
+    kPad.rotation.x = Math.PI;
     arm.add(kPad);
   }
-  const horn = new THREE.CylinderGeometry(0.02, 0.02, 0.24, 14);
+  // Symmetric weight horn & dual Olympic bumper plates on both sides of arm beam
+  const horn = new THREE.CylinderGeometry(0.02, 0.02, 0.44, 14);
   horn.rotateZ(Math.PI / 2);
-  addPart(arm, horn, m.chromeMat, 0, 0.14, -0.02);
-  const plate = buildBumperPlate(0.16, 0.046, m.plateCoralMat, m.chromeMat);
-  plate.position.set(0.14, 0.14, -0.02);
-  arm.add(plate);
+  addPart(arm, horn, m.chromeMat, 0, 0.07, -0.085);
+  for (const sx of [-1, 1]) {
+    const plate = buildBumperPlate(0.16, 0.046, m.plateCoralMat, m.chromeMat);
+    plate.position.set(sx * 0.14, 0.07, -0.085);
+    arm.add(plate);
+    const collar = new THREE.CylinderGeometry(0.032, 0.032, 0.024, 14);
+    collar.rotateZ(Math.PI / 2);
+    addPart(arm, collar, m.stitchMat, sx * 0.185, 0.07, -0.085);
+  }
   root.add(arm);
 
   return { root, arm };
@@ -933,6 +1243,12 @@ export function buildSkiErg(m: EquipmentMaterials): SkiErgStation {
     addPart(root, createSmoothRoundedBox(0.062, 2.08, 0.075, 0.01, 2), m.steelMat, sx, 1.06, 0.68);
   }
   addPart(root, createSmoothRoundedBox(0.56, 0.09, 0.22, 0.014, 2), m.steelDarkMat, 0, 2.08, 0.62);
+  // Twin top pulley sheaves aligned to cable emergence points (±0.20, 2.04, 0.58)
+  for (const px of [-0.2, 0.2]) {
+    const pulley = buildPulleyWheel(0.042, m.steelDarkMat, m.plateDarkMat, m.chromeMat);
+    pulley.position.set(px, 2.04, 0.58);
+    root.add(pulley);
+  }
   // Flywheel damper cage at mid-height
   const cage = new THREE.CylinderGeometry(0.22, 0.22, 0.12, 22);
   cage.rotateX(Math.PI / 2);
@@ -941,7 +1257,8 @@ export function buildSkiErg(m: EquipmentMaterials): SkiErgStation {
   rim.rotateX(Math.PI / 2);
   addPart(root, rim, m.plateCoralMat, 0, 0.56, 0.68, 0, 0, 0, false, true);
 
-  // Performance telemetry monitor
+  // Horizontal monitor crossbar between columns + performance telemetry monitor
+  addPart(root, createSmoothRoundedBox(0.46, 0.048, 0.052, 0.008, 2), m.steelMat, 0, 1.48, 0.66);
   addPart(root, createSmoothRoundedBox(0.16, 0.12, 0.036, 0.007, 2), m.steelDarkMat, 0, 1.48, 0.62);
   addPart(
     root,

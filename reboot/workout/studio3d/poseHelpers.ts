@@ -223,6 +223,64 @@ export function positionBattleRopes(
   buildWave(ropes.ropeR, handR, Math.PI);
 }
 
+/**
+ * Positions a kettlebell so its handle grip bar (local y = +0.050) sits cleanly
+ * inside `handPos`, with the cannonball body oriented along `-upDir` (away from the handle).
+ */
+export function positionKettlebellAtHand(
+  kb: THREE.Object3D,
+  handPos: THREE.Vector3,
+  handleUpDir: THREE.Vector3,
+  faceForwardDir?: THREE.Vector3,
+) {
+  const up = handleUpDir.clone().normalize();
+  const fwd = (
+    faceForwardDir ? faceForwardDir.clone() : new THREE.Vector3(0, 0, 1)
+  ).addScaledVector(up, -(faceForwardDir ? faceForwardDir.dot(up) : up.z));
+  if (fwd.lengthSq() < 1e-4) {
+    fwd.set(1, 0, 0).addScaledVector(up, -up.x);
+  }
+  fwd.normalize();
+  const right = new THREE.Vector3().crossVectors(up, fwd).normalize();
+  fwd.crossVectors(right, up).normalize();
+  const m = new THREE.Matrix4().makeBasis(right, up, fwd);
+  kb.quaternion.setFromRotationMatrix(m);
+  // Shift root down by 0.050m along handleUpDir so the grip bar (local y = +0.050) sits in handPos
+  kb.position.copy(handPos).addScaledVector(up, -0.05);
+}
+
+/**
+ * Computes an anatomically smooth curved spine midpoint between pelvis and ribcage
+ * (positive archOffset = chest-open extension; negative = rounded flexion).
+ */
+export function computeCurvedSpineMid(
+  pelvis: THREE.Vector3,
+  ribcage: THREE.Vector3,
+  torsoForward: THREE.Vector3,
+  archOffset: number,
+): THREE.Vector3 {
+  const clamped = THREE.MathUtils.clamp(archOffset, -0.085, 0.085);
+  return new THREE.Vector3()
+    .lerpVectors(pelvis, ribcage, 0.5)
+    .addScaledVector(torsoForward.clone().normalize(), clamped);
+}
+
+/**
+ * Clamps a target point within `maxDist` of `origin` to prevent unnatural limb hyper-extension.
+ */
+export function clampReach(
+  origin: THREE.Vector3,
+  target: THREE.Vector3,
+  maxDist: number,
+): THREE.Vector3 {
+  const delta = new THREE.Vector3().subVectors(target, origin);
+  const len = delta.length();
+  if (len > maxDist && len > 1e-5) {
+    return origin.clone().addScaledVector(delta, maxDist / len);
+  }
+  return target.clone();
+}
+
 export function updateLinePoints(line: THREE.Line, pts: THREE.Vector3[]) {
   const arr = new Float32Array(pts.length * 3);
   for (let i = 0; i < pts.length; i++) {
@@ -320,25 +378,27 @@ export function makeSupineBenchPose(benchTop = 0.48): RigPose {
 }
 
 /**
- * Clean supine decline bench pose (head lower at -Z, knees hooked at +Z rollers).
+ * Clean supine decline bench pose (head lower at -Z, knees hooked cleanly over +Z rollers).
+ * Calibrated directly to declineBench pad plane (center (0, 0.48, -0.04), rx = -0.28 rad)
+ * so the torso rests flush ON TOP of the cushion with zero pad clipping.
  */
 export function makeDeclineBenchPose(): RigPose {
   return {
-    pelvis: new THREE.Vector3(0, 0.57, 0.14),
-    ribcage: new THREE.Vector3(0, 0.44, -0.26),
-    head: new THREE.Vector3(0, 0.37, -0.46),
-    torsoForward: new THREE.Vector3(0, 0.96, -0.28).normalize(),
+    pelvis: new THREE.Vector3(0, 0.675, 0.14),
+    ribcage: new THREE.Vector3(0, 0.556, -0.275),
+    head: new THREE.Vector3(0, 0.51, -0.47),
+    torsoForward: new THREE.Vector3(0, 0.961, -0.276).normalize(),
     torsoRight: new THREE.Vector3(-1, 0, 0),
-    handL: new THREE.Vector3(0.32, 0.96, -0.24),
-    handR: new THREE.Vector3(-0.32, 0.96, -0.24),
-    footL: new THREE.Vector3(0.14, 0.34, 0.6),
-    footR: new THREE.Vector3(-0.14, 0.34, 0.6),
+    handL: new THREE.Vector3(0.32, 1.06, -0.22),
+    handR: new THREE.Vector3(-0.32, 1.06, -0.22),
+    footL: new THREE.Vector3(0.15, 0.31, 0.67),
+    footR: new THREE.Vector3(-0.15, 0.31, 0.67),
     elbowPoleL: new THREE.Vector3(0.65, -0.55, 0.52).normalize(),
     elbowPoleR: new THREE.Vector3(-0.65, -0.55, 0.52).normalize(),
     kneePoleL: new THREE.Vector3(0.12, 0.85, 0.5).normalize(),
     kneePoleR: new THREE.Vector3(-0.12, 0.85, 0.5).normalize(),
-    footForwardL: new THREE.Vector3(0, -0.5, 0.86).normalize(),
-    footForwardR: new THREE.Vector3(0, -0.5, 0.86).normalize(),
+    footForwardL: new THREE.Vector3(0, -0.35, 0.94).normalize(),
+    footForwardR: new THREE.Vector3(0, -0.35, 0.94).normalize(),
   };
 }
 
@@ -346,10 +406,11 @@ export function makeDeclineBenchPose(): RigPose {
  * Clean quadruped hands-and-knees base pose on the floor mat (facing +Z).
  */
 export function makeQuadrupedPose(archDeltaY = 0): RigPose {
-  const pelvis = new THREE.Vector3(0, 0.46, -0.26);
-  const ribcage = new THREE.Vector3(0, 0.48, 0.18);
-  const spineMid = new THREE.Vector3(0, 0.47 + archDeltaY, -0.04);
-  const head = new THREE.Vector3(0, 0.5 - archDeltaY * 0.6, 0.38);
+  const clampedArch = THREE.MathUtils.clamp(archDeltaY, -0.065, 0.065);
+  const pelvis = new THREE.Vector3(0, 0.45, -0.24);
+  const ribcage = new THREE.Vector3(0, 0.47, 0.2);
+  const spineMid = new THREE.Vector3(0, 0.46 + clampedArch, -0.02);
+  const head = new THREE.Vector3(0, 0.49 - clampedArch * 0.55, 0.4);
   return {
     pelvis,
     spineMid,
@@ -357,18 +418,20 @@ export function makeQuadrupedPose(archDeltaY = 0): RigPose {
     head,
     torsoForward: new THREE.Vector3(0, -1, 0),
     torsoRight: new THREE.Vector3(-1, 0, 0),
-    handL: new THREE.Vector3(0.19, 0.03, 0.24),
-    handR: new THREE.Vector3(-0.19, 0.03, 0.24),
-    footL: new THREE.Vector3(0.13, 0.04, -0.68),
-    footR: new THREE.Vector3(-0.13, 0.04, -0.68),
+    handL: new THREE.Vector3(0.19, 0.032, 0.22),
+    handR: new THREE.Vector3(-0.19, 0.032, 0.22),
+    footL: new THREE.Vector3(0.13, 0.055, -0.66),
+    footR: new THREE.Vector3(-0.13, 0.055, -0.66),
     elbowPoleL: new THREE.Vector3(0.25, 0.2, -0.95).normalize(),
     elbowPoleR: new THREE.Vector3(-0.25, 0.2, -0.95).normalize(),
     kneePoleL: new THREE.Vector3(0, -1, 0.15).normalize(),
     kneePoleR: new THREE.Vector3(0, -1, 0.15).normalize(),
-    footForwardL: new THREE.Vector3(0, -0.2, -0.98).normalize(),
-    footForwardR: new THREE.Vector3(0, -0.2, -0.98).normalize(),
-    headForward: new THREE.Vector3(0, -0.82, 0.57).normalize(),
+    footForwardL: new THREE.Vector3(0, -0.25, -0.97).normalize(),
+    footForwardR: new THREE.Vector3(0, -0.25, -0.97).normalize(),
+    headForward: new THREE.Vector3(0, -0.72, 0.69).normalize(),
     handPostureL: 'flat',
     handPostureR: 'flat',
+    handForwardL: new THREE.Vector3(0, 0, 1),
+    handForwardR: new THREE.Vector3(0, 0, 1),
   };
 }

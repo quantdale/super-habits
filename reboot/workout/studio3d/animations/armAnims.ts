@@ -75,8 +75,12 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.dumbbellL.visible = true;
     const pose = makeStandingBase(0.88, 0, 0.16);
     const ext = 1 - depth;
-    const handY = 1.44 + ext * 0.42;
-    const handZ = -0.14 + ext * 0.14;
+    // Circular arc around elbows behind the skull so dumbbell clears head cleanly at all phases
+    const ang = -0.45 + ext * 1.8;
+    const handY = 1.54 + Math.sin(ang) * 0.255;
+    const handZ = 0.01 - Math.cos(ang) * 0.22;
+    pose.shoulderLiftL = ext * 0.03;
+    pose.shoulderLiftR = ext * 0.03;
     pose.handL.set(0.06, handY, handZ);
     pose.handR.set(-0.06, handY, handZ);
     pose.elbowPoleL.set(0.28, 0.55, 0.78).normalize();
@@ -168,16 +172,19 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     const cL = Math.max(0, wave);
     const cR = Math.max(0, -wave);
     const pose = makeStandingBase(0.88, 0, 0.16);
-    const aL = -1.32 + cL * 2.3;
-    const aR = -1.32 + cR * 2.3;
-    pose.handL.set(0.26 - cL * 0.26, 1.04 + Math.sin(aL) * 0.27, 0.06 + Math.cos(aL) * 0.27);
-    pose.handR.set(-0.26 + cR * 0.26, 1.04 + Math.sin(aR) * 0.27, 0.06 + Math.cos(aR) * 0.27);
+    const aL = -1.32 + cL * 2.15;
+    const aR = -1.32 + cR * 2.15;
+    pose.handL.set(0.26 - cL * 0.2, 1.03 + Math.sin(aL) * 0.26, 0.1 + Math.cos(aL) * 0.24);
+    pose.handR.set(-0.26 + cR * 0.2, 1.03 + Math.sin(aR) * 0.26, 0.1 + Math.cos(aR) * 0.24);
     pose.handRollL = Math.PI / 2;
     pose.handRollR = -Math.PI / 2;
+    // Lateral-downward elbow poles keep upper arms outside the ribcage during cross-body sweep
+    pose.elbowPoleL.set(0.72, -0.6, -0.35).normalize();
+    pose.elbowPoleR.set(-0.72, -0.6, -0.35).normalize();
     eq.dumbbellL.position.copy(pose.handL);
-    eq.dumbbellL.rotation.set(0, Math.PI / 2 - cL * 0.8, 0);
+    eq.dumbbellL.rotation.set(0, Math.PI / 2 - cL * 0.72, aL * 0.75);
     eq.dumbbellR.position.copy(pose.handR);
-    eq.dumbbellR.rotation.set(0, Math.PI / 2 + cR * 0.8, 0);
+    eq.dumbbellR.rotation.set(0, Math.PI / 2 + cR * 0.72, aR * 0.75);
     return { pose, phaseIndex, contraction01: Math.abs(wave), cycle01 };
   },
 
@@ -187,18 +194,18 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.dumbbellL.visible = true;
     eq.dumbbellR.visible = true;
     const curl = 1 - depth;
-    const ang = -1.42 + curl * 2.35;
-    const elbowY = 0.62;
-    const elbowZ = -0.22;
+    const ang = -1.45 + curl * 2.05;
+    const elbowY = 0.58;
+    const elbowZ = -0.16;
     const handL = new THREE.Vector3(
       0.28,
-      elbowY + Math.sin(ang) * 0.27,
-      elbowZ + Math.cos(ang) * 0.27,
+      elbowY + Math.sin(ang) * 0.265,
+      elbowZ + Math.cos(ang) * 0.265,
     );
     const handR = new THREE.Vector3(
       -0.28,
-      elbowY + Math.sin(ang) * 0.27,
-      elbowZ + Math.cos(ang) * 0.27,
+      elbowY + Math.sin(ang) * 0.265,
+      elbowZ + Math.cos(ang) * 0.265,
     );
     eq.dumbbellL.position.copy(handL);
     eq.dumbbellL.rotation.set(0, 0, 0);
@@ -215,8 +222,8 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
         handR,
         footL: new THREE.Vector3(0.24, 0, 0.66),
         footR: new THREE.Vector3(-0.24, 0, 0.66),
-        elbowPoleL: new THREE.Vector3(0.2, -0.6, -0.78).normalize(),
-        elbowPoleR: new THREE.Vector3(-0.2, -0.6, -0.78).normalize(),
+        elbowPoleL: new THREE.Vector3(0.22, -0.62, -0.75).normalize(),
+        elbowPoleR: new THREE.Vector3(-0.22, -0.62, -0.75).normalize(),
         kneePoleL: new THREE.Vector3(0.15, 0.5, 0.85).normalize(),
         kneePoleR: new THREE.Vector3(-0.15, 0.5, 0.85).normalize(),
       },
@@ -231,15 +238,54 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.use('preacherBench');
     const ez = eq.use('ezBar');
     const curl = 1 - depth;
-    const pose = makeSeatedBase(0.52, -0.22, 0.22, 0.16, 0.22);
-    // Elbows anchored cleanly onto 45° preacher pad at (y=0.84, z=0.20)
-    const ang = -0.68 + curl * 2.15;
-    pose.handL.set(0.2, 0.84 + Math.sin(ang) * 0.27, 0.2 + Math.cos(ang) * 0.27);
-    pose.handR.set(-0.2, 0.84 + Math.sin(ang) * 0.27, 0.2 + Math.cos(ang) * 0.27);
-    pose.elbowPoleL.set(0.1, -0.75, 0.65).normalize();
-    pose.elbowPoleR.set(-0.1, -0.75, 0.65).normalize();
-    positionBarBetween(ez.root, pose.handR, pose.handL);
-    return { pose, phaseIndex, contraction01: curl, cycle01 };
+    // Seated cleanly on preacherBench seat (top y=0.506, z=-0.22), chest tucked behind pad crest,
+    // shoulders over top edge so both upper arms rest flush ON the angled 0.72 rad arm pad face
+    const pelvis = new THREE.Vector3(0, 0.62, -0.17);
+    const ribcage = new THREE.Vector3(0, 1.095, -0.045);
+    const head = new THREE.Vector3(0, 1.29, 0.01);
+    const spineDir = new THREE.Vector3().subVectors(ribcage, pelvis).normalize();
+    const torsoForward = new THREE.Vector3(0, -spineDir.z, spineDir.y).normalize();
+    const ang = -0.35 + curl * 1.8;
+    const elbowY = 1.035;
+    const elbowZ = 0.265;
+    const handL = new THREE.Vector3(
+      0.19,
+      elbowY + Math.sin(ang) * 0.25,
+      elbowZ + Math.cos(ang) * 0.25,
+    );
+    const handR = new THREE.Vector3(
+      -0.19,
+      elbowY + Math.sin(ang) * 0.25,
+      elbowZ + Math.cos(ang) * 0.25,
+    );
+    positionBarBetween(ez.root, handR, handL);
+    return {
+      pose: {
+        pelvis,
+        ribcage,
+        head,
+        torsoForward,
+        torsoRight: new THREE.Vector3(-1, 0, 0),
+        shoulderLiftL: 0.055,
+        shoulderLiftR: 0.055,
+        shoulderProtractL: 0.045,
+        shoulderProtractR: 0.045,
+        handL,
+        handR,
+        handRollL: 0.24,
+        handRollR: -0.24,
+        footL: new THREE.Vector3(0.24, 0, 0.16),
+        footR: new THREE.Vector3(-0.24, 0, 0.16),
+        elbowPoleL: new THREE.Vector3(0.06, -0.58, 0.81).normalize(),
+        elbowPoleR: new THREE.Vector3(-0.06, -0.58, 0.81).normalize(),
+        kneePoleL: new THREE.Vector3(0.18, 0.35, 0.92).normalize(),
+        kneePoleR: new THREE.Vector3(-0.18, 0.35, 0.92).normalize(),
+        headForward: new THREE.Vector3(0, -0.28, 0.96).normalize(),
+      },
+      phaseIndex,
+      contraction01: curl,
+      cycle01,
+    };
   },
 
   // 11. Incline Spider Curl (Prone on Incline Bench, Vertical Hanging Arms!)
@@ -248,18 +294,18 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.dumbbellL.visible = true;
     eq.dumbbellR.visible = true;
     const curl = 1 - depth;
-    const ang = -1.48 + curl * 2.25;
-    const elbowY = 0.68;
-    const elbowZ = -0.22;
+    const ang = -1.48 + curl * 2.22;
+    const elbowY = 0.62;
+    const elbowZ = -0.34;
     const handR = new THREE.Vector3(
-      0.26,
-      elbowY + Math.sin(ang) * 0.27,
-      elbowZ - Math.cos(ang) * 0.27,
+      0.25,
+      elbowY + Math.sin(ang) * 0.26,
+      elbowZ - Math.cos(ang) * 0.26,
     );
     const handL = new THREE.Vector3(
-      -0.26,
-      elbowY + Math.sin(ang) * 0.27,
-      elbowZ - Math.cos(ang) * 0.27,
+      -0.25,
+      elbowY + Math.sin(ang) * 0.26,
+      elbowZ - Math.cos(ang) * 0.26,
     );
     eq.dumbbellL.position.copy(handL);
     eq.dumbbellL.rotation.set(0, 0, 0);
@@ -267,19 +313,20 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.dumbbellR.rotation.set(0, 0, 0);
     return {
       pose: {
-        pelvis: new THREE.Vector3(0, 0.58, 0.18),
-        ribcage: new THREE.Vector3(0, 0.9, -0.14),
-        head: new THREE.Vector3(0, 1.06, -0.3),
-        torsoForward: new THREE.Vector3(0, -0.72, -0.69).normalize(),
+        // Chest & pelvis flush ON inclineBench backrest (rx=+0.62), legs straddling cleanly clear of seat
+        pelvis: new THREE.Vector3(0, 0.66, 0.04),
+        ribcage: new THREE.Vector3(0, 0.916, -0.318),
+        head: new THREE.Vector3(0, 1.032, -0.481),
+        torsoForward: new THREE.Vector3(0, -0.814, -0.581).normalize(),
         torsoRight: new THREE.Vector3(1, 0, 0),
         handL,
         handR,
-        footL: new THREE.Vector3(-0.22, 0, 0.66),
-        footR: new THREE.Vector3(0.22, 0, 0.66),
+        footL: new THREE.Vector3(-0.31, 0, 0.48),
+        footR: new THREE.Vector3(0.31, 0, 0.48),
         elbowPoleL: new THREE.Vector3(-0.15, -0.4, 0.9).normalize(),
         elbowPoleR: new THREE.Vector3(0.15, -0.4, 0.9).normalize(),
-        kneePoleL: new THREE.Vector3(0, -0.7, -0.7).normalize(),
-        kneePoleR: new THREE.Vector3(0, -0.7, -0.7).normalize(),
+        kneePoleL: new THREE.Vector3(-0.75, -0.45, -0.48).normalize(),
+        kneePoleR: new THREE.Vector3(0.75, -0.45, -0.48).normalize(),
         headForward: new THREE.Vector3(0, -0.6, -0.8).normalize(),
       },
       phaseIndex,
@@ -295,12 +342,16 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.flatBench.position.set(0, 0, -0.08);
     eq.dumbbellR.visible = true;
     const curl = 1 - depth;
-    const pose = makeSeatedBase(0.5, -0.04, 0.42, 0.44, 0.3);
-    pose.handL.set(0.26, 0.58, 0.34);
+    const pose = makeSeatedBase(0.5, -0.02, 0.52, 0.42, 0.36);
+    pose.kneePoleL.set(0.38, 0.35, 0.85).normalize();
+    pose.kneePoleR.set(-0.54, 0.35, 0.77).normalize();
+    pose.handL.set(0.3, 0.53, 0.33);
     pose.handPostureL = 'flat';
-    const ang = -1.35 + curl * 2.3;
-    pose.handR.set(-0.18 + curl * 0.08, 0.56 + Math.sin(ang) * 0.27, 0.28 + Math.cos(ang) * 0.24);
-    pose.elbowPoleR.set(-0.1, -0.6, -0.78).normalize();
+    pose.handPalmNormalL = new THREE.Vector3(0, 1, 0);
+    pose.handForwardL = new THREE.Vector3(-0.15, 0, 0.99).normalize();
+    const ang = -1.25 + curl * 2.25;
+    pose.handR.set(-0.11 + curl * 0.04, 0.6 + Math.sin(ang) * 0.25, 0.26 + Math.cos(ang) * 0.22);
+    pose.elbowPoleR.set(-0.5, -0.55, -0.67).normalize();
     pose.headForward = new THREE.Vector3(0, -0.5, 0.86).normalize();
     eq.dumbbellR.position.copy(pose.handR);
     eq.dumbbellR.rotation.set(0, 0, 0);
@@ -312,14 +363,14 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.cableTower.visible = true;
     eq.cableTower.rotation.y = Math.PI;
     const curl = 1 - depth;
-    const pose = makeStandingBase(0.88, 0.08, 0.18);
+    const pose = makeStandingBase(0.83, 0.12, 0.18);
     pose.footL.z = 0.22;
     pose.footR.z = -0.14;
-    const ang = -1.65 + curl * 2.45;
-    pose.handR.set(-0.26, 1.04 + Math.sin(ang) * 0.27, -0.12 + Math.cos(ang) * 0.27);
-    pose.handL.set(0.28, 0.88, 0.06);
+    const ang = -1.45 + curl * 1.9;
+    pose.handR.set(-0.25, 0.99 + Math.sin(ang) * 0.26, -0.12 + Math.cos(ang) * 0.26);
+    pose.handL.set(0.28, 0.83, 0.06);
     pose.handPostureL = 'neutral';
-    pose.elbowPoleR.set(-0.15, -0.45, -0.88).normalize();
+    pose.elbowPoleR.set(-0.18, -0.45, -0.87).normalize();
     eq.cableStack.position.y = 0.54 + curl * 0.34;
     positionCableStrands(eq.cableStrands, [
       new THREE.Vector3(0, 0.2, 0.98),
@@ -373,23 +424,23 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     let curl: number;
     let roll: number;
     let phaseIndex: 0 | 1 | 2 | 3;
-    if (t < 0.32) {
-      curl = t / 0.32;
-      curl = curl * curl * (3 - 2 * curl);
+    if (t < 0.25) {
+      const p = t / 0.25;
+      curl = p * p * (3 - 2 * p);
       roll = 0; // supinated up
       phaseIndex = 0;
-    } else if (t < 0.48) {
+    } else if (t < 0.5) {
       curl = 1;
-      roll = ((t - 0.32) / 0.16) * Math.PI; // rotate palms down at top!
+      roll = ((t - 0.25) / 0.25) * Math.PI; // controlled smooth pronation at top
       phaseIndex = 1;
-    } else if (t < 0.88) {
-      const p = (t - 0.48) / 0.4;
+    } else if (t < 0.75) {
+      const p = (t - 0.5) / 0.25;
       curl = 1 - p * p * (3 - 2 * p);
-      roll = Math.PI; // slow pronated negative!
+      roll = Math.PI; // pronated eccentric negative
       phaseIndex = 2;
     } else {
       curl = 0;
-      roll = (1 - (t - 0.88) / 0.12) * Math.PI; // supinate reset
+      roll = (1 - (t - 0.75) / 0.25) * Math.PI; // controlled smooth supination reset
       phaseIndex = 3;
     }
     const pose = makeStandingBase(0.88, 0, 0.16);
@@ -444,11 +495,11 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     const pose = makeSupineBenchPose(0.48);
     const ext = 1 - depth;
     // Upper arms angled slightly back (-Z) for constant long-head tension
-    const ang = -0.32 + ext * 1.98;
-    const elbowY = 0.84;
-    const elbowZ = -0.34;
-    pose.handL.set(0.16, elbowY + Math.sin(ang) * 0.27, elbowZ - Math.cos(ang) * 0.27);
-    pose.handR.set(-0.16, elbowY + Math.sin(ang) * 0.27, elbowZ - Math.cos(ang) * 0.27);
+    const ang = -0.32 + ext * 1.92;
+    const elbowY = 0.81;
+    const elbowZ = -0.32;
+    pose.handL.set(0.16, elbowY + Math.sin(ang) * 0.26, elbowZ - Math.cos(ang) * 0.26);
+    pose.handR.set(-0.16, elbowY + Math.sin(ang) * 0.26, elbowZ - Math.cos(ang) * 0.26);
     pose.elbowPoleL.set(0.15, 0.4, 0.9).normalize();
     pose.elbowPoleR.set(-0.15, 0.4, 0.9).normalize();
     positionBarBetween(ez.root, pose.handR, pose.handL);
@@ -462,11 +513,11 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.dumbbellR.visible = true;
     const pose = makeSupineBenchPose(0.48);
     const ext = 1 - depth;
-    const ang = -0.45 + ext * 2.05;
-    const elbowY = 0.84;
-    const elbowZ = -0.34;
-    pose.handL.set(0.22, elbowY + Math.sin(ang) * 0.27, elbowZ - Math.cos(ang) * 0.27);
-    pose.handR.set(-0.22, elbowY + Math.sin(ang) * 0.27, elbowZ - Math.cos(ang) * 0.27);
+    const ang = -0.4 + ext * 2.0;
+    const elbowY = 0.81;
+    const elbowZ = -0.32;
+    pose.handL.set(0.22, elbowY + Math.sin(ang) * 0.26, elbowZ - Math.cos(ang) * 0.26);
+    pose.handR.set(-0.22, elbowY + Math.sin(ang) * 0.26, elbowZ - Math.cos(ang) * 0.26);
     pose.elbowPoleL.set(0.18, 0.4, 0.9).normalize();
     pose.elbowPoleR.set(-0.18, 0.4, 0.9).normalize();
     eq.dumbbellL.position.copy(pose.handL);
@@ -481,12 +532,17 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.use('declineBench');
     const ez = eq.use('ezBar');
     const pose = makeDeclineBenchPose();
+    // Hook ankles cleanly behind lower roller (y=0.36, z=0.62) with knees resting over upper roller (y=0.68, z=0.57)
+    pose.footL.set(0.15, 0.34, 0.51);
+    pose.footR.set(-0.15, 0.34, 0.51);
+    pose.kneePoleL.set(0.12, 0.85, 0.5).normalize();
+    pose.kneePoleR.set(-0.12, 0.85, 0.5).normalize();
     const ext = 1 - depth;
-    const ang = -0.36 + ext * 1.98;
-    const elbowY = 0.72;
-    const elbowZ = -0.34;
-    pose.handL.set(0.16, elbowY + Math.sin(ang) * 0.27, elbowZ - Math.cos(ang) * 0.27);
-    pose.handR.set(-0.16, elbowY + Math.sin(ang) * 0.27, elbowZ - Math.cos(ang) * 0.27);
+    const ang = -0.36 + ext * 1.92;
+    const elbowY = 0.76;
+    const elbowZ = -0.32;
+    pose.handL.set(0.17, elbowY + Math.sin(ang) * 0.265, elbowZ - Math.cos(ang) * 0.265);
+    pose.handR.set(-0.17, elbowY + Math.sin(ang) * 0.265, elbowZ - Math.cos(ang) * 0.265);
     pose.elbowPoleL.set(0.15, 0.4, 0.9).normalize();
     pose.elbowPoleR.set(-0.15, 0.4, 0.9).normalize();
     positionBarBetween(ez.root, pose.handR, pose.handL);
@@ -498,11 +554,11 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.cableTower.visible = true;
     eq.cableTower.rotation.y = Math.PI;
     const ext = 1 - depth;
-    const pose = makeStandingBase(0.86, 0.28, 0.18);
-    pose.footL.z = 0.26;
-    pose.footR.z = -0.2;
-    const hy = 1.46 + ext * 0.24;
-    const hz = -0.02 + ext * 0.48;
+    const pose = makeStandingBase(0.81, 0.28, 0.18);
+    pose.footL.z = 0.24;
+    pose.footR.z = -0.18;
+    const hy = 1.4 + ext * 0.2;
+    const hz = 0.02 + ext * 0.44;
     const spread = 0.08 + ext * 0.08;
     pose.handL.set(spread, hy, hz);
     pose.handR.set(-spread, hy, hz);
@@ -561,14 +617,14 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.flatBench.visible = true;
     eq.dumbbellR.visible = true;
     const ext = 1 - depth;
-    // Right upper arm held horizontal back along ribs; forearm swings from vertical down to straight back!
+    // Right upper arm held horizontal back along ribs; forearm swings cleanly outside standing right thigh
     const ang = -Math.PI / 2 + ext * 1.48;
-    const elbowY = 0.84;
-    const elbowZ = 0.04;
+    const elbowY = 0.85;
+    const elbowZ = 0.06;
     const handR = new THREE.Vector3(
-      -0.24,
-      elbowY + Math.sin(ang) * 0.27,
-      elbowZ - Math.cos(ang) * 0.27,
+      -0.29,
+      elbowY + Math.sin(ang) * 0.265,
+      elbowZ - Math.cos(ang) * 0.265,
     );
     eq.dumbbellR.position.copy(handR);
     eq.dumbbellR.rotation.set(0, Math.PI / 2, 0);
@@ -579,16 +635,18 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
         head: new THREE.Vector3(0.02, 0.94, 0.44),
         torsoForward: new THREE.Vector3(0, -0.96, 0.28).normalize(),
         torsoRight: new THREE.Vector3(-1, 0, 0),
-        handL: new THREE.Vector3(0.07, 0.45, 0.36),
+        handL: new THREE.Vector3(0.07, 0.455, 0.36),
         handR,
         footL: new THREE.Vector3(0.06, 0.46, -0.58),
-        footR: new THREE.Vector3(-0.34, 0, -0.24),
+        footR: new THREE.Vector3(-0.28, 0, -0.44),
         elbowPoleL: new THREE.Vector3(0.2, 0.3, -0.9).normalize(),
-        elbowPoleR: new THREE.Vector3(-0.15, 0.88, -0.45).normalize(),
+        elbowPoleR: new THREE.Vector3(-0.18, 0.88, -0.44).normalize(),
         kneePoleL: new THREE.Vector3(0, -0.95, 0.32).normalize(),
-        kneePoleR: new THREE.Vector3(-0.2, 0.2, 1).normalize(),
+        kneePoleR: new THREE.Vector3(-0.15, 0.2, 0.97).normalize(),
         headForward: new THREE.Vector3(0, -0.82, 0.57).normalize(),
         handPostureL: 'flat',
+        handPalmNormalL: new THREE.Vector3(0, 1, 0),
+        handForwardL: new THREE.Vector3(0, 0, 1),
       },
       phaseIndex,
       contraction01: ext,
@@ -603,43 +661,47 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.dumbbellR.visible = true;
     const pose = makeSupineBenchPose(0.48);
     const ext = 1 - depth;
-    pose.handL.set(0.09 + ext * 0.14, 0.68 + ext * 0.4, -0.22);
-    pose.handR.set(-0.09 - ext * 0.14, 0.68 + ext * 0.4, -0.22);
-    pose.elbowPoleL.set(0.95, 0.15, 0.2).normalize();
-    pose.elbowPoleR.set(-0.95, 0.15, 0.2).normalize();
+    pose.handL.set(0.14 + ext * 0.12, 0.78 + ext * 0.3, -0.22);
+    pose.handR.set(-0.14 - ext * 0.12, 0.78 + ext * 0.3, -0.22);
+    pose.elbowPoleL.set(0.95, 0.18, 0.22).normalize();
+    pose.elbowPoleR.set(-0.95, 0.18, 0.22).normalize();
     eq.dumbbellL.position.copy(pose.handL);
-    eq.dumbbellL.rotation.set(0, 0, (1 - ext) * 0.9);
+    eq.dumbbellL.rotation.set(0, 0, (1 - ext) * 0.56);
     eq.dumbbellR.position.copy(pose.handR);
-    eq.dumbbellR.rotation.set(0, 0, -(1 - ext) * 0.9);
+    eq.dumbbellR.rotation.set(0, 0, -(1 - ext) * 0.56);
     return { pose, phaseIndex, contraction01: ext, cycle01 };
   },
 
   // 27. Diamond Push-Up (Close Triangle Hands Under Sternum!)
   diamond_push_up: ({ depth, phaseIndex, cycle01, eq }) => {
     eq.floorMat.visible = true;
-    const ang = 0.34 - depth * 0.18;
-    const pivotZ = -0.78;
-    const footY = 0.04;
+    const ang = 0.36 - depth * 0.16;
+    const pivotZ = -0.8;
+    const pivotY = 0.108;
     return {
       pose: {
-        pelvis: new THREE.Vector3(0, footY + Math.sin(ang) * 0.82, pivotZ + Math.cos(ang) * 0.82),
-        ribcage: new THREE.Vector3(0, footY + Math.sin(ang) * 1.26, pivotZ + Math.cos(ang) * 1.26),
-        head: new THREE.Vector3(0, footY + Math.sin(ang) * 1.48, pivotZ + Math.cos(ang) * 1.48),
+        pelvis: new THREE.Vector3(0, pivotY + Math.sin(ang) * 0.81, pivotZ + Math.cos(ang) * 0.81),
+        ribcage: new THREE.Vector3(0, pivotY + Math.sin(ang) * 1.25, pivotZ + Math.cos(ang) * 1.25),
+        head: new THREE.Vector3(0, pivotY + Math.sin(ang) * 1.45, pivotZ + Math.cos(ang) * 1.45),
         torsoForward: new THREE.Vector3(0, -Math.cos(ang), Math.sin(ang)).normalize(),
         torsoRight: new THREE.Vector3(-1, 0, 0),
-        handL: new THREE.Vector3(0.075, 0.042, 0.46), // diamond close hands!
-        handR: new THREE.Vector3(-0.075, 0.042, 0.46),
-        footL: new THREE.Vector3(0.11, 0.02, pivotZ),
-        footR: new THREE.Vector3(-0.11, 0.02, pivotZ),
+        handL: new THREE.Vector3(0.068, 0.032, 0.4), // diamond close hands under sternum!
+        handR: new THREE.Vector3(-0.068, 0.032, 0.4),
+        footL: new THREE.Vector3(0.11, 0.044, pivotZ - 0.02),
+        footR: new THREE.Vector3(-0.11, 0.044, pivotZ - 0.02),
         elbowPoleL: new THREE.Vector3(0.42, 0.55, -0.72).normalize(),
         elbowPoleR: new THREE.Vector3(-0.42, 0.55, -0.72).normalize(),
-        kneePoleL: new THREE.Vector3(0, -1, 0),
-        kneePoleR: new THREE.Vector3(0, -1, 0),
-        footForwardL: new THREE.Vector3(0, -0.78, 0.62).normalize(),
-        footForwardR: new THREE.Vector3(0, -0.78, 0.62).normalize(),
+        kneePoleL: new THREE.Vector3(0, -0.25, 0.97).normalize(),
+        kneePoleR: new THREE.Vector3(0, -0.25, 0.97).normalize(),
+        footForwardL: new THREE.Vector3(0, -0.72, 0.69).normalize(),
+        footForwardR: new THREE.Vector3(0, -0.72, 0.69).normalize(),
         headForward: new THREE.Vector3(0, -0.92, 0.38).normalize(),
         handPostureL: 'flat',
         handPostureR: 'flat',
+        handPalmNormalL: new THREE.Vector3(0, 1, 0),
+        handPalmNormalR: new THREE.Vector3(0, 1, 0),
+        handForwardL: new THREE.Vector3(-0.28, 0, 0.96).normalize(),
+        handForwardR: new THREE.Vector3(0.28, 0, 0.96).normalize(),
       },
       phaseIndex,
       contraction01: depth,
@@ -652,21 +714,21 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.flatBench.visible = true;
     eq.flatBench.rotation.y = Math.PI / 2;
     eq.flatBench.position.set(0, 0, -0.34);
-    const drop = depth * 0.28;
-    const pelvis = new THREE.Vector3(0, 0.44 - drop, 0.02);
-    const ribcage = new THREE.Vector3(0, 0.86 - drop, -0.04);
-    const head = new THREE.Vector3(0, 1.06 - drop, -0.04);
+    const drop = depth * 0.26;
+    const pelvis = new THREE.Vector3(0, 0.44 - drop, 0.05);
+    const ribcage = new THREE.Vector3(0, 0.86 - drop, -0.02);
+    const head = new THREE.Vector3(0, 1.06 - drop, -0.02);
     return {
       pose: {
         pelvis,
         ribcage,
         head,
-        torsoForward: new THREE.Vector3(0, 0.14, 0.99).normalize(),
+        torsoForward: new THREE.Vector3(0, 0.16, 0.99).normalize(),
         torsoRight: new THREE.Vector3(-1, 0, 0),
-        handL: new THREE.Vector3(0.24, 0.45, -0.19),
-        handR: new THREE.Vector3(-0.24, 0.45, -0.19),
-        footL: new THREE.Vector3(0.13, 0.04, 0.78),
-        footR: new THREE.Vector3(-0.13, 0.04, 0.78),
+        handL: new THREE.Vector3(0.24, 0.455, -0.185),
+        handR: new THREE.Vector3(-0.24, 0.455, -0.185),
+        footL: new THREE.Vector3(0.13, 0.04, 0.79),
+        footR: new THREE.Vector3(-0.13, 0.04, 0.79),
         elbowPoleL: new THREE.Vector3(0.25, 0.2, -0.94).normalize(),
         elbowPoleR: new THREE.Vector3(-0.25, 0.2, -0.94).normalize(),
         kneePoleL: new THREE.Vector3(0, 1, 0),
@@ -675,6 +737,10 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
         footForwardR: new THREE.Vector3(0, 0.9, 0.44).normalize(),
         handPostureL: 'flat',
         handPostureR: 'flat',
+        handPalmNormalL: new THREE.Vector3(0, 1, 0),
+        handPalmNormalR: new THREE.Vector3(0, 1, 0),
+        handForwardL: new THREE.Vector3(0, 0, 1),
+        handForwardR: new THREE.Vector3(0, 0, 1),
       },
       phaseIndex,
       contraction01: depth,
@@ -705,10 +771,10 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.flatBench.position.set(0, 0, -0.1);
     eq.barbell.visible = true;
     const curl = 1 - depth;
-    const pose = makeSeatedBase(0.5, -0.04, 0.34, 0.42, 0.18);
-    const wy = 0.46 + curl * 0.12;
-    pose.handL.set(0.18, wy, 0.48);
-    pose.handR.set(-0.18, wy, 0.48);
+    const pose = makeSeatedBase(0.5, -0.04, 0.44, 0.42, 0.2);
+    const wy = 0.5 + curl * 0.1;
+    pose.handL.set(0.19, wy, 0.44);
+    pose.handR.set(-0.19, wy, 0.44);
     pose.elbowPoleL.set(0.1, -0.8, -0.6).normalize();
     pose.elbowPoleR.set(-0.1, -0.8, -0.6).normalize();
     pose.headForward = new THREE.Vector3(0, -0.45, 0.89).normalize();
@@ -724,10 +790,10 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.dumbbellL.visible = true;
     eq.dumbbellR.visible = true;
     const ext = 1 - depth;
-    const pose = makeSeatedBase(0.5, -0.04, 0.34, 0.42, 0.18);
-    const wy = 0.45 + ext * 0.12;
-    pose.handL.set(0.19, wy, 0.48);
-    pose.handR.set(-0.19, wy, 0.48);
+    const pose = makeSeatedBase(0.5, -0.04, 0.44, 0.42, 0.18);
+    const wy = 0.48 + ext * 0.1;
+    pose.handL.set(0.19, wy, 0.44);
+    pose.handR.set(-0.19, wy, 0.44);
     pose.handRollL = Math.PI;
     pose.handRollR = -Math.PI;
     pose.elbowPoleL.set(0.1, -0.8, -0.6).normalize();
@@ -744,10 +810,12 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
   behind_back_wrist_curl: ({ depth, phaseIndex, cycle01, eq }) => {
     eq.barbell.visible = true;
     const curl = 1 - depth;
-    const pose = makeStandingBase(0.88, 0.04, 0.17);
-    const wy = 0.74 + curl * 0.1;
-    pose.handL.set(0.25, wy, -0.16);
-    pose.handR.set(-0.25, wy, -0.16);
+    const pose = makeStandingBase(0.87, 0, 0.17);
+    const wy = 0.78 + curl * 0.09;
+    pose.handL.set(0.24, wy, -0.14);
+    pose.handR.set(-0.24, wy, -0.14);
+    pose.handRollL = Math.PI;
+    pose.handRollR = -Math.PI;
     pose.elbowPoleL.set(0.2, 0.1, -0.95).normalize();
     pose.elbowPoleR.set(-0.2, 0.1, -0.95).normalize();
     positionBarBetween(eq.barbell, pose.handR, pose.handL);
@@ -758,11 +826,11 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
   plate_pinch_hold: ({ cycle01, phaseIndex, eq }) => {
     const plate = eq.use('weightPlate');
     const breathe = Math.sin(cycle01 * Math.PI * 2) * 0.012;
-    const pose = makeStandingBase(0.88 + breathe, 0, 0.17);
-    pose.handR.set(-0.29, 0.76 + breathe, 0.02);
-    pose.handL.set(0.26, 0.82 + breathe, 0.02);
+    const pose = makeStandingBase(0.86 + breathe, 0, 0.17);
+    pose.handR.set(-0.29, 0.74 + breathe, 0.02);
+    pose.handL.set(0.26, 0.8 + breathe, 0.02);
     pose.handPostureL = 'neutral';
-    plate.root.position.set(-0.31, 0.59 + breathe, 0.02);
+    plate.root.position.set(-0.31, 0.57 + breathe, 0.02);
     plate.root.rotation.set(0, Math.PI / 2, 0);
     return { pose, phaseIndex, contraction01: 0.78 + breathe * 12, cycle01 };
   },
@@ -773,19 +841,19 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     const breathe = Math.sin(cycle01 * Math.PI * 2) * 0.015;
     return {
       pose: {
-        pelvis: new THREE.Vector3(0, 1.16 + breathe, -0.02),
-        ribcage: new THREE.Vector3(0, 1.6 + breathe, -0.02),
-        head: new THREE.Vector3(0, 1.8 + breathe, -0.02),
+        pelvis: new THREE.Vector3(0, 1.3 + breathe, -0.02),
+        ribcage: new THREE.Vector3(0, 1.74 + breathe, -0.02),
+        head: new THREE.Vector3(0, 1.94 + breathe, -0.02),
         torsoForward: new THREE.Vector3(0, 0, 1),
         torsoRight: new THREE.Vector3(-1, 0, 0),
-        shoulderLiftL: -0.02, // active depressed pack!
-        shoulderLiftR: -0.02,
-        handL: new THREE.Vector3(0.24, 2.22, 0),
-        handR: new THREE.Vector3(-0.24, 2.22, 0),
+        shoulderLiftL: 0.01,
+        shoulderLiftR: 0.01,
+        handL: new THREE.Vector3(0.22, 2.22, 0),
+        handR: new THREE.Vector3(-0.22, 2.22, 0),
         handPostureL: 'fist',
         handPostureR: 'fist',
-        footL: new THREE.Vector3(0.1, 0.4 + breathe, -0.12),
-        footR: new THREE.Vector3(-0.1, 0.4 + breathe, -0.12),
+        footL: new THREE.Vector3(0.1, 0.56 + breathe, -0.14),
+        footR: new THREE.Vector3(-0.1, 0.56 + breathe, -0.14),
         elbowPoleL: new THREE.Vector3(0.45, -0.2, -0.85).normalize(),
         elbowPoleR: new THREE.Vector3(-0.45, -0.2, -0.85).normalize(),
         kneePoleL: new THREE.Vector3(0.08, 0.1, 1).normalize(),
