@@ -173,6 +173,12 @@ export const appMetaKeys = {
     'portable.last_import_owner_fingerprint',
     'sync',
   ),
+  /** Sealed Architectural Almanac monument stamps (calendar + festival commemorations).
+   *  Local-only visual progression ledger — never backed up, never synced. */
+  almanacMonumentStamps: defineJsonKey('almanac.monument_stamps.v1', 'system', 'local_only'),
+  /** Conservatory & Almanac visual preferences (next plant species, per-date festival overrides).
+   *  Local-only UI preference state — never backed up, never synced. */
+  conservatoryPrefs: defineJsonKey('conservatory.prefs.v1', 'system', 'local_only'),
 } as const;
 
 export async function getAppMetaText(
