@@ -32,16 +32,7 @@ export type StudioIconName = keyof typeof Ionicons.glyphMap;
  * plus subtle specular top sheen and mechanical sound feedback.
  */
 export type TactileButtonTone =
-  | 'coral'
-  | 'green'
-  | 'blue'
-  | 'violet'
-  | 'amber'
-  | 'pink'
-  | 'volt'
-  | 'ink'
-  | 'surface'
-  | 'ghost';
+  'coral' | 'green' | 'blue' | 'violet' | 'amber' | 'pink' | 'volt' | 'ink' | 'surface' | 'ghost';
 
 export function TactileButton({
   label,
@@ -78,13 +69,55 @@ export function TactileButton({
     TactileButtonTone,
     { bg: string; deep: string; fg: string; border: string; hasLip: boolean }
   > = {
-    coral: { bg: palette.coral, deep: palette.coralDeep, fg: '#FFFFFF', border: palette.coralDeep, hasLip: true },
-    green: { bg: palette.green, deep: palette.greenDeep, fg: '#FFFFFF', border: palette.greenDeep, hasLip: true },
-    blue: { bg: palette.blue, deep: palette.blueDeep, fg: '#FFFFFF', border: palette.blueDeep, hasLip: true },
-    violet: { bg: palette.violet, deep: palette.violetDeep, fg: '#FFFFFF', border: palette.violetDeep, hasLip: true },
-    amber: { bg: palette.amber, deep: palette.amberDeep, fg: '#171520', border: palette.amberDeep, hasLip: true },
-    pink: { bg: palette.pink, deep: palette.pinkDeep, fg: '#FFFFFF', border: palette.pinkDeep, hasLip: true },
-    volt: { bg: palette.volt, deep: palette.voltDeep, fg: '#151806', border: palette.voltDeep, hasLip: true },
+    coral: {
+      bg: palette.coral,
+      deep: palette.coralDeep,
+      fg: '#FFFFFF',
+      border: palette.coralDeep,
+      hasLip: true,
+    },
+    green: {
+      bg: palette.green,
+      deep: palette.greenDeep,
+      fg: '#FFFFFF',
+      border: palette.greenDeep,
+      hasLip: true,
+    },
+    blue: {
+      bg: palette.blue,
+      deep: palette.blueDeep,
+      fg: '#FFFFFF',
+      border: palette.blueDeep,
+      hasLip: true,
+    },
+    violet: {
+      bg: palette.violet,
+      deep: palette.violetDeep,
+      fg: '#FFFFFF',
+      border: palette.violetDeep,
+      hasLip: true,
+    },
+    amber: {
+      bg: palette.amber,
+      deep: palette.amberDeep,
+      fg: '#171520',
+      border: palette.amberDeep,
+      hasLip: true,
+    },
+    pink: {
+      bg: palette.pink,
+      deep: palette.pinkDeep,
+      fg: '#FFFFFF',
+      border: palette.pinkDeep,
+      hasLip: true,
+    },
+    volt: {
+      bg: palette.volt,
+      deep: palette.voltDeep,
+      fg: '#151806',
+      border: palette.voltDeep,
+      hasLip: true,
+    },
     ink: {
       bg: palette.isDark ? '#F6F4EE' : '#181622',
       deep: palette.isDark ? '#C8C3B8' : '#08070D',
@@ -119,10 +152,38 @@ export function TactileButton({
     : toneMap[tone];
 
   const metrics = {
-    sm: { py: 8, px: label ? 14 : 10, fontSize: 13, iconSize: 15, radius: shape === 'pill' ? 999 : 13, lip: 3 },
-    md: { py: 11, px: label ? 18 : 13, fontSize: 14, iconSize: 17, radius: shape === 'pill' ? 999 : 16, lip: 4 },
-    lg: { py: 14, px: label ? 24 : 16, fontSize: 15, iconSize: 19, radius: shape === 'pill' ? 999 : 18, lip: 5 },
-    xl: { py: 17, px: label ? 28 : 18, fontSize: 16, iconSize: 21, radius: shape === 'pill' ? 999 : 22, lip: 5 },
+    sm: {
+      py: 8,
+      px: label ? 14 : 10,
+      fontSize: 13,
+      iconSize: 15,
+      radius: shape === 'pill' ? 999 : 13,
+      lip: 3,
+    },
+    md: {
+      py: 11,
+      px: label ? 18 : 13,
+      fontSize: 14,
+      iconSize: 17,
+      radius: shape === 'pill' ? 999 : 16,
+      lip: 4,
+    },
+    lg: {
+      py: 14,
+      px: label ? 24 : 16,
+      fontSize: 15,
+      iconSize: 19,
+      radius: shape === 'pill' ? 999 : 18,
+      lip: 5,
+    },
+    xl: {
+      py: 17,
+      px: label ? 28 : 18,
+      fontSize: 16,
+      iconSize: 21,
+      radius: shape === 'pill' ? 999 : 22,
+      lip: 5,
+    },
   }[size];
 
   const isDown = pressed && !disabled;
@@ -143,7 +204,9 @@ export function TactileButton({
           paddingTop: resolved.hasLip && isDown ? metrics.lip - 1 : 0,
           paddingBottom: resolved.hasLip && isDown ? 0 : 0,
         },
-        Platform.OS === 'web' ? ({ cursor: disabled ? 'not-allowed' : 'pointer', userSelect: 'none' } as ViewStyle) : null,
+        Platform.OS === 'web'
+          ? ({ cursor: disabled ? 'not-allowed' : 'pointer', userSelect: 'none' } as ViewStyle)
+          : null,
         style,
       ]}
     >
@@ -193,7 +256,9 @@ export function TactileButton({
             {label}
           </Text>
         ) : null}
-        {iconRight ? <Ionicons name={iconRight} size={metrics.iconSize} color={resolved.fg} /> : null}
+        {iconRight ? (
+          <Ionicons name={iconRight} size={metrics.iconSize} color={resolved.fg} />
+        ) : null}
       </View>
     </Pressable>
   );
@@ -240,7 +305,7 @@ export function TactileCard({
 
   const webShadow: ViewStyle =
     Platform.OS === 'web'
-      ? ({
+      ? {
           boxShadow:
             variant === 'inset'
               ? 'none'
@@ -249,7 +314,7 @@ export function TactileCard({
                 : variant === 'hero'
                   ? '0 18px 46px rgba(24,22,32,0.085), 0 2px 0 rgba(24,22,32,0.05)'
                   : '0 8px 24px rgba(24,22,32,0.055), 0 2px 0 rgba(24,22,32,0.04)',
-        } as ViewStyle)
+        }
       : {};
 
   const cardStyle: ViewStyle = {
@@ -258,7 +323,10 @@ export function TactileCard({
     borderWidth: variant === 'inset' ? 1 : 1.5,
     borderColor,
     ...(variant === 'raised' && !isDarkStage && !palette.isDark
-      ? { borderBottomWidth: 3.5, borderBottomColor: accentColor ? `${accentColor}44` : palette.lipNeutral }
+      ? {
+          borderBottomWidth: 3.5,
+          borderBottomColor: accentColor ? `${accentColor}44` : palette.lipNeutral,
+        }
       : {}),
     ...(variant === 'raised' && !isDarkStage && palette.isDark
       ? { borderBottomWidth: 3, borderBottomColor: '#0A0910' }
@@ -273,10 +341,7 @@ export function TactileCard({
   return (
     <Pressable
       onPress={onPress}
-      style={[
-        containerStyle,
-        Platform.OS === 'web' ? ({ cursor: 'pointer' } as ViewStyle) : null,
-      ]}
+      style={[containerStyle, Platform.OS === 'web' ? { cursor: 'pointer' } : null]}
       onPressIn={() => {
         Animated.spring(scale, {
           toValue: 0.982,
@@ -294,7 +359,9 @@ export function TactileCard({
         }).start();
       }}
     >
-      <Animated.View style={[cardStyle, { transform: [{ scale }] }, style]}>{children}</Animated.View>
+      <Animated.View style={[cardStyle, { transform: [{ scale }] }, style]}>
+        {children}
+      </Animated.View>
     </Pressable>
   );
 }
@@ -461,7 +528,14 @@ export function StudioRing({
       </Svg>
       {label ? (
         <View style={StyleSheet.absoluteFillObject} pointerEvents="none">
-          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}>
+          <View
+            style={{
+              flex: 1,
+              alignItems: 'center',
+              justifyContent: 'center',
+              paddingHorizontal: 6,
+            }}
+          >
             <Text
               style={{
                 fontFamily: MONO_FONT,
@@ -534,15 +608,14 @@ export function RitualCheckButton({
 
   const fire = () => {
     Animated.sequence([
-      Animated.spring(bounce, { toValue: 0.9, tension: 380, friction: 16, useNativeDriver: true }),
-      Animated.spring(bounce, { toValue: 1.06, tension: 320, friction: 10, useNativeDriver: true }),
-      Animated.spring(bounce, { toValue: 1, tension: 260, friction: 14, useNativeDriver: true }),
+      Animated.spring(bounce, { toValue: 0.97, tension: 380, friction: 20, useNativeDriver: true }),
+      Animated.spring(bounce, { toValue: 1, tension: 260, friction: 16, useNativeDriver: true }),
     ]).start();
     onComplete();
   };
 
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, width: '100%' }}>
       {done && onUndo ? (
         <Pressable
           onPress={() => {
@@ -552,29 +625,32 @@ export function RitualCheckButton({
           accessibilityLabel="Undo check-in"
           style={[
             {
-              width: compact ? 36 : 40,
-              height: compact ? 36 : 40,
-              borderRadius: 13,
+              width: compact ? 36 : 42,
+              height: compact ? 36 : 46,
+              flexShrink: 0,
+              borderRadius: 14,
               backgroundColor: palette.surfaceSubtle,
-              borderWidth: 1,
-              borderColor: palette.border,
+              borderWidth: 1.5,
+              borderColor: palette.borderStrong,
+              borderBottomWidth: 3.5,
+              borderBottomColor: palette.lipNeutral,
               alignItems: 'center',
               justifyContent: 'center',
             },
-            Platform.OS === 'web' ? ({ cursor: 'pointer' } as ViewStyle) : null,
+            Platform.OS === 'web' ? { cursor: 'pointer' } : null,
           ]}
         >
           <Ionicons name="arrow-undo" size={16} color={palette.inkSoft} />
         </Pressable>
       ) : null}
 
-      <Animated.View style={{ flex: 1, transform: [{ scale: bounce }] }}>
+      <Animated.View style={{ flex: 1, minWidth: 0, transform: [{ scale: bounce }] }}>
         <Pressable
           onPressIn={() => setPressed(true)}
           onPressOut={() => setPressed(false)}
           onPress={fire}
           style={[
-            Platform.OS === 'web' ? ({ cursor: 'pointer', userSelect: 'none' } as ViewStyle) : null,
+            Platform.OS === 'web' ? { cursor: 'pointer', userSelect: 'none' } : null,
             { paddingTop: pressed ? 3 : 0 },
           ]}
         >
@@ -599,12 +675,20 @@ export function RitualCheckButton({
                 width: 22,
                 height: 22,
                 borderRadius: 999,
-                backgroundColor: done ? (brightDone ? 'rgba(28,26,36,0.14)' : 'rgba(255,255,255,0.25)') : color,
+                backgroundColor: done
+                  ? brightDone
+                    ? 'rgba(28,26,36,0.14)'
+                    : 'rgba(255,255,255,0.25)'
+                  : color,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <Ionicons name={done ? 'checkmark' : 'add'} size={14} color={done ? doneFg : '#FFFFFF'} />
+              <Ionicons
+                name={done ? 'checkmark' : 'add'}
+                size={14}
+                color={done ? doneFg : '#FFFFFF'}
+              />
             </View>
             <Text
               style={{
@@ -707,7 +791,14 @@ export function WaterVesselWidget({
 
   return (
     <TactileCard variant="raised" style={{ padding: 18 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          marginBottom: 12,
+        }}
+      >
         <View>
           <Text
             style={{
@@ -731,7 +822,14 @@ export function WaterVesselWidget({
             }}
           >
             {cups * 250} ml{' '}
-            <Text style={{ fontSize: 13, fontFamily: SANS_FONT, fontWeight: '600', color: palette.inkMuted }}>
+            <Text
+              style={{
+                fontSize: 13,
+                fontFamily: SANS_FONT,
+                fontWeight: '600',
+                color: palette.inkMuted,
+              }}
+            >
               / {goalCups * 250} ml
             </Text>
           </Text>
@@ -744,7 +842,9 @@ export function WaterVesselWidget({
             backgroundColor: palette.cyanSoft,
           }}
         >
-          <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 12, color: palette.cyan }}>
+          <Text
+            style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 12, color: palette.cyan }}
+          >
             {cups}/{goalCups} cups
           </Text>
         </View>
@@ -753,7 +853,10 @@ export function WaterVesselWidget({
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
         {/* Faceted Low-Poly Matte Hydration Carafe */}
         <Animated.View style={{ transform: [{ scale: pulse }] }}>
-          <Pressable onPress={handleDrink} style={Platform.OS === 'web' ? ({ cursor: 'pointer' } as ViewStyle) : null}>
+          <Pressable
+            onPress={handleDrink}
+            style={Platform.OS === 'web' ? { cursor: 'pointer' } : null}
+          >
             <Svg width={88} height={114} viewBox="0 0 88 114">
               <Defs>
                 <ClipPath id={`cupClip-${uid}`}>
@@ -810,16 +913,40 @@ export function WaterVesselWidget({
               ) : null}
 
               {/* Minimal geometric measurement ticks along right edge */}
-              <Path d="M60 36 L67 36 M59 56 L66 56 M58 76 L65 76" stroke={palette.isDark ? 'rgba(243,233,210,0.3)' : 'rgba(22,38,48,0.22)'} strokeWidth={1.6} strokeLinecap="round" />
+              <Path
+                d="M60 36 L67 36 M59 56 L66 56 M58 76 L65 76"
+                stroke={palette.isDark ? 'rgba(243,233,210,0.3)' : 'rgba(22,38,48,0.22)'}
+                strokeWidth={1.6}
+                strokeLinecap="round"
+              />
 
               {/* Clean rim top bevel */}
-              <Polygon points="14,14 74,14 70,19 18,19" fill={palette.isDark ? 'rgba(243,233,210,0.12)' : 'rgba(255,255,255,0.65)'} />
+              <Polygon
+                points="14,14 74,14 70,19 18,19"
+                fill={palette.isDark ? 'rgba(243,233,210,0.12)' : 'rgba(255,255,255,0.65)'}
+              />
+
+              {/* Celebratory mint sprig when daily hydration target is met */}
+              {ratio >= 1 ? (
+                <>
+                  <Polygon points="44,15 33,4 40,8 45,14" fill="#46BA80" />
+                  <Polygon points="44,14 55,3 50,11 44,15" fill="#2B9962" />
+                </>
+              ) : null}
             </Svg>
           </Pressable>
         </Animated.View>
 
         <View style={{ flex: 1, gap: 10 }}>
-          <Text style={{ fontFamily: SERIF_FONT, fontStyle: 'italic', fontSize: 14, color: palette.inkSoft, lineHeight: 20 }}>
+          <Text
+            style={{
+              fontFamily: SERIF_FONT,
+              fontStyle: 'italic',
+              fontSize: 14,
+              color: palette.inkSoft,
+              lineHeight: 20,
+            }}
+          >
             {cups >= goalCups
               ? 'Fully hydrated! Your focus & recovery thank you.'
               : cups === 0
@@ -932,7 +1059,9 @@ export function StudioHeader({
           </Text>
         ) : null}
       </View>
-      {rightSlot ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>{rightSlot}</View> : null}
+      {rightSlot ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>{rightSlot}</View>
+      ) : null}
     </View>
   );
 }
@@ -976,7 +1105,7 @@ export function FilterChip({
           borderBottomWidth: active ? 3.5 : 2.5,
           borderBottomColor: active ? 'rgba(0,0,0,0.22)' : palette.lipNeutral,
         },
-        Platform.OS === 'web' ? ({ cursor: 'pointer', userSelect: 'none' } as ViewStyle) : null,
+        Platform.OS === 'web' ? { cursor: 'pointer', userSelect: 'none' } : null,
       ]}
     >
       <Text

@@ -1,4 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
 import type {
   CalorieEntry,
   Habit,
@@ -21,7 +23,13 @@ import {
   listHabits,
   type HabitCompletionRow,
 } from '@/features/habits/habits.data';
-import { addTodo, listTodos, removeTodo, toggleTodo, updateTodoOrder } from '@/features/todos/todos.data';
+import {
+  addTodo,
+  listTodos,
+  removeTodo,
+  toggleTodo,
+  updateTodoOrder,
+} from '@/features/todos/todos.data';
 import { listPomodoroSessions, logPomodoroSession } from '@/features/pomodoro/pomodoro.data';
 import {
   addExercise,
@@ -176,8 +184,11 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
   const addWaterCup = useCallback(() => {
     setWaterCups((prev) => {
       const next = Math.min(20, prev + 1);
-      if (typeof window !== 'undefined' && window.localStorage) {
-        window.localStorage.setItem(`superhabits.water.${todayKey}`, String(next));
+      const storageKey = `superhabits.water.${todayKey}`;
+      if (Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.setItem(storageKey, String(next));
+      } else {
+        void AsyncStorage.setItem(storageKey, String(next)).catch(() => {});
       }
       return next;
     });
@@ -186,8 +197,11 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
   const removeWaterCup = useCallback(() => {
     setWaterCups((prev) => {
       const next = Math.max(0, prev - 1);
-      if (typeof window !== 'undefined' && window.localStorage) {
-        window.localStorage.setItem(`superhabits.water.${todayKey}`, String(next));
+      const storageKey = `superhabits.water.${todayKey}`;
+      if (Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.setItem(storageKey, String(next));
+      } else {
+        void AsyncStorage.setItem(storageKey, String(next)).catch(() => {});
       }
       return next;
     });
@@ -195,6 +209,7 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
 
   const refreshAll = useCallback(async () => {
     try {
+      const start90 = addLocalDays(todayKey, -89);
       const start28 = addLocalDays(todayKey, -27);
       const start7 = addLocalDays(todayKey, -6);
       const [
@@ -209,7 +224,7 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
         loadedGoal,
       ] = await Promise.all([
         listHabits(),
-        getAllHabitCompletionsForRange(start28, todayKey),
+        getAllHabitCompletionsForRange(start90, todayKey),
         listTodos(),
         listPomodoroSessions(40),
         listRoutines(),
@@ -235,6 +250,15 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       setCalorieEntries(loadedCalories);
       setCalorieEntriesWeek(loadedCaloriesWeek);
       setCalorieGoalState(loadedGoal);
+      const waterStorageKey = `superhabits.water.${todayKey}`;
+      const rawTodayWater =
+        Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage
+          ? window.localStorage.getItem(waterStorageKey)
+          : await AsyncStorage.getItem(waterStorageKey).catch(() => null);
+      const loadedTodayWater = parseInt(rawTodayWater ?? '0', 10);
+      if (Number.isFinite(loadedTodayWater) && loadedTodayWater >= 0) {
+        setWaterCups(loadedTodayWater);
+      }
     } catch (err) {
       console.warn('[reboot] refreshAll error:', err);
     } finally {
@@ -262,10 +286,7 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
     [habits, todayHabitCounts],
   );
 
-  const todosDoneToday = useMemo(
-    () => todos.filter((t) => t.completed === 1).length,
-    [todos],
-  );
+  const todosDoneToday = useMemo(() => todos.filter((t) => t.completed === 1).length, [todos]);
 
   const focusMinutesToday = useMemo(() => {
     let sec = 0;
@@ -299,7 +320,10 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
 
   const caloriesLast7Days = useMemo<DailyCalorieSummary[]>(() => {
     const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    const byDate: Record<string, { calories: number; protein: number; carbs: number; fats: number }> = {};
+    const byDate: Record<
+      string,
+      { calories: number; protein: number; carbs: number; fats: number }
+    > = {};
     for (const e of calorieEntriesWeek) {
       const dk = e.consumed_on;
       if (!byDate[dk]) byDate[dk] = { calories: 0, protein: 0, carbs: 0, fats: 0 };
@@ -330,16 +354,27 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
 
   const energyScore = useMemo(() => {
     const habitRatio = habits.length > 0 ? habitsDoneToday / habits.length : 0;
-    const todoRatio = todos.length > 0 ? Math.min(1, todosDoneToday / Math.min(todos.length, 4)) : 0;
+    const todoRatio =
+      todos.length > 0 ? Math.min(1, todosDoneToday / Math.min(todos.length, 4)) : 0;
     const focusRatio = Math.min(1, focusMinutesToday / 25);
-    const goalKcal = Number.isFinite(calorieGoal?.calories) && calorieGoal.calories > 0 ? calorieGoal.calories : 2150;
-    const fuelRatio = calorieEntries.length > 0 ? Math.min(1, caloriesToday / Math.max(1200, goalKcal)) : 0;
+    const goalKcal =
+      Number.isFinite(calorieGoal?.calories) && calorieGoal.calories > 0
+        ? calorieGoal.calories
+        : 2150;
+    const fuelRatio =
+      calorieEntries.length > 0 ? Math.min(1, caloriesToday / Math.max(1200, goalKcal)) : 0;
     const workoutBonus = workoutsThisWeek > 0 ? 0.12 : 0;
 
-    if (habits.length === 0 && todos.length === 0 && calorieEntries.length === 0 && pomodoroSessions.length === 0) {
+    if (
+      habits.length === 0 &&
+      todos.length === 0 &&
+      calorieEntries.length === 0 &&
+      pomodoroSessions.length === 0
+    ) {
       return 0;
     }
-    const raw = habitRatio * 0.45 + todoRatio * 0.25 + focusRatio * 0.15 + fuelRatio * 0.15 + workoutBonus;
+    const raw =
+      habitRatio * 0.45 + todoRatio * 0.25 + focusRatio * 0.15 + fuelRatio * 0.15 + workoutBonus;
     return Number.isFinite(raw) ? Math.min(100, Math.round(raw * 100)) : 0;
   }, [
     habits.length,
@@ -532,10 +567,16 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
     async (minutes: number, linkedTodo?: Todo | null) => {
       const end = new Date();
       const start = new Date(end.getTime() - minutes * 60 * 1000);
-      const id = await logPomodoroSession(start.toISOString(), end.toISOString(), minutes * 60, 'focus', {
-        linkedTodoId: linkedTodo?.id ?? null,
-        linkedTodoTitle: linkedTodo?.title ?? null,
-      });
+      const id = await logPomodoroSession(
+        start.toISOString(),
+        end.toISOString(),
+        minutes * 60,
+        'focus',
+        {
+          linkedTodoId: linkedTodo?.id ?? null,
+          linkedTodoTitle: linkedTodo?.title ?? null,
+        },
+      );
       gamification.recordAction('focus', id);
       await refreshAll();
     },
@@ -544,7 +585,11 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
 
   const createRoutineWithExercises = useCallback(
     async (input: { name: string; description: string; goalTag?: string; exercises: string[] }) => {
-      const routineId = await addRoutine(input.name.trim(), input.description.trim(), input.goalTag ?? 'Strength');
+      const routineId = await addRoutine(
+        input.name.trim(),
+        input.description.trim(),
+        input.goalTag ?? 'Strength',
+      );
       for (let i = 0; i < input.exercises.length; i++) {
         const exName = input.exercises[i].trim();
         if (!exName) continue;
@@ -576,7 +621,9 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       setsByExercise?: Record<string, LoggedArenaSet[]>;
     }) => {
       const endIso = nowIso();
-      const startIso = new Date(Date.now() - Math.max(60, input.durationSeconds) * 1000).toISOString();
+      const startIso = new Date(
+        Date.now() - Math.max(60, input.durationSeconds) * 1000,
+      ).toISOString();
       const exercisesPayload =
         input.routine.exercises.length > 0
           ? input.routine.exercises.map((ex) => {
@@ -661,11 +708,66 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
     if (seeding) return;
     setSeeding(true);
     try {
-      const h1 = await addHabit('Morning Sunlight Walk', 1, 'morning', 'wb-sunny', '#FFB700', undefined, null, null, null, 'walk');
-      const h2 = await addHabit('Hydrate 8 Glasses', 8, 'anytime', 'water-drop', '#3282F6', undefined, null, null, null, 'glasses');
-      const h3 = await addHabit('Deep Creative Reading', 1, 'evening', 'menu-book', '#8B5CF6', undefined, null, null, null, 'session');
-      const h4 = await addHabit('Mindful Breath Reset', 2, 'afternoon', 'spa', '#00C288', undefined, null, null, null, 'breaks');
-      const h5 = await addHabit('Mobility & Stretch Flow', 1, 'morning', 'self-improvement', '#FF613C', undefined, null, null, null, 'min');
+      const h1 = await addHabit(
+        'Morning Sunlight Walk',
+        1,
+        'morning',
+        'wb-sunny',
+        '#FFB700',
+        undefined,
+        null,
+        null,
+        null,
+        'walk',
+      );
+      const h2 = await addHabit(
+        'Hydrate 8 Glasses',
+        8,
+        'anytime',
+        'water-drop',
+        '#3282F6',
+        undefined,
+        null,
+        null,
+        null,
+        'glasses',
+      );
+      const h3 = await addHabit(
+        'Deep Creative Reading',
+        1,
+        'evening',
+        'menu-book',
+        '#8B5CF6',
+        undefined,
+        null,
+        null,
+        null,
+        'session',
+      );
+      const h4 = await addHabit(
+        'Mindful Breath Reset',
+        2,
+        'afternoon',
+        'spa',
+        '#00C288',
+        undefined,
+        null,
+        null,
+        null,
+        'breaks',
+      );
+      const h5 = await addHabit(
+        'Mobility & Stretch Flow',
+        1,
+        'morning',
+        'self-improvement',
+        '#FF613C',
+        undefined,
+        null,
+        null,
+        null,
+        'min',
+      );
 
       // Give a living day feel right away with partial completions + 5-day history!
       await incrementHabit(h1, todayKey);
@@ -684,10 +786,26 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
         if (d <= 3) await incrementHabit(h5, dk);
       }
 
-      await addTodo({ title: 'Polish hero illustrations for launch deck', priority: 'urgent', dueDate: todayKey });
-      await addTodo({ title: 'Book weekend coastal trail cabin', priority: 'normal', dueDate: todayKey });
-      await addTodo({ title: 'Pick up fresh berries & matcha oat milk', priority: 'low', dueDate: todayKey });
-      const doneTodoId = await addTodo({ title: 'Clear morning inbox to zero', priority: 'normal', dueDate: todayKey });
+      await addTodo({
+        title: 'Polish hero illustrations for launch deck',
+        priority: 'urgent',
+        dueDate: todayKey,
+      });
+      await addTodo({
+        title: 'Book weekend coastal trail cabin',
+        priority: 'normal',
+        dueDate: todayKey,
+      });
+      await addTodo({
+        title: 'Pick up fresh berries & matcha oat milk',
+        priority: 'low',
+        dueDate: todayKey,
+      });
+      const doneTodoId = await addTodo({
+        title: 'Clear morning inbox to zero',
+        priority: 'normal',
+        dueDate: todayKey,
+      });
       const allTodosAfter = await listTodos();
       const doneRow = allTodosAfter.find((t) => t.id === doneTodoId);
       if (doneRow) await toggleTodo(doneRow);
@@ -703,16 +821,39 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       );
 
       // Routines
-      const r1 = await addRoutine('Upper Body Ignite', 'Press, pull, and shoulder stability', 'Strength');
+      const r1 = await addRoutine(
+        'Upper Body Ignite',
+        'Press, pull, and shoulder stability',
+        'Strength',
+      );
       await addExercise({ routineId: r1, name: 'Incline Dumbbell Press', sortOrder: 0 });
       await addExercise({ routineId: r1, name: 'Single-Arm Cable Row', sortOrder: 1 });
       await addExercise({ routineId: r1, name: 'Overhead Arnold Press', sortOrder: 2 });
       await addExercise({ routineId: r1, name: 'Weighted Chin-Ups', sortOrder: 3 });
 
-      const r2 = await addRoutine('Sunlit Mobility & Core', '20-minute kinetic flow and core stability', 'Mobility');
-      await addExercise({ routineId: r2, name: 'World’s Greatest Stretch', sortOrder: 0, modality: 'timed' });
-      await addExercise({ routineId: r2, name: 'Hollow Body Rocks', sortOrder: 1, modality: 'bodyweight' });
-      await addExercise({ routineId: r2, name: 'Kettlebell Swings', sortOrder: 2, modality: 'weighted_strength' });
+      const r2 = await addRoutine(
+        'Sunlit Mobility & Core',
+        '20-minute kinetic flow and core stability',
+        'Mobility',
+      );
+      await addExercise({
+        routineId: r2,
+        name: 'World’s Greatest Stretch',
+        sortOrder: 0,
+        modality: 'timed',
+      });
+      await addExercise({
+        routineId: r2,
+        name: 'Hollow Body Rocks',
+        sortOrder: 1,
+        modality: 'bodyweight',
+      });
+      await addExercise({
+        routineId: r2,
+        name: 'Kettlebell Swings',
+        sortOrder: 2,
+        modality: 'weighted_strength',
+      });
 
       // Tasty meals
       await addCalorieEntry({
@@ -748,9 +889,30 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
 
       // Historical meals across previous 3 days for a vibrant 7-day Flavor Rhythm chart
       const historicalMeals = [
-        { offset: -1, foodName: 'Mediterranean Harvest Plate', calories: 1940, protein: 126, carbs: 205, fats: 64 },
-        { offset: -2, foodName: 'Citrus Grilled Chicken & Quinoa', calories: 2110, protein: 138, carbs: 218, fats: 68 },
-        { offset: -3, foodName: 'Miso Ramen & Crispy Tofu Day', calories: 1760, protein: 108, carbs: 196, fats: 58 },
+        {
+          offset: -1,
+          foodName: 'Mediterranean Harvest Plate',
+          calories: 1940,
+          protein: 126,
+          carbs: 205,
+          fats: 64,
+        },
+        {
+          offset: -2,
+          foodName: 'Citrus Grilled Chicken & Quinoa',
+          calories: 2110,
+          protein: 138,
+          carbs: 218,
+          fats: 68,
+        },
+        {
+          offset: -3,
+          foodName: 'Miso Ramen & Crispy Tofu Day',
+          calories: 1760,
+          protein: 108,
+          carbs: 196,
+          fats: 58,
+        },
       ];
       for (const hm of historicalMeals) {
         await addCalorieEntry({
