@@ -129,6 +129,7 @@ export type EquipmentSet = {
   cableStack: THREE.Mesh;
   cableStrands: THREE.Mesh[];
   cableHandle: THREE.Group;
+  cableDHandle: THREE.Group;
   cableVGrip: THREE.Group;
   cableRope: THREE.Group;
   cableRopeLeft: THREE.Mesh;
@@ -1085,6 +1086,31 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
   cableRopeStopR.castShadow = true;
   cableTower.add(cableRope, cableRopeLeft, cableRopeRight, cableRopeStopL, cableRopeStopR);
 
+  // Commercial single-arm D-handle stirrup (grip along local X, carabiner eyelet at +Z = +0.105)
+  const cableDHandle = new THREE.Group();
+  const dGripGeo = new THREE.CylinderGeometry(0.0145, 0.0145, 0.128, 14);
+  dGripGeo.rotateZ(Math.PI / 2);
+  addPart(cableDHandle, dGripGeo, rubberMat, 0, 0, 0);
+  for (const sx of [-0.064, 0.064]) {
+    const capGeo = new THREE.CylinderGeometry(0.016, 0.016, 0.01, 12);
+    capGeo.rotateZ(Math.PI / 2);
+    addPart(cableDHandle, capGeo, chromeMat, sx, 0, 0);
+    const strap = new THREE.CylinderGeometry(0.0045, 0.0045, 0.116, 8);
+    strap.rotateX(Math.PI / 2);
+    addPart(cableDHandle, strap, chromeMat, sx * 0.55, 0, 0.05, 0, sx > 0 ? -0.52 : 0.52, 0);
+  }
+  addPart(
+    cableDHandle,
+    new THREE.TorusGeometry(0.014, 0.004, 8, 16),
+    chromeMat,
+    0,
+    0,
+    0.105,
+    0,
+    Math.PI / 2,
+  );
+  cableTower.add(cableDHandle);
+
   const latThighPad = new THREE.Group();
   // Base tie bar anchoring thigh hold-down stanchion to tower base
   addPart(
@@ -1892,6 +1918,10 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
     cableHandle.position.set(0, 0, 0);
     cableHandle.rotation.set(0, 0, 0);
     cableHandle.scale.set(1, 1, 1);
+    cableDHandle.visible = false;
+    cableDHandle.position.set(0, 0, 0);
+    cableDHandle.rotation.set(0, 0, 0);
+    cableDHandle.scale.set(1, 1, 1);
     cableVGrip.visible = false;
     cableVGrip.position.set(0, 0, 0);
     cableVGrip.rotation.set(0, 0, 0);
@@ -2084,6 +2114,7 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
     cableStack,
     cableStrands,
     cableHandle,
+    cableDHandle,
     cableVGrip,
     cableRope,
     cableRopeLeft,

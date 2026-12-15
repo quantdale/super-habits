@@ -1470,7 +1470,7 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
   const FOREARM_MESH_LEN = 0.232;
   const MAX_ARM_REACH = RIG_DIMS.upperArm + RIG_DIMS.forearm - 0.005;
   const MAX_LEG_REACH = RIG_DIMS.thigh + RIG_DIMS.shin - 0.005;
-  const MAX_ANKLE_DORSI_DOT = 0.62; // ~38.3° dorsiflexion past 90° neutral
+  const MAX_ANKLE_DORSI_DOT = 0.65; // ~40.5° deep-squat ankle dorsiflexion past 90° neutral
   const MIN_ANKLE_PLANTAR_DOT = -0.94; // ~70° plantarflexion past 90° neutral
 
   const smoothstep01 = (edge0: number, edge1: number, x: number): number => {
@@ -1560,11 +1560,10 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
     if (overrideFwd && overrideFwd.lengthSq() > 1e-6) {
       outFwd.copy(overrideFwd).normalize();
     } else {
-      // Blend anatomical anterior foot forward with horizontal floor forward only when grounded & upright
+      // Blend anatomical anterior foot forward with horizontal floor forward when grounded on an upright shin
+      // (keeps deep squats, hinges, and deadlifts planted flat without tipping onto tiptoes or snapping on liftoff)
       const groundFwdW =
-        smoothstep01(0.095, 0.025, footPos.y) *
-        smoothstep01(0.32, 0.6, shinUpTmp.y) *
-        smoothstep01(0.75, 0.35, defaultFootFwd.dot(shinUpTmp));
+        smoothstep01(0.16, 0.025, footPos.y) * smoothstep01(0.35, 0.58, shinUpTmp.y);
       outFwd.copy(footAntTmp).lerp(defaultFootFwd, groundFwdW);
       if (outFwd.lengthSq() < 1e-4) outFwd.copy(footAntTmp);
       else outFwd.normalize();
@@ -1693,6 +1692,22 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
     resolveFootFrame(kneeL, pose.footL, pose.kneePoleL, pose.footForwardL, footFwdL, shoeUpL);
     resolveFootFrame(kneeR, pose.footR, pose.kneePoleR, pose.footForwardR, footFwdR, shoeUpR);
 
+    // Exact shoe OBB minimum-Y support function along world -Y (matches makeAthleticShoe extents:
+    // x ∈ [-0.051, 0.051], y ∈ [0, 0.086], z ∈ [-0.057, 0.177])
+    const computeMinShoeY = (
+      target: THREE.Vector3,
+      fwd: THREE.Vector3,
+      up: THREE.Vector3,
+    ): number => {
+      const sideX = up.y * fwd.z - up.z * fwd.y;
+      const sideY = up.z * fwd.x - up.x * fwd.z;
+      const sideZ = up.x * fwd.y - up.y * fwd.x;
+      const sideLen = Math.hypot(sideX, sideY, sideZ);
+      const sideDropY = sideLen > 1e-5 ? (Math.abs(sideY) / sideLen) * 0.051 : 0;
+      const minUpDrop = Math.min(0, up.y * 0.086);
+      return target.y + Math.min(0, fwd.y * 0.177, -fwd.y * 0.057) + minUpDrop - sideDropY;
+    };
+
     // Apply floor toe/heel/dorsum clearance BEFORE leg IK so shoes NEVER detach from ankles or clip floor!
     const applyShoeFloorClearance = (
       target: THREE.Vector3,
@@ -1700,15 +1715,7 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
       up: THREE.Vector3,
     ) => {
       if (target.y < -0.01) return;
-      // Check outsole & upper extremities (toe +0.172, heel -0.058, dorsum +0.076 along shoeUp) + lateral roll
-      const sideX = up.y * fwd.z - up.z * fwd.y;
-      const sideY = up.z * fwd.x - up.x * fwd.z;
-      const sideZ = up.x * fwd.y - up.y * fwd.x;
-      const sideLen = Math.hypot(sideX, sideY, sideZ);
-      const sideDropY = sideLen > 1e-5 ? (Math.abs(sideY) / sideLen) * 0.036 : 0;
-      const minUpDrop = Math.min(0, up.y * 0.076);
-      const minShoeY =
-        target.y + Math.min(0, fwd.y * 0.172, -fwd.y * 0.058) + minUpDrop - sideDropY;
+      const minShoeY = computeMinShoeY(target, fwd, up);
       if (minShoeY < 0.004) {
         target.y += 0.004 - minShoeY;
       }
@@ -1752,11 +1759,14 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
     solveTwoBoneIK(hipL, ankleL, RIG_DIMS.thigh, RIG_DIMS.shin, pose.kneePoleL, kneeL);
     solveTwoBoneIK(hipR, ankleR, RIG_DIMS.thigh, RIG_DIMS.shin, pose.kneePoleR, kneeR);
 
-    // Refine shoeUp from exact solved shin direction so ankle collar sits 100% flush with shin
+    // Refine shoeUp from exact solved shin direction so ankle collar sits 100% flush with shin,
+    // and re-enforce floor clearance if post-IK tilt dipped a toe/heel/edge below y = 0.002!
     const refineShoeUp = (
+      hipPos: THREE.Vector3,
       kneePos: THREE.Vector3,
       anklePos: THREE.Vector3,
       footPos: THREE.Vector3,
+      rawFootY: number,
       kneePole: THREE.Vector3,
       footFwd: THREE.Vector3,
       outUp: THREE.Vector3,
@@ -1773,9 +1783,25 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
       solveShoeDorsalUp(shinUpTmp, footPos, footFwd, footAntTmp, outUp);
       // Keep shoe sole locked 100% cleanly to solved ankle collar after dorsal refinement
       footPos.copy(anklePos).addScaledVector(outUp, -ANKLE_HEIGHT);
+
+      if (rawFootY >= -0.01) {
+        for (let pass = 0; pass < 2; pass++) {
+          const minShoeY = computeMinShoeY(footPos, footFwd, outUp);
+          if (minShoeY >= 0.002) break;
+          anklePos.y += 0.002 - minShoeY;
+          clampTargetToReach(hipPos, anklePos, MAX_LEG_REACH, anklePos);
+          solveTwoBoneIK(hipPos, anklePos, RIG_DIMS.thigh, RIG_DIMS.shin, kneePole, kneePos);
+          shinUpTmp.subVectors(kneePos, anklePos);
+          if (shinUpTmp.lengthSq() < 1e-6) shinUpTmp.set(0, 1, 0);
+          else shinUpTmp.normalize();
+          clampAnklePitch(footFwd, shinUpTmp, footAntTmp);
+          solveShoeDorsalUp(shinUpTmp, footPos, footFwd, footAntTmp, outUp);
+          footPos.copy(anklePos).addScaledVector(outUp, -ANKLE_HEIGHT);
+        }
+      }
     };
-    refineShoeUp(kneeL, ankleL, visualFootL, pose.kneePoleL, footFwdL, shoeUpL);
-    refineShoeUp(kneeR, ankleR, visualFootR, pose.kneePoleR, footFwdR, shoeUpR);
+    refineShoeUp(hipL, kneeL, ankleL, visualFootL, pose.footL.y, pose.kneePoleL, footFwdL, shoeUpL);
+    refineShoeUp(hipR, kneeR, ankleR, visualFootR, pose.footR.y, pose.kneePoleR, footFwdR, shoeUpR);
 
     // Orient Multi-Segment Spine muscle groups (clamped Y-scale prevents taffy stretch)
     orientBetween(abdomenGroup, pose.pelvis, spineMid, midFwdNorm, 0.225);

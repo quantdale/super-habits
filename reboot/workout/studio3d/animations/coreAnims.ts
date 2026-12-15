@@ -8,6 +8,8 @@ import {
   positionCableStrands,
   positionLandmineTo,
   positionRingsAt,
+  syncDualDumbbellsToGrip,
+  syncDumbbellToGrip,
   toTowerLocal,
   type ExerciseEvaluator,
 } from '@/reboot/workout/studio3d/poseHelpers';
@@ -255,12 +257,7 @@ export const CORE_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.footR.set(-0.16, Math.max(0, -Math.sin(ph)) * 0.13, -Math.cos(ph) * 0.2);
     pose.handL.set(0.28, 0.76, 0.04);
     pose.handR.set(-0.28, 0.76, 0.04);
-    pose.handGripAxisL = _negZ;
-    pose.handGripAxisR = _zGrip;
-    eq.dumbbellL.position.copy(pose.handL);
-    eq.dumbbellL.rotation.set(0, Math.PI / 2, 0);
-    eq.dumbbellR.position.copy(pose.handR);
-    eq.dumbbellR.rotation.set(0, Math.PI / 2, 0);
+    syncDualDumbbellsToGrip(pose, eq.dumbbellL, eq.dumbbellR, _zGrip, _zGrip);
     return { pose, phaseIndex, contraction01: 0.7, cycle01 };
   },
 
@@ -785,8 +782,8 @@ export const CORE_ANIMS: Record<string, ExerciseEvaluator> = {
         torsoRight: new THREE.Vector3(-1, 0, 0),
         handL: new THREE.Vector3(0.22, 0.05, 0.04),
         handR: new THREE.Vector3(-0.22, 0.05, 0.04),
-        footL: new THREE.Vector3(0.12, 0.3 + kick * 0.17, 0.86),
-        footR: new THREE.Vector3(-0.12, 0.3 - kick * 0.17, 0.86),
+        footL: new THREE.Vector3(0.12, 0.3 + kick * 0.17, 0.835),
+        footR: new THREE.Vector3(-0.12, 0.3 - kick * 0.17, 0.835),
         elbowPoleL: new THREE.Vector3(0.85, 0.16, -0.45).normalize(),
         elbowPoleR: new THREE.Vector3(-0.85, 0.16, -0.45).normalize(),
         kneePoleL: new THREE.Vector3(0, 1, 0),
@@ -1271,11 +1268,9 @@ export const CORE_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.footL.set(0.16, Math.max(0, Math.sin(ph)) * 0.13, Math.cos(ph) * 0.2);
     pose.footR.set(-0.16, Math.max(0, -Math.sin(ph)) * 0.13, -Math.cos(ph) * 0.2);
     pose.handR.set(-0.28, 0.76, 0.04);
-    pose.handGripAxisR = _zGrip;
     pose.handL.set(0.32, 0.84, 0.05); // free arm braced slightly out for balance!
     pose.handPostureL = 'fist';
-    eq.dumbbellR.position.copy(pose.handR);
-    eq.dumbbellR.rotation.set(0, Math.PI / 2, 0);
+    syncDumbbellToGrip(pose, 'R', eq.dumbbellR, _zGrip);
     return { pose, phaseIndex, contraction01: 0.78, cycle01 };
   },
 };

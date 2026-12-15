@@ -96,6 +96,35 @@ export function positionCableStrands(strands: THREE.Mesh[], pts: THREE.Vector3[]
   }
 }
 
+/**
+ * Positions the commercial single-arm cable D-handle cleanly inside `handLocal` (in cableTower local space),
+ * aims its chrome stirrup directly toward `pulleyLocal`, and connects the cable strand to the carabiner ring.
+ */
+export function positionCableDHandle(
+  eq: EquipmentSet,
+  pulleyLocal: THREE.Vector3,
+  handLocal: THREE.Vector3,
+) {
+  eq.cableDHandle.visible = true;
+  eq.cableDHandle.position.copy(handLocal);
+  const toPulley = new THREE.Vector3().subVectors(pulleyLocal, handLocal);
+  const len = toPulley.length();
+  if (len > 1e-4) {
+    toPulley.divideScalar(len);
+    const zAxis = toPulley;
+    const upRef = Math.abs(zAxis.y) > 0.92 ? _xAxis : _up;
+    const xAxis = new THREE.Vector3().crossVectors(upRef, zAxis).normalize();
+    const yAxis = new THREE.Vector3().crossVectors(zAxis, xAxis).normalize();
+    eq.cableDHandle.quaternion.setFromRotationMatrix(
+      new THREE.Matrix4().makeBasis(xAxis, yAxis, zAxis),
+    );
+    const ringPt = handLocal.clone().addScaledVector(zAxis, Math.min(0.105, len * 0.5));
+    positionCableStrands(eq.cableStrands, [pulleyLocal, ringPt]);
+  } else {
+    positionCableStrands(eq.cableStrands, [pulleyLocal, handLocal]);
+  }
+}
+
 export function positionCableRope(
   eq: EquipmentSet,
   swivelPos: THREE.Vector3,

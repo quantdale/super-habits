@@ -1,8 +1,6 @@
 import * as THREE from 'three';
 import { RIG_DIMS, solveTwoBoneIK } from '@/reboot/workout/studio3d/mannequin';
 import {
-  alignHandToObjectAxis,
-  alignHandsToDumbbells,
   applyBarGrip,
   applyThumbGrip,
   makeSeatedBase,
@@ -14,6 +12,7 @@ import {
   positionKettlebellAtHand,
   positionLandmineTo,
   syncDualDumbbellsToGrip,
+  syncDumbbellToGrip,
   toTowerLocal,
   type ExerciseEvaluator,
 } from '@/reboot/workout/studio3d/poseHelpers';
@@ -196,11 +195,7 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.handR.set(-0.28, shoulderY - 0.49, pose.ribcage.z + 0.02);
     pose.elbowPoleL.set(0.45, -0.2, -0.87).normalize();
     pose.elbowPoleR.set(-0.45, -0.2, -0.87).normalize();
-    eq.dumbbellL.position.copy(pose.handL);
-    eq.dumbbellL.rotation.set(0, Math.PI / 2, 0);
-    eq.dumbbellR.position.copy(pose.handR);
-    eq.dumbbellR.rotation.set(0, Math.PI / 2, 0);
-    alignHandsToDumbbells(pose, eq.dumbbellL, eq.dumbbellR, _zGrip, _zGrip);
+    syncDualDumbbellsToGrip(pose, eq.dumbbellL, eq.dumbbellR, _zGrip, _zGrip);
     return { pose, phaseIndex, contraction01: depth, cycle01 };
   },
 
@@ -611,8 +606,8 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
         handR,
         handGripAxisL: _zGrip,
         handGripAxisR: _negZ,
-        footL: new THREE.Vector3(0.17, 0.28, 0.65),
-        footR: new THREE.Vector3(-0.17, 0.28, 0.65),
+        footL: new THREE.Vector3(0.17, 0.28, 0.635),
+        footR: new THREE.Vector3(-0.17, 0.28, 0.635),
         elbowPoleL: new THREE.Vector3(0.42, -0.78, 0.46).normalize(),
         elbowPoleR: new THREE.Vector3(-0.42, -0.78, 0.46).normalize(),
         kneePoleL: new THREE.Vector3(0.15, 0.85, 0.5).normalize(),
@@ -740,11 +735,7 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.footForwardR = new THREE.Vector3(0, -depth * 0.55, 1).normalize();
     pose.handL.set(0.26, pose.ribcage.y - 0.5, 0.06);
     pose.handR.set(-0.26, pose.ribcage.y - 0.5, 0.06);
-    eq.dumbbellL.position.copy(pose.handL);
-    eq.dumbbellL.rotation.set(0, Math.PI / 2, 0);
-    eq.dumbbellR.position.copy(pose.handR);
-    eq.dumbbellR.rotation.set(0, Math.PI / 2, 0);
-    alignHandsToDumbbells(pose, eq.dumbbellL, eq.dumbbellR, _zGrip, _zGrip);
+    syncDualDumbbellsToGrip(pose, eq.dumbbellL, eq.dumbbellR, _zGrip, _zGrip);
     return { pose, phaseIndex, contraction01: depth, cycle01 };
   },
 
@@ -779,18 +770,14 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.dumbbellL.visible = true;
     eq.dumbbellR.visible = true;
     const drop = depth * 0.31;
-    const pose = makeStandingBase(0.86 - drop, 0.08 + depth * 0.1, 0.16);
-    pose.footL.set(0.14, 0, 0.24);
+    const pose = makeStandingBase(0.84 - drop, 0.08 + depth * 0.1, 0.16);
+    pose.footL.set(0.14, 0, 0.22);
     // Right foot crosses diagonally behind left heel (+X, -Z) with raised heel so toes rest ON floor
     pose.footR.set(-0.14 + depth * 0.42, depth * 0.115, -0.02 - depth * 0.52);
     pose.footForwardR = new THREE.Vector3(0.25, -depth * 0.5, 0.85).normalize();
     pose.handL.set(0.26, pose.ribcage.y - 0.5, 0.04);
     pose.handR.set(-0.26, pose.ribcage.y - 0.5, 0.04);
-    eq.dumbbellL.position.copy(pose.handL);
-    eq.dumbbellL.rotation.set(0, Math.PI / 2, 0);
-    eq.dumbbellR.position.copy(pose.handR);
-    eq.dumbbellR.rotation.set(0, Math.PI / 2, 0);
-    alignHandsToDumbbells(pose, eq.dumbbellL, eq.dumbbellR, _zGrip, _zGrip);
+    syncDualDumbbellsToGrip(pose, eq.dumbbellL, eq.dumbbellR, _zGrip, _zGrip);
     return { pose, phaseIndex, contraction01: depth, cycle01 };
   },
 
@@ -817,11 +804,7 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
     const shoulderY = pose.ribcage.y - 0.032 * Math.cos(lean);
     pose.handL.set(0.28, shoulderY - 0.48, pose.ribcage.z + 0.02);
     pose.handR.set(-0.28, shoulderY - 0.48, pose.ribcage.z + 0.02);
-    eq.dumbbellL.position.copy(pose.handL);
-    eq.dumbbellL.rotation.set(0, Math.PI / 2, 0);
-    eq.dumbbellR.position.copy(pose.handR);
-    eq.dumbbellR.rotation.set(0, Math.PI / 2, 0);
-    alignHandsToDumbbells(pose, eq.dumbbellL, eq.dumbbellR, _zGrip, _zGrip);
+    syncDualDumbbellsToGrip(pose, eq.dumbbellL, eq.dumbbellR, _zGrip, _zGrip);
     return { pose, phaseIndex, contraction01: rise, cycle01 };
   },
 
@@ -866,7 +849,7 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
   // 29. Sumo Barbell Deadlift (Wide Stance, Flared Toes, Arms Inside Knees!)
   sumo_deadlift: ({ depth, phaseIndex, cycle01, eq }) => {
     eq.barbell.visible = true;
-    const pelvisY = 0.82 - depth * 0.36;
+    const pelvisY = 0.805 - depth * 0.345;
     const pelvisZ = -depth * 0.22;
     const lean = 0.04 + depth * 0.68; // much more upright than conventional!
     const pose = makeStandingBase(pelvisY, lean, 0.44);
@@ -931,10 +914,9 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
     const z = Math.max(0.14, shoulderZ + 0.02);
     pose.handL.set(0.25, y, z);
     pose.handR.set(-0.25, y, z);
-    eq.dumbbellL.position.copy(pose.handL);
-    eq.dumbbellL.rotation.set(0, 0.3, 0);
-    eq.dumbbellR.position.copy(pose.handR);
-    eq.dumbbellR.rotation.set(0, -0.3, 0);
+    const rdlThumbL = new THREE.Vector3(-0.95, 0, 0.3).normalize();
+    const rdlThumbR = new THREE.Vector3(0.95, 0, 0.3).normalize();
+    syncDualDumbbellsToGrip(pose, eq.dumbbellL, eq.dumbbellR, rdlThumbL, rdlThumbR);
     return { pose, phaseIndex, contraction01: depth, cycle01 };
   },
 
@@ -961,9 +943,7 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.handR.set(-0.27, shoulderY - 0.49, shoulderZ + 0.08);
     pose.handL.set(0.32, shoulderY - 0.32, shoulderZ - 0.04);
     pose.handPostureL = 'neutral';
-    eq.dumbbellR.position.copy(pose.handR);
-    eq.dumbbellR.rotation.set(0, Math.PI / 2, 0);
-    alignHandToObjectAxis(pose, 'R', eq.dumbbellR, _zGrip);
+    syncDumbbellToGrip(pose, 'R', eq.dumbbellR, _zGrip);
     return { pose, phaseIndex, contraction01: depth, cycle01 };
   },
 
@@ -1042,7 +1022,7 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
   nordic_hamstring_curl: ({ depth, phaseIndex, cycle01, eq }) => {
     eq.floorMat.visible = true;
     const ang = 0.08 + depth * 1.12;
-    const kneeY = 0.125;
+    const kneeY = 0.14;
     const kneeZ = -0.18;
     const pelvis = new THREE.Vector3(0, kneeY + Math.cos(ang) * 0.42, kneeZ + Math.sin(ang) * 0.42);
     const ribcage = new THREE.Vector3(
@@ -1063,8 +1043,8 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
         handR: new THREE.Vector3(-0.22, ribcage.y - 0.14, ribcage.z + 0.24),
         handPostureL: 'neutral',
         handPostureR: 'neutral',
-        footL: new THREE.Vector3(0.13, 0.185, -0.57),
-        footR: new THREE.Vector3(-0.13, 0.185, -0.57),
+        footL: new THREE.Vector3(0.13, 0.198, -0.57),
+        footR: new THREE.Vector3(-0.13, 0.198, -0.57),
         elbowPoleL: new THREE.Vector3(0.5, -0.5, -0.7).normalize(),
         elbowPoleR: new THREE.Vector3(-0.5, -0.5, -0.7).normalize(),
         kneePoleL: new THREE.Vector3(0, -0.88, 0.47).normalize(),
@@ -1389,9 +1369,7 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.handR.set(-0.27, pose.pelvis.y - 0.04, -0.02);
     pose.handL.set(0.27, pose.pelvis.y + 0.06, 0.02);
     pose.handPostureL = 'neutral';
-    eq.dumbbellR.position.copy(pose.handR);
-    eq.dumbbellR.rotation.set(0, Math.PI / 2, 0);
-    alignHandToObjectAxis(pose, 'R', eq.dumbbellR, _zGrip);
+    syncDumbbellToGrip(pose, 'R', eq.dumbbellR, _zGrip);
     return { pose, phaseIndex, contraction01: lift, cycle01 };
   },
 

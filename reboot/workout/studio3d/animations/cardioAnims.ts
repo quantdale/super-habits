@@ -558,8 +558,12 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
     pose.ribcage.set(0, pelvisY + 0.44 * Math.cos(lean), pelvisZ + 0.44 * Math.sin(lean));
     pose.head.set(0, pelvisY + 0.64 * Math.cos(lean), pelvisZ + 0.64 * Math.sin(lean));
     pose.torsoForward.set(0, -Math.sin(lean), Math.cos(lean)).normalize();
-    pose.footL.set(0.16, 0.06 + (1 - pull) * 0.03, 0.0);
-    pose.footR.set(-0.16, 0.06 + (1 - pull) * 0.03, 0.0);
+    // Feet anchored flush on the SkiErg footplate deck (maxY = 0.048), with slight heel lift at tall catch
+    pose.footL.set(0.16, 0.048, 0.0);
+    pose.footR.set(-0.16, 0.048, 0.0);
+    const catchLift = (1 - pull) * 0.16;
+    pose.footForwardL = new THREE.Vector3(0, -catchLift, 1).normalize();
+    pose.footForwardR = new THREE.Vector3(0, -catchLift, 1).normalize();
 
     const handY = 1.72 - pull * 1.06;
     const forwardArc = Math.sin(pull * Math.PI);
@@ -690,8 +694,12 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
     const squat = depth; // 1 = deep front squat hole, 0 = overhead lockout!
     const press = easeInOut(Math.max(0, 1 - squat * 1.35)); // C1-smooth transition out of front rack!
     const pelvisY = 0.86 - squat * 0.34;
+    const pelvisZ = -squat * 0.12;
     const lean = squat * 0.18;
     const pose = makeStandingBase(pelvisY, lean, 0.21);
+    pose.pelvis.z = pelvisZ;
+    pose.ribcage.z = pelvisZ + 0.44 * Math.sin(lean);
+    pose.head.z = pelvisZ + 0.64 * Math.sin(lean);
 
     const barY = pose.ribcage.y + 0.085 + press * 0.42;
     const barZ = pose.ribcage.z + 0.145 - press * 0.105;
@@ -998,15 +1006,15 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
     // Tight authentic halo orbit around ear/nape level (skull center at y=1.50, z=0)
     const cx = Math.sin(ang) * 0.22;
     const cz = 0.04 + Math.cos(ang) * 0.24;
-    // Chest/chin height in front (1.36m) -> ear/nape level at sides & behind skull (1.56m)
-    const cy = 1.56 - Math.pow(frontFactor, 1.35) * 0.2;
+    // Chest/chin height in front (1.33m) -> ear/nape level at sides & behind skull (1.54m)
+    const cy = 1.54 - Math.pow(frontFactor, 1.35) * 0.21;
 
     pose.handL.set(cx + 0.095, cy, cz);
     pose.handR.set(cx - 0.095, cy, cz);
     // Slightly tilted outward-forward horn grip avoids vertical forearm collinearity as bell orbits ears
     pose.handGripAxisL = new THREE.Vector3(-0.32, -0.88, -0.35).normalize();
     pose.handGripAxisR = new THREE.Vector3(-0.32, 0.88, 0.35).normalize();
-    const elbowLift = 0.28 + (1 - frontFactor) * 0.62;
+    const elbowLift = 0.26 + (1 - frontFactor) * 0.56;
     pose.elbowPoleL.set(0.65, elbowLift, 0.52).normalize();
     pose.elbowPoleR.set(-0.65, elbowLift, 0.52).normalize();
     pose.headForward = new THREE.Vector3(0, 0, 1);
@@ -1235,6 +1243,10 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
     }
 
     const pose = makeStandingBase(pelvisY, lean, 0.2);
+    const loadZ = footY < 0.01 ? -Math.max(0, 0.84 - pelvisY) * 0.34 : 0;
+    pose.pelvis.z = loadZ;
+    pose.ribcage.z = loadZ + 0.44 * Math.sin(lean);
+    pose.head.z = loadZ + 0.64 * Math.sin(lean);
     pose.footL.y = footY;
     pose.footR.y = footY;
     pose.handL.set(0.26, armY, armZ);

@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import type { RigPose } from '@/reboot/workout/studio3d/mannequin';
 import {
-  alignHandsToDumbbells,
   applyThumbGrip,
   computeCurvedSpineMid,
   easeInOut,
@@ -10,16 +9,16 @@ import {
   makeStandingBase,
   makeSupineBenchPose,
   positionBarBetween,
-  positionCableStrands,
+  positionCableDHandle,
   positionCrossoverCables,
   positionRingsAt,
   positionSeatedMachineArms,
+  syncDualDumbbellsToGrip,
   toTowerLocal,
   type ExerciseEvaluator,
 } from '@/reboot/workout/studio3d/poseHelpers';
 
 const _xGrip = new THREE.Vector3(1, 0, 0);
-const _negX = new THREE.Vector3(-1, 0, 0);
 const _yGrip = new THREE.Vector3(0, 1, 0);
 const _zGrip = new THREE.Vector3(0, 0, 1);
 const _negZ = new THREE.Vector3(0, 0, -1);
@@ -127,8 +126,8 @@ function makePushUpPlankPose(opts: {
   const anchorY = footY + 0.57 * 0.058;
   const anchorZ = footZ + 0.82 * 0.058;
 
-  // Locked-straight athletic plank legs (0.818m <= 0.825m reach) so knees NEVER sag & lateral shifts stay grounded!
-  const legLen = Math.abs(shiftX) > 0.01 ? 0.808 : 0.822;
+  // Locked-straight athletic plank legs (<= 0.825m reach) with smooth lateral compensation for archer shifts
+  const legLen = 0.818 - Math.min(0.026, Math.abs(shiftX) * 0.15);
   const torsoLen = 0.44;
   const headLen = 0.205;
   const sinA = Math.sin(ang);
@@ -235,11 +234,9 @@ export const CHEST_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.handR.set(-bellX, bellY, bellZ);
     pose.elbowPoleL.set(0.7, -0.55, 0.45).normalize();
     pose.elbowPoleR.set(-0.7, -0.55, 0.45).normalize();
-    eq.dumbbellL.position.copy(pose.handL);
-    eq.dumbbellL.rotation.set(0, -0.25, 0);
-    eq.dumbbellR.position.copy(pose.handR);
-    eq.dumbbellR.rotation.set(0, 0.25, 0);
-    alignHandsToDumbbells(pose, eq.dumbbellL, eq.dumbbellR, _negX, _xGrip);
+    const dbThumbL = new THREE.Vector3(-0.97, 0, -0.24).normalize();
+    const dbThumbR = new THREE.Vector3(0.97, 0, -0.24).normalize();
+    syncDualDumbbellsToGrip(pose, eq.dumbbellL, eq.dumbbellR, dbThumbL, dbThumbR);
     return { pose, phaseIndex, contraction01: depth, cycle01 };
   },
 
@@ -253,17 +250,15 @@ export const CHEST_ANIMS: Record<string, ExerciseEvaluator> = {
     const spreadX = 0.16 + depth * 0.19;
     const handL = new THREE.Vector3(spreadX, pressY, pressZ);
     const handR = new THREE.Vector3(-spreadX, pressY, pressZ);
-    eq.dumbbellL.position.copy(handL);
-    eq.dumbbellL.rotation.set(0, -0.2, 0);
-    eq.dumbbellR.position.copy(handR);
-    eq.dumbbellR.rotation.set(0, 0.2, 0);
     const pose = makeInclineBenchPose(
       handL,
       handR,
       new THREE.Vector3(0.6, -0.7, 0.25).normalize(),
       new THREE.Vector3(-0.6, -0.7, 0.25).normalize(),
     );
-    alignHandsToDumbbells(pose, eq.dumbbellL, eq.dumbbellR, _negX, _xGrip);
+    const dbThumbL = new THREE.Vector3(-0.98, 0, -0.2).normalize();
+    const dbThumbR = new THREE.Vector3(0.98, 0, -0.2).normalize();
+    syncDualDumbbellsToGrip(pose, eq.dumbbellL, eq.dumbbellR, dbThumbL, dbThumbR);
     return { pose, phaseIndex, contraction01: depth, cycle01 };
   },
 
@@ -380,11 +375,9 @@ export const CHEST_ANIMS: Record<string, ExerciseEvaluator> = {
     const z = -0.14 + depth * 0.05;
     pose.handL.set(x, y, z);
     pose.handR.set(-x, y, z);
-    eq.dumbbellL.position.copy(pose.handL);
-    eq.dumbbellL.rotation.set(0, -0.25, 0);
-    eq.dumbbellR.position.copy(pose.handR);
-    eq.dumbbellR.rotation.set(0, 0.25, 0);
-    alignHandsToDumbbells(pose, eq.dumbbellL, eq.dumbbellR, _negX, _xGrip);
+    const dbThumbL = new THREE.Vector3(-0.97, 0, -0.24).normalize();
+    const dbThumbR = new THREE.Vector3(0.97, 0, -0.24).normalize();
+    syncDualDumbbellsToGrip(pose, eq.dumbbellL, eq.dumbbellR, dbThumbL, dbThumbR);
     return { pose, phaseIndex, contraction01: depth, cycle01 };
   },
 
@@ -400,17 +393,13 @@ export const CHEST_ANIMS: Record<string, ExerciseEvaluator> = {
     const hz = -0.04 + Math.cos(ang) * reach * 0.3;
     const handL = new THREE.Vector3(hx, hy, hz);
     const handR = new THREE.Vector3(-hx, hy, hz);
-    eq.dumbbellL.position.copy(handL);
-    eq.dumbbellL.rotation.set(0, Math.PI / 2, 0);
-    eq.dumbbellR.position.copy(handR);
-    eq.dumbbellR.rotation.set(0, Math.PI / 2, 0);
     const pose = makeInclineBenchPose(
       handL,
       handR,
       new THREE.Vector3(0.45, -0.82, -0.3).normalize(),
       new THREE.Vector3(-0.45, -0.82, -0.3).normalize(),
     );
-    applyThumbGrip(pose, _negZ, _negZ);
+    syncDualDumbbellsToGrip(pose, eq.dumbbellL, eq.dumbbellR, _negZ, _negZ);
     return { pose, phaseIndex, contraction01: depth, cycle01 };
   },
 
@@ -467,11 +456,9 @@ export const CHEST_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.handR.set(-x, y, -0.23);
     pose.elbowPoleL.set(0.75, -0.58, 0.32).normalize();
     pose.elbowPoleR.set(-0.75, -0.58, 0.32).normalize();
-    eq.dumbbellL.position.copy(pose.handL);
-    eq.dumbbellL.rotation.set(0, -0.35, 0);
-    eq.dumbbellR.position.copy(pose.handR);
-    eq.dumbbellR.rotation.set(0, 0.35, 0);
-    alignHandsToDumbbells(pose, eq.dumbbellL, eq.dumbbellR, _negX, _xGrip);
+    const dbThumbL = new THREE.Vector3(-0.94, 0, -0.34).normalize();
+    const dbThumbR = new THREE.Vector3(0.94, 0, -0.34).normalize();
+    syncDualDumbbellsToGrip(pose, eq.dumbbellL, eq.dumbbellR, dbThumbL, dbThumbR);
     return { pose, phaseIndex, contraction01: depth, cycle01 };
   },
 
@@ -708,10 +695,7 @@ export const CHEST_ANIMS: Record<string, ExerciseEvaluator> = {
     applyThumbGrip(pose, undefined, _yGrip);
     pose.elbowPoleR.set(-0.78, -0.35, -0.52).normalize();
     eq.cableStack.position.y = 0.54 + press * 0.34;
-    positionCableStrands(eq.cableStrands, [
-      new THREE.Vector3(0, 1.18, 0.98),
-      toTowerLocal(eq, pose.handR),
-    ]);
+    positionCableDHandle(eq, new THREE.Vector3(0, 1.18, 0.98), toTowerLocal(eq, pose.handR));
     return { pose, phaseIndex, contraction01: press, cycle01 };
   },
 
