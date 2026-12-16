@@ -397,8 +397,8 @@ export const CORE_EXERCISES: readonly ExerciseDemoEntry[] = [
     breathingCue: 'Steady controlled breaths keeping obliques and top adductor fully engaged.',
     commonMistake: 'Avoid letting hips sag below straight line or rotating chest toward the floor.',
     phaseLabels: ['DRIVE TOP ADDUCTOR', 'LIFT HIPS ALIGNED', 'FLOAT BOTTOM LEG', 'STEADY HOLD'],
-    focusY: 0.48,
-    cameraRadius: 3.15,
+    focusY: 0.62,
+    cameraRadius: 3.55,
   },
   {
     id: 'crunch',
@@ -714,8 +714,8 @@ export const CORE_EXERCISES: readonly ExerciseDemoEntry[] = [
     breathingCue: 'Deep pressurized brace throughout the lowering arc, exhale lifting tall.',
     commonMistake: 'Never bend at the hips — keep torso and legs perfectly aligned.',
     phaseLabels: ['3s RIGID LOWER', 'LOW LEVER HOVER', 'PULL SKYWARD', 'VERTICAL CANDLE'],
-    focusY: 0.78,
-    cameraRadius: 3.3,
+    focusY: 0.9,
+    cameraRadius: 3.65,
   },
   {
     id: 'l_sit_hold',

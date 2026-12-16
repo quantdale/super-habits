@@ -777,11 +777,14 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
     return { pose, phaseIndex, contraction01: pull, cycle01 };
   },
 
-  // 19. Meadows Row (Perpendicular Single-Arm Landmine Row gripping end of sleeve cleanly clear of plate!)
+  // 19. Meadows Row (Perpendicular Single-Arm Landmine Row anchored cleanly on floor swivel + gripping tip sleeve!)
   meadows_row: ({ depth, phaseIndex, cycle01, eq }) => {
     const lm = eq.use('landmine');
     lm.root.rotation.y = Math.PI / 2;
-    lm.root.position.set(0, 0, 0.22);
+    // Place swivel base at world (-1.76, 0.08, 0.22) so 1.57m sleeve tip arcs cleanly into the working hand!
+    const rootX = -0.98;
+    const rootZ = 0.22;
+    lm.root.position.set(rootX, 0, rootZ);
     const pull = 1 - depth;
     const pose = makeStandingBase(0.78, 0.96, 0.2);
     pose.pelvis.z = -0.14;
@@ -796,8 +799,12 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.handL.set(0.19, 0.5, 0.14);
     pose.handPostureL = 'flat';
     pose.handForwardL = new THREE.Vector3(0, -0.25, 0.97).normalize();
-    const sleeveTipWorld = new THREE.Vector3(-0.25, 0.46 + pull * 0.36, 0.26 - pull * 0.1);
-    const localTip = new THREE.Vector3(0.22 - sleeveTipWorld.z, sleeveTipWorld.y, sleeveTipWorld.x);
+    const sleeveTipWorld = new THREE.Vector3(-0.25, 0.45 + pull * 0.42, 0.24 - pull * 0.1);
+    const localTip = new THREE.Vector3(
+      rootZ - sleeveTipWorld.z,
+      sleeveTipWorld.y,
+      sleeveTipWorld.x - rootX,
+    );
     positionLandmineTo(lm, localTip);
     lm.root.updateMatrixWorld(true);
     // Right hand grips protruding tip sleeve at local z=1.57 (13cm clear in front of bumper plate!)

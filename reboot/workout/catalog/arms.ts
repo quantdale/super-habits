@@ -860,7 +860,6 @@ export const ARM_EXERCISES: readonly ExerciseDemoEntry[] = [
     phaseLabels: ['ROLL TO FINGERTIPS', 'DEEP STRETCH', 'CURL WRISTS UP', 'FOREARM SQUEEZE'],
     focusY: 0.9,
     cameraRadius: 3.1,
-    frontTheta: Math.PI - 0.35,
   },
   {
     id: 'plate_pinch_hold',

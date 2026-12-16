@@ -24,8 +24,8 @@ export const CARDIO_EXERCISES: readonly ExerciseDemoEntry[] = [
     breathingCue: 'Exhale planting & kicking back, exhale sharply exploding into the jump.',
     commonMistake: 'Keep core braced as feet jump back so the lower back never dips.',
     phaseLabels: ['PLANT & KICK BACK', 'PLANK DROP', 'SNAP FEET IN', 'JUMP REACH'],
-    focusY: 0.96,
-    cameraRadius: 3.95,
+    focusY: 1.05,
+    cameraRadius: 4.25,
   },
   {
     id: 'mountain_climber',
@@ -318,8 +318,8 @@ export const CARDIO_EXERCISES: readonly ExerciseDemoEntry[] = [
     commonMistake:
       'Keep elbow tucked close during the clean so the bell rolls gently instead of banging your wrist.',
     phaseLabels: ['HIKE & CLEAN', 'SOFT FRONT RACK', 'STRICT PRESS UP', 'OVERHEAD LOCK'],
-    focusY: 1.12,
-    cameraRadius: 3.35,
+    focusY: 1.18,
+    cameraRadius: 3.75,
   },
   {
     id: 'kettlebell_snatch',
@@ -346,8 +346,8 @@ export const CARDIO_EXERCISES: readonly ExerciseDemoEntry[] = [
     commonMistake:
       'Avoid arcing the bell far out in front, which causes heavy wrist slap at the top.',
     phaseLabels: ['DEEP BACKSWING', 'HIP EXPLOSION', 'PUNCH THROUGH', 'OVERHEAD LOCK'],
-    focusY: 1.18,
-    cameraRadius: 3.45,
+    focusY: 1.22,
+    cameraRadius: 3.85,
   },
   {
     id: 'turkish_get_up',
@@ -374,8 +374,8 @@ export const CARDIO_EXERCISES: readonly ExerciseDemoEntry[] = [
     commonMistake:
       'Never rush or take your eyes off the bell during the floor-to-kneeling transitions.',
     phaseLabels: ['ROLL TO ELBOW', 'HIP BRIDGE SWEEP', 'HALF-KNEEL PRESS', 'STAND TALL LOCK'],
-    focusY: 0.92,
-    cameraRadius: 3.45,
+    focusY: 1.05,
+    cameraRadius: 3.95,
   },
   {
     id: 'kettlebell_windmill',
@@ -401,8 +401,8 @@ export const CARDIO_EXERCISES: readonly ExerciseDemoEntry[] = [
     breathingCue: 'Inhale hinging down to ankle, exhale driving obliques upright.',
     commonMistake: 'Avoid rounding sideways through the waist instead of pushing the hip back.',
     phaseLabels: ['HINGE HIP BACK', 'ANKLE TOUCH', 'DRIVE UPRIGHT', 'STACKED VERTICAL'],
-    focusY: 1.08,
-    cameraRadius: 3.4,
+    focusY: 1.14,
+    cameraRadius: 3.75,
   },
   {
     id: 'kettlebell_halo',
@@ -666,8 +666,8 @@ export const CARDIO_EXERCISES: readonly ExerciseDemoEntry[] = [
     breathingCue: 'Inhale reaching sky-high, explosive shout-exhale slamming down.',
     commonMistake: 'Always squat/hinge with a flat back to pick the ball up rather than rounding.',
     phaseLabels: ['REACH TALL SKYWARD', 'TRIPLE EXTENSION', 'EXPLOSIVE SLAM', 'SCOOP & RESET'],
-    focusY: 1.05,
-    cameraRadius: 3.55,
+    focusY: 1.12,
+    cameraRadius: 3.8,
   },
   {
     id: 'sled_push',

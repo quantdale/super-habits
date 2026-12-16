@@ -267,6 +267,7 @@ export const SHOULDER_EXERCISES: readonly ExerciseDemoEntry[] = [
     phaseLabels: ['LOWER CONTROLLED', 'EAR-LEVEL LOAD', 'PRESS OVERHEAD', 'SOFT LOCK'],
     focusY: 1.05,
     cameraRadius: 3.4,
+    rearTheta: -2.05,
   },
   {
     id: 'half_kneeling_landmine_press',
@@ -346,8 +347,8 @@ export const SHOULDER_EXERCISES: readonly ExerciseDemoEntry[] = [
     breathingCue: 'Steady pressurized nasal breaths to keep the bell balanced overhead.',
     commonMistake: 'Avoid loosening grip — grip tension is what stabilizes the shoulder joint.',
     phaseLabels: ['LOWER BALANCED', '90° CHECKPOINT', 'PRESS INVERTED', 'BALANCED LOCK'],
-    focusY: 1.2,
-    cameraRadius: 3.25,
+    focusY: 1.24,
+    cameraRadius: 3.55,
   },
   {
     id: 'pike_push_up',
@@ -400,6 +401,7 @@ export const SHOULDER_EXERCISES: readonly ExerciseDemoEntry[] = [
     phaseLabels: ['CONTROLLED LOWER', 'HEAD GRAZE', 'PRESS INVERTED', 'TALL HANDSTAND'],
     focusY: 1.02,
     cameraRadius: 3.45,
+    rearTheta: -1.18,
   },
   {
     id: 'cable_lateral_raise',
@@ -453,7 +455,7 @@ export const SHOULDER_EXERCISES: readonly ExerciseDemoEntry[] = [
     commonMistake: 'Do not swing your torso upright to assist the lift.',
     phaseLabels: ['LOWER SLOWLY', 'ANGLED STRETCH', 'RAISE SIDEWAYS', 'PEAK HOLD'],
     focusY: 1.1,
-    cameraRadius: 3.45,
+    cameraRadius: 3.75,
   },
   {
     id: 'seated_db_lateral_raise',
@@ -637,6 +639,7 @@ export const SHOULDER_EXERCISES: readonly ExerciseDemoEntry[] = [
     phaseLabels: ['RETURN FORWARD', 'FULL STRETCH', 'SWEEP BACKWARD', 'REAR-DELT HOLD'],
     focusY: 0.96,
     cameraRadius: 3.45,
+    rearTheta: -2.05,
   },
   {
     id: 'cable_rear_delt_fly',

@@ -118,9 +118,9 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
       footX = THREE.MathUtils.lerp(0.18, 0.21, p);
       footY = 0.055 + (1 - p) * 0.19;
       footZ = 0.02;
-      handX = THREE.MathUtils.lerp(0.24, 0.26, p);
-      handY = THREE.MathUtils.lerp(1.76, 0.92, p);
-      handZ = THREE.MathUtils.lerp(0.22, 0.2, p) + Math.sin(p * Math.PI) * 0.14;
+      handX = THREE.MathUtils.lerp(0.25, 0.26, p);
+      handY = THREE.MathUtils.lerp(1.88, 0.96, p);
+      handZ = THREE.MathUtils.lerp(0.14, 0.2, p) + Math.sin(p * Math.PI) * 0.14;
       plankMix = 0;
       phaseIndex = 0;
       contraction01 = 0.85 - p * 0.35;
@@ -195,9 +195,9 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
       footX = THREE.MathUtils.lerp(0.24, 0.18, p);
       footY = 0.055 + Math.max(0, (p - 0.4) / 0.6) * 0.19;
       footZ = THREE.MathUtils.lerp(-0.04, 0.02, p);
-      handX = THREE.MathUtils.lerp(0.28, 0.24, p);
-      handY = THREE.MathUtils.lerp(0.036, 1.76, p);
-      handZ = THREE.MathUtils.lerp(0.36, 0.22, p) + Math.sin(p * Math.PI) * 0.16;
+      handX = THREE.MathUtils.lerp(0.28, 0.25, p);
+      handY = THREE.MathUtils.lerp(0.036, 1.88, p);
+      handZ = THREE.MathUtils.lerp(0.36, 0.14, p) + Math.sin(p * Math.PI) * 0.16;
       plankMix = (1 - p) * 0.22;
       phaseIndex = p < 0.45 ? 2 : 3;
       contraction01 = 0.8 + p * 0.2;
@@ -238,7 +238,7 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
 
     // Strictly orthogonal continuous finger/palm basis (dot === 0 everywhere -> zero wrist flip!)
     const handAlpha = THREE.MathUtils.lerp(
-      THREE.MathUtils.clamp((handY - 0.92) * 1.4, -0.45, 0.85),
+      THREE.MathUtils.clamp((handY - 0.92) * 1.4, -0.45, 0.72),
       0,
       plankMix,
     );
@@ -582,18 +582,19 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
     return { pose, phaseIndex, contraction01: pull, cycle01 };
   },
 
-  // 9. INCLINE TREADMILL POWER WALK (Tilted Deck + Purposeful Uphill Glute Push-Off)
+  // 9. INCLINE TREADMILL POWER WALK (Tilted Deck Seated Flush Above Floor + Purposeful Uphill Stride)
   incline_treadmill_walk: ({ cycle01, phaseIndex, sine, eq }) => {
     eq.treadmill.visible = true;
     eq.treadmill.rotation.x = -0.13; // realistic ~12% incline grade!
+    eq.treadmill.position.y = 0.105; // elevate pivot so rear deck corner rests cleanly at y=0 (zero underground clip!)
     const ph = cycle01 * Math.PI * 2;
     const stride = Math.cos(ph) * 0.22;
-    const pose = makeStandingBase(0.88 + Math.abs(Math.sin(ph)) * 0.025, 0.14, 0.14);
-    const beltY = (z: number) => 0.115 + z * 0.13;
+    const pose = makeStandingBase(0.985 + Math.abs(Math.sin(ph)) * 0.025, 0.14, 0.14);
+    const beltY = (z: number) => 0.22 + z * 0.13;
     pose.footL.set(0.13, beltY(stride) + Math.max(0, Math.sin(ph)) * 0.09, stride);
     pose.footR.set(-0.13, beltY(-stride) + Math.max(0, -Math.sin(ph)) * 0.09, -stride);
-    pose.handL.set(0.25, 1.04 - Math.cos(ph) * 0.04, 0.12 - Math.cos(ph) * 0.18);
-    pose.handR.set(-0.25, 1.04 + Math.cos(ph) * 0.04, 0.12 + Math.cos(ph) * 0.18);
+    pose.handL.set(0.25, 1.145 - Math.cos(ph) * 0.04, 0.12 - Math.cos(ph) * 0.18);
+    pose.handR.set(-0.25, 1.145 + Math.cos(ph) * 0.04, 0.12 + Math.cos(ph) * 0.18);
     pose.headForward = new THREE.Vector3(0, 0.04, 0.99).normalize();
     pose.handPostureL = 'neutral';
     pose.handPostureR = 'neutral';
@@ -880,38 +881,38 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
     let kneePoleLVec: THREE.Vector3;
     let footFwdL: THREE.Vector3;
 
-    if (u < 0.34) {
+    if (u < 0.32) {
       // Stage 1: Supine press -> Tall sit + StrongFirst hip bridge braced on planted left hand & right foot!
-      const p = easeInOut(u / 0.34);
+      const p = easeInOut(u / 0.32);
       const bridge = easeInOut(Math.max(0, (p - 0.5) / 0.5));
-      pelvisY = THREE.MathUtils.lerp(0.145, 0.46, bridge);
+      pelvisY = THREE.MathUtils.lerp(0.145, 0.44, bridge);
       pelvisZ = THREE.MathUtils.lerp(0.08, 0.02, p);
-      pitch = THREE.MathUtils.lerp(1.48, 0.32, p);
+      pitch = THREE.MathUtils.lerp(1.48, 0.36, p);
       handLX = THREE.MathUtils.lerp(0.38, 0.36, p);
       handLY = 0.04;
-      handLZ = THREE.MathUtils.lerp(-0.1, -0.04, p);
+      handLZ = THREE.MathUtils.lerp(-0.1, -0.06, p);
       footLX = 0.18;
       footLY = 0.06;
       footLZ = THREE.MathUtils.lerp(0.76, 0.48, p);
       footRZ = THREE.MathUtils.lerp(0.46, 0.42, p);
       kneePoleLVec = new THREE.Vector3(0.24, 0.65, 0.72).normalize();
       footFwdL = new THREE.Vector3(0, THREE.MathUtils.lerp(0.35, 0.1, p), 0.94).normalize();
-    } else if (u < 0.68) {
-      // Stage 2: Sweep left leg cleanly beneath elevated hips into grounded half-kneeling lunge!
-      const p = easeInOut((u - 0.34) / 0.34);
+    } else if (u < 0.56) {
+      // Stage 2a: Sweep left leg cleanly beneath elevated hips INTO half-kneeling WHILE left hand stays posted on floor!
+      const p = easeInOut((u - 0.32) / 0.24);
       const sweepArc = Math.sin(p * Math.PI);
-      pelvisY = THREE.MathUtils.lerp(0.46, 0.52, p);
+      pelvisY = THREE.MathUtils.lerp(0.44, 0.47, p);
       pelvisZ = THREE.MathUtils.lerp(0.02, -0.02, p);
-      pitch = THREE.MathUtils.lerp(0.32, 0.06, p);
-      handLX = THREE.MathUtils.lerp(0.36, 0.32, p);
-      handLY = THREE.MathUtils.lerp(0.04, 0.76, p);
-      handLZ = THREE.MathUtils.lerp(-0.04, 0.04, p);
-      footLX = 0.18 + sweepArc * 0.22;
+      pitch = THREE.MathUtils.lerp(0.36, 0.24, p);
+      handLX = THREE.MathUtils.lerp(0.36, 0.34, p);
+      handLY = 0.04; // support hand stays planted on mat throughout entire leg sweep!
+      handLZ = THREE.MathUtils.lerp(-0.06, -0.02, p);
+      footLX = 0.18 + sweepArc * 0.2;
       footLY = THREE.MathUtils.lerp(0.06, 0.155, p);
       footLZ = THREE.MathUtils.lerp(0.48, -0.44, p);
-      footRZ = THREE.MathUtils.lerp(0.42, 0.32, p);
+      footRZ = THREE.MathUtils.lerp(0.42, 0.34, p);
       kneePoleLVec = new THREE.Vector3(
-        0.24 + sweepArc * 0.56,
+        0.24 + sweepArc * 0.54,
         THREE.MathUtils.lerp(0.65, -0.58, p),
         0.72,
       ).normalize();
@@ -920,15 +921,30 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
         THREE.MathUtils.lerp(0.1, -0.88, p),
         THREE.MathUtils.lerp(0.94, 0.47, p),
       ).normalize();
+    } else if (u < 0.75) {
+      // Stage 2b: Push off floor hand into upright tall half-kneeling lunge (left knee grounded, right foot flat!)
+      const p = easeInOut((u - 0.56) / 0.19);
+      pelvisY = THREE.MathUtils.lerp(0.47, 0.52, p);
+      pelvisZ = -0.02;
+      pitch = THREE.MathUtils.lerp(0.24, 0.05, p);
+      handLX = THREE.MathUtils.lerp(0.34, 0.32, p);
+      handLY = THREE.MathUtils.lerp(0.04, 0.6, p);
+      handLZ = THREE.MathUtils.lerp(-0.02, 0.04, p);
+      footLX = 0.18;
+      footLY = 0.155;
+      footLZ = -0.44;
+      footRZ = THREE.MathUtils.lerp(0.34, 0.32, p);
+      kneePoleLVec = new THREE.Vector3(0.24, -0.58, 0.72).normalize();
+      footFwdL = new THREE.Vector3(0, -0.88, 0.47).normalize();
     } else {
       // Stage 3: Drive out of half-kneeling into full upright standing lockout (left arm relaxes cleanly at side!)
-      const p = easeInOut((u - 0.68) / 0.32);
+      const p = easeInOut((u - 0.75) / 0.25);
       const standArc = Math.sin(p * Math.PI);
       pelvisY = THREE.MathUtils.lerp(0.52, 0.85, p);
       pelvisZ = THREE.MathUtils.lerp(-0.02, 0.0, p);
-      pitch = THREE.MathUtils.lerp(0.06, 0.02, p);
+      pitch = THREE.MathUtils.lerp(0.05, 0.02, p);
       handLX = THREE.MathUtils.lerp(0.32, 0.28, p);
-      handLY = THREE.MathUtils.lerp(0.76, 0.8, p);
+      handLY = THREE.MathUtils.lerp(0.6, 0.8, p);
       handLZ = 0.04;
       footLX = 0.18 + standArc * 0.08;
       footLY = THREE.MathUtils.lerp(0.155, 0.055, p);

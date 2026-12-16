@@ -1130,4 +1130,133 @@ describe('3D Workout Form Studio library & kinematics', () => {
       expect(Math.abs(topPose.handL.y - botPose.handL.y)).toBeGreaterThanOrEqual(0.08);
     }
   });
+
+  it('enforces zero equipment floor penetration, anchored landmine pivots, unobstructed wall/machine cameras, and head/hand viewport framing across all 256 exercises', () => {
+    const eq = buildStudioEquipment(false);
+    eq.ensureAllBuilt();
+    const landmine = eq.use('landmine');
+    eq.hideAll();
+    const alwaysVisTop = new Set(eq.root.children.filter((c) => c.visible));
+    const rig = buildFormaRig(false);
+    const vTmp = new THREE.Vector3();
+
+    const isVisChain = (obj: THREE.Object3D): boolean => {
+      let cur: THREE.Object3D | null = obj;
+      while (cur) {
+        if (!cur.visible) return false;
+        cur = cur.parent;
+      }
+      return true;
+    };
+    const topChildOf = (obj: THREE.Object3D): THREE.Object3D => {
+      let cur = obj;
+      while (cur.parent && cur.parent !== eq.root) cur = cur.parent;
+      return cur;
+    };
+
+    const violations: string[] = [];
+
+    for (const ex of EXERCISE_LIBRARY) {
+      for (const c of [0, 0.25, 0.5, 0.75]) {
+        eq.hideAll();
+        const out = evaluateExerciseAnimation(ex.animId, 0, eq, c);
+        const solved = rig.updatePose(out.pose);
+        eq.root.updateMatrixWorld(true);
+
+        // 1. Zero equipment floor penetration (excluding studio pedestal meshes)
+        eq.root.traverse((obj) => {
+          if (obj instanceof THREE.Mesh && isVisChain(obj)) {
+            if (alwaysVisTop.has(topChildOf(obj))) return;
+            const pos = obj.geometry.attributes.position as THREE.BufferAttribute | undefined;
+            if (!pos) return;
+            const step = Math.max(1, Math.floor(pos.count / 12));
+            for (let i = 0; i < pos.count; i += step) {
+              vTmp.fromBufferAttribute(pos, i).applyMatrix4(obj.matrixWorld);
+              if (vTmp.y < -0.025) {
+                violations.push(
+                  `${ex.animId}@${c}: equipment floor clip y=${(vTmp.y * 100).toFixed(1)}cm`,
+                );
+                return;
+              }
+            }
+          }
+        });
+
+        // 2. Exact landmine floor-swivel pivot anchor (bar must never rip out of its socket)
+        if (landmine.root.visible) {
+          const pivotErr = landmine.bar.position.distanceTo(landmine.basePos);
+          if (pivotErr > 0.002) {
+            violations.push(
+              `${ex.animId}@${c}: landmine pivot detached ${(pivotErr * 100).toFixed(1)}cm`,
+            );
+          }
+        }
+
+        // 3. Head and hand viewport framing across all 4 studio camera angles
+        const baseR = ex.cameraRadius ?? 3.2;
+        const focusY = ex.focusY ?? 0.9;
+        const target = new THREE.Vector3(0, focusY, 0);
+        for (const [angleId, preset] of Object.entries(EXERCISE_CAMERA_ANGLES)) {
+          const r = baseR * preset.radiusMul;
+          const theta =
+            angleId === 'side' && ex.sideTheta !== undefined
+              ? ex.sideTheta
+              : angleId === 'front' && ex.frontTheta !== undefined
+                ? ex.frontTheta
+                : angleId === 'rear' && ex.rearTheta !== undefined
+                  ? ex.rearTheta
+                  : preset.theta;
+          const cam = new THREE.PerspectiveCamera(36, 1.65, 0.1, 45);
+          cam.position.set(
+            r * Math.sin(preset.phi) * Math.sin(theta),
+            focusY + r * Math.cos(preset.phi),
+            r * Math.sin(preset.phi) * Math.cos(theta),
+          );
+          cam.lookAt(target);
+          cam.updateMatrixWorld(true);
+          const headTop = solved.head.clone().add(new THREE.Vector3(0, 0.11, 0));
+          for (const [lbl, pt] of [
+            ['headTop', headTop],
+            ['handL', solved.handL],
+            ['handR', solved.handR],
+          ] as const) {
+            const ndc = pt.clone().project(cam);
+            if (Math.abs(ndc.x) > 0.96 || Math.abs(ndc.y) > 0.96) {
+              violations.push(
+                `${ex.animId}@${c} ${angleId}: ${lbl} cropped ndc=(${ndc.x.toFixed(2)},${ndc.y.toFixed(2)})`,
+              );
+            }
+          }
+        }
+      }
+    }
+
+    // 4. Wall exercises must keep Rear preset in front of studio wall plane; seated machines must angle Rear around stack tower
+    const byAnim = new Map(EXERCISE_LIBRARY.map((e) => [e.animId, e]));
+    for (const wallId of [
+      'handstand_push_up',
+      'wall_sit',
+      'tibialis_raise',
+      'wall_angels',
+      'knee_to_wall_ankle',
+    ] as const) {
+      const rearT = byAnim.get(wallId)?.rearTheta;
+      expect(rearT).toBeDefined();
+      expect(Math.abs(rearT!)).toBeLessThan(Math.PI / 2);
+    }
+    for (const machId of [
+      'machine_chest_press',
+      'machine_shoulder_press',
+      'chest_supported_machine_row',
+      'pec_deck_fly',
+      'reverse_pec_deck',
+    ] as const) {
+      const rearT = byAnim.get(machId)?.rearTheta;
+      expect(rearT).toBeDefined();
+      expect(Math.abs(Math.abs(rearT!) - Math.PI)).toBeGreaterThan(0.6);
+    }
+    expect(Math.abs(byAnim.get('leg_press')?.frontTheta ?? 0)).toBeGreaterThan(0.3);
+
+    expect(violations).toEqual([]);
+  });
 });

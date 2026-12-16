@@ -2,7 +2,29 @@
 
 > **Campaign**: Exhaustive Reference-Based Workout Refinement (`quantdale/super-habits`, `main`)
 > **Coverage**: All **256 / 256** exercises (`28` Chest, `34` Back, `28` Shoulders, `34` Arms, `48` Legs, `32` Core, `26` Cardio, `26` Mobility)
-> **Visual Audit Method**: Deterministic Playwright Chromium WebGL contact sheets rendering **6 views per exercise** (`3/4 0.00`, `3/4 0.25`, `3/4 0.50`, `3/4 0.75`, `Side 0.00`, `Side 0.50` = **1,536 rendered WebGL frames** at baseline `base_all_01..64.png`, **1,536 frames** post-refinement `v2_all_01..64.png`, plus targeted re-verification `v3_polish_01.png`) combined with 12 automated 50-frame kinematic, reach, floor-clearance, bilateral-symmetry, StrongFirst kettlebell wrist-alignment, and equipment-attachment/reset regression tests.
+> **Visual Audit Method**:
+>
+> - **Round 1**: Deterministic Playwright Chromium WebGL contact sheets rendering 6 views per exercise (`3/4 0.00/0.25/0.50/0.75`, `Side 0.00/0.50` = 1,536 baseline + 1,536 post-refinement frames) + 12 kinematic tests.
+> - **Round 2 (Independent 4-Angle Reviewer Audit)**: Independent skeptical reviewer rendered & visually inspected **all 256 / 256 exercises across all 4 studio camera angles** (`3/4@0.00`, `3/4@0.25`, `3/4@0.50`, `Side@0.50`, `Front@0.25`, `Rear@0.25` = **1,536 frames** across `all_01..64.png`), uncovered **32 surviving physical, biomechanical, camera-occlusion, and viewport-cropping defects**, fixed every root cause, re-rendered all 32 refined exercises (**192 post-fix frames**), and added permanent 256-exercise regression guards (`13/13` unit tests).
+
+## Round 2 Independent Reviewer Audit — Root Causes Found & Resolved
+
+1. **Landmine Swivel Detachment & Underground Spearing (`poseHelpers.ts:positionLandmineTo`, `meadows_row`, `landmine_rotation`, `half_kneeling_landmine_press`, `t_bar_row`)**: `positionLandmineTo()` translated `bar.position = tipTarget - 1.52 * dir` instead of locking the barbell inside its floor swivel socket (`basePos`), causing `meadows_row` to detach 86.7cm and spear **-48.2cm below the studio floor**, `landmine_rotation` to detach 15.1cm (-5.2cm below floor), `half_kneeling_landmine_press` to detach 11.3cm, and `t_bar_row` 5.5cm. Fixed fundamentally in `positionLandmineTo()` (`bar.position.copy(basePos)`) and locked all 5 landmine exercises onto exact spherical sleeve-tip/V-grip world coordinates (`0.0cm` pivot detach, `0.0cm` floor clip across all 5).
+2. **Inclined Treadmill Underground Clipping (`incline_treadmill_walk`)**: Tilting `treadmill.rotation.x = -0.13` around `y = 0` sank the rear deck **-10.1cm** below the floor. Elevated `treadmill.position.y = 0.105` (auto-reset in `hideAll()`) and matched walking plane height (`minY >= 0.00m`).
+3. **Smith Guide-Rod Arm Collision (`leaning_db_lateral_raise`)**: Standing inside the Smith rack slammed the working hand/dumbbell through the opposite vertical chrome rail at `x = -0.66`. Relocated the Smith rack to `x = +1.16` so the athlete grips the outside upright at `x = +0.50` and raises the dumbbell into 100% open space.
+4. **Biomechanical & Posture Fixes**:
+   - `pallof_press`: Lowered cable pulley origin from `y = 1.46` (35° downward angle) to `y = 1.18` (100% horizontal sternum-height anti-rotation vector).
+   - `cable_rear_delt_fly`: Shifted stance `zBase` to `-0.34` so crossed cables clear the sternum cleanly at peak squeeze.
+   - `turkish_get_up`: Kept the left support hand grounded on the mat (`y = 0.04`) throughout the entire leg sweep into half-kneeling before lifting torso upright, eliminating the gravity-defying floating sumo-squat mid-frame.
+   - `burpee`: Raised jump-apex hand height (`y = 1.88, z = 0.14`) so both arms extend symmetrically overhead instead of half-bent elbows.
+   - `dragon_flag`: Tightened hand placement onto the bench side edges behind the head (`x = ±0.155, y = 0.415, z = -0.56`) with tucked elbow poles.
+   - `wall_angels`: Pulled hands (`z = -0.378`) and elbow poles back flush against the studio wall plane (`z = -0.395`).
+5. **100% Front & Rear Camera Occlusion & Duplicate Angle Fixes (12 Exercises)**:
+   - All 5 studio-wall exercises (`handstand_push_up`, `wall_sit`, `tibialis_raise`, `wall_angels`, `knee_to_wall_ankle`) showed 100% solid black wall in `Rear` view → set unobstructed `rearTheta: -1.18`.
+   - All 5 seated-machine exercises (`machine_chest_press`, `machine_shoulder_press`, `chest_supported_machine_row`, `pec_deck_fly`, `reverse_pec_deck`) were 95% blocked by the black weight stack in `Rear` view → set unobstructed rear-3/4 `rearTheta: -2.05`.
+   - `leg_press` was 95% hidden behind the footplate in `Front` view → set unobstructed `frontTheta: 0.48`.
+   - `behind_back_wrist_curl` had `frontTheta: Math.PI - 0.35` duplicating the `Rear` angle → restored true Front view.
+6. **Head / Hand / Overhead Kettlebell Viewport Cropping (15 Exercises)**: Expanded `focusY` / `cameraRadius` on `step_up`, `hamstring_inchworm`, `copenhagen_plank`, `dragon_flag`, `burpee`, `turkish_get_up`, `kettlebell_clean_and_press`, `kettlebell_snatch`, `kettlebell_windmill`, `bottoms_up_kb_press`, `medicine_ball_slam`, `jefferson_curl`, `meadows_row`, `leaning_db_lateral_raise`, and the 6 pull-up variants (`pull_up`, `chin_up`, `neutral_grip_pull_up`, `wide_grip_pull_up`, `commando_pull_up`, `archer_pull_up`). Guarded permanently by the new 256-exercise equipment-floor, landmine-pivot, wall/machine-camera, and head/hand NDC regression test in `tests/workoutDemoStudio.test.ts` (`13/13` passing).
 
 ## Root-Cause Diagnosis: Why Defects Survived Prior Campaigns
 

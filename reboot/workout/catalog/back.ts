@@ -130,8 +130,8 @@ export const BACK_EXERCISES: readonly ExerciseDemoEntry[] = [
     breathingCue: 'Exhale driving chin cleanly over the bar, inhale descending to hang.',
     commonMistake: 'Avoid kipping the legs or cutting the bottom range short.',
     phaseLabels: ['LOWER SLOWLY', 'ACTIVE HANG', 'PULL UP', 'CHIN OVER BAR'],
-    focusY: 1.32,
-    cameraRadius: 4.15,
+    focusY: 1.4,
+    cameraRadius: 4.35,
     sideTheta: Math.PI / 2 - 0.24,
   },
   {
@@ -157,8 +157,8 @@ export const BACK_EXERCISES: readonly ExerciseDemoEntry[] = [
     breathingCue: 'Exhale pulling chin over bar, inhale lowering to straight arms.',
     commonMistake: 'Avoid rolling shoulders forward at the top or half-repping the bottom.',
     phaseLabels: ['CONTROLLED LOWER', 'DEAD HANG', 'DRIVE ELBOWS DOWN', 'CHEST TO BAR'],
-    focusY: 1.32,
-    cameraRadius: 4.15,
+    focusY: 1.4,
+    cameraRadius: 4.35,
     sideTheta: Math.PI / 2 - 0.24,
   },
   {
@@ -184,8 +184,8 @@ export const BACK_EXERCISES: readonly ExerciseDemoEntry[] = [
     breathingCue: 'Exhale on the vertical pull, inhale on the controlled descent.',
     commonMistake: 'Avoid jutting the chin upward instead of lifting the chest tall.',
     phaseLabels: ['LOWER SMOOTHLY', 'FULL HANG', 'PULL VERTICAL', 'PEAK HOLD'],
-    focusY: 1.32,
-    cameraRadius: 4.15,
+    focusY: 1.4,
+    cameraRadius: 4.35,
     sideTheta: Math.PI / 2 - 0.24,
   },
   {
@@ -211,8 +211,8 @@ export const BACK_EXERCISES: readonly ExerciseDemoEntry[] = [
     breathingCue: 'Exhale through the pull, inhale lowering to full extension.',
     commonMistake: 'Avoid shrugging traps or cutting depth short at the top.',
     phaseLabels: ['CONTROLLED LOWER', 'WIDE HANG', 'SWEEP ELBOWS DOWN', 'TOP SQUEEZE'],
-    focusY: 1.32,
-    cameraRadius: 4.15,
+    focusY: 1.4,
+    cameraRadius: 4.35,
     sideTheta: Math.PI / 2 - 0.24,
   },
   {
@@ -239,8 +239,8 @@ export const BACK_EXERCISES: readonly ExerciseDemoEntry[] = [
     breathingCue: 'Exhale pulling shoulder to bar, inhale lowering back to hang.',
     commonMistake: 'Avoid twisting or swinging the legs to clear the bar.',
     phaseLabels: ['LOWER TO HANG', 'ACTIVE RESET', 'PULL TO SHOULDER', 'ALTERNATE SIDE'],
-    focusY: 1.32,
-    cameraRadius: 4.15,
+    focusY: 1.4,
+    cameraRadius: 4.35,
   },
   {
     id: 'archer_pull_up',
@@ -266,8 +266,8 @@ export const BACK_EXERCISES: readonly ExerciseDemoEntry[] = [
     breathingCue: 'Exhale pulling laterally to the working hand, inhale lowering centered.',
     commonMistake: 'Do not bend the assisting elbow early to turn it into a regular pull-up.',
     phaseLabels: ['LOWER CENTERED', 'WIDE HANG', 'PULL TO ONE HAND', 'HOLD UNILATERAL'],
-    focusY: 1.32,
-    cameraRadius: 4.15,
+    focusY: 1.4,
+    cameraRadius: 4.35,
     sideTheta: Math.PI / 2 - 0.24,
   },
   {
@@ -508,7 +508,7 @@ export const BACK_EXERCISES: readonly ExerciseDemoEntry[] = [
     commonMistake: 'Do not crowd the bar so closely that the plate hits your shin.',
     phaseLabels: ['REACH INTO STRETCH', 'BOTTOM EXTENSION', 'DRIVE ELBOW HIGH', 'PEAK SQUEEZE'],
     focusY: 0.85,
-    cameraRadius: 3.45,
+    cameraRadius: 3.95,
   },
   {
     id: 'seal_row',
@@ -587,6 +587,7 @@ export const BACK_EXERCISES: readonly ExerciseDemoEntry[] = [
     phaseLabels: ['EXTEND FORWARD', 'SCAPULAR STRETCH', 'PULL HANDLES BACK', 'PEAK SQUEEZE'],
     focusY: 0.9,
     cameraRadius: 3.35,
+    rearTheta: -2.05,
   },
   {
     id: 'gorilla_row',

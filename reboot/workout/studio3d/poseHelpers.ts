@@ -388,7 +388,8 @@ export function positionLandmineTo(landmine: LandmineProp, tipTarget: THREE.Vect
   const len = dir.length();
   if (len < 1e-4) return;
   dir.normalize();
-  landmine.bar.position.copy(tipTarget).addScaledVector(dir, -1.52);
+  // Keep pivot sleeve strictly anchored in the floor swivel socket (zero pivot detachment or floor clipping!)
+  landmine.bar.position.copy(landmine.basePos);
   landmine.bar.quaternion.setFromUnitVectors(_zAxis, dir);
 }
 

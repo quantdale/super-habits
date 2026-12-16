@@ -957,10 +957,11 @@ export const MOBILITY_ANIMATIONS: Record<MobilityAnimId, ExerciseEvaluator> = {
 
     const handX = 0.42 - slide * 0.09;
     const handY = 1.38 + slide * 0.36;
-    pose.handL.set(handX, handY, -0.35);
-    pose.handR.set(-handX, handY, -0.35);
-    pose.elbowPoleL.set(0.68, -0.7, -0.15).normalize();
-    pose.elbowPoleR.set(-0.68, -0.7, -0.15).normalize();
+    // Keep backs of hands and elbows sliding snugly flush against studio wall plane (z=-0.395)!
+    pose.handL.set(handX, handY, -0.378);
+    pose.handR.set(-handX, handY, -0.378);
+    pose.elbowPoleL.set(0.64, -0.55, -0.54).normalize();
+    pose.elbowPoleR.set(-0.64, -0.55, -0.54).normalize();
     pose.shoulderLiftL = slide * 0.032;
     pose.shoulderLiftR = slide * 0.032;
     pose.handPostureL = 'flat';

@@ -260,6 +260,7 @@ export const LEG_EXERCISES: readonly ExerciseDemoEntry[] = [
     phaseLabels: ['LOWER SLED', '90° DEPTH', 'PRESS SLED', 'SOFT LOCK'],
     focusY: 0.72,
     cameraRadius: 3.3,
+    frontTheta: 0.48,
   },
   {
     id: 'lying_leg_curl',
@@ -679,8 +680,8 @@ export const LEG_EXERCISES: readonly ExerciseDemoEntry[] = [
     breathingCue: 'Exhale driving tall onto the box, inhale lowering slowly down.',
     commonMistake: 'Avoid springing off the bottom trailing foot to cheat the ascent.',
     phaseLabels: ['LOWER SLOWLY', 'SOFT FLOOR TAP', 'DRIVE TOP LEG', 'TALL BOX STAND'],
-    focusY: 1.05,
-    cameraRadius: 3.45,
+    focusY: 1.18,
+    cameraRadius: 3.95,
   },
   {
     id: 'pistol_squat',
@@ -735,6 +736,7 @@ export const LEG_EXERCISES: readonly ExerciseDemoEntry[] = [
     phaseLabels: ['PRESS INTO WALL', '90° PARALLEL', 'STEADY BREATH', 'QUAD ENDURANCE'],
     focusY: 0.78,
     cameraRadius: 3.2,
+    rearTheta: -1.18,
   },
   {
     id: 'sumo_deadlift',
@@ -1262,5 +1264,6 @@ export const LEG_EXERCISES: readonly ExerciseDemoEntry[] = [
     phaseLabels: ['LOWER TOES', 'FLOOR HOVER', 'PULL TOES HIGH', 'SHIN SQUEEZE'],
     focusY: 0.85,
     cameraRadius: 3.15,
+    rearTheta: -1.18,
   },
 ];

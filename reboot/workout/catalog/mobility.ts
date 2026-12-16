@@ -214,8 +214,8 @@ export const MOBILITY_EXERCISES: readonly ExerciseDemoEntry[] = [
     breathingCue: 'Long slow exhale rolling downward, steady inhale restacking tall.',
     commonMistake: 'Always start very light — never rush or bounce at the bottom.',
     phaseLabels: ['ROLL DOWN VERTEBRA', 'DEEP PIKE HANG', 'RESTACK SPINE', 'TALL POSTURE'],
-    focusY: 1.12,
-    cameraRadius: 3.85,
+    focusY: 1.18,
+    cameraRadius: 4.05,
   },
   {
     id: 'ninety_ninety_hip_switch',
@@ -429,8 +429,8 @@ export const MOBILITY_EXERCISES: readonly ExerciseDemoEntry[] = [
       'Exhale folding forward, steady brace walking out to plank, inhale standing tall.',
     commonMistake: 'Avoid letting hips sag once you reach the high plank position.',
     phaseLabels: ['FOLD TO FLOOR', 'WALK OUT TO PLANK', 'PLANK BRACE', 'WALK BACK & STAND'],
-    focusY: 0.68,
-    cameraRadius: 3.35,
+    focusY: 0.88,
+    cameraRadius: 3.85,
   },
   {
     id: 'figure_four_glute_stretch',
@@ -486,6 +486,7 @@ export const MOBILITY_EXERCISES: readonly ExerciseDemoEntry[] = [
     phaseLabels: ['SLIDE TO TALL Y', 'OVERHEAD REACH', 'DRAW DOWN TO W', 'SCAPULAR SET'],
     focusY: 1.15,
     cameraRadius: 3.3,
+    rearTheta: -1.18,
   },
   {
     id: 'band_pull_apart',
@@ -623,6 +624,7 @@ export const MOBILITY_EXERCISES: readonly ExerciseDemoEntry[] = [
     phaseLabels: ['DRIVE KNEE FORWARD', '2s WALL TAP', 'ROCK BACK', 'HEEL GLUED FLAT'],
     focusY: 0.62,
     cameraRadius: 3.1,
+    rearTheta: -1.18,
   },
   {
     id: 'scorpion_twist',

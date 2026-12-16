@@ -410,6 +410,7 @@ export const CHEST_EXERCISES: readonly ExerciseDemoEntry[] = [
     phaseLabels: ['CONTROLLED RETURN', 'DEEP STRETCH', 'CONVERGING PRESS', 'PEAK SQUEEZE'],
     focusY: 0.9,
     cameraRadius: 3.3,
+    rearTheta: -2.05,
   },
   {
     id: 'pec_deck_fly',
@@ -436,6 +437,7 @@ export const CHEST_EXERCISES: readonly ExerciseDemoEntry[] = [
     phaseLabels: ['OPEN SLOWLY', 'STRETCHED RANGE', 'SWEEP INWARD', 'PEAK SQUEEZE'],
     focusY: 0.96,
     cameraRadius: 3.45,
+    rearTheta: -2.05,
   },
   {
     id: 'smith_machine_bench_press',

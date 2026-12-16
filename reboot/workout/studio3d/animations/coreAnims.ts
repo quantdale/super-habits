@@ -1127,12 +1127,14 @@ export const CORE_ANIMS: Record<string, ExerciseEvaluator> = {
         head: new THREE.Vector3(0, 0.51, -0.52),
         torsoForward,
         torsoRight,
-        handL: new THREE.Vector3(0.18, 0.45, -0.56),
-        handR: new THREE.Vector3(-0.18, 0.45, -0.56),
+        handL: new THREE.Vector3(0.155, 0.415, -0.56),
+        handR: new THREE.Vector3(-0.155, 0.415, -0.56),
+        handGripAxisL: _negZ,
+        handGripAxisR: _zGrip,
         footL: new THREE.Vector3(0.115, footY, footZ),
         footR: new THREE.Vector3(-0.115, footY, footZ),
-        elbowPoleL: new THREE.Vector3(0.6, 0.4, -0.6).normalize(),
-        elbowPoleR: new THREE.Vector3(-0.6, 0.4, -0.6).normalize(),
+        elbowPoleL: new THREE.Vector3(0.42, 0.35, -0.84).normalize(),
+        elbowPoleR: new THREE.Vector3(-0.42, 0.35, -0.84).normalize(),
         kneePoleL: kneePole.clone(),
         kneePoleR: kneePole.clone(),
       },
@@ -1185,8 +1187,9 @@ export const CORE_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.elbowPoleL.set(0.65, -0.5, -0.55).normalize();
     pose.elbowPoleR.set(-0.65, -0.5, -0.55).normalize();
     eq.cableStack.position.y = 0.54 + press * 0.22;
+    // Authentic horizontal sternum-height anti-rotation pull vector (y=1.18m pulley -> y=1.18m hands!)
     positionCableStrands(eq.cableStrands, [
-      new THREE.Vector3(0, 1.46, 0.98),
+      new THREE.Vector3(0, 1.18, 0.98),
       toTowerLocal(eq, new THREE.Vector3(0, 1.18, hz)),
     ]);
     return { pose, phaseIndex, contraction01: press, cycle01 };
@@ -1238,11 +1241,12 @@ export const CORE_ANIMS: Record<string, ExerciseEvaluator> = {
     return { pose, phaseIndex, contraction01: chop, cycle01 };
   },
 
-  // 31. Landmine Full-Contact Twist (Wide High-Arc Rainbow Sweep Outside Each Hip!)
+  // 31. Landmine Full-Contact Twist (Pivot-Anchored Wide Rainbow Sweep Outside Each Hip!)
   landmine_rotation: ({ cycle01, phaseIndex, eq }) => {
     const lm = eq.use('landmine');
+    const rootZ = 0.52;
     lm.root.rotation.y = Math.PI;
-    lm.root.position.set(0, 0, 0.42);
+    lm.root.position.set(0, 0, rootZ);
     const sweep = Math.sin(cycle01 * Math.PI * 2); // -1..+1 wide rainbow arc!
     const yaw = sweep * 0.88;
     const pose = makeStandingBase(0.86, 0.06, 0.24);
@@ -1258,9 +1262,13 @@ export const CORE_ANIMS: Record<string, ExerciseEvaluator> = {
     ).normalize();
     pose.torsoForward.set(Math.sin(yaw), 0, Math.cos(yaw)).normalize();
     pose.torsoRight.set(-Math.cos(yaw), 0, Math.sin(yaw)).normalize();
-    // Keep gripped sleeve cleanly in front of rotating chest swinging clearly outside each hip!
-    const tipCenter = pose.ribcage.clone().addScaledVector(pose.torsoForward, 0.44);
-    tipCenter.y = 1.54 - sweep * sweep * 0.48;
+    // Aim anchored bar across rainbow arc & lock both hands cleanly onto the true spherical sleeve tip!
+    const aimWorld = pose.ribcage.clone().addScaledVector(pose.torsoForward, 0.42);
+    aimWorld.y = 1.48 - sweep * sweep * 0.42;
+    const localAim = new THREE.Vector3(-aimWorld.x, aimWorld.y, rootZ - aimWorld.z);
+    positionLandmineTo(lm, localAim);
+    lm.root.updateMatrixWorld(true);
+    const tipCenter = new THREE.Vector3(0, 0, 1.56).applyMatrix4(lm.bar.matrixWorld);
     pose.handL.copy(tipCenter).addScaledVector(pose.torsoRight, -0.045);
     pose.handR.copy(tipCenter).addScaledVector(pose.torsoRight, 0.045);
     pose.elbowPoleL
@@ -1275,8 +1283,6 @@ export const CORE_ANIMS: Record<string, ExerciseEvaluator> = {
       .add(new THREE.Vector3(0, -0.72, 0))
       .addScaledVector(pose.torsoForward, -0.22)
       .normalize();
-    const localTip = new THREE.Vector3(-tipCenter.x, tipCenter.y, 0.42 - tipCenter.z);
-    positionLandmineTo(lm, localTip);
     return { pose, phaseIndex, contraction01: Math.abs(sweep), cycle01 };
   },
 

@@ -282,11 +282,11 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
     return { pose, phaseIndex, contraction01: press, cycle01 };
   },
 
-  // 11. Half-Kneeling Landmine Press
+  // 11. Half-Kneeling Landmine Press (Pivot-anchored floor swivel + locked sleeve-tip grip!)
   half_kneeling_landmine_press: ({ depth, phaseIndex, cycle01, eq }) => {
     const lm = eq.use('landmine');
-    const rootX = -0.12;
-    const rootZ = 0.64;
+    const rootX = -0.14;
+    const rootZ = 0.62;
     lm.root.rotation.y = Math.PI;
     lm.root.position.set(rootX, 0, rootZ);
     eq.floorMat.visible = true;
@@ -304,10 +304,16 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
       0.48 + 0.64 * Math.cos(leanRad),
       -0.06 + 0.64 * Math.sin(leanRad),
     );
-    const handR = new THREE.Vector3(-0.22 + press * 0.06, 1.02 + press * 0.31, 0.16 + press * 0.18);
-    // Grip sits at end of knurled tip sleeve so bumper plate stays cleanly in front of shoulder & arm
-    const localTip = new THREE.Vector3(rootX - handR.x, handR.y, rootZ - (handR.z + 0.03));
-    positionLandmineTo(lm, localTip);
+    const aimWorld = new THREE.Vector3(
+      -0.22 + press * 0.06,
+      0.98 + press * 0.4,
+      0.14 + press * 0.2,
+    );
+    const localAim = new THREE.Vector3(rootX - aimWorld.x, aimWorld.y, rootZ - aimWorld.z);
+    positionLandmineTo(lm, localAim);
+    lm.root.updateMatrixWorld(true);
+    // Lock right hand directly onto protruding tip sleeve (z=1.57) clear of bumper plate!
+    const handR = new THREE.Vector3(0, 0, 1.57).applyMatrix4(lm.bar.matrixWorld);
     return {
       pose: {
         pelvis,
@@ -493,19 +499,21 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
     return { pose, phaseIndex, contraction01: lift, cycle01 };
   },
 
-  // 17. Leaning Single-Arm Lateral Raise (Feet cleanly clear of Smith rack base rail!)
+  // 17. Leaning Single-Arm Lateral Raise (Standing OUTSIDE Smith rack upright, leaning into 100% open space!)
   leaning_db_lateral_raise: ({ depth, phaseIndex, cycle01, eq }) => {
     const rack = eq.use('smithRack');
     rack.bar.visible = false;
+    // Shift rack to +X so its left upright stands cleanly at x=+0.50 and working arm raises into completely open space!
+    rack.root.position.set(1.16, 0, 0);
     eq.dumbbellR.visible = true;
     const lift = 1 - depth;
-    const pelvis = new THREE.Vector3(0.24, 0.81, -0.05);
-    const ribcage = new THREE.Vector3(0.08, 1.22, -0.05);
-    const head = new THREE.Vector3(0.01, 1.405, -0.05);
+    const pelvis = new THREE.Vector3(0.1, 0.81, -0.05);
+    const ribcage = new THREE.Vector3(-0.06, 1.22, -0.05);
+    const head = new THREE.Vector3(-0.13, 1.405, -0.05);
     const ang = 0.1 + lift * 1.44;
     const reach = 0.5;
     const handR = new THREE.Vector3(
-      -0.11 - Math.sin(ang) * reach,
+      -0.25 - Math.sin(ang) * reach,
       1.12 - Math.cos(ang) * reach,
       0.03,
     );
@@ -515,12 +523,12 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
       head,
       torsoForward: new THREE.Vector3(0, 0, 1),
       torsoRight: new THREE.Vector3(-0.924, -0.383, 0).normalize(),
-      handL: new THREE.Vector3(0.62, 1.22, -0.06),
+      handL: new THREE.Vector3(0.47, 1.22, -0.06),
       handR,
       handGripAxisL: _negY,
       shoulderLiftR: lift * 0.02,
-      footL: new THREE.Vector3(0.47, 0, -0.04),
-      footR: new THREE.Vector3(0.35, 0, -0.04),
+      footL: new THREE.Vector3(0.32, 0, -0.04),
+      footR: new THREE.Vector3(0.2, 0, -0.04),
       elbowPoleL: new THREE.Vector3(0.2, -0.5, -0.8).normalize(),
       elbowPoleR: new THREE.Vector3(-0.2, 0.35, -0.9).normalize(),
       kneePoleL: new THREE.Vector3(0, 0.1, 1),
@@ -717,8 +725,8 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
     const cross = eq.use('cableCrossover');
     const pull = 1 - depth;
     const pose = makeStandingBase(0.88, 0, 0.18);
-    // Stand cleanly between columns (z=-0.22) so crossed cables stay in front of chest at peak
-    const zBase = -0.22;
+    // Stand slightly behind column plane (z=-0.34) so crossed cables stay cleanly in front of sternum even at peak squeeze
+    const zBase = -0.34;
     pose.pelvis.z = zBase;
     pose.ribcage.z = zBase;
     pose.head.z = zBase;
