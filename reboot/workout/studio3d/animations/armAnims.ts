@@ -334,14 +334,14 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
       torsoRight: new THREE.Vector3(1, 0, 0),
       handL,
       handR,
-      footL: new THREE.Vector3(-0.31, 0.06, 0.48),
-      footR: new THREE.Vector3(0.31, 0.06, 0.48),
-      footForwardL: new THREE.Vector3(0, -0.38, -0.925).normalize(),
-      footForwardR: new THREE.Vector3(0, -0.38, -0.925).normalize(),
+      footL: new THREE.Vector3(-0.31, 0.05, 0.58),
+      footR: new THREE.Vector3(0.31, 0.05, 0.58),
+      footForwardL: new THREE.Vector3(0, -0.32, -0.947).normalize(),
+      footForwardR: new THREE.Vector3(0, -0.32, -0.947).normalize(),
       elbowPoleL: new THREE.Vector3(-0.15, -0.4, 0.9).normalize(),
       elbowPoleR: new THREE.Vector3(0.15, -0.4, 0.9).normalize(),
-      kneePoleL: new THREE.Vector3(-0.75, -0.45, -0.48).normalize(),
-      kneePoleR: new THREE.Vector3(0.75, -0.45, -0.48).normalize(),
+      kneePoleL: new THREE.Vector3(-0.46, -0.8, -0.38).normalize(),
+      kneePoleR: new THREE.Vector3(0.46, -0.8, -0.38).normalize(),
       headForward: new THREE.Vector3(0, -0.6, -0.8).normalize(),
     };
     // Facing -Z: supinated thumbs outward = -X for Left (-0.25), +X for Right (+0.25)
@@ -591,18 +591,18 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     return { pose, phaseIndex, contraction01: ext, cycle01 };
   },
 
-  // 23. Single-Arm Reverse-Grip Cable Pushdown
+  // 23. Single-Arm Reverse-Grip Cable Pushdown (Full 108° elbow extension ROM + relaxed off-arm!)
   single_arm_cable_pushdown: ({ depth, phaseIndex, cycle01, eq }) => {
     eq.cableTower.visible = true;
     const ext = 1 - depth;
     const pose = makeStandingBase(0.86, 0.1, 0.16);
-    const ang = 0.2 - ext * 1.45;
+    const ang = 0.48 - ext * 1.88;
     pose.handR.set(-0.22, 1.04 + Math.sin(ang) * 0.28, 0.12 + Math.cos(ang) * 0.28);
-    pose.handL.set(0.28, 0.94, 0.06);
+    pose.handL.set(0.26, 0.79, 0.04);
     pose.handPostureL = 'neutral';
     applyThumbGrip(pose, undefined, _negX); // true underhand supinated reverse grip!
     pose.elbowPoleR.set(-0.15, -0.2, -0.95).normalize();
-    eq.cableStack.position.y = 0.54 + ext * 0.32;
+    eq.cableStack.position.y = 0.54 + ext * 0.34;
     positionCableDHandle(eq, new THREE.Vector3(0, 2.06, 0.76), pose.handR.clone());
     return { pose, phaseIndex, contraction01: ext, cycle01 };
   },

@@ -691,18 +691,18 @@ export const CHEST_ANIMS: Record<string, ExerciseEvaluator> = {
   single_arm_cable_chest_press: ({ depth, phaseIndex, cycle01, eq }) => {
     eq.cableTower.visible = true;
     eq.cableTower.rotation.y = Math.PI;
-    eq.cableTower.position.set(-0.46, 0, -0.08);
+    eq.cableTower.position.set(-0.62, 0, -0.1);
     const press = 1 - depth;
     const pose = makeStandingBase(0.82, 0.14, 0.17);
     pose.footL.z = 0.24;
     pose.footR.z = -0.18;
-    pose.handR.set(-0.38 + press * 0.18, 1.15 + press * 0.03, 0.08 + press * 0.44);
-    pose.handL.set(0.28, 0.9, 0.08);
+    pose.handR.set(-0.42 + press * 0.24, 1.12 + press * 0.04, 0.06 + press * 0.46);
+    pose.handL.set(0.27, 0.78, 0.04);
     pose.handPostureL = 'neutral';
     applyThumbGrip(pose, undefined, _yGrip);
-    pose.elbowPoleR.set(-0.82, -0.32, -0.47).normalize();
+    pose.elbowPoleR.set(-0.88, -0.25, -0.4).normalize();
     eq.cableStack.position.y = 0.5 + press * 0.38;
-    positionCableDHandle(eq, new THREE.Vector3(0, 1.18, 0.98), toTowerLocal(eq, pose.handR));
+    positionCableDHandle(eq, new THREE.Vector3(0, 1.08, 0.98), toTowerLocal(eq, pose.handR));
     return { pose, phaseIndex, contraction01: press, cycle01 };
   },
 

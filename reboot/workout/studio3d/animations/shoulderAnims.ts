@@ -352,7 +352,7 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
       1.33 + press * 0.48,
       0.24 - press * 0.2,
     );
-    pose.handL.set(0.34, 1.0, 0.06);
+    pose.handL.set(0.32, 0.8, 0.04);
     pose.handPostureL = 'fist';
     pose.elbowPoleR.set(-0.22 - press * 0.35, -0.86 + press * 0.2, 0.45 - press * 0.28).normalize();
     const forearmAxis = new THREE.Vector3(
@@ -379,7 +379,7 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
     const pose = makeStandingBase(0.88, 0, 0.18);
     pose.shoulderLiftR = press * 0.035;
     pose.handR.set(-0.24, 1.36 + press * 0.46, 0.16 - press * 0.1);
-    pose.handL.set(0.32, 0.98, 0.08);
+    pose.handL.set(0.31, 0.8, 0.04);
     pose.handPostureL = 'fist';
     pose.elbowPoleR.set(-0.28, -0.78, 0.55).normalize();
     // Invert handleUpDir downward so grip sits inside fist and heavy bell balances upward above wrist
@@ -720,13 +720,13 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
     };
   },
 
-  // 25. Cross-Cable Rear Delt Fly
+  // 25. Cross-Cable Rear Delt Fly (Stands back facing dual crossover towers so crossed X-cables stay unmistakably visible & Side view unobstructed!)
   cable_rear_delt_fly: ({ depth, phaseIndex, cycle01, eq }) => {
     const cross = eq.use('cableCrossover');
+    cross.root.position.set(0, 0, 0.48);
     const pull = 1 - depth;
     const pose = makeStandingBase(0.88, 0, 0.18);
-    // Stand slightly behind column plane (z=-0.34) so crossed cables stay cleanly in front of sternum even at peak squeeze
-    const zBase = -0.34;
+    const zBase = -0.22;
     pose.pelvis.z = zBase;
     pose.ribcage.z = zBase;
     pose.head.z = zBase;
@@ -735,7 +735,7 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.shoulderProtractL = 0.02 - pull * 0.05;
     pose.shoulderProtractR = 0.02 - pull * 0.05;
     // Smooth spherical sweep from crossed-in-front (staggered L/R so forearms never collide) to wide rear-delt squeeze
-    const theta = -0.45 + pull * 1.65;
+    const theta = -0.5 + pull * 1.65;
     const r = 0.51;
     const staggerY = 0.044 * (1 - pull);
     const staggerZ = 0.04 * (1 - pull);
@@ -752,8 +752,10 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
     // Outward elbow poles prevent any singularity/quaternion pop when hands cross midline
     pose.elbowPoleL.set(0.85, -0.25, -0.45).normalize();
     pose.elbowPoleR.set(-0.85, -0.25, -0.45).normalize();
-    // Crossed routing: left pulley connects to right hand & vice versa!
-    positionCrossoverCables(cross, 1.38, pose.handR, pose.handL);
+    // Crossed routing in cableCrossover local space (shifted by -0.48 in Z): left pulley connects to right hand & vice versa!
+    const handRLocal = pose.handR.clone().setZ(pose.handR.z - 0.48);
+    const handLLocal = pose.handL.clone().setZ(pose.handL.z - 0.48);
+    positionCrossoverCables(cross, 1.34, handRLocal, handLLocal);
     return { pose, phaseIndex, contraction01: pull, cycle01 };
   },
 
@@ -888,14 +890,14 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
       handR,
       shoulderLiftL: lift * 0.03,
       shoulderLiftR: lift * 0.03,
-      footL: new THREE.Vector3(-0.26, 0.06, 0.62),
-      footR: new THREE.Vector3(0.26, 0.06, 0.62),
-      footForwardL: new THREE.Vector3(0, -0.38, -0.925).normalize(),
-      footForwardR: new THREE.Vector3(0, -0.38, -0.925).normalize(),
+      footL: new THREE.Vector3(-0.29, 0.05, 0.72),
+      footR: new THREE.Vector3(0.29, 0.05, 0.72),
+      footForwardL: new THREE.Vector3(0, -0.32, -0.947).normalize(),
+      footForwardR: new THREE.Vector3(0, -0.32, -0.947).normalize(),
       elbowPoleL: new THREE.Vector3(-0.4, -0.4, 0.8).normalize(),
       elbowPoleR: new THREE.Vector3(0.4, -0.4, 0.8).normalize(),
-      kneePoleL: new THREE.Vector3(-0.55, -0.25, -0.8).normalize(),
-      kneePoleR: new THREE.Vector3(0.55, -0.25, -0.8).normalize(),
+      kneePoleL: new THREE.Vector3(-0.42, -0.82, -0.38).normalize(),
+      kneePoleR: new THREE.Vector3(0.42, -0.82, -0.38).normalize(),
       headForward: new THREE.Vector3(0, -0.55, -0.83).normalize(),
     };
     // Thumbs-up Y-raise synced strictly perpendicular to each forearm!

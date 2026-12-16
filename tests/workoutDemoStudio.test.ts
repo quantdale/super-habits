@@ -1456,4 +1456,79 @@ describe('3D Workout Form Studio library & kinematics', () => {
       }
     }
   });
+
+  it('guards Round 4 systemic cable clearance, kettlebell arc/orbit, crossed pulley, band loop, and posture invariants', () => {
+    const eq = buildStudioEquipment(false);
+    eq.ensureAllBuilt();
+    const rig = buildFormaRig(false);
+
+    // 1. Single-arm cable chest press tower lateral offset clears torso & working shoulder
+    evaluateExerciseAnimation('single_arm_cable_chest_press', 0, eq, 0);
+    expect(eq.cableTower.position.x).toBeLessThanOrEqual(-0.58);
+
+    // 2. Commando pull-up lateral head-to-bar clearance whenever head rises near bar height (y = 2.22)
+    for (let i = 0; i < 20; i++) {
+      const c = i / 20;
+      const out = evaluateExerciseAnimation('commando_pull_up', 0, eq, c);
+      if (out.pose.head.y >= 2.08) {
+        expect(Math.abs(out.pose.head.z)).toBeGreaterThanOrEqual(0.14);
+      }
+    }
+
+    // 3. Seal row wide dumbbell clearance outside bench pad & non-shark-fin elbows
+    const sealTop = rig.updatePose(evaluateExerciseAnimation('seal_row', 0, eq, 0).pose);
+    expect(Math.abs(sealTop.handL.x)).toBeGreaterThanOrEqual(0.3);
+    expect(Math.abs(sealTop.handR.x)).toBeGreaterThanOrEqual(0.3);
+    expect(Math.max(sealTop.elbowL.y, sealTop.elbowR.y)).toBeLessThanOrEqual(0.96);
+
+    // 4. Cross-cable rear delt fly forward crossover towers (unobstructed Side view & true X-crossed cables)
+    const cross = eq.use('cableCrossover');
+    evaluateExerciseAnimation('cable_rear_delt_fly', 0, eq, 0.25);
+    expect(cross.root.position.z).toBeGreaterThanOrEqual(0.4);
+
+    // 5. Kettlebell snatch & clean-and-press deep inner-thigh backswing hikes (z <= -0.12)
+    const snatchHike = evaluateExerciseAnimation('kettlebell_snatch', 0, eq, 0.5);
+    expect(snatchHike.pose.handR.z).toBeLessThanOrEqual(-0.14);
+    const cpHike = evaluateExerciseAnimation('kettlebell_clean_and_press', 0, eq, 0);
+    expect(cpHike.pose.handR.z).toBeLessThanOrEqual(-0.12);
+
+    // 6. Kettlebell halo skull-clearing 360° orbit (bell center >= 25cm from head center at every phase)
+    for (let i = 0; i < 16; i++) {
+      const out = evaluateExerciseAnimation('kettlebell_halo', 0, eq, i / 16);
+      const bellDist = eq.kettlebell.position.distanceTo(out.pose.head);
+      expect(bellDist).toBeGreaterThanOrEqual(0.25);
+    }
+
+    // 7. Supine figure-4 glute stretch: crossed ankle clears right knee & both hands clasp behind right thigh
+    for (const c of [0, 0.5]) {
+      const f4 = rig.updatePose(
+        evaluateExerciseAnimation('figure_four_glute_stretch', 0, eq, c).pose,
+      );
+      expect(f4.footL.distanceTo(f4.kneeR)).toBeGreaterThanOrEqual(0.08);
+      expect(Math.abs(f4.handL.x - f4.handR.x)).toBeLessThanOrEqual(0.2);
+    }
+
+    // 8. Cable external rotation forward pulley plane (z >= 0.20 clears abdomen across entire gate swing)
+    evaluateExerciseAnimation('cable_external_rotation', 0, eq, 0);
+    expect(eq.cableTower.position.z).toBeGreaterThanOrEqual(0.2);
+
+    // 9. Prone Y-T-W scapular raises: true straight-arm reach on Y (0.00) & T (0.25) with zero elbow spike
+    for (const c of [0, 0.25]) {
+      const ytw = rig.updatePose(evaluateExerciseAnimation('prone_ytwl_raises', 0, eq, c).pose);
+      expect(ytw.shoulderL.distanceTo(ytw.handL)).toBeGreaterThanOrEqual(0.5);
+      expect(ytw.elbowL.y).toBeLessThanOrEqual(0.4);
+    }
+
+    // 10. Banded clamshell closed 4-segment mini-band loop around distal thighs
+    const band = eq.use('resistanceBand');
+    evaluateExerciseAnimation('banded_clamshell', 0, eq, 0);
+    expect(band.segments.filter((s) => s.visible).length).toBe(4);
+
+    // 11. Lying leg curl knee-aligned pivot & single-arm cable pushdown full elbow ROM
+    evaluateExerciseAnimation('lying_leg_curl', 0, eq, 0);
+    expect(eq.legCurlArm.position.y).toBeGreaterThanOrEqual(0.52);
+    const pdTop = evaluateExerciseAnimation('single_arm_cable_pushdown', 0, eq, 0.5).pose.handR.y;
+    const pdBot = evaluateExerciseAnimation('single_arm_cable_pushdown', 0, eq, 0).pose.handR.y;
+    expect(pdTop - pdBot).toBeGreaterThanOrEqual(0.36);
+  });
 });

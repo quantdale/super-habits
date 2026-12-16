@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RIG_DIMS, solveTwoBoneIK } from '@/reboot/workout/studio3d/mannequin';
 import {
   applyBarGrip,
   computeCurvedSpineMid,
@@ -7,6 +8,7 @@ import {
   makeStandingBase,
   positionBandBetween,
   positionCableDHandle,
+  toTowerLocal,
   type ExerciseEvaluator,
 } from '@/reboot/workout/studio3d/poseHelpers';
 
@@ -959,7 +961,7 @@ export const MOBILITY_ANIMATIONS: Record<MobilityAnimId, ExerciseEvaluator> = {
     };
   },
 
-  // 17. SUPINE FIGURE-4 GLUTE STRETCH (Ankle Crossed Over Opposite Thigh Drawing Gently In)
+  // 17. SUPINE FIGURE-4 GLUTE STRETCH (Exact IK-Anchored Ankle on Anterior Distal Thigh + Hands Clasping Posterior Thigh!)
   figure_four_glute_stretch: ({ cycle01, depth, phaseIndex, eq }) => {
     eq.floorMat.visible = true;
     const pull = depth; // 0 = relaxed start, 1 = drawing right thigh toward chest
@@ -967,8 +969,26 @@ export const MOBILITY_ANIMATIONS: Record<MobilityAnimId, ExerciseEvaluator> = {
     const ribcage = new THREE.Vector3(0, 0.13, -0.26);
     const head = new THREE.Vector3(0, 0.15, -0.47);
 
-    const thighZ = 0.21 - pull * 0.16;
-    const thighY = 0.44 + pull * 0.12;
+    const hipR = new THREE.Vector3(-RIG_DIMS.hipHalfWidth, pelvis.y, pelvis.z);
+    const footR = new THREE.Vector3(-0.14, 0.42 + pull * 0.11, 0.55 - pull * 0.18);
+    const kneePoleR = new THREE.Vector3(-0.08, 0.94, 0.33).normalize();
+    const kneeR = solveTwoBoneIK(hipR, footR, RIG_DIMS.thigh, RIG_DIMS.shin, kneePoleR);
+
+    // Thigh axis & clean anterior/posterior normals perpendicular to right femur
+    const thighDir = new THREE.Vector3().subVectors(kneeR, hipR).normalize();
+    const anteriorNorm = new THREE.Vector3()
+      .crossVectors(new THREE.Vector3(1, 0, 0), thighDir)
+      .normalize();
+    if (anteriorNorm.z < 0) anteriorNorm.negate();
+
+    // Left ankle rests flush on anterior distal right thigh (76% toward knee) with zero shin-through-knee intersection!
+    const ankleSeat = new THREE.Vector3()
+      .lerpVectors(hipR, kneeR, 0.76)
+      .addScaledVector(anteriorNorm, 0.085);
+    // Hands clasp cleanly around posterior mid-right thigh (48% toward knee)
+    const claspCenter = new THREE.Vector3()
+      .lerpVectors(hipR, kneeR, 0.48)
+      .addScaledVector(anteriorNorm, -0.065);
 
     return {
       pose: {
@@ -977,16 +997,14 @@ export const MOBILITY_ANIMATIONS: Record<MobilityAnimId, ExerciseEvaluator> = {
         head,
         torsoForward: new THREE.Vector3(0, 1, 0),
         torsoRight: new THREE.Vector3(-1, 0, 0),
-        // Hands clasp cleanly around posterior right thigh clear of crossed left shin
-        handL: new THREE.Vector3(0.06, thighY - 0.16, thighZ - 0.1),
-        handR: new THREE.Vector3(-0.24, thighY - 0.12, thighZ - 0.06),
-        // Left ankle crossed cleanly on top of distal right thigh just above right knee
-        footL: new THREE.Vector3(-0.15, thighY + 0.125, thighZ - 0.015),
-        footR: new THREE.Vector3(-0.16, 0.43 + pull * 0.14, 0.56 - pull * 0.16),
-        elbowPoleL: new THREE.Vector3(0.76, -0.52, -0.38).normalize(),
-        elbowPoleR: new THREE.Vector3(-0.68, -0.45, 0.58).normalize(),
-        kneePoleL: new THREE.Vector3(0.88, 0.45, 0.15).normalize(),
-        kneePoleR: new THREE.Vector3(-0.12, 0.94, 0.3).normalize(),
+        handL: new THREE.Vector3(claspCenter.x + 0.075, claspCenter.y, claspCenter.z),
+        handR: new THREE.Vector3(claspCenter.x - 0.075, claspCenter.y, claspCenter.z),
+        footL: ankleSeat,
+        footR,
+        elbowPoleL: new THREE.Vector3(0.74, -0.45, -0.48).normalize(),
+        elbowPoleR: new THREE.Vector3(-0.74, -0.45, -0.48).normalize(),
+        kneePoleL: new THREE.Vector3(0.92, 0.32, 0.22).normalize(),
+        kneePoleR,
       },
       phaseIndex,
       contraction01: pull,
@@ -1086,31 +1104,31 @@ export const MOBILITY_ANIMATIONS: Record<MobilityAnimId, ExerciseEvaluator> = {
     return { pose, phaseIndex, contraction01: Math.sin(arc * Math.PI), cycle01 };
   },
 
-  // 21. CABLE ROTATOR CUFF EXTERNAL ROTATION (Tower on -X for 100% Unobstructed 3/4 & Side View + Wide Gate Swing!)
+  // 21. CABLE ROTATOR CUFF EXTERNAL ROTATION (Pulley shifted cleanly forward of abdomen z=+0.24 -> zero torso cable clip + crisp 90° gate swing!)
   cable_external_rotation: ({ cycle01, depth, phaseIndex, eq }) => {
     eq.cableTower.visible = true;
     eq.cableTower.rotation.y = -Math.PI / 2;
+    eq.cableTower.position.set(0, 0, 0.24);
     const rot = 1 - depth;
     const pose = makeStandingBase(0.88, 0, 0.18);
 
-    const ang = -0.62 + rot * 1.56;
+    const ang = -0.68 + rot * 1.78;
     const elbowX = 0.22;
     const elbowY = 1.04;
     const forearmLen = 0.28;
     pose.handL.set(elbowX + Math.sin(ang) * forearmLen, elbowY, Math.cos(ang) * forearmLen);
-    pose.handR.set(-0.26, 0.88, 0.06);
-    pose.elbowPoleL.set(0.15, -0.95, -0.2).normalize();
+    pose.handR.set(-0.26, 0.78, 0.04);
+    pose.elbowPoleL.set(0.08, -0.97, -0.22).normalize();
     pose.handPostureR = 'neutral';
 
     const pulleyLocal = new THREE.Vector3(0, 1.04, 0.98);
-    const handLocal = pose.handL.clone().applyAxisAngle(UP, Math.PI / 2);
-    positionCableDHandle(eq, pulleyLocal, handLocal);
-    eq.cableStack.position.y = 0.36 + rot * 0.22;
+    positionCableDHandle(eq, pulleyLocal, toTowerLocal(eq, pose.handL));
+    eq.cableStack.position.y = 0.36 + rot * 0.24;
 
     return { pose, phaseIndex, contraction01: rot, cycle01 };
   },
 
-  // 22. PRONE Y-T-W SCAPULAR RAISES (Symmetric Elevated Scapular Retraction Y -> T -> W Clearly Above Mat!)
+  // 22. PRONE Y-T-W SCAPULAR RAISES (True Straight-Arm Elevated Y & T -> Crisp Retracted W Above Mat!)
   prone_ytwl_raises: ({ cycle01, eq }) => {
     eq.floorMat.visible = true;
     const t = cycle01;
@@ -1118,9 +1136,9 @@ export const MOBILITY_ANIMATIONS: Record<MobilityAnimId, ExerciseEvaluator> = {
     const ribcage = new THREE.Vector3(0, 0.24, 0.28);
     const head = new THREE.Vector3(0, 0.285, 0.475);
 
-    const Y = { x: 0.36, y: 0.39, z: 0.65 };
-    const T = { x: 0.67, y: 0.37, z: 0.28 };
-    const W = { x: 0.4, y: 0.39, z: 0.44 };
+    const Y = { x: 0.46, y: 0.36, z: 0.72 };
+    const T = { x: 0.72, y: 0.34, z: 0.28 };
+    const W = { x: 0.4, y: 0.34, z: 0.4 };
 
     let handX: number;
     let handY: number;
@@ -1140,14 +1158,14 @@ export const MOBILITY_ANIMATIONS: Record<MobilityAnimId, ExerciseEvaluator> = {
       handZ = THREE.MathUtils.lerp(T.z, W.z, p);
       pIdx = 1;
     } else if (t < 0.74) {
-      // Crisp W retraction squeeze hold elevated high off mat
+      // Crisp W retraction squeeze hold elevated cleanly off mat
       const p = easeInOut((t - 0.56) / 0.18);
       handX = W.x - Math.sin(p * Math.PI) * 0.025;
-      handY = W.y + Math.sin(p * Math.PI) * 0.04;
+      handY = W.y + Math.sin(p * Math.PI) * 0.035;
       handZ = W.z - Math.sin(p * Math.PI) * 0.03;
       pIdx = 2;
     } else {
-      // Smooth periodic return from W back to elevated Y (zero wrap-around pop)
+      // Smooth periodic return from W back to straight-arm elevated Y (zero wrap-around pop)
       const p = easeInOut((t - 0.74) / 0.26);
       handX = THREE.MathUtils.lerp(W.x, Y.x, p);
       handY = THREE.MathUtils.lerp(W.y, Y.y, p);
@@ -1166,8 +1184,8 @@ export const MOBILITY_ANIMATIONS: Record<MobilityAnimId, ExerciseEvaluator> = {
         handR: new THREE.Vector3(-handX, handY, handZ),
         footL: new THREE.Vector3(0.13, 0.14, -0.975),
         footR: new THREE.Vector3(-0.13, 0.14, -0.975),
-        elbowPoleL: new THREE.Vector3(0.42, 0.78, -0.46).normalize(),
-        elbowPoleR: new THREE.Vector3(-0.42, 0.78, -0.46).normalize(),
+        elbowPoleL: new THREE.Vector3(0.58, 0.22, -0.78).normalize(),
+        elbowPoleR: new THREE.Vector3(-0.58, 0.22, -0.78).normalize(),
         kneePoleL: new THREE.Vector3(0.14, 0.35, -0.92).normalize(),
         kneePoleR: new THREE.Vector3(-0.14, 0.35, -0.92).normalize(),
         footForwardL: new THREE.Vector3(0, -0.55, -0.835).normalize(),

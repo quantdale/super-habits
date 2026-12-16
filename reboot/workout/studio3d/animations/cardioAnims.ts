@@ -733,18 +733,18 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
     let pressFactor = 0;
     let pIdx: 0 | 1 | 2 | 3 = 0;
 
-    if (t < 0.22) {
-      // StrongFirst hike between inner thighs -> clean smoothly to front rack
-      const p = easeInOut(t / 0.22);
-      lean = (1 - p) * 0.65;
-      pelvisY = THREE.MathUtils.lerp(0.74, 0.85, p);
-      pelvisZ = THREE.MathUtils.lerp(-0.12, 0, p);
-      kbX = THREE.MathUtils.lerp(0.0, -0.19, p);
-      kbY = THREE.MathUtils.lerp(0.57, 1.18, p);
-      kbZ = THREE.MathUtils.lerp(0.02, 0.24, p) + Math.sin(p * Math.PI) * 0.11;
+    if (t < 0.24) {
+      // Authentic StrongFirst hike deep between upper inner thighs -> clean smoothly to front rack
+      const p = easeInOut(t / 0.24);
+      lean = (1 - p) * 0.78;
+      pelvisY = THREE.MathUtils.lerp(0.73, 0.85, p);
+      pelvisZ = THREE.MathUtils.lerp(-0.18, 0, p);
+      kbX = THREE.MathUtils.lerp(-0.04, -0.19, p);
+      kbY = THREE.MathUtils.lerp(0.55, 1.18, p);
+      kbZ = THREE.MathUtils.lerp(-0.14, 0.24, p) + Math.sin(p * Math.PI) * 0.1;
       rackFactor = p;
       pIdx = 0;
-    } else if (t < 0.32) {
+    } else if (t < 0.34) {
       // Front-rack pause
       lean = 0.02;
       pelvisY = 0.85;
@@ -755,7 +755,7 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
       pIdx = 1;
     } else if (t < 0.54) {
       // Strict overhead press peaking cleanly at t=0.50..0.54!
-      const p = easeInOut((t - 0.32) / 0.22);
+      const p = easeInOut((t - 0.34) / 0.2);
       lean = 0.02 * (1 - p);
       pelvisY = 0.85;
       kbX = THREE.MathUtils.lerp(-0.19, -0.22, p);
@@ -764,9 +764,9 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
       rackFactor = 1 - p * 0.8;
       pressFactor = p;
       pIdx = 2;
-    } else if (t < 0.78) {
+    } else if (t < 0.76) {
       // Controlled lower back to front rack
-      const p = easeInOut((t - 0.54) / 0.24);
+      const p = easeInOut((t - 0.54) / 0.22);
       lean = 0.02 * p;
       pelvisY = 0.85;
       kbX = THREE.MathUtils.lerp(-0.22, -0.19, p);
@@ -776,31 +776,33 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
       pressFactor = 1 - p;
       pIdx = 3;
     } else {
-      // Controlled drop back to inner-thigh hike setup (exact loop closure at t=1)
-      const p = easeInOut((t - 0.78) / 0.22);
-      lean = p * 0.65;
-      pelvisY = THREE.MathUtils.lerp(0.85, 0.74, p);
-      pelvisZ = THREE.MathUtils.lerp(0, -0.12, p);
-      kbX = THREE.MathUtils.lerp(-0.19, 0.0, p);
-      kbY = THREE.MathUtils.lerp(1.18, 0.57, p);
-      kbZ = THREE.MathUtils.lerp(0.24, 0.02, p) + Math.sin(p * Math.PI) * 0.11;
+      // Controlled drop back to deep inner-thigh hike setup (exact loop closure at t=1)
+      const p = easeInOut((t - 0.76) / 0.24);
+      lean = p * 0.78;
+      pelvisY = THREE.MathUtils.lerp(0.85, 0.73, p);
+      pelvisZ = THREE.MathUtils.lerp(0, -0.18, p);
+      kbX = THREE.MathUtils.lerp(-0.19, -0.04, p);
+      kbY = THREE.MathUtils.lerp(1.18, 0.55, p);
+      kbZ = THREE.MathUtils.lerp(0.24, -0.14, p) + Math.sin(p * Math.PI) * 0.1;
       rackFactor = 1 - p;
       pIdx = 3;
     }
 
-    const pose = makeStandingBase(pelvisY, lean, 0.27);
+    const pose = makeStandingBase(pelvisY, lean, 0.28);
     pose.pelvis.z = pelvisZ;
     pose.ribcage.z = pelvisZ + 0.44 * Math.sin(lean);
     pose.head.z = pelvisZ + 0.64 * Math.sin(lean);
-    pose.kneePoleL.set(0.32, 0.1, 0.94).normalize();
-    pose.kneePoleR.set(-0.32, 0.1, 0.94).normalize();
+    pose.kneePoleL.set(0.34, 0.1, 0.93).normalize();
+    pose.kneePoleR.set(-0.34, 0.1, 0.93).normalize();
     pose.handR.set(kbX, kbY, kbZ);
-    pose.handL.set(0.34, 0.94 + pressFactor * 0.12, 0.1);
+    pose.handL.set(0.31, 0.78 + pressFactor * 0.06, 0.05);
+    const hikeBlend = Math.max(0, 1 - (rackFactor + pressFactor));
+    // Elbow tames the arc by pulling cleanly BACK along -Z beside ribs (perpendicular to _xGrip -> zero forearm twist flip!)
     pose.elbowPoleR
       .set(
-        THREE.MathUtils.lerp(-0.88, -0.62, rackFactor),
-        THREE.MathUtils.lerp(-0.22, -0.68, rackFactor),
-        THREE.MathUtils.lerp(-0.42, 0.38, rackFactor),
+        THREE.MathUtils.lerp(-0.34, -0.24, hikeBlend),
+        THREE.MathUtils.lerp(-0.62, -0.22, hikeBlend),
+        THREE.MathUtils.lerp(0.28, -0.94, hikeBlend),
       )
       .normalize();
     pose.handPostureL = 'fist';
@@ -820,28 +822,33 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
     return { pose, phaseIndex: pIdx, contraction01: pIdx === 2 ? 1 : 0.6, cycle01 };
   },
 
-  // 13. KETTLEBELL SNATCH (Ballistic Floor-to-Overhead Single-Arm Arc with Dorsal-Wrist Punch-Through)
+  // 13. KETTLEBELL SNATCH (Deep Inner-Thigh Hike -> Ballistic Arc -> Overhead Punch-Through with Smooth Pole Blend!)
   kettlebell_snatch: ({ cycle01, depth, phaseIndex, eq }) => {
     eq.kettlebell.visible = true;
-    const snap = 1 - depth; // 0 = deep hike backswing, 1 = vertical overhead lockout!
-    const lean = (1 - snap) * 0.72;
-    const pelvisY = 0.85 - (1 - snap) * 0.12;
-    const pose = makeStandingBase(pelvisY, lean, 0.28);
-    pose.pelvis.z = -(1 - snap) * 0.14;
+    const snap = 1 - depth; // 0 = deep inner-thigh hike backswing, 1 = vertical overhead lockout!
+    const lean = (1 - snap) * 0.84;
+    const pelvisY = 0.85 - (1 - snap) * 0.13;
+    const pose = makeStandingBase(pelvisY, lean, 0.29);
+    pose.pelvis.z = -(1 - snap) * 0.19;
     pose.ribcage.set(0, pelvisY + 0.44 * Math.cos(lean), pose.pelvis.z + 0.44 * Math.sin(lean));
     pose.head.set(0, pelvisY + 0.64 * Math.cos(lean), pose.pelvis.z + 0.64 * Math.sin(lean));
     pose.torsoForward.set(0, -Math.sin(lean), Math.cos(lean)).normalize();
-    pose.kneePoleL.set(0.34, 0.1, 0.93).normalize();
-    pose.kneePoleR.set(-0.34, 0.1, 0.93).normalize();
+    pose.kneePoleL.set(0.38, 0.12, 0.92).normalize();
+    pose.kneePoleR.set(-0.38, 0.12, 0.92).normalize();
 
-    // Hike cleanly between widened thighs at bottom, then arc in front and punch overhead
-    const latMix = easeInOut(Math.max(0, (snap - 0.25) / 0.75));
-    const kbX = THREE.MathUtils.lerp(0.0, -0.21, latMix);
-    const kbY = 0.54 + snap * 1.24;
-    const kbZ = THREE.MathUtils.lerp(0.12, 0.05, snap) + Math.sin(snap * Math.PI) * 0.32;
+    // Constant-angular-velocity ballistic arc around shoulder: deep inner-thigh hike (-46°) -> forward float -> overhead punch-through (+94°)!
+    const shoulderY = pose.ribcage.y - 0.032 * Math.cos(lean);
+    const shoulderZ = pose.ribcage.z - 0.032 * Math.sin(lean);
+    const swingAng = -0.78 + snap * (Math.PI + 0.72); // -45° (deep between upper thighs) -> +177° (overhead lockout)
+    const reach = 0.525 - Math.sin(snap * Math.PI) * 0.08;
+    const latMix = easeInOut(Math.max(0, (snap - 0.15) / 0.85));
+    const kbX = THREE.MathUtils.lerp(-0.05, -0.21, latMix);
+    const kbY = shoulderY - Math.cos(swingAng) * reach;
+    const kbZ = shoulderZ + Math.sin(swingAng) * reach;
     pose.handR.set(kbX, kbY, kbZ);
-    pose.handL.set(0.34, 0.9 + snap * 0.1, 0.08);
-    pose.elbowPoleR.set(-0.88, -0.18, -0.44).normalize();
+    pose.handL.set(0.31, 0.78 + snap * 0.06, 0.05);
+    // Diagonal outward-down-back pole stays strictly non-collinear across hike, upswing, and overhead punch-through!
+    pose.elbowPoleR.set(-0.62, -0.64, -0.45).normalize();
     pose.handPostureL = 'fist';
     clampPoseArms(pose);
 
@@ -1090,26 +1097,27 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
     };
   },
 
-  // 16. KETTLEBELL HALO (Tight 360° Head-Level Crown Orbit with Bent Elbows & Horn Grip)
+  // 16. KETTLEBELL HALO (Wide Head-Clearing 360° Ear/Nape Orbit with Tangent Horn Grip & Zero Face Clip!)
   kettlebell_halo: ({ cycle01, phaseIndex, eq }) => {
     eq.kettlebell.visible = true;
     const pose = makeStandingBase(0.86, 0, 0.2);
     const ang = cycle01 * Math.PI * 2;
     const frontFactor = (1 + Math.cos(ang)) * 0.5; // 1 in front, 0 behind head
-    // Tight authentic halo orbit around ear/nape level (skull center at y=1.50, z=0)
-    const cx = Math.sin(ang) * 0.22;
-    const cz = 0.04 + Math.cos(ang) * 0.24;
-    // Chest/chin height in front (1.33m) -> ear/nape level at sides & behind skull (1.54m)
-    const cy = 1.54 - Math.pow(frontFactor, 1.35) * 0.21;
+    // Clean skull-clearing halo orbit (skull at y=1.50, z=0, r=0.11m -> bell center stays >= 28cm radially clear!)
+    const cx = Math.sin(ang) * 0.29;
+    const cz = 0.03 + Math.cos(ang) * 0.3;
+    // Chest/chin height in front (1.33m) -> ear level at sides -> behind nape/occiput (1.46m)
+    const cy = 1.46 - Math.pow(frontFactor, 1.3) * 0.13;
 
-    pose.handL.set(cx + 0.095, cy, cz);
-    pose.handR.set(cx - 0.095, cy, cz);
-    // Slightly tilted outward-forward horn grip avoids vertical forearm collinearity as bell orbits ears
-    pose.handGripAxisL = new THREE.Vector3(-0.32, -0.88, -0.35).normalize();
-    pose.handGripAxisR = new THREE.Vector3(-0.32, 0.88, 0.35).normalize();
-    const elbowLift = 0.26 + (1 - frontFactor) * 0.56;
-    pose.elbowPoleL.set(0.65, elbowLift, 0.52).normalize();
-    pose.elbowPoleR.set(-0.65, elbowLift, 0.52).normalize();
+    // Smooth continuous horn grip spanning the bell width clear of ears/skull (zero discontinuity)
+    pose.handL.set(cx + 0.09, cy, cz);
+    pose.handR.set(cx - 0.09, cy, cz);
+    // Horizontal orbit-radial grip axis stays strictly perpendicular to upright forearms across the full 360° halo!
+    pose.handGripAxisL = new THREE.Vector3(-0.78, -0.18, 0.6).normalize();
+    pose.handGripAxisR = new THREE.Vector3(-0.78, 0.18, -0.6).normalize();
+    const elbowLift = -0.32 + (1 - frontFactor) * 0.58;
+    pose.elbowPoleL.set(0.68, elbowLift, 0.58).normalize();
+    pose.elbowPoleR.set(-0.68, elbowLift, 0.58).normalize();
     pose.headForward = new THREE.Vector3(0, 0, 1);
     clampPoseArms(pose);
 

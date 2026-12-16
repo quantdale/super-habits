@@ -568,43 +568,43 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
   for (const sx of [-0.24, 0.24]) {
     addPart(
       legCurlStation,
-      createSmoothRoundedBox(0.052, 0.48, 0.058, 0.008, 2),
+      createSmoothRoundedBox(0.052, 0.54, 0.058, 0.008, 2),
       steelMat,
       sx,
-      0.26,
-      -0.46,
+      0.29,
+      -0.44,
     );
     const cam = new THREE.CylinderGeometry(0.062, 0.062, 0.042, 20);
     cam.rotateZ(Math.PI / 2);
-    addPart(legCurlStation, cam, steelDarkMat, sx, 0.48, -0.46);
+    addPart(legCurlStation, cam, steelDarkMat, sx, 0.54, -0.44);
     const bolt = new THREE.CylinderGeometry(0.024, 0.024, 0.054, 14);
     bolt.rotateZ(Math.PI / 2);
-    addPart(legCurlStation, bolt, chromeMat, sx, 0.48, -0.46);
+    addPart(legCurlStation, bolt, chromeMat, sx, 0.54, -0.44);
   }
   const legCurlArm = new THREE.Group();
-  legCurlArm.position.set(0, 0.48, -0.46);
+  legCurlArm.position.set(0, 0.54, -0.44);
   for (const sx of [-0.21, 0.21]) {
-    // Angled side-bars connect pivot center (0, 0, 0) directly into roller shaft (0, 0.084, -0.35)
+    // Angled side-bars connect pivot center (0, 0, 0) directly into roller shaft (0, 0.048, -0.34)
     addPart(
       legCurlArm,
-      createSmoothRoundedBox(0.032, 0.042, 0.37, 0.006, 2),
+      createSmoothRoundedBox(0.032, 0.042, 0.35, 0.006, 2),
       chromeMat,
       sx,
-      0.042,
-      -0.175,
-      0.2355,
+      0.024,
+      -0.17,
+      0.14,
     );
   }
   const rollerShaft = new THREE.CylinderGeometry(0.015, 0.015, 0.46, 12);
   rollerShaft.rotateZ(Math.PI / 2);
-  addPart(legCurlArm, rollerShaft, chromeMat, 0, 0.084, -0.35);
+  addPart(legCurlArm, rollerShaft, chromeMat, 0, 0.048, -0.34);
   const rollerPad = new THREE.CylinderGeometry(0.046, 0.046, 0.38, 20);
   rollerPad.rotateZ(Math.PI / 2);
-  addPart(legCurlArm, rollerPad, padMat, 0, 0.084, -0.35);
+  addPart(legCurlArm, rollerPad, padMat, 0, 0.048, -0.34);
   for (const rx of [-0.192, 0.192]) {
     const cap = new THREE.CylinderGeometry(0.047, 0.047, 0.014, 18);
     cap.rotateZ(Math.PI / 2);
-    addPart(legCurlArm, cap, stitchMat, rx, 0.084, -0.35);
+    addPart(legCurlArm, cap, stitchMat, rx, 0.048, -0.34);
   }
   legCurlStation.add(legCurlArm);
   root.add(legCurlStation);
@@ -1923,7 +1923,7 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
     legCurlStation.visible = false;
     legCurlStation.position.set(0, 0, 0);
     legCurlStation.rotation.set(0, 0, 0);
-    legCurlArm.position.set(0, 0.48, -0.46);
+    legCurlArm.position.set(0, 0.54, -0.44);
     legCurlArm.rotation.set(0, 0, 0);
     barbell.visible = false;
     barbell.position.set(0, 0, 0);

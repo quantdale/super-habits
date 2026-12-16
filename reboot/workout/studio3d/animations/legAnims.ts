@@ -382,7 +382,7 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
     const footY = kneeY + Math.sin(shinAng) * 0.415;
     const footZ = kneeZ - Math.cos(shinAng) * 0.415;
     // Track roller snugly right behind Achilles/lower calf throughout full range
-    eq.legCurlArm.rotation.x = Math.max(0, shinAng - 0.12);
+    eq.legCurlArm.rotation.x = Math.max(0, shinAng - 0.1);
     return {
       pose: {
         pelvis: new THREE.Vector3(0, by, -0.01),
@@ -422,8 +422,8 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.footR.set(-0.14, 0.085 + lift * 0.145, -0.04);
     pose.footForwardL = new THREE.Vector3(0, 0.34 - lift * 0.76, 1).normalize();
     pose.footForwardR = new THREE.Vector3(0, 0.34 - lift * 0.76, 1).normalize();
-    pose.handL.set(0.24, pose.pelvis.y - 0.02, 0.0);
-    pose.handR.set(-0.24, pose.pelvis.y - 0.02, 0.0);
+    pose.handL.set(0.25, pose.pelvis.y - 0.14, 0.02);
+    pose.handR.set(-0.25, pose.pelvis.y - 0.14, 0.02);
     pose.handPostureL = 'neutral';
     pose.handPostureR = 'neutral';
     return { pose, phaseIndex, contraction01: lift, cycle01 };
@@ -1322,17 +1322,16 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
     const hipR = pelvis.clone().add(new THREE.Vector3(0, -RIG_DIMS.hipHalfWidth, 0));
     const kTop = solveTwoBoneIK(hipL, footL, RIG_DIMS.thigh, RIG_DIMS.shin, kneePoleL);
     const kBot = solveTwoBoneIK(hipR, footR, RIG_DIMS.thigh, RIG_DIMS.shin, kneePoleR);
-    // Route mini-band loop cleanly around distal thighs above knees (not touching floor!)
+    // Route closed continuous mini-band loop cleanly around distal thighs above knees (zero thigh slicing!)
     const thighTop = new THREE.Vector3().lerpVectors(hipL, kTop, 0.72);
     const thighBot = new THREE.Vector3().lerpVectors(hipR, kBot, 0.72);
-    const frontOff = new THREE.Vector3(0.055, 0, 0.02);
-    const backOff = new THREE.Vector3(-0.055, 0, -0.02);
-    positionBandBetween(band, [
-      thighBot.clone().add(frontOff),
-      thighTop.clone().add(frontOff),
-      thighTop.clone().add(backOff),
-      thighBot.clone().add(backOff),
-    ]);
+    const frontOff = new THREE.Vector3(0.075, 0, 0.024);
+    const backOff = new THREE.Vector3(-0.075, 0, -0.024);
+    const p0 = thighBot.clone().add(frontOff);
+    const p1 = thighTop.clone().add(frontOff);
+    const p2 = thighTop.clone().add(backOff);
+    const p3 = thighBot.clone().add(backOff);
+    positionBandBetween(band, [p0, p1, p2, p3, p0]);
     return {
       pose: {
         pelvis,
@@ -1390,7 +1389,7 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.footForwardR = new THREE.Vector3(0, 0.34 - lift * 0.74, 1).normalize();
     pose.footL.set(0.12, 0.25 + lift * 0.14, -0.24);
     pose.handR.set(-0.27, pose.pelvis.y - 0.04, -0.02);
-    pose.handL.set(0.27, pose.pelvis.y + 0.06, 0.02);
+    pose.handL.set(0.28, pose.pelvis.y - 0.11, 0.02);
     pose.handPostureL = 'neutral';
     syncDumbbellToGrip(pose, 'R', eq.dumbbellR, _zGrip);
     return { pose, phaseIndex, contraction01: lift, cycle01 };
@@ -1455,12 +1454,12 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.footR.set(-0.14, 0.008 + lift * 0.04, 0.18 - lift * 0.02);
     pose.footForwardL = new THREE.Vector3(0, -0.04 + lift * 0.74, 1).normalize();
     pose.footForwardR = new THREE.Vector3(0, -0.04 + lift * 0.74, 1).normalize();
-    pose.handL.set(0.22, pelvisY - 0.02, -0.05);
-    pose.handR.set(-0.22, pelvisY - 0.02, -0.05);
-    pose.elbowPoleL.set(0.84, -0.45, 0.3).normalize();
-    pose.elbowPoleR.set(-0.84, -0.45, 0.3).normalize();
-    pose.handPostureL = 'neutral';
-    pose.handPostureR = 'neutral';
+    pose.handL.set(0.26, pelvisY - 0.12, -0.34);
+    pose.handR.set(-0.26, pelvisY - 0.12, -0.34);
+    pose.elbowPoleL.set(0.35, -0.65, -0.67).normalize();
+    pose.elbowPoleR.set(-0.35, -0.65, -0.67).normalize();
+    pose.handPostureL = 'flat';
+    pose.handPostureR = 'flat';
     return { pose, phaseIndex, contraction01: lift, cycle01 };
   },
 };

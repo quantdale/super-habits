@@ -727,22 +727,22 @@ export function buildHipMachine(m: EquipmentMaterials): HipMachineStation {
     padAssembly.position.set(0, 0, 0.34);
     addPart(
       padAssembly,
-      createSmoothRoundedBox(0.075, 0.032, 0.036, 0.005, 2),
-      m.steelMat,
-      side * 0.035,
+      createSmoothRoundedBox(0.095, 0.038, 0.044, 0.006, 2),
+      m.chromeMat,
+      side * 0.042,
       -0.04,
       0,
     );
     addPart(
       padAssembly,
-      createSmoothRoundedBox(0.032, 0.18, 0.036, 0.005, 2),
-      m.steelMat,
-      side * 0.075,
-      0.045,
+      createSmoothRoundedBox(0.038, 0.19, 0.044, 0.006, 2),
+      m.chromeMat,
+      side * 0.082,
+      0.048,
       0,
     );
     const kneePad = buildUpholsteredPad(0.16, 0.078, 0.22, m.padMat, m.padBolsterMat, m.stitchMat);
-    kneePad.position.set(side * 0.06, 0.12, 0);
+    kneePad.position.set(side * 0.06, 0.125, 0);
     kneePad.rotation.z = side * (Math.PI / 2);
     padAssembly.add(kneePad);
     pivot.add(padAssembly);

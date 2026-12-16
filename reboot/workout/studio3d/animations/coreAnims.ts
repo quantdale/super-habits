@@ -1294,7 +1294,7 @@ export const CORE_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.footL.set(0.16, Math.max(0, Math.sin(ph)) * 0.13, Math.cos(ph) * 0.2);
     pose.footR.set(-0.16, Math.max(0, -Math.sin(ph)) * 0.13, -Math.cos(ph) * 0.2);
     pose.handR.set(-0.28, 0.76, 0.04);
-    pose.handL.set(0.32, 0.84, 0.05); // free arm braced slightly out for balance!
+    pose.handL.set(0.3, 0.8, 0.04); // free arm braced naturally at side for counter-balance!
     pose.handPostureL = 'fist';
     syncDumbbellToGrip(pose, 'R', eq.dumbbellR, _zGrip);
     return { pose, phaseIndex, contraction01: 0.78, cycle01 };
