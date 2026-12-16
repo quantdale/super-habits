@@ -10,7 +10,12 @@ import {
 
 export type DeclineBenchStation = { root: THREE.Group };
 export type PreacherBenchStation = { root: THREE.Group };
-export type SmithRackStation = { root: THREE.Group; bar: THREE.Group };
+export type SmithRackStation = {
+  root: THREE.Group;
+  bar: THREE.Group;
+  plates: THREE.Group;
+  safetyPins: THREE.Group;
+};
 export type PecDeckStation = { root: THREE.Group; armL: THREE.Group; armR: THREE.Group };
 export type LegExtMachineStation = { root: THREE.Group; arm: THREE.Group; lapPad: THREE.Group };
 export type HackSquatStation = { root: THREE.Group; sled: THREE.Group };
@@ -39,6 +44,7 @@ export type SeatedMachineStation = {
   strutR: THREE.Mesh;
   chestPad: THREE.Group;
   backPad: THREE.Group;
+  rowBoom: THREE.Group;
 };
 export type SeatedCalfStation = { root: THREE.Group; arm: THREE.Group };
 export type AssaultBikeStation = {
@@ -237,6 +243,37 @@ export function buildSmithRack(m: EquipmentMaterials): SmithRackStation {
   addPart(root, createSmoothRoundedBox(1.42, 0.072, 0.088, 0.01, 2), m.steelDarkMat, 0, 2.2, -0.04);
   addPart(root, createSmoothRoundedBox(1.36, 0.042, 0.055, 0.007, 2), m.steelMat, 0, 0.04, -0.4);
 
+  // Toggleable knee-height safety catch arms (shown for Rack Pull)
+  const safetyPins = new THREE.Group();
+  for (const sx of [-0.66, 0.66]) {
+    addPart(
+      safetyPins,
+      createSmoothRoundedBox(0.056, 0.044, 0.42, 0.008, 2),
+      m.steelDarkMat,
+      sx,
+      0.55,
+      0.16,
+    );
+    addPart(
+      safetyPins,
+      createSmoothRoundedBox(0.058, 0.014, 0.4, 0.004, 1),
+      m.stitchMat,
+      sx,
+      0.576,
+      0.16,
+    );
+    addPart(
+      safetyPins,
+      createSmoothRoundedBox(0.056, 0.072, 0.028, 0.005, 2),
+      m.steelMat,
+      sx,
+      0.585,
+      0.36,
+    );
+  }
+  safetyPins.visible = false;
+  root.add(safetyPins);
+
   // Sliding Smith Barbell Carriage (height controlled via bar.position.y)
   const bar = new THREE.Group();
   const shaft = new THREE.CylinderGeometry(0.017, 0.017, 1.38, 16);
@@ -247,6 +284,7 @@ export function buildSmithRack(m: EquipmentMaterials): SmithRackStation {
     knurl.rotateZ(Math.PI / 2);
     addPart(bar, knurl, m.knurlMat, kx, 0, 0, 0, 0, 0, false, true);
   }
+  const plates = new THREE.Group();
   for (const sx of [-1, 1]) {
     // Linear bearing sleeve housing riding on chrome guide rod
     addPart(
@@ -262,12 +300,13 @@ export function buildSmithRack(m: EquipmentMaterials): SmithRackStation {
     addPart(bar, sleeve, m.chromeMat, sx * 0.81, 0, 0);
     const plate = buildBumperPlate(0.19, 0.05, m.plateCoralMat, m.chromeMat);
     plate.position.x = sx * 0.78;
-    bar.add(plate);
+    plates.add(plate);
   }
+  bar.add(plates);
   bar.position.set(0, 1.2, 0.04);
   root.add(bar);
 
-  return { root, bar };
+  return { root, bar, plates, safetyPins };
 }
 
 /** 4. Commercial Pec Deck / Rear Delt Fly Machine (Dual independently pivoting vertical arms) */
@@ -295,9 +334,9 @@ export function buildPecDeck(m: EquipmentMaterials): PecDeckStation {
   seat.position.set(0, 0.46, 0.16);
   root.add(seat);
 
-  addPart(root, createSmoothRoundedBox(0.07, 1.14, 0.07, 0.01, 2), m.steelMat, 0, 0.61, -0.04);
+  addPart(root, createSmoothRoundedBox(0.07, 1.14, 0.07, 0.01, 2), m.steelMat, 0, 0.61, -0.02);
   const backPad = buildUpholsteredPad(0.3, 0.078, 0.72, m.padMat, m.padBolsterMat, m.stitchMat);
-  backPad.position.set(0, 0.92, 0.0);
+  backPad.position.set(0, 0.92, 0.02);
   backPad.rotation.x = Math.PI / 2;
   root.add(backPad);
 
@@ -949,14 +988,33 @@ export function buildSeatedMachine(m: EquipmentMaterials): SeatedMachineStation 
     -0.48,
   );
 
-  // Overhead cantilevered boom + twin pivot crossbar tying lever arms to weight stack column
+  // Wide overhead cantilevered boom + twin outer pivot cams (±0.48m — cleanly outside athlete's shoulders!)
   addPart(root, createSmoothRoundedBox(0.14, 0.076, 0.66, 0.012, 2), m.steelDarkMat, 0, 1.76, -0.2);
-  addPart(root, createSmoothRoundedBox(0.78, 0.064, 0.076, 0.01, 2), m.steelMat, 0, 1.72, 0.08);
-  for (const px of [-0.36, 0.36]) {
+  addPart(root, createSmoothRoundedBox(1.04, 0.064, 0.076, 0.01, 2), m.steelMat, 0, 1.72, -0.04);
+  for (const px of [-0.48, 0.48]) {
     const pivotCam = new THREE.CylinderGeometry(0.048, 0.048, 0.052, 16);
     pivotCam.rotateZ(Math.PI / 2);
-    addPart(root, pivotCam, m.chromeMat, px, 1.72, 0.08);
+    addPart(root, pivotCam, m.chromeMat, px, 1.72, -0.04);
   }
+
+  // Forward-extended row boom + front cams (shown only in chest-supported machine row mode)
+  const rowBoom = new THREE.Group();
+  addPart(
+    rowBoom,
+    createSmoothRoundedBox(0.12, 0.068, 0.54, 0.01, 2),
+    m.steelDarkMat,
+    0,
+    1.74,
+    0.25,
+  );
+  addPart(rowBoom, createSmoothRoundedBox(0.96, 0.06, 0.07, 0.01, 2), m.steelMat, 0, 1.7, 0.5);
+  for (const px of [-0.44, 0.44]) {
+    const cam = new THREE.CylinderGeometry(0.045, 0.045, 0.05, 16);
+    cam.rotateZ(Math.PI / 2);
+    addPart(rowBoom, cam, m.chromeMat, px, 1.7, 0.5);
+  }
+  rowBoom.visible = false;
+  root.add(rowBoom);
 
   // Seat
   addPart(root, createSmoothRoundedBox(0.072, 0.44, 0.072, 0.01, 2), m.steelMat, 0, 0.24, 0.04);
@@ -964,16 +1022,16 @@ export function buildSeatedMachine(m: EquipmentMaterials): SeatedMachineStation 
   seat.position.set(0, 0.47, 0.04);
   root.add(seat);
 
-  // Backrest pad with grounded mounting post (used for Machine Chest Press & Shoulder Press)
+  // Backrest pad positioned flush behind seated torso (used for Machine Chest Press & Shoulder Press)
   const backPad = new THREE.Group();
-  addPart(backPad, createSmoothRoundedBox(0.06, 0.88, 0.06, 0.009, 2), m.steelMat, 0, 0.48, -0.24);
+  addPart(backPad, createSmoothRoundedBox(0.06, 0.88, 0.06, 0.009, 2), m.steelMat, 0, 0.48, -0.2);
   addPart(
     backPad,
-    createSmoothRoundedBox(0.054, 0.054, 0.18, 0.008, 2),
+    createSmoothRoundedBox(0.054, 0.054, 0.22, 0.008, 2),
     m.steelDarkMat,
     0,
     0.48,
-    -0.35,
+    -0.33,
   );
   addPart(
     backPad,
@@ -981,43 +1039,59 @@ export function buildSeatedMachine(m: EquipmentMaterials): SeatedMachineStation 
     m.steelDarkMat,
     0,
     0.88,
-    -0.21,
+    -0.17,
   );
   const bp = buildUpholsteredPad(0.32, 0.08, 0.7, m.padMat, m.padBolsterMat, m.stitchMat);
-  bp.position.set(0, 0.9, -0.18);
+  bp.position.set(0, 0.9, -0.13);
   bp.rotation.x = 1.48;
   backPad.add(bp);
   root.add(backPad);
 
   // Front chest support pad facing -Z toward seated athlete's chest (used for Machine Row)
   const chestPad = new THREE.Group();
-  addPart(chestPad, createSmoothRoundedBox(0.056, 0.9, 0.056, 0.008, 2), m.steelMat, 0, 0.49, 0.34);
+  addPart(chestPad, createSmoothRoundedBox(0.056, 0.9, 0.056, 0.008, 2), m.steelMat, 0, 0.49, 0.3);
   addPart(
     chestPad,
     createSmoothRoundedBox(0.05, 0.05, 0.08, 0.007, 2),
     m.steelDarkMat,
     0,
     0.92,
-    0.315,
+    0.275,
   );
   const cp = buildUpholsteredPad(0.28, 0.08, 0.44, m.padMat, m.padBolsterMat, m.stitchMat);
-  cp.position.set(0, 0.94, 0.28);
+  cp.position.set(0, 0.94, 0.24);
   cp.rotation.x = -1.42; // cushion faces -Z toward seated athlete's chest
   chestPad.add(cp);
   root.add(chestPad);
 
-  // Twin independent converging lever handles + hinged chrome struts pinned to overhead pivot cams (±0.36, 1.50, 0.08)
+  // Twin independent converging lever handles with wide outer elbow-clear bracket (±0.13m)
   const makeLever = (side: -1 | 1) => {
     const g = new THREE.Group();
-    const handle = new THREE.CylinderGeometry(0.019, 0.019, 0.2, 14);
+    const handle = new THREE.CylinderGeometry(0.019, 0.019, 0.18, 14);
     handle.rotateZ(Math.PI / 2);
     addPart(g, handle, m.rubberMat, 0, 0, 0);
-    addPart(g, createSmoothRoundedBox(0.03, 0.03, 0.03, 0.005, 1), m.stitchMat, side * -0.09, 0, 0);
     addPart(
       g,
-      createSmoothRoundedBox(0.036, 0.044, 0.044, 0.006, 2),
+      createSmoothRoundedBox(0.028, 0.028, 0.028, 0.005, 1),
+      m.stitchMat,
+      side * -0.088,
+      0,
+      0,
+    );
+    // Outer offset chrome stub connects handle to strut cleanly OUTSIDE the shoulder/arm!
+    addPart(
+      g,
+      createSmoothRoundedBox(0.075, 0.032, 0.032, 0.005, 2),
+      m.steelMat,
+      side * 0.105,
+      0,
+      0,
+    );
+    addPart(
+      g,
+      createSmoothRoundedBox(0.038, 0.046, 0.046, 0.006, 2),
       m.steelDarkMat,
-      side * 0.09,
+      side * 0.138,
       0,
       0,
     );
@@ -1033,7 +1107,7 @@ export function buildSeatedMachine(m: EquipmentMaterials): SeatedMachineStation 
   strutR.castShadow = true;
   root.add(strutL, strutR);
 
-  return { root, armL, armR, strutL, strutR, chestPad, backPad };
+  return { root, armL, armR, strutL, strutR, chestPad, backPad, rowBoom };
 }
 
 /** 12. Commercial Seated Calf Raise Machine */

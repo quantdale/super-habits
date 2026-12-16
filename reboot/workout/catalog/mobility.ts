@@ -214,8 +214,8 @@ export const MOBILITY_EXERCISES: readonly ExerciseDemoEntry[] = [
     breathingCue: 'Long slow exhale rolling downward, steady inhale restacking tall.',
     commonMistake: 'Always start very light — never rush or bounce at the bottom.',
     phaseLabels: ['ROLL DOWN VERTEBRA', 'DEEP PIKE HANG', 'RESTACK SPINE', 'TALL POSTURE'],
-    focusY: 0.96,
-    cameraRadius: 3.35,
+    focusY: 1.12,
+    cameraRadius: 3.85,
   },
   {
     id: 'ninety_ninety_hip_switch',

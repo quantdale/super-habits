@@ -210,8 +210,8 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.dumbbellR.visible = true;
     const curl = 1 - depth;
     const ang = -1.45 + curl * 2.05;
-    const elbowY = 0.58;
-    const elbowZ = -0.16;
+    const elbowY = 0.56;
+    const elbowZ = -0.22;
     const handL = new THREE.Vector3(
       0.28,
       elbowY + Math.sin(ang) * 0.265,
@@ -223,15 +223,15 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
       elbowZ + Math.cos(ang) * 0.265,
     );
     const pose = {
-      pelvis: new THREE.Vector3(0, 0.5, 0.2),
-      ribcage: new THREE.Vector3(0, 0.82, -0.14),
-      head: new THREE.Vector3(0, 0.98, -0.3),
-      torsoForward: new THREE.Vector3(0, 0.72, 0.69).normalize(),
+      pelvis: new THREE.Vector3(0, 0.472, 0.145),
+      ribcage: new THREE.Vector3(0, 0.772, -0.185),
+      head: new THREE.Vector3(0, 0.917, -0.33),
+      torsoForward: new THREE.Vector3(0, 0.74, 0.67).normalize(),
       torsoRight: new THREE.Vector3(-1, 0, 0),
       handL,
       handR,
-      footL: new THREE.Vector3(0.24, 0, 0.66),
-      footR: new THREE.Vector3(-0.24, 0, 0.66),
+      footL: new THREE.Vector3(0.24, 0, 0.64),
+      footR: new THREE.Vector3(-0.24, 0, 0.64),
       elbowPoleL: new THREE.Vector3(0.22, -0.62, -0.75).normalize(),
       elbowPoleR: new THREE.Vector3(-0.22, -0.62, -0.75).normalize(),
       kneePoleL: new THREE.Vector3(0.15, 0.5, 0.85).normalize(),
@@ -360,21 +360,21 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     return { pose, phaseIndex, contraction01: curl, cycle01 };
   },
 
-  // 13. Bayesian Cable Curl (Offset laterally so low cable clears thigh cleanly!)
+  // 13. Bayesian Cable Curl (Offset laterally so low cable clears thigh + full ~130° curl flexion!)
   bayesian_cable_curl: ({ depth, phaseIndex, cycle01, eq }) => {
     eq.cableTower.visible = true;
     eq.cableTower.rotation.y = Math.PI;
-    eq.cableTower.position.set(-0.22, 0, 0);
+    eq.cableTower.position.set(-0.24, 0, 0);
     const curl = 1 - depth;
-    const pose = makeStandingBase(0.83, 0.12, 0.18);
+    const pose = makeStandingBase(0.83, 0.14, 0.18);
     pose.footL.z = 0.22;
     pose.footR.z = -0.14;
-    const ang = -1.3 + curl * 1.65;
-    pose.handR.set(-0.25, 0.99 + Math.sin(ang) * 0.26, -0.1 + Math.cos(ang) * 0.26);
+    const ang = -1.35 + curl * 1.92;
+    pose.handR.set(-0.25, 0.98 + Math.sin(ang) * 0.265, -0.09 + Math.cos(ang) * 0.265);
     pose.handL.set(0.28, 0.83, 0.06);
     pose.handPostureL = 'neutral';
     pose.elbowPoleR.set(-0.18, -0.45, -0.87).normalize();
-    eq.cableStack.position.y = 0.54 + curl * 0.34;
+    eq.cableStack.position.y = 0.54 + curl * 0.38;
     positionCableDHandle(eq, new THREE.Vector3(0, 0.2, 0.98), toTowerLocal(eq, pose.handR));
     return { pose, phaseIndex, contraction01: curl, cycle01 };
   },
@@ -477,20 +477,20 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     return { pose, phaseIndex, contraction01: curl, cycle01 };
   },
 
-  // 18. Close-Grip Barbell Bench Press
+  // 18. Close-Grip Barbell Bench Press (Authentic J-curve to lower sternum + tight triceps elbows!)
   close_grip_bench_press: ({ depth, phaseIndex, cycle01, eq }) => {
     eq.flatBench.visible = true;
     eq.barbell.visible = true;
     eq.benchRack.visible = true;
     const pose = makeSupineBenchPose(0.48);
-    const barY = 1.09 - depth * 0.4;
-    const barZ = -0.22 + depth * 0.08;
+    const barY = 1.07 - depth * 0.38;
+    const barZ = -0.25 + depth * 0.12;
     pose.handL.set(0.2, barY, barZ); // narrow shoulder-width grip!
     pose.handR.set(-0.2, barY, barZ);
     pose.handGripAxisL = _xGrip;
     pose.handGripAxisR = _xGrip;
-    pose.elbowPoleL.set(0.22, -0.55, 0.8).normalize(); // elbows tucked tight!
-    pose.elbowPoleR.set(-0.22, -0.55, 0.8).normalize();
+    pose.elbowPoleL.set(0.2, -0.58, 0.79).normalize(); // elbows tucked tight!
+    pose.elbowPoleR.set(-0.2, -0.58, 0.79).normalize();
     positionBarBetween(eq.barbell, pose.handR, pose.handL);
     return { pose, phaseIndex, contraction01: depth, cycle01 };
   },
@@ -557,26 +557,26 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     return { pose, phaseIndex, contraction01: ext, cycle01 };
   },
 
-  // 22. Overhead Cable Rope Triceps Extension
+  // 22. Overhead Cable Rope Triceps Extension (High pulley clears crown & ear cleanly!)
   overhead_cable_triceps_extension: ({ depth, phaseIndex, cycle01, eq }) => {
     eq.cableTower.visible = true;
     eq.cableTower.rotation.y = Math.PI;
     const ext = 1 - depth;
-    const pose = makeStandingBase(0.81, 0.28, 0.18);
+    const pose = makeStandingBase(0.81, 0.34, 0.18);
     pose.footL.z = 0.24;
     pose.footR.z = -0.18;
-    const hy = 1.4 + ext * 0.2;
-    const hz = 0.02 + ext * 0.44;
-    const spread = 0.08 + ext * 0.08;
+    const hy = 1.44 + ext * 0.16;
+    const hz = 0.08 + ext * 0.44;
+    const spread = 0.09 + ext * 0.08;
     pose.handL.set(spread, hy, hz);
     pose.handR.set(-spread, hy, hz);
     pose.elbowPoleL.set(0.25, 0.68, 0.68).normalize();
     pose.elbowPoleR.set(-0.25, 0.68, 0.68).normalize();
-    const swivelWorld = new THREE.Vector3(0, hy - 0.04, hz - 0.14);
+    const swivelWorld = new THREE.Vector3(0, hy + 0.02, hz - 0.14);
     const swivelLocal = toTowerLocal(eq, swivelWorld);
     positionCableRope(eq, swivelLocal, toTowerLocal(eq, pose.handL), toTowerLocal(eq, pose.handR));
     eq.cableStack.position.y = 0.54 + ext * 0.36;
-    positionCableStrands(eq.cableStrands, [new THREE.Vector3(0, 1.46, 0.98), swivelLocal]);
+    positionCableStrands(eq.cableStrands, [new THREE.Vector3(0, 2.06, 0.76), swivelLocal]);
     return { pose, phaseIndex, contraction01: ext, cycle01 };
   },
 
@@ -621,17 +621,17 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     return { pose, phaseIndex, contraction01: ext, cycle01 };
   },
 
-  // 25. Dumbbell Triceps Kickback
+  // 25. Dumbbell Triceps Kickback (Locked horizontal upper arm along torso — zero shark-fin elbow spike!)
   triceps_kickback: ({ depth, phaseIndex, cycle01, eq }) => {
     eq.flatBench.visible = true;
     eq.dumbbellR.visible = true;
     const ext = 1 - depth;
-    // Right upper arm held horizontal back along ribs; forearm swings cleanly outside standing right thigh
-    const ang = -Math.PI / 2 + ext * 1.48;
-    const elbowY = 0.85;
-    const elbowZ = 0.06;
+    // ShoulderR sits near (-0.18, 0.87, 0.23); horizontal upper arm pins elbowR at (-0.24, 0.86, -0.05)!
+    const ang = -Math.PI / 2 + ext * 1.5;
+    const elbowY = 0.86;
+    const elbowZ = -0.05;
     const handR = new THREE.Vector3(
-      -0.29,
+      -0.27,
       elbowY + Math.sin(ang) * 0.265,
       elbowZ - Math.cos(ang) * 0.265,
     );
@@ -646,7 +646,7 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
       footL: new THREE.Vector3(0.06, 0.46, -0.58),
       footR: new THREE.Vector3(-0.28, 0, -0.44),
       elbowPoleL: new THREE.Vector3(0.2, 0.3, -0.9).normalize(),
-      elbowPoleR: new THREE.Vector3(-0.18, 0.88, -0.44).normalize(),
+      elbowPoleR: new THREE.Vector3(-0.18, 0.65, -0.74).normalize(),
       kneePoleL: new THREE.Vector3(0, -0.95, 0.32).normalize(),
       kneePoleR: new THREE.Vector3(-0.15, 0.2, 0.97).normalize(),
       headForward: new THREE.Vector3(0, -0.82, 0.57).normalize(),

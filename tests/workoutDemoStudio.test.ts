@@ -12,6 +12,7 @@ import {
   evaluateExerciseAnimation,
 } from '@/reboot/workout/studio3d/animations';
 import { EXERCISE_CAMERA_ANGLES } from '@/reboot/workout/studio3d/cameraAngles';
+import type { MovementAnimId } from '@/reboot/workout/exerciseTypes';
 
 describe('3D Workout Form Studio library & kinematics', () => {
   it('defines an exact 256-exercise catalogue with unique IDs, animations, and balanced categories', () => {
@@ -1042,5 +1043,91 @@ describe('3D Workout Form Studio library & kinematics', () => {
     }
 
     expect(violations).toEqual([]);
+  });
+
+  it('enforces StrongFirst overhead kettlebell orientation, equipment attachment/reset invariants, and contact-first anchors', () => {
+    const eq = buildStudioEquipment(true);
+
+    // 1. All 5 overhead kettlebell animations (non-bottoms-up) must rest the cannonball dorsally
+    //    behind/outside the wrist/forearm rather than protruding handle-straight-up like a crown.
+    const overheadKbChecks: { animId: MovementAnimId; elapsedSec: number }[] = [
+      { animId: 'kettlebell_overhead_press', elapsedSec: 0.0 },
+      { animId: 'kettlebell_clean_and_press', elapsedSec: 1.8 },
+      { animId: 'kettlebell_snatch', elapsedSec: 0.0 },
+      { animId: 'turkish_get_up', elapsedSec: 2.2 },
+      { animId: 'kettlebell_windmill', elapsedSec: 0.0 },
+    ];
+    for (const check of overheadKbChecks) {
+      eq.hideAll();
+      const { pose } = evaluateExerciseAnimation(check.animId, check.elapsedSec, eq);
+      expect(eq.kettlebell.visible).toBe(true);
+      const handleUpWorld = new THREE.Vector3(0, 1, 0).applyQuaternion(eq.kettlebell.quaternion);
+      // Handle must tilt forward (+Z) so the cannonball rests on the dorsal wrist/forearm, not handle.y > 0.85 straight up
+      expect(handleUpWorld.y).toBeLessThan(0.65);
+      expect(handleUpWorld.z).toBeGreaterThan(0.7);
+      // Grip bar (local y = +0.05) must sit cleanly inside handR (< 1cm tolerance)
+      const gripWorld = new THREE.Vector3(0, 0.05, 0)
+        .applyQuaternion(eq.kettlebell.quaternion)
+        .add(eq.kettlebell.position);
+      expect(gripWorld.distanceTo(pose.handR)).toBeLessThan(0.01);
+    }
+
+    // 2. Neutral-grip pull-up hands must lock onto the extended neutral-grip horns (y=2.22, z=0.13, x=±0.22)
+    eq.hideAll();
+    const neutralPull = evaluateExerciseAnimation('neutral_grip_pull_up', 1.5, eq);
+    expect(neutralPull.pose.handL.distanceTo(new THREE.Vector3(0.22, 2.22, 0.13))).toBeLessThan(
+      0.02,
+    );
+    expect(neutralPull.pose.handR.distanceTo(new THREE.Vector3(-0.22, 2.22, 0.13))).toBeLessThan(
+      0.02,
+    );
+
+    // 3. Equipment attachment visibility & clean hideAll() reset across stateful props
+    eq.hideAll();
+    evaluateExerciseAnimation('t_bar_row', 1.5, eq);
+    const landmine = eq.use('landmine');
+    expect(landmine.tBarHandle.visible).toBe(true);
+    eq.hideAll();
+    expect(landmine.tBarHandle.visible).toBe(false);
+
+    evaluateExerciseAnimation('rack_pull', 1.5, eq);
+    const smith = eq.use('smithRack');
+    expect(smith.safetyPins.visible).toBe(true);
+    expect(smith.plates.visible).toBe(true);
+
+    eq.hideAll();
+    evaluateExerciseAnimation('inverted_row', 1.5, eq);
+    expect(smith.plates.visible).toBe(false);
+    expect(smith.safetyPins.visible).toBe(false);
+    eq.hideAll();
+    expect(smith.plates.visible).toBe(true);
+
+    evaluateExerciseAnimation('seal_row', 1.5, eq);
+    expect(eq.flatBench.position.y).toBeGreaterThan(0.2);
+    eq.hideAll();
+    expect(eq.flatBench.position.y).toBe(0);
+
+    evaluateExerciseAnimation('chest_supported_machine_row', 1.5, eq);
+    const seatedMach = eq.use('seatedMachine');
+    expect(seatedMach.rowBoom.visible).toBe(true);
+    eq.hideAll();
+    expect(seatedMach.rowBoom.visible).toBe(false);
+
+    // 4. Inverted row & ring row heels must stay grounded (y <= 0.065m)
+    for (const rowId of ['inverted_row', 'ring_row'] as const) {
+      eq.hideAll();
+      const { pose } = evaluateExerciseAnimation(rowId, 1.5, eq);
+      expect(pose.footL.y).toBeLessThanOrEqual(0.065);
+      expect(pose.footR.y).toBeLessThanOrEqual(0.065);
+    }
+
+    // 5. Shrugs must produce visible vertical hand/scapular elevation (>= 8cm)
+    for (const shrugId of ['barbell_shrug', 'dumbbell_shrug'] as const) {
+      eq.hideAll();
+      const topPose = evaluateExerciseAnimation(shrugId, 0.0, eq).pose;
+      eq.hideAll();
+      const botPose = evaluateExerciseAnimation(shrugId, 1.5, eq).pose;
+      expect(Math.abs(topPose.handL.y - botPose.handL.y)).toBeGreaterThanOrEqual(0.08);
+    }
   });
 });

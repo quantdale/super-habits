@@ -403,20 +403,20 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
   // =========================================================================
   const abdomenGroup = new THREE.Group();
 
-  // CORE: Anatomically flush 6-pack Rectus Abdominis (3 pairs along anterior abdominal wall)
+  // CORE: Sculpted cohesive Rectus Abdominis columns with subtle tendinous intersections (body-hugging)
   const abRows = [
-    { y: 0.078, w: 0.068, h: 0.05, z: 0.095 },
-    { y: 0.02, w: 0.064, h: 0.05, z: 0.09 },
-    { y: -0.042, w: 0.058, h: 0.058, z: 0.088 },
+    { y: 0.072, w: 0.068, h: 0.056, z: 0.089 },
+    { y: 0.014, w: 0.064, h: 0.058, z: 0.085 },
+    { y: -0.048, w: 0.056, h: 0.066, z: 0.084 },
   ];
   for (const row of abRows) {
     for (const side of [-1, 1]) {
-      const abGeo = createAnatomicalMuscle(row.w, row.h, 0.015, {
-        topTaper: 0.88,
-        botTaper: 0.84,
+      const abGeo = createAnatomicalMuscle(row.w, row.h, 0.011, {
+        topTaper: 0.9,
+        botTaper: 0.88,
         segs: 12,
       });
-      addMusclePad(abdomenGroup, 'core', abGeo, side * 0.035, row.y, row.z, 0.05, side * 0.14, 0);
+      addMusclePad(abdomenGroup, 'core', abGeo, side * 0.032, row.y, row.z, 0.04, side * 0.14, 0);
     }
   }
 
@@ -474,28 +474,28 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
     addSmoothMesh(thoraxGroup, clavGeo, bodyMat, side * 0.088, 0.106, 0.078, 0, side * -0.22, 0);
   }
 
-  // CHEST: Sculpted Pectoralis Major (sternocostal sweep + clavicular upper fan, integrated cleanly)
+  // CHEST: Broad sculpted Pectoralis Major (full sternocostal & clavicular fan hugging ribcage)
   for (const side of [-1, 1]) {
     const pecGeo = loftSmoothProfile(
       [
-        { y: -0.056, rx: 0.07, rz: 0.006 },
-        { y: -0.024, rx: 0.09, rz: 0.019 },
-        { y: 0.016, rx: 0.092, rz: 0.021 },
-        { y: 0.05, rx: 0.076, rz: 0.015 },
-        { y: 0.07, rx: 0.042, rz: 0.005 },
+        { y: -0.066, rx: 0.072, rz: 0.005 },
+        { y: -0.032, rx: 0.098, rz: 0.017 },
+        { y: 0.012, rx: 0.102, rz: 0.02 },
+        { y: 0.052, rx: 0.09, rz: 0.016 },
+        { y: 0.082, rx: 0.058, rz: 0.006 },
       ],
-      16,
+      18,
     );
     addMusclePad(
       thoraxGroup,
       'chest',
       pecGeo,
-      side * 0.079,
-      0.036,
-      0.094,
-      0.07,
-      side * 0.28,
-      side * -0.04,
+      side * 0.082,
+      0.046,
+      0.092,
+      0.05,
+      side * 0.29,
+      side * -0.06,
     );
   }
 
@@ -842,37 +842,37 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
     );
     addSmoothMesh(g, armGeo, bodyMat);
 
-    // SHOULDERS: 3-head teardrop deltoid wrapping smoothly into glenohumeral socket
+    // SHOULDERS: Broad 3-head anatomical deltoid cap wrapping smoothly over glenohumeral joint
     const deltGeo = loftSmoothProfile(
       [
-        { y: -0.052, rx: 0.026, rz: 0.027 },
-        { y: -0.032, rx: 0.052, rz: 0.052 },
-        { y: -0.002, rx: 0.059, rz: 0.058 },
-        { y: 0.038, rx: 0.053, rz: 0.052 },
-        { y: 0.084, rx: 0.036, rz: 0.036 },
-        { y: 0.112, rx: 0.014, rz: 0.014 },
+        { y: -0.058, rx: 0.032, rz: 0.033 },
+        { y: -0.032, rx: 0.056, rz: 0.056 },
+        { y: 0.004, rx: 0.061, rz: 0.06 },
+        { y: 0.046, rx: 0.054, rz: 0.053 },
+        { y: 0.096, rx: 0.036, rz: 0.035 },
+        { y: 0.124, rx: 0.014, rz: 0.014 },
       ],
-      16,
+      18,
     );
-    addMusclePad(g, 'shoulders', deltGeo, side * -0.008, -half + 0.018, 0, 0, 0, side * -0.03);
+    addMusclePad(g, 'shoulders', deltGeo, side * -0.006, -half + 0.016, 0, 0, 0, side * -0.02);
 
-    // BICEPS: Fusiform anterior upper-arm belly + outer brachialis ridge
-    const bicepGeo = createAnatomicalMuscle(0.066, RIG_DIMS.upperArm * 0.58, 0.036, {
-      topTaper: 0.76,
-      botTaper: 0.64,
+    // BICEPS: Full-length anterior upper-arm belly blending smoothly into upper arm contour
+    const bicepGeo = createAnatomicalMuscle(0.074, RIG_DIMS.upperArm * 0.68, 0.028, {
+      topTaper: 0.78,
+      botTaper: 0.66,
       crown: 0.04,
-      segs: 14,
+      segs: 16,
     });
-    addMusclePad(g, 'biceps', bicepGeo, 0, 0.016, 0.039, 0.05, 0, 0);
+    addMusclePad(g, 'biceps', bicepGeo, 0, 0.018, 0.038, 0.04, 0, 0);
 
-    // TRICEPS: Horseshoe posterior upper-arm head (lateral + long head)
-    const tricepGeo = createAnatomicalMuscle(0.07, RIG_DIMS.upperArm * 0.6, 0.038, {
+    // TRICEPS: Full-length horseshoe posterior upper-arm head (lateral + long head)
+    const tricepGeo = createAnatomicalMuscle(0.078, RIG_DIMS.upperArm * 0.68, 0.03, {
       topTaper: 0.84,
-      botTaper: 0.56,
-      crown: -0.1,
-      segs: 14,
+      botTaper: 0.58,
+      crown: -0.08,
+      segs: 16,
     });
-    addMusclePad(g, 'triceps', tricepGeo, 0, 0.008, -0.039, -0.05, 0, 0);
+    addMusclePad(g, 'triceps', tricepGeo, 0, 0.012, -0.038, -0.04, 0, 0);
 
     return g;
   };
@@ -1023,33 +1023,50 @@ export function buildFormaRig(isDarkTheme: boolean): FormaRig {
     );
     addSmoothMesh(g, hemGeo, shortsTrimMat);
 
-    // QUADS: Rectus Femoris + Vastus Lateralis sweep + TRUE MEDIAL Vastus Medialis teardrop
+    // QUADS: Full-sweep anatomical Rectus Femoris + Vastus Lateralis + TRUE MEDIAL VMO teardrop
+    // Conforms flush to the anterior-lateral thigh from shorts hem down to patellar tendon!
     // Note: in thigh local frame, +Y = hip->knee (down), +Z = anterior (front), so +X = world -X (MEDIAL for Left thigh side=+1!)
-    const quadGeo = createAnatomicalMuscle(0.09, RIG_DIMS.thigh * 0.48, 0.028, {
-      topTaper: 0.84,
-      botTaper: 0.64,
-      crown: 0.06,
-      segs: 16,
-    });
-    addMusclePad(g, 'quads', quadGeo, side * -0.005, 0.072, 0.056, 0.08, 0, 0);
+    const quadGeo = loftSmoothProfile(
+      [
+        { y: -0.112, rx: 0.054, rz: 0.01 },
+        { y: -0.048, rx: 0.064, rz: 0.018 },
+        { y: 0.028, rx: 0.059, rz: 0.018 },
+        { y: 0.088, rx: 0.046, rz: 0.013 },
+        { y: 0.128, rx: 0.024, rz: 0.005 },
+      ],
+      18,
+    );
+    addMusclePad(g, 'quads', quadGeo, side * -0.004, 0.066, 0.054, 0.065, 0, 0);
 
-    const vmoGeo = createAnatomicalMuscle(0.038, RIG_DIMS.thigh * 0.22, 0.014, {
-      topTaper: 0.65,
-      botTaper: 0.8,
-      crown: 0.12,
-      segs: 10,
+    // Lateral Vastus Lateralis outer thigh sweep
+    const vlGeo = createAnatomicalMuscle(0.044, RIG_DIMS.thigh * 0.5, 0.014, {
+      topTaper: 0.78,
+      botTaper: 0.62,
+      crown: -0.04,
+      segs: 12,
+    });
+    addMusclePad(g, 'quads', vlGeo, side * -0.044, 0.068, 0.026, 0.05, side * -0.82, 0);
+
+    const vmoGeo = createAnatomicalMuscle(0.044, RIG_DIMS.thigh * 0.3, 0.014, {
+      topTaper: 0.68,
+      botTaper: 0.82,
+      crown: 0.14,
+      segs: 12,
     });
     // Medial inner-knee VMO teardrop (+side in local X = MEDIAL!)
-    addMusclePad(g, 'quads', vmoGeo, side * 0.028, 0.114, 0.038, 0.06, side * 0.45, 0);
+    addMusclePad(g, 'quads', vmoGeo, side * 0.032, 0.104, 0.038, 0.05, side * 0.52, 0);
 
-    // HAMSTRINGS: Posterior thigh belly (body-hugging)
-    const hamGeo = createAnatomicalMuscle(0.086, RIG_DIMS.thigh * 0.47, 0.028, {
-      topTaper: 0.82,
-      botTaper: 0.64,
-      crown: -0.06,
-      segs: 16,
-    });
-    addMusclePad(g, 'hamstrings', hamGeo, 0, 0.072, -0.056, -0.08, 0, 0);
+    // HAMSTRINGS: Full-length posterior thigh belly hugging hamstring contour cleanly
+    const hamGeo = loftSmoothProfile(
+      [
+        { y: -0.106, rx: 0.052, rz: 0.01 },
+        { y: -0.04, rx: 0.062, rz: 0.018 },
+        { y: 0.034, rx: 0.054, rz: 0.017 },
+        { y: 0.114, rx: 0.028, rz: 0.006 },
+      ],
+      16,
+    );
+    addMusclePad(g, 'hamstrings', hamGeo, 0, 0.068, -0.054, -0.065, 0, 0);
 
     // ADDUCTORS: TRUE MEDIAL inner-thigh contour (+side in local X = MEDIAL!)
     const addGeo = createAnatomicalMuscle(0.06, RIG_DIMS.thigh * 0.44, 0.022, {

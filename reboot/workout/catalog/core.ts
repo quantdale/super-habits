@@ -51,8 +51,8 @@ export const CORE_EXERCISES: readonly ExerciseDemoEntry[] = [
     breathingCue: 'Smooth steady exhales while driving the bottom hip skyward.',
     commonMistake: 'Avoid letting hips roll forward or droop toward the floor.',
     phaseLabels: ['LIFT HIPS', 'STACK SHOULDERS', 'STEADY HOLD', 'OBLIQUE BRACE'],
-    focusY: 0.42,
-    cameraRadius: 2.9,
+    focusY: 0.54,
+    cameraRadius: 3.3,
   },
   {
     id: 'dead_bug',

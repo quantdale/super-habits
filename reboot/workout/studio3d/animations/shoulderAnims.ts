@@ -10,6 +10,7 @@ import {
   positionCableStrands,
   positionCrossoverCables,
   positionKettlebellAtHand,
+  positionKettlebellRackOrOverhead,
   positionLandmineTo,
   positionSeatedMachineArms,
   syncDualDumbbellsToGrip,
@@ -259,25 +260,25 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
     };
   },
 
-  // 10. Machine Shoulder Press (hinged overhead-pivot lever struts!)
+  // 10. Machine Shoulder Press (flush backrest + wide outer shoulder-clearing lever struts!)
   machine_shoulder_press: ({ depth, phaseIndex, cycle01, eq }) => {
     const mach = eq.use('seatedMachine');
     mach.backPad.visible = true;
     mach.chestPad.visible = false;
     const press = 1 - depth;
-    const pose = makeSeatedBase(0.55, 0.03, -0.09, 0.48, 0.2);
+    const pose = makeSeatedBase(0.55, -0.015, -0.09, 0.44, 0.2);
     pose.shoulderLiftL = press * 0.035;
     pose.shoulderLiftR = press * 0.035;
-    const hx = 0.34 - press * 0.12;
+    const hx = 0.35 - press * 0.12;
     const hy = 1.1 + press * 0.4;
-    const hz = 0.13 - press * 0.05;
+    const hz = 0.09 - press * 0.05;
     pose.handL.set(hx, hy, hz);
     pose.handR.set(-hx, hy, hz);
     pose.handGripAxisL = _xGrip;
     pose.handGripAxisR = _xGrip;
     pose.elbowPoleL.set(0.65, -0.7, 0.25).normalize();
     pose.elbowPoleR.set(-0.65, -0.7, 0.25).normalize();
-    positionSeatedMachineArms(mach, pose.handL, pose.handR);
+    positionSeatedMachineArms(mach, pose.handL, pose.handR, 'shoulder_press');
     return { pose, phaseIndex, contraction01: press, cycle01 };
   },
 
@@ -334,27 +335,33 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
     };
   },
 
-  // 12. Single-Arm Kettlebell Overhead Press
+  // 12. Single-Arm Kettlebell Overhead Press (Authentic StrongFirst rack & overhead dorsal-wrist rest!)
   kettlebell_overhead_press: ({ depth, phaseIndex, cycle01, eq }) => {
     eq.kettlebell.visible = true;
     const press = 1 - depth;
     const pose = makeStandingBase(0.88, 0, 0.18);
     pose.shoulderLiftR = press * 0.038;
     pose.handR.set(
-      -0.23 - Math.sin(press * Math.PI) * 0.08,
-      1.33 + press * 0.49,
-      0.26 - press * 0.22,
+      -0.23 - Math.sin(press * Math.PI) * 0.07,
+      1.33 + press * 0.48,
+      0.24 - press * 0.2,
     );
     pose.handL.set(0.34, 1.0, 0.06);
     pose.handPostureL = 'fist';
     pose.elbowPoleR.set(-0.22 - press * 0.35, -0.86 + press * 0.2, 0.45 - press * 0.28).normalize();
-    // Orient kettlebell handle inside fist with cannonball resting outside/behind forearm clear of upperArmR
-    const handleUp = new THREE.Vector3(
-      0.86 - press * 0.36,
-      0.34 + press * 0.38,
-      0.38 - press * 0.08,
+    const forearmAxis = new THREE.Vector3(
+      -0.08 * (1 - press),
+      0.96,
+      0.22 * (1 - press),
     ).normalize();
-    positionKettlebellAtHand(eq.kettlebell, pose.handR, handleUp, new THREE.Vector3(0, 0, 1));
+    const palmFwd = new THREE.Vector3(0.45 * (1 - press), 0, 0.9 + 0.1 * press).normalize();
+    positionKettlebellRackOrOverhead(
+      eq.kettlebell,
+      pose.handR,
+      forearmAxis,
+      palmFwd,
+      new THREE.Vector3(-1, 0, 0),
+    );
     alignHandToObjectAxis(pose, 'R', eq.kettlebell, _xGrip);
     return { pose, phaseIndex, contraction01: press, cycle01 };
   },
@@ -379,13 +386,13 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
     return { pose, phaseIndex, contraction01: press, cycle01 };
   },
 
-  // 14. Pike Push-Up (True Inverted-V Pike with High Hips, Rigid 0.44m Torso & Straight Legs!)
+  // 14. Pike Push-Up (True Inverted-V Pike with High Hips, Straighter Legs & Safe Tripod Head Clearance!)
   pike_push_up: ({ depth, phaseIndex, cycle01, eq }) => {
     eq.floorMat.visible = true;
-    const footFwd = new THREE.Vector3(0, -0.55, 0.835).normalize();
-    const footY = 0.024 + 0.55 * 0.168;
-    const pelvis = new THREE.Vector3(0, 0.86 - depth * 0.13, -0.14 + depth * 0.08);
-    const pitch = 0.78 + depth * 0.22; // downward torso angle from horizontal (+Z, -Y)
+    const footFwd = new THREE.Vector3(0, -0.58, 0.815).normalize();
+    const footY = 0.024 + 0.58 * 0.168;
+    const pelvis = new THREE.Vector3(0, 0.87 - depth * 0.07, -0.15 + depth * 0.12);
+    const pitch = 0.76 + depth * 0.22; // downward torso angle from horizontal (+Z, -Y)
     const ribcage = new THREE.Vector3(
       0,
       pelvis.y - Math.sin(pitch) * 0.44,
@@ -404,10 +411,10 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
         head,
         torsoForward,
         torsoRight: new THREE.Vector3(-1, 0, 0),
-        handL: new THREE.Vector3(0.25, 0.032, 0.26),
-        handR: new THREE.Vector3(-0.25, 0.032, 0.26),
-        footL: new THREE.Vector3(0.16, footY, -0.58),
-        footR: new THREE.Vector3(-0.16, footY, -0.58),
+        handL: new THREE.Vector3(0.25, 0.032, 0.24),
+        handR: new THREE.Vector3(-0.25, 0.032, 0.24),
+        footL: new THREE.Vector3(0.16, footY, -0.585),
+        footR: new THREE.Vector3(-0.16, footY, -0.585),
         elbowPoleL: new THREE.Vector3(0.55, 0.35, -0.75).normalize(),
         elbowPoleR: new THREE.Vector3(-0.55, 0.35, -0.75).normalize(),
         kneePoleL: new THREE.Vector3(0, 0.2, 0.98).normalize(),
@@ -425,26 +432,25 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
     };
   },
 
-  // 15. Wall Handstand Push-Up (Straight-Leg Tight-Hollow Inverted Press Against Studio Wall!)
+  // 15. Wall Handstand Push-Up (Safe crown-to-mat clearance + heels flush on studio wall with zero clip!)
   handstand_push_up: ({ depth, phaseIndex, cycle01, eq }) => {
     eq.use('studioWall');
     eq.floorMat.visible = true;
-    const drop = depth * 0.215;
+    const drop = depth * 0.185;
     const press = 1 - depth;
     return {
       pose: {
-        pelvis: new THREE.Vector3(0, 0.995 - drop, -0.24),
-        ribcage: new THREE.Vector3(0, 0.555 - drop, -0.19),
-        head: new THREE.Vector3(0, 0.365 - drop, -0.17),
+        pelvis: new THREE.Vector3(0, 1.005 - drop, -0.2),
+        ribcage: new THREE.Vector3(0, 0.565 - drop, -0.15),
+        head: new THREE.Vector3(0, 0.375 - drop, -0.13),
         torsoForward: new THREE.Vector3(0, 0, 1),
         torsoRight: new THREE.Vector3(1, 0, 0), // inverted facing +Z -> right arm is at +X!
-        handL: new THREE.Vector3(-0.25, 0.032, -0.15),
-        handR: new THREE.Vector3(0.25, 0.032, -0.15),
+        handL: new THREE.Vector3(-0.25, 0.032, -0.1),
+        handR: new THREE.Vector3(0.25, 0.032, -0.1),
         shoulderLiftL: press * 0.035,
         shoulderLiftR: press * 0.035,
-        // Locked straight hollow-body legs resting cleanly against studio wall (z = -0.34)!
-        footL: new THREE.Vector3(-0.1, 1.845 - drop, -0.34),
-        footR: new THREE.Vector3(0.1, 1.845 - drop, -0.34),
+        footL: new THREE.Vector3(-0.1, 1.855 - drop, -0.31),
+        footR: new THREE.Vector3(0.1, 1.855 - drop, -0.31),
         elbowPoleL: new THREE.Vector3(-0.6, 0.3, -0.7).normalize(),
         elbowPoleR: new THREE.Vector3(0.6, 0.3, -0.7).normalize(),
         kneePoleL: new THREE.Vector3(0, 0, 1),
@@ -462,49 +468,44 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
     };
   },
 
-  // 16. Behind-the-Back Cable Lateral Raise (Cable passes cleanly BEHIND hips/glutes!)
+  // 16. Behind-the-Back Cable Lateral Raise (Tower on -X for 100% unobstructed 3/4 & Side view; cable clears behind thighs!)
   cable_lateral_raise: ({ depth, phaseIndex, cycle01, eq }) => {
     eq.cableTower.visible = true;
-    eq.cableTower.rotation.y = Math.PI / 2;
-    eq.cableTower.position.set(0, 0, -0.2);
+    eq.cableTower.rotation.y = -Math.PI / 2;
+    eq.cableTower.position.set(0, 0, -0.26);
     const lift = 1 - depth;
     const pose = makeStandingBase(0.88, 0.03, 0.16);
-    const zShift = 0.04;
+    const zShift = 0.14;
     pose.pelvis.z += zShift;
     pose.ribcage.z += zShift;
     pose.head.z += zShift;
     pose.footL.z += zShift;
     pose.footR.z += zShift;
-    pose.shoulderLiftR = lift * 0.02;
+    pose.shoulderLiftL = lift * 0.02;
     const ang = 0.08 + lift * 1.4;
     const reach = 0.47;
-    pose.handR.set(
-      -0.21 - Math.sin(ang) * reach,
-      1.31 - Math.cos(ang) * reach,
-      -0.12 + lift * 0.14,
-    );
-    pose.handL.set(0.26, 0.88, 0.06);
-    pose.handPostureL = 'neutral';
-    pose.elbowPoleR.set(-0.2, 0.3, -0.93).normalize();
+    pose.handL.set(0.21 + Math.sin(ang) * reach, 1.31 - Math.cos(ang) * reach, -0.06 + lift * 0.08);
+    pose.handR.set(-0.26, 0.88, zShift + 0.04);
+    pose.handPostureR = 'neutral';
+    pose.elbowPoleL.set(0.2, 0.3, -0.93).normalize();
     eq.cableStack.position.y = 0.54 + lift * 0.34;
-    positionCableDHandle(eq, new THREE.Vector3(0, 0.2, 0.98), toTowerLocal(eq, pose.handR));
+    positionCableDHandle(eq, new THREE.Vector3(0, 0.2, 0.98), toTowerLocal(eq, pose.handL));
     return { pose, phaseIndex, contraction01: lift, cycle01 };
   },
 
-  // 17. Leaning Single-Arm Lateral Raise (Holding Rack Upright at ~22° Angle!)
+  // 17. Leaning Single-Arm Lateral Raise (Feet cleanly clear of Smith rack base rail!)
   leaning_db_lateral_raise: ({ depth, phaseIndex, cycle01, eq }) => {
     const rack = eq.use('smithRack');
     rack.bar.visible = false;
     eq.dumbbellR.visible = true;
     const lift = 1 - depth;
-    // Lean ~22° away from left upright (+0.66, z=-0.06) while gripping it cleanly
-    const pelvis = new THREE.Vector3(0.28, 0.81, -0.05);
-    const ribcage = new THREE.Vector3(0.11, 1.22, -0.05);
-    const head = new THREE.Vector3(0.04, 1.405, -0.05);
+    const pelvis = new THREE.Vector3(0.24, 0.81, -0.05);
+    const ribcage = new THREE.Vector3(0.08, 1.22, -0.05);
+    const head = new THREE.Vector3(0.01, 1.405, -0.05);
     const ang = 0.1 + lift * 1.44;
     const reach = 0.5;
     const handR = new THREE.Vector3(
-      -0.08 - Math.sin(ang) * reach,
+      -0.11 - Math.sin(ang) * reach,
       1.12 - Math.cos(ang) * reach,
       0.03,
     );
@@ -514,12 +515,12 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
       head,
       torsoForward: new THREE.Vector3(0, 0, 1),
       torsoRight: new THREE.Vector3(-0.924, -0.383, 0).normalize(),
-      handL: new THREE.Vector3(0.64, 1.22, -0.06),
+      handL: new THREE.Vector3(0.62, 1.22, -0.06),
       handR,
       handGripAxisL: _negY,
       shoulderLiftR: lift * 0.02,
-      footL: new THREE.Vector3(0.52, 0, -0.04),
-      footR: new THREE.Vector3(0.4, 0, -0.04),
+      footL: new THREE.Vector3(0.47, 0, -0.04),
+      footR: new THREE.Vector3(0.35, 0, -0.04),
       elbowPoleL: new THREE.Vector3(0.2, -0.5, -0.8).normalize(),
       elbowPoleR: new THREE.Vector3(-0.2, 0.35, -0.9).normalize(),
       kneePoleL: new THREE.Vector3(0, 0.1, 1),
@@ -687,9 +688,9 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
     const protract = 0.045 - pull * pull * 0.075;
     return {
       pose: {
-        pelvis: new THREE.Vector3(0, 0.55, 0.165),
-        ribcage: new THREE.Vector3(0, 0.99, 0.09),
-        head: new THREE.Vector3(0, 1.19, 0.07),
+        pelvis: new THREE.Vector3(0, 0.55, 0.16),
+        ribcage: new THREE.Vector3(0, 0.99, 0.11),
+        head: new THREE.Vector3(0, 1.19, 0.09),
         torsoForward: new THREE.Vector3(0, 0, -1),
         torsoRight: new THREE.Vector3(1, 0, 0),
         handL,
@@ -766,7 +767,7 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
     return { pose, phaseIndex, contraction01: pull, cycle01 };
   },
 
-  // 27. Dumbbell Cuban Press (3-Phase Upright Row -> External Rotation -> Overhead Press!)
+  // 27. Dumbbell Cuban Press (3-Phase Upright Row -> External Rotation -> Full Overhead Lockout!)
   cuban_press: ({ cycle01, eq }) => {
     eq.dumbbellL.visible = true;
     eq.dumbbellR.visible = true;
@@ -779,18 +780,16 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
     let pressBlend = 0;
     let phaseIndex: 0 | 1 | 2 | 3;
     let contr: number;
-    if (t < 0.2) {
-      // Phase 0: Upright row to scarecrow-down position
-      const p = easeInOut(t / 0.2);
+    if (t < 0.18) {
+      const p = easeInOut(t / 0.18);
       hx = THREE.MathUtils.lerp(0.26, 0.42, p);
       hy = THREE.MathUtils.lerp(0.9, 1.06, p);
       hz = 0.15;
       lift = p * 0.015;
       phaseIndex = 0;
       contr = p * 0.35;
-    } else if (t < 0.44) {
-      // Phase 1: Smooth external rotation around 90° scarecrow elbows
-      const p = (t - 0.2) / 0.24;
+    } else if (t < 0.36) {
+      const p = (t - 0.18) / 0.18;
       const ang = -1.45 + p * 2.9;
       hx = 0.42;
       hy = 1.3 + Math.sin(ang) * 0.24;
@@ -798,29 +797,34 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
       lift = 0.015 + p * 0.01;
       phaseIndex = 1;
       contr = 0.35 + p * 0.35;
-    } else if (t < 0.64) {
-      // Phase 2: Overhead press to lockout
-      const p = (t - 0.44) / 0.2;
+    } else if (t < 0.54) {
+      const p = easeInOut((t - 0.36) / 0.18);
       hx = THREE.MathUtils.lerp(0.42, 0.24, p);
-      hy = THREE.MathUtils.lerp(1.54, 1.78, p);
-      hz = THREE.MathUtils.lerp(0.15, 0.08, p);
-      lift = 0.025 + p * 0.013;
+      hy = THREE.MathUtils.lerp(1.54, 1.81, p);
+      hz = THREE.MathUtils.lerp(0.15, 0.07, p);
+      lift = 0.025 + p * 0.018;
       pressBlend = p;
       phaseIndex = 2;
       contr = 0.7 + p * 0.3;
-    } else if (t < 0.82) {
-      // Phase 3a: Controlled lower back to scarecrow-up (linear blend avoids sharp mid-frame acceleration)
-      const p = (t - 0.64) / 0.18;
+    } else if (t < 0.62) {
+      hx = 0.24;
+      hy = 1.81;
+      hz = 0.07;
+      lift = 0.043;
+      pressBlend = 1;
+      phaseIndex = 2;
+      contr = 1;
+    } else if (t < 0.8) {
+      const p = (t - 0.62) / 0.18;
       hx = THREE.MathUtils.lerp(0.24, 0.42, p);
-      hy = THREE.MathUtils.lerp(1.78, 1.54, p);
-      hz = THREE.MathUtils.lerp(0.08, 0.15, p);
-      lift = 0.038 - p * 0.018;
+      hy = THREE.MathUtils.lerp(1.81, 1.54, p);
+      hz = THREE.MathUtils.lerp(0.07, 0.15, p);
+      lift = 0.043 - p * 0.023;
       pressBlend = 1 - p;
       phaseIndex = 3;
       contr = 1 - p * 0.35;
     } else {
-      // Phase 3b: Smooth internal rotation & descent back to start (zero wrist pop!)
-      const p = (t - 0.82) / 0.18;
+      const p = (t - 0.8) / 0.2;
       const ang = 1.45 - p * 2.9;
       hx = THREE.MathUtils.lerp(0.42, 0.26, p * p);
       hy = THREE.MathUtils.lerp(1.3 + Math.sin(ang) * 0.24, 0.9, p * p);

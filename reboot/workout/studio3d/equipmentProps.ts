@@ -12,7 +12,12 @@ import {
 
 export type EzBarProp = { root: THREE.Group };
 export type TrapBarProp = { root: THREE.Group };
-export type LandmineProp = { root: THREE.Group; bar: THREE.Group; basePos: THREE.Vector3 };
+export type LandmineProp = {
+  root: THREE.Group;
+  bar: THREE.Group;
+  basePos: THREE.Vector3;
+  tBarHandle: THREE.Group;
+};
 export type PlyoBoxProp = { root: THREE.Group };
 export type ResistanceBandProp = { root: THREE.Group; segments: THREE.Mesh[] };
 export type MedicineBallProp = { root: THREE.Group };
@@ -158,11 +163,44 @@ export function buildLandmine(m: EquipmentMaterials): LandmineProp {
   // Loaded Olympic bumper plate near the working tip (oriented along Z!)
   const plate = buildBumperPlate(0.18, 0.048, m.plateCoralMat, m.chromeMat);
   plate.rotation.y = Math.PI / 2;
-  plate.position.set(0, 0, 1.36);
+  plate.position.set(0, 0, 1.44);
   bar.add(plate);
 
+  // Toggleable commercial T-Bar V-Grip Row Handle mounted cleanly behind plate (z = 1.24, grips at y = +0.11, x = ±0.11)
+  const tBarHandle = new THREE.Group();
+  tBarHandle.position.set(0, 0, 1.24);
+  const collar = new THREE.CylinderGeometry(0.032, 0.032, 0.1, 14);
+  collar.rotateX(Math.PI / 2);
+  addPart(tBarHandle, collar, m.steelDarkMat, 0, 0, 0);
+  for (const sx of [-1, 1]) {
+    addPart(
+      tBarHandle,
+      createSmoothRoundedBox(0.022, 0.14, 0.024, 0.005, 2),
+      m.steelMat,
+      sx * 0.055,
+      0.06,
+      0,
+      0,
+      0,
+      sx * -0.58,
+    );
+    const grip = new THREE.CylinderGeometry(0.017, 0.017, 0.15, 14);
+    grip.rotateX(Math.PI / 2);
+    addPart(tBarHandle, grip, m.rubberMat, sx * 0.105, 0.115, -0.02);
+    addPart(
+      tBarHandle,
+      createSmoothRoundedBox(0.026, 0.026, 0.016, 0.004, 1),
+      m.stitchMat,
+      sx * 0.105,
+      0.115,
+      0.058,
+    );
+  }
+  tBarHandle.visible = false;
+  bar.add(tBarHandle);
+
   root.add(bar);
-  return { root, bar, basePos };
+  return { root, bar, basePos, tBarHandle };
 }
 
 /** 4. Second Competition Kettlebell (for dual-KB exercises like Gorilla Row) */

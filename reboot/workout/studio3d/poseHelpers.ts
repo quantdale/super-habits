@@ -177,13 +177,16 @@ export function positionSeatedMachineArms(
   mach: SeatedMachineStation,
   handL: THREE.Vector3,
   handR: THREE.Vector3,
+  mode: 'chest_press' | 'shoulder_press' | 'row' = 'chest_press',
 ) {
   mach.armL.position.copy(handL);
   mach.armR.position.copy(handR);
-  const camL = new THREE.Vector3(0.36, 1.72, 0.08);
-  const camR = new THREE.Vector3(-0.36, 1.72, 0.08);
-  const endL = new THREE.Vector3(handL.x + 0.09, handL.y, handL.z);
-  const endR = new THREE.Vector3(handR.x - 0.09, handR.y, handR.z);
+  const isRow = mode === 'row';
+  mach.rowBoom.visible = isRow;
+  const camL = isRow ? new THREE.Vector3(0.44, 1.7, 0.5) : new THREE.Vector3(0.48, 1.72, -0.04);
+  const camR = isRow ? new THREE.Vector3(-0.44, 1.7, 0.5) : new THREE.Vector3(-0.48, 1.72, -0.04);
+  const endL = new THREE.Vector3(handL.x + 0.138, handL.y, handL.z);
+  const endR = new THREE.Vector3(handR.x - 0.138, handR.y, handR.z);
   positionSegmentBetween(mach.strutL, camL, endL);
   positionSegmentBetween(mach.strutR, camR, endR);
 }
@@ -471,6 +474,34 @@ export function positionKettlebellAtHand(
   kb.quaternion.setFromRotationMatrix(m);
   // Shift root down by 0.050m along handleUpDir so the grip bar (local y = +0.050) sits in handPos
   kb.position.copy(handPos).addScaledVector(up, -0.05);
+}
+
+/**
+ * Authentic StrongFirst / RKC kettlebell rack & overhead placement:
+ * Handle grip bar wraps cleanly inside the closed palm at `handPos`, while the cannonball
+ * rests naturally against the DORSAL (back/outside) face of the wrist & forearm —
+ * never protruding handle-up like a crown or swallowing the fist.
+ */
+export function positionKettlebellRackOrOverhead(
+  kb: THREE.Object3D,
+  handPos: THREE.Vector3,
+  forearmDir: THREE.Vector3,
+  palmForwardDir: THREE.Vector3,
+  lateralOutDir?: THREE.Vector3,
+) {
+  const fa = forearmDir.clone().normalize();
+  const palmFwd = palmForwardDir.clone().addScaledVector(fa, -palmForwardDir.dot(fa));
+  if (palmFwd.lengthSq() < 1e-4) palmFwd.set(0, 0, 1);
+  palmFwd.normalize();
+
+  // Handle arches forward-and-up off the palm so the cannonball (-handleUp) rests cleanly
+  // behind/dorsal to the wrist & forearm (and slightly lateral if requested)
+  const handleUp = palmFwd.clone().multiplyScalar(0.84).addScaledVector(fa, 0.48);
+  if (lateralOutDir) {
+    handleUp.addScaledVector(lateralOutDir.clone().normalize(), -0.22);
+  }
+  handleUp.normalize();
+  positionKettlebellAtHand(kb, handPos, handleUp, fa);
 }
 
 /**

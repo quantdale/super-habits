@@ -455,8 +455,8 @@ export const CARDIO_EXERCISES: readonly ExerciseDemoEntry[] = [
     breathingCue: 'Quick inhale on countermovement load, explosive exhale launching onto box.',
     commonMistake: 'Always land quietly in an athletic half-squat — never land stiff-legged.',
     phaseLabels: ['COUNTERMOVEMENT LOAD', 'EXPLOSIVE LAUNCH', 'SOFT BOX LAND', 'STAND & STEP DOWN'],
-    focusY: 1.05,
-    cameraRadius: 3.6,
+    focusY: 1.18,
+    cameraRadius: 4.05,
   },
   {
     id: 'broad_jump',

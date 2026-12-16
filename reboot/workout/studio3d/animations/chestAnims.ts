@@ -34,25 +34,26 @@ function makeInclineBenchPose(
   elbowPoleL: THREE.Vector3,
   elbowPoleR: THREE.Vector3,
 ): RigPose {
-  const pelvis = new THREE.Vector3(0, 0.5, 0.2);
-  const ribcage = new THREE.Vector3(0, 0.8, -0.14);
-  const head = new THREE.Vector3(0, 0.945, -0.285);
-  const torsoForward = new THREE.Vector3(0, 0.72, 0.69).normalize();
+  // Seated flush against inclineBench seat & +0.62 rad backrest with zero lower-back gap
+  const pelvis = new THREE.Vector3(0, 0.472, 0.145);
+  const ribcage = new THREE.Vector3(0, 0.772, -0.185);
+  const head = new THREE.Vector3(0, 0.917, -0.33);
+  const torsoForward = new THREE.Vector3(0, 0.74, 0.67).normalize();
   return {
     pelvis,
-    spineMid: computeCurvedSpineMid(pelvis, ribcage, torsoForward, 0.015),
+    spineMid: computeCurvedSpineMid(pelvis, ribcage, torsoForward, 0.012),
     ribcage,
     head,
     torsoForward,
     torsoRight: new THREE.Vector3(-1, 0, 0),
     handL,
     handR,
-    footL: new THREE.Vector3(0.24, 0, 0.66),
-    footR: new THREE.Vector3(-0.24, 0, 0.66),
+    footL: new THREE.Vector3(0.24, 0, 0.64),
+    footR: new THREE.Vector3(-0.24, 0, 0.64),
     elbowPoleL,
     elbowPoleR,
-    kneePoleL: new THREE.Vector3(0.15, 0.5, 0.85).normalize(),
-    kneePoleR: new THREE.Vector3(-0.15, 0.5, 0.85).normalize(),
+    kneePoleL: new THREE.Vector3(0.15, 0.52, 0.84).normalize(),
+    kneePoleR: new THREE.Vector3(-0.15, 0.52, 0.84).normalize(),
   };
 }
 
@@ -199,19 +200,21 @@ function evalCableFlyHand(
 }
 
 export const CHEST_ANIMS: Record<string, ExerciseEvaluator> = {
-  // 1. Flat Barbell Bench Press
+  // 1. Flat Barbell Bench Press (Authentic NSCA J-Curve: mid-lower sternum bottom -> stacked over shoulders at lockout)
   flat_barbell_bench: ({ depth, phaseIndex, cycle01, eq }) => {
     eq.flatBench.visible = true;
     eq.barbell.visible = true;
     eq.benchRack.visible = true;
     const pose = makeSupineBenchPose(0.48);
-    pose.spineMid = computeCurvedSpineMid(pose.pelvis, pose.ribcage, pose.torsoForward, 0.022);
-    pose.shoulderProtractL = -0.014 * depth;
-    pose.shoulderProtractR = -0.014 * depth;
-    const barY = 1.065 - depth * 0.375;
-    const barZ = -0.255 + depth * 0.075;
+    pose.spineMid = computeCurvedSpineMid(pose.pelvis, pose.ribcage, pose.torsoForward, 0.024);
+    pose.shoulderProtractL = -0.016 * depth;
+    pose.shoulderProtractR = -0.016 * depth;
+    const barY = 1.06 - depth * 0.37;
+    const barZ = -0.26 + depth * 0.12;
     pose.handL.set(0.34, barY, barZ);
     pose.handR.set(-0.34, barY, barZ);
+    pose.elbowPoleL.set(0.56, -0.58, 0.59).normalize();
+    pose.elbowPoleR.set(-0.56, -0.58, 0.59).normalize();
     pose.handGripAxisL = _xGrip;
     pose.handGripAxisR = _xGrip;
     positionBarBetween(eq.barbell, pose.handR, pose.handL);
@@ -245,16 +248,16 @@ export const CHEST_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.inclineBench.visible = true;
     eq.dumbbellL.visible = true;
     eq.dumbbellR.visible = true;
-    const pressY = 1.29 - depth * 0.36;
-    const pressZ = -0.02 + depth * 0.05;
+    const pressY = 1.26 - depth * 0.36;
+    const pressZ = -0.07 + depth * 0.06;
     const spreadX = 0.16 + depth * 0.19;
     const handL = new THREE.Vector3(spreadX, pressY, pressZ);
     const handR = new THREE.Vector3(-spreadX, pressY, pressZ);
     const pose = makeInclineBenchPose(
       handL,
       handR,
-      new THREE.Vector3(0.6, -0.7, 0.25).normalize(),
-      new THREE.Vector3(-0.6, -0.7, 0.25).normalize(),
+      new THREE.Vector3(0.58, -0.7, 0.42).normalize(),
+      new THREE.Vector3(-0.58, -0.7, 0.42).normalize(),
     );
     const dbThumbL = new THREE.Vector3(-0.98, 0, -0.2).normalize();
     const dbThumbR = new THREE.Vector3(0.98, 0, -0.2).normalize();
@@ -267,17 +270,17 @@ export const CHEST_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.inclineBench.visible = true;
     eq.barbell.visible = true;
     eq.benchRack.visible = true;
-    eq.benchRack.position.set(0, 0, 0.14);
-    const pressY = 1.27 - depth * 0.33;
-    const pressZ = -0.02 + depth * 0.04;
+    eq.benchRack.position.set(0, 0, 0.09);
+    const pressY = 1.24 - depth * 0.33;
+    const pressZ = -0.07 + depth * 0.06;
     const handL = new THREE.Vector3(0.34, pressY, pressZ);
     const handR = new THREE.Vector3(-0.34, pressY, pressZ);
     positionBarBetween(eq.barbell, handR, handL);
     const pose = makeInclineBenchPose(
       handL,
       handR,
-      new THREE.Vector3(0.6, -0.7, 0.25).normalize(),
-      new THREE.Vector3(-0.6, -0.7, 0.25).normalize(),
+      new THREE.Vector3(0.58, -0.7, 0.42).normalize(),
+      new THREE.Vector3(-0.58, -0.7, 0.42).normalize(),
     );
     pose.handGripAxisL = _xGrip;
     pose.handGripAxisR = _xGrip;
@@ -389,8 +392,8 @@ export const CHEST_ANIMS: Record<string, ExerciseEvaluator> = {
     const ang = 0.16 + depth * 1.15;
     const reach = 0.455;
     const hx = 0.16 + Math.sin(ang) * reach;
-    const hy = 0.86 + Math.cos(ang) * reach * 0.86;
-    const hz = -0.04 + Math.cos(ang) * reach * 0.3;
+    const hy = 0.83 + Math.cos(ang) * reach * 0.86;
+    const hz = -0.09 + Math.cos(ang) * reach * 0.3;
     const handL = new THREE.Vector3(hx, hy, hz);
     const handR = new THREE.Vector3(-hx, hy, hz);
     const pose = makeInclineBenchPose(
@@ -488,43 +491,45 @@ export const CHEST_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.spineMid = computeCurvedSpineMid(pose.pelvis, pose.ribcage, pose.torsoForward, 0.022);
     pose.shoulderProtractL = -0.014 * d;
     pose.shoulderProtractR = -0.014 * d;
-    // Stops cleanly ~6cm above sternum (y=0.76 vs 0.69 standard bench)
-    const barY = 1.065 - d * 0.305;
-    const barZ = -0.255 + d * 0.06;
+    // Stops cleanly ~5cm above mid-lower sternum along authentic J-curve
+    const barY = 1.06 - d * 0.305;
+    const barZ = -0.26 + d * 0.11;
     pose.handL.set(0.34, barY, barZ);
     pose.handR.set(-0.34, barY, barZ);
+    pose.elbowPoleL.set(0.56, -0.58, 0.59).normalize();
+    pose.elbowPoleR.set(-0.56, -0.58, 0.59).normalize();
     pose.handGripAxisL = _xGrip;
     pose.handGripAxisR = _xGrip;
     positionBarBetween(eq.barbell, pose.handR, pose.handL);
     return { pose, phaseIndex, contraction01: d, cycle01 };
   },
 
-  // 15. Seated Machine Chest Press (hinged overhead-pivot lever struts stay 100% connected!)
+  // 15. Seated Machine Chest Press (flush backrest + wide outer shoulder-clearing lever struts!)
   machine_chest_press: ({ depth, phaseIndex, cycle01, eq }) => {
     const mach = eq.use('seatedMachine');
     mach.backPad.visible = true;
     mach.chestPad.visible = false;
     const press = 1 - depth;
-    const pose = makeSeatedBase(0.565, 0.03, -0.04, 0.48, 0.2);
-    const hz = 0.12 + press * 0.38;
-    const hx = 0.34 - press * 0.12;
-    const hy = 0.98 + press * 0.04;
+    const pose = makeSeatedBase(0.565, -0.015, -0.08, 0.44, 0.2);
+    const hz = 0.12 + press * 0.36;
+    const hx = 0.35 - press * 0.13;
+    const hy = 0.97 + press * 0.04;
     pose.handL.set(hx, hy, hz);
     pose.handR.set(-hx, hy, hz);
     pose.handGripAxisL = _xGrip;
     pose.handGripAxisR = _xGrip;
     pose.elbowPoleL.set(0.85, -0.35, -0.35).normalize();
     pose.elbowPoleR.set(-0.85, -0.35, -0.35).normalize();
-    positionSeatedMachineArms(mach, pose.handL, pose.handR);
+    positionSeatedMachineArms(mach, pose.handL, pose.handR, 'chest_press');
     return { pose, phaseIndex, contraction01: press, cycle01 };
   },
 
-  // 16. Pec Deck Machine Fly (soft-elbow arc + vertical handle grip alignment)
+  // 16. Pec Deck Machine Fly (flush backrest + full forward hand convergence!)
   pec_deck_fly: ({ depth, phaseIndex, cycle01, eq }) => {
     const pd = eq.use('pecDeck');
     const squeeze = 1 - depth;
-    const pose = makeSeatedBase(0.54, 0.16, 0, 0.56, 0.2);
-    const sweep = 0.96 - squeeze * 0.8;
+    const pose = makeSeatedBase(0.54, 0.125, -0.02, 0.54, 0.2);
+    const sweep = 0.94 - squeeze * 1.18;
     pd.armL.rotation.y = sweep;
     pd.armR.rotation.y = -sweep;
     const r = 0.44;
@@ -539,19 +544,21 @@ export const CHEST_ANIMS: Record<string, ExerciseEvaluator> = {
   // 17. Smith Machine Bench Press
   smith_machine_bench_press: ({ depth, phaseIndex, cycle01, eq }) => {
     eq.flatBench.visible = true;
-    eq.flatBench.position.set(0, 0, 0.22);
+    eq.flatBench.position.set(0, 0, 0.17);
     const smith = eq.use('smithRack');
     const pose = makeSupineBenchPose(0.48);
-    pose.pelvis.z += 0.22;
-    pose.ribcage.z += 0.22;
-    pose.head.z += 0.22;
-    pose.footL.z += 0.22;
-    pose.footR.z += 0.22;
+    pose.pelvis.z += 0.17;
+    pose.ribcage.z += 0.17;
+    pose.head.z += 0.17;
+    pose.footL.z += 0.17;
+    pose.footR.z += 0.17;
     pose.spineMid = computeCurvedSpineMid(pose.pelvis, pose.ribcage, pose.torsoForward, 0.022);
-    const barY = 1.065 - depth * 0.375;
+    const barY = 1.06 - depth * 0.37;
     smith.bar.position.set(0, barY, 0.04);
     pose.handL.set(0.34, barY, 0.04);
     pose.handR.set(-0.34, barY, 0.04);
+    pose.elbowPoleL.set(0.58, -0.58, 0.57).normalize();
+    pose.elbowPoleR.set(-0.58, -0.58, 0.57).normalize();
     pose.handGripAxisL = _xGrip;
     pose.handGripAxisR = _xGrip;
     return { pose, phaseIndex, contraction01: depth, cycle01 };
@@ -680,21 +687,21 @@ export const CHEST_ANIMS: Record<string, ExerciseEvaluator> = {
     return { pose, phaseIndex, contraction01: squeeze, cycle01 };
   },
 
-  // 21. Single-Arm Cable Chest Press (offset laterally so cable clears deltoid & shoulder cleanly!)
+  // 21. Single-Arm Cable Chest Press (cable aligned cleanly outside working right arm, full press ROM!)
   single_arm_cable_chest_press: ({ depth, phaseIndex, cycle01, eq }) => {
     eq.cableTower.visible = true;
     eq.cableTower.rotation.y = Math.PI;
-    eq.cableTower.position.set(-0.28, 0, -0.08);
+    eq.cableTower.position.set(-0.46, 0, -0.08);
     const press = 1 - depth;
-    const pose = makeStandingBase(0.82, 0.1, 0.17);
-    pose.footL.z = 0.21;
+    const pose = makeStandingBase(0.82, 0.14, 0.17);
+    pose.footL.z = 0.24;
     pose.footR.z = -0.18;
-    pose.handR.set(-0.34 + press * 0.18, 1.16, 0.16 + press * 0.34);
+    pose.handR.set(-0.38 + press * 0.18, 1.15 + press * 0.03, 0.08 + press * 0.44);
     pose.handL.set(0.28, 0.9, 0.08);
     pose.handPostureL = 'neutral';
     applyThumbGrip(pose, undefined, _yGrip);
-    pose.elbowPoleR.set(-0.78, -0.35, -0.52).normalize();
-    eq.cableStack.position.y = 0.54 + press * 0.34;
+    pose.elbowPoleR.set(-0.82, -0.32, -0.47).normalize();
+    eq.cableStack.position.y = 0.5 + press * 0.38;
     positionCableDHandle(eq, new THREE.Vector3(0, 1.18, 0.98), toTowerLocal(eq, pose.handR));
     return { pose, phaseIndex, contraction01: press, cycle01 };
   },
@@ -868,20 +875,20 @@ export const CHEST_ANIMS: Record<string, ExerciseEvaluator> = {
     return { pose, phaseIndex, contraction01: drop, cycle01 };
   },
 
-  // 27. Gymnastic Ring Push-Up (Deep Stretch + RTO Lockout)
+  // 27. Gymnastic Ring Push-Up (Hands locked cleanly onto bottom wood arc of rings + RTO lockout!)
   ring_push_up: ({ depth, phaseIndex, cycle01, eq }) => {
     const rings = eq.use('gymRings');
     rings.root.position.set(0, 0, 0.44);
-    const ang = 0.44 - depth * 0.29;
-    const hx = 0.24 + depth * 0.14; // rings drift slightly wider at bottom, squeeze in at top
-    const handL = new THREE.Vector3(hx, 0.24, 0.44);
-    const handR = new THREE.Vector3(-hx, 0.24, 0.44);
-    // Rings rotate out (RTO) at top lockout!
-    const rto = (1 - depth) * 0.55;
+    const ang = 0.42 - depth * 0.24;
+    const hx = 0.25 + depth * 0.13;
+    const ringY = 0.24;
+    const handL = new THREE.Vector3(hx, ringY, 0.44);
+    const handR = new THREE.Vector3(-hx, ringY, 0.44);
+    const rto = (1 - depth) * 0.52;
     positionRingsAt(
       rings,
-      new THREE.Vector3(hx, 0.22, 0),
-      new THREE.Vector3(-hx, 0.22, 0),
+      new THREE.Vector3(hx, ringY, 0),
+      new THREE.Vector3(-hx, ringY, 0),
       rto,
       -rto,
     );
@@ -896,10 +903,12 @@ export const CHEST_ANIMS: Record<string, ExerciseEvaluator> = {
       elbowPoleL: new THREE.Vector3(0.65, 0.5, -0.56).normalize(),
       elbowPoleR: new THREE.Vector3(-0.65, 0.5, -0.56).normalize(),
     });
+    pose.handGripAxisL = new THREE.Vector3(Math.cos(rto), 0, -Math.sin(rto)).normalize();
+    pose.handGripAxisR = new THREE.Vector3(Math.cos(rto), 0, Math.sin(rto)).normalize();
     return { pose, phaseIndex, contraction01: depth, cycle01 };
   },
 
-  // 28. Explosive Plyometric Push-Up (Airborne Launch + Hand Clap!)
+  // 28. Explosive Plyometric Push-Up (Airborne Launch + Crisp Mid-Air Hand Clap!)
   plyo_clap_push_up: ({ cycle01, eq }) => {
     eq.floorMat.visible = true;
     const t = ((cycle01 % 1) + 1) % 1;
@@ -908,45 +917,40 @@ export const CHEST_ANIMS: Record<string, ExerciseEvaluator> = {
     let phaseIndex: 0 | 1 | 2 | 3;
     let contr: number;
     if (t < 0.28) {
-      // Smooth eccentric descent
       const p = easeInOut(t / 0.28);
       ang = 0.29 - p * 0.21;
       phaseIndex = 0;
       contr = p * 0.5;
     } else if (t < 0.36) {
-      // Loaded bottom coil
       ang = 0.08;
       phaseIndex = 1;
       contr = 0.7;
     } else if (t < 0.48) {
-      // Continuous explosive push-off (hands still driving into mat)
       const p = easeInOut((t - 0.36) / 0.12);
       ang = 0.08 + p * 0.21;
       phaseIndex = 2;
       contr = 0.7 + p * 0.3;
-    } else if (t < 0.86) {
-      // Airborne launch & smooth raised-cosine mid-air clap (zero discontinuity!)
-      const u = (t - 0.48) / 0.38;
+    } else if (t < 0.9) {
+      // Airborne launch & smooth raised-cosine clap peaking cleanly near t=0.69..0.75
+      const u = (t - 0.48) / 0.42;
       clap01 = 0.5 - 0.5 * Math.cos(u * Math.PI * 2);
-      ang = 0.29 + clap01 * 0.2;
+      ang = 0.29 + clap01 * 0.23;
       phaseIndex = 2;
       contr = 0.5 + clap01 * 0.5;
     } else {
-      // Soft landing absorption back to lockout
-      const p = (t - 0.86) / 0.14;
-      ang = 0.29 - Math.sin(p * Math.PI) * 0.05;
+      const p = (t - 0.9) / 0.1;
+      ang = 0.29 - Math.sin(p * Math.PI) * 0.04;
       phaseIndex = 3;
       contr = 0.4 * (1 - p);
     }
 
-    const handY = 0.032 + clap01 * 0.34;
-    const handX = 0.28 - clap01 * 0.21;
-    const handZ = 0.44 - clap01 * 0.04;
-    // Smoothly rotate flat palms from floor normal (+Y) toward inward clap (±X) so wrist NEVER flips!
-    const palmTilt = clap01 * 0.78;
-    const palmL = new THREE.Vector3(palmTilt, 1 - palmTilt * 0.65, 0).normalize();
-    const palmR = new THREE.Vector3(-palmTilt, 1 - palmTilt * 0.65, 0).normalize();
-    const fwd = new THREE.Vector3(0, clap01 * 0.2, 1).normalize();
+    const handY = 0.032 + clap01 * 0.38;
+    const handX = 0.28 - clap01 * 0.245;
+    const handZ = 0.44 - clap01 * 0.06;
+    const palmTilt = clap01 * 0.85;
+    const palmL = new THREE.Vector3(palmTilt, 1 - palmTilt * 0.72, 0).normalize();
+    const palmR = new THREE.Vector3(-palmTilt, 1 - palmTilt * 0.72, 0).normalize();
+    const fwd = new THREE.Vector3(0, clap01 * 0.25, 1).normalize();
 
     const pose = makePushUpPlankPose({
       ang,

@@ -113,6 +113,8 @@ export type EquipmentSet = {
   /** Eagerly builds all lazy stations (used by geometry validation tests). */
   ensureAllBuilt: () => void;
   flatBench: THREE.Group;
+  /** Elevates flatBench cleanly on steel seal-row risers (+0.24m) or resets to standard 0.48m height in hideAll(). */
+  setFlatBenchElevated: (elevated: boolean) => void;
   inclineBench: THREE.Group;
   /** Switches inclineBench backrest between standard ~36° incline and ~75° upright shoulder-press support (reset in hideAll). */
   setInclineBenchAngle: (mode: 'incline' | 'upright') => void;
@@ -421,6 +423,32 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
   const fbHandle = new THREE.CylinderGeometry(0.012, 0.012, 0.14, 12);
   fbHandle.rotateZ(Math.PI / 2);
   addPart(flatBench, fbHandle, chromeMat, 0, 0.064, 0.51);
+  // Commercial steel seal-row riser blocks seated under bench legs when elevated (+0.24m)
+  const sealRowRisers = new THREE.Group();
+  for (const lz of [-0.46, 0.42]) {
+    addPart(
+      sealRowRisers,
+      createSmoothRoundedBox(0.5, 0.24, 0.18, 0.01, 2),
+      steelDarkMat,
+      0,
+      -0.12,
+      lz,
+    );
+    addPart(
+      sealRowRisers,
+      createSmoothRoundedBox(0.52, 0.02, 0.2, 0.005, 1),
+      stitchMat,
+      0,
+      -0.23,
+      lz,
+    );
+  }
+  sealRowRisers.visible = false;
+  flatBench.add(sealRowRisers);
+  const setFlatBenchElevated = (elevated: boolean) => {
+    sealRowRisers.visible = elevated;
+    flatBench.position.y = elevated ? 0.24 : 0;
+  };
   root.add(flatBench);
 
   // =========================================================================
@@ -802,9 +830,12 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
     addPart(pullupRig, grip, rubberMat, gx, 2.22, 0);
   }
   for (const hx of [-0.22, 0.22]) {
-    const horn = new THREE.CylinderGeometry(0.017, 0.017, 0.16, 14);
+    const horn = new THREE.CylinderGeometry(0.017, 0.017, 0.22, 14);
     horn.rotateX(Math.PI / 2);
-    addPart(pullupRig, horn, chromeMat, hx, 2.22, 0.08);
+    addPart(pullupRig, horn, chromeMat, hx, 2.22, 0.11);
+    const hornGrip = new THREE.CylinderGeometry(0.022, 0.022, 0.14, 14);
+    hornGrip.rotateX(Math.PI / 2);
+    addPart(pullupRig, hornGrip, rubberMat, hx, 2.22, 0.13);
   }
   root.add(pullupRig);
 
@@ -1874,6 +1905,7 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
     flatBench.position.set(0, 0, 0);
     flatBench.rotation.set(0, 0, 0);
     flatBench.scale.set(1, 1, 1);
+    setFlatBenchElevated(false);
     inclineBench.visible = false;
     inclineBench.position.set(0, 0, 0);
     inclineBench.rotation.set(0, 0, 0);
@@ -2007,6 +2039,8 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
       lazyCache.smithRack.bar.visible = true;
       lazyCache.smithRack.bar.position.set(0, 1.2, 0.04);
       lazyCache.smithRack.bar.rotation.set(0, 0, 0);
+      lazyCache.smithRack.plates.visible = true;
+      lazyCache.smithRack.safetyPins.visible = false;
     }
     if (lazyCache.pecDeck) {
       lazyCache.pecDeck.armL.rotation.set(0, 0, 0);
@@ -2037,6 +2071,7 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
     if (lazyCache.seatedMachine) {
       lazyCache.seatedMachine.backPad.visible = true;
       lazyCache.seatedMachine.chestPad.visible = false;
+      lazyCache.seatedMachine.rowBoom.visible = false;
       lazyCache.seatedMachine.armL.position.set(0.3, 0.98, 0.08);
       lazyCache.seatedMachine.armL.rotation.set(0, 0, 0);
       lazyCache.seatedMachine.armR.position.set(-0.3, 0.98, 0.08);
@@ -2066,6 +2101,7 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
     if (lazyCache.landmine) {
       lazyCache.landmine.bar.position.copy(lazyCache.landmine.basePos);
       lazyCache.landmine.bar.rotation.set(0, 0, 0);
+      lazyCache.landmine.tBarHandle.visible = false;
     }
     if (lazyCache.resistanceBand) {
       for (const seg of lazyCache.resistanceBand.segments) {
@@ -2099,6 +2135,7 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
     use,
     ensureAllBuilt,
     flatBench,
+    setFlatBenchElevated,
     inclineBench,
     setInclineBenchAngle,
     benchRack,
