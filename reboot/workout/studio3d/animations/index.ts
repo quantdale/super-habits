@@ -39,14 +39,15 @@ function getRepDurationSec(animId: MovementAnimId): number {
     case 'high_knees':
       return 0.72;
     case 'cardio_run':
+      return 0.74;
     case 'battle_rope_waves':
     case 'jumping_jack':
       return 0.92;
     case 'cardio_bike':
     case 'assault_air_bike':
     case 'incline_treadmill_walk':
-      return 1.15;
     case 'mountain_climber':
+      return 1.15;
     case 'bicycle_crunch':
     case 'flutter_kicks':
     case 'sled_push':

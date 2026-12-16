@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { RIG_DIMS, solveTwoBoneIK } from '@/reboot/workout/studio3d/mannequin';
+import { evaluateReferenceMotionClip } from '@/reboot/workout/studio3d/motionClipPlayer';
+import { WORLDS_GREATEST_STRETCH_CLIP } from '@/reboot/workout/studio3d/referenceClips/worldsGreatestStretchClip';
 import {
   applyBarGrip,
   computeCurvedSpineMid,
@@ -75,69 +77,10 @@ function buildOrthoTorsoFrame(
 }
 
 export const MOBILITY_ANIMATIONS: Record<MobilityAnimId, ExerciseEvaluator> = {
-  // 1. WORLD'S GREATEST STRETCH (Straight-Back-Leg Runner's Lunge -> Clean Inside-Ankle Elbow Drop -> Skyward Open)
-  worlds_greatest_stretch: ({ cycle01, depth, phaseIndex, eq }) => {
+  // 1. WORLD'S GREATEST STRETCH (Reference-Driven: Real 3/4 demo video MediaPipe 3D + 3-point mat pinning)
+  worlds_greatest_stretch: ({ cycle01, phaseIndex, eq }) => {
     eq.floorMat.visible = true;
-    const open = 1 - depth;
-    const pelvis = new THREE.Vector3(0, 0.49, -0.09);
-    const ribcage = new THREE.Vector3(0, 0.56 + open * 0.06, 0.34);
-    const twist = open * 1.12;
-    const { spineDir, torsoForward, torsoRight } = buildOrthoTorsoFrame(
-      pelvis,
-      ribcage,
-      new THREE.Vector3(-1, 0, 0),
-      twist,
-    );
-    const head = ribcage.clone().addScaledVector(spineDir, 0.2);
-
-    // Keep left hand/elbow cleanly INSIDE front left ankle when reaching down, then open skyward on smooth arc
-    const approxShL = ribcage
-      .clone()
-      .addScaledVector(spineDir, -0.022)
-      .addScaledVector(torsoRight, -0.196);
-    const armAng = -Math.PI * 0.54 + open * Math.PI * 1.03;
-    const handL = new THREE.Vector3(
-      approxShL.x + Math.cos(armAng) * 0.47,
-      Math.max(0.11, approxShL.y + Math.sin(armAng) * 0.48),
-      approxShL.z + (1 - open) * 0.03,
-    );
-
-    const headFwd = buildOrthoTorsoFrame(
-      pelvis,
-      ribcage,
-      new THREE.Vector3(-1, 0, 0),
-      twist * 0.85,
-    ).torsoForward;
-
-    return {
-      pose: {
-        pelvis,
-        ribcage,
-        head,
-        torsoForward,
-        torsoRight,
-        pelvisForward: new THREE.Vector3(0, -0.82, 0.57).normalize(),
-        pelvisRight: new THREE.Vector3(-1, 0, 0),
-        handL,
-        handR: new THREE.Vector3(-0.18, 0.032, 0.35),
-        footL: new THREE.Vector3(0.36, 0.024, 0.36),
-        footR: new THREE.Vector3(-0.15, 0.165, -0.875),
-        elbowPoleL: new THREE.Vector3(0, 0, -1),
-        elbowPoleR: new THREE.Vector3(-0.4, 0.2, -0.85).normalize(),
-        kneePoleL: new THREE.Vector3(0.58, 0.54, 0.6).normalize(),
-        kneePoleR: new THREE.Vector3(0, -0.15, 0.98).normalize(),
-        footForwardL: new THREE.Vector3(0.12, 0, 0.99).normalize(),
-        footForwardR: new THREE.Vector3(0, -0.88, 0.47).normalize(),
-        headForward: headFwd,
-        handPostureL: 'neutral',
-        handPostureR: 'flat',
-        handForwardR: FWD_Z.clone(),
-        handPalmNormalR: UP.clone(),
-      },
-      phaseIndex,
-      contraction01: open,
-      cycle01,
-    };
+    return evaluateReferenceMotionClip(WORLDS_GREATEST_STRETCH_CLIP, cycle01, phaseIndex);
   },
 
   // 2. CAT-COW SPINAL MOBILIZATION (Straight-Arm Tabletop + Expressive Flexion/Extension Wave)
