@@ -104,22 +104,22 @@ export function buildDeclineBench(m: EquipmentMaterials): DeclineBenchStation {
     createSmoothRoundedBox(0.05, 0.19, 0.05, 0.008, 2),
     m.chromeMat,
     0,
-    0.605,
+    0.595,
     0.515,
     0.63,
   );
   addPart(
     root,
-    createSmoothRoundedBox(0.05, 0.34, 0.05, 0.008, 2),
+    createSmoothRoundedBox(0.048, 0.34, 0.048, 0.008, 2),
     m.chromeMat,
     0,
-    0.52,
-    0.595,
-    -0.155,
+    0.525,
+    0.645,
+    -0.52,
   );
   for (const [ry, rz] of [
-    [0.68, 0.57],
-    [0.36, 0.62],
+    [0.65, 0.56],
+    [0.4, 0.72],
   ] as const) {
     const axle = new THREE.CylinderGeometry(0.015, 0.015, 0.46, 12);
     axle.rotateZ(Math.PI / 2);
@@ -428,9 +428,9 @@ export function buildLegExtMachine(m: EquipmentMaterials): LegExtMachineStation 
     addPart(root, grip, m.rubberMat, sx, 0.54, 0.04);
   }
 
-  // Optional thigh lap hold-down roller (y = 0.72 gives ~13cm thigh clearance above seat)
+  // Optional thigh lap hold-down roller (dual-sided chrome stanchions at x = ±0.25 bolted to knee pivot frame!)
   const lapPad = new THREE.Group();
-  const lapShaft = new THREE.CylinderGeometry(0.015, 0.015, 0.5, 12);
+  const lapShaft = new THREE.CylinderGeometry(0.015, 0.015, 0.54, 12);
   lapShaft.rotateZ(Math.PI / 2);
   addPart(lapPad, lapShaft, m.chromeMat, 0, 0.72, 0.18);
   const lapBar = new THREE.CylinderGeometry(0.052, 0.052, 0.44, 16);
@@ -441,26 +441,41 @@ export function buildLegExtMachine(m: EquipmentMaterials): LegExtMachineStation 
     cap.rotateZ(Math.PI / 2);
     addPart(lapPad, cap, m.stitchMat, lx, 0.72, 0.18);
   }
-  addPart(
-    lapPad,
-    createSmoothRoundedBox(0.04, 0.24, 0.04, 0.006, 2),
-    m.chromeMat,
-    -0.25,
-    0.61,
-    0.18,
-  );
-  addPart(
-    lapPad,
-    createSmoothRoundedBox(0.044, 0.044, 0.09, 0.006, 2),
-    m.steelDarkMat,
-    -0.25,
-    0.5,
-    0.215,
-  );
+  for (const sx of [-0.25, 0.25]) {
+    addPart(
+      lapPad,
+      createSmoothRoundedBox(0.038, 0.24, 0.038, 0.006, 2),
+      m.chromeMat,
+      sx,
+      0.61,
+      0.18,
+    );
+    addPart(
+      lapPad,
+      createSmoothRoundedBox(0.044, 0.044, 0.095, 0.006, 2),
+      m.steelDarkMat,
+      sx,
+      0.5,
+      0.215,
+    );
+  }
   root.add(lapPad);
 
-  // Knee-axis pivot cam housing grounded to base + lever arm + foam shin/ankle roller
-  addPart(root, createSmoothRoundedBox(0.062, 0.5, 0.068, 0.009, 2), m.steelMat, -0.25, 0.27, 0.25);
+  // Dual-sided knee-axis pivot stanchions grounded to base + twin lever yoke arms + foam shin/ankle roller
+  for (const sx of [-0.25, 0.25]) {
+    addPart(root, createSmoothRoundedBox(0.062, 0.5, 0.068, 0.009, 2), m.steelMat, sx, 0.27, 0.25);
+    const cam = new THREE.CylinderGeometry(0.078, 0.078, 0.048, 20);
+    cam.rotateZ(Math.PI / 2);
+    addPart(root, cam, m.steelDarkMat, sx, 0.52, 0.25);
+  }
+  addPart(
+    root,
+    createSmoothRoundedBox(0.56, 0.048, 0.054, 0.008, 2),
+    m.steelDarkMat,
+    0,
+    0.22,
+    0.25,
+  );
   addPart(
     root,
     createSmoothRoundedBox(0.24, 0.048, 0.052, 0.008, 2),
@@ -471,27 +486,19 @@ export function buildLegExtMachine(m: EquipmentMaterials): LegExtMachineStation 
     0,
     -0.55,
   );
-  const cam = new THREE.CylinderGeometry(0.08, 0.08, 0.048, 20);
-  cam.rotateZ(Math.PI / 2);
-  addPart(root, cam, m.steelDarkMat, -0.25, 0.52, 0.25);
   const arm = new THREE.Group();
   arm.position.set(0, 0.52, 0.25);
-  addPart(
-    arm,
-    createSmoothRoundedBox(0.042, 0.325, 0.042, 0.007, 2),
-    m.chromeMat,
-    -0.24,
-    -0.162,
-    0,
-  );
-  addPart(
-    arm,
-    createSmoothRoundedBox(0.038, 0.038, 0.06, 0.006, 2),
-    m.chromeMat,
-    -0.24,
-    -0.295,
-    0.02,
-  );
+  for (const sx of [-0.24, 0.24]) {
+    addPart(arm, createSmoothRoundedBox(0.04, 0.325, 0.04, 0.007, 2), m.chromeMat, sx, -0.162, 0);
+    addPart(
+      arm,
+      createSmoothRoundedBox(0.038, 0.038, 0.065, 0.006, 2),
+      m.chromeMat,
+      sx,
+      -0.295,
+      0.02,
+    );
+  }
   const roller = new THREE.CylinderGeometry(0.05, 0.05, 0.46, 18);
   roller.rotateZ(Math.PI / 2);
   addPart(arm, roller, m.padMat, 0, -0.295, 0.04);
@@ -1335,39 +1342,39 @@ export function buildAssaultBike(m: EquipmentMaterials): AssaultBikeStation {
 /** 14. Commercial Concept-Style SkiErg Tower */
 export function buildSkiErg(m: EquipmentMaterials): SkiErgStation {
   const root = new THREE.Group();
-  // Standing wooden/rubber ski deck base
-  addPart(root, createSmoothRoundedBox(0.68, 0.048, 1.22, 0.01, 2), m.plateDarkMat, 0, 0.024, 0.14);
-  addPart(root, createSmoothRoundedBox(0.56, 0.012, 0.92, 0.004, 1), m.rubberMat, 0, 0.052, 0.02);
+  // Standing wooden/rubber ski deck base extending well back (-0.58..+0.88) for generous arm/upright clearance
+  addPart(root, createSmoothRoundedBox(0.7, 0.048, 1.46, 0.01, 2), m.plateDarkMat, 0, 0.024, 0.15);
+  addPart(root, createSmoothRoundedBox(0.58, 0.012, 1.06, 0.004, 1), m.rubberMat, 0, 0.052, -0.02);
 
-  // Twin vertical matte-black SkiErg columns & flywheel housing at z=0.68
+  // Twin vertical matte-black SkiErg columns & flywheel housing cleanly forward at z=0.80
   for (const sx of [-0.22, 0.22]) {
-    addPart(root, createSmoothRoundedBox(0.062, 2.08, 0.075, 0.01, 2), m.steelMat, sx, 1.06, 0.68);
+    addPart(root, createSmoothRoundedBox(0.062, 2.08, 0.075, 0.01, 2), m.steelMat, sx, 1.06, 0.8);
   }
-  addPart(root, createSmoothRoundedBox(0.56, 0.09, 0.22, 0.014, 2), m.steelDarkMat, 0, 2.08, 0.62);
-  // Twin top pulley sheaves aligned to cable emergence points (±0.20, 2.04, 0.58)
+  addPart(root, createSmoothRoundedBox(0.56, 0.09, 0.22, 0.014, 2), m.steelDarkMat, 0, 2.08, 0.74);
+  // Twin top pulley sheaves aligned to cable emergence points (±0.20, 2.04, 0.70)
   for (const px of [-0.2, 0.2]) {
     const pulley = buildPulleyWheel(0.042, m.steelDarkMat, m.plateDarkMat, m.chromeMat);
-    pulley.position.set(px, 2.04, 0.58);
+    pulley.position.set(px, 2.04, 0.7);
     root.add(pulley);
   }
   // Flywheel damper cage at mid-height
   const cage = new THREE.CylinderGeometry(0.22, 0.22, 0.12, 22);
   cage.rotateX(Math.PI / 2);
-  addPart(root, cage, m.plateDarkMat, 0, 0.56, 0.68);
+  addPart(root, cage, m.plateDarkMat, 0, 0.56, 0.8);
   const rim = new THREE.CylinderGeometry(0.18, 0.18, 0.13, 22);
   rim.rotateX(Math.PI / 2);
-  addPart(root, rim, m.plateCoralMat, 0, 0.56, 0.68, 0, 0, 0, false, true);
+  addPart(root, rim, m.plateCoralMat, 0, 0.56, 0.8, 0, 0, 0, false, true);
 
   // Horizontal monitor crossbar between columns + performance telemetry monitor
-  addPart(root, createSmoothRoundedBox(0.46, 0.048, 0.052, 0.008, 2), m.steelMat, 0, 1.48, 0.66);
-  addPart(root, createSmoothRoundedBox(0.16, 0.12, 0.036, 0.007, 2), m.steelDarkMat, 0, 1.48, 0.62);
+  addPart(root, createSmoothRoundedBox(0.46, 0.048, 0.052, 0.008, 2), m.steelMat, 0, 1.48, 0.78);
+  addPart(root, createSmoothRoundedBox(0.16, 0.12, 0.036, 0.007, 2), m.steelDarkMat, 0, 1.48, 0.74);
   addPart(
     root,
     createSmoothRoundedBox(0.12, 0.08, 0.01, 0.002, 1),
     m.screenGlowMat,
     0,
     1.48,
-    0.6,
+    0.72,
     0,
     0,
     0,

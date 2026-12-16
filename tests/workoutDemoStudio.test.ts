@@ -1259,4 +1259,201 @@ describe('3D Workout Form Studio library & kinematics', () => {
 
     expect(violations).toEqual([]);
   });
+
+  it('guards Round 3 systemic biomechanical, band, machine-attachment, frame-clearance, and mobile framing invariants', () => {
+    const eq = buildStudioEquipment(false);
+    eq.ensureAllBuilt();
+    const rig = buildFormaRig(false);
+
+    const pointToSegDist2D = (
+      px: number,
+      py: number,
+      ax: number,
+      ay: number,
+      bx: number,
+      by: number,
+    ) => {
+      const abx = bx - ax;
+      const aby = by - ay;
+      const lenSq = abx * abx + aby * aby;
+      const t =
+        lenSq < 1e-8 ? 0 : THREE.MathUtils.clamp(((px - ax) * abx + (py - ay) * aby) / lenSq, 0, 1);
+      return Math.hypot(px - (ax + abx * t), py - (ay + aby * t));
+    };
+
+    // 1. Resistance band exact hand-to-hand span & zero torso bisection
+    const band = eq.use('resistanceBand');
+    for (const bandId of ['band_pull_apart', 'band_dislocate'] as const) {
+      for (const c of [0, 0.25, 0.5, 0.75]) {
+        const out = evaluateExerciseAnimation(bandId, 0, eq, c);
+        const s = rig.updatePose(out.pose);
+        eq.root.updateMatrixWorld(true);
+        const minX = Math.min(s.handL.x, s.handR.x) - 0.025;
+        const maxX = Math.max(s.handL.x, s.handR.x) + 0.025;
+        const visSegs = band.segments.filter((seg) => seg.visible);
+        expect(visSegs.length).toBeGreaterThanOrEqual(2);
+        for (const seg of visSegs) {
+          const halfLen = seg.scale.y * 0.5;
+          const axis = new THREE.Vector3(0, 1, 0).applyQuaternion(seg.quaternion);
+          for (const endSign of [-1, 1]) {
+            const pt = seg.position.clone().addScaledVector(axis, endSign * halfLen);
+            expect(pt.x).toBeGreaterThanOrEqual(minX);
+            expect(pt.x).toBeLessThanOrEqual(maxX);
+          }
+          if (bandId === 'band_dislocate') {
+            // Segment midpoint must clear torso centerline (pelvis <-> ribcage) in YZ by >= 18cm
+            const dTorso = pointToSegDist2D(
+              seg.position.y,
+              seg.position.z,
+              s.pelvis.y,
+              s.pelvis.z,
+              s.ribcage.y,
+              s.ribcage.z,
+            );
+            expect(dTorso).toBeGreaterThanOrEqual(0.18);
+          }
+        }
+      }
+    }
+
+    // 2. Seated leg curl / leg extension dual-sided structural pad attachments (no floating pads)
+    const legM = eq.use('legExtMachine');
+    const lapXs = legM.lapPad.children.map((ch) => ch.position.x);
+    expect(lapXs.some((x) => x <= -0.24)).toBe(true);
+    expect(lapXs.some((x) => x >= 0.24)).toBe(true);
+    const armXs = legM.arm.children.map((ch) => ch.position.x);
+    expect(armXs.some((x) => x <= -0.23)).toBe(true);
+    expect(armXs.some((x) => x >= 0.23)).toBe(true);
+
+    // 3. Nordic hamstring curl ankle anchor restraint visibility & clean hideAll() reset
+    eq.hideAll();
+    const nordicOut = evaluateExerciseAnimation('nordic_hamstring_curl', 0, eq, 0.5);
+    const nordicAnchor = eq.use('nordicAnchor');
+    expect(nordicAnchor.root.visible).toBe(true);
+    expect(nordicOut.pose.footL.y).toBeLessThanOrEqual(0.16);
+    eq.hideAll();
+    expect(nordicAnchor.root.visible).toBe(false);
+
+    // 4. Bar muscle-up zero torso-bar slicing & top support strictly above bar (y = 2.22)
+    for (const c of [0, 0.15, 0.25, 0.35, 0.45, 0.5, 0.6, 0.75]) {
+      const out = evaluateExerciseAnimation('bar_muscle_up', 0, eq, c);
+      const s = rig.updatePose(out.pose);
+      const dBar = pointToSegDist2D(2.22, 0, s.pelvis.y, s.pelvis.z, s.ribcage.y, s.ribcage.z);
+      expect(dBar).toBeGreaterThanOrEqual(0.12);
+    }
+    const muTop = rig.updatePose(evaluateExerciseAnimation('bar_muscle_up', 0, eq, 0.58).pose);
+    expect(muTop.pelvis.y).toBeGreaterThan(2.25);
+
+    // 5. Inverted row, ring row & SkiErg frame/upright clearance
+    const smith = eq.use('smithRack');
+    const invOut = evaluateExerciseAnimation('inverted_row', 0, eq, 0.5);
+    expect(Math.abs(smith.root.rotation.y - Math.PI)).toBeLessThan(0.05);
+    expect(invOut.pose.head.z).toBeLessThan(-0.15);
+
+    for (const c of [0, 0.5]) {
+      const rrOut = evaluateExerciseAnimation('ring_row', 0, eq, c);
+      expect(rrOut.pose.head.z).toBeLessThan(-0.12);
+      const skiOut = evaluateExerciseAnimation('ski_erg', 0, eq, c);
+      expect(Math.max(skiOut.pose.handL.z, skiOut.pose.handR.z)).toBeLessThanOrEqual(0.32);
+    }
+
+    // 6. Incline dumbbell curl backrest clearance & preacher curl flush cushion contact
+    for (const c of [0, 0.5]) {
+      const icSolved = rig.updatePose(
+        evaluateExerciseAnimation('incline_dumbbell_curl', 0, eq, c).pose,
+      );
+      expect(Math.abs(icSolved.elbowL.x)).toBeGreaterThanOrEqual(0.2);
+      expect(Math.abs(icSolved.elbowR.x)).toBeGreaterThanOrEqual(0.2);
+      expect(Math.abs(icSolved.handL.x)).toBeGreaterThanOrEqual(0.24);
+    }
+    const pcSolved = rig.updatePose(evaluateExerciseAnimation('preacher_curl', 0, eq, 0.5).pose);
+    // Distance from elbow to preacher armPad top plane (normal (0, cos 0.72, sin 0.72), pt (0, 0.899, 0.222))
+    const padDist =
+      (pcSolved.elbowL.y - 0.899) * Math.cos(0.72) + (pcSolved.elbowL.z - 0.222) * Math.sin(0.72);
+    expect(padDist).toBeGreaterThanOrEqual(0.0);
+    expect(padDist).toBeLessThanOrEqual(0.065);
+
+    // 7. Kettlebell swing StrongFirst deep backswing hike between upper inner thighs
+    evaluateExerciseAnimation('kettlebell_swing', 0, eq, 0.5);
+    expect(eq.kettlebell.position.z).toBeLessThan(-0.15);
+
+    // 8. Decline bench shins/ankles stay strictly behind lower roller (z = 0.72)
+    for (const decId of [
+      'decline_barbell_bench_press',
+      'decline_dumbbell_press',
+      'decline_dumbbell_fly',
+      'decline_skull_crusher',
+      'decline_sit_up',
+    ] as const) {
+      const decOut = evaluateExerciseAnimation(decId, 0, eq, 0.25);
+      expect(decOut.pose.footL.z).toBeLessThanOrEqual(0.65);
+      expect(decOut.pose.footR.z).toBeLessThanOrEqual(0.65);
+    }
+
+    // 9. Mobility posture guards (Child's Pose parallel knees, 90/90 flat knees, Pigeon straight rear leg, Prone YTW elevation)
+    const cpSolved = rig.updatePose(
+      evaluateExerciseAnimation('childs_pose_lat_stretch', 0, eq, 0.5).pose,
+    );
+    expect(Math.abs(cpSolved.kneeL.x)).toBeLessThan(0.24);
+    expect(Math.abs(cpSolved.kneeR.x)).toBeLessThan(0.24);
+
+    for (const c of [0, 0.5]) {
+      const n90Solved = rig.updatePose(
+        evaluateExerciseAnimation('ninety_ninety_hip_switch', 0, eq, c).pose,
+      );
+      expect(Math.max(n90Solved.kneeL.y, n90Solved.kneeR.y)).toBeLessThan(0.2);
+      expect(n90Solved.kneeL.distanceTo(n90Solved.kneeR)).toBeGreaterThan(0.25);
+    }
+
+    const pgSolved = rig.updatePose(evaluateExerciseAnimation('pigeon_stretch', 0, eq, 0.5).pose);
+    expect(Math.abs(pgSolved.kneeR.x - pgSolved.hipR.x)).toBeLessThan(0.08);
+    expect(pgSolved.head.y).toBeGreaterThan(0.32);
+
+    for (const c of [0, 0.25, 0.5]) {
+      const ytwSolved = rig.updatePose(
+        evaluateExerciseAnimation('prone_ytwl_raises', 0, eq, c).pose,
+      );
+      expect(ytwSolved.handL.y).toBeGreaterThanOrEqual(0.34);
+      expect(Math.abs(ytwSolved.handL.y - ytwSolved.handR.y)).toBeLessThan(0.005);
+      expect(Math.abs(ytwSolved.handL.x + ytwSolved.handR.x)).toBeLessThan(0.005);
+    }
+
+    // 10. Mobile portrait aspect framing guard (390x420 studio stage viewport)
+    const byAnim = new Map(EXERCISE_LIBRARY.map((e) => [e.animId, e]));
+    const mobileTallIds: MovementAnimId[] = [
+      'bar_muscle_up',
+      'pull_up',
+      'kettlebell_snatch',
+      'turkish_get_up',
+      'burpee',
+      'box_jump',
+      'band_pull_apart',
+      'band_dislocate',
+      'jefferson_curl',
+      'ski_erg',
+      'step_up',
+      'dragon_flag',
+    ];
+    for (const animId of mobileTallIds) {
+      const ex = byAnim.get(animId)!;
+      const baseR = ex.cameraRadius ?? 3.2;
+      const focusY = ex.focusY ?? 0.9;
+      const preset = EXERCISE_CAMERA_ANGLES.three_quarter;
+      const r = baseR * preset.radiusMul;
+      const cam = new THREE.PerspectiveCamera(36, 390 / 420, 0.1, 45);
+      cam.position.set(
+        r * Math.sin(preset.phi) * Math.sin(preset.theta),
+        focusY + r * Math.cos(preset.phi),
+        r * Math.sin(preset.phi) * Math.cos(preset.theta),
+      );
+      cam.lookAt(0, focusY, 0);
+      cam.updateMatrixWorld(true);
+      for (const c of [0, 0.25, 0.5, 0.75]) {
+        const solved = rig.updatePose(evaluateExerciseAnimation(animId, 0, eq, c).pose);
+        const headTop = solved.head.clone().add(new THREE.Vector3(0, 0.11, 0));
+        const ndc = headTop.project(cam);
+        expect(Math.abs(ndc.y)).toBeLessThanOrEqual(0.98);
+      }
+    }
+  });
 });

@@ -48,6 +48,7 @@ import {
   buildGymRings,
   buildLandmine,
   buildMedicineBall,
+  buildNordicAnchor,
   buildPlyoBox,
   buildProwlerSled,
   buildResistanceBand,
@@ -62,6 +63,7 @@ import {
   type GymRingsProp,
   type LandmineProp,
   type MedicineBallProp,
+  type NordicAnchorProp,
   type PlyoBoxProp,
   type ProwlerSledProp,
   type ResistanceBandProp,
@@ -101,6 +103,7 @@ export type LazyStations = {
   prowlerSled: ProwlerSledProp;
   foamRoller: FoamRollerProp;
   studioWall: StudioWallProp;
+  nordicAnchor: NordicAnchorProp;
 };
 
 export type LazyStationKey = keyof LazyStations;
@@ -190,6 +193,7 @@ const ALL_LAZY_KEYS: readonly LazyStationKey[] = [
   'prowlerSled',
   'foamRoller',
   'studioWall',
+  'nordicAnchor',
 ];
 
 function createLazyStation<K extends LazyStationKey>(
@@ -255,6 +259,8 @@ function createLazyStation<K extends LazyStationKey>(
       return buildFoamRoller(m) as LazyStations[K];
     case 'studioWall':
       return buildStudioWall(m) as LazyStations[K];
+    case 'nordicAnchor':
+      return buildNordicAnchor(m) as LazyStations[K];
   }
 }
 

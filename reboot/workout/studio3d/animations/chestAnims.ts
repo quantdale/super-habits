@@ -74,9 +74,9 @@ function makeDeclineChestPose(): RigPose {
   pose.head.y += dy;
   pose.head.z += dz;
   pose.spineMid = computeCurvedSpineMid(pose.pelvis, pose.ribcage, pose.torsoForward, 0.018);
-  // Hook ankles cleanly in front of/against lower roller without shin penetrating roller cores
-  pose.footL.set(0.15, 0.34, 0.735);
-  pose.footR.set(-0.15, 0.34, 0.735);
+  // Hook ankles cleanly behind lower roller (y=0.40, z=0.72) with knees draped over upper roller (y=0.65, z=0.56)
+  pose.footL.set(0.15, 0.33, 0.62);
+  pose.footR.set(-0.15, 0.33, 0.62);
   pose.kneePoleL.set(0.08, 0.92, 0.38).normalize();
   pose.kneePoleR.set(-0.08, 0.92, 0.38).normalize();
   return pose;
@@ -354,11 +354,11 @@ export const CHEST_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.use('declineBench');
     eq.barbell.visible = true;
     eq.benchRack.visible = true;
-    eq.benchRack.position.set(0, -0.02, 0.02);
+    eq.benchRack.position.set(0, -0.02, -0.14);
     const pose = makeDeclineChestPose();
     // Bottom y=0.745 sits cleanly atop lower sternum with zero thorax clipping
     const barY = 1.075 - depth * 0.33;
-    const barZ = -0.14 + depth * 0.05;
+    const barZ = -0.1 + depth * 0.06;
     pose.handL.set(0.34, barY, barZ);
     pose.handR.set(-0.34, barY, barZ);
     pose.handGripAxisL = _xGrip;

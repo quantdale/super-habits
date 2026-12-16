@@ -546,29 +546,29 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
     };
   },
 
-  // 8. SKIERG CONDITIONING PULL (Nordic Double-Pole Tall Reach -> Hinge Pull Past Hips)
+  // 8. SKIERG CONDITIONING PULL (Stood cleanly back on extended deck -> 60cm clear of SkiErg upright posts!)
   ski_erg: ({ cycle01, depth, phaseIndex, eq }) => {
     const ski = eq.use('skiErg');
     const pull = depth; // 0 = tall overhead catch, 1 = deep explosive hinge sweep past thighs
-    const lean = pull * 0.68;
+    const lean = pull * 0.66;
     const pelvisY = 0.9 - pull * 0.18;
-    const pelvisZ = -0.06 - pull * 0.14;
+    const pelvisZ = -0.24 - pull * 0.14;
     const pose = makeStandingBase(pelvisY, lean, 0.16);
     pose.pelvis.z = pelvisZ;
     pose.ribcage.set(0, pelvisY + 0.44 * Math.cos(lean), pelvisZ + 0.44 * Math.sin(lean));
     pose.head.set(0, pelvisY + 0.64 * Math.cos(lean), pelvisZ + 0.64 * Math.sin(lean));
     pose.torsoForward.set(0, -Math.sin(lean), Math.cos(lean)).normalize();
-    // Feet anchored flush on the SkiErg footplate deck (maxY = 0.048), with slight heel lift at tall catch
-    pose.footL.set(0.16, 0.048, 0.0);
-    pose.footR.set(-0.16, 0.048, 0.0);
+    // Feet anchored flush on the rear half of the SkiErg deck (maxY = 0.048), leaving huge clearance before uprights (z=0.80)
+    pose.footL.set(0.16, 0.048, -0.18);
+    pose.footR.set(-0.16, 0.048, -0.18);
     const catchLift = (1 - pull) * 0.16;
     pose.footForwardL = new THREE.Vector3(0, -catchLift, 1).normalize();
     pose.footForwardR = new THREE.Vector3(0, -catchLift, 1).normalize();
 
     const handY = 1.72 - pull * 1.06;
     const forwardArc = Math.sin(pull * Math.PI);
-    const handZ = 0.22 - pull * 0.34 + forwardArc * 0.26;
-    const handX = 0.24 + forwardArc * 0.04;
+    const handZ = 0.04 - pull * 0.34 + forwardArc * 0.24;
+    const handX = 0.25 + forwardArc * 0.04;
     pose.handL.set(handX, handY, handZ);
     pose.handR.set(-handX, handY, handZ);
     pose.handGripAxisL = _xGrip;
@@ -734,14 +734,14 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
     let pIdx: 0 | 1 | 2 | 3 = 0;
 
     if (t < 0.22) {
-      // Hike centered between wide stance -> clean smoothly to front rack
+      // StrongFirst hike between inner thighs -> clean smoothly to front rack
       const p = easeInOut(t / 0.22);
-      lean = (1 - p) * 0.62;
+      lean = (1 - p) * 0.65;
       pelvisY = THREE.MathUtils.lerp(0.74, 0.85, p);
-      pelvisZ = THREE.MathUtils.lerp(-0.1, 0, p);
+      pelvisZ = THREE.MathUtils.lerp(-0.12, 0, p);
       kbX = THREE.MathUtils.lerp(0.0, -0.19, p);
-      kbY = THREE.MathUtils.lerp(0.56, 1.18, p);
-      kbZ = THREE.MathUtils.lerp(0.14, 0.24, p) + Math.sin(p * Math.PI) * 0.1;
+      kbY = THREE.MathUtils.lerp(0.57, 1.18, p);
+      kbZ = THREE.MathUtils.lerp(0.02, 0.24, p) + Math.sin(p * Math.PI) * 0.11;
       rackFactor = p;
       pIdx = 0;
     } else if (t < 0.32) {
@@ -776,14 +776,14 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
       pressFactor = 1 - p;
       pIdx = 3;
     } else {
-      // Controlled drop back to centered hike setup (exact loop closure at t=1)
+      // Controlled drop back to inner-thigh hike setup (exact loop closure at t=1)
       const p = easeInOut((t - 0.78) / 0.22);
-      lean = p * 0.62;
+      lean = p * 0.65;
       pelvisY = THREE.MathUtils.lerp(0.85, 0.74, p);
-      pelvisZ = THREE.MathUtils.lerp(0, -0.1, p);
+      pelvisZ = THREE.MathUtils.lerp(0, -0.12, p);
       kbX = THREE.MathUtils.lerp(-0.19, 0.0, p);
-      kbY = THREE.MathUtils.lerp(1.18, 0.56, p);
-      kbZ = THREE.MathUtils.lerp(0.24, 0.14, p) + Math.sin(p * Math.PI) * 0.1;
+      kbY = THREE.MathUtils.lerp(1.18, 0.57, p);
+      kbZ = THREE.MathUtils.lerp(0.24, 0.02, p) + Math.sin(p * Math.PI) * 0.11;
       rackFactor = 1 - p;
       pIdx = 3;
     }
@@ -834,11 +834,11 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
     pose.kneePoleL.set(0.34, 0.1, 0.93).normalize();
     pose.kneePoleR.set(-0.34, 0.1, 0.93).normalize();
 
-    // Keep bell centered between widened thighs at bottom, then arc cleanly in front and punch overhead
+    // Hike cleanly between widened thighs at bottom, then arc in front and punch overhead
     const latMix = easeInOut(Math.max(0, (snap - 0.25) / 0.75));
     const kbX = THREE.MathUtils.lerp(0.0, -0.21, latMix);
     const kbY = 0.54 + snap * 1.24;
-    const kbZ = 0.16 + Math.sin(snap * Math.PI) * 0.32 - snap * 0.11;
+    const kbZ = THREE.MathUtils.lerp(0.12, 0.05, snap) + Math.sin(snap * Math.PI) * 0.32;
     pose.handR.set(kbX, kbY, kbZ);
     pose.handL.set(0.34, 0.9 + snap * 0.1, 0.08);
     pose.elbowPoleR.set(-0.88, -0.18, -0.44).normalize();

@@ -375,8 +375,8 @@ export function positionSkiErgCables(
   handL: THREE.Vector3,
   handR: THREE.Vector3,
 ) {
-  const topL = new THREE.Vector3(0.2, 2.04, 0.58);
-  const topR = new THREE.Vector3(-0.2, 2.04, 0.58);
+  const topL = new THREE.Vector3(0.2, 2.04, 0.7);
+  const topR = new THREE.Vector3(-0.2, 2.04, 0.7);
   ski.handleL.position.copy(handL);
   ski.handleR.position.copy(handR);
   positionSegmentBetween(ski.strandL, topL, handL);
@@ -647,8 +647,8 @@ export function makeDeclineBenchPose(): RigPose {
     torsoRight: new THREE.Vector3(-1, 0, 0),
     handL: new THREE.Vector3(0.32, 1.06, -0.22),
     handR: new THREE.Vector3(-0.32, 1.06, -0.22),
-    footL: new THREE.Vector3(0.15, 0.31, 0.67),
-    footR: new THREE.Vector3(-0.15, 0.31, 0.67),
+    footL: new THREE.Vector3(0.15, 0.33, 0.62),
+    footR: new THREE.Vector3(-0.15, 0.33, 0.62),
     elbowPoleL: new THREE.Vector3(0.65, -0.55, 0.52).normalize(),
     elbowPoleR: new THREE.Vector3(-0.65, -0.55, 0.52).normalize(),
     kneePoleL: new THREE.Vector3(0.12, 0.85, 0.5).normalize(),

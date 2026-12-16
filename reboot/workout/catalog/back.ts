@@ -349,7 +349,7 @@ export const BACK_EXERCISES: readonly ExerciseDemoEntry[] = [
       'Sharp exhale through the high pull, brace through transition, exhale pressing out.',
     commonMistake: 'Avoid chicken-winging one elbow over the bar before the other.',
     phaseLabels: ['EXPLOSIVE HIGH PULL', 'WRIST TRANSITION', 'STRAIGHT-BAR DIP', 'TOP SUPPORT'],
-    focusY: 1.65,
+    focusY: 1.8,
     cameraRadius: 4.55,
     sideTheta: Math.PI / 2 - 0.24,
   },

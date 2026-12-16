@@ -500,7 +500,7 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
     };
   },
 
-  // 13. Bar Muscle-Up (High Pull -> Transition Over Bar -> Straight-Bar Dip!)
+  // 13. Bar Muscle-Up (C-Curve High Pull Clear Behind Bar -> Over-Bar Transition -> Straight-Bar Support Dip!)
   bar_muscle_up: ({ cycle01, eq }) => {
     eq.pullupRig.visible = true;
     const t = ((cycle01 % 1) + 1) % 1;
@@ -511,45 +511,50 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
     let footSwingZ: number;
     let phaseIndex: 0 | 1 | 2 | 3;
 
-    if (t < 0.3) {
-      const p = easeInOut(t / 0.3);
-      rise = p * 0.56;
-      zShift = -0.14 - p * 0.08;
-      lean = -0.06 * Math.sin(p * Math.PI);
-      dipBlend = easeInOut((t - 0.18) / 0.24) * 0.35;
-      footSwingZ = 0.09 * Math.sin(p * Math.PI);
+    if (t < 0.28) {
+      // Dead hang -> Explosive C-curve high pull cleanly behind bar (z <= -0.28 so chest/ribs never clip bar!)
+      const p = easeInOut(t / 0.28);
+      rise = p * 0.62;
+      zShift = -0.16 - Math.sin(p * Math.PI * 0.85) * 0.14;
+      lean = -0.14 * Math.sin(p * Math.PI);
+      dipBlend = easeInOut((t - 0.18) / 0.2) * 0.35;
+      footSwingZ = 0.08 * Math.sin(p * Math.PI);
       phaseIndex = 0;
-    } else if (t < 0.46) {
-      const p = easeInOut((t - 0.3) / 0.16);
-      rise = 0.56 + p * 0.3;
-      zShift = -0.22 + p * 0.01;
-      lean = p * 0.18;
+    } else if (t < 0.44) {
+      // Transition: chest snaps forward OVER top of bar while pelvis stays cleanly behind bar plane (z=-0.22)
+      const p = easeInOut((t - 0.28) / 0.16);
+      rise = 0.62 + p * 0.28;
+      zShift = THREE.MathUtils.lerp(-0.27, -0.2, p);
+      lean = p * 0.22;
       dipBlend = 0.35 + p * 0.65;
-      footSwingZ = -0.04 * p;
+      footSwingZ = -0.05 * p;
       phaseIndex = 1;
-    } else if (t < 0.62) {
-      const p = easeInOut((t - 0.46) / 0.16);
-      rise = 0.86 + p * 0.12;
-      zShift = -0.21 + p * 0.01;
-      lean = 0.18 - p * 0.06;
+    } else if (t < 0.6) {
+      // Straight-bar dip lockout: pelvis rises cleanly ABOVE bar (pelvisY = 2.32 > barY = 2.22), bar strictly in front of thighs!
+      const p = easeInOut((t - 0.44) / 0.16);
+      rise = 0.9 + p * 0.14;
+      zShift = THREE.MathUtils.lerp(-0.2, -0.17, p);
+      lean = THREE.MathUtils.lerp(0.22, 0.14, p);
       dipBlend = 1;
-      footSwingZ = -0.04;
+      footSwingZ = -0.05;
       phaseIndex = 2;
-    } else if (t < 0.8) {
-      const p = easeInOut((t - 0.62) / 0.18);
-      rise = 0.98 - p * 0.44;
-      zShift = -0.2 - p * 0.02;
-      lean = 0.12 * (1 - p);
+    } else if (t < 0.78) {
+      // Controlled descent back behind bar
+      const p = easeInOut((t - 0.6) / 0.18);
+      rise = 1.04 - p * 0.42;
+      zShift = THREE.MathUtils.lerp(-0.17, -0.27, p);
+      lean = 0.14 * (1 - p);
       dipBlend = 1 - p * 0.65;
-      footSwingZ = -0.04;
+      footSwingZ = -0.05;
       phaseIndex = 3;
     } else {
-      const p = easeInOut((t - 0.8) / 0.2);
-      rise = 0.54 * (1 - p);
-      zShift = -0.22 + p * 0.08;
+      // Smooth return to straight dead hang
+      const p = easeInOut((t - 0.78) / 0.22);
+      rise = 0.62 * (1 - p);
+      zShift = THREE.MathUtils.lerp(-0.27, -0.16, p);
       lean = 0;
       dipBlend = 0.35 * (1 - p);
-      footSwingZ = -0.04 * (1 - p);
+      footSwingZ = -0.05 * (1 - p);
       phaseIndex = 3;
     }
 
@@ -565,7 +570,7 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
       pelvisY + 0.64 * Math.cos(lean),
       zShift + 0.64 * Math.sin(lean),
     );
-    const poleY = THREE.MathUtils.lerp(-0.35, 0.45, dipBlend);
+    const poleY = THREE.MathUtils.lerp(-0.35, 0.52, dipBlend);
     const hangRatio = 1 - Math.min(1, rise / 0.4);
     return {
       pose: {
@@ -574,47 +579,49 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
         head,
         torsoForward: new THREE.Vector3(0, -Math.sin(lean), Math.cos(lean)).normalize(),
         torsoRight: new THREE.Vector3(-1, 0, 0),
-        shoulderLiftL: 0.045 * hangRatio - 0.02 * dipBlend,
-        shoulderLiftR: 0.045 * hangRatio - 0.02 * dipBlend,
+        shoulderLiftL: 0.045 * hangRatio - 0.025 * dipBlend,
+        shoulderLiftR: 0.045 * hangRatio - 0.025 * dipBlend,
         handL: new THREE.Vector3(0.3, 2.22, 0),
         handR: new THREE.Vector3(-0.3, 2.22, 0),
         handGripAxisL: _xGrip,
         handGripAxisR: _xGrip,
         footL: new THREE.Vector3(0.1, pelvisY - 0.78, zShift + footSwingZ),
         footR: new THREE.Vector3(-0.1, pelvisY - 0.78, zShift + footSwingZ),
-        elbowPoleL: new THREE.Vector3(0.48, poleY, -0.82).normalize(),
-        elbowPoleR: new THREE.Vector3(-0.48, poleY, -0.82).normalize(),
+        elbowPoleL: new THREE.Vector3(0.45, poleY, -0.84).normalize(),
+        elbowPoleR: new THREE.Vector3(-0.45, poleY, -0.84).normalize(),
         kneePoleL: new THREE.Vector3(0.08, 0.1, 1).normalize(),
         kneePoleR: new THREE.Vector3(-0.08, 0.1, 1).normalize(),
       },
       phaseIndex,
-      contraction01: Math.min(1, rise / 0.94),
+      contraction01: Math.min(1, rise / 1.05),
       cycle01,
     };
   },
 
-  // 14. Inverted Bodyweight Row (Unloaded Smith bar + heels planted firmly on floor y = 0!)
+  // 14. Inverted Bodyweight Row (Reversed Smith rack keeps head/upper back 100% clear of rear diagonal braces!)
   inverted_row: ({ depth, phaseIndex, cycle01, eq }) => {
     const smith = eq.use('smithRack');
+    smith.root.rotation.y = Math.PI;
     smith.plates.visible = false;
-    smith.bar.position.set(0, 0.94, 0.04);
+    // Local (0, 1.04, 0.04) -> world (0, 1.04, -0.04), while uprights & rear braces stay forward (+Z) near knees/feet
+    smith.bar.position.set(0, 1.04, 0.04);
     const pull = 1 - depth;
-    const pivotZ = 1.04;
-    const ang = 0.28 + pull * 0.32;
+    const pivotZ = 0.8;
+    const ang = 0.5 + pull * 0.4;
     const legLen = 0.82;
     const pelvis = new THREE.Vector3(
       0,
-      0.045 + Math.sin(ang) * legLen,
+      0.03 + Math.sin(ang) * legLen,
       pivotZ - Math.cos(ang) * legLen,
     );
     const ribcage = new THREE.Vector3(
       0,
-      0.045 + Math.sin(ang) * (legLen + 0.44),
+      0.03 + Math.sin(ang) * (legLen + 0.44),
       pivotZ - Math.cos(ang) * (legLen + 0.44),
     );
     const head = new THREE.Vector3(
       0,
-      0.045 + Math.sin(ang) * (legLen + 0.64),
+      0.03 + Math.sin(ang) * (legLen + 0.64),
       pivotZ - Math.cos(ang) * (legLen + 0.64),
     );
     return {
@@ -626,12 +633,12 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
         torsoRight: new THREE.Vector3(-1, 0, 0),
         shoulderProtractL: 0.03 * (1 - pull) - 0.025 * pull,
         shoulderProtractR: 0.03 * (1 - pull) - 0.025 * pull,
-        handL: new THREE.Vector3(0.3, 0.94, 0.04),
-        handR: new THREE.Vector3(-0.3, 0.94, 0.04),
+        handL: new THREE.Vector3(0.3, 1.04, -0.04),
+        handR: new THREE.Vector3(-0.3, 1.04, -0.04),
         handGripAxisL: _xGrip,
         handGripAxisR: _xGrip,
-        footL: new THREE.Vector3(0.13, 0.015, pivotZ),
-        footR: new THREE.Vector3(-0.13, 0.015, pivotZ),
+        footL: new THREE.Vector3(0.13, 0.005, pivotZ),
+        footR: new THREE.Vector3(-0.13, 0.005, pivotZ),
         elbowPoleL: new THREE.Vector3(0.55, -0.65, 0.45).normalize(),
         elbowPoleR: new THREE.Vector3(-0.55, -0.65, 0.45).normalize(),
         kneePoleL: new THREE.Vector3(0, 1, 0),
@@ -645,30 +652,30 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
     };
   },
 
-  // 15. Gymnastic Ring Row (Rigid straight-body inverted plank with grounded heels!)
+  // 15. Gymnastic Ring Row (Head & shoulders stay cleanly clear behind gantry uprights, grounded heels!)
   ring_row: ({ depth, phaseIndex, cycle01, eq }) => {
     const rings = eq.use('gymRings');
     const pull = 1 - depth;
-    const pivotZ = 0.94;
-    const ang = 0.38 + pull * 0.32;
-    const legLen = 0.82;
+    const pivotZ = 0.68;
+    const ang = 0.56 + pull * 0.3;
+    const legLen = 0.79;
     const pelvis = new THREE.Vector3(
       0,
-      0.045 + Math.sin(ang) * legLen,
+      0.02 + Math.sin(ang) * legLen,
       pivotZ - Math.cos(ang) * legLen,
     );
     const ribcage = new THREE.Vector3(
       0,
-      0.045 + Math.sin(ang) * (legLen + 0.44),
+      0.02 + Math.sin(ang) * (legLen + 0.44),
       pivotZ - Math.cos(ang) * (legLen + 0.44),
     );
     const head = new THREE.Vector3(
       0,
-      0.045 + Math.sin(ang) * (legLen + 0.64),
+      0.02 + Math.sin(ang) * (legLen + 0.64),
       pivotZ - Math.cos(ang) * (legLen + 0.64),
     );
-    const handL = new THREE.Vector3(0.24 + pull * 0.08, 1.04 - pull * 0.04, 0.02 - pull * 0.08);
-    const handR = new THREE.Vector3(-0.24 - pull * 0.08, 1.04 - pull * 0.04, 0.02 - pull * 0.08);
+    const handL = new THREE.Vector3(0.24 + pull * 0.1, 1.07 - pull * 0.03, 0.04 - pull * 0.05);
+    const handR = new THREE.Vector3(-0.24 - pull * 0.1, 1.07 - pull * 0.03, 0.04 - pull * 0.05);
     positionRingsAt(rings, handL, handR, pull * 0.45, -pull * 0.45);
     return {
       pose: {

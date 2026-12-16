@@ -872,9 +872,9 @@ export const CORE_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.head.set(0, pelvis.y + Math.sin(ang) * 0.64, pelvis.z - Math.cos(ang) * 0.64);
     pose.torsoForward.set(0, Math.cos(ang), Math.sin(ang)).normalize();
     pose.spineMid = computeCurvedSpineMid(pelvis, pose.ribcage, pose.torsoForward, -up * 0.03);
-    // Hook ankles cleanly behind the lower ankle rollers (z=0.62) without shin penetrating upper roller pads
-    pose.footL.set(0.15, 0.35, 0.745);
-    pose.footR.set(-0.15, 0.35, 0.745);
+    // Hook ankles cleanly behind the lower ankle rollers (y=0.40, z=0.72) with knees draped over upper roller
+    pose.footL.set(0.15, 0.33, 0.62);
+    pose.footR.set(-0.15, 0.33, 0.62);
     pose.kneePoleL.set(0.12, 0.92, 0.38).normalize();
     pose.kneePoleR.set(-0.12, 0.92, 0.38).normalize();
     pose.handL

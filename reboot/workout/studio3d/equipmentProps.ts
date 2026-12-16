@@ -39,6 +39,7 @@ export type BattleRopesProp = {
 export type ProwlerSledProp = { root: THREE.Group };
 export type FoamRollerProp = { root: THREE.Group };
 export type StudioWallProp = { root: THREE.Group };
+export type NordicAnchorProp = { root: THREE.Group };
 
 /** 1. Authentic Cambered EZ-Curl Bar (W-shaped shaft along local X + compact plates) */
 export function buildEzBar(m: EquipmentMaterials): EzBarProp {
@@ -558,5 +559,41 @@ export function buildStudioWall(m: EquipmentMaterials): StudioWallProp {
     false,
     false,
   );
+  return { root };
+}
+
+/** 16. Commercial Floor-Mounted Nordic Hamstring Ankle Anchor Bench/Roller */
+export function buildNordicAnchor(m: EquipmentMaterials): NordicAnchorProp {
+  const root = new THREE.Group();
+  // Low heavy steel floor base plate
+  addPart(
+    root,
+    createSmoothRoundedBox(0.56, 0.032, 0.24, 0.007, 2),
+    m.steelDarkMat,
+    0,
+    0.016,
+    -0.58,
+  );
+  for (const sx of [-0.24, 0.24]) {
+    addPart(
+      root,
+      createSmoothRoundedBox(0.044, 0.24, 0.052, 0.007, 2),
+      m.steelMat,
+      sx,
+      0.135,
+      -0.58,
+    );
+  }
+  const axle = new THREE.CylinderGeometry(0.015, 0.015, 0.5, 12);
+  axle.rotateZ(Math.PI / 2);
+  addPart(root, axle, m.chromeMat, 0, 0.225, -0.56);
+  const roller = new THREE.CylinderGeometry(0.048, 0.048, 0.42, 16);
+  roller.rotateZ(Math.PI / 2);
+  addPart(root, roller, m.padMat, 0, 0.225, -0.56);
+  for (const rx of [-0.212, 0.212]) {
+    const cap = new THREE.CylinderGeometry(0.049, 0.049, 0.012, 14);
+    cap.rotateZ(Math.PI / 2);
+    addPart(root, cap, m.stitchMat, rx, 0.225, -0.56);
+  }
   return { root };
 }

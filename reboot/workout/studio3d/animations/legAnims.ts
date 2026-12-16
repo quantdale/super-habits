@@ -449,9 +449,11 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.kneePoleR.set(-0.42, 0.12, 0.9).normalize();
     const shoulderMidY = pose.ribcage.y - 0.032 * Math.cos(lean);
     const shoulderMidZ = pose.ribcage.z - 0.032 * Math.sin(lean);
-    const swingAng = -0.22 + snap * 1.62;
-    const kbY = shoulderMidY - 0.525 * Math.cos(swingAng);
-    const kbZ = shoulderMidZ + 0.525 * Math.sin(swingAng);
+    // Authentic StrongFirst backswing hike deep between upper inner thighs (-0.78 rad) -> chest-height float (+1.48 rad)!
+    const swingAng = -0.78 + snap * 2.26;
+    const armLen = 0.515;
+    const kbY = shoulderMidY - armLen * Math.cos(swingAng);
+    const kbZ = shoulderMidZ + armLen * Math.sin(swingAng);
     pose.handL.set(0.055, kbY, kbZ);
     pose.handR.set(-0.055, kbY, kbZ);
     applyBarGrip(pose, 'pronated');
@@ -1019,12 +1021,13 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
     return { pose, phaseIndex, contraction01: curl, cycle01 };
   },
 
-  // 36. Nordic Hamstring Curl (Rigid Kneeling Slow Eccentric Forward Lean!)
+  // 36. Nordic Hamstring Curl (Floor Ankle-Anchor Restraint + Grounded Toes + Rigid Eccentric Lean!)
   nordic_hamstring_curl: ({ depth, phaseIndex, cycle01, eq }) => {
     eq.floorMat.visible = true;
-    const ang = 0.08 + depth * 1.12;
-    const kneeY = 0.14;
-    const kneeZ = -0.18;
+    eq.use('nordicAnchor');
+    const ang = 0.08 + depth * 1.1;
+    const kneeY = 0.135;
+    const kneeZ = -0.17;
     const pelvis = new THREE.Vector3(0, kneeY + Math.cos(ang) * 0.42, kneeZ + Math.sin(ang) * 0.42);
     const ribcage = new THREE.Vector3(
       0,
@@ -1032,7 +1035,7 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
       kneeZ + Math.sin(ang) * 0.86,
     );
     const head = new THREE.Vector3(0, kneeY + Math.cos(ang) * 1.06, kneeZ + Math.sin(ang) * 1.06);
-    const footFwd = new THREE.Vector3(0, -0.92, 0.39).normalize();
+    const footFwd = new THREE.Vector3(0, -0.94, 0.34).normalize();
     return {
       pose: {
         pelvis,
@@ -1040,16 +1043,17 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
         head,
         torsoForward: new THREE.Vector3(0, -Math.sin(ang), Math.cos(ang)).normalize(),
         torsoRight: new THREE.Vector3(-1, 0, 0),
-        handL: new THREE.Vector3(0.22, ribcage.y - 0.14, ribcage.z + 0.24),
-        handR: new THREE.Vector3(-0.22, ribcage.y - 0.14, ribcage.z + 0.24),
+        handL: new THREE.Vector3(0.22, Math.max(0.08, ribcage.y - 0.14), ribcage.z + 0.24),
+        handR: new THREE.Vector3(-0.22, Math.max(0.08, ribcage.y - 0.14), ribcage.z + 0.24),
         handPostureL: 'neutral',
         handPostureR: 'neutral',
-        footL: new THREE.Vector3(0.13, 0.198, -0.57),
-        footR: new THREE.Vector3(-0.13, 0.198, -0.57),
+        // Heels tucked cleanly beneath the nordicAnchor foam roller (y=0.225, z=-0.56) with toes planted flush on mat!
+        footL: new THREE.Vector3(0.13, 0.145, -0.56),
+        footR: new THREE.Vector3(-0.13, 0.145, -0.56),
         elbowPoleL: new THREE.Vector3(0.5, -0.5, -0.7).normalize(),
         elbowPoleR: new THREE.Vector3(-0.5, -0.5, -0.7).normalize(),
-        kneePoleL: new THREE.Vector3(0, -0.88, 0.47).normalize(),
-        kneePoleR: new THREE.Vector3(0, -0.88, 0.47).normalize(),
+        kneePoleL: new THREE.Vector3(0, -0.92, 0.39).normalize(),
+        kneePoleR: new THREE.Vector3(0, -0.92, 0.39).normalize(),
         footForwardL: footFwd,
         footForwardR: footFwd.clone(),
       },
