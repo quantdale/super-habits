@@ -1,0 +1,272 @@
+import * as THREE from 'three';
+import { buildFormaRig, RIG_DIMS, type SolvedRigJoints } from 'd:/Documents/tryPython/superhabits/reboot/workout/studio3d/mannequin';
+import {
+  buildStudioEquipment,
+  evaluateExerciseAnimation,
+  type ExerciseAnimId,
+} from 'd:/Documents/tryPython/superhabits/reboot/workout/studio3d/animations';
+
+type CapsuleDef = {
+  name: string;
+  a: THREE.Vector3;
+  b: THREE.Vector3;
+  r: number;
+};
+
+// Exact segment-segment closest distance
+function segSegDist(p1: THREE.Vector3, q1: THREE.Vector3, p2: THREE.Vector3, q2: THREE.Vector3): number {
+  const d1 = new THREE.Vector3().subVectors(q1, p1);
+  const d2 = new THREE.Vector3().subVectors(q2, p2);
+  const r = new THREE.Vector3().subVectors(p1, p2);
+  const a = d1.dot(d1);
+  const e = d2.dot(d2);
+  const f = d2.dot(r);
+  let s = 0;
+  let t = 0;
+  const EPS = 1e-8;
+  if (a <= EPS && e <= EPS) return p1.distanceTo(p2);
+  if (a <= EPS) {
+    t = THREE.MathUtils.clamp(f / e, 0, 1);
+  } else {
+    const c = d1.dot(r);
+    if (e <= EPS) {
+      s = THREE.MathUtils.clamp(-c / a, 0, 1);
+    } else {
+      const b = d1.dot(d2);
+      const denom = a * e - b * b;
+      if (denom !== 0) {
+        s = THREE.MathUtils.clamp((b * f - c * e) / denom, 0, 1);
+      } else {
+        s = 0;
+      }
+      t = (b * s + f) / e;
+      if (t < 0) {
+        t = 0;
+        s = THREE.MathUtils.clamp(-c / a, 0, 1);
+      } else if (t > 1) {
+        t = 1;
+        s = THREE.MathUtils.clamp((b - c) / a, 0, 1);
+      }
+    }
+  }
+  const c1 = new THREE.Vector3().copy(p1).addScaledVector(d1, s);
+  const c2 = new THREE.Vector3().copy(p2).addScaledVector(d2, t);
+  return c1.distanceTo(c2);
+}
+
+function buildCapsules(j: SolvedRigJoints): CapsuleDef[] {
+  // Actual rendered geometry radii from mannequin.ts!
+  const lerpPt = (a: THREE.Vector3, b: THREE.Vector3, t: number) => new THREE.Vector3().lerpVectors(a, b, t);
+  return [
+    { name: 'pelvis', a: lerpPt(j.pelvis, j.spineMid, 0.0), b: lerpPt(j.pelvis, j.spineMid, 0.45), r: 0.11 },
+    { name: 'thorax', a: lerpPt(j.spineMid, j.ribcage, 0.15), b: lerpPt(j.spineMid, j.ribcage, 0.95), r: 0.125 },
+    { name: 'head', a: j.head.clone().add(new THREE.Vector3(0, -0.06, 0)), b: j.head.clone().add(new THREE.Vector3(0, 0.08, 0)), r: 0.085 },
+    { name: 'upperArmL', a: lerpPt(j.shoulderL, j.elbowL, 0.25), b: j.elbowL.clone(), r: 0.046 },
+    { name: 'upperArmR', a: lerpPt(j.shoulderR, j.elbowR, 0.25), b: j.elbowR.clone(), r: 0.046 },
+    { name: 'forearmL', a: lerpPt(j.elbowL, j.handL, 0.12), b: j.handL.clone(), r: 0.036 },
+    { name: 'forearmR', a: lerpPt(j.elbowR, j.handR, 0.12), b: j.handR.clone(), r: 0.036 },
+    { name: 'thighL', a: lerpPt(j.hipL, j.kneeL, 0.22), b: j.kneeL.clone(), r: 0.068 },
+    { name: 'thighR', a: lerpPt(j.hipR, j.kneeR, 0.22), b: j.kneeR.clone(), r: 0.068 },
+    { name: 'shinL', a: lerpPt(j.kneeL, j.footL, 0.12), b: j.footL.clone(), r: 0.046 },
+    { name: 'shinR', a: lerpPt(j.kneeR, j.footR, 0.12), b: j.footR.clone(), r: 0.046 },
+  ];
+}
+
+// Pairs to check for interpenetration (non-adjacent anatomical segments)
+const CHECK_PAIRS: [string, string][] = [
+  ['upperArmL', 'thorax'], ['upperArmR', 'thorax'],
+  ['forearmL', 'thorax'], ['forearmR', 'thorax'],
+  ['forearmL', 'pelvis'], ['forearmR', 'pelvis'],
+  ['forearmL', 'head'], ['forearmR', 'head'],
+  ['forearmL', 'forearmR'], ['forearmL', 'upperArmR'], ['forearmR', 'upperArmL'],
+  ['forearmL', 'thighL'], ['forearmL', 'thighR'], ['forearmR', 'thighL'], ['forearmR', 'thighR'],
+  ['forearmL', 'shinL'], ['forearmL', 'shinR'], ['forearmR', 'shinL'], ['forearmR', 'shinR'],
+  ['upperArmL', 'thighL'], ['upperArmR', 'thighR'],
+  ['thighL', 'thighR'], ['thighL', 'shinR'], ['thighR', 'shinL'], ['shinL', 'shinR'],
+  ['thighL', 'thorax'], ['thighR', 'thorax'],
+  ['shinL', 'thorax'], ['shinR', 'thorax'],
+];
+
+function angleDeg(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3): number {
+  const v1 = new THREE.Vector3().subVectors(a, b).normalize();
+  const v2 = new THREE.Vector3().subVectors(c, b).normalize();
+  return THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(v1.dot(v2), -1, 1)));
+}
+
+const TARGETS: ExerciseAnimId[] = ['cardio_run', 'mountain_climber', 'burpee', 'worlds_greatest_stretch'];
+const STEPS = 96;
+
+for (const id of TARGETS) {
+  const rig = buildFormaRig(false);
+  const eq = buildStudioEquipment(false);
+
+  console.log(`\n=============================================================`);
+  console.log(`FORENSIC AUDIT: ${id}`);
+  console.log(`=============================================================`);
+
+  const worstPen: Record<string, { depth: number; t: number; count: number }> = {};
+  let maxKneeValgusL = 0, maxKneeValgusR = 0;
+  let minElbowDeg = 180, maxElbowDeg = 0;
+  let minKneeDeg = 180, maxKneeDeg = 0;
+  let maxArmClampErr = 0, maxLegClampErr = 0;
+  let maxFootShiftY = 0;
+  let maxTorsoTiltDeg = 0, minTorsoTiltDeg = 180;
+  let maxSpineKinkDeg = 0;
+  let maxPelvisY = -99, minPelvisY = 99;
+  let maxHeadSpineAng = 0;
+  let maxElbowXInwardL = 99, maxElbowXInwardR = -99; // checking arm-cross-body
+  let maxHandXCrossL = 99, maxHandXCrossR = -99;
+
+  // Treadmill-specific
+  const footLZ: number[] = [];
+  const footLY: number[] = [];
+  const footRZ: number[] = [];
+  const footRY: number[] = [];
+  const elbowLPos: THREE.Vector3[] = [];
+  const elbowRPos: THREE.Vector3[] = [];
+  const kneeLPos: THREE.Vector3[] = [];
+  const kneeRPos: THREE.Vector3[] = [];
+  const hipFlexL: number[] = [];
+  const hipFlexR: number[] = [];
+
+  for (let i = 0; i < STEPS; i++) {
+    const t = i / STEPS;
+    const frame = evaluateExerciseAnimation(id, 0, eq, t);
+    const pose = frame.pose;
+    const rawHandL = pose.handL.clone();
+    const rawHandR = pose.handR.clone();
+    const rawFootL = pose.footL.clone();
+    const rawFootR = pose.footR.clone();
+
+    const s = rig.updatePose(pose);
+
+    // Clamp/shift errors introduced silently by mannequin.ts
+    maxArmClampErr = Math.max(maxArmClampErr, rawHandL.distanceTo(s.handL), rawHandR.distanceTo(s.handR));
+    maxLegClampErr = Math.max(maxLegClampErr, rawFootL.distanceTo(s.footL), rawFootR.distanceTo(s.footR));
+    maxFootShiftY = Math.max(maxFootShiftY, Math.abs(rawFootL.y - s.footL.y), Math.abs(rawFootR.y - s.footR.y));
+
+    // Capsule collisions
+    const caps = buildCapsules(s);
+    const capMap = Object.fromEntries(caps.map((c) => [c.name, c]));
+    for (const [n1, n2] of CHECK_PAIRS) {
+      const c1 = capMap[n1];
+      const c2 = capMap[n2];
+      const d = segSegDist(c1.a, c1.b, c2.a, c2.b);
+      const pen = c1.r + c2.r - d;
+      if (pen > 0.005) {
+        const key = `${n1} <-> ${n2}`;
+        if (!worstPen[key]) worstPen[key] = { depth: 0, t: 0, count: 0 };
+        worstPen[key].count++;
+        if (pen > worstPen[key].depth) {
+          worstPen[key].depth = pen;
+          worstPen[key].t = t;
+        }
+      }
+    }
+
+    // Joint angles
+    const elL = angleDeg(s.shoulderL, s.elbowL, s.handL);
+    const elR = angleDeg(s.shoulderR, s.elbowR, s.handR);
+    const knL = angleDeg(s.hipL, s.kneeL, s.footL);
+    const knR = angleDeg(s.hipR, s.kneeR, s.footR);
+    minElbowDeg = Math.min(minElbowDeg, elL, elR);
+    maxElbowDeg = Math.max(maxElbowDeg, elL, elR);
+    minKneeDeg = Math.min(minKneeDeg, knL, knR);
+    maxKneeDeg = Math.max(maxKneeDeg, knL, knR);
+
+    // Spine kink
+    const lowSpine = new THREE.Vector3().subVectors(s.spineMid, s.pelvis).normalize();
+    const upSpine = new THREE.Vector3().subVectors(s.ribcage, s.spineMid).normalize();
+    const kink = THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(lowSpine.dot(upSpine), -1, 1)));
+    maxSpineKinkDeg = Math.max(maxSpineKinkDeg, kink);
+
+    const torsoTilt = THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(upSpine.y, -1, 1)));
+    maxTorsoTiltDeg = Math.max(maxTorsoTiltDeg, torsoTilt);
+    minTorsoTiltDeg = Math.min(minTorsoTiltDeg, torsoTilt);
+
+    // Head-neck kink
+    const neckV = new THREE.Vector3().subVectors(s.head, s.ribcage).normalize();
+    const headAng = THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(neckV.dot(upSpine), -1, 1)));
+    maxHeadSpineAng = Math.max(maxHeadSpineAng, headAng);
+
+    // Knee lateral deviation (valgus = knee crosses medial of hip-ankle line)
+    const pelvisRight = (pose.pelvisRight ?? pose.torsoRight).clone().normalize();
+    // Left is -pelvisRight, Right is +pelvisRight
+    const kneeLatL = new THREE.Vector3().subVectors(s.kneeL, new THREE.Vector3().lerpVectors(s.hipL, s.footL, 0.5)).dot(pelvisRight);
+    const kneeLatR = new THREE.Vector3().subVectors(s.kneeR, new THREE.Vector3().lerpVectors(s.hipR, s.footR, 0.5)).dot(pelvisRight);
+    // Positive kneeLatL means Left knee shifted toward Right (valgus/knock-knee!)
+    // Negative kneeLatR means Right knee shifted toward Left (valgus/knock-knee!)
+    maxKneeValgusL = Math.max(maxKneeValgusL, kneeLatL);
+    maxKneeValgusR = Math.max(maxKneeValgusR, -kneeLatR);
+
+    minPelvisY = Math.min(minPelvisY, s.pelvis.y);
+    maxPelvisY = Math.max(maxPelvisY, s.pelvis.y);
+    maxElbowXInwardL = Math.min(maxElbowXInwardL, s.elbowL.x);
+    maxElbowXInwardR = Math.max(maxElbowXInwardR, s.elbowR.x);
+    maxHandXCrossL = Math.min(maxHandXCrossL, s.handL.x);
+    maxHandXCrossR = Math.max(maxHandXCrossR, s.handR.x);
+
+    footLZ.push(s.footL.z);
+    footLY.push(s.footL.y);
+    footRZ.push(s.footR.z);
+    footRY.push(s.footR.y);
+    elbowLPos.push(s.elbowL.clone());
+    elbowRPos.push(s.elbowR.clone());
+    kneeLPos.push(s.kneeL.clone());
+    kneeRPos.push(s.kneeR.clone());
+
+    const thighLDir = new THREE.Vector3().subVectors(s.kneeL, s.hipL).normalize();
+    const thighRDir = new THREE.Vector3().subVectors(s.kneeR, s.hipR).normalize();
+    hipFlexL.push(THREE.MathUtils.radToDeg(Math.atan2(thighLDir.z, -thighLDir.y)));
+    hipFlexR.push(THREE.MathUtils.radToDeg(Math.atan2(thighRDir.z, -thighRDir.y)));
+  }
+
+  console.log(`Pelvis Y range: [${minPelvisY.toFixed(3)}, ${maxPelvisY.toFixed(3)}] m`);
+  console.log(`Torso tilt from vertical: [${minTorsoTiltDeg.toFixed(1)}, ${maxTorsoTiltDeg.toFixed(1)}] deg | Max spine kink: ${maxSpineKinkDeg.toFixed(1)} deg | Max neck kink: ${maxHeadSpineAng.toFixed(1)} deg`);
+  console.log(`Elbow included angle: [${minElbowDeg.toFixed(1)}, ${maxElbowDeg.toFixed(1)}] deg (flexion: [${(180-maxElbowDeg).toFixed(1)}, ${(180-minElbowDeg).toFixed(1)}] deg)`);
+  console.log(`Knee included angle:  [${minKneeDeg.toFixed(1)}, ${maxKneeDeg.toFixed(1)}] deg (flexion: [${(180-maxKneeDeg).toFixed(1)}, ${(180-minKneeDeg).toFixed(1)}] deg)`);
+  console.log(`Max knee valgus (medial collapse): L=${(maxKneeValgusL*100).toFixed(1)} cm, R=${(maxKneeValgusR*100).toFixed(1)} cm`);
+  console.log(`Mannequin silent IK distortion: maxArmClamp=${(maxArmClampErr*100).toFixed(1)} cm, maxLegClamp=${(maxLegClampErr*100).toFixed(1)} cm, maxFootShiftY=${(maxFootShiftY*100).toFixed(1)} cm`);
+  console.log(`Innermost X: elbowL_minX=${maxElbowXInwardL.toFixed(3)}, elbowR_maxX=${maxElbowXInwardR.toFixed(3)}, handL_minX=${maxHandXCrossL.toFixed(3)}, handR_maxX=${maxHandXCrossR.toFixed(3)}`);
+
+  const penList = Object.entries(worstPen).sort((a, b) => b[1].depth - a[1].depth);
+  if (penList.length === 0) {
+    console.log(`3D Capsule Interpenetrations (>0.5cm): NONE`);
+  } else {
+    console.log(`3D Capsule Interpenetrations (>0.5cm):`);
+    for (const [pair, info] of penList) {
+      console.log(`  - ${pair}: max ${(info.depth * 100).toFixed(1)} cm at t=${info.t.toFixed(3)} (${info.count}/${STEPS} frames)`);
+    }
+  }
+
+  if (id === 'cardio_run') {
+    const dt = 0.733 / STEPS;
+    const beltSpeed = 1.9 / 0.733; // m/s
+    console.log(`\nTreadmill Run detailed diagnostics (beltSpeed = ${beltSpeed.toFixed(2)} m/s):`);
+    console.log(`  Hip sagittal angle L: [${Math.min(...hipFlexL).toFixed(1)}, ${Math.max(...hipFlexL).toFixed(1)}] deg`);
+    console.log(`  Hip sagittal angle R: [${Math.min(...hipFlexR).toFixed(1)}, ${Math.max(...hipFlexR).toFixed(1)}] deg`);
+    console.log(`  Foot Y min/max: L=[${Math.min(...footLY).toFixed(3)}, ${Math.max(...footLY).toFixed(3)}], R=[${Math.min(...footRY).toFixed(3)}, ${Math.max(...footRY).toFixed(3)}] (belt top ~0.111m)`);
+    console.log(`  Foot Z min/max: L=[${Math.min(...footLZ).toFixed(3)}, ${Math.max(...footLZ).toFixed(3)}], R=[${Math.min(...footRZ).toFixed(3)}, ${Math.max(...footRZ).toFixed(3)}]`);
+    // Check stance velocity vs belt speed
+    const stanceVelsL: number[] = [];
+    const stanceVelsR: number[] = [];
+    for (let i = 0; i < STEPS; i++) {
+      const n = (i + 1) % STEPS;
+      if (footLY[i] < 0.145 && footLY[n] < 0.145) stanceVelsL.push((footLZ[n] - footLZ[i]) / dt);
+      if (footRY[i] < 0.145 && footRY[n] < 0.145) stanceVelsR.push((footRZ[n] - footRZ[i]) / dt);
+    }
+    const avgL = stanceVelsL.length ? stanceVelsL.reduce((a,b)=>a+b,0)/stanceVelsL.length : 0;
+    const avgR = stanceVelsR.length ? stanceVelsR.reduce((a,b)=>a+b,0)/stanceVelsR.length : 0;
+    console.log(`  Stance foot velocity Z (should match -${beltSpeed.toFixed(2)} m/s): L_avg=${avgL.toFixed(2)} m/s (${stanceVelsL.length}f), R_avg=${avgR.toFixed(2)} m/s (${stanceVelsR.length}f)`);
+    // Check L vs R asymmetry!
+    const kneeLX = kneeLPos.map(v => v.x);
+    const kneeRX = kneeRPos.map(v => v.x);
+    console.log(`  Knee X range: L=[${Math.min(...kneeLX).toFixed(3)}, ${Math.max(...kneeLX).toFixed(3)}], R=[${Math.min(...kneeRX).toFixed(3)}, ${Math.max(...kneeRX).toFixed(3)}]`);
+    const elbowLX = elbowLPos.map(v => v.x);
+    const elbowRX = elbowRPos.map(v => v.x);
+    const elbowLZ = elbowLPos.map(v => v.z);
+    const elbowRZ = elbowRPos.map(v => v.z);
+    console.log(`  Elbow X range: L=[${Math.min(...elbowLX).toFixed(3)}, ${Math.max(...elbowLX).toFixed(3)}], R=[${Math.min(...elbowRX).toFixed(3)}, ${Math.max(...elbowRX).toFixed(3)}]`);
+    console.log(`  Elbow Z range: L=[${Math.min(...elbowLZ).toFixed(3)}, ${Math.max(...elbowLZ).toFixed(3)}], R=[${Math.min(...elbowRZ).toFixed(3)}, ${Math.max(...elbowRZ).toFixed(3)}]`);
+  }
+}

@@ -1,0 +1,78 @@
+import * as THREE from 'three';
+import { buildFormaRig } from 'd:/Documents/tryPython/superhabits/reboot/workout/studio3d/mannequin';
+import {
+  buildStudioEquipment,
+  evaluateExerciseAnimation,
+  type ExerciseAnimId,
+} from 'd:/Documents/tryPython/superhabits/reboot/workout/studio3d/animations';
+import { createStudioEnvironment } from 'd:/Documents/tryPython/superhabits/reboot/workout/studio3d/studioEnv';
+
+declare global {
+  interface Window {
+    renderExerciseFrame: (
+      animId: ExerciseAnimId,
+      cycle01: number,
+      theta: number,
+      phi: number,
+      radius: number,
+      focusY: number,
+    ) => string;
+  }
+}
+
+const W = 384;
+const H = 384;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H, false);
+renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+document.body.style.margin = '0';
+document.body.style.background = '#181E33';
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#181E33');
+try {
+  const env = createStudioEnvironment(renderer, false);
+  scene.environment = env.envMap;
+  scene.environmentIntensity = 1.0;
+} catch {
+  // ignore in software WebGL
+}
+
+const camera = new THREE.PerspectiveCamera(36, W / H, 0.1, 45);
+scene.add(new THREE.HemisphereLight('#FFF8F0', '#2E3A5E', 0.9));
+const keyLight = new THREE.DirectionalLight('#FFF1E2', 1.55);
+keyLight.position.set(3.4, 6.2, 4.4);
+keyLight.castShadow = true;
+scene.add(keyLight);
+const rimLight = new THREE.DirectionalLight('#93C2FF', 0.85);
+rimLight.position.set(-4.0, 4.1, -3.5);
+scene.add(rimLight);
+const warmFill = new THREE.DirectionalLight('#FFC094', 0.45);
+warmFill.position.set(-2.6, 1.8, 3.8);
+scene.add(warmFill);
+
+const rig = buildFormaRig(false);
+const eq = buildStudioEquipment(false);
+scene.add(eq.root);
+scene.add(rig.root);
+
+window.renderExerciseFrame = (animId, cycle01, theta, phi, radius, focusY) => {
+  const frame = evaluateExerciseAnimation(animId, 0, eq, cycle01);
+  rig.updatePose(frame.pose);
+  rig.setActiveMuscles([], [], 0, false);
+  camera.position.set(
+    radius * Math.sin(phi) * Math.sin(theta),
+    focusY + radius * Math.cos(phi),
+    radius * Math.sin(phi) * Math.cos(theta),
+  );
+  camera.lookAt(0, focusY, 0);
+  renderer.render(scene, camera);
+  return renderer.domElement.toDataURL('image/png');
+};
+
+(window as unknown as { __READY__: boolean }).__READY__ = true;

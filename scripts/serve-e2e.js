@@ -153,6 +153,8 @@ const MIME = {
   '.js': 'application/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.wasm': 'application/wasm',
+  '.glb': 'model/gltf-binary',
+  '.gltf': 'model/gltf+json',
   '.json': 'application/json',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',

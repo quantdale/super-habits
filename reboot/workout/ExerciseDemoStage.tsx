@@ -14,6 +14,7 @@ import {
   Exercise3DCanvas,
   type DemoPlaybackSpeed,
 } from '@/reboot/workout/studio3d/Exercise3DCanvas';
+import { hasSkinnedClip } from '@/reboot/workout/studio3d/skinnedClips';
 import { DISPLAY_FONT, MONO_FONT, SANS_FONT, SERIF_FONT, useWorldTheme } from '@/reboot/theme';
 import { useRebootFX } from '@/reboot/rebootFxContext';
 
@@ -67,6 +68,8 @@ export function ExerciseDemoStage({
     idx: 0,
   });
   const [inFallback, setInFallback] = useState(Platform.OS !== 'web');
+  const [compareMode, setCompareMode] = useState<'skinned' | 'baseline' | 'split'>('skinned');
+  const supportsSkinnedV2 = hasSkinnedClip(exercise.animId);
 
   const playing = playingState.exId === exercise.id ? playingState.playing : true;
   const scrubCycle01 = scrubState.exId === exercise.id ? scrubState.cycle01 : null;
@@ -124,19 +127,182 @@ export function ExerciseDemoStage({
           backgroundColor: '#181E33',
         }}
       >
-        <Exercise3DCanvas
-          exercise={exercise}
-          angleId={angleId}
-          angleTrigger={angleTrigger}
-          playing={playing}
-          speed={speed}
-          showMuscles={showMuscles}
-          scrubCycle01={scrubCycle01}
-          isDarkTheme={palette.isDark}
-          height={stageHeight}
-          onPhaseChange={setPhaseIdx}
-          onFallbackChange={setInFallback}
-        />
+        {supportsSkinnedV2 && compareMode === 'split' ? (
+          <View style={{ flexDirection: 'row', width: '100%', height: stageHeight }}>
+            <View style={{ flex: 1, height: stageHeight, position: 'relative' }}>
+              <Exercise3DCanvas
+                exercise={exercise}
+                angleId={angleId}
+                angleTrigger={angleTrigger}
+                playing={playing}
+                speed={speed}
+                showMuscles={showMuscles}
+                scrubCycle01={scrubCycle01}
+                rigMode="baseline"
+                isDarkTheme={palette.isDark}
+                height={stageHeight}
+                onFallbackChange={setInFallback}
+              />
+              <View
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  bottom: 86,
+                  left: 14,
+                  paddingHorizontal: 8,
+                  paddingVertical: 3,
+                  borderRadius: 99,
+                  backgroundColor: 'rgba(16, 20, 36, 0.82)',
+                  borderWidth: 1,
+                  borderColor: 'rgba(255,255,255,0.18)',
+                }}
+              >
+                <Text
+                  style={{
+                    fontFamily: MONO_FONT,
+                    fontWeight: '800',
+                    fontSize: 9,
+                    color: '#FF9D8A',
+                    letterSpacing: 0.5,
+                  }}
+                >
+                  BASELINE v1 (b5b6cabe)
+                </Text>
+              </View>
+            </View>
+            <View
+              style={{ width: 2, height: stageHeight, backgroundColor: 'rgba(255,255,255,0.22)' }}
+            />
+            <View style={{ flex: 1, height: stageHeight, position: 'relative' }}>
+              <Exercise3DCanvas
+                exercise={exercise}
+                angleId={angleId}
+                angleTrigger={angleTrigger}
+                playing={playing}
+                speed={speed}
+                showMuscles={showMuscles}
+                scrubCycle01={scrubCycle01}
+                rigMode="skinned"
+                isDarkTheme={palette.isDark}
+                height={stageHeight}
+                onPhaseChange={setPhaseIdx}
+                onFallbackChange={setInFallback}
+              />
+              <View
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  bottom: 86,
+                  right: 14,
+                  paddingHorizontal: 8,
+                  paddingVertical: 3,
+                  borderRadius: 99,
+                  backgroundColor: 'rgba(16, 20, 36, 0.82)',
+                  borderWidth: 1,
+                  borderColor: 'rgba(202, 246, 58, 0.45)',
+                }}
+              >
+                <Text
+                  style={{
+                    fontFamily: MONO_FONT,
+                    fontWeight: '800',
+                    fontSize: 9,
+                    color: '#CAF63A',
+                    letterSpacing: 0.5,
+                  }}
+                >
+                  SKINNED v2 (BIOMECHANICAL)
+                </Text>
+              </View>
+            </View>
+          </View>
+        ) : (
+          <Exercise3DCanvas
+            exercise={exercise}
+            angleId={angleId}
+            angleTrigger={angleTrigger}
+            playing={playing}
+            speed={speed}
+            showMuscles={showMuscles}
+            scrubCycle01={scrubCycle01}
+            rigMode={supportsSkinnedV2 && compareMode === 'skinned' ? 'skinned' : 'baseline'}
+            isDarkTheme={palette.isDark}
+            height={stageHeight}
+            onPhaseChange={setPhaseIdx}
+            onFallbackChange={setInFallback}
+          />
+        )}
+
+        {/* EXPERIMENTAL RIG COMPARISON TOGGLE (only on the 4 experimental exercises) */}
+        {supportsSkinnedV2 && !inFallback && !compact ? (
+          <View
+            style={{
+              position: 'absolute',
+              bottom: 50,
+              left: 14,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 3,
+              padding: 3,
+              borderRadius: 99,
+              backgroundColor: 'rgba(16, 20, 36, 0.80)',
+              borderWidth: 1,
+              borderColor: 'rgba(255,255,255,0.16)',
+              zIndex: 4,
+            }}
+          >
+            {(
+              [
+                { id: 'skinned', label: 'Skinned v2' },
+                { id: 'baseline', label: 'Baseline v1' },
+                { id: 'split', label: 'Compare' },
+              ] as const
+            ).map((opt) => {
+              const active = compareMode === opt.id;
+              return (
+                <Pressable
+                  key={opt.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Switch 3D rig to ${opt.label}`}
+                  accessibilityState={{ selected: active }}
+                  onPress={() => {
+                    playSound('tick');
+                    setCompareMode(opt.id);
+                  }}
+                  style={[
+                    {
+                      paddingHorizontal: 9,
+                      paddingVertical: 4,
+                      borderRadius: 99,
+                      backgroundColor: active
+                        ? opt.id === 'baseline'
+                          ? 'rgba(239, 86, 59, 0.85)'
+                          : 'rgba(202, 246, 58, 0.90)'
+                        : 'transparent',
+                    },
+                    Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+                  ]}
+                >
+                  <Text
+                    style={{
+                      fontFamily: MONO_FONT,
+                      fontWeight: '800',
+                      fontSize: 9.5,
+                      color: active
+                        ? opt.id === 'baseline'
+                          ? '#FFFFFF'
+                          : '#111527'
+                        : 'rgba(255,255,255,0.78)',
+                      letterSpacing: 0.4,
+                    }}
+                  >
+                    {opt.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
 
         {/* TOP-LEFT: Exercise Kicker + Live Rep Phase */}
         <View

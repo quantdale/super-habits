@@ -3,6 +3,8 @@ import { Platform, Text, View } from 'react-native';
 import * as THREE from 'three';
 import type { ExerciseDemoEntry } from '@/reboot/workout/exerciseLibrary';
 import { buildFormaRig } from '@/reboot/workout/studio3d/mannequin';
+import { createFormaSkinnedRig } from '@/reboot/workout/studio3d/FormaSkinnedRig';
+import { getSkinnedClip } from '@/reboot/workout/studio3d/skinnedClips';
 import {
   buildStudioEquipment,
   evaluateExerciseAnimation,
@@ -35,6 +37,7 @@ function disposeObject3D(obj: THREE.Object3D) {
 }
 
 export type DemoPlaybackSpeed = 0.5 | 1 | 1.5;
+export type StudioRigMode = 'auto' | 'skinned' | 'baseline';
 
 export function Exercise3DCanvas({
   exercise,
@@ -45,6 +48,7 @@ export function Exercise3DCanvas({
   showMuscles = true,
   scrubCycle01 = null,
   zoomMultiplier = 1,
+  rigMode = 'auto',
   isDarkTheme,
   height = 310,
   onPhaseChange,
@@ -58,6 +62,7 @@ export function Exercise3DCanvas({
   showMuscles?: boolean;
   scrubCycle01?: number | null;
   zoomMultiplier?: number;
+  rigMode?: StudioRigMode;
   isDarkTheme: boolean;
   height?: number;
   onPhaseChange?: (phaseIndex: 0 | 1 | 2 | 3) => void;
@@ -72,6 +77,7 @@ export function Exercise3DCanvas({
     speed,
     showMuscles,
     scrubCycle01,
+    rigMode,
     isDarkTheme,
     onPhaseChange,
     dirty: true,
@@ -89,13 +95,14 @@ export function Exercise3DCanvas({
       speed,
       showMuscles,
       scrubCycle01,
+      rigMode,
       isDarkTheme,
       onPhaseChange,
       dirty: true,
       resetAnim: liveRef.current.resetAnim || exerciseChanged,
     };
     wakeLoopRef.current?.();
-  }, [exercise, playing, speed, showMuscles, scrubCycle01, isDarkTheme, onPhaseChange]);
+  }, [exercise, playing, speed, showMuscles, scrubCycle01, rigMode, isDarkTheme, onPhaseChange]);
 
   useEffect(() => {
     if (Platform.OS !== 'web') {
@@ -252,11 +259,18 @@ export function Exercise3DCanvas({
     overheadFill.position.set(0.4, 7.2, -1.2);
     scene.add(overheadFill);
 
-    // Build Forma 4.0 Articulated Athlete Rig + Lazily-Cached Studio Equipment
+    // Build Forma 4.0 Articulated Rig (all 252 baseline exercises + baseline comparison)
+    // + Forma Skinned v2 Rig (loaded lazily for the 4 experimental biomechanical exercises)
     const rig = buildFormaRig(isDarkTheme);
+    const skinnedRig = createFormaSkinnedRig();
     const equipment = buildStudioEquipment(isDarkTheme);
     scene.add(equipment.root);
     scene.add(rig.root);
+    scene.add(skinnedRig.root);
+    void skinnedRig.loadPromise.then(() => {
+      liveRef.current.dirty = true;
+      wakeLoopRef.current?.();
+    });
 
     const resize = () => {
       const w = Math.max(220, container.clientWidth);
@@ -343,6 +357,7 @@ export function Exercise3DCanvas({
         speed: spd,
         showMuscles: musclesVisible,
         scrubCycle01: scrub,
+        rigMode: curRigMode,
         onPhaseChange: reportPhase,
       } = liveRef.current;
 
@@ -363,13 +378,50 @@ export function Exercise3DCanvas({
         equipment,
         scrub !== null ? scrub : undefined,
       );
-      rig.updatePose(frame.pose);
-      rig.setActiveMuscles(
-        curEx.primaryMuscles,
-        curEx.secondaryMuscles,
-        frame.contraction01,
-        musclesVisible,
-      );
+
+      const skinnedClip = curRigMode === 'baseline' ? null : getSkinnedClip(curEx.animId);
+      const useSkinned = Boolean(skinnedClip && skinnedRig.isReady());
+
+      if (useSkinned && skinnedClip) {
+        rig.root.visible = false;
+        skinnedRig.root.visible = true;
+        const cycle01 =
+          scrub !== null
+            ? ((scrub % 1) + 1) % 1
+            : (((animElapsed / skinnedClip.durationSec) % 1) + 1) % 1;
+        skinnedRig.setClip(skinnedClip);
+        skinnedRig.setCycle01(cycle01);
+        skinnedRig.setActiveMuscles(
+          curEx.primaryMuscles,
+          curEx.secondaryMuscles,
+          frame.contraction01,
+          musclesVisible,
+        );
+        // Sync treadmill belt stripe travel strictly to optical ACCAD stride length!
+        if (skinnedClip.surfaceType === 'treadmill' && skinnedClip.beltTravelPerCycle > 0) {
+          const stripePitch = 0.35;
+          const beltSpan = stripePitch * equipment.treadmillStripes.length;
+          equipment.treadmillStripes.forEach((s, idx) => {
+            const z =
+              ((((-0.58 + idx * stripePitch - cycle01 * skinnedClip.beltTravelPerCycle) %
+                beltSpan) +
+                beltSpan) %
+                beltSpan) -
+              0.68;
+            s.position.z = z;
+          });
+        }
+      } else {
+        skinnedRig.root.visible = false;
+        rig.root.visible = true;
+        rig.updatePose(frame.pose);
+        rig.setActiveMuscles(
+          curEx.primaryMuscles,
+          curEx.secondaryMuscles,
+          frame.contraction01,
+          musclesVisible,
+        );
+      }
 
       if (frame.phaseIndex !== lastReportedPhase) {
         lastReportedPhase = frame.phaseIndex;
@@ -460,6 +512,7 @@ export function Exercise3DCanvas({
       studioEnv?.dispose();
       disposeObject3D(dome.mesh);
       disposeObject3D(rig.root);
+      skinnedRig.dispose();
       disposeObject3D(equipment.root);
       renderer.dispose();
     };
