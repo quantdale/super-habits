@@ -133,9 +133,9 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
       footX = THREE.MathUtils.lerp(0.21, 0.24, p);
       footY = 0.055;
       footZ = THREE.MathUtils.lerp(0.02, -0.04, p);
-      handX = THREE.MathUtils.lerp(0.26, 0.29, p);
+      handX = THREE.MathUtils.lerp(0.28, 0.34, p);
       handY = THREE.MathUtils.lerp(0.92, 0.036, p);
-      handZ = THREE.MathUtils.lerp(0.2, 0.36, p);
+      handZ = THREE.MathUtils.lerp(0.22, 0.38, p) + Math.sin(p * Math.PI) * 0.1;
       plankMix = p * 0.22;
       phaseIndex = 0;
       contraction01 = 0.5 + p * 0.25;
@@ -288,10 +288,10 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
       head,
       torsoForward: new THREE.Vector3(0, -0.96, 0.27).normalize(),
       torsoRight: new THREE.Vector3(-1, 0, 0),
-      handL: new THREE.Vector3(0.22, 0.028, 0.43),
-      handR: new THREE.Vector3(-0.22, 0.028, 0.43),
-      footL: new THREE.Vector3(0.14, 0.16 + lIn * 0.16, -0.84 + lIn * 0.72),
-      footR: new THREE.Vector3(-0.14, 0.16 + rIn * 0.16, -0.84 + rIn * 0.72),
+      handL: new THREE.Vector3(0.26, 0.028, 0.43),
+      handR: new THREE.Vector3(-0.26, 0.028, 0.43),
+      footL: new THREE.Vector3(0.13 - lIn * 0.04, 0.16 + lIn * 0.16, -0.84 + lIn * 0.72),
+      footR: new THREE.Vector3(-0.13 + rIn * 0.04, 0.16 + rIn * 0.16, -0.84 + rIn * 0.72),
       elbowPoleL: new THREE.Vector3(0.32, 0.25, -0.91).normalize(),
       elbowPoleR: new THREE.Vector3(-0.32, 0.25, -0.91).normalize(),
       kneePoleL: new THREE.Vector3(0.1, -0.06 + lIn * 0.22, 0.98).normalize(),
@@ -1103,21 +1103,22 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
     const pose = makeStandingBase(0.86, 0, 0.2);
     const ang = cycle01 * Math.PI * 2;
     const frontFactor = (1 + Math.cos(ang)) * 0.5; // 1 in front, 0 behind head
-    // Clean skull-clearing halo orbit (skull at y=1.50, z=0, r=0.11m -> bell center stays >= 28cm radially clear!)
-    const cx = Math.sin(ang) * 0.29;
-    const cz = 0.03 + Math.cos(ang) * 0.3;
-    // Chest/chin height in front (1.33m) -> ear level at sides -> behind nape/occiput (1.46m)
-    const cy = 1.46 - Math.pow(frontFactor, 1.3) * 0.13;
+    // Clean skull-clearing halo orbit (bell center >= 31cm radially clear, forearms >= 11cm clear of skull!)
+    const cx = Math.sin(ang) * 0.33;
+    const cz = 0.04 + Math.cos(ang) * 0.33;
+    // Chest/chin height in front (1.35m) -> ear level at sides -> behind nape/occiput (1.48m)
+    const cy = 1.48 - Math.pow(frontFactor, 1.3) * 0.13;
 
     // Smooth continuous horn grip spanning the bell width clear of ears/skull (zero discontinuity)
-    pose.handL.set(cx + 0.09, cy, cz);
-    pose.handR.set(cx - 0.09, cy, cz);
+    pose.handL.set(cx + 0.095, cy, cz);
+    pose.handR.set(cx - 0.095, cy, cz);
     // Horizontal orbit-radial grip axis stays strictly perpendicular to upright forearms across the full 360° halo!
     pose.handGripAxisL = new THREE.Vector3(-0.78, -0.18, 0.6).normalize();
     pose.handGripAxisR = new THREE.Vector3(-0.78, 0.18, -0.6).normalize();
-    const elbowLift = -0.32 + (1 - frontFactor) * 0.58;
-    pose.elbowPoleL.set(0.68, elbowLift, 0.58).normalize();
-    pose.elbowPoleR.set(-0.68, elbowLift, 0.58).normalize();
+    const elbowLift = -0.2 + (1 - frontFactor) * 0.85;
+    const elbowZ = THREE.MathUtils.lerp(-0.42, 0.55, frontFactor);
+    pose.elbowPoleL.set(0.82, elbowLift, elbowZ).normalize();
+    pose.elbowPoleR.set(-0.82, elbowLift, elbowZ).normalize();
     pose.headForward = new THREE.Vector3(0, 0, 1);
     clampPoseArms(pose);
 
@@ -1393,29 +1394,29 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
     pose.ribcage.x = xShift;
     pose.head.x = xShift;
 
-    // Smooth continuous foot & opposing arm interpolation with staggered Z-arc so feet & knees NEVER cross-clip!
-    const crossArc = Math.sin(lPlant * Math.PI) * 0.2;
+    // Smooth continuous foot & opposing arm interpolation with staggered Z-arc so feet & shins NEVER cross-clip!
+    const crossArc = Math.sin(lPlant * Math.PI) * 0.26;
     pose.footL.set(
-      xShift + THREE.MathUtils.lerp(-0.16, 0.14, lPlant),
-      THREE.MathUtils.lerp(0.16, 0.0, lPlant) + air,
-      THREE.MathUtils.lerp(-0.38, 0.06, lPlant) + crossArc,
+      xShift + THREE.MathUtils.lerp(-0.1, 0.18, lPlant),
+      THREE.MathUtils.lerp(0.18, 0.0, lPlant) + air,
+      THREE.MathUtils.lerp(-0.42, 0.08, lPlant) + crossArc,
     );
     pose.footR.set(
-      xShift + THREE.MathUtils.lerp(-0.14, 0.16, lPlant),
-      THREE.MathUtils.lerp(0.0, 0.16, lPlant) + air,
-      THREE.MathUtils.lerp(0.06, -0.38, lPlant) - crossArc,
+      xShift + THREE.MathUtils.lerp(-0.18, 0.1, lPlant),
+      THREE.MathUtils.lerp(0.0, 0.18, lPlant) + air,
+      THREE.MathUtils.lerp(0.08, -0.42, lPlant) - crossArc,
     );
-    pose.kneePoleL.set(0.32, 0.1, 0.94).normalize();
-    pose.kneePoleR.set(-0.32, 0.1, 0.94).normalize();
+    pose.kneePoleL.set(0.36, 0.1, 0.93).normalize();
+    pose.kneePoleR.set(-0.36, 0.1, 0.93).normalize();
     pose.handL.set(
-      xShift + THREE.MathUtils.lerp(0.02, 0.28, lPlant),
-      pelvisY + THREE.MathUtils.lerp(-0.04, 0.02, lPlant),
-      THREE.MathUtils.lerp(0.28, -0.2, lPlant),
+      xShift + THREE.MathUtils.lerp(0.06, 0.32, lPlant),
+      pelvisY + THREE.MathUtils.lerp(0.04, 0.08, lPlant),
+      THREE.MathUtils.lerp(0.3, -0.22, lPlant),
     );
     pose.handR.set(
-      xShift + THREE.MathUtils.lerp(-0.28, -0.02, lPlant),
-      pelvisY + THREE.MathUtils.lerp(0.02, -0.04, lPlant),
-      THREE.MathUtils.lerp(-0.2, 0.28, lPlant),
+      xShift + THREE.MathUtils.lerp(-0.32, -0.06, lPlant),
+      pelvisY + THREE.MathUtils.lerp(0.08, 0.04, lPlant),
+      THREE.MathUtils.lerp(-0.22, 0.3, lPlant),
     );
     pose.handPostureL = 'neutral';
     pose.handPostureR = 'neutral';
@@ -1568,14 +1569,14 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
     const sledZ = 0.52 + Math.sin(ph * 2) * 0.02;
     sled.root.position.set(0, 0, sledZ);
 
-    const lean = 0.76; // crisp 45° sprint acceleration lean
-    const pelvis = new THREE.Vector3(0, 0.72, -0.4);
+    const lean = 0.88; // athletic ~50° sprint acceleration drive
+    const pelvis = new THREE.Vector3(0, 0.69, -0.52);
     const ribcage = new THREE.Vector3(
       0,
-      0.72 + 0.44 * Math.cos(lean),
-      -0.4 + 0.44 * Math.sin(lean),
+      0.69 + 0.44 * Math.cos(lean),
+      -0.52 + 0.44 * Math.sin(lean),
     );
-    const head = new THREE.Vector3(0, 0.72 + 0.64 * Math.cos(lean), -0.4 + 0.64 * Math.sin(lean));
+    const head = new THREE.Vector3(0, 0.69 + 0.64 * Math.cos(lean), -0.52 + 0.64 * Math.sin(lean));
 
     const lDrive = Math.cos(ph);
     const rDrive = -lDrive;

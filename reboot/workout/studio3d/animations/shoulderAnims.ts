@@ -72,8 +72,8 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
     const lift = 1 - depth;
     pose.shoulderLiftL = lift * 0.02;
     pose.shoulderLiftR = lift * 0.02;
-    const ang = 0.14 + lift * 1.34;
-    const reach = 0.47;
+    const ang = 0.08 + lift * 1.48;
+    const reach = 0.48;
     pose.handL.set(0.2 + Math.sin(ang) * reach, 1.3 - Math.cos(ang) * reach, 0.08 + lift * 0.12);
     pose.handR.set(-0.2 - Math.sin(ang) * reach, 1.3 - Math.cos(ang) * reach, 0.08 + lift * 0.12);
     pose.elbowPoleL.set(0.2, 0.25, -0.94).normalize();
@@ -136,8 +136,8 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
     const pose = makeSeatedBase(0.53, 0.12, -0.26, 0.56, 0.22);
     pose.shoulderLiftL = press * 0.038;
     pose.shoulderLiftR = press * 0.038;
-    const hx = 0.3 - press * 0.1;
-    const hy = 1.06 + press * 0.43;
+    const hx = 0.31 - press * 0.11;
+    const hy = 1.04 + press * 0.47;
     const hz = 0.16 - press * 0.13;
     pose.handL.set(hx, hy, hz);
     pose.handR.set(-hx, hy, hz);
@@ -438,27 +438,27 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
     };
   },
 
-  // 15. Wall Handstand Push-Up (Safe crown-to-mat clearance + heels flush on studio wall with zero clip!)
+  // 15. Wall Handstand Push-Up (Safe crown-to-mat clearance + tripod elbow tuck + heels flush on studio wall!)
   handstand_push_up: ({ depth, phaseIndex, cycle01, eq }) => {
     eq.use('studioWall');
     eq.floorMat.visible = true;
-    const drop = depth * 0.185;
+    const drop = depth * 0.205;
     const press = 1 - depth;
     return {
       pose: {
-        pelvis: new THREE.Vector3(0, 1.005 - drop, -0.2),
-        ribcage: new THREE.Vector3(0, 0.565 - drop, -0.15),
-        head: new THREE.Vector3(0, 0.375 - drop, -0.13),
+        pelvis: new THREE.Vector3(0, 1.015 - drop, -0.2),
+        ribcage: new THREE.Vector3(0, 0.575 - drop, -0.15),
+        head: new THREE.Vector3(0, 0.385 - drop, -0.13),
         torsoForward: new THREE.Vector3(0, 0, 1),
         torsoRight: new THREE.Vector3(1, 0, 0), // inverted facing +Z -> right arm is at +X!
-        handL: new THREE.Vector3(-0.25, 0.032, -0.1),
-        handR: new THREE.Vector3(0.25, 0.032, -0.1),
+        handL: new THREE.Vector3(-0.27, 0.032, -0.09),
+        handR: new THREE.Vector3(0.27, 0.032, -0.09),
         shoulderLiftL: press * 0.035,
         shoulderLiftR: press * 0.035,
         footL: new THREE.Vector3(-0.1, 1.855 - drop, -0.31),
         footR: new THREE.Vector3(0.1, 1.855 - drop, -0.31),
-        elbowPoleL: new THREE.Vector3(-0.6, 0.3, -0.7).normalize(),
-        elbowPoleR: new THREE.Vector3(0.6, 0.3, -0.7).normalize(),
+        elbowPoleL: new THREE.Vector3(-0.56, 0.42, -0.71).normalize(),
+        elbowPoleR: new THREE.Vector3(0.56, 0.42, -0.71).normalize(),
         kneePoleL: new THREE.Vector3(0, 0, 1),
         kneePoleR: new THREE.Vector3(0, 0, 1),
         footForwardL: new THREE.Vector3(0, 0.4, 0.9).normalize(),

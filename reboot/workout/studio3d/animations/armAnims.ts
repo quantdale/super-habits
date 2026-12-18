@@ -53,15 +53,15 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     return { pose, phaseIndex, contraction01: curl, cycle01 };
   },
 
-  // 3. Triceps Rope Pushdown
+  // 3. Triceps Rope Pushdown (Full 95°+ elbow sweep from upper chest to full hip lockout + rope flare!)
   triceps_pushdown: ({ depth, phaseIndex, cycle01, eq }) => {
     eq.cableTower.visible = true;
-    const pose = makeStandingBase(0.86, 0.12, 0.16);
+    const pose = makeStandingBase(0.86, 0.14, 0.16);
     const ext = 1 - depth;
-    const ang = 0.2 - ext * 1.45;
-    const handY = 1.04 + Math.sin(ang) * 0.28;
-    const handZ = 0.14 + Math.cos(ang) * 0.28;
-    const spread = 0.1 + ext * 0.09;
+    const ang = 0.68 - ext * 2.1;
+    const handY = 1.03 + Math.sin(ang) * 0.275;
+    const handZ = 0.14 + Math.cos(ang) * 0.275;
+    const spread = 0.085 + ext * 0.13;
     pose.handL.set(spread, handY, handZ);
     pose.handR.set(-spread, handY, handZ);
     pose.elbowPoleL.set(0.15, -0.2, -0.95).normalize();

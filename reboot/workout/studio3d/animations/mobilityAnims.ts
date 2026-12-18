@@ -97,9 +97,9 @@ export const MOBILITY_ANIMATIONS: Record<MobilityAnimId, ExerciseEvaluator> = {
       .addScaledVector(torsoRight, -0.196);
     const armAng = -Math.PI * 0.54 + open * Math.PI * 1.03;
     const handL = new THREE.Vector3(
-      approxShL.x + Math.cos(armAng) * 0.47,
-      Math.max(0.11, approxShL.y + Math.sin(armAng) * 0.48),
-      approxShL.z + (1 - open) * 0.03,
+      approxShL.x + Math.cos(armAng) * 0.45 - (1 - open) * 0.06,
+      Math.max(0.11, approxShL.y + Math.sin(armAng) * 0.46),
+      approxShL.z + (1 - open) * 0.05,
     );
 
     const headFwd = buildOrthoTorsoFrame(
@@ -414,8 +414,8 @@ export const MOBILITY_ANIMATIONS: Record<MobilityAnimId, ExerciseEvaluator> = {
         head,
         torsoForward,
         torsoRight,
-        handL: new THREE.Vector3(0.18, 0.032, 0.34 + sink * 0.12),
-        handR: new THREE.Vector3(-0.18, 0.032, 0.34 + sink * 0.12),
+        handL: new THREE.Vector3(0.18, 0.032, 0.42),
+        handR: new THREE.Vector3(-0.18, 0.032, 0.42),
         // Parallel shins tucked neatly underneath thighs with knees resting cleanly on mat (y>=0.08) and heels at z=-0.56!
         footL: new THREE.Vector3(0.1, 0.125, -0.56),
         footR: new THREE.Vector3(-0.1, 0.125, -0.56),
@@ -622,9 +622,9 @@ export const MOBILITY_ANIMATIONS: Record<MobilityAnimId, ExerciseEvaluator> = {
         head,
         torsoForward,
         torsoRight,
-        // Both hands planted cleanly OUTSIDE & AHEAD of front knee/shin (x=±0.35, z>=0.29) with zero knee/shin clipping!
-        handL: new THREE.Vector3(0.35, 0.032, 0.29 + fold * 0.23),
-        handR: new THREE.Vector3(-0.35, 0.032, 0.29 + fold * 0.23),
+        // Both hands planted fixed OUTSIDE & AHEAD of front knee/shin within full reach (zero hand sliding or shin clipping!)
+        handL: new THREE.Vector3(0.35, 0.032, 0.28),
+        handR: new THREE.Vector3(-0.35, 0.032, 0.28),
         // Front left shin tucked neatly across in front of pelvis; right rear leg extends STRAIGHT BACK along -Z!
         footL: new THREE.Vector3(-0.14, 0.055, 0.12),
         footR: new THREE.Vector3(-0.1, 0.145, -0.9),
@@ -774,8 +774,8 @@ export const MOBILITY_ANIMATIONS: Record<MobilityAnimId, ExerciseEvaluator> = {
         head,
         torsoForward,
         torsoRight,
-        handL: new THREE.Vector3(0.18, 0.056, 0.44 + zOff * 0.25),
-        handR: new THREE.Vector3(-0.18, 0.056, 0.44 + zOff * 0.25),
+        handL: new THREE.Vector3(0.18, 0.056, 0.42),
+        handR: new THREE.Vector3(-0.18, 0.056, 0.42),
         footL: new THREE.Vector3(0.42, 0.09, -0.62 + zOff * 0.35),
         footR: new THREE.Vector3(-0.42, 0.09, -0.62 + zOff * 0.35),
         elbowPoleL: new THREE.Vector3(0.42, -0.35, -0.84).normalize(),

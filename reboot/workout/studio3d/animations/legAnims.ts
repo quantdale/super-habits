@@ -334,7 +334,7 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
     // Slide carriage cleanly along the 45° guide rails: anchor (0, 0.595, 0.412), dir (0, cos(0.78), sin(0.78))
     const railCos = Math.cos(0.78);
     const railSin = Math.sin(0.78);
-    const slideT = 0.04 + ext * 0.35;
+    const slideT = -0.04 + ext * 0.43;
     const sledY = 0.595 + slideT * railCos;
     const sledZ = 0.412 + slideT * railSin;
     eq.legPressSled.position.set(0, sledY, sledZ);
@@ -742,13 +742,13 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
     return { pose, phaseIndex, contraction01: depth, cycle01 };
   },
 
-  // 24. Lateral Side Lunge
+  // 24. Lateral Side Lunge (Stationary wide planted stance — zero foot sliding & clean thigh clearance!)
   lateral_lunge: ({ depth, phaseIndex, cycle01, eq }) => {
     eq.dumbbellL.visible = true;
     eq.dumbbellR.visible = true;
-    const shiftX = depth * 0.34;
-    const pelvisY = 0.85 - depth * 0.3;
-    const lean = 0.06 + depth * 0.38;
+    const shiftX = 0.06 + depth * 0.28;
+    const pelvisY = 0.78 - depth * 0.24;
+    const lean = 0.06 + depth * 0.34;
     const pose = makeStandingBase(pelvisY, lean, 0.22);
     pose.pelvis.set(shiftX, pelvisY, -depth * 0.16);
     pose.ribcage.set(
@@ -758,12 +758,13 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
     );
     pose.head.set(shiftX, pelvisY + 0.64 * Math.cos(lean), -depth * 0.16 + 0.64 * Math.sin(lean));
     pose.torsoForward.set(0, -Math.sin(lean), Math.cos(lean)).normalize();
-    pose.footL.set(0.2 + depth * 0.36, 0, 0.04);
-    pose.footR.set(-0.26, 0, 0.04);
+    // Both feet stay firmly planted in a wide lateral-lunge stance (zero ground sliding, full reach!)
+    pose.footL.set(0.42, 0, 0.04);
+    pose.footR.set(-0.34, 0, 0.04);
     const shoulderY = pose.ribcage.y - 0.032 * Math.cos(lean);
     const shoulderZ = pose.ribcage.z - 0.032 * Math.sin(lean);
-    pose.handL.set(shiftX + 0.26, shoulderY - 0.46, shoulderZ + 0.18);
-    pose.handR.set(shiftX - 0.16, shoulderY - 0.46, shoulderZ + 0.22);
+    pose.handL.set(shiftX + 0.3, shoulderY - 0.44, shoulderZ + 0.2);
+    pose.handR.set(shiftX - 0.18, shoulderY - 0.44, shoulderZ + 0.24);
     syncDualDumbbellsToGrip(pose, eq.dumbbellL, eq.dumbbellR, _zGrip, _zGrip);
     return { pose, phaseIndex, contraction01: depth, cycle01 };
   },
@@ -813,9 +814,9 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
 
   // 27. Single-Leg Pistol Squat
   pistol_squat: ({ depth, phaseIndex, cycle01 }) => {
-    const pelvisY = 0.85 - depth * 0.42;
-    const pelvisZ = -depth * 0.18;
-    const lean = 0.06 + depth * 0.34;
+    const pelvisY = 0.85 - depth * 0.48;
+    const pelvisZ = -depth * 0.19;
+    const lean = 0.06 + depth * 0.38;
     const pose = makeStandingBase(pelvisY, lean, 0.14);
     pose.pelvis.z = pelvisZ;
     pose.ribcage.set(0, pelvisY + 0.44 * Math.cos(lean), pelvisZ + 0.44 * Math.sin(lean));
@@ -1006,8 +1007,8 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
     legM.lapPad.visible = true;
     const curl = 1 - depth;
     const pose = makeSeatedBase(0.595, -0.06, -0.06, 0.3, 0.14);
-    // Start extended forward (-0.26) -> curl heels cleanly back under seat (-1.82) keeping thighs clear below lapPad!
-    const shinAng = -0.26 - curl * 1.52;
+    // Start extended forward (-0.14) -> deep hamstring curl under seat (-1.88) keeping thighs clear below lapPad!
+    const shinAng = -0.14 - curl * 1.74;
     const kneeY = 0.53;
     const kneeZ = 0.32;
     pose.footL.set(0.13, kneeY + Math.sin(shinAng) * 0.425, kneeZ + Math.cos(shinAng) * 0.425);

@@ -87,10 +87,10 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.flatBench.visible = true;
     const pull = 1 - depth;
     const pelvis = new THREE.Vector3(0, 0.5, 0.08);
-    const lean = -0.06 - pull * 0.14;
+    const lean = -0.04 - pull * 0.17;
     const ribcage = new THREE.Vector3(0, 0.5 + 0.44 * Math.cos(lean), 0.08 + 0.44 * Math.sin(lean));
     const head = new THREE.Vector3(0, 0.5 + 0.64 * Math.cos(lean), 0.08 + 0.64 * Math.sin(lean));
-    const barY = 1.43 - pull * 0.43;
+    const barY = 1.48 - pull * 0.52;
     const barZ = 0.18 - pull * 0.04;
     const handL = new THREE.Vector3(0.35, barY, barZ);
     const handR = new THREE.Vector3(-0.35, barY, barZ);
@@ -137,7 +137,7 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.cableFootPlate.visible = true;
     eq.flatBench.visible = true;
     const pull = 1 - depth;
-    const lean = 0.18 - pull * 0.24;
+    const lean = 0.22 - pull * 0.29;
     const pelvis = new THREE.Vector3(0, 0.505, -0.16);
     const ribcage = new THREE.Vector3(
       0,
@@ -145,7 +145,7 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
       -0.16 + 0.44 * Math.sin(lean),
     );
     const head = new THREE.Vector3(0, 0.505 + 0.64 * Math.cos(lean), -0.16 + 0.64 * Math.sin(lean));
-    const handleZ = 0.41 - pull * 0.4;
+    const handleZ = 0.45 - pull * 0.46;
     const handleY = 0.72 - pull * 0.03;
     const handL = new THREE.Vector3(0.095, handleY, handleZ);
     const handR = new THREE.Vector3(-0.095, handleY, handleZ);
@@ -802,10 +802,11 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.torsoForward.set(0, -0.84, 0.54).normalize();
     pose.headForward = new THREE.Vector3(0, -0.45, 0.89).normalize();
     pose.shoulderProtractR = 0.035 * (1 - pull) - 0.025 * pull;
-    // Left palm braced cleanly atop front thigh, right hand grips landmine tip sleeve clear of bumper plate
-    pose.handL.set(0.19, 0.5, 0.14);
+    // Left palm braced cleanly atop front knee/lower quad (clear of thigh capsule), right hand grips landmine tip sleeve
+    pose.handL.set(0.22, 0.56, 0.17);
     pose.handPostureL = 'flat';
     pose.handForwardL = new THREE.Vector3(0, -0.25, 0.97).normalize();
+    pose.elbowPoleL.set(0.68, 0.48, -0.55).normalize();
     const sleeveTipWorld = new THREE.Vector3(-0.25, 0.45 + pull * 0.42, 0.24 - pull * 0.1);
     const localTip = new THREE.Vector3(
       rootZ - sleeveTipWorld.z,

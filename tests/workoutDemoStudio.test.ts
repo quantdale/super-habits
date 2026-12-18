@@ -12,6 +12,11 @@ import {
   evaluateExerciseAnimation,
 } from '@/reboot/workout/studio3d/animations';
 import { EXERCISE_CAMERA_ANGLES } from '@/reboot/workout/studio3d/cameraAngles';
+import {
+  evaluateBiomechanicalRepCurve,
+  type TempoArchetype,
+} from '@/reboot/workout/studio3d/biomechanicsSolver';
+import { REFERENCE_REP_DURATION_SEC } from '@/reboot/workout/studio3d/referenceTempoData';
 import type { MovementAnimId } from '@/reboot/workout/exerciseTypes';
 
 describe('3D Workout Form Studio library & kinematics', () => {
@@ -1530,5 +1535,166 @@ describe('3D Workout Form Studio library & kinematics', () => {
     const pdTop = evaluateExerciseAnimation('single_arm_cable_pushdown', 0, eq, 0.5).pose.handR.y;
     const pdBot = evaluateExerciseAnimation('single_arm_cable_pushdown', 0, eq, 0).pose.handR.y;
     expect(pdTop - pdBot).toBeGreaterThanOrEqual(0.36);
+  });
+
+  it('enforces reference-grounded tempo calibration, zero capsule torso/head self-clipping, and zero planted contact drift across all 256 exercises', () => {
+    const eq = buildStudioEquipment(false);
+    eq.ensureAllBuilt();
+    const rig = buildFormaRig(false);
+
+    // 1. All 256 exercises have bounded video-calibrated rep durations & valid biomechanical tempo curves
+    for (const ex of EXERCISE_LIBRARY) {
+      const dur = REFERENCE_REP_DURATION_SEC[ex.animId];
+      expect(dur).toBeGreaterThanOrEqual(0.7);
+      expect(dur).toBeLessThanOrEqual(5.0);
+    }
+    const archetypes: TempoArchetype[] = [
+      'strength_controlled',
+      'hypertrophy_stretch',
+      'explosive_ballistic',
+      'plyo_rhythmic',
+      'mobility_flow',
+      'isometric_breathe',
+    ];
+    for (const arch of archetypes) {
+      expect(evaluateBiomechanicalRepCurve(0, arch).depth).toBeCloseTo(0, 5);
+      expect(evaluateBiomechanicalRepCurve(0.5, arch).depth).toBeGreaterThanOrEqual(0.98);
+    }
+
+    // 2. 24-frame capsule self-collision & planted contact-drift audit across all 256 exercises
+    const segToSegDist = (
+      a: THREE.Vector3,
+      b: THREE.Vector3,
+      c: THREE.Vector3,
+      d: THREE.Vector3,
+    ) => {
+      const u = new THREE.Vector3().subVectors(b, a);
+      const v = new THREE.Vector3().subVectors(d, c);
+      const w = new THREE.Vector3().subVectors(a, c);
+      const aDot = u.dot(u);
+      const bDot = u.dot(v);
+      const cDot = v.dot(v);
+      const dDot = u.dot(w);
+      const eDot = v.dot(w);
+      const D = aDot * cDot - bDot * bDot;
+      const EPS = 1e-7;
+      let sN = 0;
+      let sD = D;
+      let tN = 0;
+      let tD = D;
+      if (D < EPS) {
+        sN = 0;
+        sD = 1;
+        tN = eDot;
+        tD = cDot;
+      } else {
+        sN = bDot * eDot - cDot * dDot;
+        tN = aDot * eDot - bDot * dDot;
+        if (sN < 0) {
+          sN = 0;
+          tN = eDot;
+          tD = cDot;
+        } else if (sN > sD) {
+          sN = sD;
+          tN = eDot + bDot;
+          tD = cDot;
+        }
+      }
+      if (tN < 0) {
+        tN = 0;
+        if (-dDot < 0) sN = 0;
+        else if (-dDot > aDot) sN = sD;
+        else {
+          sN = -dDot;
+          sD = aDot;
+        }
+      } else if (tN > tD) {
+        tN = tD;
+        if (-dDot + bDot < 0) sN = 0;
+        else if (-dDot + bDot > aDot) sN = sD;
+        else {
+          sN = -dDot + bDot;
+          sD = aDot;
+        }
+      }
+      const sc = Math.abs(sN) < EPS ? 0 : sN / sD;
+      const tc = Math.abs(tN) < EPS ? 0 : tN / tD;
+      return w.addScaledVector(u, sc).addScaledVector(v, -tc).length();
+    };
+
+    const STEPS = 24;
+    const violations: string[] = [];
+
+    for (const ex of EXERCISE_LIBRARY) {
+      const footLPos: THREE.Vector3[] = [];
+      const footRPos: THREE.Vector3[] = [];
+      const handLPos: THREE.Vector3[] = [];
+      const handRPos: THREE.Vector3[] = [];
+      const flatLFlags: boolean[] = [];
+      const flatRFlags: boolean[] = [];
+
+      for (let i = 0; i < STEPS; i++) {
+        const c = i / STEPS;
+        eq.hideAll();
+        const out = evaluateExerciseAnimation(ex.animId, 0, eq, c);
+        const s = rig.updatePose(out.pose);
+
+        footLPos.push(s.footL.clone());
+        footRPos.push(s.footR.clone());
+        handLPos.push(s.handL.clone());
+        handRPos.push(s.handR.clone());
+        flatLFlags.push(out.pose.handPostureL === 'flat');
+        flatRFlags.push(out.pose.handPostureR === 'flat');
+
+        const torsoBot = s.pelvis.clone().lerp(s.ribcage, 0.15);
+        const torsoTop = s.pelvis.clone().lerp(s.ribcage, 0.85);
+        if (
+          segToSegDist(s.elbowL, s.handL, torsoBot, torsoTop) < 0.115 ||
+          segToSegDist(s.elbowR, s.handR, torsoBot, torsoTop) < 0.115
+        ) {
+          violations.push(`${ex.animId}@${c.toFixed(2)}: forearm-torso self-clip`);
+          break;
+        }
+        if (
+          segToSegDist(s.elbowL, s.handL, s.head, s.head) < 0.095 ||
+          segToSegDist(s.elbowR, s.handR, s.head, s.head) < 0.095
+        ) {
+          violations.push(`${ex.animId}@${c.toFixed(2)}: arm-head self-clip`);
+          break;
+        }
+      }
+
+      const checkFootDrift = (pts: THREE.Vector3[], label: string) => {
+        const grounded = pts.filter((pt) => pt.y <= 0.03);
+        if (grounded.length >= Math.floor(STEPS * 0.85)) {
+          const p0 = grounded[0];
+          const maxDrift = Math.max(...grounded.map((pt) => Math.hypot(pt.x - p0.x, pt.z - p0.z)));
+          if (maxDrift > 0.035) {
+            violations.push(
+              `${ex.animId}: ${label} planted drift ${(maxDrift * 100).toFixed(1)}cm`,
+            );
+          }
+        }
+      };
+      checkFootDrift(footLPos, 'footL');
+      checkFootDrift(footRPos, 'footR');
+
+      const checkHandDrift = (pts: THREE.Vector3[], flats: boolean[], label: string) => {
+        const planted = pts.filter((pt, idx) => flats[idx] && pt.y <= 0.08);
+        if (planted.length >= Math.floor(STEPS * 0.85)) {
+          const p0 = planted[0];
+          const maxDrift = Math.max(...planted.map((pt) => pt.distanceTo(p0)));
+          if (maxDrift > 0.03) {
+            violations.push(
+              `${ex.animId}: ${label} flat-hand drift ${(maxDrift * 100).toFixed(1)}cm`,
+            );
+          }
+        }
+      };
+      checkHandDrift(handLPos, flatLFlags, 'handL');
+      checkHandDrift(handRPos, flatRFlags, 'handR');
+    }
+
+    expect(violations).toEqual([]);
   });
 });
