@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mujocoinclude>
+  <body name="eq_pullupRig" pos="0.000000 0.000000 0.000000">
+    <geom name="pu_top_bar" type="capsule" pos="0.000000 2.220000 0.000000" size="0.024000 0.680000" contype="2" conaffinity="1" rgba="0.28 0.33 0.45 1" euler="0.000000 1.570796 0.000000" />
+    <geom name="pu_up_l" type="box" pos="0.660000 1.170000 0.000000" size="0.040000 1.170000 0.040000" contype="2" conaffinity="1" rgba="0.28 0.33 0.45 1" />
+    <geom name="pu_up_r" type="box" pos="-0.660000 1.170000 0.000000" size="0.040000 1.170000 0.040000" contype="2" conaffinity="1" rgba="0.28 0.33 0.45 1" />
+    <site name="site_pu_main_l" pos="0.340000 2.220000 0.000000" size="0.015" rgba="0.95 0.55 0.2 1" />
+    <site name="site_pu_main_r" pos="-0.340000 2.220000 0.000000" size="0.015" rgba="0.95 0.55 0.2 1" />
+    <site name="site_pu_horn_l" pos="0.220000 2.220000 0.130000" size="0.015" rgba="0.95 0.55 0.2 1" />
+    <site name="site_pu_horn_r" pos="-0.220000 2.220000 0.130000" size="0.015" rgba="0.95 0.55 0.2 1" />
+  </body>
+</mujocoinclude>

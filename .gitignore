@@ -120,3 +120,7 @@ supabase/.temp/
 /docs/ui-ux/v3-audit/**/*.webp
 /docs/ui-ux/baseline-screenshots/
 /docs/ui-ux/*-screenshots/
+
+# Python bytecode caches (offline motion-pipeline tools)
+__pycache__/
+*.py[cod]

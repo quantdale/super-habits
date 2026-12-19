@@ -63,6 +63,7 @@ export default [
       '*.config.mjs',
       'scripts/**/*.mjs',
       'scripts/**/*.d.mts',
+      'tools/**/*.mjs',
       'supabase/functions/**',
       '.vercel/**',
       '.cursor/**',

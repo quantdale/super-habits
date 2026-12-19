@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mujocoinclude>
+  <body name="eq_dumbbellL" pos="0.280000 0.900000 0.100000">
+    <freejoint name="dumbbellL_free" />
+    <inertial pos="0 0 0" mass="5.0" diaginertia="0.05 0.05 0.05" />
+    <geom name="dbl_shaft" type="capsule" pos="0.000000 0.000000 0.000000" size="0.020500 0.094000" contype="2" conaffinity="1" rgba="0.28 0.33 0.45 1" euler="0.000000 1.570796 0.000000" />
+    <geom name="dbl_head_p" type="cylinder" pos="0.112000 0.000000 0.000000" size="0.074000 0.042000" contype="2" conaffinity="1" rgba="0.28 0.33 0.45 1" euler="0.000000 1.570796 0.000000" />
+    <geom name="dbl_head_n" type="cylinder" pos="-0.112000 0.000000 0.000000" size="0.074000 0.042000" contype="2" conaffinity="1" rgba="0.28 0.33 0.45 1" euler="0.000000 1.570796 0.000000" />
+    <site name="site_db_l_grip" pos="0.000000 0.000000 0.000000" size="0.015" rgba="0.95 0.55 0.2 1" />
+  </body>
+</mujocoinclude>

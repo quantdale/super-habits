@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mujocoinclude>
+  <body name="eq_hipMachine" pos="0.000000 0.000000 0.000000">
+    <geom name="hm_seat" type="box" pos="0.000000 0.480000 -0.200000" size="0.220000 0.039000 0.210000" contype="4" conaffinity="3" rgba="0.28 0.33 0.45 1" />
+    <geom name="hm_stack" type="box" pos="0.000000 0.450000 0.660000" size="0.230000 0.430000 0.120000" contype="2" conaffinity="1" rgba="0.28 0.33 0.45 1" />
+    <body name="hm_armL" pos="0.120000 0.440000 -0.060000">
+      <inertial pos="0 0 0" mass="5.0" diaginertia="0.05 0.05 0.05" />
+      <joint name="hip_arm_l_yaw" type="hinge" axis="0.000000 1.000000 0.000000" range="0.00000 0.95000" damping="0.5" />
+      <geom name="hm_pad_l" type="box" pos="0.060000 0.125000 0.340000" size="0.039000 0.110000 0.080000" contype="4" conaffinity="3" rgba="0.28 0.33 0.45 1" />
+    </body>
+    <body name="hm_armR" pos="-0.120000 0.440000 -0.060000">
+      <inertial pos="0 0 0" mass="5.0" diaginertia="0.05 0.05 0.05" />
+      <joint name="hip_arm_r_yaw" type="hinge" axis="0.000000 1.000000 0.000000" range="-0.95000 0.00000" damping="0.5" />
+      <geom name="hm_pad_r" type="box" pos="-0.060000 0.125000 0.340000" size="0.039000 0.110000 0.080000" contype="4" conaffinity="3" rgba="0.28 0.33 0.45 1" />
+    </body>
+  </body>
+</mujocoinclude>

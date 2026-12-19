@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import {
@@ -16,7 +18,12 @@ import {
   evaluateBiomechanicalRepCurve,
   type TempoArchetype,
 } from '@/reboot/workout/studio3d/biomechanicsSolver';
-import { REFERENCE_REP_DURATION_SEC } from '@/reboot/workout/studio3d/referenceTempoData';
+import {
+  EXERCISE_CYCLE_UNITS,
+  REFERENCE_REP_DURATION_SEC,
+  getCycleUnitCadenceBounds,
+} from '@/reboot/workout/studio3d/referenceTempoData';
+import type { ShanimManifest } from '@/reboot/workout/studio3d/skinnedClips/types';
 import type { MovementAnimId } from '@/reboot/workout/exerciseTypes';
 
 describe('3D Workout Form Studio library & kinematics', () => {
@@ -1129,9 +1136,9 @@ describe('3D Workout Form Studio library & kinematics', () => {
     // 5. Shrugs must produce visible vertical hand/scapular elevation (>= 8cm)
     for (const shrugId of ['barbell_shrug', 'dumbbell_shrug'] as const) {
       eq.hideAll();
-      const topPose = evaluateExerciseAnimation(shrugId, 0.0, eq).pose;
+      const topPose = evaluateExerciseAnimation(shrugId, 0.0, eq, 0.0).pose;
       eq.hideAll();
-      const botPose = evaluateExerciseAnimation(shrugId, 1.5, eq).pose;
+      const botPose = evaluateExerciseAnimation(shrugId, 0.0, eq, 0.5).pose;
       expect(Math.abs(topPose.handL.y - botPose.handL.y)).toBeGreaterThanOrEqual(0.08);
     }
   });
@@ -1542,12 +1549,52 @@ describe('3D Workout Form Studio library & kinematics', () => {
     eq.ensureAllBuilt();
     const rig = buildFormaRig(false);
 
-    // 1. All 256 exercises have bounded video-calibrated rep durations & valid biomechanical tempo curves
+    // 1. All 256 exercises have cycleUnit-aware rep durations & valid biomechanical tempo curves
+    const manifestPath = path.resolve(__dirname, '..', 'public', 'studio3d', 'manifest.json');
+    const manifest = existsSync(manifestPath)
+      ? (JSON.parse(readFileSync(manifestPath, 'utf8')) as ShanimManifest)
+      : null;
+
+    let v2ManifestCount = 0;
     for (const ex of EXERCISE_LIBRARY) {
       const dur = REFERENCE_REP_DURATION_SEC[ex.animId];
-      expect(dur).toBeGreaterThanOrEqual(0.7);
-      expect(dur).toBeLessThanOrEqual(5.0);
+      const unit = EXERCISE_CYCLE_UNITS[ex.animId];
+      expect(unit).toBeDefined();
+      expect(Number.isFinite(dur)).toBe(true);
+      expect(dur).toBeGreaterThanOrEqual(0.4);
+      expect(dur).toBeLessThanOrEqual(12.0);
+
+      const entry = manifest?.exercises[ex.animId];
+      if (entry && entry.status !== 'RETAINED_V1') {
+        v2ManifestCount++;
+        expect(dur).toBeCloseTo(entry.durationSec, 3);
+        if (entry.cycleUnit) {
+          expect(unit).toBe(entry.cycleUnit);
+        }
+        const [minSec, maxSec] = getCycleUnitCadenceBounds(ex.animId, unit);
+        expect(dur).toBeGreaterThanOrEqual(minSec);
+        expect(dur).toBeLessThanOrEqual(maxSec);
+      } else {
+        expect(dur).toBeGreaterThanOrEqual(0.7);
+        expect(dur).toBeLessThanOrEqual(5.0);
+      }
     }
+
+    if (manifest) {
+      expect(v2ManifestCount).toBeGreaterThanOrEqual(253);
+    }
+
+    // M6 cadence anomaly regressions: fast rhythmic cardio/jumping/cycling restored & TGU expanded
+    expect(REFERENCE_REP_DURATION_SEC.cardio_run).toBeLessThanOrEqual(1.05);
+    expect(REFERENCE_REP_DURATION_SEC.cardio_bike).toBeLessThanOrEqual(1.1);
+    expect(REFERENCE_REP_DURATION_SEC.assault_air_bike).toBeLessThanOrEqual(1.15);
+    expect(REFERENCE_REP_DURATION_SEC.jump_rope).toBeLessThanOrEqual(0.85);
+    expect(REFERENCE_REP_DURATION_SEC.jumping_jack).toBeLessThanOrEqual(1.35);
+    expect(REFERENCE_REP_DURATION_SEC.mountain_climber).toBeLessThanOrEqual(1.3);
+    expect(REFERENCE_REP_DURATION_SEC.high_knees).toBeLessThanOrEqual(1.1);
+    expect(REFERENCE_REP_DURATION_SEC.battle_rope_waves).toBeLessThanOrEqual(1.25);
+    expect(REFERENCE_REP_DURATION_SEC.incline_treadmill_walk).toBeLessThanOrEqual(1.5);
+    expect(REFERENCE_REP_DURATION_SEC.turkish_get_up).toBeGreaterThanOrEqual(6.0);
     const archetypes: TempoArchetype[] = [
       'strength_controlled',
       'hypertrophy_stretch',

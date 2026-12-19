@@ -38,7 +38,7 @@ export const EXERCISE_ANIMATION_REGISTRY: Record<MovementAnimId, ExerciseEvaluat
  * Exercise-specific cycle duration (seconds per rep/stride) calibrated for
  * natural instructional clarity across fast cardio, compound lifts, and slow mobility flows.
  */
-function getRepDurationSec(animId: MovementAnimId): number {
+export function getRepDurationSec(animId: MovementAnimId): number {
   return REFERENCE_REP_DURATION_SEC[animId] ?? 3.0;
 }
 

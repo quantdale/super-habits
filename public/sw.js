@@ -63,6 +63,8 @@ const WARMABLE_ASSET_EXTENSIONS = [
   '.svg',
   '.ico',
   '.wasm',
+  '.glb',
+  '.shanim',
 ];
 
 /** Entry JS/CSS and SQLite's worker and WASM are required for offline boot. */

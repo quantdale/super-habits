@@ -67,7 +67,7 @@ export function shellRevisionInputs(distDir) {
   // serving the old icon forever. Every regular file at the export root is
   // included except the worker itself (already excluded below), so a newly added
   // root asset cannot silently escape the hash either.
-  const directories = ['_expo/static/js/web', '_expo/static/css', 'assets', 'media'];
+  const directories = ['_expo/static/js/web', '_expo/static/css', 'assets', 'media', 'studio3d'];
   const files = new Set();
 
   for (const relative of roots) {

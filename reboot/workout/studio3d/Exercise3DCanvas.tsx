@@ -3,6 +3,14 @@ import { Platform, Text, View } from 'react-native';
 import * as THREE from 'three';
 import type { ExerciseDemoEntry } from '@/reboot/workout/exerciseLibrary';
 import { buildFormaRig } from '@/reboot/workout/studio3d/mannequin';
+import { createFormaSkinnedRig } from '@/reboot/workout/studio3d/FormaSkinnedRig';
+import { applyEquipmentTrackToSet } from '@/reboot/workout/studio3d/equipmentInteraction';
+import {
+  evaluateShanimFrame,
+  getShanimClipSync,
+  loadShanimClip,
+} from '@/reboot/workout/studio3d/clipLoader';
+import type { DecodedShanimClip } from '@/reboot/workout/studio3d/skinnedClips/types';
 import {
   buildStudioEquipment,
   evaluateExerciseAnimation,
@@ -35,6 +43,7 @@ function disposeObject3D(obj: THREE.Object3D) {
 }
 
 export type DemoPlaybackSpeed = 0.5 | 1 | 1.5;
+export type StudioRigMode = 'auto' | 'skinned' | 'baseline';
 
 export function Exercise3DCanvas({
   exercise,
@@ -45,9 +54,12 @@ export function Exercise3DCanvas({
   showMuscles = true,
   scrubCycle01 = null,
   zoomMultiplier = 1,
+  rigMode = 'auto',
   isDarkTheme,
   height = 310,
   onPhaseChange,
+  onPhaseScrubPointsChange,
+  onActiveRigChange,
   onFallbackChange,
 }: {
   exercise: ExerciseDemoEntry;
@@ -58,9 +70,12 @@ export function Exercise3DCanvas({
   showMuscles?: boolean;
   scrubCycle01?: number | null;
   zoomMultiplier?: number;
+  rigMode?: StudioRigMode;
   isDarkTheme: boolean;
   height?: number;
   onPhaseChange?: (phaseIndex: 0 | 1 | 2 | 3) => void;
+  onPhaseScrubPointsChange?: (points: readonly [number, number, number, number] | null) => void;
+  onActiveRigChange?: (activeRig: 'skinned' | 'baseline') => void;
   onFallbackChange?: (isFallback: boolean) => void;
 }) {
   const hostRef = useRef<HTMLDivElement | null>(null);
@@ -72,13 +87,21 @@ export function Exercise3DCanvas({
     speed,
     showMuscles,
     scrubCycle01,
+    rigMode,
     isDarkTheme,
     onPhaseChange,
+    onActiveRigChange,
     dirty: true,
     resetAnim: false,
   });
+  const activeShanimClipRef = useRef<DecodedShanimClip | null>(null);
   const wakeLoopRef = useRef<(() => void) | null>(null);
   const lastExerciseIdRef = useRef(exercise.id);
+
+  const onPhaseScrubPointsChangeRef = useRef(onPhaseScrubPointsChange);
+  useEffect(() => {
+    onPhaseScrubPointsChangeRef.current = onPhaseScrubPointsChange;
+  }, [onPhaseScrubPointsChange]);
 
   useEffect(() => {
     const exerciseChanged = lastExerciseIdRef.current !== exercise.id;
@@ -89,13 +112,61 @@ export function Exercise3DCanvas({
       speed,
       showMuscles,
       scrubCycle01,
+      rigMode,
       isDarkTheme,
       onPhaseChange,
+      onActiveRigChange,
       dirty: true,
       resetAnim: liveRef.current.resetAnim || exerciseChanged,
     };
     wakeLoopRef.current?.();
-  }, [exercise, playing, speed, showMuscles, scrubCycle01, isDarkTheme, onPhaseChange]);
+  }, [
+    exercise,
+    playing,
+    speed,
+    showMuscles,
+    scrubCycle01,
+    rigMode,
+    isDarkTheme,
+    onPhaseChange,
+    onActiveRigChange,
+  ]);
+
+  // Lazily load `.shanim` clip for the current exercise when mode permits V2
+  useEffect(() => {
+    if (Platform.OS !== 'web' || rigMode === 'baseline') {
+      activeShanimClipRef.current = null;
+      onPhaseScrubPointsChangeRef.current?.(null);
+      liveRef.current.dirty = true;
+      wakeLoopRef.current?.();
+      return;
+    }
+
+    const cached = getShanimClipSync(exercise.animId);
+    if (cached) {
+      activeShanimClipRef.current = cached;
+      onPhaseScrubPointsChangeRef.current?.(cached.phaseScrub);
+      liveRef.current.dirty = true;
+      wakeLoopRef.current?.();
+      return;
+    }
+
+    let cancelled = false;
+    activeShanimClipRef.current = null;
+    onPhaseScrubPointsChangeRef.current?.(null);
+
+    void loadShanimClip(exercise.animId).then((loaded) => {
+      if (cancelled) return;
+      activeShanimClipRef.current = loaded;
+      onPhaseScrubPointsChangeRef.current?.(loaded ? loaded.phaseScrub : null);
+      liveRef.current.dirty = true;
+      wakeLoopRef.current?.();
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [exercise.animId, rigMode]);
 
   useEffect(() => {
     if (Platform.OS !== 'web') {
@@ -252,11 +323,17 @@ export function Exercise3DCanvas({
     overheadFill.position.set(0.4, 7.2, -1.2);
     scene.add(overheadFill);
 
-    // Build Forma 4.0 Articulated Athlete Rig + Lazily-Cached Studio Equipment
+    // Build Forma V1 Articulated Rig + Forma V2 Skinned Rig + Lazily-Cached Studio Equipment
     const rig = buildFormaRig(isDarkTheme);
+    const skinnedRig = createFormaSkinnedRig();
     const equipment = buildStudioEquipment(isDarkTheme);
     scene.add(equipment.root);
     scene.add(rig.root);
+    scene.add(skinnedRig.root);
+    void skinnedRig.loadPromise.then(() => {
+      liveRef.current.dirty = true;
+      wakeLoopRef.current?.();
+    });
 
     const resize = () => {
       const w = Math.max(220, container.clientWidth);
@@ -322,10 +399,14 @@ export function Exercise3DCanvas({
     canvas.addEventListener('pointercancel', onPointerUp);
     canvas.addEventListener('wheel', onWheel, { passive: false });
 
+    const gripMatL = new THREE.Matrix4();
+    const gripMatR = new THREE.Matrix4();
+
     let rafId = 0;
     let lastTs = performance.now();
     let animElapsed = 0;
     let lastReportedPhase = -1;
+    let lastReportedRigMode: 'skinned' | 'baseline' | null = null;
     let isInViewport = true;
     let isDocVisible = typeof document === 'undefined' ? true : !document.hidden;
 
@@ -343,7 +424,9 @@ export function Exercise3DCanvas({
         speed: spd,
         showMuscles: musclesVisible,
         scrubCycle01: scrub,
+        rigMode: curRigMode,
         onPhaseChange: reportPhase,
+        onActiveRigChange: reportActiveRig,
       } = liveRef.current;
 
       if (liveRef.current.resetAnim) {
@@ -356,24 +439,83 @@ export function Exercise3DCanvas({
         animElapsed += dt * spd;
       }
 
-      // Evaluate biomechanical pose & equipment transforms
-      const frame = evaluateExerciseAnimation(
-        curEx.animId,
-        animElapsed,
-        equipment,
-        scrub !== null ? scrub : undefined,
-      );
-      rig.updatePose(frame.pose);
-      rig.setActiveMuscles(
-        curEx.primaryMuscles,
-        curEx.secondaryMuscles,
-        frame.contraction01,
-        musclesVisible,
+      const shanimClip = curRigMode === 'baseline' ? null : activeShanimClipRef.current;
+      const useSkinned = Boolean(
+        shanimClip && shanimClip.animId === curEx.animId && skinnedRig.isReady(),
       );
 
-      if (frame.phaseIndex !== lastReportedPhase) {
-        lastReportedPhase = frame.phaseIndex;
-        reportPhase?.(frame.phaseIndex);
+      let nextPhaseIndex: 0 | 1 | 2 | 3 = 0;
+      const nextRigKind: 'skinned' | 'baseline' = useSkinned ? 'skinned' : 'baseline';
+
+      if (useSkinned && shanimClip) {
+        rig.root.visible = false;
+        skinnedRig.root.visible = true;
+
+        const cycle01 =
+          scrub !== null
+            ? ((scrub % 1) + 1) % 1
+            : (((animElapsed / shanimClip.durationSec) % 1) + 1) % 1;
+
+        skinnedRig.setThreeClip(shanimClip.threeClip);
+        skinnedRig.setCycle01(cycle01);
+
+        const gL = skinnedRig.getGripSocketMatrix('l', gripMatL);
+        const gR = skinnedRig.getGripSocketMatrix('r', gripMatR);
+        const shanimFrame = evaluateShanimFrame(shanimClip, cycle01, gL, gR);
+
+        skinnedRig.setHandGrip('l', shanimFrame.gripL);
+        skinnedRig.setHandGrip('r', shanimFrame.gripR);
+        skinnedRig.setActiveMuscles(
+          curEx.primaryMuscles,
+          curEx.secondaryMuscles,
+          shanimFrame.contraction01,
+          musclesVisible,
+        );
+
+        applyEquipmentTrackToSet(equipment, shanimFrame.equipmentStates);
+
+        if (shanimClip.surfaceType === 'treadmill' && shanimClip.beltTravelPerCycle > 0) {
+          const stripePitch = 0.35;
+          const beltSpan = stripePitch * equipment.treadmillStripes.length;
+          equipment.treadmillStripes.forEach((s, idx) => {
+            const z =
+              ((((-0.58 + idx * stripePitch - cycle01 * shanimClip.beltTravelPerCycle) % beltSpan) +
+                beltSpan) %
+                beltSpan) -
+              0.68;
+            s.position.z = z;
+          });
+        }
+
+        nextPhaseIndex = shanimFrame.phaseIndex;
+      } else {
+        skinnedRig.root.visible = false;
+        rig.root.visible = true;
+
+        const frame = evaluateExerciseAnimation(
+          curEx.animId,
+          animElapsed,
+          equipment,
+          scrub !== null ? scrub : undefined,
+        );
+        rig.updatePose(frame.pose);
+        rig.setActiveMuscles(
+          curEx.primaryMuscles,
+          curEx.secondaryMuscles,
+          frame.contraction01,
+          musclesVisible,
+        );
+        nextPhaseIndex = frame.phaseIndex;
+      }
+
+      if (nextRigKind !== lastReportedRigMode) {
+        lastReportedRigMode = nextRigKind;
+        reportActiveRig?.(nextRigKind);
+      }
+
+      if (nextPhaseIndex !== lastReportedPhase) {
+        lastReportedPhase = nextPhaseIndex;
+        reportPhase?.(nextPhaseIndex);
       }
 
       // Smooth damped camera orbit
@@ -460,6 +602,7 @@ export function Exercise3DCanvas({
       studioEnv?.dispose();
       disposeObject3D(dome.mesh);
       disposeObject3D(rig.root);
+      skinnedRig.dispose();
       disposeObject3D(equipment.root);
       renderer.dispose();
     };

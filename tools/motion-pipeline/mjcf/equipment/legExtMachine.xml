@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mujocoinclude>
+  <body name="eq_legExtMachine" pos="0.000000 0.000000 0.000000">
+    <geom name="lem_seat" type="box" pos="0.000000 0.500000 0.020000" size="0.210000 0.040000 0.230000" contype="4" conaffinity="3" rgba="0.28 0.33 0.45 1" />
+    <geom name="lem_back" type="box" pos="0.000000 0.840000 -0.260000" size="0.190000 0.040000 0.330000" contype="4" conaffinity="3" rgba="0.28 0.33 0.45 1" euler="1.340000 0.000000 0.000000" />
+    <geom name="lem_stack" type="box" pos="-0.440000 0.720000 -0.060000" size="0.110000 0.690000 0.220000" contype="2" conaffinity="1" rgba="0.28 0.33 0.45 1" />
+    <site name="site_lem_l" pos="0.260000 0.540000 0.040000" size="0.015" rgba="0.95 0.55 0.2 1" />
+    <site name="site_lem_r" pos="-0.260000 0.540000 0.040000" size="0.015" rgba="0.95 0.55 0.2 1" />
+    <body name="lem_arm" pos="0.000000 0.520000 0.250000">
+      <inertial pos="0 0 0" mass="5.0" diaginertia="0.05 0.05 0.05" />
+      <joint name="lem_arm_hinge" type="hinge" axis="1.000000 0.000000 0.000000" range="-1.85000 0.65000" damping="0.5" />
+      <geom name="lem_roller" type="capsule" pos="0.000000 -0.295000 0.040000" size="0.050000 0.230000" contype="4" conaffinity="3" rgba="0.28 0.33 0.45 1" euler="0.000000 1.570796 0.000000" />
+    </body>
+  </body>
+</mujocoinclude>

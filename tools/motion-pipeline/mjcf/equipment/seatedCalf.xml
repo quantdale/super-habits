@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mujocoinclude>
+  <body name="eq_seatedCalf" pos="0.000000 0.000000 0.000000">
+    <geom name="sc_seat" type="box" pos="0.000000 0.470000 -0.260000" size="0.180000 0.038000 0.160000" contype="4" conaffinity="3" rgba="0.28 0.33 0.45 1" />
+    <geom name="sc_toeblock" type="box" pos="0.000000 0.100000 0.240000" size="0.230000 0.075000 0.070000" contype="4" conaffinity="3" rgba="0.28 0.33 0.45 1" />
+    <body name="sc_arm" pos="0.000000 0.360000 0.520000">
+      <inertial pos="0 0 0" mass="5.0" diaginertia="0.05 0.05 0.05" />
+      <joint name="seated_calf_hinge" type="hinge" axis="1.000000 0.000000 0.000000" range="0.00000 0.55000" damping="0.5" />
+      <geom name="sc_kneepad" type="box" pos="0.000000 0.240000 -0.340000" size="0.180000 0.038000 0.090000" contype="4" conaffinity="3" rgba="0.28 0.33 0.45 1" />
+    </body>
+  </body>
+</mujocoinclude>

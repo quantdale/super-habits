@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mujocoinclude>
+  <body name="eq_rower" pos="0.000000 0.000000 0.000000">
+    <geom name="rw_rail" type="box" pos="0.000000 0.280000 -0.040000" size="0.060000 0.036000 0.830000" contype="2" conaffinity="1" rgba="0.28 0.33 0.45 1" />
+    <geom name="rw_foot_stretcher" type="box" pos="0.000000 0.300000 0.580000" size="0.190000 0.110000 0.014000" contype="4" conaffinity="3" rgba="0.28 0.33 0.45 1" euler="0.650000 0.000000 0.000000" />
+    <geom name="rw_flywheel" type="cylinder" pos="0.000000 0.440000 0.840000" size="0.245000 0.072000" contype="2" conaffinity="1" rgba="0.28 0.33 0.45 1" euler="0.000000 1.570796 0.000000" />
+    <site name="site_rw_pulley" pos="0.000000 0.560000 0.720000" size="0.015" rgba="0.95 0.55 0.2 1" />
+    <body name="rowerSeat" pos="0.000000 0.355000 -0.200000">
+      <inertial pos="0 0 0" mass="5.0" diaginertia="0.05 0.05 0.05" />
+      <joint name="rower_seat_slide" type="slide" axis="0.000000 0.000000 1.000000" range="-0.35000 0.45000" damping="0.5" />
+      <geom name="rw_seat_col" type="box" pos="0.000000 0.000000 0.000000" size="0.140000 0.028000 0.120000" contype="4" conaffinity="3" rgba="0.28 0.33 0.45 1" />
+    </body>
+  </body>
+  <body name="rowerHandle" pos="0.000000 0.740000 0.400000">
+    <freejoint name="rower_rowerHandle_free" />
+    <inertial pos="0 0 0" mass="5.0" diaginertia="0.05 0.05 0.05" />
+    <geom name="rw_bar" type="capsule" pos="0.000000 0.000000 0.000000" size="0.017000 0.220000" contype="2" conaffinity="1" rgba="0.28 0.33 0.45 1" euler="0.000000 1.570796 0.000000" />
+    <site name="site_rw_handle_l" pos="0.160000 0.000000 0.000000" size="0.015" rgba="0.95 0.55 0.2 1" />
+    <site name="site_rw_handle_r" pos="-0.160000 0.000000 0.000000" size="0.015" rgba="0.95 0.55 0.2 1" />
+  </body>
+</mujocoinclude>

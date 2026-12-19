@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mujocoinclude>
+  <body name="eq_romanChair" pos="0.000000 0.000000 0.000000">
+    <geom name="rc_hip_pads" type="box" pos="0.000000 0.740000 0.200000" size="0.240000 0.043000 0.140000" contype="4" conaffinity="3" rgba="0.28 0.33 0.45 1" euler="-0.720000 0.000000 0.000000" />
+    <geom name="rc_footplate" type="box" pos="0.000000 0.140000 -0.460000" size="0.230000 0.016000 0.140000" contype="4" conaffinity="3" rgba="0.28 0.33 0.45 1" euler="0.720000 0.000000 0.000000" />
+    <geom name="rc_ankle_roll" type="capsule" pos="0.000000 0.340000 -0.400000" size="0.052000 0.240000" contype="4" conaffinity="3" rgba="0.28 0.33 0.45 1" euler="0.000000 1.570796 0.000000" />
+    <geom name="rc_base" type="box" pos="0.000000 0.026000 0.000000" size="0.340000 0.025000 0.590000" contype="2" conaffinity="1" rgba="0.28 0.33 0.45 1" />
+    <site name="site_rc_handle_l" pos="0.294000 0.660000 0.320000" size="0.015" rgba="0.95 0.55 0.2 1" />
+    <site name="site_rc_handle_r" pos="-0.294000 0.660000 0.320000" size="0.015" rgba="0.95 0.55 0.2 1" />
+  </body>
+</mujocoinclude>

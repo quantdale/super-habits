@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -14,11 +14,17 @@ import {
   Exercise3DCanvas,
   type DemoPlaybackSpeed,
 } from '@/reboot/workout/studio3d/Exercise3DCanvas';
+import {
+  hasMigratedShanimClipSync,
+  loadShanimManifest,
+} from '@/reboot/workout/studio3d/clipLoader';
 import { DISPLAY_FONT, MONO_FONT, SANS_FONT, SERIF_FONT, useWorldTheme } from '@/reboot/theme';
 import { useRebootFX } from '@/reboot/rebootFxContext';
 
 const ANGLE_ORDER: ExerciseAngleId[] = ['three_quarter', 'side', 'front', 'rear'];
-const PHASE_SCRUB_POINTS: readonly [number, number, number, number] = [0.18, 0.44, 0.68, 0.92];
+const DEFAULT_PHASE_SCRUB_POINTS: readonly [number, number, number, number] = [
+  0.18, 0.44, 0.68, 0.92,
+];
 
 function nextSpeed(cur: DemoPlaybackSpeed): DemoPlaybackSpeed {
   if (cur === 1) return 0.5;
@@ -66,20 +72,59 @@ export function ExerciseDemoStage({
     exId: exercise.id,
     idx: 0,
   });
+  const [v2ScrubState, setV2ScrubState] = useState<{
+    exId: string;
+    points: readonly [number, number, number, number] | null;
+  }>({
+    exId: exercise.id,
+    points: null,
+  });
   const [inFallback, setInFallback] = useState(Platform.OS !== 'web');
+  const [compareMode, setCompareMode] = useState<'skinned' | 'baseline' | 'split'>('skinned');
+  const [manifestRev, setManifestRev] = useState(0);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    let active = true;
+    void loadShanimManifest().then(() => {
+      if (active) setManifestRev((n) => n + 1);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const supportsSkinnedV2 = useMemo(() => {
+    void manifestRev;
+    return hasMigratedShanimClipSync(exercise.animId);
+  }, [exercise.animId, manifestRev]);
 
   const playing = playingState.exId === exercise.id ? playingState.playing : true;
   const scrubCycle01 = scrubState.exId === exercise.id ? scrubState.cycle01 : null;
   const phaseIdx = phaseState.exId === exercise.id ? phaseState.idx : 0;
+  const v2PhaseScrub = v2ScrubState.exId === exercise.id ? v2ScrubState.points : null;
+  const phaseScrubPoints =
+    supportsSkinnedV2 && compareMode !== 'baseline' && v2PhaseScrub
+      ? v2PhaseScrub
+      : DEFAULT_PHASE_SCRUB_POINTS;
 
   const setPhaseIdx = (idx: 0 | 1 | 2 | 3) => setPhaseState({ exId: exercise.id, idx });
+
+  const handlePhaseScrubPointsChange = (
+    points: readonly [number, number, number, number] | null,
+  ) => {
+    setV2ScrubState({ exId: exercise.id, points });
+  };
 
   const relatedExercises = useMemo(
     () => (compact || !onSelectExercise ? [] : getRelatedExercises(exercise, 4)),
     [exercise, compact, onSelectExercise],
   );
 
-  const stageHeight = compact ? 256 : 348;
+  const baseStageHeight = compact ? 256 : 348;
+  const isSplitView = !compact && supportsSkinnedV2 && compareMode === 'split';
+  const stageHeight = isSplitView && isNarrow ? 404 : baseStageHeight;
+  const splitPaneHeight = isNarrow ? 201 : baseStageHeight;
   const activePhaseLabel = exercise.phaseLabels[phaseIdx] ?? exercise.phaseLabels[0];
 
   const handleTogglePlay = () => {
@@ -94,7 +139,7 @@ export function ExerciseDemoStage({
 
   const handleScrubPhase = (idx: 0 | 1 | 2 | 3) => {
     playSound('tick');
-    const target = PHASE_SCRUB_POINTS[idx];
+    const target = phaseScrubPoints[idx];
     if (scrubCycle01 === target) {
       setScrubState({ exId: exercise.id, cycle01: null });
       setPlayingState({ exId: exercise.id, playing: true });
@@ -124,19 +169,215 @@ export function ExerciseDemoStage({
           backgroundColor: '#181E33',
         }}
       >
-        <Exercise3DCanvas
-          exercise={exercise}
-          angleId={angleId}
-          angleTrigger={angleTrigger}
-          playing={playing}
-          speed={speed}
-          showMuscles={showMuscles}
-          scrubCycle01={scrubCycle01}
-          isDarkTheme={palette.isDark}
-          height={stageHeight}
-          onPhaseChange={setPhaseIdx}
-          onFallbackChange={setInFallback}
-        />
+        {isSplitView ? (
+          <View
+            style={{
+              flexDirection: isNarrow ? 'column' : 'row',
+              width: '100%',
+              height: stageHeight,
+            }}
+          >
+            <View
+              style={{
+                flex: isNarrow ? undefined : 1,
+                width: isNarrow ? '100%' : undefined,
+                height: splitPaneHeight,
+                position: 'relative',
+              }}
+            >
+              <Exercise3DCanvas
+                exercise={exercise}
+                angleId={angleId}
+                angleTrigger={angleTrigger}
+                playing={playing}
+                speed={speed}
+                showMuscles={showMuscles}
+                scrubCycle01={scrubCycle01}
+                rigMode="baseline"
+                isDarkTheme={palette.isDark}
+                height={splitPaneHeight}
+                onFallbackChange={setInFallback}
+              />
+              <View
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  bottom: isNarrow ? 10 : 86,
+                  left: 14,
+                  paddingHorizontal: 8,
+                  paddingVertical: 3,
+                  borderRadius: 99,
+                  backgroundColor: 'rgba(16, 20, 36, 0.82)',
+                  borderWidth: 1,
+                  borderColor: 'rgba(255,255,255,0.18)',
+                }}
+              >
+                <Text
+                  style={{
+                    fontFamily: MONO_FONT,
+                    fontWeight: '800',
+                    fontSize: 9,
+                    color: '#FF9D8A',
+                    letterSpacing: 0.5,
+                  }}
+                >
+                  BASELINE v1
+                </Text>
+              </View>
+            </View>
+            <View
+              style={{
+                width: isNarrow ? '100%' : 2,
+                height: isNarrow ? 2 : stageHeight,
+                backgroundColor: 'rgba(255,255,255,0.22)',
+              }}
+            />
+            <View
+              style={{
+                flex: isNarrow ? undefined : 1,
+                width: isNarrow ? '100%' : undefined,
+                height: splitPaneHeight,
+                position: 'relative',
+              }}
+            >
+              <Exercise3DCanvas
+                exercise={exercise}
+                angleId={angleId}
+                angleTrigger={angleTrigger}
+                playing={playing}
+                speed={speed}
+                showMuscles={showMuscles}
+                scrubCycle01={scrubCycle01}
+                rigMode="skinned"
+                isDarkTheme={palette.isDark}
+                height={splitPaneHeight}
+                onPhaseChange={setPhaseIdx}
+                onPhaseScrubPointsChange={handlePhaseScrubPointsChange}
+                onFallbackChange={setInFallback}
+              />
+              <View
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  bottom: isNarrow ? 48 : 86,
+                  right: 14,
+                  paddingHorizontal: 8,
+                  paddingVertical: 3,
+                  borderRadius: 99,
+                  backgroundColor: 'rgba(16, 20, 36, 0.82)',
+                  borderWidth: 1,
+                  borderColor: 'rgba(202, 246, 58, 0.45)',
+                }}
+              >
+                <Text
+                  style={{
+                    fontFamily: MONO_FONT,
+                    fontWeight: '800',
+                    fontSize: 9,
+                    color: '#CAF63A',
+                    letterSpacing: 0.5,
+                  }}
+                >
+                  SKINNED v2
+                </Text>
+              </View>
+            </View>
+          </View>
+        ) : (
+          <Exercise3DCanvas
+            exercise={exercise}
+            angleId={angleId}
+            angleTrigger={angleTrigger}
+            playing={playing}
+            speed={speed}
+            showMuscles={showMuscles}
+            scrubCycle01={scrubCycle01}
+            rigMode={
+              compact
+                ? 'auto'
+                : supportsSkinnedV2 && compareMode === 'skinned'
+                  ? 'skinned'
+                  : 'baseline'
+            }
+            isDarkTheme={palette.isDark}
+            height={stageHeight}
+            onPhaseChange={setPhaseIdx}
+            onPhaseScrubPointsChange={handlePhaseScrubPointsChange}
+            onFallbackChange={setInFallback}
+          />
+        )}
+
+        {/* RIG MODE COMPARISON TOGGLE (only on full stage for V2-migrated exercises) */}
+        {supportsSkinnedV2 && !inFallback && !compact ? (
+          <View
+            style={{
+              position: 'absolute',
+              bottom: 50,
+              left: isNarrow ? undefined : 14,
+              alignSelf: isNarrow ? 'center' : undefined,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 3,
+              padding: 3,
+              borderRadius: 99,
+              backgroundColor: 'rgba(16, 20, 36, 0.82)',
+              borderWidth: 1,
+              borderColor: 'rgba(255,255,255,0.16)',
+              zIndex: 4,
+            }}
+          >
+            {(
+              [
+                { id: 'skinned', label: 'Skinned v2' },
+                { id: 'baseline', label: 'Baseline v1' },
+                { id: 'split', label: 'Compare' },
+              ] as const
+            ).map((opt) => {
+              const active = compareMode === opt.id;
+              return (
+                <Pressable
+                  key={opt.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Switch 3D rig to ${opt.label}`}
+                  accessibilityState={{ selected: active }}
+                  onPress={() => {
+                    playSound('tick');
+                    setCompareMode(opt.id);
+                  }}
+                  style={[
+                    {
+                      paddingHorizontal: 9,
+                      paddingVertical: 4,
+                      borderRadius: 99,
+                      backgroundColor: active
+                        ? opt.id === 'baseline'
+                          ? 'rgba(239, 86, 59, 0.85)'
+                          : 'rgba(202, 246, 58, 0.90)'
+                        : 'transparent',
+                    },
+                    Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+                  ]}
+                >
+                  <Text
+                    style={{
+                      fontFamily: MONO_FONT,
+                      fontWeight: '800',
+                      fontSize: 9.5,
+                      color: active
+                        ? opt.id === 'baseline'
+                          ? '#FFFFFF'
+                          : '#111527'
+                        : 'rgba(255,255,255,0.78)',
+                      letterSpacing: 0.4,
+                    }}
+                  >
+                    {opt.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
 
         {/* TOP-LEFT: Exercise Kicker + Live Rep Phase */}
         <View
@@ -529,7 +770,7 @@ export function ExerciseDemoStage({
           {([0, 1, 2, 3] as const).map((idx) => {
             const label = exercise.phaseLabels[idx] ?? `PHASE ${idx + 1}`;
             const isCurrent = phaseIdx === idx;
-            const isLocked = scrubCycle01 === PHASE_SCRUB_POINTS[idx];
+            const isLocked = scrubCycle01 === phaseScrubPoints[idx];
             return (
               <Pressable
                 key={idx}

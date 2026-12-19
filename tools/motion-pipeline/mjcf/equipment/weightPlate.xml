@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mujocoinclude>
+  <body name="eq_weightPlate" pos="0.000000 0.900000 0.250000">
+    <freejoint name="weightPlate_free" />
+    <inertial pos="0 0 0" mass="5.0" diaginertia="0.05 0.05 0.05" />
+    <geom name="wp_disc" type="cylinder" pos="0.000000 0.000000 0.000000" size="0.195000 0.022000" contype="2" conaffinity="1" rgba="0.28 0.33 0.45 1" />
+    <site name="site_wp_l" pos="0.165000 0.000000 0.000000" size="0.015" rgba="0.95 0.55 0.2 1" />
+    <site name="site_wp_r" pos="-0.165000 0.000000 0.000000" size="0.015" rgba="0.95 0.55 0.2 1" />
+  </body>
+</mujocoinclude>

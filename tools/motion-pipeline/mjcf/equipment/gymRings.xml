@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mujocoinclude>
+  <body name="eq_gymRings" pos="0.000000 0.000000 0.000000">
+    <geom name="gr_up_l" type="box" pos="0.660000 1.190000 0.000000" size="0.038000 1.190000 0.038000" contype="2" conaffinity="1" rgba="0.28 0.33 0.45 1" />
+    <geom name="gr_up_r" type="box" pos="-0.660000 1.190000 0.000000" size="0.038000 1.190000 0.038000" contype="2" conaffinity="1" rgba="0.28 0.33 0.45 1" />
+    <site name="site_gr_anchor_l" pos="0.320000 2.340000 0.000000" size="0.015" rgba="0.95 0.55 0.2 1" />
+    <site name="site_gr_anchor_r" pos="-0.320000 2.340000 0.000000" size="0.015" rgba="0.95 0.55 0.2 1" />
+    <body name="ringL" pos="0.320000 2.340000 0.000000">
+      <inertial pos="0 0 0" mass="5.0" diaginertia="0.05 0.05 0.05" />
+      <joint name="ring_pendulum_l_x" type="hinge" axis="1.000000 0.000000 0.000000" range="-0.95000 0.95000" damping="0.5" />
+      <geom name="ring_l_col" type="cylinder" pos="0.000000 -1.140000 0.000000" size="0.121000 0.016000" contype="2" conaffinity="1" rgba="0.28 0.33 0.45 1" />
+      <site name="site_ring_grip_l" pos="0.000000 -1.245000 0.000000" size="0.015" rgba="0.95 0.55 0.2 1" />
+    </body>
+    <body name="ringR" pos="-0.320000 2.340000 0.000000">
+      <inertial pos="0 0 0" mass="5.0" diaginertia="0.05 0.05 0.05" />
+      <joint name="ring_pendulum_r_x" type="hinge" axis="1.000000 0.000000 0.000000" range="-0.95000 0.95000" damping="0.5" />
+      <geom name="ring_r_col" type="cylinder" pos="0.000000 -1.140000 0.000000" size="0.121000 0.016000" contype="2" conaffinity="1" rgba="0.28 0.33 0.45 1" />
+      <site name="site_ring_grip_r" pos="0.000000 -1.245000 0.000000" size="0.015" rgba="0.95 0.55 0.2 1" />
+    </body>
+  </body>
+</mujocoinclude>

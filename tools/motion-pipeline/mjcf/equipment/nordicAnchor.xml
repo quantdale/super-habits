@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mujocoinclude>
+  <body name="eq_nordicAnchor" pos="0.000000 0.000000 0.000000">
+    <geom name="na_roller" type="capsule" pos="0.000000 0.225000 -0.560000" size="0.048000 0.210000" contype="4" conaffinity="3" rgba="0.28 0.33 0.45 1" euler="0.000000 1.570796 0.000000" />
+    <geom name="na_base" type="box" pos="0.000000 0.016000 -0.580000" size="0.280000 0.016000 0.120000" contype="2" conaffinity="1" rgba="0.28 0.33 0.45 1" />
+  </body>
+</mujocoinclude>

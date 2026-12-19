@@ -325,8 +325,8 @@ export function buildPecDeck(m: EquipmentMaterials): PecDeckStation {
   addPart(root, createSmoothRoundedBox(0.42, 1.48, 0.14, 0.01, 2), m.plateDarkMat, 0, 0.88, -0.52);
   addPart(root, createSmoothRoundedBox(0.44, 0.1, 0.16, 0.008, 2), m.plateCoralMat, 0, 1.38, -0.52);
 
-  // Overhead twin-pivot boom
-  addPart(root, createSmoothRoundedBox(0.72, 0.074, 0.68, 0.012, 2), m.steelDarkMat, 0, 1.86, -0.2);
+  // Overhead twin-pivot boom (extended forward to +0.26m to anchor z=0.16 cam pivots cleanly)
+  addPart(root, createSmoothRoundedBox(0.72, 0.074, 0.8, 0.012, 2), m.steelDarkMat, 0, 1.86, -0.14);
 
   // Upright seat + vertical chest/back pad
   addPart(root, createSmoothRoundedBox(0.072, 0.44, 0.072, 0.01, 2), m.steelMat, 0, 0.24, 0.16);
@@ -343,7 +343,7 @@ export function buildPecDeck(m: EquipmentMaterials): PecDeckStation {
   // Dual pivoting cam arms (pivot Y-rotation sweeps hands from wide to front or rear!)
   const makeArm = (side: -1 | 1) => {
     const pivot = new THREE.Group();
-    pivot.position.set(side * 0.26, 1.82, -0.02);
+    pivot.position.set(side * 0.26, 1.82, 0.16);
     const cam = new THREE.CylinderGeometry(0.068, 0.068, 0.042, 18);
     addPart(pivot, cam, m.chromeMat, 0, 0, 0);
     // Horizontal outrigger + vertical handle drop rod

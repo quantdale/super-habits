@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mujocoinclude>
+  <body name="eq_cableTower" pos="0.000000 0.000000 0.000000">
+    <geom name="ct_up_l" type="box" pos="0.340000 1.090000 1.080000" size="0.031000 1.090000 0.031000" contype="2" conaffinity="1" rgba="0.28 0.33 0.45 1" />
+    <geom name="ct_up_r" type="box" pos="-0.340000 1.090000 1.080000" size="0.031000 1.090000 0.031000" contype="2" conaffinity="1" rgba="0.28 0.33 0.45 1" />
+    <geom name="ct_base" type="box" pos="0.000000 0.034000 1.080000" size="0.400000 0.033000 0.240000" contype="2" conaffinity="1" rgba="0.28 0.33 0.45 1" />
+    <site name="site_ct_top_pulley" pos="0.000000 2.060000 0.760000" size="0.015" rgba="0.95 0.55 0.2 1" />
+    <site name="site_ct_mid_pulley" pos="0.000000 1.460000 0.980000" size="0.015" rgba="0.95 0.55 0.2 1" />
+    <site name="site_ct_low_pulley" pos="0.000000 0.720000 0.980000" size="0.015" rgba="0.95 0.55 0.2 1" />
+    <site name="site_ct_floor_pulley" pos="0.000000 0.200000 0.980000" size="0.015" rgba="0.95 0.55 0.2 1" />
+    <body name="cableStack" pos="0.000000 0.360000 1.080000">
+      <inertial pos="0 0 0" mass="5.0" diaginertia="0.05 0.05 0.05" />
+      <joint name="weight_stack_y" type="slide" axis="0.000000 1.000000 0.000000" range="0.00000 0.90000" damping="0.5" />
+      <geom name="ct_stack_col" type="box" pos="0.000000 0.000000 0.000000" size="0.190000 0.160000 0.070000" contype="2" conaffinity="1" rgba="0.28 0.33 0.45 1" />
+    </body>
+    <body name="latThighPad" pos="0.000000 0.000000 0.000000">
+      <geom name="ct_lat_base" type="box" pos="0.000000 0.022000 0.790000" size="0.030000 0.021000 0.290000" contype="2" conaffinity="1" rgba="0.28 0.33 0.45 1" />
+      <geom name="ct_lat_post" type="box" pos="0.000000 0.317500 0.520000" size="0.026000 0.317500 0.026000" contype="2" conaffinity="1" rgba="0.28 0.33 0.45 1" />
+      <geom name="ct_lat_boom" type="box" pos="0.000000 0.630000 0.390000" size="0.027000 0.024000 0.150000" contype="2" conaffinity="1" rgba="0.28 0.33 0.45 1" />
+      <geom name="lat_pad" type="capsule" pos="0.000000 0.630000 0.250000" size="0.052000 0.190000" contype="4" conaffinity="3" rgba="0.28 0.33 0.45 1" euler="0.000000 1.570796 0.000000" />
+      <site name="site_ct_lat_pad_l" pos="0.150000 0.630000 0.250000" size="0.015" rgba="0.95 0.55 0.2 1" />
+      <site name="site_ct_lat_pad_r" pos="-0.150000 0.630000 0.250000" size="0.015" rgba="0.95 0.55 0.2 1" />
+    </body>
+    <body name="cableFootPlate" pos="0.000000 0.000000 0.000000">
+      <geom name="ct_fp_base" type="box" pos="0.000000 0.040000 0.820000" size="0.037500 0.026000 0.250000" contype="2" conaffinity="1" rgba="0.28 0.33 0.45 1" />
+      <geom name="ct_fp_cross" type="box" pos="0.000000 0.080000 0.590000" size="0.180000 0.023000 0.025000" contype="2" conaffinity="1" rgba="0.28 0.33 0.45 1" />
+      <geom name="foot_plate_l" type="box" pos="0.155000 0.220000 0.620000" size="0.072500 0.150000 0.013000" contype="4" conaffinity="3" rgba="0.28 0.33 0.45 1" euler="0.420000 0.000000 0.000000" />
+      <geom name="foot_plate_r" type="box" pos="-0.155000 0.220000 0.620000" size="0.072500 0.150000 0.013000" contype="4" conaffinity="3" rgba="0.28 0.33 0.45 1" euler="0.420000 0.000000 0.000000" />
+      <site name="site_ct_foot_l" pos="0.155000 0.227000 0.604500" size="0.015" rgba="0.95 0.55 0.2 1" />
+      <site name="site_ct_foot_r" pos="-0.155000 0.227000 0.604500" size="0.015" rgba="0.95 0.55 0.2 1" />
+    </body>
+  </body>
+  <body name="cableAttachmentGrip" pos="0.000000 1.450000 0.450000">
+    <freejoint name="cableTower_cableAttachmentGrip_free" />
+    <inertial pos="0 0 0" mass="5.0" diaginertia="0.05 0.05 0.05" />
+    <geom name="ct_bar_col" type="capsule" pos="0.000000 0.000000 0.000000" size="0.018000 0.280000" contype="2" conaffinity="1" rgba="0.28 0.33 0.45 1" euler="0.000000 1.570796 0.000000" />
+    <site name="site_ct_bar_l" pos="0.300000 0.000000 0.000000" size="0.015" rgba="0.95 0.55 0.2 1" />
+    <site name="site_ct_bar_r" pos="-0.300000 0.000000 0.000000" size="0.015" rgba="0.95 0.55 0.2 1" />
+    <site name="site_ct_d_handle" pos="0.000000 0.000000 0.000000" size="0.015" rgba="0.95 0.55 0.2 1" />
+  </body>
+</mujocoinclude>

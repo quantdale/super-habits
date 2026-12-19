@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mujocoinclude>
+  <body name="eq_studioWall" pos="0.000000 0.000000 0.000000">
+    <geom name="wall_panel" type="box" pos="0.000000 1.160000 -0.440000" size="0.770000 1.160000 0.045000" contype="4" conaffinity="3" rgba="0.2 0.24 0.35 1" />
+  </body>
+</mujocoinclude>
