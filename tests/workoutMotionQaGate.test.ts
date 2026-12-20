@@ -820,6 +820,58 @@ describe('Mannequin V2 & Motion Compiler QA Gate (No WebGL)', () => {
     }
   });
 
+  it.each([
+    'cable_front_raise',
+    'cable_woodchopper_high_low',
+    'pallof_press',
+    'ring_push_up',
+    'cable_rear_delt_fly',
+  ] as const)(
+    'keeps transformed equipment on the decoded world-space grips: %s',
+    async (animId) => {
+      const clip = await createShanimClipStore(createNodeAssetReader()).loadClip(animId);
+      if (!clip) throw new Error(`Failed to load ${animId} from the shipped pack`);
+      const eq = buildStudioEquipment(false);
+      const rings = eq.use('gymRings');
+      const cross = eq.use('cableCrossover');
+      const worldPosition = (obj: THREE.Object3D) => obj.getWorldPosition(new THREE.Vector3());
+
+      for (let i = 0; i < 96; i++) {
+        const cycle = i / 96;
+        const { positions, worldMatrices } = evaluateSkinnedClipFK(clip, cycle);
+        const left = positions.grip_socket_l;
+        const right = positions.grip_socket_r;
+        const frame = evaluateShanimFrame(
+          clip,
+          cycle,
+          worldMatrices.grip_socket_l,
+          worldMatrices.grip_socket_r,
+        );
+        applyEquipmentTrackToSet(eq, frame.equipmentStates);
+        if (animId === 'ring_push_up') {
+          expect(rings.root.visible).toBe(true);
+          expect(worldPosition(rings.ringL).distanceTo(left)).toBeLessThan(1e-5);
+          expect(worldPosition(rings.ringR).distanceTo(right)).toBeLessThan(1e-5);
+        } else if (animId === 'cable_rear_delt_fly') {
+          expect(cross.root.visible).toBe(true);
+          expect(worldPosition(cross.handleL).distanceTo(left)).toBeLessThan(1e-5);
+          expect(worldPosition(cross.handleR).distanceTo(right)).toBeLessThan(1e-5);
+          const direction = worldPosition(cross.pulleyL).sub(left).normalize();
+          expect(cross.handleL.getWorldDirection(new THREE.Vector3()).dot(direction)).toBeCloseTo(
+            1,
+            5,
+          );
+        } else {
+          expect(eq.cableHandle.visible).toBe(true);
+          const midpoint = left.clone().lerp(right, 0.5);
+          const axis = new THREE.Vector3(1, 0, 0).transformDirection(eq.cableHandle.matrixWorld);
+          expect(worldPosition(eq.cableHandle).distanceTo(midpoint)).toBeLessThan(1e-5);
+          expect(axis.dot(left.clone().sub(right).normalize())).toBeCloseTo(1, 5);
+        }
+      }
+    },
+  );
+
   it('verifies applyEquipmentTrackToSet parity for mirrored machines, sliding props, and landmine worldToLocal', () => {
     const eq = buildStudioEquipment(false);
     eq.ensureAllBuilt();

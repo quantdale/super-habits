@@ -169,8 +169,9 @@ export function positionCrossoverCables(
   const pR = cross.pulleyR.position;
   positionSegmentBetween(cross.strandL, pL, handL);
   positionSegmentBetween(cross.strandR, pR, handR);
-  cross.handleL.lookAt(pL);
-  cross.handleR.lookAt(pR);
+  // Strands use station-local points, but Object3D.lookAt expects a world target.
+  cross.handleL.lookAt(cross.pulleyL.getWorldPosition(new THREE.Vector3()));
+  cross.handleR.lookAt(cross.pulleyR.getWorldPosition(new THREE.Vector3()));
 }
 
 export function positionSeatedMachineArms(

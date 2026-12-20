@@ -19,17 +19,17 @@ from typing import Any
 
 from . import (
     EXERCISE_SPECS_PATH,
-    POSE_CACHE_DIR,
     QA_CACHE_DIR,
     REPO_ROOT,
     SHEETS_CACHE_DIR,
     SMOKE_OUT_DIR,
-    ensure_cache_dirs,
 )
+from .content_cache import read_object
 from .motion_compiler import compile_exercise
 from .qa_gate import evaluate_shanim_qa, write_qa_reports
 from .render_sheets import render_contact_sheet_and_gif
 from .shanim_encoder import build_packs_and_manifest
+from .video_extractor import bundle_key, pose_environment, read_pose_bundle
 
 PILOT_EXERCISES = [
     "cardio_run",
@@ -59,8 +59,9 @@ def run_pipeline(
     qa_dir: Path | None = None,
     include_retained_v1: bool = False,
 ) -> dict[str, Any]:
-    ensure_cache_dirs()
-    specs_all = json.loads(EXERCISE_SPECS_PATH.read_text(encoding="utf-8"))["exercises"]
+    if out_dir.resolve().is_relative_to((REPO_ROOT / "public").resolve()):
+        raise ValueError("Use batch_m6 --finalize for public packs, not diagnostic candidates")
+    specs_all = read_object(EXERCISE_SPECS_PATH)["exercises"]
 
     compiled_entries: list[dict[str, Any]] = []
     qa_results: list[dict[str, Any]] = []
@@ -74,15 +75,14 @@ def run_pipeline(
 
         sheet_path_str: str | None = None
         if render_sheets:
-            bundle_path = POSE_CACHE_DIR / f"{aid}_bundle.json"
             cycle_frames = None
-            video_path = None
-            if bundle_path.exists() and spec["primaryLane"] == "lane1_video":
-                b = json.loads(bundle_path.read_text(encoding="utf-8"))
-                cycle_frames = b.get("cycleFrames")
-                video_path = b.get("selectedVideoPath")
-            elif spec.get("selectedVideoFile"):
-                video_path = spec["selectedVideoFile"]
+            video_path = spec.get("selectedVideoFile")
+            if res["sourceLane"] == "lane1_video":
+                bundle = read_pose_bundle(spec, bundle_key(spec, pose_environment()))
+                if bundle is None:
+                    raise RuntimeError(f"Missing or stale reference bundle for {aid}")
+                cycle_frames = bundle["cycleFrames"]
+                video_path = bundle["selectedVideoPath"]
 
             sheets = render_contact_sheet_and_gif(
                 res["blob"],
@@ -153,7 +153,7 @@ def run_pipeline(
 def main() -> None:
     parser = argparse.ArgumentParser(description="SuperHabits Offline Motion Compiler & QA Gate")
     parser.add_argument("--smoke", action="store_true", help="Run 2-exercise smoke test into scratch cache")
-    parser.add_argument("--pilot", action="store_true", help="Run 14-exercise M5a pilot into public/studio3d + pilot_sheets")
+    parser.add_argument("--pilot", action="store_true", help="Run the 14-exercise pilot outside production")
     parser.add_argument("--exercises", nargs="+", default=[], help="animIds to compile")
     parser.add_argument("--out-dir", type=Path, default=SMOKE_OUT_DIR, help="Output directory (outside repo)")
     parser.add_argument("--sheets-dir", type=Path, default=None, help="Override contact sheet output directory")
@@ -165,7 +165,7 @@ def main() -> None:
 
     if args.pilot:
         targets = PILOT_EXERCISES
-        out_dir = REPO_ROOT / "public" / "studio3d"
+        out_dir = args.out_dir / "pilot"
         sheets_dir = args.sheets_dir or (SHEETS_CACHE_DIR.parent / "pilot_sheets")
         qa_dir = args.qa_dir or (QA_CACHE_DIR / "pilot")
         include_retained = True
@@ -189,7 +189,7 @@ def main() -> None:
         include_retained_v1=include_retained,
     )
     if args.pilot:
-        manifest_obj = json.loads(Path(summary["manifestPath"]).read_text(encoding="utf-8"))
+        manifest_obj = read_object(Path(summary["manifestPath"]))
         qa_by_id = {r["animId"]: r for r in summary["qaResults"]}
         cadence_updates = {}
         for aid in PILOT_EXERCISES:
@@ -205,7 +205,7 @@ def main() -> None:
                 "qaPassed": qr["passed"],
                 "metrics": qr["metrics"],
             }
-        cad_path = REPO_ROOT / "tools" / "motion-pipeline" / "pilot_cadence_updates.json"
+        cad_path = out_dir / "pilot_cadence_updates.json"
         cad_path.write_text(json.dumps({"pilotExercises": cadence_updates}, indent=2) + "\n", encoding="utf-8")
         print(f"[pilot] Wrote {cad_path}")
     print(json.dumps({k: v for k, v in summary.items() if k != "qaResults"}, indent=2))

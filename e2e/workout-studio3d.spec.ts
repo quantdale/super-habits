@@ -113,6 +113,31 @@ test.describe('Workout 3D Form Studio (Headless WebGL)', () => {
     await goToTab(page, 'workout');
   });
 
+  test('keeps the skinned badge inside its stacked pane and clear of Compare on narrow screens', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByText('3D Exercise Library (256)', { exact: true }).click();
+    const compare = page.getByRole('button', { name: 'Switch 3D rig to Compare', exact: true });
+    await compare.click();
+    const canvases = page.locator('[aria-label^="3D animated form demonstration of"] canvas');
+    await expect(canvases).toHaveCount(2);
+    const badge = page.getByText('SKINNED v2', { exact: true }).locator('..');
+    await expect(badge).toBeVisible();
+    const [baseline, skinned, label, controls] = await Promise.all([
+      canvases.first().boundingBox(),
+      canvases.last().boundingBox(),
+      badge.boundingBox(),
+      compare.locator('..').boundingBox(),
+    ]);
+    if (!baseline || !skinned || !label || !controls) throw new Error('Missing Compare layout');
+    expect(baseline.y + baseline.height).toBeLessThanOrEqual(skinned.y);
+    expect(label.y).toBeGreaterThanOrEqual(skinned.y);
+    expect(label.y + label.height).toBeLessThanOrEqual(controls.y);
+    expect(label.x).toBeGreaterThanOrEqual(skinned.x);
+    expect(label.x + label.width).toBeLessThanOrEqual(skinned.x + skinned.width);
+  });
+
   test('initializes live WebGL canvas, loads GLB asset, switches camera angles and playback/phase scrub controls with zero errors', async ({
     page,
   }) => {

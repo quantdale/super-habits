@@ -3975,11 +3975,10 @@ export function applySingleEquipmentState(
         positionCableStrands(eq.cableStrands, [pulleyLocal, mid.clone()]);
       } else if (att === 'cableHandle' && state.handTargetL && state.handTargetR) {
         eq.cableHandle.visible = true;
-        const hL = vec3(state.handTargetL);
-        const hR = vec3(state.handTargetR);
+        const hL = toTowerLocal(eq, vec3(state.handTargetL));
+        const hR = toTowerLocal(eq, vec3(state.handTargetR));
         positionBarBetween(eq.cableHandle, hR, hL);
-        const midLocal = toTowerLocal(eq, _vA.lerpVectors(hL, hR, 0.5));
-        positionCableStrands(eq.cableStrands, [pulleyLocal, midLocal]);
+        positionCableStrands(eq.cableStrands, [pulleyLocal, eq.cableHandle.position]);
       } else if (att === 'ankle_strap') {
         const targetWorld = state.worldPoints?.[0] ?? state.handTargetR ?? state.handTargetL;
         if (targetWorld) {
@@ -4087,7 +4086,11 @@ export function applySingleEquipmentState(
       const rings = eq.use('gymRings');
       applyRootTransform(rings.root, state.rootTransform);
       if (state.handTargetL && state.handTargetR) {
-        positionRingsAt(rings, vec3(state.handTargetL), vec3(state.handTargetR));
+        positionRingsAt(
+          rings,
+          rings.root.worldToLocal(vec3(state.handTargetL)),
+          rings.root.worldToLocal(vec3(state.handTargetR)),
+        );
       }
       break;
     }
@@ -4189,7 +4192,12 @@ export function applySingleEquipmentState(
       applyRootTransform(cross.root, state.rootTransform);
       const pulleyY = dof('pulley_height_l', 1.72);
       if (state.handTargetL && state.handTargetR) {
-        positionCrossoverCables(cross, pulleyY, vec3(state.handTargetL), vec3(state.handTargetR));
+        positionCrossoverCables(
+          cross,
+          pulleyY,
+          cross.root.worldToLocal(vec3(state.handTargetL)),
+          cross.root.worldToLocal(vec3(state.handTargetR)),
+        );
       }
       break;
     }

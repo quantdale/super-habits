@@ -9,13 +9,11 @@ Combines:
 - Deterministic winner selection for multi-video exercises (054, 216, 223)
 
 All pose caches are stored strictly outside Git in
-`C:\\Users\\palac\\.cache\\superhabits-motion\\poses\\`.
+`C:\\Users\\palac\\.cache\\superhabits-motion\\content-v1\\poses\\`.
 """
 
 from __future__ import annotations
 
-import hashlib
-import json
 import math
 import os
 from dataclasses import asdict, dataclass
@@ -27,9 +25,18 @@ import mediapipe as mp
 import numpy as np
 from mediapipe.tasks import python as mp_python
 from mediapipe.tasks.python import vision as mp_vision
+from mediapipe.tasks.python.vision.pose_landmarker import PoseLandmarker
 from scipy.signal import find_peaks, savgol_filter
 
-from . import MP_HEAVY_MODEL, POSE_CACHE_DIR, ensure_cache_dirs
+from . import COMPILER_DIR, MP_HEAVY_MODEL
+from .content_cache import (
+    POSE_CACHE_DIR,
+    digest,
+    file_digest,
+    read_record,
+    versions,
+    write_record,
+)
 
 L_SHO, R_SHO = 11, 12
 L_ELB, R_ELB = 13, 14
@@ -39,23 +46,64 @@ L_KNE, R_KNE = 25, 26
 L_ANK, R_ANK = 27, 28
 KEY_LMS = [0, L_SHO, R_SHO, L_ELB, R_ELB, L_WRI, R_WRI, L_HIP, R_HIP, L_KNE, R_KNE, L_ANK, R_ANK]
 
+_RTM_MODE = "balanced"
 _RTM_WHOLEBODY: Any = None
+_RTM_MODEL_KEY: str | None = None
 _MP_IMAGE_LANDMARKER: Any = None
+_MP_MODEL_KEY: str | None = None
+
+
+def _rtm_model_key() -> str:
+    # Mirror rtmlib's resolution without invoking its downloading constructor on a hit.
+    from rtmlib import Wholebody
+    from rtmlib.tools.file import _get_rtmhub_dir
+
+    config = Wholebody.MODE[_RTM_MODE]
+    checkpoints = Path(_get_rtmhub_dir()) / "checkpoints"
+    weights = {}
+    for role in ("det", "pose"):
+        archive = checkpoints / Path(config[role]).name
+        model = archive if archive.exists() else archive.with_suffix(".onnx")
+        weights[role] = file_digest(model)
+    return digest([config, weights, versions("rtmlib", "onnxruntime")])
+
+
+def _extractor_key() -> str:
+    return digest([file_digest(Path(__file__)), file_digest(COMPILER_DIR / "content_cache.py"),
+                   cv2.__version__, np.__version__, versions("scipy", "mediapipe")])
+
+
+def pose_environment() -> str:
+    return digest([_extractor_key(), file_digest(MP_HEAVY_MODEL), _rtm_model_key()])
+
+
+def bundle_key(spec: dict[str, Any], environment: str) -> str:
+    paths = set(spec.get("videoFiles", []))
+    if spec.get("selectedVideoFile"):
+        paths.add(spec["selectedVideoFile"])
+    return digest([environment, spec, {path: file_digest(Path(path)) for path in paths}])
+
+
+def read_pose_bundle(spec: dict[str, Any], key: str) -> dict[str, Any] | None:
+    return read_record(POSE_CACHE_DIR / f"{spec['animId']}_bundle.json", key)
 
 
 def get_rtm_wholebody() -> Any:
-    global _RTM_WHOLEBODY
-    if _RTM_WHOLEBODY is None:
+    global _RTM_WHOLEBODY, _RTM_MODEL_KEY
+    model_key = _rtm_model_key()
+    if _RTM_WHOLEBODY is None or model_key != _RTM_MODEL_KEY:
         import onnxruntime as ort
         ort.set_default_logger_severity(3)
         from rtmlib import Wholebody
-        _RTM_WHOLEBODY = Wholebody(mode="balanced", backend="onnxruntime", device="cpu")
+        _RTM_WHOLEBODY = Wholebody(mode=_RTM_MODE, backend="onnxruntime", device="cpu")
+        _RTM_MODEL_KEY = model_key
     return _RTM_WHOLEBODY
 
 
-def get_mp_image_landmarker() -> mp_vision.PoseLandmarker:
-    global _MP_IMAGE_LANDMARKER
-    if _MP_IMAGE_LANDMARKER is None:
+def get_mp_image_landmarker() -> PoseLandmarker:
+    global _MP_IMAGE_LANDMARKER, _MP_MODEL_KEY
+    model_key = file_digest(MP_HEAVY_MODEL)
+    if _MP_IMAGE_LANDMARKER is None or model_key != _MP_MODEL_KEY:
         opts = mp_vision.PoseLandmarkerOptions(
             base_options=mp_python.BaseOptions(
                 model_asset_path=str(MP_HEAVY_MODEL),
@@ -67,6 +115,7 @@ def get_mp_image_landmarker() -> mp_vision.PoseLandmarker:
             min_pose_presence_confidence=0.40,
         )
         _MP_IMAGE_LANDMARKER = mp_vision.PoseLandmarker.create_from_options(opts)
+        _MP_MODEL_KEY = model_key
     return _MP_IMAGE_LANDMARKER
 
 
@@ -93,17 +142,14 @@ def _angle_deg(a: np.ndarray, b: np.ndarray, c: np.ndarray) -> float:
 
 
 def _video_key(video_path: str) -> str:
-    base = os.path.basename(video_path)
-    digest = hashlib.sha1(base.encode("utf-8")).hexdigest()[:8]
-    stem = "".join(ch if ch.isalnum() or ch in ("-", "_") else "_" for ch in Path(base).stem)[:48]
-    return f"{stem}_{digest}"
+    return digest([video_path, file_digest(Path(video_path)), _extractor_key()])
 
 
-def detect_shots_and_motion(video_path: str) -> tuple[float, int, list[ShotSegment]]:
+def detect_shots_and_motion(video_path: str, *, force: bool = False) -> tuple[float, int, list[ShotSegment]]:
     vkey = _video_key(video_path)
     shot_meta_cache = POSE_CACHE_DIR / f"shots_{vkey}.json"
-    if shot_meta_cache.exists():
-        cached = json.loads(shot_meta_cache.read_text(encoding="utf-8"))
+    cached = None if force else read_record(shot_meta_cache, vkey)
+    if cached is not None:
         return float(cached["fps"]), int(cached["total_frames"]), [ShotSegment(**s) for s in cached["shots"]]
 
     cap = cv2.VideoCapture(video_path)
@@ -203,11 +249,7 @@ def detect_shots_and_motion(video_path: str) -> tuple[float, int, list[ShotSegme
             ShotSegment(0, max(0, idx - 1), 0.0, round(idx / fps, 3), round(idx / fps, 3), float(np.median(fd)), float(np.percentile(fd, 90)), 1.0)
         )
     shots.sort(key=lambda s: s.score, reverse=True)
-    POSE_CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    shot_meta_cache.write_text(
-        json.dumps({"fps": fps, "total_frames": idx, "shots": [asdict(s) for s in shots]}),
-        encoding="utf-8",
-    )
+    write_record(shot_meta_cache, vkey, {"fps": fps, "total_frames": idx, "shots": [asdict(s) for s in shots]})
     return fps, idx, shots
 
 
@@ -478,8 +520,8 @@ def segment_active_window_and_cadence(
     X = np.array(feats, dtype=np.float64)
     X_lr = np.array(lr_asym_feats, dtype=np.float64)
     win = 5 if n >= 7 else 3
-    Xs = savgol_filter(X, window_length=win, polyorder=2, axis=0)
-    X_lrs = savgol_filter(X_lr, window_length=win, polyorder=2, axis=0)
+    Xs = np.asarray(savgol_filter(X, window_length=win, polyorder=2, axis=0))
+    X_lrs = np.asarray(savgol_filter(X_lr, window_length=win, polyorder=2, axis=0))
 
     is_fast_cardio = cycle_unit in ("stride_pair", "crank_rev") or anim_id in ("jump_rope", "jumping_jack")
     dX = np.diff(Xs, axis=0, prepend=Xs[:1]) * eff_fps
@@ -684,9 +726,13 @@ def select_clean_cycle(part_a: dict[str, Any], exercise_spec: dict[str, Any]) ->
     return frames[i0:i1 + 1], round(actual_dur, 3)
 
 
-def run_rtmpose_on_cycle(video_path: str, frame_indices: list[int], cache_path: Path, max_samples: int = 22) -> dict[str, Any]:
-    if cache_path.exists():
-        return json.loads(cache_path.read_text(encoding="utf-8"))
+def run_rtmpose_on_cycle(
+    video_path: str, frame_indices: list[int], cache_path: Path, max_samples: int = 22, *, force: bool = False,
+) -> dict[str, Any]:
+    key = digest([_video_key(video_path), _rtm_model_key(), frame_indices, max_samples])
+    cached = None if force else read_record(cache_path, key)
+    if cached is not None:
+        return cached
 
     if len(frame_indices) > max_samples:
         sel_idx = np.unique(np.round(np.linspace(0, len(frame_indices) - 1, max_samples)).astype(int))
@@ -722,8 +768,7 @@ def run_rtmpose_on_cycle(video_path: str, frame_indices: list[int], cache_path: 
             results.append({"frame": fidx, "k2d": None, "scores": None})
     cap.release()
     payload = {"width": w, "height": h, "frames": results}
-    cache_path.parent.mkdir(parents=True, exist_ok=True)
-    cache_path.write_text(json.dumps(payload), encoding="utf-8")
+    write_record(cache_path, key, payload)
     return payload
 
 
@@ -733,15 +778,16 @@ def extract_exercise_pose_bundle(exercise_spec: dict[str, Any], force: bool = Fa
     native-FPS MediaPipe Heavy active-window extraction, clean cycle selection,
     and RTMPose COCO-WholeBody 2D extraction. Caches strictly under POSE_CACHE_DIR.
     """
-    ensure_cache_dirs()
     anim_id = exercise_spec["animId"]
     bundle_cache = POSE_CACHE_DIR / f"{anim_id}_bundle.json"
-    if bundle_cache.exists() and not force:
-        return json.loads(bundle_cache.read_text(encoding="utf-8"))
-
     video_files: list[str] = exercise_spec.get("videoFiles", [])
     if not video_files:
         raise FileNotFoundError(f"No reference videos configured for {anim_id}")
+
+    key = bundle_key(exercise_spec, pose_environment())
+    cached = None if force else read_pose_bundle(exercise_spec, key)
+    if cached is not None:
+        return cached
 
     candidates: list[dict[str, Any]] = []
     # Deterministic sorted order across duplicate videos
@@ -749,18 +795,18 @@ def extract_exercise_pose_bundle(exercise_spec: dict[str, Any], force: bool = Fa
         if not os.path.exists(vpath):
             continue
         vkey = _video_key(vpath)
-        src_fps, _, shots = detect_shots_and_motion(vpath)
+        src_fps, _, shots = detect_shots_and_motion(vpath, force=force)
         ranked_shots = rank_shots_by_pose_kinetics(vpath, shots, src_fps, max_probe_shots=3, exercise_spec=exercise_spec)
         probe_pairs = ranked_shots[:2] if ranked_shots else [(s, 1.0) for s in shots[:2]]
         max_win = 13.0 if exercise_spec["cycleUnit"] == "multi_stage_complex" else 7.0
 
         for shot, pose_score in probe_pairs:
             shot_cache = POSE_CACHE_DIR / f"{anim_id}_{vkey}_{shot.start_frame}_{shot.end_frame}.json"
-            if shot_cache.exists() and not force:
-                shot_data = json.loads(shot_cache.read_text(encoding="utf-8"))
-            else:
+            shot_key = digest([vkey, asdict(shot), src_fps, max_win, file_digest(MP_HEAVY_MODEL)])
+            shot_data = None if force else read_record(shot_cache, shot_key)
+            if shot_data is None:
                 shot_data = extract_shot_mediapipe_native(vpath, shot, src_fps, max_window_s=max_win)
-                shot_cache.write_text(json.dumps(shot_data), encoding="utf-8")
+                write_record(shot_cache, shot_key, shot_data)
 
             seg = segment_active_window_and_cadence(shot_data, exercise_spec)
             if not seg.get("ok"):
@@ -812,7 +858,7 @@ def extract_exercise_pose_bundle(exercise_spec: dict[str, Any], force: bool = Fa
     cycle_frames, period_s = select_clean_cycle(part_a_payload, exercise_spec)
     f0, f1 = cycle_frames[0]["frame"], cycle_frames[-1]["frame"]
     rtm_cache = POSE_CACHE_DIR / f"rtm_{anim_id}_{_video_key(best['videoPath'])}_{f0}_{f1}.json"
-    rtm_data = run_rtmpose_on_cycle(best["videoPath"], [f["frame"] for f in cycle_frames], rtm_cache)
+    rtm_data = run_rtmpose_on_cycle(best["videoPath"], [f["frame"] for f in cycle_frames], rtm_cache, force=force)
 
     bundle = {
         "animId": anim_id,
@@ -825,5 +871,5 @@ def extract_exercise_pose_bundle(exercise_spec: dict[str, Any], force: bool = Fa
         "cycleFrames": cycle_frames,
         "rtmData": rtm_data,
     }
-    bundle_cache.write_text(json.dumps(bundle), encoding="utf-8")
+    write_record(bundle_cache, key, bundle)
     return bundle

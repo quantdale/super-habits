@@ -1396,7 +1396,7 @@
       },
       "beltTravelPerCycle": 1.45,
       "sourceLane": "lane2_mocap",
-      "videoFile": "C:\\Users\\palac\\Desktop\\Exercise_Videos\\211 - Treadmill Run [1080p].mp4",
+      "videoFile": "211 - Treadmill Run [1080p].mp4",
       "fallbackReason": null,
       "equipmentBindings": [
         {
@@ -1504,7 +1504,7 @@
       },
       "beltTravelPerCycle": 0.0,
       "sourceLane": "lane3_hybrid",
-      "videoFile": "C:\\Users\\palac\\Desktop\\Exercise_Videos\\032 - Plate-Loaded Machine Row [1920p].mp4",
+      "videoFile": "032 - Plate-Loaded Machine Row [1920p].mp4",
       "fallbackReason": null,
       "equipmentBindings": [
         {
@@ -1575,7 +1575,7 @@
       },
       "beltTravelPerCycle": 0.0,
       "sourceLane": "lane3_hybrid",
-      "videoFile": "C:\\Users\\palac\\Desktop\\Exercise_Videos\\121 - Close-Grip Barbell Bench Press [1080p].mp4",
+      "videoFile": "121 - Close-Grip Barbell Bench Press [1080p].mp4",
       "fallbackReason": null,
       "equipmentBindings": [
         {
@@ -1985,7 +1985,7 @@
       },
       "beltTravelPerCycle": 0.0,
       "sourceLane": "lane3_hybrid",
-      "videoFile": "C:\\Users\\palac\\Desktop\\Exercise_Videos\\011 - Decline Barbell Bench Press [1920p].mp4",
+      "videoFile": "011 - Decline Barbell Bench Press [1920p].mp4",
       "fallbackReason": null,
       "equipmentBindings": [
         {
@@ -2053,7 +2053,7 @@
       },
       "beltTravelPerCycle": 0.0,
       "sourceLane": "lane3_hybrid",
-      "videoFile": "C:\\Users\\palac\\Desktop\\Exercise_Videos\\012 - Decline Dumbbell Press [720p].mp4",
+      "videoFile": "012 - Decline Dumbbell Press [720p].mp4",
       "fallbackReason": null,
       "equipmentBindings": [
         {
@@ -2784,7 +2784,7 @@
       },
       "beltTravelPerCycle": 0.0,
       "sourceLane": "lane3_hybrid",
-      "videoFile": "C:\\Users\\palac\\Desktop\\Exercise_Videos\\009 - Barbell Bench Press [1920p].mp4",
+      "videoFile": "009 - Barbell Bench Press [1920p].mp4",
       "fallbackReason": null,
       "equipmentBindings": [
         {
@@ -2818,7 +2818,7 @@
       },
       "beltTravelPerCycle": 0.0,
       "sourceLane": "lane3_hybrid",
-      "videoFile": "C:\\Users\\palac\\Desktop\\Exercise_Videos\\001 - Dumbbell Bench Press [1920p].mp4",
+      "videoFile": "001 - Dumbbell Bench Press [1920p].mp4",
       "fallbackReason": null,
       "equipmentBindings": [
         {
@@ -3027,7 +3027,7 @@
       },
       "beltTravelPerCycle": 0.0,
       "sourceLane": "lane3_hybrid",
-      "videoFile": "C:\\Users\\palac\\Desktop\\Exercise_Videos\\145 - Machine Hack Squat [720p].mp4",
+      "videoFile": "145 - Machine Hack Squat [720p].mp4",
       "fallbackReason": null,
       "equipmentBindings": [
         {
@@ -3260,7 +3260,7 @@
       },
       "beltTravelPerCycle": 0.0,
       "sourceLane": "lane2_mocap",
-      "videoFile": "C:\\Users\\palac\\Desktop\\Exercise_Videos\\205 - High Knees Sprint Drill [1080p].mp4",
+      "videoFile": "205 - High Knees Sprint Drill [1080p].mp4",
       "fallbackReason": null,
       "equipmentBindings": []
     },
@@ -3278,7 +3278,7 @@
       },
       "beltTravelPerCycle": 0.0,
       "sourceLane": "lane3_hybrid",
-      "videoFile": "C:\\Users\\palac\\Desktop\\Exercise_Videos\\129 - Seated Hip Abduction Machine [1080p].mp4",
+      "videoFile": "129 - Seated Hip Abduction Machine [1080p].mp4",
       "fallbackReason": null,
       "equipmentBindings": [
         {
@@ -3305,7 +3305,7 @@
       },
       "beltTravelPerCycle": 0.0,
       "sourceLane": "lane3_hybrid",
-      "videoFile": "C:\\Users\\palac\\Desktop\\Exercise_Videos\\130 - Seated Hip Adduction Machine [2026p].mp4",
+      "videoFile": "130 - Seated Hip Adduction Machine [2026p].mp4",
       "fallbackReason": null,
       "equipmentBindings": [
         {
@@ -3389,7 +3389,7 @@
       },
       "beltTravelPerCycle": 0.0,
       "sourceLane": "lane3_hybrid",
-      "videoFile": "C:\\Users\\palac\\Desktop\\Exercise_Videos\\014 - Incline Barbell Press [1920p].mp4",
+      "videoFile": "014 - Incline Barbell Press [1920p].mp4",
       "fallbackReason": null,
       "equipmentBindings": [
         {
@@ -3495,7 +3495,7 @@
       },
       "beltTravelPerCycle": 0.0,
       "sourceLane": "lane3_hybrid",
-      "videoFile": "C:\\Users\\palac\\Desktop\\Exercise_Videos\\003 - Incline Dumbbell Press [1920p].mp4",
+      "videoFile": "003 - Incline Dumbbell Press [1920p].mp4",
       "fallbackReason": null,
       "equipmentBindings": [
         {
@@ -3559,7 +3559,7 @@
       },
       "beltTravelPerCycle": 0.95,
       "sourceLane": "lane2_mocap",
-      "videoFile": "C:\\Users\\palac\\Desktop\\Exercise_Videos\\206 - Incline Power Walk [2160p].mp4",
+      "videoFile": "206 - Incline Power Walk [2160p].mp4",
       "fallbackReason": null,
       "equipmentBindings": [
         {
@@ -4091,7 +4091,7 @@
       },
       "beltTravelPerCycle": 0.0,
       "sourceLane": "lane3_hybrid",
-      "videoFile": "C:\\Users\\palac\\Desktop\\Exercise_Videos\\088 - Leaning Single-Arm Lateral Raise [2160p].mp4",
+      "videoFile": "088 - Leaning Single-Arm Lateral Raise [2160p].mp4",
       "fallbackReason": "video_extract_fallback: Video pose extraction failed across all shots for leaning_db_lateral_raise",
       "equipmentBindings": [
         {
@@ -4129,7 +4129,7 @@
       },
       "beltTravelPerCycle": 0.0,
       "sourceLane": "lane3_hybrid",
-      "videoFile": "C:\\Users\\palac\\Desktop\\Exercise_Videos\\131 - Seated Leg Extension [1080p].mp4",
+      "videoFile": "131 - Seated Leg Extension [1080p].mp4",
       "fallbackReason": null,
       "equipmentBindings": [
         {
@@ -4157,7 +4157,7 @@
       },
       "beltTravelPerCycle": 0.0,
       "sourceLane": "retained_v1",
-      "videoFile": "C:\\Users\\palac\\Desktop\\Exercise_Videos\\144 - Leg Press [00m05s-01m57s] [1080p].mp4",
+      "videoFile": "144 - Leg Press [00m05s-01m57s] [1080p].mp4",
       "fallbackReason": "Quality-First retain V1: contact_allowed_pair:contact_squash=2.75cm > 1.2cm; col_foot_l<->lp_footplate:env_pen=1.31cm > 0.25cm; grip_socket:grip_err=1.63cm >= 1.5cm; rom_excursion_angle:joint_sweep=51.1deg < 55.0deg",
       "equipmentBindings": []
     },
@@ -4261,7 +4261,7 @@
       },
       "beltTravelPerCycle": 0.0,
       "sourceLane": "lane3_hybrid",
-      "videoFile": "C:\\Users\\palac\\Desktop\\Exercise_Videos\\127 - Lying Leg Curl [00m06s-01m59s] [2160p].mp4",
+      "videoFile": "127 - Lying Leg Curl [00m06s-01m59s] [2160p].mp4",
       "fallbackReason": null,
       "equipmentBindings": [
         {
@@ -4315,7 +4315,7 @@
       },
       "beltTravelPerCycle": 0.0,
       "sourceLane": "lane3_hybrid",
-      "videoFile": "C:\\Users\\palac\\Desktop\\Exercise_Videos\\006 - Seated Machine Chest Press [1920p].mp4",
+      "videoFile": "006 - Seated Machine Chest Press [1920p].mp4",
       "fallbackReason": null,
       "equipmentBindings": [
         {
@@ -4340,7 +4340,7 @@
       },
       "beltTravelPerCycle": 0.0,
       "sourceLane": "lane3_hybrid",
-      "videoFile": "C:\\Users\\palac\\Desktop\\Exercise_Videos\\065 - Machine Shoulder Press [1920p].mp4",
+      "videoFile": "065 - Machine Shoulder Press [1920p].mp4",
       "fallbackReason": null,
       "equipmentBindings": [
         {
@@ -4678,7 +4678,7 @@
       },
       "beltTravelPerCycle": 0.0,
       "sourceLane": "lane3_hybrid",
-      "videoFile": "C:\\Users\\palac\\Desktop\\Exercise_Videos\\022 - Pec Deck Machine Fly [1920p].mp4",
+      "videoFile": "022 - Pec Deck Machine Fly [1920p].mp4",
       "fallbackReason": null,
       "equipmentBindings": [
         {
@@ -5221,7 +5221,7 @@
       },
       "beltTravelPerCycle": 0.0,
       "sourceLane": "lane3_hybrid",
-      "videoFile": "C:\\Users\\palac\\Desktop\\Exercise_Videos\\083 - Reverse Pec Deck Fly [1920p].mp4",
+      "videoFile": "083 - Reverse Pec Deck Fly [1920p].mp4",
       "fallbackReason": null,
       "equipmentBindings": [
         {
@@ -5500,7 +5500,7 @@
       },
       "beltTravelPerCycle": 0.0,
       "sourceLane": "lane3_hybrid",
-      "videoFile": "C:\\Users\\palac\\Desktop\\Exercise_Videos\\128 - Seated Calf Raise Machine [1080p].mp4",
+      "videoFile": "128 - Seated Calf Raise Machine [1080p].mp4",
       "fallbackReason": null,
       "equipmentBindings": [
         {
@@ -5598,7 +5598,7 @@
       },
       "beltTravelPerCycle": 0.0,
       "sourceLane": "lane3_hybrid",
-      "videoFile": "C:\\Users\\palac\\Desktop\\Exercise_Videos\\132 - Seated Machine Leg Curl [720p].mp4",
+      "videoFile": "132 - Seated Machine Leg Curl [720p].mp4",
       "fallbackReason": null,
       "equipmentBindings": [
         {
@@ -5994,7 +5994,7 @@
       },
       "beltTravelPerCycle": 0.0,
       "sourceLane": "lane3_hybrid",
-      "videoFile": "C:\\Users\\palac\\Desktop\\Exercise_Videos\\007 - Smith Machine Bench Press [1920p].mp4",
+      "videoFile": "007 - Smith Machine Bench Press [1920p].mp4",
       "fallbackReason": null,
       "equipmentBindings": [
         {
@@ -6031,7 +6031,7 @@
       },
       "beltTravelPerCycle": 0.0,
       "sourceLane": "lane3_hybrid",
-      "videoFile": "C:\\Users\\palac\\Desktop\\Exercise_Videos\\146 - Smith Machine Squat [360p].mp4",
+      "videoFile": "146 - Smith Machine Squat [360p].mp4",
       "fallbackReason": null,
       "equipmentBindings": [
         {
@@ -6113,7 +6113,7 @@
       },
       "beltTravelPerCycle": 0.0,
       "sourceLane": "lane3_hybrid",
-      "videoFile": "C:\\Users\\palac\\Desktop\\Exercise_Videos\\018 - Spoto Press [00m20s-01m26s] [1080p].mp4",
+      "videoFile": "018 - Spoto Press [00m20s-01m26s] [1080p].mp4",
       "fallbackReason": null,
       "equipmentBindings": [
         {

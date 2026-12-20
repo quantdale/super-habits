@@ -259,7 +259,8 @@ export function ExerciseDemoStage({
                 pointerEvents="none"
                 style={{
                   position: 'absolute',
-                  bottom: isNarrow ? 48 : 86,
+                  top: isNarrow ? 10 : undefined,
+                  bottom: isNarrow ? undefined : 86,
                   right: 14,
                   paddingHorizontal: 8,
                   paddingVertical: 3,

@@ -18,6 +18,7 @@ import json
 import math
 import subprocess
 import tempfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
@@ -31,16 +32,25 @@ from . import (
     EQUIP_MJCF_DIR,
     GLB_PATH,
     HAND_GRIP_IDS,
-    POSE_CACHE_DIR,
+    MP_HEAVY_MODEL,
     SHANIM_ACTIVE_BONES,
     SHEETS_CACHE_DIR,
-    ensure_cache_dirs,
     load_rest_spec,
     quat_xyzw_to_wxyz,
 )
-import xml.etree.ElementTree as ET
+from .content_cache import (
+    POSE_CACHE_DIR,
+    digest,
+    file_digest,
+    read_record,
+    write_record,
+)
 from .shanim_encoder import EquipBindingSpec, decode_shanim_clip
-from .video_extractor import detect_shots_and_motion, rank_shots_by_pose_kinetics
+from .video_extractor import (
+    _video_key,
+    detect_shots_and_motion,
+    rank_shots_by_pose_kinetics,
+)
 
 # Camera presets matching reboot/workout/studio3d/cameraAngles.ts
 CAMERA_ANGLES: list[tuple[str, float, float, float]] = [
@@ -466,10 +476,11 @@ def _find_single_shot_ref_frames(
     """
     if not video_path or not Path(video_path).exists():
         return None
-    ensure_cache_dirs()
     cache = POSE_CACHE_DIR / f"{anim_id}_refshot_v2.json"
-    if cache.exists():
-        info = json.loads(cache.read_text(encoding="utf-8"))
+    key = digest([_video_key(video_path), file_digest(Path(__file__)), file_digest(MP_HEAVY_MODEL),
+                  exercise_spec, duration_sec, n_frames])
+    info = read_record(cache, key)
+    if info is not None:
         f0, f1 = int(info["f0"]), int(info["f1"])
         return [int(x) for x in np.round(np.linspace(f0, f1, n_frames))]
 
@@ -519,7 +530,7 @@ def _find_single_shot_ref_frames(
         t1 = min(best_shot.end_s - 0.15, t0 + max(duration_sec, 1.5))
         f0 = max(best_shot.start_frame, int(round(t0 * src_fps)))
         f1 = min(best_shot.end_frame, max(f0 + n_frames, int(round(t1 * src_fps))))
-    cache.write_text(json.dumps({"f0": f0, "f1": f1, "start_s": f0 / src_fps, "end_s": f1 / src_fps}), encoding="utf-8")
+    write_record(cache, key, {"f0": f0, "f1": f1, "start_s": f0 / src_fps, "end_s": f1 / src_fps})
     return [int(x) for x in np.round(np.linspace(f0, f1, n_frames))]
 
 
@@ -573,7 +584,6 @@ def render_contact_sheet_and_gif(
     cell_h: int = 280,
     n_frames: int = 8,
 ) -> dict[str, Path]:
-    ensure_cache_dirs()
     target_dir = out_dir or SHEETS_CACHE_DIR
     target_dir.mkdir(parents=True, exist_ok=True)
     anim_id = exercise_spec["animId"]

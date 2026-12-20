@@ -32,13 +32,20 @@ from __future__ import annotations
 import json
 import math
 import struct
+from collections.abc import Sequence
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any, Literal
 
 import numpy as np
 
-from . import BODY_PART_PACKS, GRIP_NAME_TO_ID, GRIP_NONE_ID, HAND_GRIP_IDS, SHANIM_ACTIVE_BONES
+from . import (
+    BODY_PART_PACKS,
+    GRIP_NAME_TO_ID,
+    GRIP_NONE_ID,
+    HAND_GRIP_IDS,
+    SHANIM_ACTIVE_BONES,
+)
 
 SHANIM_MAGIC = b"SHAN"
 SHANIM_VERSION = 1
@@ -176,8 +183,8 @@ class ShanimClipData:
     pelvis_pos: np.ndarray              # [K, 3] glTF meters
     bone_quats_xyzw: np.ndarray         # [K, B, 4] glTF local quaternions (x, y, z, w)
     contraction01: np.ndarray           # [K] in [0, 1]
-    grip_l: list[str | int] | np.ndarray = field(default_factory=lambda: [])  # [K]
-    grip_r: list[str | int] | np.ndarray = field(default_factory=lambda: [])  # [K]
+    grip_l: Sequence[str | int] | np.ndarray = field(default_factory=list)  # [K]
+    grip_r: Sequence[str | int] | np.ndarray = field(default_factory=list)  # [K]
     phase_bounds: tuple[float, float, float, float] = (0.40, 0.50, 0.84, 1.00)
     phase_scrub: tuple[float, float, float, float] = (0.20, 0.45, 0.68, 0.92)
     active_bones: tuple[str, ...] = SHANIM_ACTIVE_BONES
@@ -267,7 +274,7 @@ def encode_shanim_clip(clip: ShanimClipData) -> bytes:
         g_r = _resolve_grip_id(clip.grip_r[fi] if fi < len(clip.grip_r) else None)
         chunks.append(struct.pack("<3B", c01, g_l, g_r))
 
-        for eb, tr in zip(dynamic_bindings, clip.equip_tracks):
+        for eb, tr in zip(dynamic_bindings, clip.equip_tracks, strict=True):
             if eb.track_kind == "transform6":
                 ep = tr["pos"][fi]
                 eq = tr["quat"][fi]
@@ -392,6 +399,11 @@ def decode_shanim_clip(
     )
 
 
+def _public_reference(file: str | None) -> str | None:
+    # Also strip Windows paths when rebuilding old metadata on Linux.
+    return PureWindowsPath(file).name if file else None
+
+
 def build_packs_and_manifest(
     compiled_entries: list[dict[str, Any]],
     out_root: Path,
@@ -440,7 +452,7 @@ def build_packs_and_manifest(
             "surfaceSpec": item["surfaceSpec"],
             "beltTravelPerCycle": round(float(item.get("beltTravelPerCycle", 0.0)), 4),
             "sourceLane": item["sourceLane"],
-            "videoFile": item.get("videoFile"),
+            "videoFile": _public_reference(item.get("videoFile")),
             "fallbackReason": item.get("fallbackReason"),
             "equipmentBindings": item.get("equipmentBindings", []),
         }
@@ -456,7 +468,7 @@ def build_packs_and_manifest(
             "surfaceSpec": ret["surfaceSpec"],
             "beltTravelPerCycle": round(float(ret.get("beltTravelPerCycle", 0.0)), 4),
             "sourceLane": "retained_v1",
-            "videoFile": ret.get("videoFile"),
+            "videoFile": _public_reference(ret.get("videoFile")),
             "fallbackReason": ret.get("fallbackReason", "Retained baseline v1"),
             "equipmentBindings": [],
         }
