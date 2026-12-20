@@ -35,6 +35,13 @@ import { Platform } from 'react-native';
  * | linked_action event      | levt   |
  * | linked_action execution  | lexec  |
  * | gamification event       | gxp    |
+ * | backup generation snap   | gsnap  |
+ * | command review token     | cmd    |
+ * | ai_conversations         | aiconv |
+ * | ai_messages              | aimsg  |
+ * | ai provider profile      | aiprof |
+ * | ai action batch / item   | aibatch|
+ * | ai batch confirm token   | aitok  |
  */
 
 const RANDOM_ALPHABET = '0123456789abcdefghijklmnopqrstuvwxyz';

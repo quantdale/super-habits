@@ -7,11 +7,13 @@ import { createContext, useContext } from 'react';
 export type AppSection = 'overview' | 'todos' | 'habits' | 'pomodoro' | 'workout' | 'calories';
 
 /**
- * Dedicated supporting pages (no longer modal drawers).
+ * Supporting destinations in `RebootAppShell`: `momentum` (Passport) renders in
+ * the main studio canvas, while `settings` and `assistant` open the full-screen
+ * Settings modal over the last core studio.
  */
 export type SupportingDestination = 'momentum' | 'assistant' | 'settings';
 
-/** All nine first-class navigable pages in the Momentum Mosaic shell. */
+/** All nine navigable destinations in the V2 Living Sanctuary shell (`RebootAppShell`). */
 export type AppDestination = AppSection | SupportingDestination;
 
 export type NavigationContextValue = {

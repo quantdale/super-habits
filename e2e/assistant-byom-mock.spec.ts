@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 
 const MOCK_BASE_URL = 'https://mock-ai.superhabits.test/v1';
 

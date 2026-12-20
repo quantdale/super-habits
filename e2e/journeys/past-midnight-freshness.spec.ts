@@ -1,5 +1,6 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from '../fixtures';
 import { advanceToNextDay, installClock, pageLocalNow } from '../helpers/clock';
+import { installDbHarness } from '../helpers/dbHarness';
 import { clickCaloriesAddEntry, fillCaloriesMacros } from '../helpers/forms';
 import { expectRows, switchSection } from '../helpers/oracles';
 import { seedFixture } from '../helpers/seed';
@@ -32,15 +33,113 @@ const HABIT_NAME = 'Habit 1 — ☕';
 /** Binary check-in state for a given today-count. */
 const checkInLabel = (count: number) => new RegExp(`${HABIT_NAME}: ${count} of 1 today`);
 
-test.describe('P1 — Maya, the Daily Driver — J2b past-midnight freshness: no mounted surface labels a stale day "Today" (CG-1 — fix-day-rollover-refresh) @p0', () => {
+type DiagnosticEvent = {
+  type: 'console' | 'pageerror' | 'response' | 'requestfailed';
+  message?: string;
+  url?: string;
+  method?: string;
+  status?: number;
+};
+
+const MAX_DIAGNOSTIC_EVENTS = 80;
+
+test.describe
+  .serial('P1 — Maya, the Daily Driver — J2b past-midnight freshness: no mounted surface labels a stale day "Today" (CG-1 — fix-day-rollover-refresh) @p0', () => {
   let context: BrowserContext;
   let page: Page;
+  const diagnosticEvents: DiagnosticEvent[] = [];
 
   test.beforeAll(async ({ browser }) => {
     context = await browser.newContext({ timezoneId: JOURNEY_TZ });
     page = await context.newPage();
+    page.on('console', (message) => {
+      if (message.type() !== 'error' && message.type() !== 'warning') return;
+      if (diagnosticEvents.length < MAX_DIAGNOSTIC_EVENTS) {
+        diagnosticEvents.push({
+          type: 'console',
+          message: `[${message.type()}] ${message.text()}`,
+        });
+      }
+    });
+    page.on('pageerror', (error) => {
+      if (diagnosticEvents.length < MAX_DIAGNOSTIC_EVENTS) {
+        diagnosticEvents.push({ type: 'pageerror', message: error.stack ?? error.message });
+      }
+    });
+    page.on('response', (response) => {
+      if (response.status() < 400) return;
+      if (diagnosticEvents.length < MAX_DIAGNOSTIC_EVENTS) {
+        diagnosticEvents.push({
+          type: 'response',
+          url: response.url(),
+          method: response.request().method(),
+          status: response.status(),
+        });
+      }
+    });
+    page.on('requestfailed', (request) => {
+      if (diagnosticEvents.length < MAX_DIAGNOSTIC_EVENTS) {
+        diagnosticEvents.push({
+          type: 'requestfailed',
+          url: request.url(),
+          method: request.method(),
+          message: request.failure()?.errorText ?? 'request failed',
+        });
+      }
+    });
+    await installDbHarness(page);
     // Install the fake clock BEFORE the first render.
     await installClock(page, new Date(START_EPOCH));
+  });
+
+  test.afterEach(async ({ browserName }, testInfo) => {
+    void browserName;
+    if (testInfo.status === testInfo.expectedStatus || !page) return;
+    const browser = await page
+      .evaluate(() => ({
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'unknown',
+        userAgent: navigator.userAgent,
+      }))
+      .catch(() => ({ timezone: process.env.TZ ?? 'unknown', userAgent: 'unavailable' }));
+    try {
+      await testInfo.attach('qa-diagnostics.json', {
+        body: JSON.stringify(
+          {
+            schemaVersion: 1,
+            capturedAt: new Date().toISOString(),
+            test: {
+              id: testInfo.testId,
+              title: testInfo.titlePath.join(' › '),
+              project: testInfo.project.name,
+              status: testInfo.status,
+              expectedStatus: testInfo.expectedStatus,
+              retry: testInfo.retry,
+            },
+            environment: {
+              ci: process.env.CI === 'true',
+              baseUrl: testInfo.project.use.baseURL ?? null,
+              timezone: browser.timezone,
+              viewport: page.viewportSize(),
+              userAgent: browser.userAgent,
+            },
+            events: diagnosticEvents,
+          },
+          null,
+          2,
+        ),
+        contentType: 'application/json',
+      });
+    } catch {
+      // Preserve the original test failure if the browser already closed.
+    }
+    try {
+      await testInfo.attach('qa-failure-screenshot.png', {
+        body: await page.screenshot({ animations: 'disabled' }),
+        contentType: 'image/png',
+      });
+    } catch {
+      // Playwright's built-in screenshot/trace policy remains the fallback.
+    }
   });
 
   test.afterAll(async () => {

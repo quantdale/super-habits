@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   BACKUP_ENTITIES,
@@ -71,5 +73,20 @@ describe('backup inventory coherence', () => {
     // append-only and a queued delete must be refused.
     expect(BACKUP_NEVER_DELETED_ENTITIES.has('pomodoro_sessions')).toBe(true);
     expect(BACKUP_HARD_DELETE_ENTITIES.has('pomodoro_sessions')).toBe(false);
+  });
+
+  it('imports every backup entity via applyRemote* in core/portable/portableImport.ts', () => {
+    const source = readFileSync(
+      resolve(__dirname, '..', 'core', 'portable', 'portableImport.ts'),
+      'utf8',
+    );
+    const importedEntities = [
+      ...source.matchAll(
+        /await\s+applyRemote\w+\s*\(\s*transactionDb\s*,\s*typed<[^>]+>\(\s*'([a-z_]+)'\s*\)/g,
+      ),
+    ].map((match) => match[1]);
+
+    expect([...importedEntities].sort()).toEqual([...BACKUP_ENTITIES].sort());
+    expect(new Set(importedEntities).size).toBe(importedEntities.length);
   });
 });

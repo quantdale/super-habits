@@ -10,13 +10,32 @@ Only one tab of localhost:8081 should be open (OPFS lock).
 
 ## Running tests
 
-npm run e2e — run all tests headless (feature E2E specs)
-npm run e2e:report — open the last HTML report
-npm run e2e:headed — run with visible browser (debug)
-npm run e2e:debug — run with Playwright inspector
-npm run e2e:journeys — run the journey suite (`e2e/journeys/`) headless
-npm run e2e:journeys:p0 — run only the P0 journeys (quick local check; CI PRs run all journeys)
-npm run e2e:sync — run the remote-boundary journeys against `dist-sync/` (see [Dummy-Supabase build](#dummy-supabase-build))
+- `npm run e2e` — run the 4 standard projects headless (`chromium`, `journeys`, `pwa`, `visual`)
+- `npm run e2e:report` — open the last HTML report
+- `npm run e2e:headed` — run `chromium` + `journeys` with visible browser (debug)
+- `npm run e2e:debug` — run `chromium` + `journeys` with Playwright inspector
+- `npm run e2e:journeys` — run the journey suite (`e2e/journeys/`) headless
+- `npm run e2e:journeys:p0` — run only the P0 journeys (quick local check; CI PRs run all journeys)
+- `npm run visual` / `npm run visual:update` — run or regenerate platform-scoped visual regression baselines (`visual` project)
+- `npm run e2e:simulation` — run opt-in `simulation` self-tests against `dist-sim/` (after `npm run build:e2e:sim`)
+- `npm run e2e:sync` — run opt-in `journeys-sync` remote-boundary journeys against `dist-sync/` on `:8082` (see [Dummy-Supabase build](#dummy-supabase-build))
+
+Multi-worktree / port isolation (when `:8081` or `:8082` is busy):
+
+```bash
+# POSIX (bash/zsh)
+E2E_PORT=8091 npm run e2e:journeys:p0
+E2E_SYNC_PORT=8092 npm run e2e:sync
+npm run qa:simulation -- --port 8093
+```
+
+```powershell
+# Windows PowerShell (pwsh — POSIX `VAR=val cmd` fails in PowerShell)
+npx cross-env E2E_PORT=8091 npm run e2e:journeys:p0
+$env:E2E_PORT = '8091'; npx playwright test --project=chromium
+npx cross-env E2E_SYNC_PORT=8092 npm run e2e:sync
+npm run qa:simulation -- --port 8093
+```
 
 Journey caveats:
 
@@ -26,8 +45,8 @@ Journey caveats:
 
 ## Output
 
-.cursor/playwright-output/e2e-report/ — HTML report
-.cursor/playwright-output/e2e-failures/ — failure screenshots
+- `.cursor/playwright-output/e2e-report/` — HTML report and machine-readable `report.json` (used by `scripts/e2e-retry-report.mjs`)
+- `.cursor/playwright-output/e2e-failures/` — `retain-on-failure` traces, failure screenshots, and failure diagnostic attachments (`qa-diagnostics.json` / `qa-failure-screenshot.png` for standard specs; `qa-journey-diagnostics.json` / `qa-journey-failure-screenshot.png` for `defineJourney` specs)
 
 ## Test files
 
@@ -42,9 +61,6 @@ pomodoro.spec.ts — Pomodoro (start timer, session log, empty history)
 workout.spec.ts — Workout (add routine, complete, delete, empty state, validation, persistence)
 calories.spec.ts — Calories (add entry, meal type, Form/Diary persistence, daily total, empty state, validation)
 settings.spec.ts — Settings backup/restore eligibility and disclosures
-command.spec.ts — Command-center launcher, overlay, parse/edit/confirm flow
-command.eval.mock.spec.ts / command.eval.internal.spec.ts — Command draft quality/evaluation suites
-command.observation.mock.spec.ts / command.observation.internal.spec.ts — Command observation/fallback suites
 boundary.spec.ts — Cross-feature boundary and regression cases
 infrastructure.spec.ts — Cross-cutting: COEP/COOP headers, SW cache, OPFS lock, crossOriginIsolated
 
@@ -105,27 +121,18 @@ Sync/restore journeys need a `dist/` that was exported with a configuration wher
 
 ### The `journeys-sync` project (`npm run e2e:sync`)
 
-The dedicated project selects exactly the remote-boundary journey steps (J3 reconnect-push, J4 backend failures, J5 restore round-trip — all tagged `@sync`) via per-project `grep: /@sync/`, runs them against `dist-sync/` on `localhost:8082`, and is **opt-in** — the default `npm run e2e` script lists the four standard projects (chromium, journeys, simulation, pwa) explicitly, so PRs never wait on (or require) the `dist-sync/` build.
+The dedicated project selects exactly the remote-boundary journey steps (J3 reconnect-push, J4 backend failures, J5 restore round-trip — all tagged `@sync`) via per-project `grep: /@sync/`, runs them against `dist-sync/` on `localhost:8082` (overridable via `E2E_SYNC_PORT`), and is **opt-in** — the default `npm run e2e` script lists the four standard projects (`chromium`, `journeys`, `pwa`, `visual`) explicitly (with `simulation` and `journeys-sync` opt-in across the 6 total Playwright projects), so PRs never wait on (or require) the `dist-sync/` build.
 
 ```bash
-# Build the dummy-env export FIRST (--clear avoids a Metro transform cache that
-# can carry the previous build's non-Supabase env into the bundle):
-EXPO_NO_DOTENV=1 EXPO_PUBLIC_SUPABASE_URL=https://dummy.supabase.co \
-EXPO_PUBLIC_SUPABASE_ANON_KEY=dummy-anon-key \
-npx expo export -p web --output-dir dist-sync --clear
+# Build the dummy-env export FIRST (sets EXPO_NO_DOTENV=1, dummy Supabase URL/key,
+# EXPO_PUBLIC_CLOUD_ACCOUNT_ENABLED=1, and injects the generated SW revision):
+npm run build:sync
 
 # Then run the dedicated lane:
 npm run e2e:sync              # playwright test --project=journeys-sync
 ```
 
-`npm run e2e:sync` sets `E2E_BASE_URL=http://localhost:8082` and
-`E2E_DIST_DIR=dist-sync`; the DB harness (`APP_BASE_URL` in
-`e2e/helpers/dbHarness.ts`), its wa-sqlite WASM discovery, the config's
-`webServer`, and `globalSetup` all read the same env (defaults stay on
-`:8081`/`dist`, so every other project is unaffected). The static server
-(`scripts/serve-e2e.js`) gained `--port`/`-p` and `--dist`/`-d` arguments —
-defaults unchanged (`8081` → `dist/`), the sync lane passes
-`--port 8082 --dist dist-sync`.
+`npm run e2e:sync` sets `E2E_DIST_DIR=dist-sync` (which defaults `playwright.config.ts` to `:8082` unless `E2E_SYNC_PORT` or `E2E_BASE_URL` overrides it); the DB harness (`APP_BASE_URL` in `e2e/helpers/dbHarness.ts`), its wa-sqlite WASM discovery, the config's `webServer`, and `globalSetup` all read the same env (defaults stay on `:8081`/`dist`, so every other project is unaffected). The static server (`scripts/serve-e2e.js`) takes `--port`/`-p` and `--dist`/`-d` arguments — defaults unchanged (`8081` → `dist/`), and the sync lane passes `--port 8082 --dist dist-sync`.
 
 On a standard `dist/` build the remote-boundary steps stay runtime-gated
 (`test.fixme(!<boundaryDetected>, …)` — J4/J5 already were; J3's reconnect-push
@@ -143,7 +150,7 @@ reconnect assertions run in the `journeys-sync` lane against `dist-sync/`.
 
 - Playwright uses `workers: 1` (see `playwright.config.ts`): parallel workers hit the same OPFS SQLite lock on `localhost:8081` and time out.
 - Prefer `getByText` for `Button` / `Pressable` labels — RN Web often does not expose `role=button` + accessible name the way Playwright expects.
-- Use `load` instead of `networkidle` for navigation — Metro keeps a live connection open so `networkidle` may never fire.
+- Use `domcontentloaded` instead of `networkidle` for navigation (matching `playwright.config.ts`) — `networkidle` waits for all network activity to stop and can hang on dev servers with live connections; override with `page.waitForLoadState('networkidle')` only when specifically needed.
 - Failure screenshots and traces go to `outputDir` in `playwright.config.ts` (`.cursor/playwright-output/e2e-failures/`).
 - Tests run against the static web export (`dist/`) served by `scripts/serve-e2e.js`.
 - OPFS lock: infrastructure.spec.ts opens two contexts to test the lock

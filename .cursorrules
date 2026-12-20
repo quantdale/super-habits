@@ -2,38 +2,34 @@
 
 ## Primary architecture map
 
-Before searching the repo for files, opening broad file trees, or proposing new paths, **read and use** `@docs/PROJECT_STRUCTURE_MAP.md` as the source of truth for directory roles, import boundaries, sync/ID rules, and where logic belongs. Prefer it over ad-hoc exploration to save context.
+Before searching the repo for files, opening broad file trees, or proposing new paths, **read and use** `@docs/PROJECT_STRUCTURE_MAP.md` as the source of truth for directory roles, live V2 Living Sanctuary screen mounts, import boundaries, sync/ID rules, and where logic belongs. Prefer it over ad-hoc exploration to save context.
 
 If a requested change would violate `PROJECT_STRUCTURE_MAP.md` (or project invariants there: soft delete, migrations, sync enqueue, `createId`/`toDateKey`), **stop and ask the user for clarification or an explicit exception** instead of silently diverging.
 
 ## Module layering (strict)
 
-- **Data** (`{feature}.data.ts`): SQLite via `getDatabase()`, `syncEngine.enqueue` after applicable writes, `lib/id`, `lib/time`. No UI.
-- **Domain** (`{feature}.domain.ts`): Pure logic only — **no** `getDatabase`, **no** `expo-sqlite`, **no** `core/db`, **no** React. May use `lib/time`, `constants`, shared types.
-- **UI** (`*Screen.tsx` and feature components): Orchestration and presentation only — call `.data` / `.domain`; **no** direct DB imports.
+- **Live UI (`reboot/screens/*.tsx`, `reboot/shell/RebootAppShell.tsx`, `reboot/components/`, `features/settings/SettingsScreen.tsx`)**: Presentation and orchestration only — read/write through `reboot/store/useRebootData.ts`, `features/*/*.data.ts`, and `features/*/*.domain.ts`; **no** direct SQLite or `getDatabase` imports.
+- **Unmounted legacy screens**: Non-Settings `features/*/*Screen.tsx` files and `features/assistant/GlobalAssistantHost.tsx` are unmounted legacy code — do NOT edit them expecting live V2 UI changes.
+- **Data (`features/{name}/{name}.data.ts`)**: SQLite via `getDatabase()`, `syncEngine.enqueue` (via `runSyncedMutation`/`runBackupMutation`) after applicable writes, `lib/id`, `lib/time`. No UI or React.
+- **Domain (`features/{name}/{name}.domain.ts`)**: Pure logic only — **no** `getDatabase`, **no** `expo-sqlite`, **no** `core/db`, **no** React. May use `lib/time`, `constants`, shared types.
 
-Never add DB imports to Domain files.
+Never add DB imports to Domain or UI files.
 
 ## Context hygiene
 
-When work is scoped to **one feature** under `features/{name}/`, **do not read or modify files outside** `features/{name}/` unless the task requires it or the user **explicitly** references another path with `@` (e.g. `@core/db/client.ts`). Shared pieces: `core/ui`, `lib/`, `constants/` — only touch them when the change clearly needs them or the user `@`-mentions them.
+When work is scoped to **one feature** (`reboot/screens/` + `features/{name}/`), **do not read or modify unrelated modules** unless the task requires it or the user **explicitly** references another path with `@` (e.g. `@core/db/client.ts`). Shared pieces: `reboot/store/useRebootData.ts`, `core/ui/`, `lib/`, `constants/` — only touch them when the change clearly needs them or the user `@`-mentions them.
 
-## Naming conventions (new modules)
+## Naming conventions & routing
 
-For every new feature module, use:
-
-- `{feature}.data.ts` — data layer
-- `{feature}.domain.ts` — domain layer (add Vitest tests in `tests/`)
-- `{Feature}Screen.tsx` — main screen (PascalCase feature prefix)
-
-Sections are rendered inside `app/index.tsx` behind `NavigationContext.activeSection`; there are no per-feature route files.
+- Data/domain layer: `features/{name}/{name}.data.ts` + `features/{name}/{name}.domain.ts` (add Vitest tests in `tests/`).
+- Live studio screens: `reboot/screens/*.tsx`, mounted inside `reboot/shell/RebootAppShell.tsx` (rendered by `app/index.tsx`) behind `NavigationContext.activeDestination` and `reboot/shell/navItems.ts`. Settings opens as a modal (`features/settings/SettingsScreen.tsx`). There are no per-feature route files under `app/`.
 
 ## Sync and IDs
 
-After **every** mutating write on synced entities, ensure the code path goes through the canonical mutation helpers (`runSyncedMutation`/`runBackupMutation`) so **`syncEngine.enqueue`** fires immediately after the DB operation, matching existing `*.data.ts` patterns. All 22 `BACKUP_ENTITIES` (see `core/backup/backup.types.ts`) are synced — including `pomodoro_sessions`, `workout_logs`, nested workout tables, `saved_meals`, `linked_action_rules`, planning entities, custom exercises, weekly plan/date overrides, and body weight; only local operational state stays unsynced.
+After **every** mutating write on synced entities, route through canonical mutation helpers (`runSyncedMutation`/`runBackupMutation`) so **`syncEngine.enqueue`** fires immediately after the DB operation. All **22 `BACKUP_ENTITIES`** (see `core/backup/backup.types.ts`) are synced — only local operational state (`linked_action_events`, `linked_action_executions`, `processed_notification_actions`) and local-only reward/AI tables (`gamification_*`, `ai_*`, captured in portable/snapshot scope) stay off row-level sync.
 
-All new row IDs: **`createId(prefix)`** from `lib/id.ts` with the correct entity prefix from `PROJECT_STRUCTURE_MAP.md`. Date keys for YYYY-MM-DD: **`toDateKey()`** from `lib/time.ts` where applicable.
+All new row IDs: **`createId(prefix)`** from `lib/id.ts` with a prefix registered in `AGENTS.md` (`## Entity ID Prefixes`) and `PROJECT_STRUCTURE_MAP.md`. Date keys (`YYYY-MM-DD`): **`toDateKey()`** from `lib/time.ts`.
 
 ## Pre-edit confirmation (feature logic)
 
-Before **modifying** a feature’s business or persistence behavior, **confirm in the reply** that you have read the relevant **`*.data.ts`** and/or **`*.domain.ts`** for that feature (and cite or summarize the touchpoints). If you have not read them yet, read them first, then edit.
+Before **modifying** a feature's business or persistence behavior, **confirm in the reply** that you have read the relevant **`*.data.ts`** and/or **`*.domain.ts`** (and live `reboot/screens/*.tsx` / `reboot/store/useRebootData.ts` if UI-facing) and cite the touchpoints. If you have not read them yet, read them first, then edit.

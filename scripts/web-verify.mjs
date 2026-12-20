@@ -101,9 +101,49 @@ async function createBrowserProbe({ log }) {
   }
   return async ({ url, timeoutMs }) => {
     let browser = null;
+    const browserDiagnostics = [];
+    const MAX_BROWSER_DIAGNOSTICS = 25;
+    const MAX_ENTRY_LENGTH = 500;
+    let droppedDiagnostics = 0;
+
+    const recordDiagnostic = (entry) => {
+      if (browserDiagnostics.length >= MAX_BROWSER_DIAGNOSTICS) {
+        droppedDiagnostics += 1;
+        return;
+      }
+      const compact =
+        entry.length > MAX_ENTRY_LENGTH ? `${entry.slice(0, MAX_ENTRY_LENGTH - 1)}…` : entry;
+      browserDiagnostics.push(compact);
+    };
+
+    const formatDiagnostics = () => {
+      if (browserDiagnostics.length === 0) return '';
+      const lines = browserDiagnostics.map((entry) => `  - ${entry}`);
+      if (droppedDiagnostics > 0) {
+        lines.push(`  - ... (${droppedDiagnostics} additional browser diagnostic(s) omitted)`);
+      }
+      return `\nbrowser diagnostics (${browserDiagnostics.length} captured):\n${lines.join('\n')}`;
+    };
+
     try {
       browser = await playwright.chromium.launch({ headless: true });
       const page = await browser.newPage();
+      page.on('console', (msg) => {
+        const type = msg.type();
+        if (type === 'error' || type === 'warning') {
+          const text = msg.text().replace(/\s+/g, ' ').trim();
+          if (text) recordDiagnostic(`console.${type}: ${text}`);
+        }
+      });
+      page.on('pageerror', (error) => {
+        const detail =
+          error && error.stack
+            ? String(error.stack).split(/\r?\n/).slice(0, 3).join(' | ')
+            : error && error.message
+              ? String(error.message)
+              : String(error);
+        recordDiagnostic(`pageerror: ${detail}`);
+      });
       const bound = Math.min(timeoutMs, 60_000);
       await page.goto(url, { waitUntil: 'domcontentloaded', timeout: bound });
       await page.getByText('Today', { exact: true }).first().waitFor({
@@ -127,6 +167,9 @@ async function createBrowserProbe({ log }) {
       if (!addVisible) {
         throw new WebLifecycleError('app shell rendered but the global Add button was not visible');
       }
+    } catch (error) {
+      const baseMessage = error && error.message ? error.message : String(error);
+      throw new WebLifecycleError(`${baseMessage}${formatDiagnostics()}`);
     } finally {
       if (browser) await browser.close().catch(() => {});
     }

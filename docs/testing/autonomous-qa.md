@@ -9,7 +9,7 @@ SuperHabits has two deliberately separate testing modes:
 
 After understanding the changed architecture and invariants:
 
-1. Run `npm run qa:fast`.
+1. Run `npm run qa:fast` (runs `typecheck`, cached `npm run lint` using `.eslintcache` — use `npm run lint:nocache` for a cold ESLint pass — `test:unit`, and the 5 parity/release guards).
 2. Run `npm run qa:affected` (or `npm run qa:impact -- --base origin/main`) and use its resolved gates/tests.
 3. Run `npm run qa:integration` for persistence, sync, restore, or cross-feature data changes.
 4. Run `npm run qa:journeys` for focused user-level PR journeys.
@@ -23,7 +23,7 @@ After understanding the changed architecture and invariants:
 
 ## Failure handling
 
-Unexpected standard E2E failures attach `qa-diagnostics.json` and a focused screenshot. Playwright retains the failure trace in `.cursor/playwright-output/e2e-failures/`. Simulation failures additionally produce `run-report.json`, a failure digest, a seed/action log, and—when the runner failure hook is enabled—a repro bundle under `simulation-output/bundles/`.
+Unexpected standard E2E failures attach `qa-diagnostics.json` and `qa-failure-screenshot.png`; `defineJourney` specs attach `qa-journey-diagnostics.json` and `qa-journey-failure-screenshot.png`. Playwright retains the failure trace in `.cursor/playwright-output/e2e-failures/`. Simulation failures additionally produce `run-report.json`, a failure digest, a seed/action log, and—when the runner failure hook is enabled—a repro bundle under `simulation-output/bundles/`.
 
 Use exactly one classification after reproducing the failure:
 
@@ -42,23 +42,25 @@ An untriaged failure stays untriaged. A passing retry is evidence to investigate
 
 `qa/impact-map.json` is the machine-readable changed-file map. `scripts/qa-impact.mjs` accepts `--base <git-ref>`, `--files <paths...>`, and `--json`; unmatched paths conservatively include `qa:fast` and `qa:full`. Add a rule when a new shared feature or test boundary is introduced.
 
-For local E2E, build the static export first. The standard Playwright projects
-serve it on `http://localhost:8081` by default. If another development server
-already owns that port, use an isolated port; reuse is opt-in. Never await the
-persistent `npm run web` (Metro) as a validation gate — it does not exit; use
-`npm run build:e2e` (hermetic test export — EXPO_NO_DOTENV + a `supabase.co`
-leak guard; plain `build:web` inlines local `.env` Supabase credentials and
-must never feed test lanes), Playwright, or the finite `npm run web:verify` (which
-builds, serves, probes, and terminates its own server), and run
-`npm run web:hygiene` before finishing a campaign:
+For local E2E, build the static export first (`npm run build:e2e`). The default `npm run e2e` command runs the four standard Playwright projects (`chromium`, `journeys`, `pwa`, `visual`) against `http://localhost:8081` by default (opt-in projects: `simulation` via `npm run e2e:simulation` against `dist-sim/`, and `journeys-sync` via `npm run e2e:sync` — or build-backed `npm run qa:sync` — against `dist-sync/` on `:8082`). If another development server or parallel worktree already owns `:8081`, isolate ports; reuse is opt-in. Never await the persistent `npm run web` (Metro) as a validation gate — it does not exit; use `npm run build:e2e` (hermetic test export — `EXPO_NO_DOTENV` + a `supabase.co` leak guard; plain `build:web` inlines local `.env` Supabase credentials and must never feed test lanes), Playwright, or the finite `npm run web:verify` (which builds, serves, probes, and terminates its own server), and run `npm run web:hygiene` before finishing a campaign:
 
 ```bash
+# POSIX (bash/zsh)
 E2E_PORT=8091 npm run e2e:journeys:p0
-E2E_PORT=8091 npm run e2e -- --project=chromium
+E2E_PORT=8091 npx playwright test --project=chromium # npm run e2e already passes all 4 --project= flags
+E2E_SYNC_PORT=8092 npm run e2e:sync
 E2E_REUSE_SERVER=1 npm run e2e:journeys:p0 # only for an intentionally prepared server
 ```
 
-The sync lane uses the repository's `dist-sync/` build on `:8082`.
+```powershell
+# Windows PowerShell (pwsh — POSIX `VAR=val cmd` syntax fails in PowerShell)
+npx cross-env E2E_PORT=8091 npm run e2e:journeys:p0
+$env:E2E_PORT = '8091'; npx playwright test --project=chromium
+npx cross-env E2E_SYNC_PORT=8092 npm run e2e:sync
+npm run qa:simulation -- --port 8093
+```
+
+The sync lane uses `dist-sync/` on `:8082` by default (overridable via `E2E_SYNC_PORT`); use `npm run qa:sync` for the build-backed sync E2E gate (`build:sync` + `e2e:sync`). `qa:simulation` accepts `--port <port>` (or `E2E_PORT`) for isolated multi-worktree simulation runs.
 
 Native flows are in `.maestro/` and are run against the credential-free
 current-source `e2e-test` equivalent, not Expo Go. On the supported Windows

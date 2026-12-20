@@ -392,7 +392,7 @@ function reconciliation(record, root, changedFiles) {
 function impactFor(root, changedFiles) {
   try {
     const impactMap = loadImpactMap(root);
-    const errors = validateImpactMap(impactMap);
+    const errors = validateImpactMap(impactMap, { root });
     if (errors.length > 0) return { errors };
     return { plan: buildImpactPlan({ files: changedFiles, impactMap }) };
   } catch (error) {
@@ -402,16 +402,60 @@ function impactFor(root, changedFiles) {
 
 function parseOptions(args) {
   const [command = 'help', ...rest] = args;
-  const options = { command, json: false, all: false, plan: null, root: process.cwd() };
+  const options = {
+    command,
+    json: false,
+    all: false,
+    verbose: false,
+    active: false,
+    status: null,
+    plan: null,
+    root: process.cwd(),
+  };
   for (let index = 0; index < rest.length; index += 1) {
     const arg = rest[index];
     if (arg === '--json') options.json = true;
     else if (arg === '--all') options.all = true;
+    else if (arg === '--verbose' || arg === '-v') options.verbose = true;
+    else if (arg === '--active') options.active = true;
+    else if (arg === '--status') options.status = rest[++index] ?? '';
+    else if (arg.startsWith('--status=')) options.status = arg.slice('--status='.length);
     else if (arg === '--plan') options.plan = rest[++index];
     else if (arg === '--root') options.root = resolve(rest[++index]);
     else if (arg === '--help' || arg === '-h') options.help = true;
   }
   return options;
+}
+
+function resolveStatusFilter({ active, status }) {
+  if (active && status !== null) {
+    throw new Error('use either --active or --status, not both');
+  }
+  if (active) {
+    return new Set(['ACTIVE', 'BLOCKED']);
+  }
+  if (status !== null) {
+    const tokens = String(status)
+      .split(',')
+      .map((token) => token.trim().toUpperCase())
+      .filter(Boolean);
+    if (tokens.length === 0 || tokens.some((token) => !LIFECYCLES.has(token))) {
+      throw new Error(
+        `invalid --status value ${JSON.stringify(status)}; expected one or more of ACTIVE, BLOCKED, COMPLETED`,
+      );
+    }
+    return new Set(tokens);
+  }
+  return null;
+}
+
+function countByStatus(records) {
+  const counts = { ACTIVE: 0, BLOCKED: 0, COMPLETED: 0 };
+  for (const record of records) {
+    const status = record.lifecycle ? record.lifecycle.status : record.status;
+    if (status in counts) counts[status] += 1;
+  }
+  return counts;
 }
 
 function serializeRecord(record, root) {
@@ -427,8 +471,12 @@ function serializeRecord(record, root) {
   };
 }
 
-function printList(root, json) {
-  const records = discoverPlans(root);
+function printList(root, { json, active, status }) {
+  const allRecords = discoverPlans(root);
+  const statusFilter = resolveStatusFilter({ active, status });
+  const records = statusFilter
+    ? allRecords.filter((record) => statusFilter.has(record.lifecycle.status))
+    : allRecords;
   if (json) {
     console.log(
       JSON.stringify(
@@ -440,10 +488,21 @@ function printList(root, json) {
     return 0;
   }
   if (records.length === 0) {
-    console.log('No ExecPlans discovered.');
+    console.log(statusFilter ? 'No matching ExecPlans discovered.' : 'No ExecPlans discovered.');
     return 0;
   }
   const lines = [];
+  if (statusFilter) {
+    const shownCounts = countByStatus(records);
+    const omitted = allRecords.length - records.length;
+    const summaryParts = [...statusFilter]
+      .sort()
+      .map((lifecycle) => `${shownCounts[lifecycle]} ${lifecycle}`);
+    lines.push(
+      `Showing ${records.length} of ${allRecords.length} ExecPlans (${summaryParts.join(', ')}; ${omitted} omitted)`,
+    );
+    lines.push('');
+  }
   for (const record of records) {
     lines.push(record.lifecycle.status);
     lines.push(displayPath(record.absolutePath, root));
@@ -474,7 +533,7 @@ function printValidation(record, root, json) {
   return result.errors.length === 0 ? 0 : 1;
 }
 
-function printAllValidation(root, json) {
+function printAllValidation(root, json, verbose) {
   const records = discoverPlans(root).filter((record) => record.version === PLAN_VERSION);
   const results = records.map((record) => ({
     record,
@@ -485,6 +544,7 @@ function printAllValidation(root, json) {
       warnings: record.validation.warnings,
     },
   }));
+  const failures = results.filter(({ result }) => result.errors.length > 0);
   if (json) {
     console.log(
       JSON.stringify(
@@ -495,15 +555,29 @@ function printAllValidation(root, json) {
     );
   } else if (results.length === 0) {
     console.log('No versioned ExecPlans to validate.');
-  } else {
+  } else if (verbose) {
     for (const { result } of results) {
       console.log(
         `${result.errors.length === 0 ? 'PASS' : 'FAIL'} ${result.path} [${result.status}]`,
       );
       for (const error of result.errors) console.log(`  Error: ${error}`);
     }
+  } else {
+    const counts = countByStatus(results.map(({ result }) => result));
+    const breakdown = `${counts.ACTIVE} ACTIVE, ${counts.BLOCKED} BLOCKED, ${counts.COMPLETED} COMPLETED`;
+    if (failures.length === 0) {
+      console.log(`PASS: validated ${results.length} ExecPlans (${breakdown})`);
+    } else {
+      for (const { result } of failures) {
+        console.log(`FAIL ${result.path} [${result.status}]`);
+        for (const error of result.errors) console.log(`  Error: ${error}`);
+      }
+      console.log(
+        `FAIL: ${failures.length} of ${results.length} ExecPlans failed validation (${breakdown})`,
+      );
+    }
   }
-  return results.some(({ result }) => result.errors.length > 0) ? 1 : 0;
+  return failures.length > 0 ? 1 : 0;
 }
 
 function printResume(record, root, json) {
@@ -578,9 +652,13 @@ function printResume(record, root, json) {
 
 function printHelp() {
   console.log('Usage: node scripts/agent-execplan.mjs <validate|list|resume> [options]');
-  console.log('  validate --plan <path>       Validate one ExecPlan');
-  console.log('  validate --all                Validate all Plan-Version: 2 plans');
-  console.log('  list                          Discover supported ExecPlans');
+  console.log('  validate --plan <path>        Validate one ExecPlan');
+  console.log(
+    '  validate --all [--verbose]    Validate all Plan-Version: 2 plans (compact on pass)',
+  );
+  console.log('  list [--active|--status ...]  Discover supported ExecPlans');
+  console.log('    --active                    Show only ACTIVE and BLOCKED plans');
+  console.log('    --status <list>             Filter by comma-separated ACTIVE,BLOCKED,COMPLETED');
   console.log('  resume --plan <path>          Read-only task orientation');
   console.log('  --json                        Emit machine-readable JSON');
   console.log('  --root <path>                 Repository root override (tests/tools)');
@@ -594,9 +672,15 @@ export function runAgentExecPlanCli(args = process.argv.slice(2)) {
     return 0;
   }
   try {
-    if (options.command === 'list') return printList(root, options.json);
+    if (options.command === 'list') {
+      return printList(root, {
+        json: options.json,
+        active: options.active,
+        status: options.status,
+      });
+    }
     if (options.command === 'validate') {
-      if (options.all) return printAllValidation(root, options.json);
+      if (options.all) return printAllValidation(root, options.json, options.verbose);
       if (!options.plan) throw new Error('validate requires --plan <path> or --all');
       return printValidation(readPlan(options.plan, root), root, options.json);
     }

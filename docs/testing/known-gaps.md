@@ -562,7 +562,7 @@ and so the quarantine-register parity guard
 
 ### 23. Browser Forward re-entry cannot restore the section — CLOSED by #167
 
-**Gate site:** `e2e/navigation-history.spec.ts`
+**Former gate site:** `e2e/navigation-history.spec.ts`
 
 Closed: #167 added a bounded post-popstate URL recheck in `NavigationProvider` (`POPSTATE_RECHECK_MS`),
 and the `forward re-enters the newer section` case now runs un-quarantined

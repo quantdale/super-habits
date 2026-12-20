@@ -3,15 +3,38 @@ import http from 'node:http';
 
 const npmCommand = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 const args = process.argv.slice(2);
-const port = process.env.E2E_PORT ?? '8081';
-const baseUrl = process.env.E2E_BASE_URL ?? `http://localhost:${port}`;
+const portIndex = args.indexOf('--port');
+let explicitPortArg = null;
+if (portIndex >= 0) {
+  const candidate = args[portIndex + 1];
+  if (!candidate || candidate.startsWith('-')) {
+    console.error('QA simulation gate failed: --port requires a numeric port value (1..65535).');
+    process.exit(1);
+  }
+  explicitPortArg = candidate;
+}
+const rawEnvBaseUrl = process.env.E2E_BASE_URL ?? null;
+let derivedBaseUrlPort = null;
+if (rawEnvBaseUrl) {
+  const parsedEnvUrl = new URL(rawEnvBaseUrl);
+  derivedBaseUrlPort = parsedEnvUrl.port || '80';
+}
+const port = String(explicitPortArg ?? process.env.E2E_PORT ?? derivedBaseUrlPort ?? '8081');
+if (!/^\d+$/.test(port) || Number(port) <= 0 || Number(port) > 65535) {
+  throw new Error(`E2E_PORT must be an integer in 1..65535, received ${JSON.stringify(port)}.`);
+}
+const baseUrl = explicitPortArg
+  ? `http://localhost:${port}`
+  : (rawEnvBaseUrl ?? `http://localhost:${port}`);
 const endpoint = new URL(baseUrl);
 if (
   endpoint.protocol !== 'http:' ||
   !['localhost', '127.0.0.1', '[::1]'].includes(endpoint.hostname) ||
   Number(endpoint.port || 80) !== Number(port)
 ) {
-  throw new Error('qa:simulation must target its owned local HTTP server on E2E_PORT.');
+  throw new Error(
+    `qa:simulation must target its owned local HTTP server on E2E_PORT (${port}); received ${baseUrl}.`,
+  );
 }
 const modeIndex = args.indexOf('--mode');
 const scenarioIndex = args.indexOf('--scenario');
@@ -23,6 +46,7 @@ const runnerArgs = [
   mode,
   ...(scenario ? ['--scenario', scenario] : []),
   ...args.filter((arg, index) => {
+    if (portIndex >= 0 && (index === portIndex || index === portIndex + 1)) return false;
     if (modeIndex >= 0 && (index === modeIndex || index === modeIndex + 1)) return false;
     if (scenarioIndex >= 0 && (index === scenarioIndex || index === scenarioIndex + 1))
       return false;
@@ -31,10 +55,16 @@ const runnerArgs = [
   }),
 ];
 
-function run(command, commandArgs) {
+const childEnv = {
+  ...process.env,
+  E2E_PORT: port,
+  E2E_BASE_URL: baseUrl,
+};
+
+function run(command, commandArgs, env = childEnv) {
   const result = spawnSync(command, commandArgs, {
     stdio: 'inherit',
-    env: process.env,
+    env,
     windowsHide: true,
     // npm.cmd needs a shell; a node executable (including one in Program Files)
     // must receive its executable path and arguments separately.
@@ -82,7 +112,7 @@ async function main() {
     ['scripts/serve-e2e.js', '--port', port, '--dist', 'dist-sim'],
     {
       stdio: ['ignore', 'pipe', 'inherit'],
-      env: { ...process.env, E2E_DIST_DIR: 'dist-sim' },
+      env: { ...childEnv, E2E_DIST_DIR: 'dist-sim' },
       windowsHide: true,
     },
   );

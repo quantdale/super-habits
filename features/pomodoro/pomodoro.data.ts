@@ -639,7 +639,8 @@ let pendingRecoveredFocusCycleCount: number | null = null;
 
 /**
  * Consume the Focus cycle count recovered by `reconcilePomodoroActiveTimerAtBoot`
- * when an active Focus session expired before `PomodoroScreen` mounted.
+ * when an active Focus session expired before the Focus studio (`FocusObservatoryScreen` /
+ * `RebootSessionProvider`) mounted.
  */
 export function consumeRecoveredFocusCycleCount(): number | null {
   const value = pendingRecoveredFocusCycleCount;

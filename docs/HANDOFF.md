@@ -1,4 +1,4 @@
-# SuperHabits Handoff — Active Development & Continuous Production Testing (2026-12-15)
+# SuperHabits Handoff — Active Development & Continuous Production Testing (Updated 2026-12-20)
 
 > **ACTIVE DEVELOPMENT POLICY (2026-12-15 — Owner-Directed Continuous Production Testing).** Super Habits is under active development on `main` (V2 Living Sanctuary + 256-exercise Forma 4.0 3D Workout Studio). The live production site at `https://super-habits.vercel.app` is the owner's personal testing environment.
 >
@@ -30,9 +30,9 @@ The shipped app entry point [app/index.tsx](../app/index.tsx) renders `<RebootAp
 | **Nutrition**          | `reboot/screens/FlavorKitchenScreen.tsx`, `reboot/components/LivingCulinaryTable.tsx`, `reboot/nutrition/{foodAtlas,FoodAtlasCard}.ts(x)`, `public/media/foods/*.webp`      | Living low-poly stoneware bento platter + 3 macro vessels + hydration glass vessel + searchable Global Pantry featuring 90 custom matte low-poly `.webp` icons (`358.6 KB` total), `"Approx. per serving"` disclosure, mathematically verified P/C/F-to-kcal entries, and false-positive-free diary icon matching.                                 |
 | **Passport**           | `reboot/screens/TrophyVaultScreen.tsx`                                                                                                                                      | Clean level, streak, XP, and achievement overview.                                                                                                                                                                                                                                                                                                 |
 
-## Historical reboot checklist (2026-12-15; not current gate results)
+## Historical reboot checklist (Superseded 2026-12-15 snapshot — NOT current status)
 
-Verify against current source before acting. Settings and section tabs are now wired, and the local lint and label parity gates pass.
+> **SUPERSEDED HISTORICAL SNAPSHOT (2026-12-15):** The numbered items below are preserved strictly as a historical record of the initial V2 Living Sanctuary cutover. **Do not act on them as open bugs** — on current `main` (see the 2026-12-20 update above, `AGENTS.md`, and `docs/PROJECT_STRUCTURE_MAP.md`), `RebootAppShell` already wires semantic `accessibilityRole="tab"` tabs, the Settings modal trigger, `scripts/journey-label-parity.mjs`, and zero-warning `npm run lint`. Verify any remaining item directly against current source and CI before acting.
 
 1. **Legacy Navigation & E2E Selector Drift (Intentional V2 Shell Delta):**
    - `tests/healthNavigationW10.test.ts` (`1/188` unit failure) and `scripts/journey-label-parity.mjs` expect the pre-reboot `NAV_ITEMS` array in `app/index.tsx` (`To Do`, `Calories`).

@@ -7,171 +7,102 @@ alwaysApply: true
 
 ## Project identity
 
-SuperHabits is an offline-first React Native + Expo app rendered as a **single-page experience**: the six sections (Today, To Do, Habits, Focus, Workout, Calories) are rendered inside `app/index.tsx` behind a `NavigationContext.activeSection` state with a top tab rail of plain `Pressable` items. Settings is a full-screen **modal** (not a route); the Command Center is a **global overlay** only (mounted by `GlobalCommandCenterHost` in `app/_layout.tsx`). There are no `/settings`, `/command`, or `/(tabs)/*` routes.
-Stack: React Native 0.83.10, Expo 55 (`~55.0.28`), TypeScript 5.9, expo-router, SQLite
-(expo-sqlite WAL mode), NativeWind 4, Vitest.
+SuperHabits is an offline-first React Native + Expo app rendered as a **single-page experience**: `app/index.tsx` mounts the V2 Living Sanctuary shell (`reboot/shell/RebootAppShell.tsx`, backed by `reboot/store/useRebootData.ts` and `reboot/shell/navItems.ts`) behind `NavigationContext.activeDestination`. Its rail exposes six core studios (**Today**/`overview`, **Habits**/`habits`, **Tasks**/`todos`, **Focus**/`pomodoro`, **Workout**/`workout`, **Nutrition**/`calories`) plus **Passport** (`momentum`). **Settings** (`features/settings/SettingsScreen.tsx`) is a full-screen **modal** inside `RebootAppShell.tsx`; **Quick Add** (`Cmd+K`/`Ctrl+K`) is built into `RebootAppShell.tsx`. Non-Settings `features/*/*Screen.tsx` files and `features/assistant/GlobalAssistantHost.tsx` are unmounted legacy code. There are no `/settings`, `/command`, or `/(tabs)/*` routes.
+
+Stack: React Native `0.83.10`, Expo 55 (`~55.0.31`), React `19.2.0`, TypeScript `~5.9.2`, Expo Router, SQLite (`expo-sqlite` WAL native / WASM + OPFS web), NativeWind 4, Vitest, Playwright.
 Target: Web (PWA), iOS, Android.
-Status: Active development. **Web PWA** automatically deploys to **Vercel production** (`https://super-habits.vercel.app`) on every push to `main` via root `vercel.json` (`git.deploymentEnabled.main: true`, `npm run build:web` → `dist/`, COOP/COEP headers, SPA rewrites, content-derived PWA `CACHE_VERSION`, and Vercel-hosted production Supabase env vars). No manual deployment authorization is needed after pushing verified changes to `main`.
-Current stored schema version: **29** (see `app_meta.db_schema_version`). Next migration: add a new **`if (version < 30) { ... }`** block in `runMigrations()` in `core/db/client.ts` when a schema change lands.
+Status: Active development. **Web PWA** automatically deploys to **Vercel production** (`https://super-habits.vercel.app`) on every push to `main` via root `vercel.json` (`git.deploymentEnabled.main: true`, `npm run build:web` → `dist/`, COOP/COEP headers, SPA rewrites, content-derived PWA `CACHE_VERSION`). No manual deployment authorization is needed after pushing verified changes to `main`.
+Current stored schema version: **29** (`EXPECTED_SCHEMA_VERSION = 29` in `core/db/client.ts`). Next migration: add a new **`if (version < 30) { ... }`** block in `runMigrations()` in `core/db/client.ts` (scaffold via `npm run new-migration`).
 
 Current product-shell facts to preserve:
-- The command center is a **global overlay** only; `/command` is not a route anymore.
-- Calories supports `Form` and `Diary` modes and remembers the last selected view.
-- Settings is organized into these sections, in render order: Appearance, Accessibility, Backup / Sync / Restore, Portable data, Capture, Notifications / Timer defaults (Notifications + Pomodoro defaults), Nutrition defaults, Developer / Internal.
-- Remote backup wording must stay conservative: one-way push backup plus Backup Completeness V2/Restore V2 and Portable Backup, not full two-way sync.
-- Recoverable Account V1 uses the local-only `app_meta.account.owner_user_id` binding and `core/auth/accountCoordinator.ts`; a lost or mismatched Auth session pauses remote work instead of rebinding data.
+
+- Live studios live in `reboot/screens/` (`SanctuaryHome`, `HabitGardenScreen`, `QuestBoardScreen`, `FocusObservatoryScreen`, `EnergyArenaScreen`, `FlavorKitchenScreen`, `TrophyVaultScreen`) and talk to SQLite exclusively through `reboot/store/useRebootData.ts` → `features/*/*.data.ts` and `*.domain.ts`.
+- Settings (`features/settings/SettingsScreen.tsx`) renders **6 sections in order**: 1. Appearance, 2. Accessibility & Feedback, 3. Portable Backup (local-only or opt-in cloud + file export/import), 4. Module Defaults (Notifications, Focus timer, Workout, Nutrition), 5. Optional BYOM Assistant, 6. About & Diagnostics (`+ SettingsDeveloperSection` when `__DEV__`).
+- Remote backup wording must stay conservative: opt-in one-way push backup (`EXPO_PUBLIC_CLOUD_ACCOUNT_ENABLED`, default off) plus Backup Completeness V2/Restore V2 and Portable Backup, never two-way sync.
+- Recoverable Account V1 uses local-only `app_meta.account.owner_user_id` and `core/auth/accountCoordinator.ts`; a lost or mismatched Auth session pauses remote work instead of rebinding local data.
 
 ## Non-negotiable invariants — violating these causes silent data corruption
 
-1. SOFT DELETE ONLY
-   Never use DELETE FROM on main entity tables (todos, habits, habit_completions
-   is the exception, workout_logs, calorie_entries, pomodoro_sessions).
-   Always set deleted_at = datetime('now') and filter WHERE deleted_at IS NULL.
-   Hard delete = data loss with no recovery path.
+1. **SOFT DELETE ONLY**
+   Never use `DELETE FROM` on main soft-deletable entity tables (`todos`, `habits`, `calorie_entries`, `workout_routines`, `routine_exercises`, `routine_exercise_sets`, `linked_action_rules`, `custom_exercises`, `workout_weekly_plan`, `workout_schedule_overrides`, `body_weight_entries`, `todo_recurrence_series`, etc.). Always set `deleted_at = '<nowIso()>'` and filter `WHERE deleted_at IS NULL`.
+   Documented hard-delete exceptions (`BACKUP_HARD_DELETE_ENTITIES`, all still enqueued for remote delete):
+   - `habit_completions` (count `1 → 0` decrement in `features/habits/habits.data.ts`)
+   - `saved_meals` (`deleteSavedMeal` in `features/calories/calories.data.ts`)
+   - `workout_logs`, `workout_session_exercises`, `workout_session_sets` (`deleteWorkoutLog` in `features/workout/workout.data.ts` — no `deleted_at` column)
 
-2. SYNC ENQUEUE ON EVERY WRITE
-   Every write on synced entities must flow through runSyncedMutation /
-   runBackupMutation, which enqueue to the durable outbox. All 22
-   BACKUP_ENTITIES (core/backup/backup.types.ts) are synced — including
-   pomodoro_sessions, workout_logs, the nested workout tables, saved_meals,
-   linked_action_rules, and the planning entities. Only local operational
-   state stays unsynced: linked_action_events, linked_action_executions,
-   processed_notification_actions. (habit_completions rows are synced; the
-   count-1→0 decrement may hard-delete the row locally by design.)
-   Missing enqueue = silent sync gap when cloud sync is enabled.
+2. **SYNC ENQUEUE ON EVERY WRITE**
+   Every write on synced entities must flow through `runSyncedMutation` / `runBackupMutation`, which enqueue to the durable outbox. All **22 `BACKUP_ENTITIES`** (`core/backup/backup.types.ts`) are synced. Only local operational tables (`linked_action_events`, `linked_action_executions`, `processed_notification_actions`) and local-only reward/AI tables (`gamification_*`, `ai_*`, captured in portable/snapshot scope) stay off row-level sync.
 
-3. DB SINGLETON MUST INITIALIZE BEFORE ANY DATA ACCESS
-   All data functions call await getDatabase() at the start.
-   Never open a second SQLite connection. Never access db before init.
-   Breaking the singleton breaks the entire app on cold start.
+3. **DB SINGLETON MUST INITIALIZE BEFORE ANY DATA ACCESS**
+   All `*.data.ts` functions call `await getDatabase()` at the start. Never open a second SQLite connection. Never import `getDatabase`/`expo-sqlite` in `reboot/`, `*Screen.tsx`, or `*.domain.ts`.
 
-4. IDs VIA createId(prefix) ONLY
-   Never use Math.random(), crypto.randomUUID(), or raw timestamps as IDs.
-   Format: {prefix}_{timestamp}_{random8} — enforced in lib/id.ts.
-   Prefix must match the entity: "todo", "habit", "cal", "wrk", "pom".
+4. **IDs VIA `createId(prefix)` ONLY**
+   Never use `Math.random()`, `crypto.randomUUID()`, or raw timestamps as IDs. Format: `{prefix}_{timestamp}_{random8}` in `lib/id.ts`. Every prefix must be registered in `AGENTS.md` `## Entity ID Prefixes` (enforced by `tests/agentDocConsistency.test.ts`).
 
-5. DATE KEYS VIA toDateKey() ONLY
-   All YYYY-MM-DD date strings must come from toDateKey() in lib/time.ts.
-   Since migration 5, toDateKey() uses the device’s **local** calendar date
-   (YYYY-MM-DD). Rows written before migration 5 used UTC calendar dates;
-   see `app_meta.date_key_cutover` — no silent backfill of old rows.
+5. **DATE KEYS VIA `toDateKey()` ONLY**
+   All `YYYY-MM-DD` date strings must come from `toDateKey()` in `lib/time.ts` (device **local** calendar date since migration 5; `app_meta.date_key_cutover`, no backfill of pre-v5 rows).
 
-6. MIGRATIONS ARE APPEND-ONLY AND MONOTONICALLY INCREASING
-   Never modify an existing migration. Always append a new `if (version < N) { ... }`
-   block in `runMigrations()` in `core/db/client.ts` — there are no numbered migration
-   files. Current stored version: 29; the next block is `if (version < 30)`.
-   schema.sql is a partial reference doc only — it is NOT executed at runtime.
+6. **MIGRATIONS ARE APPEND-ONLY AND MONOTONICALLY INCREASING**
+   Never modify an existing migration. Always append a new `if (version < N) { ... }` block in `runMigrations()` in `core/db/client.ts` and bump `EXPECTED_SCHEMA_VERSION`. Current stored version: **29**; next block: `if (version < 30)`. `core/db/schema.sql` is a stale reference snapshot — NOT executed at runtime. See `docs/PROJECT_STRUCTURE_MAP.md` §8 for the full new-entity table checklist.
 
-7. UNIQUE(habit_id, date_key) on habit_completions
-   The data layer (habits.data.ts) avoids duplicate rows by:
-   - SELECT for an existing row matching (habit_id, date_key)
-   - INSERT with createId("hcmp") if none exists; UPDATE count if it does
-   - On decrement to zero: DELETE that row (hard delete — allowed exception for this table)
-     Do not change this pattern without reviewing UNIQUE and sync implications.
+7. **UNIQUE(`habit_id`, `date_key`) ON `habit_completions`**
+   `features/habits/habits.data.ts` avoids duplicate rows via: SELECT matching `(habit_id, date_key)` → INSERT with `createId('hcmp')` or UPDATE count → hard DELETE only on count `1 → 0` (with durable remote delete intent).
 
-## File naming conventions
+## File naming & styling conventions
 
-- Source files: camelCase (e.g. todoHelpers.ts)
-- React components: PascalCase (e.g. TodoCard.tsx)
-- Data layer: {feature}.data.ts (e.g. todos.data.ts)
-- Domain/pure logic: {feature}.domain.ts (e.g. habits.domain.ts)
-- Screens: {Feature}Screen.tsx (e.g. TodosScreen.tsx)
-- Sections render inside app/index.tsx behind the top tab rail — no per-feature route files
-
-## Adding a new feature — required structure
-
-features/{name}/
-{name}.data.ts ← all SQLite CRUD, exports typed functions
-{name}.domain.ts ← pure logic, no DB imports, fully testable
-{name}Screen.tsx ← React Native UI, imports from .data and .domain
-
-Route file: app/index.tsx → add the section to the tab rail + render it behind `NavigationContext.activeSection`
-Tab entry: app/index.tsx → add a Pressable to the top tab rail
+- Source files: `camelCase` (`todoHelpers.ts`); React components: `PascalCase` (`TactileKit.tsx`).
+- Data layer: `features/{name}/{name}.data.ts`; pure domain layer: `features/{name}/{name}.domain.ts` (unit-tested in `tests/`).
+- Live studio screens: `reboot/screens/*.tsx` (mounted in `reboot/shell/RebootAppShell.tsx` via `reboot/shell/navItems.ts`); Settings modal: `features/settings/SettingsScreen.tsx`.
+- **Styling split:** `reboot/` screens and components use `reboot/theme.ts` tokens + inline RN styles. `features/settings/` and `core/ui/` use NativeWind 4 (`className`) + Pop design tokens (`core/theme/`); avoid `StyleSheet.create()` in new NativeWind code except JS-dynamic values.
 
 ## Unused dependencies — do NOT add usage without discussion
 
-The following are installed but intentionally unused:
-
-- date-fns (listed in package.json, not imported anywhere in source)
-
-`zustand`, `@tanstack/react-query`, `expo-background-fetch`, and `expo-task-manager`
-are **not** installed — do not add them without an explicit decision.
-Do not wire these up without an explicit decision to do so.
+- `date-fns` (installed in `package.json`, intentionally unused).
+- `zustand`, `@tanstack/react-query`, `expo-background-fetch`, and `expo-task-manager` are **not** installed — do not add them without an explicit decision.
 
 ## Testing requirements
 
-- Every new \*.domain.ts function must have a Vitest unit test
-- Test files live in tests/ directory
-- Run: npm test
-- Baseline: `npx vitest list` shows the current inventory; the gate is **0 failures** on `npm test` — never maintain a magic total count in this file
-- Data/DB, restore, linked-actions, and provider-model tests already exist. Component rendering tests are still limited — document that gap honestly instead of describing the suite as domain-only.
+- Every new `*.domain.ts` function must have a Vitest unit test in `tests/`.
+- Fast loop: `npm run qa:fast` (`typecheck` + cached `lint` + `test:unit` + 5 parity/release guards), `npm run lint:nocache` for cold ESLint, `npm run qa:affected` for impact-mapped gates, `npm run qa:integration` for real `better-sqlite3` tests.
+- Inventory drifts — verify with `npx vitest list` instead of citing hard-coded counts. Gate is **0 failures**.
 
 ## E2E Tests (Playwright)
 
-E2E tests live in `e2e/` at the project root. They run against the **static web export** in `dist/`, served by `node scripts/serve-e2e.js` on `http://localhost:8081` with `Cross-Origin-Embedder-Policy: require-corp` (OPFS + SQLite WASM). **Playwright does not build the app:** run `npm run build:e2e` yourself whenever React components or web bundle output change, then run E2E. Metro (`npm run web`) is for local dev with HMR — **not** used by the E2E pipeline. For a finite automated live-web check, use `npm run web:verify` (builds, serves, probes, and terminates its own server); never await the persistent `npm run web` as a validation gate (see AGENTS.md → Server Lifecycle Rule).
+E2E tests live in `e2e/` and run against the **hermetic static web export** in `dist/`, served by `node scripts/serve-e2e.js` on `http://localhost:8081` with COOP/COEP headers (`crossOriginIsolated`). **Playwright does not build the app:** run `npm run build:e2e` whenever web code changes, then run E2E. Never feed `build:web` output into Playwright (it inlines local `.env`). Never await persistent `npm run web` (Metro) as a validation gate; use finite `npm run web:verify` instead.
 
-**Test files:** feature specs live in `e2e/*.spec.ts` and journeys in `e2e/journeys/*.spec.ts` — the inventory drifts, so verify it with `npx playwright test --list` instead of relying on a hard-coded list. Representative feature specs: `todos`, `habits`, `pomodoro`, `workout`, `workout-gym-v2`, `calories`, `calories-day-navigation`, `calendar`, `settings`, `overview`, `planning-hub`, `weekly-review`, `linked-actions-log`, `momentum-garden`, `command*`, `boundary`, `infrastructure`, `theming`.
+**Config (`playwright.config.ts`):** `headless: true`, Chromium only, `workers: 1` (OPFS holds one SQLite lock per origin), `fullyParallel: false`, `retries: 2` on CI / `0` locally, HTML report in `.cursor/playwright-output/e2e-report/`, failure traces/screenshots in `.cursor/playwright-output/e2e-failures/`.
 
-**Config:** `playwright.config.ts`
+**Commands (verify spec inventory via `npx playwright test --list`):**
 
-- `headless: true` always
-- Chromium only
-- `workers: 1` locally (do not increase — OPFS + expo-sqlite hold one lock per origin; extra workers cause flaky navigation/reload). `fullyParallel: false` — tests in a file stay serial; `clearDatabase()` in `beforeEach` must not race.
-- `webServer.command`: `node scripts/serve-e2e.js` (serves `dist/`; ensure `npm run build:e2e` has been run)
-- `retries: 2` on CI, `0` locally
-- HTML report: `.cursor/playwright-output/e2e-report/`
-- Failure screenshots / traces: `.cursor/playwright-output/e2e-failures/` (`outputDir`)
-
-**Commands:**
-
-- `npm run e2e` — run all E2E tests (chromium + journeys + simulation + pwa projects; the gate is 0 failures — compare against `npx playwright test --list` instead of a hard-coded count)
-- `npm run e2e:sync` — opt-in `journeys-sync` project (`@sync` steps) against the `dist-sync/` build on :8082; main/nightly only, not part of the default `npm run e2e`
-- `npm run e2e:report` — open HTML report
-- `npm run e2e:headed` — run with visible browser (debug only)
-- `npm run e2e:debug` — Playwright inspector
-
-**Slash commands:**
-
-- `/test` — run unit tests + E2E tests in one pass
-- `/e2e-fix` — run E2E, read report via Playwright MCP, auto-fix
+- `npm run e2e` — runs the 4 standard projects (`chromium`, `journeys`, `pwa`, `visual`)
+- `npm run e2e:journeys:p0` — fast P0 journeys (`npm run qa:journeys` builds + runs)
+- `npm run e2e:simulation` — opt-in `simulation` project against `dist-sim/` (after `npm run build:e2e:sim`)
+- `npm run e2e:sync` — opt-in `journeys-sync` project (`@sync` steps) against `dist-sync/` on `:8082` (nightly only)
+- `npm run e2e:report` / `e2e:headed` / `e2e:debug`
+- Windows `pwsh` port isolation: `npx cross-env E2E_PORT=8091 npm run e2e:journeys:p0` (or `$env:E2E_PORT='8091'; ...`), `E2E_SYNC_PORT` for `e2e:sync`, `npm run qa:simulation -- --port 8093`.
 
 **E2E invariants:**
 
-- `clearDatabase()` called in `test.beforeEach` (not `afterEach`)
-- `e2e/global.setup.ts` aborts if `crossOriginIsolated` is false
-- Do not add `data-testid` to app components
-- Do not change assertions to make tests pass artificially
-- If a test reveals a genuine bug, fix the app not the test
-- E2E tests are NOT unit tests — they require the static server (or CI’s `build:e2e` + `npm run e2e`)
+- `clearDatabase()` called in `test.beforeEach` (not `afterEach`).
+- `e2e/global.setup.ts` aborts if `crossOriginIsolated` is false.
+- Never add `data-testid` to app components; never weaken assertions; fix genuine app bugs in the app, not the test.
 
 ## CI (GitHub Actions)
 
-Three jobs (see `.github/workflows/ci.yml`; lane matrix enforced by `validateMatrix()` in `simulation/matrix.ts`):
+Four jobs in `.github/workflows/ci.yml` (lane matrix enforced by `validateMatrix()` in `simulation/matrix.ts`):
 
-- **quality** — typecheck + edge-function check + lint + guards + unit/integration tests (runs on every trigger); ends with the GATING `scripts/audit-runtime-deps.mjs` production-dependency advisory gate — a red audit fails this job and the run
-- **e2e** — runs **independently of quality** (no `needs:` edge; builds its own artifacts) on PRs and main pushes (and manual `workflow_dispatch`): the PR lane runs the chromium suite + P0 journeys + simulation validation/deterministic subset; the main lane runs the full `npm run e2e`, the full deterministic simulation library, and a `dist-sync/` build (the `journeys-sync`/`e2e:sync` lane stays nightly-only). A red security audit does NOT skip this lane — test execution is independent of, and never a substitute for, release authorization
-- **nightly** — schedule-only, non-gating, also independent of quality: full `npm run e2e` + seeded simulation lane + `dist-sync/` build + `npm run e2e:sync` remote-boundary lane (+ optional disposable-backend lane when `SUPABASE_ACCESS_TOKEN` is configured)
-
-## Current known bugs (do not silently fix — coordinate first)
-
-- Sync flush requires the opt-in cloud build flag, a configured Supabase client, and verified account ownership. Local-only builds do not register flush listeners. Coalesced durable intents are retained rather than dropped; hydrate replays them in linear time.
-- schema.sql is a partial reference snapshot (reference only, not authoritative)
-
-Resolved in repo (do not re-report as open): CaloriesScreen passes user-selected `mealType` to `addCalorieEntry` (meal type picker); account ownership is reconciled in `AppProviders` before sync/restore, and **`ensureAnonymousSession()`** runs only for a safe empty/unbound dataset when Supabase is configured. **toDateKey()** now uses local calendar dates (migration 5 records `date_key_format` / `date_key_cutover` in `app_meta`).
-
-Implementation note: `nextPomodoroState` in `features/pomodoro/pomodoro.domain.ts` is covered by Vitest; **PomodoroScreen** currently uses inline button labels and does not import it — wire the screen to the domain helper if you want a single source of truth for `Running...` vs `Start focus`.
+- **quality** — typecheck, Deno edge-function check, lint, theme/OpenSpec/parity/brand/ExecPlan guards, Vitest unit + integration (`TZ=Asia/Manila`), and the gating `scripts/audit-runtime-deps.mjs` advisory check.
+- **e2e** — independent of `quality` (no `needs:` edge): PR runs `visual`, full `journeys`, PWA lifecycle, `sim:validate`, and `@p0` deterministic scenarios; `main` runs `journeys` + `pwa` + `visual`, two-build shell upgrade, simulation self-tests, full deterministic scenarios, and builds `dist-sync/` artifact (`e2e:sync` stays nightly-only).
+- **e2e-feature** — independent of `quality` (PR, `main`, `workflow_dispatch`): runs the `chromium` feature E2E suite across 4 parallel shards (`--shard=1..4/4`), each gated by `scripts/e2e-retry-report.mjs`.
+- **nightly** — schedule-only (`0 17 * * *` UTC), non-gating, independent of `quality`: full `npm run e2e`, simulation self-tests, seeded scenarios, `build:sync` + `e2e:sync`, and optional disposable-backend verification.
 
 ## Web / PWA context (not application bugs)
 
-- **COEP / COOP:** `metro.config.js` and `app.json` set isolation headers for dev; production static web on **Vercel** uses root **`vercel.json`** (`Cross-Origin-Embedder-Policy: require-corp`, `Cross-Origin-Opener-Policy: same-origin`, SPA rewrite `/(.*)` → `/index.html`) so `crossOriginIsolated` holds for SQLite WASM on web.
-- **Service worker:** `public/sw.js` derives `CACHE_VERSION` from the built asset manifest (see the comment there; bump it on every shell-changing deploy). **Dev bypass:** requests to `localhost` / `127.0.0.1` use network-first `fetch` (no stale Metro cache).
+- **COEP / COOP:** `metro.config.js`, `app.json`, and `vercel.json` enforce `Cross-Origin-Embedder-Policy: require-corp` and `Cross-Origin-Opener-Policy: same-origin` (plus SPA rewrite `/(.*)` → `/index.html`) so `crossOriginIsolated` holds for SQLite WASM on web.
+- **Service worker:** `public/sw.js` holds the `__SUPERHABITS_CACHE_VERSION__` placeholder; every export lane (`build:web`, `build:e2e`, `build:sync`) generates and verifies a content-derived `sha-<revision>` via `scripts/pwa-shell-revision.mjs` (`scripts/release-facts-guard.mjs` enforces this). Never hand-edit `CACHE_VERSION`. **Dev bypass:** requests to `localhost` / `127.0.0.1` use network-first `fetch` (no stale Metro cache).
 
-## MCP tools (development)
+## MCP tools & slash commands
 
-Configured in the user’s MCP settings (e.g. `~/.cursor/mcp.json` on Unix; equivalent on Windows). Useful servers for this repo:
-
-- **Playwright MCP** — live browser inspection; use with `/pre-pr` and `/e2e-fix`.
-- **Lighthouse MCP** — performance, PWA, accessibility; use with `/audit-performance`.
-- **Fetch MCP** — HTTP header verification (e.g. COOP/COEP); use in `/audit-performance` phase 1.
-
-**Slash commands (summary):** `/pre-pr`, `/audit-performance`, `/test` (unit + E2E), `/e2e-fix` (E2E run + report-driven fixes).
+- **Playwright MCP** — live browser inspection (`/pre-pr`, `/e2e-fix`).
+- **Lighthouse MCP** / **Fetch MCP** — PWA, a11y, and COOP/COEP header verification (`/audit-performance`).
+- **Slash commands:** `/pre-pr`, `/audit-performance`, `/test`, `/e2e-fix`.

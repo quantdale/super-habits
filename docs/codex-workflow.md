@@ -10,10 +10,9 @@ Read these first, in order:
 
 1. `AGENTS.md`
 2. `docs/PROJECT_STRUCTURE_MAP.md`
-3. `docs/working-rules.md`
-4. `docs/master-context.md`
+3. `docs/testing/autonomous-qa.md` (when planning QA/verification escalation)
 
-Cursor rule files (for example `.cursorrules` and `.cursor/rules/superhabits-rules.mdc`) are secondary references only, not Codex first-read documents.
+Cursor rule files (`.cursorrules`, `.cursor/rules/superhabits-rules.mdc`) are secondary references, not Codex first-read documents.
 
 ## Repo State
 
@@ -27,15 +26,16 @@ Cursor rule files (for example `.cursorrules` and `.cursor/rules/superhabits-rul
 - Use branch-per-task. Do not stack unrelated work on the same branch.
 - Use worktree-per-task when multiple tasks are active at the same time.
 - Keep each worktree scoped to its assigned task so diffs stay reviewable and merge conflicts stay local.
+- When running Playwright or simulation lanes concurrently across worktrees, isolate ports:
+  - Windows `pwsh`: `npx cross-env E2E_PORT=8091 npm run e2e:journeys:p0` (or `$env:E2E_PORT='8091'; npm run ...`), `npx cross-env E2E_SYNC_PORT=8092 npm run e2e:sync`, `npm run qa:simulation -- --port 8093`
+  - POSIX bash/zsh: `E2E_PORT=8091 npm run e2e:journeys:p0`, `E2E_SYNC_PORT=8092 npm run e2e:sync`, `npm run qa:simulation -- --port 8093`
 - If a task needs changes already in progress elsewhere, finish or merge that earlier task before starting the dependent task's wave.
 
 ## Server Lifecycle Rule
 
 - `npm run web` / `npm run web:dev` is a **persistent Metro server**. Never await it as a validation gate; it does not exit on its own.
 - Finite web validation only: `npm run build:e2e` (the hermetic export), Playwright (server owned by `scripts/serve-e2e.js`), or `npm run web:verify` (build → owned server → bounded probe → guaranteed cleanup → port release).
-
-Never feed a Playwright lane a `dist/` made by plain `build:web`: that export inlines local `.env` Supabase credentials.
-
+- Never feed a Playwright lane a `dist/` made by plain `build:web`: that export inlines local `.env` Supabase credentials.
 - Before finishing a task/campaign, run `npm run web:hygiene`; free only exact campaign-owned PIDs, and never use `taskkill /IM node.exe` / `killall node`.
 
 ## Wave-Based Execution
@@ -54,32 +54,29 @@ Never feed a Playwright lane a `dist/` made by plain `build:web`: that export in
 
 ## Task Routing
 
-- UI / feature tasks: read target `*Screen.tsx`, then matching `*.domain.ts`, then matching `*.data.ts`.
-- Data / DB / sync tasks: read target `*.data.ts`, then `core/db/client.ts`, `core/db/types.ts`, relevant sync engine files if affected (for example `core/sync/sync.engine.ts`, `core/sync/supabase.adapter.ts`), then `lib/id.ts` and `lib/time.ts`.
+- **UI / feature tasks:** Read the live V2 screen under `reboot/screens/*.tsx` (or `features/settings/SettingsScreen.tsx` for Settings) and `reboot/store/useRebootData.ts`, then the matching `features/*/*.domain.ts` and `features/*/*.data.ts`. **Do not edit non-Settings `features/*/*Screen.tsx`** — those are unmounted legacy code.
+- **Data / DB / sync tasks:** Read target `features/*/*.data.ts`, `core/db/client.ts`, `core/db/types.ts`, relevant `core/sync/` / `core/backup/` / `core/portable/` files, and `lib/id.ts` + `lib/time.ts`. Follow `docs/PROJECT_STRUCTURE_MAP.md` §8 when adding a new backed-up entity table.
 
 ## Working Rules
 
 - Read full touched files before editing.
 - Prefer the smallest correct change.
-- Preserve layer boundaries.
-- Preserve sync, soft-delete, ID, date, and migration invariants.
+- Preserve layer boundaries (`reboot/` & `*Screen.tsx` never import `getDatabase`/`expo-sqlite`; `*.domain.ts` is pure).
+- Preserve sync, soft-delete, ID, date, and append-only migration invariants.
 - If docs conflict with current code, trust code and call out the conflict.
 
 ## Validation Policy
 
-- Always: `npm test`.
-- For business logic changes: `npm test`; run targeted tests if relevant.
-- For web/UI changes: `npm run build:e2e`; run impacted Playwright specs; run full `npm run e2e` when web infra or cross-cutting UI behavior changed.
-- For pre-PR validation: `npm test`, `npm run build:e2e`, `npm run e2e`, `npm run typecheck`.
-- If the worktree is fresh and tools are missing (for example `tsc` not found), run `npm ci` first, then rerun the full validation sequence.
+- Always start with `npm run qa:fast` (typecheck + cached `lint` + unit tests + 5 parity/release guards; use `npm run lint:nocache` for a cold ESLint check) and inspect `npm run qa:affected`.
+- For business logic or persistence changes: targeted `npx vitest run --project unit ...` and `npm run qa:integration` (real `better-sqlite3`).
+- For web/UI changes: `npm run build:e2e`; run impacted Playwright specs (or `npm run qa:journeys`); run full `npm run e2e` (`chromium` + `journeys` + `pwa` + `visual`) when web infra or cross-cutting UI behavior changed.
+- If the worktree is fresh and tools are missing (for example `tsc` not found), run `npm ci` first, then rerun validation.
 
 ## Validation Toolbox
 
-Beyond the core checks above, the repo ships these validation tools:
-
-- **Openspec platform**: `openspec/` (specs + changes + `config.yaml`) drives spec-first change management through the `opsx-*` prompts (`.github/prompts/opsx-*.prompt.md`, mirrored as `/opsx-*` commands under `.opencode/commands/`): propose, apply, update, continue, and archive changes against the spec.
-- **Simulation scripts**: `npm run sim:validate` (model + lane-matrix validation), `npm run sim:run -- <args>` (scenario runs with `--mode deterministic|seeded`, `--scenario`, `--seed`, `--base-url`), and `npm run sim:repro:capture` / `npm run sim:repro:replay` for bug-repro bundles. See `simulation/README.md`.
-- **Sync lane**: `npm run e2e:sync` runs the dedicated `journeys-sync` Playwright project against the dummy-Supabase `dist-sync/` build on `:8082` (`scripts/serve-e2e.js --port 8082 --dist dist-sync`); main/nightly only.
+- **Openspec platform:** `openspec/` (specs + changes + `config.yaml`) drives spec-first change management through `opsx-*` prompts (`.github/prompts/opsx-*.prompt.md`).
+- **Simulation scripts:** `npm run sim:validate`, `npm run qa:simulation` (or `npm run sim:run -- <args>` with `--mode deterministic|seeded`), and `npm run sim:repro:capture` / `npm run sim:repro:replay`. See `simulation/README.md`.
+- **Sync lane:** `npm run build:sync` + `npm run e2e:sync` runs `journeys-sync` against dummy-Supabase `dist-sync/` on `:8082` (nightly report-only).
 
 ## Reporting Expectations
 
