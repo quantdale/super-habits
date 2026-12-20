@@ -992,8 +992,10 @@ def _equipment_definitions() -> list[dict[str, Any]]:
                     "name": "legPressSled",
                     "pos": [0, 0.595, 0.412],
                     "joints": [{"name": "sled_slide", "type": "slide", "axis": [0, math.cos(0.78), math.sin(0.78)], "range": [-0.08, 0.48]}],
-                    "geoms": [{"name": "lp_footplate", "type": "box", "pos": [0, 0, 0], "euler": [-0.78, 0, 0], "size": [0.32, 0.23, 0.033], "contype": 4, "conaffinity": 3}],
-                    "sites": [{"name": "site_lp_foot_l", "pos": [0.16, 0, 0]}, {"name": "site_lp_foot_r", "pos": [-0.16, 0, 0]}],
+                    # Adjustable footplate mounted below the carriage, not parallel to its crossbar.
+                    # With the spec heel offset, each sole lands on the tread 6 mm proud of the plate.
+                    "geoms": [{"name": "lp_footplate", "type": "box", "pos": [0, -0.150, 0.0875], "euler": [-0.20, 0, 0], "size": [0.32, 0.23, 0.033], "contype": 4, "conaffinity": 3}],
+                    "sites": [{"name": "site_lp_foot_l", "pos": [0.16, -0.168, 0.115]}, {"name": "site_lp_foot_r", "pos": [-0.16, -0.168, 0.115]}],
                 }
             ],
         },

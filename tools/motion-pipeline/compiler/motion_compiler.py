@@ -430,6 +430,18 @@ def build_lane2_mocap_targets(exercise_spec: dict[str, Any]) -> tuple[dict[str, 
 # ---------------------------------------------------------------------------
 # Lane 3 Equipment-Coupled Parametric Hybrid Targets (glTF Y-up)
 # ---------------------------------------------------------------------------
+def _leg_press_targets(
+    model: mujoco.MjModel, anchor: dict[str, Any], depth: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Keep both heel targets and the coupled slide on the same MJCF rail."""
+    rest = mujoco.MjData(model)
+    mujoco.mj_forward(model, rest)
+    slide = anchor["sledMax"] * (1.0 - depth) + anchor["sledMin"] * depth
+    axis = rest.xaxis[model.joint("sled_slide").id]
+    offset = slide[:, None] * axis + anchor["heelPlateOffset"]
+    return slide, rest.site("site_lp_foot_l").xpos + offset, rest.site("site_lp_foot_r").xpos + offset
+
+
 def build_lane3_hybrid_targets(exercise_spec: dict[str, Any], n: int = 64) -> tuple[dict[str, np.ndarray], float]:
     """
     Generates physically grounded glTF Y-up joint targets anchored to station geometry
@@ -564,20 +576,12 @@ def build_lane3_hybrid_targets(exercise_spec: dict[str, Any], n: int = 64) -> tu
         wri_r = rep(np.array([-0.34, by + 0.58, -0.10]), np.array([-0.34, by + 0.32, -0.04]))
         elb_l = rep(np.array([0.32, by + 0.34, -0.10]), np.array([0.32, by + 0.08, -0.04]))
         elb_r = rep(np.array([-0.32, by + 0.34, -0.10]), np.array([-0.32, by + 0.08, -0.04]))
-    elif exercise_spec.get("equipmentAnchorSpec", {}).get("kind") == "leg_press":
-        anc = exercise_spec["equipmentAnchorSpec"]
+    elif eq_kind == "leg_press":
         pelvis = np.tile(anc["pelvisPos"], (n, 1))
         thorax = np.tile(anc["thoraxPos"], (n, 1))
         head = np.tile(anc["headPos"], (n, 1))
-        # Exact 45 deg sled_slide trajectory along [0, 0.710914, 0.703279] with calibrated plate offsets
-        s_min = float(anc.get("sledMin", 0.12))
-        s_max = float(anc.get("sledMax", 0.44))
-        s_axis = np.array([0.0, 0.710914, 0.703279], dtype=np.float64)
-        hoff = np.array(anc.get("heelPlateOffset", [0.0, -0.155, -0.018]), dtype=np.float64)
-        base_l = np.array([0.16, 0.595, 0.412], dtype=np.float64) + hoff
-        base_r = np.array([-0.16, 0.595, 0.412], dtype=np.float64) + hoff
-        ank_l = rep(base_l + s_max * s_axis, base_l + s_min * s_axis)
-        ank_r = rep(base_r + s_max * s_axis, base_r + s_min * s_axis)
+        scene_xml, _ = build_scene_xml_for_exercise(exercise_spec)
+        _, ank_l, ank_r = _leg_press_targets(mujoco.MjModel.from_xml_string(scene_xml), anc, depth)
         kne_l = rep(np.array([0.21, 0.62, 0.25]), np.array([0.32, 0.78, -0.02]))
         kne_r = rep(np.array([-0.21, 0.62, 0.25]), np.array([-0.32, 0.78, -0.02]))
         wri_l = np.tile([0.28, 0.33, 0.04], (n, 1))
@@ -1725,15 +1729,7 @@ def solve_mink_trajectory(
         T["pelvis"][:] = np.tile(eq_anchor.get("pelvisPos", [0.0, 0.365, -0.020]), (n_eval, 1))
         T["thorax"][:] = np.tile(eq_anchor.get("thoraxPos", [0.0, 0.588, -0.332]), (n_eval, 1))
         T["head"][:] = np.tile(eq_anchor.get("headPos", [0.0, 0.882, -0.620]), (n_eval, 1))
-        s_min = float(eq_anchor.get("sledMin", 0.275))
-        s_max = float(eq_anchor.get("sledMax", 0.479))
-        s_val = s_max * (1.0 - u_lp) + s_min * u_lp
-        s_axis = np.array([0.0, 0.710914, 0.703279], dtype=np.float64)
-        hoff = np.array(eq_anchor.get("heelPlateOffset", [0.0, -0.092, -0.045]), dtype=np.float64)
-        base_l = np.array([0.16, 0.595, 0.412], dtype=np.float64) + hoff
-        base_r = np.array([-0.16, 0.595, 0.412], dtype=np.float64) + hoff
-        T["ankle_l"][:] = base_l[None, :] + s_val[:, None] * s_axis[None, :]
-        T["ankle_r"][:] = base_r[None, :] + s_val[:, None] * s_axis[None, :]
+        lp_slide, T["ankle_l"], T["ankle_r"] = _leg_press_targets(model, eq_anchor, u_lp)
         T["knee_l"][:] = np.column_stack([0.14 + 0.01 * u_lp, 0.56 + 0.06 * u_lp, 0.34 - 0.14 * u_lp])
         T["knee_r"][:] = np.column_stack([-(0.14 + 0.01 * u_lp), 0.56 + 0.06 * u_lp, 0.34 - 0.14 * u_lp])
         T["wrist_l"][:] = np.tile([0.28, 0.33, 0.04], (n_eval, 1))
@@ -4713,7 +4709,9 @@ def solve_mink_trajectory(
         t_foot_l_p = mink.FrameTask("foot_l", "body", position_cost=0.0, orientation_cost=35.0)
         t_foot_r_p = mink.FrameTask("foot_r", "body", position_cost=0.0, orientation_cost=35.0)
         equip_tasks.extend([t_foot_l_p, t_foot_r_p])
-        R_lp_rot = Rotation.from_euler("x", -138.0, degrees=True).as_matrix()
+        # Rest soles face -Y; align them with the plate's +Z normal, toes along +Y.
+        plate_rotation = d_foot0.geom("lp_footplate").xmat.reshape(3, 3)
+        R_lp_rot = plate_rotation @ Rotation.from_euler("x", -math.pi / 2).as_matrix()
         R_foot_l_seq = np.tile(R_lp_rot @ R_foot_l0, (n_eval, 1, 1))
         R_foot_r_seq = np.tile(R_lp_rot @ R_foot_r0, (n_eval, 1, 1))
     elif stance_sched == "cable_footplate":
@@ -4942,10 +4940,7 @@ def solve_mink_trajectory(
 
     def enforce_coupled_machine_dofs(q_arr: np.ndarray, idx: int) -> None:
         if j_lp_s >= 0 and eq_kind == "leg_press":
-            u_lp = 0.5 - 0.5 * math.cos(2.0 * math.pi * (idx / float(n_eval)))
-            s_min = float(eq_anchor.get("sledMin", 0.34))
-            s_max = float(eq_anchor.get("sledMax", 0.49))
-            q_arr[int(model.jnt_qposadr[j_lp_s])] = s_max * (1.0 - u_lp) + s_min * u_lp
+            q_arr[int(model.jnt_qposadr[j_lp_s])] = lp_slide[idx]
         if j_sc_h >= 0:
             u_sc = 0.5 - 0.5 * math.cos(2.0 * math.pi * (idx / float(n_eval)))
             q_arr[int(model.jnt_qposadr[j_sc_h])] = 0.44 + 0.11 * u_sc
