@@ -29,7 +29,7 @@ No user data, other studios, raw videos in Git, or main promotion before owner a
 - Current failures: Treadmill bilateral slip, incline deck intrusion, mesh crossings requiring inspection, sampled form and reference issues, legacy workout E2E selector drift. No native, broad E2E, PWA or deployment certification.
 - Relevant quarantines: bar_muscle_up (bar/abdomen), kettlebell_halo (forearm/head), leg_press (sled/footplate and compression).
 - Blockers: Workers hit provider quota again; no additional independent review until available. Default editor Python cannot resolve motion venv; explicit pyright --pythonpath passed.
-- Exact next action: In quality-physics align V2-only runtime leg press plate with candidate MJCF, test actual sole contact and backrest clearance before considering migration. Keep V1 untouched.
+- Exact next action: For future motion work, restore archive/workout/leg-press-candidate-20261220 in an isolated worktree, align V2-only runtime plate geometry, then test sole and backrest clearance. See exercise-release-closeout.md for the separately authorized engineering release.
 - Remaining definition of done: Demonstrate repairs and warning dispositions per exercise, full visual and independent reference review, regression and performance evidence, verified preview, owner acceptance then deployment verification.
 
 ## Progress
@@ -56,7 +56,7 @@ Keep inspector outside production; only explicit local file selection for videos
 
 ## Changed Files / Areas
 
-See Current Checkpoint. Isolated quality-physics holds experimental motion_compiler.py, build_mjcf.py and legPress.xml. Do not blindly reapply other worktrees; integrated copies have subsequent fixes.
+See Current Checkpoint. Remote archive tag archive/workout/leg-press-candidate-20261220 preserves experimental motion_compiler.py, build_mjcf.py and legPress.xml. Campaign worktrees were removed after integration and archival.
 
 ## Recovery / Resume Instructions
 
