@@ -305,7 +305,7 @@ function createAnatomicalMuscle(
 }
 
 /**
- * Creates "Forma 4.0" — SuperHabits' commercial-grade, smooth-shaded anatomical studio
+ * Creates "Forma 4.0" — Super Habits' commercial-grade, smooth-shaded anatomical studio
  * athlete rig featuring:
  * - Multi-segment articulated spine (Pelvis -> Lumbar/Abdomen -> Thoracic Ribcage -> Neck -> Head)
  * - Independent pelvic & thoracic rotation for true spinal twist & flexion/extension

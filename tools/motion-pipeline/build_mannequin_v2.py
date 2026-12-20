@@ -1,5 +1,5 @@
 """
-SuperHabits Mannequin V2 — Canonical 66-Bone Clean-Axis Builder (Blender 4.5 LTS).
+Super Habits Mannequin V2 — Canonical 66-Bone Clean-Axis Builder (Blender 4.5 LTS).
 
 Generates:
   - `public/studio3d/forma_skinned_v2.glb` (13,380-vert CC0-1.0 MPFB2 athletic topology,
@@ -578,7 +578,7 @@ def _sculpt_athletic_shoes_and_garments(basemesh, joints):
     for p in basemesh.data.polygons:
         p.use_smooth = True
 
-    # 3. Calibrated SuperHabits satin-matte materials (linear sRGB equivalents)
+    # 3. Calibrated Super Habits satin-matte materials (linear sRGB equivalents)
     BODY_LIN = (0.839, 0.771, 0.665, 1.0)       # #ECE3D5
     SHORTS_LIN = (0.014, 0.020, 0.044, 1.0)     # #1F263A
     SHORTS_TRIM_LIN = (0.036, 0.052, 0.105, 1.0)

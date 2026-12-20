@@ -1,4 +1,4 @@
-import { access, readFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
@@ -539,22 +539,16 @@ describe('Mannequin V2 & Motion Compiler QA Gate (No WebGL)', () => {
     expect(eq.treadmill.visible).toBe(true);
   });
 
-  it('runs the dynamic manifest 96-sample QA gate on all MIGRATED_V2 / HYBRID_V2 clips when public/studio3d/manifest.json exists', async () => {
-    let manifestExists = false;
-    try {
-      await access(MANIFEST_PATH);
-      manifestExists = true;
-    } catch {
-      manifestExists = false;
+  it('ships a manifest with reference basenames only, including retained exercises', async () => {
+    const manifest = JSON.parse(await readFile(MANIFEST_PATH, 'utf8')) as {
+      exercises: Record<string, { videoFile?: string | null }>;
+    };
+    for (const [id, entry] of Object.entries(manifest.exercises)) {
+      if (entry.videoFile != null) expect(entry.videoFile, id).toMatch(/^[^\\/:]+$/);
     }
+  });
 
-    if (!manifestExists) {
-      console.warn(
-        '[workoutMotionQaGate] public/studio3d/manifest.json not present yet (pre-M5) — skipping manifest clip loop while (a)-(c) remain strictly enforced.',
-      );
-      return;
-    }
-
+  it('runs the 96-sample QA gate on all shipped MIGRATED_V2 / HYBRID_V2 clips', async () => {
     const reader = createNodeAssetReader();
     const glbBytes = await readFile(GLB_PATH);
     const collisionModel = parseCollisionProxiesFromGlbBytes(glbBytes);

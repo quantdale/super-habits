@@ -1,12 +1,12 @@
 """
-CLI entrypoint for the SuperHabits Offline Motion Compiler & QA Gate.
+CLI entrypoint for the Super Habits Offline Motion Compiler & QA Gate.
 
 Examples:
   # Smoke check (2 diverse pilot clips into outside-repo scratch cache):
   python -m compiler.cli --smoke
 
   # Compile specific exercises into a custom output directory:
-  python -m compiler.cli --exercises cardio_run mountain_climber flat_barbell_bench --out-dir C:\\Users\\palac\\.cache\\superhabits-motion\\pilot
+  python -m compiler.cli --exercises cardio_run mountain_climber flat_barbell_bench --out-dir <external-pilot-directory>
 """
 
 from __future__ import annotations
@@ -151,7 +151,7 @@ def run_pipeline(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="SuperHabits Offline Motion Compiler & QA Gate")
+    parser = argparse.ArgumentParser(description="Super Habits Offline Motion Compiler & QA Gate")
     parser.add_argument("--smoke", action="store_true", help="Run 2-exercise smoke test into scratch cache")
     parser.add_argument("--pilot", action="store_true", help="Run the 14-exercise pilot outside production")
     parser.add_argument("--exercises", nargs="+", default=[], help="animIds to compile")

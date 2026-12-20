@@ -2,9 +2,9 @@
 Calibrated 1.80 m RIG_DIMS MuJoCo Humanoid + 18 Collision Proxies + Physical Audit Engine
 for Stage 2 Methodology Spike (Part B).
 
-Coordinate Convention (Right-Handed, det=+1 vs SuperHabits Y-up):
+Coordinate Convention (Right-Handed, det=+1 vs Super Habits Y-up):
   MuJoCo Z-up: +X = Athlete Left, -Y = Athlete Forward (+Y = Back), +Z = Up
-  SuperHabits Y-up: +X = Athlete Left, +Y = Up, +Z = Athlete Forward
+  Super Habits Y-up: +X = Athlete Left, +Y = Up, +Z = Athlete Forward
   Conversion:
     mj_to_sh(x, y, z) = (x, z, -y)
     sh_to_mj(x, y, z) = (x, -z, y)
@@ -20,7 +20,7 @@ from typing import Any
 import mujoco
 import numpy as np
 
-# Exact SuperHabits RIG_DIMS (reboot/workout/studio3d/mannequin.ts)
+# Exact Super Habits RIG_DIMS (reboot/workout/studio3d/mannequin.ts)
 RIG_DIMS = {
     "upperArm": 0.29,
     "forearm": 0.27,

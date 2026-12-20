@@ -1,23 +1,21 @@
 """
-SuperHabits Mannequin V2 Offline Motion Compiler & Biomechanical QA Suite.
+Super Habits Mannequin V2 Offline Motion Compiler & Biomechanical QA Suite.
 
 Strictly offline tooling under `tools/motion-pipeline/compiler/` producing
 `.shanim` v1-Compact binary packs and `manifest.json` from reference video,
 CC0/permissive MoCap, and equipment-coupled MuJoCo + Mink trajectory solves.
 
 Caches, pose extractions, and render artifacts live strictly outside Git at
-`C:\\Users\\palac\\.cache\\superhabits-motion\\`.
+the current user's motion cache.
 """
 
 from __future__ import annotations
 
 import json
-import math
 from pathlib import Path
 from typing import Any
 
 import numpy as np
-from scipy.spatial.transform import Rotation
 
 COMPILER_DIR = Path(__file__).resolve().parent
 PIPELINE_DIR = COMPILER_DIR.parent
@@ -30,7 +28,7 @@ EXERCISE_SPECS_PATH = PIPELINE_DIR / "exercise_specs.json"
 GLB_PATH = REPO_ROOT / "public" / "studio3d" / "forma_skinned_v2.glb"
 
 # Outside-repo cache & artifact directories (SPEC.md §1.3)
-CACHE_ROOT = Path(r"C:\Users\palac\.cache\superhabits-motion")
+CACHE_ROOT = Path.home() / ".cache" / "superhabits-motion"
 POSE_CACHE_DIR = CACHE_ROOT / "poses"
 SMOKE_OUT_DIR = CACHE_ROOT / "smoke_out"
 SHEETS_CACHE_DIR = CACHE_ROOT / "sheets"

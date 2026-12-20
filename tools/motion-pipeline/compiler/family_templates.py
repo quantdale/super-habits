@@ -1,6 +1,6 @@
 """
 Movement-Family Templates, Cycle-Unit Semantics, Cadence Bounds, Grip Profiles,
-and Equipment Binding Rules for all 256 SuperHabits Exercises.
+and Equipment Binding Rules for all 256 Super Habits Exercises.
 """
 
 from __future__ import annotations

@@ -2,7 +2,7 @@
 Pure-Python BVH (ACCAD / CMU) and glTF-2.0 GLB (Mesh2Motion) skeletal animation loader
 for Stage 2 Methodology Spike (Part B — Method 2).
 
-Outputs canonical SuperHabits Y-up joint positions (or MuJoCo Z-up) scaled cleanly
+Outputs canonical Super Habits Y-up joint positions (or MuJoCo Z-up) scaled cleanly
 to 1.80 m RIG_DIMS stature, with zero Blender subprocess overhead.
 """
 

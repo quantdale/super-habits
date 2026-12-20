@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 /**
- * Shared procedural low-poly sculpting engine for SuperHabits 3D stages.
+ * Shared procedural low-poly sculpting engine for Super Habits 3D stages.
  * Zero external assets, 100% deterministic geometry, matte flat-shaded aesthetic
  * with subtle per-face tonal & ambient-occlusion shading.
  */

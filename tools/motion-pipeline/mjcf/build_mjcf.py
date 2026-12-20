@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-SuperHabits Mannequin V2 & 44-Station Physical Equipment MJCF Builder.
+Super Habits Mannequin V2 & 44-Station Physical Equipment MJCF Builder.
 
 Generates:
 1. `tools/motion-pipeline/mjcf/forma_v2.xml` — canonical 66-bone 1.80 m humanoid MJCF
