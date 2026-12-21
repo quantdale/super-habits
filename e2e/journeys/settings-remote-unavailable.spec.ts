@@ -105,11 +105,18 @@ async function dismissStartupRestorePromptIfPresent(page: Page): Promise<void> {
 }
 
 async function openSettings(page: Page): Promise<void> {
-  await page
-    .getByRole('button', { name: /^(Open )?settings$/i })
-    .first()
-    .click();
-  await expect(page.getByText('Backup identity', { exact: true })).toBeVisible();
+  const settingsPanel = page.locator('#sh-section-panel-settings');
+  if (new URL(page.url()).hash === '#settings') {
+    await expect(settingsPanel).toBeVisible({ timeout: 20_000 });
+  } else {
+    const openBtn = page.getByRole('button', { name: /^(Open )?settings$/i }).first();
+    await expect(openBtn).toBeVisible({ timeout: 20_000 });
+    if (!(await settingsPanel.isVisible().catch(() => false))) {
+      await openBtn.click();
+    }
+    await expect(settingsPanel).toBeVisible({ timeout: 15_000 });
+  }
+  await expect(page.getByText('Backup identity', { exact: true })).toBeVisible({ timeout: 15_000 });
   await dismissStartupRestorePromptIfPresent(page);
 }
 

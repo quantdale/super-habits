@@ -82,7 +82,7 @@ Every entry below is either a contract gap or a capability gap. If a new uncover
 **Decided contract (WM2.4):** every tab label used by e2e helpers/journeys must match the app's section-rail labels, enforced in the PR quality lane so main/nightly-only lanes cannot rot silently.
 
 - **Reason:** the P2 heavy journey clicked tab 'Overview' for ~30 days after the WM2.0 rename to 'Today' (0ef426c) because the journeys project skips PR lanes and nothing compared labels. Discovered and fixed 2026-09-03 (WM2.3); the _class_ remained unguarded.
-- **Resolution (closed 2026-09-03):** `scripts/journey-label-parity.mjs` parses `NAV_ITEMS` in `app/index.tsx` as the single source of truth and checks every e2e label map plus inline tab clicks; wired into `qa:fast`. Negative check verified: renaming a rail label produces 8 named failures. Parser unit-tested in `tests/journeyLabelParity.test.ts`.
+- **Resolution (closed 2026-09-03; reconciled for V2 Living Sanctuary):** `scripts/journey-label-parity.mjs` parses `STUDIO_NAV_ITEMS` in `reboot/shell/navItems.ts` as the primary single source of truth (retaining backwards-compatible fallback parsing for legacy `NAV_ITEMS` in `app/index.tsx`) and checks every e2e label map plus inline tab clicks/role assertions; wired into `qa:fast`. Negative check verified: renaming a rail label fails the guard. Parser unit-tested in `tests/journeyLabelParity.test.ts`.
 
 ### CG-9 — Full-parallel Vitest load sensitivity (timeout + bind-race class) — CLOSED
 
@@ -257,7 +257,7 @@ the `add-user-simulation-platform` disposable-backend round-trip lane.
 
 **Reason:** the restore prompt needs a Supabase-backed remote to appear. The standard `dist/` web export bundles no `EXPO_PUBLIC_SUPABASE_*` env, so `supabase` is null and `getRestorePreview()` reports `remote_backup_unavailable` — the prompt can never appear and no import can run. In the standard lane, the journey branches that observe that boundary (J5: dismiss, no re-prompt after dismissal, accept-restore, what-does-not-come-back) stay gated with `test.fixme(!remoteBackupDetected, …)` and show as skipped — a lane attribute, not a coverage hole.
 
-**Resolution (closed 2026-08-04, task 6.1a/Q5; real-worker boundary verified 2026-08-09):** the dummy-Supabase `dist-sync/` build (non-routable `https://dummy.supabase.co` + placeholder anon key) is served on `localhost:8082` by the dedicated `journeys-sync` Playwright project (`npm run e2e:sync`, main/nightly only, never PRs). Against it, the J5 mock backup makes the prompt appear and all restore branches **run and pass** with the production service worker active (verified: 7/7 J5 steps green, including the CG-2 tombstone branch). The worker now bypasses cross-origin API/auth traffic while preserving same-origin shell caching; the gates remain in the code only so the standard `dist/` lane can keep the same files, releasing when a boundary is present rather than weakening an assertion. J5's CG-2 branch is now released separately under CG-2.
+**Resolution (closed 2026-08-04, task 6.1a/Q5; real-worker boundary verified 2026-08-09):** the dummy-Supabase `dist-sync/` build (non-routable `https://dummy.supabase.co` + placeholder anon key) is served on `localhost:8082` by the dedicated `journeys-sync` Playwright project (`npm run e2e:sync`, executed in CI `nightly` — with the `dist-sync/` artifact also built on `main` — plus locally via `npm run qa:sync`, never on PRs). Against it, the J5 mock backup makes the prompt appear and all restore branches **run and pass** with the production service worker active (verified: 7/7 J5 steps green, including the CG-2 tombstone branch). The worker now bypasses cross-origin API/auth traffic while preserving same-origin shell caching; the gates remain in the code only so the standard `dist/` lane can keep the same files, releasing when a boundary is present rather than weakening an assertion. J5's CG-2 branch is now released separately under CG-2.
 
 **Covered files:** `e2e/journeys/new-phone.spec.ts` (J5). The V2-era restore/account files that ride the same lane are registered under entry 20.
 
@@ -299,13 +299,9 @@ aggregate for that reason.
 
 Entries 10–13 (`e2e/command.eval.internal.spec.ts`, `e2e/command.observation.internal.spec.ts`, `e2e/command.spec.ts`, `e2e/journeys/command-center-v2-ask.spec.ts`) were retired in M1 (`product-reset-alignment-and-retirement`) when the legacy Command Center Ask/Create/Auto UI was removed. See `docs/testing/product-reset-test-disposition.md`.
 
-### 14. Calories week-strip calendar skip (Sunday)
+### 14. Calories week-strip calendar skip (Sunday) — CLOSED
 
-**Gate site:** `e2e/calories-day-navigation.spec.ts`
-
-**Reason:** the week-strip test in `e2e/calories-day-navigation.spec.ts` skips when the browser-local day is Sunday, because a Sunday start leaves no selectable future day in the strip. Structural calendar dependency; the unchanged assertions run on every other weekday.
-
-**Closing path:** none needed; keep the calendar gate (do not fake the clock for this suite).
+Retired when `e2e/calories-day-navigation.spec.ts` migrated to V2's rolling 7-Day Energy Trend (which tests `yesterday` and `tomorrow` independently of weekday and has no Monday–Sunday strip). The stale Sunday `test.skip` gate was removed so the test runs every day of the week.
 
 ### 15. J8 section-switch headroom floor fails under full-battery host load — CLOSED (TEST_BUG; residual `ENVIRONMENT` ceiling excursions stay recorded)
 
@@ -562,7 +558,7 @@ and so the quarantine-register parity guard
 
 ### 23. Browser Forward re-entry cannot restore the section — CLOSED by #167
 
-**Gate site:** `e2e/navigation-history.spec.ts`
+**Former gate site:** `e2e/navigation-history.spec.ts`
 
 Closed: #167 added a bounded post-popstate URL recheck in `NavigationProvider` (`POPSTATE_RECHECK_MS`),
 and the `forward re-enters the newer section` case now runs un-quarantined
@@ -740,11 +736,15 @@ No failed behavioral test is quarantined by the evidence-only gate.
 ### W10 Calories / Health addendum (2026-10-12)
 
 **Opt-in evidence lanes:** `e2e/calories-w10-audit.spec.ts` (`VISUAL_AUDIT=1`,
-20 inspected captures in `docs/ui-ux/v3-audit/w10/`) and
-`e2e/health-nav-w10-measure.spec.ts` (`D3_MEASURE=1`, tap-depth evidence JSON).
-Both are evidence instruments; their behavioral twins
-(`e2e/calories-w10.spec.ts` 14/14, `e2e/health-nav-w10.spec.ts` 6/6) run
-unconditionally in the standard battery.
+20 inspected captures in `docs/ui-ux/v3-audit/w10/`) remains the active
+Nutrition evidence instrument, with its behavioral twin
+`e2e/calories-w10.spec.ts` running unconditionally in the standard battery.
+Historically, `e2e/health-nav-w10-measure.spec.ts` (`D3_MEASURE=1`) and
+`e2e/health-nav-w10.spec.ts` accompanied it; as recorded in entry 24, both
+`e2e/health-nav-w10*.spec.ts` files were **retired/deleted in M1**
+(`product-reset-alignment-and-retirement` — see
+`docs/testing/product-reset-test-disposition.md`) alongside the retired 5-tab
+`health` experiment.
 
 **W9 lane TEST_BUG corrected during W10 validation (pre-existing, not a W10
 regression):** `e2e/workout-w9.spec.ts` "week strip shows readable assignments
@@ -833,11 +833,12 @@ backup is unavailable, names the portable file backup, disables recovery/sign-in
 with a visible reason) is keyed to the delivered `remote_unavailable` account
 state. That state is only reachable when a Supabase boundary exists and fails, so
 the journey's two steps gate with `requireRemoteBoundary()` (`test.fixme` when no
-Supabase request was seen). On the standard hermetic `dist/` build the app makes
-no remote request at all and the steps show as skipped lane attributes; the
-dedicated `journeys-sync` project (`npm run e2e:sync`, `@sync`-tagged) runs them
-for real against `dist-sync/`. The `@p0` tag keeps the `e2e:journeys:p0` PR gate
-executing them in that lane.
+Supabase request was seen). On the standard hermetic `dist/` build (including PR CI, which runs the full
+`e2e:journeys` suite, and local `e2e:journeys:p0`), the app makes no remote
+request at all and the steps show as skipped lane attributes; the remote
+boundary assertions execute for real against `dist-sync/` in the dedicated
+`journeys-sync` project (`npm run qa:sync` locally and in CI `nightly`,
+`@sync`-tagged).
 
 The copy half of the contract ("say cloud backup is unavailable", "keep the
 available statuses unchanged") is asserted unconditionally by

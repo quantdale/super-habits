@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -34,6 +33,7 @@ import {
   TactileButton,
   TactileCard,
 } from '@/reboot/components/TactileKit';
+import { V2ModalDialog } from '@/reboot/components/V2ModalDialog';
 import { LivingHabitMonument } from '@/reboot/components/monument3d/LivingHabitMonument';
 import { MonumentInspectorModal } from '@/reboot/components/monument3d/MonumentInspectorModal';
 import type { MonumentId } from '@/reboot/progression/almanacCatalog';
@@ -1233,7 +1233,7 @@ export function HabitGardenScreen() {
               label="New Habit"
               icon="add"
               tone="green"
-              size="sm"
+              size="md"
               onPress={() => {
                 setCreateError(null);
                 setCreateOpen(true);
@@ -1243,7 +1243,7 @@ export function HabitGardenScreen() {
               label={loadingStarters ? 'Adding starters...' : 'Load 4 Starters'}
               icon="sparkles"
               tone="surface"
-              size="sm"
+              size="md"
               disabled={loadingStarters}
               onPress={() => void handleLoadStarters()}
             />
@@ -1287,7 +1287,7 @@ export function HabitGardenScreen() {
               <TactileButton
                 label="Show All Habits"
                 tone="surface"
-                size="sm"
+                size="md"
                 onPress={() => {
                   setStatusFilter('all');
                   setTimeFilter('all');
@@ -1410,21 +1410,422 @@ export function HabitGardenScreen() {
       />
 
       {/* CREATE NEW HABIT MODAL */}
-      <Modal
+      <V2ModalDialog
         visible={createOpen}
         transparent
         animationType={reduceMotion ? 'none' : 'fade'}
-        onRequestClose={() => setCreateOpen(false)}
+        title="New Habit"
+        backdropStyle={styles.modalBackdrop}
+        onClose={() => setCreateOpen(false)}
       >
-        <View style={styles.modalBackdrop}>
+        <TactileCard
+          variant="hero"
+          style={{
+            width: '100%',
+            maxWidth: 520,
+            padding: isNarrow ? 18 : 24,
+            gap: 16,
+            maxHeight: '92%',
+          }}
+        >
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 16 }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 10,
+              }}
+            >
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 12,
+                  flex: 1,
+                  minWidth: 0,
+                }}
+              >
+                <HabitProgressMedallion
+                  icon={newIcon}
+                  color={newColor}
+                  ratio={0.75}
+                  done={false}
+                  size={50}
+                />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <KickerLabel color={palette.isDark ? palette.green : palette.greenDeep}>
+                    ARCHITECTURAL ALMANAC
+                  </KickerLabel>
+                  <Text
+                    style={{
+                      fontFamily: DISPLAY_FONT,
+                      fontWeight: '800',
+                      fontSize: 23,
+                      color: palette.ink,
+                    }}
+                  >
+                    New Habit
+                  </Text>
+                </View>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Close new habit modal"
+                onPress={() => setCreateOpen(false)}
+                style={[
+                  {
+                    minWidth: 44,
+                    minHeight: 44,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    borderRadius: 999,
+                  },
+                  Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+                ]}
+              >
+                <Ionicons name="close" size={24} color={palette.inkSoft} />
+              </Pressable>
+            </View>
+
+            {/* Quick Template Chips */}
+            <View style={{ gap: 8 }}>
+              <KickerLabel>QUICK STARTERS</KickerLabel>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {STARTER_HABITS.map((tpl) => (
+                  <Pressable
+                    key={tpl.name}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Use template ${tpl.name}`}
+                    onPress={() => {
+                      playSound('tap');
+                      setNewName(tpl.name);
+                      setNewTargetText(String(tpl.target));
+                      setNewUnit(tpl.unit);
+                      setNewColor(tpl.color);
+                      setNewIcon(tpl.icon);
+                      setNewCategory(tpl.category);
+                      setCreateError(null);
+                    }}
+                    style={[
+                      {
+                        minWidth: 44,
+                        minHeight: 44,
+                        paddingHorizontal: 12,
+                        paddingVertical: 8,
+                        borderRadius: 999,
+                        backgroundColor: palette.surfaceSubtle,
+                        borderWidth: 1,
+                        borderColor: palette.border,
+                        justifyContent: 'center',
+                      },
+                      Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+                    ]}
+                  >
+                    <Text
+                      style={{
+                        fontFamily: SANS_FONT,
+                        fontWeight: '700',
+                        fontSize: 12,
+                        color: palette.inkSoft,
+                      }}
+                    >
+                      + {tpl.name}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+
+            {/* Habit Name */}
+            <View style={{ gap: 6 }}>
+              <KickerLabel>HABIT NAME</KickerLabel>
+              <TextInput
+                accessibilityLabel="Habit name"
+                value={newName}
+                onChangeText={(val) => {
+                  setNewName(val);
+                  if (createError) setCreateError(null);
+                }}
+                placeholder="e.g. Drink 8 glasses of water"
+                placeholderTextColor={palette.inkMuted}
+                style={{
+                  minHeight: 44,
+                  fontFamily: SANS_FONT,
+                  fontWeight: '700',
+                  fontSize: 15,
+                  color: palette.ink,
+                  backgroundColor: palette.surfaceSubtle,
+                  borderRadius: 16,
+                  paddingHorizontal: 16,
+                  paddingVertical: 13,
+                  borderWidth: 1.5,
+                  borderColor: palette.border,
+                }}
+              />
+            </View>
+
+            {/* Daily Target (1..99) & Unit */}
+            <View style={{ flexDirection: isNarrow ? 'column' : 'row', gap: 14 }}>
+              <View style={{ flex: 1, gap: 6 }}>
+                <KickerLabel>DAILY TARGET</KickerLabel>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    backgroundColor: palette.surfaceSubtle,
+                    borderRadius: 16,
+                    padding: 6,
+                    borderWidth: 1.5,
+                    borderColor: palette.border,
+                  }}
+                >
+                  <TactileButton
+                    icon="remove"
+                    accessibilityLabel="Decrease daily target"
+                    tone="surface"
+                    size="md"
+                    onPress={() => setNewTargetText(String(Math.max(1, parsedNewTarget - 1)))}
+                  />
+                  <TextInput
+                    accessibilityLabel="Daily target value"
+                    value={newTargetText}
+                    onChangeText={(txt) => {
+                      const digits = txt.replace(/[^0-9]/g, '');
+                      if (!digits) {
+                        setNewTargetText('');
+                      } else {
+                        const clamped = Math.min(99, parseInt(digits, 10));
+                        setNewTargetText(String(clamped));
+                      }
+                      if (createError) setCreateError(null);
+                    }}
+                    keyboardType="numeric"
+                    style={{
+                      fontFamily: MONO_FONT,
+                      fontWeight: '800',
+                      fontSize: 18,
+                      color: palette.ink,
+                      textAlign: 'center',
+                      minWidth: 44,
+                      minHeight: 44,
+                    }}
+                  />
+                  <TactileButton
+                    icon="add"
+                    accessibilityLabel="Increase daily target"
+                    tone="surface"
+                    size="md"
+                    onPress={() => setNewTargetText(String(Math.min(99, parsedNewTarget + 1)))}
+                  />
+                </View>
+              </View>
+
+              <View style={{ flex: 1, gap: 6 }}>
+                <KickerLabel>UNIT LABEL</KickerLabel>
+                <TextInput
+                  accessibilityLabel="Unit label"
+                  value={newUnit}
+                  onChangeText={setNewUnit}
+                  placeholder="glasses / pages"
+                  placeholderTextColor={palette.inkMuted}
+                  style={{
+                    minHeight: 44,
+                    fontFamily: SANS_FONT,
+                    fontWeight: '700',
+                    fontSize: 14,
+                    color: palette.ink,
+                    backgroundColor: palette.surfaceSubtle,
+                    borderRadius: 16,
+                    paddingHorizontal: 14,
+                    paddingVertical: 13,
+                    borderWidth: 1.5,
+                    borderColor: palette.border,
+                  }}
+                />
+              </View>
+            </View>
+
+            {/* Time-of-day Rhythm */}
+            <View style={{ gap: 6 }}>
+              <KickerLabel>RHYTHM</KickerLabel>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {CATEGORIES.map((c) => (
+                  <FilterChip
+                    key={c.id}
+                    label={c.label}
+                    active={newCategory === c.id}
+                    accent={chipGreen}
+                    onPress={() => setNewCategory(c.id)}
+                  />
+                ))}
+              </View>
+            </View>
+
+            {/* Accent Color Swatches */}
+            <View style={{ gap: 8 }}>
+              <KickerLabel>EMBLEM COLOR</KickerLabel>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                {SWATCHES.map((sw) => {
+                  const selected = newColor === sw.hex;
+                  return (
+                    <Pressable
+                      key={sw.hex}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Select ${sw.name} color`}
+                      accessibilityState={{ selected }}
+                      aria-selected={selected}
+                      {...(Platform.OS === 'web' ? ({ 'aria-pressed': selected } as object) : {})}
+                      onPress={() => {
+                        playSound('tap');
+                        setNewColor(sw.hex);
+                      }}
+                      style={[
+                        {
+                          width: 44,
+                          height: 44,
+                          borderRadius: 99,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          borderWidth: selected ? 2 : 1,
+                          borderColor: selected ? palette.ink : palette.border,
+                          backgroundColor: palette.surfaceSubtle,
+                        },
+                        Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+                      ]}
+                    >
+                      <View
+                        style={{
+                          width: 28,
+                          height: 28,
+                          borderRadius: 99,
+                          backgroundColor: sw.hex,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        {selected ? (
+                          <Ionicons name="checkmark" size={15} color={resolveOnAccentFg(sw.hex)} />
+                        ) : null}
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+
+            {/* Emblem Icon Picker */}
+            <View style={{ gap: 8 }}>
+              <KickerLabel>EMBLEM ICON</KickerLabel>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {ICON_OPTIONS.map((ic) => {
+                  const selected = newIcon === ic.id;
+                  return (
+                    <Pressable
+                      key={ic.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Select ${ic.label} icon`}
+                      accessibilityState={{ selected }}
+                      aria-selected={selected}
+                      {...(Platform.OS === 'web' ? ({ 'aria-pressed': selected } as object) : {})}
+                      onPress={() => {
+                        playSound('tap');
+                        setNewIcon(ic.id);
+                      }}
+                      style={[
+                        {
+                          minWidth: 44,
+                          minHeight: 44,
+                          paddingHorizontal: 10,
+                          borderRadius: 12,
+                          backgroundColor: selected ? newColor : palette.surfaceSubtle,
+                          borderWidth: 1,
+                          borderColor: selected ? newColor : palette.border,
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 5,
+                        },
+                        Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+                      ]}
+                    >
+                      <Ionicons
+                        name={ic.ion}
+                        size={17}
+                        color={selected ? resolveOnAccentFg(newColor) : palette.inkSoft}
+                      />
+                      <Text
+                        style={{
+                          fontFamily: SANS_FONT,
+                          fontWeight: '700',
+                          fontSize: 12,
+                          color: selected ? resolveOnAccentFg(newColor) : palette.inkSoft,
+                        }}
+                      >
+                        {ic.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+
+            {createError ? (
+              <Text
+                accessibilityRole="alert"
+                style={{
+                  fontFamily: SANS_FONT,
+                  fontWeight: '700',
+                  fontSize: 12.5,
+                  color: palette.coral,
+                }}
+              >
+                {createError}
+              </Text>
+            ) : null}
+
+            <View
+              style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 4 }}
+            >
+              <TactileButton
+                label="Cancel"
+                tone="surface"
+                size="md"
+                disabled={creating}
+                onPress={() => setCreateOpen(false)}
+              />
+              <TactileButton
+                label={creating ? 'Saving...' : 'Create Habit'}
+                icon="checkmark-circle"
+                tone="green"
+                size="md"
+                disabled={!newName.trim() || creating}
+                onPress={() => void handleCreate()}
+              />
+            </View>
+          </ScrollView>
+        </TactileCard>
+      </V2ModalDialog>
+
+      {/* HABIT DETAIL INSPECTOR MODAL */}
+      <V2ModalDialog
+        visible={Boolean(detailMetric)}
+        transparent
+        animationType={reduceMotion ? 'none' : 'fade'}
+        title={detailMetric?.habit.name ?? 'Habit Details'}
+        backdropStyle={styles.modalBackdrop}
+        onClose={() => setDetailHabitId(null)}
+      >
+        {detailMetric ? (
           <TactileCard
             variant="hero"
             style={{
               width: '100%',
-              maxWidth: 520,
+              maxWidth: 480,
+              maxHeight: '92%',
               padding: isNarrow ? 18 : 24,
               gap: 16,
-              maxHeight: '92%',
             }}
           >
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 16 }}>
@@ -1440,38 +1841,47 @@ export function HabitGardenScreen() {
                   style={{
                     flexDirection: 'row',
                     alignItems: 'center',
-                    gap: 12,
+                    gap: 14,
                     flex: 1,
                     minWidth: 0,
                   }}
                 >
                   <HabitProgressMedallion
-                    icon={newIcon}
-                    color={newColor}
-                    ratio={0.75}
-                    done={false}
-                    size={50}
+                    icon={detailMetric.habit.icon}
+                    color={detailMetric.habit.color || palette.green}
+                    ratio={detailMetric.progressRatio}
+                    done={detailMetric.done}
+                    isRestDay={detailMetric.isRestDay}
+                    size={66}
                   />
                   <View style={{ flex: 1, minWidth: 0 }}>
-                    <KickerLabel color={palette.isDark ? palette.green : palette.greenDeep}>
-                      ARCHITECTURAL ALMANAC
-                    </KickerLabel>
                     <Text
                       style={{
                         fontFamily: DISPLAY_FONT,
                         fontWeight: '800',
-                        fontSize: 23,
+                        fontSize: 21,
                         color: palette.ink,
                       }}
                     >
-                      New Habit
+                      {detailMetric.habit.name}
+                    </Text>
+                    <Text
+                      style={{
+                        fontFamily: SANS_FONT,
+                        fontWeight: '700',
+                        fontSize: 13,
+                        color: palette.inkSoft,
+                        marginTop: 2,
+                      }}
+                    >
+                      {detailMetric.categoryLabel} · {detailMetric.scheduleLabel}
                     </Text>
                   </View>
                 </View>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Close new habit modal"
-                  onPress={() => setCreateOpen(false)}
+                  accessibilityLabel="Close habit details"
+                  onPress={() => setDetailHabitId(null)}
                   style={[
                     {
                       minWidth: 44,
@@ -1487,649 +1897,240 @@ export function HabitGardenScreen() {
                 </Pressable>
               </View>
 
-              {/* Quick Template Chips */}
-              <View style={{ gap: 8 }}>
-                <KickerLabel>QUICK STARTERS</KickerLabel>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                  {STARTER_HABITS.map((tpl) => (
-                    <Pressable
-                      key={tpl.name}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Use template ${tpl.name}`}
-                      onPress={() => {
-                        playSound('tap');
-                        setNewName(tpl.name);
-                        setNewTargetText(String(tpl.target));
-                        setNewUnit(tpl.unit);
-                        setNewColor(tpl.color);
-                        setNewIcon(tpl.icon);
-                        setNewCategory(tpl.category);
-                        setCreateError(null);
-                      }}
-                      style={[
-                        {
-                          minHeight: 40,
-                          paddingHorizontal: 12,
-                          paddingVertical: 8,
-                          borderRadius: 999,
-                          backgroundColor: palette.surfaceSubtle,
-                          borderWidth: 1,
-                          borderColor: palette.border,
-                          justifyContent: 'center',
-                        },
-                        Platform.OS === 'web' ? { cursor: 'pointer' } : null,
-                      ]}
-                    >
-                      <Text
-                        style={{
-                          fontFamily: SANS_FONT,
-                          fontWeight: '700',
-                          fontSize: 12,
-                          color: palette.inkSoft,
-                        }}
-                      >
-                        + {tpl.name}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
-              </View>
-
-              {/* Habit Name */}
-              <View style={{ gap: 6 }}>
-                <KickerLabel>HABIT NAME</KickerLabel>
-                <TextInput
-                  accessibilityLabel="Habit name"
-                  value={newName}
-                  onChangeText={(val) => {
-                    setNewName(val);
-                    if (createError) setCreateError(null);
-                  }}
-                  placeholder="e.g. Drink 8 glasses of water"
-                  placeholderTextColor={palette.inkMuted}
-                  style={{
-                    fontFamily: SANS_FONT,
-                    fontWeight: '700',
-                    fontSize: 15,
-                    color: palette.ink,
-                    backgroundColor: palette.surfaceSubtle,
-                    borderRadius: 16,
-                    paddingHorizontal: 16,
-                    paddingVertical: 13,
-                    borderWidth: 1.5,
-                    borderColor: palette.border,
-                  }}
-                />
-              </View>
-
-              {/* Daily Target (1..99) & Unit */}
-              <View style={{ flexDirection: isNarrow ? 'column' : 'row', gap: 14 }}>
-                <View style={{ flex: 1, gap: 6 }}>
-                  <KickerLabel>DAILY TARGET</KickerLabel>
-                  <View
+              {/* Streak / Today / 21-Day KPIs */}
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <TactileCard
+                  variant="inset"
+                  style={{ flex: 1, padding: 12, alignItems: 'center', gap: 2 }}
+                >
+                  <Text
                     style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      backgroundColor: palette.surfaceSubtle,
-                      borderRadius: 16,
-                      padding: 6,
-                      borderWidth: 1.5,
-                      borderColor: palette.border,
+                      fontFamily: MONO_FONT,
+                      fontWeight: '800',
+                      fontSize: 21,
+                      color: palette.coral,
                     }}
                   >
-                    <TactileButton
-                      icon="remove"
-                      accessibilityLabel="Decrease daily target"
-                      tone="surface"
-                      size="sm"
-                      onPress={() => setNewTargetText(String(Math.max(1, parsedNewTarget - 1)))}
-                    />
-                    <TextInput
-                      accessibilityLabel="Daily target value"
-                      value={newTargetText}
-                      onChangeText={(txt) => {
-                        const digits = txt.replace(/[^0-9]/g, '');
-                        if (!digits) {
-                          setNewTargetText('');
-                        } else {
-                          const clamped = Math.min(99, parseInt(digits, 10));
-                          setNewTargetText(String(clamped));
-                        }
-                        if (createError) setCreateError(null);
-                      }}
-                      keyboardType="numeric"
-                      style={{
-                        fontFamily: MONO_FONT,
-                        fontWeight: '800',
-                        fontSize: 18,
-                        color: palette.ink,
-                        textAlign: 'center',
-                        minWidth: 44,
-                      }}
-                    />
-                    <TactileButton
-                      icon="add"
-                      accessibilityLabel="Increase daily target"
-                      tone="surface"
-                      size="sm"
-                      onPress={() => setNewTargetText(String(Math.min(99, parsedNewTarget + 1)))}
-                    />
-                  </View>
-                </View>
-
-                <View style={{ flex: 1, gap: 6 }}>
-                  <KickerLabel>UNIT LABEL</KickerLabel>
-                  <TextInput
-                    accessibilityLabel="Unit label"
-                    value={newUnit}
-                    onChangeText={setNewUnit}
-                    placeholder="glasses / pages"
-                    placeholderTextColor={palette.inkMuted}
-                    style={{
-                      fontFamily: SANS_FONT,
-                      fontWeight: '700',
-                      fontSize: 14,
-                      color: palette.ink,
-                      backgroundColor: palette.surfaceSubtle,
-                      borderRadius: 16,
-                      paddingHorizontal: 14,
-                      paddingVertical: 13,
-                      borderWidth: 1.5,
-                      borderColor: palette.border,
-                    }}
-                  />
-                </View>
-              </View>
-
-              {/* Time-of-day Rhythm */}
-              <View style={{ gap: 6 }}>
-                <KickerLabel>RHYTHM</KickerLabel>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                  {CATEGORIES.map((c) => (
-                    <FilterChip
-                      key={c.id}
-                      label={c.label}
-                      active={newCategory === c.id}
-                      accent={chipGreen}
-                      onPress={() => setNewCategory(c.id)}
-                    />
-                  ))}
-                </View>
-              </View>
-
-              {/* Accent Color Swatches */}
-              <View style={{ gap: 8 }}>
-                <KickerLabel>EMBLEM COLOR</KickerLabel>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-                  {SWATCHES.map((sw) => {
-                    const selected = newColor === sw.hex;
-                    return (
-                      <Pressable
-                        key={sw.hex}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Select ${sw.name} color`}
-                        accessibilityState={{ selected }}
-                        onPress={() => {
-                          playSound('tap');
-                          setNewColor(sw.hex);
-                        }}
-                        style={[
-                          {
-                            width: 44,
-                            height: 44,
-                            borderRadius: 99,
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            borderWidth: selected ? 2 : 1,
-                            borderColor: selected ? palette.ink : palette.border,
-                            backgroundColor: palette.surfaceSubtle,
-                          },
-                          Platform.OS === 'web' ? { cursor: 'pointer' } : null,
-                        ]}
-                      >
-                        <View
-                          style={{
-                            width: 28,
-                            height: 28,
-                            borderRadius: 99,
-                            backgroundColor: sw.hex,
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                          }}
-                        >
-                          {selected ? (
-                            <Ionicons
-                              name="checkmark"
-                              size={15}
-                              color={resolveOnAccentFg(sw.hex)}
-                            />
-                          ) : null}
-                        </View>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-
-              {/* Emblem Icon Picker */}
-              <View style={{ gap: 8 }}>
-                <KickerLabel>EMBLEM ICON</KickerLabel>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                  {ICON_OPTIONS.map((ic) => {
-                    const selected = newIcon === ic.id;
-                    return (
-                      <Pressable
-                        key={ic.id}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Select ${ic.label} icon`}
-                        accessibilityState={{ selected }}
-                        onPress={() => {
-                          playSound('tap');
-                          setNewIcon(ic.id);
-                        }}
-                        style={[
-                          {
-                            minWidth: 44,
-                            minHeight: 44,
-                            paddingHorizontal: 10,
-                            borderRadius: 12,
-                            backgroundColor: selected ? newColor : palette.surfaceSubtle,
-                            borderWidth: 1,
-                            borderColor: selected ? newColor : palette.border,
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            gap: 5,
-                          },
-                          Platform.OS === 'web' ? { cursor: 'pointer' } : null,
-                        ]}
-                      >
-                        <Ionicons
-                          name={ic.ion}
-                          size={17}
-                          color={selected ? resolveOnAccentFg(newColor) : palette.inkSoft}
-                        />
-                        <Text
-                          style={{
-                            fontFamily: SANS_FONT,
-                            fontWeight: '700',
-                            fontSize: 12,
-                            color: selected ? resolveOnAccentFg(newColor) : palette.inkSoft,
-                          }}
-                        >
-                          {ic.label}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-
-              {createError ? (
-                <Text
-                  accessibilityRole="alert"
-                  style={{
-                    fontFamily: SANS_FONT,
-                    fontWeight: '700',
-                    fontSize: 12.5,
-                    color: palette.coral,
-                  }}
+                    {detailMetric.streak}d
+                  </Text>
+                  <KickerLabel>STREAK</KickerLabel>
+                </TactileCard>
+                <TactileCard
+                  variant="inset"
+                  style={{ flex: 1, padding: 12, alignItems: 'center', gap: 2 }}
                 >
-                  {createError}
-                </Text>
-              ) : null}
-
-              <View
-                style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 4 }}
-              >
-                <TactileButton
-                  label="Cancel"
-                  tone="surface"
-                  size="md"
-                  disabled={creating}
-                  onPress={() => setCreateOpen(false)}
-                />
-                <TactileButton
-                  label={creating ? 'Saving...' : 'Create Habit'}
-                  icon="checkmark-circle"
-                  tone="green"
-                  size="md"
-                  disabled={!newName.trim() || creating}
-                  onPress={() => void handleCreate()}
-                />
+                  <Text
+                    style={{
+                      fontFamily: MONO_FONT,
+                      fontWeight: '800',
+                      fontSize: 21,
+                      color: palette.ink,
+                    }}
+                  >
+                    {detailMetric.todayCount}/{detailMetric.todayTarget}
+                  </Text>
+                  <KickerLabel>TODAY</KickerLabel>
+                </TactileCard>
+                <TactileCard
+                  variant="inset"
+                  style={{ flex: 1, padding: 12, alignItems: 'center', gap: 2 }}
+                >
+                  <Text
+                    style={{
+                      fontFamily: MONO_FONT,
+                      fontWeight: '800',
+                      fontSize: 21,
+                      color: palette.isDark ? palette.green : palette.greenDeep,
+                    }}
+                  >
+                    {detailMetric.hits21}/21
+                  </Text>
+                  <KickerLabel>21-DAY</KickerLabel>
+                </TactileCard>
               </View>
-            </ScrollView>
-          </TactileCard>
-        </View>
-      </Modal>
 
-      {/* HABIT DETAIL INSPECTOR MODAL */}
-      <Modal
-        visible={Boolean(detailMetric)}
-        transparent
-        animationType={reduceMotion ? 'none' : 'fade'}
-        onRequestClose={() => setDetailHabitId(null)}
-      >
-        {detailMetric ? (
-          <View style={styles.modalBackdrop}>
-            <TactileCard
-              variant="hero"
-              style={{
-                width: '100%',
-                maxWidth: 480,
-                maxHeight: '92%',
-                padding: isNarrow ? 18 : 24,
-                gap: 16,
-              }}
-            >
-              <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 16 }}>
+              {/* 21-Day Consistency Matrix */}
+              <View
+                style={{
+                  padding: 14,
+                  borderRadius: 16,
+                  backgroundColor: palette.surfaceSubtle,
+                  gap: 8,
+                }}
+              >
                 <View
                   style={{
                     flexDirection: 'row',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    gap: 10,
                   }}
                 >
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 14,
-                      flex: 1,
-                      minWidth: 0,
-                    }}
-                  >
-                    <HabitProgressMedallion
-                      icon={detailMetric.habit.icon}
-                      color={detailMetric.habit.color || palette.green}
-                      ratio={detailMetric.progressRatio}
-                      done={detailMetric.done}
-                      isRestDay={detailMetric.isRestDay}
-                      size={66}
-                    />
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text
-                        style={{
-                          fontFamily: DISPLAY_FONT,
-                          fontWeight: '800',
-                          fontSize: 21,
-                          color: palette.ink,
-                        }}
-                      >
-                        {detailMetric.habit.name}
-                      </Text>
-                      <Text
-                        style={{
-                          fontFamily: SANS_FONT,
-                          fontWeight: '700',
-                          fontSize: 13,
-                          color: palette.inkSoft,
-                          marginTop: 2,
-                        }}
-                      >
-                        {detailMetric.categoryLabel} · {detailMetric.scheduleLabel}
-                      </Text>
-                    </View>
-                  </View>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Close habit details"
-                    onPress={() => setDetailHabitId(null)}
-                    style={[
-                      {
-                        minWidth: 44,
-                        minHeight: 44,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        borderRadius: 999,
-                      },
-                      Platform.OS === 'web' ? { cursor: 'pointer' } : null,
-                    ]}
-                  >
-                    <Ionicons name="close" size={24} color={palette.inkSoft} />
-                  </Pressable>
-                </View>
-
-                {/* Streak / Today / 21-Day KPIs */}
-                <View style={{ flexDirection: 'row', gap: 10 }}>
-                  <TactileCard
-                    variant="inset"
-                    style={{ flex: 1, padding: 12, alignItems: 'center', gap: 2 }}
-                  >
-                    <Text
-                      style={{
-                        fontFamily: MONO_FONT,
-                        fontWeight: '800',
-                        fontSize: 21,
-                        color: palette.coral,
-                      }}
-                    >
-                      {detailMetric.streak}d
-                    </Text>
-                    <KickerLabel>STREAK</KickerLabel>
-                  </TactileCard>
-                  <TactileCard
-                    variant="inset"
-                    style={{ flex: 1, padding: 12, alignItems: 'center', gap: 2 }}
-                  >
-                    <Text
-                      style={{
-                        fontFamily: MONO_FONT,
-                        fontWeight: '800',
-                        fontSize: 21,
-                        color: palette.ink,
-                      }}
-                    >
-                      {detailMetric.todayCount}/{detailMetric.todayTarget}
-                    </Text>
-                    <KickerLabel>TODAY</KickerLabel>
-                  </TactileCard>
-                  <TactileCard
-                    variant="inset"
-                    style={{ flex: 1, padding: 12, alignItems: 'center', gap: 2 }}
-                  >
-                    <Text
-                      style={{
-                        fontFamily: MONO_FONT,
-                        fontWeight: '800',
-                        fontSize: 21,
-                        color: palette.isDark ? palette.green : palette.greenDeep,
-                      }}
-                    >
-                      {detailMetric.hits21}/21
-                    </Text>
-                    <KickerLabel>21-DAY</KickerLabel>
-                  </TactileCard>
-                </View>
-
-                {/* 21-Day Consistency Matrix */}
-                <View
-                  style={{
-                    padding: 14,
-                    borderRadius: 16,
-                    backgroundColor: palette.surfaceSubtle,
-                    gap: 8,
-                  }}
-                >
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                    }}
-                  >
-                    <KickerLabel>LAST 21 DAYS</KickerLabel>
-                    <Text
-                      style={{
-                        fontFamily: MONO_FONT,
-                        fontWeight: '700',
-                        fontSize: 11,
-                        color: palette.inkSoft,
-                      }}
-                    >
-                      {Math.round((detailMetric.hits21 / 21) * 100)}% consistency
-                    </Text>
-                  </View>
-                  <HabitMatrixStrip
-                    ratios={detailMetric.ratios21}
-                    color={detailMetric.habit.color || palette.green}
-                    columns={7}
-                  />
-                </View>
-
-                {/* Calm Architectural Almanac Contribution Note */}
-                <View
-                  style={{
-                    padding: 14,
-                    borderRadius: 16,
-                    backgroundColor: palette.surfaceWarm,
-                    borderWidth: 1,
-                    borderColor: palette.border,
-                    gap: 6,
-                  }}
-                >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Ionicons name="business-outline" size={14} color={palette.inkSoft} />
-                    <KickerLabel color={palette.inkSoft}>ARCHITECTURAL ALMANAC</KickerLabel>
-                  </View>
+                  <KickerLabel>LAST 21 DAYS</KickerLabel>
                   <Text
                     style={{
-                      fontFamily: SERIF_FONT,
-                      fontStyle: 'italic',
-                      fontSize: 13.5,
-                      lineHeight: 19,
+                      fontFamily: MONO_FONT,
+                      fontWeight: '700',
+                      fontSize: 11,
                       color: palette.inkSoft,
                     }}
                   >
-                    {detailMetric.isRestDay
-                      ? `Resting today — this habit is excluded from today’s ${activeMonument.name} blueprint so your rhythm stays calm.`
-                      : detailMetric.done
-                        ? `Contributing full credit (+${perHabitSharePct}%) toward today’s ${activeMonument.name} (Stage ${data.almanacToday.structuralStage}/${MAX_STRUCTURAL_STAGES}).`
-                        : `Each check-in raises today’s ${activeMonument.name} (up to +${perHabitSharePct}% of today’s blueprint — reach 75% to seal it in your Passport).`}
+                    {Math.round((detailMetric.hits21 / 21) * 100)}% consistency
                   </Text>
                 </View>
+                <HabitMatrixStrip
+                  ratios={detailMetric.ratios21}
+                  color={detailMetric.habit.color || palette.green}
+                  columns={7}
+                />
+              </View>
 
-                <View
+              {/* Calm Architectural Almanac Contribution Note */}
+              <View
+                style={{
+                  padding: 14,
+                  borderRadius: 16,
+                  backgroundColor: palette.surfaceWarm,
+                  borderWidth: 1,
+                  borderColor: palette.border,
+                  gap: 6,
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Ionicons name="business-outline" size={14} color={palette.inkSoft} />
+                  <KickerLabel color={palette.inkSoft}>ARCHITECTURAL ALMANAC</KickerLabel>
+                </View>
+                <Text
                   style={{
-                    flexDirection: 'row',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    flexWrap: 'wrap',
-                    gap: 10,
-                    marginTop: 2,
+                    fontFamily: SERIF_FONT,
+                    fontStyle: 'italic',
+                    fontSize: 13.5,
+                    lineHeight: 19,
+                    color: palette.inkSoft,
                   }}
                 >
-                  <TactileButton
-                    label="Remove"
-                    icon="trash"
-                    tone="surface"
-                    size="sm"
-                    onPress={() => {
-                      playSound('tap');
-                      setConfirmRemoveHabit(detailMetric.habit);
-                    }}
-                  />
-                  <View style={{ flexDirection: 'row', gap: 8 }}>
-                    {detailMetric.todayCount > 0 ? (
-                      <TactileButton
-                        icon="arrow-undo"
-                        accessibilityLabel="Undo check-in"
-                        tone="surface"
-                        size="sm"
-                        onPress={() => void handleUndo(detailMetric.habit)}
-                      />
-                    ) : null}
-                    {!detailMetric.isRestDay ? (
-                      <TactileButton
-                        label={
-                          detailMetric.done
-                            ? 'Completed'
-                            : detailMetric.todayTarget > 1
-                              ? `Check in +1`
-                              : 'Check In'
-                        }
-                        icon={detailMetric.done ? 'checkmark-circle' : 'add-circle'}
-                        tone="green"
-                        size="sm"
-                        onPress={() => void handlePop(detailMetric.habit)}
-                      />
-                    ) : null}
-                  </View>
+                  {detailMetric.isRestDay
+                    ? `Resting today — this habit is excluded from today’s ${activeMonument.name} blueprint so your rhythm stays calm.`
+                    : detailMetric.done
+                      ? `Contributing full credit (+${perHabitSharePct}%) toward today’s ${activeMonument.name} (Stage ${data.almanacToday.structuralStage}/${MAX_STRUCTURAL_STAGES}).`
+                      : `Each check-in raises today’s ${activeMonument.name} (up to +${perHabitSharePct}% of today’s blueprint — reach 75% to seal it in your Passport).`}
+                </Text>
+              </View>
+
+              <View
+                style={{
+                  flexDirection: 'row',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: 10,
+                  marginTop: 2,
+                }}
+              >
+                <TactileButton
+                  label="Remove"
+                  icon="trash"
+                  tone="surface"
+                  size="md"
+                  onPress={() => {
+                    playSound('tap');
+                    setConfirmRemoveHabit(detailMetric.habit);
+                  }}
+                />
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  {detailMetric.todayCount > 0 ? (
+                    <TactileButton
+                      icon="arrow-undo"
+                      accessibilityLabel="Undo check-in"
+                      tone="surface"
+                      size="md"
+                      onPress={() => void handleUndo(detailMetric.habit)}
+                    />
+                  ) : null}
+                  {!detailMetric.isRestDay ? (
+                    <TactileButton
+                      label={
+                        detailMetric.done
+                          ? 'Completed'
+                          : detailMetric.todayTarget > 1
+                            ? `Check in +1`
+                            : 'Check In'
+                      }
+                      icon={detailMetric.done ? 'checkmark-circle' : 'add-circle'}
+                      tone="green"
+                      size="md"
+                      onPress={() => void handlePop(detailMetric.habit)}
+                    />
+                  ) : null}
                 </View>
-              </ScrollView>
-            </TactileCard>
-          </View>
+              </View>
+            </ScrollView>
+          </TactileCard>
         ) : null}
-      </Modal>
+      </V2ModalDialog>
 
       {/* CONFIRM REMOVE HABIT MODAL (P06, P09) */}
-      <Modal
+      <V2ModalDialog
         visible={confirmRemoveHabit !== null}
         transparent
         animationType={reduceMotion ? 'none' : 'fade'}
-        onRequestClose={() => setConfirmRemoveHabit(null)}
+        title="Remove Habit"
+        backdropStyle={styles.modalBackdrop}
+        onClose={() => setConfirmRemoveHabit(null)}
       >
-        <View style={styles.modalBackdrop}>
-          <TactileCard
-            variant="hero"
-            style={{ width: '100%', maxWidth: 420, padding: 24, gap: 14 }}
+        <TactileCard variant="hero" style={{ width: '100%', maxWidth: 420, padding: 24, gap: 14 }}>
+          <KickerLabel color={palette.coral}>REMOVE HABIT</KickerLabel>
+          <Text
+            style={{
+              fontFamily: DISPLAY_FONT,
+              fontWeight: '800',
+              fontSize: 22,
+              color: palette.ink,
+            }}
           >
-            <KickerLabel color={palette.coral}>REMOVE HABIT</KickerLabel>
-            <Text
-              style={{
-                fontFamily: DISPLAY_FONT,
-                fontWeight: '800',
-                fontSize: 22,
-                color: palette.ink,
+            Remove “{confirmRemoveHabit?.name}”?
+          </Text>
+          <Text
+            style={{
+              fontFamily: SANS_FONT,
+              fontSize: 14,
+              color: palette.inkSoft,
+              lineHeight: 20,
+            }}
+          >
+            This removes the habit from your daily list. Any monuments you already sealed in your
+            Passport stay preserved.
+          </Text>
+          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10 }}>
+            <TactileButton
+              label="Cancel"
+              tone="surface"
+              size="md"
+              onPress={() => setConfirmRemoveHabit(null)}
+            />
+            <TactileButton
+              label="Remove Habit"
+              icon="trash"
+              tone="coral"
+              size="md"
+              onPress={async () => {
+                const target = confirmRemoveHabit;
+                if (!target) return;
+                try {
+                  await data.removeHabitById(target.id);
+                  setConfirmRemoveHabit(null);
+                  setDetailHabitId(null);
+                  playSound('tap');
+                } catch (err) {
+                  showError(
+                    'Could not remove habit',
+                    getSaveFailureMessage(err, 'Failed to remove habit.'),
+                  );
+                }
               }}
-            >
-              Remove “{confirmRemoveHabit?.name}”?
-            </Text>
-            <Text
-              style={{
-                fontFamily: SANS_FONT,
-                fontSize: 14,
-                color: palette.inkSoft,
-                lineHeight: 20,
-              }}
-            >
-              This removes the habit from your daily list. Any monuments you already sealed in your
-              Passport stay preserved.
-            </Text>
-            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10 }}>
-              <TactileButton
-                label="Cancel"
-                tone="surface"
-                size="sm"
-                onPress={() => setConfirmRemoveHabit(null)}
-              />
-              <TactileButton
-                label="Remove Habit"
-                icon="trash"
-                tone="coral"
-                size="sm"
-                onPress={async () => {
-                  const target = confirmRemoveHabit;
-                  if (!target) return;
-                  try {
-                    await data.removeHabitById(target.id);
-                    setConfirmRemoveHabit(null);
-                    setDetailHabitId(null);
-                    playSound('tap');
-                  } catch (err) {
-                    showError(
-                      'Could not remove habit',
-                      getSaveFailureMessage(err, 'Failed to remove habit.'),
-                    );
-                  }
-                }}
-              />
-            </View>
-          </TactileCard>
-        </View>
-      </Modal>
+            />
+          </View>
+        </TactileCard>
+      </V2ModalDialog>
     </View>
   );
 }

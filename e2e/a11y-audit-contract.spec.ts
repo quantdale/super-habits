@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures';
 import { auditPage } from './helpers/a11yAudit';
 
 /** The shared Button paints its solid face with a full-size absolute sibling.

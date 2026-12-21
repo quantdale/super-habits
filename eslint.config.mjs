@@ -52,11 +52,16 @@ export default [
     ignores: [
       'node_modules/**',
       'dist/**',
+      'dist-sim/**',
+      'dist-sync/**',
+      'dist-live/**',
+      'dist-shell-b/**',
       'expo-env.d.ts',
       'web-build/**',
       '.expo/**',
       'expo/**',
       '.claude/**',
+      '.opencode/**',
       '**/*.js',
       '**/*.jsx',
       '*.config.js',
@@ -76,6 +81,7 @@ export default [
       // above). Diagnostic tooling kept there is the same lint-exempt class
       // as scripts/*.mjs; typed rules crash on it without project options.
       'simulation-output/**',
+      'simulation/.build/**',
       '.agent/evidence/**',
     ],
   },
@@ -193,12 +199,24 @@ export default [
                 'Domain layers must not import core/ (DB, sync, providers, UI); keep domain files pure.',
             },
             {
+              regex: '^(?:\\.\\.?/)+(?:.*/)?core/.*$',
+              caseSensitive: true,
+              allowTypeImports: true,
+              message:
+                'Domain layers must not import core/ (DB, sync, providers, UI); keep domain files pure.',
+            },
+            {
               group: ['@/app/**'],
               caseSensitive: true,
               message: 'Domain layers must not import app/ routes.',
             },
             {
-              group: ['@/features/*/*.data'],
+              group: ['@/features/*/*.data', '@/features/**/*.data'],
+              caseSensitive: true,
+              message: 'Domain layers must not import feature data layers; keep domain files pure.',
+            },
+            {
+              regex: '^\\.{1,2}/.*\\.data(?:\\.[cm]?[jt]sx?)?$',
               caseSensitive: true,
               message: 'Domain layers must not import feature data layers; keep domain files pure.',
             },
@@ -207,15 +225,27 @@ export default [
               caseSensitive: true,
               message: 'Domain layers must not import screens/components; keep domain files pure.',
             },
+            {
+              group: ['@/reboot/**'],
+              caseSensitive: true,
+              message:
+                'Domain layers must not import reboot/ UI shell modules; keep domain files pure.',
+            },
+            {
+              regex: '^(?:\\.\\.?/)+reboot(?:/|$)',
+              caseSensitive: true,
+              message:
+                'Domain layers must not import reboot/ UI shell modules; keep domain files pure.',
+            },
           ],
         },
       ],
     },
   },
 
-  // 3. lib/ is shared plumbing: no feature, core, or DB imports.
+  // 3. lib/ is shared plumbing: no feature, core, reboot, or DB imports.
   {
-    files: ['lib/**/*.ts'],
+    files: ['lib/**/*.ts', 'lib/**/*.tsx'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -233,9 +263,29 @@ export default [
               message: 'lib/ must not import feature modules.',
             },
             {
+              regex: '^(?:\\.\\./)+features(?:/|$)',
+              caseSensitive: true,
+              message: 'lib/ must not import feature modules.',
+            },
+            {
               group: ['@/core/**'],
               caseSensitive: true,
               message: 'lib/ must not import core/ modules.',
+            },
+            {
+              regex: '^(?:\\.\\./)+core(?:/|$)',
+              caseSensitive: true,
+              message: 'lib/ must not import core/ modules.',
+            },
+            {
+              group: ['@/reboot/**'],
+              caseSensitive: true,
+              message: 'lib/ must not import reboot/ UI shell modules.',
+            },
+            {
+              regex: '^(?:\\.\\./)+reboot(?:/|$)',
+              caseSensitive: true,
+              message: 'lib/ must not import reboot/ UI shell modules.',
             },
           ],
         },
@@ -278,6 +328,23 @@ export default [
           paths: [
             {
               name: '@/core/db/client',
+              message:
+                'UI and feature logic must not import the DB client directly; call the feature data layer (features/*/*.data.ts) instead.',
+            },
+            {
+              name: 'expo-sqlite',
+              // Type-only imports stay allowed so dependency-injected hosts such as
+              // core/storage/* can type injected SQLiteDatabase handles without
+              // exempting them from runtime DB restrictions.
+              allowTypeImports: true,
+              message:
+                'UI and feature logic must not import expo-sqlite directly; call the feature data layer (features/*/*.data.ts) instead.',
+            },
+          ],
+          patterns: [
+            {
+              regex: '^(?:\\.\\.?/)+(?:.*/)?core/db/client(?:\\.[cm]?[jt]sx?)?$',
+              caseSensitive: true,
               message:
                 'UI and feature logic must not import the DB client directly; call the feature data layer (features/*/*.data.ts) instead.',
             },

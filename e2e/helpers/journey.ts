@@ -1,5 +1,6 @@
 import { test, type BrowserContext, type Page } from '../fixtures';
 import { TAB_LABELS } from './navigation';
+import { switchSection } from './oracles';
 import { seedFixture } from './seed';
 
 const MAX_JOURNEY_EVENTS = 80;
@@ -150,7 +151,7 @@ export function defineJourney(declaration: JourneyDeclaration): JourneyDeclarati
         const ctx: JourneyContext = {
           page,
           switchSection: async (tab) => {
-            await page.getByRole('tab', { name: TAB_LABELS[tab], exact: true }).click();
+            await switchSection(page, tab);
           },
         };
         try {

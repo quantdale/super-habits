@@ -115,7 +115,21 @@ export const auditPage = () => {
     return visible;
   };
 
-  for (const el of Array.from(document.querySelectorAll('*'))) {
+  // When a modal dialog is open, audit only the topmost active modal foreground
+  // so inert background content behind the backdrop is not falsely flagged.
+  const openDialogs = Array.from(
+    document.querySelectorAll('[role="dialog"][aria-modal="true"]'),
+  ).filter((dialog) => {
+    if (!isRendered(dialog)) return false;
+    const rect = dialog.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0;
+  });
+  const activeDialog = openDialogs.length > 0 ? openDialogs[openDialogs.length - 1] : null;
+  const auditElements = activeDialog
+    ? [activeDialog, ...Array.from(activeDialog.querySelectorAll('*'))]
+    : Array.from(document.querySelectorAll('*'));
+
+  for (const el of auditElements) {
     if (el.getAttribute('aria-hidden') === 'true') {
       const focusable = el.querySelector<HTMLElement>(
         'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])',
@@ -133,7 +147,7 @@ export const auditPage = () => {
     const cs = getComputedStyle(el);
     const rect = el.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) continue;
-    const isIconGlyph = /material/i.test(cs.fontFamily);
+    const isIconGlyph = /(material|ionicons)/i.test(cs.fontFamily);
     const inTabControl = !!el.closest('[role="tab"], [role="tablist"]');
     // Gradient-faced buttons paint the face with an absolutely-positioned
     // sibling layer, so ancestor resolution would measure the 3D lip instead.
@@ -201,8 +215,14 @@ export const auditPage = () => {
     }
   }
 
+  const idElements = activeDialog
+    ? [
+        ...(activeDialog.id ? [activeDialog] : []),
+        ...Array.from(activeDialog.querySelectorAll('[id]')),
+      ]
+    : Array.from(document.querySelectorAll('[id]'));
   const counts: Record<string, number> = {};
-  for (const el of Array.from(document.querySelectorAll('[id]'))) {
+  for (const el of idElements) {
     counts[el.id] = (counts[el.id] ?? 0) + 1;
     if (counts[el.id] === 2) duplicateIds.push(el.id);
   }

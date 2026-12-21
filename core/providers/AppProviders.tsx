@@ -47,8 +47,8 @@ import { Card } from '@/core/ui/Card';
 import { HabitReminderHost } from '@/core/notifications/HabitReminderHost';
 import { WorkoutReminderHost } from '@/core/notifications/WorkoutReminderHost';
 import { PomodoroCommandBridgeProvider } from '@/features/pomodoro/pomodoroCommandBridge';
-// Bootstrap step 5: one-time promotion of pre-v20 device-local Pomodoro
-// session metadata into the durable columns (see the pipeline call site).
+// Bootstrap post-hydrate stage: one-time promotion of pre-v20 device-local
+// Pomodoro session metadata into the durable columns (see the pipeline call site).
 import { migrateLegacySessionMeta } from '@/features/pomodoro/pomodoro.sessionMeta';
 import { reconcilePomodoroActiveTimerAtBoot } from '@/features/pomodoro/pomodoro.data';
 import { recoverPendingLinkedActions } from '@/core/linked-actions/linkedActions.recovery';
@@ -235,7 +235,7 @@ export function AppProviders({ children }: PropsWithChildren) {
 
       // Option A boot-time Focus timer reconciliation (RA-FOC-01): completes
       // genuinely expired running sessions exactly once and clears invalid
-      // intents without waiting for PomodoroScreen to mount.
+      // intents without waiting for FocusObservatoryScreen / RebootSessionProvider to mount.
       try {
         await withLocalDbTimeout(
           reconcilePomodoroActiveTimerAtBoot(),

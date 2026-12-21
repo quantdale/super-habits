@@ -57,6 +57,10 @@ import {
   logPomodoroSession,
 } from '@/features/pomodoro/pomodoro.data';
 import {
+  computeFocusMinutesForDateKey,
+  resolveAnchoredFocusSessionWindow,
+} from '@/features/pomodoro/pomodoro.domain';
+import {
   addExercise,
   addRoutine,
   deleteRoutine,
@@ -279,6 +283,15 @@ function safeWriteWaterStorage(key: string, value: number): void {
   void AsyncStorage.setItem(key, raw).catch(() => undefined);
 }
 
+function setWebTodosReorderPending(pending: boolean): void {
+  if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+  if (pending) {
+    document.documentElement.dataset.todosReorderPending = 'true';
+  } else {
+    delete document.documentElement.dataset.todosReorderPending;
+  }
+}
+
 function todoCompletionLocalDateKey(todo: Todo): string | null {
   if (todo.completed !== 1) return null;
   if (todo.completed_at) {
@@ -404,8 +417,14 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
   }, [waterCups]);
 
   const refreshSeqRef = useRef(0);
+  const habitsSeqRef = useRef(0);
+  const todosSeqRef = useRef(0);
+  const workoutsSeqRef = useRef(0);
   const lastRecurrenceDateRef = useRef<string | null>(null);
   const flipTodoInFlightRef = useRef(new Set<string>());
+  const reorderTodosQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const reorderTodosSeqRef = useRef(0);
+  const reorderTodosPendingRef = useRef(0);
   const conservatoryPrefsRef = useRef<ConservatoryUserPrefs>(conservatoryPrefs);
   const lastSealedSignatureRef = useRef<string | null>(null);
 
@@ -493,34 +512,59 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
 
   // Targeted slice refresh helpers (S11) so single-domain mutations do not pay
   // for a full workspace + N-routine query sweep.
+  const patchHabitCompletionCount = useCallback(
+    (habitId: string, dateKey: string, nextCount: number) => {
+      const apply = (prevRows: HabitCompletionRow[]): HabitCompletionRow[] => {
+        const filtered = prevRows.filter(
+          (row) => !(row.habit_id === habitId && row.date_key === dateKey),
+        );
+        if (nextCount <= 0) return filtered;
+        return [...filtered, { habit_id: habitId, date_key: dateKey, count: nextCount }];
+      };
+      setHabitCompletions(apply);
+      setAllHabitCompletions(apply);
+    },
+    [],
+  );
+
   const refreshHabitsSlice = useCallback(async () => {
+    const seq = ++habitsSeqRef.current;
+    refreshSeqRef.current += 1;
     const start90 = addLocalDays(todayKey, -89);
-    const [
-      loadedHabits,
-      loadedCompletions,
-      loadedAllCompletions,
-      loadedSealedStamps,
-      loadedConservatoryPrefs,
-    ] = await Promise.all([
-      listHabits(),
-      getAllHabitCompletionsForRange(start90, todayKey),
-      getAllHabitCompletions(),
-      readSealedMonumentStamps(),
-      readConservatoryPrefs(),
-    ]);
+    const allCompletionsPromise = getAllHabitCompletions();
+    const [loadedHabits, loadedCompletions, loadedSealedStamps, loadedConservatoryPrefs] =
+      await Promise.all([
+        listHabits(),
+        getAllHabitCompletionsForRange(start90, todayKey),
+        readSealedMonumentStamps(),
+        readConservatoryPrefs(),
+      ]);
+    if (seq !== habitsSeqRef.current) return;
     setAllHabits(loadedHabits);
     setHabits(loadedHabits.filter((h) => (h.status ?? 'active') === 'active'));
     setHabitCompletions(loadedCompletions);
-    setAllHabitCompletions(loadedAllCompletions);
     setSealedMonumentStamps(loadedSealedStamps);
     setSealedStampsLoaded(true);
     conservatoryPrefsRef.current = loadedConservatoryPrefs;
     setConservatoryPrefs(loadedConservatoryPrefs);
+
+    // Apply full-history completions once ready without blocking today's check-in / undo controls.
+    void allCompletionsPromise
+      .then((loadedAllCompletions) => {
+        if (seq !== habitsSeqRef.current) return;
+        setAllHabitCompletions(loadedAllCompletions);
+      })
+      .catch((err) => {
+        console.warn('[reboot] background full habit history refresh failed:', err);
+      });
   }, [todayKey]);
 
   const refreshTodosSlice = useCallback(async () => {
+    const seq = ++todosSeqRef.current;
+    refreshSeqRef.current += 1;
     await ensureDailyTodoRollover(todayKey);
     const loadedTodos = await listTodos();
+    if (seq !== todosSeqRef.current) return;
     setTodos(loadedTodos);
   }, [todayKey, ensureDailyTodoRollover]);
 
@@ -535,12 +579,15 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
   }, [todayKey]);
 
   const refreshWorkoutsSlice = useCallback(async () => {
+    const workoutSeq = ++workoutsSeqRef.current;
+    refreshSeqRef.current += 1;
     const start28 = addLocalDays(todayKey, -27);
     const [routinesRes, loadedWorkoutLogs, workoutPrefs] = await Promise.all([
       loadRoutinesWithExercisesAndSets(),
       listWorkoutLogsForRange(start28, todayKey),
       getWorkoutPreferences(),
     ]);
+    if (workoutSeq !== workoutsSeqRef.current) return;
     setRoutines(routinesRes.routines);
     setWorkoutLogs(loadedWorkoutLogs);
     setWorkoutWeightUnit(workoutPrefs.trainingWeightUnit ?? 'kg');
@@ -560,6 +607,9 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
 
   const refreshAll = useCallback(async () => {
     const seq = ++refreshSeqRef.current;
+    habitsSeqRef.current += 1;
+    todosSeqRef.current += 1;
+    workoutsSeqRef.current += 1;
     try {
       await ensureDailyTodoRollover(todayKey);
       const start90 = addLocalDays(todayKey, -89);
@@ -835,16 +885,10 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
   );
 
   // Bucket focus sessions by `started_at` (matching gamification.data.ts — P16).
-  const focusMinutesToday = useMemo(() => {
-    let sec = 0;
-    for (const s of pomodoroSessions) {
-      if (s.session_type !== 'focus') continue;
-      if (safeTimestampDateKey(s.started_at) === todayKey) {
-        sec += s.duration_seconds;
-      }
-    }
-    return Math.round(sec / 60);
-  }, [pomodoroSessions, todayKey]);
+  const focusMinutesToday = useMemo(
+    () => computeFocusMinutesForDateKey(pomodoroSessions, todayKey),
+    [pomodoroSessions, todayKey],
+  );
 
   const { caloriesToday, proteinToday, carbsToday, fatsToday } = useMemo(() => {
     let cal = 0;
@@ -1119,6 +1163,11 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       if (applied && shouldAwardHabitFastPath(todayKey, res.count, todayKey)) {
         gamification.recordAction('habit', habit.id);
       }
+      // Reflect the committed count in today's state immediately so Completed / Undo
+      // controls appear at once even if full-history queries are still in flight.
+      habitsSeqRef.current += 1;
+      refreshSeqRef.current += 1;
+      patchHabitCompletionCount(habit.id, todayKey, res.count);
       await refreshHabitsSlice();
       return {
         nextCount: res.count,
@@ -1126,15 +1175,25 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
         applied,
       };
     },
-    [todayHabitCounts, todayKey, gamification, refreshHabitsSlice, showNotice],
+    [
+      todayHabitCounts,
+      todayKey,
+      gamification,
+      patchHabitCompletionCount,
+      refreshHabitsSlice,
+      showNotice,
+    ],
   );
 
   const unpopHabit = useCallback(
     async (habit: Habit) => {
-      await decrementHabit(habit.id, todayKey, 1);
+      const nextCount = await decrementHabit(habit.id, todayKey, 1);
+      habitsSeqRef.current += 1;
+      refreshSeqRef.current += 1;
+      patchHabitCompletionCount(habit.id, todayKey, nextCount);
       await refreshHabitsSlice();
     },
-    [todayKey, refreshHabitsSlice],
+    [todayKey, patchHabitCompletionCount, refreshHabitsSlice],
   );
 
   const createHabit = useCallback(
@@ -1265,29 +1324,59 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
   const reorderTodos = useCallback(
     async (orderedIds: string[]) => {
       if (orderedIds.length === 0) return;
+      const reorderSeq = ++reorderTodosSeqRef.current;
+      todosSeqRef.current += 1;
+      refreshSeqRef.current += 1;
+      reorderTodosPendingRef.current += 1;
+      setWebTodosReorderPending(true);
+
+      const snapshotIds = [...orderedIds];
       let previousSnapshot: Todo[] | null = null;
       setTodos((prev) => {
         previousSnapshot = prev;
         const byId = new Map(prev.map((t) => [t.id, t]));
         const reorderedActive: Todo[] = [];
-        for (const id of orderedIds) {
+        for (const id of snapshotIds) {
           const item = byId.get(id);
           if (item) reorderedActive.push(item);
         }
-        const orderedSet = new Set(orderedIds);
+        const orderedSet = new Set(snapshotIds);
         const remaining = prev.filter((t) => !orderedSet.has(t.id));
         return [...reorderedActive, ...remaining];
       });
-      try {
-        await updateTodoOrder(orderedIds);
-        await refreshTodosSlice();
-      } catch (err) {
-        // Roll back optimistic order on persistence rejection (P06).
-        if (previousSnapshot) {
-          setTodos(previousSnapshot);
+
+      const run = reorderTodosQueueRef.current.then(async () => {
+        try {
+          // If a newer reorder superseded this call while waiting in the queue,
+          // skip the obsolete intermediate SQLite write and let the latest win.
+          if (reorderSeq !== reorderTodosSeqRef.current) {
+            return;
+          }
+          await updateTodoOrder(snapshotIds);
+          if (reorderSeq === reorderTodosSeqRef.current) {
+            await refreshTodosSlice();
+          }
+        } catch (err) {
+          // Roll back optimistic order on persistence rejection only if no newer
+          // reorder has superseded this call (P06).
+          if (reorderSeq === reorderTodosSeqRef.current) {
+            if (previousSnapshot) {
+              setTodos(previousSnapshot);
+            }
+            await refreshTodosSlice().catch(() => undefined);
+          }
+          throw err;
+        } finally {
+          reorderTodosPendingRef.current = Math.max(0, reorderTodosPendingRef.current - 1);
+          if (reorderTodosPendingRef.current === 0) {
+            setWebTodosReorderPending(false);
+          }
         }
-        throw err;
-      }
+      });
+
+      // Keep the shared queue alive even if an individual write rejects.
+      reorderTodosQueueRef.current = run.catch(() => undefined);
+      await run;
     },
     [refreshTodosSlice],
   );
@@ -1303,11 +1392,13 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
         Math.round(timing?.durationSeconds ?? Math.max(1, minutes) * 60),
       );
       const end = new Date();
-      const startIso =
-        timing?.startedAtIso && Number.isFinite(Date.parse(timing.startedAtIso))
-          ? timing.startedAtIso
-          : new Date(end.getTime() - durationSec * 1000).toISOString();
-      const id = await logPomodoroSession(startIso, end.toISOString(), durationSec, 'focus', {
+      const hasExplicitStart =
+        typeof timing?.startedAtIso === 'string' &&
+        Number.isFinite(Date.parse(timing.startedAtIso));
+      const { startedAtIso, endedAtIso } = hasExplicitStart
+        ? { startedAtIso: timing.startedAtIso!, endedAtIso: end.toISOString() }
+        : resolveAnchoredFocusSessionWindow(end, durationSec);
+      const id = await logPomodoroSession(startedAtIso, endedAtIso, durationSec, 'focus', {
         linkedTodoId: linkedTodo?.id ?? null,
         linkedTodoTitle: linkedTodo?.title ?? null,
       });
@@ -1619,14 +1710,10 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       if (doneRow) await toggleTodo(doneRow);
 
       // Focus orbit
-      const now = Date.now();
-      await logPomodoroSession(
-        new Date(now - 35 * 60 * 1000).toISOString(),
-        new Date(now - 10 * 60 * 1000).toISOString(),
-        25 * 60,
-        'focus',
-        { linkedTodoTitle: 'Polish hero illustrations for launch deck' },
-      );
+      const seededFocus = resolveAnchoredFocusSessionWindow(new Date(), 25 * 60);
+      await logPomodoroSession(seededFocus.startedAtIso, seededFocus.endedAtIso, 25 * 60, 'focus', {
+        linkedTodoTitle: 'Polish hero illustrations for launch deck',
+      });
 
       // Routines with accurate modalities
       const r1 = await addRoutine(

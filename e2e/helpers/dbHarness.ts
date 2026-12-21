@@ -28,11 +28,13 @@ import * as path from 'node:path';
  * Where the app under test is served from. The standard projects serve
  * `dist/` on :8081 by default; E2E_PORT can select an isolated local port. The
  * dedicated `journeys-sync` project serves the dummy-Supabase `dist-sync/`
- * export on :8082 via `npm run e2e:sync`, which sets `E2E_BASE_URL` and
- * `E2E_DIST_DIR` (see package.json).
+ * export on :8082 via `npm run e2e:sync`, which honors `E2E_BASE_URL`,
+ * `E2E_SYNC_PORT`, `E2E_PORT`, and `E2E_DIST_DIR` (see package.json).
  */
 const defaultPort =
-  process.env.E2E_PORT ?? (process.env.E2E_DIST_DIR === 'dist-sync' ? '8082' : '8081');
+  process.env.E2E_DIST_DIR === 'dist-sync'
+    ? (process.env.E2E_SYNC_PORT ?? process.env.E2E_PORT ?? '8082')
+    : (process.env.E2E_PORT ?? '8081');
 export const APP_BASE_URL = process.env.E2E_BASE_URL ?? `http://localhost:${defaultPort}`;
 
 /**

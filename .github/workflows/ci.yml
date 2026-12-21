@@ -64,8 +64,11 @@ jobs:
       - name: Type-check Supabase edge functions
         run: deno check supabase/functions/parse-ai-command/index.js supabase/functions/user-ai-ask/index.js
 
-      - name: Lint
-        run: npm run lint
+      - name: Lint (cold, no stale cache)
+        run: npm run lint:nocache
+
+      - name: Validate QA impact map
+        run: npm run qa:impact:validate
 
       # Fast, hermetic contract gates that pair with lint: theme-token
       # validation against the registry and the openspec contract suite.
@@ -79,11 +82,16 @@ jobs:
         run: npm run openspec:validate
 
       # The same guard set `qa:fast` runs locally, so a main/nightly-only lane
-      # cannot rot behind a green PR: journey-label parity (the rail labels the
-      # E2E layer clicks) and quarantine-register parity (every gate site is
-      # registered in docs/testing/known-gaps.md, per its standing rule).
-      - name: Validate journey-label and quarantine-register parity
-        run: node scripts/journey-label-parity.mjs && node scripts/quarantine-register-parity.mjs
+      # cannot rot behind a green PR: journey-label parity, quarantine-register
+      # parity, release-profile guard, cloud-native isolation, and release-facts
+      # guard.
+      - name: Validate qa:fast contract guards
+        run: >-
+          node scripts/journey-label-parity.mjs &&
+          node scripts/quarantine-register-parity.mjs &&
+          node scripts/release-profile-guard.mjs &&
+          node scripts/cloud-native-isolation.mjs &&
+          node scripts/release-facts-guard.mjs
 
       # Canonical-naming gate: fails when live brand copy or npm package metadata
       # still carries the legacy `superhabits` token. It deliberately does NOT
@@ -307,8 +315,8 @@ jobs:
             grep -aE 'Error|error|failed|Timed out|webServer|ENOENT|Cannot find|throw|Expected:|Received:' /tmp/e2e.log | tail -40 | sed 's/^/::error::/'
             node -e "
               const fs = require('fs');
-              const dir = 'test-results';
-              if (!fs.existsSync(dir)) { console.log('::warning::no test-results dir'); process.exit(0); }
+              const dir = '.cursor/playwright-output/e2e-failures';
+              if (!fs.existsSync(dir)) { console.log('::warning::no ' + dir + ' dir'); process.exit(0); }
               for (const f of fs.readdirSync(dir)) {
                 if (f.endsWith('.json')) continue;
                 console.log('::error::E2E FAILURE DIR: ' + f);
@@ -365,17 +373,21 @@ jobs:
         if: github.event_name == 'pull_request'
         run: |
           for i in $(seq 1 90); do curl -sf http://localhost:8081 >/dev/null 2>&1 && break; sleep 1; done
-          npm run sim:run -- --mode deterministic --scenario @p0
+          npm run sim:run:nobuild -- --mode deterministic --scenario @p0
 
       - name: Run full deterministic scenario library (lane scenarios-main)
         if: github.event_name != 'pull_request'
         run: |
           for i in $(seq 1 90); do curl -sf http://localhost:8081 >/dev/null 2>&1 && break; sleep 1; done
-          npm run sim:run -- --mode deterministic
+          npm run sim:run:nobuild -- --mode deterministic
 
       - name: Stop static server
         if: always()
-        run: kill "$(cat /tmp/serve-e2e.pid)" 2>/dev/null || true
+        run: |
+          if [ -f /tmp/serve-e2e.pid ]; then
+            kill "$(cat /tmp/serve-e2e.pid)" 2>/dev/null || true
+            rm -f /tmp/serve-e2e.pid
+          fi
 
       # ---- dist-sync build (parent task 6.1a, lane dist-sync) ----
       # Delegated to `npm run build:sync` (scripts/build-dist-sync.mjs): the
@@ -403,6 +415,15 @@ jobs:
           name: e2e-report
           path: .cursor/playwright-output/e2e-report/
           retention-days: 7
+
+      - name: Upload E2E failure traces and screenshots
+        if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: e2e-failures
+          path: .cursor/playwright-output/e2e-failures/
+          retention-days: 7
+          if-no-files-found: ignore
 
       # Platform run reports, failure digests, screenshots, traces and any
       # repro bundles (task 9.3) — same 7-day retention as e2e-report.
@@ -497,6 +518,15 @@ jobs:
           path: .cursor/playwright-output/e2e-report/
           retention-days: 7
 
+      - name: Upload E2E failure traces and screenshots
+        if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: e2e-failures-feature-${{ matrix.shard }}
+          path: .cursor/playwright-output/e2e-failures/
+          retention-days: 7
+          if-no-files-found: ignore
+
   nightly:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
@@ -576,11 +606,15 @@ jobs:
         continue-on-error: true
         run: |
           for i in $(seq 1 90); do curl -sf http://localhost:8081 >/dev/null 2>&1 && break; sleep 1; done
-          npm run sim:run -- --mode seeded
+          npm run sim:run:nobuild -- --mode seeded
 
       - name: Stop static server
         if: always()
-        run: kill "$(cat /tmp/serve-e2e.pid)" 2>/dev/null || true
+        run: |
+          if [ -f /tmp/serve-e2e.pid ]; then
+            kill "$(cat /tmp/serve-e2e.pid)" 2>/dev/null || true
+            rm -f /tmp/serve-e2e.pid
+          fi
 
       # Delegated to `npm run build:sync` (scripts/build-dist-sync.mjs) — the
       # script exports dist-sync/ with the dummy Supabase env baked in and
@@ -664,6 +698,15 @@ jobs:
           name: e2e-report-nightly
           path: .cursor/playwright-output/e2e-report/
           retention-days: 7
+
+      - name: Upload E2E failure traces and screenshots
+        if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: e2e-failures-nightly
+          path: .cursor/playwright-output/e2e-failures/
+          retention-days: 7
+          if-no-files-found: ignore
 
       - name: Upload simulation artifacts (run reports, digests, traces, repro)
         if: always()

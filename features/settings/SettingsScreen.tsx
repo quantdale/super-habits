@@ -47,12 +47,13 @@ type SettingsScreenProps = {
 };
 
 /**
- * Settings modal organized into 5 sections in render order:
+ * Settings modal organized into 6 sections in render order:
  *   1. Appearance (Theme mode + compact 14-theme picker)
  *   2. Accessibility & Feedback
  *   3. Portable Backup (local-only / optional cloud status + Export/Import)
  *   4. Module Defaults (Notifications, Focus timer, Workout defaults, Nutrition defaults)
- *   5. About & Diagnostics (+ dev-only diagnostics when `__DEV__` is true)
+ *   5. Optional BYOM Assistant (BYOM OpenAI-compatible assistant configuration)
+ *   6. About & Diagnostics (+ dev-only diagnostics when `__DEV__` is true)
  */
 export function SettingsScreen({ visible, onRequestClose, onOpenAssistant }: SettingsScreenProps) {
   const { mode, resolvedTheme, themeId, setMode, setTheme, tokens } = useAppTheme();

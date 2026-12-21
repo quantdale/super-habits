@@ -1,6 +1,6 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { defineJourney } from '../helpers/journey';
-import { ACTIVE_SECTION_SELECTOR, expectRows } from '../helpers/oracles';
+import { ACTIVE_SECTION_SELECTOR, expectRows, switchSection } from '../helpers/oracles';
 import { returnToApp, queryRows } from '../helpers/dbHarness';
 import { resetAll } from '../helpers/reset';
 import { GenerationSupabaseMock } from '../helpers/generationSupabaseMock';
@@ -881,22 +881,28 @@ defineJourney({
         await returnToApp(page);
         // Complete the restored todo: the restored linked-action rule must
         // fire EXACTLY once (habit.increment on today).
-        await page.getByRole('tab', { name: 'To Do', exact: true }).click();
+        await switchSection(page, 'todos');
         const activeSection = page.locator(ACTIVE_SECTION_SELECTOR);
         await expect(activeSection.getByText('Restored V2 task').first()).toBeVisible({
           timeout: 10_000,
         });
         const todoCheckbox = activeSection.getByRole('checkbox', {
-          name: /^Mark complete: Restored V2 task$/,
+          name: /^Complete Restored V2 task$/,
         });
         await todoCheckbox.click({ force: true });
-        // DOM-only wait (SQL oracles would navigate away and abort the
-        // in-flight toggle transaction): completing the todo moves it into
-        // the collapsed "completed" list, so the reveal toggle appears.
-        await expect(
-          activeSection.getByRole('button', { name: 'Show completed tasks' }),
-        ).toBeVisible({
+        // DOM-only waits (SQL oracles navigate away to the DB harness and would
+        // abort the in-flight post-commit linked-action dispatch): first the
+        // todo moves off the Today (open) tab, then the linked-action notice
+        // confirms `habit.increment` settled before we inspect SQLite.
+        await expect(todoCheckbox).toHaveCount(0, {
           timeout: 10_000,
+        });
+        await expect(page.getByText('Added progress to Hydrate.', { exact: true })).toBeVisible({
+          timeout: 15_000,
+        });
+        const todayKey = await page.evaluate(() => {
+          const now = new Date();
+          return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
         });
         // Row-level: the restored todo is now completed (the toggle committed).
         await expect
@@ -914,14 +920,16 @@ defineJourney({
         await expectRows(page, 'SELECT COUNT(*) AS n FROM linked_action_executions', (rows) => {
           expect(Number(rows[0]?.n ?? 0)).toBe(1);
         });
-        // And the habit completion for today incremented once.
+        // And the habit completion for today incremented once (using the
+        // browser's local calendar date key, matching lib/time.ts toDateKey(),
+        // because SQLite WASM 'localtime' evaluates in UTC).
         await expectRows(
           page,
           `
           SELECT COUNT(*) AS n
           FROM habit_completions
           WHERE habit_id = '${HABIT_ID}'
-            AND date_key = strftime('%Y-%m-%d', 'now', 'localtime')
+            AND date_key = '${todayKey}'
           `,
           (rows) => {
             expect(Number(rows[0]?.n ?? 0)).toBe(1);

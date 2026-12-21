@@ -3,6 +3,9 @@ import { seedFixture, seedSql } from './seed';
 import { queryRows, returnToApp } from './dbHarness';
 import { goToTab } from './navigation';
 
+const TODO_ROW_CHECKBOX_SELECTOR =
+  '#sh-section-panel-todos [role="checkbox"][aria-label^="Complete "], #sh-section-panel-todos [role="checkbox"][aria-label^="Reopen "]';
+
 /** Reuse HEAVY, adding deterministic history to exercise >200 pending/results
  * and >200 completed rows. No shared fixture volumes or domain rules change.
  * Like seedFixture, these are historical raw-SQL rows, not UI writes/outbox.
@@ -24,10 +27,17 @@ export async function seedTodoHeavy(page: Page) {
   );
   await returnToApp(page);
   await goToTab(page, 'todos');
-  await expect(page.getByRole('checkbox', { name: /^Mark complete:/ }).first()).toBeVisible();
-  const open = Number(((await page.getByText(/^\d+ left$/).textContent()) ?? '').split(' ')[0]);
-  const completedText = (await page.getByText(/^\d+ of \d+ tasks complete$/).textContent()) ?? '';
-  const completed = Number(completedText.split(' ')[0]);
+  const panel = page.locator('#sh-section-panel-todos');
+  await expect(panel.getByRole('checkbox', { name: /^Complete / }).first()).toBeVisible({
+    timeout: 20_000,
+  });
+  const todayLabel =
+    (await panel.getByRole('button', { name: /^Today \(\d+\)$/ }).getAttribute('aria-label')) ?? '';
+  const completedLabel =
+    (await panel.getByRole('button', { name: /^Completed \(\d+\)$/ }).getAttribute('aria-label')) ??
+    '';
+  const open = Number(todayLabel.match(/\((\d+)\)/)?.[1] ?? 0);
+  const completed = Number(completedLabel.match(/\((\d+)\)/)?.[1] ?? 0);
   expect(open).toBeGreaterThan(200);
   expect(completed).toBeGreaterThan(200);
   return { open, completed, seeded: 520 };
@@ -36,9 +46,7 @@ export async function seedTodoHeavy(page: Page) {
 /** Semantic row anchor -> actual scroll owner (no test IDs or private RN API). */
 export async function todoScrollBox(page: Page) {
   return page
-    .locator(
-      '[role="checkbox"][aria-label^="Mark "], [role="checkbox"][aria-label^="Select "], [role="checkbox"][aria-label^="Deselect "]',
-    )
+    .locator(TODO_ROW_CHECKBOX_SELECTOR)
     .first()
     .evaluate((row) => {
       let current = row.parentElement;
@@ -74,9 +82,7 @@ export async function scrollTodoListTo(page: Page, target: Locator) {
 
 export async function scrollTodoListToTop(page: Page) {
   await page
-    .locator(
-      '[role="checkbox"][aria-label^="Mark "], [role="checkbox"][aria-label^="Select "], [role="checkbox"][aria-label^="Deselect "]',
-    )
+    .locator(TODO_ROW_CHECKBOX_SELECTOR)
     .first()
     .evaluate((row) => {
       let current = row.parentElement;

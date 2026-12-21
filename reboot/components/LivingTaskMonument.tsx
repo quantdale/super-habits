@@ -1,7 +1,14 @@
 import React, { useState } from 'react';
 import { Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { DISPLAY_FONT, MONO_FONT, SANS_FONT, SERIF_FONT, useWorldTheme } from '@/reboot/theme';
+import {
+  DISPLAY_FONT,
+  MONO_FONT,
+  SANS_FONT,
+  SERIF_FONT,
+  pickOnFillInk,
+  useWorldTheme,
+} from '@/reboot/theme';
 import { useRebootFX } from '@/reboot/rebootFxContext';
 import { TactileCard } from '@/reboot/components/TactileKit';
 import { Monument3DCanvas } from '@/reboot/components/monument3d/Monument3DCanvas';
@@ -395,7 +402,7 @@ export function LivingTaskMonument({
                   fontFamily: SANS_FONT,
                   fontWeight: '800',
                   fontSize: 11,
-                  color: structureMode === 'auto' ? '#FFFFFF' : palette.inkSoft,
+                  color: structureMode === 'auto' ? pickOnFillInk(palette.blue) : palette.inkSoft,
                 }}
               >
                 Auto (Today)

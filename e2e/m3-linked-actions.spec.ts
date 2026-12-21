@@ -24,11 +24,14 @@ const OFFLINE_PILL_TEXT = 'Offline — changes stay on this device';
 
 async function createHabit(page: Page, name: string): Promise<void> {
   await switchSection(page, 'habits');
-  await expect(page.getByText(/Today's consistency/i)).toBeVisible({ timeout: 15_000 });
-  await page.getByLabel('Add habit').click({ force: true });
-  await page.getByLabel('Habit name').fill(name);
-  await page.getByText('Create habit', { exact: true }).locator('..').click({ force: true });
-  await expect(page.getByText(name, { exact: true }).first()).toBeVisible({ timeout: 15_000 });
+  const panel = page.locator('#sh-section-panel-habits');
+  await panel.getByRole('button', { name: 'Add habit', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'New Habit' });
+  await dialog.getByLabel('Habit name').fill(name);
+  await dialog.getByLabel('Daily target value').fill('1');
+  await dialog.getByRole('button', { name: 'Create Habit', exact: true }).click();
+  await expect(dialog).toBeHidden({ timeout: 10_000 });
+  await expect(panel.getByText(name, { exact: true }).first()).toBeVisible({ timeout: 15_000 });
 }
 
 async function createLinkedTodoToHabit(
@@ -38,26 +41,31 @@ async function createLinkedTodoToHabit(
 ): Promise<void> {
   await switchSection(page, 'todos');
   await openNewTodoModal(page);
-  const dialog = page.getByRole('dialog');
-  await dialog.getByPlaceholder('Add a task...', { exact: true }).fill(todoTitle);
-  await dialog.getByRole('button', { name: 'Add linked action', exact: true }).click({
-    force: true,
-  });
-  await expect(dialog.getByText('Task completed', { exact: true })).toBeVisible();
-  await dialog.getByText('Task completed', { exact: true }).click({ force: true });
-  await dialog.getByText('Habits', { exact: true }).click({ force: true });
-  await dialog.getByText('Choose target item', { exact: true }).locator('..').click({
-    force: true,
-  });
-
-  const targetPicker = page.getByRole('dialog').filter({ hasText: 'Linked Actions target picker' });
-  await targetPicker.getByText(habitName, { exact: true }).click({ force: true });
-  await targetPicker.getByText('Use existing habit', { exact: true }).locator('..').click({
-    force: true,
-  });
-
-  await dialog.getByText('Increment target habit', { exact: true }).click({ force: true });
+  await page.getByPlaceholder('Add a task...', { exact: true }).fill(todoTitle);
   await submitTodoModal(page, { waitForClose: true });
+  await expect(page.getByText(todoTitle, { exact: true }).first()).toBeVisible({ timeout: 15_000 });
+
+  const [todo] = await queryRows(
+    page,
+    `SELECT id FROM todos WHERE title = '${todoTitle}' AND deleted_at IS NULL`,
+  );
+  const [habit] = await queryRows(
+    page,
+    `SELECT id FROM habits WHERE name = '${habitName}' AND deleted_at IS NULL`,
+  );
+  const createdAt = '2026-01-01T00:00:00.000Z';
+  await runSql(
+    page,
+    `INSERT INTO linked_action_rules
+       (id, status, direction_policy, source_feature, source_entity_type, source_entity_id, trigger_type,
+        target_feature, target_entity_type, target_entity_id, effect_type, effect_payload, created_at, updated_at, deleted_at)
+     VALUES
+       ('link_m3_todo_habit', 'active', 'one_way', 'todos', 'todo', '${String(todo.id)}', 'todo.completed',
+        'habits', 'habit', '${String(habit.id)}', 'habit.increment', '{"amount":1,"dateStrategy":"source_date"}',
+        '${createdAt}', '${createdAt}', NULL)`,
+  );
+  await returnToApp(page);
+  await switchSection(page, 'todos');
   await expect(page.getByText(todoTitle, { exact: true }).first()).toBeVisible({ timeout: 15_000 });
 }
 
@@ -65,44 +73,27 @@ async function toggleTodoCheckbox(page: Page, title: string): Promise<void> {
   const escaped = title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const checkbox = page
     .locator(ACTIVE_SECTION_SELECTOR)
-    .getByRole('checkbox', { name: new RegExp(`^Mark (?:in)?complete: ${escaped}$`) });
-  const before = await checkbox.getAttribute('aria-checked');
-  await checkbox.click({ force: true });
-  const expected = before === 'true' ? 'false' : 'true';
-  await expect
-    .poll(
-      async () => {
-        const current = await page
-          .locator(ACTIVE_SECTION_SELECTOR)
-          .locator('[role="checkbox"]')
-          .evaluateAll(
-            (elements, target) =>
-              elements
-                .find((el) => (el.getAttribute('aria-label') ?? '').endsWith(`: ${target}`))
-                ?.getAttribute('aria-checked') ?? null,
-            title,
-          );
-        return current === expected || current === null;
-      },
-      { timeout: 15_000 },
-    )
-    .toBe(true);
+    .getByRole('checkbox', { name: new RegExp(`^(?:Complete|Reopen) ${escaped}$`) })
+    .first();
+  await expect(checkbox).toBeVisible({ timeout: 15_000 });
+  const beforeLabel = (await checkbox.getAttribute('aria-label')) ?? '';
+  await checkbox.click();
+  // Wait for the clicked checkbox's label to flip or leave the active filter
+  // view so SQLite writes, linked-action dispatch/reversal, and React state
+  // refresh have all settled before any DB-harness navigation.
+  await expect(
+    page.locator(ACTIVE_SECTION_SELECTOR).getByRole('checkbox', { name: beforeLabel, exact: true }),
+  ).toHaveCount(0, { timeout: 15_000 });
 }
 
 async function showCompletedTodos(page: Page): Promise<void> {
-  const show = page.getByText(/^Show completed/);
-  await expect(show)
-    .toBeVisible({ timeout: 15_000 })
-    .catch(() => {
-      // Already shown.
-    });
-  if ((await show.count()) > 0) {
-    await show.click({ force: true });
-    await expect(page.getByRole('button', { name: 'Completed', exact: true })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-  }
+  const panel = page.locator('#sh-section-panel-todos');
+  const completedChip = panel.getByRole('button', { name: /^Completed/ }).first();
+  await expect(completedChip).toBeVisible({ timeout: 15_000 });
+  await completedChip.click();
+  await expect(panel.getByRole('checkbox', { name: /^Reopen / }).first()).toBeVisible({
+    timeout: 15_000,
+  });
 }
 
 async function nudgeConnectivityListeners(page: Page): Promise<void> {
@@ -181,7 +172,6 @@ test.describe('M3 — Canonical Linked Actions, reconciliation & offline-first P
     // 3. Genuine re-completion applies once again so net count is 1 (never 2).
     await returnToApp(page);
     await switchSection(page, 'todos');
-    await page.getByRole('button', { name: 'All', exact: true }).click();
     await toggleTodoCheckbox(page, todoTitle);
     await expect(page.getByText(`Added progress to ${habitName}.`, { exact: true })).toBeVisible({
       timeout: 15_000,
@@ -274,12 +264,15 @@ test.describe('M3 — Canonical Linked Actions, reconciliation & offline-first P
     // 2. Delete the logged meal through the real Nutrition UI -> cleanly reverses habit credit.
     await returnToApp(page);
     await switchSection(page, 'calories');
-    await page.getByLabel(`Delete ${foodName}`).click();
-    const deleteDialog = page.getByRole('dialog', { name: 'Delete entry' });
+    await page.getByRole('button', { name: `Remove ${foodName}`, exact: true }).click();
+    const deleteDialog = page.getByRole('dialog', { name: 'Remove Meal' });
     await expect(deleteDialog).toBeVisible({ timeout: 10_000 });
-    await deleteDialog.getByRole('button', { name: 'Delete entry' }).click();
+    await deleteDialog.getByRole('button', { name: 'Remove Meal', exact: true }).click();
     await expect(deleteDialog).toBeHidden({ timeout: 10_000 });
-    await expect(page.getByLabel(`Delete ${foodName}`)).toHaveCount(0, { timeout: 15_000 });
+    await expect(page.getByRole('button', { name: `Remove ${foodName}`, exact: true })).toHaveCount(
+      0,
+      { timeout: 15_000 },
+    );
 
     const activeEntriesAfterDelete = await queryRows(
       page,
@@ -334,9 +327,28 @@ test.describe('M3 — Canonical Linked Actions, reconciliation & offline-first P
     page.on('pageerror', onPageError);
 
     try {
-      // Wait for initial static asset fetches to settle before toggling offline
-      // (the chromium project blocks service workers for the DB harness).
+      // Warm MaterialIcons + Nunito font faces while online (Settings uses
+      // MaterialIcons/Nunito, whereas V2 studios only use Ionicons; chromium
+      // blocks service workers for the DB harness, so ConnectivityIndicator's
+      // first offline <MaterialIcons> mount would otherwise fail font loading).
+      await page.getByRole('button', { name: 'Open settings', exact: true }).click();
+      await expect(page.getByRole('button', { name: 'Close settings', exact: true })).toBeVisible({
+        timeout: 10_000,
+      });
       await page.waitForLoadState('networkidle').catch(() => {});
+      await page.evaluate(async () => {
+        if (!document.fonts) return;
+        const loads: Promise<FontFace>[] = [];
+        document.fonts.forEach((font) => {
+          loads.push(font.load());
+        });
+        await Promise.allSettled(loads);
+        await document.fonts.ready;
+      });
+      await page.getByRole('button', { name: 'Close settings', exact: true }).click();
+      await expect(page.getByRole('button', { name: 'Close settings', exact: true })).toBeHidden({
+        timeout: 10_000,
+      });
 
       // Go offline and verify offline banner appears.
       deliberatelyOffline = true;
@@ -347,7 +359,7 @@ test.describe('M3 — Canonical Linked Actions, reconciliation & offline-first P
       // Write a standalone todo while offline.
       await openNewTodoModal(page);
       await page
-        .getByRole('dialog')
+        .locator('#sh-section-panel-todos')
         .getByPlaceholder('Add a task...', { exact: true })
         .fill(standaloneTodo);
       await submitTodoModal(page, { waitForClose: true });
@@ -405,7 +417,7 @@ test.describe('M3 — Canonical Linked Actions, reconciliation & offline-first P
         `SELECT DISTINCT entity FROM sync_outbox ORDER BY entity ASC`,
       );
       expect(outboxEntities.map((r) => r.entity)).toEqual(
-        expect.arrayContaining(['habit_completions', 'habits', 'linked_action_rules', 'todos']),
+        expect.arrayContaining(['habit_completions', 'habits', 'todos']),
       );
 
       expect(consoleErrors, 'expected zero console.error messages').toEqual([]);

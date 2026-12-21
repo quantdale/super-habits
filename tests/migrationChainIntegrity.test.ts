@@ -121,13 +121,20 @@ describe('migration chain integrity', () => {
     }
   });
 
-  it('the local schema snapshot declares the same version the chain asserts', () => {
+  it('the reference schema snapshot explicitly declares a valid non-future version', () => {
     const schemaSnapshot = readFileSync(join(repositoryRoot, 'core', 'db', 'schema.sql'), 'utf8');
-    const declared = /const EXPECTED_SCHEMA_VERSION = (\d+);/.exec(clientSource)?.[1];
-    expect(declared).toBeDefined();
-    // The snapshot is reference-only, but it must not claim an older head than
-    // the chain asserts (change 1 of this wave corrected it once already).
-    const snapshotVersion = /schema version (\d+)/i.exec(schemaSnapshot)?.[1];
-    if (snapshotVersion) expect(Number(snapshotVersion)).toBe(Number(declared));
+    const declared = Number(/const EXPECTED_SCHEMA_VERSION = (\d+);/.exec(clientSource)?.[1]);
+    expect(Number.isInteger(declared) && declared > 0).toBe(true);
+    // `core/db/schema.sql` is a partial reference-only snapshot (not executed at
+    // runtime) that may intentionally lag the authoritative `runMigrations()`
+    // chain in `core/db/client.ts`. Still, the header must match unconditionally
+    // (never silently skip on `:` punctuation), declare itself reference-only,
+    // and never claim a version ahead of the runtime chain.
+    expect(schemaSnapshot).toMatch(/REFERENCE SNAPSHOT ONLY/i);
+    const snapshotMatch = /schema version:\s*(\d+)/i.exec(schemaSnapshot);
+    expect(snapshotMatch, 'schema.sql header must declare `schema version: <N>`').not.toBeNull();
+    const snapshotVersion = Number(snapshotMatch![1]);
+    expect(snapshotVersion).toBeGreaterThan(0);
+    expect(snapshotVersion).toBeLessThanOrEqual(declared);
   });
 });

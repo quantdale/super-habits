@@ -45,7 +45,7 @@ export const REPEAT_SUITES = {
     kind: 'npm',
     args: ['run', 'qa:simulation'],
     timeoutMin: 30,
-    needsDist: true,
+    needsDist: false,
     artifactHint: 'simulation-output/ run reports + digests',
   },
   'native-smoke': {

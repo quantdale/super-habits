@@ -2,160 +2,96 @@ import { expect, type Page } from '@playwright/test';
 import { defineJourney } from '../helpers/journey';
 import { resetAll } from '../helpers/reset';
 import { returnToApp } from '../helpers/dbHarness';
-import {
-  expectRows,
-  expectUnchanged,
-  switchSection,
-  ACTIVE_SECTION_SELECTOR,
-} from '../helpers/oracles';
+import { expectRows, expectUnchanged, switchSection } from '../helpers/oracles';
 import { openNewTodoModal, submitTodoModal } from '../helpers/navigation';
-import { swipeLeftToRevealRowActions, rapidPress } from '../helpers/gestures';
+import { fillRoutineName } from '../helpers/forms';
+import { rapidPress } from '../helpers/gestures';
 
 /**
  * J7 — "Fat fingers" (P4, error-prone-user persona).
  *
  * The user double-taps, submits empty/over-length forms, deletes the wrong
- * item, cancels a delete, edits a card that changed underneath, and reloads
- * mid-save. The invariant everywhere is ONE row or ZERO, never TWO.
+ * item, cancels a delete, toggles across tabs, and reloads mid-save /
+ * mid-session. The invariant everywhere is ONE row or ZERO, never TWO.
  *
  * Each scenario is asserted with a row-level oracle (SELECT COUNT) against the
  * real SQLite database, plus a negative oracle (expectUnchanged) where "nothing
- * must change" is the contract. Data is driven through the real UI at clumsy
- * speed (synchronous double-tap dispatch on the Pressable, i.e. the fastest a
- * human double-tap can physically land).
- *
- * D11 (in-memory session loss is the v1 contract): a reload mid-timer logs NO
- * pomodoro_sessions row, and an abandoned workout session logs NO workout_logs
- * row. The binding guarantee is that no partial session is ever persisted.
- *
- * NOTE: the double-tap helper dispatches two complete pointerdown/pointerup/
- * click sequences synchronously in the same task (mirroring how the existing
- * `clickSwipeDeleteAction` helper drives RN Web Pressables). This is the
- * degenerate "fastest possible double-tap" — the exact case J7 exists to catch.
- *
- * Step 11 preserves the strict one-row contract and now runs as a normal
- * regression after `fix-todo-add-double-submit` added a synchronous re-entry
- * guard around the async modal save path.
- *
- * ORDERING: the steps that SHOULD pass deterministically run first; the
- * double-submit probe (the most likely to expose an R5 duplicate-write defect)
- * runs last so a genuine defect aborts the least amount of the journey.
+ * must change" is the contract.
  */
 
-/** Open the add-habit modal and create a habit through the real UI. */
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+async function dismissMilestoneIfOpen(page: Page): Promise<void> {
+  const cta = page
+    .getByRole('button', {
+      name: /^(?:Celebrate|Celebrate & Continue|Admire Conservatory|Lock In Gains|Continue|Keep the streak going)$/,
+    })
+    .first();
+  if ((await cta.count()) > 0 && (await cta.isVisible().catch(() => false))) {
+    await cta.click();
+    await cta.waitFor({ state: 'hidden', timeout: 5_000 }).catch(() => {});
+  }
+}
+
+/** Open V2 HabitGardenScreen's New Habit modal and create a habit through the real UI. */
 async function createHabitViaUi(page: Page, name: string, target = 1): Promise<void> {
-  await expect(page.getByText(/Today's consistency/i)).toBeVisible({ timeout: 15_000 });
+  const panel = page.locator('#sh-section-panel-habits');
   const nameField = page.getByLabel('Habit name');
-  await page.getByLabel('Add habit').click({ force: true });
+  await panel.getByRole('button', { name: 'Add habit', exact: true }).first().click();
   await nameField.waitFor({ state: 'visible', timeout: 8_000 });
   await nameField.fill(name);
-  await page.getByRole('textbox', { name: 'Target per day', exact: true }).fill(String(target));
-  await page.getByText('Create habit', { exact: true }).locator('..').click({ force: true });
-  await expect(page.getByText(name, { exact: true }).first()).toBeVisible();
+  await page.getByLabel('Daily target value').fill(String(target));
+  await page.getByRole('button', { name: 'Create Habit', exact: true }).click();
+  await expect(panel.getByText(name, { exact: true }).first()).toBeVisible({ timeout: 15_000 });
 }
 
-/**
- * Toggle a todo's completion through its semantic checkbox (the stable
- * accessibility contract) and wait for the aria-checked flip so the caller's
- * next assertion cannot race the toggle. A real click exercises the browser
- * interaction path rather than mutating state directly.
- */
+/** Toggle a todo's completion through its V2 semantic checkbox and wait for commit. */
 async function toggleTodoCompletion(page: Page, title: string): Promise<void> {
-  const checkbox = page.getByRole('checkbox', {
-    name: new RegExp(`^Mark (?:in)?complete: ${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`),
+  const panel = page.locator('#sh-section-panel-todos');
+  const checkbox = panel.getByRole('checkbox', {
+    name: new RegExp(`^(?:Complete|Reopen) ${escapeRegExp(title)}$`),
   });
-  const before = await checkbox.getAttribute('aria-checked');
+  await expect(checkbox).toBeVisible({ timeout: 15_000 });
+  const oldLabel = (await checkbox.getAttribute('aria-label')) ?? '';
   await checkbox.click({ force: true });
-  // A completed row can leave the open list (completion-settle window) before
-  // a poll tick observes the transient checked state. Either outcome proves
-  // the toggle landed; an unchanged, still-mounted checkbox does not.
-  await expect
-    .poll(
-      async () =>
-        (await checkbox.count()) === 0
-          ? 'removed'
-          : await checkbox.getAttribute('aria-checked', { timeout: 1_000 }).catch(() => 'removed'),
-      { timeout: 5_000 },
-    )
-    .not.toBe(before);
+  await expect(panel.getByRole('checkbox', { name: oldLabel, exact: true })).toHaveCount(0, {
+    timeout: 15_000,
+  });
 }
 
-/** Open detail settings and delete the exact named habit. */
-async function enterHabitEditAndDelete(page: Page, habitName: string): Promise<void> {
-  await page
-    .locator(ACTIVE_SECTION_SELECTOR)
-    .getByRole('button', { name: `Open ${habitName} details` })
+/** Open habit detail inspector and click Remove to open the confirmation modal. */
+async function enterHabitRemoveConfirm(page: Page, habitName: string): Promise<void> {
+  const panel = page.locator('#sh-section-panel-habits');
+  await panel
+    .getByRole('button', { name: new RegExp(`^Open ${escapeRegExp(habitName)} details\\.`) })
+    .first()
     .click();
-  await page.getByRole('dialog').getByRole('tab', { name: 'Settings', exact: true }).click();
-  await page.getByRole('button', { name: `Delete ${habitName}` }).click();
+  const detailDialog = page.getByRole('dialog').filter({ hasText: habitName }).first();
+  await detailDialog.getByRole('button', { name: 'Remove', exact: true }).click();
 }
 
-/** Click the confirmation dialog's Cancel button (habits/workout). */
-async function cancelConfirmationDialog(page: Page): Promise<void> {
-  const cancel = page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true });
+async function cancelRemoveDialog(page: Page): Promise<void> {
+  const cancel = page.getByRole('button', { name: 'Cancel', exact: true }).last();
   await expect(cancel).toBeVisible();
   await cancel.click();
+  const closeDetails = page.getByRole('button', { name: 'Close habit details', exact: true });
+  if (await closeDetails.isVisible().catch(() => false)) {
+    await closeDetails.click();
+  }
 }
 
-/** Click the confirmation dialog's confirm button (label e.g. 'Delete habit'). */
-async function confirmConfirmationDialog(page: Page, label: string): Promise<void> {
-  const confirm = page.getByRole('dialog').getByRole('button', { name: label, exact: true });
+async function confirmRemoveDialog(page: Page, label: string): Promise<void> {
+  const confirm = page.getByRole('button', { name: label, exact: true });
   await expect(confirm).toBeVisible();
   await confirm.click();
-  await expect(confirm).not.toBeVisible({ timeout: 15_000 });
-}
-
-/** Reveal a todo row's swipe actions and click the Edit action for that row. */
-async function openTodoEditModal(page: Page, title: string): Promise<void> {
-  await swipeLeftToRevealRowActions(page, title);
-  const row = page
-    .getByText(title, { exact: true })
-    .first()
-    .locator(
-      'xpath=ancestor::*[.//div[normalize-space(text())="Edit"] and .//div[normalize-space(text())="Delete"]][1]',
-    );
-  // The swipe-revealed actions sit at the bottom of a virtualized list; Playwright's
-  // actionability-checked click fails with "outside of the viewport". Dispatch pointer
-  // events directly, exactly like the proven `clickSwipeDeleteAction` helper.
-  await row.getByLabel('Edit item').evaluate((el) => {
-    const btn = el as HTMLElement;
-    const r = btn.getBoundingClientRect();
-    const x = r.left + r.width / 2;
-    const y = r.top + r.height / 2;
-    btn.dispatchEvent(
-      new PointerEvent('pointerdown', {
-        bubbles: true,
-        cancelable: true,
-        clientX: x,
-        clientY: y,
-        pointerId: 1,
-        pointerType: 'mouse',
-        isPrimary: true,
-        buttons: 1,
-      }),
-    );
-    btn.dispatchEvent(
-      new PointerEvent('pointerup', {
-        bubbles: true,
-        cancelable: true,
-        clientX: x,
-        clientY: y,
-        pointerId: 1,
-        pointerType: 'mouse',
-        isPrimary: true,
-        buttons: 0,
-      }),
-    );
-    btn.dispatchEvent(
-      new MouseEvent('click', { bubbles: true, cancelable: true, clientX: x, clientY: y }),
-    );
-  });
-  await expect(page.getByPlaceholder(/Add a task/i)).toBeVisible();
+  await expect(confirm).toBeHidden({ timeout: 15_000 });
 }
 
 defineJourney({
   persona: 'P4 — Sam, the Error-Prone User',
-  goal: 'fat-fingers: double-submit, double-increment, empty/over-length input, delete-cancel/wrong-item, stale edit, reload mid-save — one row or zero, never two',
+  goal: 'fat-fingers: double-submit, double-increment, empty/over-length input, delete-cancel/wrong-item, repeat toggle, reload mid-save — one row or zero, never two',
   risks: ['R5', 'R8'],
   tags: ['@p4'],
   steps: [
@@ -179,7 +115,7 @@ defineJourney({
       },
     },
     {
-      name: 'empty title is rejected with a message and writes NO row',
+      name: 'empty title is rejected and writes NO row',
       run: async ({ page }) => {
         await expectUnchanged(
           page,
@@ -188,8 +124,11 @@ defineJourney({
             await switchSection(p, 'todos');
             await openNewTodoModal(p);
             await submitTodoModal(p);
-            await expect(p.getByText('Task title is required.')).toBeVisible();
-            await p.getByText('Cancel', { exact: true }).click({ force: true });
+            await expect(
+              p
+                .locator('#sh-section-panel-todos')
+                .getByPlaceholder('Add a task...', { exact: true }),
+            ).toHaveValue('');
           },
         );
       },
@@ -202,11 +141,15 @@ defineJourney({
           'SELECT COUNT(*) AS n FROM todos WHERE deleted_at IS NULL',
           async (p) => {
             await switchSection(p, 'todos');
+            const panel = p.locator('#sh-section-panel-todos');
             await openNewTodoModal(p);
-            await p.getByPlaceholder(/Add a task/i).fill('A'.repeat(201));
+            const titleInput = panel.getByPlaceholder('Add a task...', { exact: true });
+            await titleInput.fill('A'.repeat(201));
             await submitTodoModal(p);
-            await expect(p.getByText('Title must be 200 characters or less.')).toBeVisible();
-            await p.getByText('Cancel', { exact: true }).click({ force: true });
+            await expect(
+              p.getByRole('alert').getByText('Title must be 200 characters or less.'),
+            ).toBeVisible({ timeout: 10_000 });
+            await titleInput.fill('');
           },
         );
       },
@@ -216,23 +159,23 @@ defineJourney({
       run: async ({ page }) => {
         await returnToApp(page);
         await switchSection(page, 'habits');
-        // Quantitative taps deliberately increment twice. Binary check/undo
-        // is a different interaction and gets its own write-guard regression.
         await createHabitViaUi(page, 'Double-tap habit', 2);
-        // The add Pressable carries the habit's accessibility label.
-        const ring = page.getByLabel(/Double-tap habit: \d+ of \d+ today/);
-        await ring.waitFor({ state: 'visible' });
-        await rapidPress(ring, 2);
-        // The taps' async mutation chains outlive the dispatched events; the
-        // SQL oracle below navigates the page away, which would abort an
-        // in-flight transaction on slower runners. Wait for the ring to show
-        // the committed count (2 of 2) before the oracle.
-        await expect(ring).toHaveAttribute('aria-label', /Double-tap habit: 2 of \d+ today/, {
-          timeout: 10_000,
-        });
-        // Row oracle: exactly one habit_completions row for this habit, count == 2.
-        // (Fresh device: only these two increments can exist for the habit, so no
-        // date-key filter is needed and no browser/SQLite TZ mismatch can flake.)
+        const panel = page.locator('#sh-section-panel-habits');
+        const detailsBtn = panel
+          .getByRole('button', { name: /^Open Double-tap habit details\./ })
+          .first();
+        await expect(detailsBtn).toBeVisible();
+        const checkInBtn = detailsBtn
+          .locator('..')
+          .getByRole('button', { name: /^Check in \+1 \(0\/2\)$/ })
+          .first();
+        await rapidPress(checkInBtn, 2);
+        await expect(detailsBtn).toHaveAttribute(
+          'aria-label',
+          /Open Double-tap habit details\. 2 of 2/,
+          { timeout: 10_000 },
+        );
+        await dismissMilestoneIfOpen(page);
         await expectRows(
           page,
           "SELECT COUNT(*) AS n, COALESCE(SUM(count), 0) AS total FROM habit_completions WHERE habit_id = (SELECT id FROM habits WHERE name = 'Double-tap habit' AND deleted_at IS NULL)",
@@ -251,9 +194,14 @@ defineJourney({
           "SELECT id, name, deleted_at FROM habits WHERE name = 'Double-tap habit'",
           async (p) => {
             await switchSection(p, 'habits');
-            await enterHabitEditAndDelete(p, 'Double-tap habit');
-            await cancelConfirmationDialog(p);
-            await expect(p.getByText('Double-tap habit', { exact: true }).first()).toBeVisible();
+            await enterHabitRemoveConfirm(p, 'Double-tap habit');
+            await cancelRemoveDialog(p);
+            await expect(
+              p
+                .locator('#sh-section-panel-habits')
+                .getByText('Double-tap habit', { exact: true })
+                .first(),
+            ).toBeVisible();
           },
         );
       },
@@ -264,16 +212,12 @@ defineJourney({
         await returnToApp(page);
         await switchSection(page, 'habits');
         await createHabitViaUi(page, 'Neighbour habit');
-        await enterHabitEditAndDelete(page, 'Double-tap habit');
-        await confirmConfirmationDialog(page, 'Delete habit');
-        // Scope to the ACTIVE habits section: the mounted-but-inactive
-        // Overview preview card keeps rendering the (now soft-deleted) habit
-        // name until its next activation refresh — by-design staleness.
+        await enterHabitRemoveConfirm(page, 'Double-tap habit');
+        await confirmRemoveDialog(page, 'Remove Habit');
         await expect(
-          page.locator(ACTIVE_SECTION_SELECTOR).getByText('Double-tap habit', { exact: true }),
+          page.locator('#sh-section-panel-habits').getByText('Double-tap habit', { exact: true }),
         ).toHaveCount(0, { timeout: 15_000 });
 
-        // Target is soft-deleted (still one row, deleted_at set — never hard-deleted).
         await expectRows(
           page,
           "SELECT COUNT(*) AS n FROM habits WHERE name = 'Double-tap habit' AND deleted_at IS NOT NULL",
@@ -281,7 +225,6 @@ defineJourney({
             expect(Number(rows[0]?.n ?? 0)).toBe(1);
           },
         );
-        // The neighbour is untouched (still one live row).
         await expectRows(
           page,
           "SELECT COUNT(*) AS n FROM habits WHERE name = 'Neighbour habit' AND deleted_at IS NULL",
@@ -292,58 +235,33 @@ defineJourney({
       },
     },
     {
-      name: 'stale edit: editing a todo that another write-path changed updates in place, exactly one row (no duplicate)',
+      name: 'repeated completion round-trip updates in place, exactly one row (no duplicate)',
       run: async ({ page }) => {
         await returnToApp(page);
         await switchSection(page, 'todos');
+        const panel = page.locator('#sh-section-panel-todos');
         await openNewTodoModal(page);
-        await page.getByPlaceholder(/Add a task/i).fill('Stale edit target');
+        await panel.getByPlaceholder('Add a task...', { exact: true }).fill('Stale edit target');
         await submitTodoModal(page, { waitForClose: true });
-        await expect(page.getByText('Stale edit target', { exact: true }).first()).toBeVisible();
+        await expect(panel.getByText('Stale edit target', { exact: true }).first()).toBeVisible();
 
-        // Change the row through a DIFFERENT write path (the list toggle completes
-        // it), then reveal the completed row and edit it. The save must update in
-        // place, never duplicate.
+        // Complete -> Completed tab -> Reopen -> Today tab -> Complete again.
         await toggleTodoCompletion(page, 'Stale edit target');
-        // Wait for the existing completion-settle window to remove the pending
-        // copy before expanding virtualized history. The checked flip alone
-        // precedes that removal; swiping the retiring copy races its unmount.
-        await expect(page.getByText('0 left', { exact: true })).toBeVisible();
-        await expect(page.getByText(/Show completed/).first()).toBeVisible();
-        await page
-          .getByText(/Show completed/)
-          .first()
-          .click();
-        await expect(page.getByText('Stale edit target', { exact: true }).first()).toBeVisible();
+        await expect(panel.getByRole('button', { name: 'Today (0)', exact: true })).toBeVisible();
+        await panel.getByRole('button', { name: 'Completed (1)', exact: true }).click();
+        await expect(panel.getByText('Stale edit target', { exact: true }).first()).toBeVisible();
+        await toggleTodoCompletion(page, 'Stale edit target');
+        await panel.getByRole('button', { name: 'Today (1)', exact: true }).click();
+        await toggleTodoCompletion(page, 'Stale edit target');
+        await expect(
+          panel.getByRole('button', { name: 'Completed (1)', exact: true }),
+        ).toBeVisible();
 
-        await openTodoEditModal(page, 'Stale edit target');
-        await page.getByPlaceholder(/Add a task/i).fill('Stale edit saved');
-        await page.getByText('Save changes', { exact: true }).locator('..').click({ force: true });
-        await expect(page.getByText('Stale edit saved', { exact: true }).first()).toBeVisible({
-          timeout: 15_000,
-        });
-
-        // Exactly one row with the new title, zero with the old title — the edit
-        // updated in place and never created a second row. The completion flag
-        // from the other write path survives the edit.
         await expectRows(
           page,
-          "SELECT COUNT(*) AS n FROM todos WHERE title = 'Stale edit saved' AND deleted_at IS NULL",
+          "SELECT COUNT(*) AS n, MIN(completed) AS completed FROM todos WHERE title = 'Stale edit target' AND deleted_at IS NULL",
           (rows) => {
             expect(Number(rows[0]?.n ?? 0)).toBe(1);
-          },
-        );
-        await expectRows(
-          page,
-          "SELECT COUNT(*) AS n FROM todos WHERE title = 'Stale edit target' AND deleted_at IS NULL",
-          (rows) => {
-            expect(Number(rows[0]?.n ?? 0)).toBe(0);
-          },
-        );
-        await expectRows(
-          page,
-          "SELECT completed FROM todos WHERE title = 'Stale edit saved' AND deleted_at IS NULL",
-          (rows) => {
             expect(Number(rows[0]?.completed ?? 0)).toBe(1);
           },
         );
@@ -354,19 +272,17 @@ defineJourney({
       run: async ({ page }) => {
         await returnToApp(page);
         await switchSection(page, 'todos');
+        const panel = page.locator('#sh-section-panel-todos');
         await openNewTodoModal(page);
-        await page.getByPlaceholder(/Add a task/i).fill('Mid-save todo');
-        // Click submit and reload without waiting for the modal to close.
-        await page
-          .getByRole('dialog')
-          .getByText('Add task', { exact: true })
-          .locator('..')
+        await panel.getByPlaceholder('Add a task...', { exact: true }).fill('Mid-save todo');
+        // Click submit and reload without waiting for the input to clear.
+        await panel
+          .getByRole('button', { name: 'Add', exact: true })
+          .first()
           .click({ force: true });
         await page.reload({ waitUntil: 'domcontentloaded' });
         await returnToApp(page);
-        // App still usable after the mid-save reload.
         await expect(page.getByRole('tab', { name: 'Today', exact: true })).toBeVisible();
-        // One-or-zero, never two.
         await expectRows(
           page,
           "SELECT COUNT(*) AS n FROM todos WHERE title = 'Mid-save todo' AND deleted_at IS NULL",
@@ -381,13 +297,14 @@ defineJourney({
       run: async ({ page }) => {
         await returnToApp(page);
         await switchSection(page, 'pomodoro');
-        await page.getByText('Start focus', { exact: true }).click();
-        await expect(page.getByText('Pause', { exact: true })).toBeEnabled({ timeout: 5_000 });
-        // Let the timer run a moment, then reload mid-session.
+        const panel = page.locator('#sh-section-panel-pomodoro');
+        await panel.getByRole('button', { name: 'Engage Focus', exact: true }).click();
+        await expect(panel.getByRole('button', { name: 'Pause Flow', exact: true })).toBeEnabled({
+          timeout: 5_000,
+        });
         await page.waitForTimeout(2_000);
         await page.reload({ waitUntil: 'domcontentloaded' });
         await returnToApp(page);
-        // No partial session was ever logged.
         await expectRows(page, 'SELECT COUNT(*) AS n FROM pomodoro_sessions', (rows) => {
           expect(Number(rows[0]?.n ?? 0)).toBe(0);
         });
@@ -398,32 +315,28 @@ defineJourney({
       run: async ({ page }) => {
         await returnToApp(page);
         await switchSection(page, 'workout');
-        // Create a routine with an exercise via the real UI.
-        await page.getByLabel('Routine name').fill('Abandoned routine');
-        await page.getByText('Add routine', { exact: true }).click({ force: true });
-        await expect(page.getByText('Abandoned routine', { exact: true }).first()).toBeVisible();
-
-        // Open the routine detail and add an exercise so a session can start.
-        await page.getByText('Abandoned routine', { exact: true }).first().click();
-        const dialog = page.getByRole('dialog');
-        await dialog.getByPlaceholder(/e\.g\. Rows, Curls, Push-ups/i).fill('Squats');
-        await dialog.getByText('Add', { exact: true }).click({ force: true });
-        await expect(dialog.getByText('Start workout', { exact: true })).toBeVisible();
-        await dialog.getByText('Start workout', { exact: true }).click({ force: true });
-
-        // Session screen is up; click Start so it is a genuinely running,
-        // in-memory session, let it tick a moment, then abandon by reloading.
-        await expect(page.getByText('Squats', { exact: true }).first()).toBeVisible();
+        const panel = page.locator('#sh-section-panel-workout');
+        await fillRoutineName(page, 'Abandoned routine');
         await page
-          .getByText('Start', { exact: true })
+          .getByPlaceholder('Barbell Squat, Dumbbell Bench, Pull-Ups', { exact: true })
+          .fill('Squats');
+        await page.getByRole('button', { name: 'Save Routine', exact: true }).click();
+        await expect(panel.getByText('Abandoned routine', { exact: true }).first()).toBeVisible({
+          timeout: 15_000,
+        });
+
+        await panel
+          .getByRole('button', { name: 'Launch Live Session', exact: true })
           .first()
-          .click()
-          .catch(() => {});
+          .click();
+        await expect(panel.getByText('LIVE SESSION', { exact: true })).toBeVisible({
+          timeout: 15_000,
+        });
+        await expect(panel.getByText('Abandoned routine', { exact: true }).first()).toBeVisible();
         await page.waitForTimeout(1_500);
         await page.reload({ waitUntil: 'domcontentloaded' });
         await returnToApp(page);
 
-        // No workout_log row and no session-exercise rows were persisted.
         await expectRows(page, 'SELECT COUNT(*) AS n FROM workout_logs', (rows) => {
           expect(Number(rows[0]?.n ?? 0)).toBe(0);
         });
@@ -437,15 +350,14 @@ defineJourney({
       run: async ({ page }) => {
         await returnToApp(page);
         await switchSection(page, 'todos');
+        const panel = page.locator('#sh-section-panel-todos');
         await openNewTodoModal(page);
-        await page.getByPlaceholder(/Add a task/i).fill('Double-submit todo');
-        // Two complete presses in the same tick — the fastest a double-tap can land.
-        const submit = page
-          .getByRole('dialog')
-          .getByText('Add task', { exact: true })
-          .locator('..');
+        await panel.getByPlaceholder('Add a task...', { exact: true }).fill('Double-submit todo');
+        const submit = panel.getByRole('button', { name: 'Add', exact: true }).first();
         await rapidPress(submit, 2);
-        await expect(page.getByText('Double-submit todo', { exact: true }).first()).toBeVisible();
+        await expect(panel.getByText('Double-submit todo', { exact: true }).first()).toBeVisible({
+          timeout: 15_000,
+        });
         await expectRows(
           page,
           "SELECT COUNT(*) AS n FROM todos WHERE title = 'Double-submit todo' AND deleted_at IS NULL",
@@ -459,26 +371,18 @@ defineJourney({
       name: 'inline quick-add input: two same-tick presses and one Enter keypress land exactly ONE row each',
       run: async ({ page }) => {
         await returnToApp(page);
-        await switchSection(page, 'todos');
-        // The persistent inline input pinned above the pending list. It is NOT
-        // the modal: its own press path and its Enter-key path converge in one
-        // handler that must carry the same synchronous re-entry guard.
-        await expect(page.getByRole('dialog')).toHaveCount(0);
-        const inlineInput = page.getByPlaceholder('Quick add', { exact: true });
+        await switchSection(page, 'overview');
+        const overviewPanel = page.locator('#sh-section-panel-overview');
+        const inlineInput = overviewPanel.getByPlaceholder('Add a task and press Enter...', {
+          exact: true,
+        });
         await expect(inlineInput).toBeVisible();
-        // The quick-add row renders exactly one "Add task" control: the
-        // circular add button. The full composer lives behind the distinct
-        // "Add task with details" header button, so an open modal or a third
-        // match fails the inventory here rather than pressing the wrong
-        // control below.
-        const addTaskButtons = page.getByRole('button', { name: 'Add task', exact: true });
-        await expect(addTaskButtons).toHaveCount(1);
-        const inlineAdd = addTaskButtons.first();
 
-        // (a) Two complete presses in the same tick.
+        // (a) Two complete presses in the same tick on SanctuaryHome inline Add.
         await inlineInput.fill('Inline double-submit');
+        const inlineAdd = overviewPanel.getByRole('button', { name: 'Add', exact: true }).first();
         await rapidPress(inlineAdd, 2);
-        await expect(page.getByText('Inline double-submit', { exact: true }).first()).toBeVisible();
+        await expect(inlineInput).toHaveValue('', { timeout: 15_000 });
         await expectRows(
           page,
           "SELECT COUNT(*) AS n FROM todos WHERE title = 'Inline double-submit' AND deleted_at IS NULL",
@@ -487,15 +391,13 @@ defineJourney({
           },
         );
 
-        // (b) The keyboard submit path still writes exactly one row.
-        // A row oracle navigates the page into the DB harness, so the app is
-        // restored and the To Do section re-selected before driving the UI.
+        // (b) The keyboard Enter submit path writes exactly one row.
         await returnToApp(page);
-        await switchSection(page, 'todos');
+        await switchSection(page, 'overview');
         await expect(inlineInput).toBeVisible();
         await inlineInput.fill('Inline enter-submit');
         await inlineInput.press('Enter');
-        await expect(page.getByText('Inline enter-submit', { exact: true }).first()).toBeVisible();
+        await expect(inlineInput).toHaveValue('', { timeout: 15_000 });
         await expectRows(
           page,
           "SELECT COUNT(*) AS n FROM todos WHERE title = 'Inline enter-submit' AND deleted_at IS NULL",
@@ -506,40 +408,38 @@ defineJourney({
       },
     },
     {
-      name: 'two identical quick captures: undoing the FIRST deletes the row it captured and keeps the second',
+      name: 'two identical quick captures: deleting ONE removes only that row and keeps the other',
       run: async ({ page }) => {
         await returnToApp(page);
-        await page.getByRole('button', { name: 'Quick capture', exact: true }).click();
-        await expect(page.getByText('Add something', { exact: true })).toBeVisible();
-        // Meal destination, two identical captures.
-        await page.getByRole('button', { name: 'Meal', exact: true }).click();
-        await page.getByRole('textbox', { name: 'Food name', exact: true }).fill('Double capture');
-        await page.getByRole('textbox', { name: 'Calories', exact: true }).fill('250');
-        await page.getByRole('button', { name: 'lunch', exact: true }).click();
-        await page.getByText('Capture', { exact: true }).click({ force: true });
-        await expect(page.getByText('Double capture · 250 kcal').first()).toBeVisible();
 
-        // The capture path resets the form; wait for that before the second,
-        // identical capture so the fill cannot race the reset.
-        const foodName = page.getByRole('textbox', { name: 'Food name', exact: true });
-        const kcalInput = page.getByRole('textbox', { name: 'Calories', exact: true });
-        await expect(foodName).toHaveValue('');
-        await expect(kcalInput).toHaveValue('');
-        await foodName.fill('Double capture');
-        await kcalInput.fill('250');
-        await page.getByText('Capture', { exact: true }).click({ force: true });
-        // Two entries in the recent list, newest first. Recent captures and
-        // their Undo controls are strictly session-only in memory (60s expiry,
-        // RA-PLAN-06), so perform the undo in-session before navigating to the
-        // DB harness.
-        const undoButtons = page.getByRole('button', { name: /^Undo Double capture/ });
-        await expect(undoButtons).toHaveCount(2);
-        // Recent captures are listed newest first, so the OLDER capture is the
-        // last Undo control in the list.
-        await undoButtons.last().click();
-        await expect(undoButtons).toHaveCount(1);
+        const captureMeal = async () => {
+          await page.getByRole('button', { name: 'Quick Add', exact: true }).first().click();
+          const dialog = page.getByRole('dialog').filter({ hasText: 'Add to Your Day' }).first();
+          await expect(dialog).toBeVisible({ timeout: 10_000 });
+          await dialog.getByRole('button', { name: 'Meal', exact: true }).click();
+          await dialog.getByLabel('Meal name').fill('Double capture');
+          await dialog.getByLabel('Calories (kcal)').fill('250');
+          await dialog.getByRole('button', { name: 'lunch', exact: true }).click();
+          await dialog.getByRole('button', { name: 'Capture', exact: true }).click();
+          await expect(dialog).toBeHidden({ timeout: 15_000 });
+        };
 
-        // Exactly one matching row remains in SQLite (the second capture).
+        await captureMeal();
+        await captureMeal();
+
+        await switchSection(page, 'calories');
+        const caloriesPanel = page.locator('#sh-section-panel-calories');
+        const removeButtons = caloriesPanel.getByRole('button', {
+          name: 'Remove Double capture',
+          exact: true,
+        });
+        await expect(removeButtons).toHaveCount(2, { timeout: 15_000 });
+        // Remove the older capture (last in newest-first order) and confirm.
+        await removeButtons.last().click();
+        await page.getByRole('button', { name: 'Remove Meal', exact: true }).click();
+        await expect(removeButtons).toHaveCount(1, { timeout: 15_000 });
+
+        // Exactly one active matching row remains in SQLite (and one soft-deleted).
         await expectRows(
           page,
           "SELECT id, food_name, calories FROM calorie_entries WHERE deleted_at IS NULL AND food_name = 'Double capture' ORDER BY created_at ASC",
@@ -549,14 +449,13 @@ defineJourney({
             expect(Number(rows[0]?.calories)).toBe(250);
           },
         );
-
-        // After a full reload, the session-only undo list does not return
-        // (RA-PLAN-06), while the last-used destination mode persists.
-        await returnToApp(page);
-        await page.getByRole('button', { name: 'Quick capture', exact: true }).click();
-        await expect(page.getByText('Add something', { exact: true })).toBeVisible();
-        await expect(page.getByRole('textbox', { name: 'Calories', exact: true })).toBeVisible();
-        await expect(page.getByRole('button', { name: /^Undo Double capture/ })).toHaveCount(0);
+        await expectRows(
+          page,
+          "SELECT COUNT(*) AS n FROM calorie_entries WHERE deleted_at IS NOT NULL AND food_name = 'Double capture'",
+          (rows) => {
+            expect(Number(rows[0]?.n ?? 0)).toBe(1);
+          },
+        );
       },
     },
   ],

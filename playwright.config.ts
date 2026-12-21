@@ -1,17 +1,37 @@
+import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
 const exportDirectory = process.env.E2E_DIST_DIR ?? 'dist';
 if (!['dist', 'dist-sim', 'dist-sync', 'dist-live', 'dist-shell-b'].includes(exportDirectory)) {
   throw new Error(`Unsupported E2E_DIST_DIR: ${exportDirectory}`);
 }
-const e2ePort =
-  process.env.E2E_PORT ?? (process.env.E2E_DIST_DIR === 'dist-sync' ? '8082' : '8081');
-if (!/^\d+$/.test(e2ePort)) {
-  throw new Error(`E2E_PORT must be numeric, received ${JSON.stringify(e2ePort)}`);
+const isSyncExport = exportDirectory === 'dist-sync';
+const explicitPortEnv = isSyncExport
+  ? (process.env.E2E_SYNC_PORT ?? process.env.E2E_PORT)
+  : process.env.E2E_PORT;
+let baseUrlPort: string | undefined;
+if (process.env.E2E_BASE_URL) {
+  const parsed = new URL(process.env.E2E_BASE_URL);
+  baseUrlPort = parsed.port || (parsed.protocol === 'https:' ? '443' : '80');
+}
+if (explicitPortEnv && baseUrlPort && explicitPortEnv !== baseUrlPort) {
+  throw new Error(
+    `Conflicting E2E port configuration: ${isSyncExport ? 'E2E_SYNC_PORT/E2E_PORT' : 'E2E_PORT'}=${explicitPortEnv} ` +
+      `disagrees with E2E_BASE_URL=${process.env.E2E_BASE_URL} (port ${baseUrlPort}). ` +
+      'Set only one or ensure both specify the same port.',
+  );
+}
+const e2ePort = explicitPortEnv ?? baseUrlPort ?? (isSyncExport ? '8082' : '8081');
+if (!/^\d+$/.test(e2ePort) || Number(e2ePort) <= 0 || Number(e2ePort) > 65535) {
+  throw new Error(
+    `E2E_PORT must be a numeric port in 1..65535, received ${JSON.stringify(e2ePort)}`,
+  );
 }
 
 const e2eBaseUrl = process.env.E2E_BASE_URL ?? `http://localhost:${e2ePort}`;
 const reuseExistingServer = process.env.E2E_REUSE_SERVER === '1';
+const e2eReportDir = process.env.E2E_REPORT_DIR?.trim() || '.cursor/playwright-output/e2e-report';
+const e2eOutputDir = process.env.E2E_OUTPUT_DIR?.trim() || '.cursor/playwright-output/e2e-failures';
 
 export default defineConfig({
   testDir: './e2e',
@@ -43,7 +63,7 @@ export default defineConfig({
     [
       'html',
       {
-        outputFolder: '.cursor/playwright-output/e2e-report',
+        outputFolder: e2eReportDir,
         open: 'never',
       },
     ],
@@ -54,7 +74,7 @@ export default defineConfig({
     // (scripts/e2e-retry-report.mjs): a test that only passed on a retry must
     // never be recorded as a clean pass when it asserts a timing ceiling or a
     // row-level oracle. Written inside the gitignored output folder.
-    ['json', { outputFile: '.cursor/playwright-output/e2e-report/report.json' }],
+    ['json', { outputFile: path.join(e2eReportDir, 'report.json') }],
   ],
 
   use: {
@@ -92,7 +112,7 @@ export default defineConfig({
   },
 
   // Failure screenshots and traces go to the gitignored output folder
-  outputDir: '.cursor/playwright-output/e2e-failures',
+  outputDir: e2eOutputDir,
 
   projects: [
     {
@@ -110,6 +130,7 @@ export default defineConfig({
       testIgnore: [
         '**/e2e/journeys/**',
         '**/e2e/pwa-update.spec.ts',
+        '**/e2e/pwa-shell-upgrade.spec.ts',
         '**/e2e/visual-regression.spec.ts',
       ],
     },
@@ -210,9 +231,10 @@ export default defineConfig({
       // part of the default run — the default `npm run e2e` script lists the
       // four standard projects explicitly, so PR feedback never waits on the
       // dist-sync build. Main/nightly CI builds dist-sync/ first, then runs
-      // this lane. `E2E_BASE_URL`/`E2E_DIST_DIR` are set by the e2e:sync script
-      // so the DB harness (APP_BASE_URL, wa-sqlite asset dir) and globalSetup
-      // target :8082/dist-sync.
+      // this lane. `E2E_DIST_DIR=dist-sync` is set by `e2e:sync` (defaulting
+      // the port to `8082` while honoring `E2E_SYNC_PORT`/`E2E_PORT`/
+      // `E2E_BASE_URL`), so the DB harness (APP_BASE_URL, wa-sqlite asset dir)
+      // and globalSetup target `dist-sync` on the resolved port.
       name: 'journeys-sync',
       testDir: 'e2e/journeys',
       grep: /@sync/,

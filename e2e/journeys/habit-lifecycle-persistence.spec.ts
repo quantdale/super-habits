@@ -1,32 +1,28 @@
 import { expect, type Page } from '@playwright/test';
 import { defineJourney } from '../helpers/journey';
-import { expectRows } from '../helpers/oracles';
+import { expectRows, switchSection } from '../helpers/oracles';
 import { ensureAppContext, returnToApp, runSql } from '../helpers/dbHarness';
 
 /**
  * "Habit lifecycle writes are user-visible" (P2, Priya the Power User)
  *
- * Pause/Archive/Resume/Restore are fired by the habit detail modal on top of
- * SQLite writes. An earlier state silently failed: the handler's promise was
- * discarded (`void`), any thrown write vanished, AND the modal closed
- * unconditionally — so a failed pause looked exactly like a successful one.
+ * Lifecycle mutations from V2 `HabitGardenScreen`'s detail inspector (such as
+ * soft-deleting a habit via "Remove" -> "Remove Habit") run on top of SQLite
+ * `UPDATE habits ...` writes. An earlier bug silently swallowed failures and
+ * closed modals unconditionally — making a failed write look like a success.
  *
- * This journey pins the repaired contract:
- *  - a successful lifecycle write closes the modal and persists (status +
- *    lifecycle_history row oracle);
- *  - a FAILED write keeps the detail modal open and renders an inline alert
- *    (no silent no-op) — forced with the established RAISE(ABORT) trigger
- *    pattern (see habits-w7-audit.spec.ts), once for pause/resume and once
- *    for archive restore inside a single app session;
- *  - after the injected failure is removed, retrying both writes from a fresh
- *    detail session persists and closes the modal.
- *
- * Every mutating step asserts the actual persisted row, not only rendered
- * text. DB-context handoffs (which destroy the app page) are minimized to the
- * trigger install + drop.
+ * This journey pins the repaired contract on V2 `HabitGardenScreen`:
+ *  - a successful lifecycle write closes both the confirmation and detail
+ *    modals and persists (`deleted_at IS NOT NULL` row oracle);
+ *  - a FAILED write keeps the confirmation modal open and surfaces a visible
+ *    error alert (`role="alert"`, "Could not remove habit") while leaving the
+ *    persisted row intact — forced with the established `BEFORE UPDATE ON habits`
+ *    `RAISE(ABORT)` SQLite trigger pattern;
+ *  - after the injected failure is removed, retrying the write persists cleanly
+ *    and closes the modal.
  */
 
-const HABIT_WHERE = "name LIKE 'Habit 1%' AND deleted_at IS NULL";
+const HABIT_WHERE = "name LIKE 'Habit 1%'";
 const FAIL_TRIGGER = 'habit_lifecycle_write_fail';
 
 async function dismissStartupRestorePromptIfPresent(page: Page) {
@@ -49,22 +45,31 @@ async function dropLifecycleFailTrigger(page: Page) {
   await runSql(page, `DROP TRIGGER IF EXISTS ${FAIL_TRIGGER};`);
 }
 
-/** The app always re-lands on Today after a harness round-trip. */
-async function openHabitDetailSettings(page: Page) {
-  await page.getByRole('tab', { name: 'Habits', exact: true }).first().click();
-  // A paused/archived habit is hidden by the default Active filter; switch
-  // the status filter to All before looking for the row (established pattern
-  // from habits-w7-audit.spec.ts).
-  await page.getByRole('button', { name: 'Filter and sort', exact: true }).click();
-  await page.getByRole('tab', { name: 'Filter habits: All', exact: true }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
-  await page.getByRole('button', { name: 'Open Habit 1 — ☕ details', exact: true }).click();
-  await page.getByRole('tab', { name: 'Settings', exact: true }).click();
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** Open V2 HabitGardenScreen's detail inspector -> Remove confirmation modal. */
+async function openHabitRemoveConfirm(page: Page, habitName: string) {
+  await switchSection(page, 'habits');
+  const panel = page.locator('#sh-section-panel-habits');
+  await panel
+    .getByRole('button', { name: new RegExp(`^Open ${escapeRegExp(habitName)} details\\.`) })
+    .first()
+    .click();
+  const detailDialog = page.getByRole('dialog').filter({ hasText: habitName }).first();
+  await expect(detailDialog.getByRole('button', { name: 'Remove', exact: true })).toBeVisible({
+    timeout: 15_000,
+  });
+  await detailDialog.getByRole('button', { name: 'Remove', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Remove Habit', exact: true })).toBeVisible({
+    timeout: 15_000,
+  });
 }
 
 defineJourney({
   persona: 'P2 — Priya, the Power User',
-  goal: 'habit pause/archive writes are user-visible and persist or fail loudly',
+  goal: 'habit lifecycle writes are user-visible and persist or fail loudly',
   fixture: 'SMALL',
   risks: ['R6'],
   steps: [
@@ -74,7 +79,7 @@ defineJourney({
         await ensureAppContext(page);
         await expectRows(
           page,
-          `SELECT COUNT(*) AS n, MIN(status) AS status FROM habits WHERE ${HABIT_WHERE}`,
+          `SELECT COUNT(*) AS n, MIN(status) AS status FROM habits WHERE ${HABIT_WHERE} AND deleted_at IS NULL`,
           (rows) => {
             expect(Number(rows[0]?.n ?? 0)).toBe(1);
             expect(rows[0]?.status).toBe('active');
@@ -82,71 +87,97 @@ defineJourney({
         );
         await returnToApp(page);
         await dismissStartupRestorePromptIfPresent(page);
-        await openHabitDetailSettings(page);
-        await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
+        await switchSection(page, 'habits');
+        await expect(
+          page
+            .locator('#sh-section-panel-habits')
+            .getByRole('button', { name: /^Open Habit 1 — ☕ details\./ })
+            .first(),
+        ).toBeVisible();
       },
     },
     {
-      name: 'pausing from the detail modal closes it after the write and persists active→paused',
+      name: 'a successful lifecycle write (remove a newly created habit) closes modals and persists deleted_at',
       run: async ({ page }) => {
-        await expect(page.getByRole('button', { name: 'Edit habit' })).toBeVisible();
-        await page.getByRole('button', { name: 'Pause', exact: true }).click();
-        // The modal closes only once the write returned; a silent failure used
-        // to close it anyway — the row oracle below proves the write landed.
-        await expect(page.getByRole('button', { name: 'Edit habit' })).toBeHidden();
+        const panel = page.locator('#sh-section-panel-habits');
+        await panel.getByRole('button', { name: 'Add habit', exact: true }).first().click();
+        await page.getByLabel('Habit name').fill('Temp lifecycle habit');
+        await page.getByLabel('Daily target value').fill('1');
+        await page.getByRole('button', { name: 'Create Habit', exact: true }).click();
+        await expect(panel.getByText('Temp lifecycle habit', { exact: true }).first()).toBeVisible({
+          timeout: 15_000,
+        });
+
+        await openHabitRemoveConfirm(page, 'Temp lifecycle habit');
+        await page.getByRole('button', { name: 'Remove Habit', exact: true }).click();
+        await expect(page.getByRole('button', { name: 'Remove Habit', exact: true })).toBeHidden({
+          timeout: 15_000,
+        });
+        await expect(panel.getByText('Temp lifecycle habit', { exact: true })).toHaveCount(0);
+
         await expectRows(
           page,
-          `SELECT status, lifecycle_history FROM habits WHERE ${HABIT_WHERE}`,
+          "SELECT COUNT(*) AS n, COUNT(deleted_at) AS deletedCount FROM habits WHERE name = 'Temp lifecycle habit'",
           (rows) => {
-            expect(rows[0]?.status).toBe('paused');
-            expect(rows[0]?.lifecycle_history).not.toBeNull();
+            expect(Number(rows[0]?.n ?? 0)).toBe(1);
+            expect(Number(rows[0]?.deletedCount ?? 0)).toBe(1);
           },
         );
         await returnToApp(page);
       },
     },
     {
-      name: 'injected write failure keeps the modal open with an inline alert (resume and archive)',
+      name: 'injected write failure keeps the confirmation modal open with a visible alert and preserves the row',
       run: async ({ page }) => {
         await ensureAppContext(page);
         await installLifecycleFailTrigger(page);
         await returnToApp(page);
         await dismissStartupRestorePromptIfPresent(page);
-        // Resume against the trigger: loud failure, still-open modal.
-        await openHabitDetailSettings(page);
-        await page.getByRole('button', { name: 'Resume', exact: true }).click();
-        await expect(page.getByText('The pause change did not save. Try again.')).toBeVisible();
-        await expect(page.getByRole('button', { name: 'Edit habit' })).toBeVisible();
-        // Same session, archive against the trigger: its own alert, modal open.
-        await page.getByRole('button', { name: 'Archive', exact: true }).click();
-        await expect(page.getByText('The lifecycle change did not save. Try again.')).toBeVisible();
-        await expect(page.getByRole('button', { name: 'Edit habit' })).toBeVisible();
-        // Let the in-worker failed transaction fully unwind before the page is
-        // destroyed (OPFS handle quiescence; see the harness retry comment).
-        await page.waitForTimeout(2000);
+
+        await openHabitRemoveConfirm(page, 'Habit 1 — ☕');
+        await page.getByRole('button', { name: 'Remove Habit', exact: true }).click();
+        // Loud failure: alert toast surfaces AND the confirm modal stays open.
+        await expect(page.getByRole('alert').getByText('Could not remove habit')).toBeVisible({
+          timeout: 15_000,
+        });
+        await expect(page.getByRole('button', { name: 'Remove Habit', exact: true })).toBeVisible();
+        // Let the in-worker failed transaction fully unwind before DB handoff.
+        await page.waitForTimeout(1500);
+
+        await expectRows(
+          page,
+          `SELECT COUNT(*) AS n FROM habits WHERE ${HABIT_WHERE} AND deleted_at IS NULL`,
+          (rows) => {
+            expect(Number(rows[0]?.n ?? 0)).toBe(1);
+          },
+        );
       },
     },
     {
-      name: 'once the injected failure is removed, resume and archive retry cleanly and persist',
+      name: 'once the injected failure is removed, retrying the lifecycle write closes the modal and persists',
       run: async ({ page }) => {
         await dropLifecycleFailTrigger(page);
         await returnToApp(page);
-        // Give the freshly booted app worker a beat to reclaim OPFS handles.
-        await page.waitForTimeout(2000);
+        await page.waitForTimeout(1500);
         await dismissStartupRestorePromptIfPresent(page);
-        await openHabitDetailSettings(page);
-        await page.getByRole('button', { name: 'Resume', exact: true }).click();
-        await expect(page.getByRole('button', { name: 'Edit habit' })).toBeHidden();
-        await expectRows(page, `SELECT status FROM habits WHERE ${HABIT_WHERE}`, (rows) => {
-          expect(rows[0]?.status).toBe('active');
+
+        await openHabitRemoveConfirm(page, 'Habit 1 — ☕');
+        await page.getByRole('button', { name: 'Remove Habit', exact: true }).click();
+        await expect(page.getByRole('button', { name: 'Remove Habit', exact: true })).toBeHidden({
+          timeout: 15_000,
         });
-        await returnToApp(page);
-        await openHabitDetailSettings(page);
-        await page.getByRole('button', { name: 'Archive', exact: true }).click();
-        await expect(page.getByRole('button', { name: 'Edit habit' })).toBeHidden();
-        await expectRows(page, `SELECT status FROM habits WHERE ${HABIT_WHERE}`, (rows) => {
-          expect(rows[0]?.status).toBe('archived');
-        });
+        await expect(
+          page.locator('#sh-section-panel-habits').getByText('Habit 1 — ☕', { exact: true }),
+        ).toHaveCount(0);
+
+        await expectRows(
+          page,
+          `SELECT COUNT(*) AS n, COUNT(deleted_at) AS deletedCount FROM habits WHERE ${HABIT_WHERE}`,
+          (rows) => {
+            expect(Number(rows[0]?.n ?? 0)).toBe(1);
+            expect(Number(rows[0]?.deletedCount ?? 0)).toBe(1);
+          },
+        );
         await returnToApp(page);
       },
     },

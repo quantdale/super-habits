@@ -4,6 +4,7 @@ import { resetAll } from '../helpers/reset';
 import { GenerationSupabaseMock } from '../helpers/generationSupabaseMock';
 import { ensureAppContext, queryRows, runSql } from '../helpers/dbHarness';
 import { expectOutbox, switchSection } from '../helpers/oracles';
+import { openNewTodoModal, submitTodoModal } from '../helpers/navigation';
 import { setOffline, SYNCABLE_ENTITIES } from '../helpers/failure';
 import { DUMMY_SUPABASE_USER_ID, fulfillDummySupabaseAuth } from '../helpers/supabaseAuth';
 
@@ -96,26 +97,24 @@ async function readSyncStatus(page: Page): Promise<Record<string, unknown> | nul
 async function addTodoViaUi(page: Page, title: string): Promise<void> {
   await ensureAppContext(page);
   await switchSection(page, 'todos');
-  await page.getByRole('button', { name: 'Add task with details', exact: true }).click();
-  await page.getByPlaceholder(/Add a task/i).fill(title);
-  await page
-    .getByRole('dialog')
-    .getByText('Add task', { exact: true })
-    .locator('..')
-    .click({ force: true });
-  await expect(page.getByText(title).first()).toBeVisible();
+  const panel = page.locator('#sh-section-panel-todos');
+  await openNewTodoModal(page);
+  await panel.getByPlaceholder('Add a task...', { exact: true }).fill(title);
+  await submitTodoModal(page, { waitForClose: true });
+  await expect(panel.getByText(title, { exact: true }).first()).toBeVisible();
 }
 
 async function addHabitViaUi(page: Page, name: string): Promise<void> {
   await ensureAppContext(page);
   await switchSection(page, 'habits');
-  await expect(page.getByText(/Today's consistency/i)).toBeVisible({ timeout: 15_000 });
+  const panel = page.locator('#sh-section-panel-habits');
   const nameField = page.getByLabel('Habit name');
-  await page.getByLabel('Add habit').click({ force: true });
+  await panel.getByRole('button', { name: 'Add habit', exact: true }).first().click();
   await nameField.waitFor({ state: 'visible', timeout: 8_000 });
   await nameField.fill(name);
-  await page.getByText('Create habit', { exact: true }).locator('..').click({ force: true });
-  await expect(page.getByText(name).first()).toBeVisible();
+  await page.getByLabel('Daily target value').fill('1');
+  await page.getByRole('button', { name: 'Create Habit', exact: true }).click();
+  await expect(panel.getByText(name, { exact: true }).first()).toBeVisible({ timeout: 15_000 });
 }
 
 /**

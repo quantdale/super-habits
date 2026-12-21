@@ -39,6 +39,9 @@ yarn-error.*
 # typescript
 *.tsbuildinfo
 
+# ESLint cache
+.eslintcache
+
 # Playwright MCP + Lighthouse audit output (dev tooling only)
 .cursor/playwright-output/*
 !.cursor/playwright-output/.gitkeep
@@ -60,7 +63,6 @@ yarn-error.*
 /android
 
 .vercel
-.env*.local
 
 # Supabase CLI local state (contains project ref / pooler URL)
 supabase/.temp/

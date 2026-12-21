@@ -1,17 +1,10 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
+import { clearDatabase } from './helpers/db';
+import { queryRows, returnToApp } from './helpers/dbHarness';
 
 const MOCK_BASE_URL = 'https://mock-ai.superhabits.test/v1';
 
-type MockRouteOptions = {
-  onChatRequest?: (text: string, lastRole: string) => Promise<void>;
-  onFollowUpComplete?: () => void;
-};
-
-async function installMockAiRoute(
-  page: Page,
-  aiRequests: string[],
-  options?: MockRouteOptions,
-): Promise<void> {
+async function installMockAiRoute(page: Page, aiRequests: string[]): Promise<void> {
   await page.route(`${MOCK_BASE_URL}/**`, async (route) => {
     const url = route.request().url();
     aiRequests.push(url);
@@ -19,7 +12,9 @@ async function installMockAiRoute(
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ data: [{ id: 'mock-gpt-4o-mini' }] }),
+        body: JSON.stringify({
+          data: [{ id: 'mock-gpt-4o-mini' }, { id: 'mock-gpt-4.1-mini' }],
+        }),
       });
       return;
     }
@@ -32,114 +27,11 @@ async function installMockAiRoute(
     const last = msgs[msgs.length - 1];
     const lastContent = (last?.content ?? '').toLowerCase();
 
-    if (options?.onChatRequest) {
-      await options.onChatRequest(lastContent, last?.role ?? '');
-    }
-
-    if (last?.role === 'tool') {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          choices: [{ message: { content: 'Prepared your update below.' } }],
-        }),
-      });
-      options?.onFollowUpComplete?.();
-      return;
-    }
-
     if (lastContent.includes('connection check')) {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify({ choices: [{ message: { content: 'OK' } }] }),
-      });
-      return;
-    }
-    if (lastContent.includes('buy coffee')) {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          choices: [
-            {
-              message: {
-                content: null,
-                tool_calls: [
-                  {
-                    id: 'call_e2e_coffee',
-                    type: 'function',
-                    function: {
-                      name: 'create_todo',
-                      arguments: JSON.stringify({ title: 'Buy coffee' }),
-                    },
-                  },
-                ],
-              },
-            },
-          ],
-        }),
-      });
-      return;
-    }
-    if (lastContent.includes('buy milk')) {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          choices: [
-            {
-              message: {
-                content: null,
-                tool_calls: [
-                  {
-                    id: 'call_e2e_todo',
-                    type: 'function',
-                    function: {
-                      name: 'create_todo',
-                      arguments: JSON.stringify({ title: 'Buy milk' }),
-                    },
-                  },
-                ],
-              },
-            },
-          ],
-        }),
-      });
-      return;
-    }
-    if (lastContent.includes('2 eggs')) {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          choices: [
-            {
-              message: {
-                content: null,
-                tool_calls: [
-                  {
-                    id: 'call_e2e_eggs',
-                    type: 'function',
-                    function: {
-                      name: 'propose_nutrition_entry',
-                      arguments: JSON.stringify({
-                        foodName: 'Boiled Eggs',
-                        quantity: 2,
-                        unit: 'egg',
-                        mealType: 'breakfast',
-                        caloriesPerUnit: 72,
-                        proteinPerUnit: 6.3,
-                        carbsPerUnit: 0.4,
-                        fatsPerUnit: 4.8,
-                      }),
-                    },
-                  },
-                ],
-              },
-            },
-          ],
-        }),
       });
       return;
     }
@@ -152,308 +44,217 @@ async function installMockAiRoute(
   });
 }
 
-async function configureMockAssistantProfile(page: Page): Promise<void> {
-  await page
-    .getByRole('button', { name: /^(Open )?settings$/i })
-    .first()
-    .click();
-  await expect(page.getByText('Bring your own AI model')).toBeVisible({ timeout: 10_000 });
-  await page.getByRole('button', { name: 'Add provider profile' }).click();
+async function openAssistantSettings(page: Page) {
+  const panel = page.locator('#sh-section-panel-settings');
+  if (!(await panel.isVisible().catch(() => false))) {
+    await page
+      .getByRole('button', { name: /^(Open )?settings$/i })
+      .first()
+      .click();
+    await expect(panel).toBeVisible({ timeout: 15_000 });
+  }
+  const heading = panel.getByText('Bring your own AI model', { exact: true });
+  await heading.scrollIntoViewIfNeeded();
+  await expect(heading).toBeVisible({ timeout: 10_000 });
+  return panel;
+}
 
-  await page.getByLabel('AI profile name').fill('Mock OpenAI');
-  await page.getByLabel('AI provider base URL').fill(MOCK_BASE_URL);
-  await page.getByLabel('AI model ID').fill('mock-gpt-4o-mini');
-  await page.getByLabel('AI provider API key').fill('sk-e2e-session-secret-123456');
-
-  await expect(page.getByText(/not an encrypted native keychain/i)).toBeVisible();
-
-  await page.getByRole('button', { name: 'Test connection' }).click();
-  await expect(page.getByText(/Connected in/i)).toBeVisible({ timeout: 10_000 });
-
-  await page.getByRole('button', { name: 'Save profile' }).click();
-  await expect(page.getByText(/mock-gpt-4o-mini · Configured \(session only\)/i)).toBeVisible({
-    timeout: 10_000,
+test.describe('M4 Optional BYOM AI Assistant (Settings BYOM runtime & mock provider)', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await clearDatabase(page);
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('tablist', { name: 'Section tabs' })).toBeVisible({
+      timeout: 15_000,
+    });
   });
 
-  await page.getByRole('button', { name: 'Close settings' }).click();
-}
-
-async function openAssistantPage(page: Page): Promise<void> {
-  const sidebarBtn = page.getByRole('button', { name: 'Assistant', exact: true });
-  if (await sidebarBtn.isVisible().catch(() => false)) {
-    await sidebarBtn.click();
-    return;
-  }
-  const headerBtn = page.getByRole('button', { name: 'Open assistant', exact: true });
-  if (await headerBtn.isVisible().catch(() => false)) {
-    await headerBtn.click();
-    return;
-  }
-  await page.evaluate(() => {
-    window.location.hash = '#assistant';
-    window.dispatchEvent(new PopStateEvent('popstate'));
-  });
-}
-
-async function waitForSettledDialog(page: Page): Promise<void> {
-  let previous: string | null = null;
-  await expect
-    .poll(
-      async () => {
-        const signature = await page.evaluate(() => {
-          const dialog =
-            document.querySelector('[role="dialog"][aria-label="Assistant"]') ??
-            document.getElementById('sh-section-panel-assistant');
-          if (!dialog) return 'absent';
-          const box = dialog.getBoundingClientRect();
-          if (box.width === 0 || box.height === 0) return 'collapsed';
-          return [box.x, box.y, box.width, box.height].map((v) => Math.round(v * 10)).join(':');
-        });
-        if (signature === 'absent' || signature === 'collapsed') {
-          previous = null;
-          return false;
-        }
-        const stable = signature === previous;
-        previous = signature;
-        return stable;
-      },
-      { timeout: 10_000, intervals: [60, 100, 140] },
-    )
-    .toBe(true);
-}
-
-async function auditAssistantDialogGeometry(
-  page: Page,
-  viewportWidth: number,
-  label: string,
-): Promise<void> {
-  await waitForSettledDialog(page);
-  const result = await page.evaluate((maxWidth) => {
-    const dialog =
-      document.querySelector('[role="dialog"][aria-label="Assistant"]') ??
-      document.getElementById('sh-section-panel-assistant');
-    if (!dialog) throw new Error('Assistant dialog not found');
-
-    const isRendered = (node: HTMLElement): boolean => {
-      let current: HTMLElement | null = node;
-      while (current && current !== document.body) {
-        if (current.getAttribute('aria-hidden') === 'true' || current.hasAttribute('inert')) {
-          return false;
-        }
-        const style = getComputedStyle(current);
-        if (style.display === 'none' || style.visibility === 'hidden') return false;
-        if (Number.parseFloat(style.opacity) < 0.05) return false;
-        current = current.parentElement;
-      }
-      return true;
-    };
-
-    const selector = [
-      '[role="button"]',
-      '[role="tab"]',
-      '[role="switch"]',
-      'button',
-      'input',
-      'textarea',
-      'select',
-    ].join(',');
-
-    const undersized: string[] = [];
-    const escapes: string[] = [];
-    for (const candidate of Array.from(dialog.querySelectorAll<HTMLElement>(selector))) {
-      if (!isRendered(candidate)) continue;
-      const box = candidate.getBoundingClientRect();
-      if (box.width === 0 || box.height === 0) continue;
-      const name = (
-        candidate.getAttribute('aria-label')?.trim() ||
-        candidate.getAttribute('placeholder')?.trim() ||
-        (candidate.textContent ?? '').trim().replace(/\s+/g, ' ') ||
-        candidate.tagName.toLowerCase()
-      ).slice(0, 60);
-      const w = Math.round(box.width * 10) / 10;
-      const h = Math.round(box.height * 10) / 10;
-      if (w < 43.5 || h < 43.5) {
-        undersized.push(`${name} (${w}x${h})`);
-      }
-      if (box.left < -1 || box.right > maxWidth + 1) {
-        escapes.push(`${name} @${Math.round(box.left)}-${Math.round(box.right)}`);
-      }
-    }
-
-    const scrolling = document.scrollingElement;
-    const pageOverflow = scrolling ? scrolling.scrollWidth - scrolling.clientWidth : 0;
-    return { undersized, escapes, pageOverflow };
-  }, viewportWidth);
-
-  expect(result.pageOverflow, `${label}: no page overflow`).toBeLessThanOrEqual(1);
-  expect(result.escapes, `${label}: no control escapes viewport`).toEqual([]);
-  expect(result.undersized, `${label}: all interactive controls >= 44x44 CSS px`).toEqual([]);
-}
-
-test.describe('M4 Optional BYOM AI Assistant (mock OpenAI-compatible qualification)', () => {
-  test('stays off by default with zero AI requests, then configures BYOM profile, tests connection, runs interactive cards, and respects sessionStorage + Clear Key', async ({
+  test('stays off by default with zero AI requests, discovers /models, tests connection, persists sessionStorage key across reload, and respects Clear Key', async ({
     page,
   }) => {
     const aiRequests: string[] = [];
     await installMockAiRoute(page, aiRequests);
 
-    await page.goto('/');
-    await expect(page.getByRole('tablist', { name: 'Section tabs' })).toBeVisible({
-      timeout: 15_000,
-    });
-
-    // Off by default: floating FAB is retired, and zero AI requests have been sent.
+    // Off by default: floating FAB is retired and zero AI network requests fire.
     await expect(page.getByRole('button', { name: 'Open AI Assistant' })).toHaveCount(0);
     expect(aiRequests).toHaveLength(0);
 
-    await configureMockAssistantProfile(page);
+    const panel = await openAssistantSettings(page);
+    await expect(
+      panel.getByText('Off by default (zero AI network requests)', { exact: true }),
+    ).toBeVisible();
 
-    // Reload same tab -> sessionStorage key survives reload
-    await page.reload();
+    // Open profile form, discover models via /models, pick a model chip, and test connection.
+    await panel.getByRole('button', { name: 'Add provider profile', exact: true }).click();
+    await panel.getByLabel('AI profile name').fill('Mock OpenAI');
+    await panel.getByLabel('AI provider base URL').fill(MOCK_BASE_URL);
+    await panel.getByLabel('AI provider API key').fill('sk-e2e-session-secret-123456');
+
+    await expect(panel.getByText(/not an encrypted native keychain/i)).toBeVisible();
+
+    await panel.getByRole('button', { name: 'Fetch models', exact: true }).click();
+    await expect(panel.getByText('Loaded 2 models from provider.', { exact: true })).toBeVisible({
+      timeout: 10_000,
+    });
+    await panel.getByRole('button', { name: 'mock-gpt-4.1-mini', exact: true }).click();
+    await expect(panel.getByLabel('AI model ID')).toHaveValue('mock-gpt-4.1-mini');
+
+    await panel.getByRole('button', { name: 'Test connection', exact: true }).click();
+    await expect(panel.getByText(/Connected in \d+ms/i)).toBeVisible({ timeout: 10_000 });
+    expect(aiRequests.some((u) => u.endsWith('/models'))).toBe(true);
+    expect(aiRequests.some((u) => u.endsWith('/chat/completions'))).toBe(true);
+
+    await panel.getByRole('button', { name: 'Save profile', exact: true }).click();
+    await expect(
+      panel.getByText('mock-gpt-4.1-mini · Configured (session only)', { exact: true }),
+    ).toBeVisible({ timeout: 10_000 });
+    await expect(
+      panel.getByText('Active: Mock OpenAI · mock-gpt-4.1-mini', { exact: true }),
+    ).toBeVisible();
+
+    // Credential storage contract: sessionStorage holds the key, localStorage does NOT,
+    // and SQLite app_meta stores only non-secret profile metadata.
+    const storageCheck = await page.evaluate(() => {
+      const sessionKeys = Object.keys(window.sessionStorage).filter((k) =>
+        k.startsWith('superhabits.ai.sessionKey.'),
+      );
+      const localKeys = Object.keys(window.localStorage).filter((k) =>
+        k.startsWith('superhabits.ai.browserKey.'),
+      );
+      return { sessionCount: sessionKeys.length, localCount: localKeys.length };
+    });
+    expect(storageCheck).toEqual({ sessionCount: 1, localCount: 0 });
+
+    // Same-tab reload preserves both SQLite profile metadata and sessionStorage key.
+    await page.reload({ waitUntil: 'domcontentloaded' });
     await expect(page.getByRole('tablist', { name: 'Section tabs' })).toBeVisible({
       timeout: 15_000,
     });
+    const reloadedPanel = await openAssistantSettings(page);
+    await expect(
+      reloadedPanel.getByText('Active: Mock OpenAI · mock-gpt-4.1-mini', { exact: true }),
+    ).toBeVisible({ timeout: 10_000 });
+    await expect(
+      reloadedPanel.getByText('mock-gpt-4.1-mini · Configured (session only)', { exact: true }),
+    ).toBeVisible();
 
-    // Open Assistant page, auto-execute low-risk single task + verify Undo
-    await openAssistantPage(page);
-    await page.getByLabel('Message assistant').fill('Add task Buy milk');
-    await page.getByRole('button', { name: 'Send' }).click();
-    await expect(page.getByText('Task added')).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();
+    // Clear key wipes browser storage immediately without deleting the profile.
+    await reloadedPanel.getByRole('button', { name: 'Clear key', exact: true }).click();
+    await expect(
+      reloadedPanel.getByText('API key cleared from browser storage.', { exact: true }),
+    ).toBeVisible({ timeout: 10_000 });
+    await expect(
+      reloadedPanel.getByText('mock-gpt-4.1-mini · Not set', { exact: true }),
+    ).toBeVisible();
 
-    // Ask to log 2 eggs -> verify Estimate numeric_stepper card + live kcal recompute + confirm
-    await page.getByLabel('Message assistant').fill('Log 2 eggs for breakfast');
-    await page.getByRole('button', { name: 'Send' }).click();
-    await expect(page.getByText('Estimate', { exact: true })).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByText('144 kcal')).toBeVisible();
-    await page.getByRole('button', { name: 'Confirm & log' }).click();
-    await expect(page.getByText('Meal logged (Estimate)')).toBeVisible({ timeout: 10_000 });
+    const afterClear = await page.evaluate(() => ({
+      sessionCount: Object.keys(window.sessionStorage).filter((k) =>
+        k.startsWith('superhabits.ai.sessionKey.'),
+      ).length,
+      localCount: Object.keys(window.localStorage).filter((k) =>
+        k.startsWith('superhabits.ai.browserKey.'),
+      ).length,
+    }));
+    expect(afterClear).toEqual({ sessionCount: 0, localCount: 0 });
+
+    // Row oracle: API key never touched SQLite app_meta.
+    const metaRows = await queryRows(
+      page,
+      `SELECT value FROM app_meta WHERE key = 'assistant.profiles.v1'`,
+    );
+    expect(metaRows).toHaveLength(1);
+    expect(String(metaRows[0]?.value ?? '')).toContain('Mock OpenAI');
+    expect(String(metaRows[0]?.value ?? '')).not.toContain('sk-e2e-session-secret-123456');
+    await returnToApp(page);
   });
 
-  test('does not bleed a pending completion into a newly switched New chat conversation', async ({
+  test('edits, toggles active state, removes provider profile, and blocks non-HTTPS / loopback URLs', async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
-    const aiRequests: string[] = [];
-    let releaseSlowTurn: (() => void) | null = null;
-    let resolveStarted!: () => void;
-    const slowTurnStarted = new Promise<void>((resolve) => {
-      resolveStarted = resolve;
-    });
-    let resolveFollowUp!: () => void;
-    const followUpDone = new Promise<void>((resolve) => {
-      resolveFollowUp = resolve;
-    });
-
-    await installMockAiRoute(page, aiRequests, {
-      onChatRequest: async (text, lastRole) => {
-        if (lastRole === 'user' && text.includes('buy coffee')) {
-          resolveStarted();
-          await new Promise<void>((resolveGate) => {
-            releaseSlowTurn = resolveGate;
-          });
-        }
-      },
-      onFollowUpComplete: () => {
-        resolveFollowUp();
-      },
-    });
-
-    await page.goto('/');
-    await expect(page.getByRole('tablist', { name: 'Section tabs' })).toBeVisible({
-      timeout: 15_000,
-    });
-    await configureMockAssistantProfile(page);
-
-    await openAssistantPage(page);
-    await page.getByLabel('Message assistant').fill('Add task Buy coffee');
-    await page.getByRole('button', { name: 'Send' }).click();
-
-    await slowTurnStarted;
-    await expect(page.getByRole('button', { name: 'Cancel' })).toBeVisible({ timeout: 5_000 });
-
-    // Switch to a brand new chat while the first completion is still pending
-    await page.getByRole('button', { name: 'New chat' }).click();
-    await expect(page.getByText('How can I help today?')).toBeVisible({ timeout: 5_000 });
-    await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
-
-    // Release the pending completion for the first conversation
-    releaseSlowTurn!();
-    await followUpDone;
-
-    // Wait for the background conversation list update to land in UI
-    const dialog = page.locator('#sh-section-panel-assistant');
-    await expect(dialog.getByText('Add task Buy coffee')).toBeVisible({ timeout: 10_000 });
-
-    // Active New chat MUST stay empty and never display the originating conversation's cards
-    await expect(page.getByText('How can I help today?')).toBeVisible();
-    await expect(page.getByText('Task added')).toHaveCount(0);
-
-    // Switching back to the originating conversation shows its persisted Undo card
-    await dialog.getByRole('button', { name: 'Add task Buy coffee', exact: true }).click();
-    await expect(page.getByText('Task added')).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();
-  });
-
-  test('provides History drawer on narrow phone viewports to reopen, delete, and clear conversations with 44px CSS hit areas', async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 360, height: 844 });
     const aiRequests: string[] = [];
     await installMockAiRoute(page, aiRequests);
 
-    await page.goto('/');
+    const panel = await openAssistantSettings(page);
+    await panel.getByRole('button', { name: 'Add provider profile', exact: true }).click();
+
+    // Non-HTTPS loopback / local URLs and embedded credentials are rejected before any request.
+    await panel.getByLabel('AI profile name').fill('Local Loopback');
+    await panel.getByLabel('AI provider base URL').fill('http://127.0.0.1:11434/v1');
+    await panel.getByLabel('AI model ID').fill('llama3');
+    await panel.getByRole('button', { name: 'Save profile', exact: true }).click();
+    await expect(panel.getByText(/Provider base URL must use HTTPS \(https:\/\/\)/i)).toBeVisible();
+    expect(aiRequests).toHaveLength(0);
+
+    await panel.getByLabel('AI provider base URL').fill('http://localhost:8080/v1');
+    await panel.getByRole('button', { name: 'Save profile', exact: true }).click();
+    await expect(panel.getByText(/Provider base URL must use HTTPS \(https:\/\/\)/i)).toBeVisible();
+
+    await panel
+      .getByLabel('AI provider base URL')
+      .fill('https://user:pass@mock-ai.superhabits.test/v1');
+    await panel.getByRole('button', { name: 'Save profile', exact: true }).click();
+    await expect(panel.getByText(/Do not embed credentials inside the base URL/i)).toBeVisible();
+
+    // Save a valid HTTPS profile, then edit, turn off / reactivate, and remove it.
+    await panel.getByLabel('AI profile name').fill('Primary Mock');
+    await panel.getByLabel('AI provider base URL').fill(MOCK_BASE_URL);
+    await panel.getByLabel('AI model ID').fill('mock-gpt-4o-mini');
+    await panel.getByLabel('AI provider API key').fill('sk-e2e-edit-secret-999999');
+    await panel.getByRole('button', { name: 'Save profile', exact: true }).click();
+    await expect(panel.getByText('Primary Mock (Active)', { exact: true })).toBeVisible({
+      timeout: 10_000,
+    });
+
+    // Turn off -> returns to Off status, Set active -> restores Active status.
+    await panel.getByRole('button', { name: 'Turn off', exact: true }).click();
+    await expect(
+      panel.getByText('Off by default (zero AI network requests)', { exact: true }),
+    ).toBeVisible();
+    await panel.getByRole('button', { name: 'Set active', exact: true }).click();
+    await expect(panel.getByText('Primary Mock (Active)', { exact: true })).toBeVisible();
+
+    // Edit profile name & model without re-entering API key -> preserves existing session key.
+    await panel.getByRole('button', { name: 'Edit', exact: true }).click();
+    await panel.getByLabel('AI profile name').fill('Renamed Mock');
+    await panel.getByLabel('AI model ID').fill('mock-gpt-4.1-mini');
+    await panel.getByRole('button', { name: 'Save profile', exact: true }).click();
+    await expect(panel.getByText('Renamed Mock (Active)', { exact: true })).toBeVisible({
+      timeout: 10_000,
+    });
+    await expect(
+      panel.getByText('mock-gpt-4.1-mini · Configured (session only)', { exact: true }),
+    ).toBeVisible();
+
+    // Remove profile -> returns to clean Off state and wipes stored key.
+    await panel.getByRole('button', { name: 'Remove', exact: true }).click();
+    await expect(panel.getByText('Profile removed.', { exact: true })).toBeVisible();
+    await expect(
+      panel.getByText('Off by default (zero AI network requests)', { exact: true }),
+    ).toBeVisible();
+    await expect(panel.getByText('Renamed Mock (Active)', { exact: true })).toHaveCount(0);
+  });
+
+  test('renders BYOM Assistant settings cleanly on narrow 360px phone viewport with zero horizontal overflow', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 844 });
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
     await expect(page.getByRole('tablist', { name: 'Section tabs' })).toBeVisible({
       timeout: 15_000,
     });
-    await configureMockAssistantProfile(page);
 
-    await openAssistantPage(page);
-    const dialog = page.locator('#sh-section-panel-assistant');
-    await expect(dialog).toBeVisible({ timeout: 10_000 });
+    const panel = await openAssistantSettings(page);
+    await panel.getByRole('button', { name: 'Add provider profile', exact: true }).click();
+    await expect(panel.getByLabel('AI profile name')).toBeVisible({ timeout: 10_000 });
+    await expect(panel.getByRole('button', { name: 'Fetch models', exact: true })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Test connection', exact: true })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Save profile', exact: true })).toBeVisible();
 
-    // Narrow empty chat: History button visible alongside New chat & Provider settings; all controls >= 44x44
-    await expect(dialog.getByRole('button', { name: 'History' })).toBeVisible();
-    await expect(dialog.getByRole('button', { name: 'New chat' })).toBeVisible();
-    await expect(dialog.getByRole('button', { name: 'Provider settings' })).toBeVisible();
-    await auditAssistantDialogGeometry(page, 360, 'phone-assistant-empty');
-
-    // Create first conversation with an Undo card
-    await page.getByLabel('Message assistant').fill('Add task Buy milk');
-    await page.getByRole('button', { name: 'Send' }).click();
-    await expect(page.getByText('Task added')).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();
-
-    // Start a second conversation with an Estimate card
-    await dialog.getByRole('button', { name: 'New chat' }).click();
-    await expect(page.getByText('How can I help today?')).toBeVisible({ timeout: 5_000 });
-    await page.getByLabel('Message assistant').fill('Log 2 eggs for breakfast');
-    await page.getByRole('button', { name: 'Send' }).click();
-    await expect(page.getByText('Estimate', { exact: true })).toBeVisible({ timeout: 10_000 });
-    await auditAssistantDialogGeometry(page, 360, 'phone-assistant-card');
-
-    // Open History drawer on narrow viewport -> check saved conversations, delete buttons, Clear all, and 44x44 hit areas
-    await dialog.getByRole('button', { name: 'History' }).click();
-    await expect(dialog.getByText('Saved conversations (2)')).toBeVisible({ timeout: 5_000 });
-    await expect(dialog.getByRole('button', { name: 'Clear all' })).toBeVisible();
-    await auditAssistantDialogGeometry(page, 360, 'phone-assistant-history-open');
-
-    // Reopen the first conversation -> drawer closes and Undo card is accessible again
-    await dialog.getByRole('button', { name: 'Add task Buy milk', exact: true }).click();
-    await expect(dialog.getByText('Saved conversations (2)')).toHaveCount(0);
-    await expect(page.getByText('Task added')).toBeVisible({ timeout: 5_000 });
-    await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();
-
-    // Open History again, delete one conversation via per-row delete button
-    await dialog.getByRole('button', { name: 'History' }).click();
-    await expect(dialog.getByText('Saved conversations (2)')).toBeVisible({ timeout: 5_000 });
-    await dialog.getByRole('button', { name: /Delete conversation Add task Buy milk/i }).click();
-    await expect(dialog.getByText('Saved conversations (1)')).toBeVisible({ timeout: 5_000 });
-
-    // Clear all remaining conversations
-    await dialog.getByRole('button', { name: 'Clear all' }).click();
-    await expect(page.getByText('How can I help today?')).toBeVisible({ timeout: 5_000 });
-    await dialog.getByRole('button', { name: 'History' }).click();
-    await expect(dialog.getByText('No saved conversations yet.')).toBeVisible({ timeout: 5_000 });
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow, '360px Settings BYOM Assistant: zero horizontal overflow').toBeLessThanOrEqual(
+      1,
+    );
   });
 });

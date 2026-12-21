@@ -1,5 +1,6 @@
 import { test, expect } from './fixtures';
 import { goToTab } from './helpers/navigation';
+import { switchSection } from './helpers/oracles';
 import { clearDatabase } from './helpers/db';
 import { seedSql } from './helpers/seed';
 
@@ -7,68 +8,45 @@ import { seedSql } from './helpers/seed';
  * Section-level crash isolation (production-readiness item 2).
  *
  * Before this contract the app had ONE recovery surface: the route-level
- * `ErrorBoundary` in `app/_layout.tsx`. Every section screen stays mounted
- * inside that single route (`SECTION_SCREENS` in `app/index.tsx`), and Settings /
- * Weekly Review / Plan / Achievements are overlays in the same tree — so one
- * render-time throw anywhere replaced the WHOLE app with "Something went wrong".
- * A user could not switch tabs and could not open Settings, which owns the only
- * portable-backup export path: a single-screen bug became a data lock-out.
+ * `ErrorBoundary` in `app/_layout.tsx`. In V2 Living Sanctuary
+ * (`reboot/shell/RebootAppShell.tsx`), both the active studio panel AND the
+ * full-screen `<SettingsScreen />` modal are wrapped in `SectionErrorBoundary`
+ * so a render-time throw in one surface never replaces the shell with
+ * "Something went wrong" or locks the user out of portable backup export.
  *
  * INJECTION CHOICE (no test-only flag in app code — the released bundle must stay
  * identical in behaviour to the e2e bundle, see `scripts/build-dist-e2e.mjs`):
  * the fault is injected from OUTSIDE the app, on the browser API that exactly
- * one section reads during render. `OverviewScreen` renders the Today heading
- * through `formatTodayHeading` → `new Intl.DateTimeFormat(undefined, {
- * weekday: 'long', month: 'long', day: 'numeric' }).format(date)`
- * (`features/overview/overview.domain.ts`), and that `.format()` call is the
- * ONLY `Intl.DateTimeFormat` construction with a `.format()` invocation in the
- * whole app (verified: no other `format(` call site exists outside
- * `toLocale*` methods). Poisoning `Intl.DateTimeFormat.prototype.format` before
- * the app's first render therefore throws inside OverviewScreen's render — the
- * active section on boot — while every stubbed layer (theme, DB, presentation)
- * stays real.
+ * one section reads during render. `SanctuaryHome` (Today) formats today's date
+ * label through `new Date().toLocaleDateString('en-US', ...)`
+ * (`reboot/screens/SanctuaryHome.tsx`), and that is the ONLY
+ * `toLocaleDateString` call site across `reboot/`, `features/settings/`, and
+ * `core/`. Poisoning `Date.prototype.toLocaleDateString` before the app's first
+ * render therefore throws inside `SanctuaryHome`'s render — the active section
+ * on boot — while every other studio and Settings stay healthy.
  *
- * Why this is the honest fault for this contract: a hardened/locked-down browser
- * (or a broken ICU data deployment) is exactly the environment where a locale
- * API throws, and the audit's lock-out is about ONE section's render-time throw
- * taking the shell with it. The pointer is reversible at runtime (`page.evaluate`
- * restores the prototype), so "Try again" can be proven to recover.
- *
- * Assertions:
- *  a. Today is the failing surface (its in-place card is what "Today could not be
- *     shown" names) — the shell is NOT replaced by the root boundary's
- *     "Something went wrong";
- *  b. the tab rail still switches sections and the other sections render — a
- *     crash in one section no longer locks the user out;
- *  c. Settings still opens, from the crashed section's own recovery card (the
- *     portable backup escape hatch: the usual icon lives inside the header this
- *     crash replaced);
- *  d. "Try again" remounts only the crashed section: with the fault removed the
- *     surface recovers in place, without a reload.
+ * The poison is reversible at runtime (`page.evaluate` restores the prototype),
+ * so "Try again" can be proven to recover in place without a reload.
  */
 
-const TODAY_HEADING = /^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday), /;
+const TODAY_DATE_LABEL = /^(MONDAY|TUESDAY|WEDNESDAY|THURSDAY|FRIDAY|SATURDAY|SUNDAY), /i;
 
-/** Throw inside `Intl.DateTimeFormat(...).format(...)` — OverviewScreen's render path. */
-async function poisonDateTimeFormat(page: import('@playwright/test').Page): Promise<void> {
+/** Throw inside `Date.prototype.toLocaleDateString(...)` — SanctuaryHome's render path. */
+async function poisonDateToLocaleDateString(page: import('@playwright/test').Page): Promise<void> {
   await page.addInitScript(() => {
-    const prototype = (window as unknown as { Intl: typeof Intl }).Intl.DateTimeFormat.prototype;
-    // The ORIGINAL accessor must be captured as a property descriptor:
-    // `prototype.format` cannot be read (the native getter throws
-    // "UnwrapDateTimeFormat called on incompatible receiver" when `this` is the
-    // prototype), so a naive `const original = prototype.format` aborts the init
-    // script before the poison is installed.
-    const descriptor = Object.getOwnPropertyDescriptor(prototype, 'format');
-    Object.defineProperty(prototype, 'format', {
+    const prototype = Date.prototype;
+    const descriptor = Object.getOwnPropertyDescriptor(prototype, 'toLocaleDateString');
+    Object.defineProperty(prototype, 'toLocaleDateString', {
       configurable: true,
-      get() {
-        return function poisonedFormat() {
-          throw new Error('Intl.DateTimeFormat.format unavailable (E2E external fault)');
-        };
+      writable: true,
+      value: function poisonedToLocaleDateString() {
+        throw new Error('Date.toLocaleDateString unavailable (E2E external fault)');
       },
     });
-    (window as unknown as { __shRestoreIntlFormat?: () => void }).__shRestoreIntlFormat = () => {
-      if (descriptor) Object.defineProperty(prototype, 'format', descriptor);
+    (
+      window as unknown as { __shRestoreDateToLocaleDateString?: () => void }
+    ).__shRestoreDateToLocaleDateString = () => {
+      if (descriptor) Object.defineProperty(prototype, 'toLocaleDateString', descriptor);
     };
   });
 }
@@ -84,7 +62,7 @@ test.describe('Section crash isolation', () => {
   test('a render-time throw in one section leaves the shell, rail and Settings reachable', async ({
     page,
   }) => {
-    await poisonDateTimeFormat(page);
+    await poisonDateToLocaleDateString(page);
     await page.reload({ waitUntil: 'domcontentloaded' });
 
     // (a) The active section (Today) reports its own failure in place...
@@ -98,25 +76,31 @@ test.describe('Section crash isolation', () => {
     // assume their data is gone just because one surface failed).
     await expect(page.getByText(/Your other sections still work/i)).toBeVisible();
 
-    // (b) Other sections still render: switch to To Do and prove real content.
-    await goToTab(page, 'todos');
-    await expect(page.getByText('To Do', { exact: true }).last()).toBeVisible({ timeout: 15_000 });
+    // (b) Other sections still render via in-app rail switch (no reload):
+    // switch to Tasks and prove real content renders cleanly.
+    await switchSection(page, 'todos');
+    await expect(
+      page.locator('#sh-section-panel-todos').getByText('Tasks', { exact: true }).first(),
+    ).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText('Something went wrong', { exact: true })).toHaveCount(0);
 
-    // Every section the boundary protects is still reachable and healthy.
+    // Every other studio the boundary protects is still reachable and healthy.
     for (const tab of ['habits', 'pomodoro', 'workout', 'calories'] as const) {
-      await goToTab(page, tab);
+      await switchSection(page, tab);
       await expect(page.getByText('Something went wrong', { exact: true })).toHaveCount(0);
     }
 
-    // (c) Settings — the only portable-backup export path — is reachable from
-    // the crashed section's own card. The usual "Open settings" icon lives in
-    // that section's header, so the card carries the escape hatch itself (proving
-    // the lock-out is actually fixed, not merely softened).
-    await goToTab(page, 'overview');
-    await expect(todayCard).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Open settings', exact: true })).toHaveCount(0);
-    await page.getByRole('button', { name: 'Open Settings', exact: true }).click();
+    // (c) Settings — the portable-backup export path — is reachable directly
+    // from the crashed Today section's own recovery card.
+    await page
+      .getByRole('tablist', { name: 'Section tabs' })
+      .getByRole('tab', { name: 'Today', exact: true })
+      .click();
+    await expect(todayCard).toBeVisible({ timeout: 15_000 });
+    await page
+      .locator('#sh-section-panel-overview')
+      .getByRole('button', { name: 'Open Settings', exact: true })
+      .click();
     await expect(page.getByText('Theme and display', { exact: true })).toBeVisible({
       timeout: 15_000,
     });
@@ -126,11 +110,15 @@ test.describe('Section crash isolation', () => {
     // (d) "Try again" remounts the crashed section: with the external fault
     // removed the Today surface recovers in place (no reload).
     await page.evaluate(() => {
-      (window as unknown as { __shRestoreIntlFormat?: () => void }).__shRestoreIntlFormat?.();
+      (
+        window as unknown as { __shRestoreDateToLocaleDateString?: () => void }
+      ).__shRestoreDateToLocaleDateString?.();
     });
     await page.getByRole('button', { name: 'Try again', exact: true }).click();
     await expect(todayCard).toHaveCount(0);
-    await expect(page.getByText(TODAY_HEADING)).toBeVisible({ timeout: 15_000 });
+    await expect(
+      page.locator('#sh-section-panel-overview').getByText(TODAY_DATE_LABEL).first(),
+    ).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole('tablist', { name: 'Section tabs' })).toBeVisible();
   });
 
@@ -139,7 +127,9 @@ test.describe('Section crash isolation', () => {
     // root boundary on an ordinary boot, so the isolation costs nothing when a
     // section is healthy (and the visual goldens stay untouched).
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await expect(page.getByText(TODAY_HEADING)).toBeVisible({ timeout: 15_000 });
+    await expect(
+      page.locator('#sh-section-panel-overview').getByText(TODAY_DATE_LABEL).first(),
+    ).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText(/could not be shown/i)).toHaveCount(0);
     await expect(page.getByText('Something went wrong', { exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Try again', exact: true })).toHaveCount(0);
@@ -161,9 +151,9 @@ test.describe('Overlay crash containment', () => {
     // `settingsShared.describeOutboxStatus` renders the retry instant through
     // `new Date(status.nextRetryAt).toLocaleTimeString()` — the ONLY
     // `toLocaleTimeString` call site on a booted app that a stored row can
-    // reach (the other is the Pomodoro session log). Seeding a durable, well-shaped
-    // `sync_status` with a failing attempt therefore makes the Settings modal
-    // render that line while nothing else in the shell does.
+    // reach. Seeding a durable, well-shaped `sync_status` with a failing
+    // attempt therefore makes Settings throw during render while nothing else
+    // in the shell does.
     await seedSql(
       page,
       `INSERT OR REPLACE INTO app_meta (key, value)
@@ -202,7 +192,9 @@ test.describe('Overlay crash containment', () => {
     // owns the portable backup).
     await page.getByRole('button', { name: 'Close', exact: true }).last().click();
     await expect(settingsCard).toHaveCount(0);
-    await expect(page.getByText(TODAY_HEADING)).toBeVisible({ timeout: 15_000 });
+    await expect(
+      page.locator('#sh-section-panel-overview').getByText(TODAY_DATE_LABEL).first(),
+    ).toBeVisible({ timeout: 15_000 });
 
     // Re-opening after the fault is cleared renders the real Settings surface.
     await page.evaluate(() => {

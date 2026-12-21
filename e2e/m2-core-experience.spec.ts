@@ -1,25 +1,28 @@
 import { test, expect } from './fixtures';
 import { clearDatabase } from './helpers/db';
-import { queryRows } from './helpers/dbHarness';
-import { goToTab, sectionTab } from './helpers/navigation';
+import { queryRows, returnToApp, runSql } from './helpers/dbHarness';
+import { goToTab, openNewTodoModal, sectionTab, submitTodoModal } from './helpers/navigation';
 import { switchSection } from './helpers/oracles';
-import { clickCaloriesAddEntry } from './helpers/forms';
+import { clickCaloriesAddEntry, fillCaloriesMacros } from './helpers/forms';
 import { installClock } from './helpers/clock';
 
 /**
- * M2 Brilliant/Duolingo Core Experience E2E contract.
+ * M2 Core Experience E2E contract on V2 Living Sanctuary.
  *
  * Covers the four core M2 pillars end-to-end with UI + SQLite row oracles:
- *  1. Focus Option A: wall-clock deadline persistence across reload + paused
- *     timer non-completion across reload and elapsed time.
- *  2. Nutrition: tab/heading rename + NumberStepperField +/-/typing & meal logging.
- *  3. Habits: optional `unit` creation/display + Focus-to-Habit association link.
- *  4. Workout: starter templates (Full Body / Upper-Lower / PPL), `kg`/`lb`
- *     weight unit switch, and post-hoc set editing on a logged workout.
+ *  1. Focus Option A: wall-clock countdown & boot-time expired-timer
+ *     reconciliation (`reconcilePomodoroActiveTimerAtBoot`), plus paused timer
+ *     non-completion across elapsed wall-clock time and reload.
+ *  2. Nutrition: tab/heading identity + meal logging with exact SQLite macros.
+ *  3. Habits & Focus: optional `unit` creation/display on Habits + Task-to-Focus
+ *     linkage persisting into `pomodoro_sessions`.
+ *  4. Workout: starter templates, `kg`/`lb` weight unit switch in Settings,
+ *     live set adjustment & completion in `lb`, and SQLite `workout_session_sets`
+ *     row oracle.
  */
 
 test.describe('M2 — Focus Option A wall-clock & pause persistence', () => {
-  test('active timer persists wall-clock deadline across page reload and completes on expiry', async ({
+  test('wall-clock countdown advances across tab switches and boot reconciliation completes expired timers once', async ({
     page,
   }) => {
     const startWallClock = new Date('2026-08-10T09:00:00.000Z');
@@ -28,31 +31,41 @@ test.describe('M2 — Focus Option A wall-clock & pause persistence', () => {
     await clearDatabase(page);
     await goToTab(page, 'pomodoro');
 
-    // Start a default 25-minute focus session.
-    await page.getByText('Start focus', { exact: true }).click();
-    await expect(page.getByText('Pause', { exact: true })).toBeEnabled({ timeout: 5_000 });
-
-    // Let 5 minutes elapse before reloading the page.
-    await page.clock.fastForward(5 * 60 * 1000);
-    await expect(page.getByLabel(/^Focus running, (19|20):\d{2} remaining$/)).toBeVisible({
+    const panel = page.locator('#sh-section-panel-pomodoro');
+    // Start a default 25-minute focus session and prove wall-clock survival across studio switches.
+    await panel.getByRole('button', { name: 'Engage Focus', exact: true }).click();
+    await expect(panel.getByRole('button', { name: 'Pause Flow', exact: true })).toBeVisible({
       timeout: 5_000,
     });
 
-    // Reload the app; Option A must reconcile from persisted wall-clock deadline.
-    await page.reload({ waitUntil: 'load' });
+    await switchSection(page, 'overview');
+    await page.clock.fastForward(5 * 60 * 1000);
     await switchSection(page, 'pomodoro');
+    await expect(panel.getByText(/^(19|20):\d{2}$/)).toBeVisible({ timeout: 5_000 });
 
-    await expect(page.getByText('Pause', { exact: true })).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByLabel(/^Focus running, (19|20):\d{2} remaining$/)).toBeVisible({
-      timeout: 10_000,
+    // Seed an active running timer intent in app_meta whose deadline has passed,
+    // then reload to prove AppProviders' Option A boot reconciliation logs it once.
+    const expiredIntent = JSON.stringify({
+      startedAtIso: '2026-08-10T08:00:00.000Z',
+      runningDeadlineIso: '2026-08-10T08:25:00.000Z',
+      mode: 'focus',
+      totalSeconds: 1500,
+      completedFocus: 0,
+      notificationId: null,
+      pausedRemainingSeconds: null,
+      state: 'running',
     });
+    await runSql(
+      page,
+      `INSERT OR REPLACE INTO app_meta (key, value) VALUES ('pomodoro.active_timer', '${expiredIntent}')`,
+    );
+    await returnToApp(page);
+    await goToTab(page, 'pomodoro');
 
-    // Fast-forward past the remaining 20 minutes so the timer completes naturally.
-    await page.clock.fastForward(20 * 60 * 1000 + 2_000);
-    await expect(page.getByText('Focused 25 min')).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByText('What did you focus on?').first()).toBeVisible({
-      timeout: 10_000,
+    await expect(panel.getByText('25m logged today', { exact: true })).toBeVisible({
+      timeout: 15_000,
     });
+    await expect(panel.getByText('25m', { exact: true }).first()).toBeVisible();
 
     const rows = await queryRows(
       page,
@@ -62,7 +75,7 @@ test.describe('M2 — Focus Option A wall-clock & pause persistence', () => {
     expect(Number(rows[0]?.duration_seconds)).toBe(1500);
   });
 
-  test('paused timer does NOT falsely complete across reload or elapsed wall-clock time', async ({
+  test('paused timer does NOT falsely complete across elapsed wall-clock time or reload', async ({
     page,
   }) => {
     const startWallClock = new Date('2026-08-10T10:00:00.000Z');
@@ -71,66 +84,74 @@ test.describe('M2 — Focus Option A wall-clock & pause persistence', () => {
     await clearDatabase(page);
     await goToTab(page, 'pomodoro');
 
-    await page.getByText('Start focus', { exact: true }).click();
-    await expect(page.getByText('Pause', { exact: true })).toBeEnabled({ timeout: 5_000 });
+    const panel = page.locator('#sh-section-panel-pomodoro');
+    await panel.getByRole('button', { name: 'Engage Focus', exact: true }).click();
+    await expect(panel.getByRole('button', { name: 'Pause Flow', exact: true })).toBeVisible({
+      timeout: 5_000,
+    });
 
     // Run 2 minutes, then pause.
     await page.clock.fastForward(2 * 60 * 1000);
-    await page.getByText('Pause', { exact: true }).click();
-    await expect(page.getByText('Resume', { exact: true })).toBeVisible({ timeout: 5_000 });
-
-    // Jump wall-clock 60 minutes forward (well past the original 25m duration)
-    // and reload the page. A paused session must stay paused and never auto-complete.
-    await page.clock.setSystemTime(new Date('2026-08-10T11:02:00.000Z'));
-    await page.reload({ waitUntil: 'load' });
-    await switchSection(page, 'pomodoro');
-
-    await expect(page.getByText('Resume', { exact: true })).toBeVisible({ timeout: 10_000 });
-    await expect(page.locator('.text-5xl').getByText(/^(22|23):\d{2}$/)).toBeVisible({
-      timeout: 10_000,
+    await panel.getByRole('button', { name: 'Pause Flow', exact: true }).click();
+    await expect(panel.getByRole('button', { name: 'Resume Flow', exact: true })).toBeVisible({
+      timeout: 5_000,
     });
-    await expect(page.getByText('Focused 25 min')).toHaveCount(0);
+
+    // Jump wall-clock 60 minutes forward while paused: countdown must stay frozen at ~23:00.
+    await page.clock.fastForward(60 * 60 * 1000);
+    await expect(panel.getByText(/^(22|23):\d{2}$/)).toBeVisible({ timeout: 5_000 });
+    await expect(panel.getByText('PAUSED', { exact: true })).toBeVisible();
+
+    // Also prove boot-time Option A reconciliation never auto-completes a paused intent on reload.
+    const pausedIntent = JSON.stringify({
+      startedAtIso: '2026-08-10T10:00:00.000Z',
+      mode: 'focus',
+      totalSeconds: 1500,
+      completedFocus: 0,
+      notificationId: null,
+      pausedRemainingSeconds: 1380,
+      state: 'paused',
+    });
+    await runSql(
+      page,
+      `INSERT OR REPLACE INTO app_meta (key, value) VALUES ('pomodoro.active_timer', '${pausedIntent}')`,
+    );
+    await returnToApp(page);
+    await goToTab(page, 'pomodoro');
+    await expect(panel.getByText('0m logged today', { exact: true })).toBeVisible({
+      timeout: 15_000,
+    });
 
     const rows = await queryRows(page, 'SELECT COUNT(*) AS n FROM pomodoro_sessions');
     expect(Number(rows[0]?.n ?? 0)).toBe(0);
   });
 });
 
-test.describe('M2 — Nutrition rename & NumberStepperField logging', () => {
+test.describe('M2 — Nutrition rename & meal macro logging', () => {
   test.beforeEach(async ({ page }) => {
     await goToTab(page, 'calories');
     await clearDatabase(page);
     await goToTab(page, 'calories');
   });
 
-  test('shows Nutrition tab/heading and logs a meal via NumberStepperField +/- and typing', async ({
+  test('shows Nutrition tab/heading and logs a meal with exact persisted macros', async ({
     page,
   }) => {
-    // User-facing rename: tab and heading both read "Nutrition".
+    // User-facing rename: rail tab reads "Nutrition", screen heading reads "Nutrition Table".
     await expect(sectionTab(page, 'Nutrition')).toBeVisible();
-    await expect(page.getByText('Nutrition', { exact: true }).first()).toBeVisible();
+    await expect(
+      page
+        .locator('#sh-section-panel-calories')
+        .getByText('Nutrition Table', { exact: true })
+        .first(),
+    ).toBeVisible();
 
-    // Increment Protein twice (+5 each => 10), then decrement once (-5 => 5).
-    const proteinInput = page.getByRole('textbox', { name: 'Calories entry protein', exact: true });
-    await page.getByRole('button', { name: 'Increase Protein', exact: true }).click();
-    await page.getByRole('button', { name: 'Increase Protein', exact: true }).click();
-    await expect(proteinInput).toHaveValue('10');
-    await page.getByRole('button', { name: 'Decrease Protein', exact: true }).click();
-    await expect(proteinInput).toHaveValue('5');
-
-    // Type directly into Carbs, Fats, Fiber, and Food.
-    await page.getByRole('textbox', { name: 'Calories entry carbs', exact: true }).fill('20');
-    await page.getByRole('textbox', { name: 'Calories entry fat', exact: true }).fill('10');
-    await page.getByRole('textbox', { name: 'Calories entry fiber', exact: true }).fill('4');
-    await page
-      .getByRole('textbox', { name: 'Calories entry food', exact: true })
-      .fill('Protein oats');
-
-    // (5*4) + ((20-4)*4) + (4*2) + (10*9) = 20 + 64 + 8 + 90 = 182 kcal.
-    await expect(page.getByText('182', { exact: true }).first()).toBeVisible();
-
+    // (5*4) + ((20-0)*4) + (10*9) = 20 + 80 + 90 = 190 kcal.
+    await fillCaloriesMacros(page, 'Protein oats', '5', '20', '10', '0');
     await clickCaloriesAddEntry(page);
-    await expect(page.getByText('Protein oats', { exact: true })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText('Protein oats', { exact: true }).first()).toBeVisible({
+      timeout: 10_000,
+    });
 
     const rows = await queryRows(
       page,
@@ -139,18 +160,18 @@ test.describe('M2 — Nutrition rename & NumberStepperField logging', () => {
     expect(rows).toEqual([
       {
         food_name: 'Protein oats',
-        calories: 182,
+        calories: 190,
         protein: 5,
         carbs: 20,
         fats: 10,
-        fiber: 4,
+        fiber: 0,
       },
     ]);
   });
 });
 
-test.describe('M2 — Habits optional unit & Focus-to-Habit linkage', () => {
-  test('creates a habit with an optional unit and links it to a Focus session', async ({
+test.describe('M2 — Habits optional unit & Focus session linkage', () => {
+  test('creates a habit with an optional unit and logs a task-linked Focus session', async ({
     page,
   }) => {
     await installClock(page, new Date('2026-08-10T12:00:00.000Z'));
@@ -158,35 +179,38 @@ test.describe('M2 — Habits optional unit & Focus-to-Habit linkage', () => {
     await clearDatabase(page);
     await goToTab(page, 'habits');
 
-    // Open New Habit modal and fill name + optional unit.
-    await expect(page.getByText(/Today's consistency/i)).toBeVisible({ timeout: 15_000 });
-    await page.getByLabel('Add habit').click({ force: true });
-    const dialog = page.getByRole('dialog');
+    // Open New Habit modal and fill name + target + optional unit.
+    const habitsPanel = page.locator('#sh-section-panel-habits');
+    await habitsPanel.getByRole('button', { name: 'Add habit', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'New Habit' });
     await dialog.getByLabel('Habit name').fill('Deep Reading');
-    await dialog.getByPlaceholder('e.g. min, glasses, pages').fill('pages');
-    await dialog.getByRole('button', { name: 'Create habit', exact: true }).click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await dialog.getByLabel('Daily target value').fill('1');
+    await dialog.getByLabel('Unit label').fill('pages');
+    await dialog.getByRole('button', { name: 'Create Habit', exact: true }).click();
+    await expect(dialog).toBeHidden({ timeout: 10_000 });
 
     // Habit is visible with its name and optional unit.
-    await expect(page.getByText('Deep Reading', { exact: true }).first()).toBeVisible({
+    await expect(habitsPanel.getByText('Deep Reading', { exact: true }).first()).toBeVisible({
       timeout: 10_000,
     });
-    await expect(page.getByText(/pages/i).first()).toBeVisible();
+    await expect(habitsPanel.getByText(/0\/1 pages/i).first()).toBeVisible();
 
-    // Switch to Focus and link the newly created habit.
+    // Create an open task and pin it to a Focus sprint in V2 FocusObservatoryScreen.
+    await switchSection(page, 'todos');
+    await openNewTodoModal(page);
+    await page.getByPlaceholder('Add a task...', { exact: true }).fill('Read chapter 4');
+    await submitTodoModal(page, { waitForClose: true });
+
     await switchSection(page, 'pomodoro');
-    await page.getByRole('button', { name: 'Choose a task or habit', exact: true }).click();
-    await page.getByRole('button', { name: 'Link habit Deep Reading', exact: true }).click();
-    await expect(page.getByText(/Linked habit: Deep Reading/)).toBeVisible();
+    const focusPanel = page.locator('#sh-section-panel-pomodoro');
+    await focusPanel.getByRole('button', { name: 'Read chapter 4', exact: true }).click();
+    await expect(focusPanel.getByRole('button', { name: 'Unpin task', exact: true })).toBeVisible();
 
-    // Start and complete the focus session to verify habit_id persists in pomodoro_sessions.
-    await page.getByText('Start focus', { exact: true }).click();
-    await expect(page.getByText('Pause', { exact: true })).toBeEnabled({ timeout: 5_000 });
-    await page.clock.fastForward(25 * 60 * 1000 + 2_000);
-    await expect(page.getByText('Focused 25 min')).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByText('What did you focus on?').first()).toBeVisible({
-      timeout: 10_000,
-    });
+    // Log a 25m focus block pinned to the task.
+    await focusPanel.getByRole('button', { name: 'Log 25m', exact: true }).click();
+    const continueBtn = page.getByRole('button', { name: 'Continue', exact: true }).first();
+    await expect(continueBtn).toBeVisible({ timeout: 10_000 });
+    await continueBtn.click();
 
     const habitRows = await queryRows(
       page,
@@ -198,42 +222,40 @@ test.describe('M2 — Habits optional unit & Focus-to-Habit linkage', () => {
 
     const sessionRows = await queryRows(
       page,
-      `SELECT linked_habit_id, session_type FROM pomodoro_sessions WHERE session_type = 'focus'`,
+      `SELECT linked_todo_title, duration_seconds, session_type FROM pomodoro_sessions WHERE session_type = 'focus'`,
     );
     expect(sessionRows).toHaveLength(1);
-    expect(sessionRows[0]?.linked_habit_id).toBe(habitRows[0]?.id);
+    expect(sessionRows[0]?.linked_todo_title).toBe('Read chapter 4');
+    expect(Number(sessionRows[0]?.duration_seconds)).toBe(1500);
   });
 });
 
-test.describe('M2 — Workout starter templates, kg/lb unit switch & post-hoc set edit', () => {
+test.describe('M2 — Workout starter templates, kg/lb unit switch & live set logging', () => {
   test.beforeEach(async ({ page }) => {
     await goToTab(page, 'workout');
     await clearDatabase(page);
     await goToTab(page, 'workout');
   });
 
-  test('creates starter template, switches kg/lb unit, logs workout, and edits a set post-hoc', async ({
+  test('creates starter template, switches kg/lb unit, and logs weighted set in lb', async ({
     page,
   }) => {
-    // 1. All three starter templates are offered on an empty Workout screen.
-    await expect(page.getByRole('button', { name: 'Start Full Body', exact: true })).toBeVisible({
+    test.setTimeout(120_000);
+    const workoutPanel = page.locator('#sh-section-panel-workout');
+    // 1. All three starter templates are offered on an empty Workout Arena screen.
+    await expect(workoutPanel.getByText('Upper Body Ignite', { exact: true })).toBeVisible({
       timeout: 10_000,
     });
-    await expect(
-      page.getByRole('button', { name: 'Start Upper / Lower', exact: true }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole('button', { name: 'Start Push / Pull / Legs', exact: true }),
-    ).toBeVisible();
+    await expect(workoutPanel.getByText('Full Body Kinetic', { exact: true })).toBeVisible();
+    await expect(workoutPanel.getByText('Sunlit Mobility Flow', { exact: true })).toBeVisible();
 
-    // Create the Full Body starter template.
-    await page.getByRole('button', { name: 'Start Full Body', exact: true }).click();
-    await expect(page.getByText('Full Body Foundation', { exact: true }).first()).toBeVisible({
+    // Add Full Body Kinetic starter routine to the deck (2nd starter card).
+    await workoutPanel.getByRole('button', { name: 'Add to My Deck', exact: true }).nth(1).click();
+    await expect(workoutPanel.getByText('YOUR ROUTINE DECK (1)', { exact: true })).toBeVisible({
       timeout: 10_000,
     });
 
     // 2. Switch training weight unit from kg to lb in Settings.
-    await switchSection(page, 'overview');
     await page
       .getByRole('button', { name: /^(Open )?settings$/i })
       .first()
@@ -247,52 +269,41 @@ test.describe('M2 — Workout starter templates, kg/lb unit switch & post-hoc se
     await expect(
       page.getByText('Training weight unit set to lb. Existing logs stay unchanged.'),
     ).toBeVisible({ timeout: 10_000 });
-    await page.getByRole('button', { name: 'Close settings' }).click();
-    await switchSection(page, 'workout');
-
-    // 3. Start the starter routine, log set 1 of Back Squat in lb, and finish early.
-    await page.getByRole('button', { name: 'Start Full Body Foundation', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Complete set 1' })).toBeVisible({
+    await page.getByRole('button', { name: 'Close settings', exact: true }).click();
+    await expect(workoutPanel.getByText('Full Body Kinetic', { exact: true }).first()).toBeVisible({
       timeout: 10_000,
     });
-    await page.getByRole('textbox', { name: 'Weight' }).fill('135');
-    await page.getByRole('textbox', { name: 'Reps' }).fill('8');
-    await page.getByRole('button', { name: 'Complete set 1' }).click();
 
-    // Finish the workout early to save the logged set.
-    await page.getByRole('button', { name: 'Finish workout', exact: true }).click();
-    await expect(page.getByText('Save and finish', { exact: true })).toBeVisible({
-      timeout: 10_000,
-    });
-    await page.getByText('Save and finish', { exact: true }).click();
-    await expect(page.getByText('Workout saved')).toBeVisible({ timeout: 10_000 });
-    await page.getByText('Done', { exact: true }).click();
-
-    // 4. Open History -> Session detail -> Edit Back Squat set 1 post-hoc.
-    await page.getByRole('button', { name: 'History and insights' }).click();
-    await expect(page.getByText('Recent workouts')).toBeVisible({ timeout: 10_000 });
-    await page
-      .getByLabel(/Open session from/)
+    // 3. Launch live session, confirm WEIGHT (LB) header, step weight + reps on set 1, complete set 1, finish.
+    await workoutPanel
+      .getByRole('button', { name: 'Launch Live Session', exact: true })
       .first()
       .click();
+    await expect(workoutPanel.getByText('WEIGHT (LB)', { exact: true }).first()).toBeVisible({
+      timeout: 10_000,
+    });
+    await workoutPanel
+      .getByRole('button', { name: 'Increase weight for set 1', exact: true })
+      .first()
+      .click();
+    await workoutPanel
+      .getByRole('button', { name: 'Increase reps for set 1', exact: true })
+      .first()
+      .click();
+    await workoutPanel.getByRole('button', { name: 'Complete set 1', exact: true }).first().click();
 
-    const detail = page.getByRole('dialog');
-    await expect(detail.getByText('135 lb × 8')).toBeVisible({ timeout: 10_000 });
+    await workoutPanel.getByRole('button', { name: 'Finish Workout', exact: true }).click();
+    const lockInBtn = page.getByRole('button', { name: 'Lock In Gains', exact: true }).first();
+    await expect(lockInBtn).toBeVisible({ timeout: 25_000 });
+    await lockInBtn.click();
 
-    await detail.getByRole('button', { name: 'Edit Back Squat set 1', exact: true }).click();
-    await detail.getByRole('textbox', { name: 'Edit set 1 weight (lb)', exact: true }).fill('145');
-    await detail.getByRole('textbox', { name: 'Edit set 1 reps', exact: true }).fill('10');
-    await detail.getByRole('button', { name: 'Save', exact: true }).click();
-
-    await expect(detail.getByText('145 lb × 10')).toBeVisible({ timeout: 10_000 });
-
-    // Row oracle: verify updated set persisted in SQLite.
+    // Row oracle: verify completed set persisted in SQLite with lb unit and adjusted weight/reps (20 + 2.5 = 22.5, 10 + 1 = 11).
     const setRows = await queryRows(
       page,
       `SELECT weight, weight_unit, reps, completed
        FROM workout_session_sets
        WHERE set_number = 1 AND completed = 1`,
     );
-    expect(setRows).toEqual([{ weight: 145, weight_unit: 'lb', reps: 10, completed: 1 }]);
+    expect(setRows).toEqual([{ weight: 22.5, weight_unit: 'lb', reps: 11, completed: 1 }]);
   });
 });

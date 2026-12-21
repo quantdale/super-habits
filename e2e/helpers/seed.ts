@@ -153,12 +153,25 @@ function buildTodos(
     const priority = PRIORITIES[i % 3];
     const sortOrder = i;
     // SMALL is a stable one-visible-task baseline across reloads and midnight.
-    // A deleted occurrence alone does not stop its canonical series; only the
-    // larger fixtures deliberately include that live recurrence/rollover state.
-    const recurrence = opts.recurring && i % 6 === 0 ? "'daily'" : 'null';
-    const recurrenceId = recurrence === "'daily'" ? `'${id('rec')}'` : 'null';
+    // For TYPICAL and HEAVY, preserve the exact canonical series count (2 / 34)
+    // and tombstone count (1 / 16) while aligning every daily-recurring seed
+    // row onto a live occurrence for `todayKey` so V2's boot-time
+    // `ensureDailyTodoRollover(todayKey)` never expands the fixture counts
+    // (8 open in TYPICAL, 200 total in HEAVY), while still rolling over on
+    // midnight advance to tomorrow.
+    // Shift tombstoned multiples of 78 (i = 0, 78, 156) by +2 -> i = 2, 80, 158
+    // so i = 1 keeps its 201-char realism title off daily recurrence (assertTodoWrite <= 200).
+    const isRecurring =
+      opts.recurring &&
+      ((i % 6 === 0 && i % 13 !== 0) || (i > 1 && (i - 2) % 6 === 0 && (i - 2) % 13 === 0));
+    const recurrence = isRecurring ? "'daily'" : 'null';
+    const recurrenceId = isRecurring ? `'${id('rec')}'` : 'null';
     const notes = i % 4 === 0 ? `'${esc(`notes for task ${i} — with emoji ☕`)}'` : 'null';
-    const dueDate = i % 3 === 0 ? `'${offsetKey(todayKey, (i % 5) - 2)}'` : 'null';
+    const dueDate = isRecurring
+      ? `'${todayKey}'`
+      : i % 3 === 0
+        ? `'${offsetKey(todayKey, (i % 5) - 2)}'`
+        : 'null';
     const deleted = i % 13 === 0 ? `'${isoAt(key, 20, 0)}'` : 'null';
     // Realism: include a 200-char title and one just over it.
     let title = `Task ${i + 1}`;
@@ -166,7 +179,7 @@ function buildTodos(
     if (i === 1) title = 'B'.repeat(201);
     if (i === 2) title = 'Ünïcode ☕ タスク 🚀';
     rows.push(
-      `('${id('todo')}','${esc(title)}',${notes},${completed},'${created}','${updated}',${deleted},${dueDate},'${priority}',${sortOrder},${recurrence},${recurrenceId},${recurrence === "'daily'" ? dueDate : 'null'},1)`,
+      `('${id('todo')}','${esc(title)}',${notes},${completed},'${created}','${updated}',${deleted},${dueDate},'${priority}',${sortOrder},${recurrence},${recurrenceId},${isRecurring ? dueDate : 'null'},1)`,
     );
   }
   return rows.join(',\n');
@@ -494,7 +507,7 @@ export async function seedFixture(
   await seedSql(
     page,
     `${sql};
-     INSERT OR REPLACE INTO app_meta (key, value) VALUES ('backup.scope_version', '2');
+     INSERT OR REPLACE INTO app_meta (key, value) VALUES ('backup.scope_version', '9');
      INSERT OR REPLACE INTO app_meta (key, value) VALUES ('backup.backfill_status', 'complete');`,
   );
   await ensureAppContext(page);

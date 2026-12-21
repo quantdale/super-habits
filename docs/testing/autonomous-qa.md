@@ -9,13 +9,13 @@ SuperHabits has two deliberately separate testing modes:
 
 After understanding the changed architecture and invariants:
 
-1. Run `npm run qa:fast`.
-2. Run `npm run qa:affected` (or `npm run qa:impact -- --base origin/main`) and use its resolved gates/tests.
+1. Run `npm run qa:fast` (`typecheck`, cached `npm run lint` via `.eslintcache` for fast inner-loop feedback, `test:unit`, `qa:impact:validate`, and the 5 contract guards: `journey-label-parity`, `quarantine-register-parity`, `release-profile-guard`, `cloud-native-isolation`, `release-facts-guard`). Because `--cache-strategy content` hashes each file individually, cross-file or type-aware rule changes can produce stale cache hits; `npm run lint:nocache` is the cold authoritative ESLint pass used by `qa:full` and CI `quality`.
+2. Run `npm run qa:affected` (or `npm run qa:impact -- --base origin/main`) and run its resolved gates, focused Vitest tests, and targeted executable `e2eSpecs` / `e2eCommands`.
 3. Run `npm run qa:integration` for persistence, sync, restore, or cross-feature data changes.
 4. Run `npm run qa:journeys` for focused user-level PR journeys.
 5. Run `npm run qa:simulation` for the deterministic P0 scenario subset. Use `npm run qa:simulation -- --mode seeded --seed <seed>` only for report-only exploration.
    For long-session/resource qualification run the deterministic soak scenario: `npm run sim:run -- --mode deterministic --scenario soak-sustained-use` (HEAVY fixture; twelve day-long cycles of full section tours, CRUD churn, focus starts, hard reloads, and midnight crossings with strict final integrity oracles). Acceptance requires two clean fresh-state runs with all oracles green and no late-sequence latency growth; per-step `durationMs` distributions live in each run's `simulation-output/run_*/run-report.json`.
-6. Run `npm run qa:full` when the impact plan marks broad regression, or when changing shared E2E/simulation/DB/time infrastructure.
+6. Run `npm run qa:full` when the impact plan marks broad regression, or when changing shared E2E/simulation/DB/time infrastructure. It runs the full authoritative check suite (`typecheck`, `lint:nocache`, `npm test`, `qa:impact:validate`, `validate:themes`, `openspec:validate`, all 5 `qa:fast` guards, `brand:inventory`, `agent:plan:validate:all`, `scripts/audit-runtime-deps.mjs`) plus `qa:timezones`, `e2e:full`, `qa:simulation -- --all --mode deterministic --skip-build`, and `qa:sync`. CI `quality` mirrors the authoritative static/unit+integration/guard/audit subset (`lint:nocache`, `qa:impact:validate`, and all 5 `qa:fast` guards).
 7. Run `npm run qa:native:smoke` when native UI/navigation, settings persistence, or EAS/native build configuration changes. On an Android-capable host, use `npm run qa:native:android`; use `npm run qa:native:ios` or the EAS workflow for iOS.
 8. Run `npm run qa:native:lifecycle` and the notification-path flow when changing Pomodoro timing, `AppState`, `expo-notifications`, or native lifecycle code. A missing device is an explicit `ENVIRONMENT` blocker, not a native pass.
 
@@ -23,7 +23,7 @@ After understanding the changed architecture and invariants:
 
 ## Failure handling
 
-Unexpected standard E2E failures attach `qa-diagnostics.json` and a focused screenshot. Playwright retains the failure trace in `.cursor/playwright-output/e2e-failures/`. Simulation failures additionally produce `run-report.json`, a failure digest, a seed/action log, and—when the runner failure hook is enabled—a repro bundle under `simulation-output/bundles/`.
+Unexpected standard E2E failures attach `qa-diagnostics.json` and `qa-failure-screenshot.png`; `defineJourney` specs attach `qa-journey-diagnostics.json` and `qa-journey-failure-screenshot.png`. Playwright retains the failure trace in `.cursor/playwright-output/e2e-failures/`. Simulation failures additionally produce `run-report.json`, a failure digest, a seed/action log, and—when the runner failure hook is enabled—a repro bundle under `simulation-output/bundles/`.
 
 Use exactly one classification after reproducing the failure:
 
@@ -40,25 +40,27 @@ An untriaged failure stays untriaged. A passing retry is evidence to investigate
 
 ## Impact map
 
-`qa/impact-map.json` is the machine-readable changed-file map. `scripts/qa-impact.mjs` accepts `--base <git-ref>`, `--files <paths...>`, and `--json`; unmatched paths conservatively include `qa:fast` and `qa:full`. Add a rule when a new shared feature or test boundary is introduced.
+`qa/impact-map.json` is the machine-readable changed-file map, validated by `npm run qa:impact:validate` (gated in `qa:fast`, `qa:full`, and CI `quality`). `scripts/qa-impact.mjs` accepts `--base <git-ref>`, `--files <paths...>`, `--validate`, and `--json`; it emits required gates, focused tests, and targeted executable `e2eSpecs` / `e2eCommands`. Unmatched paths conservatively include `qa:fast` and `qa:full`, and the script fails closed (exits non-zero) if Git tracked-file inventory is unavailable or `--base` is invalid. Add a rule when a new shared feature or test boundary is introduced.
 
-For local E2E, build the static export first. The standard Playwright projects
-serve it on `http://localhost:8081` by default. If another development server
-already owns that port, use an isolated port; reuse is opt-in. Never await the
-persistent `npm run web` (Metro) as a validation gate — it does not exit; use
-`npm run build:e2e` (hermetic test export — EXPO_NO_DOTENV + a `supabase.co`
-leak guard; plain `build:web` inlines local `.env` Supabase credentials and
-must never feed test lanes), Playwright, or the finite `npm run web:verify` (which
-builds, serves, probes, and terminates its own server), and run
-`npm run web:hygiene` before finishing a campaign:
+For local E2E, build the static export first (`npm run build:e2e`). The default `npm run e2e` command runs the four standard Playwright projects (`chromium`, `journeys`, `pwa`, `visual`) against `http://localhost:8081` by default (opt-in projects: `simulation` via `npm run e2e:simulation` against `dist-sim/`, and `journeys-sync` via `npm run e2e:sync` — or build-backed `npm run qa:sync` — against `dist-sync/` on `:8082`). If another development server or parallel worktree already owns `:8081`, isolate both ports (`E2E_PORT` / `E2E_SYNC_PORT`) and artifact directories (`E2E_REPORT_DIR` / `E2E_OUTPUT_DIR`) so concurrent Playwright runs do not clobber each other's HTML/JSON reports or failure traces; reuse is opt-in. Never await the persistent `npm run web` (Metro) as a validation gate — it does not exit; use `npm run build:e2e` (hermetic test export — `EXPO_NO_DOTENV` + a `supabase.co` leak guard; plain `build:web` inlines local `.env` Supabase credentials and must never feed test lanes), Playwright, or the finite `npm run web:verify` (which builds, serves, probes, and terminates its own server), and run `npm run web:hygiene` before finishing a campaign:
 
 ```bash
-E2E_PORT=8091 npm run e2e:journeys:p0
-E2E_PORT=8091 npm run e2e -- --project=chromium
+# POSIX (bash/zsh)
+E2E_PORT=8091 E2E_REPORT_DIR=.cursor/playwright-output/r1 E2E_OUTPUT_DIR=.cursor/playwright-output/f1 npm run e2e:journeys:p0
+E2E_PORT=8091 npx playwright test --project=chromium # npm run e2e already passes all 4 --project= flags
+E2E_SYNC_PORT=8092 E2E_REPORT_DIR=.cursor/playwright-output/r-sync E2E_OUTPUT_DIR=.cursor/playwright-output/f-sync npm run e2e:sync
 E2E_REUSE_SERVER=1 npm run e2e:journeys:p0 # only for an intentionally prepared server
 ```
 
-The sync lane uses the repository's `dist-sync/` build on `:8082`.
+```powershell
+# Windows PowerShell (pwsh — POSIX `VAR=val cmd` syntax fails in PowerShell)
+npx cross-env E2E_PORT=8091 E2E_REPORT_DIR=.cursor/playwright-output/r1 E2E_OUTPUT_DIR=.cursor/playwright-output/f1 npm run e2e:journeys:p0
+$env:E2E_PORT = '8091'; npx playwright test --project=chromium
+npx cross-env E2E_SYNC_PORT=8092 E2E_REPORT_DIR=.cursor/playwright-output/r-sync E2E_OUTPUT_DIR=.cursor/playwright-output/f-sync npm run e2e:sync
+npm run qa:simulation -- --port 8093
+```
+
+The sync lane uses `dist-sync/` on `:8082` by default (overridable via `E2E_SYNC_PORT`); use `npm run qa:sync` for the build-backed sync E2E gate (`build:sync` + `e2e:sync`). `qa:simulation` accepts `--port <port>` (or `E2E_PORT`) for isolated multi-worktree simulation runs.
 
 Native flows are in `.maestro/` and are run against the credential-free
 current-source `e2e-test` equivalent, not Expo Go. On the supported Windows

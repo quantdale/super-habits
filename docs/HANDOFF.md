@@ -1,4 +1,4 @@
-# SuperHabits Handoff — Active Development & Continuous Production Testing (2026-12-15)
+# SuperHabits Handoff — Active Development & Continuous Production Testing (Updated 2026-12-21)
 
 > **ACTIVE DEVELOPMENT POLICY (2026-12-15 — Owner-Directed Continuous Production Testing).** Super Habits is under active development on `main` (V2 Living Sanctuary + 256-exercise Forma 4.0 3D Workout Studio). The live production site at `https://super-habits.vercel.app` is the owner's personal testing environment.
 >
@@ -9,11 +9,20 @@
 > - Every production build injects a content-derived `CACHE_VERSION` (`sha-...`) into `dist/sw.js` with `Cache-Control: no-cache, no-store, must-revalidate` so installed PWAs receive updates automatically.
 > - Agents no longer need separate manual authorization to deploy after pushing verified changes to `main`. Always run quality gates before pushing and never force-push `main`.
 
+## Final Agent-Native Engineering Closeout (2026-12-21)
+
+- **PR #340 (`chore/agent-native-engineering-closeout`) — Verified Green & Ready for Integration:**
+  - **GitHub Actions (Linux CI):** `quality` (including Deno `v2.9.8` edge-function checks, `typecheck`, `lint:nocache`, contract guards, unit + integration tests, runtime dep audit), Linux `visual` (`26/26`), `journeys`, `pwa`, `e2e:simulation`, and all 4 `e2e-feature` shards (`1/4`–`4/4`) passed.
+  - **Local Windows verification:** `qa:sync` (`41/41`), `e2e:shell-upgrade` (`3/3`), `visual` (`26/26`), `21/21` deterministic simulation scenarios, and Deno `v2.9.8` verified locally.
+  - **Today contrast & shell polish:** The three Today contrast failures reported on 2026-12-20 are resolved.
+- **Workout Overhaul Status — PARKED (Protected Assets & References):**
+  - Further 3D workout animation overhaul work remains parked. Strictly preserve all protected Git refs and offline assets: `archive/*` tags, `baseline/poc-reference-anim-v1` (`b5b6cabe`), `archive/poc/reference-driven-exercise-animations`, `archive/workout/leg-press-candidate-20261220`, `origin/backup/pre-wipe-2026-10-15-super-habits-audit-pre-recovery-f242787`, `origin/design/momentum-mosaic-reference`, and the offline 256-exercise reference video library at `C:\Users\palac\Desktop\Exercise_Videos`.
+
 ## Exercise engineering release (2026-12-20)
 
 The [local inspector](workout-studio/quality-inspector.md) uses the shipped renderer. See the [256-row baseline](workout-studio/quality-baseline.csv) and [reference triage](workout-studio/fidelity.md). Eleven exercises received sampled independent inspection, not full certification. Keep `archive/workout/leg-press-candidate-20261220` out of production until plate geometry matches the renderer. Release authorization is not visual acceptance.
 
-`npm run qa:fast`, Vitest, timezone checks, both web builds and the focused WebGL suite passed locally. Broad browser QA stopped at three Today contrast failures; the light-theme readings also reproduced on the prior production deployment. No native certification. Use the release plan and current CI rather than the earlier test counts below.
+`npm run qa:fast`, Vitest, timezone checks, both web builds and the focused WebGL suite passed locally. The three Today contrast failures that previously halted broad browser QA were resolved in the 2026-12-21 closeout (PR #340). No native certification. Use the release plan and current CI rather than the earlier test counts below.
 
 ## Current Architecture & Implementation State (V2 Living Sanctuary on `main`)
 
@@ -21,7 +30,7 @@ The shipped app entry point [app/index.tsx](../app/index.tsx) renders `<RebootAp
 
 | Surface                | Key Files                                                                                                                                                                   | Shipped State                                                                                                                                                                                                                                                                                                                                      |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Shell & Navigation** | `reboot/shell/RebootAppShell.tsx`, `reboot/theme.ts`, `reboot/assets.ts`                                                                                                    | Single-page shell with 4 low-poly valley world themes (`Sunlit Valley`, `Twilight Ridge`, `Moss Pavilion`, `Canyon Dusk`), responsive desktop sidebar + 6-tab mobile bottom bar (`Today / Habits / Tasks / Focus / Gym / Food`), progressive Quick Add sheet, and Passport header pill.                                                            |
+| **Shell & Navigation** | `reboot/shell/RebootAppShell.tsx`, `reboot/theme.ts`, `reboot/assets.ts`                                                                                                    | Single-page shell with 4 low-poly valley world themes (`Sunlit Valley`, `Twilight Ridge`, `Moss Pavilion`, `Canyon Dusk`), responsive desktop sidebar + 6-tab mobile bottom bar (`Today / Habits / Tasks / Focus / Workout / Nutrition`), progressive Quick Add sheet, and Passport header pill.                                                   |
 | **Today**              | `reboot/screens/SanctuaryHome.tsx`                                                                                                                                          | Minimalist low-poly valley hero, one primary contextual CTA, daily pulse bar (`Habits / Tasks / Fuel / Focus / ⚡ Energy % / Streak`), collapsible 7-day rhythm & Pip strip, and focused Today pillars.                                                                                                                                            |
 | **Habits**             | `reboot/screens/HabitGardenScreen.tsx`, `reboot/components/LivingHabitConservatory.tsx`, `reboot/progression/livingWorlds.ts`, `reboot/progression/speciesPrefs.ts`         | Living 16-step adaptive botanical conservatory across 16 plant species (empty pot at `0/16` → full tree/bloom at `16/16`, scaling automatically for any daily target), living dew-drop bottle, species picker, restored `Time ▾` progressive filter (`All times / Morning / Afternoon / Evening / Anytime`), and collapsible 21-day history grids. |
 | **Tasks**              | `reboot/screens/QuestBoardScreen.tsx`, `reboot/components/LivingTaskMonument.tsx`, `reboot/components/monument3d/{Monument3DCanvas,builders}.ts`                            | Interactive Three.js 3D low-poly monument with 7 rotating weekday worlds, drag-to-orbit + 4 camera presets (`3/4 / Front / Side / Aerial`), progressive tier drop-in animations, milestone rays/motion/sky lanterns, and `visibilitychange` + `IntersectionObserver` RAF pause.                                                                    |
@@ -30,9 +39,9 @@ The shipped app entry point [app/index.tsx](../app/index.tsx) renders `<RebootAp
 | **Nutrition**          | `reboot/screens/FlavorKitchenScreen.tsx`, `reboot/components/LivingCulinaryTable.tsx`, `reboot/nutrition/{foodAtlas,FoodAtlasCard}.ts(x)`, `public/media/foods/*.webp`      | Living low-poly stoneware bento platter + 3 macro vessels + hydration glass vessel + searchable Global Pantry featuring 90 custom matte low-poly `.webp` icons (`358.6 KB` total), `"Approx. per serving"` disclosure, mathematically verified P/C/F-to-kcal entries, and false-positive-free diary icon matching.                                 |
 | **Passport**           | `reboot/screens/TrophyVaultScreen.tsx`                                                                                                                                      | Clean level, streak, XP, and achievement overview.                                                                                                                                                                                                                                                                                                 |
 
-## Historical reboot checklist (2026-12-15; not current gate results)
+## Historical reboot checklist (Superseded 2026-12-15 snapshot — NOT current status)
 
-Verify against current source before acting. Settings and section tabs are now wired, and the local lint and label parity gates pass.
+> **SUPERSEDED HISTORICAL SNAPSHOT (2026-12-15):** The numbered items below are preserved strictly as a historical record of the initial V2 Living Sanctuary cutover. **Do not act on them as open bugs** — on current `main` (see the 2026-12-21 update above, `AGENTS.md`, and `docs/PROJECT_STRUCTURE_MAP.md`), `RebootAppShell` already wires semantic `accessibilityRole="tab"` tabs, the Settings modal trigger, `scripts/journey-label-parity.mjs`, and zero-warning `npm run lint`. Verify any remaining item directly against current source and CI before acting.
 
 1. **Legacy Navigation & E2E Selector Drift (Intentional V2 Shell Delta):**
    - `tests/healthNavigationW10.test.ts` (`1/188` unit failure) and `scripts/journey-label-parity.mjs` expect the pre-reboot `NAV_ITEMS` array in `app/index.tsx` (`To Do`, `Calories`).
@@ -69,9 +78,10 @@ npm run test:integration
 npm run openspec:validate
 ```
 
-**Archived References Preserved Losslessly:**
+**Archived References & Parked Workout Assets Preserved Losslessly:**
 
-- Historical unmerged branch tips are preserved as Git tags (`archive/*`, `audit/pre-recovery-f242787`) and key reference branches on `origin` (`backup/pre-wipe-2026-10-15-super-habits-audit-pre-recovery-f242787`, `design/momentum-mosaic-reference`).
+- Historical unmerged branch tips and parked workout baselines are preserved as Git tags (`archive/*`, `audit/pre-recovery-f242787`, `baseline/poc-reference-anim-v1` / `b5b6cabe`, `archive/poc/reference-driven-exercise-animations`, `archive/workout/leg-press-candidate-20261220`) and key reference branches on `origin` (`origin/backup/pre-wipe-2026-10-15-super-habits-audit-pre-recovery-f242787`, `origin/design/momentum-mosaic-reference`).
+- Offline 256-exercise reference video library is preserved locally at `C:\Users\palac\Desktop\Exercise_Videos` (do not delete or overwrite).
 - Consolidation & closeout ExecPlans: `.agent/execplans/v2-consolidation-stabilization.md` and `.agent/execplans/project-parked-closeout-2026-12-15.md`.
 
 ---
@@ -88,7 +98,7 @@ npm run openspec:validate
 >   - `CORE PWA QUALIFIED`: **ACHIEVED & INTEGRATED** on `main` (`8525d28a`).
 >   - `AI LOCALLY QUALIFIED`: **ACHIEVED & INTEGRATED** on `main` (`8525d28a`).
 >   - `AI PROVIDER-QUALIFIED` (installed PWA with live owner credentials): **NOT CLAIMED** (separately authorized activity).
->   - `RELEASED` (production deploy / native stores): **NOT CLAIMED** (separately authorized activity; `WP-08`/`WP-10`/`WP-53` owner gates remain open; `vercel.json` `git.deploymentEnabled.main: false` preserved; Supabase `kruubbynsmxzxfdunaal` paused; `EXPO_PUBLIC_CLOUD_ACCOUNT_ENABLED` unset; PR `#194` preserved untouched).
+>   - `RELEASED` (production deploy / native stores): **[Superseded historical 2026-12-09 note]** Previously NOT CLAIMED (`WP-08`/`WP-10`/`WP-53` owner gates open; `vercel.json` `git.deploymentEnabled.main: false`; PR `#194` untouched). Superseded on 2026-12-15 for web by the active Continuous Production Testing policy above (`git.deploymentEnabled.main: true`) and on 2026-12-07 for PR `#194` cleanup; Supabase `kruubbynsmxzxfdunaal` remains paused, `EXPO_PUBLIC_CLOUD_ACCOUNT_ENABLED` remains unset, and native store submissions remain owner-gated.
 >
 > ---
 >
@@ -111,10 +121,9 @@ state as of 2026-12-04, 10:45 Asia/Manila.
 > local-only backup path (RA-BKP-01, fix = WP-01). It also corrects several
 > statements that used to be below (corrected on 2026-12-07 by WP-00: daily cron,
 > issue #23 closed, execplans tracked, `CLAUDE.md`/`AGENTS.md` schema 27 and
-> bootstrap order). Still true and unresolved: `main` has no verified branch protection and
-> production promotion is not CI-gated (RA-OPS-01). The Git deployment hold is in place instead. Where this file and
-> the audit disagree, the audit's verified facts win until this file is
-> rewritten.
+> bootstrap order). Still true and unresolved as of 2026-12-06: `main` has no verified branch protection and
+> production promotion is not CI-gated (RA-OPS-01). The Git deployment hold was in place at that time (superseded on 2026-12-15 by the active Continuous Production Testing policy at the top of this file). Where this historical section and
+> the 2026-12-15+ updates above disagree, the top sections win.
 >
 > **Repository cleanup (2026-12-07, owner-requested):** the owner lifted the
 > "do not touch" rules for PR #194, the six worktrees, the stash and the backup
@@ -267,7 +276,7 @@ was still running when this was written; check `gh run list --branch main`.
 After this handoff PR merges, `main` is its squash commit. Check
 `gh pr list --state merged` for the exact SHA.
 
-Open PRs besides those: only [#194](https://github.com/quantdale/super-habits/pull/194) (head 5abd49f4, CI pin to ubuntu-24.04). **Do not touch, update, or merge #194.**
+Open PRs besides those (as of 2026-12-04 — **[Superseded historical note]**: the owner lifted the PR `#194` hold on 2026-12-07; see Repository cleanup above): previously [#194](https://github.com/quantdale/super-habits/pull/194) (head 5abd49f4, CI pin to ubuntu-24.04).
 
 ### Main CI
 
@@ -295,7 +304,7 @@ Open PRs besides those: only [#194](https://github.com/quantdale/super-habits/pu
   `docs/release/`: support email, privacy approval, store forms, signing,
   screenshots, and final authorization (R15). The web PWA can ship without the
   native store items. Native cannot.
-- **Production promotion policy.** Keep the Git deployment hold until required checks and controlled promotion are verified. `scripts/release-readiness.mjs` now sees the restored hold; it does not verify account-side settings.
+- **Production promotion policy [Superseded historical 2026-12-04 note].** Previously held via `git.deploymentEnabled.main: false`; superseded on 2026-12-15 by the active Continuous Production Testing policy at the top of this file (`vercel.json` `git.deploymentEnabled.main: true` for personal live testing on `https://super-habits.vercel.app`). Native store submissions remain owner-gated.
 - **Review `docs/release/privacy-policy.md`** before publishing. It is still a
   draft.
 
@@ -323,7 +332,7 @@ Open PRs besides those: only [#194](https://github.com/quantdale/super-habits/pu
 - **CG-10: `todos-390-dark` visual golden flake** (see
   `docs/testing/known-gaps.md`). Do not loosen the assertion and do not adopt
   a flaky golden. Goldens come only from reviewed CI artifacts.
-- **Open PR #194.** Do not touch it.
+- **Open PR #194 [Superseded historical 2026-12-04 note].** Owner lifted the #194 hold during the 2026-12-07 repository cleanup.
 
 ### Possible code follow-ups (no owner decision needed)
 
@@ -417,10 +426,7 @@ From the 2026-12-01 audit (base was then `3c1fd6bf`). Ranked:
 - Do not deploy Supabase migrations. Do not unpause `kruubbynsmxzxfdunaal`.
 - Do not touch or recreate the old duplicate Vercel project. Do not use any
   Vercel project other than `super-habits`.
-- Do not rewrite or delete tag `audit/pre-recovery-f242787` or the `archive/*`
-  tags. (PR #194, the old worktrees, the stash and the stale branches were
-  released for cleanup by the owner on 2026-12-07 — see the audit's
-  `11-repository-cleanup.md`.)
+- Do not rewrite or delete protected archive/baseline tags, backup/reference branches, or offline workout media: `audit/pre-recovery-f242787`, `archive/*` tags, `baseline/poc-reference-anim-v1` (`b5b6cabe`), `archive/poc/reference-driven-exercise-animations`, `archive/workout/leg-press-candidate-20261220`, `origin/backup/pre-wipe-2026-10-15-super-habits-audit-pre-recovery-f242787`, `origin/design/momentum-mosaic-reference`, and `C:\Users\palac\Desktop\Exercise_Videos`. (PR #194, the old worktrees, the stash and the stale branches were released for cleanup by the owner on 2026-12-07 — see the audit's `11-repository-cleanup.md`.)
 - Work from latest `origin/main`. Prefer small, disjoint changes. Feature
   work that was in flight should be finished from the WIP branches above,
   after a rebase, not restarted in parallel on the same files.

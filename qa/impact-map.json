@@ -7,26 +7,113 @@
   "rules": [
     {
       "id": "habits",
-      "patterns": ["features/habits/**", "tests/habits.*", "e2e/habits.spec.ts"],
-      "gates": ["qa:fast", "qa:integration", "e2e:journeys:p0"],
-      "tests": ["tests/habits.*.test.ts", "tests/integration/constraints.test.ts"],
-      "journeys": ["@p0", "linked-actions"],
+      "patterns": [
+        "features/habits/**",
+        "reboot/screens/HabitGardenScreen.tsx",
+        "tests/habit*.test.ts",
+        "tests/integration/habit*.test.ts",
+        "tests/todoHabitWriteValidation.test.ts",
+        "tests/integration/todoHabitWriteValidation.test.ts",
+        "e2e/habits*.spec.ts",
+        "e2e/habit-undo-during-refresh.spec.ts",
+        "e2e/journeys/habit-lifecycle-persistence.spec.ts"
+      ],
+      "gates": ["qa:fast", "qa:integration", "qa:journeys"],
+      "tests": [
+        "tests/habits.domain.test.ts",
+        "tests/habits.data.test.ts",
+        "tests/habitCheckIn.domain.test.ts",
+        "tests/habitStreak.domain.test.ts",
+        "tests/habitStreak.singleDefinition.test.ts",
+        "tests/integration/habitConcurrency.test.ts",
+        "tests/integration/habitScheduling.test.ts",
+        "tests/integration/habitLifecycleRules.data.test.ts",
+        "tests/integration/constraints.test.ts"
+      ],
+      "e2eSpecs": [
+        "e2e/habits.spec.ts",
+        "e2e/habits-day-rollover.spec.ts",
+        "e2e/habit-undo-during-refresh.spec.ts",
+        "e2e/habits-write-failure.spec.ts",
+        "e2e/journeys/habit-lifecycle-persistence.spec.ts",
+        "e2e/almanac-conservatory.spec.ts"
+      ],
+      "journeys": [
+        "@p0",
+        "e2e/journeys/habit-lifecycle-persistence.spec.ts",
+        "e2e/journeys/chain-reaction.spec.ts"
+      ],
       "broadRegression": false
     },
     {
       "id": "todos",
-      "patterns": ["features/todos/**", "tests/todos.*", "e2e/todos.spec.ts"],
-      "gates": ["qa:fast", "qa:integration", "e2e:journeys:p0"],
-      "tests": ["tests/todos.*.test.ts", "tests/integration/constraints.test.ts"],
-      "journeys": ["@p0", "recurring-todo", "linked-actions"],
+      "patterns": [
+        "features/todos/**",
+        "reboot/screens/QuestBoardScreen.tsx",
+        "tests/todo*.test.ts",
+        "tests/recurrence*.test.ts",
+        "tests/taskConservatory.test.ts",
+        "tests/integration/todo*.test.ts",
+        "tests/integration/recurring*.test.ts",
+        "e2e/todos*.spec.ts",
+        "e2e/todo-quickadd-*.spec.ts"
+      ],
+      "gates": ["qa:fast", "qa:integration", "qa:journeys"],
+      "tests": [
+        "tests/todos.domain.test.ts",
+        "tests/todos.data.test.ts",
+        "tests/todos.listContract.test.ts",
+        "tests/todos.recurringSeries.data.test.ts",
+        "tests/integration/recurringExpansion.test.ts",
+        "tests/integration/recurringRolloverLifecycle.test.ts",
+        "tests/integration/todoRecurringEditScope.test.ts",
+        "tests/integration/todoBulk.data.test.ts",
+        "tests/integration/constraints.test.ts"
+      ],
+      "e2eSpecs": [
+        "e2e/todos.spec.ts",
+        "e2e/todo-quickadd-durability.spec.ts",
+        "e2e/todos-day-rollover.spec.ts",
+        "e2e/todos-write-failure.spec.ts",
+        "e2e/almanac-conservatory.spec.ts"
+      ],
+      "journeys": ["@p0", "e2e/journeys/a-tuesday.spec.ts", "e2e/journeys/chain-reaction.spec.ts"],
       "broadRegression": false
     },
     {
       "id": "calories",
-      "patterns": ["features/calories/**", "tests/calories.*", "e2e/calories.spec.ts"],
-      "gates": ["qa:fast", "qa:integration", "e2e:journeys:p0"],
-      "tests": ["tests/calories.*.test.ts", "tests/integration/dateKeys.test.ts"],
-      "journeys": ["@p0", "offline/reconnect"],
+      "patterns": [
+        "features/calories/**",
+        "reboot/screens/FlavorKitchenScreen.tsx",
+        "reboot/nutrition/**",
+        "public/media/foods/**",
+        "tests/calorie*.test.ts",
+        "tests/savedMeal*.test.ts",
+        "tests/foodAtlas.test.ts",
+        "tests/integration/calorie*.test.ts",
+        "tests/integration/savedMeal*.test.ts",
+        "e2e/calories*.spec.ts"
+      ],
+      "gates": ["qa:fast", "qa:integration", "qa:journeys"],
+      "tests": [
+        "tests/calories.domain.test.ts",
+        "tests/calories.data.test.ts",
+        "tests/calorieEntryWriteValidation.test.ts",
+        "tests/savedMealWriteValidation.test.ts",
+        "tests/foodAtlas.test.ts",
+        "tests/integration/caloriesIntegrity.test.ts",
+        "tests/integration/caloriesW10LoggingIntegrity.test.ts",
+        "tests/integration/calorieEntryWriteValidation.test.ts",
+        "tests/integration/savedMealUniqueness.test.ts",
+        "tests/integration/dateKeys.test.ts"
+      ],
+      "e2eSpecs": [
+        "e2e/calories.spec.ts",
+        "e2e/calories-day-navigation.spec.ts",
+        "e2e/calories-unsaved-draft.spec.ts",
+        "e2e/calories-health-write-failure.spec.ts"
+      ],
+      "journeys": ["@p0", "e2e/journeys/the-commute.spec.ts"],
       "broadRegression": false
     },
     {
@@ -35,9 +122,9 @@
         "features/workout/**",
         "reboot/screens/EnergyArenaScreen.tsx",
         "reboot/workout/**",
-        "tests/workout.*",
-        "tests/integration/workout*",
-        "tests/workoutReminderScheduler.test.ts",
+        "reboot/studio3d/**",
+        "tests/workout*.test.ts",
+        "tests/integration/workout*.test.ts",
         "e2e/workout*.spec.ts",
         "core/notifications/WorkoutReminderHost.tsx",
         "core/notifications/workoutReminder*.ts",
@@ -52,17 +139,79 @@
         "qa:native:smoke",
         "qa:native:targeted",
         "qa:native:lifecycle",
-        "e2e:sync",
+        "qa:sync",
         "qa:full"
       ],
       "tests": [
         "tests/workout.domain.test.ts",
         "tests/workout.data.test.ts",
+        "tests/workout.pr.test.ts",
+        "tests/workout.units.test.ts",
+        "tests/workoutReminderScheduler.test.ts",
+        "tests/workoutDemoStudio.test.ts",
+        "tests/workoutMotionQaGate.test.ts",
         "tests/integration/workoutIntegrity.test.ts",
-        "tests/integration/portableExportImport.test.ts",
-        "tests/workoutReminderScheduler.test.ts"
+        "tests/integration/workoutMutationIntegrity.data.test.ts",
+        "tests/integration/workoutSaveIntegrity.data.test.ts",
+        "tests/integration/portableExportImport.test.ts"
       ],
-      "journeys": ["workout", "gym-v2", "@p0", "@sync", "native-persistence", "native-lifecycle"],
+      "e2eSpecs": [
+        "e2e/workout.spec.ts",
+        "e2e/workout-gym-v2.spec.ts",
+        "e2e/workout-studio3d.spec.ts",
+        "e2e/workout-write-failure.spec.ts"
+      ],
+      "journeys": ["@p0", "@sync", "e2e/journeys/a-tuesday.spec.ts"],
+      "broadRegression": true
+    },
+    {
+      "id": "backup-and-portable",
+      "patterns": [
+        "core/backup/**",
+        "core/portable/**",
+        "lib/checksum.ts",
+        "lib/portableOwnerFingerprint.ts",
+        "lib/importOrigin.ts",
+        "features/settings/SettingsPortableSection.tsx",
+        "features/settings/SettingsLocalOnlyBackupSection.tsx",
+        "scripts/qualify-backup-*.mjs",
+        "tests/backup*.test.ts",
+        "tests/portable*.test.ts",
+        "tests/checksum.test.ts",
+        "tests/generationSupabaseMock.test.ts",
+        "tests/integration/backup*.test.ts",
+        "tests/integration/portable*.test.ts",
+        "tests/integration/publishedGenerations.test.ts",
+        "tests/integration/generationClientRecovery.test.ts",
+        "tests/integration/backfillRaceIntegrity.test.ts",
+        "tests/integration/goalProgressImportRange.test.ts",
+        "tests/integration/importedOwnershipAdoption.test.ts",
+        "tests/integration/notificationPrefsBackupRoundTrip.test.ts",
+        "tests/integration/settingsOnlyImportOwnership.test.ts",
+        "e2e/portable-backup.spec.ts"
+      ],
+      "gates": ["qa:fast", "backup:qualify", "qa:integration", "qa:journeys", "qa:sync", "qa:full"],
+      "tests": [
+        "tests/backupInventoryCoherence.test.ts",
+        "tests/backupManifest.test.ts",
+        "tests/backupSettings.test.ts",
+        "tests/backupValidators.test.ts",
+        "tests/portableFormat.test.ts",
+        "tests/checksum.test.ts",
+        "tests/integration/backupRestore.test.ts",
+        "tests/integration/backupCheckpoint.test.ts",
+        "tests/integration/backupBackfill.test.ts",
+        "tests/integration/publishedGenerations.test.ts",
+        "tests/integration/portableExportImport.test.ts",
+        "tests/integration/portableImportCorruption.test.ts"
+      ],
+      "e2eSpecs": ["e2e/portable-backup.spec.ts", "e2e/journeys/portable-owner-recovery.spec.ts"],
+      "journeys": [
+        "@sync",
+        "@portable-owner",
+        "e2e/journeys/portable-owner-recovery.spec.ts",
+        "e2e/journeys/new-phone-v2.spec.ts"
+      ],
       "broadRegression": true
     },
     {
@@ -71,34 +220,70 @@
         "core/auth/**",
         "core/sync/**",
         "lib/supabase.ts",
+        "lib/cloudAccount.ts",
+        "lib/supabaseAuthOptions.ts",
         "core/providers/AppProviders.tsx",
         "features/settings/SettingsBackupSection.tsx",
-        "tests/*sync*",
-        "tests/*restore*",
+        "tests/sync*.test.ts",
+        "tests/outbox*.test.ts",
+        "tests/restore*.test.ts",
         "tests/account*.test.ts",
+        "tests/cloudAccount*.test.ts",
+        "tests/supabase*.test.ts",
         "tests/portableAccountGating.test.ts",
+        "tests/settingsRemoteUnavailable.test.ts",
+        "tests/core/providers/previewAdoption.test.ts",
+        "tests/integration/sync*.test.ts",
+        "tests/integration/deleteSyncAtomicity.test.ts",
+        "tests/integration/hardDeleteSync.test.ts",
+        "tests/integration/restore.test.ts",
+        "tests/integration/legacyV1RestoreTransaction.test.ts",
+        "tests/integration/protectedCloudRestore.test.ts",
+        "tests/integration/disposableCloudRoundTrip.test.ts",
+        "tests/integration/ownerCacheCommitBoundary.test.ts",
+        "tests/integration/settingsIntentRetry.test.ts",
+        "tests/integration/settingsOutboxAtomicity.test.ts",
         "tests/integration/account*.test.ts",
         "tests/integration/portableOwnerRecovery.test.ts",
         "e2e/helpers/failure.ts",
         "e2e/journeys/recoverable-account-v1.spec.ts",
         "e2e/journeys/portable-owner-recovery.spec.ts"
       ],
-      "gates": ["qa:fast", "qa:integration", "e2e:journeys", "e2e:sync"],
+      "gates": ["qa:fast", "qa:integration", "build:e2e", "e2e:journeys", "qa:sync"],
       "tests": [
         "tests/sync.engine.test.ts",
+        "tests/outboxRetryAccounting.test.ts",
+        "tests/outboxTerminalFailure.test.ts",
         "tests/restore.coordinator.test.ts",
-        "tests/integration/restore.test.ts",
-        "tests/account*.test.ts",
+        "tests/cloudAccount.test.ts",
+        "tests/account.coordinator.test.ts",
+        "tests/account.domain.test.ts",
+        "tests/accountRemoteFingerprint.test.ts",
+        "tests/accountSupabaseMock.contract.test.ts",
+        "tests/accountSupabaseMock.drift.test.ts",
         "tests/portableAccountGating.test.ts",
-        "tests/integration/account*.test.ts",
+        "tests/integration/syncOutbox.test.ts",
+        "tests/integration/deleteSyncAtomicity.test.ts",
+        "tests/integration/hardDeleteSync.test.ts",
+        "tests/integration/restore.test.ts",
+        "tests/integration/accountOwnership.test.ts",
+        "tests/integration/accountOwnershipTransition.test.ts",
+        "tests/integration/accountRecoverySqlite.test.ts",
         "tests/integration/portableOwnerRecovery.test.ts"
+      ],
+      "e2eSpecs": [
+        "e2e/journeys/recoverable-account-v1.spec.ts",
+        "e2e/journeys/portable-owner-recovery.spec.ts",
+        "e2e/journeys/new-phone-v2.spec.ts",
+        "e2e/journeys/bad-backend.spec.ts",
+        "e2e/journeys/the-commute.spec.ts"
       ],
       "journeys": [
         "@sync",
         "@portable-owner",
-        "recoverable-account-v1",
-        "offline/reconnect",
-        "restore"
+        "@account-v1",
+        "e2e/journeys/recoverable-account-v1.spec.ts",
+        "e2e/journeys/portable-owner-recovery.spec.ts"
       ],
       "broadRegression": true
     },
@@ -106,61 +291,484 @@
       "id": "linked-actions",
       "patterns": [
         "core/linked-actions/**",
-        "tests/linkedActions*",
-        "tests/integration/linkedActions.test.ts"
+        "tests/linkedActions*.test.ts",
+        "tests/integration/linkedAction*.test.ts",
+        "tests/integration/linkedRuleOwnerRecheck.test.ts",
+        "tests/integration/composedParentRuleSave.test.ts",
+        "tests/integration/m3LinkedActionsIntegrity.test.ts",
+        "e2e/m3-linked-actions.spec.ts",
+        "e2e/linked-actions-log.spec.ts",
+        "e2e/journeys/chain-reaction*.spec.ts"
       ],
-      "gates": ["qa:fast", "qa:integration", "e2e:journeys", "qa:simulation"],
-      "tests": ["tests/linkedActions*.test.ts", "tests/integration/linkedActions.test.ts"],
-      "journeys": ["linked-actions", "power-user"],
+      "gates": ["qa:fast", "qa:integration", "build:e2e", "e2e:journeys", "qa:simulation"],
+      "tests": [
+        "tests/linkedActions.data.test.ts",
+        "tests/linkedActions.engine.test.ts",
+        "tests/linkedActions.types.test.ts",
+        "tests/linkedActionsEditor.model.test.ts",
+        "tests/linkedActionsPolicy.test.ts",
+        "tests/integration/linkedActions.test.ts",
+        "tests/integration/linkedActionsCrashRecovery.test.ts",
+        "tests/integration/linkedActionEffectsExactlyOnce.test.ts"
+      ],
+      "e2eSpecs": [
+        "e2e/m3-linked-actions.spec.ts",
+        "e2e/linked-actions-log.spec.ts",
+        "e2e/journeys/chain-reaction.spec.ts"
+      ],
+      "journeys": [
+        "e2e/journeys/chain-reaction.spec.ts",
+        "e2e/journeys/chain-reaction-habit-increment.spec.ts"
+      ],
       "broadRegression": true
     },
     {
       "id": "date-and-time",
       "patterns": [
         "lib/time.ts",
+        "scripts/qa-timezones.mjs",
         "tests/time.test.ts",
         "tests/integration/dateKeys.test.ts",
         "e2e/helpers/clock.ts",
         "e2e/journeys/past-midnight-*.spec.ts"
       ],
-      "gates": ["qa:fast", "qa:integration", "qa:timezones", "e2e:journeys", "qa:full"],
+      "gates": [
+        "qa:fast",
+        "qa:integration",
+        "qa:timezones",
+        "build:e2e",
+        "e2e:journeys",
+        "qa:full"
+      ],
       "tests": ["tests/time.test.ts", "tests/integration/dateKeys.test.ts"],
-      "journeys": ["past-midnight", "recurring-todo", "streaks", "calories", "pomodoro"],
+      "e2eSpecs": [
+        "e2e/journeys/past-midnight-freshness.spec.ts",
+        "e2e/journeys/past-midnight-writes.spec.ts"
+      ],
+      "journeys": [
+        "@p0",
+        "e2e/journeys/past-midnight-freshness.spec.ts",
+        "e2e/journeys/past-midnight-writes.spec.ts"
+      ],
       "broadRegression": true
     },
     {
       "id": "e2e-and-simulation-infrastructure",
       "patterns": [
-        "e2e/**",
+        "e2e/**/*.ts",
+        "e2e/__screenshots__/**",
+        "e2e/fixtures/**",
         "simulation/**",
+        "core/simulation/**",
         "playwright.config.ts",
         "vitest.config.ts",
         "scripts/serve-e2e.js",
         "scripts/qa-repeat.mjs",
         "scripts/repeat.mjs",
-        "tests/repeat.test.ts"
+        "scripts/qa-simulation.mjs",
+        "scripts/e2e-retry-report.mjs",
+        "scripts/metro-sim-bridge-resolver.js",
+        "scripts/a11y-focus-probe.mjs",
+        "scripts/capture-*.js",
+        "tests/repeat.test.ts",
+        "tests/simulation*.test.ts",
+        "tests/setup.ts",
+        "tests/integration/setup.ts",
+        "tests/integration/helpers/**",
+        "tests/integration/fixtures/**",
+        "tests/integration/fixtures.test.ts",
+        "tests/integration/browserFixtureContracts.test.ts",
+        "tests/integration/corpus*.test.ts",
+        "tests/integration/simulationBridgeValidation.test.ts"
       ],
       "gates": ["qa:fast", "qa:integration", "qa:journeys", "qa:simulation", "qa:full"],
-      "tests": ["tests/simulation.*.test.ts", "tests/repeat.test.ts"],
-      "journeys": ["@p0", "full deterministic library"],
+      "tests": [
+        "tests/simulation.backend.guard.test.ts",
+        "tests/simulation.oracleIntegrity.test.ts",
+        "tests/simulationArtifactRoot.test.ts",
+        "tests/integration/simulationBridgeValidation.test.ts",
+        "tests/repeat.test.ts"
+      ],
+      "e2eSpecs": [
+        "e2e/infrastructure.spec.ts",
+        "e2e/determinism.spec.ts",
+        "simulation/runner/specs/selfTest.spec.ts",
+        "simulation/runner/specs/oracleIntegrity.spec.ts",
+        "simulation/runner/specs/repro.spec.ts"
+      ],
+      "journeys": ["@p0", "@smoke"],
       "broadRegression": true
     },
     {
       "id": "database-and-migrations",
       "patterns": [
         "core/db/**",
-        "tests/db.*",
+        "core/storage/**",
+        "lib/id.ts",
+        "lib/validation.ts",
+        "lib/pendingLocalWork.ts",
+        "lib/snapshotSequencer.ts",
+        "tests/db*.test.ts",
+        "tests/appMeta.test.ts",
+        "tests/id.test.ts",
+        "tests/validation.test.ts",
+        "tests/localDbPhase.test.ts",
+        "tests/pendingLocalWork.test.ts",
+        "tests/storage*.test.ts",
+        "tests/bootstrapErrorMessage.test.ts",
+        "tests/migrationChainIntegrity.test.ts",
+        "tests/planningSchemaConvergence.test.ts",
+        "tests/planningWriteError.test.ts",
+        "tests/m1DataIntegrity.test.ts",
+        "tests/m2CoreExperience.test.ts",
+        "tests/systemsHardeningFixes.test.ts",
         "tests/integration/migrations.test.ts",
-        "tests/integration/constraints.test.ts"
+        "tests/integration/migrationFixtures.test.ts",
+        "tests/integration/schemaVersionIntegrity.test.ts",
+        "tests/integration/constraints.test.ts",
+        "tests/integration/softDelete.test.ts",
+        "tests/integration/hotPathIndexes.test.ts",
+        "tests/integration/storageWriteFailure.test.ts",
+        "tests/integration/transactionsConcurrency.test.ts",
+        "tests/integration/duplicateWriteProbes.test.ts",
+        "tests/integration/durableOperationBoundaries.test.ts",
+        "tests/integration/m1ProductResetInvariants.test.ts",
+        "tests/integration/m2CoreExperience.test.ts",
+        "e2e/newer-database-recovery.spec.ts"
       ],
       "gates": ["qa:fast", "qa:integration", "qa:full"],
       "tests": [
         "tests/db.client.test.ts",
+        "tests/dbOwnership.test.ts",
+        "tests/appMeta.test.ts",
+        "tests/id.test.ts",
+        "tests/validation.test.ts",
+        "tests/storageSafety.test.ts",
+        "tests/migrationChainIntegrity.test.ts",
         "tests/integration/migrations.test.ts",
-        "tests/integration/constraints.test.ts"
+        "tests/integration/schemaVersionIntegrity.test.ts",
+        "tests/integration/constraints.test.ts",
+        "tests/integration/softDelete.test.ts",
+        "tests/integration/transactionsConcurrency.test.ts"
       ],
-      "journeys": ["cold start", "restore"],
+      "e2eSpecs": ["e2e/newer-database-recovery.spec.ts", "e2e/journeys/smoke.spec.ts"],
+      "journeys": ["@smoke", "@p0", "e2e/journeys/new-phone-v2.spec.ts"],
       "broadRegression": true
+    },
+    {
+      "id": "reboot-web-shell",
+      "patterns": [
+        "reboot/screens/SanctuaryHome.tsx",
+        "reboot/screens/TrophyVaultScreen.tsx",
+        "reboot/shell/**",
+        "reboot/store/useRebootData.ts",
+        "reboot/components/**",
+        "reboot/progression/**",
+        "core/shell/**",
+        "core/events/**",
+        "features/shared/**",
+        "lib/foregroundListeners.ts",
+        "lib/useForegroundRefresh.ts",
+        "lib/useGuardedAsyncRefresh.ts",
+        "lib/rewardFeedback.ts",
+        "lib/editableDraft.ts",
+        "lib/numericInput.ts",
+        "lib/preferencePrecedence.ts",
+        "lib/submitGuard.ts",
+        "lib/horizontalScrollViewportStyle.ts",
+        "tests/reboot*.test.ts",
+        "tests/activeSessionBus.test.ts",
+        "tests/almanacEngine.test.ts",
+        "tests/festivalCalendar.test.ts",
+        "tests/foregroundListeners.test.ts",
+        "tests/githubHeatmap.domain.test.ts",
+        "tests/healthNavigationW10.test.ts",
+        "tests/heroIcon*.test.ts",
+        "tests/historyMirror.test.ts",
+        "tests/livingWorlds.test.ts",
+        "tests/monument3d.test.ts",
+        "tests/motion*.test.ts",
+        "tests/numberStepperFieldSanitize.test.ts",
+        "tests/numericInput.test.ts",
+        "tests/optionRow.test.ts",
+        "tests/pressable3D.test.ts",
+        "tests/progressIndicators.test.ts",
+        "tests/reward*.test.ts",
+        "tests/sectionErrorBoundary.test.ts",
+        "tests/sectionRefreshBus.test.ts",
+        "tests/segmentedControlSizing.test.ts",
+        "tests/settingsRuntimeValidation.test.ts",
+        "tests/spaceActivation.test.ts",
+        "tests/store-declaration-drift.test.ts",
+        "tests/textFieldA11y.test.ts",
+        "tests/uiTouchTargetContract.test.ts",
+        "tests/unsavedDrafts.test.ts",
+        "tests/useGuardedAsyncRefresh.test.ts",
+        "tests/lib/*.test.ts"
+      ],
+      "gates": ["qa:fast", "qa:integration", "qa:journeys"],
+      "tests": [
+        "tests/rebootEvidenceFixes.test.ts",
+        "tests/activeSessionBus.test.ts",
+        "tests/foregroundListeners.test.ts",
+        "tests/useGuardedAsyncRefresh.test.ts",
+        "tests/livingWorlds.test.ts",
+        "tests/githubHeatmap.domain.test.ts",
+        "tests/uiTouchTargetContract.test.ts",
+        "tests/lib/editableDraft.test.ts",
+        "tests/lib/preferencePrecedence.test.ts"
+      ],
+      "e2eSpecs": [
+        "e2e/navigation-history.spec.ts",
+        "e2e/section-crash-isolation.spec.ts",
+        "e2e/a11y.spec.ts",
+        "e2e/v2-keyboard-focus.spec.ts",
+        "e2e/web-console-warnings.spec.ts",
+        "e2e/quick-capture-reselect-type.spec.ts"
+      ],
+      "journeys": ["@p0", "@smoke"],
+      "broadRegression": false
+    },
+    {
+      "id": "command-and-overview",
+      "patterns": [
+        "features/command/**",
+        "features/overview/**",
+        "features/quick-capture/**",
+        "tests/command*.test.ts",
+        "tests/ask.retrieval.test.ts",
+        "tests/overview.test.ts",
+        "tests/quickCapture*.test.ts",
+        "tests/captureAndCommandContrast.test.ts",
+        "tests/parseAiCommand.normalize.test.ts",
+        "tests/userAiAsk.normalize.test.ts",
+        "tests/integration/command*.test.ts",
+        "tests/integration/quickCapture*.test.ts",
+        "e2e/overview*.spec.ts",
+        "e2e/quick-capture-reselect-type.spec.ts"
+      ],
+      "gates": ["qa:fast", "qa:integration", "qa:journeys"],
+      "tests": [
+        "tests/command.domain.test.ts",
+        "tests/command.executor.test.ts",
+        "tests/overview.test.ts",
+        "tests/quickCapture.test.ts",
+        "tests/integration/commandCenterV2.test.ts",
+        "tests/integration/quickCaptureCalorieSavedMeal.test.ts"
+      ],
+      "e2eSpecs": [
+        "e2e/overview.spec.ts",
+        "e2e/overview-today-integrity.spec.ts",
+        "e2e/quick-capture-reselect-type.spec.ts"
+      ],
+      "journeys": ["@p0"],
+      "broadRegression": false
+    },
+    {
+      "id": "theming-and-contrast",
+      "patterns": [
+        "core/theme/**",
+        "reboot/theme.ts",
+        "constants/sectionColors.ts",
+        "scripts/validate-theme-contrast.mjs",
+        "tests/theme*.test.ts",
+        "tests/sectionAccentSurfaces.test.ts",
+        "tests/sectionColors.test.ts",
+        "e2e/theming*.spec.ts",
+        "e2e/v2-surfaces-aa.spec.ts"
+      ],
+      "gates": ["qa:fast", "validate:themes", "qa:journeys"],
+      "tests": [
+        "tests/theme.registry.test.ts",
+        "tests/sectionAccentSurfaces.test.ts",
+        "tests/sectionColors.test.ts"
+      ],
+      "e2eSpecs": [
+        "e2e/theming.spec.ts",
+        "e2e/theming-brand-hue.spec.ts",
+        "e2e/v2-surfaces-aa.spec.ts"
+      ],
+      "journeys": ["@p0"],
+      "broadRegression": false
+    },
+    {
+      "id": "gamification",
+      "patterns": [
+        "features/gamification/**",
+        "reboot/screens/TrophyVaultScreen.tsx",
+        "reboot/progression/**",
+        "scripts/generate-reward-sounds.mjs",
+        "tests/gamification*.test.ts",
+        "tests/integration/gamification*.test.ts",
+        "tests/integration/rewardReconcileBudget.test.ts",
+        "e2e/gamification.spec.ts",
+        "e2e/gamification-surfaces.spec.ts",
+        "e2e/reward-key-upgrade.spec.ts",
+        "e2e/almanac-conservatory.spec.ts"
+      ],
+      "gates": ["qa:fast", "qa:integration", "qa:journeys"],
+      "tests": [
+        "tests/gamification.domain.test.ts",
+        "tests/gamificationSurfaces.test.ts",
+        "tests/integration/gamification.test.ts",
+        "tests/integration/rewardReconcileBudget.test.ts"
+      ],
+      "e2eSpecs": [
+        "e2e/gamification.spec.ts",
+        "e2e/gamification-surfaces.spec.ts",
+        "e2e/reward-key-upgrade.spec.ts",
+        "e2e/almanac-conservatory.spec.ts"
+      ],
+      "journeys": ["@p0"],
+      "broadRegression": false
+    },
+    {
+      "id": "ai-assistant",
+      "patterns": [
+        "features/assistant/**",
+        "features/settings/SettingsScreen.tsx",
+        "tests/m4AssistantTransportAndProfiles.test.ts",
+        "tests/ai*.test.ts",
+        "tests/integration/m4Assistant*.test.ts",
+        "e2e/assistant-byom-mock.spec.ts"
+      ],
+      "gates": ["qa:fast", "qa:integration", "qa:journeys"],
+      "tests": [
+        "tests/m4AssistantTransportAndProfiles.test.ts",
+        "tests/aiSecurity.test.ts",
+        "tests/integration/m4AssistantBatchSafety.test.ts",
+        "tests/integration/m4AssistantRuntimeAndBackup.test.ts"
+      ],
+      "e2eSpecs": ["e2e/assistant-byom-mock.spec.ts"],
+      "journeys": ["@p0"],
+      "broadRegression": false
+    },
+    {
+      "id": "settings",
+      "patterns": [
+        "features/settings/**",
+        "features/assistant/SettingsAssistantSection.tsx",
+        "tests/settingsRemoteUnavailable.test.ts",
+        "tests/settingsRuntimeValidation.test.ts",
+        "e2e/settings*.spec.ts",
+        "e2e/local-only-mode.spec.ts",
+        "e2e/journeys/settings-ripple.spec.ts",
+        "e2e/journeys/settings-remote-unavailable.spec.ts"
+      ],
+      "gates": ["qa:fast", "qa:integration", "qa:journeys"],
+      "tests": [
+        "tests/settingsRemoteUnavailable.test.ts",
+        "tests/settingsRuntimeValidation.test.ts"
+      ],
+      "e2eSpecs": [
+        "e2e/settings.spec.ts",
+        "e2e/settings-v2-p18.spec.ts",
+        "e2e/local-only-mode.spec.ts",
+        "e2e/journeys/settings-ripple.spec.ts"
+      ],
+      "journeys": [
+        "@p0",
+        "e2e/journeys/settings-ripple.spec.ts",
+        "e2e/journeys/settings-remote-unavailable.spec.ts"
+      ],
+      "broadRegression": false
+    },
+    {
+      "id": "pwa-and-build-pipeline",
+      "patterns": [
+        "core/pwa/**",
+        "public/sw.js",
+        "public/manifest.json",
+        "public/icon-*.png",
+        "public/privacy.html",
+        "package.json",
+        "package-lock.json",
+        "tsconfig.json",
+        "metro.config.js",
+        "vercel.json",
+        "babel.config.js",
+        "eslint*.mjs",
+        "tailwind.config.js",
+        "global.css",
+        "nativewind-env.d.ts",
+        ".nvmrc",
+        "patches/**",
+        "plugins/**",
+        "types/**",
+        ".github/workflows/ci.yml",
+        ".github/workflows/web-e2e-validation.yml",
+        "scripts/build-*.mjs",
+        "scripts/hermetic-build.mjs",
+        "scripts/pwa-shell-revision.mjs",
+        "scripts/prepare-shell-b.mjs",
+        "scripts/audit-runtime-deps.mjs",
+        "scripts/journey-label-parity.mjs",
+        "scripts/release-facts-guard.mjs",
+        "scripts/release-profile-guard.mjs",
+        "scripts/cloud-native-isolation.mjs",
+        "scripts/legacy-name-inventory.mjs",
+        "scripts/web-*.mjs",
+        "scripts/release-readiness.mjs",
+        "scripts/vercel-ignore-build.sh",
+        "tests/serviceWorkerCache.test.ts",
+        "tests/auditRuntimeDeps.test.ts",
+        "tests/runtimeAdvisoryOverrides.test.ts",
+        "tests/checkNode.test.ts",
+        "tests/eslintLayering.test.ts",
+        "tests/legacyNameInventory.test.ts",
+        "tests/releaseFactsGuard.test.ts",
+        "tests/vercelIgnoreBuild.test.ts",
+        "tests/vercelProductionHold.test.ts",
+        "e2e/pwa-*.spec.ts"
+      ],
+      "gates": ["qa:fast", "qa:journeys", "qa:full", "e2e:shell-upgrade"],
+      "tests": [
+        "tests/serviceWorkerCache.test.ts",
+        "tests/releaseFactsGuard.test.ts",
+        "tests/auditRuntimeDeps.test.ts",
+        "tests/vercelIgnoreBuild.test.ts",
+        "tests/eslintLayering.test.ts"
+      ],
+      "e2eSpecs": ["e2e/pwa-update.spec.ts", "e2e/pwa-shell-upgrade.spec.ts"],
+      "journeys": ["@p0"],
+      "broadRegression": true
+    },
+    {
+      "id": "supabase-schema-and-functions",
+      "patterns": [
+        "supabase/**",
+        ".github/workflows/supabase-deploy.yml",
+        "scripts/validate-supabase-schema.mjs"
+      ],
+      "gates": ["qa:fast", "supabase:schema:validate", "qa:integration", "qa:sync"],
+      "tests": [
+        "tests/accountSupabaseMock.drift.test.ts",
+        "tests/backupGenerationSchemaGuard.test.ts",
+        "tests/parseAiCommand.normalize.test.ts",
+        "tests/userAiAsk.normalize.test.ts",
+        "tests/aiSecurity.test.ts",
+        "tests/aiEdgeLogPrivacy.test.ts"
+      ],
+      "e2eSpecs": [
+        "e2e/journeys/recoverable-account-v1.spec.ts",
+        "e2e/journeys/new-phone-v2.spec.ts"
+      ],
+      "journeys": ["@sync", "@account-v1"],
+      "broadRegression": true
+    },
+    {
+      "id": "studio-media-and-motion",
+      "patterns": [
+        "public/studio3d/**",
+        "public/media/exercises/**",
+        "tools/motion-pipeline/**",
+        "assets/**"
+      ],
+      "gates": ["qa:fast", "qa:journeys"],
+      "tests": ["tests/workoutMotionQaGate.test.ts", "tests/workoutDemoStudio.test.ts"],
+      "e2eSpecs": ["e2e/workout-studio3d.spec.ts"],
+      "journeys": ["@p0"],
+      "broadRegression": false
     },
     {
       "id": "native-ui-and-persistence",
@@ -169,13 +777,24 @@
         "core/ui/**",
         "reboot/**",
         "features/*/*Screen.tsx",
-        "features/settings/**",
         "app.json",
         "eas.json"
       ],
-      "gates": ["qa:fast", "qa:integration", "qa:native:smoke", "qa:native:targeted"],
-      "tests": [],
-      "journeys": ["native-smoke", "native-persistence"],
+      "gates": [
+        "qa:fast",
+        "qa:integration",
+        "qa:journeys",
+        "qa:native:smoke",
+        "qa:native:targeted"
+      ],
+      "tests": ["tests/rebootEvidenceFixes.test.ts"],
+      "e2eSpecs": [
+        "e2e/not-found-route.spec.ts",
+        "e2e/section-crash-isolation.spec.ts",
+        "e2e/a11y.spec.ts",
+        "e2e/navigation-history.spec.ts"
+      ],
+      "journeys": ["@p0", "@smoke"],
       "broadRegression": false
     },
     {
@@ -184,19 +803,40 @@
         "features/pomodoro/**",
         "reboot/screens/FocusObservatoryScreen.tsx",
         "reboot/store/useRebootSession.ts",
+        "core/notifications/**",
         "lib/notifications.ts",
+        "lib/expoNotifications*.ts",
+        "lib/notificationConstants.ts",
+        "lib/focusAudio.ts",
         "core/providers/**",
-        "eas.json"
+        "eas.json",
+        "tests/pomodoro*.test.ts",
+        "tests/notification*.test.ts",
+        "tests/inAppNotices.test.ts",
+        "tests/integration/pomodoro*.test.ts",
+        "e2e/pomodoro*.spec.ts"
       ],
       "gates": [
         "qa:fast",
         "qa:integration",
+        "qa:full",
         "qa:native:lifecycle",
         "qa:native:android",
         "qa:native:ios"
       ],
-      "tests": [],
-      "journeys": ["native-lifecycle", "native-notifications"],
+      "tests": [
+        "tests/pomodoro.domain.test.ts",
+        "tests/pomodoro.data.test.ts",
+        "tests/pomodoro.startup.test.ts",
+        "tests/pomodoro.presets.test.ts",
+        "tests/notifications.test.ts",
+        "tests/notifications.reminderPlanning.test.ts",
+        "tests/notificationResponseDispatcher.test.ts",
+        "tests/integration/pomodoroActiveTimer.data.test.ts",
+        "tests/integration/pomodoroStartupIntent.test.ts"
+      ],
+      "e2eSpecs": ["e2e/pomodoro.spec.ts", "e2e/pomodoro-write-failure.spec.ts"],
+      "journeys": ["@p0"],
       "broadRegression": true
     },
     {
@@ -205,36 +845,67 @@
         ".maestro/**",
         ".eas/workflows/**",
         ".github/workflows/ios-native-e2e.yml",
-        "scripts/qa-native.mjs",
+        "scripts/qa-native*.mjs",
         "scripts/native-*.mjs",
-        "scripts/qa-ios-simctl.mjs",
-        "tests/native*.test.ts",
-        "tests/qaNative*.test.ts",
-        "tests/qaIosSimctl.test.ts"
+        "scripts/qa-ios-*.mjs",
+        "tests/maestroIosFlowGuards.test.ts"
       ],
       "gates": ["qa:fast", "qa:native:smoke", "qa:native:lifecycle", "qa:full"],
-      "tests": ["tests/maestro*.test.ts"],
-      "journeys": ["native smoke and targeted flows"],
+      "tests": ["tests/maestroIosFlowGuards.test.ts"],
+      "e2eSpecs": [],
+      "journeys": [],
       "broadRegression": true
     },
     {
       "id": "agent-workflow-and-documentation",
       "patterns": [
         "AGENTS.md",
+        "CLAUDE.md",
+        "README.md",
+        "ONBOARDING.md",
+        "e2e/README.md",
         ".agent/**",
         ".agents/**",
+        ".claude/**",
         ".codex/**",
         ".cursor/**",
-        ".github/workflows/ci.yml",
+        ".cursorrules",
+        ".cursorignore",
+        ".kimi/**",
+        ".kimi-code/**",
+        ".opencode/**",
+        ".github/copilot-instructions.md",
+        ".github/lsp.json",
+        ".github/prompts/**",
+        ".github/skills/**",
+        ".vscode/**",
+        ".devcontainer/**",
+        ".prettierrc.json",
+        ".prettierignore",
+        ".gitignore",
+        ".mcp.json",
+        ".env.example",
         "docs/**",
         "openspec/**",
         "qa/impact-map.json",
         "scripts/agent-execplan.mjs",
         "scripts/qa-impact.mjs",
-        "scripts/release-facts-guard.mjs"
+        "scripts/quarantine-register-parity.mjs",
+        "scripts/dev-doctor.mjs",
+        "scripts/clean.mjs",
+        "scripts/new-migration.mjs",
+        "scripts/mcp-addons-preflight.mjs",
+        "tests/agentDocConsistency.test.ts",
+        "tests/qaImpact.test.ts",
+        "tests/quarantineRegisterParity.test.ts"
       ],
       "gates": ["qa:fast"],
-      "tests": [],
+      "tests": [
+        "tests/agentDocConsistency.test.ts",
+        "tests/qaImpact.test.ts",
+        "tests/quarantineRegisterParity.test.ts"
+      ],
+      "e2eSpecs": [],
       "journeys": [],
       "broadRegression": false
     }

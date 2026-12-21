@@ -20,6 +20,11 @@ import { spawn } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  describeStrippedEnv,
+  hermeticBuildEnv,
+  remoteEnvRefusal,
+} from './hermetic-build.mjs';
 import { applyShellRevision, assertRevisionIsContentDerived } from './pwa-shell-revision.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -28,11 +33,13 @@ const EXPORT_DIR = join(ROOT, 'dist-sync');
 const DUMMY_URL = 'https://dummy.supabase.co';
 const DUMMY_KEY = 'dummy-anon-key';
 
-// Explicit test-only Ask opt-in. Strip ambient public flags first so this
-// dummy-host build cannot inherit a real backend or rollout setting.
-const exportEnv = { ...process.env };
-for (const key of Object.keys(exportEnv)) {
-  if (key.startsWith('EXPO_PUBLIC_')) delete exportEnv[key];
+// Inspect ambient EXPO_PUBLIC_* BEFORE applying dummy values so ambient live
+// Supabase/remote variables fail closed (matching scripts/hermetic-build.mjs).
+const { env: exportEnv, stripped, remoteStripped } = hermeticBuildEnv({ baseEnv: process.env });
+console.log(`[hermetic] build:sync: EXPO_NO_DOTENV=1; ${describeStrippedEnv(stripped)}`);
+if (remoteStripped.length > 0) {
+  console.error(`ABORT[build:sync]: ${remoteEnvRefusal(remoteStripped, 'build:sync')}`);
+  process.exit(1);
 }
 Object.assign(exportEnv, {
   EXPO_NO_DOTENV: '1',
@@ -78,20 +85,25 @@ function verifyBakedEnv() {
 // re-verify. rmSync force ignores a missing dir.
 rmSync(EXPORT_DIR, { recursive: true, force: true });
 
-const isWindows = process.platform === 'win32';
+const expoCliEntry = join(ROOT, 'node_modules', '@expo', 'cli', 'build', 'bin', 'cli');
+if (!existsSync(expoCliEntry)) {
+  console.error(`build:sync — Expo CLI entry not found at ${expoCliEntry}; run npm ci.`);
+  process.exit(1);
+}
+
 const child = spawn(
-  isWindows ? (process.env.ComSpec ?? 'cmd.exe') : 'npx',
-  isWindows
-    ? ['/d', '/s', '/c', 'npx expo export -p web --clear --output-dir dist-sync']
-    : ['expo', 'export', '-p', 'web', '--clear', '--output-dir', 'dist-sync'],
+  process.execPath,
+  [expoCliEntry, 'export', '-p', 'web', '--clear', '--output-dir', 'dist-sync'],
   {
+    cwd: ROOT,
     stdio: 'inherit',
     env: exportEnv,
+    windowsHide: true,
   },
 );
 
 child.on('error', (err) => {
-  console.error(`build:sync — failed to start npx expo export: ${err.message}`);
+  console.error(`build:sync — failed to start Expo CLI (${expoCliEntry}): ${err.message}`);
   process.exit(1);
 });
 

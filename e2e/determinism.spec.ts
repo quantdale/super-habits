@@ -1,20 +1,17 @@
 import { test, expect } from './fixtures';
 import { goToTab } from './helpers/navigation';
 import { clearDatabase } from './helpers/db';
+import { queryRows, returnToApp } from './helpers/dbHarness';
 import { fillCaloriesMacros } from './helpers/forms';
 
 /**
- * Warm Momentum 2.3 — data-entry determinism (OpenSpec
- * polish-warm-momentum-2-3-data-entry-modal-determinism-v1).
- *
- * These specs pin the two user-visible determinism contracts that unit tests
- * cannot fully cover:
+ * WM2.3 data-entry determinism on V2 Living Sanctuary:
  *
  * 1. Deterministic submit ownership — a rapid second activation of an
- *    in-flight submit MUST NOT create a second row (lib/submitGuard.ts).
+ *    in-flight submit (`Plate Meal`) MUST NOT create a second row.
  * 2. Deterministic modal transitions — at most one modal layer is ever
- *    interactive; Quick Capture, Settings, and Quick Capture → Focus transitions
- *    leave no interactive ghost of the outgoing sheet (core/ui/Modal.tsx).
+ *    interactive; contextual modals, Quick Add, World Picker -> Settings, and
+ *    Settings close transitions leave no interactive ghost dialog behind.
  */
 
 test.describe('WM2.3 data-entry determinism', () => {
@@ -28,84 +25,86 @@ test.describe('WM2.3 data-entry determinism', () => {
     await goToTab(page, 'calories');
   });
 
-  test('double-activating Add entry in rapid succession creates exactly one row', async ({
+  test('double-activating Plate Meal in rapid succession creates exactly one row', async ({
     page,
   }) => {
     await fillCaloriesMacros(page, 'Guarded oats', '10', '40', '5', '5');
 
-    const addButton = page.getByText('Add entry', { exact: true }).last();
-    await addButton.click({ force: true });
+    const modal = page.getByRole('dialog').filter({ hasText: 'Log a Meal' }).first();
+    const plateButton = modal.getByRole('button', { name: 'Plate Meal', exact: true }).last();
+    await plateButton.click({ force: true });
     // Second activation lands while the first submission is still in flight
-    // (persist + refresh + modal close). The submit guard must swallow it.
-    await addButton.click({ force: true, timeout: 2_000 }).catch(() => {
+    // (persist + refresh + modal close). The synchronous ref guard must swallow it.
+    await plateButton.click({ force: true, timeout: 2_000 }).catch(() => {
       // The button may already be disabled/loading or the modal already
       // closed — either way the second write must not happen.
     });
 
-    await expect(page.getByText('Guarded oats', { exact: true })).toBeVisible({
+    const panel = page.locator('#sh-section-panel-calories');
+    await expect(panel.getByText('Guarded oats', { exact: true }).first()).toBeVisible({
       timeout: 15_000,
     });
-    // W10 hero: 2000 − 235 = 1,765 kcal left, and the day-log row shows the
-    // entry's computed kcal.
-    await expect(page.getByText('1,765 kcal left')).toBeVisible({ timeout: 15_000 });
+    await expect(panel.getByText('Plated Meals (1)', { exact: true })).toBeVisible({
+      timeout: 15_000,
+    });
+    // 2000 - 235 = 1765 kcal remaining (a duplicate would read 1530).
+    await expect(panel.getByText('1765', { exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect(panel.getByText('1530', { exact: true })).toHaveCount(0);
 
-    // Exactly one row: the food name appears exactly once in the
-    // meal-grouped day log (a duplicate entry would render a second
-    // "Guarded oats" row), and the hero states the single-entry total
-    // (2000 − 235 = 1,765 left; a duplicate would read 1,530 left).
-    await expect(page.getByText('Guarded oats', { exact: true })).toHaveCount(1, {
-      timeout: 15_000,
-    });
-    await expect(page.getByText('1,765 kcal left', { exact: true })).toBeVisible({
-      timeout: 15_000,
-    });
-    await expect(page.getByText('1,530 kcal left', { exact: true })).toHaveCount(0);
+    // Row oracle: exactly one row persisted in SQLite.
+    const rows = await queryRows(
+      page,
+      `SELECT food_name, calories FROM calorie_entries WHERE deleted_at IS NULL`,
+    );
+    expect(rows).toEqual([{ food_name: 'Guarded oats', calories: 235 }]);
+    await returnToApp(page);
   });
 
   test('retained shell and contextual modal transitions leave at most one interactive layer', async ({
     page,
   }) => {
-    await goToTab(page, 'todos');
+    await goToTab(page, 'habits');
 
-    // Contextual modal opens cleanly with exactly one dialog layer.
-    await page.getByRole('button', { name: 'Add task with details', exact: true }).click();
-    await expect(page.getByRole('dialog', { name: 'Add new task' })).toBeVisible({
+    // 1. Contextual modal opens cleanly with exactly one dialog layer and dismisses cleanly.
+    await page
+      .locator('#sh-section-panel-habits')
+      .getByRole('button', { name: 'Add habit', exact: true })
+      .click();
+    const habitDialog = page.getByRole('dialog', { name: 'New Habit' });
+    await expect(habitDialog).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('dialog')).toHaveCount(1);
+
+    const nameInput = habitDialog.getByLabel('Habit name');
+    await nameInput.fill('30m run tomorrow');
+    await expect(nameInput).toHaveValue('30m run tomorrow');
+
+    await habitDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    // 2. Modal-to-modal transition: World Picker -> Settings & Backup closes the
+    //    World dialog cleanly so only Settings remains mounted.
+    await goToTab(page, 'overview');
+    await page.getByRole('button', { name: 'Choose world theme', exact: true }).click();
+    const worldDialog = page.getByRole('dialog', { name: 'Choose Your World' });
+    await expect(worldDialog).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('dialog')).toHaveCount(1);
+
+    await worldDialog.getByRole('button', { name: 'Settings & Backup', exact: true }).click();
+    await expect(worldDialog).toHaveCount(0);
+    await expect(page.getByText('Theme and display', { exact: true })).toBeVisible({
       timeout: 15_000,
     });
     await expect(page.getByRole('dialog')).toHaveCount(1);
 
-    const titleInput = page.getByPlaceholder('Add a task...', { exact: true });
-    await titleInput.fill('30m run tomorrow');
-    await expect(titleInput).toHaveValue('30m run tomorrow');
-
-    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await page.getByRole('button', { name: 'Close settings', exact: true }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
-    // Navigating to the dedicated Settings page leaves zero modal dialogs open.
-    await goToTab(page, 'overview');
-    await page
-      .getByRole('button', { name: /^(Open )?settings$/i })
-      .first()
-      .click();
-    await expect(page.getByText('Theme and display', { exact: true })).toBeVisible({
-      timeout: 15_000,
-    });
+    // 3. Quick Add opens and dismisses cleanly with no orphaned dialog.
+    await page.getByRole('button', { name: 'Quick Add', exact: true }).first().click();
+    const quickDialog = page.getByRole('dialog', { name: 'Add to Your Day' });
+    await expect(quickDialog).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('dialog')).toHaveCount(1);
+    await quickDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-
-    // Quick Capture -> Focus navigation dismisses the "Quick add" sheet cleanly with no orphaned modal.
-    await goToTab(page, 'overview');
-    await page.getByRole('button', { name: 'Quick capture', exact: true }).click();
-    const addDialog = page.getByRole('dialog', { name: 'Quick add' });
-    await expect(addDialog).toBeVisible({ timeout: 15_000 });
-    await addDialog.getByRole('button', { name: 'Focus', exact: true }).click();
-    await addDialog.getByRole('button', { name: 'Start Focus', exact: true }).click();
-
-    await expect(page.getByText('Add something', { exact: true })).toHaveCount(0);
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(
-      page
-        .getByRole('tablist', { name: 'Section tabs' })
-        .getByRole('tab', { name: 'Focus', exact: true }),
-    ).toHaveAttribute('aria-selected', 'true');
   });
 });

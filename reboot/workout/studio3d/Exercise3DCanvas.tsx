@@ -42,6 +42,27 @@ function disposeObject3D(obj: THREE.Object3D) {
   });
 }
 
+const SOFTWARE_WEBGL_RENDERER_RE = /SwiftShader|llvmpipe|Software|Basic Render|Mesa OffScreen/i;
+
+function isSoftwareWebGLRenderer(renderer: THREE.WebGLRenderer): boolean {
+  try {
+    const gl = renderer.getContext();
+    const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
+    if (debugInfo) {
+      const unmasked = gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) as unknown;
+      if (typeof unmasked === 'string' && SOFTWARE_WEBGL_RENDERER_RE.test(unmasked)) {
+        return true;
+      }
+    }
+    const fallbackRenderer = gl.getParameter(gl.RENDERER) as unknown;
+    return (
+      typeof fallbackRenderer === 'string' && SOFTWARE_WEBGL_RENDERER_RE.test(fallbackRenderer)
+    );
+  } catch {
+    return false;
+  }
+}
+
 export type DemoPlaybackSpeed = 0.5 | 1 | 1.5;
 export type StudioRigMode = 'auto' | 'skinned' | 'baseline';
 
@@ -89,14 +110,22 @@ export function Exercise3DCanvas({
     scrubCycle01,
     rigMode,
     isDarkTheme,
-    onPhaseChange,
-    onActiveRigChange,
     dirty: true,
     resetAnim: false,
   });
   const activeShanimClipRef = useRef<DecodedShanimClip | null>(null);
-  const wakeLoopRef = useRef<(() => void) | null>(null);
+  const wakeLoopRef = useRef<((forceImmediate?: boolean) => void) | null>(null);
   const lastExerciseIdRef = useRef(exercise.id);
+
+  const onPhaseChangeRef = useRef(onPhaseChange);
+  useEffect(() => {
+    onPhaseChangeRef.current = onPhaseChange;
+  }, [onPhaseChange]);
+
+  const onActiveRigChangeRef = useRef(onActiveRigChange);
+  useEffect(() => {
+    onActiveRigChangeRef.current = onActiveRigChange;
+  }, [onActiveRigChange]);
 
   const onPhaseScrubPointsChangeRef = useRef(onPhaseScrubPointsChange);
   useEffect(() => {
@@ -104,8 +133,17 @@ export function Exercise3DCanvas({
   }, [onPhaseScrubPointsChange]);
 
   useEffect(() => {
+    const prev = liveRef.current;
     const exerciseChanged = lastExerciseIdRef.current !== exercise.id;
     lastExerciseIdRef.current = exercise.id;
+    const visualChanged =
+      exerciseChanged ||
+      prev.showMuscles !== showMuscles ||
+      prev.scrubCycle01 !== scrubCycle01 ||
+      prev.rigMode !== rigMode ||
+      prev.isDarkTheme !== isDarkTheme;
+    const playbackChanged = prev.playing !== playing || prev.speed !== speed;
+
     liveRef.current = {
       exercise,
       playing,
@@ -114,23 +152,14 @@ export function Exercise3DCanvas({
       scrubCycle01,
       rigMode,
       isDarkTheme,
-      onPhaseChange,
-      onActiveRigChange,
-      dirty: true,
-      resetAnim: liveRef.current.resetAnim || exerciseChanged,
+      dirty: prev.dirty || visualChanged,
+      resetAnim: prev.resetAnim || exerciseChanged,
     };
-    wakeLoopRef.current?.();
-  }, [
-    exercise,
-    playing,
-    speed,
-    showMuscles,
-    scrubCycle01,
-    rigMode,
-    isDarkTheme,
-    onPhaseChange,
-    onActiveRigChange,
-  ]);
+
+    if (visualChanged || playbackChanged) {
+      wakeLoopRef.current?.(visualChanged || playing);
+    }
+  }, [exercise, playing, speed, showMuscles, scrubCycle01, rigMode, isDarkTheme]);
 
   // Lazily load `.shanim` clip for the current exercise when mode permits V2
   useEffect(() => {
@@ -138,7 +167,7 @@ export function Exercise3DCanvas({
       activeShanimClipRef.current = null;
       onPhaseScrubPointsChangeRef.current?.(null);
       liveRef.current.dirty = true;
-      wakeLoopRef.current?.();
+      wakeLoopRef.current?.(true);
       return;
     }
 
@@ -147,7 +176,7 @@ export function Exercise3DCanvas({
       activeShanimClipRef.current = cached;
       onPhaseScrubPointsChangeRef.current?.(cached.phaseScrub);
       liveRef.current.dirty = true;
-      wakeLoopRef.current?.();
+      wakeLoopRef.current?.(true);
       return;
     }
 
@@ -160,7 +189,7 @@ export function Exercise3DCanvas({
       activeShanimClipRef.current = loaded;
       onPhaseScrubPointsChangeRef.current?.(loaded ? loaded.phaseScrub : null);
       liveRef.current.dirty = true;
-      wakeLoopRef.current?.();
+      wakeLoopRef.current?.(true);
     });
 
     return () => {
@@ -210,7 +239,7 @@ export function Exercise3DCanvas({
     orbitRef.current.targetRadius = r;
     orbitRef.current.targetY = fy;
     liveRef.current.dirty = true;
-    wakeLoopRef.current?.();
+    wakeLoopRef.current?.(true);
   }, [
     angleId,
     angleTrigger,
@@ -239,6 +268,8 @@ export function Exercise3DCanvas({
         antialias: true,
         alpha: false,
         powerPreference: 'high-performance',
+        // Keep the last rendered frame readable across yielded software-WebGL frames and paused states.
+        preserveDrawingBuffer: true,
       });
     } catch {
       const failTimer = setTimeout(() => {
@@ -248,10 +279,11 @@ export function Exercise3DCanvas({
       return () => clearTimeout(failTimer);
     }
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+    const isSoftwareRenderer = isSoftwareWebGLRenderer(renderer);
+    const dpr = isSoftwareRenderer ? 1 : Math.min(window.devicePixelRatio || 1, 1.75);
     renderer.setPixelRatio(dpr);
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.enabled = !isSoftwareRenderer;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
 
@@ -269,15 +301,18 @@ export function Exercise3DCanvas({
     scene.background = new THREE.Color(bgHex);
     scene.fog = new THREE.Fog(bgHex, 8.6, 18.5);
 
-    // Procedural Softbox Studio PMREM Environment for crisp chrome/steel/muscle speculars
+    // Procedural Softbox Studio PMREM Environment for crisp chrome/steel/muscle speculars.
+    // Skip on software WebGL (e.g. SwiftShader/llvmpipe) to avoid expensive offscreen PMREM bakes.
     let studioEnv: ReturnType<typeof createStudioEnvironment> | null = null;
-    try {
-      studioEnv = createStudioEnvironment(renderer, isDarkTheme);
-      scene.environment = studioEnv.envMap;
-      scene.environmentIntensity = isDarkTheme ? 0.88 : 1.02;
-    } catch {
-      // Fallback gracefully if headless WebGL lacks float render target extensions
-      studioEnv = null;
+    if (!isSoftwareRenderer) {
+      try {
+        studioEnv = createStudioEnvironment(renderer, isDarkTheme);
+        scene.environment = studioEnv.envMap;
+        scene.environmentIntensity = isDarkTheme ? 0.88 : 1.02;
+      } catch {
+        // Fallback gracefully if headless WebGL lacks float render target extensions
+        studioEnv = null;
+      }
     }
 
     // Subtle atmospheric studio cyclorama gradient backdrop
@@ -297,7 +332,7 @@ export function Exercise3DCanvas({
 
     const keyLight = new THREE.DirectionalLight('#FFF1E2', 1.55);
     keyLight.position.set(3.4, 6.2, 4.4);
-    keyLight.castShadow = true;
+    keyLight.castShadow = !isSoftwareRenderer;
     keyLight.shadow.mapSize.width = 1024;
     keyLight.shadow.mapSize.height = 1024;
     keyLight.shadow.camera.near = 1;
@@ -332,7 +367,7 @@ export function Exercise3DCanvas({
     scene.add(skinnedRig.root);
     void skinnedRig.loadPromise.then(() => {
       liveRef.current.dirty = true;
-      wakeLoopRef.current?.();
+      wakeLoopRef.current?.(true);
     });
 
     const resize = () => {
@@ -346,7 +381,11 @@ export function Exercise3DCanvas({
 
     let ro: ResizeObserver | null = null;
     if (typeof ResizeObserver !== 'undefined') {
-      ro = new ResizeObserver(resize);
+      ro = new ResizeObserver(() => {
+        resize();
+        liveRef.current.dirty = true;
+        wakeLoopRef.current?.(false);
+      });
       ro.observe(container);
     }
 
@@ -361,6 +400,8 @@ export function Exercise3DCanvas({
       } catch {
         // ignore synthetic events
       }
+      liveRef.current.dirty = true;
+      wakeLoopRef.current?.(true);
     };
     const onPointerMove = (e: PointerEvent) => {
       if (!orbitRef.current.dragging) return;
@@ -373,6 +414,8 @@ export function Exercise3DCanvas({
         0.5,
         Math.min(1.52, orbitRef.current.targetPhi - dy * 0.006),
       );
+      liveRef.current.dirty = true;
+      wakeLoopRef.current?.(false);
     };
     const onPointerUp = (e: PointerEvent) => {
       orbitRef.current.dragging = false;
@@ -390,7 +433,7 @@ export function Exercise3DCanvas({
       const next = orbitRef.current.targetRadius + Math.sign(e.deltaY) * 0.22;
       orbitRef.current.targetRadius = Math.max(baseR * 0.65, Math.min(baseR * 1.55, next));
       liveRef.current.dirty = true;
-      wakeLoopRef.current?.();
+      wakeLoopRef.current?.(true);
     };
 
     canvas.addEventListener('pointerdown', onPointerDown);
@@ -403,6 +446,8 @@ export function Exercise3DCanvas({
     const gripMatR = new THREE.Matrix4();
 
     let rafId = 0;
+    let yieldTimerId: ReturnType<typeof setTimeout> | null = null;
+    let isDisposed = false;
     let lastTs = performance.now();
     let animElapsed = 0;
     let lastReportedPhase = -1;
@@ -410,11 +455,24 @@ export function Exercise3DCanvas({
     let isInViewport = true;
     let isDocVisible = typeof document === 'undefined' ? true : !document.hidden;
 
-    const tick = (now: number) => {
-      if (!isInViewport || !isDocVisible) {
+    const cancelScheduledFrame = () => {
+      if (rafId !== 0) {
+        cancelAnimationFrame(rafId);
         rafId = 0;
+      }
+      if (yieldTimerId !== null) {
+        clearTimeout(yieldTimerId);
+        yieldTimerId = null;
+      }
+    };
+
+    const tick = (now: number) => {
+      rafId = 0;
+      if (isDisposed || !isInViewport || !isDocVisible) {
+        cancelScheduledFrame();
         return;
       }
+      const frameStart = performance.now();
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
       lastTs = now;
 
@@ -425,8 +483,6 @@ export function Exercise3DCanvas({
         showMuscles: musclesVisible,
         scrubCycle01: scrub,
         rigMode: curRigMode,
-        onPhaseChange: reportPhase,
-        onActiveRigChange: reportActiveRig,
       } = liveRef.current;
 
       if (liveRef.current.resetAnim) {
@@ -510,12 +566,12 @@ export function Exercise3DCanvas({
 
       if (nextRigKind !== lastReportedRigMode) {
         lastReportedRigMode = nextRigKind;
-        reportActiveRig?.(nextRigKind);
+        onActiveRigChangeRef.current?.(nextRigKind);
       }
 
       if (nextPhaseIndex !== lastReportedPhase) {
         lastReportedPhase = nextPhaseIndex;
-        reportPhase?.(nextPhaseIndex);
+        onPhaseChangeRef.current?.(nextPhaseIndex);
       }
 
       // Smooth damped camera orbit
@@ -545,26 +601,45 @@ export function Exercise3DCanvas({
         Math.abs(o.targetY - o.curTargetY) < 1e-4;
 
       if ((!isPlaying || scrub !== null) && orbitSettled && !liveRef.current.dirty) {
-        rafId = 0;
+        cancelScheduledFrame();
         return;
       }
-      rafId = requestAnimationFrame(tick);
+
+      // Yield back to the event loop on software WebGL or slow frames so user input,
+      // React commits, and SQLite OPFS worker callbacks are never starved.
+      const frameMs = performance.now() - frameStart;
+      if (isSoftwareRenderer || frameMs > 32) {
+        const yieldMs = Math.min(400, Math.max(32, Math.round(frameMs * 1.5)));
+        yieldTimerId = setTimeout(() => {
+          yieldTimerId = null;
+          if (!isDisposed && isInViewport && isDocVisible && rafId === 0) {
+            rafId = requestAnimationFrame(tick);
+          }
+        }, yieldMs);
+      } else {
+        rafId = requestAnimationFrame(tick);
+      }
     };
 
-    const ensureLoopRunning = () => {
-      if (isInViewport && isDocVisible && rafId === 0) {
+    const ensureLoopRunning = (forceImmediate = false) => {
+      if (isDisposed || !isInViewport || !isDocVisible) {
+        cancelScheduledFrame();
+        return;
+      }
+      if (!liveRef.current.playing && !liveRef.current.dirty && !orbitRef.current.dragging) {
+        cancelScheduledFrame();
+        return;
+      }
+      if (forceImmediate && yieldTimerId !== null) {
+        clearTimeout(yieldTimerId);
+        yieldTimerId = null;
+      }
+      if (rafId === 0 && yieldTimerId === null) {
         lastTs = performance.now();
         rafId = requestAnimationFrame(tick);
       }
     };
     wakeLoopRef.current = ensureLoopRunning;
-
-    const wakeOnPointer = () => {
-      liveRef.current.dirty = true;
-      ensureLoopRunning();
-    };
-    canvas.addEventListener('pointerdown', wakeOnPointer);
-    canvas.addEventListener('pointermove', wakeOnPointer);
 
     const onVisibilityChange = () => {
       isDocVisible = !document.hidden;
@@ -584,16 +659,15 @@ export function Exercise3DCanvas({
       io.observe(container);
     }
 
-    rafId = requestAnimationFrame(tick);
+    ensureLoopRunning();
 
     return () => {
+      isDisposed = true;
       wakeLoopRef.current = null;
-      if (rafId) cancelAnimationFrame(rafId);
+      cancelScheduledFrame();
       ro?.disconnect();
       io?.disconnect();
       document.removeEventListener('visibilitychange', onVisibilityChange);
-      canvas.removeEventListener('pointerdown', wakeOnPointer);
-      canvas.removeEventListener('pointermove', wakeOnPointer);
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerup', onPointerUp);

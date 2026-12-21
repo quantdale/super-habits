@@ -4,22 +4,22 @@ import { clearDatabase } from './helpers/db';
 import { queryRows } from './helpers/dbHarness';
 
 /**
- * Two quick-add presses in a row log two entries.
+ * Two quick-plate presses in a row must log two entries.
  *
- * The quick-add guard exists to stop one press firing twice in the same tick
- * (CG-3). It used to stay held until the whole Calories refresh (364-day
- * summary, frequent foods, saved meals) finished, so a second preset pressed
- * while that refresh was running — 200 then 300, or a keyboard user's next
- * key — was silently dropped (v2-keyboard-focus had to wait for each row
- * before pressing the next key). The guard now ends once the write commits.
+ * The quick-plate guard exists to stop one press firing twice in the same tick
+ * (CG-3), NOT to drop a second distinct pantry tap pressed while the post-write
+ * nutrition refresh (`listCalorieEntriesInRange`) is still running.
  *
- * The refresh is made slow on purpose by holding the worker request that
- * prepares the next 364-day summary read.
+ * The refresh is made slow on purpose by holding the worker requests that
+ * prepare `listCalorieEntriesInRange` (`consumed_on >= ? AND consumed_on <= ?`)
+ * across both the section-refresh listener and `logMeal`'s own awaited
+ * `refreshNutritionSlice()`.
  */
 
 type HoldWindow = Window & {
   __armSummaryHold?: () => void;
-  __summaryHeld?: boolean;
+  __disarmSummaryHold?: () => void;
+  __summaryHeldCount?: number;
 };
 
 async function installSummaryHold(page: Page) {
@@ -29,10 +29,13 @@ async function installSummaryHold(page: Page) {
     const HOLD_MS = 2500;
     let armed = false;
     const win = window as HoldWindow;
-    win.__summaryHeld = false;
+    win.__summaryHeldCount = 0;
     win.__armSummaryHold = () => {
       armed = true;
-      win.__summaryHeld = false;
+      win.__summaryHeldCount = 0;
+    };
+    win.__disarmSummaryHold = () => {
+      armed = false;
     };
     proto.postMessage = function (
       message: unknown,
@@ -48,9 +51,8 @@ async function installSummaryHold(page: Page) {
         } catch {
           text = '';
         }
-        if (/SUM\(calories\)\s+AS totalCalories/i.test(text)) {
-          armed = false;
-          win.__summaryHeld = true;
+        if (/consumed_on\s*>=\s*\?\s*AND\s*consumed_on\s*<=\s*\?/i.test(text)) {
+          win.__summaryHeldCount = (win.__summaryHeldCount ?? 0) + 1;
           setTimeout(() => originalPostMessage.call(this, message, options), HOLD_MS);
           return;
         }
@@ -65,37 +67,41 @@ test.describe('Calories quick add', () => {
     await installSummaryHold(page);
     await goToTab(page, 'calories');
     await clearDatabase(page);
-    await page.evaluate(() => {
-      window.localStorage.removeItem('superhabits.calories.viewMode');
-    });
-    await page.reload({ waitUntil: 'load' });
     await goToTab(page, 'calories');
   });
 
   test('a second preset pressed while the first refresh runs is logged too', async ({ page }) => {
-    const quickAddRows = page.getByRole('button', { name: 'Delete Quick add' });
-    const first = page.getByRole('button', { name: 'Quick add 200 kilocalories', exact: true });
-    const second = page.getByRole('button', { name: 'Quick add 300 kilocalories', exact: true });
+    const panel = page.locator('#sh-section-panel-calories');
+    await panel.getByText('Global Pantry (90)', { exact: true }).click();
+
+    const first = panel.getByText('Avocado Toast & Poached Egg', { exact: true }).first();
+    const second = panel.getByText('Buttermilk Pancakes', { exact: true }).first();
     await expect(first).toBeVisible({ timeout: 20_000 });
-    await expect(quickAddRows).toHaveCount(0);
+    await expect(second).toBeVisible({ timeout: 20_000 });
 
     await page.evaluate(() => (window as HoldWindow).__armSummaryHold?.());
     await first.click();
+    // Both emitSectionRefresh(['calories']) and logMeal's own refreshNutritionSlice()
+    // execute listCalorieEntriesInRange; wait for >= 2 held requests so logMeal's
+    // awaited refresh is demonstrably in flight when the second dish is pressed.
     await expect
-      .poll(() => page.evaluate(() => (window as HoldWindow).__summaryHeld === true))
-      .toBe(true);
+      .poll(() => page.evaluate(() => (window as HoldWindow).__summaryHeldCount ?? 0))
+      .toBeGreaterThanOrEqual(2);
     await second.click();
+    await page.evaluate(() => (window as HoldWindow).__disarmSummaryHold?.());
 
-    await expect(quickAddRows, 'both presses logged an entry').toHaveCount(2, {
+    await expect(panel.getByText('940 / 2,000 kcal'), 'both presses logged an entry').toBeVisible({
       timeout: 15_000,
     });
 
-    // The DB harness navigates away, so SQLite is read last.
     const rows = await queryRows(
       page,
-      `SELECT calories FROM calorie_entries
-       WHERE deleted_at IS NULL AND food_name = 'Quick add' ORDER BY calories ASC`,
+      `SELECT food_name, calories FROM calorie_entries
+       WHERE deleted_at IS NULL ORDER BY calories ASC`,
     );
-    expect(rows).toEqual([{ calories: 200 }, { calories: 300 }]);
+    expect(rows).toEqual([
+      { food_name: 'Avocado Toast & Poached Egg', calories: 420 },
+      { food_name: 'Buttermilk Pancakes', calories: 520 },
+    ]);
   });
 });

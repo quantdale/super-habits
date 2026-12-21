@@ -12,6 +12,7 @@ import {
   BACKUP_REST_ENTITIES,
   isBackupRestEntity,
 } from '../e2e/helpers/accountBackupEntities';
+import { SYNCABLE_ENTITIES as FAILURE_SYNCABLE_ENTITIES } from '../e2e/helpers/failure';
 import { handleBackupRestRequest } from '../e2e/helpers/accountSupabaseMock';
 
 describe('account backup REST boundary drift guard', () => {
@@ -58,6 +59,15 @@ describe('account backup REST boundary drift guard', () => {
 
   it('does not silently accept an arbitrary unknown REST table', () => {
     expect(isBackupRestEntity('totally_unknown_table')).toBe(false);
+  });
+
+  it('keeps e2e/helpers/failure.ts SYNCABLE_ENTITIES aligned with BACKUP_ENTITIES + synthetics', () => {
+    const expectedAll = [...BACKUP_ENTITIES, ...BACKUP_SYNTHETIC_ENTITIES].sort();
+    expect([...FAILURE_SYNCABLE_ENTITIES].sort()).toEqual(expectedAll);
+
+    const syntheticSet = new Set<string>(BACKUP_SYNTHETIC_ENTITIES);
+    const nonSynthetic = FAILURE_SYNCABLE_ENTITIES.filter((entity) => !syntheticSet.has(entity));
+    expect([...nonSynthetic].sort()).toEqual([...BACKUP_ENTITIES].sort());
   });
 });
 

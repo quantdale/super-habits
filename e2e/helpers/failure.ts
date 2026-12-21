@@ -44,6 +44,7 @@ export const SYNCABLE_ENTITIES = [
   'workout_weekly_plan',
   'workout_schedule_overrides',
   'body_weight_entries',
+  'todo_recurrence_series',
   'user_backup_settings',
   'backup_manifest',
 ] as const;

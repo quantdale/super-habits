@@ -8,6 +8,7 @@ import { resetAll } from '../helpers/reset';
 import { GenerationSupabaseMock } from '../helpers/generationSupabaseMock';
 import { setOffline } from '../helpers/failure';
 import { clickCaloriesAddEntry, fillCaloriesMacros } from '../helpers/forms';
+import { openNewTodoModal, submitTodoModal } from '../helpers/navigation';
 import { DUMMY_SUPABASE_USER_ID, fulfillDummySupabaseAuth } from '../helpers/supabaseAuth';
 
 /**
@@ -55,14 +56,35 @@ interface ExpectedRecord {
 async function expectOutboxRecords(page: Page, expected: ExpectedRecord[]): Promise<void> {
   await expectOutbox(page, (outbox) => {
     const key = (r: OutboxRecord) => `${r.entity}:${r.id}`;
-    expect(outbox, 'sync_outbox record count (growth, no extras)').toHaveLength(expected.length);
+    // On dist-sync, V2 backup backfill (`core/backup/backupBackfill.ts`) may
+    // asynchronously enqueue the single synthetic `user_backup_settings:settings`
+    // snapshot once the first online write binds the local owner. Validate that
+    // record strictly if present and assert exact count + dedupe for all
+    // user-written entity records.
+    const settingsRecords = outbox.filter((r) => r.entity === 'user_backup_settings');
+    if (remoteBoundaryDetected) {
+      expect(settingsRecords.length, 'at most one user_backup_settings record').toBeLessThanOrEqual(
+        1,
+      );
+      for (const rec of settingsRecords) {
+        expect(rec.id, 'user_backup_settings id').toBe('settings');
+        expect(rec.operation, 'user_backup_settings operation').toBe('update');
+        expect(rec.updatedAt, 'user_backup_settings updatedAt').toBeTruthy();
+      }
+    } else {
+      expect(settingsRecords, 'no synthetic settings record on local-only build').toHaveLength(0);
+    }
+    const entityOutbox = outbox.filter((r) => r.entity !== 'user_backup_settings');
+    expect(entityOutbox, 'sync_outbox record count (growth, no extras)').toHaveLength(
+      expected.length,
+    );
     for (const exp of expected) {
-      const rec = outbox.find((r) => key(r) === `${exp.entity}:${exp.id}`);
+      const rec = entityOutbox.find((r) => key(r) === `${exp.entity}:${exp.id}`);
       expect(rec, `expected outbox record for ${exp.entity}:${exp.id}`).toBeDefined();
       expect(rec?.operation, `operation for ${exp.entity}:${exp.id}`).toBe(exp.operation);
       expect(rec?.updatedAt, `updatedAt for ${exp.entity}:${exp.id}`).toBeTruthy();
     }
-    expect(new Set(outbox.map(key)).size, 'each (entity, id) deduped to one record').toBe(
+    expect(new Set(entityOutbox.map(key)).size, 'each (entity, id) deduped to one record').toBe(
       expected.length,
     );
   });
@@ -204,14 +226,11 @@ defineJourney({
       name: 'online baseline: create a todo (Commute ride)',
       run: async ({ page }) => {
         await switchSection(page, 'todos');
-        await page.getByRole('button', { name: 'Add task with details', exact: true }).click();
-        await page.getByPlaceholder(/Add a task/i).fill('Commute ride');
-        await page
-          .getByRole('dialog')
-          .getByText('Add task', { exact: true })
-          .locator('..')
-          .click({ force: true });
-        await expect(page.getByText('Commute ride').first()).toBeVisible();
+        const panel = page.locator('#sh-section-panel-todos');
+        await openNewTodoModal(page);
+        await panel.getByPlaceholder('Add a task...', { exact: true }).fill('Commute ride');
+        await submitTodoModal(page, { waitForClose: true });
+        await expect(panel.getByText('Commute ride', { exact: true }).first()).toBeVisible();
       },
     },
     {
@@ -221,43 +240,49 @@ defineJourney({
 
         // todos: create then complete (update) — must dedupe to one record.
         await switchSection(page, 'todos');
-        await page.getByRole('button', { name: 'Add task with details', exact: true }).click();
-        await page.getByPlaceholder(/Add a task/i).fill('Draft reply');
-        await page
-          .getByRole('dialog')
-          .getByText('Add task', { exact: true })
-          .locator('..')
-          .click({ force: true });
-        await expect(page.getByText('Draft reply').first()).toBeVisible();
-        // The completion toggle is a semantic checkbox; the old structural
-        // XPath (../../preceding-sibling::*[1]) no longer resolves after the
-        // list refactor and hung this step to its 120s budget.
-        await page.getByRole('checkbox', { name: 'Mark complete: Draft reply' }).click();
-        // Completion moves the row into the collapsed "completed" set; the
-        // deterministic immediate-UI signal is the reveal toggle appearing
-        // (completed tasks render only once the user expands them).
-        await expect(
-          page.getByRole('button', { name: 'Show completed tasks', exact: true }),
-        ).toBeVisible();
+        const todosPanel = page.locator('#sh-section-panel-todos');
+        await openNewTodoModal(page);
+        await todosPanel.getByPlaceholder('Add a task...', { exact: true }).fill('Draft reply');
+        await submitTodoModal(page, { waitForClose: true });
+        await expect(todosPanel.getByText('Draft reply', { exact: true }).first()).toBeVisible();
+        const draftCheckbox = todosPanel.getByRole('checkbox', {
+          name: 'Complete Draft reply',
+          exact: true,
+        });
+        await draftCheckbox.click();
+        // Completion moves the row from the open Today tab into Completed.
+        await expect(draftCheckbox).toHaveCount(0, { timeout: 10_000 });
 
         // habits: create then delete — must dedupe to one delete record.
         await switchSection(page, 'habits');
-        await expect(page.getByText(/Today's consistency/i)).toBeVisible({ timeout: 15_000 });
-        await page.getByLabel('Add habit').click({ force: true });
+        const habitsPanel = page.locator('#sh-section-panel-habits');
+        await habitsPanel.getByRole('button', { name: 'Add habit', exact: true }).first().click();
         await page.getByLabel('Habit name').fill('Stretch');
-        await page.getByText('Create habit', { exact: true }).locator('..').click({ force: true });
-        await expect(page.getByText('Stretch').first()).toBeVisible();
-        await page.getByRole('button', { name: 'Open Stretch details' }).click();
-        await page.getByRole('dialog').getByRole('tab', { name: 'Settings', exact: true }).click();
-        await page.getByRole('button', { name: 'Delete Stretch' }).click();
-        await page.getByText('Delete habit', { exact: true }).last().click({ force: true });
-        await expect(page.getByText('Stretch').first()).not.toBeVisible();
+        await page.getByLabel('Daily target value').fill('1');
+        await page.getByRole('button', { name: 'Create Habit', exact: true }).click();
+        await expect(habitsPanel.getByText('Stretch', { exact: true }).first()).toBeVisible({
+          timeout: 15_000,
+        });
+        await habitsPanel
+          .getByRole('button', { name: /^Open Stretch details\./ })
+          .first()
+          .click();
+        await page.getByRole('button', { name: 'Remove', exact: true }).click();
+        await page.getByRole('button', { name: 'Remove Habit', exact: true }).click();
+        await expect(habitsPanel.getByText('Stretch', { exact: true })).toHaveCount(0, {
+          timeout: 15_000,
+        });
 
         // calories: create an entry.
         await switchSection(page, 'calories');
         await fillCaloriesMacros(page, 'Trail mix', '10', '20', '8', '4');
         await clickCaloriesAddEntry(page);
-        await expect(page.locator('body')).toContainText('Trail mix', { timeout: 15_000 });
+        await expect(
+          page
+            .locator('#sh-section-panel-calories')
+            .getByText('Trail mix', { exact: true })
+            .first(),
+        ).toBeVisible({ timeout: 15_000 });
       },
     },
     {
@@ -336,15 +361,26 @@ defineJourney({
         // Surviving surfaces agree with the surviving outbox after reload.
         await returnToApp(page);
         await switchSection(page, 'todos');
-        await expect(page.getByText('Commute ride').first()).toBeVisible();
-        // Completed todos are collapsed behind the reveal toggle on a fresh
-        // mount; expand it to confirm the completed row came back too.
-        await page.getByRole('button', { name: 'Show completed tasks', exact: true }).click();
-        await expect(page.getByText('Draft reply').first()).toBeVisible();
+        const todosPanel = page.locator('#sh-section-panel-todos');
+        await expect(todosPanel.getByText('Commute ride', { exact: true }).first()).toBeVisible();
+        // Completed todos live behind the Completed filter chip on a fresh
+        // mount; switch to it to confirm the completed row came back too.
+        await todosPanel
+          .getByRole('button', { name: /^Completed\b/i })
+          .first()
+          .click();
+        await expect(todosPanel.getByText('Draft reply', { exact: true }).first()).toBeVisible();
         await switchSection(page, 'habits');
-        await expect(page.getByText('Stretch').first()).not.toBeVisible();
+        await expect(
+          page.locator('#sh-section-panel-habits').getByText('Stretch', { exact: true }),
+        ).toHaveCount(0);
         await switchSection(page, 'calories');
-        await expect(page.locator('body')).toContainText('Trail mix');
+        await expect(
+          page
+            .locator('#sh-section-panel-calories')
+            .getByText('Trail mix', { exact: true })
+            .first(),
+        ).toBeVisible();
       },
     },
     {
@@ -388,14 +424,16 @@ defineJourney({
           if (await generationRemote.handle(route, DUMMY_SUPABASE_USER_ID)) return;
           if (await generationRemote.handleReadBack(route, DUMMY_SUPABASE_USER_ID)) return;
           const entity = new URL(req.url()).pathname.match(/^\/rest\/v1\/([a-z_]+)$/)?.[1];
-          if (!entity || !generationRemote.isDataEntity(entity)) {
+          const isSyntheticBackupEntity =
+            entity === 'user_backup_settings' || entity === 'backup_manifest';
+          if (!entity || (!generationRemote.isDataEntity(entity) && !isSyntheticBackupEntity)) {
             return route.fulfill({
               status: 404,
               contentType: 'application/json',
               body: '{"error":"unknown dummy route"}',
             });
           }
-          if (method === 'POST' && entity)
+          if (method === 'POST' && entity && generationRemote.isDataEntity(entity))
             generationRemote.recordWrite(entity, req.postDataJSON(), DUMMY_SUPABASE_USER_ID);
           const match = req.url().match(/\/rest\/v1\/(todos|habits|calorie_entries)\?/);
           if (req.method() === 'POST' && match) {

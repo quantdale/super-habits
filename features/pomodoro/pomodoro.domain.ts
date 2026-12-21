@@ -1,6 +1,11 @@
 import type { PomodoroSession } from './types';
 import type { HeatmapDay } from '@/features/shared/activityTypes';
-import { buildDateRangeOldestFirst, timestampToLocalDateKey } from '@/lib/time';
+import {
+  buildDateRangeOldestFirst,
+  dateKeyToLocalDate,
+  timestampToLocalDateKey,
+  toDateKey,
+} from '@/lib/time';
 
 export type PomodoroMode = 'focus' | 'short_break' | 'long_break';
 
@@ -622,6 +627,66 @@ export type FocusStats = {
 
 function isFocusSession(session: Pick<PomodoroSession, 'session_type'>): boolean {
   return session.session_type === 'focus';
+}
+
+/**
+ * Derive `{ startedAtIso, endedAtIso }` for a focus block anchored to a
+ * completion instant (manual block log or linked-action log, where no live
+ * timer start timestamp exists).
+ *
+ * Focus stats, `focusMinutesToday`, range queries, and gamification bucket
+ * `pomodoro_sessions` by the local calendar day of `started_at`. Blindly
+ * subtracting `durationSeconds` from `anchor` crosses backward over local
+ * midnight whenever `anchor` falls within `durationSeconds` after 00:00 local
+ * (for example, logging a 25m manual block at 00:08 Asia/Manila puts
+ * `started_at` at 23:43 yesterday, showing "0m logged today").
+ *
+ * When `anchor - durationSeconds` would land before `anchor`'s local day start,
+ * clamp `started_at` to `dateKeyToLocalDate(toDateKey(anchor))` and set
+ * `ended_at = started_at + durationSeconds` so the block stays on `anchor`'s
+ * local calendar day while preserving the active-time contract
+ * (`ended_at - started_at === duration_seconds`).
+ */
+export function resolveAnchoredFocusSessionWindow(
+  anchor: Date,
+  durationSeconds: number,
+): { startedAtIso: string; endedAtIso: string } {
+  const safeDurationSeconds = Math.max(0, Math.round(durationSeconds));
+  const durationMs = safeDurationSeconds * 1000;
+  const anchorMs = anchor.getTime();
+  const localDayStartMs = dateKeyToLocalDate(toDateKey(anchor)).getTime();
+  const rawStartMs = anchorMs - durationMs;
+  if (rawStartMs < localDayStartMs) {
+    return {
+      startedAtIso: new Date(localDayStartMs).toISOString(),
+      endedAtIso: new Date(localDayStartMs + durationMs).toISOString(),
+    };
+  }
+  return {
+    startedAtIso: new Date(rawStartMs).toISOString(),
+    endedAtIso: new Date(anchorMs).toISOString(),
+  };
+}
+
+/**
+ * Sum completed focus minutes for one local calendar day (`YYYY-MM-DD`).
+ * Buckets by the local calendar day of `started_at` (matching SQLite range
+ * queries and `gamification.data.ts`) and skips non-focus or corrupt rows.
+ */
+export function computeFocusMinutesForDateKey(
+  sessions: readonly Pick<PomodoroSession, 'session_type' | 'started_at' | 'duration_seconds'>[],
+  dateKey: string,
+): number {
+  let seconds = 0;
+  for (const s of sessions) {
+    if (!isFocusSession(s)) continue;
+    const parsed = new Date(s.started_at);
+    if (Number.isNaN(parsed.getTime())) continue;
+    if (toDateKey(parsed) === dateKey) {
+      seconds += Math.max(0, s.duration_seconds);
+    }
+  }
+  return Math.round(seconds / 60);
 }
 
 /**

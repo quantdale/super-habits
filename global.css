@@ -5,8 +5,9 @@
 @tailwind utilities;
 
 :root {
-  --sh-reboot-bg: #F5F0E6;
+  --sh-reboot-bg: #f5f0e6;
   --sh-reboot-dot: rgba(27, 25, 36, 0.04);
+  --sh-focus-ring: #2d5bcf;
 }
 
 html,
@@ -15,8 +16,12 @@ body,
   margin: 0;
   padding: 0;
   height: 100%;
-  background-color: var(--sh-reboot-bg, #F5F0E6);
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--sh-reboot-bg, #f5f0e6);
+  font-family:
+    'Plus Jakarta Sans',
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -37,7 +42,8 @@ body,
 
 /* Tactile studio micro-motion */
 @keyframes shFloatSlow {
-  0%, 100% {
+  0%,
+  100% {
     transform: translateY(0px);
   }
   50% {
@@ -46,7 +52,8 @@ body,
 }
 
 @keyframes shPulseGlow {
-  0%, 100% {
+  0%,
+  100% {
     opacity: 0.55;
     transform: scale(1);
   }
@@ -83,6 +90,11 @@ body,
 }
 
 input:focus,
-textarea:focus {
-  outline: none;
+textarea:focus,
+select:focus,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--sh-focus-ring, #2d5bcf);
+  outline-offset: 2px;
 }

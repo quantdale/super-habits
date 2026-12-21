@@ -5,128 +5,91 @@ description: Feature module structure for SuperHabits. Use when adding or modify
 
 # FEATURE MODULE PATTERN — SuperHabits
 
-Every feature in SuperHabits follows a strict three-file structure unless it is one of the current screen-only exceptions listed below.
-Apply this pattern for all new features and when modifying existing ones.
+SuperHabits separates authoritative feature data/domain modules under `features/` from the mounted V2 Living Sanctuary presentation shell under `reboot/`.
 
-## Directory structure
+## Architecture overview (V2 Living Sanctuary)
 
+- **Single-page entry (`app/index.tsx`):** mounts `RebootAppShell` (`reboot/shell/RebootAppShell.tsx`) wrapped in `RebootThemeProvider`, `RebootFXProvider`, `RebootDataProvider`, and `RebootSessionProvider`. There are no per-feature route files (`app/(tabs)/*`, `app/settings.tsx`, `app/command.tsx` do not exist).
+- **Mounted studio screens (`reboot/screens/*.tsx`):**
+  - `SanctuaryHome.tsx` (`overview` — **Today**)
+  - `HabitGardenScreen.tsx` (`habits` — **Habits**)
+  - `QuestBoardScreen.tsx` (`todos` — **Tasks**)
+  - `FocusObservatoryScreen.tsx` (`pomodoro` — **Focus**)
+  - `EnergyArenaScreen.tsx` (`workout` — **Workout**)
+  - `FlavorKitchenScreen.tsx` (`calories` — **Nutrition**)
+  - `TrophyVaultScreen.tsx` (`momentum` — **Passport**)
+- **Shell coordination:** `reboot/shell/RebootAppShell.tsx` and `reboot/shell/navItems.ts` render the desktop rail (6 core studios + Passport) and mobile floating dock (6 core studios + Passport streak pill), switching views via `NavigationContext.activeDestination` (`core/providers/navigationContext.ts`) and hydrating state through `reboot/store/useRebootData.ts` and `reboot/store/useRebootSession.ts`.
+- **Settings modal (`features/settings/SettingsScreen.tsx`):** the **only mounted screen under `features/`**. Rendered as a full-screen modal inside `RebootAppShell.tsx` (opened via `NavigationProvider.openSettings` or `#settings`) with 6 sections in render order: Appearance, Accessibility & Feedback, Portable Backup, Module Defaults, Optional BYOM Assistant, and About & Diagnostics.
+- **Unmounted legacy screens:** other `features/*/*Screen.tsx` files (`OverviewScreen`, `TodosScreen`, `HabitsScreen`, `PomodoroScreen`, `WorkoutScreen`, `RoutineDetailScreen`, `WorkoutSessionScreen`, `CaloriesScreen`, `AchievementsScreen`) are **unmounted legacy code**. Do not wire new product UI there unless explicitly maintaining legacy files.
+
+## Feature module directory structure (`features/`)
+
+```text
 features/{featureName}/
-{featureName}.data.ts ← data layer (SQLite CRUD)
-{featureName}.domain.ts ← pure business logic (no DB)
-{featureName}Screen.tsx ← React Native screen component
+  {featureName}.data.ts     ← authoritative SQLite CRUD + sync outbox (no UI/React)
+  {featureName}.domain.ts   ← authoritative pure business logic (no DB, no React)
+  types.ts                  ← optional feature-local type barrel re-exporting core/db/types
+```
 
-Section render (single-page, no per-feature route):
-app/index.tsx — add the section to the section switcher behind `NavigationContext.activeSection`
+### Notable module exceptions
 
-## Exceptions (current repo)
+- **`features/settings/`** — `SettingsScreen.tsx` + section components (`SettingsAppearanceSection`, `SettingsBackupSection`, `SettingsPortableSection`, etc.) and `settingsRestorePreview.ts`. Full-screen modal only.
+- **`features/assistant/`** — optional, off-by-default BYOM OpenAI-compatible AI Assistant (`assistantRuntime.ts`, `aiTransport.ts`, `assistantHistory.data.ts`, `toolRegistry.ts`, `batchExecutor.ts`, `AssistantSurface.tsx`, `SettingsAssistantSection.tsx`).
+- **`features/command/`** — trimmed reusable validation/resolver/retrieval internals retained after legacy Command Center UI retirement (no overlay host, no `CommandScreen`, no `commandConfig.ts`, no `/command` route).
+- **`features/gamification/`** — local-only reward ledger (`gamification.data.ts`, `gamification.domain.ts`, `GamificationProvider.tsx`).
+- **`features/shared/`** — cross-feature UI and shared types (`GitHubHeatmap.tsx`, `activityTypes.ts`).
 
-- **`features/overview/`** — `OverviewScreen.tsx` only (dashboard section). No `{overview}.data.ts` / `{overview}.domain.ts` in this folder; it composes data from existing modules.
-- **`features/settings/`** — `SettingsScreen.tsx` only. It is a full-screen **modal** (opened via `NavigationProvider.openSettings`), not a tab module or a route.
-- **`features/assistant/`** — optional off-by-default BYOM AI Assistant (`assistantRuntime.ts`, `aiTransport.ts`, `assistantHistory.data.ts`, `toolRegistry.ts`, `batchExecutor.ts`, `AssistantSurface.tsx`). `features/command/` retains only trimmed reusable validation/resolver/retrieval internals after legacy Command Center UI retirement (there is no `commandConfig.ts` or `/command` route).
-- **`reboot/`** — mounted V2 Living Sanctuary UI shell rendered from `app/index.tsx`, composing `features/*.data.ts` and `features/*.domain.ts` through `reboot/store/useRebootData.ts` and `reboot/store/useRebootSession.ts` (never calls `getDatabase()` directly).
-- **`features/shared/`** — cross-feature UI (`GitHubHeatmap`, `ActivityPreviewStrip`). Not a section-routed module.
-- **Nested screens** — e.g. `RoutineDetailScreen.tsx`, `WorkoutSessionScreen.tsx` alongside `WorkoutScreen.tsx` under `features/workout/` for multi-step flows.
+## Layering rules (strict)
 
-## types.ts (feature-local barrel)
+### `{featureName}.data.ts`
 
-Each feature may include `types.ts` that re-exports entity types from `@/core/db/types` and defines local types (e.g. `MealType`, `CalorieEntryTotals` in `features/calories/types.ts`). Screens import from `./types`, not from `@/core/db/types` directly, unless there is a deliberate exception.
+- Imports: `getDatabase` from `@/core/db/client`, `createId` from `@/lib/id`, `nowIso`/`toDateKey` from `@/lib/time`, `runSyncedMutation`/`runBackupMutation` from `@/core/sync/syncedMutation` (and `syncEngine` where needed).
+- All functions are `async` and start with `const db = await getDatabase()`.
+- SELECT queries filter `WHERE deleted_at IS NULL` on soft-deleted tables.
+- Deletes use soft delete (`deleted_at = nowIso()`) except documented hard-delete exceptions (`habit_completions` 1→0, `saved_meals`, `workout_logs` + session children, and local-only operational/AI tables).
+- Every write on a synced entity commits atomically with its durable outbox intent via `runSyncedMutation` / `runBackupMutation`.
+- Returns typed objects from `@/core/db/types`.
+- **No UI imports, no React imports.**
 
-## {featureName}.data.ts — rules
+### `{featureName}.domain.ts`
 
-- Imports: getDatabase from core/db/client, createId from lib/id,
-  nowIso/toDateKey from lib/time, syncEngine from core/sync
-- All functions are async
-- All functions start with: const db = await getDatabase()
-- SELECT queries always include: WHERE deleted_at IS NULL
-- DELETE operations always use soft delete (set deleted_at)
-- Every write calls syncEngine.enqueue() after the DB operation
-- Returns typed objects using types from core/db/types.ts
-- No UI imports, no React imports
+- Pure TypeScript only — **no DB imports, no React imports, no side effects**.
+- Takes typed inputs, returns typed outputs; fully unit-testable in `tests/` without DB mocks.
+- Houses calculations, transformations, validations, recurrence rules, streaks, and state machines.
 
-## {featureName}.domain.ts — rules
+### `reboot/screens/*.tsx`, `reboot/store/*.ts`, and `features/settings/SettingsScreen.tsx`
 
-- Pure TypeScript only — no DB imports, no React imports, no side effects
-- Takes typed inputs, returns typed outputs
-- Fully unit-testable (no mocking needed)
-- Houses calculations, transformations, validations, state machines
-- Examples from existing features:
-  - habits.domain.ts: calculateStreak(), isCompletedToday(), groupByCategory()
-  - pomodoro.domain.ts: `nextPomodoroState()`, `PomodoroState` type (Vitest-covered; screen may wire labels through this helper)
+- **NEVER import `getDatabase()` or `expo-sqlite` or call `syncEngine.enqueue()` directly.**
+- Read/write exclusively through `features/*/*.data.ts` (primarily coordinated via `reboot/store/useRebootData.ts` and `reboot/store/useRebootSession.ts`) and pure helpers from `features/*/*.domain.ts`.
+- `reboot/` views use `reboot/theme.ts` (`useWorldTheme()`) and `reboot/components/TactileKit.tsx`.
+- `features/settings/` and `core/ui/` use `core/ui/` primitives (`Button`, `Card`, `TextField`, `NumberStepperField`, `Screen`, `SectionTitle`, `Text`) and NativeWind + Pop design tokens (`useAppTheme()`).
 
-## {featureName}Screen.tsx — rules
+## Destination registration (`reboot/shell/`)
 
-- Imports data functions from .data.ts
-- Imports pure logic from .domain.ts
-- Imports shared UI from core/ui/ (Button, Card, TextField, etc.)
-- Local state with useState for UI state only
-- Calls data functions directly (no React Query hooks currently)
-- Refresh pattern: call load function after every mutation
-- Uses NativeWind className for styling (Tailwind utility classes)
-- Wraps content in <Screen> component from core/ui/Screen.tsx
-
-## Section registration (app/index.tsx) — rules
-
-- The single-page shell (`app/index.tsx`) renders each feature's Screen behind `NavigationContext.activeSection`
-- No per-feature route files exist; do not recreate `app/(tabs)/{name}.tsx`
-- Register the section in the section switcher (a plain `Pressable` that calls `setActiveSection`) in `app/index.tsx`
-
-## Shared UI components (core/ui/)
-
-- Button: variants = "primary" | "ghost" | "danger"
-- Card: container with standard padding/shadow
-- TextField: labeled text input
-- NumberStepperField: numeric input with +/− stepper
-- Screen: SafeAreaView wrapper with optional ScrollView
-- SectionTitle: section heading with optional subtitle
-
-DO NOT create one-off styled containers in screen files.
-Extend core/ui/ instead, or use NativeWind className directly on View/Text.
+- Studio rail & dock items are registered in `reboot/shell/navItems.ts` (`STUDIO_NAV_ITEMS`) and switched in `renderActiveStudio()` inside `reboot/shell/RebootAppShell.tsx`.
+- Destination keys are typed in `core/providers/navigationContext.ts` (`AppSection`, `SupportingDestination`, `AppDestination`) and hash-mapped in `core/providers/NavigationProvider.tsx`.
+- Do NOT recreate `app/(tabs)/{name}.tsx` or add per-feature route wrappers in `app/`.
 
 ## Existing features — quick reference
 
-todos:
-data: addTodo, listTodos, updateTodo, deleteTodo (soft), recurrence fields
-domain: date keys, recurrence helpers (`getTomorrowDateKey`, `findMissingRecurrenceIds`, …)
-screen: TodosScreen — FlashList, add/edit/complete/delete, drag reorder
-e2e: `e2e/todos.spec.ts`
+| Studio (internal key)       | Mounted screen (`reboot/screens/`) | Authoritative data & domain (`features/`)                                          |
+| --------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------- |
+| Today (`overview`)          | `SanctuaryHome.tsx`                | Composes `useRebootData` across all studios                                        |
+| Habits (`habits`)           | `HabitGardenScreen.tsx`            | `features/habits/habits.{data,domain}.ts`                                          |
+| Tasks (`todos`)             | `QuestBoardScreen.tsx`             | `features/todos/todos.{data,domain}.ts`                                            |
+| Focus (`pomodoro`)          | `FocusObservatoryScreen.tsx`       | `features/pomodoro/pomodoro.{data,domain}.ts` + `reboot/store/useRebootSession.ts` |
+| Workout (`workout`)         | `EnergyArenaScreen.tsx`            | `features/workout/workout.{data,domain}.ts` + `reboot/workout/` (3D exercise demo) |
+| Nutrition (`calories`)      | `FlavorKitchenScreen.tsx`          | `features/calories/calories.{data,domain}.ts`                                      |
+| Passport (`momentum`)       | `TrophyVaultScreen.tsx`            | `features/gamification/gamification.{data,domain}.ts` + `useRebootData`            |
+| Settings modal (`settings`) | `features/settings/SettingsScreen` | `features/settings/Settings*Section.tsx`, `core/backup/`, `core/portable/`         |
 
-habits:
-data: addHabit, listHabits, increment/decrement completions, soft delete, …
-domain: streaks, grids, aggregated heatmap helpers, …
-screen: HabitsScreen — `HabitCircle`, `HabitsOverviewGrid`, category groups
-e2e: `e2e/habits.spec.ts`
+## Adding or modifying a feature checklist
 
-pomodoro:
-data: logPomodoroSession, listPomodoroSessions
-domain: nextPomodoroState, PomodoroState
-screen: PomodoroScreen — countdown timer, setInterval; primary labels are inline (optional: derive from nextPomodoroState)
-e2e: `e2e/pomodoro.spec.ts`
-
-workout:
-data: routines, nested exercises/sets, session logs, soft delete, …
-domain: timer sequence, heatmaps, streak helpers, …
-screen: WorkoutScreen + RoutineDetailScreen + WorkoutSessionScreen
-e2e: `e2e/workout.spec.ts`
-
-calories:
-data: entries, saved meals, goals, soft delete, …
-domain: caloriesTotal, kcalFromMacros, charts/heatmap builders, …
-screen: CaloriesScreen — `Form` / `Diary` mode toggle with remembered last view, meal type picker (breakfast/lunch/dinner/snack), goal modal, saved meal search modal
-e2e: `e2e/calories.spec.ts`
-
-overview:
-screen: OverviewScreen — dashboard section only
-section: registered in app/index.tsx as the default (`activeSection`)
-
-## Adding a new feature checklist
-
-- [ ] Create features/{name}/ directory
-- [ ] Create {name}.data.ts with CRUD functions (getDatabase, soft delete, enqueue)
-- [ ] Create {name}.domain.ts with pure logic functions
-- [ ] Create {name}Screen.tsx using shared UI components
-- [ ] Register the section in app/index.tsx (add a Pressable to the section switcher that calls `setActiveSection`)
-- [ ] Add TypeScript types to core/db/types.ts
-- [ ] Add migration to core/db/client.ts (version N+1)
-- [ ] Write Vitest tests for all domain functions in tests/
-- [ ] Add E2E spec: `e2e/{name}.spec.ts` covering: empty state (no data), validation (empty form submission), happy path (add item), delete or primary destructive action where applicable, data persistence (add → reload → still present)
-- [ ] Run `npx playwright test e2e/{name}.spec.ts` to confirm the spec passes against the implemented screen
+- [ ] Put persistence in `features/{name}/{name}.data.ts` (`getDatabase`, soft delete, `runSyncedMutation`/`runBackupMutation`, `createId`, `nowIso`/`toDateKey`)
+- [ ] Put pure business logic in `features/{name}/{name}.domain.ts` and add unit tests in `tests/`
+- [ ] Wire store access in `reboot/store/useRebootData.ts` (and `useRebootSession.ts` for live timers/sessions)
+- [ ] Implement or update the mounted UI in `reboot/screens/{Studio}Screen.tsx` (or `features/settings/` for Settings sections)
+- [ ] If adding a new studio destination, register it in `core/providers/navigationContext.ts`, `core/providers/NavigationProvider.tsx`, `reboot/shell/navItems.ts`, and `reboot/shell/RebootAppShell.tsx`
+- [ ] If adding a new DB table, follow the full cross-layer checklist in `db-and-sync-invariants`
+- [ ] Add or update Playwright E2E coverage in `e2e/` (empty state, validation, happy path, reload persistence) and run after `npm run build:e2e`
+- [ ] Run `npm run qa:fast` (and `npm run qa:integration` for data-layer changes)

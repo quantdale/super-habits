@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Image,
   type ImageStyle,
@@ -107,6 +107,7 @@ export function SanctuaryHome({
 
   const [quickTaskText, setQuickTaskText] = useState('');
   const [addingTask, setAddingTask] = useState(false);
+  const addingTaskRef = useRef(false);
   const [showCompletedHabits, setShowCompletedHabits] = useState(false);
   const [showRhythmStrip, setShowRhythmStrip] = useState(false);
 
@@ -214,7 +215,8 @@ export function SanctuaryHome({
 
   const handleInlineAddTask = async () => {
     const title = quickTaskText.trim();
-    if (!title || addingTask) return;
+    if (!title || addingTaskRef.current) return;
+    addingTaskRef.current = true;
     setAddingTask(true);
     try {
       await data.createTodo({ title, priority: 'normal' });
@@ -224,6 +226,7 @@ export function SanctuaryHome({
     } catch (err) {
       showError('Could not add task', err instanceof Error ? err.message : 'Please try again.');
     } finally {
+      addingTaskRef.current = false;
       setAddingTask(false);
     }
   };
@@ -358,9 +361,8 @@ export function SanctuaryHome({
             </Text>
           </View>
         </View>
-        <View style={{ minWidth: isCompact ? 112 : 136, flexShrink: 0 }}>
+        <View style={{ minWidth: isCompact ? 124 : 148, flexShrink: 0 }}>
           <RitualCheckButton
-            compact
             done={done}
             color={color}
             progressLabel={
@@ -854,7 +856,7 @@ export function SanctuaryHome({
                 label={data.restDayHabits.length > 0 ? 'Open Almanac' : 'Add First Habit'}
                 icon="sparkles"
                 tone="green"
-                size="sm"
+                size="md"
                 onPress={() => onNavigate('habits')}
               />
             </View>
@@ -870,7 +872,13 @@ export function SanctuaryHome({
                       setShowCompletedHabits((v) => !v);
                     }}
                     style={[
-                      { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4 },
+                      {
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 6,
+                        minHeight: 44,
+                        paddingVertical: 6,
+                      },
                       Platform.OS === 'web' ? { cursor: 'pointer' } : null,
                     ]}
                   >
@@ -989,7 +997,7 @@ export function SanctuaryHome({
               alignItems: 'center',
               gap: 10,
               paddingHorizontal: 13,
-              paddingVertical: 7,
+              paddingVertical: 2,
               borderRadius: 14,
               backgroundColor: palette.surfaceSubtle,
             }}
@@ -1003,18 +1011,19 @@ export function SanctuaryHome({
               placeholderTextColor={palette.inkMuted}
               style={{
                 flex: 1,
+                minHeight: 44,
                 fontFamily: SANS_FONT,
                 fontWeight: '600',
                 fontSize: 14,
                 color: palette.ink,
-                paddingVertical: 5,
+                paddingVertical: 10,
               }}
             />
             {quickTaskText.trim().length > 0 ? (
               <TactileButton
                 label={addingTask ? 'Adding...' : 'Add'}
                 tone="blue"
-                size="sm"
+                size="md"
                 disabled={addingTask}
                 onPress={() => void handleInlineAddTask()}
               />
@@ -1049,9 +1058,9 @@ export function SanctuaryHome({
                     style={{
                       flexDirection: 'row',
                       alignItems: 'center',
-                      gap: 11,
-                      paddingVertical: 10,
-                      paddingHorizontal: 12,
+                      gap: 6,
+                      paddingVertical: 4,
+                      paddingHorizontal: 6,
                       borderRadius: 14,
                       backgroundColor: palette.surfaceSubtle,
                     }}
@@ -1060,20 +1069,40 @@ export function SanctuaryHome({
                       onPress={() => void handleToggleTodo(todo)}
                       accessibilityRole="checkbox"
                       accessibilityState={{ checked: false }}
+                      aria-checked={false}
                       accessibilityLabel={`Complete ${todo.title}`}
-                      hitSlop={10}
+                      {...(Platform.OS === 'web'
+                        ? ({
+                            onKeyDown: (event: { key?: string; preventDefault?: () => void }) => {
+                              if (event.key === ' ' || event.key === 'Spacebar') {
+                                event.preventDefault?.();
+                                void handleToggleTodo(todo);
+                              }
+                            },
+                          } as object)
+                        : {})}
                       style={[
                         {
+                          width: 44,
+                          height: 44,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
+                        },
+                        Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+                      ]}
+                    >
+                      <View
+                        style={{
                           width: 24,
                           height: 24,
                           borderRadius: 8,
                           borderWidth: 2,
                           borderColor: pColor,
                           backgroundColor: palette.surface,
-                        },
-                        Platform.OS === 'web' ? { cursor: 'pointer' } : null,
-                      ]}
-                    />
+                        }}
+                      />
+                    </Pressable>
                     <Text
                       style={{
                         flex: 1,
@@ -1093,20 +1122,30 @@ export function SanctuaryHome({
                       }}
                       accessibilityRole="button"
                       accessibilityLabel={`Focus on ${todo.title}`}
-                      hitSlop={7}
                       style={[
                         {
-                          width: 30,
-                          height: 30,
+                          width: 44,
+                          height: 44,
                           borderRadius: 99,
-                          backgroundColor: palette.violetSoft,
                           alignItems: 'center',
                           justifyContent: 'center',
+                          flexShrink: 0,
                         },
                         Platform.OS === 'web' ? { cursor: 'pointer' } : null,
                       ]}
                     >
-                      <Ionicons name="timer-outline" size={15} color={palette.violet} />
+                      <View
+                        style={{
+                          width: 32,
+                          height: 32,
+                          borderRadius: 99,
+                          backgroundColor: palette.violetSoft,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <Ionicons name="timer-outline" size={15} color={palette.violet} />
+                      </View>
                     </Pressable>
                   </View>
                 );

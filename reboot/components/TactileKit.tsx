@@ -21,7 +21,14 @@ import Svg, {
   Polygon,
   Stop,
 } from 'react-native-svg';
-import { DISPLAY_FONT, MONO_FONT, SANS_FONT, SERIF_FONT, useWorldTheme } from '@/reboot/theme';
+import {
+  DISPLAY_FONT,
+  MONO_FONT,
+  SANS_FONT,
+  SERIF_FONT,
+  pickOnFillInk,
+  useWorldTheme,
+} from '@/reboot/theme';
 import { useRebootFX } from '@/reboot/rebootFxContext';
 
 export type StudioIconName = keyof typeof Ionicons.glyphMap;
@@ -74,42 +81,42 @@ export function TactileButton({
     coral: {
       bg: palette.coral,
       deep: palette.coralDeep,
-      fg: '#FFFFFF',
+      fg: pickOnFillInk(palette.coral),
       border: palette.coralDeep,
       hasLip: true,
     },
     green: {
       bg: palette.green,
       deep: palette.greenDeep,
-      fg: '#FFFFFF',
+      fg: pickOnFillInk(palette.green),
       border: palette.greenDeep,
       hasLip: true,
     },
     blue: {
       bg: palette.blue,
       deep: palette.blueDeep,
-      fg: '#FFFFFF',
+      fg: pickOnFillInk(palette.blue),
       border: palette.blueDeep,
       hasLip: true,
     },
     violet: {
       bg: palette.violet,
       deep: palette.violetDeep,
-      fg: '#FFFFFF',
+      fg: pickOnFillInk(palette.violet),
       border: palette.violetDeep,
       hasLip: true,
     },
     amber: {
       bg: palette.amber,
       deep: palette.amberDeep,
-      fg: '#171520',
+      fg: pickOnFillInk(palette.amber),
       border: palette.amberDeep,
       hasLip: true,
     },
     pink: {
       bg: palette.pink,
       deep: palette.pinkDeep,
-      fg: '#FFFFFF',
+      fg: pickOnFillInk(palette.pink),
       border: palette.pinkDeep,
       hasLip: true,
     },
@@ -147,7 +154,7 @@ export function TactileButton({
     ? {
         bg: customColor,
         deep: customDeep ?? 'rgba(0,0,0,0.28)',
-        fg: '#FFFFFF',
+        fg: pickOnFillInk(customColor),
         border: customDeep ?? 'rgba(0,0,0,0.22)',
         hasLip: true,
       }
@@ -205,6 +212,9 @@ export function TactileButton({
       style={[
         {
           alignSelf: fullWidth ? 'stretch' : 'flex-start',
+          justifyContent: 'center',
+          minHeight: 44,
+          minWidth: 44,
           opacity: disabled ? 0.45 : 1,
           paddingTop: resolved.hasLip && isDown ? metrics.lip - 1 : 0,
           paddingBottom: resolved.hasLip && isDown ? 0 : 0,
@@ -221,6 +231,8 @@ export function TactileButton({
           alignItems: 'center',
           justifyContent: 'center',
           gap: 8,
+          minHeight: 44,
+          minWidth: 44,
           backgroundColor: resolved.bg,
           paddingVertical: metrics.py,
           paddingHorizontal: metrics.px,
@@ -576,15 +588,6 @@ export function StudioRing({
   );
 }
 
-function isBrightFill(hex: string): boolean {
-  const clean = hex.replace('#', '');
-  if (clean.length !== 6) return false;
-  const r = parseInt(clean.slice(0, 2), 16);
-  const g = parseInt(clean.slice(2, 4), 16);
-  const b = parseInt(clean.slice(4, 6), 16);
-  return (r * 299 + g * 587 + b * 114) / 1000 > 158;
-}
-
 /**
  * Atoms + Duolingo hybrid interactive check-in button:
  * Supports BOTH instant single tap AND satisfying press-and-hold fill!
@@ -608,8 +611,8 @@ export function RitualCheckButton({
   const { playSound } = useRebootFX();
   const [pressed, setPressed] = useState(false);
   const [bounce] = useState(() => new Animated.Value(1));
-  const brightDone = isBrightFill(color);
-  const doneFg = brightDone ? '#1C1A24' : '#FFFFFF';
+  const doneFg = pickOnFillInk(color);
+  const brightDone = doneFg !== '#FFFFFF';
 
   const fire = () => {
     Animated.sequence([
@@ -641,8 +644,8 @@ export function RitualCheckButton({
           accessibilityLabel="Undo check-in"
           style={[
             {
-              width: compact ? 36 : 44,
-              height: compact ? 36 : 46,
+              width: 44,
+              height: compact ? 44 : 46,
               flexShrink: 0,
               borderRadius: 14,
               backgroundColor: palette.surfaceSubtle,
@@ -679,7 +682,7 @@ export function RitualCheckButton({
               alignItems: 'center',
               justifyContent: 'center',
               gap: 7,
-              height: compact ? 40 : 46,
+              height: compact ? 44 : 46,
               paddingHorizontal: 14,
               borderRadius: 15,
               backgroundColor: done ? color : palette.surfaceSubtle,
@@ -703,11 +706,7 @@ export function RitualCheckButton({
                 justifyContent: 'center',
               }}
             >
-              <Ionicons
-                name={done ? 'checkmark' : 'add'}
-                size={14}
-                color={done ? doneFg : '#FFFFFF'}
-              />
+              <Ionicons name={done ? 'checkmark' : 'add'} size={14} color={doneFg} />
             </View>
             <Text
               style={{
@@ -987,14 +986,15 @@ export function WaterVesselWidget({
               label="+1 Glass"
               icon="water"
               tone="blue"
-              customColor="#0EA5E9"
-              customDeep="#0284C7"
+              customColor={palette.cyan}
+              customDeep={palette.cyanDeep}
               size="sm"
               onPress={handleDrink}
             />
             {cups > 0 ? (
               <TactileButton
                 icon="remove"
+                accessibilityLabel="Remove one glass"
                 tone="surface"
                 size="sm"
                 onPress={() => {
@@ -1113,6 +1113,9 @@ export function FilterChip({
 }) {
   const { palette } = useWorldTheme();
   const { playSound } = useRebootFX();
+  const activeInk = pickOnFillInk(accent);
+  const activeCountBg =
+    activeInk === '#FFFFFF' ? 'rgba(16, 14, 24, 0.42)' : 'rgba(255, 255, 255, 0.42)';
 
   return (
     <Pressable
@@ -1127,9 +1130,12 @@ export function FilterChip({
         {
           flexDirection: 'row',
           alignItems: 'center',
+          justifyContent: 'center',
           gap: 6,
+          minHeight: 44,
+          minWidth: 44,
           paddingHorizontal: 14,
-          paddingVertical: 8,
+          paddingVertical: 10,
           borderRadius: 999,
           backgroundColor: active ? accent : palette.surface,
           borderWidth: 1.5,
@@ -1145,7 +1151,7 @@ export function FilterChip({
           fontFamily: SANS_FONT,
           fontWeight: '700',
           fontSize: 13,
-          color: active ? '#FFFFFF' : palette.inkSoft,
+          color: active ? activeInk : palette.inkSoft,
         }}
       >
         {label}
@@ -1156,7 +1162,7 @@ export function FilterChip({
             paddingHorizontal: 6,
             paddingVertical: 1,
             borderRadius: 99,
-            backgroundColor: active ? 'rgba(255,255,255,0.24)' : palette.surfaceSubtle,
+            backgroundColor: active ? activeCountBg : palette.surfaceSubtle,
           }}
         >
           <Text
@@ -1164,7 +1170,7 @@ export function FilterChip({
               fontFamily: MONO_FONT,
               fontWeight: '800',
               fontSize: 11,
-              color: active ? '#FFFFFF' : palette.inkMuted,
+              color: active ? activeInk : palette.inkMuted,
             }}
           >
             {count}

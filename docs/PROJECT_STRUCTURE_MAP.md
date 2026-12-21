@@ -1,183 +1,173 @@
 # SuperHabits — Project Structure Map
 
-Token-dense navigation map. Runtime sources below are authoritative; `docs/knowledge-base/SUPERHABITS_UNIFIED_KNOWLEDGE_BASE.md` is historical only. **Schema v29** is current in `core/db/client.ts`: migrations 13–27 cover processed notification actions, durable sync outbox, owner binding, Gym V2, reward ledger, and recurrence series; **migration 28** adds `habits.unit`, `pomodoro_sessions.linked_habit_id`/`linked_habit_name`, and `idx_workout_session_exercises_log_id`; **migration 29** adds local-only `ai_conversations` and `ai_messages` for the optional BYOM AI Assistant. The habit engine retains effective-dated weekly schedule/target history in `habits.rule_history`. Linked Actions, Backup Completeness V2 / Restore V2, Recoverable Account V1, and Gym V2 cloud/portable recovery are live; **Portable Backup V1** (`core/portable/`) adds a user-controlled file export/import path that works without Supabase.
+Token-dense single-source architecture map. Live code below is authoritative; `docs/knowledge-base/SUPERHABITS_UNIFIED_KNOWLEDGE_BASE.md` is historical only.
 
-Current shell truth:
-
-- The app is a single-page experience: `app/` contains only `_layout.tsx` and `index.tsx`. `app/index.tsx` mounts the V2 Living Sanctuary shell (`reboot/shell/RebootAppShell.tsx`, backed by `reboot/store/useRebootData.ts`, `reboot/store/useRebootSession.ts`, and `reboot/shell/navItems.ts`) over the authoritative `features/*.data.ts`, `features/*.domain.ts`, and `core/` layers. Its rail exposes six core studios (**Today**/`overview`, **Habits**/`habits`, **Tasks**/`todos`, **Focus**/`pomodoro`, **Workout**/`workout`, **Nutrition**/`calories`) plus **Passport** (`momentum`) behind `NavigationContext.activeDestination`.
-- Settings (`features/settings/SettingsScreen.tsx`) is mounted as a full-screen modal inside `RebootAppShell.tsx` (reachable from the rail, mobile header, World picker, and `#settings` hash).
-- Settings is organized into these sections, in render order: Appearance, Accessibility, Backup / Sync / Restore, Portable data, Capture, Notifications / Timer defaults (Notifications + Pomodoro defaults), Nutrition defaults, Developer / Internal.
+- **Schema:** **v29** (`EXPECTED_SCHEMA_VERSION = 29` in `core/db/client.ts`; next migration: `if (version < 30)`). Migrations 13–27 cover processed notification actions, durable sync outbox, owner binding, Gym V2, reward ledger (25), and recurrence series (26–27); **migration 28** adds `habits.unit`, `pomodoro_sessions.linked_habit_id`/`linked_habit_name`, and hot-path indexes; **migration 29** adds local-only `ai_conversations` and `ai_messages` for the optional BYOM AI Assistant.
+- **Backup & Restore:** Local-only by default (`isRemoteEnabled()` is `false` unless `EXPO_PUBLIC_CLOUD_ACCOUNT_ENABLED` is truthy). **Portable Backup** (`core/portable/`, format v3, snapshot scope 11 including 4 reward tables + optional AI history, settings v6) works completely offline. Opt-in **Cloud Backup Completeness V2** (`core/backup/`, scope v9, 22 `BACKUP_ENTITIES`) + **Recoverable Account V1** (`core/auth/`) activate only when cloud is enabled with Supabase credentials.
 
 ---
 
-## 1. Core directory roles
+## 1. Live V2 Living Sanctuary Mount Map
 
-| Path             | Role                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **`app/`**       | Expo Router only: root stack + single-page entry — `app/_layout.tsx` (root layout + providers + notification action queue) and `app/index.tsx` (mounts `RebootAppShell` wrapped in `WorldThemeProvider`, `RebootFXProvider`, `RebootDataProvider`, and `RebootSessionProvider`). No business logic.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| **`reboot/`**    | Mounted V2 Living Sanctuary presentation shell: `reboot/shell/` (`RebootAppShell.tsx`, `navItems.ts`), `reboot/screens/` (`SanctuaryHome`, `HabitGardenScreen`, `QuestBoardScreen`, `FocusObservatoryScreen`, `EnergyArenaScreen`, `FlavorKitchenScreen`, `TrophyVaultScreen`), `reboot/store/` (`useRebootData.ts`, `useRebootSession.ts`), `reboot/progression/` (`livingWorlds.ts`, `speciesPrefs.ts`), `reboot/workout/` (3D exercise demo studio & library, including `studio3d/` V2 skinned rig `FormaSkinnedRig.ts`, `collisionModel.ts`, `equipmentInteraction.ts`, `clipLoader.ts`, `skinnedClips/`), `reboot/components/` (tactile UI & 3D monuments), and `reboot/theme.ts`. Calls `features/*.data.ts` and `features/*.domain.ts` — never touches SQLite directly.                                                                                                                                                                                                                                                                                                                                                                                                                |
-| **`core/`**      | Cross-cutting infra: **DB singleton + migrations** (`core/db/client.ts`), **entity types** (`core/db/types.ts`), **app_meta key registry** (`core/db/appMeta.ts`), **account ownership/coordinator** (`core/auth/*`), **sync queue** (`core/sync/sync.engine.ts`), **restore v1 coordinator + types** (`core/sync/restore.*`), **backup completeness v2** (`core/backup/*` — versioned scope, validators, canonical checksums, settings allowlist, backfill, checkpoint, Restore V2), **portable backup v1** (`core/portable/*` — file envelope, export, validate→preview→confirm→atomic import, platform file I/O), **Linked Actions** (`core/linked-actions/*`), **in-app notices** (`core/notifications/` — `inAppNotices.store.ts` + `inAppNotices.types.ts`, surfaced by `core/providers/InAppNoticeProvider.tsx`), **theme tokens + 14-theme registry** (`core/theme/` — `registry.ts`, `tokens.ts`, `themes/`), provider bootstrap (`core/providers/AppProviders.tsx`), theme state (`core/providers/ThemeProvider.tsx`), section-switch state (`core/providers/NavigationProvider.tsx`), PWA SW registration (`core/pwa/registerServiceWorker.ts`), shared **`core/ui/`** primitives. |
-| **`features/`**  | Product modules: `{feature}.data.ts` (SQLite + enqueue), optional `{feature}.domain.ts` (pure), `*Screen.tsx` + subcomponents, `types.ts` barrel, `features/shared/` for cross-feature UI + shared types (`GitHubHeatmap.tsx`, `activityTypes.ts`), and `features/assistant/` (optional off-by-default BYOM OpenAI-compatible AI Assistant). Screen-only exceptions are `features/overview/` and `features/settings/`; `features/command/` retains only trimmed reusable validation/resolver/retrieval internals after M1/M4 legacy Command Center UI retirement. Historical planning tables remain importable via `core/backup/legacyPlanningImport.ts`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| **`lib/`**       | Pure / platform helpers: `id`, `time`, `validation`, **`supabase`** (optional client/session persistence, Auth API wrappers, anonymous session, email OTP, and `remoteMode`), `useForegroundRefresh`, notifications, horizontal scroll style. **No** `features/`, **no** DB.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| **`constants/`** | Design tokens (e.g. `sectionColors.ts` — per-tab section palette).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| **`tests/`**     | Vitest: unit project (`tests/**/*.test.ts` + `core/**/__tests__/**/*.test.ts`) and integration project (`tests/integration/**/*.test.ts` against real better-sqlite3 via `tests/integration/helpers/db.ts`); domain/data contracts, command parser/config/executor, linked actions, restore/settings flows, sync engine, and selected DB/provider tests.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+`app/` contains only `_layout.tsx` and `index.tsx` (single-page app; no `/(tabs)/*`, `/settings`, or `/command` routes).
 
-**Also:** `e2e/` Playwright (+ `playwright.config.ts`, `scripts/serve-e2e.js`, feature + journey spec files including `workout-studio3d.spec.ts` + helpers; verify the inventory with `npx playwright test --list`); `public/` static (`sw.js`, `manifest.json`, `studio3d/` with `forma_skinned_v2.glb`, `manifest.json`, and 8 `.shanim` packs); `tools/motion-pipeline/` offline mannequin/MJCF/compiler pipeline (`build_mannequin_v2.py`, `mjcf/`, `compiler/`, `spike/`); `docs/workout-studio/` architecture & migration docs; `assets/` images; `patches/` patch-package; deployment config `vercel.json` (web PWA) and `eas.json` (native builds); Expo app config in `app.json`.
+`app/index.tsx` wraps `<RebootAppShell />` in `RebootThemeProvider` → `RebootFXProvider` → `RebootDataProvider` → `RebootSessionProvider`. `RebootAppShell` (`reboot/shell/RebootAppShell.tsx`) reads `NavigationContext.activeDestination` (`core/providers/NavigationProvider.tsx`) and renders the rail from `reboot/shell/navItems.ts`:
+
+| Nav Label   | Internal Key | Mounted Screen (`reboot/screens/`)     | Primary Data / Store Bridge                                 |
+| ----------- | ------------ | -------------------------------------- | ----------------------------------------------------------- |
+| `Today`     | `overview`   | `SanctuaryHome.tsx`                    | `reboot/store/useRebootData.ts` → `features/*/*.data.ts`    |
+| `Habits`    | `habits`     | `HabitGardenScreen.tsx`                | `useRebootData.ts` → `features/habits/habits.data.ts`       |
+| `Tasks`     | `todos`      | `QuestBoardScreen.tsx`                 | `useRebootData.ts` → `features/todos/todos.data.ts`         |
+| `Focus`     | `pomodoro`   | `FocusObservatoryScreen.tsx`           | `useRebootData.ts` → `features/pomodoro/pomodoro.data.ts`   |
+| `Workout`   | `workout`    | `EnergyArenaScreen.tsx`                | `useRebootData.ts` → `features/workout/workout.data.ts`     |
+| `Nutrition` | `calories`   | `FlavorKitchenScreen.tsx`              | `useRebootData.ts` → `features/calories/calories.data.ts`   |
+| `Passport`  | `momentum`   | `TrophyVaultScreen.tsx`                | `useRebootData.ts` → `features/gamification/gamification.*` |
+| `Settings`  | `settings`   | `features/settings/SettingsScreen.tsx` | Full-screen modal inside `RebootAppShell.tsx` (`#settings`) |
+
+- **Unmounted legacy code:** Every `features/*/*Screen.tsx` **except** `features/settings/SettingsScreen.tsx` — as well as `features/assistant/GlobalAssistantHost.tsx` — is **unmounted legacy code**. Make live UI edits in `reboot/screens/*.tsx`, `reboot/shell/RebootAppShell.tsx`, `reboot/components/`, or `features/settings/`.
+- **Quick Add:** Mounted directly inside `RebootAppShell.tsx` (`Cmd+K`/`Ctrl+K` on web and rail/dock `+` button); there is no global command-center overlay host.
+- **Settings rendered sections (6, in render order — `features/settings/SettingsScreen.tsx`):**
+  1. **Appearance** (`SettingsAppearanceSection` — theme mode + 14-theme picker)
+  2. **Accessibility & Feedback** (`SettingsAccessibilitySection`)
+  3. **Portable Backup** (`SettingsLocalOnlyBackupSection` or `SettingsBackupSection` when `isCloudAccountEnabled()`, plus `SettingsPortableSection`)
+  4. **Module Defaults** (`SettingsNotificationsSection`, `SettingsPomodoroSection`, `SettingsWorkoutSection`, `SettingsCaloriesSection`)
+  5. **Optional BYOM Assistant** (`SettingsAssistantSection`)
+  6. **About & Diagnostics** (`SettingsAboutSection`, plus `SettingsDeveloperSection` when `__DEV__`)
 
 ---
 
-## 2. Feature module pattern
+## 2. Core Directory Roles
 
+- **`app/`** — Expo Router entry only: `app/_layout.tsx` (root error boundary, `AppProviders`, `GamificationProvider`, `NavigationProvider`, `ActiveSessionProvider`, font loading, banners, notification hosts) and `app/index.tsx` (`RebootThemeProvider` → `RebootFXProvider` → `RebootDataProvider` → `RebootSessionProvider` → `RebootAppShell`). No business logic.
+- **`reboot/`** — Mounted V2 Living Sanctuary UI layer:
+  - `reboot/shell/` (`RebootAppShell.tsx`, `navItems.ts`)
+  - `reboot/screens/` (the 7 studio screens above)
+  - `reboot/store/` (`useRebootData.ts`, `useRebootSession.ts` — bridges UI to `features/*/*.data.ts` & `*.domain.ts`)
+  - `reboot/theme.ts`, `reboot/soundAndBurst.tsx`, `reboot/assets.ts`, `reboot/components/` (tactile kit + 3D monuments), `reboot/progression/` (`livingWorlds.ts`, `speciesPrefs.ts`), `reboot/nutrition/` (food atlas), `reboot/workout/` (3D exercise demo studio & `studio3d/` skinned rig/clip loader).
+  - Never touches SQLite directly; styles with `reboot/theme.ts` tokens + inline RN styles.
+- **`core/`** — Cross-cutting infrastructure:
+  - `core/db/` (`client.ts` singleton + migrations, `types.ts` row types, `appMeta.ts` key registry)
+  - `core/storage/` (`dbOwnership.ts` Web Locks per-origin guard, `StorageSafetyHost.tsx`, `storageSafety.ts`)
+  - `core/auth/` (`accountCoordinator.ts`, `account.data.ts`, `account.domain.ts`, `account.types.ts`)
+  - `core/sync/` (`sync.engine.ts`, `supabase.adapter.ts`, `restore.coordinator.ts`, `restore.types.ts`)
+  - `core/backup/` (`backup.types.ts`, `backupValidators.ts`, `backupRestore.ts`, `backupCheckpoint.ts`, `backupSettings.ts`, `legacyPlanningImport.ts`, `generations/`)
+  - `core/portable/` (`portable.types.ts`, `portableFormat.ts`, `portableExport.ts`, `portableImport.ts`, `portableFileIo.ts`, `rawDatabaseRecovery.ts`)
+  - `core/linked-actions/` (rules, events, executions, effects, crash recovery, pruning)
+  - `core/notifications/` (in-app notice store, reminder hosts, response dispatcher/queue)
+  - `core/theme/` (Pop tokens + 14-theme registry), `core/providers/` (`AppProviders.tsx`, `ThemeProvider.tsx`, `NavigationProvider.tsx`, `DayRolloverProvider.tsx`, `ActiveSessionProvider.tsx`), `core/pwa/` (`registerServiceWorker.ts`), `core/ui/` (shared NativeWind primitives).
+- **`features/`** — Product data/domain modules (`assistant`, `calories`, `command`, `gamification`, `habits`, `overview`, `pomodoro`, `quick-capture`, `settings`, `shared`, `todos`, `workout`). `features/*/*.data.ts` and `*.domain.ts` are the live persistence and business-logic layer consumed by `reboot/store/useRebootData.ts` and `reboot/screens/*.tsx`. `features/command/` retains only trimmed reusable parser/resolver internals. Historical planning tables remain importable via `core/backup/legacyPlanningImport.ts`.
+- **`lib/`** — Helpers with **no** `features/` imports and **no** DB access: `id.ts`, `time.ts`, `validation.ts`, `cloudAccount.ts`, `supabase.ts`, `useForegroundRefresh.ts`, `expoNotifications.ts`, `portableOwnerFingerprint.ts`.
+- **`constants/`** — Design tokens (`sectionColors.ts`).
+- **`tests/`** — Vitest unit (`tests/**/*.test.ts`, `core/**/__tests__/**/*.test.ts`) and real-SQLite integration (`tests/integration/**/*.test.ts` via `better-sqlite3`).
+- **`e2e/` & `simulation/`** — Playwright E2E specs (`e2e/*.spec.ts`, `e2e/journeys/*.spec.ts`, helpers, `playwright.config.ts`, `scripts/serve-e2e.js`) and user-simulation platform (`simulation/runner/`, `simulation/backend/`, `simulation/matrix.ts`).
+- **`public/`, `tools/`, `scripts/`, `supabase/`** — PWA static assets (`public/sw.js`, `manifest.json`, `media/foods/*.webp`, `studio3d/` `.glb` + 8 `.shanim` packs), offline motion pipeline (`tools/motion-pipeline/`), build/QA/guard scripts (`scripts/`), and Supabase migrations + Edge Functions (`supabase/`).
+
+---
+
+## 3. Module Layering & Dependency Invariants
+
+```text
+reboot/screens/*.tsx & reboot/shell/RebootAppShell.tsx (live UI)
+  └─▶ reboot/store/useRebootData.ts
+        └─▶ features/{name}/{name}.data.ts   (SQLite CRUD + syncEngine.enqueue + createId/toDateKey)
+        └─▶ features/{name}/{name}.domain.ts (pure logic — no DB, no React, unit-tested in tests/)
 ```
-features/{name}/
-  {name}.data.ts    ← SQLite CRUD, syncEngine.enqueue, createId/toDateKey/nowIso
-  {name}.domain.ts  ← pure logic, no DB/React (optional but preferred for rules/math)
-  {Name}Screen.tsx  ← UI: calls .data + .domain, core/ui, constants, lib/validation
-  types.ts          ← re-exports / narrow types
-```
 
-Screens are mounted in the single-page shell `app/index.tsx` behind `NavigationContext.activeSection`; there are no per-feature route wrappers.
+### Allowed Directions
 
-- **Screen** orchestrates; **never** `getDatabase()` in screen.
-- **Data** owns writes, soft delete, `syncEngine.enqueue` where applicable.
-- **Domain** unit-tested; **data** may import **domain** pure helpers (e.g. `kcalFromMacros`, `getTomorrowDateKey`).
+- `app/` → `AppProviders`, `RebootAppShell`, `reboot/*` providers, Expo Router.
+- `reboot/` & `features/settings/` → `*.data.ts`, `*.domain.ts`, `core/ui/`, `core/backup/`, `core/portable/`, `constants/`, `lib/`.
+- `features/*.data.ts` → `core/db/{client,types,appMeta}`, `core/sync/sync.engine`, `core/linked-actions/{linkedActions.engine,linkedActions.data,linkedActions.types}`, `lib/{id,time,validation}`, and pure `features/*.domain.ts`.
+- `core → features` (accepted, load-bearing): `core/sync/restore.coordinator.ts` imports `features/{calories,habits,todos}.data`; `core/linked-actions/{linkedActions.effects,linkedActionsTargetProviders}.ts` import feature data layers.
+- `features/*.domain.ts` → `lib/time`, `constants/`, `features/shared/` types; **no** `getDatabase`, **no** React.
+- `core/db/client.ts` → `expo-sqlite`, `Platform`; **no** feature imports. `lib/` → **no** `features/`, **no** DB.
 
----
+### Forbidden Violations
 
-## 3. Database & sync authority (single sources of truth)
-
-| Concern         | File                                                                                            | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| --------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Persistence** | `core/db/client.ts`                                                                             | `getDatabase()`, `initializeDatabase()`, bootstrap DDL, **append-only** `runMigrations()` (`if (version < N)` blocks; current v29). WAL native-only. `schema.sql` = hand-maintained reference snapshot **not** runtime; it lags the runtime DDL (the runtime authority is `runMigrations()`); keep it aligned when touching tables it documents. `core/db/migrations/` holds remote/Supabase reference SQL only — local migrations never live there. |
-| **Row shapes**  | `core/db/types.ts`                                                                              | TypeScript entity types consumed by data layer.                                                                                                                                                                                                                                                                                                                                                                                                      |
-| **Sync**        | `core/sync/sync.engine.ts`, `core/sync/supabase.adapter.ts`, `core/sync/restore.coordinator.ts` | `SyncRecord`, `SyncEngine`, `syncEngine.enqueue`, `flush` → **`SupabaseSyncAdapter`** on the exported **`syncEngine`** (push upsert; `NoopSyncAdapter` remains for ctor default / tests). Restore v1 preview/import lives beside the adapter and is intentionally narrower than full sync.                                                                                                                                                           |
-
-Remote flush (30s interval / visibility hidden / NetInfo reconnect) when `isRemoteEnabled()` (`lib/supabase.ts`, default **enabled**) and the account coordinator has verified `current Auth UID = local owner binding = every pending outbox owner`. `AppProviders` bootstraps in this order: service-worker registration (web) → `initializeDatabase()` → `syncEngine.hydrate()` (local I/O, no network wait) → legacy Pomodoro session-metadata promotion → `accountCoordinator.bootstrap()` → `accountCoordinator.refresh()` (ownership reconciliation) → restore preview. Sync hydration therefore precedes ownership reconciliation, and only an empty/unbound dataset may create a new anonymous session. Session loss and owner mismatch leave local use available but pause remote work.
+- `getDatabase` or `expo-sqlite` in `reboot/`, `*Screen.tsx`, or `*.domain.ts`.
+- `syncEngine.enqueue` from UI — only from `*.data.ts` via canonical mutation helpers.
+- `features/*.data.ts` importing `core/sync/restore.*` or `core/linked-actions/{linkedActions.effects,linkedActionsTargetProviders}.ts` (closes import cycle).
+- `DELETE FROM` on main entity tables (must soft-delete with `deleted_at` + filter `WHERE deleted_at IS NULL`), **except** the documented hard-delete exceptions in `BACKUP_HARD_DELETE_ENTITIES` (all still enqueued for remote delete):
+  - `habit_completions` (count `1 → 0` decrement in `features/habits/habits.data.ts`)
+  - `saved_meals` (`deleteSavedMeal` in `features/calories/calories.data.ts`)
+  - `workout_logs`, `workout_session_exercises`, `workout_session_sets` (`deleteWorkoutLog` in `features/workout/workout.data.ts` — tables carry no `deleted_at` column)
+- Editing past migration blocks in `core/db/client.ts`.
 
 ---
 
-## 4. Dependency invariants
+## 4. Database, Sync & Bootstrap Authority
 
-### Allowed (summary)
-
-- `app/` → `AppProviders`, `features/*Screen`, expo-router layouts.
-- `features/*Screen` → `*.data`, `*.domain`, `core/ui`, `constants`, `lib` (e.g. validation, time), `features/shared`.
-- `features/*.data` → `core/db/client`, `core/db/types`, `core/sync/sync.engine`, `lib/id`, `lib/time`, `lib/validation`; **may** import `features/*.domain` pure functions and the linked-actions hook surface (`core/linked-actions/linkedActions.engine`, `linkedActions.data`, `linkedActions.types`).
-- **core → features (accepted):** `core/sync/restore.coordinator.ts` imports `features/{calories,habits,todos}.data` (restore apply helpers); `core/linked-actions/linkedActions.effects.ts` + `linkedActionsTargetProviders.ts` import feature data layers (linked-action effects + target pickers). This direction is load-bearing — see the no-cycle rule below.
-- `features/*.domain` → `lib/time`, `constants`, `features/shared` types; **no** `getDatabase`, **no** React.
-- `core/ui` → RN, NativeWind; may use `lib/horizontalScrollViewportStyle`.
-- `core/db/client` → expo-sqlite, Platform; **no** feature imports.
-- `lib/` → **no** features, **no** DB.
-
-### Violations (do not)
-
-- `getDatabase` in `*Screen.tsx` or `*.domain.ts`.
-- `syncEngine.enqueue` from UI — only from **`*.data.ts`** after mutating writes.
-- Feature `*.data.ts` importing `core/sync/restore.*` (restore imports feature data → cycle); only the Settings **UI** consumes `restore.coordinator` / `restore.types` for the preview/import flow.
-- Any feature module importing `core/linked-actions/linkedActions.effects.ts` or `linkedActionsTargetProviders.ts` — those import feature data, so doing so closes the core → features direction into a cycle.
-- `DELETE FROM` on main entity tables (soft delete + filter `deleted_at IS NULL`), except documented exceptions (`habit_completions` at count 0; `saved_meals` hard delete).
-- Edit past migration blocks; non-append schema changes.
+- **Persistence (`core/db/client.ts`):** `getDatabase()`, `initializeDatabase()`, bootstrap DDL, append-only `runMigrations()` (`EXPECTED_SCHEMA_VERSION = 29`; WAL native-only). `core/db/schema.sql` is a stale reference snapshot, never executed at runtime. `core/db/migrations/` holds remote Postgres reference SQL only.
+- **Cloud Gate (`lib/cloudAccount.ts` & `lib/supabase.ts`):** `isRemoteEnabled()` returns `isCloudAccountEnabled()`, which defaults to **`false` (local-only)** unless `EXPO_PUBLIC_CLOUD_ACCOUNT_ENABLED` is truthy (`1`/`true`/`yes`/`on`). When `false`, `supabase` is `null`, no auth/PostgREST requests fire, and `AppProviders` does not register sync flush listeners.
+- **Sync & Outbox (`core/sync/sync.engine.ts`, `supabase.adapter.ts`):** When cloud is enabled and Supabase env vars exist, `AppProviders` registers `syncEngine.flush()` on a 30s interval, web `visibilitychange` (hidden), and NetInfo reconnect — guarded by verified `current Auth UID === local owner binding === every pending outbox owner`.
+- **Exact Bootstrap Sequence (`core/providers/AppProviders.tsx`):**
+  1. `registerServiceWorker()` (web only)
+  2. Web Locks per-origin DB ownership claim (`acquirePageDbOwnership()` in `core/storage/dbOwnership.ts`; contended tab stops and shows recovery gate)
+  3. `initializeDatabase()` (bounded by `withLocalDbTimeout`; sets `document.documentElement.dataset.dbReady = 'true'` on web)
+  4. `syncEngine.hydrate()` (local I/O before any revision allocation or remote step)
+  5. `migrateLegacySessionMeta()` (one-time promotion of pre-v20 Pomodoro metadata)
+  6. `reconcilePomodoroActiveTimerAtBoot()` (Option A boot-time Focus timer completion/cleanup)
+  7. `recoverPendingLinkedActions()` + `pruneSettledLinkedActionHistory(30)`
+  8. `accountCoordinator.bootstrap()` (creates anonymous session only for empty/unbound dataset when cloud is enabled) → `setAuthBootstrapReady(true)` → `accountCoordinator.refresh()`
+  9. `getRestorePreview()` (and optional startup restore prompt)
+  10. `runBackupMaintenance({ skipFlush: true })`
+  11. `applyPendingThemeApplication()`
 
 ---
 
-## 5. Entity prefix registry (`createId` in `lib/id.ts`)
+## 5. Sync Scope & Portable Backup
 
-Format: `{prefix}_{ms}_{rand8}` — rand8 from a CSPRNG (`expo-crypto` / `crypto.getRandomValues`); local IDs only.
-
-| Prefix                      | Entity / use                                                   |
-| --------------------------- | -------------------------------------------------------------- |
-| `todo`                      | `todos`                                                        |
-| `habit`                     | `habits`                                                       |
-| `hcmp`                      | `habit_completions`                                            |
-| `cal`                       | `calorie_entries`                                              |
-| `smeal`                     | `saved_meals`                                                  |
-| `wrk`                       | `workout_routines`, `workout_logs`, session log ids            |
-| `ex`                        | `routine_exercises`                                            |
-| `eset`                      | `routine_exercise_sets`                                        |
-| `wsex`                      | `workout_session_exercises`                                    |
-| `sset`                      | `workout_session_sets`                                         |
-| `wplan`                     | `workout_weekly_plan`                                          |
-| `wover`                     | `workout_schedule_overrides`                                   |
-| `bw`                        | `body_weight_entries`                                          |
-| `cex`                       | `custom_exercises`                                             |
-| `pom`                       | `pomodoro_sessions`                                            |
-| `ppre`                      | custom pomodoro presets (`app_meta` payload)                   |
-| `guest`                     | guest profile (`app_meta`)                                     |
-| `rec`                       | `todos.recurrence_id` (daily series)                           |
-| `proj`                      | `projects`                                                     |
-| `goal`                      | `goals`                                                        |
-| `dplan`                     | `daily_plans`                                                  |
-| `wrev`                      | `weekly_reviews`                                               |
-| `link`                      | `linked_action_rules`                                          |
-| `lchain` / `levt` / `lexec` | linked-action chains / events / executions (local operational) |
-| `cmd`                       | command history/drafts (`app_meta` local)                      |
+- **Synced entities (22 `BACKUP_ENTITIES` in `core/backup/backup.types.ts`):** `todos`, `habits`, `habit_completions`, `calorie_entries`, `saved_meals`, `workout_routines`, `routine_exercises`, `routine_exercise_sets`, `workout_logs`, `workout_session_exercises`, `pomodoro_sessions`, `linked_action_rules`, `weekly_reviews`, `projects`, `goals`, `daily_plans`, `workout_session_sets`, `custom_exercises`, `workout_weekly_plan`, `workout_schedule_overrides`, `body_weight_entries`, `todo_recurrence_series` — plus synthetic `user_backup_settings` and `backup_manifest`.
+- **Unsynced local-only tables:** Operational (`linked_action_events`, `linked_action_executions`, `processed_notification_actions`), rewards (`gamification_events`, `gamification_streak_freezes`, `gamification_quests`, `gamification_badges` — included in snapshot Scope 11 / Portable v3), and optional BYOM AI history (`ai_conversations`, `ai_messages` — opt-in in Portable v3).
+- **Portable Backup (`core/portable/`):** Format v3 exports Scope 11 (22 entities + 4 reward tables), optional AI history, and settings v6 in a single serialized read-only transaction with per-entity, settings, and canonical payload SHA-256 checksums. Import validates envelope, versions, rows, settings, checksums, dependency graph, owner compatibility (`lib/portableOwnerFingerprint.ts`), and complete device emptiness before atomic side-effect-free import.
 
 ---
 
-## 6. Quick “where does X live?”
+## 6. Entity ID Prefix Registry (`createId` in `lib/id.ts`)
 
-| Logic type                      | Location                                                                                                                                        |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Route / tab shell               | `app/`                                                                                                                                          |
-| SQL, migrations, `getDatabase`  | `core/db/client.ts` only                                                                                                                        |
-| App meta keys                   | `core/db/appMeta.ts` (`appMetaKeys` registry + text/JSON getters/setters)                                                                       |
-| In-app notices                  | `core/notifications/inAppNotices.store.ts` + `inAppNotices.types.ts`, surfaced by `core/providers/InAppNoticeProvider.tsx`                      |
-| Theme registry                  | `core/theme/registry.ts` — 14 themes in `core/theme/themes/`, plus `tokens.ts`, `contrast.ts`                                                   |
-| Entity TS types                 | `core/db/types.ts`                                                                                                                              |
-| Sync queue API                  | `core/sync/sync.engine.ts`                                                                                                                      |
-| Restore v1 preview/import       | `core/sync/restore.coordinator.ts`, `core/sync/restore.types.ts` (settings UI helper: `features/settings/settingsRestorePreview.ts`)            |
-| Cloud Backup V2 / Restore V2    | `core/backup/*` (scope/validators/settings/checkpoint/backfill/restore)                                                                         |
-| Portable export/import V1       | `core/portable/*` (`portableFormat`, `portableExport`, `portableImport`, `portableFileIo`); UI: `features/settings/SettingsPortableSection.tsx` |
-| Linked Actions contracts/engine | `core/linked-actions/*`                                                                                                                         |
-| Reusable RN UI chrome           | `core/ui/`                                                                                                                                      |
-| Feature CRUD + enqueue          | `features/*/*.data.ts`                                                                                                                          |
-| Pure rules, streaks, formatting | `features/*/*.domain.ts`                                                                                                                        |
-| Screens & wiring                | `features/*/*Screen.tsx`                                                                                                                        |
-| Global command-center shell     | `features/command/*`, `app/_layout.tsx`                                                                                                         |
-| Calories view-mode preference   | `features/calories/CaloriesScreen.tsx`, AsyncStorage key `superhabits.calories.viewMode`                                                        |
-| Settings IA buckets             | `features/settings/SettingsScreen.tsx`                                                                                                          |
-| IDs / date keys                 | `lib/id.ts`, `lib/time.ts` (`toDateKey` for YYYY-MM-DD)                                                                                         |
-| Form messages                   | `lib/validation.ts`                                                                                                                             |
-| Section colors                  | `constants/sectionColors.ts`                                                                                                                    |
-| Unit tests                      | `tests/*.test.ts` (includes `tests/workoutMotionQaGate.test.ts` for `.shanim` pack & manifest checks)                                           |
+Format: `{prefix}_{ms}_{rand8}` (CSPRNG `rand8`, local IDs only; enforced by `tests/agentDocConsistency.test.ts` against `AGENTS.md`):
+
+- **Tasks & Habits:** `todo` (`todos`), `rec` (`todo_recurrence_series` / `recurrence_id`), `habit` (`habits`), `hcmp` (`habit_completions`)
+- **Nutrition & Focus:** `cal` (`calorie_entries`), `smeal` (`saved_meals`), `pom` (`pomodoro_sessions`), `ppre` (custom Pomodoro presets)
+- **Workout (Gym V2):** `wrk` (`workout_routines`, `workout_logs`), `ex` (`routine_exercises`), `eset` (`routine_exercise_sets`), `wsex` (`workout_session_exercises`), `sset` (`workout_session_sets`), `wplan` (`workout_weekly_plan`), `wover` (`workout_schedule_overrides`), `bw` (`body_weight_entries`), `cex` (`custom_exercises`)
+- **Linked Actions & Operational:** `link` (`linked_action_rules`), `lchain` / `levt` / `lexec` (local operational chains/events/executions), `cmd` (local command drafts/history)
+- **Rewards, Backups & Assistant:** `gxp` (`gamification_events`), `gsnap` (`core/backup/generations`), `aiconv` (`ai_conversations`), `aimsg` (`ai_messages`), `aiprof` (AI provider profiles), `aibatch` / `aitok` (AI tool batches/tokens)
+- **Historical / `app_meta`:** `proj` (`projects`), `goal` (`goals`), `dplan` (`daily_plans`), `wrev` (`weekly_reviews`), `guest` (guest profile)
 
 ---
 
-## 7. Sync enqueue (by entity string)
+## 7. Quick "Where Does X Live?"
 
-Enqueued after writes: all 22 `BACKUP_ENTITIES` (`core/backup/backup.types.ts`) ride
-the durable outbox through `runSyncedMutation`/`runBackupMutation`: **todos**,
-**habits**, **habit_completions**, **calorie_entries**, **saved_meals**,
-**workout_routines**, **routine_exercises**, **routine_exercise_sets**,
-**workout_logs**, **workout_session_exercises**, **pomodoro_sessions**,
-**linked_action_rules**, **weekly_reviews**, **projects**, **goals**,
-**daily_plans**, **workout_session_sets**, **custom_exercises**,
-**workout_weekly_plan**, **workout_schedule_overrides**, **body_weight_entries**,
-**todo_recurrence_series** — plus synthetic
-`user_backup_settings` / `backup_manifest` records (hard-delete entities
-remote-delete; soft-delete tables push tombstones; nested workout edits
-enqueue their own rows). Only local operational state stays unsynced:
-`linked_action_events`, `linked_action_executions`,
-`processed_notification_actions`.
+- **Entry & Shell:** `app/_layout.tsx`, `app/index.tsx`, `reboot/shell/RebootAppShell.tsx`, `reboot/shell/navItems.ts`
+- **Live Studio Screens:** `reboot/screens/{SanctuaryHome,HabitGardenScreen,QuestBoardScreen,FocusObservatoryScreen,EnergyArenaScreen,FlavorKitchenScreen,TrophyVaultScreen}.tsx`
+- **Live Store Bridge:** `reboot/store/useRebootData.ts`, `reboot/store/useRebootSession.ts`
+- **Settings Modal:** `features/settings/SettingsScreen.tsx` + `Settings*Section.tsx`
+- **SQL, Migrations, Singleton:** `core/db/client.ts` only; row types in `core/db/types.ts`; `app_meta` keys in `core/db/appMeta.ts`
+- **Cloud Gate & Supabase:** `lib/cloudAccount.ts`, `lib/supabase.ts`, `core/auth/accountCoordinator.ts`
+- **Sync & Backup / Portable:** `core/sync/*`, `core/backup/*`, `core/portable/*`
+- **Linked Actions & Notices:** `core/linked-actions/*`, `core/notifications/*`, `core/providers/InAppNoticeProvider.tsx`
+- **Feature CRUD & Pure Logic:** `features/*/*.data.ts`, `features/*/*.domain.ts`
+- **Themes & Shared UI:** `reboot/theme.ts` (V2 studios); `core/theme/registry.ts` + `core/ui/` (Pop / Settings); `constants/sectionColors.ts`
+- **IDs, Date Keys, Validation:** `lib/id.ts`, `lib/time.ts` (`toDateKey`), `lib/validation.ts`
+- **Tests & QA:** `tests/*.test.ts`, `tests/integration/*.test.ts`, `e2e/*.spec.ts`, `qa/impact-map.json`
 
-Restore V2 imports the full V2 scope atomically on a completely empty
-device (ALL user tables + outbox via `inspectLocalAccountDataState`) with
-integrity verification against the versioned manifest; legacy V1 backups
-(no manifest) remain restorable through the V1 path and are labeled
-`V1 LEGACY/PARTIAL`. Recover Existing binds an authenticated protected
-UUID before entering this same preview/import path; it does not add
-merging or account switching.
+---
 
-**Portable Backup V1** (`core/portable/`) is the user-controlled FILE path —
-no Supabase required. Export snapshots Scope 11 (22 recoverable entity tables + 4 reward tables), local AI conversation history (portable format version 3), plus recoverable settings (version 6) in one serialized read-only transaction into a
-versioned JSON envelope with per-entity checksums, a settings checksum, and
-a canonical payload checksum; import validates everything (envelope,
-versions, rows, settings, checksums, dependency graph, owner compatibility,
-complete emptiness), shows a preview, requires explicit confirmation, and
-imports atomically via the side-effect-free Restore V2 apply paths. Owner
-fingerprints are one-way compatibility metadata (`lib/portableOwnerFingerprint.ts`);
-import-origin metadata (`app_meta portable.last_import_*`) fails closed in
-`decideAccountState` so an unrelated account can never silently claim an
-imported dataset. A file import never marks cloud backup complete: backfill
-markers are reset and `backup.dirty` is set so the owner's next checkpoint
-re-uploads the imported state.
+## 8. Checklist: Adding a New Soft-Deletable Backed-Up Entity Table
+
+Touch every step below in one coordinated change (missing a step breaks checksums, restore emptiness checks, or schema guards):
+
+1. **SQLite migration (`core/db/client.ts`):** Scaffold with `npm run new-migration` (`scripts/new-migration.mjs`). Append `if (version < N)` in `runMigrations()` with `CREATE TABLE IF NOT EXISTS ...` (including `id`, `created_at`, `updated_at`, `deleted_at`) and bump `EXPECTED_SCHEMA_VERSION`. Update all 8 `SCHEMA_DOCS` enforced by `tests/agentDocConsistency.test.ts` (`CLAUDE.md`, `AGENTS.md`, `.cursor/rules/superhabits-rules.mdc`, `.github/copilot-instructions.md`, `.cursor/agents/data-agent.md`, `.agents/agents/data-agent.md`, `.cursor/skills/db-and-sync-invariants/SKILL.md`, `.agents/skills/db-and-sync-invariants/SKILL.md` — keeping `.agents/` and `.cursor/` mirrors byte-identical).
+2. **Row type (`core/db/types.ts`):** Add and export the TypeScript row interface matching SQLite columns.
+3. **ID prefix (`lib/id.ts` + `AGENTS.md`):** Use a unique `createId('<prefix>')` prefix in `features/*/*.data.ts` and register it in `AGENTS.md` `## Entity ID Prefixes` (enforced by `tests/agentDocConsistency.test.ts`).
+4. **Backup scope & columns (`core/backup/backup.types.ts`):**
+   - Append the table to `BACKUP_ENTITIES` (never reorder historical entries — checksums depend on order).
+   - Add canonical column order to `BACKUP_ENTITY_COLUMNS` and add the table to `BACKUP_SOFT_DELETE_ENTITIES`.
+   - Snapshot the prior epoch (`KNOWN_HISTORICAL_BACKUP_SCOPE_V<old>_ENTITY_SET`, `BACKUP_SCOPE_V<old>_ENTITY_COLUMNS`), update `resolveBackupScope()` and `backupEntityColumnsForScope()`, and bump `BACKUP_SCOPE_VERSION`.
+   - **Scope-version trap (`tests/backupManifest.test.ts`):** `tests/backupManifest.test.ts` asserts `resolveBackupScope({ backupScopeVersion: BACKUP_SCOPE_VERSION + 1, ... }) === null`. Because `resolveBackupScope()` checks `BACKUP_SNAPSHOT_SCOPE_VERSION` before the future-version guard, bumping `BACKUP_SCOPE_VERSION` must keep `BACKUP_SNAPSHOT_SCOPE_VERSION > BACKUP_SCOPE_VERSION + 1` (or bump both coherently with snapshot tests).
+5. **Validators & Restore (`core/backup/backupValidators.ts`, `core/backup/backupRestore.ts`):** Add strict row validation, parent-before-child import ordering, and atomic side-effect-free restore insert SQL.
+6. **Cloud generations & Portable backup:** Update `core/backup/generations/{generationFormat,capture}.ts` and `core/portable/{portable.types,portableFormat,portableImport}.ts` so snapshots and portable files export, checksum, validate, and restore the table.
+7. **Emptiness & ownership inspection (`core/auth/{account.types,account.data}.ts`):** Add the new table to `ACCOUNT_USER_TABLES` / `inspectLocalAccountDataState()` and `TABLES_WITH_DELETED_AT` in `core/auth/account.data.ts` so restore refuses to run when the table has local rows (active or soft-deleted).
+8. **Remote & simulation Postgres schemas:** Add a migration under `supabase/migrations/` (table columns, owner-scoped RLS, and updated `backup_generation_capabilities()`, `backup_generation_validate_row`, and `backup_generation_publish_v1` RPCs) and update `simulation/backend/schema.sql`, then run `npm run supabase:schema:validate` (`scripts/validate-supabase-schema.mjs`).
+9. **E2E helpers & QA impact map:** Update `e2e/helpers/{accountBackupEntities,failure}.ts` and `qa/impact-map.json` (verify with `npm run qa:impact:validate`).
+10. **Tests & verification:** Update/add `tests/backupManifest.test.ts`, `tests/backupRestore*.test.ts`, `tests/portable*.test.ts`, `tests/integration/` restore/backup specs, and run `npm run qa:fast`, `npm run qa:integration`, `npm run supabase:schema:validate`, and `npm run backup:qualify`.

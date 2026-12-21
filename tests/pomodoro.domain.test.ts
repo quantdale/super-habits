@@ -10,12 +10,15 @@ import {
   BUILT_IN_PRESETS,
   buildPomodoroHeatmapDays,
   applySettingsToTimerState,
+  computeFocusMinutesForDateKey,
+  computeFocusStats,
   computePomodoroStreakFromHeatmapDays,
   describeCyclePosition,
   matchPresetBySettings,
   planActiveTimerReconcile,
   planSessionCompletion,
   resolveActivePreset,
+  resolveAnchoredFocusSessionWindow,
   type ActiveTimerIntent,
 } from '@/features/pomodoro/pomodoro.domain';
 import type { PomodoroSession } from '@/core/db/types';
@@ -511,5 +514,104 @@ describe('matchPresetBySettings / resolveActivePreset', () => {
     expect(resolveActivePreset(BUILT_IN_PRESETS, null, deepSettings).id).toBe('deep');
     expect(resolveActivePreset(BUILT_IN_PRESETS, null, DEFAULT_SETTINGS).id).toBe('classic');
     expect(resolveActivePreset(BUILT_IN_PRESETS, 'bogus', deepSettings).id).toBe('deep');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Anchored focus window & local-day bucketing across UTC/local midnight
+// ---------------------------------------------------------------------------
+
+describe('resolveAnchoredFocusSessionWindow & computeFocusMinutesForDateKey (TZ=Asia/Manila)', () => {
+  const previousTz = process.env.TZ;
+
+  beforeEach(() => {
+    process.env.TZ = 'Asia/Manila';
+  });
+
+  afterEach(() => {
+    if (previousTz === undefined) delete process.env.TZ;
+    else process.env.TZ = previousTz;
+  });
+
+  it('keeps a 25m manual block logged at 2026-12-21T16:08:00.000Z (00:08 Asia/Manila) on 2026-12-22', () => {
+    // UTC date is 2026-12-21; local Asia/Manila time is 2026-12-22 00:08.
+    // Subtracting 25m blindly would place started_at at 2026-12-21 23:43 local
+    // (yesterday), leaving today's focus total at 0m.
+    const anchor = new Date('2026-12-21T16:08:00.000Z');
+    expect(toDateKey(anchor)).toBe('2026-12-22');
+
+    const window = resolveAnchoredFocusSessionWindow(anchor, 25 * 60);
+    expect(window.startedAtIso).toBe('2026-12-21T16:00:00.000Z');
+    expect(window.endedAtIso).toBe('2026-12-21T16:25:00.000Z');
+    expect(Date.parse(window.endedAtIso) - Date.parse(window.startedAtIso)).toBe(25 * 60 * 1000);
+    expect(toDateKey(new Date(window.startedAtIso))).toBe('2026-12-22');
+    expect(toDateKey(new Date(window.endedAtIso))).toBe('2026-12-22');
+
+    const logged: PomodoroSession = {
+      id: 'pom_manila_midnight',
+      started_at: window.startedAtIso,
+      ended_at: window.endedAtIso,
+      duration_seconds: 1500,
+      session_type: 'focus',
+      created_at: anchor.toISOString(),
+    };
+    expect(computeFocusMinutesForDateKey([logged], '2026-12-22')).toBe(25);
+    expect(computeFocusMinutesForDateKey([logged], '2026-12-21')).toBe(0);
+    expect(computeFocusStats([logged], anchor)).toMatchObject({
+      todayMinutes: 25,
+      todaySessions: 1,
+    });
+  });
+
+  it('keeps an unclamped daytime anchor on its exact [anchor - duration, anchor] span', () => {
+    // 2026-12-21T15:14:00.000Z = 2026-12-21 23:14 Asia/Manila (well after 00:25).
+    const anchor = new Date('2026-12-21T15:14:00.000Z');
+    const window = resolveAnchoredFocusSessionWindow(anchor, 25 * 60);
+    expect(window.startedAtIso).toBe('2026-12-21T14:49:00.000Z');
+    expect(window.endedAtIso).toBe('2026-12-21T15:14:00.000Z');
+    expect(toDateKey(new Date(window.startedAtIso))).toBe('2026-12-21');
+  });
+
+  it('counts a session started at 2026-12-21T16:08:00.000Z toward 2026-12-22 and ignores breaks/corrupt rows', () => {
+    const sessions: PomodoroSession[] = [
+      {
+        id: 'pom_focus_after_midnight',
+        started_at: '2026-12-21T16:08:00.000Z',
+        ended_at: '2026-12-21T16:33:00.000Z',
+        duration_seconds: 1500,
+        session_type: 'focus',
+        created_at: '2026-12-21T16:33:00.000Z',
+      },
+      {
+        id: 'pom_break_after_midnight',
+        started_at: '2026-12-21T16:35:00.000Z',
+        ended_at: '2026-12-21T16:40:00.000Z',
+        duration_seconds: 300,
+        session_type: 'short_break',
+        created_at: '2026-12-21T16:40:00.000Z',
+      },
+      {
+        id: 'pom_corrupt',
+        started_at: 'not-a-timestamp',
+        ended_at: '2026-12-21T16:45:00.000Z',
+        duration_seconds: 600,
+        session_type: 'focus',
+        created_at: '2026-12-21T16:45:00.000Z',
+      },
+    ];
+
+    expect(computeFocusMinutesForDateKey(sessions, '2026-12-22')).toBe(25);
+    expect(computeFocusMinutesForDateKey(sessions, '2026-12-21')).toBe(0);
+  });
+
+  it('keeps an anchored block on the local day even on a DST-skipped midnight (America/Santiago)', () => {
+    process.env.TZ = 'America/Santiago';
+    // 2026-09-06 skips 00:00 -> 01:00 CLST (UTC-3), so 01:08 local = 04:08 UTC.
+    const anchor = new Date('2026-09-06T04:08:00.000Z');
+    expect(toDateKey(anchor)).toBe('2026-09-06');
+
+    const window = resolveAnchoredFocusSessionWindow(anchor, 25 * 60);
+    expect(toDateKey(new Date(window.startedAtIso))).toBe('2026-09-06');
+    expect(Date.parse(window.endedAtIso) - Date.parse(window.startedAtIso)).toBe(25 * 60 * 1000);
   });
 });

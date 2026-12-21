@@ -19,6 +19,7 @@ import { DB_HARNESS_URL, installDbHarness, unregisterServiceWorker } from './dbH
 export const ASYNC_STORAGE_KEYS = [
   'superhabits.theme.mode',
   'superhabits.theme.slots.v2',
+  'superhabits.v3.worldTheme',
   'superhabits.calories.viewMode',
   'superhabits.command.last-used-mode',
   'superhabits.command.internal-rollout.remote-enabled',

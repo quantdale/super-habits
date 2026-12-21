@@ -35,6 +35,7 @@ function nextSpeed(cur: DemoPlaybackSpeed): DemoPlaybackSpeed {
 export function ExerciseDemoStage({
   exercise,
   compact = false,
+  paused = false,
   positionLabel,
   onPrevExercise,
   onNextExercise,
@@ -44,6 +45,7 @@ export function ExerciseDemoStage({
 }: {
   exercise: ExerciseDemoEntry;
   compact?: boolean;
+  paused?: boolean;
   positionLabel?: string;
   onPrevExercise?: () => void;
   onNextExercise?: () => void;
@@ -100,6 +102,7 @@ export function ExerciseDemoStage({
   }, [exercise.animId, manifestRev]);
 
   const playing = playingState.exId === exercise.id ? playingState.playing : true;
+  const effectivePlaying = playing && !paused;
   const scrubCycle01 = scrubState.exId === exercise.id ? scrubState.cycle01 : null;
   const phaseIdx = phaseState.exId === exercise.id ? phaseState.idx : 0;
   const v2PhaseScrub = v2ScrubState.exId === exercise.id ? v2ScrubState.points : null;
@@ -189,7 +192,7 @@ export function ExerciseDemoStage({
                 exercise={exercise}
                 angleId={angleId}
                 angleTrigger={angleTrigger}
-                playing={playing}
+                playing={effectivePlaying}
                 speed={speed}
                 showMuscles={showMuscles}
                 scrubCycle01={scrubCycle01}
@@ -244,7 +247,7 @@ export function ExerciseDemoStage({
                 exercise={exercise}
                 angleId={angleId}
                 angleTrigger={angleTrigger}
-                playing={playing}
+                playing={effectivePlaying}
                 speed={speed}
                 showMuscles={showMuscles}
                 scrubCycle01={scrubCycle01}
@@ -289,7 +292,7 @@ export function ExerciseDemoStage({
             exercise={exercise}
             angleId={angleId}
             angleTrigger={angleTrigger}
-            playing={playing}
+            playing={effectivePlaying}
             speed={speed}
             showMuscles={showMuscles}
             scrubCycle01={scrubCycle01}

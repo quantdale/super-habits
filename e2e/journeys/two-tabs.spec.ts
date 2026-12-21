@@ -28,9 +28,14 @@ const SECOND_NOTE = 'Tab one second note';
 
 async function addTodoViaUi(page: Page, title: string): Promise<void> {
   await openNewTodoModal(page);
-  await page.getByPlaceholder(/Add a task/i).fill(title);
-  await submitTodoModal(page);
-  await expect(page.getByText(title, { exact: true }).first()).toBeVisible();
+  await page
+    .locator('#sh-section-panel-todos')
+    .getByPlaceholder('Add a task...', { exact: true })
+    .fill(title);
+  await submitTodoModal(page, { waitForClose: true });
+  await expect(
+    page.locator('#sh-section-panel-todos').getByText(title, { exact: true }).first(),
+  ).toBeVisible();
 }
 
 defineJourney({
@@ -74,7 +79,7 @@ defineJourney({
         await expect(second.getByText(/Your data is still safe on this device/i)).toBeVisible();
         // The app shell is gated away — nothing silently half-renders.
         await expect(second.getByRole('tab', { name: 'Today', exact: true })).toHaveCount(0);
-        await expect(second.getByRole('tab', { name: 'To Do', exact: true })).toHaveCount(0);
+        await expect(second.getByRole('tab', { name: 'Tasks', exact: true })).toHaveCount(0);
       },
     },
     {
