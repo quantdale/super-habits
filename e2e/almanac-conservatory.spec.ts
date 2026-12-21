@@ -2,19 +2,43 @@ import { test, expect, type Page } from './fixtures';
 import { clearDatabase } from './helpers/db';
 import { goToTab, hardReload } from './helpers/navigation';
 
-async function dismissMilestoneIfOpen(page: Page): Promise<void> {
-  const labels = ['Celebrate', 'Celebrate & Continue', 'Continue', 'Keep the streak going'];
-  for (let pass = 0; pass < 3; pass++) {
-    let dismissed = false;
-    for (const label of labels) {
-      const btn = page.getByRole('button', { name: label, exact: true }).first();
-      if (await btn.isVisible().catch(() => false)) {
-        await btn.click({ force: true });
-        await btn.waitFor({ state: 'hidden', timeout: 5_000 }).catch(() => undefined);
-        dismissed = true;
+const MILESTONE_CTA_RE = /^(Celebrate|Celebrate & Continue|Continue|Keep the streak going)$/;
+const CHECKIN_BTN_RE = /Check in|Add 1 to/i;
+
+async function readHabitStepState(page: Page): Promise<{
+  milestoneVisible: boolean;
+  checkLabels: string[];
+}> {
+  return page.evaluate(() => {
+    const milestoneRe = /^(Celebrate|Celebrate & Continue|Continue|Keep the streak going)$/;
+    const checkRe = /Check in|Add 1 to/i;
+    let milestoneVisible = false;
+    const checkLabels: string[] = [];
+    const buttons = Array.from(document.querySelectorAll('button, [role="button"]'));
+    for (const el of buttons) {
+      if (el.closest('[aria-hidden="true"], [inert]')) continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) continue;
+      const style = window.getComputedStyle(el);
+      if (style.visibility === 'hidden' || style.display === 'none') continue;
+      const label = (el.getAttribute('aria-label') || el.textContent || '').trim();
+      if (!label) continue;
+      if (milestoneRe.test(label)) {
+        milestoneVisible = true;
+      } else if (checkRe.test(label)) {
+        checkLabels.push(el.getAttribute('aria-label') ?? label);
       }
     }
-    if (!dismissed) break;
+    return { milestoneVisible, checkLabels };
+  });
+}
+
+async function dismissMilestoneIfOpen(page: Page): Promise<void> {
+  const btn = page.getByRole('button', { name: MILESTONE_CTA_RE }).first();
+  for (let pass = 0; pass < 3; pass++) {
+    if (!(await btn.isVisible().catch(() => false))) break;
+    await btn.click({ force: true });
+    await btn.waitFor({ state: 'hidden', timeout: 5_000 }).catch(() => undefined);
   }
 }
 
@@ -45,51 +69,51 @@ test.describe('Architectural Almanac & Living Botanical Conservatory', () => {
     // Complete remaining habits to reach 75% (Collected) and 100% (Full Radiance).
     // Synchronize after each check-in on either a milestone modal appearing or
     // the check-in button's label/count changing so we never double-click while
-    // an async SQLite write is still in flight.
+    // an async SQLite write is still in flight. Probe DOM state in a single
+    // evaluate call per tick so Playwright tracing does not amplify software-WebGL
+    // main-thread contention across 25 sequential check-ins.
+    const checkBtns = page.getByRole('button', { name: CHECKIN_BTN_RE });
     for (let step = 0; step < 30; step++) {
-      await dismissMilestoneIfOpen(page);
-      const checkBtns = page.getByRole('button', { name: /Check in|Add 1 to/i });
-      const beforeLabels = await checkBtns.evaluateAll((els) =>
-        els.map((el) => el.getAttribute('aria-label') ?? ''),
-      );
-      let beforeCount = beforeLabels.length;
+      let beforeState = await readHabitStepState(page);
+      if (beforeState.milestoneVisible) {
+        await dismissMilestoneIfOpen(page);
+        beforeState = await readHabitStepState(page);
+      }
+      let beforeCount = beforeState.checkLabels.length;
       if (beforeCount === 0) break;
-      let beforeLabel = beforeLabels[0] ?? '';
-      const nextBtn = checkBtns.first();
-      if (!(await nextBtn.isVisible().catch(() => false))) break;
+      let beforeLabel = beforeState.checkLabels[0] ?? '';
       try {
-        await nextBtn.click({ timeout: 3_000 });
+        await checkBtns.first().click({ timeout: 3_000 });
       } catch {
         // An async milestone modal (e.g. 75% Monument Complete) may have opened
         // right as the click began and intercepted pointer events.
         await dismissMilestoneIfOpen(page);
-        const retryLabels = await checkBtns.evaluateAll((els) =>
-          els.map((el) => el.getAttribute('aria-label') ?? ''),
-        );
-        beforeCount = retryLabels.length;
+        const retryState = await readHabitStepState(page);
+        beforeCount = retryState.checkLabels.length;
         if (beforeCount === 0) break;
-        beforeLabel = retryLabels[0] ?? '';
+        beforeLabel = retryState.checkLabels[0] ?? '';
         await checkBtns.first().click({ timeout: 5_000 });
       }
+      let sawMilestone = false;
       await expect
         .poll(
           async () => {
-            const celebrateVisible = await page
-              .getByRole('button', { name: /^(Celebrate|Celebrate & Continue|Continue)$/ })
-              .first()
-              .isVisible()
-              .catch(() => false);
-            if (celebrateVisible) return true;
-            const nowLabels = await checkBtns.evaluateAll((els) =>
-              els.map((el) => el.getAttribute('aria-label') ?? ''),
-            );
-            if (nowLabels.length !== beforeCount || nowLabels.length === 0) return true;
-            return nowLabels[0] !== beforeLabel;
+            const nowState = await readHabitStepState(page);
+            if (nowState.milestoneVisible) {
+              sawMilestone = true;
+              return true;
+            }
+            if (nowState.checkLabels.length !== beforeCount || nowState.checkLabels.length === 0) {
+              return true;
+            }
+            return nowState.checkLabels[0] !== beforeLabel;
           },
-          { timeout: 10_000, intervals: [50, 100, 200] },
+          { timeout: 10_000, intervals: [100, 150, 250] },
         )
         .toBe(true);
-      await dismissMilestoneIfOpen(page);
+      if (sawMilestone) {
+        await dismissMilestoneIfOpen(page);
+      }
     }
     await dismissMilestoneIfOpen(page);
 
