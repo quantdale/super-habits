@@ -460,19 +460,28 @@ test('a habit check-in and focus preset buttons activate on Enter and Space', as
   await expect(focusPanel.getByText('15:00', { exact: true })).toBeVisible({ timeout: 10_000 });
 });
 
-/** 3b — section-rail tabs activate on Enter. */
-test('a section-rail tab activates on Enter', async ({ page }) => {
+/** 3b — section-rail tabs activate on Enter and Space. */
+test('a section-rail tab activates on Enter and Space', async ({ page }) => {
   test.setTimeout(90_000);
   await prepare(page);
 
   const habitsTab = sectionTab(page, TAB_LABELS.habits);
   await focusAsKeyboardUser(page, habitsTab);
-  await page.keyboard.press('Enter');
-  await expect(habitsTab, 'Enter activates the rail tab like a click').toHaveAttribute(
+  await page.keyboard.press('Space');
+  await expect(habitsTab, 'Space activates the rail tab like a click').toHaveAttribute(
     'aria-selected',
     'true',
   );
   await expect(page.locator('#sh-section-panel-habits')).toBeVisible();
+
+  const tasksTab = sectionTab(page, TAB_LABELS.todos);
+  await focusAsKeyboardUser(page, tasksTab);
+  await page.keyboard.press('Enter');
+  await expect(tasksTab, 'Enter activates the rail tab like a click').toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(page.locator('#sh-section-panel-todos')).toBeVisible();
 });
 
 /** 3c — Enter and Space complete tasks from their V2 completion checkboxes. */

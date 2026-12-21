@@ -280,6 +280,13 @@ export function RebootAppShell() {
     event: { key?: string; preventDefault?: () => void },
   ) => {
     if (items.length === 0) return;
+    if (event.key === ' ' || event.key === 'Spacebar') {
+      const currentItem = items[index];
+      if (!currentItem) return;
+      event.preventDefault?.();
+      onSelectSection(currentItem.id);
+      return;
+    }
     let nextIndex: number | null = null;
     if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
       nextIndex = (index + 1) % items.length;

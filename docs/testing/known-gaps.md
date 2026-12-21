@@ -299,13 +299,9 @@ aggregate for that reason.
 
 Entries 10–13 (`e2e/command.eval.internal.spec.ts`, `e2e/command.observation.internal.spec.ts`, `e2e/command.spec.ts`, `e2e/journeys/command-center-v2-ask.spec.ts`) were retired in M1 (`product-reset-alignment-and-retirement`) when the legacy Command Center Ask/Create/Auto UI was removed. See `docs/testing/product-reset-test-disposition.md`.
 
-### 14. Calories week-strip calendar skip (Sunday)
+### 14. Calories week-strip calendar skip (Sunday) — CLOSED
 
-**Gate site:** `e2e/calories-day-navigation.spec.ts`
-
-**Reason:** the week-strip test in `e2e/calories-day-navigation.spec.ts` skips when the browser-local day is Sunday, because a Sunday start leaves no selectable future day in the strip. Structural calendar dependency; the unchanged assertions run on every other weekday.
-
-**Closing path:** none needed; keep the calendar gate (do not fake the clock for this suite).
+Retired when `e2e/calories-day-navigation.spec.ts` migrated to V2's rolling 7-Day Energy Trend (which tests `yesterday` and `tomorrow` independently of weekday and has no Monday–Sunday strip). The stale Sunday `test.skip` gate was removed so the test runs every day of the week.
 
 ### 15. J8 section-switch headroom floor fails under full-battery host load — CLOSED (TEST_BUG; residual `ENVIRONMENT` ceiling excursions stay recorded)
 

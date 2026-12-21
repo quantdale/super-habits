@@ -150,7 +150,7 @@ export function RebootSessionProvider({ children }: { children: React.ReactNode 
   const userTouchedDurationRef = useRef(false);
 
   // Sync restored/saved Pomodoro default duration while idle and untouched (S08).
-  const prevDefaultMinRef = useRef(data.pomodoroDefaultMinutes);
+  const prevDefaultMinRef = useRef(Math.max(5, Math.min(90, data.pomodoroDefaultMinutes || 25)));
   useEffect(() => {
     const nextDefault = Math.max(5, Math.min(90, data.pomodoroDefaultMinutes || 25));
     if (
@@ -287,15 +287,19 @@ export function RebootSessionProvider({ children }: { children: React.ReactNode 
   }, [focusRunning, focusResumedAtMs, focusStartedAtMs, playSound]);
 
   const resetFocusSession = useCallback(() => {
-    const nextDefault = Math.max(5, Math.min(90, data.pomodoroDefaultMinutes || 25));
+    const clampedDefault = Math.max(5, Math.min(90, data.pomodoroDefaultMinutes || 25));
     focusChimedRef.current = false;
     userTouchedDurationRef.current = false;
-    prevDefaultMinRef.current = nextDefault;
     setFocusRunning(false);
     setFocusStartedAtMs(null);
     setFocusResumedAtMs(null);
     setFocusAccumulatedSec(0);
-    setFocusDurationMin(nextDefault);
+    // Only apply the Settings default on reset if it actually changed while the
+    // session was active/paused; otherwise preserve the user's selected preset.
+    if (prevDefaultMinRef.current !== clampedDefault) {
+      prevDefaultMinRef.current = clampedDefault;
+      setFocusDurationMin(clampedDefault);
+    }
   }, [data.pomodoroDefaultMinutes]);
 
   const startWorkoutSession = useCallback(

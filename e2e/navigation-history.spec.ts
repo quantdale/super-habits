@@ -21,7 +21,8 @@ const OVERVIEW_PANEL = (page: import('@playwright/test').Page) =>
 
 async function expectWorkoutActive(page: import('@playwright/test').Page) {
   await expect(WORKOUT_PANEL(page)).toBeVisible();
-  await expect(OVERVIEW_PANEL(page)).toHaveCount(0);
+  await expect(OVERVIEW_PANEL(page)).toBeHidden();
+  await expect(OVERVIEW_PANEL(page)).toHaveAttribute('aria-hidden', 'true');
 }
 
 test.describe('Deep-linked section hashes', () => {

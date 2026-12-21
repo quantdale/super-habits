@@ -237,13 +237,17 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
 
   const [title, setTitle] = useState('');
   const [notes, setNotes] = useState('');
+  const titleRef = useRef('');
+  const notesRef = useRef('');
   const [priority, setPriority] = useState<TodoPriority>('normal');
   const [composerExpanded, setComposerExpanded] = useState(false);
   const [openMenuTodoId, setOpenMenuTodoId] = useState<string | null>(null);
   const [filter, setFilter] = useState<'open' | 'urgent' | 'done'>('open');
   const [donePageSize, setDonePageSize] = useState(30);
-  const [adding, setAdding] = useState(false);
-  const addingRef = useRef(false);
+  const [pendingAdds, setPendingAdds] = useState(0);
+  const pendingAddsRef = useRef(0);
+  const addQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const adding = pendingAdds > 0;
   const togglingIdsRef = useRef(new Set<string>());
   const [confirmDeleteTodo, setConfirmDeleteTodo] = useState<Todo | null>(null);
   const [growthPulseKey, setGrowthPulseKey] = useState(0);
@@ -277,33 +281,54 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
   };
 
   const handleAdd = async () => {
-    const submittedTitle = title;
-    const submittedNotes = notes;
+    const submittedTitle = titleRef.current;
+    const submittedNotes = notesRef.current;
+    const submittedPriority = priority;
     const clean = submittedTitle.trim();
     const cleanNotes = submittedNotes.trim();
-    if (!clean || addingRef.current) return;
-    addingRef.current = true;
-    setAdding(true);
-    // Clear draft before awaiting persistence so typing the next task during an
-    // in-flight write is never clobbered; restore on failure only if still empty.
+    if (!clean) return;
+    // Synchronously consume the current draft so a same-tick double-submit never
+    // creates duplicate rows, while typing and submitting the next task during an
+    // in-flight write queues cleanly without clobbering or dropping it.
+    titleRef.current = '';
+    notesRef.current = '';
     setTitle('');
     setNotes('');
-    try {
-      await data.createTodo({ title: clean, priority, notes: cleanNotes || undefined });
-      fx.playSound('pop');
-      fx.triggerBurst({
-        title: 'Task captured',
-        subtitle: clean,
-        color: priority === 'urgent' ? palette.coral : palette.blue,
-      });
-    } catch (err) {
-      setTitle((cur) => (cur === '' ? submittedTitle : cur));
-      setNotes((cur) => (cur === '' ? submittedNotes : cur));
-      fx.showError('Task not saved', getSaveFailureMessage(err, 'Could not add task.'));
-    } finally {
-      addingRef.current = false;
-      setAdding(false);
-    }
+    pendingAddsRef.current += 1;
+    setPendingAdds(pendingAddsRef.current);
+
+    const run = async () => {
+      try {
+        await data.createTodo({
+          title: clean,
+          priority: submittedPriority,
+          notes: cleanNotes || undefined,
+        });
+        fx.playSound('pop');
+        fx.triggerBurst({
+          title: 'Task captured',
+          subtitle: clean,
+          color: submittedPriority === 'urgent' ? palette.coral : palette.blue,
+        });
+      } catch (err) {
+        if (titleRef.current === '') {
+          titleRef.current = submittedTitle;
+          setTitle(submittedTitle);
+        }
+        if (notesRef.current === '') {
+          notesRef.current = submittedNotes;
+          setNotes(submittedNotes);
+        }
+        fx.showError('Task not saved', getSaveFailureMessage(err, 'Could not add task.'));
+      } finally {
+        pendingAddsRef.current = Math.max(0, pendingAddsRef.current - 1);
+        setPendingAdds(pendingAddsRef.current);
+      }
+    };
+
+    const next = addQueueRef.current.then(run, run);
+    addQueueRef.current = next;
+    await next;
   };
 
   const conservatoryRef = useRef(data.taskConservatory);
@@ -565,8 +590,11 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
           </View>
           <TextInput
             value={title}
+            accessibilityState={{ busy: adding }}
+            aria-busy={adding}
             onFocus={() => setComposerExpanded(true)}
             onChangeText={(val) => {
+              titleRef.current = val;
               setTitle(val);
               if (val.length > 0 && !composerExpanded) setComposerExpanded(true);
             }}
@@ -586,12 +614,20 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
           />
           {title.trim().length > 0 ? (
             <TactileButton
-              label={adding ? 'Adding...' : 'Add'}
+              label="Add"
               icon="add"
               tone={priority === 'urgent' ? 'coral' : priority === 'low' ? 'green' : 'blue'}
               size="md"
-              disabled={adding}
               onPress={() => void handleAdd()}
+            />
+          ) : adding ? (
+            <TactileButton
+              label="Adding..."
+              icon="add"
+              tone={priority === 'urgent' ? 'coral' : priority === 'low' ? 'green' : 'blue'}
+              size="md"
+              disabled
+              onPress={() => undefined}
             />
           ) : (
             <Pressable
@@ -695,7 +731,10 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
 
             <TextInput
               value={notes}
-              onChangeText={setNotes}
+              onChangeText={(val) => {
+                notesRef.current = val;
+                setNotes(val);
+              }}
               placeholder="Optional note..."
               placeholderTextColor={palette.inkMuted}
               style={{

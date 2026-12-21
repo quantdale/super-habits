@@ -137,6 +137,7 @@ describe('V2 modal dialog and shell accessibility contracts', () => {
     expect(shell).toContain('tabIndex: isRovingStop ? 0 : -1');
     expect(shell).toContain("role: 'tabpanel'");
     expect(shell).toContain("'aria-labelledby': `sh-section-tab-${displayedSection}`");
+    expect(shell).toContain("event.key === ' '");
     expect(shell).toContain("event.key === 'ArrowRight'");
     expect(shell).toContain("event.key === 'ArrowLeft'");
     expect(shell).toContain("event.key === 'Home'");

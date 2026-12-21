@@ -3,7 +3,7 @@ import { goToTab } from './helpers/navigation';
 import { clearDatabase } from './helpers/db';
 import { ensureAppContext, queryRows } from './helpers/dbHarness';
 import { seedSql } from './helpers/seed';
-import { browserLocalDateKeyOffset, browserLocalWeekday } from './helpers/browserDate';
+import { browserLocalDateKeyOffset } from './helpers/browserDate';
 import { clickCaloriesAddEntry, fillCaloriesMacros } from './helpers/forms';
 
 // Date keys are browser-evaluated (post-W17 correction H08): the app's
@@ -103,10 +103,6 @@ test.describe('Calories multi-day isolation and 7-day trend', () => {
   test('week-boundary check excludes future-dated entries from today and 7-day trend', async ({
     page,
   }) => {
-    const weekday = await browserLocalWeekday(page);
-    const mondayOffset = (weekday + 6) % 7;
-    test.skip(mondayOffset === 6, 'Sunday start leaves no future day in the week strip');
-
     const tomorrow = await browserLocalDateKeyOffset(page, 1);
     const yesterday = await browserLocalDateKeyOffset(page, -1);
     await seedSql(

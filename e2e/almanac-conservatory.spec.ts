@@ -49,18 +49,26 @@ test.describe('Architectural Almanac & Living Botanical Conservatory', () => {
     for (let step = 0; step < 30; step++) {
       await dismissMilestoneIfOpen(page);
       const checkBtns = page.getByRole('button', { name: /Check in|Add 1 to/i });
-      const beforeCount = await checkBtns.count();
+      const beforeLabels = await checkBtns.evaluateAll((els) =>
+        els.map((el) => el.getAttribute('aria-label') ?? ''),
+      );
+      let beforeCount = beforeLabels.length;
       if (beforeCount === 0) break;
+      let beforeLabel = beforeLabels[0] ?? '';
       const nextBtn = checkBtns.first();
       if (!(await nextBtn.isVisible().catch(() => false))) break;
-      const beforeLabel = (await nextBtn.getAttribute('aria-label')) ?? '';
       try {
         await nextBtn.click({ timeout: 3_000 });
       } catch {
         // An async milestone modal (e.g. 75% Monument Complete) may have opened
         // right as the click began and intercepted pointer events.
         await dismissMilestoneIfOpen(page);
-        if ((await checkBtns.count()) === 0) break;
+        const retryLabels = await checkBtns.evaluateAll((els) =>
+          els.map((el) => el.getAttribute('aria-label') ?? ''),
+        );
+        beforeCount = retryLabels.length;
+        if (beforeCount === 0) break;
+        beforeLabel = retryLabels[0] ?? '';
         await checkBtns.first().click({ timeout: 5_000 });
       }
       await expect
@@ -72,11 +80,11 @@ test.describe('Architectural Almanac & Living Botanical Conservatory', () => {
               .isVisible()
               .catch(() => false);
             if (celebrateVisible) return true;
-            const nowCount = await checkBtns.count();
-            if (nowCount !== beforeCount) return true;
-            if (nowCount === 0) return true;
-            const nowLabel = (await checkBtns.first().getAttribute('aria-label')) ?? '';
-            return nowLabel !== beforeLabel;
+            const nowLabels = await checkBtns.evaluateAll((els) =>
+              els.map((el) => el.getAttribute('aria-label') ?? ''),
+            );
+            if (nowLabels.length !== beforeCount || nowLabels.length === 0) return true;
+            return nowLabels[0] !== beforeLabel;
           },
           { timeout: 10_000, intervals: [50, 100, 200] },
         )

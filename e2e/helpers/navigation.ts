@@ -112,6 +112,10 @@ export async function submitTodoModal(page: Page, options?: { waitForClose?: boo
   }
   if (options?.waitForClose) {
     await expect(titleInput).toHaveValue('', { timeout: 15_000 });
+    await expect(titleInput).not.toHaveAttribute('aria-busy', 'true', { timeout: 15_000 });
+    await expect(panel.getByRole('button', { name: 'Adding...', exact: true })).toHaveCount(0, {
+      timeout: 15_000,
+    });
   }
 }
 
