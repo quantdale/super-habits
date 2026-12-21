@@ -1,6 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
-  Modal,
   Platform,
   Pressable,
   StyleSheet,
@@ -10,10 +9,18 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { DISPLAY_FONT, MONO_FONT, SANS_FONT, SERIF_FONT, useWorldTheme } from '@/reboot/theme';
+import {
+  DISPLAY_FONT,
+  MONO_FONT,
+  SANS_FONT,
+  SERIF_FONT,
+  pickOnFillInk,
+  useWorldTheme,
+} from '@/reboot/theme';
 import { useRebootData } from '@/reboot/store/useRebootData';
 import { useRebootFX } from '@/reboot/rebootFxContext';
 import { getSaveFailureMessage } from '@/core/storage/storageSafety';
+import { useUnsavedDraft } from '@/core/ui/unsavedDrafts';
 import type { CalorieEntry } from '@/core/db/types';
 import {
   FilterChip,
@@ -22,6 +29,7 @@ import {
   TactileCard,
   WaterVesselWidget,
 } from '@/reboot/components/TactileKit';
+import { V2ModalDialog } from '@/reboot/components/V2ModalDialog';
 import { LivingCulinaryTable } from '@/reboot/components/LivingCulinaryTable';
 import { computeCulinaryTableState, type MealCourseId } from '@/reboot/progression/livingWorlds';
 import {
@@ -62,9 +70,17 @@ export function FlavorKitchenScreen() {
   const [logError, setLogError] = useState<string | null>(null);
   const [savingMeal, setSavingMeal] = useState(false);
   const savingMealRef = useRef(false);
+  const plateQueueRef = useRef<Promise<void>>(Promise.resolve());
   const [confirmDeleteMeal, setConfirmDeleteMeal] = useState<CalorieEntry | null>(null);
   const [mealPulseKey, setMealPulseKey] = useState(0);
   const [coursePulseMap, setCoursePulseMap] = useState<Partial<Record<MealCourseId, number>>>({});
+
+  const mealDraftSnapshot = JSON.stringify([foodName, calories, protein, carbs, fats, mealType]);
+  const hasUnsavedMealDraft =
+    logOpen &&
+    !savingMeal &&
+    [foodName, calories, protein, carbs, fats].some((value) => value.trim() !== '');
+  useUnsavedDraft(hasUnsavedMealDraft, mealDraftSnapshot);
 
   const table = useMemo(
     () => computeCulinaryTableState(data.calorieEntries, data.calorieGoal, data.waterCups, 8),
@@ -108,32 +124,33 @@ export function FlavorKitchenScreen() {
     setLogOpen(true);
   };
 
-  const quickPlateAtlasItem = async (item: FoodAtlasItem) => {
-    if (savingMealRef.current) return;
-    savingMealRef.current = true;
-    try {
-      await data.logMeal({
-        foodName: item.name,
-        calories: item.calories,
-        protein: item.protein,
-        carbs: item.carbs,
-        fats: item.fats,
-        fiber: 0,
-        mealType: item.defaultCourse,
-      });
-      pulseMeal(item.defaultCourse);
-      playSound('combo');
-      triggerBurst({
-        title: `Plated ${item.name}`,
-        subtitle: `+${item.calories} kcal • vessels rising`,
-        color: item.accent,
-        celebratePip: true,
-      });
-    } catch (err) {
-      showError('Meal not saved', getSaveFailureMessage(err, 'Could not plate meal.'));
-    } finally {
-      savingMealRef.current = false;
-    }
+  const quickPlateAtlasItem = (item: FoodAtlasItem): Promise<void> => {
+    const task = async () => {
+      try {
+        await data.logMeal({
+          foodName: item.name,
+          calories: item.calories,
+          protein: item.protein,
+          carbs: item.carbs,
+          fats: item.fats,
+          fiber: 0,
+          mealType: item.defaultCourse,
+        });
+        pulseMeal(item.defaultCourse);
+        playSound('combo');
+        triggerBurst({
+          title: `Plated ${item.name}`,
+          subtitle: `+${item.calories} kcal • vessels rising`,
+          color: item.accent,
+          celebratePip: true,
+        });
+      } catch (err) {
+        showError('Meal not saved', getSaveFailureMessage(err, 'Could not plate meal.'));
+      }
+    };
+    const next = plateQueueRef.current.then(task, task);
+    plateQueueRef.current = next;
+    return next;
   };
 
   const modalMatchedFood = useMemo(() => matchFoodIconForMealName(foodName), [foodName]);
@@ -296,6 +313,7 @@ export function FlavorKitchenScreen() {
               }}
               style={[
                 {
+                  minHeight: 44,
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: 7,
@@ -311,13 +329,17 @@ export function FlavorKitchenScreen() {
                 Platform.OS === 'web' ? { cursor: 'pointer' } : null,
               ]}
             >
-              <Ionicons name={tab.icon} size={15} color={active ? '#FFFFFF' : palette.inkSoft} />
+              <Ionicons
+                name={tab.icon}
+                size={15}
+                color={active ? pickOnFillInk(palette.amber) : palette.inkSoft}
+              />
               <Text
                 style={{
                   fontFamily: SANS_FONT,
                   fontWeight: '800',
                   fontSize: 13,
-                  color: active ? '#FFFFFF' : palette.ink,
+                  color: active ? pickOnFillInk(palette.amber) : palette.ink,
                 }}
               >
                 {tab.label}
@@ -352,7 +374,9 @@ export function FlavorKitchenScreen() {
                 }}
               >
                 <View>
-                  <KickerLabel color={palette.amber}>TODAY’S DIARY</KickerLabel>
+                  <KickerLabel color={palette.isDark ? palette.amber : palette.amberDeep}>
+                    TODAY’S DIARY
+                  </KickerLabel>
                   <Text
                     style={{
                       fontFamily: DISPLAY_FONT,
@@ -372,11 +396,12 @@ export function FlavorKitchenScreen() {
                   }}
                   style={[
                     {
+                      minHeight: 44,
                       flexDirection: 'row',
                       alignItems: 'center',
                       gap: 6,
-                      paddingHorizontal: 12,
-                      paddingVertical: 7,
+                      paddingHorizontal: 14,
+                      paddingVertical: 8,
                       borderRadius: 99,
                       backgroundColor: palette.coralSoft,
                     },
@@ -414,7 +439,7 @@ export function FlavorKitchenScreen() {
                     label="Open Global Pantry (90)"
                     icon="grid-outline"
                     tone="amber"
-                    size="sm"
+                    size="md"
                     onPress={() => {
                       playSound('pop');
                       setKitchenTab('pantry');
@@ -453,7 +478,12 @@ export function FlavorKitchenScreen() {
                             fontFamily: MONO_FONT,
                             fontWeight: '800',
                             fontSize: 12,
-                            color: sec.color,
+                            color:
+                              sec.id === 'breakfast'
+                                ? palette.isDark
+                                  ? palette.amber
+                                  : palette.amberDeep
+                                : sec.color,
                           }}
                         >
                           {Math.round(secTotal)} kcal
@@ -522,7 +552,14 @@ export function FlavorKitchenScreen() {
                               }}
                               accessibilityLabel={`Remove ${entry.food_name}`}
                               style={[
-                                { padding: 6 },
+                                {
+                                  minWidth: 44,
+                                  minHeight: 44,
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  borderRadius: 12,
+                                  flexShrink: 0,
+                                },
                                 Platform.OS === 'web' ? { cursor: 'pointer' } : null,
                               ]}
                             >
@@ -557,7 +594,12 @@ export function FlavorKitchenScreen() {
                   setShowTrend((v) => !v);
                 }}
                 style={[
-                  { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+                  {
+                    minHeight: 44,
+                    flexDirection: 'row',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                  },
                   Platform.OS === 'web' ? { cursor: 'pointer' } : null,
                 ]}
               >
@@ -662,256 +704,290 @@ export function FlavorKitchenScreen() {
       )}
 
       {/* LOG CUSTOM MEAL MODAL */}
-      <Modal
+      <V2ModalDialog
         visible={logOpen}
         transparent
         animationType="fade"
-        onRequestClose={() => setLogOpen(false)}
+        title="Plate a Dish"
+        backdropStyle={styles.modalBackdrop}
+        onClose={() => setLogOpen(false)}
       >
-        <View style={styles.modalBackdrop}>
-          <TactileCard
-            variant="hero"
-            style={{ width: '100%', maxWidth: 460, padding: 26, gap: 16 }}
+        <TactileCard variant="hero" style={{ width: '100%', maxWidth: 460, padding: 26, gap: 16 }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+            }}
           >
-            <View
+            <View>
+              <KickerLabel color={palette.isDark ? palette.amber : palette.amberDeep}>
+                PLATE A DISH
+              </KickerLabel>
+              <Text
+                style={{
+                  fontFamily: DISPLAY_FONT,
+                  fontWeight: '800',
+                  fontSize: 24,
+                  color: palette.ink,
+                }}
+              >
+                Log a Meal
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Close Log Meal"
+              onPress={() => setLogOpen(false)}
+              style={[
+                {
+                  minWidth: 44,
+                  minHeight: 44,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  borderRadius: 99,
+                },
+                Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+              ]}
+            >
+              <Ionicons name="close" size={24} color={palette.inkSoft} />
+            </Pressable>
+          </View>
+
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {MEAL_SECTIONS.map((m) => (
+              <FilterChip
+                key={m.id}
+                label={m.label}
+                active={mealType === m.id}
+                accent={m.color}
+                onPress={() => setMealType(m.id)}
+              />
+            ))}
+          </View>
+
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <FoodIconTile
+              foodId={modalMatchedFood?.id ?? null}
+              name={foodName || 'Meal preview'}
+              size={52}
+              radius={14}
+            />
+            <TextInput
+              accessibilityLabel="Meal name"
+              value={foodName}
+              onChangeText={setFoodName}
+              placeholder="Meal name (e.g. Chicken Adobo, Ramen, Poke Bowl)"
+              placeholderTextColor={palette.inkMuted}
               style={{
-                flexDirection: 'row',
-                justifyContent: 'space-between',
-                alignItems: 'center',
+                flex: 1,
+                minHeight: 44,
+                fontFamily: SANS_FONT,
+                fontWeight: '700',
+                fontSize: 15,
+                color: palette.ink,
+                backgroundColor: palette.surfaceSubtle,
+                borderRadius: 14,
+                padding: 13,
+              }}
+            />
+          </View>
+
+          {modalSuggestions.length > 0 &&
+          modalSuggestions[0].name.toLowerCase() !== foodName.trim().toLowerCase() ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {modalSuggestions.map((sug) => (
+                <Pressable
+                  key={sug.id}
+                  onPress={() => {
+                    playSound('tick');
+                    setFoodName(sug.name);
+                    setCalories(String(sug.calories));
+                    setProtein(String(sug.protein));
+                    setCarbs(String(sug.carbs));
+                    setFats(String(sug.fats));
+                    setMealType(sug.defaultCourse);
+                  }}
+                  style={[
+                    {
+                      minHeight: 44,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 6,
+                      paddingRight: 10,
+                      paddingLeft: 6,
+                      paddingVertical: 6,
+                      borderRadius: 99,
+                      backgroundColor: palette.surfaceSubtle,
+                      borderWidth: 1,
+                      borderColor: palette.borderStrong,
+                    },
+                    Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+                  ]}
+                >
+                  <FoodIconTile foodId={sug.id} name={sug.name} size={22} radius={99} />
+                  <Text
+                    style={{
+                      fontFamily: SANS_FONT,
+                      fontWeight: '700',
+                      fontSize: 11,
+                      color: palette.ink,
+                    }}
+                  >
+                    {sug.name}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
+
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            {[
+              {
+                label: 'KCAL',
+                a11y: 'Calories (kcal)',
+                val: calories,
+                set: setCalories,
+                placeholder: '450',
+              },
+              {
+                label: 'PRO (g)',
+                a11y: 'Protein (g)',
+                val: protein,
+                set: setProtein,
+                placeholder: '0',
+              },
+              {
+                label: 'CARB (g)',
+                a11y: 'Carbs (g)',
+                val: carbs,
+                set: setCarbs,
+                placeholder: '0',
+              },
+              {
+                label: 'FAT (g)',
+                a11y: 'Fat (g)',
+                val: fats,
+                set: setFats,
+                placeholder: '0',
+              },
+            ].map((f) => (
+              <View key={f.label} style={{ flex: 1, gap: 4 }}>
+                <KickerLabel>{f.label}</KickerLabel>
+                <TextInput
+                  accessibilityLabel={f.a11y}
+                  value={f.val}
+                  onChangeText={(txt) => {
+                    f.set(txt);
+                    if (logError) setLogError(null);
+                  }}
+                  placeholder={f.placeholder}
+                  placeholderTextColor={palette.inkMuted}
+                  keyboardType="numeric"
+                  style={{
+                    minHeight: 44,
+                    fontFamily: MONO_FONT,
+                    fontWeight: '800',
+                    fontSize: 15,
+                    color: palette.ink,
+                    backgroundColor: palette.surfaceSubtle,
+                    borderRadius: 12,
+                    padding: 10,
+                    textAlign: 'center',
+                  }}
+                />
+              </View>
+            ))}
+          </View>
+
+          {logError ? (
+            <Text
+              accessibilityRole="alert"
+              style={{
+                fontFamily: SANS_FONT,
+                fontWeight: '700',
+                fontSize: 12,
+                color: palette.coral,
               }}
             >
-              <View>
-                <KickerLabel color={palette.amber}>PLATE A DISH</KickerLabel>
-                <Text
-                  style={{
-                    fontFamily: DISPLAY_FONT,
-                    fontWeight: '800',
-                    fontSize: 24,
-                    color: palette.ink,
-                  }}
-                >
-                  Log a Meal
-                </Text>
-              </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Close Log Meal"
-                onPress={() => setLogOpen(false)}
-                style={{ padding: 6 }}
-              >
-                <Ionicons name="close" size={24} color={palette.inkSoft} />
-              </Pressable>
-            </View>
+              {logError}
+            </Text>
+          ) : null}
 
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {MEAL_SECTIONS.map((m) => (
-                <FilterChip
-                  key={m.id}
-                  label={m.label}
-                  active={mealType === m.id}
-                  accent={m.color}
-                  onPress={() => setMealType(m.id)}
-                />
-              ))}
-            </View>
-
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <FoodIconTile
-                foodId={modalMatchedFood?.id ?? null}
-                name={foodName || 'Meal preview'}
-                size={52}
-                radius={14}
-              />
-              <TextInput
-                value={foodName}
-                onChangeText={setFoodName}
-                placeholder="Meal name (e.g. Chicken Adobo, Ramen, Poke Bowl)"
-                placeholderTextColor={palette.inkMuted}
-                style={{
-                  flex: 1,
-                  fontFamily: SANS_FONT,
-                  fontWeight: '700',
-                  fontSize: 15,
-                  color: palette.ink,
-                  backgroundColor: palette.surfaceSubtle,
-                  borderRadius: 14,
-                  padding: 13,
-                }}
-              />
-            </View>
-
-            {modalSuggestions.length > 0 &&
-            modalSuggestions[0].name.toLowerCase() !== foodName.trim().toLowerCase() ? (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                {modalSuggestions.map((sug) => (
-                  <Pressable
-                    key={sug.id}
-                    onPress={() => {
-                      playSound('tick');
-                      setFoodName(sug.name);
-                      setCalories(String(sug.calories));
-                      setProtein(String(sug.protein));
-                      setCarbs(String(sug.carbs));
-                      setFats(String(sug.fats));
-                      setMealType(sug.defaultCourse);
-                    }}
-                    style={[
-                      {
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 6,
-                        paddingRight: 10,
-                        paddingLeft: 4,
-                        paddingVertical: 4,
-                        borderRadius: 99,
-                        backgroundColor: palette.surfaceSubtle,
-                        borderWidth: 1,
-                        borderColor: palette.borderStrong,
-                      },
-                      Platform.OS === 'web' ? { cursor: 'pointer' } : null,
-                    ]}
-                  >
-                    <FoodIconTile foodId={sug.id} name={sug.name} size={22} radius={99} />
-                    <Text
-                      style={{
-                        fontFamily: SANS_FONT,
-                        fontWeight: '700',
-                        fontSize: 11,
-                        color: palette.ink,
-                      }}
-                    >
-                      {sug.name}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-            ) : null}
-
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              {[
-                { label: 'KCAL', val: calories, set: setCalories, placeholder: '450' },
-                { label: 'PRO (g)', val: protein, set: setProtein, placeholder: '0' },
-                { label: 'CARB (g)', val: carbs, set: setCarbs, placeholder: '0' },
-                { label: 'FAT (g)', val: fats, set: setFats, placeholder: '0' },
-              ].map((f) => (
-                <View key={f.label} style={{ flex: 1, gap: 4 }}>
-                  <KickerLabel>{f.label}</KickerLabel>
-                  <TextInput
-                    value={f.val}
-                    onChangeText={(txt) => {
-                      f.set(txt);
-                      if (logError) setLogError(null);
-                    }}
-                    placeholder={f.placeholder}
-                    placeholderTextColor={palette.inkMuted}
-                    keyboardType="numeric"
-                    style={{
-                      fontFamily: MONO_FONT,
-                      fontWeight: '800',
-                      fontSize: 15,
-                      color: palette.ink,
-                      backgroundColor: palette.surfaceSubtle,
-                      borderRadius: 12,
-                      padding: 10,
-                      textAlign: 'center',
-                    }}
-                  />
-                </View>
-              ))}
-            </View>
-
-            {logError ? (
-              <Text
-                accessibilityRole="alert"
-                style={{
-                  fontFamily: SANS_FONT,
-                  fontWeight: '700',
-                  fontSize: 12,
-                  color: palette.coral,
-                }}
-              >
-                {logError}
-              </Text>
-            ) : null}
-
-            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10 }}>
-              <TactileButton
-                label="Cancel"
-                tone="surface"
-                size="md"
-                disabled={savingMeal}
-                onPress={() => setLogOpen(false)}
-              />
-              <TactileButton
-                label={savingMeal ? 'Saving...' : 'Plate Meal'}
-                icon="checkmark"
-                tone="amber"
-                size="md"
-                disabled={!foodName.trim() || savingMeal}
-                onPress={() => void handleCustomLog()}
-              />
-            </View>
-          </TactileCard>
-        </View>
-      </Modal>
+          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10 }}>
+            <TactileButton
+              label="Cancel"
+              tone="surface"
+              size="md"
+              disabled={savingMeal}
+              onPress={() => setLogOpen(false)}
+            />
+            <TactileButton
+              label={savingMeal ? 'Saving...' : 'Plate Meal'}
+              icon="checkmark"
+              tone="amber"
+              size="md"
+              disabled={!foodName.trim() || savingMeal}
+              onPress={() => void handleCustomLog()}
+            />
+          </View>
+        </TactileCard>
+      </V2ModalDialog>
 
       {/* CONFIRM DELETE MEAL MODAL (P09) */}
-      <Modal
+      <V2ModalDialog
         visible={confirmDeleteMeal !== null}
         transparent
         animationType="fade"
-        onRequestClose={() => setConfirmDeleteMeal(null)}
+        title="Remove Meal"
+        backdropStyle={styles.modalBackdrop}
+        onClose={() => setConfirmDeleteMeal(null)}
       >
-        <View style={styles.modalBackdrop}>
-          <TactileCard
-            variant="hero"
-            style={{ width: '100%', maxWidth: 420, padding: 24, gap: 14 }}
+        <TactileCard variant="hero" style={{ width: '100%', maxWidth: 420, padding: 24, gap: 14 }}>
+          <KickerLabel color={palette.coral}>REMOVE MEAL</KickerLabel>
+          <Text
+            style={{
+              fontFamily: DISPLAY_FONT,
+              fontWeight: '800',
+              fontSize: 22,
+              color: palette.ink,
+            }}
           >
-            <KickerLabel color={palette.coral}>REMOVE MEAL</KickerLabel>
-            <Text
-              style={{
-                fontFamily: DISPLAY_FONT,
-                fontWeight: '800',
-                fontSize: 22,
-                color: palette.ink,
+            Remove this meal?
+          </Text>
+          <Text style={{ fontFamily: SANS_FONT, fontSize: 14, color: palette.inkSoft }}>
+            “{confirmDeleteMeal?.food_name}” ({Math.round(confirmDeleteMeal?.calories ?? 0)} kcal)
+            will be removed from today’s diary.
+          </Text>
+          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10 }}>
+            <TactileButton
+              label="Cancel"
+              tone="surface"
+              size="md"
+              onPress={() => setConfirmDeleteMeal(null)}
+            />
+            <TactileButton
+              label="Remove Meal"
+              icon="trash"
+              tone="coral"
+              size="md"
+              onPress={async () => {
+                const target = confirmDeleteMeal;
+                if (!target) return;
+                try {
+                  await data.removeMeal(target.id);
+                  setConfirmDeleteMeal(null);
+                } catch (err) {
+                  showError(
+                    'Could not remove meal',
+                    getSaveFailureMessage(err, 'Failed to remove meal.'),
+                  );
+                }
               }}
-            >
-              Remove this meal?
-            </Text>
-            <Text style={{ fontFamily: SANS_FONT, fontSize: 14, color: palette.inkSoft }}>
-              “{confirmDeleteMeal?.food_name}” ({Math.round(confirmDeleteMeal?.calories ?? 0)} kcal)
-              will be removed from today’s diary.
-            </Text>
-            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10 }}>
-              <TactileButton
-                label="Cancel"
-                tone="surface"
-                size="sm"
-                onPress={() => setConfirmDeleteMeal(null)}
-              />
-              <TactileButton
-                label="Remove Meal"
-                icon="trash"
-                tone="coral"
-                size="sm"
-                onPress={async () => {
-                  const target = confirmDeleteMeal;
-                  if (!target) return;
-                  try {
-                    await data.removeMeal(target.id);
-                    setConfirmDeleteMeal(null);
-                  } catch (err) {
-                    showError(
-                      'Could not remove meal',
-                      getSaveFailureMessage(err, 'Failed to remove meal.'),
-                    );
-                  }
-                }}
-              />
-            </View>
-          </TactileCard>
-        </View>
-      </Modal>
+            />
+          </View>
+        </TactileCard>
+      </V2ModalDialog>
     </View>
   );
 }

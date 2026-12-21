@@ -455,9 +455,12 @@ export function FocusObservatoryScreen({
                     onPress={() => adjustFocusMinutes(-5)}
                     style={[
                       {
-                        paddingHorizontal: 11,
-                        paddingVertical: 5,
+                        minWidth: 44,
+                        minHeight: 44,
+                        paddingHorizontal: 12,
                         borderRadius: 99,
+                        alignItems: 'center',
+                        justifyContent: 'center',
                         backgroundColor: 'rgba(255,255,255,0.09)',
                         borderWidth: 1,
                         borderColor: 'rgba(255,255,255,0.14)',
@@ -482,9 +485,12 @@ export function FocusObservatoryScreen({
                     onPress={() => adjustFocusMinutes(5)}
                     style={[
                       {
-                        paddingHorizontal: 11,
-                        paddingVertical: 5,
+                        minWidth: 44,
+                        minHeight: 44,
+                        paddingHorizontal: 12,
                         borderRadius: 99,
+                        alignItems: 'center',
+                        justifyContent: 'center',
                         backgroundColor: 'rgba(255,255,255,0.09)',
                         borderWidth: 1,
                         borderColor: 'rgba(255,255,255,0.14)',
@@ -523,9 +529,13 @@ export function FocusObservatoryScreen({
                   onPress={() => selectFocusPreset(p.minutes)}
                   style={[
                     {
+                      minWidth: 44,
+                      minHeight: 44,
                       paddingHorizontal: 14,
-                      paddingVertical: 9,
+                      paddingVertical: 10,
                       borderRadius: 14,
+                      alignItems: 'center',
+                      justifyContent: 'center',
                       backgroundColor: active ? '#7C4DFF' : 'rgba(255,255,255,0.07)',
                       borderWidth: 1.5,
                       borderColor: active ? '#BFA3FF' : 'rgba(255,255,255,0.1)',
@@ -639,7 +649,15 @@ export function FocusObservatoryScreen({
                       setFocusLinkedTodoId(null);
                       onClearLinkedTodo?.();
                     }}
-                    style={{ marginTop: 4 }}
+                    style={[
+                      {
+                        minWidth: 44,
+                        minHeight: 44,
+                        alignSelf: 'flex-start',
+                        justifyContent: 'center',
+                      },
+                      isWeb ? { cursor: 'pointer' } : null,
+                    ]}
                   >
                     <Text
                       style={{
@@ -681,10 +699,13 @@ export function FocusObservatoryScreen({
                           }}
                           style={[
                             {
-                              paddingHorizontal: 11,
-                              paddingVertical: 6,
+                              minWidth: 44,
+                              minHeight: 44,
+                              paddingHorizontal: 13,
+                              paddingVertical: 10,
                               borderRadius: 999,
                               maxWidth: '100%',
+                              justifyContent: 'center',
                               backgroundColor: selected ? palette.violet : palette.surfaceSubtle,
                               borderWidth: 1,
                               borderColor: selected ? palette.violet : palette.border,

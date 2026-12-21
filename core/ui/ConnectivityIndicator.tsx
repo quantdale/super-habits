@@ -1,6 +1,6 @@
 import { Text } from '@/core/ui/Text';
 import { useEffect, useState } from 'react';
-import { MaterialIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { View } from 'react-native';
 import NetInfo, { type NetInfoState } from '@react-native-community/netinfo';
 import { useAppTheme } from '@/core/providers/themeContext';
@@ -33,7 +33,7 @@ export function ConnectivityIndicator() {
           backgroundColor: tokens.warningBackground,
         }}
       >
-        <MaterialIcons name="cloud-off" size={14} color={tokens.warningText} />
+        <Ionicons name="cloud-offline-outline" size={14} color={tokens.warningText} />
         <Text variant="caption" style={{ color: tokens.warningText }}>
           Offline — changes stay on this device
         </Text>

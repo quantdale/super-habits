@@ -19,7 +19,14 @@ import Svg, {
   Rect,
   Stop,
 } from 'react-native-svg';
-import { DISPLAY_FONT, MONO_FONT, SANS_FONT, SERIF_FONT, useWorldTheme } from '@/reboot/theme';
+import {
+  DISPLAY_FONT,
+  MONO_FONT,
+  SANS_FONT,
+  SERIF_FONT,
+  pickOnFillInk,
+  useWorldTheme,
+} from '@/reboot/theme';
 import { useRebootFX } from '@/reboot/rebootFxContext';
 import { TactileButton, TactileCard } from '@/reboot/components/TactileKit';
 import {
@@ -1605,7 +1612,7 @@ export function LivingHabitConservatory({
                             fontFamily: SANS_FONT,
                             fontWeight: '800',
                             fontSize: 11,
-                            color: active ? '#FFFFFF' : palette.inkSoft,
+                            color: active ? pickOnFillInk(palette.green) : palette.inkSoft,
                           }}
                         >
                           {tab.label}

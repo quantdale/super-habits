@@ -404,6 +404,8 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
   }, [waterCups]);
 
   const refreshSeqRef = useRef(0);
+  const habitsSeqRef = useRef(0);
+  const workoutsSeqRef = useRef(0);
   const lastRecurrenceDateRef = useRef<string | null>(null);
   const flipTodoInFlightRef = useRef(new Set<string>());
   const conservatoryPrefsRef = useRef<ConservatoryUserPrefs>(conservatoryPrefs);
@@ -493,29 +495,51 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
 
   // Targeted slice refresh helpers (S11) so single-domain mutations do not pay
   // for a full workspace + N-routine query sweep.
+  const patchHabitCompletionCount = useCallback(
+    (habitId: string, dateKey: string, nextCount: number) => {
+      const apply = (prevRows: HabitCompletionRow[]): HabitCompletionRow[] => {
+        const filtered = prevRows.filter(
+          (row) => !(row.habit_id === habitId && row.date_key === dateKey),
+        );
+        if (nextCount <= 0) return filtered;
+        return [...filtered, { habit_id: habitId, date_key: dateKey, count: nextCount }];
+      };
+      setHabitCompletions(apply);
+      setAllHabitCompletions(apply);
+    },
+    [],
+  );
+
   const refreshHabitsSlice = useCallback(async () => {
+    const seq = ++habitsSeqRef.current;
+    refreshSeqRef.current += 1;
     const start90 = addLocalDays(todayKey, -89);
-    const [
-      loadedHabits,
-      loadedCompletions,
-      loadedAllCompletions,
-      loadedSealedStamps,
-      loadedConservatoryPrefs,
-    ] = await Promise.all([
-      listHabits(),
-      getAllHabitCompletionsForRange(start90, todayKey),
-      getAllHabitCompletions(),
-      readSealedMonumentStamps(),
-      readConservatoryPrefs(),
-    ]);
+    const allCompletionsPromise = getAllHabitCompletions();
+    const [loadedHabits, loadedCompletions, loadedSealedStamps, loadedConservatoryPrefs] =
+      await Promise.all([
+        listHabits(),
+        getAllHabitCompletionsForRange(start90, todayKey),
+        readSealedMonumentStamps(),
+        readConservatoryPrefs(),
+      ]);
+    if (seq !== habitsSeqRef.current) return;
     setAllHabits(loadedHabits);
     setHabits(loadedHabits.filter((h) => (h.status ?? 'active') === 'active'));
     setHabitCompletions(loadedCompletions);
-    setAllHabitCompletions(loadedAllCompletions);
     setSealedMonumentStamps(loadedSealedStamps);
     setSealedStampsLoaded(true);
     conservatoryPrefsRef.current = loadedConservatoryPrefs;
     setConservatoryPrefs(loadedConservatoryPrefs);
+
+    // Apply full-history completions once ready without blocking today's check-in / undo controls.
+    void allCompletionsPromise
+      .then((loadedAllCompletions) => {
+        if (seq !== habitsSeqRef.current) return;
+        setAllHabitCompletions(loadedAllCompletions);
+      })
+      .catch((err) => {
+        console.warn('[reboot] background full habit history refresh failed:', err);
+      });
   }, [todayKey]);
 
   const refreshTodosSlice = useCallback(async () => {
@@ -535,12 +559,15 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
   }, [todayKey]);
 
   const refreshWorkoutsSlice = useCallback(async () => {
+    const workoutSeq = ++workoutsSeqRef.current;
+    refreshSeqRef.current += 1;
     const start28 = addLocalDays(todayKey, -27);
     const [routinesRes, loadedWorkoutLogs, workoutPrefs] = await Promise.all([
       loadRoutinesWithExercisesAndSets(),
       listWorkoutLogsForRange(start28, todayKey),
       getWorkoutPreferences(),
     ]);
+    if (workoutSeq !== workoutsSeqRef.current) return;
     setRoutines(routinesRes.routines);
     setWorkoutLogs(loadedWorkoutLogs);
     setWorkoutWeightUnit(workoutPrefs.trainingWeightUnit ?? 'kg');
@@ -560,6 +587,8 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
 
   const refreshAll = useCallback(async () => {
     const seq = ++refreshSeqRef.current;
+    habitsSeqRef.current += 1;
+    workoutsSeqRef.current += 1;
     try {
       await ensureDailyTodoRollover(todayKey);
       const start90 = addLocalDays(todayKey, -89);
@@ -1119,6 +1148,11 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       if (applied && shouldAwardHabitFastPath(todayKey, res.count, todayKey)) {
         gamification.recordAction('habit', habit.id);
       }
+      // Reflect the committed count in today's state immediately so Completed / Undo
+      // controls appear at once even if full-history queries are still in flight.
+      habitsSeqRef.current += 1;
+      refreshSeqRef.current += 1;
+      patchHabitCompletionCount(habit.id, todayKey, res.count);
       await refreshHabitsSlice();
       return {
         nextCount: res.count,
@@ -1126,15 +1160,25 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
         applied,
       };
     },
-    [todayHabitCounts, todayKey, gamification, refreshHabitsSlice, showNotice],
+    [
+      todayHabitCounts,
+      todayKey,
+      gamification,
+      patchHabitCompletionCount,
+      refreshHabitsSlice,
+      showNotice,
+    ],
   );
 
   const unpopHabit = useCallback(
     async (habit: Habit) => {
-      await decrementHabit(habit.id, todayKey, 1);
+      const nextCount = await decrementHabit(habit.id, todayKey, 1);
+      habitsSeqRef.current += 1;
+      refreshSeqRef.current += 1;
+      patchHabitCompletionCount(habit.id, todayKey, nextCount);
       await refreshHabitsSlice();
     },
-    [todayKey, refreshHabitsSlice],
+    [todayKey, patchHabitCompletionCount, refreshHabitsSlice],
   );
 
   const createHabit = useCallback(

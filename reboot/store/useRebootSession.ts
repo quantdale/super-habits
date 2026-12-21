@@ -163,7 +163,6 @@ export function RebootSessionProvider({ children }: { children: React.ReactNode 
       const timer = setTimeout(() => setFocusDurationMin(nextDefault), 0);
       return () => clearTimeout(timer);
     }
-    prevDefaultMinRef.current = nextDefault;
     return undefined;
   }, [data.pomodoroDefaultMinutes, focusRunning, focusAccumulatedSec]);
 
@@ -288,12 +287,16 @@ export function RebootSessionProvider({ children }: { children: React.ReactNode 
   }, [focusRunning, focusResumedAtMs, focusStartedAtMs, playSound]);
 
   const resetFocusSession = useCallback(() => {
+    const nextDefault = Math.max(5, Math.min(90, data.pomodoroDefaultMinutes || 25));
     focusChimedRef.current = false;
+    userTouchedDurationRef.current = false;
+    prevDefaultMinRef.current = nextDefault;
     setFocusRunning(false);
     setFocusStartedAtMs(null);
     setFocusResumedAtMs(null);
     setFocusAccumulatedSec(0);
-  }, []);
+    setFocusDurationMin(nextDefault);
+  }, [data.pomodoroDefaultMinutes]);
 
   const startWorkoutSession = useCallback(
     (routine: RoutineWithExercises) => {

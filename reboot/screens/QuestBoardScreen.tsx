@@ -1,16 +1,32 @@
-import React, { useMemo, useRef, useState } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type ViewStyle,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { DISPLAY_FONT, SANS_FONT, SERIF_FONT, useWorldTheme } from '@/reboot/theme';
+import {
+  DISPLAY_FONT,
+  SANS_FONT,
+  SERIF_FONT,
+  useWorldTheme,
+  type WorldPalette,
+} from '@/reboot/theme';
 import { useRebootData } from '@/reboot/store/useRebootData';
 import { useRebootFX } from '@/reboot/rebootFxContext';
 import { useAppNavigation } from '@/core/providers/navigationContext';
+import { useUnsavedDraft } from '@/core/ui/unsavedDrafts';
 import {
   FilterChip,
   KickerLabel,
   TactileButton,
   TactileCard,
 } from '@/reboot/components/TactileKit';
+import { V2ModalDialog } from '@/reboot/components/V2ModalDialog';
 import { LivingTaskConservatory } from '@/reboot/components/botanical/LivingTaskConservatory';
 import { CULTIVAR_META, type PlantSpeciesId } from '@/reboot/progression/botanicalCatalog';
 import { TASKS_PER_PLANT, describeBotanicalStage } from '@/reboot/progression/taskConservatory';
@@ -18,6 +34,200 @@ import { getSaveFailureMessage } from '@/core/storage/storageSafety';
 import type { Todo, TodoPriority } from '@/core/db/types';
 
 const BOTANICAL_MILESTONE_STEPS = new Set([1, 5, 10, 15, 17]);
+
+const WEB_POINTER_STYLE: ViewStyle | null = Platform.OS === 'web' ? { cursor: 'pointer' } : null;
+
+type QuestTodoRowProps = {
+  todo: Todo;
+  idx: number;
+  todayKey: string;
+  canReorder: boolean;
+  isFirst: boolean;
+  isLast: boolean;
+  menuOpen: boolean;
+  priorityColor: string;
+  onAccentInk: string;
+  palette: WorldPalette;
+  rowCardStyle: ViewStyle;
+  onToggle: (todo: Todo) => void;
+  onOpenMenu: (todoId: string) => void;
+  onCloseMenu: () => void;
+  onFocusTodo: (todo: Todo) => void;
+  onMove: (idx: number, delta: -1 | 1) => void;
+  onRequestDelete: (todo: Todo) => void;
+};
+
+const QuestTodoRow = React.memo(function QuestTodoRow({
+  todo,
+  idx,
+  todayKey,
+  canReorder,
+  isFirst,
+  isLast,
+  menuOpen,
+  priorityColor,
+  onAccentInk,
+  palette,
+  rowCardStyle,
+  onToggle,
+  onOpenMenu,
+  onCloseMenu,
+  onFocusTodo,
+  onMove,
+  onRequestDelete,
+}: QuestTodoRowProps) {
+  const isDone = !!todo.completed;
+
+  return (
+    <View style={[rowCardStyle, isDone ? styles.todoRowDone : null]}>
+      {/* Tactile Superlist Checkbox (>= 44x44 accessible hit target) */}
+      <Pressable
+        onPress={() => onToggle(todo)}
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: isDone }}
+        aria-checked={isDone}
+        accessibilityLabel={isDone ? `Reopen ${todo.title}` : `Complete ${todo.title}`}
+        {...(Platform.OS === 'web'
+          ? ({
+              onKeyDown: (event: { key?: string; preventDefault?: () => void }) => {
+                if (event.key === ' ' || event.key === 'Spacebar') {
+                  event.preventDefault?.();
+                  onToggle(todo);
+                }
+              },
+            } as object)
+          : {})}
+        style={[styles.checkboxTarget, WEB_POINTER_STYLE]}
+      >
+        <View
+          style={[
+            styles.checkboxBox,
+            {
+              borderColor: isDone ? palette.green : priorityColor,
+              backgroundColor: isDone ? palette.green : palette.surface,
+              borderBottomWidth: isDone ? 2.5 : 4,
+            },
+          ]}
+        >
+          {isDone ? <Ionicons name="checkmark" size={18} color={onAccentInk} /> : null}
+        </View>
+      </Pressable>
+
+      {/* Title & Notes (clean, subtle priority dot instead of loud pill) */}
+      <View style={styles.todoContent}>
+        <View style={styles.todoTitleRow}>
+          <Text
+            style={[
+              styles.todoTitleText,
+              {
+                color: isDone ? palette.inkSoft : palette.ink,
+                textDecorationLine: isDone ? 'line-through' : 'none',
+              },
+            ]}
+            numberOfLines={1}
+          >
+            {todo.title}
+          </Text>
+          {todo.priority === 'urgent' ? (
+            <View style={[styles.urgentDot, { backgroundColor: palette.coral }]} />
+          ) : null}
+          {todo.recurrence === 'daily' ? (
+            <Ionicons name="repeat" size={12} color={palette.inkMuted} />
+          ) : null}
+          {todo.due_date && todo.due_date > todayKey ? (
+            <Text style={[styles.dueDateText, { color: palette.inkMuted }]}>
+              Due {todo.due_date}
+            </Text>
+          ) : null}
+        </View>
+        {todo.notes ? (
+          <Text style={[styles.todoNotesText, { color: palette.inkSoft }]} numberOfLines={1}>
+            {todo.notes}
+          </Text>
+        ) : null}
+      </View>
+
+      {/* Contextual Actions: 1 clean menu toggle reveals Focus, Reorder & Delete on demand */}
+      {menuOpen ? (
+        <View style={styles.menuRow}>
+          {!isDone ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Focus on ${todo.title}`}
+              onPress={() => onFocusTodo(todo)}
+              style={[
+                styles.focusActionPill,
+                { backgroundColor: palette.violetSoft },
+                WEB_POINTER_STYLE,
+              ]}
+            >
+              <Ionicons name="timer-outline" size={13} color={palette.violet} />
+              <Text style={[styles.focusActionLabel, { color: palette.violet }]}>Focus</Text>
+            </Pressable>
+          ) : null}
+
+          {canReorder ? (
+            <>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => onMove(idx, -1)}
+                disabled={isFirst}
+                accessibilityLabel="Move up"
+                style={[
+                  styles.iconActionTarget,
+                  { opacity: isFirst ? 0.25 : 0.75 },
+                  Platform.OS === 'web' ? { cursor: isFirst ? 'auto' : 'pointer' } : null,
+                ]}
+              >
+                <Ionicons name="chevron-up" size={16} color={palette.inkSoft} />
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => onMove(idx, 1)}
+                disabled={isLast}
+                accessibilityLabel="Move down"
+                style={[
+                  styles.iconActionTarget,
+                  { opacity: isLast ? 0.25 : 0.75 },
+                  Platform.OS === 'web' ? { cursor: isLast ? 'auto' : 'pointer' } : null,
+                ]}
+              >
+                <Ionicons name="chevron-down" size={16} color={palette.inkSoft} />
+              </Pressable>
+            </>
+          ) : null}
+
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => onRequestDelete(todo)}
+            accessibilityLabel={`Delete ${todo.title}`}
+            style={[styles.iconActionTarget, WEB_POINTER_STYLE]}
+          >
+            <Ionicons name="trash-outline" size={16} color={palette.coral} />
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            onPress={onCloseMenu}
+            accessibilityLabel="Close task actions"
+            style={[styles.iconActionTarget, WEB_POINTER_STYLE]}
+          >
+            <Ionicons name="close" size={16} color={palette.inkMuted} />
+          </Pressable>
+        </View>
+      ) : (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => onOpenMenu(todo.id)}
+          accessibilityLabel={`Actions for ${todo.title}`}
+          style={[styles.iconActionTarget, WEB_POINTER_STYLE]}
+        >
+          <Ionicons name="ellipsis-horizontal" size={17} color={palette.inkMuted} />
+        </Pressable>
+      )}
+    </View>
+  );
+});
 
 export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo) => void }) {
   const { palette } = useWorldTheme();
@@ -37,6 +247,10 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
   const togglingIdsRef = useRef(new Set<string>());
   const [confirmDeleteTodo, setConfirmDeleteTodo] = useState<Todo | null>(null);
   const [growthPulseKey, setGrowthPulseKey] = useState(0);
+
+  const todoDraftSnapshot = JSON.stringify([title, notes]);
+  const hasUnsavedTodoDraft = title.trim() !== '' || notes.trim() !== '';
+  useUnsavedDraft(hasUnsavedTodoDraft, todoDraftSnapshot);
 
   const openTodos = useMemo(() => data.todos.filter((t) => !t.completed), [data.todos]);
   const urgentTodos = useMemo(() => openTodos.filter((t) => t.priority === 'urgent'), [openTodos]);
@@ -63,15 +277,19 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
   };
 
   const handleAdd = async () => {
-    const clean = title.trim();
+    const submittedTitle = title;
+    const submittedNotes = notes;
+    const clean = submittedTitle.trim();
+    const cleanNotes = submittedNotes.trim();
     if (!clean || addingRef.current) return;
     addingRef.current = true;
     setAdding(true);
+    // Clear draft before awaiting persistence so typing the next task during an
+    // in-flight write is never clobbered; restore on failure only if still empty.
+    setTitle('');
+    setNotes('');
     try {
-      await data.createTodo({ title: clean, priority, notes: notes.trim() || undefined });
-      // Clear fields ONLY after persistence succeeds (P06).
-      setTitle('');
-      setNotes('');
+      await data.createTodo({ title: clean, priority, notes: cleanNotes || undefined });
       fx.playSound('pop');
       fx.triggerBurst({
         title: 'Task captured',
@@ -79,6 +297,8 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
         color: priority === 'urgent' ? palette.coral : palette.blue,
       });
     } catch (err) {
+      setTitle((cur) => (cur === '' ? submittedTitle : cur));
+      setNotes((cur) => (cur === '' ? submittedNotes : cur));
       fx.showError('Task not saved', getSaveFailureMessage(err, 'Could not add task.'));
     } finally {
       addingRef.current = false;
@@ -86,81 +306,180 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
     }
   };
 
-  const handleToggle = async (todo: Todo) => {
-    if (togglingIdsRef.current.has(todo.id)) return;
-    togglingIdsRef.current.add(todo.id);
+  const conservatoryRef = useRef(data.taskConservatory);
+  useEffect(() => {
+    conservatoryRef.current = data.taskConservatory;
+  }, [data.taskConservatory]);
 
-    const prevTotal = data.taskConservatory.totalCompletedTasks;
-    const growingPlant = data.taskConservatory.activePlant;
-    const wasIncomplete = todo.completed === 0;
+  const handleToggle = useCallback(
+    async (todo: Todo) => {
+      if (togglingIdsRef.current.has(todo.id)) return;
+      togglingIdsRef.current.add(todo.id);
 
-    try {
-      const becomingDone = await data.flipTodo(todo);
-      if (wasIncomplete && becomingDone) {
-        setGrowthPulseKey((k) => k + 1);
-        const nextTotal = prevTotal + 1;
-        const reachedMaturity = nextTotal % TASKS_PER_PLANT === 0;
+      const prevTotal = conservatoryRef.current.totalCompletedTasks;
+      const growingPlant = conservatoryRef.current.activePlant;
+      const wasIncomplete = todo.completed === 0;
 
-        if (reachedMaturity) {
-          const cultivarMeta = CULTIVAR_META[growingPlant.cultivarTier];
-          const specimenLabel =
-            growingPlant.cycle >= 2
-              ? `${cultivarMeta.badgeLabel} ${growingPlant.species.name}`
-              : growingPlant.species.name;
-          fx.triggerMilestone({
-            title: `${specimenLabel} Matured!`,
-            subtitle: `Plant #${growingPlant.plantNumber} reached ${TASKS_PER_PLANT}/${TASKS_PER_PLANT}. Joined your Botanical Conservatory!`,
-            xp: 0,
-            badgeKind: 'bloom',
-            accentColor:
-              growingPlant.cycle >= 2 ? cultivarMeta.rimColor : growingPlant.species.bloomColor,
-            ctaLabel: 'Admire Conservatory',
-          });
-        } else {
-          const nextStep = nextTotal % TASKS_PER_PLANT;
-          const stage = describeBotanicalStage(nextStep);
-          if (BOTANICAL_MILESTONE_STEPS.has(nextStep)) {
-            fx.playSound(nextStep === 17 ? 'complete' : 'splash');
-            fx.triggerBurst({
-              title: `Stage ${nextStep}/${TASKS_PER_PLANT} · ${stage.title}!`,
-              subtitle: `${growingPlant.species.name} · ${todo.title}`,
-              color: palette.green,
-              celebratePip: true,
+      try {
+        const becomingDone = await data.flipTodo(todo);
+        if (wasIncomplete && becomingDone) {
+          setGrowthPulseKey((k) => k + 1);
+          const nextTotal = prevTotal + 1;
+          const reachedMaturity = nextTotal % TASKS_PER_PLANT === 0;
+
+          if (reachedMaturity) {
+            const cultivarMeta = CULTIVAR_META[growingPlant.cultivarTier];
+            const specimenLabel =
+              growingPlant.cycle >= 2
+                ? `${cultivarMeta.badgeLabel} ${growingPlant.species.name}`
+                : growingPlant.species.name;
+            fx.triggerMilestone({
+              title: `${specimenLabel} Matured!`,
+              subtitle: `Plant #${growingPlant.plantNumber} reached ${TASKS_PER_PLANT}/${TASKS_PER_PLANT}. Joined your Botanical Conservatory!`,
+              xp: 0,
+              badgeKind: 'bloom',
+              accentColor:
+                growingPlant.cycle >= 2 ? cultivarMeta.rimColor : growingPlant.species.bloomColor,
+              ctaLabel: 'Admire Conservatory',
             });
           } else {
-            fx.playSound('pop');
-            fx.triggerBurst({
-              title: `+1 Botanical Growth · Stage ${nextStep}/${TASKS_PER_PLANT}`,
-              subtitle: `${growingPlant.species.name} · ${todo.title}`,
-              color: palette.green,
-              celebratePip: true,
-            });
+            const nextStep = nextTotal % TASKS_PER_PLANT;
+            const stage = describeBotanicalStage(nextStep);
+            if (BOTANICAL_MILESTONE_STEPS.has(nextStep)) {
+              fx.playSound(nextStep === 17 ? 'complete' : 'splash');
+              fx.triggerBurst({
+                title: `Stage ${nextStep}/${TASKS_PER_PLANT} · ${stage.title}!`,
+                subtitle: `${growingPlant.species.name} · ${todo.title}`,
+                color: palette.green,
+                celebratePip: true,
+              });
+            } else {
+              fx.playSound('pop');
+              fx.triggerBurst({
+                title: `+1 Botanical Growth · Stage ${nextStep}/${TASKS_PER_PLANT}`,
+                subtitle: `${growingPlant.species.name} · ${todo.title}`,
+                color: palette.green,
+                celebratePip: true,
+              });
+            }
           }
+        } else {
+          // Honest undo / retraction: step back calmly with zero phantom celebration.
+          fx.playSound('tap');
         }
-      } else {
-        // Honest undo / retraction: step back calmly with zero phantom celebration.
-        fx.playSound('tap');
+      } catch (err) {
+        fx.showError('Could not update task', getSaveFailureMessage(err, 'Failed to update task.'));
+      } finally {
+        togglingIdsRef.current.delete(todo.id);
       }
-    } catch (err) {
-      fx.showError('Could not update task', getSaveFailureMessage(err, 'Failed to update task.'));
-    } finally {
-      togglingIdsRef.current.delete(todo.id);
-    }
-  };
+    },
+    [data, fx, palette.green],
+  );
 
-  const handleMove = async (index: number, delta: -1 | 1) => {
-    const target = index + delta;
-    if (target < 0 || target >= openTodos.length) return;
-    const ids = openTodos.map((t) => t.id);
-    const [moved] = ids.splice(index, 1);
-    ids.splice(target, 0, moved);
-    fx.playSound('tap');
-    try {
-      await data.reorderTodos(ids);
-    } catch (err) {
-      fx.showError('Reorder failed', getSaveFailureMessage(err, 'Could not save task order.'));
-    }
-  };
+  const openTodosRef = useRef(openTodos);
+  useEffect(() => {
+    openTodosRef.current = openTodos;
+  }, [openTodos]);
+
+  const handleMove = useCallback(
+    async (index: number, delta: -1 | 1) => {
+      const currentOpen = openTodosRef.current;
+      const target = index + delta;
+      if (target < 0 || target >= currentOpen.length) return;
+      const ids = currentOpen.map((t) => t.id);
+      const [moved] = ids.splice(index, 1);
+      ids.splice(target, 0, moved);
+      fx.playSound('tap');
+      try {
+        await data.reorderTodos(ids);
+      } catch (err) {
+        fx.showError('Reorder failed', getSaveFailureMessage(err, 'Could not save task order.'));
+      }
+    },
+    [data, fx],
+  );
+
+  const handleRowToggle = useCallback(
+    (todo: Todo) => {
+      void handleToggle(todo);
+    },
+    [handleToggle],
+  );
+
+  const handleRowMove = useCallback(
+    (index: number, delta: -1 | 1) => {
+      void handleMove(index, delta);
+    },
+    [handleMove],
+  );
+
+  const handleOpenRowMenu = useCallback(
+    (todoId: string) => {
+      fx.playSound('tick');
+      setOpenMenuTodoId(todoId);
+    },
+    [fx],
+  );
+
+  const handleCloseRowMenu = useCallback(() => {
+    setOpenMenuTodoId(null);
+  }, []);
+
+  const handleFocusRowTodo = useCallback(
+    (todo: Todo) => {
+      fx.playSound('tap');
+      setOpenMenuTodoId(null);
+      onLaunchFocus(todo);
+    },
+    [fx, onLaunchFocus],
+  );
+
+  const handleRequestRowDelete = useCallback(
+    (todo: Todo) => {
+      fx.playSound('tap');
+      setOpenMenuTodoId(null);
+      setConfirmDeleteTodo(todo);
+    },
+    [fx],
+  );
+
+  const { openRowCardStyle, doneRowCardStyle } = useMemo<{
+    openRowCardStyle: ViewStyle;
+    doneRowCardStyle: ViewStyle;
+  }>(() => {
+    const webShadow: ViewStyle =
+      Platform.OS === 'web'
+        ? {
+            boxShadow: palette.isDark
+              ? '0 14px 36px rgba(0,0,0,0.34), inset 0 1px 0 rgba(255,255,255,0.08)'
+              : '0 8px 24px rgba(24,22,32,0.055), 0 2px 0 rgba(24,22,32,0.04)',
+          }
+        : {};
+    const base: ViewStyle = {
+      backgroundColor: palette.surface,
+      borderRadius: 24,
+      borderWidth: 1.5,
+      borderBottomWidth: palette.isDark ? 3 : 3.5,
+      paddingVertical: 10,
+      paddingHorizontal: 12,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      ...webShadow,
+    };
+    return {
+      openRowCardStyle: {
+        ...base,
+        borderColor: palette.border,
+        borderBottomColor: palette.isDark ? '#0A0910' : palette.lipNeutral,
+      },
+      doneRowCardStyle: {
+        ...base,
+        borderColor: `${palette.green}48`,
+        borderBottomColor: palette.isDark ? '#0A0910' : `${palette.green}44`,
+      },
+    };
+  }, [palette]);
 
   const priorityMeta = (p: TodoPriority) => {
     if (p === 'urgent')
@@ -257,11 +576,12 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
             style={{
               flex: 1,
               minWidth: 0,
+              minHeight: 44,
               fontFamily: DISPLAY_FONT,
               fontWeight: '700',
               fontSize: 16,
               color: palette.ink,
-              paddingVertical: 8,
+              paddingVertical: 10,
             }}
           />
           {title.trim().length > 0 ? (
@@ -269,7 +589,7 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
               label={adding ? 'Adding...' : 'Add'}
               icon="add"
               tone={priority === 'urgent' ? 'coral' : priority === 'low' ? 'green' : 'blue'}
-              size="sm"
+              size="md"
               disabled={adding}
               onPress={() => void handleAdd()}
             />
@@ -283,11 +603,13 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
               accessibilityLabel="Toggle task options"
               style={[
                 {
-                  minHeight: 36,
-                  paddingHorizontal: 10,
-                  paddingVertical: 6,
+                  minWidth: 44,
+                  minHeight: 44,
+                  paddingHorizontal: 12,
+                  paddingVertical: 8,
                   borderRadius: 99,
                   backgroundColor: palette.surfaceSubtle,
+                  alignItems: 'center',
                   justifyContent: 'center',
                   flexShrink: 0,
                 },
@@ -339,9 +661,12 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
                       {
                         flexDirection: 'row',
                         alignItems: 'center',
+                        justifyContent: 'center',
                         gap: 5,
-                        paddingHorizontal: 11,
-                        paddingVertical: 6,
+                        minWidth: 44,
+                        minHeight: 44,
+                        paddingHorizontal: 13,
+                        paddingVertical: 8,
                         borderRadius: 999,
                         backgroundColor: active ? meta.color : meta.soft,
                       },
@@ -375,6 +700,7 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
               placeholderTextColor={palette.inkMuted}
               style={{
                 minWidth: 160,
+                minHeight: 44,
                 flex: 1,
                 fontFamily: SANS_FONT,
                 fontWeight: '500',
@@ -383,7 +709,7 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
                 backgroundColor: palette.surfaceSubtle,
                 borderRadius: 10,
                 paddingHorizontal: 10,
-                paddingVertical: 6,
+                paddingVertical: 8,
               }}
             />
           </View>
@@ -447,243 +773,34 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
       ) : (
         <View style={{ gap: 10 }}>
           {visibleTodos.map((todo, idx) => {
-            const meta = priorityMeta(todo.priority);
             const isDone = !!todo.completed;
+            const priorityColor =
+              todo.priority === 'urgent'
+                ? palette.coral
+                : todo.priority === 'low'
+                  ? palette.green
+                  : palette.blue;
             return (
-              <TactileCard
+              <QuestTodoRow
                 key={todo.id}
-                variant="raised"
-                accentColor={isDone ? palette.green : undefined}
-                style={{
-                  paddingVertical: 10,
-                  paddingHorizontal: 12,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 8,
-                  opacity: isDone ? 0.92 : 1,
-                }}
-              >
-                {/* Tactile Superlist Checkbox (>= 44x44 accessible hit target) */}
-                <Pressable
-                  onPress={() => void handleToggle(todo)}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: isDone }}
-                  accessibilityLabel={isDone ? `Reopen ${todo.title}` : `Complete ${todo.title}`}
-                  style={[
-                    {
-                      width: 44,
-                      height: 44,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flexShrink: 0,
-                    },
-                    Platform.OS === 'web' ? { cursor: 'pointer' } : null,
-                  ]}
-                >
-                  <View
-                    style={{
-                      width: 30,
-                      height: 30,
-                      borderRadius: 10,
-                      borderWidth: 2.5,
-                      borderColor: isDone ? palette.green : meta.color,
-                      backgroundColor: isDone ? palette.green : palette.surface,
-                      borderBottomWidth: isDone ? 2.5 : 4,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    {isDone ? <Ionicons name="checkmark" size={18} color={onAccentInk} /> : null}
-                  </View>
-                </Pressable>
-
-                {/* Title & Notes (clean, subtle priority dot instead of loud pill) */}
-                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <Text
-                      style={{
-                        fontFamily: DISPLAY_FONT,
-                        fontWeight: '700',
-                        fontSize: 15.5,
-                        color: isDone ? palette.inkSoft : palette.ink,
-                        textDecorationLine: isDone ? 'line-through' : 'none',
-                        flexShrink: 1,
-                      }}
-                      numberOfLines={1}
-                    >
-                      {todo.title}
-                    </Text>
-                    {todo.priority === 'urgent' ? (
-                      <View
-                        style={{
-                          width: 7,
-                          height: 7,
-                          borderRadius: 99,
-                          backgroundColor: palette.coral,
-                          flexShrink: 0,
-                        }}
-                      />
-                    ) : null}
-                    {todo.recurrence === 'daily' ? (
-                      <Ionicons name="repeat" size={12} color={palette.inkMuted} />
-                    ) : null}
-                    {todo.due_date && todo.due_date > data.todayKey ? (
-                      <Text
-                        style={{
-                          fontFamily: SANS_FONT,
-                          fontWeight: '700',
-                          fontSize: 10.5,
-                          color: palette.inkMuted,
-                          flexShrink: 0,
-                        }}
-                      >
-                        Due {todo.due_date}
-                      </Text>
-                    ) : null}
-                  </View>
-                  {todo.notes ? (
-                    <Text
-                      style={{ fontFamily: SANS_FONT, fontSize: 12.5, color: palette.inkSoft }}
-                      numberOfLines={1}
-                    >
-                      {todo.notes}
-                    </Text>
-                  ) : null}
-                </View>
-
-                {/* Contextual Actions: 1 clean menu toggle reveals Focus, Reorder & Delete on demand */}
-                {openMenuTodoId === todo.id ? (
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 2,
-                      flexShrink: 0,
-                    }}
-                  >
-                    {!isDone ? (
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={`Focus on ${todo.title}`}
-                        onPress={() => {
-                          fx.playSound('tap');
-                          setOpenMenuTodoId(null);
-                          onLaunchFocus(todo);
-                        }}
-                        style={[
-                          {
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            gap: 4,
-                            paddingHorizontal: 10,
-                            paddingVertical: 6,
-                            borderRadius: 999,
-                            backgroundColor: palette.violetSoft,
-                          },
-                          Platform.OS === 'web' ? { cursor: 'pointer' } : null,
-                        ]}
-                      >
-                        <Ionicons name="timer-outline" size={13} color={palette.violet} />
-                        <Text
-                          style={{
-                            fontFamily: SANS_FONT,
-                            fontWeight: '800',
-                            fontSize: 11.5,
-                            color: palette.violet,
-                          }}
-                        >
-                          Focus
-                        </Text>
-                      </Pressable>
-                    ) : null}
-
-                    {filter === 'open' && openTodos.length > 1 ? (
-                      <>
-                        <Pressable
-                          accessibilityRole="button"
-                          onPress={() => void handleMove(idx, -1)}
-                          disabled={idx === 0}
-                          accessibilityLabel="Move up"
-                          style={[
-                            { padding: 6, opacity: idx === 0 ? 0.25 : 0.75 },
-                            Platform.OS === 'web'
-                              ? { cursor: idx === 0 ? 'auto' : 'pointer' }
-                              : null,
-                          ]}
-                        >
-                          <Ionicons name="chevron-up" size={15} color={palette.inkSoft} />
-                        </Pressable>
-                        <Pressable
-                          accessibilityRole="button"
-                          onPress={() => void handleMove(idx, 1)}
-                          disabled={idx === openTodos.length - 1}
-                          accessibilityLabel="Move down"
-                          style={[
-                            { padding: 6, opacity: idx === openTodos.length - 1 ? 0.25 : 0.75 },
-                            Platform.OS === 'web'
-                              ? {
-                                  cursor: idx === openTodos.length - 1 ? 'auto' : 'pointer',
-                                }
-                              : null,
-                          ]}
-                        >
-                          <Ionicons name="chevron-down" size={15} color={palette.inkSoft} />
-                        </Pressable>
-                      </>
-                    ) : null}
-
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={() => {
-                        fx.playSound('tap');
-                        setOpenMenuTodoId(null);
-                        setConfirmDeleteTodo(todo);
-                      }}
-                      accessibilityLabel={`Delete ${todo.title}`}
-                      style={[
-                        { padding: 6, borderRadius: 10 },
-                        Platform.OS === 'web' ? { cursor: 'pointer' } : null,
-                      ]}
-                    >
-                      <Ionicons name="trash-outline" size={16} color={palette.coral} />
-                    </Pressable>
-
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={() => setOpenMenuTodoId(null)}
-                      accessibilityLabel="Close task actions"
-                      style={[
-                        { padding: 5, borderRadius: 99 },
-                        Platform.OS === 'web' ? { cursor: 'pointer' } : null,
-                      ]}
-                    >
-                      <Ionicons name="close" size={15} color={palette.inkMuted} />
-                    </Pressable>
-                  </View>
-                ) : (
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => {
-                      fx.playSound('tick');
-                      setOpenMenuTodoId(todo.id);
-                    }}
-                    accessibilityLabel={`Actions for ${todo.title}`}
-                    style={[
-                      {
-                        minWidth: 44,
-                        minHeight: 44,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        borderRadius: 99,
-                        flexShrink: 0,
-                      },
-                      Platform.OS === 'web' ? { cursor: 'pointer' } : null,
-                    ]}
-                  >
-                    <Ionicons name="ellipsis-horizontal" size={17} color={palette.inkMuted} />
-                  </Pressable>
-                )}
-              </TactileCard>
+                todo={todo}
+                idx={idx}
+                todayKey={data.todayKey}
+                canReorder={filter === 'open' && openTodos.length > 1}
+                isFirst={idx === 0}
+                isLast={idx === openTodos.length - 1}
+                menuOpen={openMenuTodoId === todo.id}
+                priorityColor={priorityColor}
+                onAccentInk={onAccentInk}
+                palette={palette}
+                rowCardStyle={isDone ? doneRowCardStyle : openRowCardStyle}
+                onToggle={handleRowToggle}
+                onOpenMenu={handleOpenRowMenu}
+                onCloseMenu={handleCloseRowMenu}
+                onFocusTodo={handleFocusRowTodo}
+                onMove={handleRowMove}
+                onRequestDelete={handleRequestRowDelete}
+              />
             );
           })}
 
@@ -692,7 +809,7 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
               <TactileButton
                 label={`Show more (${doneTodos.length - donePageSize} remaining)`}
                 tone="surface"
-                size="sm"
+                size="md"
                 onPress={() => setDonePageSize((n) => n + 30)}
               />
             </View>
@@ -701,61 +818,58 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
       )}
 
       {/* CONFIRM DELETE TASK MODAL (P09) */}
-      <Modal
+      <V2ModalDialog
         visible={confirmDeleteTodo !== null}
         transparent
         animationType="fade"
-        onRequestClose={() => setConfirmDeleteTodo(null)}
+        title="Remove Task"
+        backdropStyle={styles.modalBackdrop}
+        onClose={() => setConfirmDeleteTodo(null)}
       >
-        <View style={styles.modalBackdrop}>
-          <TactileCard
-            variant="hero"
-            style={{ width: '100%', maxWidth: 420, padding: 24, gap: 14 }}
+        <TactileCard variant="hero" style={{ width: '100%', maxWidth: 420, padding: 24, gap: 14 }}>
+          <KickerLabel color={palette.coral}>DELETE TASK</KickerLabel>
+          <Text
+            style={{
+              fontFamily: DISPLAY_FONT,
+              fontWeight: '800',
+              fontSize: 22,
+              color: palette.ink,
+            }}
           >
-            <KickerLabel color={palette.coral}>DELETE TASK</KickerLabel>
-            <Text
-              style={{
-                fontFamily: DISPLAY_FONT,
-                fontWeight: '800',
-                fontSize: 22,
-                color: palette.ink,
+            Remove this task?
+          </Text>
+          <Text style={{ fontFamily: SANS_FONT, fontSize: 14, color: palette.inkSoft }}>
+            “{confirmDeleteTodo?.title}” will be removed from your task list.
+          </Text>
+          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10 }}>
+            <TactileButton
+              label="Cancel"
+              tone="surface"
+              size="md"
+              onPress={() => setConfirmDeleteTodo(null)}
+            />
+            <TactileButton
+              label="Delete Task"
+              icon="trash"
+              tone="coral"
+              size="md"
+              onPress={async () => {
+                const target = confirmDeleteTodo;
+                if (!target) return;
+                try {
+                  await data.deleteTodoById(target.id);
+                  setConfirmDeleteTodo(null);
+                } catch (err) {
+                  fx.showError(
+                    'Could not delete task',
+                    getSaveFailureMessage(err, 'Failed to remove task.'),
+                  );
+                }
               }}
-            >
-              Remove this task?
-            </Text>
-            <Text style={{ fontFamily: SANS_FONT, fontSize: 14, color: palette.inkSoft }}>
-              “{confirmDeleteTodo?.title}” will be removed from your task list.
-            </Text>
-            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10 }}>
-              <TactileButton
-                label="Cancel"
-                tone="surface"
-                size="sm"
-                onPress={() => setConfirmDeleteTodo(null)}
-              />
-              <TactileButton
-                label="Delete Task"
-                icon="trash"
-                tone="coral"
-                size="sm"
-                onPress={async () => {
-                  const target = confirmDeleteTodo;
-                  if (!target) return;
-                  try {
-                    await data.deleteTodoById(target.id);
-                    setConfirmDeleteTodo(null);
-                  } catch (err) {
-                    fx.showError(
-                      'Could not delete task',
-                      getSaveFailureMessage(err, 'Failed to remove task.'),
-                    );
-                  }
-                }}
-              />
-            </View>
-          </TactileCard>
-        </View>
-      </Modal>
+            />
+          </View>
+        </TactileCard>
+      </V2ModalDialog>
     </View>
   );
 }
@@ -767,5 +881,84 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: 20,
+  },
+  todoRowDone: {
+    opacity: 0.92,
+  },
+  checkboxTarget: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  checkboxBox: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    borderWidth: 2.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  todoContent: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  todoTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  todoTitleText: {
+    fontFamily: DISPLAY_FONT,
+    fontWeight: '700',
+    fontSize: 15.5,
+    flexShrink: 1,
+  },
+  urgentDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 99,
+    flexShrink: 0,
+  },
+  dueDateText: {
+    fontFamily: SANS_FONT,
+    fontWeight: '700',
+    fontSize: 10.5,
+    flexShrink: 0,
+  },
+  todoNotesText: {
+    fontFamily: SANS_FONT,
+    fontSize: 12.5,
+  },
+  menuRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    flexShrink: 0,
+  },
+  focusActionPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    minWidth: 44,
+    minHeight: 44,
+    paddingHorizontal: 12,
+    borderRadius: 999,
+  },
+  focusActionLabel: {
+    fontFamily: SANS_FONT,
+    fontWeight: '800',
+    fontSize: 11.5,
+  },
+  iconActionTarget: {
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 99,
+    flexShrink: 0,
   },
 });

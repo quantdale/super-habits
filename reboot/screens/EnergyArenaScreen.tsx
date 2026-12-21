@@ -1,7 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
   Image,
-  Modal,
   Platform,
   Pressable,
   StyleSheet,
@@ -11,7 +10,14 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { DISPLAY_FONT, MONO_FONT, SANS_FONT, SERIF_FONT, useWorldTheme } from '@/reboot/theme';
+import {
+  DISPLAY_FONT,
+  MONO_FONT,
+  SANS_FONT,
+  SERIF_FONT,
+  pickOnFillInk,
+  useWorldTheme,
+} from '@/reboot/theme';
 import { useRebootData, type LoggedArenaSet } from '@/reboot/store/useRebootData';
 import { useRebootSession } from '@/reboot/store/useRebootSession';
 import { useRebootFX } from '@/reboot/rebootFxContext';
@@ -23,6 +29,7 @@ import {
   TactileButton,
   TactileCard,
 } from '@/reboot/components/TactileKit';
+import { V2ModalDialog } from '@/reboot/components/V2ModalDialog';
 import {
   BODY_PART_FILTERS,
   DIFFICULTY_FILTERS,
@@ -88,6 +95,7 @@ export function EnergyArenaScreen() {
   const { playSound, triggerBurst, showError, triggerMilestone } = useRebootFX();
   const { width } = useWindowDimensions();
   const isWide = width >= 860;
+  const isNarrow = width <= 420;
 
   const {
     activeRoutine,
@@ -609,7 +617,11 @@ export function EnergyArenaScreen() {
           const isTimed = modality === 'timed';
           const isBodyweight = modality === 'bodyweight';
           return (
-            <TactileCard key={ex.id} variant="raised" style={{ padding: 20, gap: 14 }}>
+            <TactileCard
+              key={ex.id}
+              variant="raised"
+              style={{ padding: isNarrow ? 12 : 20, gap: 14 }}
+            >
               <View
                 style={{
                   flexDirection: 'row',
@@ -683,13 +695,19 @@ export function EnergyArenaScreen() {
               ) : null}
 
               {/* Modality-aware Column Labels (P14) */}
-              <View style={{ flexDirection: 'row', paddingHorizontal: 8 }}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  paddingHorizontal: isNarrow ? 6 : 8,
+                  gap: isNarrow ? 4 : 8,
+                }}
+              >
                 <Text
                   style={{
-                    width: 44,
+                    width: isNarrow ? 24 : 36,
                     fontFamily: SANS_FONT,
                     fontWeight: '800',
-                    fontSize: 11,
+                    fontSize: isNarrow ? 10 : 11,
                     color: palette.inkMuted,
                   }}
                 >
@@ -698,11 +716,11 @@ export function EnergyArenaScreen() {
                 {!isTimed && !isBodyweight ? (
                   <Text
                     style={{
-                      flex: 1,
+                      flex: isNarrow ? 1.2 : 1,
                       textAlign: 'center',
                       fontFamily: SANS_FONT,
                       fontWeight: '800',
-                      fontSize: 11,
+                      fontSize: isNarrow ? 10 : 11,
                       color: palette.inkMuted,
                     }}
                   >
@@ -715,7 +733,7 @@ export function EnergyArenaScreen() {
                     textAlign: 'center',
                     fontFamily: SANS_FONT,
                     fontWeight: '800',
-                    fontSize: 11,
+                    fontSize: isNarrow ? 10 : 11,
                     color: palette.inkMuted,
                   }}
                 >
@@ -723,11 +741,11 @@ export function EnergyArenaScreen() {
                 </Text>
                 <Text
                   style={{
-                    width: 52,
+                    width: isNarrow ? 44 : 52,
                     textAlign: 'center',
                     fontFamily: SANS_FONT,
                     fontWeight: '800',
-                    fontSize: 11,
+                    fontSize: isNarrow ? 10 : 11,
                     color: palette.inkMuted,
                   }}
                 >
@@ -742,8 +760,9 @@ export function EnergyArenaScreen() {
                     style={{
                       flexDirection: 'row',
                       alignItems: 'center',
-                      gap: 8,
-                      padding: 8,
+                      gap: isNarrow ? 4 : 8,
+                      paddingHorizontal: isNarrow ? 6 : 8,
+                      paddingVertical: 8,
                       borderRadius: 15,
                       backgroundColor: row.completed ? palette.greenSoft : palette.surfaceSubtle,
                       borderWidth: 1.5,
@@ -752,19 +771,20 @@ export function EnergyArenaScreen() {
                   >
                     <View
                       style={{
-                        width: 36,
-                        height: 36,
-                        borderRadius: 11,
+                        width: isNarrow ? 24 : 36,
+                        height: isNarrow ? 28 : 36,
+                        borderRadius: isNarrow ? 8 : 11,
                         backgroundColor: palette.surface,
                         alignItems: 'center',
                         justifyContent: 'center',
+                        flexShrink: 0,
                       }}
                     >
                       <Text
                         style={{
                           fontFamily: MONO_FONT,
                           fontWeight: '800',
-                          fontSize: 14,
+                          fontSize: isNarrow ? 12 : 14,
                           color: palette.ink,
                         }}
                       >
@@ -776,29 +796,40 @@ export function EnergyArenaScreen() {
                     {!isTimed && !isBodyweight ? (
                       <View
                         style={{
-                          flex: 1,
+                          flex: isNarrow ? 1.2 : 1,
+                          minWidth: 0,
                           flexDirection: 'row',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          gap: 6,
+                          gap: isNarrow ? 2 : 6,
                         }}
                       >
                         <Pressable
                           accessibilityRole="button"
                           accessibilityLabel={`Decrease weight for set ${row.setNumber}`}
                           onPress={() => updateSetField(ex.id, rIdx, 'weight', -2.5)}
-                          style={{ padding: 6, borderRadius: 8, backgroundColor: palette.surface }}
+                          style={{
+                            width: isNarrow ? 26 : 28,
+                            height: 28,
+                            borderRadius: 8,
+                            backgroundColor: palette.surface,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                          }}
                         >
                           <Ionicons name="remove" size={14} color={palette.inkSoft} />
                         </Pressable>
                         <Text
+                          numberOfLines={1}
                           style={{
-                            minWidth: 44,
+                            minWidth: isNarrow ? 46 : 44,
                             textAlign: 'center',
                             fontFamily: MONO_FONT,
                             fontWeight: '800',
-                            fontSize: 16,
+                            fontSize: isNarrow ? 13 : 16,
                             color: palette.ink,
+                            flexShrink: 0,
                           }}
                         >
                           {row.weight}
@@ -807,7 +838,15 @@ export function EnergyArenaScreen() {
                           accessibilityRole="button"
                           accessibilityLabel={`Increase weight for set ${row.setNumber}`}
                           onPress={() => updateSetField(ex.id, rIdx, 'weight', 2.5)}
-                          style={{ padding: 6, borderRadius: 8, backgroundColor: palette.surface }}
+                          style={{
+                            width: isNarrow ? 26 : 28,
+                            height: 28,
+                            borderRadius: 8,
+                            backgroundColor: palette.surface,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                          }}
                         >
                           <Ionicons name="add" size={14} color={palette.inkSoft} />
                         </Pressable>
@@ -818,10 +857,11 @@ export function EnergyArenaScreen() {
                     <View
                       style={{
                         flex: 1,
+                        minWidth: 0,
                         flexDirection: 'row',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        gap: 6,
+                        gap: isNarrow ? 2 : 6,
                       }}
                     >
                       <Pressable
@@ -839,18 +879,28 @@ export function EnergyArenaScreen() {
                             isTimed ? -5 : -1,
                           )
                         }
-                        style={{ padding: 6, borderRadius: 8, backgroundColor: palette.surface }}
+                        style={{
+                          width: isNarrow ? 26 : 28,
+                          height: 28,
+                          borderRadius: 8,
+                          backgroundColor: palette.surface,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
+                        }}
                       >
                         <Ionicons name="remove" size={14} color={palette.inkSoft} />
                       </Pressable>
                       <Text
+                        numberOfLines={1}
                         style={{
-                          minWidth: 38,
+                          minWidth: isNarrow ? 32 : 38,
                           textAlign: 'center',
                           fontFamily: MONO_FONT,
                           fontWeight: '800',
-                          fontSize: 16,
+                          fontSize: isNarrow ? 13 : 16,
                           color: palette.ink,
+                          flexShrink: 0,
                         }}
                       >
                         {isTimed ? `${row.durationSeconds}s` : row.reps}
@@ -870,7 +920,15 @@ export function EnergyArenaScreen() {
                             isTimed ? 5 : 1,
                           )
                         }
-                        style={{ padding: 6, borderRadius: 8, backgroundColor: palette.surface }}
+                        style={{
+                          width: isNarrow ? 26 : 28,
+                          height: 28,
+                          borderRadius: 8,
+                          backgroundColor: palette.surface,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
+                        }}
                       >
                         <Ionicons name="add" size={14} color={palette.inkSoft} />
                       </Pressable>
@@ -889,7 +947,7 @@ export function EnergyArenaScreen() {
                       style={[
                         {
                           width: 44,
-                          height: 40,
+                          height: 44,
                           borderRadius: 12,
                           backgroundColor: row.completed ? palette.green : palette.surface,
                           borderWidth: 1.5,
@@ -898,6 +956,7 @@ export function EnergyArenaScreen() {
                           borderBottomColor: row.completed ? palette.greenDeep : palette.lipNeutral,
                           alignItems: 'center',
                           justifyContent: 'center',
+                          flexShrink: 0,
                         },
                         Platform.OS === 'web' ? { cursor: 'pointer' } : null,
                       ]}
@@ -915,51 +974,51 @@ export function EnergyArenaScreen() {
           );
         })}
         {/* CANCEL ACTIVE WORKOUT CONFIRMATION (P09) */}
-        <Modal
+        <V2ModalDialog
           visible={confirmCancelOpen}
           transparent
           animationType="fade"
-          onRequestClose={() => setConfirmCancelOpen(false)}
+          title="End Workout"
+          backdropStyle={styles.modalBackdrop}
+          onClose={() => setConfirmCancelOpen(false)}
         >
-          <View style={styles.modalBackdrop}>
-            <TactileCard
-              variant="hero"
-              style={{ width: '100%', maxWidth: 420, padding: 24, gap: 14 }}
+          <TactileCard
+            variant="hero"
+            style={{ width: '100%', maxWidth: 420, padding: 24, gap: 14 }}
+          >
+            <KickerLabel color={palette.coral}>DISCARD SESSION</KickerLabel>
+            <Text
+              style={{
+                fontFamily: DISPLAY_FONT,
+                fontWeight: '800',
+                fontSize: 22,
+                color: palette.ink,
+              }}
             >
-              <KickerLabel color={palette.coral}>DISCARD SESSION</KickerLabel>
-              <Text
-                style={{
-                  fontFamily: DISPLAY_FONT,
-                  fontWeight: '800',
-                  fontSize: 22,
-                  color: palette.ink,
+              End workout without saving?
+            </Text>
+            <Text style={{ fontFamily: SANS_FONT, fontSize: 14, color: palette.inkSoft }}>
+              Your in-progress sets and elapsed time for {activeRoutine.name} will be discarded.
+            </Text>
+            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10 }}>
+              <TactileButton
+                label="Keep Training"
+                tone="surface"
+                size="sm"
+                onPress={() => setConfirmCancelOpen(false)}
+              />
+              <TactileButton
+                label="Discard Session"
+                tone="coral"
+                size="sm"
+                onPress={() => {
+                  setConfirmCancelOpen(false);
+                  cancelWorkoutSession();
                 }}
-              >
-                End workout without saving?
-              </Text>
-              <Text style={{ fontFamily: SANS_FONT, fontSize: 14, color: palette.inkSoft }}>
-                Your in-progress sets and elapsed time for {activeRoutine.name} will be discarded.
-              </Text>
-              <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10 }}>
-                <TactileButton
-                  label="Keep Training"
-                  tone="surface"
-                  size="sm"
-                  onPress={() => setConfirmCancelOpen(false)}
-                />
-                <TactileButton
-                  label="Discard Session"
-                  tone="coral"
-                  size="sm"
-                  onPress={() => {
-                    setConfirmCancelOpen(false);
-                    cancelWorkoutSession();
-                  }}
-                />
-              </View>
-            </TactileCard>
-          </View>
-        </Modal>
+              />
+            </View>
+          </TactileCard>
+        </V2ModalDialog>
       </View>
     );
   }
@@ -1036,6 +1095,7 @@ export function EnergyArenaScreen() {
           ] as const
         ).map((tab) => {
           const active = arenaTab === tab.id;
+          const activeInk = pickOnFillInk(palette.coral);
           return (
             <Pressable
               key={tab.id}
@@ -1060,13 +1120,13 @@ export function EnergyArenaScreen() {
                 Platform.OS === 'web' ? { cursor: 'pointer' } : null,
               ]}
             >
-              <Ionicons name={tab.icon} size={16} color={active ? '#FFFFFF' : palette.inkSoft} />
+              <Ionicons name={tab.icon} size={16} color={active ? activeInk : palette.inkSoft} />
               <Text
                 style={{
                   fontFamily: SANS_FONT,
                   fontWeight: '800',
                   fontSize: 13,
-                  color: active ? '#FFFFFF' : palette.ink,
+                  color: active ? activeInk : palette.ink,
                 }}
               >
                 {tab.label}
@@ -1856,7 +1916,17 @@ export function EnergyArenaScreen() {
                             playSound('tap');
                             setConfirmDeleteRoutineId(routine.id);
                           }}
-                          style={{ padding: 6 }}
+                          style={[
+                            {
+                              minWidth: 44,
+                              minHeight: 44,
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              borderRadius: 12,
+                              flexShrink: 0,
+                            },
+                            Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+                          ]}
                         >
                           <Ionicons name="trash-outline" size={17} color={palette.inkMuted} />
                         </Pressable>
@@ -1942,255 +2012,249 @@ export function EnergyArenaScreen() {
       )}
 
       {/* CREATE ROUTINE MODAL */}
-      <Modal
+      <V2ModalDialog
         visible={createOpen}
         transparent
         animationType="fade"
-        onRequestClose={() => setCreateOpen(false)}
+        title="Create Routine"
+        backdropStyle={styles.modalBackdrop}
+        onClose={() => setCreateOpen(false)}
       >
-        <View style={styles.modalBackdrop}>
-          <TactileCard
-            variant="hero"
-            style={{ width: '100%', maxWidth: 460, padding: 26, gap: 16 }}
+        <TactileCard variant="hero" style={{ width: '100%', maxWidth: 460, padding: 26, gap: 16 }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+            }}
           >
-            <View
+            <View>
+              <KickerLabel color={palette.coral}>PROGRAM BUILDER</KickerLabel>
+              <Text
+                style={{
+                  fontFamily: DISPLAY_FONT,
+                  fontWeight: '800',
+                  fontSize: 24,
+                  color: palette.ink,
+                }}
+              >
+                Create Routine
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Close Create Routine"
+              onPress={() => setCreateOpen(false)}
+              style={{ padding: 6 }}
+            >
+              <Ionicons name="close" size={24} color={palette.inkSoft} />
+            </Pressable>
+          </View>
+
+          <View style={{ gap: 6 }}>
+            <KickerLabel>ROUTINE NAME</KickerLabel>
+            <TextInput
+              value={newName}
+              onChangeText={setNewName}
+              placeholder="e.g. Push Day Sculpt"
+              placeholderTextColor={palette.inkMuted}
               style={{
-                flexDirection: 'row',
-                justifyContent: 'space-between',
-                alignItems: 'center',
+                fontFamily: SANS_FONT,
+                fontWeight: '700',
+                fontSize: 15,
+                color: palette.ink,
+                backgroundColor: palette.surfaceSubtle,
+                borderRadius: 14,
+                padding: 13,
+              }}
+            />
+          </View>
+
+          <View style={{ gap: 6 }}>
+            <KickerLabel>DESCRIPTION</KickerLabel>
+            <TextInput
+              value={newDesc}
+              onChangeText={setNewDesc}
+              placeholder="Chest, shoulders, triceps power"
+              placeholderTextColor={palette.inkMuted}
+              style={{
+                fontFamily: SANS_FONT,
+                fontWeight: '600',
+                fontSize: 14,
+                color: palette.ink,
+                backgroundColor: palette.surfaceSubtle,
+                borderRadius: 14,
+                padding: 13,
+              }}
+            />
+          </View>
+
+          <View style={{ gap: 6 }}>
+            <KickerLabel>EXERCISES (COMMA SEPARATED)</KickerLabel>
+            <TextInput
+              value={newExercises}
+              onChangeText={setNewExercises}
+              multiline
+              placeholder="Barbell Squat, Dumbbell Bench, Pull-Ups"
+              placeholderTextColor={palette.inkMuted}
+              style={{
+                fontFamily: SANS_FONT,
+                fontWeight: '600',
+                fontSize: 14,
+                color: palette.ink,
+                backgroundColor: palette.surfaceSubtle,
+                borderRadius: 14,
+                padding: 13,
+                minHeight: 74,
+              }}
+            />
+
+            {/* Quick-add search from all 256 exercises */}
+            <View style={{ gap: 6, marginTop: 4 }}>
+              <TextInput
+                value={builderSearch}
+                onChangeText={setBuilderSearch}
+                placeholder="Quick-add from 256 exercises..."
+                placeholderTextColor={palette.inkMuted}
+                style={{
+                  fontFamily: SANS_FONT,
+                  fontWeight: '600',
+                  fontSize: 12,
+                  color: palette.ink,
+                  backgroundColor: palette.surfaceSubtle,
+                  borderRadius: 10,
+                  paddingHorizontal: 11,
+                  paddingVertical: 8,
+                }}
+              />
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5 }}>
+                {builderSuggestions.map((ex) => (
+                  <Pressable
+                    key={ex.id}
+                    onPress={() => {
+                      playSound('tick');
+                      addDemoExerciseToBuilder(ex);
+                    }}
+                    style={[
+                      {
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 3,
+                        paddingHorizontal: 8,
+                        paddingVertical: 4,
+                        borderRadius: 99,
+                        backgroundColor: palette.surfaceSubtle,
+                        borderWidth: 1,
+                        borderColor: palette.borderStrong,
+                      },
+                      Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+                    ]}
+                  >
+                    <Ionicons name="add" size={11} color={palette.coral} />
+                    <Text
+                      style={{
+                        fontFamily: SANS_FONT,
+                        fontWeight: '700',
+                        fontSize: 11,
+                        color: palette.ink,
+                      }}
+                    >
+                      {ex.name}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+          </View>
+
+          {createError ? (
+            <Text
+              accessibilityRole="alert"
+              style={{
+                fontFamily: SANS_FONT,
+                fontWeight: '700',
+                fontSize: 12,
+                color: palette.coral,
               }}
             >
-              <View>
-                <KickerLabel color={palette.coral}>PROGRAM BUILDER</KickerLabel>
-                <Text
-                  style={{
-                    fontFamily: DISPLAY_FONT,
-                    fontWeight: '800',
-                    fontSize: 24,
-                    color: palette.ink,
-                  }}
-                >
-                  Create Routine
-                </Text>
-              </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Close Create Routine"
-                onPress={() => setCreateOpen(false)}
-                style={{ padding: 6 }}
-              >
-                <Ionicons name="close" size={24} color={palette.inkSoft} />
-              </Pressable>
-            </View>
+              {createError}
+            </Text>
+          ) : null}
 
-            <View style={{ gap: 6 }}>
-              <KickerLabel>ROUTINE NAME</KickerLabel>
-              <TextInput
-                value={newName}
-                onChangeText={setNewName}
-                placeholder="e.g. Push Day Sculpt"
-                placeholderTextColor={palette.inkMuted}
-                style={{
-                  fontFamily: SANS_FONT,
-                  fontWeight: '700',
-                  fontSize: 15,
-                  color: palette.ink,
-                  backgroundColor: palette.surfaceSubtle,
-                  borderRadius: 14,
-                  padding: 13,
-                }}
-              />
-            </View>
-
-            <View style={{ gap: 6 }}>
-              <KickerLabel>DESCRIPTION</KickerLabel>
-              <TextInput
-                value={newDesc}
-                onChangeText={setNewDesc}
-                placeholder="Chest, shoulders, triceps power"
-                placeholderTextColor={palette.inkMuted}
-                style={{
-                  fontFamily: SANS_FONT,
-                  fontWeight: '600',
-                  fontSize: 14,
-                  color: palette.ink,
-                  backgroundColor: palette.surfaceSubtle,
-                  borderRadius: 14,
-                  padding: 13,
-                }}
-              />
-            </View>
-
-            <View style={{ gap: 6 }}>
-              <KickerLabel>EXERCISES (COMMA SEPARATED)</KickerLabel>
-              <TextInput
-                value={newExercises}
-                onChangeText={setNewExercises}
-                multiline
-                placeholder="Barbell Squat, Dumbbell Bench, Pull-Ups"
-                placeholderTextColor={palette.inkMuted}
-                style={{
-                  fontFamily: SANS_FONT,
-                  fontWeight: '600',
-                  fontSize: 14,
-                  color: palette.ink,
-                  backgroundColor: palette.surfaceSubtle,
-                  borderRadius: 14,
-                  padding: 13,
-                  minHeight: 74,
-                }}
-              />
-
-              {/* Quick-add search from all 256 exercises */}
-              <View style={{ gap: 6, marginTop: 4 }}>
-                <TextInput
-                  value={builderSearch}
-                  onChangeText={setBuilderSearch}
-                  placeholder="Quick-add from 256 exercises..."
-                  placeholderTextColor={palette.inkMuted}
-                  style={{
-                    fontFamily: SANS_FONT,
-                    fontWeight: '600',
-                    fontSize: 12,
-                    color: palette.ink,
-                    backgroundColor: palette.surfaceSubtle,
-                    borderRadius: 10,
-                    paddingHorizontal: 11,
-                    paddingVertical: 8,
-                  }}
-                />
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5 }}>
-                  {builderSuggestions.map((ex) => (
-                    <Pressable
-                      key={ex.id}
-                      onPress={() => {
-                        playSound('tick');
-                        addDemoExerciseToBuilder(ex);
-                      }}
-                      style={[
-                        {
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          gap: 3,
-                          paddingHorizontal: 8,
-                          paddingVertical: 4,
-                          borderRadius: 99,
-                          backgroundColor: palette.surfaceSubtle,
-                          borderWidth: 1,
-                          borderColor: palette.borderStrong,
-                        },
-                        Platform.OS === 'web' ? { cursor: 'pointer' } : null,
-                      ]}
-                    >
-                      <Ionicons name="add" size={11} color={palette.coral} />
-                      <Text
-                        style={{
-                          fontFamily: SANS_FONT,
-                          fontWeight: '700',
-                          fontSize: 11,
-                          color: palette.ink,
-                        }}
-                      >
-                        {ex.name}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
-              </View>
-            </View>
-
-            {createError ? (
-              <Text
-                accessibilityRole="alert"
-                style={{
-                  fontFamily: SANS_FONT,
-                  fontWeight: '700',
-                  fontSize: 12,
-                  color: palette.coral,
-                }}
-              >
-                {createError}
-              </Text>
-            ) : null}
-
-            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10 }}>
-              <TactileButton
-                label="Cancel"
-                tone="surface"
-                size="md"
-                disabled={creatingRoutine}
-                onPress={() => setCreateOpen(false)}
-              />
-              <TactileButton
-                label={creatingRoutine ? 'Saving...' : 'Save Routine'}
-                icon="barbell"
-                tone="coral"
-                size="md"
-                disabled={!newName.trim() || creatingRoutine}
-                onPress={() => void handleCreateRoutine()}
-              />
-            </View>
-          </TactileCard>
-        </View>
-      </Modal>
+          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10 }}>
+            <TactileButton
+              label="Cancel"
+              tone="surface"
+              size="md"
+              disabled={creatingRoutine}
+              onPress={() => setCreateOpen(false)}
+            />
+            <TactileButton
+              label={creatingRoutine ? 'Saving...' : 'Save Routine'}
+              icon="barbell"
+              tone="coral"
+              size="md"
+              disabled={!newName.trim() || creatingRoutine}
+              onPress={() => void handleCreateRoutine()}
+            />
+          </View>
+        </TactileCard>
+      </V2ModalDialog>
 
       {/* CONFIRM DELETE ROUTINE MODAL (P09) */}
-      <Modal
+      <V2ModalDialog
         visible={confirmDeleteRoutineId !== null}
         transparent
         animationType="fade"
-        onRequestClose={() => setConfirmDeleteRoutineId(null)}
+        title="Remove Routine"
+        backdropStyle={styles.modalBackdrop}
+        onClose={() => setConfirmDeleteRoutineId(null)}
       >
-        <View style={styles.modalBackdrop}>
-          <TactileCard
-            variant="hero"
-            style={{ width: '100%', maxWidth: 420, padding: 24, gap: 14 }}
+        <TactileCard variant="hero" style={{ width: '100%', maxWidth: 420, padding: 24, gap: 14 }}>
+          <KickerLabel color={palette.coral}>REMOVE ROUTINE</KickerLabel>
+          <Text
+            style={{
+              fontFamily: DISPLAY_FONT,
+              fontWeight: '800',
+              fontSize: 22,
+              color: palette.ink,
+            }}
           >
-            <KickerLabel color={palette.coral}>REMOVE ROUTINE</KickerLabel>
-            <Text
-              style={{
-                fontFamily: DISPLAY_FONT,
-                fontWeight: '800',
-                fontSize: 22,
-                color: palette.ink,
+            Remove this routine?
+          </Text>
+          <Text style={{ fontFamily: SANS_FONT, fontSize: 14, color: palette.inkSoft }}>
+            Past logged workouts stay in your history, but this routine will be removed from your
+            deck.
+          </Text>
+          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10 }}>
+            <TactileButton
+              label="Cancel"
+              tone="surface"
+              size="sm"
+              onPress={() => setConfirmDeleteRoutineId(null)}
+            />
+            <TactileButton
+              label="Remove Routine"
+              icon="trash"
+              tone="coral"
+              size="sm"
+              onPress={async () => {
+                const id = confirmDeleteRoutineId;
+                if (!id) return;
+                try {
+                  await data.removeRoutineById(id);
+                  setConfirmDeleteRoutineId(null);
+                } catch (err) {
+                  showError(
+                    'Could not remove routine',
+                    getSaveFailureMessage(err, 'Failed to remove routine.'),
+                  );
+                }
               }}
-            >
-              Remove this routine?
-            </Text>
-            <Text style={{ fontFamily: SANS_FONT, fontSize: 14, color: palette.inkSoft }}>
-              Past logged workouts stay in your history, but this routine will be removed from your
-              deck.
-            </Text>
-            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10 }}>
-              <TactileButton
-                label="Cancel"
-                tone="surface"
-                size="sm"
-                onPress={() => setConfirmDeleteRoutineId(null)}
-              />
-              <TactileButton
-                label="Remove Routine"
-                icon="trash"
-                tone="coral"
-                size="sm"
-                onPress={async () => {
-                  const id = confirmDeleteRoutineId;
-                  if (!id) return;
-                  try {
-                    await data.removeRoutineById(id);
-                    setConfirmDeleteRoutineId(null);
-                  } catch (err) {
-                    showError(
-                      'Could not remove routine',
-                      getSaveFailureMessage(err, 'Failed to remove routine.'),
-                    );
-                  }
-                }}
-              />
-            </View>
-          </TactileCard>
-        </View>
-      </Modal>
+            />
+          </View>
+        </TactileCard>
+      </V2ModalDialog>
     </View>
   );
 }
