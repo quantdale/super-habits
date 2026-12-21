@@ -69,10 +69,10 @@ npm run test:unit -- tests/todos.domain.test.ts            # single unit file
 npm run test:unit -- -t "test name substring"              # single unit test
 npm run test:integration -- tests/integration/migrations.test.ts # single integration file
 npm run typecheck                                          # tsc --noEmit
-npm run lint                                               # cached ESLint (--max-warnings 0)
-npm run lint:nocache                                       # cold ESLint (bypass .eslintcache)
-npm run qa:fast                                            # typecheck + lint + unit + 5 guards
-npm run qa:affected                                        # print impact-mapped gates (qa/impact-map.json)
+npm run lint                                               # cached ESLint (fast inner-loop; cross-file/type-aware edits may need lint:nocache)
+npm run lint:nocache                                       # cold authoritative ESLint (used by qa:full & CI quality)
+npm run qa:fast                                            # typecheck + lint + unit + qa:impact:validate + 5 contract guards
+npm run qa:affected                                        # impact-mapped gates, tests & executable e2eSpecs/e2eCommands (fails closed on missing Git/bad --base)
 
 # Persistence, timezone, and web verification
 npm run qa:integration                                     # real better-sqlite3 integration tests
@@ -88,14 +88,13 @@ npm run e2e:simulation                                     # simulation self-tes
 npm run e2e:sync                                           # @sync journeys vs dist-sync/ on :8082
 npm run qa:sync                                            # build:sync + e2e:sync (build-backed sync E2E)
 npm run qa:simulation                                      # deterministic P0 scenario subset
-npm run qa:full                                            # full gate suite
+npm run qa:full                                            # authoritative checks (lint:nocache, test, guards, audit) + qa:timezones + e2e:full + full deterministic simulation + qa:sync
 ```
 
 - **Hermetic env rule:** `build:e2e`, `e2e:full`, `qa:journeys`, `qa:full`, `web:verify`, `qa:repeat`, and `qa:native:provision` abort non-zero if ambient `EXPO_PUBLIC_SUPABASE_URL` or `EXPO_PUBLIC_SUPABASE_ANON_KEY` are set. Unset them first (`Remove-Item Env:EXPO_PUBLIC_SUPABASE_*` in `pwsh`; `unset ...` in bash).
-- **Windows `pwsh` & multi-worktree isolation:** PowerShell does NOT support POSIX `VAR=val cmd`. Use `npx cross-env` or `$env:`:
-  - `npx cross-env E2E_PORT=8091 npm run e2e:journeys:p0` (or `$env:E2E_PORT='8091'; npm run e2e:journeys:p0`)
-  - Parallel sync lane: `npx cross-env E2E_SYNC_PORT=8092 npm run e2e:sync`
-  - Parallel simulation lane: `npm run qa:simulation -- --port 8093`
+- **Windows `pwsh` & parallel Playwright isolation:** PowerShell does NOT support POSIX `VAR=val cmd`; use `npx cross-env` or `$env:`. Set `E2E_PORT` / `E2E_SYNC_PORT` plus `E2E_REPORT_DIR` / `E2E_OUTPUT_DIR` so concurrent runs/worktrees do not clobber reports or traces:
+  - `npx cross-env E2E_PORT=8091 E2E_REPORT_DIR=.cursor/playwright-output/r1 E2E_OUTPUT_DIR=.cursor/playwright-output/f1 npm run e2e:journeys:p0`
+  - Parallel sync / simulation: `npx cross-env E2E_SYNC_PORT=8092 npm run e2e:sync`, `npm run qa:simulation -- --port 8093`
 - **Verify test inventories live** (`npx vitest list`, `npx playwright test --list`) rather than assuming static counts. Full QA escalation, failure classification, simulation, and Maestro native E2E rules live in `docs/testing/autonomous-qa.md` and `e2e/README.md`.
 
 ## Server Lifecycle Rule
@@ -107,7 +106,7 @@ npm run qa:full                                            # full gate suite
 
 ## CI & Deployment
 
-- **GitHub Actions (`.github/workflows/ci.yml`):** 4 jobs — `quality` (typecheck, Deno edge-function check, lint, theme/OpenSpec/parity/brand/plan guards, Vitest unit+integration under `TZ=Asia/Manila`, gating `scripts/audit-runtime-deps.mjs`), `e2e` (independent of `quality`: PR visual + journeys + PWA + `@p0` deterministic scenarios; main adds shell-upgrade + simulation + full scenarios + `dist-sync/` artifact), `e2e-feature` (independent of `quality`: 4 parallel shards of `chromium` feature specs), and `nightly` (daily cron `0 17 * * *` UTC = 01:00 Asia/Manila, non-gating, full `npm run e2e` + seeded scenarios + `e2e:sync` + optional disposable backend). Native Maestro E2E runs via `.eas/workflows/native-e2e.yml` (manual or `native-e2e` label).
+- **GitHub Actions (`.github/workflows/ci.yml`):** 4 jobs — `quality` (`typecheck`, Deno edge-function check, `lint:nocache`, `qa:impact:validate`, theme/OpenSpec/all 5 `qa:fast` contract guards/brand/plan checks, Vitest unit+integration under `TZ=Asia/Manila`, gating `scripts/audit-runtime-deps.mjs`), `e2e` (independent of `quality`: PR visual + journeys + PWA + `@p0` deterministic scenarios; main adds shell-upgrade + simulation + full scenarios + `dist-sync/` artifact), `e2e-feature` (independent of `quality`: 4 parallel shards of `chromium` feature specs), and `nightly` (daily cron `0 17 * * *` UTC = 01:00 Asia/Manila, non-gating, full `npm run e2e` + seeded scenarios + `e2e:sync` + optional disposable backend). Native Maestro E2E runs via `.eas/workflows/native-e2e.yml` (manual or `native-e2e` label).
 - **Vercel Production (`https://super-habits.vercel.app`):** Auto-deploys on push to `main` (`vercel.json` `git.deploymentEnabled.main: true`, `npm run build:web` → `dist/`, Node `22.x`; `scripts/vercel-ignore-build.sh` skips pure doc/bookkeeping commits). Always run `npm run qa:fast` (and applicable tests) before pushing; never force-push `main`.
 - **Native EAS:** `eas build -p android --profile preview` (package `com.dale16.superhabits`); credential-free E2E profile is `e2e-test`.
 

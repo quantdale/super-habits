@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
 const exportDirectory = process.env.E2E_DIST_DIR ?? 'dist';
@@ -29,6 +30,8 @@ if (!/^\d+$/.test(e2ePort) || Number(e2ePort) <= 0 || Number(e2ePort) > 65535) {
 
 const e2eBaseUrl = process.env.E2E_BASE_URL ?? `http://localhost:${e2ePort}`;
 const reuseExistingServer = process.env.E2E_REUSE_SERVER === '1';
+const e2eReportDir = process.env.E2E_REPORT_DIR?.trim() || '.cursor/playwright-output/e2e-report';
+const e2eOutputDir = process.env.E2E_OUTPUT_DIR?.trim() || '.cursor/playwright-output/e2e-failures';
 
 export default defineConfig({
   testDir: './e2e',
@@ -60,7 +63,7 @@ export default defineConfig({
     [
       'html',
       {
-        outputFolder: '.cursor/playwright-output/e2e-report',
+        outputFolder: e2eReportDir,
         open: 'never',
       },
     ],
@@ -71,7 +74,7 @@ export default defineConfig({
     // (scripts/e2e-retry-report.mjs): a test that only passed on a retry must
     // never be recorded as a clean pass when it asserts a timing ceiling or a
     // row-level oracle. Written inside the gitignored output folder.
-    ['json', { outputFile: '.cursor/playwright-output/e2e-report/report.json' }],
+    ['json', { outputFile: path.join(e2eReportDir, 'report.json') }],
   ],
 
   use: {
@@ -109,7 +112,7 @@ export default defineConfig({
   },
 
   // Failure screenshots and traces go to the gitignored output folder
-  outputDir: '.cursor/playwright-output/e2e-failures',
+  outputDir: e2eOutputDir,
 
   projects: [
     {
@@ -127,6 +130,7 @@ export default defineConfig({
       testIgnore: [
         '**/e2e/journeys/**',
         '**/e2e/pwa-update.spec.ts',
+        '**/e2e/pwa-shell-upgrade.spec.ts',
         '**/e2e/visual-regression.spec.ts',
       ],
     },

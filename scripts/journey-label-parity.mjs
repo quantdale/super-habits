@@ -111,7 +111,7 @@ export function runParityCheck(baseDir = root) {
     'Today',
     'Passport',
   ];
-  const staleSectionWords = new Set(['Overview']);
+  const staleSectionWords = new Set(['Overview', 'To Do', 'Calories']);
   for (const file of collectFiles(e2eDir)) {
     if (file.endsWith('journey-label-parity.test.ts')) continue;
     const source = readFileSync(file, 'utf8');
@@ -119,12 +119,33 @@ export function runParityCheck(baseDir = root) {
       /getByRole\('button',\s*\{\s*name:\s*'([^']+)',\s*exact:\s*true\s*\}\)/g,
     )) {
       const name = entry[1];
-      if (staleSectionWords.has(name)) {
+      if (staleSectionWords.has(name) && ![...railLabels.values()].includes(name)) {
         failures.push(
           `${file}: inline tab click on stale label '${name}' (rail has no such label)`,
         );
       } else if (knownSectionWords.includes(name) && ![...railLabels.values()].includes(name)) {
         failures.push(`${file}: inline tab click '${name}' is not a current rail label`);
+      }
+    }
+  }
+
+  // --- Consumers 3: inline getByRole('tab', { name: ... }) in journeys ----
+  const journeysDir = join(e2eDir, 'journeys');
+  if (existsSync(journeysDir)) {
+    for (const file of collectFiles(journeysDir)) {
+      if (!file.endsWith('.spec.ts')) continue;
+      const source = readFileSync(file, 'utf8');
+      for (const entry of source.matchAll(
+        /getByRole\(\s*['"]tab['"]\s*,\s*\{\s*name:\s*['"]([^'"]+)['"][^}]*\}\s*\)/g,
+      )) {
+        const name = entry[1];
+        if (staleSectionWords.has(name) && ![...railLabels.values()].includes(name)) {
+          failures.push(
+            `${file}: inline tab role assertion on stale label '${name}' (rail has no such label)`,
+          );
+        } else if (knownSectionWords.includes(name) && ![...railLabels.values()].includes(name)) {
+          failures.push(`${file}: inline tab role assertion '${name}' is not a current rail label`);
+        }
       }
     }
   }

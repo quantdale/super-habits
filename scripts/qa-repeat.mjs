@@ -9,7 +9,7 @@
  *   node scripts/qa-repeat.mjs --suite native-smoke --avd Nitro_API_36 --times 2
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -45,7 +45,7 @@ function runNode(args) {
   return spawnSync(process.execPath, args, { cwd: ROOT, stdio: 'inherit' });
 }
 
-function runSuiteCommand(resolved, timeoutMs) {
+function runSuiteCommand(resolved, timeoutMs, extraEnv = {}) {
   const isWindows = process.platform === 'win32';
   const invoke =
     resolved.kind === 'npm'
@@ -58,6 +58,7 @@ function runSuiteCommand(resolved, timeoutMs) {
     cwd: ROOT,
     stdio: 'inherit',
     timeout: timeoutMs,
+    env: { ...process.env, ...extraEnv },
   });
   return { status: result.status ?? 1, timedOut: result.error?.code === 'ETIMEDOUT' };
 }
@@ -95,15 +96,42 @@ function main() {
     }
     build = { sha, at: buildStart, ms: Date.now() - buildMs0, skipped: false };
   } else if (resolved.needsDist) {
+    const distIndex = resolve(ROOT, 'dist', 'index.html');
+    if (!existsSync(distIndex)) {
+      console.error(
+        `Repeat battery blocked [ENVIRONMENT]: --skip-build was passed for '${options.suite}', ` +
+          `but ${distIndex} is missing. Run \`npm run build:e2e\` first or omit --skip-build.`,
+      );
+      process.exit(2);
+    }
     build = { sha, at: null, ms: null, skipped: true };
-    console.log('Skipping the web export build (--skip-build): asserting dist/ is current.');
+    console.log(
+      `Notice: skipping web export build (--skip-build); reusing existing dist/ (${distIndex}).`,
+    );
+  } else if (options.skipBuild) {
+    console.log(
+      `Notice: --skip-build noted for '${options.suite}' (suite does not build dist/ directly).`,
+    );
   }
 
+  const runStamp = new Date().toISOString().replaceAll(':', '').replaceAll('.', '');
+  const runFolder = resolve(REPORT_DIR, `${options.suite}-${options.times}x-${runStamp}`);
   const records = [];
   for (let attempt = 1; attempt <= options.times; attempt += 1) {
     const startedAt = new Date().toISOString();
+    const extraEnv = {};
+    let artifactHint = resolved.artifactHint;
+    if (options.suite === 'p0') {
+      const attemptDir = resolve(runFolder, `attempt-${attempt}`);
+      const reportDir = resolve(attemptDir, 'e2e-report');
+      const outputDir = resolve(attemptDir, 'e2e-failures');
+      mkdirSync(attemptDir, { recursive: true });
+      extraEnv.E2E_REPORT_DIR = reportDir;
+      extraEnv.E2E_OUTPUT_DIR = outputDir;
+      artifactHint = `${reportDir} (failures: ${outputDir})`;
+    }
     console.log(`Attempt ${attempt}/${options.times} (${options.suite})...`);
-    const { status, timedOut } = runSuiteCommand(resolved, timeoutMs);
+    const { status, timedOut } = runSuiteCommand(resolved, timeoutMs, extraEnv);
     const endedAt = new Date().toISOString();
     records.push(
       buildRepeatRecord({
@@ -114,7 +142,7 @@ function main() {
         endedAt,
         exitCode: status,
         timedOut,
-        artifactHint: resolved.artifactHint,
+        artifactHint,
         replayCommand,
       }),
     );
@@ -130,8 +158,7 @@ function main() {
   }
 
   const summary = summarizeRepeats(records);
-  const stamp = new Date().toISOString().replaceAll(':', '').replaceAll('.', '');
-  const collatedPath = resolve(REPORT_DIR, `${options.suite}-${options.times}x-${stamp}.json`);
+  const collatedPath = resolve(REPORT_DIR, `${options.suite}-${options.times}x-${runStamp}.json`);
   mkdirSync(REPORT_DIR, { recursive: true });
   writeFileSync(
     collatedPath,

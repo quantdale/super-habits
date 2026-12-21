@@ -22,7 +22,7 @@ import process from 'node:process';
 import { isPortAvailable } from './web-lifecycle.mjs';
 
 function run(command, args) {
-  return spawnSync(command, args, { encoding: 'utf8' });
+  return spawnSync(command, args, { encoding: 'utf8', windowsHide: true });
 }
 
 function parseArgs(argv) {
@@ -63,13 +63,22 @@ function ownerPidsForPort(port) {
 }
 
 function commandLineForPid(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return '(unknown)';
   if (process.platform === 'win32') {
-    const result = run('wmic', ['process', 'where', `ProcessId=${pid}`, 'get', 'CommandLine']);
-    const line = (result.stdout ?? '')
-      .split(/\r?\n/)
-      .map((l) => l.trim())
-      .find((l) => l.length > 0 && !/^CommandLine$/i.test(l));
-    return line ?? '(unknown)';
+    const psCommand = `(Get-CimInstance Win32_Process -Filter "ProcessId=${pid}").CommandLine`;
+    for (const shell of ['pwsh', 'powershell']) {
+      const result = run(shell, ['-NoProfile', '-NonInteractive', '-Command', psCommand]);
+      if (!result.error && result.status === 0) {
+        const line = (result.stdout ?? '').trim();
+        if (line.length > 0) return line;
+      }
+    }
+    const fallback = run('tasklist', ['/FI', `PID eq ${pid}`, '/FO', 'CSV', '/NH']);
+    const line = (fallback.stdout ?? '').trim();
+    if (!fallback.error && fallback.status === 0 && line.length > 0 && !line.startsWith('INFO:')) {
+      return line;
+    }
+    return '(unknown)';
   }
   const result = run('ps', ['-o', 'command=', '-p', String(pid)]);
   return (result.stdout ?? '').trim() || '(unknown)';

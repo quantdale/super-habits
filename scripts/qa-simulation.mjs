@@ -1,5 +1,7 @@
 import { spawn, spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import http from 'node:http';
+import { join } from 'node:path';
 
 const npmCommand = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 const args = process.argv.slice(2);
@@ -39,6 +41,7 @@ if (
 const modeIndex = args.indexOf('--mode');
 const scenarioIndex = args.indexOf('--scenario');
 const allScenarios = args.includes('--all');
+const skipBuild = args.includes('--skip-build');
 const mode = modeIndex >= 0 ? args[modeIndex + 1] : 'deterministic';
 const scenario = scenarioIndex >= 0 ? args[scenarioIndex + 1] : allScenarios ? null : '@p0';
 const runnerArgs = [
@@ -50,7 +53,7 @@ const runnerArgs = [
     if (modeIndex >= 0 && (index === modeIndex || index === modeIndex + 1)) return false;
     if (scenarioIndex >= 0 && (index === scenarioIndex || index === scenarioIndex + 1))
       return false;
-    if (arg === '--all') return false;
+    if (arg === '--all' || arg === '--skip-build') return false;
     return true;
   }),
 ];
@@ -106,7 +109,20 @@ function waitForServer(url, timeoutMs = 30_000) {
 }
 
 async function main() {
-  run(npmCommand, ['run', 'build:e2e:sim']);
+  const distSimIndex = join(process.cwd(), 'dist-sim', 'index.html');
+  if (skipBuild) {
+    if (!existsSync(distSimIndex)) {
+      throw new Error(
+        `Cannot reuse dist-sim/ with --skip-build: ${distSimIndex} is missing. ` +
+          'Run `npm run build:e2e:sim` first or omit --skip-build.',
+      );
+    }
+    console.log('[qa:simulation] Reusing existing dist-sim/ export (--skip-build).');
+  } else {
+    console.log('[qa:simulation] Building fresh dist-sim/ export via npm run build:e2e:sim...');
+    run(npmCommand, ['run', 'build:e2e:sim']);
+    console.log('[qa:simulation] Fresh dist-sim/ export built.');
+  }
   const server = spawn(
     process.execPath,
     ['scripts/serve-e2e.js', '--port', port, '--dist', 'dist-sim'],

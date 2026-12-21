@@ -19,21 +19,22 @@ Only one tab of localhost:8081 should be open (OPFS lock).
 - `npm run visual` / `npm run visual:update` — run or regenerate platform-scoped visual regression baselines (`visual` project)
 - `npm run e2e:simulation` — run opt-in `simulation` self-tests against `dist-sim/` (after `npm run build:e2e:sim`)
 - `npm run e2e:sync` — run opt-in `journeys-sync` remote-boundary journeys against `dist-sync/` on `:8082` (see [Dummy-Supabase build](#dummy-supabase-build))
+- `npm run qa:affected` — print impact-mapped gates plus targeted executable `e2eSpecs` / `e2eCommands` for changed files (fails closed on missing Git inventory or invalid `--base`)
 
-Multi-worktree / port isolation (when `:8081` or `:8082` is busy):
+Concurrent / multi-worktree isolation (isolate ports via `E2E_PORT` / `E2E_SYNC_PORT` and artifact dirs via `E2E_REPORT_DIR` / `E2E_OUTPUT_DIR` so parallel Playwright runs do not clobber reports or traces):
 
 ```bash
 # POSIX (bash/zsh)
-E2E_PORT=8091 npm run e2e:journeys:p0
-E2E_SYNC_PORT=8092 npm run e2e:sync
+E2E_PORT=8091 E2E_REPORT_DIR=.cursor/playwright-output/r1 E2E_OUTPUT_DIR=.cursor/playwright-output/f1 npm run e2e:journeys:p0
+E2E_SYNC_PORT=8092 E2E_REPORT_DIR=.cursor/playwright-output/r-sync E2E_OUTPUT_DIR=.cursor/playwright-output/f-sync npm run e2e:sync
 npm run qa:simulation -- --port 8093
 ```
 
 ```powershell
 # Windows PowerShell (pwsh — POSIX `VAR=val cmd` fails in PowerShell)
-npx cross-env E2E_PORT=8091 npm run e2e:journeys:p0
+npx cross-env E2E_PORT=8091 E2E_REPORT_DIR=.cursor/playwright-output/r1 E2E_OUTPUT_DIR=.cursor/playwright-output/f1 npm run e2e:journeys:p0
 $env:E2E_PORT = '8091'; npx playwright test --project=chromium
-npx cross-env E2E_SYNC_PORT=8092 npm run e2e:sync
+npx cross-env E2E_SYNC_PORT=8092 E2E_REPORT_DIR=.cursor/playwright-output/r-sync E2E_OUTPUT_DIR=.cursor/playwright-output/f-sync npm run e2e:sync
 npm run qa:simulation -- --port 8093
 ```
 
@@ -45,8 +46,8 @@ Journey caveats:
 
 ## Output
 
-- `.cursor/playwright-output/e2e-report/` — HTML report and machine-readable `report.json` (used by `scripts/e2e-retry-report.mjs`)
-- `.cursor/playwright-output/e2e-failures/` — `retain-on-failure` traces, failure screenshots, and failure diagnostic attachments (`qa-diagnostics.json` / `qa-failure-screenshot.png` for standard specs; `qa-journey-diagnostics.json` / `qa-journey-failure-screenshot.png` for `defineJourney` specs)
+- `.cursor/playwright-output/e2e-report/` (overridable via `E2E_REPORT_DIR`) — HTML report and machine-readable `report.json` (used by `scripts/e2e-retry-report.mjs`)
+- `.cursor/playwright-output/e2e-failures/` (overridable via `E2E_OUTPUT_DIR`) — `retain-on-failure` traces, failure screenshots, and failure diagnostic attachments (`qa-diagnostics.json` / `qa-failure-screenshot.png` for standard specs; `qa-journey-diagnostics.json` / `qa-journey-failure-screenshot.png` for `defineJourney` specs)
 
 ## Test files
 

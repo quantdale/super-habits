@@ -222,12 +222,18 @@ function main(argv) {
   const root = resolve(process.argv[1] ? resolve(process.argv[1], '..', '..') : '.');
   const tracked = listTrackedFiles(root);
   const entries = [];
+  const unreadable = [];
   for (const rel of tracked) {
     if (BINARY_EXT.has(extname(rel).toLowerCase())) continue;
     let text;
     try {
       text = readFileSync(resolve(root, rel), 'utf8');
-    } catch {
+    } catch (error) {
+      unreadable.push({
+        file: rel,
+        code: error && typeof error === 'object' && 'code' in error ? error.code : null,
+        message: error instanceof Error ? error.message : String(error),
+      });
       continue;
     }
     if (!text.toLowerCase().includes(LEGACY_TOKEN)) continue;
@@ -244,19 +250,43 @@ function main(argv) {
   const files = entries.length;
   const occurrences = entries.reduce((sum, entry) => sum + entry.lines.length, 0);
 
+  if (unreadable.length > 0) {
+    console.error(
+      `legacy-name-inventory: WARNING — ${unreadable.length} tracked file(s) could not be read:`,
+    );
+    for (const item of unreadable) {
+      console.error(`  ${item.file}: ${item.message}`);
+    }
+  }
+
   if (argv.includes('--json')) {
-    process.stdout.write(`${JSON.stringify({ files, occurrences, byClass, entries }, null, 2)}\n`);
+    process.stdout.write(
+      `${JSON.stringify({ files, occurrences, byClass, entries, unreadable }, null, 2)}\n`,
+    );
   } else {
-    console.log(`legacy-name-inventory: ${files} tracked file(s), ${occurrences} line(s) with "${LEGACY_TOKEN}"`);
+    console.log(
+      `legacy-name-inventory: ${files} tracked file(s), ${occurrences} line(s) with "${LEGACY_TOKEN}"`,
+    );
     console.log('');
-    for (const [cls, counts] of Object.entries(byClass).sort((a, b) => b[1].occurrences - a[1].occurrences)) {
+    for (const [cls, counts] of Object.entries(byClass).sort(
+      (a, b) => b[1].occurrences - a[1].occurrences,
+    )) {
       const rule = [...PATH_CLASSES, ...CONTENT_CLASSES].find((candidate) => candidate.cls === cls);
-      console.log(`  ${cls.padEnd(14)} ${String(counts.files).padStart(4)} file(s) ${String(counts.occurrences).padStart(5)} line(s)`);
+      console.log(
+        `  ${cls.padEnd(14)} ${String(counts.files).padStart(4)} file(s) ${String(counts.occurrences).padStart(5)} line(s)`,
+      );
       console.log(`  ${''.padEnd(14)} ${rule?.disposition ?? 'REVIEW'}`);
     }
   }
 
   if (argv.includes('--check')) {
+    if (unreadable.length > 0) {
+      console.error('');
+      console.error(
+        `legacy-name-inventory: FAIL — ${unreadable.length} tracked file(s) could not be read; cannot certify canonical naming.`,
+      );
+      return 1;
+    }
     const verdict = check(entries);
     if (!verdict.ok) {
       console.error('');

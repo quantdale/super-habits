@@ -39,6 +39,7 @@ describe('repetition runner helpers', () => {
       args: ['run', 'test:unit'],
     });
     expect(resolveSuiteCommand('p0', {}).needsDist).toBe(true);
+    expect(resolveSuiteCommand('sim', {}).needsDist).toBe(false);
     expect(resolveSuiteCommand('native-auth', { avd: 'Nitro_API_36' })).toMatchObject({
       kind: 'node',
       args: [

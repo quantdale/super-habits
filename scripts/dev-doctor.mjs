@@ -200,6 +200,31 @@ async function checkMaestro() {
   return entry('ENVIRONMENT', 'Maestro', 'maestro did not return a usable version', false);
 }
 
+function findWindowsNode22Dir() {
+  if (process.platform !== 'win32') return null;
+  const localAppData = process.env.LOCALAPPDATA;
+  if (!localAppData) return null;
+  const toolsDir = path.join(localAppData, 'tools');
+  if (!existsSync(toolsDir)) return null;
+  try {
+    const candidates = readdirSync(toolsDir)
+      .filter((name) => /^node-v22/i.test(name))
+      .map((name) => path.join(toolsDir, name))
+      .filter((dir) => existsSync(path.join(dir, 'node.exe')))
+      .sort()
+      .reverse();
+    return candidates[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function windowsNodeRemediation() {
+  const dir = findWindowsNode22Dir();
+  if (!dir) return '';
+  return ` — PowerShell fix: $env:PATH = "${dir};$env:PATH"`;
+}
+
 async function checkNpm(npmRange) {
   const resolved = commandPath('npm');
   if (!resolved) {
@@ -214,7 +239,7 @@ async function checkNpm(npmRange) {
     return entry(
       'ENVIRONMENT',
       'npm',
-      `${version}; npm ${npmRange} is required (see package.json engines.npm)`,
+      `${version}; npm ${npmRange} is required (see package.json engines.npm)${windowsNodeRemediation()}`,
       true,
     );
   }
@@ -351,7 +376,7 @@ const nodeResult = supportedNode
   : entry(
       'ENVIRONMENT',
       'Node.js',
-      `v${process.versions.node}; Node.js ${nodeRange} is required (see .nvmrc and package.json engines.node)`,
+      `v${process.versions.node}; Node.js ${nodeRange} is required (see .nvmrc and package.json engines.node)${windowsNodeRemediation()}`,
       true,
     );
 
@@ -412,10 +437,12 @@ const results = await Promise.all([
   checkDependencies(),
   checkLocalCli('Expo CLI', 'expo', ['@expo/cli', 'expo']),
   checkLocalCli('TypeScript', 'tsc', ['typescript']),
+  checkLocalCli('ESLint CLI', 'eslint', ['eslint']),
   checkLocalCli('Vitest', 'vitest', ['vitest']),
   checkLocalCli('Playwright CLI', 'playwright', ['@playwright/test', 'playwright']),
   checkLocalCli('OpenSpec CLI', 'openspec', ['@fission-ai/openspec']),
   Promise.resolve(checkPlaywrightChromium()),
+  checkCommand('Deno (edge-function check)', 'deno', ['--version'], { optional: true }),
   checkCommand('JDK', 'java', ['-version'], { optional: true }),
   checkCommand('Android adb', 'adb', ['version'], { optional: true }),
   checkCommand('Android emulator', 'emulator', ['-version'], { optional: true }),

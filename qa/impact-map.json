@@ -14,7 +14,9 @@
         "tests/integration/habit*.test.ts",
         "tests/todoHabitWriteValidation.test.ts",
         "tests/integration/todoHabitWriteValidation.test.ts",
-        "e2e/habits*.spec.ts"
+        "e2e/habits*.spec.ts",
+        "e2e/habit-undo-during-refresh.spec.ts",
+        "e2e/journeys/habit-lifecycle-persistence.spec.ts"
       ],
       "gates": ["qa:fast", "qa:integration", "qa:journeys"],
       "tests": [
@@ -28,7 +30,19 @@
         "tests/integration/habitLifecycleRules.data.test.ts",
         "tests/integration/constraints.test.ts"
       ],
-      "journeys": ["@p0", "linked-actions"],
+      "e2eSpecs": [
+        "e2e/habits.spec.ts",
+        "e2e/habits-day-rollover.spec.ts",
+        "e2e/habit-undo-during-refresh.spec.ts",
+        "e2e/habits-write-failure.spec.ts",
+        "e2e/journeys/habit-lifecycle-persistence.spec.ts",
+        "e2e/almanac-conservatory.spec.ts"
+      ],
+      "journeys": [
+        "@p0",
+        "e2e/journeys/habit-lifecycle-persistence.spec.ts",
+        "e2e/journeys/chain-reaction.spec.ts"
+      ],
       "broadRegression": false
     },
     {
@@ -41,7 +55,8 @@
         "tests/taskConservatory.test.ts",
         "tests/integration/todo*.test.ts",
         "tests/integration/recurring*.test.ts",
-        "e2e/todos.spec.ts"
+        "e2e/todos*.spec.ts",
+        "e2e/todo-quickadd-*.spec.ts"
       ],
       "gates": ["qa:fast", "qa:integration", "qa:journeys"],
       "tests": [
@@ -55,7 +70,14 @@
         "tests/integration/todoBulk.data.test.ts",
         "tests/integration/constraints.test.ts"
       ],
-      "journeys": ["@p0", "recurring-todo", "linked-actions"],
+      "e2eSpecs": [
+        "e2e/todos.spec.ts",
+        "e2e/todo-quickadd-durability.spec.ts",
+        "e2e/todos-day-rollover.spec.ts",
+        "e2e/todos-write-failure.spec.ts",
+        "e2e/almanac-conservatory.spec.ts"
+      ],
+      "journeys": ["@p0", "e2e/journeys/a-tuesday.spec.ts", "e2e/journeys/chain-reaction.spec.ts"],
       "broadRegression": false
     },
     {
@@ -85,7 +107,13 @@
         "tests/integration/savedMealUniqueness.test.ts",
         "tests/integration/dateKeys.test.ts"
       ],
-      "journeys": ["@p0", "offline/reconnect"],
+      "e2eSpecs": [
+        "e2e/calories.spec.ts",
+        "e2e/calories-day-navigation.spec.ts",
+        "e2e/calories-unsaved-draft.spec.ts",
+        "e2e/calories-health-write-failure.spec.ts"
+      ],
+      "journeys": ["@p0", "e2e/journeys/the-commute.spec.ts"],
       "broadRegression": false
     },
     {
@@ -127,7 +155,13 @@
         "tests/integration/workoutSaveIntegrity.data.test.ts",
         "tests/integration/portableExportImport.test.ts"
       ],
-      "journeys": ["workout", "gym-v2", "@p0", "@sync", "native-persistence", "native-lifecycle"],
+      "e2eSpecs": [
+        "e2e/workout.spec.ts",
+        "e2e/workout-gym-v2.spec.ts",
+        "e2e/workout-studio3d.spec.ts",
+        "e2e/workout-write-failure.spec.ts"
+      ],
+      "journeys": ["@p0", "@sync", "e2e/journeys/a-tuesday.spec.ts"],
       "broadRegression": true
     },
     {
@@ -156,7 +190,7 @@
         "tests/integration/settingsOnlyImportOwnership.test.ts",
         "e2e/portable-backup.spec.ts"
       ],
-      "gates": ["qa:fast", "qa:integration", "qa:journeys", "qa:sync", "qa:full"],
+      "gates": ["qa:fast", "backup:qualify", "qa:integration", "qa:journeys", "qa:sync", "qa:full"],
       "tests": [
         "tests/backupInventoryCoherence.test.ts",
         "tests/backupManifest.test.ts",
@@ -171,7 +205,13 @@
         "tests/integration/portableExportImport.test.ts",
         "tests/integration/portableImportCorruption.test.ts"
       ],
-      "journeys": ["@sync", "@portable-owner", "restore", "portable-backup"],
+      "e2eSpecs": ["e2e/portable-backup.spec.ts", "e2e/journeys/portable-owner-recovery.spec.ts"],
+      "journeys": [
+        "@sync",
+        "@portable-owner",
+        "e2e/journeys/portable-owner-recovery.spec.ts",
+        "e2e/journeys/new-phone-v2.spec.ts"
+      ],
       "broadRegression": true
     },
     {
@@ -231,12 +271,19 @@
         "tests/integration/accountRecoverySqlite.test.ts",
         "tests/integration/portableOwnerRecovery.test.ts"
       ],
+      "e2eSpecs": [
+        "e2e/journeys/recoverable-account-v1.spec.ts",
+        "e2e/journeys/portable-owner-recovery.spec.ts",
+        "e2e/journeys/new-phone-v2.spec.ts",
+        "e2e/journeys/bad-backend.spec.ts",
+        "e2e/journeys/the-commute.spec.ts"
+      ],
       "journeys": [
         "@sync",
         "@portable-owner",
-        "recoverable-account-v1",
-        "offline/reconnect",
-        "restore"
+        "@account-v1",
+        "e2e/journeys/recoverable-account-v1.spec.ts",
+        "e2e/journeys/portable-owner-recovery.spec.ts"
       ],
       "broadRegression": true
     },
@@ -249,7 +296,9 @@
         "tests/integration/linkedRuleOwnerRecheck.test.ts",
         "tests/integration/composedParentRuleSave.test.ts",
         "tests/integration/m3LinkedActionsIntegrity.test.ts",
-        "e2e/m3-linked-actions.spec.ts"
+        "e2e/m3-linked-actions.spec.ts",
+        "e2e/linked-actions-log.spec.ts",
+        "e2e/journeys/chain-reaction*.spec.ts"
       ],
       "gates": ["qa:fast", "qa:integration", "build:e2e", "e2e:journeys", "qa:simulation"],
       "tests": [
@@ -262,7 +311,15 @@
         "tests/integration/linkedActionsCrashRecovery.test.ts",
         "tests/integration/linkedActionEffectsExactlyOnce.test.ts"
       ],
-      "journeys": ["linked-actions", "power-user"],
+      "e2eSpecs": [
+        "e2e/m3-linked-actions.spec.ts",
+        "e2e/linked-actions-log.spec.ts",
+        "e2e/journeys/chain-reaction.spec.ts"
+      ],
+      "journeys": [
+        "e2e/journeys/chain-reaction.spec.ts",
+        "e2e/journeys/chain-reaction-habit-increment.spec.ts"
+      ],
       "broadRegression": true
     },
     {
@@ -284,13 +341,20 @@
         "qa:full"
       ],
       "tests": ["tests/time.test.ts", "tests/integration/dateKeys.test.ts"],
-      "journeys": ["past-midnight", "recurring-todo", "streaks", "calories", "pomodoro"],
+      "e2eSpecs": [
+        "e2e/journeys/past-midnight-freshness.spec.ts",
+        "e2e/journeys/past-midnight-writes.spec.ts"
+      ],
+      "journeys": [
+        "@p0",
+        "e2e/journeys/past-midnight-freshness.spec.ts",
+        "e2e/journeys/past-midnight-writes.spec.ts"
+      ],
       "broadRegression": true
     },
     {
       "id": "e2e-and-simulation-infrastructure",
       "patterns": [
-        "e2e/*.ts",
         "e2e/**/*.ts",
         "e2e/__screenshots__/**",
         "e2e/fixtures/**",
@@ -325,7 +389,14 @@
         "tests/integration/simulationBridgeValidation.test.ts",
         "tests/repeat.test.ts"
       ],
-      "journeys": ["@p0", "full deterministic library"],
+      "e2eSpecs": [
+        "e2e/infrastructure.spec.ts",
+        "e2e/determinism.spec.ts",
+        "simulation/runner/specs/selfTest.spec.ts",
+        "simulation/runner/specs/oracleIntegrity.spec.ts",
+        "simulation/runner/specs/repro.spec.ts"
+      ],
+      "journeys": ["@p0", "@smoke"],
       "broadRegression": true
     },
     {
@@ -362,7 +433,8 @@
         "tests/integration/duplicateWriteProbes.test.ts",
         "tests/integration/durableOperationBoundaries.test.ts",
         "tests/integration/m1ProductResetInvariants.test.ts",
-        "tests/integration/m2CoreExperience.test.ts"
+        "tests/integration/m2CoreExperience.test.ts",
+        "e2e/newer-database-recovery.spec.ts"
       ],
       "gates": ["qa:fast", "qa:integration", "qa:full"],
       "tests": [
@@ -379,7 +451,8 @@
         "tests/integration/softDelete.test.ts",
         "tests/integration/transactionsConcurrency.test.ts"
       ],
-      "journeys": ["cold start", "restore"],
+      "e2eSpecs": ["e2e/newer-database-recovery.spec.ts", "e2e/journeys/smoke.spec.ts"],
+      "journeys": ["@smoke", "@p0", "e2e/journeys/new-phone-v2.spec.ts"],
       "broadRegression": true
     },
     {
@@ -403,7 +476,7 @@
         "lib/preferencePrecedence.ts",
         "lib/submitGuard.ts",
         "lib/horizontalScrollViewportStyle.ts",
-        "tests/rebootEvidenceFixes.test.ts",
+        "tests/reboot*.test.ts",
         "tests/activeSessionBus.test.ts",
         "tests/almanacEngine.test.ts",
         "tests/festivalCalendar.test.ts",
@@ -445,7 +518,15 @@
         "tests/lib/editableDraft.test.ts",
         "tests/lib/preferencePrecedence.test.ts"
       ],
-      "journeys": ["@p0", "web-shell"],
+      "e2eSpecs": [
+        "e2e/navigation-history.spec.ts",
+        "e2e/section-crash-isolation.spec.ts",
+        "e2e/a11y.spec.ts",
+        "e2e/v2-keyboard-focus.spec.ts",
+        "e2e/web-console-warnings.spec.ts",
+        "e2e/quick-capture-reselect-type.spec.ts"
+      ],
+      "journeys": ["@p0", "@smoke"],
       "broadRegression": false
     },
     {
@@ -462,7 +543,9 @@
         "tests/parseAiCommand.normalize.test.ts",
         "tests/userAiAsk.normalize.test.ts",
         "tests/integration/command*.test.ts",
-        "tests/integration/quickCapture*.test.ts"
+        "tests/integration/quickCapture*.test.ts",
+        "e2e/overview*.spec.ts",
+        "e2e/quick-capture-reselect-type.spec.ts"
       ],
       "gates": ["qa:fast", "qa:integration", "qa:journeys"],
       "tests": [
@@ -473,6 +556,11 @@
         "tests/integration/commandCenterV2.test.ts",
         "tests/integration/quickCaptureCalorieSavedMeal.test.ts"
       ],
+      "e2eSpecs": [
+        "e2e/overview.spec.ts",
+        "e2e/overview-today-integrity.spec.ts",
+        "e2e/quick-capture-reselect-type.spec.ts"
+      ],
       "journeys": ["@p0"],
       "broadRegression": false
     },
@@ -480,12 +568,14 @@
       "id": "theming-and-contrast",
       "patterns": [
         "core/theme/**",
+        "reboot/theme.ts",
         "constants/sectionColors.ts",
         "scripts/validate-theme-contrast.mjs",
-        "tests/theme.registry.test.ts",
+        "tests/theme*.test.ts",
         "tests/sectionAccentSurfaces.test.ts",
         "tests/sectionColors.test.ts",
-        "e2e/theming*.spec.ts"
+        "e2e/theming*.spec.ts",
+        "e2e/v2-surfaces-aa.spec.ts"
       ],
       "gates": ["qa:fast", "validate:themes", "qa:journeys"],
       "tests": [
@@ -493,18 +583,28 @@
         "tests/sectionAccentSurfaces.test.ts",
         "tests/sectionColors.test.ts"
       ],
-      "journeys": ["theming", "@p0"],
+      "e2eSpecs": [
+        "e2e/theming.spec.ts",
+        "e2e/theming-brand-hue.spec.ts",
+        "e2e/v2-surfaces-aa.spec.ts"
+      ],
+      "journeys": ["@p0"],
       "broadRegression": false
     },
     {
       "id": "gamification",
       "patterns": [
         "features/gamification/**",
+        "reboot/screens/TrophyVaultScreen.tsx",
+        "reboot/progression/**",
         "scripts/generate-reward-sounds.mjs",
         "tests/gamification*.test.ts",
         "tests/integration/gamification*.test.ts",
         "tests/integration/rewardReconcileBudget.test.ts",
-        "e2e/gamification.spec.ts"
+        "e2e/gamification.spec.ts",
+        "e2e/gamification-surfaces.spec.ts",
+        "e2e/reward-key-upgrade.spec.ts",
+        "e2e/almanac-conservatory.spec.ts"
       ],
       "gates": ["qa:fast", "qa:integration", "qa:journeys"],
       "tests": [
@@ -513,13 +613,20 @@
         "tests/integration/gamification.test.ts",
         "tests/integration/rewardReconcileBudget.test.ts"
       ],
-      "journeys": ["gamification", "@p0"],
+      "e2eSpecs": [
+        "e2e/gamification.spec.ts",
+        "e2e/gamification-surfaces.spec.ts",
+        "e2e/reward-key-upgrade.spec.ts",
+        "e2e/almanac-conservatory.spec.ts"
+      ],
+      "journeys": ["@p0"],
       "broadRegression": false
     },
     {
       "id": "ai-assistant",
       "patterns": [
         "features/assistant/**",
+        "features/settings/SettingsScreen.tsx",
         "tests/m4AssistantTransportAndProfiles.test.ts",
         "tests/ai*.test.ts",
         "tests/integration/m4Assistant*.test.ts",
@@ -532,7 +639,38 @@
         "tests/integration/m4AssistantBatchSafety.test.ts",
         "tests/integration/m4AssistantRuntimeAndBackup.test.ts"
       ],
+      "e2eSpecs": ["e2e/assistant-byom-mock.spec.ts"],
       "journeys": ["@p0"],
+      "broadRegression": false
+    },
+    {
+      "id": "settings",
+      "patterns": [
+        "features/settings/**",
+        "features/assistant/SettingsAssistantSection.tsx",
+        "tests/settingsRemoteUnavailable.test.ts",
+        "tests/settingsRuntimeValidation.test.ts",
+        "e2e/settings*.spec.ts",
+        "e2e/local-only-mode.spec.ts",
+        "e2e/journeys/settings-ripple.spec.ts",
+        "e2e/journeys/settings-remote-unavailable.spec.ts"
+      ],
+      "gates": ["qa:fast", "qa:integration", "qa:journeys"],
+      "tests": [
+        "tests/settingsRemoteUnavailable.test.ts",
+        "tests/settingsRuntimeValidation.test.ts"
+      ],
+      "e2eSpecs": [
+        "e2e/settings.spec.ts",
+        "e2e/settings-v2-p18.spec.ts",
+        "e2e/local-only-mode.spec.ts",
+        "e2e/journeys/settings-ripple.spec.ts"
+      ],
+      "journeys": [
+        "@p0",
+        "e2e/journeys/settings-ripple.spec.ts",
+        "e2e/journeys/settings-remote-unavailable.spec.ts"
+      ],
       "broadRegression": false
     },
     {
@@ -565,6 +703,7 @@
         "scripts/prepare-shell-b.mjs",
         "scripts/audit-runtime-deps.mjs",
         "scripts/journey-label-parity.mjs",
+        "scripts/release-facts-guard.mjs",
         "scripts/release-profile-guard.mjs",
         "scripts/cloud-native-isolation.mjs",
         "scripts/legacy-name-inventory.mjs",
@@ -582,7 +721,7 @@
         "tests/vercelProductionHold.test.ts",
         "e2e/pwa-*.spec.ts"
       ],
-      "gates": ["qa:fast", "qa:journeys", "qa:full"],
+      "gates": ["qa:fast", "qa:journeys", "qa:full", "e2e:shell-upgrade"],
       "tests": [
         "tests/serviceWorkerCache.test.ts",
         "tests/releaseFactsGuard.test.ts",
@@ -590,7 +729,8 @@
         "tests/vercelIgnoreBuild.test.ts",
         "tests/eslintLayering.test.ts"
       ],
-      "journeys": ["pwa-update", "@p0"],
+      "e2eSpecs": ["e2e/pwa-update.spec.ts", "e2e/pwa-shell-upgrade.spec.ts"],
+      "journeys": ["@p0"],
       "broadRegression": true
     },
     {
@@ -603,9 +743,17 @@
       "gates": ["qa:fast", "supabase:schema:validate", "qa:integration", "qa:sync"],
       "tests": [
         "tests/accountSupabaseMock.drift.test.ts",
-        "tests/backupGenerationSchemaGuard.test.ts"
+        "tests/backupGenerationSchemaGuard.test.ts",
+        "tests/parseAiCommand.normalize.test.ts",
+        "tests/userAiAsk.normalize.test.ts",
+        "tests/aiSecurity.test.ts",
+        "tests/aiEdgeLogPrivacy.test.ts"
       ],
-      "journeys": ["@sync"],
+      "e2eSpecs": [
+        "e2e/journeys/recoverable-account-v1.spec.ts",
+        "e2e/journeys/new-phone-v2.spec.ts"
+      ],
+      "journeys": ["@sync", "@account-v1"],
       "broadRegression": true
     },
     {
@@ -618,6 +766,7 @@
       ],
       "gates": ["qa:fast", "qa:journeys"],
       "tests": ["tests/workoutMotionQaGate.test.ts", "tests/workoutDemoStudio.test.ts"],
+      "e2eSpecs": ["e2e/workout-studio3d.spec.ts"],
       "journeys": ["@p0"],
       "broadRegression": false
     },
@@ -628,7 +777,6 @@
         "core/ui/**",
         "reboot/**",
         "features/*/*Screen.tsx",
-        "features/settings/**",
         "app.json",
         "eas.json"
       ],
@@ -640,7 +788,13 @@
         "qa:native:targeted"
       ],
       "tests": ["tests/rebootEvidenceFixes.test.ts"],
-      "journeys": ["@p0", "native-smoke", "native-persistence"],
+      "e2eSpecs": [
+        "e2e/not-found-route.spec.ts",
+        "e2e/section-crash-isolation.spec.ts",
+        "e2e/a11y.spec.ts",
+        "e2e/navigation-history.spec.ts"
+      ],
+      "journeys": ["@p0", "@smoke"],
       "broadRegression": false
     },
     {
@@ -659,11 +813,13 @@
         "tests/pomodoro*.test.ts",
         "tests/notification*.test.ts",
         "tests/inAppNotices.test.ts",
-        "tests/integration/pomodoro*.test.ts"
+        "tests/integration/pomodoro*.test.ts",
+        "e2e/pomodoro*.spec.ts"
       ],
       "gates": [
         "qa:fast",
         "qa:integration",
+        "qa:full",
         "qa:native:lifecycle",
         "qa:native:android",
         "qa:native:ios"
@@ -679,7 +835,8 @@
         "tests/integration/pomodoroActiveTimer.data.test.ts",
         "tests/integration/pomodoroStartupIntent.test.ts"
       ],
-      "journeys": ["native-lifecycle", "native-notifications"],
+      "e2eSpecs": ["e2e/pomodoro.spec.ts", "e2e/pomodoro-write-failure.spec.ts"],
+      "journeys": ["@p0"],
       "broadRegression": true
     },
     {
@@ -695,7 +852,8 @@
       ],
       "gates": ["qa:fast", "qa:native:smoke", "qa:native:lifecycle", "qa:full"],
       "tests": ["tests/maestroIosFlowGuards.test.ts"],
-      "journeys": ["native smoke and targeted flows"],
+      "e2eSpecs": [],
+      "journeys": [],
       "broadRegression": true
     },
     {
@@ -733,7 +891,6 @@
         "scripts/agent-execplan.mjs",
         "scripts/qa-impact.mjs",
         "scripts/quarantine-register-parity.mjs",
-        "scripts/release-facts-guard.mjs",
         "scripts/dev-doctor.mjs",
         "scripts/clean.mjs",
         "scripts/new-migration.mjs",
@@ -748,6 +905,7 @@
         "tests/qaImpact.test.ts",
         "tests/quarantineRegisterParity.test.ts"
       ],
+      "e2eSpecs": [],
       "journeys": [],
       "broadRegression": false
     }
