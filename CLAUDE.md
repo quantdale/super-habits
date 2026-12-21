@@ -30,7 +30,7 @@ npm run test:integration -- tests/integration/migrations.test.ts # single integr
 npm run typecheck            # tsc --noEmit
 npm run lint                 # cached eslint . --max-warnings 0 (zero warnings)
 npm run lint:nocache         # cold ESLint (bypass .eslintcache)
-npm run qa:fast              # typecheck + lint + unit + 5 parity/release guards
+npm run qa:fast              # typecheck + lint + unit + qa:impact:validate + 5 parity/release guards
 npm run qa:affected          # impact-mapped gates (qa/impact-map.json)
 npm run qa:integration       # real better-sqlite3 integration suite
 npm test                     # vitest run (unit + integration)
@@ -46,7 +46,7 @@ npm run e2e:headed | :debug | :report
 npm run validate:themes      # node scripts/validate-theme-contrast.mjs
 ```
 
-- **Windows `pwsh` / multi-worktree ports:** PowerShell rejects POSIX `E2E_PORT=8091 cmd`; use `npx cross-env E2E_PORT=8091 npm run e2e:journeys:p0` (or `$env:E2E_PORT='8091'; npm run ...`), `E2E_SYNC_PORT` for `e2e:sync`, and `npm run qa:simulation -- --port 8093` for simulation.
+- **Windows `pwsh` / multi-worktree isolation:** PowerShell rejects POSIX `E2E_PORT=8091 cmd`; isolate ports (`E2E_PORT`/`E2E_SYNC_PORT`) and artifact dirs (`E2E_REPORT_DIR`/`E2E_OUTPUT_DIR`) so parallel runs do not clobber reports or traces — e.g., `npx cross-env E2E_PORT=8091 E2E_REPORT_DIR=.cursor/playwright-output/r1 E2E_OUTPUT_DIR=.cursor/playwright-output/f1 npm run e2e:journeys:p0`, `npx cross-env E2E_SYNC_PORT=8092 E2E_REPORT_DIR=.cursor/playwright-output/r-sync E2E_OUTPUT_DIR=.cursor/playwright-output/f-sync npm run e2e:sync`, and `npm run qa:simulation -- --port 8093`.
 - **E2E note:** `workers: 1` is mandatory (OPFS holds one SQLite lock per origin). Never feed plain `build:web` output into Playwright (it inlines local `.env` Supabase creds); always use `build:e2e`.
 
 ## Layering (strict)

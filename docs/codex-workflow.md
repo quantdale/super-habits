@@ -26,9 +26,9 @@ Cursor rule files (`.cursorrules`, `.cursor/rules/superhabits-rules.mdc`) are se
 - Use branch-per-task. Do not stack unrelated work on the same branch.
 - Use worktree-per-task when multiple tasks are active at the same time.
 - Keep each worktree scoped to its assigned task so diffs stay reviewable and merge conflicts stay local.
-- When running Playwright or simulation lanes concurrently across worktrees, isolate ports:
-  - Windows `pwsh`: `npx cross-env E2E_PORT=8091 npm run e2e:journeys:p0` (or `$env:E2E_PORT='8091'; npm run ...`), `npx cross-env E2E_SYNC_PORT=8092 npm run e2e:sync`, `npm run qa:simulation -- --port 8093`
-  - POSIX bash/zsh: `E2E_PORT=8091 npm run e2e:journeys:p0`, `E2E_SYNC_PORT=8092 npm run e2e:sync`, `npm run qa:simulation -- --port 8093`
+- When running Playwright or simulation lanes concurrently across worktrees, isolate both ports (`E2E_PORT` / `E2E_SYNC_PORT`) and artifact directories (`E2E_REPORT_DIR` / `E2E_OUTPUT_DIR`) so parallel runs do not clobber reports or traces:
+  - Windows `pwsh`: `npx cross-env E2E_PORT=8091 E2E_REPORT_DIR=.cursor/playwright-output/r1 E2E_OUTPUT_DIR=.cursor/playwright-output/f1 npm run e2e:journeys:p0` (or `$env:E2E_PORT='8091'; npm run ...`), `npx cross-env E2E_SYNC_PORT=8092 E2E_REPORT_DIR=.cursor/playwright-output/r-sync E2E_OUTPUT_DIR=.cursor/playwright-output/f-sync npm run e2e:sync`, `npm run qa:simulation -- --port 8093`
+  - POSIX bash/zsh: `E2E_PORT=8091 E2E_REPORT_DIR=.cursor/playwright-output/r1 E2E_OUTPUT_DIR=.cursor/playwright-output/f1 npm run e2e:journeys:p0`, `E2E_SYNC_PORT=8092 E2E_REPORT_DIR=.cursor/playwright-output/r-sync E2E_OUTPUT_DIR=.cursor/playwright-output/f-sync npm run e2e:sync`, `npm run qa:simulation -- --port 8093`
 - If a task needs changes already in progress elsewhere, finish or merge that earlier task before starting the dependent task's wave.
 
 ## Server Lifecycle Rule
@@ -67,7 +67,7 @@ Cursor rule files (`.cursorrules`, `.cursor/rules/superhabits-rules.mdc`) are se
 
 ## Validation Policy
 
-- Always start with `npm run qa:fast` (typecheck + cached `lint` + unit tests + 5 parity/release guards; use `npm run lint:nocache` for a cold ESLint check) and inspect `npm run qa:affected`.
+- Always start with `npm run qa:fast` (typecheck + cached `lint` + unit tests + `qa:impact:validate` + 5 parity/release guards; use `npm run lint:nocache` for a cold ESLint check) and inspect `npm run qa:affected`.
 - For business logic or persistence changes: targeted `npx vitest run --project unit ...` and `npm run qa:integration` (real `better-sqlite3`).
 - For web/UI changes: `npm run build:e2e`; run impacted Playwright specs (or `npm run qa:journeys`); run full `npm run e2e` (`chromium` + `journeys` + `pwa` + `visual`) when web infra or cross-cutting UI behavior changed.
 - If the worktree is fresh and tools are missing (for example `tsc` not found), run `npm ci` first, then rerun validation.

@@ -54,13 +54,13 @@ Journey caveats:
 ### Feature E2E (default project, `e2e/*.spec.ts`)
 
 helpers/forms.ts — Shared helpers: `fillCaloriesMacros`, `fillRoutineName` (RN Web controlled `TextInput` needs click + `type` with delay, not `fill` alone)
-helpers/commandEvaluation.ts / helpers/commandObservation.ts — Shared command-center evaluation helpers
+helpers/commandEvaluation.ts / helpers/commandObservation.ts — Legacy pre-M1 command helpers (retired Command Center specs were removed in M1; `openSettingsScreen` in `commandObservation.ts` is still shared by sync journeys)
 
 todos.spec.ts — Todos feature (add, complete, delete, empty state, validation, persistence)
-habits.spec.ts — Habits feature (add, increment, edit/delete tap — Alert is no-op on web so full delete cannot be E2E’d without app changes)
+habits.spec.ts — Habits feature (add, keyboard create, insights, increment, scheduled/target history, full delete via V2 `V2ModalDialog` confirmation, persistence)
 pomodoro.spec.ts — Pomodoro (start timer, session log, empty history)
 workout.spec.ts — Workout (add routine, complete, delete, empty state, validation, persistence)
-calories.spec.ts — Calories (add entry, meal type, Form/Diary persistence, daily total, empty state, validation)
+calories.spec.ts — Nutrition (add meal, validation, plated meals, daily macro totals, empty state, persistence)
 settings.spec.ts — Settings backup/restore eligibility and disclosures
 boundary.spec.ts — Cross-feature boundary and regression cases
 infrastructure.spec.ts — Cross-cutting: COEP/COOP headers, SW cache, OPFS lock, crossOriginIsolated
@@ -73,11 +73,11 @@ The journey suite is a second Playwright project (serial, longer per-test timeou
 
 The journeys layer simulates how a real person uses the app over time — create → use → modify → leave → return → fail → recover → continue — with state deliberately carried between steps instead of reset per test. It runs on top of the feature E2E suite, which stays as the fast per-feature smoke layer.
 
-- **Personas.** Six behavioural personas generate the nineteen journeys: P1 Maya (daily driver), P2 Tom (weekend returner), P3 Priya (power user), P4 Sam (error-prone), P5 Alex (commuter/offline), P6 Jordan (new-device migrator, including the Ask V2 deterministic boundary). A journey names its persona because the persona determines what the "realistic" behaviour is.
+- **Personas.** Behavioural personas drive the nineteen journeys under `e2e/journeys/`: P1 Maya (daily driver), P2 Tom (weekend returner), P3 Priya (power user), P4 Sam (error-prone), P5 Alex (commuter/offline), P6 Jordan (new-device migrator / restore and portable owner recovery), and P7 Sam (broken-cloud degraded mode). A journey names its persona because the persona determines what the "realistic" behaviour is.
 - **Session scoping.** One `test.describe.serial` block per journey file, one shared `page`, a single `clearDatabase()` + seed at the start, then ordered steps. A failed step aborts the rest of that journey file only. Do not `clearDatabase()` inside a journey that must accumulate state.
 - **Fixtures.** Named volumes shared with the integration level: `SMALL` (empty/1–3 rows), `TYPICAL` (~14 days), `HEAVY` (~90 days, ≥200 todos, ≥600 calorie entries). Heavy fixtures are seeded via `page.evaluate()` through the real data layers, not clicked.
 - **Oracles.** Mutating steps assert a triple: the acting surface's UI, an independent surface (Overview aggregate, Settings eligibility, heatmap), and persisted state after a reload — plus a **negative oracle** for what must _not_ have changed.
-- **Gated steps.** All decided performance contracts are closed and run ungated with their strict assertions (CG-4 section-switch ≤ 800ms and CG-5 diary search ≤ 500ms, both closed 2026-08-10; see `e2e/journeys/three-months-in.spec.ts` steps 3 and 6). The remaining `test.fixme()`/`test.skip()` sites are lane attributes tracked in `docs/testing/known-gaps.md` (dist-sync remote boundary, internal-eval opt-in lanes, the Sunday calendar skip) — never weakened assertions. There is no per-step `quarantine` field in `helpers/journey.ts`: each gate is conditional on a runtime detection, so it belongs in the spec file, and `scripts/quarantine-register-parity.mjs` verifies every gate site is registered. The WM2.4 sustained-headroom floor on the same J8 step is a documented host-load flake class (known-gap 15), not a gate: the ceiling and floor assertions stay exactly as they are.
+- **Gated steps.** All decided performance contracts are closed and run ungated with their strict assertions (CG-4 section-switch ≤ 800ms and CG-5 diary search ≤ 500ms, both closed 2026-08-10; see `e2e/journeys/three-months-in.spec.ts` steps 3 and 6). The remaining `test.fixme()`/`test.skip()` sites are lane attributes tracked in `docs/testing/known-gaps.md` (dist-sync remote boundary, opt-in `VISUAL_AUDIT` screenshot harnesses, the two-build PWA shell-upgrade lane, and the credential-gated disposable-cloud integration lane) — never weakened assertions. There is no per-step `quarantine` field in `helpers/journey.ts`: each gate is conditional on a runtime detection, so it belongs in the spec file, and `scripts/quarantine-register-parity.mjs` verifies every gate site is registered. The WM2.4 sustained-headroom floor on the same J8 step is a documented host-load flake class (known-gap 15), not a gate: the ceiling and floor assertions stay exactly as they are.
 
 See `docs/testing/known-gaps.md` and the change's `design.md` for the full model.
 
@@ -86,7 +86,7 @@ See `docs/testing/known-gaps.md` and the change's `design.md` for the full model
 The app persists to **two different stores with different clear semantics**:
 
 1. **OPFS SQLite** — the real `expo-sqlite/` AccessHandlePoolVFS pool dir.
-2. **AsyncStorage** — user preferences: `superhabits.theme.mode`, `superhabits.theme.slots.v2`, `superhabits.calories.viewMode`, `superhabits.command.last-used-mode`, `superhabits.command.internal-rollout.remote-enabled`.
+2. **AsyncStorage** — user preferences (`superhabits.theme.mode`, `superhabits.theme.slots.v2`, `superhabits.v3.worldTheme`, plus any remaining `superhabits.*` / `sb-*` keys in `localStorage`).
 
 **`clearDatabase()` now clears both stores** (it delegates to the journey reset helper in `e2e/helpers/reset.ts`) and returns to a freshly booted app. A genuinely clean start also needs a fresh service-worker cache if a stale shell is suspected — see the assumptions in the change's `design.md`.
 
@@ -118,7 +118,7 @@ Sync/restore journeys need a `dist/` that was exported with a configuration wher
 
 - A second export, `dist-sync/`, is built with **dummy** `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_ANON_KEY` values pointing at a **non-routable host** (e.g. a `localhost`-style or obviously-fake origin), and is consumed by a dedicated Playwright project.
 - **Never pass real credentials.** `EXPO_PUBLIC_*` values are public to the client bundle by design; real project credentials must never appear anywhere in a build, a fixture, or CI.
-- The `dist-sync/` lane runs on `main` and nightly only — never on pull requests.
+- The `dist-sync/` build artifact is produced on `main` and `nightly`; the `journeys-sync` suite executes in `nightly` (report-only) and locally via `npm run qa:sync` — never on pull requests.
 
 ### The `journeys-sync` project (`npm run e2e:sync`)
 
@@ -150,7 +150,7 @@ reconnect assertions run in the `journeys-sync` lane against `dist-sync/`.
 ## Notes
 
 - Playwright uses `workers: 1` (see `playwright.config.ts`): parallel workers hit the same OPFS SQLite lock on `localhost:8081` and time out.
-- Prefer `getByText` for `Button` / `Pressable` labels — RN Web often does not expose `role=button` + accessible name the way Playwright expects.
+- Prefer semantic ARIA locators (`getByRole('button', ...)`, `getByRole('dialog', ...)`, `getByLabel(...)`) on V2 Living Sanctuary controls, which restore explicit web ARIA roles; fall back to `getByText` only for legacy or unrolled RN Web primitives that do not expose an accessible role/name.
 - Use `domcontentloaded` instead of `networkidle` for navigation (matching `playwright.config.ts`) — `networkidle` waits for all network activity to stop and can hang on dev servers with live connections; override with `page.waitForLoadState('networkidle')` only when specifically needed.
 - Failure screenshots and traces go to `outputDir` in `playwright.config.ts` (`.cursor/playwright-output/e2e-failures/`).
 - Tests run against the static web export (`dist/`) served by `scripts/serve-e2e.js`.

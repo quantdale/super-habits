@@ -1,6 +1,6 @@
 # super-habits
 
-super-habits is an offline-first productivity app for web and mobile with a Today-first dashboard, six direct section surfaces, progressive settings, and an advanced command/capture overlay reached from the global Add flow. It runs as a Progressive Web App (PWA) and as native Android/iOS apps from one Expo + React Native codebase.
+super-habits is an offline-first productivity app for web and mobile built around the V2 Living Sanctuary shell: six core studios (**Today**, **Habits**, **Tasks**, **Focus**, **Workout**, **Nutrition**), a **Passport** progression surface, built-in **Quick Add** (`Cmd+K`/`Ctrl+K` or the `+` button), a full-screen **Settings** modal, and an optional Bring-Your-Own-Model (**BYOM**) Assistant. It runs as a Progressive Web App (PWA) and as native Android/iOS apps from one Expo + React Native codebase.
 
 **Current release: local-only.** Since the 2026-12-01 owner decision the shipped build leaves `EXPO_PUBLIC_CLOUD_ACCOUNT_ENABLED` unset: nothing leaves the device and Portable Backup V1 (below) is the only backup. The cloud features described next exist in code but only activate with that flag plus Supabase env vars. Status and open problems: `docs/HANDOFF.md` and `docs/audit/2026-12-06-production-readiness/README.md`.
 
@@ -16,9 +16,9 @@ Beyond cloud backup, users also get **Portable Backup V1**: a user-controlled fi
 - Feature modules with strict data/domain/UI layering
 - Optional anonymous Supabase backup/restore integration with Recoverable Account V1 email protection and empty-device recovery
 - Portable file export/import (Backup V1) that works without Supabase
-- One global Add action; advanced natural-language capture opens the command overlay from Add → Describe it (no `/command` route)
-- Calories `Form` / `Diary` modes with remembered last-view preference
-- Settings keep everyday capture language separate from parser/model diagnostics, which live under Developer / Internal
+- V2 Living Sanctuary single-page shell (`Today`, `Habits`, `Tasks`, `Focus`, `Workout`, `Nutrition`, `Passport`, and a full-screen `Settings` modal)
+- Built-in Quick Add (`Cmd+K` / `Ctrl+K` on web or the rail/dock `+` button) for fast local capture without leaving the current studio
+- Optional Bring-Your-Own-Model (BYOM) Assistant configured in Settings (local-only conversation storage; disabled by default)
 
 ## Tech Stack
 
@@ -34,7 +34,7 @@ Beyond cloud backup, users also get **Portable Backup V1**: a user-controlled fi
 
 ### Delta-Sync Engine
 
-`syncEngine` (in `core/sync/sync.engine.ts`) is an in-memory queue that receives `SyncRecord` entries from feature data-layer writes (for synced entities). `flush()` snapshots the queue, sends it through an adapter, and restores records on adapter failure.
+`syncEngine` (in `core/sync/sync.engine.ts`) manages a durable SQLite `sync_outbox` (persisted via `SqliteSyncPersistence`) that records `SyncRecord` intents from feature data-layer writes for all 22 recoverable `BACKUP_ENTITIES`. Remote cloud backup is **opt-in** and gated by `EXPO_PUBLIC_CLOUD_ACCOUNT_ENABLED` (`lib/cloudAccount.ts`, unset/disabled by default). When cloud backup is enabled and Supabase credentials are configured, `flush()` sends queued records through `SupabaseSyncAdapter` and retains failed or partial-failure entries with retry backoff instead of dropping them.
 
 ### SupabaseSyncAdapter
 
@@ -79,7 +79,7 @@ Settings exposes **Protect backup with email** for an anonymous owner and **Reco
 
 `AppProviders` wires sync and the account coordinator:
 
-- Initializes SQLite, inspects all user-owned tables plus durable outbox owners, and calls `ensureAnonymousSession()` only for an empty/unbound dataset when Supabase env vars are configured
+- Initializes SQLite, inspects all user-owned tables plus durable outbox owners, and calls `ensureAnonymousSession()` only for an empty/unbound dataset when `EXPO_PUBLIC_CLOUD_ACCOUNT_ENABLED` and Supabase env vars are configured
 - Hydrates the durable outbox before account ownership is reconciled (hydration is local I/O and never waits on the network); the restore preview is read only after ownership reconciliation
 - Registers `syncEngine.flush()` on:
   - 30-second interval
@@ -115,58 +115,31 @@ Optional platform commands:
 
 ## Routes and Surfaces
 
-The app is a single-page experience: `app/` contains only `_layout.tsx` and `index.tsx`. `app/index.tsx` mounts the V2 Living Sanctuary shell (`reboot/shell/RebootAppShell.tsx` with rail definitions in `reboot/shell/navItems.ts`), rendering six core studios — **Today** (`overview`), **Habits** (`habits`), **Tasks** (`todos`), **Focus** (`pomodoro`), **Workout** (`workout`), and **Nutrition** (`calories`) — plus **Passport** (`momentum`) behind `NavigationContext.activeDestination`, with a full-screen **Settings** modal (`features/settings/SettingsScreen.tsx`) reachable from the rail, mobile bar, and `#settings` URL hash:
+The app is a single-page experience: `app/` contains only `_layout.tsx` and `index.tsx`. `app/index.tsx` mounts the V2 Living Sanctuary shell (`reboot/shell/RebootAppShell.tsx` with rail definitions in `reboot/shell/navItems.ts`) behind `NavigationContext.activeDestination`:
 
-- Today
-- To Do
-- Habits
-- Focus
-- Workout
-- Calories
+- **Today** (`overview` → `reboot/screens/SanctuaryHome.tsx`)
+- **Habits** (`habits` → `reboot/screens/HabitGardenScreen.tsx`)
+- **Tasks** (`todos` → `reboot/screens/QuestBoardScreen.tsx`)
+- **Focus** (`pomodoro` → `reboot/screens/FocusObservatoryScreen.tsx`)
+- **Workout** (`workout` → `reboot/screens/EnergyArenaScreen.tsx`)
+- **Nutrition** (`calories` → `reboot/screens/FlavorKitchenScreen.tsx`)
+- **Passport** (`momentum` → `reboot/screens/TrophyVaultScreen.tsx`)
+- **Settings** (`settings` → full-screen modal `features/settings/SettingsScreen.tsx`, reachable from the rail, mobile bar, or `#settings` URL hash)
 
-Settings is a full-screen modal (not a route). The Command Center is a global overlay only — there is no `/command` route. Old URLs `/settings`, `/command`, and `/(tabs)/*` no longer exist.
+Settings is a full-screen modal (not a route). Quick Add is built directly into `RebootAppShell.tsx` (`Cmd+K`/`Ctrl+K` on web or the rail/dock `+` button) — there is no `/command` route or global command-center overlay host. Old URLs `/settings`, `/command`, and `/(tabs)/*` no longer exist.
 
-The root layout mounts `GlobalCommandCenterHost`, which owns the command overlay but no longer renders a competing floating launcher. The single global Add action opens Quick Capture; choosing `Describe it` hands off to Command Center using the current section context. Settings also exposes an explicit advanced-capture entry. The overlay is a drawer on wide web and a bottom sheet elsewhere.
-
-Workout is the Gym V2 training workspace inside that tab: users can choose
+Workout is the Gym V2 training workspace inside the Workout studio: users can choose
 built-in or custom exercises, build typed strength/bodyweight/timed/cardio
 routines, reorder and schedule them, train from Today with durable session
 drafts and previous-performance context, and review progression, PRs, trends,
 training totals, and body-weight history. Quick-complete logs remain a separate
 lightweight path for linked actions and fast entries.
 
-## Command Shell
+## Quick Add & Optional BYOM Assistant
 
-The Command Center is an experimental overlay-first quick-command shell, not a general assistant surface.
-
-- The primary user-facing entry is the global Add action; `Describe it` inside Add opens the advanced command flow.
-- The Command Center remains a global overlay (mounted by `GlobalCommandCenterHost` in `app/_layout.tsx`), but it has no standalone floating launcher and no `/command` route.
-- Supported draft kinds cover ten intents: `create_todo`, `complete_todo`, `create_habit`, `log_habit`, `log_calorie_entry`, `log_workout_routine`, `start_focus_session`, `create_project`, `update_goal_progress`, and `add_todo_to_daily_plan`.
-- The flow is parse -> review -> confirm before write.
-- Default parser mode is `mock`.
-- Optional model-backed parsing uses `remote_with_fallback`, but only on internal-capable builds after a tester enables it locally.
-- The local parser remains the fallback and guardrail path when remote parsing is disabled or unavailable.
-- Todo due dates stay limited to `today`, `tomorrow`, or explicit `YYYY-MM-DD`.
-- The CommandScreen's Ask/Auto modes are hidden by default. They are revealed only when `EXPO_PUBLIC_AI_ASK_INTERNAL_ROLLOUT` is set to exactly `true` at build time (`features/command/types.ts` derives `AI_ASK_EXPERIMENT_ENABLED` from it), which is an internal build/distribution opt-in rather than an on-device preference or a shipped enablement; Create mode remains the primary surface.
-- The Command Center copy stays intentionally experimental and draft-focused; it does not imply broad production AI availability.
-
-Relevant env vars for the optional real parser path:
-
-- `EXPO_PUBLIC_AI_COMMAND_PARSE_MODE` with `remote_with_fallback` to enable remote parsing
-- `EXPO_PUBLIC_AI_COMMAND_INTERNAL_ROLLOUT` to allow the internal rollout toggle on supported builds
-- `EXPO_PUBLIC_AI_COMMAND_BACKEND_HOST`
-- `EXPO_PUBLIC_AI_COMMAND_SUPABASE_FUNCTION_NAME`
-- `EXPO_PUBLIC_AI_COMMAND_PROXY_URL`
-
-Relevant env var for the optional Ask/Auto surfaces:
-
-- `EXPO_PUBLIC_AI_ASK_INTERNAL_ROLLOUT` — build-time opt-in, default OFF: Ask/Auto stay hidden unless it is exactly `true`; it is not a device-local preference and never a shipped enablement
-
-Internal rollout note:
-
-- The model parser toggle is device-local and disposable.
-- Clearing app storage may reset it.
-- Testers can disable it locally at any time to return to mock mode immediately.
+- **Quick Add:** Mounted directly inside `RebootAppShell.tsx` (`Cmd+K`/`Ctrl+K` on web or the rail/dock `+` button) for fast local task, habit, and meal capture without leaving the active studio.
+- **Optional BYOM Assistant:** Configured under Settings → **Optional BYOM Assistant** (`SettingsAssistantSection`). Disabled by default; when a user explicitly adds a model provider profile, conversations and messages are stored locally in SQLite (`ai_conversations`, `ai_messages`) and can optionally be included in Portable Backup v3 exports.
+- **Parser internals:** `features/command/` retains only trimmed reusable parser/resolver internals; the legacy Command Center overlay and `/command` route are retired.
 
 ## Deployment
 
@@ -204,14 +177,15 @@ Relevant config:
 - Android build type: `apk`
 - Android package id: `com.dale16.superhabits` (from `app.json`)
 
-## Supabase Environment Variables
+## Cloud Backup & Supabase Environment Variables
 
-Set these for cloud sync/auth:
+Cloud backup is **opt-in** and disabled by default. To enable optional cloud sync/auth, set:
 
+- `EXPO_PUBLIC_CLOUD_ACCOUNT_ENABLED` (truthy flag, e.g. `1` or `true` — unset keeps the app local-only even if Supabase vars exist)
 - `EXPO_PUBLIC_SUPABASE_URL`
 - `EXPO_PUBLIC_SUPABASE_ANON_KEY`
 
-If unset, the app runs local-only and remote backup/restore operations stay unavailable without crashing the app.
+If unset, the app runs local-only (`isRemoteEnabled()` is `false`, `supabase` is `null`), no network requests fire, and Portable Backup V1 is the sole backup path.
 
 ## Quality Gates
 
@@ -228,6 +202,6 @@ integration, web, and native lanes. Recoverable Account V1 coverage lives in
 
 ## Additional Documentation
 
-- Current agent handoff (2026-12-01): `docs/HANDOFF.md`
+- Current agent handoff: `docs/HANDOFF.md`
 - Architecture map: `docs/PROJECT_STRUCTURE_MAP.md`
-- Unified knowledge base: `docs/knowledge-base/SUPERHABITS_UNIFIED_KNOWLEDGE_BASE.md`
+- Historical knowledge base (superseded reference only): `docs/knowledge-base/SUPERHABITS_UNIFIED_KNOWLEDGE_BASE.md`
