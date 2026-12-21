@@ -21,6 +21,7 @@ import {
 import { useRebootData, type LoggedArenaSet } from '@/reboot/store/useRebootData';
 import { useRebootSession } from '@/reboot/store/useRebootSession';
 import { useRebootFX } from '@/reboot/rebootFxContext';
+import { useAppNavigation } from '@/core/providers/navigationContext';
 import { getSaveFailureMessage } from '@/core/storage/storageSafety';
 import { STUDIO_ART } from '@/reboot/assets';
 import {
@@ -92,6 +93,7 @@ export function EnergyArenaScreen() {
   const { palette } = useWorldTheme();
   const data = useRebootData();
   const session = useRebootSession();
+  const { activeDestination } = useAppNavigation();
   const { playSound, triggerBurst, showError, triggerMilestone } = useRebootFX();
   const { width } = useWindowDimensions();
   const isWide = width >= 860;
@@ -116,6 +118,8 @@ export function EnergyArenaScreen() {
 
   const [finishing, setFinishing] = useState(false);
   const finishingRef = useRef(false);
+  const demoStagePaused =
+    finishing || activeDestination === 'settings' || activeDestination === 'assistant';
   const [creatingRoutine, setCreatingRoutine] = useState(false);
   const creatingRef = useRef(false);
   const [installingStarters, setInstallingStarters] = useState(false);
@@ -690,6 +694,7 @@ export function EnergyArenaScreen() {
                 <ExerciseDemoStage
                   exercise={resolvedDemo}
                   compact
+                  paused={demoStagePaused}
                   onClose={() => setExpandedDemoExId(null)}
                 />
               ) : null}
@@ -1141,6 +1146,7 @@ export function EnergyArenaScreen() {
           {/* INTERACTIVE 4-ANGLE 3D FORM DEMONSTRATION STAGE */}
           <ExerciseDemoStage
             exercise={selectedDemo}
+            paused={demoStagePaused}
             positionLabel={
               selectedFilteredIdx >= 0
                 ? `${selectedFilteredIdx + 1} / ${filteredLibrary.length}`
