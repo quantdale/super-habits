@@ -169,11 +169,22 @@ test.describe('W6.5 To Do convergence', () => {
       )
       .toEqual([`Complete ${secondTitle}`, `Complete ${thirdTitle}`, `Complete ${firstTitle}`]);
 
-    const rows = await queryRows(
-      page,
-      `SELECT title, sort_order FROM todos WHERE deleted_at IS NULL AND completed = 0 ORDER BY sort_order ASC`,
-    );
-    expect(rows.map((r) => r.title)).toEqual([secondTitle, thirdTitle, firstTitle]);
+    // Wait for the serialized reorder write to commit before queryRows navigates away to the DB harness.
+    await expect
+      .poll(() =>
+        page.evaluate(() => document.documentElement.dataset.todosReorderPending ?? 'false'),
+      )
+      .toBe('false');
+
+    await expect
+      .poll(async () => {
+        const rows = await queryRows(
+          page,
+          `SELECT title, sort_order FROM todos WHERE deleted_at IS NULL AND completed = 0 ORDER BY sort_order ASC`,
+        );
+        return rows.map((r) => r.title);
+      })
+      .toEqual([secondTitle, thirdTitle, firstTitle]);
   });
 
   test('delete confirmation and cancellation preserve soft-delete and outbox semantics', async ({

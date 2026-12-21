@@ -279,6 +279,15 @@ function safeWriteWaterStorage(key: string, value: number): void {
   void AsyncStorage.setItem(key, raw).catch(() => undefined);
 }
 
+function setWebTodosReorderPending(pending: boolean): void {
+  if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+  if (pending) {
+    document.documentElement.dataset.todosReorderPending = 'true';
+  } else {
+    delete document.documentElement.dataset.todosReorderPending;
+  }
+}
+
 function todoCompletionLocalDateKey(todo: Todo): string | null {
   if (todo.completed !== 1) return null;
   if (todo.completed_at) {
@@ -405,9 +414,13 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
 
   const refreshSeqRef = useRef(0);
   const habitsSeqRef = useRef(0);
+  const todosSeqRef = useRef(0);
   const workoutsSeqRef = useRef(0);
   const lastRecurrenceDateRef = useRef<string | null>(null);
   const flipTodoInFlightRef = useRef(new Set<string>());
+  const reorderTodosQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const reorderTodosSeqRef = useRef(0);
+  const reorderTodosPendingRef = useRef(0);
   const conservatoryPrefsRef = useRef<ConservatoryUserPrefs>(conservatoryPrefs);
   const lastSealedSignatureRef = useRef<string | null>(null);
 
@@ -543,8 +556,11 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
   }, [todayKey]);
 
   const refreshTodosSlice = useCallback(async () => {
+    const seq = ++todosSeqRef.current;
+    refreshSeqRef.current += 1;
     await ensureDailyTodoRollover(todayKey);
     const loadedTodos = await listTodos();
+    if (seq !== todosSeqRef.current) return;
     setTodos(loadedTodos);
   }, [todayKey, ensureDailyTodoRollover]);
 
@@ -588,6 +604,7 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
   const refreshAll = useCallback(async () => {
     const seq = ++refreshSeqRef.current;
     habitsSeqRef.current += 1;
+    todosSeqRef.current += 1;
     workoutsSeqRef.current += 1;
     try {
       await ensureDailyTodoRollover(todayKey);
@@ -1309,29 +1326,59 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
   const reorderTodos = useCallback(
     async (orderedIds: string[]) => {
       if (orderedIds.length === 0) return;
+      const reorderSeq = ++reorderTodosSeqRef.current;
+      todosSeqRef.current += 1;
+      refreshSeqRef.current += 1;
+      reorderTodosPendingRef.current += 1;
+      setWebTodosReorderPending(true);
+
+      const snapshotIds = [...orderedIds];
       let previousSnapshot: Todo[] | null = null;
       setTodos((prev) => {
         previousSnapshot = prev;
         const byId = new Map(prev.map((t) => [t.id, t]));
         const reorderedActive: Todo[] = [];
-        for (const id of orderedIds) {
+        for (const id of snapshotIds) {
           const item = byId.get(id);
           if (item) reorderedActive.push(item);
         }
-        const orderedSet = new Set(orderedIds);
+        const orderedSet = new Set(snapshotIds);
         const remaining = prev.filter((t) => !orderedSet.has(t.id));
         return [...reorderedActive, ...remaining];
       });
-      try {
-        await updateTodoOrder(orderedIds);
-        await refreshTodosSlice();
-      } catch (err) {
-        // Roll back optimistic order on persistence rejection (P06).
-        if (previousSnapshot) {
-          setTodos(previousSnapshot);
+
+      const run = reorderTodosQueueRef.current.then(async () => {
+        try {
+          // If a newer reorder superseded this call while waiting in the queue,
+          // skip the obsolete intermediate SQLite write and let the latest win.
+          if (reorderSeq !== reorderTodosSeqRef.current) {
+            return;
+          }
+          await updateTodoOrder(snapshotIds);
+          if (reorderSeq === reorderTodosSeqRef.current) {
+            await refreshTodosSlice();
+          }
+        } catch (err) {
+          // Roll back optimistic order on persistence rejection only if no newer
+          // reorder has superseded this call (P06).
+          if (reorderSeq === reorderTodosSeqRef.current) {
+            if (previousSnapshot) {
+              setTodos(previousSnapshot);
+            }
+            await refreshTodosSlice().catch(() => undefined);
+          }
+          throw err;
+        } finally {
+          reorderTodosPendingRef.current = Math.max(0, reorderTodosPendingRef.current - 1);
+          if (reorderTodosPendingRef.current === 0) {
+            setWebTodosReorderPending(false);
+          }
         }
-        throw err;
-      }
+      });
+
+      // Keep the shared queue alive even if an individual write rejects.
+      reorderTodosQueueRef.current = run.catch(() => undefined);
+      await run;
     },
     [refreshTodosSlice],
   );
