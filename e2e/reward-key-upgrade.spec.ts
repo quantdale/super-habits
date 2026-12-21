@@ -1,6 +1,7 @@
 import { expect, test, type Page } from './fixtures';
 import { clearDatabase } from './helpers/db';
 import { goToTab, hardReload, openNewTodoModal, submitTodoModal } from './helpers/navigation';
+import { switchSection } from './helpers/oracles';
 import { queryRows, returnToApp, runSql } from './helpers/dbHarness';
 import { installClock } from './helpers/clock';
 
@@ -19,7 +20,6 @@ import { installClock } from './helpers/clock';
  * asserts the ledger gained nothing and the XP total is unchanged.
  */
 
-const LEVEL_LABEL = /Level 1, Starter\./;
 // This rotation has no one-task quest. Keep exact base-XP assertions independent
 // of the host day (2026-11-15 legitimately adds a 15-XP Quick win bonus).
 const TODAY = '2026-10-19';
@@ -28,8 +28,8 @@ const YESTERDAY = '2026-10-18';
 async function addTodo(page: Page, title: string) {
   await openNewTodoModal(page);
   await page.getByPlaceholder(/Add a task/i).fill(title);
-  await submitTodoModal(page);
-  await expect(page.getByText(title).first()).toBeVisible();
+  await submitTodoModal(page, { waitForClose: true });
+  await expect(page.getByText(title, { exact: true }).first()).toBeVisible();
 }
 
 test.describe('Todo reward key upgrade compatibility', () => {
@@ -43,10 +43,11 @@ test.describe('Todo reward key upgrade compatibility', () => {
   test('an old bare-id award is not paid again after the upgrade reload', async ({ page }) => {
     await addTodo(page, 'Water the plants');
     await page
-      .getByRole('checkbox', { name: 'Mark complete: Water the plants' })
+      .locator('#sh-section-panel-todos')
+      .getByRole('checkbox', { name: 'Complete Water the plants' })
       .first()
-      .click({ force: true });
-    await expect(page.getByText(/^1 of \d+ tasks complete$/)).toBeVisible();
+      .click();
+    await expect(page.getByText('Stage 1/20', { exact: true })).toBeVisible({ timeout: 15_000 });
 
     const [todo] = await queryRows(page, `SELECT id FROM todos WHERE title = 'Water the plants'`);
     const todoId = todo.id as string;
@@ -73,17 +74,17 @@ test.describe('Todo reward key upgrade compatibility', () => {
     // Reload: mount + housekeeping reconcile runs against the legacy ledger.
     await returnToApp(page);
     await hardReload(page);
-    await goToTab(page, 'overview');
-    await expect(page.getByLabel(/Today's momentum: plus 5 XP/)).toBeVisible({ timeout: 20_000 });
-    await page
-      .getByRole('button', { name: /Level 1, Starter|^(Open )?Momentum$/i })
-      .first()
-      .click();
-    await expect(page.getByLabel(LEVEL_LABEL)).toBeVisible();
+    await goToTab(page, 'momentum');
+    const passport = page.locator('#sh-section-panel-momentum');
+    await expect(passport.getByText('LEVEL 1 • 5 XP', { exact: true })).toBeVisible({
+      timeout: 20_000,
+    });
+    await expect(
+      passport.getByText('Total XP', { exact: true }).locator('..').getByText('5', { exact: true }),
+    ).toBeVisible();
     // The day still reads as active (the legacy row carries XP), so the streak
-    // surface did not lose the day either. Assert BEFORE opening the DB harness:
-    // a harness handle open across a reload blocks the next boot.
-    await expect(page.getByLabel(/1 active day in the last week/)).toBeVisible();
+    // surface did not lose the day either.
+    await expect(passport.getByLabel('1 active day in the last week')).toBeVisible();
 
     const after = await queryRows(
       page,
@@ -101,10 +102,11 @@ test.describe('Todo reward key upgrade compatibility', () => {
   }) => {
     await addTodo(page, 'Water the plants');
     await page
-      .getByRole('checkbox', { name: 'Mark complete: Water the plants' })
+      .locator('#sh-section-panel-todos')
+      .getByRole('checkbox', { name: 'Complete Water the plants' })
       .first()
-      .click({ force: true });
-    await expect(page.getByText(/^1 of \d+ tasks complete$/)).toBeVisible();
+      .click();
+    await expect(page.getByText('Stage 1/20', { exact: true })).toBeVisible({ timeout: 15_000 });
 
     const [todo] = await queryRows(page, `SELECT id FROM todos WHERE title = 'Water the plants'`);
     const todoId = todo.id as string;
@@ -124,22 +126,22 @@ test.describe('Todo reward key upgrade compatibility', () => {
     await goToTab(page, 'todos');
 
     // A genuine completion today is a NEW action and must pay.
-    const checkbox = page.getByRole('checkbox', { name: 'Mark complete: Water the plants' });
-    await checkbox.first().click({ force: true });
-    await expect(page.getByText(/^1 of \d+ tasks complete$/)).toBeVisible();
-    // `1 completed` paints from the list refresh, which does not wait for the
-    // reward write (`recordAction('todo', id)` runs just before `refresh()`).
-    // Reading the ledger on that signal alone races the write on a loaded
-    // runner. The Momentum page is the user-visible proof the day-qualified row
-    // landed: the seeded legacy row is worth 5 and today's completion adds 5.
-    await page.getByRole('button', { name: 'Momentum', exact: true }).click();
+    const checkbox = page
+      .locator('#sh-section-panel-todos')
+      .getByRole('checkbox', { name: 'Complete Water the plants' });
+    await checkbox.first().click();
+    await expect(page.getByText('Stage 1/20', { exact: true })).toBeVisible({ timeout: 15_000 });
+
+    // Passport is the user-visible proof the day-qualified row landed:
+    // the seeded legacy row is worth 5 and today's completion adds 5 -> 10 XP.
+    await switchSection(page, 'momentum');
     const momentumPanel = page.locator('#sh-section-panel-momentum');
     await expect(
       momentumPanel
         .getByText('Total XP', { exact: true })
         .locator('..')
         .getByText('10', { exact: true }),
-    ).toBeVisible();
+    ).toBeVisible({ timeout: 15_000 });
 
     const rows = await queryRows(
       page,

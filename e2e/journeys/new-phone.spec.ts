@@ -1,7 +1,8 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { defineJourney } from '../helpers/journey';
-import { expectRows } from '../helpers/oracles';
+import { expectRows, switchSection } from '../helpers/oracles';
 import { returnToApp } from '../helpers/dbHarness';
+import { openNewTodoModal, submitTodoModal } from '../helpers/navigation';
 import { resetAll } from '../helpers/reset';
 import { seedSql } from '../helpers/seed';
 
@@ -418,15 +419,12 @@ defineJourney({
         // This contract holds on BOTH builds: eligibility is gated on local
         // rows before remote availability, so adding a todo blocks restore
         // regardless of whether a remote boundary exists.
-        await page.getByRole('tab', { name: 'To Do', exact: true }).click();
-        await page.getByRole('button', { name: 'Add task with details', exact: true }).click();
-        await page.getByPlaceholder(/Add a task/i).fill('New phone todo');
-        await page
-          .getByRole('dialog')
-          .getByText('Add task', { exact: true })
-          .locator('..')
-          .click({ force: true });
-        await expect(page.getByText('New phone todo').first()).toBeVisible();
+        await switchSection(page, 'todos');
+        const panel = page.locator('#sh-section-panel-todos');
+        await openNewTodoModal(page);
+        await panel.getByPlaceholder('Add a task...', { exact: true }).fill('New phone todo');
+        await submitTodoModal(page, { waitForClose: true });
+        await expect(panel.getByText('New phone todo', { exact: true }).first()).toBeVisible();
 
         // Row-level: exactly one todo row, not zero and not duplicated.
         await expectRows(
@@ -528,14 +526,19 @@ defineJourney({
         });
 
         // Positive UI: the imported habit survived, but with no completion
-        // history its streak is 0 — the current-streak stat reads zero.
+        // history its streak is 0 — both the card pill and detail inspector report 0d.
         await returnToApp(page);
-        await page.getByRole('tab', { name: 'Habits', exact: true }).click();
-        await expect(page.getByText('Hydrate').first()).toBeVisible();
-        // The compact current UI keeps aggregate stats behind Trends.
-        await page.getByRole('button', { name: 'Trends' }).click();
-        const bestStreakBlock = page.getByText('Highest current streak').first().locator('..');
-        await expect(bestStreakBlock.getByText('0')).toBeVisible();
+        await switchSection(page, 'habits');
+        const habitsPanel = page.locator('#sh-section-panel-habits');
+        await expect(habitsPanel.getByText('Hydrate', { exact: true }).first()).toBeVisible();
+        await habitsPanel
+          .getByRole('button', { name: /^Open Hydrate details\./ })
+          .first()
+          .click();
+        const detailDialog = page.getByRole('dialog').filter({ hasText: 'Hydrate' }).first();
+        await expect(detailDialog.getByText('STREAK', { exact: true })).toBeVisible();
+        const streakCard = detailDialog.getByText('STREAK', { exact: true }).locator('..');
+        await expect(streakCard.getByText('0d', { exact: true })).toBeVisible();
       },
     },
     {

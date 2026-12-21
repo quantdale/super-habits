@@ -16,7 +16,11 @@
 import type { Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 import { openNewTodoModal, submitTodoModal, TAB_LABELS } from '../../e2e/helpers/navigation';
-import { fillCaloriesMacros, fillRoutineName } from '../../e2e/helpers/forms';
+import {
+  clickCaloriesAddEntry,
+  fillCaloriesMacros,
+  fillRoutineName,
+} from '../../e2e/helpers/forms';
 import { ACTIVE_SECTION_SELECTOR, switchSection } from '../../e2e/helpers/oracles';
 import { advanceToNextDay } from '../../e2e/helpers/clock';
 import {
@@ -49,17 +53,39 @@ async function returnToAppSafe(page: Page): Promise<void> {
 }
 
 /**
- * Text lookup scoped to the ACTIVE section container. The single-page shell
- * keeps every section mounted; inactive sections are `opacity: 0`,
- * `pointer-events: none`, `z-index: 0`, while the active one is
- * `pointer-events: auto; z-index: 1`. A plain `getByText(...).first()` can hit
- * a hidden copy (e.g. the Overview preview) that comes earlier in DOM order,
- * and Playwright's `visible` filter does NOT treat opacity:0 as hidden. Scope
- * by the active container's inline style instead.
+ * Text lookup scoped to the active V2 studio panel (`#sh-section-panel-*`,
+ * excluding `#sh-section-panel-settings`) so navigation rail badges or modal
+ * chrome cannot collide with studio content assertions.
  */
 export function activeScopedText(page: Page, text: string): ReturnType<Page['getByText']> {
   return page.locator(ACTIVE_SECTION_SELECTOR).getByText(text, { exact: true }).first();
 }
+
+/** Dismiss a full-screen V2 milestone celebration modal if an action triggered one. */
+async function dismissMilestoneIfOpen(page: Page): Promise<void> {
+  const cta = page
+    .getByRole('button', {
+      name: /^(?:Celebrate|Celebrate & Continue|Admire Conservatory|Lock In Gains|Continue|Keep the streak going)$/,
+    })
+    .first();
+  if ((await cta.count()) > 0 && (await cta.isVisible().catch(() => false))) {
+    await cta.click();
+    await cta.waitFor({ state: 'hidden', timeout: 5_000 }).catch(() => {});
+  }
+}
+
+const TODO_PRIORITY_LABELS: Record<'urgent' | 'normal' | 'low', string> = {
+  urgent: 'Priority Urgent',
+  normal: 'Priority Focus',
+  low: 'Priority Chill',
+};
+
+const MEAL_COURSE_LABELS: Record<'breakfast' | 'lunch' | 'dinner' | 'snack', string> = {
+  breakfast: 'Breakfast',
+  lunch: 'Lunch',
+  dinner: 'Dinner',
+  snack: 'Snacks & Drinks',
+};
 
 /* ------------------------------------------------------------------ */
 /* Navigation                                                          */
@@ -67,6 +93,7 @@ export function activeScopedText(page: Page, text: string): ReturnType<Page['get
 
 export async function actionSwitchSection(page: Page, tab: SectionName): Promise<string> {
   await ensureApp(page);
+  await dismissMilestoneIfOpen(page);
   await switchSection(page, tab);
   return `switchSection ${tab}`;
 }
@@ -131,16 +158,20 @@ export async function actionCreateTodo(
   await ensureApp(page);
   await switchSection(page, 'todos');
   await openNewTodoModal(page);
-  await page.getByPlaceholder(/Add a task/i).fill(step.title);
-  if (step.priority && step.priority !== 'normal') {
-    // The modal's priority PillChips expose role=button with the priority name.
-    await page
-      .getByRole('button', { name: step.priority, exact: true })
-      .first()
-      .click({ force: true });
+  const panel = page.locator('#sh-section-panel-todos');
+  const titleInput = panel.getByPlaceholder('Add a task...', { exact: true });
+  await titleInput.fill(step.title);
+  // QuestBoardScreen keeps its selected priority across adds, so always align
+  // the priority chip with the requested priority (defaulting to 'normal').
+  const targetPriority = step.priority ?? 'normal';
+  const priorityBtn = panel
+    .getByRole('button', { name: TODO_PRIORITY_LABELS[targetPriority], exact: true })
+    .first();
+  if ((await priorityBtn.count()) > 0) {
+    await priorityBtn.click();
   }
   await submitTodoModal(page, { waitForClose: true });
-  return `createTodo title=${JSON.stringify(step.title)} priority=${step.priority ?? 'normal'}`;
+  return `createTodo title=${JSON.stringify(step.title)} priority=${targetPriority}`;
 }
 
 export async function actionToggleTodo(
@@ -150,23 +181,42 @@ export async function actionToggleTodo(
   await ensureApp(page);
   await switchSection(page, 'todos');
   await toggleTodoCheckboxForTitle(page, step.title);
+  await dismissMilestoneIfOpen(page);
   return `toggleTodo title=${JSON.stringify(step.title)}`;
 }
 
-/** Use W6's semantic checkbox, not the retired drag-handle/child-1 anatomy.
- * Scope to the active section because Overview remains mounted. Await the old
- * state disappearing before the runner navigates to its unchanged SQL oracle.
+/**
+ * Use V2 `QuestBoardScreen`'s semantic checkbox (`Complete <title>` / `Reopen <title>`).
+ * Switches to the `Completed` filter chip when reopening a completed task, and
+ * waits for the old state label to unmount so downstream SQL oracles observe
+ * the committed write.
  */
 async function toggleTodoCheckboxForTitle(page: Page, title: string): Promise<void> {
-  const section = page.locator(ACTIVE_SECTION_SELECTOR);
-  const checkbox = section.getByRole('checkbox', {
-    name: new RegExp(`^Mark (?:in)?complete: ${escRegExp(title)}$`),
-  });
+  const section = page.locator('#sh-section-panel-todos');
+  const namePattern = new RegExp(`^(?:Complete|Reopen) ${escRegExp(title)}$`);
+  let checkbox = section.getByRole('checkbox', { name: namePattern }).first();
+  let switchedToCompleted = false;
+  if ((await checkbox.count()) === 0) {
+    const completedChip = section.getByRole('button', { name: /^Completed\b/i }).first();
+    if ((await completedChip.count()) > 0) {
+      await completedChip.click();
+      switchedToCompleted = true;
+      checkbox = section.getByRole('checkbox', { name: namePattern }).first();
+    }
+  }
   await expect(checkbox).toBeVisible({ timeout: 15_000 });
   const oldLabel = await checkbox.getAttribute('aria-label');
   if (!oldLabel) throw new Error('Todo checkbox is missing its semantic label');
   await checkbox.click();
-  await expect(section.getByRole('checkbox', { name: oldLabel, exact: true })).toHaveCount(0);
+  await expect(section.getByRole('checkbox', { name: oldLabel, exact: true })).toHaveCount(0, {
+    timeout: 15_000,
+  });
+  if (switchedToCompleted) {
+    const todayChip = section.getByRole('button', { name: /^Today\b/i }).first();
+    if ((await todayChip.count()) > 0) {
+      await todayChip.click();
+    }
+  }
 }
 
 /**
@@ -205,10 +255,10 @@ export async function actionCreateHabit(
 ): Promise<string> {
   await ensureApp(page);
   await switchSection(page, 'habits');
-  await expect(page.getByText(/Today's consistency/i)).toBeVisible({ timeout: 15_000 });
+  const section = page.locator('#sh-section-panel-habits');
   const nameField = page.getByLabel('Habit name');
   for (let attempt = 0; attempt < 3; attempt++) {
-    await page.getByLabel('Add habit').click({ force: true });
+    await section.getByRole('button', { name: 'Add habit', exact: true }).first().click();
     try {
       await nameField.waitFor({ state: 'visible', timeout: 8_000 });
       break;
@@ -217,21 +267,13 @@ export async function actionCreateHabit(
     }
   }
   await nameField.fill(step.name);
-  if (step.targetPerDay !== undefined && step.targetPerDay !== 1) {
-    const input = page
-      .getByText('Target per day', { exact: true })
-      .locator("xpath=ancestor::*[contains(@class,'mb-3')][1]//input")
-      .first();
-    const target = String(step.targetPerDay);
-    // NumberStepperField is a controlled React Native Web input. Clearing it
-    // and then typing can race a controlled-value re-render on CI, producing
-    // values such as `31` when the requested target is `3`. A single fill
-    // dispatches the intended value atomically; the assertion makes the
-    // harness fail at input synchronization rather than after persistence.
-    await input.fill(target);
-    await expect(input).toHaveValue(target);
-  }
-  await page.getByText('Create habit', { exact: true }).locator('..').click({ force: true });
+  // HabitGardenScreen defaults its Daily target input to '8'; always set the
+  // explicit target (defaulting to 1) so persisted target_per_day matches step.
+  const target = String(step.targetPerDay ?? 1);
+  const targetInput = page.getByLabel('Daily target value');
+  await targetInput.fill(target);
+  await expect(targetInput).toHaveValue(target);
+  await page.getByRole('button', { name: 'Create Habit', exact: true }).click();
   await expect(activeScopedText(page, step.name)).toBeVisible({ timeout: 15_000 });
   return `createHabit name=${JSON.stringify(step.name)} target=${step.targetPerDay ?? 1}`;
 }
@@ -242,16 +284,26 @@ export async function actionTickHabit(
 ): Promise<string> {
   await ensureApp(page);
   await switchSection(page, 'habits');
-  const ring = page
-    .locator(ACTIVE_SECTION_SELECTOR)
-    .getByLabel(new RegExp(`^${escRegExp(step.name)}: \\d+ of \\d+ today`))
+  const section = page.locator('#sh-section-panel-habits');
+  const detailsBtn = section
+    .getByRole('button', {
+      name: new RegExp(`^Open ${escRegExp(step.name)} details\\.`),
+    })
     .first();
-  await expect(ring).toBeVisible({ timeout: 15_000 });
+  await expect(detailsBtn).toBeVisible({ timeout: 15_000 });
+  const card = detailsBtn.locator('..');
+  const checkInBtn = card
+    .getByRole('button', { name: /^(?:Check In Today|Check in \+1 \(\d+\/\d+\)|Completed)$/ })
+    .first();
+  await expect(checkInBtn).toBeVisible({ timeout: 15_000 });
   const times = step.times ?? 1;
   for (let i = 0; i < times; i++) {
-    const before = await ring.getAttribute('aria-label');
-    await ring.click({ force: true });
-    await expect.poll(() => ring.getAttribute('aria-label'), { timeout: 15_000 }).not.toBe(before);
+    const before = await detailsBtn.getAttribute('aria-label');
+    await checkInBtn.click();
+    await expect
+      .poll(() => detailsBtn.getAttribute('aria-label'), { timeout: 15_000 })
+      .not.toBe(before);
+    await dismissMilestoneIfOpen(page);
   }
   return `tickHabit name=${JSON.stringify(step.name)} x${times}`;
 }
@@ -262,33 +314,32 @@ export async function actionLogCalories(
 ): Promise<string> {
   await ensureApp(page);
   await switchSection(page, 'calories');
-  // The Calories form has no calories field — kcal is derived from macros
-  // (kcalFromMacros). Use a carbs-only split so the stored kcal equals the
-  // declared `calories` exactly (4 kcal/g of carbs); scenario authors should
-  // declare a multiple of 4 for exact row-oracles.
   const cal = Math.max(0, Math.round(Number(step.calories) || 0));
   const carbs = Math.round(cal / 4);
-  await page.locator('#cal-entry-food').waitFor({ state: 'visible', timeout: 15_000 });
-  await fillCaloriesMacros(page, step.food, String(0), String(carbs), String(0), String(0));
-  await expect
-    .poll(() => page.locator('#cal-entry-food').inputValue(), { timeout: 5_000 })
-    .toBe(step.food);
-  if (step.mealType) {
-    const label = step.mealType[0].toUpperCase() + step.mealType.slice(1);
-    await page
-      .locator('div[style*="pointer-events: auto"]')
-      .getByRole('button', { name: label, exact: true })
-      .click({ force: true });
+  await fillCaloriesMacros(page, step.food, '0', String(carbs), '0', '0');
+  const dialog = page.getByRole('dialog').filter({ hasText: 'Log a Meal' }).first();
+  const modalScope =
+    (await dialog.count()) > 0 && (await dialog.isVisible().catch(() => false)) ? dialog : page;
+  const foodInput = modalScope.getByPlaceholder(/^Meal name/i).first();
+  await expect.poll(() => foodInput.inputValue(), { timeout: 5_000 }).toBe(step.food);
+  // Ensure the exact requested calorie figure is persisted even when cal is not a multiple of 4.
+  if (carbs * 4 !== cal) {
+    await modalScope
+      .getByText('KCAL', { exact: true })
+      .locator('..')
+      .locator('input')
+      .first()
+      .fill(String(cal));
   }
-  await page
-    .getByRole('button', { name: 'Save calorie entry', exact: true })
-    .click({ force: true });
+  if (step.mealType) {
+    const courseLabel = MEAL_COURSE_LABELS[step.mealType];
+    await modalScope.getByRole('button', { name: courseLabel, exact: true }).first().click();
+  }
+  await clickCaloriesAddEntry(page);
   await expect(activeScopedText(page, step.food)).toBeVisible({
     timeout: 15_000,
   });
-  // The Pop row renders the food name and its kcal as separate nodes; assert
-  // both so a row is only accepted when the exact entry is on screen.
-  await expect(activeScopedText(page, `${cal} kcal`)).toBeVisible({ timeout: 15_000 });
+  await expect(activeScopedText(page, String(cal))).toBeVisible({ timeout: 15_000 });
   return `logCalories food=${JSON.stringify(step.food)} kcal=${cal}`;
 }
 
@@ -299,7 +350,7 @@ export async function actionBuildRoutine(
   await ensureApp(page);
   await switchSection(page, 'workout');
   await fillRoutineName(page, step.name);
-  await page.getByText('Add routine', { exact: true }).click();
+  await page.getByRole('button', { name: 'Save Routine', exact: true }).click();
   await expect(activeScopedText(page, step.name)).toBeVisible({ timeout: 15_000 });
   return `buildRoutine name=${JSON.stringify(step.name)}`;
 }
@@ -311,8 +362,19 @@ export async function actionStartPomodoro(
   await ensureApp(page);
   await switchSection(page, 'pomodoro');
   const mode = step.mode ?? 'focus';
-  await page.getByText('Start focus', { exact: true }).click();
-  await expect(page.getByText('Pause', { exact: true })).toBeEnabled({ timeout: 5_000 });
+  const section = page.locator('#sh-section-panel-pomodoro');
+  const toggleBtn = section
+    .getByRole('button', { name: /^(?:Engage Focus|Resume Flow|Pause Flow)$/ })
+    .first();
+  await expect(toggleBtn).toBeVisible({ timeout: 15_000 });
+  const label =
+    (await toggleBtn.getAttribute('aria-label')) ?? (await toggleBtn.textContent()) ?? '';
+  if (!/Pause Flow/i.test(label)) {
+    await toggleBtn.click();
+  }
+  await expect(section.getByRole('button', { name: 'Pause Flow', exact: true })).toBeEnabled({
+    timeout: 10_000,
+  });
   return `startPomodoro mode=${mode}`;
 }
 

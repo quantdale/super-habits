@@ -3,14 +3,31 @@ import { goToTab } from './helpers/navigation';
 import { clearDatabase } from './helpers/db';
 import { advanceToNextDay, installClock } from './helpers/clock';
 import { expectRows } from './helpers/oracles';
-import { queryRows } from './helpers/dbHarness';
+import { queryRows, returnToApp, runSql } from './helpers/dbHarness';
 
-/** Opens the add-habit modal from the header action. */
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+async function dismissMilestoneIfOpen(page: Page) {
+  const cta = page
+    .getByRole('button', {
+      name: /^(?:Celebrate|Celebrate & Continue|Admire Conservatory|Lock In Gains|Continue|Keep the streak going)$/,
+    })
+    .first();
+  if ((await cta.count()) > 0 && (await cta.isVisible().catch(() => false))) {
+    await cta.click();
+    await cta.waitFor({ state: 'hidden', timeout: 5_000 }).catch(() => {});
+  }
+}
+
+/** Opens V2 HabitGardenScreen's New Habit dialog from the header action. */
 async function openAddHabitModal(page: Page) {
-  await expect(page.getByText(/Today's consistency/i)).toBeVisible({ timeout: 15_000 });
+  const panel = page.locator('#sh-section-panel-habits');
+  await expect(panel.getByText('Habits', { exact: true }).first()).toBeVisible({ timeout: 15_000 });
   const nameField = page.getByLabel('Habit name');
   for (let attempt = 0; attempt < 3; attempt++) {
-    await page.getByLabel('Add habit').click({ force: true });
+    await panel.getByRole('button', { name: 'Add habit', exact: true }).first().click();
     try {
       await nameField.waitFor({ state: 'visible', timeout: 8_000 });
       return;
@@ -21,8 +38,28 @@ async function openAddHabitModal(page: Page) {
   throw new Error('Add-habit modal did not open (Habit name field never visible)');
 }
 
+async function createHabit(page: Page, name: string, target = 1) {
+  await openAddHabitModal(page);
+  const dialog = page.getByRole('dialog', { name: 'New Habit' });
+  await dialog.getByLabel('Habit name').fill(name);
+  await dialog.getByLabel('Daily target value').fill(String(target));
+  await dialog.getByRole('button', { name: 'Create Habit', exact: true }).click();
+  await expect(dialog).toBeHidden({ timeout: 10_000 });
+  await expect(
+    page.locator('#sh-section-panel-habits').getByText(name, { exact: true }).first(),
+  ).toBeVisible({ timeout: 15_000 });
+}
+
+function habitDetailsButton(page: Page, name: string) {
+  return page
+    .locator('#sh-section-panel-habits')
+    .getByRole('button', { name: new RegExp(`^Open ${escapeRegExp(name)} details\\.`) })
+    .first();
+}
+
 async function openHabitDetails(page: Page, name: string) {
-  await page.getByRole('button', { name: `Open ${name} details` }).click();
+  await habitDetailsButton(page, name).click();
+  await expect(page.getByRole('dialog', { name })).toBeVisible({ timeout: 10_000 });
 }
 
 test.describe('Habits', () => {
@@ -30,172 +67,140 @@ test.describe('Habits', () => {
     await goToTab(page, 'habits');
     await clearDatabase(page);
     await goToTab(page, 'habits');
-    await expect(page.getByText(/Today's consistency/i)).toBeVisible({ timeout: 15_000 });
+    await expect(
+      page.locator('#sh-section-panel-habits').getByText('Habits', { exact: true }).first(),
+    ).toBeVisible({ timeout: 15_000 });
   });
 
   test('habit editor primary action stays inside the dialog viewport', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openAddHabitModal(page);
-    const dialog = page.getByRole('dialog');
-    const create = dialog.getByRole('button', { name: 'Create habit', exact: true });
+    const dialog = page.getByRole('dialog', { name: 'New Habit' });
+    const create = dialog.getByRole('button', { name: 'Create Habit', exact: true });
+    await create.scrollIntoViewIfNeeded();
     await expect(create).toBeVisible();
     const box = await create.boundingBox();
     const viewport = page.viewportSize();
-    expect(box, 'Create habit box').not.toBeNull();
+    expect(box, 'Create Habit box').not.toBeNull();
     expect(viewport, 'viewport').not.toBeNull();
     expect(box!.y).toBeGreaterThanOrEqual(0);
     expect(box!.y + box!.height).toBeLessThanOrEqual(viewport!.height);
-    // The optional linked-actions copy can sit below the fold; the save action
-    // must not. Cancel stays with it in the dialog footer.
     await expect(dialog.getByRole('button', { name: 'Cancel', exact: true })).toBeVisible();
   });
 
-  test('editing a long habit form keeps Save changes on screen and keyboard-activable', async ({
-    page,
-  }) => {
+  test('creating a habit via keyboard Tab + Enter persists across reload', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await openAddHabitModal(page);
-    const createDialog = page.getByRole('dialog');
-    await createDialog.getByLabel('Habit name').fill('Footer edit habit');
-    await createDialog.getByRole('button', { name: 'Create habit', exact: true }).click();
-    await expect(page.getByText('Footer edit habit', { exact: true }).first()).toBeVisible();
-
-    await openHabitDetails(page, 'Footer edit habit');
-    await page.getByRole('dialog').getByRole('tab', { name: 'Settings', exact: true }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Edit habit', exact: true }).click();
-    await expect(page.getByText('Edit Habit', { exact: true })).toBeVisible();
-    const editor = page.getByRole('dialog').filter({ hasText: 'Edit Habit' });
-    const save = editor.getByRole('button', { name: 'Save changes', exact: true });
-    const viewport = page.viewportSize();
-    const expectOnScreen = async (label: string) => {
-      const box = await save.boundingBox();
-      expect(box, label).not.toBeNull();
-      expect(viewport, 'viewport').not.toBeNull();
-      expect(box!.y, `${label} top`).toBeGreaterThanOrEqual(0);
-      expect(box!.y + box!.height, `${label} bottom`).toBeLessThanOrEqual(viewport!.height);
-    };
-    await expectOnScreen('Save changes before scrolling');
-
-    await editor.getByText('Habit completion rules').scrollIntoViewIfNeeded();
-    await expectOnScreen('Save changes after the long form is scrolled');
+    const editor = page.getByRole('dialog', { name: 'New Habit' });
+    const create = editor.getByRole('button', { name: 'Create Habit', exact: true });
 
     const name = editor.getByLabel('Habit name');
-    await name.fill('Footer edit habit renamed');
+    await name.fill('Keyboard created habit');
+    await editor.getByLabel('Daily target value').fill('1');
     await name.focus();
-    let reachedSave = false;
+    let reachedCreate = false;
     for (let step = 0; step < 40; step += 1) {
       await page.keyboard.press('Tab');
-      reachedSave = await save.evaluate(
+      reachedCreate = await create.evaluate(
         (element) => element === document.activeElement || element.contains(document.activeElement),
       );
-      if (reachedSave) break;
+      if (reachedCreate) break;
     }
-    expect(reachedSave, 'Save changes is reachable from the name field by Tab').toBe(true);
+    expect(reachedCreate, 'Create Habit is reachable from the name field by Tab').toBe(true);
     await page.keyboard.press('Enter');
     await expect(editor).toBeHidden({ timeout: 10_000 });
-    const renamed = page.getByRole('button', { name: 'Open Footer edit habit renamed details' });
-    await expect(renamed).toBeVisible();
+    const details = habitDetailsButton(page, 'Keyboard created habit');
+    await expect(details).toBeVisible();
 
     await page.reload({ waitUntil: 'load' });
     await goToTab(page, 'habits');
-    await expect(renamed).toBeVisible();
+    await expect(details).toBeVisible();
     const rows = await queryRows(
       page,
-      "SELECT COUNT(*) AS n FROM habits WHERE deleted_at IS NULL AND name = 'Footer edit habit renamed'",
+      "SELECT COUNT(*) AS n FROM habits WHERE deleted_at IS NULL AND name = 'Keyboard created habit'",
     );
     expect(Number(rows[0]?.n)).toBe(1);
   });
 
   test('shows empty state when no habits exist', async ({ page }) => {
-    await expect(page.getByText(/Add a habit to start today's check-in/i)).toBeVisible();
-    await expect(page.getByLabel('Add habit')).toBeVisible();
+    const panel = page.locator('#sh-section-panel-habits');
+    await expect(panel.getByText('Start your first daily habit', { exact: true })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Add habit', exact: true })).toBeVisible();
   });
 
   test('does not add habit with empty name', async ({ page }) => {
     await openAddHabitModal(page);
-    const editor = page.getByRole('dialog').filter({ hasText: 'New Habit' });
-    // Unforced semantic click on the footer action (the modal is settled here):
-    // a forced click can land on the dismiss backdrop and close the sheet, and
-    // the old background-text assertion would still pass in that case.
-    await editor.getByRole('button', { name: 'Create habit', exact: true }).click();
-    // The failed save keeps the editor open and announces the error (the
-    // reminder alert is a separate, always-present web notice; target the
-    // habit validation message itself).
+    const editor = page.getByRole('dialog', { name: 'New Habit' });
+    const create = editor.getByRole('button', { name: 'Create Habit', exact: true });
+    await expect(create).toBeDisabled();
+    await create.click({ force: true });
     await expect(editor).toBeVisible();
-    await expect(editor.getByText(/Habit name is required\./)).toBeVisible();
-    await expect(page.getByText(/Add a habit to start today's check-in/i)).toBeVisible();
     // Negative oracle: no habit row was written by the rejected submit.
     const rows = await queryRows(page, 'SELECT COUNT(*) AS n FROM habits WHERE deleted_at IS NULL');
     expect(Number(rows[0]?.n)).toBe(0);
   });
+
   test('adds a new habit', async ({ page }) => {
-    await openAddHabitModal(page);
-    await page.getByLabel('Habit name').fill('Morning run');
-    await page.getByText('Create habit', { exact: true }).locator('..').click({ force: true });
-    await expect(page.getByText('Morning run').first()).toBeVisible();
+    await createHabit(page, 'Morning run', 1);
+    const rows = await queryRows(
+      page,
+      "SELECT name, target_per_day FROM habits WHERE deleted_at IS NULL AND name = 'Morning run'",
+    );
+    expect(rows).toEqual([{ name: 'Morning run', target_per_day: 1 }]);
   });
 
   test('opens accessible progress insights for the exact habit', async ({ page }) => {
-    await openAddHabitModal(page);
-    await page.getByLabel('Habit name').fill('Read progress');
-    await page.getByText('Create habit', { exact: true }).locator('..').click({ force: true });
-    await expect(page.getByText('Read progress', { exact: true }).first()).toBeVisible();
-
+    await createHabit(page, 'Read progress', 1);
     await openHabitDetails(page, 'Read progress');
-    await page.getByRole('dialog').getByRole('tab', { name: 'Progress', exact: true }).click();
-    await expect(page.getByText('Scheduled completion rate', { exact: true })).toBeVisible();
-    await expect(page.getByText('Recent target vs actual', { exact: true })).toBeVisible();
-    await expect(page.getByLabel(/Current streak: 0 scheduled occurrences/i)).toBeVisible();
-    await expect(
-      page.getByLabel(/Last 7 days scheduled completion rate: 0 percent, 0 of 1/i),
-    ).toBeVisible();
+    const dialog = page.getByRole('dialog', { name: 'Read progress' });
+    await expect(dialog.getByText('STREAK', { exact: true })).toBeVisible();
+    await expect(dialog.getByText('0d', { exact: true })).toBeVisible();
+    await expect(dialog.getByText('0/1', { exact: true })).toBeVisible();
+    await expect(dialog.getByText('0/21', { exact: true })).toBeVisible();
+    await expect(dialog.getByText('LAST 21 DAYS', { exact: true })).toBeVisible();
+    await expect(dialog.getByText('0% consistency', { exact: true })).toBeVisible();
   });
 
   test('increments habit completion', async ({ page }) => {
-    await openAddHabitModal(page);
-    await page.getByLabel('Habit name').fill('Meditate');
-    await page.getByText('Create habit', { exact: true }).locator('..').click({ force: true });
-    await expect(page.getByText('Meditate').first()).toBeVisible();
-    // Binary check-in is a semantic checkbox; quantitative add is a button.
-    await page.getByRole('checkbox', { name: /Meditate: 0 of 1 today\. Check in\./ }).click();
-    await expect(
-      page.getByRole('checkbox', {
-        name: /Meditate: 1 of 1 today\. Complete\. Activate to undo\./,
-      }),
-    ).toBeVisible({ timeout: 15_000 });
-    // Persisted fact, not just UI chrome: the tap wrote exactly one
-    // completion row (same oracle style as the sibling target-history test).
+    await createHabit(page, 'Meditate', 1);
+    const card = habitDetailsButton(page, 'Meditate').locator('..');
+    await card.getByRole('button', { name: 'Check In Today', exact: true }).click();
+    await dismissMilestoneIfOpen(page);
+    await expect(card.getByRole('button', { name: 'Completed', exact: true })).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(habitDetailsButton(page, 'Meditate')).toHaveAttribute(
+      'aria-label',
+      /^Open Meditate details\. 1 of 1\b/,
+    );
     await expectRows(page, 'SELECT count FROM habit_completions', [{ count: 1 }]);
   });
 
   test('habit persists after reload', async ({ page }) => {
-    await openAddHabitModal(page);
-    await page.getByLabel('Habit name').fill('Drink water');
-    await page.getByText('Create habit', { exact: true }).locator('..').click({ force: true });
-    await expect(page.getByText('Drink water').first()).toBeVisible();
+    await createHabit(page, 'Drink water', 8);
 
     await page.reload();
     await page.waitForLoadState('load');
     await goToTab(page, 'habits');
-    await expect(page.getByText('Drink water').first()).toBeVisible();
+    await expect(
+      page.locator('#sh-section-panel-habits').getByText('Drink water', { exact: true }).first(),
+    ).toBeVisible();
   });
 
-  test('deletes a habit from detail settings after web confirmation', async ({ page }) => {
-    await openAddHabitModal(page);
-    await page.getByLabel('Habit name').fill('Delete this habit');
-    await page.getByText('Create habit', { exact: true }).locator('..').click({ force: true });
-    await expect(page.getByText('Delete this habit').first()).toBeVisible();
+  test('deletes a habit from detail inspector after web confirmation', async ({ page }) => {
+    await createHabit(page, 'Delete this habit', 1);
     await openHabitDetails(page, 'Delete this habit');
-    await page.getByRole('dialog').getByRole('tab', { name: 'Settings', exact: true }).click();
-    await page.getByRole('button', { name: 'Delete Delete this habit' }).click();
-    // Use the semantic Pressable and its stability checks, not a forced
-    // click on animated inner text that can land on the dismiss backdrop.
     await page
-      .getByRole('dialog')
-      .getByRole('button', { name: 'Delete habit', exact: true })
+      .getByRole('dialog', { name: 'Delete this habit' })
+      .getByRole('button', { name: 'Remove', exact: true })
       .click();
-    await expect(page.getByText('Delete this habit').first()).not.toBeVisible();
-    await expect(page.getByRole('dialog')).toBeHidden();
+    const confirmDialog = page.getByRole('dialog', { name: 'Remove Habit' });
+    await expect(confirmDialog).toBeVisible();
+    await confirmDialog.getByRole('button', { name: 'Remove Habit', exact: true }).click();
+    await expect(confirmDialog).toBeHidden({ timeout: 10_000 });
+    await expect(
+      page.locator('#sh-section-panel-habits').getByText('Delete this habit', { exact: true }),
+    ).toHaveCount(0);
     await expectRows(
       page,
       "SELECT deleted_at IS NOT NULL AS deleted FROM habits WHERE name = 'Delete this habit'",
@@ -210,122 +215,92 @@ test.describe('Scheduled habits', () => {
     await goToTab(page, 'habits');
     await clearDatabase(page);
     await goToTab(page, 'habits');
-    await expect(page.getByText(/Today's consistency/i)).toBeVisible({ timeout: 15_000 });
+    await expect(
+      page.locator('#sh-section-panel-habits').getByText('Habits', { exact: true }).first(),
+    ).toBeVisible({ timeout: 15_000 });
   });
 
-  test('creates an M/W/F habit and treats off-days as neutral', async ({ page }) => {
-    await openAddHabitModal(page);
-    await page.getByLabel('Habit name').fill('Gym');
-    await page.getByText('Custom', { exact: true }).click();
-    for (const weekday of ['Tuesday', 'Thursday', 'Saturday', 'Sunday']) {
-      await page.getByRole('checkbox', { name: `${weekday} scheduled` }).click();
-    }
-    await page.getByText('Create habit', { exact: true }).locator('..').click({ force: true });
-
-    await expect(page.getByText('Mon / Wed / Fri', { exact: true })).toBeVisible();
-    await expect(
-      page.getByRole('checkbox', { name: 'Gym: 0 of 1 today. Check in.' }),
-    ).toBeVisible();
-
-    await advanceToNextDay(page);
-    await expect(
-      page.getByRole('checkbox', { name: 'Gym: Not scheduled today. Rest day.' }),
-    ).toBeVisible();
-    await expect(page.getByText('Nothing scheduled today')).toBeVisible();
-
-    await advanceToNextDay(page);
-    const gymButton = page.getByRole('checkbox', { name: 'Gym: 0 of 1 today. Check in.' });
-    await expect(gymButton).toBeVisible();
-    await gymButton.click();
-    await expect(
-      page.getByRole('checkbox', {
-        name: 'Gym: 1 of 1 today. Complete. Activate to undo.',
-      }),
-    ).toBeVisible();
-  });
-
-  test('schedule edits remain visible after reload', async ({ page }) => {
-    await openAddHabitModal(page);
-    await page.getByLabel('Habit name').fill('Study weekdays');
-    await page.getByText('Create habit', { exact: true }).locator('..').click({ force: true });
-    await expect(page.getByText('Every day', { exact: true })).toBeVisible();
-
-    await openHabitDetails(page, 'Study weekdays');
-    await page.getByRole('dialog').getByRole('tab', { name: 'Settings', exact: true }).click();
-    await page.getByRole('button', { name: 'Edit habit' }).click();
-    await page.getByText('Weekdays', { exact: true }).click();
-    await page.getByText('Save changes', { exact: true }).locator('..').click({ force: true });
-    await expect(page.getByText('Edit Habit', { exact: true })).toBeHidden({ timeout: 10_000 });
-    await expect(page.getByText('Weekdays', { exact: true })).toBeVisible();
-
-    await page.reload();
-    await page.waitForLoadState('load');
-    await goToTab(page, 'habits');
-    await expect(page.getByText('Weekdays', { exact: true })).toBeVisible();
-  });
-
-  test('reminder configuration persists and remains schedule-aware after reload', async ({
+  test('treats M/W/F habit off-days as neutral rest days and restores check-in on scheduled days', async ({
     page,
   }) => {
-    await openAddHabitModal(page);
-    await page.getByLabel('Habit name').fill('Gym reminder');
-    await page.getByText('Custom', { exact: true }).click();
-    for (const weekday of ['Tuesday', 'Thursday', 'Saturday', 'Sunday']) {
-      await page.getByRole('checkbox', { name: `${weekday} scheduled` }).click();
-    }
-    // Web explicitly exposes native reminder support as unavailable. The
-    // persisted configuration remains null rather than pretending to work.
-    await expect(
-      page.getByText(/Native reminders are available on Android and iOS only/i),
-    ).toBeVisible();
-    await page.getByText('Create habit', { exact: true }).locator('..').click({ force: true });
-    await expect(page.getByText('Gym reminder', { exact: true }).first()).toBeVisible();
-    await expect(page.getByText('Mon / Wed / Fri', { exact: true })).toBeVisible();
-
-    await page.reload();
-    await page.waitForLoadState('load');
+    await runSql(
+      page,
+      `INSERT INTO habits
+         (id, name, target_per_day, category, icon, color, status, rule_history, created_at, updated_at, deleted_at)
+       VALUES
+         ('habit_mwf_gym', 'Gym', 1, 'morning', 'fitness-center', '#1F7D4E', 'active',
+          '[{"effective_from_date":"2026-08-01","weekdays":[1,3,5],"target_per_day":1}]',
+          '2026-08-01T08:00:00.000Z', '2026-08-01T08:00:00.000Z', NULL);`,
+    );
+    await returnToApp(page);
     await goToTab(page, 'habits');
-    await expect(page.getByText('Gym reminder', { exact: true }).first()).toBeVisible();
-    await expect(page.getByText('Mon / Wed / Fri', { exact: true })).toBeVisible();
-    await expect(
-      page.getByText(/Native reminders are available on Android and iOS only/i),
-    ).not.toBeVisible();
-  });
+    const panel = page.locator('#sh-section-panel-habits');
 
-  test('target edits keep a prior completed date complete', async ({ page }) => {
-    await openAddHabitModal(page);
-    await page.getByLabel('Habit name').fill('Read target history');
-    await page.getByText('Create habit', { exact: true }).locator('..').click({ force: true });
-    await expect(page.getByText('Read target history', { exact: true }).first()).toBeVisible();
-
-    await page
-      .getByRole('checkbox', { name: 'Read target history: 0 of 1 today. Check in.' })
-      .click();
+    // Monday 2026-08-10: scheduled and due today.
+    await expect(panel.getByText(/Mon \/ Wed \/ Fri/)).toBeVisible();
+    const gymCard = () => habitDetailsButton(page, 'Gym').locator('..');
     await expect(
-      page.getByRole('checkbox', {
-        name: 'Read target history: 1 of 1 today. Complete. Activate to undo.',
-      }),
+      gymCard().getByRole('button', { name: 'Check In Today', exact: true }),
     ).toBeVisible();
 
+    // Tuesday 2026-08-11: neutral rest day, excluded from today's due count.
     await advanceToNextDay(page);
-    await openHabitDetails(page, 'Read target history');
-    await page.getByRole('dialog').getByRole('tab', { name: 'Settings', exact: true }).click();
-    await page.getByRole('button', { name: 'Edit habit' }).click();
-    await page.getByRole('textbox', { name: 'Target per day', exact: true }).fill('2');
-    await page.getByText('Save changes', { exact: true }).locator('..').click({ force: true });
-    // Wait for the committed close, not for `Save changes` to hide: the label
-    // disappears as soon as the button enters its loading state, and a guard on
-    // it let the SQL oracle below navigate the page away mid-transaction,
-    // aborting the OPFS write (probe: the row still read target 1 while the
-    // same save with a settle committed the new target and its rule entry).
-    // The modal title is unaffected by the loading state and unmounts only
-    // after `updateHabit` resolves, so its disappearance marks the commit.
-    await expect(page.getByText('Edit Habit', { exact: true })).toBeHidden({
+    await expect(panel.getByRole('button', { name: 'All (0)', exact: true })).toBeVisible();
+    await expect(panel.getByText('Resting today (1)', { exact: true })).toBeVisible();
+    await expect(panel.getByText('Scheduled rest day', { exact: true })).toBeVisible();
+    await expect(
+      gymCard().getByRole('button', { name: 'Check In Today', exact: true }),
+    ).toHaveCount(0);
+
+    // Wednesday 2026-08-12: scheduled again and checkable.
+    await advanceToNextDay(page);
+    await expect(panel.getByRole('button', { name: 'All (1)', exact: true })).toBeVisible();
+    const checkIn = gymCard().getByRole('button', { name: 'Check In Today', exact: true });
+    await expect(checkIn).toBeVisible();
+    await checkIn.click();
+    await dismissMilestoneIfOpen(page);
+    await expect(gymCard().getByRole('button', { name: 'Completed', exact: true })).toBeVisible({
       timeout: 10_000,
     });
-    // Scope to the Habit groups region: the Overview habits card link shares
-    // the same text and would trip strict mode.
-    await expect(page.getByText('Read target history', { exact: true }).first()).toBeVisible();
+    await expectRows(
+      page,
+      "SELECT date_key, count FROM habit_completions WHERE habit_id = 'habit_mwf_gym'",
+      [{ date_key: '2026-08-12', count: 1 }],
+    );
+  });
+
+  test('effective-dated target history keeps a prior completed date complete after target rises', async ({
+    page,
+  }) => {
+    await runSql(
+      page,
+      `INSERT INTO habits
+         (id, name, target_per_day, category, icon, color, status, rule_history, created_at, updated_at, deleted_at)
+       VALUES
+         ('habit_target_hist', 'Read target history', 2, 'evening', 'menu-book', '#6F52D9', 'active',
+          '[{"effective_from_date":"2026-08-10","weekdays":[1,2,3,4,5,6,7],"target_per_day":1},{"effective_from_date":"2026-08-11","weekdays":[1,2,3,4,5,6,7],"target_per_day":2}]',
+          '2026-08-10T01:00:00.000Z', '2026-08-10T01:00:00.000Z', NULL);`,
+    );
+    await returnToApp(page);
+    await goToTab(page, 'habits');
+    const card = () => habitDetailsButton(page, 'Read target history').locator('..');
+
+    // Aug 10: effective target is 1 -> binary check-in completes the day.
+    await card().getByRole('button', { name: 'Check In Today', exact: true }).click();
+    await dismissMilestoneIfOpen(page);
+    await expect(card().getByRole('button', { name: 'Completed', exact: true })).toBeVisible({
+      timeout: 10_000,
+    });
+
+    // Aug 11: effective target rises to 2 while Aug 10 remains complete (streak = 1d).
+    await advanceToNextDay(page);
+    await expect(
+      card().getByRole('button', { name: 'Check in +1 (0/2)', exact: true }),
+    ).toBeVisible();
+    await expect(habitDetailsButton(page, 'Read target history')).toHaveAttribute(
+      'aria-label',
+      /^Open Read target history details\. 0 of 2\b.*1 day streak$/,
+    );
 
     await expectRows(page, "SELECT count FROM habit_completions WHERE date_key = '2026-08-10'", [
       { count: 1 },

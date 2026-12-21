@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import { defineJourney } from '../helpers/journey';
 import { ACTIVE_SECTION_SELECTOR, expectRows, switchSection } from '../helpers/oracles';
 import { resetAll } from '../helpers/reset';
-import { returnToApp, runSql } from '../helpers/dbHarness';
+import { queryRows, returnToApp, runSql } from '../helpers/dbHarness';
 import { openNewTodoModal, submitTodoModal } from '../helpers/navigation';
 
 /**
@@ -15,17 +15,11 @@ import { openNewTodoModal, submitTodoModal } from '../helpers/navigation';
  *
  * Scenario: source todo "Finish retro review report" is linked to target todo
  * "Drink water after the retro" with the `todo.completed` trigger and the
- * `todo.complete` effect. All source/target interactions happen through the
- * real UI (the todos list checkbox); the rule itself is authored through the
- * todo editor's Linked Actions card. The orchestrating engine's execution rows
- * are asserted with row-level oracles (`linked_action_events`,
- * `linked_action_executions`, `linked_action_rules`, `todos`).
- *
- * Why the target deletion is done with SQL and not the UI delete: the app's
- * `removeTodo()` path deliberately soft-deletes the rule referencing the
- * target as well (cleanup), which makes `target_missing` unreachable through
- * a pure UI delete. Deleting the row directly simulates the stale-link state
- * the engine's defensive skip exists for (target gone, rule still active).
+ * `todo.complete` effect. Source and target todos are created and toggled
+ * through the real V2 `QuestBoardScreen` UI; the active `linked_action_rules`
+ * row is persisted directly (V2 does not mount the legacy inline rule-authoring
+ * modal, while the live linked-action engine runs on every `flipTodo` write).
+ * All execution, event, rule, and target assertions use SQLite row oracles.
  */
 
 const SOURCE = 'Finish retro review report';
@@ -41,92 +35,87 @@ function executionsSql(): string {
     ORDER BY e.created_at ASC`;
 }
 
-/** @returns the authoritative summary atoms rendered in the Todos hero. */
+/** Assert the authoritative Today / Completed filter-chip counts on QuestBoardScreen. */
 async function expectQueueCounts(page: Page, pending: number, completed: number): Promise<void> {
-  await expect(page.getByText(`${pending} left`, { exact: true })).toBeVisible();
+  const panel = page.locator('#sh-section-panel-todos');
+  await expect(panel.getByRole('button', { name: `Today (${pending})`, exact: true })).toBeVisible({
+    timeout: 15_000,
+  });
   await expect(
-    page.getByText(`${completed} of ${pending + completed} tasks complete`, { exact: true }),
-  ).toBeVisible();
+    panel.getByRole('button', { name: `Completed (${completed})`, exact: true }),
+  ).toBeVisible({ timeout: 15_000 });
 }
 
-/** Toggle the semantic todo checkbox in the active section and wait for the
- * refresh to commit before a journey issues another toggle. */
+/** Toggle the semantic todo checkbox in V2 QuestBoardScreen and wait for commit. */
 async function toggleTodo(page: Page, title: string): Promise<void> {
   const escapedTitle = title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const checkbox = page
     .locator(ACTIVE_SECTION_SELECTOR)
-    .getByRole('checkbox', { name: new RegExp(`^Mark (?:in)?complete: ${escapedTitle}$`) });
-  const before = await checkbox.getAttribute('aria-checked');
+    .getByRole('checkbox', { name: new RegExp(`^(?:Complete|Reopen) ${escapedTitle}$`) });
+  await expect(checkbox).toBeVisible({ timeout: 15_000 });
+  const oldLabel = (await checkbox.getAttribute('aria-label')) ?? '';
   await checkbox.click({ force: true });
-  const expected = before === 'true' ? 'false' : 'true';
-  await expect
-    .poll(
-      async () => {
-        const current = await page
-          .locator(ACTIVE_SECTION_SELECTOR)
-          .locator('[role="checkbox"]')
-          .evaluateAll(
-            (elements, target) =>
-              elements
-                .find((element) =>
-                  (element.getAttribute('aria-label') ?? '').endsWith(`: ${target}`),
-                )
-                ?.getAttribute('aria-checked') ?? null,
-            title,
-          );
-        // Completing a pending todo moves it to Completed, and uncompleting a
-        // todo on the Completed tab moves it back to All, so its checkbox leaves
-        // the current list when the refresh commits.
-        return current === expected || current === null;
-      },
-      { timeout: 15_000 },
-    )
-    .toBe(true);
+  // Completing moves the row from Today -> Completed; reopening moves Completed -> Today.
+  await expect(
+    page.locator(ACTIVE_SECTION_SELECTOR).getByRole('checkbox', { name: oldLabel, exact: true }),
+  ).toHaveCount(0, { timeout: 15_000 });
 }
 
-/** Reveal the Completed section if it is currently hidden. Waits for the toggle
- * to exist first: right after a section switch the todo list loads async, and a
- * non-waiting count() check would race the render and skip the click. */
-async function ensureCompletedShown(page: Page): Promise<void> {
-  const show = page.getByText(/^Show completed/);
-  await expect(show)
-    .toBeVisible({ timeout: 15_000 })
-    .catch(() => {
-      // No completed items (or already shown) — nothing to reveal.
-    });
-  if ((await show.count()) > 0) {
-    await show.click({ force: true });
-    await expect(page.getByRole('button', { name: 'Completed', exact: true })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+async function selectCompletedTab(page: Page): Promise<void> {
+  const panel = page.locator('#sh-section-panel-todos');
+  const chip = panel.getByRole('button', { name: /^Completed \(\d+\)$/ }).first();
+  await expect(chip).toBeVisible({ timeout: 15_000 });
+  const count = Number(/\((\d+)\)/.exec((await chip.getAttribute('aria-label')) ?? '')?.[1] ?? 0);
+  await chip.click();
+  // FilterChip's selected state is not exposed to the web a11y tree
+  // (RN-web ignores accessibilityState), so assert the observable list state:
+  // the Completed view lists only reopenable rows.
+  await expect(panel.getByRole('checkbox', { name: /^Complete / })).toHaveCount(0);
+  if (count > 0) {
+    await expect(panel.getByRole('checkbox', { name: /^Reopen / }).first()).toBeVisible();
   }
 }
 
-/** Author the `todo.completed -> todo.complete` rule on the source todo. */
-async function authorSourceRule(page: Page): Promise<void> {
-  await page.getByText('Add linked action', { exact: true }).locator('..').click({ force: true });
-  await expect(page.getByText('Task completed', { exact: true })).toBeVisible();
-  await page.getByText('Task completed', { exact: true }).click({ force: true });
+async function selectOpenTab(page: Page): Promise<void> {
+  const panel = page.locator('#sh-section-panel-todos');
+  const chip = panel.getByRole('button', { name: /^Today \(\d+\)$/ }).first();
+  await expect(chip).toBeVisible({ timeout: 15_000 });
+  const count = Number(/\((\d+)\)/.exec((await chip.getAttribute('aria-label')) ?? '')?.[1] ?? 0);
+  await chip.click();
+  // Observable list state (see selectCompletedTab): only open rows render.
+  await expect(panel.getByRole('checkbox', { name: /^Reopen / })).toHaveCount(0);
+  if (count > 0) {
+    await expect(panel.getByRole('checkbox', { name: /^Complete / }).first()).toBeVisible();
+  }
+}
 
-  const editorDialog = page.getByRole('dialog');
-  await editorDialog.getByText('Todos', { exact: true }).click({ force: true });
-  await editorDialog
-    .getByText('Choose target item', { exact: true })
-    .locator('..')
-    .click({ force: true });
-
-  const targetPickerDialog = page
-    .getByRole('dialog')
-    .filter({ hasText: 'Linked Actions target picker' });
-  await targetPickerDialog.getByText(TARGET, { exact: true }).click({ force: true });
-  await targetPickerDialog
-    .getByText('Use existing task', { exact: true })
-    .locator('..')
-    .click({ force: true });
-
-  await page.getByText('Complete target task', { exact: true }).click({ force: true });
-  await submitTodoModal(page);
+/** Persist the active `todo.completed -> todo.complete` rule for SOURCE -> TARGET. */
+async function seedSourceRule(page: Page): Promise<void> {
+  const rows = await queryRows(
+    page,
+    `SELECT
+       (SELECT id FROM todos WHERE title = '${SOURCE}' AND deleted_at IS NULL) AS sourceId,
+       (SELECT id FROM todos WHERE title = '${TARGET}' AND deleted_at IS NULL) AS targetId`,
+  );
+  const sourceId = String(rows[0]?.sourceId ?? '');
+  const targetId = String(rows[0]?.targetId ?? '');
+  expect(sourceId).not.toBe('');
+  expect(targetId).not.toBe('');
+  const now = new Date().toISOString();
+  await runSql(
+    page,
+    `INSERT INTO linked_action_rules (
+       id, status, direction_policy, bidirectional_group_id,
+       source_feature, source_entity_type, source_entity_id, trigger_type,
+       target_feature, target_entity_type, target_entity_id, effect_type,
+       effect_payload, created_at, updated_at, deleted_at
+     ) VALUES (
+       'link_1786000000000_chain001', 'active', 'one_way', NULL,
+       'todos', 'todo', '${sourceId}', 'todo.completed',
+       'todos', 'todo', '${targetId}', 'todo.complete',
+       '{}', '${now}', '${now}', NULL
+     );`,
+  );
 }
 
 defineJourney({
@@ -135,25 +124,27 @@ defineJourney({
   risks: ['R4'],
   steps: [
     {
-      // No `fixture` in the declaration: this journey builds its own rows through
-      // the real UI so the source/target/rule ids are known to the oracles.
-      name: 'setup: reset, boot, create source + target todos, author the linked rule',
+      name: 'setup: reset, boot, create source + target todos, wire the linked rule',
       run: async ({ page }) => {
         await resetAll(page);
         await returnToApp(page);
         await switchSection(page, 'todos');
-
-        // Target first: the rule editor's picker only lists pending tasks.
-        await openNewTodoModal(page);
-        await page.getByPlaceholder(/Add a task/i).fill(TARGET);
-        await submitTodoModal(page);
-        await expect(page.getByText(TARGET, { exact: true }).first()).toBeVisible();
+        const panel = page.locator('#sh-section-panel-todos');
 
         await openNewTodoModal(page);
-        await page.getByPlaceholder(/Add a task/i).fill(SOURCE);
-        await authorSourceRule(page);
-        await expect(page.getByText(SOURCE, { exact: true }).first()).toBeVisible();
+        await panel.getByPlaceholder('Add a task...', { exact: true }).fill(TARGET);
+        await submitTodoModal(page, { waitForClose: true });
+        await expect(panel.getByText(TARGET, { exact: true }).first()).toBeVisible();
 
+        await openNewTodoModal(page);
+        await panel.getByPlaceholder('Add a task...', { exact: true }).fill(SOURCE);
+        await submitTodoModal(page, { waitForClose: true });
+        await expect(panel.getByText(SOURCE, { exact: true }).first()).toBeVisible();
+
+        await expectQueueCounts(page, 2, 0);
+        await seedSourceRule(page);
+        await returnToApp(page);
+        await switchSection(page, 'todos');
         await expectQueueCounts(page, 2, 0);
       },
     },
@@ -164,7 +155,9 @@ defineJourney({
 
         // The target changed through the linked action (notice) and the app
         // reflects BOTH completed todos.
-        await expect(page.getByText(`Completed ${TARGET}.`, { exact: true })).toBeVisible();
+        await expect(page.getByText(`Completed ${TARGET}.`, { exact: true })).toBeVisible({
+          timeout: 15_000,
+        });
         await expectQueueCounts(page, 0, 2);
         await page.getByRole('button', { name: 'Dismiss notice' }).click({ force: true });
 
@@ -206,14 +199,13 @@ defineJourney({
       name: 're-fire (untick then tick) does not double-apply the target effect',
       run: async ({ page }) => {
         await switchSection(page, 'todos');
-        // Sync on the queue counts: the todo list is loaded (A + B completed).
         await expectQueueCounts(page, 0, 2);
-        await ensureCompletedShown(page);
+        await selectCompletedTab(page);
 
         await toggleTodo(page, SOURCE); // untick -> pending
         await expectQueueCounts(page, 1, 1);
 
-        await page.getByRole('button', { name: 'All', exact: true }).click();
+        await selectOpenTab(page);
         await toggleTodo(page, SOURCE); // tick again -> engine re-fires
         await expectQueueCounts(page, 0, 2);
 
@@ -239,8 +231,7 @@ defineJourney({
     {
       name: 'deleting the target makes the next re-fire skip with target_missing',
       run: async ({ page }) => {
-        // We are in DB context from the previous step's row oracle: soft-delete
-        // the target directly (the UI delete would also remove the rule).
+        // Soft-delete the target directly (the UI delete would also remove the rule).
         await runSql(
           page,
           `UPDATE todos SET deleted_at = datetime('now') WHERE title = '${TARGET}'`,
@@ -249,17 +240,19 @@ defineJourney({
         await switchSection(page, 'todos');
 
         await expectQueueCounts(page, 0, 1); // only the source remains, completed
-        await ensureCompletedShown(page);
+        await selectCompletedTab(page);
 
         await toggleTodo(page, SOURCE); // untick -> pending
         await expectQueueCounts(page, 1, 0);
 
-        await page.getByRole('button', { name: 'All', exact: true }).click();
+        await selectOpenTab(page);
         await toggleTodo(page, SOURCE); // tick again -> rule still active, target gone
         await expectQueueCounts(page, 0, 1);
 
         // The deleted target is gone from the app's list (soft-delete filter).
-        await expect(page.getByText(TARGET, { exact: true })).toHaveCount(0);
+        await expect(
+          page.locator('#sh-section-panel-todos').getByText(TARGET, { exact: true }),
+        ).toHaveCount(0);
 
         // Row-level oracle: a third execution, again 'skipped' (target_missing
         // — the effect's first guard before any already_completed check), and

@@ -3,8 +3,8 @@ import { defineJourney } from '../helpers/journey';
 import { installClock } from '../helpers/clock';
 import { openSettingsScreen } from '../helpers/commandObservation';
 import { queryRows, returnToApp } from '../helpers/dbHarness';
-import { expectRows } from '../helpers/oracles';
-import { TAB_LABELS } from '../helpers/navigation';
+import { expectRows, switchSection } from '../helpers/oracles';
+import { openNewTodoModal, submitTodoModal } from '../helpers/navigation';
 import { resetAll } from '../helpers/reset';
 import { GenerationSupabaseMock } from '../helpers/generationSupabaseMock';
 import { handleBackupRestRequest } from '../helpers/accountSupabaseMock';
@@ -345,15 +345,16 @@ defineJourney({
         await page.getByRole('button', { name: 'Close settings' }).click();
 
         // First synced write on the fresh anonymous install.
-        await page.getByRole('tab', { name: TAB_LABELS.todos, exact: true }).click();
-        await page.getByRole('button', { name: 'Add task with details', exact: true }).click();
-        await page.getByPlaceholder(/Add a task/i).fill('First synced todo');
-        await page
-          .getByRole('dialog')
-          .getByText('Add task', { exact: true })
-          .locator('..')
-          .click({ force: true });
-        await expect(page.getByPlaceholder(/Add a task/i)).toBeHidden({ timeout: 15_000 });
+        await switchSection(page, 'todos');
+        const todosPanel = page.locator('#sh-section-panel-todos');
+        await openNewTodoModal(page);
+        await todosPanel
+          .getByPlaceholder('Add a task...', { exact: true })
+          .fill('First synced todo');
+        await submitTodoModal(page, { waitForClose: true });
+        await expect(
+          todosPanel.getByText('First synced todo', { exact: true }).first(),
+        ).toBeVisible();
 
         // Trigger a background flush (NetInfo online signal) and wait for the
         // push: the first outbox row must reach the backup endpoint owned by
@@ -397,15 +398,16 @@ defineJourney({
         await page.getByRole('button', { name: 'Close settings' }).click();
 
         // The user keeps using the app while the OTP is pending.
-        await page.getByRole('tab', { name: TAB_LABELS.todos, exact: true }).click();
-        await page.getByRole('button', { name: 'Add task with details', exact: true }).click();
-        await page.getByPlaceholder(/Add a task/i).fill('Todo while code pending');
-        await page
-          .getByRole('dialog')
-          .getByText('Add task', { exact: true })
-          .locator('..')
-          .click({ force: true });
-        await expect(page.getByPlaceholder(/Add a task/i)).toBeHidden({ timeout: 15_000 });
+        await switchSection(page, 'todos');
+        const todosPanel = page.locator('#sh-section-panel-todos');
+        await openNewTodoModal(page);
+        await todosPanel
+          .getByPlaceholder('Add a task...', { exact: true })
+          .fill('Todo while code pending');
+        await submitTodoModal(page, { waitForClose: true });
+        await expect(
+          todosPanel.getByText('Todo while code pending', { exact: true }).first(),
+        ).toBeVisible();
         await page.evaluate(() => {
           const conn = (
             navigator as unknown as {
@@ -449,31 +451,22 @@ defineJourney({
         await returnToApp(page);
 
         // First activity is local-only: complete a Pomodoro focus session.
-        // Scope to the tab rail landmark: the first-run onboarding card on
-        // Overview exposes interest chips whose labels can equal a tab label
-        // (Habits, Focus, Workout), so an unscoped lookup strict-matches two
-        // buttons (same protocol as helpers/navigation.goToTab).
-        await page
-          .getByRole('tablist', { name: 'Section tabs' })
-          .getByRole('tab', { name: TAB_LABELS.pomodoro, exact: true })
-          .click();
-        await page.getByText('Start focus', { exact: true }).click();
+        await switchSection(page, 'pomodoro');
+        const focusPanel = page.locator('#sh-section-panel-pomodoro');
+        await focusPanel.getByRole('button', { name: 'Engage Focus', exact: true }).click();
         await page.clock.fastForward(25 * 60 * 1000);
-        // After the focus session completes the timer advances to the next
-        // mode — the completion marker.
-        await expect(page.getByText('Start short break', { exact: true })).toBeVisible({
-          timeout: 10_000,
-        });
+        // Log the completed 25-minute focus sprint into pomodoro_sessions and
+        // dismiss the milestone modal.
+        await focusPanel.getByRole('button', { name: /^Finish \(25m\)$/ }).click();
+        const continueBtn = page.getByRole('button', { name: 'Continue', exact: true });
+        await expect(continueBtn).toBeVisible({ timeout: 10_000 });
+        await continueBtn.click();
+        await expect(continueBtn).toBeHidden({ timeout: 5_000 });
 
         // The settings card still reflects the bootstrap view; attempting
         // recovery on the now-populated device sends the OTP, but verifying
         // with a DIFFERENT account (different UUID) must fail closed.
-        // The settings shortcut lives on the Overview section; return there.
-        // Scope to the tab rail landmark (see the Focus note above).
-        await page
-          .getByRole('tablist', { name: 'Section tabs' })
-          .getByRole('tab', { name: TAB_LABELS.overview, exact: true })
-          .click();
+        await switchSection(page, 'overview');
         await page
           .getByRole('button', { name: /^(Open )?settings$/i })
           .first()

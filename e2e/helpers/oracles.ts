@@ -7,23 +7,22 @@ import {
 } from './dbHarness';
 import { TAB_LABELS } from './navigation';
 
-const SECTION_HEADINGS: Record<keyof typeof TAB_LABELS, string> = {
-  overview: 'Good',
+const SECTION_HEADINGS: Record<keyof typeof TAB_LABELS, string | RegExp> = {
+  overview: /Good (morning|afternoon|evening)/i,
   todos: 'Tasks',
   habits: 'Habits',
-  pomodoro: 'Focus',
-  workout: 'Workout',
-  calories: 'Nutrition',
-  momentum: 'Passport & Streaks',
+  pomodoro: 'Focus Chronometer',
+  workout: /Workout Arena|LIVE SESSION/i,
+  calories: 'Nutrition Table',
+  momentum: 'Passport',
   health: 'Health',
 };
 
-/** The single-page shell keeps every section mounted; this matches the
- * section container itself rather than nested Views that inherit pointer
- * interaction styles. `position: absolute; inset: 0` is emitted as RNW atomic
- * classes, so the inline-style probe keys on the animated visibility trio. */
-export const ACTIVE_SECTION_SELECTOR =
-  'div[style*="pointer-events: auto"][style*="z-index: 1"][style*="opacity: 1"]';
+/** V2 Living Sanctuary renders the active studio panel under
+ * `nativeID="sh-section-panel-${displayedSection}"` and mounts Settings inside
+ * `#sh-section-panel-settings`. Excluding the Settings modal keeps every
+ * active-section query scoped strictly to the live studio panel. */
+export const ACTIVE_SECTION_SELECTOR = '[id^="sh-section-panel-"]:not(#sh-section-panel-settings)';
 
 /**
  * Oracles: assertions that go beyond what the UI shows.
@@ -206,14 +205,16 @@ export async function expectAcrossSurfaces(
   await ensureAppContext(page);
   for (const tab of opts.tabs) {
     await switchSection(page, tab);
-    const locator = page.getByText(opts.text).first();
+    const locator = page.locator(`#sh-section-panel-${tab}`).getByText(opts.text).first();
     await expect(locator).toBeVisible();
   }
   if (opts.afterReload) {
     await returnToApp(page);
     const tab = opts.tabs[0];
     await switchSection(page, tab);
-    await expect(page.getByText(opts.text).first()).toBeVisible();
+    await expect(
+      page.locator(`#sh-section-panel-${tab}`).getByText(opts.text).first(),
+    ).toBeVisible();
   }
 }
 
@@ -223,29 +224,44 @@ export async function expectAcrossSurfaces(
  * reload would destroy in-memory state (e.g. a running Pomodoro).
  */
 export async function switchSection(page: Page, tab: keyof typeof TAB_LABELS): Promise<void> {
-  // Scope to the tab rail landmark: onboarding interest chips on Overview can
-  // duplicate a tab label (Habits/Focus/Workout), so an unscoped lookup
-  // strict-matches two buttons. Rail destinations are ARIA `tab` (audit C §11).
-  const tabButton = page
-    .getByRole('tablist', { name: 'Section tabs' })
-    .getByRole('tab', { name: TAB_LABELS[tab], exact: true });
-  await tabButton.click();
-  // The six screens remain mounted behind the active one. Wait for the
-  // navigation state itself before a caller queries a screen-specific control;
-  // otherwise a forced click can land on a still-mounted inactive screen.
+  if (tab === 'health') {
+    throw new Error(
+      "switchSection('health'): Health has no rail destination in V2 Living Sanctuary",
+    );
+  }
+  // Scope to the primary section tablist so in-screen filter chips or cards
+  // sharing a section label cannot strict-match. On mobile (< 980px), Passport
+  // (`momentum`) lives in the top bar ("Open Passport, ...") rather than the
+  // 6-tab floating dock.
+  const rail = page.getByRole('tablist', { name: 'Section tabs' });
+  await rail.waitFor({ state: 'visible', timeout: 30_000 });
+  const railTab = rail.getByRole('tab', { name: TAB_LABELS[tab], exact: true });
+  if (tab === 'momentum' && (await railTab.count()) === 0) {
+    await page
+      .getByRole('button', { name: /^Open Passport/i })
+      .first()
+      .click();
+  } else {
+    await railTab.click();
+  }
+
   const heading = SECTION_HEADINGS[tab];
-  const activeSection = page.locator(ACTIVE_SECTION_SELECTOR).filter({ hasText: heading }).first();
-  // Sample the identity state during the wait so a timeout records WHEN the
-  // content and the animated-container style actually arrived.
+  const activeSection = page.locator(`#sh-section-panel-${tab}`);
+  const headingLocator =
+    typeof heading === 'string'
+      ? activeSection.getByText(heading, { exact: true }).first()
+      : activeSection.getByText(heading).first();
+
+  // Sample panel arrival during the wait so a timeout records exact panel/heading state.
   const samples: string[] = [];
   const sampler = setInterval(() => {
     void (async () => {
       try {
-        const styled = await page.locator(ACTIVE_SECTION_SELECTOR).count();
-        const matched = await activeSection.count();
-        const textCount = await page.getByText(heading).count();
+        const activePanels = await page.locator(ACTIVE_SECTION_SELECTOR).count();
+        const panelMatched = await activeSection.count();
+        const headingCount = await headingLocator.count();
         samples.push(
-          `t~${samples.length * 400}ms styled=${styled} matched=${matched} text=${textCount}`,
+          `t~${samples.length * 400}ms panels=${activePanels} matched=${panelMatched} heading=${headingCount}`,
         );
       } catch {
         samples.push('sampler-error');
@@ -253,16 +269,8 @@ export async function switchSection(page: Page, tab: keyof typeof TAB_LABELS): P
     })();
   }, 400);
   try {
-    // Sanctioned wait (j4b/j7/j10/j3 class): the container styles are
-    // static-per-render on the isActive flip, but the click dispatch + render
-    // sit behind the day-rollover refresh storm of all six mounted sections
-    // over deep history on a chronically CPU-saturated host (79-100% here;
-    // JS-driver animation fallback since useNativeDriver is unsupported on
-    // web). Measured: identity arrived at ~4.4s at light steps, >15s at step
-    // #124, while the same fixed wait passed steps up to ~297 — 30s bounds the
-    // worst observed arrival with headroom. Semantics unchanged: same
-    // selector, same heading, visibility asserted; diagnostics retained.
     await expect(activeSection).toBeVisible({ timeout: 30_000 });
+    await expect(headingLocator).toBeVisible({ timeout: 15_000 });
     clearInterval(sampler);
   } catch (err) {
     clearInterval(sampler);
@@ -272,5 +280,4 @@ export async function switchSection(page: Page, tab: keyof typeof TAB_LABELS): P
     );
     throw err;
   }
-  await expect(activeSection.getByText(heading, { exact: true }).first()).toBeVisible();
 }

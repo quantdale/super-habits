@@ -1,11 +1,13 @@
 import { expect, test, type Page } from './fixtures';
 import { clearDatabase } from './helpers/db';
+import { queryRows, returnToApp } from './helpers/dbHarness';
 import { goToTab, hardReload, waitForDb } from './helpers/navigation';
+import { switchSection } from './helpers/oracles';
 import { openSettingsScreen } from './helpers/commandObservation';
 
 /**
  * The reward loop end to end: a real check-off must pay XP, complete the day,
- * celebrate once, and be visible on the dashboard and achievements surfaces.
+ * celebrate once, and be visible on Today and Passport (`TrophyVaultScreen`).
  *
  * XP amounts are asserted exactly (10 base + 25 complete day = 35) because the
  * curve is the contract: a silent change to the balance should fail loudly.
@@ -13,12 +15,11 @@ import { openSettingsScreen } from './helpers/commandObservation';
 
 const HABIT = 'Morning run';
 
-/** Opens the add-habit modal via the first group's add tile (a11y label contract). */
 async function openAddHabitModal(page: Page) {
-  await expect(page.getByText(/Today's consistency/i)).toBeVisible({ timeout: 15_000 });
+  const panel = page.locator('#sh-section-panel-habits');
   const nameField = page.getByLabel('Habit name');
   for (let attempt = 0; attempt < 3; attempt++) {
-    await page.getByLabel('Add habit').click({ force: true });
+    await panel.getByRole('button', { name: 'Add habit', exact: true }).click({ force: true });
     try {
       await nameField.waitFor({ state: 'visible', timeout: 8_000 });
       return;
@@ -29,11 +30,24 @@ async function openAddHabitModal(page: Page) {
   throw new Error('Add-habit modal did not open (Habit name field never visible)');
 }
 
-async function createHabit(page: Page, name: string) {
+async function createDailyHabit(page: Page, name: string, target = '1') {
   await openAddHabitModal(page);
-  await page.getByLabel('Habit name').fill(name);
-  await page.getByText('Create habit', { exact: true }).locator('..').click({ force: true });
-  await expect(page.getByText(name).first()).toBeVisible();
+  const dialog = page.getByRole('dialog', { name: 'New Habit' });
+  await dialog.getByLabel('Habit name').fill(name);
+  await dialog.getByLabel('Daily target value').fill(target);
+  await dialog.getByRole('button', { name: 'Create Habit', exact: true }).click();
+  await expect(dialog).toBeHidden({ timeout: 10_000 });
+  await expect(page.getByText(name, { exact: true }).first()).toBeVisible({ timeout: 10_000 });
+}
+
+async function dismissMilestoneIfOpen(page: Page) {
+  for (const label of ['Celebrate', 'Celebrate & Continue', 'Continue', 'Keep the streak going']) {
+    const btn = page.getByRole('button', { name: label, exact: true }).first();
+    if (await btn.isVisible().catch(() => false)) {
+      await btn.click({ force: true });
+      await btn.waitFor({ state: 'hidden', timeout: 5_000 }).catch(() => undefined);
+    }
+  }
 }
 
 test.describe('Gamification', () => {
@@ -44,88 +58,116 @@ test.describe('Gamification', () => {
   });
 
   test('a habit check-off pays XP, completes the day, and celebrates', async ({ page }) => {
-    await createHabit(page, HABIT);
+    await createDailyHabit(page, HABIT, '1');
 
-    await goToTab(page, 'overview');
-    await expect(page.getByLabel(/Today's momentum: plus 0 XP/)).toBeVisible();
+    // Before check-off: Passport starts at 0 XP.
+    await switchSection(page, 'momentum');
+    const passport = page.locator('#sh-section-panel-momentum');
+    await expect(passport.getByText('LEVEL 1 • 0 XP', { exact: true })).toBeVisible({
+      timeout: 15_000,
+    });
 
-    await goToTab(page, 'habits');
-    await page.getByLabel(new RegExp(`${HABIT}: 0 of 1 today`)).click({ force: true });
-
-    // One habit is the whole day here, so the check-off completes the day and
-    // triggers the complete-day celebration overlay.
-    const celebration = page.getByText('Day completed', { exact: true });
-    await expect(celebration).toBeVisible({ timeout: 10_000 });
-    // The overlay self-dismisses after a few seconds by design, so clicking
-    // "Continue" is best-effort: either path ends with it gone.
-    const continueButton = page.getByRole('button', { name: 'Continue' });
-    if (await continueButton.isVisible().catch(() => false)) {
-      await continueButton.click();
-    }
-    await expect(celebration).toBeHidden();
-
-    await goToTab(page, 'overview');
-    await expect(page.getByLabel(/Today's momentum: plus 35 XP/)).toBeVisible();
-
-    // Open Momentum page to verify the exact Level/XP curve contract (10 + 25 = 35 XP).
+    await switchSection(page, 'habits');
     await page
-      .getByRole('button', { name: /Level 1, Starter|^(Open )?Momentum$/i })
+      .locator('#sh-section-panel-habits')
+      .getByRole('button', { name: 'Check In Today', exact: true })
       .first()
       .click();
-    await expect(page.getByLabel(/Level 1, Starter\. 35 of 50 XP towards level 2/)).toBeVisible();
-    await expect(page.getByLabel(/1 active day in the last week/)).toBeVisible();
+
+    // One habit is the whole day here, so checking in completes today's monument
+    // and triggers the celebration modal.
+    const celebration = page.getByText('Monument Complete & Collected!', { exact: true });
+    await expect(celebration).toBeVisible({ timeout: 10_000 });
+    await dismissMilestoneIfOpen(page);
+    await expect(celebration).toBeHidden({ timeout: 10_000 });
+
+    // Open Passport to verify the exact Level/XP curve contract (10 + 25 = 35 XP).
+    await switchSection(page, 'momentum');
+    await expect(passport.getByText('LEVEL 1 • 35 XP', { exact: true })).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(
+      passport
+        .getByText('Total XP', { exact: true })
+        .locator('..')
+        .getByText('35', { exact: true }),
+    ).toBeVisible();
+    await expect(passport.getByLabel('1 active day in the last week')).toBeVisible();
+
+    // Today's 7-day rhythm strip reflects the same durable XP curve (35 / 50 XP).
+    await switchSection(page, 'overview');
+    await page
+      .locator('#sh-section-panel-overview')
+      .getByLabel('Toggle daily energy and 7-day rhythm', { exact: true })
+      .click();
+    await expect(page.getByText('35 / 50 XP to next level', { exact: true })).toBeVisible({
+      timeout: 10_000,
+    });
 
     // The reward is durable: reopening the app keeps the award.
     await hardReload(page);
-    await expect(page.getByLabel(/Today's momentum: plus 35 XP/)).toBeVisible();
-    await page
-      .getByRole('button', { name: /Level 1, Starter|^(Open )?Momentum$/i })
-      .first()
-      .click();
-    await expect(page.getByLabel(/Level 1, Starter\. 35 of 50 XP towards level 2/)).toBeVisible();
+    await goToTab(page, 'momentum');
+    await expect(passport.getByText('LEVEL 1 • 35 XP', { exact: true })).toBeVisible({
+      timeout: 15_000,
+    });
+    const xpRows = await queryRows(
+      page,
+      `SELECT COALESCE(SUM(xp), 0) AS total FROM gamification_events`,
+    );
+    expect(xpRows).toEqual([{ total: 35 }]);
+    await returnToApp(page);
   });
 
   test('a replay of the same check-off never pays twice', async ({ page }) => {
-    await createHabit(page, HABIT);
+    await createDailyHabit(page, HABIT, '1');
 
-    await page.getByLabel(new RegExp(`${HABIT}: 0 of 1 today`)).click({ force: true });
-    const continueButton = page.getByRole('button', { name: 'Continue' });
-    await continueButton.waitFor({ state: 'visible', timeout: 10_000 }).catch(() => undefined);
-    if (await continueButton.isVisible().catch(() => false)) {
-      await continueButton.click();
-    }
-
-    // Undo (long press) then check in again: the day-habit pair is already paid.
-    await page.getByLabel(new RegExp(`${HABIT}: 1 of 1 today`)).click({
-      button: 'left',
-      delay: 700,
-      force: true,
+    const habitsPanel = page.locator('#sh-section-panel-habits');
+    await habitsPanel.getByRole('button', { name: 'Check In Today', exact: true }).first().click();
+    await expect(page.getByText('Monument Complete & Collected!', { exact: true })).toBeVisible({
+      timeout: 10_000,
     });
+    await dismissMilestoneIfOpen(page);
 
-    await goToTab(page, 'overview');
-    await expect(page.getByLabel(/Today's momentum: plus 35 XP/)).toBeVisible();
-    await page
-      .getByRole('button', { name: /Level 1, Starter|^(Open )?Momentum$/i })
-      .first()
-      .click();
-    await expect(page.getByLabel(/Level 1, Starter\. 35 of 50 XP towards level 2/)).toBeVisible();
-  });
+    // Undo then check in again: the day-habit pair is already paid.
+    await habitsPanel.getByRole('button', { name: 'Undo check-in', exact: true }).first().click();
+    await expect(
+      habitsPanel.getByRole('button', { name: 'Check In Today', exact: true }).first(),
+    ).toBeVisible({ timeout: 10_000 });
+    await habitsPanel.getByRole('button', { name: 'Check In Today', exact: true }).first().click();
+    await expect(page.getByText('Monument Complete & Collected!', { exact: true })).toBeVisible({
+      timeout: 10_000,
+    });
+    await dismissMilestoneIfOpen(page);
 
-  test('opens the Momentum page from the dashboard card', async ({ page }) => {
-    await createHabit(page, HABIT);
-    await goToTab(page, 'overview');
-
-    await page
-      .getByRole('button', { name: /Level & Streak|open achievements|Momentum/i })
-      .first()
-      .click();
-
-    await expect(page.getByText('Momentum', { exact: true }).first()).toBeVisible({
+    await switchSection(page, 'momentum');
+    const passport = page.locator('#sh-section-panel-momentum');
+    await expect(passport.getByText('LEVEL 1 • 35 XP', { exact: true })).toBeVisible({
       timeout: 15_000,
     });
-    // M1 retired quest rotation, badge unlock board, and streak-freeze UI.
-    await expect(page.getByText("Today's quests")).toHaveCount(0);
-    await expect(page.getByText('Streak protection')).toHaveCount(0);
+    const xpRows = await queryRows(
+      page,
+      `SELECT COALESCE(SUM(xp), 0) AS total FROM gamification_events`,
+    );
+    expect(xpRows).toEqual([{ total: 35 }]);
+    await returnToApp(page);
+  });
+
+  test('opens the Passport page from the Today studio shortcut', async ({ page }) => {
+    await createDailyHabit(page, HABIT, '1');
+    await switchSection(page, 'overview');
+
+    await page
+      .locator('#sh-section-panel-overview')
+      .getByRole('button', { name: /^Passport & Relics,/ })
+      .click();
+
+    const passport = page.locator('#sh-section-panel-momentum');
+    await expect(passport.getByText('Passport', { exact: true }).first()).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(passport.getByText('Total XP', { exact: true })).toBeVisible();
+    await expect(passport.getByText('Best streak', { exact: true })).toBeVisible();
+    await expect(passport.getByText('Streak protection')).toHaveCount(0);
 
     // Direct 1-tap navigation returns to Today without modal dismissal.
     await page
@@ -133,7 +175,9 @@ test.describe('Gamification', () => {
       .getByRole('tab', { name: 'Today', exact: true })
       .click();
     await expect(
-      page.getByRole('tablist', { name: 'Section tabs' }).getByRole('tab', { name: 'Today' }),
+      page
+        .getByRole('tablist', { name: 'Section tabs' })
+        .getByRole('tab', { name: 'Today', exact: true }),
     ).toHaveAttribute('aria-selected', 'true');
   });
 
@@ -174,7 +218,7 @@ test.describe('Gamification', () => {
       });
     });
 
-    await createHabit(page, HABIT);
+    await createDailyHabit(page, HABIT, '1');
 
     await openSettingsScreen(page);
     const hapticsOff = page.getByText('Haptics off', { exact: true });
@@ -183,12 +227,13 @@ test.describe('Gamification', () => {
     await expect(
       page.getByText('Vibration feedback is off. Rewards are visual only.'),
     ).toBeVisible();
+    // Close Settings before reloading so `#settings` does not re-open on launch.
+    await page.getByRole('button', { name: 'Close settings', exact: true }).click();
+    await expect(page.locator('#sh-section-panel-settings')).toBeHidden({ timeout: 10_000 });
 
     // A genuinely fresh launch: an explicit reload throws away every module's
     // in-memory state, so the reward below can only be silent if the stored
-    // choice was loaded at launch. Without this the check-off would merely
-    // reuse the state that mounting Settings already hydrated, and the test
-    // would pass even with launch-time hydration broken.
+    // choice was loaded at launch.
     await page.reload({ waitUntil: 'domcontentloaded' });
     await waitForDb(page, 15_000);
     await expect(page.getByRole('tablist', { name: 'Section tabs' })).toBeVisible({
@@ -196,15 +241,23 @@ test.describe('Gamification', () => {
     });
 
     // The reward WITHOUT visiting Settings in this launch.
-    await goToTab(page, 'habits');
-    await page.getByLabel(new RegExp(`${HABIT}: 0 of 1 today`)).click({ force: true });
-    await expect(page.getByLabel(new RegExp(`${HABIT}: 1 of 1 today`))).toBeVisible({
+    await switchSection(page, 'habits');
+    await page
+      .locator('#sh-section-panel-habits')
+      .getByRole('button', { name: 'Check In Today', exact: true })
+      .first()
+      .click();
+    await expect(page.getByText('Monument Complete & Collected!', { exact: true })).toBeVisible({
       timeout: 10_000,
     });
-    // The award (and therefore the feedback call) is async: synchronize on the
-    // celebration the same check-off unlocks, so a zero reading below means
-    // "the reward fired silently", not "the reward has not fired yet".
-    await expect(page.getByText('Day completed', { exact: true })).toBeVisible({ timeout: 10_000 });
+    await dismissMilestoneIfOpen(page);
+
+    // Synchronize on the async gamification award landing in Passport so a zero
+    // reading below means "the reward fired silently", not "it has not fired yet".
+    await switchSection(page, 'momentum');
+    await expect(
+      page.locator('#sh-section-panel-momentum').getByText('LEVEL 1 • 35 XP', { exact: true }),
+    ).toBeVisible({ timeout: 15_000 });
     expect(
       await page.evaluate(
         () =>

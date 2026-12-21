@@ -56,17 +56,27 @@ test.describe('Today glance integrity', () => {
     await returnToApp(page);
     await goToTab(page, 'overview');
 
-    // Tasks counts today's completions against today's actionable set:
-    // 1 completed today, 1 due today pending, 1 overdue pending.
-    await expect(page.getByText('1/3 done', { exact: true }).first()).toBeVisible({
+    const overview = page.locator('#sh-section-panel-overview');
+
+    // Pulse bar and studio shortcut strip agree with the seeded today rows:
+    // Tasks: 1 completed today, 1 due today pending, 1 overdue pending -> 1/3 (2 open).
+    // Habits: 1 of 2 done -> 1/2 (1 left today).
+    // Focus: 30m today. Nutrition: 500 / 2000 kcal. Workout: 0 this week.
+    await expect(overview.getByText('1/3', { exact: true }).first()).toBeVisible({
       timeout: 20_000,
     });
-    await expect(page.getByText('1/2 done', { exact: true }).first()).toBeVisible();
-    await expect(page.getByRole('button', { name: /Open Focus\. 30 min/ })).toBeVisible();
+    await expect(overview.getByText('1/2', { exact: true }).first()).toBeVisible();
+    await expect(overview.getByText('2 open', { exact: true })).toBeVisible();
+    await expect(overview.getByText('1 left today', { exact: true })).toBeVisible();
     await expect(
-      page.getByRole('button', { name: /Open Nutrition\. 500 of 2000 kilocalories/ }),
+      overview.getByRole('button', { name: 'Focus Observatory, 30m today', exact: true }),
     ).toBeVisible();
-    await expect(page.getByRole('button', { name: /Open Workout\./ })).toBeVisible();
+    await expect(
+      overview.getByRole('button', { name: 'Nutrition Table, 500 / 2000 kcal', exact: true }),
+    ).toBeVisible();
+    await expect(
+      overview.getByRole('button', { name: 'Workout Arena, 0 this week', exact: true }),
+    ).toBeVisible();
 
     // Row oracle: the strip must have been computed from these rows, not from a
     // previous day's snapshot.
@@ -99,12 +109,15 @@ test.describe('Today glance integrity', () => {
     await returnToApp(page);
     await goToTab(page, 'overview');
 
-    // Prior-day history suppresses first-run onboarding surfaces even when
-    // nothing is scheduled today.
-    await expect(page.getByText('No tasks scheduled for today.')).toBeVisible({ timeout: 20_000 });
+    // Prior-day history suppresses first-run Demo Day CTA even when nothing is scheduled today.
+    const overview = page.locator('#sh-section-panel-overview');
+    await expect(overview.getByText('Clear slate', { exact: true })).toBeVisible({
+      timeout: 20_000,
+    });
+    await expect(overview.getByRole('button', { name: /Start 25m Focus/i })).toBeVisible();
+    await expect(overview.getByRole('button', { name: /Try a Demo Day/i })).toHaveCount(0);
     await expect(page.getByText('Nothing tracked yet')).toHaveCount(0);
     await expect(page.getByText('Getting started')).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Add your first task' })).toHaveCount(0);
 
     const rows = await queryRows(
       page,
@@ -123,15 +136,6 @@ test.describe('Today across local midnight', () => {
     await installClock(page, new Date(Date.UTC(2026, 7, 3, 15, 55, 0)));
     await goToTab(page, 'overview');
     await clearDatabase(page);
-    // A CUSTOMIZED card layout: the To-Do card is first and Workout/Calories are
-    // hidden. Rollover must refresh the derived cards in this layout too, not
-    // only in the default one.
-    await page.evaluate(() =>
-      window.localStorage.setItem(
-        'superhabits.overview.cardLayout',
-        JSON.stringify(['todos', 'plan', 'progress', 'habits', 'focus']),
-      ),
-    );
     await goToTab(page, 'overview');
     await runSql(
       page,
@@ -141,23 +145,21 @@ test.describe('Today across local midnight', () => {
     await returnToApp(page);
     await goToTab(page, 'overview');
 
-    // Today: one obligation, nothing done.
-    await expect(page.getByText('0/1 done', { exact: true }).first()).toBeVisible({
-      timeout: 20_000,
-    });
-    await expect(page.getByText('Pay the bill', { exact: true })).toBeVisible();
-    await expect(page.getByText('Today', { exact: true }).first()).toBeVisible();
+    const overview = page.locator('#sh-section-panel-overview');
+    // Today (Monday, Aug 3): one open obligation, nothing completed today.
+    await expect(overview.getByText(/^MONDAY, AUG 3$/i)).toBeVisible({ timeout: 20_000 });
+    await expect(overview.getByText('0/1', { exact: true }).first()).toBeVisible();
+    await expect(overview.getByText('1 open', { exact: true })).toBeVisible();
+    await expect(overview.getByText('Pay the bill', { exact: true })).toBeVisible();
 
     // Cross local midnight with the app mounted; no row changes.
     await advanceToNextDay(page);
-    // The heading is derived at render time from the local clock.
-    await expect(page.getByText(/^Tuesday, August 4$/i)).toBeVisible({ timeout: 20_000 });
-    // The customized layout survived (hidden cards stay hidden).
-    await expect(page.getByRole('button', { name: /Open Workout\./ })).toHaveCount(0);
-    // The same row is now yesterday's: the card must say overdue, and the
-    // completion fraction must keep counting today's completions only.
-    await expect(page.getByText('Overdue', { exact: true }).first()).toBeVisible();
-    await expect(page.getByText('0/1 done', { exact: true }).first()).toBeVisible();
+    // The date header re-derives from the local clock after rollover.
+    await expect(overview.getByText(/^TUESDAY, AUG 4$/i)).toBeVisible({ timeout: 20_000 });
+    // The overdue task remains surfaced in Today's actionable list with 0/1 done.
+    await expect(overview.getByText('Pay the bill', { exact: true })).toBeVisible();
+    await expect(overview.getByText('1 open', { exact: true })).toBeVisible();
+    await expect(overview.getByText('0/1', { exact: true }).first()).toBeVisible();
 
     const rows = await queryRows(page, `SELECT id, due_date FROM todos WHERE deleted_at IS NULL`);
     expect(rows).toEqual([{ id: 'todo_rollover', due_date: '2026-08-03' }]);

@@ -4,18 +4,11 @@ import { queryRows } from './helpers/dbHarness';
 import { seedFixture } from './helpers/seed';
 
 /**
- * A second tap on a habit check-in must not be dropped while the screen is
- * still re-reading history after the first one.
- *
- * Since the check node shows the committed count straight after the write
- * (#315/#319), it reads "checked" while the full history refresh is still
- * running. The binary-write guard used to stay held for that whole refresh,
- * so tapping again to undo — exactly what a mis-tap invites — was silently
- * ignored and the habit stayed checked (CI flake in v2-keyboard-focus
- * "a habit check-in … activate on Enter and Space", run 46827057345).
+ * A second tap (undo) on a habit check-in must not be blocked or dropped while
+ * the screen is still re-reading full completion history after the first one.
  *
  * The refresh is made slow on purpose by holding the worker request that
- * prepares the next full completion-history read.
+ * prepares `getAllHabitCompletions()` (`FROM habit_completions AS completions`).
  */
 
 type HoldWindow = Window & {
@@ -91,32 +84,38 @@ test('tapping a just-checked habit again undoes it while history is still refres
     .toBe('true');
   await sectionTab(page, TAB_LABELS.habits).click();
 
-  const habit = () => page.getByRole('checkbox', { name: /^Habit 4 — ☕/ }).first();
-  await expect(habit()).toBeVisible({ timeout: 20_000 });
-  await expect(habit()).toHaveAttribute('aria-checked', 'false');
+  const panel = page.locator('#sh-section-panel-habits');
+  const card = () =>
+    panel
+      .getByRole('button', { name: /^Open Habit 4 — ☕ details\./ })
+      .first()
+      .locator('..');
+  const checkInBtn = () => card().getByRole('button', { name: 'Check In Today', exact: true });
+  const completedBtn = () => card().getByRole('button', { name: 'Completed', exact: true });
+  const undoBtn = () => card().getByRole('button', { name: 'Undo check-in', exact: true });
+
+  await expect(checkInBtn()).toBeVisible({ timeout: 20_000 });
 
   await page.evaluate(() => (window as HoldWindow).__armHistoryHold?.());
-  await habit().click();
-  await expect(habit(), 'the committed check-in shows at once').toHaveAttribute(
-    'aria-checked',
-    'true',
-  );
+  await checkInBtn().click();
+  // The committed check-in should appear immediately while the full history
+  // read (`getAllHabitCompletions`) is still held for 2.5s.
+  await expect(completedBtn(), 'the committed check-in shows at once').toBeVisible({
+    timeout: 1_500,
+  });
   expect(
     await page.evaluate(() => (window as HoldWindow).__historyHeld === true),
     'the history refresh is still in flight',
   ).toBe(true);
 
-  // `force`: a person's tap does not wait for the node to stop being busy the
-  // way Playwright's actionability check would.
-  await habit().click({ force: true });
-  await expect(habit(), 'the second tap undoes the check-in').toHaveAttribute(
-    'aria-checked',
-    'false',
-  );
+  await undoBtn().click({ force: true });
+  await expect(checkInBtn(), 'undo reverts the check-in while history refreshes').toBeVisible({
+    timeout: 10_000,
+  });
 
   // Once every refresh has landed the row still reads unchecked, and SQLite
   // agrees (the DB harness navigates away, so it is read last).
   await page.waitForTimeout(3000);
-  await expect(habit()).toHaveAttribute('aria-checked', 'false');
+  await expect(checkInBtn()).toBeVisible();
   expect(await todayHabit4Count(page)).toBe(0);
 });

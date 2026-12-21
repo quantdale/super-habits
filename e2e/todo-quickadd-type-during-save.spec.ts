@@ -7,9 +7,9 @@ import { queryRows } from './helpers/dbHarness';
  * Text typed into To Do quick add while the previous task is still saving
  * survives the save landing.
  *
- * The input stays editable during the write, and the post-save clear used to
+ * The input stays editable during the write, and the post-save clear must not
  * blank the field unconditionally — wiping the next task the user had already
- * started typing. It now clears only the text that was saved.
+ * started typing. It must clear only the text that was saved.
  *
  * The save is made slow on purpose by holding the worker request that
  * prepares the next `INSERT INTO todos`.
@@ -67,7 +67,8 @@ test.describe('To Do quick add', () => {
   });
 
   test('the next task typed while the previous one saves is kept', async ({ page }) => {
-    const quickAdd = page.getByLabel('Quick add task title');
+    const panel = page.locator('#sh-section-panel-todos');
+    const quickAdd = panel.getByPlaceholder('Add a task...', { exact: true });
     await expect(quickAdd).toBeVisible({ timeout: 20_000 });
 
     await page.evaluate(() => (window as HoldWindow).__armTodoInsertHold?.());
@@ -78,7 +79,7 @@ test.describe('To Do quick add', () => {
       .toBe(true);
     await quickAdd.fill('Second task');
 
-    await expect(page.getByText('First task', { exact: true }).first()).toBeVisible({
+    await expect(panel.getByText('First task', { exact: true }).first()).toBeVisible({
       timeout: 10_000,
     });
     await expect(quickAdd, 'the new draft survives the first save').toHaveValue('Second task');
@@ -86,7 +87,7 @@ test.describe('To Do quick add', () => {
     await expect(quickAdd).toHaveValue('Second task');
 
     await quickAdd.press('Enter');
-    await expect(page.getByText('Second task', { exact: true }).first()).toBeVisible({
+    await expect(panel.getByText('Second task', { exact: true }).first()).toBeVisible({
       timeout: 10_000,
     });
     await expect(quickAdd, 'an unchanged draft still clears on save').toHaveValue('');

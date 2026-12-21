@@ -4,10 +4,11 @@ import { queryRows, returnToApp, runSql } from './helpers/dbHarness';
 import { goToTab } from './helpers/navigation';
 
 /**
- * Direct Overview coverage (previous audits found the dashboard was only ever
- * used as a navigation entry): the Next Best Action hero must render from real
- * data and the dashboard customize layout must persist across a reload. Row
- * oracles back the visible facts.
+ * Direct Today (`SanctuaryHome`) coverage:
+ *  1. Today's Tasks card surfaces real todos due today from SQLite and allows
+ *     direct completion with row-oracle verification.
+ *  2. Today's inline quick-add, studio shortcut strip, and World skin selector
+ *     work end-to-end and persist across a hard reload.
  */
 test.describe('Overview dashboard', () => {
   test.beforeEach(async ({ page }) => {
@@ -45,26 +46,50 @@ test.describe('Overview dashboard', () => {
     expect(rows).toEqual([{ title: 'File taxes', completed: 0, due_date: todayKey }]);
   });
 
-  test('customize dashboard toggles persist across a reload', async ({ page }) => {
-    await page.getByRole('button', { name: 'Customize dashboard' }).click();
-    await expect(page.getByText('Customize dashboard', { exact: true })).toBeVisible();
-
-    const hideWorkout = page.getByRole('checkbox', { name: 'Hide Workout card' });
-    await expect(hideWorkout).toBeVisible();
-    await hideWorkout.click();
-
-    // Persisted layout no longer includes the hidden card.
-    const stored = await page.evaluate(() =>
-      window.localStorage.getItem('superhabits.overview.cardLayout'),
+  test('Today inline quick-add, world surface persistence, and studio shortcuts work end-to-end', async ({
+    page,
+  }) => {
+    // 1. Inline Today task quick-add persists to SQLite and survives reload.
+    const inlineInput = page.getByPlaceholder('Add a task and press Enter...', { exact: true });
+    await expect(inlineInput).toBeVisible({ timeout: 15_000 });
+    await inlineInput.fill('Prepare studio notes');
+    await inlineInput.press('Enter');
+    await expect(page.getByRole('checkbox', { name: 'Complete Prepare studio notes' })).toBeVisible(
+      { timeout: 15_000 },
     );
-    expect(stored).not.toBeNull();
-    expect(JSON.parse(String(stored))).not.toContain('workout');
+
+    // 2. World theme picker switches world surface and persists across reload.
+    await page.getByRole('button', { name: 'Choose world theme', exact: true }).click();
+    const worldDialog = page.getByRole('dialog', { name: 'Choose Your World' });
+    await expect(worldDialog).toBeVisible({ timeout: 10_000 });
+    const twilightOption = worldDialog.getByRole('button', {
+      name: 'Twilight Ridge world theme',
+      exact: true,
+    });
+    await twilightOption.click();
+    await expect
+      .poll(() => page.evaluate(() => window.localStorage.getItem('superhabits.v3.worldTheme')))
+      .toBe('obsidian');
+    await worldDialog.getByRole('button', { name: 'Close World Picker', exact: true }).click();
+    await expect(worldDialog).toBeHidden({ timeout: 10_000 });
 
     await page.reload({ waitUntil: 'load' });
-    await expect(page.getByRole('button', { name: 'Customize dashboard' })).toBeVisible({
-      timeout: 20_000,
-    });
-    await page.getByRole('button', { name: 'Customize dashboard' }).click();
-    await expect(page.getByRole('checkbox', { name: 'Show Workout card' })).toBeVisible();
+    await expect(page.getByRole('checkbox', { name: 'Complete Prepare studio notes' })).toBeVisible(
+      { timeout: 20_000 },
+    );
+    await expect(page.getByText('Twilight Ridge', { exact: true }).first()).toBeVisible();
+
+    // 3. Today's studio shortcut strip navigates directly into target studios.
+    await page.getByRole('button', { name: /^Workout Arena,/ }).click();
+    await expect(
+      page.locator('#sh-section-panel-workout').getByText('Workout Arena', { exact: true }).first(),
+    ).toBeVisible({ timeout: 15_000 });
+
+    // Row oracle confirms the inline-captured task is durable in SQLite.
+    const rows = await queryRows(
+      page,
+      `SELECT title, completed FROM todos WHERE deleted_at IS NULL`,
+    );
+    expect(rows).toEqual([{ title: 'Prepare studio notes', completed: 0 }]);
   });
 });

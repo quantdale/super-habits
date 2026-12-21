@@ -30,8 +30,21 @@ const START_EPOCH = Date.UTC(2026, 7, 3, 15, 55, 0, 0);
 /** The SMALL fixture's single habit (fixture builder names habit i=0 "Habit 1 — ☕"). */
 const HABIT_NAME = 'Habit 1 — ☕';
 
-/** Binary check-in state for a given today-count. */
-const checkInLabel = (count: number) => new RegExp(`${HABIT_NAME}: ${count} of 1 today`);
+/** Details-button label for the seeded habit's today count. */
+const detailsLabel = (count: number) =>
+  new RegExp(`^Open ${HABIT_NAME} details\\. ${count} of 1\\b`);
+
+async function dismissMilestoneIfOpen(page: Page): Promise<void> {
+  const cta = page
+    .getByRole('button', {
+      name: /^(?:Celebrate|Celebrate & Continue|Admire Conservatory|Lock In Gains|Continue|Keep the streak going)$/,
+    })
+    .first();
+  if ((await cta.count()) > 0 && (await cta.isVisible().catch(() => false))) {
+    await cta.click();
+    await cta.waitFor({ state: 'hidden', timeout: 5_000 }).catch(() => {});
+  }
+}
 
 type DiagnosticEvent = {
   type: 'console' | 'pageerror' | 'response' | 'requestfailed';
@@ -149,24 +162,30 @@ test.describe
   test('1. mount Habits + Calories and log the boundary day on both surfaces @p0', async () => {
     await seedFixture(page, 'SMALL');
 
-    // Habits: tick the seeded habit once → "1 of 1 today" (boundary day).
+    // Habits: tick the seeded habit once → "1 of 1" (boundary day).
     await switchSection(page, 'habits');
-    // Role-scoped: the mounted-but-inactive Overview also renders the name.
-    // Target1 is a checkbox; one activation checks in, the next would undo.
-    await page.getByRole('checkbox', { name: checkInLabel(0) }).click();
-    await expect(page.getByRole('checkbox', { name: checkInLabel(1) })).toBeChecked();
+    const habitsPanel = page.locator('#sh-section-panel-habits');
+    const detailsBtn = habitsPanel.getByRole('button', { name: detailsLabel(0) }).first();
+    await expect(detailsBtn).toBeVisible({ timeout: 15_000 });
+    await detailsBtn
+      .locator('..')
+      .getByRole('button', { name: 'Check In Today', exact: true })
+      .click();
+    await expect(habitsPanel.getByRole('button', { name: detailsLabel(1) }).first()).toBeVisible({
+      timeout: 15_000,
+    });
+    await dismissMilestoneIfOpen(page);
 
     // Calories: log a 410-kcal meal on the boundary day
     // (30 g protein ×4 + 50 g carbs ×4 + 10 g fat ×9 = 410 kcal).
     await switchSection(page, 'calories');
     await fillCaloriesMacros(page, 'Oatmeal', '30', '50', '10', '0');
     await clickCaloriesAddEntry(page);
-    // W10 hero: the remaining-kcal title and the consumed-of-goal caption
-    // (2,000 kcal goal, 410 logged).
-    await expect(page.getByText('1,590 kcal left')).toBeVisible();
-    await expect(page.getByText(/410 of 2,000 kcal logged/)).toBeVisible();
+    // V2 LivingCulinaryTable hero: logged kcal / goal kcal (2,000 kcal goal, 410 logged).
+    const caloriesPanel = page.locator('#sh-section-panel-calories');
+    await expect(caloriesPanel.getByText('410 / 2,000 kcal')).toBeVisible({ timeout: 15_000 });
 
-    // Both sections are now mounted; Calories is the active one.
+    // Both sections have been visited; Calories is the active one.
   });
 
   test('2. advance past midnight while both sections are mounted @p0', async () => {
@@ -176,26 +195,28 @@ test.describe
   });
 
   test('3. the ACTIVE mounted section presents the new day, not a stale "Today" @p0', async () => {
-    // Decided contract (D9b): Calories is still the active, mounted section,
+    // Decided contract (D9b): Calories is still the active section,
     // so a midnight tick must refresh its day-scoped data. Nothing has been
-    // logged on the NEW day yet, so the hero must show the full goal left and
-    // must NOT still show yesterday's remaining 1,590. Today this fails: the
-    // active section renders yesterday's totals under the "Today" header.
-    await expect(page.getByText('2,000 kcal left')).toBeVisible();
-    await expect(page.getByText('1,590 kcal left')).not.toBeVisible();
+    // logged on the NEW day yet, so the hero must read 0 / 2,000 kcal and
+    // must NOT still show yesterday's 410 / 2,000 kcal.
+    const caloriesPanel = page.locator('#sh-section-panel-calories');
+    await expect(caloriesPanel.getByText('0 / 2,000 kcal')).toBeVisible({ timeout: 15_000 });
+    await expect(caloriesPanel.getByText('410 / 2,000 kcal')).toHaveCount(0);
   });
 
   test('4. an INACTIVE mounted section refreshes on activation instead of rendering held values @p0', async () => {
-    // Decided contract (D9b): Habits was mounted but inactive during the
-    // rollover. On activation it must surface the new day rather than the
-    // held "1 of 1 today" from the boundary day. The row oracle confirms the
-    // database agrees: there is no completion for 2026-08-04 yet, so the
-    // fresh truth is "0 of 1 today"; the only completion row is the
-    // boundary-day one (the writes themselves are correct — D9a — it is the
-    // presentation that must not lie).
+    // Decided contract (D9b): Habits was visited before midnight and inactive
+    // during the rollover. On activation it must surface the new day rather than
+    // the held "1 of 1" from the boundary day. The row oracle confirms the
+    // database agrees: there is no completion for 2026-08-04 yet, so the fresh
+    // truth is "0 of 1"; the only completion row is the boundary-day one.
     await switchSection(page, 'habits');
-    await expect(page.getByRole('checkbox', { name: checkInLabel(0) })).toBeVisible();
-    await expect(page.getByRole('checkbox', { name: checkInLabel(0) })).not.toBeChecked();
+    const habitsPanel = page.locator('#sh-section-panel-habits');
+    const detailsBtn = habitsPanel.getByRole('button', { name: detailsLabel(0) }).first();
+    await expect(detailsBtn).toBeVisible({ timeout: 15_000 });
+    await expect(
+      detailsBtn.locator('..').getByRole('button', { name: 'Check In Today', exact: true }),
+    ).toBeVisible();
     await expectRows(
       page,
       'SELECT date_key, count FROM habit_completions ORDER BY date_key',

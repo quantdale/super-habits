@@ -2,6 +2,7 @@ import { expect } from '@playwright/test';
 import { defineJourney } from '../helpers/journey';
 import { expectRows, switchSection } from '../helpers/oracles';
 import { returnToApp } from '../helpers/dbHarness';
+import { openNewTodoModal, submitTodoModal } from '../helpers/navigation';
 
 /**
  * Harness smoke journey — proves the journeys project + the whole shared
@@ -37,7 +38,9 @@ defineJourney({
         await returnToApp(page);
         await switchSection(page, 'todos');
         await expect(
-          page.getByRole('button', { name: 'Add task with details', exact: true }),
+          page
+            .locator('#sh-section-panel-todos')
+            .getByPlaceholder('Add a task...', { exact: true }),
         ).toBeVisible();
       },
     },
@@ -45,14 +48,11 @@ defineJourney({
       name: 'add a todo through the UI and assert it persists as a row',
       run: async ({ page }) => {
         await switchSection(page, 'todos');
-        await page.getByRole('button', { name: 'Add task with details', exact: true }).click();
-        await page.getByPlaceholder(/Add a task/i).fill('Smoke journey todo');
-        await page
-          .getByRole('dialog')
-          .getByText('Add task', { exact: true })
-          .locator('..')
-          .click({ force: true });
-        await expect(page.getByText('Smoke journey todo').first()).toBeVisible();
+        const panel = page.locator('#sh-section-panel-todos');
+        await openNewTodoModal(page);
+        await panel.getByPlaceholder('Add a task...', { exact: true }).fill('Smoke journey todo');
+        await submitTodoModal(page, { waitForClose: true });
+        await expect(panel.getByText('Smoke journey todo', { exact: true }).first()).toBeVisible();
         await expectRows(
           page,
           "SELECT title FROM todos WHERE title = 'Smoke journey todo' AND deleted_at IS NULL",

@@ -1,126 +1,119 @@
 import type { Page } from '@playwright/test';
-import { test, expect } from '../e2e/fixtures';
-import { goToTab } from '../e2e/helpers/navigation';
-import { clearDatabase } from '../e2e/helpers/db';
-import { queryRows, returnToApp, runSql } from '../e2e/helpers/dbHarness';
+import { test, expect } from './fixtures';
+import { goToTab } from './helpers/navigation';
+import { clearDatabase } from './helpers/db';
+import { queryRows, returnToApp, runSql } from './helpers/dbHarness';
 
 /**
- * A resumed draft keeps the weight unit its values were typed in (#286), so the
- * history defaults seeded into its NOT-yet-entered sets must use that unit too.
+ * In-progress workout weight-unit stability on live V2 (`EnergyArenaScreen` +
+ * `RebootSessionProvider` + `SettingsWorkoutSection`).
  *
- * Scenario: a kg session is started, then the weight preference changes to lb
- * while the session sits as a draft. On resume the screen still labels and
- * saves weights in kg, so a previous 100 kg set must seed "100" — not the lb
- * conversion (~220.5), which accepting the default would log as 220.5 kg.
+ * 1. A session started while the weight preference is `kg` captures `weightUnit: 'kg'`
+ *    on its live set rows (and any set added via `+ Set`). Changing the Settings
+ *    `Training weight unit` to `lb` while that session is active must NOT relabel
+ *    the in-flight `kg` sets as `lb` when saved.
+ * 2. Starting a fresh session AFTER the preference changed to `lb` uses `lb`
+ *    (`WEIGHT (LB)`) and logs `weight_unit: 'lb'` without altering historical
+ *    `kg` rows.
  */
 
+const WORKOUT_PANEL = '#sh-section-panel-workout';
 const ROUTINE = 'Unit Resume Day';
 
-async function seedRoutineWithKgHistory(page: Page, setCount: 1 | 2) {
+async function seedRoutine(page: Page) {
+  const ts = '2026-10-18T09:00:00.000Z';
   await runSql(
     page,
     `INSERT INTO workout_routines (id, name, created_at, updated_at, deleted_at)
-       VALUES ('wrk_unit_resume', '${ROUTINE}', '2026-10-18T09:00:00.000Z',
-               '2026-10-18T09:00:00.000Z', NULL);
-       INSERT INTO routine_exercises
-         (id, routine_id, name, sort_order, modality, created_at, updated_at, deleted_at)
-       VALUES ('ex_unit_resume', 'wrk_unit_resume', 'Press', 0, 'weighted_strength',
-               '2026-10-18T09:00:00.000Z', '2026-10-18T09:00:00.000Z', NULL);
-       INSERT INTO routine_exercise_sets
-         (id, exercise_id, set_number, active_seconds, rest_seconds, created_at, updated_at, deleted_at)
-       VALUES ('eset_unit_resume_1', 'ex_unit_resume', 1, 30, 60,
-               '2026-10-18T09:00:00.000Z', '2026-10-18T09:00:00.000Z', NULL)${
-                 setCount === 2
-                   ? `,
-              ('eset_unit_resume_2', 'ex_unit_resume', 2, 30, 60,
-               '2026-10-18T09:00:00.000Z', '2026-10-18T09:00:00.000Z', NULL)`
-                   : ''
-               };
-       INSERT INTO workout_logs (id, routine_id, completed_at, created_at)
-       VALUES ('wlog_unit_resume', 'wrk_unit_resume', '2026-10-18T09:30:00.000Z',
-               '2026-10-18T09:30:00.000Z');
-       INSERT INTO workout_session_exercises
-         (id, log_id, exercise_name, sets_completed, modality, created_at)
-       VALUES ('wsex_unit_resume', 'wlog_unit_resume', 'Press', 2, 'weighted_strength',
-               '2026-10-18T09:30:00.000Z');
-       INSERT INTO workout_session_sets
-         (id, session_exercise_id, set_number, weight, weight_unit, reps, completed, created_at)
-       VALUES ('sset_unit_resume_1', 'wsex_unit_resume', 1, 100, 'kg', 8, 1, '2026-10-18T09:30:00.000Z'),
-              ('sset_unit_resume_2', 'wsex_unit_resume', 2, 100, 'kg', 8, 1, '2026-10-18T09:30:00.000Z');`,
+     VALUES ('wrk_unit_resume', '${ROUTINE}', '${ts}', '${ts}', NULL);
+     INSERT INTO routine_exercises
+       (id, routine_id, name, sort_order, modality, supports_external_load, created_at, updated_at, deleted_at)
+     VALUES ('ex_unit_resume', 'wrk_unit_resume', 'Press', 0, 'weighted_strength', 1, '${ts}', '${ts}', NULL);
+     INSERT INTO routine_exercise_sets
+       (id, exercise_id, set_number, target_load, target_reps_min, active_seconds, rest_seconds, created_at, updated_at, deleted_at)
+     VALUES ('eset_unit_resume_1', 'ex_unit_resume', 1, 100, 8, 30, 60, '${ts}', '${ts}', NULL);`,
   );
 }
 
-test.describe('Workout resume weight-unit defaults', () => {
+test.describe('Workout active-session weight-unit defaults', () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await goToTab(page, 'workout');
     await clearDatabase(page);
   });
 
-  test('a resumed kg draft seeds history defaults in kg after the preference became lb', async ({
+  test('a live kg session keeps kg on its sets and added rows even if Settings changes to lb before finish', async ({
     page,
   }) => {
-    await seedRoutineWithKgHistory(page, 2);
+    await seedRoutine(page);
     await returnToApp(page);
     await goToTab(page, 'workout');
-    await page.getByRole('button', { name: `Open ${ROUTINE} routine` }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Start workout' }).click();
 
-    // A kg session (no preference yet): set 1 is seeded from the 100 kg history.
-    await expect(page.getByRole('textbox', { name: 'Weight' })).toHaveValue('100');
-    await page.getByRole('button', { name: 'Complete set 1' }).click();
-    await expect(page.getByText('Rest', { exact: true })).toBeVisible();
+    const panel = page.locator(WORKOUT_PANEL);
+    await panel.getByRole('button', { name: 'Launch Live Session', exact: true }).first().click();
+    await expect(panel.getByText('WEIGHT (KG)', { exact: true })).toBeVisible();
+    await expect(panel.getByText('100', { exact: true })).toBeVisible();
 
-    // The preference flips to lb while the session sits as a draft (this write
-    // navigates away, i.e. it IS the interruption).
-    await page.waitForTimeout(750);
-    await runSql(
+    // Complete set 1 in kg.
+    await panel.getByRole('button', { name: 'Complete set 1', exact: true }).click();
+    await expect(panel.getByText('1/1', { exact: true })).toBeVisible();
+
+    // Flip Training weight unit to lb via Settings while the live session is active.
+    await page.getByRole('button', { name: 'Open settings', exact: true }).click();
+    const settingsPanel = page.locator('#sh-section-panel-settings');
+    await expect(settingsPanel.getByText('Training preferences', { exact: true })).toBeVisible({
+      timeout: 15_000,
+    });
+    await settingsPanel
+      .getByRole('button', { name: 'Training weight unit lb', exact: true })
+      .click();
+    await expect(
+      settingsPanel.getByText('Training weight unit set to lb. Existing logs stay unchanged.', {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Close settings', exact: true }).click();
+
+    // Add set 2 to the same active session: inherits last.weightUnit ('kg') and 100.
+    await panel.getByRole('button', { name: '+ Set', exact: true }).click();
+    await panel.getByRole('button', { name: 'Complete set 2', exact: true }).click();
+    await expect(panel.getByText('2/2', { exact: true })).toBeVisible();
+
+    await panel.getByRole('button', { name: 'Finish Workout', exact: true }).click();
+    await page.getByRole('button', { name: 'Lock In Gains', exact: true }).click();
+
+    // Both sets started in the kg session must persist as kg (never relabeled as lb).
+    const firstLogged = await queryRows(
       page,
-      `INSERT OR REPLACE INTO app_meta (key, value)
-       VALUES ('workout_preferences', '{"effortScale":"off","goalWeight":{"value":165,"unit":"lb"},"workoutReminder":null}');`,
+      `SELECT set_number, weight, weight_unit, completed
+         FROM workout_session_sets
+        ORDER BY set_number ASC`,
     );
+    expect(firstLogged).toEqual([
+      { set_number: 1, weight: 100, weight_unit: 'kg', completed: 1 },
+      { set_number: 2, weight: 100, weight_unit: 'kg', completed: 1 },
+    ]);
+
+    // A fresh session started after the preference flip uses lb without mutating past kg logs.
     await returnToApp(page);
     await goToTab(page, 'workout');
-    await page.getByRole('button', { name: `Resume workout · ${ROUTINE}` }).click();
-    await expect(page.getByText('Rest', { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Skip rest' }).click();
+    await panel.getByRole('button', { name: 'Launch Live Session', exact: true }).first().click();
+    await expect(panel.getByText('WEIGHT (LB)', { exact: true })).toBeVisible();
+    await panel.getByRole('button', { name: 'Complete set 1', exact: true }).click();
+    await panel.getByRole('button', { name: 'Finish Workout', exact: true }).click();
+    await page.getByRole('button', { name: 'Lock In Gains', exact: true }).click();
 
-    // Set 2 was never entered: its default comes from history, in the session's kg.
-    await expect(page.getByRole('textbox', { name: 'Weight' })).toHaveValue('100');
-  });
-
-  test('a finished kg workout saved after the preference became lb is logged in kg', async ({
-    page,
-  }) => {
-    await seedRoutineWithKgHistory(page, 1);
-    await returnToApp(page);
-    await goToTab(page, 'workout');
-    await page.getByRole('button', { name: `Open ${ROUTINE} routine` }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Start workout' }).click();
-    await expect(page.getByRole('textbox', { name: 'Weight' })).toHaveValue('100');
-    await page.getByRole('button', { name: 'Complete set 1' }).click();
-    await expect(page.getByText('Workout complete!')).toBeVisible();
-
-    // Reaching the summary writes the durable recovery payload. The preference
-    // then flips to lb before the user saves (this write is the interruption).
-    await page.waitForTimeout(750);
-    await runSql(
+    const unitsByLog = await queryRows(
       page,
-      `INSERT OR REPLACE INTO app_meta (key, value)
-       VALUES ('workout_preferences', '{"effortScale":"off","goalWeight":{"value":165,"unit":"lb"},"workoutReminder":null}');`,
+      `SELECT weight_unit, COUNT(*) AS n
+         FROM workout_session_sets
+        WHERE completed = 1
+        GROUP BY weight_unit
+        ORDER BY weight_unit ASC`,
     );
-    await returnToApp(page);
-    await goToTab(page, 'workout');
-    await expect(page.getByText('Workout finished — not saved yet')).toBeVisible();
-    await page.getByText('Save finished workout', { exact: true }).click();
-    await page.getByText('Save and finish', { exact: true }).click();
-    await expect(page.getByText('Workout saved')).toBeVisible({ timeout: 10_000 });
-
-    // The typed 100 was kg; recovery must never relabel it as 100 lb.
-    const logged = await queryRows(
-      page,
-      `SELECT weight, weight_unit FROM workout_session_sets WHERE id NOT LIKE 'sset_unit_resume_%'`,
-    );
-    expect(logged).toEqual([{ weight: 100, weight_unit: 'kg' }]);
+    expect(unitsByLog).toEqual([
+      { weight_unit: 'kg', n: 2 },
+      { weight_unit: 'lb', n: 1 },
+    ]);
   });
 });

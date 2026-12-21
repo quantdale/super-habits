@@ -248,12 +248,11 @@ test.describe('Portable data export & import', () => {
     await returnToApp(page);
 
     async function expectTotalXp(xp: string) {
-      await goToTab(page, 'overview');
-      await page.getByRole('button', { name: /Level & Streak card — open achievements/ }).click();
+      await goToTab(page, 'momentum');
       const panel = page.locator('#sh-section-panel-momentum');
       await expect(
         panel.getByText('Total XP', { exact: true }).locator('..').getByText(xp, { exact: true }),
-      ).toBeVisible();
+      ).toBeVisible({ timeout: 15_000 });
       await goToTab(page, 'overview');
     }
 

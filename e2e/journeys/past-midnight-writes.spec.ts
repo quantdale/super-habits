@@ -43,11 +43,45 @@ const JOURNEY_TZ = 'Asia/Manila';
 /** Manila 2026-08-03 23:55 == 2026-08-03T15:55Z (Asia/Manila is UTC+8, no DST). */
 const START_EPOCH = Date.UTC(2026, 7, 3, 15, 55, 0, 0);
 
-/** The SMALL fixture's single habit (fixture builder names habit i=0 "Habit 1 — ☕"). */
-const HABIT_NAME = 'Habit 1 — ☕';
+/** Quantitative habit created via V2 New Habit modal (target = 2). */
+const HABIT_NAME = 'Hydrate — ☕';
 
-/** Quantitative add state: the fixture explicitly has target2, not check/undo. */
-const ringLabel = (count: number) => new RegExp(`${HABIT_NAME}: ${count} of 2 today`);
+/** Helper to dismiss a V2 milestone modal if triggered. */
+async function dismissMilestoneIfOpen(page: Page): Promise<void> {
+  const cta = page
+    .getByRole('button', {
+      name: /^(?:Celebrate|Celebrate & Continue|Admire Conservatory|Lock In Gains|Continue|Keep the streak going)$/,
+    })
+    .first();
+  if ((await cta.count()) > 0 && (await cta.isVisible().catch(() => false))) {
+    await cta.click();
+    await cta.waitFor({ state: 'hidden', timeout: 5_000 }).catch(() => {});
+  }
+}
+
+/** Accessible details-button pattern showing today's count out of 2. */
+const detailsLabel = (count: number) =>
+  new RegExp(
+    `^Open ${HABIT_NAME}:? details\\. ${count} of 2\\b|^Open ${HABIT_NAME} details\\. ${count} of 2\\b`,
+  );
+
+async function tickQuantitativeHabit(page: Page, expectedNextCount: number): Promise<void> {
+  const panel = page.locator('#sh-section-panel-habits');
+  const detailsBtn = panel
+    .getByRole('button', { name: new RegExp(`^Open ${HABIT_NAME} details\\.`) })
+    .first();
+  await expect(detailsBtn).toBeVisible({ timeout: 15_000 });
+  const card = detailsBtn.locator('..');
+  const checkInBtn = card
+    .getByRole('button', { name: /^(?:Check in \+1 \(\d+\/2\)|Completed)$/ })
+    .first();
+  await expect(checkInBtn).toBeVisible({ timeout: 15_000 });
+  await checkInBtn.click();
+  await expect(
+    panel.getByRole('button', { name: detailsLabel(expectedNextCount) }).first(),
+  ).toBeVisible({ timeout: 15_000 });
+  await dismissMilestoneIfOpen(page);
+}
 
 type DiagnosticEvent = {
   type: 'console' | 'pageerror' | 'response' | 'requestfailed';
@@ -177,20 +211,21 @@ test.describe
     expect(localNow).toMatch(/^2026-08-03T/);
 
     await switchSection(page, 'habits');
-    await expect(page.getByText(HABIT_NAME, { exact: true }).first()).toBeVisible();
-    // This journey requires TWO increments before midnight. Configure a
-    // quantitative target through the real editor; a target1 checkbox's
-    // second activation is correctly undo, not a second increment.
-    await page.getByRole('button', { name: `Open ${HABIT_NAME} details` }).click();
-    await page.getByRole('dialog').getByRole('tab', { name: 'Settings', exact: true }).click();
-    await page.getByRole('button', { name: 'Edit habit', exact: true }).click();
-    await page.getByRole('textbox', { name: 'Target per day', exact: true }).fill('2');
-    await page.getByRole('button', { name: 'Save changes', exact: true }).click();
-    await expect(page.getByText('Edit Habit', { exact: true })).toBeHidden();
-    await expect(page.getByRole('button', { name: ringLabel(0) })).toBeVisible();
+    const panel = page.locator('#sh-section-panel-habits');
+    await expect(panel.getByText('Habit 1 — ☕', { exact: true }).first()).toBeVisible();
+    // This journey requires TWO increments before midnight. Create a
+    // quantitative target=2 habit through the real V2 New Habit modal so both
+    // pre-midnight ticks increment rather than toggling a binary habit.
+    await panel.getByRole('button', { name: 'Add habit', exact: true }).first().click();
+    await page.getByLabel('Habit name').fill(HABIT_NAME);
+    await page.getByLabel('Daily target value').fill('2');
+    await page.getByRole('button', { name: 'Create Habit', exact: true }).click();
+    await expect(panel.getByRole('button', { name: detailsLabel(0) }).first()).toBeVisible({
+      timeout: 15_000,
+    });
 
-    // Starting state: the seeded habit exists with NO completions yet, so the
-    // boundary day is clean before the first tick.
+    // Starting state: NO completions exist yet, so the boundary day is clean
+    // before the first tick.
     await expectRows(page, 'SELECT COUNT(*) AS n FROM habit_completions', (rows) => {
       expect(Number(rows[0]?.n ?? 0)).toBe(0);
     });
@@ -200,18 +235,8 @@ test.describe
     await returnToApp(page);
     await switchSection(page, 'habits');
 
-    // Role-scoped ring locator: the mounted-but-inactive Overview preview card
-    // also renders the habit name, and the old preceding-sibling walk resolved
-    // to that inert copy. The count-agnostic label survives re-resolution
-    // between the two ticks.
-    const ring = page.getByRole('button', { name: new RegExp(`${HABIT_NAME}: \\d+ of 2 today`) });
-
-    await ring.click();
-    // The ring's accessible name reflects the fresh count — waiting on it
-    // guarantees the write AND the section refresh have completed.
-    await expect(page.getByRole('button', { name: ringLabel(1) })).toBeVisible();
-    await ring.click();
-    await expect(page.getByRole('button', { name: ringLabel(2) })).toBeVisible();
+    await tickQuantitativeHabit(page, 1);
+    await tickQuantitativeHabit(page, 2);
 
     // Row-level oracle: exactly one completion row, on the boundary-day key.
     await expectRows(
@@ -231,22 +256,10 @@ test.describe
     const localNow = await pageLocalNow(page);
     expect(localNow).toMatch(/^2026-08-04/);
 
-    // NOTE: we deliberately do NOT assert what the ring shows here. Asserting
-    // the stale-boundary count ("2 of 2 today") is racy: the section's
-    // mount-refresh is async (`await listHabits()` then
-    // `getHabitCountByDate(toDateKey())`), so it can read `toDateKey()` after
-    // the clock advanced and resolve for the new day instead. Presentation
-    // freshness is the separate CG-1 contract in J2b; J2a only pins write
-    // correctness. The authoritative signal is the post-tick label below,
-    // which can only turn green once the NEW day's row exists.
-
-    // Same role-scoped ring locator as step 2 (Overview preview copy is inert).
-    const ring = page.getByRole('button', { name: new RegExp(`${HABIT_NAME}: \\d+ of 2 today`) });
-    await ring.click();
-
-    // The label flips to the NEW day's count (1) after the write + refresh —
-    // the deterministic signal that the post-midnight row landed.
-    await expect(page.getByRole('button', { name: ringLabel(1) })).toBeVisible();
+    // Tick after midnight: the details label flips to the NEW day's count (1)
+    // after the write + refresh — the deterministic signal that the post-midnight
+    // row landed.
+    await tickQuantitativeHabit(page, 1);
 
     // Row-level oracle: the pre-boundary row (count 2 on 2026-08-03) is
     // untouched, and the post-midnight tick created a NEW row on 2026-08-04.
@@ -268,9 +281,14 @@ test.describe
     await switchSection(page, 'habits');
 
     // The reloaded app computes "today" from the controlled clock (Manila
-    // 2026-08-04) and must agree with what was written after rollover: the ring
-    // reads 1 for today.
-    await expect(page.getByRole('button', { name: ringLabel(1) })).toBeVisible();
+    // 2026-08-04) and must agree with what was written after rollover: the
+    // habit card reads 1 of 2 for today.
+    await expect(
+      page
+        .locator('#sh-section-panel-habits')
+        .getByRole('button', { name: detailsLabel(1) })
+        .first(),
+    ).toBeVisible();
 
     // Persisted-state oracle: the exact same two rows survive the reload.
     await expectRows(

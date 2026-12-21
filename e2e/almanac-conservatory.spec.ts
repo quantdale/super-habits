@@ -3,12 +3,18 @@ import { clearDatabase } from './helpers/db';
 import { goToTab, hardReload } from './helpers/navigation';
 
 async function dismissMilestoneIfOpen(page: Page): Promise<void> {
-  for (const label of ['Celebrate', 'Keep the streak going']) {
-    const btn = page.getByText(label, { exact: true }).first();
-    if (await btn.isVisible().catch(() => false)) {
-      await btn.click({ force: true });
-      await page.waitForTimeout(300);
+  const labels = ['Celebrate', 'Celebrate & Continue', 'Continue', 'Keep the streak going'];
+  for (let pass = 0; pass < 3; pass++) {
+    let dismissed = false;
+    for (const label of labels) {
+      const btn = page.getByRole('button', { name: label, exact: true }).first();
+      if (await btn.isVisible().catch(() => false)) {
+        await btn.click({ force: true });
+        await btn.waitFor({ state: 'hidden', timeout: 5_000 }).catch(() => undefined);
+        dismissed = true;
+      }
     }
+    if (!dismissed) break;
   }
 }
 
@@ -22,6 +28,7 @@ test.describe('Architectural Almanac & Living Botanical Conservatory', () => {
   test('Habits Architectural Almanac builds 16 stages to 75% collectible, adds 100% bonus embellishments, and retracts honestly on undo', async ({
     page,
   }) => {
+    test.setTimeout(180_000);
     await goToTab(page, 'habits');
     await expect(page.getByText(/0\/16 STAGES/i)).toBeVisible({ timeout: 15_000 });
 
@@ -35,13 +42,45 @@ test.describe('Architectural Almanac & Living Botanical Conservatory', () => {
     await expect(page.getByText(/1\/8 glasses/i)).toBeVisible({ timeout: 5_000 });
     await expect(page.getByText(/0\/16 STAGES/i)).toHaveCount(0);
 
-    // Complete remaining habits to reach 75% (Collected) and 100% (Full Radiance)
+    // Complete remaining habits to reach 75% (Collected) and 100% (Full Radiance).
+    // Synchronize after each check-in on either a milestone modal appearing or
+    // the check-in button's label/count changing so we never double-click while
+    // an async SQLite write is still in flight.
     for (let step = 0; step < 30; step++) {
       await dismissMilestoneIfOpen(page);
-      const nextBtn = page.getByRole('button', { name: /Check in|Add 1 to/i }).first();
+      const checkBtns = page.getByRole('button', { name: /Check in|Add 1 to/i });
+      const beforeCount = await checkBtns.count();
+      if (beforeCount === 0) break;
+      const nextBtn = checkBtns.first();
       if (!(await nextBtn.isVisible().catch(() => false))) break;
-      await nextBtn.click();
-      await page.waitForTimeout(120);
+      const beforeLabel = (await nextBtn.getAttribute('aria-label')) ?? '';
+      try {
+        await nextBtn.click({ timeout: 3_000 });
+      } catch {
+        // An async milestone modal (e.g. 75% Monument Complete) may have opened
+        // right as the click began and intercepted pointer events.
+        await dismissMilestoneIfOpen(page);
+        if ((await checkBtns.count()) === 0) break;
+        await checkBtns.first().click({ timeout: 5_000 });
+      }
+      await expect
+        .poll(
+          async () => {
+            const celebrateVisible = await page
+              .getByRole('button', { name: /^(Celebrate|Celebrate & Continue|Continue)$/ })
+              .first()
+              .isVisible()
+              .catch(() => false);
+            if (celebrateVisible) return true;
+            const nowCount = await checkBtns.count();
+            if (nowCount !== beforeCount) return true;
+            if (nowCount === 0) return true;
+            const nowLabel = (await checkBtns.first().getAttribute('aria-label')) ?? '';
+            return nowLabel !== beforeLabel;
+          },
+          { timeout: 10_000, intervals: [50, 100, 200] },
+        )
+        .toBe(true);
       await dismissMilestoneIfOpen(page);
     }
     await dismissMilestoneIfOpen(page);

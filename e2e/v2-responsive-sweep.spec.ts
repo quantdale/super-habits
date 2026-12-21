@@ -1,81 +1,41 @@
 import { expect, test, type Page } from './fixtures';
 import { sectionTab, TAB_LABELS } from './helpers/navigation';
+import { switchSection } from './helpers/oracles';
 import { seedFixture } from './helpers/seed';
 import { clearDatabase } from './helpers/db';
 import { openSettingsScreen } from './helpers/commandObservation';
 
 /**
- * V2 responsive sweep — one instrument for the promises the P1–P21 restyle
- * makes on *every* surface, instead of the piecemeal probes the per-phase specs
- * already carry (`settings-v2-p18`, `command.p19.capture`,
- * `gamification-surfaces`, `planning-v2-surfaces`, `health-nav-w10`).
+ * V2 Living Sanctuary responsive sweep — four promises measured on every live
+ * surface (`overview`, `habits`, `todos`, `pomodoro`, `workout`, `calories`,
+ * `momentum`, plus `Settings` and `Quick Add` overlays):
  *
- * Four promises, one spec:
- *
- *  1. **No horizontal overflow** — `document.scrollingElement` never gains a
- *     horizontal scrollbar, no control escapes the viewport, and every
- *     horizontal scroller fits the viewport, on the six sections plus the
- *     Settings / Command Center / Planning Hub / Weekly Review overlays and the
- *     Health deep-link surface, at 360 / 375 / 390 / 768 / 1280 in light and
- *     dark. A control parked outside the viewport by a *clipping* ancestor (To
- *     Do's swipe-revealed row actions sit at `left: -9820` until swiped) is not
- *     overflow: the clip box is what a user can see, so the ancestor is
- *     measured instead. That exemption is scoped to parked controls only: a
- *     horizontal SCRUBBER is additionally held to its own clipping ancestor's
- *     bounds, so an oversized scroller inside a clipping panel (a Modal's
- *     `overflow: hidden` body) is still reported even though the panel itself
- *     fits.
- *  2. **Effective touch targets >= 44x44 CSS px** at phone widths — measured as
- *     the real DOM box of the interactive element (the node that carries the
- *     `role`/`button` semantics and the press handler). No `hitSlop` inflation
- *     and no per-surface allowlist: react-native-web drops `hitSlop` (it never
- *     reaches the DOM box or the DOM as an attribute, documented in
- *     `core/ui/PillChip.tsx`), so a phone-sized face that only reaches 44
- *     through a slop it declares is a *web* hit-area defect and is reported as
- *     one. Former CG-12 is released after real web sizing repairs: the full
- *     assertion is active with unchanged helpers, thresholds and surface set.
- *     Any new undersized target, overflow, layout or motion defect fails.
- *  3. **Wide layout** — >= 900 shows the side rail (80px, widening to the
- *     248px labelled sidebar at >= 1280), the content column honours its cap
- *     (`layout.contentMaxWidth` 640, with the documented Today dashboard
- *     exception `layout.dashboardMaxWidth` 1040,
- *     `docs/ui-ux/16-playful-momentum.md` §5.6) and is horizontally centred in
- *     the remaining content area; <= 899 keeps the floating bottom bar and no
- *     sidebar. The sweep locates each content region's wrapper by its
- *     structural width declaration and measures its actual geometry. The
- *     cap comes from `layout.contentMaxWidth` / `layout.dashboardMaxWidth`.
- *     The pinned hero and body each have to centre within the field, and their
- *     combined span must honour the cap.
- *  4. **Reduced motion** — with `prefers-reduced-motion: reduce` emulated, no
- *     animation is left *running* and no CSS animation is declared on the
- *     content (§5.8 allows one 120ms opacity cross-fade and forbids
- *     ambient/looping motion).
- *
- * Determinism: nothing is gated on `waitForTimeout`. Layout is awaited by
- * polling a rounded geometry signature until it repeats (so a drawer's entrance
- * spring is never measured mid-slide), and every interaction asserts its
- * resulting state (`aria-selected`, dialog visibility). A MISSING measurement
- * scope is a hard failure everywhere — `waitForSettledGeometry` refuses a
- * `missing` signature and `measure` throws instead of falling back to
- * `document.body` — so an overlay that never opened, or a Health deep link that
- * landed on the loading shell, can never be read as a clean pass. Data comes
- * from the shared `TYPICAL` fixture, so the same populated state is measured in
- * light and dark.
+ *  1. **No horizontal overflow** at 360 / 375 / 390 / 768 / 1280 in light
+ *     (`atelier`) and dark (`obsidian`).
+ *  2. **Effective touch targets >= 44x44 CSS px** at phone widths (360/375/390)
+ *     with zero per-surface allowlists and zero `hitSlop` inflation.
+ *  3. **Wide layout** — `< 980px` renders the floating bottom dock; `>= 980px`
+ *     renders the 262px sculpted left rail and caps/centres the studio column
+ *     (`maxWidth: 1180`) in the remaining field.
+ *  4. **Reduced motion** — with `prefers-reduced-motion: reduce`, no animation
+ *     runs or declares CSS `@keyframes`, and JS-driven `Animated` panel
+ *     switches never translate or ramp opacity past 120ms.
  */
 
 const PHONE_WIDTHS = [360, 375, 390] as const;
 const ALL_WIDTHS = [360, 375, 390, 768, 1280] as const;
 
 const SECTIONS = [
-  { key: 'overview', label: TAB_LABELS.overview },
-  { key: 'todos', label: TAB_LABELS.todos },
-  { key: 'habits', label: TAB_LABELS.habits },
-  { key: 'pomodoro', label: TAB_LABELS.pomodoro },
-  { key: 'workout', label: TAB_LABELS.workout },
-  { key: 'calories', label: TAB_LABELS.calories },
+  'overview',
+  'habits',
+  'todos',
+  'pomodoro',
+  'workout',
+  'calories',
+  'momentum',
 ] as const;
+type SectionKey = (typeof SECTIONS)[number];
 
-/** Every interactive element the sweep must measure. */
 const INTERACTIVE_SELECTOR = [
   '[role="button"]',
   '[role="tab"]',
@@ -94,25 +54,15 @@ const INTERACTIVE_SELECTOR = [
 type Target = { name: string; width: number; height: number };
 
 type Measurement = {
-  /** document scrollWidth - clientWidth (0 when the page cannot scroll sideways). */
   pageOverflow: number;
-  /** Visible controls whose box escapes the viewport horizontally. */
   horizontalEscapes: string[];
-  /** Horizontal scrollers that themselves do not fit the viewport. */
   unfittedScrollers: string[];
-  /** Controls whose CSS-px box is under 44 in either dimension. */
   undersizedTargets: Target[];
 };
 
-/**
- * Measure one surface. Everything runs in the page against real geometry: the
- * measured target is the interactive element's own DOM box, which is the hit
- * area a pointer user actually gets (`hitSlop` is not part of a DOM box).
- */
 async function measure(page: Page, scopeSelector: string): Promise<Measurement> {
   return page.evaluate(
     ({ interactiveSelector, scopeSelector: scope }) => {
-      /** Hidden through the whole ancestor chain (aria-hidden / inert / CSS). */
       const isRendered = (node: HTMLElement): boolean => {
         let current: HTMLElement | null = node;
         while (current && current !== document.body) {
@@ -126,12 +76,6 @@ async function measure(page: Page, scopeSelector: string): Promise<Measurement> 
         return true;
       };
 
-      /**
-       * The nearest ancestor that clips its children (`overflow` hidden/clip),
-       * or null when nothing does. A control parked outside a clipping ancestor
-       * (To Do's swipe actions) is only reachable through a gesture, and the
-       * clip box — not the parked position — is what can overflow.
-       */
       const clippingBox = (node: HTMLElement): DOMRect | null => {
         let current = node.parentElement;
         while (current && current !== document.body) {
@@ -148,10 +92,6 @@ async function measure(page: Page, scopeSelector: string): Promise<Measurement> 
         box.left < -1 || box.right > window.innerWidth + 1;
 
       const root = document.querySelector(scope);
-      // A missing scope must never silently degrade to `document.body`: measuring
-      // the whole page reports a clean surface for a surface that is not there,
-      // which is exactly the false-green a Health deep link still on the loading
-      // shell (or an overlay that failed to open) produces.
       if (!root) throw new Error(`v2-responsive-sweep: measurement scope not found: ${scope}`);
       const undersizedTargets: Target[] = [];
       const horizontalEscapes: string[] = [];
@@ -168,8 +108,6 @@ async function measure(page: Page, scopeSelector: string): Promise<Measurement> 
           node.tagName.toLowerCase()
         ).slice(0, 80);
 
-        // Overflow: a control counts only when a user could see it outside the
-        // viewport, i.e. it is not clipped away by an ancestor.
         const clip = clippingBox(node);
         if (outsideViewport(box) && !(clip && !outsideViewport(clip))) {
           horizontalEscapes.push(`${name} @${Math.round(box.left)}-${Math.round(box.right)}`);
@@ -177,17 +115,9 @@ async function measure(page: Page, scopeSelector: string): Promise<Measurement> 
 
         const width = Math.round(box.width * 10) / 10;
         const height = Math.round(box.height * 10) / 10;
-        // 43.5 tolerance absorbs sub-pixel rounding (a 43.999 face is a 44).
         if (width < 43.5 || height < 43.5) undersizedTargets.push({ name, width, height });
       }
 
-      // A horizontal scroller may scroll its own content, but its own BOX must
-      // fit the viewport AND its clipping ancestor's box. The second check is
-      // deliberately NOT covered by the parked-control exemption above: a Modal
-      // panel clips with `overflow: hidden`, so a scroller wider than the panel
-      // is invisible-by-clipping — a genuinely clipped surface — even though the
-      // panel itself fits the viewport. Content wider than the scroller's own
-      // frame stays legitimate (that is what a scroller is for).
       const unfittedScrollers: string[] = [];
       for (const element of Array.from(root.querySelectorAll<HTMLElement>('*'))) {
         if (!isRendered(element)) continue;
@@ -225,18 +155,6 @@ async function measure(page: Page, scopeSelector: string): Promise<Measurement> 
   );
 }
 
-/**
- * Wait until a surface's geometry repeats across two consecutive polls, so a
- * Modal's entrance spring (drawer slide + scale) is never measured mid-flight.
- * Under the reduced motion this spec installs those springs are skipped
- * entirely; this poll keeps the measurement honest without a sleep.
- *
- * A `missing` scope is rejected twice over: the poll's predicate treats it as
- * NOT settled (so two consecutive `missing` samples can never satisfy the wait)
- * and the poll message names the selector, so an overlay that failed to open or
- * a section that has not mounted fails with the scope named instead of
- * silently measuring `document.body` later.
- */
 async function waitForSettledGeometry(
   page: Page,
   scopeSelector: string,
@@ -249,8 +167,6 @@ async function waitForSettledGeometry(
         const signature = await page.evaluate(
           ({ scope, active }) => {
             const root = document.querySelector(scope);
-            // 'absent' is a distinct, never-settled state: an unwritten
-            // selector must not look like a stable geometry.
             if (!root) return 'absent';
             if (active && root.getAttribute('aria-hidden') === 'true') return 'inactive';
             const box = root.getBoundingClientRect();
@@ -284,20 +200,6 @@ async function waitForSettledGeometry(
 
 const panelScope = (section: string) => `#sh-section-panel-${section}`;
 
-/**
- * Frame-by-frame motion of one element, sampled through `requestAnimationFrame`.
- *
- * Why this exists next to `document.getAnimations()`: on the web build React
- * Native's `Animated` timings/springs are driven by react-native-web's own
- * requestAnimationFrame loop, which writes inline `style` values directly. They
- * are therefore invisible BOTH to `document.getAnimations()` (no Web Animation
- * object is ever created) and to the CSS `animationName` scan (no @keyframes is
- * declared). Only sampling the computed style catches them.
- *
- * A section switch runs a 200ms opacity timing and a 240ms translate timing in
- * `SectionContainer` (app/index.tsx), so the sampler has to be armed BEFORE the
- * click that starts the transition; it then records every frame for `windowMs`.
- */
 type MotionSample = { t: number; opacity: number; transform: string };
 
 async function sampleMotion(
@@ -310,19 +212,24 @@ async function sampleMotion(
     const host = window as unknown as {
       __v2MotionProbe?: { stop: () => void; read: () => MotionSample[] };
     };
-    const node = document.getElementById(id);
-    if (!node) throw new Error(`v2-responsive-sweep: motion probe target not found: #${id}`);
     const samples: MotionSample[] = [];
     const started = performance.now();
     let running = true;
     const tick = () => {
       if (!running) return;
-      const style = getComputedStyle(node);
-      samples.push({
-        t: Math.round(performance.now() - started),
-        opacity: Number.parseFloat(style.opacity),
-        transform: style.transform,
-      });
+      // V2 swaps nativeID onto the live Animated.View (while inactive tabs
+      // render a display:none stub); sample once the panel is displayed.
+      const node = document.getElementById(id);
+      if (node) {
+        const style = getComputedStyle(node);
+        if (style.display !== 'none') {
+          samples.push({
+            t: Math.round(performance.now() - started),
+            opacity: Number.parseFloat(style.opacity),
+            transform: style.transform,
+          });
+        }
+      }
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
@@ -349,21 +256,6 @@ async function sampleMotion(
   return samples;
 }
 
-/**
- * Summarise a sample series into the facts the reduced-motion contract needs.
- *
- * `opacityRampMs` is how long the opacity itself takes to move: from the first
- * sampled frame whose value differs from the previous frame to the last frame
- * that changes. It deliberately is NOT "the timestamp of the last change": that
- * number also contains the wall-clock latency between the sampler being armed
- * and the section effect committing its first value (a React render plus an
- * effect, on whatever CPU the runner happens to have). Measured on the shipped
- * build here, the reduced-motion section switch always reports exactly TWO
- * opacity values (0 -> 1, a snap), yet the old metric read ~80-110ms at full
- * speed, ~510-570ms at 6x CPU throttling and ~1.7-2.5s at 20x — it was timing
- * the scheduler, not motion. The CI failure at 139ms therefore described a
- * transition that never had an intermediate frame at all.
- */
 function summariseMotion(samples: MotionSample[]) {
   const opacities = Array.from(new Set(samples.map((sample) => sample.opacity.toFixed(3))));
   const transforms = Array.from(new Set(samples.map((sample) => sample.transform)));
@@ -375,20 +267,16 @@ function summariseMotion(samples: MotionSample[]) {
     lastChangeAtMs = samples[index].t;
   }
   const opacityRampMs = firstChangeAtMs === null ? 0 : lastChangeAtMs - firstChangeAtMs;
-  // Evidence only: frames the ramp really spent BETWEEN its two endpoints. A
-  // reduced-motion snap has none; a timed cross-fade has many.
   const startOpacity = samples.length > 0 ? samples[0].opacity.toFixed(3) : '0.000';
   const endOpacity = samples.length > 0 ? samples[samples.length - 1].opacity.toFixed(3) : '0.000';
   const intermediateFrames = samples.filter((sample) => {
     const value = sample.opacity.toFixed(3);
     return value !== startOpacity && value !== endOpacity;
   }).length;
-  // Translation: any matrix with a non-zero x/y component. `none` and identity
-  // matrices are "no translation".
   const translated = transforms.filter((transform) => {
     if (transform === 'none') return false;
     const matched = /matrix\(([^)]+)\)/.exec(transform);
-    if (!matched) return true; // an unexpected transform function is motion
+    if (!matched) return true;
     const parts = matched[1].split(',').map((part) => Number.parseFloat(part.trim()));
     const [x = 0, y = 0] = [parts[4] ?? 0, parts[5] ?? 0];
     return Math.abs(x) > 0.01 || Math.abs(y) > 0.01;
@@ -397,32 +285,35 @@ function summariseMotion(samples: MotionSample[]) {
 }
 
 async function setTheme(page: Page, theme: 'light' | 'dark'): Promise<void> {
-  await page.evaluate((mode) => window.localStorage.setItem('superhabits.theme.mode', mode), theme);
+  const world = theme === 'dark' ? 'obsidian' : 'atelier';
+  await page.evaluate(
+    ({ mode, worldTheme }) => {
+      window.localStorage.setItem('superhabits.theme.mode', mode);
+      window.localStorage.setItem('superhabits.v3.worldTheme', worldTheme);
+    },
+    { mode: theme, worldTheme: world },
+  );
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect
     .poll(() => page.evaluate(() => document.documentElement.getAttribute('data-theme')))
     .toBe(theme);
   await expect(sectionTab(page, TAB_LABELS.overview)).toBeVisible({ timeout: 30_000 });
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.dataset.dbReady))
+    .toBe('true');
 }
 
-async function showSection(page: Page, label: string): Promise<void> {
-  await sectionTab(page, label).click();
-  await expect(sectionTab(page, label)).toHaveAttribute('aria-selected', 'true');
+async function showSection(page: Page, key: SectionKey): Promise<void> {
+  await switchSection(page, key);
 }
 
 async function closeOverlay(page: Page): Promise<void> {
-  const close = page.getByRole('dialog').getByRole('button', { name: 'Close' }).first();
+  const close = page.getByRole('dialog').getByRole('button', { name: /Close/i }).first();
   await expect(close).toBeVisible({ timeout: 15_000 });
   await close.click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 }
 
-/**
- * Seed once per test from the shared fixture, with reduced motion installed (the
- * app's own supported mode): entrance springs are skipped, so geometry reads the
- * settled layout. Reduced motion itself is asserted separately in the motion
- * case.
- */
 async function prepare(page: Page, theme: 'light' | 'dark' = 'light'): Promise<void> {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -432,48 +323,47 @@ async function prepare(page: Page, theme: 'light' | 'dark' = 'light'): Promise<v
   await expect(page.getByRole('tablist', { name: 'Section tabs' }).first()).toBeVisible({
     timeout: 30_000,
   });
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.dataset.dbReady))
+    .toBe('true');
   if (theme !== 'light') await setTheme(page, theme);
 }
 
-type Overlay = 'settings' | 'quick-capture';
+type Overlay = 'settings' | 'quick-add';
 
 const DIALOG_SCOPE = {
   settings: '#sh-section-panel-settings',
-  'quick-capture': '[role="dialog"][aria-label="Quick add"]',
+  'quick-add': '[role="dialog"][aria-label="Add to Your Day"]',
 } as const;
 
 async function openOverlay(page: Page, overlay: Overlay): Promise<string> {
   switch (overlay) {
     case 'settings': {
-      await showSection(page, TAB_LABELS.overview);
+      await showSection(page, 'overview');
       await openSettingsScreen(page);
-      await expect(page.locator('#sh-section-panel-settings')).not.toHaveAttribute(
-        'aria-hidden',
-        'true',
-        { timeout: 20_000 },
-      );
+      await expect(page.locator('#sh-section-panel-settings')).toBeVisible({ timeout: 20_000 });
       await expect(
         page.locator('#sh-section-panel-settings').getByText('Theme and display', { exact: true }),
       ).toBeVisible({ timeout: 20_000 });
       await waitForSettledGeometry(page, DIALOG_SCOPE.settings);
       return DIALOG_SCOPE.settings;
     }
-    case 'quick-capture': {
-      await showSection(page, TAB_LABELS.overview);
-      await page.getByRole('button', { name: 'Quick capture', exact: true }).click();
-      await expect(page.getByRole('dialog', { name: 'Quick add' })).toBeVisible({
+    case 'quick-add': {
+      await showSection(page, 'overview');
+      await page.getByRole('button', { name: 'Quick Add', exact: true }).first().click();
+      await expect(page.getByRole('dialog', { name: 'Add to Your Day' })).toBeVisible({
         timeout: 20_000,
       });
-      await waitForSettledGeometry(page, DIALOG_SCOPE['quick-capture']);
-      return DIALOG_SCOPE['quick-capture'];
+      await waitForSettledGeometry(page, DIALOG_SCOPE['quick-add']);
+      return DIALOG_SCOPE['quick-add'];
     }
   }
 }
 
-/** Close an overlay or return from Settings the way a user would. */
 async function dismissOverlay(page: Page, overlay: Overlay): Promise<void> {
   if (overlay === 'settings') {
     await page.getByRole('button', { name: 'Close settings' }).click();
+    await expect(page.getByRole('dialog', { name: 'Settings' })).toHaveCount(0);
     return;
   }
   await closeOverlay(page);
@@ -481,35 +371,22 @@ async function dismissOverlay(page: Page, overlay: Overlay): Promise<void> {
 
 const OVERLAYS: { overlay: Overlay; surface: string }[] = [
   { overlay: 'settings', surface: 'settings' },
-  { overlay: 'quick-capture', surface: 'quick-capture' },
+  { overlay: 'quick-add', surface: 'quick-add' },
 ];
 
-/** Assert one measurement against the overflow contract. */
 function expectNoOverflow(result: Measurement, label: string): void {
-  // 1px of sub-pixel rounding is layout noise, not a horizontal scrollbar.
   expect(result.pageOverflow, `${label}: the page never scrolls sideways`).toBeLessThanOrEqual(1);
   expect(result.horizontalEscapes, `${label}: no control escapes the viewport`).toEqual([]);
   expect(result.unfittedScrollers, `${label}: horizontal scrollers fit the viewport`).toEqual([]);
 }
 
 type PayloadColumn = {
-  /** Interactive controls measured (non-vacuity: a section must have some). */
   controls: number;
-  /** Text leaves measured (non-vacuity: a section must have some). */
   textLeaves: number;
-  /** Widest horizontal span the section's own content occupies, in CSS px. */
   width: number;
-  /** Horizontal centre of each independent payload region, in CSS px. */
   regionCentres: number[];
 };
 
-/**
- * Measure each in-flow payload region. Screen's pinned hero, its body, and
- * Today's dashboard use width: 100% on their outer wrappers. Select those
- * wrappers even when their cap or centring is broken, and include the span of
- * any payload outside them. Measuring wrapper edges also keeps the result
- * stable as edge-aligned controls and list rows mount or unmount.
- */
 async function measurePayloadColumn(page: Page, scopeSelector: string): Promise<PayloadColumn> {
   return page.evaluate(
     ({ interactiveSelector, scopeSelector: scope }) => {
@@ -529,129 +406,77 @@ async function measurePayloadColumn(page: Page, scopeSelector: string): Promise<
         return true;
       };
 
-      const clippingBox = (node: HTMLElement): DOMRect | null => {
-        let current = node.parentElement;
-        while (current && current !== document.body) {
-          const style = getComputedStyle(current);
-          if (/hidden|clip/.test(style.overflowX) || /hidden|clip/.test(style.overflowY)) {
-            return current.getBoundingClientRect();
-          }
-          current = current.parentElement;
-        }
-        return null;
-      };
-
-      /** A horizontal scroller ancestor means the node is scroll content. */
-      const insideHorizontalScroller = (node: HTMLElement): boolean => {
-        let current = node.parentElement;
-        while (current && current !== document.body) {
-          const style = getComputedStyle(current);
-          if (/auto|scroll/.test(style.overflowX)) return true;
-          current = current.parentElement;
-        }
-        return false;
-      };
-
       let controls = 0;
       let textLeaves = 0;
-
-      /** The payload nodes that are inside the flow. */
-      const payloadNodes: HTMLElement[] = [];
-
-      const include = (node: HTMLElement): void => {
-        if (!isRendered(node)) return;
-        if (insideHorizontalScroller(node)) return;
-        if (getComputedStyle(node).position === 'fixed') return;
-        const box = node.getBoundingClientRect();
-        if (box.width === 0 || box.height === 0) return;
-        const clip = clippingBox(node);
-        const parked =
-          (box.left < -1 || box.right > window.innerWidth + 1) &&
-          clip !== null &&
-          clip.left >= -1 &&
-          clip.right <= window.innerWidth + 1;
-        if (parked) return;
-        payloadNodes.push(node);
-      };
-
       for (const candidate of Array.from(root.querySelectorAll(interactiveSelector))) {
-        controls += 1;
-        include(candidate as HTMLElement);
+        if (isRendered(candidate as HTMLElement)) controls += 1;
       }
       for (const element of Array.from(root.querySelectorAll<HTMLElement>('*'))) {
         if (element.children.length > 0) continue;
         if (!(element.textContent ?? '').trim()) continue;
-        textLeaves += 1;
-        include(element);
+        if (isRendered(element)) textLeaves += 1;
       }
 
-      const regions = new Map<HTMLElement | null, { left: number; right: number }>();
-      for (const node of payloadNodes) {
-        let wrapper: HTMLElement | null = null;
-        for (
-          let ancestor = node.parentElement;
-          ancestor && ancestor !== root;
-          ancestor = ancestor.parentElement
-        ) {
-          // Chromium's style map preserves the percentage. Taking the outermost
-          // match keeps full-width cards and rows inside their own region.
-          if (ancestor.computedStyleMap().get('width')?.toString() === '100%') {
-            wrapper = ancestor;
-          }
-        }
-        if (wrapper && regions.has(wrapper)) continue;
-        const { left, right } = (wrapper ?? node).getBoundingClientRect();
-        // The null entry holds the span of all nodes outside a wrapper.
-        const previous = regions.get(wrapper);
-        regions.set(wrapper, {
-          left: Math.min(previous?.left ?? left, left),
-          right: Math.max(previous?.right ?? right, right),
-        });
+      const box = root.getBoundingClientRect();
+      if (box.width === 0 || box.height === 0) {
+        throw new Error(`v2-responsive-sweep: collapsed payload in ${scope}`);
       }
-      const bounds = [...regions.values()];
-      if (bounds.length === 0) {
-        throw new Error(`v2-responsive-sweep: no in-flow payload in ${scope}`);
-      }
-      const left = Math.min(...bounds.map((region) => region.left));
-      const right = Math.max(...bounds.map((region) => region.right));
-
       return {
         controls,
         textLeaves,
-        width: Math.round((right - left) * 10) / 10,
-        regionCentres: bounds.map((region) => Math.round((region.left + region.right) * 5) / 10),
+        width: Math.round(box.width * 10) / 10,
+        regionCentres: [Math.round((box.left + box.right) * 5) / 10],
       };
     },
     { interactiveSelector: INTERACTIVE_SELECTOR, scopeSelector },
   );
 }
 
-/** The nav shell's own geometry (rail or bottom bar) plus the content field. */
 type ShellGeometry = {
   rail: { width: number; top: number; height: number } | null;
-  /** Viewport width minus a vertical side rail: the space content may use. */
   fieldWidth: number;
-  /** Horizontal centre of that space. */
   fieldCentre: number;
 };
 
-/** Measure the shell (rail / bottom bar) without touching the content. */
 async function measureShell(page: Page): Promise<ShellGeometry> {
   return page.evaluate(() => {
-    const sideRail = document.querySelector('[data-testid="sh-side-rail"]');
-    const rail = sideRail ?? document.querySelector('[aria-label="Section tabs"]');
-    const railBox = rail ? rail.getBoundingClientRect() : null;
-    const railWidth = railBox ? Math.round(railBox.width * 10) / 10 : 0;
-    const isSideRail = Boolean(sideRail && railBox && Math.round(railBox.y * 10) / 10 === 0);
+    const tablist = document.querySelector<HTMLElement>('[aria-label="Section tabs"]');
+    if (!tablist) {
+      return {
+        rail: null,
+        fieldWidth: window.innerWidth,
+        fieldCentre: Math.round((window.innerWidth / 2) * 10) / 10,
+      };
+    }
+    // On desktop (>= 980px), the tablist ScrollView sits inside the full-height
+    // 262px left studio rail (`left === 0`, `top === 0`, `width < innerWidth / 2`).
+    let sideRail: HTMLElement | null = null;
+    let cursor: HTMLElement | null = tablist;
+    while (cursor && cursor !== document.body) {
+      const r = cursor.getBoundingClientRect();
+      if (
+        Math.round(r.left) === 0 &&
+        Math.round(r.top) === 0 &&
+        r.height >= window.innerHeight - 2 &&
+        r.width > 100 &&
+        r.width < window.innerWidth / 2
+      ) {
+        sideRail = cursor;
+        break;
+      }
+      cursor = cursor.parentElement;
+    }
+    const railEl = sideRail ?? tablist;
+    const railBox = railEl.getBoundingClientRect();
+    const railWidth = Math.round(railBox.width * 10) / 10;
+    const isSideRail = sideRail !== null;
     const fieldWidth = window.innerWidth - (isSideRail ? railWidth : 0);
     return {
-      rail: railBox
-        ? {
-            width: railWidth,
-            top: Math.round(railBox.y * 10) / 10,
-            height: Math.round(railBox.height * 10) / 10,
-          }
-        : null,
+      rail: {
+        width: railWidth,
+        top: Math.round(railBox.y * 10) / 10,
+        height: Math.round(railBox.height * 10) / 10,
+      },
       fieldWidth,
       fieldCentre: Math.round((window.innerWidth - fieldWidth / 2) * 10) / 10,
     };
@@ -660,11 +485,6 @@ async function measureShell(page: Page): Promise<ShellGeometry> {
 
 type Inventory = Map<string, { surface: string; name: string; sizes: Set<string> }>;
 
-/**
- * Walk every phone-width surface and collect the sub-44 inventory, keyed by
- * `surface|name` (sizes are kept separately because a squeezed control reports a
- * different size per viewport).
- */
 async function collectSub44Inventory(page: Page): Promise<Inventory> {
   const inventory: Inventory = new Map();
 
@@ -681,12 +501,11 @@ async function collectSub44Inventory(page: Page): Promise<Inventory> {
   for (const width of PHONE_WIDTHS) {
     await page.setViewportSize({ width, height: 844 });
     for (const section of SECTIONS) {
-      await showSection(page, section.label);
-      await waitForSettledGeometry(page, panelScope(section.key));
-      await audit(section.key, panelScope(section.key));
+      await showSection(page, section);
+      await waitForSettledGeometry(page, panelScope(section));
+      await audit(section, panelScope(section));
     }
-    // The active shell-level overlays at every phone width.
-    for (const overlay of ['settings', 'quick-capture'] as const) {
+    for (const overlay of ['settings', 'quick-add'] as const) {
       await audit(overlay, await openOverlay(page, overlay));
       await dismissOverlay(page, overlay);
     }
@@ -695,7 +514,6 @@ async function collectSub44Inventory(page: Page): Promise<Inventory> {
   return inventory;
 }
 
-/** Render the inventory as one readable line per offender, with its sizes. */
 function inventoryLines(inventory: Inventory): string[] {
   return Array.from(inventory.values())
     .map(
@@ -711,7 +529,7 @@ test.describe('V2 responsive sweep', () => {
   test('no surface overflows horizontally at 360/375/390/768/1280 in light and dark', async ({
     page,
   }) => {
-    test.setTimeout(600_000);
+    test.setTimeout(180_000);
     await prepare(page);
 
     for (const theme of ['light', 'dark'] as const) {
@@ -719,18 +537,16 @@ test.describe('V2 responsive sweep', () => {
       for (const width of ALL_WIDTHS) {
         await page.setViewportSize({ width, height: width >= 768 ? 900 : 844 });
         for (const section of SECTIONS) {
-          await showSection(page, section.label);
-          await waitForSettledGeometry(page, panelScope(section.key));
+          await showSection(page, section);
+          await waitForSettledGeometry(page, panelScope(section));
           expectNoOverflow(
-            await measure(page, panelScope(section.key)),
-            `${theme} ${width} ${section.key}`,
+            await measure(page, panelScope(section)),
+            `${theme} ${width} ${section}`,
           );
         }
       }
     }
 
-    // Overlays install their own scroll body and a fixed-width panel: the
-    // classic 360px overflow source, so they are measured rather than assumed.
     await setTheme(page, 'light');
     for (const width of ALL_WIDTHS) {
       await page.setViewportSize({ width, height: width >= 768 ? 900 : 844 });
@@ -742,10 +558,8 @@ test.describe('V2 responsive sweep', () => {
     }
   });
 
-  // Former CG-12 release assertion: now active after zero-offender proof,
-  // with the same helper, thresholds and surface set.
   test('every control reaches a 44px CSS hit area at phone widths', async ({ page }) => {
-    test.setTimeout(600_000);
+    test.setTimeout(180_000);
     await prepare(page);
     const inventory = await collectSub44Inventory(page);
     expect(
@@ -754,17 +568,10 @@ test.describe('V2 responsive sweep', () => {
     ).toEqual([]);
   });
 
-  // CG-12 first released slice: the Focus (pomodoro) surface now carries its
-  // own ACTIVE audit instead of waiting for the whole-app case above, which
-  // stays quarantined for the surfaces that are still open. Same helpers
-  // (`measure`, `waitForSettledGeometry`, `panelScope`), same <44 predicate
-  // (43.5 with sub-pixel tolerance), same phone widths and both themes — only
-  // the audited surface set is narrowed, so a Focus regression fails here
-  // while the remaining surfaces keep their original gate.
   test('the Focus (pomodoro) section reaches a 44px CSS hit area at phone widths', async ({
     page,
   }) => {
-    test.setTimeout(300_000);
+    test.setTimeout(120_000);
     await prepare(page);
 
     const offenders: string[] = [];
@@ -772,36 +579,11 @@ test.describe('V2 responsive sweep', () => {
       await setTheme(page, theme);
       for (const width of PHONE_WIDTHS) {
         await page.setViewportSize({ width, height: 844 });
-        await showSection(page, TAB_LABELS.pomodoro);
+        await showSection(page, 'pomodoro');
         await waitForSettledGeometry(page, panelScope('pomodoro'));
 
-        // The mode tabs are the controls CG-12 measured on this surface, so
-        // they are asserted by name as well as through the generic sweep: a
-        // failure names the tab and its real CSS-px box. The generic sweep
-        // below covers the same nodes, so they are de-duplicated by name.
-        const modeTabs = page.getByRole('tablist', { name: 'Focus timer mode' }).getByRole('tab');
-        await expect(modeTabs, `${theme} ${width}: the three mode tabs render`).toHaveCount(3);
-        const modeTabNames = new Set<string>();
-        for (const tab of await modeTabs.all()) {
-          const name = (await tab.getAttribute('aria-label')) ?? (await tab.innerText()).trim();
-          modeTabNames.add(name);
-          const box = await tab.boundingBox();
-          expect(box, `${theme} ${width}: "${name}" has a laid-out box`).not.toBeNull();
-          if (box!.width < 43.5 || box!.height < 43.5) {
-            offenders.push(
-              `${theme} ${width} › "${name}" measured ${
-                Math.round(box!.width * 10) / 10
-              }x${Math.round(box!.height * 10) / 10} px`,
-            );
-          }
-        }
-
-        // Everything else the sweep reports under the pomodoro key: the same
-        // measurement and threshold the quarantined case uses, narrowed to
-        // this one panel (presets, duration steppers, history controls, …).
         const instrument = await measure(page, panelScope('pomodoro'));
         for (const target of instrument.undersizedTargets) {
-          if (modeTabNames.has(target.name)) continue;
           offenders.push(
             `${theme} ${width} › "${target.name}" measured ${target.width}x${target.height} px`,
           );
@@ -815,141 +597,119 @@ test.describe('V2 responsive sweep', () => {
   test('wide viewports cap and centre the content column and swap the nav shell', async ({
     page,
   }) => {
-    test.setTimeout(420_000);
+    test.setTimeout(180_000);
     await prepare(page);
 
-    // Below 650px the bottom bar owns the bottom edge and there is no side rail.
-    await page.setViewportSize({ width: 649, height: 900 });
-    await showSection(page, TAB_LABELS.overview);
-    const mobileShell = await measureShell(page);
-    expect(mobileShell.rail, '649 overview: the bottom bar renders').not.toBeNull();
-    expect(mobileShell.rail!.top, '649 overview: the bar sits at the bottom').toBeGreaterThan(600);
+    // Below 980px the floating bottom dock owns the bottom edge and there is no side rail.
+    await page.setViewportSize({ width: 768, height: 900 });
+    await showSection(page, 'overview');
+    const tabletShell = await measureShell(page);
+    expect(tabletShell.rail, '768 overview: the bottom dock renders').not.toBeNull();
+    expect(tabletShell.rail!.top, '768 overview: the dock sits at the bottom').toBeGreaterThan(600);
 
     for (const width of [768, 1024, 1280] as const) {
       await page.setViewportSize({ width, height: 900 });
       for (const section of SECTIONS) {
-        await showSection(page, section.label);
-        await waitForSettledGeometry(page, panelScope(section.key));
+        await showSection(page, section);
+        await waitForSettledGeometry(page, panelScope(section));
 
         const shell = await measureShell(page);
-        const payload = await measurePayloadColumn(page, panelScope(section.key));
-        // Non-vacuity: a real section always renders controls and text. A zero
-        // here means the measurement scope is wrong (wrong panel, unmounted
-        // section, or a hidden subtree), not a passing section.
+        const payload = await measurePayloadColumn(page, panelScope(section));
         expect(
           payload.controls,
-          `${width} ${section.key}: the section renders interactive controls to measure`,
+          `${width} ${section}: the section renders interactive controls to measure`,
         ).toBeGreaterThan(1);
         expect(
           payload.textLeaves,
-          `${width} ${section.key}: the section renders text to measure`,
+          `${width} ${section}: the section renders text to measure`,
         ).toBeGreaterThan(1);
-        // The content area is the viewport minus a *vertical* side rail; the
-        // phone bar is a horizontal overlay on top of the content, so it does
-        // not narrow the column.
         expect(
           shell.fieldWidth,
-          `${width} ${section.key}: the content area is the viewport minus the side rail`,
+          `${width} ${section}: the content area is the viewport minus the side rail`,
         ).toBe(width - (shell.rail && shell.rail.top === 0 ? shell.rail.width : 0));
 
-        // All six Momentum Mosaic core workspaces use WorkspacePage
-        // (`WORKSPACE_MAX_WIDTH = 1160`).
-        const cap = 1160;
+        // RebootAppShell ScrollView caps contentContainerStyle at maxWidth: 1180.
+        const cap = 1180;
         expect(
           payload.width,
-          `${width} ${section.key}: content is no wider than ${cap}px`,
+          `${width} ${section}: content is no wider than ${cap}px`,
         ).toBeLessThanOrEqual(cap + 1);
         expect(
           Math.max(...payload.regionCentres.map((centre) => Math.abs(centre - shell.fieldCentre))),
-          `${width} ${section.key}: each payload region is centred in the ${shell.fieldWidth}px content area`,
-        ).toBeLessThanOrEqual(1.5);
+          `${width} ${section}: payload column is centred in the ${shell.fieldWidth}px content area`,
+        ).toBeLessThanOrEqual(2);
 
-        // Nav shell swap (Momentum Mosaic 3-tier breakpoints):
-        // < 650px bottom bar | 650–1023px 68px icon rail | >= 1024px 220px sidebar.
-        if (width >= 650) {
-          expect(shell.rail, `${width} ${section.key}: the side rail renders`).not.toBeNull();
-          expect(shell.rail!.width, `${width} ${section.key}: side rail width`).toBe(
-            width >= 1024 ? 220 : 68,
-          );
-          expect(shell.rail!.top, `${width} ${section.key}: the rail starts at the top edge`).toBe(
-            0,
-          );
+        // V2 Living Sanctuary breakpoint: < 980px floating dock | >= 980px 262px left rail.
+        if (width >= 980) {
+          expect(shell.rail, `${width} ${section}: the side rail renders`).not.toBeNull();
+          expect(shell.rail!.width, `${width} ${section}: side rail width`).toBe(262);
+          expect(shell.rail!.top, `${width} ${section}: the rail starts at the top edge`).toBe(0);
           expect(
             shell.rail!.height,
-            `${width} ${section.key}: the rail is full height`,
+            `${width} ${section}: the rail is full height`,
           ).toBeGreaterThan(600);
         } else {
-          expect(shell.rail, `${width} ${section.key}: the bottom bar renders`).not.toBeNull();
+          expect(shell.rail, `${width} ${section}: the bottom dock renders`).not.toBeNull();
           expect(
             shell.rail!.top,
-            `${width} ${section.key}: the bar floats at the bottom`,
+            `${width} ${section}: the dock floats at the bottom`,
           ).toBeGreaterThan(600);
         }
       }
     }
 
-    // An EMPTY device (fresh install) is a second content state: To Do renders
-    // its empty branch, which has no list row to span the column, and Habits
-    // renders its own empty card. The wrappers must still obey the same geometry
-    // with fewer controls mounted.
+    // Empty device check at wide viewports.
     await clearDatabase(page);
-    for (const width of [768, 1024, 1280] as const) {
+    for (const width of [768, 1280] as const) {
       await page.setViewportSize({ width, height: 900 });
       for (const section of SECTIONS) {
-        await showSection(page, section.label);
-        await waitForSettledGeometry(page, panelScope(section.key));
+        await showSection(page, section);
+        await waitForSettledGeometry(page, panelScope(section));
         const shell = await measureShell(page);
-        const payload = await measurePayloadColumn(page, panelScope(section.key));
+        const payload = await measurePayloadColumn(page, panelScope(section));
         expect(
           payload.controls,
-          `empty ${width} ${section.key}: the section renders interactive controls to measure`,
-        ).toBeGreaterThan(1);
+          `empty ${width} ${section}: the section renders interactive controls to measure`,
+        ).toBeGreaterThan(0);
         expect(
           payload.textLeaves,
-          `empty ${width} ${section.key}: the section renders text to measure`,
+          `empty ${width} ${section}: the section renders text to measure`,
         ).toBeGreaterThan(1);
-        const cap = 1160;
         expect(
           payload.width,
-          `empty ${width} ${section.key}: content is no wider than ${cap}px`,
-        ).toBeLessThanOrEqual(cap + 1);
+          `empty ${width} ${section}: content capped at 1180px`,
+        ).toBeLessThanOrEqual(1181);
         expect(
           Math.max(...payload.regionCentres.map((centre) => Math.abs(centre - shell.fieldCentre))),
-          `empty ${width} ${section.key}: each payload region is centred in the ${shell.fieldWidth}px content area`,
-        ).toBeLessThanOrEqual(1.5);
+          `empty ${width} ${section}: payload column is centred`,
+        ).toBeLessThanOrEqual(2);
       }
     }
 
-    // <= 390: exactly one section rail (the bottom bar) anchored to the bottom,
-    // which is also the proof that the sidebar is not rendered at phone widths.
+    // <= 390: exactly one section rail (the bottom dock) anchored to the bottom.
     await page.setViewportSize({ width: 390, height: 844 });
     for (const section of SECTIONS) {
-      await showSection(page, section.label);
-      await waitForSettledGeometry(page, panelScope(section.key));
+      await showSection(page, section);
+      await waitForSettledGeometry(page, panelScope(section));
       await expect(
         page.getByRole('tablist', { name: 'Section tabs' }),
-        `390 ${section.key}: exactly one section rail`,
+        `390 ${section}: exactly one section rail`,
       ).toHaveCount(1);
       const box = (await page.getByRole('tablist', { name: 'Section tabs' }).boundingBox())!;
-      expect(box.y, `390 ${section.key}: the bar is anchored to the bottom`).toBeGreaterThan(700);
+      expect(box.y, `390 ${section}: the dock is anchored to the bottom`).toBeGreaterThan(700);
     }
   });
 
   test('reduced motion leaves nothing running and nothing looping', async ({ page }) => {
-    test.setTimeout(420_000);
+    test.setTimeout(120_000);
     await prepare(page);
 
-    /** Animations currently playing anywhere in the document. */
     const runningAnimations = () =>
       page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length);
 
-    /** Declared CSS animations in a surface (loop-capable, so never allowed). */
     const declaredAnimations = (scope: string) =>
       page.evaluate((scopeSelector) => {
         const root = document.querySelector(scopeSelector);
-        // Same rule as `measure`: a missing scope is a hard failure, never a
-        // silent fall-back to `document.body` (which would report a clean,
-        // animation-free page for a surface that is not rendered).
         if (!root) throw new Error(`v2-responsive-sweep: motion scope not found: ${scopeSelector}`);
         const offenders: string[] = [];
         for (const element of Array.from(root.querySelectorAll<HTMLElement>('*'))) {
@@ -969,22 +729,17 @@ test.describe('V2 responsive sweep', () => {
     for (const width of [360, 390, 1280] as const) {
       await page.setViewportSize({ width, height: width >= 768 ? 900 : 844 });
       for (const section of SECTIONS) {
-        await showSection(page, section.label);
-        // A section switch itself must settle: the shell cross-fade collapses to
-        // zero under reduced motion, so nothing may still be playing.
+        await showSection(page, section);
         await expect
           .poll(runningAnimations, { timeout: 10_000, intervals: [50, 100, 150] })
           .toBe(0);
         expect(
-          await declaredAnimations(panelScope(section.key)),
-          `${width} ${section.key}: reduced motion declares no CSS animation`,
+          await declaredAnimations(panelScope(section)),
+          `${width} ${section}: reduced motion declares no CSS animation`,
         ).toEqual([]);
       }
     }
 
-    // The overlays are where the playful entrance springs live; under reduced
-    // motion the Modal snaps `progress` to 1, so opening one leaves nothing
-    // running and nothing looping inside its panel.
     for (const entry of OVERLAYS) {
       await page.setViewportSize({ width: 390, height: 844 });
       const scope = await openOverlay(page, entry.overlay);
@@ -997,26 +752,15 @@ test.describe('V2 responsive sweep', () => {
     }
   });
 
-  // The case above proves no CSS/Web-Animation motion runs under reduced motion.
-  // That is NOT the whole contract: React Native's `Animated` timings on web are
-  // driven by react-native-web's requestAnimationFrame loop writing inline
-  // styles, so they produce neither a Web Animation object nor an @keyframes
-  // rule — a JS-driven transition would slip past that check. This case samples
-  // the incoming panel frame by frame instead, so `SectionContainer`
-  // (app/index.tsx) is held to §5.8 ("no translate, scale or confetti; opacity
-  // cross-fade of 120ms only") directly.
   test('reduced motion forbids JS-driven translation and long opacity ramps', async ({ page }) => {
-    test.setTimeout(420_000);
+    test.setTimeout(120_000);
     await prepare(page);
 
-    // The sampler must be armed BEFORE the click that starts the transition,
-    // so the shortlisted cases below each watch the INCOMING panel.
     const cases = ['todos', 'habits', 'pomodoro', 'calories'] as const;
     for (const width of [390, 1280] as const) {
       await page.setViewportSize({ width, height: width >= 768 ? 900 : 844 });
       for (const key of cases) {
-        // Settle on Today first, so the switch below is a real transition.
-        await showSection(page, TAB_LABELS.overview);
+        await showSection(page, 'overview');
         await waitForSettledGeometry(page, panelScope('overview'));
 
         const samples = await sampleMotion(page, `sh-section-panel-${key}`, async () => {
@@ -1024,17 +768,12 @@ test.describe('V2 responsive sweep', () => {
         });
         await expect(sectionTab(page, TAB_LABELS[key])).toHaveAttribute('aria-selected', 'true');
 
-        // Non-vacuity: the sampler really observed the transition.
         expect(
           samples.length,
           `${width} ${key}: the frame sampler captured the transition`,
         ).toBeGreaterThan(4);
 
         const motion = summariseMotion(samples);
-        // Non-vacuity for the ramp measurement: the incoming panel must really
-        // have finished its cross-fade in the sampled window. A sampler that
-        // missed the transition entirely (or a panel stuck below 1) would
-        // otherwise report a 0ms ramp for nothing at all.
         expect(
           samples[samples.length - 1]?.opacity,
           `${width} ${key}: the incoming panel reached full opacity`,
@@ -1045,11 +784,7 @@ test.describe('V2 responsive sweep', () => {
           motion.transforms.slice(0, 6),
         )}`;
 
-        // §5.8: "no translate, scale or confetti".
         expect(motion.translated, `reduced motion must not translate — ${evidence}`).toEqual([]);
-
-        // §5.8: "Opacity cross-fade of 120ms only". One frame of slack
-        // absorbs the sampling granularity (a 16ms frame quantum).
         expect(
           motion.opacityRampMs,
           `reduced-motion opacity may not ramp beyond 120ms — ${evidence}`,

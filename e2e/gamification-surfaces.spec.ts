@@ -1,63 +1,25 @@
 import { expect, test, type Page } from './fixtures';
 import { clearDatabase } from './helpers/db';
 import { goToTab, hardReload } from './helpers/navigation';
+import { switchSection } from './helpers/oracles';
 import { seedFixture } from './helpers/seed';
 import { auditPage } from './helpers/a11yAudit';
 
 /**
- * P20 reward-surface geometry and legibility
- * (`docs/ui-ux/16-playful-momentum.md` §7 "Gamification surfaces" + §10 P20),
- * aligned with the M1 product reset (`product-reset-alignment-and-retirement`):
- *  - Level & Streak sheet renders Total XP, Best streak, and This week strip;
- *  - the week strip renders Flame state marks for active days;
- *  - the surfaces fit 360/375/390 with no horizontal overflow, and the rendered
- *    text/icon contrast audit is AA-clean in light and dark.
+ * P20 reward-surface geometry and legibility on V2 Passport (`TrophyVaultScreen`):
+ *  - Passport renders Total XP, Best streak, and This week 7-day volt strip;
+ *  - the week strip highlights active days cleanly without retired freeze UI;
+ *  - the surface fits 360/375/390 with no horizontal overflow, and the rendered
+ *    text/icon contrast audit is AA-clean in light (Sunlit Valley) and dark
+ *    (Twilight Ridge) worlds.
  */
 
-const ACHIEVEMENTS_TRIGGER = /Level & Streak card — open achievements/;
-
-/**
- * Wait until the drawer's entrance animation has finished.
- *
- * The achievements drawer is a `Modal` with a `drawer` layout: it slides in
- * and fades its body. Measuring geometry (or reading `innerText`) mid-slide
- * sees a translated panel — a 360pt viewport then reports a 391px scroll width
- * purely from the 31px entrance offset. Poll a per-frame geometry signature
- * until it is stable for three frames instead of sleeping a fixed time.
- */
-async function waitForDialogSettled(page: Page): Promise<void> {
-  await page.evaluate(async () => {
-    const el = document.querySelector('[role="dialog"]');
-    if (!el) return;
-    let stable = 0;
-    let last = '';
-    for (let frame = 0; frame < 240 && stable < 3; frame++) {
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-      const box = el.getBoundingClientRect();
-      const signature = [box.x, box.y, box.width, box.height]
-        .map((value) => Math.round(value))
-        .join(':');
-      stable = signature === last ? stable + 1 : 0;
-      last = signature;
-    }
-  });
-}
-
-async function openAchievements(page: Page) {
-  await goToTab(page, 'overview');
-  const trigger = page.getByRole('button', { name: ACHIEVEMENTS_TRIGGER });
+async function openPassport(page: Page) {
+  await switchSection(page, 'momentum');
   const panel = page.locator('#sh-section-panel-momentum');
-  const title = panel.getByText('Momentum', { exact: true }).first();
-  for (let attempt = 0; attempt < 3; attempt++) {
-    await trigger.click({ force: true });
-    try {
-      await title.waitFor({ state: 'visible', timeout: 8_000 });
-      break;
-    } catch {
-      if (attempt === 2) throw new Error('Momentum page did not open');
-    }
-  }
-  await waitForDialogSettled(page);
+  await expect(panel.getByText('Passport', { exact: true }).first()).toBeVisible({
+    timeout: 15_000,
+  });
   return panel;
 }
 
@@ -71,55 +33,48 @@ test.describe('P20 reward surfaces', () => {
     await goToTab(page, 'overview');
   });
 
-  test('week strip renders Flame marks for active days without retired freeze or quest UI', async ({
-    page,
-  }) => {
-    await goToTab(page, 'habits');
-    await expect(page.getByText(/Today's consistency/i)).toBeVisible({ timeout: 15_000 });
-    const nameField = page.getByLabel('Habit name');
-    for (let attempt = 0; attempt < 3; attempt++) {
-      await page.getByLabel('Add habit').click({ force: true });
-      try {
-        await nameField.waitFor({ state: 'visible', timeout: 8_000 });
-        break;
-      } catch {
-        if (attempt === 2) throw new Error('Add-habit modal did not open');
-      }
-    }
-    await nameField.fill('Morning run');
-    await page.getByText('Create habit', { exact: true }).locator('..').click({ force: true });
-    await expect(page.getByText('Morning run').first()).toBeVisible();
+  test('week strip renders active day volt marks without retired freeze UI', async ({ page }) => {
+    await switchSection(page, 'habits');
+    const habitsPanel = page.locator('#sh-section-panel-habits');
+    await habitsPanel.getByRole('button', { name: 'Add habit', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'New Habit' });
+    await dialog.getByLabel('Habit name').fill('Morning run');
+    await dialog.getByLabel('Daily target value').fill('1');
+    await dialog.getByRole('button', { name: 'Create Habit', exact: true }).click();
+    await expect(dialog).toBeHidden({ timeout: 10_000 });
+    await expect(habitsPanel.getByText('Morning run', { exact: true }).first()).toBeVisible();
 
-    await page.getByLabel(/Morning run: 0 of 1 today/).click({ force: true });
-    await expect(page.getByLabel(/Morning run: 1 of 1 today/)).toBeVisible({ timeout: 10_000 });
-    const continueButton = page.getByRole('button', { name: 'Continue' });
-    if (await continueButton.isVisible().catch(() => false)) {
-      await continueButton.click();
+    await habitsPanel.getByRole('button', { name: 'Check In Today', exact: true }).first().click();
+    const celebrateBtn = page.getByRole('button', { name: 'Celebrate', exact: true }).first();
+    await celebrateBtn.waitFor({ state: 'visible', timeout: 10_000 }).catch(() => undefined);
+    if (await celebrateBtn.isVisible().catch(() => false)) {
+      await celebrateBtn.click({ force: true });
     }
 
-    const dialog = await openAchievements(page);
-    await expect(dialog.getByText('Total XP')).toBeVisible();
-    await expect(dialog.getByText('Best streak')).toBeVisible();
-    await expect(dialog.getByText('This week')).toBeVisible();
-    await expect(dialog.getByLabel(/1 active day in the last week/)).toBeVisible();
+    const panel = await openPassport(page);
+    await expect(panel.getByText('Total XP', { exact: true })).toBeVisible();
+    await expect(panel.getByText('Best streak', { exact: true })).toBeVisible();
+    await expect(panel.getByText('This week', { exact: true })).toBeVisible();
+    await expect(panel.getByLabel('1 active day in the last week')).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(panel.getByText('Streak protection')).toHaveCount(0);
 
-    const marks = await page.evaluate(() => {
-      let strip: Element | null = document.querySelector(
-        '[aria-label*="active day in the last week"]',
-      );
-      while (strip && strip.querySelectorAll('path').length === 0) {
-        strip = strip.parentElement;
-      }
-      let flame = 0;
-      if (strip) {
-        for (const path of Array.from(strip.querySelectorAll('path'))) {
-          const fill = path.getAttribute('fill');
-          if (fill === '#FF9A1F' || fill === '#FFC9AF') flame += 1;
+    // Count active volt-filled day circles inside the 7-day strip.
+    const activeCircles = await page.evaluate(() => {
+      const strip = document.querySelector('[aria-label="1 active day in the last week"]');
+      if (!strip) return 0;
+      let count = 0;
+      for (const el of Array.from(strip.querySelectorAll<HTMLElement>('*'))) {
+        const bg = getComputedStyle(el).backgroundColor;
+        // Sunlit Valley volt (#B8DC28 -> rgb(184, 220, 40)) or Twilight Ridge (#CBEB48 -> rgb(203, 235, 72))
+        if (bg === 'rgb(184, 220, 40)' || bg === 'rgb(203, 235, 72)') {
+          count += 1;
         }
       }
-      return { flame };
+      return count;
     });
-    expect(marks.flame, 'Flame marks for active days').toBe(1);
+    expect(activeCircles, 'Active volt marks in 7-day strip').toBe(1);
   });
 
   test('reward surfaces fit 360, 375 and 390 without horizontal overflow', async ({ page }) => {
@@ -127,8 +82,8 @@ test.describe('P20 reward surfaces', () => {
     for (const width of [360, 375, 390]) {
       await page.setViewportSize({ width, height: 844 });
       await goToTab(page, 'overview');
-      const dialog = await openAchievements(page);
-      await expect(dialog.getByText('This week')).toBeVisible();
+      const panel = await openPassport(page);
+      await expect(panel.getByText('This week', { exact: true })).toBeVisible();
 
       const overflow = await page.evaluate(() => {
         const node = document.getElementById('sh-section-panel-momentum');
@@ -179,29 +134,31 @@ test.describe('P20 reward surfaces', () => {
         .getByRole('tab', { name: 'Today', exact: true })
         .click();
       await expect(
-        page.getByRole('tablist', { name: 'Section tabs' }).getByRole('tab', { name: 'Today' }),
+        page
+          .getByRole('tablist', { name: 'Section tabs' })
+          .getByRole('tab', { name: 'Today', exact: true }),
       ).toHaveAttribute('aria-selected', 'true');
     }
   });
 
-  test('the achievements surfaces are AA-clean in light and dark', async ({ page }) => {
+  test('the Passport surfaces are AA-clean in light and dark', async ({ page }) => {
     await seedFixture(page, 'TYPICAL');
     await page.evaluate(() => window.localStorage.setItem('superhabits.theme.mode', 'light'));
     await hardReload(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-    const lightPanel = await openAchievements(page);
-    await expect(lightPanel.getByText('This week')).toBeVisible();
+    const lightPanel = await openPassport(page);
+    await expect(lightPanel.getByText('This week', { exact: true })).toBeVisible();
     const light = await page.evaluate(auditPage);
-    expect(light.contrast, 'achievements light: WCAG AA contrast').toEqual([]);
-    expect(light.nameless, 'achievements light: controls without accessible names').toEqual([]);
+    expect(light.contrast, 'Passport light: WCAG AA contrast').toEqual([]);
+    expect(light.nameless, 'Passport light: controls without accessible names').toEqual([]);
 
     await page.evaluate(() => window.localStorage.setItem('superhabits.theme.mode', 'dark'));
     await hardReload(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    const darkPanel = await openAchievements(page);
-    await expect(darkPanel.getByText('This week')).toBeVisible();
+    const darkPanel = await openPassport(page);
+    await expect(darkPanel.getByText('This week', { exact: true })).toBeVisible();
     const dark = await page.evaluate(auditPage);
-    expect(dark.contrast, 'achievements dark: WCAG AA contrast').toEqual([]);
-    expect(dark.nameless, 'achievements dark: controls without accessible names').toEqual([]);
+    expect(dark.contrast, 'Passport dark: WCAG AA contrast').toEqual([]);
+    expect(dark.nameless, 'Passport dark: controls without accessible names').toEqual([]);
   });
 });

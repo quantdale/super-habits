@@ -1,5 +1,5 @@
 import { type Page, test, expect } from './fixtures';
-import { fillCaloriesMacros } from './helpers/forms';
+import { clickCaloriesAddEntry, fillCaloriesMacros } from './helpers/forms';
 import { goToTab } from './helpers/navigation';
 
 /**
@@ -359,11 +359,15 @@ test.describe('PWA update never loses local work', () => {
 
     await fillCaloriesMacros(page, 'Update-safe meal', '10', '0', '0', '0');
     await armCommitHold(page, 2_500);
-    await page.getByRole('button', { name: 'Save calorie entry' }).click();
+    await clickCaloriesAddEntry(page);
     await waitForCommitHeld(page);
 
     const reloadPromise = page.waitForEvent('load', { timeout: 30_000 });
-    await page.getByRole('button', { name: 'Apply app update' }).click();
+    // V2ModalDialog stays open while the held commit is in flight and mounts via
+    // RN-Web's Modal portal above UpdateAvailableBanner; dispatch click directly
+    // on the banner control to exercise the pending-write flush gate during the
+    // active commit window.
+    await page.getByRole('button', { name: 'Apply app update' }).dispatchEvent('click');
     await reloadPromise;
     await expect.poll(() => getLoadCount(page), { timeout: 20_000 }).toBe(loadsBefore + 1);
 
@@ -384,10 +388,10 @@ test.describe('PWA update never loses local work', () => {
 
     await fillCaloriesMacros(page, 'Slow commit meal', '10', '0', '0', '0');
     await armCommitHold(page, 12_000);
-    await page.getByRole('button', { name: 'Save calorie entry' }).click();
+    await clickCaloriesAddEntry(page);
     await waitForCommitHeld(page);
 
-    await page.getByRole('button', { name: 'Apply app update' }).click();
+    await page.getByRole('button', { name: 'Apply app update' }).dispatchEvent('click');
     // No silent reload: the banner stays and offers a retry.
     const retry = page.getByRole('button', { name: 'Retry app update' });
     await expect(retry).toBeVisible({ timeout: 15_000 });
@@ -418,26 +422,37 @@ test.describe('PWA update never loses local work', () => {
     await openCaloriesWithPendingUpdate(page, 'draft-confirm');
     const loadsBefore = await getLoadCount(page);
 
-    await page.locator('#cal-entry-food').fill('Half-typed lunch');
+    // Open V2 FlavorKitchenScreen's "Plate a Dish" modal and enter an unsaved draft.
+    await page
+      .locator('#sh-section-panel-calories')
+      .getByRole('button', { name: 'Plate Meal', exact: true })
+      .first()
+      .click();
+    const mealNameInput = page.getByRole('textbox', { name: 'Meal name', exact: true });
+    await expect(mealNameInput).toBeVisible({ timeout: 15_000 });
+    await mealNameInput.fill('Half-typed lunch');
 
     // Cancel keeps the page, the draft and the banner.
-    await page.getByRole('button', { name: 'Apply app update' }).click();
-    const dialog = page.getByRole('dialog');
+    await page.getByRole('button', { name: 'Apply app update' }).dispatchEvent('click');
+    const dialog = page.getByRole('dialog', { name: 'Discard unsaved changes?' });
     await expect(dialog).toBeVisible();
     await expect(dialog).toContainText('unsaved');
     await dialog.getByRole('button', { name: 'Keep editing' }).click();
     await expect(dialog).toHaveCount(0);
     await page.waitForTimeout(1_000);
     expect(await getLoadCount(page)).toBe(loadsBefore);
-    await expect(page.locator('#cal-entry-food')).toHaveValue('Half-typed lunch');
+    await expect(mealNameInput).toHaveValue('Half-typed lunch');
     await expect(page.getByRole('button', { name: 'Apply app update' })).toBeVisible();
 
     // Confirming applies the update with exactly one reload. Playwright
     // dismisses a beforeunload prompt by default, so a leaked unload guard
     // would block this reload and fail the test.
     const reloadPromise = page.waitForEvent('load', { timeout: 30_000 });
-    await page.getByRole('button', { name: 'Apply app update' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Update anyway' }).click();
+    await page.getByRole('button', { name: 'Apply app update' }).dispatchEvent('click');
+    await page
+      .getByRole('dialog', { name: 'Discard unsaved changes?' })
+      .getByRole('button', { name: 'Update anyway' })
+      .click();
     await reloadPromise;
     await expect.poll(() => getLoadCount(page), { timeout: 20_000 }).toBe(loadsBefore + 1);
     await page.waitForTimeout(1_500);
@@ -450,7 +465,11 @@ test.describe('PWA update never loses local work', () => {
     const loadsBefore = await getLoadCount(page);
 
     const reloadPromise = page.waitForEvent('load', { timeout: 30_000 });
-    await page.getByRole('button', { name: 'Apply app update' }).click();
+    // V2ModalDialog stays open while the held commit is in flight and mounts via
+    // RN-Web's Modal portal above UpdateAvailableBanner; dispatch click directly
+    // on the banner control to exercise the pending-write flush gate during the
+    // active commit window.
+    await page.getByRole('button', { name: 'Apply app update' }).dispatchEvent('click');
     await reloadPromise;
     await expect.poll(() => getLoadCount(page), { timeout: 20_000 }).toBe(loadsBefore + 1);
   });

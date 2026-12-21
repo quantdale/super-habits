@@ -22,15 +22,16 @@ async function unloadIsGuarded(page: Page): Promise<boolean> {
 test.describe('Unsaved draft guard: To Do quick add', () => {
   test('a typed quick-add title guards refresh until it is added', async ({ page }) => {
     await goToTab(page, 'todos');
-    const input = page.getByLabel('Quick add task title');
+    const panel = page.locator('#sh-section-panel-todos');
+    const input = panel.getByPlaceholder('Add a task...', { exact: true });
     await expect(input).toBeVisible({ timeout: 20_000 });
     expect(await unloadIsGuarded(page)).toBe(false);
 
     await input.fill('Unsaved quick task');
     await expect.poll(() => unloadIsGuarded(page)).toBe(true);
 
-    await page.getByRole('button', { name: 'Add task', exact: true }).click();
-    await expect(page.getByText('Unsaved quick task', { exact: true }).first()).toBeVisible({
+    await panel.getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(panel.getByText('Unsaved quick task', { exact: true }).first()).toBeVisible({
       timeout: 15_000,
     });
     await expect(input).toHaveValue('');
@@ -39,7 +40,8 @@ test.describe('Unsaved draft guard: To Do quick add', () => {
 
   test('clearing the quick-add title removes the guard', async ({ page }) => {
     await goToTab(page, 'todos');
-    const input = page.getByLabel('Quick add task title');
+    const panel = page.locator('#sh-section-panel-todos');
+    const input = panel.getByPlaceholder('Add a task...', { exact: true });
     await input.fill('Typed then cleared');
     await expect.poll(() => unloadIsGuarded(page)).toBe(true);
     await input.fill('');

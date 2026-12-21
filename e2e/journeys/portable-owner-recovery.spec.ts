@@ -5,7 +5,8 @@ import path from 'node:path';
 import { defineJourney } from '../helpers/journey';
 import { openSettingsScreen } from '../helpers/commandObservation';
 import { queryRows, returnToApp } from '../helpers/dbHarness';
-import { TAB_LABELS } from '../helpers/navigation';
+import { openNewTodoModal, submitTodoModal } from '../helpers/navigation';
+import { switchSection } from '../helpers/oracles';
 import { resetAll } from '../helpers/reset';
 import { GenerationSupabaseMock } from '../helpers/generationSupabaseMock';
 import { handleBackupRestRequest } from '../helpers/accountSupabaseMock';
@@ -286,15 +287,12 @@ async function protectSourceOwner(page: Page): Promise<void> {
 
 async function seedPortableTodo(page: Page, title: string): Promise<void> {
   await page.getByRole('button', { name: 'Close settings', exact: true }).click();
-  await page.getByRole('tab', { name: TAB_LABELS.todos, exact: true }).click();
-  await page.getByRole('button', { name: 'Add task with details', exact: true }).click();
-  await page.getByPlaceholder(/Add a task/i).fill(title);
-  await page
-    .getByRole('dialog')
-    .getByText('Add task', { exact: true })
-    .locator('..')
-    .click({ force: true });
-  await expect(page.getByPlaceholder(/Add a task/i)).toBeHidden({ timeout: 15_000 });
+  await switchSection(page, 'todos');
+  const panel = page.locator('#sh-section-panel-todos');
+  await openNewTodoModal(page);
+  await panel.getByPlaceholder('Add a task...', { exact: true }).fill(title);
+  await submitTodoModal(page, { waitForClose: true });
+  await expect(panel.getByText(title, { exact: true }).first()).toBeVisible({ timeout: 15_000 });
 }
 
 async function importPortableFile(page: Page): Promise<void> {
@@ -367,8 +365,13 @@ defineJourney({
         // The imported dataset is durably bound to the source owner and the
         // imported rows are unchanged.
         await page.getByRole('button', { name: 'Close settings', exact: true }).click();
-        await page.getByRole('tab', { name: TAB_LABELS.todos, exact: true }).click();
-        await expect(page.getByText('Portable owner todo', { exact: true }).first()).toBeVisible();
+        await switchSection(page, 'todos');
+        await expect(
+          page
+            .locator('#sh-section-panel-todos')
+            .getByText('Portable owner todo', { exact: true })
+            .first(),
+        ).toBeVisible();
         const owner = await queryRows(
           page,
           "SELECT value FROM app_meta WHERE key = 'account.owner_user_id'",

@@ -1,13 +1,13 @@
 import { test, expect } from './fixtures';
 import { goToTab, hardReload, openNewTodoModal, submitTodoModal } from './helpers/navigation';
 import { clearDatabase } from './helpers/db';
+import { queryRows, returnToApp, runSql } from './helpers/dbHarness';
 import {
   clickCaloriesAddEntry,
   fillCalorieMacrosOnly,
   fillCaloriesMacros,
   fillRoutineName,
 } from './helpers/forms';
-import { clickTodoCheckboxForTitle } from './helpers/gestures';
 
 test.beforeEach(async ({ page }) => {
   page.setDefaultNavigationTimeout(90_000);
@@ -26,36 +26,62 @@ test.describe('Todos — boundary inputs', () => {
     await goToTab(page, 'todos');
     await openNewTodoModal(page);
     await submitTodoModal(page);
-    // The mounted Overview and active Todos surfaces both render this empty
-    // state. Assert the last active-surface instance instead of relying on
-    // strict-mode resolution of two legitimate semantic matches.
-    await expect(page.getByText('No pending tasks', { exact: true }).last()).toBeVisible();
+    const panel = page.locator('#sh-section-panel-todos');
+    await expect(panel.getByText('Crisp & clear!', { exact: true })).toBeVisible();
+    const rows = await queryRows(page, 'SELECT COUNT(*) AS n FROM todos WHERE deleted_at IS NULL');
+    expect(rows).toEqual([{ n: 0 }]);
+    await returnToApp(page);
   });
 
   test('very long title (200 chars) saves and displays without layout break', async ({ page }) => {
     await goToTab(page, 'todos');
     const longTitle = 'A'.repeat(200);
     await openNewTodoModal(page);
-    await page.getByPlaceholder(/Add a task/i).fill(longTitle);
-    await submitTodoModal(page);
-    await expect(page.getByText('A'.repeat(20))).toBeVisible();
+    await page.getByPlaceholder('Add a task...', { exact: true }).fill(longTitle);
+    await submitTodoModal(page, { waitForClose: true });
+    await expect(page.getByText('A'.repeat(20)).first()).toBeVisible({ timeout: 15_000 });
+    const rows = await queryRows(page, 'SELECT title FROM todos WHERE deleted_at IS NULL');
+    expect(rows).toEqual([{ title: longTitle }]);
+    await returnToApp(page);
   });
 
   test('recurring daily todo completed 5 times creates valid chain', async ({ page }) => {
     test.setTimeout(120_000);
+    const todayKey = await page.evaluate(() => {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    });
+    await runSql(
+      page,
+      `INSERT INTO todo_recurrence_series
+         (id, title, notes, priority, created_at, updated_at, deleted_at)
+       VALUES
+         ('rec_e2e_boundary', 'Daily chain test', NULL, 'normal',
+          '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z', NULL);
+       INSERT INTO todos
+         (id, title, notes, completed, completed_at, due_date, priority, sort_order,
+          recurrence, recurrence_id, recurrence_date_key, recurrence_touched, recurrence_spawned_by_id,
+          created_at, updated_at, deleted_at)
+       VALUES
+         ('todo_e2e_chain_0', 'Daily chain test', NULL, 0, NULL, '${todayKey}', 'normal', 0,
+          'daily', 'rec_e2e_boundary', '${todayKey}', 0, NULL,
+          '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z', NULL);`,
+    );
+    await returnToApp(page);
     await goToTab(page, 'todos');
-    await openNewTodoModal(page);
-    await page.getByPlaceholder(/Add a task/i).fill('Daily chain test');
-    await page.getByText('Repeat daily').click();
-    await submitTodoModal(page);
-    await expect(page.getByText('Daily chain test', { exact: true }).first()).toBeVisible({
+
+    const panel = page.locator('#sh-section-panel-todos');
+    await expect(panel.getByText('Daily chain test', { exact: true }).first()).toBeVisible({
       timeout: 15_000,
     });
-    await expect(page.getByText(/↻ daily/)).toBeVisible();
 
     for (let i = 0; i < 5; i++) {
-      await clickTodoCheckboxForTitle(page, 'Daily chain test');
-      await page.waitForTimeout(600);
+      const checkbox = panel.getByRole('checkbox', { name: 'Complete Daily chain test' }).first();
+      await expect(checkbox).toBeVisible({ timeout: 15_000 });
+      await checkbox.click();
+      await expect(
+        panel.getByRole('button', { name: `Completed (${i + 1})`, exact: true }),
+      ).toBeVisible({ timeout: 15_000 });
     }
 
     await hardReload(page);
@@ -63,45 +89,34 @@ test.describe('Todos — boundary inputs', () => {
     await expect(page.locator('body')).not.toContainText('Error');
     await expect(page.locator('body')).not.toContainText('undefined');
     await expect(page.locator('body')).not.toContainText('NaN');
+
+    const chainRows = await queryRows(
+      page,
+      `SELECT COUNT(*) AS done FROM todos WHERE recurrence_id = 'rec_e2e_boundary' AND completed = 1 AND deleted_at IS NULL`,
+    );
+    expect(Number(chainRows[0]?.done ?? 0)).toBe(5);
+    await returnToApp(page);
   });
 
   test('creating 30 todos does not crash the list', async ({ page }) => {
     test.setTimeout(120_000);
     await goToTab(page, 'todos');
+    const panel = page.locator('#sh-section-panel-todos');
+    const titleInput = panel.getByPlaceholder('Add a task...', { exact: true });
     for (let i = 1; i <= 30; i++) {
-      // Fresh locator each iteration. Use scrollIntoView via evaluate — Playwright's scrollIntoViewIfNeeded waits for "stable" layout and can detach on RN Web.
-      const openCreate = page.getByRole('button', { name: 'Add task with details', exact: true }); // Header composer opens the full editor.
-      await openCreate.evaluate((el) =>
-        (el as HTMLElement).scrollIntoView({ block: 'nearest', inline: 'nearest' }),
-      );
-      await openCreate.click({ force: true });
-      const titleInput = page.getByPlaceholder(/Add a task/i);
-      try {
-        await titleInput.waitFor({ state: 'visible', timeout: 2_000 });
-      } catch {
-        const retryOpen = page.getByRole('button', { name: 'Add task with details', exact: true });
-        await retryOpen.evaluate((el) =>
-          (el as HTMLElement).scrollIntoView({ block: 'nearest', inline: 'nearest' }),
-        );
-        await retryOpen.click({ force: true });
-        await titleInput.waitFor({ state: 'visible', timeout: 15_000 });
-      }
       await titleInput.fill(`Task ${i}`);
       await submitTodoModal(page, { waitForClose: true });
     }
-    await expect(page.getByText('Task 1', { exact: true })).toBeVisible({ timeout: 20_000 });
-    // The pending list is virtualized (DraggableFlatList mounts a window):
-    // hover a mounted row so wheel events target the list scroller, then
-    // scroll to the tail so the last-created task mounts before asserting.
-    // Anchor on the first row — the initial mount window does not
-    // necessarily reach Task 11 (rows got taller with WM2.2 density).
-    const anchorRow = page.getByText('Task 1', { exact: true }).last();
-    await anchorRow.hover();
-    for (let i = 0; i < 12; i += 1) {
-      await page.mouse.wheel(0, 900);
-      await page.waitForTimeout(150);
-    }
-    await expect(page.getByText('Task 30')).toBeVisible({ timeout: 20_000 });
+    await expect(panel.getByText('Task 1', { exact: true }).first()).toBeVisible({
+      timeout: 20_000,
+    });
+    const lastTask = panel.getByText('Task 30', { exact: true }).first();
+    await lastTask.scrollIntoViewIfNeeded();
+    await expect(lastTask).toBeVisible({ timeout: 20_000 });
+
+    const rows = await queryRows(page, 'SELECT COUNT(*) AS n FROM todos WHERE deleted_at IS NULL');
+    expect(rows).toEqual([{ n: 30 }]);
+    await returnToApp(page);
   });
 });
 
@@ -112,12 +127,22 @@ test.describe('Todos — boundary inputs', () => {
 test.describe('Habits — boundary inputs', () => {
   test('habit with target_per_day = 1 shows correct progress', async ({ page }) => {
     await goToTab(page, 'habits');
-    await expect(page.getByText(/Today's consistency/i)).toBeVisible({ timeout: 15_000 });
-    await page.getByLabel('Add habit').click({ force: true });
-    await page.getByLabel('Habit name').fill('One tap');
-    await page.getByText('Create habit', { exact: true }).locator('..').click({ force: true });
-    await expect(page.getByText('One tap').first()).toBeVisible();
-    await page.getByRole('checkbox', { name: /One tap: 0 of 1 today\. Check in\./ }).click();
+    const panel = page.locator('#sh-section-panel-habits');
+    await panel.getByRole('button', { name: 'Add habit', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'New Habit' });
+    await dialog.getByLabel('Habit name').fill('One tap');
+    await dialog.getByLabel('Daily target value').fill('1');
+    await dialog.getByRole('button', { name: 'Create Habit', exact: true }).click();
+    await expect(dialog).toBeHidden({ timeout: 10_000 });
+    await expect(panel.getByText('One tap', { exact: true }).first()).toBeVisible();
+
+    await panel.getByRole('button', { name: 'Check In Today', exact: true }).first().click();
+    const celebrateBtn = page.getByRole('button', { name: 'Celebrate', exact: true }).first();
+    await celebrateBtn.waitFor({ state: 'visible', timeout: 8_000 }).catch(() => undefined);
+    if (await celebrateBtn.isVisible().catch(() => false)) {
+      await celebrateBtn.click({ force: true });
+    }
+    await expect(panel.getByText(/1\/1/).first()).toBeVisible({ timeout: 10_000 });
     await expect(page.locator('body')).not.toContainText('NaN');
     await expect(page.locator('body')).not.toContainText('Infinity');
   });
@@ -125,30 +150,33 @@ test.describe('Habits — boundary inputs', () => {
   test('creating 10 habits across groups renders all groups', async ({ page }) => {
     test.setTimeout(90_000);
     await goToTab(page, 'habits');
-    await expect(page.getByText(/Today's consistency/i)).toBeVisible({ timeout: 15_000 });
+    const panel = page.locator('#sh-section-panel-habits');
     const groupNames = ['Anytime', 'Morning', 'Afternoon', 'Evening'] as const;
     for (let i = 0; i < 10; i++) {
-      await page.getByLabel('Add habit').click({ force: true });
-      await expect(page.getByLabel('Habit name')).toBeVisible({ timeout: 15_000 });
-      await page.getByLabel('Habit name').fill(`Boundary habit ${i + 1}`);
-      await page
-        .getByRole('dialog')
-        .getByRole('button', { name: groupNames[i % 4], exact: true })
-        .click();
-      await page.getByText('Create habit', { exact: true }).locator('..').click({ force: true });
-      await expect(page.getByLabel('Habit name')).toBeHidden({ timeout: 15_000 });
+      await panel.getByRole('button', { name: 'Add habit', exact: true }).click();
+      const dialog = page.getByRole('dialog', { name: 'New Habit' });
+      await expect(dialog.getByLabel('Habit name')).toBeVisible({ timeout: 15_000 });
+      await dialog.getByLabel('Habit name').fill(`Boundary habit ${i + 1}`);
+      await dialog.getByRole('button', { name: groupNames[i % 4], exact: true }).click();
+      await dialog.getByRole('button', { name: 'Create Habit', exact: true }).click();
+      await expect(dialog).toBeHidden({ timeout: 15_000 });
     }
-    await expect(page.getByText('Anytime', { exact: true }).first()).toBeVisible();
-    await expect(page.getByText('Morning', { exact: true }).first()).toBeVisible();
-    await expect(page.getByText('Afternoon', { exact: true }).first()).toBeVisible();
-    await expect(page.getByText('Evening', { exact: true }).first()).toBeVisible();
+    for (const label of groupNames) {
+      await expect(panel.getByText(label, { exact: true }).first()).toBeVisible();
+    }
     await expect(page.locator('body')).not.toContainText('Error');
   });
 
-  test('overview grid renders with no habits (empty state)', async ({ page }) => {
+  test('almanac and passport render cleanly with no habits (empty state)', async ({ page }) => {
     await goToTab(page, 'habits');
-    await page.getByRole('button', { name: 'History habits view', exact: true }).click();
-    await expect(page.locator('body')).toContainText('0%');
+    await expect(page.getByText(/0\/16 STAGES/i)).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('body')).not.toContainText('NaN');
+    await expect(page.locator('body')).not.toContainText('undefined');
+
+    await goToTab(page, 'momentum');
+    await expect(page.locator('#sh-section-panel-momentum').getByText('0/7 days')).toBeVisible({
+      timeout: 15_000,
+    });
     await expect(page.locator('body')).not.toContainText('NaN');
     await expect(page.locator('body')).not.toContainText('undefined');
   });
@@ -162,11 +190,20 @@ test.describe('Calories — boundary inputs', () => {
   test('empty food name is rejected', async ({ page }) => {
     await goToTab(page, 'calories');
     await fillCalorieMacrosOnly(page, '10', '0', '0', '0');
+    const submitBtn = page
+      .getByRole('dialog')
+      .filter({ hasText: 'Log a Meal' })
+      .getByRole('button', { name: 'Plate Meal', exact: true });
+    await expect(submitBtn).toBeDisabled();
     await clickCaloriesAddEntry(page);
-    await expect(page.locator('body')).toContainText('Food name is required', {
-      timeout: 10_000,
-    });
+    await expect(page.getByText('Log a Meal', { exact: true })).toBeVisible();
     await expect(page.locator('body')).not.toContainText('NaN kcal');
+    const rows = await queryRows(
+      page,
+      'SELECT COUNT(*) AS n FROM calorie_entries WHERE deleted_at IS NULL',
+    );
+    expect(rows).toEqual([{ n: 0 }]);
+    await returnToApp(page);
   });
 
   test('very large calorie value does not break chart', async ({ page }) => {
@@ -188,16 +225,29 @@ test.describe('Calories — boundary inputs', () => {
     for (let i = 1; i <= 20; i++) {
       await fillCaloriesMacros(page, `Snack ${i}`, '25', '0', '0', '0');
       await clickCaloriesAddEntry(page);
+      await expect(page.getByPlaceholder(/^Meal name/i).first()).toBeHidden({
+        timeout: 15_000,
+      });
       await expect(page.getByText(`Snack ${i}`, { exact: true }).first()).toBeVisible({
         timeout: 15_000,
       });
     }
-    // W10 hero: the screen title states the remaining kcal (2,000 logged
-    // against the 2,000 goal) and the summary repeats the consumed total.
-    await expect(page.getByText('0 kcal left')).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByText(/2,000 of 2,000 kcal logged/)).toBeVisible({ timeout: 20_000 });
+    const panel = page.locator('#sh-section-panel-calories');
+    await expect(panel.getByText('Plated Meals (20)', { exact: true })).toBeVisible({
+      timeout: 20_000,
+    });
+    await expect(panel.getByText('2000 kcal', { exact: true }).first()).toBeVisible({
+      timeout: 20_000,
+    });
     await expect(page.locator('body')).not.toContainText('NaN');
     await expect(page.locator('body')).not.toContainText('Error');
+
+    const rows = await queryRows(
+      page,
+      'SELECT COUNT(*) AS n, SUM(calories) AS total FROM calorie_entries WHERE deleted_at IS NULL',
+    );
+    expect(rows).toEqual([{ n: 20, total: 2000 }]);
+    await returnToApp(page);
   });
 
   test('goal UI enforces minimum; screen has no bogus numeric text', async ({ page }) => {
@@ -214,26 +264,40 @@ test.describe('Calories — boundary inputs', () => {
 test.describe('Workout — boundary inputs', () => {
   test('empty routine name is rejected', async ({ page }) => {
     await goToTab(page, 'workout');
-    await page.getByText('Add routine', { exact: true }).click();
-    await expect(page.getByText('Add routine', { exact: true })).toBeVisible();
+    await page
+      .locator('#sh-section-panel-workout')
+      .getByRole('button', { name: 'New Routine', exact: true })
+      .click();
+    const dialog = page.getByRole('dialog', { name: 'Create Routine' });
+    const saveBtn = dialog.getByRole('button', { name: 'Save Routine', exact: true });
+    await expect(saveBtn).toBeDisabled();
+    await saveBtn.click({ force: true });
+    await expect(dialog).toBeVisible();
     await expect(page.locator('body')).not.toContainText('Unnamed');
   });
 
-  test('routine with 10 exercises renders detail screen without crash', async ({ page }) => {
+  test('routine with 10 exercises renders live session without crash', async ({ page }) => {
     test.setTimeout(90_000);
     await goToTab(page, 'workout');
     await fillRoutineName(page, 'Big Routine');
-    await page.getByText('Add routine', { exact: true }).click();
-    await page.getByText('Big Routine').click();
+    const dialog = page.getByRole('dialog', { name: 'Create Routine' });
+    const exercisesList = Array.from({ length: 10 }, (_, idx) => `Exercise ${idx + 1}`).join(', ');
+    await dialog
+      .getByPlaceholder('Barbell Squat, Dumbbell Bench, Pull-Ups', { exact: true })
+      .fill(exercisesList);
+    await dialog.getByRole('button', { name: 'Save Routine', exact: true }).click();
+    await expect(dialog).toBeHidden({ timeout: 15_000 });
 
-    for (let i = 1; i <= 10; i++) {
-      await page.getByPlaceholder(/e\.g\./).fill(`Exercise ${i}`);
-      await page.getByText('Add exercise').locator('..').getByText('Add', { exact: true }).click();
-      await expect(page.getByText(`Exercise ${i}`, { exact: true })).toBeVisible();
-    }
+    const panel = page.locator('#sh-section-panel-workout');
+    await expect(panel.getByText('Big Routine', { exact: true }).first()).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(panel.getByText('10 exercises', { exact: true }).first()).toBeVisible();
 
-    await page.getByText('Exercise 10', { exact: true }).scrollIntoViewIfNeeded();
-    await expect(page.getByText('Exercise 10', { exact: true })).toBeVisible();
+    await panel.getByRole('button', { name: 'Launch Live Session', exact: true }).first().click();
+    const tenth = panel.getByText('Exercise 10', { exact: true }).first();
+    await tenth.scrollIntoViewIfNeeded();
+    await expect(tenth).toBeVisible({ timeout: 15_000 });
     await expect(page.locator('body')).not.toContainText('Error');
   });
 
@@ -249,28 +313,31 @@ test.describe('Workout — boundary inputs', () => {
 // ============================================================
 
 test.describe('Pomodoro — boundary inputs', () => {
-  test('setting focus duration to 1 minute works correctly', async ({ page }) => {
+  test('focus duration clamps cleanly at the 5-minute floor without NaN', async ({ page }) => {
     await goToTab(page, 'pomodoro');
-    // Duration editing is the idle "Edit durations" disclosure (W8).
-    await page.getByRole('button', { name: 'Edit durations' }).click();
-    const focusInput = page
-      .getByText('Focus (min)', { exact: true })
-      .locator('xpath=following::input[1]');
-    await focusInput.fill('1');
-    await page.getByText('Save', { exact: true }).click();
-    await expect(page.getByText('01:00')).toBeVisible();
+    const panel = page.locator('#sh-section-panel-pomodoro');
+    await panel.getByRole('button', { name: '5m Reset', exact: true }).click();
+    await expect(panel.getByText('05:00', { exact: true })).toBeVisible();
+    // Decrementing below the floor must clamp cleanly at 05:00.
+    await panel
+      .getByRole('button', { name: 'Decrease focus duration by 5 minutes', exact: true })
+      .click();
+    await expect(panel.getByText('05:00', { exact: true })).toBeVisible();
     await expect(page.locator('body')).not.toContainText('NaN');
     await expect(page.locator('body')).not.toContainText('Infinity');
   });
 
-  test('getNextMode never returns long_break at 0 sessions', async ({ page }) => {
+  test('initial focus state shows ready chronometer without invalid break mode', async ({
+    page,
+  }) => {
     await goToTab(page, 'pomodoro');
-    const upNext = page.getByText(/Up next:/i);
-    await expect(upNext).toBeVisible();
-    await expect(upNext).not.toContainText('Long Break');
+    const panel = page.locator('#sh-section-panel-pomodoro');
+    await expect(panel.getByText('READY TO FOCUS', { exact: true })).toBeVisible();
+    await expect(panel.getByText('25:00', { exact: true })).toBeVisible();
+    await expect(panel).not.toContainText('Long Break');
   });
 
-  test('session counter dots reset after long break cycle', async ({ page }) => {
+  test('session log renders cleanly with zero sessions', async ({ page }) => {
     await goToTab(page, 'pomodoro');
     await expect(page.locator('body')).not.toContainText('NaN');
   });

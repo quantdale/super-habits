@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures';
 import type { Page } from '@playwright/test';
-import { goToTab } from './helpers/navigation';
+import { switchSection } from './helpers/oracles';
 import { auditPage } from './helpers/a11yAudit';
 
 /**
@@ -9,28 +9,70 @@ import { auditPage } from './helpers/a11yAudit';
  * accessible names on controls, duplicate DOM ids, and focusable descendants
  * inside `aria-hidden` subtrees.
  *
- * Why this exists: `npm run validate:themes` checks token *pairs* (140 of
- * them), which cannot see that a component picked the bright `fill` hue where
- * the Pop design system provides a contrast-safe `text` variant. The audit
- * found real AA failures on the Overview stat strip, the Momentum link, the
- * habits meta line, and the tab rail before those call sites were moved onto
- * the `text` variant.
- *
- * Two deliberate exclusions:
- * - Material icon glyphs (font family `material`) are graphics, not text.
- * - `SegmentedControl` labels sit over an absolutely-positioned accent pill
- *   that is a sibling, so ancestor-background resolution cannot see their real
- *   background.
+ * Covers:
+ * - All 7 live V2 Living Sanctuary studios (`overview`, `habits`, `todos`,
+ *   `pomodoro`, `workout`, `calories`, `momentum`) across all 4 real V2 world
+ *   themes (`superhabits.v3.worldTheme`: `atelier`, `obsidian`, `terrarium`,
+ *   `sunset`).
+ * - The full-screen Settings modal across Settings themes (`light`, `dark`,
+ *   `cyberpunk-neon` via `superhabits.theme.mode` / `superhabits.theme.slots.v2`).
+ * - The Quick Add overlay (`Add to Your Day`), ARIA tab/tabpanel wiring,
+ *   roving tabindex + arrow-key navigation, and modal dialog focus traps.
  */
 
-const SECTIONS = ['overview', 'todos', 'habits', 'pomodoro', 'workout', 'calories'] as const;
+const SECTIONS = [
+  'overview',
+  'habits',
+  'todos',
+  'pomodoro',
+  'workout',
+  'calories',
+  'momentum',
+] as const;
+
+const WORLD_THEMES = ['atelier', 'obsidian', 'terrarium', 'sunset'] as const;
+type WorldTheme = (typeof WORLD_THEMES)[number];
+
+async function waitForPanelSettled(page: Page, section: string): Promise<void> {
+  await expect
+    .poll(
+      () =>
+        page.evaluate((id) => {
+          const el = document.getElementById(`sh-section-panel-${id}`);
+          if (!el) return 0;
+          return Number.parseFloat(getComputedStyle(el).opacity);
+        }, section),
+      { timeout: 10_000, intervals: [50, 100, 150] },
+    )
+    .toBeGreaterThanOrEqual(0.99);
+}
+
+async function applyWorldTheme(page: Page, world: WorldTheme): Promise<void> {
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await expect(
+    page.getByRole('tablist', { name: 'Section tabs' }).getByRole('tab', { name: 'Today' }),
+  ).toBeVisible({ timeout: 30_000 });
+  if (world !== 'atelier') {
+    await page.evaluate((theme) => {
+      window.localStorage.setItem('superhabits.v3.worldTheme', theme);
+    }, world);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(
+      page.getByRole('tablist', { name: 'Section tabs' }).getByRole('tab', { name: 'Today' }),
+    ).toBeVisible({ timeout: 30_000 });
+  }
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.dataset.dbReady))
+    .toBe('true');
+  await waitForPanelSettled(page, 'overview');
+}
 
 async function auditSections(page: Page, label: string): Promise<void> {
   for (const section of SECTIONS) {
     if (section !== 'overview') {
-      await goToTab(page, section);
-      await page.waitForTimeout(1500);
+      await switchSection(page, section);
     }
+    await waitForPanelSettled(page, section);
     const result = await page.evaluate(auditPage);
     expect(result.contrast, `${label} ${section}: WCAG AA contrast`).toEqual([]);
     expect(result.nameless, `${label} ${section}: controls without accessible names`).toEqual([]);
@@ -43,69 +85,32 @@ async function auditSections(page: Page, label: string): Promise<void> {
 }
 
 test.describe('Accessibility conformance', () => {
-  test('the six sections have no AA contrast, name, id, or hidden-focus defects', async ({
-    page,
-  }) => {
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await expect(
-      page.getByRole('tablist', { name: 'Section tabs' }).getByRole('tab', { name: 'Today' }),
-    ).toBeVisible({ timeout: 30_000 });
-    await page.waitForTimeout(3000);
-    await auditSections(page, 'light');
-  });
-
-  // Dark appearances swap in brighter section/reward text variants
-  // (SECTION_TEXT_COLORS_DARK, getRewardAccents); guard them too so a future
-  // palette edit cannot regress dark legibility silently.
-  test('the six sections are AA-clean in the dark theme', async ({ page }) => {
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(1500);
-    await page.evaluate(() => localStorage.setItem('superhabits.theme.mode', 'dark'));
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    await expect(
-      page.getByRole('tablist', { name: 'Section tabs' }).getByRole('tab', { name: 'Today' }),
-    ).toBeVisible({ timeout: 30_000 });
-    await expect
-      .poll(() => page.evaluate(() => document.documentElement.getAttribute('data-theme')))
-      .toBe('dark');
-    await page.waitForTimeout(3000);
-    await auditSections(page, 'dark');
-  });
-
-  // Cyberpunk Neon replaces the whole section accent set with neon hues
-  // (sectionOverrides); guard that override path too.
-  test('the six sections are AA-clean in an override theme (cyberpunk-neon)', async ({ page }) => {
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(1500);
-    await page.evaluate(() => {
-      localStorage.setItem('superhabits.theme.mode', 'dark');
-      localStorage.setItem(
-        'superhabits.theme.slots.v2',
-        JSON.stringify({ lightThemeId: 'light', darkThemeId: 'cyberpunk-neon' }),
-      );
+  for (const world of WORLD_THEMES) {
+    test(`all seven studios have no AA contrast, name, id, or hidden-focus defects (${world})`, async ({
+      page,
+    }) => {
+      test.setTimeout(90_000);
+      await applyWorldTheme(page, world);
+      await auditSections(page, world);
     });
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    await expect(
-      page.getByRole('tablist', { name: 'Section tabs' }).getByRole('tab', { name: 'Today' }),
-    ).toBeVisible({ timeout: 30_000 });
-    await expect
-      .poll(() => page.evaluate(() => document.documentElement.getAttribute('data-theme-id')))
-      .toBe('cyberpunk-neon');
-    await page.waitForTimeout(3000);
-    await auditSections(page, 'cyberpunk');
-  });
+  }
 
   test('the Settings overlay has no name, id, or hidden-focus defects', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     await expect(page.getByRole('button', { name: /^(Open )?settings$/i }).first()).toBeVisible({
       timeout: 30_000,
     });
-    await page.waitForTimeout(2500);
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.dataset.dbReady))
+      .toBe('true');
     await page
       .getByRole('button', { name: /^(Open )?settings$/i })
       .first()
       .click();
-    await page.waitForTimeout(1200);
+    await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('Theme and display', { exact: true })).toBeVisible({
+      timeout: 15_000,
+    });
     const result = await page.evaluate(auditPage);
     expect(result.nameless, 'settings: controls without accessible names').toEqual([]);
     expect(result.duplicateIds, 'settings: duplicate element ids').toEqual([]);
@@ -114,24 +119,32 @@ test.describe('Accessibility conformance', () => {
 
   test('the Settings overlay has no AA contrast defects', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(2500);
+    await expect(page.getByRole('button', { name: /^(Open )?settings$/i }).first()).toBeVisible({
+      timeout: 30_000,
+    });
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.dataset.dbReady))
+      .toBe('true');
     await page
       .getByRole('button', { name: /^(Open )?settings$/i })
       .first()
       .click();
-    await page.waitForTimeout(1200);
+    await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('Theme and display', { exact: true })).toBeVisible({
+      timeout: 15_000,
+    });
     const result = await page.evaluate(auditPage);
     expect(result.contrast, 'settings: WCAG AA contrast').toEqual([]);
   });
 
   // Dark appearances swap in brighter text variants and the gap-19
   // `readableAccent` derivation resolves accent text against theme tints;
-  // the light Settings guard above cannot see that path. Audit the open
-  // Settings overlay in the dark theme so a future palette/component edit
-  // there cannot regress legibility or control naming silently.
+  // audit the open Settings overlay in the dark theme.
   test('the Settings overlay is AA-clean in the dark theme', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(1500);
+    await expect(
+      page.getByRole('tablist', { name: 'Section tabs' }).getByRole('tab', { name: 'Today' }),
+    ).toBeVisible({ timeout: 30_000 });
     await page.evaluate(() => localStorage.setItem('superhabits.theme.mode', 'dark'));
     await page.reload({ waitUntil: 'domcontentloaded' });
     await expect(
@@ -140,15 +153,14 @@ test.describe('Accessibility conformance', () => {
     await expect
       .poll(() => page.evaluate(() => document.documentElement.getAttribute('data-theme')))
       .toBe('dark');
-    await page.waitForTimeout(2500);
     await page
       .getByRole('button', { name: /^(Open )?settings$/i })
       .first()
       .click();
-    await expect
-      .poll(() => page.evaluate(() => document.documentElement.getAttribute('data-theme')))
-      .toBe('dark');
-    await page.waitForTimeout(1200);
+    await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('Theme and display', { exact: true })).toBeVisible({
+      timeout: 15_000,
+    });
     const result = await page.evaluate(auditPage);
     expect(result.contrast, 'settings dark: WCAG AA contrast').toEqual([]);
     expect(result.nameless, 'settings dark: controls without accessible names').toEqual([]);
@@ -159,13 +171,12 @@ test.describe('Accessibility conformance', () => {
   });
 
   // Cyberpunk Neon replaces the whole section accent set with neon hues
-  // (sectionOverrides); the light/dark Settings guards above cannot see
-  // that override path. Audit the open Settings overlay under
-  // cyberpunk-neon so a future palette/component edit there cannot regress
-  // legibility or control naming silently.
+  // (sectionOverrides); audit the open Settings overlay under cyberpunk-neon.
   test('the Settings overlay is AA-clean in the cyberpunk-neon theme', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(1500);
+    await expect(
+      page.getByRole('tablist', { name: 'Section tabs' }).getByRole('tab', { name: 'Today' }),
+    ).toBeVisible({ timeout: 30_000 });
     await page.evaluate(() => {
       localStorage.setItem('superhabits.theme.mode', 'dark');
       localStorage.setItem(
@@ -180,15 +191,14 @@ test.describe('Accessibility conformance', () => {
     await expect
       .poll(() => page.evaluate(() => document.documentElement.getAttribute('data-theme-id')))
       .toBe('cyberpunk-neon');
-    await page.waitForTimeout(2500);
     await page
       .getByRole('button', { name: /^(Open )?settings$/i })
       .first()
       .click();
-    await expect
-      .poll(() => page.evaluate(() => document.documentElement.getAttribute('data-theme-id')))
-      .toBe('cyberpunk-neon');
-    await page.waitForTimeout(1200);
+    await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('Theme and display', { exact: true })).toBeVisible({
+      timeout: 15_000,
+    });
     const result = await page.evaluate(auditPage);
     expect(result.contrast, 'settings cyberpunk: WCAG AA contrast').toEqual([]);
     expect(result.nameless, 'settings cyberpunk: controls without accessible names').toEqual([]);
@@ -199,40 +209,35 @@ test.describe('Accessibility conformance', () => {
     ).toEqual([]);
   });
 
-  // Quick Capture is a contextual bottom-sheet modal ("Quick add") reachable from
-  // the Today header and desktop/tablet sidebar.
-  test('the Quick Capture overlay has no AA contrast, name, id, or hidden-focus defects', async ({
+  // Quick Add ("Add to Your Day") is the V2 command-capture modal reachable
+  // from the rail, mobile header, Today hero, or Cmd/Ctrl+K.
+  test('the Quick Add overlay has no AA contrast, name, id, or hidden-focus defects', async ({
     page,
   }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     await expect(
       page.getByRole('tablist', { name: 'Section tabs' }).getByRole('tab', { name: 'Today' }),
     ).toBeVisible({ timeout: 30_000 });
-    await page.getByRole('button', { name: 'Quick capture', exact: true }).click();
-    await expect(page.getByRole('dialog', { name: 'Quick add' })).toBeVisible({ timeout: 15_000 });
-    await page.waitForTimeout(800);
+    await page.getByRole('button', { name: 'Quick Add', exact: true }).first().click();
+    await expect(page.getByRole('dialog', { name: 'Add to Your Day' })).toBeVisible({
+      timeout: 15_000,
+    });
     const result = await page.evaluate(auditPage);
-    expect(result.contrast, 'quick capture: WCAG AA contrast').toEqual([]);
-    expect(result.nameless, 'quick capture: controls without accessible names').toEqual([]);
-    expect(result.duplicateIds, 'quick capture: duplicate element ids').toEqual([]);
-    expect(result.hiddenFocusable, 'quick capture: focusable content inside aria-hidden').toEqual(
-      [],
-    );
+    expect(result.contrast, 'quick add: WCAG AA contrast').toEqual([]);
+    expect(result.nameless, 'quick add: controls without accessible names').toEqual([]);
+    expect(result.duplicateIds, 'quick add: duplicate element ids').toEqual([]);
+    expect(result.hiddenFocusable, 'quick add: focusable content inside aria-hidden').toEqual([]);
   });
 
-  // Audit C §11: the primary navigation is the most-used control in the app and
-  // it emitted a `tablist` whose children were `button`s. A `tablist` with
-  // button children is invalid ARIA — assistive tech neither announces
-  // position/count nor honours `aria-selected` — so this pins the correct
-  // `tab`/`tablist` idiom (matching core/ui/SegmentedControl.tsx) and the
-  // `aria-controls` link to each section panel.
+  // Audit C §11: primary navigation must emit a `tablist` whose children are
+  // `tab`s wired via `aria-controls` / `aria-labelledby` to `tabpanel`s.
   test('the section tabs are ARIA tabs wired to their section panels', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     const rail = page.getByRole('tablist', { name: 'Section tabs' });
     await expect(rail).toBeVisible({ timeout: 30_000 });
     await rail.getByRole('tab', { name: 'Today' }).waitFor({ timeout: 30_000 });
 
-    // Every destination is a `tab`, and none of them is a `button` any more.
+    // Every destination is a `tab`, and none of them is a `button`.
     const tabs = rail.getByRole('tab');
     expect(await tabs.count()).toBeGreaterThanOrEqual(6);
     expect(await rail.getByRole('button', { name: 'Today', exact: true }).count()).toBe(0);
@@ -270,8 +275,8 @@ test.describe('Accessibility conformance', () => {
     expect(wiring!.filter((tab) => tab.selected === 'true')).toHaveLength(1);
 
     // Navigation moves the selection rather than adding a second selected tab.
-    await rail.getByRole('tab', { name: 'To Do', exact: true }).click();
-    await expect(rail.getByRole('tab', { name: 'To Do', exact: true })).toHaveAttribute(
+    await rail.getByRole('tab', { name: 'Tasks', exact: true }).click();
+    await expect(rail.getByRole('tab', { name: 'Tasks', exact: true })).toHaveAttribute(
       'aria-selected',
       'true',
     );
@@ -282,35 +287,34 @@ test.describe('Accessibility conformance', () => {
     await expect(rail.getByRole('tab', { selected: true })).toHaveCount(1);
   });
 
-  // Audit C §4.7 #3 / §11: the two long-lived overlays must actually TRAP
-  // keyboard focus. RN-Web's `Modal` installs a focus trap around its own
-  // `[role="dialog"]` container, but nothing pinned that behaviour: a future
-  // shell that dropped `role="dialog"` (or moved sheet content into a portal
-  // outside the trap) would silently let Tab walk into the page behind the
-  // overlay while every other a11y assertion here stayed green.
-  //
-  // The check drives real keyboard focus rather than inspecting attributes: it
-  // tabs forward past every control in the sheet (more presses than the sheet
-  // has controls) and then backwards, asserting focus never lands outside the
-  // dialog at any step.
+  // Audit C §4.7 #3 / §11: V2 modal dialogs must actually TRAP keyboard focus.
   for (const overlay of [
     {
       name: 'New Habit',
       open: async (page: Page) => {
-        await page
-          .getByRole('tablist', { name: 'Section tabs' })
-          .getByRole('tab', { name: 'Habits', exact: true })
-          .click();
-        await page.getByRole('button', { name: 'Add habit', exact: true }).click();
+        await switchSection(page, 'habits');
+        await page.getByRole('button', { name: 'Add habit', exact: true }).first().click();
       },
       dialogName: 'New Habit',
     },
     {
-      name: 'Quick Capture',
+      name: 'Quick Add',
       open: async (page: Page) => {
-        await page.getByRole('button', { name: 'Quick capture', exact: true }).click();
+        await page.getByRole('button', { name: 'Quick Add', exact: true }).first().click();
       },
-      dialogName: 'Quick add',
+      dialogName: 'Add to Your Day',
+    },
+    {
+      name: 'Plate a Dish',
+      open: async (page: Page) => {
+        await switchSection(page, 'calories');
+        await page
+          .locator('#sh-section-panel-calories')
+          .getByRole('button', { name: 'Plate Meal', exact: true })
+          .first()
+          .click();
+      },
+      dialogName: 'Plate a Dish',
     },
   ]) {
     test(`the ${overlay.name} overlay traps keyboard focus`, async ({ page }) => {
@@ -318,7 +322,9 @@ test.describe('Accessibility conformance', () => {
       await expect(
         page.getByRole('tablist', { name: 'Section tabs' }).getByRole('tab', { name: 'Today' }),
       ).toBeVisible({ timeout: 30_000 });
-      await page.waitForTimeout(2000);
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.dataset.dbReady))
+        .toBe('true');
       await overlay.open(page);
 
       const dialog = page.getByRole('dialog', { name: overlay.dialogName });
@@ -349,14 +355,10 @@ test.describe('Accessibility conformance', () => {
             .join('|');
         });
 
-      // Focus enters the overlay on open, so the first Tab press has somewhere
-      // legitimate to start from.
       await expect.poll(focusInsideDialog, { timeout: 5000 }).toBe(true);
       const stops = new Set<string>();
       const firstStop = await focusedIdentity();
       if (firstStop) stops.add(firstStop);
-      // Comfortably more presses than the sheet has focusable controls: if the
-      // trap is missing, focus escapes the dialog within a few presses.
       for (let step = 1; step <= 40; step += 1) {
         await page.keyboard.press('Tab');
         expect(
@@ -366,12 +368,7 @@ test.describe('Accessibility conformance', () => {
         const id = await focusedIdentity();
         if (id) stops.add(id);
       }
-      // Non-vacuity: Tab really did cycle through several distinct controls of
-      // the sheet (a trap that pinned focus to one element would satisfy every
-      // containment assertion above while being unusable).
       expect(stops.size, `Tab visits multiple ${overlay.name} controls`).toBeGreaterThan(2);
-      // Backwards too: Shift+Tab from the first control must wrap to the last
-      // instead of escaping to the page behind.
       for (let step = 1; step <= 40; step += 1) {
         await page.keyboard.press('Shift+Tab');
         expect(
@@ -382,17 +379,15 @@ test.describe('Accessibility conformance', () => {
     });
   }
 
-  // Audit C §4.7 #3: the section rail is a `tablist`, so it must also follow the
-  // roving-tabindex keyboard idiom — exactly ONE tab is a tab stop (the
-  // selected one) and ArrowRight/ArrowLeft move selection within the rail. A
-  // tablist where all six destinations are tab stops makes a keyboard user tab
-  // through the whole nav on every pass, and arrow keys doing nothing makes the
-  // rail feel broken to assistive tech that announces it as tabs.
+  // Audit C §4.7 #3: the section rail is a `tablist` with a roving tabindex
+  // (exactly ONE tab has tabindex="0" — the selected one) and arrow-key navigation.
   test('the section rail uses a roving tabindex with arrow-key navigation', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     const rail = page.getByRole('tablist', { name: 'Section tabs' });
     await expect(rail.getByRole('tab', { name: 'Today' })).toBeVisible({ timeout: 30_000 });
-    await page.waitForTimeout(2000);
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.dataset.dbReady))
+      .toBe('true');
 
     const tabStops = () =>
       page.evaluate(() => {
@@ -407,25 +402,39 @@ test.describe('Accessibility conformance', () => {
 
     const before = await tabStops();
     expect(before, 'the section rail exposes tabs').not.toBeNull();
-    // Exactly one roving tab stop, and it is the selected destination.
     expect(before!.filter((tab) => tab.tabIndex === '0').map((tab) => tab.label)).toEqual([
       'Today',
     ]);
     expect(before!.every((tab) => tab.tabIndex === '0' || tab.tabIndex === '-1')).toBe(true);
 
-    // ArrowRight moves the selection forward and the roving stop with it.
+    // ArrowRight moves the selection forward along STUDIO_NAV_ITEMS (Today -> Habits -> Tasks).
     await rail.getByRole('tab', { name: 'Today' }).focus();
     await page.keyboard.press('ArrowRight');
-    await expect(rail.getByRole('tab', { name: 'To Do', exact: true })).toHaveAttribute(
+    await expect(rail.getByRole('tab', { name: 'Habits', exact: true })).toHaveAttribute(
       'aria-selected',
       'true',
     );
-    const afterRight = await tabStops();
-    expect(afterRight!.filter((tab) => tab.tabIndex === '0').map((tab) => tab.label)).toEqual([
-      'To Do',
+    const afterFirstRight = await tabStops();
+    expect(afterFirstRight!.filter((tab) => tab.tabIndex === '0').map((tab) => tab.label)).toEqual([
+      'Habits',
     ]);
 
+    await page.keyboard.press('ArrowRight');
+    await expect(rail.getByRole('tab', { name: 'Tasks', exact: true })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    const afterSecondRight = await tabStops();
+    expect(afterSecondRight!.filter((tab) => tab.tabIndex === '0').map((tab) => tab.label)).toEqual(
+      ['Tasks'],
+    );
+
     // ArrowLeft moves it back.
+    await page.keyboard.press('ArrowLeft');
+    await expect(rail.getByRole('tab', { name: 'Habits', exact: true })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
     await page.keyboard.press('ArrowLeft');
     await expect(rail.getByRole('tab', { name: 'Today' })).toHaveAttribute('aria-selected', 'true');
     const afterLeft = await tabStops();
@@ -434,41 +443,38 @@ test.describe('Accessibility conformance', () => {
     ]);
   });
 
-  // Audit C §11: nothing emitted `role="dialog"` with a name, so the web focus
-  // trap that queries `[role="dialog"]` had nothing to describe. Modal sheets
-  // must now render a named, modal dialog so the trap and screen readers agree
-  // on the same container.
+  // Audit C §11: modal sheets must render as named, modal dialogs (`role="dialog"`,
+  // `aria-modal="true"`, unique title per modal).
   test('modal sheets are named, modal dialogs', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     const rail = page.getByRole('tablist', { name: 'Section tabs' });
     await expect(rail.getByRole('tab', { name: 'Habits', exact: true })).toBeVisible({
       timeout: 30_000,
     });
-    await rail.getByRole('tab', { name: 'Habits', exact: true }).click();
-    await page.getByRole('button', { name: 'Add habit', exact: true }).click();
+    await switchSection(page, 'habits');
+    await page.getByRole('button', { name: 'Add habit', exact: true }).first().click();
 
-    const dialog = page.getByRole('dialog', { name: 'New Habit' });
-    await expect(dialog).toBeVisible({ timeout: 15_000 });
-    await expect(dialog).toHaveAttribute('aria-modal', 'true');
-
-    // The named dialog is the container that actually holds the sheet body, so
-    // a focus trap scoped to it can reach the content.
-    await expect(dialog.getByRole('button', { name: 'Close' }).first()).toBeVisible();
+    const habitDialog = page.getByRole('dialog', { name: 'New Habit' });
+    await expect(habitDialog).toBeVisible({ timeout: 15_000 });
+    await expect(habitDialog).toHaveAttribute('aria-modal', 'true');
+    await expect(habitDialog.getByRole('button', { name: /Close/i }).first()).toBeVisible();
 
     // Dismissing removes the dialog from the role query entirely.
-    await dialog.getByRole('button', { name: 'Close' }).first().click();
+    await habitDialog.getByRole('button', { name: /Close/i }).first().click();
     await expect(page.getByRole('dialog', { name: 'New Habit' })).toHaveCount(0);
 
     // A second, differently-titled sheet proves the name is the sheet's own
     // title and not a constant applied to every modal.
-    await rail.getByRole('tab', { name: 'To Do', exact: true }).click();
-    await page.getByRole('button', { name: 'Add task with details', exact: true }).click();
-    await expect(page.getByRole('dialog', { name: 'Add new task' })).toBeVisible({
-      timeout: 15_000,
-    });
-    await expect(page.getByRole('dialog', { name: 'Add new task' })).toHaveAttribute(
-      'aria-modal',
-      'true',
-    );
+    await switchSection(page, 'calories');
+    await page
+      .locator('#sh-section-panel-calories')
+      .getByRole('button', { name: 'Plate Meal', exact: true })
+      .first()
+      .click();
+    const mealDialog = page.getByRole('dialog', { name: 'Plate a Dish' });
+    await expect(mealDialog).toBeVisible({ timeout: 15_000 });
+    await expect(mealDialog).toHaveAttribute('aria-modal', 'true');
+    await mealDialog.getByRole('button', { name: /Close/i }).first().click();
+    await expect(page.getByRole('dialog', { name: 'Plate a Dish' })).toHaveCount(0);
   });
 });

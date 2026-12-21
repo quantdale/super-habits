@@ -1,4 +1,4 @@
-import { Page } from '@playwright/test';
+import { expect, Page } from '@playwright/test';
 
 /**
  * Rail labels (V3 six-destination model after the W10 D3 validation gate —
@@ -38,41 +38,29 @@ export function sectionTab(page: Page, label: string) {
 }
 
 /**
- * The Planning Hub's own view switcher (Today / Projects / Goals / Progress /
- * Timeline). Hub views are `tab`s of the "Planning hub views" `tablist`, and
- * `Today` also names a rail destination — an unscoped lookup is ambiguous
- * whenever the hub drawer is open.
- */
-export function planningHubTab(page: Page, label: string) {
-  return page
-    .getByRole('tablist', { name: 'Planning hub views' })
-    .getByRole('tab', { name: label, exact: true });
-}
-
-/**
- * Click a rail tab — the six-destination bar resolves every section label
- * directly (the W4–W9 Health-parent indirection was removed by the W10 D3
- * gate; `health` has no destination of its own).
+ * Navigate to a V2 Living Sanctuary destination from a clean page load.
+ * Handles both desktop (>= 980px, 7-item left rail) and mobile (< 980px, 6-tab
+ * floating dock + top-bar Passport pill), then waits for `#sh-section-panel-${tab}`
+ * and React input hydration.
  */
 export async function goToTab(page: Page, tab: keyof typeof TAB_LABELS): Promise<void> {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  // Scope to the tab rail landmark: the first-run onboarding card on Overview
-  // exposes interest chips whose labels can equal a tab label (Habits, Focus,
-  // Workout), so an unscoped lookup strict-matches two controls. Rail
-  // destinations are ARIA `tab` (audit C §11), not `button`.
-  const rail = sectionRail(page);
   if (tab === 'health') {
-    // Health is not a bar destination in the six-tab model; it is reached via
-    // the command center or a deep link. Specs that need it drive those paths.
-    throw new Error("goToTab('health'): Health has no rail destination in the six-tab model");
+    throw new Error("goToTab('health'): Health has no rail destination in V2 Living Sanctuary");
   }
-  await rail.getByRole('tab', { name: TAB_LABELS[tab], exact: true }).click();
-  // Wait until React has hydrated all inputs — React attaches __reactFiber$xxx
-  // properties to DOM nodes during hydration. Filling SSR-rendered inputs before
-  // hydration sets DOM values that React immediately overrides with controlled state.
-  // The habits tests avoid this because they first click a button (which retries
-  // until onPress fires, implicitly waiting for hydration). Form-first tests like
-  // calories must wait explicitly.
+  const rail = sectionRail(page);
+  await rail.waitFor({ state: 'visible', timeout: 30_000 });
+  const railTab = rail.getByRole('tab', { name: TAB_LABELS[tab], exact: true });
+  if (tab === 'momentum' && (await railTab.count()) === 0) {
+    await page
+      .getByRole('button', { name: /^Open Passport/i })
+      .first()
+      .click();
+  } else {
+    await railTab.click();
+  }
+  await page.locator(`#sh-section-panel-${tab}`).waitFor({ state: 'visible', timeout: 30_000 });
+  // Wait until React has hydrated controlled inputs before form-first specs type.
   await page
     .waitForFunction(
       () => {
@@ -88,33 +76,55 @@ export async function goToTab(page: Page, tab: keyof typeof TAB_LABELS): Promise
 }
 
 /**
- * The page-header composer button ("Add task with details") opens the full
- * task editor. The inline quick-add row owns the exact "Add task" label for
- * its circular submit button, so the opener is selected by its own distinct
- * accessible name.
+ * Focus and expand V2 `QuestBoardScreen`'s inline progressive task composer
+ * (`Add a task...` + `Toggle task options`) so callers can immediately fill
+ * title, priority, and notes.
  */
 export async function openNewTodoModal(page: Page) {
-  await page.getByRole('button', { name: 'Add task with details', exact: true }).click();
-}
-
-/**
- * Primary action in the new-todo modal. Scope to the open dialog: the
- * quick-capture input's placeholder ("Quick add a task...") also matches
- * a bare /Add a task/i lookup, so fills must target the modal exactly.
- */
-export async function submitTodoModal(page: Page, options?: { waitForClose?: boolean }) {
-  const dialog = page.getByRole('dialog');
-  const titleInput = dialog.getByPlaceholder('Add a task...', { exact: true });
-  // Click the Pressable wrapper, not the inner Text node, so RN Web reliably fires onPress.
-  await dialog.getByText('Add task', { exact: true }).locator('..').click({ force: true });
-  if (options?.waitForClose) {
-    await titleInput.waitFor({ state: 'hidden', timeout: 15_000 });
+  const panel = page.locator('#sh-section-panel-todos');
+  const titleInput = panel.getByPlaceholder('Add a task...', { exact: true });
+  await titleInput.waitFor({ state: 'visible', timeout: 15_000 });
+  await titleInput.click();
+  const toggleOptions = panel.getByRole('button', { name: 'Toggle task options', exact: true });
+  if ((await toggleOptions.count()) > 0) {
+    const toggleText = (await toggleOptions.textContent()) ?? '';
+    if (/Priority & note/i.test(toggleText)) {
+      await toggleOptions.click();
+    }
   }
 }
 
-/** The open new/edit-todo dialog, for specs that fill modal fields directly. */
+/**
+ * Submit V2 `QuestBoardScreen`'s inline progressive task composer.
+ * Clicks the `Add` button when non-empty (or submits via Enter when empty so
+ * validation/boundary tests exercise the real empty-submit path). When
+ * `waitForClose` is requested, waits for the composer input to clear after
+ * persistence completes.
+ */
+export async function submitTodoModal(page: Page, options?: { waitForClose?: boolean }) {
+  const panel = page.locator('#sh-section-panel-todos');
+  const titleInput = panel.getByPlaceholder('Add a task...', { exact: true });
+  const addButton = panel.getByRole('button', { name: 'Add', exact: true });
+  if ((await addButton.count()) > 0) {
+    await addButton.first().click();
+  } else {
+    await titleInput.press('Enter');
+  }
+  if (options?.waitForClose) {
+    await expect(titleInput).toHaveValue('', { timeout: 15_000 });
+  }
+}
+
+/**
+ * Returns the active task composer container (an open dialog if present,
+ * otherwise V2 `QuestBoardScreen`'s active panel `#sh-section-panel-todos`).
+ */
 export async function openTodoDialog(page: Page) {
-  return page.getByRole('dialog');
+  const dialog = page.getByRole('dialog');
+  if ((await dialog.count()) > 0) {
+    return dialog;
+  }
+  return page.locator('#sh-section-panel-todos');
 }
 
 /** Hard reload the page, bypassing SW cache. */

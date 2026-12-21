@@ -5,32 +5,22 @@ import { queryRows, returnToApp, runSql } from './helpers/dbHarness';
 import { seedSql } from './helpers/seed';
 
 /**
- * Tier-2 silent-write honesty: Habit pause / resume / archive.
+ * Tier-2 silent-write honesty: Habits mutations (`create`, `remove`, `check-in`).
  *
- * Pause and Archive are durable `habits` UPDATEs (`status` + `lifecycle_history`)
- * fired from the habit detail modal. This spec pins the full contract at the
- * REAL SQLite boundary, per direction:
- *
- *  a. a rejected write is announced inside the still-open detail modal
- *     (`accessibilityRole="alert"`), and the modal never closes as if it saved;
- *  b. the durable row keeps its pre-tap status/lifecycle history, no backup
- *     intent is minted, and the visible surface still shows the unchanged state;
- *  c. after the injected failure is removed, retrying from the same modal
- *     persists exactly once (one outbox intent, one lifecycle transition).
- *
- * Failure injection uses the established real-SQLite technique (`RAISE(ABORT)`
- * trigger through `e2e/helpers/dbHarness.ts`, as in `habits-w7*.spec.ts` and
- * `journeys/habit-lifecycle-persistence.spec.ts`). `e2e/helpers/failure.ts`
- * injects at the REMOTE boundary only — its routes match `*.supabase.co`, and
- * the hermetic `dist/` export contains no Supabase host, so it cannot fail a
- * local OPFS write.
+ * Pins the full contract at the REAL SQLite boundary using `RAISE(ABORT)` triggers:
+ *  a. a rejected write is announced via an accessible alert (`role="alert"`),
+ *     and modals never close as if they saved;
+ *  b. the durable row and sync_outbox stay untouched (no phantom row, tombstone,
+ *     or outbox intent);
+ *  c. once the injected failure is removed, retrying from the UI succeeds and
+ *     persists exactly once.
  */
 
 const HABIT_NAME = 'Lifecycle probe';
-const PAUSE_TRIGGER = 'habits_wfail_pause';
-const ARCHIVE_TRIGGER = 'habits_wfail_archive';
+const CREATE_TRIGGER = 'habits_wfail_create';
+const REMOVE_TRIGGER = 'habits_wfail_remove';
+const CHECKIN_TRIGGER = 'habits_wfail_checkin';
 
-/** Seed one active habit through the real (migrated) schema, then land in app. */
 async function seedHabit(page: Page): Promise<void> {
   const timestamp = new Date().toISOString();
   await seedSql(
@@ -45,25 +35,21 @@ async function seedHabit(page: Page): Promise<void> {
   );
   await returnToApp(page);
   await goToTab(page, 'habits');
-  await expect(page.getByText(/Today's consistency/i)).toBeVisible({ timeout: 15_000 });
+  await expect(
+    page.locator('#sh-section-panel-habits').getByText(HABIT_NAME, { exact: true }).first(),
+  ).toBeVisible({ timeout: 15_000 });
 }
 
-async function openDetail(page: Page): Promise<void> {
-  await page.getByRole('button', { name: `Open ${HABIT_NAME} details`, exact: true }).click();
-  await expect(page.getByRole('tablist', { name: 'Habit detail sections' })).toBeVisible();
-  await page
-    .getByRole('tablist', { name: 'Habit detail sections' })
-    .getByRole('tab', { name: 'Settings', exact: true })
+async function openRemoveConfirm(page: Page): Promise<void> {
+  const panel = page.locator('#sh-section-panel-habits');
+  await panel
+    .getByRole('button', { name: new RegExp(`^Open ${HABIT_NAME} details\\.`) })
+    .first()
     .click();
-}
-
-async function habitRow(page: Page) {
-  const rows = await queryRows(
-    page,
-    `SELECT status, lifecycle_history FROM habits WHERE id = 'habit_wfail_probe'`,
-  );
-  expect(rows).toHaveLength(1);
-  return rows[0] as { status: string; lifecycle_history: string | null };
+  const detail = page.getByRole('dialog', { name: HABIT_NAME });
+  await expect(detail).toBeVisible({ timeout: 10_000 });
+  await detail.getByRole('button', { name: 'Remove', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Remove Habit' })).toBeVisible({ timeout: 10_000 });
 }
 
 async function habitIntents(page: Page): Promise<Record<string, unknown>[]> {
@@ -75,91 +61,166 @@ test.describe('Habits write-failure honesty', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await goToTab(page, 'habits');
     await clearDatabase(page);
+    await goToTab(page, 'habits');
+  });
+
+  test('a rejected create keeps the New Habit modal open with an alert, leaves DB/outbox empty, then retries once', async ({
+    page,
+  }) => {
+    await seedSql(
+      page,
+      `CREATE TRIGGER ${CREATE_TRIGGER}
+         BEFORE INSERT ON habits
+         BEGIN SELECT RAISE(ABORT, 'create-write-blocked'); END;`,
+    );
+    await returnToApp(page);
+    await goToTab(page, 'habits');
+
+    const panel = page.locator('#sh-section-panel-habits');
+    await panel.getByRole('button', { name: 'Add habit', exact: true }).first().click();
+    const dialog = page.getByRole('dialog', { name: 'New Habit' });
+    await dialog.getByLabel('Habit name').fill('Blocked habit');
+    await dialog.getByLabel('Daily target value').fill('1');
+    await dialog.getByRole('button', { name: 'Create Habit', exact: true }).click();
+
+    // (a) Visible alert + modal stays open.
+    await expect(page.getByRole('alert').getByText('Habit not saved')).toBeVisible({
+      timeout: 10_000,
+    });
+    await expect(dialog).toBeVisible();
+    await page.waitForTimeout(500);
+
+    // (b) Durable truth: no row and no outbox intent.
+    expect(await queryRows(page, 'SELECT COUNT(*) AS n FROM habits')).toEqual([{ n: 0 }]);
+    expect(await habitIntents(page)).toEqual([]);
+
+    // (c) Retry once trigger is gone: persists exactly once.
+    await runSql(page, `DROP TRIGGER ${CREATE_TRIGGER};`);
+    await returnToApp(page);
+    await goToTab(page, 'habits');
+    await panel.getByRole('button', { name: 'Add habit', exact: true }).first().click();
+    await dialog.getByLabel('Habit name').fill('Blocked habit');
+    await dialog.getByLabel('Daily target value').fill('1');
+    await dialog.getByRole('button', { name: 'Create Habit', exact: true }).click();
+    await expect(dialog).toBeHidden({ timeout: 10_000 });
+    await expect(panel.getByText('Blocked habit', { exact: true }).first()).toBeVisible();
+
+    expect(await queryRows(page, 'SELECT name FROM habits WHERE deleted_at IS NULL')).toEqual([
+      { name: 'Blocked habit' },
+    ]);
+    expect(await habitIntents(page)).toEqual([{ operation: 'create' }]);
+    await returnToApp(page);
+  });
+
+  test('a rejected remove keeps the confirmation modal open with an alert, leaves the row live, then retries once', async ({
+    page,
+  }) => {
     await seedHabit(page);
-  });
-
-  test('a rejected pause keeps the modal open with an alert, leaves status and history intact, then retries once', async ({
-    page,
-  }) => {
     await seedSql(
       page,
-      `CREATE TRIGGER ${PAUSE_TRIGGER}
+      `CREATE TRIGGER ${REMOVE_TRIGGER}
          BEFORE UPDATE ON habits
-         WHEN NEW.status = 'paused'
-         BEGIN SELECT RAISE(ABORT, 'pause-write-blocked'); END;`,
+         WHEN NEW.deleted_at IS NOT NULL
+         BEGIN SELECT RAISE(ABORT, 'remove-write-blocked'); END;`,
     );
     await returnToApp(page);
     await goToTab(page, 'habits');
-    await openDetail(page);
+    await openRemoveConfirm(page);
 
-    await page.getByRole('button', { name: 'Pause', exact: true }).click();
+    await page
+      .getByRole('dialog', { name: 'Remove Habit' })
+      .getByRole('button', { name: 'Remove Habit', exact: true })
+      .click();
 
-    // (a) Visible, accessible, and honest: the modal must not close as saved.
-    await expect(page.getByRole('alert')).toHaveText('The pause change did not save. Try again.');
-    await expect(page.getByRole('tablist', { name: 'Habit detail sections' })).toBeVisible();
-    // (b) Durable truth: still active, no lifecycle transition, no intent.
-    const afterFailure = await habitRow(page);
-    expect(afterFailure.status).toBe('active');
+    // (a) Visible alert and confirmation dialog stays open.
+    await expect(page.getByRole('alert').getByText('Could not remove habit')).toBeVisible({
+      timeout: 10_000,
+    });
+    await expect(page.getByRole('dialog', { name: 'Remove Habit' })).toBeVisible();
+    await page.waitForTimeout(500);
+
+    // (b) Durable truth: still live, no outbox intent.
+    expect(
+      await queryRows(page, `SELECT deleted_at FROM habits WHERE id = 'habit_wfail_probe'`),
+    ).toEqual([{ deleted_at: null }]);
     expect(await habitIntents(page)).toEqual([]);
 
-    // (c) Retry once the trigger is gone: exactly one transition + one intent.
-    await runSql(page, `DROP TRIGGER ${PAUSE_TRIGGER};`);
+    // (c) Retry once trigger is gone: soft-deletes once with one outbox intent.
+    await runSql(page, `DROP TRIGGER ${REMOVE_TRIGGER};`);
     await returnToApp(page);
     await goToTab(page, 'habits');
-    await openDetail(page);
-    await page.getByRole('button', { name: 'Pause', exact: true }).click();
-    await expect(page.getByRole('tablist', { name: 'Habit detail sections' })).toBeHidden();
+    await openRemoveConfirm(page);
+    await page
+      .getByRole('dialog', { name: 'Remove Habit' })
+      .getByRole('button', { name: 'Remove Habit', exact: true })
+      .click();
+    await expect(page.getByRole('dialog', { name: 'Remove Habit' })).toBeHidden({
+      timeout: 10_000,
+    });
+    await expect(
+      page.locator('#sh-section-panel-habits').getByText(HABIT_NAME, { exact: true }),
+    ).toHaveCount(0);
 
-    const afterRetry = await habitRow(page);
-    expect(afterRetry.status).toBe('paused');
-    const history = JSON.parse(String(afterRetry.lifecycle_history ?? '[]')) as {
-      status: string;
-      to_date_key: string | null;
-    }[];
-    expect(history).toHaveLength(1);
-    expect(history[0]).toMatchObject({ status: 'paused', to_date_key: null });
-    expect(await habitIntents(page)).toEqual([{ operation: 'update' }]);
+    const afterRetry = await queryRows(
+      page,
+      `SELECT deleted_at IS NOT NULL AS deleted FROM habits WHERE id = 'habit_wfail_probe'`,
+    );
+    expect(afterRetry).toEqual([{ deleted: 1 }]);
+    expect(await habitIntents(page)).toEqual([{ operation: 'delete' }]);
     await returnToApp(page);
   });
 
-  test('a rejected archive keeps the modal open with its own alert, then retries once', async ({
+  test('a rejected check-in announces an alert, leaves completions/outbox/rewards at zero, then retries once', async ({
     page,
   }) => {
+    await seedHabit(page);
     await seedSql(
       page,
-      `CREATE TRIGGER ${ARCHIVE_TRIGGER}
-         BEFORE UPDATE ON habits
-         WHEN NEW.status = 'archived'
-         BEGIN SELECT RAISE(ABORT, 'archive-write-blocked'); END;`,
+      `CREATE TRIGGER ${CHECKIN_TRIGGER}
+         BEFORE INSERT ON habit_completions
+         BEGIN SELECT RAISE(ABORT, 'checkin-write-blocked'); END;`,
     );
     await returnToApp(page);
     await goToTab(page, 'habits');
-    await openDetail(page);
 
-    await page.getByRole('button', { name: 'Archive', exact: true }).click();
+    const panel = page.locator('#sh-section-panel-habits');
+    const card = panel
+      .getByRole('button', { name: new RegExp(`^Open ${HABIT_NAME} details\\.`) })
+      .first()
+      .locator('..');
+    await card.getByRole('button', { name: 'Check In Today', exact: true }).click();
 
-    await expect(page.getByRole('alert')).toHaveText(
-      'The lifecycle change did not save. Try again.',
-    );
-    await expect(page.getByRole('tablist', { name: 'Habit detail sections' })).toBeVisible();
-    const afterFailure = await habitRow(page);
-    expect(afterFailure.status).toBe('active');
-    expect(await habitIntents(page)).toEqual([]);
+    await expect(page.getByRole('alert').getByText('Check-in failed')).toBeVisible({
+      timeout: 10_000,
+    });
+    await expect(card.getByRole('button', { name: 'Check In Today', exact: true })).toBeVisible();
+    await page.waitForTimeout(500);
 
-    await runSql(page, `DROP TRIGGER ${ARCHIVE_TRIGGER};`);
+    expect(
+      await queryRows(
+        page,
+        'SELECT (SELECT COUNT(*) FROM habit_completions) AS completions, (SELECT COUNT(*) FROM sync_outbox) AS outbox, (SELECT COUNT(*) FROM gamification_events) AS rewards',
+      ),
+    ).toEqual([{ completions: 0, outbox: 0, rewards: 0 }]);
+
+    await runSql(page, `DROP TRIGGER ${CHECKIN_TRIGGER};`);
     await returnToApp(page);
     await goToTab(page, 'habits');
-    // An archived habit leaves the Active filter, so open it from All.
-    await page.getByRole('button', { name: 'Filter and sort', exact: true }).click();
-    await page.getByRole('tab', { name: 'Filter habits: All', exact: true }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
-    await openDetail(page);
-    await page.getByRole('button', { name: 'Archive', exact: true }).click();
-    await expect(page.getByRole('tablist', { name: 'Habit detail sections' })).toBeHidden();
+    const retriedCard = panel
+      .getByRole('button', { name: new RegExp(`^Open ${HABIT_NAME} details\\.`) })
+      .first()
+      .locator('..');
+    await retriedCard.getByRole('button', { name: 'Check In Today', exact: true }).click();
+    await expect(retriedCard.getByRole('button', { name: 'Completed', exact: true })).toBeVisible({
+      timeout: 10_000,
+    });
 
-    const afterRetry = await habitRow(page);
-    expect(afterRetry.status).toBe('archived');
-    expect(await habitIntents(page)).toEqual([{ operation: 'update' }]);
+    expect(
+      await queryRows(
+        page,
+        `SELECT count FROM habit_completions WHERE habit_id = 'habit_wfail_probe'`,
+      ),
+    ).toEqual([{ count: 1 }]);
     await returnToApp(page);
   });
 });

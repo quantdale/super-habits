@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import { resetAll } from './reset';
 import { runSql, returnToApp } from './dbHarness';
 import { installClock } from './clock';
-import { ACTIVE_SECTION_SELECTOR } from './oracles';
+import { switchSection } from './oracles';
 
 /** Deterministic, historical inserts into the real OPFS DB, never the outbox. */
 export const W7_TODAY = '2026-08-10'; // Monday
@@ -37,16 +37,19 @@ type SeedHabit = {
 const DAILY = [1, 2, 3, 4, 5, 6, 7];
 const quote = (value: string) => `'${value.replace(/'/g, "''")}'`;
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function habitDetailsButton(page: Page, name: string) {
+  return page
+    .locator('#sh-section-panel-habits')
+    .getByRole('button', { name: new RegExp(`^Open ${escapeRegExp(name)} details\\.`) })
+    .first();
+}
+
 export async function openW7Habits(page: Page): Promise<void> {
-  await page
-    .getByRole('tablist', { name: 'Section tabs' })
-    .getByRole('tab', { name: 'Habits', exact: true })
-    .click();
-  // Opacity-zero mounted sections are still "visible" to Playwright. Wait
-  // for the actual section crossfade to finish, not merely for mounted copy.
-  await expect(
-    page.locator(ACTIVE_SECTION_SELECTOR).getByText(/Today's consistency/i),
-  ).toBeVisible();
+  await switchSection(page, 'habits');
 }
 
 export async function seedW7Habits(page: Page, scene: W7Scene = 'typical'): Promise<void> {
@@ -155,23 +158,26 @@ export async function seedW7Habits(page: Page, scene: W7Scene = 'typical'): Prom
   await runSql(page, `BEGIN;\n${statements.join('\n')}\nCOMMIT;`);
   await returnToApp(page);
   await openW7Habits(page);
-  await expect(
-    page.getByRole('button', { name: `Open ${rows[0].name} details`, exact: true }),
-  ).toBeVisible();
+  await expect(habitDetailsButton(page, rows[0].name)).toBeVisible({ timeout: 15_000 });
 }
 
 export async function openW7Detail(page: Page, name: string): Promise<void> {
-  await page.getByRole('button', { name: `Open ${name} details`, exact: true }).click();
-  await expect(page.getByRole('tablist', { name: 'Habit detail sections' })).toBeVisible();
+  await habitDetailsButton(page, name).click();
+  await expect(page.getByRole('dialog', { name })).toBeVisible({ timeout: 10_000 });
 }
 
 export async function selectW7Detail(
   page: Page,
   section: 'Today' | 'Progress' | 'Settings',
 ): Promise<void> {
-  const tab = page
-    .getByRole('tablist', { name: 'Habit detail sections' })
-    .getByRole('tab', { name: section, exact: true });
-  await tab.click();
-  await expect(tab).toHaveAttribute('aria-selected', 'true');
+  const dialog = page.getByRole('dialog').last();
+  await expect(dialog).toBeVisible({ timeout: 10_000 });
+  const anchor =
+    section === 'Today'
+      ? dialog.getByText('TODAY', { exact: true })
+      : section === 'Progress'
+        ? dialog.getByText('LAST 21 DAYS', { exact: true })
+        : dialog.getByRole('button', { name: 'Remove', exact: true });
+  await anchor.first().scrollIntoViewIfNeeded();
+  await expect(anchor.first()).toBeVisible();
 }

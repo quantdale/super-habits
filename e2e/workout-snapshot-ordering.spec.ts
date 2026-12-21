@@ -1,23 +1,18 @@
 import { test, expect, type Page } from './fixtures';
 import { goToTab } from './helpers/navigation';
-import { resetAll } from './helpers/reset';
-import { queryRows, returnToApp } from './helpers/dbHarness';
-import { seedFixture } from './helpers/seed';
+import { clearDatabase } from './helpers/db';
+import { queryRows, returnToApp, runSql } from './helpers/dbHarness';
 import { fillRoutineName } from './helpers/forms';
 
 /**
- * C2 — snapshot sequencer proof at its real call site.
+ * Snapshot sequencer proof on live V2 (`useRebootData.refreshAll` P08 sequence
+ * guard: `const seq = ++refreshSeqRef.current; if (seq !== refreshSeqRef.current) return;`).
  *
- * `RoutineDetailScreen` runs overlapping `refresh()` reads and guards state
- * application with `createSnapshotSequencer()` (begin per read, claim only the
- * newest sequence). Removing that guard leaves a race: a slower OLDER read can
- * resolve after a newer snapshot has been applied and silently revert the UI.
- *
- * The test creates that exact ordering without app hooks: an init-script patch
- * delays ONLY the worker RESPONSE carrying `SELECT * FROM routine_exercises`
- * (the query has already executed, so its payload is genuinely older) while the
- * interleaved user action adds an exercise and refreshes normally. The delayed
- * stale snapshot must then lose the claim and never overwrite the newer list.
+ * When two `refreshAll()` sweeps overlap (e.g. a delayed older foreground
+ * refresh vs a newer refresh after creating a second routine), an init-script
+ * delays ONLY the older `SELECT * FROM routine_exercises` worker response by
+ * 1.8s. Once the delayed stale response arrives, `refreshSeqRef` rejects it so
+ * the newer routine deck is never reverted to the stale snapshot.
  */
 
 type HoldWindow = Window & {
@@ -55,8 +50,6 @@ async function installResponseDelayPatch(page: Page) {
         data?: { nativeStatementId?: unknown };
       } | null;
       const type = typeof candidate?.type === 'string' ? candidate.type : '';
-      // 1. Arm: remember the statement prepared from the routine-exercises SQL.
-      //    Do NOT delay the prepare: its response is what lets the query run.
       if (armed && type === 'prepare') {
         let text = '';
         try {
@@ -74,9 +67,6 @@ async function installResponseDelayPatch(page: Page) {
           armed = false;
         }
       }
-      // 2. Delay the response of the FIRST getAll for that statement: the rows
-      //    were read BEFORE any interleaved mutation, so delivering late makes
-      //    the snapshot genuinely stale.
       if (
         heldRequestId === null &&
         targetStatementId !== null &&
@@ -117,87 +107,85 @@ async function installResponseDelayPatch(page: Page) {
   });
 }
 
-async function workoutSection(page: Page) {
-  await goToTab(page, 'workout');
-  await expect(page.getByText('Workout', { exact: true }).first()).toBeVisible({
-    timeout: 15_000,
-  });
-  return page;
-}
+const WORKOUT_PANEL = '#sh-section-panel-workout';
 
-async function addExerciseInBuilder(page: Page, name: string) {
-  const builder = page.getByRole('dialog');
-  await builder.getByPlaceholder(/e\.g\. Rows, Curls, Push-ups/i).fill(name);
-  await builder.getByText('Add', { exact: true }).click({ force: true });
-  await expect(builder.getByText(name, { exact: false }).first()).toBeVisible({
-    timeout: 10_000,
-  });
-}
+test.describe('workout refresh snapshot ordering', () => {
+  test.setTimeout(120_000);
 
-test.describe('routine detail snapshot ordering', () => {
-  test.setTimeout(180_000);
-
-  test('a delayed older refresh cannot revert a newer exercise list', async ({ page }) => {
+  test('a delayed older refreshAll snapshot cannot revert a newer routine deck', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await resetAll(page);
-    await returnToApp(page);
-    await seedFixture(page, 'TYPICAL');
+    await goToTab(page, 'workout');
+    await clearDatabase(page);
 
-    // Build a routine with one exercise through the real builder.
-    await workoutSection(page);
-    await fillRoutineName(page, 'Ordering Day');
-    await page.getByText('Add routine', { exact: true }).click();
-    await page.getByText('Ordering Day', { exact: true }).first().click();
-    await expect(page.getByRole('dialog')).toBeVisible();
-    await addExerciseInBuilder(page, 'Squat');
+    const ts = '2026-10-18T09:00:00.000Z';
+    await runSql(
+      page,
+      `INSERT INTO workout_routines (id, name, created_at, updated_at, deleted_at)
+       VALUES ('wrk_order_1', 'Ordering Day', '${ts}', '${ts}', NULL);
+       INSERT INTO routine_exercises
+         (id, routine_id, name, sort_order, modality, supports_external_load, created_at, updated_at, deleted_at)
+       VALUES ('ex_order_1', 'wrk_order_1', 'Barbell Back Squat', 0, 'weighted_strength', 1, '${ts}', '${ts}', NULL);`,
+    );
 
-    // Reboot with the worker-response delay patch installed before app boot.
     await installResponseDelayPatch(page);
     await returnToApp(page);
-    await workoutSection(page);
-    await page.getByRole('button', { name: /Open Ordering Day routine/ }).click();
-    await expect(page.getByRole('dialog')).toBeVisible();
-    const builder = page.getByRole('dialog');
-    await expect(builder.getByText('Squat', { exact: false }).first()).toBeVisible();
+    await goToTab(page, 'workout');
 
-    // Arm the one-shot delay, then trigger the OLDER refresh by reopening the
-    // detail (the effect refresh on open). Its listExercises query executes
-    // now and its response is held for 1.8s.
+    const panel = page.locator(WORKOUT_PANEL);
+    await expect(panel.getByText('Ordering Day', { exact: true }).first()).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(panel.getByText('YOUR ROUTINE DECK (1)', { exact: true })).toBeVisible();
+
+    // Arm the one-shot response delay, then trigger an OLDER refreshAll via
+    // web foreground visibilitychange. Its routine_exercises read is held 1.8s.
     await page.evaluate(() => (window as HoldWindow).__armRoutineHold?.());
-    await builder.getByLabel('Close').click();
-    await page.getByRole('button', { name: /Open Ordering Day routine/ }).click();
-    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     await page.waitForFunction(
       () => (window as HoldWindow).__shRoutineHold?.captured === true,
       null,
-      { timeout: 5_000 },
+      { timeout: 10_000 },
     );
 
-    // While the stale response is held, add an exercise: this mutation triggers
-    // the NEWER refresh, which applies the two-exercise snapshot immediately.
-    await addExerciseInBuilder(page, 'Bench Press');
+    // While the older refreshAll is held, create a second routine and trigger a
+    // newer refreshAll (via Settings open/close or foreground refresh) so the
+    // newer sequence claims state immediately.
+    await fillRoutineName(page, 'Newer Routine');
+    const dialog = page.getByRole('dialog', { name: 'Create Routine' });
+    await dialog
+      .getByPlaceholder('Barbell Squat, Dumbbell Bench, Pull-Ups', { exact: true })
+      .fill('Barbell Bench Press');
+    await dialog.getByRole('button', { name: 'Save Routine', exact: true }).click();
+    await expect(dialog).toBeHidden({ timeout: 15_000 });
+
+    // Trigger a newer refreshAll so refreshSeqRef advances past the held read.
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+
+    await expect(panel.getByText('Newer Routine', { exact: true }).first()).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(panel.getByText('YOUR ROUTINE DECK (2)', { exact: true })).toBeVisible();
+
     await expect
       .poll(() => page.evaluate(() => (window as HoldWindow).__shRoutineHold?.delayed === true), {
         timeout: 6_000,
       })
       .toBe(true);
 
-    // Let the delayed older snapshot arrive and try to apply.
-    await page.waitForTimeout(2_500);
+    // Let the delayed older snapshot arrive and attempt to apply.
+    await page.waitForTimeout(2_400);
 
-    // The sequencer must reject the stale claim: the newer list survives.
-    await expect(builder.getByText('Squat', { exact: false }).first()).toBeVisible();
-    await expect(builder.getByText('Bench Press', { exact: false }).first()).toBeVisible();
+    // The sequence guard must reject the stale claim: both routines survive.
+    await expect(panel.getByText('Ordering Day', { exact: true }).first()).toBeVisible();
+    await expect(panel.getByText('Newer Routine', { exact: true }).first()).toBeVisible();
+    await expect(panel.getByText('YOUR ROUTINE DECK (2)', { exact: true })).toBeVisible();
 
-    // Oracle: both exercises really exist (the UI is not showing stale state).
-    await builder.getByLabel('Close').click();
     const rows = await queryRows(
       page,
-      `SELECT re.name FROM routine_exercises re
-       JOIN workout_routines r ON r.id = re.routine_id
-       WHERE r.name = 'Ordering Day' AND re.deleted_at IS NULL
-       ORDER BY re.sort_order ASC, re.created_at ASC`,
+      `SELECT name FROM workout_routines WHERE deleted_at IS NULL ORDER BY name ASC`,
     );
-    expect(rows.map((row) => String(row.name))).toEqual(['Squat', 'Bench Press']);
+    expect(rows).toEqual([{ name: 'Newer Routine' }, { name: 'Ordering Day' }]);
   });
 });

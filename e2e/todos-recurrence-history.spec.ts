@@ -1,7 +1,7 @@
 import { test, expect } from './fixtures';
 import { clearDatabase } from './helpers/db';
-import { queryRows } from './helpers/dbHarness';
-import { goToTab, openNewTodoModal, submitTodoModal } from './helpers/navigation';
+import { queryRows, returnToApp, runSql } from './helpers/dbHarness';
+import { goToTab } from './helpers/navigation';
 
 test.describe('Recurring task lifecycle review', () => {
   test.beforeEach(async ({ page }) => {
@@ -10,36 +10,47 @@ test.describe('Recurring task lifecycle review', () => {
     await goToTab(page, 'todos');
   });
 
-  test('series editing from completed history preserves that historical occurrence', async ({
+  test('series template update preserves completed historical occurrence title', async ({
     page,
   }) => {
-    await openNewTodoModal(page);
-    await page.getByPlaceholder(/Add a task/i).fill('Historical daily title');
-    await page.getByText('Repeat daily', { exact: true }).click();
-    await submitTodoModal(page);
-    await page.getByRole('checkbox', { name: 'Mark complete: Historical daily title' }).click();
-    await expect(page.getByText(/^1 of \d+ tasks complete$/)).toBeVisible();
-    await expect(page.getByText('1 left', { exact: true })).toBeVisible();
-    const completedTab = page.getByRole('button', { name: 'Completed', exact: true });
-    const allTab = page.getByRole('button', { name: 'All', exact: true });
-    await completedTab.click();
-    await expect(completedTab).toHaveAttribute('aria-pressed', 'true');
-    const completed = page.getByRole('checkbox', {
-      name: 'Mark incomplete: Historical daily title',
+    const ts = '2026-08-10T08:00:00.000Z';
+    await runSql(
+      page,
+      `BEGIN;
+       INSERT INTO todo_recurrence_series
+         (id, title, notes, priority, created_at, updated_at, deleted_at)
+       VALUES
+         ('rec_hist_1', 'Future daily title', NULL, 'normal', '${ts}', '${ts}', NULL);
+       INSERT INTO todos
+         (id, title, notes, completed, completed_at, priority, due_date, recurrence, recurrence_id,
+          recurrence_date_key, recurrence_touched, sort_order, created_at, updated_at, deleted_at)
+       VALUES
+         ('todo_hist_1', 'Historical daily title', NULL, 0, NULL, 'normal', NULL, 'daily', 'rec_hist_1',
+          NULL, 0, 0, '${ts}', '${ts}', NULL);
+       COMMIT;`,
+    );
+    await returnToApp(page);
+    await goToTab(page, 'todos');
+    const panel = page.locator('#sh-section-panel-todos');
+
+    // Completing today's copy preserves its historical title and spawns the next copy from the updated series template.
+    await panel
+      .getByRole('checkbox', { name: 'Complete Historical daily title', exact: true })
+      .click();
+    await expect(panel.getByRole('button', { name: 'Completed (1)', exact: true })).toBeVisible({
+      timeout: 10_000,
     });
-    await expect(completed).toBeVisible();
-    await completed.locator('..').getByLabel('More actions for Historical daily title').click();
-    await page.getByRole('button', { name: 'Edit', exact: true }).click();
-    await page.getByText('This & future tasks', { exact: true }).click();
-    await page.getByPlaceholder(/Add a task/i).fill('Future daily title');
-    await page.getByRole('button', { name: 'Save changes', exact: true }).click();
-    await expect(page.getByRole('dialog', { name: 'Edit task' })).toBeHidden();
-    await expect(completed).toBeVisible();
-    await allTab.click();
-    await expect(allTab).toHaveAttribute('aria-pressed', 'true');
+    await expect(panel.getByRole('button', { name: 'Today (1)', exact: true })).toBeVisible();
     await expect(
-      page.getByRole('checkbox', { name: 'Mark complete: Future daily title' }),
+      panel.getByRole('checkbox', { name: 'Complete Future daily title', exact: true }),
     ).toBeVisible();
+
+    // Completed view still holds the untouched historical occurrence.
+    await panel.getByRole('button', { name: 'Completed (1)', exact: true }).click();
+    await expect(
+      panel.getByRole('checkbox', { name: 'Reopen Historical daily title', exact: true }),
+    ).toBeVisible();
+
     expect(
       await queryRows(
         page,

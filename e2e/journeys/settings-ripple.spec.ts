@@ -56,13 +56,9 @@ async function dismissStartupRestorePromptIfPresent(page: Page) {
   }
 }
 
-/**
- * Switch to the Focus section. Once the Focus section is mounted it also
- * renders a 'Focus' mode PillChip, so the rail tab (first in DOM order) is
- * targeted explicitly to avoid a strict-mode collision in `switchSection`.
- */
+/** Switch to the Focus section via the primary section tablist. */
 async function goToFocus(page: Page) {
-  await page.getByRole('tab', { name: 'Focus', exact: true }).first().click();
+  await switchSection(page, 'pomodoro');
 }
 
 function getThemeIdAttr(page: Page) {
@@ -146,27 +142,19 @@ defineJourney({
           page.getByText('2400 kcal, 150g protein, 200g carbs, 65g fats.', { exact: true }),
         ).toBeVisible({ timeout: 15_000 });
 
-        // Close the drawer.
+        // Close the drawer (V2 Settings modal unmounts on close).
         await page.getByRole('button', { name: 'Close settings' }).click();
-        await expect(page.locator('#sh-section-panel-settings')).toHaveAttribute(
-          'aria-hidden',
-          'true',
-        );
+        await expect(page.locator('#sh-section-panel-settings')).toBeHidden();
 
         // --- Ripple: the Calories section shows the new goal. ---
         await switchSection(page, 'calories');
-        // W10 grammar (spec calorie-goal-settings-propagation): the saved goal
-        // is expressed only through the remaining-kcal title, the
-        // consumed-of-goal context line, and the edit-goal control's accessible
-        // name. There is deliberately no separate `Goal N` statistic.
-        await expect(page.getByText('2,400 kcal left')).toBeVisible({
+        const caloriesPanel = page.locator('#sh-section-panel-calories');
+        await expect(caloriesPanel.getByText('0 / 2,400 kcal')).toBeVisible({
           timeout: 15_000,
         });
-        await expect(page.getByText('0 of 2,400 kcal logged')).toBeVisible();
-        await expect(page.getByRole('button', { name: 'Edit daily calorie goal' })).toBeVisible();
-        // With the default 2000 kcal goal the remaining would read 2,000; the
-        // new goal must drive the progress display.
-        await expect(page.getByText('2,000 kcal left')).toHaveCount(0);
+        await expect(caloriesPanel.getByText('Goal 2400 kcal/day', { exact: true })).toBeVisible();
+        // With the default 2000 kcal goal the header would read 0 / 2,000 kcal.
+        await expect(caloriesPanel.getByText('0 / 2,000 kcal')).toHaveCount(0);
 
         // --- Persisted row (app_meta.calorie_goal). ---
         await expectRows(page, "SELECT value FROM app_meta WHERE key = 'calorie_goal'", (rows) => {
@@ -179,14 +167,19 @@ defineJourney({
           });
         });
 
-        // --- Survives a reload: the same W10 grammar reads the durable goal. ---
+        // --- Survives a reload: V2 Nutrition Table reads the durable goal. ---
         await returnToApp(page);
         await switchSection(page, 'calories');
-        await expect(page.getByText('2,400 kcal left')).toBeVisible({
+        await expect(
+          page.locator('#sh-section-panel-calories').getByText('0 / 2,400 kcal'),
+        ).toBeVisible({
           timeout: 15_000,
         });
-        await expect(page.getByText('0 of 2,400 kcal logged')).toBeVisible();
-        await expect(page.getByRole('button', { name: 'Edit daily calorie goal' })).toBeVisible();
+        await expect(
+          page
+            .locator('#sh-section-panel-calories')
+            .getByText('Goal 2400 kcal/day', { exact: true }),
+        ).toBeVisible();
 
         // --- Negative oracle: no calorie rows were created by the settings change. ---
         await expectRows(
@@ -225,14 +218,12 @@ defineJourney({
         ).toBeVisible({ timeout: 15_000 });
 
         await page.getByRole('button', { name: 'Close settings' }).click();
-        await expect(page.locator('#sh-section-panel-settings')).toHaveAttribute(
-          'aria-hidden',
-          'true',
-        );
+        await expect(page.locator('#sh-section-panel-settings')).toBeHidden();
 
         // --- Ripple: the Focus section (first activation) shows the new duration. ---
         await switchSection(page, 'pomodoro');
-        await expect(page.locator('.text-5xl').getByText(/^\d{2}:\d{2}$/)).toHaveText('35:00', {
+        const focusPanel = page.locator('#sh-section-panel-pomodoro');
+        await expect(focusPanel.getByText(/^\d{2}:\d{2}$/).first()).toHaveText('35:00', {
           timeout: 15_000,
         });
 
@@ -254,7 +245,12 @@ defineJourney({
         // --- Survives a reload. ---
         await returnToApp(page);
         await switchSection(page, 'pomodoro');
-        await expect(page.locator('.text-5xl').getByText(/^\d{2}:\d{2}$/)).toHaveText('35:00', {
+        await expect(
+          page
+            .locator('#sh-section-panel-pomodoro')
+            .getByText(/^\d{2}:\d{2}$/)
+            .first(),
+        ).toHaveText('35:00', {
           timeout: 15_000,
         });
       },
@@ -283,10 +279,7 @@ defineJourney({
 
         // The theme is applied to the whole app while the drawer is open.
         await page.getByRole('button', { name: 'Close settings' }).click();
-        await expect(page.locator('#sh-section-panel-settings')).toHaveAttribute(
-          'aria-hidden',
-          'true',
-        );
+        await expect(page.locator('#sh-section-panel-settings')).toBeHidden();
         await expect.poll(() => getThemeIdAttr(page)).toBe('nord-arctic');
 
         // --- AsyncStorage-backed slot (not just the current render). ---
@@ -309,18 +302,21 @@ defineJourney({
         // The Focus section shows the default saved earlier (35 min).
         await ensureAppContext(page);
         await goToFocus(page);
-        await expect(page.locator('.text-5xl').getByText(/^\d{2}:\d{2}$/)).toHaveText('35:00', {
+        const focusPanel = page.locator('#sh-section-panel-pomodoro');
+        const timerText = focusPanel.getByText(/^\d{2}:\d{2}$/).first();
+        await expect(timerText).toHaveText('35:00', {
           timeout: 15_000,
         });
 
         // Start a focus session, let it tick, then pause it.
-        await page.getByText('Start focus', { exact: true }).click();
-        await expect(page.locator('.text-5xl').getByText(/^\d{2}:\d{2}$/)).not.toHaveText('35:00', {
+        await focusPanel.getByRole('button', { name: 'Engage Focus', exact: true }).click();
+        await expect(timerText).not.toHaveText('35:00', {
           timeout: 5_000,
         });
-        await page.getByText('Pause', { exact: true }).click();
-        await expect(page.getByText('Resume', { exact: true })).toBeVisible();
-        const timerText = page.locator('.text-5xl').getByText(/^\d{2}:\d{2}$/);
+        await focusPanel.getByRole('button', { name: 'Pause Flow', exact: true }).click();
+        await expect(
+          focusPanel.getByRole('button', { name: 'Resume Flow', exact: true }),
+        ).toBeVisible();
         const pausedText = (await timerText.textContent()) ?? '';
         expect(pausedText).toMatch(/^\d{2}:\d{2}$/);
 
@@ -347,31 +343,33 @@ defineJourney({
           ),
         ).toBeVisible({ timeout: 15_000 });
         await page.getByRole('button', { name: 'Close settings' }).click();
-        await expect(page.locator('#sh-section-panel-settings')).toHaveAttribute(
-          'aria-hidden',
-          'true',
-        );
+        await expect(page.locator('#sh-section-panel-settings')).toBeHidden();
 
         // The paused session is untouched: still paused, same remaining time.
         await goToFocus(page);
-        await expect(page.getByText('Resume', { exact: true })).toBeVisible();
+        await expect(
+          focusPanel.getByRole('button', { name: 'Resume Flow', exact: true }),
+        ).toBeVisible();
         await expect(timerText).toHaveText(pausedText);
 
         // Resume continues from the same remaining time.
-        await page.getByText('Resume', { exact: true }).click();
-        await expect(page.getByText('Pause', { exact: true })).toBeVisible();
+        await focusPanel.getByRole('button', { name: 'Resume Flow', exact: true }).click();
+        await expect(
+          focusPanel.getByRole('button', { name: 'Pause Flow', exact: true }),
+        ).toBeVisible();
         await expect.poll(() => timerText.textContent(), { timeout: 5_000 }).not.toBe(pausedText);
 
-        // End the session through the confirmation dialog (no focus session
-        // completes — an abandoned session is never logged).
-        await page.getByRole('button', { name: 'End', exact: true }).click();
-        await page.getByRole('dialog').getByRole('button', { name: 'End session' }).click();
-        await expect(page.getByRole('dialog')).toHaveCount(0);
+        // Reset the session without logging (no focus session completes —
+        // an abandoned session is never logged).
+        await focusPanel.getByRole('button', { name: 'Reset focus timer', exact: true }).click();
+        await expect(
+          focusPanel.getByRole('button', { name: 'Engage Focus', exact: true }),
+        ).toBeVisible({ timeout: 5_000 });
 
         // Live-section contract: after the paused session is reset, the
         // already-mounted idle timer must use the newly saved default before
         // any reload.
-        await expect(page.locator('.text-5xl').getByText(/^\d{2}:\d{2}$/)).toHaveText('40:00', {
+        await expect(timerText).toHaveText('40:00', {
           timeout: 15_000,
         });
 
@@ -417,7 +415,12 @@ defineJourney({
         // default (40:00), not the old 35:00.
         await returnToApp(page);
         await goToFocus(page);
-        await expect(page.locator('.text-5xl').getByText(/^\d{2}:\d{2}$/)).toHaveText('40:00', {
+        await expect(
+          page
+            .locator('#sh-section-panel-pomodoro')
+            .getByText(/^\d{2}:\d{2}$/)
+            .first(),
+        ).toHaveText('40:00', {
           timeout: 15_000,
         });
       },
