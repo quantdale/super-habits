@@ -30,6 +30,7 @@ import {
   findPresetById,
   normalizePomodoroPresets,
   normalizePomodoroSettings,
+  resolveAnchoredFocusSessionWindow,
   resolveRunningDeadlineMs,
   type ActiveTimerIntent,
   type PomodoroMode,
@@ -490,11 +491,11 @@ export async function logPomodoroSessionFromLinkedAction(input: {
   // whole minutes. Rounding here keeps every writer inside the schema contract,
   // so the row can be backed up and restored instead of failing validation.
   const durationSeconds = Math.max(0, Math.round(input.durationSeconds));
-  const startedAt = new Date(endedAt.getTime() - durationSeconds * 1000);
+  const { startedAtIso, endedAtIso } = resolveAnchoredFocusSessionWindow(endedAt, durationSeconds);
   const record = await insertPomodoroSessionRecord({
     id: input.id,
-    startedAtIso: startedAt.toISOString(),
-    endedAtIso: endedAt.toISOString(),
+    startedAtIso,
+    endedAtIso,
     durationSeconds,
     type: input.type,
     originKind: 'linked_action',

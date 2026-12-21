@@ -57,6 +57,10 @@ import {
   logPomodoroSession,
 } from '@/features/pomodoro/pomodoro.data';
 import {
+  computeFocusMinutesForDateKey,
+  resolveAnchoredFocusSessionWindow,
+} from '@/features/pomodoro/pomodoro.domain';
+import {
   addExercise,
   addRoutine,
   deleteRoutine,
@@ -881,16 +885,10 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
   );
 
   // Bucket focus sessions by `started_at` (matching gamification.data.ts — P16).
-  const focusMinutesToday = useMemo(() => {
-    let sec = 0;
-    for (const s of pomodoroSessions) {
-      if (s.session_type !== 'focus') continue;
-      if (safeTimestampDateKey(s.started_at) === todayKey) {
-        sec += s.duration_seconds;
-      }
-    }
-    return Math.round(sec / 60);
-  }, [pomodoroSessions, todayKey]);
+  const focusMinutesToday = useMemo(
+    () => computeFocusMinutesForDateKey(pomodoroSessions, todayKey),
+    [pomodoroSessions, todayKey],
+  );
 
   const { caloriesToday, proteinToday, carbsToday, fatsToday } = useMemo(() => {
     let cal = 0;
@@ -1394,11 +1392,13 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
         Math.round(timing?.durationSeconds ?? Math.max(1, minutes) * 60),
       );
       const end = new Date();
-      const startIso =
-        timing?.startedAtIso && Number.isFinite(Date.parse(timing.startedAtIso))
-          ? timing.startedAtIso
-          : new Date(end.getTime() - durationSec * 1000).toISOString();
-      const id = await logPomodoroSession(startIso, end.toISOString(), durationSec, 'focus', {
+      const hasExplicitStart =
+        typeof timing?.startedAtIso === 'string' &&
+        Number.isFinite(Date.parse(timing.startedAtIso));
+      const { startedAtIso, endedAtIso } = hasExplicitStart
+        ? { startedAtIso: timing.startedAtIso!, endedAtIso: end.toISOString() }
+        : resolveAnchoredFocusSessionWindow(end, durationSec);
+      const id = await logPomodoroSession(startedAtIso, endedAtIso, durationSec, 'focus', {
         linkedTodoId: linkedTodo?.id ?? null,
         linkedTodoTitle: linkedTodo?.title ?? null,
       });
@@ -1710,14 +1710,10 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       if (doneRow) await toggleTodo(doneRow);
 
       // Focus orbit
-      const now = Date.now();
-      await logPomodoroSession(
-        new Date(now - 35 * 60 * 1000).toISOString(),
-        new Date(now - 10 * 60 * 1000).toISOString(),
-        25 * 60,
-        'focus',
-        { linkedTodoTitle: 'Polish hero illustrations for launch deck' },
-      );
+      const seededFocus = resolveAnchoredFocusSessionWindow(new Date(), 25 * 60);
+      await logPomodoroSession(seededFocus.startedAtIso, seededFocus.endedAtIso, 25 * 60, 'focus', {
+        linkedTodoTitle: 'Polish hero illustrations for launch deck',
+      });
 
       // Routines with accurate modalities
       const r1 = await addRoutine(
