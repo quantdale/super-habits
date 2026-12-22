@@ -18,7 +18,7 @@ tags:
 - tapOn:
     text: 'Habits'
     # Scope to the section switcher (unscoped index-0 can hit inert content).
-    childOf:
+    below:
       text: 'Section tabs'
 # Reveal the group tiles (header+stats push them below the fold at top).
 - scrollUntilVisible:
@@ -129,7 +129,7 @@ tags:
 - tapOn:
     text: 'Focus'
     # Scope to the section switcher (unscoped index-0 can hit inert content).
-    childOf:
+    below:
       text: 'Section tabs'
 - tapOn: 'Start'
 - assertVisible: 'Pause'

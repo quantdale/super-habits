@@ -24,6 +24,9 @@ tags:
     visible: 'Close settings'
     timeout: 15000
 - tapOn: 'Dark'
+- extendedWaitUntil:
+    visible: 'Settings stays dark, whatever your studio looks like.'
+    timeout: 5000
 - tapOn: 'Close settings'
 - killApp
 - launchApp
@@ -33,7 +36,9 @@ tags:
 - tapOn: 'Open settings'
 - waitForAnimationToEnd:
     timeout: 3000
+# The mode chips are always on screen, so assert the sentence that states the
+# saved mode.
 - extendedWaitUntil:
-    visible: 'Dark'
+    visible: 'Settings stays dark, whatever your studio looks like.'
     timeout: 15000
 - tapOn: 'Close settings'

@@ -17,7 +17,7 @@ tags:
 - tapOn:
     text: 'Habits'
     # Scope to the section switcher (unscoped index-0 can hit inert content).
-    childOf:
+    below:
       text: 'Section tabs'
 - scrollUntilVisible:
     element: 'New Habit'

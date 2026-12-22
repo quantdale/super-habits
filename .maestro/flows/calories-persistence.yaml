@@ -12,103 +12,67 @@ tags:
 - waitForAnimationToEnd:
     timeout: 8000
 - tapOn:
-    text: 'Calories'
+    text: 'Nutrition'
     # Scope to the section switcher (unscoped index-0 can hit inert content).
-    childOf:
+    below:
       text: 'Section tabs'
-# W10 deleted the Pop-era doc subtitle (SYS-06); the view switcher is the
-# always-rendered marker on this surface.
-- assertVisible: 'Form view'
-- assertVisible: 'Diary view'
-- tapOn: 'Diary view'
+- extendedWaitUntil:
+    visible: '0 / 2,000 kcal'
+    timeout: 15000
+- tapOn: 'Log food'
+- extendedWaitUntil:
+    visible: 'Meal name'
+    timeout: 5000
 - waitForAnimationToEnd:
     timeout: 3000
-# The diary's action row parks under the floating tab bar at the initial
-# scroll offset: at run 38726951043 'Manual add' resolved to
-# [204,776][318,820] while Section tabs occupied [8,778][394,840], so
-# Maestro's bounds-center tap landed on the Focus tab and the flow ended on
-# the Focus surface (identical signature at run 38676461813). Pull the row
-# into the clear band first: the empty day log renders below it (this
-# clearState run has no entries yet), so anchoring on its empty-state title
-# scrolls the row well above the tab bar and the tap hits the button itself.
-- scrollUntilVisible:
-    element: 'No meals logged on this day'
-    direction: DOWN
-    visibilityPercentage: 50
-- assertVisible: 'Manual add'
-- tapOn: 'Manual add'
-- extendedWaitUntil:
-    visible: 'Calories edit food'
-    timeout: 5000
-- tapOn: 'Calories edit food'
+- tapOn: 'Meal name'
 - inputText: 'Native breakfast'
-# The calories hero is pinned above the section scroller. Use the modal's own
-# scroll surface and leave it at the top while entering the macros.
-- pressKey: enter
-- waitForAnimationToEnd:
-    timeout: 3000
-- tapOn: 'Calories edit protein'
+- hideKeyboard
+# Enter submits this form, so leave each field by hiding the keyboard.
+# Index 1 is the input: index 0 is the visible label with the same text.
+- tapOn:
+    text: 'Calories \(kcal\)'
+    index: 1
+- inputText: '370'
+- hideKeyboard
+- tapOn:
+    text: 'Protein \(g\)'
+    index: 1
 - inputText: '20'
-- pressKey: enter
-- tapOn: 'Calories edit carbs'
+- hideKeyboard
+- tapOn:
+    text: 'Carbs \(g\)'
+    index: 1
 - inputText: '50'
-- pressKey: enter
-- tapOn: 'Calories edit fat'
+- hideKeyboard
+- tapOn:
+    text: 'Fat \(g\)'
+    index: 1
 - inputText: '10'
-- pressKey: enter
-# This pre-submit oracle catches a missed input focus before Save; the total
-# must equal 20×4 + 50×4 + 10×9.
-- extendedWaitUntil:
-    visible: '370'
-    timeout: 5000
-- tapOn: 'Add entry'
-# The header total is the first post-save oracle. If it stays at 2000, the
-# submission failed; a later deep-scroll miss must not masquerade as success.
-- extendedWaitUntil:
-    visible: '1,630 kcal left'
-    timeout: 15000
-# Let the post-save rebuild settle: scrolling while the form/list is still
-# re-rendering starves the matcher and times out even though the row renders
-# (same class as the diary-transition note below).
-- waitForAnimationToEnd:
-    timeout: 8000
-# Manual add preserves the current Diary mode. The saved entries heading is
-# part of Form mode, so switch modes explicitly before checking that read path.
-- tapOn: 'Form view'
-- waitForAnimationToEnd:
-    timeout: 3000
-# The post-save rebuild leaves the saved section below the fold. Maestro's
-# center swipes can hit a chart instead of the outer screen scroller, so use
-# bounded left-margin swipes and retain the saved-row assertion.
-- repeat:
-    times: 10
-    while:
-      notVisible: 'Native breakfast'
-    commands:
-      - swipe:
-          start: '5%, 80%'
-          end: '5%, 25%'
-          duration: 400
+- hideKeyboard
+# This pre-submit oracle catches a missed input focus before Log food.
 - assertVisible: 'Native breakfast'
-# The view switch lives in the pinned hero and remains available while the
-# section body scrolls to the saved row.
-- assertVisible: 'Diary view'
-- waitForAnimationToEnd:
-    timeout: 8000
-- tapOn: 'Diary view'
-# Let the diary transition + chart settle: scrolling while the list is still
-# mounting starves the matcher and times out even though the entry renders.
+- assertVisible: '370'
+- assertVisible: '20'
+- assertVisible: '50'
+- assertVisible: '10'
+# The title and the submit button share a name; the button is the lower one.
+- tapOn:
+    text: 'Log food'
+    index: 1
+# The day total is the first post-save oracle. If it stays at 0, the submission
+# failed; a later scroll miss must not masquerade as success.
+- extendedWaitUntil:
+    visible: '370 / 2,000 kcal'
+    timeout: 15000
+- assertVisible: '1,630'
 - waitForAnimationToEnd:
     timeout: 8000
 - scrollUntilVisible:
-    element: 'Native breakfast'
+    element: 'Remove Native breakfast'
     direction: DOWN
-# Polled (not single-shot) with the same 15s budget as the post-restart
-# check: Wave 10 shows the scroller finding the row while a short poll
-# misses it during the diary list rebuild. Same assertion, no weakening.
-- extendedWaitUntil:
-    visible: 'Native breakfast'
-    timeout: 15000
+- assertVisible: 'Native breakfast'
+- assertVisible: 'Log .*, 1 entry, 370 kcal'
 - killApp
 - launchApp
 - extendedWaitUntil:
@@ -117,46 +81,16 @@ tags:
 - waitForAnimationToEnd:
     timeout: 8000
 - tapOn:
-    text: 'Calories'
+    text: 'Nutrition'
     # Scope to the section switcher (unscoped index-0 can hit inert content).
-    childOf:
+    below:
       text: 'Section tabs'
-# W8-4 probe (permanent): viewMode persisted as diary, so Calories opens in
-# diary; switch explicitly to Form first and prove the row survived restart
-# through the FORM read path before exercising the diary layer. The
-# The saved entry renders through the meal-grouped day log ONLY when at
-# least one entry exists, so its name is the post-save oracle in both modes.
-# (CaloriesFormView, code-guaranteed), so it is the sound signal — plain
-# entry text would also match the recent/frequent chips. Header-shows +
-# diary-empty localizes a diary-layer defect; both-empty implicates the
-# shared entries state (a root-pulled DB dump already rules out data
-# loss). Scroll first: the section sits below the fold.
-- waitForAnimationToEnd:
-    timeout: 8000
-- tapOn: 'Form view'
-- repeat:
-    times: 10
-    while:
-      notVisible: 'Native breakfast'
-    commands:
-      - swipe:
-          start: '5%, 80%'
-          end: '5%, 25%'
-          duration: 400
-- assertVisible: 'Native breakfast'
 - extendedWaitUntil:
-    visible: 'Native breakfast'
+    visible: '370 / 2,000 kcal'
     timeout: 15000
-# The view switch remains pinned while the form content scrolls.
-- assertVisible: 'Diary view'
-- tapOn: 'Diary view'
-- waitForAnimationToEnd:
-    timeout: 8000
-# The saved entry chip renders mid-list in the current diary layout, so the
-# old scroll-UP assumption (chip pinned under the tab rail) instead pushes it
-# off-screen while the diary is still rebuilding: the step-048 artifact shows
-# "Native breakfast" fully visible at y1409 while the UP scroll reported it
-# missing. Poll for the same visibility with no directional scroll.
-- extendedWaitUntil:
-    visible: 'Native breakfast'
-    timeout: 20000
+- assertVisible: '1,630'
+- scrollUntilVisible:
+    element: 'Remove Native breakfast'
+    direction: DOWN
+- assertVisible: 'Native breakfast'
+- assertVisible: 'Log .*, 1 entry, 370 kcal'

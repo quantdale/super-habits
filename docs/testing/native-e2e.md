@@ -24,7 +24,7 @@ the Android API-36 navigation-bar boundary.
 | --------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `native-smoke.yaml`                     | `native`, `smoke`                                                 | Native launch, all six sections, Settings open/close                                     |
 | `todo-persistence.yaml`                 | `native`, `persistence`, `todos`                                  | Create a todo, terminate, relaunch, verify it remains                                    |
-| `habit-persistence.yaml`                | `native`, `persistence`, `habits`                                 | Create/increment a habit, terminate, relaunch, verify count                              |
+| `habit-persistence.yaml`                | `native`, `persistence`, `habits`                                 | Create and check in a habit, dismiss the celebration, terminate, relaunch, verify count  |
 | `habit-schedule-persistence.yaml`       | `native`, `persistence`, `habits`, `habit-v2`                     | Create an M/W/F habit, terminate, relaunch, verify the schedule remains                  |
 | `habit-reminder-persistence.yaml`       | `native`, `persistence`, `notifications`, `habits`, `habit-v2`    | Create an M/W/F reminder, terminate, relaunch, verify schedule/time/configuration        |
 | `habit-reminder-disable.yaml`           | `native`, `persistence`, `notifications`, `habits`                | Disable a reminder and verify it stays off after relaunch                                |
@@ -33,7 +33,7 @@ the Android API-36 navigation-bar boundary.
 | `habit-reminder-delivery.yaml`          | `native`, `lifecycle`, `notifications`, `habit-reminder-delivery` | Test-build-only near-term schedule, background, and process termination                  |
 | `habit-reminder-actions.yaml`           | `native`, `lifecycle`, `notifications`, `habit-reminder-actions`  | Exact-habit tap, Mark complete, Snooze, and configured-time preservation                 |
 | `habit-reminder-actions-replay.yaml`    | `native`, `lifecycle`, `notifications`, `habit-reminder-replay`   | Mark complete replay after kill/relaunch remains exactly once                            |
-| `calories-persistence.yaml`             | `native`, `persistence`, `calories`                               | Create a calorie entry and verify it after relaunch                                      |
+| `calories-persistence.yaml`             | `native`, `persistence`, `calories`                               | Log a food and verify the day total and entry after relaunch                             |
 | `workout-persistence.yaml`              | `native`, `persistence`, `workout`                                | Create a routine/exercise and verify the routine after relaunch                          |
 | `workout-gym-v2-persistence.yaml`       | `native`, `persistence`, `workout`, `gym-v2`                      | Custom catalog exercise, typed prescription, and weekly plan survive relaunch            |
 | `workout-gym-v2-session-lifecycle.yaml` | `native`, `lifecycle`, `workout`, `gym-v2`                        | Typed measurement and durable active-session draft resume after force-stop               |
@@ -41,12 +41,36 @@ the Android API-36 navigation-bar boundary.
 | `pomodoro-lifecycle.yaml`               | `native`, `lifecycle`, `pomodoro`                                 | Start, background, foreground, and reset a running timer                                 |
 | `pomodoro-notification-path.yaml`       | `native`, `lifecycle`, `notifications`, `pomodoro`                | Grant notification permission, start native timer scheduling path, background/foreground |
 | `command-center-v2.yaml`                | `native`, `command-v2`, `smoke`                                   | Command overlay opens, captures a quick entry, and closes cleanly                        |
-| `habit-progress-insights.yaml`          | `native`, `habits`, `habit-progress-insights`                     | Habit detail progress sheet renders real completion statistics                           |
+| `habit-progress-insights.yaml`          | `native`, `habits`, `habit-progress-insights`                     | Habit details show real completion statistics before and after a check-in                |
 | `gamification-reward.yaml`              | `native`, `reward`                                                | Check-in pays base XP + the day-complete bonus and unlocks the first badge               |
 | `auth-session-0{1,2,3}-*.yaml`          | `native`, `account-v1`, `auth-persistence`                        | Anonymous session survives restart; email protection flow (auth-mock lane)               |
 | `backup-v2-settings.yaml`               | `native`, `backup-v2`                                             | Backup coverage row, V2 scope, and conservative model disclosure on a fresh install      |
 | `portable-backup.yaml`                  | `native`, `portable-backup`                                       | Portable data card, export share sheet, import document picker (cancelled)               |
 | `portable-backup-blocked.yaml`          | `native`, `portable-backup`                                       | Import blocked with a visible reason on a device that holds local data                   |
+
+### Flows without a mounted screen
+
+These flows target features that have no screen in the live `reboot/` shell.
+They fail with a missing element, not with a data error. They stay in the
+workspace for when the feature is mounted again:
+
+- `command-center-v2.yaml`
+- all seven `habit-reminder-*.yaml` flows (no reminder control in the habit editor)
+- `gamification-reward.yaml`
+- `workout-gym-v2-persistence.yaml` and `workout-gym-v2-session-lifecycle.yaml`
+
+The runner has no skip list, so the `smoke`, `persistence` and `lifecycle` tag
+lanes include some of them and report `FAILED_NEEDS_TRIAGE`. For a meaningful
+result, run the mounted flows one at a time with `--flow`. The
+`auth-session-*.yaml` and `backup-v2-settings.yaml` flows need an `--auth-mock`
+build, because the shipped local-only build shows no cloud account.
+
+### Selector rules on Android
+
+- The section dock and its tabs are siblings in the native accessibility tree,
+  so scope a tab with `below: text: 'Section tabs'`, not `childOf`.
+- Checking in the last habit due today opens the `All done today!` dialog. Assert
+  it and tap `Celebrate` before using the list.
 
 Gym V2 keeps the legacy free-text path covered by the original Workout
 persistence flow and adds a focused native layer for the higher-risk platform
@@ -119,6 +143,10 @@ booted target, or a supported API-36 x86_64 target returns `ENVIRONMENT` with a
 replay command and focused JSON report; it is not reported as a pass. iOS can
 run through EAS or the opt-in public GitHub Actions simulator lane described
 below; each route needs its own exact-SHA runtime result.
+
+On Windows without long-path support, build from a short checkout such as
+`D:\t\superhabits\n`. A deep worktree path makes the CMake step fail with
+`ninja: error: Stat(...)` because the object path passes 260 characters.
 
 ## Nitro validation evidence (2026-08-10)
 

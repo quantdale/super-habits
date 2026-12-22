@@ -18,7 +18,7 @@ tags:
     text: 'Workout'
     # Scope to the section switcher: the Overview stat strip also exposes
     # "Workout" and an unscoped index-0 match can land on inert content.
-    childOf:
+    below:
       text: 'Section tabs'
 - swipe:
     direction: UP
@@ -308,7 +308,7 @@ tags:
     text: 'Workout'
     # Scope to the section switcher: the Overview stat strip also exposes
     # "Workout" and an unscoped index-0 match can land on inert content.
-    childOf:
+    below:
       text: 'Section tabs'
 - assertVisible: 'Monday: Native Gym V2 typed routine'
 # W9 renamed the routines section to 'Quick start'; 'Your routines' no longer

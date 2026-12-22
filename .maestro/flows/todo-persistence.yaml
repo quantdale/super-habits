@@ -14,7 +14,7 @@ tags:
 - tapOn:
     text: 'Tasks'
     # Scope to the section switcher (unscoped index-0 can hit inert content).
-    childOf:
+    below:
       text: 'Section tabs'
 - assertVisible: 'Add a task...'
 # Create through the quick-capture input: the FAB shares its label with the
@@ -41,7 +41,7 @@ tags:
 - tapOn:
     text: 'Tasks'
     # Scope to the section switcher (unscoped index-0 can hit inert content).
-    childOf:
+    below:
       text: 'Section tabs'
 - scrollUntilVisible:
     element: '.*Native persistence todo.*'

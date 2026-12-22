@@ -19,7 +19,7 @@ tags:
     text: 'Habits'
     # Scope to the section switcher: the Overview stat strip also exposes
     # "Habits" and an unscoped index-0 match can land on inert content.
-    childOf:
+    below:
       text: 'Section tabs'
 - scrollUntilVisible:
     element: 'New Habit'
@@ -52,7 +52,7 @@ tags:
 - assertVisible: 'Reward loop: 1 of 1 today.*'
 - tapOn:
     text: 'Today'
-    childOf:
+    below:
       text: 'Section tabs'
 # The reward card sits below Today's Plan. Scroll to the card itself (a stable
 # clickable node) rather than to a text label deep inside it, accept partial
