@@ -361,7 +361,7 @@ export function LivingHabitMonument({
           color: isNarrow ? palette.ink : overlayInk,
         }}
       >
-        {isNarrow ? '3D' : 'Inspect 3D'}
+        {isNarrow ? 'Inspect' : 'Inspect 3D'}
       </Text>
     </Pressable>
   );

@@ -187,6 +187,62 @@ test.describe('Habits', () => {
     ).toBeVisible();
   });
 
+  test('editing a habit changes its target and days from today and keeps the check-in', async ({
+    page,
+  }) => {
+    await createHabit(page, 'Raed a book', 1);
+    const card = habitDetailsButton(page, 'Raed a book').locator('..');
+    await card.getByRole('button', { name: 'Check In Today', exact: true }).click();
+    // The only habit due completes the day, so the milestone always opens.
+    await page.getByRole('button', { name: 'Celebrate', exact: true }).click();
+    await expect(card.getByRole('button', { name: 'Completed', exact: true })).toBeVisible();
+
+    await openHabitDetails(page, 'Raed a book');
+    await page
+      .getByRole('dialog', { name: 'Raed a book' })
+      .getByRole('button', { name: 'Edit', exact: true })
+      .click();
+    const editor = page.getByRole('dialog', { name: 'Edit Habit' });
+    await expect(editor.getByLabel('Habit name')).toHaveValue('Raed a book');
+    await editor.getByLabel('Habit name').fill('Read a book');
+    await editor.getByLabel('Daily target value').fill('3');
+    await editor.getByLabel('Unit label').fill('chapters');
+    await editor.getByRole('button', { name: 'Show more options', exact: true }).click();
+    await editor.getByRole('button', { name: 'Evening', exact: true }).click();
+    await editor.getByRole('button', { name: 'Save Changes', exact: true }).click();
+    await expect(editor).toBeHidden({ timeout: 10_000 });
+
+    const detail = page.getByRole('dialog', { name: 'Read a book' });
+    await expect(detail.getByText('1/3', { exact: true })).toBeVisible({ timeout: 10_000 });
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expectRows(
+      page,
+      `SELECT name, target_per_day, unit, category,
+         (SELECT count FROM habit_completions WHERE habit_id = habits.id) AS count
+       FROM habits WHERE deleted_at IS NULL`,
+      [{ name: 'Read a book', target_per_day: 3, unit: 'chapters', category: 'evening', count: 1 }],
+    );
+  });
+
+  test('the 3D monument opens on demand, closes on Escape and returns focus', async ({ page }) => {
+    await createHabit(page, 'Meditate', 1);
+    const panel = page.locator('#sh-section-panel-habits');
+    await expect(habitDetailsButton(page, 'Meditate')).toBeVisible();
+    await expect(page.locator('canvas')).toHaveCount(0);
+
+    const opener = panel.getByRole('button', { name: /^View today’s monument in 3D/ });
+    await opener.click();
+    const dialog = page.getByRole('dialog', { name: 'Today’s monument' });
+    await expect(dialog.getByRole('button', { name: 'Camera angle Aerial' })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Open Architectural Almanac' })).toBeVisible();
+    await expect(dialog.locator('canvas')).toHaveCount(1, { timeout: 15_000 });
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.locator('canvas')).toHaveCount(0);
+    await expect(opener).toBeFocused();
+  });
+
   test('deletes a habit from detail inspector after web confirmation', async ({ page }) => {
     await createHabit(page, 'Delete this habit', 1);
     await openHabitDetails(page, 'Delete this habit');

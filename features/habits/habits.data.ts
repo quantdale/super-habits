@@ -792,6 +792,7 @@ export async function updateHabit(
     weekdays?: readonly HabitWeekday[];
     effectiveFromDate?: string;
     reminderTime?: string | null;
+    unit?: string | null;
   },
 ): Promise<void> {
   // Data-layer hard reject on the full edited shape (same messages as UI).

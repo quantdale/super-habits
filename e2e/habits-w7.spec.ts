@@ -476,7 +476,8 @@ test.describe('W7 Habits reconstruction regressions', () => {
         action: actionBox,
         details: await details.boundingBox(),
       });
-      expect(cardHeight).toBeGreaterThanOrEqual(120);
+      // Compact list rows (Campaign 2): room for a 44pt action, not a 120px+ card.
+      expect(cardHeight).toBeGreaterThanOrEqual(56);
       expect(cardHeight).toBeLessThanOrEqual(280);
       expect(Number(actionBox.width.toFixed(3))).toBeGreaterThanOrEqual(44);
       expect(Number(actionBox.height.toFixed(3))).toBeGreaterThanOrEqual(44);
@@ -507,6 +508,7 @@ test.describe('W7 Habits reconstruction regressions', () => {
       .click();
     const dialog = page.getByRole('dialog', { name: 'New Habit' });
     await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Show more options', exact: true }).click();
     for (const label of ['Select Read icon', 'Select Cobalt color']) {
       const choice = dialog.getByRole('button', { name: label, exact: true });
       await choice.scrollIntoViewIfNeeded();
