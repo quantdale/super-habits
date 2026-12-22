@@ -333,7 +333,10 @@ export async function actionLogCalories(
   await expect(activeScopedText(page, step.food)).toBeVisible({
     timeout: 15_000,
   });
-  await expect(activeScopedText(page, String(cal))).toBeVisible({ timeout: 15_000 });
+  // The diary row states its own calories; a bare number could be the day's total.
+  await expect(activeScopedText(page, `${cal.toLocaleString('en-US')} kcal`)).toBeVisible({
+    timeout: 15_000,
+  });
   return `logCalories food=${JSON.stringify(step.food)} kcal=${cal}`;
 }
 
