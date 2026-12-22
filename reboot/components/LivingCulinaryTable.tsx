@@ -1,29 +1,33 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { Animated, Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Animated, Platform, Text, View } from 'react-native';
 import Svg, { ClipPath, Defs, G, Polygon } from 'react-native-svg';
-import { DISPLAY_FONT, MONO_FONT, SANS_FONT, SERIF_FONT, useWorldTheme } from '@/reboot/theme';
+import { STUDIO_TYPE, useWorldTheme } from '@/reboot/theme';
 import { useRebootFX } from '@/reboot/rebootFxContext';
-import { TactileCard } from '@/reboot/components/TactileKit';
+import { GlossyProgressBar, TactileButton, TactileCard } from '@/reboot/components/TactileKit';
 import type {
   CulinaryTableState,
   MacroVesselState,
-  MealCourseId,
   PlatedCourseState,
 } from '@/reboot/progression/livingWorlds';
 
 /**
- * Low-poly stoneware dish for each of the 4 Bento Platter courses.
- * Empty = quiet matte recessed ceramic dish.
- * Plated = sculpted geometric low-poly meal that springs into place when real meals are logged!
+ * Low-poly stoneware dish that marks one meal in the diary. It is a quiet
+ * recessed dish until something is logged, then the matching meal springs in.
  */
-function LowPolyBentoDish({ course, pulseKey }: { course: PlatedCourseState; pulseKey: number }) {
+export function LowPolyBentoDish({
+  course,
+  pulseKey,
+}: {
+  course: Pick<PlatedCourseState, 'id' | 'plated'>;
+  pulseKey: number;
+}) {
   const { palette } = useWorldTheme();
   const [pop] = useState(() => new Animated.Value(1));
   const prevKey = useRef(pulseKey);
+  const { reduceMotion } = useRebootFX();
 
   useEffect(() => {
-    if (pulseKey > prevKey.current) {
+    if (!reduceMotion && pulseKey > prevKey.current) {
       Animated.sequence([
         Animated.spring(pop, {
           toValue: 1.09,
@@ -40,7 +44,7 @@ function LowPolyBentoDish({ course, pulseKey }: { course: PlatedCourseState; pul
       ]).start();
     }
     prevKey.current = pulseKey;
-  }, [pulseKey, pop]);
+  }, [pulseKey, pop, reduceMotion]);
 
   const dishOuter = palette.isDark ? '#252B44' : '#EFE7D8';
   const dishInner = palette.isDark ? '#1A2036' : '#E3D9C7';
@@ -123,7 +127,7 @@ function LowPolyBentoDish({ course, pulseKey }: { course: PlatedCourseState; pul
 
   return (
     <Animated.View style={{ transform: [{ scale: pop }] }}>
-      <Svg width={96} height={74} viewBox="0 0 96 74">
+      <Svg width={60} height={41} viewBox="6 8 84 64">
         {/* Soft table shadow */}
         <Polygon points="14,58 48,44 82,58 48,71" fill="rgba(18,16,28,0.12)" />
         {/* Faceted octagonal stoneware dish base */}
@@ -151,20 +155,18 @@ function LowPolyBentoDish({ course, pulseKey }: { course: PlatedCourseState; pul
 }
 
 /**
- * Tactile Low-Poly Macro Vessel — direct architectural sibling of the beloved Hydration Carafe!
- * Each macro has its own iconic matte vessel silhouette:
- * - Protein: Wide-shouldered Terracotta Amphora
- * - Carbs: Faceted Golden Grain Canister
- * - Fats: Slender Cobalt Olive-Oil Cruet
+ * Each macro fills its own vessel: a terracotta amphora, a golden grain canister
+ * and a cobalt oil cruet. A jade sprig appears from 80% to 115% of the target.
  */
 function MacroKitchenVessel({ vessel, pulseKey }: { vessel: MacroVesselState; pulseKey: number }) {
   const { palette } = useWorldTheme();
   const uid = useId().replace(/:/g, '');
   const [pulse] = useState(() => new Animated.Value(1));
   const prevKey = useRef(pulseKey);
+  const { reduceMotion } = useRebootFX();
 
   useEffect(() => {
-    if (pulseKey > prevKey.current) {
+    if (!reduceMotion && pulseKey > prevKey.current) {
       Animated.sequence([
         Animated.spring(pulse, {
           toValue: 1.08,
@@ -181,7 +183,7 @@ function MacroKitchenVessel({ vessel, pulseKey }: { vessel: MacroVesselState; pu
       ]).start();
     }
     prevKey.current = pulseKey;
-  }, [pulseKey, pulse]);
+  }, [pulseKey, pulse, reduceMotion]);
 
   const themes = {
     protein: {
@@ -218,19 +220,17 @@ function MacroKitchenVessel({ vessel, pulseKey }: { vessel: MacroVesselState; pu
 
   const liquidTop = 96 - vessel.fillRatio * 74; // 96 empty -> 22 full
   const isBalanced = vessel.status === 'balanced';
-  const isOver = vessel.status === 'over';
 
   return (
-    <View style={{ flex: 1, minWidth: 96, alignItems: 'center', gap: 6 }}>
+    <View style={{ flex: 1, minWidth: 0, alignItems: 'center' }}>
       <Animated.View style={{ transform: [{ scale: pulse }] }}>
-        <Svg width={76} height={106} viewBox="0 0 76 106">
+        <Svg width={40} height={54} viewBox="0 0 76 102">
           <Defs>
             <ClipPath id={`macroClip-${vessel.id}-${uid}`}>
               <Polygon points={themes.clipPoints} />
             </ClipPath>
           </Defs>
 
-          {/* Blooming Jade Balance Sprig when macro is in the 80%-115% sweet spot! */}
           {isBalanced ? (
             <G>
               <Polygon points="38,20 27,8 34,12 39,18" fill="#46BA80" />
@@ -242,8 +242,8 @@ function MacroKitchenVessel({ vessel, pulseKey }: { vessel: MacroVesselState; pu
           <Polygon
             points={themes.clipPoints}
             fill={palette.isDark ? themes.shellDark : themes.shellLight}
-            stroke={isOver ? palette.amber : themes.stroke}
-            strokeWidth={isOver ? 2.4 : 1.8}
+            stroke={themes.stroke}
+            strokeWidth={1.8}
           />
 
           {/* Subtle left/right ceramic shading facets */}
@@ -298,428 +298,96 @@ function MacroKitchenVessel({ vessel, pulseKey }: { vessel: MacroVesselState; pu
         </Svg>
       </Animated.View>
 
-      <View style={{ alignItems: 'center', gap: 1 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-          <Text
-            style={{
-              fontFamily: DISPLAY_FONT,
-              fontWeight: '800',
-              fontSize: 13,
-              color: palette.ink,
-            }}
-          >
-            {vessel.label}
-          </Text>
-          {isBalanced ? <Ionicons name="leaf" size={12} color={palette.green} /> : null}
-        </View>
-        <Text
-          style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 12, color: themes.accent }}
-        >
-          {vessel.currentGrams}g{' '}
-          <Text style={{ color: palette.inkMuted, fontWeight: '700' }}>/ {vessel.goalGrams}g</Text>
-        </Text>
-        <Text
-          style={{
-            fontFamily: SANS_FONT,
-            fontWeight: '700',
-            fontSize: 10,
-            color: palette.inkMuted,
-          }}
-        >
-          {isBalanced
-            ? 'Balanced!'
-            : isOver
-              ? `${Math.round(vessel.rawRatio * 100)}% full`
-              : `${vessel.remainingGrams}g left`}
-        </Text>
-      </View>
+      <Text style={{ ...STUDIO_TYPE.label, color: palette.ink }}>
+        {vessel.id === 'fats' ? 'Fat' : vessel.label}
+      </Text>
+      <Text style={{ ...STUDIO_TYPE.label, textAlign: 'center', color: palette.ink }}>
+        {vessel.currentGrams}g{vessel.goalGrams ? ` / ${vessel.goalGrams}g` : ''}
+      </Text>
+      <Text style={{ ...STUDIO_TYPE.label, textAlign: 'center', color: palette.inkSoft }}>
+        {vesselNote(vessel)}
+      </Text>
     </View>
   );
 }
 
-const COURSE_ORDER: {
-  id: MealCourseId;
-  icon: keyof typeof Ionicons.glyphMap;
-  colorKey: 'amber' | 'green' | 'violet' | 'pink';
-}[] = [
-  { id: 'breakfast', icon: 'sunny', colorKey: 'amber' },
-  { id: 'lunch', icon: 'restaurant', colorKey: 'green' },
-  { id: 'dinner', icon: 'moon', colorKey: 'violet' },
-  { id: 'snack', icon: 'cafe', colorKey: 'pink' },
-];
+function vesselNote(vessel: MacroVesselState): string {
+  if (!vessel.goalGrams) return 'No target';
+  if (vessel.currentGrams > vessel.goalGrams) {
+    return `${vessel.currentGrams - vessel.goalGrams}g over`;
+  }
+  return vessel.remainingGrams ? `${vessel.remainingGrams}g left` : 'Target met';
+}
 
+/** What remains today: calories first, then the three macro vessels. */
 export function LivingCulinaryTable({
   table,
-  onSelectCourse,
+  isWide,
   mealPulseKey,
-  coursePulseMap,
+  onEditGoals,
 }: {
   table: CulinaryTableState;
-  onSelectCourse: (courseId: MealCourseId) => void;
+  isWide: boolean;
   mealPulseKey: number;
-  coursePulseMap: Partial<Record<MealCourseId, number>>;
+  onEditGoals: () => void;
 }) {
   const { palette } = useWorldTheme();
-  const { playSound } = useRebootFX();
-  const { width } = useWindowDimensions();
-  const isWide = width >= 880;
-  const isCompact = width < 560;
-
+  const over = table.calorieOverBy > 0;
   return (
     <TactileCard
-      variant="hero"
       style={{
-        overflow: 'hidden',
-        backgroundColor: palette.isDark ? '#1A1822' : '#FDF8EF',
+        padding: 14,
+        paddingBottom: 12,
+        gap: isWide ? 28 : 10,
+        flexDirection: isWide ? 'row' : 'column',
+        alignItems: isWide ? 'center' : 'stretch',
       }}
     >
-      {/* TOP TABLE HEADER & CALORIE EQUILIBRIUM READOUT */}
-      <View
-        style={{
-          paddingHorizontal: isCompact ? 16 : 24,
-          paddingTop: 20,
-          paddingBottom: 14,
-          flexDirection: 'row',
-          alignItems: 'flex-start',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: 12,
-          borderBottomWidth: 1,
-          borderBottomColor: palette.border,
-        }}
-      >
-        <View style={{ flex: 1, minWidth: 220 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 5,
-                paddingHorizontal: 10,
-                paddingVertical: 4,
-                borderRadius: 999,
-                backgroundColor: palette.amberSoft,
-              }}
-            >
-              <Ionicons name="sparkles" size={12} color={palette.amber} />
-              <Text
-                style={{
-                  fontFamily: MONO_FONT,
-                  fontWeight: '800',
-                  fontSize: 10,
-                  color: palette.amber,
-                  letterSpacing: 0.6,
-                }}
-              >
-                {table.tableMoodLabel}
-              </Text>
-            </View>
-            <Text
-              style={{
-                fontFamily: MONO_FONT,
-                fontWeight: '700',
-                fontSize: 11,
-                color: palette.inkMuted,
-              }}
-            >
-              {table.platedCourseCount}/4 dishes plated
-            </Text>
-          </View>
-          <Text
-            style={{
-              fontFamily: DISPLAY_FONT,
-              fontWeight: '800',
-              fontSize: isCompact ? 22 : 26,
-              color: palette.ink,
-              letterSpacing: -0.6,
-              marginTop: 6,
-            }}
-          >
-            {table.caloriesToday.toLocaleString()}{' '}
-            <Text style={{ fontSize: 16, color: palette.inkMuted, fontWeight: '700' }}>
-              / {table.calorieGoal.toLocaleString()} kcal
-            </Text>
-          </Text>
-          <Text
-            style={{
-              fontFamily: SERIF_FONT,
-              fontStyle: 'italic',
-              fontSize: 14,
-              color: palette.inkSoft,
-              marginTop: 2,
-            }}
-          >
-            {table.tableMoodNote}
-          </Text>
-        </View>
-
-        {/* Crisp Energy Pill */}
+      <View style={{ flex: isWide ? 1 : undefined, gap: isWide ? 12 : 8 }}>
         <View
           style={{
-            paddingHorizontal: 14,
-            paddingVertical: 10,
-            borderRadius: 16,
-            backgroundColor: palette.surfaceSubtle,
-            borderWidth: 1,
-            borderColor: palette.border,
-            alignItems: 'flex-end',
-          }}
-        >
-          <Text
-            style={{
-              fontFamily: MONO_FONT,
-              fontWeight: '800',
-              fontSize: 20,
-              color: table.calorieOverBy > 0 ? palette.coral : palette.ink,
-            }}
-          >
-            {table.calorieOverBy > 0 ? `+${table.calorieOverBy}` : table.caloriesRemaining}
-          </Text>
-          <Text
-            style={{
-              fontFamily: SANS_FONT,
-              fontWeight: '700',
-              fontSize: 10,
-              color: palette.inkMuted,
-              letterSpacing: 0.5,
-            }}
-          >
-            {table.calorieOverBy > 0 ? 'KCAL OVER GOAL' : 'KCAL REMAINING'}
-          </Text>
-        </View>
-      </View>
-
-      {/* MAIN LIVING CULINARY STAGE: BENTO PLATTER (LEFT) + 3 TACTILE MACRO VESSELS (RIGHT) */}
-      <View
-        style={{
-          flexDirection: isWide ? 'row' : 'column',
-          alignItems: 'stretch',
-        }}
-      >
-        {/* LEFT: INTERACTIVE 4-COURSE STONEWARE BENTO PLATTER */}
-        <View
-          style={{
-            flex: 1.25,
-            padding: isCompact ? 14 : 20,
-            backgroundColor: palette.isDark ? '#151828' : '#F4ECDE',
-            gap: 12,
-          }}
-        >
-          <View
-            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
-          >
-            <Text
-              style={{
-                fontFamily: MONO_FONT,
-                fontWeight: '800',
-                fontSize: 11,
-                color: palette.inkSoft,
-                letterSpacing: 0.7,
-              }}
-            >
-              TODAY’S BENTO PLATTER
-            </Text>
-            <Text
-              style={{
-                fontFamily: SANS_FONT,
-                fontWeight: '700',
-                fontSize: 11,
-                color: palette.inkMuted,
-              }}
-            >
-              Tap any dish to plate a meal
-            </Text>
-          </View>
-
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-            {COURSE_ORDER.map((meta) => {
-              const course = table.courses[meta.id];
-              const accent = palette[meta.colorKey];
-              return (
-                <Pressable
-                  key={meta.id}
-                  onPress={() => {
-                    playSound('tap');
-                    onSelectCourse(meta.id);
-                  }}
-                  style={[
-                    {
-                      width: '48%',
-                      flexGrow: 1,
-                      paddingVertical: 12,
-                      paddingHorizontal: 12,
-                      borderRadius: 20,
-                      backgroundColor: course.plated
-                        ? palette.surface
-                        : palette.isDark
-                          ? 'rgba(255,255,255,0.035)'
-                          : 'rgba(255,255,255,0.52)',
-                      borderWidth: 1.5,
-                      borderColor: course.plated ? `${accent}48` : palette.border,
-                      alignItems: 'center',
-                      gap: 4,
-                    },
-                    Platform.OS === 'web' ? { cursor: 'pointer' } : null,
-                  ]}
-                >
-                  <View
-                    style={{
-                      width: '100%',
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                    }}
-                  >
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                      <Ionicons
-                        name={meta.icon}
-                        size={13}
-                        color={course.plated ? accent : palette.inkMuted}
-                      />
-                      <Text
-                        style={{
-                          fontFamily: DISPLAY_FONT,
-                          fontWeight: '800',
-                          fontSize: 13,
-                          color: palette.ink,
-                        }}
-                      >
-                        {course.label}
-                      </Text>
-                    </View>
-                    <Text
-                      style={{
-                        fontFamily: MONO_FONT,
-                        fontWeight: '800',
-                        fontSize: 11,
-                        color: course.plated ? accent : palette.inkMuted,
-                      }}
-                    >
-                      {course.plated ? `${course.totalCalories} kcal` : '+ Plate'}
-                    </Text>
-                  </View>
-
-                  <LowPolyBentoDish course={course} pulseKey={coursePulseMap[meta.id] ?? 0} />
-
-                  <Text
-                    style={{
-                      fontFamily: SANS_FONT,
-                      fontWeight: '700',
-                      fontSize: 11,
-                      color: course.plated ? palette.inkSoft : palette.inkMuted,
-                      textAlign: 'center',
-                    }}
-                    numberOfLines={1}
-                  >
-                    {course.plated
-                      ? course.count > 1
-                        ? `${course.headlineFood} +${course.count - 1}`
-                        : course.headlineFood
-                      : 'Empty stoneware dish'}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-
-        {/* RIGHT: THREE TACTILE MACRO VESSELS SHELF (Extending Hydration Carafe philosophy!) */}
-        <View
-          style={{
-            flex: 1,
-            padding: isCompact ? 16 : 22,
-            backgroundColor: palette.surface,
-            borderLeftWidth: isWide ? 1 : 0,
-            borderTopWidth: isWide ? 0 : 1,
-            borderColor: palette.border,
+            flexDirection: 'row',
+            alignItems: 'center',
             justifyContent: 'space-between',
-            gap: 14,
+            flexWrap: 'wrap',
+            columnGap: 12,
           }}
         >
-          <View>
+          <View accessibilityLiveRegion="polite">
             <Text
               style={{
-                fontFamily: MONO_FONT,
-                fontWeight: '800',
-                fontSize: 11,
-                color: palette.coral,
-                letterSpacing: 0.7,
-              }}
-            >
-              MACRO VESSELS
-            </Text>
-            <Text
-              style={{
-                fontFamily: DISPLAY_FONT,
-                fontWeight: '800',
-                fontSize: 18,
+                ...STUDIO_TYPE.title,
                 color: palette.ink,
-                marginTop: 2,
+                fontSize: isWide ? 44 : 36,
+                lineHeight: isWide ? 50 : 40,
+                letterSpacing: -1,
               }}
             >
-              Fill your three kitchen vessels
+              {(over ? table.calorieOverBy : table.caloriesRemaining).toLocaleString()}
             </Text>
-            <Text
-              style={{
-                fontFamily: SANS_FONT,
-                fontWeight: '600',
-                fontSize: 12,
-                color: palette.inkMuted,
-                marginTop: 2,
-              }}
-            >
-              Every logged meal raises each vessel cleanly — reach 80%+ to sprout a balance sprig.
+            <Text style={{ ...STUDIO_TYPE.label, color: palette.inkSoft }}>
+              {over ? 'kcal over goal' : 'kcal remaining'}
             </Text>
           </View>
-
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'flex-end',
-              justifyContent: 'space-between',
-              gap: 8,
-              paddingVertical: 10,
-              paddingHorizontal: 6,
-              borderRadius: 20,
-              backgroundColor: palette.surfaceSubtle,
-            }}
-          >
-            <MacroKitchenVessel vessel={table.vessels.protein} pulseKey={mealPulseKey} />
-            <MacroKitchenVessel vessel={table.vessels.carbs} pulseKey={mealPulseKey} />
-            <MacroKitchenVessel vessel={table.vessels.fats} pulseKey={mealPulseKey} />
-          </View>
-
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: 6,
-            }}
-          >
-            <Text
-              style={{
-                fontFamily: SANS_FONT,
-                fontWeight: '700',
-                fontSize: 11,
-                color: palette.inkSoft,
-              }}
-            >
-              {table.balancedVesselCount}/3 vessels balanced today
+          <View style={{ alignItems: 'flex-end', minWidth: 116 }}>
+            <Text style={{ ...STUDIO_TYPE.body, fontWeight: '700', color: palette.ink }}>
+              {table.caloriesToday.toLocaleString()} / {table.calorieGoal.toLocaleString()} kcal
             </Text>
-            <Text
-              style={{
-                fontFamily: MONO_FONT,
-                fontWeight: '800',
-                fontSize: 11,
-                color: palette.green,
-              }}
-            >
-              {Math.round(table.calorieRatio * 100)}% energy banked
-            </Text>
+            <TactileButton
+              label="Edit goals"
+              tone="ghost"
+              size="sm"
+              onPress={onEditGoals}
+              style={{ alignSelf: 'flex-end', marginRight: -14, marginBottom: -8 }}
+            />
           </View>
         </View>
+        <GlossyProgressBar ratio={table.calorieRatio} color={palette.amber} height={10} />
+      </View>
+      <View style={{ flex: isWide ? 1 : undefined, flexDirection: 'row', gap: 4 }}>
+        {Object.values(table.vessels).map((vessel) => (
+          <MacroKitchenVessel key={vessel.id} vessel={vessel} pulseKey={mealPulseKey} />
+        ))}
       </View>
     </TactileCard>
   );

@@ -4,7 +4,7 @@ import { clickCaloriesAddEntry, fillCaloriesMacros } from './helpers/forms';
 
 /**
  * A browser refresh or tab close must not silently discard a half-typed
- * Nutrition entry in V2 `FlavorKitchenScreen`'s "Plate a Dish" modal.
+ * Nutrition entry in the "Log food" dialog.
  * While the modal holds unsaved input the page registers a `beforeunload`
  * guard via `useUnsavedDraft`; once the input is saved, cleared, or cancelled,
  * the guard goes away so ordinary reloads stay prompt-free.
@@ -18,10 +18,10 @@ async function unloadIsGuarded(page: Page): Promise<boolean> {
   });
 }
 
-async function openPlateModal(page: Page) {
+async function openLogDialog(page: Page) {
   const panel = page.locator('#sh-section-panel-calories');
-  await panel.getByRole('button', { name: 'Plate Meal', exact: true }).first().click();
-  const dialog = page.getByRole('dialog', { name: 'Plate a Dish' });
+  await panel.getByRole('button', { name: 'Log food', exact: true }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Log food' });
   await expect(dialog).toBeVisible({ timeout: 15_000 });
   return dialog;
 }
@@ -31,7 +31,7 @@ test.describe('Calories unsaved draft guard', () => {
     await goToTab(page, 'calories');
     expect(await unloadIsGuarded(page)).toBe(false);
 
-    const dialog = await openPlateModal(page);
+    const dialog = await openLogDialog(page);
     expect(await unloadIsGuarded(page)).toBe(false);
 
     await dialog.getByLabel('Meal name').fill('Unsaved snack');
@@ -51,7 +51,7 @@ test.describe('Calories unsaved draft guard', () => {
 
   test('clearing or cancelling the draft removes the guard', async ({ page }) => {
     await goToTab(page, 'calories');
-    const dialog = await openPlateModal(page);
+    const dialog = await openLogDialog(page);
 
     await dialog.getByLabel('Protein (g)').fill('12');
     await expect.poll(() => unloadIsGuarded(page)).toBe(true);

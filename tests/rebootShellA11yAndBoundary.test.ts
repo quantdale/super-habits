@@ -177,17 +177,20 @@ describe('V2 modal dialog and shell accessibility contracts', () => {
     expect(dialog).not.toContain('data-testid');
   });
 
-  it('wires unsaved meal draft protection and semantic input labels in FlavorKitchenScreen', () => {
+  it('wires unsaved meal draft protection and semantic input labels in the Nutrition log sheet', () => {
     const kitchen = readRepoFile('reboot/screens/FlavorKitchenScreen.tsx');
-    expect(kitchen).toContain("import { useUnsavedDraft } from '@/core/ui/unsavedDrafts'");
-    expect(kitchen).toContain('useUnsavedDraft(hasUnsavedMealDraft, mealDraftSnapshot)');
-    expect(kitchen).toContain('title="Plate a Dish"');
-    expect(kitchen).toContain('accessibilityLabel="Meal name"');
-    expect(kitchen).toContain("a11y: 'Calories (kcal)'");
-    expect(kitchen).toContain("a11y: 'Protein (g)'");
-    expect(kitchen).toContain("a11y: 'Carbs (g)'");
-    expect(kitchen).toContain("a11y: 'Fat (g)'");
+    const sheet = readRepoFile('reboot/nutrition/LogFoodSheet.tsx');
+    expect(kitchen).toContain('title="Log food"');
+    expect(kitchen).toContain('<LogFoodSheet');
+    expect(sheet).toContain("import { useUnsavedDraft } from '@/core/ui/unsavedDrafts'");
+    expect(sheet).toContain('useUnsavedDraft(hasUnsavedMealDraft, mealDraftSnapshot)');
+    expect(sheet).toContain('accessibilityLabel="Meal name"');
+    expect(sheet).toContain('accessibilityLabel="Calories (kcal)"');
+    expect(sheet).toContain("a11y: 'Protein (g)'");
+    expect(sheet).toContain("a11y: 'Carbs (g)'");
+    expect(sheet).toContain("a11y: 'Fat (g)'");
     expect(kitchen).not.toContain('data-testid');
+    expect(sheet).not.toContain('data-testid');
   });
 
   it('applies V2ModalDialog across HabitGardenScreen, QuestBoardScreen, and EnergyArenaScreen without data-testid', () => {
