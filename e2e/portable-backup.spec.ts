@@ -250,9 +250,9 @@ test.describe('Portable data export & import', () => {
     async function expectTotalXp(xp: string) {
       await goToTab(page, 'momentum');
       const panel = page.locator('#sh-section-panel-momentum');
-      await expect(
-        panel.getByText('Total XP', { exact: true }).locator('..').getByText(xp, { exact: true }),
-      ).toBeVisible({ timeout: 15_000 });
+      await expect(panel.getByText(new RegExp(`^LEVEL \\d+ • ${xp} XP$`))).toBeVisible({
+        timeout: 15_000,
+      });
       await goToTab(page, 'overview');
     }
 
