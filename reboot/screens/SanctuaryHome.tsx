@@ -1,94 +1,244 @@
-import React, { useMemo, useRef, useState } from 'react';
-import {
-  Image,
-  type ImageStyle,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-  useWindowDimensions,
-} from 'react-native';
+import React, { useRef, useState } from 'react';
+import { Image, Pressable, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { DISPLAY_FONT, MONO_FONT, SANS_FONT, SERIF_FONT, useWorldTheme } from '@/reboot/theme';
+import { STUDIO_LAYOUT, STUDIO_TYPE, useWorldTheme } from '@/reboot/theme';
+import { STUDIO_ART } from '@/reboot/assets';
 import { useRebootData } from '@/reboot/store/useRebootData';
 import { useRebootFX } from '@/reboot/rebootFxContext';
-import { STUDIO_ART } from '@/reboot/assets';
-import {
-  KickerLabel,
-  RitualCheckButton,
-  SuperSquiggle,
-  TactileButton,
-  TactileCard,
-} from '@/reboot/components/TactileKit';
-import { MonumentMedallion } from '@/reboot/components/monument3d/MonumentMedallion';
-import { LowPolyPlantSpecimen } from '@/reboot/components/botanical/LowPolyPlantSpecimen';
-import { TOTAL_SPECIES_COUNT } from '@/reboot/progression/taskConservatory';
+import { GlossyProgressBar, TactileButton, TactileCard } from '@/reboot/components/TactileKit';
+import { dateKeyToLocalDate } from '@/lib/time';
+import { getSaveFailureMessage } from '@/core/storage/storageSafety';
 import type { AppDestination } from '@/core/providers/navigationContext';
-import type { Habit, HabitIcon, Todo } from '@/core/db/types';
+import type { Habit, Todo } from '@/core/db/types';
+import { DailyArt, HabitTile, TaskCheckbox, TaskFacts } from './DailyList';
+import { dailyHabits, dailyTasks, habitTarget } from './dailyChecklist';
+import { useDailyColumns } from './useDailyColumns';
 
-const HABIT_ION_ICONS: Record<HabitIcon, keyof typeof Ionicons.glyphMap> = {
-  'wb-sunny': 'sunny',
-  'water-drop': 'water',
-  'menu-book': 'book',
-  'self-improvement': 'body',
-  'fitness-center': 'barbell',
-  bedtime: 'moon',
-  'check-circle': 'checkmark-circle',
-  favorite: 'heart',
-  'local-drink': 'water',
-  coffee: 'cafe',
-  psychology: 'sparkles',
-  spa: 'leaf',
-};
+// Each world's vista, with the sky colour it fades into behind the text.
+const VISTAS = {
+  atelier: { art: STUDIO_ART.heroValleyDay, sky: '#F6F1E6' },
+  obsidian: { art: STUDIO_ART.heroValleyNight, sky: '#171B34' },
+  terrarium: { art: STUDIO_ART.heroValleyMoss, sky: '#E7EFE7' },
+  sunset: { art: STUDIO_ART.heroValleyCanyon, sky: '#FBF0E2' },
+} as const;
 
-function getHabitIonIcon(icon: HabitIcon): keyof typeof Ionicons.glyphMap {
-  return HABIT_ION_ICONS[icon] ?? 'sparkles';
+/** Date, greeting and today's checklist total, set in the current world. */
+function DayHeader({
+  todayKey,
+  done,
+  total,
+  wide,
+  children,
+}: {
+  todayKey: string;
+  done: number;
+  total: number;
+  wide: boolean;
+  children?: React.ReactNode;
+}) {
+  const { palette, themeId } = useWorldTheme();
+  const { art, sky } = VISTAS[themeId];
+  const allDone = total > 0 && done === total;
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  return (
+    <TactileCard variant="hero" style={{ overflow: 'hidden', backgroundColor: sky }}>
+      <View
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          top: 0,
+          right: 0,
+          bottom: 0,
+          aspectRatio: 16 / 9,
+          maxWidth: '100%',
+        }}
+      >
+        <Image source={art} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+        <LinearGradient
+          colors={[sky, `${sky}00`]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 0.42, y: 0 }}
+          style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}
+        />
+      </View>
+      <View
+        style={{
+          minHeight: wide ? 136 : 118,
+          justifyContent: 'center',
+          paddingHorizontal: wide ? 24 : 16,
+          paddingVertical: 14,
+          gap: 8,
+        }}
+      >
+        <View style={{ maxWidth: '72%' }}>
+          <Text style={{ ...STUDIO_TYPE.label, color: palette.inkSoft }}>
+            {dateKeyToLocalDate(todayKey).toLocaleDateString('en-US', {
+              weekday: 'long',
+              month: 'short',
+              day: 'numeric',
+            })}
+          </Text>
+          <Text accessibilityRole="header" style={{ ...STUDIO_TYPE.title, color: palette.ink }}>
+            {allDone ? 'All done today' : greeting}
+          </Text>
+        </View>
+        <View style={{ width: '54%', maxWidth: 260, gap: 6 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+            {allDone ? <Ionicons name="checkmark-circle" size={18} color={palette.green} /> : null}
+            <Text
+              accessibilityLiveRegion="polite"
+              style={{ ...STUDIO_TYPE.label, flexShrink: 1, color: palette.ink }}
+            >
+              {total ? `${done} of ${total} done` : 'Clear slate'}
+            </Text>
+          </View>
+          {total ? (
+            <GlossyProgressBar ratio={done / total} color={palette.green} height={10} />
+          ) : null}
+        </View>
+        {children}
+      </View>
+    </TactileCard>
+  );
 }
 
-function getGreeting(): string {
-  const hr = new Date().getHours();
-  if (hr < 12) return 'Good morning';
-  if (hr < 17) return 'Good afternoon';
-  return 'Good evening';
+function DailySection({
+  kind,
+  done,
+  remaining,
+  empty,
+  onOpen,
+  children,
+}: {
+  kind: 'habits' | 'tasks';
+  done: number;
+  remaining: number;
+  empty: string;
+  onOpen: () => void;
+  children: React.ReactNode;
+}) {
+  const { palette } = useWorldTheme();
+  const total = done + remaining;
+  const status = !total
+    ? empty
+    : !remaining
+      ? 'All done'
+      : kind === 'habits'
+        ? `${remaining} left today`
+        : `${remaining} open`;
+  return (
+    <TactileCard style={{ paddingHorizontal: 12, paddingBottom: 4 }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`All ${kind}, ${total ? `${done} of ${total} done, ` : ''}${status}`}
+        onPress={onOpen}
+        style={({ pressed }) => ({
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 10,
+          paddingVertical: 8,
+          opacity: pressed ? 0.7 : 1,
+        })}
+      >
+        <DailyArt kind={kind} size={48} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={{ ...STUDIO_TYPE.section, color: palette.ink }}>
+            {kind === 'habits' ? 'Habits' : 'Tasks'}
+          </Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 8 }}>
+            {total ? (
+              <Text style={{ ...STUDIO_TYPE.label, color: palette.ink }}>{`${done}/${total}`}</Text>
+            ) : null}
+            <Text style={{ ...STUDIO_TYPE.label, color: palette.inkSoft }}>{status}</Text>
+          </View>
+        </View>
+        <Text style={{ ...STUDIO_TYPE.label, color: palette.ink }}>All {kind}</Text>
+        <Ionicons name="arrow-forward" size={16} color={palette.ink} />
+      </Pressable>
+      {children}
+    </TactileCard>
+  );
 }
 
-function getDateLabel(): string {
-  return new Date().toLocaleDateString('en-US', {
-    weekday: 'long',
-    month: 'short',
-    day: 'numeric',
-  });
-}
-
-function weekdayLetter(dateKey: string): string {
-  const parts = dateKey.split('-').map((n) => parseInt(n, 10));
-  if (parts.length !== 3) return '';
-  const d = new Date(parts[0], parts[1] - 1, parts[2]);
-  return ['S', 'M', 'T', 'W', 'T', 'F', 'S'][d.getDay()] ?? '';
-}
-
-function getPipQuote(
-  energy: number,
-  habitsDone: number,
-  habitsTotal: number,
-  focusMin: number,
-): string {
-  if (habitsTotal === 0)
-    return 'Plant one small habit or load a Demo Day to bring your valley to life.';
-  if (habitsDone >= habitsTotal && habitsTotal > 0) {
-    return 'Every daily ritual is blooming today — calm, steady momentum.';
-  }
-  if (energy >= 65) return 'You’re in a lovely rhythm — one crisp focus sprint seals the day.';
-  if (focusMin > 0) return `${focusMin}m of deep focus banked. Ready for your next small win?`;
-  return 'Start with one gentle win. Small steps grow whole worlds.';
+/** Activity score, rhythm and XP: a separate measure from the checklist, on demand. */
+function ActivityDetails() {
+  const data = useRebootData();
+  const { palette } = useWorldTheme();
+  const [expanded, setExpanded] = useState(false);
+  const label = { ...STUDIO_TYPE.label, color: palette.inkSoft };
+  const facts = [
+    ['Focus', `${data.focusMinutesToday}m`, 'today'],
+    ['Nutrition', `${data.caloriesToday} kcal`, `of ${data.calorieGoal.calories}`],
+    ['Workouts', `${data.workoutsThisWeek}`, 'last 7 days'],
+    ['Daily energy', `${data.energyScore}%`, 'activity score'],
+  ];
+  return (
+    <View style={{ gap: 6 }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Toggle daily energy and 7-day rhythm"
+        accessibilityState={{ expanded }}
+        onPress={() => setExpanded(!expanded)}
+        style={{ minHeight: 44, alignItems: 'center', flexDirection: 'row', gap: 6 }}
+      >
+        <Ionicons name="pulse-outline" size={18} color={palette.inkSoft} />
+        <Text style={label}>Daily energy and 7-day rhythm</Text>
+        <Ionicons
+          name={expanded ? 'chevron-up' : 'chevron-down'}
+          size={16}
+          color={palette.inkSoft}
+        />
+      </Pressable>
+      {expanded ? (
+        <TactileCard style={{ padding: 16, gap: 14 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 12 }}>
+            {facts.map(([name, value, scope]) => (
+              <View key={name} style={{ minWidth: 132, flexGrow: 1, flexBasis: '22%' }}>
+                <Text style={label}>{name}</Text>
+                <Text style={{ ...STUDIO_TYPE.section, color: palette.ink }}>{value}</Text>
+                <Text style={label}>{scope}</Text>
+              </View>
+            ))}
+          </View>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', maxWidth: 420 }}>
+            {data.mosaic28.slice(-7).map((day) => (
+              <View
+                key={day.dateKey}
+                accessible
+                accessibilityLabel={`${day.dateKey}, ${day.intensity ? 'active' : 'no activity'}`}
+                style={{ alignItems: 'center', gap: 2 }}
+              >
+                <Ionicons
+                  name={day.intensity ? 'checkmark-circle' : 'ellipse-outline'}
+                  size={26}
+                  color={day.intensity ? palette.green : palette.inkSoft}
+                />
+                <Text style={label}>
+                  {dateKeyToLocalDate(day.dateKey).toLocaleDateString('en-US', {
+                    weekday: 'narrow',
+                  })}
+                </Text>
+              </View>
+            ))}
+          </View>
+          <View style={{ gap: 2 }}>
+            <Text style={{ ...STUDIO_TYPE.body, color: palette.ink }}>
+              Level {data.level} · {data.streakDays}d streak
+            </Text>
+            <Text style={label}>
+              {data.xpIntoLevel} / {data.xpForNextLevel} XP to next level
+            </Text>
+          </View>
+        </TactileCard>
+      ) : null}
+    </View>
+  );
 }
 
 export function SanctuaryHome({
   onNavigate,
-  onOpenQuickAdd,
   onLaunchFocus,
   onRequestDemoDay,
 }: {
@@ -97,123 +247,93 @@ export function SanctuaryHome({
   onLaunchFocus: (todo?: Todo | null) => void;
   onRequestDemoDay: () => void;
 }) {
-  const { palette, themeId } = useWorldTheme();
+  const { palette } = useWorldTheme();
   const data = useRebootData();
-  const { playSound, triggerBurst, triggerMilestone, showError, reduceMotion } = useRebootFX();
-  const { width } = useWindowDimensions();
-
-  const isWide = width >= 900;
-  const isCompact = width < 560;
-
+  const fx = useRebootFX();
+  const wide = useDailyColumns();
   const [quickTaskText, setQuickTaskText] = useState('');
   const [addingTask, setAddingTask] = useState(false);
   const addingTaskRef = useRef(false);
-  const [showCompletedHabits, setShowCompletedHabits] = useState(false);
-  const [showRhythmStrip, setShowRhythmStrip] = useState(false);
+  const togglingIds = useRef(new Set<string>());
+  // Finished work stays reviewable; it opens by itself only once nothing is left to do.
+  const [shown, setShown] = useState<{ habits?: boolean; tasks?: boolean }>({});
+  const habits = dailyHabits(data.dueHabits, data.todayHabitCounts, data.todayKey);
+  const tasks = dailyTasks(data.todos, data.todayKey);
+  const total = data.dueHabits.length + tasks.pending.length + tasks.completed.length;
+  const done = habits.completed.length + tasks.completed.length;
+  const allDone = total > 0 && done === total;
+  // Reserve space for the other checklist, including an unabridged long first row.
+  const longRows =
+    habits.pending.slice(0, 2).some((h) => h.name.length > 32 || (h.unit?.length ?? 0) > 12) ||
+    (tasks.pending[0]?.title.length ?? 0) > 60;
+  const habitLimit = wide || !tasks.pending.length ? 6 : longRows ? 1 : 2;
+  const taskLimit = wide || !habits.pending.length ? 6 : 3;
 
-  const habitsTotal = data.dueHabits.length;
-  const pendingHabits = useMemo(
-    () => data.dueHabits.filter((h) => (data.todayHabitCounts[h.id] ?? 0) < h.target_per_day),
-    [data.dueHabits, data.todayHabitCounts],
-  );
-  const completedHabits = useMemo(
-    () => data.dueHabits.filter((h) => (data.todayHabitCounts[h.id] ?? 0) >= h.target_per_day),
-    [data.dueHabits, data.todayHabitCounts],
-  );
-  const activeTodos = useMemo(
-    () => data.todos.filter((t) => !t.completed && (!t.due_date || t.due_date <= data.todayKey)),
-    [data.todos, data.todayKey],
-  );
-  const todayTaskTotal = activeTodos.length + data.todosDoneToday;
-  const calorieGoal = data.calorieGoal?.calories || 2150;
-
-  const last7Days = useMemo(() => {
-    return data.mosaic28.slice(-7).map((c) => ({
-      dateKey: c.dateKey,
-      label: weekdayLetter(c.dateKey),
-      active: c.intensity > 0,
-      isToday: c.dateKey === data.todayKey,
-    }));
-  }, [data.mosaic28, data.todayKey]);
-
-  const almanac = data.almanacToday;
-  const isFestivalDay = almanac.activeMonument.kind === 'festival';
-  const festivalLabel = isFestivalDay ? (almanac.activeMonument.occasionName ?? 'Festival') : null;
-  const almanacPillText = almanac.isCollectedToday
-    ? `${almanac.activeMonument.name} · Collected ✨`
-    : `${almanac.activeMonument.name} · ${almanac.structuralStage}/16`;
-
-  const activePlant = data.taskConservatory.activePlant;
-  const plantPillText = `${activePlant.species.name} · ${activePlant.growthStep}/20`;
-
-  const handlePopHabit = async (habit: Habit) => {
-    const wasAllDone = habitsTotal > 0 && data.habitsDoneToday >= habitsTotal;
-    const willBeAllDone =
-      !wasAllDone &&
-      (data.todayHabitCounts[habit.id] ?? 0) + 1 >= habit.target_per_day &&
-      data.habitsDoneToday + 1 >= habitsTotal;
-
+  async function changeHabit(habit: Habit, undo: boolean) {
     try {
-      const res = await data.popHabit(habit);
-      if (!res.applied) return;
-      if (res.justFinished && willBeAllDone) {
-        triggerMilestone({
-          title: 'All Daily Rituals Complete!',
-          subtitle: `You completed every due habit (${habitsTotal}/${habitsTotal}) for ${almanac.activeMonument.name} today.`,
+      if (undo) {
+        await data.unpopHabit(habit);
+        fx.playSound('tap');
+        return;
+      }
+      const result = await data.popHabit(habit);
+      if (!result.applied) {
+        fx.showError('Not updated', `${habit.name} could not be incremented today.`);
+        return;
+      }
+      if (result.justFinished && habits.pending.length === 1) {
+        fx.triggerMilestone({
+          title: 'All daily habits complete!',
+          subtitle: `${data.dueHabits.length} of ${data.dueHabits.length} done today`,
           badgeKind: 'bloom',
           accentColor: palette.green,
           ctaLabel: 'Celebrate & Continue',
         });
-      } else if (res.justFinished) {
-        playSound('combo');
-        triggerBurst({
-          title: `${habit.name} complete!`,
-          subtitle: 'Your Almanac monument & streak just advanced',
-          color: habit.color || palette.green,
-          celebratePip: true,
-        });
       } else {
-        playSound('combo');
+        fx.playSound('combo');
+        if (result.justFinished)
+          fx.triggerBurst({
+            title: 'Habit complete',
+            subtitle: habit.name,
+            color: habit.color || palette.green,
+          });
       }
     } catch (err) {
-      showError(
-        'Could not check in habit',
-        err instanceof Error ? err.message : 'Please try again.',
+      fx.showError(
+        undo ? 'Could not undo check-in' : 'Could not check in habit',
+        getSaveFailureMessage(err, 'Please try again.'),
       );
     }
-  };
+  }
 
-  const handleUnpopHabit = async (habit: Habit) => {
+  async function toggleTask(todo: Todo) {
+    if (togglingIds.current.has(todo.id)) return;
+    togglingIds.current.add(todo.id);
     try {
-      await data.unpopHabit(habit);
-    } catch (err) {
-      showError(
-        'Could not undo check-in',
-        err instanceof Error ? err.message : 'Please try again.',
-      );
-    }
-  };
-
-  const handleToggleTodo = async (todo: Todo) => {
-    try {
-      const done = await data.flipTodo(todo);
-      if (done) {
-        playSound('combo');
-        triggerBurst({
-          title: 'Task knocked out!',
-          subtitle: todo.title,
-          color: palette.coral,
-          celebratePip: true,
-        });
+      const completed = await data.flipTodo(todo);
+      if (todo.completed || !completed) {
+        fx.playSound('tap');
       } else {
-        playSound('tap');
+        fx.playSound('combo');
+        fx.triggerBurst(
+          done + 1 === total
+            ? {
+                title: 'All done today!',
+                subtitle: `${total} of ${total} complete`,
+                color: palette.green,
+                celebratePip: true,
+              }
+            : { title: 'Task complete', subtitle: todo.title, color: palette.blue },
+        );
       }
     } catch (err) {
-      showError('Could not update task', err instanceof Error ? err.message : 'Please try again.');
+      fx.showError('Could not update task', getSaveFailureMessage(err, 'Please try again.'));
+    } finally {
+      togglingIds.current.delete(todo.id);
     }
-  };
+  }
 
-  const handleInlineAddTask = async () => {
+  async function addTask() {
     const title = quickTaskText.trim();
     if (!title || addingTaskRef.current) return;
     addingTaskRef.current = true;
@@ -221,1039 +341,233 @@ export function SanctuaryHome({
     try {
       await data.createTodo({ title, priority: 'normal' });
       setQuickTaskText('');
-      playSound('pop');
-      triggerBurst({ title: 'Added to Today', subtitle: title, color: palette.blue });
+      fx.playSound('pop');
+      fx.triggerBurst({ title: 'Added to Today', subtitle: title, color: palette.blue });
     } catch (err) {
-      showError('Could not add task', err instanceof Error ? err.message : 'Please try again.');
+      fx.showError('Could not add task', getSaveFailureMessage(err, 'Please try again.'));
     } finally {
       addingTaskRef.current = false;
       setAddingTask(false);
     }
-  };
+  }
 
-  const heroArt =
-    themeId === 'obsidian'
-      ? STUDIO_ART.heroValleyNight
-      : themeId === 'terrarium'
-        ? STUDIO_ART.heroValleyMoss
-        : themeId === 'sunset'
-          ? STUDIO_ART.heroValleyCanyon
-          : STUDIO_ART.heroValleyDay;
+  const row = {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderTopWidth: 1,
+    borderTopColor: palette.border,
+    paddingVertical: 8,
+  } as const;
+  const titleStyle = { ...STUDIO_TYPE.body, fontWeight: '700', color: palette.ink } as const;
+  const note = { ...STUDIO_TYPE.label, color: palette.inkSoft };
 
-  const heroBaseBg =
-    themeId === 'obsidian'
-      ? '#131626'
-      : themeId === 'terrarium'
-        ? '#E7EFE7'
-        : themeId === 'sunset'
-          ? '#FBF0E2'
-          : '#F5EFE5';
-
-  const heroOverlayColors: [string, string, string] =
-    themeId === 'obsidian'
-      ? ['rgba(16, 19, 34, 0.90)', 'rgba(16, 19, 34, 0.50)', 'rgba(16, 19, 34, 0)']
-      : themeId === 'terrarium'
-        ? ['rgba(235, 242, 234, 0.90)', 'rgba(235, 242, 234, 0.46)', 'rgba(235, 242, 234, 0)']
-        : themeId === 'sunset'
-          ? ['rgba(250, 240, 228, 0.90)', 'rgba(250, 240, 228, 0.46)', 'rgba(250, 240, 228, 0)']
-          : ['rgba(245, 239, 229, 0.90)', 'rgba(245, 239, 229, 0.46)', 'rgba(245, 239, 229, 0)'];
-
-  const pipQuote = getPipQuote(
-    data.energyScore,
-    data.habitsDoneToday,
-    habitsTotal,
-    data.focusMinutesToday,
-  );
-
-  const pulseItems: {
-    id: AppDestination;
-    label: string;
-    value: string;
-    dot: string;
-  }[] = [
-    {
-      id: 'habits',
-      label: 'Habits',
-      value: `${data.habitsDoneToday}/${habitsTotal}`,
-      dot: palette.green,
-    },
-    {
-      id: 'todos',
-      label: 'Tasks',
-      value: `${data.todosDoneToday}/${todayTaskTotal}`,
-      dot: palette.blue,
-    },
-    { id: 'calories', label: 'Fuel', value: `${data.caloriesToday} kcal`, dot: palette.amber },
-    { id: 'pomodoro', label: 'Focus', value: `${data.focusMinutesToday}m`, dot: palette.violet },
-  ];
-
-  const renderHabitRow = (habit: Habit) => {
+  function habitRow(habit: Habit) {
     const count = data.todayHabitCounts[habit.id] ?? 0;
-    const done = count >= habit.target_per_day;
-    const color = habit.color || palette.green;
+    const target = habitTarget(habit, data.todayKey);
     return (
-      <View
-        key={habit.id}
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 12,
-          padding: 11,
-          borderRadius: 16,
-          backgroundColor: done ? `${color}12` : palette.surfaceSubtle,
-        }}
-      >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 11, flex: 1, minWidth: 0 }}>
-          <View
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 13,
-              backgroundColor: done ? `${color}22` : `${color}14`,
-              borderWidth: 1.5,
-              borderColor: done ? color : `${color}3D`,
-              borderBottomWidth: 2.5,
-              borderBottomColor: done ? color : `${color}55`,
-              alignItems: 'center',
-              justifyContent: 'center',
-              position: 'relative',
-              flexShrink: 0,
-            }}
-          >
-            <Ionicons name={getHabitIonIcon(habit.icon)} size={18} color={color} />
-            <View
-              style={{
-                position: 'absolute',
-                bottom: -2,
-                right: -2,
-                width: 11,
-                height: 11,
-                borderRadius: 99,
-                borderWidth: 2,
-                borderColor: palette.surface,
-                backgroundColor: done ? color : count > 0 ? `${color}99` : palette.borderStrong,
-              }}
-            />
-          </View>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text
-              style={{
-                fontFamily: DISPLAY_FONT,
-                fontWeight: '700',
-                fontSize: 15,
-                color: done ? palette.inkSoft : palette.ink,
-              }}
-              numberOfLines={1}
-            >
-              {habit.name}
-            </Text>
-            <Text
-              style={{
-                fontFamily: MONO_FONT,
-                fontWeight: '700',
-                fontSize: 11,
-                color: done ? color : palette.inkMuted,
-                marginTop: 1,
-              }}
-            >
-              {count}/{habit.target_per_day} {habit.unit ?? 'today'}
-            </Text>
-          </View>
+      <View key={habit.id} style={row}>
+        <HabitTile habit={habit} ratio={count / target} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={titleStyle} numberOfLines={4}>
+            {habit.name}
+          </Text>
+          <Text style={note}>
+            {count}/{target} {habit.unit?.trim() || 'today'}
+          </Text>
         </View>
-        <View style={{ minWidth: isCompact ? 124 : 148, flexShrink: 0 }}>
-          <RitualCheckButton
-            done={done}
-            color={color}
-            progressLabel={
-              habit.target_per_day > 1 ? `+1 (${count}/${habit.target_per_day})` : 'Done'
-            }
-            onComplete={() => void handlePopHabit(habit)}
-            onUndo={count > 0 ? () => void handleUnpopHabit(habit) : undefined}
+        {count > 0 ? (
+          <TactileButton
+            tone="ghost"
+            size="sm"
+            icon="arrow-undo"
+            style={{ alignSelf: 'center' }}
+            accessibilityLabel={`Undo check-in for ${habit.name}`}
+            onPress={() => void changeHabit(habit, true)}
           />
-        </View>
+        ) : null}
+        {count < target ? (
+          <TactileButton
+            label={target > 1 ? '+1' : 'Done'}
+            style={{ alignSelf: 'center' }}
+            size="sm"
+            tone="green"
+            accessibilityLabel={
+              target > 1 ? `+1 (${count}/${target}) ${habit.name}` : `Mark done: ${habit.name}`
+            }
+            onPress={() => void changeHabit(habit, false)}
+          />
+        ) : null}
       </View>
     );
-  };
+  }
 
-  return (
-    <View style={{ gap: 22 }}>
-      {/* ================================================================= */}
-      {/* ZONE 1: SERENE LOW-POLY VALLEY HERO + INLINE DAILY PULSE          */}
-      {/* ================================================================= */}
-      <TactileCard
-        variant="hero"
-        style={{
-          overflow: 'hidden',
-          backgroundColor: heroBaseBg,
-        }}
-      >
-        <View style={{ position: 'relative', minHeight: isCompact ? undefined : 272 }}>
-          {isCompact ? (
-            <View
-              style={{
-                width: '100%',
-                height: 180,
-                overflow: 'hidden',
-                backgroundColor: heroBaseBg,
-              }}
-            >
-              <Image
-                source={heroArt}
-                style={[
-                  { width: '100%', height: '100%' },
-                  Platform.OS === 'web'
-                    ? ({ objectPosition: 'right 20%' } as unknown as ImageStyle)
-                    : null,
-                ]}
-                resizeMode="cover"
-              />
-            </View>
-          ) : (
-            <>
-              <Image
-                source={heroArt}
-                style={[
-                  StyleSheet.absoluteFillObject,
-                  { width: '100%', height: '100%' },
-                  Platform.OS === 'web'
-                    ? ({ objectPosition: 'right 18%' } as unknown as ImageStyle)
-                    : null,
-                ]}
-                resizeMode="cover"
-              />
-              <LinearGradient
-                colors={heroOverlayColors}
-                locations={[0, 0.45, 0.74]}
-                start={{ x: 0, y: 0.5 }}
-                end={{ x: 1, y: 0.5 }}
-                style={StyleSheet.absoluteFillObject}
-                pointerEvents="none"
-              />
-            </>
-          )}
-
-          <View
-            style={{
-              padding: isCompact ? 20 : 28,
-              justifyContent: 'space-between',
-              minHeight: isCompact ? undefined : 272,
-              maxWidth: isWide ? '56%' : '100%',
-              gap: 14,
-            }}
-          >
-            <Text
-              style={{
-                fontFamily: MONO_FONT,
-                fontWeight: '800',
-                fontSize: 11,
-                color: palette.inkSoft,
-                letterSpacing: 0.7,
-              }}
-            >
-              {getDateLabel().toUpperCase()}
-            </Text>
-
-            <View>
-              <Text
-                style={{
-                  fontFamily: DISPLAY_FONT,
-                  fontWeight: '800',
-                  fontSize: isCompact ? 32 : 42,
-                  lineHeight: isCompact ? 36 : 46,
-                  letterSpacing: -1.1,
-                  color: palette.ink,
-                }}
-              >
-                {getGreeting()}.
-              </Text>
-              <View style={{ marginTop: 4 }}>
-                <SuperSquiggle color={palette.coral} width={104} height={11} />
-              </View>
-              <Text
-                style={{
-                  fontFamily: SERIF_FONT,
-                  fontStyle: 'italic',
-                  fontSize: 15,
-                  lineHeight: 22,
-                  color: palette.inkSoft,
-                  marginTop: 8,
-                  maxWidth: 400,
-                }}
-              >
-                {pipQuote}
-              </Text>
-            </View>
-
-            <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-              {data.isEmptyWorkspace ? (
-                <TactileButton
-                  label={data.seeding ? 'Planting...' : 'Try a Demo Day'}
-                  icon="sparkles"
-                  tone="green"
-                  size="md"
-                  disabled={data.seeding}
-                  onPress={() => {
-                    playSound('tap');
-                    onRequestDemoDay();
-                  }}
-                />
-              ) : (
-                <TactileButton
-                  label={`Start ${data.pomodoroDefaultMinutes}m Focus`}
-                  icon="play"
-                  tone="coral"
-                  size="md"
-                  onPress={() => onLaunchFocus(activeTodos[0] ?? null)}
-                />
-              )}
-              <TactileButton
-                label="Quick Add"
-                icon="add"
-                tone="surface"
-                size="md"
-                onPress={onOpenQuickAdd}
-              />
-            </View>
-          </View>
-        </View>
-
-        {/* SINGLE QUIET INLINE PULSE BAR (replaces 4 separate KPI cards!) */}
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: 8,
-            paddingHorizontal: isCompact ? 16 : 26,
-            paddingVertical: 12,
-            borderTopWidth: 1,
-            borderTopColor: palette.border,
-            backgroundColor: palette.surface,
-          }}
-        >
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: isCompact ? 10 : 16,
-              flexShrink: 1,
-            }}
-          >
-            {pulseItems.map((item) => (
-              <Pressable
-                key={item.id}
-                onPress={() => {
-                  playSound('tap');
-                  onNavigate(item.id);
-                }}
-                style={[
-                  { flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 0 },
-                  Platform.OS === 'web' ? { cursor: 'pointer' } : null,
-                ]}
-              >
-                <View
-                  style={{ width: 7, height: 7, borderRadius: 99, backgroundColor: item.dot }}
-                />
-                <Text
-                  style={{
-                    fontFamily: SANS_FONT,
-                    fontWeight: '700',
-                    fontSize: 12,
-                    color: palette.inkMuted,
-                  }}
-                >
-                  {item.label}
-                </Text>
-                <Text
-                  style={{
-                    fontFamily: MONO_FONT,
-                    fontWeight: '800',
-                    fontSize: 12,
-                    color: palette.ink,
-                  }}
-                >
-                  {item.value}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-
-          <Pressable
-            onPress={() => {
-              playSound('tick');
-              setShowRhythmStrip((v) => !v);
-            }}
-            accessibilityLabel="Toggle daily energy and 7-day rhythm"
+  function taskRow(todo: Todo) {
+    return (
+      <View key={todo.id} style={{ ...row, gap: 4 }}>
+        <TaskCheckbox todo={todo} onToggle={(item) => void toggleTask(item)} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text
             style={[
-              { flexDirection: 'row', alignItems: 'center', gap: 10 },
-              Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+              titleStyle,
+              todo.completed
+                ? { color: palette.inkSoft, textDecorationLine: 'line-through' }
+                : null,
             ]}
+            numberOfLines={4}
           >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <Ionicons name="flash" size={12} color={palette.amber} />
-              <Text
-                style={{
-                  fontFamily: MONO_FONT,
-                  fontWeight: '800',
-                  fontSize: 12,
-                  color: palette.ink,
-                }}
-              >
-                {data.energyScore}%
-              </Text>
-            </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <Ionicons name="flame" size={13} color={palette.coral} />
-              <Text
-                style={{
-                  fontFamily: MONO_FONT,
-                  fontWeight: '800',
-                  fontSize: 12,
-                  color: palette.coral,
-                }}
-              >
-                {data.streakDays}d
-              </Text>
-            </View>
-            <Ionicons
-              name={showRhythmStrip ? 'chevron-up' : 'chevron-down'}
-              size={14}
-              color={palette.inkMuted}
-            />
-          </Pressable>
+            {todo.title}
+          </Text>
+          <TaskFacts todo={todo} todayKey={data.todayKey} />
         </View>
-
-        {/* PROGRESSIVE DISCLOSURE: 7-Day Rhythm & Pip Companion Strip (collapsed by default) */}
-        {showRhythmStrip ? (
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: 14,
-              paddingHorizontal: isCompact ? 16 : 26,
-              paddingVertical: 14,
-              borderTopWidth: 1,
-              borderTopColor: palette.border,
-              backgroundColor: palette.surfaceSubtle,
-            }}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Image
-                source={palette.isDark ? STUDIO_ART.companionPipNight : STUDIO_ART.companionPip}
-                style={{ width: 40, height: 40, borderRadius: 12 }}
-                resizeMode="cover"
-              />
-              <View>
-                <Text
-                  style={{
-                    fontFamily: DISPLAY_FONT,
-                    fontWeight: '800',
-                    fontSize: 14,
-                    color: palette.ink,
-                  }}
-                >
-                  Level {data.level} · {data.energyScore}% Daily Energy
-                </Text>
-                <Text
-                  style={{
-                    fontFamily: MONO_FONT,
-                    fontWeight: '700',
-                    fontSize: 11,
-                    color: palette.inkMuted,
-                  }}
-                >
-                  {data.xpIntoLevel} / {data.xpForNextLevel} XP to next level
-                </Text>
-              </View>
-            </View>
-
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              {last7Days.map((day) => (
-                <View key={day.dateKey} style={{ alignItems: 'center', gap: 3 }}>
-                  <View
-                    style={{
-                      width: 28,
-                      height: 28,
-                      borderRadius: 99,
-                      backgroundColor: day.active ? palette.volt : palette.surface,
-                      borderWidth: day.isToday ? 1.5 : 1,
-                      borderColor: day.isToday ? palette.ink : palette.border,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <Ionicons
-                      name="flash"
-                      size={13}
-                      color={day.active ? '#161A04' : palette.inkMuted}
-                    />
-                  </View>
-                  <Text
-                    style={{
-                      fontFamily: SANS_FONT,
-                      fontWeight: day.isToday ? '800' : '600',
-                      fontSize: 10,
-                      color: palette.inkMuted,
-                    }}
-                  >
-                    {day.label}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          </View>
+        {!todo.completed ? (
+          <TactileButton
+            tone="ghost"
+            size="sm"
+            icon="timer-outline"
+            style={{ alignSelf: 'center' }}
+            accessibilityLabel={`Focus on ${todo.title}`}
+            onPress={() => onLaunchFocus(todo)}
+          />
         ) : null}
-      </TactileCard>
+      </View>
+    );
+  }
 
-      {/* ================================================================= */}
-      {/* ZONE 2: CLEAN TWO-COLUMN DAILY FOCUS (HABITS + TASKS ONLY)        */}
-      {/* ================================================================= */}
-      <View
-        style={{
-          flexDirection: isWide ? 'row' : 'column',
-          alignItems: 'flex-start',
-          gap: 20,
-        }}
+  function completedRows(kind: 'habits' | 'tasks', count: number, render: () => React.ReactNode) {
+    if (!count) return null;
+    const open = shown[kind] ?? allDone;
+    return (
+      <>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: open }}
+          onPress={() => setShown({ ...shown, [kind]: !open })}
+          style={{ ...row, minHeight: 44, paddingVertical: 4 }}
+        >
+          <Ionicons name="checkmark-circle" size={18} color={palette.green} />
+          <Text style={{ ...note, flex: 1 }}>{`Completed today (${count})`}</Text>
+          <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={palette.inkSoft} />
+        </Pressable>
+        {open ? render() : null}
+      </>
+    );
+  }
+
+  const column = wide ? { flex: 1, minWidth: 0 } : null;
+  const habitSection = (
+    <View key="habits" style={column}>
+      <DailySection
+        kind="habits"
+        done={habits.completed.length}
+        remaining={habits.pending.length}
+        empty={data.restDayHabits.length ? 'Rest day' : 'None yet'}
+        onOpen={() => onNavigate('habits')}
       >
-        {/* LEFT: TODAY'S HABITS */}
-        <TactileCard
-          variant="raised"
-          containerStyle={{ flex: isWide ? 1.05 : undefined, width: isWide ? undefined : '100%' }}
-          style={{ padding: 20, gap: 14 }}
-        >
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: 10,
-            }}
-          >
-            <View style={{ flexShrink: 1 }}>
-              <KickerLabel color={palette.green}>HABITS</KickerLabel>
-              <Text
-                style={{
-                  fontFamily: DISPLAY_FONT,
-                  fontWeight: '800',
-                  fontSize: 20,
-                  color: palette.ink,
-                  marginTop: 1,
-                }}
-              >
-                {pendingHabits.length > 0
-                  ? `${pendingHabits.length} left today`
-                  : habitsTotal > 0
-                    ? 'All rituals complete'
-                    : data.restDayHabits.length > 0
-                      ? 'Rest day in the Almanac'
-                      : 'Start your Almanac'}
-              </Text>
-            </View>
-            <Pressable
-              onPress={() => {
-                playSound('tap');
-                onNavigate('habits');
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={`Open Habits Architectural Almanac: ${
-                festivalLabel ? `${festivalLabel} festival, ` : ''
-              }${almanac.activeMonument.name}, ${
-                almanac.isCollectedToday
-                  ? 'collected today'
-                  : `stage ${almanac.structuralStage} of 16`
-              }`}
-              style={({ pressed }) => [
-                {
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 8,
-                  minHeight: 44,
-                  maxWidth: '100%',
-                  flexShrink: 1,
-                  paddingVertical: 4,
-                  paddingLeft: 6,
-                  paddingRight: 11,
-                  borderRadius: 14,
-                  backgroundColor: palette.surface,
-                  borderWidth: 1,
-                  borderColor: almanac.isCollectedToday
-                    ? `${palette.green}66`
-                    : isFestivalDay
-                      ? `${palette.amber}77`
-                      : palette.border,
-                  opacity: pressed ? 0.86 : 1,
-                },
-                Platform.OS === 'web' ? { cursor: 'pointer' } : null,
-              ]}
-            >
-              <MonumentMedallion
-                monument={almanac.activeMonument}
-                size={34}
-                structuralStage={almanac.structuralStage}
-                embellishmentTier={almanac.embellishmentTier}
-              />
-              <View style={{ flexShrink: 1, minWidth: 0 }}>
-                {festivalLabel ? (
-                  <Text
-                    style={{
-                      fontFamily: MONO_FONT,
-                      fontWeight: '800',
-                      fontSize: 10,
-                      letterSpacing: 0.4,
-                      color: palette.isDark ? palette.amber : palette.coral,
-                    }}
-                    numberOfLines={1}
-                  >
-                    {`FESTIVAL · ${festivalLabel.toUpperCase()}`}
-                  </Text>
-                ) : null}
-                <Text
-                  style={{
-                    fontFamily: SANS_FONT,
-                    fontWeight: '800',
-                    fontSize: 12,
-                    color: almanac.isCollectedToday
-                      ? palette.isDark
-                        ? palette.green
-                        : palette.greenDeep
-                      : palette.ink,
-                  }}
-                  numberOfLines={1}
-                >
-                  {almanacPillText}
-                </Text>
-              </View>
-              <Ionicons
-                name="arrow-forward"
-                size={13}
-                color={palette.isDark ? palette.green : palette.greenDeep}
-              />
-            </Pressable>
-          </View>
-
-          {habitsTotal === 0 ? (
-            <View style={{ paddingVertical: 14, gap: 10, alignItems: 'center' }}>
-              <Text
-                style={{
-                  fontFamily: SERIF_FONT,
-                  fontStyle: 'italic',
-                  fontSize: 14,
-                  color: palette.inkMuted,
-                  textAlign: 'center',
-                }}
-              >
-                {data.restDayHabits.length > 0
-                  ? `${data.restDayHabits.length} scheduled habit${data.restDayHabits.length === 1 ? ' is' : 's are'} resting today.`
-                  : `Add your first daily habit to raise ${almanac.activeMonument.name} across 16 architectural stages.`}
-              </Text>
+        {habits.pending.slice(0, habitLimit).map(habitRow)}
+        {completedRows('habits', habits.completed.length, () => habits.completed.map(habitRow))}
+        {!data.dueHabits.length ? (
+          <View style={{ ...row, justifyContent: 'space-between', flexWrap: 'wrap' }}>
+            <Text style={{ ...note, flexShrink: 1 }}>
+              {data.restDayHabits.length
+                ? `${data.restDayHabits.length} resting. Nothing is scheduled today.`
+                : 'Start with one small daily habit.'}
+            </Text>
+            {!data.restDayHabits.length ? (
               <TactileButton
-                label={data.restDayHabits.length > 0 ? 'Open Almanac' : 'Add First Habit'}
-                icon="sparkles"
+                label="Add a habit"
+                icon="add"
                 tone="green"
-                size="md"
+                size="sm"
                 onPress={() => onNavigate('habits')}
-              />
-            </View>
-          ) : (
-            <View style={{ gap: 8 }}>
-              {pendingHabits.slice(0, 5).map(renderHabitRow)}
-
-              {completedHabits.length > 0 ? (
-                <View style={{ marginTop: 4, gap: 8 }}>
-                  <Pressable
-                    onPress={() => {
-                      playSound('tick');
-                      setShowCompletedHabits((v) => !v);
-                    }}
-                    style={[
-                      {
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 6,
-                        minHeight: 44,
-                        paddingVertical: 6,
-                      },
-                      Platform.OS === 'web' ? { cursor: 'pointer' } : null,
-                    ]}
-                  >
-                    <Ionicons
-                      name={showCompletedHabits ? 'chevron-down' : 'chevron-forward'}
-                      size={14}
-                      color={palette.inkMuted}
-                    />
-                    <Text
-                      style={{
-                        fontFamily: SANS_FONT,
-                        fontWeight: '700',
-                        fontSize: 12,
-                        color: palette.inkMuted,
-                      }}
-                    >
-                      Completed today ({completedHabits.length})
-                    </Text>
-                  </Pressable>
-                  {showCompletedHabits ? completedHabits.map(renderHabitRow) : null}
-                </View>
-              ) : null}
-            </View>
-          )}
-        </TactileCard>
-
-        {/* RIGHT: TODAY'S TASKS */}
-        <TactileCard
-          variant="raised"
-          containerStyle={{ flex: isWide ? 1 : undefined, width: isWide ? undefined : '100%' }}
-          style={{ padding: 20, gap: 14 }}
-        >
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: 10,
-            }}
-          >
-            <View style={{ flexShrink: 1 }}>
-              <KickerLabel color={palette.blue}>TASKS</KickerLabel>
-              <Text
-                style={{
-                  fontFamily: DISPLAY_FONT,
-                  fontWeight: '800',
-                  fontSize: 20,
-                  color: palette.ink,
-                  marginTop: 1,
-                }}
-              >
-                {activeTodos.length > 0 ? `${activeTodos.length} open` : 'Clear slate'}
-              </Text>
-            </View>
-            <Pressable
-              onPress={() => {
-                playSound('tap');
-                onNavigate('todos');
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={`Open Tasks Botanical Conservatory: ${activePlant.species.name}, growth stage ${activePlant.growthStep} of 20`}
-              style={({ pressed }) => [
-                {
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 8,
-                  minHeight: 44,
-                  maxWidth: '100%',
-                  flexShrink: 1,
-                  paddingVertical: 4,
-                  paddingLeft: 6,
-                  paddingRight: 11,
-                  borderRadius: 14,
-                  backgroundColor: palette.surface,
-                  borderWidth: 1,
-                  borderColor: palette.border,
-                  opacity: pressed ? 0.86 : 1,
-                },
-                Platform.OS === 'web' ? { cursor: 'pointer' } : null,
-              ]}
-            >
-              <LowPolyPlantSpecimen
-                species={activePlant.species}
-                growthStep={activePlant.growthStep}
-                cultivarTier={activePlant.cultivarTier}
-                size={36}
-                instant
-                reduceMotion={reduceMotion}
-              />
-              <View style={{ flexShrink: 1, minWidth: 0 }}>
-                <Text
-                  style={{
-                    fontFamily: SANS_FONT,
-                    fontWeight: '800',
-                    fontSize: 12,
-                    color: palette.ink,
-                  }}
-                  numberOfLines={1}
-                >
-                  {plantPillText}
-                </Text>
-              </View>
-              <Ionicons
-                name="arrow-forward"
-                size={13}
-                color={palette.isDark ? palette.blue : palette.blueDeep}
-              />
-            </Pressable>
-          </View>
-
-          {/* Superlist-clean single-line task input */}
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 10,
-              paddingHorizontal: 13,
-              paddingVertical: 2,
-              borderRadius: 14,
-              backgroundColor: palette.surfaceSubtle,
-            }}
-          >
-            <Ionicons name="add" size={18} color={palette.blue} />
-            <TextInput
-              value={quickTaskText}
-              onChangeText={setQuickTaskText}
-              onSubmitEditing={() => void handleInlineAddTask()}
-              placeholder="Add a task and press Enter..."
-              placeholderTextColor={palette.inkMuted}
-              style={{
-                flex: 1,
-                minHeight: 44,
-                fontFamily: SANS_FONT,
-                fontWeight: '600',
-                fontSize: 14,
-                color: palette.ink,
-                paddingVertical: 10,
-              }}
-            />
-            {quickTaskText.trim().length > 0 ? (
-              <TactileButton
-                label={addingTask ? 'Adding...' : 'Add'}
-                tone="blue"
-                size="md"
-                disabled={addingTask}
-                onPress={() => void handleInlineAddTask()}
               />
             ) : null}
           </View>
+        ) : null}
+      </DailySection>
+    </View>
+  );
+  const taskSection = (
+    <View key="tasks" style={column}>
+      <DailySection
+        kind="tasks"
+        done={tasks.completed.length}
+        remaining={tasks.pending.length}
+        empty="Nothing due"
+        onOpen={() => onNavigate('todos')}
+      >
+        {tasks.pending.slice(0, taskLimit).map(taskRow)}
+        <View style={{ ...row, gap: 4, paddingVertical: 4 }}>
+          <View style={{ width: 44, alignItems: 'center' }}>
+            <Ionicons name="add" size={22} color={palette.blue} />
+          </View>
+          <TextInput
+            accessibilityLabel="Add a task for today"
+            placeholder="Add a task and press Enter..."
+            placeholderTextColor={palette.inkMuted}
+            value={quickTaskText}
+            editable={!addingTask}
+            onChangeText={setQuickTaskText}
+            onSubmitEditing={() => void addTask()}
+            style={{ ...STUDIO_TYPE.body, flex: 1, minWidth: 0, minHeight: 44, color: palette.ink }}
+          />
+          {quickTaskText.trim() ? (
+            <TactileButton
+              label={addingTask ? 'Adding...' : 'Add'}
+              disabled={addingTask}
+              tone="blue"
+              size="sm"
+              onPress={() => void addTask()}
+            />
+          ) : null}
+        </View>
+        {completedRows('tasks', tasks.completed.length, () => tasks.completed.map(taskRow))}
+      </DailySection>
+    </View>
+  );
 
-          {activeTodos.length === 0 ? (
-            <View style={{ paddingVertical: 14, alignItems: 'center' }}>
-              <Text
-                style={{
-                  fontFamily: SERIF_FONT,
-                  fontStyle: 'italic',
-                  fontSize: 14,
-                  color: palette.inkMuted,
-                }}
-              >
-                All caught up — drop a task above whenever inspiration strikes.
-              </Text>
-            </View>
-          ) : (
-            <View style={{ gap: 8 }}>
-              {activeTodos.slice(0, 5).map((todo) => {
-                const pColor =
-                  todo.priority === 'urgent'
-                    ? palette.coral
-                    : todo.priority === 'low'
-                      ? palette.green
-                      : palette.blue;
-                return (
-                  <View
-                    key={todo.id}
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 6,
-                      paddingVertical: 4,
-                      paddingHorizontal: 6,
-                      borderRadius: 14,
-                      backgroundColor: palette.surfaceSubtle,
-                    }}
-                  >
-                    <Pressable
-                      onPress={() => void handleToggleTodo(todo)}
-                      accessibilityRole="checkbox"
-                      accessibilityState={{ checked: false }}
-                      aria-checked={false}
-                      accessibilityLabel={`Complete ${todo.title}`}
-                      {...(Platform.OS === 'web'
-                        ? ({
-                            onKeyDown: (event: { key?: string; preventDefault?: () => void }) => {
-                              if (event.key === ' ' || event.key === 'Spacebar') {
-                                event.preventDefault?.();
-                                void handleToggleTodo(todo);
-                              }
-                            },
-                          } as object)
-                        : {})}
-                      style={[
-                        {
-                          width: 44,
-                          height: 44,
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          flexShrink: 0,
-                        },
-                        Platform.OS === 'web' ? { cursor: 'pointer' } : null,
-                      ]}
-                    >
-                      <View
-                        style={{
-                          width: 24,
-                          height: 24,
-                          borderRadius: 8,
-                          borderWidth: 2,
-                          borderColor: pColor,
-                          backgroundColor: palette.surface,
-                        }}
-                      />
-                    </Pressable>
-                    <Text
-                      style={{
-                        flex: 1,
-                        fontFamily: SANS_FONT,
-                        fontWeight: '700',
-                        fontSize: 14,
-                        color: palette.ink,
-                      }}
-                      numberOfLines={1}
-                    >
-                      {todo.title}
-                    </Text>
-                    <Pressable
-                      onPress={() => {
-                        playSound('tap');
-                        onLaunchFocus(todo);
-                      }}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Focus on ${todo.title}`}
-                      style={[
-                        {
-                          width: 44,
-                          height: 44,
-                          borderRadius: 99,
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          flexShrink: 0,
-                        },
-                        Platform.OS === 'web' ? { cursor: 'pointer' } : null,
-                      ]}
-                    >
-                      <View
-                        style={{
-                          width: 32,
-                          height: 32,
-                          borderRadius: 99,
-                          backgroundColor: palette.violetSoft,
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                        }}
-                      >
-                        <Ionicons name="timer-outline" size={15} color={palette.violet} />
-                      </View>
-                    </Pressable>
-                  </View>
-                );
-              })}
-            </View>
-          )}
-        </TactileCard>
-      </View>
+  const startFocus = (
+    <TactileButton
+      label="Start 25m Focus"
+      icon="play"
+      tone="surface"
+      onPress={() => onLaunchFocus()}
+    />
+  );
 
-      {/* ================================================================= */}
-      {/* ZONE 3: QUIET STUDIO SHORTCUT STRIP (replaces 4 heavy cards)      */}
-      {/* ================================================================= */}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        {[
-          {
-            id: 'workout' as AppDestination,
-            label: 'Workout Arena',
-            meta: `${data.workoutsThisWeek} this week`,
-            icon: 'barbell-outline' as const,
-            color: palette.coral,
-          },
-          {
-            id: 'calories' as AppDestination,
-            label: 'Nutrition Table',
-            meta: `${data.caloriesToday} / ${calorieGoal} kcal`,
-            icon: 'restaurant-outline' as const,
-            color: palette.amber,
-          },
-          {
-            id: 'pomodoro' as AppDestination,
-            label: 'Focus Observatory',
-            meta: `${data.focusMinutesToday}m today`,
-            icon: 'timer-outline' as const,
-            color: palette.violet,
-          },
-          {
-            id: 'momentum' as AppDestination,
-            label: 'Passport & Relics',
-            meta: `${data.almanacCollection.totalEarnedCount}/${data.almanacCollection.totalMonumentsCount} monuments · ${data.taskConservatory.uniqueDiscoveredCount}/${TOTAL_SPECIES_COUNT} plants`,
-            icon: 'trophy-outline' as const,
-            color: palette.green,
-          },
-        ].map((studio) => (
-          <Pressable
-            key={studio.id}
-            onPress={() => {
-              playSound('tap');
-              onNavigate(studio.id);
+  return (
+    <View style={{ gap: STUDIO_LAYOUT.gap }}>
+      <DayHeader todayKey={data.todayKey} done={done} total={total} wide={wide}>
+        {data.isEmptyWorkspace ? (
+          <TactileButton
+            label={data.seeding ? 'Planting...' : 'Try a Demo Day'}
+            icon="sparkles"
+            tone="green"
+            disabled={data.seeding}
+            onPress={onRequestDemoDay}
+          />
+        ) : null}
+        {wide ? (
+          <View
+            style={{
+              position: 'absolute',
+              right: 268,
+              top: 0,
+              bottom: 0,
+              justifyContent: 'center',
             }}
-            accessibilityRole="button"
-            accessibilityLabel={`${studio.label}, ${studio.meta}`}
-            style={[
-              {
-                flex: 1,
-                minWidth: isCompact ? '47%' : 175,
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 10,
-                paddingHorizontal: 14,
-                paddingVertical: 12,
-                borderRadius: 16,
-                backgroundColor: palette.surfaceRaised,
-                borderWidth: 1,
-                borderColor: palette.border,
-              },
-              Platform.OS === 'web' ? { cursor: 'pointer' } : null,
-            ]}
           >
-            <View
-              style={{
-                width: 34,
-                height: 34,
-                borderRadius: 11,
-                backgroundColor: `${studio.color}18`,
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
-              }}
-            >
-              <Ionicons name={studio.icon} size={17} color={studio.color} />
-            </View>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text
-                style={{
-                  fontFamily: DISPLAY_FONT,
-                  fontWeight: '800',
-                  fontSize: 13.5,
-                  color: palette.ink,
-                }}
-                numberOfLines={1}
-              >
-                {studio.label}
-              </Text>
-              <Text
-                style={{
-                  fontFamily: MONO_FONT,
-                  fontWeight: '700',
-                  fontSize: 11,
-                  color: palette.inkMuted,
-                }}
-                numberOfLines={2}
-              >
-                {studio.meta}
-              </Text>
-            </View>
-          </Pressable>
-        ))}
+            {startFocus}
+          </View>
+        ) : null}
+      </DayHeader>
+      <View style={{ flexDirection: wide ? 'row' : 'column', gap: STUDIO_LAYOUT.gap }}>
+        {!wide && !habits.pending.length && tasks.pending.length
+          ? [taskSection, habitSection]
+          : [habitSection, taskSection]}
       </View>
+      {wide ? null : startFocus}
+      <ActivityDetails />
     </View>
   );
 }

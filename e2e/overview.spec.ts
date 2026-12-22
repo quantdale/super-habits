@@ -7,7 +7,7 @@ import { goToTab } from './helpers/navigation';
  * Direct Today (`SanctuaryHome`) coverage:
  *  1. Today's Tasks card surfaces real todos due today from SQLite and allows
  *     direct completion with row-oracle verification.
- *  2. Today's inline quick-add, studio shortcut strip, and World skin selector
+ *  2. Today's inline quick-add, full-list routes, and World skin selector
  *     work end-to-end and persist across a hard reload.
  */
 test.describe('Overview dashboard', () => {
@@ -46,7 +46,7 @@ test.describe('Overview dashboard', () => {
     expect(rows).toEqual([{ title: 'File taxes', completed: 0, due_date: todayKey }]);
   });
 
-  test('Today inline quick-add, world surface persistence, and studio shortcuts work end-to-end', async ({
+  test('Today inline quick-add, world surface persistence, and full-list routes work end-to-end', async ({
     page,
   }) => {
     // 1. Inline Today task quick-add persists to SQLite and survives reload.
@@ -79,10 +79,15 @@ test.describe('Overview dashboard', () => {
     );
     await expect(page.getByText('Twilight Ridge', { exact: true }).first()).toBeVisible();
 
-    // 3. Today's studio shortcut strip navigates directly into target studios.
-    await page.getByRole('button', { name: /^Workout Arena,/ }).click();
+    // 3. Each checklist opens its full studio; the count covers the whole list.
+    await page.getByRole('button', { name: 'All habits, None yet', exact: true }).click();
+    await expect(page.locator('#sh-section-panel-habits')).toBeVisible({ timeout: 15_000 });
+    await goToTab(page, 'overview');
+    await page.getByRole('button', { name: 'All tasks, 0 of 1 done, 1 open', exact: true }).click();
     await expect(
-      page.locator('#sh-section-panel-workout').getByText('Workout Arena', { exact: true }).first(),
+      page
+        .locator('#sh-section-panel-todos')
+        .getByRole('checkbox', { name: 'Complete Prepare studio notes' }),
     ).toBeVisible({ timeout: 15_000 });
 
     // Row oracle confirms the inline-captured task is durable in SQLite.

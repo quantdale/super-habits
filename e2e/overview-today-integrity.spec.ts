@@ -58,7 +58,7 @@ test.describe('Today glance integrity', () => {
 
     const overview = page.locator('#sh-section-panel-overview');
 
-    // Pulse bar and studio shortcut strip agree with the seeded today rows:
+    // The checklists and the activity details agree with the seeded today rows:
     // Tasks: 1 completed today, 1 due today pending, 1 overdue pending -> 1/3 (2 open).
     // Habits: 1 of 2 done -> 1/2 (1 left today).
     // Focus: 30m today. Nutrition: 500 / 2000 kcal. Workout: 0 this week.
@@ -68,15 +68,13 @@ test.describe('Today glance integrity', () => {
     await expect(overview.getByText('1/2', { exact: true }).first()).toBeVisible();
     await expect(overview.getByText('2 open', { exact: true })).toBeVisible();
     await expect(overview.getByText('1 left today', { exact: true })).toBeVisible();
-    await expect(
-      overview.getByRole('button', { name: 'Focus Observatory, 30m today', exact: true }),
-    ).toBeVisible();
-    await expect(
-      overview.getByRole('button', { name: 'Nutrition Table, 500 / 2000 kcal', exact: true }),
-    ).toBeVisible();
-    await expect(
-      overview.getByRole('button', { name: 'Workout Arena, 0 this week', exact: true }),
-    ).toBeVisible();
+    await expect(overview.getByText('2 of 5 done', { exact: true })).toBeVisible();
+    await overview
+      .getByRole('button', { name: 'Toggle daily energy and 7-day rhythm', exact: true })
+      .click();
+    await expect(overview.getByText(/^Focus\s*30m\s*today$/)).toBeVisible();
+    await expect(overview.getByText(/^Nutrition\s*500 kcal\s*of 2000$/)).toBeVisible();
+    await expect(overview.getByText(/^Workouts\s*0\s*last 7 days$/)).toBeVisible();
 
     // Row oracle: the strip must have been computed from these rows, not from a
     // previous day's snapshot.

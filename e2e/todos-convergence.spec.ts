@@ -20,7 +20,7 @@ async function seedTodoHeavyV2(page: Page) {
     timeout: 20_000,
   });
   const todayLabel =
-    (await panel.getByRole('button', { name: /^Today \(\d+\)$/ }).getAttribute('aria-label')) ?? '';
+    (await panel.getByRole('button', { name: /^Open \(\d+\)$/ }).getAttribute('aria-label')) ?? '';
   const completedLabel =
     (await panel.getByRole('button', { name: /^Completed \(\d+\)$/ }).getAttribute('aria-label')) ??
     '';
@@ -92,7 +92,7 @@ test.describe('W6.5 To Do convergence', () => {
     const volume = await seedTodoHeavyV2(page);
     const panel = page.locator('#sh-section-panel-todos');
     const completedChip = panel.getByRole('button', { name: /^Completed \(\d+\)$/ });
-    const todayChip = panel.getByRole('button', { name: /^Today \(\d+\)$/ });
+    const todayChip = panel.getByRole('button', { name: /^Open \(\d+\)$/ });
 
     await completedChip.click();
     const reopenChecks = panel.getByRole('checkbox', { name: /^Reopen / });
@@ -128,7 +128,7 @@ test.describe('W6.5 To Do convergence', () => {
     }
 
     await panel.getByRole('checkbox', { name: 'Complete Order Done', exact: true }).click();
-    await expect(panel.getByRole('button', { name: 'Today (3)', exact: true })).toBeVisible({
+    await expect(panel.getByRole('button', { name: 'Open (3)', exact: true })).toBeVisible({
       timeout: 10_000,
     });
 
@@ -137,7 +137,7 @@ test.describe('W6.5 To Do convergence', () => {
     await expect(
       panel.getByRole('checkbox', { name: 'Reopen Order Done', exact: true }),
     ).toBeVisible();
-    await panel.getByRole('button', { name: 'Today (3)', exact: true }).click();
+    await panel.getByRole('button', { name: 'Open (3)', exact: true }).click();
     await expect(
       panel.getByRole('checkbox', { name: 'Reopen Order Done', exact: true }),
     ).toHaveCount(0);

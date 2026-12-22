@@ -35,11 +35,11 @@ test.describe('Recurring task lifecycle review', () => {
     await expect(panel.getByRole('button', { name: 'Completed (1)', exact: true })).toBeVisible({
       timeout: 10_000,
     });
-    await expect(panel.getByRole('button', { name: 'Today (1)', exact: true })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Open (1)', exact: true })).toBeVisible();
 
     await page.reload();
     await goToTab(page, 'todos');
-    await expect(panel.getByRole('button', { name: 'Today (1)', exact: true })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Open (1)', exact: true })).toBeVisible();
     expect(
       await queryRows(
         page,
@@ -74,7 +74,7 @@ test.describe('Recurring task lifecycle review', () => {
     );
     await returnToApp(page);
     await goToTab(page, 'todos');
-    await expect(panel.getByRole('button', { name: 'Today (2)', exact: true })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Open (2)', exact: true })).toBeVisible();
 
     await panel
       .getByRole('button', { name: 'Actions for Skip this daily copy', exact: true })
@@ -84,14 +84,14 @@ test.describe('Recurring task lifecycle review', () => {
     await expect(dialog).toBeVisible();
     await dialog.getByRole('button', { name: 'Delete Task', exact: true }).click();
     await expect(dialog).toBeHidden({ timeout: 10_000 });
-    await expect(panel.getByRole('button', { name: 'Today (1)', exact: true })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Open (1)', exact: true })).toBeVisible();
 
     await page.reload();
     await goToTab(page, 'todos');
     await expect(
       panel.getByRole('checkbox', { name: 'Complete Reload sentinel', exact: true }),
     ).toBeVisible();
-    await expect(panel.getByRole('button', { name: 'Today (1)', exact: true })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Open (1)', exact: true })).toBeVisible();
     expect(await queryRows(page, 'SELECT title FROM todos WHERE deleted_at IS NULL')).toEqual([
       { title: 'Reload sentinel' },
     ]);

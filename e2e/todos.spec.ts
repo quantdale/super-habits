@@ -194,14 +194,14 @@ test.describe('Todos', () => {
     await seedUndatedDailyTodo(page, 'todo_rec_undated_1', 'rec_undated_1', 'Daily undated');
     const panel = page.locator('#sh-section-panel-todos');
     await expect(panel.getByText('Daily undated', { exact: true }).first()).toBeVisible();
-    await expect(panel.getByRole('button', { name: 'Today (1)', exact: true })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Open (1)', exact: true })).toBeVisible();
 
     await page.reload();
     await page.waitForLoadState('load');
     await goToTab(page, 'todos');
 
     await expect(panel.getByText('Daily undated', { exact: true }).first()).toBeVisible();
-    await expect(panel.getByRole('button', { name: 'Today (1)', exact: true })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Open (1)', exact: true })).toBeVisible();
 
     const rows = await queryRows(
       page,
@@ -223,7 +223,7 @@ test.describe('Todos', () => {
     await expect(panel.getByRole('button', { name: 'Completed (1)', exact: true })).toBeVisible({
       timeout: 10_000,
     });
-    await expect(panel.getByRole('button', { name: 'Today (1)', exact: true })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Open (1)', exact: true })).toBeVisible();
 
     const rows = await queryRows(
       page,
@@ -250,7 +250,7 @@ test.describe('Todos', () => {
     await expect(panel.getByRole('button', { name: 'Completed (1)', exact: true })).toBeVisible({
       timeout: 10_000,
     });
-    await expect(panel.getByRole('button', { name: 'Today (1)', exact: true })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Open (1)', exact: true })).toBeVisible();
 
     // Reopening from Completed must retract the spawned copy.
     await panel.getByRole('button', { name: 'Completed (1)', exact: true }).click();
@@ -263,8 +263,8 @@ test.describe('Todos', () => {
     await expect(panel.getByRole('button', { name: 'Completed (0)', exact: true })).toBeVisible({
       timeout: 10_000,
     });
-    await expect(panel.getByRole('button', { name: 'Today (1)', exact: true })).toBeVisible();
-    await panel.getByRole('button', { name: 'Today (1)', exact: true }).click();
+    await expect(panel.getByRole('button', { name: 'Open (1)', exact: true })).toBeVisible();
+    await panel.getByRole('button', { name: 'Open (1)', exact: true }).click();
     await expect(
       panel.getByRole('checkbox', { name: 'Complete Daily review', exact: true }),
     ).toHaveCount(1);
