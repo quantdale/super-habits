@@ -6,6 +6,7 @@ import { useAppTheme } from '@/core/providers/themeContext';
 import { readableAccent, tintOver } from '@/core/theme/contrast';
 import { radius, spacing } from '@/core/theme/designTokens';
 import { useKeyboardFocusRing } from '@/core/ui/useKeyboardFocusRing';
+import { useTextScale, useTightText } from '@/core/ui/useTextScale';
 import type { SettingsStatusTone } from './settingsShared';
 
 /**
@@ -127,7 +128,13 @@ export function SettingsRow({
 }: SettingsRowProps) {
   const { tokens } = useAppTheme();
   const [showExplanation, setShowExplanation] = useState(false);
+  const tight = useTightText();
   const ring = useKeyboardFocusRing(accentColor ?? tokens.textMuted);
+  const status = statusLabel ? (
+    <View className="shrink-0" style={tight ? { alignSelf: 'flex-start', marginTop: 4 } : null}>
+      <SettingsStatusPill label={statusLabel} tone={statusTone} accentColor={accentColor} />
+    </View>
+  ) : null;
 
   return (
     <View
@@ -151,12 +158,9 @@ export function SettingsRow({
               {value}
             </Text>
           ) : null}
+          {tight ? status : null}
         </View>
-        {statusLabel ? (
-          <View className="shrink-0">
-            <SettingsStatusPill label={statusLabel} tone={statusTone} accentColor={accentColor} />
-          </View>
-        ) : null}
+        {tight ? null : status}
         {explanation ? (
           <Pressable
             accessibilityRole="button"
@@ -271,7 +275,7 @@ export function SettingsGroup({
 
 /** Number fields: one column on phones, two when the card has room. */
 export function SettingsFields({ children }: { children: React.ReactNode }) {
-  const wide = useWindowDimensions().width >= 680;
+  const wide = useWindowDimensions().width / useTextScale() >= 680;
 
   return (
     <View

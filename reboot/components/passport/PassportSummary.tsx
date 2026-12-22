@@ -1,6 +1,7 @@
 import React from 'react';
 import { Image, Text, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useTextScale } from '@/core/ui/useTextScale';
 import { STUDIO_ART } from '@/reboot/assets';
 import { GlossyProgressBar, TactileCard } from '@/reboot/components/TactileKit';
 import { useRebootData } from '@/reboot/store/useRebootData';
@@ -21,7 +22,7 @@ export function PassportSummary({
   const { width } = useWindowDimensions();
   const data = useRebootData();
   const ink = usePassportInk();
-  const roomy = width >= 680;
+  const roomy = width / useTextScale() >= 680;
   const days = data.mosaic28.slice(-7);
   const activeDays = days.filter((day) => day.intensity > 0).length;
   // Only a streak the seven visible days contradict needs explaining.

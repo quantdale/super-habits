@@ -19,6 +19,7 @@ import { STUDIO_LAYOUT, STUDIO_TYPE, useWorldTheme } from '@/reboot/theme';
 import { useRebootFX } from '@/reboot/rebootFxContext';
 import { dialogA11yProps } from '@/core/ui/dialogA11y';
 import { useOpenKey } from '@/core/ui/useOpenKey';
+import { useTextScale } from '@/core/ui/useTextScale';
 
 export type V2ModalDialogProps = {
   visible: boolean;
@@ -155,11 +156,12 @@ function DialogFrame({
   'header' | 'footer' | 'maxWidth' | 'align' | 'bodyStyle' | 'children'
 >) {
   const { palette } = useWorldTheme();
-  const { width, height, fontScale } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  const textScale = useTextScale();
   const [viewport, setViewport] = useState(0);
   const [content, setContent] = useState(0);
   const inset = width < 480 ? 16 : 24;
-  const pinFooter = height / fontScale >= PINNED_FOOTER_MIN_HEIGHT;
+  const pinFooter = height / textScale >= PINNED_FOOTER_MIN_HEIGHT;
   // Rules appear only while something is hidden behind them.
   const rule = content > viewport + 1 ? palette.border : 'transparent';
   const actions = footer ? (

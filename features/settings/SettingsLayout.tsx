@@ -14,6 +14,7 @@ import { useAppTheme } from '@/core/providers/themeContext';
 import { radius, size, spacing } from '@/core/theme/designTokens';
 import { Screen } from '@/core/ui/Screen';
 import { Text } from '@/core/ui/Text';
+import { useTightText } from '@/core/ui/useTextScale';
 
 const SECTIONS = [
   { id: 'appearance', label: 'Appearance', icon: 'palette' },
@@ -50,6 +51,7 @@ export function SettingsLayout({
   const landing = activeDestination === 'assistant' ? 'assistant' : settingsTarget;
   const { width } = useWindowDimensions();
   const wide = width >= 980;
+  const tight = useTightText();
   const scroll = useRef<ScrollView>(null);
   const offsets = useRef<Partial<Record<Destination, number>>>({});
   const [showIndexLink, setShowIndexLink] = useState(false);
@@ -111,7 +113,7 @@ export function SettingsLayout({
               alignItems: 'center',
               gap: spacing.sm,
               paddingHorizontal: spacing.sm,
-              width: wide ? '100%' : '50%',
+              width: wide || tight ? '100%' : '50%',
               minHeight: size.touchTargetMin,
               borderRadius: radius.sm,
               backgroundColor: selected ? tokens.surfaceActive : 'transparent',
@@ -177,11 +179,19 @@ export function SettingsLayout({
 
   return (
     <Screen padded={false} contentMaxWidth={1000}>
-      <View className="flex-row items-center gap-3 px-4 py-2">
-        <Text accessibilityRole="header" variant="titleLg" className="flex-1">
+      <View
+        className="flex-row items-center gap-3 px-4 py-2"
+        style={tight ? { flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 0 } : null}
+      >
+        <Text
+          accessibilityRole="header"
+          variant="titleLg"
+          // Its own line at enlarged text, so Sections never pushes Close off the screen.
+          style={tight ? { width: '100%' } : { flex: 1 }}
+        >
           Settings
         </Text>
-        {!wide && showIndexLink ? (
+        {!wide && (showIndexLink || tight) ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Settings sections"
@@ -189,7 +199,7 @@ export function SettingsLayout({
             className="flex-row items-center gap-1 px-1"
             style={{ minHeight: size.touchTargetMin }}
           >
-            <MaterialIcons name="list" size={20} color={tokens.text} />
+            {tight ? null : <MaterialIcons name="list" size={20} color={tokens.text} />}
             <Text variant="label">Sections</Text>
           </Pressable>
         ) : null}
@@ -204,7 +214,7 @@ export function SettingsLayout({
             borderRadius: radius.md,
           }}
         >
-          <MaterialIcons name="close" size={18} color={tokens.text} />
+          {tight ? null : <MaterialIcons name="close" size={18} color={tokens.text} />}
           <Text variant="bodyMd" className="font-bold">
             Close
           </Text>

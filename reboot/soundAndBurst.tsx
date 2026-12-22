@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useReducedMotion } from '@/core/theme/motion';
+import { useTextScale, useTightText } from '@/core/ui/useTextScale';
 import { V2ModalDialog } from '@/reboot/components/V2ModalDialog';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
@@ -314,12 +315,16 @@ export function RebootFXProvider({ children }: { children: React.ReactNode }) {
 
   const reduceMotion = useReducedMotion();
   const insets = useSafeAreaInsets();
-  const { width, fontScale } = useWindowDimensions();
+  const { width } = useWindowDimensions();
+  const textScale = useTextScale();
+  const tight = useTightText();
   // Messages sit above the bottom edge, clear of the header, titles and the phone tab bar.
+  // Icons are a font, which a browser enlarges with the text and a phone does not.
+  const dockIcon = Platform.OS === 'web' ? 20 * textScale : 20;
   const dockHeight =
     width >= STUDIO_LAYOUT.railBreakpoint
       ? 0
-      : (36 + 16 * fontScale) * (width / fontScale < 335 ? 2 : 1) + 10;
+      : (16 + dockIcon + 16 * textScale) * (width / textScale < 335 ? 2 : 1) + 10;
   const [toast, setToast] = useState<CelebrationToast | null>(null);
   const [milestone, setMilestone] = useState<(MilestonePayload & { id: number }) | null>(null);
   const seqRef = useRef(0);
@@ -457,6 +462,22 @@ export function RebootFXProvider({ children }: { children: React.ReactNode }) {
     ],
   );
 
+  const toastXp = toast?.xp ? (
+    <View
+      style={{
+        paddingHorizontal: 10,
+        paddingVertical: 5,
+        alignSelf: tight ? 'flex-start' : undefined,
+        borderRadius: 999,
+        backgroundColor: `${toast.color}20`,
+      }}
+    >
+      <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 12, color: palette.ink }}>
+        +{toast.xp} XP
+      </Text>
+    </View>
+  ) : null;
+
   const mAccent = milestone?.accentColor ?? palette.coral;
 
   return (
@@ -522,7 +543,7 @@ export function RebootFXProvider({ children }: { children: React.ReactNode }) {
                 color={pickOnFillInk(toast.color)}
               />
             </View>
-            <View style={{ flexShrink: 1 }}>
+            <View style={{ flexShrink: 1, gap: tight ? 6 : 0 }}>
               <Text
                 style={{
                   fontFamily: DISPLAY_FONT,
@@ -542,33 +563,14 @@ export function RebootFXProvider({ children }: { children: React.ReactNode }) {
                     color: palette.inkSoft,
                     marginTop: 1,
                   }}
-                  numberOfLines={2}
+                  numberOfLines={tight ? 4 : 2}
                 >
                   {toast.subtitle}
                 </Text>
               ) : null}
+              {tight ? toastXp : null}
             </View>
-            {toast.xp ? (
-              <View
-                style={{
-                  paddingHorizontal: 10,
-                  paddingVertical: 5,
-                  borderRadius: 999,
-                  backgroundColor: `${toast.color}20`,
-                }}
-              >
-                <Text
-                  style={{
-                    fontFamily: MONO_FONT,
-                    fontWeight: '800',
-                    fontSize: 12,
-                    color: palette.ink,
-                  }}
-                >
-                  +{toast.xp} XP
-                </Text>
-              </View>
-            ) : null}
+            {tight ? null : toastXp}
           </Animated.View>
         </View>
       ) : null}
@@ -590,6 +592,7 @@ export function RebootFXProvider({ children }: { children: React.ReactNode }) {
             <View
               style={[
                 styles.milestoneCard,
+                tight ? { padding: 16 } : null,
                 {
                   backgroundColor: palette.surface,
                   borderColor: palette.borderStrong,
