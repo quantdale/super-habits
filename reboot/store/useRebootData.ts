@@ -55,9 +55,11 @@ import {
   getPomodoroSettings,
   listPomodoroSessionsForDateRange,
   logPomodoroSession,
+  recordStudioFocus,
 } from '@/features/pomodoro/pomodoro.data';
 import {
   computeFocusMinutesForDateKey,
+  type StudioFocusLog,
   resolveAnchoredFocusSessionWindow,
 } from '@/features/pomodoro/pomodoro.domain';
 import {
@@ -218,11 +220,7 @@ export type RebootDataContextValue = {
   flipTodo: (todo: Todo) => Promise<boolean>;
   deleteTodoById: (id: string) => Promise<void>;
   reorderTodos: (orderedIds: string[]) => Promise<void>;
-  logFocusMinutes: (
-    minutes: number,
-    linkedTodo?: Todo | null,
-    timing?: { startedAtIso?: string; durationSeconds?: number },
-  ) => Promise<void>;
+  logFocusMinutes: (input: StudioFocusLog) => Promise<number>;
   createRoutineWithExercises: (input: {
     name: string;
     description: string;
@@ -1382,30 +1380,14 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
   );
 
   const logFocusMinutes = useCallback(
-    async (
-      minutes: number,
-      linkedTodo?: Todo | null,
-      timing?: { startedAtIso?: string; durationSeconds?: number },
-    ) => {
-      const durationSec = Math.max(
-        1,
-        Math.round(timing?.durationSeconds ?? Math.max(1, minutes) * 60),
-      );
-      const end = new Date();
-      const hasExplicitStart =
-        typeof timing?.startedAtIso === 'string' &&
-        Number.isFinite(Date.parse(timing.startedAtIso));
-      const { startedAtIso, endedAtIso } = hasExplicitStart
-        ? { startedAtIso: timing.startedAtIso!, endedAtIso: end.toISOString() }
-        : resolveAnchoredFocusSessionWindow(end, durationSec);
-      const id = await logPomodoroSession(startedAtIso, endedAtIso, durationSec, 'focus', {
-        linkedTodoId: linkedTodo?.id ?? null,
-        linkedTodoTitle: linkedTodo?.title ?? null,
-      });
+    async (input: StudioFocusLog) => {
+      const { id, durationSeconds } = await recordStudioFocus(input);
+      // The committed insert emits the normal section refresh (including
+      // overview). Its load error and Retry must never become a second log.
       gamification.recordAction('focus', id);
-      await refreshFocusSlice();
+      return durationSeconds;
     },
-    [gamification, refreshFocusSlice],
+    [gamification],
   );
 
   const insertValidatedRoutine = useCallback(
