@@ -146,7 +146,11 @@ export function SettingsLayout({
 
   const moduleLinks = (
     <View className="mb-4">
-      <Text accessibilityRole="header" variant="titleMd">
+      <Text
+        accessibilityRole="header"
+        {...(Platform.OS === 'web' ? { 'aria-level': 2 } : null)}
+        variant="titleMd"
+      >
         Module defaults
       </Text>
       <View className="mt-2 flex-row flex-wrap gap-2">
