@@ -88,6 +88,7 @@ import { subscribeToRewardRestore } from '@/core/backup/rewardRestoreSignal';
 import { subscribeSectionRefresh } from '@/core/notifications/sectionRefreshBus';
 import { useInAppNotices } from '@/core/providers/inAppNoticeContext';
 import { useGamification } from '@/features/gamification/gamificationContext';
+import { runGamificationHousekeeping } from '@/features/gamification/gamification.data';
 import type { savedServing } from '@/reboot/nutrition/mealLogging';
 import { levelFromXp } from '@/features/gamification/gamification.domain';
 import { useForegroundRefresh } from '@/lib/useForegroundRefresh';
@@ -1602,6 +1603,7 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
     [calorieGoal],
   );
 
+  const { refresh: refreshRewards } = gamification;
   const seedPlaygroundData = useCallback(async () => {
     if (seeding) return;
     setSeeding(true);
@@ -1833,13 +1835,19 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       }
 
       await refreshAll();
+      // Samples are written straight to the tables, so nothing has reported them for
+      // XP. Run the pass a restart would, then show its streak, level and XP.
+      await runGamificationHousekeeping().catch((err: unknown) =>
+        console.warn('[reboot] demo rewards failed:', err),
+      );
+      await refreshRewards();
     } catch (err) {
       console.warn('[reboot] seedPlaygroundData error:', err);
       setLoadError('Could not finish loading the demo workspace. Partial sample items may exist.');
     } finally {
       setSeeding(false);
     }
-  }, [seeding, todayKey, refreshAll]);
+  }, [seeding, todayKey, refreshAll, refreshRewards]);
 
   const value = useMemo<RebootDataContextValue>(
     () => ({

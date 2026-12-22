@@ -82,7 +82,7 @@ export function ConservatoryCollection({ onOpen }: { onOpen: (id: PlantSpeciesId
         }
       />
       <CollectionHeading
-        title="Living Conservatory"
+        title="Conservatory"
         note={`${totalMatureCount} ${totalMatureCount === 1 ? 'plant' : 'plants'} grown, one for every ${TASKS_PER_PLANT} finished tasks`}
       />
       <View
