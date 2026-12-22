@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 
 /**
@@ -29,7 +30,9 @@ import { resolve } from 'node:path';
  *     documented-not-fixed and must NOT acquire a forced major override.
  *
  * These assertions run against `package.json` + `package-lock.json` (not
- * `node_modules`) so they are deterministic before and after an install.
+ * `node_modules`) so they are deterministic before and after an install. The
+ * one exception is the `plist` load check: its override crosses from CommonJS
+ * to an ESM-only release, so only the installed copy can prove it still loads.
  */
 const repoRoot = resolve(__dirname, '..');
 
@@ -72,6 +75,28 @@ describe('runtime advisory overrides', () => {
     // The upstream xcode range is still recorded as-is; the override is what
     // lifts resolution out of the <11.1.1 vulnerable range.
     expect(packages['node_modules/xcode']?.dependencies?.uuid).toBe('^7.0.3');
+  });
+
+  it('pins the simple-plist plist consumer to one patched release', () => {
+    // GHSA-rwwr-mcmf-whxp covers plist <5.0.1. simple-plist is its only consumer.
+    const overrides = readJson('package.json').overrides as Record<string, unknown>;
+    expect(overrides['simple-plist']).toEqual({ plist: '5.2.2' });
+    expect(overrides.plist).toBeUndefined();
+
+    const packages = lockPackages(readJson('package-lock.json'));
+    const copies = Object.keys(packages).filter((path) => path.endsWith('node_modules/plist'));
+    expect(copies).toEqual(['node_modules/plist']);
+    expect(packages['node_modules/plist']?.version).toBe('5.2.2');
+  });
+
+  it('still loads the ESM-only plist from CommonJS simple-plist', () => {
+    // `xcode` reads `_XCCurrentVersionName` this way during iOS prebuild.
+    const simplePlist = createRequire(resolve(repoRoot, 'package.json'))('simple-plist') as {
+      parse: (text: string) => Record<string, unknown>;
+      stringify: (value: object) => string;
+    };
+    const value = { _XCCurrentVersionName: 'Model 2.xcdatamodel', count: 42, on: true };
+    expect(simplePlist.parse(simplePlist.stringify(value))).toEqual(value);
   });
 
   it('does not force the glob or minimatch majors that have no compatible fix', () => {
