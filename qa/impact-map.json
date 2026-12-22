@@ -175,7 +175,8 @@
         "e2e/workout.spec.ts",
         "e2e/workout-gym-v2.spec.ts",
         "e2e/workout-studio3d.spec.ts",
-        "e2e/workout-write-failure.spec.ts"
+        "e2e/workout-write-failure.spec.ts",
+        "e2e/settings-read-failure.spec.ts"
       ],
       "journeys": ["@p0", "@sync", "e2e/journeys/a-tuesday.spec.ts"],
       "broadRegression": true
@@ -700,6 +701,7 @@
       "e2eSpecs": [
         "e2e/settings.spec.ts",
         "e2e/settings-v2-p18.spec.ts",
+        "e2e/settings-read-failure.spec.ts",
         "e2e/enlarged-text.spec.ts",
         "e2e/local-only-mode.spec.ts",
         "e2e/journeys/settings-ripple.spec.ts"

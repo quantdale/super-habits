@@ -285,6 +285,32 @@ describe('a change made while something else is loading', () => {
     expect((await readConservatoryPrefs()).festivalOverrideByDate).toEqual(chosen);
   });
 
+  it('a failed read does not erase monument and seed choices or sealed monuments', async () => {
+    const ledger = await import('@/features/gamification/almanacLedger.data');
+    const chosen = { '2026-01-02': 'eiffel' };
+    await ledger.saveConservatoryPrefs({ festivalOverrideByDate: chosen });
+    await ledger.saveSealedMonumentStamps([
+      {
+        monumentId: 'eiffel',
+        dateKey: '2026-01-02',
+        year: 2026,
+        isFestival: false,
+        completionRatio: 1,
+        embellishmentTier: 0,
+        earnedAt: '2026-01-02T20:00:00.000Z',
+      },
+    ]);
+    const { data, run } = await mount();
+    failReads(/^SELECT value FROM app_meta .*(conservatory|almanac)/i);
+    await run(() => data().refreshAll());
+    expect(data().conservatoryPrefs.festivalOverrideByDate).toEqual(chosen);
+    expect(data().sealedMonumentStamps).toHaveLength(1);
+    await run(() => data().selectPreferredNextSpecies('sunflower'));
+    failRead = null;
+    expect((await ledger.readConservatoryPrefs()).festivalOverrideByDate).toEqual(chosen);
+    expect(await ledger.readSealedMonumentStamps()).toHaveLength(1);
+  });
+
   it('a cup of water added during a refresh is kept, and a new day starts at zero', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 6, 1, 23, 59, 59) });
     mocks.water.set('superhabits.water.2026-07-01', '3');

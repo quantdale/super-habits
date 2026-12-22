@@ -6,7 +6,7 @@
  * never synced, and never imported by pure domain files.
  */
 
-import { appMetaKeys, getAppMetaJsonOrDefault, setAppMetaJson } from '@/core/db/appMeta';
+import { appMetaKeys, readAppMetaJson, setAppMetaJson } from '@/core/db/appMeta';
 import { getDatabase } from '@/core/db/client';
 
 export type MonumentStampRecord = {
@@ -122,7 +122,7 @@ function normalizeConservatoryPrefs(value: unknown): ConservatoryUserPrefs | nul
 
 export async function readSealedMonumentStamps(): Promise<MonumentStampRecord[]> {
   const db = await getDatabase();
-  return getAppMetaJsonOrDefault<MonumentStampRecord[]>(
+  return readAppMetaJson<MonumentStampRecord[]>(
     db,
     appMetaKeys.almanacMonumentStamps,
     [],
@@ -138,7 +138,7 @@ export async function saveSealedMonumentStamps(stamps: MonumentStampRecord[]): P
 
 export async function readConservatoryPrefs(): Promise<ConservatoryUserPrefs> {
   const db = await getDatabase();
-  return getAppMetaJsonOrDefault<ConservatoryUserPrefs>(
+  return readAppMetaJson<ConservatoryUserPrefs>(
     db,
     appMetaKeys.conservatoryPrefs,
     {},

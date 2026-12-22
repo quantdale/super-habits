@@ -9,7 +9,7 @@ import { readableAccent, tintOver } from '@/core/theme/contrast';
 import type { WorkoutEffortScale, WorkoutWeightUnit } from '@/core/db/types';
 import { enqueueBackupSettingsRecord } from '@/core/sync/syncedMutation';
 import {
-  getWorkoutPreferences,
+  readWorkoutPreferences,
   saveWorkoutPreferences,
   type WorkoutPreferences,
 } from '@/features/workout/workout.data';
@@ -38,7 +38,7 @@ export function SettingsWorkoutSection() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const prefs = await getWorkoutPreferences();
+      const prefs = await readWorkoutPreferences();
       setWorkoutPreferences(prefs);
       setEffortScale(prefs.effortScale);
       setTrainingWeightUnit(prefs.trainingWeightUnit ?? 'kg');
@@ -62,7 +62,7 @@ export function SettingsWorkoutSection() {
     try {
       // Always merge against latest persisted preferences so changes made in
       // SettingsNotificationsSection during the same visit are never overwritten.
-      const current = await getWorkoutPreferences();
+      const current = await readWorkoutPreferences();
       const next: WorkoutPreferences = { ...current, effortScale: nextScale };
       await saveWorkoutPreferences(next);
       setWorkoutPreferences(next);
@@ -88,7 +88,7 @@ export function SettingsWorkoutSection() {
     setError(null);
     setSavedNote(null);
     try {
-      const current = await getWorkoutPreferences();
+      const current = await readWorkoutPreferences();
       const next: WorkoutPreferences = { ...current, trainingWeightUnit: nextUnit };
       await saveWorkoutPreferences(next);
       // A session captures the unit when it starts, so the studio underneath must
@@ -121,7 +121,7 @@ export function SettingsWorkoutSection() {
           </Text>
           <View className="mt-2 flex-row flex-wrap gap-2">
             {(['off', 'rir', 'rpe'] as WorkoutEffortScale[]).map((scale) => {
-              const active = effortScale === scale;
+              const active = workoutPreferences !== null && effortScale === scale;
               return (
                 <Pressable
                   key={scale}
@@ -160,7 +160,7 @@ export function SettingsWorkoutSection() {
           </Text>
           <View className="mt-2 flex-row flex-wrap gap-2">
             {(['kg', 'lb'] as WorkoutWeightUnit[]).map((unit) => {
-              const active = trainingWeightUnit === unit;
+              const active = workoutPreferences !== null && trainingWeightUnit === unit;
               return (
                 <Pressable
                   key={unit}

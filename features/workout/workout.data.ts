@@ -7,6 +7,7 @@ import {
   deleteAppMetaKey,
   getAppMetaText,
   getAppMetaJsonOrDefault,
+  readAppMetaJson,
   setAppMetaJson,
 } from '@/core/db/appMeta';
 import { withSQLiteTransaction } from '@/core/db/transactions';
@@ -3806,18 +3807,21 @@ export async function getWorkoutPreferences(): Promise<WorkoutPreferences> {
 }
 
 /**
- * Unlike `getWorkoutPreferences`, this rejects when the setting cannot be read, so a
- * failed read is never taken for a choice of kg.
+ * Unlike `getWorkoutPreferences`, this rejects when the preferences cannot be read, so
+ * defaults are never saved over, or shown as, the user's choices.
  */
-export async function readTrainingWeightUnit(): Promise<WorkoutWeightUnit> {
+export async function readWorkoutPreferences(): Promise<WorkoutPreferences> {
   const db = await getDatabase();
-  const stored = await getAppMetaText(db, appMetaKeys.workoutPreferences);
-  if (stored === null) return 'kg';
-  try {
-    return normalizeWorkoutPreferences(JSON.parse(stored))?.trainingWeightUnit ?? 'kg';
-  } catch {
-    return 'kg';
-  }
+  return readAppMetaJson(
+    db,
+    appMetaKeys.workoutPreferences,
+    DEFAULT_WORKOUT_PREFERENCES,
+    normalizeWorkoutPreferences,
+  );
+}
+
+export async function readTrainingWeightUnit(): Promise<WorkoutWeightUnit> {
+  return (await readWorkoutPreferences()).trainingWeightUnit ?? 'kg';
 }
 
 export async function saveWorkoutPreferences(preferences: WorkoutPreferences): Promise<void> {
