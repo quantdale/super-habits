@@ -142,14 +142,21 @@ test('the offline notice leaves the navigation uncovered', async ({ page, contex
   await context.setOffline(false);
 });
 
-test('the greeting stays clear of Start Focus at every wide width', async ({ page }) => {
+test('the greeting stays clear of the Focus button at every wide width', async ({ page }) => {
   // The longest greeting.
   await page.clock.setFixedTime(new Date('2026-08-12T14:00:00'));
   await goToTab(page, 'overview');
   const panel = page.locator('#sh-section-panel-overview');
   const greeting = panel.getByRole('heading', { name: 'Good afternoon', exact: true });
-  const start = panel.getByRole('button', { name: /^Start \d+m Focus$/ });
-  for (const width of [675, 683, 700, 768, 980, 986, 1024, 1366, 1440, 1920]) {
+  const start = panel.getByRole('button', { name: /^Start \d+m Focus$|^Open Focus/ });
+  const widths = [675, 683, 700, 768, 980, 986, 1024, 1366, 1440, 1920];
+  // The last pass has a session running, whose button is the longer one.
+  for (const [index, width] of [...widths, ...widths].entries()) {
+    if (index === widths.length) {
+      await start.click();
+      await switchSection(page, 'overview');
+      await expect(start).toContainText('Open Focus · 25 min left');
+    }
     await page.setViewportSize({ width, height: 900 });
     await expect(greeting).toBeVisible();
     const gap = await greeting.evaluate(
