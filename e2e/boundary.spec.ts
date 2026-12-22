@@ -187,9 +187,9 @@ test.describe('Habits — boundary inputs', () => {
     await expect(page.locator('body')).not.toContainText('undefined');
 
     await goToTab(page, 'momentum');
-    await expect(page.locator('#sh-section-panel-momentum').getByText('0/7 days')).toBeVisible({
-      timeout: 15_000,
-    });
+    await expect(
+      page.locator('#sh-section-panel-momentum').getByLabel('0 active days in the last week'),
+    ).toBeVisible({ timeout: 15_000 });
     await expect(page.locator('body')).not.toContainText('NaN');
     await expect(page.locator('body')).not.toContainText('undefined');
   });

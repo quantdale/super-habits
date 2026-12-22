@@ -8,7 +8,8 @@ import {
 import { TAB_LABELS } from './navigation';
 
 const SECTION_HEADINGS: Record<keyof typeof TAB_LABELS, string | RegExp> = {
-  overview: /Good (morning|afternoon|evening)/i,
+  // The greeting gives way to the outcome once everything due is finished.
+  overview: /Good (morning|afternoon|evening)|All done today/i,
   todos: 'Tasks',
   habits: 'Habits',
   pomodoro: 'Focus',

@@ -147,13 +147,14 @@ test.describe('Gamification', () => {
     await returnToApp(page);
   });
 
-  test('opens the Passport page from the Today studio shortcut', async ({ page }) => {
+  test('opens Passport from Today in one step', async ({ page }) => {
     await createDailyHabit(page, HABIT, '1');
     await switchSection(page, 'overview');
 
+    // Today no longer repeats the shell's own Passport control.
     await page
-      .locator('#sh-section-panel-overview')
-      .getByRole('button', { name: /^Passport & Relics,/ })
+      .getByRole('tablist', { name: 'Section tabs' })
+      .getByRole('tab', { name: 'Passport', exact: true })
       .click();
 
     const passport = page.locator('#sh-section-panel-momentum');

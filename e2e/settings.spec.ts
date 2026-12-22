@@ -72,6 +72,7 @@ test.describe('Settings backup restore', () => {
     await submitTodoModal(page, { waitForClose: true });
     await goToTab(page, 'overview');
     const today = page.locator('#sh-section-panel-overview');
+    await today.getByLabel('Toggle daily energy and 7-day rhythm', { exact: true }).click();
     await page.getByRole('button', { name: 'Open settings', exact: true }).click();
     await page.getByRole('textbox', { name: 'Focus minutes', exact: true }).fill('35');
     await page.getByRole('button', { name: 'Save timer defaults' }).click();
@@ -80,10 +81,16 @@ test.describe('Settings backup restore', () => {
 
     // Read the studio under the dialog: closing also refreshes, which would hide a late update.
     await expect(today).toContainText('Start 35m Focus');
-    await expect(today).toContainText('/ 2400 kcal');
+    await expect(today).toContainText('of 2400');
 
     await page.getByRole('button', { name: 'Close settings', exact: true }).click();
     await expect(page.locator('#sh-section-panel-settings')).toHaveCount(0);
-    expect(await today.innerText()).toMatch(/Start 35m Focus[\s\S]*\/ 2400 kcal/);
+    expect(await today.innerText()).toMatch(/Start 35m Focus[\s\S]*of 2400/);
+
+    // The button starts what it advertises, not a fixed 25 minutes.
+    await today.getByRole('button', { name: 'Start 35m Focus', exact: true }).click();
+    const focus = page.locator('#sh-section-panel-pomodoro');
+    await expect(focus.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
+    await expect(focus.getByText(/^3[45]:\d\d$/).first()).toBeVisible();
   });
 });

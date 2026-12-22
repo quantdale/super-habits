@@ -145,7 +145,10 @@ export function RebootAppShell() {
   const quickSavingRef = useRef(false);
 
   const handleLaunchFocus = (todo?: Todo | null) => {
-    void session.dispatchFocus(todo ? { kind: 'task', todo } : { kind: 'start', minutes: 25 });
+    // The generic button advertises the saved default, so start exactly that.
+    void session.dispatchFocus(
+      todo ? { kind: 'task', todo } : { kind: 'start', minutes: data.pomodoroDefaultMinutes },
+    );
     setActiveDestination('pomodoro');
   };
 

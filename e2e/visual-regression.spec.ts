@@ -218,13 +218,17 @@ async function openWithFixture(
     .poll(() => page.evaluate(() => document.documentElement.dataset.dbReady))
     .toBe('true');
   if (fixture === 'TYPICAL' || fixture === 'HEAVY') {
-    await expect(page.getByText('Good evening.').first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText('Good evening', { exact: true }).first()).toBeVisible({
+      timeout: 20_000,
+    });
     await expect(page.getByRole('button', { name: /^Start \d+m Focus$/i }).first()).toBeVisible({
       timeout: 20_000,
     });
     await expectHydratedStreak(page);
   } else if (fixture === null) {
-    await expect(page.getByText('Good evening.').first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText('Good evening', { exact: true }).first()).toBeVisible({
+      timeout: 20_000,
+    });
     await expect(page.getByRole('button', { name: 'Try a Demo Day', exact: true })).toBeVisible({
       timeout: 20_000,
     });
@@ -286,13 +290,13 @@ test.beforeEach(async ({ page }) => {
 test.describe('W15 shell', () => {
   test('today first-run (phone, light)', async ({ page }) => {
     await openWithFixture(page, PHONE, null);
-    await expect(page.getByText('Good evening.')).toBeVisible();
+    await expect(page.getByText('Good evening', { exact: true })).toBeVisible();
     await capture(page, 'shell-today-first-run-390-light');
   });
 
   test('today populated (phone, light)', async ({ page }) => {
     await openWithFixture(page, PHONE, 'TYPICAL');
-    await expect(page.getByText('Good evening.')).toBeVisible();
+    await expect(page.getByText('Good evening', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: /^Start \d+m Focus$/i }).first()).toBeVisible();
     await capture(page, 'shell-today-390-light');
   });
@@ -473,7 +477,7 @@ test.describe('W15 states', () => {
 
   test('today first-run (narrow phone, light)', async ({ page }) => {
     await openWithFixture(page, PHONE_NARROW, null);
-    await expect(page.getByText('Good evening.')).toBeVisible();
+    await expect(page.getByText('Good evening', { exact: true })).toBeVisible();
     await capture(page, 'shell-today-first-run-360-light');
   });
 });
@@ -619,7 +623,7 @@ test.describe('W15 capture readiness self-checks', () => {
       'strict-comparison control only runs in comparison mode, never in --update-snapshots mode',
     );
     await openWithFixture(page, PHONE, 'TYPICAL');
-    await expect(page.getByText('Good evening.')).toBeVisible();
+    await expect(page.getByText('Good evening', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: /^Start \d+m Focus$/i }).first()).toBeVisible();
     await prepareCapture(page);
     const strict = {

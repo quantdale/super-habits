@@ -546,7 +546,7 @@ export function SanctuaryHome({
 
   const startFocus = (
     <TactileButton
-      label="Start 25m Focus"
+      label={`Start ${data.pomodoroDefaultMinutes}m Focus`}
       icon="play"
       tone="surface"
       onPress={() => onLaunchFocus()}
