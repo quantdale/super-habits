@@ -311,6 +311,96 @@ describe('a change made while something else is loading', () => {
     expect(await ledger.readSealedMonumentStamps()).toHaveLength(1);
   });
 
+  describe('when the first read of the conservatory choices fails', () => {
+    const PREFS_READ = /^SELECT value FROM app_meta .*conservatory/i;
+    const chosen = { festivalOverrideByDate: { '2026-01-02': 'eiffel' } };
+
+    it.each([
+      {
+        choice: 'seed',
+        choose: () => store!.data().selectPreferredNextSpecies('sunflower'),
+        saved: () => ({ ...chosen, preferredNextSpeciesId: 'sunflower' }),
+      },
+      {
+        choice: 'monument',
+        choose: () => store!.data().selectTodayMonumentOverride('eiffel'),
+        saved: () => ({
+          festivalOverrideByDate: {
+            ...chosen.festivalOverrideByDate,
+            [store!.data().todayKey]: 'eiffel',
+          },
+        }),
+      },
+    ])('choosing a $choice keeps the stored ones', async ({ choose, saved }) => {
+      const ledger = await import('@/features/gamification/almanacLedger.data');
+      await ledger.saveConservatoryPrefs(chosen);
+      failReads(PREFS_READ);
+      const { run } = await mount();
+      await expect(run(choose)).rejects.toThrow('injected read failure');
+      failRead = null;
+      expect(await ledger.readConservatoryPrefs()).toEqual(chosen);
+      await run(choose);
+      expect(await ledger.readConservatoryPrefs()).toEqual(saved());
+    });
+
+    it('the species of a plant past the first 24 is recorded only after a later read', async () => {
+      const ledger = await import('@/features/gamification/almanacLedger.data');
+      const stored = { ...chosen, preferredNextSpeciesId: 'sakura' };
+      await ledger.saveConservatoryPrefs(stored);
+      await db.runAsync(
+        `WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 479)
+         INSERT INTO todos (id, title, completed, completed_at, created_at, updated_at)
+         SELECT 'todo_' || i, 'Old', 1, '2026-01-01T00:00:00.000Z',
+                '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z' FROM n`,
+      );
+      failReads(PREFS_READ);
+      const { data, run, waitFor } = await mount();
+      await run(() => data().refreshAll());
+      expect(data().taskConservatory.activePlant.plantNumber).toBe(25);
+      failRead = null;
+      expect(await ledger.readConservatoryPrefs()).toEqual(stored);
+
+      await run(() => data().refreshAll());
+      await waitFor(() => data().conservatoryPrefs.speciesByPlantNumber !== undefined);
+      expect(await ledger.readConservatoryPrefs()).toEqual({
+        ...stored,
+        speciesByPlantNumber: { 25: 'sakura' },
+      });
+    });
+  });
+
+  it('monuments of past days are sealed only once the stored ones have been read', async () => {
+    const ledger = await import('@/features/gamification/almanacLedger.data');
+    const { addHabit, incrementHabit } = await import('@/features/habits/habits.data');
+    const stamp = {
+      monumentId: 'eiffel',
+      dateKey: '2026-01-02',
+      year: 2026,
+      isFestival: false,
+      completionRatio: 1,
+      embellishmentTier: 0,
+      earnedAt: '2026-01-02T20:00:00.000Z',
+    } as const;
+    await ledger.saveSealedMonumentStamps([stamp]);
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 6, 1, 12) });
+    await incrementHabit(await addHabit('Read', 1));
+    vi.setSystemTime(new Date(2026, 6, 2, 12));
+    failReads(/^SELECT value FROM app_meta .*almanac/i);
+    const { data, run, waitFor } = await mount();
+    // The day is worth sealing: only the unread stamps hold it back.
+    await waitFor(() =>
+      Object.values(data().almanacCollection.byMonumentId).some((entry) => entry.unlocked),
+    );
+    await run(() => data().refreshAll());
+    failRead = null;
+    expect(await ledger.readSealedMonumentStamps()).toEqual([stamp]);
+
+    await run(() => data().refreshAll());
+    await waitFor(() => data().sealedMonumentStamps.length > 1);
+    const days = (await ledger.readSealedMonumentStamps()).map((sealed) => sealed.dateKey);
+    expect(days).toEqual(expect.arrayContaining(['2026-01-02', '2026-07-01']));
+  });
+
   it('a cup of water added during a refresh is kept, and a new day starts at zero', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 6, 1, 23, 59, 59) });
     mocks.water.set('superhabits.water.2026-07-01', '3');

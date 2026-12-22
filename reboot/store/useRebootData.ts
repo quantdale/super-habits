@@ -1108,7 +1108,10 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
 
   const selectTodayMonumentOverride = useCallback(
     async (monumentId: MonumentId | null) => {
-      const current = conservatoryPrefsRef.current;
+      // Until the stored choices are known, saving would erase them.
+      const current = conservatoryPrefsLoaded
+        ? conservatoryPrefsRef.current
+        : await readConservatoryPrefs();
       const nextOverrides: Record<string, string> = {
         ...(current.festivalOverrideByDate ?? {}),
       };
@@ -1128,20 +1131,25 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       conservatoryPrefsRef.current = nextPrefs;
       setConservatoryPrefs(nextPrefs);
     },
-    [todayKey],
+    [conservatoryPrefsLoaded, todayKey],
   );
 
-  const selectPreferredNextSpecies = useCallback(async (speciesId: PlantSpeciesId | null) => {
-    const current = conservatoryPrefsRef.current;
-    const nextPrefs: ConservatoryUserPrefs = {
-      ...current,
-      preferredNextSpeciesId: speciesId,
-    };
-    await saveConservatoryPrefs(nextPrefs);
-    conservatoryPrefsSavesRef.current += 1;
-    conservatoryPrefsRef.current = nextPrefs;
-    setConservatoryPrefs(nextPrefs);
-  }, []);
+  const selectPreferredNextSpecies = useCallback(
+    async (speciesId: PlantSpeciesId | null) => {
+      const current = conservatoryPrefsLoaded
+        ? conservatoryPrefsRef.current
+        : await readConservatoryPrefs();
+      const nextPrefs: ConservatoryUserPrefs = {
+        ...current,
+        preferredNextSpeciesId: speciesId,
+      };
+      await saveConservatoryPrefs(nextPrefs);
+      conservatoryPrefsSavesRef.current += 1;
+      conservatoryPrefsRef.current = nextPrefs;
+      setConservatoryPrefs(nextPrefs);
+    },
+    [conservatoryPrefsLoaded],
+  );
 
   // Never report empty while loading, on read error, or when any durable records exist (P03, P04).
   const isEmptyWorkspace =
