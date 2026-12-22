@@ -233,7 +233,8 @@ test.describe('Calories', () => {
       ),
     ).toEqual([
       {
-        food_name: 'Porridge ×1.5',
+        // The app's own portion carries an invisible mark that a typed "×1.5" never has.
+        food_name: 'Porridge ×1.5\u200B',
         calories: 450,
         protein: 15,
         carbs: 75,
@@ -245,6 +246,58 @@ test.describe('Calories', () => {
     expect(
       await queryRows(page, `SELECT calories FROM saved_meals WHERE food_name = 'Porridge'`),
     ).toEqual([{ calories: 300 }]);
+  });
+
+  test('a typed name ending in "×2" is reused whole, alone or in portions', async ({ page }) => {
+    const panel = page.locator('#sh-section-panel-calories');
+    const dialog = page.getByRole('dialog', { name: 'Log food' });
+    const submit = dialog.getByRole('button', { name: 'Log food', exact: true });
+    const reuse = async (row: RegExp) => {
+      await panel.getByRole('button', { name: 'Log a recent or saved meal', exact: true }).click();
+      await dialog.getByLabel('Search recent and saved meals').fill('protein bar ×2');
+      await dialog.getByRole('button', { name: row }).first().click();
+    };
+
+    await panel.getByRole('button', { name: 'Log Snack, 0 entries, 0 kcal', exact: true }).click();
+    await dialog.getByLabel('Meal name').fill('Protein bar ×2');
+    await dialog.getByLabel('Calories (kcal)').fill('401');
+    await dialog.getByLabel('Protein (g)').fill('21');
+    await submit.click();
+    await expect(dialog).toBeHidden({ timeout: 15_000 });
+
+    await reuse(/^Review Protein bar ×2, Snack, 401 kcal/);
+    await expect(dialog.getByLabel('Meal name')).toHaveValue('Protein bar ×2');
+    await expect(dialog.getByText('1 serving', { exact: true })).toBeVisible();
+    await expect(dialog.getByLabel('Calories (kcal)')).toHaveValue('401');
+    await dialog.getByRole('button', { name: 'Decrease portion', exact: true }).click();
+    await submit.click();
+    await expect(dialog).toBeHidden({ timeout: 15_000 });
+
+    // The half portion reads back as half of the typed food, with its odd amounts exact.
+    await reuse(/^Review Protein bar ×2 ×0\.5/);
+    await expect(dialog.getByLabel('Meal name')).toHaveValue('Protein bar ×2');
+    await expect(dialog.getByText('0.5 servings', { exact: true })).toBeVisible();
+    for (let i = 0; i < 3; i += 1) {
+      await dialog.getByRole('button', { name: 'Increase portion', exact: true }).click();
+    }
+    await expect(dialog.getByLabel('Calories (kcal)')).toHaveValue('802');
+    await submit.click();
+    await expect(dialog).toBeHidden({ timeout: 15_000 });
+    await expect(panel.getByText('1,404 / 2,000 kcal')).toBeVisible();
+
+    expect(
+      await queryRows(
+        page,
+        `SELECT food_name, calories, protein FROM calorie_entries WHERE deleted_at IS NULL ORDER BY calories`,
+      ),
+    ).toEqual([
+      { food_name: 'Protein bar ×2 ×0.5\u200B', calories: 201, protein: 11 },
+      { food_name: 'Protein bar ×2', calories: 401, protein: 21 },
+      { food_name: 'Protein bar ×2 ×2\u200B', calories: 802, protein: 42 },
+    ]);
+    expect(
+      await queryRows(page, `SELECT food_name, calories, protein, use_count FROM saved_meals`),
+    ).toEqual([{ food_name: 'Protein bar ×2', calories: 401, protein: 21, use_count: 3 }]);
   });
 
   test('a calorie-only entry stores no macros and says so', async ({ page }) => {
