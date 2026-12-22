@@ -26,6 +26,7 @@ import {
   MONO_FONT,
   SANS_FONT,
   SERIF_FONT,
+  STUDIO_TYPE,
   pickOnFillInk,
   useWorldTheme,
 } from '@/reboot/theme';
@@ -71,7 +72,7 @@ export function TactileButton({
   style?: StyleProp<ViewStyle>;
 }) {
   const { palette } = useWorldTheme();
-  const { playSound } = useRebootFX();
+  const { playSound, reduceMotion } = useRebootFX();
   const [pressed, setPressed] = useState(false);
 
   const toneMap: Record<
@@ -195,7 +196,7 @@ export function TactileButton({
     },
   }[size];
 
-  const isDown = pressed && !disabled;
+  const isDown = pressed && !disabled && !reduceMotion;
 
   return (
     <Pressable
@@ -216,8 +217,7 @@ export function TactileButton({
           minHeight: 44,
           minWidth: 44,
           opacity: disabled ? 0.45 : 1,
-          paddingTop: resolved.hasLip && isDown ? metrics.lip - 1 : 0,
-          paddingBottom: resolved.hasLip && isDown ? 0 : 0,
+          maxWidth: '100%',
         },
         Platform.OS === 'web'
           ? ({ cursor: disabled ? 'not-allowed' : 'pointer', userSelect: 'none' } as ViewStyle)
@@ -234,7 +234,8 @@ export function TactileButton({
           minHeight: 44,
           minWidth: 44,
           backgroundColor: resolved.bg,
-          paddingVertical: metrics.py,
+          paddingTop: metrics.py + (resolved.hasLip && isDown ? metrics.lip - 0.5 : 0),
+          paddingBottom: metrics.py,
           paddingHorizontal: metrics.px,
           borderRadius: metrics.radius,
           borderWidth: resolved.hasLip ? 1.5 : 0,
@@ -267,8 +268,9 @@ export function TactileButton({
               fontSize: metrics.fontSize,
               color: resolved.fg,
               letterSpacing: -0.1,
+              flexShrink: 1,
+              textAlign: 'center',
             }}
-            numberOfLines={1}
           >
             {label}
           </Text>
@@ -302,6 +304,7 @@ export function TactileCard({
   containerStyle?: StyleProp<ViewStyle>;
 }) {
   const { palette } = useWorldTheme();
+  const { reduceMotion } = useRebootFX();
   const [scale] = useState(() => new Animated.Value(1));
 
   const isDarkStage = variant === 'darkStage';
@@ -357,9 +360,11 @@ export function TactileCard({
 
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={onPress}
       style={[containerStyle, Platform.OS === 'web' ? { cursor: 'pointer' } : null]}
       onPressIn={() => {
+        if (reduceMotion) return;
         Animated.spring(scale, {
           toValue: 0.982,
           tension: 340,
@@ -368,6 +373,7 @@ export function TactileCard({
         }).start();
       }}
       onPressOut={() => {
+        if (reduceMotion) return;
         Animated.spring(scale, {
           toValue: 1,
           tension: 260,
@@ -376,7 +382,7 @@ export function TactileCard({
         }).start();
       }}
     >
-      <Animated.View style={[cardStyle, { transform: [{ scale }] }, style]}>
+      <Animated.View style={[cardStyle, { transform: reduceMotion ? [] : [{ scale }] }, style]}>
         {children}
       </Animated.View>
     </Pressable>
@@ -608,27 +614,28 @@ export function RitualCheckButton({
   compact?: boolean;
 }) {
   const { palette } = useWorldTheme();
-  const { playSound } = useRebootFX();
+  const { playSound, reduceMotion } = useRebootFX();
   const [pressed, setPressed] = useState(false);
   const [bounce] = useState(() => new Animated.Value(1));
   const doneFg = pickOnFillInk(color);
   const brightDone = doneFg !== '#FFFFFF';
 
   const fire = () => {
-    Animated.sequence([
-      Animated.spring(bounce, {
-        toValue: 0.97,
-        tension: 380,
-        friction: 20,
-        useNativeDriver: Platform.OS !== 'web',
-      }),
-      Animated.spring(bounce, {
-        toValue: 1,
-        tension: 260,
-        friction: 16,
-        useNativeDriver: Platform.OS !== 'web',
-      }),
-    ]).start();
+    if (!reduceMotion)
+      Animated.sequence([
+        Animated.spring(bounce, {
+          toValue: 0.97,
+          tension: 380,
+          friction: 20,
+          useNativeDriver: Platform.OS !== 'web',
+        }),
+        Animated.spring(bounce, {
+          toValue: 1,
+          tension: 260,
+          friction: 16,
+          useNativeDriver: Platform.OS !== 'web',
+        }),
+      ]).start();
     onComplete();
   };
 
@@ -668,13 +675,10 @@ export function RitualCheckButton({
           accessibilityRole="button"
           accessibilityLabel={done ? 'Completed' : progressLabel}
           accessibilityState={{ checked: done }}
-          onPressIn={() => setPressed(true)}
+          onPressIn={() => setPressed(!reduceMotion)}
           onPressOut={() => setPressed(false)}
           onPress={fire}
-          style={[
-            Platform.OS === 'web' ? { cursor: 'pointer', userSelect: 'none' } : null,
-            { paddingTop: pressed ? 3 : 0 },
-          ]}
+          style={[Platform.OS === 'web' ? { cursor: 'pointer', userSelect: 'none' } : null]}
         >
           <View
             style={{
@@ -682,8 +686,9 @@ export function RitualCheckButton({
               alignItems: 'center',
               justifyContent: 'center',
               gap: 7,
-              height: compact ? 44 : 46,
-              paddingHorizontal: 14,
+              minHeight: compact ? 44 : 46,
+              paddingTop: pressed ? 3 : 0,
+              paddingHorizontal: 12,
               borderRadius: 15,
               backgroundColor: done ? color : palette.surfaceSubtle,
               borderWidth: 1.5,
@@ -714,8 +719,9 @@ export function RitualCheckButton({
                 fontWeight: '800',
                 fontSize: compact ? 13 : 14,
                 color: done ? doneFg : palette.ink,
+                flexShrink: 1,
+                textAlign: 'center',
               }}
-              numberOfLines={1}
             >
               {done ? (compact ? 'Done' : 'Completed') : progressLabel}
             </Text>
@@ -791,7 +797,7 @@ export function WaterVesselWidget({
   onRemoveCup: () => void;
 }) {
   const { palette } = useWorldTheme();
-  const { playSound } = useRebootFX();
+  const { playSound, reduceMotion } = useRebootFX();
   const uid = useId().replace(/:/g, '');
   const ratio = Math.max(0, Math.min(1, cups / Math.max(1, goalCups)));
   const liquidTop = 104 - ratio * 84; // y coordinate from 104 (empty) to 20 (full)
@@ -800,20 +806,21 @@ export function WaterVesselWidget({
 
   const handleDrink = () => {
     playSound('splash');
-    Animated.sequence([
-      Animated.spring(pulse, {
-        toValue: 1.07,
-        tension: 320,
-        friction: 10,
-        useNativeDriver: Platform.OS !== 'web',
-      }),
-      Animated.spring(pulse, {
-        toValue: 1,
-        tension: 240,
-        friction: 14,
-        useNativeDriver: Platform.OS !== 'web',
-      }),
-    ]).start();
+    if (!reduceMotion)
+      Animated.sequence([
+        Animated.spring(pulse, {
+          toValue: 1.07,
+          tension: 320,
+          friction: 10,
+          useNativeDriver: Platform.OS !== 'web',
+        }),
+        Animated.spring(pulse, {
+          toValue: 1,
+          tension: 240,
+          friction: 14,
+          useNativeDriver: Platform.OS !== 'web',
+        }),
+      ]).start();
     onAddCup();
   };
 
@@ -882,6 +889,8 @@ export function WaterVesselWidget({
         {/* Faceted Low-Poly Matte Hydration Carafe */}
         <Animated.View style={{ transform: [{ scale: pulse }] }}>
           <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Add one glass of water"
             onPress={handleDrink}
             style={Platform.OS === 'web' ? { cursor: 'pointer' } : null}
           >
@@ -1021,8 +1030,8 @@ export function StudioHeader({
   squiggleColor,
   rightSlot,
 }: {
-  kicker: string;
-  kickerColor: string;
+  kicker?: string;
+  kickerColor?: string;
   title: string;
   subtitle?: string;
   squiggleColor?: string;
@@ -1037,33 +1046,41 @@ export function StudioHeader({
         alignItems: 'flex-end',
         justifyContent: 'space-between',
         flexWrap: 'wrap',
-        gap: 14,
-        marginBottom: 20,
+        gap: 10,
+        marginBottom: 12,
       }}
     >
-      <View style={{ flexShrink: 1, minWidth: 220 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 4 }}>
-          <View style={{ width: 8, height: 8, borderRadius: 99, backgroundColor: kickerColor }} />
-          <Text
-            style={{
-              fontFamily: SANS_FONT,
-              fontWeight: '800',
-              fontSize: 11,
-              letterSpacing: 1.2,
-              textTransform: 'uppercase',
-              color: kickerColor,
-            }}
-          >
-            {kicker}
-          </Text>
-        </View>
+      <View style={{ flexShrink: 1, maxWidth: '100%' }}>
+        {kicker ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 4 }}>
+            <View
+              style={{
+                width: 8,
+                height: 8,
+                borderRadius: 99,
+                backgroundColor: kickerColor ?? palette.inkSoft,
+              }}
+            />
+            <Text
+              style={{
+                fontFamily: SANS_FONT,
+                fontWeight: '800',
+                fontSize: 11,
+                letterSpacing: 1.2,
+                textTransform: 'uppercase',
+                color: kickerColor ?? palette.inkSoft,
+                flexShrink: 1,
+              }}
+            >
+              {kicker}
+            </Text>
+          </View>
+        ) : null}
         <Text
+          accessibilityRole="header"
           style={{
-            fontFamily: DISPLAY_FONT,
-            fontWeight: '800',
-            fontSize: 34,
-            lineHeight: 38,
-            letterSpacing: -0.9,
+            ...STUDIO_TYPE.title,
+            letterSpacing: -0.5,
             color: palette.ink,
           }}
         >
@@ -1089,7 +1106,9 @@ export function StudioHeader({
         ) : null}
       </View>
       {rightSlot ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>{rightSlot}</View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+          {rightSlot}
+        </View>
       ) : null}
     </View>
   );
@@ -1103,12 +1122,14 @@ export function FilterChip({
   active,
   accent,
   count,
+  disabled,
   onPress,
 }: {
   label: string;
   active: boolean;
   accent: string;
   count?: number;
+  disabled?: boolean;
   onPress: () => void;
 }) {
   const { palette } = useWorldTheme();
@@ -1121,7 +1142,8 @@ export function FilterChip({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={typeof count === 'number' ? `${label} (${count})` : label}
-      accessibilityState={{ selected: active }}
+      disabled={disabled}
+      accessibilityState={{ selected: active, disabled }}
       onPress={() => {
         playSound('tap');
         onPress();
@@ -1134,8 +1156,9 @@ export function FilterChip({
           gap: 6,
           minHeight: 44,
           minWidth: 44,
-          paddingHorizontal: 14,
-          paddingVertical: 10,
+          maxWidth: '100%',
+          paddingHorizontal: 12,
+          paddingVertical: 8,
           borderRadius: 999,
           backgroundColor: active ? accent : palette.surface,
           borderWidth: 1.5,
@@ -1148,9 +1171,9 @@ export function FilterChip({
     >
       <Text
         style={{
-          fontFamily: SANS_FONT,
-          fontWeight: '700',
-          fontSize: 13,
+          ...STUDIO_TYPE.label,
+          flexShrink: 1,
+          textAlign: 'center',
           color: active ? activeInk : palette.inkSoft,
         }}
       >
@@ -1185,6 +1208,7 @@ export function FilterChip({
  * Animated pulsing equalizer bars for live Focus soundscapes.
  */
 export function LiveSoundBars({ active, color }: { active: boolean; color: string }) {
+  const { reduceMotion } = useRebootFX();
   const [bars] = useState(() => [
     new Animated.Value(0.35),
     new Animated.Value(0.65),
@@ -1193,8 +1217,8 @@ export function LiveSoundBars({ active, color }: { active: boolean; color: strin
   ]);
 
   useEffect(() => {
-    if (!active) {
-      bars.forEach((b) => b.setValue(0.25));
+    if (!active || reduceMotion) {
+      bars.forEach((b, index) => b.setValue(active ? (index % 2 === 0 ? 0.5 : 0.85) : 0.25));
       return;
     }
     const anims = bars.map((val, idx) =>
@@ -1217,7 +1241,7 @@ export function LiveSoundBars({ active, color }: { active: boolean; color: strin
     );
     anims.forEach((a) => a.start());
     return () => anims.forEach((a) => a.stop());
-  }, [active, bars]);
+  }, [active, bars, reduceMotion]);
 
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 3, height: 18 }}>

@@ -1,12 +1,15 @@
 import React, { useEffect, useRef, type ReactNode } from 'react';
 import {
   Modal as RNModal,
+  ScrollView,
   Platform,
   StyleSheet,
   View,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRebootFX } from '@/reboot/rebootFxContext';
 import { dialogA11yProps } from '@/core/ui/dialogA11y';
 
 export type V2ModalDialogProps = {
@@ -25,6 +28,8 @@ export type V2ModalDialogProps = {
   backdropStyle?: StyleProp<ViewStyle>;
   /** Prefer focusing the first text input on web open (after opener capture). */
   focusFirstInput?: boolean;
+  /** A single scroll owner for sheets without their own inner scroll region. */
+  scroll?: boolean;
   children: ReactNode;
 };
 
@@ -76,15 +81,12 @@ export function V2ModalDialog({
   contentNativeID,
   backdropStyle,
   focusFirstInput = false,
+  scroll = false,
   children,
 }: V2ModalDialogProps) {
   const containerRef = useRef<View>(null);
-  const onCloseRef = useRef(onClose);
+  const { reduceMotion } = useRebootFX();
   const focusFirstInputRef = useRef(focusFirstInput);
-
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  }, [onClose]);
 
   useEffect(() => {
     focusFirstInputRef.current = focusFirstInput;
@@ -137,7 +139,8 @@ export function V2ModalDialog({
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();
-        onCloseRef.current();
+        // RN Web invokes onRequestClose on keyup. Closing on both events
+        // would also dismiss the parent of a nested dialog.
         return;
       }
 
@@ -193,19 +196,31 @@ export function V2ModalDialog({
     <RNModal
       visible={visible}
       transparent={transparent}
-      animationType={Platform.OS === 'web' ? 'none' : animationType}
+      animationType={Platform.OS === 'web' || reduceMotion ? 'none' : animationType}
       presentationStyle={presentationStyle}
       onRequestClose={onClose}
       {...dialogName}
     >
-      <View
+      <SafeAreaView
         ref={containerRef}
         nativeID={contentNativeID}
         accessibilityViewIsModal
-        style={transparent ? [styles.backdrop, backdropStyle] : [styles.fullScreen, backdropStyle]}
+        edges={transparent ? undefined : Platform.OS === 'android' ? ['top', 'left', 'right'] : []}
+        style={[transparent ? styles.backdrop : styles.fullScreen, backdropStyle]}
       >
-        {children}
-      </View>
+        {scroll ? (
+          <ScrollView
+            style={{ width: '100%' }}
+            contentContainerStyle={styles.sheetContent}
+            keyboardShouldPersistTaps="handled"
+            automaticallyAdjustKeyboardInsets
+          >
+            {children}
+          </ScrollView>
+        ) : (
+          children
+        )}
+      </SafeAreaView>
     </RNModal>
   );
 }
@@ -217,6 +232,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: 20,
+  },
+  sheetContent: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 8,
   },
   fullScreen: {
     flex: 1,

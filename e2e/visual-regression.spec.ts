@@ -222,12 +222,7 @@ async function openWithFixture(
     await expect(page.getByRole('button', { name: /^Start \d+m Focus$/i }).first()).toBeVisible({
       timeout: 20_000,
     });
-    // Wait for GamificationProvider to finish hydrating the seeded streak & level
-    // before capture so the top-bar/rail Passport pill never races between 0d and its
-    // settled seeded streak.
-    await expect(
-      page.getByRole('button', { name: /Open Passport, [1-9]\d* day streak/ }).first(),
-    ).toBeVisible({ timeout: 20_000 });
+    await expectHydratedStreak(page);
   } else if (fixture === null) {
     await expect(page.getByText('Good evening.').first()).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole('button', { name: 'Try a Demo Day', exact: true })).toBeVisible({
@@ -252,9 +247,20 @@ async function setDarkMode(page: Page): Promise<void> {
   await expect
     .poll(() => page.evaluate(() => document.documentElement.dataset.dbReady))
     .toBe('true');
-  await expect(
-    page.getByRole('button', { name: /Open Passport, [1-9]\d* day streak/ }).first(),
-  ).toBeVisible({ timeout: 20_000 });
+  await expectHydratedStreak(page);
+}
+
+// Wait for the seeded streak on the single Passport control at either breakpoint.
+async function expectHydratedStreak(page: Page): Promise<void> {
+  const passport = page.getByRole('tab', { name: 'Passport', exact: true });
+  if (await passport.count()) {
+    await expect(passport).toBeVisible({ timeout: 20_000 });
+    await expect(passport).toContainText(/[1-9]\d*d streak/, { timeout: 20_000 });
+  } else {
+    await expect(
+      page.getByRole('button', { name: /Open Passport, [1-9]\d* day streak/ }),
+    ).toBeVisible({ timeout: 20_000 });
+  }
 }
 
 async function openSettings(page: Page): Promise<void> {

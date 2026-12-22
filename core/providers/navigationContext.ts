@@ -9,16 +9,21 @@ export type AppSection = 'overview' | 'todos' | 'habits' | 'pomodoro' | 'workout
 /**
  * Supporting destinations in `RebootAppShell`: `momentum` (Passport) renders in
  * the main studio canvas, while `settings` and `assistant` open the full-screen
- * Settings modal over the last core studio.
+ * Settings modal over the current studio, including Passport.
  */
 export type SupportingDestination = 'momentum' | 'assistant' | 'settings';
 
 /** All nine navigable destinations in the V2 Living Sanctuary shell (`RebootAppShell`). */
 export type AppDestination = AppSection | SupportingDestination;
 
+/** Transient dialog, never a route or hash destination. */
+export type ShellSheet = 'capture' | 'themes' | 'demo';
+
 export type NavigationContextValue = {
   /** Currently active core module (kept for backwards compatibility with core callers). */
   activeSection: AppSection;
+  /** Studio under Settings/Assistant, including Passport. */
+  activeStudio: AppSection | 'momentum';
   /** Currently visible page among all 9 destinations (6 core + 3 supporting). */
   activeDestination: AppDestination;
   /** Lazy-mount map for core modules. */
@@ -34,6 +39,9 @@ export type NavigationContextValue = {
   isSettingsOpen: boolean;
   openSettings: () => void;
   closeSettings: () => void;
+  shellSheet: ShellSheet | null;
+  openShellSheet: (sheet: ShellSheet) => void;
+  closeShellSheet: () => void;
   isQuickCaptureOpen: boolean;
   openQuickCapture: () => void;
   closeQuickCapture: () => void;

@@ -5,6 +5,7 @@ import {
   type AppDestination,
   type AppSection,
   type SupportingDestination,
+  type ShellSheet,
 } from '@/core/providers/navigationContext';
 import { isHistoryMirrorAvailable } from '@/core/providers/historyMirror';
 
@@ -98,9 +99,37 @@ function readHistoryDestination(): AppDestination | null {
   return HASH_TO_DESTINATION[raw] ?? null;
 }
 
-function stampHistoryDestination(dest: AppDestination): void {
+function readHistoryState(): Record<string, unknown> {
+  return (window.history.state as Record<string, unknown> | null) ?? {};
+}
+
+// Expo Router replaces history.state with its own id before the SQLite-gated
+// provider mounts. Read only our opener at module load, never a form draft.
+const initialSettingsOpener = isHistoryMirrorAvailable()
+  ? readHistoryState().studioBeforeSettings
+  : null;
+
+function initialNavigation() {
+  const destination = readHistoryDestination() ?? 'overview';
+  const modal = destination === 'settings' || destination === 'assistant';
+  const opener = modal ? (readHistoryState().studioBeforeSettings ?? initialSettingsOpener) : null;
+  const studio = modal
+    ? opener === 'momentum'
+      ? opener
+      : (CORE_SECTIONS.find((section) => section === opener) ?? 'overview')
+    : destination;
+  return { destination, studio } as const;
+}
+
+function stampHistoryDestination(dest: AppDestination, from: AppDestination): void {
   if (!isHistoryMirrorAvailable()) return;
-  window.history.pushState(window.history.state, '', `#${DESTINATION_TO_HASH[dest]}`);
+  const modal = dest === 'settings' || dest === 'assistant';
+  const previous = readHistoryState();
+  const state = { ...previous, shellSheet: null, studioBeforeSettings: modal ? from : null };
+  const hash = `#${DESTINATION_TO_HASH[dest]}`;
+  // Themes -> Settings replaces the picker, so Back restores the studio directly.
+  if (previous.shellSheet) window.history.replaceState(state, '', hash);
+  else window.history.pushState(state, '', hash);
 }
 
 function scheduleHistoryDestinationAdoption(): void {
@@ -145,12 +174,22 @@ const INITIAL_MOUNTED_DESTINATIONS: Record<AppDestination, boolean> = {
 };
 
 export function NavigationProvider({ children }: PropsWithChildren) {
-  const [activeDestination, setActiveDestinationState] = useState<AppDestination>('overview');
-  const [lastCoreSection, setLastCoreSection] = useState<AppSection>('overview');
-  const [mountedDestinations, setMountedDestinations] = useState<Record<AppDestination, boolean>>(
-    INITIAL_MOUNTED_DESTINATIONS,
+  const [initial] = useState(initialNavigation);
+  const [activeDestination, setActiveDestinationState] = useState<AppDestination>(
+    initial.destination,
   );
-  const [isQuickCaptureOpen, setIsQuickCaptureOpen] = useState(false);
+  const [activeStudio, setActiveStudio] = useState<AppSection | 'momentum'>(initial.studio);
+  const [lastCoreSection, setLastCoreSection] = useState<AppSection>(
+    initial.studio === 'momentum' ? 'overview' : initial.studio,
+  );
+  const [mountedDestinations, setMountedDestinations] = useState<Record<AppDestination, boolean>>(
+    () => ({
+      ...INITIAL_MOUNTED_DESTINATIONS,
+      [initial.studio]: true,
+      [initial.destination]: true,
+    }),
+  );
+  const [shellSheet, setShellSheet] = useState<ShellSheet | null>(null);
   const [pendingHabitFocusId, setPendingHabitFocusId] = useState<string | null>(null);
 
   const activeDestinationRef = useRef<AppDestination>(activeDestination);
@@ -172,6 +211,8 @@ export function NavigationProvider({ children }: PropsWithChildren) {
   const applyDestination = useCallback((dest: AppDestination) => {
     if (!ALL_DESTINATIONS.includes(dest)) return;
     activeDestinationRef.current = dest;
+    setShellSheet(null);
+    if (isCoreSection(dest) || dest === 'momentum') setActiveStudio(dest);
     if (isCoreSection(dest)) {
       lastCoreSectionRef.current = dest;
       setLastCoreSection(dest);
@@ -182,14 +223,14 @@ export function NavigationProvider({ children }: PropsWithChildren) {
 
   const setActiveDestination = useCallback(
     (dest: AppDestination) => {
-      const changed = activeDestinationRef.current !== dest;
-      if (!changed) {
+      const from = activeDestinationRef.current;
+      if (from === dest) {
         // Re-selecting the active destination returns it smoothly to the top.
         scrollTargetsRef.current[dest]?.();
         return;
       }
       applyDestination(dest);
-      stampHistoryDestination(dest);
+      stampHistoryDestination(dest, from);
     },
     [applyDestination],
   );
@@ -201,26 +242,57 @@ export function NavigationProvider({ children }: PropsWithChildren) {
     [setActiveDestination],
   );
 
-  const openQuickCapture = useCallback(() => setIsQuickCaptureOpen(true), []);
-  const closeQuickCapture = useCallback(() => setIsQuickCaptureOpen(false), []);
+  const openShellSheet = useCallback((sheet: ShellSheet) => {
+    if (isHistoryMirrorAvailable()) {
+      // A same-URL entry lets browser Back dismiss the overlay before leaving
+      // the current studio. Never store the draft itself in browser history.
+      const previous = readHistoryState();
+      const state = { ...previous, shellSheet: sheet };
+      if (previous.shellSheet) window.history.replaceState(state, '');
+      else window.history.pushState(state, '');
+    }
+    setShellSheet(sheet);
+  }, []);
+
+  const closeShellSheet = useCallback(() => {
+    if (isHistoryMirrorAvailable() && readHistoryState().shellSheet) window.history.back();
+    setShellSheet(null);
+  }, []);
+
+  const openQuickCapture = useCallback(() => openShellSheet('capture'), [openShellSheet]);
+  const closeQuickCapture = useCallback(() => {
+    // A save can resolve after browser Back has already dismissed the sheet.
+    if (isHistoryMirrorAvailable() && readHistoryState().shellSheet !== 'capture') return;
+    closeShellSheet();
+  }, [closeShellSheet]);
 
   const returnToCoreSection = useCallback(() => {
     setActiveDestination(lastCoreSectionRef.current);
   }, [setActiveDestination]);
 
   const openSettings = useCallback(() => {
-    setIsQuickCaptureOpen(false);
     setActiveDestination('settings');
   }, [setActiveDestination]);
 
   const closeSettings = useCallback(() => {
-    if (activeDestinationRef.current === 'settings') {
-      returnToCoreSection();
+    const current = activeDestinationRef.current;
+    if (current !== 'settings' && current !== 'assistant') return;
+    if (isHistoryMirrorAvailable()) {
+      // Consume the entry we pushed. Direct links have no in-app opener to pop.
+      if (readHistoryState().studioBeforeSettings === activeStudio) {
+        window.history.back();
+        return;
+      }
+      window.history.replaceState(
+        window.history.state,
+        '',
+        `#${DESTINATION_TO_HASH[activeStudio]}`,
+      );
     }
-  }, [returnToCoreSection]);
+    applyDestination(activeStudio);
+  }, [activeStudio, applyDestination]);
 
   const openAchievements = useCallback(() => {
-    setIsQuickCaptureOpen(false);
     setActiveDestination('momentum');
   }, [setActiveDestination]);
 
@@ -231,15 +303,12 @@ export function NavigationProvider({ children }: PropsWithChildren) {
   }, [returnToCoreSection]);
 
   const openAssistant = useCallback(() => {
-    setIsQuickCaptureOpen(false);
     setActiveDestination('assistant');
   }, [setActiveDestination]);
 
   const closeAssistant = useCallback(() => {
-    if (activeDestinationRef.current === 'assistant') {
-      returnToCoreSection();
-    }
-  }, [returnToCoreSection]);
+    if (activeDestinationRef.current === 'assistant') closeSettings();
+  }, [closeSettings]);
 
   useEffect(() => {
     if (Platform.OS !== 'android') return;
@@ -256,8 +325,14 @@ export function NavigationProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     if (!isHistoryMirrorAvailable()) return;
     const stamped = readHistoryDestination();
-    if (stamped && stamped !== activeDestinationRef.current) applyDestination(stamped);
-    if (!readHistoryDestination()) {
+    if (stamped === 'settings' || stamped === 'assistant') {
+      const state = readHistoryState();
+      const opener = state.studioBeforeSettings ?? initialSettingsOpener;
+      if (opener === 'momentum' || CORE_SECTIONS.some((section) => section === opener)) {
+        window.history.replaceState({ ...state, studioBeforeSettings: opener }, '');
+      }
+    }
+    if (!stamped) {
       window.history.replaceState(
         window.history.state,
         '',
@@ -268,7 +343,11 @@ export function NavigationProvider({ children }: PropsWithChildren) {
     applyDestinationFromHistory = applyDestination;
     const readActive = () => activeDestinationRef.current;
     readActiveDestinationFromHistory = readActive;
-    const handlePopState = () => scheduleHistoryDestinationAdoption();
+    const handlePopState = () => {
+      const { shellSheet: sheet } = readHistoryState();
+      setShellSheet(sheet === 'capture' || sheet === 'themes' || sheet === 'demo' ? sheet : null);
+      scheduleHistoryDestinationAdoption();
+    };
     window.addEventListener('popstate', handlePopState);
     return () => {
       if (applyDestinationFromHistory === applyDestination) applyDestinationFromHistory = null;
@@ -311,6 +390,7 @@ export function NavigationProvider({ children }: PropsWithChildren) {
     <NavigationContext.Provider
       value={{
         activeSection,
+        activeStudio,
         activeDestination,
         mountedSections,
         mountedDestinations,
@@ -322,7 +402,10 @@ export function NavigationProvider({ children }: PropsWithChildren) {
         isSettingsOpen: activeDestination === 'settings',
         openSettings,
         closeSettings,
-        isQuickCaptureOpen,
+        shellSheet,
+        openShellSheet,
+        closeShellSheet,
+        isQuickCaptureOpen: shellSheet === 'capture',
         openQuickCapture,
         closeQuickCapture,
         isAchievementsOpen: activeDestination === 'momentum',

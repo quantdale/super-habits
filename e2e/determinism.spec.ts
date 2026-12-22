@@ -84,7 +84,7 @@ test.describe('WM2.3 data-entry determinism', () => {
     // 2. Modal-to-modal transition: World Picker -> Settings & Backup closes the
     //    World dialog cleanly so only Settings remains mounted.
     await goToTab(page, 'overview');
-    await page.getByRole('button', { name: 'Choose world theme', exact: true }).click();
+    await page.getByRole('button', { name: 'Themes', exact: true }).click();
     const worldDialog = page.getByRole('dialog', { name: 'Choose Your World' });
     await expect(worldDialog).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole('dialog')).toHaveCount(1);

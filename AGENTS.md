@@ -6,7 +6,7 @@ Read this file first in every new session before exploring or editing the repo. 
 
 1. Read `docs/PROJECT_STRUCTURE_MAP.md` (single-source architecture map + new-entity checklist).
 2. Read `.cursorrules` and `.cursor/rules/superhabits-rules.mdc`.
-3. For feature/UI work: read `.cursor/skills/feature-module-pattern/SKILL.md`, `.cursor/skills/rn-expo-conventions/SKILL.md`, and `.cursor/agents/feature-agent.md`.
+3. For feature/UI work: read the [design constitution](docs/ui-ux/design-constitution.md), `.cursor/skills/feature-module-pattern/SKILL.md`, `.cursor/skills/rn-expo-conventions/SKILL.md`, and `.cursor/agents/feature-agent.md`.
 4. For data/DB/sync/migration work: read `.cursor/skills/db-and-sync-invariants/SKILL.md` and `.cursor/agents/data-agent.md`.
 5. **Historical reference (not authoritative):** `docs/knowledge-base/SUPERHABITS_UNIFIED_KNOWLEDGE_BASE.md` is superseded history only; derive live facts from source. `tests/agentDocConsistency.test.ts` pins schema version, cloud gate flag, E2E projects, CI cron, SW revision rule, and `createId` prefixes against code.
 
@@ -23,7 +23,7 @@ Read this file first in every new session before exploring or editing the repo. 
 
 SuperHabits is a single-page Expo + React Native app shipping to Web (PWA), iOS, and Android. `app/` contains only `_layout.tsx` and `index.tsx` (no `/(tabs)/*`, `/settings`, or `/command` routes).
 
-`app/index.tsx` mounts `<RebootThemeProvider><RebootFXProvider><RebootDataProvider><RebootSessionProvider><RebootAppShell /></RebootSessionProvider></RebootDataProvider></RebootFXProvider></RebootThemeProvider>` behind `NavigationContext.activeDestination` (`core/providers/NavigationProvider.tsx`). The rail (`reboot/shell/navItems.ts`) renders as a scrollable left rail on desktop (`>= 980px`) and a floating 6-tab dock + Passport pill on mobile:
+`app/index.tsx` mounts `<RebootThemeProvider><RebootFXProvider><RebootDataProvider><RebootSessionProvider><RebootAppShell /></RebootSessionProvider></RebootDataProvider></RebootFXProvider></RebootThemeProvider>` behind `NavigationContext.activeDestination` (`core/providers/NavigationProvider.tsx`). The rail (`reboot/shell/navItems.ts`) renders as a scrollable left rail on desktop (`>= 980px`) and a labeled 6-tab dock below the scroll area with Passport, Themes, Settings and Quick Add in the mobile header:
 
 | Nav Label   | Internal Key | Mounted Screen (`reboot/screens/`)     | Store & Data Layer                                          |
 | ----------- | ------------ | -------------------------------------- | ----------------------------------------------------------- |
@@ -37,7 +37,7 @@ SuperHabits is a single-page Expo + React Native app shipping to Web (PWA), iOS,
 | `Settings`  | `settings`   | `features/settings/SettingsScreen.tsx` | Full-screen modal (`core/backup/`, `core/portable/`, data)  |
 
 - **CRITICAL — Unmounted Legacy Code Warning:** Non-Settings `features/*/*Screen.tsx` files and `features/assistant/GlobalAssistantHost.tsx` are **unmounted legacy code**. Do NOT edit them expecting live V2 UI changes. Live UI changes go in `reboot/screens/*.tsx`, `reboot/shell/RebootAppShell.tsx`, `reboot/components/`, or `features/settings/`.
-- **Quick Add:** Built directly into `RebootAppShell.tsx` (`Cmd+K`/`Ctrl+K` on web or rail/dock `+` button). There is no `/command` route or global command-center overlay host.
+- **Quick Add:** Built directly into `RebootAppShell.tsx` (`Cmd+K`/`Ctrl+K` on web or rail/header `+` button). There is no `/command` route or global command-center overlay host.
 - **Settings rendered sections (6, in order — `features/settings/SettingsScreen.tsx`):** 1. Appearance, 2. Accessibility & Feedback, 3. Portable Backup (local-only or opt-in cloud + file export/import), 4. Module Defaults (Notifications, Focus timer, Workout, Nutrition), 5. Optional BYOM Assistant, 6. About & Diagnostics (`+ SettingsDeveloperSection` when `__DEV__`).
 - **Styling split:** `reboot/` uses `reboot/theme.ts` tokens + inline RN styles; `features/settings/` and `core/ui/` use NativeWind 4 / Pop design tokens (`core/theme/`). Avoid `StyleSheet.create()` in new NativeWind screens except JS-dynamic values.
 

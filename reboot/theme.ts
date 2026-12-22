@@ -323,6 +323,24 @@ export const MONO_FONT =
     : 'Nunito_800ExtraBold';
 export const BODY_FONT = SANS_FONT;
 
+/** Shared studio proportions, in logical pixels before safe-area insets. */
+export const STUDIO_LAYOUT = {
+  railBreakpoint: 980,
+  railWidth: 262,
+  maxWidth: 1180,
+  gutter: 16,
+  wideGutter: 28,
+  gap: 12,
+  target: 44,
+} as const;
+
+export const STUDIO_TYPE = {
+  title: { fontFamily: DISPLAY_FONT, fontSize: 26, fontWeight: '800', lineHeight: 32 },
+  section: { fontFamily: DISPLAY_FONT, fontSize: 19, fontWeight: '800', lineHeight: 24 },
+  body: { fontFamily: SANS_FONT, fontSize: 15, lineHeight: 21 },
+  label: { fontFamily: SANS_FONT, fontSize: 13, fontWeight: '700', lineHeight: 18 },
+} as const;
+
 type RebootThemeContextValue = {
   themeId: WorldThemeId;
   palette: WorldPalette;

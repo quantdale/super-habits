@@ -86,6 +86,28 @@ describe('All 4 World palettes WCAG AA contrast calibration', () => {
     expect(contrastRatio(WORLD_PALETTES.atelier.amber, '#FDF6EB')).toBeGreaterThanOrEqual(4.5);
   });
 
+  it('keeps navigation labels, icons and keyboard focus legible on the rail and dock', () => {
+    for (const id of WORLD_ORDER) {
+      const palette = WORLD_PALETTES[id];
+      const dock = compositeOver(palette.dockBg, palette.bg);
+      for (const bg of [palette.railBg, dock]) {
+        expect(contrastRatio(palette.inkSoft, bg)).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio(palette.blue, bg)).toBeGreaterThanOrEqual(3);
+        for (const key of accentKeys) {
+          const [r, g, b] = [1, 3, 5].map((offset) =>
+            parseInt(palette[key].slice(offset, offset + 2), 16),
+          );
+          const selected = compositeOver(`rgba(${r},${g},${b},${0x1a / 255})`, bg);
+          expect(contrastRatio(palette.ink, selected)).toBeGreaterThanOrEqual(4.5);
+          expect(contrastRatio(palette[key], selected)).toBeGreaterThanOrEqual(3);
+        }
+      }
+      expect(
+        contrastRatio(palette.pink, compositeOver(palette.pinkSoft, dock)),
+      ).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it('picks high-contrast button/chip ink (>= 4.5:1) for every filled accent across all 4 worlds', () => {
     for (const id of WORLD_ORDER) {
       const palette = WORLD_PALETTES[id];

@@ -1,0 +1,29 @@
+# Super Habits design constitution
+
+Use this for changes to the [mounted product](../PROJECT_STRUCTURE_MAP.md#1-live-v2-living-sanctuary-mount-map). OpenSpec owns required behavior. These rules guide design and review, not the retired screens or a separate route tree.
+
+## Lead with the work
+
+- Name the current job and show its action first, in both visual and reading order. Cut repeated navigation, slogans, labels and summaries before reducing text or control size. A verb promises an outcome: visiting Focus is not starting a timer.
+- Put identifying text, state and an action together. Let names and custom units wrap. If a preview must shorten them, keep similar names distinguishable and make the full value accessible. Show how much remains and offer one direct path to all items. Filters, history and management can open on demand.
+- Count from the authoritative records before limiting a preview. Label scope and period. A scheduled habit meeting its effective target counts once; open future tasks are not due today. Never present XP, a streak or a weighted activity score as checklist completion.
+- Use the low-poly world to explain something real: a habit's growing monument, a task's plant, an earned collection or a theme choice. Keep the compact state beside the work and make richer scenes discoverable. Preserve progression, species, festivals, collections and Mosaic. Do not spend the first viewport on a decorative scene.
+
+## Budget the usable viewport
+
+- At **390 × 844**, normal text, before scrolling, show at least one whole actionable habit and one whole actionable task together on Today when both are due. Show at least two whole rows in each populated default list. A whole row includes identifying text, current state and operable action. Focus must fit the clock, attribution and applicable Start, Pause, Resume and Finish controls, including overtime.
+- Measure inside the real scroll viewport after safe areas, dock, keyboard and chrome. The dock takes its own space. Do not compensate with a second fixed bottom spacer. Allow content to scroll or reflow when space or font size changes; never clip the final action.
+- Keep six labeled mobile tabs, direct Passport and Settings access, and one shell Quick Add with Cmd/Ctrl+K. At **980px** switch to the scrollable rail. Use complementary columns when they fit, not a stretched phone or duplicated controls. A destination change or reselect starts at the top. A sheet closes back to its opener without resetting the underlying studio.
+
+## Reuse the shared language
+
+- Start with `STUDIO_LAYOUT`, `STUDIO_TYPE` and `useWorldTheme()` in `reboot/theme.ts`. Use one heading, short section labels, readable body text and small gaps within related groups. Prefer one surface with separated rows to nested card grids. Use the existing `TactileKit` controls and `pickOnFillInk` for solid fills. Settings uses its own Pop tokens; distinguish **Themes** for studios from Settings appearance and never overwrite either preference from the other.
+- Provide at least **44 × 44** logical pixels per independent target, not overlapping hit areas. Check normal text at **4.5:1** or better, large text and essential non-text marks at **3:1** or better. Include visible keyboard focus, accessible names matching labels and a selected/checked state beyond color alone. Keep actions usable with enlarged text and screen readers.
+- Give dialogs a name and a reachable exit. Use `V2ModalDialog` with `scroll` for a sheet without its own scroll owner. Test focus entry, Tab/Shift+Tab containment, Escape, Back and focus restoration. Do not open another capture over a dialog.
+- Use `useRebootFX().reduceMotion` for motion and shared feedback preferences for sound and haptics. Reduced motion must keep the outcome visible without translation, loops, confetti or delayed actions. A success signal follows a confirmed change, not an attempt. Loading and read errors are not empty states. Preserve input on failure; make retry safe.
+
+## Review with evidence
+
+1. Compare before and after with the same disposable data, clock and font conditions. Cover empty, one-sided, partial, complete and busy states with long similar names. Check failures, reversal and the last row, not only the first screenshot.
+2. Check 360, 390 and 430px phones, tablet, both sides of the rail breakpoint, a short desktop, 1366 × 768, 1440 × 900 and a wider desktop. Check light and dark, keyboard and touch, enlarged text and reduced motion. Verify actual bounds and hit tests; a visible center does not prove the whole control fits.
+3. Run the [affected gates](../testing/autonomous-qa.md) and relevant behavior tests against a hermetic build. Record fixture, viewport, evidence, gaps and unavailable native checks. Review visual differences before proposing any baseline change. Never hide a regression by weakening the assertion.

@@ -59,7 +59,7 @@ test.describe('Overview dashboard', () => {
     );
 
     // 2. World theme picker switches world surface and persists across reload.
-    await page.getByRole('button', { name: 'Choose world theme', exact: true }).click();
+    await page.getByRole('button', { name: 'Themes', exact: true }).click();
     const worldDialog = page.getByRole('dialog', { name: 'Choose Your World' });
     await expect(worldDialog).toBeVisible({ timeout: 10_000 });
     const twilightOption = worldDialog.getByRole('button', {
