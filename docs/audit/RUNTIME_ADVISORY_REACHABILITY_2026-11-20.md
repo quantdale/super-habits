@@ -190,3 +190,13 @@ build-time-only, none reachable from the web bundle, none fixable without a
 major upgrade of the Expo/React Native build toolchain or of `rimraf`/`test-exclude`.
 Zero low advisories. The gate stays green on high/critical and keeps these visible
 as report-only findings.
+
+## Addendum 2026-12-23: `plist` (GHSA-rwwr-mcmf-whxp, high)
+
+- **Advisory:** `plist` before 5.0.1 can exhaust memory in `parseBinary`.
+- **Path:** `expo-sharing` -> `@expo/config-plugins` -> `xcode` -> `simple-plist` -> `plist`. It is build-time iOS tooling that app code does not import. The web export contains none of it.
+- **Exposure before the fix:** none found. The resolved 3.1.1 has no `parseBinary`, and `simple-plist` reads binary files with `bplist-parser`. The advisory's version range still covers 3.1.1, so the audit gate failed.
+- **Fix:** a scoped override, `overrides["simple-plist"].plist = "5.2.2"`. `simple-plist` 1.3.1 is the latest release and still asks for `^3.0.5`. Version 6 was not used: it changes integer and UID handling and brings no extra fix for this advisory.
+- **Compatibility:** `plist` 5 is ESM-only and `simple-plist` is CommonJS. That needs a Node version that allows `require()` of ES modules by default: 20.19.0 or later in the 20 line, 22.12.0 or later in the 22 line. This repository uses `>=22.22.1 <23`, and Expo documents Node 20.19.4 for its SDK 55 Android and iOS build images. No EAS build was run to confirm it. Reading and writing XML and binary files gave the same results as 3.1.1, except that `<data>` values are a `Uint8Array` instead of a `Buffer`. `xcode` reads only one text value.
+- **Guard:** `tests/runtimeAdvisoryOverrides.test.ts` checks the pin and that `simple-plist` still loads it.
+- **Remove when:** `simple-plist` or `xcode` accepts a patched `plist` itself.
