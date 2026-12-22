@@ -157,12 +157,25 @@ test.describe('Habits — boundary inputs', () => {
       const dialog = page.getByRole('dialog', { name: 'New Habit' });
       await expect(dialog.getByLabel('Habit name')).toBeVisible({ timeout: 15_000 });
       await dialog.getByLabel('Habit name').fill(`Boundary habit ${i + 1}`);
+      await dialog.getByRole('button', { name: 'Show more options', exact: true }).click();
       await dialog.getByRole('button', { name: groupNames[i % 4], exact: true }).click();
       await dialog.getByRole('button', { name: 'Create Habit', exact: true }).click();
       await expect(dialog).toBeHidden({ timeout: 15_000 });
     }
-    for (const label of groupNames) {
-      await expect(panel.getByText(label, { exact: true }).first()).toBeVisible();
+    // Each time-of-day filter reports its count and lists exactly its habits.
+    await panel.getByRole('button', { name: 'Filter habits by time of day', exact: true }).click();
+    const rows = panel.getByRole('button', { name: /^Open Boundary habit \d+ details\./ });
+    await expect(rows).toHaveCount(10);
+    for (const [index, label] of groupNames.entries()) {
+      const count = index < 2 ? 3 : 2;
+      const chip = panel.getByRole('button', { name: `${label} (${count})`, exact: true });
+      await chip.click();
+      await expect(rows).toHaveCount(count);
+      await expect(
+        panel.getByRole('button', {
+          name: new RegExp(`^Open Boundary habit ${index + 1} details\\.`),
+        }),
+      ).toBeVisible();
     }
     await expect(page.locator('body')).not.toContainText('Error');
   });

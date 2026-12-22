@@ -61,6 +61,15 @@ async function toggleTodo(page: Page, title: string): Promise<void> {
   ).toHaveCount(0, { timeout: 15_000 });
 }
 
+/**
+ * The counts refresh when the completion commits, before its linked actions
+ * settle; the growth message follows both. Leaving the app earlier interrupts the
+ * execution (recovered on the next boot), and a skipped one shows no notice.
+ */
+async function expectCompletionSettled(page: Page): Promise<void> {
+  await expect(page.getByText(new RegExp(`· ${SOURCE}$`)).first()).toBeVisible();
+}
+
 async function selectCompletedTab(page: Page): Promise<void> {
   const panel = page.locator('#sh-section-panel-todos');
   const chip = panel.getByRole('button', { name: /^Completed \(\d+\)$/ }).first();
@@ -208,6 +217,7 @@ defineJourney({
         await selectOpenTab(page);
         await toggleTodo(page, SOURCE); // tick again -> engine re-fires
         await expectQueueCounts(page, 0, 2);
+        await expectCompletionSettled(page);
 
         // The re-fire ran but the effect did NOT apply again: a second,
         // 'skipped' execution (target already completed); still exactly one
@@ -248,6 +258,7 @@ defineJourney({
         await selectOpenTab(page);
         await toggleTodo(page, SOURCE); // tick again -> rule still active, target gone
         await expectQueueCounts(page, 0, 1);
+        await expectCompletionSettled(page);
 
         // The deleted target is gone from the app's list (soft-delete filter).
         await expect(

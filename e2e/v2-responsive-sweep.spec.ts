@@ -461,8 +461,8 @@ async function measureShell(page: Page): Promise<ShellGeometry> {
         r.width > 100 &&
         r.width < window.innerWidth / 2
       ) {
+        // Keep the outermost match: the rail's own scroller fills it inside the border.
         sideRail = cursor;
-        break;
       }
       cursor = cursor.parentElement;
     }
