@@ -424,6 +424,7 @@
         "tests/validation.test.ts",
         "tests/localDbPhase.test.ts",
         "tests/pendingLocalWork.test.ts",
+        "tests/releasedStatementRetry.test.ts",
         "tests/storage*.test.ts",
         "tests/bootstrapErrorMessage.test.ts",
         "tests/migrationChainIntegrity.test.ts",
@@ -801,7 +802,8 @@
         "reboot/**",
         "features/*/*Screen.tsx",
         "app.json",
-        "eas.json"
+        "eas.json",
+        "tests/nativePressableStyleGuard.test.ts"
       ],
       "gates": [
         "qa:fast",
@@ -810,7 +812,7 @@
         "qa:native:smoke",
         "qa:native:targeted"
       ],
-      "tests": ["tests/rebootEvidenceFixes.test.ts"],
+      "tests": ["tests/rebootEvidenceFixes.test.ts", "tests/nativePressableStyleGuard.test.ts"],
       "e2eSpecs": [
         "e2e/not-found-route.spec.ts",
         "e2e/section-crash-isolation.spec.ts",
@@ -876,10 +878,11 @@
         "scripts/qa-native*.mjs",
         "scripts/native-*.mjs",
         "scripts/qa-ios-*.mjs",
-        "tests/maestroIosFlowGuards.test.ts"
+        "tests/maestroIosFlowGuards.test.ts",
+        "tests/nativeFlowLanes.test.ts"
       ],
       "gates": ["qa:fast", "qa:native:smoke", "qa:native:lifecycle", "qa:full"],
-      "tests": ["tests/maestroIosFlowGuards.test.ts"],
+      "tests": ["tests/maestroIosFlowGuards.test.ts", "tests/nativeFlowLanes.test.ts"],
       "e2eSpecs": [],
       "journeys": [],
       "broadRegression": true
