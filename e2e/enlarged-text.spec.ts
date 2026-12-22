@@ -202,6 +202,14 @@ for (const size of PHONES) {
         await expectPressable(control, `${size.width} header ${name}`);
         await expectWholeWords(control, `${size.width} header ${name}`);
       }
+      const middles: number[] = [];
+      for (const name of HEADER) {
+        const box = await button(page, name).boundingBox();
+        middles.push(box!.y + box!.height / 2);
+      }
+      const [passport, ...tools] = middles;
+      expect(Math.min(...tools), `${size.width} header rows`).toBeGreaterThan(passport + 20);
+      expect(Math.max(...tools) - Math.min(...tools), `${size.width} tools row`).toBeLessThan(8);
     });
 
     test('Passport collections keep whole names', async ({ page }) => {
@@ -321,6 +329,13 @@ for (const size of PHONES) {
       await expectPressable(button(dialog, 'Keep session'), `${size.width} Keep session`);
       await button(dialog, 'Discard').click();
       await expect(button(panel, 'Start')).toBeVisible();
+
+      await button(panel, 'Log 25m').click();
+      const next = button(dialog, 'Continue');
+      await expect(next).toBeVisible({ timeout: 15_000 });
+      await expectNothingOffTheSide(page, `${size.width} milestone`);
+      await expectPressable(next, `${size.width} milestone Continue`);
+      await expectWholeWords(dialog, `${size.width} milestone text`);
     });
   });
 }

@@ -603,6 +603,8 @@ export function RebootAppShell() {
                 Passport
               </Text>
             </Pressable>
+            {/* Two rows on purpose: left to wrap, the last icons would sit on a row alone. */}
+            {tight ? <View style={{ width: '100%' }} /> : null}
             {preferences}
             {quickAdd}
           </View>
