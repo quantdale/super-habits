@@ -75,6 +75,10 @@ export const appMetaKeys = {
   /** Durable in-progress timer intent for crash/reload reconciliation
    *  (hardening wave v2). Local operational state — never backed up. */
   pomodoroActiveTimer: defineJsonKey('pomodoro.active_timer', 'pomodoro'),
+  /** Manual-finish V2 clock. Never processed by legacy deadline reconciliation. */
+  studioFocus: defineJsonKey('pomodoro.studio_focus.v1', 'pomodoro', 'local_only'),
+  /** Task id picked while idle. Consumed when a session starts or a block is logged. */
+  studioFocusTodoId: defineTextKey('pomodoro.studio_focus_todo.v1', 'pomodoro', 'local_only'),
   /** Durable retry queue for completed-focus logs whose insert failed
    *  (hardening wave v2). Local operational state — never backed up. */
   pomodoroPendingLogs: defineJsonKey('pomodoro.pending_logs', 'pomodoro'),

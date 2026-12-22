@@ -4,8 +4,10 @@ import {
   getAppMetaJsonOrDefault,
   getAppMetaText,
   setAppMetaJson,
+  setAppMetaText,
 } from '@/core/db/appMeta';
 import { getDatabase } from '@/core/db/client';
+import { withSQLiteTransaction } from '@/core/db/transactions';
 import { notifyActiveSessionChanged } from '@/core/events/activeSessionBus';
 import type * as SQLite from 'expo-sqlite';
 import { PomodoroSession } from '@/core/db/types';
@@ -30,6 +32,11 @@ import {
   findPresetById,
   normalizePomodoroPresets,
   normalizePomodoroSettings,
+  isStudioFocusSession,
+  planStudioFocusLog,
+  type FocusTarget,
+  type StudioFocusSession,
+  type StudioFocusLog,
   resolveAnchoredFocusSessionWindow,
   resolveRunningDeadlineMs,
   type ActiveTimerIntent,
@@ -40,7 +47,7 @@ import {
 
 /**
  * Session row time semantics (active-time contract): `ended_at` is ALWAYS
- * `started_at + duration_seconds`, where duration is the nominal countdown.
+ * `started_at + duration_seconds`, using active time (nominal for legacy countdowns).
  * Pauses and background-tab throttling shift wall clock but never stretch a
  * session, so `ended_at − started_at === duration_seconds` holds for every
  * row this layer writes (restore validators and future analytics rely on it).
@@ -90,6 +97,8 @@ async function insertPomodoroSessionRecord(input: {
    * without this the retry replays a row reconciliation already logged.
    */
   dedupeByStartedAt?: boolean;
+  /** Live V2 Finish must consume only the exact frozen checkpoint it is logging. */
+  studioLog?: StudioFocusLog;
   originKind?: 'user' | 'linked_action';
   linkedActionExecutionId?: string;
 }): Promise<{
@@ -130,6 +139,15 @@ async function insertPomodoroSessionRecord(input: {
             inserted: false,
           },
         };
+      }
+
+      if (input.studioLog) {
+        const frozen = input.studioLog.kind === 'finish' ? input.studioLog.session : null;
+        await requireStudioFocus(transactionDb, frozen);
+        await deleteAppMetaKey(
+          transactionDb,
+          frozen ? appMetaKeys.studioFocus : appMetaKeys.studioFocusTodoId,
+        );
       }
 
       if (input.linkedActionExecutionId) {
@@ -253,6 +271,90 @@ async function insertPomodoroSessionRecord(input: {
   }
 
   return outcome.value;
+}
+
+// Read, compare and write in a single writer turn. A stale press cannot
+// resurrect a discarded session, replace a newer one, or change its credit.
+async function requireStudioFocus(db: SQLite.SQLiteDatabase, expected: StudioFocusSession | null) {
+  const raw = await getAppMetaText(db, appMetaKeys.studioFocus);
+  if (raw !== (expected ? JSON.stringify(expected) : null)) {
+    throw new Error('Focus session changed. Reload to recover the current session.');
+  }
+}
+
+/** The live session, or else the task still picked for the next one. Never starts or logs. */
+export async function recoverStudioFocus(): Promise<{
+  session: StudioFocusSession | null;
+  target: FocusTarget;
+}> {
+  const db = await getDatabase();
+  return withSQLiteTransaction(db, async (tx) => {
+    const raw = await getAppMetaText(tx, appMetaKeys.studioFocus);
+    if (raw !== null) {
+      let value: unknown;
+      try {
+        value = JSON.parse(raw);
+      } catch {
+        value = null;
+      }
+      if (
+        isStudioFocusSession(value, Date.now()) &&
+        !(await tx.getFirstAsync('SELECT id FROM pomodoro_sessions WHERE id = ?', [value.id]))
+      ) {
+        if (JSON.stringify(value) !== raw) await setAppMetaJson(tx, appMetaKeys.studioFocus, value);
+        return { session: value, target: null };
+      }
+      await deleteAppMetaKey(tx, appMetaKeys.studioFocus);
+    }
+    const todoId = await getAppMetaText(tx, appMetaKeys.studioFocusTodoId);
+    if (todoId === null) return { session: null, target: null };
+    const target = await tx.getFirstAsync<NonNullable<FocusTarget>>(
+      'SELECT id, title FROM todos WHERE id = ? AND deleted_at IS NULL AND completed = 0',
+      [todoId],
+    );
+    if (!target) await deleteAppMetaKey(tx, appMetaKeys.studioFocusTodoId);
+    return { session: null, target };
+  });
+}
+
+/** Remember an explicit idle choice. A later session or manual log consumes it. */
+export async function chooseStudioFocusTodo(target: FocusTarget): Promise<void> {
+  const db = await getDatabase();
+  if (target) await setAppMetaText(db, appMetaKeys.studioFocusTodoId, target.id);
+  else await deleteAppMetaKey(db, appMetaKeys.studioFocusTodoId);
+}
+
+export async function changeStudioFocus(
+  previous: StudioFocusSession | null,
+  next: StudioFocusSession | null,
+): Promise<void> {
+  const db = await getDatabase();
+  await withSQLiteTransaction(db, async (tx) => {
+    await requireStudioFocus(tx, previous);
+    if (next === null) {
+      await deleteAppMetaKey(tx, appMetaKeys.studioFocus);
+    } else {
+      if (!isStudioFocusSession(next, Date.now()) || (previous && previous.id !== next.id)) {
+        throw new Error('Invalid focus session.');
+      }
+      await setAppMetaJson(tx, appMetaKeys.studioFocus, next);
+      if (previous === null) await deleteAppMetaKey(tx, appMetaKeys.studioFocusTodoId);
+    }
+  });
+}
+
+/** Identity, not started_at: two independent manual blocks may both start at local midnight. */
+export async function recordStudioFocus(input: StudioFocusLog) {
+  const { id, target } = input.kind === 'finish' ? input.session : input;
+  const plan = planStudioFocusLog(input);
+  const { inserted } = await insertPomodoroSessionRecord({
+    id,
+    ...plan,
+    type: 'focus',
+    studioLog: input,
+    meta: { linkedTodoId: target?.id, linkedTodoTitle: target?.title },
+  });
+  return { id, inserted, durationSeconds: plan.durationSeconds };
 }
 
 export async function getPomodoroSettings(): Promise<PomodoroSettings> {
