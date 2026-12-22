@@ -599,6 +599,7 @@
         "reboot/progression/**",
         "scripts/generate-reward-sounds.mjs",
         "tests/gamification*.test.ts",
+        "tests/passportModel.test.ts",
         "tests/integration/gamification*.test.ts",
         "tests/integration/rewardReconcileBudget.test.ts",
         "e2e/gamification.spec.ts",
@@ -610,6 +611,7 @@
       "tests": [
         "tests/gamification.domain.test.ts",
         "tests/gamificationSurfaces.test.ts",
+        "tests/passportModel.test.ts",
         "tests/integration/gamification.test.ts",
         "tests/integration/rewardReconcileBudget.test.ts"
       ],
@@ -648,6 +650,7 @@
       "patterns": [
         "features/settings/**",
         "features/assistant/SettingsAssistantSection.tsx",
+        "tests/settingsAppearance.test.ts",
         "tests/settingsRemoteUnavailable.test.ts",
         "tests/settingsRuntimeValidation.test.ts",
         "e2e/settings*.spec.ts",
@@ -657,6 +660,7 @@
       ],
       "gates": ["qa:fast", "qa:integration", "qa:journeys"],
       "tests": [
+        "tests/settingsAppearance.test.ts",
         "tests/settingsRemoteUnavailable.test.ts",
         "tests/settingsRuntimeValidation.test.ts"
       ],
