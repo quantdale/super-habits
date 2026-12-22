@@ -158,7 +158,15 @@ export function LowPolyBentoDish({
  * Each macro fills its own vessel: a terracotta amphora, a golden grain canister
  * and a cobalt oil cruet. A jade sprig appears from 80% to 115% of the target.
  */
-function MacroKitchenVessel({ vessel, pulseKey }: { vessel: MacroVesselState; pulseKey: number }) {
+function MacroKitchenVessel({
+  vessel,
+  pulseKey,
+  minWidth,
+}: {
+  vessel: MacroVesselState;
+  pulseKey: number;
+  minWidth: number;
+}) {
   const { palette } = useWorldTheme();
   const uid = useId().replace(/:/g, '');
   const [pulse] = useState(() => new Animated.Value(1));
@@ -222,7 +230,7 @@ function MacroKitchenVessel({ vessel, pulseKey }: { vessel: MacroVesselState; pu
   const isBalanced = vessel.status === 'balanced';
 
   return (
-    <View style={{ flex: 1, minWidth: 0, alignItems: 'center' }}>
+    <View style={{ flex: 1, minWidth, alignItems: 'center' }}>
       <Animated.View style={{ transform: [{ scale: pulse }] }}>
         <Svg width={40} height={54} viewBox="0 0 76 102">
           <Defs>
@@ -323,11 +331,13 @@ function vesselNote(vessel: MacroVesselState): string {
 export function LivingCulinaryTable({
   table,
   isWide,
+  textScale,
   mealPulseKey,
   onEditGoals,
 }: {
   table: CulinaryTableState;
   isWide: boolean;
+  textScale: number;
   mealPulseKey: number;
   onEditGoals: () => void;
 }) {
@@ -369,7 +379,7 @@ export function LivingCulinaryTable({
               {over ? 'kcal over goal' : 'kcal remaining'}
             </Text>
           </View>
-          <View style={{ alignItems: 'flex-end', minWidth: 116 }}>
+          <View style={{ alignItems: 'flex-end', minWidth: 116, maxWidth: '100%' }}>
             <Text style={{ ...STUDIO_TYPE.body, fontWeight: '700', color: palette.ink }}>
               {table.caloriesToday.toLocaleString()} / {table.calorieGoal.toLocaleString()} kcal
             </Text>
@@ -384,9 +394,22 @@ export function LivingCulinaryTable({
         </View>
         <GlossyProgressBar ratio={table.calorieRatio} color={palette.amber} height={10} />
       </View>
-      <View style={{ flex: isWide ? 1 : undefined, flexDirection: 'row', gap: 4 }}>
+      <View
+        style={{
+          flex: isWide ? 1 : undefined,
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          columnGap: 4,
+          rowGap: 10,
+        }}
+      >
         {Object.values(table.vessels).map((vessel) => (
-          <MacroKitchenVessel key={vessel.id} vessel={vessel} pulseKey={mealPulseKey} />
+          <MacroKitchenVessel
+            key={vessel.id}
+            vessel={vessel}
+            pulseKey={mealPulseKey}
+            minWidth={48 * textScale}
+          />
         ))}
       </View>
     </TactileCard>

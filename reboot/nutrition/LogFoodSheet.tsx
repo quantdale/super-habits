@@ -1,5 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { getSaveFailureMessage } from '@/core/storage/storageSafety';
 import { useUnsavedDraft } from '@/core/ui/unsavedDrafts';
 import { FilterChip, TactileButton, type StudioIconName } from '@/reboot/components/TactileKit';
@@ -24,6 +32,7 @@ import {
   type Nutrients,
 } from '@/reboot/nutrition/mealLogging';
 import { loadRepeatMeals, type RepeatMeal } from '@/reboot/store/repeatMeals';
+import { useTextScale } from '@/reboot/nutrition/useTextScale';
 import { SavedMeals } from '@/reboot/nutrition/SavedMeals';
 import type { MealCourseId } from '@/reboot/progression/livingWorlds';
 import { useRebootFX } from '@/reboot/rebootFxContext';
@@ -108,7 +117,9 @@ export function LogFoodSheet({
 }) {
   const { palette } = useWorldTheme();
   const { playSound, showError } = useRebootFX();
-  const { height, fontScale } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  const { textScale, onLineLayout } = useTextScale(STUDIO_TYPE.label.lineHeight);
+  const tight = width / textScale < 265;
   const [view, setView] = useState(initialView);
   const [mealType, setMealType] = useState(initialCourse);
   const [foodName, setFoodName] = useState('');
@@ -116,11 +127,25 @@ export function LogFoodSheet({
   const [picked, setPicked] = useState<Picked | null>(null);
   const [logError, setLogError] = useState<string | null>(null);
   const [pantryQuery, setPantryQuery] = useState('');
-  const [pantryStatus, setPantryStatus] = useState<string | null>(null);
+  const [pantryLogged, setPantryLogged] = useState<string | null>(null);
+  const [pantryFailure, setPantryFailure] = useState<{
+    foods: string[];
+    reason: string;
+    /** Remounts the alert, so the same failure is announced again after another try. */
+    attempt: number;
+  }>();
   const [repeatMeals, setRepeatMeals] = useState<RepeatMeal[]>([]);
   const [savingMeal, setSavingMeal] = useState(false);
   const savingMealRef = useRef(false);
   const pantryQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const openRef = useRef(true);
+
+  useEffect(() => {
+    openRef.current = true;
+    return () => {
+      openRef.current = false;
+    };
+  }, []);
 
   const mealDraftSnapshot = JSON.stringify([foodName, fields, mealType]);
   const hasUnsavedMealDraft =
@@ -159,7 +184,8 @@ export function LogFoodSheet({
   const showView = (next: LogFoodView) => {
     setView(next);
     setLogError(null);
-    setPantryStatus(null);
+    setPantryLogged(null);
+    setPantryFailure(undefined);
     showBodyTop();
   };
 
@@ -250,9 +276,7 @@ export function LogFoodSheet({
       await logMeal(meal);
       saved = true;
     } catch (err) {
-      const message = getSaveFailureMessage(err, 'Could not save meal.');
-      setLogError(message);
-      showError('Meal not saved', message);
+      setLogError(getSaveFailureMessage(err, 'Could not save meal.'));
     } finally {
       savingMealRef.current = false;
       setSavingMeal(false);
@@ -278,14 +302,25 @@ export function LogFoodSheet({
     pantryQueueRef.current = pantryQueueRef.current.then(async () => {
       try {
         await logMeal(meal);
-        setPantryStatus(
+        setPantryLogged(
           `Logged ${item.name} to ${mealCourseLabel(mealType)} · ${item.calories} kcal`,
         );
+        // Another food's failure stays until that food is saved or the view changes.
+        setPantryFailure((prev) => {
+          const foods = prev?.foods.filter((name) => name !== item.name);
+          return prev && foods?.length ? { ...prev, foods } : undefined;
+        });
         onLogged(meal, 'pantry');
       } catch (err) {
-        const message = getSaveFailureMessage(err, 'Could not save meal.');
-        setPantryStatus(`${item.name} was not saved. ${message}`);
-        showError('Meal not saved', message);
+        const reason = getSaveFailureMessage(err, 'Could not save meal.');
+        // A save can outlive the dialog. Only then is the toast in view.
+        if (!openRef.current) showError(`Couldn’t log ${item.name}`, reason);
+        setPantryLogged(null);
+        setPantryFailure((prev) => ({
+          foods: [...(prev?.foods.filter((name) => name !== item.name) ?? []), item.name],
+          reason,
+          attempt: (prev?.attempt ?? 0) + 1,
+        }));
       }
     });
   };
@@ -347,21 +382,21 @@ export function LogFoodSheet({
         ))}
       </View>
       {view === 'pantry' ? (
-        <View>
-          <PantrySearch query={pantryQuery} onChange={searchPantry} />
-          <View accessibilityLiveRegion="polite">
-            {pantryStatus ? (
-              <Text style={{ ...STUDIO_TYPE.label, marginTop: 8, color: palette.ink }}>
-                {pantryStatus}
-              </Text>
-            ) : null}
-          </View>
-        </View>
+        <PantrySearch query={pantryQuery} tight={tight} onChange={searchPantry} />
       ) : null}
     </>
   );
-  // A short window keeps its room for the food itself: only the title and tabs stay put.
-  const pinControls = height / fontScale >= 600;
+  // A short window keeps its room for the food itself: only the title, tabs and messages stay put.
+  const pinControls = height / textScale >= 600;
+  const alertText = (text: string, key?: number) => (
+    <Text
+      key={key}
+      accessibilityRole="alert"
+      style={{ ...STUDIO_TYPE.label, color: palette.coral }}
+    >
+      {text}
+    </Text>
+  );
 
   return (
     <V2ModalDialog
@@ -373,79 +408,99 @@ export function LogFoodSheet({
       onClose={onClose}
       maxWidth={560}
       header={
-        <View style={{ gap: 10 }}>
-          <V2DialogHeader
-            title="Log food"
-            closeLabel="Close Log food"
-            closeDisabled={savingMeal}
-            onClose={onClose}
-          />
-          <View style={{ gap: 10, paddingRight: 8 }}>
-            <View
-              style={{
-                flexDirection: 'row',
-                padding: 3,
-                borderRadius: 14,
-                backgroundColor: palette.surfaceSubtle,
-              }}
-            >
-              {VIEWS.map((item) => {
-                const active = view === item.id;
-                return (
-                  <Pressable
-                    key={item.id}
-                    accessibilityRole="button"
-                    accessibilityLabel={item.label}
-                    aria-selected={active}
-                    {...(Platform.OS === 'web' ? ({ 'aria-pressed': active } as object) : {})}
-                    disabled={savingMeal}
-                    onPress={() => {
-                      playSound('tick');
-                      showView(item.id);
-                    }}
-                    style={[
-                      {
-                        flex: 1,
-                        minHeight: 44,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        paddingHorizontal: 4,
-                        borderRadius: 11,
-                        borderWidth: 1,
-                        borderColor: active ? palette.borderStrong : 'transparent',
-                        backgroundColor: active ? palette.surfaceRaised : 'transparent',
-                      },
-                      Platform.OS === 'web' ? { cursor: 'pointer' } : null,
-                    ]}
-                  >
-                    <Text
-                      style={{
-                        ...STUDIO_TYPE.label,
-                        textAlign: 'center',
-                        color: active ? palette.ink : palette.inkSoft,
+        <View>
+          <View style={{ gap: 10 }}>
+            <V2DialogHeader
+              title="Log food"
+              closeLabel="Close Log food"
+              closeDisabled={savingMeal}
+              onClose={onClose}
+            />
+            <View style={{ gap: 10, paddingRight: 8 }}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  flexWrap: 'wrap',
+                  padding: 3,
+                  borderRadius: 14,
+                  backgroundColor: palette.surfaceSubtle,
+                }}
+              >
+                {VIEWS.map((item) => {
+                  const active = view === item.id;
+                  return (
+                    <Pressable
+                      key={item.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={item.label}
+                      aria-selected={active}
+                      {...(Platform.OS === 'web' ? ({ 'aria-pressed': active } as object) : {})}
+                      disabled={savingMeal}
+                      onPress={() => {
+                        playSound('tick');
+                        showView(item.id);
                       }}
+                      style={[
+                        {
+                          flex: 1,
+                          minWidth: 50 * textScale,
+                          minHeight: 44,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          paddingHorizontal: 4,
+                          borderRadius: 11,
+                          borderWidth: 1,
+                          borderColor: active ? palette.borderStrong : 'transparent',
+                          backgroundColor: active ? palette.surfaceRaised : 'transparent',
+                        },
+                        Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+                      ]}
                     >
-                      {item.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+                      <Text
+                        // One word, so its height is one line at the current text size.
+                        onLayout={item.id === 'pantry' ? onLineLayout : undefined}
+                        style={{
+                          ...STUDIO_TYPE.label,
+                          textAlign: 'center',
+                          color: active ? palette.ink : palette.inkSoft,
+                        }}
+                      >
+                        {item.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              {pinControls ? controls : null}
             </View>
-            {pinControls ? controls : null}
           </View>
+          {/* A long message scrolls before it can push the food out of a small window. */}
+          <ScrollView style={{ flexGrow: 0, maxHeight: height * 0.35, paddingRight: 8 }}>
+            <View accessibilityLiveRegion="polite">
+              {pantryLogged ? (
+                <Text style={{ ...STUDIO_TYPE.label, marginTop: 8, color: palette.ink }}>
+                  {pantryLogged}
+                </Text>
+              ) : null}
+            </View>
+            {pantryFailure ? (
+              <View style={{ marginTop: 8 }}>
+                {alertText(
+                  `Couldn’t log ${pantryFailure.foods.join(', ')}. ${pantryFailure.reason}`,
+                  pantryFailure.attempt,
+                )}
+              </View>
+            ) : null}
+            {!pinControls && logError ? (
+              <View style={{ marginTop: 8 }}>{alertText(logError)}</View>
+            ) : null}
+          </ScrollView>
         </View>
       }
       footer={
         view === 'entry' ? (
           <View style={{ gap: 10 }}>
-            {logError ? (
-              <Text
-                accessibilityRole="alert"
-                style={{ ...STUDIO_TYPE.label, color: palette.coral }}
-              >
-                {logError}
-              </Text>
-            ) : null}
+            {pinControls && logError ? alertText(logError) : null}
 
             <View
               style={{
@@ -475,12 +530,16 @@ export function LogFoodSheet({
     >
       <View nativeID={BODY_ID} style={{ gap: 12 }}>
         {pinControls ? null : controls}
-        {view === 'recent' ? <SavedMeals todayKey={todayKey} onChoose={chooseMeal} /> : null}
+        {view === 'recent' ? (
+          <SavedMeals todayKey={todayKey} tight={tight} onChoose={chooseMeal} />
+        ) : null}
 
         {view === 'pantry' ? (
           <>
             <FoodAtlasBrowser
               course={mealType}
+              textScale={textScale}
+              tight={tight}
               query={pantryQuery}
               onQueryChange={searchPantry}
               onQuickPlate={logPantryFood}
@@ -580,9 +639,9 @@ export function LogFoodSheet({
             </View>
 
             <View style={{ gap: 4 }}>
-              <View style={{ flexDirection: 'row', gap: 8 }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 {MACRO_FIELDS.map((field) => (
-                  <View key={field.key} style={{ flex: 1, minWidth: 0, gap: 4 }}>
+                  <View key={field.key} style={{ flex: 1, minWidth: 76 * textScale, gap: 4 }}>
                     <Text style={label}>{field.a11y}</Text>
                     <TextInput
                       accessibilityLabel={field.a11y}
@@ -593,7 +652,7 @@ export function LogFoodSheet({
                       keyboardType="numeric"
                       placeholder="Optional"
                       placeholderTextColor={palette.inkSoft}
-                      style={{ ...input, width: '100%' }}
+                      style={{ ...input, width: '100%', paddingHorizontal: width < 360 ? 8 : 12 }}
                     />
                   </View>
                 ))}
