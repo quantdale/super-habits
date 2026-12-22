@@ -35,31 +35,28 @@ test.describe('Pomodoro', () => {
     await goToTab(page, 'pomodoro');
   });
 
-  test('shows idle chronometer and empty recent focus log on first load', async ({ page }) => {
+  test('shows an idle unlinked timer and empty history on first load', async ({ page }) => {
     const panel = page.locator('#sh-section-panel-pomodoro');
-    await expect(panel.getByText('Focus Chronometer', { exact: true })).toBeVisible();
-    await expect(panel.getByText('READY TO FOCUS', { exact: true })).toBeVisible();
+    await expect(panel.getByRole('heading', { name: 'Focus', exact: true })).toBeVisible();
+    await expect(panel.getByText('No task linked', { exact: true })).toBeVisible();
     await expect(panel.getByText('0m logged today', { exact: true })).toBeVisible();
     await expect(panel.getByText('25:00', { exact: true })).toBeVisible();
-    await expect(panel.getByText('25 MIN SESSION', { exact: true })).toBeVisible();
-    await expect(panel.getByRole('button', { name: 'Engage Focus', exact: true })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
     await expect(panel.getByRole('button', { name: 'Log 25m', exact: true })).toBeVisible();
-    await expect(panel.getByRole('button', { name: 'Reset focus timer', exact: true })).toHaveCount(
+    await expect(panel.getByRole('button', { name: 'Discard session', exact: true })).toHaveCount(
       0,
     );
-    await expect(
-      panel.getByText('Complete your first focus block to start your session timeline.'),
-    ).toBeVisible();
+    await expect(panel.getByText('Sessions you finish will appear here.')).toBeVisible();
   });
 
   test('selects presets and adjusts duration with -5m/+5m steppers', async ({ page }) => {
     const panel = page.locator('#sh-section-panel-pomodoro');
-    await expect(panel.getByRole('button', { name: '25m Deep', exact: true })).toBeVisible();
+    await panel.getByRole('button', { name: 'Presets', exact: true }).click();
+    await expect(panel.getByRole('button', { name: '25 min', exact: true })).toBeVisible();
     await expect(panel.getByText('25:00', { exact: true })).toBeVisible();
 
-    await panel.getByRole('button', { name: '15m Sprint', exact: true }).click();
+    await panel.getByRole('button', { name: '15 min', exact: true }).click();
     await expect(panel.getByText('15:00', { exact: true })).toBeVisible();
-    await expect(panel.getByText('15 MIN SESSION', { exact: true })).toBeVisible();
     await expect(panel.getByRole('button', { name: 'Log 15m', exact: true })).toBeVisible();
 
     await panel.getByRole('button', { name: 'Increase focus duration by 5 minutes' }).click();
@@ -69,50 +66,58 @@ test.describe('Pomodoro', () => {
     await panel.getByRole('button', { name: 'Decrease focus duration by 5 minutes' }).click();
     await expect(panel.getByText('15:00', { exact: true })).toBeVisible();
 
-    await panel.getByRole('button', { name: '50m Flow', exact: true }).click();
+    await panel.getByRole('button', { name: '50 min', exact: true }).click();
     await expect(panel.getByText('50:00', { exact: true })).toBeVisible();
     await expect(panel.getByRole('button', { name: 'Log 50m', exact: true })).toBeVisible();
   });
 
-  test('starts, pauses, resumes, and resets timer without logging a row', async ({ page }) => {
+  test('starts, pauses, resumes, and discards on confirmation without logging a row', async ({
+    page,
+  }) => {
     await installClock(page);
     const panel = page.locator('#sh-section-panel-pomodoro');
 
-    await panel.getByRole('button', { name: 'Engage Focus', exact: true }).click();
-    await expect(panel.getByText('CHRONOMETER RUNNING', { exact: true })).toBeVisible();
-    await expect(panel.getByRole('button', { name: 'Pause Flow', exact: true })).toBeVisible();
-    // Steppers hide while running.
+    await panel.getByRole('button', { name: 'Start', exact: true }).click();
+    await expect(panel.getByText('Running, 25 min session', { exact: true })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
+    // Duration controls hide during a session, so nothing can reset it by accident.
     await expect(
       panel.getByRole('button', { name: 'Increase focus duration by 5 minutes' }),
     ).toHaveCount(0);
+    await expect(panel.getByRole('button', { name: 'Presets', exact: true })).toHaveCount(0);
 
     // Advance 90 seconds and verify live countdown + unsaved-draft protection.
     await page.clock.fastForward(90_000);
     await expect(panel.getByText('23:30', { exact: true })).toBeVisible({ timeout: 5_000 });
-    await expect(panel.getByRole('button', { name: 'Finish (2m)', exact: true })).toBeVisible();
-    await expect(
-      panel.getByRole('button', { name: 'Reset focus timer', exact: true }),
-    ).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Finish', exact: true })).toBeVisible();
     await expect.poll(() => unloadIsGuarded(page)).toBe(true);
 
     // Pause freezes the clock.
-    await panel.getByRole('button', { name: 'Pause Flow', exact: true }).click();
-    await expect(panel.getByText('PAUSED', { exact: true })).toBeVisible();
-    await expect(panel.getByRole('button', { name: 'Resume Flow', exact: true })).toBeVisible();
+    await panel.getByRole('button', { name: 'Pause', exact: true }).click();
+    await expect(panel.getByText(/^Paused at 01:3\d$/)).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Resume', exact: true })).toBeVisible();
     await page.clock.fastForward(60_000);
     await expect(panel.getByText('23:30', { exact: true })).toBeVisible();
 
     // Resume continues from the frozen remaining time.
-    await panel.getByRole('button', { name: 'Resume Flow', exact: true }).click();
-    await expect(panel.getByText('CHRONOMETER RUNNING', { exact: true })).toBeVisible();
+    await panel.getByRole('button', { name: 'Resume', exact: true }).click();
+    await expect(panel.getByText('Running, 25 min session', { exact: true })).toBeVisible();
     await page.clock.fastForward(30_000);
     await expect(panel.getByText('23:00', { exact: true })).toBeVisible({ timeout: 5_000 });
 
-    // Reset returns to idle without writing any session row and clears the unload guard.
-    await panel.getByRole('button', { name: 'Reset focus timer', exact: true }).click();
-    await expect(panel.getByText('READY TO FOCUS', { exact: true })).toBeVisible();
+    // Discard asks first. Keeping the session leaves the running clock alone.
+    await panel.getByRole('button', { name: 'Discard session', exact: true }).click();
+    const confirm = page.getByRole('dialog', { name: 'Discard this session?' });
+    await confirm.getByRole('button', { name: 'Keep session', exact: true }).click();
+    await expect(confirm).toBeHidden();
+    await expect(panel.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
+    await expect(panel.getByText(/^2[23]:\d{2}$/)).toBeVisible();
+
+    // Confirming returns to idle without writing any session row and clears the unload guard.
+    await panel.getByRole('button', { name: 'Discard session', exact: true }).click();
+    await confirm.getByRole('button', { name: 'Discard', exact: true }).click();
     await expect(panel.getByText('25:00', { exact: true })).toBeVisible();
-    await expect(panel.getByRole('button', { name: 'Engage Focus', exact: true })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
     await expect(panel.getByRole('button', { name: 'Log 25m', exact: true })).toBeVisible();
     await expect.poll(() => unloadIsGuarded(page)).toBe(false);
 
@@ -126,7 +131,7 @@ test.describe('Pomodoro', () => {
     const panel = page.locator('#sh-section-panel-pomodoro');
     await panel.getByRole('button', { name: 'Log 25m', exact: true }).click();
 
-    await expect(page.getByText('25 Minutes of Pure Flow', { exact: true })).toBeVisible({
+    await expect(page.getByText('25 minutes logged', { exact: true })).toBeVisible({
       timeout: 15_000,
     });
     await dismissFocusMilestone(page);
@@ -134,14 +139,14 @@ test.describe('Pomodoro', () => {
     await expect(panel.getByText('25m logged today', { exact: true })).toBeVisible({
       timeout: 15_000,
     });
-    await expect(panel.getByText('Deep Focus Sprint', { exact: true })).toBeVisible();
+    await expect(panel.getByText('Focus session', { exact: true })).toBeVisible();
 
     await page.reload({ waitUntil: 'load' });
     await goToTab(page, 'pomodoro');
     await expect(panel.getByText('25m logged today', { exact: true })).toBeVisible({
       timeout: 15_000,
     });
-    await expect(panel.getByText('Deep Focus Sprint', { exact: true })).toBeVisible();
+    await expect(panel.getByText('Focus session', { exact: true })).toBeVisible();
 
     const rows = await queryRows(
       page,
@@ -155,30 +160,31 @@ test.describe('Pomodoro', () => {
     expect(intents).toEqual([{ operation: 'create' }]);
   });
 
-  test('running past the countdown enters flow overshoot and Finish logs elapsed time', async ({
+  test('running past zero keeps counting without logging, and Finish logs the elapsed time', async ({
     page,
   }) => {
     await installClock(page);
     const panel = page.locator('#sh-section-panel-pomodoro');
 
-    await panel.getByRole('button', { name: '5m Reset', exact: true }).click();
-    await panel.getByRole('button', { name: 'Engage Focus', exact: true }).click();
+    await panel.getByRole('button', { name: 'Presets', exact: true }).click();
+    await panel.getByRole('button', { name: '5 min', exact: true }).click();
+    await panel.getByRole('button', { name: 'Start', exact: true }).click();
+    await expect(panel.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
     await page.clock.fastForward(5 * 60 * 1000 + 30_000);
 
-    await expect(panel.getByText('FLOW OVERSHOOT', { exact: true })).toBeVisible({
+    await expect(panel.getByText('5 min done, still counting', { exact: true })).toBeVisible({
       timeout: 5_000,
     });
-    await expect(panel.getByText('+00:30', { exact: true })).toBeVisible();
-    await expect(panel.getByText('BONUS FLOW TIME', { exact: true })).toBeVisible();
-    await expect(panel.getByRole('button', { name: 'Finish (6m)', exact: true })).toBeVisible();
+    await expect(panel.getByText(/^\+00:3\d$/)).toBeVisible();
+    await expect(panel.getByText('0m logged today', { exact: true })).toBeVisible();
 
-    await panel.getByRole('button', { name: 'Finish (6m)', exact: true }).click();
-    await expect(page.getByText('6 Minutes of Pure Flow', { exact: true })).toBeVisible({
+    await panel.getByRole('button', { name: 'Finish', exact: true }).click();
+    await expect(page.getByText('6 minutes logged', { exact: true })).toBeVisible({
       timeout: 15_000,
     });
     await dismissFocusMilestone(page);
 
-    await expect(panel.getByText('READY TO FOCUS', { exact: true })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
     await expect(panel.getByText('05:00', { exact: true })).toBeVisible();
     await expect(panel.getByText('6m logged today', { exact: true })).toBeVisible();
 
@@ -186,10 +192,14 @@ test.describe('Pomodoro', () => {
       page,
       `SELECT duration_seconds, session_type FROM pomodoro_sessions`,
     );
-    expect(rows).toEqual([{ duration_seconds: 330, session_type: 'focus' }]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.session_type).toBe('focus');
+    // Real seconds pass between the clock jump and the press.
+    expect(Number(rows[0]?.duration_seconds)).toBeGreaterThanOrEqual(330);
+    expect(Number(rows[0]?.duration_seconds)).toBeLessThan(345);
   });
 
-  test('pinning an open task links it to the logged focus session and history', async ({
+  test('choosing an open task links it to the logged focus session and history', async ({
     page,
   }) => {
     await goToTab(page, 'todos');
@@ -199,9 +209,15 @@ test.describe('Pomodoro', () => {
 
     await switchSection(page, 'pomodoro');
     const panel = page.locator('#sh-section-panel-pomodoro');
-    await expect(panel.getByText('Open Creative Flow', { exact: true })).toBeVisible();
-    await panel.getByRole('button', { name: 'Write report', exact: true }).click();
-    await expect(panel.getByRole('button', { name: 'Unpin task', exact: true })).toBeVisible();
+    await expect(panel.getByText('No task linked', { exact: true })).toBeVisible();
+    await panel.getByRole('button', { name: 'Choose a task', exact: true }).click();
+    await page
+      .getByRole('dialog', { name: 'Choose a task' })
+      .getByRole('radio', { name: 'Write report', exact: true })
+      .click();
+    await expect(
+      panel.getByRole('button', { name: 'Change task, now Write report', exact: true }),
+    ).toBeVisible();
 
     await panel.getByRole('button', { name: 'Log 25m', exact: true }).click();
     await dismissFocusMilestone(page);
@@ -223,15 +239,15 @@ test.describe('Pomodoro', () => {
 
   test('running focus session survives switching tabs and returning to Focus', async ({ page }) => {
     const panel = page.locator('#sh-section-panel-pomodoro');
-    await panel.getByRole('button', { name: 'Engage Focus', exact: true }).click();
-    await expect(panel.getByText('CHRONOMETER RUNNING', { exact: true })).toBeVisible();
+    await panel.getByRole('button', { name: 'Start', exact: true }).click();
+    await expect(panel.getByText('Running, 25 min session', { exact: true })).toBeVisible();
 
     await switchSection(page, 'todos');
     await expect(page.locator('#sh-section-panel-todos')).toBeVisible();
 
     await switchSection(page, 'pomodoro');
-    await expect(panel.getByText('CHRONOMETER RUNNING', { exact: true })).toBeVisible();
-    await expect(panel.getByRole('button', { name: 'Pause Flow', exact: true })).toBeVisible();
+    await expect(panel.getByText('Running, 25 min session', { exact: true })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
   });
 
   test('rapidly double-pressing Log writes exactly one focus session', async ({ page }) => {
@@ -294,12 +310,12 @@ test.describe('Pomodoro', () => {
   test('primary running controls do not clip at 360px viewport', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
     const panel = page.locator('#sh-section-panel-pomodoro');
-    await panel.getByRole('button', { name: 'Engage Focus', exact: true }).click();
-    await expect(panel.getByRole('button', { name: 'Pause Flow', exact: true })).toBeVisible({
+    await panel.getByRole('button', { name: 'Start', exact: true }).click();
+    await expect(panel.getByRole('button', { name: 'Pause', exact: true })).toBeVisible({
       timeout: 5_000,
     });
 
-    for (const name of ['Pause Flow', 'Finish (1m)']) {
+    for (const name of ['Pause', 'Finish']) {
       const control = panel.getByRole('button', { name, exact: true });
       await expect(control).toBeVisible();
       const box = await control.boundingBox();

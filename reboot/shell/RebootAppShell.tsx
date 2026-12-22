@@ -134,7 +134,6 @@ export function RebootAppShell() {
     setActiveDestination(dest);
   };
 
-  const [focusLinkedTodo, setFocusLinkedTodo] = useState<Todo | null>(null);
   const [quickMode, setQuickMode] = useState<'task' | 'habit' | 'meal'>('task');
   const [quickTitle, setQuickTitle] = useState('');
   const [quickCalories, setQuickCalories] = useState('');
@@ -146,8 +145,7 @@ export function RebootAppShell() {
   const quickSavingRef = useRef(false);
 
   const handleLaunchFocus = (todo?: Todo | null) => {
-    setFocusLinkedTodo(todo ?? null);
-    session.setFocusLinkedTodoId(todo?.id ?? null);
+    void session.dispatchFocus(todo ? { kind: 'task', todo } : { kind: 'start', minutes: 25 });
     setActiveDestination('pomodoro');
   };
 
@@ -293,14 +291,7 @@ export function RebootAppShell() {
     }
     if (displayedSection === 'habits') return <HabitGardenScreen />;
     if (displayedSection === 'todos') return <QuestBoardScreen onLaunchFocus={handleLaunchFocus} />;
-    if (displayedSection === 'pomodoro') {
-      return (
-        <FocusObservatoryScreen
-          initialLinkedTodo={focusLinkedTodo}
-          onClearLinkedTodo={() => setFocusLinkedTodo(null)}
-        />
-      );
-    }
+    if (displayedSection === 'pomodoro') return <FocusObservatoryScreen />;
     if (displayedSection === 'workout') return <EnergyArenaScreen />;
     if (displayedSection === 'calories') return <FlavorKitchenScreen />;
     return <TrophyVaultScreen />;

@@ -782,3 +782,86 @@ export function describeCyclePosition(input: {
   if (completedInCycle === 0) return null;
   return `Session ${completedInCycle + 1} of ${perCycle} next`;
 }
+
+export type FocusTarget = { id: string; title: string } | null;
+
+/** V2 has no automatic deadline. A null resume anchor means paused, even at 0ms. */
+export type StudioFocusSession = {
+  id: string;
+  target: FocusTarget;
+  durationMin: number;
+  startedAtMs: number;
+  accumulatedMs: number;
+  resumedAtMs: number | null;
+};
+
+/** Correcting a wrong device clock must not make a real session look malformed. */
+const CLOCK_SLACK_MS = 24 * 60 * 60 * 1000;
+
+export function isStudioFocusSession(value: unknown, nowMs: number): value is StudioFocusSession {
+  if (!value || typeof value !== 'object') return false;
+  const { id, target, durationMin, startedAtMs, accumulatedMs, resumedAtMs } =
+    value as StudioFocusSession;
+  const latestMs = nowMs + CLOCK_SLACK_MS;
+  return (
+    typeof id === 'string' &&
+    /^pom_\d+_[a-z0-9]{8}$/.test(id) &&
+    (target === null ||
+      (typeof target?.id === 'string' &&
+        !!target.id.trim() &&
+        typeof target.title === 'string' &&
+        !!target.title.trim())) &&
+    boundedInteger(durationMin, 0, 1, 120) > 0 &&
+    Number.isSafeInteger(startedAtMs) &&
+    startedAtMs > 0 &&
+    startedAtMs <= latestMs &&
+    Number.isSafeInteger(accumulatedMs) &&
+    accumulatedMs >= 0 &&
+    (resumedAtMs === null || (Number.isSafeInteger(resumedAtMs) && resumedAtMs <= latestMs)) &&
+    accumulatedMs <= latestMs - startedAtMs
+  );
+}
+
+export function studioFocusElapsedMs(session: StudioFocusSession, nowMs: number): number {
+  return session.accumulatedMs + Math.max(0, nowMs - (session.resumedAtMs ?? nowMs));
+}
+
+export function toggleStudioFocus(session: StudioFocusSession, nowMs: number): StudioFocusSession {
+  return {
+    ...session,
+    accumulatedMs: studioFocusElapsedMs(session, nowMs),
+    resumedAtMs: session.resumedAtMs === null ? nowMs : null,
+  };
+}
+
+export type StudioFocusLog =
+  | { kind: 'finish'; session: StudioFocusSession }
+  | { kind: 'manual'; id: string; durationMin: number; target: FocusTarget; anchorMs: number };
+
+/** Finish freezes active time at the press, before any asynchronous write or retry. */
+export function planStudioFocusLog(input: StudioFocusLog): CompletedFocusLogPlan {
+  if (input.kind === 'manual') {
+    const durationSeconds = input.durationMin * 60;
+    return {
+      durationSeconds,
+      ...resolveAnchoredFocusSessionWindow(new Date(input.anchorMs), durationSeconds),
+    };
+  }
+  const { startedAtMs, accumulatedMs, resumedAtMs } = input.session;
+  if (resumedAtMs !== null) throw new Error('Freeze the timer before logging.');
+  const durationSeconds = Math.max(60, Math.floor(accumulatedMs / 1000));
+  return {
+    durationSeconds,
+    startedAtIso: new Date(startedAtMs).toISOString(),
+    endedAtIso: new Date(startedAtMs + durationSeconds * 1000).toISOString(),
+  };
+}
+
+/** mm:ss, or h:mm:ss once minutes stop fitting two digits. */
+export function formatFocusClock(totalSec: number): string {
+  const minutes = Math.floor(totalSec / 60);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return minutes < 100
+    ? `${pad(minutes)}:${pad(totalSec % 60)}`
+    : `${Math.floor(minutes / 60)}:${pad(minutes % 60)}:${pad(totalSec % 60)}`;
+}
