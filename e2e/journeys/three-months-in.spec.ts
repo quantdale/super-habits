@@ -487,7 +487,7 @@ const SECTION_HEADINGS: Record<SectionName, string | RegExp> = {
   overview: /Good (morning|afternoon|evening)/i,
   todos: 'Tasks',
   habits: 'Habits',
-  pomodoro: 'Focus Chronometer',
+  pomodoro: 'Focus',
   workout: 'Workout Arena',
   calories: 'Nutrition Table',
 };

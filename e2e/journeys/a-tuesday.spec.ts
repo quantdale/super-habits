@@ -107,7 +107,7 @@ defineJourney({
           overviewPanel.getByText(`${todayFocusMinBase}m`, { exact: true }).first(),
         ).toBeVisible();
 
-        // Second, independent surface: Focus Chronometer's today summary.
+        // Second, independent surface: Focus's today summary.
         await switchSection(page, 'pomodoro');
         await expect(
           page
@@ -283,10 +283,10 @@ defineJourney({
       run: async ({ page }) => {
         await switchSection(page, 'pomodoro');
         const focusPanel = page.locator('#sh-section-panel-pomodoro');
-        await focusPanel.getByRole('button', { name: 'Engage Focus', exact: true }).click();
-        await expect(
-          focusPanel.getByRole('button', { name: 'Pause Flow', exact: true }),
-        ).toBeVisible({ timeout: 5_000 });
+        await focusPanel.getByRole('button', { name: 'Start', exact: true }).click();
+        await expect(focusPanel.getByRole('button', { name: 'Pause', exact: true })).toBeVisible({
+          timeout: 5_000,
+        });
 
         const startTs = await page.evaluate(() => Date.now());
         const startTxt = await readTimer(page);
@@ -310,9 +310,9 @@ defineJourney({
         // Return to Focus: the timer in RebootSessionProvider must still be running.
         await switchSection(page, 'pomodoro');
         const focusPanel = page.locator('#sh-section-panel-pomodoro');
-        await expect(
-          focusPanel.getByRole('button', { name: 'Pause Flow', exact: true }),
-        ).toBeVisible({ timeout: 5_000 });
+        await expect(focusPanel.getByRole('button', { name: 'Pause', exact: true })).toBeVisible({
+          timeout: 5_000,
+        });
         await page.clock.fastForward(1_000);
         await expect(focusPanel.getByText(/^24:\d{2}$/).first()).toBeVisible({ timeout: 5_000 });
         const nowSec = parseTime(await readTimer(page), false);
@@ -326,10 +326,12 @@ defineJourney({
         const focusPanel = page.locator('#sh-section-panel-pomodoro');
         const remainingSec = parseTime(await readTimer(page));
         await page.clock.fastForward(remainingSec * 1_000);
-        await expect(focusPanel.getByRole('button', { name: /^Finish \(25m\)$/ })).toBeVisible({
+        await expect(
+          focusPanel.getByText('25 min done, still counting', { exact: true }),
+        ).toBeVisible({
           timeout: 10_000,
         });
-        await focusPanel.getByRole('button', { name: /^Finish \(25m\)$/ }).click();
+        await focusPanel.getByRole('button', { name: 'Finish', exact: true }).click();
         // Wait for the completion milestone modal, which opens only AFTER
         // data.logFocusMinutes() commits to SQLite.
         const continueBtn = page.getByRole('button', { name: 'Continue', exact: true });
@@ -520,7 +522,7 @@ async function tickHabit(page: Page, name: string): Promise<void> {
   await dismissMilestoneIfOpen(page);
 }
 
-/** Read the Focus Chronometer's `mm:ss` display. */
+/** Read the Focus clock's `mm:ss` display. */
 async function readTimer(page: Page): Promise<string> {
   const el = page
     .locator('#sh-section-panel-pomodoro')

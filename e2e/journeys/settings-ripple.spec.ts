@@ -309,14 +309,12 @@ defineJourney({
         });
 
         // Start a focus session, let it tick, then pause it.
-        await focusPanel.getByRole('button', { name: 'Engage Focus', exact: true }).click();
+        await focusPanel.getByRole('button', { name: 'Start', exact: true }).click();
         await expect(timerText).not.toHaveText('35:00', {
           timeout: 5_000,
         });
-        await focusPanel.getByRole('button', { name: 'Pause Flow', exact: true }).click();
-        await expect(
-          focusPanel.getByRole('button', { name: 'Resume Flow', exact: true }),
-        ).toBeVisible();
+        await focusPanel.getByRole('button', { name: 'Pause', exact: true }).click();
+        await expect(focusPanel.getByRole('button', { name: 'Resume', exact: true })).toBeVisible();
         const pausedText = (await timerText.textContent()) ?? '';
         expect(pausedText).toMatch(/^\d{2}:\d{2}$/);
 
@@ -347,26 +345,26 @@ defineJourney({
 
         // The paused session is untouched: still paused, same remaining time.
         await goToFocus(page);
-        await expect(
-          focusPanel.getByRole('button', { name: 'Resume Flow', exact: true }),
-        ).toBeVisible();
+        await expect(focusPanel.getByRole('button', { name: 'Resume', exact: true })).toBeVisible();
         await expect(timerText).toHaveText(pausedText);
 
         // Resume continues from the same remaining time.
-        await focusPanel.getByRole('button', { name: 'Resume Flow', exact: true }).click();
-        await expect(
-          focusPanel.getByRole('button', { name: 'Pause Flow', exact: true }),
-        ).toBeVisible();
+        await focusPanel.getByRole('button', { name: 'Resume', exact: true }).click();
+        await expect(focusPanel.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
         await expect.poll(() => timerText.textContent(), { timeout: 5_000 }).not.toBe(pausedText);
 
-        // Reset the session without logging (no focus session completes —
+        // Discard the session without logging (no focus session completes —
         // an abandoned session is never logged).
-        await focusPanel.getByRole('button', { name: 'Reset focus timer', exact: true }).click();
-        await expect(
-          focusPanel.getByRole('button', { name: 'Engage Focus', exact: true }),
-        ).toBeVisible({ timeout: 5_000 });
+        await focusPanel.getByRole('button', { name: 'Discard session', exact: true }).click();
+        await page
+          .getByRole('dialog', { name: 'Discard this session?' })
+          .getByRole('button', { name: 'Discard', exact: true })
+          .click();
+        await expect(focusPanel.getByRole('button', { name: 'Start', exact: true })).toBeVisible({
+          timeout: 5_000,
+        });
 
-        // Live-section contract: after the paused session is reset, the
+        // Live-section contract: after the session is discarded, the
         // already-mounted idle timer must use the newly saved default before
         // any reload.
         await expect(timerText).toHaveText('40:00', {

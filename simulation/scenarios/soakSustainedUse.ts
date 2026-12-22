@@ -131,6 +131,13 @@ for (let cycle = 1; cycle <= CYCLES; cycle++) {
           sql: `SELECT COUNT(*) AS n FROM todos WHERE title LIKE 'Soak task %' AND deleted_at IS NULL`,
           expected: [{ n: cycle }],
         },
+        // The focus session started in cycle 3 is recovered by every reload, never logged.
+        {
+          kind: 'rows',
+          sql: "SELECT COUNT(*) AS n FROM app_meta WHERE key = 'pomodoro.studio_focus.v1'",
+          expected: [{ n: 1 }],
+        },
+        { kind: 'unchanged', sql: 'SELECT COUNT(*) AS n FROM pomodoro_sessions' },
       ],
     });
   }

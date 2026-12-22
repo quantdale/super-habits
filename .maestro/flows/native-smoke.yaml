@@ -43,7 +43,7 @@ tags:
     childOf:
       text: 'Section tabs'
 - extendedWaitUntil:
-    visible: 'Engage Focus'
+    visible: 'Start'
     timeout: 10000
 - waitForAnimationToEnd:
     timeout: 8000

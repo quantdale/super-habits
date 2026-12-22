@@ -363,16 +363,16 @@ export async function actionStartPomodoro(
   await switchSection(page, 'pomodoro');
   const mode = step.mode ?? 'focus';
   const section = page.locator('#sh-section-panel-pomodoro');
-  const toggleBtn = section
-    .getByRole('button', { name: /^(?:Engage Focus|Resume Flow|Pause Flow)$/ })
-    .first();
-  await expect(toggleBtn).toBeVisible({ timeout: 15_000 });
+  const toggleBtn = section.getByRole('button', { name: /^(?:Start|Resume|Pause)$/ }).first();
+  // Start is disabled until a stored session has been recovered. Reading it any
+  // earlier could mistake a recovered running session for an idle timer.
+  await expect(toggleBtn).toBeEnabled({ timeout: 15_000 });
   const label =
     (await toggleBtn.getAttribute('aria-label')) ?? (await toggleBtn.textContent()) ?? '';
-  if (!/Pause Flow/i.test(label)) {
+  if (!/Pause/i.test(label)) {
     await toggleBtn.click();
   }
-  await expect(section.getByRole('button', { name: 'Pause Flow', exact: true })).toBeEnabled({
+  await expect(section.getByRole('button', { name: 'Pause', exact: true })).toBeEnabled({
     timeout: 10_000,
   });
   return `startPomodoro mode=${mode}`;
