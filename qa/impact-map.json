@@ -10,6 +10,9 @@
       "patterns": [
         "features/habits/**",
         "reboot/screens/HabitGardenScreen.tsx",
+        "reboot/habits/**",
+        "reboot/components/habits/**",
+        "reboot/store/saveHabit.ts",
         "tests/habit*.test.ts",
         "tests/integration/habit*.test.ts",
         "tests/todoHabitWriteValidation.test.ts",
@@ -50,6 +53,7 @@
       "patterns": [
         "features/todos/**",
         "reboot/screens/QuestBoardScreen.tsx",
+        "reboot/screens/DailyList.tsx",
         "tests/todo*.test.ts",
         "tests/recurrence*.test.ts",
         "tests/taskConservatory.test.ts",
@@ -459,6 +463,10 @@
       "id": "reboot-web-shell",
       "patterns": [
         "reboot/screens/SanctuaryHome.tsx",
+        "reboot/screens/DailyList.tsx",
+        "reboot/screens/dailyChecklist.ts",
+        "reboot/screens/useDailyColumns.ts",
+        "tests/dailyChecklist.test.ts",
         "reboot/screens/TrophyVaultScreen.tsx",
         "reboot/shell/**",
         "reboot/store/useRebootData.ts",
@@ -596,6 +604,8 @@
       "patterns": [
         "features/gamification/**",
         "reboot/screens/TrophyVaultScreen.tsx",
+        "reboot/components/passport/**",
+        "tests/passport*.test.ts",
         "reboot/progression/**",
         "scripts/generate-reward-sounds.mjs",
         "tests/gamification*.test.ts",
@@ -802,6 +812,10 @@
       "patterns": [
         "features/pomodoro/**",
         "reboot/screens/FocusObservatoryScreen.tsx",
+        "reboot/focus/**",
+        "tests/studioFocus*.test.ts",
+        "tests/integration/studioFocus*.test.ts",
+        "e2e/focus-session-intent.spec.ts",
         "reboot/store/useRebootSession.ts",
         "core/notifications/**",
         "lib/notifications.ts",
