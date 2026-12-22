@@ -784,7 +784,7 @@ export function HabitMatrixStrip({
 
 /**
  * Waterllama-inspired interactive liquid vessel!
- * Tap +1 Glass and watch the vibrant turquoise water rise with animated waves.
+ * Each glass adds 250 ml.
  */
 export function WaterVesselWidget({
   cups,
@@ -826,76 +826,29 @@ export function WaterVesselWidget({
   };
 
   return (
-    <TactileCard variant="raised" style={{ padding: 18 }}>
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: 12,
-        }}
-      >
-        <View>
-          <Text
-            style={{
-              fontFamily: SANS_FONT,
-              fontWeight: '800',
-              fontSize: 11,
-              color: palette.cyan,
-              letterSpacing: 1,
-              textTransform: 'uppercase',
-            }}
-          >
-            HYDRATION VESSEL
-          </Text>
-          <Text
-            style={{
-              fontFamily: DISPLAY_FONT,
-              fontWeight: '800',
-              fontSize: 20,
-              color: palette.ink,
-              marginTop: 2,
-            }}
-          >
-            {cups * 250} ml{' '}
-            <Text
-              style={{
-                fontSize: 13,
-                fontFamily: SANS_FONT,
-                fontWeight: '600',
-                color: palette.inkMuted,
-              }}
-            >
-              / {goalCups * 250} ml
-            </Text>
-          </Text>
-        </View>
-        <View
-          style={{
-            paddingHorizontal: 10,
-            paddingVertical: 5,
-            borderRadius: 999,
-            backgroundColor: palette.cyanSoft,
-          }}
-        >
-          <Text
-            style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 12, color: palette.cyan }}
-          >
-            {cups}/{goalCups} cups
-          </Text>
-        </View>
-      </View>
-
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
-        {/* Faceted Low-Poly Matte Hydration Carafe */}
+    <TactileCard
+      style={{
+        paddingVertical: 8,
+        paddingHorizontal: 14,
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        gap: 8,
+      }}
+    >
+      <View style={{ flex: 1, minWidth: 134, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        {/* Tapping the carafe is a shortcut for the labelled button beside it. */}
         <Animated.View style={{ transform: [{ scale: pulse }] }}>
           <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Add one glass of water"
+            aria-hidden
+            focusable={false}
+            // Pressable ignores `focusable` on web and would add an unnamed Tab stop.
+            {...(Platform.OS === 'web' ? { tabIndex: -1 as const } : null)}
+            disabled={cups >= 20}
             onPress={handleDrink}
             style={Platform.OS === 'web' ? { cursor: 'pointer' } : null}
           >
-            <Svg width={88} height={114} viewBox="0 0 88 114">
+            <Svg width={44} height={58} viewBox="0 0 88 114">
               <Defs>
                 <ClipPath id={`cupClip-${uid}`}>
                   <Polygon points="14,14 74,14 66,98 54,106 34,106 22,98" />
@@ -975,46 +928,35 @@ export function WaterVesselWidget({
           </Pressable>
         </Animated.View>
 
-        <View style={{ flex: 1, gap: 10 }}>
-          <Text
-            style={{
-              fontFamily: SERIF_FONT,
-              fontStyle: 'italic',
-              fontSize: 14,
-              color: palette.inkSoft,
-              lineHeight: 20,
-            }}
-          >
-            {cups >= goalCups
-              ? 'Fully hydrated! Your focus & recovery thank you.'
-              : cups === 0
-                ? 'Tap the glass to pour your first cool sip of the day.'
-                : `${goalCups - cups} more ${goalCups - cups === 1 ? 'glass' : 'glasses'} to top off your daily glow.`}
+        <View accessibilityLiveRegion="polite" style={{ flex: 1 }}>
+          <Text style={{ ...STUDIO_TYPE.body, fontWeight: '800', color: palette.ink }}>Water</Text>
+          <Text style={{ ...STUDIO_TYPE.label, color: palette.inkSoft }}>
+            {cups} of {goalCups} glasses
           </Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <TactileButton
-              label="+1 Glass"
-              icon="water"
-              tone="blue"
-              customColor={palette.cyan}
-              customDeep={palette.cyanDeep}
-              size="sm"
-              onPress={handleDrink}
-            />
-            {cups > 0 ? (
-              <TactileButton
-                icon="remove"
-                accessibilityLabel="Remove one glass"
-                tone="surface"
-                size="sm"
-                onPress={() => {
-                  playSound('tap');
-                  onRemoveCup();
-                }}
-              />
-            ) : null}
-          </View>
+          <Text style={{ ...STUDIO_TYPE.label, color: palette.inkSoft }}>
+            {(cups * 250).toLocaleString()} ml
+          </Text>
         </View>
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: '100%' }}>
+        <TactileButton
+          icon="remove"
+          accessibilityLabel="Remove one glass"
+          tone="surface"
+          size="sm"
+          disabled={cups === 0}
+          onPress={onRemoveCup}
+        />
+        <TactileButton
+          label="Glass"
+          icon="add"
+          accessibilityLabel="Add one glass of water"
+          customColor={palette.cyan}
+          customDeep={palette.cyanDeep}
+          size="sm"
+          disabled={cups >= 20}
+          onPress={handleDrink}
+        />
       </View>
     </TactileCard>
   );

@@ -8,12 +8,12 @@ import { clickCaloriesAddEntry, fillCalorieMacrosOnly, fillCaloriesMacros } from
 import { rapidPress } from './helpers/gestures';
 
 /**
- * Nutrition Table regression contract on live V2 (`FlavorKitchenScreen` +
- * `LivingCulinaryTable` + `FoodAtlasBrowser`).
+ * Nutrition regression contract on live V2 (`FlavorKitchenScreen` +
+ * `LivingCulinaryTable` + `LogFoodSheet` + `FoodAtlasBrowser`).
  *
  * Pins the daily calorie & macro-vessel hierarchy on phone and desktop,
  * meal-course grouping and confirmed delete, collapsible 7-day trend,
- * Global Pantry search/customize/overflow safety, unobscured entry fields,
+ * pantry search/customize/overflow safety, unobscured entry fields,
  * double-press protection, validation, and over-goal / exact-at-goal semantics.
  */
 
@@ -33,7 +33,7 @@ async function seedNutritionDay(page: Page) {
   await goToTab(page, 'calories');
 }
 
-test.describe('V2 Nutrition Table regression suite', () => {
+test.describe('V2 Nutrition regression suite', () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await goToTab(page, 'calories');
@@ -41,7 +41,7 @@ test.describe('V2 Nutrition Table regression suite', () => {
     await goToTab(page, 'calories');
   });
 
-  test('phone layout orders hero, bento/vessels, diary, and 7-day trend vertically', async ({
+  test('phone first view holds remaining calories, macros, water, the log action and meals', async ({
     page,
   }) => {
     await seedNutritionDay(page);
@@ -49,49 +49,49 @@ test.describe('V2 Nutrition Table regression suite', () => {
 
     await expect(panel.getByText('1,300 / 2,000 kcal')).toBeVisible({ timeout: 15_000 });
     await expect(panel.getByText('700', { exact: true })).toBeVisible();
-    await expect(panel.getByText('KCAL REMAINING', { exact: true })).toBeVisible();
-    await expect(panel.getByText('3/4 dishes plated', { exact: true })).toBeVisible();
+    await expect(panel.getByText('kcal remaining', { exact: true })).toBeVisible();
 
-    const headerBox = await panel.getByText('Nutrition Table', { exact: true }).boundingBox();
-    const bentoBox = await panel.getByText('TODAY’S BENTO PLATTER', { exact: true }).boundingBox();
-    const vesselBox = await panel.getByText('MACRO VESSELS', { exact: true }).boundingBox();
-    const diaryBox = await panel.getByText('Plated Meals (3)', { exact: true }).boundingBox();
-    const trendBox = await panel.getByText('7-Day Energy Trend', { exact: true }).boundingBox();
-
-    for (const [name, box] of Object.entries({
-      header: headerBox,
-      bento: bentoBox,
-      vessels: vesselBox,
-      diary: diaryBox,
-      trend: trendBox,
-    })) {
+    const dock = await page.getByRole('tablist').first().boundingBox();
+    expect(dock).not.toBeNull();
+    let previousBottom = 0;
+    for (const [name, locator] of [
+      ['log action', panel.getByRole('button', { name: 'Log food', exact: true })],
+      ['remaining', panel.getByText('700', { exact: true })],
+      ['macros', panel.getByText('55g left', { exact: true })],
+      ['water', panel.getByRole('button', { name: 'Add one glass of water', exact: true })],
+      ['meals', panel.getByRole('heading', { name: 'Today’s meals', exact: true })],
+      ['first meal', panel.getByRole('button', { name: /^Log Breakfast, / })],
+    ] as const) {
+      const box = await locator.boundingBox();
       expect(box, `${name} box`).not.toBeNull();
+      expect(box!.y, `${name} follows the previous block`).toBeGreaterThan(previousBottom - 1);
+      expect(box!.y + box!.height, `${name} clears the dock`).toBeLessThanOrEqual(dock!.y);
+      previousBottom = box!.y;
     }
-    expect(headerBox!.y).toBeLessThan(bentoBox!.y);
-    expect(bentoBox!.y).toBeLessThan(vesselBox!.y);
-    expect(vesselBox!.y).toBeLessThan(diaryBox!.y);
-    expect(diaryBox!.y).toBeLessThan(trendBox!.y);
+    const trend = await panel.getByRole('button', { name: 'Last 7 days' }).boundingBox();
+    expect(trend!.y).toBeGreaterThan(previousBottom);
   });
 
-  test('wide viewports compose bento beside macro vessels and diary beside hydration/trend', async ({
+  test('wide viewports place macros beside calories and meals beside water and the trend', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await seedNutritionDay(page);
     const panel = page.locator('#sh-section-panel-calories');
 
-    const bentoBox = await panel.getByText('TODAY’S BENTO PLATTER', { exact: true }).boundingBox();
-    const vesselBox = await panel.getByText('MACRO VESSELS', { exact: true }).boundingBox();
-    const diaryBox = await panel.getByText('Plated Meals (3)', { exact: true }).boundingBox();
-    const trendBox = await panel.getByText('7-Day Energy Trend', { exact: true }).boundingBox();
+    const calories = await panel.getByText('kcal remaining', { exact: true }).boundingBox();
+    const macros = await panel.getByText('Protein', { exact: true }).boundingBox();
+    const meals = await panel
+      .getByRole('heading', { name: 'Today’s meals', exact: true })
+      .boundingBox();
+    const water = await panel.getByText('Water', { exact: true }).boundingBox();
+    const trend = await panel.getByRole('button', { name: 'Last 7 days' }).boundingBox();
+    for (const box of [calories, macros, meals, water, trend]) expect(box).not.toBeNull();
 
-    expect(bentoBox).not.toBeNull();
-    expect(vesselBox).not.toBeNull();
-    expect(diaryBox).not.toBeNull();
-    expect(trendBox).not.toBeNull();
-
-    expect(bentoBox!.x).toBeLessThan(vesselBox!.x);
-    expect(diaryBox!.x).toBeLessThan(trendBox!.x);
+    expect(calories!.x).toBeLessThan(macros!.x);
+    expect(meals!.x).toBeLessThan(water!.x);
+    expect(meals!.x).toBeLessThan(trend!.x);
+    expect(water!.y).toBeLessThan(trend!.y);
   });
 
   test('macro vessels show accurate totals and remaining grams for an under-target day', async ({
@@ -107,10 +107,10 @@ test.describe('V2 Nutrition Table regression suite', () => {
     await expect(panel.getByText('40g / 65g')).toBeVisible();
     await expect(panel.getByText('25g left', { exact: true })).toBeVisible();
     await expect(panel.getByText('700', { exact: true })).toBeVisible();
-    await expect(panel.getByText('KCAL REMAINING', { exact: true })).toBeVisible();
+    await expect(panel.getByText('kcal remaining', { exact: true })).toBeVisible();
   });
 
-  test('an over-target macro vessel reports its fill percentage while the under-goal day keeps kcal remaining', async ({
+  test('an over-target macro vessel reports the grams over while the under-goal day keeps kcal remaining', async ({
     page,
   }) => {
     const todayKey = await browserLocalTodayKey(page);
@@ -126,13 +126,13 @@ test.describe('V2 Nutrition Table regression suite', () => {
 
     const panel = page.locator('#sh-section-panel-calories');
     await expect(panel.getByText('180g / 150g')).toBeVisible({ timeout: 15_000 });
-    await expect(panel.getByText('120% full', { exact: true })).toBeVisible();
+    await expect(panel.getByText('30g over', { exact: true })).toBeVisible();
     await expect(panel.getByText('110g left', { exact: true })).toBeVisible();
     await expect(panel.getByText('20g left', { exact: true })).toBeVisible();
     // Day total stays under goal.
     await expect(panel.getByText('200', { exact: true })).toBeVisible();
-    await expect(panel.getByText('KCAL REMAINING', { exact: true })).toBeVisible();
-    await expect(panel.getByText('KCAL OVER GOAL', { exact: true })).toHaveCount(0);
+    await expect(panel.getByText('kcal remaining', { exact: true })).toBeVisible();
+    await expect(panel.getByText('kcal over goal', { exact: true })).toHaveCount(0);
   });
 
   test('meal groups expose totals and immediately accessible confirmed delete', async ({
@@ -169,6 +169,7 @@ test.describe('V2 Nutrition Table regression suite', () => {
       timeout: 15_000,
     });
     await expect(panel.getByText('1,006 / 2,000 kcal')).toBeVisible({ timeout: 15_000 });
+    await expect(panel.getByRole('heading', { name: 'Today’s meals', exact: true })).toBeFocused();
     await expect(panel.getByText('994', { exact: true })).toBeVisible();
 
     const oracleTodayKey = await browserLocalTodayKey(page);
@@ -179,40 +180,42 @@ test.describe('V2 Nutrition Table regression suite', () => {
     expect(Number(rows[0]?.n)).toBe(2);
   });
 
-  test('7-Day Energy Trend is collapsed by default and expands on press', async ({ page }) => {
+  test('Last 7 days is collapsed by default and expands on press', async ({ page }) => {
     await seedNutritionDay(page);
     const panel = page.locator('#sh-section-panel-calories');
 
-    await expect(panel.getByText('Goal 2000 kcal/day', { exact: true })).toBeVisible();
+    const toggle = panel.getByRole('button', { name: 'Last 7 days', exact: true });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     // Collapsed: today's numeric bar label is not rendered yet.
-    await expect(panel.getByText('1300', { exact: true })).toHaveCount(0);
+    await expect(panel.getByText('1,300', { exact: true })).toHaveCount(0);
 
-    await panel.getByText('7-Day Energy Trend', { exact: true }).click();
-    await expect(panel.getByText('1300', { exact: true })).toBeVisible({ timeout: 15_000 });
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(panel.getByText('1,300', { exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect(panel.getByText('Goal 2,000 kcal/day', { exact: true })).toBeVisible();
   });
 
-  test('Global Pantry cards fit within 390px viewport and search filters cleanly', async ({
-    page,
-  }) => {
+  test('Pantry rows fit within 390px viewport and search filters cleanly', async ({ page }) => {
     await seedNutritionDay(page);
     const panel = page.locator('#sh-section-panel-calories');
 
-    await panel.getByText('Global Pantry (90)', { exact: true }).click();
-    const search = panel.getByPlaceholder(/Search 90 world foods/i);
+    await panel.getByRole('button', { name: 'Browse the food pantry', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Log food' });
+    const search = dialog.getByPlaceholder(/Search 90 world foods/i);
     await expect(search).toBeVisible();
     await search.fill('Ramen');
 
-    const card = panel.getByText(/Ramen/i).first();
+    const card = dialog.getByText(/Ramen/i).first();
     await expect(card).toBeVisible({ timeout: 15_000 });
     const box = await card.boundingBox();
     expect(box).not.toBeNull();
     expect(box!.x + box!.width).toBeLessThanOrEqual(390);
   });
 
-  test('SUR-07: nothing floats over the Plate a Dish modal entry fields', async ({ page }) => {
+  test('SUR-07: nothing floats over the Log food entry fields', async ({ page }) => {
     const panel = page.locator('#sh-section-panel-calories');
-    await panel.getByRole('button', { name: 'Plate Meal', exact: true }).first().click();
-    const dialog = page.getByRole('dialog', { name: 'Plate a Dish' });
+    await panel.getByRole('button', { name: 'Log food', exact: true }).first().click();
+    const dialog = page.getByRole('dialog', { name: 'Log food' });
     await expect(dialog).toBeVisible();
 
     for (const label of ['Meal name', 'Calories (kcal)', 'Protein (g)', 'Carbs (g)', 'Fat (g)']) {
@@ -225,12 +228,10 @@ test.describe('V2 Nutrition Table regression suite', () => {
     }
   });
 
-  test('a double-press on the Plate Meal primary submit writes exactly one entry', async ({
-    page,
-  }) => {
+  test('a double-press on the Log food submit writes exactly one entry', async ({ page }) => {
     await fillCaloriesMacros(page, 'Double press guard', '10', '0', '0', '0');
-    const dialog = page.getByRole('dialog', { name: 'Plate a Dish' });
-    const submit = dialog.getByRole('button', { name: 'Plate Meal', exact: true });
+    const dialog = page.getByRole('dialog', { name: 'Log food' });
+    const submit = dialog.getByRole('button', { name: 'Log food', exact: true });
     await rapidPress(submit, 2);
 
     const panel = page.locator('#sh-section-panel-calories');
@@ -250,14 +251,14 @@ test.describe('V2 Nutrition Table regression suite', () => {
     page,
   }) => {
     await fillCalorieMacrosOnly(page, '10', '0', '0', '0');
-    const dialog = page.getByRole('dialog', { name: 'Plate a Dish' });
-    await expect(dialog.getByRole('button', { name: 'Plate Meal', exact: true })).toBeDisabled();
+    const dialog = page.getByRole('dialog', { name: 'Log food' });
+    await expect(dialog.getByRole('button', { name: 'Log food', exact: true })).toBeDisabled();
     await clickCaloriesAddEntry(page);
     await expect(dialog).toBeVisible();
 
     await dialog.getByLabel('Meal name').fill('Bad kcal');
     await dialog.getByLabel('Calories (kcal)').fill('');
-    await dialog.getByRole('button', { name: 'Plate Meal', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Log food', exact: true }).click();
     await expect(dialog.getByRole('alert')).toHaveText(
       'Enter a valid calorie amount between 1 and 10,000 kcal.',
     );
@@ -280,15 +281,15 @@ test.describe('V2 Nutrition Table regression suite', () => {
 
     const panel = page.locator('#sh-section-panel-calories');
     await expect(panel.getByText('2,001 / 2,000 kcal')).toBeVisible({ timeout: 15_000 });
-    await expect(panel.getByText('+1', { exact: true })).toBeVisible();
-    await expect(panel.getByText('KCAL OVER GOAL', { exact: true })).toBeVisible();
-    await expect(panel.getByText('KCAL REMAINING', { exact: true })).toHaveCount(0);
+    await expect(panel.getByText('1', { exact: true })).toBeVisible();
+    await expect(panel.getByText('kcal over goal', { exact: true })).toBeVisible();
+    await expect(panel.getByText('kcal remaining', { exact: true })).toHaveCount(0);
 
     await page.reload({ waitUntil: 'load' });
     await goToTab(page, 'calories');
     await expect(panel.getByText('2,001 / 2,000 kcal')).toBeVisible({ timeout: 15_000 });
-    await expect(panel.getByText('+1', { exact: true })).toBeVisible();
-    await expect(panel.getByText('KCAL OVER GOAL', { exact: true })).toBeVisible();
+    await expect(panel.getByText('1', { exact: true })).toBeVisible();
+    await expect(panel.getByText('kcal over goal', { exact: true })).toBeVisible();
 
     const rows = await queryRows(
       page,
@@ -317,8 +318,8 @@ test.describe('V2 Nutrition Table regression suite', () => {
 
     const panel = page.locator('#sh-section-panel-calories');
     await expect(panel.getByText('2,400 / 2,000 kcal')).toBeVisible({ timeout: 15_000 });
-    await expect(panel.getByText('+400', { exact: true })).toBeVisible();
-    await expect(panel.getByText('KCAL OVER GOAL', { exact: true })).toBeVisible();
+    await expect(panel.getByText('400', { exact: true })).toBeVisible();
+    await expect(panel.getByText('kcal over goal', { exact: true })).toBeVisible();
 
     await panel.getByRole('button', { name: 'Remove Evening extra', exact: true }).click();
     await page
@@ -328,8 +329,8 @@ test.describe('V2 Nutrition Table regression suite', () => {
 
     await expect(panel.getByText('1,600 / 2,000 kcal')).toBeVisible({ timeout: 15_000 });
     await expect(panel.getByText('400', { exact: true })).toBeVisible();
-    await expect(panel.getByText('KCAL REMAINING', { exact: true })).toBeVisible();
-    await expect(panel.getByText('KCAL OVER GOAL', { exact: true })).toHaveCount(0);
+    await expect(panel.getByText('kcal remaining', { exact: true })).toBeVisible();
+    await expect(panel.getByText('kcal over goal', { exact: true })).toHaveCount(0);
 
     const rows = await queryRows(
       page,
@@ -356,7 +357,7 @@ test.describe('V2 Nutrition Table regression suite', () => {
     const panel = page.locator('#sh-section-panel-calories');
     await expect(panel.getByText('2,000 / 2,000 kcal')).toBeVisible({ timeout: 15_000 });
     await expect(panel.getByText('0', { exact: true })).toBeVisible();
-    await expect(panel.getByText('KCAL REMAINING', { exact: true })).toBeVisible();
-    await expect(panel.getByText('KCAL OVER GOAL', { exact: true })).toHaveCount(0);
+    await expect(panel.getByText('kcal remaining', { exact: true })).toBeVisible();
+    await expect(panel.getByText('kcal over goal', { exact: true })).toHaveCount(0);
   });
 });

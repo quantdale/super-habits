@@ -37,7 +37,7 @@ test.describe('Calories backwards clock move', () => {
 
     const panel = page.locator('#sh-section-panel-calories');
 
-    // 1. Plate a meal on START (2026-11-18).
+    // 1. Log a meal on START (2026-11-18).
     await fillCaloriesMacros(page, 'Future feast', '40', '60', '20', '0');
     await clickCaloriesAddEntry(page);
     await expect(panel.getByText('580 / 2,000 kcal')).toBeVisible({ timeout: 15_000 });
@@ -49,16 +49,16 @@ test.describe('Calories backwards clock move', () => {
 
     // 3. The surface must stop displaying the now-future day and show empty today.
     await expect(panel.getByText('0 / 2,000 kcal')).toBeVisible({ timeout: 15_000 });
-    await expect(panel.getByText('Plated Meals (0)', { exact: true })).toBeVisible();
+    await expect(panel.getByRole('button', { name: /^Remove (?!one glass)/ })).toHaveCount(0);
     await expect(panel.getByText('Future feast', { exact: true })).toHaveCount(0);
 
-    // 4. Plating a meal now lands on the rewound local day and appears immediately.
+    // 4. Logging a meal now lands on the rewound local day and appears immediately.
     await fillCaloriesMacros(page, 'Rewound lunch', '25', '25', '0', '0');
     await clickCaloriesAddEntry(page);
     await expect(panel.getByText('200 / 2,000 kcal')).toBeVisible({ timeout: 15_000 });
-    await expect(panel.getByText('1800', { exact: true })).toBeVisible();
+    await expect(panel.getByText('1,800', { exact: true })).toBeVisible();
     await expect(panel.getByText('Rewound lunch', { exact: true }).first()).toBeVisible();
-    await expect(panel.getByText('Plated Meals (1)', { exact: true })).toBeVisible();
+    await expect(panel.getByRole('button', { name: /^Remove (?!one glass)/ })).toHaveCount(1);
 
     expect(await browserLocalDateKeyOffset(page, 7)).toBe('2026-11-17');
 
@@ -107,7 +107,7 @@ test.describe('Calories backwards clock move', () => {
     await dialog.getByRole('button', { name: 'Remove Meal', exact: true }).click();
     await expect(dialog).toBeHidden({ timeout: 15_000 });
     await expect(panel.getByText('450 / 2,000 kcal')).toBeVisible();
-    await expect(panel.getByText('Plated Meals (1)', { exact: true })).toBeVisible();
+    await expect(panel.getByRole('button', { name: /^Remove (?!one glass)/ })).toHaveCount(1);
     await expect(panel.getByText('Morning oats', { exact: true }).first()).toBeVisible();
 
     const rows = await queryRows(

@@ -4,9 +4,9 @@ import { clearDatabase } from './helpers/db';
 import { queryRows } from './helpers/dbHarness';
 
 /**
- * Two quick-plate presses in a row must log two entries.
+ * Two pantry presses in a row must log two entries.
  *
- * The quick-plate guard exists to stop one press firing twice in the same tick
+ * The pantry queue exists to stop one press firing twice in the same tick
  * (CG-3), NOT to drop a second distinct pantry tap pressed while the post-write
  * nutrition refresh (`listCalorieEntriesInRange`) is still running.
  *
@@ -72,10 +72,11 @@ test.describe('Calories quick add', () => {
 
   test('a second preset pressed while the first refresh runs is logged too', async ({ page }) => {
     const panel = page.locator('#sh-section-panel-calories');
-    await panel.getByText('Global Pantry (90)', { exact: true }).click();
+    await panel.getByRole('button', { name: 'Browse the food pantry', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Log food' });
 
-    const first = panel.getByText('Avocado Toast & Poached Egg', { exact: true }).first();
-    const second = panel.getByText('Buttermilk Pancakes', { exact: true }).first();
+    const first = dialog.getByText('Avocado Toast & Poached Egg', { exact: true }).first();
+    const second = dialog.getByText('Buttermilk Pancakes', { exact: true }).first();
     await expect(first).toBeVisible({ timeout: 20_000 });
     await expect(second).toBeVisible({ timeout: 20_000 });
 
