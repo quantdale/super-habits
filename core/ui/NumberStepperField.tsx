@@ -101,6 +101,8 @@ export function NumberStepperField({
           lipColor={lipColor ?? tokens.buttonLip}
           radius={radius.full}
           style={{ width: 40, height: 40, opacity: atMin ? 0.55 : 1 }}
+          // Native faces do not grow by themselves; without this the content has no height.
+          faceStyle={{ flexGrow: 1 }}
           contentStyle={{
             flex: 1,
             alignItems: 'center',
@@ -162,6 +164,7 @@ export function NumberStepperField({
           lipColor={lipColor ?? tokens.buttonLip}
           radius={radius.full}
           style={{ width: 40, height: 40, opacity: atMax ? 0.55 : 1 }}
+          faceStyle={{ flexGrow: 1 }}
           contentStyle={{
             flex: 1,
             alignItems: 'center',
