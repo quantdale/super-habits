@@ -84,7 +84,7 @@ const MEAL_COURSE_LABELS: Record<'breakfast' | 'lunch' | 'dinner' | 'snack', str
   breakfast: 'Breakfast',
   lunch: 'Lunch',
   dinner: 'Dinner',
-  snack: 'Snacks & Drinks',
+  snack: 'Snack',
 };
 
 /* ------------------------------------------------------------------ */
@@ -314,7 +314,7 @@ export async function actionLogCalories(
   const cal = Math.max(0, Math.round(Number(step.calories) || 0));
   const carbs = Math.round(cal / 4);
   await fillCaloriesMacros(page, step.food, '0', String(carbs), '0', '0');
-  const dialog = page.getByRole('dialog').filter({ hasText: 'Log a Meal' }).first();
+  const dialog = page.getByRole('dialog').filter({ hasText: 'Log food' }).first();
   const modalScope =
     (await dialog.count()) > 0 && (await dialog.isVisible().catch(() => false)) ? dialog : page;
   const foodInput = modalScope.getByPlaceholder(/^Meal name/i).first();
@@ -322,10 +322,7 @@ export async function actionLogCalories(
   // Ensure the exact requested calorie figure is persisted even when cal is not a multiple of 4.
   if (carbs * 4 !== cal) {
     await modalScope
-      .getByText('KCAL', { exact: true })
-      .locator('..')
-      .locator('input')
-      .first()
+      .getByRole('textbox', { name: 'Calories (kcal)', exact: true })
       .fill(String(cal));
   }
   if (step.mealType) {

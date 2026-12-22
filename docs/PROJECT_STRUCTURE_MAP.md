@@ -25,7 +25,7 @@ Token-dense single-source architecture map. Live code below is authoritative; `d
 | `Settings`  | `settings`   | `features/settings/SettingsScreen.tsx` | Full-screen modal inside `RebootAppShell.tsx` (`#settings`) |
 
 - **Unmounted legacy code:** Every `features/*/*Screen.tsx` **except** `features/settings/SettingsScreen.tsx` — as well as `features/assistant/GlobalAssistantHost.tsx` — is **unmounted legacy code**. Make live UI edits in `reboot/screens/*.tsx`, `reboot/shell/RebootAppShell.tsx`, `reboot/components/`, or `features/settings/`.
-- **Quick Add:** Mounted directly inside `RebootAppShell.tsx` (`Cmd+K`/`Ctrl+K` on web and rail/dock `+` button); there is no global command-center overlay host.
+- **Quick Add:** Mounted directly inside `RebootAppShell.tsx` (`Cmd+K`/`Ctrl+K` on web and the shell's **Quick Add** button in the phone header or desktop rail); there is no global command-center overlay host.
 - **Settings rendered sections (6, in render order — `features/settings/SettingsScreen.tsx`):**
   1. **Appearance** (`SettingsAppearanceSection` — theme mode + 14-theme picker)
   2. **Accessibility & Feedback** (`SettingsAccessibilitySection`)
@@ -43,7 +43,7 @@ Token-dense single-source architecture map. Live code below is authoritative; `d
   - `reboot/shell/` (`RebootAppShell.tsx`, `navItems.ts`)
   - `reboot/screens/` (the 7 studio screens above)
   - `reboot/store/` (`useRebootData.ts`, `useRebootSession.ts` — bridges UI to `features/*/*.data.ts` & `*.domain.ts`)
-  - `reboot/theme.ts`, `reboot/soundAndBurst.tsx`, `reboot/assets.ts`, `reboot/components/` (tactile kit + 3D monuments), `reboot/progression/` (`livingWorlds.ts`, `speciesPrefs.ts`), `reboot/nutrition/` (food atlas), `reboot/workout/` (3D exercise demo studio & `studio3d/` skinned rig/clip loader).
+  - `reboot/theme.ts`, `reboot/soundAndBurst.tsx`, `reboot/assets.ts`, `reboot/components/` (tactile kit + 3D monuments), `reboot/progression/` (`livingWorlds.ts`, `speciesPrefs.ts`), `reboot/components/{habits,passport}/` (rows, dialogs and collections for those studios), `reboot/habits/` (garden view logic), `reboot/focus/` (dial, task picker, soundscape), `reboot/nutrition/` (food atlas, Log food dialog, saved meals), `reboot/workout/` (3D exercise demo studio & `studio3d/` skinned rig/clip loader).
   - Never touches SQLite directly; styles with `reboot/theme.ts` tokens + inline RN styles.
 - **`core/`** — Cross-cutting infrastructure:
   - `core/db/` (`client.ts` singleton + migrations, `types.ts` row types, `appMeta.ts` key registry)
