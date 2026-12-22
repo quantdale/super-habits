@@ -42,6 +42,7 @@ import { useAppNavigation, type AppDestination } from '@/core/providers/navigati
 import { getSaveFailureMessage } from '@/core/storage/storageSafety';
 import { ConnectivityIndicator } from '@/core/ui/ConnectivityIndicator';
 import { SectionErrorBoundary } from '@/core/ui/SectionErrorBoundary';
+import { useAndroidKeyboardHeight } from '@/core/ui/useAndroidKeyboardHeight';
 import { SettingsScreen } from '@/features/settings/SettingsScreen';
 import type { Todo } from '@/core/db/types';
 import { SanctuaryHome } from '@/reboot/screens/SanctuaryHome';
@@ -78,6 +79,7 @@ export function RebootAppShell() {
   if (!hasLoaded && !data.loading && !data.loadError) setHasLoaded(true);
   const { width, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const keyboardHeight = useAndroidKeyboardHeight();
   const isDesktop = width >= STUDIO_LAYOUT.railBreakpoint;
   const settingsOpen = activeDestination === 'settings' || activeDestination === 'assistant';
   const canvas = useRef<ScrollView>(null);
@@ -374,7 +376,11 @@ export function RebootAppShell() {
       style={
         isDesktop
           ? styles.tabs
-          : [styles.dock, { backgroundColor: palette.dockBg, borderColor: palette.borderStrong }]
+          : [
+              styles.dock,
+              { backgroundColor: palette.dockBg, borderColor: palette.borderStrong },
+              keyboardHeight > 0 ? { display: 'none' } : null,
+            ]
       }
     >
       {visibleNavItems.map((item, index) => {
@@ -515,7 +521,7 @@ export function RebootAppShell() {
         {
           backgroundColor: palette.bg,
           paddingTop: insets.top,
-          paddingBottom: insets.bottom,
+          paddingBottom: insets.bottom + keyboardHeight,
           paddingLeft: insets.left,
           paddingRight: insets.right,
         },
