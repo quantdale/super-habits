@@ -123,16 +123,38 @@ export function describeStorageFailure(kind: StorageFailureKind): string {
   }
 }
 
+/** Words only an engine or a developer would use. */
+const TECHNICAL_MESSAGE =
+  /sqlite|\bsql\b|database|statement|constraint|transaction|\bfunction\b|\bpromise\b|payload|undefined|\bnull\b|error\b|\w_\w/i;
+
+/**
+ * App validation throws plain Errors holding one complete sentence ("Task title
+ * is required."). Anything else came from an engine, so the unknown case is
+ * always the safe one.
+ */
+function isWrittenForPeople(error: unknown, message: string): boolean {
+  if (error instanceof StorageWriteError) return true;
+  const name = errorName(error);
+  return (
+    (name === '' || name === 'Error') &&
+    /^[A-Z][^\n]*[.!?]$/.test(message) &&
+    !TECHNICAL_MESSAGE.test(message)
+  );
+}
+
 /**
  * Message for a failed save at a UI catch site: storage failures become
- * actionable copy; every other error keeps its own message (existing UX) with
- * the caller's fallback when there is none.
+ * actionable copy, a sentence the app wrote for people is kept, and an engine
+ * error becomes a plain one, with its detail in the console only. The caller's
+ * fallback covers an error that carries no message.
  */
 export function getSaveFailureMessage(error: unknown, fallback: string): string {
   const kind = classifyStorageError(error);
   if (kind !== 'unknown') return describeStorageFailure(kind);
   const message = errorMessage(error);
-  return message.length > 0 ? message : fallback;
+  if (message.length > 0 && isWrittenForPeople(error, message)) return message;
+  console.warn('[storage] save failed:', error);
+  return message.length > 0 ? describeStorageFailure('unknown') : fallback;
 }
 
 /**

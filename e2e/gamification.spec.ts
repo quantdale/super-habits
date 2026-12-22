@@ -186,12 +186,33 @@ test.describe('Gamification', () => {
     ).toHaveAttribute('aria-selected', 'true');
   });
 
+  test('demo data shows its streak, level and XP at once, as it does after a reload', async ({
+    page,
+  }) => {
+    await switchSection(page, 'overview');
+    await page.getByRole('button', { name: 'Try a Demo Day', exact: true }).click();
+    await page.getByRole('button', { name: 'Load Demo', exact: true }).click();
+
+    const passport = page.locator('#sh-section-panel-momentum');
+    const summary = passport.getByText(/^LEVEL \d+ • [1-9]\d* XP$/);
+    await switchSection(page, 'momentum');
+    await expect(summary).toBeVisible({ timeout: 20_000 });
+    await expect(passport.getByText(/^[1-9]\d* day streak$/)).toBeVisible();
+    const shown = await summary.textContent();
+
+    await hardReload(page);
+    await switchSection(page, 'momentum');
+    await expect(summary).toHaveText(shown!);
+  });
+
   test('reward feedback preferences persist across reloads', async ({ page }) => {
     await openSettingsScreen(page);
 
-    const soundsOff = page.getByText('Sounds off', { exact: true });
-    await soundsOff.scrollIntoViewIfNeeded();
-    await soundsOff.click();
+    const sounds = page.getByRole('switch', { name: 'Reward sounds', exact: true });
+    await sounds.scrollIntoViewIfNeeded();
+    await expect(sounds).toHaveAttribute('aria-checked', 'true');
+    await sounds.click();
+    await expect(sounds).toHaveAttribute('aria-checked', 'false');
     await expect(page.getByText('All reward sounds are off.')).toBeVisible();
 
     await hardReload(page);
@@ -226,9 +247,11 @@ test.describe('Gamification', () => {
     await createDailyHabit(page, HABIT, '1');
 
     await openSettingsScreen(page);
-    const hapticsOff = page.getByText('Haptics off', { exact: true });
-    await hapticsOff.scrollIntoViewIfNeeded();
-    await hapticsOff.click();
+    const haptics = page.getByRole('switch', { name: 'Haptics', exact: true });
+    await haptics.scrollIntoViewIfNeeded();
+    await expect(haptics).toHaveAttribute('aria-checked', 'true');
+    await haptics.click();
+    await expect(haptics).toHaveAttribute('aria-checked', 'false');
     await expect(
       page.getByText('Vibration feedback is off. Rewards are visual only.'),
     ).toBeVisible();

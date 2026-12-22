@@ -22,6 +22,26 @@ Use this for changes to the [mounted product](../PROJECT_STRUCTURE_MAP.md#1-live
 - Give dialogs a name and a reachable exit. Use `V2ModalDialog` with `scroll` for a sheet without its own scroll owner. Test focus entry, Tab/Shift+Tab containment, Escape, Back and focus restoration. Do not open another capture over a dialog.
 - Use `useRebootFX().reduceMotion` for motion and shared feedback preferences for sound and haptics. Reduced motion must keep the outcome visible without translation, loops, confetti or delayed actions. A success signal follows a confirmed change, not an attempt. Loading and read errors are not empty states. Preserve input on failure; make retry safe.
 
+## Celebrate in proportion
+
+- Feedback scales with the outcome: a quiet confirmation for one check-in, a brief non-blocking message for a finished group, and at most one full-screen moment when everything due is done. Never block someone who still has work open.
+- Show the thing that was earned, such as the finished monument or plant. Leave a calm completed state behind after the message goes.
+- Rewards follow real, committed progress. Do not add a currency, timer, loss warning or prompt to pull people back.
+
+## Know the usual regressions
+
+| Regression                   | Acceptable                                                  | Not acceptable                                                             |
+| ---------------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Work pushed down             | Small art beside the first row                              | A hero, slogan or stat strip above it                                      |
+| Hidden controls              | A labeled disclosure, or a link to the full list            | An action removed, or a preview that hides how much is left                |
+| Links that nearly arrive     | "Edit goals" lands on the goals                             | "Edit goals" opens the top of Settings                                     |
+| Labels that promise too much | "Start 35m Focus" starts 35 minutes                         | A fixed length, or only a visit to Focus                                   |
+| Colour carrying meaning      | Today outlined and labeled; red for errors                  | A red bar because it is today, or green for both "low priority" and "done" |
+| Conflicting numbers          | One count with its scope and period                         | Two totals that disagree, or a percentage that does not match its fraction |
+| Lost dialog controls         | Title, exit and main action stay put while the body scrolls | The whole card scrolls away, or a dialog stacks on a dialog                |
+| Drift between studios        | One icon, name and control for one thing everywhere         | A habit drawn as water in one studio and a cup in another                  |
+| Stale values                 | Every open studio updates when the write commits            | An update only after a dialog closes or the app reloads                    |
+
 ## Review with evidence
 
 1. Compare before and after with the same disposable data, clock and font conditions. Cover empty, one-sided, partial, complete and busy states with long similar names. Check failures, reversal and the last row, not only the first screenshot.

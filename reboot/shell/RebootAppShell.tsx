@@ -96,6 +96,38 @@ export function RebootAppShell() {
     wasSettingsOpen.current = settingsOpen;
   }, [settingsOpen, refreshAll]);
 
+  // Each dialog returns focus to its own opener. When that is gone (Themes ->
+  // Settings) or never existed (a direct link), fall back to the control that
+  // opened the first overlay, then to the current studio's tab.
+  const overlayOpen = settingsOpen || shellSheet !== null;
+  const overlayOpener = useRef<Element | null>(null);
+  const fallbackTabId = useRef<AppDestination>(displayedSection);
+  useEffect(() => {
+    fallbackTabId.current =
+      !isDesktop && displayedSection === 'momentum' ? 'overview' : displayedSection;
+  }, [isDesktop, displayedSection]);
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !overlayOpen) return undefined;
+    overlayOpener.current = document.activeElement;
+    const restoreFocus = (framesLeft: number) => {
+      requestAnimationFrame(() => {
+        // The dialog leaves the page a frame or two after it closes.
+        if (document.querySelector('[aria-modal="true"]')) {
+          if (framesLeft > 0) restoreFocus(framesLeft - 1);
+          return;
+        }
+        if (document.activeElement !== document.body) return;
+        const opener = overlayOpener.current;
+        if (opener instanceof HTMLElement && opener !== document.body && opener.isConnected) {
+          opener.focus();
+        } else {
+          document.getElementById(`sh-section-tab-${fallbackTabId.current}`)?.focus();
+        }
+      });
+    };
+    return () => restoreFocus(10);
+  }, [overlayOpen]);
+
   const onSelectSection = (dest: AppDestination) => {
     playSound('tap');
     setActiveDestination(dest);

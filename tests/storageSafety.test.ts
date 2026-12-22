@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeEach } from 'vitest';
+import { describe, expect, it, beforeEach, vi } from 'vitest';
 import {
   classifyStorageError,
   describeStorageFailure,
@@ -12,6 +12,12 @@ import {
   rethrowDurableWriteError,
   type StorageManagerLike,
 } from '@/core/storage/storageSafety';
+import {
+  validateSetTiming,
+  validateHabit,
+  validateTodoDueDate,
+  validateTodoTitle,
+} from '@/lib/validation';
 
 /**
  * CORR-A-02 storage-safety contract. These tests are deliberately
@@ -88,11 +94,47 @@ describe('getSaveFailureMessage', () => {
   });
 
   it('keeps ordinary error messages and uses the fallback when absent', () => {
-    expect(getSaveFailureMessage(new Error('title is required'), 'fallback')).toBe(
-      'title is required',
+    expect(getSaveFailureMessage(new Error('Task title is required.'), 'fallback')).toBe(
+      'Task title is required.',
     );
     expect(getSaveFailureMessage(new Error(''), 'Could not save.')).toBe('Could not save.');
     expect(getSaveFailureMessage('weird', 'Could not save.')).toBe('Could not save.');
+  });
+
+  it.each([
+    ['web engine', new Error('Error: Error finalizing statement')],
+    ['trigger', new Error('blocked')],
+    ['constraint', new Error('UNIQUE constraint failed: todos.id')],
+    [
+      'native engine',
+      new Error("Call to function 'NativeStatement.runAsync' has been rejected.\n→ Caused by: x."),
+    ],
+    ['closed transaction', new Error('SQLite transaction capability has expired.')],
+    ['code fault', new TypeError('Something is not right.')],
+  ])('replaces a raw %s error with a plain sentence and logs the detail', (_name, error) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const message = getSaveFailureMessage(error, 'Failed to update task.');
+    expect(message).toBe('That change was not saved. Try again.');
+    expect(warn).toHaveBeenCalledWith(expect.any(String), error);
+    warn.mockRestore();
+  });
+
+  it('keeps every sentence the app wrote, including nested storage copy', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    for (const sentence of [
+      validateTodoTitle(''),
+      validateTodoDueDate('tomorrow'),
+      validateHabit('Read', 100),
+      validateSetTiming(2, 30),
+    ]) {
+      expect(getSaveFailureMessage(new Error(sentence ?? ''), 'fallback')).toBe(sentence);
+    }
+    const blocked = new StorageWriteError('storage-access', 'todo save', new Error('x'));
+    expect(getSaveFailureMessage(blocked, 'fallback')).toBe(
+      describeStorageFailure('storage-access'),
+    );
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
   });
 });
 

@@ -92,9 +92,9 @@ test.describe('Pomodoro', () => {
     await expect(panel.getByRole('button', { name: 'Finish', exact: true })).toBeVisible();
     await expect.poll(() => unloadIsGuarded(page)).toBe(true);
 
-    // Pause freezes the clock.
+    // Pause freezes the clock, and its caption names the time the dial shows.
     await panel.getByRole('button', { name: 'Pause', exact: true }).click();
-    await expect(panel.getByText(/^Paused at 01:3\d$/)).toBeVisible();
+    await expect(panel.getByText('Paused, 23:30 left', { exact: true })).toBeVisible();
     await expect(panel.getByRole('button', { name: 'Resume', exact: true })).toBeVisible();
     await page.clock.fastForward(60_000);
     await expect(panel.getByText('23:30', { exact: true })).toBeVisible();

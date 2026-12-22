@@ -1,6 +1,7 @@
 import type { CalorieEntry, SavedMeal } from '@/core/db/types';
 import { listCalorieEntriesInRange, searchSavedMeals } from '@/features/calories/calories.data';
 import { addLocalDays } from '@/lib/time';
+import { oncePerFood } from '@/reboot/nutrition/mealLogging';
 
 export type RepeatMeal = SavedMeal | CalorieEntry;
 
@@ -35,6 +36,9 @@ export async function loadRepeatMeals(
   }
   return [
     { title: 'Last 7 days', meals: recent },
-    { title: 'Saved meals', meals: saved.filter((meal) => !keys.has(servingKey(meal))) },
+    {
+      title: 'Saved meals',
+      meals: oncePerFood(saved).filter((meal) => !keys.has(servingKey(meal))),
+    },
   ];
 }

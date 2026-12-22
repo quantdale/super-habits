@@ -63,6 +63,9 @@ workout.spec.ts — Workout (add routine, complete, delete, empty state, validat
 calories.spec.ts — Nutrition (add meal, validation, plated meals, daily macro totals, empty state, persistence)
 settings.spec.ts — Settings backup/restore eligibility and disclosures
 boundary.spec.ts — Cross-feature boundary and regression cases
+focus-session-intent.spec.ts — Focus start intent, task choice, reload recovery, 390x844 fit
+reboot-shell.spec.ts — Shell controls, dock and rail reachability, Quick Add and dialog return
+daily-first-view.spec.ts — Whole habit and task rows visible before scrolling at 390x844
 infrastructure.spec.ts — Cross-cutting: COEP/COOP headers, SW cache, OPFS lock, crossOriginIsolated
 
 ### Journeys (`e2e/journeys/`)

@@ -130,7 +130,7 @@ test.describe('Focus write-failure honesty', () => {
     await expect(panel.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
     await page.clock.fastForward(5 * 60 * 1000);
     await panel.getByRole('button', { name: 'Pause', exact: true }).click();
-    const pausedAt = panel.getByText(/^Paused at 05:0\d$/);
+    const pausedAt = panel.getByText(/^Paused, (10:00|09:5\d) left$/);
     await expect(pausedAt).toBeVisible({ timeout: 5_000 });
     const frozen = (await pausedAt.textContent()) ?? '';
 

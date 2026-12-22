@@ -59,8 +59,8 @@ export function scaleNutrients(perServing: Nutrients, portion: number): Nutrient
 
 /**
  * The diary has no portion column, so a portion other than one travels in the
- * name ("Ramen ×2"). That also keeps the saved one-serving meal unchanged,
- * because the saved catalog is keyed by name.
+ * name ("Ramen ×2"). The saved catalog is keyed by name, so it must get the
+ * plain name and one serving instead (see `savedServing`).
  */
 export function nameWithPortion(name: string, portion: number): string {
   const clean = name.trim();
@@ -78,6 +78,44 @@ export function readPortion(
     return { name: storedName.trim(), portion: 1, perServing: mapNutrients(nutrients, (n) => n) };
   }
   return { name: match[1], portion, perServing: mapNutrients(nutrients, (n) => n / portion) };
+}
+
+/** One serving in the whole amounts the saved catalog keeps. A logged food is never 0 kcal. */
+export function savedServing(name: string, perServing: Nutrients) {
+  const serving = scaleNutrients(perServing, 1);
+  return { foodName: name.trim(), ...serving, calories: Math.max(1, serving.calories) };
+}
+
+type StoredMeal = Nutrients & { food_name: string };
+
+/**
+ * What picking a stored meal starts from. Dividing a rounded amount can miss the
+ * real serving by one ("×0.5" of 295 kcal is stored as 148), so prefer the known
+ * one-serving meal whenever it explains the stored amounts exactly.
+ */
+export function servingOf(meal: StoredMeal, known: readonly StoredMeal[]) {
+  const read = readPortion(meal.food_name, meal);
+  if (read.portion === 1) return read;
+  const base = known.find((other) => {
+    if (other.food_name.trim().toLowerCase() !== read.name.toLowerCase()) return false;
+    const scaled = scaleNutrients(other, read.portion);
+    return (Object.keys(scaled) as (keyof Nutrients)[]).every((key) => scaled[key] === meal[key]);
+  });
+  return base ? { ...read, perServing: scaleNutrients(base, 1) } : read;
+}
+
+/** One entry a food, whatever portions it was stored in; its single serving when there is one. */
+export function oncePerFood<T extends StoredMeal>(meals: readonly T[]): T[] {
+  const foods = new Map<string, T>();
+  for (const meal of meals) {
+    const { name, portion } = readPortion(meal.food_name, meal);
+    const key = name.toLowerCase();
+    const shown = foods.get(key);
+    if (!shown || (portion === 1 && readPortion(shown.food_name, shown).portion !== 1)) {
+      foods.set(key, meal);
+    }
+  }
+  return [...foods.values()];
 }
 
 /** A label that never separates from its amount when the line wraps. */

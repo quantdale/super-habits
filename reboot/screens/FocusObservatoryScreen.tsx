@@ -2,7 +2,11 @@ import React, { useState } from 'react';
 import { Platform, Pressable, Text, View, useWindowDimensions, type ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppNavigation } from '@/core/providers/navigationContext';
-import { formatFocusClock } from '@/features/pomodoro/pomodoro.domain';
+import {
+  formatFocusAmount,
+  formatFocusClock,
+  isLongFocusOvertime,
+} from '@/features/pomodoro/pomodoro.domain';
 import { timestampToLocalDateKey } from '@/lib/time';
 import { STUDIO_LAYOUT, STUDIO_TYPE, useWorldTheme } from '@/reboot/theme';
 import { useRebootData } from '@/reboot/store/useRebootData';
@@ -88,6 +92,7 @@ export function FocusObservatoryScreen() {
   const running = phase === 'running';
   const live = running || phase === 'paused';
   const over = live && elapsedSec >= durationMin * 60;
+  const longOver = live && isLongFocusOvertime(elapsedSec, durationMin);
   const expandedRow = openRow ?? (isWide && idle ? 'history' : 'none');
 
   const openTodos = data.todos.filter((todo) => !todo.completed);
@@ -98,19 +103,20 @@ export function FocusObservatoryScreen() {
   const sound = SOUNDSCAPES.find((option) => option.id === soundscape) ?? SOUNDSCAPES[0];
 
   // Leave the controls below the clock on screen before spending height on artwork.
-  const chrome = width >= STUDIO_LAYOUT.railBreakpoint ? 470 : 600;
+  const chrome = (width >= STUDIO_LAYOUT.railBreakpoint ? 470 : 600) + (longOver ? 68 : 0);
   const dialSize = Math.round(Math.min(width - 120, 320, Math.max(172, height - chrome)));
 
+  // Paused text names the same time as the dial, which counts down.
   const caption = over
-    ? `${durationMin} min done, still counting`
+    ? `${durationMin} min done, ${running ? 'still counting' : 'paused'}`
     : running
       ? `Running, ${durationMin} min session`
-      : `Paused at ${formatFocusClock(elapsedSec)}`;
+      : `Paused, ${formatFocusClock(durationMin * 60 - elapsedSec)} left`;
   const notice =
     focusNotice === 'kept'
       ? 'Your session is still going. Change its task here, or finish it first.'
       : focusNotice === 'background'
-        ? 'The timer kept counting while you were away.'
+        ? `It kept counting while you were away: ${formatFocusAmount(elapsedSec)}.`
         : null;
 
   const setMinutes = (minutes: number) => {
@@ -149,6 +155,8 @@ export function FocusObservatoryScreen() {
     customDeep: 'rgba(255,255,255,0.24)',
   };
   const action = { size: 'lg', fullWidth: true, disabled: saving, style: { flex: 1 } } as const;
+  // Leaves room for the amount beside Finish on a phone.
+  const longAction = longOver ? ({ size: 'md' } as const) : null;
   const quietAction = (label: string, onPress: () => void) => (
     <Pressable
       accessibilityRole="button"
@@ -282,6 +290,7 @@ export function FocusObservatoryScreen() {
             <TactileButton
               {...action}
               {...(running || over ? secondary : STAGE_PRIMARY)}
+              {...longAction}
               label={running ? 'Pause' : 'Resume'}
               icon={running ? 'pause' : 'play'}
               onPress={() => void dispatchFocus({ kind: running ? 'pause' : 'resume' })}
@@ -289,8 +298,12 @@ export function FocusObservatoryScreen() {
             <TactileButton
               {...action}
               {...(over ? { tone: 'volt' as const } : running ? STAGE_PRIMARY : secondary)}
-              label={saving ? 'Saving…' : 'Finish'}
-              icon="checkmark-circle"
+              {...longAction}
+              style={{ flex: longOver ? 1.3 : 1 }}
+              label={
+                saving ? 'Saving…' : longOver ? `Finish ${formatFocusAmount(elapsedSec)}` : 'Finish'
+              }
+              icon={longOver ? undefined : 'checkmark-circle'}
               onPress={() => void dispatchFocus({ kind: 'finish' })}
             />
           </>
@@ -305,6 +318,18 @@ export function FocusObservatoryScreen() {
           />
         )}
       </View>
+      {longOver ? (
+        <View style={{ width: '100%', maxWidth: 420 }}>
+          <TactileButton
+            {...secondary}
+            size="md"
+            fullWidth
+            disabled={saving}
+            label={`Finish with the planned ${formatFocusAmount(durationMin * 60)}`}
+            onPress={() => void dispatchFocus({ kind: 'finish', plannedOnly: true })}
+          />
+        </View>
+      ) : null}
 
       <View
         style={{
@@ -470,7 +495,7 @@ export function FocusObservatoryScreen() {
           label: 'Timer defaults',
           value: 'In Settings',
           icon: 'chevron-forward',
-          onPress: openSettings,
+          onPress: () => openSettings('focus'),
         })}
       </View>
     </TactileCard>

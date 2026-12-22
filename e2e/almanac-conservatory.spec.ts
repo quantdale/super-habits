@@ -194,7 +194,7 @@ test.describe('Architectural Almanac & Living Botanical Conservatory', () => {
 
     // Conservatory tab in discovery order (#1 Japanese Maple)
     await page.getByRole('tab', { name: /Conservatory/i }).click();
-    await expect(page.getByText('Living Conservatory', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Conservatory', exact: true })).toBeVisible();
     await expect(page.getByText('Japanese Maple', { exact: true })).toBeVisible();
 
     // Mobile 390px zero horizontal overflow sweep

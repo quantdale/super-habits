@@ -64,19 +64,68 @@ export function FoodIconTile({
   );
 }
 
+/** Kept apart from the list so it can stay on screen while the list scrolls. */
+export function PantrySearch({
+  query,
+  onChange,
+}: {
+  query: string;
+  onChange: (query: string) => void;
+}) {
+  const { palette } = useWorldTheme();
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        borderRadius: 12,
+        backgroundColor: palette.surfaceSubtle,
+      }}
+    >
+      <TextInput
+        value={query}
+        onChangeText={onChange}
+        accessibilityLabel="Search pantry"
+        placeholder={`Search ${FOOD_ATLAS.length} world foods`}
+        placeholderTextColor={palette.inkSoft}
+        style={{
+          ...STUDIO_TYPE.body,
+          flex: 1,
+          minWidth: 0,
+          minHeight: 46,
+          padding: 10,
+          color: palette.ink,
+        }}
+      />
+      {query ? (
+        <TactileButton
+          icon="close-circle"
+          accessibilityLabel="Clear food search"
+          size="sm"
+          tone="ghost"
+          onPress={() => onChange('')}
+        />
+      ) : null}
+    </View>
+  );
+}
+
 /** The world pantry. A tap logs one serving to `course`; the pencil opens it for changes. */
 export function FoodAtlasBrowser({
   course,
+  query,
+  onQueryChange,
   onQuickPlate,
   onCustomizeDish,
 }: {
   course: MealCourseId;
+  query: string;
+  onQueryChange: (query: string) => void;
   onQuickPlate: (item: FoodAtlasItem) => void;
   onCustomizeDish: (item: FoodAtlasItem) => void;
 }) {
   const { palette } = useWorldTheme();
 
-  const [query, setQuery] = useState('');
   const [cuisine, setCuisine] = useState<'all' | CuisineCategory>('all');
   const [dietary, setDietary] = useState<DietaryTag | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -94,42 +143,12 @@ export function FoodAtlasBrowser({
   const label = { ...STUDIO_TYPE.label, color: palette.inkSoft };
   return (
     <View style={{ gap: 12 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-        <View
-          style={{
-            flex: 1,
-            minWidth: 148,
-            flexDirection: 'row',
-            alignItems: 'center',
-            borderRadius: 12,
-            backgroundColor: palette.surfaceSubtle,
-          }}
-        >
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            accessibilityLabel="Search pantry"
-            placeholder={`Search ${FOOD_ATLAS.length} world foods`}
-            placeholderTextColor={palette.inkSoft}
-            style={{
-              ...STUDIO_TYPE.body,
-              flex: 1,
-              minWidth: 0,
-              minHeight: 46,
-              padding: 10,
-              color: palette.ink,
-            }}
-          />
-          {query ? (
-            <TactileButton
-              icon="close-circle"
-              accessibilityLabel="Clear food search"
-              size="sm"
-              tone="ghost"
-              onPress={() => setQuery('')}
-            />
-          ) : null}
-        </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <Text style={{ ...label, flex: 1 }}>
+          {results.length
+            ? `Tap to log one serving to ${mealCourseLabel(course)}. Values are estimates.`
+            : 'No matching foods. Try another name or use Quick entry.'}
+        </Text>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Filters"
@@ -186,19 +205,12 @@ export function FoodAtlasBrowser({
           tone="surface"
           size="sm"
           onPress={() => {
-            setQuery('');
+            onQueryChange('');
             setCuisine('all');
             setDietary(null);
           }}
         />
       ) : null}
-      {!results.length ? (
-        <Text style={label}>No matching foods. Try another name or use Quick entry.</Text>
-      ) : (
-        <Text style={label}>
-          Tap to log one serving to {mealCourseLabel(course)}. Values are estimates.
-        </Text>
-      )}
       <View>
         {visibleItems.map((item) => {
           return (

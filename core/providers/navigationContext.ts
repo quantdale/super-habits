@@ -19,6 +19,18 @@ export type AppDestination = AppSection | SupportingDestination;
 /** Transient dialog, never a route or hash destination. */
 export type ShellSheet = 'capture' | 'themes' | 'demo';
 
+/** Settings groups another screen may link straight to. */
+const SETTINGS_TARGETS = ['reminders', 'focus', 'workout', 'nutrition'] as const;
+export type SettingsTarget = (typeof SETTINGS_TARGETS)[number];
+
+/**
+ * `openSettings` is also passed straight to `onPress`, so its argument can be a
+ * press event. Anything that is not a known group opens Settings at the top.
+ */
+export function toSettingsTarget(value: unknown): SettingsTarget | null {
+  return SETTINGS_TARGETS.find((target) => target === value) ?? null;
+}
+
 export type NavigationContextValue = {
   /** Currently active core module (kept for backwards compatibility with core callers). */
   activeSection: AppSection;
@@ -37,7 +49,10 @@ export type NavigationContextValue = {
   openHabit: (habitId: string) => void;
   consumePendingHabitFocus: () => string | null;
   isSettingsOpen: boolean;
-  openSettings: () => void;
+  /** Opens Settings, at one group's section when given. */
+  openSettings: (target?: SettingsTarget) => void;
+  /** The section this visit to Settings should land on. */
+  settingsTarget: SettingsTarget | null;
   closeSettings: () => void;
   shellSheet: ShellSheet | null;
   openShellSheet: (sheet: ShellSheet) => void;

@@ -193,6 +193,7 @@ describe('qa-impact map and planner', () => {
     expect(habits.tests).toContain('tests/habits.domain.test.ts');
     expect(habits.e2eSpecs).toEqual([
       'e2e/habits.spec.ts',
+      'e2e/daily-first-view.spec.ts',
       'e2e/habits-day-rollover.spec.ts',
       'e2e/habit-undo-during-refresh.spec.ts',
       'e2e/habits-write-failure.spec.ts',
@@ -209,6 +210,7 @@ describe('qa-impact map and planner', () => {
     expect(todos.gates).toEqual(['qa:fast', 'qa:integration', 'qa:journeys']);
     expect(todos.e2eSpecs).toEqual([
       'e2e/todos.spec.ts',
+      'e2e/daily-first-view.spec.ts',
       'e2e/todo-quickadd-durability.spec.ts',
       'e2e/todos-day-rollover.spec.ts',
       'e2e/todos-write-failure.spec.ts',
@@ -378,6 +380,7 @@ describe('qa-impact map and planner', () => {
     expect(overview.e2eSpecs).toEqual([
       'e2e/overview.spec.ts',
       'e2e/overview-today-integrity.spec.ts',
+      'e2e/daily-first-view.spec.ts',
       'e2e/quick-capture-reselect-type.spec.ts',
     ]);
 

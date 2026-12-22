@@ -175,7 +175,7 @@ test.describe('Focus session intent', () => {
     await expect(button(page, 'Pause')).toBeVisible();
     await page.clock.fastForward(8 * MIN);
     await button(page, 'Pause').click();
-    const pausedAt = panelOf(page).getByText(/^Paused at 08:\d{2}$/);
+    const pausedAt = panelOf(page).getByText(/^Paused, (17:00|16:\d{2}) left$/);
     await expect(pausedAt).toBeVisible();
     const frozen = (await pausedAt.textContent()) ?? '';
     const intact = async () => {
@@ -261,7 +261,7 @@ test.describe('Focus session intent', () => {
     // Time spent before the retry is not billed: Finish froze the session.
     await page.clock.fastForward(60 * MIN);
     await reload(page);
-    await expect(panelOf(page).getByText(/^Paused at 12:\d{2}$/)).toBeVisible();
+    await expect(panelOf(page).getByText(/^Paused, (13:00|12:\d{2}) left$/)).toBeVisible();
     await rapidPress(button(page, 'Finish'), 3);
     await expect(page.getByText('12 minutes logged', { exact: true })).toBeVisible();
     await reload(page);
@@ -281,6 +281,117 @@ test.describe('Focus session intent', () => {
     ).toEqual([]);
   });
 
+  test('a forgotten session says so after a reload and can log just the planned length', async ({
+    page,
+  }) => {
+    await switchSection(page, 'pomodoro');
+    await pickTask(page, LONG);
+    await button(page, 'Start').click();
+    await expect(button(page, 'Pause')).toBeVisible();
+    // Ordinary overtime keeps the plain Finish.
+    await page.clock.fastForward(40 * MIN);
+    await expect(button(page, 'Finish')).toBeVisible();
+    await expect(button(page, 'Finish with the planned 25m')).toHaveCount(0);
+
+    await page.clock.fastForward(890 * MIN);
+    await reload(page);
+    await expect(
+      panelOf(page).getByText('It kept counting while you were away: 15h 30m.'),
+    ).toBeVisible();
+    await expect(button(page, 'Finish 15h 30m')).toBeVisible();
+    expect(await sessions(page)).toEqual([]);
+    await reload(page);
+
+    await rapidPress(button(page, 'Finish with the planned 25m'), 3);
+    await expect(page.getByText('25 minutes logged', { exact: true })).toBeVisible();
+    await reload(page);
+    await expect(button(page, 'Start')).toBeEnabled();
+    expect(await sessions(page)).toEqual([{ duration_seconds: 1500, linked_todo_title: LONG }]);
+    expect(
+      await queryRows(page, "SELECT operation FROM sync_outbox WHERE entity = 'pomodoro_sessions'"),
+    ).toEqual([{ operation: 'create' }]);
+  });
+
+  test('a failed planned finish shows a plain sentence and still offers both lengths', async ({
+    page,
+  }) => {
+    await runSql(
+      page,
+      `CREATE TRIGGER focus_intent_block BEFORE INSERT ON pomodoro_sessions
+         BEGIN SELECT RAISE(ABORT, 'blocked'); END;`,
+    );
+    await reload(page);
+    await button(page, 'Start').click();
+    await expect(button(page, 'Pause')).toBeVisible();
+    await page.clock.fastForward(90 * MIN);
+    await button(page, 'Finish with the planned 25m').click();
+    await expect(
+      page.getByRole('alert').getByText('That change was not saved. Try again.'),
+    ).toBeVisible();
+    await runSql(page, 'DROP TRIGGER focus_intent_block;');
+    await reload(page);
+    await expect(button(page, 'Resume')).toBeVisible();
+    await expect(button(page, 'Finish with the planned 25m')).toBeVisible();
+    await button(page, 'Finish 1h 30m').click();
+    await expect(page.getByText('1h 30m logged', { exact: true })).toBeVisible();
+    const rows = await sessions(page);
+    expect(rows).toHaveLength(1);
+    expect(Math.floor(Number(rows[0]?.duration_seconds) / 60)).toBe(90);
+  });
+
+  test('setting the device clock back keeps the session and its counted time', async ({ page }) => {
+    await switchSection(page, 'pomodoro');
+    await button(page, 'Start').click();
+    await expect(button(page, 'Pause')).toBeVisible();
+    await page.clock.fastForward(10 * MIN);
+    await expect(panelOf(page).getByText(/^1[45]:\d{2}$/)).toBeVisible();
+
+    const corrected = new Date('2026-08-08T09:00:00.000Z');
+    await page.clock.setSystemTime(corrected);
+    await page.clock.runFor(2000);
+    await expect(panelOf(page).getByText(/^14:\d{2}$/)).toBeVisible();
+    await reload(page);
+    await expect(panelOf(page).getByText(/^14:\d{2}$/)).toBeVisible();
+
+    await finish(page);
+    const rows = await queryRows(
+      page,
+      'SELECT started_at, ended_at, duration_seconds FROM pomodoro_sessions',
+    );
+    expect(rows).toHaveLength(1);
+    expect(Math.floor(Number(rows[0]?.duration_seconds) / 60)).toBe(10);
+    expect(String(rows[0]?.started_at).slice(0, 10)).toBe('2026-08-08');
+    expect(Date.parse(String(rows[0]?.ended_at)) - corrected.getTime()).toBeLessThan(2 * MIN);
+  });
+
+  test('an unbroken 80 character title stays whole in the task list', async ({ page }) => {
+    const unbroken = 'x'.repeat(80);
+    await runSql(page, `UPDATE todos SET title = '${unbroken}' WHERE title = 'Task 1'`);
+    await reload(page);
+    for (const [width, height] of [
+      [360, 740],
+      [390, 844],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await attribution(page).click();
+      const dialog = page.getByRole('dialog', { name: 'Choose a task' });
+      const row = dialog.getByRole('radio', { name: unbroken, exact: true });
+      await expect(row).toBeVisible();
+      const spill = await row.evaluate((el) => {
+        const text = Array.from(el.querySelectorAll('[dir="auto"]')).find((node) =>
+          node.textContent?.startsWith('xxx'),
+        )!;
+        const range = document.createRange();
+        range.selectNodeContents(text);
+        const right = Math.max(...Array.from(range.getClientRects(), (rect) => rect.right));
+        return right - el.getBoundingClientRect().right;
+      });
+      expect(spill, `${width}px`).toBeLessThanOrEqual(0);
+      await dialog.getByRole('button', { name: 'Close task list', exact: true }).click();
+      await expect(dialog).toBeHidden();
+    }
+  });
+
   test('malformed recovery state is dropped without a session row', async ({ page }) => {
     await runSql(
       page,
@@ -293,7 +404,7 @@ test.describe('Focus session intent', () => {
 });
 
 test.describe('Focus geometry', () => {
-  const states = ['idle', 'running', 'paused', 'overtime'] as const;
+  const states = ['idle', 'running', 'paused', 'overtime', 'forgotten'] as const;
 
   /** Entire control inside the scroll viewport, above the dock and not covered. */
   async function expectUnobstructed(control: Locator, label: string) {
@@ -348,15 +459,24 @@ test.describe('Focus geometry', () => {
       await button(page, 'Resume').click();
       await page.clock.fastForward(30 * MIN);
       await expect(panelOf(page).getByText('25 min done, still counting')).toBeVisible();
+    } else if (state === 'forgotten') {
+      // The tallest state: overtime, the reopened notice and both lengths.
+      await page.clock.fastForward(900 * MIN);
+      await reload(page);
+      await expect(panelOf(page).getByText(/kept counting while you were away/)).toBeVisible();
     }
   }
 
   const controlsFor = (page: Page, state: (typeof states)[number]) => [
     attribution(page),
-    panelOf(page).getByText(/^\+?\d{2}:\d{2}$/),
+    panelOf(page).getByText(/^\+?(\d{1,2}:)?\d{2}:\d{2}$/),
     ...(state === 'idle'
       ? ['Start', 'Log 25m', 'Presets', 'Increase focus duration by 5 minutes']
-      : [state === 'paused' ? 'Resume' : 'Pause', 'Finish', 'Discard session']
+      : [
+          state === 'paused' ? 'Resume' : 'Pause',
+          ...(state === 'forgotten' ? [/^Finish \d+h/, 'Finish with the planned 25m'] : ['Finish']),
+          'Discard session',
+        ]
     ).map((name) => button(page, name)),
   ];
 

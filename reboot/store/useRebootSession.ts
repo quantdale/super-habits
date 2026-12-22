@@ -14,6 +14,8 @@ import {
   recoverStudioFocus,
 } from '@/features/pomodoro/pomodoro.data';
 import {
+  formatFocusAmount,
+  reanchorStudioFocus,
   studioFocusElapsedMs,
   toggleStudioFocus,
   type FocusTarget,
@@ -45,7 +47,9 @@ type FocusIntent =
   | { kind: 'task'; todo: NonNullable<FocusTarget> }
   | { kind: 'assign'; todo: FocusTarget }
   | { kind: 'preset'; minutes: number }
-  | { kind: 'engage' | 'pause' | 'resume' | 'finish' | 'manual' | 'discard' };
+  | { kind: 'finish'; plannedOnly?: boolean }
+  /** `clock` is the ticker noticing that the device clock was set back. */
+  | { kind: 'engage' | 'pause' | 'resume' | 'manual' | 'discard' | 'clock' };
 
 export type RebootSessionContextValue = {
   focusPhase: 'loading' | 'error' | 'idle' | 'running' | 'paused';
@@ -55,7 +59,7 @@ export type RebootSessionContextValue = {
   focusElapsedTotalSec: number;
   focusSoundscape: FocusSoundscapeId;
   focusTarget: FocusTarget;
-  /** The clock ran while the app was hidden, or a session outlived a competing launch. */
+  /** The clock ran while the app was hidden or closed, or a session outlived a competing launch. */
   focusNotice: 'background' | 'kept' | null;
   retryFocusRecovery: () => void;
   dispatchFocus: (intent: FocusIntent) => Promise<void>;
@@ -146,6 +150,9 @@ export function RebootSessionProvider({ children }: { children: React.ReactNode 
   const recoveryRead = useRef<Promise<void> | null>(null);
   const currentFocus = useRef<StudioFocusSession | null>(null);
   const [live, setLive] = useState<StudioFocusSession | null>(null);
+  /** Wall and unsettable clock readings that show a corrected device clock. */
+  const clockSeen = useRef({ wallMs: 0, publishedMs: 0 });
+  const settleClock = useRef<() => boolean>(() => false);
   const defaultMinutes = data.pomodoroDefaultMinutes;
   const focusDurationMin =
     live?.durationMin ??
@@ -176,11 +183,15 @@ export function RebootSessionProvider({ children }: { children: React.ReactNode 
 
   // Shared wall-clock ticker while either Focus or Workout is active (P11).
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const hasFocus = live !== null;
   const needsTick = focusRunning || activeRoutine !== null || workoutRestEndMs !== null;
 
   useEffect(() => {
-    if (!needsTick) return undefined;
-    const syncNow = () => setNowMs(Date.now());
+    if (!needsTick && !hasFocus) return undefined;
+    const syncNow = () => {
+      // Hold the display rather than flash the wrong time while it is settled.
+      if (!settleClock.current() && needsTick) setNowMs(Date.now());
+    };
     const id = setInterval(syncNow, 500);
     const appSub = AppState.addEventListener('change', (state) => {
       if (state === 'active') syncNow();
@@ -205,7 +216,7 @@ export function RebootSessionProvider({ children }: { children: React.ReactNode 
         document.removeEventListener('visibilitychange', onVisibility);
       }
     };
-  }, [needsTick, focusRunning]);
+  }, [needsTick, hasFocus, focusRunning]);
 
   const focusElapsedTotalSec = live ? Math.floor(studioFocusElapsedMs(live, nowMs) / 1000) : 0;
   useEffect(() => {
@@ -243,9 +254,26 @@ export function RebootSessionProvider({ children }: { children: React.ReactNode 
 
   const publishFocus = useCallback((next: StudioFocusSession | null) => {
     currentFocus.current = next;
+    clockSeen.current = { wallMs: Date.now(), publishedMs: performance.now() };
     setLive(next);
     setNowMs(Date.now());
     setFocusNotice(null);
+  }, []);
+
+  /** The current session, before and after settling it against the clock. */
+  const settleFocus = useCallback((now: number) => {
+    const current = currentFocus.current;
+    if (!current) return { observed: null, settled: null };
+    const observed =
+      current.resumedAtMs === null
+        ? current
+        : {
+            ...current,
+            observedMs:
+              (current.observedMs ?? 0) +
+              Math.floor(performance.now() - clockSeen.current.publishedMs),
+          };
+    return { observed, settled: reanchorStudioFocus(observed, now, clockSeen.current.wallMs) };
   }, []);
 
   // A launch can arrive before the first Focus visit. Share one read and
@@ -254,10 +282,19 @@ export function RebootSessionProvider({ children }: { children: React.ReactNode 
     recoveryRead.current ??= recoverStudioFocus()
       .then((saved) => {
         const { session } = saved;
+        const reopened = currentFocus.current === null;
         focusChimedRef.current =
           session !== null &&
           studioFocusElapsedMs(session, Date.now()) >= session.durationMin * 60_000;
         publishFocus(session);
+        if (
+          reopened &&
+          session !== null &&
+          session.resumedAtMs !== null &&
+          studioFocusElapsedMs(session, Date.now()) >= 60_000
+        ) {
+          setFocusNotice('background');
+        }
         setIdleTarget(saved.target);
         setRecovery('ready');
       })
@@ -293,12 +330,16 @@ export function RebootSessionProvider({ children }: { children: React.ReactNode 
       if (logging) setFocusSaving(true);
       try {
         await recover();
-        const session = currentFocus.current;
+        const stored = currentFocus.current;
+        const { observed, settled: session } = settleFocus(now);
         const change = async (next: StudioFocusSession | null) => {
-          await changeStudioFocus(session, next);
+          await changeStudioFocus(stored, next);
           publishFocus(next);
         };
         switch (intent.kind) {
+          case 'clock':
+            if (session !== observed) await change(session);
+            return;
           case 'task':
           case 'assign': {
             if (intent.kind === 'task' && session) {
@@ -348,15 +389,17 @@ export function RebootSessionProvider({ children }: { children: React.ReactNode 
             if ((intent.kind === 'manual') !== (session === null)) return;
             // Persist the exact active interval first so a failed insert can be
             // retried after reload without billing time spent fixing storage.
-            let frozen = session;
-            if (session && session.resumedAtMs !== null) {
-              frozen = toggleStudioFocus(session, now);
-              await change(frozen);
-            }
+            const frozen =
+              session && session.resumedAtMs !== null ? toggleStudioFocus(session, now) : session;
+            if (frozen !== stored) await change(frozen);
             const target = frozen ? frozen.target : focusTarget;
             const seconds = await data.logFocusMinutes(
               frozen
-                ? { kind: 'finish', session: frozen }
+                ? {
+                    kind: 'finish',
+                    session: frozen,
+                    plannedOnly: intent.kind === 'finish' && intent.plannedOnly,
+                  }
                 : {
                     kind: 'manual',
                     id: (manualId.current ??= createId('pom')),
@@ -370,7 +413,10 @@ export function RebootSessionProvider({ children }: { children: React.ReactNode 
             setIdleTarget(null);
             const minutes = Math.round(seconds / 60);
             triggerMilestone({
-              title: `${minutes} ${minutes === 1 ? 'minute' : 'minutes'} logged`,
+              title:
+                minutes < 60
+                  ? `${minutes} ${minutes === 1 ? 'minute' : 'minutes'} logged`
+                  : `${formatFocusAmount(seconds)} logged`,
               subtitle: target ? `Saved to “${target.title}”.` : 'Saved to your focus time.',
               xp: 0,
               badgeKind: 'focus',
@@ -381,6 +427,11 @@ export function RebootSessionProvider({ children }: { children: React.ReactNode 
           }
         }
       } catch (error) {
+        if (intent.kind === 'clock') {
+          // Nothing the user did failed. The next tick, or their next action, settles it.
+          setNowMs(Date.now());
+          return;
+        }
         showError(
           logging ? 'Focus log failed' : 'Focus change failed',
           getSaveFailureMessage(error, 'Could not save your focus session. Try again.'),
@@ -395,6 +446,7 @@ export function RebootSessionProvider({ children }: { children: React.ReactNode 
     },
     [
       recover,
+      settleFocus,
       publishFocus,
       defaultMinutes,
       focusTarget,
@@ -405,6 +457,21 @@ export function RebootSessionProvider({ children }: { children: React.ReactNode 
       showError,
     ],
   );
+
+  useEffect(() => {
+    settleClock.current = () => {
+      const now = Date.now();
+      const { observed, settled } = settleFocus(now);
+      // A paused display only depends on its counted time. Its start can wait for an action.
+      const paused = observed?.resumedAtMs === null;
+      if (paused ? settled?.accumulatedMs === observed.accumulatedMs : settled === observed) {
+        clockSeen.current.wallMs = now;
+        return false;
+      }
+      void dispatchFocus({ kind: 'clock' });
+      return true;
+    };
+  }, [settleFocus, dispatchFocus]);
 
   const startWorkoutSession = useCallback(
     (routine: RoutineWithExercises) => {

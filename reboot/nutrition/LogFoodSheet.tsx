@@ -2,13 +2,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { getSaveFailureMessage } from '@/core/storage/storageSafety';
 import { useUnsavedDraft } from '@/core/ui/unsavedDrafts';
-import {
-  FilterChip,
-  TactileButton,
-  TactileCard,
-  type StudioIconName,
-} from '@/reboot/components/TactileKit';
-import { FoodAtlasBrowser, FoodIconTile } from '@/reboot/nutrition/FoodAtlasCard';
+import { FilterChip, TactileButton, type StudioIconName } from '@/reboot/components/TactileKit';
+import { V2DialogHeader, V2ModalDialog } from '@/reboot/components/V2ModalDialog';
+import { FoodAtlasBrowser, FoodIconTile, PantrySearch } from '@/reboot/nutrition/FoodAtlasCard';
 import {
   matchFoodIconForMealName,
   searchFoodAtlas,
@@ -21,11 +17,13 @@ import {
   PORTION_STEP,
   mealCourseLabel,
   nameWithPortion,
-  readPortion,
+  oncePerFood,
+  savedServing,
   scaleNutrients,
+  servingOf,
   type Nutrients,
 } from '@/reboot/nutrition/mealLogging';
-import { loadRepeatMeals, type RepeatMeal } from '@/reboot/nutrition/repeatMeals';
+import { loadRepeatMeals, type RepeatMeal } from '@/reboot/store/repeatMeals';
 import { SavedMeals } from '@/reboot/nutrition/SavedMeals';
 import type { MealCourseId } from '@/reboot/progression/livingWorlds';
 import { useRebootFX } from '@/reboot/rebootFxContext';
@@ -33,7 +31,12 @@ import { STUDIO_TYPE, useWorldTheme } from '@/reboot/theme';
 
 export type LogFoodView = 'entry' | 'recent' | 'pantry';
 
-export type MealDraft = Nutrients & { foodName: string; mealType: MealCourseId };
+export type MealDraft = Nutrients & {
+  foodName: string;
+  mealType: MealCourseId;
+  /** One serving under its plain name, when the entry is another portion of it. */
+  savedMeal?: ReturnType<typeof savedServing>;
+};
 
 const VIEWS: readonly { id: LogFoodView; label: string; icon: StudioIconName }[] = [
   { id: 'entry', label: 'Quick entry', icon: 'create-outline' },
@@ -74,10 +77,17 @@ function parseMacro(raw: string, label: string): number | string {
 }
 
 const PORTION_ID = 'log-food-portion';
+const BODY_ID = 'log-food-body';
+
+/** The pinned controls work from anywhere in a long list, so their result starts at its top. */
+function showBodyTop() {
+  if (Platform.OS !== 'web') return;
+  requestAnimationFrame(() => document.getElementById(BODY_ID)?.scrollIntoView());
+}
 
 /**
  * The one place to log food: type it, repeat a recent or saved meal, or pick
- * from the pantry. Mount it when the dialog opens so every visit starts clean.
+ * from the pantry. Mount it to open the dialog, so every visit starts clean.
  */
 export function LogFoodSheet({
   initialCourse,
@@ -98,13 +108,14 @@ export function LogFoodSheet({
 }) {
   const { palette } = useWorldTheme();
   const { playSound, showError } = useRebootFX();
-  const { width } = useWindowDimensions();
+  const { height, fontScale } = useWindowDimensions();
   const [view, setView] = useState(initialView);
   const [mealType, setMealType] = useState(initialCourse);
   const [foodName, setFoodName] = useState('');
   const [fields, setFields] = useState(EMPTY_FIELDS);
   const [picked, setPicked] = useState<Picked | null>(null);
   const [logError, setLogError] = useState<string | null>(null);
+  const [pantryQuery, setPantryQuery] = useState('');
   const [pantryStatus, setPantryStatus] = useState<string | null>(null);
   const [repeatMeals, setRepeatMeals] = useState<RepeatMeal[]>([]);
   const [savingMeal, setSavingMeal] = useState(false);
@@ -134,16 +145,12 @@ export function LogFoodSheet({
   const query = foodName.trim().toLowerCase();
   const suggestedMeals = picked
     ? []
-    : repeatMeals
-        .filter((meal) => meal.calories > 0 && meal.food_name.toLowerCase().includes(query))
-        // One shortcut a name; the Recent view lists every amount.
-        .filter(
-          (meal, index, all) =>
-            all.findIndex(
-              (other) => other.food_name.toLowerCase() === meal.food_name.toLowerCase(),
-            ) === index,
-        )
-        .slice(0, query ? 2 : 4);
+    : // One shortcut a food; the Recent view lists every amount.
+      oncePerFood(
+        repeatMeals.filter(
+          (meal) => meal.calories > 0 && meal.food_name.toLowerCase().includes(query),
+        ),
+      ).slice(0, query ? 2 : 4);
   const suggestedFoods = useMemo(
     () => (picked || !query ? [] : searchFoodAtlas({ query }).slice(0, 4)),
     [picked, query],
@@ -153,6 +160,12 @@ export function LogFoodSheet({
     setView(next);
     setLogError(null);
     setPantryStatus(null);
+    showBodyTop();
+  };
+
+  const searchPantry = (next: string) => {
+    setPantryQuery(next);
+    showBodyTop();
   };
 
   const fill = (name: string, perServing: Nutrients, portion: number, serving?: string) => {
@@ -168,7 +181,7 @@ export function LogFoodSheet({
   };
 
   const chooseMeal = (meal: RepeatMeal) => {
-    const read = readPortion(meal.food_name, meal);
+    const read = servingOf(meal, repeatMeals);
     fill(read.name, read.perServing, read.portion);
   };
 
@@ -224,6 +237,9 @@ export function LogFoodSheet({
       ...macros,
       fiber: picked ? scaleNutrients(picked.perServing, picked.portion).fiber : 0,
       mealType,
+      ...(picked && picked.portion !== 1
+        ? { savedMeal: savedServing(foodName, picked.perServing) }
+        : null),
     };
 
     savingMealRef.current = true;
@@ -316,86 +332,8 @@ export function LogFoodSheet({
     </Pressable>
   );
 
-  return (
-    <TactileCard
-      variant="hero"
-      style={{
-        width: '100%',
-        maxWidth: 560,
-        // Pinned to the top so the view tabs stay put as the content changes length.
-        marginTop: width >= 620 ? 32 : 0,
-        marginBottom: 'auto',
-        padding: 16,
-        gap: 12,
-      }}
-    >
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Text
-          accessibilityRole="header"
-          style={{ ...STUDIO_TYPE.title, flexShrink: 1, color: palette.ink }}
-        >
-          Log food
-        </Text>
-        <TactileButton
-          icon="close"
-          tone="ghost"
-          accessibilityLabel="Close Log food"
-          disabled={savingMeal}
-          onPress={onClose}
-        />
-      </View>
-
-      <View
-        style={{
-          flexDirection: 'row',
-          padding: 3,
-          borderRadius: 14,
-          backgroundColor: palette.surfaceSubtle,
-        }}
-      >
-        {VIEWS.map((item) => {
-          const active = view === item.id;
-          return (
-            <Pressable
-              key={item.id}
-              accessibilityRole="button"
-              accessibilityLabel={item.label}
-              aria-selected={active}
-              {...(Platform.OS === 'web' ? ({ 'aria-pressed': active } as object) : {})}
-              disabled={savingMeal}
-              onPress={() => {
-                playSound('tick');
-                showView(item.id);
-              }}
-              style={[
-                {
-                  flex: 1,
-                  minHeight: 44,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  paddingHorizontal: 4,
-                  borderRadius: 11,
-                  borderWidth: 1,
-                  borderColor: active ? palette.borderStrong : 'transparent',
-                  backgroundColor: active ? palette.surfaceRaised : 'transparent',
-                },
-                Platform.OS === 'web' ? { cursor: 'pointer' } : null,
-              ]}
-            >
-              <Text
-                style={{
-                  ...STUDIO_TYPE.label,
-                  textAlign: 'center',
-                  color: active ? palette.ink : palette.inkSoft,
-                }}
-              >
-                {item.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-
+  const controls = (
+    <>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
         {MEAL_COURSES.map((course) => (
           <FilterChip
@@ -408,176 +346,266 @@ export function LogFoodSheet({
           />
         ))}
       </View>
-
-      {view === 'recent' ? <SavedMeals todayKey={todayKey} onChoose={chooseMeal} /> : null}
-
       {view === 'pantry' ? (
-        <>
+        <View>
+          <PantrySearch query={pantryQuery} onChange={searchPantry} />
           <View accessibilityLiveRegion="polite">
             {pantryStatus ? (
-              <Text
-                style={{
-                  ...STUDIO_TYPE.label,
-                  padding: 10,
-                  borderRadius: 12,
-                  color: palette.ink,
-                  backgroundColor: palette.surfaceSubtle,
-                }}
-              >
+              <Text style={{ ...STUDIO_TYPE.label, marginTop: 8, color: palette.ink }}>
                 {pantryStatus}
               </Text>
             ) : null}
           </View>
-          <FoodAtlasBrowser
-            course={mealType}
-            onQuickPlate={logPantryFood}
-            onCustomizeDish={chooseFood}
-          />
-        </>
+        </View>
       ) : null}
+    </>
+  );
+  // A short window keeps its room for the food itself: only the title and tabs stay put.
+  const pinControls = height / fontScale >= 600;
 
-      {view === 'entry' ? (
-        <>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <FoodIconTile
-              foodId={matchedFood?.id}
-              name={foodName || 'Meal preview'}
-              size={46}
-              radius={12}
-            />
-            <TextInput
-              accessibilityLabel="Meal name"
-              value={foodName}
-              editable={!savingMeal}
-              onChangeText={(text) => {
-                setFoodName(text);
-                // A cleared name starts a new food, so nothing of the picked one may leak in.
-                if (picked && !text.trim()) {
-                  setPicked(null);
-                  setFields(EMPTY_FIELDS);
-                }
+  return (
+    <V2ModalDialog
+      visible
+      title="Log food"
+      backdropStyle={{ padding: 10 }}
+      focusFirstInput={initialView === 'entry'}
+      onClose={onClose}
+      maxWidth={560}
+      header={
+        <View style={{ gap: 10 }}>
+          <V2DialogHeader
+            title="Log food"
+            closeLabel="Close Log food"
+            closeDisabled={savingMeal}
+            onClose={onClose}
+          />
+          <View style={{ gap: 10, paddingRight: 8 }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                padding: 3,
+                borderRadius: 14,
+                backgroundColor: palette.surfaceSubtle,
               }}
-              onSubmitEditing={() => void submitEntry()}
-              placeholder="Meal name"
-              placeholderTextColor={palette.inkSoft}
-              style={{ ...input, flex: 1 }}
-            />
-          </View>
-
-          {suggestedMeals.length || suggestedFoods.length ? (
-            <View style={{ gap: 6 }}>
-              <Text style={label}>{query ? 'Matches' : 'Log again'}</Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                {suggestedMeals.map((meal) =>
-                  shortcut(meal.id, meal.food_name, meal.calories, () => chooseMeal(meal)),
-                )}
-                {suggestedFoods.map((item) =>
-                  shortcut(item.id, item.name, item.calories, () => chooseFood(item)),
-                )}
-              </View>
+            >
+              {VIEWS.map((item) => {
+                const active = view === item.id;
+                return (
+                  <Pressable
+                    key={item.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={item.label}
+                    aria-selected={active}
+                    {...(Platform.OS === 'web' ? ({ 'aria-pressed': active } as object) : {})}
+                    disabled={savingMeal}
+                    onPress={() => {
+                      playSound('tick');
+                      showView(item.id);
+                    }}
+                    style={[
+                      {
+                        flex: 1,
+                        minHeight: 44,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        paddingHorizontal: 4,
+                        borderRadius: 11,
+                        borderWidth: 1,
+                        borderColor: active ? palette.borderStrong : 'transparent',
+                        backgroundColor: active ? palette.surfaceRaised : 'transparent',
+                      },
+                      Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+                    ]}
+                  >
+                    <Text
+                      style={{
+                        ...STUDIO_TYPE.label,
+                        textAlign: 'center',
+                        color: active ? palette.ink : palette.inkSoft,
+                      }}
+                    >
+                      {item.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
             </View>
-          ) : null}
-
-          {picked ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <View
-                nativeID={PORTION_ID}
-                {...(Platform.OS === 'web' ? { tabIndex: -1 as const } : null)}
-                accessibilityLiveRegion="polite"
-                style={{ flex: 1 }}
+            {pinControls ? controls : null}
+          </View>
+        </View>
+      }
+      footer={
+        view === 'entry' ? (
+          <View style={{ gap: 10 }}>
+            {logError ? (
+              <Text
+                accessibilityRole="alert"
+                style={{ ...STUDIO_TYPE.label, color: palette.coral }}
               >
-                <Text style={label}>Portion</Text>
-                <Text style={{ ...STUDIO_TYPE.body, fontWeight: '800', color: palette.ink }}>
-                  {picked.portion} {picked.portion === 1 ? 'serving' : 'servings'}
-                </Text>
-                {picked.serving ? <Text style={label}>{picked.serving} per serving</Text> : null}
-              </View>
-              <TactileButton
-                icon="remove"
-                accessibilityLabel="Decrease portion"
-                tone="surface"
-                size="sm"
-                disabled={savingMeal || picked.portion <= MIN_PORTION}
-                onPress={() => changePortion(-PORTION_STEP)}
-              />
-              <TactileButton
-                icon="add"
-                accessibilityLabel="Increase portion"
-                tone="surface"
-                size="sm"
-                disabled={savingMeal || picked.portion >= MAX_PORTION}
-                onPress={() => changePortion(PORTION_STEP)}
-              />
-            </View>
-          ) : null}
-
-          <View style={{ gap: 4 }}>
-            <Text style={label}>Calories (kcal)</Text>
-            <TextInput
-              accessibilityLabel="Calories (kcal)"
-              value={fields.calories}
-              editable={!savingMeal}
-              onChangeText={(text) => changeField('calories', text)}
-              onSubmitEditing={() => void submitEntry()}
-              keyboardType="numeric"
-              placeholder="e.g. 450"
-              placeholderTextColor={palette.inkSoft}
-              style={input}
-            />
-          </View>
-
-          <View style={{ gap: 4 }}>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              {MACRO_FIELDS.map((field) => (
-                <View key={field.key} style={{ flex: 1, minWidth: 0, gap: 4 }}>
-                  <Text style={label}>{field.a11y}</Text>
-                  <TextInput
-                    accessibilityLabel={field.a11y}
-                    value={fields[field.key]}
-                    editable={!savingMeal}
-                    onChangeText={(text) => changeField(field.key, text)}
-                    onSubmitEditing={() => void submitEntry()}
-                    keyboardType="numeric"
-                    placeholder="Optional"
-                    placeholderTextColor={palette.inkSoft}
-                    style={{ ...input, width: '100%' }}
-                  />
-                </View>
-              ))}
-            </View>
-            {picked && picked.perServing.fiber > 0 ? (
-              <Text style={label}>
-                Includes {scaleNutrients(picked.perServing, picked.portion).fiber}g fiber
+                {logError}
               </Text>
             ) : null}
+
+            <View
+              style={{
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                justifyContent: 'flex-end',
+                gap: 10,
+              }}
+            >
+              <TactileButton
+                label="Cancel"
+                tone="surface"
+                disabled={savingMeal}
+                onPress={onClose}
+              />
+              <TactileButton
+                label={savingMeal ? 'Saving...' : 'Log food'}
+                icon="checkmark"
+                tone="amber"
+                disabled={!foodName.trim() || savingMeal}
+                onPress={() => void submitEntry()}
+              />
+            </View>
           </View>
+        ) : null
+      }
+    >
+      <View nativeID={BODY_ID} style={{ gap: 12 }}>
+        {pinControls ? null : controls}
+        {view === 'recent' ? <SavedMeals todayKey={todayKey} onChoose={chooseMeal} /> : null}
 
-          {logError ? (
-            <Text accessibilityRole="alert" style={{ ...STUDIO_TYPE.label, color: palette.coral }}>
-              {logError}
-            </Text>
-          ) : null}
-
-          <View
-            style={{
-              flexDirection: 'row',
-              flexWrap: 'wrap',
-              justifyContent: 'flex-end',
-              gap: 10,
-              marginTop: 'auto',
-            }}
-          >
-            <TactileButton label="Cancel" tone="surface" disabled={savingMeal} onPress={onClose} />
-            <TactileButton
-              label={savingMeal ? 'Saving...' : 'Log food'}
-              icon="checkmark"
-              tone="amber"
-              disabled={!foodName.trim() || savingMeal}
-              onPress={() => void submitEntry()}
+        {view === 'pantry' ? (
+          <>
+            <FoodAtlasBrowser
+              course={mealType}
+              query={pantryQuery}
+              onQueryChange={searchPantry}
+              onQuickPlate={logPantryFood}
+              onCustomizeDish={chooseFood}
             />
-          </View>
-        </>
-      ) : null}
-    </TactileCard>
+          </>
+        ) : null}
+
+        {view === 'entry' ? (
+          <>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <FoodIconTile
+                foodId={matchedFood?.id}
+                name={foodName || 'Meal preview'}
+                size={46}
+                radius={12}
+              />
+              <TextInput
+                accessibilityLabel="Meal name"
+                value={foodName}
+                editable={!savingMeal}
+                onChangeText={(text) => {
+                  setFoodName(text);
+                  // A cleared name starts a new food, so nothing of the picked one may leak in.
+                  if (picked && !text.trim()) {
+                    setPicked(null);
+                    setFields(EMPTY_FIELDS);
+                  }
+                }}
+                onSubmitEditing={() => void submitEntry()}
+                placeholder="Meal name"
+                placeholderTextColor={palette.inkSoft}
+                style={{ ...input, flex: 1 }}
+              />
+            </View>
+
+            {suggestedMeals.length || suggestedFoods.length ? (
+              <View style={{ gap: 6 }}>
+                <Text style={label}>{query ? 'Matches' : 'Log again'}</Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                  {suggestedMeals.map((meal) =>
+                    shortcut(meal.id, meal.food_name, meal.calories, () => chooseMeal(meal)),
+                  )}
+                  {suggestedFoods.map((item) =>
+                    shortcut(item.id, item.name, item.calories, () => chooseFood(item)),
+                  )}
+                </View>
+              </View>
+            ) : null}
+
+            {picked ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <View
+                  nativeID={PORTION_ID}
+                  {...(Platform.OS === 'web' ? { tabIndex: -1 as const } : null)}
+                  accessibilityLiveRegion="polite"
+                  style={{ flex: 1 }}
+                >
+                  <Text style={label}>Portion</Text>
+                  <Text style={{ ...STUDIO_TYPE.body, fontWeight: '800', color: palette.ink }}>
+                    {picked.portion} {picked.portion === 1 ? 'serving' : 'servings'}
+                  </Text>
+                  {picked.serving ? <Text style={label}>{picked.serving} per serving</Text> : null}
+                </View>
+                <TactileButton
+                  icon="remove"
+                  accessibilityLabel="Decrease portion"
+                  tone="surface"
+                  size="sm"
+                  disabled={savingMeal || picked.portion <= MIN_PORTION}
+                  onPress={() => changePortion(-PORTION_STEP)}
+                />
+                <TactileButton
+                  icon="add"
+                  accessibilityLabel="Increase portion"
+                  tone="surface"
+                  size="sm"
+                  disabled={savingMeal || picked.portion >= MAX_PORTION}
+                  onPress={() => changePortion(PORTION_STEP)}
+                />
+              </View>
+            ) : null}
+
+            <View style={{ gap: 4 }}>
+              <Text style={label}>Calories (kcal)</Text>
+              <TextInput
+                accessibilityLabel="Calories (kcal)"
+                value={fields.calories}
+                editable={!savingMeal}
+                onChangeText={(text) => changeField('calories', text)}
+                onSubmitEditing={() => void submitEntry()}
+                keyboardType="numeric"
+                placeholder="e.g. 450"
+                placeholderTextColor={palette.inkSoft}
+                style={input}
+              />
+            </View>
+
+            <View style={{ gap: 4 }}>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                {MACRO_FIELDS.map((field) => (
+                  <View key={field.key} style={{ flex: 1, minWidth: 0, gap: 4 }}>
+                    <Text style={label}>{field.a11y}</Text>
+                    <TextInput
+                      accessibilityLabel={field.a11y}
+                      value={fields[field.key]}
+                      editable={!savingMeal}
+                      onChangeText={(text) => changeField(field.key, text)}
+                      onSubmitEditing={() => void submitEntry()}
+                      keyboardType="numeric"
+                      placeholder="Optional"
+                      placeholderTextColor={palette.inkSoft}
+                      style={{ ...input, width: '100%' }}
+                    />
+                  </View>
+                ))}
+              </View>
+              {picked && picked.perServing.fiber > 0 ? (
+                <Text style={label}>
+                  Includes {scaleNutrients(picked.perServing, picked.portion).fiber}g fiber
+                </Text>
+              ) : null}
+            </View>
+          </>
+        ) : null}
+      </View>
+    </V2ModalDialog>
   );
 }
