@@ -19,7 +19,7 @@ async function openAddHabitModal(page: Page) {
   const panel = page.locator('#sh-section-panel-habits');
   const nameField = page.getByLabel('Habit name');
   for (let attempt = 0; attempt < 3; attempt++) {
-    await panel.getByRole('button', { name: 'Add habit', exact: true }).click({ force: true });
+    await panel.getByRole('button', { name: 'New Habit', exact: true }).click({ force: true });
     try {
       await nameField.waitFor({ state: 'visible', timeout: 8_000 });
       return;
@@ -70,7 +70,7 @@ test.describe('Gamification', () => {
     await switchSection(page, 'habits');
     await page
       .locator('#sh-section-panel-habits')
-      .getByRole('button', { name: 'Check In Today', exact: true })
+      .getByRole('button', { name: /^Check in: / })
       .first()
       .click();
 
@@ -117,18 +117,27 @@ test.describe('Gamification', () => {
     await createDailyHabit(page, HABIT, '1');
 
     const habitsPanel = page.locator('#sh-section-panel-habits');
-    await habitsPanel.getByRole('button', { name: 'Check In Today', exact: true }).first().click();
+    await habitsPanel
+      .getByRole('button', { name: /^Check in: / })
+      .first()
+      .click();
     await expect(page.getByText('Monument Complete & Collected!', { exact: true })).toBeVisible({
       timeout: 10_000,
     });
     await dismissMilestoneIfOpen(page);
 
     // Undo then check in again: the day-habit pair is already paid.
-    await habitsPanel.getByRole('button', { name: 'Undo check-in', exact: true }).first().click();
-    await expect(
-      habitsPanel.getByRole('button', { name: 'Check In Today', exact: true }).first(),
-    ).toBeVisible({ timeout: 10_000 });
-    await habitsPanel.getByRole('button', { name: 'Check In Today', exact: true }).first().click();
+    await habitsPanel
+      .getByRole('button', { name: /^Undo check-in for / })
+      .first()
+      .click();
+    await expect(habitsPanel.getByRole('button', { name: /^Check in: / }).first()).toBeVisible({
+      timeout: 10_000,
+    });
+    await habitsPanel
+      .getByRole('button', { name: /^Check in: / })
+      .first()
+      .click();
     await expect(page.getByText('Monument Complete & Collected!', { exact: true })).toBeVisible({
       timeout: 10_000,
     });
@@ -240,7 +249,7 @@ test.describe('Gamification', () => {
     await switchSection(page, 'habits');
     await page
       .locator('#sh-section-panel-habits')
-      .getByRole('button', { name: 'Check In Today', exact: true })
+      .getByRole('button', { name: /^Check in: / })
       .first()
       .click();
     await expect(page.getByText('Monument Complete & Collected!', { exact: true })).toBeVisible({

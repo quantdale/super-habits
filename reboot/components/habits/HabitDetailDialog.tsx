@@ -1,16 +1,11 @@
 import React from 'react';
-import { Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { Text, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { MONO_FONT, STUDIO_TYPE, useWorldTheme } from '@/reboot/theme';
 import { useRebootFX } from '@/reboot/rebootFxContext';
 import { HabitProgressMedallion } from '@/reboot/components/habits/HabitProgressMedallion';
-import {
-  HabitMatrixStrip,
-  KickerLabel,
-  TactileButton,
-  TactileCard,
-} from '@/reboot/components/TactileKit';
-import { V2ModalDialog } from '@/reboot/components/V2ModalDialog';
+import { HabitMatrixStrip, KickerLabel, TactileButton } from '@/reboot/components/TactileKit';
+import { V2DialogHeader, V2ModalDialog } from '@/reboot/components/V2ModalDialog';
 import { type HabitMetricSummary } from '@/reboot/components/habits/habitVisuals';
 
 /** One habit's check-in, streak, 21-day history, monument share, edit and removal. */
@@ -41,54 +36,45 @@ export function HabitDetailDialog({
       visible={metric !== null}
       animationType={reduceMotion ? 'none' : 'fade'}
       title={metric?.habit.name ?? 'Habit Details'}
-      scroll
       backdropStyle={{ padding: compact ? 6 : 20 }}
       onClose={onClose}
+      bodyStyle={{ gap: 18 }}
+      header={
+        <V2DialogHeader
+          title={metric?.habit.name ?? 'Habit Details'}
+          subtitle={metric ? `${metric.categoryLabel} · ${metric.scheduleLabel}` : undefined}
+          closeLabel="Close habit details"
+          onClose={onClose}
+          leading={
+            metric ? (
+              <HabitProgressMedallion
+                icon={metric.habit.icon}
+                color={metric.habit.color || palette.green}
+                ratio={metric.progressRatio}
+                done={metric.done}
+                isRestDay={metric.isRestDay}
+                size={56}
+              />
+            ) : null
+          }
+        />
+      }
+      footer={
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            justifyContent: 'space-between',
+            gap: 10,
+          }}
+        >
+          <TactileButton label="Remove" icon="trash" tone="ghost" onPress={onRemove} />
+          <TactileButton label="Edit" icon="pencil" tone="surface" onPress={onEdit} />
+        </View>
+      }
     >
       {metric ? (
-        <TactileCard
-          variant="hero"
-          style={{ width: '100%', maxWidth: 480, padding: compact ? 16 : 24, gap: 18 }}
-        >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <HabitProgressMedallion
-              icon={metric.habit.icon}
-              color={metric.habit.color || palette.green}
-              ratio={metric.progressRatio}
-              done={metric.done}
-              isRestDay={metric.isRestDay}
-              size={64}
-            />
-            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-              <Text
-                accessibilityRole="header"
-                style={[STUDIO_TYPE.section, { fontSize: 20, color: palette.ink }]}
-              >
-                {metric.habit.name}
-              </Text>
-              <Text style={[STUDIO_TYPE.label, { color: palette.inkSoft }]}>
-                {metric.categoryLabel} · {metric.scheduleLabel}
-              </Text>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Close habit details"
-              onPress={onClose}
-              style={[
-                {
-                  width: 44,
-                  height: 44,
-                  alignSelf: 'flex-start',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                },
-                Platform.OS === 'web' ? { cursor: 'pointer' } : null,
-              ]}
-            >
-              <Ionicons name="close" size={24} color={palette.inkSoft} />
-            </Pressable>
-          </View>
-
+        <>
           {metric.isRestDay ? (
             <Text style={[STUDIO_TYPE.body, { color: palette.inkSoft }]}>
               Resting today. Your streak is safe.
@@ -164,12 +150,7 @@ export function HabitDetailDialog({
               {monumentNote}
             </Text>
           </View>
-
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
-            <TactileButton label="Remove" icon="trash" tone="ghost" onPress={onRemove} />
-            <TactileButton label="Edit" icon="pencil" tone="surface" onPress={onEdit} />
-          </View>
-        </TactileCard>
+        </>
       ) : null}
     </V2ModalDialog>
   );

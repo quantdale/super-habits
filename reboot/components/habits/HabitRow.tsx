@@ -12,6 +12,7 @@ import {
 } from '@/reboot/theme';
 import { useRebootFX } from '@/reboot/rebootFxContext';
 import { HabitMatrixStrip } from '@/reboot/components/TactileKit';
+import { rowNativeId } from '@/reboot/components/rowFocus';
 import {
   resolveAccessibleAccentText,
   type HabitMetricSummary,
@@ -19,18 +20,18 @@ import {
 
 const webPointer = Platform.OS === 'web' ? ({ cursor: 'pointer' } as const) : null;
 
-/** The row's one primary action: outlined while due, filled with the habit colour when done. */
+/** Outlined while due, filled with the habit colour when done. */
 function CheckInButton({
   done,
-  count,
   target,
   color,
+  accessibilityLabel,
   onPress,
 }: {
   done: boolean;
-  count: number;
   target: number;
   color: string;
+  accessibilityLabel: string;
   onPress: () => void;
 }) {
   const { palette } = useWorldTheme();
@@ -40,9 +41,7 @@ function CheckInButton({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={
-        done ? 'Completed' : target > 1 ? `Check in +1 (${count}/${target})` : 'Check In Today'
-      }
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ checked: done }}
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}
@@ -50,7 +49,7 @@ function CheckInButton({
       style={[
         {
           minWidth: done ? 48 : target > 1 ? 60 : 84,
-          height: 48,
+          minHeight: 48,
           paddingHorizontal: 10,
           marginTop: 4 - lip,
           borderRadius: 15,
@@ -80,6 +79,71 @@ function CheckInButton({
         </Text>
       )}
     </Pressable>
+  );
+}
+
+/** Undo and check-in for one habit: the same controls and names on Today and Habits. */
+export function HabitActions({
+  name,
+  count,
+  target,
+  color,
+  stacked,
+  onCheckIn,
+  onUndo,
+}: {
+  name: string;
+  count: number;
+  target: number;
+  color: string;
+  stacked?: boolean;
+  onCheckIn: () => void;
+  onUndo: () => void;
+}) {
+  const { palette } = useWorldTheme();
+  const done = count >= target;
+  return (
+    <View
+      style={{
+        flexDirection: stacked ? 'column-reverse' : 'row',
+        alignItems: stacked ? 'flex-end' : 'center',
+        gap: stacked ? 6 : 2,
+        flexShrink: 0,
+      }}
+    >
+      {count > 0 ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Undo check-in for ${name}`}
+          onPress={onUndo}
+          style={[
+            {
+              width: STUDIO_LAYOUT.target,
+              height: STUDIO_LAYOUT.target,
+              borderRadius: 14,
+              alignItems: 'center',
+              justifyContent: 'center',
+            },
+            webPointer,
+          ]}
+        >
+          <Ionicons name="arrow-undo" size={18} color={palette.inkSoft} />
+        </Pressable>
+      ) : null}
+      <CheckInButton
+        done={done}
+        target={target}
+        color={color}
+        accessibilityLabel={
+          done
+            ? `Completed: ${name}`
+            : target > 1
+              ? `+1 (${count}/${target}) ${name}`
+              : `Check in: ${name}`
+        }
+        onPress={onCheckIn}
+      />
+    </View>
   );
 }
 
@@ -117,6 +181,7 @@ export function HabitRow({
 
   return (
     <View
+      nativeID={rowNativeId(habit.id)}
       style={{
         borderTopWidth: first ? 0 : 1,
         borderTopColor: palette.border,
@@ -201,41 +266,15 @@ export function HabitRow({
         </Pressable>
 
         {isRestDay ? null : (
-          <View
-            style={{
-              flexDirection: stackActions ? 'column-reverse' : 'row',
-              alignItems: stackActions ? 'flex-end' : 'center',
-              gap: 6,
-              flexShrink: 0,
-            }}
-          >
-            {canUndo ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={done ? 'Undo check-in' : `Undo check-in for ${habit.name}`}
-                onPress={onUndo}
-                style={[
-                  {
-                    width: STUDIO_LAYOUT.target,
-                    height: STUDIO_LAYOUT.target,
-                    borderRadius: 14,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  },
-                  webPointer,
-                ]}
-              >
-                <Ionicons name="arrow-undo" size={18} color={palette.inkSoft} />
-              </Pressable>
-            ) : null}
-            <CheckInButton
-              done={done}
-              count={todayCount}
-              target={todayTarget}
-              color={color}
-              onPress={onCheckIn}
-            />
-          </View>
+          <HabitActions
+            name={habit.name}
+            count={todayCount}
+            target={todayTarget}
+            color={color}
+            stacked={stackActions}
+            onCheckIn={onCheckIn}
+            onUndo={onUndo}
+          />
         )}
       </View>
 

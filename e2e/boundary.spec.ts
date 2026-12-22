@@ -128,7 +128,7 @@ test.describe('Habits — boundary inputs', () => {
   test('habit with target_per_day = 1 shows correct progress', async ({ page }) => {
     await goToTab(page, 'habits');
     const panel = page.locator('#sh-section-panel-habits');
-    await panel.getByRole('button', { name: 'Add habit', exact: true }).click();
+    await panel.getByRole('button', { name: 'New Habit', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'New Habit' });
     await dialog.getByLabel('Habit name').fill('One tap');
     await dialog.getByLabel('Daily target value').fill('1');
@@ -136,7 +136,10 @@ test.describe('Habits — boundary inputs', () => {
     await expect(dialog).toBeHidden({ timeout: 10_000 });
     await expect(panel.getByText('One tap', { exact: true }).first()).toBeVisible();
 
-    await panel.getByRole('button', { name: 'Check In Today', exact: true }).first().click();
+    await panel
+      .getByRole('button', { name: /^Check in: / })
+      .first()
+      .click();
     const celebrateBtn = page.getByRole('button', { name: 'Celebrate', exact: true }).first();
     await celebrateBtn.waitFor({ state: 'visible', timeout: 8_000 }).catch(() => undefined);
     if (await celebrateBtn.isVisible().catch(() => false)) {
@@ -153,7 +156,7 @@ test.describe('Habits — boundary inputs', () => {
     const panel = page.locator('#sh-section-panel-habits');
     const groupNames = ['Anytime', 'Morning', 'Afternoon', 'Evening'] as const;
     for (let i = 0; i < 10; i++) {
-      await panel.getByRole('button', { name: 'Add habit', exact: true }).click();
+      await panel.getByRole('button', { name: 'New Habit', exact: true }).click();
       const dialog = page.getByRole('dialog', { name: 'New Habit' });
       await expect(dialog.getByLabel('Habit name')).toBeVisible({ timeout: 15_000 });
       await dialog.getByLabel('Habit name').fill(`Boundary habit ${i + 1}`);
@@ -163,7 +166,9 @@ test.describe('Habits — boundary inputs', () => {
       await expect(dialog).toBeHidden({ timeout: 15_000 });
     }
     // Each time-of-day filter reports its count and lists exactly its habits.
-    await panel.getByRole('button', { name: 'Filter habits by time of day', exact: true }).click();
+    await panel
+      .getByRole('button', { name: 'Time, filter habits by time of day', exact: true })
+      .click();
     const rows = panel.getByRole('button', { name: /^Open Boundary habit \d+ details\./ });
     await expect(rows).toHaveCount(10);
     for (const [index, label] of groupNames.entries()) {
@@ -182,7 +187,7 @@ test.describe('Habits — boundary inputs', () => {
 
   test('almanac and passport render cleanly with no habits (empty state)', async ({ page }) => {
     await goToTab(page, 'habits');
-    await expect(page.getByText(/0\/16 STAGES/i)).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('Stage 0 of 16', { exact: true })).toBeVisible({ timeout: 15_000 });
     await expect(page.locator('body')).not.toContainText('NaN');
     await expect(page.locator('body')).not.toContainText('undefined');
 

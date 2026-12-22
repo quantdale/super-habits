@@ -1,5 +1,5 @@
-import React, { useRef, useState } from 'react';
-import { Image, Pressable, Text, TextInput, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Image, Pressable, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { STUDIO_LAYOUT, STUDIO_TYPE, useWorldTheme } from '@/reboot/theme';
@@ -7,12 +7,24 @@ import { STUDIO_ART } from '@/reboot/assets';
 import { useRebootData } from '@/reboot/store/useRebootData';
 import { useRebootFX } from '@/reboot/rebootFxContext';
 import { GlossyProgressBar, TactileButton, TactileCard } from '@/reboot/components/TactileKit';
+import { HabitActions } from '@/reboot/components/habits/HabitRow';
+import { HabitEditorDialog } from '@/reboot/components/habits/HabitEditorDialog';
+import { HabitProgressMedallion } from '@/reboot/components/habits/HabitProgressMedallion';
+import {
+  followFocus,
+  rowNativeId,
+  rowNeighbours,
+  sectionHeadingProps,
+} from '@/reboot/components/rowFocus';
+import { describeCheckIn, type CheckInFeedback } from '@/reboot/habits/checkInFeedback';
+import { NEW_HABIT_DRAFT, type HabitDraft } from '@/reboot/habits/habitGarden';
+import { saveHabit } from '@/reboot/store/saveHabit';
 import { dateKeyToLocalDate } from '@/lib/time';
 import { getSaveFailureMessage } from '@/core/storage/storageSafety';
 import type { AppDestination } from '@/core/providers/navigationContext';
 import type { Habit, Todo } from '@/core/db/types';
-import { DailyArt, HabitTile, TaskCheckbox, TaskFacts } from './DailyList';
-import { dailyHabits, dailyTasks, habitTarget } from './dailyChecklist';
+import { DailyArt, FinishedArt, TaskCheckbox, TaskFacts } from './DailyList';
+import { dailyHabits, dailyTasks, finishMoment, habitTarget } from './dailyChecklist';
 import { useDailyColumns } from './useDailyColumns';
 
 // Each world's vista, with the sky colour it fades into behind the text.
@@ -23,6 +35,14 @@ const VISTAS = {
   sunset: { art: STUDIO_ART.heroValleyCanyon, sky: '#FBF0E2' },
 } as const;
 
+/** Wide enough that the page would otherwise leave its lower half empty. */
+const SHOWCASE_WIDTH = 1440;
+
+const SECTION_HEADING = { habits: 'today-habits-heading', tasks: 'today-tasks-heading' } as const;
+
+/** The day whose full celebration has been shown, kept while studios unmount and remount. */
+const celebration = { dayKey: '' };
+
 /** Date, greeting and today's checklist total, set in the current world. */
 function DayHeader({
   todayKey,
@@ -30,6 +50,8 @@ function DayHeader({
   total,
   incomplete,
   wide,
+  showcase,
+  finishedArt,
   children,
 }: {
   todayKey: string;
@@ -37,6 +59,10 @@ function DayHeader({
   total: number;
   incomplete: boolean;
   wide: boolean;
+  /** Gives the vista the width that very wide windows leave free. */
+  showcase: boolean;
+  /** Drawn at rest once everything due is done. */
+  finishedArt: (size: number) => React.ReactNode;
   children?: React.ReactNode;
 }) {
   const { palette, themeId } = useWorldTheme();
@@ -53,8 +79,7 @@ function DayHeader({
           top: 0,
           right: 0,
           bottom: 0,
-          aspectRatio: 16 / 9,
-          maxWidth: '100%',
+          ...(showcase ? { width: 420 } : { aspectRatio: 16 / 9, maxWidth: '100%' }),
         }}
       >
         <Image source={art} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
@@ -65,6 +90,20 @@ function DayHeader({
           style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}
         />
       </View>
+      {allDone ? (
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            top: 0,
+            right: wide ? (showcase ? 60 : 36) : 14,
+            bottom: 0,
+            justifyContent: 'center',
+          }}
+        >
+          {finishedArt(wide ? 116 : 96)}
+        </View>
+      ) : null}
       <View
         style={{
           minHeight: wide ? 136 : 118,
@@ -113,6 +152,7 @@ function DailySection({
   hidden,
   incomplete,
   empty,
+  growing,
   onOpen,
   children,
 }: {
@@ -124,6 +164,8 @@ function DailySection({
   /** A failed read cannot prove that nothing is left. */
   incomplete: boolean;
   empty: string;
+  /** What this work builds today, named beside its art. */
+  growing?: string;
   onOpen: () => void;
   children: React.ReactNode;
 }) {
@@ -141,43 +183,74 @@ function DailySection({
   const link = hidden ? `${hidden} more ${hidden === 1 ? kind.slice(0, -1) : kind}` : `All ${kind}`;
   return (
     <TactileCard style={{ paddingHorizontal: 12, paddingBottom: 4 }}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${link}, ${total ? `${done} of ${total} done, ` : ''}${status}`}
-        onPress={onOpen}
-        style={({ pressed }) => ({
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 10,
-          paddingVertical: 8,
-          opacity: pressed ? 0.7 : 1,
-        })}
-      >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 }}>
         <DailyArt kind={kind} size={48} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={{ ...STUDIO_TYPE.section, color: palette.ink }}>
-            {kind === 'habits' ? 'Habits' : 'Tasks'}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Text
+              {...sectionHeadingProps(SECTION_HEADING[kind])}
+              style={{ ...STUDIO_TYPE.section, flex: 1, color: palette.ink }}
+            >
+              {kind === 'habits' ? 'Habits' : 'Tasks'}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${link}, ${total ? `${done} of ${total} done, ` : ''}${status}`}
+              onPress={onOpen}
+              style={({ pressed }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                flexShrink: 1,
+                gap: 6,
+                minHeight: STUDIO_LAYOUT.target,
+                // The 44pt target reaches past the line it sits on without making it taller.
+                marginVertical: -10,
+                paddingLeft: 12,
+                opacity: pressed ? 0.7 : 1,
+              })}
+            >
+              <Text style={{ ...STUDIO_TYPE.label, flexShrink: 1, color: palette.ink }}>
+                {link}
+              </Text>
+              <Ionicons name="arrow-forward" size={16} color={palette.ink} />
+            </Pressable>
+          </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 8 }}>
             {total ? (
               <Text style={{ ...STUDIO_TYPE.label, color: palette.ink }}>{`${done}/${total}`}</Text>
             ) : null}
             <Text style={{ ...STUDIO_TYPE.label, color: palette.inkSoft }}>{status}</Text>
+            {growing ? (
+              // Fills what is left of this line, so a long festival name never adds a row.
+              <Text
+                numberOfLines={1}
+                style={{
+                  ...STUDIO_TYPE.label,
+                  color: palette.inkSoft,
+                  flexGrow: 1,
+                  flexShrink: 1,
+                  flexBasis: 88,
+                }}
+              >
+                {growing}
+              </Text>
+            ) : null}
           </View>
         </View>
-        <Text style={{ ...STUDIO_TYPE.label, color: palette.ink }}>{link}</Text>
-        <Ionicons name="arrow-forward" size={16} color={palette.ink} />
-      </Pressable>
+      </View>
       {children}
     </TactileCard>
   );
 }
 
 /** Activity score, rhythm and XP: a separate measure from the checklist, on demand. */
-function ActivityDetails() {
+function ActivityDetails({ openByDefault }: { openByDefault: boolean }) {
   const data = useRebootData();
   const { palette } = useWorldTheme();
-  const [expanded, setExpanded] = useState(false);
+  const [choice, setChoice] = useState<boolean | null>(null);
+  const expanded = choice ?? openByDefault;
+  const days = data.mosaic28.slice(-7);
+  const activeDays = days.filter((day) => day.intensity > 0).length;
   const label = { ...STUDIO_TYPE.label, color: palette.inkSoft };
   const facts = [
     ['Focus', `${data.focusMinutesToday}m`, 'today'],
@@ -191,7 +264,7 @@ function ActivityDetails() {
         accessibilityRole="button"
         accessibilityLabel="Toggle daily energy and 7-day rhythm"
         aria-expanded={expanded}
-        onPress={() => setExpanded(!expanded)}
+        onPress={() => setChoice(!expanded)}
         style={{ minHeight: 44, alignItems: 'center', flexDirection: 'row', gap: 6 }}
       >
         <Ionicons name="pulse-outline" size={18} color={palette.inkSoft} />
@@ -213,26 +286,49 @@ function ActivityDetails() {
               </View>
             ))}
           </View>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', maxWidth: 420 }}>
-            {data.mosaic28.slice(-7).map((day) => (
-              <View
-                key={day.dateKey}
-                accessible
-                accessibilityLabel={`${day.dateKey}, ${day.intensity ? 'active' : 'no activity'}`}
-                style={{ alignItems: 'center', gap: 2 }}
-              >
-                <Ionicons
-                  name={day.intensity ? 'checkmark-circle' : 'ellipse-outline'}
-                  size={26}
-                  color={day.intensity ? palette.green : palette.inkSoft}
-                />
-                <Text style={label}>
-                  {dateKeyToLocalDate(day.dateKey).toLocaleDateString('en-US', {
-                    weekday: 'narrow',
-                  })}
-                </Text>
-              </View>
-            ))}
+          {/* Activity of any kind, drawn as on Passport; a check here would claim finished work. */}
+          <View
+            accessible
+            accessibilityLabel={`${activeDays} active ${activeDays === 1 ? 'day' : 'days'} in the last week`}
+            style={{ flexDirection: 'row', justifyContent: 'space-between', maxWidth: 420 }}
+          >
+            {days.map((day) => {
+              const active = day.intensity > 0;
+              const today = day.dateKey === data.todayKey;
+              return (
+                <View key={day.dateKey} style={{ alignItems: 'center', gap: 3 }}>
+                  <View
+                    style={{
+                      width: 30,
+                      height: 30,
+                      borderRadius: 999,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: active ? palette.volt : palette.surfaceSubtle,
+                      borderWidth: today ? 2.5 : 1,
+                      borderColor: today ? palette.ink : palette.border,
+                    }}
+                  >
+                    <Ionicons
+                      name={active ? 'flash' : 'remove'}
+                      size={15}
+                      color={active ? '#171B04' : palette.inkMuted}
+                    />
+                  </View>
+                  <Text
+                    style={{
+                      ...label,
+                      fontWeight: today ? '800' : '600',
+                      color: today ? palette.ink : palette.inkSoft,
+                    }}
+                  >
+                    {dateKeyToLocalDate(day.dateKey).toLocaleDateString('en-US', {
+                      weekday: 'narrow',
+                    })}
+                  </Text>
+                </View>
+              );
+            })}
           </View>
           <View style={{ gap: 2 }}>
             <Text style={{ ...STUDIO_TYPE.body, color: palette.ink }}>
@@ -254,7 +350,6 @@ export function SanctuaryHome({
   onRequestDemoDay,
 }: {
   onNavigate: (section: AppDestination) => void;
-  onOpenQuickAdd: () => void;
   onLaunchFocus: (todo?: Todo | null) => void;
   onRequestDemoDay: () => void;
 }) {
@@ -262,6 +357,8 @@ export function SanctuaryHome({
   const data = useRebootData();
   const fx = useRebootFX();
   const wide = useDailyColumns();
+  const showcase = useWindowDimensions().width >= SHOWCASE_WIDTH;
+  const [createOpen, setCreateOpen] = useState(false);
   const [quickTaskText, setQuickTaskText] = useState('');
   const [addingTask, setAddingTask] = useState(false);
   const addingTaskRef = useRef(false);
@@ -281,11 +378,93 @@ export function SanctuaryHome({
   const habitLimit = wide || !tasks.pending.length ? 6 : longRows ? 1 : 2;
   const taskLimit = wide || !habits.pending.length ? 6 : 3;
 
+  const monument = data.almanacToday.activeMonument;
+  const { activePlant } = data.taskConservatory;
+  const finishedArt = (size: number) => (
+    <FinishedArt
+      monument={data.dueHabits.length ? monument : null}
+      plant={tasks.completed.length || !data.dueHabits.length ? activePlant : null}
+      size={size}
+    />
+  );
+
+  // Saves overlap when items are ticked quickly, so each one reads the day as it is by then.
+  const latest = useRef({ habits, tasks, incomplete, almanac: data.almanacToday, finishedArt });
+  useEffect(() => {
+    latest.current = { habits, tasks, incomplete, almanac: data.almanacToday, finishedArt };
+  });
+  const finishedHere = useRef(new Set<string>());
+
+  /** Marks one finished item: the full celebration only when it was the last thing due today. */
+  function announceFinish(kind: 'habit' | 'task', id: string, item: CheckInFeedback) {
+    finishedHere.current.add(id);
+    const now = latest.current;
+    const unfinished = (items: readonly { id: string }[]) =>
+      items.filter((other) => other.id !== id && !finishedHere.current.has(other.id)).length;
+    const tasksLeft = unfinished(now.tasks.pending);
+    const moment = finishMoment({
+      kind,
+      habitsLeft: unfinished(now.habits.pending),
+      tasksLeft,
+      incomplete: now.incomplete,
+      celebrated: celebration.dayKey === data.todayKey,
+    });
+    const allHabits = now.habits.pending.length + now.habits.completed.length;
+    const all = allHabits + now.tasks.pending.length + now.tasks.completed.length;
+    const built = `${now.almanac.activeMonument.name} is complete`;
+    if (moment === 'celebrate') {
+      celebration.dayKey = data.todayKey;
+      fx.triggerMilestone({
+        title: 'All done today!',
+        subtitle: allHabits ? `${all} of ${all} done. ${built}.` : `${all} of ${all} done.`,
+        art: now.finishedArt(168),
+        accentColor: palette.green,
+        ctaLabel: 'Celebrate',
+      });
+      return;
+    }
+    fx.playSound(moment === 'item' ? item.sound : 'celebrate');
+    fx.triggerBurst(
+      moment === 'day'
+        ? {
+            title: 'All done today!',
+            subtitle: `${all} of ${all} done`,
+            color: palette.green,
+            celebratePip: true,
+          }
+        : moment === 'habits'
+          ? {
+              title: 'All habits done!',
+              subtitle: `${built}. ${tasksLeft} ${tasksLeft === 1 ? 'task' : 'tasks'} left.`,
+              color: palette.green,
+              celebratePip: true,
+            }
+          : {
+              title: item.title,
+              subtitle: item.subtitle,
+              color: item.color,
+              celebratePip: item.spark,
+            },
+    );
+  }
+
   async function changeHabit(habit: Habit, undo: boolean) {
+    const target = habitTarget(habit, data.todayKey);
+    const prevCount = data.todayHabitCounts[habit.id] ?? 0;
+    // A finished once-a-day habit has nothing left to log; Undo sits beside it.
+    if (!undo && target === 1 && prevCount >= 1) return;
+    const settleFocus = followFocus();
+    const others = rowNeighbours(
+      habits.pending.map((item) => item.id),
+      habit.id,
+    );
+    const { almanac } = latest.current;
     try {
       if (undo) {
         await data.unpopHabit(habit);
+        finishedHere.current.delete(habit.id);
         fx.playSound('tap');
+        void settleFocus([habit.id], SECTION_HEADING.habits);
         return;
       }
       const result = await data.popHabit(habit);
@@ -293,22 +472,28 @@ export function SanctuaryHome({
         fx.showError('Not updated', `${habit.name} could not be incremented today.`);
         return;
       }
-      if (result.justFinished && habits.pending.length === 1 && !incomplete) {
-        fx.triggerMilestone({
-          title: 'All daily habits complete!',
-          subtitle: `${data.dueHabits.length} of ${data.dueHabits.length} done today`,
-          badgeKind: 'bloom',
-          accentColor: palette.green,
-          ctaLabel: 'Celebrate & Continue',
-        });
+      const feedback = describeCheckIn({
+        almanac,
+        habit,
+        target,
+        prevCount,
+        nextCount: result.nextCount,
+        bonusColor: palette.amber,
+      });
+      if (result.justFinished) {
+        // Focus settles first so that a celebration returns to it.
+        await settleFocus(others, SECTION_HEADING.habits);
+        announceFinish('habit', habit.id, feedback);
       } else {
-        fx.playSound('combo');
-        if (result.justFinished)
+        fx.playSound(feedback.sound);
+        if (feedback.moment !== 'progress') {
           fx.triggerBurst({
-            title: 'Habit complete',
-            subtitle: habit.name,
-            color: habit.color || palette.green,
+            title: feedback.title,
+            subtitle: feedback.subtitle,
+            color: feedback.color,
+            celebratePip: feedback.spark,
           });
+        }
       }
     } catch (err) {
       fx.showError(
@@ -321,28 +506,50 @@ export function SanctuaryHome({
   async function toggleTask(todo: Todo) {
     if (togglingIds.current.has(todo.id)) return;
     togglingIds.current.add(todo.id);
+    const settleFocus = followFocus();
+    const others = rowNeighbours(
+      tasks.pending.map((item) => item.id),
+      todo.id,
+    );
     try {
       const completed = await data.flipTodo(todo);
       if (todo.completed || !completed) {
+        finishedHere.current.delete(todo.id);
         fx.playSound('tap');
+        void settleFocus([todo.id], SECTION_HEADING.tasks);
       } else {
-        fx.playSound('combo');
-        fx.triggerBurst(
-          done + 1 === total && !incomplete
-            ? {
-                title: 'All done today!',
-                subtitle: `${total} of ${total} complete`,
-                color: palette.green,
-                celebratePip: true,
-              }
-            : { title: 'Task complete', subtitle: todo.title, color: palette.blue },
-        );
+        await settleFocus(others, SECTION_HEADING.tasks);
+        announceFinish('task', todo.id, {
+          moment: 'complete',
+          title: 'Task complete',
+          subtitle: todo.title,
+          color: palette.blue,
+          sound: 'combo',
+          spark: false,
+        });
       }
     } catch (err) {
       fx.showError('Could not update task', getSaveFailureMessage(err, 'Please try again.'));
     } finally {
       togglingIds.current.delete(todo.id);
     }
+  }
+
+  async function createHabit(draft: HabitDraft) {
+    await saveHabit(draft);
+    fx.playSound('celebrate');
+    fx.triggerBurst({
+      title: 'Habit added!',
+      subtitle: `${draft.name.trim()} now builds today’s ${monument.name}`,
+      color: draft.color,
+    });
+  }
+
+  function closeHabitEditor() {
+    const settleFocus = followFocus();
+    setCreateOpen(false);
+    // Saving removes the button that opened the editor.
+    void settleFocus([], SECTION_HEADING.habits);
   }
 
   async function addTask() {
@@ -354,7 +561,7 @@ export function SanctuaryHome({
       await data.createTodo({ title, priority: 'normal' });
       setQuickTaskText('');
       fx.playSound('pop');
-      fx.triggerBurst({ title: 'Added to Today', subtitle: title, color: palette.blue });
+      fx.triggerBurst({ title: 'Task added', subtitle: title, color: palette.blue });
     } catch (err) {
       fx.showError('Could not add task', getSaveFailureMessage(err, 'Please try again.'));
     } finally {
@@ -369,7 +576,7 @@ export function SanctuaryHome({
     gap: 8,
     borderTopWidth: 1,
     borderTopColor: palette.border,
-    paddingVertical: 8,
+    paddingVertical: 7,
   } as const;
   const titleStyle = { ...STUDIO_TYPE.body, fontWeight: '700', color: palette.ink } as const;
   const note = { ...STUDIO_TYPE.label, color: palette.inkSoft };
@@ -378,8 +585,14 @@ export function SanctuaryHome({
     const count = data.todayHabitCounts[habit.id] ?? 0;
     const target = habitTarget(habit, data.todayKey);
     return (
-      <View key={habit.id} style={row}>
-        <HabitTile habit={habit} ratio={count / target} />
+      <View key={habit.id} nativeID={rowNativeId(habit.id)} style={row}>
+        <HabitProgressMedallion
+          icon={habit.icon}
+          color={habit.color || palette.green}
+          ratio={count / target}
+          done={count >= target}
+          size={44}
+        />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={titleStyle} numberOfLines={4}>
             {habit.name}
@@ -388,35 +601,21 @@ export function SanctuaryHome({
             {count}/{target} {habit.unit?.trim() || 'today'}
           </Text>
         </View>
-        {count > 0 ? (
-          <TactileButton
-            tone="ghost"
-            size="sm"
-            icon="arrow-undo"
-            style={{ alignSelf: 'center' }}
-            accessibilityLabel={`Undo check-in for ${habit.name}`}
-            onPress={() => void changeHabit(habit, true)}
-          />
-        ) : null}
-        {count < target ? (
-          <TactileButton
-            label={target > 1 ? '+1' : 'Check in'}
-            style={{ alignSelf: 'center' }}
-            size="sm"
-            tone="green"
-            accessibilityLabel={
-              target > 1 ? `+1 (${count}/${target}) ${habit.name}` : `Check in: ${habit.name}`
-            }
-            onPress={() => void changeHabit(habit, false)}
-          />
-        ) : null}
+        <HabitActions
+          name={habit.name}
+          count={count}
+          target={target}
+          color={habit.color || palette.green}
+          onCheckIn={() => void changeHabit(habit, false)}
+          onUndo={() => void changeHabit(habit, true)}
+        />
       </View>
     );
   }
 
   function taskRow(todo: Todo) {
     return (
-      <View key={todo.id} style={{ ...row, gap: 4 }}>
+      <View key={todo.id} nativeID={rowNativeId(todo.id)} style={{ ...row, gap: 4 }}>
         <TaskCheckbox todo={todo} onToggle={(item) => void toggleTask(item)} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text
@@ -476,6 +675,13 @@ export function SanctuaryHome({
         hidden={Math.max(0, habits.pending.length - habitLimit)}
         incomplete={incomplete}
         empty={data.restDayHabits.length ? 'Rest day' : 'None yet'}
+        growing={
+          !data.dueHabits.length
+            ? undefined
+            : monument.kind === 'festival' && monument.occasionName
+              ? `${monument.occasionName}: ${monument.name}`
+              : monument.name
+        }
         onOpen={() => onNavigate('habits')}
       >
         {habits.pending.slice(0, habitLimit).map(habitRow)}
@@ -495,7 +701,7 @@ export function SanctuaryHome({
                 icon="add"
                 tone="green"
                 size="sm"
-                onPress={() => onNavigate('habits')}
+                onPress={() => setCreateOpen(true)}
               />
             ) : null}
           </View>
@@ -561,6 +767,8 @@ export function SanctuaryHome({
         total={total}
         incomplete={incomplete}
         wide={wide}
+        showcase={showcase}
+        finishedArt={finishedArt}
       >
         {data.isEmptyWorkspace ? (
           <TactileButton
@@ -575,7 +783,7 @@ export function SanctuaryHome({
           <View
             style={{
               position: 'absolute',
-              right: 268,
+              right: showcase ? 446 : 268,
               top: 0,
               bottom: 0,
               justifyContent: 'center',
@@ -591,7 +799,15 @@ export function SanctuaryHome({
           : [habitSection, taskSection]}
       </View>
       {wide ? null : startFocus}
-      <ActivityDetails />
+      <ActivityDetails openByDefault={showcase} />
+      <HabitEditorDialog
+        visible={createOpen}
+        title="New Habit"
+        mode="create"
+        initialDraft={NEW_HABIT_DRAFT}
+        onSave={createHabit}
+        onClose={closeHabitEditor}
+      />
     </View>
   );
 }

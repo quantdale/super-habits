@@ -1,0 +1,70 @@
+import { Platform } from 'react-native';
+
+/** `nativeID` of one item's row, wherever the list currently draws it. */
+export const rowNativeId = (itemId: string): string => `row-${itemId}`;
+
+/** Where focus goes when `itemId` leaves the list: the rows after it, then the ones before. */
+export function rowNeighbours(ids: readonly string[], itemId: string): string[] {
+  const index = ids.indexOf(itemId);
+  if (index < 0) return [...ids];
+  return [...ids.slice(index + 1), ...ids.slice(0, index).reverse()];
+}
+
+/** A section heading below the page title that can also receive focus from code. */
+export function sectionHeadingProps(nativeID: string) {
+  return {
+    nativeID,
+    accessibilityRole: 'header' as const,
+    ...(Platform.OS === 'web' ? ({ tabIndex: -1, 'aria-level': 2 } as object) : null),
+  };
+}
+
+/** Frames focus must stay lost before it is moved, so a closing dialog can restore it first. */
+const SETTLED_FRAMES = 3;
+const MAX_FRAMES = 90;
+
+/**
+ * Remembers the control being used now. Call the result once the change is saved: only if that
+ * control has left the page and nothing else took focus does focus move, to the first item in
+ * `itemIds` that has a row, otherwise to the heading. Web only.
+ */
+export function followFocus(): (itemIds: readonly string[], headingId: string) => Promise<void> {
+  if (Platform.OS !== 'web' || typeof document === 'undefined') return () => Promise.resolve();
+  const origin = document.activeElement;
+  const isLost = () => {
+    const active = document.activeElement;
+    return !origin?.isConnected && (!active || active === document.body);
+  };
+  return (itemIds, headingId) =>
+    new Promise((resolve) => {
+      if (!origin || origin === document.body) {
+        resolve();
+        return;
+      }
+      let frames = 0;
+      let lostFrames = 0;
+      const check = () => {
+        frames += 1;
+        lostFrames = isLost() ? lostFrames + 1 : 0;
+        if (lostFrames < SETTLED_FRAMES && frames < MAX_FRAMES) {
+          // Focus is safe elsewhere once the old control is gone and something else holds it.
+          if (!origin.isConnected && lostFrames === 0) resolve();
+          else requestAnimationFrame(check);
+          return;
+        }
+        if (lostFrames >= SETTLED_FRAMES) {
+          const row = itemIds
+            .map((id) => document.getElementById(rowNativeId(id)))
+            .find((el) => el !== null);
+          const buttons = row?.querySelectorAll<HTMLElement>('button, [role="button"]');
+          const target =
+            row?.querySelector<HTMLElement>('[role="checkbox"]') ??
+            buttons?.[buttons.length - 1] ??
+            document.getElementById(headingId);
+          target?.focus();
+        }
+        resolve();
+      };
+      requestAnimationFrame(check);
+    });
+}

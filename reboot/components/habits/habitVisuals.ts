@@ -10,25 +10,25 @@ export const SWATCHES: readonly { hex: string; name: string }[] = [
   { hex: '#BE3468', name: 'Crimson' },
 ];
 
-/** One choice per distinct glyph; `local-drink` shares its glyph with `coffee`. */
+/** One choice per distinct glyph, named for what it draws; `local-drink` draws the water drop. */
 export const ICON_OPTIONS: readonly { id: HabitIcon; label: string }[] = [
   { id: 'check-circle', label: 'Check' },
   { id: 'wb-sunny', label: 'Sun' },
   { id: 'water-drop', label: 'Water' },
-  { id: 'menu-book', label: 'Read' },
-  { id: 'self-improvement', label: 'Flow' },
-  { id: 'fitness-center', label: 'Move' },
-  { id: 'bedtime', label: 'Sleep' },
+  { id: 'menu-book', label: 'Book' },
+  { id: 'self-improvement', label: 'Person' },
+  { id: 'fitness-center', label: 'Dumbbell' },
+  { id: 'bedtime', label: 'Moon' },
   { id: 'favorite', label: 'Heart' },
   { id: 'coffee', label: 'Cup' },
-  { id: 'psychology', label: 'Idea' },
-  { id: 'spa', label: 'Sparkle' },
+  { id: 'psychology', label: 'Light bulb' },
+  { id: 'spa', label: 'Leaf' },
 ];
 
 const HABIT_ICON_GLYPH: Record<HabitIcon, keyof typeof Ionicons.glyphMap> = {
   'check-circle': 'checkmark-circle',
   favorite: 'heart',
-  'local-drink': 'cafe',
+  'local-drink': 'water',
   'menu-book': 'book',
   'fitness-center': 'barbell',
   'wb-sunny': 'sunny',
@@ -37,7 +37,7 @@ const HABIT_ICON_GLYPH: Record<HabitIcon, keyof typeof Ionicons.glyphMap> = {
   'water-drop': 'water',
   coffee: 'cafe',
   psychology: 'bulb',
-  spa: 'sparkles',
+  spa: 'leaf',
 };
 
 export const STARTER_HABITS: readonly {

@@ -77,7 +77,7 @@ export async function goToTab(page: Page, tab: keyof typeof TAB_LABELS): Promise
 
 /**
  * Focus and expand V2 `QuestBoardScreen`'s inline progressive task composer
- * (`Add a task...` + `Toggle task options`) so callers can immediately fill
+ * (`Add a task...` + `Priority & note`) so callers can immediately fill
  * title, priority, and notes.
  */
 export async function openNewTodoModal(page: Page) {
@@ -85,12 +85,9 @@ export async function openNewTodoModal(page: Page) {
   const titleInput = panel.getByPlaceholder('Add a task...', { exact: true });
   await titleInput.waitFor({ state: 'visible', timeout: 15_000 });
   await titleInput.click();
-  const toggleOptions = panel.getByRole('button', { name: 'Toggle task options', exact: true });
+  const toggleOptions = panel.getByRole('button', { name: 'Priority & note', exact: true });
   if ((await toggleOptions.count()) > 0) {
-    const toggleText = (await toggleOptions.textContent()) ?? '';
-    if (/Priority & note/i.test(toggleText)) {
-      await toggleOptions.click();
-    }
+    await toggleOptions.click();
   }
 }
 

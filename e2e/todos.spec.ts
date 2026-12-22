@@ -125,6 +125,40 @@ test.describe('Todos', () => {
     expect(rows[0]?.deleted_at).not.toBeNull();
   });
 
+  test('completing or deleting by keyboard moves focus to the next task, then the heading', async ({
+    page,
+  }) => {
+    const ts = '2026-08-10T08:00:00.000Z';
+    const rows = ['First', 'Second', 'Third'].map(
+      (title, i) => `('todo_focus_${i}', '${title}', 0, 'normal', ${i}, '${ts}', '${ts}')`,
+    );
+    await runSql(
+      page,
+      `INSERT INTO todos (id, title, completed, priority, sort_order, created_at, updated_at)
+       VALUES ${rows.join(', ')};`,
+    );
+    await returnToApp(page);
+    await goToTab(page, 'todos');
+    const panel = page.locator('#sh-section-panel-todos');
+    const boxes = panel.getByRole('checkbox', { name: /^Complete / });
+    await expect(boxes).toHaveCount(3);
+    const names = await boxes.evaluateAll((all) => all.map((el) => el.getAttribute('aria-label')!));
+    const box = (i: number) => panel.getByRole('checkbox', { name: names[i], exact: true });
+
+    await box(0).focus();
+    await page.keyboard.press('Space');
+    await expect(boxes).toHaveCount(2);
+    await expect(box(1)).toBeFocused();
+
+    await deleteTodoViaUi(page, names[1].replace('Complete ', ''));
+    await expect(boxes).toHaveCount(1);
+    await expect(box(2)).toBeFocused();
+
+    await page.keyboard.press('Space');
+    await expect(boxes).toHaveCount(0);
+    await expect(panel.getByRole('heading', { name: 'Tasks', exact: true })).toBeFocused();
+  });
+
   test('todo persists after hard reload', async ({ page }) => {
     const panel = page.locator('#sh-section-panel-todos');
     await openNewTodoModal(page);

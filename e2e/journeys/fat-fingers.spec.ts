@@ -39,7 +39,7 @@ async function dismissMilestoneIfOpen(page: Page): Promise<void> {
 async function createHabitViaUi(page: Page, name: string, target = 1): Promise<void> {
   const panel = page.locator('#sh-section-panel-habits');
   const nameField = page.getByLabel('Habit name');
-  await panel.getByRole('button', { name: 'Add habit', exact: true }).first().click();
+  await panel.getByRole('button', { name: 'New Habit', exact: true }).first().click();
   await nameField.waitFor({ state: 'visible', timeout: 8_000 });
   await nameField.fill(name);
   await page.getByLabel('Daily target value').fill(String(target));
@@ -167,7 +167,7 @@ defineJourney({
         await expect(detailsBtn).toBeVisible();
         const checkInBtn = detailsBtn
           .locator('..')
-          .getByRole('button', { name: /^Check in \+1 \(0\/2\)$/ })
+          .getByRole('button', { name: /^\+1 \(0\/2\) / })
           .first();
         await rapidPress(checkInBtn, 2);
         await expect(detailsBtn).toHaveAttribute(
@@ -426,13 +426,13 @@ defineJourney({
 
         const captureMeal = async () => {
           await page.getByRole('button', { name: 'Quick Add', exact: true }).first().click();
-          const dialog = page.getByRole('dialog').filter({ hasText: 'Add to Your Day' }).first();
+          const dialog = page.getByRole('dialog').filter({ hasText: 'Quick Add' }).first();
           await expect(dialog).toBeVisible({ timeout: 10_000 });
           await dialog.getByRole('button', { name: 'Meal', exact: true }).click();
           await dialog.getByLabel('Meal name').fill('Double capture');
           await dialog.getByLabel('Calories (kcal)').fill('250');
           await dialog.getByRole('button', { name: 'Lunch', exact: true }).click();
-          await dialog.getByRole('button', { name: 'Capture', exact: true }).click();
+          await dialog.getByRole('button', { name: 'Add', exact: true }).click();
           await expect(dialog).toBeHidden({ timeout: 15_000 });
         };
 

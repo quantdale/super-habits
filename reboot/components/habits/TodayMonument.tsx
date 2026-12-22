@@ -4,13 +4,17 @@ import { Ionicons } from '@expo/vector-icons';
 import { DISPLAY_FONT, STUDIO_TYPE, useWorldTheme } from '@/reboot/theme';
 import { useRebootFX } from '@/reboot/rebootFxContext';
 import { GlossyProgressBar, TactileCard } from '@/reboot/components/TactileKit';
-import { V2ModalDialog } from '@/reboot/components/V2ModalDialog';
+import { V2DialogHeader, V2ModalDialog } from '@/reboot/components/V2ModalDialog';
 import {
   LivingHabitMonument,
   type LivingHabitMonumentProps,
 } from '@/reboot/components/monument3d/LivingHabitMonument';
 import { MonumentMedallion } from '@/reboot/components/monument3d/MonumentMedallion';
-import { MAX_STRUCTURAL_STAGES, type TodayAlmanacState } from '@/reboot/progression/almanacEngine';
+import {
+  COLLECTIBLE_THRESHOLD,
+  MAX_STRUCTURAL_STAGES,
+  type TodayAlmanacState,
+} from '@/reboot/progression/almanacEngine';
 
 const webPointer = Platform.OS === 'web' ? ({ cursor: 'pointer' } as const) : null;
 
@@ -21,11 +25,14 @@ const webPointer = Platform.OS === 'web' ? ({ cursor: 'pointer' } as const) : nu
 export function TodayMonument({
   almanac,
   layout,
+  artSize,
   openerRef,
   onOpen,
 }: {
   almanac: TodayAlmanacState;
   layout: 'strip' | 'panel';
+  /** Medallion size in the panel. */
+  artSize: number;
   openerRef: React.Ref<View>;
   onOpen: () => void;
 }) {
@@ -33,9 +40,6 @@ export function TodayMonument({
   const { activeMonument: monument, structuralStage, embellishmentTier } = almanac;
   const panel = layout === 'panel';
   const collected = almanac.isCollectedToday;
-  const stages = `${structuralStage}/${MAX_STRUCTURAL_STAGES} stages (${Math.round(
-    almanac.completionRatio * 100,
-  )}%)`;
   const reward = collected
     ? `Collected${embellishmentTier > 0 ? ` · +${embellishmentTier}/4 bonus` : ''}`
     : null;
@@ -44,17 +48,13 @@ export function TodayMonument({
     almanac.overlappingChoices.length > 1
       ? `${almanac.overlappingChoices.length} monuments to choose from`
       : null;
-  const status = panel
-    ? stages
-    : (reward ?? `Stage ${structuralStage} of ${MAX_STRUCTURAL_STAGES}`);
+  const status = reward ?? `Stage ${structuralStage} of ${MAX_STRUCTURAL_STAGES}`;
 
   return (
     <Pressable
       ref={openerRef}
       accessibilityRole="button"
-      accessibilityLabel={`View today’s monument in 3D: ${monument.name}. ${
-        reward ?? `Stage ${structuralStage} of ${MAX_STRUCTURAL_STAGES}`
-      }`}
+      accessibilityLabel={`View today’s monument in 3D: ${monument.name}. ${status}`}
       onPress={onOpen}
       style={[{ borderRadius: 24 }, webPointer]}
     >
@@ -74,7 +74,7 @@ export function TodayMonument({
       >
         <MonumentMedallion
           monument={monument}
-          size={panel ? 208 : 56}
+          size={panel ? artSize : 56}
           structuralStage={structuralStage}
           embellishmentTier={embellishmentTier}
         />
@@ -101,8 +101,10 @@ export function TodayMonument({
             height={panel ? 9 : 6}
           />
           <Text style={[STUDIO_TYPE.label, { color: palette.inkSoft }]}>{status}</Text>
-          {panel && reward ? (
-            <Text style={[STUDIO_TYPE.label, { color: palette.ink }]}>{reward}</Text>
+          {panel && !collected ? (
+            <Text style={[STUDIO_TYPE.label, { fontWeight: '500', color: palette.inkSoft }]}>
+              {`Finish ${Math.round(COLLECTIBLE_THRESHOLD * 100)}% of today’s habits to complete it.`}
+            </Text>
           ) : null}
           {choices ? (
             <Text style={[STUDIO_TYPE.label, { color: palette.inkSoft }]}>{choices}</Text>
@@ -139,59 +141,25 @@ export function MonumentDialog({
   onClose,
   ...scene
 }: LivingHabitMonumentProps & { open: boolean; onClose: () => void }) {
-  const { palette } = useWorldTheme();
   const { reduceMotion } = useRebootFX();
   return (
     <V2ModalDialog
       visible={open}
       animationType={reduceMotion ? 'none' : 'fade'}
       title="Today’s monument"
-      scroll
+      maxWidth={780}
       backdropStyle={{ padding: 8 }}
+      bodyStyle={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, gap: 0 }}
       onClose={onClose}
+      header={
+        <V2DialogHeader
+          title="Today’s monument"
+          closeLabel="Close today’s monument"
+          onClose={onClose}
+        />
+      }
     >
-      {open ? (
-        <View
-          style={{
-            width: '100%',
-            maxWidth: 780,
-            borderRadius: 30,
-            overflow: 'hidden',
-            backgroundColor: palette.surface,
-          }}
-        >
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 12,
-              paddingLeft: 18,
-              paddingRight: 6,
-              paddingVertical: 6,
-            }}
-          >
-            <Text
-              accessibilityRole="header"
-              style={[STUDIO_TYPE.section, { flex: 1, color: palette.ink }]}
-            >
-              Today’s monument
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Close today’s monument"
-              onPress={onClose}
-              style={[
-                { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-                webPointer,
-              ]}
-            >
-              <Ionicons name="close" size={24} color={palette.inkSoft} />
-            </Pressable>
-          </View>
-          <LivingHabitMonument {...scene} />
-        </View>
-      ) : null}
+      {open ? <LivingHabitMonument {...scene} /> : null}
     </V2ModalDialog>
   );
 }

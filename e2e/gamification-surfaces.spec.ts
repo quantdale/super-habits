@@ -36,7 +36,7 @@ test.describe('P20 reward surfaces', () => {
   test('week strip renders active day volt marks without retired freeze UI', async ({ page }) => {
     await switchSection(page, 'habits');
     const habitsPanel = page.locator('#sh-section-panel-habits');
-    await habitsPanel.getByRole('button', { name: 'Add habit', exact: true }).click();
+    await habitsPanel.getByRole('button', { name: 'New Habit', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'New Habit' });
     await dialog.getByLabel('Habit name').fill('Morning run');
     await dialog.getByLabel('Daily target value').fill('1');
@@ -44,7 +44,10 @@ test.describe('P20 reward surfaces', () => {
     await expect(dialog).toBeHidden({ timeout: 10_000 });
     await expect(habitsPanel.getByText('Morning run', { exact: true }).first()).toBeVisible();
 
-    await habitsPanel.getByRole('button', { name: 'Check In Today', exact: true }).first().click();
+    await habitsPanel
+      .getByRole('button', { name: /^Check in: / })
+      .first()
+      .click();
     const celebrateBtn = page.getByRole('button', { name: 'Celebrate', exact: true }).first();
     await celebrateBtn.waitFor({ state: 'visible', timeout: 10_000 }).catch(() => undefined);
     if (await celebrateBtn.isVisible().catch(() => false)) {

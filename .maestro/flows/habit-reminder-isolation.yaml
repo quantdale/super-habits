@@ -22,12 +22,12 @@ tags:
       text: 'Section tabs'
 # Reveal the group tiles (header+stats push them below the fold at top).
 - scrollUntilVisible:
-    element: 'Add habit'
+    element: 'New Habit'
     direction: DOWN
     # Center the bottom-edge add tile: without this the tile settles under the
     # emulator taskbar and the tap lands on the launcher home button.
     centerElement: true
-- tapOn: 'Add habit'
+- tapOn: 'New Habit'
 # Index 1 targets the input; index 0 is the label and drops typed text.
 - tapOn:
     text: 'Habit name'
@@ -63,10 +63,10 @@ tags:
 # Second habit must NOT inherit the first one's reminder. The post-create
 # assert leaves the Anytime row partially above the fold, so scroll UP to it.
 - scrollUntilVisible:
-    element: 'Add habit'
+    element: 'New Habit'
     direction: UP
     centerElement: true
-- tapOn: 'Add habit'
+- tapOn: 'New Habit'
 - scrollUntilVisible:
     element: 'Habit name'
     direction: UP

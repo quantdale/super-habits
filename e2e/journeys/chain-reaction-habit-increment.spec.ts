@@ -70,7 +70,7 @@ async function selectOpenTab(page: Page): Promise<void> {
 async function createTargetHabit(page: Page): Promise<void> {
   await switchSection(page, 'habits');
   const panel = page.locator('#sh-section-panel-habits');
-  await panel.getByRole('button', { name: 'Add habit', exact: true }).first().click();
+  await panel.getByRole('button', { name: 'New Habit', exact: true }).first().click();
   await page.getByLabel('Habit name').fill(TARGET);
   await page.getByLabel('Daily target value').fill('1');
   await page.getByRole('button', { name: 'Create Habit', exact: true }).click();

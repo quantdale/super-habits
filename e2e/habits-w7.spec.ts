@@ -226,8 +226,7 @@ test.describe('W7 Habits reconstruction regressions', () => {
     await closeDetailV2(page);
     await expect(
       habitCard(page, W7_NAMES.water).getByRole('button', {
-        name: 'Check in +1 (2/8)',
-        exact: true,
+        name: /^\+1 \(2\/8\) /,
       }),
     ).toBeVisible();
 
@@ -285,12 +284,11 @@ test.describe('W7 Habits reconstruction regressions', () => {
   test('quantitative check-in persists date-specific count across reload', async ({ page }) => {
     await seedW7HabitsV2(page, 'quantitative');
     await habitCard(page, W7_NAMES.water)
-      .getByRole('button', { name: 'Check in +1 (0/8)', exact: true })
+      .getByRole('button', { name: /^\+1 \(0\/8\) / })
       .click();
     await expect(
       habitCard(page, W7_NAMES.water).getByRole('button', {
-        name: 'Check in +1 (1/8)',
-        exact: true,
+        name: /^\+1 \(1\/8\) /,
       }),
     ).toBeVisible({ timeout: 10_000 });
     await expectRows(
@@ -302,8 +300,7 @@ test.describe('W7 Habits reconstruction regressions', () => {
     await openHabitsV2(page);
     await expect(
       habitCard(page, W7_NAMES.water).getByRole('button', {
-        name: 'Check in +1 (1/8)',
-        exact: true,
+        name: /^\+1 \(1\/8\) /,
       }),
     ).toBeVisible();
   });
@@ -312,12 +309,10 @@ test.describe('W7 Habits reconstruction regressions', () => {
     page,
   }) => {
     await seedW7HabitsV2(page, 'single');
-    await rapidTwice(
-      habitCard(page, W7_NAMES.move).getByRole('button', { name: 'Check In Today', exact: true }),
-    );
+    await rapidTwice(habitCard(page, W7_NAMES.move).getByRole('button', { name: /^Check in: / }));
     await dismissMilestoneIfOpen(page);
     await expect(
-      habitCard(page, W7_NAMES.move).getByRole('button', { name: 'Completed', exact: true }),
+      habitCard(page, W7_NAMES.move).getByRole('button', { name: /^Completed: / }),
     ).toBeVisible({ timeout: 10_000 });
     await expectRows(
       page,
@@ -328,14 +323,12 @@ test.describe('W7 Habits reconstruction regressions', () => {
     await seedW7HabitsV2(page, 'quantitative');
     await rapidTwice(
       habitCard(page, W7_NAMES.water).getByRole('button', {
-        name: 'Check in +1 (0/8)',
-        exact: true,
+        name: /^\+1 \(0\/8\) /,
       }),
     );
     await expect(
       habitCard(page, W7_NAMES.water).getByRole('button', {
-        name: 'Check in +1 (2/8)',
-        exact: true,
+        name: /^\+1 \(2\/8\) /,
       }),
     ).toBeVisible({ timeout: 10_000 });
     await expectRows(
@@ -349,20 +342,17 @@ test.describe('W7 Habits reconstruction regressions', () => {
     await seedW7HabitsV2(page);
     for (let i = 0; i < 2; i++) {
       const checkIn = habitCard(page, W7_NAMES.move).getByRole('button', {
-        name: 'Check In Today',
-        exact: true,
+        name: /^Check in: /,
       });
       await checkIn.focus();
       await page.keyboard.press('Space');
       await dismissMilestoneIfOpen(page);
       const completed = habitCard(page, W7_NAMES.move).getByRole('button', {
-        name: 'Completed',
-        exact: true,
+        name: /^Completed: /,
       });
       await expect(completed).toBeVisible({ timeout: 10_000 });
       const undo = habitCard(page, W7_NAMES.move).getByRole('button', {
-        name: 'Undo check-in',
-        exact: true,
+        name: /^Undo check-in for /,
       });
       await undo.focus();
       await page.keyboard.press('Space');
@@ -391,13 +381,13 @@ test.describe('W7 Habits reconstruction regressions', () => {
     await returnToApp(page);
     await openHabitsV2(page);
     await habitCard(page, W7_NAMES.move)
-      .getByRole('button', { name: 'Check In Today', exact: true })
+      .getByRole('button', { name: /^Check in: / })
       .click();
     await expect(page.getByRole('alert').getByText('Check-in failed')).toBeVisible({
       timeout: 10_000,
     });
     await expect(
-      habitCard(page, W7_NAMES.move).getByRole('button', { name: 'Check In Today', exact: true }),
+      habitCard(page, W7_NAMES.move).getByRole('button', { name: /^Check in: / }),
     ).toBeVisible();
     await testInfo.attach('w7-failed-write.png', {
       body: await page.screenshot(),
@@ -413,11 +403,11 @@ test.describe('W7 Habits reconstruction regressions', () => {
     await returnToApp(page);
     await openHabitsV2(page);
     await habitCard(page, W7_NAMES.move)
-      .getByRole('button', { name: 'Check In Today', exact: true })
+      .getByRole('button', { name: /^Check in: / })
       .click();
     await dismissMilestoneIfOpen(page);
     await expect(
-      habitCard(page, W7_NAMES.move).getByRole('button', { name: 'Completed', exact: true }),
+      habitCard(page, W7_NAMES.move).getByRole('button', { name: /^Completed: / }),
     ).toBeVisible({ timeout: 10_000 });
     await expectRows(page, 'SELECT count FROM habit_completions', [{ count: 1 }]);
   });
@@ -464,10 +454,10 @@ test.describe('W7 Habits reconstruction regressions', () => {
       const card = details.locator('..');
       const action =
         name === W7_NAMES.water
-          ? card.getByRole('button', { name: 'Check in +1 (2/8)', exact: true })
+          ? card.getByRole('button', { name: /^\+1 \(2\/8\) / })
           : name === W7_NAMES.read
-            ? card.getByRole('button', { name: 'Completed', exact: true })
-            : card.getByRole('button', { name: 'Check In Today', exact: true });
+            ? card.getByRole('button', { name: /^Completed: / })
+            : card.getByRole('button', { name: /^Check in: / });
       const cardHeight = (await card.boundingBox())!.height;
       const actionBox = (await action.boundingBox())!;
       measurements.push({
@@ -478,7 +468,7 @@ test.describe('W7 Habits reconstruction regressions', () => {
       });
       // Compact list rows (Campaign 2): room for a 44pt action, not a 120px+ card.
       expect(cardHeight).toBeGreaterThanOrEqual(56);
-      expect(cardHeight).toBeLessThanOrEqual(280);
+      expect(cardHeight).toBeLessThanOrEqual(120);
       expect(Number(actionBox.width.toFixed(3))).toBeGreaterThanOrEqual(44);
       expect(Number(actionBox.height.toFixed(3))).toBeGreaterThanOrEqual(44);
       await focusAsKeyboardUser(page, details);
@@ -503,13 +493,13 @@ test.describe('W7 Habits reconstruction regressions', () => {
     await seedW7HabitsV2(page);
     await page
       .locator('#sh-section-panel-habits')
-      .getByRole('button', { name: 'Add habit', exact: true })
+      .getByRole('button', { name: 'New Habit', exact: true })
       .first()
       .click();
     const dialog = page.getByRole('dialog', { name: 'New Habit' });
     await expect(dialog).toBeVisible();
     await dialog.getByRole('button', { name: 'Show more options', exact: true }).click();
-    for (const label of ['Select Read icon', 'Select Cobalt color']) {
+    for (const label of ['Select Book icon', 'Select Cobalt color']) {
       const choice = dialog.getByRole('button', { name: label, exact: true });
       await choice.scrollIntoViewIfNeeded();
       await focusAsKeyboardUser(page, choice);
@@ -596,25 +586,29 @@ test.describe('W7 Habits reconstruction regressions', () => {
 
     const card001 = () => habitCard(page, 'Daily practice 001');
     const checkStart = performance.now();
-    await card001().getByRole('button', { name: 'Check in +1 (0/8)', exact: true }).click();
-    await expect(
-      card001().getByRole('button', { name: 'Check in +1 (1/8)', exact: true }),
-    ).toBeVisible({ timeout: 15_000 });
+    await card001()
+      .getByRole('button', { name: /^\+1 \(0\/8\) / })
+      .click();
+    await expect(card001().getByRole('button', { name: /^\+1 \(1\/8\) / })).toBeVisible({
+      timeout: 15_000,
+    });
     const checkInMs = performance.now() - checkStart;
 
     const undoStart = performance.now();
     await card001()
       .getByRole('button', { name: 'Undo check-in for Daily practice 001', exact: true })
       .click();
-    await expect(
-      card001().getByRole('button', { name: 'Check in +1 (0/8)', exact: true }),
-    ).toBeVisible({ timeout: 15_000 });
+    await expect(card001().getByRole('button', { name: /^\+1 \(0\/8\) / })).toBeVisible({
+      timeout: 15_000,
+    });
     const undoMs = performance.now() - undoStart;
 
-    await card001().getByRole('button', { name: 'Check in +1 (0/8)', exact: true }).click();
-    await expect(
-      card001().getByRole('button', { name: 'Check in +1 (1/8)', exact: true }),
-    ).toBeVisible({ timeout: 15_000 });
+    await card001()
+      .getByRole('button', { name: /^\+1 \(0\/8\) / })
+      .click();
+    await expect(card001().getByRole('button', { name: /^\+1 \(1\/8\) / })).toBeVisible({
+      timeout: 15_000,
+    });
 
     await testInfo.attach('w7-heavy-timings.json', {
       body: JSON.stringify(

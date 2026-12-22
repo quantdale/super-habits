@@ -92,7 +92,7 @@ test('keyboard capture stays in one studio, keeps drafts and does not stack over
   await sectionTab(page, 'Tasks').click();
   await settings(page).focus();
   await page.keyboard.press('Control+k');
-  const dialog = page.getByRole('dialog', { name: 'Add to Your Day' });
+  const dialog = page.getByRole('dialog', { name: 'Quick Add' });
   await expect(dialog.getByLabel('Task title')).toBeFocused();
   await dialog.getByLabel('Task title').fill('Capture draft');
   await page.keyboard.press('Escape');
@@ -104,7 +104,7 @@ test('keyboard capture stays in one studio, keeps drafts and does not stack over
   await themes(page).click();
   await page.keyboard.press('Control+k');
   await expect(page.getByRole('dialog')).toHaveCount(1);
-  await expect(page.getByRole('dialog', { name: 'Choose Your World' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Themes' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(themes(page)).toBeFocused();
   await expect(sectionTab(page, 'Tasks')).toHaveAttribute('aria-selected', 'true');
@@ -139,7 +139,7 @@ test('browser Back dismisses Quick Add and Themes without leaving the studio', a
   await expect(quick).toBeFocused();
   await expect(page).toHaveURL(/#todos$/);
   await themes(page).click();
-  await expect(page.getByRole('dialog', { name: 'Choose Your World' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Themes' })).toBeVisible();
   await page.goBack();
   await expect(themes(page)).toBeFocused();
   await expect(page).toHaveURL(/#todos$/);
@@ -163,11 +163,11 @@ test('short sheets scroll to the last action, keep invalid input and provide a r
 }) => {
   await page.setViewportSize({ width: 360, height: 320 });
   await page.keyboard.press('Control+k');
-  const dialog = page.getByRole('dialog', { name: 'Add to Your Day' });
+  const dialog = page.getByRole('dialog', { name: 'Quick Add' });
   await dialog.getByRole('button', { name: 'Meal', exact: true }).click();
   await dialog.getByLabel('Meal name').fill('Breakfast');
   await dialog.getByLabel('Calories (kcal)').fill('0');
-  await dialog.getByRole('button', { name: 'Capture', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(dialog.getByRole('alert')).toContainText('Enter a valid calorie amount');
   await expect(dialog.getByLabel('Meal name')).toHaveValue('Breakfast');
   await dialog.getByRole('button', { name: 'Close Quick Add' }).click();

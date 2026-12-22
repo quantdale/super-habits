@@ -256,7 +256,7 @@ defineJourney({
         // habits: create then delete — must dedupe to one delete record.
         await switchSection(page, 'habits');
         const habitsPanel = page.locator('#sh-section-panel-habits');
-        await habitsPanel.getByRole('button', { name: 'Add habit', exact: true }).first().click();
+        await habitsPanel.getByRole('button', { name: 'New Habit', exact: true }).first().click();
         await page.getByLabel('Habit name').fill('Stretch');
         await page.getByLabel('Daily target value').fill('1');
         await page.getByRole('button', { name: 'Create Habit', exact: true }).click();

@@ -68,7 +68,7 @@ test.describe('WM2.3 data-entry determinism', () => {
     // 1. Contextual modal opens cleanly with exactly one dialog layer and dismisses cleanly.
     await page
       .locator('#sh-section-panel-habits')
-      .getByRole('button', { name: 'Add habit', exact: true })
+      .getByRole('button', { name: 'New Habit', exact: true })
       .click();
     const habitDialog = page.getByRole('dialog', { name: 'New Habit' });
     await expect(habitDialog).toBeVisible({ timeout: 15_000 });
@@ -85,7 +85,7 @@ test.describe('WM2.3 data-entry determinism', () => {
     //    World dialog cleanly so only Settings remains mounted.
     await goToTab(page, 'overview');
     await page.getByRole('button', { name: 'Themes', exact: true }).click();
-    const worldDialog = page.getByRole('dialog', { name: 'Choose Your World' });
+    const worldDialog = page.getByRole('dialog', { name: 'Themes' });
     await expect(worldDialog).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole('dialog')).toHaveCount(1);
 
@@ -101,7 +101,7 @@ test.describe('WM2.3 data-entry determinism', () => {
 
     // 3. Quick Add opens and dismisses cleanly with no orphaned dialog.
     await page.getByRole('button', { name: 'Quick Add', exact: true }).first().click();
-    const quickDialog = page.getByRole('dialog', { name: 'Add to Your Day' });
+    const quickDialog = page.getByRole('dialog', { name: 'Quick Add' });
     await expect(quickDialog).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole('dialog')).toHaveCount(1);
     await quickDialog.getByRole('button', { name: 'Cancel', exact: true }).click();

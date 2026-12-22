@@ -43,6 +43,31 @@ export function dailyTasks(todos: Todo[], todayKey: string) {
   return { pending, completed };
 }
 
+/**
+ * How loudly finishing one item is marked. The whole day gets the full celebration once;
+ * everything smaller stays a message that does not interrupt the work that is left.
+ */
+export function finishMoment({
+  kind,
+  habitsLeft,
+  tasksLeft,
+  incomplete,
+  celebrated,
+}: {
+  kind: 'habit' | 'task';
+  /** Unfinished work after this item. */
+  habitsLeft: number;
+  tasksLeft: number;
+  /** A failed read cannot prove that nothing is left. */
+  incomplete: boolean;
+  /** The day was already celebrated, for example before an undo. */
+  celebrated: boolean;
+}): 'celebrate' | 'day' | 'habits' | 'item' {
+  if (incomplete) return 'item';
+  if (habitsLeft + tasksLeft === 0) return celebrated ? 'day' : 'celebrate';
+  return kind === 'habit' && habitsLeft === 0 ? 'habits' : 'item';
+}
+
 /** Human due text for an open task. Today and undated tasks need no label. */
 export function dueLabel(dueDate: string | null, todayKey: string) {
   if (!dueDate || dueDate === todayKey) return null;

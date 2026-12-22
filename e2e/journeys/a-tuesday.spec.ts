@@ -535,7 +535,7 @@ async function tickHabit(page: Page, name: string): Promise<void> {
   const before = Number((await detailsBtn.getAttribute('aria-label'))?.match(/(\d+) of/)?.[1] ?? 0);
   const checkInBtn = detailsBtn
     .locator('..')
-    .getByRole('button', { name: /^(?:Check In Today|Check in \+1 \(\d+\/\d+\)|Completed)$/ })
+    .getByRole('button', { name: /^(?:Check in|\+1 \(\d+\/\d+\)|Completed):? / })
     .first();
   await checkInBtn.click();
   await expect

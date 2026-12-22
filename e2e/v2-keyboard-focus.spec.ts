@@ -16,7 +16,7 @@ import { seedFixture } from './helpers/seed';
  *     its unfocused baseline), and Tab never lands on a control the user
  *     cannot see (`aria-hidden`/`inert`/CSS-hidden ancestor, or a box parked
  *     outside the viewport).
- *  2. **Overlay contract** — V2 modal dialogs (`New Habit`, `Add to Your Day`,
+ *  2. **Overlay contract** — V2 modal dialogs (`New Habit`, `Quick Add`,
  *     `Log food`, `Settings`) trap focus while open, close on Escape, and
  *     return focus to the control that opened them.
  *  3. **Key parity** — Enter and Space activate interactive controls (task
@@ -310,8 +310,8 @@ const OVERLAYS: Record<
   OverlayName,
   { section: SectionKey; dialog: string; opener: string; scopePanel?: boolean }
 > = {
-  'new-habit': { section: 'habits', dialog: 'New Habit', opener: 'Add habit' },
-  'quick-add': { section: 'overview', dialog: 'Add to Your Day', opener: 'Quick Add' },
+  'new-habit': { section: 'habits', dialog: 'New Habit', opener: 'New Habit' },
+  'quick-add': { section: 'overview', dialog: 'Quick Add', opener: 'Quick Add' },
   'plate-dish': {
     section: 'calories',
     dialog: 'Log food',
@@ -432,13 +432,11 @@ test('a habit check-in and focus preset buttons activate on Enter and Space', as
   // Habits: RitualCheckButton (`role="button"`) toggles completion via Space and Undo via Enter.
   await showSection(page, 'habits');
   const habitsPanel = page.locator('#sh-section-panel-habits');
-  const checkInBtn = habitsPanel
-    .getByRole('button', { name: 'Check In Today', exact: true })
-    .first();
+  const checkInBtn = habitsPanel.getByRole('button', { name: /^Check in: / }).first();
   await expect(checkInBtn).toBeVisible({ timeout: 20_000 });
   await focusAsKeyboardUser(page, checkInBtn);
   await page.keyboard.press('Space');
-  const undoBtn = habitsPanel.getByRole('button', { name: 'Undo check-in', exact: true }).first();
+  const undoBtn = habitsPanel.getByRole('button', { name: /^Undo check-in for / }).first();
   await expect(undoBtn, 'Space checks the habit in like a click').toBeVisible({ timeout: 15_000 });
   await focusAsKeyboardUser(page, undoBtn);
   await page.keyboard.press('Enter');

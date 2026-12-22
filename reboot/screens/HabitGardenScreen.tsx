@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { DISPLAY_FONT, SANS_FONT, STUDIO_LAYOUT, STUDIO_TYPE, useWorldTheme } from '@/reboot/theme';
+import { DISPLAY_FONT, STUDIO_LAYOUT, STUDIO_TYPE, useWorldTheme } from '@/reboot/theme';
 import { useRebootData } from '@/reboot/store/useRebootData';
 import { saveHabit } from '@/reboot/store/saveHabit';
 import { useRebootFX } from '@/reboot/rebootFxContext';
@@ -17,7 +17,9 @@ import {
   isHabitActionableOn,
 } from '@/features/habits/habits.domain';
 import { FilterChip, TactileButton, TactileCard } from '@/reboot/components/TactileKit';
-import { V2ModalDialog } from '@/reboot/components/V2ModalDialog';
+import { V2DialogHeader, V2ModalDialog } from '@/reboot/components/V2ModalDialog';
+import { pressedProps } from '@/reboot/components/pressedProps';
+import { followFocus, rowNeighbours } from '@/reboot/components/rowFocus';
 import { HabitDetailDialog } from '@/reboot/components/habits/HabitDetailDialog';
 import { HabitEditorDialog } from '@/reboot/components/habits/HabitEditorDialog';
 import { HabitRow } from '@/reboot/components/habits/HabitRow';
@@ -28,6 +30,7 @@ import {
   type HabitMetricSummary,
 } from '@/reboot/components/habits/habitVisuals';
 import { MonumentInspectorModal } from '@/reboot/components/monument3d/MonumentInspectorModal';
+import { describeCheckIn } from '@/reboot/habits/checkInFeedback';
 import {
   NEW_HABIT_DRAFT,
   draftFromHabit,
@@ -35,24 +38,13 @@ import {
   type HabitDraft,
 } from '@/reboot/habits/habitGarden';
 import type { MonumentId } from '@/reboot/progression/almanacCatalog';
-import {
-  COLLECTIBLE_THRESHOLD,
-  MAX_STRUCTURAL_STAGES,
-  computeEmbellishmentTier,
-  computeStructuralStage,
-} from '@/reboot/progression/almanacEngine';
 import { addLocalDays } from '@/lib/time';
 import type { Habit, HabitCategory } from '@/core/db/types';
 import type { HabitCompletionRow } from '@/features/habits/habits.data';
 
 const webPointer = Platform.OS === 'web' ? ({ cursor: 'pointer' } as const) : null;
 
-const EMBELLISHMENT_TIER_NAMES: readonly [string, string, string, string] = [
-  'Landscape',
-  'Light',
-  'Motion',
-  'Radiance',
-];
+const LIST_HEADING_ID = 'habits-heading';
 
 /** 44px pill for the two list options, icon-only when the row is tight. */
 function OptionButton({
@@ -77,7 +69,7 @@ function OptionButton({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       aria-expanded={expanded}
-      aria-selected={expanded === undefined ? active : undefined}
+      {...(expanded === undefined ? pressedProps(active) : null)}
       onPress={() => {
         playSound('tick');
         onPress();
@@ -119,6 +111,7 @@ export function HabitGardenScreen() {
   const compact = width < 480;
   const roomyControls = width >= 700;
   const sidePanel = width >= 1180;
+  const sidePanelWidth = width >= 1440 ? 340 : 288;
 
   const [statusFilter, setStatusFilter] = useState<'all' | 'todo' | 'done'>('all');
   const [timeFilter, setTimeFilter] = useState<'all' | HabitCategory>('all');
@@ -302,7 +295,11 @@ export function HabitGardenScreen() {
     const prevCount = data.todayHabitCounts[habit.id] ?? 0;
     // A finished once-a-day habit has nothing left to log; Undo sits beside it.
     if (target === 1 && prevCount >= 1) return;
-    const prevAlmanac = data.almanacToday;
+    const settleFocus = followFocus();
+    const others = rowNeighbours(
+      visibleDueHabits.map((item) => item.id),
+      habit.id,
+    );
 
     try {
       const res = await data.popHabit(habit);
@@ -311,73 +308,35 @@ export function HabitGardenScreen() {
         return;
       }
 
-      // Compute exact previous vs next Architectural Almanac thresholds
-      const prevHabitCredit = Math.min(1, prevCount / target);
-      const nextHabitCredit = Math.min(1, res.nextCount / target);
-      const deltaCredit = Math.max(0, nextHabitCredit - prevHabitCredit);
-      const scheduledCount = Math.max(1, prevAlmanac.scheduledCount);
-      const nextRatio = Math.min(1, (prevAlmanac.completedUnits + deltaCredit) / scheduledCount);
-      const nextStage = computeStructuralStage(nextRatio);
-      const nextEmbellishment = computeEmbellishmentTier(nextRatio).tier;
-      const monument = prevAlmanac.activeMonument;
-
-      const crossedCollectible =
-        !prevAlmanac.isCollectedToday && nextRatio >= COLLECTIBLE_THRESHOLD;
-      const crossedFullRadiance = prevAlmanac.embellishmentTier < 4 && nextEmbellishment === 4;
-      const crossedMidEmbellishment =
-        nextEmbellishment > prevAlmanac.embellishmentTier && nextEmbellishment < 4;
-      const advancedStage =
-        nextStage > prevAlmanac.structuralStage && nextStage < MAX_STRUCTURAL_STAGES;
-
-      if (crossedCollectible) {
+      void settleFocus(others, LIST_HEADING_ID);
+      const feedback = describeCheckIn({
+        almanac: data.almanacToday,
+        habit,
+        target,
+        prevCount,
+        nextCount: res.nextCount,
+        bonusColor: palette.amber,
+      });
+      if (feedback.moment === 'collected') {
         // 75% (Stage 16/16) is genuine, complete victory! (triggerMilestone plays 'fanfare')
         triggerMilestone({
-          title: 'Monument Complete & Collected!',
-          subtitle: crossedFullRadiance
-            ? `${monument.name} added to your Passport — plus Full Radiance bonus unlocked!`
-            : `${monument.name} added to your Passport!`,
+          title: feedback.title,
+          subtitle: feedback.subtitle,
           xp: 0,
           badgeKind: 'star',
-          accentColor: monument.accentHex,
+          accentColor: feedback.color,
           ctaLabel: 'Celebrate',
         });
-      } else if (crossedFullRadiance) {
-        // 100% is pure joyful bonus delight — never an obligation!
-        playSound('celebrate');
+        return;
+      }
+      playSound(feedback.sound);
+      if (feedback.moment !== 'progress') {
         triggerBurst({
-          title: 'Full Radiance Bonus Unlocked! ✨',
-          subtitle: `${monument.name} · ${monument.embellishmentLabels[3]}`,
-          color: monument.accentHex,
-          celebratePip: true,
+          title: feedback.title,
+          subtitle: feedback.subtitle,
+          color: feedback.color,
+          celebratePip: feedback.spark,
         });
-      } else if (crossedMidEmbellishment) {
-        const tierIdx = Math.max(0, Math.min(3, nextEmbellishment - 1));
-        const tierName = EMBELLISHMENT_TIER_NAMES[tierIdx] ?? 'Flourish';
-        const customLabel = monument.embellishmentLabels[tierIdx] ?? tierName;
-        playSound('chime');
-        triggerBurst({
-          title: `+Bonus: ${customLabel}!`,
-          subtitle: `${tierName} flourish (+${nextEmbellishment}/4) on ${monument.name}`,
-          color: palette.amber,
-          celebratePip: true,
-        });
-      } else if (advancedStage) {
-        const stageLabel = monument.stageLabels[Math.max(0, nextStage - 1)] ?? `Stage ${nextStage}`;
-        playSound('combo');
-        triggerBurst({
-          title: `Stage ${nextStage}/${MAX_STRUCTURAL_STAGES} · ${stageLabel}`,
-          subtitle: `${habit.name} raised today’s ${monument.name}`,
-          color: habit.color || monument.accentHex,
-        });
-      } else if (res.justFinished) {
-        playSound('combo');
-        triggerBurst({
-          title: `${habit.name} complete!`,
-          subtitle: `${res.nextCount}/${target} ${habit.unit ?? 'done'} today`,
-          color: habit.color || palette.green,
-        });
-      } else {
-        playSound('pop');
       }
     } catch (err) {
       showError('Check-in failed', getSaveFailureMessage(err, 'Could not save habit check-in.'));
@@ -385,9 +344,11 @@ export function HabitGardenScreen() {
   };
 
   const handleUndo = async (habit: Habit) => {
+    const settleFocus = followFocus();
     try {
       await data.unpopHabit(habit);
       playSound('tap');
+      void settleFocus([habit.id], LIST_HEADING_ID);
     } catch (err) {
       showError('Undo failed', getSaveFailureMessage(err, 'Could not undo habit check-in.'));
     }
@@ -487,6 +448,7 @@ export function HabitGardenScreen() {
     <TodayMonument
       almanac={data.almanacToday}
       layout={sidePanel ? 'panel' : 'strip'}
+      artSize={sidePanelWidth - 80}
       openerRef={monumentOpenerRef}
       onOpen={() => {
         playSound('tap');
@@ -512,12 +474,18 @@ export function HabitGardenScreen() {
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
+          flexWrap: 'wrap',
           gap: 12,
           minHeight: 48,
         }}
       >
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text accessibilityRole="header" style={[STUDIO_TYPE.title, { color: palette.ink }]}>
+        <View style={{ flexGrow: 1, flexShrink: 1 }}>
+          <Text
+            nativeID={LIST_HEADING_ID}
+            accessibilityRole="header"
+            {...(Platform.OS === 'web' ? { tabIndex: -1 } : null)}
+            style={[STUDIO_TYPE.title, { color: palette.ink }]}
+          >
             Habits
           </Text>
           {headline ? (
@@ -536,7 +504,6 @@ export function HabitGardenScreen() {
         {hasHabits || data.loadError ? (
           <TactileButton
             label="New Habit"
-            accessibilityLabel="Add habit"
             icon="add"
             tone="green"
             onPress={() => setCreateOpen(true)}
@@ -583,7 +550,9 @@ export function HabitGardenScreen() {
                       : undefined
                   }
                   accessibilityLabel={
-                    roomyControls ? 'Filter habits by time of day' : 'Time of day and history'
+                    roomyControls
+                      ? `${CATEGORIES.find((c) => c.id === timeFilter)?.label ?? 'Time'}, filter habits by time of day`
+                      : 'Time of day and history'
                   }
                   active={optionsOpen || timeFilter !== 'all' || (!roomyControls && showHistory)}
                   expanded={optionsOpen}
@@ -661,7 +630,6 @@ export function HabitGardenScreen() {
                 >
                   <TactileButton
                     label="New Habit"
-                    accessibilityLabel="Add habit"
                     icon="add"
                     tone="green"
                     onPress={() => setCreateOpen(true)}
@@ -745,7 +713,7 @@ export function HabitGardenScreen() {
           ) : null}
         </View>
 
-        {sidePanel ? <View style={{ width: 288 }}>{monument}</View> : null}
+        {sidePanel ? <View style={{ width: sidePanelWidth }}>{monument}</View> : null}
       </View>
 
       <MonumentDialog
@@ -802,8 +770,9 @@ export function HabitGardenScreen() {
         onClose={() => setCreateOpen(false)}
       />
 
+      {/* One dialog at a time: editing or removing replaces the details, then returns to them. */}
       <HabitDetailDialog
-        metric={detailMetric}
+        metric={editHabit || confirmRemoveHabit ? null : detailMetric}
         monumentNote={monumentNote}
         onCheckIn={() => detailMetric && void handlePop(detailMetric.habit)}
         onUndo={() => detailMetric && void handleUndo(detailMetric.habit)}
@@ -832,50 +801,47 @@ export function HabitGardenScreen() {
         visible={confirmRemoveHabit !== null}
         animationType={reduceMotion ? 'none' : 'fade'}
         title="Remove Habit"
+        maxWidth={440}
         onClose={() => setConfirmRemoveHabit(null)}
-      >
-        <TactileCard variant="hero" style={{ width: '100%', maxWidth: 420, padding: 24, gap: 14 }}>
-          <Text
+        header={
+          <V2DialogHeader
+            title={`Remove “${confirmRemoveHabit?.name ?? ''}”?`}
+            closeLabel="Close remove habit"
+            onClose={() => setConfirmRemoveHabit(null)}
+          />
+        }
+        footer={
+          <View
             style={{
-              fontFamily: DISPLAY_FONT,
-              fontWeight: '800',
-              fontSize: 22,
-              color: palette.ink,
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              justifyContent: 'flex-end',
+              gap: 10,
             }}
           >
-            Remove “{confirmRemoveHabit?.name}”?
-          </Text>
-          <Text
-            style={{
-              fontFamily: SANS_FONT,
-              fontSize: 14,
-              color: palette.inkSoft,
-              lineHeight: 20,
-            }}
-          >
-            This removes the habit from your daily list. Any monuments you already sealed in your
-            Passport stay preserved.
-          </Text>
-          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10 }}>
             <TactileButton
               label="Cancel"
               tone="surface"
-              size="md"
               onPress={() => setConfirmRemoveHabit(null)}
             />
             <TactileButton
               label="Remove Habit"
               icon="trash"
               tone="coral"
-              size="md"
               onPress={async () => {
                 const target = confirmRemoveHabit;
                 if (!target) return;
+                const settleFocus = followFocus();
+                const others = rowNeighbours(
+                  visibleDueHabits.map((item) => item.id),
+                  target.id,
+                );
                 try {
                   await data.removeHabitById(target.id);
                   setConfirmRemoveHabit(null);
                   setDetailHabitId(null);
                   playSound('tap');
+                  void settleFocus(others, LIST_HEADING_ID);
                 } catch (err) {
                   showError(
                     'Could not remove habit',
@@ -885,7 +851,12 @@ export function HabitGardenScreen() {
               }}
             />
           </View>
-        </TactileCard>
+        }
+      >
+        <Text style={[STUDIO_TYPE.body, { color: palette.inkSoft }]}>
+          This removes the habit from your daily list. Any monuments you already sealed in your
+          Passport stay preserved.
+        </Text>
       </V2ModalDialog>
     </View>
   );

@@ -1,5 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Animated,
+  Easing,
+  Image,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useReducedMotion } from '@/core/theme/motion';
 import { V2ModalDialog } from '@/reboot/components/V2ModalDialog';
@@ -11,6 +21,7 @@ import {
   MONO_FONT,
   SANS_FONT,
   SERIF_FONT,
+  STUDIO_LAYOUT,
   pickOnFillInk,
   useWorldTheme,
 } from '@/reboot/theme';
@@ -195,11 +206,13 @@ function ConfettiBurst({
 }
 
 function MilestoneSpotlight({
+  art: customArt,
   badgeKind,
   accent,
   isDark,
   reduceMotion,
 }: {
+  art?: MilestonePayload['art'];
   badgeKind?: MilestonePayload['badgeKind'];
   accent: string;
   isDark?: boolean;
@@ -265,18 +278,24 @@ function MilestoneSpotlight({
         }}
       />
       <Animated.View
-        style={{
-          width: 152,
-          height: 152,
-          borderRadius: 28,
-          overflow: 'hidden',
-          borderWidth: 2,
-          borderColor: 'rgba(245, 240, 230, 0.78)',
-          backgroundColor: '#F5F0E6',
-          transform: [{ scale: popAnim }, { translateY: floatAnim }],
-        }}
+        style={[
+          customArt
+            ? null
+            : {
+                width: 152,
+                height: 152,
+                borderRadius: 28,
+                overflow: 'hidden',
+                borderWidth: 2,
+                borderColor: 'rgba(245, 240, 230, 0.78)',
+                backgroundColor: '#F5F0E6',
+              },
+          { transform: [{ scale: popAnim }, { translateY: floatAnim }] },
+        ]}
       >
-        <Image source={art} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+        {customArt ?? (
+          <Image source={art} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+        )}
       </Animated.View>
     </View>
   );
@@ -295,6 +314,12 @@ export function RebootFXProvider({ children }: { children: React.ReactNode }) {
 
   const reduceMotion = useReducedMotion();
   const insets = useSafeAreaInsets();
+  const { width, fontScale } = useWindowDimensions();
+  // Messages sit above the bottom edge, clear of the header, titles and the phone tab bar.
+  const dockHeight =
+    width >= STUDIO_LAYOUT.railBreakpoint
+      ? 0
+      : (36 + 16 * fontScale) * (width / fontScale < 335 ? 2 : 1) + 10;
   const [toast, setToast] = useState<CelebrationToast | null>(null);
   const [milestone, setMilestone] = useState<(MilestonePayload & { id: number }) | null>(null);
   const seqRef = useRef(0);
@@ -446,7 +471,10 @@ export function RebootFXProvider({ children }: { children: React.ReactNode }) {
           accessibilityRole={toast.isError ? 'alert' : undefined}
           style={[
             styles.overlayRoot,
-            { top: insets.top + 8, paddingHorizontal: 12 + Math.max(insets.left, insets.right) },
+            {
+              bottom: insets.bottom + dockHeight + 12,
+              paddingHorizontal: 12 + Math.max(insets.left, insets.right),
+            },
           ]}
         >
           {toast.spark && !reduceMotion ? <ConfettiBurst burstId={toast.id} count={24} /> : null}
@@ -464,7 +492,7 @@ export function RebootFXProvider({ children }: { children: React.ReactNode }) {
                       {
                         translateY: toastAnim.interpolate({
                           inputRange: [0, 1],
-                          outputRange: [-24, 0],
+                          outputRange: [24, 0],
                         }),
                       },
                       {
@@ -571,6 +599,7 @@ export function RebootFXProvider({ children }: { children: React.ReactNode }) {
               ]}
             >
               <MilestoneSpotlight
+                art={milestone.art}
                 badgeKind={milestone.badgeKind}
                 accent={mAccent}
                 isDark={palette.isDark}

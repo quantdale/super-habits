@@ -90,9 +90,9 @@ test('tapping a just-checked habit again undoes it while history is still refres
       .getByRole('button', { name: /^Open Habit 4 — ☕ details\./ })
       .first()
       .locator('..');
-  const checkInBtn = () => card().getByRole('button', { name: 'Check In Today', exact: true });
-  const completedBtn = () => card().getByRole('button', { name: 'Completed', exact: true });
-  const undoBtn = () => card().getByRole('button', { name: 'Undo check-in', exact: true });
+  const checkInBtn = () => card().getByRole('button', { name: /^Check in: / });
+  const completedBtn = () => card().getByRole('button', { name: /^Completed: / });
+  const undoBtn = () => card().getByRole('button', { name: /^Undo check-in for / });
 
   await expect(checkInBtn()).toBeVisible({ timeout: 20_000 });
 

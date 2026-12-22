@@ -30,8 +30,8 @@ import {
   pickOnFillInk,
   useWorldTheme,
 } from '@/reboot/theme';
-import { FilterChip, TactileButton, TactileCard } from '@/reboot/components/TactileKit';
-import { V2ModalDialog } from '@/reboot/components/V2ModalDialog';
+import { FilterChip, TactileButton } from '@/reboot/components/TactileKit';
+import { V2DialogHeader, V2ModalDialog } from '@/reboot/components/V2ModalDialog';
 import {
   CATEGORIES,
   ICON_OPTIONS,
@@ -191,361 +191,350 @@ export function HabitEditorDialog({
       animationType={reduceMotion ? 'none' : 'fade'}
       title={title}
       focusFirstInput={mode === 'create'}
-      scroll
+      maxWidth={500}
       backdropStyle={{ padding: compact ? 6 : 20 }}
       onClose={onClose}
-    >
-      <TactileCard
-        variant="hero"
-        style={{ width: '100%', maxWidth: 500, padding: compact ? 16 : 24, gap: 16 }}
-      >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <HabitProgressMedallion
-            icon={draft.icon}
-            color={draft.color}
-            ratio={1}
-            done={false}
-            size={46}
-          />
-          <Text
-            accessibilityRole="header"
-            style={[STUDIO_TYPE.section, { flex: 1, fontSize: 22, color: palette.ink }]}
+      header={
+        <V2DialogHeader
+          title={title}
+          closeLabel={`Close ${title.toLowerCase()} modal`}
+          onClose={onClose}
+          leading={
+            <HabitProgressMedallion
+              icon={draft.icon}
+              color={draft.color}
+              ratio={1}
+              done={false}
+              size={46}
+            />
+          }
+        />
+      }
+      footer={
+        <View style={{ gap: 10 }}>
+          {error ? (
+            <Text accessibilityRole="alert" style={[STUDIO_TYPE.label, { color: palette.coral }]}>
+              {error}
+            </Text>
+          ) : null}
+          <View
+            style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 10 }}
           >
-            {title}
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Close ${title.toLowerCase()} modal`}
-            onPress={onClose}
-            style={[
-              { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-              webPointer,
-            ]}
-          >
-            <Ionicons name="close" size={24} color={palette.inkSoft} />
-          </Pressable>
-        </View>
-
-        <View style={{ gap: 6 }}>
-          <Text style={label}>Name</Text>
-          <TextInput
-            accessibilityLabel="Habit name"
-            value={draft.name}
-            onChangeText={(name) => patch({ name })}
-            placeholder="e.g. Drink water"
-            placeholderTextColor={palette.inkMuted}
-            style={field}
-          />
-        </View>
-
-        {mode === 'create' && !draft.name ? (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            style={{ marginHorizontal: compact ? -16 : -24, flexGrow: 0 }}
-            contentContainerStyle={{ gap: 8, paddingHorizontal: compact ? 16 : 24 }}
-          >
-            {STARTER_HABITS.map((starter) => (
-              <Pressable
-                key={starter.name}
-                accessibilityRole="button"
-                accessibilityLabel={`Use template ${starter.name}`}
-                onPress={() => {
-                  playSound('tap');
-                  patch({
-                    name: starter.name,
-                    targetText: String(starter.target),
-                    unit: starter.unit,
-                    color: starter.color,
-                    icon: starter.icon,
-                    category: starter.category,
-                  });
-                }}
-                style={[
-                  {
-                    minHeight: 44,
-                    paddingHorizontal: 12,
-                    borderRadius: 999,
-                    borderWidth: 1,
-                    borderColor: palette.border,
-                    backgroundColor: palette.surfaceSubtle,
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 6,
-                  },
-                  webPointer,
-                ]}
-              >
-                <Ionicons
-                  name={resolveHabitIconGlyph(starter.icon)}
-                  size={14}
-                  color={palette.inkSoft}
-                />
-                <Text style={label}>{starter.name}</Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-        ) : null}
-
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          <View style={{ gap: 6 }}>
-            <Text style={label}>Times a day</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <StepButton
-                icon="remove"
-                label="Decrease daily target"
-                onPress={() => patch({ targetText: stepTargetText(draft.targetText, -1) })}
-              />
-              <TextInput
-                accessibilityLabel="Daily target value"
-                value={draft.targetText}
-                onChangeText={(text) => patch({ targetText: sanitizeTargetText(text) })}
-                keyboardType="numeric"
-                style={[
-                  field,
-                  {
-                    width: 52,
-                    paddingHorizontal: 4,
-                    textAlign: 'center',
-                    fontFamily: MONO_FONT,
-                    fontSize: 18,
-                  },
-                ]}
-              />
-              <StepButton
-                icon="add"
-                label="Increase daily target"
-                onPress={() => patch({ targetText: stepTargetText(draft.targetText, 1) })}
-              />
-            </View>
-          </View>
-          <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
-            <Text style={label}>Unit (optional)</Text>
-            <TextInput
-              accessibilityLabel="Unit label"
-              value={draft.unit}
-              onChangeText={(unit) => patch({ unit })}
-              placeholder="e.g. glasses"
-              placeholderTextColor={palette.inkMuted}
-              maxLength={24}
-              style={[field, { width: '100%' }]}
+            <TactileButton label="Cancel" tone="surface" disabled={saving} onPress={onClose} />
+            <TactileButton
+              label={saving ? 'Saving...' : mode === 'create' ? 'Create Habit' : 'Save Changes'}
+              tone="green"
+              disabled={!draft.name.trim() || saving}
+              onPress={() => void save()}
             />
           </View>
         </View>
+      }
+    >
+      <View style={{ gap: 6 }}>
+        <Text style={label}>Name</Text>
+        <TextInput
+          accessibilityLabel="Habit name"
+          value={draft.name}
+          onChangeText={(name) => patch({ name })}
+          placeholder="e.g. Drink water"
+          placeholderTextColor={palette.inkMuted}
+          style={field}
+        />
+      </View>
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={moreOpen ? 'Hide more options' : 'Show more options'}
-          aria-expanded={moreOpen}
-          onPress={() => {
-            playSound('tick');
-            setMoreOpen((open) => !open);
-          }}
-          style={[
-            {
-              minHeight: 48,
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 10,
-              borderTopWidth: 1,
-              borderTopColor: palette.border,
-              paddingTop: 10,
-            },
-            webPointer,
-          ]}
+      {mode === 'create' && !draft.name ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          style={{ marginHorizontal: compact ? -16 : -24, flexGrow: 0 }}
+          contentContainerStyle={{ gap: 8, paddingHorizontal: compact ? 16 : 24 }}
         >
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text
-              style={{
-                fontFamily: DISPLAY_FONT,
-                fontWeight: '800',
-                fontSize: 15,
-                color: palette.ink,
+          {STARTER_HABITS.map((starter) => (
+            <Pressable
+              key={starter.name}
+              accessibilityRole="button"
+              accessibilityLabel={`Use template ${starter.name}`}
+              onPress={() => {
+                playSound('tap');
+                patch({
+                  name: starter.name,
+                  targetText: String(starter.target),
+                  unit: starter.unit,
+                  color: starter.color,
+                  icon: starter.icon,
+                  category: starter.category,
+                });
               }}
+              style={[
+                {
+                  minHeight: 44,
+                  paddingHorizontal: 12,
+                  borderRadius: 999,
+                  borderWidth: 1,
+                  borderColor: palette.border,
+                  backgroundColor: palette.surfaceSubtle,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 6,
+                },
+                webPointer,
+              ]}
             >
-              More options
-            </Text>
-            <Text style={[label, { fontWeight: '500' }]}>
-              {draft.weekdays.length > 0 ? formatHabitSchedule(draft.weekdays) : 'No days chosen'} ·{' '}
-              {categoryLabel} · color and icon
-            </Text>
+              <Ionicons
+                name={resolveHabitIconGlyph(starter.icon)}
+                size={14}
+                color={palette.inkSoft}
+              />
+              <Text style={label}>{starter.name}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+      ) : null}
+
+      <View style={{ flexDirection: 'row', gap: 12 }}>
+        <View style={{ gap: 6 }}>
+          <Text style={label}>Times a day</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <StepButton
+              icon="remove"
+              label="Decrease daily target"
+              onPress={() => patch({ targetText: stepTargetText(draft.targetText, -1) })}
+            />
+            <TextInput
+              accessibilityLabel="Daily target value"
+              value={draft.targetText}
+              onChangeText={(text) => patch({ targetText: sanitizeTargetText(text) })}
+              keyboardType="numeric"
+              style={[
+                field,
+                {
+                  width: 52,
+                  paddingHorizontal: 4,
+                  textAlign: 'center',
+                  fontFamily: MONO_FONT,
+                  fontSize: 18,
+                },
+              ]}
+            />
+            <StepButton
+              icon="add"
+              label="Increase daily target"
+              onPress={() => patch({ targetText: stepTargetText(draft.targetText, 1) })}
+            />
           </View>
-          <Ionicons
-            name={moreOpen ? 'chevron-up' : 'chevron-down'}
-            size={20}
-            color={palette.inkSoft}
-          />
-        </Pressable>
-
-        {moreOpen ? (
-          <>
-            <View style={{ gap: 8 }}>
-              <Text style={label}>Days</Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {SCHEDULES.map((schedule) => (
-                  <FilterChip
-                    key={schedule.id}
-                    label={schedule.label}
-                    active={!customDays && preset === schedule.id}
-                    accent={draft.color}
-                    onPress={() => {
-                      setCustomDays(false);
-                      patch({ weekdays: schedule.days });
-                    }}
-                  />
-                ))}
-                <FilterChip
-                  label="Custom"
-                  active={customDays}
-                  accent={draft.color}
-                  onPress={() => setCustomDays(true)}
-                />
-              </View>
-              {customDays ? (
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                  {ALL_HABIT_WEEKDAYS.map((day) => (
-                    <FilterChip
-                      key={day}
-                      label={DAY_NAMES[day - 1]}
-                      active={draft.weekdays.includes(day)}
-                      accent={draft.color}
-                      onPress={() =>
-                        patch({
-                          weekdays: normalizeHabitWeekdays(
-                            draft.weekdays.includes(day)
-                              ? draft.weekdays.filter((d) => d !== day)
-                              : [...draft.weekdays, day],
-                          ),
-                        })
-                      }
-                    />
-                  ))}
-                </View>
-              ) : null}
-            </View>
-
-            <View style={{ gap: 8 }}>
-              <Text style={label}>Time of day</Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {CATEGORIES.map((category) => (
-                  <FilterChip
-                    key={category.id}
-                    label={category.label}
-                    active={draft.category === category.id}
-                    accent={draft.color}
-                    onPress={() => patch({ category: category.id })}
-                  />
-                ))}
-              </View>
-            </View>
-
-            <View style={{ gap: 8 }}>
-              <Text style={label}>Color</Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                {SWATCHES.map((swatch) => {
-                  const selected = draft.color === swatch.hex;
-                  return (
-                    <Pressable
-                      key={swatch.hex}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Select ${swatch.name} color`}
-                      {...selectedProps(selected)}
-                      onPress={() => {
-                        playSound('tap');
-                        patch({ color: swatch.hex });
-                      }}
-                      style={[
-                        {
-                          width: 44,
-                          height: 44,
-                          borderRadius: 99,
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          borderWidth: 2.5,
-                          borderColor: selected ? palette.ink : 'transparent',
-                        },
-                        webPointer,
-                      ]}
-                    >
-                      <View
-                        style={{
-                          width: 32,
-                          height: 32,
-                          borderRadius: 99,
-                          backgroundColor: swatch.hex,
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                        }}
-                      >
-                        {selected ? (
-                          <Ionicons name="checkmark" size={17} color={pickOnFillInk(swatch.hex)} />
-                        ) : null}
-                      </View>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-
-            <View style={{ gap: 8 }}>
-              <Text style={label}>Icon</Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                {ICON_OPTIONS.map((option) => {
-                  const selected = draft.icon === option.id;
-                  return (
-                    <Pressable
-                      key={option.id}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Select ${option.label} icon`}
-                      {...selectedProps(selected)}
-                      onPress={() => {
-                        playSound('tap');
-                        patch({ icon: option.id });
-                      }}
-                      style={[
-                        {
-                          width: 46,
-                          height: 46,
-                          borderRadius: 14,
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          backgroundColor: selected ? draft.color : palette.surfaceSubtle,
-                          borderWidth: 1.5,
-                          borderColor: selected ? palette.ink : palette.border,
-                        },
-                        webPointer,
-                      ]}
-                    >
-                      <Ionicons
-                        name={resolveHabitIconGlyph(option.id)}
-                        size={20}
-                        color={selected ? pickOnFillInk(draft.color) : palette.inkSoft}
-                      />
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-          </>
-        ) : null}
-
-        {error ? (
-          <Text accessibilityRole="alert" style={[STUDIO_TYPE.label, { color: palette.coral }]}>
-            {error}
-          </Text>
-        ) : null}
-
-        <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10 }}>
-          <TactileButton label="Cancel" tone="surface" disabled={saving} onPress={onClose} />
-          <TactileButton
-            label={saving ? 'Saving...' : mode === 'create' ? 'Create Habit' : 'Save Changes'}
-            tone="green"
-            disabled={!draft.name.trim() || saving}
-            onPress={() => void save()}
+        </View>
+        <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
+          <Text style={label}>Unit (optional)</Text>
+          <TextInput
+            accessibilityLabel="Unit label"
+            value={draft.unit}
+            onChangeText={(unit) => patch({ unit })}
+            placeholder="e.g. glasses"
+            placeholderTextColor={palette.inkMuted}
+            maxLength={24}
+            style={[field, { width: '100%' }]}
           />
         </View>
-      </TactileCard>
+      </View>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={moreOpen ? 'Hide more options' : 'Show more options'}
+        aria-expanded={moreOpen}
+        onPress={() => {
+          playSound('tick');
+          setMoreOpen((open) => !open);
+        }}
+        style={[
+          {
+            minHeight: 48,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 10,
+            borderTopWidth: 1,
+            borderTopColor: palette.border,
+            paddingTop: 10,
+          },
+          webPointer,
+        ]}
+      >
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text
+            style={{
+              fontFamily: DISPLAY_FONT,
+              fontWeight: '800',
+              fontSize: 15,
+              color: palette.ink,
+            }}
+          >
+            More options
+          </Text>
+          <Text style={[label, { fontWeight: '500' }]}>
+            {draft.weekdays.length > 0 ? formatHabitSchedule(draft.weekdays) : 'No days chosen'} ·{' '}
+            {categoryLabel} · color and icon
+          </Text>
+        </View>
+        <Ionicons
+          name={moreOpen ? 'chevron-up' : 'chevron-down'}
+          size={20}
+          color={palette.inkSoft}
+        />
+      </Pressable>
+
+      {moreOpen ? (
+        <>
+          <View style={{ gap: 8 }}>
+            <Text style={label}>Days</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {SCHEDULES.map((schedule) => (
+                <FilterChip
+                  key={schedule.id}
+                  label={schedule.label}
+                  active={!customDays && preset === schedule.id}
+                  accent={draft.color}
+                  onPress={() => {
+                    setCustomDays(false);
+                    patch({ weekdays: schedule.days });
+                  }}
+                />
+              ))}
+              <FilterChip
+                label="Custom"
+                active={customDays}
+                accent={draft.color}
+                onPress={() => setCustomDays(true)}
+              />
+            </View>
+            {customDays ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                {ALL_HABIT_WEEKDAYS.map((day) => (
+                  <FilterChip
+                    key={day}
+                    label={DAY_NAMES[day - 1]}
+                    active={draft.weekdays.includes(day)}
+                    accent={draft.color}
+                    onPress={() =>
+                      patch({
+                        weekdays: normalizeHabitWeekdays(
+                          draft.weekdays.includes(day)
+                            ? draft.weekdays.filter((d) => d !== day)
+                            : [...draft.weekdays, day],
+                        ),
+                      })
+                    }
+                  />
+                ))}
+              </View>
+            ) : null}
+          </View>
+
+          <View style={{ gap: 8 }}>
+            <Text style={label}>Time of day</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {CATEGORIES.map((category) => (
+                <FilterChip
+                  key={category.id}
+                  label={category.label}
+                  active={draft.category === category.id}
+                  accent={draft.color}
+                  onPress={() => patch({ category: category.id })}
+                />
+              ))}
+            </View>
+          </View>
+
+          <View style={{ gap: 8 }}>
+            <Text style={label}>Color</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {SWATCHES.map((swatch) => {
+                const selected = draft.color === swatch.hex;
+                return (
+                  <Pressable
+                    key={swatch.hex}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Select ${swatch.name} color`}
+                    {...selectedProps(selected)}
+                    onPress={() => {
+                      playSound('tap');
+                      patch({ color: swatch.hex });
+                    }}
+                    style={[
+                      {
+                        width: 44,
+                        height: 44,
+                        borderRadius: 99,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        borderWidth: 2.5,
+                        borderColor: selected ? palette.ink : 'transparent',
+                      },
+                      webPointer,
+                    ]}
+                  >
+                    <View
+                      style={{
+                        width: 32,
+                        height: 32,
+                        borderRadius: 99,
+                        backgroundColor: swatch.hex,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      {selected ? (
+                        <Ionicons name="checkmark" size={17} color={pickOnFillInk(swatch.hex)} />
+                      ) : null}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+
+          <View style={{ gap: 8 }}>
+            <Text style={label}>Icon</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {ICON_OPTIONS.map((option) => {
+                const selected =
+                  resolveHabitIconGlyph(draft.icon) === resolveHabitIconGlyph(option.id);
+                return (
+                  <Pressable
+                    key={option.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Select ${option.label} icon`}
+                    {...selectedProps(selected)}
+                    onPress={() => {
+                      playSound('tap');
+                      patch({ icon: option.id });
+                    }}
+                    style={[
+                      {
+                        width: 46,
+                        height: 46,
+                        borderRadius: 14,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: selected ? draft.color : palette.surfaceSubtle,
+                        borderWidth: 1.5,
+                        borderColor: selected ? palette.ink : palette.border,
+                      },
+                      webPointer,
+                    ]}
+                  >
+                    <Ionicons
+                      name={resolveHabitIconGlyph(option.id)}
+                      size={20}
+                      color={selected ? pickOnFillInk(draft.color) : palette.inkSoft}
+                    />
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        </>
+      ) : null}
     </V2ModalDialog>
   );
 }

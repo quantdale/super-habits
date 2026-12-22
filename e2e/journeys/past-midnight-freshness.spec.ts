@@ -169,7 +169,7 @@ test.describe
     await expect(detailsBtn).toBeVisible({ timeout: 15_000 });
     await detailsBtn
       .locator('..')
-      .getByRole('button', { name: 'Check In Today', exact: true })
+      .getByRole('button', { name: /^Check in: / })
       .click();
     await expect(habitsPanel.getByRole('button', { name: detailsLabel(1) }).first()).toBeVisible({
       timeout: 15_000,
@@ -215,7 +215,7 @@ test.describe
     const detailsBtn = habitsPanel.getByRole('button', { name: detailsLabel(0) }).first();
     await expect(detailsBtn).toBeVisible({ timeout: 15_000 });
     await expect(
-      detailsBtn.locator('..').getByRole('button', { name: 'Check In Today', exact: true }),
+      detailsBtn.locator('..').getByRole('button', { name: /^Check in: / }),
     ).toBeVisible();
     await expectRows(
       page,

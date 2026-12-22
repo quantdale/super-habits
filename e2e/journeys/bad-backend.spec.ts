@@ -109,7 +109,7 @@ async function addHabitViaUi(page: Page, name: string): Promise<void> {
   await switchSection(page, 'habits');
   const panel = page.locator('#sh-section-panel-habits');
   const nameField = page.getByLabel('Habit name');
-  await panel.getByRole('button', { name: 'Add habit', exact: true }).first().click();
+  await panel.getByRole('button', { name: 'New Habit', exact: true }).first().click();
   await nameField.waitFor({ state: 'visible', timeout: 8_000 });
   await nameField.fill(name);
   await page.getByLabel('Daily target value').fill('1');

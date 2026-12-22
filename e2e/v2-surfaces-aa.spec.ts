@@ -15,7 +15,7 @@ import { auditPage } from './helpers/a11yAudit';
  *
  * Covers:
  * - All 7 live V2 studios (`overview`, `habits`, `todos`, `pomodoro`,
- *   `workout`, `calories`, `momentum`) + the `Quick Add` (`Add to Your Day`)
+ *   `workout`, `calories`, `momentum`) + the `Quick Add`
  *   overlay across ALL 4 real V2 world themes (`superhabits.v3.worldTheme`:
  *   `atelier`, `obsidian`, `terrarium`, `sunset`).
  * - The full-screen `Settings` modal across the Pop/NativeWind Settings themes
@@ -99,13 +99,13 @@ const STUDIO_SURFACES: readonly Surface[] = [
     open: async (page) => {
       await switchSection(page, 'overview');
       await page.getByRole('button', { name: 'Quick Add', exact: true }).first().click();
-      await expect(page.getByRole('dialog', { name: 'Add to Your Day' })).toBeVisible({
+      await expect(page.getByRole('dialog', { name: 'Quick Add' })).toBeVisible({
         timeout: 15_000,
       });
     },
     close: async (page) => {
       await page.keyboard.press('Escape');
-      await expect(page.getByRole('dialog', { name: 'Add to Your Day' })).toHaveCount(0);
+      await expect(page.getByRole('dialog', { name: 'Quick Add' })).toHaveCount(0);
     },
   },
 ];

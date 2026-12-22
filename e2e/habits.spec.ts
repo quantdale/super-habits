@@ -27,7 +27,7 @@ async function openAddHabitModal(page: Page) {
   await expect(panel.getByText('Habits', { exact: true }).first()).toBeVisible({ timeout: 15_000 });
   const nameField = page.getByLabel('Habit name');
   for (let attempt = 0; attempt < 3; attempt++) {
-    await panel.getByRole('button', { name: 'Add habit', exact: true }).first().click();
+    await panel.getByRole('button', { name: 'New Habit', exact: true }).first().click();
     try {
       await nameField.waitFor({ state: 'visible', timeout: 8_000 });
       return;
@@ -88,6 +88,41 @@ test.describe('Habits', () => {
     await expect(dialog.getByRole('button', { name: 'Cancel', exact: true })).toBeVisible();
   });
 
+  test('a long habit editor keeps its title, Close and actions on screen while it scrolls', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await openAddHabitModal(page);
+    const dialog = page.getByRole('dialog', { name: 'New Habit' });
+    await dialog.getByRole('button', { name: 'Show more options', exact: true }).click();
+    const lastChoice = dialog.getByRole('button', { name: 'Select Leaf icon', exact: true });
+    await expect(lastChoice).not.toBeInViewport({ ratio: 1 });
+    await lastChoice.scrollIntoViewIfNeeded();
+    await expect(lastChoice).toBeInViewport({ ratio: 1 });
+    await expect(dialog.getByLabel('Habit name')).not.toBeInViewport();
+    await expect(dialog.getByRole('heading', { name: 'New Habit' })).toBeInViewport({ ratio: 1 });
+    for (const name of ['Close new habit modal', 'Cancel', 'Create Habit']) {
+      await expect(dialog.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 });
+    }
+  });
+
+  test('editing replaces the habit details, then focus returns step by step', async ({ page }) => {
+    await createHabit(page, 'Stretch', 1);
+    const row = habitDetailsButton(page, 'Stretch');
+    await row.focus();
+    await page.keyboard.press('Enter');
+    const detail = page.getByRole('dialog', { name: 'Stretch' });
+    await detail.getByRole('button', { name: 'Edit', exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'Edit Habit' })).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(detail).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(row).toBeFocused();
+  });
+
   test('creating a habit via keyboard Tab + Enter persists across reload', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await openAddHabitModal(page);
@@ -125,7 +160,7 @@ test.describe('Habits', () => {
   test('shows empty state when no habits exist', async ({ page }) => {
     const panel = page.locator('#sh-section-panel-habits');
     await expect(panel.getByText('Start your first daily habit', { exact: true })).toBeVisible();
-    await expect(panel.getByRole('button', { name: 'Add habit', exact: true })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'New Habit', exact: true })).toBeVisible();
   });
 
   test('does not add habit with empty name', async ({ page }) => {
@@ -164,9 +199,9 @@ test.describe('Habits', () => {
   test('increments habit completion', async ({ page }) => {
     await createHabit(page, 'Meditate', 1);
     const card = habitDetailsButton(page, 'Meditate').locator('..');
-    await card.getByRole('button', { name: 'Check In Today', exact: true }).click();
+    await card.getByRole('button', { name: /^Check in: / }).click();
     await dismissMilestoneIfOpen(page);
-    await expect(card.getByRole('button', { name: 'Completed', exact: true })).toBeVisible({
+    await expect(card.getByRole('button', { name: /^Completed: / })).toBeVisible({
       timeout: 15_000,
     });
     await expect(habitDetailsButton(page, 'Meditate')).toHaveAttribute(
@@ -192,10 +227,10 @@ test.describe('Habits', () => {
   }) => {
     await createHabit(page, 'Raed a book', 1);
     const card = habitDetailsButton(page, 'Raed a book').locator('..');
-    await card.getByRole('button', { name: 'Check In Today', exact: true }).click();
+    await card.getByRole('button', { name: /^Check in: / }).click();
     // The only habit due completes the day, so the milestone always opens.
     await page.getByRole('button', { name: 'Celebrate', exact: true }).click();
-    await expect(card.getByRole('button', { name: 'Completed', exact: true })).toBeVisible();
+    await expect(card.getByRole('button', { name: /^Completed: / })).toBeVisible();
 
     await openHabitDetails(page, 'Raed a book');
     await page
@@ -235,7 +270,7 @@ test.describe('Habits', () => {
     await opener.click();
     const dialog = page.getByRole('dialog', { name: 'Today’s monument' });
     await expect(dialog.getByRole('button', { name: 'Camera angle Aerial' })).toBeVisible();
-    await expect(dialog.getByRole('button', { name: 'Open Architectural Almanac' })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Open Almanac' })).toBeVisible();
     await expect(dialog.locator('canvas')).toHaveCount(1, { timeout: 15_000 });
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -295,27 +330,23 @@ test.describe('Scheduled habits', () => {
     // Monday 2026-08-10: scheduled and due today.
     await expect(panel.getByText(/Mon \/ Wed \/ Fri/)).toBeVisible();
     const gymCard = () => habitDetailsButton(page, 'Gym').locator('..');
-    await expect(
-      gymCard().getByRole('button', { name: 'Check In Today', exact: true }),
-    ).toBeVisible();
+    await expect(gymCard().getByRole('button', { name: /^Check in: / })).toBeVisible();
 
     // Tuesday 2026-08-11: neutral rest day, excluded from today's due count.
     await advanceToNextDay(page);
     await expect(panel.getByRole('button', { name: 'All (0)', exact: true })).toBeVisible();
     await expect(panel.getByText('Resting today (1)', { exact: true })).toBeVisible();
     await expect(panel.getByText('Scheduled rest day', { exact: true })).toBeVisible();
-    await expect(
-      gymCard().getByRole('button', { name: 'Check In Today', exact: true }),
-    ).toHaveCount(0);
+    await expect(gymCard().getByRole('button', { name: /^Check in: / })).toHaveCount(0);
 
     // Wednesday 2026-08-12: scheduled again and checkable.
     await advanceToNextDay(page);
     await expect(panel.getByRole('button', { name: 'All (1)', exact: true })).toBeVisible();
-    const checkIn = gymCard().getByRole('button', { name: 'Check In Today', exact: true });
+    const checkIn = gymCard().getByRole('button', { name: /^Check in: / });
     await expect(checkIn).toBeVisible();
     await checkIn.click();
     await dismissMilestoneIfOpen(page);
-    await expect(gymCard().getByRole('button', { name: 'Completed', exact: true })).toBeVisible({
+    await expect(gymCard().getByRole('button', { name: /^Completed: / })).toBeVisible({
       timeout: 10_000,
     });
     await expectRows(
@@ -342,17 +373,17 @@ test.describe('Scheduled habits', () => {
     const card = () => habitDetailsButton(page, 'Read target history').locator('..');
 
     // Aug 10: effective target is 1 -> binary check-in completes the day.
-    await card().getByRole('button', { name: 'Check In Today', exact: true }).click();
+    await card()
+      .getByRole('button', { name: /^Check in: / })
+      .click();
     await dismissMilestoneIfOpen(page);
-    await expect(card().getByRole('button', { name: 'Completed', exact: true })).toBeVisible({
+    await expect(card().getByRole('button', { name: /^Completed: / })).toBeVisible({
       timeout: 10_000,
     });
 
     // Aug 11: effective target rises to 2 while Aug 10 remains complete (streak = 1d).
     await advanceToNextDay(page);
-    await expect(
-      card().getByRole('button', { name: 'Check in +1 (0/2)', exact: true }),
-    ).toBeVisible();
+    await expect(card().getByRole('button', { name: /^\+1 \(0\/2\) / })).toBeVisible();
     await expect(habitDetailsButton(page, 'Read target history')).toHaveAttribute(
       'aria-label',
       /^Open Read target history details\. 0 of 2\b.*1 day streak$/,

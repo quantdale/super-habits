@@ -490,7 +490,7 @@ test.describe('W15 overlays', () => {
   test('quick capture sheet (phone, light)', async ({ page }) => {
     await openWithFixture(page, PHONE, 'TYPICAL');
     await page.getByRole('button', { name: 'Quick Add', exact: true }).first().click();
-    await expect(page.getByRole('dialog', { name: 'Add to Your Day' })).toBeVisible({
+    await expect(page.getByRole('dialog', { name: 'Quick Add' })).toBeVisible({
       timeout: 20_000,
     });
     await capture(page, 'quick-capture-390-light');

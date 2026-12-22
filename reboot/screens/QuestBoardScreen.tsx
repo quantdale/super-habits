@@ -29,7 +29,8 @@ import {
   TactileCard,
 } from '@/reboot/components/TactileKit';
 import { pressedProps } from '@/reboot/components/pressedProps';
-import { V2ModalDialog } from '@/reboot/components/V2ModalDialog';
+import { V2DialogHeader, V2ModalDialog } from '@/reboot/components/V2ModalDialog';
+import { followFocus, rowNativeId, rowNeighbours } from '@/reboot/components/rowFocus';
 import { LivingTaskConservatory } from '@/reboot/components/botanical/LivingTaskConservatory';
 import { CULTIVAR_META, type PlantSpeciesId } from '@/reboot/progression/botanicalCatalog';
 import { TASKS_PER_PLANT, describeBotanicalStage } from '@/reboot/progression/taskConservatory';
@@ -42,6 +43,8 @@ import { useDailyColumns } from './useDailyColumns';
 const BOTANICAL_MILESTONE_STEPS = new Set([1, 5, 10, 15, 17]);
 
 const WEB_POINTER_STYLE: ViewStyle | null = Platform.OS === 'web' ? { cursor: 'pointer' } : null;
+
+const LIST_HEADING_ID = 'tasks-heading';
 
 type QuestTodoRowProps = {
   todo: Todo;
@@ -103,7 +106,10 @@ const QuestTodoRow = React.memo(function QuestTodoRow({
   );
 
   return (
-    <View style={[rowCardStyle, menuOpen ? { alignItems: 'flex-start' } : null]}>
+    <View
+      nativeID={rowNativeId(todo.id)}
+      style={[rowCardStyle, menuOpen ? { alignItems: 'flex-start' } : null]}
+    >
       <TaskCheckbox todo={todo} onToggle={onToggle} />
       <View style={[styles.todoContent, menuOpen ? { paddingTop: 11 } : null]}>
         <Text
@@ -251,7 +257,7 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
         });
         fx.playSound('pop');
         fx.triggerBurst({
-          title: 'Task captured',
+          title: 'Task added',
           subtitle: clean,
           color: submittedPriority === 'urgent' ? palette.coral : palette.blue,
         });
@@ -276,6 +282,11 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
     await next;
   };
 
+  const visibleIdsRef = useRef<string[]>([]);
+  useEffect(() => {
+    visibleIdsRef.current = visibleTodos.map((todo) => todo.id);
+  }, [visibleTodos]);
+
   const conservatoryRef = useRef(data.taskConservatory);
   useEffect(() => {
     conservatoryRef.current = data.taskConservatory;
@@ -285,6 +296,8 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
     async (todo: Todo) => {
       if (togglingIdsRef.current.has(todo.id)) return;
       togglingIdsRef.current.add(todo.id);
+      const settleFocus = followFocus();
+      const others = rowNeighbours(visibleIdsRef.current, todo.id);
 
       const prevTotal = conservatoryRef.current.totalCompletedTasks;
       const growingPlant = conservatoryRef.current.activePlant;
@@ -292,6 +305,7 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
 
       try {
         const becomingDone = await data.flipTodo(todo);
+        await settleFocus(others, LIST_HEADING_ID);
         if (wasIncomplete && becomingDone) {
           setGrowthPulseKey((k) => k + 1);
           const nextTotal = prevTotal + 1;
@@ -305,7 +319,7 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
                 : growingPlant.species.name;
             fx.triggerMilestone({
               title: `${specimenLabel} Matured!`,
-              subtitle: `Plant #${growingPlant.plantNumber} reached ${TASKS_PER_PLANT}/${TASKS_PER_PLANT}. Joined your Botanical Conservatory!`,
+              subtitle: `Plant #${growingPlant.plantNumber} reached ${TASKS_PER_PLANT}/${TASKS_PER_PLANT}. Joined your Conservatory!`,
               xp: 0,
               badgeKind: 'bloom',
               accentColor:
@@ -407,7 +421,7 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
   const handleRequestRowDelete = useCallback(
     (todo: Todo) => {
       fx.playSound('tap');
-      setOpenMenuTodoId(null);
+      // The menu stays open behind the question so that Cancel returns focus to it.
       setConfirmDeleteTodo(todo);
     },
     [fx],
@@ -563,7 +577,6 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
                 setOptionsOpen((v) => !v);
               }}
               accessibilityRole="button"
-              accessibilityLabel="Toggle task options"
               aria-expanded={composerExpanded}
               style={[
                 {
@@ -766,15 +779,21 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
+          flexWrap: 'wrap',
           minHeight: 52,
           gap: 12,
         }}
       >
-        <Text accessibilityRole="header" style={{ ...STUDIO_TYPE.title, color: palette.ink }}>
+        <Text
+          nativeID={LIST_HEADING_ID}
+          accessibilityRole="header"
+          {...(Platform.OS === 'web' ? { tabIndex: -1 } : null)}
+          style={{ ...STUDIO_TYPE.title, color: palette.ink }}
+        >
           Tasks
         </Text>
         {!showPlantPanel ? (
-          <GrowthDisclosure kind="tasks" animateKey={growthPulseKey} onPress={openConservatory} />
+          <GrowthDisclosure animateKey={growthPulseKey} onPress={openConservatory} />
         ) : null}
       </View>
 
@@ -826,72 +845,72 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
       <V2ModalDialog
         visible={conservatoryOpen}
         title="Conservatory"
-        scroll
-        backdropStyle={styles.modalBackdrop}
+        maxWidth={760}
+        backdropStyle={{ padding: 8 }}
+        bodyStyle={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, gap: 0 }}
         onClose={() => setConservatoryOpen(false)}
+        header={
+          <V2DialogHeader
+            title="Conservatory"
+            closeLabel="Close conservatory"
+            onClose={() => setConservatoryOpen(false)}
+          />
+        }
       >
-        <View style={{ width: '100%', maxWidth: 760, gap: 10 }}>
-          <TactileButton
-            label="Close"
-            icon="close"
-            tone="surface"
-            accessibilityLabel="Close conservatory"
-            style={{ alignSelf: 'flex-end' }}
-            onPress={() => setConservatoryOpen(false)}
-          />
-          <LivingTaskConservatory
-            conservatory={data.taskConservatory}
-            growthPulseKey={growthPulseKey}
-            onSelectNextSeed={(id) => void handleSelectNextSeed(id)}
-            onOpenPassport={() => {
-              setConservatoryOpen(false);
-              nav.setActiveDestination('momentum');
-            }}
-          />
-        </View>
+        <LivingTaskConservatory
+          conservatory={data.taskConservatory}
+          growthPulseKey={growthPulseKey}
+          onSelectNextSeed={(id) => void handleSelectNextSeed(id)}
+          onOpenPassport={() => {
+            setConservatoryOpen(false);
+            nav.setActiveDestination('momentum');
+          }}
+        />
       </V2ModalDialog>
 
       {/* CONFIRM DELETE TASK MODAL (P09) */}
       <V2ModalDialog
         visible={confirmDeleteTodo !== null}
-        transparent
-        animationType="fade"
         title="Remove Task"
-        backdropStyle={styles.modalBackdrop}
+        maxWidth={440}
         onClose={() => setConfirmDeleteTodo(null)}
-      >
-        <TactileCard variant="hero" style={{ width: '100%', maxWidth: 420, padding: 24, gap: 14 }}>
-          <Text
+        header={
+          <V2DialogHeader
+            title="Remove this task?"
+            closeLabel="Close remove task"
+            onClose={() => setConfirmDeleteTodo(null)}
+          />
+        }
+        footer={
+          <View
             style={{
-              fontFamily: DISPLAY_FONT,
-              fontWeight: '800',
-              fontSize: 22,
-              color: palette.ink,
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              justifyContent: 'flex-end',
+              gap: 10,
             }}
           >
-            Remove this task?
-          </Text>
-          <Text style={{ fontFamily: SANS_FONT, fontSize: 14, color: palette.inkSoft }}>
-            “{confirmDeleteTodo?.title}” will be removed from your task list.
-          </Text>
-          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10 }}>
             <TactileButton
               label="Cancel"
               tone="surface"
-              size="md"
               onPress={() => setConfirmDeleteTodo(null)}
             />
             <TactileButton
               label="Delete Task"
               icon="trash"
               tone="coral"
-              size="md"
               onPress={async () => {
                 const target = confirmDeleteTodo;
                 if (!target) return;
+                const settleFocus = followFocus();
+                const others = rowNeighbours(
+                  visibleTodos.map((item) => item.id),
+                  target.id,
+                );
                 try {
                   await data.deleteTodoById(target.id);
                   setConfirmDeleteTodo(null);
+                  void settleFocus(others, LIST_HEADING_ID);
                 } catch (err) {
                   fx.showError(
                     'Could not delete task',
@@ -901,20 +920,17 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
               }}
             />
           </View>
-        </TactileCard>
+        }
+      >
+        <Text style={{ ...STUDIO_TYPE.body, color: palette.inkSoft }}>
+          “{confirmDeleteTodo?.title}” will be removed from your task list.
+        </Text>
       </V2ModalDialog>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(14, 13, 21, 0.65)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 20,
-  },
   todoContent: {
     flex: 1,
     minWidth: 0,

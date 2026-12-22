@@ -1,13 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { TactileCard } from '@/reboot/components/TactileKit';
+import { pressedProps } from '@/reboot/components/pressedProps';
 import { Monument3DCanvas } from '@/reboot/components/monument3d/Monument3DCanvas';
 import { CAMERA_PRESETS, type CameraPresetId } from '@/reboot/components/monument3d/cameraPresets';
 import { MAX_STRUCTURAL_STAGES, type TodayAlmanacState } from '@/reboot/progression/almanacEngine';
 import { MONUMENTS_BY_ID, type MonumentId } from '@/reboot/progression/almanacCatalog';
 import { useRebootFX } from '@/reboot/rebootFxContext';
-import { DISPLAY_FONT, MONO_FONT, SANS_FONT, SERIF_FONT, useWorldTheme } from '@/reboot/theme';
+import { DISPLAY_FONT, MONO_FONT, SANS_FONT, STUDIO_TYPE, useWorldTheme } from '@/reboot/theme';
 
 export type LivingHabitMonumentProps = {
   almanac: TodayAlmanacState;
@@ -107,7 +107,7 @@ export function LivingHabitMonument({
       return `Annual Festival · ${occasion}`;
     }
     const dayNum = activeMonument.dayOfMonth ?? calendarMonument.dayOfMonth ?? 1;
-    return `Day ${dayNum} · Architectural Almanac`;
+    return `Day ${dayNum} · Almanac`;
   }, [activeMonument, calendarMonument, matchedActiveFestival]);
 
   const nextFestivalMeta = useMemo(() => {
@@ -139,14 +139,8 @@ export function LivingHabitMonument({
   const overlayInk = effectiveDark ? '#F5F0E6' : '#1C1A24';
   const overlayInkSoft = effectiveDark ? '#C9CFE2' : '#4A4658';
 
-  // Emerald-gold collected badge (>= 7.5:1 contrast in every theme)
-  const collectedBg = '#145E3B';
-  const collectedFg = '#FFF5D6';
+  // Emerald-gold edge of the completed track
   const collectedBorder = '#E2B249';
-
-  // Bonus embellishment badge (>= 7:1 contrast)
-  const bonusBadgeBg = effectiveDark ? '#F3C14B' : '#6A4107';
-  const bonusBadgeFg = effectiveDark ? '#191306' : '#FFF9EB';
 
   const statusSummaryA11y = almanac.isCollectedToday
     ? `Collected${embellishmentTier > 0 ? `, plus ${embellishmentTier} of 4 bonus embellishments` : ''}`
@@ -216,7 +210,7 @@ export function LivingHabitMonument({
         {activeMonument.name}
       </Text>
 
-      {/* Region Tag + Status Badges */}
+      {/* Region Tag */}
       <View
         style={{
           flexDirection: 'row',
@@ -246,83 +240,6 @@ export function LivingHabitMonument({
             {activeMonument.regionTag}
           </Text>
         </View>
-
-        {almanac.isCollectedToday ? (
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 4,
-              paddingHorizontal: 8,
-              paddingVertical: 2,
-              borderRadius: 999,
-              backgroundColor: collectedBg,
-              borderWidth: 1,
-              borderColor: collectedBorder,
-            }}
-          >
-            <Ionicons name="checkmark-circle" size={11} color={collectedFg} />
-            <Text
-              style={{
-                fontFamily: MONO_FONT,
-                fontWeight: '800',
-                fontSize: 10,
-                letterSpacing: 0.5,
-                color: collectedFg,
-              }}
-            >
-              COLLECTED
-            </Text>
-          </View>
-        ) : (
-          <View
-            style={{
-              paddingHorizontal: 8,
-              paddingVertical: 2,
-              borderRadius: 999,
-              backgroundColor: activePillColors.bg,
-            }}
-          >
-            <Text
-              style={{
-                fontFamily: MONO_FONT,
-                fontWeight: '800',
-                fontSize: 10,
-                letterSpacing: 0.4,
-                color: activePillColors.fg,
-              }}
-            >
-              {structuralStage}/{MAX_STRUCTURAL_STAGES}
-            </Text>
-          </View>
-        )}
-
-        {embellishmentTier > 0 ? (
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 3,
-              paddingHorizontal: 8,
-              paddingVertical: 2,
-              borderRadius: 999,
-              backgroundColor: bonusBadgeBg,
-            }}
-          >
-            <Ionicons name="sparkles" size={10} color={bonusBadgeFg} />
-            <Text
-              style={{
-                fontFamily: MONO_FONT,
-                fontWeight: '800',
-                fontSize: 10,
-                letterSpacing: 0.3,
-                color: bonusBadgeFg,
-              }}
-            >
-              +{embellishmentTier}/4 Bonus
-            </Text>
-          </View>
-        ) : null}
       </View>
     </View>
   );
@@ -367,13 +284,7 @@ export function LivingHabitMonument({
   );
 
   return (
-    <TactileCard
-      variant="hero"
-      style={{
-        overflow: 'hidden',
-        backgroundColor: palette.surface,
-      }}
-    >
+    <View>
       {/* NARROW MOBILE HEADER BAR (keeps the 3D monument canvas 100% unobstructed on phones) */}
       {isNarrow ? (
         <View
@@ -508,6 +419,7 @@ export function LivingHabitMonument({
                   accessibilityRole="button"
                   accessibilityLabel={`Camera angle ${label}`}
                   accessibilityState={{ selected: active }}
+                  {...pressedProps(active)}
                   onPress={() => {
                     playSound('tap');
                     setCameraPreset(presetId);
@@ -597,6 +509,7 @@ export function LivingHabitMonument({
                   accessibilityRole="button"
                   accessibilityLabel={`Switch monument to ${choice.name} (${kindTag})`}
                   accessibilityState={{ selected }}
+                  {...pressedProps(selected)}
                   onPress={() => {
                     playSound('tap');
                     onSelectMonumentOverride(choice.id);
@@ -722,84 +635,27 @@ export function LivingHabitMonument({
           gap: 12,
         }}
       >
-        {/* Headline & Subline */}
-        <View style={{ gap: 2 }}>
-          <Text
-            style={{
-              fontFamily: DISPLAY_FONT,
-              fontWeight: '800',
-              fontSize: isNarrow ? 15.5 : 17,
-              letterSpacing: -0.25,
-              color: palette.ink,
-            }}
-          >
-            {almanac.headline}
-          </Text>
-          <Text
-            style={{
-              fontFamily: SERIF_FONT,
-              fontStyle: 'italic',
-              fontSize: 13,
-              lineHeight: 18,
-              color: palette.inkSoft,
-            }}
-          >
-            {almanac.subline}
-          </Text>
-        </View>
-
-        {/* 0% -> 75% Structural Construction Track (16 Ticks + 75% Complete Marker) */}
+        {/* 0% -> 75% Structural Construction Track (16 ticks) */}
         <View style={{ gap: 6 }}>
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: 6,
-            }}
-          >
-            <Text
-              style={{
-                fontFamily: MONO_FONT,
-                fontWeight: '800',
-                fontSize: 10.5,
-                letterSpacing: 0.4,
-                color: palette.inkSoft,
-              }}
-            >
-              STRUCTURE · {structuralStage}/{MAX_STRUCTURAL_STAGES} STAGES ({pctComplete}%)
+          <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+            {almanac.isCollectedToday ? (
+              <Ionicons name="checkmark-circle" size={18} color={palette.green} />
+            ) : null}
+            <Text style={{ ...STUDIO_TYPE.section, color: palette.ink }}>
+              {almanac.isCollectedToday
+                ? `Collected${embellishmentTier > 0 ? ` · +${embellishmentTier}/4 bonus` : ''}`
+                : `Stage ${structuralStage} of ${MAX_STRUCTURAL_STAGES}`}
             </Text>
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 4,
-                paddingHorizontal: 8,
-                paddingVertical: 2,
-                borderRadius: 999,
-                backgroundColor: almanac.isCollectedToday ? collectedBg : palette.surfaceSubtle,
-                borderWidth: 1,
-                borderColor: almanac.isCollectedToday ? collectedBorder : palette.border,
-              }}
-            >
-              <Ionicons
-                name={almanac.isCollectedToday ? 'ribbon' : 'flag-outline'}
-                size={11}
-                color={almanac.isCollectedToday ? collectedFg : palette.inkSoft}
-              />
-              <Text
-                style={{
-                  fontFamily: MONO_FONT,
-                  fontWeight: '800',
-                  fontSize: 10,
-                  color: almanac.isCollectedToday ? collectedFg : palette.inkSoft,
-                }}
-              >
-                75% Complete
-              </Text>
-            </View>
           </View>
+          {almanac.isRestDay ? null : (
+            <Text style={{ ...STUDIO_TYPE.label, color: palette.inkSoft }}>
+              {`${pctComplete}% of today’s habits done. ${
+                almanac.isCollectedToday
+                  ? '100% adds every embellishment.'
+                  : '75% completes the monument.'
+              }`}
+            </Text>
+          )}
 
           <View
             accessible
@@ -866,16 +722,6 @@ export function LivingHabitMonument({
               }}
             >
               LIVING EMBELLISHMENTS · 76% → 100%
-            </Text>
-            <Text
-              style={{
-                fontFamily: SANS_FONT,
-                fontWeight: '700',
-                fontSize: 11,
-                color: palette.inkMuted,
-              }}
-            >
-              75% builds the complete monument · 100% adds living embellishments
             </Text>
           </View>
 
@@ -984,13 +830,13 @@ export function LivingHabitMonument({
           >
             {nextFestivalMeta
               ? `Next Festival: ${nextFestivalMeta.occasionName} ${nextFestivalMeta.daysLabel}`
-              : 'Architectural Almanac · 53 Monuments'}
+              : '53 monuments in the Almanac'}
           </Text>
         </View>
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Open Architectural Almanac"
+          accessibilityLabel="Open Almanac"
           onPress={() => {
             playSound('tap');
             onOpenAlmanac();
@@ -1023,6 +869,6 @@ export function LivingHabitMonument({
           </Text>
         </Pressable>
       </View>
-    </TactileCard>
+    </View>
   );
 }

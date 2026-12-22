@@ -56,9 +56,11 @@ test.describe('Habits day rollover', () => {
 
     // 23:55 on Mon Aug 3: check in for today.
     await expect(panel.getByRole('button', { name: 'To Do (1)', exact: true })).toBeVisible();
-    await card().getByRole('button', { name: 'Check In Today', exact: true }).click();
+    await card()
+      .getByRole('button', { name: /^Check in: / })
+      .click();
     await dismissMilestoneIfOpen(page);
-    await expect(card().getByRole('button', { name: 'Completed', exact: true })).toBeVisible({
+    await expect(card().getByRole('button', { name: /^Completed: / })).toBeVisible({
       timeout: 10_000,
     });
     await expect(panel.getByRole('button', { name: 'Done (1)', exact: true })).toBeVisible();
@@ -67,7 +69,7 @@ test.describe('Habits day rollover', () => {
     await advanceToNextDay(page);
 
     // Today's check-in must follow the new day cleanly, keeping yesterday's streak.
-    await expect(card().getByRole('button', { name: 'Check In Today', exact: true })).toBeVisible({
+    await expect(card().getByRole('button', { name: /^Check in: / })).toBeVisible({
       timeout: 15_000,
     });
     await expect(panel.getByRole('button', { name: 'Done (0)', exact: true })).toBeVisible();
@@ -91,14 +93,16 @@ test.describe('Habits day rollover', () => {
     // Local Saturday Aug 1.
     await setLocalTime(page, new Date(Date.UTC(2026, 7, 1, 3)));
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-    await expect(card().getByRole('button', { name: 'Check In Today', exact: true })).toBeVisible();
-    await card().getByRole('button', { name: 'Check In Today', exact: true }).click();
+    await expect(card().getByRole('button', { name: /^Check in: / })).toBeVisible();
+    await card()
+      .getByRole('button', { name: /^Check in: / })
+      .click();
     await dismissMilestoneIfOpen(page);
     await expect(panel.getByRole('button', { name: 'Done (1)', exact: true })).toBeVisible();
 
     // Advance 2 days to Monday Aug 3: today resets to 0/1 while Aug 1 stays persisted.
     await advanceToNextDay(page, { days: 2 });
-    await expect(card().getByRole('button', { name: 'Check In Today', exact: true })).toBeVisible({
+    await expect(card().getByRole('button', { name: /^Check in: / })).toBeVisible({
       timeout: 15_000,
     });
     await expect(panel.getByRole('button', { name: 'Done (0)', exact: true })).toBeVisible();
@@ -120,12 +124,12 @@ test.describe('Habits day rollover', () => {
     const card = () => habitDetailsButton(page, 'Drink water').locator('..');
 
     // Aug 3: effective target is 1.
-    await expect(card().getByRole('button', { name: 'Check In Today', exact: true })).toBeVisible();
+    await expect(card().getByRole('button', { name: /^Check in: / })).toBeVisible();
 
     // Aug 4: effective target rises to 2 without reload.
     await advanceToNextDay(page);
-    await expect(
-      card().getByRole('button', { name: 'Check in +1 (0/2)', exact: true }),
-    ).toBeVisible({ timeout: 15_000 });
+    await expect(card().getByRole('button', { name: /^\+1 \(0\/2\) / })).toBeVisible({
+      timeout: 15_000,
+    });
   });
 });

@@ -125,13 +125,7 @@ describe('All 4 World palettes WCAG AA contrast calibration', () => {
 
 describe('V2 modal dialog and shell accessibility contracts', () => {
   it('names V2 dialogs via dialogA11yProps without empty labels', () => {
-    for (const title of [
-      'Add to Your Day',
-      'Choose Your World',
-      'Settings',
-      'New Habit',
-      'Plate a Dish',
-    ]) {
+    for (const title of ['Quick Add', 'Themes', 'Settings', 'New Habit', 'Plate a Dish']) {
       expect(dialogA11yProps({ title })).toEqual({ 'aria-label': title });
     }
   });

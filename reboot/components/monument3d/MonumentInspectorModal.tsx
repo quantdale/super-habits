@@ -28,6 +28,8 @@ import {
 } from '@/reboot/progression/festivalCalendar';
 import { toDateKey } from '@/lib/time';
 import { useRebootFX } from '@/reboot/rebootFxContext';
+import { pressedProps } from '@/reboot/components/pressedProps';
+import { dialogA11yProps } from '@/core/ui/dialogA11y';
 import { DISPLAY_FONT, MONO_FONT, SANS_FONT, SERIF_FONT, useWorldTheme } from '@/reboot/theme';
 
 export type MonumentInspectorModalProps = {
@@ -287,6 +289,7 @@ function MonumentInspectorContent({
       animationType={reduceMotion ? 'none' : 'fade'}
       statusBarTranslucent
       onRequestClose={onClose}
+      {...dialogA11yProps({ title: `${monument.name} in 3D` })}
     >
       <View
         style={{
@@ -297,11 +300,10 @@ function MonumentInspectorContent({
           padding: isWide ? 24 : 0,
         }}
       >
-        {/* Backdrop click-to-close */}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Close monument inspector backdrop"
-          onPress={() => {
+        {/* Tap outside to close. Not a button, so keyboards start at the Close button. */}
+        <View
+          onStartShouldSetResponder={() => true}
+          onResponderRelease={() => {
             playSound('tap');
             onClose();
           }}
@@ -358,7 +360,7 @@ function MonumentInspectorContent({
               >
                 {monument.kind === 'festival'
                   ? `Annual Festival · ${monument.occasionName ?? monument.name}`
-                  : `Day ${monument.dayOfMonth ?? 1} · Architectural Almanac`}
+                  : `Day ${monument.dayOfMonth ?? 1} · Almanac`}
               </Text>
               <Text
                 numberOfLines={1}
@@ -494,6 +496,7 @@ function MonumentInspectorContent({
                         accessibilityRole="button"
                         accessibilityLabel={`Camera preset ${label}`}
                         accessibilityState={{ selected: active }}
+                        {...pressedProps(active)}
                         onPress={() => {
                           playSound('tap');
                           setCameraPreset(presetId);
@@ -740,6 +743,7 @@ function MonumentInspectorContent({
                           accessibilityRole="button"
                           accessibilityLabel={stageName}
                           accessibilityState={{ selected }}
+                          {...pressedProps(selected)}
                           onPress={() => {
                             playSound('tick');
                             setIsReplaying(false);
@@ -809,6 +813,7 @@ function MonumentInspectorContent({
                           accessibilityRole="button"
                           accessibilityLabel={`Bonus +${idx + 1} ${tierName}: ${customLabel}`}
                           accessibilityState={{ selected }}
+                          {...pressedProps(selected)}
                           onPress={() => {
                             playSound('tick');
                             setIsReplaying(false);
@@ -921,7 +926,7 @@ function MonumentInspectorContent({
               </View>
             )}
 
-            {/* ARCHITECTURAL ALMANAC PLAQUE */}
+            {/* ALMANAC PLAQUE */}
             <View
               style={{
                 paddingHorizontal: isNarrow ? 14 : 20,
@@ -958,7 +963,7 @@ function MonumentInspectorContent({
                       color: palette.inkMuted,
                     }}
                   >
-                    ARCHITECTURAL ALMANAC PLAQUE
+                    ALMANAC PLAQUE
                   </Text>
                   <View
                     style={{

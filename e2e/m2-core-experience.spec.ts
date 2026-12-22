@@ -192,7 +192,7 @@ test.describe('M2 — Habits optional unit & Focus session linkage', () => {
 
     // Open New Habit modal and fill name + target + optional unit.
     const habitsPanel = page.locator('#sh-section-panel-habits');
-    await habitsPanel.getByRole('button', { name: 'Add habit', exact: true }).click();
+    await habitsPanel.getByRole('button', { name: 'New Habit', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'New Habit' });
     await dialog.getByLabel('Habit name').fill('Deep Reading');
     await dialog.getByLabel('Daily target value').fill('1');

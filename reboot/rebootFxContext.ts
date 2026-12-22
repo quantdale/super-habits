@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 
 export type SoundKind =
   'pop' | 'complete' | 'celebrate' | 'tap' | 'chime' | 'splash' | 'combo' | 'tick' | 'fanfare';
@@ -7,6 +7,8 @@ export type MilestonePayload = {
   title: string;
   subtitle: string;
   xp?: number;
+  /** Finished artwork to show instead of the stock badge. */
+  art?: ReactNode;
   badgeKind?: 'flame' | 'focus' | 'mover' | 'star' | 'bloom' | 'hydration';
   accentColor?: string;
   ctaLabel?: string;

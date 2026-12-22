@@ -26,7 +26,7 @@ import {
   type WorldThemeId,
 } from '@/reboot/theme';
 import { useRebootFX } from '@/reboot/rebootFxContext';
-import { TactileCard } from '@/reboot/components/TactileKit';
+import { pressedProps } from '@/reboot/components/pressedProps';
 import {
   CULTIVAR_META,
   PLANT_SPECIES_BY_ID,
@@ -209,7 +209,7 @@ function resolveProgressFill(
  *
  * Every completed task advances the active potted specimen by 1 visible botanical
  * growth step (0..20) and persists across days. Reaching stage 20 preserves the
- * mature specimen in the permanent Herbarium and begins the next conservatory vessel.
+ * mature specimen in the permanent collection and begins the next conservatory vessel.
  */
 export function LivingTaskConservatory({
   conservatory,
@@ -269,13 +269,7 @@ export function LivingTaskConservatory({
   const specimenSize = isWide ? 168 : 144;
 
   return (
-    <TactileCard
-      variant="hero"
-      style={{
-        overflow: 'hidden',
-        backgroundColor: palette.surface,
-      }}
-    >
+    <View>
       {/* ARCHED GLASSHOUSE BOTANICAL CONSERVATORY STAGE */}
       <View
         style={{
@@ -636,13 +630,13 @@ export function LivingTaskConservatory({
                   }}
                 >
                   {conservatory.completedTodayCount > 0
-                    ? `${conservatory.completedTodayCount} today · ${activePlant.tasksCompletedInPlant}/${TASKS_PER_PLANT}`
-                    : `${activePlant.tasksCompletedInPlant}/${TASKS_PER_PLANT} tasks`}
+                    ? `${conservatory.completedTodayCount} done today`
+                    : null}
                 </Text>
               </View>
             </View>
 
-            {/* Celebratory Herbarium Banner OR Calm Encouraging Microcopy */}
+            {/* Celebratory banner OR Calm Encouraging Microcopy */}
             {justMaturedSpecimen && justMaturedSpecies ? (
               <View
                 style={{
@@ -674,7 +668,7 @@ export function LivingTaskConservatory({
                       color: discoveryBadgeColors.fg,
                     }}
                   >
-                    {justMaturedSpecies.name} entered your Herbarium!
+                    {justMaturedSpecies.name} joined your Conservatory!
                   </Text>
                   <Text
                     style={{
@@ -810,6 +804,7 @@ export function LivingTaskConservatory({
                         accessibilityRole="button"
                         accessibilityLabel={`Filter seeds by ${tab.label}`}
                         accessibilityState={{ selected: isActive }}
+                        {...pressedProps(isActive)}
                         onPress={() => {
                           fx.playSound('tap');
                           setWingFilter(tab.id);
@@ -898,6 +893,7 @@ export function LivingTaskConservatory({
                       accessibilityRole="button"
                       accessibilityLabel={`Plant ${species.name}, ${WING_LABELS[species.wing]}`}
                       accessibilityState={{ selected: isSelected }}
+                      {...pressedProps(isSelected)}
                       onPress={() => {
                         fx.playSound('pop');
                         onSelectNextSeed?.(species.id);
@@ -951,7 +947,7 @@ export function LivingTaskConservatory({
         </View>
       ) : null}
 
-      {/* COMPACT RECENT HERBARIUM SHELF STRIP */}
+      {/* COMPACT RECENT PLANTS SHELF STRIP */}
       <View
         style={{
           borderTopWidth: 1,
@@ -977,7 +973,7 @@ export function LivingTaskConservatory({
                 color: palette.inkSoft,
               }}
             >
-              RECENT HERBARIUM
+              RECENT PLANTS
             </Text>
             <Text
               style={{
@@ -1004,10 +1000,10 @@ export function LivingTaskConservatory({
             >
               {recentMatureSpecimens.map((specimen) => {
                 const species = PLANT_SPECIES_BY_ID[specimen.speciesId];
-                const slotLabel = `${species.name}, Plant #${specimen.plantNumber}, ${CULTIVAR_META[specimen.cultivarTier].name}. View Herbarium`;
+                const slotLabel = `${species.name}, Plant #${specimen.plantNumber}, ${CULTIVAR_META[specimen.cultivarTier].name}. View all plants`;
                 return (
                   <Pressable
-                    key={`herbarium-slot-${specimen.plantNumber}`}
+                    key={`plant-slot-${specimen.plantNumber}`}
                     disabled={!onOpenPassport}
                     accessibilityRole={onOpenPassport ? 'button' : 'image'}
                     accessibilityLabel={slotLabel}
@@ -1058,10 +1054,10 @@ export function LivingTaskConservatory({
           )}
         </View>
 
-        {/* Right: View Herbarium CTA */}
+        {/* Right: View all plants CTA */}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`View Herbarium, ${conservatory.uniqueDiscoveredCount} of ${TOTAL_SPECIES_COUNT} species discovered`}
+          accessibilityLabel={`View all plants, ${conservatory.uniqueDiscoveredCount} of ${TOTAL_SPECIES_COUNT} species discovered`}
           disabled={!onOpenPassport}
           onPress={() => {
             if (!onOpenPassport) return;
@@ -1099,10 +1095,10 @@ export function LivingTaskConservatory({
             }}
             numberOfLines={1}
           >
-            View Herbarium ({conservatory.uniqueDiscoveredCount}/{TOTAL_SPECIES_COUNT}) →
+            View all plants ({conservatory.uniqueDiscoveredCount}/{TOTAL_SPECIES_COUNT}) →
           </Text>
         </Pressable>
       </View>
-    </TactileCard>
+    </View>
   );
 }
