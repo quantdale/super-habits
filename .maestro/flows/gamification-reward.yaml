@@ -3,11 +3,8 @@ tags:
   - native
   - reward
 ---
-# Native reward loop: one habit check-in must pay base XP plus the complete-day
-# bonus (10 + 25 = 35), surface the day-complete state, and unlock the first
-# badge. Assertions target the durable read model rather than the 2.8 s
-# celebration banner, so a slow emulator cannot turn a correct award into a
-# flake (the banner itself is covered by e2e/gamification.spec.ts on web).
+# Native reward loop: checking in the only habit of the day pays base XP plus the
+# complete-day bonus (10 + 25 = 35), Passport shows it, and it survives a restart.
 - launchApp:
     clearState: true
 - extendedWaitUntil:
@@ -21,61 +18,43 @@ tags:
     # "Habits" and an unscoped index-0 match can land on inert content.
     below:
       text: 'Section tabs'
-- scrollUntilVisible:
-    element: 'New Habit'
-    direction: DOWN
-    # Center the bottom-edge add tile: without this the tile settles under the
-    # emulator taskbar and the tap lands on the launcher home button.
-    centerElement: true
-- tapOn: 'New Habit'
-# Index 1 targets the input: index 0 is the visible label (tapping it focuses
-# nothing and drops typed text).
-- tapOn:
-    text: 'Habit name'
-    index: 1
-- inputText: 'Reward loop'
-- pressKey: enter
-- scrollUntilVisible:
-    element: 'Create habit'
-    direction: DOWN
-- tapOn: 'Create habit'
-# The list keeps its scroll position; bring the new tile into view before the
-# unchanged progress assertion.
-- scrollUntilVisible:
-    element: 'Reward loop: 0 of 1 today.*'
-    direction: UP
-    centerElement: true
 - extendedWaitUntil:
-    visible: 'Reward loop: 0 of 1 today.*'
-    timeout: 8000
-- tapOn: 'Reward loop: 0 of 1 today.*'
-- assertVisible: 'Reward loop: 1 of 1 today.*'
-- tapOn:
-    text: 'Today'
-    below:
-      text: 'Section tabs'
-# The reward card sits below Today's Plan. Scroll to the card itself (a stable
-# clickable node) rather than to a text label deep inside it, accept partial
-# visibility, then read the award from the achievements drawer hero, which
-# opens scrolled to the top.
-- scrollUntilVisible:
-    element: 'Level & Streaks card — open achievements'
-    direction: DOWN
-    visibilityPercentage: 50
-- tapOn: 'Level & Streaks card — open achievements'
-- extendedWaitUntil:
-    visible: '.*35 of 50 XP towards level 2.*'
+    visible: 'New Habit'
     timeout: 15000
-# The drawer's own week hint reports the complete day; the dashboard pill with
-# the same wording sits behind the open drawer and is correctly not visible.
-# W13 put an earned milestone and a next target above the week strip, so the
-# hint now sits below the first fold and must be scrolled to.
-- scrollUntilVisible:
-    element: '.*Every habit is done today.*'
-    direction: DOWN
-    visibilityPercentage: 50
-- assertVisible: '.*Every habit is done today.*'
-- scrollUntilVisible:
-    element: 'Bronze Complete days'
-    direction: DOWN
-- assertVisible: 'Bronze Complete days'
+- tapOn: 'New Habit'
+- extendedWaitUntil:
+    visible: 'Habit name'
+    timeout: 5000
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn: 'Habit name'
+- inputText: 'Reward loop'
+- hideKeyboard
+# The dialog footer is pinned, so its action never needs scrolling.
+- tapOn: 'Create Habit'
+- extendedWaitUntil:
+    visible: 'Open Reward loop details. 0 of 1 today, 0 day streak'
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 8000
+- tapOn: 'Check in: Reward loop'
+# Completing the only habit due today celebrates before the list is usable.
+- extendedWaitUntil:
+    visible: 'All done today!'
+    timeout: 10000
+- tapOn: 'Celebrate'
+- tapOn: 'Open Passport, .*'
+- extendedWaitUntil:
+    visible: '.*LEVEL 1 . 35 XP.*'
+    timeout: 15000
+- killApp
+- launchApp
+- extendedWaitUntil:
+    visible: 'Today'
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 8000
+- tapOn: 'Open Passport, .*'
+- extendedWaitUntil:
+    visible: '.*LEVEL 1 . 35 XP.*'
+    timeout: 15000

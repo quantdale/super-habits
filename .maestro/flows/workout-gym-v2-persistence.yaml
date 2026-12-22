@@ -1,9 +1,8 @@
 appId: com.dale16.superhabits
+# unmounted: the Workout screen has no custom exercise, set target or weekly plan editor
 tags:
   - native
-  - persistence
-  - workout
-  - gym-v2
+  - unmounted
 ---
 # Gym V2 native persistence: a custom catalog-backed exercise, typed
 # prescription fields, and weekly planning survive a process restart.

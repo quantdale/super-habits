@@ -72,3 +72,43 @@ tags:
 - assertVisible: 'Native routine'
 - assertVisible: 'Native rows'
 - assertVisible: '1 exercises'
+# A logged session is part of the same promise: it must still count after a restart.
+- scrollUntilVisible:
+    element: 'Launch Live Session'
+    direction: DOWN
+    centerElement: true
+- tapOn: 'Launch Live Session'
+- extendedWaitUntil:
+    visible: 'Finish Workout'
+    timeout: 10000
+- scrollUntilVisible:
+    element: 'Complete set 1'
+    direction: DOWN
+    centerElement: true
+- tapOn: 'Complete set 1'
+- extendedWaitUntil:
+    visible: 'Mark set 1 incomplete'
+    timeout: 5000
+- scrollUntilVisible:
+    element: 'Finish Workout'
+    direction: UP
+- tapOn: 'Finish Workout'
+- extendedWaitUntil:
+    visible: 'Workout Arena'
+    timeout: 15000
+- killApp
+- launchApp
+- extendedWaitUntil:
+    visible: 'Today'
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 8000
+- tapOn:
+    text: 'Workout'
+    below:
+      text: 'Section tabs'
+- scrollUntilVisible:
+    element: '1 session this week'
+    direction: DOWN
+- assertVisible: '1 session this week'
+- assertVisible: '1 in last 28d'

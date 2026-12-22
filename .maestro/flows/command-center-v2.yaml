@@ -1,8 +1,8 @@
 appId: com.dale16.superhabits
+# unmounted: no screen in the app opens the command center
 tags:
   - native
-  - command-v2
-  - smoke
+  - unmounted
 ---
 - launchApp:
     clearState: true

@@ -1,10 +1,8 @@
 appId: com.dale16.superhabits
+# unmounted: no screen in the app sets a habit reminder
 tags:
   - native
-  - persistence
-  - notifications
-  - habits
-  - habit-v2
+  - unmounted
 ---
 - launchApp:
     clearState: true
