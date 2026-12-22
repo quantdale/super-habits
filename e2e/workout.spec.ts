@@ -109,13 +109,13 @@ test.describe('Workout', () => {
       `SELECT name FROM routine_exercises WHERE deleted_at IS NULL ORDER BY sort_order ASC`,
     );
     expect(exercises).toEqual([{ name: 'Barbell Back Squat' }, { name: 'Romanian Deadlift' }]);
-    // Adding exercises touches the parent routine row, coalescing the outbox
-    // entry from create -> update while each routine_exercise is queued as create.
+    // The routine and its exercises are written in one transaction, so each row is
+    // queued once, as a create.
     const outbox = await queryRows(
       page,
       `SELECT operation FROM sync_outbox WHERE entity = 'workout_routines'`,
     );
-    expect(outbox).toEqual([{ operation: 'update' }]);
+    expect(outbox).toEqual([{ operation: 'create' }]);
     const exOutbox = await queryRows(
       page,
       `SELECT COUNT(*) AS n FROM sync_outbox WHERE entity = 'routine_exercises' AND operation = 'create'`,

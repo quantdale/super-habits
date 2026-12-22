@@ -105,6 +105,7 @@ export function EnergyArenaScreen() {
     workoutElapsedSec: elapsedSec,
     workoutRestSec: restSec,
     workoutLiveSets: liveSets,
+    workoutSessionUnit,
     expandedDemoExId,
     setExpandedDemoExId,
     startWorkoutSession: startSession,
@@ -295,7 +296,7 @@ export function EnergyArenaScreen() {
         title: `${routineName} Crushed!`,
         subtitle:
           vol > 0
-            ? `${doneCount} ${doneCount === 1 ? 'set' : 'sets'} completed • ${vol.toLocaleString()} ${data.workoutWeightUnit} moved in ${formatClock(dur)}.`
+            ? `${doneCount} ${doneCount === 1 ? 'set' : 'sets'} completed • ${vol.toLocaleString()} ${workoutSessionUnit} moved in ${formatClock(dur)}.`
             : `${doneCount} ${doneCount === 1 ? 'set' : 'sets'} completed in ${formatClock(dur)}.`,
         xp: 0,
         badgeKind: 'mover',
@@ -517,7 +518,7 @@ export function EnergyArenaScreen() {
                 }}
               >
                 {sessionStats.volume.toLocaleString()}{' '}
-                <Text style={{ fontSize: 13 }}>{data.workoutWeightUnit}</Text>
+                <Text style={{ fontSize: 13 }}>{workoutSessionUnit}</Text>
               </Text>
             </View>
           </View>
@@ -729,7 +730,7 @@ export function EnergyArenaScreen() {
                       color: palette.inkMuted,
                     }}
                   >
-                    WEIGHT ({data.workoutWeightUnit.toUpperCase()})
+                    WEIGHT ({workoutSessionUnit.toUpperCase()})
                   </Text>
                 ) : null}
                 <Text
@@ -1831,10 +1832,26 @@ export function EnergyArenaScreen() {
                       icon="add"
                       tone="coral"
                       size="sm"
+                      disabled={installingStarters}
                       onPress={async () => {
-                        await data.createRoutineWithExercises(sr);
-                        playSound('pop');
-                        triggerBurst({ title: `${sr.name} added!`, xp: 10, color: palette.coral });
+                        if (installingStarters) return;
+                        setInstallingStarters(true);
+                        try {
+                          await data.createRoutineWithExercises(sr);
+                          playSound('pop');
+                          triggerBurst({
+                            title: `${sr.name} added!`,
+                            xp: 10,
+                            color: palette.coral,
+                          });
+                        } catch (err) {
+                          showError(
+                            'Routine not saved',
+                            getSaveFailureMessage(err, 'Could not add this routine.'),
+                          );
+                        } finally {
+                          setInstallingStarters(false);
+                        }
                       }}
                     />
                   </TactileCard>

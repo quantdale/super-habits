@@ -82,7 +82,7 @@ test.describe('Calories quick add', () => {
 
     await page.evaluate(() => (window as HoldWindow).__armSummaryHold?.());
     await first.click();
-    // Both emitSectionRefresh(['calories']) and logMeal's own refreshNutritionSlice()
+    // Both emitSectionRefresh(['calories']) and logMeal's own nutrition refresh
     // execute listCalorieEntriesInRange; wait for >= 2 held requests so logMeal's
     // awaited refresh is demonstrably in flight when the second dish is pressed.
     await expect

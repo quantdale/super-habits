@@ -65,6 +65,7 @@ import {
 import {
   addExercise,
   addRoutine,
+  addRoutinesWithExercises,
   deleteRoutine,
   getWorkoutPreferences,
   listExercises,
@@ -263,6 +264,36 @@ export type RebootDataContextValue = {
 
 const RebootDataContext = createContext<RebootDataContextValue | null>(null);
 
+const DATA_SLICES = ['habits', 'todos', 'focus', 'workouts', 'nutrition'] as const;
+type DataSlice = (typeof DATA_SLICES)[number];
+/** What a slice could not read, in the user's words, and whether a save was waiting on it. */
+type SliceFailure = { names: string[]; afterSave: boolean };
+type SliceFailures = Partial<Record<DataSlice, SliceFailure>>;
+
+function describeSliceFailures(failures: SliceFailures): string | null {
+  const found = Object.values(failures);
+  if (found.length === 0) return null;
+  const names = found.flatMap((failure) => failure.names).join(', ');
+  return found.some((failure) => failure.afterSave)
+    ? `Your change was saved, but the list could not be refreshed (${names}). Tap Retry to refresh.`
+    : `Some local data could not be loaded (${names}). Tap Retry to refresh.`;
+}
+
+/** Applies a finished read, or adds its name to `failed`. */
+function applyRead<T>(
+  result: PromiseSettledResult<T>,
+  name: string,
+  failed: string[],
+  apply: (value: T) => void,
+): void {
+  if (result.status === 'fulfilled') {
+    apply(result.value);
+    return;
+  }
+  console.warn(`[reboot] failed to load ${name}:`, result.reason);
+  failed.push(name);
+}
+
 function safeReadWebStorage(key: string): string | null {
   if (Platform.OS !== 'web' || typeof window === 'undefined') return null;
   try {
@@ -378,7 +409,9 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
   const { showNotice } = useInAppNotices();
 
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [generalError, setGeneralError] = useState<string | null>(null);
+  const [sliceFailures, setSliceFailures] = useState<SliceFailures>({});
+  const loadError = generalError ?? describeSliceFailures(sliceFailures);
   const [seeding, setSeeding] = useState(false);
 
   const [allHabits, setAllHabits] = useState<Habit[]>([]);
@@ -419,9 +452,15 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
   }, [waterCups]);
 
   const refreshSeqRef = useRef(0);
-  const habitsSeqRef = useRef(0);
-  const todosSeqRef = useRef(0);
-  const workoutsSeqRef = useRef(0);
+  // One counter per slice: only a newer read of the same slice may discard a result.
+  const sliceSeqRef = useRef<Record<DataSlice, number>>({
+    habits: 0,
+    todos: 0,
+    focus: 0,
+    workouts: 0,
+    nutrition: 0,
+  });
+  const habitHistoryReadRef = useRef<Promise<void>>(Promise.resolve());
   const lastRecurrenceDateRef = useRef<string | null>(null);
   const flipTodoInFlightRef = useRef(new Set<string>());
   const reorderTodosQueueRef = useRef<Promise<void>>(Promise.resolve());
@@ -512,8 +551,6 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
     return { routines: out, hadError };
   }, []);
 
-  // Targeted slice refresh helpers (S11) so single-domain mutations do not pay
-  // for a full workspace + N-routine query sweep.
   const patchHabitCompletionCount = useCallback(
     (habitId: string, dateKey: string, nextCount: number) => {
       const apply = (prevRows: HabitCompletionRow[]): HabitCompletionRow[] => {
@@ -529,236 +566,178 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
     [],
   );
 
-  const refreshHabitsSlice = useCallback(async () => {
-    const seq = ++habitsSeqRef.current;
-    refreshSeqRef.current += 1;
-    const start90 = addLocalDays(todayKey, -89);
-    const allCompletionsPromise = getAllHabitCompletions();
-    const [loadedHabits, loadedCompletions, loadedSealedStamps, loadedConservatoryPrefs] =
-      await Promise.all([
-        listHabits(),
-        getAllHabitCompletionsForRange(start90, todayKey),
-        readSealedMonumentStamps(),
-        readConservatoryPrefs(),
-      ]);
-    if (seq !== habitsSeqRef.current) return;
-    setAllHabits(loadedHabits);
-    setHabits(loadedHabits.filter((h) => (h.status ?? 'active') === 'active'));
-    setHabitCompletions(loadedCompletions);
-    setSealedMonumentStamps(loadedSealedStamps);
-    setSealedStampsLoaded(true);
-    conservatoryPrefsRef.current = loadedConservatoryPrefs;
-    setConservatoryPrefs(loadedConservatoryPrefs);
-
+  // Slice loaders (S11): a single-domain change reads only its own slice. Each
+  // resolves to the names it could not read, or null when a newer read of the
+  // same slice has taken over. They never reject.
+  const loadHabits = useCallback(async (): Promise<string[] | null> => {
+    const seq = ++sliceSeqRef.current.habits;
+    const isCurrent = () => seq === sliceSeqRef.current.habits;
+    const historyRead = getAllHabitCompletions();
+    // Handled below, once the rows it belongs to have been applied.
+    historyRead.catch(() => undefined);
+    const [habitsRes, completionsRes, stampsRes, prefsRes] = await Promise.allSettled([
+      listHabits(),
+      getAllHabitCompletionsForRange(addLocalDays(todayKey, -89), todayKey),
+      readSealedMonumentStamps(),
+      readConservatoryPrefs(),
+    ]);
+    if (!isCurrent()) return null;
+    const failed: string[] = [];
+    applyRead(habitsRes, 'habits', failed, (rows) => {
+      setAllHabits(rows);
+      setHabits(rows.filter((h) => (h.status ?? 'active') === 'active'));
+    });
+    applyRead(completionsRes, 'habit history', failed, setHabitCompletions);
+    // Almanac extras are not reported: the lists above are complete without them.
+    applyRead(stampsRes, 'monument stamps', [], (stamps) => {
+      setSealedMonumentStamps(stamps);
+      setSealedStampsLoaded(true);
+    });
+    applyRead(prefsRes, 'conservatory prefs', [], (prefs) => {
+      conservatoryPrefsRef.current = prefs;
+      setConservatoryPrefs(prefs);
+    });
     // Apply full-history completions once ready without blocking today's check-in / undo controls.
-    void allCompletionsPromise
-      .then((loadedAllCompletions) => {
-        if (seq !== habitsSeqRef.current) return;
-        setAllHabitCompletions(loadedAllCompletions);
-      })
-      .catch((err) => {
-        console.warn('[reboot] background full habit history refresh failed:', err);
-      });
+    habitHistoryReadRef.current = historyRead.then(
+      (rows) => {
+        if (isCurrent()) setAllHabitCompletions(rows);
+      },
+      (err) => console.warn('[reboot] full habit history refresh failed:', err),
+    );
+    return failed;
   }, [todayKey]);
 
-  const refreshTodosSlice = useCallback(async () => {
-    const seq = ++todosSeqRef.current;
-    refreshSeqRef.current += 1;
+  const loadTodos = useCallback(async (): Promise<string[] | null> => {
+    const seq = ++sliceSeqRef.current.todos;
     await ensureDailyTodoRollover(todayKey);
-    const loadedTodos = await listTodos();
-    if (seq !== todosSeqRef.current) return;
-    setTodos(loadedTodos);
+    const [todosRes] = await Promise.allSettled([listTodos()]);
+    if (seq !== sliceSeqRef.current.todos) return null;
+    const failed: string[] = [];
+    applyRead(todosRes, 'tasks', failed, setTodos);
+    return failed;
   }, [todayKey, ensureDailyTodoRollover]);
 
-  const refreshFocusSlice = useCallback(async () => {
-    const start28 = addLocalDays(todayKey, -27);
-    const [loadedPomodoros, pomSettings] = await Promise.all([
-      listPomodoroSessionsForDateRange(start28, todayKey),
+  const loadFocus = useCallback(async (): Promise<string[] | null> => {
+    const seq = ++sliceSeqRef.current.focus;
+    const [sessionsRes, settingsRes] = await Promise.allSettled([
+      listPomodoroSessionsForDateRange(addLocalDays(todayKey, -27), todayKey),
       getPomodoroSettings(),
     ]);
-    setPomodoroSessions(loadedPomodoros);
-    setPomodoroDefaultMinutes(pomSettings.focusMinutes);
+    if (seq !== sliceSeqRef.current.focus) return null;
+    const failed: string[] = [];
+    applyRead(sessionsRes, 'focus sessions', failed, setPomodoroSessions);
+    applyRead(settingsRes, 'focus settings', [], (settings) =>
+      setPomodoroDefaultMinutes(settings.focusMinutes),
+    );
+    return failed;
   }, [todayKey]);
 
-  const refreshWorkoutsSlice = useCallback(async () => {
-    const workoutSeq = ++workoutsSeqRef.current;
-    refreshSeqRef.current += 1;
-    const start28 = addLocalDays(todayKey, -27);
-    const [routinesRes, loadedWorkoutLogs, workoutPrefs] = await Promise.all([
+  const loadWorkouts = useCallback(async (): Promise<string[] | null> => {
+    const seq = ++sliceSeqRef.current.workouts;
+    const [routinesRes, logsRes, prefsRes] = await Promise.allSettled([
       loadRoutinesWithExercisesAndSets(),
-      listWorkoutLogsForRange(start28, todayKey),
+      listWorkoutLogsForRange(addLocalDays(todayKey, -27), todayKey),
       getWorkoutPreferences(),
     ]);
-    if (workoutSeq !== workoutsSeqRef.current) return;
-    setRoutines(routinesRes.routines);
-    setWorkoutLogs(loadedWorkoutLogs);
-    setWorkoutWeightUnit(workoutPrefs.trainingWeightUnit ?? 'kg');
+    if (seq !== sliceSeqRef.current.workouts) return null;
+    const failed: string[] = [];
+    applyRead(routinesRes, 'routines', failed, (loaded) => {
+      setRoutines(loaded.routines);
+      if (loaded.hadError) failed.push('some routine exercises');
+    });
+    applyRead(logsRes, 'workout history', failed, setWorkoutLogs);
+    // Reported, because a session started now would record weights in the wrong unit.
+    applyRead(prefsRes, 'workout settings', failed, (prefs) =>
+      setWorkoutWeightUnit(prefs.trainingWeightUnit ?? 'kg'),
+    );
+    return failed;
   }, [todayKey, loadRoutinesWithExercisesAndSets]);
 
-  const refreshNutritionSlice = useCallback(async () => {
-    const start7 = addLocalDays(todayKey, -6);
-    const [loadedCalories, loadedCaloriesWeek, loadedGoal] = await Promise.all([
+  const loadNutrition = useCallback(async (): Promise<string[] | null> => {
+    const seq = ++sliceSeqRef.current.nutrition;
+    const [entriesRes, weekRes, goalRes] = await Promise.allSettled([
       listCalorieEntries(todayKey),
-      listCalorieEntriesInRange(start7, todayKey),
+      listCalorieEntriesInRange(addLocalDays(todayKey, -6), todayKey),
       getCalorieGoal(),
     ]);
-    setCalorieEntries(loadedCalories);
-    setCalorieEntriesWeek(loadedCaloriesWeek);
-    setCalorieGoalState(loadedGoal);
+    if (seq !== sliceSeqRef.current.nutrition) return null;
+    const failed: string[] = [];
+    applyRead(entriesRes, 'meals', failed, setCalorieEntries);
+    applyRead(weekRes, '7-day nutrition', failed, setCalorieEntriesWeek);
+    applyRead(goalRes, 'nutrition goals', failed, setCalorieGoalState);
+    return failed;
   }, [todayKey]);
+
+  const loaders = useMemo<Record<DataSlice, () => Promise<string[] | null>>>(
+    () => ({
+      habits: loadHabits,
+      todos: loadTodos,
+      focus: loadFocus,
+      workouts: loadWorkouts,
+      nutrition: loadNutrition,
+    }),
+    [loadHabits, loadTodos, loadFocus, loadWorkouts, loadNutrition],
+  );
+
+  const reportSlice = useCallback((slice: DataSlice, names: string[], afterSave: boolean) => {
+    setSliceFailures((prev) => {
+      if (names.length > 0) return { ...prev, [slice]: { names, afterSave } };
+      if (!prev[slice]) return prev;
+      const next = { ...prev };
+      delete next[slice];
+      return next;
+    });
+  }, []);
+
+  const refreshSlice = useCallback(
+    async (slice: DataSlice) => {
+      const failed = await loaders[slice]();
+      if (failed) reportSlice(slice, failed, false);
+    },
+    [loaders, reportSlice],
+  );
+
+  /**
+   * Refreshes a slice whose change is already in SQLite. It never rejects: the save
+   * succeeded, and reporting a failed read as a failed save invites a duplicate retry.
+   */
+  const refreshAfterSave = useCallback(
+    async (slice: DataSlice) => {
+      let failed = await loaders[slice]();
+      if (failed?.length) failed = await loaders[slice]();
+      if (failed) reportSlice(slice, failed, true);
+    },
+    [loaders, reportSlice],
+  );
 
   const refreshAll = useCallback(async () => {
     const seq = ++refreshSeqRef.current;
-    habitsSeqRef.current += 1;
-    todosSeqRef.current += 1;
-    workoutsSeqRef.current += 1;
-    try {
-      await ensureDailyTodoRollover(todayKey);
-      const start90 = addLocalDays(todayKey, -89);
-      const start28 = addLocalDays(todayKey, -27);
-      const start7 = addLocalDays(todayKey, -6);
-      const waterStorageKey = `superhabits.water.${todayKey}`;
-
-      const results = await Promise.allSettled([
-        listHabits(),
-        getAllHabitCompletionsForRange(start90, todayKey),
-        getAllHabitCompletions(),
-        listTodos(),
-        listPomodoroSessionsForDateRange(start28, todayKey),
-        loadRoutinesWithExercisesAndSets(),
-        listWorkoutLogsForRange(start28, todayKey),
-        listCalorieEntries(todayKey),
-        listCalorieEntriesInRange(start7, todayKey),
-        getCalorieGoal(),
-        getPomodoroSettings(),
-        getWorkoutPreferences(),
+    const loadWater = async () => {
+      const key = `superhabits.water.${todayKey}`;
+      const saved =
         Platform.OS === 'web'
-          ? Promise.resolve(safeReadWebStorage(waterStorageKey))
-          : AsyncStorage.getItem(waterStorageKey).catch(() => null),
-        readSealedMonumentStamps(),
-        readConservatoryPrefs(),
-      ]);
-
-      // Discard stale overlapping refreshes (P08).
+          ? safeReadWebStorage(key)
+          : await AsyncStorage.getItem(key).catch(() => null);
       if (seq !== refreshSeqRef.current) return;
-
-      const failedNames: string[] = [];
-      const [
-        habitsRes,
-        completionsRes,
-        allCompletionsRes,
-        todosRes,
-        pomodorosRes,
-        routinesRes,
-        workoutLogsRes,
-        caloriesRes,
-        caloriesWeekRes,
-        goalRes,
-        pomSettingsRes,
-        workoutPrefsRes,
-        waterRes,
-        sealedStampsRes,
-        conservatoryPrefsRes,
-      ] = results;
-
-      if (habitsRes.status === 'fulfilled') {
-        setAllHabits(habitsRes.value);
-        setHabits(habitsRes.value.filter((h) => (h.status ?? 'active') === 'active'));
-      } else {
-        failedNames.push('habits');
+      const cups = parseInt(saved ?? '0', 10);
+      if (Number.isFinite(cups) && cups >= 0) {
+        waterCupsRef.current = cups;
+        setWaterCups(cups);
       }
-      if (completionsRes.status === 'fulfilled') {
-        setHabitCompletions(completionsRes.value);
-      } else {
-        failedNames.push('habit history');
-      }
-      if (allCompletionsRes.status === 'fulfilled') {
-        setAllHabitCompletions(allCompletionsRes.value);
-      } else {
-        console.warn(
-          '[reboot] failed to load full habit completions for almanac:',
-          allCompletionsRes.reason,
-        );
-      }
-      if (todosRes.status === 'fulfilled') {
-        setTodos(todosRes.value);
-      } else {
-        failedNames.push('tasks');
-      }
-      if (pomodorosRes.status === 'fulfilled') {
-        setPomodoroSessions(pomodorosRes.value);
-      } else {
-        failedNames.push('focus sessions');
-      }
-      if (routinesRes.status === 'fulfilled') {
-        setRoutines(routinesRes.value.routines);
-        if (routinesRes.value.hadError) failedNames.push('some routine exercises');
-      } else {
-        failedNames.push('routines');
-      }
-      if (workoutLogsRes.status === 'fulfilled') {
-        setWorkoutLogs(workoutLogsRes.value);
-      } else {
-        failedNames.push('workout history');
-      }
-      if (caloriesRes.status === 'fulfilled') {
-        setCalorieEntries(caloriesRes.value);
-      } else {
-        failedNames.push('meals');
-      }
-      if (caloriesWeekRes.status === 'fulfilled') {
-        setCalorieEntriesWeek(caloriesWeekRes.value);
-      } else {
-        failedNames.push('7-day nutrition');
-      }
-      if (goalRes.status === 'fulfilled') {
-        setCalorieGoalState(goalRes.value);
-      } else {
-        failedNames.push('nutrition goals');
-      }
-      if (pomSettingsRes.status === 'fulfilled') {
-        setPomodoroDefaultMinutes(pomSettingsRes.value.focusMinutes);
-      }
-      if (workoutPrefsRes.status === 'fulfilled') {
-        setWorkoutWeightUnit(workoutPrefsRes.value.trainingWeightUnit ?? 'kg');
-      }
-      if (waterRes.status === 'fulfilled') {
-        const parsedWater = parseInt(waterRes.value ?? '0', 10);
-        if (Number.isFinite(parsedWater) && parsedWater >= 0) {
-          waterCupsRef.current = parsedWater;
-          setWaterCups(parsedWater);
-        }
-      }
-      if (sealedStampsRes.status === 'fulfilled') {
-        setSealedMonumentStamps(sealedStampsRes.value);
-        setSealedStampsLoaded(true);
-      } else {
-        console.warn('[reboot] failed to load sealed monument stamps:', sealedStampsRes.reason);
-      }
-      if (conservatoryPrefsRes.status === 'fulfilled') {
-        conservatoryPrefsRef.current = conservatoryPrefsRes.value;
-        setConservatoryPrefs(conservatoryPrefsRes.value);
-      } else {
-        console.warn('[reboot] failed to load conservatory prefs:', conservatoryPrefsRes.reason);
-      }
-
-      if (failedNames.length > 0) {
-        const msg = `Some local data could not be loaded (${failedNames.join(', ')}). Tap Retry to refresh.`;
-        console.warn('[reboot] refreshAll partial failure:', failedNames);
-        setLoadError(msg);
-      } else {
-        setLoadError(null);
-      }
+    };
+    let error: string | null = null;
+    try {
+      await Promise.all([...DATA_SLICES.map(refreshSlice), loadWater()]);
+      await habitHistoryReadRef.current;
     } catch (err) {
-      if (seq !== refreshSeqRef.current) return;
       console.warn('[reboot] refreshAll error:', err);
-      setLoadError('Unable to load your local workspace right now. Tap Retry to try again.');
-    } finally {
-      if (seq === refreshSeqRef.current) {
-        setLoading(false);
-      }
+      error = 'Unable to load your local workspace right now. Tap Retry to try again.';
     }
-  }, [todayKey, ensureDailyTodoRollover, loadRoutinesWithExercisesAndSets]);
+    // A newer full refresh settles these instead (P08).
+    if (seq !== refreshSeqRef.current) return;
+    setGeneralError(error);
+    setLoading(false);
+  }, [todayKey, refreshSlice]);
 
   // Initial load + day rollover load
   useEffect(() => {
@@ -794,36 +773,9 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
   // mutate underlying SQLite tables (P07).
   useEffect(() => {
     if (!authBootstrapReady) return undefined;
-    return subscribeSectionRefresh((sections) => {
-      if (sections.length === 0 || sections.includes('overview')) {
-        void refreshAll();
-        return;
-      }
-      if (sections.includes('habits')) {
-        void refreshHabitsSlice().catch(() => void refreshAll());
-      }
-      if (sections.includes('todos')) {
-        void refreshTodosSlice().catch(() => void refreshAll());
-      }
-      if (sections.includes('pomodoro')) {
-        void refreshFocusSlice().catch(() => void refreshAll());
-      }
-      if (sections.includes('workout')) {
-        void refreshWorkoutsSlice().catch(() => void refreshAll());
-      }
-      if (sections.includes('calories')) {
-        void refreshNutritionSlice().catch(() => void refreshAll());
-      }
-    });
-  }, [
-    authBootstrapReady,
-    refreshAll,
-    refreshHabitsSlice,
-    refreshTodosSlice,
-    refreshFocusSlice,
-    refreshWorkoutsSlice,
-    refreshNutritionSlice,
-  ]);
+    // Today shows every section, so each broadcast includes it and reloads everything.
+    return subscribeSectionRefresh(() => void refreshAll());
+  }, [authBootstrapReady, refreshAll]);
 
   const todayHabitCounts = useMemo(() => {
     const map: Record<string, number> = {};
@@ -1167,10 +1119,8 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       }
       // Reflect the committed count in today's state immediately so Completed / Undo
       // controls appear at once even if full-history queries are still in flight.
-      habitsSeqRef.current += 1;
-      refreshSeqRef.current += 1;
       patchHabitCompletionCount(habit.id, todayKey, res.count);
-      await refreshHabitsSlice();
+      await refreshAfterSave('habits');
       return {
         nextCount: res.count,
         justFinished: applied && prev < target && res.count >= target,
@@ -1182,7 +1132,7 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       todayKey,
       gamification,
       patchHabitCompletionCount,
-      refreshHabitsSlice,
+      refreshAfterSave,
       showNotice,
     ],
   );
@@ -1190,12 +1140,10 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
   const unpopHabit = useCallback(
     async (habit: Habit) => {
       const nextCount = await decrementHabit(habit.id, todayKey, 1);
-      habitsSeqRef.current += 1;
-      refreshSeqRef.current += 1;
       patchHabitCompletionCount(habit.id, todayKey, nextCount);
-      await refreshHabitsSlice();
+      await refreshAfterSave('habits');
     },
-    [todayKey, patchHabitCompletionCount, refreshHabitsSlice],
+    [todayKey, patchHabitCompletionCount, refreshAfterSave],
   );
 
   const createHabit = useCallback(
@@ -1222,10 +1170,10 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
         null,
         input.unit ?? null,
       );
-      await refreshHabitsSlice();
+      await refreshAfterSave('habits');
       return id;
     },
-    [refreshHabitsSlice],
+    [refreshAfterSave],
   );
 
   const createHabitsBatch = useCallback(
@@ -1243,34 +1191,48 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
         const err = validateHabit(input.name.trim(), input.targetPerDay);
         if (err) throw new Error(err);
       }
-      let created = 0;
-      for (const input of inputs) {
-        await addHabit(
-          input.name.trim(),
-          input.targetPerDay,
-          input.category,
-          input.icon,
-          input.color,
-          undefined,
-          null,
-          null,
-          null,
-          input.unit ?? null,
-        );
-        created += 1;
+      const created: string[] = [];
+      try {
+        for (const input of inputs) {
+          created.push(
+            await addHabit(
+              input.name.trim(),
+              input.targetPerDay,
+              input.category,
+              input.icon,
+              input.color,
+              undefined,
+              null,
+              null,
+              null,
+              input.unit ?? null,
+            ),
+          );
+        }
+      } catch (err) {
+        if (created.length === 0) throw err;
+        // Take back the ones already written, so trying again cannot add them twice.
+        const undone = await Promise.allSettled(created.map((id) => deleteHabit(id)));
+        const kept = undone.filter((result) => result.status === 'rejected').length;
+        await refreshSlice('habits');
+        if (kept === 0) throw err;
+        console.warn('[reboot] habit batch was only partly undone:', err);
+        throw new Error(`Only ${kept} of ${inputs.length} habits were added.`);
       }
-      await refreshHabitsSlice();
-      return created;
+      await refreshAfterSave('habits');
+      return created.length;
     },
-    [refreshHabitsSlice],
+    [refreshAfterSave, refreshSlice],
   );
 
   const removeHabitById = useCallback(
     async (habitId: string) => {
       await deleteHabit(habitId);
-      await refreshHabitsSlice();
+      setAllHabits((prev) => prev.filter((habit) => habit.id !== habitId));
+      setHabits((prev) => prev.filter((habit) => habit.id !== habitId));
+      await refreshAfterSave('habits');
     },
-    [refreshHabitsSlice],
+    [refreshAfterSave],
   );
 
   const createTodo = useCallback(
@@ -1285,9 +1247,9 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
         notes: cleanNotes || undefined,
         dueDate: todayKey,
       });
-      await refreshTodosSlice();
+      await refreshAfterSave('todos');
     },
-    [todayKey, refreshTodosSlice],
+    [todayKey, refreshAfterSave],
   );
 
   const flipTodo = useCallback(
@@ -1306,29 +1268,38 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
         if (becameDone) {
           gamification.recordAction('todo', todo.id);
         }
-        await refreshTodosSlice();
+        const completedAt = result.completed === 1 ? nowIso() : null;
+        setTodos((prev) =>
+          prev.map((item) =>
+            item.id === todo.id && item.completed !== result.completed
+              ? { ...item, completed: result.completed, completed_at: completedAt }
+              : item,
+          ),
+        );
+        await refreshAfterSave('todos');
         return result.completed === 1;
       } finally {
         flipTodoInFlightRef.current.delete(todo.id);
       }
     },
-    [gamification, refreshTodosSlice, showNotice],
+    [gamification, refreshAfterSave, showNotice],
   );
 
   const deleteTodoById = useCallback(
     async (id: string) => {
       await removeTodo(id);
-      await refreshTodosSlice();
+      setTodos((prev) => prev.filter((todo) => todo.id !== id));
+      await refreshAfterSave('todos');
     },
-    [refreshTodosSlice],
+    [refreshAfterSave],
   );
 
   const reorderTodos = useCallback(
     async (orderedIds: string[]) => {
       if (orderedIds.length === 0) return;
       const reorderSeq = ++reorderTodosSeqRef.current;
-      todosSeqRef.current += 1;
-      refreshSeqRef.current += 1;
+      // A read that started before this move must not put the old order back.
+      sliceSeqRef.current.todos += 1;
       reorderTodosPendingRef.current += 1;
       setWebTodosReorderPending(true);
 
@@ -1356,7 +1327,7 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
           }
           await updateTodoOrder(snapshotIds);
           if (reorderSeq === reorderTodosSeqRef.current) {
-            await refreshTodosSlice();
+            await refreshAfterSave('todos');
           }
         } catch (err) {
           // Roll back optimistic order on persistence rejection only if no newer
@@ -1365,7 +1336,7 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
             if (previousSnapshot) {
               setTodos(previousSnapshot);
             }
-            await refreshTodosSlice().catch(() => undefined);
+            await refreshSlice('todos');
           }
           throw err;
         } finally {
@@ -1380,7 +1351,7 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       reorderTodosQueueRef.current = run.catch(() => undefined);
       await run;
     },
-    [refreshTodosSlice],
+    [refreshAfterSave, refreshSlice],
   );
 
   const logFocusMinutes = useCallback(
@@ -1394,53 +1365,6 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
     [gamification],
   );
 
-  const insertValidatedRoutine = useCallback(
-    async (input: { name: string; description: string; goalTag?: string; exercises: string[] }) => {
-      const cleanName = input.name.trim();
-      const nameErr = validateRoutineName(cleanName);
-      if (nameErr) throw new Error(nameErr);
-
-      const cleanExercises = input.exercises.map((e) => e.trim()).filter(Boolean);
-      for (const exName of cleanExercises) {
-        const exErr = validateExerciseName(exName);
-        if (exErr) throw new Error(exErr);
-      }
-
-      const routineId = await addRoutine(
-        cleanName,
-        input.description.trim(),
-        input.goalTag ?? 'Strength',
-      );
-      try {
-        for (let i = 0; i < cleanExercises.length; i++) {
-          const exName = cleanExercises[i];
-          const modality: WorkoutModality = inferExerciseModality(exName);
-          await addExercise({
-            routineId,
-            name: exName,
-            sortOrder: i,
-            modality,
-            supportsExternalLoad: modality === 'weighted_strength',
-          });
-        }
-      } catch (err) {
-        // Avoid leaving a half-created routine behind on exercise write failure (P12).
-        await deleteRoutine(routineId).catch(() => undefined);
-        throw err;
-      }
-      return routineId;
-    },
-    [],
-  );
-
-  const createRoutineWithExercises = useCallback(
-    async (input: { name: string; description: string; goalTag?: string; exercises: string[] }) => {
-      await insertValidatedRoutine(input);
-      await refreshWorkoutsSlice();
-    },
-    [insertValidatedRoutine, refreshWorkoutsSlice],
-  );
-
   const createRoutinesBatch = useCallback(
     async (
       inputs: {
@@ -1450,33 +1374,51 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
         exercises: string[];
       }[],
     ) => {
-      for (const input of inputs) {
-        const nameErr = validateRoutineName(input.name.trim());
+      const routines = inputs.map((input) => {
+        const name = input.name.trim();
+        const nameErr = validateRoutineName(name);
         if (nameErr) throw new Error(nameErr);
-        for (const ex of input.exercises) {
-          const exName = ex.trim();
-          if (!exName) continue;
+        const exercises = input.exercises.map((e) => e.trim()).filter(Boolean);
+        for (const exName of exercises) {
           const exErr = validateExerciseName(exName);
           if (exErr) throw new Error(exErr);
         }
-      }
-      let created = 0;
-      for (const input of inputs) {
-        await insertValidatedRoutine(input);
-        created += 1;
-      }
-      await refreshWorkoutsSlice();
-      return created;
+        return {
+          name,
+          description: input.description.trim(),
+          goalTag: input.goalTag ?? 'Strength',
+          exercises: exercises.map((exName) => {
+            const modality: WorkoutModality = inferExerciseModality(exName);
+            return {
+              name: exName,
+              modality,
+              supportsExternalLoad: modality === 'weighted_strength',
+            };
+          }),
+        };
+      });
+      // One transaction, so a failure leaves nothing for a retry to duplicate (P12).
+      await addRoutinesWithExercises(routines);
+      await refreshAfterSave('workouts');
+      return routines.length;
     },
-    [insertValidatedRoutine, refreshWorkoutsSlice],
+    [refreshAfterSave],
+  );
+
+  const createRoutineWithExercises = useCallback(
+    async (input: { name: string; description: string; goalTag?: string; exercises: string[] }) => {
+      await createRoutinesBatch([input]);
+    },
+    [createRoutinesBatch],
   );
 
   const removeRoutineById = useCallback(
     async (id: string) => {
       await deleteRoutine(id);
-      await refreshWorkoutsSlice();
+      setRoutines((prev) => prev.filter((routine) => routine.id !== id));
+      await refreshAfterSave('workouts');
     },
-    [refreshWorkoutsSlice],
+    [refreshAfterSave],
   );
 
   const completeWorkout = useCallback(
@@ -1546,9 +1488,9 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       if (result.status === 'applied' && result.logId) {
         gamification.recordAction('workout', result.logId);
       }
-      await refreshWorkoutsSlice();
+      await refreshAfterSave('workouts');
     },
-    [gamification, refreshWorkoutsSlice, workoutWeightUnit],
+    [gamification, refreshAfterSave, workoutWeightUnit],
   );
 
   const logMeal = useCallback(
@@ -1578,17 +1520,19 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       );
       // Report consumed_on date key (not food name!) to the reward ledger (P26).
       gamification.recordAction('nutrition', todayKey);
-      await refreshNutritionSlice();
+      await refreshAfterSave('nutrition');
     },
-    [todayKey, gamification, refreshNutritionSlice],
+    [todayKey, gamification, refreshAfterSave],
   );
 
   const removeMeal = useCallback(
     async (id: string) => {
       await deleteCalorieEntry(id);
-      await refreshNutritionSlice();
+      setCalorieEntries((prev) => prev.filter((entry) => entry.id !== id));
+      setCalorieEntriesWeek((prev) => prev.filter((entry) => entry.id !== id));
+      await refreshAfterSave('nutrition');
     },
-    [refreshNutritionSlice],
+    [refreshAfterSave],
   );
 
   const updateCalorieTarget = useCallback(
@@ -1843,7 +1787,9 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       await refreshRewards();
     } catch (err) {
       console.warn('[reboot] seedPlaygroundData error:', err);
-      setLoadError('Could not finish loading the demo workspace. Partial sample items may exist.');
+      setGeneralError(
+        'Could not finish loading the demo workspace. Partial sample items may exist.',
+      );
     } finally {
       setSeeding(false);
     }
