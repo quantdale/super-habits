@@ -245,13 +245,13 @@ defineJourney({
         await submitTodoModal(page, { waitForClose: true });
         await expect(panel.getByText('Stale edit target', { exact: true }).first()).toBeVisible();
 
-        // Complete -> Completed tab -> Reopen -> Today tab -> Complete again.
+        // Complete -> Completed tab -> Reopen -> Open tab -> Complete again.
         await toggleTodoCompletion(page, 'Stale edit target');
-        await expect(panel.getByRole('button', { name: 'Today (0)', exact: true })).toBeVisible();
+        await expect(panel.getByRole('button', { name: 'Open (0)', exact: true })).toBeVisible();
         await panel.getByRole('button', { name: 'Completed (1)', exact: true }).click();
         await expect(panel.getByText('Stale edit target', { exact: true }).first()).toBeVisible();
         await toggleTodoCompletion(page, 'Stale edit target');
-        await panel.getByRole('button', { name: 'Today (1)', exact: true }).click();
+        await panel.getByRole('button', { name: 'Open (1)', exact: true }).click();
         await toggleTodoCompletion(page, 'Stale edit target');
         await expect(
           panel.getByRole('button', { name: 'Completed (1)', exact: true }),
@@ -431,7 +431,7 @@ defineJourney({
           await dialog.getByRole('button', { name: 'Meal', exact: true }).click();
           await dialog.getByLabel('Meal name').fill('Double capture');
           await dialog.getByLabel('Calories (kcal)').fill('250');
-          await dialog.getByRole('button', { name: 'lunch', exact: true }).click();
+          await dialog.getByRole('button', { name: 'Lunch', exact: true }).click();
           await dialog.getByRole('button', { name: 'Capture', exact: true }).click();
           await expect(dialog).toBeHidden({ timeout: 15_000 });
         };
@@ -454,11 +454,12 @@ defineJourney({
         // Exactly one active matching row remains in SQLite (and one soft-deleted).
         await expectRows(
           page,
-          "SELECT id, food_name, calories FROM calorie_entries WHERE deleted_at IS NULL AND food_name = 'Double capture' ORDER BY created_at ASC",
+          "SELECT id, food_name, calories, meal_type FROM calorie_entries WHERE deleted_at IS NULL AND food_name = 'Double capture' ORDER BY created_at ASC",
           (rows) => {
             expect(rows).toHaveLength(1);
             expect(rows[0]?.food_name).toBe('Double capture');
             expect(Number(rows[0]?.calories)).toBe(250);
+            expect(rows[0]?.meal_type).toBe('lunch');
           },
         );
         await expectRows(

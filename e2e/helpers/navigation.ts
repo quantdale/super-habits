@@ -131,6 +131,16 @@ export async function openTodoDialog(page: Page) {
   return page.locator('#sh-section-panel-todos');
 }
 
+/** Today keeps kcal, focus minutes and XP in a disclosure below the checklists. */
+export async function openTodayActivity(page: Page) {
+  const toggle = page
+    .locator('#sh-section-panel-overview')
+    .getByRole('button', { name: 'Toggle daily energy and 7-day rhythm', exact: true });
+  await expect(toggle).toBeVisible({ timeout: 15_000 });
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+}
+
 /** Hard reload the page, bypassing SW cache. */
 export async function hardReload(page: Page) {
   await page.reload({ waitUntil: 'domcontentloaded' });

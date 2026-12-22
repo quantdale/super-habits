@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import { defineJourney } from '../helpers/journey';
 import { seedFixture } from '../helpers/seed';
 import { ensureDbContext, queryRows, returnToApp } from '../helpers/dbHarness';
-import { sectionTab } from '../helpers/navigation';
+import { openTodayActivity } from '../helpers/navigation';
 import { advanceToNextDay, installClock } from '../helpers/clock';
 
 /**
@@ -18,7 +18,7 @@ import { advanceToNextDay, installClock } from '../helpers/clock';
  *   - aggregate arithmetic at scale (row-level SQL == rendered UI)
  *   - 21-day habit consistency matrix + cross-surface habit agreement
  *   - Nutrition Table diary totals + Pantry search
- *   - large-list scroll (200 seeded todos) and Today/Completed filter
+ *   - large-list scroll (200 seeded todos) and Open/Completed filter
  *   - daily recurrence series integrity (exactly 1 active today-instance per series)
  *   - real day rollover: crossing midnight spawns exactly 1 next-day instance per series
  */
@@ -87,9 +87,9 @@ defineJourney({
       name: 'COLD START ≤ 5s: Overview interactive and populated at HEAVY, aggregates match the rows',
       run: async ({ page }) => {
         const anchor = anchorKey;
-        const pending = await num(
+        const dueNow = await num(
           page,
-          'SELECT COUNT(*) AS n FROM todos WHERE deleted_at IS NULL AND completed = 0',
+          `SELECT COUNT(*) AS n FROM todos WHERE deleted_at IS NULL AND completed = 0 AND (due_date IS NULL OR due_date <= '${anchor}')`,
         );
         const calToday = await num(
           page,
@@ -113,11 +113,13 @@ defineJourney({
         const t0 = Date.now();
         await page.goto('/', { waitUntil: 'domcontentloaded' });
         const overviewPanel = page.locator('#sh-section-panel-overview');
+        // Populated: both checklist cards carry the counts of the stored rows.
         await expect(
-          overviewPanel.getByText(`${calToday} kcal`, { exact: true }).first(),
-        ).toBeVisible({
-          timeout: 25_000,
-        });
+          overviewPanel.getByRole('button', {
+            name: new RegExp(`^\\d+ more tasks, .*, ${dueNow} open$`),
+          }),
+        ).toBeVisible({ timeout: 25_000 });
+        await expect(overviewPanel.getByText(/^\d+\/11$/).first()).toBeVisible();
         const coldStartMs = Date.now() - t0;
         coldStartObservedMs = coldStartMs;
         expect(
@@ -125,10 +127,10 @@ defineJourney({
           `cold Overview at HEAVY ${coldStartMs}ms > D14 ceiling 5000ms`,
         ).toBeLessThanOrEqual(5000);
         assertHeadroom('cold Overview', coldStartMs, 5000);
-        expect(pending).toBeGreaterThan(0);
+        expect(dueNow).toBeGreaterThan(0);
 
-        // Overview aggregates & rail badges match SQL ground truth.
-        await expect(sectionTab(page, 'Tasks')).toContainText(String(pending));
+        // Overview aggregates match SQL ground truth.
+        await openTodayActivity(page);
         await expect(
           overviewPanel.getByText(`${todayFocusMin}m`, { exact: true }).first(),
         ).toBeVisible();
@@ -190,7 +192,7 @@ defineJourney({
       },
     },
     {
-      name: 'Todos: 200 rows rendered, list scrolls to the end, Today/Completed filter',
+      name: 'Todos: 200 rows rendered, list scrolls to the end, Open/Completed filter',
       run: async ({ page }) => {
         await goToSection(page, 'todos');
         await expectSectionActive(page, 'todos');
@@ -198,7 +200,7 @@ defineJourney({
         const pending = Number(storeOf('todosPendingAtStart'));
         const completed = Number(storeOf('todosCompletedAtStart'));
         await expect(
-          panel.getByRole('button', { name: `Today (${pending})`, exact: true }),
+          panel.getByRole('button', { name: `Open (${pending})`, exact: true }),
         ).toBeVisible();
         await expect(
           panel.getByRole('button', { name: `Completed (${completed})`, exact: true }),
@@ -212,7 +214,7 @@ defineJourney({
         await expect(lastSeedPending).toBeInViewport();
 
         // Filter: Completed → seeded completed rows ('Task 6', 'Task 8') appear;
-        // absent under Today (negative oracle).
+        // absent under Open (negative oracle).
         await expect(panel.getByText('Task 6', { exact: true })).toHaveCount(0);
         const completedChip = panel.getByRole('button', {
           name: `Completed (${completed})`,
@@ -220,15 +222,14 @@ defineJourney({
         });
         await completedChip.scrollIntoViewIfNeeded();
         await completedChip.click();
-        // FilterChip selection is not exposed to the web a11y tree (RN-web
-        // ignores accessibilityState); the list content is the oracle.
+        await expect(completedChip).toHaveAttribute('aria-pressed', 'true');
         await expect(panel.getByRole('checkbox', { name: /^Complete / })).toHaveCount(0);
         await expect(panel.getByText('Task 6', { exact: true }).first()).toBeVisible();
         await expect(panel.getByText('Task 8', { exact: true }).first()).toBeVisible();
 
-        // Toggle back to Today: completed rows leave the DOM.
-        const todayChip = panel.getByRole('button', { name: `Today (${pending})`, exact: true });
-        await todayChip.click();
+        // Toggle back to Open: completed rows leave the DOM.
+        const openChip = panel.getByRole('button', { name: `Open (${pending})`, exact: true });
+        await openChip.click();
         await expect(panel.getByRole('checkbox', { name: /^Reopen / })).toHaveCount(0);
         await expect(panel.getByText('Task 6', { exact: true })).toHaveCount(0);
       },
@@ -409,17 +410,16 @@ defineJourney({
         await returnToApp(page);
         await goToSection(page, 'todos');
         await expectSectionActive(page, 'todos');
-        await expect(sectionTab(page, 'Tasks')).toHaveText(
-          new RegExp(`(^|\\D)${pendingBefore}(\\D|$)`),
-        );
+        const openCount = (n: number) =>
+          page
+            .locator('#sh-section-panel-todos')
+            .getByRole('button', { name: `Open (${n})`, exact: true });
+        await expect(openCount(pendingBefore)).toBeVisible({ timeout: 15_000 });
 
         await advanceToNextDay(page);
         // UI evidence that the mounted app crossed the day boundary: the
-        // pending badge grows by exactly one instance per daily series.
-        await expect(sectionTab(page, 'Tasks')).toHaveText(
-          new RegExp(`(^|\\D)${pendingBefore + seriesCount}(\\D|$)`),
-          { timeout: 15_000 },
-        );
+        // open count grows by exactly one instance per daily series.
+        await expect(openCount(pendingBefore + seriesCount)).toBeVisible({ timeout: 15_000 });
 
         await ensureDbContext(page);
         const nextKey = await todayKey(page);

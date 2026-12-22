@@ -212,10 +212,7 @@ async function toggleTodoCheckboxForTitle(page: Page, title: string): Promise<vo
     timeout: 15_000,
   });
   if (switchedToCompleted) {
-    const todayChip = section.getByRole('button', { name: /^Today\b/i }).first();
-    if ((await todayChip.count()) > 0) {
-      await todayChip.click();
-    }
+    await section.getByRole('button', { name: /^Open \(\d+\)$/ }).click();
   }
 }
 

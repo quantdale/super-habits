@@ -35,10 +35,10 @@ function executionsSql(): string {
     ORDER BY e.created_at ASC`;
 }
 
-/** Assert the authoritative Today / Completed filter-chip counts on QuestBoardScreen. */
+/** Assert the authoritative Open / Completed filter-chip counts on QuestBoardScreen. */
 async function expectQueueCounts(page: Page, pending: number, completed: number): Promise<void> {
   const panel = page.locator('#sh-section-panel-todos');
-  await expect(panel.getByRole('button', { name: `Today (${pending})`, exact: true })).toBeVisible({
+  await expect(panel.getByRole('button', { name: `Open (${pending})`, exact: true })).toBeVisible({
     timeout: 15_000,
   });
   await expect(
@@ -67,9 +67,8 @@ async function selectCompletedTab(page: Page): Promise<void> {
   await expect(chip).toBeVisible({ timeout: 15_000 });
   const count = Number(/\((\d+)\)/.exec((await chip.getAttribute('aria-label')) ?? '')?.[1] ?? 0);
   await chip.click();
-  // FilterChip's selected state is not exposed to the web a11y tree
-  // (RN-web ignores accessibilityState), so assert the observable list state:
-  // the Completed view lists only reopenable rows.
+  await expect(chip).toHaveAttribute('aria-pressed', 'true');
+  // The Completed view lists only reopenable rows.
   await expect(panel.getByRole('checkbox', { name: /^Complete / })).toHaveCount(0);
   if (count > 0) {
     await expect(panel.getByRole('checkbox', { name: /^Reopen / }).first()).toBeVisible();
@@ -78,11 +77,12 @@ async function selectCompletedTab(page: Page): Promise<void> {
 
 async function selectOpenTab(page: Page): Promise<void> {
   const panel = page.locator('#sh-section-panel-todos');
-  const chip = panel.getByRole('button', { name: /^Today \(\d+\)$/ }).first();
+  const chip = panel.getByRole('button', { name: /^Open \(\d+\)$/ }).first();
   await expect(chip).toBeVisible({ timeout: 15_000 });
   const count = Number(/\((\d+)\)/.exec((await chip.getAttribute('aria-label')) ?? '')?.[1] ?? 0);
   await chip.click();
-  // Observable list state (see selectCompletedTab): only open rows render.
+  await expect(chip).toHaveAttribute('aria-pressed', 'true');
+  // Only open rows render.
   await expect(panel.getByRole('checkbox', { name: /^Reopen / })).toHaveCount(0);
   if (count > 0) {
     await expect(panel.getByRole('checkbox', { name: /^Complete / }).first()).toBeVisible();
