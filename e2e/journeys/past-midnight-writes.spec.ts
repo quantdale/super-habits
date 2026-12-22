@@ -72,9 +72,7 @@ async function tickQuantitativeHabit(page: Page, expectedNextCount: number): Pro
     .first();
   await expect(detailsBtn).toBeVisible({ timeout: 15_000 });
   const card = detailsBtn.locator('..');
-  const checkInBtn = card
-    .getByRole('button', { name: /^(?:Check in \+1 \(\d+\/2\)|Completed)$/ })
-    .first();
+  const checkInBtn = card.getByRole('button', { name: /^(?:\+1 \(\d+\/2\) |Completed: )/ }).first();
   await expect(checkInBtn).toBeVisible({ timeout: 15_000 });
   await checkInBtn.click();
   await expect(

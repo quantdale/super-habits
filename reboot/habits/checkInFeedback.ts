@@ -61,7 +61,7 @@ export function describeCheckIn({
       moment: 'collected',
       title: 'Monument Complete & Collected!',
       subtitle: radiant
-        ? `${monument.name} added to your Passport — plus Full Radiance bonus unlocked!`
+        ? `${monument.name} added to your Passport with all 4 extras!`
         : `${monument.name} added to your Passport!`,
       color: monument.accentHex,
       sound: 'celebrate',
@@ -71,7 +71,7 @@ export function describeCheckIn({
   if (radiant) {
     return {
       moment: 'radiant',
-      title: 'Full Radiance Bonus Unlocked! ✨',
+      title: 'All 4 extras added!',
       subtitle: `${monument.name} · ${monument.embellishmentLabels[3]}`,
       color: monument.accentHex,
       sound: 'celebrate',
@@ -82,8 +82,8 @@ export function describeCheckIn({
     const name = EMBELLISHMENT_TIER_NAMES[tier - 1];
     return {
       moment: 'flourish',
-      title: `+Bonus: ${monument.embellishmentLabels[tier - 1] ?? name}!`,
-      subtitle: `${name} flourish (+${tier}/4) on ${monument.name}`,
+      title: `Extra ${tier} of 4: ${monument.embellishmentLabels[tier - 1] ?? name}`,
+      subtitle: `Added to today’s ${monument.name}`,
       color: bonusColor,
       sound: 'chime',
       spark: true,

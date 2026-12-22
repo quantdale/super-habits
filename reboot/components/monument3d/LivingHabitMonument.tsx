@@ -143,7 +143,7 @@ export function LivingHabitMonument({
   const collectedBorder = '#E2B249';
 
   const statusSummaryA11y = almanac.isCollectedToday
-    ? `Collected${embellishmentTier > 0 ? `, plus ${embellishmentTier} of 4 bonus embellishments` : ''}`
+    ? `Collected${embellishmentTier > 0 ? ` with ${embellishmentTier} of 4 extras` : ''}`
     : `Stage ${structuralStage} of ${MAX_STRUCTURAL_STAGES}`;
 
   const identityPlate = (
@@ -643,16 +643,14 @@ export function LivingHabitMonument({
             ) : null}
             <Text style={{ ...STUDIO_TYPE.section, color: palette.ink }}>
               {almanac.isCollectedToday
-                ? `Collected${embellishmentTier > 0 ? ` · +${embellishmentTier}/4 bonus` : ''}`
+                ? `Collected${embellishmentTier > 0 ? ` with ${embellishmentTier} of 4 extras` : ''}`
                 : `Stage ${structuralStage} of ${MAX_STRUCTURAL_STAGES}`}
             </Text>
           </View>
           {almanac.isRestDay ? null : (
             <Text style={{ ...STUDIO_TYPE.label, color: palette.inkSoft }}>
               {`${pctComplete}% of today’s habits done. ${
-                almanac.isCollectedToday
-                  ? '100% adds every embellishment.'
-                  : '75% completes the monument.'
+                almanac.isCollectedToday ? '100% adds all 4 extras.' : '75% completes the monument.'
               }`}
             </Text>
           )}
@@ -721,7 +719,7 @@ export function LivingHabitMonument({
                 color: palette.inkSoft,
               }}
             >
-              LIVING EMBELLISHMENTS · 76% → 100%
+              EXTRAS AFTER 75%
             </Text>
           </View>
 
@@ -739,7 +737,7 @@ export function LivingHabitMonument({
                 <View
                   key={item.tier}
                   accessible
-                  accessibilityLabel={`${item.title} embellishment (${customLabel}): ${
+                  accessibilityLabel={`${item.title} extra (${customLabel}): ${
                     unlocked ? 'Unlocked' : 'Locked'
                   }`}
                   style={{

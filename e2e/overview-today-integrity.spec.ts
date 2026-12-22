@@ -75,6 +75,10 @@ test.describe('Today glance integrity', () => {
     await expect(overview.getByText(/^Focus\s*30m\s*today$/)).toBeVisible();
     await expect(overview.getByText(/^Nutrition\s*500 kcal\s*of 2000$/)).toBeVisible();
     await expect(overview.getByText(/^Workouts\s*0\s*last 7 days$/)).toBeVisible();
+    // The strip reports activity, not finished days: one habit of two is done today.
+    await expect(
+      overview.getByLabel('1 active day in the last week', { exact: true }),
+    ).toBeVisible();
 
     // Row oracle: the strip must have been computed from these rows, not from a
     // previous day's snapshot.

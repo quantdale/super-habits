@@ -41,7 +41,7 @@ export function TodayMonument({
   const panel = layout === 'panel';
   const collected = almanac.isCollectedToday;
   const reward = collected
-    ? `Collected${embellishmentTier > 0 ? ` · +${embellishmentTier}/4 bonus` : ''}`
+    ? `Collected${embellishmentTier > 0 ? ` with ${embellishmentTier} of 4 extras` : ''}`
     : null;
   const occasion = monument.kind === 'festival' ? (monument.occasionName ?? 'Festival') : null;
   const choices =

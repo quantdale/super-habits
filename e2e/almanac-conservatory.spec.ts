@@ -117,14 +117,14 @@ test.describe('Architectural Almanac & Living Botanical Conservatory', () => {
     }
     await dismissMilestoneIfOpen(page);
 
-    await expect(page.getByText('Collected · +4/4 bonus', { exact: true })).toBeVisible({
+    await expect(page.getByText('Collected with 4 of 4 extras', { exact: true })).toBeVisible({
       timeout: 10_000,
     });
 
     // Persistence across hard reload
     await hardReload(page);
     await goToTab(page, 'habits');
-    await expect(page.getByText('Collected · +4/4 bonus', { exact: true })).toBeVisible({
+    await expect(page.getByText('Collected with 4 of 4 extras', { exact: true })).toBeVisible({
       timeout: 15_000,
     });
 

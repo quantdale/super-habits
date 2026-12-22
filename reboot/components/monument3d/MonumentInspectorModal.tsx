@@ -263,7 +263,7 @@ function MonumentInspectorContent({
     const bonusIdx = effectiveStep - MAX_STRUCTURAL_STAGES - 1;
     const tierName = BONUS_TIER_NAMES[bonusIdx] ?? 'Flourish';
     const label = monument.embellishmentLabels[bonusIdx] ?? tierName;
-    return `Bonus +${bonusIdx + 1}/${MAX_EMBELLISHMENT_TIERS} (${tierName}) · ${label}`;
+    return `Extra ${bonusIdx + 1} of ${MAX_EMBELLISHMENT_TIERS} · ${label}`;
   }, [monument, effectiveStep]);
 
   const returnLine = useMemo(() => buildReturnLine(monument), [monument]);
@@ -273,12 +273,7 @@ function MonumentInspectorContent({
   const overlayInk = effectiveDark ? '#F5F0E6' : '#1C1A24';
   const overlayInkSoft = effectiveDark ? '#C9CFE2' : '#4A4658';
 
-  const bestBonusLabel =
-    collectionEntry && collectionEntry.bestEmbellishmentTier > 0
-      ? `+${collectionEntry.bestEmbellishmentTier}/4 (${
-          BONUS_TIER_NAMES[Math.min(3, collectionEntry.bestEmbellishmentTier - 1)]
-        })`
-      : 'Complete (16/16)';
+  const mostExtras = `${collectionEntry?.bestEmbellishmentTier ?? 0} of ${MAX_EMBELLISHMENT_TIERS}`;
 
   const sortedYears = collectionEntry ? [...collectionEntry.earnedYears].sort((a, b) => a - b) : [];
 
@@ -788,7 +783,7 @@ function MonumentInspectorContent({
                   </ScrollView>
                 </View>
 
-                {/* Bonus Embellishment Pills: +1 Landscape .. +4 Radiance */}
+                {/* Extras: Landscape, Light, Motion, Radiance */}
                 <View style={{ gap: 6 }}>
                   <Text
                     style={{
@@ -799,7 +794,7 @@ function MonumentInspectorContent({
                       color: palette.inkMuted,
                     }}
                   >
-                    BONUS EMBELLISHMENTS (+1 → +4)
+                    EXTRAS AFTER 75%
                   </Text>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                     {BONUS_TIER_NAMES.map((tierName, idx) => {
@@ -811,7 +806,7 @@ function MonumentInspectorContent({
                         <Pressable
                           key={tierName}
                           accessibilityRole="button"
-                          accessibilityLabel={`Bonus +${idx + 1} ${tierName}: ${customLabel}`}
+                          accessibilityLabel={`${tierName}: ${customLabel}`}
                           accessibilityState={{ selected }}
                           {...pressedProps(selected)}
                           onPress={() => {
@@ -852,7 +847,7 @@ function MonumentInspectorContent({
                               color: selected ? accentBtn.fg : palette.ink,
                             }}
                           >
-                            +{idx + 1} {tierName}
+                            {tierName}
                           </Text>
                           <Text
                             numberOfLines={1}
@@ -1098,8 +1093,8 @@ function MonumentInspectorContent({
                         value: `${collectionEntry.timesEarned}`,
                       },
                       {
-                        label: 'Best Embellishment',
-                        value: bestBonusLabel,
+                        label: 'Most Extras',
+                        value: mostExtras,
                       },
                     ].map((stat) => (
                       <View

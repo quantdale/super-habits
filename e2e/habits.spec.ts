@@ -272,6 +272,15 @@ test.describe('Habits', () => {
     await expect(dialog.getByRole('button', { name: 'Camera angle Aerial' })).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Open Almanac' })).toBeVisible();
     await expect(dialog.locator('canvas')).toHaveCount(1, { timeout: 15_000 });
+
+    // The full inspector is a named dialog, and focus starts on a real control.
+    await dialog.getByRole('button', { name: /^Inspect/ }).click();
+    const inspector = page.getByRole('dialog', { name: / in 3D$/ });
+    await expect(inspector.getByRole('button', { name: 'Close monument inspector' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await opener.click();
+    await expect(dialog).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.locator('canvas')).toHaveCount(0);

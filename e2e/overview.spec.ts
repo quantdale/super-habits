@@ -115,7 +115,9 @@ test.describe('Overview dashboard', () => {
       name: 'Twilight Ridge world theme',
       exact: true,
     });
+    await expect(twilightOption).toHaveAttribute('aria-pressed', 'false');
     await twilightOption.click();
+    await expect(twilightOption).toHaveAttribute('aria-pressed', 'true');
     await expect
       .poll(() => page.evaluate(() => window.localStorage.getItem('superhabits.v3.worldTheme')))
       .toBe('obsidian');
