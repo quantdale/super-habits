@@ -42,7 +42,8 @@ import { TASKS_PER_PLANT, describeBotanicalStage } from '@/reboot/progression/ta
 import { getSaveFailureMessage } from '@/core/storage/storageSafety';
 import type { Todo, TodoPriority } from '@/core/db/types';
 import { DailyArt, FinishedArt, GrowthDisclosure, TaskCheckbox, TaskFacts } from './DailyList';
-import { useDayFinish } from './useDayFinish';
+import { useDayFinish, type FinishOptions } from './useDayFinish';
+import type { CheckInFeedback } from '@/reboot/habits/checkInFeedback';
 import { useDailyColumns } from './useDailyColumns';
 
 const BOTANICAL_MILESTONE_STEPS = new Set([1, 5, 10, 15, 17]);
@@ -317,6 +318,9 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
           setGrowthPulseKey((k) => k + 1);
           const nextTotal = prevTotal + 1;
           const reachedMaturity = nextTotal % TASKS_PER_PLANT === 0;
+          // People often clear several tasks here in a row, so only a grown plant stops them.
+          const announce = (item: CheckInFeedback, earned?: FinishOptions['earned']) =>
+            dayRef.current.announceFinish('task', todo.id, item, { earned, quiet: true });
 
           if (reachedMaturity) {
             const cultivarMeta = CULTIVAR_META[growingPlant.cultivarTier];
@@ -324,19 +328,18 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
               growingPlant.cycle >= 2
                 ? `${cultivarMeta.badgeLabel} ${growingPlant.species.name}`
                 : growingPlant.species.name;
-            const title = `${specimenLabel} Matured!`;
-            const subtitle = `Plant #${growingPlant.plantNumber} reached ${TASKS_PER_PLANT}/${TASKS_PER_PLANT}. Joined your Conservatory!`;
             const color =
               growingPlant.cycle >= 2 ? cultivarMeta.rimColor : growingPlant.species.bloomColor;
-            const left = dayRef.current.finish(todo.id);
-            if (left.incomplete || left.habitsLeft + left.tasksLeft > 0) {
-              fx.playSound('celebrate');
-              fx.triggerBurst({ title, subtitle, color, celebratePip: true });
-            } else {
-              fx.triggerMilestone({
-                title,
-                subtitle,
-                xp: 0,
+            announce(
+              {
+                moment: 'complete',
+                title: `${specimenLabel} Matured!`,
+                subtitle: `Plant #${growingPlant.plantNumber} reached ${TASKS_PER_PLANT}/${TASKS_PER_PLANT}. Joined your Conservatory!`,
+                color,
+                sound: 'celebrate',
+                spark: true,
+              },
+              {
                 art: (
                   <FinishedArt
                     monument={null}
@@ -346,28 +349,21 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
                 ),
                 accentColor: color,
                 ctaLabel: 'Admire Conservatory',
-              });
-            }
+              },
+            );
           } else {
             const nextStep = nextTotal % TASKS_PER_PLANT;
-            const stage = describeBotanicalStage(nextStep);
-            if (BOTANICAL_MILESTONE_STEPS.has(nextStep)) {
-              fx.playSound(nextStep === 17 ? 'complete' : 'splash');
-              fx.triggerBurst({
-                title: `Stage ${nextStep}/${TASKS_PER_PLANT} · ${stage.title}!`,
-                subtitle: `${growingPlant.species.name} · ${todo.title}`,
-                color: palette.green,
-                celebratePip: true,
-              });
-            } else {
-              fx.playSound('pop');
-              fx.triggerBurst({
-                title: `+1 Botanical Growth · Stage ${nextStep}/${TASKS_PER_PLANT}`,
-                subtitle: `${growingPlant.species.name} · ${todo.title}`,
-                color: palette.green,
-                celebratePip: true,
-              });
-            }
+            const grew = BOTANICAL_MILESTONE_STEPS.has(nextStep);
+            announce({
+              moment: 'complete',
+              title: grew
+                ? `Stage ${nextStep}/${TASKS_PER_PLANT} · ${describeBotanicalStage(nextStep).title}!`
+                : `+1 Botanical Growth · Stage ${nextStep}/${TASKS_PER_PLANT}`,
+              subtitle: `${growingPlant.species.name} · ${todo.title}`,
+              color: palette.green,
+              sound: !grew ? 'pop' : nextStep === 17 ? 'complete' : 'splash',
+              spark: true,
+            });
           }
         } else {
           // Honest undo / retraction: step back calmly with zero phantom celebration.

@@ -24,7 +24,7 @@ Use this for changes to the [mounted product](../PROJECT_STRUCTURE_MAP.md#1-live
 
 ## Celebrate in proportion
 
-- Feedback scales with the outcome: a quiet confirmation for one check-in, a brief non-blocking message for a finished group, and at most one full-screen moment when everything due is done. Never block someone who still has work open. `useDayFinish` holds this rule for every studio that can finish an item. A Focus session may confirm once when the person ends it, because they have just chosen to stop.
+- Feedback scales with the outcome: a quiet confirmation for one check-in, a brief non-blocking message for a finished group, and at most one full-screen moment when everything due is done. Never block someone who still has work open. `useDayFinish` holds this rule for every studio that can finish an item: once a day, remembered across reloads. Tasks says in a message that the day is done, because people often clear several there in a row. A Focus session may confirm once when the person ends it, because they have just chosen to stop.
 - Show the thing that was earned, such as the finished monument or plant. Leave a calm completed state behind after the message goes.
 - Rewards follow real, committed progress. Do not add a currency, timer, loss warning or prompt to pull people back.
 

@@ -289,7 +289,7 @@ test.describe('Focus session intent', () => {
         Object.defineProperty(document, 'hidden', { configurable: true, get: () => value });
         document.dispatchEvent(new Event('visibilitychange'));
       }, hidden);
-    const notice = panelOf(page).getByText(/kept counting while you were away/);
+    const notice = panelOf(page).getByText(/session kept counting/);
     await switchSection(page, 'pomodoro');
     await button(page, 'Start').click();
     await expect(button(page, 'Pause')).toBeVisible();
@@ -304,7 +304,7 @@ test.describe('Focus session intent', () => {
     await hide(true);
     await page.clock.fastForward(5 * MIN);
     await hide(false);
-    await expect(notice).toHaveText('It kept counting while you were away. Session total: 15m.');
+    await expect(notice).toHaveText('Your session kept counting. Total so far: 15m.');
   });
 
   test('a forgotten session says so after a reload and can log just the planned length', async ({
@@ -322,7 +322,7 @@ test.describe('Focus session intent', () => {
     await page.clock.fastForward(890 * MIN);
     await reload(page);
     await expect(
-      panelOf(page).getByText('It kept counting while you were away. Session total: 15h 30m.'),
+      panelOf(page).getByText('Your session kept counting. Total so far: 15h 30m.'),
     ).toBeVisible();
     await expect(button(page, 'Finish 15h 30m')).toBeVisible();
     expect(await sessions(page)).toEqual([]);
@@ -489,7 +489,7 @@ test.describe('Focus geometry', () => {
       // The tallest state: overtime, the reopened notice and both lengths.
       await page.clock.fastForward(900 * MIN);
       await reload(page);
-      await expect(panelOf(page).getByText(/kept counting while you were away/)).toBeVisible();
+      await expect(panelOf(page).getByText(/session kept counting/)).toBeVisible();
     }
   }
 

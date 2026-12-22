@@ -153,6 +153,73 @@ test.describe('Gamification', () => {
     await checkIn(4);
     await expect(page.getByText('All done today!', { exact: true })).toBeVisible();
     await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    // Neither does a reload.
+    await habits.getByRole('button', { name: /^Undo check-in for Quiet 4/ }).click();
+    await expect(habits.getByRole('button', { name: /^Check in: Quiet 4/ })).toBeVisible();
+    await hardReload(page);
+    await switchSection(page, 'habits');
+    await checkIn(4);
+    await expect(page.getByText('All done today!', { exact: true })).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
+  test('raising the target of a finished habit makes it unfinished again', async ({ page }) => {
+    const at = '2026-01-01T00:00:00Z';
+    await runSql(
+      page,
+      `INSERT INTO habits (id,name,target_per_day,category,icon,color,created_at,updated_at) VALUES
+         ('habit_read','Read',1,'anytime','spa','#10B981','${at}','${at}'),
+         ('habit_walk','Walk',1,'anytime','spa','#10B981','${at}','${at}');`,
+    );
+    await returnToApp(page);
+    await switchSection(page, 'habits');
+    const habits = page.locator('#sh-section-panel-habits');
+    await habits.getByRole('button', { name: /^Check in: Read/ }).click();
+    await habits.getByRole('button', { name: /^Open Read details/ }).click();
+    await page.getByRole('dialog').getByRole('button', { name: /^Edit/ }).click();
+    const target = page.getByLabel('Daily target value');
+    await target.fill('2');
+    await page.getByRole('button', { name: /^Save/ }).click();
+    await expect(target).toBeHidden();
+    if (await page.getByRole('dialog').count()) await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    await habits.getByRole('button', { name: /^Check in: Walk/ }).click();
+    await expect(habits.getByRole('button', { name: 'Completed: Walk' })).toBeVisible();
+    await expect(page.getByText('All done today!', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await habits.getByRole('button', { name: '+1 (1/2) Read', exact: true }).click();
+    await expect(page.getByRole('dialog').getByText('All done today!')).toBeVisible();
+  });
+
+  test('a plant that matures shares the one celebration of the day', async ({ page }) => {
+    const at = '2026-01-01T00:00:00Z';
+    const old = Array.from(
+      { length: 19 },
+      (_, n) => `('todo_old_${n}','Old ${n}',1,'${at}','normal',${n + 2},'${at}','${at}')`,
+    );
+    await runSql(
+      page,
+      `INSERT INTO todos (id,title,completed,completed_at,priority,sort_order,created_at,updated_at)
+         VALUES ${old.join(',')},('todo_last','Last one',0,NULL,'normal',1,'${at}','${at}');`,
+    );
+    await returnToApp(page);
+    await switchSection(page, 'todos');
+    const tasks = page.locator('#sh-section-panel-todos');
+    const complete = tasks.getByRole('checkbox', { name: 'Complete Last one' });
+    await complete.click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByText(/ Matured!$/)).toBeVisible();
+    await dialog.getByRole('button', { name: 'Admire Conservatory' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    await tasks.getByRole('button', { name: /^Completed/ }).click();
+    await tasks.getByRole('checkbox', { name: 'Reopen Last one' }).click();
+    await tasks.getByRole('button', { name: /^Open/ }).first().click();
+    await complete.click();
+    await expect(page.getByText(/ Matured!$/)).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
   test('a replay of the same check-off never pays twice', async ({ page }) => {

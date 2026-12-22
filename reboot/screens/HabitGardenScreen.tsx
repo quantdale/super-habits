@@ -310,7 +310,9 @@ export function HabitGardenScreen() {
         return;
       }
 
-      void settleFocus(others, LIST_HEADING_ID);
+      const focusSettled = settleFocus(others, LIST_HEADING_ID);
+      // "To Do" drops the finished row; focus moves on first so that a celebration returns to it.
+      if (res.justFinished && statusFilter === 'todo') await focusSettled;
       const feedback = describeCheckIn({
         almanac: data.almanacToday,
         habit,
