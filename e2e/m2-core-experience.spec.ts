@@ -106,7 +106,7 @@ test.describe('M2 — Focus Option A wall-clock & pause persistence', () => {
     // Jump wall-clock 60 minutes forward while paused: countdown must stay frozen at ~23:00.
     await page.clock.fastForward(60 * 60 * 1000);
     await expect(panel.getByText(/^(22|23):\d{2}$/)).toBeVisible({ timeout: 5_000 });
-    const pausedAt = panel.getByText(/^Paused at 02:\d{2}$/);
+    const pausedAt = panel.getByText(/^Paused, (23:00|22:\d{2}) left$/);
     await expect(pausedAt).toBeVisible();
     const frozen = (await pausedAt.textContent()) ?? '';
 
