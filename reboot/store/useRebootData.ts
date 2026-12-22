@@ -118,6 +118,7 @@ import {
 } from '@/reboot/progression/almanacEngine';
 import { PLANT_SPECIES_BY_ID, type PlantSpeciesId } from '@/reboot/progression/botanicalCatalog';
 import {
+  TOTAL_SPECIES_COUNT,
   computeTaskConservatoryState,
   type TaskConservatoryState,
 } from '@/reboot/progression/taskConservatory';
@@ -418,6 +419,7 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
   const [allHabitCompletions, setAllHabitCompletions] = useState<HabitCompletionRow[]>([]);
   const [sealedMonumentStamps, setSealedMonumentStamps] = useState<MonumentStampRecord[]>([]);
   const [sealedStampsLoaded, setSealedStampsLoaded] = useState(false);
+  const [conservatoryPrefsLoaded, setConservatoryPrefsLoaded] = useState(false);
   const [conservatoryPrefs, setConservatoryPrefs] = useState<ConservatoryUserPrefs>({});
   const [todos, setTodos] = useState<Todo[]>([]);
   const [pomodoroSessions, setPomodoroSessions] = useState<PomodoroSession[]>([]);
@@ -594,6 +596,7 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
     applyRead(prefsRes, 'conservatory prefs', [], (prefs) => {
       conservatoryPrefsRef.current = prefs;
       setConservatoryPrefs(prefs);
+      setConservatoryPrefsLoaded(true);
     });
     // Apply full-history completions once ready without blocking today's check-in / undo controls.
     habitHistoryReadRef.current = historyRead.then(
@@ -655,7 +658,8 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
     const seq = ++sliceSeqRef.current.nutrition;
     const [entriesRes, weekRes, goalRes] = await Promise.allSettled([
       listCalorieEntries(todayKey),
-      listCalorieEntriesInRange(addLocalDays(todayKey, -6), todayKey),
+      // Four weeks for the rhythm map; the nutrition week picks its own seven days.
+      listCalorieEntriesInRange(addLocalDays(todayKey, -27), todayKey),
       getCalorieGoal(),
     ]);
     if (seq !== sliceSeqRef.current.nutrition) return null;
@@ -996,8 +1000,14 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
   );
 
   const derivedHistoricalStamps = useMemo(
-    () => deriveHistoricalMonumentStamps(allHabits, allHabitCompletions, todayKey),
-    [allHabits, allHabitCompletions, todayKey],
+    () =>
+      deriveHistoricalMonumentStamps(
+        allHabits,
+        allHabitCompletions,
+        todayKey,
+        conservatoryPrefs.festivalOverrideByDate,
+      ),
+    [allHabits, allHabitCompletions, todayKey, conservatoryPrefs.festivalOverrideByDate],
   );
 
   const almanacCollection = useMemo(
@@ -1050,9 +1060,33 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       : null;
 
   const taskConservatory = useMemo(
-    () => computeTaskConservatoryState(todos, todayKey, preferredNextSpeciesId),
-    [todos, todayKey, preferredNextSpeciesId],
+    () =>
+      computeTaskConservatoryState(
+        todos,
+        todayKey,
+        preferredNextSpeciesId,
+        conservatoryPrefs.speciesByPlantNumber,
+      ),
+    [todos, todayKey, preferredNextSpeciesId, conservatoryPrefs.speciesByPlantNumber],
   );
+
+  // Records what each plant after the first 24 grows as, so a later choice cannot rename it.
+  const { plantNumber, speciesId: plantSpeciesId } = taskConservatory.activePlant;
+  useEffect(() => {
+    const current = conservatoryPrefsRef.current;
+    const planted = current.speciesByPlantNumber;
+    if (!conservatoryPrefsLoaded || plantNumber <= TOTAL_SPECIES_COUNT) return;
+    if (planted?.[plantNumber] === plantSpeciesId) return;
+    const nextPrefs: ConservatoryUserPrefs = {
+      ...current,
+      speciesByPlantNumber: { ...planted, [plantNumber]: plantSpeciesId },
+    };
+    conservatoryPrefsRef.current = nextPrefs;
+    saveConservatoryPrefs(nextPrefs).then(
+      () => setConservatoryPrefs(conservatoryPrefsRef.current),
+      (err) => console.warn('[reboot] failed to record the plant species:', err),
+    );
+  }, [conservatoryPrefs, conservatoryPrefsLoaded, plantNumber, plantSpeciesId]);
 
   const selectTodayMonumentOverride = useCallback(
     async (monumentId: MonumentId | null) => {
@@ -1115,6 +1149,8 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       // controls appear at once even if full-history queries are still in flight.
       patchHabitCompletionCount(habit.id, todayKey, res.count);
       await refreshAfterSave('habits');
+      // The caller reports what is left, and a link may have finished a task.
+      if (res.linkedActions.matchedRuleCount > 0) await refreshAfterSave('todos');
       return { nextCount: res.count };
     },
     [
@@ -1267,6 +1303,8 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
           ),
         );
         await refreshAfterSave('todos');
+        // As in `popHabit`: a link may have checked in a habit.
+        if (result.linkedActions.matchedRuleCount > 0) await refreshAfterSave('habits');
         return result.completed === 1;
       } finally {
         flipTodoInFlightRef.current.delete(todo.id);

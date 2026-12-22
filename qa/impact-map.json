@@ -16,6 +16,7 @@
         "tests/habit*.test.ts",
         "tests/checkInFeedback.test.ts",
         "tests/savedProgress.test.ts",
+        "tests/integration/dayFinish.test.ts",
         "tests/integration/habit*.test.ts",
         "tests/todoHabitWriteValidation.test.ts",
         "tests/integration/todoHabitWriteValidation.test.ts",
@@ -30,6 +31,7 @@
         "tests/habitCheckIn.domain.test.ts",
         "tests/checkInFeedback.test.ts",
         "tests/savedProgress.test.ts",
+        "tests/integration/dayFinish.test.ts",
         "tests/habitStreak.domain.test.ts",
         "tests/habitStreak.singleDefinition.test.ts",
         "tests/integration/habitConcurrency.test.ts",
@@ -78,6 +80,7 @@
         "tests/integration/recurringExpansion.test.ts",
         "tests/integration/recurringRolloverLifecycle.test.ts",
         "tests/integration/todoRecurringEditScope.test.ts",
+        "tests/integration/dayFinish.test.ts",
         "tests/integration/todoBulk.data.test.ts",
         "tests/integration/constraints.test.ts"
       ],
