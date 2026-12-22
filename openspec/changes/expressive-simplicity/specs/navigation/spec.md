@@ -29,6 +29,11 @@ The shell SHALL use the shared active destination for studio switches and modal 
 - **WHEN** a user opens Settings or its supported hash
 - **THEN** Settings appears as a dismissible modal over the studio, not a standalone route.
 
+#### Scenario: Settings is reloaded
+
+- **WHEN** a user opens Settings, reloads the page and presses Back once
+- **THEN** Settings closes and the studio underneath is shown; reloading adds no extra history step, and direct links to a studio or to Settings still open it.
+
 #### Scenario: Quick Add stays directly available
 
 - **WHEN** the user activates Quick Add or presses Cmd+K or Ctrl+K on web

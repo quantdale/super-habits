@@ -57,6 +57,18 @@ Habits and Tasks SHALL lead with actionable rows and accessible creation. Filter
 - **THEN** habit counts, units, schedules, rest days and history remain accurate; task notes, priority, recurrence, ordering, Focus and guarded deletion remain available where supported.
 - **AND** a loading or failed read is not a false empty or completed list, and a failed write gives actionable feedback without false success, lost input or duplicate rewards.
 
+#### Scenario: A save succeeds but the list cannot be re-read
+
+- **WHEN** a habit, task, meal or workout is written and the refresh that follows fails
+- **THEN** the app says that the change was saved and that the list could not be refreshed, and offers a retry of the read alone; it does not report the save as failed or invite a second save.
+- **AND** a read that started before a newer save, or before local midnight, never replaces newer or current-day data.
+
+#### Scenario: Progress is announced once
+
+- **WHEN** several habits or tasks are completed in quick succession, or an item is completed through a linked action
+- **THEN** every stage, maturity and collection message matches the saved progress, is shown once and is not lost because another completion was still being saved.
+- **AND** the finished-day celebration appears at most once per local day.
+
 ### Requirement: Nutrition and Passport reveal depth in context
 
 Nutrition SHALL prioritize food logging and today's intake. Passport SHALL prioritize earned progress and collection browsing rather than repeating the daily checklist.
@@ -85,3 +97,28 @@ The shell SHALL identify the world picker as Themes. Settings SHALL retain its e
 - **WHEN** users open Settings or the existing assistant destination without requesting a provider action
 - **THEN** accessibility, feedback, backup and recovery, defaults, optional assistant configuration and diagnostics remain discoverable; no assistant request, secret disclosure or automatic data sharing occurs.
 - **AND** core tracking and portable backup work offline, cloud backup remains opt-in and one-way, and assistant use requires explicit user action with existing consent, credential and history safeguards intact.
+
+### Requirement: Recorded values keep their meaning
+
+The app SHALL store what the user recorded with the unit and name it was recorded under. It SHALL NOT convert, reinterpret or rename history whose original intent cannot be established.
+
+#### Scenario: The weight unit changes during a workout
+
+- **WHEN** a user starts a workout in one weight unit and changes the training unit before finishing
+- **THEN** the session keeps the unit it started with in its labels and in every saved set; the next session uses the new unit, and earlier workouts are unchanged.
+- **AND** if the unit setting cannot be read, the app reports it and offers a retry instead of assuming kilograms.
+
+#### Scenario: A meal name looks like a portion
+
+- **WHEN** a user types a meal name that ends in "×2"
+- **THEN** the name is kept as typed and stays separate from the same food without the ending; only portions that the app itself wrote are grouped as portions.
+
+### Requirement: Enlarged text stays usable
+
+The mounted shell and its studios SHALL support text enlarged to 200% in light and dark themes by reflowing, without hiding content or shrinking the text.
+
+#### Scenario: Open each studio at 200% text
+
+- **WHEN** a user opens the studios, Settings and dialogs at 200% text on a phone-width screen
+- **THEN** there is no horizontal page overflow, words are not split across lines while a whole-word layout fits, navigation labels and dialog titles are readable, and every action and dialog exit is reachable.
+- **AND** first-screen priorities at ordinary text size are unchanged.

@@ -18,6 +18,11 @@ Focus SHALL distinguish ordinary navigation, generic Start and task-specific ent
 - **WHEN** the user chooses Today's generic Start 25m while idle, even after a previous task selection
 - **THEN** Focus opens with one running unlinked 25-minute timer, not a setup screen or logged block; other advertised durations likewise start as labeled without changing defaults.
 
+#### Scenario: Today reflects the current session
+
+- **WHEN** a Focus session is running or paused and the user looks at Today
+- **THEN** the Focus action names that state and opens the session, rather than offering a new start that would be refused.
+
 #### Scenario: Task entry is intentional
 
 - **WHEN** the user chooses Focus on task A in Today or Tasks while idle
