@@ -90,7 +90,7 @@ async function mount() {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false);
 }
 
-const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 const todo = (title: string) => store.data().todos.find((item) => item.title === title)!;
 const habit = (name: string) => store.data().habits.find((item) => item.name === name)!;
 /** Focus takes a few frames to settle in the app. */
