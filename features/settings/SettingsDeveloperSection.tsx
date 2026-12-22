@@ -12,11 +12,7 @@ export function SettingsDeveloperSection() {
 
   return (
     <ScreenSection className="mb-0">
-      <SettingsSectionHeading
-        eyebrow="Developer / Internal"
-        title="Development diagnostics"
-        accentColor={INTERNAL_ACCENT}
-      />
+      <SettingsSectionHeading title="Development diagnostics" accentColor={INTERNAL_ACCENT} />
       <SettingsGroup accentColor={INTERNAL_ACCENT}>
         <View
           className="rounded-2xl border px-4 py-3"

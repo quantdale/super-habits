@@ -84,18 +84,14 @@ export function getMotionPreference(): MotionPreference {
   return preference;
 }
 
-/**
- * True when motion should be reduced: large translations, looping ambient
- * animation, and parallax are replaced by opacity/direct state changes.
- * Feedback information must never depend on this being false.
- */
-export function useReducedMotion(): boolean {
+/** The user's motion preference, kept current through hydration and changes. */
+export function useMotionPreference(): MotionPreference {
   const [observedPreference, setObservedPreference] = useState<MotionPreference>(preference);
-  const [systemReduced, setSystemReduced] = useState(false);
 
   useEffect(() => {
     hydrateMotionPreference();
     listeners.add(listener);
+    listener();
     return () => {
       listeners.delete(listener);
     };
@@ -104,6 +100,18 @@ export function useReducedMotion(): boolean {
       setObservedPreference(preference);
     }
   }, []);
+
+  return observedPreference;
+}
+
+/**
+ * True when motion should be reduced: large translations, looping ambient
+ * animation, and parallax are replaced by opacity/direct state changes.
+ * Feedback information must never depend on this being false.
+ */
+export function useReducedMotion(): boolean {
+  const observedPreference = useMotionPreference();
+  const [systemReduced, setSystemReduced] = useState(false);
 
   useEffect(() => {
     AccessibilityInfo.isReduceMotionEnabled()

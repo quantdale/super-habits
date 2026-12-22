@@ -106,19 +106,14 @@ export function SettingsWorkoutSection() {
 
   return (
     <ScreenSection>
-      <SettingsSectionHeading
-        eyebrow="Workout defaults"
-        title="Training preferences"
-        accentColor={ACCENT}
-      />
+      <SettingsSectionHeading title="Training preferences" accentColor={ACCENT} />
       <SettingsGroup accentColor={ACCENT}>
         <View>
           <Text variant="bodyMd" className="font-bold">
             Set effort scale
           </Text>
           <Text variant="caption" tone="muted">
-            Choose an optional scale to record with each guided set. Historical entries keep their
-            scale.
+            Optional rating for each guided set. Past entries keep their scale.
           </Text>
           <View className="mt-2 flex-row flex-wrap gap-2">
             {(['off', 'rir', 'rpe'] as WorkoutEffortScale[]).map((scale) => {
@@ -129,6 +124,7 @@ export function SettingsWorkoutSection() {
                   accessibilityRole="button"
                   accessibilityLabel={`Set effort scale ${scale.toUpperCase()}`}
                   accessibilityState={{ selected: active }}
+                  aria-pressed={active}
                   disabled={loading || saving || workoutPreferences === null}
                   onPress={() => void handleChangeEffortScale(scale)}
                   className="justify-center rounded-xl border px-3 py-2"
@@ -156,7 +152,7 @@ export function SettingsWorkoutSection() {
             Training weight unit
           </Text>
           <Text variant="caption" tone="muted">
-            Display unit for workout sets and routines. Changing units never alters historical logs.
+            For sets and routines. Past logs never change.
           </Text>
           <View className="mt-2 flex-row flex-wrap gap-2">
             {(['kg', 'lb'] as WorkoutWeightUnit[]).map((unit) => {
@@ -167,6 +163,7 @@ export function SettingsWorkoutSection() {
                   accessibilityRole="button"
                   accessibilityLabel={`Training weight unit ${unit}`}
                   accessibilityState={{ selected: active }}
+                  aria-pressed={active}
                   disabled={loading || saving || workoutPreferences === null}
                   onPress={() => void handleChangeWeightUnit(unit)}
                   className="justify-center rounded-xl border px-3 py-2"

@@ -78,7 +78,7 @@ export type SwitchProps<T extends string> = {
   testID?: string;
 };
 
-/** Track height: the visible slab (§5.6 control geometry, ≥44 with padding). */
+/** Each position is its own ≥44 target; the track adds its padding around it. */
 const TRACK_HEIGHT = 44;
 const TRACK_PADDING = 2;
 const KNOB_LIP = 2;
@@ -189,7 +189,7 @@ export function Switch<T extends string>({
         style={{
           position: 'relative',
           flexDirection: 'row',
-          minHeight: TRACK_HEIGHT,
+          minHeight: TRACK_HEIGHT + TRACK_PADDING * 2,
           padding: TRACK_PADDING,
           borderRadius: radius.full,
           borderWidth: 2,
@@ -241,7 +241,7 @@ export function Switch<T extends string>({
               onBlur={ring.onBlur}
               style={[
                 {
-                  minHeight: TRACK_HEIGHT - TRACK_PADDING * 2,
+                  minHeight: TRACK_HEIGHT,
                   justifyContent: 'center',
                   borderRadius: radius.full,
                   paddingHorizontal: spacing.md,

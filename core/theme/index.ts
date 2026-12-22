@@ -26,6 +26,7 @@ export {
   useReducedMotion,
   setMotionPreference,
   getMotionPreference,
+  useMotionPreference,
   type MotionPreference,
   type MotionRole,
 } from '@/core/theme/motion';

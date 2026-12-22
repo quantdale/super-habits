@@ -48,8 +48,9 @@ test.describe('Settings backup restore', () => {
     await page.getByTestId('settings-local-only-backup').scrollIntoViewIfNeeded();
     await expect(page.getByText('Local-only on this device', { exact: true })).toBeVisible();
     await expect(
-      page.getByText('Export a portable file below. Import restores it on an empty device only.'),
+      page.getByText('Save a copy, or restore one on an empty device.', { exact: true }),
     ).toBeVisible();
+    await expect(page.getByText('No export recorded on this device yet.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Export data' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Restore backup', exact: true })).toHaveCount(0);
 

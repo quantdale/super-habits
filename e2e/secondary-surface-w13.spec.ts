@@ -42,22 +42,24 @@ test.describe('W13 secondary surface grammar', () => {
     await expect(dialog.getByText('Current appearance', { exact: true })).toBeVisible();
 
     // And the mode is selected exactly once via the control. Fresh installs
-    // default to Dark Momentum Mosaic, so Dark starts pressed and switching to
-    // Light updates that same single indicator without duplicating rows.
+    // match the studio, so an explicit choice moves that same single indicator
+    // without duplicating rows.
+    const studioPill = dialog.getByRole('button', { name: 'Studio', exact: true });
     const darkPill = dialog.getByRole('button', { name: 'Dark', exact: true });
     const lightPill = dialog.getByRole('button', { name: 'Light', exact: true });
-    await expect(darkPill).toBeVisible();
-    await expect(darkPill).toHaveAttribute('aria-pressed', 'true');
+    await expect(studioPill).toHaveAttribute('aria-pressed', 'true');
+    await expect(darkPill).toHaveAttribute('aria-pressed', 'false');
 
     await lightPill.click();
     await expect(lightPill).toHaveAttribute('aria-pressed', 'true');
+    await expect(studioPill).toHaveAttribute('aria-pressed', 'false');
     await expect(darkPill).toHaveAttribute('aria-pressed', 'false');
-    await expect(dialog.getByText('Using light mode across the app.')).toBeVisible();
+    await expect(dialog.getByText(/^Settings stays light/)).toBeVisible();
     await expect(dialog.getByText('Current appearance', { exact: true })).toBeVisible();
 
     await darkPill.click();
     await expect(darkPill).toHaveAttribute('aria-pressed', 'true');
-    await expect(dialog.getByText('Using dark mode across the app.')).toBeVisible();
+    await expect(dialog.getByText(/^Settings stays dark/)).toBeVisible();
   });
 
   test('Settings explanations are collapsed until the row detail is requested', async ({

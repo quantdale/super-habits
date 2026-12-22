@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
+import { ThemeContext } from '@/core/providers/themeContext';
 
 export type WorldThemeId = 'atelier' | 'obsidian' | 'terrarium' | 'sunset';
 
@@ -421,6 +422,12 @@ export function RebootThemeProvider({ children }: { children: React.ReactNode })
   }, []);
 
   const palette = WORLD_PALETTES[themeId];
+
+  // Settings follows the world's light/dark until the user picks its own mode.
+  const setStudioAppearance = useContext(ThemeContext)?.setStudioAppearance;
+  useEffect(() => {
+    setStudioAppearance?.(palette.isDark ? 'dark' : 'light');
+  }, [palette.isDark, setStudioAppearance]);
 
   useEffect(() => {
     if (Platform.OS === 'web' && typeof document !== 'undefined') {

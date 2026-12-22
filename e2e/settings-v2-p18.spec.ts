@@ -101,11 +101,12 @@ test.describe('P18 Settings grammar', () => {
     await expect(nord).toBeVisible();
     await expect(nord).toHaveAttribute('aria-checked', 'false');
 
+    // Settings matches the default Sunlit Valley studio until told otherwise.
     const defaultDark = picker.getByRole('radio', { name: /^Momentum Mosaic Dark, dark theme/i });
-    await expect(defaultDark).toHaveAttribute('aria-checked', 'true');
+    await expect(defaultDark).toHaveAttribute('aria-checked', 'false');
 
     const light = picker.getByRole('radio', { name: /^Momentum Mosaic Light, light theme/i });
-    await expect(light).toHaveAttribute('aria-checked', 'false');
+    await expect(light).toHaveAttribute('aria-checked', 'true');
 
     // The live preview is painted from the PREVIEWED theme, not the active one:
     // compare the Nordic swatch canvas against the Light canvas.
@@ -127,7 +128,7 @@ test.describe('P18 Settings grammar', () => {
     expect(lightPreview?.background).toBeTruthy();
     expect(nordPreview!.background).not.toBe(lightPreview!.background);
 
-    // Select Nord Arctic (already in default Dark mode) and verify it sticks.
+    // A night theme picked from a light studio must show at once, and stick.
     await picker.getByRole('radio', { name: /Nord Arctic, dark theme/i }).click();
     await expect
       .poll(() => page.evaluate(() => document.documentElement.dataset.themeId))
@@ -303,10 +304,14 @@ test.describe('P18 Settings grammar', () => {
     ]) {
       await expect(dialog.getByText(text, { exact: true }).first()).toBeVisible();
     }
-    // Mode chips stay button-shaped toggles (fresh install defaults to Dark).
-    await expect(dialog.getByRole('button', { name: 'Dark', exact: true })).toHaveAttribute(
+    // Mode chips stay button-shaped toggles (fresh install matches the studio).
+    await expect(dialog.getByRole('button', { name: 'Studio', exact: true })).toHaveAttribute(
       'aria-pressed',
       'true',
+    );
+    await expect(dialog.getByRole('button', { name: 'Dark', exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'false',
     );
     await expect(dialog.getByRole('button', { name: 'Light', exact: true })).toHaveAttribute(
       'aria-pressed',
