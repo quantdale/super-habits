@@ -1183,9 +1183,8 @@ async function refuseNewerSchema(database: SQLite.SQLiteDatabase): Promise<void>
 async function openAndBootstrap(): Promise<SQLite.SQLiteDatabase> {
   // Every async call on the app handle is tracked so applying a PWA update
   // can wait for in-flight writes (core/db/databaseActivity.ts and lib/pendingLocalWork.ts).
-  const opened = await SQLite.openDatabaseAsync('superhabits.db');
   const database = trackDatabaseActivity(
-    Platform.OS === 'android' ? retryReleasedPrepare(opened) : opened,
+    retryReleasedPrepare(await SQLite.openDatabaseAsync('superhabits.db')),
   );
   try {
     await refuseNewerSchema(database);

@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import type * as SQLite from 'expo-sqlite';
 import { rethrowDurableWriteError } from '@/core/storage/storageSafety';
+import { retryReleasedPrepare } from '@/core/db/releasedStatementRetry';
 
 import {
   assertSQLiteTransactionRoot,
@@ -62,7 +63,11 @@ export async function withSQLiteTransaction<T>(
       const afterCommit: (() => void)[] = [];
       if (Platform.OS !== 'web' && typeof db.withExclusiveTransactionAsync === 'function') {
         await db.withExclusiveTransactionAsync(async (transactionDb) => {
-          result = await withSQLiteTransactionScope(transactionDb, task, afterCommit);
+          result = await withSQLiteTransactionScope(
+            retryReleasedPrepare(transactionDb),
+            task,
+            afterCommit,
+          );
         });
       } else {
         await db.withTransactionAsync(async () => {
