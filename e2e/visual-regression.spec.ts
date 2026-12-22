@@ -362,6 +362,8 @@ test.describe('W15 primary destinations', () => {
     await addButton.click();
     const rowCheckbox = panel.getByRole('checkbox', { name: `Complete ${longTitle}`, exact: true });
     await expect(rowCheckbox).toBeVisible({ timeout: 20_000 });
+    // The confirmation message sits over the bottom rows until it leaves.
+    await expect(page.getByText('Task added', { exact: true })).toHaveCount(0, { timeout: 15_000 });
     await capture(page, 'todos-long-title-390-light', { reveal: rowCheckbox });
   });
 

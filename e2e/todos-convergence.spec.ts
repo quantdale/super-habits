@@ -211,11 +211,15 @@ test.describe('W6.5 To Do convergence', () => {
     await expect(dialog).toBeHidden();
     await expect(panel.getByText('Target delete task', { exact: true })).toBeVisible();
 
+    // Cancelling returns to the open action row, with focus on Delete.
+    const deleteAction = panel.getByRole('button', {
+      name: 'Delete Target delete task',
+      exact: true,
+    });
+    await expect(deleteAction).toBeFocused();
+
     // Confirm deletion -> tombstones target and enqueues delete outbox, neighbour untouched.
-    await panel
-      .getByRole('button', { name: 'Actions for Target delete task', exact: true })
-      .click();
-    await panel.getByRole('button', { name: 'Delete Target delete task', exact: true }).click();
+    await deleteAction.click();
     await expect(dialog).toBeVisible();
     await dialog.getByRole('button', { name: 'Delete Task', exact: true }).click();
     await expect(dialog).toBeHidden({ timeout: 10_000 });

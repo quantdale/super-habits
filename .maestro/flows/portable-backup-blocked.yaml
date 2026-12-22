@@ -15,12 +15,12 @@ tags:
 - waitForAnimationToEnd:
     timeout: 8000
 - tapOn:
-    text: 'To Do'
+    text: 'Tasks'
     # Scope to the section switcher (unscoped index-0 can hit inert content).
     childOf:
       text: 'Section tabs'
-- assertVisible: 'Quick add'
-- tapOn: 'Quick add task title'
+- assertVisible: 'Add a task...'
+- tapOn: 'Add a task...'
 - inputText: 'Native local todo'
 - pressKey: enter
 - extendedWaitUntil:

@@ -401,6 +401,7 @@ describe('qa-impact map and planner', () => {
       'e2e/section-crash-isolation.spec.ts',
       'e2e/a11y.spec.ts',
       'e2e/navigation-history.spec.ts',
+      'e2e/dialog-stacking.spec.ts',
     ]);
   });
 

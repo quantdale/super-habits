@@ -18,6 +18,7 @@ import { TactileCard } from '@/reboot/components/TactileKit';
 import { STUDIO_LAYOUT, STUDIO_TYPE, useWorldTheme } from '@/reboot/theme';
 import { useRebootFX } from '@/reboot/rebootFxContext';
 import { dialogA11yProps } from '@/core/ui/dialogA11y';
+import { useOpenKey } from '@/core/ui/useOpenKey';
 
 export type V2ModalDialogProps = {
   visible: boolean;
@@ -250,6 +251,7 @@ export function V2ModalDialog({
   bodyStyle,
   children,
 }: V2ModalDialogProps) {
+  const openKey = useOpenKey(visible);
   const containerRef = useRef<View>(null);
   const { reduceMotion } = useRebootFX();
   const focusFirstInputRef = useRef(focusFirstInput);
@@ -368,6 +370,7 @@ export function V2ModalDialog({
 
   return (
     <RNModal
+      key={openKey}
       visible={visible}
       transparent={transparent}
       animationType={Platform.OS === 'web' || reduceMotion ? 'none' : animationType}
