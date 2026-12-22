@@ -22,14 +22,14 @@ No redesign, schema change, cloud enablement, paid builds, Workout animation, ch
 ## Current Checkpoint
 
 - Current milestone: correctness and layout lanes.
-- Completed: reconciliation; integration branch; clean `npm ci`; runtime audit green.
-- In progress: store, nutrition, daily, shell and native lanes.
+- Completed: reconciliation; integration branch; clean `npm ci`; runtime audit green; security correction independently accepted; store and nutrition lanes merged.
+- In progress: daily (c2-daily), shell (c2-focus) and native fixes (c2-native, sole emulator owner).
 - Important modified files: see `git diff c8124c17...release/campaign-2-closeout`.
-- Last successful validation: `node scripts/audit-runtime-deps.mjs` with 0 high or critical on 2026-12-23.
+- Last successful validation: `npm run qa:integration` 1090 passed, 2 skipped, on c7e25060.
 - Current failures: None.
 - Relevant quarantines: Workout overhaul remains parked.
 - Blockers: None.
-- Exact next action: Collect each lane's commits, merge them into `release/campaign-2-closeout`, then run `npm run qa:fast`.
+- Exact next action: Collect each lane's commits, merge them into `release/campaign-2-closeout`, reduce the two `useTextScale` hooks to one and use it in `WaterVesselWidget` (`TactileKit.tsx`, "glasses" splits at 200%), then run `npm run qa:fast`.
 - Remaining definition of done: lanes merged, reviews resolved, full gates and Linux CI green, merged to `main`, production verified, cleanup and report finished.
 
 ## Progress
@@ -49,14 +49,20 @@ No redesign, schema change, cloud enablement, paid builds, Workout animation, ch
 - `refreshAll` drops its whole result when any slice refresh starts after it, so the refresh a linked action asks for is discarded by the task slice that follows. Likely cause of the stale habit count.
 - iOS simulator E2E runs free on GitHub's macOS runners (`ios-native-e2e.yml`, public repository). EAS builds are paid and not used.
 
+- `ios-native-e2e.yml` asked for scheme `SuperHabits`; Expo generates `superhabits` from app.json. Same on `main`, and no successful run was found. The workflow now reads the name from the workspace.
+- Android (API 36) showed defects the browser cannot: function-valued `Pressable` styles are dropped, the Workout hero hides the routines, the keyboard covers inputs, and Settings steppers have no symbol.
+
 ## Decision Log
 
 - 2026-12-23 — One owner per file set; the shared store belongs to one lane, so a post-commit refresh failure is handled once for every caller.
 - 2026-12-23 — An active workout keeps the unit it started with. Nothing stored is converted.
+- 2026-12-23 — Portions written by the app end in an invisible U+200B, so a typed "×2" is never read as a portion. No schema change; if the mark is lost the meal is reused at its full amounts.
+- 2026-12-23 — Android defects are fixed in this closeout as bugs. The Workout change is limited to the hero height.
 
 ## Validation Ledger
 
 - 2026-12-23 — `npm ci` on Node 22.23.2 / npm 10.9.8: PASS. `node scripts/audit-runtime-deps.mjs`: PASS, 0 high or critical. `npm ls plist`: only 5.2.2 under simple-plist.
+- 2026-12-23 — c7e25060: typecheck, lint, impact map, five release guards PASS; `npm run qa:integration` 1090 passed, 2 skipped. Unit suite 3731 passed, 1 timed out under load (`workoutMotionQaGate`), 13/13 alone.
 
 ## Changed Files / Areas
 
