@@ -202,11 +202,11 @@ as report-only findings.
 - **Not covered:** `bplist-parser` 0.3.1, which `simple-plist` uses for binary files, slows down exponentially on crafted nested input. The audit does not report it and this pin does not change it. Here it only reads the project's own files at build time.
 - **Remove when:** `simple-plist` or `xcode` accepts a patched `plist` itself.
 
-## Addendum 2026-12-23: `domutils` (six advisories, high)
+## Addendum 2026-12-23: `domutils` (six advisories, two high and four medium)
 
-- **Advisories:** GHSA-42h4-gpjh-8xhf, GHSA-qx47-vpjg-465w, GHSA-f3vc-4w2g-4762, GHSA-5pwf-qwq7-cwxj, GHSA-pvqx-4ghw-x6gp and GHSA-67qx-9g9r-35qr, published 2026-12-22. Deeply nested documents cause excessive CPU use or a stack overflow. All are fixed in 4.1.0; no 3.x release is.
-- **Path:** `react-native-svg` -> `css-select` -> `domutils`. Only the separate `react-native-svg/css` entry uses it, and app code never imports that. The web export contains none of it.
+- **Advisories:** GHSA-42h4-gpjh-8xhf, GHSA-qx47-vpjg-465w, GHSA-f3vc-4w2g-4762, GHSA-5pwf-qwq7-cwxj, GHSA-pvqx-4ghw-x6gp and GHSA-67qx-9g9r-35qr, published 2026-12-22. Deeply nested or very wide documents cause excessive CPU use or a stack overflow. GitHub rates GHSA-42h4-gpjh-8xhf and GHSA-67qx-9g9r-35qr high and the rest medium; the audit gate reports the package at its highest rating. All are fixed in 4.1.0; no 3.x release is.
+- **Path:** `react-native-svg` -> `css-select` -> `domutils`. Only the separate `react-native-svg/css` entry uses it, and app code never imports that. The web, Android and iOS exports contain none of it.
 - **Fix:** a scoped override, `overrides["react-native-svg"]["css-select"] = "7.0.0"`, which resolves `domutils` 4.1.2. `react-native-svg` 15.16.2, the latest release, still asks for `css-select` `^5.1.0`. Overriding only `domutils` was rejected: version 4 dropped `isTag`, which `css-select` 5 uses by default.
-- **Compatibility:** 72 selector queries through the adapter that `react-native-svg` 15.15.3 passes gave the same results with `css-select` 5.2.2 and 7.0.0. Both packages are ESM-only and need Node 20.19 or later; Metro bundles ES modules itself.
+- **Compatibility:** 72 selector queries through the adapter that `react-native-svg` 15.15.3 passes gave the same results with `css-select` 5.2.2 and 7.0.0. An independent run of 1,202 comparisons differed in 40, all from four selectors: 7.0.0 accepts `:lang()`, `:read-only` and `:nth-child(… of …)`, and `:enabled` matches differently. Both packages are ESM-only and need Node 20.19 or later; Metro bundles ES modules itself.
 - **Guard:** `tests/runtimeAdvisoryOverrides.test.ts` checks the pin and that `css-select` loads and selects.
 - **Remove when:** `react-native-svg` accepts a patched `css-select` itself.
