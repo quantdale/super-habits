@@ -72,7 +72,7 @@ test('ticking a linked task on Today moves the habit count, and un-ticking moves
   await today.getByRole('checkbox', { name: 'Complete Chapter one', exact: true }).click();
   await expect(today.getByText('1/3 today', { exact: true })).toBeVisible({ timeout: 5_000 });
 
-  await today.getByRole('button', { name: 'Completed today (1)', exact: true }).click();
+  await today.getByRole('button', { name: 'Completed today (1)' }).click();
   await today.getByRole('checkbox', { name: 'Reopen Chapter one', exact: true }).click();
   await expect(today.getByText('0/3 today', { exact: true })).toBeVisible({ timeout: 5_000 });
 
