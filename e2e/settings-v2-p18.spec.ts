@@ -2,6 +2,7 @@ import type { Locator } from '@playwright/test';
 import { expect, test, type Page } from './fixtures';
 import { clearDatabase } from './helpers/db';
 import { openSettingsScreen } from './helpers/commandObservation';
+import { switchSection } from './helpers/oracles';
 
 /**
  * P18 (Playful Momentum) Settings grammar — rendered assertions.
@@ -12,9 +13,8 @@ import { openSettingsScreen } from './helpers/commandObservation';
  * - group titles are `titleMd` (18px) bold, above the rows they name;
  * - theme choices are `OptionRow`s (role `radio`) whose trailing slot is a
  *   live preview painted from the *previewed* theme's own tokens;
- * - the Sounds/Haptics preferences are two-position switches whose position
- *   labels are real controls (`radio` + `aria-checked` + `aria-pressed`), so
- *   the existing pill-driven specs keep addressing the same words;
+ * - the Haptics and Reward sounds preferences are each one `role="switch"`
+ *   whose `aria-checked` states the stored choice;
  * - the new surfaces fit 360, 375 and 390 without horizontal overflow, and
  *   every interactive control clears the 44pt target;
  * - nothing regressed the strings the other specs assert (`Theme and display`,
@@ -147,32 +147,21 @@ test.describe('P18 Settings grammar', () => {
     ).toHaveAttribute('aria-checked', 'false');
   });
 
-  test('Sounds/Haptics are two-position switches, not pill pairs', async ({ page }) => {
+  test('Haptics and Reward sounds are single switches, not pill pairs', async ({ page }) => {
     const dialog = await openSettings(page);
     await dialog.getByText('Reward feedback', { exact: true }).scrollIntoViewIfNeeded();
 
-    for (const [name, on, off] of [
-      ['Haptics', 'Haptics on', 'Haptics off'],
-      ['Reward sounds', 'Sounds on', 'Sounds off'],
-    ] as const) {
-      const group = dialog.getByRole('radiogroup', { name });
-      await group.scrollIntoViewIfNeeded();
-      await expect(group).toBeVisible();
-
-      const onOption = group.getByRole('radio', { name: on });
-      const offOption = group.getByRole('radio', { name: off });
-      await expect(onOption).toBeVisible();
-      await expect(offOption).toBeVisible();
+    for (const name of ['Haptics', 'Reward sounds'] as const) {
+      const toggle = dialog.getByRole('switch', { name, exact: true });
+      await toggle.scrollIntoViewIfNeeded();
+      await expect(toggle).toBeVisible();
 
       // Default preferences are both on.
-      await expect(onOption).toHaveAttribute('aria-checked', 'true');
-      await expect(offOption).toHaveAttribute('aria-checked', 'false');
+      await expect(toggle).toHaveAttribute('aria-checked', 'true');
 
-      // The existing pill-driven behaviour must survive: clicking the words
-      // flips the preference and the value row restates it.
-      await offOption.click();
-      await expect(offOption).toHaveAttribute('aria-checked', 'true');
-      await expect(onOption).toHaveAttribute('aria-checked', 'false');
+      // A click flips the preference and the value row restates it.
+      await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-checked', 'false');
     }
 
     await expect(dialog.getByText('All reward sounds are off.', { exact: true })).toBeVisible();
@@ -190,6 +179,12 @@ test.describe('P18 Settings grammar', () => {
     await expect(page.getByText('All reward sounds are off.', { exact: true })).toBeVisible({
       timeout: 20_000,
     });
+    for (const name of ['Haptics', 'Reward sounds'] as const) {
+      await expect(page.getByRole('switch', { name, exact: true })).toHaveAttribute(
+        'aria-checked',
+        'false',
+      );
+    }
   });
 
   for (const theme of ['light', 'dark'] as const) {
@@ -241,21 +236,55 @@ test.describe('P18 Settings grammar', () => {
     const dialog = await openSettings(page);
     await dialog.getByText('Reward feedback', { exact: true }).scrollIntoViewIfNeeded();
 
-    const group = dialog.getByRole('radiogroup', { name: 'Haptics' });
-    const offOption = group.getByRole('radio', { name: 'Haptics off' });
-    await offOption.focus();
+    const toggle = dialog.getByRole('switch', { name: 'Haptics', exact: true });
+    await toggle.focus();
 
-    // Space activates the focused position (RN-Web maps Space only to
-    // button-shaped roles, so the switch binds it itself).
+    // Space toggles it (RN-Web maps Space only to button-shaped roles, so the
+    // switch binds it itself).
     await page.keyboard.press('Space');
-    await expect(offOption).toHaveAttribute('aria-checked', 'true');
+    await expect(toggle).toHaveAttribute('aria-checked', 'false');
 
-    // ArrowLeft returns to the "on" position.
-    await page.keyboard.press('ArrowLeft');
-    await expect(group.getByRole('radio', { name: 'Haptics on' })).toHaveAttribute(
-      'aria-checked',
-      'true',
-    );
+    // Enter returns it to on.
+    await page.keyboard.press('Enter');
+    await expect(toggle).toHaveAttribute('aria-checked', 'true');
+  });
+
+  test('a link from a studio lands on its own section, with focus on the heading', async ({
+    page,
+  }) => {
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await clearDatabase(page);
+    const settings = page.locator('#sh-section-panel-settings');
+    const expectLanding = async (title: string) => {
+      const heading = settings.getByRole('heading', { name: title, exact: true });
+      await expect(heading).toBeFocused();
+      await expect(heading).toBeInViewport();
+      await settings.getByRole('button', { name: 'Close settings', exact: true }).click();
+      await expect(settings).toBeHidden();
+    };
+
+    await switchSection(page, 'calories');
+    await page.getByRole('button', { name: 'Edit goals', exact: true }).click();
+    await expectLanding('Daily calorie and macro goals');
+
+    await switchSection(page, 'pomodoro');
+    await page.getByRole('button', { name: /^Timer defaults/ }).click();
+    await expectLanding('Focus defaults');
+
+    // The plain button passes its press event, which is not a section.
+    await page.getByRole('button', { name: 'Open settings', exact: true }).click();
+    await expect(settings.getByText('Theme and display', { exact: true })).toBeInViewport();
+  });
+
+  test('Settings and Passport each have one page heading', async ({ page }) => {
+    const settings = await openSettings(page);
+    await expect(settings.getByRole('heading', { level: 1 })).toHaveText(['Settings']);
+    expect(await settings.getByRole('heading', { level: 2 }).count()).toBeGreaterThan(5);
+    await settings.getByRole('button', { name: 'Close settings', exact: true }).click();
+
+    await switchSection(page, 'momentum');
+    const passport = page.locator('#sh-section-panel-momentum');
+    await expect(passport.getByRole('heading', { level: 1 })).toHaveText(['Passport']);
   });
 
   test('fits 360/375/390 with no horizontal overflow and >=44pt controls', async ({ page }) => {
@@ -279,12 +308,12 @@ test.describe('P18 Settings grammar', () => {
       expect(rowBox.height, `${viewport.width}: option row >=44`).toBeGreaterThanOrEqual(44);
       await picker.getByRole('button', { name: 'Close' }).click();
 
-      const switchGroup = dialog.getByRole('radiogroup', { name: 'Haptics' });
-      await switchGroup.scrollIntoViewIfNeeded();
-      const switchBox = (await switchGroup.boundingBox())!;
+      const toggle = dialog.getByRole('switch', { name: 'Haptics', exact: true });
+      await toggle.scrollIntoViewIfNeeded();
+      const switchBox = (await toggle.boundingBox())!;
       expect(switchBox.height, `${viewport.width}: switch >=44`).toBeGreaterThanOrEqual(44);
-      // No helper wraps: the switch track and the two labels stay on one line.
-      const wrapped = await switchGroup.evaluate((el) => {
+      expect(switchBox.width, `${viewport.width}: switch >=44 wide`).toBeGreaterThanOrEqual(44);
+      const wrapped = await toggle.evaluate((el) => {
         const first = el.firstElementChild as HTMLElement | null;
         return first ? first.getBoundingClientRect().height : 0;
       });

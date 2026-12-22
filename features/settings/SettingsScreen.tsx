@@ -390,8 +390,8 @@ export function SettingsScreen({ visible, onRequestClose, onOpenAssistant }: Set
         ),
         about: (
           <>
-            {' '}
-            <SettingsAboutSection /> {__DEV__ ? <SettingsDeveloperSection /> : null}{' '}
+            <SettingsAboutSection />
+            {__DEV__ ? <SettingsDeveloperSection /> : null}
           </>
         ),
       }}

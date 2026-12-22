@@ -180,7 +180,7 @@ describe('V2 modal dialog and shell accessibility contracts', () => {
   it('wires unsaved meal draft protection and semantic input labels in the Nutrition log sheet', () => {
     const kitchen = readRepoFile('reboot/screens/FlavorKitchenScreen.tsx');
     const sheet = readRepoFile('reboot/nutrition/LogFoodSheet.tsx');
-    expect(kitchen).toContain('title="Log food"');
+    expect(sheet).toContain('title="Log food"');
     expect(kitchen).toContain('<LogFoodSheet');
     expect(sheet).toContain("import { useUnsavedDraft } from '@/core/ui/unsavedDrafts'");
     expect(sheet).toContain('useUnsavedDraft(hasUnsavedMealDraft, mealDraftSnapshot)');

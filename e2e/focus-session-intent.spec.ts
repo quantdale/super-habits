@@ -175,7 +175,7 @@ test.describe('Focus session intent', () => {
     await expect(button(page, 'Pause')).toBeVisible();
     await page.clock.fastForward(8 * MIN);
     await button(page, 'Pause').click();
-    const pausedAt = panelOf(page).getByText(/^Paused at 08:\d{2}$/);
+    const pausedAt = panelOf(page).getByText(/^Paused, (17:00|16:\d{2}) left$/);
     await expect(pausedAt).toBeVisible();
     const frozen = (await pausedAt.textContent()) ?? '';
     const intact = async () => {
@@ -261,7 +261,7 @@ test.describe('Focus session intent', () => {
     // Time spent before the retry is not billed: Finish froze the session.
     await page.clock.fastForward(60 * MIN);
     await reload(page);
-    await expect(panelOf(page).getByText(/^Paused at 12:\d{2}$/)).toBeVisible();
+    await expect(panelOf(page).getByText(/^Paused, (13:00|12:\d{2}) left$/)).toBeVisible();
     await rapidPress(button(page, 'Finish'), 3);
     await expect(page.getByText('12 minutes logged', { exact: true })).toBeVisible();
     await reload(page);

@@ -185,7 +185,11 @@ async function addCalorieEntryNow(
     mealType: 'breakfast' | 'lunch' | 'dinner' | 'snack';
     consumedOn?: string;
   },
-  opts?: { maintainSavedMeal?: boolean },
+  opts?: {
+    maintainSavedMeal?: boolean;
+    /** The meal to remember when it differs from the entry, such as one serving of several. */
+    savedMeal?: Omit<Parameters<typeof upsertSavedMeal>[0], 'mealType'>;
+  },
 ): Promise<string> {
   const id = createId('cal');
   const now = nowIso();
@@ -256,6 +260,7 @@ async function addCalorieEntryNow(
         carbs: input.carbs ?? 0,
         fats: input.fats ?? 0,
         fiber: input.fiber ?? 0,
+        ...opts?.savedMeal,
         mealType: input.mealType,
       });
     } catch (error) {

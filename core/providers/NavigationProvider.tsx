@@ -3,8 +3,10 @@ import { BackHandler, Platform } from 'react-native';
 import { usePathname } from 'expo-router';
 import {
   NavigationContext,
+  toSettingsTarget,
   type AppDestination,
   type AppSection,
+  type SettingsTarget,
   type SupportingDestination,
   type ShellSheet,
 } from '@/core/providers/navigationContext';
@@ -200,6 +202,7 @@ export function NavigationProvider({ children }: PropsWithChildren) {
     }),
   );
   const [shellSheet, setShellSheet] = useState<ShellSheet | null>(null);
+  const [settingsTarget, setSettingsTarget] = useState<SettingsTarget | null>(null);
   const [pendingHabitFocusId, setPendingHabitFocusId] = useState<string | null>(null);
 
   const activeDestinationRef = useRef<AppDestination>(activeDestination);
@@ -228,6 +231,7 @@ export function NavigationProvider({ children }: PropsWithChildren) {
     if (!ALL_DESTINATIONS.includes(dest)) return;
     activeDestinationRef.current = dest;
     setShellSheet(null);
+    setSettingsTarget(null);
     if (isCoreSection(dest) || dest === 'momentum') setActiveStudio(dest);
     if (isCoreSection(dest)) {
       lastCoreSectionRef.current = dest;
@@ -286,9 +290,13 @@ export function NavigationProvider({ children }: PropsWithChildren) {
     setActiveDestination(lastCoreSectionRef.current);
   }, [setActiveDestination]);
 
-  const openSettings = useCallback(() => {
-    setActiveDestination('settings');
-  }, [setActiveDestination]);
+  const openSettings = useCallback(
+    (target?: unknown) => {
+      setActiveDestination('settings');
+      setSettingsTarget(toSettingsTarget(target));
+    },
+    [setActiveDestination],
+  );
 
   const closeSettings = useCallback(() => {
     const current = activeDestinationRef.current;
@@ -430,6 +438,7 @@ export function NavigationProvider({ children }: PropsWithChildren) {
         consumePendingHabitFocus,
         isSettingsOpen: activeDestination === 'settings',
         openSettings,
+        settingsTarget,
         closeSettings,
         shellSheet,
         openShellSheet,

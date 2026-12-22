@@ -1,7 +1,7 @@
 import { Text } from '@/core/ui/Text';
 import { MaterialIcons } from '@expo/vector-icons';
-import { Children, useState } from 'react';
-import { Pressable, View, useWindowDimensions } from 'react-native';
+import { Children, useState, type ReactNode } from 'react';
+import { Platform, Pressable, View, useWindowDimensions } from 'react-native';
 import { useAppTheme } from '@/core/providers/themeContext';
 import { readableAccent, tintOver } from '@/core/theme/contrast';
 import { radius, spacing } from '@/core/theme/designTokens';
@@ -38,6 +38,8 @@ type SettingsRowProps = {
   value?: string;
   /** Supporting prose, revealed behind the row's detail disclosure. */
   explanation?: string;
+  /** The row's own switch, at the trailing edge. */
+  control?: ReactNode;
   statusLabel?: string;
   statusTone?: SettingsStatusTone;
   accentColor?: string;
@@ -116,6 +118,7 @@ export function SettingsRow({
   label,
   value,
   explanation,
+  control,
   statusLabel,
   statusTone = 'neutral',
   accentColor,
@@ -168,7 +171,7 @@ export function SettingsRow({
               {
                 minHeight: 44,
                 width: 44,
-                marginRight: -12,
+                marginRight: control ? 0 : -12,
                 alignItems: 'center',
                 justifyContent: 'center',
               },
@@ -183,6 +186,7 @@ export function SettingsRow({
             />
           </Pressable>
         ) : null}
+        {control}
       </View>
       {explanation && showExplanation ? (
         <Text variant="caption" tone="muted" className="mt-1">
@@ -213,7 +217,12 @@ export function SettingsSectionHeading({
           {eyebrow}
         </Text>
       ) : null}
-      <Text accessibilityRole="header" variant="titleMd" className="mt-0.5">
+      <Text
+        accessibilityRole="header"
+        {...(Platform.OS === 'web' ? { 'aria-level': 2 } : null)}
+        variant="titleMd"
+        className="mt-0.5"
+      >
         {title}
       </Text>
     </View>

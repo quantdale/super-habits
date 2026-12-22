@@ -6,7 +6,13 @@ import { GlossyProgressBar, TactileCard } from '@/reboot/components/TactileKit';
 import { useRebootData } from '@/reboot/store/useRebootData';
 import { DISPLAY_FONT, MONO_FONT, STUDIO_TYPE, pickOnFillInk, useWorldTheme } from '@/reboot/theme';
 import { CollectionHeading } from './CollectionCards';
-import { describeActivity, formatMonthDay, weekdayLetter, weeksOf } from './passportModel';
+import {
+  describeActivity,
+  formatMonthDay,
+  mosaicRamp,
+  weekdayLetter,
+  weeksOf,
+} from './passportModel';
 import { usePassportInk } from './usePassportInk';
 
 type QuestRow = {
@@ -37,15 +43,7 @@ function MosaicMap() {
   const { mosaic28, todayKey } = useRebootData();
   const weeks = weeksOf(mosaic28);
   const active = mosaic28.filter((day) => day.intensity > 0).length;
-  const fills = [
-    'transparent',
-    `${palette.green}45`,
-    `${palette.green}80`,
-    palette.green,
-    palette.coral,
-  ];
-  const inkFor = (intensity: number) =>
-    intensity >= 3 ? pickOnFillInk(fills[intensity]) : palette.ink;
+  const fills = mosaicRamp(palette);
 
   return (
     <TactileCard style={{ padding: 16, gap: 12 }}>
@@ -94,7 +92,10 @@ function MosaicMap() {
                       fontFamily: MONO_FONT,
                       fontWeight: '700',
                       fontSize: 12,
-                      color: day.intensity === 0 ? palette.inkMuted : inkFor(day.intensity),
+                      color:
+                        day.intensity === 0
+                          ? palette.inkMuted
+                          : pickOnFillInk(fills[day.intensity]),
                     }}
                   >
                     {Number(day.dateKey.slice(-2))}
@@ -106,7 +107,9 @@ function MosaicMap() {
         ))}
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-        <Text style={{ ...STUDIO_TYPE.label, fontSize: 12, color: palette.inkMuted }}>Quiet</Text>
+        <Text style={{ ...STUDIO_TYPE.label, fontSize: 12, color: palette.inkMuted }}>
+          No activity
+        </Text>
         {fills.map((backgroundColor, index) => (
           <View
             key={index}
@@ -122,7 +125,9 @@ function MosaicMap() {
             }}
           />
         ))}
-        <Text style={{ ...STUDIO_TYPE.label, fontSize: 12, color: palette.inkMuted }}>Busy</Text>
+        <Text style={{ ...STUDIO_TYPE.label, fontSize: 12, color: palette.inkMuted }}>
+          Very busy
+        </Text>
       </View>
       <Text style={{ ...STUDIO_TYPE.label, fontWeight: '600', color: palette.inkSoft }}>
         This shows how much you logged, not how much of a day’s list you finished.

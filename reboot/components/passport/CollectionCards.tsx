@@ -29,7 +29,11 @@ export function CollectionHeading({ title, note }: { title: string; note?: strin
   const { palette } = useWorldTheme();
   return (
     <View>
-      <Text accessibilityRole="header" style={{ ...STUDIO_TYPE.section, color: palette.ink }}>
+      <Text
+        accessibilityRole="header"
+        {...(Platform.OS === 'web' ? { 'aria-level': 2 } : null)}
+        style={{ ...STUDIO_TYPE.section, color: palette.ink }}
+      >
         {title}
       </Text>
       {note ? (

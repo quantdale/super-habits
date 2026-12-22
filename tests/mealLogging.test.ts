@@ -4,8 +4,11 @@ import {
   macroSummary,
   mealCourseLabel,
   nameWithPortion,
+  oncePerFood,
   readPortion,
+  savedServing,
   scaleNutrients,
+  servingOf,
   suggestedCourse,
   toMealCourse,
 } from '@/reboot/nutrition/mealLogging';
@@ -67,6 +70,38 @@ describe('meal logging', () => {
     for (const name of ['Oatmeal', 'Pizza x2', 'Cookies ×0', 'Cookies ×12', '×2']) {
       expect(readPortion(name, oats)).toEqual({ name, portion: 1, perServing: oats });
     }
+  });
+
+  it('saves one whole serving, whatever portion was logged', () => {
+    expect(savedServing(' Oatmeal ', { ...oats, calories: 295.4, fats: 5.5 })).toEqual({
+      foodName: 'Oatmeal',
+      ...oats,
+    });
+    expect(savedServing('Mint', { ...oats, calories: 0.4 }).calories).toBe(1);
+  });
+
+  it('recovers the exact serving behind a rounded portion', () => {
+    const base = { food_name: 'oatmeal', ...oats };
+    const half = { food_name: 'Oatmeal ×0.5', ...scaleNutrients(oats, 0.5) };
+    // 148 / 0.5 would be 296, one more than the food really has.
+    expect(servingOf(half, [half]).perServing.calories).toBe(296);
+    expect(servingOf(half, [half, base])).toEqual({
+      name: 'Oatmeal',
+      portion: 0.5,
+      perServing: oats,
+    });
+    // A different amount was typed for this one, so the saved serving does not apply.
+    const corrected = { ...half, calories: 200 };
+    expect(servingOf(corrected, [base]).perServing.calories).toBe(400);
+  });
+
+  it('offers a food once and prefers its single serving', () => {
+    const meal = (food_name: string) => ({ food_name, ...oats });
+    expect(
+      oncePerFood(['Ramen ×2', 'Soup ×1.5', 'ramen', 'Ramen ×1.5', 'Pizza x2'].map(meal)).map(
+        (entry) => entry.food_name,
+      ),
+    ).toEqual(['ramen', 'Soup ×1.5', 'Pizza x2']);
   });
 
   it('keeps the food picture for a portioned name', () => {

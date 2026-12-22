@@ -106,11 +106,12 @@ export function FocusObservatoryScreen() {
   const chrome = (width >= STUDIO_LAYOUT.railBreakpoint ? 470 : 600) + (longOver ? 68 : 0);
   const dialSize = Math.round(Math.min(width - 120, 320, Math.max(172, height - chrome)));
 
+  // Paused text names the same time as the dial, which counts down.
   const caption = over
-    ? `${durationMin} min done, still counting`
+    ? `${durationMin} min done, ${running ? 'still counting' : 'paused'}`
     : running
       ? `Running, ${durationMin} min session`
-      : `Paused at ${formatFocusClock(elapsedSec)}`;
+      : `Paused, ${formatFocusClock(durationMin * 60 - elapsedSec)} left`;
   const notice =
     focusNotice === 'kept'
       ? 'Your session is still going. Change its task here, or finish it first.'
@@ -494,7 +495,7 @@ export function FocusObservatoryScreen() {
           label: 'Timer defaults',
           value: 'In Settings',
           icon: 'chevron-forward',
-          onPress: openSettings,
+          onPress: () => openSettings('focus'),
         })}
       </View>
     </TactileCard>

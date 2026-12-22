@@ -6,6 +6,8 @@ import {
 } from '@/reboot/progression/botanicalCatalog';
 import { getFestivalOccurrencesForYear } from '@/reboot/progression/festivalCalendar';
 import type { CompletedSpecimenRecord } from '@/reboot/progression/taskConservatory';
+import { tintOver } from '@/core/theme/contrast';
+import type { WorldPalette } from '@/reboot/theme';
 
 const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 
@@ -89,6 +91,20 @@ const ACTIVITY_LEVELS = ['no activity', 'light', 'steady', 'busy', 'very busy'] 
 /** Mosaic intensity is a weighted activity score, never a share of a checklist. */
 export function describeActivity(intensity: number): (typeof ACTIVITY_LEVELS)[number] {
   return ACTIVITY_LEVELS[Math.max(0, Math.min(4, Math.round(intensity)))];
+}
+
+/** One green, deeper with each activity level. Index 0 is a quiet day, drawn as an outline. */
+export function mosaicRamp({ surface, green }: Pick<WorldPalette, 'surface' | 'green'>): string[] {
+  return ['transparent', ...[0.2, 0.42, 0.7, 1].map((alpha) => tintOver(surface, green, alpha))];
+}
+
+/**
+ * Unbroken days with activity up to today; a quiet today does not end the run.
+ * The reward streak counts days that earned XP instead, so this can be longer.
+ */
+export function activeRun(days: readonly { intensity: number }[]): number {
+  const past = days.at(-1)?.intensity ? days : days.slice(0, -1);
+  return past.length - 1 - past.findLastIndex((day) => day.intensity <= 0);
 }
 
 export function getCultivarPillStyle(tier: CultivarTier, isDark: boolean) {

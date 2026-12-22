@@ -5,7 +5,7 @@ import { TactileButton } from '@/reboot/components/TactileKit';
 import { FoodIconTile } from '@/reboot/nutrition/FoodAtlasCard';
 import { matchFoodIconForMealName } from '@/reboot/nutrition/foodAtlas';
 import { grams, macroSummary, mealCourseLabel } from '@/reboot/nutrition/mealLogging';
-import { loadRepeatMeals, type RepeatMeal } from '@/reboot/nutrition/repeatMeals';
+import { loadRepeatMeals, type RepeatMeal } from '@/reboot/store/repeatMeals';
 import { STUDIO_TYPE, useWorldTheme } from '@/reboot/theme';
 
 export function SavedMeals({

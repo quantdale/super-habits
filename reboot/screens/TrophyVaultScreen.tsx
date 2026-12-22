@@ -92,7 +92,7 @@ export function TrophyVaultScreen() {
       <Text accessibilityRole="header" style={{ ...STUDIO_TYPE.title, color: palette.ink }}>
         Passport
       </Text>
-      <PassportSummary bestStreak={bestStreak} />
+      <PassportSummary bestStreak={bestStreak} rewardsLoaded={snapshot !== null} />
       <CollectionTabs tabs={tabs} active={tab} onSelect={setTab} />
 
       {tab === 'almanac' ? <AlmanacCollection onOpen={openMonument} /> : null}

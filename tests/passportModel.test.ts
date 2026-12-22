@@ -1,18 +1,49 @@
 import { describe, expect, it } from 'vitest';
 import {
   DISCOVERY_ORDER_BY_ID,
+  activeRun,
   describeActivity,
   formatIsoDate,
   formatMonthDay,
   groupSpecimens,
   highestCultivar,
+  mosaicRamp,
   nextFestivalDates,
   weekdayLetter,
   weeksOf,
 } from '@/reboot/components/passport/passportModel';
+import { contrastRatio } from '@/core/theme/contrast';
 import { getFestivalOccurrencesForYear } from '@/reboot/progression/festivalCalendar';
+import { WORLD_PALETTES, pickOnFillInk } from '@/reboot/theme';
 import { CYCLE_1_DISCOVERY_ORDER } from '@/reboot/progression/botanicalCatalog';
 import type { CompletedSpecimenRecord } from '@/reboot/progression/taskConservatory';
+
+describe('activity history', () => {
+  it('counts the unbroken active days up to today, forgiving a quiet today', () => {
+    const run = (...levels: number[]) => activeRun(levels.map((intensity) => ({ intensity })));
+    expect(run()).toBe(0);
+    expect(run(0, 0)).toBe(0);
+    expect(run(1, 0, 2, 4, 1)).toBe(3);
+    expect(run(1, 0, 2, 4, 0)).toBe(2);
+    expect(run(1, 0, 0)).toBe(0);
+    expect(run(1, 1, 1)).toBe(3);
+  });
+
+  it.each(Object.entries(WORLD_PALETTES))(
+    'darkens or brightens one green steadily in %s, with readable dates',
+    (_, palette) => {
+      const [quiet, ...levels] = mosaicRamp(palette);
+      expect(quiet).toBe('transparent');
+      expect(levels.at(-1)!.toLowerCase()).toBe(palette.green.toLowerCase());
+      const steps = levels.map((fill) => contrastRatio(fill, palette.surface));
+      expect(steps).toEqual([...steps].sort((a, b) => a - b));
+      expect(steps[0]).toBeGreaterThan(1.1);
+      for (const fill of levels) {
+        expect(contrastRatio(pickOnFillInk(fill), fill)).toBeGreaterThanOrEqual(4.5);
+      }
+    },
+  );
+});
 
 const specimen = (
   plantNumber: number,

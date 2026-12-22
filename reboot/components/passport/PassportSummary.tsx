@@ -5,11 +5,18 @@ import { STUDIO_ART } from '@/reboot/assets';
 import { GlossyProgressBar, TactileCard } from '@/reboot/components/TactileKit';
 import { useRebootData } from '@/reboot/store/useRebootData';
 import { DISPLAY_FONT, MONO_FONT, STUDIO_TYPE, useWorldTheme } from '@/reboot/theme';
-import { weekdayLetter } from './passportModel';
+import { activeRun, weekdayLetter } from './passportModel';
 import { usePassportInk } from './usePassportInk';
 
 /** Streak, level and the last seven days. Collection counts live on the tabs below. */
-export function PassportSummary({ bestStreak }: { bestStreak: number }) {
+export function PassportSummary({
+  bestStreak,
+  rewardsLoaded,
+}: {
+  bestStreak: number;
+  /** Until the first reward read, zero is not a fact. */
+  rewardsLoaded: boolean;
+}) {
   const { palette } = useWorldTheme();
   const { width } = useWindowDimensions();
   const data = useRebootData();
@@ -17,6 +24,8 @@ export function PassportSummary({ bestStreak }: { bestStreak: number }) {
   const roomy = width >= 680;
   const days = data.mosaic28.slice(-7);
   const activeDays = days.filter((day) => day.intensity > 0).length;
+  // Only a streak the seven visible days contradict needs explaining.
+  const streakTrails = rewardsLoaded && activeRun(days) > data.streakDays;
   const xpLeft = Math.max(0, data.xpForNextLevel - data.xpIntoLevel);
 
   const week = (
@@ -65,6 +74,12 @@ export function PassportSummary({ bestStreak }: { bestStreak: number }) {
           );
         })}
       </View>
+      {streakTrails ? (
+        <Text style={{ ...STUDIO_TYPE.label, fontWeight: '600', color: palette.inkSoft }}>
+          Lit days show what you logged. The streak counts days that earned XP, and restored or
+          backdated entries may not.
+        </Text>
+      ) : null}
     </View>
   );
 
@@ -108,12 +123,14 @@ export function PassportSummary({ bestStreak }: { bestStreak: number }) {
                 color: palette.ink,
               }}
             >
-              {data.streakDays}
+              {rewardsLoaded ? data.streakDays : '–'}
             </Text>{' '}
             day streak
           </Text>
           <Text style={{ ...STUDIO_TYPE.label, fontWeight: '600', color: palette.inkSoft }}>
-            Best {bestStreak} {bestStreak === 1 ? 'day' : 'days'}
+            {rewardsLoaded
+              ? `Best ${bestStreak} ${bestStreak === 1 ? 'day' : 'days'}`
+              : 'Loading rewards'}
           </Text>
         </View>
         <GlossyProgressBar ratio={data.levelProgress} color={palette.amber} height={9} />
@@ -128,10 +145,10 @@ export function PassportSummary({ bestStreak }: { bestStreak: number }) {
           }}
         >
           <Text style={{ ...STUDIO_TYPE.label, fontWeight: '800', color: ink.level }}>
-            LEVEL {data.level} • {data.xpTotal} XP
+            {rewardsLoaded ? `LEVEL ${data.level} • ${data.xpTotal} XP` : ' '}
           </Text>
           <Text style={{ ...STUDIO_TYPE.label, fontWeight: '600', color: palette.inkSoft }}>
-            {xpLeft} XP to level {data.level + 1}
+            {rewardsLoaded ? `${xpLeft} XP to level ${data.level + 1}` : ' '}
           </Text>
         </View>
       </View>
