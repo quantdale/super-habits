@@ -21,24 +21,25 @@ No Workout-specific changes, animation research, references, assets removal, pai
 
 ## Current Checkpoint
 
-- Current milestone: 1 — serial foundation, navigation and design governance.
+- Current milestone: 2–6 — isolated screen implementation from 623038cc.
 - Completed: Setup, independent discovery, validated specification f51c6594, before measurements and 266 captures, detached c2-{daily,focus,secondary,settings} provisioned at d7ed041c.
-- In progress: Foundation retry in same tree after usage limit (run 12468dd9); resume partial diff, correct lint, validate and commit. Focus recovery review 840e1626 complete; implementation pending.
+- In progress: c2-daily owns Today, Habits and Tasks; c2-focus owns session, Pomodoro, local app meta, data bridge and shell launch wiring; c2-secondary owns Nutrition and Passport; c2-settings owns Settings, appearance bridge and optional assistant. Each ff-only from d7ed041c to 623038cc and commit detached with module tests. See E/lanes.md. Independent integration follows.
 - Important modified files: openspec/changes/expressive-simplicity/ and E/before/README.md, geometry.csv, manifest.tsv, focus/light/steps.json.
-- Last successful validation: Baseline qa:fast, build:e2e and strict OpenSpec.
-- Current failures: Interrupted foundation qa:fast failed on NavigationProvider.tsx:304 set-state-in-effect; no commit yet. Baseline confirms both offscreen daily actions, all six Focus findings and paused-duration reset. HTML absent.
+- Last successful validation: Foundation 2e5a9a11 and checkpoint 623038cc clean, 3633 unit, 27 browser and 266 contrast checks passed.
+- Current failures: Foundation lint resolved on retry. Baseline confirms both offscreen daily actions, all six Focus findings and paused-duration reset. HTML absent.
 - Relevant quarantines: Workout overhaul remains parked.
 - Blockers: None.
 - Condition required to unblock: None.
 - Exact resume action after unblock: None.
-- Exact next action: Resume shared foundation using E/foundation/qa-fast.log, fix navigation effect and verify before committing and fast-forwarding lanes.
+- Continuation: a second orchestrator took over after the first hit provider limits; lane WIP preserved. C = D:/Documents/tryPython/_AgentArtifacts/superhabits/sessions/20261222-claude-campaign2/ (BRIEF.md, tools/, handoff-wip/). Habits moved to the campaign tree and Passport to c2-settings for parallelism; other ownership unchanged.
+- Exact next action: Collect lane SHAs and evidence; verify intended callback seam then commission serialized integration and broad QA.
 - Remaining definition of done: Implement all in-scope surfaces, independently verify and correct, pass applicable gates, publish comparison and report on verified non-main remote branch.
 
 ## Progress
 
 - [x] Isolate branch and identify mounted product and references.
 - [x] Establish reproducible baseline, constraints and OpenSpec acceptance scenarios.
-- [ ] Serial shared foundation, constitution, shell and integration contract.
+- [x] Serial shared foundation, constitution, shell and integration contract.
 - [ ] Today, lists, Focus, Nutrition, Passport and Settings/assistant changes and regression tests in isolated lanes.
 - [ ] Integrate by commit, exercise real flows and visual matrix; independent product, accessibility and engineering review.
 - [ ] Resolve material findings, repeat independent verification and final QA.
@@ -54,6 +55,7 @@ No Workout-specific changes, animation research, references, assets removal, pai
 
 - 2026-12-22 — Direct actions outrank scenery. Integrate compact artwork, reveal detailed progression on demand, preserve ≥980px two-column/rail utility and labeled mobile navigation. Separate checklist from activity scores.
 - 2026-12-22 — Explicit in-session change preserves elapsed/status and credits the one session to the latest explicit selection; navigation or competing launches never replace active work. Preserve manual finish and overshoot.
+- 2026-12-22 — Secondary lane additionally owns only WaterVesselWidget in TactileKit, its sole Nutrition consumer. Normalize meal language rather than inherit inconsistent selectors; update shared selectors by behavioral intent during integration.
 - 2026-12-22 — One writer per tree. Baseline QA writes only generated export and external evidence. Plan and integration serialized. Preserve tested V2 semantics over retired surfaces; require verified behavior before updating expectations.
 
 ## Validation Ledger
@@ -61,12 +63,13 @@ No Workout-specific changes, animation research, references, assets removal, pai
 - 2026-12-22 — Setup worker: fetched main, branch equality, `npm run dev:doctor`, SQLite, Chromium and `npm run web:hygiene` — PASS. Default Node unsupported; use pinned tools. Deno absent.
 - 2026-12-22 — Baseline `npm run qa:fast` PASS 3,632; `npm run build:e2e` PASS, disposable Chromium network fonts blocked, 266 shot/geometry pairs. OpenSpec strict 102, plan validation and 37 targeted PASS after two timeout reruns. Four dependency installs, doctor and SQLite PASS.
 - 2026-12-22 — `agent:resume`, status, diff and `qa:impact` confirm partial changes and broad + native gates required. Foundation typecheck PASS, lint FAIL (above), worker interrupted by provider limit. Focus specialist recommends single provider, transition-persisted local intent isolated from legacy timer, stable ID atomic finish and no timestamp dedupe.
+- 2026-12-22 — Resumed worker c7b190dd: foundation passed 3633 unit, 27 browser, 266 contrast checks. 24 pairs E/foundation/render. 390×844: 53px header, in-flow dock, 729px unobstructed viewport. Existing Focus callbacks retained (generic Today passes no task; explicit Tasks passes task); provider will own intent.
 - Required matrix: 360×740, 390×844, 430×932, tablet, 1366×768, 1440×900, large desktop, light/dark. Capture geometry, occlusion and screenshots on identical data, test focus, keyboard, accessibility, motion, load/error behavior and performance. Follow docs/testing/autonomous-qa.md, qa/impact-map.json; record failed, skipped and environmental results separately.
 
 ## Changed Files / Areas
 
 - `openspec/changes/expressive-simplicity/` — governance, behavior and recovery.
-- Partial foundation: AGENTS.md, docs/codex-workflow.md, docs/ui-ux/design-constitution.md, core/providers/NavigationProvider.tsx and navigationContext.ts, reboot/shell/, reboot/components/TactileKit.tsx and V2ModalDialog.tsx, reboot/soundAndBurst.tsx, reboot/theme.ts, global.css, e2e/ and tests/rebootShellA11yAndBoundary.test.ts.
+- Foundation 2e5a9a11: AGENTS.md, docs/codex-workflow.md, docs/ui-ux/design-constitution.md, core/providers/NavigationProvider.tsx and navigationContext.ts, reboot/shell/, reboot/components/TactileKit.tsx and V2ModalDialog.tsx, reboot/soundAndBurst.tsx, reboot/theme.ts, global.css, e2e/ and tests/rebootShellA11yAndBoundary.test.ts.
 
 ## Recovery / Resume Instructions
 
