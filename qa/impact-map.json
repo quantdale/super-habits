@@ -545,6 +545,7 @@
       "e2eSpecs": [
         "e2e/navigation-history.spec.ts",
         "e2e/saved-but-not-refreshed.spec.ts",
+        "e2e/enlarged-text.spec.ts",
         "e2e/section-crash-isolation.spec.ts",
         "e2e/a11y.spec.ts",
         "e2e/v2-keyboard-focus.spec.ts",
@@ -699,6 +700,7 @@
       "e2eSpecs": [
         "e2e/settings.spec.ts",
         "e2e/settings-v2-p18.spec.ts",
+        "e2e/enlarged-text.spec.ts",
         "e2e/local-only-mode.spec.ts",
         "e2e/journeys/settings-ripple.spec.ts"
       ],
@@ -829,6 +831,7 @@
         "e2e/section-crash-isolation.spec.ts",
         "e2e/a11y.spec.ts",
         "e2e/navigation-history.spec.ts",
+        "e2e/enlarged-text.spec.ts",
         "e2e/dialog-stacking.spec.ts"
       ],
       "journeys": ["@p0", "@smoke"],

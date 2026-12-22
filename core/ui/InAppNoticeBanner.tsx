@@ -4,7 +4,7 @@ import { useAppNavigation } from '@/core/providers/navigationContext';
 import { Pressable, SafeAreaView, View } from 'react-native';
 import { useInAppNotices } from '@/core/providers/inAppNoticeContext';
 import { useAppTheme } from '@/core/providers/themeContext';
-import { spacing } from '@/core/theme/designTokens';
+import { size, spacing } from '@/core/theme/designTokens';
 
 function formatContextLabel(label?: string, fallbackFeature?: string) {
   return label?.trim() || fallbackFeature || 'item';
@@ -89,9 +89,12 @@ export function InAppNoticeBanner() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Dismiss notice"
-              hitSlop={4}
-              className="h-10 w-10 items-center justify-center rounded-full"
-              style={{ backgroundColor: tokens.surfaceElevated }}
+              className="items-center justify-center rounded-full"
+              style={{
+                width: size.webTouchTargetMin,
+                height: size.webTouchTargetMin,
+                backgroundColor: tokens.surfaceElevated,
+              }}
               onPress={(event) => {
                 event.stopPropagation();
                 dismissNotice(id);

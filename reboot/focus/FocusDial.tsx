@@ -8,6 +8,7 @@ import Svg, {
   Rect,
   Stop,
 } from 'react-native-svg';
+import { useTextScale } from '@/core/ui/useTextScale';
 import { formatFocusClock } from '@/features/pomodoro/pomodoro.domain';
 import { MONO_FONT } from '@/reboot/theme';
 import { STUDIO_ART } from '@/reboot/assets';
@@ -31,6 +32,7 @@ export function FocusDial({
   durationMin: number;
   dimmed: boolean;
 }) {
+  const textScale = useTextScale();
   const uid = useId().replace(/:/g, '');
   const totalSec = durationMin * 60;
   const extraSec = elapsedSec - totalSec;
@@ -46,6 +48,8 @@ export function FocusDial({
   const accent = over ? '#CAF63A' : '#A98BFF';
 
   const sky = size - 52;
+  // The clock already fills the dial, so enlarged text may only grow it to the ring.
+  const clockScale = Math.min(textScale, 1.15) / textScale;
   const artWidth = sky * 1.42;
 
   return (
@@ -144,14 +148,13 @@ export function FocusDial({
         </Svg>
       </View>
       <Text
-        maxFontSizeMultiplier={1.15}
         style={{
           position: 'absolute',
           top: 26 + sky * 0.13,
           fontFamily: MONO_FONT,
           fontWeight: '800',
-          fontSize: Math.min(sky * 0.25, (sky * 0.84) / (clock.length * 0.6)),
-          lineHeight: sky * 0.32,
+          fontSize: Math.min(sky * 0.25, (sky * 0.84) / (clock.length * 0.6)) * clockScale,
+          lineHeight: sky * 0.32 * clockScale,
           letterSpacing: -1,
           fontVariant: ['tabular-nums'],
           color: over ? '#CAF63A' : '#FFFFFF',

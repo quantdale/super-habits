@@ -138,7 +138,6 @@ export function BotanicalSpecimenModal({
         >
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text
-              numberOfLines={1}
               style={{
                 fontFamily: MONO_FONT,
                 fontWeight: '800',
@@ -149,7 +148,6 @@ export function BotanicalSpecimenModal({
               {WING_LABELS[species.wing]} Wing · Discovery #{DISCOVERY_ORDER_BY_ID[species.id]}
             </Text>
             <Text
-              numberOfLines={1}
               style={{
                 fontFamily: DISPLAY_FONT,
                 fontWeight: '800',
@@ -161,7 +159,6 @@ export function BotanicalSpecimenModal({
               {species.name}
             </Text>
             <Text
-              numberOfLines={1}
               style={{
                 fontFamily: SERIF_FONT,
                 fontStyle: 'italic',

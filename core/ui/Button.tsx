@@ -148,7 +148,10 @@ export function Button({
     Platform.OS === 'web' ? Math.max(metrics.height, size.webTouchTargetMin) : metrics.height;
 
   return (
-    <View className={className} style={{ alignSelf: fullWidth ? 'stretch' : 'flex-start' }}>
+    <View
+      className={className}
+      style={{ alignSelf: fullWidth ? 'stretch' : 'flex-start', maxWidth: '100%' }}
+    >
       <Animated.View style={animatedScaleStyle}>
         <Pressable
           disabled={inactive}
@@ -168,6 +171,7 @@ export function Button({
           style={({ pressed }) => [
             {
               minHeight,
+              paddingVertical: spacing.xs,
               minWidth: Platform.OS === 'web' ? size.webTouchTargetMin : undefined,
               paddingHorizontal: metrics.padding,
               borderRadius: metrics.borderRadius,
@@ -195,8 +199,8 @@ export function Button({
                   ...metrics.label,
                   color: labelColor,
                   textAlign: 'center',
+                  flexShrink: 1,
                 }}
-                numberOfLines={1}
               >
                 {label}
               </Text>

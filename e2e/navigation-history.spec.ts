@@ -308,3 +308,171 @@ test.describe('Browser history stays walkable around sheets', () => {
     await expectDraftKept(page);
   });
 });
+
+const historyLength = (page: Page) => page.evaluate(() => window.history.length);
+
+async function reload(page: Page) {
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.dataset.dbReady))
+    .toBe('true');
+  // The router rewrites the entry again once its state settles after a reload.
+  await page.waitForTimeout(500);
+}
+
+async function closeOverlay(page: Page, dismissal: Dismissal) {
+  const dialog = page.getByRole('dialog');
+  if (dismissal === 'Escape') await page.keyboard.press('Escape');
+  else if (dismissal === 'browser Back') await page.goBack();
+  else
+    await dialog
+      .getByRole('button', { name: /^Close/ })
+      .first()
+      .click();
+  await expect(dialog).toHaveCount(0);
+}
+
+test.describe('Reloading with an overlay open', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await boot(page, '/');
+    await sectionTab(page, TAB_LABELS.todos).click();
+    await expectActive(page, TAB_LABELS.todos);
+  });
+
+  for (const sheet of SHEETS) {
+    for (const dismissal of DISMISSALS) {
+      test(`${sheet.name}, closed with ${dismissal}, leaves no extra Back step`, async ({
+        page,
+      }) => {
+        await page.getByRole('button', { name: sheet.opener, exact: true }).first().click();
+        const dialog = page.getByRole('dialog', { name: sheet.dialog });
+        await expect(dialog).toBeVisible();
+        const length = await historyLength(page);
+        await reload(page);
+        await expect(dialog).toBeVisible();
+        await closeOverlay(page, dismissal);
+        await expectActive(page, TAB_LABELS.todos);
+        expect(await historyLength(page)).toBe(length);
+
+        await page.goBack();
+        await expectActive(page, TAB_LABELS.overview);
+        await page.goForward();
+        await expectActive(page, TAB_LABELS.todos);
+      });
+    }
+  }
+
+  test('Settings still knows its opener after Back, Forward and a second reload', async ({
+    page,
+  }) => {
+    await page.getByRole('button', { name: 'Open settings', exact: true }).click();
+    await reload(page);
+    await page.goBack();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.goForward();
+    await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+    await reload(page);
+    await closeOverlay(page, 'Close button');
+    await page.goBack();
+    await expectActive(page, TAB_LABELS.overview);
+  });
+
+  test('Settings opened over Passport returns to Passport', async ({ page }) => {
+    const passport = page.locator('#sh-section-panel-momentum');
+    await page.getByRole('button', { name: /^Open Passport/ }).click();
+    await page.getByRole('button', { name: 'Open settings', exact: true }).click();
+    await reload(page);
+    await closeOverlay(page, 'Close button');
+    await expect(passport).toBeVisible();
+    await page.goBack();
+    await expectActive(page, TAB_LABELS.todos);
+    await page.goForward();
+    await expect(passport).toBeVisible();
+  });
+});
+
+test.describe('Closing goes back exactly once', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+  });
+
+  for (const sheet of SHEETS) {
+    test(`a double press on Close ${sheet.name} stays in the studio`, async ({ page }) => {
+      await boot(page, '/');
+      await sectionTab(page, TAB_LABELS.todos).click();
+      await page.getByRole('button', { name: sheet.opener, exact: true }).first().click();
+      const close = page.getByRole('dialog').getByRole('button', { name: /^Close/ });
+      await expect(close.first()).toBeVisible();
+      // Both presses arrive before the browser has gone back.
+      await close.first().evaluate((node: HTMLElement) => {
+        node.click();
+        node.click();
+      });
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await page.waitForTimeout(500);
+      await expectActive(page, TAB_LABELS.todos);
+      // And the next overlay closes normally.
+      await openAndDismiss(page, sheet, 'Close button');
+      await expectActive(page, TAB_LABELS.todos);
+    });
+  }
+
+  test('a followed #settings link closes over its own entry', async ({ page }) => {
+    await boot(page, '/');
+    await sectionTab(page, TAB_LABELS.todos).click();
+    await page.evaluate(() => {
+      window.location.hash = '#settings';
+    });
+    await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+    await closeOverlay(page, 'Close button');
+    await expectActive(page, TAB_LABELS.todos);
+    await page.goBack();
+    await expectActive(page, TAB_LABELS.overview);
+  });
+
+  test('a direct Settings link never leaves the site, reloaded or not', async ({ page }) => {
+    await page.goto('about:blank');
+    await page.goto('/#settings', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible({ timeout: 20_000 });
+    await reload(page);
+    const length = await historyLength(page);
+    await closeOverlay(page, 'Close button');
+    await expectActive(page, TAB_LABELS.overview);
+    await expect.poll(() => new URL(page.url()).hash).toBe('#overview');
+    expect(await historyLength(page)).toBe(length);
+  });
+});
+
+test('closing an overlay returns to the same scroll position', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 500 });
+  await boot(page, '/');
+  await page.getByRole('button', { name: /^Open Passport/ }).click();
+  const canvasTop = (to?: number) =>
+    page.locator('#sh-section-panel-momentum').evaluate((panel, top) => {
+      const canvas = panel.parentElement!.parentElement!;
+      if (top !== undefined) canvas.scrollTop = top;
+      return canvas.scrollTop;
+    }, to);
+  await canvasTop(600);
+  await expect.poll(() => canvasTop()).toBe(600);
+  for (const [index, sheet] of SHEETS.entries()) {
+    await openAndDismiss(page, sheet, DISMISSALS[index]);
+    expect(await canvasTop(), sheet.name).toBe(600);
+  }
+});
+
+test('Back past a studio dialog closes it with its studio', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await boot(page, '/');
+  const passport = page.locator('#sh-section-panel-momentum');
+  await page.getByRole('button', { name: /^Open Passport/ }).click();
+  await passport.getByRole('tab', { name: /^Conservatory/ }).click();
+  await passport.getByRole('button', { name: /^Growing now/ }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expectActive(page, TAB_LABELS.overview);
+  await sectionTab(page, TAB_LABELS.habits).click();
+  await expectActive(page, TAB_LABELS.habits);
+});

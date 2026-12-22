@@ -9,6 +9,7 @@ import { PillChip } from '@/core/ui/PillChip';
 import { ScreenSection } from '@/core/ui/ScreenSection';
 import { Text } from '@/core/ui/Text';
 import { ThemePreviewCard } from '@/core/ui/ThemePreviewCard';
+import { useTightText } from '@/core/ui/useTextScale';
 import { radius, size, spacing } from '@/core/theme/designTokens';
 import { useWorldTheme } from '@/reboot/theme';
 import { SettingsGroup, SettingsSectionHeading } from './SettingsSharedUi';
@@ -23,6 +24,7 @@ const MODES = [
 export function SettingsAppearanceSection() {
   const { mode, resolvedTheme, theme, slots, tokens, setMode, setTheme } = useAppTheme();
   const { palette } = useWorldTheme();
+  const tight = useTightText();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [details, setDetails] = useState(false);
   const groups = [
@@ -38,8 +40,11 @@ export function SettingsAppearanceSection() {
         accentColor={tokens.textMuted}
       />
       <SettingsGroup>
-        <View className="flex-row items-center justify-between gap-2">
-          <Text variant="bodyMd" className="flex-1 font-bold">
+        <View
+          className="items-center justify-between gap-2"
+          style={tight ? { alignItems: 'flex-start' } : { flexDirection: 'row' }}
+        >
+          <Text variant="bodyMd" className="font-bold" style={tight ? null : { flex: 1 }}>
             Current appearance
           </Text>
           <Pressable
@@ -96,11 +101,17 @@ export function SettingsAppearanceSection() {
           accessibilityRole="button"
           accessibilityLabel={`Settings theme: ${theme.name}. Open theme picker`}
           onPress={() => setPickerOpen(true)}
-          className="my-3 flex-row items-center gap-3 py-3"
-          style={{ borderColor: tokens.border, borderTopWidth: 1, borderBottomWidth: 1 }}
+          className="my-3 items-center gap-3 py-3"
+          style={{
+            flexDirection: tight ? 'column' : 'row',
+            alignItems: tight ? 'flex-start' : 'center',
+            borderColor: tokens.border,
+            borderTopWidth: 1,
+            borderBottomWidth: 1,
+          }}
         >
           <ThemePreviewCard theme={theme} selected />
-          <View className="min-w-0 flex-1">
+          <View className="min-w-0" style={tight ? null : { flex: 1 }}>
             <Text variant="bodyMd" className="font-bold">
               Settings theme
             </Text>

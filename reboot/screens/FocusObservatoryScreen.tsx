@@ -7,6 +7,7 @@ import {
   formatFocusClock,
   isLongFocusOvertime,
 } from '@/features/pomodoro/pomodoro.domain';
+import { useTextScale, useTightText } from '@/core/ui/useTextScale';
 import { timestampToLocalDateKey } from '@/lib/time';
 import { STUDIO_LAYOUT, STUDIO_TYPE, useWorldTheme } from '@/reboot/theme';
 import { useRebootData } from '@/reboot/store/useRebootData';
@@ -78,7 +79,9 @@ export function FocusObservatoryScreen() {
     retryFocusRecovery,
   } = useRebootSession();
   const { width, height } = useWindowDimensions();
-  const isWide = width >= 880;
+  const textScale = useTextScale();
+  const tight = useTightText();
+  const isWide = width / textScale >= 880;
   const isWeb = Platform.OS === 'web';
 
   const [dialog, setDialog] = useState<'tasks' | 'discard' | null>(null);
@@ -154,7 +157,12 @@ export function FocusObservatoryScreen() {
     customColor: palette.darkStageCard,
     customDeep: 'rgba(255,255,255,0.24)',
   };
-  const action = { size: 'lg', fullWidth: true, disabled: saving, style: { flex: 1 } } as const;
+  const action = {
+    size: 'lg',
+    fullWidth: true,
+    disabled: saving,
+    style: tight ? null : { flex: 1 },
+  } as const;
   // Leaves room for the amount beside Finish on a phone.
   const longAction = longOver ? ({ size: 'md' } as const) : null;
   const quietAction = (label: string, onPress: () => void) => (
@@ -199,7 +207,10 @@ export function FocusObservatoryScreen() {
         </View>
       </View>
       {/* Full width, so a long title is readable instead of cut beside the button. */}
-      <Text numberOfLines={4} style={[STUDIO_TYPE.section, { color: STAGE_INK }]}>
+      <Text
+        numberOfLines={tight ? undefined : 4}
+        style={[STUDIO_TYPE.section, { color: STAGE_INK }]}
+      >
         {target?.title ?? 'No task linked'}
       </Text>
       {live && target && !targetIsOpen ? (
@@ -284,7 +295,14 @@ export function FocusObservatoryScreen() {
         durationControls
       )}
 
-      <View style={{ flexDirection: 'row', gap: 10, width: '100%', maxWidth: 420 }}>
+      <View
+        style={{
+          flexDirection: tight ? 'column' : 'row',
+          gap: 10,
+          width: '100%',
+          maxWidth: 420,
+        }}
+      >
         {live ? (
           <>
             <TactileButton
@@ -299,7 +317,7 @@ export function FocusObservatoryScreen() {
               {...action}
               {...(over ? { tone: 'volt' as const } : running ? STAGE_PRIMARY : secondary)}
               {...longAction}
-              style={{ flex: longOver ? 1.3 : 1 }}
+              style={tight ? null : { flex: longOver ? 1.3 : 1 }}
               label={
                 saving ? 'Saving…' : longOver ? `Finish ${formatFocusAmount(elapsedSec)}` : 'Finish'
               }
