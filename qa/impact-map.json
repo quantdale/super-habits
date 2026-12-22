@@ -90,6 +90,7 @@
         "features/calories/**",
         "reboot/screens/FlavorKitchenScreen.tsx",
         "reboot/nutrition/**",
+        "tests/mealLogging.test.ts",
         "public/media/foods/**",
         "tests/calorie*.test.ts",
         "tests/savedMeal*.test.ts",
