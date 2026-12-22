@@ -70,6 +70,8 @@ export type RebootSessionContextValue = {
   workoutElapsedSec: number;
   workoutRestSec: number;
   workoutLiveSets: Record<string, LiveArenaSet[]>;
+  /** The unit of the active session, kept from its start; otherwise the current setting. */
+  workoutSessionUnit: 'kg' | 'lb';
   expandedDemoExId: string | null;
   setExpandedDemoExId: React.Dispatch<React.SetStateAction<string | null>>;
   startWorkoutSession: (routine: RoutineWithExercises) => void;
@@ -88,6 +90,11 @@ export type RebootSessionContextValue = {
 
 const RebootSessionContext = createContext<RebootSessionContextValue | null>(null);
 
+/**
+ * A template's `target_load` is stored without a unit, as the number the user typed.
+ * It is shown unchanged in the session's unit: converting would need a guess, and the
+ * number, its label and the saved row would no longer be the one that was entered.
+ */
 export function buildInitialLiveSetsForExercise(
   ex: RoutineExerciseWithSets,
   defaultWeightUnit: 'kg' | 'lb',
@@ -178,6 +185,8 @@ export function RebootSessionProvider({ children }: { children: React.ReactNode 
   const [workoutStartedAtMs, setWorkoutStartedAtMs] = useState<number | null>(null);
   const [workoutRestEndMs, setWorkoutRestEndMs] = useState<number | null>(null);
   const [workoutLiveSets, setWorkoutLiveSets] = useState<Record<string, LiveArenaSet[]>>({});
+  const [startedInUnit, setStartedInUnit] = useState<'kg' | 'lb' | null>(null);
+  const workoutSessionUnit = startedInUnit ?? data.workoutWeightUnit;
   const [expandedDemoExId, setExpandedDemoExId] = useState<string | null>(null);
   const restChimedRef = useRef(false);
 
@@ -484,6 +493,7 @@ export function RebootSessionProvider({ children }: { children: React.ReactNode 
       const now = Date.now();
       restChimedRef.current = false;
       setWorkoutLiveSets(init);
+      setStartedInUnit(data.workoutWeightUnit);
       setWorkoutStartedAtMs(now);
       setNowMs(now);
       setWorkoutRestEndMs(null);
@@ -499,6 +509,7 @@ export function RebootSessionProvider({ children }: { children: React.ReactNode 
     setWorkoutStartedAtMs(null);
     setWorkoutRestEndMs(null);
     setWorkoutLiveSets({});
+    setStartedInUnit(null);
     setExpandedDemoExId(null);
   }, []);
 
@@ -559,7 +570,7 @@ export function RebootSessionProvider({ children }: { children: React.ReactNode 
           weight: 20,
           reps: 10,
           durationSeconds: 45,
-          weightUnit: data.workoutWeightUnit,
+          weightUnit: workoutSessionUnit,
         };
         return {
           ...prev,
@@ -577,7 +588,7 @@ export function RebootSessionProvider({ children }: { children: React.ReactNode 
         };
       });
     },
-    [playSound, data.workoutWeightUnit],
+    [playSound, workoutSessionUnit],
   );
 
   const adjustWorkoutRest = useCallback(
@@ -616,6 +627,7 @@ export function RebootSessionProvider({ children }: { children: React.ReactNode 
       workoutElapsedSec,
       workoutRestSec,
       workoutLiveSets,
+      workoutSessionUnit,
       expandedDemoExId,
       setExpandedDemoExId,
       startWorkoutSession,
@@ -642,6 +654,7 @@ export function RebootSessionProvider({ children }: { children: React.ReactNode 
       workoutElapsedSec,
       workoutRestSec,
       workoutLiveSets,
+      workoutSessionUnit,
       expandedDemoExId,
       startWorkoutSession,
       cancelWorkoutSession,

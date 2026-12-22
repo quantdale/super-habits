@@ -12,6 +12,7 @@ import { queryRows, returnToApp, runSql } from './helpers/dbHarness';
  *    on its live set rows (and any set added via `+ Set`). Changing the Settings
  *    `Training weight unit` to `lb` while that session is active must NOT relabel
  *    the in-flight `kg` sets as `lb` when saved.
+ *    The heading, volume and finish summary keep `kg` too, so what is shown is what is saved.
  * 2. Starting a fresh session AFTER the preference changed to `lb` uses `lb`
  *    (`WEIGHT (LB)`) and logs `weight_unit: 'lb'` without altering historical
  *    `kg` rows.
@@ -74,12 +75,18 @@ test.describe('Workout active-session weight-unit defaults', () => {
     ).toBeVisible();
     await page.getByRole('button', { name: 'Close settings', exact: true }).click();
 
+    // The running session still reads as kg.
+    await expect(panel.getByText('WEIGHT (KG)', { exact: true })).toBeVisible();
+    await expect(panel.getByText('WEIGHT (LB)', { exact: true })).toHaveCount(0);
+    await expect(panel.getByText(/^[\d,]+ kg$/)).toBeVisible();
+
     // Add set 2 to the same active session: inherits last.weightUnit ('kg') and 100.
     await panel.getByRole('button', { name: '+ Set', exact: true }).click();
     await panel.getByRole('button', { name: 'Complete set 2', exact: true }).click();
     await expect(panel.getByText('2/2', { exact: true })).toBeVisible();
 
     await panel.getByRole('button', { name: 'Finish Workout', exact: true }).click();
+    await expect(page.getByText(/^2 sets completed • [\d,]+ kg moved in /)).toBeVisible();
     await page.getByRole('button', { name: 'Lock In Gains', exact: true }).click();
 
     // Both sets started in the kg session must persist as kg (never relabeled as lb).
