@@ -1,4 +1,5 @@
 import { test, expect, type Page } from './fixtures';
+import type { Locator } from '@playwright/test';
 import { goToTab } from './helpers/navigation';
 import { clearDatabase } from './helpers/db';
 import { queryRows, returnToApp } from './helpers/dbHarness';
@@ -31,6 +32,73 @@ async function seedNutritionDay(page: Page) {
   );
   await returnToApp(page);
   await goToTab(page, 'calories');
+}
+
+/** Doubles text only, the way a browser's text-size setting does. Repeat it after new content. */
+async function doubleText(page: Page) {
+  await page.evaluate(async () => {
+    const seen = ((window as unknown as { __doubled?: WeakSet<object> }).__doubled ??=
+      new WeakSet());
+    const grow = (style: CSSStyleDeclaration) => {
+      if (seen.has(style)) return;
+      seen.add(style);
+      for (const name of ['font-size', 'line-height']) {
+        const value = style.getPropertyValue(name);
+        if (/^[\d.]+px$/.test(value)) style.setProperty(name, `${parseFloat(value) * 2}px`);
+      }
+    };
+    const walk = (rules: CSSRuleList) => {
+      for (const rule of Array.from(rules)) {
+        if (rule instanceof CSSGroupingRule) walk(rule.cssRules);
+        if (rule instanceof CSSStyleRule) grow(rule.style);
+      }
+    };
+    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+    // Twice, because reflowed content may bring new styles.
+    for (let pass = 0; pass < 2; pass += 1) {
+      for (const sheet of Array.from(document.styleSheets)) {
+        // The web font's own sheet holds no sizes and cannot be read.
+        if (!sheet.href || new URL(sheet.href).origin === location.origin) walk(sheet.cssRules);
+      }
+      for (const el of Array.from(document.querySelectorAll<HTMLElement>('[style*="font-size"]'))) {
+        if (!/ionicons/i.test(getComputedStyle(el).fontFamily)) grow(el.style);
+      }
+      for (let i = 0; i < 6; i += 1) await frame();
+    }
+  });
+}
+
+/** Words split across lines, text or controls outside the window, and small targets. */
+async function layoutProblems(root: Locator): Promise<string[]> {
+  return root.evaluate((el) => {
+    const problems: string[] = [];
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode as Text;
+      const parent = node.parentElement!;
+      if (!parent.getClientRects().length || parent.closest('[aria-hidden=true]')) continue;
+      if (/ionicons/i.test(getComputedStyle(parent).fontFamily)) continue;
+      for (const word of node.data.matchAll(/[\p{L}\p{N},.]+/gu)) {
+        const range = document.createRange();
+        range.setStart(node, word.index);
+        range.setEnd(node, word.index + word[0].length);
+        const lines = Array.from(range.getClientRects());
+        if (new Set(lines.map((r) => Math.round(r.top))).size > 1)
+          problems.push(`split ${word[0]}`);
+        if (lines.some((r) => r.left < 0 || r.right > innerWidth)) problems.push(`off ${word[0]}`);
+      }
+    }
+    for (const control of Array.from(el.querySelectorAll('[role=button],button,input'))) {
+      const box = control.getBoundingClientRect();
+      if (!box.width || control.closest('[aria-hidden=true]')) continue;
+      if (box.width < 43.5 || box.height < 43.5 || box.left < 0 || box.right > innerWidth) {
+        problems.push(
+          `target ${control.getAttribute('aria-label')} ${box.width}x${box.height} at ${box.x}`,
+        );
+      }
+    }
+    return problems;
+  });
 }
 
 test.describe('V2 Nutrition regression suite', () => {
@@ -114,6 +182,59 @@ test.describe('V2 Nutrition regression suite', () => {
     await match.click();
     await expect(dialog.getByText(/^Logged .*Ramen.* to Lunch/)).toBeInViewport();
   });
+
+  for (const [width, height] of [
+    [320, 640],
+    [360, 740],
+    [390, 844],
+    [430, 932],
+  ]) {
+    test(`long names and doubled text reflow at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      const todayKey = await browserLocalTodayKey(page);
+      const now = new Date().toISOString();
+      await seedSql(
+        page,
+        `INSERT INTO calorie_entries (id,food_name,calories,protein,carbs,fats,fiber,meal_type,consumed_on,created_at,updated_at,deleted_at) VALUES
+          ('cal_big_a','Slow-roasted Mediterranean chickpea and sweet potato bowl',1240,48,132,41,18,'lunch','${todayKey}','${now}','${now}',null),
+          ('cal_big_b','Protein bar ×2',402,20,44,14,6,'lunch','${todayKey}','${now}','${now}',null),
+          ('cal_big_c','Buttermilk Pancakes',520,14,78,18,0,'breakfast','${todayKey}','${now}','${now}',null);`,
+      );
+      await returnToApp(page);
+      await goToTab(page, 'calories');
+      const panel = page.locator('#sh-section-panel-calories');
+      const dialog = page.getByRole('dialog', { name: 'Log food', exact: true });
+      const meals = panel
+        .getByRole('heading', { name: 'Today’s meals', exact: true })
+        .locator('xpath=../..');
+      const trend = panel.getByRole('button', { name: 'Last 7 days', exact: true });
+      await trend.click();
+      await expect(panel.getByText('Goal 2,000 kcal/day', { exact: true })).toBeVisible();
+      expect(await layoutProblems(meals), 'meals at normal size').toEqual([]);
+
+      await doubleText(page);
+      await expect.poll(() => layoutProblems(meals), 'meals').toEqual([]);
+      await expect.poll(() => layoutProblems(trend.locator('xpath=..')), 'trend').toEqual([]);
+
+      await panel.getByRole('button', { name: 'Log food', exact: true }).first().click();
+      for (const view of ['Quick entry', 'Recent', 'Pantry']) {
+        await dialog.getByRole('button', { name: view, exact: true }).click();
+        await dialog
+          .getByRole('button', {
+            name: { 'Quick entry': /^Use /, Recent: /^Review / }[view] ?? /^Log .+ kcal$/,
+          })
+          .first()
+          .waitFor();
+        await doubleText(page);
+        await expect.poll(() => layoutProblems(dialog), view).toEqual([]);
+        for (const name of ['Close Log food', view]) {
+          await expect(dialog.getByRole('button', { name, exact: true })).toBeInViewport({
+            ratio: 1,
+          });
+        }
+      }
+    });
+  }
 
   test('macro vessels show accurate totals and remaining grams for an under-target day', async ({
     page,

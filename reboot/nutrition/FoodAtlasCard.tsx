@@ -67,9 +67,11 @@ export function FoodIconTile({
 /** Kept apart from the list so it can stay on screen while the list scrolls. */
 export function PantrySearch({
   query,
+  tight,
   onChange,
 }: {
   query: string;
+  tight: boolean;
   onChange: (query: string) => void;
 }) {
   const { palette } = useWorldTheme();
@@ -86,7 +88,7 @@ export function PantrySearch({
         value={query}
         onChangeText={onChange}
         accessibilityLabel="Search pantry"
-        placeholder={`Search ${FOOD_ATLAS.length} world foods`}
+        placeholder={tight ? 'Search foods' : `Search ${FOOD_ATLAS.length} world foods`}
         placeholderTextColor={palette.inkSoft}
         style={{
           ...STUDIO_TYPE.body,
@@ -114,12 +116,17 @@ export function PantrySearch({
 export function FoodAtlasBrowser({
   course,
   query,
+  textScale,
+  tight,
   onQueryChange,
   onQuickPlate,
   onCustomizeDish,
 }: {
   course: MealCourseId;
   query: string;
+  textScale: number;
+  /** Enlarged text on a narrow window: words get the room that pictures take. */
+  tight: boolean;
   onQueryChange: (query: string) => void;
   onQuickPlate: (item: FoodAtlasItem) => void;
   onCustomizeDish: (item: FoodAtlasItem) => void;
@@ -143,8 +150,8 @@ export function FoodAtlasBrowser({
   const label = { ...STUDIO_TYPE.label, color: palette.inkSoft };
   return (
     <View style={{ gap: 12 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        <Text style={{ ...label, flex: 1 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+        <Text style={{ ...label, flexGrow: 1, flexShrink: 1, flexBasis: 150 * textScale }}>
           {results.length
             ? `Tap to log one serving to ${mealCourseLabel(course)}. Values are estimates.`
             : 'No matching foods. Try another name or use Quick entry.'}
@@ -221,7 +228,7 @@ export function FoodAtlasBrowser({
                 alignItems: 'center',
                 borderTopWidth: 1,
                 borderColor: palette.border,
-                gap: 4,
+                gap: tight ? 0 : 4,
               }}
             >
               <Pressable
@@ -232,11 +239,13 @@ export function FoodAtlasBrowser({
                   flex: 1,
                   flexDirection: 'row',
                   alignItems: 'center',
-                  gap: 8,
+                  gap: tight ? 4 : 8,
                   paddingVertical: 10,
                 }}
               >
-                <FoodIconTile foodId={item.id} name={item.name} size={48} radius={13} />
+                {tight ? null : (
+                  <FoodIconTile foodId={item.id} name={item.name} size={48} radius={13} />
+                )}
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={{ ...STUDIO_TYPE.body, color: palette.ink, fontWeight: '800' }}>
                     {item.name}

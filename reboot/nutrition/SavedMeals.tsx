@@ -10,9 +10,12 @@ import { STUDIO_TYPE, useWorldTheme } from '@/reboot/theme';
 
 export function SavedMeals({
   todayKey,
+  tight,
   onChoose,
 }: {
   todayKey: string;
+  /** Enlarged text on a narrow window: words get the room that pictures take. */
+  tight: boolean;
   onChoose: (meal: RepeatMeal) => void;
 }) {
   const { palette } = useWorldTheme();
@@ -101,12 +104,14 @@ export function SavedMeals({
                       Platform.OS === 'web' ? { cursor: 'pointer' } : null,
                     ]}
                   >
-                    <FoodIconTile
-                      foodId={matchFoodIconForMealName(meal.food_name)?.id}
-                      name={meal.food_name}
-                      size={40}
-                      radius={11}
-                    />
+                    {tight ? null : (
+                      <FoodIconTile
+                        foodId={matchFoodIconForMealName(meal.food_name)?.id}
+                        name={meal.food_name}
+                        size={40}
+                        radius={11}
+                      />
+                    )}
                     <View style={{ flex: 1, gap: 2 }}>
                       <Text style={{ ...STUDIO_TYPE.body, fontWeight: '800', color: palette.ink }}>
                         {meal.food_name}
@@ -135,7 +140,7 @@ export function SavedMeals({
     <View style={{ gap: 12 }}>
       <TextInput
         accessibilityLabel="Search recent and saved meals"
-        placeholder="Search recent and saved meals"
+        placeholder={tight ? 'Search meals' : 'Search recent and saved meals'}
         value={query}
         onChangeText={(text) => {
           setQuery(text);
