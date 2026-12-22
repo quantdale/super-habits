@@ -1,7 +1,7 @@
 # ExecPlan: Campaign 2 — Expressive simplicity
 
 Plan-Version: 2
-Status: ACTIVE
+Status: COMPLETED
 
 ## Purpose / User Outcome
 
@@ -21,29 +21,28 @@ No Workout-specific changes, animation research, references, assets removal, pai
 
 ## Current Checkpoint
 
-- Current milestone: 2–6 — isolated screen implementation from 623038cc.
-- Completed: Setup, independent discovery, validated specification f51c6594, before measurements and 266 captures, detached c2-{daily,focus,secondary,settings} provisioned at d7ed041c.
-- In progress: c2-daily owns Today, Habits and Tasks; c2-focus owns session, Pomodoro, local app meta, data bridge and shell launch wiring; c2-secondary owns Nutrition and Passport; c2-settings owns Settings, appearance bridge and optional assistant. Each ff-only from d7ed041c to 623038cc and commit detached with module tests. See E/lanes.md. Independent integration follows.
-- Important modified files: openspec/changes/expressive-simplicity/ and E/before/README.md, geometry.csv, manifest.tsv, focus/light/steps.json.
-- Last successful validation: Foundation 2e5a9a11 and checkpoint 623038cc clean, 3633 unit, 27 browser and 266 contrast checks passed.
-- Current failures: Foundation lint resolved on retry. Baseline confirms both offscreen daily actions, all six Focus findings and paused-duration reset. HTML absent.
+- Current milestone: complete; waiting for owner review.
+- Completed: every in-scope surface, four independent reviews, three independent verifications, corrective rounds, final QA, comparison page and report.
+- In progress: None.
+- Important modified files: see `implementation-report.md` and `git diff d7ed041c...campaign/expressive-simplicity`.
+- Last successful validation: see section 9 of `implementation-report.md`.
+- Current failures: GitHub CI stops at its dependency audit (`plist`, GHSA-rwwr-mcmf-whxp), which `main` shares.
 - Relevant quarantines: Workout overhaul remains parked.
 - Blockers: None.
 - Condition required to unblock: None.
 - Exact resume action after unblock: None.
-- Continuation: a second orchestrator took over after the first hit provider limits; lane WIP preserved. C = D:/Documents/tryPython/_AgentArtifacts/superhabits/sessions/20261222-claude-campaign2/ (BRIEF.md, tools/, handoff-wip/). Habits moved to the campaign tree and Passport to c2-settings for parallelism; other ownership unchanged.
-- Exact next action: Collect lane SHAs and evidence; verify intended callback seam then commission serialized integration and broad QA.
-- Remaining definition of done: Implement all in-scope surfaces, independently verify and correct, pass applicable gates, publish comparison and report on verified non-main remote branch.
+- Exact next action: None.
+- Remaining definition of done: None in this campaign. Merge and deployment belong to the owner.
 
 ## Progress
 
 - [x] Isolate branch and identify mounted product and references.
 - [x] Establish reproducible baseline, constraints and OpenSpec acceptance scenarios.
 - [x] Serial shared foundation, constitution, shell and integration contract.
-- [ ] Today, lists, Focus, Nutrition, Passport and Settings/assistant changes and regression tests in isolated lanes.
-- [ ] Integrate by commit, exercise real flows and visual matrix; independent product, accessibility and engineering review.
-- [ ] Resolve material findings, repeat independent verification and final QA.
-- [ ] Report and visual comparison, validate plan, non-main push and verify remote.
+- [x] Today, lists, Focus, Nutrition, Passport and Settings/assistant changes and regression tests in isolated lanes.
+- [x] Integrate by commit, exercise real flows and visual matrix; independent product, accessibility and engineering review.
+- [x] Resolve material findings, repeat independent verification and final QA.
+- [x] Report and visual comparison, validate plan, non-main push and verify remote.
 
 ## Surprises & Discoveries
 
@@ -57,6 +56,8 @@ No Workout-specific changes, animation research, references, assets removal, pai
 - 2026-12-22 — Explicit in-session change preserves elapsed/status and credits the one session to the latest explicit selection; navigation or competing launches never replace active work. Preserve manual finish and overshoot.
 - 2026-12-22 — Secondary lane additionally owns only WaterVesselWidget in TactileKit, its sole Nutrition consumer. Normalize meal language rather than inherit inconsistent selectors; update shared selectors by behavioral intent during integration.
 - 2026-12-22 — One writer per tree. Baseline QA writes only generated export and external evidence. Plan and integration serialized. Preserve tested V2 semantics over retired surfaces; require verified behavior before updating expectations.
+- 2026-12-22 — One celebration rule (`reboot/screens/useDayFinish.tsx`) for Today, Habits and Tasks: a full screen at most once a day, when nothing due is left. Replaces the full screen at 75% of habits.
+- 2026-12-22 — The offline notice takes its own strip in the shell instead of floating over navigation.
 
 ## Validation Ledger
 
@@ -64,6 +65,7 @@ No Workout-specific changes, animation research, references, assets removal, pai
 - 2026-12-22 — Baseline `npm run qa:fast` PASS 3,632; `npm run build:e2e` PASS, disposable Chromium network fonts blocked, 266 shot/geometry pairs. OpenSpec strict 102, plan validation and 37 targeted PASS after two timeout reruns. Four dependency installs, doctor and SQLite PASS.
 - 2026-12-22 — `agent:resume`, status, diff and `qa:impact` confirm partial changes and broad + native gates required. Foundation typecheck PASS, lint FAIL (above), worker interrupted by provider limit. Focus specialist recommends single provider, transition-persisted local intent isolated from legacy timer, stable ID atomic finish and no timestamp dedupe.
 - 2026-12-22 — Resumed worker c7b190dd: foundation passed 3633 unit, 27 browser, 266 contrast checks. 24 pairs E/foundation/render. 390×844: 53px header, in-flow dock, 729px unobstructed viewport. Existing Focus callbacks retained (generic Today passes no task; explicit Tasks passes task); provider will own intent.
+- 2026-12-22 — Final results, with commits, are in section 9 of `implementation-report.md`. Not run: native devices, Maestro, screen readers, Safari.
 - Required matrix: 360×740, 390×844, 430×932, tablet, 1366×768, 1440×900, large desktop, light/dark. Capture geometry, occlusion and screenshots on identical data, test focus, keyboard, accessibility, motion, load/error behavior and performance. Follow docs/testing/autonomous-qa.md, qa/impact-map.json; record failed, skipped and environmental results separately.
 
 ## Changed Files / Areas
@@ -79,4 +81,4 @@ No Workout-specific changes, animation research, references, assets removal, pai
 
 ## Outcomes & Retrospective
 
-- Status: Active. Baseline acquisition precedes product edits. Owner review required after branch delivery.
+- Status: Complete on the remote branch, not merged or deployed. Daily work leads every list, Focus keeps its intent and time, and supporting screens are shorter. The first two of three independent verifications found faults that the authors and suites had missed, mostly between the standard widths and across studios; later campaigns should budget for both.
