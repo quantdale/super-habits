@@ -94,6 +94,27 @@ test.describe('V2 Nutrition regression suite', () => {
     expect(water!.y).toBeLessThan(trend!.y);
   });
 
+  test('the pantry scrolls under its title, tabs, meal choice and search', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedNutritionDay(page);
+    await page.getByRole('button', { name: 'Browse the food pantry', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Log food', exact: true });
+    await dialog.getByRole('button', { name: /^Browse all/ }).scrollIntoViewIfNeeded();
+    const firstFood = dialog.getByRole('button', { name: /^Log .+ kcal$/ }).first();
+    await expect(firstFood).not.toBeInViewport();
+
+    await expect(dialog.getByRole('button', { name: 'Close Log food' })).toBeInViewport();
+    await expect(dialog.getByRole('button', { name: 'Recent', exact: true })).toBeInViewport();
+    await dialog.getByRole('button', { name: 'Lunch', exact: true }).click();
+
+    // Results of a search made from deep in the list start at the top.
+    await dialog.getByLabel('Search pantry').fill('ramen');
+    const match = dialog.getByRole('button', { name: /^Log .*Ramen.* to Lunch/ }).first();
+    await expect(match).toBeInViewport();
+    await match.click();
+    await expect(dialog.getByText(/^Logged .*Ramen.* to Lunch/)).toBeInViewport();
+  });
+
   test('macro vessels show accurate totals and remaining grams for an under-target day', async ({
     page,
   }) => {

@@ -17,6 +17,10 @@ import { useRebootData } from '@/reboot/store/useRebootData';
 import { STUDIO_LAYOUT, STUDIO_TYPE, useWorldTheme } from '@/reboot/theme';
 
 const MEALS_HEADING_ID = 'nutrition-meals-heading';
+/** Space under the bars in the 7-day chart: padding, the day label and its gap. */
+const CHART_PADDING = 8;
+const CHART_GAP = 4;
+const BAR_BASE = CHART_PADDING + STUDIO_TYPE.label.lineHeight + CHART_GAP;
 const pointer = Platform.OS === 'web' ? ({ cursor: 'pointer' } as const) : null;
 
 /** Removing a meal also removes the button that opened the dialog, so give focus a home. */
@@ -247,6 +251,12 @@ export function FlavorKitchenScreen() {
     ...data.caloriesLast7Days.map((day) => day.calories),
     1,
   );
+  const barHeight = (calories: number) => Math.max(4, Math.round((calories / maxBarCal) * 92));
+  const goalLine = {
+    borderTopWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: palette.inkSoft,
+  } as const;
   const trend = (
     <TactileCard style={{ paddingHorizontal: 14, paddingVertical: 6 }}>
       <Pressable
@@ -270,7 +280,10 @@ export function FlavorKitchenScreen() {
       >
         <Text style={{ ...STUDIO_TYPE.section, flex: 1, color: palette.ink }}>Last 7 days</Text>
         {showTrend ? (
-          <Text style={label}>Goal {table.calorieGoal.toLocaleString()} kcal/day</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <View aria-hidden style={{ ...goalLine, width: 16 }} />
+            <Text style={label}>Goal {table.calorieGoal.toLocaleString()} kcal/day</Text>
+          </View>
         ) : null}
         <Ionicons
           name={showTrend ? 'chevron-up' : 'chevron-down'}
@@ -287,9 +300,20 @@ export function FlavorKitchenScreen() {
             height: 150,
             gap: 6,
             paddingTop: 6,
-            paddingBottom: 8,
+            paddingBottom: CHART_PADDING,
           }}
         >
+          {/* Drawn first, so bars and amounts sit on top of it. */}
+          <View
+            aria-hidden
+            style={{
+              ...goalLine,
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              bottom: BAR_BASE + barHeight(table.calorieGoal),
+            }}
+          />
           {data.caloriesLast7Days.map((day) => {
             const isToday = day.dateKey === data.todayKey;
             return (
@@ -302,23 +326,29 @@ export function FlavorKitchenScreen() {
                   height: '100%',
                   alignItems: 'center',
                   justifyContent: 'flex-end',
-                  gap: 4,
+                  gap: CHART_GAP,
                 }}
               >
-                <Text style={{ ...label, fontSize: 12, lineHeight: 16 }}>
+                <Text
+                  style={{
+                    ...label,
+                    fontSize: 12,
+                    lineHeight: 16,
+                    backgroundColor: palette.surface,
+                  }}
+                >
                   {day.calories > 0 ? day.calories.toLocaleString() : '–'}
                 </Text>
                 <View
                   style={{
                     width: '100%',
                     maxWidth: 34,
-                    height: Math.max(4, Math.round((day.calories / maxBarCal) * 92)),
+                    height: barHeight(day.calories),
                     borderRadius: 8,
-                    backgroundColor: isToday
-                      ? palette.coral
-                      : day.calories > 0
-                        ? palette.amber
-                        : palette.surfaceSubtle,
+                    backgroundColor: day.calories > 0 ? palette.amber : palette.surfaceSubtle,
+                    // Today is marked by its outline and label; color never judges the amount.
+                    borderWidth: isToday && barHeight(day.calories) > 8 ? 2.5 : 0,
+                    borderColor: palette.ink,
                   }}
                 />
                 <Text style={{ ...label, color: isToday ? palette.ink : palette.inkSoft }}>
@@ -372,28 +402,19 @@ export function FlavorKitchenScreen() {
         </>
       )}
 
-      <V2ModalDialog
-        visible={logSheet !== null}
-        title="Log food"
-        scroll
-        backdropStyle={{ padding: 10 }}
-        focusFirstInput={logSheet?.view === 'entry'}
-        onClose={closeLog}
-      >
-        {logSheet ? (
-          <LogFoodSheet
-            initialCourse={logSheet.course}
-            initialView={logSheet.view}
-            todayKey={data.todayKey}
-            logMeal={data.logMeal}
-            onLogged={handleLogged}
-            onBusyChange={(busy) => {
-              savingMealRef.current = busy;
-            }}
-            onClose={closeLog}
-          />
-        ) : null}
-      </V2ModalDialog>
+      {logSheet ? (
+        <LogFoodSheet
+          initialCourse={logSheet.course}
+          initialView={logSheet.view}
+          todayKey={data.todayKey}
+          logMeal={data.logMeal}
+          onLogged={handleLogged}
+          onBusyChange={(busy) => {
+            savingMealRef.current = busy;
+          }}
+          onClose={closeLog}
+        />
+      ) : null}
 
       <V2ModalDialog
         visible={confirmDeleteMeal !== null}
