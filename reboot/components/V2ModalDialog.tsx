@@ -46,6 +46,10 @@ export type V2ModalDialogProps = {
   footer?: ReactNode;
   /** Widest the framed card grows. */
   maxWidth?: number;
+  /**
+   * Where the framed card sits. `top` keeps the header still when tabs change the body's height.
+   */
+  align?: 'center' | 'top';
   /** Overrides the framed body's padding and gap. */
   bodyStyle?: StyleProp<ViewStyle>;
   children: ReactNode;
@@ -142,9 +146,13 @@ function DialogFrame({
   header,
   footer,
   maxWidth = 480,
+  align = 'center',
   bodyStyle,
   children,
-}: Pick<V2ModalDialogProps, 'header' | 'footer' | 'maxWidth' | 'bodyStyle' | 'children'>) {
+}: Pick<
+  V2ModalDialogProps,
+  'header' | 'footer' | 'maxWidth' | 'align' | 'bodyStyle' | 'children'
+>) {
   const { palette } = useWorldTheme();
   const { width, height, fontScale } = useWindowDimensions();
   const [viewport, setViewport] = useState(0);
@@ -166,7 +174,12 @@ function DialogFrame({
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'web' ? undefined : 'padding'}
-      style={styles.frameArea}
+      style={[
+        styles.frameArea,
+        align === 'top'
+          ? { justifyContent: 'flex-start', paddingTop: width < 480 ? 0 : height * 0.06 }
+          : null,
+      ]}
     >
       <TactileCard variant="hero" style={[styles.frame, { maxWidth }]}>
         <View
@@ -233,6 +246,7 @@ export function V2ModalDialog({
   header,
   footer,
   maxWidth,
+  align,
   bodyStyle,
   children,
 }: V2ModalDialogProps) {
@@ -369,7 +383,13 @@ export function V2ModalDialog({
         style={[transparent ? styles.backdrop : styles.fullScreen, backdropStyle]}
       >
         {header ? (
-          <DialogFrame header={header} footer={footer} maxWidth={maxWidth} bodyStyle={bodyStyle}>
+          <DialogFrame
+            header={header}
+            footer={footer}
+            maxWidth={maxWidth}
+            align={align}
+            bodyStyle={bodyStyle}
+          >
             {children}
           </DialogFrame>
         ) : scroll ? (
