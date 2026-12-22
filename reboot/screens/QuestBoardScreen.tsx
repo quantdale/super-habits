@@ -6,6 +6,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
   type ViewStyle,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -184,6 +185,8 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
   const fx = useRebootFX();
   const nav = useAppNavigation();
   const showPlantPanel = useDailyColumns(860);
+  // Large text: the options button drops below the input instead of squeezing it.
+  const largeText = useWindowDimensions().fontScale > 1.3;
   const [conservatoryOpen, setConservatoryOpen] = useState(false);
 
   const [title, setTitle] = useState('');
@@ -535,7 +538,14 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
     <View style={{ flex: showPlantPanel ? 1 : undefined, minWidth: 0, gap: STUDIO_LAYOUT.gap }}>
       {/* One quiet line at rest; priority and note appear with the draft. */}
       <TactileCard variant="raised" style={{ paddingHorizontal: 10, paddingVertical: 6, gap: 6 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: largeText ? 'wrap' : 'nowrap',
+            alignItems: 'center',
+            gap: 8,
+          }}
+        >
           <View
             style={{
               width: 34,
@@ -566,7 +576,7 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
             placeholderTextColor={palette.inkMuted}
             style={{
               flex: 1,
-              minWidth: 0,
+              minWidth: largeText ? '70%' : 0,
               minHeight: 44,
               fontFamily: DISPLAY_FONT,
               fontWeight: '700',
