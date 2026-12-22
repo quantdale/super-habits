@@ -32,10 +32,12 @@ tags:
 - tapOn: 'Chest, shoulders, triceps power'
 - inputText: 'Native routine'
 - hideKeyboard
-# The exercises field opens prefilled; replace it with one named exercise.
-- tapOn: 'Barbell Bench Press, .*'
-- eraseText: 120
-- inputText: 'Native rows'
+# The exercises field opens prefilled with three. Tapping its left edge puts the
+# cursor before them, so a fourth is added in front.
+- tapOn:
+    text: 'Barbell Bench Press, .*'
+    point: '2%, 50%'
+- inputText: 'Native rows, '
 - hideKeyboard
 - scrollUntilVisible:
     element: 'Save Routine'
@@ -48,7 +50,7 @@ tags:
 - assertVisible: 'Native strength routine'
 - assertVisible: 'Native routine'
 - assertVisible: 'Native rows'
-- assertVisible: '1 exercises'
+- assertVisible: '4 exercises'
 - killApp
 - launchApp
 - extendedWaitUntil:
@@ -71,20 +73,17 @@ tags:
 - assertVisible: 'Native strength routine'
 - assertVisible: 'Native routine'
 - assertVisible: 'Native rows'
-- assertVisible: '1 exercises'
+- assertVisible: '4 exercises'
 # A logged session is part of the same promise: it must still count after a restart.
 - scrollUntilVisible:
     element: 'Launch Live Session'
     direction: DOWN
     centerElement: true
 - tapOn: 'Launch Live Session'
+# The page keeps its scroll position, so the session opens on its set rows.
 - extendedWaitUntil:
-    visible: 'Finish Workout'
+    visible: 'Complete set 1'
     timeout: 10000
-- scrollUntilVisible:
-    element: 'Complete set 1'
-    direction: DOWN
-    centerElement: true
 - tapOn: 'Complete set 1'
 - extendedWaitUntil:
     visible: 'Mark set 1 incomplete'
@@ -94,8 +93,9 @@ tags:
     direction: UP
 - tapOn: 'Finish Workout'
 - extendedWaitUntil:
-    visible: 'Workout Arena'
+    visible: '1 set completed .*'
     timeout: 15000
+- tapOn: 'Lock In Gains'
 - killApp
 - launchApp
 - extendedWaitUntil:
