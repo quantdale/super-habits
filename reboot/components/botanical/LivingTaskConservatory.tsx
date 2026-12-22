@@ -723,7 +723,7 @@ export function LivingTaskConservatory({
             accessibilityLabel={
               seedDrawerOpen ? 'Collapse Choose Next Seed drawer' : 'Expand Choose Next Seed drawer'
             }
-            accessibilityState={{ expanded: seedDrawerOpen }}
+            aria-expanded={seedDrawerOpen}
             onPress={() => {
               fx.playSound('tap');
               setSeedDrawerOpen((open) => !open);

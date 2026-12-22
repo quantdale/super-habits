@@ -100,7 +100,7 @@ export function GrowthDisclosure({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${building ? 'Monument' : 'Conservatory'}: ${name}, ${stage}${hint ? `, ${hint}` : ''}`}
-      accessibilityState={expanded === undefined ? undefined : { expanded }}
+      aria-expanded={expanded}
       onPress={onPress}
       style={({ pressed }) => ({
         flexDirection: 'row',

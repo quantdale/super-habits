@@ -28,18 +28,20 @@ function DayHeader({
   todayKey,
   done,
   total,
+  incomplete,
   wide,
   children,
 }: {
   todayKey: string;
   done: number;
   total: number;
+  incomplete: boolean;
   wide: boolean;
   children?: React.ReactNode;
 }) {
   const { palette, themeId } = useWorldTheme();
   const { art, sky } = VISTAS[themeId];
-  const allDone = total > 0 && done === total;
+  const allDone = !incomplete && total > 0 && done === total;
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   return (
@@ -91,7 +93,7 @@ function DayHeader({
               accessibilityLiveRegion="polite"
               style={{ ...STUDIO_TYPE.label, flexShrink: 1, color: palette.ink }}
             >
-              {total ? `${done} of ${total} done` : 'Clear slate'}
+              {total ? `${done} of ${total} done` : incomplete ? 'Not fully loaded' : 'Clear slate'}
             </Text>
           </View>
           {total ? (
@@ -108,6 +110,8 @@ function DailySection({
   kind,
   done,
   remaining,
+  hidden,
+  incomplete,
   empty,
   onOpen,
   children,
@@ -115,24 +119,31 @@ function DailySection({
   kind: 'habits' | 'tasks';
   done: number;
   remaining: number;
+  /** Unfinished items the preview leaves out; the header link says so and opens them. */
+  hidden: number;
+  /** A failed read cannot prove that nothing is left. */
+  incomplete: boolean;
   empty: string;
   onOpen: () => void;
   children: React.ReactNode;
 }) {
   const { palette } = useWorldTheme();
   const total = done + remaining;
-  const status = !total
-    ? empty
-    : !remaining
-      ? 'All done'
-      : kind === 'habits'
-        ? `${remaining} left today`
-        : `${remaining} open`;
+  const status = remaining
+    ? kind === 'habits'
+      ? `${remaining} left today`
+      : `${remaining} open`
+    : incomplete
+      ? 'Not fully loaded'
+      : total
+        ? 'All done'
+        : empty;
+  const link = hidden ? `${hidden} more ${hidden === 1 ? kind.slice(0, -1) : kind}` : `All ${kind}`;
   return (
     <TactileCard style={{ paddingHorizontal: 12, paddingBottom: 4 }}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`All ${kind}, ${total ? `${done} of ${total} done, ` : ''}${status}`}
+        accessibilityLabel={`${link}, ${total ? `${done} of ${total} done, ` : ''}${status}`}
         onPress={onOpen}
         style={({ pressed }) => ({
           flexDirection: 'row',
@@ -154,7 +165,7 @@ function DailySection({
             <Text style={{ ...STUDIO_TYPE.label, color: palette.inkSoft }}>{status}</Text>
           </View>
         </View>
-        <Text style={{ ...STUDIO_TYPE.label, color: palette.ink }}>All {kind}</Text>
+        <Text style={{ ...STUDIO_TYPE.label, color: palette.ink }}>{link}</Text>
         <Ionicons name="arrow-forward" size={16} color={palette.ink} />
       </Pressable>
       {children}
@@ -179,7 +190,7 @@ function ActivityDetails() {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Toggle daily energy and 7-day rhythm"
-        accessibilityState={{ expanded }}
+        aria-expanded={expanded}
         onPress={() => setExpanded(!expanded)}
         style={{ minHeight: 44, alignItems: 'center', flexDirection: 'row', gap: 6 }}
       >
@@ -261,7 +272,8 @@ export function SanctuaryHome({
   const tasks = dailyTasks(data.todos, data.todayKey);
   const total = data.dueHabits.length + tasks.pending.length + tasks.completed.length;
   const done = habits.completed.length + tasks.completed.length;
-  const allDone = total > 0 && done === total;
+  const incomplete = !!data.loadError;
+  const allDone = !incomplete && total > 0 && done === total;
   // Reserve space for the other checklist, including an unabridged long first row.
   const longRows =
     habits.pending.slice(0, 2).some((h) => h.name.length > 32 || (h.unit?.length ?? 0) > 12) ||
@@ -281,7 +293,7 @@ export function SanctuaryHome({
         fx.showError('Not updated', `${habit.name} could not be incremented today.`);
         return;
       }
-      if (result.justFinished && habits.pending.length === 1) {
+      if (result.justFinished && habits.pending.length === 1 && !incomplete) {
         fx.triggerMilestone({
           title: 'All daily habits complete!',
           subtitle: `${data.dueHabits.length} of ${data.dueHabits.length} done today`,
@@ -316,7 +328,7 @@ export function SanctuaryHome({
       } else {
         fx.playSound('combo');
         fx.triggerBurst(
-          done + 1 === total
+          done + 1 === total && !incomplete
             ? {
                 title: 'All done today!',
                 subtitle: `${total} of ${total} complete`,
@@ -388,12 +400,12 @@ export function SanctuaryHome({
         ) : null}
         {count < target ? (
           <TactileButton
-            label={target > 1 ? '+1' : 'Done'}
+            label={target > 1 ? '+1' : 'Check in'}
             style={{ alignSelf: 'center' }}
             size="sm"
             tone="green"
             accessibilityLabel={
-              target > 1 ? `+1 (${count}/${target}) ${habit.name}` : `Mark done: ${habit.name}`
+              target > 1 ? `+1 (${count}/${target}) ${habit.name}` : `Check in: ${habit.name}`
             }
             onPress={() => void changeHabit(habit, false)}
           />
@@ -441,7 +453,7 @@ export function SanctuaryHome({
       <>
         <Pressable
           accessibilityRole="button"
-          accessibilityState={{ expanded: open }}
+          aria-expanded={open}
           onPress={() => setShown({ ...shown, [kind]: !open })}
           style={{ ...row, minHeight: 44, paddingVertical: 4 }}
         >
@@ -461,6 +473,8 @@ export function SanctuaryHome({
         kind="habits"
         done={habits.completed.length}
         remaining={habits.pending.length}
+        hidden={Math.max(0, habits.pending.length - habitLimit)}
+        incomplete={incomplete}
         empty={data.restDayHabits.length ? 'Rest day' : 'None yet'}
         onOpen={() => onNavigate('habits')}
       >
@@ -469,11 +483,13 @@ export function SanctuaryHome({
         {!data.dueHabits.length ? (
           <View style={{ ...row, justifyContent: 'space-between', flexWrap: 'wrap' }}>
             <Text style={{ ...note, flexShrink: 1 }}>
-              {data.restDayHabits.length
-                ? `${data.restDayHabits.length} resting. Nothing is scheduled today.`
-                : 'Start with one small daily habit.'}
+              {incomplete
+                ? 'Some data could not be read. Use Retry above.'
+                : data.restDayHabits.length
+                  ? `${data.restDayHabits.length} resting. Nothing is scheduled today.`
+                  : 'Start with one small daily habit.'}
             </Text>
-            {!data.restDayHabits.length ? (
+            {!incomplete && !data.restDayHabits.length ? (
               <TactileButton
                 label="Add a habit"
                 icon="add"
@@ -493,6 +509,8 @@ export function SanctuaryHome({
         kind="tasks"
         done={tasks.completed.length}
         remaining={tasks.pending.length}
+        hidden={Math.max(0, tasks.pending.length - taskLimit)}
+        incomplete={incomplete}
         empty="Nothing due"
         onOpen={() => onNavigate('todos')}
       >
@@ -537,7 +555,13 @@ export function SanctuaryHome({
 
   return (
     <View style={{ gap: STUDIO_LAYOUT.gap }}>
-      <DayHeader todayKey={data.todayKey} done={done} total={total} wide={wide}>
+      <DayHeader
+        todayKey={data.todayKey}
+        done={done}
+        total={total}
+        incomplete={incomplete}
+        wide={wide}
+      >
         {data.isEmptyWorkspace ? (
           <TactileButton
             label={data.seeding ? 'Planting...' : 'Try a Demo Day'}

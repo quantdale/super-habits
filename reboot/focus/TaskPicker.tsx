@@ -40,7 +40,7 @@ export function TaskPicker({
         key={target?.id ?? 'none'}
         accessibilityRole="radio"
         accessibilityLabel={target?.title ?? 'No task'}
-        accessibilityState={{ checked: selected }}
+        aria-checked={selected}
         onPress={() => onPick(target)}
         style={({ pressed }) => ({
           flexDirection: 'row',

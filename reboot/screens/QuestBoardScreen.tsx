@@ -28,6 +28,7 @@ import {
   TactileButton,
   TactileCard,
 } from '@/reboot/components/TactileKit';
+import { pressedProps } from '@/reboot/components/pressedProps';
 import { V2ModalDialog } from '@/reboot/components/V2ModalDialog';
 import { LivingTaskConservatory } from '@/reboot/components/botanical/LivingTaskConservatory';
 import { CULTIVAR_META, type PlantSpeciesId } from '@/reboot/progression/botanicalCatalog';
@@ -474,8 +475,13 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
     fx.playSound('tap');
     setConservatoryOpen(true);
   };
-  const emptyState =
-    filter === 'done'
+  // A failed read is not an empty list.
+  const emptyState = data.loadError
+    ? {
+        title: 'Tasks may not have loaded',
+        body: 'Some data could not be read. Use Retry above before adding anything again.',
+      }
+    : filter === 'done'
       ? {
           title: 'No completed tasks yet',
           body: 'Finished tasks collect here and grow your plant.',
@@ -558,7 +564,7 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
               }}
               accessibilityRole="button"
               accessibilityLabel="Toggle task options"
-              accessibilityState={{ expanded: composerExpanded }}
+              aria-expanded={composerExpanded}
               style={[
                 {
                   minWidth: 44,
@@ -604,6 +610,7 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
                     accessibilityRole="button"
                     accessibilityLabel={`Priority ${meta.label}`}
                     accessibilityState={{ selected: active }}
+                    {...pressedProps(active)}
                     onPress={() => {
                       fx.playSound('tap');
                       setPriority(p);

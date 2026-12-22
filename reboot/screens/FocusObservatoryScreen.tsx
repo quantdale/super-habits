@@ -14,6 +14,7 @@ import {
   TactileButton,
   TactileCard,
 } from '@/reboot/components/TactileKit';
+import { pressedProps } from '@/reboot/components/pressedProps';
 import { V2ModalDialog } from '@/reboot/components/V2ModalDialog';
 import { FocusDial } from '@/reboot/focus/FocusDial';
 import { TaskPicker } from '@/reboot/focus/TaskPicker';
@@ -208,7 +209,7 @@ export function FocusObservatoryScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Presets"
-          accessibilityState={{ expanded: presetsOpen }}
+          aria-expanded={presetsOpen}
           onPress={() => {
             playSound('tap');
             setPresetsOpen(!presetsOpen);
@@ -233,6 +234,7 @@ export function FocusObservatoryScreen() {
                 key={minutes}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
+                {...pressedProps(selected)}
                 onPress={() => setMinutes(minutes)}
                 style={[
                   STAGE_CONTROL,
@@ -337,7 +339,7 @@ export function FocusObservatoryScreen() {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${props.label}, ${props.value}`}
-      accessibilityState={props.expanded === undefined ? undefined : { expanded: props.expanded }}
+      aria-expanded={props.expanded}
       onPress={props.onPress}
       style={{
         minHeight: 52,
@@ -390,6 +392,7 @@ export function FocusObservatoryScreen() {
                   key={option.id}
                   accessibilityRole="button"
                   accessibilityState={{ selected, disabled }}
+                  {...pressedProps(selected)}
                   disabled={disabled}
                   onPress={() => {
                     playSound('tap');

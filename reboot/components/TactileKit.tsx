@@ -11,6 +11,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
+import { pressedProps } from '@/reboot/components/pressedProps';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, {
   Circle,
@@ -1144,6 +1145,7 @@ export function FilterChip({
       accessibilityLabel={typeof count === 'number' ? `${label} (${count})` : label}
       disabled={disabled}
       accessibilityState={{ selected: active, disabled }}
+      {...pressedProps(active)}
       onPress={() => {
         playSound('tap');
         onPress();
