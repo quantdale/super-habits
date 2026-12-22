@@ -62,11 +62,21 @@ const problems = (page: Page, root: string) =>
       const text = node.nodeValue ?? '';
       const parent = node.parentElement!;
       const clip = parent.getBoundingClientRect();
+      // Names of several lines are never cut; one-line notes may end in an ellipsis.
+      const lines = Number(getComputedStyle(parent).webkitLineClamp);
+      if (lines > 1 && parent.scrollHeight > parent.clientHeight + 2) {
+        found.push(`cut short: ${text}`);
+      }
+      // A word may also break at a soft hyphen written into it, which draws a hyphen.
       for (const match of text.matchAll(/[\p{L}\p{N}’']+/gu)) {
-        const range = document.createRange();
-        range.setStart(node, match.index);
-        range.setEnd(node, match.index + match[0].length);
-        const boxes = Array.from(range.getClientRects()).filter((box) => box.width > 0);
+        const boxes = Array.from(match[0], (_, n) => {
+          const range = document.createRange();
+          range.setStart(node, match.index + n);
+          range.setEnd(node, match.index + n + 1);
+          // After a soft hyphen the first box is the hyphen's own.
+          return Array.from(range.getClientRects()).pop();
+        }).filter((box): box is DOMRect => !!box && box.width > 0);
+        if (!boxes.length) continue;
         const tops = new Set(boxes.map((box) => Math.round(box.top)));
         if (tops.size > 1) found.push(`split word: ${match[0]}`);
         // A single line that ends in an ellipsis is cut by its own box, not by the screen.

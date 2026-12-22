@@ -15,6 +15,7 @@ export function createSavedProgress() {
   let currentDay = '';
   let items = new Map<string, Item>();
   let queue: Promise<unknown> = Promise.resolve();
+  let unsettled = 0;
 
   /**
    * Starts `run` at once, then calls `settle` after every earlier save has settled.
@@ -35,7 +36,13 @@ export function createSavedProgress() {
     listed: number;
     run: () => Promise<R>;
     amountAfter: (result: R, before: number) => number;
-    settle: (change: { result: R; before: number; after: number }) => Promise<void> | void;
+    /** `last` is false while later saves wait for this one, so it should not hold them up. */
+    settle: (change: {
+      result: R;
+      before: number;
+      after: number;
+      last: boolean;
+    }) => Promise<void> | void;
   }): Promise<void> {
     if (day !== currentDay) {
       currentDay = day;
@@ -44,6 +51,7 @@ export function createSavedProgress() {
     const item = items.get(id) ?? { amount: listed, open: 0 };
     items.set(id, item);
     item.open += 1;
+    unsettled += 1;
     const saving = run();
     // Reported through `turn`, which may still be waiting for an earlier save.
     saving.catch(() => undefined);
@@ -52,10 +60,11 @@ export function createSavedProgress() {
         const result = await saving;
         const before = item.amount;
         item.amount = amountAfter(result, before);
-        await settle({ result, before, after: item.amount });
+        await settle({ result, before, after: item.amount, last: unsettled === 1 });
       })
       .finally(() => {
         item.open -= 1;
+        unsettled -= 1;
       })
       .catch((error: unknown) => {
         // The save may still have landed, so only the lists can say what it left behind.

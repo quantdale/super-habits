@@ -63,6 +63,25 @@ describe('createSavedProgress', () => {
     expect(progress.amount('a', 0)).toBe(0);
   });
 
+  it('tells only the last save of a run that nothing waits behind it', async () => {
+    const progress = createSavedProgress();
+    const waits: boolean[] = [];
+    const press = (id: string) =>
+      progress.save({
+        day: DAY,
+        id,
+        listed: 0,
+        run: () => Promise.resolve(1),
+        amountAfter: (count) => count,
+        settle: ({ last }) => {
+          waits.push(last);
+        },
+      });
+    await Promise.all([press('a'), press('b'), press('c')]);
+    await press('d');
+    expect(waits).toEqual([false, false, true, true]);
+  });
+
   it('lets a failed save through without holding up or miscounting the next one', async () => {
     const { progress, announced, press } = habitPresses();
     const failing = press('a', 0, Promise.reject(new Error('disk full')));

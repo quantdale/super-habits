@@ -66,7 +66,7 @@ test.describe('W6.5 To Do convergence', () => {
       const actions = panel.getByRole('button', { name: `Actions for ${title}`, exact: true });
       await expect(checkbox).toBeVisible();
       await expect(actions).toBeVisible();
-      const row = checkbox.locator('..');
+      const row = checkbox.locator('xpath=ancestor::*[starts-with(@id, "row-")][1]');
       measurements.push({
         title,
         row: (await row.boundingBox())?.height,

@@ -181,7 +181,8 @@ export function useDayFinish(data: Data) {
 
   /**
    * Saves one check-in and announces what it did. `onSaved` runs before the message, so that
-   * focus can settle first. Rejects when the save fails.
+   * focus can settle first; in a run of presses only the last one waits for it. Rejects when the
+   * save fails.
    */
   function checkIn(habit: Habit, onSaved: (finished: boolean) => Promise<void> | void) {
     const target = habitTarget(habit, data.todayKey);
@@ -192,13 +193,14 @@ export function useDayFinish(data: Data) {
       run: () => data.popHabit(habit),
       // A refused check-in reports no count.
       amountAfter: ({ nextCount }, before) => nextCount || before,
-      settle: async ({ result, before, after }) => {
+      settle: async ({ result, before, after, last }) => {
         if (!result.nextCount) {
           fx.showError('Not updated', `${habit.name} could not be incremented today.`);
           return;
         }
         const finished = before < target && after >= target;
-        await onSaved(finished);
+        const focusSettled = onSaved(finished);
+        if (last) await focusSettled;
         // An extra press on a finished once-a-day habit adds nothing to report.
         if (after <= before) return;
         const now = (shown ?? { data }).data;
@@ -257,8 +259,9 @@ export function useDayFinish(data: Data) {
       listed: todo.completed,
       run: () => data.flipTodo(todo),
       amountAfter: (completed) => (completed ? 1 : 0),
-      settle: async ({ before, after }) => {
-        await onSaved(after === 1);
+      settle: async ({ before, after, last }) => {
+        const focusSettled = onSaved(after === 1);
+        if (last) await focusSettled;
         if (!after) {
           fx.playSound('tap');
           return;

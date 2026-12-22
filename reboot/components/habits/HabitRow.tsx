@@ -213,6 +213,7 @@ export function HabitRow({
               minHeight: 50,
               flexDirection: 'row',
               flexWrap: 'wrap',
+              alignContent: 'center',
               alignItems: 'center',
               columnGap: 12,
               borderRadius: 14,

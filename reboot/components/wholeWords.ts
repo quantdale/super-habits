@@ -32,3 +32,11 @@ export function wholeWords({
   }
   return { flexGrow: 1, flexShrink: 1, flexBasis, minWidth: 0 };
 }
+
+/** A name this short fits in four lines at ordinary size, so only large text can need more. */
+const SHORT_NAME = 72;
+
+/** Lines a name in a list may take: four, and as many as larger text makes of them. */
+export function nameLines(text: string, fontScale: number): number | undefined {
+  return text.length <= SHORT_NAME ? undefined : Math.ceil(4 * Math.max(1, fontScale));
+}

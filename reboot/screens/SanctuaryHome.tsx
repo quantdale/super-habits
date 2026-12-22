@@ -20,7 +20,7 @@ import { GlossyProgressBar, TactileButton, TactileCard } from '@/reboot/componen
 import { HabitActions } from '@/reboot/components/habits/HabitRow';
 import { HabitEditorDialog } from '@/reboot/components/habits/HabitEditorDialog';
 import { HabitProgressMedallion } from '@/reboot/components/habits/HabitProgressMedallion';
-import { wholeWords } from '@/reboot/components/wholeWords';
+import { nameLines, wholeWords } from '@/reboot/components/wholeWords';
 import {
   followFocus,
   rowNativeId,
@@ -132,42 +132,55 @@ function DayHeader({
           gap: 8,
         }}
       >
-        <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: wide ? 'auto' : 0, gap: 8 }}>
-          <View style={greetingWidth}>
-            <Text style={{ ...STUDIO_TYPE.label, color: palette.inkSoft }}>
-              {dateKeyToLocalDate(todayKey).toLocaleDateString('en-US', {
-                weekday: 'long',
-                month: 'short',
-                day: 'numeric',
-              })}
-            </Text>
-            <Text accessibilityRole="header" style={{ ...STUDIO_TYPE.title, color: palette.ink }}>
-              {allDone ? 'All done today' : greeting}
-            </Text>
-          </View>
-          <View style={{ width: wide ? '100%' : '54%', maxWidth: 260, gap: 6 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-              {allDone ? (
-                <Ionicons name="checkmark-circle" size={18} color={palette.green} />
-              ) : null}
-              <Text
-                accessibilityLiveRegion="polite"
-                style={{ ...STUDIO_TYPE.label, flexShrink: 1, color: palette.ink }}
-              >
-                {total
-                  ? `${done} of ${total} done`
-                  : incomplete
-                    ? 'Not fully loaded'
-                    : 'Clear slate'}
+        {/* At large text the action moves below the greeting. */}
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            gap: 8,
+            flexGrow: 1,
+            flexShrink: 1,
+            flexBasis: wide ? 'auto' : 0,
+          }}
+        >
+          <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: wide ? 'auto' : 0, gap: 8 }}>
+            <View style={greetingWidth}>
+              <Text style={{ ...STUDIO_TYPE.label, color: palette.inkSoft }}>
+                {dateKeyToLocalDate(todayKey).toLocaleDateString('en-US', {
+                  weekday: 'long',
+                  month: 'short',
+                  day: 'numeric',
+                })}
+              </Text>
+              <Text accessibilityRole="header" style={{ ...STUDIO_TYPE.title, color: palette.ink }}>
+                {allDone ? 'All done today' : greeting}
               </Text>
             </View>
-            {total ? (
-              <GlossyProgressBar ratio={done / total} color={palette.green} height={10} />
-            ) : null}
+            <View style={{ width: wide ? '100%' : '54%', maxWidth: 260, gap: 6 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                {allDone ? (
+                  <Ionicons name="checkmark-circle" size={18} color={palette.green} />
+                ) : null}
+                <Text
+                  accessibilityLiveRegion="polite"
+                  style={{ ...STUDIO_TYPE.label, flexShrink: 1, color: palette.ink }}
+                >
+                  {total
+                    ? `${done} of ${total} done`
+                    : incomplete
+                      ? 'Not fully loaded'
+                      : 'Clear slate'}
+                </Text>
+              </View>
+              {total ? (
+                <GlossyProgressBar ratio={done / total} color={palette.green} height={10} />
+              ) : null}
+            </View>
+            {children}
           </View>
-          {children}
+          {action ? <View style={{ maxWidth: '100%' }}>{action}</View> : null}
         </View>
-        {action ? <View>{action}</View> : null}
         {/* Room for the vista, given up before the greeting is. */}
         {wide ? <View style={{ width: showcase ? 414 : 236, flexShrink: 1000 }} /> : null}
       </View>
@@ -558,6 +571,7 @@ const Today = React.memo(function Today({
   const row = {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    alignContent: 'center',
     alignItems: 'center',
     gap: 8,
     borderTopWidth: 1,
@@ -602,7 +616,7 @@ const Today = React.memo(function Today({
             size={44}
           />,
           <>
-            <Text style={titleStyle} numberOfLines={8}>
+            <Text style={titleStyle} numberOfLines={nameLines(habit.name, fontScale)}>
               {habit.name}
             </Text>
             <Text style={note}>
@@ -637,7 +651,7 @@ const Today = React.memo(function Today({
                   ? { color: palette.inkSoft, textDecorationLine: 'line-through' }
                   : null,
               ]}
-              numberOfLines={8}
+              numberOfLines={nameLines(todo.title, fontScale)}
             >
               {todo.title}
             </Text>

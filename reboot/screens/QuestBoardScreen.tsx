@@ -37,7 +37,7 @@ import {
   rowNativeId,
   rowNeighbours,
 } from '@/reboot/components/rowFocus';
-import { wholeWords } from '@/reboot/components/wholeWords';
+import { nameLines, wholeWords } from '@/reboot/components/wholeWords';
 import { LivingTaskConservatory } from '@/reboot/components/botanical/LivingTaskConservatory';
 import type { PlantSpeciesId } from '@/reboot/progression/botanicalCatalog';
 import { TASKS_PER_PLANT, describeBotanicalStage } from '@/reboot/progression/taskConservatory';
@@ -136,7 +136,7 @@ const QuestTodoRow = React.memo(function QuestTodoRow({
               color: isDone ? palette.inkSoft : palette.ink,
               textDecorationLine: isDone ? 'line-through' : 'none',
             }}
-            numberOfLines={menuOpen ? undefined : 8}
+            numberOfLines={menuOpen ? undefined : nameLines(todo.title, fontScale)}
           >
             {todo.title}
           </Text>
@@ -229,6 +229,7 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
 
   const openTodos = useMemo(() => data.todos.filter((t) => !t.completed), [data.todos]);
   const urgentTodos = useMemo(() => openTodos.filter((t) => t.priority === 'urgent'), [openTodos]);
+  const { fontScale } = useWindowDimensions();
   const day = useDayFinish(data);
   const dayRef = useRef(day);
   useEffect(() => {
@@ -443,6 +444,7 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
       paddingHorizontal: 6,
       flexDirection: 'row',
       flexWrap: 'wrap',
+      alignContent: 'center',
       alignItems: 'center',
       gap: 4,
       ...webShadow,
@@ -508,7 +510,7 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
     <View style={{ flex: showPlantPanel ? 1 : undefined, minWidth: 0, gap: STUDIO_LAYOUT.gap }}>
       {/* One quiet line at rest; priority and note appear with the draft. */}
       <TactileCard variant="raised" style={{ paddingHorizontal: 10, paddingVertical: 6, gap: 6 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
           <View
             style={{
               width: 34,
@@ -538,7 +540,10 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
             placeholder="Add a task..."
             placeholderTextColor={palette.inkMuted}
             style={{
-              flex: 1,
+              flexGrow: 1,
+              flexShrink: 1,
+              // Room for the placeholder; at large text the button moves below instead.
+              flexBasis: Platform.OS === 'web' ? ('5em' as ViewStyle['flexBasis']) : 80 * fontScale,
               minWidth: 0,
               minHeight: 44,
               fontFamily: DISPLAY_FONT,
@@ -584,6 +589,7 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
                   alignItems: 'center',
                   justifyContent: 'center',
                   flexShrink: 0,
+                  marginLeft: 'auto',
                 },
                 Platform.OS === 'web' ? { cursor: 'pointer' } : null,
               ]}
