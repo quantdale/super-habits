@@ -251,7 +251,7 @@ export function SettingsBackupSection({
   return (
     <ScreenSection>
       <SettingsSectionHeading
-        eyebrow="Backup / Sync / Restore"
+        eyebrow="Portable backup"
         title="Backup status and restore"
         accentColor={BACKUP_ACCENT}
       />

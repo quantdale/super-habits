@@ -39,6 +39,40 @@ test.describe('Theming', () => {
     );
   });
 
+  test('matches the studio until a mode is chosen, and keeps both preferences', async ({
+    page,
+  }) => {
+    const themeAttr = () =>
+      page.evaluate(() => document.documentElement.getAttribute('data-theme'));
+    const stored = () =>
+      page.evaluate(() => [
+        localStorage.getItem('superhabits.theme.mode'),
+        localStorage.getItem('superhabits.v3.worldTheme'),
+      ]);
+
+    await page.evaluate(() => localStorage.setItem('superhabits.v3.worldTheme', 'atelier'));
+    await openSettingsScreen(page);
+    await dismissStartupRestorePromptIfPresent(page);
+    await expect.poll(themeAttr).toBe('light');
+    expect(await stored()).toEqual([null, 'atelier']);
+
+    await page.evaluate(() => localStorage.setItem('superhabits.v3.worldTheme', 'obsidian'));
+    await openSettingsScreen(page);
+    await expect.poll(themeAttr).toBe('dark');
+
+    // An explicit choice wins over the studio, and never changes it.
+    await page.getByRole('button', { name: 'Light', exact: true }).click();
+    await expect.poll(themeAttr).toBe('light');
+    await openSettingsScreen(page);
+    await expect.poll(themeAttr).toBe('light');
+    expect(await stored()).toEqual(['light', 'obsidian']);
+
+    // Returning to Studio clears the choice instead of storing a new value.
+    await page.getByRole('button', { name: 'Studio', exact: true }).click();
+    await expect.poll(themeAttr).toBe('dark');
+    await expect.poll(stored).toEqual([null, 'obsidian']);
+  });
+
   test('selecting a night theme applies it immediately and persists across reload', async ({
     page,
   }) => {

@@ -16,12 +16,7 @@ import {
   saveWorkoutPreferences,
   type WorkoutPreferences,
 } from '@/features/workout/workout.data';
-import {
-  SettingsGroup,
-  SettingsRow,
-  SettingsSectionHeading,
-  SettingsStatusPill,
-} from './SettingsSharedUi';
+import { SettingsGroup, SettingsRow, SettingsSectionHeading } from './SettingsSharedUi';
 import { ScreenSection } from '@/core/ui/ScreenSection';
 import { ValidationError } from '@/core/ui/ValidationError';
 import { POMODORO_SECTION_KEY, SECTION_COLORS } from '@/constants/sectionColors';
@@ -76,7 +71,7 @@ export function SettingsNotificationsSection() {
             ? 'Blocked in system settings'
             : permission === 'not_determined'
               ? 'Not requested yet'
-              : 'Web — native reminders unavailable',
+              : 'Reminders need the Android or iOS app',
       );
       setError(null);
     } catch (err) {
@@ -222,15 +217,29 @@ export function SettingsNotificationsSection() {
 
   return (
     <ScreenSection>
-      <SettingsSectionHeading eyebrow="Module Defaults" title="Reminders" accentColor={ACCENT} />
+      <SettingsSectionHeading title="Reminders" accentColor={ACCENT} />
       <SettingsGroup accentColor={ACCENT}>
         <SettingsRow
           first
-          label="System notification permission"
-          value={loading ? 'Checking notification access...' : `System status: ${permissionLabel}`}
-          explanation="Permission is granted or denied by the operating system. Reminders below only fire while it is allowed; web does not schedule native notifications."
-          statusLabel={loading ? 'Loading' : permissionLabel === 'Allowed' ? 'On' : 'Check'}
-          statusTone={loading ? 'neutral' : permissionLabel === 'Allowed' ? 'accent' : 'warning'}
+          label="Notification access"
+          value={loading ? 'Checking notification access...' : permissionLabel}
+          explanation="The operating system controls this permission. Reminders only fire while it is allowed. Browsers do not deliver them, but your choices here are saved."
+          statusLabel={
+            loading
+              ? 'Loading'
+              : permissionLabel === 'Allowed'
+                ? 'On'
+                : Platform.OS === 'web'
+                  ? 'App only'
+                  : 'Check'
+          }
+          statusTone={
+            loading || Platform.OS === 'web'
+              ? 'neutral'
+              : permissionLabel === 'Allowed'
+                ? 'accent'
+                : 'warning'
+          }
           accentColor={ACCENT}
         />
 
@@ -240,8 +249,7 @@ export function SettingsNotificationsSection() {
               Todo due-date reminders
             </Text>
             <Text variant="caption" tone="muted">
-              Notify when a todo with a due date comes due. Completing or deleting a todo cancels
-              its reminder.
+              When a task comes due. Finishing or deleting the task cancels it.
             </Text>
           </View>
           <Switch
@@ -253,31 +261,22 @@ export function SettingsNotificationsSection() {
           />
         </View>
 
-        <View className="border-t pt-3" style={{ borderColor: tokens.border }}>
-          <Text variant="bodyMd" className="font-bold">
-            Workout-day reminder
-          </Text>
-          <Text variant="caption" tone="muted">
-            Optional reminders follow your weekly plan and date overrides. Rest days never schedule
-            a reminder.
-          </Text>
-          <Text variant="caption" tone="muted">
-            {Platform.OS === 'web'
-              ? 'Saved locally, but browser notification delivery is unavailable here.'
-              : 'Native apps schedule upcoming training days; notification access is controlled by the system.'}
-          </Text>
-          <View className="mt-2 flex-row items-center justify-between">
+        <View className="mt-3 border-t pt-3" style={{ borderColor: tokens.border }}>
+          <View className="flex-row items-center justify-between">
+            <View className="min-w-0 flex-1 pr-3">
+              <Text variant="bodyMd" className="font-bold">
+                Workout-day reminder
+              </Text>
+              <Text variant="caption" tone="muted">
+                On training days in your weekly plan, never on rest days.
+              </Text>
+            </View>
             <Switch
               accessibilityLabel="Workout-day reminder"
               value={workoutReminderEnabled}
               disabled={loading || saving || workoutPreferences === null}
               onValueChange={(value) => void handleToggleWorkoutReminder(value)}
               trackColor={{ true: ACCENT, false: tokens.surfaceElevated }}
-            />
-            <SettingsStatusPill
-              label={workoutReminderEnabled ? 'On' : 'Off'}
-              tone={workoutReminderEnabled ? 'accent' : 'neutral'}
-              accentColor={ACCENT}
             />
           </View>
           <View className="mt-2 flex-row items-center gap-2">

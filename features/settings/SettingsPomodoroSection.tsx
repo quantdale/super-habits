@@ -1,12 +1,17 @@
 import { View } from 'react-native';
 import { Button } from '@/core/ui/Button';
-import { SettingsGroup, SettingsRow, SettingsSectionHeading } from './SettingsSharedUi';
+import {
+  SettingsFields,
+  SettingsGroup,
+  SettingsRow,
+  SettingsSectionHeading,
+} from './SettingsSharedUi';
 import { NumberStepperField } from '@/core/ui/NumberStepperField';
 import { ScreenSection } from '@/core/ui/ScreenSection';
 import { ValidationError } from '@/core/ui/ValidationError';
 import { POMODORO_SECTION_KEY, SECTION_COLORS } from '@/constants/sectionColors';
 import type { PomodoroSettings } from '@/features/pomodoro/pomodoro.domain';
-import { formatPomodoroSummary, type PomodoroFormState } from './settingsShared';
+import { buildPomodoroForm, formatPomodoroSummary, type PomodoroFormState } from './settingsShared';
 
 type SettingsPomodoroSectionProps = {
   pomodoroSettings: PomodoroSettings;
@@ -29,10 +34,14 @@ export function SettingsPomodoroSection({
   onSave,
   onRevert,
 }: SettingsPomodoroSectionProps) {
+  const saved = buildPomodoroForm(pomodoroSettings);
+  const changed = (Object.keys(saved) as (keyof typeof saved)[]).some(
+    (field) => pomodoroForm[field] !== saved[field],
+  );
+
   return (
     <ScreenSection>
       <SettingsSectionHeading
-        eyebrow="Notifications / Timer defaults"
         title="Focus defaults"
         accentColor={SECTION_COLORS[POMODORO_SECTION_KEY]}
       />
@@ -45,19 +54,11 @@ export function SettingsPomodoroSection({
               ? 'Loading saved timer defaults...'
               : formatPomodoroSummary(pomodoroSettings)
           }
-          statusLabel={pomodoroLoading ? 'Loading' : 'Saved'}
-          statusTone={pomodoroLoading ? 'neutral' : 'accent'}
-          accentColor={SECTION_COLORS[POMODORO_SECTION_KEY]}
-        />
-        <SettingsRow
-          label="Notification behavior"
-          value="Native apps can schedule end-of-timer alerts; web does not."
-          explanation="On iOS and Android the Focus timer can request notification permission and schedule end-of-timer alerts. Web does not schedule native timer notifications."
-          statusLabel="Focus"
+          explanation="Used when a new focus session starts. The Android and iOS apps can also alert you when the timer ends; browsers do not."
           last
         />
 
-        <View className="mt-4">
+        <SettingsFields>
           <NumberStepperField
             label="Focus minutes"
             value={pomodoroForm.focusMinutes}
@@ -98,7 +99,7 @@ export function SettingsPomodoroSection({
             max={10}
             accentColor={SECTION_COLORS[POMODORO_SECTION_KEY]}
           />
-        </View>
+        </SettingsFields>
 
         <ValidationError message={pomodoroError} />
 
@@ -113,13 +114,15 @@ export function SettingsPomodoroSection({
             color={SECTION_COLORS[POMODORO_SECTION_KEY]}
             fullWidth
           />
-          <Button
-            label="Revert"
-            variant="ghost"
-            onPress={onRevert}
-            disabled={pomodoroLoading || pomodoroSaving}
-            fullWidth
-          />
+          {changed ? (
+            <Button
+              label="Revert"
+              variant="ghost"
+              onPress={onRevert}
+              disabled={pomodoroLoading || pomodoroSaving}
+              fullWidth
+            />
+          ) : null}
         </View>
       </SettingsGroup>
     </ScreenSection>

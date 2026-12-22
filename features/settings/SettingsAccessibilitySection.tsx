@@ -1,8 +1,7 @@
 import { Text } from '@/core/ui/Text';
-import { useState } from 'react';
 import { View } from 'react-native';
 import {
-  getMotionPreference,
+  useMotionPreference,
   setMotionPreference,
   useReducedMotion,
   type MotionPreference,
@@ -37,8 +36,8 @@ const MOTION_DESCRIPTIONS: Record<MotionPreference, string> = {
  * `depth.flat` groups, chunky Sprout switches, no narration paragraphs).
  *
  * Motion persists exclusively through `setMotionPreference` (it writes
- * AsyncStorage itself); the modal remounts this section on every open, so the
- * initial read sees the hydrated value.
+ * AsyncStorage itself) and is read through a subscription, because a reload with
+ * Settings open mounts this section before the stored value has loaded.
  *
  * Reward feedback is the pair the brief calls out: the two preferences are
  * real two-position switches on a Sprout-bright track with a white knob and
@@ -49,7 +48,7 @@ const MOTION_DESCRIPTIONS: Record<MotionPreference, string> = {
  */
 export function SettingsAccessibilitySection() {
   const { tokens } = useAppTheme();
-  const [preference, setPreferenceState] = useState<MotionPreference>(() => getMotionPreference());
+  const preference = useMotionPreference();
   const reducedMotionActive = useReducedMotion();
   const rewardFeedback = useRewardFeedbackPreferences();
   const effectiveMotion =
@@ -59,7 +58,7 @@ export function SettingsAccessibilitySection() {
     <>
       <ScreenSection>
         <SettingsSectionHeading
-          eyebrow="Accessibility"
+          eyebrow="Accessibility & feedback"
           title="Motion"
           accentColor={tokens.textMuted}
         />
@@ -74,11 +73,8 @@ export function SettingsAccessibilitySection() {
                   key={option.value}
                   label={option.label}
                   active={preference === option.value}
-                  color={tokens.textMuted}
-                  onPress={() => {
-                    setMotionPreference(option.value);
-                    setPreferenceState(option.value);
-                  }}
+                  color={tokens.text}
+                  onPress={() => setMotionPreference(option.value)}
                 />
               ))}
             </View>
@@ -104,11 +100,7 @@ export function SettingsAccessibilitySection() {
       </ScreenSection>
 
       <ScreenSection>
-        <SettingsSectionHeading
-          eyebrow="Accessibility"
-          title="Reward feedback"
-          accentColor={REWARD_COLORS.accent}
-        />
+        <SettingsSectionHeading title="Reward feedback" accentColor={REWARD_COLORS.accent} />
         <SettingsGroup accentColor={REWARD_COLORS.accent}>
           <SettingsRow
             label="Haptics"
@@ -118,11 +110,10 @@ export function SettingsAccessibilitySection() {
                 : 'Vibration feedback is off. Rewards are visual only.'
             }
             explanation="A routine check-off gets a light tap; quests, streak milestones, a complete day, a badge or a level get the stronger pattern."
-            statusLabel={rewardFeedback.haptics ? 'on' : 'off'}
-            statusTone={rewardFeedback.haptics ? 'accent' : 'neutral'}
-            accentColor={REWARD_COLORS.accent}
+            first
+            last
           />
-          <View style={{ paddingVertical: spacing.sm }}>
+          <View style={{ paddingTop: spacing.xs, paddingBottom: spacing.md }}>
             <Switch
               accessibilityLabel="Haptics"
               options={[
@@ -146,11 +137,9 @@ export function SettingsAccessibilitySection() {
                 : 'All reward sounds are off.'
             }
             explanation="Check-offs stay silent; only quest, streak, day, badge and level rewards play a tone."
-            statusLabel={rewardFeedback.sound ? 'on' : 'off'}
-            statusTone={rewardFeedback.sound ? 'accent' : 'neutral'}
-            accentColor={REWARD_COLORS.accent}
+            last
           />
-          <View style={{ paddingTop: spacing.sm }}>
+          <View style={{ paddingTop: spacing.xs }}>
             <Switch
               accessibilityLabel="Reward sounds"
               options={[

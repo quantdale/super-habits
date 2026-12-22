@@ -1,3 +1,4 @@
+import { MaterialIcons } from '@expo/vector-icons';
 import { Text } from '@/core/ui/Text';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
@@ -47,7 +48,8 @@ export function SettingsPortableSection({ onRestored }: { onRestored: () => void
   const [pendingFile, setPendingFile] = useState<PortableBackupFile | null>(null);
   const [selectedFileName, setSelectedFileName] = useState<string | null>(null);
   const [deviceEmpty, setDeviceEmpty] = useState<boolean | null>(null);
-  const [lastExportAt, setLastExportAt] = useState<string | null>(null);
+  // undefined until read, so "no export" never flashes before a real date.
+  const [lastExportAt, setLastExportAt] = useState<string | null | undefined>(undefined);
   const [storagePersisted, setStoragePersisted] = useState<
     'granted' | 'best_effort' | 'unsupported'
   >('unsupported');
@@ -117,7 +119,7 @@ export function SettingsPortableSection({ onRestored }: { onRestored: () => void
       cancelled = true;
     };
   }, []);
-  const lastExport = describeLastPortableExport(lastExportAt, new Date(nowIso()));
+  const lastExport = describeLastPortableExport(lastExportAt ?? null, new Date(nowIso()));
 
   // While the emptiness probe is loading, allow the attempt: the pipeline
   // re-checks before any write.
@@ -276,31 +278,39 @@ export function SettingsPortableSection({ onRestored }: { onRestored: () => void
 
   return (
     <ScreenSection>
-      <SettingsSectionHeading
-        eyebrow="Portable data"
-        title="Move a copy between devices"
-        accentColor={PORTABLE_ACCENT}
-      />
+      <SettingsSectionHeading title="Portable data" accentColor={PORTABLE_ACCENT} />
       <SettingsGroup accentColor={PORTABLE_ACCENT}>
         <SettingsRow
           first
-          label="Portable data"
-          value="Create a copy of your data, or import one on an empty device."
-          explanation="Portable backup works without an account and does not touch cloud backup. Import replaces an empty device only; it never merges into local data."
-          statusLabel="Offline"
-          accentColor={PORTABLE_ACCENT}
+          last
+          label="File backup"
+          value="Save a copy, or restore one on an empty device."
+          explanation="Works offline and without an account. Import fills an empty device only; it never merges with or replaces existing data."
         />
+        {lastExport ? (
+          <Text
+            variant="bodyMd"
+            className="mt-2"
+            testID="portable-last-export"
+            tone={lastExport.stale ? undefined : 'muted'}
+            style={lastExport.stale ? { color: tokens.warningText } : undefined}
+          >
+            {lastExport.text}
+          </Text>
+        ) : lastExportAt === null ? (
+          <Text variant="bodyMd" tone="muted" className="mt-2">
+            No export recorded on this device yet.
+          </Text>
+        ) : null}
 
         <View
-          className="mt-3 rounded-2xl border px-4 py-3"
-          style={{ borderColor: tokens.warningBorder, backgroundColor: tokens.warningBackground }}
+          className="mt-3 flex-row gap-2 rounded-xl px-3 py-2"
+          style={{ backgroundColor: tokens.warningBackground }}
         >
-          <Text variant="bodyMd" className="font-bold" style={{ color: tokens.warningText }}>
-            Before you export
-          </Text>
-          <Text variant="caption" className="mt-1" style={{ color: tokens.warningText }}>
-            This file contains your Super Habits data. Store it somewhere you trust. The exported
-            file is not encrypted — anyone with the file can read its contents.
+          <MaterialIcons name="lock-open" size={18} color={tokens.warningText} />
+          <Text variant="caption" className="flex-1" style={{ color: tokens.warningText }}>
+            The file is not encrypted: anyone who has it can read your data. Store it somewhere you
+            trust.
           </Text>
         </View>
 
@@ -314,10 +324,7 @@ export function SettingsPortableSection({ onRestored }: { onRestored: () => void
         ) : null}
 
         <View className="mt-4 gap-2">
-          <View
-            className="flex-row items-center justify-between gap-3 rounded-xl border px-3 py-2.5"
-            style={{ borderColor: tokens.border, backgroundColor: tokens.surfaceElevated }}
-          >
+          <View className="flex-row items-center justify-between gap-3">
             <View className="min-w-0 flex-1">
               <Text variant="bodyMd" className="font-semibold" style={{ color: tokens.text }}>
                 Include AI conversation history
@@ -333,34 +340,26 @@ export function SettingsPortableSection({ onRestored }: { onRestored: () => void
               trackColor={{ false: tokens.border, true: PORTABLE_ACCENT }}
             />
           </View>
-          <Button
-            label={exporting ? 'Exporting...' : 'Export data'}
-            onPress={() => void handleExport()}
-            disabled={exporting}
-            color={PORTABLE_ACCENT}
-          />
-          <Button
-            label={validating ? 'Reading file...' : importing ? 'Importing...' : 'Import data'}
-            onPress={() => {
-              if (Platform.OS === 'web') {
-                webFileInputRef.current?.click();
-              } else {
-                void handlePickNative();
-              }
-            }}
-            disabled={importDisabled}
-            variant="ghost"
-          />
-          {lastExport ? (
-            <Text
-              variant="caption"
-              testID="portable-last-export"
-              tone={lastExport.stale ? undefined : 'muted'}
-              style={lastExport.stale ? { color: tokens.warningText } : undefined}
-            >
-              {lastExport.text}
-            </Text>
-          ) : null}
+          <View className="flex-row flex-wrap gap-2">
+            <Button
+              label={exporting ? 'Exporting...' : 'Export data'}
+              onPress={() => void handleExport()}
+              disabled={exporting}
+              color={PORTABLE_ACCENT}
+            />
+            <Button
+              label={validating ? 'Reading file...' : importing ? 'Importing...' : 'Import data'}
+              onPress={() => {
+                if (Platform.OS === 'web') {
+                  webFileInputRef.current?.click();
+                } else {
+                  void handlePickNative();
+                }
+              }}
+              disabled={importDisabled}
+              variant="ghost"
+            />
+          </View>
           {deviceEmpty === false ? (
             <Text variant="caption" tone="muted">
               Import is available only on an empty device. This device contains local data, so
@@ -368,20 +367,16 @@ export function SettingsPortableSection({ onRestored }: { onRestored: () => void
             </Text>
           ) : null}
           {Platform.OS === 'web' && storagePersisted !== 'unsupported' ? (
-            <View
-              className="mt-2 rounded-xl border px-3 py-2"
-              style={{ borderColor: tokens.border }}
-            >
+            <View className="mt-2 border-t pt-3" style={{ borderColor: tokens.border }}>
               <Text variant="caption" tone="muted">
-                Browser storage:{' '}
                 {storagePersisted === 'granted'
-                  ? 'Persistent storage granted'
-                  : 'Best-effort (browser may evict under disk pressure)'}
+                  ? 'This browser keeps your data until you clear it.'
+                  : 'This browser may clear saved data if the device runs low on space.'}
               </Text>
               {storagePersisted === 'best_effort' ? (
                 <View className="mt-2 self-start">
                   <Button
-                    label="Request persistent storage"
+                    label="Ask the browser to keep it"
                     variant="ghost"
                     size="sm"
                     onPress={() => void handleRequestPersistentStorage()}

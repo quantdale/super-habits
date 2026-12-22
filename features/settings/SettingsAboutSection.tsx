@@ -47,25 +47,15 @@ export function SettingsAboutSection() {
   return (
     <ScreenSection className="mb-0">
       <SettingsSectionHeading
-        eyebrow="About & Diagnostics"
+        eyebrow="About & diagnostics"
         title="App info and privacy"
         accentColor={tokens.textMuted}
       />
       <SettingsGroup>
-        <SettingsRow
-          first
-          label="Version"
-          value={`Super Habits ${appVersion}`}
-          statusLabel="Local-first"
-          statusTone="accent"
-          accentColor={tokens.textMuted}
-        />
+        <SettingsRow first label="Version" value={`Super Habits ${appVersion}`} />
         <SettingsRow
           label="Privacy & telemetry"
           value="All data stays on this device. No analytics, tracking, or telemetry is collected."
-          statusLabel="No telemetry"
-          statusTone="neutral"
-          accentColor={tokens.textMuted}
           last
         />
         <View className="mt-3 flex-row flex-wrap gap-2">

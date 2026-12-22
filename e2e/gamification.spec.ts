@@ -86,12 +86,7 @@ test.describe('Gamification', () => {
     await expect(passport.getByText('LEVEL 1 • 35 XP', { exact: true })).toBeVisible({
       timeout: 15_000,
     });
-    await expect(
-      passport
-        .getByText('Total XP', { exact: true })
-        .locator('..')
-        .getByText('35', { exact: true }),
-    ).toBeVisible();
+    await expect(passport.getByText('15 XP to level 2', { exact: true })).toBeVisible();
     await expect(passport.getByLabel('1 active day in the last week')).toBeVisible();
 
     // Today's 7-day rhythm strip reflects the same durable XP curve (35 / 50 XP).
@@ -165,8 +160,8 @@ test.describe('Gamification', () => {
     await expect(passport.getByText('Passport', { exact: true }).first()).toBeVisible({
       timeout: 15_000,
     });
-    await expect(passport.getByText('Total XP', { exact: true })).toBeVisible();
-    await expect(passport.getByText('Best streak', { exact: true })).toBeVisible();
+    await expect(passport.getByText(/^LEVEL 1 • \d+ XP$/)).toBeVisible();
+    await expect(passport.getByText(/^Best \d+ days?$/)).toBeVisible();
     await expect(passport.getByText('Streak protection')).toHaveCount(0);
 
     // Direct 1-tap navigation returns to Today without modal dismissal.

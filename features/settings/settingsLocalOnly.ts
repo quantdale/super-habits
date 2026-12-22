@@ -10,6 +10,6 @@
 /** Headline for the local-only backup section. */
 export const LOCAL_ONLY_STATUS_LABEL = 'Local-only on this device';
 
-/** What the backup path is in a local-only build. */
+/** What that means for the user's data. The file backup follows right below. */
 export const LOCAL_ONLY_BACKUP_HINT =
-  'Your data stays on this device. To keep a copy or move to another device, use Export data in Portable data below.';
+  'Nothing leaves this device unless you export a file yourself.';

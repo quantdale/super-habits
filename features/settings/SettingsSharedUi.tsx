@@ -1,6 +1,7 @@
 import { Text } from '@/core/ui/Text';
-import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { MaterialIcons } from '@expo/vector-icons';
+import { Children, useState } from 'react';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 import { useAppTheme } from '@/core/providers/themeContext';
 import { readableAccent, tintOver } from '@/core/theme/contrast';
 import { radius, spacing } from '@/core/theme/designTokens';
@@ -22,7 +23,7 @@ import type { SettingsStatusTone } from './settingsShared';
  * - `label`       — the setting (`bodyMd` 700).
  * - `value`       — the current value/state *data* (always visible, `caption`).
  * - `statusLabel` — a compact state pill beside the label.
- * - `explanation` — supporting prose, reachable behind one disclosure whose
+ * - `explanation` — supporting prose, reachable behind one info button whose
  *   expanded state is exposed accessibly. Explanations are disclosed rather
  *   than deleted: several carry safety, permission, or data-consequence
  *   meaning that must stay reachable.
@@ -47,7 +48,8 @@ type SettingsRowProps = {
 };
 
 type SettingsSectionHeadingProps = {
-  eyebrow: string;
+  /** Group name, on the first section of a group only. */
+  eyebrow?: string;
   title: string;
   /** Hue for the eyebrow (resolved for readable text on the canvas). */
   accentColor: string;
@@ -133,25 +135,26 @@ export function SettingsRow({
         borderBottomColor: tokens.border,
       }}
     >
-      <View className="flex-row flex-wrap items-center gap-x-3 gap-y-1.5">
-        <Text variant="bodyMd" className="min-w-0 flex-1 font-bold">
-          {label}
-        </Text>
+      <View
+        className="flex-row items-center gap-3"
+        style={{ minHeight: explanation ? 44 : undefined }}
+      >
+        <View className="min-w-0 flex-1">
+          <Text variant="bodyMd" className="font-bold">
+            {label}
+          </Text>
+          {value ? (
+            <Text variant="caption" tone="muted" className="mt-0.5">
+              {value}
+            </Text>
+          ) : null}
+        </View>
         {statusLabel ? (
           <View className="shrink-0">
             <SettingsStatusPill label={statusLabel} tone={statusTone} accentColor={accentColor} />
           </View>
         ) : null}
-      </View>
-
-      {value ? (
-        <Text variant="caption" tone="muted" className="mt-1">
-          {value}
-        </Text>
-      ) : null}
-
-      {explanation ? (
-        <>
+        {explanation ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={detailLabel(label, showExplanation)}
@@ -159,22 +162,32 @@ export function SettingsRow({
             aria-expanded={showExplanation}
             onFocus={ring.onFocus}
             onBlur={ring.onBlur}
-            className="self-start justify-center"
             // The disclosure is an interactive control, so it carries the 44pt
-            // touch contract even though its label is small (W14-01).
-            style={[{ minHeight: 44 }, ring.focusRingStyle]}
+            // touch contract even though its icon is small (W14-01).
+            style={[
+              {
+                minHeight: 44,
+                width: 44,
+                marginRight: -12,
+                alignItems: 'center',
+                justifyContent: 'center',
+              },
+              ring.focusRingStyle,
+            ]}
             onPress={() => setShowExplanation((open) => !open)}
           >
-            <Text variant="caption" tone="muted">
-              {showExplanation ? 'Hide details −' : 'Details +'}
-            </Text>
+            <MaterialIcons
+              name={showExplanation ? 'expand-less' : 'info-outline'}
+              size={20}
+              color={tokens.textMuted}
+            />
           </Pressable>
-          {showExplanation ? (
-            <Text variant="caption" tone="muted" className="mt-1">
-              {explanation}
-            </Text>
-          ) : null}
-        </>
+        ) : null}
+      </View>
+      {explanation && showExplanation ? (
+        <Text variant="caption" tone="muted" className="mt-1">
+          {explanation}
+        </Text>
       ) : null}
     </View>
   );
@@ -183,12 +196,8 @@ export function SettingsRow({
 /**
  * Bold group title (§7 "bold `titleMd` group titles").
  *
- * The eyebrow stays because several specs address sections by it
- * (`Appearance`, `Backup / Sync / Restore`, `Notifications / Timer defaults`,
- * `Developer / Internal`, …); it is demoted to a quiet `label` overline so it
- * names the group without competing with the title. No subtitle is rendered:
- * a second explanatory sentence above the first control is exactly the
- * narration the brief removes.
+ * The eyebrow repeats the name from the Settings index, so a jump lands on a
+ * recognizable label. Later sections in the same group show only their title.
  */
 export function SettingsSectionHeading({
   eyebrow,
@@ -199,10 +208,12 @@ export function SettingsSectionHeading({
 
   return (
     <View style={{ marginBottom: spacing.md }}>
-      <Text variant="label" style={{ color: readableAccent(accentColor, tokens.background) }}>
-        {eyebrow}
-      </Text>
-      <Text variant="titleMd" className="mt-0.5">
+      {eyebrow ? (
+        <Text variant="label" style={{ color: readableAccent(accentColor, tokens.background) }}>
+          {eyebrow}
+        </Text>
+      ) : null}
+      <Text accessibilityRole="header" variant="titleMd" className="mt-0.5">
         {title}
       </Text>
     </View>
@@ -245,6 +256,26 @@ export function SettingsGroup({
       }}
     >
       {children}
+    </View>
+  );
+}
+
+/** Number fields: one column on phones, two when the card has room. */
+export function SettingsFields({ children }: { children: React.ReactNode }) {
+  const wide = useWindowDimensions().width >= 680;
+
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        marginTop: spacing.lg,
+        marginHorizontal: -spacing.sm,
+      }}
+    >
+      {Children.map(children, (field) => (
+        <View style={{ width: wide ? '50%' : '100%', paddingHorizontal: spacing.sm }}>{field}</View>
+      ))}
     </View>
   );
 }

@@ -79,9 +79,6 @@ test.describe('Todo reward key upgrade compatibility', () => {
     await expect(passport.getByText('LEVEL 1 • 5 XP', { exact: true })).toBeVisible({
       timeout: 20_000,
     });
-    await expect(
-      passport.getByText('Total XP', { exact: true }).locator('..').getByText('5', { exact: true }),
-    ).toBeVisible();
     // The day still reads as active (the legacy row carries XP), so the streak
     // surface did not lose the day either.
     await expect(passport.getByLabel('1 active day in the last week')).toBeVisible();
@@ -136,12 +133,9 @@ test.describe('Todo reward key upgrade compatibility', () => {
     // the seeded legacy row is worth 5 and today's completion adds 5 -> 10 XP.
     await switchSection(page, 'momentum');
     const momentumPanel = page.locator('#sh-section-panel-momentum');
-    await expect(
-      momentumPanel
-        .getByText('Total XP', { exact: true })
-        .locator('..')
-        .getByText('10', { exact: true }),
-    ).toBeVisible({ timeout: 15_000 });
+    await expect(momentumPanel.getByText(/^LEVEL \d+ • 10 XP$/)).toBeVisible({
+      timeout: 15_000,
+    });
 
     const rows = await queryRows(
       page,
