@@ -9,7 +9,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { useAppNavigation } from '@/core/providers/navigationContext';
+import { useAppNavigation, type SettingsTarget } from '@/core/providers/navigationContext';
 import { useAppTheme } from '@/core/providers/themeContext';
 import { radius, size, spacing } from '@/core/theme/designTokens';
 import { Screen } from '@/core/ui/Screen';
@@ -29,7 +29,7 @@ const DEFAULTS = [
   { id: 'focus', label: 'Focus' },
   { id: 'workout', label: 'Workout' },
   { id: 'nutrition', label: 'Nutrition' },
-] as const;
+] as const satisfies readonly { id: SettingsTarget; label: string }[];
 
 type Section = (typeof SECTIONS)[number]['id'];
 type ModuleDefault = (typeof DEFAULTS)[number]['id'];
@@ -46,7 +46,8 @@ export function SettingsLayout({
   onRequestClose: () => void;
 }) {
   const { tokens } = useAppTheme();
-  const { activeDestination } = useAppNavigation();
+  const { activeDestination, settingsTarget } = useAppNavigation();
+  const landing = activeDestination === 'assistant' ? 'assistant' : settingsTarget;
   const { width } = useWindowDimensions();
   const wide = width >= 980;
   const scroll = useRef<ScrollView>(null);
@@ -73,10 +74,10 @@ export function SettingsLayout({
   }, []);
 
   useEffect(() => {
-    if (activeDestination !== 'assistant') return;
-    const frame = requestAnimationFrame(() => jump('assistant'));
+    if (!landing) return;
+    const frame = requestAnimationFrame(() => jump(landing));
     return () => cancelAnimationFrame(frame);
-  }, [activeDestination, jump]);
+  }, [landing, jump]);
 
   const handleScroll = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
     const { contentOffset, contentSize, layoutMeasurement } = nativeEvent;

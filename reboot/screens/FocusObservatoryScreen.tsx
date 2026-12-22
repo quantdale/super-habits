@@ -470,7 +470,7 @@ export function FocusObservatoryScreen() {
           label: 'Timer defaults',
           value: 'In Settings',
           icon: 'chevron-forward',
-          onPress: openSettings,
+          onPress: () => openSettings('focus'),
         })}
       </View>
     </TactileCard>

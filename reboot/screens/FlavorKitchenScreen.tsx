@@ -353,7 +353,7 @@ export function FlavorKitchenScreen() {
         table={table}
         isWide={isWide}
         mealPulseKey={mealPulseKey}
-        onEditGoals={openSettings}
+        onEditGoals={() => openSettings('nutrition')}
       />
 
       {isWide ? (
