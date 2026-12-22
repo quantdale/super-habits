@@ -11,7 +11,7 @@ import { advanceToNextDay, installClock } from './helpers/clock';
  *
  * V2 `QuestBoardScreen` renders `Due YYYY-MM-DD` whenever `todo.due_date > data.todayKey`.
  * Across local midnight, a task due tomorrow becomes due today, so its future
- * `Due 2026-08-04` badge must disappear live without a reload, and any active
+ * `Due tomorrow` label must disappear live without a reload, and any active
  * daily recurrence series rolls over cleanly.
  *
  * Manila 2026-08-03 23:55 == 2026-08-03T15:55Z (Asia/Manila is UTC+8, no DST;
@@ -39,16 +39,16 @@ test.describe('To Do day rollover', () => {
   }) => {
     const panel = page.locator('#sh-section-panel-todos');
 
-    // 23:55 on Mon Aug 3: task due Tue Aug 4 is strictly in the future -> shows "Due 2026-08-04".
+    // 23:55 on Mon Aug 3: task due Tue Aug 4 is strictly in the future -> shows "Due tomorrow".
     await expect(panel.getByText('Pay the electricity bill', { exact: true })).toBeVisible();
-    await expect(panel.getByText('Due 2026-08-04', { exact: true })).toBeVisible();
+    await expect(panel.getByText('Due tomorrow', { exact: true })).toBeVisible();
 
     // Cross local midnight with the app still mounted (Tue Aug 4 00:01).
     await advanceToNextDay(page);
 
     // Task is now due today, so the future-dated badge clears live without reload.
     await expect(panel.getByText('Pay the electricity bill', { exact: true })).toBeVisible();
-    await expect(panel.getByText('Due 2026-08-04', { exact: true })).toHaveCount(0, {
+    await expect(panel.getByText('Due tomorrow', { exact: true })).toHaveCount(0, {
       timeout: 15_000,
     });
   });

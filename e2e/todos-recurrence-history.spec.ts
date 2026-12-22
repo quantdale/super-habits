@@ -40,7 +40,7 @@ test.describe('Recurring task lifecycle review', () => {
     await expect(panel.getByRole('button', { name: 'Completed (1)', exact: true })).toBeVisible({
       timeout: 10_000,
     });
-    await expect(panel.getByRole('button', { name: 'Today (1)', exact: true })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Open (1)', exact: true })).toBeVisible();
     await expect(
       panel.getByRole('checkbox', { name: 'Complete Future daily title', exact: true }),
     ).toBeVisible();

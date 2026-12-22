@@ -12,7 +12,9 @@ import { Ionicons } from '@expo/vector-icons';
 import {
   DISPLAY_FONT,
   SANS_FONT,
-  SERIF_FONT,
+  STUDIO_LAYOUT,
+  STUDIO_TYPE,
+  pickOnFillInk,
   useWorldTheme,
   type WorldPalette,
 } from '@/reboot/theme';
@@ -22,7 +24,7 @@ import { useAppNavigation } from '@/core/providers/navigationContext';
 import { useUnsavedDraft } from '@/core/ui/unsavedDrafts';
 import {
   FilterChip,
-  KickerLabel,
+  GlossyProgressBar,
   TactileButton,
   TactileCard,
 } from '@/reboot/components/TactileKit';
@@ -32,6 +34,9 @@ import { CULTIVAR_META, type PlantSpeciesId } from '@/reboot/progression/botanic
 import { TASKS_PER_PLANT, describeBotanicalStage } from '@/reboot/progression/taskConservatory';
 import { getSaveFailureMessage } from '@/core/storage/storageSafety';
 import type { Todo, TodoPriority } from '@/core/db/types';
+import { DailyArt, GrowthDisclosure, TaskCheckbox, TaskFacts } from './DailyList';
+import { dailyTasks } from './dailyChecklist';
+import { useDailyColumns } from './useDailyColumns';
 
 const BOTANICAL_MILESTONE_STEPS = new Set([1, 5, 10, 15, 17]);
 
@@ -45,8 +50,6 @@ type QuestTodoRowProps = {
   isFirst: boolean;
   isLast: boolean;
   menuOpen: boolean;
-  priorityColor: string;
-  onAccentInk: string;
   palette: WorldPalette;
   rowCardStyle: ViewStyle;
   onToggle: (todo: Todo) => void;
@@ -65,8 +68,6 @@ const QuestTodoRow = React.memo(function QuestTodoRow({
   isFirst,
   isLast,
   menuOpen,
-  priorityColor,
-  onAccentInk,
   palette,
   rowCardStyle,
   onToggle,
@@ -77,153 +78,88 @@ const QuestTodoRow = React.memo(function QuestTodoRow({
   onRequestDelete,
 }: QuestTodoRowProps) {
   const isDone = !!todo.completed;
+  const action = (
+    label: string,
+    icon: keyof typeof Ionicons.glyphMap,
+    color: string,
+    onPress: () => void,
+    disabled = false,
+  ) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={[
+        styles.iconActionTarget,
+        { opacity: disabled ? 0.35 : 1 },
+        disabled ? null : WEB_POINTER_STYLE,
+      ]}
+    >
+      <Ionicons name={icon} size={18} color={color} />
+    </Pressable>
+  );
 
   return (
-    <View style={[rowCardStyle, isDone ? styles.todoRowDone : null]}>
-      {/* Tactile Superlist Checkbox (>= 44x44 accessible hit target) */}
-      <Pressable
-        onPress={() => onToggle(todo)}
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: isDone }}
-        aria-checked={isDone}
-        accessibilityLabel={isDone ? `Reopen ${todo.title}` : `Complete ${todo.title}`}
-        {...(Platform.OS === 'web'
-          ? ({
-              onKeyDown: (event: { key?: string; preventDefault?: () => void }) => {
-                if (event.key === ' ' || event.key === 'Spacebar') {
-                  event.preventDefault?.();
-                  onToggle(todo);
-                }
-              },
-            } as object)
-          : {})}
-        style={[styles.checkboxTarget, WEB_POINTER_STYLE]}
-      >
-        <View
-          style={[
-            styles.checkboxBox,
-            {
-              borderColor: isDone ? palette.green : priorityColor,
-              backgroundColor: isDone ? palette.green : palette.surface,
-              borderBottomWidth: isDone ? 2.5 : 4,
-            },
-          ]}
+    <View style={[rowCardStyle, menuOpen ? { alignItems: 'flex-start' } : null]}>
+      <TaskCheckbox todo={todo} onToggle={onToggle} />
+      <View style={[styles.todoContent, menuOpen ? { paddingTop: 11 } : null]}>
+        <Text
+          style={{
+            ...STUDIO_TYPE.body,
+            fontWeight: '700',
+            color: isDone ? palette.inkSoft : palette.ink,
+            textDecorationLine: isDone ? 'line-through' : 'none',
+          }}
+          numberOfLines={menuOpen ? undefined : 4}
         >
-          {isDone ? <Ionicons name="checkmark" size={18} color={onAccentInk} /> : null}
-        </View>
-      </Pressable>
-
-      {/* Title & Notes (clean, subtle priority dot instead of loud pill) */}
-      <View style={styles.todoContent}>
-        <View style={styles.todoTitleRow}>
-          <Text
-            style={[
-              styles.todoTitleText,
-              {
-                color: isDone ? palette.inkSoft : palette.ink,
-                textDecorationLine: isDone ? 'line-through' : 'none',
-              },
-            ]}
-            numberOfLines={1}
-          >
-            {todo.title}
-          </Text>
-          {todo.priority === 'urgent' ? (
-            <View style={[styles.urgentDot, { backgroundColor: palette.coral }]} />
-          ) : null}
-          {todo.recurrence === 'daily' ? (
-            <Ionicons name="repeat" size={12} color={palette.inkMuted} />
-          ) : null}
-          {todo.due_date && todo.due_date > todayKey ? (
-            <Text style={[styles.dueDateText, { color: palette.inkMuted }]}>
-              Due {todo.due_date}
-            </Text>
-          ) : null}
-        </View>
+          {todo.title}
+        </Text>
+        <TaskFacts todo={todo} todayKey={todayKey} />
         {todo.notes ? (
-          <Text style={[styles.todoNotesText, { color: palette.inkSoft }]} numberOfLines={1}>
+          <Text
+            style={{ ...STUDIO_TYPE.label, fontWeight: '500', color: palette.inkSoft }}
+            numberOfLines={menuOpen ? undefined : 1}
+          >
             {todo.notes}
           </Text>
         ) : null}
+        {/* One toggle reveals the full title and note with Focus, reorder and delete. */}
+        {menuOpen ? (
+          <View style={styles.menuRow}>
+            {!isDone ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Focus on ${todo.title}`}
+                onPress={() => onFocusTodo(todo)}
+                style={[
+                  styles.focusActionPill,
+                  { backgroundColor: palette.violetSoft },
+                  WEB_POINTER_STYLE,
+                ]}
+              >
+                <Ionicons name="timer-outline" size={16} color={palette.violet} />
+                <Text style={{ ...STUDIO_TYPE.label, color: palette.violet }}>Focus</Text>
+              </Pressable>
+            ) : null}
+            {canReorder ? (
+              <>
+                {action('Move up', 'chevron-up', palette.ink, () => onMove(idx, -1), isFirst)}
+                {action('Move down', 'chevron-down', palette.ink, () => onMove(idx, 1), isLast)}
+              </>
+            ) : null}
+            {action(`Delete ${todo.title}`, 'trash-outline', palette.coral, () =>
+              onRequestDelete(todo),
+            )}
+          </View>
+        ) : null}
       </View>
-
-      {/* Contextual Actions: 1 clean menu toggle reveals Focus, Reorder & Delete on demand */}
-      {menuOpen ? (
-        <View style={styles.menuRow}>
-          {!isDone ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Focus on ${todo.title}`}
-              onPress={() => onFocusTodo(todo)}
-              style={[
-                styles.focusActionPill,
-                { backgroundColor: palette.violetSoft },
-                WEB_POINTER_STYLE,
-              ]}
-            >
-              <Ionicons name="timer-outline" size={13} color={palette.violet} />
-              <Text style={[styles.focusActionLabel, { color: palette.violet }]}>Focus</Text>
-            </Pressable>
-          ) : null}
-
-          {canReorder ? (
-            <>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => onMove(idx, -1)}
-                disabled={isFirst}
-                accessibilityLabel="Move up"
-                style={[
-                  styles.iconActionTarget,
-                  { opacity: isFirst ? 0.25 : 0.75 },
-                  Platform.OS === 'web' ? { cursor: isFirst ? 'auto' : 'pointer' } : null,
-                ]}
-              >
-                <Ionicons name="chevron-up" size={16} color={palette.inkSoft} />
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => onMove(idx, 1)}
-                disabled={isLast}
-                accessibilityLabel="Move down"
-                style={[
-                  styles.iconActionTarget,
-                  { opacity: isLast ? 0.25 : 0.75 },
-                  Platform.OS === 'web' ? { cursor: isLast ? 'auto' : 'pointer' } : null,
-                ]}
-              >
-                <Ionicons name="chevron-down" size={16} color={palette.inkSoft} />
-              </Pressable>
-            </>
-          ) : null}
-
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => onRequestDelete(todo)}
-            accessibilityLabel={`Delete ${todo.title}`}
-            style={[styles.iconActionTarget, WEB_POINTER_STYLE]}
-          >
-            <Ionicons name="trash-outline" size={16} color={palette.coral} />
-          </Pressable>
-
-          <Pressable
-            accessibilityRole="button"
-            onPress={onCloseMenu}
-            accessibilityLabel="Close task actions"
-            style={[styles.iconActionTarget, WEB_POINTER_STYLE]}
-          >
-            <Ionicons name="close" size={16} color={palette.inkMuted} />
-          </Pressable>
-        </View>
-      ) : (
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => onOpenMenu(todo.id)}
-          accessibilityLabel={`Actions for ${todo.title}`}
-          style={[styles.iconActionTarget, WEB_POINTER_STYLE]}
-        >
-          <Ionicons name="ellipsis-horizontal" size={17} color={palette.inkMuted} />
-        </Pressable>
+      {action(
+        menuOpen ? 'Close task actions' : `Actions for ${todo.title}`,
+        menuOpen ? 'close' : 'ellipsis-horizontal',
+        palette.inkSoft,
+        () => (menuOpen ? onCloseMenu() : onOpenMenu(todo.id)),
       )}
     </View>
   );
@@ -234,13 +170,15 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
   const data = useRebootData();
   const fx = useRebootFX();
   const nav = useAppNavigation();
+  const showPlantPanel = useDailyColumns(860);
+  const [conservatoryOpen, setConservatoryOpen] = useState(false);
 
   const [title, setTitle] = useState('');
   const [notes, setNotes] = useState('');
   const titleRef = useRef('');
   const notesRef = useRef('');
   const [priority, setPriority] = useState<TodoPriority>('normal');
-  const [composerExpanded, setComposerExpanded] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const [openMenuTodoId, setOpenMenuTodoId] = useState<string | null>(null);
   const [filter, setFilter] = useState<'open' | 'urgent' | 'done'>('open');
   const [donePageSize, setDonePageSize] = useState(30);
@@ -254,10 +192,16 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
 
   const todoDraftSnapshot = JSON.stringify([title, notes]);
   const hasUnsavedTodoDraft = title.trim() !== '' || notes.trim() !== '';
+  // Priority and note appear with a draft or on request, then fold away again.
+  const composerExpanded = optionsOpen || hasUnsavedTodoDraft;
   useUnsavedDraft(hasUnsavedTodoDraft, todoDraftSnapshot);
 
   const openTodos = useMemo(() => data.todos.filter((t) => !t.completed), [data.todos]);
   const urgentTodos = useMemo(() => openTodos.filter((t) => t.priority === 'urgent'), [openTodos]);
+  const doneToday = useMemo(
+    () => dailyTasks(data.todos, data.todayKey).completed.length,
+    [data.todos, data.todayKey],
+  );
   const doneTodos = useMemo(() => data.todos.filter((t) => !!t.completed), [data.todos]);
 
   // Paginate historical completed tasks so large restores do not stall ScrollView (S12).
@@ -482,14 +426,15 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
         : {};
     const base: ViewStyle = {
       backgroundColor: palette.surface,
-      borderRadius: 24,
+      borderRadius: 20,
       borderWidth: 1.5,
       borderBottomWidth: palette.isDark ? 3 : 3.5,
-      paddingVertical: 10,
-      paddingHorizontal: 12,
+      minHeight: 62,
+      paddingVertical: 6,
+      paddingHorizontal: 6,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 8,
+      gap: 4,
       ...webShadow,
     };
     return {
@@ -524,57 +469,31 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
     return { label: 'Focus', color: palette.blue, soft: palette.blueSoft, icon: 'flash' as const };
   };
 
-  const onAccentInk = palette.isDark ? palette.inkInverse : '#FFFFFF';
+  const { activePlant } = data.taskConservatory;
+  const openConservatory = () => {
+    fx.playSound('tap');
+    setConservatoryOpen(true);
+  };
+  const emptyState =
+    filter === 'done'
+      ? {
+          title: 'No completed tasks yet',
+          body: 'Finished tasks collect here and grow your plant.',
+        }
+      : filter === 'urgent' && openTodos.length > 0
+        ? { title: 'Nothing urgent', body: `${openTodos.length} open without the urgent mark.` }
+        : {
+            title: 'Crisp & clear!',
+            body: doneToday
+              ? `${doneToday} done today, and your ${activePlant.species.name} is growing.`
+              : 'Add a task above when something comes up.',
+          };
 
-  return (
-    <View style={{ gap: 22 }}>
-      {/* COMPACT PAGE HEADER (wrapped cleanly inside narrow 360px viewport — S01) */}
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'baseline',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: 8,
-        }}
-      >
-        <View style={{ flexShrink: 1, maxWidth: '100%' }}>
-          <Text
-            style={{
-              fontFamily: DISPLAY_FONT,
-              fontWeight: '800',
-              fontSize: 30,
-              letterSpacing: -0.8,
-              color: palette.ink,
-            }}
-          >
-            Tasks
-          </Text>
-          <Text
-            style={{
-              fontFamily: SERIF_FONT,
-              fontStyle: 'italic',
-              fontSize: 14,
-              color: palette.inkSoft,
-              marginTop: 2,
-            }}
-          >
-            Every completed task grows your botanical conservatory.
-          </Text>
-        </View>
-      </View>
-
-      {/* TASKS — LIVING BOTANICAL CONSERVATORY (20 Growth Stages · Persists Across Days) */}
-      <LivingTaskConservatory
-        conservatory={data.taskConservatory}
-        growthPulseKey={growthPulseKey}
-        onSelectNextSeed={(id) => void handleSelectNextSeed(id)}
-        onOpenPassport={() => nav.setActiveDestination('momentum')}
-      />
-
-      {/* SUPERLIST-INSPIRED PROGRESSIVE COMPOSER (1 quiet line at rest; options reveal on focus) */}
-      <TactileCard variant="raised" style={{ padding: 14, gap: 12 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+  const list = (
+    <View style={{ flex: showPlantPanel ? 1 : undefined, minWidth: 0, gap: STUDIO_LAYOUT.gap }}>
+      {/* One quiet line at rest; priority and note appear with the draft. */}
+      <TactileCard variant="raised" style={{ paddingHorizontal: 10, paddingVertical: 6, gap: 6 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <View
             style={{
               width: 34,
@@ -586,17 +505,19 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
               flexShrink: 0,
             }}
           >
-            <Ionicons name="add" size={20} color={priorityMeta(priority).color} />
+            <Ionicons
+              name={priority === 'normal' ? 'add' : priorityMeta(priority).icon}
+              size={20}
+              color={priorityMeta(priority).color}
+            />
           </View>
           <TextInput
             value={title}
             accessibilityState={{ busy: adding }}
             aria-busy={adding}
-            onFocus={() => setComposerExpanded(true)}
             onChangeText={(val) => {
               titleRef.current = val;
               setTitle(val);
-              if (val.length > 0 && !composerExpanded) setComposerExpanded(true);
             }}
             onSubmitEditing={() => void handleAdd()}
             placeholder="Add a task..."
@@ -633,10 +554,11 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
             <Pressable
               onPress={() => {
                 fx.playSound('tick');
-                setComposerExpanded((v) => !v);
+                setOptionsOpen((v) => !v);
               }}
               accessibilityRole="button"
               accessibilityLabel="Toggle task options"
+              accessibilityState={{ expanded: composerExpanded }}
               style={[
                 {
                   minWidth: 44,
@@ -652,14 +574,7 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
                 Platform.OS === 'web' ? { cursor: 'pointer' } : null,
               ]}
             >
-              <Text
-                style={{
-                  fontFamily: SANS_FONT,
-                  fontWeight: '700',
-                  fontSize: 11.5,
-                  color: palette.inkSoft,
-                }}
-              >
+              <Text style={{ ...STUDIO_TYPE.label, color: palette.inkSoft }}>
                 {composerExpanded ? 'Hide options' : 'Priority & note'}
               </Text>
             </Pressable>
@@ -673,8 +588,8 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
               alignItems: 'center',
               justifyContent: 'space-between',
               flexWrap: 'wrap',
-              gap: 10,
-              paddingTop: 10,
+              gap: 8,
+              paddingVertical: 6,
               borderTopWidth: 1,
               borderTopColor: palette.border,
             }}
@@ -712,14 +627,12 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
                     <Ionicons
                       name={meta.icon}
                       size={12}
-                      color={active ? onAccentInk : meta.color}
+                      color={active ? pickOnFillInk(meta.color) : meta.color}
                     />
                     <Text
                       style={{
-                        fontFamily: SANS_FONT,
-                        fontWeight: '800',
-                        fontSize: 11.5,
-                        color: active ? onAccentInk : meta.color,
+                        ...STUDIO_TYPE.label,
+                        color: active ? pickOnFillInk(meta.color) : meta.color,
                       }}
                     >
                       {meta.label}
@@ -743,8 +656,8 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
                 flex: 1,
                 fontFamily: SANS_FONT,
                 fontWeight: '500',
-                fontSize: 13,
-                color: palette.inkSoft,
+                fontSize: 14,
+                color: palette.ink,
                 backgroundColor: palette.surfaceSubtle,
                 borderRadius: 10,
                 paddingHorizontal: 10,
@@ -756,9 +669,9 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
       </TactileCard>
 
       {/* FILTER TABS */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
         <FilterChip
-          label="Today"
+          label="Open"
           active={filter === 'open'}
           accent={palette.blue}
           count={openTodos.length}
@@ -782,43 +695,26 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
 
       {/* TASK LIST */}
       {visibleTodos.length === 0 ? (
-        <TactileCard variant="inset" style={{ padding: 36, alignItems: 'center', gap: 10 }}>
-          <Ionicons name="checkmark-done-circle" size={38} color={palette.green} />
-          <Text
-            style={{
-              fontFamily: DISPLAY_FONT,
-              fontWeight: '800',
-              fontSize: 20,
-              color: palette.ink,
-              textAlign: 'center',
-            }}
-          >
-            {filter === 'done' ? 'No completed tasks yet' : 'Crisp & clear!'}
+        <TactileCard variant="inset" style={{ padding: 20, alignItems: 'center', gap: 6 }}>
+          <DailyArt kind="tasks" size={88} />
+          <Text style={{ ...STUDIO_TYPE.section, color: palette.ink, textAlign: 'center' }}>
+            {emptyState.title}
           </Text>
           <Text
             style={{
-              fontFamily: SERIF_FONT,
-              fontStyle: 'italic',
-              fontSize: 15,
+              ...STUDIO_TYPE.body,
+              maxWidth: 280,
               color: palette.inkSoft,
               textAlign: 'center',
             }}
           >
-            {filter === 'done'
-              ? 'Complete your first task above to plant a seed in your conservatory.'
-              : 'Your list is spotless. Capture your next spark above.'}
+            {emptyState.body}
           </Text>
         </TactileCard>
       ) : (
-        <View style={{ gap: 10 }}>
+        <View style={{ gap: 8 }}>
           {visibleTodos.map((todo, idx) => {
             const isDone = !!todo.completed;
-            const priorityColor =
-              todo.priority === 'urgent'
-                ? palette.coral
-                : todo.priority === 'low'
-                  ? palette.green
-                  : palette.blue;
             return (
               <QuestTodoRow
                 key={todo.id}
@@ -829,8 +725,6 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
                 isFirst={idx === 0}
                 isLast={idx === openTodos.length - 1}
                 menuOpen={openMenuTodoId === todo.id}
-                priorityColor={priorityColor}
-                onAccentInk={onAccentInk}
                 palette={palette}
                 rowCardStyle={isDone ? doneRowCardStyle : openRowCardStyle}
                 onToggle={handleRowToggle}
@@ -855,6 +749,100 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
           ) : null}
         </View>
       )}
+    </View>
+  );
+
+  return (
+    <View style={{ gap: STUDIO_LAYOUT.gap }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          minHeight: 52,
+          gap: 12,
+        }}
+      >
+        <Text accessibilityRole="header" style={{ ...STUDIO_TYPE.title, color: palette.ink }}>
+          Tasks
+        </Text>
+        {!showPlantPanel ? (
+          <GrowthDisclosure kind="tasks" animateKey={growthPulseKey} onPress={openConservatory} />
+        ) : null}
+      </View>
+
+      {showPlantPanel ? (
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 20 }}>
+          {list}
+          <TactileCard style={{ width: 268, padding: 16, gap: 12, alignItems: 'center' }}>
+            <View
+              style={{
+                alignSelf: 'stretch',
+                alignItems: 'center',
+                paddingVertical: 10,
+                borderRadius: 18,
+                backgroundColor: palette.greenSoft,
+              }}
+            >
+              <DailyArt kind="tasks" size={148} animateKey={growthPulseKey} />
+            </View>
+            <View style={{ alignSelf: 'stretch', gap: 8 }}>
+              <View>
+                <Text style={{ ...STUDIO_TYPE.section, color: palette.ink }}>
+                  {activePlant.species.name}
+                </Text>
+                <Text style={{ ...STUDIO_TYPE.label, color: palette.inkSoft }}>
+                  {`Stage ${activePlant.growthStep}/${TASKS_PER_PLANT}`}
+                </Text>
+              </View>
+              <GlossyProgressBar
+                ratio={activePlant.growthStep / TASKS_PER_PLANT}
+                color={palette.green}
+                height={10}
+              />
+              <TactileButton
+                label={
+                  data.taskConservatory.canChooseNextSeed ? 'Choose next seed' : 'Open conservatory'
+                }
+                icon="leaf"
+                tone="surface"
+                fullWidth
+                onPress={openConservatory}
+              />
+            </View>
+          </TactileCard>
+        </View>
+      ) : (
+        list
+      )}
+
+      <V2ModalDialog
+        visible={conservatoryOpen}
+        title="Conservatory"
+        scroll
+        backdropStyle={styles.modalBackdrop}
+        onClose={() => setConservatoryOpen(false)}
+      >
+        <View style={{ width: '100%', maxWidth: 760, gap: 10 }}>
+          <TactileButton
+            label="Close"
+            icon="close"
+            tone="surface"
+            accessibilityLabel="Close conservatory"
+            style={{ alignSelf: 'flex-end' }}
+            onPress={() => setConservatoryOpen(false)}
+          />
+          <LivingTaskConservatory
+            conservatory={data.taskConservatory}
+            growthPulseKey={growthPulseKey}
+            onSelectNextSeed={(id) => void handleSelectNextSeed(id)}
+            onOpenPassport={() => {
+              setConservatoryOpen(false);
+              nav.setActiveDestination('momentum');
+            }}
+          />
+        </View>
+      </V2ModalDialog>
 
       {/* CONFIRM DELETE TASK MODAL (P09) */}
       <V2ModalDialog
@@ -866,7 +854,6 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
         onClose={() => setConfirmDeleteTodo(null)}
       >
         <TactileCard variant="hero" style={{ width: '100%', maxWidth: 420, padding: 24, gap: 14 }}>
-          <KickerLabel color={palette.coral}>DELETE TASK</KickerLabel>
           <Text
             style={{
               fontFamily: DISPLAY_FONT,
@@ -921,76 +908,26 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 20,
   },
-  todoRowDone: {
-    opacity: 0.92,
-  },
-  checkboxTarget: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-  },
-  checkboxBox: {
-    width: 30,
-    height: 30,
-    borderRadius: 10,
-    borderWidth: 2.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   todoContent: {
     flex: 1,
     minWidth: 0,
     gap: 2,
   },
-  todoTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  todoTitleText: {
-    fontFamily: DISPLAY_FONT,
-    fontWeight: '700',
-    fontSize: 15.5,
-    flexShrink: 1,
-  },
-  urgentDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 99,
-    flexShrink: 0,
-  },
-  dueDateText: {
-    fontFamily: SANS_FONT,
-    fontWeight: '700',
-    fontSize: 10.5,
-    flexShrink: 0,
-  },
-  todoNotesText: {
-    fontFamily: SANS_FONT,
-    fontSize: 12.5,
-  },
   menuRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 2,
-    flexShrink: 0,
+    flexWrap: 'wrap',
+    gap: 4,
+    marginTop: 4,
   },
   focusActionPill: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
-    minWidth: 44,
+    gap: 6,
     minHeight: 44,
-    paddingHorizontal: 12,
+    paddingHorizontal: 16,
     borderRadius: 999,
-  },
-  focusActionLabel: {
-    fontFamily: SANS_FONT,
-    fontWeight: '800',
-    fontSize: 11.5,
   },
   iconActionTarget: {
     minWidth: 44,
