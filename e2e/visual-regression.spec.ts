@@ -416,7 +416,7 @@ test.describe('W15 primary destinations', () => {
     await expect(
       page
         .locator('#sh-section-panel-pomodoro')
-        .getByRole('button', { name: 'Engage Focus', exact: true }),
+        .getByRole('button', { name: 'Start', exact: true }),
     ).toBeVisible({ timeout: 20_000 });
     await capture(page, 'focus-idle-390-light');
   });

@@ -177,6 +177,13 @@ export const coreFitnessAndFocusWorkflow = defineScenario({
           sql: "SELECT completed FROM todos WHERE title = 'Submit report' AND deleted_at IS NULL",
           expected: [{ completed: 1 }],
         },
+        // The running session is recovered, neither discarded nor logged.
+        {
+          kind: 'rows',
+          sql: "SELECT COUNT(*) AS n FROM app_meta WHERE key = 'pomodoro.studio_focus.v1'",
+          expected: [{ n: 1 }],
+        },
+        { kind: 'unchanged', sql: 'SELECT COUNT(*) AS n FROM pomodoro_sessions' },
       ],
     },
     {

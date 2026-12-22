@@ -52,8 +52,9 @@ describe('Maestro flows avoid constructs proven to fail on the iOS CI target', (
 
   it('native-smoke asserts the Focus section on a single-occurrence element', () => {
     const flow = read('native-smoke.yaml');
-    // 'Engage Focus' is the live primary CTA in FocusObservatoryScreen.
-    expect(flow).toMatch(/visible:\s*'Engage Focus'/);
+    // 'Start' is the live primary CTA in FocusObservatoryScreen. Maestro matches
+    // the whole text, so Today's 'Start 25m Focus' cannot satisfy it.
+    expect(flow).toMatch(/visible:\s*'Start'/);
     // The wrapped legacy subtitle must never return.
     expect(flow).not.toMatch(/(visible|assertVisible):\s*'Classic sequence/);
   });

@@ -316,23 +316,32 @@ test.describe('Pomodoro — boundary inputs', () => {
   test('focus duration clamps cleanly at the 5-minute floor without NaN', async ({ page }) => {
     await goToTab(page, 'pomodoro');
     const panel = page.locator('#sh-section-panel-pomodoro');
-    await panel.getByRole('button', { name: '5m Reset', exact: true }).click();
+    await panel.getByRole('button', { name: 'Presets', exact: true }).click();
+    await panel.getByRole('button', { name: '5 min', exact: true }).click();
     await expect(panel.getByText('05:00', { exact: true })).toBeVisible();
-    // Decrementing below the floor must clamp cleanly at 05:00.
+    // Stepping back down stops at 05:00, and a press at the floor changes nothing.
+    const decrease = panel.getByRole('button', {
+      name: 'Decrease focus duration by 5 minutes',
+      exact: true,
+    });
     await panel
-      .getByRole('button', { name: 'Decrease focus duration by 5 minutes', exact: true })
+      .getByRole('button', { name: 'Increase focus duration by 5 minutes', exact: true })
       .click();
+    await expect(panel.getByText('10:00', { exact: true })).toBeVisible();
+    await decrease.click();
+    await expect(panel.getByText('05:00', { exact: true })).toBeVisible();
+    await expect(decrease).toBeDisabled();
+    await decrease.click({ force: true });
     await expect(panel.getByText('05:00', { exact: true })).toBeVisible();
     await expect(page.locator('body')).not.toContainText('NaN');
     await expect(page.locator('body')).not.toContainText('Infinity');
   });
 
-  test('initial focus state shows ready chronometer without invalid break mode', async ({
-    page,
-  }) => {
+  test('initial focus state shows a ready timer without invalid break mode', async ({ page }) => {
     await goToTab(page, 'pomodoro');
     const panel = page.locator('#sh-section-panel-pomodoro');
-    await expect(panel.getByText('READY TO FOCUS', { exact: true })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Start', exact: true })).toBeEnabled();
+    await expect(panel.getByRole('button', { name: 'Pause', exact: true })).toHaveCount(0);
     await expect(panel.getByText('25:00', { exact: true })).toBeVisible();
     await expect(panel).not.toContainText('Long Break');
   });

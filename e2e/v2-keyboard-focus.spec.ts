@@ -446,15 +446,19 @@ test('a habit check-in and focus preset buttons activate on Enter and Space', as
     timeout: 15_000,
   });
 
-  // Focus: preset detent buttons activate on both Space and Enter.
+  // Focus: the Presets disclosure and its buttons activate on both Space and Enter.
   await showSection(page, 'pomodoro');
   const focusPanel = page.locator('#sh-section-panel-pomodoro');
-  const reset5m = focusPanel.getByRole('button', { name: '5m Reset', exact: true });
+  const presets = focusPanel.getByRole('button', { name: 'Presets', exact: true });
+  await focusAsKeyboardUser(page, presets);
+  await page.keyboard.press('Enter');
+  const reset5m = focusPanel.getByRole('button', { name: '5 min', exact: true });
+  await expect(reset5m).toBeVisible({ timeout: 10_000 });
   await focusAsKeyboardUser(page, reset5m);
   await page.keyboard.press('Space');
   await expect(focusPanel.getByText('05:00', { exact: true })).toBeVisible({ timeout: 10_000 });
 
-  const sprint15m = focusPanel.getByRole('button', { name: '15m Sprint', exact: true });
+  const sprint15m = focusPanel.getByRole('button', { name: '15 min', exact: true });
   await focusAsKeyboardUser(page, sprint15m);
   await page.keyboard.press('Enter');
   await expect(focusPanel.getByText('15:00', { exact: true })).toBeVisible({ timeout: 10_000 });

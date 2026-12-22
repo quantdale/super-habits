@@ -293,21 +293,33 @@ defineJourney({
       },
     },
     {
-      name: 'D11: reload mid-timer logs NO pomodoro_sessions row',
+      name: 'D11: reload mid-timer recovers the session and logs NO pomodoro_sessions row, nor does discarding it',
       run: async ({ page }) => {
         await returnToApp(page);
         await switchSection(page, 'pomodoro');
         const panel = page.locator('#sh-section-panel-pomodoro');
-        await panel.getByRole('button', { name: 'Engage Focus', exact: true }).click();
-        await expect(panel.getByRole('button', { name: 'Pause Flow', exact: true })).toBeEnabled({
-          timeout: 5_000,
-        });
+        await panel.getByRole('button', { name: 'Start', exact: true }).click();
+        const pause = panel.getByRole('button', { name: 'Pause', exact: true });
+        await expect(pause).toBeEnabled({ timeout: 5_000 });
         await page.waitForTimeout(2_000);
         await page.reload({ waitUntil: 'domcontentloaded' });
         await returnToApp(page);
-        await expectRows(page, 'SELECT COUNT(*) AS n FROM pomodoro_sessions', (rows) => {
-          expect(Number(rows[0]?.n ?? 0)).toBe(0);
-        });
+        const expectNoSessions = () =>
+          expectRows(page, 'SELECT COUNT(*) AS n FROM pomodoro_sessions', (rows) => {
+            expect(Number(rows[0]?.n ?? 0)).toBe(0);
+          });
+        await expectNoSessions();
+
+        await returnToApp(page);
+        await switchSection(page, 'pomodoro');
+        await expect(pause).toBeEnabled({ timeout: 15_000 });
+        await panel.getByRole('button', { name: 'Discard session', exact: true }).click();
+        await page
+          .getByRole('dialog', { name: 'Discard this session?' })
+          .getByRole('button', { name: 'Discard', exact: true })
+          .click();
+        await expect(panel.getByRole('button', { name: 'Start', exact: true })).toBeEnabled();
+        await expectNoSessions();
       },
     },
     {
