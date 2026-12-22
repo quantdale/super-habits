@@ -102,21 +102,21 @@ Automated protection:
 
 Run on the final application code, commit `28a38661`, on Windows with disposable data unless noted.
 
-| Check                                                                | Result                                                     |
-| -------------------------------------------------------------------- | ---------------------------------------------------------- |
-| Types, lint, release and contract guards, theme contrast, impact map | Pass                                                       |
-| Unit tests                                                           | 3,728 pass                                                 |
-| Integration tests on real SQLite                                     | 1,070 pass, 2 skipped                                      |
-| Time zones (5)                                                       | Pass                                                       |
-| Feature E2E (Chromium)                                               | 377 pass, 32 skipped                                       |
-| User journeys                                                        | 70 pass, 31 skipped                                        |
-| Offline and updates (PWA)                                            | 13 pass, 3 skipped                                         |
-| App upgrade between two builds                                       | 3 pass                                                     |
-| Sync journeys against the test backend                               | 41 pass                                                    |
-| Simulations                                                          | 21 of 21 pass                                              |
-| Visual regression, Windows                                           | 26 pass                                                    |
-| Production-style web build and probe (`web:verify`)                  | Pass                                                       |
-| Full suite on GitHub's Linux runner                                  | Running when this was written; see the end of this section |
+| Check                                                                | Result                                                                                                                                                                                   |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Types, lint, release and contract guards, theme contrast, impact map | Pass                                                                                                                                                                                     |
+| Unit tests                                                           | 3,728 pass                                                                                                                                                                               |
+| Integration tests on real SQLite                                     | 1,070 pass, 2 skipped                                                                                                                                                                    |
+| Time zones (5)                                                       | Pass                                                                                                                                                                                     |
+| Feature E2E (Chromium)                                               | 377 pass, 32 skipped                                                                                                                                                                     |
+| User journeys                                                        | 70 pass, 31 skipped                                                                                                                                                                      |
+| Offline and updates (PWA)                                            | 13 pass, 3 skipped                                                                                                                                                                       |
+| App upgrade between two builds                                       | 3 pass                                                                                                                                                                                   |
+| Sync journeys against the test backend                               | 41 pass                                                                                                                                                                                  |
+| Simulations                                                          | 21 of 21 pass                                                                                                                                                                            |
+| Visual regression, Windows                                           | 26 pass                                                                                                                                                                                  |
+| Production-style web build and probe (`web:verify`)                  | Pass                                                                                                                                                                                     |
+| Full suite on GitHub's Linux runner                                  | Not completed on `28a38661`; skipped at the owner's request. On `5886af5e`, one commit earlier: 484 pass, 66 skipped, 1 failed. `28a38661` fixes that failure, confirmed on Windows only |
 
 Failures seen on the way, and what they were:
 
