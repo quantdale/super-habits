@@ -42,6 +42,7 @@ export function TaskPicker({
         accessibilityLabel={target?.title ?? 'No task'}
         aria-checked={selected}
         onPress={() => onPick(target)}
+        cssInterop={false}
         style={({ pressed }) => ({
           flexDirection: 'row',
           alignItems: 'center',

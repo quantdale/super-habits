@@ -396,6 +396,7 @@ export function RebootAppShell() {
               active || (!hasActiveTabInRail && index === 0),
             )}
             onPress={() => onSelectSection(item.id)}
+            cssInterop={false}
             style={({ pressed }) => [
               isDesktop ? styles.railTab : styles.dockTab,
               !isDesktop && width / fontScale < 335 ? { flexBasis: '30%' } : null,

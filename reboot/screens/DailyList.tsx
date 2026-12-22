@@ -125,6 +125,7 @@ export function GrowthDisclosure({
       accessibilityRole="button"
       accessibilityLabel={`Conservatory: ${name}, ${stage}${hint ? `, ${hint}` : ''}`}
       onPress={onPress}
+      cssInterop={false}
       style={({ pressed }) => ({
         flexDirection: 'row',
         alignItems: 'center',

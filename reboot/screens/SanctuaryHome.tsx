@@ -210,6 +210,7 @@ function DailySection({
               accessibilityRole="button"
               accessibilityLabel={`${link}, ${total ? `${done} of ${total} done, ` : ''}${status}`}
               onPress={onOpen}
+              cssInterop={false}
               style={({ pressed }) => ({
                 flexDirection: 'row',
                 alignItems: 'center',

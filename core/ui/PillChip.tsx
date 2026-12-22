@@ -76,6 +76,7 @@ export function Chip({ label, accessibilityLabel, active, color, onPress, icon }
         // it directly instead of relying on the unmapped state object.
         aria-pressed={active}
         hitSlop={{ top: 2, bottom: 2 }}
+        cssInterop={false}
         style={({ pressed }) => ({
           borderRadius: radius.full,
           borderWidth: 1,
