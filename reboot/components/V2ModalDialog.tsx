@@ -1,14 +1,21 @@
-import React, { useEffect, useRef, type ReactNode } from 'react';
+import React, { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
+  KeyboardAvoidingView,
   Modal as RNModal,
+  Pressable,
   ScrollView,
   Platform,
   StyleSheet,
+  Text,
   View,
+  useWindowDimensions,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { TactileCard } from '@/reboot/components/TactileKit';
+import { STUDIO_LAYOUT, STUDIO_TYPE, useWorldTheme } from '@/reboot/theme';
 import { useRebootFX } from '@/reboot/rebootFxContext';
 import { dialogA11yProps } from '@/core/ui/dialogA11y';
 
@@ -30,6 +37,17 @@ export type V2ModalDialogProps = {
   focusFirstInput?: boolean;
   /** A single scroll owner for sheets without their own inner scroll region. */
   scroll?: boolean;
+  /**
+   * Pinned top of a framed dialog, usually a `V2DialogHeader` with any tabs below it. Passing it
+   * makes the dialog draw its own card, in which only `children` scroll.
+   */
+  header?: ReactNode;
+  /** Pinned actions of a framed dialog. They join the scroll when the window is too short. */
+  footer?: ReactNode;
+  /** Widest the framed card grows. */
+  maxWidth?: number;
+  /** Overrides the framed body's padding and gap. */
+  bodyStyle?: StyleProp<ViewStyle>;
   children: ReactNode;
 };
 
@@ -63,12 +81,139 @@ function getFocusableElements(root: HTMLElement): HTMLElement[] {
 }
 
 /**
+ * Where focus goes once every dialog is closed, kept while one dialog replaces another in the
+ * same commit. React runs the closing dialog's cleanup before the opening dialog's effect.
+ */
+let handedOffOpener: HTMLElement | null = null;
+
+/** Window height, in text-scaled units, below which pinned actions would crowd out the body. */
+const PINNED_FOOTER_MIN_HEIGHT = 420;
+
+/** Title row of a framed dialog: optional art, a real heading and the Close button. */
+export function V2DialogHeader({
+  title,
+  subtitle,
+  leading,
+  closeLabel,
+  closeDisabled,
+  onClose,
+}: {
+  title: string;
+  subtitle?: string;
+  leading?: ReactNode;
+  closeLabel: string;
+  closeDisabled?: boolean;
+  onClose: () => void;
+}) {
+  const { palette } = useWorldTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      {leading}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text
+          accessibilityRole="header"
+          style={[STUDIO_TYPE.section, { fontSize: 21, lineHeight: 26, color: palette.ink }]}
+        >
+          {title}
+        </Text>
+        {subtitle ? (
+          <Text style={[STUDIO_TYPE.label, { color: palette.inkSoft }]}>{subtitle}</Text>
+        ) : null}
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={closeLabel}
+        accessibilityState={{ disabled: !!closeDisabled }}
+        disabled={closeDisabled}
+        onPress={onClose}
+        style={[styles.close, Platform.OS === 'web' ? { cursor: 'pointer' } : null]}
+      >
+        <Ionicons name="close" size={24} color={palette.inkSoft} />
+      </Pressable>
+    </View>
+  );
+}
+
+/** Card with a pinned header and footer around the dialog's one scrolling region. */
+function DialogFrame({
+  header,
+  footer,
+  maxWidth = 480,
+  bodyStyle,
+  children,
+}: Pick<V2ModalDialogProps, 'header' | 'footer' | 'maxWidth' | 'bodyStyle' | 'children'>) {
+  const { palette } = useWorldTheme();
+  const { width, height, fontScale } = useWindowDimensions();
+  const [viewport, setViewport] = useState(0);
+  const [content, setContent] = useState(0);
+  const inset = width < 480 ? 16 : 24;
+  const pinFooter = height / fontScale >= PINNED_FOOTER_MIN_HEIGHT;
+  // Rules appear only while something is hidden behind them.
+  const rule = content > viewport + 1 ? palette.border : 'transparent';
+  const actions = footer ? (
+    <View
+      style={[
+        { paddingHorizontal: inset, paddingTop: 12, paddingBottom: inset },
+        pinFooter ? { borderTopWidth: 1, borderTopColor: rule } : null,
+      ]}
+    >
+      {footer}
+    </View>
+  ) : null;
+  return (
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'web' ? undefined : 'padding'}
+      style={styles.frameArea}
+    >
+      <TactileCard variant="hero" style={[styles.frame, { maxWidth }]}>
+        <View
+          style={{
+            paddingLeft: inset,
+            paddingRight: inset - 8,
+            paddingTop: inset - 4,
+            paddingBottom: 10,
+            borderBottomWidth: 1,
+            borderBottomColor: rule,
+          }}
+        >
+          {header}
+        </View>
+        <ScrollView
+          style={styles.frameBody}
+          onLayout={(event) => setViewport(event.nativeEvent.layout.height)}
+          onContentSizeChange={(_, next) => setContent(next)}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View
+            style={[
+              {
+                paddingHorizontal: inset,
+                paddingTop: 6,
+                paddingBottom: actions ? 12 : inset,
+                gap: 16,
+              },
+              bodyStyle,
+            ]}
+          >
+            {children}
+          </View>
+          {pinFooter ? null : actions}
+        </ScrollView>
+        {pinFooter ? actions : null}
+      </TactileCard>
+    </KeyboardAvoidingView>
+  );
+}
+
+/**
  * Reusable accessible modal dialog wrapper for V2 Living Sanctuary modals.
  *
  * Names react-native-web's own `[role="dialog"][aria-modal="true"]` portal
  * container via `dialogA11yProps` (avoiding nested duplicate `role="dialog"`
  * elements), moves focus inside on open, traps Tab / Shift+Tab within the
  * topmost dialog on web, closes on Escape, and restores trigger focus on close.
+ * Pass `header` (and `footer`) for a framed card whose title, Close and actions stay on screen
+ * while the body scrolls.
  */
 export function V2ModalDialog({
   visible,
@@ -82,6 +227,10 @@ export function V2ModalDialog({
   backdropStyle,
   focusFirstInput = false,
   scroll = false,
+  header,
+  footer,
+  maxWidth,
+  bodyStyle,
   children,
 }: V2ModalDialogProps) {
   const containerRef = useRef<View>(null);
@@ -95,7 +244,8 @@ export function V2ModalDialog({
   useEffect(() => {
     if (Platform.OS !== 'web' || !visible || typeof document === 'undefined') return undefined;
 
-    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const previouslyFocused = handedOffOpener ?? (document.activeElement as HTMLElement | null);
+    handedOffOpener = null;
 
     const resolveDialogRoot = (): HTMLElement | null => {
       const node = containerRef.current as unknown as HTMLElement | null;
@@ -179,7 +329,9 @@ export function V2ModalDialog({
       document.removeEventListener('keydown', handleKeyDown, true);
 
       if (previouslyFocused && typeof previouslyFocused.focus === 'function') {
+        handedOffOpener = previouslyFocused;
         requestAnimationFrame(() => {
+          if (handedOffOpener === previouslyFocused) handedOffOpener = null;
           const top = getTopmostDialog();
           const canRestore = top === null || top.contains(previouslyFocused);
           if (canRestore && document.contains(previouslyFocused)) {
@@ -208,7 +360,11 @@ export function V2ModalDialog({
         edges={transparent ? undefined : Platform.OS === 'android' ? ['top', 'left', 'right'] : []}
         style={[transparent ? styles.backdrop : styles.fullScreen, backdropStyle]}
       >
-        {scroll ? (
+        {header ? (
+          <DialogFrame header={header} footer={footer} maxWidth={maxWidth} bodyStyle={bodyStyle}>
+            {children}
+          </DialogFrame>
+        ) : scroll ? (
           <ScrollView
             style={{ width: '100%' }}
             contentContainerStyle={styles.sheetContent}
@@ -241,5 +397,28 @@ const styles = StyleSheet.create({
   },
   fullScreen: {
     flex: 1,
+  },
+  frameArea: {
+    flex: 1,
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  frame: {
+    width: '100%',
+    maxHeight: '100%',
+    flexShrink: 1,
+    overflow: 'hidden',
+  },
+  frameBody: {
+    flexGrow: 0,
+    flexShrink: 1,
+  },
+  close: {
+    width: STUDIO_LAYOUT.target,
+    height: STUDIO_LAYOUT.target,
+    alignSelf: 'flex-start',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
