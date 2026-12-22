@@ -1,6 +1,7 @@
 import { Text } from '@/core/ui/Text';
 import { useCallback, useEffect, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
+import { emitSectionRefresh } from '@/core/notifications/sectionRefreshBus';
 import { size } from '@/core/theme/designTokens';
 import { SECTION_COLORS } from '@/constants/sectionColors';
 import { useAppTheme } from '@/core/providers/themeContext';
@@ -90,6 +91,9 @@ export function SettingsWorkoutSection() {
       const current = await getWorkoutPreferences();
       const next: WorkoutPreferences = { ...current, trainingWeightUnit: nextUnit };
       await saveWorkoutPreferences(next);
+      // A session captures the unit when it starts, so the studio underneath must
+      // learn about the change now, not after Settings closes.
+      emitSectionRefresh(['workout']);
       setWorkoutPreferences(next);
       setTrainingWeightUnit(nextUnit);
       void enqueueBackupSettingsRecord().catch((err: unknown) =>

@@ -334,7 +334,8 @@ test.describe('Portable data export & import', () => {
 
     await clearDatabase(page);
     await openSettingsScreen(page);
-    await expect(html).toHaveAttribute('data-theme-id', 'dark');
+    // Without a stored mode, Settings matches the default Sunlit Valley studio.
+    await expect(html).toHaveAttribute('data-theme-id', 'light');
     await expect(page.getByText(defaultGoal, { exact: true })).toBeVisible();
     await expect(focusMinutes).toHaveValue('25');
 

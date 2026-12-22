@@ -7,6 +7,7 @@ import { describeRestoredCounts } from '@/core/backup/backupRestore';
 import { resolveBackupGenerationConflictKeepLocal } from '@/core/backup/backupConflictResolution';
 import { SettingsLayout } from './SettingsLayout';
 import { SectionErrorBoundary } from '@/core/ui/SectionErrorBoundary';
+import { emitSectionRefresh } from '@/core/notifications/sectionRefreshBus';
 import { DEFAULT_GOAL, getCalorieGoal, setCalorieGoal } from '@/features/calories/calories.data';
 import type { CalorieGoal } from '@/features/calories/types';
 import { getPomodoroSettings, savePomodoroSettings } from '@/features/pomodoro/pomodoro.data';
@@ -245,6 +246,7 @@ export function SettingsScreen({ visible, onRequestClose, onOpenAssistant }: Set
     setPomodoroSaving(true);
     try {
       await savePomodoroSettings(nextSettings);
+      emitSectionRefresh(['pomodoro']);
       setPomodoroSettingsState(nextSettings);
       setPomodoroForm(buildPomodoroForm(nextSettings));
       setPomodoroError(null);
@@ -278,6 +280,7 @@ export function SettingsScreen({ visible, onRequestClose, onOpenAssistant }: Set
     setCalorieGoalSaving(true);
     try {
       await setCalorieGoal(nextGoal);
+      emitSectionRefresh(['calories']);
       setCalorieGoalState(nextGoal);
       setCalorieGoalForm(buildCalorieGoalForm(nextGoal));
       setCalorieGoalError(null);

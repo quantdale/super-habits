@@ -61,4 +61,29 @@ test.describe('Settings backup restore', () => {
     );
     expect(rows).toEqual([{ count: 1 }]);
   });
+
+  test('saved focus and nutrition defaults reach Today before Settings closes', async ({
+    page,
+  }) => {
+    // Today offers its focus shortcut once there is something to work on.
+    await goToTab(page, 'todos');
+    await openNewTodoModal(page);
+    await page.getByPlaceholder(/Add a task/i).fill('Local todo');
+    await submitTodoModal(page, { waitForClose: true });
+    await goToTab(page, 'overview');
+    const today = page.locator('#sh-section-panel-overview');
+    await page.getByRole('button', { name: 'Open settings', exact: true }).click();
+    await page.getByRole('textbox', { name: 'Focus minutes', exact: true }).fill('35');
+    await page.getByRole('button', { name: 'Save timer defaults' }).click();
+    await page.getByRole('textbox', { name: 'Calories (kcal)', exact: true }).fill('2400');
+    await page.getByRole('button', { name: 'Save nutrition defaults' }).click();
+
+    // Read the studio under the dialog: closing also refreshes, which would hide a late update.
+    await expect(today).toContainText('Start 35m Focus');
+    await expect(today).toContainText('/ 2400 kcal');
+
+    await page.getByRole('button', { name: 'Close settings', exact: true }).click();
+    await expect(page.locator('#sh-section-panel-settings')).toHaveCount(0);
+    expect(await today.innerText()).toMatch(/Start 35m Focus[\s\S]*\/ 2400 kcal/);
+  });
 });
