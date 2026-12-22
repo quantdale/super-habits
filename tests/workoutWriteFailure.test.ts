@@ -35,13 +35,15 @@ describe('workoutWriteFailureCopy', () => {
   });
 
   it('deliberately differs from the shared helper on ordinary errors', () => {
-    // `getSaveFailureMessage` preserves an ordinary error's own message (the
-    // pre-existing behaviour other features rely on). Workout fixes ONE sentence
-    // per site instead, because an engine sentence such as "Error finalizing
-    // statement" is not actionable and cannot be pinned as a contract.
-    const ordinary = new Error('Error finalizing statement');
-    expect(getSaveFailureMessage(ordinary, FALLBACK)).toBe('Error finalizing statement');
+    // `getSaveFailureMessage` keeps a sentence the app wrote for people (the
+    // behaviour other features rely on). Workout fixes ONE sentence per site
+    // instead. Neither ever shows an engine message.
+    const ordinary = new Error('Routine name is required.');
+    expect(getSaveFailureMessage(ordinary, FALLBACK)).toBe('Routine name is required.');
     expect(workoutWriteFailureCopy(ordinary, FALLBACK)).toBe(FALLBACK);
+    const engine = new Error('Error finalizing statement');
+    expect(getSaveFailureMessage(engine, FALLBACK)).toBe(describeStorageFailure('unknown'));
+    expect(workoutWriteFailureCopy(engine, FALLBACK)).toBe(FALLBACK);
     // Storage failures agree, since both delegate to the same classifier.
     const quota = Object.assign(new Error('nope'), { name: 'QuotaExceededError' });
     expect(workoutWriteFailureCopy(quota, FALLBACK)).toBe(getSaveFailureMessage(quota, FALLBACK));

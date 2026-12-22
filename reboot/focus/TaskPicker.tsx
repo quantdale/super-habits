@@ -65,7 +65,8 @@ export function TaskPicker({
         <Text
           style={[
             STUDIO_TYPE.body,
-            { flex: 1, color: palette.ink, fontWeight: selected ? '700' : '500' },
+            // Without minWidth an unbroken title sizes the row and is cut off.
+            { flex: 1, minWidth: 0, color: palette.ink, fontWeight: selected ? '700' : '500' },
           ]}
         >
           {target?.title ?? 'No task'}

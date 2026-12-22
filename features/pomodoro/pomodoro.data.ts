@@ -34,6 +34,7 @@ import {
   normalizePomodoroSettings,
   isStudioFocusSession,
   planStudioFocusLog,
+  reanchorStudioFocus,
   type FocusTarget,
   type StudioFocusSession,
   type StudioFocusLog,
@@ -278,7 +279,7 @@ async function insertPomodoroSessionRecord(input: {
 async function requireStudioFocus(db: SQLite.SQLiteDatabase, expected: StudioFocusSession | null) {
   const raw = await getAppMetaText(db, appMetaKeys.studioFocus);
   if (raw !== (expected ? JSON.stringify(expected) : null)) {
-    throw new Error('Focus session changed. Reload to recover the current session.');
+    throw new Error('Your focus session changed, so nothing was saved. Check it and try again.');
   }
 }
 
@@ -298,11 +299,14 @@ export async function recoverStudioFocus(): Promise<{
         value = null;
       }
       if (
-        isStudioFocusSession(value, Date.now()) &&
+        isStudioFocusSession(value) &&
         !(await tx.getFirstAsync('SELECT id FROM pomodoro_sessions WHERE id = ?', [value.id]))
       ) {
-        if (JSON.stringify(value) !== raw) await setAppMetaJson(tx, appMetaKeys.studioFocus, value);
-        return { session: value, target: null };
+        const session = reanchorStudioFocus(value, Date.now());
+        if (JSON.stringify(session) !== raw) {
+          await setAppMetaJson(tx, appMetaKeys.studioFocus, session);
+        }
+        return { session, target: null };
       }
       await deleteAppMetaKey(tx, appMetaKeys.studioFocus);
     }
@@ -334,7 +338,7 @@ export async function changeStudioFocus(
     if (next === null) {
       await deleteAppMetaKey(tx, appMetaKeys.studioFocus);
     } else {
-      if (!isStudioFocusSession(next, Date.now()) || (previous && previous.id !== next.id)) {
+      if (!isStudioFocusSession(next) || (previous && previous.id !== next.id)) {
         throw new Error('Invalid focus session.');
       }
       await setAppMetaJson(tx, appMetaKeys.studioFocus, next);
@@ -354,7 +358,14 @@ export async function recordStudioFocus(input: StudioFocusLog) {
     studioLog: input,
     meta: { linkedTodoId: target?.id, linkedTodoTitle: target?.title },
   });
-  return { id, inserted, durationSeconds: plan.durationSeconds };
+  if (inserted) return { id, inserted, durationSeconds: plan.durationSeconds };
+  // An earlier press already logged this session, perhaps with the other length.
+  const db = await getDatabase();
+  const logged = await db.getFirstAsync<Pick<PomodoroSession, 'duration_seconds'>>(
+    'SELECT duration_seconds FROM pomodoro_sessions WHERE id = ?',
+    [id],
+  );
+  return { id, inserted, durationSeconds: logged?.duration_seconds ?? plan.durationSeconds };
 }
 
 export async function getPomodoroSettings(): Promise<PomodoroSettings> {

@@ -58,6 +58,60 @@ describe('studio focus persistence', () => {
     expect(await intents()).toEqual([]);
   });
 
+  it('logs just the planned length through the same single finish', async () => {
+    const paused = toggleStudioFocus(session, start + 30 * MIN);
+    await data.changeStudioFocus(null, paused);
+    await db.execAsync(`CREATE TRIGGER block BEFORE INSERT ON pomodoro_sessions
+      BEGIN SELECT RAISE(ABORT, 'blocked'); END;`);
+    const planned = { kind: 'finish', session: paused, plannedOnly: true } as const;
+    await expect(data.recordStudioFocus(planned)).rejects.toThrow('blocked');
+    // The overtime survives a failed press, so either length can still be chosen.
+    expect((await data.recoverStudioFocus()).session).toEqual(paused);
+    await db.execAsync('DROP TRIGGER block');
+
+    // Two tabs choose differently at once, then one retries: the first one counts.
+    const full = { kind: 'finish', session: paused } as const;
+    const results = await Promise.all([
+      data.recordStudioFocus(planned),
+      data.recordStudioFocus(full),
+    ]);
+    results.push(await data.recordStudioFocus(full));
+    expect(results.map((result) => result.inserted)).toEqual([true, false, false]);
+    expect(results.map((result) => result.durationSeconds)).toEqual([1500, 1500, 1500]);
+    expect(
+      await db.getAllAsync(
+        'SELECT id, started_at, ended_at, duration_seconds FROM pomodoro_sessions',
+      ),
+    ).toEqual([
+      {
+        id: session.id,
+        started_at: new Date(start).toISOString(),
+        ended_at: new Date(start + 25 * MIN).toISOString(),
+        duration_seconds: 1500,
+      },
+    ]);
+    expect(await intents()).toEqual([{ id: session.id, operation: 'create' }]);
+    expect(await stored()).toBeNull();
+  });
+
+  it('keeps, settles and logs a session after the clock is set back two days', async () => {
+    const ahead = start + 2 * 24 * 60 * MIN;
+    const wrong = { ...session, startedAtMs: ahead, resumedAtMs: null, accumulatedMs: 10 * MIN };
+    await data.changeStudioFocus(null, wrong);
+    const { session: settled } = await data.recoverStudioFocus();
+    expect(settled).toMatchObject({ id: session.id, accumulatedMs: 10 * MIN, resumedAtMs: null });
+    // Settled once and stored, so Finish still matches the stored session.
+    expect(await stored()).toBe(JSON.stringify(settled));
+    expect((await data.recoverStudioFocus()).session).toEqual(settled);
+    await data.recordStudioFocus({ kind: 'finish', session: settled! });
+    const row = await db.getFirstAsync<{ ended_at: string; duration_seconds: number }>(
+      'SELECT ended_at, duration_seconds FROM pomodoro_sessions',
+    );
+    expect(row?.duration_seconds).toBe(600);
+    expect(Date.parse(row!.ended_at)).toBeLessThanOrEqual(Date.now());
+    expect(await intents()).toHaveLength(1);
+  });
+
   it('leaves the session alone when the legacy timer is reconciled at boot', async () => {
     await data.changeStudioFocus(null, session);
     expect(await data.reconcilePomodoroActiveTimerAtBoot()).toEqual({ status: 'none' });
