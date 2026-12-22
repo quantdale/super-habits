@@ -21,7 +21,7 @@ function deriveKcalFromMacros(
 }
 
 function getMealDialog(page: Page): Locator {
-  return page.getByRole('dialog').filter({ hasText: 'Log a Meal' }).first();
+  return page.getByRole('dialog', { name: 'Log food' }).first();
 }
 
 async function getMealModalScope(page: Page): Promise<Page | Locator> {
@@ -45,10 +45,10 @@ async function waitForBrowserTaskTurn(page: Page): Promise<void> {
 }
 
 /**
- * Ensure V2 `FlavorKitchenScreen`'s "Log a Meal" modal is open and stable.
+ * Ensure the Nutrition "Log food" dialog is open and stable.
  * In tight sequential loops (e.g. logging multiple meals back-to-back), waits
  * for any in-flight save/close transition to settle before deciding whether to
- * reuse an already-open dialog or reopen it via "Plate Meal".
+ * reuse an already-open dialog or reopen it via "Log food".
  */
 async function ensureMealModalOpen(page: Page): Promise<Page | Locator> {
   const dialog = getMealDialog(page);
@@ -72,11 +72,11 @@ async function ensureMealModalOpen(page: Page): Promise<Page | Locator> {
     !(await dialogInput.isVisible().catch(() => false))
   ) {
     const panel = page.locator('#sh-section-panel-calories');
-    const panelTrigger = panel.getByRole('button', { name: 'Plate Meal', exact: true }).first();
+    const panelTrigger = panel.getByRole('button', { name: 'Log food', exact: true }).first();
     if ((await panelTrigger.count()) > 0) {
       await panelTrigger.click();
     } else {
-      await page.getByRole('button', { name: 'Plate Meal', exact: true }).first().click();
+      await page.getByRole('button', { name: 'Log food', exact: true }).first().click();
     }
     await dialog.waitFor({ state: 'visible', timeout: 15_000 });
     await dialogInput.waitFor({ state: 'visible', timeout: 15_000 });
@@ -86,9 +86,9 @@ async function ensureMealModalOpen(page: Page): Promise<Page | Locator> {
   return dialog;
 }
 
-/** Locate a V2 `FlavorKitchenScreen` modal field by its KickerLabel text. */
+/** Locate a `LogFoodSheet` field by its accessible name. */
 function mealFieldByLabel(scope: Page | Locator, label: string): Locator {
-  return scope.getByText(label, { exact: true }).locator('..').locator('input').first();
+  return scope.getByLabel(label, { exact: true }).first();
 }
 
 async function fillMacrosInScope(
@@ -100,17 +100,11 @@ async function fillMacrosInScope(
 ) {
   const derivedKcal = deriveKcalFromMacros(protein, carbs, fats, fiber);
   if (derivedKcal !== null) {
-    await mealFieldByLabel(scope, 'KCAL').fill(String(derivedKcal));
+    await mealFieldByLabel(scope, 'Calories (kcal)').fill(String(derivedKcal));
   }
-  await mealFieldByLabel(scope, 'PRO (g)').fill(protein);
-  await mealFieldByLabel(scope, 'CARB (g)').fill(carbs);
-  await mealFieldByLabel(scope, 'FAT (g)').fill(fats);
-  // FlavorKitchenScreen currently persists fiber as 0 without a dedicated input;
-  // fill it automatically if a future modal revision exposes a FIBER (g) field.
-  const fiberLabel = scope.getByText(/^FIBER\b/i).first();
-  if ((await fiberLabel.count()) > 0) {
-    await fiberLabel.locator('..').locator('input').first().fill(fiber);
-  }
+  await mealFieldByLabel(scope, 'Protein (g)').fill(protein);
+  await mealFieldByLabel(scope, 'Carbs (g)').fill(carbs);
+  await mealFieldByLabel(scope, 'Fat (g)').fill(fats);
 }
 
 export async function fillCalorieMacrosOnly(
@@ -125,13 +119,12 @@ export async function fillCalorieMacrosOnly(
 }
 
 /**
- * Clicks V2 `FlavorKitchenScreen`'s "Plate Meal" submit button inside the open
- * meal modal (`Log a Meal`). Uses `force: true` so negative/boundary tests that
- * attempt to submit an empty meal name do not time out on a disabled button.
+ * Clicks the "Log food" submit button inside the open dialog. Uses `force: true`
+ * so negative/boundary tests that attempt to submit an empty meal name do not time out on a disabled button.
  */
 export async function clickCaloriesAddEntry(page: Page) {
   const scope = await getMealModalScope(page);
-  await scope.getByRole('button', { name: 'Plate Meal', exact: true }).last().click({
+  await scope.getByRole('button', { name: 'Log food', exact: true }).last().click({
     force: true,
     timeout: 30_000,
   });

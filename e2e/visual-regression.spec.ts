@@ -438,7 +438,7 @@ test.describe('W15 primary destinations', () => {
     await expect(
       page
         .locator('#sh-section-panel-calories')
-        .getByRole('button', { name: 'Plate Meal', exact: true }),
+        .getByRole('button', { name: 'Log food', exact: true }),
     ).toBeVisible({ timeout: 20_000 });
     await capture(page, 'calories-390-light');
   });
@@ -451,7 +451,7 @@ test.describe('W15 primary destinations', () => {
     await expect(
       page
         .locator('#sh-section-panel-calories')
-        .getByRole('button', { name: 'Plate Meal', exact: true }),
+        .getByRole('button', { name: 'Log food', exact: true }),
     ).toBeVisible({ timeout: 20_000 });
     await capture(page, 'calories-390-dark');
   });

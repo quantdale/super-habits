@@ -17,7 +17,7 @@ import { seedFixture } from './helpers/seed';
  *     cannot see (`aria-hidden`/`inert`/CSS-hidden ancestor, or a box parked
  *     outside the viewport).
  *  2. **Overlay contract** — V2 modal dialogs (`New Habit`, `Add to Your Day`,
- *     `Plate a Dish`, `Settings`) trap focus while open, close on Escape, and
+ *     `Log food`, `Settings`) trap focus while open, close on Escape, and
  *     return focus to the control that opened them.
  *  3. **Key parity** — Enter and Space activate interactive controls (task
  *     completion checkbox, habit check-in, section rail tab, focus preset).
@@ -314,8 +314,8 @@ const OVERLAYS: Record<
   'quick-add': { section: 'overview', dialog: 'Add to Your Day', opener: 'Quick Add' },
   'plate-dish': {
     section: 'calories',
-    dialog: 'Plate a Dish',
-    opener: 'Plate Meal',
+    dialog: 'Log food',
+    opener: 'Log food',
     scopePanel: true,
   },
   settings: { section: 'overview', dialog: 'Settings', opener: 'Open settings' },

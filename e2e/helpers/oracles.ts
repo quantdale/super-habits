@@ -13,7 +13,7 @@ const SECTION_HEADINGS: Record<keyof typeof TAB_LABELS, string | RegExp> = {
   habits: 'Habits',
   pomodoro: 'Focus',
   workout: /Workout Arena|LIVE SESSION/i,
-  calories: 'Nutrition Table',
+  calories: 'Nutrition',
   momentum: 'Passport',
   health: 'Health',
 };

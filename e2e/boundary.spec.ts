@@ -204,12 +204,11 @@ test.describe('Calories — boundary inputs', () => {
     await goToTab(page, 'calories');
     await fillCalorieMacrosOnly(page, '10', '0', '0', '0');
     const submitBtn = page
-      .getByRole('dialog')
-      .filter({ hasText: 'Log a Meal' })
-      .getByRole('button', { name: 'Plate Meal', exact: true });
+      .getByRole('dialog', { name: 'Log food' })
+      .getByRole('button', { name: 'Log food', exact: true });
     await expect(submitBtn).toBeDisabled();
     await clickCaloriesAddEntry(page);
-    await expect(page.getByText('Log a Meal', { exact: true })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Log food' })).toBeVisible();
     await expect(page.locator('body')).not.toContainText('NaN kcal');
     const rows = await queryRows(
       page,
@@ -246,10 +245,10 @@ test.describe('Calories — boundary inputs', () => {
       });
     }
     const panel = page.locator('#sh-section-panel-calories');
-    await expect(panel.getByText('Plated Meals (20)', { exact: true })).toBeVisible({
+    await expect(panel.getByRole('button', { name: /, 20 entries, 2,000 kcal$/ })).toBeVisible({
       timeout: 20_000,
     });
-    await expect(panel.getByText('2000 kcal', { exact: true }).first()).toBeVisible({
+    await expect(panel.getByText('2,000 kcal', { exact: true }).first()).toBeVisible({
       timeout: 20_000,
     });
     await expect(page.locator('body')).not.toContainText('NaN');

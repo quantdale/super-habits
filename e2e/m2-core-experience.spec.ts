@@ -148,12 +148,12 @@ test.describe('M2 — Nutrition rename & meal macro logging', () => {
   test('shows Nutrition tab/heading and logs a meal with exact persisted macros', async ({
     page,
   }) => {
-    // User-facing rename: rail tab reads "Nutrition", screen heading reads "Nutrition Table".
+    // User-facing rename: rail tab reads "Nutrition", so does the screen heading.
     await expect(sectionTab(page, 'Nutrition')).toBeVisible();
     await expect(
       page
         .locator('#sh-section-panel-calories')
-        .getByText('Nutrition Table', { exact: true })
+        .getByRole('heading', { name: 'Nutrition', exact: true })
         .first(),
     ).toBeVisible();
 

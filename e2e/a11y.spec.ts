@@ -305,16 +305,16 @@ test.describe('Accessibility conformance', () => {
       dialogName: 'Add to Your Day',
     },
     {
-      name: 'Plate a Dish',
+      name: 'Log food',
       open: async (page: Page) => {
         await switchSection(page, 'calories');
         await page
           .locator('#sh-section-panel-calories')
-          .getByRole('button', { name: 'Plate Meal', exact: true })
+          .getByRole('button', { name: 'Log food', exact: true })
           .first()
           .click();
       },
-      dialogName: 'Plate a Dish',
+      dialogName: 'Log food',
     },
   ]) {
     test(`the ${overlay.name} overlay traps keyboard focus`, async ({ page }) => {
@@ -468,13 +468,13 @@ test.describe('Accessibility conformance', () => {
     await switchSection(page, 'calories');
     await page
       .locator('#sh-section-panel-calories')
-      .getByRole('button', { name: 'Plate Meal', exact: true })
+      .getByRole('button', { name: 'Log food', exact: true })
       .first()
       .click();
-    const mealDialog = page.getByRole('dialog', { name: 'Plate a Dish' });
+    const mealDialog = page.getByRole('dialog', { name: 'Log food' });
     await expect(mealDialog).toBeVisible({ timeout: 15_000 });
     await expect(mealDialog).toHaveAttribute('aria-modal', 'true');
     await mealDialog.getByRole('button', { name: /Close/i }).first().click();
-    await expect(page.getByRole('dialog', { name: 'Plate a Dish' })).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'Log food' })).toHaveCount(0);
   });
 });

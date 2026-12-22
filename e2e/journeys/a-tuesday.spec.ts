@@ -219,7 +219,7 @@ defineJourney({
       run: async ({ page }) => {
         await switchSection(page, 'calories');
         await fillCaloriesMacros(page, 'Scrambled eggs 🍳', '12', '1', '8', '0');
-        const dialog = page.getByRole('dialog').filter({ hasText: 'Log a Meal' }).first();
+        const dialog = page.getByRole('dialog', { name: 'Log food' });
         await dialog.getByRole('button', { name: 'Breakfast', exact: true }).click();
         await clickCaloriesAddEntry(page);
 

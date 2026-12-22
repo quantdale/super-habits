@@ -152,7 +152,7 @@ defineJourney({
         await expect(caloriesPanel.getByText('0 / 2,400 kcal')).toBeVisible({
           timeout: 15_000,
         });
-        await expect(caloriesPanel.getByText('Goal 2400 kcal/day', { exact: true })).toBeVisible();
+        await expect(caloriesPanel.getByText('Goal 2,400 kcal/day', { exact: true })).toBeVisible();
         // With the default 2000 kcal goal the header would read 0 / 2,000 kcal.
         await expect(caloriesPanel.getByText('0 / 2,000 kcal')).toHaveCount(0);
 
@@ -178,7 +178,7 @@ defineJourney({
         await expect(
           page
             .locator('#sh-section-panel-calories')
-            .getByText('Goal 2400 kcal/day', { exact: true }),
+            .getByText('Goal 2,400 kcal/day', { exact: true }),
         ).toBeVisible();
 
         // --- Negative oracle: no calorie rows were created by the settings change. ---

@@ -294,32 +294,34 @@ defineJourney({
         await goToSection(page, 'calories');
         await expectSectionActive(page, 'calories');
         const panel = page.locator('#sh-section-panel-calories');
-        await expect(panel.getByText('TODAY’S DIARY', { exact: true })).toBeVisible();
+        await expect(
+          panel.getByRole('heading', { name: 'Today’s meals', exact: true }),
+        ).toBeVisible();
 
         const MEAL_LABELS: Record<string, string> = {
           breakfast: 'Breakfast',
           lunch: 'Lunch',
           dinner: 'Dinner',
-          snack: 'Snacks & Drinks',
+          snack: 'Snack',
         };
         for (const [ml, { total }] of meal) {
           const label = MEAL_LABELS[ml] ?? ml;
           await expect(panel.getByText(label, { exact: true }).first()).toBeVisible();
-          await expect(panel.getByText(`${total} kcal`, { exact: true }).first()).toBeVisible();
+          await expect(
+            panel.getByText(`${total.toLocaleString('en-US')} kcal`, { exact: true }).first(),
+          ).toBeVisible();
         }
         // The seeded 0-kcal entry is today's unique breakfast row.
         await expect(panel.getByText('Oatmeal 🥣', { exact: true }).first()).toBeVisible();
 
         // Filter-input response (D14 ≤ 500ms): Global Pantry (90) search input.
-        await panel.getByText('Global Pantry (90)', { exact: true }).click();
-        const pantrySearch = panel.getByPlaceholder(
-          'Search 90 world foods (adobo, ramen, khachapuri, boba, vegan)...',
-          { exact: true },
-        );
+        await panel.getByRole('button', { name: 'Browse the food pantry', exact: true }).click();
+        const logDialog = page.getByRole('dialog', { name: 'Log food' });
+        const pantrySearch = logDialog.getByLabel('Search pantry');
         await expect(pantrySearch).toBeVisible({ timeout: 10_000 });
         const t0 = Date.now();
         await pantrySearch.fill('ramen');
-        await expect(panel.getByText(/Ramen/i).first()).toBeVisible({ timeout: 5_000 });
+        await expect(logDialog.getByText(/Ramen/i).first()).toBeVisible({ timeout: 5_000 });
         const pantrySearchMs = Date.now() - t0;
         pantryInputObservedMs = pantrySearchMs;
         expect(
@@ -489,7 +491,7 @@ const SECTION_HEADINGS: Record<SectionName, string | RegExp> = {
   habits: 'Habits',
   pomodoro: 'Focus',
   workout: 'Workout Arena',
-  calories: 'Nutrition Table',
+  calories: 'Nutrition',
 };
 
 // ---------------------------------------------------------------------------

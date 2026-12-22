@@ -425,7 +425,7 @@ test.describe('PWA update never loses local work', () => {
     // Open V2 FlavorKitchenScreen's "Plate a Dish" modal and enter an unsaved draft.
     await page
       .locator('#sh-section-panel-calories')
-      .getByRole('button', { name: 'Plate Meal', exact: true })
+      .getByRole('button', { name: 'Log food', exact: true })
       .first()
       .click();
     const mealNameInput = page.getByRole('textbox', { name: 'Meal name', exact: true });

@@ -63,7 +63,7 @@ tags:
 - waitForAnimationToEnd:
     timeout: 8000
 - extendedWaitUntil:
-    visible: 'Nutrition Table'
+    visible: 'Log food'
     timeout: 30000
 - waitForAnimationToEnd:
     timeout: 8000
