@@ -3,7 +3,6 @@ import { View } from 'react-native';
 import { MonumentMedallion } from '@/reboot/components/monument3d/MonumentMedallion';
 import { MONUMENTS_BY_ID, type MonumentId } from '@/reboot/progression/almanacCatalog';
 import {
-  COLLECTIBLE_THRESHOLD,
   MAX_STRUCTURAL_STAGES,
   type AlmanacCollectionEntry,
 } from '@/reboot/progression/almanacEngine';
@@ -21,8 +20,6 @@ import { formatMonthDay, nextFestivalDates } from './passportModel';
 
 type OpenMonument = (id: MonumentId) => void;
 
-const STAGES_TO_COLLECT = Math.ceil(COLLECTIBLE_THRESHOLD * MAX_STRUCTURAL_STAGES);
-
 function stateOf(entry: AlmanacCollectionEntry, building: boolean): CollectionState {
   if (entry.unlocked) return entry.bestEmbellishmentTier >= 4 ? 'radiant' : 'earned';
   return building ? 'building' : 'locked';
@@ -38,7 +35,7 @@ function TodaysMonument({ onOpen }: { onOpen: OpenMonument }) {
     ? 'Collected today'
     : today.scheduledCount === 0
       ? 'No habits scheduled today'
-      : `Stage ${stage} of ${MAX_STRUCTURAL_STAGES}, collected at ${STAGES_TO_COLLECT}`;
+      : `Stage ${stage} of ${MAX_STRUCTURAL_STAGES}`;
   const earned = almanacCollection.byMonumentId[monument.id]?.unlocked ?? false;
   return (
     <CurrentCard

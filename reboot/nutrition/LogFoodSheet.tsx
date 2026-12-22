@@ -367,6 +367,7 @@ export function LogFoodSheet({
     <V2ModalDialog
       visible
       title="Log food"
+      align="top"
       backdropStyle={{ padding: 10 }}
       focusFirstInput={initialView === 'entry'}
       onClose={onClose}
