@@ -48,7 +48,7 @@ function rememberCelebration(dayKey: string) {
 export type FinishOptions = {
   /** Something the item completed, such as a grown plant, shown in place of the day's art. */
   earned?: Pick<MilestonePayload, 'art' | 'accentColor' | 'ctaLabel'>;
-  /** Says that the day is done without taking over the screen. */
+  /** Says that the day is done without taking over the screen, still naming the item. */
   quiet?: boolean;
 };
 
@@ -155,7 +155,9 @@ export function useDayFinish(data: ReturnType<typeof useRebootData>) {
       title: moment === 'day' ? 'All done today!' : 'All habits done!',
       subtitle:
         moment === 'day'
-          ? `${all} of ${all} done`
+          ? quiet
+            ? item.subtitle
+            : `${all} of ${all} done`
           : `${built}. ${tasksLeft} ${tasksLeft === 1 ? 'task' : 'tasks'} left.`,
       color: palette.green,
       sound: 'celebrate',
