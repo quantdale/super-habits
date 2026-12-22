@@ -280,7 +280,11 @@ export function computeTaskConservatoryState(
   todos: Todo[],
   todayKey: string,
   preferredNextSpeciesId?: PlantSpeciesId | null,
+  plantedSpecies: Readonly<Record<string, string>> = {},
 ): TaskConservatoryState {
+  /** The recorded species counts as this plant's choice; without one it keeps the default. */
+  const plantedAs = (plantNumber: number) =>
+    getSpeciesForPlantNumber(plantNumber, plantedSpecies[plantNumber] as PlantSpeciesId);
   const completed: Todo[] = [];
   let completedTodayCount = 0;
 
@@ -306,7 +310,7 @@ export function computeTaskConservatoryState(
     const plantNumber = i + 1;
     const cycle = Math.floor((plantNumber - 1) / TOTAL_SPECIES_COUNT) + 1;
     const cultivarTier = getCultivarTierForCycle(cycle);
-    const speciesId = getSpeciesForPlantNumber(plantNumber);
+    const speciesId = plantedAs(plantNumber);
     const chunkStart = i * TASKS_PER_PLANT;
     const chunk = completed.slice(chunkStart, chunkStart + TASKS_PER_PLANT);
     const firstTs = chunk.length > 0 ? getTaskTimestamp(chunk[0]) : '';
@@ -334,7 +338,10 @@ export function computeTaskConservatoryState(
   const activePlantNumber = totalMatureCount + 1;
   const activeCycle = Math.floor((activePlantNumber - 1) / TOTAL_SPECIES_COUNT) + 1;
   const activeCultivarTier = getCultivarTierForCycle(activeCycle);
-  const activeSpeciesId = getSpeciesForPlantNumber(activePlantNumber, preferredNextSpeciesId);
+  const activeSpeciesId =
+    remainder > 0 && plantedSpecies[activePlantNumber]
+      ? plantedAs(activePlantNumber)
+      : getSpeciesForPlantNumber(activePlantNumber, preferredNextSpeciesId);
   const activeSpecies = PLANT_SPECIES_BY_ID[activeSpeciesId];
   const growthStep = remainder;
   const tasksCompletedInPlant = remainder;

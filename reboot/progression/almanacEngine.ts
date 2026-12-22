@@ -529,12 +529,15 @@ export function computeTodayAlmanacState(
  * - If every active festival on that date had ALREADY been credited on an
  *   earlier day of its occurrence year (e.g. Day 2+ of a multi-day festival),
  *   the regular calendar monument for that day-of-month is ALSO credited.
+ * - If the regular calendar monument was chosen on a festival day
+ *   (`chosenByDate`), it is credited as well, because it was the one shown.
  * - If no festival is active, the regular calendar monument is credited.
  */
 export function deriveHistoricalMonumentStamps(
   habits: readonly Habit[],
   allCompletions: readonly HabitCompletionEntry[],
   todayKey: string,
+  chosenByDate: Readonly<Record<string, string>> = {},
 ): MonumentStampRecord[] {
   const countsByDate = new Map<string, Record<string, number>>();
   for (const row of allCompletions) {
@@ -594,7 +597,7 @@ export function deriveHistoricalMonumentStamps(
         });
       }
 
-      if (allAlreadyCreditedEarlier) {
+      if (allAlreadyCreditedEarlier || chosenByDate[dateKey] === calendarMonument.id) {
         stamps.push({
           monumentId: calendarMonument.id,
           dateKey,

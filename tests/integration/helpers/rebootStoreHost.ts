@@ -41,7 +41,14 @@ function fakeContainer() {
   };
 }
 
-export async function mountRebootStore({ untilLoaded = true } = {}): Promise<RebootStoreHost> {
+export async function mountRebootStore({
+  untilLoaded = true,
+  use,
+}: {
+  untilLoaded?: boolean;
+  /** Runs in every render of the store's child, so it may call hooks. */
+  use?: (data: RebootDataContextValue) => void;
+} = {}): Promise<RebootStoreHost> {
   vi.stubGlobal('window', { event: undefined, HTMLIFrameElement: class {} });
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   // Imported here, after `freshDatabase()` has reset the module registry.
@@ -55,6 +62,7 @@ export async function mountRebootStore({ untilLoaded = true } = {}): Promise<Reb
   function Probe() {
     const data = useRebootData();
     const session = useRebootSession();
+    use?.(data);
     Object.assign(seen, { data, session });
     return null;
   }

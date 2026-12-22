@@ -287,6 +287,24 @@ describe('computeTaskConservatoryState (20-Stage Progression Engine)', () => {
     expect(state.activePlant.tasksRemaining).toBe(15);
   });
 
+  it('keeps the species each plant after the 24th was planted as', () => {
+    const todos = makeCompletedTodos(530);
+    const grown = (planted?: Record<string, string>) =>
+      computeTaskConservatoryState(todos, '2026-06-01', 'fern', planted);
+    const defaults = grown().matureSpecimens.map((plant) => plant.speciesId);
+    const kept = grown({ 1: 'sakura', 25: 'sakura', 26: 'not-a-plant', 27: 'baobab' });
+    // The first 24 are fixed, and an unknown or missing record keeps the default.
+    expect(kept.matureSpecimens.map((plant) => plant.speciesId)).toEqual(
+      defaults.map((id, index) => (index === 24 ? 'sakura' : id)),
+    );
+    // A plant that has started keeps its species; only an unplanted seed follows the choice.
+    expect(kept.activePlant).toMatchObject({ plantNumber: 27, speciesId: 'baobab' });
+    const unplanted = computeTaskConservatoryState(todos.slice(0, 520), '2026-06-01', 'sakura', {
+      27: 'baobab',
+    });
+    expect(unplanted.activePlant).toMatchObject({ plantNumber: 27, speciesId: 'sakura' });
+  });
+
   it('completes Cycle 1 at 480 tasks, enables next-seed choice at Stage 0, honors preferredNextSpeciesId, and locks at Stage >= 1', () => {
     // During Cycle 1 (e.g., 20 tasks), preferredNextSpeciesId is ignored and canChooseNextSeed is false
     const cycle1Check = computeTaskConservatoryState(
