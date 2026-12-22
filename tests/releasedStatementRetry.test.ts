@@ -1,10 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { retryReleasedPrepare } from '@/core/db/releasedStatementRetry';
 
-const released = () =>
-  Object.assign(new Error('Cannot use shared object that was already released'), {
-    code: 'ERR_USING_RELEASED_SHARED_OBJECT',
-  });
+const released = (code = 'ERR_USING_RELEASED_SHARED_OBJECT') =>
+  Object.assign(new Error('Cannot use shared object that was already released'), { code });
 
 function database(prepare: (source: string) => Promise<unknown>) {
   return {
@@ -23,7 +21,7 @@ describe('retryReleasedPrepare', () => {
     const prepare = vi
       .fn()
       .mockRejectedValueOnce(released())
-      .mockRejectedValueOnce(released())
+      .mockRejectedValueOnce(released('ERR_INVALID_SHARED_OBJECT_ID'))
       .mockResolvedValue('statement');
 
     await expect(retryReleasedPrepare(database(prepare)).runAsync('SELECT 1')).resolves.toBe(
