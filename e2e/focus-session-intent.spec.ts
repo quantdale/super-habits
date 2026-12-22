@@ -281,6 +281,32 @@ test.describe('Focus session intent', () => {
     ).toEqual([]);
   });
 
+  test('the away notice gives the session total, and a glance away needs none', async ({
+    page,
+  }) => {
+    const hide = (hidden: boolean) =>
+      page.evaluate((value) => {
+        Object.defineProperty(document, 'hidden', { configurable: true, get: () => value });
+        document.dispatchEvent(new Event('visibilitychange'));
+      }, hidden);
+    const notice = panelOf(page).getByText(/kept counting while you were away/);
+    await switchSection(page, 'pomodoro');
+    await button(page, 'Start').click();
+    await expect(button(page, 'Pause')).toBeVisible();
+    await page.clock.fastForward(10 * MIN);
+
+    await hide(true);
+    await page.clock.fastForward(5_000);
+    await hide(false);
+    await expect(panelOf(page).getByText(/^14:\d{2}$/)).toBeVisible();
+    await expect(notice).toHaveCount(0);
+
+    await hide(true);
+    await page.clock.fastForward(5 * MIN);
+    await hide(false);
+    await expect(notice).toHaveText('It kept counting while you were away. Session total: 15m.');
+  });
+
   test('a forgotten session says so after a reload and can log just the planned length', async ({
     page,
   }) => {
@@ -296,7 +322,7 @@ test.describe('Focus session intent', () => {
     await page.clock.fastForward(890 * MIN);
     await reload(page);
     await expect(
-      panelOf(page).getByText('It kept counting while you were away: 15h 30m.'),
+      panelOf(page).getByText('It kept counting while you were away. Session total: 15h 30m.'),
     ).toBeVisible();
     await expect(button(page, 'Finish 15h 30m')).toBeVisible();
     expect(await sessions(page)).toEqual([]);

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Image, Pressable, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -16,16 +16,17 @@ import {
   rowNeighbours,
   sectionHeadingProps,
 } from '@/reboot/components/rowFocus';
-import { describeCheckIn, type CheckInFeedback } from '@/reboot/habits/checkInFeedback';
+import { describeCheckIn } from '@/reboot/habits/checkInFeedback';
 import { NEW_HABIT_DRAFT, type HabitDraft } from '@/reboot/habits/habitGarden';
 import { saveHabit } from '@/reboot/store/saveHabit';
 import { dateKeyToLocalDate } from '@/lib/time';
 import { getSaveFailureMessage } from '@/core/storage/storageSafety';
 import type { AppDestination } from '@/core/providers/navigationContext';
 import type { Habit, Todo } from '@/core/db/types';
-import { DailyArt, FinishedArt, TaskCheckbox, TaskFacts } from './DailyList';
-import { dailyHabits, dailyTasks, finishMoment, habitTarget } from './dailyChecklist';
+import { DailyArt, TaskCheckbox, TaskFacts } from './DailyList';
+import { habitTarget } from './dailyChecklist';
 import { useDailyColumns } from './useDailyColumns';
+import { useDayFinish } from './useDayFinish';
 
 // Each world's vista, with the sky colour it fades into behind the text.
 const VISTAS = {
@@ -40,9 +41,6 @@ const SHOWCASE_WIDTH = 1440;
 
 const SECTION_HEADING = { habits: 'today-habits-heading', tasks: 'today-tasks-heading' } as const;
 
-/** The day whose full celebration has been shown, kept while studios unmount and remount. */
-const celebration = { dayKey: '' };
-
 /** Date, greeting and today's checklist total, set in the current world. */
 function DayHeader({
   todayKey,
@@ -52,6 +50,7 @@ function DayHeader({
   wide,
   showcase,
   finishedArt,
+  action,
   children,
 }: {
   todayKey: string;
@@ -63,6 +62,8 @@ function DayHeader({
   showcase: boolean;
   /** Drawn at rest once everything due is done. */
   finishedArt: (size: number) => React.ReactNode;
+  /** Sits between the text and the vista on wide canvases. */
+  action?: React.ReactNode;
   children?: React.ReactNode;
 }) {
   const { palette, themeId } = useWorldTheme();
@@ -107,39 +108,51 @@ function DayHeader({
       <View
         style={{
           minHeight: wide ? 136 : 118,
-          justifyContent: 'center',
+          flexDirection: 'row',
+          alignItems: 'center',
           paddingHorizontal: wide ? 24 : 16,
           paddingVertical: 14,
           gap: 8,
         }}
       >
-        <View style={{ maxWidth: '72%' }}>
-          <Text style={{ ...STUDIO_TYPE.label, color: palette.inkSoft }}>
-            {dateKeyToLocalDate(todayKey).toLocaleDateString('en-US', {
-              weekday: 'long',
-              month: 'short',
-              day: 'numeric',
-            })}
-          </Text>
-          <Text accessibilityRole="header" style={{ ...STUDIO_TYPE.title, color: palette.ink }}>
-            {allDone ? 'All done today' : greeting}
-          </Text>
-        </View>
-        <View style={{ width: '54%', maxWidth: 260, gap: 6 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-            {allDone ? <Ionicons name="checkmark-circle" size={18} color={palette.green} /> : null}
-            <Text
-              accessibilityLiveRegion="polite"
-              style={{ ...STUDIO_TYPE.label, flexShrink: 1, color: palette.ink }}
-            >
-              {total ? `${done} of ${total} done` : incomplete ? 'Not fully loaded' : 'Clear slate'}
+        <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: wide ? 'auto' : 0, gap: 8 }}>
+          <View style={{ maxWidth: wide ? undefined : '72%' }}>
+            <Text style={{ ...STUDIO_TYPE.label, color: palette.inkSoft }}>
+              {dateKeyToLocalDate(todayKey).toLocaleDateString('en-US', {
+                weekday: 'long',
+                month: 'short',
+                day: 'numeric',
+              })}
+            </Text>
+            <Text accessibilityRole="header" style={{ ...STUDIO_TYPE.title, color: palette.ink }}>
+              {allDone ? 'All done today' : greeting}
             </Text>
           </View>
-          {total ? (
-            <GlossyProgressBar ratio={done / total} color={palette.green} height={10} />
-          ) : null}
+          <View style={{ width: wide ? '100%' : '54%', maxWidth: 260, gap: 6 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+              {allDone ? (
+                <Ionicons name="checkmark-circle" size={18} color={palette.green} />
+              ) : null}
+              <Text
+                accessibilityLiveRegion="polite"
+                style={{ ...STUDIO_TYPE.label, flexShrink: 1, color: palette.ink }}
+              >
+                {total
+                  ? `${done} of ${total} done`
+                  : incomplete
+                    ? 'Not fully loaded'
+                    : 'Clear slate'}
+              </Text>
+            </View>
+            {total ? (
+              <GlossyProgressBar ratio={done / total} color={palette.green} height={10} />
+            ) : null}
+          </View>
+          {children}
         </View>
-        {children}
+        {action ? <View>{action}</View> : null}
+        {/* Room for the vista, given up before the greeting is. */}
+        {wide ? <View style={{ width: showcase ? 414 : 236, flexShrink: 1000 }} /> : null}
       </View>
     </TactileCard>
   );
@@ -365,11 +378,10 @@ export function SanctuaryHome({
   const togglingIds = useRef(new Set<string>());
   // Finished work stays reviewable; it opens by itself only once nothing is left to do.
   const [shown, setShown] = useState<{ habits?: boolean; tasks?: boolean }>({});
-  const habits = dailyHabits(data.dueHabits, data.todayHabitCounts, data.todayKey);
-  const tasks = dailyTasks(data.todos, data.todayKey);
+  const day = useDayFinish(data);
+  const { habits, tasks, incomplete, finishedArt } = day;
   const total = data.dueHabits.length + tasks.pending.length + tasks.completed.length;
   const done = habits.completed.length + tasks.completed.length;
-  const incomplete = !!data.loadError;
   const allDone = !incomplete && total > 0 && done === total;
   // Reserve space for the other checklist, including an unabridged long first row.
   const longRows =
@@ -379,75 +391,6 @@ export function SanctuaryHome({
   const taskLimit = wide || !habits.pending.length ? 6 : 3;
 
   const monument = data.almanacToday.activeMonument;
-  const { activePlant } = data.taskConservatory;
-  const finishedArt = (size: number) => (
-    <FinishedArt
-      monument={data.dueHabits.length ? monument : null}
-      plant={tasks.completed.length || !data.dueHabits.length ? activePlant : null}
-      size={size}
-    />
-  );
-
-  // Saves overlap when items are ticked quickly, so each one reads the day as it is by then.
-  const latest = useRef({ habits, tasks, incomplete, almanac: data.almanacToday, finishedArt });
-  useEffect(() => {
-    latest.current = { habits, tasks, incomplete, almanac: data.almanacToday, finishedArt };
-  });
-  const finishedHere = useRef(new Set<string>());
-
-  /** Marks one finished item: the full celebration only when it was the last thing due today. */
-  function announceFinish(kind: 'habit' | 'task', id: string, item: CheckInFeedback) {
-    finishedHere.current.add(id);
-    const now = latest.current;
-    const unfinished = (items: readonly { id: string }[]) =>
-      items.filter((other) => other.id !== id && !finishedHere.current.has(other.id)).length;
-    const tasksLeft = unfinished(now.tasks.pending);
-    const moment = finishMoment({
-      kind,
-      habitsLeft: unfinished(now.habits.pending),
-      tasksLeft,
-      incomplete: now.incomplete,
-      celebrated: celebration.dayKey === data.todayKey,
-    });
-    const allHabits = now.habits.pending.length + now.habits.completed.length;
-    const all = allHabits + now.tasks.pending.length + now.tasks.completed.length;
-    const built = `${now.almanac.activeMonument.name} is complete`;
-    if (moment === 'celebrate') {
-      celebration.dayKey = data.todayKey;
-      fx.triggerMilestone({
-        title: 'All done today!',
-        subtitle: allHabits ? `${all} of ${all} done. ${built}.` : `${all} of ${all} done.`,
-        art: now.finishedArt(168),
-        accentColor: palette.green,
-        ctaLabel: 'Celebrate',
-      });
-      return;
-    }
-    fx.playSound(moment === 'item' ? item.sound : 'celebrate');
-    fx.triggerBurst(
-      moment === 'day'
-        ? {
-            title: 'All done today!',
-            subtitle: `${all} of ${all} done`,
-            color: palette.green,
-            celebratePip: true,
-          }
-        : moment === 'habits'
-          ? {
-              title: 'All habits done!',
-              subtitle: `${built}. ${tasksLeft} ${tasksLeft === 1 ? 'task' : 'tasks'} left.`,
-              color: palette.green,
-              celebratePip: true,
-            }
-          : {
-              title: item.title,
-              subtitle: item.subtitle,
-              color: item.color,
-              celebratePip: item.spark,
-            },
-    );
-  }
-
   async function changeHabit(habit: Habit, undo: boolean) {
     const target = habitTarget(habit, data.todayKey);
     const prevCount = data.todayHabitCounts[habit.id] ?? 0;
@@ -458,11 +401,10 @@ export function SanctuaryHome({
       habits.pending.map((item) => item.id),
       habit.id,
     );
-    const { almanac } = latest.current;
     try {
       if (undo) {
         await data.unpopHabit(habit);
-        finishedHere.current.delete(habit.id);
+        day.reopen(habit.id);
         fx.playSound('tap');
         void settleFocus([habit.id], SECTION_HEADING.habits);
         return;
@@ -473,28 +415,16 @@ export function SanctuaryHome({
         return;
       }
       const feedback = describeCheckIn({
-        almanac,
+        almanac: data.almanacToday,
         habit,
         target,
         prevCount,
         nextCount: result.nextCount,
         bonusColor: palette.amber,
       });
-      if (result.justFinished) {
-        // Focus settles first so that a celebration returns to it.
-        await settleFocus(others, SECTION_HEADING.habits);
-        announceFinish('habit', habit.id, feedback);
-      } else {
-        fx.playSound(feedback.sound);
-        if (feedback.moment !== 'progress') {
-          fx.triggerBurst({
-            title: feedback.title,
-            subtitle: feedback.subtitle,
-            color: feedback.color,
-            celebratePip: feedback.spark,
-          });
-        }
-      }
+      // Focus settles first so that a celebration returns to it.
+      if (result.justFinished) await settleFocus(others, SECTION_HEADING.habits);
+      day.announceCheckIn(habit.id, feedback, result.justFinished);
     } catch (err) {
       fx.showError(
         undo ? 'Could not undo check-in' : 'Could not check in habit',
@@ -514,12 +444,12 @@ export function SanctuaryHome({
     try {
       const completed = await data.flipTodo(todo);
       if (todo.completed || !completed) {
-        finishedHere.current.delete(todo.id);
+        day.reopen(todo.id);
         fx.playSound('tap');
         void settleFocus([todo.id], SECTION_HEADING.tasks);
       } else {
         await settleFocus(others, SECTION_HEADING.tasks);
-        announceFinish('task', todo.id, {
+        day.announceFinish('task', todo.id, {
           moment: 'complete',
           title: 'Task complete',
           subtitle: todo.title,
@@ -769,6 +699,7 @@ export function SanctuaryHome({
         wide={wide}
         showcase={showcase}
         finishedArt={finishedArt}
+        action={wide ? startFocus : null}
       >
         {data.isEmptyWorkspace ? (
           <TactileButton
@@ -778,19 +709,6 @@ export function SanctuaryHome({
             disabled={data.seeding}
             onPress={onRequestDemoDay}
           />
-        ) : null}
-        {wide ? (
-          <View
-            style={{
-              position: 'absolute',
-              right: showcase ? 446 : 268,
-              top: 0,
-              bottom: 0,
-              justifyContent: 'center',
-            }}
-          >
-            {startFocus}
-          </View>
         ) : null}
       </DayHeader>
       <View style={{ flexDirection: wide ? 'row' : 'column', gap: STUDIO_LAYOUT.gap }}>

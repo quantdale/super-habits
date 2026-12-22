@@ -68,3 +68,22 @@ export function followFocus(): (itemIds: readonly string[], headingId: string) =
       requestAnimationFrame(check);
     });
 }
+
+/**
+ * Focuses the control named `label` in an item's row once it can be used, if the control
+ * that had focus was disabled by the same change. Web only.
+ */
+export function focusRowControl(itemId: string, label: string): void {
+  if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+  let frames = 0;
+  const check = () => {
+    const active = document.activeElement;
+    const lost = !active || active === document.body || active.matches(':disabled');
+    const target = document
+      .getElementById(rowNativeId(itemId))
+      ?.querySelector<HTMLElement>(`[aria-label="${label}"]:not(:disabled)`);
+    if (lost && target) target.focus();
+    else if ((frames += 1) < MAX_FRAMES / 3) requestAnimationFrame(check);
+  };
+  requestAnimationFrame(check);
+}

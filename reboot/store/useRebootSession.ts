@@ -196,14 +196,15 @@ export function RebootSessionProvider({ children }: { children: React.ReactNode 
     const appSub = AppState.addEventListener('change', (state) => {
       if (state === 'active') syncNow();
     });
-    let wasHidden = false;
+    let hiddenAt: number | null = null;
     const onVisibility = () => {
       if (document.hidden) {
-        wasHidden = focusRunning;
+        hiddenAt = focusRunning ? Date.now() : null;
       } else {
         syncNow();
-        if (wasHidden) setFocusNotice('background');
-        wasHidden = false;
+        // A glance at another tab is not time away.
+        if (hiddenAt !== null && Date.now() - hiddenAt >= 60_000) setFocusNotice('background');
+        hiddenAt = null;
       }
     };
     if (Platform.OS === 'web' && typeof document !== 'undefined') {

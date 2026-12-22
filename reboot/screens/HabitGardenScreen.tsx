@@ -31,6 +31,7 @@ import {
 } from '@/reboot/components/habits/habitVisuals';
 import { MonumentInspectorModal } from '@/reboot/components/monument3d/MonumentInspectorModal';
 import { describeCheckIn } from '@/reboot/habits/checkInFeedback';
+import { useDayFinish } from './useDayFinish';
 import {
   NEW_HABIT_DRAFT,
   draftFromHabit,
@@ -104,7 +105,8 @@ function OptionButton({
 export function HabitGardenScreen() {
   const { palette } = useWorldTheme();
   const data = useRebootData();
-  const { playSound, triggerBurst, showError, triggerMilestone, reduceMotion } = useRebootFX();
+  const day = useDayFinish(data);
+  const { playSound, triggerBurst, showError, reduceMotion } = useRebootFX();
   const { activeDestination, consumePendingHabitFocus, setActiveDestination } = useAppNavigation();
   const { width } = useWindowDimensions();
 
@@ -317,27 +319,7 @@ export function HabitGardenScreen() {
         nextCount: res.nextCount,
         bonusColor: palette.amber,
       });
-      if (feedback.moment === 'collected') {
-        // 75% (Stage 16/16) is genuine, complete victory! (triggerMilestone plays 'fanfare')
-        triggerMilestone({
-          title: feedback.title,
-          subtitle: feedback.subtitle,
-          xp: 0,
-          badgeKind: 'star',
-          accentColor: feedback.color,
-          ctaLabel: 'Celebrate',
-        });
-        return;
-      }
-      playSound(feedback.sound);
-      if (feedback.moment !== 'progress') {
-        triggerBurst({
-          title: feedback.title,
-          subtitle: feedback.subtitle,
-          color: feedback.color,
-          celebratePip: feedback.spark,
-        });
-      }
+      day.announceCheckIn(habit.id, feedback, res.justFinished);
     } catch (err) {
       showError('Check-in failed', getSaveFailureMessage(err, 'Could not save habit check-in.'));
     }
@@ -347,6 +329,7 @@ export function HabitGardenScreen() {
     const settleFocus = followFocus();
     try {
       await data.unpopHabit(habit);
+      day.reopen(habit.id);
       playSound('tap');
       void settleFocus([habit.id], LIST_HEADING_ID);
     } catch (err) {

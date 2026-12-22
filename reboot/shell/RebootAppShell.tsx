@@ -40,6 +40,7 @@ import { pressedProps } from '@/reboot/components/pressedProps';
 import { STUDIO_NAV_ITEMS, type NavItem } from '@/reboot/shell/navItems';
 import { useAppNavigation, type AppDestination } from '@/core/providers/navigationContext';
 import { getSaveFailureMessage } from '@/core/storage/storageSafety';
+import { ConnectivityIndicator } from '@/core/ui/ConnectivityIndicator';
 import { SectionErrorBoundary } from '@/core/ui/SectionErrorBoundary';
 import { SettingsScreen } from '@/features/settings/SettingsScreen';
 import type { Todo } from '@/core/db/types';
@@ -601,6 +602,7 @@ export function RebootAppShell() {
             {quickAdd}
           </View>
         ) : null}
+        <ConnectivityIndicator />
         <ScrollView
           key={displayedSection}
           ref={canvas}

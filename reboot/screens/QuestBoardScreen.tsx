@@ -30,14 +30,19 @@ import {
 } from '@/reboot/components/TactileKit';
 import { pressedProps } from '@/reboot/components/pressedProps';
 import { V2DialogHeader, V2ModalDialog } from '@/reboot/components/V2ModalDialog';
-import { followFocus, rowNativeId, rowNeighbours } from '@/reboot/components/rowFocus';
+import {
+  focusRowControl,
+  followFocus,
+  rowNativeId,
+  rowNeighbours,
+} from '@/reboot/components/rowFocus';
 import { LivingTaskConservatory } from '@/reboot/components/botanical/LivingTaskConservatory';
 import { CULTIVAR_META, type PlantSpeciesId } from '@/reboot/progression/botanicalCatalog';
 import { TASKS_PER_PLANT, describeBotanicalStage } from '@/reboot/progression/taskConservatory';
 import { getSaveFailureMessage } from '@/core/storage/storageSafety';
 import type { Todo, TodoPriority } from '@/core/db/types';
-import { DailyArt, GrowthDisclosure, TaskCheckbox, TaskFacts } from './DailyList';
-import { dailyTasks } from './dailyChecklist';
+import { DailyArt, FinishedArt, GrowthDisclosure, TaskCheckbox, TaskFacts } from './DailyList';
+import { useDayFinish } from './useDayFinish';
 import { useDailyColumns } from './useDailyColumns';
 
 const BOTANICAL_MILESTONE_STEPS = new Set([1, 5, 10, 15, 17]);
@@ -205,10 +210,12 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
 
   const openTodos = useMemo(() => data.todos.filter((t) => !t.completed), [data.todos]);
   const urgentTodos = useMemo(() => openTodos.filter((t) => t.priority === 'urgent'), [openTodos]);
-  const doneToday = useMemo(
-    () => dailyTasks(data.todos, data.todayKey).completed.length,
-    [data.todos, data.todayKey],
-  );
+  const day = useDayFinish(data);
+  const dayRef = useRef(day);
+  useEffect(() => {
+    dayRef.current = day;
+  });
+  const doneToday = day.tasks.completed.length;
   const doneTodos = useMemo(() => data.todos.filter((t) => !!t.completed), [data.todos]);
 
   // Paginate historical completed tasks so large restores do not stall ScrollView (S12).
@@ -317,15 +324,30 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
               growingPlant.cycle >= 2
                 ? `${cultivarMeta.badgeLabel} ${growingPlant.species.name}`
                 : growingPlant.species.name;
-            fx.triggerMilestone({
-              title: `${specimenLabel} Matured!`,
-              subtitle: `Plant #${growingPlant.plantNumber} reached ${TASKS_PER_PLANT}/${TASKS_PER_PLANT}. Joined your Conservatory!`,
-              xp: 0,
-              badgeKind: 'bloom',
-              accentColor:
-                growingPlant.cycle >= 2 ? cultivarMeta.rimColor : growingPlant.species.bloomColor,
-              ctaLabel: 'Admire Conservatory',
-            });
+            const title = `${specimenLabel} Matured!`;
+            const subtitle = `Plant #${growingPlant.plantNumber} reached ${TASKS_PER_PLANT}/${TASKS_PER_PLANT}. Joined your Conservatory!`;
+            const color =
+              growingPlant.cycle >= 2 ? cultivarMeta.rimColor : growingPlant.species.bloomColor;
+            const left = dayRef.current.finish(todo.id);
+            if (left.incomplete || left.habitsLeft + left.tasksLeft > 0) {
+              fx.playSound('celebrate');
+              fx.triggerBurst({ title, subtitle, color, celebratePip: true });
+            } else {
+              fx.triggerMilestone({
+                title,
+                subtitle,
+                xp: 0,
+                art: (
+                  <FinishedArt
+                    monument={null}
+                    plant={{ ...growingPlant, growthStep: TASKS_PER_PLANT }}
+                    size={168}
+                  />
+                ),
+                accentColor: color,
+                ctaLabel: 'Admire Conservatory',
+              });
+            }
           } else {
             const nextStep = nextTotal % TASKS_PER_PLANT;
             const stage = describeBotanicalStage(nextStep);
@@ -349,6 +371,7 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
           }
         } else {
           // Honest undo / retraction: step back calmly with zero phantom celebration.
+          dayRef.current.reopen(todo.id);
           fx.playSound('tap');
         }
       } catch (err) {
@@ -376,6 +399,9 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
       fx.playSound('tap');
       try {
         await data.reorderTodos(ids);
+        // The arrow just used is disabled at either end, which would drop keyboard focus.
+        if (target === 0) focusRowControl(moved, 'Move down');
+        else if (target === ids.length - 1) focusRowControl(moved, 'Move up');
       } catch (err) {
         fx.showError('Reorder failed', getSaveFailureMessage(err, 'Could not save task order.'));
       }

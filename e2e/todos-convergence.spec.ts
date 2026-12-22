@@ -160,7 +160,7 @@ test.describe('W6.5 To Do convergence', () => {
       )
       .toEqual([`Complete ${secondTitle}`, `Complete ${firstTitle}`, `Complete ${thirdTitle}`]);
 
-    await panel.getByRole('button', { name: 'Move down', exact: true }).click();
+    await panel.getByRole('button', { name: 'Move down', exact: true }).press('Enter');
     await expect
       .poll(() =>
         panel
@@ -168,6 +168,9 @@ test.describe('W6.5 To Do convergence', () => {
           .evaluateAll((els) => els.map((e) => e.getAttribute('aria-label'))),
       )
       .toEqual([`Complete ${secondTitle}`, `Complete ${thirdTitle}`, `Complete ${firstTitle}`]);
+
+    // The arrow just pressed is disabled at the end, so focus moves to the other one.
+    await expect(panel.getByRole('button', { name: 'Move up', exact: true })).toBeFocused();
 
     // Wait for the serialized reorder write to commit before queryRows navigates away to the DB harness.
     await expect

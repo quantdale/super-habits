@@ -71,7 +71,7 @@ A valid V2 session SHALL survive switching, backgrounding and reload with its du
 #### Scenario: Return to a forgotten session
 
 - **WHEN** a running session is recovered after the app was closed or hidden
-- **THEN** Focus states how long it kept counting. Once overtime is long, Finish names the full amount and a second action offers the planned length; both state what they will log.
+- **THEN** Focus says that the session kept counting and states its total, never presenting that total as time away. A glance away of under a minute needs no notice. Once overtime is long, Finish names the full amount and a second action offers the planned length; both state what they will log.
 - **AND** either choice logs once through the same session and ID, and nothing is shortened or logged without a press.
 
 #### Scenario: Correct the device clock

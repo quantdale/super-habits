@@ -116,7 +116,7 @@ export function FocusObservatoryScreen() {
     focusNotice === 'kept'
       ? 'Your session is still going. Change its task here, or finish it first.'
       : focusNotice === 'background'
-        ? `It kept counting while you were away: ${formatFocusAmount(elapsedSec)}.`
+        ? `It kept counting while you were away. Session total: ${formatFocusAmount(elapsedSec)}.`
         : null;
 
   const setMinutes = (minutes: number) => {

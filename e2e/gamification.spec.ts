@@ -1,6 +1,6 @@
 import { expect, test, type Page } from './fixtures';
 import { clearDatabase } from './helpers/db';
-import { queryRows, returnToApp } from './helpers/dbHarness';
+import { queryRows, returnToApp, runSql } from './helpers/dbHarness';
 import { goToTab, hardReload, waitForDb } from './helpers/navigation';
 import { switchSection } from './helpers/oracles';
 import { openSettingsScreen } from './helpers/commandObservation';
@@ -74,9 +74,8 @@ test.describe('Gamification', () => {
       .first()
       .click();
 
-    // One habit is the whole day here, so checking in completes today's monument
-    // and triggers the celebration modal.
-    const celebration = page.getByText('Monument Complete & Collected!', { exact: true });
+    // One habit is the whole day here, so checking in earns the full celebration.
+    const celebration = page.getByText('All done today!', { exact: true });
     await expect(celebration).toBeVisible({ timeout: 10_000 });
     await dismissMilestoneIfOpen(page);
     await expect(celebration).toBeHidden({ timeout: 10_000 });
@@ -113,6 +112,49 @@ test.describe('Gamification', () => {
     await returnToApp(page);
   });
 
+  test('Habits never takes over the screen while work is left, and the day celebrates once', async ({
+    page,
+  }) => {
+    const at = '2026-01-01T00:00:00Z';
+    await runSql(
+      page,
+      `INSERT INTO habits (id,name,target_per_day,category,icon,color,created_at,updated_at) VALUES
+         ${[1, 2, 3, 4].map((n) => `('habit_quiet_${n}','Quiet ${n}',1,'anytime','spa','#10B981','${at}','${at}')`).join(',')};
+       INSERT INTO todos (id,title,completed,priority,sort_order,created_at,updated_at)
+         VALUES ('todo_quiet','Water plants',0,'normal',1,'${at}','${at}');`,
+    );
+    await returnToApp(page);
+    await switchSection(page, 'habits');
+    const habits = page.locator('#sh-section-panel-habits');
+    const checkIn = async (n: number) => {
+      await habits.getByRole('button', { name: new RegExp(`^Check in: Quiet ${n}`) }).click();
+      await expect(habits.getByRole('button', { name: `Completed: Quiet ${n}` })).toBeVisible();
+    };
+
+    // The third of four habits collects the monument, with a habit and a task still open.
+    await checkIn(1);
+    await checkIn(2);
+    await checkIn(3);
+    await expect(page.getByText('Monument Complete & Collected!', { exact: true })).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    await checkIn(4);
+    await expect(page.getByText('All habits done!', { exact: true })).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    // Finishing the day celebrates it; undoing and redoing a habit elsewhere does not repeat it.
+    await switchSection(page, 'overview');
+    await page.getByRole('checkbox', { name: 'Complete Water plants' }).click();
+    const celebration = page.getByRole('dialog');
+    await expect(celebration.getByText('All done today!', { exact: true })).toBeVisible();
+    await celebration.getByRole('button', { name: 'Celebrate', exact: true }).click();
+    await switchSection(page, 'habits');
+    await habits.getByRole('button', { name: /^Undo check-in for Quiet 4/ }).click();
+    await checkIn(4);
+    await expect(page.getByText('All done today!', { exact: true })).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
   test('a replay of the same check-off never pays twice', async ({ page }) => {
     await createDailyHabit(page, HABIT, '1');
 
@@ -121,7 +163,7 @@ test.describe('Gamification', () => {
       .getByRole('button', { name: /^Check in: / })
       .first()
       .click();
-    await expect(page.getByText('Monument Complete & Collected!', { exact: true })).toBeVisible({
+    await expect(page.getByText('All done today!', { exact: true })).toBeVisible({
       timeout: 10_000,
     });
     await dismissMilestoneIfOpen(page);
@@ -138,7 +180,7 @@ test.describe('Gamification', () => {
       .getByRole('button', { name: /^Check in: / })
       .first()
       .click();
-    await expect(page.getByText('Monument Complete & Collected!', { exact: true })).toBeVisible({
+    await expect(page.getByText('All done today!', { exact: true })).toBeVisible({
       timeout: 10_000,
     });
     await dismissMilestoneIfOpen(page);
@@ -275,7 +317,7 @@ test.describe('Gamification', () => {
       .getByRole('button', { name: /^Check in: / })
       .first()
       .click();
-    await expect(page.getByText('Monument Complete & Collected!', { exact: true })).toBeVisible({
+    await expect(page.getByText('All done today!', { exact: true })).toBeVisible({
       timeout: 10_000,
     });
     await dismissMilestoneIfOpen(page);

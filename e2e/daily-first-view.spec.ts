@@ -109,3 +109,60 @@ test('daily work is usable before scrolling at 390x844', async ({ page }) => {
   await switchSection(page, 'todos');
   await expect.poll(() => visible('todos', 'task')).toBeGreaterThanOrEqual(2);
 });
+
+test('the offline notice leaves the navigation uncovered', async ({ page, context }) => {
+  await goToTab(page, 'overview');
+  await context.setOffline(true);
+  await page.evaluate(() =>
+    (navigator as { connection?: EventTarget }).connection?.dispatchEvent(new Event('change')),
+  );
+  const notice = page.getByText('Offline — changes stay on this device', { exact: true });
+  for (const width of [360, 390, 430, 768, 1366]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(notice).toBeVisible();
+    const covered = await notice.evaluate((text) => {
+      const pill = text.parentElement!.getBoundingClientRect();
+      return Array.from(
+        document.querySelectorAll<HTMLElement>('button, [role="button"], [role="tab"]'),
+      )
+        .filter((el) => {
+          const box = el.getBoundingClientRect();
+          return (
+            box.width > 0 &&
+            box.left < pill.right &&
+            box.right > pill.left &&
+            box.top < pill.bottom &&
+            box.bottom > pill.top
+          );
+        })
+        .map((el) => el.getAttribute('aria-label') ?? el.textContent);
+    });
+    expect(covered, `at ${width}px`).toEqual([]);
+  }
+  await context.setOffline(false);
+});
+
+test('the greeting stays clear of Start Focus at every wide width', async ({ page }) => {
+  // The longest greeting.
+  await page.clock.setFixedTime(new Date('2026-08-12T14:00:00'));
+  await goToTab(page, 'overview');
+  const panel = page.locator('#sh-section-panel-overview');
+  const greeting = panel.getByRole('heading', { name: 'Good afternoon', exact: true });
+  const start = panel.getByRole('button', { name: /^Start \d+m Focus$/ });
+  for (const width of [675, 683, 700, 768, 980, 986, 1024, 1366, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(greeting).toBeVisible();
+    const gap = await greeting.evaluate(
+      (heading, button) => {
+        const range = document.createRange();
+        range.selectNodeContents(heading);
+        const text = range.getBoundingClientRect();
+        const box = button!.getBoundingClientRect();
+        const apart = box.left - text.right;
+        return text.bottom <= box.top || text.top >= box.bottom ? Infinity : apart;
+      },
+      await start.elementHandle(),
+    );
+    expect(gap, `at ${width}px`).toBeGreaterThan(7);
+  }
+});
