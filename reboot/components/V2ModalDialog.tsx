@@ -86,6 +86,9 @@ function getFocusableElements(root: HTMLElement): HTMLElement[] {
  */
 let handedOffOpener: HTMLElement | null = null;
 
+/** How long focus return waits for a closed dialog to leave; a dialog that stays keeps focus. */
+const RESTORE_FRAMES = 10;
+
 /** Window height, in text-scaled units, below which pinned actions would crowd out the body. */
 const PINNED_FOOTER_MIN_HEIGHT = 420;
 
@@ -330,14 +333,19 @@ export function V2ModalDialog({
 
       if (previouslyFocused && typeof previouslyFocused.focus === 'function') {
         handedOffOpener = previouslyFocused;
-        requestAnimationFrame(() => {
+        let frames = 0;
+        const restore = () => {
           if (handedOffOpener === previouslyFocused) handedOffOpener = null;
           const top = getTopmostDialog();
-          const canRestore = top === null || top.contains(previouslyFocused);
-          if (canRestore && document.contains(previouslyFocused)) {
-            previouslyFocused.focus();
+          // RN Web removes a closed dialog a few frames later and then moves focus itself.
+          if (top !== null && !top.contains(previouslyFocused)) {
+            frames += 1;
+            if (frames < RESTORE_FRAMES) requestAnimationFrame(restore);
+            return;
           }
-        });
+          if (document.contains(previouslyFocused)) previouslyFocused.focus();
+        };
+        requestAnimationFrame(restore);
       }
     };
   }, [visible]);
