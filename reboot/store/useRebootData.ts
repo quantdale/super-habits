@@ -196,9 +196,7 @@ export type RebootDataContextValue = {
   selectPreferredNextSpecies: (speciesId: PlantSpeciesId | null) => Promise<void>;
   isEmptyWorkspace: boolean;
   refreshAll: () => Promise<void>;
-  popHabit: (
-    habit: Habit,
-  ) => Promise<{ nextCount: number; justFinished: boolean; applied: boolean }>;
+  popHabit: (habit: Habit) => Promise<{ nextCount: number }>;
   unpopHabit: (habit: Habit) => Promise<void>;
   createHabit: (input: {
     name: string;
@@ -1107,10 +1105,6 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
   const popHabit = useCallback(
     async (habit: Habit) => {
       const prev = todayHabitCounts[habit.id] ?? 0;
-      const target = Math.max(
-        1,
-        getHabitTargetForDate(habit.rule_history, todayKey, habit.target_per_day),
-      );
       const res = await incrementHabit(habit.id, todayKey);
       const applied = res.count > prev;
       for (const notice of res.linkedActions.notices) showNotice(notice);
@@ -1121,11 +1115,7 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       // controls appear at once even if full-history queries are still in flight.
       patchHabitCompletionCount(habit.id, todayKey, res.count);
       await refreshAfterSave('habits');
-      return {
-        nextCount: res.count,
-        justFinished: applied && prev < target && res.count >= target,
-        applied,
-      };
+      return { nextCount: res.count };
     },
     [
       todayHabitCounts,

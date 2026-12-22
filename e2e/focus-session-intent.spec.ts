@@ -189,11 +189,11 @@ test.describe('Focus session intent', () => {
     await switchSection(page, 'overview');
     await page
       .locator('#sh-section-panel-overview')
-      .getByRole('button', { name: 'Start 25m Focus', exact: true })
+      .getByRole('button', { name: 'Paused · Open Focus', exact: true })
       .first()
       .click();
     await intact();
-    await expect(panelOf(page).getByText(/Your session is still going/)).toBeVisible();
+    await expect(panelOf(page).getByText(/Your session is still going/)).toHaveCount(0);
 
     await switchSection(page, 'todos');
     const tasks = page.locator('#sh-section-panel-todos');

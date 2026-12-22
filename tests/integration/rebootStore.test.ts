@@ -270,7 +270,7 @@ describe('a saved change whose list cannot refresh', () => {
     const habit = data().habits[0];
     failReads(HABIT_READ);
     const result = await run(() => data().popHabit(habit));
-    expect(result).toEqual({ nextCount: 1, justFinished: true, applied: true });
+    expect(result).toEqual({ nextCount: 1 });
     expect(data().todayHabitCounts[id]).toBe(1);
     expect(mocks.recordAction.mock.calls).toEqual([['habit', id]]);
     await run(() => data().unpopHabit(habit));
