@@ -68,6 +68,41 @@ export function finishMoment({
   return kind === 'habit' && habitsLeft === 0 ? 'habits' : 'item';
 }
 
+/**
+ * Today's Focus button. `starts` is true only when no session can exist, so that pressing it
+ * can never compete with one. Time is in whole minutes: the Focus screen keeps the clock.
+ */
+export function focusShortcut({
+  phase,
+  elapsedSec,
+  durationMin,
+  defaultMinutes,
+}: {
+  phase: 'loading' | 'error' | 'idle' | 'running' | 'paused';
+  elapsedSec: number;
+  durationMin: number;
+  defaultMinutes: number;
+}): { label: string; name: string; starts: boolean } {
+  const same = (label: string, starts = false) => ({ label, name: label, starts });
+  if (phase === 'idle') return same(`Start ${defaultMinutes}m Focus`, true);
+  if (phase === 'paused') return same('Paused · Open Focus');
+  if (phase !== 'running') return same('Open Focus');
+  const leftSec = durationMin * 60 - elapsedSec;
+  const overMin = Math.floor(-leftSec / 60);
+  const time =
+    leftSec > 0
+      ? `${Math.ceil(leftSec / 60)} min left`
+      : overMin
+        ? `${overMin} min over`
+        : 'time’s up';
+  return {
+    label: `Open Focus · ${time}`,
+    // Without the time, so that a screen reader resting here is not told every change.
+    name: leftSec > 0 ? 'Open Focus, session running' : 'Open Focus, session running over',
+    starts: false,
+  };
+}
+
 /** Human due text for an open task. Today and undated tasks need no label. */
 export function dueLabel(dueDate: string | null, todayKey: string) {
   if (!dueDate || dueDate === todayKey) return null;

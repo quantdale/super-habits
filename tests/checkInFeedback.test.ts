@@ -4,26 +4,18 @@ import { ICON_OPTIONS, resolveHabitIconGlyph } from '@/reboot/components/habits/
 import { rowNeighbours } from '@/reboot/components/rowFocus';
 import { describeCheckIn } from '@/reboot/habits/checkInFeedback';
 import { MONUMENTS_BY_ID } from '@/reboot/progression/almanacCatalog';
-import {
-  computeEmbellishmentTier,
-  computeStructuralStage,
-} from '@/reboot/progression/almanacEngine';
+import { computeStructuralStage } from '@/reboot/progression/almanacEngine';
 import { finishMoment } from '@/reboot/screens/dailyChecklist';
 
 const monument = MONUMENTS_BY_ID.fest_christmas_day;
 
 /** One check-in on a four-habit day after `units` habits' worth of work. */
 function checkIn(units: number, prevCount = 0, nextCount = 1, target = 1) {
-  const ratio = units / 4;
+  const credit = Math.min(1, nextCount / target) - Math.min(1, prevCount / target);
   return describeCheckIn({
-    almanac: {
-      activeMonument: monument,
-      scheduledCount: 4,
-      completedUnits: units,
-      structuralStage: computeStructuralStage(ratio),
-      embellishmentTier: computeEmbellishmentTier(ratio).tier,
-      isCollectedToday: ratio >= 0.75,
-    },
+    monument,
+    ratioBefore: units / 4,
+    ratioAfter: Math.min(1, (units + credit) / 4),
     habit: { name: 'Stretch', color: '#1F7D4E', unit: null },
     target,
     prevCount,

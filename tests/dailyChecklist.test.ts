@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Habit, Todo } from '@/core/db/types';
-import { dailyHabits, dailyTasks, dueLabel, habitTarget } from '@/reboot/screens/dailyChecklist';
+import {
+  dailyHabits,
+  dailyTasks,
+  dueLabel,
+  focusShortcut,
+  habitTarget,
+} from '@/reboot/screens/dailyChecklist';
 
 const TODAY = '2026-12-22';
 
@@ -95,5 +101,32 @@ describe('dueLabel', () => {
     expect(dueLabel('2026-12-24', TODAY)).toBe('Due Dec 24');
     expect(dueLabel('2027-01-04', TODAY)).toBe('Due Jan 4, 2027');
     expect(dueLabel('2027-01-01', '2026-12-31')).toBe('Due tomorrow');
+  });
+});
+
+describe('the Focus button on Today', () => {
+  const at = (phase: Parameters<typeof focusShortcut>[0]['phase'], elapsedSec = 0) =>
+    focusShortcut({ phase, elapsedSec, durationMin: 40, defaultMinutes: 25 });
+
+  it('offers to start only when no session can exist', () => {
+    expect(at('idle')).toEqual({ label: 'Start 25m Focus', name: 'Start 25m Focus', starts: true });
+    for (const phase of ['loading', 'error', 'running', 'paused'] as const) {
+      expect(at(phase).starts).toBe(false);
+      expect(at(phase).label).toContain('Open Focus');
+      expect(at(phase).name).toContain('Open Focus');
+    }
+  });
+
+  it('shows the time of a running session, and says when it runs over', () => {
+    expect(at('running').label).toBe('Open Focus · 40 min left');
+    expect(at('running', 2399).label).toBe('Open Focus · 1 min left');
+    expect(at('running', 2400).label).toBe('Open Focus · time’s up');
+    expect(at('running', 2400 + 185).label).toBe('Open Focus · 3 min over');
+    expect(at('paused', 700).label).toBe('Paused · Open Focus');
+  });
+
+  it('keeps its spoken name still while the clock runs', () => {
+    expect(at('running', 10).name).toBe(at('running', 2000).name);
+    expect(at('running', 2400).name).toBe(at('running', 9000).name);
   });
 });

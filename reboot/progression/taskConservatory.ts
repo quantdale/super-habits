@@ -200,6 +200,38 @@ export function describeBotanicalStage(step: number): BotanicalStageDescription 
   };
 }
 
+/** The plant that the `taskNumber`th finished task feeds, and the step it brings it to. */
+export type FedPlant = Pick<
+  ActivePlantProgress,
+  'plantNumber' | 'cycle' | 'cultivarTier' | 'species' | 'growthStep'
+>;
+
+/**
+ * `shown` is the growing plant as displayed when the task was pressed. A fast run of tasks can
+ * already be feeding a later plant than that one.
+ */
+export function plantFedBy(
+  taskNumber: number,
+  shown: Pick<ActivePlantProgress, 'plantNumber' | 'cycle' | 'speciesId'>,
+): FedPlant {
+  const plantNumber = Math.max(1, Math.ceil(taskNumber / TASKS_PER_PLANT));
+  const cycle = Math.floor((plantNumber - 1) / TOTAL_SPECIES_COUNT) + 1;
+  // A chosen seed keeps being planted, so the plant on screen shows whether there is one.
+  const chosen =
+    shown.speciesId === getSpeciesForPlantNumber(shown.plantNumber) ? null : shown.speciesId;
+  const speciesId =
+    plantNumber === shown.plantNumber
+      ? shown.speciesId
+      : getSpeciesForPlantNumber(plantNumber, chosen);
+  return {
+    plantNumber,
+    cycle,
+    cultivarTier: getCultivarTierForCycle(cycle),
+    species: PLANT_SPECIES_BY_ID[speciesId],
+    growthStep: Math.max(0, taskNumber - (plantNumber - 1) * TASKS_PER_PLANT),
+  };
+}
+
 function getTaskTimestamp(todo: Todo): string {
   return todo.completed_at ?? todo.updated_at ?? todo.created_at ?? '';
 }

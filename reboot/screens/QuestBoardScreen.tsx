@@ -6,6 +6,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
   type ViewStyle,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -36,14 +37,14 @@ import {
   rowNativeId,
   rowNeighbours,
 } from '@/reboot/components/rowFocus';
+import { wholeWords } from '@/reboot/components/wholeWords';
 import { LivingTaskConservatory } from '@/reboot/components/botanical/LivingTaskConservatory';
-import { CULTIVAR_META, type PlantSpeciesId } from '@/reboot/progression/botanicalCatalog';
+import type { PlantSpeciesId } from '@/reboot/progression/botanicalCatalog';
 import { TASKS_PER_PLANT, describeBotanicalStage } from '@/reboot/progression/taskConservatory';
 import { getSaveFailureMessage } from '@/core/storage/storageSafety';
 import type { Todo, TodoPriority } from '@/core/db/types';
-import { DailyArt, FinishedArt, GrowthDisclosure, TaskCheckbox, TaskFacts } from './DailyList';
-import { useDayFinish, type FinishOptions } from './useDayFinish';
-import type { CheckInFeedback } from '@/reboot/habits/checkInFeedback';
+import { DailyArt, GrowthDisclosure, TaskCheckbox, TaskFacts } from './DailyList';
+import { useDayFinish } from './useDayFinish';
 import { useDailyColumns } from './useDailyColumns';
 
 const BOTANICAL_MILESTONE_STEPS = new Set([1, 5, 10, 15, 17]);
@@ -88,12 +89,14 @@ const QuestTodoRow = React.memo(function QuestTodoRow({
   onRequestDelete,
 }: QuestTodoRowProps) {
   const isDone = !!todo.completed;
+  const { fontScale } = useWindowDimensions();
+  const titleSize = { text: todo.title, fontSize: STUDIO_TYPE.body.fontSize, fontScale };
   const action = (
     label: string,
     icon: keyof typeof Ionicons.glyphMap,
     color: string,
     onPress: () => void,
-    disabled = false,
+    { disabled = false, style }: { disabled?: boolean; style?: ViewStyle } = {},
   ) => (
     <Pressable
       accessibilityRole="button"
@@ -104,6 +107,7 @@ const QuestTodoRow = React.memo(function QuestTodoRow({
       style={[
         styles.iconActionTarget,
         { opacity: disabled ? 0.35 : 1 },
+        style,
         disabled ? null : WEB_POINTER_STYLE,
       ]}
     >
@@ -116,63 +120,77 @@ const QuestTodoRow = React.memo(function QuestTodoRow({
       nativeID={rowNativeId(todo.id)}
       style={[rowCardStyle, menuOpen ? { alignItems: 'flex-start' } : null]}
     >
-      <TaskCheckbox todo={todo} onToggle={onToggle} />
-      <View style={[styles.todoContent, menuOpen ? { paddingTop: 11 } : null]}>
-        <Text
-          style={{
-            ...STUDIO_TYPE.body,
-            fontWeight: '700',
-            color: isDone ? palette.inkSoft : palette.ink,
-            textDecorationLine: isDone ? 'line-through' : 'none',
-          }}
-          numberOfLines={menuOpen ? undefined : 4}
-        >
-          {todo.title}
-        </Text>
-        <TaskFacts todo={todo} todayKey={todayKey} />
-        {todo.notes ? (
+      <View
+        style={[
+          styles.todoMain,
+          wholeWords({ ...titleSize, beside: 48 }),
+          menuOpen ? { alignItems: 'flex-start' } : null,
+        ]}
+      >
+        <TaskCheckbox todo={todo} onToggle={onToggle} />
+        <View style={[wholeWords(titleSize), { gap: 2 }, menuOpen ? { paddingTop: 11 } : null]}>
           <Text
-            style={{ ...STUDIO_TYPE.label, fontWeight: '500', color: palette.inkSoft }}
-            numberOfLines={menuOpen ? undefined : 1}
+            style={{
+              ...STUDIO_TYPE.body,
+              fontWeight: '700',
+              color: isDone ? palette.inkSoft : palette.ink,
+              textDecorationLine: isDone ? 'line-through' : 'none',
+            }}
+            numberOfLines={menuOpen ? undefined : 8}
           >
-            {todo.notes}
+            {todo.title}
           </Text>
-        ) : null}
-        {/* One toggle reveals the full title and note with Focus, reorder and delete. */}
-        {menuOpen ? (
-          <View style={styles.menuRow}>
-            {!isDone ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Focus on ${todo.title}`}
-                onPress={() => onFocusTodo(todo)}
-                style={[
-                  styles.focusActionPill,
-                  { backgroundColor: palette.violetSoft },
-                  WEB_POINTER_STYLE,
-                ]}
-              >
-                <Ionicons name="timer-outline" size={16} color={palette.violet} />
-                <Text style={{ ...STUDIO_TYPE.label, color: palette.violet }}>Focus</Text>
-              </Pressable>
-            ) : null}
-            {canReorder ? (
-              <>
-                {action('Move up', 'chevron-up', palette.ink, () => onMove(idx, -1), isFirst)}
-                {action('Move down', 'chevron-down', palette.ink, () => onMove(idx, 1), isLast)}
-              </>
-            ) : null}
-            {action(`Delete ${todo.title}`, 'trash-outline', palette.coral, () =>
-              onRequestDelete(todo),
-            )}
-          </View>
-        ) : null}
+          <TaskFacts todo={todo} todayKey={todayKey} />
+          {todo.notes ? (
+            <Text
+              style={{ ...STUDIO_TYPE.label, fontWeight: '500', color: palette.inkSoft }}
+              numberOfLines={menuOpen ? undefined : 1}
+            >
+              {todo.notes}
+            </Text>
+          ) : null}
+          {/* One toggle reveals the full title and note with Focus, reorder and delete. */}
+          {menuOpen ? (
+            <View style={styles.menuRow}>
+              {!isDone ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Focus on ${todo.title}`}
+                  onPress={() => onFocusTodo(todo)}
+                  style={[
+                    styles.focusActionPill,
+                    { backgroundColor: palette.violetSoft },
+                    WEB_POINTER_STYLE,
+                  ]}
+                >
+                  <Ionicons name="timer-outline" size={16} color={palette.violet} />
+                  <Text style={{ ...STUDIO_TYPE.label, color: palette.violet }}>Focus</Text>
+                </Pressable>
+              ) : null}
+              {canReorder ? (
+                <>
+                  {action('Move up', 'chevron-up', palette.ink, () => onMove(idx, -1), {
+                    disabled: isFirst,
+                  })}
+                  {action('Move down', 'chevron-down', palette.ink, () => onMove(idx, 1), {
+                    disabled: isLast,
+                  })}
+                </>
+              ) : null}
+              {action(`Delete ${todo.title}`, 'trash-outline', palette.coral, () =>
+                onRequestDelete(todo),
+              )}
+            </View>
+          ) : null}
+        </View>
       </View>
       {action(
         menuOpen ? 'Close task actions' : `Actions for ${todo.title}`,
         menuOpen ? 'close' : 'ellipsis-horizontal',
         palette.inkSoft,
         () => (menuOpen ? onCloseMenu() : onOpenMenu(todo.id)),
+        // At large text this wraps below the title, still on the right.
+        { style: { marginLeft: 'auto' } },
       )}
     </View>
   );
@@ -295,11 +313,6 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
     visibleIdsRef.current = visibleTodos.map((todo) => todo.id);
   }, [visibleTodos]);
 
-  const conservatoryRef = useRef(data.taskConservatory);
-  useEffect(() => {
-    conservatoryRef.current = data.taskConservatory;
-  }, [data.taskConservatory]);
-
   const handleToggle = useCallback(
     async (todo: Todo) => {
       if (togglingIdsRef.current.has(todo.id)) return;
@@ -307,76 +320,35 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
       const settleFocus = followFocus();
       const others = rowNeighbours(visibleIdsRef.current, todo.id);
 
-      const prevTotal = conservatoryRef.current.totalCompletedTasks;
-      const growingPlant = conservatoryRef.current.activePlant;
-      const wasIncomplete = todo.completed === 0;
-
       try {
-        const becomingDone = await data.flipTodo(todo);
-        await settleFocus(others, LIST_HEADING_ID);
-        if (wasIncomplete && becomingDone) {
-          setGrowthPulseKey((k) => k + 1);
-          const nextTotal = prevTotal + 1;
-          const reachedMaturity = nextTotal % TASKS_PER_PLANT === 0;
+        await dayRef.current.toggleTask(todo, {
           // People often clear several tasks here in a row, so only a grown plant stops them.
-          const announce = (item: CheckInFeedback, earned?: FinishOptions['earned']) =>
-            dayRef.current.announceFinish('task', todo.id, item, { earned, quiet: true });
-
-          if (reachedMaturity) {
-            const cultivarMeta = CULTIVAR_META[growingPlant.cultivarTier];
-            const specimenLabel =
-              growingPlant.cycle >= 2
-                ? `${cultivarMeta.badgeLabel} ${growingPlant.species.name}`
-                : growingPlant.species.name;
-            const color =
-              growingPlant.cycle >= 2 ? cultivarMeta.rimColor : growingPlant.species.bloomColor;
-            announce(
-              {
-                moment: 'complete',
-                title: `${specimenLabel} Matured!`,
-                subtitle: `Plant #${growingPlant.plantNumber} reached ${TASKS_PER_PLANT}/${TASKS_PER_PLANT}. Joined your Conservatory!`,
-                color,
-                sound: 'celebrate',
-                spark: true,
-              },
-              {
-                art: (
-                  <FinishedArt
-                    monument={null}
-                    plant={{ ...growingPlant, growthStep: TASKS_PER_PLANT }}
-                    size={168}
-                  />
-                ),
-                accentColor: color,
-                ctaLabel: 'Admire Conservatory',
-              },
-            );
-          } else {
-            const nextStep = nextTotal % TASKS_PER_PLANT;
-            const grew = BOTANICAL_MILESTONE_STEPS.has(nextStep);
-            announce({
+          quiet: true,
+          onSaved: async (completed) => {
+            await settleFocus(others, LIST_HEADING_ID);
+            if (completed) setGrowthPulseKey((k) => k + 1);
+          },
+          describe: ({ growthStep, species }) => {
+            const grew = BOTANICAL_MILESTONE_STEPS.has(growthStep);
+            return {
               moment: 'complete',
               title: grew
-                ? `Stage ${nextStep}/${TASKS_PER_PLANT} · ${describeBotanicalStage(nextStep).title}!`
-                : `+1 Botanical Growth · Stage ${nextStep}/${TASKS_PER_PLANT}`,
-              subtitle: `${growingPlant.species.name} · ${todo.title}`,
+                ? `Stage ${growthStep}/${TASKS_PER_PLANT} · ${describeBotanicalStage(growthStep).title}!`
+                : `+1 Botanical Growth · Stage ${growthStep}/${TASKS_PER_PLANT}`,
+              subtitle: `${species.name} · ${todo.title}`,
               color: palette.green,
-              sound: !grew ? 'pop' : nextStep === 17 ? 'complete' : 'splash',
+              sound: !grew ? 'pop' : growthStep === 17 ? 'complete' : 'splash',
               spark: true,
-            });
-          }
-        } else {
-          // Honest undo / retraction: step back calmly with zero phantom celebration.
-          dayRef.current.reopen(todo.id);
-          fx.playSound('tap');
-        }
+            };
+          },
+        });
       } catch (err) {
         fx.showError('Could not update task', getSaveFailureMessage(err, 'Failed to update task.'));
       } finally {
         togglingIdsRef.current.delete(todo.id);
       }
     },
-    [data, fx, palette.green],
+    [fx, palette.green],
   );
 
   const openTodosRef = useRef(openTodos);
@@ -470,6 +442,7 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
       paddingVertical: 6,
       paddingHorizontal: 6,
       flexDirection: 'row',
+      flexWrap: 'wrap',
       alignItems: 'center',
       gap: 4,
       ...webShadow,
@@ -873,7 +846,8 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
         onClose={() => setConservatoryOpen(false)}
         header={
           <V2DialogHeader
-            title="Conservatory"
+            // The soft hyphen shows only where the word cannot fit: large text on a small phone.
+            title={'Conserva\u00ADtory'}
             closeLabel="Close conservatory"
             onClose={() => setConservatoryOpen(false)}
           />
@@ -953,10 +927,11 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
 }
 
 const styles = StyleSheet.create({
-  todoContent: {
-    flex: 1,
-    minWidth: 0,
-    gap: 2,
+  todoMain: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 4,
   },
   menuRow: {
     flexDirection: 'row',

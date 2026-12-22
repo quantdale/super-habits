@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { HabitProgressMedallion } from '@/reboot/components/habits/HabitProgressMedallion';
 import {
@@ -13,6 +13,7 @@ import {
 import { useRebootFX } from '@/reboot/rebootFxContext';
 import { HabitMatrixStrip } from '@/reboot/components/TactileKit';
 import { rowNativeId } from '@/reboot/components/rowFocus';
+import { wholeWords } from '@/reboot/components/wholeWords';
 import {
   resolveAccessibleAccentText,
   type HabitMetricSummary,
@@ -109,6 +110,8 @@ export function HabitActions({
         alignItems: stacked ? 'flex-end' : 'center',
         gap: stacked ? 6 : 2,
         flexShrink: 0,
+        // At large text this wraps below the name, still on the right.
+        marginLeft: 'auto',
       }}
     >
       {count > 0 ? (
@@ -166,6 +169,8 @@ export function HabitRow({
   onUndo: () => void;
 }) {
   const { palette } = useWorldTheme();
+  const { fontScale } = useWindowDimensions();
+  const nameSize = { text: metric.habit.name, fontSize: 16, fontScale };
   const { habit, todayCount, todayTarget, isRestDay, done, streak } = metric;
   const color = habit.color || palette.green;
   const unitLabel = habit.unit?.trim() || 'today';
@@ -187,7 +192,15 @@ export function HabitRow({
         borderTopColor: palette.border,
       }}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11 }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          gap: 10,
+          paddingVertical: 11,
+        }}
+      >
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Open ${habit.name} details. ${
@@ -195,13 +208,13 @@ export function HabitRow({
           }, ${streak} day streak`}
           onPress={onOpen}
           style={[
+            wholeWords({ ...nameSize, beside: 62 }),
             {
-              flex: 1,
-              minWidth: 0,
               minHeight: 50,
               flexDirection: 'row',
+              flexWrap: 'wrap',
               alignItems: 'center',
-              gap: 12,
+              columnGap: 12,
               borderRadius: 14,
             },
             webPointer,
@@ -215,7 +228,7 @@ export function HabitRow({
             isRestDay={isRestDay}
             size={compact ? 44 : 50}
           />
-          <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+          <View style={[wholeWords(nameSize), { gap: 3 }]}>
             <Text
               style={{
                 fontFamily: DISPLAY_FONT,
