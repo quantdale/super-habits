@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type PropsWithChildren } from 'react';
 import { BackHandler, Platform } from 'react-native';
+import { usePathname } from 'expo-router';
 import {
   NavigationContext,
   type AppDestination,
@@ -109,6 +110,15 @@ const initialSettingsOpener = isHistoryMirrorAvailable()
   ? readHistoryState().studioBeforeSettings
   : null;
 
+// Browsers without a capture phase on window (Chromium) call popstate listeners
+// in the order they were added. Expo Router adds its own once it mounts, long
+// before the SQLite-gated provider, so ours has to be added at module load. It
+// is added once and does nothing while no provider is mounted.
+let handlePopState: ((event: PopStateEvent) => void) | null = null;
+if (isHistoryMirrorAvailable()) {
+  window.addEventListener('popstate', (event) => handlePopState?.(event), true);
+}
+
 function initialNavigation() {
   const destination = readHistoryDestination() ?? 'overview';
   const modal = destination === 'settings' || destination === 'assistant';
@@ -195,6 +205,12 @@ export function NavigationProvider({ children }: PropsWithChildren) {
   const activeDestinationRef = useRef<AppDestination>(activeDestination);
   const lastCoreSectionRef = useRef<AppSection>(lastCoreSection);
   const scrollTargetsRef = useRef<Partial<Record<AppDestination, () => void>>>({});
+  // The route Expo Router is showing. Hashes and sheets are ours, not routes.
+  const routerPathname = usePathname();
+  const routerPathnameRef = useRef(routerPathname);
+  useEffect(() => {
+    routerPathnameRef.current = routerPathname;
+  }, [routerPathname]);
 
   const registerScrollTarget = useCallback(
     (destination: AppDestination, scrollToTop: () => void) => {
@@ -343,16 +359,29 @@ export function NavigationProvider({ children }: PropsWithChildren) {
     applyDestinationFromHistory = applyDestination;
     const readActive = () => activeDestinationRef.current;
     readActiveDestinationFromHistory = readActive;
-    const handlePopState = () => {
+    const onPopState = (event: PopStateEvent) => {
+      if (window.location.pathname !== routerPathnameRef.current) {
+        // A real route change belongs to Expo Router, which rewrites the URL.
+        setShellSheet(null);
+        scheduleHistoryDestinationAdoption();
+        return;
+      }
+      // Our entries only change the hash or state of the current route. Expo
+      // Router keeps one record for all of them, so a hash that differs from it
+      // looks like a deep link: it resets its root to a keyless state (remounting
+      // the app and losing every draft) and replaces our history.state.
+      event.stopImmediatePropagation();
+      clearPopStateRechecks();
+      const destination = readHistoryDestination() ?? 'overview';
+      if (destination !== activeDestinationRef.current) applyDestination(destination);
       const { shellSheet: sheet } = readHistoryState();
       setShellSheet(sheet === 'capture' || sheet === 'themes' || sheet === 'demo' ? sheet : null);
-      scheduleHistoryDestinationAdoption();
     };
-    window.addEventListener('popstate', handlePopState);
+    handlePopState = onPopState;
     return () => {
       if (applyDestinationFromHistory === applyDestination) applyDestinationFromHistory = null;
       if (readActiveDestinationFromHistory === readActive) readActiveDestinationFromHistory = null;
-      window.removeEventListener('popstate', handlePopState);
+      if (handlePopState === onPopState) handlePopState = null;
     };
   }, [applyDestination]);
 
