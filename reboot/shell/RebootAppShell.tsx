@@ -424,6 +424,8 @@ export function RebootAppShell() {
             <Text
               style={{
                 flexShrink: 1,
+                // Android can round a centred label narrower than its text and drop the last letter.
+                alignSelf: isDesktop ? undefined : 'stretch',
                 fontFamily: SANS_FONT,
                 fontWeight: active ? '800' : '600',
                 fontSize: isDesktop ? 15 : width < 390 ? 11 : 12,
