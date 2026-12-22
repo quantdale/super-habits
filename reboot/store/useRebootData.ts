@@ -67,12 +67,12 @@ import {
   addRoutine,
   addRoutinesWithExercises,
   deleteRoutine,
-  getWorkoutPreferences,
   listExercises,
   listRoutines,
   listSets,
   listWorkoutLogsForRange,
   logWorkoutSession,
+  readTrainingWeightUnit,
 } from '@/features/workout/workout.data';
 import {
   addCalorieEntry,
@@ -445,6 +445,7 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
   });
 
   const waterCupsRef = useRef(waterCups);
+  const waterKeyRef = useRef(`superhabits.water.${todayKey}`);
   useEffect(() => {
     waterCupsRef.current = waterCups;
   }, [waterCups]);
@@ -461,10 +462,12 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
   const habitHistoryReadRef = useRef<Promise<void>>(Promise.resolve());
   const lastRecurrenceDateRef = useRef<string | null>(null);
   const flipTodoInFlightRef = useRef(new Set<string>());
+  const flippedTodosRef = useRef(new WeakSet<Todo>());
   const reorderTodosQueueRef = useRef<Promise<void>>(Promise.resolve());
   const reorderTodosSeqRef = useRef(0);
   const reorderTodosPendingRef = useRef(0);
   const conservatoryPrefsRef = useRef<ConservatoryUserPrefs>(conservatoryPrefs);
+  const conservatoryPrefsSavesRef = useRef(0);
   const lastSealedSignatureRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -570,6 +573,7 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
   const loadHabits = useCallback(async (): Promise<string[] | null> => {
     const seq = ++sliceSeqRef.current.habits;
     const isCurrent = () => seq === sliceSeqRef.current.habits;
+    const prefsSaves = conservatoryPrefsSavesRef.current;
     const historyRead = getAllHabitCompletions();
     // Handled below, once the rows it belongs to have been applied.
     historyRead.catch(() => undefined);
@@ -592,6 +596,8 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       setSealedStampsLoaded(true);
     });
     applyRead(prefsRes, 'conservatory prefs', [], (prefs) => {
+      // A choice saved since this read started is newer, and the next choice builds on it.
+      if (prefsSaves !== conservatoryPrefsSavesRef.current) return;
       conservatoryPrefsRef.current = prefs;
       setConservatoryPrefs(prefs);
     });
@@ -632,10 +638,10 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
 
   const loadWorkouts = useCallback(async (): Promise<string[] | null> => {
     const seq = ++sliceSeqRef.current.workouts;
-    const [routinesRes, logsRes, prefsRes] = await Promise.allSettled([
+    const [routinesRes, logsRes, unitRes] = await Promise.allSettled([
       loadRoutinesWithExercisesAndSets(),
       listWorkoutLogsForRange(addLocalDays(todayKey, -27), todayKey),
-      getWorkoutPreferences(),
+      readTrainingWeightUnit(),
     ]);
     if (seq !== sliceSeqRef.current.workouts) return null;
     const failed: string[] = [];
@@ -645,9 +651,7 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
     });
     applyRead(logsRes, 'workout history', failed, setWorkoutLogs);
     // Reported, because a session started now would record weights in the wrong unit.
-    applyRead(prefsRes, 'workout settings', failed, (prefs) =>
-      setWorkoutWeightUnit(prefs.trainingWeightUnit ?? 'kg'),
-    );
+    applyRead(unitRes, 'workout settings', failed, setWorkoutWeightUnit);
     return failed;
   }, [todayKey, loadRoutinesWithExercisesAndSets]);
 
@@ -676,6 +680,12 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
     }),
     [loadHabits, loadTodos, loadFocus, loadWorkouts, loadNutrition],
   );
+  // A save can finish after midnight, so refreshes always read the day on screen
+  // and not the day the caller started in.
+  const currentRef = useRef({ todayKey, loaders });
+  useEffect(() => {
+    currentRef.current = { todayKey, loaders };
+  }, [todayKey, loaders]);
 
   const reportSlice = useCallback((slice: DataSlice, names: string[], afterSave: boolean) => {
     setSliceFailures((prev) => {
@@ -689,10 +699,10 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
 
   const refreshSlice = useCallback(
     async (slice: DataSlice) => {
-      const failed = await loaders[slice]();
+      const failed = await currentRef.current.loaders[slice]();
       if (failed) reportSlice(slice, failed, false);
     },
-    [loaders, reportSlice],
+    [reportSlice],
   );
 
   /**
@@ -701,22 +711,29 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
    */
   const refreshAfterSave = useCallback(
     async (slice: DataSlice) => {
-      let failed = await loaders[slice]();
-      if (failed?.length) failed = await loaders[slice]();
+      let failed = await currentRef.current.loaders[slice]();
+      if (failed?.length) failed = await currentRef.current.loaders[slice]();
       if (failed) reportSlice(slice, failed, true);
     },
-    [loaders, reportSlice],
+    [reportSlice],
   );
 
   const refreshAll = useCallback(async () => {
     const seq = ++refreshSeqRef.current;
     const loadWater = async () => {
-      const key = `superhabits.water.${todayKey}`;
+      const key = `superhabits.water.${currentRef.current.todayKey}`;
+      if (waterKeyRef.current !== key) {
+        // Cups added before a new day's count arrives must not build on yesterday's.
+        waterKeyRef.current = key;
+        waterCupsRef.current = 0;
+      }
+      const before = waterCupsRef.current;
       const saved =
         Platform.OS === 'web'
           ? safeReadWebStorage(key)
           : await AsyncStorage.getItem(key).catch(() => null);
-      if (seq !== refreshSeqRef.current) return;
+      // A cup changed since this read started is newer than its result.
+      if (seq !== refreshSeqRef.current || before !== waterCupsRef.current) return;
       const cups = parseInt(saved ?? '0', 10);
       if (Number.isFinite(cups) && cups >= 0) {
         waterCupsRef.current = cups;
@@ -735,7 +752,7 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
     if (seq !== refreshSeqRef.current) return;
     setGeneralError(error);
     setLoading(false);
-  }, [todayKey, refreshSlice]);
+  }, [refreshSlice]);
 
   // Initial load + day rollover load
   useEffect(() => {
@@ -747,7 +764,7 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
     return () => {
       cancelled = true;
     };
-  }, [authBootstrapReady, refreshAll]);
+  }, [authBootstrapReady, refreshAll, todayKey]);
 
   // Refresh on foreground return (P07)
   useForegroundRefresh(
@@ -1072,6 +1089,7 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
         delete nextPrefs.festivalOverrideByDate;
       }
       await saveConservatoryPrefs(nextPrefs);
+      conservatoryPrefsSavesRef.current += 1;
       conservatoryPrefsRef.current = nextPrefs;
       setConservatoryPrefs(nextPrefs);
     },
@@ -1085,6 +1103,7 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
       preferredNextSpeciesId: speciesId,
     };
     await saveConservatoryPrefs(nextPrefs);
+    conservatoryPrefsSavesRef.current += 1;
     conservatoryPrefsRef.current = nextPrefs;
     setConservatoryPrefs(nextPrefs);
   }, []);
@@ -1246,31 +1265,32 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
     async (todo: Todo) => {
       // Guard rapid double-taps AND use explicit target state so duplicate
       // clicks are idempotent instead of silently undoing completion (P05).
-      if (flipTodoInFlightRef.current.has(todo.id)) {
+      // A row object that was already flipped is one the list has not redrawn yet.
+      if (flipTodoInFlightRef.current.has(todo.id) || flippedTodosRef.current.has(todo)) {
         return todo.completed === 0;
       }
       flipTodoInFlightRef.current.add(todo.id);
-      try {
-        const targetCompleted: 0 | 1 = todo.completed === 0 ? 1 : 0;
-        const result = await setTodoCompletionState(todo.id, targetCompleted);
-        for (const notice of result.linkedActions.notices) showNotice(notice);
-        const becameDone = result.completed === 1 && todo.completed === 0;
-        if (becameDone) {
-          gamification.recordAction('todo', todo.id);
-        }
-        const completedAt = result.completed === 1 ? nowIso() : null;
-        setTodos((prev) =>
-          prev.map((item) =>
-            item.id === todo.id && item.completed !== result.completed
-              ? { ...item, completed: result.completed, completed_at: completedAt }
-              : item,
-          ),
-        );
-        await refreshAfterSave('todos');
-        return result.completed === 1;
-      } finally {
-        flipTodoInFlightRef.current.delete(todo.id);
+      const targetCompleted: 0 | 1 = todo.completed === 0 ? 1 : 0;
+      const result = await setTodoCompletionState(todo.id, targetCompleted).finally(() =>
+        // Only the write is guarded, so an undo pressed during the refresh still counts.
+        flipTodoInFlightRef.current.delete(todo.id),
+      );
+      if (result.completed === targetCompleted && !result.noop) flippedTodosRef.current.add(todo);
+      for (const notice of result.linkedActions.notices) showNotice(notice);
+      const becameDone = result.completed === 1 && todo.completed === 0;
+      if (becameDone) {
+        gamification.recordAction('todo', todo.id);
       }
+      const completedAt = result.completed === 1 ? nowIso() : null;
+      setTodos((prev) =>
+        prev.map((item) =>
+          item.id === todo.id && item.completed !== result.completed
+            ? { ...item, completed: result.completed, completed_at: completedAt }
+            : item,
+        ),
+      );
+      await refreshAfterSave('todos');
+      return result.completed === 1;
     },
     [gamification, refreshAfterSave, showNotice],
   );
@@ -1474,8 +1494,11 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
         endedAt: endIso,
         activeDurationSeconds: safeDurationSec,
       });
+      if (result.status !== 'applied') {
+        throw new Error('This routine no longer exists, so the workout was not saved.');
+      }
       // Report the newly logged workout's ID (not routine ID!) to the reward ledger (P26).
-      if (result.status === 'applied' && result.logId) {
+      if (result.logId) {
         gamification.recordAction('workout', result.logId);
       }
       await refreshAfterSave('workouts');

@@ -68,7 +68,7 @@ const PORTION_MARK = '\u200B';
 const PORTIONED_NAME = new RegExp(`^(.+) ×(\\d+(?:\\.5)?)${PORTION_MARK}$`);
 
 /** A name copied from the diary may end in the mark, which would make it a portion. */
-function plainName(name: string): string {
+export function plainName(name: string): string {
   return name.trim().replace(/[\s\u200B]+$/, '');
 }
 

@@ -17,6 +17,8 @@ export type RebootStoreHost = {
   /** Runs an action and lets the state updates it caused settle. */
   run: <T>(action: () => T | Promise<T>) => Promise<T>;
   waitFor: (ready: () => boolean) => Promise<void>;
+  /** Tells the store that the local day has changed, as the app does at midnight. */
+  newDay: () => Promise<void>;
   unmount: () => Promise<void>;
 };
 
@@ -47,6 +49,7 @@ export async function mountRebootStore({ untilLoaded = true } = {}): Promise<Reb
   const { RebootSessionProvider, useRebootSession } =
     await import('@/reboot/store/useRebootSession');
 
+  const { DayRolloverContext } = await import('@/core/providers/dayRolloverContext');
   const { createRoot } = await vi.importActual<ReactDomClient>('react-dom/client');
   const seen: { data?: RebootDataContextValue; session?: RebootSessionContextValue } = {};
   function Probe() {
@@ -56,15 +59,22 @@ export async function mountRebootStore({ untilLoaded = true } = {}): Promise<Reb
     return null;
   }
   const root = createRoot(fakeContainer());
-  await act(async () => {
-    root.render(
-      createElement(
-        RebootDataProvider as FunctionComponent,
-        null,
-        createElement(RebootSessionProvider as FunctionComponent, null, createElement(Probe)),
-      ),
-    );
-  });
+  const render = (day: number) =>
+    act(async () => {
+      root.render(
+        createElement(
+          DayRolloverContext.Provider,
+          { value: day },
+          createElement(
+            RebootDataProvider as FunctionComponent,
+            null,
+            createElement(RebootSessionProvider as FunctionComponent, null, createElement(Probe)),
+          ),
+        ),
+      );
+    });
+  let day = 0;
+  await render(day);
 
   const host: RebootStoreHost = {
     data: () => seen.data!,
@@ -85,6 +95,10 @@ export async function mountRebootStore({ untilLoaded = true } = {}): Promise<Reb
         });
       }
       if (!ready()) throw new Error('The store did not reach the expected state.');
+    },
+    newDay: async () => {
+      day += 1;
+      await render(day);
     },
     unmount: async () => {
       await act(async () => root.unmount());
