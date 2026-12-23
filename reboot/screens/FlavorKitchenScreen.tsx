@@ -4,13 +4,13 @@ import { Ionicons } from '@expo/vector-icons';
 import type { CalorieEntry } from '@/core/db/types';
 import { useAppNavigation } from '@/core/providers/navigationContext';
 import { getSaveFailureMessage } from '@/core/storage/storageSafety';
+import { useTextScale } from '@/core/ui/useTextScale';
 import { LivingCulinaryTable, LowPolyBentoDish } from '@/reboot/components/LivingCulinaryTable';
 import { TactileButton, TactileCard, WaterVesselWidget } from '@/reboot/components/TactileKit';
 import { V2ModalDialog } from '@/reboot/components/V2ModalDialog';
 import { FoodIconTile } from '@/reboot/nutrition/FoodAtlasCard';
 import { matchFoodIconForMealName } from '@/reboot/nutrition/foodAtlas';
 import { LogFoodSheet, type LogFoodView, type MealDraft } from '@/reboot/nutrition/LogFoodSheet';
-import { useTextScale } from '@/reboot/nutrition/useTextScale';
 import { MEAL_COURSES, macroSummary, suggestedCourse } from '@/reboot/nutrition/mealLogging';
 import { computeCulinaryTableState, type MealCourseId } from '@/reboot/progression/livingWorlds';
 import { useRebootFX } from '@/reboot/rebootFxContext';
@@ -45,7 +45,7 @@ export function FlavorKitchenScreen() {
       ? width - STUDIO_LAYOUT.railWidth - STUDIO_LAYOUT.wideGutter * 2
       : width - STUDIO_LAYOUT.gutter * 2;
   const isWide = contentWidth >= 740;
-  const { textScale, onLineLayout } = useTextScale(STUDIO_TYPE.title.lineHeight);
+  const textScale = useTextScale();
   // With enlarged text on a phone, words need the room that pictures take.
   const tight = contentWidth / textScale < 205;
 
@@ -469,11 +469,7 @@ export function FlavorKitchenScreen() {
           gap: 10,
         }}
       >
-        <Text
-          accessibilityRole="header"
-          onLayout={onLineLayout}
-          style={{ ...STUDIO_TYPE.title, color: palette.ink }}
-        >
+        <Text accessibilityRole="header" style={{ ...STUDIO_TYPE.title, color: palette.ink }}>
           Nutrition
         </Text>
         <TactileButton label="Log food" icon="add" tone="amber" onPress={() => openLog()} />

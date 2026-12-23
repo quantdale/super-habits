@@ -23,6 +23,7 @@ import { useRebootData } from '@/reboot/store/useRebootData';
 import { useRebootFX } from '@/reboot/rebootFxContext';
 import { useAppNavigation } from '@/core/providers/navigationContext';
 import { useUnsavedDraft } from '@/core/ui/unsavedDrafts';
+import { useTextScale } from '@/core/ui/useTextScale';
 import {
   FilterChip,
   GlossyProgressBar,
@@ -89,7 +90,7 @@ const QuestTodoRow = React.memo(function QuestTodoRow({
   onRequestDelete,
 }: QuestTodoRowProps) {
   const isDone = !!todo.completed;
-  const { fontScale } = useWindowDimensions();
+  const fontScale = useTextScale();
   const titleSize = { text: todo.title, fontSize: STUDIO_TYPE.body.fontSize, fontScale };
   const action = (
     label: string,

@@ -11,6 +11,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
+import { useTextScale } from '@/core/ui/useTextScale';
 import { pressedProps } from '@/reboot/components/pressedProps';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, {
@@ -661,6 +662,7 @@ export function WaterVesselWidget({
 }) {
   const { palette } = useWorldTheme();
   const { playSound, reduceMotion } = useRebootFX();
+  const textScale = useTextScale();
   const uid = useId().replace(/:/g, '');
   const ratio = Math.max(0, Math.min(1, cups / Math.max(1, goalCups)));
   const liquidTop = 104 - ratio * 84; // y coordinate from 104 (empty) to 20 (full)
@@ -698,7 +700,16 @@ export function WaterVesselWidget({
         gap: 8,
       }}
     >
-      <View style={{ flex: 1, minWidth: 134, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <View
+        style={{
+          flex: 1,
+          // The vessel and its gap, then room for the longest word.
+          minWidth: 56 + 78 * textScale,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 12,
+        }}
+      >
         {/* Tapping the carafe is a shortcut for the labelled button beside it. */}
         <Animated.View style={{ transform: [{ scale: pulse }] }}>
           <Pressable

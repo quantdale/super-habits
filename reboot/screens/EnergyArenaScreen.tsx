@@ -1111,6 +1111,7 @@ export function EnergyArenaScreen() {
               }}
               style={[
                 {
+                  maxWidth: '100%',
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: 7,
@@ -1129,6 +1130,7 @@ export function EnergyArenaScreen() {
               <Ionicons name={tab.icon} size={16} color={active ? activeInk : palette.inkSoft} />
               <Text
                 style={{
+                  flexShrink: 1,
                   fontFamily: SANS_FONT,
                   fontWeight: '800',
                   fontSize: 13,

@@ -41,8 +41,8 @@ async function bootEnlarged(page: Page, size: { width: number; height: number },
 const button = (scope: Page | Locator, name: string | RegExp) =>
   scope.getByRole('button', { name, exact: typeof name === 'string' }).first();
 
-/** These studios still clip a few labels inside their own cards, so only the page is checked. */
-const PAGE_ONLY: readonly string[] = ['overview', 'workout', 'calories'];
+/** Workout still clips a few labels inside its own cards, so only the page is checked. */
+const PAGE_ONLY: readonly string[] = ['workout'];
 
 /** Anything drawn past either side of the window, or a page that scrolls sideways. */
 async function expectNothingOffTheSide(page: Page, where: string, id = '') {
@@ -195,7 +195,16 @@ for (const size of PHONES) {
         if (id === 'habits') {
           await expectPressable(button(panel, 'New Habit'), `${where}: New Habit`);
         }
-        if (id === 'calories') await expectPressable(button(panel, 'Log food'), `${where}: Log`);
+        if (id === 'calories') {
+          await expectPressable(button(panel, 'Log food'), `${where}: Log`);
+          await expectWholeWords(panel.getByText(/ of 8 glasses$/), `${where}: water`);
+        }
+        if (id === 'workout') {
+          const library = panel.getByText(/^3D Exercise Library/);
+          await expectWholeWords(library, `${where}: exercise library`);
+          const right = await library.evaluate((node) => node.getBoundingClientRect().right);
+          expect(right, `${where}: exercise library`).toBeLessThanOrEqual(size.width);
+        }
       }
       for (const name of HEADER) {
         const control = button(page, name);
@@ -224,6 +233,21 @@ for (const size of PHONES) {
           await expectWholeWords(card, `${size.width} Passport ${name} card`);
         }
       }
+      await panel.getByRole('tab', { name: /^Almanac/ }).click();
+      await button(panel, /^Today.s monument/).click();
+      const inspector = page.getByRole('dialog');
+      await expectNothingOffTheSide(page, `${size.width} monument`);
+      await expectPressable(button(inspector, /^Close/), `${size.width} monument Close`);
+      const cut = await inspector.evaluate((node) =>
+        Array.from(node.querySelectorAll<HTMLElement>('*'))
+          .filter((el) => el.children.length === 0 && el.scrollWidth > el.clientWidth + 1)
+          .filter((el) => getComputedStyle(el).textOverflow === 'ellipsis')
+          .map((el) => el.textContent),
+      );
+      expect(cut, `${size.width} monument text cut short`).toEqual([]);
+      await button(inspector, /^Close/).click();
+      await expect(inspector).toHaveCount(0);
+
       await panel.getByRole('tab', { name: /^Conservatory/ }).click();
       await button(panel, /^Growing now/).click();
       const details = page.getByRole('dialog');
@@ -320,6 +344,8 @@ for (const size of PHONES) {
       const option = dialog.getByRole('radio', { name: LONG_TITLE });
       await expectWholeWords(option, `${size.width} task picker title`);
       await option.click();
+      // Focus saves one change at a time, so press Start once the choice is shown.
+      await expect(button(panel, `Change task, now ${LONG_TITLE}`)).toBeVisible();
       await button(panel, 'Start').click();
       await check('running', ['Pause', 'Finish', 'Discard session']);
       await button(panel, 'Pause').click();
@@ -345,8 +371,11 @@ for (const size of WIDER) {
     await bootEnlarged(page, size);
     const dialog = page.getByRole('dialog');
     for (const id of [...DOCK, 'momentum'] as const) {
-      await openDestination(page, id);
+      const panel = await openDestination(page, id);
       await expectNothingOffTheSide(page, `${size.width} ${TAB_LABELS[id]}`, id);
+      if (id === 'calories') {
+        await expectWholeWords(panel.getByText(/ of 8 glasses$/), `${size.width} water`);
+      }
     }
     for (const tab of await sectionRail(page).getByRole('tab').all()) {
       await expectWholeWords(tab, `${size.width} tab`);

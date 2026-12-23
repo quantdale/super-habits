@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useTextScale } from '@/core/ui/useTextScale';
 import { STUDIO_LAYOUT, STUDIO_TYPE, useWorldTheme } from '@/reboot/theme';
 import { STUDIO_ART } from '@/reboot/assets';
 import { useRebootData } from '@/reboot/store/useRebootData';
@@ -452,8 +453,9 @@ const Today = React.memo(function Today({
   const data = useRebootData();
   const fx = useRebootFX();
   const wide = useDailyColumns();
-  const { width, fontScale } = useWindowDimensions();
-  const showcase = width >= SHOWCASE_WIDTH;
+  const { width } = useWindowDimensions();
+  const fontScale = useTextScale();
+  const showcase = wide && width >= SHOWCASE_WIDTH;
   const [createOpen, setCreateOpen] = useState(false);
   const [quickTaskText, setQuickTaskText] = useState('');
   const [addingTask, setAddingTask] = useState(false);
