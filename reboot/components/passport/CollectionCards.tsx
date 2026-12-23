@@ -55,7 +55,12 @@ export function CollectionGrid({ children }: { children: ReactNode }) {
   );
 }
 
-function useCell(): { width: ViewStyle['width']; padding: number; roomy: boolean } {
+function useCell(): {
+  width: ViewStyle['width'];
+  padding: number;
+  roomy: boolean;
+  slim: boolean;
+} {
   const { width } = useWindowDimensions();
   const textScale = useTextScale();
   const roomy = width >= 680;
@@ -69,7 +74,7 @@ function useCell(): { width: ViewStyle['width']; padding: number; roomy: boolean
     const cell = roomy ? 102 * textScale + 42 : 88 * textScale + 26;
     columns = Math.max(1, Math.min(columns, Math.floor((width - chrome) / cell)));
   }
-  return { width: `${100 / columns}%`, padding: roomy ? 6 : 4, roomy };
+  return { width: `${100 / columns}%`, padding: roomy ? 6 : 4, roomy, slim: width < 350 };
 }
 
 /** One specimen in a collection. Without `onPress` it is a static, undiscovered slot. */
@@ -118,7 +123,13 @@ export function CollectionCard({
         <Ionicons name={STATE_ICONS[state]} size={14} color={stateColor} />
       </View>
       {art}
-      <View style={{ width: '100%', alignItems: 'center', gap: 2, flex: 1 }}>
+      <View
+        style={[
+          { alignSelf: 'stretch', alignItems: 'center', gap: 2, flex: 1 },
+          // On the narrowest phones "Amphitheater" needs the card's side padding to stay whole.
+          cell.slim ? { marginHorizontal: -5 } : null,
+        ]}
+      >
         <Text
           style={{
             fontFamily: DISPLAY_FONT,

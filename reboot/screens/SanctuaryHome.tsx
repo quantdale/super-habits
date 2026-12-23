@@ -27,6 +27,7 @@ import {
   rowNativeId,
   rowNeighbours,
   sectionHeadingProps,
+  focusFieldAfterPress,
 } from '@/reboot/components/rowFocus';
 import { NEW_HABIT_DRAFT, type HabitDraft } from '@/reboot/habits/habitGarden';
 import { saveHabit } from '@/reboot/store/saveHabit';
@@ -458,8 +459,8 @@ const Today = React.memo(function Today({
   const showcase = wide && width >= SHOWCASE_WIDTH;
   const [createOpen, setCreateOpen] = useState(false);
   const [quickTaskText, setQuickTaskText] = useState('');
-  const [addingTask, setAddingTask] = useState(false);
-  const addingTaskRef = useRef(false);
+  const quickTaskInput = useRef<TextInput>(null);
+  const taskSaves = useRef<Promise<void>>(Promise.resolve());
   const togglingIds = useRef(new Set<string>());
   // Finished work stays reviewable; it opens by itself only once nothing is left to do.
   const [shown, setShown] = useState<{ habits?: boolean; tasks?: boolean }>({});
@@ -552,21 +553,22 @@ const Today = React.memo(function Today({
     void settleFocus([], SECTION_HEADING.habits);
   }
 
-  async function addTask() {
+  /** Clears the field at once, so the next task can be typed while this one is saved. */
+  function addTask() {
     const title = quickTaskText.trim();
-    if (!title || addingTaskRef.current) return;
-    addingTaskRef.current = true;
-    setAddingTask(true);
+    if (!title) return;
+    setQuickTaskText('');
+    taskSaves.current = taskSaves.current.then(() => saveTask(title));
+  }
+
+  async function saveTask(title: string) {
     try {
       await data.createTodo({ title, priority: 'normal' });
-      setQuickTaskText('');
       fx.playSound('pop');
       fx.triggerBurst({ title: 'Task added', subtitle: title, color: palette.blue });
     } catch (err) {
+      setQuickTaskText((typed) => typed || title);
       fx.showError('Could not add task', getSaveFailureMessage(err, 'Please try again.'));
-    } finally {
-      addingTaskRef.current = false;
-      setAddingTask(false);
     }
   }
 
@@ -755,22 +757,26 @@ const Today = React.memo(function Today({
             <Ionicons name="add" size={22} color={palette.blue} />
           </View>
           <TextInput
+            ref={quickTaskInput}
             accessibilityLabel="Add a task for today"
             placeholder="Add a task and press Enter..."
             placeholderTextColor={palette.inkMuted}
             value={quickTaskText}
-            editable={!addingTask}
             onChangeText={setQuickTaskText}
-            onSubmitEditing={() => void addTask()}
+            onSubmitEditing={addTask}
+            submitBehavior="submit"
+            blurOnSubmit={false}
             style={{ ...STUDIO_TYPE.body, flex: 1, minWidth: 0, minHeight: 44, color: palette.ink }}
           />
           {quickTaskText.trim() ? (
             <TactileButton
-              label={addingTask ? 'Adding...' : 'Add'}
-              disabled={addingTask}
+              label="Add"
               tone="blue"
               size="sm"
-              onPress={() => void addTask()}
+              onPress={() => {
+                focusFieldAfterPress(quickTaskInput.current);
+                addTask();
+              }}
             />
           ) : null}
         </View>

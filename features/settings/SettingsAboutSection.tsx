@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Platform, View } from 'react-native';
 import Constants from 'expo-constants';
 import { useAppTheme } from '@/core/providers/themeContext';
+import { readableAccent } from '@/core/theme/contrast';
 import { Button } from '@/core/ui/Button';
 import { ScreenSection } from '@/core/ui/ScreenSection';
 import { Text } from '@/core/ui/Text';
@@ -69,6 +70,7 @@ export function SettingsAboutSection() {
             <Button
               label={copied ? 'Diagnostics copied' : 'Copy diagnostics'}
               variant="ghost"
+              color={readableAccent(tokens.button, tokens.surface)}
               size="sm"
               onPress={() => void handleCopyDiagnostics()}
             />

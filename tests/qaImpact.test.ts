@@ -411,6 +411,7 @@ describe('qa-impact map and planner', () => {
       'e2e/a11y.spec.ts',
       'e2e/navigation-history.spec.ts',
       'e2e/enlarged-text.spec.ts',
+      'e2e/zoom-and-focus.spec.ts',
       'e2e/dialog-stacking.spec.ts',
     ]);
   });

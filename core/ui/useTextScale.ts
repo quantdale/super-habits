@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import { Platform, useWindowDimensions } from 'react-native';
 
-const PROBE_SIZE = 20;
+/** The smallest common label size, so that a browser's minimum font size counts as enlarged. */
+const PROBE_SIZE = 12;
 
 let webScale = 1;
 let probe: HTMLElement | null = null;
@@ -19,7 +20,7 @@ function startProbe(): void {
   probe.textContent = '0';
   document.body.appendChild(probe);
   new ResizeObserver(() => {
-    const next = Math.round((probe!.offsetHeight / PROBE_SIZE) * 20) / 20;
+    const next = Math.round((probe!.getBoundingClientRect().height / PROBE_SIZE) * 20) / 20;
     if (next <= 0 || next === webScale) return;
     webScale = next;
     listeners.forEach((notify) => notify());

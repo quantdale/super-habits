@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
 import { BooleanSwitch as Switch } from '@/core/ui/BooleanSwitch';
 import { useAppTheme } from '@/core/providers/themeContext';
+import { readableAccent } from '@/core/theme/contrast';
 import { useAppBootstrapState } from '@/core/providers/appBootstrapContext';
 
 import { Button } from '@/core/ui/Button';
@@ -378,6 +379,7 @@ export function SettingsPortableSection({ onRestored }: { onRestored: () => void
                   <Button
                     label="Ask the browser to keep it"
                     variant="ghost"
+                    color={readableAccent(tokens.button, tokens.surface)}
                     size="sm"
                     onPress={() => void handleRequestPersistentStorage()}
                   />

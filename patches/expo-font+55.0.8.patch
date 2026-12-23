@@ -1,0 +1,28 @@
+diff --git a/node_modules/expo-font/build/ExpoFontLoader.web.js b/node_modules/expo-font/build/ExpoFontLoader.web.js
+index da91672..f5b9550 100644
+--- a/node_modules/expo-font/build/ExpoFontLoader.web.js
++++ b/node_modules/expo-font/build/ExpoFontLoader.web.js
+@@ -128,7 +128,10 @@ const ExpoFontLoader = {
+             throw new CodedError('ERR_WEB_ENVIRONMENT', `The browser's \`document.head\` element doesn't support injecting fonts.`);
+         }
+         const style = getStyleElement();
+-        document.head.appendChild(style);
++        // Moving the element parses its rules again, which drops fonts that are still loading.
++        if (!style.isConnected) {
++            document.head.appendChild(style);
++        }
+         const res = getFontFaceRulesMatchingResource(fontFamilyName, resource);
+         if (!res.length) {
+             _createWebStyle(fontFamilyName, resource);
+@@ -181,6 +184,11 @@ function _createWebStyle(fontFamily, resource) {
+             ? styleElementIE.styleSheet.cssText + fontStyle
+             : fontStyle;
+     }
++    else if (styleElement.sheet) {
++        // Adding text would parse every rule again. Firefox then never settles the load of a font
++        // that was still pending, so its icons stay empty.
++        styleElement.sheet.insertRule(fontStyle, styleElement.sheet.cssRules.length);
++    }
+     else {
+         const textNode = document.createTextNode(fontStyle);
+         styleElement.appendChild(textNode);

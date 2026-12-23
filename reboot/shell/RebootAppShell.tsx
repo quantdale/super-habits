@@ -39,6 +39,7 @@ import { PolyBackdrop } from '@/reboot/components/PolyBackdrop';
 import { V2DialogHeader, V2ModalDialog } from '@/reboot/components/V2ModalDialog';
 import { pressedProps } from '@/reboot/components/pressedProps';
 import { STUDIO_NAV_ITEMS, type NavItem } from '@/reboot/shell/navItems';
+import { useShortWindow } from '@/reboot/shell/useShortWindow';
 import { useAppNavigation, type AppDestination } from '@/core/providers/navigationContext';
 import { getSaveFailureMessage } from '@/core/storage/storageSafety';
 import { ConnectivityIndicator } from '@/core/ui/ConnectivityIndicator';
@@ -53,6 +54,8 @@ import { FocusObservatoryScreen } from '@/reboot/screens/FocusObservatoryScreen'
 import { EnergyArenaScreen } from '@/reboot/screens/EnergyArenaScreen';
 import { FlavorKitchenScreen } from '@/reboot/screens/FlavorKitchenScreen';
 import { TrophyVaultScreen } from '@/reboot/screens/TrophyVaultScreen';
+
+const INVALID_CALORIES = 'Enter a valid calorie amount between 1 and 10,000 kcal.';
 
 export function RebootAppShell() {
   const { palette, themeId, setThemeId } = useWorldTheme();
@@ -84,14 +87,21 @@ export function RebootAppShell() {
   const insets = useSafeAreaInsets();
   const isDesktop = width >= STUDIO_LAYOUT.railBreakpoint;
   const settingsOpen = activeDestination === 'settings' || activeDestination === 'assistant';
+  // In a short window the header scrolls away with the studio, so this page scrolls instead.
+  const short = useShortWindow() && !isDesktop;
+  const pageRef = useRef<View>(null);
   const canvas = useRef<ScrollView>(null);
   useEffect(
     () =>
       registerScrollTarget(displayedSection, () => {
         canvas.current?.scrollTo({ y: 0, animated: !reduceMotion });
+        if (short) (pageRef.current as unknown as HTMLElement | null)?.scrollTo({ top: 0 });
       }),
-    [displayedSection, reduceMotion, registerScrollTarget],
+    [displayedSection, reduceMotion, registerScrollTarget, short],
   );
+  useEffect(() => {
+    if (short) (pageRef.current as unknown as HTMLElement | null)?.scrollTo({ top: 0 });
+  }, [displayedSection, short]);
 
   // Browser Back dismisses Settings without invoking its Close button.
   const { refreshAll } = data;
@@ -147,6 +157,8 @@ export function RebootAppShell() {
   const [quickError, setQuickError] = useState<string | null>(null);
   const [quickSaving, setQuickSaving] = useState(false);
   const quickSavingRef = useRef(false);
+  const quickCaloriesInput = useRef<TextInput>(null);
+  const caloriesInvalid = quickError === INVALID_CALORIES;
 
   const handleLaunchFocus = (todo?: Todo | null) => {
     // The generic button advertises the saved default, so start exactly that.
@@ -213,7 +225,8 @@ export function RebootAppShell() {
     if (quickMode === 'meal') {
       const parsed = Number(quickCalories.trim());
       if (!quickCalories.trim() || !Number.isFinite(parsed) || parsed <= 0 || parsed > 10000) {
-        setQuickError('Enter a valid calorie amount between 1 and 10,000 kcal.');
+        setQuickError(INVALID_CALORIES);
+        quickCaloriesInput.current?.focus();
         return;
       }
     }
@@ -402,7 +415,8 @@ export function RebootAppShell() {
             onPress={() => onSelectSection(item.id)}
             style={({ pressed }) => [
               isDesktop ? styles.railTab : styles.dockTab,
-              !isDesktop && width / textScale < 335 ? { flexBasis: '30%' } : null,
+              !isDesktop && !short && width / textScale < 335 ? { flexBasis: '30%' } : null,
+              short ? { minHeight: STUDIO_LAYOUT.target, paddingVertical: 0 } : null,
               // The rail keeps its width, so an enlarged streak goes under its label.
               isDesktop && textScale > 1 ? { flexWrap: 'wrap' } : null,
               {
@@ -420,18 +434,20 @@ export function RebootAppShell() {
               size={20}
               color={active ? accent : palette.inkSoft}
             />
-            <Text
-              style={{
-                flexShrink: 1,
-                fontFamily: SANS_FONT,
-                fontWeight: active ? '800' : '600',
-                fontSize: isDesktop ? 15 : width < 390 ? 11 : 12,
-                color: active ? palette.ink : palette.inkSoft,
-                textAlign: isDesktop ? 'left' : 'center',
-              }}
-            >
-              {item.label}
-            </Text>
+            {short ? null : (
+              <Text
+                style={{
+                  flexShrink: 1,
+                  fontFamily: SANS_FONT,
+                  fontWeight: active ? '800' : '600',
+                  fontSize: isDesktop ? 15 : width < 390 ? 11 : 12,
+                  color: active ? palette.ink : palette.inkSoft,
+                  textAlign: isDesktop ? 'left' : 'center',
+                }}
+              >
+                {item.label}
+              </Text>
+            )}
             {badge ? (
               <Text
                 style={{
@@ -568,140 +584,142 @@ export function RebootAppShell() {
       ) : null}
 
       <View style={{ flex: 1, minWidth: 0 }}>
-        {!isDesktop ? (
-          <View
-            style={[
-              styles.tools,
-              styles.bar,
-              { backgroundColor: palette.dockBg, borderBottomColor: palette.border },
-            ]}
-          >
-            {brand}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Open Passport, ${data.streakDays} day streak`}
-              accessibilityState={{ selected: passportActive }}
-              {...pressedProps(passportActive)}
-              onPress={() => onSelectSection('momentum')}
+        <View ref={pageRef} style={[{ flex: 1, minHeight: 0 }, short ? styles.shortPage : null]}>
+          {!isDesktop ? (
+            <View
               style={[
-                styles.tool,
-                {
-                  flexShrink: 1,
-                  paddingHorizontal: 8,
-                  borderRadius: 14,
-                  borderWidth: 1,
-                  borderColor: passportActive ? `${palette.pink}70` : 'transparent',
-                  backgroundColor: passportActive ? `${palette.pink}1A` : 'transparent',
-                },
+                styles.tools,
+                styles.bar,
+                { backgroundColor: palette.dockBg, borderBottomColor: palette.border },
               ]}
             >
-              <Ionicons
-                name={passportActive ? 'trophy' : 'trophy-outline'}
-                size={18}
-                color={passportActive ? palette.pink : palette.inkSoft}
-              />
-              <Text style={[STUDIO_TYPE.label, { flexShrink: 1, color: palette.ink }]}>
-                Passport
-              </Text>
-            </Pressable>
-            {/* Two rows on purpose: left to wrap, the last icons would sit on a row alone. */}
-            {tight ? <View style={{ width: '100%' }} /> : null}
-            {preferences}
-            {quickAdd}
-          </View>
-        ) : null}
-        <ConnectivityIndicator />
-        <ScrollView
-          key={displayedSection}
-          ref={canvas}
-          style={{ flex: 1, minHeight: 0 }}
-          keyboardShouldPersistTaps="handled"
-          automaticallyAdjustKeyboardInsets
-          contentContainerStyle={{
-            paddingHorizontal: isDesktop ? STUDIO_LAYOUT.wideGutter : STUDIO_LAYOUT.gutter,
-            paddingTop: isDesktop ? 24 : STUDIO_LAYOUT.gap,
-            paddingBottom: 28,
-            maxWidth: STUDIO_LAYOUT.maxWidth,
-            width: '100%',
-            alignSelf: 'center',
-          }}
-          showsVerticalScrollIndicator={false}
-        >
-          {data.loadError ? (
-            <View
-              accessibilityRole="alert"
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 12,
-                padding: 14,
-                marginBottom: 16,
-                borderRadius: 16,
-                backgroundColor: palette.coralSoft,
-                borderWidth: 1.5,
-                borderColor: palette.coral,
-              }}
-            >
-              <Text
-                style={{
-                  flex: 1,
-                  fontFamily: SANS_FONT,
-                  fontWeight: '700',
-                  fontSize: 13,
-                  color: palette.ink,
-                }}
+              {brand}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Open Passport, ${data.streakDays} day streak`}
+                accessibilityState={{ selected: passportActive }}
+                {...pressedProps(passportActive)}
+                onPress={() => onSelectSection('momentum')}
+                style={[
+                  styles.tool,
+                  {
+                    flexShrink: 1,
+                    paddingHorizontal: 8,
+                    borderRadius: 14,
+                    borderWidth: 1,
+                    borderColor: passportActive ? `${palette.pink}70` : 'transparent',
+                    backgroundColor: passportActive ? `${palette.pink}1A` : 'transparent',
+                  },
+                ]}
               >
-                {data.loadError}
-              </Text>
-              <TactileButton
-                label="Retry"
-                tone="coral"
-                size="sm"
-                onPress={() => void refreshAll()}
-              />
+                <Ionicons
+                  name={passportActive ? 'trophy' : 'trophy-outline'}
+                  size={18}
+                  color={passportActive ? palette.pink : palette.inkSoft}
+                />
+                <Text style={[STUDIO_TYPE.label, { flexShrink: 1, color: palette.ink }]}>
+                  Passport
+                </Text>
+              </Pressable>
+              {/* Two rows on purpose: left to wrap, the last icons would sit on a row alone. */}
+              {tight ? <View style={{ width: '100%' }} /> : null}
+              {preferences}
+              {quickAdd}
             </View>
           ) : null}
-
-          <Animated.View
-            nativeID={`sh-section-panel-${displayedSection}`}
-            {...activePanelWebProps}
-            style={{ opacity: contentFade, transform: [{ translateY: contentShift }] }}
+          <ConnectivityIndicator />
+          <ScrollView
+            key={displayedSection}
+            ref={canvas}
+            style={short ? styles.shortCanvas : { flex: 1, minHeight: 0 }}
+            keyboardShouldPersistTaps="handled"
+            automaticallyAdjustKeyboardInsets
+            contentContainerStyle={{
+              paddingHorizontal: isDesktop ? STUDIO_LAYOUT.wideGutter : STUDIO_LAYOUT.gutter,
+              paddingTop: isDesktop ? 24 : STUDIO_LAYOUT.gap,
+              paddingBottom: 28,
+              maxWidth: STUDIO_LAYOUT.maxWidth,
+              width: '100%',
+              alignSelf: 'center',
+            }}
+            showsVerticalScrollIndicator={false}
           >
-            <SectionErrorBoundary
-              key={displayedSection}
-              label={currentNavItem?.label}
-              onOpenSettings={openSettings}
-            >
-              {data.loading ? (
+            {data.loadError ? (
+              <View
+                accessibilityRole="alert"
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 12,
+                  padding: 14,
+                  marginBottom: 16,
+                  borderRadius: 16,
+                  backgroundColor: palette.coralSoft,
+                  borderWidth: 1.5,
+                  borderColor: palette.coral,
+                }}
+              >
                 <Text
-                  accessibilityLiveRegion="polite"
-                  style={[STUDIO_TYPE.body, { color: palette.inkSoft }]}
+                  style={{
+                    flex: 1,
+                    fontFamily: SANS_FONT,
+                    fontWeight: '700',
+                    fontSize: 13,
+                    color: palette.ink,
+                  }}
                 >
-                  Loading {currentNavItem?.label}...
+                  {data.loadError}
                 </Text>
-              ) : !data.loadError || hasLoaded ? (
-                renderActiveStudio()
-              ) : null}
-            </SectionErrorBoundary>
-          </Animated.View>
-          {Platform.OS === 'web'
-            ? visibleNavItems
-                .filter((item) => item.id !== displayedSection)
-                .map((item) => (
-                  <View
-                    key={`panel-stub-${item.id}`}
-                    nativeID={`sh-section-panel-${item.id}`}
-                    {...({
-                      role: 'tabpanel',
-                      'aria-labelledby': `sh-section-tab-${item.id}`,
-                      'aria-hidden': true,
-                    } as Record<string, unknown>)}
-                    style={{ display: 'none' }}
-                  />
-                ))
-            : null}
-        </ScrollView>
+                <TactileButton
+                  label="Retry"
+                  tone="coral"
+                  size="sm"
+                  onPress={() => void refreshAll()}
+                />
+              </View>
+            ) : null}
+
+            <Animated.View
+              nativeID={`sh-section-panel-${displayedSection}`}
+              {...activePanelWebProps}
+              style={{ opacity: contentFade, transform: [{ translateY: contentShift }] }}
+            >
+              <SectionErrorBoundary
+                key={displayedSection}
+                label={currentNavItem?.label}
+                onOpenSettings={openSettings}
+              >
+                {data.loading ? (
+                  <Text
+                    accessibilityLiveRegion="polite"
+                    style={[STUDIO_TYPE.body, { color: palette.inkSoft }]}
+                  >
+                    Loading {currentNavItem?.label}...
+                  </Text>
+                ) : !data.loadError || hasLoaded ? (
+                  renderActiveStudio()
+                ) : null}
+              </SectionErrorBoundary>
+            </Animated.View>
+            {Platform.OS === 'web'
+              ? visibleNavItems
+                  .filter((item) => item.id !== displayedSection)
+                  .map((item) => (
+                    <View
+                      key={`panel-stub-${item.id}`}
+                      nativeID={`sh-section-panel-${item.id}`}
+                      {...({
+                        role: 'tabpanel',
+                        'aria-labelledby': `sh-section-tab-${item.id}`,
+                        'aria-hidden': true,
+                      } as Record<string, unknown>)}
+                      style={{ display: 'none' }}
+                    />
+                  ))
+              : null}
+          </ScrollView>
+        </View>
 
         {!isDesktop ? sectionTabs : null}
       </View>
@@ -792,6 +810,8 @@ export function RebootAppShell() {
             if (quickError) setQuickError(null);
           }}
           onSubmitEditing={() => void handleQuickSave()}
+          submitBehavior="submit"
+          blurOnSubmit={false}
           autoFocus={Platform.OS !== 'web'}
           editable={!quickSaving}
           placeholder={
@@ -821,7 +841,11 @@ export function RebootAppShell() {
               <View style={{ gap: 4 }}>
                 <KickerLabel>CALORIES (KCAL)</KickerLabel>
                 <TextInput
+                  ref={quickCaloriesInput}
                   accessibilityLabel="Calories (kcal)"
+                  {...(Platform.OS === 'web' && caloriesInvalid
+                    ? { 'aria-invalid': true, 'aria-describedby': 'sh-quick-add-error' }
+                    : null)}
                   value={quickCalories}
                   onChangeText={(txt) => {
                     setQuickCalories(txt);
@@ -829,6 +853,8 @@ export function RebootAppShell() {
                   }}
                   keyboardType="numeric"
                   onSubmitEditing={() => void handleQuickSave()}
+                  submitBehavior="submit"
+                  blurOnSubmit={false}
                   editable={!quickSaving}
                   placeholder="e.g. 420"
                   placeholderTextColor={palette.inkMuted}
@@ -877,6 +903,7 @@ export function RebootAppShell() {
 
         {quickError ? (
           <Text
+            nativeID="sh-quick-add-error"
             accessibilityRole="alert"
             style={{
               fontFamily: SANS_FONT,
@@ -1144,6 +1171,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: 13,
     borderWidth: 1,
+  },
+  shortPage: { overflowX: 'hidden', overflowY: 'auto' },
+  shortCanvas: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: 'auto',
+    overflowX: 'visible',
+    overflowY: 'visible',
   },
   modalBackdrop: {
     backgroundColor: 'rgba(14, 13, 21, 0.68)',
