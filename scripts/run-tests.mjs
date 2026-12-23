@@ -1,5 +1,5 @@
 /**
- * Cross-platform, speed-budgeted test runner for SuperHabits.
+ * Cross-platform, speed-budgeted test runner for Super Habits.
  *
  * Tiers:
  *   tier1 (default) -> tests/unit/*.test.ts   (--experimental-test-isolation=none, sub-second)
@@ -71,7 +71,7 @@ const result = spawnSync(process.execPath, nodeArgs, {
   stdio: 'inherit',
   env: {
     ...process.env,
-    SUPERHABITS_TEST_TIER: tier,
+    SUPER_HABITS_TEST_TIER: tier,
   },
 });
 

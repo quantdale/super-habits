@@ -7,7 +7,7 @@ import { relative } from 'node:path';
  */
 export default async function* compactReporter(source) {
   const startedAt = Date.now();
-  const label = process.env.SUPERHABITS_TEST_TIER || 'tests';
+  const label = process.env.SUPER_HABITS_TEST_TIER || 'tests';
   const files = new Set();
   const failures = [];
   let passed = 0;
