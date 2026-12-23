@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<mujocoinclude>
-  <body name="eq_plyoBox" pos="0.000000 0.000000 0.000000">
-    <geom name="plyo_box" type="box" pos="0.000000 0.255000 0.000000" size="0.310000 0.255000 0.260000" contype="4" conaffinity="3" rgba="0.78 0.58 0.39 1" />
-  </body>
-</mujocoinclude>

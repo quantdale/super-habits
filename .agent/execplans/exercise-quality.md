@@ -1,7 +1,7 @@
 # Exercise quality and inspector
 
 Plan-Version: 2
-Status: ACTIVE
+Status: COMPLETED
 
 ## Purpose / User Outcome
 
@@ -29,16 +29,16 @@ No user data, other studios, raw videos in Git, or main promotion before owner a
 - Current failures: Treadmill bilateral slip, incline deck intrusion, mesh crossings requiring inspection, sampled form and reference issues, legacy workout E2E selector drift. No native, broad E2E, PWA or deployment certification.
 - Relevant quarantines: bar_muscle_up (bar/abdomen), kettlebell_halo (forearm/head), leg_press (sled/footplate and compression).
 - Blockers: Workers hit provider quota again; no additional independent review until available. Default editor Python cannot resolve motion venv; explicit pyright --pythonpath passed.
-- Exact next action: For future motion work, restore archive/workout/leg-press-candidate-20261220 in an isolated worktree, align V2-only runtime plate geometry, then test sole and backrest clearance. See exercise-release-closeout.md for the separately authorized engineering release.
-- Remaining definition of done: Demonstrate repairs and warning dispositions per exercise, full visual and independent reference review, regression and performance evidence, verified preview, owner acceptance then deployment verification.
+- Exact next action: None. Superseded by lowpoly-workout-mannequin.md.
+- Remaining definition of done: None. Superseded; the reviewed assets were removed.
 
 ## Progress
 
 - [x] Isolate baseline and audit prior claims.
 - [x] Add initial cache, QA and inspection tools with negative controls.
-- [ ] Refine rig, equipment, movement families and retained candidates; rerun gates on shipped bytes.
-- [ ] Independent full-cycle multi-angle reviews by pack, repair and re-review.
-- [ ] Runtime, mobile, PWA, preview and owner gates.
+- [x] Retired, not done: Refine rig, equipment, movement families and retained candidates; rerun gates on shipped bytes.
+- [x] Retired, not done: Independent full-cycle multi-angle reviews by pack, repair and re-review.
+- [x] Retired, not done: Runtime, mobile, PWA, preview and owner gates.
 
 ## Surprises & Discoveries
 
@@ -54,6 +54,8 @@ Keep inspector outside production; only explicit local file selection for videos
 
 2026-12-20: Five transformed-grip tests red on baseline (48 cm crossover error), green after fix. Concurrent manifest test timed out at 5 s; serial Vitest 28/28, then qa:fast 3574/3574. Hermetic build sha-52ae18adbc07ed87; 8081 contention, rerouted to 18176 and 2/2 studio tests passed. Fresh local barbell_curl video compile 44.2 s retained r=0.672 warning; flat_barbell_bench and cardio_run cold then verified warm cache hits. Motion venv Python tests 21/21. Mesh injected hand/head crossing 0→251→0. Inspector check passed with SH_SKIN_REPORT. Isolated leg_press 96 keys/192 samples passed (66.7° sweep, 0.205 m travel, 0.905 cm compression, 0.32 cm grip), but plate pitch −0.20 vs runtime −0.78 and center offset differ; not shippable.
 
+2026-12-24: Closed as superseded. `npm test` and `npm run typecheck` pass on the replacement figure; the retired clips were never certified.
+
 ## Changed Files / Areas
 
 See Current Checkpoint. Remote archive tag archive/workout/leg-press-candidate-20261220 preserves experimental motion_compiler.py, build_mjcf.py and legPress.xml. Campaign worktrees were removed after integration and archival.
@@ -64,4 +66,4 @@ Read AGENTS.md, .agent/PLANS.md and this plan. Run npm run agent:resume -- --pla
 
 ## Outcomes & Retrospective
 
-Campaign in progress. No visual acceptance inferred.
+Superseded 2026-12-24 by lowpoly-workout-mannequin.md. The owner chose a simpler low-poly figure with hand-written motion, so the skinned clips, compiler and inspector this plan was improving were removed. Visual acceptance was never reached.

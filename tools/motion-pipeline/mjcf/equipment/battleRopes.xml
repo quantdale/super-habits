@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<mujocoinclude>
-  <body name="eq_battleRopes" pos="0.000000 0.000000 0.000000">
-    <geom name="br_post" type="cylinder" pos="0.000000 0.190000 1.480000" size="0.052000 0.170000" contype="2" conaffinity="1" rgba="0.28 0.33 0.45 1" euler="1.570796 0.000000 0.000000" />
-    <site name="site_br_anchor_l" pos="0.040000 0.140000 1.480000" size="0.015" rgba="0.95 0.55 0.2 1" />
-    <site name="site_br_anchor_r" pos="-0.040000 0.140000 1.480000" size="0.015" rgba="0.95 0.55 0.2 1" />
-  </body>
-</mujocoinclude>

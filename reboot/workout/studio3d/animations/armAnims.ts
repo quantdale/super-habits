@@ -85,7 +85,7 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     const ext = 1 - depth;
     // Circular arc around elbows behind the skull so dumbbell clears head cleanly at all phases
     const ang = -0.45 + ext * 1.8;
-    const handY = 1.54 + Math.sin(ang) * 0.255;
+    const handY = 1.575 + Math.sin(ang) * 0.255;
     const handZ = 0.01 - Math.cos(ang) * 0.22;
     pose.shoulderLiftL = ext * 0.03;
     pose.shoulderLiftR = ext * 0.03;
@@ -109,9 +109,9 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
   // 5. Parallel Bar Dips (Healthy ~90° bottom elbow bend + bar-aligned grip + clean frame clearance!)
   dips: ({ depth, phaseIndex, cycle01, eq }) => {
     eq.dipBars.visible = true;
-    const drop = depth * 0.27;
+    const drop = depth * 0.335;
     const lean = 0.14 + depth * 0.14;
-    const pelvis = new THREE.Vector3(0, 1.18 - drop, -0.05);
+    const pelvis = new THREE.Vector3(0, 1.245 - drop, -0.05);
     const ribcage = new THREE.Vector3(
       0,
       pelvis.y + 0.44 * Math.cos(lean),
@@ -133,8 +133,8 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
         handR: new THREE.Vector3(-0.3, 1.15, 0.04),
         handGripAxisL: _negZ,
         handGripAxisR: _zGrip,
-        footL: new THREE.Vector3(0.11, 0.54 - drop * 0.75, -0.26),
-        footR: new THREE.Vector3(-0.11, 0.54 - drop * 0.75, -0.26),
+        footL: new THREE.Vector3(0.11, 0.605 - drop * 0.75, -0.26),
+        footR: new THREE.Vector3(-0.11, 0.605 - drop * 0.75, -0.26),
         elbowPoleL: new THREE.Vector3(0.32, 0.22, -0.92).normalize(),
         elbowPoleR: new THREE.Vector3(-0.32, 0.22, -0.92).normalize(),
         kneePoleL: new THREE.Vector3(0.1, 0.1, 1).normalize(),
@@ -557,7 +557,7 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.kneePoleR.set(-0.12, 0.85, 0.5).normalize();
     const ext = 1 - depth;
     const ang = -0.36 + ext * 1.92;
-    const elbowY = 0.76;
+    const elbowY = 0.8;
     const elbowZ = -0.32;
     pose.handL.set(0.17, elbowY + Math.sin(ang) * 0.265, elbowZ - Math.cos(ang) * 0.265);
     pose.handR.set(-0.17, elbowY + Math.sin(ang) * 0.265, elbowZ - Math.cos(ang) * 0.265);
@@ -747,10 +747,10 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.flatBench.visible = true;
     eq.flatBench.rotation.y = Math.PI / 2;
     eq.flatBench.position.set(0, 0, -0.34);
-    const drop = depth * 0.23;
-    const pelvis = new THREE.Vector3(0, 0.46 - drop, 0.05);
-    const ribcage = new THREE.Vector3(0, 0.88 - drop, -0.02);
-    const head = new THREE.Vector3(0, 1.08 - drop, -0.02);
+    const drop = depth * 0.3;
+    const pelvis = new THREE.Vector3(0, 0.53 - drop, 0.05);
+    const ribcage = new THREE.Vector3(0, 0.95 - drop, -0.02);
+    const head = new THREE.Vector3(0, 1.15 - drop, -0.02);
     return {
       pose: {
         pelvis,

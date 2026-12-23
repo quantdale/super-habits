@@ -333,7 +333,7 @@ export const CHEST_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.flatBench.rotation.y = Math.PI / 2;
     eq.flatBench.position.set(0, 0, 0.54);
     // Plank slopes cleanly upward from toes on floor to flat hands ON TOP of bench pad (y = 0.441)
-    const ang = 0.63 - depth * 0.27;
+    const ang = 0.66 - depth * 0.3;
     const pose = makePushUpPlankPose({
       ang,
       surfaceY: 0.008,
@@ -696,7 +696,7 @@ export const CHEST_ANIMS: Record<string, ExerciseEvaluator> = {
     const pose = makeStandingBase(0.82, 0.14, 0.17);
     pose.footL.z = 0.24;
     pose.footR.z = -0.18;
-    pose.handR.set(-0.42 + press * 0.24, 1.12 + press * 0.04, 0.06 + press * 0.46);
+    pose.handR.set(-0.42 + press * 0.24, 1.12 + press * 0.04, 0.06 + press * 0.54);
     pose.handL.set(0.27, 0.78, 0.04);
     pose.handPostureL = 'neutral';
     applyThumbGrip(pose, undefined, _yGrip);
@@ -791,9 +791,9 @@ export const CHEST_ANIMS: Record<string, ExerciseEvaluator> = {
   // 24. Forward-Lean Chest Dips (90-degree bottom elbow depth + authentic forward chest lean + bar-aligned grip)
   chest_dips: ({ depth, phaseIndex, cycle01, eq }) => {
     eq.dipBars.visible = true;
-    const drop = depth * 0.27;
+    const drop = depth * 0.315;
     const lean = 0.32 + depth * 0.26;
-    const pelvis = new THREE.Vector3(0, 1.22 - drop, -0.08 - depth * 0.06);
+    const pelvis = new THREE.Vector3(0, 1.265 - drop, -0.08 - depth * 0.06);
     const ribcage = new THREE.Vector3(
       0,
       pelvis.y + 0.44 * Math.cos(lean),
@@ -815,8 +815,8 @@ export const CHEST_ANIMS: Record<string, ExerciseEvaluator> = {
         handR: new THREE.Vector3(-0.3, 1.15, 0.04),
         handGripAxisL: _negZ,
         handGripAxisR: _zGrip,
-        footL: new THREE.Vector3(0.11, 0.58 - drop * 0.75, -0.34),
-        footR: new THREE.Vector3(-0.11, 0.58 - drop * 0.75, -0.34),
+        footL: new THREE.Vector3(0.11, 0.625 - drop * 0.75, -0.34),
+        footR: new THREE.Vector3(-0.11, 0.625 - drop * 0.75, -0.34),
         elbowPoleL: new THREE.Vector3(0.48, 0.22, -0.85).normalize(),
         elbowPoleR: new THREE.Vector3(-0.48, 0.22, -0.85).normalize(),
         kneePoleL: new THREE.Vector3(0.1, 0.1, 1).normalize(),
@@ -879,7 +879,7 @@ export const CHEST_ANIMS: Record<string, ExerciseEvaluator> = {
   ring_push_up: ({ depth, phaseIndex, cycle01, eq }) => {
     const rings = eq.use('gymRings');
     rings.root.position.set(0, 0, 0.44);
-    const ang = 0.42 - depth * 0.24;
+    const ang = 0.47 - depth * 0.29;
     const hx = 0.25 + depth * 0.13;
     const ringY = 0.24;
     const handL = new THREE.Vector3(hx, ringY, 0.44);

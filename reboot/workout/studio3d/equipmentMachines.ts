@@ -659,11 +659,11 @@ export function buildHackSquat(m: EquipmentMaterials): HackSquatStation {
 /** 7. Commercial Seated Hip Abductor / Adductor Machine */
 export function buildHipMachine(m: EquipmentMaterials): HipMachineStation {
   const root = new THREE.Group();
-  addPart(root, createSmoothRoundedBox(0.72, 0.052, 1.24, 0.01, 2), m.steelDarkMat, 0, 0.026, 0.08);
-  // Compact low-profile front weight stack housing (keeps athlete clearly visible in front view)
-  addPart(root, createSmoothRoundedBox(0.46, 0.86, 0.24, 0.016, 2), m.steelMat, 0, 0.45, 0.66);
-  addPart(root, createSmoothRoundedBox(0.34, 0.6, 0.14, 0.01, 2), m.plateDarkMat, 0, 0.4, 0.66);
-  addPart(root, createSmoothRoundedBox(0.36, 0.07, 0.16, 0.008, 2), m.plateCoralMat, 0, 0.62, 0.66);
+  addPart(root, createSmoothRoundedBox(0.72, 0.052, 1.4, 0.01, 2), m.steelDarkMat, 0, 0.026, -0.16);
+  // Weight stack sits behind the backrest so the legs stay visible from the front
+  addPart(root, createSmoothRoundedBox(0.46, 0.86, 0.24, 0.016, 2), m.steelMat, 0, 0.45, -0.7);
+  addPart(root, createSmoothRoundedBox(0.34, 0.6, 0.14, 0.01, 2), m.plateDarkMat, 0, 0.4, -0.7);
+  addPart(root, createSmoothRoundedBox(0.36, 0.07, 0.16, 0.008, 2), m.plateCoralMat, 0, 0.62, -0.7);
 
   // Grounded seat post & backrest post
   addPart(root, createSmoothRoundedBox(0.072, 0.44, 0.072, 0.01, 2), m.steelMat, 0, 0.24, -0.2);

@@ -90,16 +90,16 @@ export const MOBILITY_ANIMATIONS: Record<MobilityAnimId, ExerciseEvaluator> = {
     );
     const head = ribcage.clone().addScaledVector(spineDir, 0.2);
 
-    // Keep left hand/elbow cleanly INSIDE front left ankle when reaching down, then open skyward on smooth arc
+    // Keep left hand/elbow cleanly INSIDE front left ankle when reaching down, then sweep forward and up on a smooth arc
     const approxShL = ribcage
       .clone()
       .addScaledVector(spineDir, -0.022)
       .addScaledVector(torsoRight, -0.196);
     const armAng = -Math.PI * 0.54 + open * Math.PI * 1.03;
     const handL = new THREE.Vector3(
-      approxShL.x + Math.cos(armAng) * 0.45 - (1 - open) * 0.06,
+      approxShL.x - (1 - open) * 0.12,
       Math.max(0.11, approxShL.y + Math.sin(armAng) * 0.46),
-      approxShL.z + (1 - open) * 0.05,
+      approxShL.z + 0.05 + Math.max(0, Math.cos(armAng)) * 0.42,
     );
 
     const headFwd = buildOrthoTorsoFrame(
@@ -122,7 +122,7 @@ export const MOBILITY_ANIMATIONS: Record<MobilityAnimId, ExerciseEvaluator> = {
         handR: new THREE.Vector3(-0.18, 0.032, 0.35),
         footL: new THREE.Vector3(0.36, 0.024, 0.36),
         footR: new THREE.Vector3(-0.15, 0.165, -0.875),
-        elbowPoleL: new THREE.Vector3(0, 0, -1),
+        elbowPoleL: new THREE.Vector3(0.7, -0.3, -0.65).normalize(),
         elbowPoleR: new THREE.Vector3(-0.4, 0.2, -0.85).normalize(),
         kneePoleL: new THREE.Vector3(0.58, 0.54, 0.6).normalize(),
         kneePoleR: new THREE.Vector3(0, -0.15, 0.98).normalize(),
@@ -870,10 +870,10 @@ export const MOBILITY_ANIMATIONS: Record<MobilityAnimId, ExerciseEvaluator> = {
     let pelvisY: number;
     let pelvisZ: number;
     if (u < 0.42) {
-      pelvisY = THREE.MathUtils.lerp(0.87, 0.81, foldP);
+      pelvisY = THREE.MathUtils.lerp(0.87, 0.85, foldP);
       pelvisZ = THREE.MathUtils.lerp(-0.75, -0.81, foldP);
     } else {
-      const legAng = THREE.MathUtils.lerp(1.5, 0.43, walkW);
+      const legAng = THREE.MathUtils.lerp(1.584, 0.43, walkW);
       const legR = 0.77 + walkW * 0.035;
       pelvisY = 0.08 + Math.sin(legAng) * legR;
       pelvisZ = -0.8 + Math.cos(legAng) * legR;
@@ -1027,18 +1027,18 @@ export const MOBILITY_ANIMATIONS: Record<MobilityAnimId, ExerciseEvaluator> = {
     const handX = 0.42 - slide * 0.09;
     const handY = 1.38 + slide * 0.36;
     // Keep backs of hands and elbows sliding snugly flush against studio wall plane (z=-0.395)!
-    pose.handL.set(handX, handY, -0.378);
-    pose.handR.set(-handX, handY, -0.378);
-    pose.elbowPoleL.set(0.64, -0.55, -0.54).normalize();
-    pose.elbowPoleR.set(-0.64, -0.55, -0.54).normalize();
+    pose.handL.set(handX, handY, -0.36);
+    pose.handR.set(-handX, handY, -0.36);
+    pose.elbowPoleL.set(0.76, -0.65, -0.05).normalize();
+    pose.elbowPoleR.set(-0.76, -0.65, -0.05).normalize();
     pose.shoulderLiftL = slide * 0.032;
     pose.shoulderLiftR = slide * 0.032;
     pose.handPostureL = 'flat';
     pose.handPostureR = 'flat';
     pose.handForwardL = UP.clone();
     pose.handForwardR = UP.clone();
-    pose.handPalmNormalL = new THREE.Vector3(0, 0, -1);
-    pose.handPalmNormalR = new THREE.Vector3(0, 0, -1);
+    pose.handPalmNormalL = new THREE.Vector3(0, 0, 1);
+    pose.handPalmNormalR = new THREE.Vector3(0, 0, 1);
     return { pose, phaseIndex, contraction01: 0.4 + slide * 0.6, cycle01 };
   },
 

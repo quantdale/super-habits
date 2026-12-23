@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import {
   alignHandToObjectAxis,
-  clampReach,
   easeInOut,
   makeStandingBase,
   positionBarBetween,
@@ -12,53 +11,16 @@ import {
   updateLinePoints,
   type ExerciseEvaluator,
 } from '@/reboot/workout/studio3d/poseHelpers';
-import { RIG_DIMS, type RigPose } from '@/reboot/workout/studio3d/mannequin';
+import { solveArm, type RigPose } from '@/reboot/workout/studio3d/mannequin';
 
-const MAX_SAFE_ARM = 0.542;
 const _xGrip = new THREE.Vector3(1, 0, 0);
 const _yGrip = new THREE.Vector3(0, 1, 0);
 const _negY = new THREE.Vector3(0, -1, 0);
 
-/**
- * Estimates exact shoulder world position matching mannequin.ts and clamps `hand`
- * within `maxDist` so arm IK never overstretches.
- */
-function clampPoseArm(pose: RigPose, side: 'L' | 'R', maxDist = MAX_SAFE_ARM): void {
-  const spineDir = new THREE.Vector3().subVectors(pose.ribcage, pose.pelvis);
-  if (spineDir.lengthSq() < 1e-6) spineDir.set(0, 1, 0);
-  else spineDir.normalize();
-
-  const right = pose.torsoRight.clone();
-  if (right.lengthSq() < 1e-6) right.set(-1, 0, 0);
-  else right.normalize();
-
-  const fwd = pose.torsoForward.clone();
-  if (fwd.lengthSq() < 1e-6) fwd.set(0, 0, 1);
-  else fwd.normalize();
-
-  const lift = THREE.MathUtils.clamp(
-    (side === 'L' ? pose.shoulderLiftL : pose.shoulderLiftR) ?? 0,
-    -0.035,
-    0.055,
-  );
-  const prot = THREE.MathUtils.clamp(
-    (side === 'L' ? pose.shoulderProtractL : pose.shoulderProtractR) ?? 0,
-    -0.035,
-    0.045,
-  );
-  const shoulder = pose.ribcage
-    .clone()
-    .addScaledVector(spineDir, -0.022 + lift)
-    .addScaledVector(right, side === 'L' ? -RIG_DIMS.shoulderHalfWidth : RIG_DIMS.shoulderHalfWidth)
-    .addScaledVector(fwd, prot);
-
-  const hand = side === 'L' ? pose.handL : pose.handR;
-  hand.copy(clampReach(shoulder, hand, maxDist));
-}
-
-function clampPoseArms(pose: RigPose, maxDist = MAX_SAFE_ARM): void {
-  clampPoseArm(pose, 'L', maxDist);
-  clampPoseArm(pose, 'R', maxDist);
+/** Pulls hand targets back to where the arms can really reach, so held weights stay in the hand. */
+function clampPoseArms(pose: RigPose): void {
+  pose.handL.copy(solveArm(pose, 'L').hand);
+  pose.handR.copy(solveArm(pose, 'R').hand);
 }
 
 export type CardioAnimId =
@@ -118,9 +80,9 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
       footX = THREE.MathUtils.lerp(0.18, 0.21, p);
       footY = 0.055 + (1 - p) * 0.19;
       footZ = 0.02;
-      handX = THREE.MathUtils.lerp(0.25, 0.26, p);
-      handY = THREE.MathUtils.lerp(1.88, 0.96, p);
-      handZ = THREE.MathUtils.lerp(0.14, 0.2, p) + Math.sin(p * Math.PI) * 0.14;
+      handX = THREE.MathUtils.lerp(0.25, 0.28, p);
+      handY = THREE.MathUtils.lerp(1.88, 0.92, p);
+      handZ = THREE.MathUtils.lerp(0.14, 0.22, p) + Math.sin(p * Math.PI) * 0.14;
       plankMix = 0;
       phaseIndex = 0;
       contraction01 = 0.85 - p * 0.35;
@@ -130,12 +92,12 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
       pelvisY = THREE.MathUtils.lerp(0.84, 0.45, p);
       pelvisZ = THREE.MathUtils.lerp(0.0, -0.12, p);
       lean = THREE.MathUtils.lerp(0.12, 1.04, p);
-      footX = THREE.MathUtils.lerp(0.21, 0.24, p);
+      footX = THREE.MathUtils.lerp(0.21, 0.2, p);
       footY = 0.055;
       footZ = THREE.MathUtils.lerp(0.02, -0.04, p);
-      handX = THREE.MathUtils.lerp(0.28, 0.34, p);
+      handX = THREE.MathUtils.lerp(0.28, 0.37, p);
       handY = THREE.MathUtils.lerp(0.92, 0.036, p);
-      handZ = THREE.MathUtils.lerp(0.22, 0.38, p) + Math.sin(p * Math.PI) * 0.1;
+      handZ = THREE.MathUtils.lerp(0.22, 0.36, p) + Math.sin(p * Math.PI) * 0.1;
       plankMix = p * 0.22;
       phaseIndex = 0;
       contraction01 = 0.5 + p * 0.25;
@@ -145,10 +107,10 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
       pelvisY = THREE.MathUtils.lerp(0.45, 0.44, p) + Math.sin(p * Math.PI) * 0.04;
       pelvisZ = THREE.MathUtils.lerp(-0.12, 0.0, p);
       lean = THREE.MathUtils.lerp(1.04, 1.28, p);
-      footX = THREE.MathUtils.lerp(0.24, 0.15, p);
+      footX = THREE.MathUtils.lerp(0.2, 0.15, p);
       footY = THREE.MathUtils.lerp(0.055, 0.145, p) + Math.sin(p * Math.PI) * 0.08;
       footZ = THREE.MathUtils.lerp(-0.04, -0.8, p);
-      handX = THREE.MathUtils.lerp(0.29, 0.28, p);
+      handX = THREE.MathUtils.lerp(0.37, 0.28, p);
       handY = 0.036;
       handZ = THREE.MathUtils.lerp(0.36, 0.42, p);
       plankMix = THREE.MathUtils.lerp(0.22, 1, p);
@@ -176,10 +138,10 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
       pelvisY = THREE.MathUtils.lerp(0.44, 0.45, p) + Math.sin(p * Math.PI) * 0.04;
       pelvisZ = THREE.MathUtils.lerp(0.0, -0.12, p);
       lean = THREE.MathUtils.lerp(1.28, 1.04, p);
-      footX = THREE.MathUtils.lerp(0.15, 0.24, p);
+      footX = THREE.MathUtils.lerp(0.15, 0.2, p);
       footY = THREE.MathUtils.lerp(0.145, 0.055, p) + Math.sin(p * Math.PI) * 0.08;
       footZ = THREE.MathUtils.lerp(-0.8, -0.04, p);
-      handX = 0.28;
+      handX = THREE.MathUtils.lerp(0.28, 0.37, p);
       handY = 0.036;
       handZ = THREE.MathUtils.lerp(0.42, 0.36, p);
       plankMix = THREE.MathUtils.lerp(1, 0.22, p);
@@ -192,10 +154,10 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
       pelvisY = THREE.MathUtils.lerp(0.45, 1.02, p);
       pelvisZ = THREE.MathUtils.lerp(-0.12, 0.0, p);
       lean = THREE.MathUtils.lerp(1.04, 0.02, p);
-      footX = THREE.MathUtils.lerp(0.24, 0.18, p);
+      footX = THREE.MathUtils.lerp(0.2, 0.18, p);
       footY = 0.055 + Math.max(0, (p - 0.4) / 0.6) * 0.19;
       footZ = THREE.MathUtils.lerp(-0.04, 0.02, p);
-      handX = THREE.MathUtils.lerp(0.28, 0.25, p);
+      handX = THREE.MathUtils.lerp(0.37, 0.25, p);
       handY = THREE.MathUtils.lerp(0.036, 1.88, p);
       handZ = THREE.MathUtils.lerp(0.36, 0.14, p) + Math.sin(p * Math.PI) * 0.16;
       plankMix = (1 - p) * 0.22;
@@ -415,8 +377,8 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
       seatZ + 0.44 * Math.sin(lean),
     );
     const head = new THREE.Vector3(0, 0.44 + 0.64 * Math.cos(lean), seatZ + 0.64 * Math.sin(lean));
-    const handleZ = ribcage.z + 0.45 - armPull * 0.26;
-    const handleY = 0.74 + armPull * 0.03;
+    const handleZ = ribcage.z + 0.5 - armPull * 0.31;
+    const handleY = 0.77 + armPull * 0.03;
     const handL = new THREE.Vector3(0.16, handleY, handleZ);
     const handR = new THREE.Vector3(-0.16, handleY, handleZ);
 
@@ -740,8 +702,8 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
       pelvisY = THREE.MathUtils.lerp(0.73, 0.85, p);
       pelvisZ = THREE.MathUtils.lerp(-0.18, 0, p);
       kbX = THREE.MathUtils.lerp(-0.04, -0.19, p);
-      kbY = THREE.MathUtils.lerp(0.55, 1.18, p);
-      kbZ = THREE.MathUtils.lerp(-0.14, 0.24, p) + Math.sin(p * Math.PI) * 0.1;
+      kbY = THREE.MathUtils.lerp(0.5, 1.18, p);
+      kbZ = THREE.MathUtils.lerp(-0.04, 0.24, p) + Math.sin(p * Math.PI) * 0.1;
       rackFactor = p;
       pIdx = 0;
     } else if (t < 0.34) {
@@ -782,8 +744,8 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
       pelvisY = THREE.MathUtils.lerp(0.85, 0.73, p);
       pelvisZ = THREE.MathUtils.lerp(0, -0.18, p);
       kbX = THREE.MathUtils.lerp(-0.19, -0.04, p);
-      kbY = THREE.MathUtils.lerp(1.18, 0.55, p);
-      kbZ = THREE.MathUtils.lerp(0.24, -0.14, p) + Math.sin(p * Math.PI) * 0.1;
+      kbY = THREE.MathUtils.lerp(1.18, 0.5, p);
+      kbZ = THREE.MathUtils.lerp(0.24, -0.04, p) + Math.sin(p * Math.PI) * 0.1;
       rackFactor = 1 - p;
       pIdx = 3;
     }
@@ -839,7 +801,7 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
     // Constant-angular-velocity ballistic arc around shoulder: deep inner-thigh hike (-46°) -> forward float -> overhead punch-through (+94°)!
     const shoulderY = pose.ribcage.y - 0.032 * Math.cos(lean);
     const shoulderZ = pose.ribcage.z - 0.032 * Math.sin(lean);
-    const swingAng = -0.78 + snap * (Math.PI + 0.72); // -45° (deep between upper thighs) -> +177° (overhead lockout)
+    const swingAng = -0.42 + snap * (Math.PI + 0.36); // between the thighs -> overhead lockout
     const reach = 0.525 - Math.sin(snap * Math.PI) * 0.08;
     const latMix = easeInOut(Math.max(0, (snap - 0.15) / 0.85));
     const kbX = THREE.MathUtils.lerp(-0.05, -0.21, latMix);
@@ -878,6 +840,7 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
     let pelvisY: number;
     let pelvisZ: number;
     let pitch: number; // 1.48 = supine on mat, 0.02 = upright torso
+    let sideLean = 0; // toward the supporting left hand
     let handLX: number;
     let handLY: number;
     let handLZ: number;
@@ -892,12 +855,13 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
       // Stage 1: Supine press -> Tall sit + StrongFirst hip bridge braced on planted left hand & right foot!
       const p = easeInOut(u / 0.32);
       const bridge = easeInOut(Math.max(0, (p - 0.5) / 0.5));
-      pelvisY = THREE.MathUtils.lerp(0.145, 0.44, bridge);
+      pelvisY = THREE.MathUtils.lerp(0.145, 0.4, bridge);
       pelvisZ = THREE.MathUtils.lerp(0.08, 0.02, p);
-      pitch = THREE.MathUtils.lerp(1.48, 0.36, p);
-      handLX = THREE.MathUtils.lerp(0.38, 0.36, p);
+      pitch = THREE.MathUtils.lerp(1.48, 1.2, p) - Math.sin(p * Math.PI) * 0.6;
+      sideLean = p * 0.35;
+      handLX = 0.52;
       handLY = 0.04;
-      handLZ = THREE.MathUtils.lerp(-0.1, -0.06, p);
+      handLZ = -0.22;
       footLX = 0.18;
       footLY = 0.06;
       footLZ = THREE.MathUtils.lerp(0.76, 0.48, p);
@@ -908,12 +872,13 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
       // Stage 2a: Sweep left leg cleanly beneath elevated hips INTO half-kneeling WHILE left hand stays posted on floor!
       const p = easeInOut((u - 0.32) / 0.24);
       const sweepArc = Math.sin(p * Math.PI);
-      pelvisY = THREE.MathUtils.lerp(0.44, 0.47, p);
+      pelvisY = THREE.MathUtils.lerp(0.4, 0.47, p);
       pelvisZ = THREE.MathUtils.lerp(0.02, -0.02, p);
-      pitch = THREE.MathUtils.lerp(0.36, 0.24, p);
-      handLX = THREE.MathUtils.lerp(0.36, 0.34, p);
+      pitch = THREE.MathUtils.lerp(1.2, 0.5, p);
+      sideLean = THREE.MathUtils.lerp(0.35, 1.1, p);
+      handLX = 0.52;
       handLY = 0.04; // support hand stays planted on mat throughout entire leg sweep!
-      handLZ = THREE.MathUtils.lerp(-0.06, -0.02, p);
+      handLZ = -0.22;
       footLX = 0.18 + sweepArc * 0.2;
       footLY = THREE.MathUtils.lerp(0.06, 0.155, p);
       footLZ = THREE.MathUtils.lerp(0.48, -0.44, p);
@@ -933,10 +898,11 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
       const p = easeInOut((u - 0.56) / 0.19);
       pelvisY = THREE.MathUtils.lerp(0.47, 0.52, p);
       pelvisZ = -0.02;
-      pitch = THREE.MathUtils.lerp(0.24, 0.05, p);
-      handLX = THREE.MathUtils.lerp(0.34, 0.32, p);
+      pitch = THREE.MathUtils.lerp(0.5, 0.05, p);
+      sideLean = 1.1 * (1 - p);
+      handLX = THREE.MathUtils.lerp(0.52, 0.32, p);
       handLY = THREE.MathUtils.lerp(0.04, 0.6, p);
-      handLZ = THREE.MathUtils.lerp(-0.02, 0.04, p);
+      handLZ = THREE.MathUtils.lerp(-0.22, 0.04, p);
       footLX = 0.18;
       footLY = 0.155;
       footLZ = -0.44;
@@ -969,15 +935,17 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
       ).normalize();
     }
 
-    const cosP = Math.cos(pitch);
-    const sinP = Math.sin(pitch);
     const pelvis = new THREE.Vector3(0, pelvisY, pelvisZ);
-    const ribcage = new THREE.Vector3(0, pelvisY + 0.44 * cosP, pelvisZ - 0.44 * sinP);
-    const head = new THREE.Vector3(0, pelvisY + 0.64 * cosP, pelvisZ - 0.64 * sinP);
-    const torsoForward = new THREE.Vector3(0, sinP, cosP).normalize();
+    const spine = new THREE.Vector3(sideLean, Math.cos(pitch), -Math.sin(pitch)).normalize();
+    const ribcage = pelvis.clone().addScaledVector(spine, 0.44);
+    const head = pelvis.clone().addScaledVector(spine, 0.64);
+    const torsoRight = new THREE.Vector3(-1, 0, 0).addScaledVector(spine, spine.x).normalize();
+    const torsoForward = new THREE.Vector3().crossVectors(spine, torsoRight).normalize();
 
     // Loaded right arm stays locked vertically toward the ceiling throughout the entire get-up!
-    const handR = new THREE.Vector3(-0.2, ribcage.y + 0.49, ribcage.z + 0.03);
+    const handR = ribcage.clone().addScaledVector(torsoRight, 0.2);
+    handR.y += 0.49;
+    handR.z += 0.03;
     const handL = new THREE.Vector3(handLX, handLY, handLZ);
     const footR = new THREE.Vector3(-0.18, 0.055, footRZ);
     const footL = new THREE.Vector3(footLX, footLY, footLZ);
@@ -993,7 +961,9 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
       ribcage,
       head,
       torsoForward,
-      torsoRight: new THREE.Vector3(-1, 0, 0),
+      torsoRight,
+      pelvisRight: new THREE.Vector3(-1, 0, 0),
+      pelvisForward: new THREE.Vector3(0, Math.sin(pitch), Math.cos(pitch)),
       handL,
       handR,
       footL,
@@ -1103,11 +1073,10 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
     const pose = makeStandingBase(0.86, 0, 0.2);
     const ang = cycle01 * Math.PI * 2;
     const frontFactor = (1 + Math.cos(ang)) * 0.5; // 1 in front, 0 behind head
-    // Clean skull-clearing halo orbit (bell center >= 31cm radially clear, forearms >= 11cm clear of skull!)
-    const cx = Math.sin(ang) * 0.33;
-    const cz = 0.04 + Math.cos(ang) * 0.33;
-    // Chest/chin height in front (1.35m) -> ear level at sides -> behind nape/occiput (1.48m)
-    const cy = 1.48 - Math.pow(frontFactor, 1.3) * 0.13;
+    // Chest height in front, then up and around the crown so the forearms pass over the head
+    const cx = Math.sin(ang) * 0.09;
+    const cz = 0.03 + Math.cos(ang) * 0.32;
+    const cy = 1.33 + 0.46 * easeInOut((1 - frontFactor) * 1.7);
 
     // Smooth continuous horn grip spanning the bell width clear of ears/skull (zero discontinuity)
     pose.handL.set(cx + 0.095, cy, cz);
@@ -1345,7 +1314,7 @@ export const CARDIO_ANIMATIONS: Record<CardioAnimId, ExerciseEvaluator> = {
     }
 
     const pose = makeStandingBase(pelvisY, lean, 0.2);
-    const loadZ = footY < 0.01 ? -Math.max(0, 0.84 - pelvisY) * 0.34 : 0;
+    const loadZ = -Math.max(0, 0.84 - pelvisY) * 0.34;
     pose.pelvis.z = loadZ;
     pose.ribcage.z = loadZ + 0.44 * Math.sin(lean);
     pose.head.z = loadZ + 0.64 * Math.sin(lean);
