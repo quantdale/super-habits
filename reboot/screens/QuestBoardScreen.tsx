@@ -328,7 +328,8 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
               subtitle: `${species.name} · ${todo.title}`,
               color: palette.green,
               sound: !grew ? 'pop' : growthStep === 17 ? 'complete' : 'splash',
-              spark: true,
+              // Confetti marks a new growth stage, not every tick.
+              spark: grew,
             };
           },
         });

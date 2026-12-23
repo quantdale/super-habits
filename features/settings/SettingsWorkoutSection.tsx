@@ -26,7 +26,9 @@ const ACCENT = SECTION_COLORS.workout;
  */
 export function SettingsWorkoutSection() {
   const { tokens } = useAppTheme();
-  const accentText = readableAccent(ACCENT, tintOver(tokens.surfaceElevated, ACCENT, 0.18), 7);
+  // As in `core/ui/PillChip`: the choice is filled and outlined, the others are plain.
+  const activeFace = tintOver(tokens.surface, ACCENT, 0.18);
+  const accentText = readableAccent(ACCENT, activeFace, 7);
   const [effortScale, setEffortScale] = useState<WorkoutEffortScale>('off');
   const [trainingWeightUnit, setTrainingWeightUnit] = useState<WorkoutWeightUnit>('kg');
   const [workoutPreferences, setWorkoutPreferences] = useState<WorkoutPreferences | null>(null);
@@ -134,8 +136,8 @@ export function SettingsWorkoutSection() {
                   className="justify-center rounded-xl border px-3 py-2"
                   style={{
                     minHeight: Platform.OS === 'web' ? size.webTouchTargetMin : undefined,
-                    borderColor: active ? ACCENT : tokens.border,
-                    backgroundColor: active ? `${ACCENT}18` : tokens.surfaceElevated,
+                    borderColor: active ? accentText : tokens.border,
+                    backgroundColor: active ? activeFace : tokens.surface,
                   }}
                 >
                   <Text
@@ -173,8 +175,8 @@ export function SettingsWorkoutSection() {
                   className="justify-center rounded-xl border px-3 py-2"
                   style={{
                     minHeight: Platform.OS === 'web' ? size.webTouchTargetMin : undefined,
-                    borderColor: active ? ACCENT : tokens.border,
-                    backgroundColor: active ? `${ACCENT}18` : tokens.surfaceElevated,
+                    borderColor: active ? accentText : tokens.border,
+                    backgroundColor: active ? activeFace : tokens.surface,
                   }}
                 >
                   <Text
