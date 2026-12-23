@@ -201,6 +201,7 @@ describe('qa-impact map and planner', () => {
       'e2e/habits-write-failure.spec.ts',
       'e2e/journeys/habit-lifecycle-persistence.spec.ts',
       'e2e/almanac-conservatory.spec.ts',
+      'e2e/dialog-choice-failure.spec.ts',
     ]);
 
     const todos = buildImpactPlan({
@@ -219,6 +220,7 @@ describe('qa-impact map and planner', () => {
       'e2e/todos-day-rollover.spec.ts',
       'e2e/todos-write-failure.spec.ts',
       'e2e/almanac-conservatory.spec.ts',
+      'e2e/dialog-choice-failure.spec.ts',
     ]);
 
     const calories = buildImpactPlan({

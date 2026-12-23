@@ -40,7 +40,6 @@ import {
 } from '@/reboot/components/rowFocus';
 import { nameLines, wholeWords } from '@/reboot/components/wholeWords';
 import { LivingTaskConservatory } from '@/reboot/components/botanical/LivingTaskConservatory';
-import type { PlantSpeciesId } from '@/reboot/progression/botanicalCatalog';
 import { TASKS_PER_PLANT, describeBotanicalStage } from '@/reboot/progression/taskConservatory';
 import { getSaveFailureMessage } from '@/core/storage/storageSafety';
 import type { Todo, TodoPriority } from '@/core/db/types';
@@ -247,17 +246,6 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
         ? urgentTodos
         : doneTodos.slice(0, donePageSize);
   const hasMoreDone = filter === 'done' && doneTodos.length > donePageSize;
-
-  const handleSelectNextSeed = async (speciesId: PlantSpeciesId | null) => {
-    try {
-      await data.selectPreferredNextSpecies(speciesId);
-    } catch (err) {
-      fx.showError(
-        'Could not save seed choice',
-        getSaveFailureMessage(err, 'Failed to update your next conservatory seed.'),
-      );
-    }
-  };
 
   const handleAdd = async () => {
     const submittedTitle = titleRef.current;
@@ -863,7 +851,7 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
         <LivingTaskConservatory
           conservatory={data.taskConservatory}
           growthPulseKey={growthPulseKey}
-          onSelectNextSeed={(id) => void handleSelectNextSeed(id)}
+          onSelectNextSeed={data.selectPreferredNextSpecies}
           onOpenPassport={() => {
             setConservatoryOpen(false);
             nav.setActiveDestination('momentum');

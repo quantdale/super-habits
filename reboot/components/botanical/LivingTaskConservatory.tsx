@@ -1,4 +1,4 @@
-import React, { useId, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   Platform,
   Pressable,
@@ -22,10 +22,12 @@ import {
   MONO_FONT,
   SANS_FONT,
   SERIF_FONT,
+  STUDIO_TYPE,
   useWorldTheme,
   type WorldThemeId,
 } from '@/reboot/theme';
 import { useRebootFX } from '@/reboot/rebootFxContext';
+import { getSaveFailureMessage } from '@/core/storage/storageSafety';
 import { pressedProps } from '@/reboot/components/pressedProps';
 import {
   CULTIVAR_META,
@@ -46,7 +48,8 @@ import { LowPolyPlantSpecimen } from '@/reboot/components/botanical/LowPolyPlant
 export type LivingTaskConservatoryProps = {
   conservatory: TaskConservatoryState;
   growthPulseKey?: number;
-  onSelectNextSeed?: (speciesId: PlantSpeciesId | null) => void;
+  /** Rejects when the choice was not saved. */
+  onSelectNextSeed?: (speciesId: PlantSpeciesId | null) => Promise<void>;
   onOpenPassport?: () => void;
 };
 
@@ -227,6 +230,27 @@ export function LivingTaskConservatory({
 
   const [seedDrawerOpen, setSeedDrawerOpen] = useState(false);
   const [wingFilter, setWingFilter] = useState<'all' | PlantWing>('all');
+
+  const [saveError, setSaveError] = useState<{ reason: string; attempt: number }>();
+  const openRef = useRef(true);
+  useEffect(() => {
+    openRef.current = true;
+    return () => {
+      openRef.current = false;
+    };
+  }, []);
+
+  const selectSeed = async (speciesId: PlantSpeciesId | null) => {
+    try {
+      await onSelectNextSeed?.(speciesId);
+      setSaveError(undefined);
+    } catch (err) {
+      const reason = getSaveFailureMessage(err, 'Failed to update your next conservatory seed.');
+      // The dialog covers the toast, which is in view only once the dialog has closed.
+      if (!openRef.current) fx.showError('Could not save seed choice', reason);
+      setSaveError((prev) => ({ reason, attempt: (prev?.attempt ?? 0) + 1 }));
+    }
+  };
 
   const { activePlant, justMaturedSpecimen } = conservatory;
   const sky = resolveSkyVisuals(themeId, conservatory.skyPhase);
@@ -783,6 +807,18 @@ export function LivingTaskConservatory({
             />
           </Pressable>
 
+          {saveError ? (
+            <Text
+              // Remounted, so the same failure is announced again after another try.
+              key={saveError.attempt}
+              accessibilityRole="alert"
+              accessibilityLiveRegion="assertive"
+              style={{ ...STUDIO_TYPE.label, color: palette.coral }}
+            >
+              Could not save seed choice. {saveError.reason}
+            </Text>
+          ) : null}
+
           {seedDrawerOpen ? (
             <View style={{ gap: 10, paddingBottom: 4 }}>
               {/* Wing Filter Row + Conservatory Surprise */}
@@ -844,7 +880,7 @@ export function LivingTaskConservatory({
                   accessibilityLabel="Select Conservatory Surprise automatic species rotation"
                   onPress={() => {
                     fx.playSound('pop');
-                    onSelectNextSeed?.(null);
+                    void selectSeed(null);
                     setSeedDrawerOpen(false);
                   }}
                   style={[
@@ -896,7 +932,7 @@ export function LivingTaskConservatory({
                       {...pressedProps(isSelected)}
                       onPress={() => {
                         fx.playSound('pop');
-                        onSelectNextSeed?.(species.id);
+                        void selectSeed(species.id);
                         setSeedDrawerOpen(false);
                       }}
                       style={[

@@ -690,14 +690,7 @@ export function HabitGardenScreen() {
         onClose={() => setMonumentOpen(false)}
         almanac={data.almanacToday}
         isDarkTheme={palette.isDark}
-        onSelectMonumentOverride={(id) => {
-          void data.selectTodayMonumentOverride(id).catch((err) => {
-            showError(
-              'Could not switch monument',
-              getSaveFailureMessage(err, 'Failed to update today’s monument selection.'),
-            );
-          });
-        }}
+        onSelectMonumentOverride={data.selectTodayMonumentOverride}
         onOpenInspector={(id) => {
           // Swap, don't stack: one WebGL scene at a time and one Escape per layer.
           setMonumentOpen(false);
