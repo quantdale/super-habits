@@ -18,6 +18,8 @@
     "new-migration": "node scripts/new-migration.mjs",
     "test": "node scripts/run-tests.mjs tier1",
     "test:smoke": "node scripts/run-tests.mjs tier2",
+    "exercises:check": "node --disable-warning=DEP0205 --disable-warning=THREE_CJS_DEPRECATED --import tsx scripts/exercises.mjs check",
+    "exercises:fix": "node --disable-warning=DEP0205 --disable-warning=THREE_CJS_DEPRECATED --import tsx scripts/exercises.mjs fix",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0 --cache --cache-location .eslintcache --cache-strategy content",
     "lint:nocache": "eslint . --max-warnings 0",

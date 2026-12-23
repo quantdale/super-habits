@@ -8,7 +8,8 @@ Read this file first in every new session before exploring or editing the repo. 
 2. Read `.cursorrules` and `.cursor/rules/superhabits-rules.mdc`.
 3. For feature/UI work: read the [design constitution](docs/ui-ux/design-constitution.md), `.cursor/skills/feature-module-pattern/SKILL.md`, `.cursor/skills/rn-expo-conventions/SKILL.md`, and `.cursor/agents/feature-agent.md`.
 4. For data/DB/sync/migration work: read `.cursor/skills/db-and-sync-invariants/SKILL.md` and `.cursor/agents/data-agent.md`.
-5. **Historical reference (not authoritative):** `docs/knowledge-base/SUPERHABITS_UNIFIED_KNOWLEDGE_BASE.md` is superseded history only; derive live facts from source.
+5. For workout exercises, demos or gym equipment: read `.agents/skills/workout-exercises/SKILL.md`.
+6. **Historical reference (not authoritative):** `docs/knowledge-base/SUPERHABITS_UNIFIED_KNOWLEDGE_BASE.md` is superseded history only; derive live facts from source.
 
 ## Durable Agent Work (ExecPlans)
 
@@ -64,7 +65,9 @@ SuperHabits is a single-page Expo + React Native app shipping to Web (PWA), iOS,
 ```bash
 # Fast inner loop (prefer npm run over npx — works identically in pwsh/bash)
 npm run dev:doctor                # verify Node 22.23.2 (.nvmrc), npm 10.9.x & local tools
-npm test                          # Tier 1 fast inner-loop unit suite (<1s warm; pure domain/sync/backup/validation)
+npm test                          # Tier 1 fast inner-loop unit suite (about 10s; domain/sync/backup/validation and all exercise demos)
+npm run exercises:check           # find equipment or limbs passing through the body in workout demos
+npm run exercises:fix             # fix them automatically; run after adding or changing an exercise
 npm run typecheck                 # tsc --noEmit
 npm run lint                      # cached ESLint (fast inner-loop; cross-file/type-aware edits may need lint:nocache)
 npm run lint:nocache              # cold authoritative ESLint (used by CI quality)

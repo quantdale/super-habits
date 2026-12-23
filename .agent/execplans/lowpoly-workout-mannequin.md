@@ -1,7 +1,7 @@
 # Low-poly workout mannequin
 
 Plan-Version: 2
-Status: ACTIVE
+Status: COMPLETED
 
 ## Purpose / User Outcome
 
@@ -21,16 +21,16 @@ Android or iOS rendering, database, sync, other studios, and any change to prote
 
 ## Current Checkpoint
 
-- Current milestone: Implementation complete and committed on branch feat/lowpoly-workout-mannequin.
+- Current milestone: Merged to main as 90304002 and accepted by the owner.
 - Completed: V2 removal, low-poly figure, tempo-based reps, review of all 256 exercises, fixes, unit test, docs.
-- In progress: Owner review.
+- In progress: None.
 - Important modified files: reboot/workout/studio3d/, reboot/workout/ExerciseDemoStage.tsx, tests/unit/exercise-demos.test.ts, docs/.
 - Last successful validation: See Validation Ledger, 2026-12-24.
 - Current failures: None known.
 - Relevant quarantines: None.
 - Blockers: None.
-- Exact next action: Owner reviews the demos in the browser, then decides whether to open a pull request.
-- Remaining definition of done: Owner acceptance.
+- Exact next action: None. Overlap checking continues in `.agents/skills/workout-exercises/SKILL.md`.
+- Remaining definition of done: None.
 
 ## Progress
 
@@ -39,7 +39,7 @@ Android or iOS rendering, database, sync, other studios, and any change to prote
 - [x] Make reps follow the tempo label.
 - [x] Review all 256 exercises in four views, fix the worst, then review again.
 - [x] Add the exercise demo unit test and update docs.
-- [ ] Owner acceptance.
+- [x] Owner acceptance.
 
 ## Surprises & Discoveries
 
@@ -54,7 +54,7 @@ Android or iOS rendering, database, sync, other studios, and any change to prote
 
 ## Validation Ledger
 
-- 2026-12-24: typecheck, lint, unit tests, production web build and in-browser checks. Results are in the pull request or the session report.
+- 2026-12-24: `npm run typecheck`, `npm run lint:nocache`, `npm test` and `npm run build:web` passed locally, and GitHub Actions passed on main at 90304002. The production site showed the new figure in the browser.
 
 ## Changed Files / Areas
 
@@ -66,4 +66,4 @@ Read AGENTS.md and this plan, then `git status` on the branch. To change one mov
 
 ## Outcomes & Retrospective
 
-Pending owner acceptance.
+Accepted by the owner on 2026-12-24. The owner then found equipment passing through limbs, which eye review had missed, so overlap is now measured and fixed by command instead of by looking.

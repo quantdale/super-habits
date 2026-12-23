@@ -378,6 +378,8 @@ export function buildPecDeck(m: EquipmentMaterials): PecDeckStation {
 
 /** 5. Commercial Seated Leg Extension / Seated Leg Curl Station */
 export function buildLegExtMachine(m: EquipmentMaterials): LegExtMachineStation {
+  /** The lever turns around the seated figure's knee. */
+  const KNEE_Z = 0.36;
   const root = new THREE.Group();
   // Widened frame base cleanly supports side weight stack shroud
   addPart(
@@ -459,22 +461,30 @@ export function buildLegExtMachine(m: EquipmentMaterials): LegExtMachineStation 
       0.215,
     );
   }
+  lapPad.position.z = KNEE_Z - 0.25;
   root.add(lapPad);
 
   // Dual-sided knee-axis pivot stanchions grounded to base + twin lever yoke arms + foam shin/ankle roller
   for (const sx of [-0.25, 0.25]) {
-    addPart(root, createSmoothRoundedBox(0.062, 0.5, 0.068, 0.009, 2), m.steelMat, sx, 0.27, 0.25);
+    addPart(
+      root,
+      createSmoothRoundedBox(0.062, 0.5, 0.068, 0.009, 2),
+      m.steelMat,
+      sx,
+      0.27,
+      KNEE_Z,
+    );
     const cam = new THREE.CylinderGeometry(0.078, 0.078, 0.048, 20);
     cam.rotateZ(Math.PI / 2);
-    addPart(root, cam, m.steelDarkMat, sx, 0.52, 0.25);
+    addPart(root, cam, m.steelDarkMat, sx, 0.52, KNEE_Z);
   }
   addPart(
     root,
     createSmoothRoundedBox(0.56, 0.048, 0.054, 0.008, 2),
     m.steelDarkMat,
     0,
-    0.22,
-    0.25,
+    0.06,
+    KNEE_Z,
   );
   addPart(
     root,
@@ -482,12 +492,12 @@ export function buildLegExtMachine(m: EquipmentMaterials): LegExtMachineStation 
     m.steelDarkMat,
     -0.34,
     0.52,
-    0.14,
+    0.25,
     0,
     -0.55,
   );
   const arm = new THREE.Group();
-  arm.position.set(0, 0.52, 0.25);
+  arm.position.set(0, 0.52, KNEE_Z);
   for (const sx of [-0.24, 0.24]) {
     addPart(arm, createSmoothRoundedBox(0.04, 0.325, 0.04, 0.007, 2), m.chromeMat, sx, -0.162, 0);
     addPart(
@@ -957,7 +967,7 @@ export function buildCableCrossover(m: EquipmentMaterials): CableCrossoverStatio
   // Twin ergonomic D-handles
   const makeDHandle = () => {
     const g = new THREE.Group();
-    const grip = new THREE.CylinderGeometry(0.016, 0.016, 0.13, 14);
+    const grip = new THREE.CylinderGeometry(0.016, 0.016, 0.1, 14);
     addPart(g, grip, m.rubberMat);
     addPart(
       g,

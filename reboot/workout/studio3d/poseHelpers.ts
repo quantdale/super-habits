@@ -139,7 +139,7 @@ export function positionCableRope(
     const len = dir.length();
     if (len < 1e-4) return;
     const unit = dir.clone().divideScalar(len);
-    const totalLen = len + 0.05;
+    const totalLen = len + 0.02;
     strand.visible = true;
     strand.position.copy(swivelPos).addScaledVector(unit, totalLen * 0.5);
     strand.scale.set(1, totalLen, 1);
@@ -454,7 +454,7 @@ export function positionKettlebellRackOrOverhead(
 
   // Handle arches forward-and-up off the palm so the cannonball (-handleUp) rests cleanly
   // behind/dorsal to the wrist & forearm (and slightly lateral if requested)
-  const handleUp = palmFwd.clone().multiplyScalar(0.84).addScaledVector(fa, 0.48);
+  const handleUp = palmFwd.clone().multiplyScalar(0.97).addScaledVector(fa, 0.18);
   if (lateralOutDir) {
     handleUp.addScaledVector(lateralOutDir.clone().normalize(), -0.22);
   }

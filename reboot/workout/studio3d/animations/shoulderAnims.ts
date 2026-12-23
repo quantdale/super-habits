@@ -208,7 +208,8 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.shoulderLiftL = press * 0.038;
     pose.shoulderLiftR = press * 0.038;
     const barY = pose.ribcage.y + 0.06 + press * 0.45;
-    const barZ = 0.15 - press * 0.11;
+    // Straight up past the face, then back over the head once the bar clears it.
+    const barZ = 0.17 - easeInOut((press - 0.6) / 0.4) * 0.13;
     pose.handL.set(0.3, barY, barZ);
     pose.handR.set(-0.3, barY, barZ);
     pose.handGripAxisL = _xGrip;

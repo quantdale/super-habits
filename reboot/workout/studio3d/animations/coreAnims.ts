@@ -253,8 +253,8 @@ export const CORE_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.dumbbellR.visible = true;
     const ph = cycle01 * Math.PI * 2;
     const pose = makeStandingBase(0.835 + Math.abs(Math.sin(ph)) * 0.025, 0, 0.16);
-    pose.footL.set(0.16, Math.max(0, Math.sin(ph)) * 0.13, Math.cos(ph) * 0.2);
-    pose.footR.set(-0.16, Math.max(0, -Math.sin(ph)) * 0.13, -Math.cos(ph) * 0.2);
+    pose.footL.set(0.16, Math.max(0, -Math.sin(ph)) * 0.13, Math.cos(ph) * 0.2);
+    pose.footR.set(-0.16, Math.max(0, Math.sin(ph)) * 0.13, -Math.cos(ph) * 0.2);
     pose.handL.set(0.28, 0.76, 0.04);
     pose.handR.set(-0.28, 0.76, 0.04);
     syncDualDumbbellsToGrip(pose, eq.dumbbellL, eq.dumbbellR, _zGrip, _zGrip);
@@ -1291,8 +1291,8 @@ export const CORE_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.dumbbellR.visible = true;
     const ph = cycle01 * Math.PI * 2;
     const pose = makeStandingBase(0.835 + Math.abs(Math.sin(ph)) * 0.025, 0, 0.16);
-    pose.footL.set(0.16, Math.max(0, Math.sin(ph)) * 0.13, Math.cos(ph) * 0.2);
-    pose.footR.set(-0.16, Math.max(0, -Math.sin(ph)) * 0.13, -Math.cos(ph) * 0.2);
+    pose.footL.set(0.16, Math.max(0, -Math.sin(ph)) * 0.13, Math.cos(ph) * 0.2);
+    pose.footR.set(-0.16, Math.max(0, Math.sin(ph)) * 0.13, -Math.cos(ph) * 0.2);
     pose.handR.set(-0.28, 0.76, 0.04);
     pose.handL.set(0.3, 0.8, 0.04); // free arm braced naturally at side for counter-balance!
     pose.handPostureL = 'fist';

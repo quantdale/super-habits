@@ -424,8 +424,8 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
         torsoRight: new THREE.Vector3(-1, 0, 0),
         shoulderLiftL: 0.045 * (1 - pullL) - 0.018 * pullL + 0.02 * pullR,
         shoulderLiftR: 0.045 * (1 - pullR) - 0.018 * pullR + 0.02 * pullL,
-        handL: new THREE.Vector3(0.46, 2.22, 0),
-        handR: new THREE.Vector3(-0.46, 2.22, 0),
+        handL: new THREE.Vector3(0.46, 2.21, 0),
+        handR: new THREE.Vector3(-0.46, 2.21, 0),
         handGripAxisL: _xGrip,
         handGripAxisR: _xGrip,
         footL: new THREE.Vector3(shiftX * 0.8 + 0.1, pelvisY - 0.72, -0.15),
@@ -1254,7 +1254,7 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
   back_extension: ({ depth, phaseIndex, cycle01, eq }) => {
     eq.use('romanChair');
     const ext = 1 - depth;
-    const pelvis = new THREE.Vector3(0, 0.93, 0.12);
+    const pelvis = new THREE.Vector3(0, 0.96, 0.17);
     // Hinge from 0.76 rad (neutral 45° aligned) down to 2.04 rad (full 75° forward fold over pads)
     const torsoAng = 0.76 + depth * 1.28;
     const sinA = Math.sin(torsoAng);

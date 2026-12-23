@@ -411,6 +411,15 @@ export function buildMannequin(): Mannequin {
   });
   const parts = { L: makeSide('L'), R: makeSide('R') };
 
+  // Names let the clipping check report which body part a piece of equipment cuts into.
+  for (const [name, mesh] of Object.entries({ chest, belly, pelvis, traps, neck })) {
+    mesh.name = name;
+  }
+  for (const mesh of head.children) mesh.name = 'head';
+  for (const side of ['L', 'R'] as const) {
+    for (const [name, mesh] of Object.entries(parts[side])) mesh.name = `${name}${side}`;
+  }
+
   const updatePose = (pose: RigPose): SolvedRig => {
     const trunk = solveTrunk(pose);
     const { spineMid, spineUp, upperUp, lowerUp, torsoFront, pelvisFront, hipAxis } = trunk;

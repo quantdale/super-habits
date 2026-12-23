@@ -24,6 +24,8 @@ Stack: Expo SDK `~55.0.31`, React Native `0.83.10`, React `19.2.0`, TypeScript `
 # Fast inner loop (prefer npm run over npx — works identically in pwsh/bash)
 npm run dev:doctor                # verify Node 22.23.2 (.nvmrc), npm 10.9.x & local tools
 npm test                          # Tier 1 fast inner-loop unit suite (<1s warm)
+npm run exercises:check           # find equipment or limbs passing through the body in workout demos
+npm run exercises:fix             # fix them automatically; see .agents/skills/workout-exercises/SKILL.md
 npm run typecheck                 # tsc --noEmit
 npm run lint                      # cached eslint . --max-warnings 0 (zero warnings)
 npm run lint:nocache              # cold ESLint (bypass .eslintcache)

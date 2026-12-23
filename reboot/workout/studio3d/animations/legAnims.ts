@@ -169,7 +169,7 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
     const shoulderY = pose.ribcage.y - 0.022 * Math.cos(lean);
     const shoulderZ = pose.ribcage.z - 0.022 * Math.sin(lean);
     const barY = shoulderY - 0.51;
-    const barZ = Math.max(0.145, shoulderZ + 0.01);
+    const barZ = Math.max(0.185, shoulderZ + 0.01);
     pose.handL.set(0.26, barY, barZ);
     pose.handR.set(-0.26, barY, barZ);
     pose.handGripAxisL = _xGrip;
@@ -216,7 +216,7 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.torsoForward.set(0, -Math.sin(lean), Math.cos(lean)).normalize();
     pose.footL.set(0.16, 0, 0.38);
     // Rear shoe rests laces-down cleanly ON TOP of the flat bench cushion (z=-0.54, top y=0.441)
-    pose.footR.set(-0.16, 0.505, -0.52);
+    pose.footR.set(-0.16, 0.505, -0.43);
     pose.footForwardR = new THREE.Vector3(0, -0.22, -0.975).normalize();
     // Point rear knee pole cleanly DOWN-FORWARD so rear knee drops toward floor instead of flipping upward!
     pose.kneePoleR.set(-0.08, -0.78, 0.62).normalize();
@@ -334,13 +334,13 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
     // Slide carriage cleanly along the 45° guide rails: anchor (0, 0.595, 0.412), dir (0, cos(0.78), sin(0.78))
     const railCos = Math.cos(0.78);
     const railSin = Math.sin(0.78);
-    const slideT = -0.04 + ext * 0.43;
+    const slideT = -0.018 + ext * 0.43;
     const sledY = 0.595 + slideT * railCos;
     const sledZ = 0.412 + slideT * railSin;
     eq.legPressSled.position.set(0, sledY, sledZ);
-    // Soles press flush against rubber tread (offset -0.042m along rail dir from sled center)
-    const footY = sledY - 0.042 * railCos;
-    const footZ = sledZ - 0.042 * railSin;
+    // Soles press flush against rubber tread (offset -0.064m along rail dir from sled center)
+    const footY = sledY - 0.064 * railCos;
+    const footZ = sledZ - 0.064 * railSin;
     const pelvis = new THREE.Vector3(0, 0.285, -0.02);
     const ribcage = new THREE.Vector3(0, 0.595, -0.33);
     const head = new THREE.Vector3(0, 0.735, -0.47);
@@ -379,10 +379,11 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
     const shinAng = 0.06 + curl * 1.82;
     const kneeY = 0.565;
     const kneeZ = -0.43;
-    const footY = kneeY + Math.sin(shinAng) * 0.415;
-    const footZ = kneeZ - Math.cos(shinAng) * 0.415;
+    const footY = kneeY + Math.sin(shinAng) * 0.46;
+    const footZ = kneeZ - Math.cos(shinAng) * 0.46;
     // Track roller snugly right behind Achilles/lower calf throughout full range
-    eq.legCurlArm.rotation.x = Math.max(0, shinAng - 0.1);
+    eq.legCurlArm.rotation.x =
+      shinAng + 0.064 + 0.073 * Math.cos(shinAng) + 0.029 * Math.sin(shinAng);
     return {
       pose: {
         pelvis: new THREE.Vector3(0, by, -0.01),
@@ -642,16 +643,16 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
     const pose = makeSeatedBase(0.595, -0.04, -0.18, 0.28, 0.14);
     const shinAng = -1.58 + ext * 1.48;
     const kneeY = 0.57;
-    const kneeZ = 0.25;
-    pose.footL.set(0.13, kneeY + Math.sin(shinAng) * 0.39, kneeZ + Math.cos(shinAng) * 0.39);
-    pose.footR.set(-0.13, kneeY + Math.sin(shinAng) * 0.39, kneeZ + Math.cos(shinAng) * 0.39);
+    const kneeZ = 0.375;
+    pose.footL.set(0.13, kneeY + Math.sin(shinAng) * 0.455, kneeZ + Math.cos(shinAng) * 0.455);
+    pose.footR.set(-0.13, kneeY + Math.sin(shinAng) * 0.455, kneeZ + Math.cos(shinAng) * 0.455);
     pose.handL.set(0.26, 0.56, 0.05);
     pose.handR.set(-0.26, 0.56, 0.05);
     applyThumbGrip(pose, _zGrip, _zGrip);
     pose.footForwardL = new THREE.Vector3(0, Math.cos(shinAng), -Math.sin(shinAng)).normalize();
     pose.footForwardR = new THREE.Vector3(0, Math.cos(shinAng), -Math.sin(shinAng)).normalize();
     // Roller presses cleanly IN FRONT OF lower shins throughout extension!
-    legM.arm.rotation.x = -(shinAng + Math.PI / 2) - (0.14 + ext * 0.14);
+    legM.arm.rotation.x = -(shinAng + Math.PI / 2) - (0.2 + ext * 0.18);
     return { pose, phaseIndex, contraction01: ext, cycle01 };
   },
 
@@ -787,9 +788,11 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.head.set(0, pelvisY + 0.64 * Math.cos(lean), pelvisZ + 0.64 * Math.sin(lean));
     pose.torsoForward.set(0, -Math.sin(lean), Math.cos(lean)).normalize();
     pose.footL.set(0.14, 0.515, 0.36); // working foot anchored cleanly atop plyo box!
-    const trailY = Math.pow(rise, 0.55) * 0.515 + Math.sin(rise * Math.PI) * 0.12;
-    const trailZ = -0.24 + Math.pow(rise, 2.4) * 0.6;
+    const trailY = Math.pow(rise, 0.55) * 0.515 + Math.sin(rise * Math.PI) * 0.16;
+    const trailZ = -0.24 + Math.pow(rise, 3) * 0.6;
     pose.footR.set(-0.14, trailY, trailZ);
+    pose.footForwardL = new THREE.Vector3(0, 0, 1);
+    pose.footForwardR = new THREE.Vector3(0, 0, 1);
     const shoulderY = pose.ribcage.y - 0.032 * Math.cos(lean);
     pose.handL.set(0.28, shoulderY - 0.535, pose.ribcage.z + 0.02);
     pose.handR.set(-0.28, shoulderY - 0.535, pose.ribcage.z + 0.02);
@@ -994,16 +997,16 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
     const pose = makeSeatedBase(0.595, -0.06, -0.06, 0.3, 0.14);
     // Start extended forward (-0.14) -> deep hamstring curl under seat (-1.88) keeping thighs clear below lapPad!
     const shinAng = -0.14 - curl * 1.74;
-    const kneeY = 0.53;
-    const kneeZ = 0.32;
-    pose.footL.set(0.13, kneeY + Math.sin(shinAng) * 0.425, kneeZ + Math.cos(shinAng) * 0.425);
-    pose.footR.set(-0.13, kneeY + Math.sin(shinAng) * 0.425, kneeZ + Math.cos(shinAng) * 0.425);
+    const kneeY = 0.55;
+    const kneeZ = 0.355;
+    pose.footL.set(0.13, kneeY + Math.sin(shinAng) * 0.455, kneeZ + Math.cos(shinAng) * 0.455);
+    pose.footR.set(-0.13, kneeY + Math.sin(shinAng) * 0.455, kneeZ + Math.cos(shinAng) * 0.455);
     pose.handL.set(0.26, 0.56, 0.05);
     pose.handR.set(-0.26, 0.56, 0.05);
     applyThumbGrip(pose, _zGrip, _zGrip);
     pose.footForwardL = new THREE.Vector3(0, Math.cos(shinAng), -Math.sin(shinAng)).normalize();
     pose.footForwardR = new THREE.Vector3(0, Math.cos(shinAng), -Math.sin(shinAng)).normalize();
-    legM.arm.rotation.x = -(shinAng + Math.PI / 2) + 0.16;
+    legM.arm.rotation.x = -(shinAng + Math.PI / 2) + 0.42;
     return { pose, phaseIndex, contraction01: curl, cycle01 };
   },
 

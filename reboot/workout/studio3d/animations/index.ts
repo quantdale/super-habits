@@ -9,6 +9,9 @@ import {
   getTempoArchetype,
   refinePoseBiomechanics,
 } from '@/reboot/workout/studio3d/biomechanicsSolver';
+import { applyExerciseFit, type ExerciseFit } from '@/reboot/workout/studio3d/exerciseFit';
+import { EXERCISE_FITS } from '@/reboot/workout/studio3d/exerciseFits';
+import { settleEquipment } from '@/reboot/workout/studio3d/settleEquipment';
 import { getCycle01 } from '@/reboot/workout/studio3d/repTiming';
 import { CHEST_ANIMS } from '@/reboot/workout/studio3d/animations/chestAnims';
 import { BACK_ANIMS } from '@/reboot/workout/studio3d/animations/backAnims';
@@ -43,6 +46,7 @@ export function evaluateExerciseAnimation(
   elapsedSec: number,
   eq: EquipmentSet,
   overrideCycle01?: number,
+  fit: ExerciseFit | undefined = EXERCISE_FITS[exercise.animId],
 ): AnimationFrameOutput {
   eq.hideAll();
   const { animId } = exercise;
@@ -64,6 +68,8 @@ export function evaluateExerciseAnimation(
     eq,
   });
   refinePoseBiomechanics(out.pose);
+  if (fit) applyExerciseFit(out.pose, eq, fit);
+  settleEquipment(eq, out.pose);
   return out;
 }
 

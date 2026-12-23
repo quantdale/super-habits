@@ -217,8 +217,10 @@ export function buildExtraKettlebell(m: EquipmentMaterials): THREE.Group {
     ],
     20,
   );
+  // Compact enough for the ball to rest behind the forearm in the rack and overhead.
+  kbBodyGeo.scale(0.8, 0.8, 0.8);
   addPart(kb, kbBodyGeo, m.plateDarkMat);
-  addPart(kb, new THREE.CylinderGeometry(0.07, 0.082, 0.024, 20), m.plateCoralMat, 0, -0.034, 0);
+  addPart(kb, new THREE.CylinderGeometry(0.056, 0.066, 0.02, 20), m.plateCoralMat, 0, -0.028, 0);
   addPart(kb, new THREE.TorusGeometry(0.066, 0.016, 10, 20, Math.PI), m.chromeMat, 0, -0.016, 0);
   for (const sx of [-0.064, 0.064]) {
     addPart(

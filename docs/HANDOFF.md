@@ -34,7 +34,7 @@ The Vitest, Playwright, simulation and Maestro suites were removed. `npm test` a
 
 ## Workout demo rebuild (2026-12-24)
 
-The exercise demos use one low-poly figure built in code, driven by hand-written motion for all 256 exercises. The skinned model, motion packs, Compare mode and offline motion pipeline from the 2026-12-20 release were removed: they were hard to maintain and still put limbs through each other. Reps now follow each exercise's tempo label. `tests/unit/exercise-demos.test.ts` checks every exercise for sudden jumps, sunken feet and rep speed. Browser only; native still shows a text fallback. See the [plan](../.agent/execplans/lowpoly-workout-mannequin.md) and the [reference links per exercise](workout-studio/verification-ledger-256.md).
+The exercise demos use one low-poly figure built in code, driven by hand-written motion for all 256 exercises. The skinned model, motion packs, Compare mode and offline motion pipeline from the 2026-12-20 release were removed: they were hard to maintain and still put limbs through each other. Reps now follow each exercise's tempo label. `tests/unit/exercise-demos.test.ts` checks every exercise for sudden jumps, sunken feet and rep speed. `tests/unit/exercise-clipping.test.ts` fails when equipment or a limb passes through the body; `npm run exercises:fix` corrects that automatically, for existing and new exercises ([how it works](../.agents/skills/workout-exercises/SKILL.md)). Browser only; native still shows a text fallback. See the [plan](../.agent/execplans/lowpoly-workout-mannequin.md) and the [reference links per exercise](workout-studio/verification-ledger-256.md).
 
 ## Current Architecture & Implementation State (V2 Living Sanctuary on `main`)
 

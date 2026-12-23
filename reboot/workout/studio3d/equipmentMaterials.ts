@@ -25,8 +25,19 @@ export type EquipmentMaterials = {
   foamRollerMat: THREE.MeshStandardMaterial;
 };
 
+const SOFT_MATERIALS = [
+  'padMat',
+  'padBolsterMat',
+  'stitchMat',
+  'matFloorMat',
+  'matTrimMat',
+  'bandMat',
+  'swissBallMat',
+  'foamRollerMat',
+] as const;
+
 export function createEquipmentMaterials(isDarkTheme: boolean): EquipmentMaterials {
-  return {
+  const materials = {
     steelMat: smoothMat('#364059', 0.38, 0.62),
     steelDarkMat: smoothMat('#202638', 0.44, 0.52),
     rubberMat: smoothMat('#1A1F2E', 0.85, 0.05),
@@ -49,6 +60,9 @@ export function createEquipmentMaterials(isDarkTheme: boolean): EquipmentMateria
     wallMat: smoothMat(isDarkTheme ? '#262E46' : '#343D5A', 0.88, 0.04),
     foamRollerMat: smoothMat('#267668', 0.82, 0.04),
   };
+  // Padding gives a little under the body; the clipping check allows it more overlap than steel.
+  for (const name of SOFT_MATERIALS) materials[name].userData.soft = true;
+  return materials;
 }
 
 export function setLinePts(line: THREE.Line, pts: THREE.Vector3[]) {

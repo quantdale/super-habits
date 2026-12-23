@@ -115,6 +115,8 @@ export type EquipmentSet = {
   use: <K extends LazyStationKey>(key: K) => LazyStations[K];
   /** Eagerly builds all lazy stations (used by geometry validation tests). */
   ensureAllBuilt: () => void;
+  /** Stations built so far, whether or not they are showing. */
+  built: Partial<LazyStations>;
   flatBench: THREE.Group;
   /** Elevates flatBench cleanly on steel seal-row risers (+0.24m) or resets to standard 0.48m height in hideAll(). */
   setFlatBenchElevated: (elevated: boolean) => void;
@@ -819,14 +821,6 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
     );
     addPart(pullupRig, createSmoothRoundedBox(0.09, 0.034, 0.09, 0.006, 2), rubberMat, sx, 2.35, 0);
   }
-  addPart(
-    pullupRig,
-    createSmoothRoundedBox(1.36, 0.066, 0.066, 0.01, 2),
-    steelDarkMat,
-    0,
-    2.28,
-    -0.055,
-  );
   const topBar = new THREE.CylinderGeometry(0.02, 0.02, 1.38, 18);
   topBar.rotateZ(Math.PI / 2);
   addPart(pullupRig, topBar, chromeMat, 0, 2.22, 0);
@@ -1057,7 +1051,7 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
   chCenter.rotateZ(Math.PI / 2);
   addPart(cableHandle, chCenter, chromeMat);
   for (const sx of [-1, 1]) {
-    const wing = new THREE.CylinderGeometry(0.018, 0.018, 0.19, 14);
+    const wing = new THREE.CylinderGeometry(0.016, 0.016, 0.19, 14);
     wing.rotateZ(Math.PI / 2 + sx * -0.28);
     addPart(cableHandle, wing, rubberMat, sx * 0.295, -0.025, 0);
     const endCap = new THREE.CylinderGeometry(0.021, 0.021, 0.018, 14);
@@ -1125,10 +1119,10 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
 
   // Commercial single-arm D-handle stirrup (grip along local X, carabiner eyelet at +Z = +0.105)
   const cableDHandle = new THREE.Group();
-  const dGripGeo = new THREE.CylinderGeometry(0.0145, 0.0145, 0.128, 14);
+  const dGripGeo = new THREE.CylinderGeometry(0.0145, 0.0145, 0.11, 14);
   dGripGeo.rotateZ(Math.PI / 2);
   addPart(cableDHandle, dGripGeo, rubberMat, 0, 0, 0);
-  for (const sx of [-0.064, 0.064]) {
+  for (const sx of [-0.055, 0.055]) {
     const capGeo = new THREE.CylinderGeometry(0.016, 0.016, 0.01, 12);
     capGeo.rotateZ(Math.PI / 2);
     addPart(cableDHandle, capGeo, chromeMat, sx, 0, 0);
@@ -2137,6 +2131,7 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
 
   return {
     root,
+    built: lazyCache,
     hideAll,
     use,
     ensureAllBuilt,
