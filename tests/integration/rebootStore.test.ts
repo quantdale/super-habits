@@ -305,8 +305,8 @@ describe('a change made while something else is loading', () => {
     await run(() => data().refreshAll());
     expect(data().conservatoryPrefs.festivalOverrideByDate).toEqual(chosen);
     expect(data().sealedMonumentStamps).toHaveLength(1);
-    await run(() => data().selectPreferredNextSpecies('sunflower'));
     failRead = null;
+    await run(() => data().selectPreferredNextSpecies('sunflower'));
     expect((await ledger.readConservatoryPrefs()).festivalOverrideByDate).toEqual(chosen);
     expect(await ledger.readSealedMonumentStamps()).toHaveLength(1);
   });
@@ -366,6 +366,66 @@ describe('a change made while something else is loading', () => {
         ...stored,
         speciesByPlantNumber: { 25: 'sakura' },
       });
+    });
+  });
+
+  describe('conservatory choices made at the same moment', () => {
+    const stored = async () =>
+      (await import('@/features/gamification/almanacLedger.data')).readConservatoryPrefs();
+
+    it('a seed and a monument are both kept', async () => {
+      const { data, run } = await mount();
+      await run(() =>
+        Promise.all([
+          data().selectPreferredNextSpecies('sunflower'),
+          data().selectTodayMonumentOverride('clock_tower'),
+        ]),
+      );
+      const expected = {
+        preferredNextSpeciesId: 'sunflower',
+        festivalOverrideByDate: { [data().todayKey]: 'clock_tower' },
+      };
+      expect(await stored()).toEqual(expected);
+      expect(data().conservatoryPrefs).toEqual(expected);
+    });
+
+    it('a seed is what a new plant grows as when its first task follows at once', async () => {
+      const { addTodo } = await import('@/features/todos/todos.data');
+      await db.runAsync(
+        `WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 499)
+         INSERT INTO todos (id, title, completed, completed_at, created_at, updated_at)
+         SELECT 'todo_' || i, 'Old', 1, '2026-01-01T00:00:00.000Z',
+                '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z' FROM n`,
+      );
+      const todoId = await addTodo({ title: 'First one' });
+      const { data, run, waitFor } = await mount();
+      await waitFor(() => data().conservatoryPrefs.speciesByPlantNumber?.[26] !== undefined);
+      const plant = () => data().taskConservatory.activePlant;
+      expect(plant().speciesId).not.toBe('baobab');
+      await run(() =>
+        Promise.all([
+          data().selectPreferredNextSpecies('baobab'),
+          data().flipTodo(data().todos.find((todo) => todo.id === todoId)!),
+        ]),
+      );
+      await run(() => new Promise((resolve) => setTimeout(resolve, 50)));
+      expect(plant()).toMatchObject({ plantNumber: 26, growthStep: 1, speciesId: 'baobab' });
+      expect((await stored()).speciesByPlantNumber?.[26]).toBe('baobab');
+    });
+
+    it('one that cannot be saved is reported, and the next is saved without it', async () => {
+      const { data, run } = await mount();
+      vi.spyOn(db, 'runAsync').mockRejectedValueOnce(new Error('injected write failure'));
+      const [seed, monument] = await run(() =>
+        Promise.allSettled([
+          data().selectPreferredNextSpecies('sunflower'),
+          data().selectTodayMonumentOverride('clock_tower'),
+        ]),
+      );
+      expect([seed.status, monument.status]).toEqual(['rejected', 'fulfilled']);
+      const expected = { festivalOverrideByDate: { [data().todayKey]: 'clock_tower' } };
+      expect(await stored()).toEqual(expected);
+      expect(data().conservatoryPrefs).toEqual(expected);
     });
   });
 

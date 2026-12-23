@@ -116,7 +116,11 @@ import {
   type AlmanacCollectionSummary,
   type TodayAlmanacState,
 } from '@/reboot/progression/almanacEngine';
-import { PLANT_SPECIES_BY_ID, type PlantSpeciesId } from '@/reboot/progression/botanicalCatalog';
+import {
+  PLANT_SPECIES_BY_ID,
+  getSpeciesForPlantNumber,
+  type PlantSpeciesId,
+} from '@/reboot/progression/botanicalCatalog';
 import {
   TOTAL_SPECIES_COUNT,
   computeTaskConservatoryState,
@@ -468,13 +472,9 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
   const reorderTodosQueueRef = useRef<Promise<void>>(Promise.resolve());
   const reorderTodosSeqRef = useRef(0);
   const reorderTodosPendingRef = useRef(0);
-  const conservatoryPrefsRef = useRef<ConservatoryUserPrefs>(conservatoryPrefs);
+  const conservatoryPrefsQueueRef = useRef<Promise<void>>(Promise.resolve());
   const conservatoryPrefsSavesRef = useRef(0);
   const lastSealedSignatureRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    conservatoryPrefsRef.current = conservatoryPrefs;
-  }, [conservatoryPrefs]);
 
   const addWaterCup = useCallback(() => {
     const next = Math.min(20, waterCupsRef.current + 1);
@@ -600,7 +600,6 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
     applyRead(prefsRes, 'conservatory prefs', [], (prefs) => {
       // A choice saved since this read started is newer, and the next choice builds on it.
       if (prefsSaves !== conservatoryPrefsSavesRef.current) return;
-      conservatoryPrefsRef.current = prefs;
       setConservatoryPrefs(prefs);
       setConservatoryPrefsLoaded(true);
     });
@@ -1087,68 +1086,76 @@ export function RebootDataProvider({ children }: { children: React.ReactNode }) 
     [todos, todayKey, preferredNextSpeciesId, conservatoryPrefs.speciesByPlantNumber],
   );
 
+  // One at a time, each adding to what is stored, so no choice replaces another. A read or
+  // save that fails rejects, writes nothing and lets the next one run.
+  const changeConservatoryPrefs = useCallback(
+    (change: (stored: ConservatoryUserPrefs) => ConservatoryUserPrefs) => {
+      const save = conservatoryPrefsQueueRef.current.then(async () => {
+        const nextPrefs = change(await readConservatoryPrefs());
+        await saveConservatoryPrefs(nextPrefs);
+        conservatoryPrefsSavesRef.current += 1;
+        setConservatoryPrefs(nextPrefs);
+        setConservatoryPrefsLoaded(true);
+      });
+      conservatoryPrefsQueueRef.current = save.catch(() => undefined);
+      return save;
+    },
+    [],
+  );
+
   // Records what each plant after the first 24 grows as, so a later choice cannot rename it.
-  const { plantNumber, speciesId: plantSpeciesId } = taskConservatory.activePlant;
+  const { plantNumber, speciesId: plantSpeciesId, growthStep } = taskConservatory.activePlant;
   useEffect(() => {
-    const current = conservatoryPrefsRef.current;
-    const planted = current.speciesByPlantNumber;
     if (!conservatoryPrefsLoaded || plantNumber <= TOTAL_SPECIES_COUNT) return;
-    if (planted?.[plantNumber] === plantSpeciesId) return;
-    const nextPrefs: ConservatoryUserPrefs = {
-      ...current,
-      speciesByPlantNumber: { ...planted, [plantNumber]: plantSpeciesId },
-    };
-    conservatoryPrefsSavesRef.current += 1;
-    conservatoryPrefsRef.current = nextPrefs;
-    saveConservatoryPrefs(nextPrefs).then(
-      () => setConservatoryPrefs(conservatoryPrefsRef.current),
-      (err) => console.warn('[reboot] failed to record the plant species:', err),
-    );
-  }, [conservatoryPrefs, conservatoryPrefsLoaded, plantNumber, plantSpeciesId]);
+    if (conservatoryPrefs.speciesByPlantNumber?.[plantNumber] === plantSpeciesId) return;
+    changeConservatoryPrefs((stored) => ({
+      ...stored,
+      speciesByPlantNumber: { ...stored.speciesByPlantNumber, [plantNumber]: plantSpeciesId },
+    })).catch((err) => console.warn('[reboot] failed to record the plant species:', err));
+  }, [
+    changeConservatoryPrefs,
+    conservatoryPrefs,
+    conservatoryPrefsLoaded,
+    plantNumber,
+    plantSpeciesId,
+  ]);
 
   const selectTodayMonumentOverride = useCallback(
-    async (monumentId: MonumentId | null) => {
-      // Until the stored choices are known, saving would erase them.
-      const current = conservatoryPrefsLoaded
-        ? conservatoryPrefsRef.current
-        : await readConservatoryPrefs();
-      const nextOverrides: Record<string, string> = {
-        ...(current.festivalOverrideByDate ?? {}),
-      };
-      if (monumentId === null) {
-        delete nextOverrides[todayKey];
-      } else {
-        nextOverrides[todayKey] = monumentId;
-      }
-      const nextPrefs: ConservatoryUserPrefs = { ...current };
-      if (Object.keys(nextOverrides).length > 0) {
-        nextPrefs.festivalOverrideByDate = nextOverrides;
-      } else {
-        delete nextPrefs.festivalOverrideByDate;
-      }
-      await saveConservatoryPrefs(nextPrefs);
-      conservatoryPrefsSavesRef.current += 1;
-      conservatoryPrefsRef.current = nextPrefs;
-      setConservatoryPrefs(nextPrefs);
-    },
-    [conservatoryPrefsLoaded, todayKey],
+    (monumentId: MonumentId | null) =>
+      changeConservatoryPrefs((stored) => {
+        const nextOverrides: Record<string, string> = {
+          ...(stored.festivalOverrideByDate ?? {}),
+        };
+        if (monumentId === null) {
+          delete nextOverrides[todayKey];
+        } else {
+          nextOverrides[todayKey] = monumentId;
+        }
+        const nextPrefs: ConservatoryUserPrefs = { ...stored };
+        if (Object.keys(nextOverrides).length > 0) {
+          nextPrefs.festivalOverrideByDate = nextOverrides;
+        } else {
+          delete nextPrefs.festivalOverrideByDate;
+        }
+        return nextPrefs;
+      }),
+    [changeConservatoryPrefs, todayKey],
   );
 
   const selectPreferredNextSpecies = useCallback(
-    async (speciesId: PlantSpeciesId | null) => {
-      const current = conservatoryPrefsLoaded
-        ? conservatoryPrefsRef.current
-        : await readConservatoryPrefs();
-      const nextPrefs: ConservatoryUserPrefs = {
-        ...current,
-        preferredNextSpeciesId: speciesId,
-      };
-      await saveConservatoryPrefs(nextPrefs);
-      conservatoryPrefsSavesRef.current += 1;
-      conservatoryPrefsRef.current = nextPrefs;
-      setConservatoryPrefs(nextPrefs);
-    },
-    [conservatoryPrefsLoaded],
+    (speciesId: PlantSpeciesId | null) =>
+      changeConservatoryPrefs((stored) => {
+        const nextPrefs: ConservatoryUserPrefs = { ...stored, preferredNextSpeciesId: speciesId };
+        // The plant now waiting takes the seed, even if its first task lands before this save.
+        if (growthStep === 0 && plantNumber > TOTAL_SPECIES_COUNT) {
+          nextPrefs.speciesByPlantNumber = {
+            ...stored.speciesByPlantNumber,
+            [plantNumber]: getSpeciesForPlantNumber(plantNumber, speciesId),
+          };
+        }
+        return nextPrefs;
+      }),
+    [changeConservatoryPrefs, growthStep, plantNumber],
   );
 
   // Never report empty while loading, on read error, or when any durable records exist (P03, P04).
