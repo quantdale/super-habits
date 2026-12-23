@@ -1,34 +1,39 @@
 import { useCallback, useRef, useState } from 'react';
-import { useRebootFX } from '@/reboot/rebootFxContext';
+import { ERROR_MESSAGE_MS, useRebootFX } from '@/reboot/rebootFxContext';
 import { getSaveFailureMessage } from '@/core/storage/storageSafety';
 
 /**
- * Saves new tasks one after another while the person keeps typing. The message names every task
- * of the run that was not saved, and a later success does not cover it.
+ * Saves new tasks one after another while the person keeps typing. While the message about a
+ * failed task shows, the next failure adds to it and a success does not cover it.
  */
 export function useTaskSaves() {
   const { playSound, triggerBurst, showError } = useRebootFX();
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const waiting = useRef(0);
   const failed = useRef<string[]>([]);
+  const failedAt = useRef(0);
   const [saving, setSaving] = useState(false);
 
   /** Resolves to whether the task was saved. */
   const save = useCallback(
     (title: string, color: string, write: () => Promise<void>): Promise<boolean> => {
-      if (waiting.current === 0) failed.current = [];
+      if (waiting.current === 0 && Date.now() - failedAt.current > ERROR_MESSAGE_MS) {
+        failed.current = [];
+      }
       waiting.current += 1;
       setSaving(true);
       const result = queue.current.then(async () => {
         try {
           await write();
+          failed.current = failed.current.filter((name) => name !== title);
           if (failed.current.length === 0) {
             playSound('pop');
             triggerBurst({ title: 'Task added', subtitle: title, color });
           }
           return true;
         } catch (err) {
-          failed.current.push(title);
+          failed.current = [...failed.current.filter((name) => name !== title), title];
+          failedAt.current = Date.now();
           showError(
             `Not saved: ${failed.current.map((name) => `"${name}"`).join(', ')}`,
             getSaveFailureMessage(err, 'Please try again.'),

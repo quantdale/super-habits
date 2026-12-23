@@ -27,7 +27,12 @@ import {
   useWorldTheme,
 } from '@/reboot/theme';
 import { STUDIO_ART } from '@/reboot/assets';
-import { RebootFXContext, type MilestonePayload, type SoundKind } from '@/reboot/rebootFxContext';
+import {
+  ERROR_MESSAGE_MS,
+  RebootFXContext,
+  type MilestonePayload,
+  type SoundKind,
+} from '@/reboot/rebootFxContext';
 
 type CelebrationToast = {
   id: number;
@@ -426,7 +431,7 @@ export function RebootFXProvider({ children }: { children: React.ReactNode }) {
           color: palette.coral,
           isError: true,
         },
-        3800,
+        ERROR_MESSAGE_MS,
       );
     },
     [palette.coral, presentToast],

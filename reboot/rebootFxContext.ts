@@ -1,5 +1,8 @@
 import { createContext, useContext, type ReactNode } from 'react';
 
+/** How long an error message stays on screen. */
+export const ERROR_MESSAGE_MS = 3800;
+
 export type SoundKind =
   'pop' | 'complete' | 'celebrate' | 'tap' | 'chime' | 'splash' | 'combo' | 'tick' | 'fanfare';
 

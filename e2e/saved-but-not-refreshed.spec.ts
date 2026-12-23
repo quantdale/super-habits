@@ -171,6 +171,29 @@ for (const [section, placeholder] of [
   });
 }
 
+test('Today names each failed task when the next is typed after the message', async ({ page }) => {
+  await holdTaskInserts(page);
+  await goToTab(page, 'overview');
+  await clearDatabase(page);
+  await goToTab(page, 'overview');
+  const panel = page.locator('#sh-section-panel-overview');
+  await setFlag(page, 'failInserts', true);
+  await panel.getByLabel('Add a task for today').click();
+  await page.keyboard.type('One');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Not saved: "One"', { exact: true }).first()).toBeVisible();
+  await page.keyboard.type('Two');
+  await page.keyboard.press('Enter');
+  const both = page.getByText('Not saved: "One", "Two"', { exact: true }).first();
+  await expect(both).toBeVisible();
+
+  await setFlag(page, 'failInserts', false);
+  await page.keyboard.type('Three');
+  await page.keyboard.press('Enter');
+  await expect(panel.getByRole('checkbox', { name: 'Complete Three', exact: true })).toBeVisible();
+  await expect(both).toBeVisible();
+});
+
 test('the New Habit dialog closes after a save whose list cannot refresh', async ({ page }) => {
   await installReadFailure(page, 'habits');
   await goToTab(page, 'habits');
