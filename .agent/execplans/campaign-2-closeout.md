@@ -21,15 +21,15 @@ No redesign, schema change, cloud enablement, paid builds, Workout animation, ch
 
 ## Current Checkpoint
 
-- Current milestone: correctness and layout lanes.
-- Completed: reconciliation; integration branch; clean `npm ci`; runtime audit green; security correction independently accepted; store and nutrition lanes merged.
-- In progress: daily (c2-daily), shell (c2-focus) and native fixes (c2-native, sole emulator owner).
+- Current milestone: last correctness fixes, large text and Android verification.
+- Completed: reconciliation; clean `npm ci`; `plist` and `domutils` corrections independently accepted; store, nutrition, daily and first shell work merged with review fixes; data-integrity and progress reviews accepted (round 1).
+- In progress: strict preference reads (`closeout/store`), text-scale hook reduction (`closeout/shell`), Android (`closeout/native`, sole emulator owner), progress recheck of ffadc612.
 - Important modified files: see `git diff c8124c17...release/campaign-2-closeout`.
-- Last successful validation: `npm run qa:integration` 1090 passed, 2 skipped, on c7e25060.
+- Last successful validation: Linux CI run 51192705724 on ffadc612: PASS (push jobs only; browser jobs run on the pull request).
 - Current failures: None.
 - Relevant quarantines: Workout overhaul remains parked.
 - Blockers: None.
-- Exact next action: Collect each lane's commits, merge them into `release/campaign-2-closeout`, reduce the two `useTextScale` hooks to one and use it in `WaterVesselWidget` (`TactileKit.tsx`, "glasses" splits at 200%), then run `npm run qa:fast`.
+- Exact next action: Merge `closeout/store`, `closeout/shell` and `closeout/native`; read Linux browser run 51227952016; then commission the UX, accessibility and engineering reviews on the merged commit. Do not release before the strict preference reads are merged: the plant-species effect saves without user action.
 - Remaining definition of done: lanes merged, reviews resolved, full gates and Linux CI green, merged to `main`, production verified, cleanup and report finished.
 
 ## Progress
@@ -51,6 +51,8 @@ No redesign, schema change, cloud enablement, paid builds, Workout animation, ch
 
 - `ios-native-e2e.yml` asked for scheme `SuperHabits`; Expo generates `superhabits` from app.json. Same on `main`, and no successful run was found. The workflow now reads the name from the workspace.
 - Android (API 36) showed defects the browser cannot: function-valued `Pressable` styles are dropped, the Workout hero hides the routines, the keyboard covers inputs, and Settings steppers have no symbol.
+- Six `domutils` advisories were published on 2026-12-22 and failed the audit on every branch, including `main`. Only `react-native-svg/css` uses it and no bundle contains it; `css-select` 7.0.0 brings the patched release.
+- A monument chosen and completed on a festival day disappeared the next day, in production too. The next affected dates are 24 and 25 December.
 
 ## Decision Log
 
@@ -58,11 +60,13 @@ No redesign, schema change, cloud enablement, paid builds, Workout animation, ch
 - 2026-12-23 — An active workout keeps the unit it started with. Nothing stored is converted.
 - 2026-12-23 — Portions written by the app end in an invisible U+200B, so a typed "×2" is never read as a portion. No schema change; if the mark is lost the meal is reused at its full amounts.
 - 2026-12-23 — Android defects are fixed in this closeout as bugs. The Workout change is limited to the hero height.
+- 2026-12-23 — The species of each plant after the 24th is recorded in the existing preferences JSON. No schema change; older plants keep the default because the choice was never stored.
 
 ## Validation Ledger
 
 - 2026-12-23 — `npm ci` on Node 22.23.2 / npm 10.9.8: PASS. `node scripts/audit-runtime-deps.mjs`: PASS, 0 high or critical. `npm ls plist`: only 5.2.2 under simple-plist.
 - 2026-12-23 — c7e25060: typecheck, lint, impact map, five release guards PASS; `npm run qa:integration` 1090 passed, 2 skipped. Unit suite 3731 passed, 1 timed out under load (`workoutMotionQaGate`), 13/13 alone.
+- 2026-12-23 — ec2123b5, 1ef4e966, ffadc612: Linux CI PASS, including the runtime audit and the full unit and integration suites.
 
 ## Changed Files / Areas
 
