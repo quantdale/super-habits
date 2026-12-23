@@ -323,11 +323,11 @@ describe('a change made while something else is loading', () => {
       },
       {
         choice: 'monument',
-        choose: () => store!.data().selectTodayMonumentOverride('eiffel'),
+        choose: () => store!.data().selectTodayMonumentOverride('clock_tower'),
         saved: () => ({
           festivalOverrideByDate: {
             ...chosen.festivalOverrideByDate,
-            [store!.data().todayKey]: 'eiffel',
+            [store!.data().todayKey]: 'clock_tower',
           },
         }),
       },
