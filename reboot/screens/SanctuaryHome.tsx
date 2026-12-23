@@ -28,6 +28,7 @@ import {
   rowNeighbours,
   sectionHeadingProps,
   focusFieldAfterPress,
+  selectFieldText,
 } from '@/reboot/components/rowFocus';
 import { NEW_HABIT_DRAFT, type HabitDraft } from '@/reboot/habits/habitGarden';
 import { saveHabit } from '@/reboot/store/saveHabit';
@@ -462,6 +463,7 @@ const Today = React.memo(function Today({
   const [quickTaskText, setQuickTaskText] = useState('');
   const quickTaskInput = useRef<TextInput>(null);
   const taskSaves = useRef<Promise<void>>(Promise.resolve());
+  const savingText = useRef<string | null>(null);
   const togglingIds = useRef(new Set<string>());
   // Finished work stays reviewable; it opens by itself only once nothing is left to do.
   const [shown, setShown] = useState<{ habits?: boolean; tasks?: boolean }>({});
@@ -554,22 +556,28 @@ const Today = React.memo(function Today({
     void settleFocus([], SECTION_HEADING.habits);
   }
 
-  /** Clears the field at once, so the next task can be typed while this one is saved. */
+  /** The field empties only once the task is saved. Until then, typing the next one replaces it. */
   function addTask() {
-    const title = quickTaskText.trim();
-    if (!title) return;
-    setQuickTaskText('');
-    taskSaves.current = taskSaves.current.then(() => saveTask(title));
+    if (!quickTaskText.trim() || quickTaskText === savingText.current) return;
+    savingText.current = quickTaskText;
+    selectFieldText(quickTaskInput.current);
+    taskSaves.current = taskSaves.current.then(() => saveTask(quickTaskText));
   }
 
-  async function saveTask(title: string) {
+  async function saveTask(submitted: string) {
+    const title = submitted.trim();
     try {
       await data.createTodo({ title, priority: 'normal' });
+      setQuickTaskText((typed) => (typed === submitted ? '' : typed));
       fx.playSound('pop');
       fx.triggerBurst({ title: 'Task added', subtitle: title, color: palette.blue });
     } catch (err) {
-      setQuickTaskText((typed) => typed || title);
-      fx.showError('Could not add task', getSaveFailureMessage(err, 'Please try again.'));
+      fx.showError(
+        'Could not add task',
+        `"${title}" was not saved. ${getSaveFailureMessage(err, 'Please try again.')}`,
+      );
+    } finally {
+      if (savingText.current === submitted) savingText.current = null;
     }
   }
 

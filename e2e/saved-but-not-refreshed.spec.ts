@@ -106,6 +106,49 @@ test('a task whose list cannot refresh is saved once, and Retry shows it', async
   expect(await queryRows(page, 'SELECT title FROM todos')).toEqual([{ title: 'Post the letter' }]);
 });
 
+test('Today keeps a title until it is saved, and names the one that failed', async ({ page }) => {
+  // Holds the insert until released, then makes it fail.
+  await page.addInitScript(() => {
+    const send = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (this: Worker, message: unknown, ...rest: never[]) {
+      const data = (message as { data?: { source?: string } } | null)?.data;
+      if (
+        !sessionStorage.getItem('holdInsert') ||
+        !/^\s*INSERT INTO todos/.test(data?.source ?? '')
+      )
+        return send.call(this, message, ...rest);
+      const timer = setInterval(() => {
+        if (sessionStorage.getItem('holdInsert')) return;
+        clearInterval(timer);
+        data!.source = 'INSERT INTO unwritable_table VALUES (1)';
+        send.call(this, message, ...rest);
+      }, 50);
+    };
+  });
+  await goToTab(page, 'overview');
+  await clearDatabase(page);
+  await goToTab(page, 'overview');
+  const input = page.getByRole('textbox', { name: 'Add a task for today', exact: true });
+  await page.evaluate(() => sessionStorage.setItem('holdInsert', '1'));
+
+  await input.click();
+  await page.keyboard.type('Call the bank');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await expect(input).toHaveValue('Call the bank');
+  await expect(input).toBeFocused();
+  await page.keyboard.type('Buy milk');
+  await expect(input).toHaveValue('Buy milk');
+
+  await page.evaluate(() => sessionStorage.removeItem('holdInsert'));
+  await expect(page.getByText(/"Call the bank" was not saved/).first()).toBeVisible();
+  await expect(input).toHaveValue('Buy milk');
+
+  await input.press('Enter');
+  await expect(input).toHaveValue('');
+  expect(await queryRows(page, 'SELECT title FROM todos')).toEqual([{ title: 'Buy milk' }]);
+});
+
 test('the New Habit dialog closes after a save whose list cannot refresh', async ({ page }) => {
   await installReadFailure(page, 'habits');
   await goToTab(page, 'habits');

@@ -19,6 +19,12 @@ export function focusFieldAfterPress(field: { focus: () => void } | null): void 
   field?.focus();
 }
 
+/** Selects a focused field's text, so that typing replaces it. Web only. */
+export function selectFieldText(field: unknown): void {
+  if (Platform.OS !== 'web' || !field || document.activeElement !== field) return;
+  (field as HTMLInputElement).select();
+}
+
 /** A section heading below the page title that can also receive focus from code. */
 export function sectionHeadingProps(nativeID: string) {
   return {
