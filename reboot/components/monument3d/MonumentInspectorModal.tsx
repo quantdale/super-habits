@@ -30,6 +30,7 @@ import { toDateKey } from '@/lib/time';
 import { useRebootFX } from '@/reboot/rebootFxContext';
 import { pressedProps } from '@/reboot/components/pressedProps';
 import { dialogA11yProps } from '@/core/ui/dialogA11y';
+import { useTextScale } from '@/core/ui/useTextScale';
 import { DISPLAY_FONT, MONO_FONT, SANS_FONT, SERIF_FONT, useWorldTheme } from '@/reboot/theme';
 
 export type MonumentInspectorModalProps = {
@@ -194,6 +195,10 @@ function MonumentInspectorContent({
   const { palette } = useWorldTheme();
   const { playSound, reduceMotion } = useRebootFX();
   const { width, height: windowHeight } = useWindowDimensions();
+  // Labels and control rows keep one line at the ordinary size and wrap once text is enlarged.
+  const enlarged = useTextScale() > 1;
+  const oneLine = enlarged ? undefined : 1;
+  const flexWrap = enlarged ? 'wrap' : 'nowrap';
 
   const isWide = width >= 720;
   const isNarrow = width < 430;
@@ -343,7 +348,7 @@ function MonumentInspectorContent({
           >
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text
-                numberOfLines={1}
+                numberOfLines={oneLine}
                 style={{
                   fontFamily: MONO_FONT,
                   fontWeight: '800',
@@ -358,7 +363,7 @@ function MonumentInspectorContent({
                   : `Day ${monument.dayOfMonth ?? 1} · Almanac`}
               </Text>
               <Text
-                numberOfLines={1}
+                numberOfLines={oneLine}
                 style={{
                   fontFamily: DISPLAY_FONT,
                   fontWeight: '800',
@@ -471,6 +476,7 @@ function MonumentInspectorContent({
                   accessibilityLabel="Inspector camera presets"
                   style={{
                     flexDirection: 'row',
+                    flexWrap,
                     alignItems: 'center',
                     gap: 3,
                     padding: 3,
@@ -543,7 +549,7 @@ function MonumentInspectorContent({
                 }}
               >
                 <Text
-                  numberOfLines={1}
+                  numberOfLines={oneLine}
                   style={{
                     fontFamily: MONO_FONT,
                     fontWeight: '800',
@@ -603,7 +609,15 @@ function MonumentInspectorContent({
                     </Text>
                   </View>
 
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <View
+                    style={{
+                      maxWidth: '100%',
+                      flexDirection: 'row',
+                      flexWrap,
+                      alignItems: 'center',
+                      gap: 6,
+                    }}
+                  >
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel="Previous construction stage"
@@ -839,7 +853,7 @@ function MonumentInspectorContent({
                           ]}
                         >
                           <Text
-                            numberOfLines={1}
+                            numberOfLines={oneLine}
                             style={{
                               fontFamily: MONO_FONT,
                               fontWeight: '800',
@@ -850,7 +864,7 @@ function MonumentInspectorContent({
                             {tierName}
                           </Text>
                           <Text
-                            numberOfLines={1}
+                            numberOfLines={oneLine}
                             style={{
                               fontFamily: SANS_FONT,
                               fontWeight: '600',

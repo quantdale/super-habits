@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { getSaveFailureMessage } from '@/core/storage/storageSafety';
 import { useUnsavedDraft } from '@/core/ui/unsavedDrafts';
+import { useTextScale } from '@/core/ui/useTextScale';
 import { FilterChip, TactileButton, type StudioIconName } from '@/reboot/components/TactileKit';
 import { V2DialogHeader, V2ModalDialog } from '@/reboot/components/V2ModalDialog';
 import { FoodAtlasBrowser, FoodIconTile, PantrySearch } from '@/reboot/nutrition/FoodAtlasCard';
@@ -32,7 +33,6 @@ import {
   type Nutrients,
 } from '@/reboot/nutrition/mealLogging';
 import { loadRepeatMeals, type RepeatMeal } from '@/reboot/store/repeatMeals';
-import { useTextScale } from '@/reboot/nutrition/useTextScale';
 import { SavedMeals } from '@/reboot/nutrition/SavedMeals';
 import type { MealCourseId } from '@/reboot/progression/livingWorlds';
 import { useRebootFX } from '@/reboot/rebootFxContext';
@@ -118,7 +118,7 @@ export function LogFoodSheet({
   const { palette } = useWorldTheme();
   const { playSound, showError } = useRebootFX();
   const { width, height } = useWindowDimensions();
-  const { textScale, onLineLayout } = useTextScale(STUDIO_TYPE.label.lineHeight);
+  const textScale = useTextScale();
   const tight = width / textScale < 265;
   const [view, setView] = useState(initialView);
   const [mealType, setMealType] = useState(initialCourse);
@@ -457,8 +457,6 @@ export function LogFoodSheet({
                       ]}
                     >
                       <Text
-                        // One word, so its height is one line at the current text size.
-                        onLayout={item.id === 'pantry' ? onLineLayout : undefined}
                         style={{
                           ...STUDIO_TYPE.label,
                           textAlign: 'center',
