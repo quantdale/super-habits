@@ -238,6 +238,26 @@ export async function getAppMetaJsonOrDefault<T>(
   }
 }
 
+/**
+ * Like `getAppMetaJsonOrDefault`, but rejects when the value cannot be read. Use it
+ * wherever the result may be saved back or shown as the user's choice: `fallback` then
+ * only ever stands for a value that is missing or malformed.
+ */
+export async function readAppMetaJson<T>(
+  db: SQLite.SQLiteDatabase,
+  metaKey: AppMetaJsonKey,
+  fallback: T,
+  normalize: (value: unknown) => T | null,
+): Promise<T> {
+  const stored = await getAppMetaText(db, metaKey);
+  if (stored === null) return fallback;
+  try {
+    return normalize(JSON.parse(stored)) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 export async function setAppMetaJson<T>(
   db: SQLite.SQLiteDatabase,
   metaKey: AppMetaJsonKey,
