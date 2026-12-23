@@ -42,6 +42,12 @@ jobs:
       - name: Lint (cold, no stale cache)
         run: npm run lint:nocache
 
+      - name: Run Tier 1 unit tests
+        run: npm test
+
+      - name: Run Tier 2 SQLite smoke tests
+        run: npm run test:smoke
+
       - name: Validate theme tokens
         run: npm run validate:themes
 

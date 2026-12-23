@@ -16,6 +16,8 @@
     "build:web": "node scripts/build-dist-web.mjs",
     "clean": "node scripts/clean.mjs",
     "new-migration": "node scripts/new-migration.mjs",
+    "test": "node scripts/run-tests.mjs tier1",
+    "test:smoke": "node scripts/run-tests.mjs tier2",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0 --cache --cache-location .eslintcache --cache-strategy content",
     "lint:nocache": "eslint . --max-warnings 0",

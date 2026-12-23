@@ -64,6 +64,7 @@ SuperHabits is a single-page Expo + React Native app shipping to Web (PWA), iOS,
 ```bash
 # Fast inner loop (prefer npm run over npx — works identically in pwsh/bash)
 npm run dev:doctor                # verify Node 22.23.2 (.nvmrc), npm 10.9.x & local tools
+npm test                          # Tier 1 fast inner-loop unit suite (<1s warm; pure domain/sync/backup/validation)
 npm run typecheck                 # tsc --noEmit
 npm run lint                      # cached ESLint (fast inner-loop; cross-file/type-aware edits may need lint:nocache)
 npm run lint:nocache              # cold authoritative ESLint (used by CI quality)
@@ -71,6 +72,7 @@ npm run validate:themes           # WCAG contrast validation for core/theme/regi
 npm run supabase:schema:validate  # static Supabase migration/contract checks
 npm run openspec:validate         # validate OpenSpec specifications
 npm run brand:inventory           # canonical naming check
+npm run test:smoke                # Tier 2 milestone smoke suite (isolated in-memory SQLite migrations, CRUD/outbox, portable round-trip)
 npm run build:web                 # production static web export + PWA shell revision -> dist/
 npm run web:hygiene               # inspect/free owned ports (8081/8082)
 ```
@@ -84,8 +86,8 @@ npm run web:hygiene               # inspect/free owned ports (8081/8082)
 
 ## CI & Deployment
 
-- **GitHub Actions (`.github/workflows/ci.yml`):** `quality` job (`typecheck`, Deno edge-function check, `lint:nocache`, `validate:themes`, `openspec:validate`, `release-facts-guard.mjs`, `brand:inventory`, `agent:plan:validate:all`, `build:web`, and gating `scripts/audit-runtime-deps.mjs`).
-- **Vercel Production (`https://super-habits.vercel.app`):** Auto-deploys on push to `main` (`vercel.json` `git.deploymentEnabled.main: true`, `npm run build:web` → `dist/`, Node `22.x`; `scripts/vercel-ignore-build.sh` skips pure doc/bookkeeping commits). Always run `npm run typecheck`, `npm run lint:nocache`, and `npm run build:web` before pushing; never force-push `main`.
+- **GitHub Actions (`.github/workflows/ci.yml`):** `quality` job (`typecheck`, Deno edge-function check, `lint:nocache`, Tier 1 `npm test`, Tier 2 `npm run test:smoke`, `validate:themes`, `openspec:validate`, `release-facts-guard.mjs`, `brand:inventory`, `agent:plan:validate:all`, `build:web`, and gating `scripts/audit-runtime-deps.mjs`).
+- **Vercel Production (`https://super-habits.vercel.app`):** Auto-deploys on push to `main` (`vercel.json` `git.deploymentEnabled.main: true`, `npm run build:web` → `dist/`, Node `22.x`; `scripts/vercel-ignore-build.sh` skips pure doc/bookkeeping commits). Use `npm test` for fast iterative verification, and run `npm test`, `npm run test:smoke`, `npm run typecheck`, `npm run lint:nocache`, and `npm run build:web` before milestone sign-off/pushing; never force-push `main`.
 - **Native EAS:** `eas build -p android --profile preview` (package `com.dale16.superhabits`).
 
 ## Entity ID Prefixes (`createId`)

@@ -64,6 +64,7 @@ export default [
       '*.config.mjs',
       'scripts/**/*.mjs',
       'scripts/**/*.d.mts',
+      'tests/harness/**/*.mjs',
       'tools/**/*.mjs',
       'supabase/functions/**',
       '.vercel/**',
@@ -275,6 +276,7 @@ export default [
       'features/**/*.data.ts',
       '**/*.domain.ts',
       'lib/**',
+      'tests/**',
     ],
     rules: {
       'no-restricted-imports': [

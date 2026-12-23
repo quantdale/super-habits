@@ -19,6 +19,10 @@ Known limits:
 - On Android, a live workout is lost when the app restarts, and the status bar is unreadable in dark Settings.
 - Firefox 141 cannot start the app offline; Firefox 153 can.
 
+## Test suite replaced (2026-12-23)
+
+The Vitest, Playwright, simulation and Maestro suites were removed. `npm test` and `npm run test:smoke` replace them and run in CI. The last commit with the old suites is `9aeb201b`; counts and commands for them elsewhere in this file are historical. No automated test drives the interface now, so click through user-visible changes before pushing.
+
 ## Final Agent-Native Engineering Closeout (2026-12-21)
 
 - **PR #340 (`chore/agent-native-engineering-closeout`) — Verified Green & Ready for Integration:**
@@ -76,15 +80,13 @@ The shipped app entry point [app/index.tsx](../app/index.tsx) renders `<RebootAp
 git checkout main && git pull --ff-only origin main
 npm install
 
-# 2. Local development or hermetic local PWA preview (zero Supabase calls)
+# 2. Local development
 npx expo start --web
-# OR build & serve hermetic static PWA locally:
-npm run build:e2e && node scripts/serve-e2e.js   # http://localhost:8081
 
 # 3. Verification baseline
 npm run typecheck
-npm run test:unit
-npm run test:integration
+npm test
+npm run test:smoke
 npm run openspec:validate
 ```
 

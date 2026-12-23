@@ -23,12 +23,14 @@ Stack: Expo SDK `~55.0.31`, React Native `0.83.10`, React `19.2.0`, TypeScript `
 ```bash
 # Fast inner loop (prefer npm run over npx — works identically in pwsh/bash)
 npm run dev:doctor                # verify Node 22.23.2 (.nvmrc), npm 10.9.x & local tools
+npm test                          # Tier 1 fast inner-loop unit suite (<1s warm)
 npm run typecheck                 # tsc --noEmit
 npm run lint                      # cached eslint . --max-warnings 0 (zero warnings)
 npm run lint:nocache              # cold ESLint (bypass .eslintcache)
 npm run validate:themes           # node scripts/validate-theme-contrast.mjs
 npm run supabase:schema:validate  # static Supabase migration/contract validation
 npm run openspec:validate         # openspec validate --all
+npm run test:smoke                # Tier 2 milestone SQLite smoke suite (milestone sign-off)
 npm run build:web                 # production static web export + PWA shell revision -> dist/
 ```
 

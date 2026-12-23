@@ -188,6 +188,8 @@ If unset, the app runs local-only (`isRemoteEnabled()` is `false`, `supabase` is
 
 ## Quality Gates
 
+- Tier 1 fast unit tests (iterative inner loop): `npm test`
+- Tier 2 SQLite milestone smoke tests (milestone sign-off): `npm run test:smoke`
 - Type checking: `npm run typecheck`
 - Linting: `npm run lint:nocache`
 - Production web build: `npm run build:web`
