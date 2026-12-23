@@ -17,6 +17,7 @@ import { STUDIO_ART } from '@/reboot/assets';
 import { useRebootData } from '@/reboot/store/useRebootData';
 import { useRebootSession } from '@/reboot/store/useRebootSession';
 import { useRebootFX } from '@/reboot/rebootFxContext';
+import { useTaskSaves } from '@/reboot/components/useTaskSaves';
 import { GlossyProgressBar, TactileButton, TactileCard } from '@/reboot/components/TactileKit';
 import { HabitActions } from '@/reboot/components/habits/HabitRow';
 import { HabitEditorDialog } from '@/reboot/components/habits/HabitEditorDialog';
@@ -462,7 +463,7 @@ const Today = React.memo(function Today({
   const [createOpen, setCreateOpen] = useState(false);
   const [quickTaskText, setQuickTaskText] = useState('');
   const quickTaskInput = useRef<TextInput>(null);
-  const taskSaves = useRef<Promise<void>>(Promise.resolve());
+  const taskSaves = useTaskSaves();
   const savingText = useRef<string | null>(null);
   const togglingIds = useRef(new Set<string>());
   // Finished work stays reviewable; it opens by itself only once nothing is left to do.
@@ -561,24 +562,16 @@ const Today = React.memo(function Today({
     if (!quickTaskText.trim() || quickTaskText === savingText.current) return;
     savingText.current = quickTaskText;
     selectFieldText(quickTaskInput.current);
-    taskSaves.current = taskSaves.current.then(() => saveTask(quickTaskText));
+    void saveTask(quickTaskText);
   }
 
   async function saveTask(submitted: string) {
     const title = submitted.trim();
-    try {
-      await data.createTodo({ title, priority: 'normal' });
-      setQuickTaskText((typed) => (typed === submitted ? '' : typed));
-      fx.playSound('pop');
-      fx.triggerBurst({ title: 'Task added', subtitle: title, color: palette.blue });
-    } catch (err) {
-      fx.showError(
-        'Could not add task',
-        `"${title}" was not saved. ${getSaveFailureMessage(err, 'Please try again.')}`,
-      );
-    } finally {
-      if (savingText.current === submitted) savingText.current = null;
-    }
+    const saved = await taskSaves.save(title, palette.blue, () =>
+      data.createTodo({ title, priority: 'normal' }),
+    );
+    if (saved) setQuickTaskText((typed) => (typed === submitted ? '' : typed));
+    if (savingText.current === submitted) savingText.current = null;
   }
 
   const row = {

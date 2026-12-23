@@ -21,6 +21,7 @@ import {
 } from '@/reboot/theme';
 import { useRebootData } from '@/reboot/store/useRebootData';
 import { useRebootFX } from '@/reboot/rebootFxContext';
+import { useTaskSaves } from '@/reboot/components/useTaskSaves';
 import { useAppNavigation } from '@/core/providers/navigationContext';
 import { useUnsavedDraft } from '@/core/ui/unsavedDrafts';
 import { useTextScale } from '@/core/ui/useTextScale';
@@ -215,10 +216,7 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
   const [openMenuTodoId, setOpenMenuTodoId] = useState<string | null>(null);
   const [filter, setFilter] = useState<'open' | 'urgent' | 'done'>('open');
   const [donePageSize, setDonePageSize] = useState(30);
-  const [pendingAdds, setPendingAdds] = useState(0);
-  const pendingAddsRef = useRef(0);
-  const addQueueRef = useRef<Promise<void>>(Promise.resolve());
-  const adding = pendingAdds > 0;
+  const { save: saveTask, saving: adding } = useTaskSaves();
   const togglingIdsRef = useRef(new Set<string>());
   const [confirmDeleteTodo, setConfirmDeleteTodo] = useState<Todo | null>(null);
   const [growthPulseKey, setGrowthPulseKey] = useState(0);
@@ -263,41 +261,23 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
     notesRef.current = '';
     setTitle('');
     setNotes('');
-    pendingAddsRef.current += 1;
-    setPendingAdds(pendingAddsRef.current);
 
-    const run = async () => {
-      try {
-        await data.createTodo({
-          title: clean,
-          priority: submittedPriority,
-          notes: cleanNotes || undefined,
-        });
-        fx.playSound('pop');
-        fx.triggerBurst({
-          title: 'Task added',
-          subtitle: clean,
-          color: submittedPriority === 'urgent' ? palette.coral : palette.blue,
-        });
-      } catch (err) {
-        if (titleRef.current === '') {
-          titleRef.current = submittedTitle;
-          setTitle(submittedTitle);
-        }
-        if (notesRef.current === '') {
-          notesRef.current = submittedNotes;
-          setNotes(submittedNotes);
-        }
-        fx.showError('Task not saved', getSaveFailureMessage(err, 'Could not add task.'));
-      } finally {
-        pendingAddsRef.current = Math.max(0, pendingAddsRef.current - 1);
-        setPendingAdds(pendingAddsRef.current);
-      }
-    };
-
-    const next = addQueueRef.current.then(run, run);
-    addQueueRef.current = next;
-    await next;
+    const color = submittedPriority === 'urgent' ? palette.coral : palette.blue;
+    const saved = await saveTask(clean, color, () =>
+      data.createTodo({
+        title: clean,
+        priority: submittedPriority,
+        notes: cleanNotes || undefined,
+      }),
+    );
+    // Notes go back only with their own title, never onto the next task.
+    if (saved || titleRef.current !== '') return;
+    titleRef.current = submittedTitle;
+    setTitle(submittedTitle);
+    if (notesRef.current === '') {
+      notesRef.current = submittedNotes;
+      setNotes(submittedNotes);
+    }
   };
 
   const visibleIdsRef = useRef<string[]>([]);

@@ -95,7 +95,7 @@ test('a task whose list cannot refresh is saved once, and Retry shows it', async
   await input.press('Enter');
   await expect(page.getByText(SAVED).first()).toBeVisible({ timeout: 15_000 });
   await expect(input).toHaveValue('');
-  await expect(page.getByText('Could not add task', { exact: true })).toHaveCount(0);
+  await expect(page.getByText(/^Not saved:/)).toHaveCount(0);
 
   await failReads(page, false);
   await page.getByRole('button', { name: 'Retry', exact: true }).click();
@@ -106,48 +106,70 @@ test('a task whose list cannot refresh is saved once, and Retry shows it', async
   expect(await queryRows(page, 'SELECT title FROM todos')).toEqual([{ title: 'Post the letter' }]);
 });
 
-test('Today keeps a title until it is saved, and names the one that failed', async ({ page }) => {
-  // Holds the insert until released, then makes it fail.
+/** Holds task inserts while `holdInserts` is set, then fails them while `failInserts` is set. */
+async function holdTaskInserts(page: Page) {
   await page.addInitScript(() => {
     const send = Worker.prototype.postMessage;
     Worker.prototype.postMessage = function (this: Worker, message: unknown, ...rest: never[]) {
       const data = (message as { data?: { source?: string } } | null)?.data;
-      if (
-        !sessionStorage.getItem('holdInsert') ||
-        !/^\s*INSERT INTO todos/.test(data?.source ?? '')
-      )
+      if (!/^\s*INSERT INTO todos/.test(data?.source ?? '')) {
         return send.call(this, message, ...rest);
+      }
       const timer = setInterval(() => {
-        if (sessionStorage.getItem('holdInsert')) return;
+        if (sessionStorage.getItem('holdInserts')) return;
         clearInterval(timer);
-        data!.source = 'INSERT INTO unwritable_table VALUES (1)';
+        if (sessionStorage.getItem('failInserts')) {
+          data!.source = 'INSERT INTO unwritable_table VALUES (1)';
+        }
         send.call(this, message, ...rest);
       }, 50);
     };
   });
-  await goToTab(page, 'overview');
-  await clearDatabase(page);
-  await goToTab(page, 'overview');
-  const input = page.getByRole('textbox', { name: 'Add a task for today', exact: true });
-  await page.evaluate(() => sessionStorage.setItem('holdInsert', '1'));
+}
 
-  await input.click();
-  await page.keyboard.type('Call the bank');
-  await page.keyboard.press('Enter');
-  await page.keyboard.press('Enter');
-  await expect(input).toHaveValue('Call the bank');
-  await expect(input).toBeFocused();
-  await page.keyboard.type('Buy milk');
-  await expect(input).toHaveValue('Buy milk');
+const setFlag = (page: Page, key: 'holdInserts' | 'failInserts', on: boolean) =>
+  page.evaluate(
+    ([name, value]) =>
+      value ? sessionStorage.setItem(name, '1') : sessionStorage.removeItem(name),
+    [key, on] as const,
+  );
 
-  await page.evaluate(() => sessionStorage.removeItem('holdInsert'));
-  await expect(page.getByText(/"Call the bank" was not saved/).first()).toBeVisible();
-  await expect(input).toHaveValue('Buy milk');
+for (const [section, placeholder] of [
+  ['overview', 'Add a task and press Enter...'],
+  ['todos', 'Add a task...'],
+] as const) {
+  test(`${section}: failed saves are named even while the next task is typed`, async ({ page }) => {
+    await holdTaskInserts(page);
+    await goToTab(page, section);
+    await clearDatabase(page);
+    await goToTab(page, section);
+    const panel = page.locator(`#sh-section-panel-${section}`);
+    const input = panel.getByPlaceholder(placeholder, { exact: true });
+    await setFlag(page, 'holdInserts', true);
+    await setFlag(page, 'failInserts', true);
 
-  await input.press('Enter');
-  await expect(input).toHaveValue('');
-  expect(await queryRows(page, 'SELECT title FROM todos')).toEqual([{ title: 'Buy milk' }]);
-});
+    await input.click();
+    await page.keyboard.type('Call the bank');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    // Today empties the field only once the task is saved.
+    if (section === 'overview') await expect(input).toHaveValue('Call the bank');
+    await page.keyboard.type('Buy milk');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Read');
+    await expect(input).toHaveValue('Read');
+
+    await setFlag(page, 'holdInserts', false);
+    await expect(page.getByText('Not saved: "Call the bank", "Buy milk"').first()).toBeVisible();
+    await expect(input).toHaveValue('Read');
+
+    await setFlag(page, 'failInserts', false);
+    await input.press('Enter');
+    await expect(panel.getByRole('checkbox', { name: 'Complete Read', exact: true })).toBeVisible();
+    await expect(input).toHaveValue('');
+    expect(await queryRows(page, 'SELECT title FROM todos')).toEqual([{ title: 'Read' }]);
+  });
+}
 
 test('the New Habit dialog closes after a save whose list cannot refresh', async ({ page }) => {
   await installReadFailure(page, 'habits');
