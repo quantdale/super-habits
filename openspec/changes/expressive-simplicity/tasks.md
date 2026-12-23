@@ -30,3 +30,10 @@
 - [x] 5.2 Run impact-mapped QA including fast, integration, timezone, themes, hermetic web, journeys, visual, simulation and applicable native and broad regression gates. Preserve failures and record unavailable checks separately. Native device flows were not run; see section 11 of implementation-report.md.
 - [x] 5.3 Obtain independent product, accessibility and engineering review; fix material findings, repeat verification and justify any visual baseline changes with evidence.
 - [x] 5.4 Validate OpenSpec and the ExecPlan, check server hygiene, publish the comparison and report on the verified non-main branch. Leave merge to the owner.
+
+## 6. Closeout
+
+- [x] 6.1 Correct the open limitations: save and refresh feedback, workout units, linked counts, meal portions, Focus wording, progression feedback and Settings history, each with a regression test.
+- [x] 6.2 Fit 200% text, 400% zoom and long names, and correct the Android defects found on a device.
+- [ ] 6.3 Obtain independent security, data, UX, accessibility and engineering reviews and resolve material findings.
+- [ ] 6.4 Pass all gates on the final commit, merge to `main` and verify production.
