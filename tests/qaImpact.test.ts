@@ -193,11 +193,15 @@ describe('qa-impact map and planner', () => {
     expect(habits.tests).toContain('tests/habits.domain.test.ts');
     expect(habits.e2eSpecs).toEqual([
       'e2e/habits.spec.ts',
+      'e2e/daily-first-view.spec.ts',
+      'e2e/large-text.spec.ts',
+      'e2e/rapid-progress.spec.ts',
       'e2e/habits-day-rollover.spec.ts',
       'e2e/habit-undo-during-refresh.spec.ts',
       'e2e/habits-write-failure.spec.ts',
       'e2e/journeys/habit-lifecycle-persistence.spec.ts',
       'e2e/almanac-conservatory.spec.ts',
+      'e2e/dialog-choice-failure.spec.ts',
     ]);
 
     const todos = buildImpactPlan({
@@ -209,10 +213,14 @@ describe('qa-impact map and planner', () => {
     expect(todos.gates).toEqual(['qa:fast', 'qa:integration', 'qa:journeys']);
     expect(todos.e2eSpecs).toEqual([
       'e2e/todos.spec.ts',
+      'e2e/daily-first-view.spec.ts',
+      'e2e/large-text.spec.ts',
+      'e2e/rapid-progress.spec.ts',
       'e2e/todo-quickadd-durability.spec.ts',
       'e2e/todos-day-rollover.spec.ts',
       'e2e/todos-write-failure.spec.ts',
       'e2e/almanac-conservatory.spec.ts',
+      'e2e/dialog-choice-failure.spec.ts',
     ]);
 
     const calories = buildImpactPlan({
@@ -378,6 +386,10 @@ describe('qa-impact map and planner', () => {
     expect(overview.e2eSpecs).toEqual([
       'e2e/overview.spec.ts',
       'e2e/overview-today-integrity.spec.ts',
+      'e2e/daily-first-view.spec.ts',
+      'e2e/large-text.spec.ts',
+      'e2e/rapid-progress.spec.ts',
+      'e2e/today-focus-button.spec.ts',
       'e2e/quick-capture-reselect-type.spec.ts',
     ]);
 
@@ -398,6 +410,9 @@ describe('qa-impact map and planner', () => {
       'e2e/section-crash-isolation.spec.ts',
       'e2e/a11y.spec.ts',
       'e2e/navigation-history.spec.ts',
+      'e2e/enlarged-text.spec.ts',
+      'e2e/zoom-and-focus.spec.ts',
+      'e2e/dialog-stacking.spec.ts',
     ]);
   });
 

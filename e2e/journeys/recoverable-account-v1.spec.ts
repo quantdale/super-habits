@@ -453,11 +453,17 @@ defineJourney({
         // First activity is local-only: complete a Pomodoro focus session.
         await switchSection(page, 'pomodoro');
         const focusPanel = page.locator('#sh-section-panel-pomodoro');
-        await focusPanel.getByRole('button', { name: 'Engage Focus', exact: true }).click();
+        await focusPanel.getByRole('button', { name: 'Start', exact: true }).click();
+        await expect(focusPanel.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
         await page.clock.fastForward(25 * 60 * 1000);
+        await expect(
+          focusPanel.getByText('25 min done, still counting', { exact: true }),
+        ).toBeVisible({
+          timeout: 10_000,
+        });
         // Log the completed 25-minute focus sprint into pomodoro_sessions and
         // dismiss the milestone modal.
-        await focusPanel.getByRole('button', { name: /^Finish \(25m\)$/ }).click();
+        await focusPanel.getByRole('button', { name: 'Finish', exact: true }).click();
         const continueBtn = page.getByRole('button', { name: 'Continue', exact: true });
         await expect(continueBtn).toBeVisible({ timeout: 10_000 });
         await continueBtn.click();

@@ -7,7 +7,7 @@ import { auditPage } from './helpers/a11yAudit';
 
 /**
  * P20 reward-surface geometry and legibility on V2 Passport (`TrophyVaultScreen`):
- *  - Passport renders Total XP, Best streak, and This week 7-day volt strip;
+ *  - Passport renders level and XP, best streak, and the last-7-days volt strip;
  *  - the week strip highlights active days cleanly without retired freeze UI;
  *  - the surface fits 360/375/390 with no horizontal overflow, and the rendered
  *    text/icon contrast audit is AA-clean in light (Sunlit Valley) and dark
@@ -36,7 +36,7 @@ test.describe('P20 reward surfaces', () => {
   test('week strip renders active day volt marks without retired freeze UI', async ({ page }) => {
     await switchSection(page, 'habits');
     const habitsPanel = page.locator('#sh-section-panel-habits');
-    await habitsPanel.getByRole('button', { name: 'Add habit', exact: true }).click();
+    await habitsPanel.getByRole('button', { name: 'New Habit', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'New Habit' });
     await dialog.getByLabel('Habit name').fill('Morning run');
     await dialog.getByLabel('Daily target value').fill('1');
@@ -44,7 +44,10 @@ test.describe('P20 reward surfaces', () => {
     await expect(dialog).toBeHidden({ timeout: 10_000 });
     await expect(habitsPanel.getByText('Morning run', { exact: true }).first()).toBeVisible();
 
-    await habitsPanel.getByRole('button', { name: 'Check In Today', exact: true }).first().click();
+    await habitsPanel
+      .getByRole('button', { name: /^Check in: / })
+      .first()
+      .click();
     const celebrateBtn = page.getByRole('button', { name: 'Celebrate', exact: true }).first();
     await celebrateBtn.waitFor({ state: 'visible', timeout: 10_000 }).catch(() => undefined);
     if (await celebrateBtn.isVisible().catch(() => false)) {
@@ -52,9 +55,8 @@ test.describe('P20 reward surfaces', () => {
     }
 
     const panel = await openPassport(page);
-    await expect(panel.getByText('Total XP', { exact: true })).toBeVisible();
-    await expect(panel.getByText('Best streak', { exact: true })).toBeVisible();
-    await expect(panel.getByText('This week', { exact: true })).toBeVisible();
+    await expect(panel.getByText(/^LEVEL \d+ • \d+ XP$/)).toBeVisible();
+    await expect(panel.getByText(/^Best \d+ days?$/)).toBeVisible();
     await expect(panel.getByLabel('1 active day in the last week')).toBeVisible({
       timeout: 15_000,
     });
@@ -83,7 +85,7 @@ test.describe('P20 reward surfaces', () => {
       await page.setViewportSize({ width, height: 844 });
       await goToTab(page, 'overview');
       const panel = await openPassport(page);
-      await expect(panel.getByText('This week', { exact: true })).toBeVisible();
+      await expect(panel.getByLabel(/active days? in the last week$/)).toBeVisible();
 
       const overflow = await page.evaluate(() => {
         const node = document.getElementById('sh-section-panel-momentum');
@@ -147,7 +149,7 @@ test.describe('P20 reward surfaces', () => {
     await hardReload(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     const lightPanel = await openPassport(page);
-    await expect(lightPanel.getByText('This week', { exact: true })).toBeVisible();
+    await expect(lightPanel.getByLabel(/active days? in the last week$/)).toBeVisible();
     const light = await page.evaluate(auditPage);
     expect(light.contrast, 'Passport light: WCAG AA contrast').toEqual([]);
     expect(light.nameless, 'Passport light: controls without accessible names').toEqual([]);
@@ -156,7 +158,7 @@ test.describe('P20 reward surfaces', () => {
     await hardReload(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     const darkPanel = await openPassport(page);
-    await expect(darkPanel.getByText('This week', { exact: true })).toBeVisible();
+    await expect(darkPanel.getByLabel(/active days? in the last week$/)).toBeVisible();
     const dark = await page.evaluate(auditPage);
     expect(dark.contrast, 'Passport dark: WCAG AA contrast').toEqual([]);
     expect(dark.nameless, 'Passport dark: controls without accessible names').toEqual([]);

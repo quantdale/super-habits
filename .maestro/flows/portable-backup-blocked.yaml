@@ -15,12 +15,12 @@ tags:
 - waitForAnimationToEnd:
     timeout: 8000
 - tapOn:
-    text: 'To Do'
+    text: 'Tasks'
     # Scope to the section switcher (unscoped index-0 can hit inert content).
-    childOf:
+    below:
       text: 'Section tabs'
-- assertVisible: 'Quick add'
-- tapOn: 'Quick add task title'
+- assertVisible: 'Add a task...'
+- tapOn: 'Add a task...'
 - inputText: 'Native local todo'
 - pressKey: enter
 - extendedWaitUntil:
@@ -29,28 +29,14 @@ tags:
 - tapOn:
     text: 'Today'
     # Scope to the section switcher (unscoped index-0 can hit inert content).
-    childOf:
+    below:
       text: 'Section tabs'
 - tapOn: 'Open settings'
 - extendedWaitUntil:
     visible: 'Theme and display'
     timeout: 10000
-# The Appearance theme grids are several screens tall and scrollUntilVisible's
-# own steps can be consumed by the pressable cards. Cross the grids with
-# explicit side-margin swipes first, then finish with the scoped scroll.
-- swipe:
-    start: '95%, 75%'
-    end: '95%, 25%'
-    duration: 300
-- swipe:
-    start: '95%, 75%'
-    end: '95%, 25%'
-    duration: 300
-- scrollUntilVisible:
-    element:
-      text: 'Backup status and restore'
-    direction: DOWN
-    timeout: 20000
+# The Settings index jumps straight to the backup sections.
+- tapOn: 'Go to Portable backup'
 - scrollUntilVisible:
     element:
       text: 'Portable data'

@@ -128,7 +128,7 @@ test.describe('Habits — boundary inputs', () => {
   test('habit with target_per_day = 1 shows correct progress', async ({ page }) => {
     await goToTab(page, 'habits');
     const panel = page.locator('#sh-section-panel-habits');
-    await panel.getByRole('button', { name: 'Add habit', exact: true }).click();
+    await panel.getByRole('button', { name: 'New Habit', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'New Habit' });
     await dialog.getByLabel('Habit name').fill('One tap');
     await dialog.getByLabel('Daily target value').fill('1');
@@ -136,7 +136,10 @@ test.describe('Habits — boundary inputs', () => {
     await expect(dialog).toBeHidden({ timeout: 10_000 });
     await expect(panel.getByText('One tap', { exact: true }).first()).toBeVisible();
 
-    await panel.getByRole('button', { name: 'Check In Today', exact: true }).first().click();
+    await panel
+      .getByRole('button', { name: /^Check in: / })
+      .first()
+      .click();
     const celebrateBtn = page.getByRole('button', { name: 'Celebrate', exact: true }).first();
     await celebrateBtn.waitFor({ state: 'visible', timeout: 8_000 }).catch(() => undefined);
     if (await celebrateBtn.isVisible().catch(() => false)) {
@@ -153,30 +156,45 @@ test.describe('Habits — boundary inputs', () => {
     const panel = page.locator('#sh-section-panel-habits');
     const groupNames = ['Anytime', 'Morning', 'Afternoon', 'Evening'] as const;
     for (let i = 0; i < 10; i++) {
-      await panel.getByRole('button', { name: 'Add habit', exact: true }).click();
+      await panel.getByRole('button', { name: 'New Habit', exact: true }).click();
       const dialog = page.getByRole('dialog', { name: 'New Habit' });
       await expect(dialog.getByLabel('Habit name')).toBeVisible({ timeout: 15_000 });
       await dialog.getByLabel('Habit name').fill(`Boundary habit ${i + 1}`);
+      await dialog.getByRole('button', { name: 'Show more options', exact: true }).click();
       await dialog.getByRole('button', { name: groupNames[i % 4], exact: true }).click();
       await dialog.getByRole('button', { name: 'Create Habit', exact: true }).click();
       await expect(dialog).toBeHidden({ timeout: 15_000 });
     }
-    for (const label of groupNames) {
-      await expect(panel.getByText(label, { exact: true }).first()).toBeVisible();
+    // Each time-of-day filter reports its count and lists exactly its habits.
+    await panel
+      .getByRole('button', { name: 'Time, filter habits by time of day', exact: true })
+      .click();
+    const rows = panel.getByRole('button', { name: /^Open Boundary habit \d+ details\./ });
+    await expect(rows).toHaveCount(10);
+    for (const [index, label] of groupNames.entries()) {
+      const count = index < 2 ? 3 : 2;
+      const chip = panel.getByRole('button', { name: `${label} (${count})`, exact: true });
+      await chip.click();
+      await expect(rows).toHaveCount(count);
+      await expect(
+        panel.getByRole('button', {
+          name: new RegExp(`^Open Boundary habit ${index + 1} details\\.`),
+        }),
+      ).toBeVisible();
     }
     await expect(page.locator('body')).not.toContainText('Error');
   });
 
   test('almanac and passport render cleanly with no habits (empty state)', async ({ page }) => {
     await goToTab(page, 'habits');
-    await expect(page.getByText(/0\/16 STAGES/i)).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('Stage 0 of 16', { exact: true })).toBeVisible({ timeout: 15_000 });
     await expect(page.locator('body')).not.toContainText('NaN');
     await expect(page.locator('body')).not.toContainText('undefined');
 
     await goToTab(page, 'momentum');
-    await expect(page.locator('#sh-section-panel-momentum').getByText('0/7 days')).toBeVisible({
-      timeout: 15_000,
-    });
+    await expect(
+      page.locator('#sh-section-panel-momentum').getByLabel('0 active days in the last week'),
+    ).toBeVisible({ timeout: 15_000 });
     await expect(page.locator('body')).not.toContainText('NaN');
     await expect(page.locator('body')).not.toContainText('undefined');
   });
@@ -191,12 +209,11 @@ test.describe('Calories — boundary inputs', () => {
     await goToTab(page, 'calories');
     await fillCalorieMacrosOnly(page, '10', '0', '0', '0');
     const submitBtn = page
-      .getByRole('dialog')
-      .filter({ hasText: 'Log a Meal' })
-      .getByRole('button', { name: 'Plate Meal', exact: true });
+      .getByRole('dialog', { name: 'Log food' })
+      .getByRole('button', { name: 'Log food', exact: true });
     await expect(submitBtn).toBeDisabled();
     await clickCaloriesAddEntry(page);
-    await expect(page.getByText('Log a Meal', { exact: true })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Log food' })).toBeVisible();
     await expect(page.locator('body')).not.toContainText('NaN kcal');
     const rows = await queryRows(
       page,
@@ -233,10 +250,10 @@ test.describe('Calories — boundary inputs', () => {
       });
     }
     const panel = page.locator('#sh-section-panel-calories');
-    await expect(panel.getByText('Plated Meals (20)', { exact: true })).toBeVisible({
+    await expect(panel.getByRole('button', { name: /, 20 entries, 2,000 kcal$/ })).toBeVisible({
       timeout: 20_000,
     });
-    await expect(panel.getByText('2000 kcal', { exact: true }).first()).toBeVisible({
+    await expect(panel.getByText('2,000 kcal', { exact: true }).first()).toBeVisible({
       timeout: 20_000,
     });
     await expect(page.locator('body')).not.toContainText('NaN');
@@ -316,23 +333,32 @@ test.describe('Pomodoro — boundary inputs', () => {
   test('focus duration clamps cleanly at the 5-minute floor without NaN', async ({ page }) => {
     await goToTab(page, 'pomodoro');
     const panel = page.locator('#sh-section-panel-pomodoro');
-    await panel.getByRole('button', { name: '5m Reset', exact: true }).click();
+    await panel.getByRole('button', { name: 'Presets', exact: true }).click();
+    await panel.getByRole('button', { name: '5 min', exact: true }).click();
     await expect(panel.getByText('05:00', { exact: true })).toBeVisible();
-    // Decrementing below the floor must clamp cleanly at 05:00.
+    // Stepping back down stops at 05:00, and a press at the floor changes nothing.
+    const decrease = panel.getByRole('button', {
+      name: 'Decrease focus duration by 5 minutes',
+      exact: true,
+    });
     await panel
-      .getByRole('button', { name: 'Decrease focus duration by 5 minutes', exact: true })
+      .getByRole('button', { name: 'Increase focus duration by 5 minutes', exact: true })
       .click();
+    await expect(panel.getByText('10:00', { exact: true })).toBeVisible();
+    await decrease.click();
+    await expect(panel.getByText('05:00', { exact: true })).toBeVisible();
+    await expect(decrease).toBeDisabled();
+    await decrease.click({ force: true });
     await expect(panel.getByText('05:00', { exact: true })).toBeVisible();
     await expect(page.locator('body')).not.toContainText('NaN');
     await expect(page.locator('body')).not.toContainText('Infinity');
   });
 
-  test('initial focus state shows ready chronometer without invalid break mode', async ({
-    page,
-  }) => {
+  test('initial focus state shows a ready timer without invalid break mode', async ({ page }) => {
     await goToTab(page, 'pomodoro');
     const panel = page.locator('#sh-section-panel-pomodoro');
-    await expect(panel.getByText('READY TO FOCUS', { exact: true })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Start', exact: true })).toBeEnabled();
+    await expect(panel.getByRole('button', { name: 'Pause', exact: true })).toHaveCount(0);
     await expect(panel.getByText('25:00', { exact: true })).toBeVisible();
     await expect(panel).not.toContainText('Long Break');
   });

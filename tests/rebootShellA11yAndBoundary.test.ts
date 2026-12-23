@@ -86,6 +86,28 @@ describe('All 4 World palettes WCAG AA contrast calibration', () => {
     expect(contrastRatio(WORLD_PALETTES.atelier.amber, '#FDF6EB')).toBeGreaterThanOrEqual(4.5);
   });
 
+  it('keeps navigation labels, icons and keyboard focus legible on the rail and dock', () => {
+    for (const id of WORLD_ORDER) {
+      const palette = WORLD_PALETTES[id];
+      const dock = compositeOver(palette.dockBg, palette.bg);
+      for (const bg of [palette.railBg, dock]) {
+        expect(contrastRatio(palette.inkSoft, bg)).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio(palette.blue, bg)).toBeGreaterThanOrEqual(3);
+        for (const key of accentKeys) {
+          const [r, g, b] = [1, 3, 5].map((offset) =>
+            parseInt(palette[key].slice(offset, offset + 2), 16),
+          );
+          const selected = compositeOver(`rgba(${r},${g},${b},${0x1a / 255})`, bg);
+          expect(contrastRatio(palette.ink, selected)).toBeGreaterThanOrEqual(4.5);
+          expect(contrastRatio(palette[key], selected)).toBeGreaterThanOrEqual(3);
+        }
+      }
+      expect(
+        contrastRatio(palette.pink, compositeOver(palette.pinkSoft, dock)),
+      ).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it('picks high-contrast button/chip ink (>= 4.5:1) for every filled accent across all 4 worlds', () => {
     for (const id of WORLD_ORDER) {
       const palette = WORLD_PALETTES[id];
@@ -103,13 +125,7 @@ describe('All 4 World palettes WCAG AA contrast calibration', () => {
 
 describe('V2 modal dialog and shell accessibility contracts', () => {
   it('names V2 dialogs via dialogA11yProps without empty labels', () => {
-    for (const title of [
-      'Add to Your Day',
-      'Choose Your World',
-      'Settings',
-      'New Habit',
-      'Plate a Dish',
-    ]) {
+    for (const title of ['Quick Add', 'Themes', 'Settings', 'New Habit', 'Plate a Dish']) {
       expect(dialogA11yProps({ title })).toEqual({ 'aria-label': title });
     }
   });
@@ -155,17 +171,20 @@ describe('V2 modal dialog and shell accessibility contracts', () => {
     expect(dialog).not.toContain('data-testid');
   });
 
-  it('wires unsaved meal draft protection and semantic input labels in FlavorKitchenScreen', () => {
+  it('wires unsaved meal draft protection and semantic input labels in the Nutrition log sheet', () => {
     const kitchen = readRepoFile('reboot/screens/FlavorKitchenScreen.tsx');
-    expect(kitchen).toContain("import { useUnsavedDraft } from '@/core/ui/unsavedDrafts'");
-    expect(kitchen).toContain('useUnsavedDraft(hasUnsavedMealDraft, mealDraftSnapshot)');
-    expect(kitchen).toContain('title="Plate a Dish"');
-    expect(kitchen).toContain('accessibilityLabel="Meal name"');
-    expect(kitchen).toContain("a11y: 'Calories (kcal)'");
-    expect(kitchen).toContain("a11y: 'Protein (g)'");
-    expect(kitchen).toContain("a11y: 'Carbs (g)'");
-    expect(kitchen).toContain("a11y: 'Fat (g)'");
+    const sheet = readRepoFile('reboot/nutrition/LogFoodSheet.tsx');
+    expect(sheet).toContain('title="Log food"');
+    expect(kitchen).toContain('<LogFoodSheet');
+    expect(sheet).toContain("import { useUnsavedDraft } from '@/core/ui/unsavedDrafts'");
+    expect(sheet).toContain('useUnsavedDraft(hasUnsavedMealDraft, mealDraftSnapshot)');
+    expect(sheet).toContain('accessibilityLabel="Meal name"');
+    expect(sheet).toContain('accessibilityLabel="Calories (kcal)"');
+    expect(sheet).toContain("a11y: 'Protein (g)'");
+    expect(sheet).toContain("a11y: 'Carbs (g)'");
+    expect(sheet).toContain("a11y: 'Fat (g)'");
     expect(kitchen).not.toContain('data-testid');
+    expect(sheet).not.toContain('data-testid');
   });
 
   it('applies V2ModalDialog across HabitGardenScreen, QuestBoardScreen, and EnergyArenaScreen without data-testid', () => {

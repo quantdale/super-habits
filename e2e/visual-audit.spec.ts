@@ -195,7 +195,7 @@ audit.describe('V3 current-state audit', () => {
     // Active focus session.
     await goToTab(page, 'pomodoro');
     await probe(async () => {
-      await page.getByRole('button', { name: /^start focus$/i }).click({ timeout: 4000 });
+      await page.getByRole('button', { name: /^start$/i }).click({ timeout: 4000 });
       await page.waitForTimeout(1200);
       await shot(page, '390-pomodoro-running');
     });

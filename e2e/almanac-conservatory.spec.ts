@@ -3,7 +3,7 @@ import { clearDatabase } from './helpers/db';
 import { goToTab, hardReload } from './helpers/navigation';
 
 const MILESTONE_CTA_RE = /^(Celebrate|Celebrate & Continue|Continue|Keep the streak going)$/;
-const CHECKIN_BTN_RE = /Check in|Add 1 to/i;
+const CHECKIN_BTN_RE = /^(Check in: |\+1 \()/;
 
 async function readHabitStepState(page: Page): Promise<{
   milestoneVisible: boolean;
@@ -11,7 +11,7 @@ async function readHabitStepState(page: Page): Promise<{
 }> {
   return page.evaluate(() => {
     const milestoneRe = /^(Celebrate|Celebrate & Continue|Continue|Keep the streak going)$/;
-    const checkRe = /Check in|Add 1 to/i;
+    const checkRe = /^(Check in: |\+1 \()/;
     let milestoneVisible = false;
     const checkLabels: string[] = [];
     const buttons = Array.from(document.querySelectorAll('button, [role="button"]'));
@@ -54,17 +54,17 @@ test.describe('Architectural Almanac & Living Botanical Conservatory', () => {
   }) => {
     test.setTimeout(180_000);
     await goToTab(page, 'habits');
-    await expect(page.getByText(/0\/16 STAGES/i)).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('Stage 0 of 16', { exact: true })).toBeVisible({ timeout: 15_000 });
 
     // Load 4 starter habits (2 binary + 1x8 glasses + 1x16 pages)
     await page.getByRole('button', { name: /Load 4 Starters/i }).click();
     await expect(page.getByText('Hydrate 8 Glasses')).toBeVisible({ timeout: 10_000 });
 
     // Partial check-in on multi-unit habit advances monument immediately
-    const firstCheck = page.getByRole('button', { name: /Check in \+1/i }).first();
+    const firstCheck = page.getByRole('button', { name: /^\+1 \(/ }).first();
     await firstCheck.click();
     await expect(page.getByText(/1\/8 glasses/i)).toBeVisible({ timeout: 5_000 });
-    await expect(page.getByText(/0\/16 STAGES/i)).toHaveCount(0);
+    await expect(page.getByText('Stage 0 of 16', { exact: true })).toHaveCount(0);
 
     // Complete remaining habits to reach 75% (Collected) and 100% (Full Radiance).
     // Synchronize after each check-in on either a milestone modal appearing or
@@ -117,14 +117,16 @@ test.describe('Architectural Almanac & Living Botanical Conservatory', () => {
     }
     await dismissMilestoneIfOpen(page);
 
-    await expect(page.getByText(/16\/16 STAGES \(100%\)/i)).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByText(/COLLECTED/i).first()).toBeVisible();
-    await expect(page.getByText(/\+4\/4 Bonus/i).first()).toBeVisible();
+    await expect(page.getByText('Collected with 4 of 4 extras', { exact: true })).toBeVisible({
+      timeout: 10_000,
+    });
 
     // Persistence across hard reload
     await hardReload(page);
     await goToTab(page, 'habits');
-    await expect(page.getByText(/16\/16 STAGES \(100%\)/i)).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('Collected with 4 of 4 extras', { exact: true })).toBeVisible({
+      timeout: 15_000,
+    });
 
     // Honest undo retracts bonus embellishments immediately
     const undoBtn = page.getByRole('button', { name: /Undo/i }).first();
@@ -187,12 +189,12 @@ test.describe('Architectural Almanac & Living Botanical Conservatory', () => {
       .getByRole('button', { name: /Diwali/i })
       .first()
       .click();
-    await expect(page.getByText(/ARCHITECTURAL ALMANAC PLAQUE/i)).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(/ALMANAC PLAQUE/i)).toBeVisible({ timeout: 10_000 });
     await page.keyboard.press('Escape');
 
     // Conservatory tab in discovery order (#1 Japanese Maple)
     await page.getByRole('tab', { name: /Conservatory/i }).click();
-    await expect(page.getByText('Living Conservatory', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Conservatory', exact: true })).toBeVisible();
     await expect(page.getByText('Japanese Maple', { exact: true })).toBeVisible();
 
     // Mobile 390px zero horizontal overflow sweep

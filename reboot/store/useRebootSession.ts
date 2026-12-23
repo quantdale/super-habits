@@ -8,6 +8,21 @@ import React, {
   useState,
 } from 'react';
 import { AppState, Platform } from 'react-native';
+import {
+  changeStudioFocus,
+  chooseStudioFocusTodo,
+  recoverStudioFocus,
+} from '@/features/pomodoro/pomodoro.data';
+import {
+  formatFocusAmount,
+  reanchorStudioFocus,
+  studioFocusElapsedMs,
+  toggleStudioFocus,
+  type FocusTarget,
+  type StudioFocusSession,
+} from '@/features/pomodoro/pomodoro.domain';
+import { createId } from '@/lib/id';
+import { getSaveFailureMessage } from '@/core/storage/storageSafety';
 import { useUnsavedDraft } from '@/core/ui/unsavedDrafts';
 import { useRebootFX } from '@/reboot/rebootFxContext';
 import {
@@ -27,29 +42,36 @@ export type LiveArenaSet = {
   completed: boolean;
 };
 
-export type RebootSessionContextValue = {
-  // Focus session (survives tab switches, wall-clock accurate — P02, P11, S08)
-  focusDurationMin: number;
-  focusRunning: boolean;
-  focusStartedAtMs: number | null;
-  focusElapsedTotalSec: number;
-  focusSecondsLeft: number;
-  focusOvershootSec: number;
-  focusSoundscape: FocusSoundscapeId;
-  focusLinkedTodoId: string | null;
-  selectFocusPreset: (mins: number) => void;
-  adjustFocusMinutes: (delta: number) => void;
-  toggleFocusRunning: () => void;
-  resetFocusSession: () => void;
-  setFocusSoundscape: (sc: FocusSoundscapeId) => void;
-  setFocusLinkedTodoId: (id: string | null) => void;
+type FocusIntent =
+  | { kind: 'start'; minutes: number }
+  | { kind: 'task'; todo: NonNullable<FocusTarget> }
+  | { kind: 'assign'; todo: FocusTarget }
+  | { kind: 'preset'; minutes: number }
+  | { kind: 'finish'; plannedOnly?: boolean }
+  /** `clock` is the ticker noticing that the device clock was set back. */
+  | { kind: 'engage' | 'pause' | 'resume' | 'manual' | 'discard' | 'clock' };
 
+export type RebootSessionContextValue = {
+  focusPhase: 'loading' | 'error' | 'idle' | 'running' | 'paused';
+  /** A Finish or manual log is being written. */
+  focusSaving: boolean;
+  focusDurationMin: number;
+  focusElapsedTotalSec: number;
+  focusSoundscape: FocusSoundscapeId;
+  focusTarget: FocusTarget;
+  /** The clock ran while the app was hidden or closed, or a session outlived a competing launch. */
+  focusNotice: 'background' | 'kept' | null;
+  retryFocusRecovery: () => void;
+  dispatchFocus: (intent: FocusIntent) => Promise<void>;
+  setFocusSoundscape: (sc: FocusSoundscapeId) => void;
   // Live workout session (survives tab switches, wall-clock accurate — P02, P11, P14, S08)
   activeRoutine: RoutineWithExercises | null;
   workoutStartedAtMs: number | null;
   workoutElapsedSec: number;
   workoutRestSec: number;
   workoutLiveSets: Record<string, LiveArenaSet[]>;
+  /** The unit of the active session, kept from its start; otherwise the current setting. */
+  workoutSessionUnit: 'kg' | 'lb';
   expandedDemoExId: string | null;
   setExpandedDemoExId: React.Dispatch<React.SetStateAction<string | null>>;
   startWorkoutSession: (routine: RoutineWithExercises) => void;
@@ -68,6 +90,11 @@ export type RebootSessionContextValue = {
 
 const RebootSessionContext = createContext<RebootSessionContextValue | null>(null);
 
+/**
+ * A template's `target_load` is stored without a unit, as the number the user typed.
+ * It is shown unchanged in the session's unit: converting would need a guess, and the
+ * number, its label and the saved row would no longer be the one that was entered.
+ */
 export function buildInitialLiveSetsForExercise(
   ex: RoutineExerciseWithSets,
   defaultWeightUnit: 'kg' | 'lb',
@@ -114,79 +141,80 @@ export function buildInitialLiveSetsForExercise(
   }));
 }
 
-export function computeWallClockFocus(input: {
-  durationMin: number;
-  accumulatedSec: number;
-  resumedAtMs: number | null;
-  running: boolean;
-  nowMs: number;
-}): { elapsedTotalSec: number; secondsLeft: number; overshootSec: number } {
-  const liveDelta =
-    input.running && input.resumedAtMs !== null
-      ? Math.max(0, (input.nowMs - input.resumedAtMs) / 1000)
-      : 0;
-  const elapsedTotalSec = Math.floor(Math.max(0, input.accumulatedSec + liveDelta));
-  const totalSec = Math.max(60, input.durationMin * 60);
-  const secondsLeft = Math.max(0, totalSec - elapsedTotalSec);
-  const overshootSec = Math.max(0, elapsedTotalSec - totalSec);
-  return { elapsedTotalSec, secondsLeft, overshootSec };
-}
-
 export function RebootSessionProvider({ children }: { children: React.ReactNode }) {
   const data = useRebootData();
-  const { playSound } = useRebootFX();
-
-  // ---- Focus state (wall-clock anchored) --------------------------------
-  const [focusDurationMin, setFocusDurationMin] = useState(() =>
-    Math.max(5, Math.min(90, data.pomodoroDefaultMinutes || 25)),
-  );
-  const [focusRunning, setFocusRunning] = useState(false);
-  const [focusStartedAtMs, setFocusStartedAtMs] = useState<number | null>(null);
-  const [focusResumedAtMs, setFocusResumedAtMs] = useState<number | null>(null);
-  const [focusAccumulatedSec, setFocusAccumulatedSec] = useState(0);
+  const { playSound, showError, triggerMilestone } = useRebootFX();
   const [focusSoundscape, setFocusSoundscape] = useState<FocusSoundscapeId>('silent');
-  const [focusLinkedTodoId, setFocusLinkedTodoId] = useState<string | null>(null);
+  const [focusNotice, setFocusNotice] = useState<RebootSessionContextValue['focusNotice']>(null);
+  const [focusSaving, setFocusSaving] = useState(false);
+  const focusLock = useRef(false);
   const focusChimedRef = useRef(false);
-  const userTouchedDurationRef = useRef(false);
-
-  // Sync restored/saved Pomodoro default duration while idle and untouched (S08).
-  const prevDefaultMinRef = useRef(Math.max(5, Math.min(90, data.pomodoroDefaultMinutes || 25)));
-  useEffect(() => {
-    const nextDefault = Math.max(5, Math.min(90, data.pomodoroDefaultMinutes || 25));
-    if (
-      prevDefaultMinRef.current !== nextDefault &&
-      !focusRunning &&
-      focusAccumulatedSec === 0 &&
-      !userTouchedDurationRef.current
-    ) {
-      prevDefaultMinRef.current = nextDefault;
-      const timer = setTimeout(() => setFocusDurationMin(nextDefault), 0);
-      return () => clearTimeout(timer);
-    }
-    return undefined;
-  }, [data.pomodoroDefaultMinutes, focusRunning, focusAccumulatedSec]);
+  /** Reused after a failed manual log, so an uncertain commit cannot be logged twice. */
+  const manualId = useRef<string | null>(null);
+  const [idleTarget, setIdleTarget] = useState<FocusTarget>(null);
+  const [preset, setPreset] = useState<{ minutes: number; defaultMinutes: number } | null>(null);
+  const [recovery, setRecovery] = useState<'loading' | 'ready' | 'error'>('loading');
+  const recoveryRead = useRef<Promise<void> | null>(null);
+  const currentFocus = useRef<StudioFocusSession | null>(null);
+  const [live, setLive] = useState<StudioFocusSession | null>(null);
+  /** Wall and unsettable clock readings that show a corrected device clock. */
+  const clockSeen = useRef({ wallMs: 0, publishedMs: 0 });
+  const settleClock = useRef<() => boolean>(() => false);
+  const defaultMinutes = data.pomodoroDefaultMinutes;
+  const focusDurationMin =
+    live?.durationMin ??
+    (preset?.defaultMinutes === defaultMinutes ? preset.minutes : defaultMinutes);
+  const focusTarget = useMemo<FocusTarget>(() => {
+    if (live) return live.target;
+    // An idle choice follows its task: renamed, or gone once completed or deleted.
+    const todo = idleTarget && data.todos.find((t) => t.id === idleTarget.id && !t.completed);
+    return todo ? { id: todo.id, title: todo.title } : null;
+  }, [live, idleTarget, data.todos]);
+  const focusPhase =
+    recovery !== 'ready'
+      ? recovery
+      : !live
+        ? 'idle'
+        : live.resumedAtMs === null
+          ? 'paused'
+          : 'running';
+  const focusRunning = focusPhase === 'running';
 
   // ---- Workout state (wall-clock anchored) ------------------------------
   const [activeRoutine, setActiveRoutine] = useState<RoutineWithExercises | null>(null);
   const [workoutStartedAtMs, setWorkoutStartedAtMs] = useState<number | null>(null);
   const [workoutRestEndMs, setWorkoutRestEndMs] = useState<number | null>(null);
   const [workoutLiveSets, setWorkoutLiveSets] = useState<Record<string, LiveArenaSet[]>>({});
+  const [startedInUnit, setStartedInUnit] = useState<'kg' | 'lb' | null>(null);
+  const workoutSessionUnit = startedInUnit ?? data.workoutWeightUnit;
   const [expandedDemoExId, setExpandedDemoExId] = useState<string | null>(null);
   const restChimedRef = useRef(false);
 
   // Shared wall-clock ticker while either Focus or Workout is active (P11).
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const hasFocus = live !== null;
   const needsTick = focusRunning || activeRoutine !== null || workoutRestEndMs !== null;
 
   useEffect(() => {
-    if (!needsTick) return undefined;
-    const syncNow = () => setNowMs(Date.now());
+    if (!needsTick && !hasFocus) return undefined;
+    const syncNow = () => {
+      // Hold the display rather than flash the wrong time while it is settled.
+      if (!settleClock.current() && needsTick) setNowMs(Date.now());
+    };
     const id = setInterval(syncNow, 500);
     const appSub = AppState.addEventListener('change', (state) => {
       if (state === 'active') syncNow();
     });
+    let hiddenAt: number | null = null;
     const onVisibility = () => {
-      if (typeof document !== 'undefined' && !document.hidden) syncNow();
+      if (document.hidden) {
+        hiddenAt = focusRunning ? Date.now() : null;
+      } else {
+        syncNow();
+        // A glance at another tab is not time away.
+        if (hiddenAt !== null && Date.now() - hiddenAt >= 60_000) setFocusNotice('background');
+        hiddenAt = null;
+      }
     };
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', onVisibility);
@@ -198,27 +226,15 @@ export function RebootSessionProvider({ children }: { children: React.ReactNode 
         document.removeEventListener('visibilitychange', onVisibility);
       }
     };
-  }, [needsTick]);
+  }, [needsTick, hasFocus, focusRunning]);
 
-  const focusClock = useMemo(
-    () =>
-      computeWallClockFocus({
-        durationMin: focusDurationMin,
-        accumulatedSec: focusAccumulatedSec,
-        resumedAtMs: focusResumedAtMs,
-        running: focusRunning,
-        nowMs,
-      }),
-    [focusDurationMin, focusAccumulatedSec, focusResumedAtMs, focusRunning, nowMs],
-  );
-
-  // Fire completion chime once when countdown hits 0.
+  const focusElapsedTotalSec = live ? Math.floor(studioFocusElapsedMs(live, nowMs) / 1000) : 0;
   useEffect(() => {
-    if (focusRunning && focusClock.secondsLeft === 0 && !focusChimedRef.current) {
+    if (focusRunning && focusElapsedTotalSec >= focusDurationMin * 60 && !focusChimedRef.current) {
       focusChimedRef.current = true;
       playSound('chime');
     }
-  }, [focusRunning, focusClock.secondsLeft, playSound]);
+  }, [focusRunning, focusElapsedTotalSec, focusDurationMin, playSound]);
 
   const workoutElapsedSec =
     activeRoutine && workoutStartedAtMs !== null
@@ -240,67 +256,232 @@ export function RebootSessionProvider({ children }: { children: React.ReactNode 
 
   // Register active Focus / Workout sessions with the unsaved-draft guard so
   // PWA UpdateAvailableBanner warns before discarding live work (P02).
-  const hasLiveSession = focusRunning || focusClock.elapsedTotalSec > 0 || activeRoutine !== null;
+  const hasLiveSession = live !== null || activeRoutine !== null;
   useUnsavedDraft(
     hasLiveSession,
-    `session:${focusStartedAtMs ?? 0}:${activeRoutine?.id ?? ''}:${workoutStartedAtMs ?? 0}`,
+    `session:${live?.startedAtMs ?? 0}:${activeRoutine?.id ?? ''}:${workoutStartedAtMs ?? 0}`,
   );
 
-  const selectFocusPreset = useCallback(
-    (mins: number) => {
-      userTouchedDurationRef.current = true;
-      focusChimedRef.current = false;
-      playSound('tick');
-      setFocusRunning(false);
-      setFocusStartedAtMs(null);
-      setFocusResumedAtMs(null);
-      setFocusAccumulatedSec(0);
-      setFocusDurationMin(Math.max(5, Math.min(90, mins)));
-    },
-    [playSound],
-  );
+  const publishFocus = useCallback((next: StudioFocusSession | null) => {
+    currentFocus.current = next;
+    clockSeen.current = { wallMs: Date.now(), publishedMs: performance.now() };
+    setLive(next);
+    setNowMs(Date.now());
+    setFocusNotice(null);
+  }, []);
 
-  const adjustFocusMinutes = useCallback(
-    (delta: number) => {
-      selectFocusPreset(focusDurationMin + delta);
-    },
-    [focusDurationMin, selectFocusPreset],
-  );
+  /** The current session, before and after settling it against the clock. */
+  const settleFocus = useCallback((now: number) => {
+    const current = currentFocus.current;
+    if (!current) return { observed: null, settled: null };
+    const observed =
+      current.resumedAtMs === null
+        ? current
+        : {
+            ...current,
+            observedMs:
+              (current.observedMs ?? 0) +
+              Math.floor(performance.now() - clockSeen.current.publishedMs),
+          };
+    return { observed, settled: reanchorStudioFocus(observed, now, clockSeen.current.wallMs) };
+  }, []);
 
-  const toggleFocusRunning = useCallback(() => {
-    const now = Date.now();
-    setNowMs(now);
-    if (focusRunning) {
-      playSound('tap');
-      const delta = focusResumedAtMs !== null ? Math.max(0, (now - focusResumedAtMs) / 1000) : 0;
-      setFocusAccumulatedSec((prev) => prev + delta);
-      setFocusResumedAtMs(null);
-      setFocusRunning(false);
-    } else {
-      playSound('chime');
-      if (focusStartedAtMs === null) {
-        setFocusStartedAtMs(now);
+  // A launch can arrive before the first Focus visit. Share one read and
+  // resolve it before accepting the launch, never replay from screen props.
+  const recover = useCallback(() => {
+    recoveryRead.current ??= recoverStudioFocus()
+      .then((saved) => {
+        const { session } = saved;
+        const reopened = currentFocus.current === null;
+        focusChimedRef.current =
+          session !== null &&
+          studioFocusElapsedMs(session, Date.now()) >= session.durationMin * 60_000;
+        publishFocus(session);
+        if (
+          reopened &&
+          session !== null &&
+          session.resumedAtMs !== null &&
+          studioFocusElapsedMs(session, Date.now()) >= 60_000
+        ) {
+          setFocusNotice('background');
+        }
+        setIdleTarget(saved.target);
+        setRecovery('ready');
+      })
+      .catch((error: unknown) => {
+        recoveryRead.current = null;
+        setRecovery('error');
+        throw error;
+      });
+    return recoveryRead.current;
+  }, [publishFocus]);
+  const retryFocusRecovery = useCallback(() => {
+    void recover().catch(() => {
+      /* The error state exposes Retry. */
+    });
+  }, [recover]);
+  useEffect(() => {
+    if (!data.loading) retryFocusRecovery();
+  }, [data.loading, retryFocusRecovery]);
+
+  const dispatchFocus = useCallback(
+    async (intent: FocusIntent) => {
+      // One change at a time: a second press while the first is being written is dropped.
+      if (focusLock.current) return;
+      if (intent.kind === 'preset') {
+        if (currentFocus.current) return;
+        manualId.current = null;
+        setPreset({ minutes: intent.minutes, defaultMinutes });
+        return;
       }
-      setFocusResumedAtMs(now);
-      setFocusRunning(true);
-    }
-  }, [focusRunning, focusResumedAtMs, focusStartedAtMs, playSound]);
+      const logging = intent.kind === 'finish' || intent.kind === 'manual';
+      const now = Date.now();
+      focusLock.current = true;
+      if (logging) setFocusSaving(true);
+      try {
+        await recover();
+        const stored = currentFocus.current;
+        const { observed, settled: session } = settleFocus(now);
+        const change = async (next: StudioFocusSession | null) => {
+          await changeStudioFocus(stored, next);
+          publishFocus(next);
+        };
+        switch (intent.kind) {
+          case 'clock':
+            if (session !== observed) await change(session);
+            return;
+          case 'task':
+          case 'assign': {
+            if (intent.kind === 'task' && session) {
+              if (session.target?.id !== intent.todo.id) setFocusNotice('kept');
+              return;
+            }
+            const target = intent.todo && { id: intent.todo.id, title: intent.todo.title };
+            if (session) {
+              await change({ ...session, target });
+            } else {
+              manualId.current = null;
+              await chooseStudioFocusTodo(target);
+              setIdleTarget(target);
+            }
+            return;
+          }
+          case 'start':
+          case 'engage':
+            if (session) {
+              setFocusNotice('kept');
+              return;
+            }
+            await change({
+              id: createId('pom'),
+              target: intent.kind === 'start' ? null : focusTarget,
+              durationMin: intent.kind === 'start' ? intent.minutes : focusDurationMin,
+              startedAtMs: now,
+              accumulatedMs: 0,
+              resumedAtMs: now,
+            });
+            focusChimedRef.current = false;
+            manualId.current = null;
+            setIdleTarget(null);
+            playSound('chime');
+            return;
+          case 'pause':
+          case 'resume':
+            if (session && (intent.kind === 'resume') === (session.resumedAtMs === null)) {
+              await change(toggleStudioFocus(session, now));
+            }
+            return;
+          case 'discard':
+            if (session) await change(null);
+            return;
+          case 'manual':
+          case 'finish': {
+            if ((intent.kind === 'manual') !== (session === null)) return;
+            // Persist the exact active interval first so a failed insert can be
+            // retried after reload without billing time spent fixing storage.
+            const frozen =
+              session && session.resumedAtMs !== null ? toggleStudioFocus(session, now) : session;
+            if (frozen !== stored) await change(frozen);
+            const target = frozen ? frozen.target : focusTarget;
+            const seconds = await data.logFocusMinutes(
+              frozen
+                ? {
+                    kind: 'finish',
+                    session: frozen,
+                    plannedOnly: intent.kind === 'finish' && intent.plannedOnly,
+                  }
+                : {
+                    kind: 'manual',
+                    id: (manualId.current ??= createId('pom')),
+                    target,
+                    durationMin: focusDurationMin,
+                    anchorMs: now,
+                  },
+            );
+            manualId.current = null;
+            publishFocus(null);
+            setIdleTarget(null);
+            const minutes = Math.round(seconds / 60);
+            triggerMilestone({
+              title:
+                minutes < 60
+                  ? `${minutes} ${minutes === 1 ? 'minute' : 'minutes'} logged`
+                  : `${formatFocusAmount(seconds)} logged`,
+              subtitle: target ? `Saved to “${target.title}”.` : 'Saved to your focus time.',
+              xp: 0,
+              badgeKind: 'focus',
+              accentColor: '#9F75FF',
+              ctaLabel: 'Continue',
+            });
+            return;
+          }
+        }
+      } catch (error) {
+        if (intent.kind === 'clock') {
+          // Nothing the user did failed. The next tick, or their next action, settles it.
+          setNowMs(Date.now());
+          return;
+        }
+        showError(
+          logging ? 'Focus log failed' : 'Focus change failed',
+          getSaveFailureMessage(error, 'Could not save your focus session. Try again.'),
+        );
+        // What was stored, not what this press hoped for, is what a retry must build on.
+        recoveryRead.current = null;
+        await recover().catch(() => undefined);
+      } finally {
+        focusLock.current = false;
+        setFocusSaving(false);
+      }
+    },
+    [
+      recover,
+      settleFocus,
+      publishFocus,
+      defaultMinutes,
+      focusTarget,
+      focusDurationMin,
+      data,
+      playSound,
+      triggerMilestone,
+      showError,
+    ],
+  );
 
-  const resetFocusSession = useCallback(() => {
-    const clampedDefault = Math.max(5, Math.min(90, data.pomodoroDefaultMinutes || 25));
-    focusChimedRef.current = false;
-    userTouchedDurationRef.current = false;
-    setFocusRunning(false);
-    setFocusStartedAtMs(null);
-    setFocusResumedAtMs(null);
-    setFocusAccumulatedSec(0);
-    // Only apply the Settings default on reset if it actually changed while the
-    // session was active/paused; otherwise preserve the user's selected preset.
-    if (prevDefaultMinRef.current !== clampedDefault) {
-      prevDefaultMinRef.current = clampedDefault;
-      setFocusDurationMin(clampedDefault);
-    }
-  }, [data.pomodoroDefaultMinutes]);
+  useEffect(() => {
+    settleClock.current = () => {
+      const now = Date.now();
+      const { observed, settled } = settleFocus(now);
+      // A paused display only depends on its counted time. Its start can wait for an action.
+      const paused = observed?.resumedAtMs === null;
+      if (paused ? settled?.accumulatedMs === observed.accumulatedMs : settled === observed) {
+        clockSeen.current.wallMs = now;
+        return false;
+      }
+      void dispatchFocus({ kind: 'clock' });
+      return true;
+    };
+  }, [settleFocus, dispatchFocus]);
 
   const startWorkoutSession = useCallback(
     (routine: RoutineWithExercises) => {
@@ -312,6 +493,7 @@ export function RebootSessionProvider({ children }: { children: React.ReactNode 
       const now = Date.now();
       restChimedRef.current = false;
       setWorkoutLiveSets(init);
+      setStartedInUnit(data.workoutWeightUnit);
       setWorkoutStartedAtMs(now);
       setNowMs(now);
       setWorkoutRestEndMs(null);
@@ -327,6 +509,7 @@ export function RebootSessionProvider({ children }: { children: React.ReactNode 
     setWorkoutStartedAtMs(null);
     setWorkoutRestEndMs(null);
     setWorkoutLiveSets({});
+    setStartedInUnit(null);
     setExpandedDemoExId(null);
   }, []);
 
@@ -387,7 +570,7 @@ export function RebootSessionProvider({ children }: { children: React.ReactNode 
           weight: 20,
           reps: 10,
           durationSeconds: 45,
-          weightUnit: data.workoutWeightUnit,
+          weightUnit: workoutSessionUnit,
         };
         return {
           ...prev,
@@ -405,7 +588,7 @@ export function RebootSessionProvider({ children }: { children: React.ReactNode 
         };
       });
     },
-    [playSound, data.workoutWeightUnit],
+    [playSound, workoutSessionUnit],
   );
 
   const adjustWorkoutRest = useCallback(
@@ -430,24 +613,21 @@ export function RebootSessionProvider({ children }: { children: React.ReactNode 
   const value = useMemo<RebootSessionContextValue>(
     () => ({
       focusDurationMin,
-      focusRunning,
-      focusStartedAtMs,
-      focusElapsedTotalSec: focusClock.elapsedTotalSec,
-      focusSecondsLeft: focusClock.secondsLeft,
-      focusOvershootSec: focusClock.overshootSec,
+      focusPhase,
+      focusSaving,
+      focusElapsedTotalSec,
+      focusTarget,
       focusSoundscape,
-      focusLinkedTodoId,
-      selectFocusPreset,
-      adjustFocusMinutes,
-      toggleFocusRunning,
-      resetFocusSession,
+      focusNotice,
+      retryFocusRecovery,
+      dispatchFocus,
       setFocusSoundscape,
-      setFocusLinkedTodoId,
       activeRoutine,
       workoutStartedAtMs,
       workoutElapsedSec,
       workoutRestSec,
       workoutLiveSets,
+      workoutSessionUnit,
       expandedDemoExId,
       setExpandedDemoExId,
       startWorkoutSession,
@@ -460,22 +640,21 @@ export function RebootSessionProvider({ children }: { children: React.ReactNode 
     }),
     [
       focusDurationMin,
-      focusRunning,
-      focusStartedAtMs,
-      focusClock.elapsedTotalSec,
-      focusClock.secondsLeft,
-      focusClock.overshootSec,
+      focusPhase,
+      focusSaving,
+      focusElapsedTotalSec,
+      focusTarget,
       focusSoundscape,
-      focusLinkedTodoId,
-      selectFocusPreset,
-      adjustFocusMinutes,
-      toggleFocusRunning,
-      resetFocusSession,
+      focusNotice,
+      retryFocusRecovery,
+      dispatchFocus,
+      setFocusSoundscape,
       activeRoutine,
       workoutStartedAtMs,
       workoutElapsedSec,
       workoutRestSec,
       workoutLiveSets,
+      workoutSessionUnit,
       expandedDemoExId,
       startWorkoutSession,
       cancelWorkoutSession,

@@ -28,6 +28,9 @@ import {
 } from '@/reboot/progression/festivalCalendar';
 import { toDateKey } from '@/lib/time';
 import { useRebootFX } from '@/reboot/rebootFxContext';
+import { pressedProps } from '@/reboot/components/pressedProps';
+import { dialogA11yProps } from '@/core/ui/dialogA11y';
+import { useTextScale } from '@/core/ui/useTextScale';
 import { DISPLAY_FONT, MONO_FONT, SANS_FONT, SERIF_FONT, useWorldTheme } from '@/reboot/theme';
 
 export type MonumentInspectorModalProps = {
@@ -192,6 +195,10 @@ function MonumentInspectorContent({
   const { palette } = useWorldTheme();
   const { playSound, reduceMotion } = useRebootFX();
   const { width, height: windowHeight } = useWindowDimensions();
+  // Labels and control rows keep one line at the ordinary size and wrap once text is enlarged.
+  const enlarged = useTextScale() > 1;
+  const oneLine = enlarged ? undefined : 1;
+  const flexWrap = enlarged ? 'wrap' : 'nowrap';
 
   const isWide = width >= 720;
   const isNarrow = width < 430;
@@ -261,7 +268,7 @@ function MonumentInspectorContent({
     const bonusIdx = effectiveStep - MAX_STRUCTURAL_STAGES - 1;
     const tierName = BONUS_TIER_NAMES[bonusIdx] ?? 'Flourish';
     const label = monument.embellishmentLabels[bonusIdx] ?? tierName;
-    return `Bonus +${bonusIdx + 1}/${MAX_EMBELLISHMENT_TIERS} (${tierName}) · ${label}`;
+    return `Extra ${bonusIdx + 1} of ${MAX_EMBELLISHMENT_TIERS} · ${label}`;
   }, [monument, effectiveStep]);
 
   const returnLine = useMemo(() => buildReturnLine(monument), [monument]);
@@ -271,12 +278,7 @@ function MonumentInspectorContent({
   const overlayInk = effectiveDark ? '#F5F0E6' : '#1C1A24';
   const overlayInkSoft = effectiveDark ? '#C9CFE2' : '#4A4658';
 
-  const bestBonusLabel =
-    collectionEntry && collectionEntry.bestEmbellishmentTier > 0
-      ? `+${collectionEntry.bestEmbellishmentTier}/4 (${
-          BONUS_TIER_NAMES[Math.min(3, collectionEntry.bestEmbellishmentTier - 1)]
-        })`
-      : 'Complete (16/16)';
+  const mostExtras = `${collectionEntry?.bestEmbellishmentTier ?? 0} of ${MAX_EMBELLISHMENT_TIERS}`;
 
   const sortedYears = collectionEntry ? [...collectionEntry.earnedYears].sort((a, b) => a - b) : [];
 
@@ -287,6 +289,7 @@ function MonumentInspectorContent({
       animationType={reduceMotion ? 'none' : 'fade'}
       statusBarTranslucent
       onRequestClose={onClose}
+      {...dialogA11yProps({ title: `${monument.name} in 3D` })}
     >
       <View
         style={{
@@ -297,11 +300,10 @@ function MonumentInspectorContent({
           padding: isWide ? 24 : 0,
         }}
       >
-        {/* Backdrop click-to-close */}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Close monument inspector backdrop"
-          onPress={() => {
+        {/* Tap outside to close. Not a button, so keyboards start at the Close button. */}
+        <View
+          onStartShouldSetResponder={() => true}
+          onResponderRelease={() => {
             playSound('tap');
             onClose();
           }}
@@ -346,7 +348,7 @@ function MonumentInspectorContent({
           >
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text
-                numberOfLines={1}
+                numberOfLines={oneLine}
                 style={{
                   fontFamily: MONO_FONT,
                   fontWeight: '800',
@@ -358,10 +360,10 @@ function MonumentInspectorContent({
               >
                 {monument.kind === 'festival'
                   ? `Annual Festival · ${monument.occasionName ?? monument.name}`
-                  : `Day ${monument.dayOfMonth ?? 1} · Architectural Almanac`}
+                  : `Day ${monument.dayOfMonth ?? 1} · Almanac`}
               </Text>
               <Text
-                numberOfLines={1}
+                numberOfLines={oneLine}
                 style={{
                   fontFamily: DISPLAY_FONT,
                   fontWeight: '800',
@@ -474,6 +476,7 @@ function MonumentInspectorContent({
                   accessibilityLabel="Inspector camera presets"
                   style={{
                     flexDirection: 'row',
+                    flexWrap,
                     alignItems: 'center',
                     gap: 3,
                     padding: 3,
@@ -494,6 +497,7 @@ function MonumentInspectorContent({
                         accessibilityRole="button"
                         accessibilityLabel={`Camera preset ${label}`}
                         accessibilityState={{ selected: active }}
+                        {...pressedProps(active)}
                         onPress={() => {
                           playSound('tap');
                           setCameraPreset(presetId);
@@ -545,7 +549,7 @@ function MonumentInspectorContent({
                 }}
               >
                 <Text
-                  numberOfLines={1}
+                  numberOfLines={oneLine}
                   style={{
                     fontFamily: MONO_FONT,
                     fontWeight: '800',
@@ -605,7 +609,15 @@ function MonumentInspectorContent({
                     </Text>
                   </View>
 
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <View
+                    style={{
+                      maxWidth: '100%',
+                      flexDirection: 'row',
+                      flexWrap,
+                      alignItems: 'center',
+                      gap: 6,
+                    }}
+                  >
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel="Previous construction stage"
@@ -740,6 +752,7 @@ function MonumentInspectorContent({
                           accessibilityRole="button"
                           accessibilityLabel={stageName}
                           accessibilityState={{ selected }}
+                          {...pressedProps(selected)}
                           onPress={() => {
                             playSound('tick');
                             setIsReplaying(false);
@@ -784,7 +797,7 @@ function MonumentInspectorContent({
                   </ScrollView>
                 </View>
 
-                {/* Bonus Embellishment Pills: +1 Landscape .. +4 Radiance */}
+                {/* Extras: Landscape, Light, Motion, Radiance */}
                 <View style={{ gap: 6 }}>
                   <Text
                     style={{
@@ -795,7 +808,7 @@ function MonumentInspectorContent({
                       color: palette.inkMuted,
                     }}
                   >
-                    BONUS EMBELLISHMENTS (+1 → +4)
+                    EXTRAS AFTER 75%
                   </Text>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                     {BONUS_TIER_NAMES.map((tierName, idx) => {
@@ -807,8 +820,9 @@ function MonumentInspectorContent({
                         <Pressable
                           key={tierName}
                           accessibilityRole="button"
-                          accessibilityLabel={`Bonus +${idx + 1} ${tierName}: ${customLabel}`}
+                          accessibilityLabel={`${tierName}: ${customLabel}`}
                           accessibilityState={{ selected }}
+                          {...pressedProps(selected)}
                           onPress={() => {
                             playSound('tick');
                             setIsReplaying(false);
@@ -839,7 +853,7 @@ function MonumentInspectorContent({
                           ]}
                         >
                           <Text
-                            numberOfLines={1}
+                            numberOfLines={oneLine}
                             style={{
                               fontFamily: MONO_FONT,
                               fontWeight: '800',
@@ -847,10 +861,10 @@ function MonumentInspectorContent({
                               color: selected ? accentBtn.fg : palette.ink,
                             }}
                           >
-                            +{idx + 1} {tierName}
+                            {tierName}
                           </Text>
                           <Text
-                            numberOfLines={1}
+                            numberOfLines={oneLine}
                             style={{
                               fontFamily: SANS_FONT,
                               fontWeight: '600',
@@ -921,7 +935,7 @@ function MonumentInspectorContent({
               </View>
             )}
 
-            {/* ARCHITECTURAL ALMANAC PLAQUE */}
+            {/* ALMANAC PLAQUE */}
             <View
               style={{
                 paddingHorizontal: isNarrow ? 14 : 20,
@@ -958,7 +972,7 @@ function MonumentInspectorContent({
                       color: palette.inkMuted,
                     }}
                   >
-                    ARCHITECTURAL ALMANAC PLAQUE
+                    ALMANAC PLAQUE
                   </Text>
                   <View
                     style={{
@@ -1093,8 +1107,8 @@ function MonumentInspectorContent({
                         value: `${collectionEntry.timesEarned}`,
                       },
                       {
-                        label: 'Best Embellishment',
-                        value: bestBonusLabel,
+                        label: 'Most Extras',
+                        value: mostExtras,
                       },
                     ].map((stat) => (
                       <View

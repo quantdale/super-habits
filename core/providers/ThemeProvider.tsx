@@ -12,10 +12,15 @@ import {
 } from '@/core/theme';
 import { enqueueBackupSettingsRecord } from '@/core/sync/syncedMutation';
 import { subscribeToRestoredTheme } from '@/core/backup/backupSettings';
-import { ThemeContext, type ResolvedTheme, type ThemeMode } from '@/core/providers/themeContext';
+import {
+  ThemeContext,
+  resolveTheme,
+  type ResolvedTheme,
+  type SystemTheme,
+  type ThemeMode,
+} from '@/core/providers/themeContext';
 
 export type { ResolvedTheme, ThemeMode } from '@/core/providers/themeContext';
-type SystemTheme = 'light' | 'dark' | 'unspecified' | null;
 
 const THEME_MODE_STORAGE_KEY = 'superhabits.theme.mode';
 const THEME_SLOTS_STORAGE_KEY = 'superhabits.theme.slots.v2';
@@ -47,20 +52,15 @@ function parseStoredSlots(raw: string | null): ThemeSlots {
   }
 }
 
-function resolveTheme(mode: ThemeMode, system: SystemTheme): ResolvedTheme {
-  if (mode === 'light') return 'light';
-  if (mode === 'dark') return 'dark';
-  return system === 'dark' ? 'dark' : 'light';
-}
-
 function kebabToCamelCssVar(key: string): string {
   return `--sh-${key.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()}`;
 }
 
 export function ThemeProvider({ children }: PropsWithChildren) {
-  // Fresh installs default to Dark Momentum Mosaic (owner-approved default #1).
-  // Existing users' saved AsyncStorage / backup theme preferences overwrite this on mount.
-  const [mode, setModeState] = useState<ThemeMode>('dark');
+  // Without a stored choice, Settings matches the active world so opening it
+  // never flips light to dark. Saved AsyncStorage / backup choices win on mount.
+  const [mode, setModeState] = useState<ThemeMode>('studio');
+  const [studioAppearance, setStudioAppearance] = useState<ResolvedTheme>('dark');
   const [systemTheme, setSystemTheme] = useState<SystemTheme>(Appearance.getColorScheme() ?? null);
   const [slots, setSlots] = useState<ThemeSlots>(DEFAULT_SLOTS);
 
@@ -108,7 +108,13 @@ export function ThemeProvider({ children }: PropsWithChildren) {
 
   const setMode = useCallback((nextMode: ThemeMode) => {
     setModeState(nextMode);
-    void AsyncStorage.setItem(THEME_MODE_STORAGE_KEY, nextMode).catch(() => undefined);
+    // `studio` is the absence of an explicit choice, so backups and older
+    // builds never meet an unknown mode.
+    void (
+      nextMode === 'studio'
+        ? AsyncStorage.removeItem(THEME_MODE_STORAGE_KEY)
+        : AsyncStorage.setItem(THEME_MODE_STORAGE_KEY, nextMode)
+    ).catch(() => undefined);
     // Theme preference is recoverable user state; keep the backup snapshot
     // in the durable queue (best-effort, never blocks the UI) — failures log
     // instead of vanishing.
@@ -117,7 +123,10 @@ export function ThemeProvider({ children }: PropsWithChildren) {
     );
   }, []);
 
-  const resolvedTheme = useMemo(() => resolveTheme(mode, systemTheme), [mode, systemTheme]);
+  const resolvedTheme = useMemo(
+    () => resolveTheme(mode, systemTheme, studioAppearance),
+    [mode, systemTheme, studioAppearance],
+  );
   const themeId = resolvedTheme === 'dark' ? slots.darkThemeId : slots.lightThemeId;
   const theme = useMemo(() => getTheme(themeId), [themeId]);
   const tokens = theme.tokens;
@@ -142,9 +151,11 @@ export function ThemeProvider({ children }: PropsWithChildren) {
       // A fixed mode must flip appearance so the chosen theme becomes visible
       // immediately; in `system` mode the slot fills in for whichever
       // appearance is next active, with no visible change right now.
-      if (mode !== 'system') setMode(nextAppearance);
+      // `studio` keeps following the world unless the pick could not be seen.
+      if (mode === 'system' || nextAppearance === resolvedTheme) return;
+      setMode(nextAppearance);
     },
-    [mode, setMode],
+    [mode, resolvedTheme, setMode],
   );
 
   // The §5.1 coloured-TEXT tier is appearance-resolved, but it is PAINTED on a
@@ -185,14 +196,27 @@ export function ThemeProvider({ children }: PropsWithChildren) {
       mode,
       resolvedTheme,
       themeId,
+      slots,
       theme,
       tokens,
       sectionAccents,
       rewardAccents,
       setMode,
       setTheme,
+      setStudioAppearance,
     }),
-    [mode, resolvedTheme, themeId, theme, tokens, sectionAccents, rewardAccents, setMode, setTheme],
+    [
+      mode,
+      resolvedTheme,
+      themeId,
+      slots,
+      theme,
+      tokens,
+      sectionAccents,
+      rewardAccents,
+      setMode,
+      setTheme,
+    ],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

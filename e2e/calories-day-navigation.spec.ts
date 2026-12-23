@@ -41,7 +41,7 @@ test.describe('Calories multi-day isolation and 7-day trend', () => {
     await goToTab(page, 'calories');
   });
 
-  test('isolates past-day entries from today diary while surfacing them in 7-Day Energy Trend', async ({
+  test('isolates past-day entries from today diary while surfacing them in Last 7 days', async ({
     page,
   }) => {
     const yesterday = await browserLocalDateKeyOffset(page, -1);
@@ -51,18 +51,17 @@ test.describe('Calories multi-day isolation and 7-day trend', () => {
     const panel = page.locator('#sh-section-panel-calories');
     // Today's diary and hero stay strictly scoped to today.
     await expect(panel.getByText('0 / 2,000 kcal')).toBeVisible({ timeout: 15_000 });
-    await expect(panel.getByText('Plated Meals (0)', { exact: true })).toBeVisible();
+    await expect(panel.getByRole('button', { name: /^Remove (?!one glass)/ })).toHaveCount(0);
     await expect(panel.getByText('Yesterday oats', { exact: true })).toHaveCount(0);
 
-    // Expanding 7-Day Energy Trend surfaces yesterday's 315 kcal bar.
-    await panel.getByText('7-Day Energy Trend', { exact: true }).click();
+    // Last 7 days starts open on a wide screen and surfaces yesterday's 315 kcal bar.
     await expect(panel.getByText('315', { exact: true })).toBeVisible({ timeout: 15_000 });
 
-    // Plating a meal today updates today's diary & bar without touching yesterday's row.
+    // Logging a meal today updates today's diary & bar without touching yesterday's row.
     await fillCaloriesMacros(page, 'Today lunch', '25', '50', '10', '0');
     await clickCaloriesAddEntry(page);
     await expect(panel.getByText('390 / 2,000 kcal')).toBeVisible({ timeout: 15_000 });
-    await expect(panel.getByText('Plated Meals (1)', { exact: true })).toBeVisible();
+    await expect(panel.getByRole('button', { name: /^Remove (?!one glass)/ })).toHaveCount(1);
     await expect(panel.getByText('390', { exact: true }).first()).toBeVisible();
     await expect(panel.getByText('315', { exact: true })).toBeVisible();
 
@@ -76,7 +75,7 @@ test.describe('Calories multi-day isolation and 7-day trend', () => {
     ]);
   });
 
-  test('7-Day Energy Trend includes day -6 through today and excludes day -7', async ({ page }) => {
+  test('Last 7 days includes day -6 through today and excludes day -7', async ({ page }) => {
     const dayMinus6 = await browserLocalDateKeyOffset(page, -6);
     const dayMinus2 = await browserLocalDateKeyOffset(page, -2);
     const dayMinus7 = await browserLocalDateKeyOffset(page, -7);
@@ -94,7 +93,6 @@ test.describe('Calories multi-day isolation and 7-day trend', () => {
     const panel = page.locator('#sh-section-panel-calories');
     await expect(panel.getByText('0 / 2,000 kcal')).toBeVisible({ timeout: 15_000 });
 
-    await panel.getByText('7-Day Energy Trend', { exact: true }).click();
     await expect(panel.getByText('412', { exact: true })).toBeVisible({ timeout: 15_000 });
     await expect(panel.getByText('628', { exact: true })).toBeVisible();
     await expect(panel.getByText('777', { exact: true })).toHaveCount(0);
@@ -118,7 +116,6 @@ test.describe('Calories multi-day isolation and 7-day trend', () => {
     await expect(panel.getByText('0 / 2,000 kcal')).toBeVisible({ timeout: 15_000 });
     await expect(panel.getByText('Future meal', { exact: true })).toHaveCount(0);
 
-    await panel.getByText('7-Day Energy Trend', { exact: true }).click();
     await expect(panel.getByText('345', { exact: true })).toBeVisible({ timeout: 15_000 });
     await expect(panel.getByText('888', { exact: true })).toHaveCount(0);
   });

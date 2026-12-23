@@ -20,8 +20,8 @@ export function SettingsLocalOnlyBackupSection() {
   return (
     <ScreenSection>
       <SettingsSectionHeading
-        eyebrow="Backup / Sync / Restore"
-        title="Backup"
+        eyebrow="Portable backup"
+        title="Where your data lives"
         accentColor={BACKUP_ACCENT}
       />
       <SettingsGroup accentColor={BACKUP_ACCENT}>
@@ -34,19 +34,12 @@ export function SettingsLocalOnlyBackupSection() {
           </Text>
         </View>
 
-        <View className="mt-4">
+        <View className="mt-3">
           <SettingsRow
             first
             label="Cloud backup"
             value="Off in this version. No account is created and no data is uploaded."
             statusLabel="Off"
-            accentColor={BACKUP_ACCENT}
-          />
-          <SettingsRow
-            label="File backup"
-            value="Export a portable file below. Import restores it on an empty device only."
-            statusLabel="Available"
-            statusTone="accent"
             accentColor={BACKUP_ACCENT}
             last
           />

@@ -7,8 +7,8 @@ import { useAppTheme } from '@/core/providers/themeContext';
 
 /**
  * Offline/online connectivity indicator. Renders nothing while online;
- * shows a small non-blocking "Offline" pill (fixed to the top of the screen,
- * below notice banners) whenever the device loses connectivity.
+ * takes its own thin strip above the page whenever the device loses connectivity,
+ * so it never covers navigation.
  */
 export function ConnectivityIndicator() {
   const { tokens } = useAppTheme();
@@ -25,7 +25,7 @@ export function ConnectivityIndicator() {
   if (!offline) return null;
 
   return (
-    <View pointerEvents="none" className="absolute inset-x-0 top-0 z-40 items-center pt-2">
+    <View pointerEvents="none" className="items-center px-3 pt-2">
       <View
         className="flex-row items-center gap-1.5 rounded-full border px-3 py-1.5"
         style={{
@@ -34,7 +34,7 @@ export function ConnectivityIndicator() {
         }}
       >
         <Ionicons name="cloud-offline-outline" size={14} color={tokens.warningText} />
-        <Text variant="caption" style={{ color: tokens.warningText }}>
+        <Text variant="caption" style={{ flexShrink: 1, color: tokens.warningText }}>
           Offline — changes stay on this device
         </Text>
       </View>

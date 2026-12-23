@@ -10,7 +10,13 @@
       "patterns": [
         "features/habits/**",
         "reboot/screens/HabitGardenScreen.tsx",
+        "reboot/habits/**",
+        "reboot/components/habits/**",
+        "reboot/store/saveHabit.ts",
         "tests/habit*.test.ts",
+        "tests/checkInFeedback.test.ts",
+        "tests/savedProgress.test.ts",
+        "tests/integration/dayFinish.test.ts",
         "tests/integration/habit*.test.ts",
         "tests/todoHabitWriteValidation.test.ts",
         "tests/integration/todoHabitWriteValidation.test.ts",
@@ -23,6 +29,9 @@
         "tests/habits.domain.test.ts",
         "tests/habits.data.test.ts",
         "tests/habitCheckIn.domain.test.ts",
+        "tests/checkInFeedback.test.ts",
+        "tests/savedProgress.test.ts",
+        "tests/integration/dayFinish.test.ts",
         "tests/habitStreak.domain.test.ts",
         "tests/habitStreak.singleDefinition.test.ts",
         "tests/integration/habitConcurrency.test.ts",
@@ -32,11 +41,15 @@
       ],
       "e2eSpecs": [
         "e2e/habits.spec.ts",
+        "e2e/daily-first-view.spec.ts",
+        "e2e/large-text.spec.ts",
+        "e2e/rapid-progress.spec.ts",
         "e2e/habits-day-rollover.spec.ts",
         "e2e/habit-undo-during-refresh.spec.ts",
         "e2e/habits-write-failure.spec.ts",
         "e2e/journeys/habit-lifecycle-persistence.spec.ts",
-        "e2e/almanac-conservatory.spec.ts"
+        "e2e/almanac-conservatory.spec.ts",
+        "e2e/dialog-choice-failure.spec.ts"
       ],
       "journeys": [
         "@p0",
@@ -50,6 +63,7 @@
       "patterns": [
         "features/todos/**",
         "reboot/screens/QuestBoardScreen.tsx",
+        "reboot/screens/DailyList.tsx",
         "tests/todo*.test.ts",
         "tests/recurrence*.test.ts",
         "tests/taskConservatory.test.ts",
@@ -67,15 +81,20 @@
         "tests/integration/recurringExpansion.test.ts",
         "tests/integration/recurringRolloverLifecycle.test.ts",
         "tests/integration/todoRecurringEditScope.test.ts",
+        "tests/integration/dayFinish.test.ts",
         "tests/integration/todoBulk.data.test.ts",
         "tests/integration/constraints.test.ts"
       ],
       "e2eSpecs": [
         "e2e/todos.spec.ts",
+        "e2e/daily-first-view.spec.ts",
+        "e2e/large-text.spec.ts",
+        "e2e/rapid-progress.spec.ts",
         "e2e/todo-quickadd-durability.spec.ts",
         "e2e/todos-day-rollover.spec.ts",
         "e2e/todos-write-failure.spec.ts",
-        "e2e/almanac-conservatory.spec.ts"
+        "e2e/almanac-conservatory.spec.ts",
+        "e2e/dialog-choice-failure.spec.ts"
       ],
       "journeys": ["@p0", "e2e/journeys/a-tuesday.spec.ts", "e2e/journeys/chain-reaction.spec.ts"],
       "broadRegression": false
@@ -86,6 +105,8 @@
         "features/calories/**",
         "reboot/screens/FlavorKitchenScreen.tsx",
         "reboot/nutrition/**",
+        "reboot/store/repeatMeals.ts",
+        "tests/mealLogging.test.ts",
         "public/media/foods/**",
         "tests/calorie*.test.ts",
         "tests/savedMeal*.test.ts",
@@ -148,6 +169,7 @@
         "tests/workout.pr.test.ts",
         "tests/workout.units.test.ts",
         "tests/workoutReminderScheduler.test.ts",
+        "tests/workoutReminderFailedRead.test.ts",
         "tests/workoutDemoStudio.test.ts",
         "tests/workoutMotionQaGate.test.ts",
         "tests/integration/workoutIntegrity.test.ts",
@@ -159,7 +181,8 @@
         "e2e/workout.spec.ts",
         "e2e/workout-gym-v2.spec.ts",
         "e2e/workout-studio3d.spec.ts",
-        "e2e/workout-write-failure.spec.ts"
+        "e2e/workout-write-failure.spec.ts",
+        "e2e/settings-read-failure.spec.ts"
       ],
       "journeys": ["@p0", "@sync", "e2e/journeys/a-tuesday.spec.ts"],
       "broadRegression": true
@@ -414,6 +437,7 @@
         "tests/validation.test.ts",
         "tests/localDbPhase.test.ts",
         "tests/pendingLocalWork.test.ts",
+        "tests/releasedStatementRetry.test.ts",
         "tests/storage*.test.ts",
         "tests/bootstrapErrorMessage.test.ts",
         "tests/migrationChainIntegrity.test.ts",
@@ -459,9 +483,14 @@
       "id": "reboot-web-shell",
       "patterns": [
         "reboot/screens/SanctuaryHome.tsx",
+        "reboot/screens/DailyList.tsx",
+        "reboot/screens/dailyChecklist.ts",
+        "reboot/screens/useDailyColumns.ts",
+        "tests/dailyChecklist.test.ts",
         "reboot/screens/TrophyVaultScreen.tsx",
         "reboot/shell/**",
         "reboot/store/useRebootData.ts",
+        "reboot/store/useRebootSession.ts",
         "reboot/components/**",
         "reboot/progression/**",
         "core/shell/**",
@@ -477,6 +506,7 @@
         "lib/submitGuard.ts",
         "lib/horizontalScrollViewportStyle.ts",
         "tests/reboot*.test.ts",
+        "tests/integration/rebootStore.test.ts",
         "tests/activeSessionBus.test.ts",
         "tests/almanacEngine.test.ts",
         "tests/festivalCalendar.test.ts",
@@ -498,6 +528,7 @@
         "tests/sectionRefreshBus.test.ts",
         "tests/segmentedControlSizing.test.ts",
         "tests/settingsRuntimeValidation.test.ts",
+        "tests/settingsTarget.test.ts",
         "tests/spaceActivation.test.ts",
         "tests/store-declaration-drift.test.ts",
         "tests/textFieldA11y.test.ts",
@@ -509,6 +540,7 @@
       "gates": ["qa:fast", "qa:integration", "qa:journeys"],
       "tests": [
         "tests/rebootEvidenceFixes.test.ts",
+        "tests/integration/rebootStore.test.ts",
         "tests/activeSessionBus.test.ts",
         "tests/foregroundListeners.test.ts",
         "tests/useGuardedAsyncRefresh.test.ts",
@@ -520,6 +552,9 @@
       ],
       "e2eSpecs": [
         "e2e/navigation-history.spec.ts",
+        "e2e/saved-but-not-refreshed.spec.ts",
+        "e2e/enlarged-text.spec.ts",
+        "e2e/zoom-and-focus.spec.ts",
         "e2e/section-crash-isolation.spec.ts",
         "e2e/a11y.spec.ts",
         "e2e/v2-keyboard-focus.spec.ts",
@@ -559,6 +594,10 @@
       "e2eSpecs": [
         "e2e/overview.spec.ts",
         "e2e/overview-today-integrity.spec.ts",
+        "e2e/daily-first-view.spec.ts",
+        "e2e/large-text.spec.ts",
+        "e2e/rapid-progress.spec.ts",
+        "e2e/today-focus-button.spec.ts",
         "e2e/quick-capture-reselect-type.spec.ts"
       ],
       "journeys": ["@p0"],
@@ -596,20 +635,25 @@
       "patterns": [
         "features/gamification/**",
         "reboot/screens/TrophyVaultScreen.tsx",
+        "reboot/components/passport/**",
+        "tests/passport*.test.ts",
         "reboot/progression/**",
         "scripts/generate-reward-sounds.mjs",
         "tests/gamification*.test.ts",
+        "tests/passportModel.test.ts",
         "tests/integration/gamification*.test.ts",
         "tests/integration/rewardReconcileBudget.test.ts",
         "e2e/gamification.spec.ts",
         "e2e/gamification-surfaces.spec.ts",
         "e2e/reward-key-upgrade.spec.ts",
-        "e2e/almanac-conservatory.spec.ts"
+        "e2e/almanac-conservatory.spec.ts",
+        "e2e/dialog-choice-failure.spec.ts"
       ],
       "gates": ["qa:fast", "qa:integration", "qa:journeys"],
       "tests": [
         "tests/gamification.domain.test.ts",
         "tests/gamificationSurfaces.test.ts",
+        "tests/passportModel.test.ts",
         "tests/integration/gamification.test.ts",
         "tests/integration/rewardReconcileBudget.test.ts"
       ],
@@ -617,7 +661,8 @@
         "e2e/gamification.spec.ts",
         "e2e/gamification-surfaces.spec.ts",
         "e2e/reward-key-upgrade.spec.ts",
-        "e2e/almanac-conservatory.spec.ts"
+        "e2e/almanac-conservatory.spec.ts",
+        "e2e/dialog-choice-failure.spec.ts"
       ],
       "journeys": ["@p0"],
       "broadRegression": false
@@ -648,8 +693,10 @@
       "patterns": [
         "features/settings/**",
         "features/assistant/SettingsAssistantSection.tsx",
+        "tests/settingsAppearance.test.ts",
         "tests/settingsRemoteUnavailable.test.ts",
         "tests/settingsRuntimeValidation.test.ts",
+        "tests/settingsTarget.test.ts",
         "e2e/settings*.spec.ts",
         "e2e/local-only-mode.spec.ts",
         "e2e/journeys/settings-ripple.spec.ts",
@@ -657,12 +704,16 @@
       ],
       "gates": ["qa:fast", "qa:integration", "qa:journeys"],
       "tests": [
+        "tests/settingsAppearance.test.ts",
         "tests/settingsRemoteUnavailable.test.ts",
-        "tests/settingsRuntimeValidation.test.ts"
+        "tests/settingsRuntimeValidation.test.ts",
+        "tests/workoutReminderFailedRead.test.ts"
       ],
       "e2eSpecs": [
         "e2e/settings.spec.ts",
         "e2e/settings-v2-p18.spec.ts",
+        "e2e/settings-read-failure.spec.ts",
+        "e2e/enlarged-text.spec.ts",
         "e2e/local-only-mode.spec.ts",
         "e2e/journeys/settings-ripple.spec.ts"
       ],
@@ -778,7 +829,8 @@
         "reboot/**",
         "features/*/*Screen.tsx",
         "app.json",
-        "eas.json"
+        "eas.json",
+        "tests/nativePressableStyleGuard.test.ts"
       ],
       "gates": [
         "qa:fast",
@@ -787,12 +839,15 @@
         "qa:native:smoke",
         "qa:native:targeted"
       ],
-      "tests": ["tests/rebootEvidenceFixes.test.ts"],
+      "tests": ["tests/rebootEvidenceFixes.test.ts", "tests/nativePressableStyleGuard.test.ts"],
       "e2eSpecs": [
         "e2e/not-found-route.spec.ts",
         "e2e/section-crash-isolation.spec.ts",
         "e2e/a11y.spec.ts",
-        "e2e/navigation-history.spec.ts"
+        "e2e/navigation-history.spec.ts",
+        "e2e/enlarged-text.spec.ts",
+        "e2e/zoom-and-focus.spec.ts",
+        "e2e/dialog-stacking.spec.ts"
       ],
       "journeys": ["@p0", "@smoke"],
       "broadRegression": false
@@ -802,6 +857,10 @@
       "patterns": [
         "features/pomodoro/**",
         "reboot/screens/FocusObservatoryScreen.tsx",
+        "reboot/focus/**",
+        "tests/studioFocus*.test.ts",
+        "tests/integration/studioFocus*.test.ts",
+        "e2e/focus-session-intent.spec.ts",
         "reboot/store/useRebootSession.ts",
         "core/notifications/**",
         "lib/notifications.ts",
@@ -848,10 +907,11 @@
         "scripts/qa-native*.mjs",
         "scripts/native-*.mjs",
         "scripts/qa-ios-*.mjs",
-        "tests/maestroIosFlowGuards.test.ts"
+        "tests/maestroIosFlowGuards.test.ts",
+        "tests/nativeFlowLanes.test.ts"
       ],
       "gates": ["qa:fast", "qa:native:smoke", "qa:native:lifecycle", "qa:full"],
-      "tests": ["tests/maestroIosFlowGuards.test.ts"],
+      "tests": ["tests/maestroIosFlowGuards.test.ts", "tests/nativeFlowLanes.test.ts"],
       "e2eSpecs": [],
       "journeys": [],
       "broadRegression": true

@@ -1,17 +1,13 @@
-import { Text } from '@/core/ui/Text';
 import { useCallback, useEffect, useState } from 'react';
-import { MaterialIcons } from '@expo/vector-icons';
-import { Pressable, View } from 'react-native';
 import { useAppBootstrapState } from '@/core/providers/appBootstrapContext';
-import { useAppTheme } from '@/core/providers/themeContext';
 import { getRestorePreview, restoreFromRemoteBackup } from '@/core/sync/restore.coordinator';
 import type { RestorePreview } from '@/core/sync/restore.types';
 import { syncEngine } from '@/core/sync/sync.engine';
 import { describeRestoredCounts } from '@/core/backup/backupRestore';
 import { resolveBackupGenerationConflictKeepLocal } from '@/core/backup/backupConflictResolution';
-import { Screen } from '@/core/ui/Screen';
+import { SettingsLayout } from './SettingsLayout';
 import { SectionErrorBoundary } from '@/core/ui/SectionErrorBoundary';
-import { spacing, radius, size } from '@/core/theme/designTokens';
+import { emitSectionRefresh } from '@/core/notifications/sectionRefreshBus';
 import { DEFAULT_GOAL, getCalorieGoal, setCalorieGoal } from '@/features/calories/calories.data';
 import type { CalorieGoal } from '@/features/calories/types';
 import { getPomodoroSettings, savePomodoroSettings } from '@/features/pomodoro/pomodoro.data';
@@ -56,7 +52,6 @@ type SettingsScreenProps = {
  *   6. About & Diagnostics (+ dev-only diagnostics when `__DEV__` is true)
  */
 export function SettingsScreen({ visible, onRequestClose, onOpenAssistant }: SettingsScreenProps) {
-  const { mode, resolvedTheme, themeId, setMode, setTheme, tokens } = useAppTheme();
   const {
     authBootstrapReady,
     accountState,
@@ -251,6 +246,7 @@ export function SettingsScreen({ visible, onRequestClose, onOpenAssistant }: Set
     setPomodoroSaving(true);
     try {
       await savePomodoroSettings(nextSettings);
+      emitSectionRefresh(['pomodoro']);
       setPomodoroSettingsState(nextSettings);
       setPomodoroForm(buildPomodoroForm(nextSettings));
       setPomodoroError(null);
@@ -284,6 +280,7 @@ export function SettingsScreen({ visible, onRequestClose, onOpenAssistant }: Set
     setCalorieGoalSaving(true);
     try {
       await setCalorieGoal(nextGoal);
+      emitSectionRefresh(['calories']);
       setCalorieGoalState(nextGoal);
       setCalorieGoalForm(buildCalorieGoalForm(nextGoal));
       setCalorieGoalError(null);
@@ -316,112 +313,88 @@ export function SettingsScreen({ visible, onRequestClose, onOpenAssistant }: Set
   };
 
   return (
-    <Screen scroll>
-      <View className="mb-4 items-end">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Close settings"
-          className="flex-row items-center"
-          style={{
-            borderRadius: radius.lg,
-            borderWidth: 1,
-            borderColor: tokens.border,
-            backgroundColor: tokens.surface,
-            paddingHorizontal: spacing.md,
-            paddingVertical: spacing.sm,
-            minHeight: size.touchTargetMin - 4,
-            gap: spacing.xs,
-          }}
-          onPress={onRequestClose}
-        >
-          <MaterialIcons name="arrow-back" size={18} color={tokens.textMuted} />
-          <Text variant="bodyMd" className="font-bold">
-            Back
-          </Text>
-        </Pressable>
-      </View>
-
-      {/* 1. Appearance */}
-      <SettingsAppearanceSection
-        mode={mode}
-        resolvedTheme={resolvedTheme}
-        themeId={themeId}
-        onSelectMode={setMode}
-        onSelectTheme={setTheme}
-      />
-
-      {/* 2. Accessibility & Feedback */}
-      <SettingsAccessibilitySection />
-
-      {/* 3. Portable Backup */}
-      {cloudAccountEnabled ? (
-        <SettingsBackupSection
-          outboxSummary={outboxSummary}
-          restorePreview={restorePreview}
-          restoreLoading={restoreLoading}
-          restoreRunning={restoreRunning}
-          restoreError={restoreError}
-          restoredCounts={restoredCounts}
-          onRestore={handleRestore}
-          onResolveBackupConflict={handleResolveBackupConflict}
-          resolvingBackupConflict={resolvingBackupConflict}
-          backupConflictError={backupConflictError}
-          accountState={accountState}
-          onProtectAccount={protectAccount}
-          onVerifyAccountProtection={verifyAccountProtection}
-          onResendAccountProtection={resendAccountProtection}
-          onRequestAccountRecovery={requestAccountRecovery}
-          onVerifyAccountRecovery={verifyAccountRecovery}
-          onResendAccountRecovery={resendAccountRecovery}
-        />
-      ) : (
-        <SettingsLocalOnlyBackupSection />
-      )}
-      <SectionErrorBoundary label="Portable backup">
-        <SettingsPortableSection onRestored={reloadRestoredDefaults} />
-      </SectionErrorBoundary>
-
-      {/* 4. Module Defaults */}
-      <SettingsNotificationsSection />
-      <SettingsPomodoroSection
-        pomodoroSettings={pomodoroSettings}
-        pomodoroForm={pomodoroForm}
-        pomodoroLoading={pomodoroLoading}
-        pomodoroSaving={pomodoroSaving}
-        pomodoroError={pomodoroError}
-        onFieldChange={handlePomodoroFieldChange}
-        onSave={handleSavePomodoroDefaults}
-        onRevert={handlePomodoroRevert}
-      />
-      <SettingsWorkoutSection />
-      <SettingsCaloriesSection
-        calorieGoal={calorieGoal}
-        calorieGoalForm={calorieGoalForm}
-        calorieGoalLoading={calorieGoalLoading}
-        calorieGoalSaving={calorieGoalSaving}
-        calorieGoalError={calorieGoalError}
-        onFieldChange={handleCalorieFieldChange}
-        onSave={handleSaveCalorieGoal}
-        onRevert={handleCalorieRevert}
-      />
-
-      {/* 5. Optional BYOM Assistant */}
-      <SectionErrorBoundary label="Assistant">
-        <SettingsAssistantSection
-          onOpenAssistant={
-            onOpenAssistant
-              ? () => {
-                  onRequestClose();
-                  onOpenAssistant();
-                }
-              : undefined
-          }
-        />
-      </SectionErrorBoundary>
-
-      {/* 6. About & Diagnostics */}
-      <SettingsAboutSection />
-      {__DEV__ ? <SettingsDeveloperSection /> : null}
-    </Screen>
+    <SettingsLayout
+      onRequestClose={onRequestClose}
+      content={{
+        appearance: <SettingsAppearanceSection />,
+        accessibility: <SettingsAccessibilitySection />,
+        backup: (
+          <>
+            {cloudAccountEnabled ? (
+              <SettingsBackupSection
+                outboxSummary={outboxSummary}
+                restorePreview={restorePreview}
+                restoreLoading={restoreLoading}
+                restoreRunning={restoreRunning}
+                restoreError={restoreError}
+                restoredCounts={restoredCounts}
+                onRestore={handleRestore}
+                onResolveBackupConflict={handleResolveBackupConflict}
+                resolvingBackupConflict={resolvingBackupConflict}
+                backupConflictError={backupConflictError}
+                accountState={accountState}
+                onProtectAccount={protectAccount}
+                onVerifyAccountProtection={verifyAccountProtection}
+                onResendAccountProtection={resendAccountProtection}
+                onRequestAccountRecovery={requestAccountRecovery}
+                onVerifyAccountRecovery={verifyAccountRecovery}
+                onResendAccountRecovery={resendAccountRecovery}
+              />
+            ) : (
+              <SettingsLocalOnlyBackupSection />
+            )}
+            <SectionErrorBoundary label="Portable backup">
+              <SettingsPortableSection onRestored={reloadRestoredDefaults} />
+            </SectionErrorBoundary>
+          </>
+        ),
+        reminders: <SettingsNotificationsSection />,
+        focus: (
+          <SettingsPomodoroSection
+            pomodoroSettings={pomodoroSettings}
+            pomodoroForm={pomodoroForm}
+            pomodoroLoading={pomodoroLoading}
+            pomodoroSaving={pomodoroSaving}
+            pomodoroError={pomodoroError}
+            onFieldChange={handlePomodoroFieldChange}
+            onSave={handleSavePomodoroDefaults}
+            onRevert={handlePomodoroRevert}
+          />
+        ),
+        workout: <SettingsWorkoutSection />,
+        nutrition: (
+          <SettingsCaloriesSection
+            calorieGoal={calorieGoal}
+            calorieGoalForm={calorieGoalForm}
+            calorieGoalLoading={calorieGoalLoading}
+            calorieGoalSaving={calorieGoalSaving}
+            calorieGoalError={calorieGoalError}
+            onFieldChange={handleCalorieFieldChange}
+            onSave={handleSaveCalorieGoal}
+            onRevert={handleCalorieRevert}
+          />
+        ),
+        assistant: (
+          <SectionErrorBoundary label="Assistant">
+            <SettingsAssistantSection
+              onOpenAssistant={
+                onOpenAssistant
+                  ? () => {
+                      onRequestClose();
+                      onOpenAssistant();
+                    }
+                  : undefined
+              }
+            />
+          </SectionErrorBoundary>
+        ),
+        about: (
+          <>
+            <SettingsAboutSection />
+            {__DEV__ ? <SettingsDeveloperSection /> : null}
+          </>
+        ),
+      }}
+    />
   );
 }

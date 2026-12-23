@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
+import { ThemeContext } from '@/core/providers/themeContext';
 
 export type WorldThemeId = 'atelier' | 'obsidian' | 'terrarium' | 'sunset';
 
@@ -323,6 +324,24 @@ export const MONO_FONT =
     : 'Nunito_800ExtraBold';
 export const BODY_FONT = SANS_FONT;
 
+/** Shared studio proportions, in logical pixels before safe-area insets. */
+export const STUDIO_LAYOUT = {
+  railBreakpoint: 980,
+  railWidth: 262,
+  maxWidth: 1180,
+  gutter: 16,
+  wideGutter: 28,
+  gap: 12,
+  target: 44,
+} as const;
+
+export const STUDIO_TYPE = {
+  title: { fontFamily: DISPLAY_FONT, fontSize: 26, fontWeight: '800', lineHeight: 32 },
+  section: { fontFamily: DISPLAY_FONT, fontSize: 19, fontWeight: '800', lineHeight: 24 },
+  body: { fontFamily: SANS_FONT, fontSize: 15, lineHeight: 21 },
+  label: { fontFamily: SANS_FONT, fontSize: 13, fontWeight: '700', lineHeight: 18 },
+} as const;
+
 type RebootThemeContextValue = {
   themeId: WorldThemeId;
   palette: WorldPalette;
@@ -403,6 +422,12 @@ export function RebootThemeProvider({ children }: { children: React.ReactNode })
   }, []);
 
   const palette = WORLD_PALETTES[themeId];
+
+  // Settings follows the world's light/dark until the user picks its own mode.
+  const setStudioAppearance = useContext(ThemeContext)?.setStudioAppearance;
+  useEffect(() => {
+    setStudioAppearance?.(palette.isDark ? 'dark' : 'light');
+  }, [palette.isDark, setStudioAppearance]);
 
   useEffect(() => {
     if (Platform.OS === 'web' && typeof document !== 'undefined') {

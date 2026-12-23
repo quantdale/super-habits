@@ -28,7 +28,8 @@ import { describe, expect, it } from 'vitest';
  *    across 11 flows, of which 4 ran in run 36423379932 and all 4 passed.
  *
  * These guards keep the proven-failing constructs from returning. They do not
- * certify iOS: a passing 13/13 run at a new exact SHA is still required.
+ * certify iOS: a full passing run at a new exact SHA is still required. The two
+ * gym-v2 flows are tagged `unmounted` and are no longer in the EAS list.
  */
 
 const flowsDir = join(process.cwd(), '.maestro', 'flows');
@@ -52,8 +53,9 @@ describe('Maestro flows avoid constructs proven to fail on the iOS CI target', (
 
   it('native-smoke asserts the Focus section on a single-occurrence element', () => {
     const flow = read('native-smoke.yaml');
-    // 'Engage Focus' is the live primary CTA in FocusObservatoryScreen.
-    expect(flow).toMatch(/visible:\s*'Engage Focus'/);
+    // 'Start' is the live primary CTA in FocusObservatoryScreen. Maestro matches
+    // the whole text, so Today's 'Start 25m Focus' cannot satisfy it.
+    expect(flow).toMatch(/visible:\s*'Start'/);
     // The wrapped legacy subtitle must never return.
     expect(flow).not.toMatch(/(visible|assertVisible):\s*'Classic sequence/);
   });

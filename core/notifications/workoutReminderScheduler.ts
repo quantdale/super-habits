@@ -6,7 +6,7 @@ import {
   scheduleWorkoutDayReminderNotification,
 } from '@/lib/notifications';
 import {
-  getWorkoutPreferences,
+  readWorkoutPreferences,
   resolveWorkoutScheduleForDate,
 } from '@/features/workout/workout.data';
 
@@ -22,7 +22,6 @@ function fireAtForDate(date: Date, hour: number, minute: number): Date {
 }
 
 async function cancelExistingWorkoutReminders(): Promise<void> {
-  if (Platform.OS === 'web') return;
   try {
     const scheduled = await listScheduledNotifications();
     await Promise.all(
@@ -36,28 +35,32 @@ async function cancelExistingWorkoutReminders(): Promise<void> {
   }
 }
 
-/** Reconcile a rolling native schedule from the authoritative local plan. */
+/**
+ * Reconcile a rolling native schedule from the authoritative local plan. Everything is read
+ * before anything is cancelled, so a failed read rejects and leaves the schedule as it was.
+ */
 export async function reconcileWorkoutDayReminder(): Promise<WorkoutReminderSyncResult> {
-  const preferences = await getWorkoutPreferences();
-  await cancelExistingWorkoutReminders();
   if (Platform.OS === 'web') return { status: 'unsupported', scheduled: 0 };
-  if (!preferences.workoutReminder?.enabled) return { status: 'disabled', scheduled: 0 };
+  const { workoutReminder } = await readWorkoutPreferences();
+  if (!workoutReminder?.enabled) {
+    await cancelExistingWorkoutReminders();
+    return { status: 'disabled', scheduled: 0 };
+  }
 
   const now = new Date();
-  let scheduledCount = 0;
-  let attempted = false;
+  const planned: { dateKey: string; fireAt: Date }[] = [];
   for (let offset = 0; offset < LOOKAHEAD_DAYS; offset += 1) {
     const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, 12, 0, 0, 0);
     const dateKey = toDateKey(date);
     const schedule = await resolveWorkoutScheduleForDate(dateKey);
     if (schedule.planKind === 'rest' || !schedule.routineId) continue;
-    const fireAt = fireAtForDate(
-      date,
-      preferences.workoutReminder.time.hour,
-      preferences.workoutReminder.time.minute,
-    );
-    if (fireAt.getTime() <= now.getTime()) continue;
-    attempted = true;
+    const fireAt = fireAtForDate(date, workoutReminder.time.hour, workoutReminder.time.minute);
+    if (fireAt.getTime() > now.getTime()) planned.push({ dateKey, fireAt });
+  }
+
+  await cancelExistingWorkoutReminders();
+  let scheduledCount = 0;
+  for (const { dateKey, fireAt } of planned) {
     const id = await scheduleWorkoutDayReminderNotification({
       identifier: `${IDENTIFIER_PREFIX}${dateKey}`,
       title: 'Workout day',
@@ -66,7 +69,7 @@ export async function reconcileWorkoutDayReminder(): Promise<WorkoutReminderSync
     });
     if (id) scheduledCount += 1;
   }
-  return attempted && scheduledCount === 0
+  return planned.length > 0 && scheduledCount === 0
     ? { status: 'permission_denied', scheduled: 0 }
     : { status: 'scheduled', scheduled: scheduledCount };
 }

@@ -35,6 +35,7 @@ import { readGitProvenance } from './native-provenance.mjs';
 import {
   COVERAGE_OK,
   COVERAGE_UNPROVEN,
+  UNMOUNTED_TAG,
   describeBinaryEvidence,
   evaluateFlowCoverage,
   readExecutedFlows,
@@ -601,6 +602,12 @@ function runPlatform(platform, options) {
     `Expected native ${platform} coverage: ${expectedFlows.flows.length} flow(s) [${expectedFlows.flows.map((entry) => entry.id).join(', ')}]`,
   );
 
+  for (const entry of expectedFlows.excluded) {
+    console.log(
+      `Excluded (not run, not a pass): ${entry.id}: ${entry.reason ?? 'no reason given'}`,
+    );
+  }
+
   const target = checkTarget(platform, options);
   const avdContext = options.avdContext ?? null;
   if (target.blocked) {
@@ -648,6 +655,7 @@ function runPlatform(platform, options) {
   if (target.serial) args.push('--device', target.serial);
   args.push(flow);
   if (options.tag) args.push(`--include-tags=${options.tag}`);
+  if (expectedFlows.excluded.length > 0) args.push(`--exclude-tags=${UNMOUNTED_TAG}`);
   console.log(`Running native ${platform} QA on ${target.target}: maestro ${args.join(' ')}`);
   const result = run(target.command, args, {
     stdio: 'inherit',
@@ -714,6 +722,7 @@ function runPlatform(platform, options) {
     flowCoverage: {
       verdict: coverage.verdict,
       expected: coverage.expected,
+      excluded: expectedFlows.excluded,
       executed: coverage.executed,
       missing: coverage.missing,
       unexpected: coverage.unexpected,

@@ -23,7 +23,6 @@ import { useAppTheme } from '@/core/providers/themeContext';
 import { BootSplash } from '@/core/ui/BootSplash';
 import { InAppNoticeBanner } from '@/core/ui/InAppNoticeBanner';
 import { UpdateAvailableBanner } from '@/core/ui/UpdateAvailableBanner';
-import { ConnectivityIndicator } from '@/core/ui/ConnectivityIndicator';
 import { GamificationProvider } from '@/features/gamification/GamificationProvider';
 import * as Notifications from '@/lib/expoNotifications';
 import {
@@ -215,7 +214,6 @@ function ThemedRoot() {
       <Stack screenOptions={{ headerShown: false }} />
       <InAppNoticeBanner />
       <UpdateAvailableBanner />
-      <ConnectivityIndicator />
       <NotificationResponseHost />
       <TodoReminderHost />
       {showBootSplash ? (

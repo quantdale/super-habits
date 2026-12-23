@@ -4,6 +4,7 @@ tags:
   - habits
   - habit-progress-insights
 ---
+# The details dialog renders real completion statistics for one check-in.
 - launchApp:
     clearState: true
 - extendedWaitUntil:
@@ -13,78 +14,57 @@ tags:
     timeout: 8000
 - tapOn:
     text: 'Habits'
-    childOf:
+    # Scope to the section switcher (unscoped index-0 can hit inert content).
+    below:
       text: 'Section tabs'
-- scrollUntilVisible:
-    element: 'Add habit'
-    direction: DOWN
-    # Center the bottom-edge add tile: without this the tile settles under the
-    # emulator taskbar and the tap lands on the launcher home button.
-    centerElement: true
-- tapOn: 'Add habit'
-# Index 1 targets the input; index 0 is the label and drops typed text.
-- tapOn:
-    text: 'Habit name'
-    index: 1
+- extendedWaitUntil:
+    visible: 'New Habit'
+    timeout: 15000
+- tapOn: 'New Habit'
+- extendedWaitUntil:
+    visible: 'Habit name'
+    timeout: 5000
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn: 'Habit name'
 - inputText: 'Native insights habit'
 - hideKeyboard
-- repeat:
-    times: 8
-    while:
-      notVisible: 'Create habit'
-    commands:
-      - swipe:
-          start: '85%, 80%'
-          end: '85%, 25%'
-          duration: 400
-- assertVisible: 'Create habit'
-- tapOn: 'Create habit'
-# The form-reveal swipes leave the section scrolled past the new card, so it
-# renders above the fold (exact-SHA run: the bare 5s assert timed out with the
-# card off-screen). Walk back up first; Maestro also reported negative Y
-# bounds for this tile after the modal closed, so center it before tapping.
-- scrollUntilVisible:
-    element: 'Native insights habit: 0 of 1 today.*'
-    direction: UP
-    centerElement: true
+# The dialog footer is pinned, so its action never needs scrolling.
+- tapOn: 'Create Habit'
 - extendedWaitUntil:
-    visible: 'Native insights habit: 0 of 1 today.*'
-    timeout: 5000
-- tapOn: 'Native insights habit: 0 of 1 today.*'
+    visible: 'Open Native insights habit details. 0 of 1 today, 0 day streak'
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 8000
+- tapOn: 'Open Native insights habit details.*'
 - extendedWaitUntil:
-    visible: 'Native insights habit: 1 of 1 today.*'
+    visible: 'LAST 21 DAYS'
     timeout: 5000
-- tapOn: 'Open Native insights habit details'
-- tapOn: 'Progress'
+- assertVisible: '0/1'
+- assertVisible: '0d'
+- assertVisible: '0/21'
+- assertVisible: '0% consistency'
+- tapOn: 'Check In'
+# Completing the only habit due today celebrates over the details dialog.
 - extendedWaitUntil:
-    visible: 'Scheduled completion rate'
-    timeout: 5000
+    visible: 'All done today!'
+    timeout: 10000
+- tapOn: 'Celebrate'
 - extendedWaitUntil:
-    visible: 'Current streak: 1 scheduled occurrence.*'
-    timeout: 5000
+    visible: 'Undo check-in'
+    timeout: 10000
+- assertVisible: '1/1'
+- assertVisible: '1d'
+- assertVisible: '1/21'
+- assertVisible: '5% consistency'
+- tapOn: 'Close habit details'
 - extendedWaitUntil:
-    # The summary card exposes both streaks as one accessibility element.
-    visible: >-
-      Current streak: 1 scheduled occurrence.*Longest streak: 1 scheduled
-      occurrence.*
-    timeout: 5000
-- assertVisible: 'Scheduled completion rate'
-# The recent-history section sits below the rate cards; scroll to it rather
-# than asserting off-screen content.
-- scrollUntilVisible:
-    element: 'Recent target vs actual'
-    direction: DOWN
-- assertVisible: 'Recent target vs actual'
-- scrollUntilVisible:
-    element: '.*Target met.*'
-    direction: DOWN
-- assertVisible: '.*Target met.*'
-- tapOn: 'Close'
-- assertNotVisible: 'Scheduled completion rate'
-- tapOn: 'Open Native insights habit details'
-- tapOn: 'Progress'
+    visible: 'Open Native insights habit details. 1 of 1 today, 1 day streak'
+    timeout: 10000
+- assertNotVisible: 'LAST 21 DAYS'
+- tapOn: 'Open Native insights habit details.*'
 - extendedWaitUntil:
-    visible: 'Scheduled completion rate'
+    visible: '1/21'
     timeout: 5000
-- assertVisible: 'Current streak: 1 scheduled occurrence.*'
-- tapOn: 'Close'
+- assertVisible: '5% consistency'
+- tapOn: 'Close habit details'

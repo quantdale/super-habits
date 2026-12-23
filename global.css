@@ -89,6 +89,9 @@ body,
   background: rgba(22, 20, 31, 0.28);
 }
 
+[role='button']:focus-visible,
+[role='tab']:focus-visible,
+[role='checkbox']:focus-visible,
 input:focus,
 textarea:focus,
 select:focus,
@@ -97,4 +100,11 @@ textarea:focus-visible,
 select:focus-visible {
   outline: 2px solid var(--sh-focus-ring, #2d5bcf);
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sh-float,
+  .sh-pulse {
+    animation: none;
+  }
 }

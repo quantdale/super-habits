@@ -77,7 +77,7 @@ test.describe('Habits write-failure honesty', () => {
     await goToTab(page, 'habits');
 
     const panel = page.locator('#sh-section-panel-habits');
-    await panel.getByRole('button', { name: 'Add habit', exact: true }).first().click();
+    await panel.getByRole('button', { name: 'New Habit', exact: true }).first().click();
     const dialog = page.getByRole('dialog', { name: 'New Habit' });
     await dialog.getByLabel('Habit name').fill('Blocked habit');
     await dialog.getByLabel('Daily target value').fill('1');
@@ -98,7 +98,7 @@ test.describe('Habits write-failure honesty', () => {
     await runSql(page, `DROP TRIGGER ${CREATE_TRIGGER};`);
     await returnToApp(page);
     await goToTab(page, 'habits');
-    await panel.getByRole('button', { name: 'Add habit', exact: true }).first().click();
+    await panel.getByRole('button', { name: 'New Habit', exact: true }).first().click();
     await dialog.getByLabel('Habit name').fill('Blocked habit');
     await dialog.getByLabel('Daily target value').fill('1');
     await dialog.getByRole('button', { name: 'Create Habit', exact: true }).click();
@@ -188,12 +188,12 @@ test.describe('Habits write-failure honesty', () => {
       .getByRole('button', { name: new RegExp(`^Open ${HABIT_NAME} details\\.`) })
       .first()
       .locator('..');
-    await card.getByRole('button', { name: 'Check In Today', exact: true }).click();
+    await card.getByRole('button', { name: /^Check in: / }).click();
 
     await expect(page.getByRole('alert').getByText('Check-in failed')).toBeVisible({
       timeout: 10_000,
     });
-    await expect(card.getByRole('button', { name: 'Check In Today', exact: true })).toBeVisible();
+    await expect(card.getByRole('button', { name: /^Check in: / })).toBeVisible();
     await page.waitForTimeout(500);
 
     expect(
@@ -210,8 +210,8 @@ test.describe('Habits write-failure honesty', () => {
       .getByRole('button', { name: new RegExp(`^Open ${HABIT_NAME} details\\.`) })
       .first()
       .locator('..');
-    await retriedCard.getByRole('button', { name: 'Check In Today', exact: true }).click();
-    await expect(retriedCard.getByRole('button', { name: 'Completed', exact: true })).toBeVisible({
+    await retriedCard.getByRole('button', { name: /^Check in: / }).click();
+    await expect(retriedCard.getByRole('button', { name: /^Completed: / })).toBeVisible({
       timeout: 10_000,
     });
 

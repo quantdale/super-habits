@@ -1,12 +1,21 @@
 import { View } from 'react-native';
 import { Button } from '@/core/ui/Button';
-import { SettingsGroup, SettingsRow, SettingsSectionHeading } from './SettingsSharedUi';
+import {
+  SettingsFields,
+  SettingsGroup,
+  SettingsRow,
+  SettingsSectionHeading,
+} from './SettingsSharedUi';
 import { NumberStepperField } from '@/core/ui/NumberStepperField';
 import { ScreenSection } from '@/core/ui/ScreenSection';
 import { ValidationError } from '@/core/ui/ValidationError';
 import { SECTION_COLORS } from '@/constants/sectionColors';
 import type { CalorieGoal } from '@/features/calories/types';
-import { formatCalorieGoalSummary, type CalorieGoalFormState } from './settingsShared';
+import {
+  buildCalorieGoalForm,
+  formatCalorieGoalSummary,
+  type CalorieGoalFormState,
+} from './settingsShared';
 
 type SettingsCaloriesSectionProps = {
   calorieGoal: CalorieGoal;
@@ -29,10 +38,14 @@ export function SettingsCaloriesSection({
   onSave,
   onRevert,
 }: SettingsCaloriesSectionProps) {
+  const saved = buildCalorieGoalForm(calorieGoal);
+  const changed = (Object.keys(saved) as (keyof typeof saved)[]).some(
+    (field) => calorieGoalForm[field] !== saved[field],
+  );
+
   return (
     <ScreenSection>
       <SettingsSectionHeading
-        eyebrow="Nutrition defaults"
         title="Daily calorie and macro goals"
         accentColor={SECTION_COLORS.calories}
       />
@@ -45,19 +58,11 @@ export function SettingsCaloriesSection({
               ? 'Loading saved calorie and macro goals...'
               : formatCalorieGoalSummary(calorieGoal)
           }
-          statusLabel={calorieGoalLoading ? 'Loading' : 'Saved'}
-          statusTone={calorieGoalLoading ? 'neutral' : 'accent'}
-          accentColor={SECTION_COLORS.calories}
-        />
-        <SettingsRow
-          label="Where it shows up"
-          value="The Calories screen uses this goal for daily progress and charts."
-          explanation="Saved meals stay separate from the default goal."
-          statusLabel="Calories"
+          explanation="Nutrition measures daily progress and charts against this goal. Saved meals are separate."
           last
         />
 
-        <View className="mt-4">
+        <SettingsFields>
           <NumberStepperField
             label="Calories (kcal)"
             value={calorieGoalForm.calories}
@@ -94,7 +99,7 @@ export function SettingsCaloriesSection({
             min={0}
             max={999}
           />
-        </View>
+        </SettingsFields>
 
         <ValidationError message={calorieGoalError} />
 
@@ -108,13 +113,15 @@ export function SettingsCaloriesSection({
             color={SECTION_COLORS.calories}
             fullWidth
           />
-          <Button
-            label="Revert"
-            variant="ghost"
-            onPress={onRevert}
-            disabled={calorieGoalLoading || calorieGoalSaving}
-            fullWidth
-          />
+          {changed ? (
+            <Button
+              label="Revert"
+              variant="ghost"
+              onPress={onRevert}
+              disabled={calorieGoalLoading || calorieGoalSaving}
+              fullWidth
+            />
+          ) : null}
         </View>
       </SettingsGroup>
     </ScreenSection>

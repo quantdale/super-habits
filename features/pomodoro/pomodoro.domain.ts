@@ -782,3 +782,155 @@ export function describeCyclePosition(input: {
   if (completedInCycle === 0) return null;
   return `Session ${completedInCycle + 1} of ${perCycle} next`;
 }
+
+export type FocusTarget = { id: string; title: string } | null;
+
+/** V2 has no automatic deadline. A null resume anchor means paused, even at 0ms. */
+export type StudioFocusSession = {
+  id: string;
+  target: FocusTarget;
+  durationMin: number;
+  startedAtMs: number;
+  accumulatedMs: number;
+  resumedAtMs: number | null;
+  /**
+   * Active time the open app also measured on a clock nobody can set. It misses
+   * time spent closed or asleep, so it only ever proves a minimum.
+   */
+  observedMs?: number;
+};
+
+/** The last instant a JavaScript Date can hold. */
+const MAX_DATE_MS = 8.64e15;
+const isDateMs = (value: unknown): value is number =>
+  Number.isSafeInteger(value) && (value as number) > 0 && (value as number) <= MAX_DATE_MS;
+
+/**
+ * Shape only. A stamp that disagrees with the device clock is a wrong clock, not
+ * a malformed session: `reanchorStudioFocus` settles it.
+ */
+export function isStudioFocusSession(value: unknown): value is StudioFocusSession {
+  if (!value || typeof value !== 'object') return false;
+  const { id, target, durationMin, startedAtMs, accumulatedMs, resumedAtMs, observedMs } =
+    value as StudioFocusSession;
+  return (
+    typeof id === 'string' &&
+    /^pom_\d+_[a-z0-9]{8}$/.test(id) &&
+    (target === null ||
+      (typeof target?.id === 'string' &&
+        !!target.id.trim() &&
+        typeof target.title === 'string' &&
+        !!target.title.trim())) &&
+    boundedInteger(durationMin, 0, 1, 120) > 0 &&
+    isDateMs(startedAtMs) &&
+    Number.isSafeInteger(accumulatedMs) &&
+    accumulatedMs >= 0 &&
+    accumulatedMs < startedAtMs &&
+    (resumedAtMs === null || isDateMs(resumedAtMs)) &&
+    (observedMs === undefined || (Number.isSafeInteger(observedMs) && observedMs >= 0))
+  );
+}
+
+export function studioFocusElapsedMs(session: StudioFocusSession, nowMs: number): number {
+  return session.accumulatedMs + Math.max(0, nowMs - (session.resumedAtMs ?? nowMs));
+}
+
+export function toggleStudioFocus(session: StudioFocusSession, nowMs: number): StudioFocusSession {
+  return {
+    ...session,
+    accumulatedMs: studioFocusElapsedMs(session, nowMs),
+    resumedAtMs: session.resumedAtMs === null ? nowMs : null,
+  };
+}
+
+/** Timer jitter, not a corrected clock. */
+const CLOCK_JITTER_MS = 1000;
+
+/**
+ * Settle a session against a device clock that was corrected backwards. Keeps
+ * the active time that can be shown to be real, never more, and never leaves a
+ * start or resume stamp in the future. Returns the same object when nothing is
+ * wrong. `lastSeenMs` is the latest clock reading while this session was open.
+ */
+export function reanchorStudioFocus(
+  session: StudioFocusSession,
+  nowMs: number,
+  lastSeenMs: number = nowMs,
+): StudioFocusSession {
+  const { startedAtMs, resumedAtMs, observedMs = 0 } = session;
+  const elapsedMs = studioFocusElapsedMs(session, nowMs);
+  const resumeIsAhead = resumedAtMs !== null && resumedAtMs > nowMs;
+  // A resume stamp from a fast clock was compared with readings of that same
+  // clock, so the time between them, already shown to the user, is real.
+  let activeMs = resumeIsAhead
+    ? studioFocusElapsedMs(session, Math.max(nowMs, lastSeenMs))
+    : elapsedMs;
+  // More progress than the time since the start: part was counted on a fast clock.
+  if (startedAtMs <= nowMs) activeMs = Math.min(activeMs, nowMs - startedAtMs);
+  if (observedMs - activeMs > CLOCK_JITTER_MS) activeMs = observedMs;
+
+  const anchoredStartMs = Math.min(startedAtMs, nowMs - activeMs);
+  if (activeMs === elapsedMs && anchoredStartMs === startedAtMs && !resumeIsAhead) return session;
+  return {
+    ...session,
+    startedAtMs: anchoredStartMs,
+    accumulatedMs: activeMs,
+    resumedAtMs: resumedAtMs === null ? null : nowMs,
+  };
+}
+
+/**
+ * Half an hour past the planned end. An ordinary overshoot, finishing a thought,
+ * lasts minutes, and the default long break is 15; past 30 a forgotten timer is
+ * likely enough to offer the planned length too. It is only an offer: Finish
+ * still logs all of it.
+ */
+export const LONG_OVERTIME_MIN = 30;
+
+export function isLongFocusOvertime(elapsedSec: number, durationMin: number): boolean {
+  return elapsedSec >= (durationMin + LONG_OVERTIME_MIN) * 60;
+}
+
+export type StudioFocusLog =
+  /** `plannedOnly` leaves overtime out. The stored session keeps it until the log commits. */
+  | { kind: 'finish'; session: StudioFocusSession; plannedOnly?: boolean }
+  | { kind: 'manual'; id: string; durationMin: number; target: FocusTarget; anchorMs: number };
+
+/** Finish freezes active time at the press, before any asynchronous write or retry. */
+export function planStudioFocusLog(input: StudioFocusLog): CompletedFocusLogPlan {
+  if (input.kind === 'manual') {
+    const durationSeconds = input.durationMin * 60;
+    return {
+      durationSeconds,
+      ...resolveAnchoredFocusSessionWindow(new Date(input.anchorMs), durationSeconds),
+    };
+  }
+  const { startedAtMs, accumulatedMs, resumedAtMs, durationMin } = input.session;
+  if (resumedAtMs !== null) throw new Error('Freeze the timer before logging.');
+  const activeSeconds = Math.max(60, Math.floor(accumulatedMs / 1000));
+  const durationSeconds = input.plannedOnly
+    ? Math.min(activeSeconds, durationMin * 60)
+    : activeSeconds;
+  return {
+    durationSeconds,
+    startedAtIso: new Date(startedAtMs).toISOString(),
+    endedAtIso: new Date(startedAtMs + durationSeconds * 1000).toISOString(),
+  };
+}
+
+/** A logged amount in whole minutes, rounded as history rounds it: 25m, 2h, 15h 30m. */
+export function formatFocusAmount(totalSec: number): string {
+  const minutes = Math.max(1, Math.round(totalSec / 60));
+  const hours = Math.floor(minutes / 60);
+  if (hours === 0) return `${minutes}m`;
+  return minutes % 60 === 0 ? `${hours}h` : `${hours}h ${minutes % 60}m`;
+}
+
+/** mm:ss, or h:mm:ss once minutes stop fitting two digits. */
+export function formatFocusClock(totalSec: number): string {
+  const minutes = Math.floor(totalSec / 60);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return minutes < 100
+    ? `${pad(minutes)}:${pad(totalSec % 60)}`
+    : `${Math.floor(minutes / 60)}:${pad(minutes % 60)}:${pad(totalSec % 60)}`;
+}

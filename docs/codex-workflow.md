@@ -10,7 +10,8 @@ Read these first, in order:
 
 1. `AGENTS.md`
 2. `docs/PROJECT_STRUCTURE_MAP.md`
-3. `docs/testing/autonomous-qa.md` (when planning QA/verification escalation)
+3. [Design constitution](ui-ux/design-constitution.md) (for UI implementation and review)
+4. `docs/testing/autonomous-qa.md` (when planning QA/verification escalation)
 
 Cursor rule files (`.cursorrules`, `.cursor/rules/superhabits-rules.mdc`) are secondary references, not Codex first-read documents.
 
@@ -69,7 +70,7 @@ Cursor rule files (`.cursorrules`, `.cursor/rules/superhabits-rules.mdc`) are se
 
 - Always start with `npm run qa:fast` (typecheck + cached `lint` + unit tests + `qa:impact:validate` + 5 parity/release guards; use `npm run lint:nocache` for a cold ESLint check) and inspect `npm run qa:affected`.
 - For business logic or persistence changes: targeted `npx vitest run --project unit ...` and `npm run qa:integration` (real `better-sqlite3`).
-- For web/UI changes: `npm run build:e2e`; run impacted Playwright specs (or `npm run qa:journeys`); run full `npm run e2e` (`chromium` + `journeys` + `pwa` + `visual`) when web infra or cross-cutting UI behavior changed.
+- For web/UI changes: apply the [design review checklist](ui-ux/design-constitution.md#review-with-evidence); `npm run build:e2e`; run impacted Playwright specs (or `npm run qa:journeys`); run full `npm run e2e` (`chromium` + `journeys` + `pwa` + `visual`) when web infra or cross-cutting UI behavior changed.
 - If the worktree is fresh and tools are missing (for example `tsc` not found), run `npm ci` first, then rerun validation.
 
 ## Validation Toolbox

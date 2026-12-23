@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 
 /**
@@ -29,7 +30,9 @@ import { resolve } from 'node:path';
  *     documented-not-fixed and must NOT acquire a forced major override.
  *
  * These assertions run against `package.json` + `package-lock.json` (not
- * `node_modules`) so they are deterministic before and after an install.
+ * `node_modules`) so they are deterministic before and after an install. The
+ * one exception is the `plist` load check: its override crosses from CommonJS
+ * to an ESM-only release, so only the installed copy can prove it still loads.
  */
 const repoRoot = resolve(__dirname, '..');
 
@@ -72,6 +75,64 @@ describe('runtime advisory overrides', () => {
     // The upstream xcode range is still recorded as-is; the override is what
     // lifts resolution out of the <11.1.1 vulnerable range.
     expect(packages['node_modules/xcode']?.dependencies?.uuid).toBe('^7.0.3');
+  });
+
+  it('pins the simple-plist plist consumer to one patched release', () => {
+    // GHSA-rwwr-mcmf-whxp covers plist <5.0.1. simple-plist is its only consumer.
+    const overrides = readJson('package.json').overrides as Record<string, unknown>;
+    expect(overrides['simple-plist']).toEqual({ plist: '5.2.2' });
+    expect(overrides.plist).toBeUndefined();
+
+    const packages = lockPackages(readJson('package-lock.json'));
+    const copies = Object.keys(packages).filter((path) => path.endsWith('node_modules/plist'));
+    expect(copies).toEqual(['node_modules/plist']);
+    expect(packages['node_modules/plist']?.version).toBe('5.2.2');
+  });
+
+  it('still loads the ESM-only plist from CommonJS simple-plist', () => {
+    // `xcode` reads `_XCCurrentVersionName` this way during iOS prebuild.
+    const simplePlist = createRequire(resolve(repoRoot, 'package.json'))('simple-plist') as {
+      parse: (text: string) => Record<string, unknown>;
+      stringify: (value: object) => string;
+    };
+    const value = { _XCCurrentVersionName: 'Model 2.xcdatamodel', count: 42, on: true };
+    expect(simplePlist.parse(simplePlist.stringify(value))).toEqual(value);
+  });
+
+  it('moves css-select to the release that uses the patched domutils, and it still loads', () => {
+    // Six advisories cover domutils <=4.0.2 and no 3.x release fixes them. Its only consumer is
+    // css-select, behind the `react-native-svg/css` entry the app never imports. domutils 4
+    // dropped `isTag`, which css-select 5 needs, so the two have to move together.
+    const overrides = readJson('package.json').overrides as Record<string, unknown>;
+    expect(overrides['react-native-svg']).toEqual({ 'css-select': '7.0.0' });
+    expect(overrides['css-select'] ?? overrides.domutils).toBeUndefined();
+
+    const packages = lockPackages(readJson('package-lock.json'));
+    const copies = Object.keys(packages).filter((path) => path.endsWith('node_modules/domutils'));
+    expect(copies).toEqual(['node_modules/domutils']);
+    expect(packages['node_modules/domutils']?.version).toBe('4.1.2');
+
+    // react-native-svg imports the default export, from CommonJS on Node.
+    const { default: select } = createRequire(resolve(repoRoot, 'package.json'))('css-select') as {
+      default: (query: string, nodes: object[]) => { name: string }[];
+    };
+    const node = (name: string, attribs: Record<string, string>, children: object[] = []) => {
+      const element = {
+        type: 'tag',
+        name,
+        attribs,
+        children,
+        parent: null,
+        prev: null,
+        next: null,
+      };
+      for (const child of children) Object.assign(child, { parent: element });
+      return element;
+    };
+    const path = node('path', { fill: 'red', class: 'leaf' });
+    const svg = node('svg', {}, [node('g', { id: 'plant' }, [path]), node('rect', {})]);
+    expect(select('#plant > .leaf[fill]', [svg])).toEqual([path]);
+    expect(select('svg *', [svg]).map(({ name }) => name)).toEqual(['g', 'path', 'rect']);
   });
 
   it('does not force the glob or minimatch majors that have no compatible fix', () => {

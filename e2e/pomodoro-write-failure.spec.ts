@@ -72,7 +72,7 @@ test.describe('Focus write-failure honesty', () => {
     await expect(page.getByRole('alert').getByText('Focus log failed')).toBeVisible({
       timeout: 10_000,
     });
-    await expect(page.getByText('25 Minutes of Pure Flow', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('25 minutes logged', { exact: true })).toHaveCount(0);
     await expect(panel.getByText('0m logged today', { exact: true })).toBeVisible();
 
     // (b) Durable truth unchanged: 0 sessions, 0 outbox intents, 0 rewards.
@@ -93,7 +93,7 @@ test.describe('Focus write-failure honesty', () => {
     await goToTab(page, 'pomodoro');
 
     await panel.getByRole('button', { name: 'Log 25m', exact: true }).click();
-    await expect(page.getByText('25 Minutes of Pure Flow', { exact: true })).toBeVisible({
+    await expect(page.getByText('25 minutes logged', { exact: true })).toBeVisible({
       timeout: 15_000,
     });
     await dismissFocusMilestone(page);
@@ -124,36 +124,41 @@ test.describe('Focus write-failure honesty', () => {
     await goToTab(page, 'pomodoro');
 
     const panel = page.locator('#sh-section-panel-pomodoro');
-    await panel.getByRole('button', { name: '15m Sprint', exact: true }).click();
-    await panel.getByRole('button', { name: 'Engage Focus', exact: true }).click();
+    await panel.getByRole('button', { name: 'Presets', exact: true }).click();
+    await panel.getByRole('button', { name: '15 min', exact: true }).click();
+    await panel.getByRole('button', { name: 'Start', exact: true }).click();
+    await expect(panel.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
     await page.clock.fastForward(5 * 60 * 1000);
-    await expect(panel.getByText('10:00', { exact: true })).toBeVisible({ timeout: 5_000 });
-    await panel.getByRole('button', { name: 'Pause Flow', exact: true }).click();
-    await expect(panel.getByRole('button', { name: 'Finish (5m)', exact: true })).toBeVisible();
+    await panel.getByRole('button', { name: 'Pause', exact: true }).click();
+    const pausedAt = panel.getByText(/^Paused, (10:00|09:5\d) left$/);
+    await expect(pausedAt).toBeVisible({ timeout: 5_000 });
+    const frozen = (await pausedAt.textContent()) ?? '';
 
-    await panel.getByRole('button', { name: 'Finish (5m)', exact: true }).click();
+    await panel.getByRole('button', { name: 'Finish', exact: true }).click();
 
     // (a) Alert is shown, and (b) elapsed session state is preserved (NOT reset to 15:00).
     await expect(page.getByRole('alert').getByText('Focus log failed')).toBeVisible({
       timeout: 10_000,
     });
-    await expect(panel.getByText('10:00', { exact: true })).toBeVisible();
-    await expect(panel.getByRole('button', { name: 'Finish (5m)', exact: true })).toBeVisible();
-    await expect(panel.getByRole('button', { name: 'Resume Flow', exact: true })).toBeVisible();
+    await expect(panel.getByText(frozen, { exact: true })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Finish', exact: true })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Resume', exact: true })).toBeVisible();
 
     expect(await sessionRows(page)).toEqual([]);
 
-    // (c) Retry once failure is cleared commits cleanly.
+    // (c) The unlogged session outlives a reload, so Retry finishes that same
+    // work instead of asking the user to log a substitute block.
     await runSql(page, `DROP TRIGGER ${SESSION_TRIGGER};`);
     await returnToApp(page);
     await goToTab(page, 'pomodoro');
-    await panel.getByRole('button', { name: '15m Sprint', exact: true }).click();
-    await panel.getByRole('button', { name: 'Log 15m', exact: true }).click();
+    await expect(panel.getByText(frozen, { exact: true })).toBeVisible();
+    await panel.getByRole('button', { name: 'Finish', exact: true }).click();
     await dismissFocusMilestone(page);
 
     const afterRetry = await sessionRows(page);
     expect(afterRetry).toHaveLength(1);
-    expect(Number(afterRetry[0]?.duration_seconds)).toBe(900);
+    expect(Number(afterRetry[0]?.duration_seconds)).toBeGreaterThanOrEqual(300);
+    expect(Number(afterRetry[0]?.duration_seconds)).toBeLessThan(310);
     await returnToApp(page);
   });
 

@@ -39,7 +39,7 @@ async function dismissMilestoneIfOpen(page: Page): Promise<void> {
 async function createHabitViaUi(page: Page, name: string, target = 1): Promise<void> {
   const panel = page.locator('#sh-section-panel-habits');
   const nameField = page.getByLabel('Habit name');
-  await panel.getByRole('button', { name: 'Add habit', exact: true }).first().click();
+  await panel.getByRole('button', { name: 'New Habit', exact: true }).first().click();
   await nameField.waitFor({ state: 'visible', timeout: 8_000 });
   await nameField.fill(name);
   await page.getByLabel('Daily target value').fill(String(target));
@@ -167,7 +167,7 @@ defineJourney({
         await expect(detailsBtn).toBeVisible();
         const checkInBtn = detailsBtn
           .locator('..')
-          .getByRole('button', { name: /^Check in \+1 \(0\/2\)$/ })
+          .getByRole('button', { name: /^\+1 \(0\/2\) / })
           .first();
         await rapidPress(checkInBtn, 2);
         await expect(detailsBtn).toHaveAttribute(
@@ -245,13 +245,13 @@ defineJourney({
         await submitTodoModal(page, { waitForClose: true });
         await expect(panel.getByText('Stale edit target', { exact: true }).first()).toBeVisible();
 
-        // Complete -> Completed tab -> Reopen -> Today tab -> Complete again.
+        // Complete -> Completed tab -> Reopen -> Open tab -> Complete again.
         await toggleTodoCompletion(page, 'Stale edit target');
-        await expect(panel.getByRole('button', { name: 'Today (0)', exact: true })).toBeVisible();
+        await expect(panel.getByRole('button', { name: 'Open (0)', exact: true })).toBeVisible();
         await panel.getByRole('button', { name: 'Completed (1)', exact: true }).click();
         await expect(panel.getByText('Stale edit target', { exact: true }).first()).toBeVisible();
         await toggleTodoCompletion(page, 'Stale edit target');
-        await panel.getByRole('button', { name: 'Today (1)', exact: true }).click();
+        await panel.getByRole('button', { name: 'Open (1)', exact: true }).click();
         await toggleTodoCompletion(page, 'Stale edit target');
         await expect(
           panel.getByRole('button', { name: 'Completed (1)', exact: true }),
@@ -293,21 +293,33 @@ defineJourney({
       },
     },
     {
-      name: 'D11: reload mid-timer logs NO pomodoro_sessions row',
+      name: 'D11: reload mid-timer recovers the session and logs NO pomodoro_sessions row, nor does discarding it',
       run: async ({ page }) => {
         await returnToApp(page);
         await switchSection(page, 'pomodoro');
         const panel = page.locator('#sh-section-panel-pomodoro');
-        await panel.getByRole('button', { name: 'Engage Focus', exact: true }).click();
-        await expect(panel.getByRole('button', { name: 'Pause Flow', exact: true })).toBeEnabled({
-          timeout: 5_000,
-        });
+        await panel.getByRole('button', { name: 'Start', exact: true }).click();
+        const pause = panel.getByRole('button', { name: 'Pause', exact: true });
+        await expect(pause).toBeEnabled({ timeout: 5_000 });
         await page.waitForTimeout(2_000);
         await page.reload({ waitUntil: 'domcontentloaded' });
         await returnToApp(page);
-        await expectRows(page, 'SELECT COUNT(*) AS n FROM pomodoro_sessions', (rows) => {
-          expect(Number(rows[0]?.n ?? 0)).toBe(0);
-        });
+        const expectNoSessions = () =>
+          expectRows(page, 'SELECT COUNT(*) AS n FROM pomodoro_sessions', (rows) => {
+            expect(Number(rows[0]?.n ?? 0)).toBe(0);
+          });
+        await expectNoSessions();
+
+        await returnToApp(page);
+        await switchSection(page, 'pomodoro');
+        await expect(pause).toBeEnabled({ timeout: 15_000 });
+        await panel.getByRole('button', { name: 'Discard session', exact: true }).click();
+        await page
+          .getByRole('dialog', { name: 'Discard this session?' })
+          .getByRole('button', { name: 'Discard', exact: true })
+          .click();
+        await expect(panel.getByRole('button', { name: 'Start', exact: true })).toBeEnabled();
+        await expectNoSessions();
       },
     },
     {
@@ -414,13 +426,13 @@ defineJourney({
 
         const captureMeal = async () => {
           await page.getByRole('button', { name: 'Quick Add', exact: true }).first().click();
-          const dialog = page.getByRole('dialog').filter({ hasText: 'Add to Your Day' }).first();
+          const dialog = page.getByRole('dialog').filter({ hasText: 'Quick Add' }).first();
           await expect(dialog).toBeVisible({ timeout: 10_000 });
           await dialog.getByRole('button', { name: 'Meal', exact: true }).click();
           await dialog.getByLabel('Meal name').fill('Double capture');
           await dialog.getByLabel('Calories (kcal)').fill('250');
-          await dialog.getByRole('button', { name: 'lunch', exact: true }).click();
-          await dialog.getByRole('button', { name: 'Capture', exact: true }).click();
+          await dialog.getByRole('button', { name: 'Lunch', exact: true }).click();
+          await dialog.getByRole('button', { name: 'Add', exact: true }).click();
           await expect(dialog).toBeHidden({ timeout: 15_000 });
         };
 
@@ -442,11 +454,12 @@ defineJourney({
         // Exactly one active matching row remains in SQLite (and one soft-deleted).
         await expectRows(
           page,
-          "SELECT id, food_name, calories FROM calorie_entries WHERE deleted_at IS NULL AND food_name = 'Double capture' ORDER BY created_at ASC",
+          "SELECT id, food_name, calories, meal_type FROM calorie_entries WHERE deleted_at IS NULL AND food_name = 'Double capture' ORDER BY created_at ASC",
           (rows) => {
             expect(rows).toHaveLength(1);
             expect(rows[0]?.food_name).toBe('Double capture');
             expect(Number(rows[0]?.calories)).toBe(250);
+            expect(rows[0]?.meal_type).toBe('lunch');
           },
         );
         await expectRows(

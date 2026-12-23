@@ -12,16 +12,11 @@ import { normalizeTimeOfDayInput } from '@/core/notifications/reminderPlanning';
 import { reconcileTodoReminders } from '@/core/notifications/todoReminderScheduler';
 import { reconcileWorkoutDayReminder } from '@/core/notifications/workoutReminderScheduler';
 import {
-  getWorkoutPreferences,
+  readWorkoutPreferences,
   saveWorkoutPreferences,
   type WorkoutPreferences,
 } from '@/features/workout/workout.data';
-import {
-  SettingsGroup,
-  SettingsRow,
-  SettingsSectionHeading,
-  SettingsStatusPill,
-} from './SettingsSharedUi';
+import { SettingsGroup, SettingsRow, SettingsSectionHeading } from './SettingsSharedUi';
 import { ScreenSection } from '@/core/ui/ScreenSection';
 import { ValidationError } from '@/core/ui/ValidationError';
 import { POMODORO_SECTION_KEY, SECTION_COLORS } from '@/constants/sectionColors';
@@ -58,17 +53,11 @@ export function SettingsNotificationsSection() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [enabled, permission, workout] = await Promise.all([
+      const [enabled, permission] = await Promise.all([
         getTodoRemindersEnabled(),
         getNotificationPermissionState(),
-        getWorkoutPreferences(),
       ]);
       setTodoRemindersEnabledState(enabled);
-      setWorkoutPreferences(workout);
-      setWorkoutReminderEnabled(workout.workoutReminder?.enabled ?? false);
-      setWorkoutReminderTimeInput(
-        `${String(workout.workoutReminder?.time.hour ?? 7).padStart(2, '0')}:${String(workout.workoutReminder?.time.minute ?? 0).padStart(2, '0')}`,
-      );
       setPermissionLabel(
         permission === 'granted'
           ? 'Allowed'
@@ -76,7 +65,13 @@ export function SettingsNotificationsSection() {
             ? 'Blocked in system settings'
             : permission === 'not_determined'
               ? 'Not requested yet'
-              : 'Web — native reminders unavailable',
+              : 'Reminders need the Android or iOS app',
+      );
+      const workout = await readWorkoutPreferences();
+      setWorkoutPreferences(workout);
+      setWorkoutReminderEnabled(workout.workoutReminder?.enabled ?? false);
+      setWorkoutReminderTimeInput(
+        `${String(workout.workoutReminder?.time.hour ?? 7).padStart(2, '0')}:${String(workout.workoutReminder?.time.minute ?? 0).padStart(2, '0')}`,
       );
       setError(null);
     } catch (err) {
@@ -146,7 +141,7 @@ export function SettingsNotificationsSection() {
     }
     // Always merge against latest persisted preferences so changes made in
     // SettingsWorkoutSection during the same visit are never overwritten.
-    const current = await getWorkoutPreferences();
+    const current = await readWorkoutPreferences();
     const [hour, minute] = normalized
       ? (normalized.split(':').map(Number) as [number, number])
       : [current.workoutReminder?.time.hour ?? 7, current.workoutReminder?.time.minute ?? 0];
@@ -161,8 +156,15 @@ export function SettingsNotificationsSection() {
       `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`,
     );
     enqueueReminderPrefBackup();
-    const result = await reconcileWorkoutDayReminder();
-    if (result.status === 'permission_denied') {
+    const result = await reconcileWorkoutDayReminder().catch((err: unknown) => {
+      console.error('[SettingsNotificationsSection] workout reminder scheduling failed', err);
+      return null;
+    });
+    if (result === null) {
+      setError(
+        'Your choice is saved, but the scheduled reminders could not be updated. Reopen the app to try again.',
+      );
+    } else if (result.status === 'permission_denied') {
       setError('Notification access is blocked in system settings.');
     } else if (result.status === 'unsupported') {
       setSavedNote(
@@ -220,17 +222,34 @@ export function SettingsNotificationsSection() {
     }
   };
 
+  // The stored reminder is unknown, so there is no choice to show or change.
+  const workoutReminderUnread = !loading && workoutPreferences === null;
+
   return (
     <ScreenSection>
-      <SettingsSectionHeading eyebrow="Module Defaults" title="Reminders" accentColor={ACCENT} />
+      <SettingsSectionHeading title="Reminders" accentColor={ACCENT} />
       <SettingsGroup accentColor={ACCENT}>
         <SettingsRow
           first
-          label="System notification permission"
-          value={loading ? 'Checking notification access...' : `System status: ${permissionLabel}`}
-          explanation="Permission is granted or denied by the operating system. Reminders below only fire while it is allowed; web does not schedule native notifications."
-          statusLabel={loading ? 'Loading' : permissionLabel === 'Allowed' ? 'On' : 'Check'}
-          statusTone={loading ? 'neutral' : permissionLabel === 'Allowed' ? 'accent' : 'warning'}
+          label="Notification access"
+          value={loading ? 'Checking notification access...' : permissionLabel}
+          explanation="The operating system controls this permission. Reminders only fire while it is allowed. Browsers do not deliver them, but your choices here are saved."
+          statusLabel={
+            loading
+              ? 'Loading'
+              : permissionLabel === 'Allowed'
+                ? 'On'
+                : Platform.OS === 'web'
+                  ? 'App only'
+                  : 'Check'
+          }
+          statusTone={
+            loading || Platform.OS === 'web'
+              ? 'neutral'
+              : permissionLabel === 'Allowed'
+                ? 'accent'
+                : 'warning'
+          }
           accentColor={ACCENT}
         />
 
@@ -240,8 +259,7 @@ export function SettingsNotificationsSection() {
               Todo due-date reminders
             </Text>
             <Text variant="caption" tone="muted">
-              Notify when a todo with a due date comes due. Completing or deleting a todo cancels
-              its reminder.
+              When a task comes due. Finishing or deleting the task cancels it.
             </Text>
           </View>
           <Switch
@@ -253,71 +271,66 @@ export function SettingsNotificationsSection() {
           />
         </View>
 
-        <View className="border-t pt-3" style={{ borderColor: tokens.border }}>
-          <Text variant="bodyMd" className="font-bold">
-            Workout-day reminder
-          </Text>
-          <Text variant="caption" tone="muted">
-            Optional reminders follow your weekly plan and date overrides. Rest days never schedule
-            a reminder.
-          </Text>
-          <Text variant="caption" tone="muted">
-            {Platform.OS === 'web'
-              ? 'Saved locally, but browser notification delivery is unavailable here.'
-              : 'Native apps schedule upcoming training days; notification access is controlled by the system.'}
-          </Text>
-          <View className="mt-2 flex-row items-center justify-between">
-            <Switch
-              accessibilityLabel="Workout-day reminder"
-              value={workoutReminderEnabled}
-              disabled={loading || saving || workoutPreferences === null}
-              onValueChange={(value) => void handleToggleWorkoutReminder(value)}
-              trackColor={{ true: ACCENT, false: tokens.surfaceElevated }}
-            />
-            <SettingsStatusPill
-              label={workoutReminderEnabled ? 'On' : 'Off'}
-              tone={workoutReminderEnabled ? 'accent' : 'neutral'}
-              accentColor={ACCENT}
-            />
-          </View>
-          <View className="mt-2 flex-row items-center gap-2">
-            <TextInput
-              accessibilityLabel="Workout reminder time"
-              className="w-24 rounded-xl border px-3 py-2 text-sm"
-              style={{
-                minHeight: Platform.OS === 'web' ? size.webTouchTargetMin : undefined,
-                borderColor: tokens.border,
-                backgroundColor: tokens.surfaceElevated,
-                color: tokens.text,
-              }}
-              value={workoutReminderTimeInput}
-              placeholder="07:00"
-              keyboardType="numbers-and-punctuation"
-              maxLength={5}
-              editable={!loading && !saving && workoutPreferences !== null}
-              onChangeText={(value) => {
-                setError(null);
-                setSavedNote(null);
-                setWorkoutReminderTimeInput(value);
-              }}
-            />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Save workout reminder time"
-              className="justify-center rounded-full px-4 py-2"
-              style={{
-                backgroundColor: `${ACCENT}18`,
-                opacity: loading || saving ? 0.5 : 1,
-                minHeight: Platform.OS === 'web' ? size.webTouchTargetMin : undefined,
-              }}
-              disabled={loading || saving || workoutPreferences === null}
-              onPress={() => void handleSaveWorkoutReminderTime()}
-            >
-              <Text variant="bodyMd" className="font-bold" style={{ color: accentText }}>
-                {saving ? 'Saving…' : 'Save'}
+        <View className="mt-3 border-t pt-3" style={{ borderColor: tokens.border }}>
+          <View className="flex-row items-center justify-between">
+            <View className="min-w-0 flex-1 pr-3">
+              <Text variant="bodyMd" className="font-bold">
+                Workout-day reminder
               </Text>
-            </Pressable>
+              <Text variant="caption" tone="muted">
+                On training days in your weekly plan, never on rest days.
+              </Text>
+            </View>
+            {workoutReminderUnread ? null : (
+              <Switch
+                accessibilityLabel="Workout-day reminder"
+                value={workoutReminderEnabled}
+                disabled={loading || saving}
+                onValueChange={(value) => void handleToggleWorkoutReminder(value)}
+                trackColor={{ true: ACCENT, false: tokens.surfaceElevated }}
+              />
+            )}
           </View>
+          {workoutReminderUnread ? null : (
+            <View className="mt-2 flex-row items-center gap-2">
+              <TextInput
+                accessibilityLabel="Workout reminder time"
+                className="w-24 rounded-xl border px-3 py-2 text-sm"
+                style={{
+                  minHeight: Platform.OS === 'web' ? size.webTouchTargetMin : undefined,
+                  borderColor: tokens.border,
+                  backgroundColor: tokens.surfaceElevated,
+                  color: tokens.text,
+                }}
+                value={workoutReminderTimeInput}
+                placeholder="07:00"
+                keyboardType="numbers-and-punctuation"
+                maxLength={5}
+                editable={!loading && !saving}
+                onChangeText={(value) => {
+                  setError(null);
+                  setSavedNote(null);
+                  setWorkoutReminderTimeInput(value);
+                }}
+              />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Save workout reminder time"
+                className="justify-center rounded-full px-4 py-2"
+                style={{
+                  backgroundColor: `${ACCENT}18`,
+                  opacity: loading || saving ? 0.5 : 1,
+                  minHeight: Platform.OS === 'web' ? size.webTouchTargetMin : undefined,
+                }}
+                disabled={loading || saving}
+                onPress={() => void handleSaveWorkoutReminderTime()}
+              >
+                <Text variant="bodyMd" className="font-bold" style={{ color: accentText }}>
+                  {saving ? 'Saving…' : 'Save'}
+                </Text>
+              </Pressable>
+            </View>
+          )}
         </View>
 
         <ValidationError message={error} />

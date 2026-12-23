@@ -1,16 +1,15 @@
 import { Text } from '@/core/ui/Text';
-import { useState } from 'react';
 import { View } from 'react-native';
 import {
-  getMotionPreference,
+  useMotionPreference,
   setMotionPreference,
   useReducedMotion,
   type MotionPreference,
 } from '@/core/theme/motion';
 import { useAppTheme } from '@/core/providers/themeContext';
+import { BooleanSwitch } from '@/core/ui/BooleanSwitch';
 import { PillChip } from '@/core/ui/PillChip';
 import { ScreenSection } from '@/core/ui/ScreenSection';
-import { Switch } from '@/core/ui/Switch';
 import { spacing } from '@/core/theme/designTokens';
 import { REWARD_COLORS } from '@/constants/sectionColors';
 import {
@@ -34,24 +33,21 @@ const MOTION_DESCRIPTIONS: Record<MotionPreference, string> = {
 
 /**
  * Settings → Accessibility (Playful Momentum §7: bold group titles, rows in
- * `depth.flat` groups, chunky Sprout switches, no narration paragraphs).
+ * `depth.flat` groups, no narration paragraphs).
  *
  * Motion persists exclusively through `setMotionPreference` (it writes
- * AsyncStorage itself); the modal remounts this section on every open, so the
- * initial read sees the hydrated value.
+ * AsyncStorage itself) and is read through a subscription, because a reload with
+ * Settings open mounts this section before the stored value has loaded.
  *
- * Reward feedback is the pair the brief calls out: the two preferences are
- * real two-position switches on a Sprout-bright track with a white knob and
- * lip. Their position labels are the *existing* strings (`Haptics on` /
- * `Haptics off`, `Sounds on` / `Sounds off`) because those words are the
- * preference contract several specs address, and the behaviour is unchanged:
- * choosing "on" emits the same preview feedback the pills emitted.
+ * Haptics and Reward sounds are plain on/off settings, so each is one
+ * `role="switch"` like the reminders. Turning one on plays a preview of it.
  */
 export function SettingsAccessibilitySection() {
   const { tokens } = useAppTheme();
-  const [preference, setPreferenceState] = useState<MotionPreference>(() => getMotionPreference());
+  const preference = useMotionPreference();
   const reducedMotionActive = useReducedMotion();
   const rewardFeedback = useRewardFeedbackPreferences();
+  const switchTrack = { true: REWARD_COLORS.accent, false: tokens.surfaceElevated };
   const effectiveMotion =
     preference === 'system' ? (reducedMotionActive ? 'reduced' : 'full') : preference;
 
@@ -59,7 +55,7 @@ export function SettingsAccessibilitySection() {
     <>
       <ScreenSection>
         <SettingsSectionHeading
-          eyebrow="Accessibility"
+          eyebrow="Accessibility & feedback"
           title="Motion"
           accentColor={tokens.textMuted}
         />
@@ -74,11 +70,8 @@ export function SettingsAccessibilitySection() {
                   key={option.value}
                   label={option.label}
                   active={preference === option.value}
-                  color={tokens.textMuted}
-                  onPress={() => {
-                    setMotionPreference(option.value);
-                    setPreferenceState(option.value);
-                  }}
+                  color={tokens.text}
+                  onPress={() => setMotionPreference(option.value)}
                 />
               ))}
             </View>
@@ -104,11 +97,7 @@ export function SettingsAccessibilitySection() {
       </ScreenSection>
 
       <ScreenSection>
-        <SettingsSectionHeading
-          eyebrow="Accessibility"
-          title="Reward feedback"
-          accentColor={REWARD_COLORS.accent}
-        />
+        <SettingsSectionHeading title="Reward feedback" accentColor={REWARD_COLORS.accent} />
         <SettingsGroup accentColor={REWARD_COLORS.accent}>
           <SettingsRow
             label="Haptics"
@@ -118,26 +107,19 @@ export function SettingsAccessibilitySection() {
                 : 'Vibration feedback is off. Rewards are visual only.'
             }
             explanation="A routine check-off gets a light tap; quests, streak milestones, a complete day, a badge or a level get the stronger pattern."
-            statusLabel={rewardFeedback.haptics ? 'on' : 'off'}
-            statusTone={rewardFeedback.haptics ? 'accent' : 'neutral'}
-            accentColor={REWARD_COLORS.accent}
+            control={
+              <BooleanSwitch
+                accessibilityLabel="Haptics"
+                value={rewardFeedback.haptics}
+                onValueChange={(enabled) => {
+                  setRewardFeedbackPreferences({ haptics: enabled });
+                  if (enabled) emitRewardFeedback('light');
+                }}
+                trackColor={switchTrack}
+              />
+            }
+            first
           />
-          <View style={{ paddingVertical: spacing.sm }}>
-            <Switch
-              accessibilityLabel="Haptics"
-              options={[
-                { value: 'on', label: 'Haptics on' },
-                { value: 'off', label: 'Haptics off' },
-              ]}
-              value={rewardFeedback.haptics ? 'on' : 'off'}
-              onChange={(next) => {
-                const enabled = next === 'on';
-                setRewardFeedbackPreferences({ haptics: enabled });
-                if (enabled) emitRewardFeedback('light');
-              }}
-            />
-          </View>
-
           <SettingsRow
             label="Reward sounds"
             value={
@@ -146,25 +128,19 @@ export function SettingsAccessibilitySection() {
                 : 'All reward sounds are off.'
             }
             explanation="Check-offs stay silent; only quest, streak, day, badge and level rewards play a tone."
-            statusLabel={rewardFeedback.sound ? 'on' : 'off'}
-            statusTone={rewardFeedback.sound ? 'accent' : 'neutral'}
-            accentColor={REWARD_COLORS.accent}
+            control={
+              <BooleanSwitch
+                accessibilityLabel="Reward sounds"
+                value={rewardFeedback.sound}
+                onValueChange={(enabled) => {
+                  setRewardFeedbackPreferences({ sound: enabled });
+                  if (enabled) emitRewardFeedback('success');
+                }}
+                trackColor={switchTrack}
+              />
+            }
+            last
           />
-          <View style={{ paddingTop: spacing.sm }}>
-            <Switch
-              accessibilityLabel="Reward sounds"
-              options={[
-                { value: 'on', label: 'Sounds on' },
-                { value: 'off', label: 'Sounds off' },
-              ]}
-              value={rewardFeedback.sound ? 'on' : 'off'}
-              onChange={(next) => {
-                const enabled = next === 'on';
-                setRewardFeedbackPreferences({ sound: enabled });
-                if (enabled) emitRewardFeedback('success');
-              }}
-            />
-          </View>
         </SettingsGroup>
       </ScreenSection>
     </>

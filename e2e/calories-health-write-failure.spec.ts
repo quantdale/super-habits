@@ -22,16 +22,24 @@ import { switchSection } from './helpers/oracles';
 
 const GOAL_TRIGGER = 'wfail_calorie_goal_insert';
 
-async function expectFailureAlert(scope: Page | Locator, expectedText?: string): Promise<void> {
-  const alert = scope.getByRole('alert').first();
-  await expect(alert).toBeVisible({ timeout: 10_000 });
-  await expect(alert).not.toHaveText(/^\s*$/);
-  if (expectedText) await expect(alert).toContainText(expectedText);
-}
-
 async function countRows(page: Page, sql: string): Promise<number> {
   const rows = await queryRows(page, sql);
   return Number(rows[0]?.n ?? -1);
+}
+
+/** Exactly one alert on the page, and nothing painted over it. */
+async function expectOneVisibleAlert(page: Page, dialog: Locator, text: string): Promise<void> {
+  const alert = dialog.getByRole('alert');
+  await expect(alert).toContainText(text, { timeout: 10_000 });
+  await expect(page.getByRole('alert')).toHaveCount(1);
+  await expect(alert).toBeInViewport({ ratio: 1 });
+  expect(
+    await alert.evaluate((el) => {
+      const { x, y, width, height } = el.getBoundingClientRect();
+      const top = document.elementFromPoint(x + width / 2, y + height / 2);
+      return top !== null && el.contains(top);
+    }),
+  ).toBe(true);
 }
 
 function stepperInput(page: Page, label: string) {
@@ -74,10 +82,9 @@ test.describe('Calories write-failure honesty', () => {
     await fillCaloriesMacros(page, 'Blocked add', '10', '0', '0', '0');
     await clickCaloriesAddEntry(page);
 
-    const dialog = page.getByRole('dialog', { name: 'Plate a Dish' });
+    const dialog = page.getByRole('dialog', { name: 'Log food' });
     // (a) Visible + announced failure; the modal stays open with the typed draft.
-    await expectFailureAlert(dialog);
-    await expect(dialog).toBeVisible();
+    await expectOneVisibleAlert(page, dialog, 'That change was not saved. Try again.');
     await expect(dialog.getByLabel('Meal name')).toHaveValue('Blocked add');
 
     // (b) Nothing durable: no ledger row, no backup intent, no reward minted.
@@ -145,11 +152,8 @@ test.describe('Calories write-failure honesty', () => {
     await expect(confirmDialog).toBeVisible();
     await confirmDialog.getByRole('button', { name: 'Remove Meal', exact: true }).click();
 
-    // (a) Announced error toast; confirmation modal stays open.
-    await expect(page.getByRole('alert').getByText('Could not remove meal')).toBeVisible({
-      timeout: 10_000,
-    });
-    await expect(confirmDialog).toBeVisible();
+    // (a) One announced error inside the confirmation, which stays open.
+    await expectOneVisibleAlert(page, confirmDialog, 'Could not remove meal.');
 
     // (b) The row is still live in SQLite with no delete outbox intent.
     const stillLive = await queryRows(
@@ -174,7 +178,7 @@ test.describe('Calories write-failure honesty', () => {
       .getByRole('dialog', { name: 'Remove Meal' })
       .getByRole('button', { name: 'Remove Meal', exact: true })
       .click();
-    await expect(panel.getByText('Plated Meals (0)', { exact: true })).toBeVisible({
+    await expect(panel.getByRole('button', { name: /^Remove (?!one glass)/ })).toHaveCount(0, {
       timeout: 15_000,
     });
 
@@ -194,7 +198,7 @@ test.describe('Calories write-failure honesty', () => {
     await returnToApp(page);
   });
 
-  test('a rejected Global Pantry quick-plate announces the failure, leaves the day total alone, then logs once on retry', async ({
+  test('a rejected pantry log announces the failure, leaves the day total alone, then logs once on retry', async ({
     page,
   }) => {
     await seedSql(
@@ -207,13 +211,19 @@ test.describe('Calories write-failure honesty', () => {
     await goToTab(page, 'calories');
 
     const panel = page.locator('#sh-section-panel-calories');
-    await panel.getByText('Global Pantry (90)', { exact: true }).click();
-    await panel.getByText('Avocado Toast & Poached Egg', { exact: true }).first().click();
+    await panel.getByRole('button', { name: 'Browse the food pantry', exact: true }).click();
+    await page
+      .getByRole('dialog', { name: 'Log food' })
+      .getByText('Avocado Toast & Poached Egg', { exact: true })
+      .first()
+      .click();
 
-    // (a) Announced error toast; (b) hero stays at 0 / 2,000 kcal and nothing was written.
-    await expect(page.getByRole('alert').getByText('Meal not saved')).toBeVisible({
-      timeout: 10_000,
-    });
+    // (a) One announced message naming the food; (b) hero stays at 0 / 2,000 kcal, nothing written.
+    await expectOneVisibleAlert(
+      page,
+      page.getByRole('dialog', { name: 'Log food' }),
+      'Couldn’t log Avocado Toast & Poached Egg.',
+    );
     await expect(panel.getByText('0 / 2,000 kcal')).toBeVisible();
     expect(await countRows(page, 'SELECT COUNT(*) AS n FROM calorie_entries')).toBe(0);
     expect(
@@ -223,16 +233,79 @@ test.describe('Calories write-failure honesty', () => {
       ),
     ).toBe(0);
 
-    // (c) Retry plates exactly once.
+    // (c) Retry logs exactly once.
     await runSql(page, 'DROP TRIGGER wfail_calorie_quick_insert;');
     await returnToApp(page);
     await goToTab(page, 'calories');
-    await panel.getByText('Global Pantry (90)', { exact: true }).click();
-    await panel.getByText('Avocado Toast & Poached Egg', { exact: true }).first().click();
+    await panel.getByRole('button', { name: 'Browse the food pantry', exact: true }).click();
+    await page
+      .getByRole('dialog', { name: 'Log food' })
+      .getByText('Avocado Toast & Poached Egg', { exact: true })
+      .first()
+      .click();
     await expect(panel.getByText('420 / 2,000 kcal')).toBeVisible({ timeout: 15_000 });
 
     expect(await countRows(page, 'SELECT COUNT(*) AS n FROM calorie_entries')).toBe(1);
     await returnToApp(page);
+  });
+
+  test('a pantry failure stays on screen while the next queued food is logged', async ({
+    page,
+  }) => {
+    const blocked = 'Avocado Toast & Poached Egg';
+    await seedSql(
+      page,
+      `CREATE TRIGGER wfail_calorie_one_food
+         BEFORE INSERT ON calorie_entries WHEN NEW.food_name = '${blocked}'
+         BEGIN SELECT RAISE(ABORT, 'calorie-insert-blocked'); END;`,
+    );
+    await returnToApp(page);
+    await goToTab(page, 'calories');
+    const panel = page.locator('#sh-section-panel-calories');
+    await panel.getByRole('button', { name: 'Browse the food pantry', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Log food' });
+    // Both taps land before the first save settles.
+    await dialog.getByText('Buttermilk Pancakes', { exact: true }).first().waitFor();
+    await dialog.evaluate((el, name) => {
+      for (const food of [name, 'Buttermilk Pancakes']) {
+        el.querySelector<HTMLElement>(`[aria-label^="Log ${food} to"]`)!.click();
+      }
+    }, blocked);
+
+    await expect(dialog.getByText(/^Logged Buttermilk Pancakes to /)).toBeVisible({
+      timeout: 15_000,
+    });
+    await expectOneVisibleAlert(page, dialog, `Couldn’t log ${blocked}.`);
+    await expect(panel.getByText('520 / 2,000 kcal')).toBeVisible();
+    expect(await queryRows(page, 'SELECT food_name FROM calorie_entries')).toEqual([
+      { food_name: 'Buttermilk Pancakes' },
+    ]);
+    await returnToApp(page);
+  });
+
+  test('a pantry failure that lands after the dialog closes is still announced', async ({
+    page,
+  }) => {
+    await seedSql(
+      page,
+      `CREATE TRIGGER wfail_calorie_late
+         BEFORE INSERT ON calorie_entries
+         BEGIN SELECT RAISE(ABORT, 'calorie-insert-blocked'); END;`,
+    );
+    await returnToApp(page);
+    await goToTab(page, 'calories');
+    await page.getByRole('button', { name: 'Browse the food pantry', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Log food' });
+    await dialog.getByText('Buttermilk Pancakes', { exact: true }).first().waitFor();
+    await dialog.evaluate((el) => {
+      el.querySelector<HTMLElement>('[aria-label^="Log Buttermilk Pancakes to"]')!.click();
+      el.querySelector<HTMLElement>('[aria-label="Close Log food"]')!.click();
+    });
+    await expect(page.getByRole('alert')).toContainText('Couldn’t log Buttermilk Pancakes', {
+      timeout: 10_000,
+    });
+    await expect(page.getByRole('alert')).toHaveCount(1);
+    await expect(dialog).toBeHidden();
   });
 
   test('the meal-log failure alert fits a 360 px phone modal without overflowing', async ({
@@ -251,7 +324,7 @@ test.describe('Calories write-failure honesty', () => {
     await fillCaloriesMacros(page, 'Narrow roll', '8', '20', '6', '2');
     await clickCaloriesAddEntry(page);
 
-    const dialog = page.getByRole('dialog', { name: 'Plate a Dish' });
+    const dialog = page.getByRole('dialog', { name: 'Log food' });
     const alert = dialog.getByRole('alert');
     await expect(alert).toBeVisible({ timeout: 10_000 });
     const geometry = await alert.evaluate((el) => {
@@ -309,7 +382,7 @@ test.describe('Calories write-failure honesty', () => {
       await countRows(page, "SELECT COUNT(*) AS n FROM app_meta WHERE key = 'calorie_goal'"),
     ).toBe(0);
 
-    // (c) Retry persists the goal once; Nutrition Table reads the new value.
+    // (c) Retry persists the goal once; Nutrition reads the new value.
     await runSql(page, `DROP TRIGGER ${GOAL_TRIGGER};`);
     await returnToApp(page);
     await goToTab(page, 'calories');

@@ -120,7 +120,7 @@ test.describe('Workout write-failure honesty', () => {
     ).toEqual([{ n: 1 }]);
     expect(
       await queryRows(page, `SELECT operation FROM sync_outbox WHERE entity = 'workout_routines'`),
-    ).toEqual([{ operation: 'update' }]);
+    ).toEqual([{ operation: 'create' }]);
     await returnToApp(page);
   });
 
@@ -227,7 +227,7 @@ test.describe('Workout write-failure honesty', () => {
       ),
     ).toEqual([
       { name: 'Doomed routine', operation: 'delete' },
-      { name: 'Survivor routine', operation: 'update' },
+      { name: 'Survivor routine', operation: 'create' },
     ]);
     await returnToApp(page);
   });

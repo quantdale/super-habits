@@ -15,7 +15,7 @@ on:
       flows:
         description: >-
           Optional focused subset (comma-separated flow names without .yaml,
-          e.g. "calories-persistence,workout-gym-v2-persistence"). Subset runs
+          e.g. "calories-persistence,workout-persistence"). Subset runs
           exercise only those flows and can never certify.
         required: false
         default: ''
@@ -120,10 +120,12 @@ jobs:
           set -euo pipefail
           npx expo prebuild --platform ios --no-install
           (cd ios && pod install)
-          workspace_path="$(find ios -maxdepth 2 -type d -name '*.xcworkspace' -print -quit)"
+          workspace_path="$(find ios -maxdepth 1 -type d -name '*.xcworkspace' -print -quit)"
           test -n "$workspace_path"
           test -f "$workspace_path/contents.xcworkspacedata"
           echo "IOS_WORKSPACE=$GITHUB_WORKSPACE/$workspace_path" >> "$GITHUB_ENV"
+          # Expo names the workspace, scheme and app after `name` in app.json.
+          echo "IOS_SCHEME=$(basename "$workspace_path" .xcworkspace)" >> "$GITHUB_ENV"
           echo "Generated iOS workspace: $workspace_path"
 
       - name: Build unsigned Release app for iOS Simulator
@@ -137,7 +139,7 @@ jobs:
           export RCT_NO_LAUNCH_PACKAGER=true
           xcodebuild \
             -workspace "$IOS_WORKSPACE" \
-            -scheme SuperHabits \
+            -scheme "$IOS_SCHEME" \
             -configuration Release \
             -destination "id=$IOS_SIMULATOR_ID" \
             -derivedDataPath "$derived_data" \
@@ -145,7 +147,7 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY= \
             build 2>&1 | tee "$build_log"
-          app_path="$derived_data/Build/Products/Release-iphonesimulator/SuperHabits.app"
+          app_path="$derived_data/Build/Products/Release-iphonesimulator/$IOS_SCHEME.app"
           test -d "$app_path"
           echo "IOS_APP_PATH=$app_path" >> "$GITHUB_ENV"
 

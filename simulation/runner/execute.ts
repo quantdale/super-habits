@@ -1152,7 +1152,7 @@ export async function replaySteps(
  * | tickHabit            | runner-owned (habit ring a11y label)                             |
  * | logCalories          | `forms.fillCaloriesMacros` + `forms.clickCaloriesAddEntry`       |
  * | buildRoutine         | `forms.fillRoutineName` + "Add routine"                          |
- * | startPomodoro        | runner-owned ("Start focus" button)                              |
+ * | startPomodoro        | runner-owned (Focus "Start" button)                               |
  * | waitThinkTime        | behavior engine `buildRunPlan` (thinkTimeMs = step.ms)          |
  * | maybeMakeMistake     | behavior engine (deterministic injects nothing; log-only seam)  |
  * | abandonForm          | behavior engine (deterministic: no-op; `unchanged` oracle)      |

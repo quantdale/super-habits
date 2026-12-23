@@ -25,7 +25,7 @@ const OFFLINE_PILL_TEXT = 'Offline — changes stay on this device';
 async function createHabit(page: Page, name: string): Promise<void> {
   await switchSection(page, 'habits');
   const panel = page.locator('#sh-section-panel-habits');
-  await panel.getByRole('button', { name: 'Add habit', exact: true }).click();
+  await panel.getByRole('button', { name: 'New Habit', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'New Habit' });
   await dialog.getByLabel('Habit name').fill(name);
   await dialog.getByLabel('Daily target value').fill('1');

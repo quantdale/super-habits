@@ -26,6 +26,20 @@ export const COVERAGE_OK = 'OK';
 export const COVERAGE_UNPROVEN = 'UNPROVEN';
 export const COVERAGE_MISMATCH = 'MISMATCH';
 
+/** Tag of a flow whose feature has no route in the live app. No lane runs it. */
+export const UNMOUNTED_TAG = 'unmounted';
+
+/**
+ * Why an unmounted flow is out of every lane: its `# unmounted: <reason>` header line.
+ *
+ * @param {string} source
+ * @returns {string | null}
+ */
+export function parseUnmountedReason(source) {
+  const header = source.split(/^---\s*$/m)[0];
+  return /^# unmounted: (.+?)\s*$/m.exec(header)?.[1] ?? null;
+}
+
 /**
  * Read the `tags:` list from a Maestro flow file.
  *
@@ -105,13 +119,15 @@ export function listFlowFiles(flowsDir) {
  * Tag mode mirrors Maestro's `--include-tags` semantics for a single tag (a
  * flow matches when it carries that tag). `--flow` mode expects exactly that
  * file. Whole-workspace mode expects every flow the workspace glob selects.
+ * Unmounted flows are left out of both and returned as `excluded`, so the runner
+ * can name them; only `--flow` or `--tag unmounted` selects one.
  *
  * @param {object} options
  * @param {string} options.flowsDir
  * @param {string | null} [options.tag]
  * @param {string | null} [options.flow] absolute path from `--flow`
  * @param {string[]} [options.includeTags] extra tags the workspace config filters on
- * @returns {{ flows: { id: string, path: string }[], errors: string[] }}
+ * @returns {{ flows: { id: string, path: string }[], excluded: { id: string, reason: string | null }[], errors: string[] }}
  */
 export function resolveExpectedFlows({ flowsDir, tag = null, flow = null, includeTags = [] }) {
   const all = listFlowFiles(flowsDir);
@@ -119,17 +135,22 @@ export function resolveExpectedFlows({ flowsDir, tag = null, flow = null, includ
   const errors = [];
   if (flow) {
     if (!existsSync(flow)) {
-      return { flows: [], errors: [`Requested flow does not exist: ${flow}`] };
+      return { flows: [], excluded: [], errors: [`Requested flow does not exist: ${flow}`] };
     }
-    return { flows: [{ id: flowId(flow), path: flow }], errors };
+    return { flows: [{ id: flowId(flow), path: flow }], excluded: [], errors };
   }
   const required = [tag, ...includeTags].filter(Boolean);
-  const selected = required.length
-    ? all.filter((file) => {
-        const tags = parseFlowTags(readFileSync(file, 'utf8'));
-        return required.every((needed) => tags.includes(needed));
-      })
-    : all;
+  /** @type {{ id: string, reason: string | null }[]} */
+  const excluded = [];
+  const selected = all.filter((file) => {
+    const source = readFileSync(file, 'utf8');
+    const tags = parseFlowTags(source);
+    if (tags.includes(UNMOUNTED_TAG) && !required.includes(UNMOUNTED_TAG)) {
+      excluded.push({ id: flowId(file), reason: parseUnmountedReason(source) });
+      return false;
+    }
+    return required.every((needed) => tags.includes(needed));
+  });
   if (selected.length === 0) {
     errors.push(
       required.length
@@ -148,7 +169,7 @@ export function resolveExpectedFlows({ flowsDir, tag = null, flow = null, includ
       `Flow identity is ambiguous: ${duplicates.join(', ')} resolve to the same id, so the executed set could not be compared. Rename one of them.`,
     );
   }
-  return { flows, errors };
+  return { flows, excluded, errors };
 }
 
 /**

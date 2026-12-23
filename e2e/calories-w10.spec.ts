@@ -1,4 +1,5 @@
 import { test, expect, type Page } from './fixtures';
+import type { Locator } from '@playwright/test';
 import { goToTab } from './helpers/navigation';
 import { clearDatabase } from './helpers/db';
 import { queryRows, returnToApp } from './helpers/dbHarness';
@@ -8,12 +9,12 @@ import { clickCaloriesAddEntry, fillCalorieMacrosOnly, fillCaloriesMacros } from
 import { rapidPress } from './helpers/gestures';
 
 /**
- * Nutrition Table regression contract on live V2 (`FlavorKitchenScreen` +
- * `LivingCulinaryTable` + `FoodAtlasBrowser`).
+ * Nutrition regression contract on live V2 (`FlavorKitchenScreen` +
+ * `LivingCulinaryTable` + `LogFoodSheet` + `FoodAtlasBrowser`).
  *
  * Pins the daily calorie & macro-vessel hierarchy on phone and desktop,
  * meal-course grouping and confirmed delete, collapsible 7-day trend,
- * Global Pantry search/customize/overflow safety, unobscured entry fields,
+ * pantry search/customize/overflow safety, unobscured entry fields,
  * double-press protection, validation, and over-goal / exact-at-goal semantics.
  */
 
@@ -33,7 +34,74 @@ async function seedNutritionDay(page: Page) {
   await goToTab(page, 'calories');
 }
 
-test.describe('V2 Nutrition Table regression suite', () => {
+/** Doubles text only, the way a browser's text-size setting does. Repeat it after new content. */
+async function doubleText(page: Page) {
+  await page.evaluate(async () => {
+    const seen = ((window as unknown as { __doubled?: WeakSet<object> }).__doubled ??=
+      new WeakSet());
+    const grow = (style: CSSStyleDeclaration) => {
+      if (seen.has(style)) return;
+      seen.add(style);
+      for (const name of ['font-size', 'line-height']) {
+        const value = style.getPropertyValue(name);
+        if (/^[\d.]+px$/.test(value)) style.setProperty(name, `${parseFloat(value) * 2}px`);
+      }
+    };
+    const walk = (rules: CSSRuleList) => {
+      for (const rule of Array.from(rules)) {
+        if (rule instanceof CSSGroupingRule) walk(rule.cssRules);
+        if (rule instanceof CSSStyleRule) grow(rule.style);
+      }
+    };
+    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+    // Twice, because reflowed content may bring new styles.
+    for (let pass = 0; pass < 2; pass += 1) {
+      for (const sheet of Array.from(document.styleSheets)) {
+        // The web font's own sheet holds no sizes and cannot be read.
+        if (!sheet.href || new URL(sheet.href).origin === location.origin) walk(sheet.cssRules);
+      }
+      for (const el of Array.from(document.querySelectorAll<HTMLElement>('[style*="font-size"]'))) {
+        if (!/ionicons/i.test(getComputedStyle(el).fontFamily)) grow(el.style);
+      }
+      for (let i = 0; i < 6; i += 1) await frame();
+    }
+  });
+}
+
+/** Words split across lines, text or controls outside the window, and small targets. */
+async function layoutProblems(root: Locator): Promise<string[]> {
+  return root.evaluate((el) => {
+    const problems: string[] = [];
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode as Text;
+      const parent = node.parentElement!;
+      if (!parent.getClientRects().length || parent.closest('[aria-hidden=true]')) continue;
+      if (/ionicons/i.test(getComputedStyle(parent).fontFamily)) continue;
+      for (const word of node.data.matchAll(/[\p{L}\p{N},.]+/gu)) {
+        const range = document.createRange();
+        range.setStart(node, word.index);
+        range.setEnd(node, word.index + word[0].length);
+        const lines = Array.from(range.getClientRects());
+        if (new Set(lines.map((r) => Math.round(r.top))).size > 1)
+          problems.push(`split ${word[0]}`);
+        if (lines.some((r) => r.left < 0 || r.right > innerWidth)) problems.push(`off ${word[0]}`);
+      }
+    }
+    for (const control of Array.from(el.querySelectorAll('[role=button],button,input'))) {
+      const box = control.getBoundingClientRect();
+      if (!box.width || control.closest('[aria-hidden=true]')) continue;
+      if (box.width < 43.5 || box.height < 43.5 || box.left < 0 || box.right > innerWidth) {
+        problems.push(
+          `target ${control.getAttribute('aria-label')} ${box.width}x${box.height} at ${box.x}`,
+        );
+      }
+    }
+    return problems;
+  });
+}
+
+test.describe('V2 Nutrition regression suite', () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await goToTab(page, 'calories');
@@ -41,7 +109,7 @@ test.describe('V2 Nutrition Table regression suite', () => {
     await goToTab(page, 'calories');
   });
 
-  test('phone layout orders hero, bento/vessels, diary, and 7-day trend vertically', async ({
+  test('phone first view holds remaining calories, macros, water, the log action and meals', async ({
     page,
   }) => {
     await seedNutritionDay(page);
@@ -49,50 +117,124 @@ test.describe('V2 Nutrition Table regression suite', () => {
 
     await expect(panel.getByText('1,300 / 2,000 kcal')).toBeVisible({ timeout: 15_000 });
     await expect(panel.getByText('700', { exact: true })).toBeVisible();
-    await expect(panel.getByText('KCAL REMAINING', { exact: true })).toBeVisible();
-    await expect(panel.getByText('3/4 dishes plated', { exact: true })).toBeVisible();
+    await expect(panel.getByText('kcal remaining', { exact: true })).toBeVisible();
 
-    const headerBox = await panel.getByText('Nutrition Table', { exact: true }).boundingBox();
-    const bentoBox = await panel.getByText('TODAY’S BENTO PLATTER', { exact: true }).boundingBox();
-    const vesselBox = await panel.getByText('MACRO VESSELS', { exact: true }).boundingBox();
-    const diaryBox = await panel.getByText('Plated Meals (3)', { exact: true }).boundingBox();
-    const trendBox = await panel.getByText('7-Day Energy Trend', { exact: true }).boundingBox();
-
-    for (const [name, box] of Object.entries({
-      header: headerBox,
-      bento: bentoBox,
-      vessels: vesselBox,
-      diary: diaryBox,
-      trend: trendBox,
-    })) {
+    const dock = await page.getByRole('tablist').first().boundingBox();
+    expect(dock).not.toBeNull();
+    let previousBottom = 0;
+    for (const [name, locator] of [
+      ['log action', panel.getByRole('button', { name: 'Log food', exact: true })],
+      ['remaining', panel.getByText('700', { exact: true })],
+      ['macros', panel.getByText('55g left', { exact: true })],
+      ['water', panel.getByRole('button', { name: 'Add one glass of water', exact: true })],
+      ['meals', panel.getByRole('heading', { name: 'Today’s meals', exact: true })],
+      ['first meal', panel.getByRole('button', { name: /^Log Breakfast, / })],
+    ] as const) {
+      const box = await locator.boundingBox();
       expect(box, `${name} box`).not.toBeNull();
+      expect(box!.y, `${name} follows the previous block`).toBeGreaterThan(previousBottom - 1);
+      expect(box!.y + box!.height, `${name} clears the dock`).toBeLessThanOrEqual(dock!.y);
+      previousBottom = box!.y;
     }
-    expect(headerBox!.y).toBeLessThan(bentoBox!.y);
-    expect(bentoBox!.y).toBeLessThan(vesselBox!.y);
-    expect(vesselBox!.y).toBeLessThan(diaryBox!.y);
-    expect(diaryBox!.y).toBeLessThan(trendBox!.y);
+    const trend = await panel.getByRole('button', { name: 'Last 7 days' }).boundingBox();
+    expect(trend!.y).toBeGreaterThan(previousBottom);
   });
 
-  test('wide viewports compose bento beside macro vessels and diary beside hydration/trend', async ({
+  test('wide viewports place macros beside calories and meals beside water and the trend', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await seedNutritionDay(page);
     const panel = page.locator('#sh-section-panel-calories');
 
-    const bentoBox = await panel.getByText('TODAY’S BENTO PLATTER', { exact: true }).boundingBox();
-    const vesselBox = await panel.getByText('MACRO VESSELS', { exact: true }).boundingBox();
-    const diaryBox = await panel.getByText('Plated Meals (3)', { exact: true }).boundingBox();
-    const trendBox = await panel.getByText('7-Day Energy Trend', { exact: true }).boundingBox();
+    const calories = await panel.getByText('kcal remaining', { exact: true }).boundingBox();
+    const macros = await panel.getByText('Protein', { exact: true }).boundingBox();
+    const meals = await panel
+      .getByRole('heading', { name: 'Today’s meals', exact: true })
+      .boundingBox();
+    const water = await panel.getByText('Water', { exact: true }).boundingBox();
+    const trend = await panel.getByRole('button', { name: 'Last 7 days' }).boundingBox();
+    for (const box of [calories, macros, meals, water, trend]) expect(box).not.toBeNull();
 
-    expect(bentoBox).not.toBeNull();
-    expect(vesselBox).not.toBeNull();
-    expect(diaryBox).not.toBeNull();
-    expect(trendBox).not.toBeNull();
-
-    expect(bentoBox!.x).toBeLessThan(vesselBox!.x);
-    expect(diaryBox!.x).toBeLessThan(trendBox!.x);
+    expect(calories!.x).toBeLessThan(macros!.x);
+    expect(meals!.x).toBeLessThan(water!.x);
+    expect(meals!.x).toBeLessThan(trend!.x);
+    expect(water!.y).toBeLessThan(trend!.y);
   });
+
+  test('the pantry scrolls under its title, tabs, meal choice and search', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedNutritionDay(page);
+    await page.getByRole('button', { name: 'Browse the food pantry', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Log food', exact: true });
+    await dialog.getByRole('button', { name: /^Browse all/ }).scrollIntoViewIfNeeded();
+    const firstFood = dialog.getByRole('button', { name: /^Log .+ kcal$/ }).first();
+    await expect(firstFood).not.toBeInViewport();
+
+    await expect(dialog.getByRole('button', { name: 'Close Log food' })).toBeInViewport();
+    await expect(dialog.getByRole('button', { name: 'Recent', exact: true })).toBeInViewport();
+    await dialog.getByRole('button', { name: 'Lunch', exact: true }).click();
+
+    // Results of a search made from deep in the list start at the top.
+    await dialog.getByLabel('Search pantry').fill('ramen');
+    const match = dialog.getByRole('button', { name: /^Log .*Ramen.* to Lunch/ }).first();
+    await expect(match).toBeInViewport();
+    await match.click();
+    await expect(dialog.getByText(/^Logged .*Ramen.* to Lunch/)).toBeInViewport();
+  });
+
+  for (const [width, height] of [
+    [320, 640],
+    [360, 740],
+    [390, 844],
+    [430, 932],
+  ]) {
+    test(`long names and doubled text reflow at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      const todayKey = await browserLocalTodayKey(page);
+      const now = new Date().toISOString();
+      await seedSql(
+        page,
+        `INSERT INTO calorie_entries (id,food_name,calories,protein,carbs,fats,fiber,meal_type,consumed_on,created_at,updated_at,deleted_at) VALUES
+          ('cal_big_a','Slow-roasted Mediterranean chickpea and sweet potato bowl',1240,48,132,41,18,'lunch','${todayKey}','${now}','${now}',null),
+          ('cal_big_b','Protein bar ×2',402,20,44,14,6,'lunch','${todayKey}','${now}','${now}',null),
+          ('cal_big_c','Buttermilk Pancakes',520,14,78,18,0,'breakfast','${todayKey}','${now}','${now}',null);`,
+      );
+      await returnToApp(page);
+      await goToTab(page, 'calories');
+      const panel = page.locator('#sh-section-panel-calories');
+      const dialog = page.getByRole('dialog', { name: 'Log food', exact: true });
+      const meals = panel
+        .getByRole('heading', { name: 'Today’s meals', exact: true })
+        .locator('xpath=../..');
+      const trend = panel.getByRole('button', { name: 'Last 7 days', exact: true });
+      await trend.click();
+      await expect(panel.getByText('Goal 2,000 kcal/day', { exact: true })).toBeVisible();
+      expect(await layoutProblems(meals), 'meals at normal size').toEqual([]);
+
+      await doubleText(page);
+      await expect.poll(() => layoutProblems(meals), 'meals').toEqual([]);
+      await expect.poll(() => layoutProblems(trend.locator('xpath=..')), 'trend').toEqual([]);
+
+      await panel.getByRole('button', { name: 'Log food', exact: true }).first().click();
+      for (const view of ['Quick entry', 'Recent', 'Pantry']) {
+        await dialog.getByRole('button', { name: view, exact: true }).click();
+        await dialog
+          .getByRole('button', {
+            name: { 'Quick entry': /^Use /, Recent: /^Review / }[view] ?? /^Log .+ kcal$/,
+          })
+          .first()
+          .waitFor();
+        await doubleText(page);
+        await expect.poll(() => layoutProblems(dialog), view).toEqual([]);
+        for (const name of ['Close Log food', view]) {
+          await expect(dialog.getByRole('button', { name, exact: true })).toBeInViewport({
+            ratio: 1,
+          });
+        }
+      }
+    });
+  }
 
   test('macro vessels show accurate totals and remaining grams for an under-target day', async ({
     page,
@@ -107,10 +249,10 @@ test.describe('V2 Nutrition Table regression suite', () => {
     await expect(panel.getByText('40g / 65g')).toBeVisible();
     await expect(panel.getByText('25g left', { exact: true })).toBeVisible();
     await expect(panel.getByText('700', { exact: true })).toBeVisible();
-    await expect(panel.getByText('KCAL REMAINING', { exact: true })).toBeVisible();
+    await expect(panel.getByText('kcal remaining', { exact: true })).toBeVisible();
   });
 
-  test('an over-target macro vessel reports its fill percentage while the under-goal day keeps kcal remaining', async ({
+  test('an over-target macro vessel reports the grams over while the under-goal day keeps kcal remaining', async ({
     page,
   }) => {
     const todayKey = await browserLocalTodayKey(page);
@@ -126,13 +268,13 @@ test.describe('V2 Nutrition Table regression suite', () => {
 
     const panel = page.locator('#sh-section-panel-calories');
     await expect(panel.getByText('180g / 150g')).toBeVisible({ timeout: 15_000 });
-    await expect(panel.getByText('120% full', { exact: true })).toBeVisible();
+    await expect(panel.getByText('30g over', { exact: true })).toBeVisible();
     await expect(panel.getByText('110g left', { exact: true })).toBeVisible();
     await expect(panel.getByText('20g left', { exact: true })).toBeVisible();
     // Day total stays under goal.
     await expect(panel.getByText('200', { exact: true })).toBeVisible();
-    await expect(panel.getByText('KCAL REMAINING', { exact: true })).toBeVisible();
-    await expect(panel.getByText('KCAL OVER GOAL', { exact: true })).toHaveCount(0);
+    await expect(panel.getByText('kcal remaining', { exact: true })).toBeVisible();
+    await expect(panel.getByText('kcal over goal', { exact: true })).toHaveCount(0);
   });
 
   test('meal groups expose totals and immediately accessible confirmed delete', async ({
@@ -169,6 +311,7 @@ test.describe('V2 Nutrition Table regression suite', () => {
       timeout: 15_000,
     });
     await expect(panel.getByText('1,006 / 2,000 kcal')).toBeVisible({ timeout: 15_000 });
+    await expect(panel.getByRole('heading', { name: 'Today’s meals', exact: true })).toBeFocused();
     await expect(panel.getByText('994', { exact: true })).toBeVisible();
 
     const oracleTodayKey = await browserLocalTodayKey(page);
@@ -179,40 +322,42 @@ test.describe('V2 Nutrition Table regression suite', () => {
     expect(Number(rows[0]?.n)).toBe(2);
   });
 
-  test('7-Day Energy Trend is collapsed by default and expands on press', async ({ page }) => {
+  test('Last 7 days is collapsed by default and expands on press', async ({ page }) => {
     await seedNutritionDay(page);
     const panel = page.locator('#sh-section-panel-calories');
 
-    await expect(panel.getByText('Goal 2000 kcal/day', { exact: true })).toBeVisible();
+    const toggle = panel.getByRole('button', { name: 'Last 7 days', exact: true });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     // Collapsed: today's numeric bar label is not rendered yet.
-    await expect(panel.getByText('1300', { exact: true })).toHaveCount(0);
+    await expect(panel.getByText('1,300', { exact: true })).toHaveCount(0);
 
-    await panel.getByText('7-Day Energy Trend', { exact: true }).click();
-    await expect(panel.getByText('1300', { exact: true })).toBeVisible({ timeout: 15_000 });
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(panel.getByText('1,300', { exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect(panel.getByText('Goal 2,000 kcal/day', { exact: true })).toBeVisible();
   });
 
-  test('Global Pantry cards fit within 390px viewport and search filters cleanly', async ({
-    page,
-  }) => {
+  test('Pantry rows fit within 390px viewport and search filters cleanly', async ({ page }) => {
     await seedNutritionDay(page);
     const panel = page.locator('#sh-section-panel-calories');
 
-    await panel.getByText('Global Pantry (90)', { exact: true }).click();
-    const search = panel.getByPlaceholder(/Search 90 world foods/i);
+    await panel.getByRole('button', { name: 'Browse the food pantry', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Log food' });
+    const search = dialog.getByPlaceholder(/Search 90 world foods/i);
     await expect(search).toBeVisible();
     await search.fill('Ramen');
 
-    const card = panel.getByText(/Ramen/i).first();
+    const card = dialog.getByText(/Ramen/i).first();
     await expect(card).toBeVisible({ timeout: 15_000 });
     const box = await card.boundingBox();
     expect(box).not.toBeNull();
     expect(box!.x + box!.width).toBeLessThanOrEqual(390);
   });
 
-  test('SUR-07: nothing floats over the Plate a Dish modal entry fields', async ({ page }) => {
+  test('SUR-07: nothing floats over the Log food entry fields', async ({ page }) => {
     const panel = page.locator('#sh-section-panel-calories');
-    await panel.getByRole('button', { name: 'Plate Meal', exact: true }).first().click();
-    const dialog = page.getByRole('dialog', { name: 'Plate a Dish' });
+    await panel.getByRole('button', { name: 'Log food', exact: true }).first().click();
+    const dialog = page.getByRole('dialog', { name: 'Log food' });
     await expect(dialog).toBeVisible();
 
     for (const label of ['Meal name', 'Calories (kcal)', 'Protein (g)', 'Carbs (g)', 'Fat (g)']) {
@@ -225,12 +370,10 @@ test.describe('V2 Nutrition Table regression suite', () => {
     }
   });
 
-  test('a double-press on the Plate Meal primary submit writes exactly one entry', async ({
-    page,
-  }) => {
+  test('a double-press on the Log food submit writes exactly one entry', async ({ page }) => {
     await fillCaloriesMacros(page, 'Double press guard', '10', '0', '0', '0');
-    const dialog = page.getByRole('dialog', { name: 'Plate a Dish' });
-    const submit = dialog.getByRole('button', { name: 'Plate Meal', exact: true });
+    const dialog = page.getByRole('dialog', { name: 'Log food' });
+    const submit = dialog.getByRole('button', { name: 'Log food', exact: true });
     await rapidPress(submit, 2);
 
     const panel = page.locator('#sh-section-panel-calories');
@@ -250,14 +393,14 @@ test.describe('V2 Nutrition Table regression suite', () => {
     page,
   }) => {
     await fillCalorieMacrosOnly(page, '10', '0', '0', '0');
-    const dialog = page.getByRole('dialog', { name: 'Plate a Dish' });
-    await expect(dialog.getByRole('button', { name: 'Plate Meal', exact: true })).toBeDisabled();
+    const dialog = page.getByRole('dialog', { name: 'Log food' });
+    await expect(dialog.getByRole('button', { name: 'Log food', exact: true })).toBeDisabled();
     await clickCaloriesAddEntry(page);
     await expect(dialog).toBeVisible();
 
     await dialog.getByLabel('Meal name').fill('Bad kcal');
     await dialog.getByLabel('Calories (kcal)').fill('');
-    await dialog.getByRole('button', { name: 'Plate Meal', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Log food', exact: true }).click();
     await expect(dialog.getByRole('alert')).toHaveText(
       'Enter a valid calorie amount between 1 and 10,000 kcal.',
     );
@@ -280,15 +423,15 @@ test.describe('V2 Nutrition Table regression suite', () => {
 
     const panel = page.locator('#sh-section-panel-calories');
     await expect(panel.getByText('2,001 / 2,000 kcal')).toBeVisible({ timeout: 15_000 });
-    await expect(panel.getByText('+1', { exact: true })).toBeVisible();
-    await expect(panel.getByText('KCAL OVER GOAL', { exact: true })).toBeVisible();
-    await expect(panel.getByText('KCAL REMAINING', { exact: true })).toHaveCount(0);
+    await expect(panel.getByText('1', { exact: true })).toBeVisible();
+    await expect(panel.getByText('kcal over goal', { exact: true })).toBeVisible();
+    await expect(panel.getByText('kcal remaining', { exact: true })).toHaveCount(0);
 
     await page.reload({ waitUntil: 'load' });
     await goToTab(page, 'calories');
     await expect(panel.getByText('2,001 / 2,000 kcal')).toBeVisible({ timeout: 15_000 });
-    await expect(panel.getByText('+1', { exact: true })).toBeVisible();
-    await expect(panel.getByText('KCAL OVER GOAL', { exact: true })).toBeVisible();
+    await expect(panel.getByText('1', { exact: true })).toBeVisible();
+    await expect(panel.getByText('kcal over goal', { exact: true })).toBeVisible();
 
     const rows = await queryRows(
       page,
@@ -317,8 +460,8 @@ test.describe('V2 Nutrition Table regression suite', () => {
 
     const panel = page.locator('#sh-section-panel-calories');
     await expect(panel.getByText('2,400 / 2,000 kcal')).toBeVisible({ timeout: 15_000 });
-    await expect(panel.getByText('+400', { exact: true })).toBeVisible();
-    await expect(panel.getByText('KCAL OVER GOAL', { exact: true })).toBeVisible();
+    await expect(panel.getByText('400', { exact: true })).toBeVisible();
+    await expect(panel.getByText('kcal over goal', { exact: true })).toBeVisible();
 
     await panel.getByRole('button', { name: 'Remove Evening extra', exact: true }).click();
     await page
@@ -328,8 +471,8 @@ test.describe('V2 Nutrition Table regression suite', () => {
 
     await expect(panel.getByText('1,600 / 2,000 kcal')).toBeVisible({ timeout: 15_000 });
     await expect(panel.getByText('400', { exact: true })).toBeVisible();
-    await expect(panel.getByText('KCAL REMAINING', { exact: true })).toBeVisible();
-    await expect(panel.getByText('KCAL OVER GOAL', { exact: true })).toHaveCount(0);
+    await expect(panel.getByText('kcal remaining', { exact: true })).toBeVisible();
+    await expect(panel.getByText('kcal over goal', { exact: true })).toHaveCount(0);
 
     const rows = await queryRows(
       page,
@@ -356,7 +499,7 @@ test.describe('V2 Nutrition Table regression suite', () => {
     const panel = page.locator('#sh-section-panel-calories');
     await expect(panel.getByText('2,000 / 2,000 kcal')).toBeVisible({ timeout: 15_000 });
     await expect(panel.getByText('0', { exact: true })).toBeVisible();
-    await expect(panel.getByText('KCAL REMAINING', { exact: true })).toBeVisible();
-    await expect(panel.getByText('KCAL OVER GOAL', { exact: true })).toHaveCount(0);
+    await expect(panel.getByText('kcal remaining', { exact: true })).toBeVisible();
+    await expect(panel.getByText('kcal over goal', { exact: true })).toHaveCount(0);
   });
 });

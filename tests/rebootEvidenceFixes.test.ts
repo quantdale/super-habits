@@ -140,6 +140,18 @@ describe('Workout exercise demo matching & modality inference (P14, P15)', () =>
       weight: 0,
     });
     expect(sets[1]).toMatchObject({ setNumber: 2, durationSeconds: 45, weightUnit: 'lb' });
+
+    // A template load has no stored unit, so the entered number is kept, never converted.
+    const weighted: RoutineExerciseWithSets = {
+      ...ex,
+      modality: 'weighted_strength',
+      sets: [{ ...ex.sets[0], target_load: 62.5 }],
+    };
+    for (const unit of ['kg', 'lb'] as const) {
+      expect(buildInitialLiveSetsForExercise(weighted, unit)).toMatchObject([
+        { weight: 62.5, weightUnit: unit },
+      ]);
+    }
   });
 });
 

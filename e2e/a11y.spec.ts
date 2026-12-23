@@ -16,7 +16,7 @@ import { auditPage } from './helpers/a11yAudit';
  *   `sunset`).
  * - The full-screen Settings modal across Settings themes (`light`, `dark`,
  *   `cyberpunk-neon` via `superhabits.theme.mode` / `superhabits.theme.slots.v2`).
- * - The Quick Add overlay (`Add to Your Day`), ARIA tab/tabpanel wiring,
+ * - The Quick Add overlay , ARIA tab/tabpanel wiring,
  *   roving tabindex + arrow-key navigation, and modal dialog focus traps.
  */
 
@@ -209,7 +209,7 @@ test.describe('Accessibility conformance', () => {
     ).toEqual([]);
   });
 
-  // Quick Add ("Add to Your Day") is the V2 command-capture modal reachable
+  // Quick Add is the V2 command-capture modal reachable
   // from the rail, mobile header, Today hero, or Cmd/Ctrl+K.
   test('the Quick Add overlay has no AA contrast, name, id, or hidden-focus defects', async ({
     page,
@@ -219,7 +219,7 @@ test.describe('Accessibility conformance', () => {
       page.getByRole('tablist', { name: 'Section tabs' }).getByRole('tab', { name: 'Today' }),
     ).toBeVisible({ timeout: 30_000 });
     await page.getByRole('button', { name: 'Quick Add', exact: true }).first().click();
-    await expect(page.getByRole('dialog', { name: 'Add to Your Day' })).toBeVisible({
+    await expect(page.getByRole('dialog', { name: 'Quick Add' })).toBeVisible({
       timeout: 15_000,
     });
     const result = await page.evaluate(auditPage);
@@ -293,7 +293,7 @@ test.describe('Accessibility conformance', () => {
       name: 'New Habit',
       open: async (page: Page) => {
         await switchSection(page, 'habits');
-        await page.getByRole('button', { name: 'Add habit', exact: true }).first().click();
+        await page.getByRole('button', { name: 'New Habit', exact: true }).first().click();
       },
       dialogName: 'New Habit',
     },
@@ -302,19 +302,19 @@ test.describe('Accessibility conformance', () => {
       open: async (page: Page) => {
         await page.getByRole('button', { name: 'Quick Add', exact: true }).first().click();
       },
-      dialogName: 'Add to Your Day',
+      dialogName: 'Quick Add',
     },
     {
-      name: 'Plate a Dish',
+      name: 'Log food',
       open: async (page: Page) => {
         await switchSection(page, 'calories');
         await page
           .locator('#sh-section-panel-calories')
-          .getByRole('button', { name: 'Plate Meal', exact: true })
+          .getByRole('button', { name: 'Log food', exact: true })
           .first()
           .click();
       },
-      dialogName: 'Plate a Dish',
+      dialogName: 'Log food',
     },
   ]) {
     test(`the ${overlay.name} overlay traps keyboard focus`, async ({ page }) => {
@@ -452,7 +452,7 @@ test.describe('Accessibility conformance', () => {
       timeout: 30_000,
     });
     await switchSection(page, 'habits');
-    await page.getByRole('button', { name: 'Add habit', exact: true }).first().click();
+    await page.getByRole('button', { name: 'New Habit', exact: true }).first().click();
 
     const habitDialog = page.getByRole('dialog', { name: 'New Habit' });
     await expect(habitDialog).toBeVisible({ timeout: 15_000 });
@@ -468,13 +468,13 @@ test.describe('Accessibility conformance', () => {
     await switchSection(page, 'calories');
     await page
       .locator('#sh-section-panel-calories')
-      .getByRole('button', { name: 'Plate Meal', exact: true })
+      .getByRole('button', { name: 'Log food', exact: true })
       .first()
       .click();
-    const mealDialog = page.getByRole('dialog', { name: 'Plate a Dish' });
+    const mealDialog = page.getByRole('dialog', { name: 'Log food' });
     await expect(mealDialog).toBeVisible({ timeout: 15_000 });
     await expect(mealDialog).toHaveAttribute('aria-modal', 'true');
     await mealDialog.getByRole('button', { name: /Close/i }).first().click();
-    await expect(page.getByRole('dialog', { name: 'Plate a Dish' })).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'Log food' })).toHaveCount(0);
   });
 });

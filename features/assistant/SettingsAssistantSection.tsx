@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { BooleanSwitch as Switch } from '@/core/ui/BooleanSwitch';
 import { useAppTheme } from '@/core/providers/themeContext';
+import { readableAccent } from '@/core/theme/contrast';
 import { Button } from '@/core/ui/Button';
 import { ScreenSection } from '@/core/ui/ScreenSection';
 import { Text } from '@/core/ui/Text';
@@ -178,7 +179,7 @@ export function SettingsAssistantSection({ onOpenAssistant }: { onOpenAssistant?
   return (
     <ScreenSection>
       <SettingsSectionHeading
-        eyebrow="Assistant (Optional)"
+        eyebrow="Assistant (optional)"
         title="Bring your own AI model"
         accentColor={ASSISTANT_ACCENT}
       />
@@ -202,7 +203,7 @@ export function SettingsAssistantSection({ onOpenAssistant }: { onOpenAssistant?
             variant="caption"
             accessibilityRole="alert"
             className="mt-2 font-semibold"
-            style={{ color: ASSISTANT_ACCENT }}
+            style={{ color: readableAccent(ASSISTANT_ACCENT, tokens.surface) }}
           >
             {statusMessage}
           </Text>
@@ -276,10 +277,7 @@ export function SettingsAssistantSection({ onOpenAssistant }: { onOpenAssistant?
         </View>
 
         {showForm ? (
-          <View
-            className="mt-4 gap-3 rounded-2xl border p-3"
-            style={{ borderColor: tokens.border, backgroundColor: tokens.surface }}
-          >
+          <View className="mt-4 gap-3 border-t pt-4" style={{ borderColor: tokens.border }}>
             <View>
               <Text variant="caption" className="font-semibold" style={{ color: tokens.text }}>
                 Profile name
@@ -342,6 +340,14 @@ export function SettingsAssistantSection({ onOpenAssistant }: { onOpenAssistant?
                   backgroundColor: tokens.surfaceElevated,
                 }}
               />
+              <View className="mt-2 self-start">
+                <Button
+                  label={fetchingModels ? 'Fetching...' : 'Fetch models'}
+                  variant="ghost"
+                  disabled={fetchingModels}
+                  onPress={() => void handleFetchModels()}
+                />
+              </View>
               {fetchedModels.length > 0 ? (
                 <View className="mt-2 flex-row flex-wrap gap-1.5">
                   {fetchedModels.map((m) => (
@@ -349,8 +355,10 @@ export function SettingsAssistantSection({ onOpenAssistant }: { onOpenAssistant?
                       key={m}
                       onPress={() => setModelId(m)}
                       accessibilityRole="button"
-                      className="rounded-full border px-2.5 py-1"
+                      aria-pressed={modelId === m}
+                      className="justify-center rounded-full border px-3 py-1"
                       style={{
+                        minHeight: 44,
                         borderColor: modelId === m ? ASSISTANT_ACCENT : tokens.border,
                         backgroundColor: tokens.surfaceElevated,
                       }}
@@ -395,18 +403,13 @@ export function SettingsAssistantSection({ onOpenAssistant }: { onOpenAssistant?
               }}
             >
               <View className="flex-row items-center justify-between gap-3">
-                <View className="min-w-0 flex-1">
-                  <Text
-                    variant="bodyMd"
-                    className="font-semibold"
-                    style={{ color: tokens.warningText }}
-                  >
-                    Remember API key on this browser
-                  </Text>
-                  <Text variant="caption" style={{ color: tokens.warningText }}>
-                    Off by default (session-only in sessionStorage).
-                  </Text>
-                </View>
+                <Text
+                  variant="bodyMd"
+                  className="min-w-0 flex-1 font-semibold"
+                  style={{ color: tokens.warningText }}
+                >
+                  Remember API key on this browser
+                </Text>
                 <Switch
                   value={rememberKey}
                   onValueChange={setRememberKey}
@@ -421,22 +424,16 @@ export function SettingsAssistantSection({ onOpenAssistant }: { onOpenAssistant?
 
             <View className="flex-row flex-wrap gap-2">
               <Button
-                label={fetchingModels ? 'Fetching...' : 'Fetch models'}
-                variant="ghost"
-                disabled={fetchingModels}
-                onPress={() => void handleFetchModels()}
+                label={saving ? 'Saving...' : 'Save profile'}
+                color={ASSISTANT_ACCENT}
+                disabled={saving}
+                onPress={() => void handleSave()}
               />
               <Button
                 label={testing ? 'Testing...' : 'Test connection'}
                 variant="ghost"
                 disabled={testing}
                 onPress={() => void handleTestConnection()}
-              />
-              <Button
-                label={saving ? 'Saving...' : 'Save profile'}
-                color={ASSISTANT_ACCENT}
-                disabled={saving}
-                onPress={() => void handleSave()}
               />
             </View>
           </View>

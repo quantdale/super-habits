@@ -31,12 +31,12 @@ export async function seedTodoHeavy(page: Page) {
   await expect(panel.getByRole('checkbox', { name: /^Complete / }).first()).toBeVisible({
     timeout: 20_000,
   });
-  const todayLabel =
-    (await panel.getByRole('button', { name: /^Today \(\d+\)$/ }).getAttribute('aria-label')) ?? '';
+  const openLabel =
+    (await panel.getByRole('button', { name: /^Open \(\d+\)$/ }).getAttribute('aria-label')) ?? '';
   const completedLabel =
     (await panel.getByRole('button', { name: /^Completed \(\d+\)$/ }).getAttribute('aria-label')) ??
     '';
-  const open = Number(todayLabel.match(/\((\d+)\)/)?.[1] ?? 0);
+  const open = Number(openLabel.match(/\((\d+)\)/)?.[1] ?? 0);
   const completed = Number(completedLabel.match(/\((\d+)\)/)?.[1] ?? 0);
   expect(open).toBeGreaterThan(200);
   expect(completed).toBeGreaterThan(200);

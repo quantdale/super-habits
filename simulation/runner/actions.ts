@@ -84,7 +84,7 @@ const MEAL_COURSE_LABELS: Record<'breakfast' | 'lunch' | 'dinner' | 'snack', str
   breakfast: 'Breakfast',
   lunch: 'Lunch',
   dinner: 'Dinner',
-  snack: 'Snacks & Drinks',
+  snack: 'Snack',
 };
 
 /* ------------------------------------------------------------------ */
@@ -212,10 +212,7 @@ async function toggleTodoCheckboxForTitle(page: Page, title: string): Promise<vo
     timeout: 15_000,
   });
   if (switchedToCompleted) {
-    const todayChip = section.getByRole('button', { name: /^Today\b/i }).first();
-    if ((await todayChip.count()) > 0) {
-      await todayChip.click();
-    }
+    await section.getByRole('button', { name: /^Open \(\d+\)$/ }).click();
   }
 }
 
@@ -258,7 +255,7 @@ export async function actionCreateHabit(
   const section = page.locator('#sh-section-panel-habits');
   const nameField = page.getByLabel('Habit name');
   for (let attempt = 0; attempt < 3; attempt++) {
-    await section.getByRole('button', { name: 'Add habit', exact: true }).first().click();
+    await section.getByRole('button', { name: 'New Habit', exact: true }).first().click();
     try {
       await nameField.waitFor({ state: 'visible', timeout: 8_000 });
       break;
@@ -293,7 +290,7 @@ export async function actionTickHabit(
   await expect(detailsBtn).toBeVisible({ timeout: 15_000 });
   const card = detailsBtn.locator('..');
   const checkInBtn = card
-    .getByRole('button', { name: /^(?:Check In Today|Check in \+1 \(\d+\/\d+\)|Completed)$/ })
+    .getByRole('button', { name: /^(?:Check in: |\+1 \(\d+\/\d+\) |Completed: )/ })
     .first();
   await expect(checkInBtn).toBeVisible({ timeout: 15_000 });
   const times = step.times ?? 1;
@@ -317,7 +314,7 @@ export async function actionLogCalories(
   const cal = Math.max(0, Math.round(Number(step.calories) || 0));
   const carbs = Math.round(cal / 4);
   await fillCaloriesMacros(page, step.food, '0', String(carbs), '0', '0');
-  const dialog = page.getByRole('dialog').filter({ hasText: 'Log a Meal' }).first();
+  const dialog = page.getByRole('dialog').filter({ hasText: 'Log food' }).first();
   const modalScope =
     (await dialog.count()) > 0 && (await dialog.isVisible().catch(() => false)) ? dialog : page;
   const foodInput = modalScope.getByPlaceholder(/^Meal name/i).first();
@@ -325,10 +322,7 @@ export async function actionLogCalories(
   // Ensure the exact requested calorie figure is persisted even when cal is not a multiple of 4.
   if (carbs * 4 !== cal) {
     await modalScope
-      .getByText('KCAL', { exact: true })
-      .locator('..')
-      .locator('input')
-      .first()
+      .getByRole('textbox', { name: 'Calories (kcal)', exact: true })
       .fill(String(cal));
   }
   if (step.mealType) {
@@ -339,7 +333,10 @@ export async function actionLogCalories(
   await expect(activeScopedText(page, step.food)).toBeVisible({
     timeout: 15_000,
   });
-  await expect(activeScopedText(page, String(cal))).toBeVisible({ timeout: 15_000 });
+  // The diary row states its own calories; a bare number could be the day's total.
+  await expect(activeScopedText(page, `${cal.toLocaleString('en-US')} kcal`)).toBeVisible({
+    timeout: 15_000,
+  });
   return `logCalories food=${JSON.stringify(step.food)} kcal=${cal}`;
 }
 
@@ -363,16 +360,16 @@ export async function actionStartPomodoro(
   await switchSection(page, 'pomodoro');
   const mode = step.mode ?? 'focus';
   const section = page.locator('#sh-section-panel-pomodoro');
-  const toggleBtn = section
-    .getByRole('button', { name: /^(?:Engage Focus|Resume Flow|Pause Flow)$/ })
-    .first();
-  await expect(toggleBtn).toBeVisible({ timeout: 15_000 });
+  const toggleBtn = section.getByRole('button', { name: /^(?:Start|Resume|Pause)$/ }).first();
+  // Start is disabled until a stored session has been recovered. Reading it any
+  // earlier could mistake a recovered running session for an idle timer.
+  await expect(toggleBtn).toBeEnabled({ timeout: 15_000 });
   const label =
     (await toggleBtn.getAttribute('aria-label')) ?? (await toggleBtn.textContent()) ?? '';
-  if (!/Pause Flow/i.test(label)) {
+  if (!/Pause/i.test(label)) {
     await toggleBtn.click();
   }
-  await expect(section.getByRole('button', { name: 'Pause Flow', exact: true })).toBeEnabled({
+  await expect(section.getByRole('button', { name: 'Pause', exact: true })).toBeEnabled({
     timeout: 10_000,
   });
   return `startPomodoro mode=${mode}`;

@@ -33,8 +33,8 @@ test.describe('M2 — Focus Option A wall-clock & pause persistence', () => {
 
     const panel = page.locator('#sh-section-panel-pomodoro');
     // Start a default 25-minute focus session and prove wall-clock survival across studio switches.
-    await panel.getByRole('button', { name: 'Engage Focus', exact: true }).click();
-    await expect(panel.getByRole('button', { name: 'Pause Flow', exact: true })).toBeVisible({
+    await panel.getByRole('button', { name: 'Start', exact: true }).click();
+    await expect(panel.getByRole('button', { name: 'Pause', exact: true })).toBeVisible({
       timeout: 5_000,
     });
 
@@ -65,7 +65,13 @@ test.describe('M2 — Focus Option A wall-clock & pause persistence', () => {
     await expect(panel.getByText('25m logged today', { exact: true })).toBeVisible({
       timeout: 15_000,
     });
+    await panel.getByRole('button', { name: 'History, 25m logged today', exact: true }).click();
     await expect(panel.getByText('25m', { exact: true }).first()).toBeVisible();
+
+    // The live V2 session is a separate record: it is recovered still running,
+    // and the reload that reconciled the legacy timer did not log it.
+    await expect(panel.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
+    await expect(panel.getByText(/^(19|20):\d{2}$/)).toBeVisible();
 
     const rows = await queryRows(
       page,
@@ -85,22 +91,24 @@ test.describe('M2 — Focus Option A wall-clock & pause persistence', () => {
     await goToTab(page, 'pomodoro');
 
     const panel = page.locator('#sh-section-panel-pomodoro');
-    await panel.getByRole('button', { name: 'Engage Focus', exact: true }).click();
-    await expect(panel.getByRole('button', { name: 'Pause Flow', exact: true })).toBeVisible({
+    await panel.getByRole('button', { name: 'Start', exact: true }).click();
+    await expect(panel.getByRole('button', { name: 'Pause', exact: true })).toBeVisible({
       timeout: 5_000,
     });
 
     // Run 2 minutes, then pause.
     await page.clock.fastForward(2 * 60 * 1000);
-    await panel.getByRole('button', { name: 'Pause Flow', exact: true }).click();
-    await expect(panel.getByRole('button', { name: 'Resume Flow', exact: true })).toBeVisible({
+    await panel.getByRole('button', { name: 'Pause', exact: true }).click();
+    await expect(panel.getByRole('button', { name: 'Resume', exact: true })).toBeVisible({
       timeout: 5_000,
     });
 
     // Jump wall-clock 60 minutes forward while paused: countdown must stay frozen at ~23:00.
     await page.clock.fastForward(60 * 60 * 1000);
     await expect(panel.getByText(/^(22|23):\d{2}$/)).toBeVisible({ timeout: 5_000 });
-    await expect(panel.getByText('PAUSED', { exact: true })).toBeVisible();
+    const pausedAt = panel.getByText(/^Paused, (23:00|22:\d{2}) left$/);
+    await expect(pausedAt).toBeVisible();
+    const frozen = (await pausedAt.textContent()) ?? '';
 
     // Also prove boot-time Option A reconciliation never auto-completes a paused intent on reload.
     const pausedIntent = JSON.stringify({
@@ -121,6 +129,9 @@ test.describe('M2 — Focus Option A wall-clock & pause persistence', () => {
     await expect(panel.getByText('0m logged today', { exact: true })).toBeVisible({
       timeout: 15_000,
     });
+    // The paused V2 session is recovered at the same frozen time.
+    await expect(panel.getByText(frozen, { exact: true })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Resume', exact: true })).toBeVisible();
 
     const rows = await queryRows(page, 'SELECT COUNT(*) AS n FROM pomodoro_sessions');
     expect(Number(rows[0]?.n ?? 0)).toBe(0);
@@ -137,12 +148,12 @@ test.describe('M2 — Nutrition rename & meal macro logging', () => {
   test('shows Nutrition tab/heading and logs a meal with exact persisted macros', async ({
     page,
   }) => {
-    // User-facing rename: rail tab reads "Nutrition", screen heading reads "Nutrition Table".
+    // User-facing rename: rail tab reads "Nutrition", so does the screen heading.
     await expect(sectionTab(page, 'Nutrition')).toBeVisible();
     await expect(
       page
         .locator('#sh-section-panel-calories')
-        .getByText('Nutrition Table', { exact: true })
+        .getByRole('heading', { name: 'Nutrition', exact: true })
         .first(),
     ).toBeVisible();
 
@@ -181,7 +192,7 @@ test.describe('M2 — Habits optional unit & Focus session linkage', () => {
 
     // Open New Habit modal and fill name + target + optional unit.
     const habitsPanel = page.locator('#sh-section-panel-habits');
-    await habitsPanel.getByRole('button', { name: 'Add habit', exact: true }).click();
+    await habitsPanel.getByRole('button', { name: 'New Habit', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'New Habit' });
     await dialog.getByLabel('Habit name').fill('Deep Reading');
     await dialog.getByLabel('Daily target value').fill('1');
@@ -195,7 +206,7 @@ test.describe('M2 — Habits optional unit & Focus session linkage', () => {
     });
     await expect(habitsPanel.getByText(/0\/1 pages/i).first()).toBeVisible();
 
-    // Create an open task and pin it to a Focus sprint in V2 FocusObservatoryScreen.
+    // Create an open task and choose it for Focus.
     await switchSection(page, 'todos');
     await openNewTodoModal(page);
     await page.getByPlaceholder('Add a task...', { exact: true }).fill('Read chapter 4');
@@ -203,10 +214,16 @@ test.describe('M2 — Habits optional unit & Focus session linkage', () => {
 
     await switchSection(page, 'pomodoro');
     const focusPanel = page.locator('#sh-section-panel-pomodoro');
-    await focusPanel.getByRole('button', { name: 'Read chapter 4', exact: true }).click();
-    await expect(focusPanel.getByRole('button', { name: 'Unpin task', exact: true })).toBeVisible();
+    await focusPanel.getByRole('button', { name: 'Choose a task', exact: true }).click();
+    await page
+      .getByRole('dialog', { name: 'Choose a task' })
+      .getByRole('radio', { name: 'Read chapter 4', exact: true })
+      .click();
+    await expect(
+      focusPanel.getByRole('button', { name: 'Change task, now Read chapter 4', exact: true }),
+    ).toBeVisible();
 
-    // Log a 25m focus block pinned to the task.
+    // Log a 25m focus block credited to the task.
     await focusPanel.getByRole('button', { name: 'Log 25m', exact: true }).click();
     const continueBtn = page.getByRole('button', { name: 'Continue', exact: true }).first();
     await expect(continueBtn).toBeVisible({ timeout: 10_000 });

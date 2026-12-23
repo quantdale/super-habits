@@ -1,4 +1,7 @@
-import { createContext, useContext } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
+
+/** How long an error message stays on screen. */
+export const ERROR_MESSAGE_MS = 3800;
 
 export type SoundKind =
   'pop' | 'complete' | 'celebrate' | 'tap' | 'chime' | 'splash' | 'combo' | 'tick' | 'fanfare';
@@ -7,6 +10,8 @@ export type MilestonePayload = {
   title: string;
   subtitle: string;
   xp?: number;
+  /** Finished artwork to show instead of the stock badge. */
+  art?: ReactNode;
   badgeKind?: 'flame' | 'focus' | 'mover' | 'star' | 'bloom' | 'hydration';
   accentColor?: string;
   ctaLabel?: string;

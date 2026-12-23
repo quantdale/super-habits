@@ -8,7 +8,7 @@ import { fillCaloriesMacros } from './helpers/forms';
  * WM2.3 data-entry determinism on V2 Living Sanctuary:
  *
  * 1. Deterministic submit ownership — a rapid second activation of an
- *    in-flight submit (`Plate Meal`) MUST NOT create a second row.
+ *    in-flight submit (`Log food`) MUST NOT create a second row.
  * 2. Deterministic modal transitions — at most one modal layer is ever
  *    interactive; contextual modals, Quick Add, World Picker -> Settings, and
  *    Settings close transitions leave no interactive ghost dialog behind.
@@ -25,13 +25,13 @@ test.describe('WM2.3 data-entry determinism', () => {
     await goToTab(page, 'calories');
   });
 
-  test('double-activating Plate Meal in rapid succession creates exactly one row', async ({
+  test('double-activating Log food in rapid succession creates exactly one row', async ({
     page,
   }) => {
     await fillCaloriesMacros(page, 'Guarded oats', '10', '40', '5', '5');
 
-    const modal = page.getByRole('dialog').filter({ hasText: 'Log a Meal' }).first();
-    const plateButton = modal.getByRole('button', { name: 'Plate Meal', exact: true }).last();
+    const modal = page.getByRole('dialog', { name: 'Log food' });
+    const plateButton = modal.getByRole('button', { name: 'Log food', exact: true }).last();
     await plateButton.click({ force: true });
     // Second activation lands while the first submission is still in flight
     // (persist + refresh + modal close). The synchronous ref guard must swallow it.
@@ -44,12 +44,12 @@ test.describe('WM2.3 data-entry determinism', () => {
     await expect(panel.getByText('Guarded oats', { exact: true }).first()).toBeVisible({
       timeout: 15_000,
     });
-    await expect(panel.getByText('Plated Meals (1)', { exact: true })).toBeVisible({
+    await expect(panel.getByRole('button', { name: /^Log .+, 1 entry, 235 kcal$/ })).toBeVisible({
       timeout: 15_000,
     });
     // 2000 - 235 = 1765 kcal remaining (a duplicate would read 1530).
-    await expect(panel.getByText('1765', { exact: true })).toBeVisible({ timeout: 15_000 });
-    await expect(panel.getByText('1530', { exact: true })).toHaveCount(0);
+    await expect(panel.getByText('1,765', { exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect(panel.getByText('1,530', { exact: true })).toHaveCount(0);
 
     // Row oracle: exactly one row persisted in SQLite.
     const rows = await queryRows(
@@ -68,7 +68,7 @@ test.describe('WM2.3 data-entry determinism', () => {
     // 1. Contextual modal opens cleanly with exactly one dialog layer and dismisses cleanly.
     await page
       .locator('#sh-section-panel-habits')
-      .getByRole('button', { name: 'Add habit', exact: true })
+      .getByRole('button', { name: 'New Habit', exact: true })
       .click();
     const habitDialog = page.getByRole('dialog', { name: 'New Habit' });
     await expect(habitDialog).toBeVisible({ timeout: 15_000 });
@@ -84,8 +84,8 @@ test.describe('WM2.3 data-entry determinism', () => {
     // 2. Modal-to-modal transition: World Picker -> Settings & Backup closes the
     //    World dialog cleanly so only Settings remains mounted.
     await goToTab(page, 'overview');
-    await page.getByRole('button', { name: 'Choose world theme', exact: true }).click();
-    const worldDialog = page.getByRole('dialog', { name: 'Choose Your World' });
+    await page.getByRole('button', { name: 'Themes', exact: true }).click();
+    const worldDialog = page.getByRole('dialog', { name: 'Themes' });
     await expect(worldDialog).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole('dialog')).toHaveCount(1);
 
@@ -101,7 +101,7 @@ test.describe('WM2.3 data-entry determinism', () => {
 
     // 3. Quick Add opens and dismisses cleanly with no orphaned dialog.
     await page.getByRole('button', { name: 'Quick Add', exact: true }).first().click();
-    const quickDialog = page.getByRole('dialog', { name: 'Add to Your Day' });
+    const quickDialog = page.getByRole('dialog', { name: 'Quick Add' });
     await expect(quickDialog).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole('dialog')).toHaveCount(1);
     await quickDialog.getByRole('button', { name: 'Cancel', exact: true }).click();

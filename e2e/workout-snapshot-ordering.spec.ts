@@ -5,13 +5,13 @@ import { queryRows, returnToApp, runSql } from './helpers/dbHarness';
 import { fillRoutineName } from './helpers/forms';
 
 /**
- * Snapshot sequencer proof on live V2 (`useRebootData.refreshAll` P08 sequence
- * guard: `const seq = ++refreshSeqRef.current; if (seq !== refreshSeqRef.current) return;`).
+ * Snapshot sequencer proof on live V2 (`useRebootData` P08 sequence guard: each
+ * slice keeps its own counter, and only a newer read of that slice discards a result).
  *
  * When two `refreshAll()` sweeps overlap (e.g. a delayed older foreground
  * refresh vs a newer refresh after creating a second routine), an init-script
  * delays ONLY the older `SELECT * FROM routine_exercises` worker response by
- * 1.8s. Once the delayed stale response arrives, `refreshSeqRef` rejects it so
+ * 1.8s. Once the delayed stale response arrives, the workout counter rejects it so
  * the newer routine deck is never reverted to the stale snapshot.
  */
 
@@ -160,7 +160,7 @@ test.describe('workout refresh snapshot ordering', () => {
     await dialog.getByRole('button', { name: 'Save Routine', exact: true }).click();
     await expect(dialog).toBeHidden({ timeout: 15_000 });
 
-    // Trigger a newer refreshAll so refreshSeqRef advances past the held read.
+    // Trigger a newer refreshAll so the workout counter advances past the held read.
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
 
     await expect(panel.getByText('Newer Routine', { exact: true }).first()).toBeVisible({

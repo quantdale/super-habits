@@ -10,7 +10,7 @@ import { goToTab } from './helpers/navigation';
 
 async function openQuickAdd(page: Page) {
   await page.getByRole('button', { name: 'Quick Add', exact: true }).first().click();
-  const dialog = page.getByRole('dialog', { name: 'Add to Your Day' });
+  const dialog = page.getByRole('dialog', { name: 'Quick Add' });
   await expect(dialog).toBeVisible({ timeout: 20_000 });
   await expect(dialog.getByPlaceholder('e.g. Ship landing page polish')).toBeVisible({
     timeout: 10_000,
@@ -39,7 +39,7 @@ test.describe('Quick capture: re-selecting the current type', () => {
     await expect(title).toBeVisible();
     await expect(title).toHaveValue('Keep this typed task');
 
-    await dialog.getByRole('button', { name: 'Capture', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Add', exact: true }).click();
     await expect(dialog).toBeHidden({ timeout: 10_000 });
     await expect(page.getByText('Keep this typed task', { exact: true }).first()).toBeVisible({
       timeout: 10_000,

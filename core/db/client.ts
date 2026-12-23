@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import * as SQLite from 'expo-sqlite';
 import { trackDatabaseActivity } from '@/core/db/databaseActivity';
+import { retryReleasedCalls } from '@/core/db/releasedStatementRetry';
 import { appMetaKeys, getAppMetaText, setAppMetaText } from '@/core/db/appMeta';
 import { timestampToLocalDateKey, toDateKey } from '@/lib/time';
 import { BACKFILL_TODO_RECURRENCE_SERIES_SQL } from './todoRecurrenceMigration';
@@ -1182,7 +1183,9 @@ async function refuseNewerSchema(database: SQLite.SQLiteDatabase): Promise<void>
 async function openAndBootstrap(): Promise<SQLite.SQLiteDatabase> {
   // Every async call on the app handle is tracked so applying a PWA update
   // can wait for in-flight writes (core/db/databaseActivity.ts and lib/pendingLocalWork.ts).
-  const database = trackDatabaseActivity(await SQLite.openDatabaseAsync('superhabits.db'));
+  const database = trackDatabaseActivity(
+    retryReleasedCalls(await SQLite.openDatabaseAsync('superhabits.db')),
+  );
   try {
     await refuseNewerSchema(database);
     for (const statement of bootstrapStatements) {

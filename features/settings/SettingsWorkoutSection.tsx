@@ -1,6 +1,7 @@
 import { Text } from '@/core/ui/Text';
 import { useCallback, useEffect, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
+import { emitSectionRefresh } from '@/core/notifications/sectionRefreshBus';
 import { size } from '@/core/theme/designTokens';
 import { SECTION_COLORS } from '@/constants/sectionColors';
 import { useAppTheme } from '@/core/providers/themeContext';
@@ -8,7 +9,7 @@ import { readableAccent, tintOver } from '@/core/theme/contrast';
 import type { WorkoutEffortScale, WorkoutWeightUnit } from '@/core/db/types';
 import { enqueueBackupSettingsRecord } from '@/core/sync/syncedMutation';
 import {
-  getWorkoutPreferences,
+  readWorkoutPreferences,
   saveWorkoutPreferences,
   type WorkoutPreferences,
 } from '@/features/workout/workout.data';
@@ -25,7 +26,9 @@ const ACCENT = SECTION_COLORS.workout;
  */
 export function SettingsWorkoutSection() {
   const { tokens } = useAppTheme();
-  const accentText = readableAccent(ACCENT, tintOver(tokens.surfaceElevated, ACCENT, 0.18), 7);
+  // As in `core/ui/PillChip`: the choice is filled and outlined, the others are plain.
+  const activeFace = tintOver(tokens.surface, ACCENT, 0.18);
+  const accentText = readableAccent(ACCENT, activeFace, 7);
   const [effortScale, setEffortScale] = useState<WorkoutEffortScale>('off');
   const [trainingWeightUnit, setTrainingWeightUnit] = useState<WorkoutWeightUnit>('kg');
   const [workoutPreferences, setWorkoutPreferences] = useState<WorkoutPreferences | null>(null);
@@ -37,7 +40,7 @@ export function SettingsWorkoutSection() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const prefs = await getWorkoutPreferences();
+      const prefs = await readWorkoutPreferences();
       setWorkoutPreferences(prefs);
       setEffortScale(prefs.effortScale);
       setTrainingWeightUnit(prefs.trainingWeightUnit ?? 'kg');
@@ -61,7 +64,7 @@ export function SettingsWorkoutSection() {
     try {
       // Always merge against latest persisted preferences so changes made in
       // SettingsNotificationsSection during the same visit are never overwritten.
-      const current = await getWorkoutPreferences();
+      const current = await readWorkoutPreferences();
       const next: WorkoutPreferences = { ...current, effortScale: nextScale };
       await saveWorkoutPreferences(next);
       setWorkoutPreferences(next);
@@ -87,9 +90,12 @@ export function SettingsWorkoutSection() {
     setError(null);
     setSavedNote(null);
     try {
-      const current = await getWorkoutPreferences();
+      const current = await readWorkoutPreferences();
       const next: WorkoutPreferences = { ...current, trainingWeightUnit: nextUnit };
       await saveWorkoutPreferences(next);
+      // A session captures the unit when it starts, so the studio underneath must
+      // learn about the change now, not after Settings closes.
+      emitSectionRefresh(['workout']);
       setWorkoutPreferences(next);
       setTrainingWeightUnit(nextUnit);
       void enqueueBackupSettingsRecord().catch((err: unknown) =>
@@ -106,36 +112,32 @@ export function SettingsWorkoutSection() {
 
   return (
     <ScreenSection>
-      <SettingsSectionHeading
-        eyebrow="Workout defaults"
-        title="Training preferences"
-        accentColor={ACCENT}
-      />
+      <SettingsSectionHeading title="Training preferences" accentColor={ACCENT} />
       <SettingsGroup accentColor={ACCENT}>
         <View>
           <Text variant="bodyMd" className="font-bold">
             Set effort scale
           </Text>
           <Text variant="caption" tone="muted">
-            Choose an optional scale to record with each guided set. Historical entries keep their
-            scale.
+            Optional rating for each guided set. Past entries keep their scale.
           </Text>
           <View className="mt-2 flex-row flex-wrap gap-2">
             {(['off', 'rir', 'rpe'] as WorkoutEffortScale[]).map((scale) => {
-              const active = effortScale === scale;
+              const active = workoutPreferences !== null && effortScale === scale;
               return (
                 <Pressable
                   key={scale}
                   accessibilityRole="button"
                   accessibilityLabel={`Set effort scale ${scale.toUpperCase()}`}
                   accessibilityState={{ selected: active }}
+                  aria-pressed={active}
                   disabled={loading || saving || workoutPreferences === null}
                   onPress={() => void handleChangeEffortScale(scale)}
                   className="justify-center rounded-xl border px-3 py-2"
                   style={{
                     minHeight: Platform.OS === 'web' ? size.webTouchTargetMin : undefined,
-                    borderColor: active ? ACCENT : tokens.border,
-                    backgroundColor: active ? `${ACCENT}18` : tokens.surfaceElevated,
+                    borderColor: active ? accentText : tokens.border,
+                    backgroundColor: active ? activeFace : tokens.surface,
                   }}
                 >
                   <Text
@@ -156,24 +158,25 @@ export function SettingsWorkoutSection() {
             Training weight unit
           </Text>
           <Text variant="caption" tone="muted">
-            Display unit for workout sets and routines. Changing units never alters historical logs.
+            For sets and routines. Past logs never change.
           </Text>
           <View className="mt-2 flex-row flex-wrap gap-2">
             {(['kg', 'lb'] as WorkoutWeightUnit[]).map((unit) => {
-              const active = trainingWeightUnit === unit;
+              const active = workoutPreferences !== null && trainingWeightUnit === unit;
               return (
                 <Pressable
                   key={unit}
                   accessibilityRole="button"
                   accessibilityLabel={`Training weight unit ${unit}`}
                   accessibilityState={{ selected: active }}
+                  aria-pressed={active}
                   disabled={loading || saving || workoutPreferences === null}
                   onPress={() => void handleChangeWeightUnit(unit)}
                   className="justify-center rounded-xl border px-3 py-2"
                   style={{
                     minHeight: Platform.OS === 'web' ? size.webTouchTargetMin : undefined,
-                    borderColor: active ? ACCENT : tokens.border,
-                    backgroundColor: active ? `${ACCENT}18` : tokens.surfaceElevated,
+                    borderColor: active ? accentText : tokens.border,
+                    backgroundColor: active ? activeFace : tokens.surface,
                   }}
                 >
                   <Text

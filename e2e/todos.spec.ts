@@ -125,6 +125,40 @@ test.describe('Todos', () => {
     expect(rows[0]?.deleted_at).not.toBeNull();
   });
 
+  test('completing or deleting by keyboard moves focus to the next task, then the heading', async ({
+    page,
+  }) => {
+    const ts = '2026-08-10T08:00:00.000Z';
+    const rows = ['First', 'Second', 'Third'].map(
+      (title, i) => `('todo_focus_${i}', '${title}', 0, 'normal', ${i}, '${ts}', '${ts}')`,
+    );
+    await runSql(
+      page,
+      `INSERT INTO todos (id, title, completed, priority, sort_order, created_at, updated_at)
+       VALUES ${rows.join(', ')};`,
+    );
+    await returnToApp(page);
+    await goToTab(page, 'todos');
+    const panel = page.locator('#sh-section-panel-todos');
+    const boxes = panel.getByRole('checkbox', { name: /^Complete / });
+    await expect(boxes).toHaveCount(3);
+    const names = await boxes.evaluateAll((all) => all.map((el) => el.getAttribute('aria-label')!));
+    const box = (i: number) => panel.getByRole('checkbox', { name: names[i], exact: true });
+
+    await box(0).focus();
+    await page.keyboard.press('Space');
+    await expect(boxes).toHaveCount(2);
+    await expect(box(1)).toBeFocused();
+
+    await deleteTodoViaUi(page, names[1].replace('Complete ', ''));
+    await expect(boxes).toHaveCount(1);
+    await expect(box(2)).toBeFocused();
+
+    await page.keyboard.press('Space');
+    await expect(boxes).toHaveCount(0);
+    await expect(panel.getByRole('heading', { name: 'Tasks', exact: true })).toBeFocused();
+  });
+
   test('todo persists after hard reload', async ({ page }) => {
     const panel = page.locator('#sh-section-panel-todos');
     await openNewTodoModal(page);
@@ -194,14 +228,14 @@ test.describe('Todos', () => {
     await seedUndatedDailyTodo(page, 'todo_rec_undated_1', 'rec_undated_1', 'Daily undated');
     const panel = page.locator('#sh-section-panel-todos');
     await expect(panel.getByText('Daily undated', { exact: true }).first()).toBeVisible();
-    await expect(panel.getByRole('button', { name: 'Today (1)', exact: true })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Open (1)', exact: true })).toBeVisible();
 
     await page.reload();
     await page.waitForLoadState('load');
     await goToTab(page, 'todos');
 
     await expect(panel.getByText('Daily undated', { exact: true }).first()).toBeVisible();
-    await expect(panel.getByRole('button', { name: 'Today (1)', exact: true })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Open (1)', exact: true })).toBeVisible();
 
     const rows = await queryRows(
       page,
@@ -223,7 +257,7 @@ test.describe('Todos', () => {
     await expect(panel.getByRole('button', { name: 'Completed (1)', exact: true })).toBeVisible({
       timeout: 10_000,
     });
-    await expect(panel.getByRole('button', { name: 'Today (1)', exact: true })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Open (1)', exact: true })).toBeVisible();
 
     const rows = await queryRows(
       page,
@@ -250,7 +284,7 @@ test.describe('Todos', () => {
     await expect(panel.getByRole('button', { name: 'Completed (1)', exact: true })).toBeVisible({
       timeout: 10_000,
     });
-    await expect(panel.getByRole('button', { name: 'Today (1)', exact: true })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Open (1)', exact: true })).toBeVisible();
 
     // Reopening from Completed must retract the spawned copy.
     await panel.getByRole('button', { name: 'Completed (1)', exact: true }).click();
@@ -263,8 +297,8 @@ test.describe('Todos', () => {
     await expect(panel.getByRole('button', { name: 'Completed (0)', exact: true })).toBeVisible({
       timeout: 10_000,
     });
-    await expect(panel.getByRole('button', { name: 'Today (1)', exact: true })).toBeVisible();
-    await panel.getByRole('button', { name: 'Today (1)', exact: true }).click();
+    await expect(panel.getByRole('button', { name: 'Open (1)', exact: true })).toBeVisible();
+    await panel.getByRole('button', { name: 'Open (1)', exact: true }).click();
     await expect(
       panel.getByRole('checkbox', { name: 'Complete Daily review', exact: true }),
     ).toHaveCount(1);

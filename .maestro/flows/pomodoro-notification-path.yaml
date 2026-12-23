@@ -16,9 +16,9 @@ tags:
     timeout: 8000
 - tapOn:
     text: 'Focus'
-    childOf:
+    below:
       text: 'Section tabs'
-- tapOn: 'Start focus'
+- tapOn: 'Start'
 - assertVisible: 'Pause'
 - pressKey: home
 - launchApp:

@@ -34,7 +34,7 @@ test('inline task add control stays centred and meets hit-area bounds across vie
         await input.fill(title);
         const action = title
           ? panel.getByRole('button', { name: 'Add', exact: true })
-          : panel.getByRole('button', { name: 'Toggle task options', exact: true });
+          : panel.getByRole('button', { name: 'Priority & note', exact: true });
         await expect(action).toBeVisible();
         await expect(action).toBeEnabled();
         await expect(action).toHaveAttribute('tabindex', '0');

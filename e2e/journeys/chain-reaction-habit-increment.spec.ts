@@ -45,9 +45,8 @@ async function selectCompletedTab(page: Page): Promise<void> {
   await expect(chip).toBeVisible({ timeout: 15_000 });
   const count = Number(/\((\d+)\)/.exec((await chip.getAttribute('aria-label')) ?? '')?.[1] ?? 0);
   await chip.click();
-  // FilterChip's selected state is not exposed to the web a11y tree
-  // (RN-web ignores accessibilityState), so assert the observable list state:
-  // the Completed view lists only reopenable rows.
+  await expect(chip).toHaveAttribute('aria-pressed', 'true');
+  // The Completed view lists only reopenable rows.
   await expect(panel.getByRole('checkbox', { name: /^Complete / })).toHaveCount(0);
   if (count > 0) {
     await expect(panel.getByRole('checkbox', { name: /^Reopen / }).first()).toBeVisible();
@@ -56,11 +55,12 @@ async function selectCompletedTab(page: Page): Promise<void> {
 
 async function selectOpenTab(page: Page): Promise<void> {
   const panel = page.locator('#sh-section-panel-todos');
-  const chip = panel.getByRole('button', { name: /^Today \(\d+\)$/ }).first();
+  const chip = panel.getByRole('button', { name: /^Open \(\d+\)$/ }).first();
   await expect(chip).toBeVisible({ timeout: 15_000 });
   const count = Number(/\((\d+)\)/.exec((await chip.getAttribute('aria-label')) ?? '')?.[1] ?? 0);
   await chip.click();
-  // Observable list state (see selectCompletedTab): only open rows render.
+  await expect(chip).toHaveAttribute('aria-pressed', 'true');
+  // Only open rows render.
   await expect(panel.getByRole('checkbox', { name: /^Reopen / })).toHaveCount(0);
   if (count > 0) {
     await expect(panel.getByRole('checkbox', { name: /^Complete / }).first()).toBeVisible();
@@ -70,7 +70,7 @@ async function selectOpenTab(page: Page): Promise<void> {
 async function createTargetHabit(page: Page): Promise<void> {
   await switchSection(page, 'habits');
   const panel = page.locator('#sh-section-panel-habits');
-  await panel.getByRole('button', { name: 'Add habit', exact: true }).first().click();
+  await panel.getByRole('button', { name: 'New Habit', exact: true }).first().click();
   await page.getByLabel('Habit name').fill(TARGET);
   await page.getByLabel('Daily target value').fill('1');
   await page.getByRole('button', { name: 'Create Habit', exact: true }).click();
@@ -158,12 +158,12 @@ defineJourney({
         const panel = page.locator('#sh-section-panel-todos');
         await selectCompletedTab(page);
         await toggleTodo(page, SOURCE);
-        await expect(panel.getByRole('button', { name: 'Today (1)', exact: true })).toBeVisible({
+        await expect(panel.getByRole('button', { name: 'Open (1)', exact: true })).toBeVisible({
           timeout: 10_000,
         });
         await selectOpenTab(page);
         await toggleTodo(page, SOURCE);
-        await expect(panel.getByRole('button', { name: 'Today (0)', exact: true })).toBeVisible({
+        await expect(panel.getByRole('button', { name: 'Open (0)', exact: true })).toBeVisible({
           timeout: 10_000,
         });
         await expect(page.getByText(`Added progress to ${TARGET}.`, { exact: true })).toBeVisible({

@@ -11,9 +11,14 @@ export function WorkoutReminderHost() {
   const dayGeneration = useDayRolloverGeneration();
   const reconcile = useCallback(async () => {
     if (!authBootstrapReady) return;
-    const result = await reconcileWorkoutDayReminder();
-    if (result.status === 'permission_denied') {
-      console.warn('[workout-reminders] notification permission is unavailable');
+    try {
+      const result = await reconcileWorkoutDayReminder();
+      if (result.status === 'permission_denied') {
+        console.warn('[workout-reminders] notification permission is unavailable');
+      }
+    } catch (err) {
+      // The schedule is unchanged. The next foreground, new day or plan change tries again.
+      console.warn('[workout-reminders] schedule not updated:', err);
     }
   }, [authBootstrapReady]);
 

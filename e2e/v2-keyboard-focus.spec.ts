@@ -16,8 +16,8 @@ import { seedFixture } from './helpers/seed';
  *     its unfocused baseline), and Tab never lands on a control the user
  *     cannot see (`aria-hidden`/`inert`/CSS-hidden ancestor, or a box parked
  *     outside the viewport).
- *  2. **Overlay contract** — V2 modal dialogs (`New Habit`, `Add to Your Day`,
- *     `Plate a Dish`, `Settings`) trap focus while open, close on Escape, and
+ *  2. **Overlay contract** — V2 modal dialogs (`New Habit`, `Quick Add`,
+ *     `Log food`, `Settings`) trap focus while open, close on Escape, and
  *     return focus to the control that opened them.
  *  3. **Key parity** — Enter and Space activate interactive controls (task
  *     completion checkbox, habit check-in, section rail tab, focus preset).
@@ -310,12 +310,12 @@ const OVERLAYS: Record<
   OverlayName,
   { section: SectionKey; dialog: string; opener: string; scopePanel?: boolean }
 > = {
-  'new-habit': { section: 'habits', dialog: 'New Habit', opener: 'Add habit' },
-  'quick-add': { section: 'overview', dialog: 'Add to Your Day', opener: 'Quick Add' },
+  'new-habit': { section: 'habits', dialog: 'New Habit', opener: 'New Habit' },
+  'quick-add': { section: 'overview', dialog: 'Quick Add', opener: 'Quick Add' },
   'plate-dish': {
     section: 'calories',
-    dialog: 'Plate a Dish',
-    opener: 'Plate Meal',
+    dialog: 'Log food',
+    opener: 'Log food',
     scopePanel: true,
   },
   settings: { section: 'overview', dialog: 'Settings', opener: 'Open settings' },
@@ -432,13 +432,11 @@ test('a habit check-in and focus preset buttons activate on Enter and Space', as
   // Habits: RitualCheckButton (`role="button"`) toggles completion via Space and Undo via Enter.
   await showSection(page, 'habits');
   const habitsPanel = page.locator('#sh-section-panel-habits');
-  const checkInBtn = habitsPanel
-    .getByRole('button', { name: 'Check In Today', exact: true })
-    .first();
+  const checkInBtn = habitsPanel.getByRole('button', { name: /^Check in: / }).first();
   await expect(checkInBtn).toBeVisible({ timeout: 20_000 });
   await focusAsKeyboardUser(page, checkInBtn);
   await page.keyboard.press('Space');
-  const undoBtn = habitsPanel.getByRole('button', { name: 'Undo check-in', exact: true }).first();
+  const undoBtn = habitsPanel.getByRole('button', { name: /^Undo check-in for / }).first();
   await expect(undoBtn, 'Space checks the habit in like a click').toBeVisible({ timeout: 15_000 });
   await focusAsKeyboardUser(page, undoBtn);
   await page.keyboard.press('Enter');
@@ -446,15 +444,19 @@ test('a habit check-in and focus preset buttons activate on Enter and Space', as
     timeout: 15_000,
   });
 
-  // Focus: preset detent buttons activate on both Space and Enter.
+  // Focus: the Presets disclosure and its buttons activate on both Space and Enter.
   await showSection(page, 'pomodoro');
   const focusPanel = page.locator('#sh-section-panel-pomodoro');
-  const reset5m = focusPanel.getByRole('button', { name: '5m Reset', exact: true });
+  const presets = focusPanel.getByRole('button', { name: 'Presets', exact: true });
+  await focusAsKeyboardUser(page, presets);
+  await page.keyboard.press('Enter');
+  const reset5m = focusPanel.getByRole('button', { name: '5 min', exact: true });
+  await expect(reset5m).toBeVisible({ timeout: 10_000 });
   await focusAsKeyboardUser(page, reset5m);
   await page.keyboard.press('Space');
   await expect(focusPanel.getByText('05:00', { exact: true })).toBeVisible({ timeout: 10_000 });
 
-  const sprint15m = focusPanel.getByRole('button', { name: '15m Sprint', exact: true });
+  const sprint15m = focusPanel.getByRole('button', { name: '15 min', exact: true });
   await focusAsKeyboardUser(page, sprint15m);
   await page.keyboard.press('Enter');
   await expect(focusPanel.getByText('15:00', { exact: true })).toBeVisible({ timeout: 10_000 });

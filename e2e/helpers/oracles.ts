@@ -8,12 +8,13 @@ import {
 import { TAB_LABELS } from './navigation';
 
 const SECTION_HEADINGS: Record<keyof typeof TAB_LABELS, string | RegExp> = {
-  overview: /Good (morning|afternoon|evening)/i,
+  // The greeting gives way to the outcome once everything due is finished.
+  overview: /Good (morning|afternoon|evening)|All done today/i,
   todos: 'Tasks',
   habits: 'Habits',
-  pomodoro: 'Focus Chronometer',
+  pomodoro: 'Focus',
   workout: /Workout Arena|LIVE SESSION/i,
-  calories: 'Nutrition Table',
+  calories: 'Nutrition',
   momentum: 'Passport',
   health: 'Health',
 };
@@ -221,7 +222,7 @@ export async function expectAcrossSurfaces(
 /**
  * Switch the active section WITHOUT reloading (the app is a single page; the
  * tab rail Pressables change local state). Use this inside journeys where a
- * reload would destroy in-memory state (e.g. a running Pomodoro).
+ * reload would destroy in-memory state (e.g. a live workout).
  */
 export async function switchSection(page: Page, tab: keyof typeof TAB_LABELS): Promise<void> {
   if (tab === 'health') {

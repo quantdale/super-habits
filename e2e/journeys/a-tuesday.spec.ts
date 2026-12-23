@@ -3,7 +3,7 @@ import { defineJourney } from '../helpers/journey';
 import { expectRows, expectRowsEventually, switchSection } from '../helpers/oracles';
 import { returnToApp } from '../helpers/dbHarness';
 import { clickCaloriesAddEntry, fillCaloriesMacros } from '../helpers/forms';
-import { openNewTodoModal, sectionTab, submitTodoModal } from '../helpers/navigation';
+import { openNewTodoModal, openTodayActivity, submitTodoModal } from '../helpers/navigation';
 
 /**
  * J1 — "A Tuesday" (task 4.1, priority P1, tagged @p0).
@@ -96,18 +96,17 @@ defineJourney({
           (rows) => setActingStore('calTodayBaseSum', Number(rows[0]?.n)),
         );
 
-        // Assert the Overview surfaces & rail badges reflect those rows.
-        await returnToApp(page);
-        await switchSection(page, 'overview');
+        // Assert the Overview surfaces reflect those rows.
+        await expectOpenTasks(page, 8);
         const overviewPanel = page.locator('#sh-section-panel-overview');
-        await expect(sectionTab(page, 'Tasks')).toContainText('8');
+        await openTodayActivity(page);
         await expect(overviewPanel.getByText('600 kcal', { exact: true }).first()).toBeVisible();
         const todayFocusMinBase = getActingStore<number>('todayFocusMinBase');
         await expect(
           overviewPanel.getByText(`${todayFocusMinBase}m`, { exact: true }).first(),
         ).toBeVisible();
 
-        // Second, independent surface: Focus Chronometer's today summary.
+        // Second, independent surface: Focus's today summary.
         await switchSection(page, 'pomodoro');
         await expect(
           page
@@ -156,10 +155,9 @@ defineJourney({
           expect(Number(rows[0]?.n)).toBe(getActingStore<number>('pomodoroBase')),
         );
 
-        // Second surface: Overview & rail Tasks/Focus aggregates must be unchanged.
-        await returnToApp(page);
-        await switchSection(page, 'overview');
-        await expect(sectionTab(page, 'Tasks')).toContainText('8');
+        // Second surface: Overview Tasks/Focus aggregates must be unchanged.
+        await expectOpenTasks(page, 8);
+        await openTodayActivity(page);
         await expect(
           page
             .locator('#sh-section-panel-overview')
@@ -204,7 +202,7 @@ defineJourney({
           (rows) => setActingStore('todosPendingAfterAdd', Number(rows[0]?.n)),
         );
 
-        // Immediate UI + second surface: Overview & rail badge reflect the new pending count.
+        // Immediate UI + second surface: Overview and Tasks reflect the new pending count.
         await returnToApp(page);
         await switchSection(page, 'todos');
         await expect(
@@ -213,10 +211,7 @@ defineJourney({
             .getByText('Buy groceries', { exact: true })
             .first(),
         ).toBeVisible();
-        await switchSection(page, 'overview');
-        await expect(sectionTab(page, 'Tasks')).toContainText(
-          String(getActingStore<number>('todosPendingAfterAdd')),
-        );
+        await expectOpenTasks(page, getActingStore<number>('todosPendingAfterAdd'));
       },
     },
     {
@@ -224,7 +219,7 @@ defineJourney({
       run: async ({ page }) => {
         await switchSection(page, 'calories');
         await fillCaloriesMacros(page, 'Scrambled eggs 🍳', '12', '1', '8', '0');
-        const dialog = page.getByRole('dialog').filter({ hasText: 'Log a Meal' }).first();
+        const dialog = page.getByRole('dialog', { name: 'Log food' });
         await dialog.getByRole('button', { name: 'Breakfast', exact: true }).click();
         await clickCaloriesAddEntry(page);
 
@@ -270,6 +265,7 @@ defineJourney({
         ).toBeVisible();
 
         await switchSection(page, 'overview');
+        await openTodayActivity(page);
         await expect(
           page
             .locator('#sh-section-panel-overview')
@@ -283,10 +279,10 @@ defineJourney({
       run: async ({ page }) => {
         await switchSection(page, 'pomodoro');
         const focusPanel = page.locator('#sh-section-panel-pomodoro');
-        await focusPanel.getByRole('button', { name: 'Engage Focus', exact: true }).click();
-        await expect(
-          focusPanel.getByRole('button', { name: 'Pause Flow', exact: true }),
-        ).toBeVisible({ timeout: 5_000 });
+        await focusPanel.getByRole('button', { name: 'Start', exact: true }).click();
+        await expect(focusPanel.getByRole('button', { name: 'Pause', exact: true })).toBeVisible({
+          timeout: 5_000,
+        });
 
         const startTs = await page.evaluate(() => Date.now());
         const startTxt = await readTimer(page);
@@ -310,9 +306,9 @@ defineJourney({
         // Return to Focus: the timer in RebootSessionProvider must still be running.
         await switchSection(page, 'pomodoro');
         const focusPanel = page.locator('#sh-section-panel-pomodoro');
-        await expect(
-          focusPanel.getByRole('button', { name: 'Pause Flow', exact: true }),
-        ).toBeVisible({ timeout: 5_000 });
+        await expect(focusPanel.getByRole('button', { name: 'Pause', exact: true })).toBeVisible({
+          timeout: 5_000,
+        });
         await page.clock.fastForward(1_000);
         await expect(focusPanel.getByText(/^24:\d{2}$/).first()).toBeVisible({ timeout: 5_000 });
         const nowSec = parseTime(await readTimer(page), false);
@@ -326,10 +322,12 @@ defineJourney({
         const focusPanel = page.locator('#sh-section-panel-pomodoro');
         const remainingSec = parseTime(await readTimer(page));
         await page.clock.fastForward(remainingSec * 1_000);
-        await expect(focusPanel.getByRole('button', { name: /^Finish \(25m\)$/ })).toBeVisible({
+        await expect(
+          focusPanel.getByText('25 min done, still counting', { exact: true }),
+        ).toBeVisible({
           timeout: 10_000,
         });
-        await focusPanel.getByRole('button', { name: /^Finish \(25m\)$/ }).click();
+        await focusPanel.getByRole('button', { name: 'Finish', exact: true }).click();
         // Wait for the completion milestone modal, which opens only AFTER
         // data.logFocusMinutes() commits to SQLite.
         const continueBtn = page.getByRole('button', { name: 'Continue', exact: true });
@@ -383,6 +381,7 @@ defineJourney({
         const expectedFocusMin = getActingStore<number>('todayFocusMinBase') + 25;
         await returnToApp(page);
         await switchSection(page, 'overview');
+        await openTodayActivity(page);
         await expect(
           page
             .locator('#sh-section-panel-overview')
@@ -397,12 +396,9 @@ defineJourney({
         const sessionsExpected = getActingStore<number>('pomodoroBase') + 1;
         const calTodayExpected = getActingStore<number>('calTodayBaseSum') + 124;
         const expectedFocusMin = getActingStore<number>('todayFocusMinBase') + 25;
-        await returnToApp(page);
-        await switchSection(page, 'overview');
+        await expectOpenTasks(page, getActingStore<number>('todosPendingAfterFocus'));
         const overviewPanel = page.locator('#sh-section-panel-overview');
-        await expect(sectionTab(page, 'Tasks')).toContainText(
-          String(getActingStore<number>('todosPendingAfterFocus')),
-        );
+        await openTodayActivity(page);
         await expect(
           overviewPanel.getByText(`${expectedFocusMin}m`, { exact: true }).first(),
         ).toBeVisible();
@@ -484,6 +480,38 @@ async function todayKey(page: Page): Promise<string> {
   });
 }
 
+/**
+ * Reload, then compare both task surfaces with the rows: every open task on the
+ * Tasks filter, and the undated, overdue and due-today ones on Today's card.
+ * Ends on Today.
+ */
+async function expectOpenTasks(page: Page, open: number): Promise<void> {
+  const today = await todayKey(page);
+  let dueNow = 0;
+  await expectRows(
+    page,
+    `SELECT COUNT(*) AS n, SUM(due_date IS NULL OR due_date <= '${today}') AS due FROM todos WHERE deleted_at IS NULL AND completed = 0`,
+    (rows) => {
+      expect(Number(rows[0]?.n)).toBe(open);
+      dueNow = Number(rows[0]?.due);
+    },
+  );
+  expect(dueNow).toBeGreaterThan(0);
+  await returnToApp(page);
+  await switchSection(page, 'todos');
+  await expect(
+    page
+      .locator('#sh-section-panel-todos')
+      .getByRole('button', { name: `Open (${open})`, exact: true }),
+  ).toBeVisible({ timeout: 15_000 });
+  await switchSection(page, 'overview');
+  await expect(
+    page
+      .locator('#sh-section-panel-overview')
+      .getByRole('button', { name: new RegExp(`^(?:All|\\d+ more) tasks?, .*, ${dueNow} open$`) }),
+  ).toBeVisible({ timeout: 15_000 });
+}
+
 async function dismissMilestoneIfOpen(page: Page): Promise<void> {
   const cta = page
     .getByRole('button', {
@@ -507,7 +535,7 @@ async function tickHabit(page: Page, name: string): Promise<void> {
   const before = Number((await detailsBtn.getAttribute('aria-label'))?.match(/(\d+) of/)?.[1] ?? 0);
   const checkInBtn = detailsBtn
     .locator('..')
-    .getByRole('button', { name: /^(?:Check In Today|Check in \+1 \(\d+\/\d+\)|Completed)$/ })
+    .getByRole('button', { name: /^(?:Check in|\+1 \(\d+\/\d+\)|Completed):? / })
     .first();
   await checkInBtn.click();
   await expect
@@ -520,7 +548,7 @@ async function tickHabit(page: Page, name: string): Promise<void> {
   await dismissMilestoneIfOpen(page);
 }
 
-/** Read the Focus Chronometer's `mm:ss` display. */
+/** Read the Focus clock's `mm:ss` display. */
 async function readTimer(page: Page): Promise<string> {
   const el = page
     .locator('#sh-section-panel-pomodoro')

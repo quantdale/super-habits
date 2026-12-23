@@ -333,7 +333,7 @@ type Overlay = 'settings' | 'quick-add';
 
 const DIALOG_SCOPE = {
   settings: '#sh-section-panel-settings',
-  'quick-add': '[role="dialog"][aria-label="Add to Your Day"]',
+  'quick-add': '[role="dialog"][aria-label="Quick Add"]',
 } as const;
 
 async function openOverlay(page: Page, overlay: Overlay): Promise<string> {
@@ -351,7 +351,7 @@ async function openOverlay(page: Page, overlay: Overlay): Promise<string> {
     case 'quick-add': {
       await showSection(page, 'overview');
       await page.getByRole('button', { name: 'Quick Add', exact: true }).first().click();
-      await expect(page.getByRole('dialog', { name: 'Add to Your Day' })).toBeVisible({
+      await expect(page.getByRole('dialog', { name: 'Quick Add' })).toBeVisible({
         timeout: 20_000,
       });
       await waitForSettledGeometry(page, DIALOG_SCOPE['quick-add']);
@@ -461,8 +461,8 @@ async function measureShell(page: Page): Promise<ShellGeometry> {
         r.width > 100 &&
         r.width < window.innerWidth / 2
       ) {
+        // Keep the outermost match: the rail's own scroller fills it inside the border.
         sideRail = cursor;
-        break;
       }
       cursor = cursor.parentElement;
     }

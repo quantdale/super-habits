@@ -7,6 +7,7 @@ import {
   deleteAppMetaKey,
   getAppMetaText,
   getAppMetaJsonOrDefault,
+  readAppMetaJson,
   setAppMetaJson,
 } from '@/core/db/appMeta';
 import { withSQLiteTransaction } from '@/core/db/transactions';
@@ -212,6 +213,79 @@ export async function addRoutine(
     },
   });
   return id;
+}
+
+/** Creates routines with their exercises in one transaction: all of them, or none. */
+export async function addRoutinesWithExercises(
+  routines: readonly {
+    name: string;
+    description: string;
+    goalTag: string;
+    exercises: readonly {
+      name: string;
+      modality: WorkoutModality;
+      supportsExternalLoad: boolean;
+    }[];
+  }[],
+): Promise<string[]> {
+  for (const routine of routines) {
+    assertRoutineWrite({ name: routine.name });
+    for (const exercise of routine.exercises) {
+      assertExerciseWrite({ name: exercise.name });
+      assertWorkoutModality(exercise.modality);
+    }
+  }
+  const db = await getDatabase();
+  const startedAtMs = Date.parse(nowIso());
+  const outcome = await runBackupMutation<string[]>({
+    db,
+    mutate: async (transactionDb, enqueue) => {
+      const ids: string[] = [];
+      for (const [index, routine] of routines.entries()) {
+        const routineId = createId('wrk');
+        // `listRoutines` sorts by creation time, so each routine needs its own.
+        const now = new Date(startedAtMs + index).toISOString();
+        await transactionDb.runAsync(
+          'INSERT INTO workout_routines (id, name, description, goal_tag, created_at, updated_at, deleted_at) VALUES (?, ?, ?, ?, ?, ?, NULL)',
+          [routineId, routine.name, routine.description || null, routine.goalTag, now, now],
+        );
+        enqueue({
+          entity: 'workout_routines',
+          id: routineId,
+          updatedAt: now,
+          operation: 'create',
+        });
+        for (const [sortOrder, exercise] of routine.exercises.entries()) {
+          const exerciseId = createId('ex');
+          await transactionDb.runAsync(
+            `INSERT INTO routine_exercises
+               (id, routine_id, name, sort_order, modality, unilateral, supports_external_load,
+                progression_mode, created_at, updated_at, deleted_at)
+             VALUES (?, ?, ?, ?, ?, 0, ?, 'none', ?, ?, NULL)`,
+            [
+              exerciseId,
+              routineId,
+              exercise.name,
+              sortOrder,
+              exercise.modality,
+              exercise.supportsExternalLoad ? 1 : 0,
+              now,
+              now,
+            ],
+          );
+          enqueue({
+            entity: 'routine_exercises',
+            id: exerciseId,
+            updatedAt: now,
+            operation: 'create',
+          });
+        }
+        ids.push(routineId);
+      }
+      return { changed: ids.length > 0, value: ids };
+    },
+  });
+  return outcome.value;
 }
 
 export type RoutineUpdate = Partial<{
@@ -3730,6 +3804,24 @@ export async function getWorkoutPreferences(): Promise<WorkoutPreferences> {
     DEFAULT_WORKOUT_PREFERENCES,
     normalizeWorkoutPreferences,
   );
+}
+
+/**
+ * Unlike `getWorkoutPreferences`, this rejects when the preferences cannot be read, so
+ * defaults are never saved over, or shown as, the user's choices.
+ */
+export async function readWorkoutPreferences(): Promise<WorkoutPreferences> {
+  const db = await getDatabase();
+  return readAppMetaJson(
+    db,
+    appMetaKeys.workoutPreferences,
+    DEFAULT_WORKOUT_PREFERENCES,
+    normalizeWorkoutPreferences,
+  );
+}
+
+export async function readTrainingWeightUnit(): Promise<WorkoutWeightUnit> {
+  return (await readWorkoutPreferences()).trainingWeightUnit ?? 'kg';
 }
 
 export async function saveWorkoutPreferences(preferences: WorkoutPreferences): Promise<void> {

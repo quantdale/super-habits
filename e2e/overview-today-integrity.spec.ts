@@ -58,7 +58,7 @@ test.describe('Today glance integrity', () => {
 
     const overview = page.locator('#sh-section-panel-overview');
 
-    // Pulse bar and studio shortcut strip agree with the seeded today rows:
+    // The checklists and the activity details agree with the seeded today rows:
     // Tasks: 1 completed today, 1 due today pending, 1 overdue pending -> 1/3 (2 open).
     // Habits: 1 of 2 done -> 1/2 (1 left today).
     // Focus: 30m today. Nutrition: 500 / 2000 kcal. Workout: 0 this week.
@@ -68,14 +68,16 @@ test.describe('Today glance integrity', () => {
     await expect(overview.getByText('1/2', { exact: true }).first()).toBeVisible();
     await expect(overview.getByText('2 open', { exact: true })).toBeVisible();
     await expect(overview.getByText('1 left today', { exact: true })).toBeVisible();
+    await expect(overview.getByText('2 of 5 done', { exact: true })).toBeVisible();
+    await overview
+      .getByRole('button', { name: 'Toggle daily energy and 7-day rhythm', exact: true })
+      .click();
+    await expect(overview.getByText(/^Focus\s*30m\s*today$/)).toBeVisible();
+    await expect(overview.getByText(/^Nutrition\s*500 kcal\s*of 2000$/)).toBeVisible();
+    await expect(overview.getByText(/^Workouts\s*0\s*last 7 days$/)).toBeVisible();
+    // The strip reports activity, not finished days: one habit of two is done today.
     await expect(
-      overview.getByRole('button', { name: 'Focus Observatory, 30m today', exact: true }),
-    ).toBeVisible();
-    await expect(
-      overview.getByRole('button', { name: 'Nutrition Table, 500 / 2000 kcal', exact: true }),
-    ).toBeVisible();
-    await expect(
-      overview.getByRole('button', { name: 'Workout Arena, 0 this week', exact: true }),
+      overview.getByLabel('1 active day in the last week', { exact: true }),
     ).toBeVisible();
 
     // Row oracle: the strip must have been computed from these rows, not from a
@@ -163,5 +165,124 @@ test.describe('Today across local midnight', () => {
 
     const rows = await queryRows(page, `SELECT id, due_date FROM todos WHERE deleted_at IS NULL`);
     expect(rows).toEqual([{ id: 'todo_rollover', due_date: '2026-08-03' }]);
+  });
+});
+
+test.describe('Today previews and unreadable data', () => {
+  test('a shortened checklist says how many items it leaves out and opens them', async ({
+    page,
+  }) => {
+    await installClock(page, NEXT_MORNING);
+    await goToTab(page, 'overview');
+    await clearDatabase(page);
+    const at = '2026-08-04T00:00:00.000Z';
+    const tasks = Array.from(
+      { length: 8 },
+      (_, i) =>
+        `INSERT INTO todos (id,title,completed,priority,sort_order,created_at,updated_at)
+           VALUES ('todo_p${i}','Task ${i + 1}',0,'normal',${i},'${at}','${at}');`,
+    );
+    const habits = Array.from(
+      { length: 7 },
+      (_, i) =>
+        `INSERT INTO habits (id,name,target_per_day,category,icon,color,created_at,updated_at)
+           VALUES ('habit_p${i}','Habit ${i + 1}',1,'anytime','spa','#10B981','${at}','${at}');`,
+    );
+    await runSql(page, [...tasks, ...habits].join('\n'));
+    await returnToApp(page);
+    await goToTab(page, 'overview');
+
+    // Two columns show six of each; the header link names the remainder, once.
+    const overview = page.locator('#sh-section-panel-overview');
+    const moreTasks = overview.getByRole('button', {
+      name: '2 more tasks, 0 of 8 done, 8 open',
+      exact: true,
+    });
+    await expect(moreTasks).toBeVisible({ timeout: 20_000 });
+    await expect(overview.getByRole('checkbox', { name: /^Complete Task / })).toHaveCount(6);
+    await expect(overview.getByRole('button', { name: /^Check in: Habit / })).toHaveCount(6);
+    await expect(overview.getByText(/^All (habits|tasks)$/)).toHaveCount(0);
+
+    // Checking one off reveals the last hidden habit and restores the plain link.
+    await overview
+      .getByRole('button', { name: /^Check in: Habit / })
+      .first()
+      .click();
+    await expect(
+      overview.getByRole('button', { name: 'All habits, 1 of 7 done, 6 left today', exact: true }),
+    ).toBeVisible();
+
+    await moreTasks.click();
+    await expect(
+      page.locator('#sh-section-panel-todos').getByRole('button', { name: 'Open (8)' }),
+    ).toBeVisible();
+  });
+
+  test('a failed read never looks finished or empty on Today or Tasks', async ({ page }) => {
+    // Make only the habit and task list reads fail, inside the real SQLite worker.
+    await page.addInitScript(() => {
+      const send = Worker.prototype.postMessage;
+      Worker.prototype.postMessage = function (this: Worker, message: unknown, ...rest: never[]) {
+        const data = (message as { data?: { source?: string } } | null)?.data;
+        if (
+          sessionStorage.getItem('failReads') &&
+          /^SELECT \* FROM (todos|habits)\s+WHERE deleted_at IS NULL\s+ORDER BY/.test(
+            data?.source ?? '',
+          )
+        )
+          data!.source = 'SELECT * FROM unreadable_table';
+        return send.call(this, message, ...rest);
+      };
+    });
+    const failReads = (on: boolean) =>
+      page.evaluate((value) => {
+        if (value) sessionStorage.setItem('failReads', '1');
+        else sessionStorage.removeItem('failReads');
+      }, on);
+
+    await installClock(page, NEXT_MORNING);
+    await goToTab(page, 'overview');
+    await clearDatabase(page);
+    await runSql(
+      page,
+      `INSERT INTO todos (id,title,completed,completed_at,due_date,priority,sort_order,created_at,updated_at)
+         VALUES ('todo_done','Finished today',1,'2026-08-04T00:30:00.000Z','2026-08-04','normal',1,'2026-08-04T00:00:00.000Z','2026-08-04T00:30:00.000Z');`,
+    );
+    await returnToApp(page);
+    await goToTab(page, 'overview');
+    const overview = page.locator('#sh-section-panel-overview');
+    const alert = page.getByRole('alert').filter({ hasText: 'could not be loaded' });
+    await expect(overview.getByText('All done today', { exact: true })).toBeVisible({
+      timeout: 20_000,
+    });
+
+    // A later refresh fails: known work stays, but nothing claims to be finished.
+    await failReads(true);
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await expect(alert).toBeVisible({ timeout: 15_000 });
+    await expect(overview.getByText('1 of 1 done', { exact: true })).toBeVisible();
+    await expect(overview.getByText('Not fully loaded', { exact: true })).toHaveCount(2);
+    await expect(overview.getByText(/^(All done|All done today|None yet)$/)).toHaveCount(0);
+    await expect(overview.getByRole('button', { name: 'Add a habit', exact: true })).toHaveCount(0);
+
+    await page
+      .getByRole('tablist', { name: 'Section tabs' })
+      .getByRole('tab', { name: 'Tasks', exact: true })
+      .click();
+    const todos = page.locator('#sh-section-panel-todos');
+    await expect(todos.getByText('Tasks may not have loaded', { exact: true })).toBeVisible();
+    await expect(todos.getByText('Crisp & clear!', { exact: true })).toHaveCount(0);
+
+    // A first load that fails shows the error and Retry, never an empty day.
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(alert).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText(/^(Clear slate|None yet|Nothing due|All done)$/)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Try a Demo Day', exact: true })).toHaveCount(0);
+
+    await failReads(false);
+    await page.getByRole('button', { name: 'Retry', exact: true }).click();
+    await expect(alert).toHaveCount(0, { timeout: 15_000 });
+    await goToTab(page, 'overview');
+    await expect(overview.getByText('All done today', { exact: true })).toBeVisible();
   });
 });

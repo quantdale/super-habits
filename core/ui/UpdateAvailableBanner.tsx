@@ -3,12 +3,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Pressable, View } from 'react-native';
 import { useAppTheme } from '@/core/providers/themeContext';
+import { size } from '@/core/theme/designTokens';
 import {
   applyServiceWorkerUpdate,
   onServiceWorkerUpdateApplied,
   onServiceWorkerUpdateAvailable,
 } from '@/core/pwa/registerServiceWorker';
 import { useConfirmationDialog } from '@/core/ui/useConfirmationDialog';
+import { useTightText } from '@/core/ui/useTextScale';
 import { waitForPendingLocalWork } from '@/lib/pendingLocalWork';
 import {
   allowUnloadWithUnsavedDrafts,
@@ -53,6 +55,7 @@ type BlockedReason = 'saving' | 'draft';
  */
 export function UpdateAvailableBanner() {
   const { tokens } = useAppTheme();
+  const tight = useTightText();
   const { confirm, confirmationDialog } = useConfirmationDialog();
   const [updateReady, setUpdateReady] = useState(false);
   const [phase, setPhase] = useState<ApplyPhase>('ready');
@@ -167,6 +170,8 @@ export function UpdateAvailableBanner() {
         <View
           className="flex-row items-center gap-3 px-4 py-3"
           style={{
+            flexWrap: tight ? 'wrap' : 'nowrap',
+            justifyContent: 'flex-end',
             // §5.7 depth: 2px ring + solid lip edge — no blur shadow.
             borderRadius: 20,
             borderWidth: 2,
@@ -182,7 +187,7 @@ export function UpdateAvailableBanner() {
           >
             <MaterialIcons name="system-update" size={18} color={tokens.accent} />
           </View>
-          <View className="flex-1">
+          <View className="flex-1" style={tight ? { flexBasis: '65%' } : null}>
             <Text variant="bodyMd" style={{ color: tokens.text }}>
               Update available
             </Text>
@@ -204,8 +209,8 @@ export function UpdateAvailableBanner() {
                   : 'Apply app update'
             }
             disabled={phase === 'working'}
-            className="rounded-full px-4 py-2"
-            style={{ backgroundColor: tokens.accent }}
+            className="items-center justify-center rounded-full px-4 py-2"
+            style={{ minHeight: size.webTouchTargetMin, backgroundColor: tokens.accent }}
             onPress={() => void handleApply()}
           >
             <Text variant="label" style={{ color: tokens.textOnAccent }}>
@@ -215,9 +220,12 @@ export function UpdateAvailableBanner() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Dismiss update banner"
-            hitSlop={4}
-            className="h-9 w-9 items-center justify-center rounded-full"
-            style={{ backgroundColor: tokens.surfaceElevated }}
+            className="items-center justify-center rounded-full"
+            style={{
+              width: size.webTouchTargetMin,
+              height: size.webTouchTargetMin,
+              backgroundColor: tokens.surfaceElevated,
+            }}
             onPress={() => setUpdateReady(false)}
           >
             <MaterialIcons name="close" size={18} color={tokens.iconMuted} />

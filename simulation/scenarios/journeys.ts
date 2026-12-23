@@ -27,7 +27,7 @@ export const j1ATuesday = defineScenario({
   personaId: 'daily-driver',
   goal: 'One Tuesday: tick a habit, add a todo, log a meal, run a focus session, reload',
   description:
-    'Reproduces the parent J1 "A Tuesday" arc through the semantic runner: a habit tick, a todo add, a meal log, a focus session started (D11: no partial row) and reloaded, and a reload that preserves everything. Oracles are row-level with a cross-surface check on the new todo (Todos + Overview). Closing a focus session is not deterministically expressible (the catalog lacks a clock fast-forward), so the session part asserts the D11 invariants. Clock is the real "today".',
+    'Reproduces the parent J1 "A Tuesday" arc through the semantic runner: a habit tick, a todo add, a meal log, a focus session started (D11: no partial row) and recovered by a reload that preserves everything and logs no session. Oracles are row-level with a cross-surface check on the new todo (Todos + Overview). Closing a focus session is not deterministically expressible (the catalog lacks a clock fast-forward), so the session part asserts the D11 invariants. Clock is the real "today".',
   risks: ['R6', 'R8'],
   tags: ['journey', 'j1'],
   workflows: [
@@ -103,6 +103,13 @@ export const j1ATuesday = defineScenario({
           sql: "SELECT COUNT(*) AS n FROM todos WHERE title = 'Buy groceries' AND deleted_at IS NULL",
           expected: [{ n: 1 }],
         },
+        // The running session is recovered, neither discarded nor logged.
+        {
+          kind: 'rows',
+          sql: "SELECT COUNT(*) AS n FROM app_meta WHERE key = 'pomodoro.studio_focus.v1'",
+          expected: [{ n: 1 }],
+        },
+        { kind: 'unchanged', sql: 'SELECT COUNT(*) AS n FROM pomodoro_sessions' },
       ],
     },
     {

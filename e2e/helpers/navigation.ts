@@ -77,7 +77,7 @@ export async function goToTab(page: Page, tab: keyof typeof TAB_LABELS): Promise
 
 /**
  * Focus and expand V2 `QuestBoardScreen`'s inline progressive task composer
- * (`Add a task...` + `Toggle task options`) so callers can immediately fill
+ * (`Add a task...` + `Priority & note`) so callers can immediately fill
  * title, priority, and notes.
  */
 export async function openNewTodoModal(page: Page) {
@@ -85,12 +85,9 @@ export async function openNewTodoModal(page: Page) {
   const titleInput = panel.getByPlaceholder('Add a task...', { exact: true });
   await titleInput.waitFor({ state: 'visible', timeout: 15_000 });
   await titleInput.click();
-  const toggleOptions = panel.getByRole('button', { name: 'Toggle task options', exact: true });
+  const toggleOptions = panel.getByRole('button', { name: 'Priority & note', exact: true });
   if ((await toggleOptions.count()) > 0) {
-    const toggleText = (await toggleOptions.textContent()) ?? '';
-    if (/Priority & note/i.test(toggleText)) {
-      await toggleOptions.click();
-    }
+    await toggleOptions.click();
   }
 }
 
@@ -129,6 +126,16 @@ export async function openTodoDialog(page: Page) {
     return dialog;
   }
   return page.locator('#sh-section-panel-todos');
+}
+
+/** Today keeps kcal, focus minutes and XP in a disclosure below the checklists. */
+export async function openTodayActivity(page: Page) {
+  const toggle = page
+    .locator('#sh-section-panel-overview')
+    .getByRole('button', { name: 'Toggle daily energy and 7-day rhythm', exact: true });
+  await expect(toggle).toBeVisible({ timeout: 15_000 });
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 }
 
 /** Hard reload the page, bypassing SW cache. */

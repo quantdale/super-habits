@@ -12,15 +12,15 @@ tags:
 - waitForAnimationToEnd:
     timeout: 8000
 - tapOn:
-    text: 'To Do'
+    text: 'Tasks'
     # Scope to the section switcher (unscoped index-0 can hit inert content).
-    childOf:
+    below:
       text: 'Section tabs'
-- assertVisible: 'Quick add'
+- assertVisible: 'Add a task...'
 # Create through the quick-capture input: the FAB shares its label with the
 # disabled submit twin and sits under the command launcher, so neither is a
 # stable tap target. returnKeyType=done submits the capture bar.
-- tapOn: 'Quick add task title'
+- tapOn: 'Add a task...'
 - inputText: 'Native persistence todo'
 - pressKey: enter
 # The new row can be below the first viewport even when the pending count has
@@ -39,9 +39,9 @@ tags:
 - waitForAnimationToEnd:
     timeout: 8000
 - tapOn:
-    text: 'To Do'
+    text: 'Tasks'
     # Scope to the section switcher (unscoped index-0 can hit inert content).
-    childOf:
+    below:
       text: 'Section tabs'
 - scrollUntilVisible:
     element: '.*Native persistence todo.*'

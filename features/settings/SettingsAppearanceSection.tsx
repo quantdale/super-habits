@@ -1,83 +1,36 @@
 import { useState } from 'react';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Pressable, View } from 'react-native';
-import type { ResolvedTheme, ThemeMode } from '@/core/providers/themeContext';
 import { useAppTheme } from '@/core/providers/themeContext';
-import { DARK_THEME_IDS, LIGHT_THEME_IDS, THEME_REGISTRY, type ThemeId } from '@/core/theme';
+import { DARK_THEME_IDS, LIGHT_THEME_IDS, THEME_REGISTRY } from '@/core/theme';
 import { Modal } from '@/core/ui/Modal';
 import { OptionRow } from '@/core/ui/OptionRow';
 import { PillChip } from '@/core/ui/PillChip';
 import { ScreenSection } from '@/core/ui/ScreenSection';
 import { Text } from '@/core/ui/Text';
 import { ThemePreviewCard } from '@/core/ui/ThemePreviewCard';
+import { useTightText } from '@/core/ui/useTextScale';
 import { radius, size, spacing } from '@/core/theme/designTokens';
-import { SettingsGroup, SettingsRow, SettingsSectionHeading } from './SettingsSharedUi';
+import { useWorldTheme } from '@/reboot/theme';
+import { SettingsGroup, SettingsSectionHeading } from './SettingsSharedUi';
 
-const THEME_OPTIONS: {
-  mode: ThemeMode;
-  label: string;
-  description: string;
-}[] = [
-  {
-    mode: 'system',
-    label: 'System',
-    description: 'Follow your device appearance setting automatically.',
-  },
-  {
-    mode: 'light',
-    label: 'Light',
-    description: 'Always use the light theme, even when the device is in dark mode.',
-  },
-  {
-    mode: 'dark',
-    label: 'Dark',
-    description: 'Always use the dark theme, even when the device is in light mode.',
-  },
-];
+const MODES = [
+  { mode: 'studio', label: 'Studio' },
+  { mode: 'system', label: 'System' },
+  { mode: 'light', label: 'Light' },
+  { mode: 'dark', label: 'Dark' },
+] as const;
 
-function getAppearanceSummary(mode: ThemeMode, resolvedTheme: ResolvedTheme) {
-  if (mode === 'system') {
-    return {
-      summary: `Following your device setting. ${resolvedTheme[0].toUpperCase() + resolvedTheme.slice(1)} mode is active right now.`,
-      detail: 'System mode updates automatically when your device appearance changes.',
-    };
-  }
-
-  return {
-    summary: `Using ${mode} mode across the app.`,
-    detail: `super-habits will stay in ${mode} mode until you change it here.`,
-  };
-}
-
-type SettingsAppearanceSectionProps = {
-  mode: ThemeMode;
-  resolvedTheme: ResolvedTheme;
-  themeId: ThemeId;
-  onSelectMode: (mode: ThemeMode) => void;
-  onSelectTheme: (themeId: ThemeId) => void;
-};
-
-/**
- * Settings → Appearance: Light/Dark/System mode toggle + compact Theme row
- * opening a Theme Picker modal preserving all 14 existing theme IDs.
- */
-export function SettingsAppearanceSection({
-  mode,
-  resolvedTheme,
-  themeId,
-  onSelectMode,
-  onSelectTheme,
-}: SettingsAppearanceSectionProps) {
-  const { tokens } = useAppTheme();
+export function SettingsAppearanceSection() {
+  const { mode, resolvedTheme, theme, slots, tokens, setMode, setTheme } = useAppTheme();
+  const { palette } = useWorldTheme();
+  const tight = useTightText();
   const [pickerOpen, setPickerOpen] = useState(false);
-  const appearanceCopy = getAppearanceSummary(mode, resolvedTheme);
-  const themeModeDescription = THEME_OPTIONS.find((option) => option.mode === mode)?.description;
-  const activeTheme = THEME_REGISTRY[themeId];
-
-  const handleChooseTheme = (id: ThemeId) => {
-    onSelectTheme(id);
-    setPickerOpen(false);
-  };
+  const [details, setDetails] = useState(false);
+  const groups = [
+    { title: 'Day theme', ids: LIGHT_THEME_IDS, saved: slots.lightThemeId },
+    { title: 'Night theme', ids: DARK_THEME_IDS, saved: slots.darkThemeId },
+  ];
 
   return (
     <ScreenSection>
@@ -86,68 +39,117 @@ export function SettingsAppearanceSection({
         title="Theme and display"
         accentColor={tokens.textMuted}
       />
-
       <SettingsGroup>
         <View
+          className="items-center justify-between gap-2"
+          style={tight ? { alignItems: 'flex-start' } : { flexDirection: 'row' }}
+        >
+          <Text variant="bodyMd" className="font-bold" style={tight ? null : { flex: 1 }}>
+            Current appearance
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${details ? 'Hide' : 'Show'} details for Current appearance`}
+            accessibilityState={{ expanded: details }}
+            aria-expanded={details}
+            onPress={() => setDetails((open) => !open)}
+            className="flex-row items-center justify-center gap-1"
+            style={{ minHeight: size.webTouchTargetMin }}
+          >
+            <Text variant="label" tone="muted">
+              Details
+            </Text>
+            <MaterialIcons
+              name={details ? 'expand-less' : 'expand-more'}
+              size={18}
+              color={tokens.textMuted}
+            />
+          </Pressable>
+        </View>
+        <View className="-mr-2 flex-row flex-wrap">
+          {MODES.map((option) => (
+            <PillChip
+              key={option.mode}
+              label={option.label}
+              active={mode === option.mode}
+              color={tokens.text}
+              onPress={() => setMode(option.mode)}
+            />
+          ))}
+        </View>
+        <Text variant="label" tone="muted" accessibilityLiveRegion="polite">
+          {mode === 'studio'
+            ? `Settings matches ${palette.name} (${resolvedTheme}).`
+            : mode === 'system'
+              ? `Settings follows your device (${resolvedTheme} now).`
+              : `Settings stays ${resolvedTheme}, whatever your studio looks like.`}
+        </Text>
+        {details ? (
+          <View className="mt-2" style={{ gap: spacing.xs }}>
+            <Text variant="bodyMd">
+              Studio and System switch between your day and night Settings themes. Light and Dark
+              keep one. None of these change your studio.
+            </Text>
+            {groups.map(({ title, saved }) => (
+              <Text key={title} variant="label" tone="muted">
+                {title}: {THEME_REGISTRY[saved].name}
+              </Text>
+            ))}
+          </View>
+        ) : null}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Settings theme: ${theme.name}. Open theme picker`}
+          onPress={() => setPickerOpen(true)}
+          className="my-3 items-center gap-3 py-3"
           style={{
-            paddingBottom: spacing.md,
+            flexDirection: tight ? 'column' : 'row',
+            alignItems: tight ? 'flex-start' : 'center',
+            borderColor: tokens.border,
+            borderTopWidth: 1,
             borderBottomWidth: 1,
-            borderBottomColor: tokens.border,
           }}
         >
-          <Text variant="bodyMd" className="font-bold">
-            Theme mode
-          </Text>
-          <View className="mt-2 flex-row flex-wrap">
-            {THEME_OPTIONS.map((option) => (
-              <PillChip
-                key={option.mode}
-                label={option.label}
-                active={mode === option.mode}
-                color={tokens.textMuted}
-                onPress={() => onSelectMode(option.mode)}
+          <ThemePreviewCard theme={theme} selected />
+          <View className="min-w-0" style={tight ? null : { flex: 1 }}>
+            <Text variant="bodyMd" className="font-bold">
+              Settings theme
+            </Text>
+            <Text variant="label" tone="muted">
+              {theme.name}
+            </Text>
+          </View>
+          <MaterialIcons name="chevron-right" size={22} color={tokens.textMuted} />
+        </Pressable>
+        <View className="flex-row items-center gap-3">
+          <View
+            aria-hidden
+            className="flex-row items-center justify-center gap-1"
+            style={{
+              width: 64,
+              height: 40,
+              borderRadius: radius.sm,
+              backgroundColor: palette.bg,
+              borderColor: tokens.border,
+              borderWidth: 1,
+            }}
+          >
+            {palette.swatch.slice(1).map((backgroundColor) => (
+              <View
+                key={backgroundColor}
+                style={{ backgroundColor, width: 12, height: 16, borderRadius: radius.xs }}
               />
             ))}
           </View>
-        </View>
-
-        <SettingsRow
-          label="Current appearance"
-          value={`${appearanceCopy.summary} Active theme: ${activeTheme?.name ?? themeId}.`}
-          explanation={themeModeDescription}
-          statusLabel={mode}
-          statusTone="accent"
-          accentColor={tokens.textMuted}
-        />
-
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Theme: ${activeTheme?.name ?? themeId}. Open theme picker`}
-          onPress={() => setPickerOpen(true)}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: spacing.md,
-            paddingTop: spacing.md,
-            minHeight: size.touchTargetMin,
-            borderRadius: radius.md,
-          }}
-        >
-          <View style={{ flex: 1, minWidth: 0 }}>
+          <View className="min-w-0 flex-1">
             <Text variant="bodyMd" className="font-bold">
-              Theme
+              Studios · {palette.name}
             </Text>
-            <Text variant="caption" tone="muted">
-              {activeTheme?.name ?? themeId} · {LIGHT_THEME_IDS.length + DARK_THEME_IDS.length}{' '}
-              themes available
+            <Text variant="label" tone="muted">
+              Studios have their own look. Change it in Themes.
             </Text>
           </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-            {activeTheme ? <ThemePreviewCard theme={activeTheme} selected /> : null}
-            <MaterialIcons name="chevron-right" size={20} color={tokens.textMuted} />
-          </View>
-        </Pressable>
+        </View>
       </SettingsGroup>
 
       <Modal
@@ -158,51 +160,39 @@ export function SettingsAppearanceSection({
         modalLayout="drawer"
       >
         <View style={{ gap: spacing.lg }}>
-          <View>
-            <Text variant="bodyMd" className="font-bold">
-              Day theme
-            </Text>
-            <View className="mt-2" style={{ gap: spacing.sm }}>
-              {LIGHT_THEME_IDS.map((id) => {
-                const theme = THEME_REGISTRY[id];
-                return (
-                  <OptionRow
-                    key={id}
-                    label={theme.name}
-                    selected={themeId === id}
-                    onPress={() => handleChooseTheme(id)}
-                    accentColor={tokens.accent}
-                    accessibilityLabel={`${theme.name}, ${theme.appearance} theme`}
-                  >
-                    <ThemePreviewCard theme={theme} selected={themeId === id} />
-                  </OptionRow>
-                );
-              })}
+          <Text variant="bodyMd">
+            {mode === 'system'
+              ? 'System uses the day or night theme that matches your device.'
+              : 'Only Settings changes. Your studio keeps its own look.'}
+          </Text>
+          {groups.map(({ title, ids, saved }) => (
+            <View key={title} accessibilityRole="radiogroup" accessibilityLabel={title}>
+              <Text variant="bodyMd" className="font-bold">
+                {title}
+              </Text>
+              <View className="mt-2" style={{ gap: spacing.sm }}>
+                {ids.map((id) => {
+                  const choice = THEME_REGISTRY[id];
+                  const selected = mode === 'system' ? saved === id : theme.id === id;
+                  return (
+                    <OptionRow
+                      key={id}
+                      label={choice.name}
+                      selected={selected}
+                      onPress={() => {
+                        setTheme(id);
+                        setPickerOpen(false);
+                      }}
+                      accentColor={tokens.accent}
+                      accessibilityLabel={`${choice.name}, ${choice.appearance} theme`}
+                    >
+                      <ThemePreviewCard theme={choice} selected={selected} />
+                    </OptionRow>
+                  );
+                })}
+              </View>
             </View>
-          </View>
-
-          <View>
-            <Text variant="bodyMd" className="font-bold">
-              Night theme
-            </Text>
-            <View className="mt-2" style={{ gap: spacing.sm }}>
-              {DARK_THEME_IDS.map((id) => {
-                const theme = THEME_REGISTRY[id];
-                return (
-                  <OptionRow
-                    key={id}
-                    label={theme.name}
-                    selected={themeId === id}
-                    onPress={() => handleChooseTheme(id)}
-                    accentColor={tokens.accent}
-                    accessibilityLabel={`${theme.name}, ${theme.appearance} theme`}
-                  >
-                    <ThemePreviewCard theme={theme} selected={themeId === id} />
-                  </OptionRow>
-                );
-              })}
-            </View>
-          </View>
+          ))}
         </View>
       </Modal>
     </ScreenSection>

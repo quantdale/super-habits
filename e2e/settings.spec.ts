@@ -48,8 +48,9 @@ test.describe('Settings backup restore', () => {
     await page.getByTestId('settings-local-only-backup').scrollIntoViewIfNeeded();
     await expect(page.getByText('Local-only on this device', { exact: true })).toBeVisible();
     await expect(
-      page.getByText('Export a portable file below. Import restores it on an empty device only.'),
+      page.getByText('Save a copy, or restore one on an empty device.', { exact: true }),
     ).toBeVisible();
+    await expect(page.getByText('No export recorded on this device yet.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Export data' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Restore backup', exact: true })).toHaveCount(0);
 
@@ -59,5 +60,37 @@ test.describe('Settings backup restore', () => {
       `SELECT COUNT(*) AS count FROM todos WHERE deleted_at IS NULL`,
     );
     expect(rows).toEqual([{ count: 1 }]);
+  });
+
+  test('saved focus and nutrition defaults reach Today before Settings closes', async ({
+    page,
+  }) => {
+    // Today offers its focus shortcut once there is something to work on.
+    await goToTab(page, 'todos');
+    await openNewTodoModal(page);
+    await page.getByPlaceholder(/Add a task/i).fill('Local todo');
+    await submitTodoModal(page, { waitForClose: true });
+    await goToTab(page, 'overview');
+    const today = page.locator('#sh-section-panel-overview');
+    await today.getByLabel('Toggle daily energy and 7-day rhythm', { exact: true }).click();
+    await page.getByRole('button', { name: 'Open settings', exact: true }).click();
+    await page.getByRole('textbox', { name: 'Focus minutes', exact: true }).fill('35');
+    await page.getByRole('button', { name: 'Save timer defaults' }).click();
+    await page.getByRole('textbox', { name: 'Calories (kcal)', exact: true }).fill('2400');
+    await page.getByRole('button', { name: 'Save nutrition defaults' }).click();
+
+    // Read the studio under the dialog: closing also refreshes, which would hide a late update.
+    await expect(today).toContainText('Start 35m Focus');
+    await expect(today).toContainText('of 2400');
+
+    await page.getByRole('button', { name: 'Close settings', exact: true }).click();
+    await expect(page.locator('#sh-section-panel-settings')).toHaveCount(0);
+    expect(await today.innerText()).toMatch(/Start 35m Focus[\s\S]*of 2400/);
+
+    // The button starts what it advertises, not a fixed 25 minutes.
+    await today.getByRole('button', { name: 'Start 35m Focus', exact: true }).click();
+    const focus = page.locator('#sh-section-panel-pomodoro');
+    await expect(focus.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
+    await expect(focus.getByText(/^3[45]:\d\d$/).first()).toBeVisible();
   });
 });

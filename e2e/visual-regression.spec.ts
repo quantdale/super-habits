@@ -218,18 +218,17 @@ async function openWithFixture(
     .poll(() => page.evaluate(() => document.documentElement.dataset.dbReady))
     .toBe('true');
   if (fixture === 'TYPICAL' || fixture === 'HEAVY') {
-    await expect(page.getByText('Good evening.').first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText('Good evening', { exact: true }).first()).toBeVisible({
+      timeout: 20_000,
+    });
     await expect(page.getByRole('button', { name: /^Start \d+m Focus$/i }).first()).toBeVisible({
       timeout: 20_000,
     });
-    // Wait for GamificationProvider to finish hydrating the seeded streak & level
-    // before capture so the top-bar/rail Passport pill never races between 0d and its
-    // settled seeded streak.
-    await expect(
-      page.getByRole('button', { name: /Open Passport, [1-9]\d* day streak/ }).first(),
-    ).toBeVisible({ timeout: 20_000 });
+    await expectHydratedStreak(page);
   } else if (fixture === null) {
-    await expect(page.getByText('Good evening.').first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText('Good evening', { exact: true }).first()).toBeVisible({
+      timeout: 20_000,
+    });
     await expect(page.getByRole('button', { name: 'Try a Demo Day', exact: true })).toBeVisible({
       timeout: 20_000,
     });
@@ -252,9 +251,20 @@ async function setDarkMode(page: Page): Promise<void> {
   await expect
     .poll(() => page.evaluate(() => document.documentElement.dataset.dbReady))
     .toBe('true');
-  await expect(
-    page.getByRole('button', { name: /Open Passport, [1-9]\d* day streak/ }).first(),
-  ).toBeVisible({ timeout: 20_000 });
+  await expectHydratedStreak(page);
+}
+
+// Wait for the seeded streak on the single Passport control at either breakpoint.
+async function expectHydratedStreak(page: Page): Promise<void> {
+  const passport = page.getByRole('tab', { name: 'Passport', exact: true });
+  if (await passport.count()) {
+    await expect(passport).toBeVisible({ timeout: 20_000 });
+    await expect(passport).toContainText(/[1-9]\d*d streak/, { timeout: 20_000 });
+  } else {
+    await expect(
+      page.getByRole('button', { name: /Open Passport, [1-9]\d* day streak/ }),
+    ).toBeVisible({ timeout: 20_000 });
+  }
 }
 
 async function openSettings(page: Page): Promise<void> {
@@ -280,13 +290,13 @@ test.beforeEach(async ({ page }) => {
 test.describe('W15 shell', () => {
   test('today first-run (phone, light)', async ({ page }) => {
     await openWithFixture(page, PHONE, null);
-    await expect(page.getByText('Good evening.')).toBeVisible();
+    await expect(page.getByText('Good evening', { exact: true })).toBeVisible();
     await capture(page, 'shell-today-first-run-390-light');
   });
 
   test('today populated (phone, light)', async ({ page }) => {
     await openWithFixture(page, PHONE, 'TYPICAL');
-    await expect(page.getByText('Good evening.')).toBeVisible();
+    await expect(page.getByText('Good evening', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: /^Start \d+m Focus$/i }).first()).toBeVisible();
     await capture(page, 'shell-today-390-light');
   });
@@ -352,6 +362,8 @@ test.describe('W15 primary destinations', () => {
     await addButton.click();
     const rowCheckbox = panel.getByRole('checkbox', { name: `Complete ${longTitle}`, exact: true });
     await expect(rowCheckbox).toBeVisible({ timeout: 20_000 });
+    // The confirmation message sits over the bottom rows until it leaves.
+    await expect(page.getByText('Task added', { exact: true })).toHaveCount(0, { timeout: 15_000 });
     await capture(page, 'todos-long-title-390-light', { reveal: rowCheckbox });
   });
 
@@ -410,7 +422,7 @@ test.describe('W15 primary destinations', () => {
     await expect(
       page
         .locator('#sh-section-panel-pomodoro')
-        .getByRole('button', { name: 'Engage Focus', exact: true }),
+        .getByRole('button', { name: 'Start', exact: true }),
     ).toBeVisible({ timeout: 20_000 });
     await capture(page, 'focus-idle-390-light');
   });
@@ -432,7 +444,7 @@ test.describe('W15 primary destinations', () => {
     await expect(
       page
         .locator('#sh-section-panel-calories')
-        .getByRole('button', { name: 'Plate Meal', exact: true }),
+        .getByRole('button', { name: 'Log food', exact: true }),
     ).toBeVisible({ timeout: 20_000 });
     await capture(page, 'calories-390-light');
   });
@@ -445,7 +457,7 @@ test.describe('W15 primary destinations', () => {
     await expect(
       page
         .locator('#sh-section-panel-calories')
-        .getByRole('button', { name: 'Plate Meal', exact: true }),
+        .getByRole('button', { name: 'Log food', exact: true }),
     ).toBeVisible({ timeout: 20_000 });
     await capture(page, 'calories-390-dark');
   });
@@ -467,7 +479,7 @@ test.describe('W15 states', () => {
 
   test('today first-run (narrow phone, light)', async ({ page }) => {
     await openWithFixture(page, PHONE_NARROW, null);
-    await expect(page.getByText('Good evening.')).toBeVisible();
+    await expect(page.getByText('Good evening', { exact: true })).toBeVisible();
     await capture(page, 'shell-today-first-run-360-light');
   });
 });
@@ -480,7 +492,7 @@ test.describe('W15 overlays', () => {
   test('quick capture sheet (phone, light)', async ({ page }) => {
     await openWithFixture(page, PHONE, 'TYPICAL');
     await page.getByRole('button', { name: 'Quick Add', exact: true }).first().click();
-    await expect(page.getByRole('dialog', { name: 'Add to Your Day' })).toBeVisible({
+    await expect(page.getByRole('dialog', { name: 'Quick Add' })).toBeVisible({
       timeout: 20_000,
     });
     await capture(page, 'quick-capture-390-light');
@@ -613,7 +625,7 @@ test.describe('W15 capture readiness self-checks', () => {
       'strict-comparison control only runs in comparison mode, never in --update-snapshots mode',
     );
     await openWithFixture(page, PHONE, 'TYPICAL');
-    await expect(page.getByText('Good evening.')).toBeVisible();
+    await expect(page.getByText('Good evening', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: /^Start \d+m Focus$/i }).first()).toBeVisible();
     await prepareCapture(page);
     const strict = {

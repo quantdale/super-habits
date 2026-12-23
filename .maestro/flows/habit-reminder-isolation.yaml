@@ -1,10 +1,8 @@
 appId: com.dale16.superhabits
+# unmounted: no screen in the app sets a habit reminder
 tags:
   - native
-  - persistence
-  - notifications
-  - habits
-  - pomodoro
+  - unmounted
 ---
 - launchApp:
     clearState: true
@@ -18,16 +16,16 @@ tags:
 - tapOn:
     text: 'Habits'
     # Scope to the section switcher (unscoped index-0 can hit inert content).
-    childOf:
+    below:
       text: 'Section tabs'
 # Reveal the group tiles (header+stats push them below the fold at top).
 - scrollUntilVisible:
-    element: 'Add habit'
+    element: 'New Habit'
     direction: DOWN
     # Center the bottom-edge add tile: without this the tile settles under the
     # emulator taskbar and the tap lands on the launcher home button.
     centerElement: true
-- tapOn: 'Add habit'
+- tapOn: 'New Habit'
 # Index 1 targets the input; index 0 is the label and drops typed text.
 - tapOn:
     text: 'Habit name'
@@ -63,10 +61,10 @@ tags:
 # Second habit must NOT inherit the first one's reminder. The post-create
 # assert leaves the Anytime row partially above the fold, so scroll UP to it.
 - scrollUntilVisible:
-    element: 'Add habit'
+    element: 'New Habit'
     direction: UP
     centerElement: true
-- tapOn: 'Add habit'
+- tapOn: 'New Habit'
 - scrollUntilVisible:
     element: 'Habit name'
     direction: UP
@@ -129,18 +127,18 @@ tags:
 - tapOn:
     text: 'Focus'
     # Scope to the section switcher (unscoped index-0 can hit inert content).
-    childOf:
+    below:
       text: 'Section tabs'
-- tapOn: 'Start focus'
+- tapOn: 'Start'
 - assertVisible: 'Pause'
 - pressKey: HOME
 - launchApp:
     stopApp: false
 - assertVisible: 'Pause'
-# Ending is the only discard and always confirms first; cancelling would keep
-# the session running. The confirmation's destructive action carries the
-# explicit "End session" wording.
-- tapOn: 'End'
-- assertVisible: 'End this focus session?'
-- tapOn: 'End session'
-- assertVisible: 'Start focus'
+# Discarding always confirms first; "Keep session" would keep it running.
+- scrollUntilVisible:
+    element: 'Discard session'
+- tapOn: 'Discard session'
+- assertVisible: 'Discard this session?'
+- tapOn: 'Discard'
+- assertVisible: 'Start'

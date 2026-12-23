@@ -100,7 +100,7 @@ defineJourney({
       name: 'a successful lifecycle write (remove a newly created habit) closes modals and persists deleted_at',
       run: async ({ page }) => {
         const panel = page.locator('#sh-section-panel-habits');
-        await panel.getByRole('button', { name: 'Add habit', exact: true }).first().click();
+        await panel.getByRole('button', { name: 'New Habit', exact: true }).first().click();
         await page.getByLabel('Habit name').fill('Temp lifecycle habit');
         await page.getByLabel('Daily target value').fill('1');
         await page.getByRole('button', { name: 'Create Habit', exact: true }).click();

@@ -12,7 +12,7 @@ import {
  * button-shaped targets, so `role="tab"` (segmented options) and `role="radio"`
  * (option rows) Pressables are inert on Space. `core/ui/useSpaceActivation.ts`
  * closes that gap with the same approach the repo already uses in
- * `features/habits/useHabitCheckboxKeyboard.ts` and `core/ui/Switch.tsx`.
+ * `features/habits/useHabitCheckboxKeyboard.ts`.
  *
  * `spaceActivationDecision` is the pure decision table, `resolveControlNode` the
  * pure control lookup (the ref's own node, or the nearest role-bearing ancestor

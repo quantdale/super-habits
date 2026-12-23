@@ -35,10 +35,10 @@ function executionsSql(): string {
     ORDER BY e.created_at ASC`;
 }
 
-/** Assert the authoritative Today / Completed filter-chip counts on QuestBoardScreen. */
+/** Assert the authoritative Open / Completed filter-chip counts on QuestBoardScreen. */
 async function expectQueueCounts(page: Page, pending: number, completed: number): Promise<void> {
   const panel = page.locator('#sh-section-panel-todos');
-  await expect(panel.getByRole('button', { name: `Today (${pending})`, exact: true })).toBeVisible({
+  await expect(panel.getByRole('button', { name: `Open (${pending})`, exact: true })).toBeVisible({
     timeout: 15_000,
   });
   await expect(
@@ -61,15 +61,23 @@ async function toggleTodo(page: Page, title: string): Promise<void> {
   ).toHaveCount(0, { timeout: 15_000 });
 }
 
+/**
+ * The counts refresh when the completion commits, before its linked actions
+ * settle; the growth message follows both. Leaving the app earlier interrupts the
+ * execution (recovered on the next boot), and a skipped one shows no notice.
+ */
+async function expectCompletionSettled(page: Page): Promise<void> {
+  await expect(page.getByText(new RegExp(`· ${SOURCE}$`)).first()).toBeVisible();
+}
+
 async function selectCompletedTab(page: Page): Promise<void> {
   const panel = page.locator('#sh-section-panel-todos');
   const chip = panel.getByRole('button', { name: /^Completed \(\d+\)$/ }).first();
   await expect(chip).toBeVisible({ timeout: 15_000 });
   const count = Number(/\((\d+)\)/.exec((await chip.getAttribute('aria-label')) ?? '')?.[1] ?? 0);
   await chip.click();
-  // FilterChip's selected state is not exposed to the web a11y tree
-  // (RN-web ignores accessibilityState), so assert the observable list state:
-  // the Completed view lists only reopenable rows.
+  await expect(chip).toHaveAttribute('aria-pressed', 'true');
+  // The Completed view lists only reopenable rows.
   await expect(panel.getByRole('checkbox', { name: /^Complete / })).toHaveCount(0);
   if (count > 0) {
     await expect(panel.getByRole('checkbox', { name: /^Reopen / }).first()).toBeVisible();
@@ -78,11 +86,12 @@ async function selectCompletedTab(page: Page): Promise<void> {
 
 async function selectOpenTab(page: Page): Promise<void> {
   const panel = page.locator('#sh-section-panel-todos');
-  const chip = panel.getByRole('button', { name: /^Today \(\d+\)$/ }).first();
+  const chip = panel.getByRole('button', { name: /^Open \(\d+\)$/ }).first();
   await expect(chip).toBeVisible({ timeout: 15_000 });
   const count = Number(/\((\d+)\)/.exec((await chip.getAttribute('aria-label')) ?? '')?.[1] ?? 0);
   await chip.click();
-  // Observable list state (see selectCompletedTab): only open rows render.
+  await expect(chip).toHaveAttribute('aria-pressed', 'true');
+  // Only open rows render.
   await expect(panel.getByRole('checkbox', { name: /^Reopen / })).toHaveCount(0);
   if (count > 0) {
     await expect(panel.getByRole('checkbox', { name: /^Complete / }).first()).toBeVisible();
@@ -208,6 +217,7 @@ defineJourney({
         await selectOpenTab(page);
         await toggleTodo(page, SOURCE); // tick again -> engine re-fires
         await expectQueueCounts(page, 0, 2);
+        await expectCompletionSettled(page);
 
         // The re-fire ran but the effect did NOT apply again: a second,
         // 'skipped' execution (target already completed); still exactly one
@@ -248,6 +258,7 @@ defineJourney({
         await selectOpenTab(page);
         await toggleTodo(page, SOURCE); // tick again -> rule still active, target gone
         await expectQueueCounts(page, 0, 1);
+        await expectCompletionSettled(page);
 
         // The deleted target is gone from the app's list (soft-delete filter).
         await expect(

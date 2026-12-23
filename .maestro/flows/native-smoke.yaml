@@ -22,34 +22,36 @@ tags:
     timeout: 8000
 - tapOn:
     text: 'Tasks'
-    childOf:
+    below:
       text: 'Section tabs'
+# A tab label is on screen everywhere, so each step asserts content that only
+# its own section renders on a fresh install.
 - extendedWaitUntil:
-    visible: 'Tasks'
+    visible: 'Add a task...'
     timeout: 10000
 - waitForAnimationToEnd:
     timeout: 8000
 - tapOn:
     text: 'Habits'
-    childOf:
+    below:
       text: 'Section tabs'
 - extendedWaitUntil:
-    visible: 'Habit Garden'
+    visible: 'Start your first daily habit'
     timeout: 10000
 - waitForAnimationToEnd:
     timeout: 8000
 - tapOn:
     text: 'Focus'
-    childOf:
+    below:
       text: 'Section tabs'
 - extendedWaitUntil:
-    visible: 'Engage Focus'
+    visible: 'Start'
     timeout: 10000
 - waitForAnimationToEnd:
     timeout: 8000
 - tapOn:
     text: 'Workout'
-    childOf:
+    below:
       text: 'Section tabs'
 - extendedWaitUntil:
     visible: 'Workout Arena'
@@ -58,21 +60,21 @@ tags:
     timeout: 8000
 - tapOn:
     text: 'Nutrition'
-    childOf:
+    below:
       text: 'Section tabs'
 - waitForAnimationToEnd:
     timeout: 8000
 - extendedWaitUntil:
-    visible: 'Nutrition Table'
+    visible: 'Log food'
     timeout: 30000
 - waitForAnimationToEnd:
     timeout: 8000
 - tapOn:
     text: 'Today'
-    childOf:
+    below:
       text: 'Section tabs'
 - extendedWaitUntil:
-    visible: 'Quick Add'
+    visible: 'Add a habit'
     timeout: 30000
 - tapOn: 'Open settings'
 - extendedWaitUntil:

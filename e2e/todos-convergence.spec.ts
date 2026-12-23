@@ -20,7 +20,7 @@ async function seedTodoHeavyV2(page: Page) {
     timeout: 20_000,
   });
   const todayLabel =
-    (await panel.getByRole('button', { name: /^Today \(\d+\)$/ }).getAttribute('aria-label')) ?? '';
+    (await panel.getByRole('button', { name: /^Open \(\d+\)$/ }).getAttribute('aria-label')) ?? '';
   const completedLabel =
     (await panel.getByRole('button', { name: /^Completed \(\d+\)$/ }).getAttribute('aria-label')) ??
     '';
@@ -66,7 +66,7 @@ test.describe('W6.5 To Do convergence', () => {
       const actions = panel.getByRole('button', { name: `Actions for ${title}`, exact: true });
       await expect(checkbox).toBeVisible();
       await expect(actions).toBeVisible();
-      const row = checkbox.locator('..');
+      const row = checkbox.locator('xpath=ancestor::*[starts-with(@id, "row-")][1]');
       measurements.push({
         title,
         row: (await row.boundingBox())?.height,
@@ -92,7 +92,7 @@ test.describe('W6.5 To Do convergence', () => {
     const volume = await seedTodoHeavyV2(page);
     const panel = page.locator('#sh-section-panel-todos');
     const completedChip = panel.getByRole('button', { name: /^Completed \(\d+\)$/ });
-    const todayChip = panel.getByRole('button', { name: /^Today \(\d+\)$/ });
+    const todayChip = panel.getByRole('button', { name: /^Open \(\d+\)$/ });
 
     await completedChip.click();
     const reopenChecks = panel.getByRole('checkbox', { name: /^Reopen / });
@@ -128,7 +128,7 @@ test.describe('W6.5 To Do convergence', () => {
     }
 
     await panel.getByRole('checkbox', { name: 'Complete Order Done', exact: true }).click();
-    await expect(panel.getByRole('button', { name: 'Today (3)', exact: true })).toBeVisible({
+    await expect(panel.getByRole('button', { name: 'Open (3)', exact: true })).toBeVisible({
       timeout: 10_000,
     });
 
@@ -137,7 +137,7 @@ test.describe('W6.5 To Do convergence', () => {
     await expect(
       panel.getByRole('checkbox', { name: 'Reopen Order Done', exact: true }),
     ).toBeVisible();
-    await panel.getByRole('button', { name: 'Today (3)', exact: true }).click();
+    await panel.getByRole('button', { name: 'Open (3)', exact: true }).click();
     await expect(
       panel.getByRole('checkbox', { name: 'Reopen Order Done', exact: true }),
     ).toHaveCount(0);
@@ -160,7 +160,7 @@ test.describe('W6.5 To Do convergence', () => {
       )
       .toEqual([`Complete ${secondTitle}`, `Complete ${firstTitle}`, `Complete ${thirdTitle}`]);
 
-    await panel.getByRole('button', { name: 'Move down', exact: true }).click();
+    await panel.getByRole('button', { name: 'Move down', exact: true }).press('Enter');
     await expect
       .poll(() =>
         panel
@@ -168,6 +168,9 @@ test.describe('W6.5 To Do convergence', () => {
           .evaluateAll((els) => els.map((e) => e.getAttribute('aria-label'))),
       )
       .toEqual([`Complete ${secondTitle}`, `Complete ${thirdTitle}`, `Complete ${firstTitle}`]);
+
+    // The arrow just pressed is disabled at the end, so focus moves to the other one.
+    await expect(panel.getByRole('button', { name: 'Move up', exact: true })).toBeFocused();
 
     // Wait for the serialized reorder write to commit before queryRows navigates away to the DB harness.
     await expect
@@ -211,11 +214,15 @@ test.describe('W6.5 To Do convergence', () => {
     await expect(dialog).toBeHidden();
     await expect(panel.getByText('Target delete task', { exact: true })).toBeVisible();
 
+    // Cancelling returns to the open action row, with focus on Delete.
+    const deleteAction = panel.getByRole('button', {
+      name: 'Delete Target delete task',
+      exact: true,
+    });
+    await expect(deleteAction).toBeFocused();
+
     // Confirm deletion -> tombstones target and enqueues delete outbox, neighbour untouched.
-    await panel
-      .getByRole('button', { name: 'Actions for Target delete task', exact: true })
-      .click();
-    await panel.getByRole('button', { name: 'Delete Target delete task', exact: true }).click();
+    await deleteAction.click();
     await expect(dialog).toBeVisible();
     await dialog.getByRole('button', { name: 'Delete Task', exact: true }).click();
     await expect(dialog).toBeHidden({ timeout: 10_000 });
