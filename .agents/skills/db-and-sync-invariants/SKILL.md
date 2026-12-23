@@ -65,7 +65,7 @@ Route every write on a synced entity through **`runSyncedMutation`** or **`runBa
 - **Local-only snapshot/portable tables (no row-level sync):** the 4 reward tables (`BACKUP_REWARD_ENTITIES`: `gamification_events`, `gamification_streak_freezes`, `gamification_quests`, `gamification_badges`, captured in Scope 11 snapshots/portable backups) and local BYOM AI history (`ai_conversations`, `ai_messages`, captured in portable format version 3).
 - **Local operational state (never synced or backed up):** `linked_action_events`, `linked_action_executions`, and `processed_notification_actions`.
 
-The exported **`syncEngine`** uses **`SupabaseSyncAdapter`** when cloud accounts are enabled (`EXPO_PUBLIC_CLOUD_ACCOUNT_ENABLED=1` and Supabase env vars configured; shipped builds default to local-only via `lib/cloudAccount.ts`). **`NoopSyncAdapter`** remains the `SyncEngine` constructor default for tests. Durable outbox persistence and `enqueue()` always run on writes — never skip them.
+The exported **`syncEngine`** uses **`SupabaseSyncAdapter`** when cloud accounts are enabled (`EXPO_PUBLIC_CLOUD_ACCOUNT_ENABLED=1` and Supabase env vars configured; shipped builds default to local-only via `lib/cloudAccount.ts`). **`NoopSyncAdapter`** remains the `SyncEngine` constructor default. Durable outbox persistence and `enqueue()` always run on writes — never skip them.
 
 **Recoverable Account V1** (`core/auth/accountCoordinator.ts`): a local-only `app_meta.account.owner_user_id` binding locks local data to its owner. Before remote flush, the verified Auth UID, local binding, and every durable outbox owner must match. Auth loss or owner mismatch preserves local writes and their recorded owner while pausing remote work — never rewrite an outbox owner to the current session.
 
@@ -78,7 +78,7 @@ The exported **`syncEngine`** uses **`SupabaseSyncAdapter`** when cloud accounts
   - `createId('todo')` → `"todo_1741234567890_a3f9b2c1"`
   - `createId('habit')` → `"habit_1741234567890_x9k2m4n7"`
   - `createId('cal')` → `"cal_1741234567890_p1q8r3s5"`
-- Keep the prefix registry in `lib/id.ts` and `AGENTS.md` (`## Entity ID Prefixes`) in sync (`tests/agentDocConsistency.test.ts` enforces every `createId(...)` prefix used in app code).
+- Keep the prefix registry in `lib/id.ts` and `AGENTS.md` (`## Entity ID Prefixes`) in sync.
 - NEVER use `Math.random()`, `crypto.randomUUID()`, or `Date.now()` alone as IDs.
 
 ## Timestamp helpers (`lib/time.ts`)
@@ -96,10 +96,9 @@ The exported **`syncEngine`** uses **`SupabaseSyncAdapter`** when cloud accounts
 6. **Immutable backup generations (`core/backup/generations/generationFormat.ts`, `core/backup/generations/capture.ts`):** Include the entity in snapshot capture/format (and bump `BACKUP_SNAPSHOT_SCOPE_VERSION` when snapshot scope expands).
 7. **Portable Backup (`core/portable/portable.types.ts`, `core/portable/portableFormat.ts`, `core/portable/portableImport.ts`):** Wire export, validation, preview, and atomic import.
 8. **Account emptiness & ownership inspection (`core/auth/account.types.ts`, `core/auth/account.data.ts`):** Update local user-data counts (`inspectLocalAccountDataState`) so restore-emptiness checks cover the new table.
-9. **Remote Supabase & simulation schemas (`supabase/migrations/`, `simulation/backend/schema.sql`, `scripts/validate-supabase-schema.mjs`):** Add a Supabase SQL migration, mirror DDL in `simulation/backend/schema.sql`, and verify with `npm run supabase:schema:validate`.
-10. **E2E helpers & persistence coverage (`e2e/helpers/accountBackupEntities.ts`, `e2e/helpers/failure.ts`, `e2e/{name}.spec.ts`):** Update backup/failure helpers if applicable, add an E2E reload-persistence test, and run `e2e/infrastructure.spec.ts` after `npm run build:e2e`.
-11. **Docs, consistency tests & QA routing (`AGENTS.md`, `tests/agentDocConsistency.test.ts`, `qa/impact-map.json`):** Update schema version and prefix tables across agent docs (`tests/agentDocConsistency.test.ts`) and update `qa/impact-map.json` if new paths require targeted QA routing.
-12. **Verification:** Run `npm run qa:fast`, `npm run qa:integration`, and `npm run supabase:schema:validate`.
+9. **Remote Supabase schema (`supabase/migrations/`, `scripts/validate-supabase-schema.mjs`):** Add a Supabase SQL migration and verify with `npm run supabase:schema:validate`.
+10. **Docs (`AGENTS.md`, `CLAUDE.md`, `docs/PROJECT_STRUCTURE_MAP.md`):** Update schema version and prefix tables across agent docs.
+11. **Verification:** Run `npm run typecheck`, `npm run lint:nocache`, `npm run supabase:schema:validate`, and `npm run build:web`.
 
 ## UNIQUE constraint on `habit_completions`
 
@@ -112,21 +111,3 @@ Data layer (`features/habits/habits.data.ts`):
 - `habit_completions` IS a synced entity: increment/decrement ride `runBackupMutation` (or the equivalent bespoke transaction + durable outbox + post-commit `enqueuePrepared` on notification/linked-action paths) with `create`/`update` intents; the `1 → 0` hard delete enqueues a `delete` intent.
 
 Do not use `INSERT OR REPLACE` for this flow. Do not introduce duplicate INSERTs for the same `(habit_id, date_key)`.
-
-## E2E infrastructure checks (`e2e/infrastructure.spec.ts`)
-
-`e2e/infrastructure.spec.ts` verifies:
-
-- COEP is `require-corp` (not `credentialless`)
-- COOP is `same-origin`
-- `crossOriginIsolated` is `true` (required for SQLite WASM on web)
-- Service worker / shell cache behavior (content-derived `CACHE_VERSION` in `public/sw.js`)
-- Localhost serves assets from network (SW dev bypass active)
-- OPFS lock contention handling across tabs/contexts
-- No `[db] initializeDatabase failed` on clean load
-
-Run after changes to `metro.config.js`, `app.json`, `public/sw.js`, `core/db/client.ts`, or `core/providers/AppProviders.tsx` (after `npm run build:e2e`):
-
-```bash
-npx playwright test e2e/infrastructure.spec.ts
-```

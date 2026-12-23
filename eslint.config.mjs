@@ -52,10 +52,6 @@ export default [
     ignores: [
       'node_modules/**',
       'dist/**',
-      'dist-sim/**',
-      'dist-sync/**',
-      'dist-live/**',
-      'dist-shell-b/**',
       'expo-env.d.ts',
       'web-build/**',
       '.expo/**',
@@ -72,16 +68,7 @@ export default [
       'supabase/functions/**',
       '.vercel/**',
       '.cursor/**',
-      '.playwright-mcp/**',
-      'test-results/**',
-      'playwright-report/**',
       'package/**',
-      'coverage/**',
-      // Derived campaign/QA evidence (gitignored, like the output dirs
-      // above). Diagnostic tooling kept there is the same lint-exempt class
-      // as scripts/*.mjs; typed rules crash on it without project options.
-      'simulation-output/**',
-      'simulation/.build/**',
       '.agent/evidence/**',
     ],
   },
@@ -123,30 +110,6 @@ export default [
       'no-console': ['warn', { allow: ['error', 'warn'] }],
       'react-hooks/refs': 'warn',
       'react-hooks/set-state-in-effect': 'warn',
-    },
-  },
-
-  // Tests and e2e specs use mock `any` values and vitest helpers intentionally;
-  // keep type-safety noise low without touching test logic.
-  {
-    files: [
-      'tests/**/*.ts',
-      'tests/**/*.tsx',
-      'core/**/__tests__/**/*.ts',
-      'core/**/__tests__/**/*.tsx',
-      'e2e/**/*.ts',
-      'e2e/**/*.tsx',
-    ],
-    rules: {
-      '@typescript-eslint/no-base-to-string': 'off',
-      '@typescript-eslint/no-unsafe-argument': 'off',
-      '@typescript-eslint/no-unsafe-assignment': 'off',
-      '@typescript-eslint/no-unsafe-call': 'off',
-      '@typescript-eslint/no-unsafe-member-access': 'off',
-      '@typescript-eslint/no-unsafe-return': 'off',
-      '@typescript-eslint/require-await': 'off',
-      '@typescript-eslint/unbound-method': 'off',
-      'prefer-const': 'off',
     },
   },
 
@@ -296,14 +259,9 @@ export default [
   // 4. UI (screens/components) and feature orchestration must go through
   //    feature data layers — never import the DB client directly.
   //    Exclusions (via `ignores`): core/db + core/sync internals,
-  //    AppProviders (bootstrap), data layers, domain layers, lib/, and
-  //    tests. Domain/lib files are excluded so that rules 2 and 3 above
+  //    AppProviders (bootstrap), data layers, domain layers, and lib/.
+  //    Domain/lib files are excluded so that rules 2 and 3 above
   //    are not shadowed (in flat config the last config for a rule wins).
-  //    `core/storage/**` (CORR-A-02) originally joined this list while its
-  //    host imported the client directly; the host now receives the handle by
-  //    dependency injection (final review P2: the exemption was dead weight
-  //    that would silently permit future violations), so the exemption is
-  //    removed and the rule applies to core/storage like any UI layer.
   {
     files: ['**/*.ts', '**/*.tsx'],
     ignores: [
@@ -314,12 +272,9 @@ export default [
       'core/portable/**',
       'core/providers/AppProviders.tsx',
       'core/linked-actions/linkedActions.data.ts',
-      'core/**/__tests__/**',
       'features/**/*.data.ts',
       '**/*.domain.ts',
       'lib/**',
-      'tests/**',
-      'e2e/**',
     ],
     rules: {
       'no-restricted-imports': [

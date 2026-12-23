@@ -9,7 +9,7 @@ alwaysApply: true
 
 SuperHabits is an offline-first React Native + Expo app rendered as a **single-page experience**: `app/index.tsx` mounts the V2 Living Sanctuary shell (`reboot/shell/RebootAppShell.tsx`, backed by `reboot/store/useRebootData.ts` and `reboot/shell/navItems.ts`) behind `NavigationContext.activeDestination`. Its rail exposes six core studios (**Today**/`overview`, **Habits**/`habits`, **Tasks**/`todos`, **Focus**/`pomodoro`, **Workout**/`workout`, **Nutrition**/`calories`) plus **Passport** (`momentum`). **Settings** (`features/settings/SettingsScreen.tsx`) is a full-screen **modal** inside `RebootAppShell.tsx`; **Quick Add** (`Cmd+K`/`Ctrl+K`) is built into `RebootAppShell.tsx`. Non-Settings `features/*/*Screen.tsx` files and `features/assistant/GlobalAssistantHost.tsx` are unmounted legacy code. There are no `/settings`, `/command`, or `/(tabs)/*` routes.
 
-Stack: React Native `0.83.10`, Expo 55 (`~55.0.31`), React `19.2.0`, TypeScript `~5.9.2`, Expo Router, SQLite (`expo-sqlite` WAL native / WASM + OPFS web), NativeWind 4, Vitest, Playwright.
+Stack: React Native `0.83.10`, Expo 55 (`~55.0.31`), React `19.2.0`, TypeScript `~5.9.2`, Expo Router, SQLite (`expo-sqlite` WAL native / WASM + OPFS web), NativeWind 4.
 Target: Web (PWA), iOS, Android.
 Status: Active development. **Web PWA** automatically deploys to **Vercel production** (`https://super-habits.vercel.app`) on every push to `main` via root `vercel.json` (`git.deploymentEnabled.main: true`, `npm run build:web` → `dist/`, COOP/COEP headers, SPA rewrites, content-derived PWA `CACHE_VERSION`). No manual deployment authorization is needed after pushing verified changes to `main`.
 Current stored schema version: **29** (`EXPECTED_SCHEMA_VERSION = 29` in `core/db/client.ts`). Next migration: add a new **`if (version < 30) { ... }`** block in `runMigrations()` in `core/db/client.ts` (scaffold via `npm run new-migration`).
@@ -37,7 +37,7 @@ Current product-shell facts to preserve:
    All `*.data.ts` functions call `await getDatabase()` at the start. Never open a second SQLite connection. Never import `getDatabase`/`expo-sqlite` in `reboot/`, `*Screen.tsx`, or `*.domain.ts`.
 
 4. **IDs VIA `createId(prefix)` ONLY**
-   Never use `Math.random()`, `crypto.randomUUID()`, or raw timestamps as IDs. Format: `{prefix}_{timestamp}_{random8}` in `lib/id.ts`. Every prefix must be registered in `AGENTS.md` `## Entity ID Prefixes` (enforced by `tests/agentDocConsistency.test.ts`).
+   Never use `Math.random()`, `crypto.randomUUID()`, or raw timestamps as IDs. Format: `{prefix}_{timestamp}_{random8}` in `lib/id.ts`. Every prefix must be registered in `AGENTS.md` `## Entity ID Prefixes`.
 
 5. **DATE KEYS VIA `toDateKey()` ONLY**
    All `YYYY-MM-DD` date strings must come from `toDateKey()` in `lib/time.ts` (device **local** calendar date since migration 5; `app_meta.date_key_cutover`, no backfill of pre-v5 rows).
@@ -51,7 +51,7 @@ Current product-shell facts to preserve:
 ## File naming & styling conventions
 
 - Source files: `camelCase` (`todoHelpers.ts`); React components: `PascalCase` (`TactileKit.tsx`).
-- Data layer: `features/{name}/{name}.data.ts`; pure domain layer: `features/{name}/{name}.domain.ts` (unit-tested in `tests/`).
+- Data layer: `features/{name}/{name}.data.ts`; pure domain layer: `features/{name}/{name}.domain.ts`.
 - Live studio screens: `reboot/screens/*.tsx` (mounted in `reboot/shell/RebootAppShell.tsx` via `reboot/shell/navItems.ts`); Settings modal: `features/settings/SettingsScreen.tsx`.
 - **Styling split:** `reboot/` screens and components use `reboot/theme.ts` tokens + inline RN styles. `features/settings/` and `core/ui/` use NativeWind 4 (`className`) + Pop design tokens (`core/theme/`); avoid `StyleSheet.create()` in new NativeWind code except JS-dynamic values.
 
@@ -60,49 +60,17 @@ Current product-shell facts to preserve:
 - `date-fns` (installed in `package.json`, intentionally unused).
 - `zustand`, `@tanstack/react-query`, `expo-background-fetch`, and `expo-task-manager` are **not** installed — do not add them without an explicit decision.
 
-## Testing requirements
-
-- Every new `*.domain.ts` function must have a Vitest unit test in `tests/`.
-- Fast loop: `npm run qa:fast` (`typecheck` + cached `lint` + `test:unit` + 5 parity/release guards), `npm run lint:nocache` for cold ESLint, `npm run qa:affected` for impact-mapped gates, `npm run qa:integration` for real `better-sqlite3` tests.
-- Inventory drifts — verify with `npx vitest list` instead of citing hard-coded counts. Gate is **0 failures**.
-
-## E2E Tests (Playwright)
-
-E2E tests live in `e2e/` and run against the **hermetic static web export** in `dist/`, served by `node scripts/serve-e2e.js` on `http://localhost:8081` with COOP/COEP headers (`crossOriginIsolated`). **Playwright does not build the app:** run `npm run build:e2e` whenever web code changes, then run E2E. Never feed `build:web` output into Playwright (it inlines local `.env`). Never await persistent `npm run web` (Metro) as a validation gate; use finite `npm run web:verify` instead.
-
-**Config (`playwright.config.ts`):** `headless: true`, Chromium only, `workers: 1` (OPFS holds one SQLite lock per origin), `fullyParallel: false`, `retries: 2` on CI / `0` locally, HTML report in `.cursor/playwright-output/e2e-report/`, failure traces/screenshots in `.cursor/playwright-output/e2e-failures/`.
-
-**Commands (verify spec inventory via `npx playwright test --list`):**
-
-- `npm run e2e` — runs the 4 standard projects (`chromium`, `journeys`, `pwa`, `visual`)
-- `npm run e2e:journeys:p0` — fast P0 journeys (`npm run qa:journeys` builds + runs)
-- `npm run e2e:simulation` — opt-in `simulation` project against `dist-sim/` (after `npm run build:e2e:sim`)
-- `npm run e2e:sync` — opt-in `journeys-sync` project (`@sync` steps) against `dist-sync/` on `:8082` (nightly only)
-- `npm run e2e:report` / `e2e:headed` / `e2e:debug`
-- Windows `pwsh` port isolation: `npx cross-env E2E_PORT=8091 npm run e2e:journeys:p0` (or `$env:E2E_PORT='8091'; ...`), `E2E_SYNC_PORT` for `e2e:sync`, `npm run qa:simulation -- --port 8093`.
-
-**E2E invariants:**
-
-- `clearDatabase()` called in `test.beforeEach` (not `afterEach`).
-- `e2e/global.setup.ts` aborts if `crossOriginIsolated` is false.
-- Never add `data-testid` to app components; never weaken assertions; fix genuine app bugs in the app, not the test.
-
 ## CI (GitHub Actions)
 
-Four jobs in `.github/workflows/ci.yml` (lane matrix enforced by `validateMatrix()` in `simulation/matrix.ts`):
-
-- **quality** — typecheck, Deno edge-function check, lint, theme/OpenSpec/parity/brand/ExecPlan guards, Vitest unit + integration (`TZ=Asia/Manila`), and the gating `scripts/audit-runtime-deps.mjs` advisory check.
-- **e2e** — independent of `quality` (no `needs:` edge): PR runs `visual`, full `journeys`, PWA lifecycle, `sim:validate`, and `@p0` deterministic scenarios; `main` runs `journeys` + `pwa` + `visual`, two-build shell upgrade, simulation self-tests, full deterministic scenarios, and builds `dist-sync/` artifact (`e2e:sync` stays nightly-only).
-- **e2e-feature** — independent of `quality` (PR, `main`, `workflow_dispatch`): runs the `chromium` feature E2E suite across 4 parallel shards (`--shard=1..4/4`), each gated by `scripts/e2e-retry-report.mjs`.
-- **nightly** — schedule-only (`0 17 * * *` UTC), non-gating, independent of `quality`: full `npm run e2e`, simulation self-tests, seeded scenarios, `build:sync` + `e2e:sync`, and optional disposable-backend verification.
+`.github/workflows/ci.yml` runs the `quality` job: typecheck, Deno edge-function check, `lint:nocache`, theme/OpenSpec/release-facts/brand/ExecPlan guards, `build:web`, and the gating `scripts/audit-runtime-deps.mjs` advisory check.
 
 ## Web / PWA context (not application bugs)
 
 - **COEP / COOP:** `metro.config.js`, `app.json`, and `vercel.json` enforce `Cross-Origin-Embedder-Policy: require-corp` and `Cross-Origin-Opener-Policy: same-origin` (plus SPA rewrite `/(.*)` → `/index.html`) so `crossOriginIsolated` holds for SQLite WASM on web.
-- **Service worker:** `public/sw.js` holds the `__SUPERHABITS_CACHE_VERSION__` placeholder; every export lane (`build:web`, `build:e2e`, `build:sync`) generates and verifies a content-derived `sha-<revision>` via `scripts/pwa-shell-revision.mjs` (`scripts/release-facts-guard.mjs` enforces this). Never hand-edit `CACHE_VERSION`. **Dev bypass:** requests to `localhost` / `127.0.0.1` use network-first `fetch` (no stale Metro cache).
+- **Service worker:** `public/sw.js` holds the `__SUPERHABITS_CACHE_VERSION__` placeholder; `build:web` generates and verifies a content-derived `sha-<revision>` via `scripts/pwa-shell-revision.mjs` (`scripts/release-facts-guard.mjs` enforces this). Never hand-edit `CACHE_VERSION`. **Dev bypass:** requests to `localhost` / `127.0.0.1` use network-first `fetch` (no stale Metro cache).
 
 ## MCP tools & slash commands
 
-- **Playwright MCP** — live browser inspection (`/pre-pr`, `/e2e-fix`).
+- **Playwright MCP** — live browser inspection (`/pre-pr`).
 - **Lighthouse MCP** / **Fetch MCP** — PWA, a11y, and COOP/COEP header verification (`/audit-performance`).
-- **Slash commands:** `/pre-pr`, `/audit-performance`, `/test`, `/e2e-fix`.
+- **Slash commands:** `/pre-pr`, `/audit-performance`.

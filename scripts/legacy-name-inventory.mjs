@@ -68,17 +68,12 @@ const BACKSLASH = String.fromCharCode(92);
 export const PATH_CLASSES = [
   {
     cls: 'history',
-    test: /^(\.agent|\.agents|openspec|docs|simulation-output)\//,
+    test: /^(\.agent|\.agents|openspec|docs)\//,
     disposition: 'PRESERVED — historical evidence is never rewritten',
   },
   {
-    cls: 'test',
-    test: /^(tests|e2e|simulation|tests?)\//,
-    disposition: 'ALLOWED — updated together with the source it pins',
-  },
-  {
     cls: 'guidance',
-    test: /^(\.cursor|\.github|\.eas|\.vscode|\.devcontainer)\/|^(\.cursorrules|AGENTS\.md|CLAUDE\.md|README\.md)$/,
+    test: /^(\.cursor|\.github|\.vscode|\.devcontainer)\/|^(\.cursorrules|AGENTS\.md|CLAUDE\.md|README\.md)$/,
     disposition: 'ALLOWED — current contributor guidance, update to canonical name',
   },
 ];

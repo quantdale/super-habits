@@ -233,7 +233,7 @@ if (isDirectRun) {
     `Next steps:`,
     `  1. Implement the migration inside the new 'if (version < ${target})' block.`,
     `  2. Bump EXPECTED_SCHEMA_VERSION to ${target} in core/db/client.ts and update`,
-    `     schema-version references in all 8 SCHEMA_DOCS enforced by tests/agentDocConsistency.test.ts:`,
+    `     schema-version references in:`,
     `       - AGENTS.md, CLAUDE.md, .cursor/rules/superhabits-rules.mdc, .github/copilot-instructions.md`,
     `       - .cursor/agents/data-agent.md, .agents/agents/data-agent.md`,
     `       - .cursor/skills/db-and-sync-invariants/SKILL.md, .agents/skills/db-and-sync-invariants/SKILL.md`,
@@ -244,13 +244,10 @@ if (isDirectRun) {
     `       - core/backup/backup.types.ts, core/backup/backupValidators.ts, core/backup/backupRestore.ts`,
     `       - core/portable/portableImport.ts`,
     `       - core/auth/account.types.ts and core/auth/account.data.ts`,
-    `       - supabase/migrations/, simulation/backend/schema.sql, and scripts/validate-supabase-schema.mjs`,
-    `       - e2e/helpers/accountBackupEntities.ts and e2e/helpers/failure.ts`,
+    `       - supabase/migrations/ and scripts/validate-supabase-schema.mjs`,
     `       - route data-layer mutations through runSyncedMutation / runBackupMutation.`,
-    `  5. Add or adjust coverage in tests/integration/migrations.test.ts`,
-    `     (stored-version assertions, EXPECTED_TABLES / EXPECTED_NAMED_INDEXES).`,
-    `  6. Hand-update the reference snapshot core/db/schema.sql if the schema changed.`,
-    `  7. Verify: npm run typecheck && npm run supabase:schema:validate && npm test`,
+    `  5. Hand-update the reference snapshot core/db/schema.sql if the schema changed.`,
+    `  6. Verify: npm run typecheck && npm run lint && npm run supabase:schema:validate`,
   ].join(eol);
 
   try {

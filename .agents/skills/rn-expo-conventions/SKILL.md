@@ -79,15 +79,6 @@ Do NOT call `*.data.ts` functions before `AppProviders` initializes.
 - All DB entity types live in `core/db/types.ts`
 - No `any` types — use `unknown` and narrow, or define explicit types
 
-## Testing (Vitest 4)
-
-- Config: `vitest.config.ts` with two projects:
-  - **`unit`**: `tests/**/*.test.ts` + `core/**/__tests__/**/*.test.ts`
-  - **`integration`**: `tests/integration/**/*.test.ts` (real `better-sqlite3` DB)
-- Commands: `npm test` (both), `npm run test:unit`, `npm run test:integration`, `npm run qa:fast`, `npm run qa:integration`
-- Every new domain function needs a unit test in `tests/`
-- Baseline: `npx vitest list` shows the live inventory; the gate is **0 failures** — never hardcode a magic total test count.
-
 ## Metro / build config
 
 - `metro.config.js`: `.wasm` asset support + COOP (`same-origin`) / COEP (`require-corp`) headers aligned with `app.json` for `crossOriginIsolated` on web
@@ -108,38 +99,3 @@ Do NOT call `*.data.ts` functions before `AppProviders` initializes.
 | fetch      | mcp-server-fetch (uvx)   | fetch                                                                                 | HTTP header verification        |
 
 Use **/pre-pr** for browser-based checks. Use **/audit-performance** for Lighthouse scores.
-
-## E2E Testing (Playwright)
-
-E2E tests live in `e2e/` at the project root and run against the static web export in `dist/` (build with `npm run build:e2e`, served by `node scripts/serve-e2e.js`).
-
-**Setup files:**
-
-- `playwright.config.ts` — `headless: true`, Chromium, `workers: 1` locally (required for OPFS/SQLite lock on web)
-- `e2e/global.setup.ts` — confirms `crossOriginIsolated` before the suite runs
-- `e2e/helpers/navigation.ts` — `goToTab()`, `waitForDb()`, `hardReload()`
-- `e2e/helpers/db.ts` — `clearDatabase()` via OPFS `removeEntry()`
-
-**`clearDatabase()` pattern:** Called in `test.beforeEach` (not `afterEach`) so failures leave state intact for debugging.
-
-**Selector conventions for React Native Web:** Prefer in order:
-
-1. `getByText('exact label')` for visible copy
-2. `getByPlaceholderText(/hint/i)` or `getByPlaceholder(...)` for inputs
-3. `getByRole('button', { name: /label/i })` or `getByRole('tab', { name: /label/i })`
-4. Label-scoped DOM or helpers in `e2e/helpers/forms.ts` for controlled `TextInput`
-5. `locator('[data-testid="..."]')` — only if already present
-
-Do NOT add `data-testid` attributes to app components just to make tests pass.
-
-**Running after UI changes:**
-
-```bash
-npm run build:e2e
-npx playwright test e2e/{feature}.spec.ts
-```
-
-**Output locations:**
-
-- HTML report: `.cursor/playwright-output/e2e-report/`
-- Failure screenshots / traces: `.cursor/playwright-output/e2e-failures/`

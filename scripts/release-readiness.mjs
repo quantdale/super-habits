@@ -170,7 +170,6 @@ export function checkOwnerActions() {
   const markerPattern = /\[OWNER ACTION/gi;
   const docFiles = [
     ...collectMarkdownFiles(join('docs', 'release')),
-    ...collectMarkdownFiles(join('docs', 'testing')),
     ...(existsSync(join(ROOT, 'README.md')) ? [join('README.md')] : []),
   ];
   let markerCount = 0;

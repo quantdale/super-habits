@@ -21,7 +21,7 @@ When work is scoped to **one feature** (`reboot/screens/` + `features/{name}/`),
 
 ## Naming conventions & routing
 
-- Data/domain layer: `features/{name}/{name}.data.ts` + `features/{name}/{name}.domain.ts` (add Vitest tests in `tests/`).
+- Data/domain layer: `features/{name}/{name}.data.ts` + `features/{name}/{name}.domain.ts`.
 - Live studio screens: `reboot/screens/*.tsx`, mounted inside `reboot/shell/RebootAppShell.tsx` (rendered by `app/index.tsx`) behind `NavigationContext.activeDestination` and `reboot/shell/navItems.ts`. Settings opens as a modal (`features/settings/SettingsScreen.tsx`). There are no per-feature route files under `app/`.
 
 ## Sync and IDs

@@ -3,7 +3,6 @@ import NetInfo from '@react-native-community/netinfo';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { AppState, Modal, Platform, Text, View } from 'react-native';
 import { getDatabase, initializeDatabase } from '@/core/db/client';
-import { installSimulationDataBridge } from '@/core/simulation/dataBridge';
 import { accountCoordinator } from '@/core/auth/accountCoordinator';
 import type { AccountActionResult, AccountState } from '@/core/auth/account.types';
 import { registerServiceWorker } from '@/core/pwa/registerServiceWorker';
@@ -173,28 +172,10 @@ export function AppProviders({ children }: PropsWithChildren) {
         // error or the gate sticks on "Unable to start" while the database is
         // actually open.
         if (!cancelled) setDbError(null);
-        // Web only: expose a boot-readiness marker so test harnesses (and
-        // future boot-gated code) can observe that the schema is fully
-        // migrated. The shell renders before initializeDatabase() completes,
-        // so a fixed-sleep wait races migrations under load.
+        // Web only: expose a boot-readiness marker so boot-gated code can
+        // observe that the schema is fully migrated.
         if (Platform.OS === 'web' && typeof document !== 'undefined') {
           document.documentElement.dataset.dbReady = 'true';
-          // Hermetic simulation build only (AUD-SH19-A/B): publish the typed,
-          // allowlisted data-layer bridge after the schema is ready, so
-          // simulation API legs call the REAL `*.data.ts` functions on this
-          // singleton connection instead of replaying hand-written SQL. Every
-          // other build inlines the flag as absent and installs nothing.
-          installSimulationDataBridge();
-          // Build identity marker. `AUD-SH05-A` requires the two-build upgrade
-          // proof to use two REAL exports whose application content differs, not
-          // one export copied twice. The build that produces `dist-shell-b/` sets
-          // EXPO_PUBLIC_SHELL_BUILD_ID, which Metro inlines here as a string
-          // literal — so the built JavaScript genuinely changes and the generated
-          // shell revision changes with it. Ordinary builds carry no marker.
-          const shellBuildId = process.env.EXPO_PUBLIC_SHELL_BUILD_ID;
-          if (shellBuildId) {
-            document.documentElement.dataset.shellBuild = shellBuildId;
-          }
         }
       } catch (e) {
         console.error('[db] initializeDatabase failed', e);

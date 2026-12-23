@@ -6,7 +6,6 @@ node_modules/
 # Expo
 .expo/
 dist/
-dist-sim/
 web-build/
 expo-env.d.ts
 
@@ -26,7 +25,6 @@ expo-env.d.ts
 npm-debug.*
 yarn-debug.*
 yarn-error.*
-.playwright-mcp
 
 # macOS
 .DS_Store
@@ -42,21 +40,8 @@ yarn-error.*
 # ESLint cache
 .eslintcache
 
-# Playwright MCP + Lighthouse audit output (dev tooling only)
-.cursor/playwright-output/*
-!.cursor/playwright-output/.gitkeep
-
-# Derived campaign/QA evidence archives (preserved on disk, never committed;
-# same lint-exempt class as the output dirs above)
+# Derived campaign evidence archives (preserved on disk, never committed)
 /.agent/evidence/
-
-# Maestro/native + SQLite inspection output from agent QA sessions (dev tooling only)
-.cursor/maestro-debug/
-.cursor/db-inspect/
-
-# Playwright E2E
-/playwright-report/
-/test-results/
 
 # generated native folders
 /ios
@@ -67,53 +52,18 @@ yarn-error.*
 # Supabase CLI local state (contains project ref / pooler URL)
 supabase/.temp/
 
-# Simulation platform: run reports, screenshots, digests, repro bundles and
-# the compiled runner output are all derived artifacts — never committed.
-/simulation-output/
-/simulation/.build/
-
-# Repro bundles (task 5) live under the gitignored simulation-output by default;
-# this explicit entry guards any tooling that captures to a custom root.
-/simulation-output/bundles/
-
-# Disposable-backend lane (task 8.4): the `dist-live/` export is produced only
-# inside the guarded disposable job and must never be committed; state/ holds
-# the short-lived disposable env + marker (contains an anon key).
-/dist-live/
-/simulation/backend/state/
-
-# Parent task 6.1a: the `dist-sync/` export (dummy Supabase env) is produced on
-# main/nightly CI and by the documented local command — never committed.
-/dist-sync/
-# AUD-SH05-A: the second real export used by the PWA shell-upgrade proof.
-/dist-shell-b/
-
 # Editor debug traces
 .cursor/debug-*.log
 
-# Local native verification evidence (screenshots / UI dumps / Gradle logs)
-# produced by adb-driven QA sessions — keep on disk, never commit.
+# Local native verification artifacts
 .cursor/native-verify/
 /android-build.log
-
-# Maestro `takeScreenshot: <bare-name>` writes the PNG into the process CWD
-# (the repository root). The two gym-v2 flow breadcrumbs are debugging aids,
-# not source; left unignored they fail BOTH the iOS lane's
-# sourceUnchangedApartFromGeneratedIos gate and the Android runner's
-# checkTarget (runs 38676461813 / 38726951043 both ended sourceUnchanged:
-# false because of these files).
-/gym-v2-custom-exercise-submit.png
-/gym-v2-session-custom-exercise-submit.png
 
 # Local agent scratch (debug dumps and one-off file lists). Not source.
 /.tmp-*/
 /features_tsx_list.txt
 
-# Agent evidence logs and visual-audit captures are run artifacts, not source.
-# Certification is a fresh run on the current tree (openspec/specs/release-candidate-closure).
-# Images that docs still link stay tracked; `git add -f` is required to add a new
-# doc image under these paths. Visual-test goldens live in e2e/__screenshots__/ and
-# are not matched here.
+# Agent evidence logs and visual captures are run artifacts, not source.
 /.agent/hardening-evidence/*.log
 /.agent/hardening-evidence/lint-full.txt
 /docs/ui-ux/v3-audit/**/*.png

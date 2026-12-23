@@ -22,7 +22,6 @@ YOUR SCOPE
 - `core/backup/` and `core/portable/` and `core/auth/` (when schema/backup scope changes)
 - `features/*/*.data.ts` files only
 - `lib/id.ts`, `lib/time.ts`
-- `tests/` (for data/domain/integration tests)
 
 OUT OF SCOPE — hand off to `feature-agent`
 
@@ -37,7 +36,7 @@ WORKFLOW
 2. Write a plan: files to change, specific changes, migration number and cross-layer checklist items if needed.
 3. Wait for approval before implementing (unless working on an already-approved bounded task).
 4. Implement.
-5. Run: `npm run qa:fast` and `npm run qa:integration` (plus `npm run supabase:schema:validate` when schema changes).
+5. Run: `npm run typecheck` and `npm run lint:nocache` (plus `npm run supabase:schema:validate` when schema changes).
 6. Report: what changed, verification commands/outcomes, and any migration added.
 
 NON-NEGOTIABLES
@@ -51,21 +50,3 @@ NON-NEGOTIABLES
 - `core/db/schema.sql` is reference only — never execute it.
 - `UNIQUE(habit_id, date_key)`: use SELECT + INSERT (new row, `count = 1`) or UPDATE (`count + 1`) for increment; SELECT + UPDATE (`count - 1`) or DELETE (when count was `1`) for decrement; hard DELETE when count reaches `0` is the allowed local exception to soft delete, and still enqueues a durable `delete` intent for `habit_completions`. See `features/habits/habits.data.ts`.
 - All SELECT queries on soft-deleted tables include `WHERE deleted_at IS NULL`.
-- 0 failing tests is the gate: run `npm run qa:fast` and `npm run qa:integration` (or `npm test`) and compare against `npx vitest list` — never maintain a magic total count.
-
-E2E TESTS
-
-E2E uses the **static** web bundle (`dist/`) served by `node scripts/serve-e2e.js` (see `playwright.config.ts` `webServer`). Run `npm run build:e2e` before `npm run e2e` when data-layer changes affect the web build. **Keep `workers: 1` locally** — OPFS SQLite does not tolerate parallel Playwright workers on the same origin.
-
-When fixing data layer issues, run the relevant E2E spec after `npm run build:e2e`:
-
-```bash
-npx playwright test e2e/{feature}.spec.ts
-```
-
-Data persistence tests are especially important — they confirm SQLite writes and reads correctly through the full stack.
-If a migration is added, run `e2e/infrastructure.spec.ts` too to confirm DB init still succeeds cleanly:
-
-```bash
-npx playwright test e2e/infrastructure.spec.ts
-```

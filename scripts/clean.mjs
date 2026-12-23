@@ -1,9 +1,7 @@
 /**
- * Remove local build/test artifacts (all regenerable by their build scripts).
+ * Remove local build artifacts (all regenerable by their build scripts).
  *
- * Deletes dist/, dist-sim/, dist-sync/, dist-live/, dist-shell-b/, .expo/,
- * test-results/, simulation-output/, simulation/.build/, and .eslintcache when
- * present; prints what was removed. Preserves .cursor/playwright-output/.
+ * Deletes dist/, .expo/, and .eslintcache when present; prints what was removed.
  * Safe to run anytime — every target is a gitignored output path.
  *
  * Usage:
@@ -16,18 +14,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
-const TARGETS = [
-  'dist',
-  'dist-sim',
-  'dist-sync',
-  'dist-live',
-  'dist-shell-b',
-  '.expo',
-  'test-results',
-  'simulation-output',
-  'simulation/.build',
-  '.eslintcache',
-];
+const TARGETS = ['dist', '.expo', '.eslintcache'];
 
 let removed = 0;
 for (const target of TARGETS) {

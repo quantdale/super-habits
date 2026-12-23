@@ -25,17 +25,16 @@ Phase 2 — Plan (list every file to create or modify):
 - New screen: features/{name}/{name}Screen.tsx
 - Section render: add the section to app/index.tsx behind NavigationContext.activeSection
 - Tab entry: add a Pressable to the section switcher in app/index.tsx
-- New tests: tests/{name}.domain.test.ts
 
 Phase 3 — Wait for plan approval.
 
 Phase 4 — Implement (data-agent for DB/data, feature-agent for UI/domain).
 - Data layer first (schema + data functions)
-- Domain logic second (pure, tested)
+- Domain logic second (pure)
 - Screen last (uses data + domain)
 
 Phase 5 — Report:
 - Files created/modified
 - Migration number used
-- Test count
+- Verification results
 - Any known limitations or deferred work

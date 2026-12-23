@@ -2,12 +2,28 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { isAbsolute, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import {
-  buildImpactPlan,
-  collectGitFiles,
-  loadImpactMap,
-  validateImpactMap,
-} from './qa-impact.mjs';
+
+function collectGitFiles({ root = process.cwd() } = {}) {
+  try {
+    const out = execFileSync('git', ['status', '--porcelain', '-uall'], {
+      cwd: root,
+      encoding: 'utf8',
+    });
+    const files = [];
+    for (const line of out.split(/\r?\n/)) {
+      if (!line.trim()) continue;
+      const entry = line.slice(3).trim();
+      const arrow = entry.indexOf(' -> ');
+      const file = (arrow >= 0 ? entry.slice(arrow + 4) : entry)
+        .replace(/^"|"$/g, '')
+        .replaceAll('\\', '/');
+      if (file) files.push(file);
+    }
+    return [...new Set(files)].sort();
+  } catch {
+    return [];
+  }
+}
 
 const PLAN_VERSION = 2;
 const LIFECYCLES = new Set(['ACTIVE', 'BLOCKED', 'COMPLETED']);
@@ -389,17 +405,6 @@ function reconciliation(record, root, changedFiles) {
   return { claims, warnings };
 }
 
-function impactFor(root, changedFiles) {
-  try {
-    const impactMap = loadImpactMap(root);
-    const errors = validateImpactMap(impactMap, { root });
-    if (errors.length > 0) return { errors };
-    return { plan: buildImpactPlan({ files: changedFiles, impactMap }) };
-  } catch (error) {
-    return { errors: [`QA impact unavailable: ${error.message}`] };
-  }
-}
-
 function parseOptions(args) {
   const [command = 'help', ...rest] = args;
   const options = {
@@ -584,7 +589,6 @@ function printResume(record, root, json) {
   const changedFiles = collectGitFiles({ root });
   const statusLines = gitStatus(root);
   const reconciliationResult = reconciliation(record, root, changedFiles);
-  const impact = impactFor(root, changedFiles);
   const data = {
     plan: displayPath(record.absolutePath, root),
     status: record.lifecycle.status,
@@ -598,8 +602,6 @@ function printResume(record, root, json) {
     failures: summarize(record.fields.failures),
     quarantines: summarize(record.fields.quarantines),
     blockers: summarize(record.fields.blockers),
-    qaImpact: impact.plan ?? null,
-    qaErrors: impact.errors ?? [],
     warnings: reconciliationResult.warnings,
     exactNextAction: summarize(record.fields.exactNextAction),
     remainingDefinitionOfDone: summarize(record.fields.remainingDod),
@@ -626,18 +628,6 @@ function printResume(record, root, json) {
   console.log(`Failures: ${data.failures}`);
   console.log(`Relevant quarantines: ${data.quarantines}`);
   console.log(`Blockers: ${data.blockers}`);
-  console.log('QA impact:');
-  if (data.qaImpact) {
-    console.log(`Matched rules: ${data.qaImpact.matchedRules.join(', ') || '(default)'}`);
-    console.log(`Required gates: ${data.qaImpact.gates.join(' → ')}`);
-    console.log(`Focused tests: ${data.qaImpact.tests.join(', ') || '(none)'}`);
-    console.log(`Journeys/scenarios: ${data.qaImpact.journeys.join(', ') || '(none)'}`);
-    console.log(
-      `Broad regression: ${data.qaImpact.broadRegression ? 'required' : 'not required by matched rules'}`,
-    );
-  } else {
-    for (const error of data.qaErrors) console.log(`Unavailable: ${error}`);
-  }
   if (data.warnings.length > 0) {
     console.log('Warnings:');
     data.warnings.forEach((warning) => console.log(`- ${warning}`));
@@ -661,7 +651,7 @@ function printHelp() {
   console.log('    --status <list>             Filter by comma-separated ACTIVE,BLOCKED,COMPLETED');
   console.log('  resume --plan <path>          Read-only task orientation');
   console.log('  --json                        Emit machine-readable JSON');
-  console.log('  --root <path>                 Repository root override (tests/tools)');
+  console.log('  --root <path>                 Repository root override');
 }
 
 export function runAgentExecPlanCli(args = process.argv.slice(2)) {

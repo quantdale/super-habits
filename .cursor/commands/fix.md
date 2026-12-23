@@ -49,8 +49,8 @@ State your classification and routing decision before proceeding.
 3. Write plan: files to change, exact changes, migration number if needed.
 4. **Wait for approval before implementing.**
 5. Implement.
-6. Run: npm run typecheck, npm test.
-7. Report: root cause, fix applied, test count.
+6. Run: `npm run typecheck`, `npm run lint:nocache`.
+7. Report: root cause, fix applied, verification outcome.
 
 ---
 
@@ -74,7 +74,6 @@ State your classification and routing decision before proceeding.
 - No direct DB imports in Screen or domain files
 - Screens import only from .data.ts, .domain.ts, and core/ui/
 - Domain files are pure — no DB, no React, no side effects
-- New domain functions need a Vitest test in tests/
 - Use FlashList (not FlatList) for list rendering
 - Use NativeWind className (not StyleSheet.create) for styling
 - Use <Screen> from core/ui for screen wrappers

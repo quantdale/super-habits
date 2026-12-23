@@ -58,9 +58,7 @@ Token-dense single-source architecture map. Live code below is authoritative; `d
 - **`features/`** — Product data/domain modules (`assistant`, `calories`, `command`, `gamification`, `habits`, `overview`, `pomodoro`, `quick-capture`, `settings`, `shared`, `todos`, `workout`). `features/*/*.data.ts` and `*.domain.ts` are the live persistence and business-logic layer consumed by `reboot/store/useRebootData.ts` and `reboot/screens/*.tsx`. `features/command/` retains only trimmed reusable parser/resolver internals. Historical planning tables remain importable via `core/backup/legacyPlanningImport.ts`.
 - **`lib/`** — Helpers with **no** `features/` imports and **no** DB access: `id.ts`, `time.ts`, `validation.ts`, `cloudAccount.ts`, `supabase.ts`, `useForegroundRefresh.ts`, `expoNotifications.ts`, `portableOwnerFingerprint.ts`.
 - **`constants/`** — Design tokens (`sectionColors.ts`).
-- **`tests/`** — Vitest unit (`tests/**/*.test.ts`, `core/**/__tests__/**/*.test.ts`) and real-SQLite integration (`tests/integration/**/*.test.ts` via `better-sqlite3`).
-- **`e2e/` & `simulation/`** — Playwright E2E specs (`e2e/*.spec.ts`, `e2e/journeys/*.spec.ts`, helpers, `playwright.config.ts`, `scripts/serve-e2e.js`) and user-simulation platform (`simulation/runner/`, `simulation/backend/`, `simulation/matrix.ts`).
-- **`public/`, `tools/`, `scripts/`, `supabase/`** — PWA static assets (`public/sw.js`, `manifest.json`, `media/foods/*.webp`, `studio3d/` `.glb` + 8 `.shanim` packs), offline motion pipeline (`tools/motion-pipeline/`), build/QA/guard scripts (`scripts/`), and Supabase migrations + Edge Functions (`supabase/`).
+- **`public/`, `tools/`, `scripts/`, `supabase/`** — PWA static assets (`public/sw.js`, `manifest.json`, `media/foods/*.webp`, `studio3d/` `.glb` + 8 `.shanim` packs), offline motion pipeline (`tools/motion-pipeline/`), build/guard scripts (`scripts/`), and Supabase migrations + Edge Functions (`supabase/`).
 
 ---
 
@@ -70,7 +68,7 @@ Token-dense single-source architecture map. Live code below is authoritative; `d
 reboot/screens/*.tsx & reboot/shell/RebootAppShell.tsx (live UI)
   └─▶ reboot/store/useRebootData.ts
         └─▶ features/{name}/{name}.data.ts   (SQLite CRUD + syncEngine.enqueue + createId/toDateKey)
-        └─▶ features/{name}/{name}.domain.ts (pure logic — no DB, no React, unit-tested in tests/)
+        └─▶ features/{name}/{name}.domain.ts (pure logic — no DB, no React)
 ```
 
 ### Allowed Directions
@@ -125,7 +123,7 @@ reboot/screens/*.tsx & reboot/shell/RebootAppShell.tsx (live UI)
 
 ## 6. Entity ID Prefix Registry (`createId` in `lib/id.ts`)
 
-Format: `{prefix}_{ms}_{rand8}` (CSPRNG `rand8`, local IDs only; enforced by `tests/agentDocConsistency.test.ts` against `AGENTS.md`):
+Format: `{prefix}_{ms}_{rand8}` (CSPRNG `rand8`, local IDs only; registered in `AGENTS.md`):
 
 - **Tasks & Habits:** `todo` (`todos`), `rec` (`todo_recurrence_series` / `recurrence_id`), `habit` (`habits`), `hcmp` (`habit_completions`)
 - **Nutrition & Focus:** `cal` (`calorie_entries`), `smeal` (`saved_meals`), `pom` (`pomodoro_sessions`), `ppre` (custom Pomodoro presets)
@@ -149,7 +147,6 @@ Format: `{prefix}_{ms}_{rand8}` (CSPRNG `rand8`, local IDs only; enforced by `te
 - **Feature CRUD & Pure Logic:** `features/*/*.data.ts`, `features/*/*.domain.ts`
 - **Themes & Shared UI:** `reboot/theme.ts` (V2 studios); `core/theme/registry.ts` + `core/ui/` (Pop / Settings); `constants/sectionColors.ts`
 - **IDs, Date Keys, Validation:** `lib/id.ts`, `lib/time.ts` (`toDateKey`), `lib/validation.ts`
-- **Tests & QA:** `tests/*.test.ts`, `tests/integration/*.test.ts`, `e2e/*.spec.ts`, `qa/impact-map.json`
 
 ---
 
@@ -157,17 +154,15 @@ Format: `{prefix}_{ms}_{rand8}` (CSPRNG `rand8`, local IDs only; enforced by `te
 
 Touch every step below in one coordinated change (missing a step breaks checksums, restore emptiness checks, or schema guards):
 
-1. **SQLite migration (`core/db/client.ts`):** Scaffold with `npm run new-migration` (`scripts/new-migration.mjs`). Append `if (version < N)` in `runMigrations()` with `CREATE TABLE IF NOT EXISTS ...` (including `id`, `created_at`, `updated_at`, `deleted_at`) and bump `EXPECTED_SCHEMA_VERSION`. Update all 8 `SCHEMA_DOCS` enforced by `tests/agentDocConsistency.test.ts` (`CLAUDE.md`, `AGENTS.md`, `.cursor/rules/superhabits-rules.mdc`, `.github/copilot-instructions.md`, `.cursor/agents/data-agent.md`, `.agents/agents/data-agent.md`, `.cursor/skills/db-and-sync-invariants/SKILL.md`, `.agents/skills/db-and-sync-invariants/SKILL.md` — keeping `.agents/` and `.cursor/` mirrors byte-identical).
+1. **SQLite migration (`core/db/client.ts`):** Scaffold with `npm run new-migration` (`scripts/new-migration.mjs`). Append `if (version < N)` in `runMigrations()` with `CREATE TABLE IF NOT EXISTS ...` (including `id`, `created_at`, `updated_at`, `deleted_at`) and bump `EXPECTED_SCHEMA_VERSION`. Update schema-version references in `CLAUDE.md`, `AGENTS.md`, `.cursor/rules/superhabits-rules.mdc`, `.github/copilot-instructions.md`, `.cursor/agents/data-agent.md`, `.agents/agents/data-agent.md`, `.cursor/skills/db-and-sync-invariants/SKILL.md`, and `.agents/skills/db-and-sync-invariants/SKILL.md` (keeping `.agents/` and `.cursor/` mirrors byte-identical).
 2. **Row type (`core/db/types.ts`):** Add and export the TypeScript row interface matching SQLite columns.
-3. **ID prefix (`lib/id.ts` + `AGENTS.md`):** Use a unique `createId('<prefix>')` prefix in `features/*/*.data.ts` and register it in `AGENTS.md` `## Entity ID Prefixes` (enforced by `tests/agentDocConsistency.test.ts`).
+3. **ID prefix (`lib/id.ts` + `AGENTS.md`):** Use a unique `createId('<prefix>')` prefix in `features/*/*.data.ts` and register it in `AGENTS.md` `## Entity ID Prefixes`.
 4. **Backup scope & columns (`core/backup/backup.types.ts`):**
    - Append the table to `BACKUP_ENTITIES` (never reorder historical entries — checksums depend on order).
    - Add canonical column order to `BACKUP_ENTITY_COLUMNS` and add the table to `BACKUP_SOFT_DELETE_ENTITIES`.
-   - Snapshot the prior epoch (`KNOWN_HISTORICAL_BACKUP_SCOPE_V<old>_ENTITY_SET`, `BACKUP_SCOPE_V<old>_ENTITY_COLUMNS`), update `resolveBackupScope()` and `backupEntityColumnsForScope()`, and bump `BACKUP_SCOPE_VERSION`.
-   - **Scope-version trap (`tests/backupManifest.test.ts`):** `tests/backupManifest.test.ts` asserts `resolveBackupScope({ backupScopeVersion: BACKUP_SCOPE_VERSION + 1, ... }) === null`. Because `resolveBackupScope()` checks `BACKUP_SNAPSHOT_SCOPE_VERSION` before the future-version guard, bumping `BACKUP_SCOPE_VERSION` must keep `BACKUP_SNAPSHOT_SCOPE_VERSION > BACKUP_SCOPE_VERSION + 1` (or bump both coherently with snapshot tests).
+   - Snapshot the prior epoch (`KNOWN_HISTORICAL_BACKUP_SCOPE_V<old>_ENTITY_SET`, `BACKUP_SCOPE_V<old>_ENTITY_COLUMNS`), update `resolveBackupScope()` and `backupEntityColumnsForScope()`, and bump `BACKUP_SCOPE_VERSION` (keeping `BACKUP_SNAPSHOT_SCOPE_VERSION > BACKUP_SCOPE_VERSION + 1` or bumping both coherently).
 5. **Validators & Restore (`core/backup/backupValidators.ts`, `core/backup/backupRestore.ts`):** Add strict row validation, parent-before-child import ordering, and atomic side-effect-free restore insert SQL.
 6. **Cloud generations & Portable backup:** Update `core/backup/generations/{generationFormat,capture}.ts` and `core/portable/{portable.types,portableFormat,portableImport}.ts` so snapshots and portable files export, checksum, validate, and restore the table.
 7. **Emptiness & ownership inspection (`core/auth/{account.types,account.data}.ts`):** Add the new table to `ACCOUNT_USER_TABLES` / `inspectLocalAccountDataState()` and `TABLES_WITH_DELETED_AT` in `core/auth/account.data.ts` so restore refuses to run when the table has local rows (active or soft-deleted).
-8. **Remote & simulation Postgres schemas:** Add a migration under `supabase/migrations/` (table columns, owner-scoped RLS, and updated `backup_generation_capabilities()`, `backup_generation_validate_row`, and `backup_generation_publish_v1` RPCs) and update `simulation/backend/schema.sql`, then run `npm run supabase:schema:validate` (`scripts/validate-supabase-schema.mjs`).
-9. **E2E helpers & QA impact map:** Update `e2e/helpers/{accountBackupEntities,failure}.ts` and `qa/impact-map.json` (verify with `npm run qa:impact:validate`).
-10. **Tests & verification:** Update/add `tests/backupManifest.test.ts`, `tests/backupRestore*.test.ts`, `tests/portable*.test.ts`, `tests/integration/` restore/backup specs, and run `npm run qa:fast`, `npm run qa:integration`, `npm run supabase:schema:validate`, and `npm run backup:qualify`.
+8. **Remote Postgres schema:** Add a migration under `supabase/migrations/` (table columns, owner-scoped RLS, and updated `backup_generation_capabilities()`, `backup_generation_validate_row`, and `backup_generation_publish_v1` RPCs), then run `npm run supabase:schema:validate` (`scripts/validate-supabase-schema.mjs`).
+9. **Verification:** Run `npm run typecheck`, `npm run lint:nocache`, `npm run supabase:schema:validate`, and `npm run build:web`.

@@ -29,7 +29,6 @@ import {
   dispatchNotificationResponse,
   getNotificationResponseFingerprint,
 } from '@/core/notifications/notificationResponseDispatcher';
-import { setNotificationResponseHandler } from '@/core/notifications/notificationResponseBridge';
 import { createNotificationResponseQueue } from '@/core/notifications/notificationResponseQueue';
 import {
   completeHabitReminderAction,
@@ -297,7 +296,6 @@ function NotificationResponseHost() {
 
   useEffect(() => {
     if (!authBootstrapReady || Platform.OS === 'web') return undefined;
-    setNotificationResponseHandler(handleResponse);
     const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
       handleResponse(response);
     });
@@ -308,7 +306,6 @@ function NotificationResponseHost() {
     }
     return () => {
       subscription.remove();
-      setNotificationResponseHandler(null);
     };
   }, [authBootstrapReady, handleResponse]);
 

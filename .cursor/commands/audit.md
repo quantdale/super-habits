@@ -6,7 +6,7 @@ Read-only audit of the SuperHabits codebase. No code changes.
 
 Read-only audit — do not modify any file.
 
-Read every file in features/, core/, lib/, app/, and tests/.
+Read every file in features/, core/, lib/, reboot/, and app/.
 
 Audit for:
 1. Invariant violations:
@@ -18,8 +18,7 @@ Audit for:
 2. Missing migrations for schema changes
 3. domain.ts files that import from DB (purity violation)
 4. Screen files that import from DB directly (bypassing data layer)
-5. New domain functions without tests
-6. Unused imports or dead code (beyond known: App.tsx, index.ts, nextPomodoroState)
+5. Unused imports or dead code
 7. Known product / infra tradeoffs to verify (not assumed bugs — confirm against current code):
    - Sync: in-memory queue + **`SupabaseSyncAdapter`** on exported `syncEngine`; `flush()` on interval/visibility/NetInfo when `isRemoteEnabled()` (default enabled). Queue growth when `setRemoteMode("disabled")` is intentional (see project rules).
    - `schema.sql` may lag runtime DDL in `core/db/client.ts` (reference only).

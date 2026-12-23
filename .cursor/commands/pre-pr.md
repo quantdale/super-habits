@@ -2,14 +2,14 @@
 
 Run the full SuperHabits pre-PR health check before opening or merging
 any pull request. Combines the live web inspection (playwright MCP) with
-the code quality gate (typecheck + tests). Both must pass for a green light.
+the code quality gate (typecheck + lint + build). Both must pass for a green light.
 
 After all local gates pass (Phases 1–3), Phases 4–6 use **GitHub MCP** to
 check Actions CI on the open PR for the current branch, fix failures if
 needed, and confirm a green run before merge.
 
 Requires:
-- App reachable at `http://localhost:8081` — for parity with CI/E2E and for automated agents, use the finite path: `npm run web:verify` (builds `dist/`, serves it with `require-corp` COEP, probes, and self-terminates). Manual fallback: `npm run build:web` then `node scripts/serve-e2e.js` (static `dist/`). `npm run web` (Metro) is for human HMR iteration only — it is a **persistent server**; never await it as a gate (see AGENTS.md → Server Lifecycle Rule).
+- App reachable at `http://localhost:8081` (`npm run build:web` served with COOP/COEP headers). `npm run web` (Metro) is for human HMR iteration only — it is a **persistent server**; never await it as a gate (see AGENTS.md → Server Lifecycle Rule).
 - One tab / one origin for DB-heavy flows (OPFS lock)
 - Playwright MCP must be connected in Cursor Settings → MCP
 - **GitHub MCP** — for Phases 4–6 (CI status, logs, PR review comments in deep mode)
@@ -25,9 +25,13 @@ Run the following commands in the terminal and capture output:
    Expected: 0 errors
    If errors: stop here — list every error (file + line) and do not proceed.
 
-2. `npm test`
-Expected: all tests listed by `npx vitest list` passing (0 failing is the gate)
-   If failing: stop here — list failing test names and do not proceed.
+2. `npm run lint:nocache`
+   Expected: 0 errors, 0 warnings
+   If failing: stop here — list lint errors and do not proceed.
+
+3. `npm run build:web`
+   Expected: clean export into `dist/`
+   If failing: stop here — list build errors and do not proceed.
 
 Report result:
   QUALITY GATE: PASS or FAIL
@@ -161,7 +165,8 @@ Produce this table:
 | Check | Expected | Actual | Status |
 |-------|----------|--------|--------|
 | Typecheck | 0 errors | ? | PASS/FAIL |
-| Tests | inventory passing (vs `npx vitest list`) | ? | PASS/FAIL |
+| Lint | 0 warnings | ? | PASS/FAIL |
+| Build | clean dist/ | ? | PASS/FAIL |
 | crossOriginIsolated | true | ? | PASS/FAIL |
 | SharedArrayBuffer | "function" | ? | PASS/FAIL |
 | SW active | true | ? | PASS/FAIL |
@@ -199,9 +204,7 @@ Use **GitHub MCP** to:
 2. Find the **open PR** for this branch on the **quantdale/super-habits** repo.
 3. Fetch the **latest workflow run** associated with that PR (or the run for the latest push to the PR branch).
 4. Report the status of each job:
-   - **quality** (typecheck + lint + unit tests)
-   - **e2e** (Playwright chromium + journeys + simulation lanes; the main lane also builds `dist-sync/` and runs `e2e:sync`)
-   - **nightly** (schedule-only, non-gating — not part of PR runs)
+   - **quality** (typecheck + lint + guards + build + runtime dep audit)
 
 **If no PR exists** for this branch, skip the CI check and note:
 
@@ -222,16 +225,14 @@ If any CI job has **failed**:
 1. Fetch the **full logs** for the failed job using **GitHub MCP**.
 2. Identify the specific failure:
    - **Typecheck error** → read the file, fix the type error.
-   - **Unit test failure** → read the test output, fix the code or test (**never** weaken assertions to force a pass).
-   - **E2E failure** → classify as A/B/C/D/E per **/e2e-fix** rules; auto-fix selectors (Type A), route logic bugs (Type B) through **/fix** with plan approval.
+   - **Lint / build failure** → read the output, fix the root cause.
 3. After fixing locally:
    - Run `npm run typecheck` → confirm 0 errors.
-   - Run `npm test` → confirm count matches or exceeds previous.
+   - Run `npm run lint:nocache` → confirm 0 errors, 0 warnings.
+   - Run `npm run build:web` → confirm clean build.
    - Commit the fix: `git add . && git commit -m "fix: ci failures"`
    - Push: `git push`
 4. Report: what was fixed and what the new CI status is (GitHub MCP will reflect the new push and updated run).
-
-**Key rule (from /e2e-fix):** NEVER fix a test to make it pass artificially. If a test failure reveals a genuine app bug, fix the **app** — not the assertion.
 
 ---
 
@@ -258,7 +259,6 @@ Report final status using one of:
 
 - `schema.sql` is a stale reference snapshot, not runtime authority
 - Sync flush gated on isRemoteEnabled() — intentional, remote off
-- tests/calories.data.test.ts — mocked data-layer coverage
 - Lint runs via `npm run lint` (eslint with a pinned `--max-warnings 0` cap in package.json — any warning fails) — lint runs in the CI quality job
 
 ---

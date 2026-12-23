@@ -6,13 +6,10 @@ import {
   readFileSync,
   statSync,
 } from 'node:fs';
-import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import net from 'node:net';
-import os from 'node:os';
 import path from 'node:path';
 
-const require = createRequire(import.meta.url);
 const PROBE_TIMEOUT_MS = 15_000;
 
 function readPackageEngines() {
@@ -165,41 +162,6 @@ async function checkCommand(name, command, args, { required = false, optional = 
   return entry('ENVIRONMENT', name, `${command} did not return a usable version`, required);
 }
 
-function readMaestroJarVersion(resolved) {
-  const candidateLibDirs = [
-    path.resolve(path.dirname(resolved), '..', 'lib'),
-    path.join(os.homedir(), '.maestro', 'lib'),
-  ];
-  for (const libDir of candidateLibDirs) {
-    if (!existsSync(libDir)) continue;
-    try {
-      for (const file of readdirSync(libDir)) {
-        const match = file.match(/^maestro-cli-(.+)\.jar$/i);
-        if (match) return match[1];
-      }
-    } catch {
-      // ignore unreadable directory and fall back to CLI execution
-    }
-  }
-  return null;
-}
-
-async function checkMaestro() {
-  const resolved = commandPath('maestro');
-  if (!resolved) {
-    return entry('OPTIONAL', 'Maestro', 'maestro is not on PATH', false);
-  }
-  const jarVersion = readMaestroJarVersion(resolved);
-  if (jarVersion) {
-    return entry('PASS', 'Maestro', jarVersion, false);
-  }
-  const result = await runAsync('maestro', ['--version'], resolved);
-  if (result.status === 0) {
-    return entry('PASS', 'Maestro', outputOf(result) || 'available', false);
-  }
-  return entry('ENVIRONMENT', 'Maestro', 'maestro did not return a usable version', false);
-}
-
 function findWindowsNode22Dir() {
   if (process.platform !== 'win32') return null;
   const localAppData = process.env.LOCALAPPDATA;
@@ -322,23 +284,6 @@ async function checkDependencies() {
   );
 }
 
-function checkPlaywrightChromium() {
-  try {
-    const { chromium } = require('@playwright/test');
-    const executable = chromium.executablePath();
-    return entry(
-      existsSync(executable) ? 'PASS' : 'MISSING',
-      'Playwright Chromium',
-      existsSync(executable)
-        ? 'browser executable is installed'
-        : 'browser executable is missing; run npx playwright install chromium',
-      true,
-    );
-  } catch {
-    return entry('MISSING', 'Playwright Chromium', 'Playwright is not installed; run npm ci', true);
-  }
-}
-
 async function isPortAvailable(port) {
   return new Promise((resolve) => {
     const server = net.createServer();
@@ -354,7 +299,7 @@ async function checkPort(port) {
   return entry(
     available ? 'PASS' : 'ENVIRONMENT',
     `Port ${port}`,
-    available ? 'available' : 'already in use; choose another port with E2E_PORT when needed',
+    available ? 'available' : 'already in use',
   );
 }
 
@@ -398,11 +343,6 @@ const androidSdkResult = androidSdk
       'set ANDROID_HOME or ANDROID_SDK_ROOT for local Android builds',
     );
 
-const ambientSupabaseEnv = Object.keys(process.env).some(
-  (key) => key.startsWith('EXPO_PUBLIC_SUPABASE_') && Boolean(process.env[key]),
-);
-const hermeticSupabaseWarning =
-  'warning: unset ambient EXPO_PUBLIC_SUPABASE_* before running hermetic build:e2e, qa:journeys, or qa:full';
 const supabaseConfigured = Boolean(
   process.env.EXPO_PUBLIC_SUPABASE_URL && process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
 );
@@ -410,24 +350,14 @@ const oneSupabaseValue = Boolean(
   process.env.EXPO_PUBLIC_SUPABASE_URL || process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
 );
 const supabaseEnvResult = supabaseConfigured
-  ? entry(
-      'PASS',
-      'Optional Supabase client env',
-      `URL and anon key are present (values hidden); ${hermeticSupabaseWarning}`,
-    )
+  ? entry('PASS', 'Optional Supabase client env', 'URL and anon key are present (values hidden)')
   : oneSupabaseValue
     ? entry(
         'OPTIONAL',
         'Optional Supabase client env',
-        `URL and anon key must be supplied together; ${hermeticSupabaseWarning}`,
+        'URL and anon key must be supplied together',
       )
-    : ambientSupabaseEnv
-      ? entry(
-          'OPTIONAL',
-          'Optional Supabase client env',
-          `ambient EXPO_PUBLIC_SUPABASE_* var(s) present (values hidden); ${hermeticSupabaseWarning}`,
-        )
-      : entry('OPTIONAL', 'Optional Supabase client env', 'unset; local-only mode is supported');
+    : entry('OPTIONAL', 'Optional Supabase client env', 'unset; local-only mode is supported');
 
 const results = await Promise.all([
   Promise.resolve(nodeResult),
@@ -438,15 +368,11 @@ const results = await Promise.all([
   checkLocalCli('Expo CLI', 'expo', ['@expo/cli', 'expo']),
   checkLocalCli('TypeScript', 'tsc', ['typescript']),
   checkLocalCli('ESLint CLI', 'eslint', ['eslint']),
-  checkLocalCli('Vitest', 'vitest', ['vitest']),
-  checkLocalCli('Playwright CLI', 'playwright', ['@playwright/test', 'playwright']),
   checkLocalCli('OpenSpec CLI', 'openspec', ['@fission-ai/openspec']),
-  Promise.resolve(checkPlaywrightChromium()),
   checkCommand('Deno (edge-function check)', 'deno', ['--version'], { optional: true }),
   checkCommand('JDK', 'java', ['-version'], { optional: true }),
   checkCommand('Android adb', 'adb', ['version'], { optional: true }),
   checkCommand('Android emulator', 'emulator', ['-version'], { optional: true }),
-  checkMaestro(),
   checkCommand('EAS CLI', 'eas', ['--version'], { optional: true }),
   checkCommand('Supabase CLI', 'supabase', ['--version'], { optional: true }),
   Promise.resolve(androidSdkResult),

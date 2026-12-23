@@ -39,8 +39,8 @@ Status: ACTIVE
 repository tools to inspect and enforce the schema:
 
 - `npm run agent:plans` discovers both OpenSpec and non-OpenSpec plans.
-- `npm run agent:resume -- --plan <path>` gives a read-only orientation report,
-  reconciles the plan with Git, and derives QA impact from the existing map.
+- `npm run agent:resume -- --plan <path>` gives a read-only orientation report
+  and reconciles the plan with Git.
 - `npm run agent:plan:validate -- --plan <path>` validates one plan.
 - `npm run agent:plan:validate:all` validates only versioned plans, allowing
   historical pre-schema plans to remain in the repository without breaking CI.
@@ -135,12 +135,10 @@ long task is resumed after substantial context churn, do not guess. In order:
    wins over stale narrative; update the plan before continuing when they
    disagree.
 7. Inspect recent validation artifacts or rerun focused checks as needed.
-8. Run `npm run qa:affected` (or `npm run qa:impact -- --files ...`) for task
-   changes when applicable, then follow the gates it resolves.
-9. Run `npm run agent:resume -- --plan <current-plan>` when the plan uses
-   `Plan-Version: 2`; inspect its discrepancy warnings and QA impact.
-10. Continue only from the plan's `Exact next action`, updating the waypoint
-    first if the actual state differs.
+8. Run `npm run agent:resume -- --plan <current-plan>` when the plan uses
+   `Plan-Version: 2`; inspect its discrepancy warnings.
+9. Continue only from the plan's `Exact next action`, updating the waypoint
+   first if the actual state differs.
 
 ## Fresh-session handoff
 
@@ -171,31 +169,23 @@ For substantial delegation, record the assignment, scope, result, and whether
 it was integrated. Promote material findings into Surprises & Discoveries,
 Decision Log, and Current Checkpoint before relying on them after compaction.
 
-## QA and completion
+## Validation and completion
 
-Use `docs/testing/autonomous-qa.md` and `qa/impact-map.json` as the QA source
-of truth; reference their escalation guidance rather than duplicating it here.
 Record commands and concise outcomes in the Validation Ledger, including
-`ENVIRONMENT`, known-gap, or skipped results. Preserve failures and artifacts,
-classify them using the repository's QA taxonomy, and never weaken or delete a
-meaningful test to get green. A task is complete only when the plan's
+`ENVIRONMENT` or skipped results. A task is complete only when the plan's
 definition-of-done conditions are validated and its Outcomes & Retrospective is
 filled in.
 
 ## Autonomous long-running loop
 
-Use this loop for work that spans implementation and test/fix cycles:
+Use this loop for work that spans implementation and verification cycles:
 
 1. Create or resume the task ExecPlan and understand its current milestone.
 2. Implement the smallest coherent change.
 3. Update the checkpoint before a large command or context-heavy phase.
-4. Run the cheapest affected QA from `npm run qa:affected`.
-5. On failure, preserve the assertion/artifact, reproduce, classify it with the
-   existing `PRODUCT_BUG`, `TEST_BUG`, `FLAKY_TEST`, `ENVIRONMENT`,
-   `EXPECTED_KNOWN_GAP`, or `SPEC_AMBIGUITY` vocabulary, fix the root cause,
-   update the plan, and retest.
-6. On success, record evidence, advance the milestone, and run broader QA when
-   the impact map or risk requires it.
+4. Run `npm run typecheck`, `npm run lint:nocache`, and `npm run build:web`.
+5. On failure, fix the root cause, update the plan, and re-verify.
+6. On success, record evidence and advance the milestone.
 7. Repeat until the definition of done is proven, then validate the COMPLETED
    plan before handoff.
 

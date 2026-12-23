@@ -2,10 +2,8 @@
  * WCAG 2.1 contrast validation for the live theme registry.
  *
  * The registry is TypeScript (core/theme/registry.ts), so this script bundles
- * it on the fly with esbuild — a pinned transitive dependency (vitest → vite)
- * — and evaluates the bundle in memory. The script itself stays plain node
- * with no direct dependencies, and the registry is the single source of
- * truth: there is no embedded catalog to drift.
+ * it on the fly with esbuild and evaluates the bundle in memory. The registry
+ * is the single source of truth: there is no embedded catalog to drift.
  *
  * Run with:
  *   node scripts/validate-theme-contrast.mjs
@@ -53,8 +51,7 @@ const NON_TEXT = 3;
 /** §5.1: `bright` fills never carry white text; they carry this ink. */
 const ON_BRIGHT_INK = '#10131A';
 
-// Token roles checked per theme — the same matrix as
-// createTheme.assertContrast() and tests/theme.registry.test.ts.
+// Token roles checked per theme — the same matrix as createTheme.assertContrast().
 const CHECKS = [
   ['text on background', 'text', 'background', AA],
   ['text on surface', 'text', 'surface', AA],

@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 SuperHabits is an offline-first productivity app built as a single-page experience shipping to Web (PWA), iOS, and Android from one Expo + React Native codebase. `app/index.tsx` mounts the V2 Living Sanctuary shell (`reboot/shell/RebootAppShell.tsx`, rail in `reboot/shell/navItems.ts`) behind `NavigationContext.activeDestination`: six core studios (**Today**/`overview`, **Habits**/`habits`, **Tasks**/`todos`, **Focus**/`pomodoro`, **Workout**/`workout`, **Nutrition**/`calories`), **Passport** (`momentum`), built-in **Quick Add** (`Cmd+K`/`Ctrl+K`), and a full-screen **Settings** modal (`features/settings/SettingsScreen.tsx`). Local **SQLite is the source of truth**; writes are optionally pushed to Supabase as backup when enabled (push-only + empty-device restore — **not** two-way sync).
 
-Stack: Expo SDK `~55.0.31`, React Native `0.83.10`, React `19.2.0`, TypeScript `~5.9.2` (strict), Expo Router `~55.0.18`, NativeWind 4 + Tailwind 3, `expo-sqlite` (WAL native / SQLite WASM + OPFS on web), Supabase (opt-in anonymous auth + email-OTP recovery), Vitest (unit + real-SQLite integration), Playwright (E2E). Toolchain: Node `22.23.2` (`.nvmrc`) and `npm 10.9.x` (`npm run dev:doctor`).
+Stack: Expo SDK `~55.0.31`, React Native `0.83.10`, React `19.2.0`, TypeScript `~5.9.2` (strict), Expo Router `~55.0.18`, NativeWind 4 + Tailwind 3, `expo-sqlite` (WAL native / SQLite WASM + OPFS on web), Supabase (opt-in anonymous auth + email-OTP recovery). Toolchain: Node `22.23.2` (`.nvmrc`) and `npm 10.9.x` (`npm run dev:doctor`).
 
 ## Authoritative docs
 
@@ -14,7 +14,6 @@ Stack: Expo SDK `~55.0.31`, React Native `0.83.10`, React `19.2.0`, TypeScript `
 
 - `docs/PROJECT_STRUCTURE_MAP.md` — single-source architecture map, live mount table, and new-entity checklist
 - `.cursor/rules/superhabits-rules.mdc` — invariants and conventions
-- `docs/testing/autonomous-qa.md` & `e2e/README.md` — QA escalation, impact map, E2E/simulation/native workflows
 - `.cursor/agents/data-agent.md` (DB/sync/migration work), `.cursor/agents/feature-agent.md` (UI/domain/routing)
 
 `docs/knowledge-base/SUPERHABITS_UNIFIED_KNOWLEDGE_BASE.md` is superseded historical reference only — never treat it as authoritative. If this file conflicts with `AGENTS.md` or `docs/PROJECT_STRUCTURE_MAP.md`, follow the more specific one.
@@ -22,32 +21,16 @@ Stack: Expo SDK `~55.0.31`, React Native `0.83.10`, React `19.2.0`, TypeScript `
 ## Commands
 
 ```bash
-# Fast inner loop (prefer npm run over npx — works identically in pwsh/bash and avoids the npm 11 npx.ps1 `& npx` shim bug)
-npm run dev:doctor           # verify Node 22.23.2 (.nvmrc), npm 10.9.x & local tools
-npm run test:unit -- tests/todos.domain.test.ts                  # single unit test file
-npm run test:unit -- -t "test name substring"                    # single unit test
-npm run test:integration -- tests/integration/migrations.test.ts # single integration test file
-npm run typecheck            # tsc --noEmit
-npm run lint                 # cached eslint . --max-warnings 0 (zero warnings)
-npm run lint:nocache         # cold ESLint (bypass .eslintcache)
-npm run qa:fast              # typecheck + lint + unit + qa:impact:validate + 5 parity/release guards
-npm run qa:affected          # impact-mapped gates (qa/impact-map.json)
-npm run qa:integration       # real better-sqlite3 integration suite
-npm test                     # vitest run (unit + integration)
-
-# Web & E2E (Playwright does NOT build — always run hermetic build:e2e first)
-npm run web:verify           # finite build + probe + cleanup
-npm run build:e2e            # hermetic expo export -p web -> dist/
-npm run e2e                  # playwright test (chromium + journeys + pwa + visual)
-npm run e2e:journeys:p0      # fast P0 journeys (or npm run qa:journeys)
-npm run qa:sync              # build:sync + e2e:sync (@sync journeys vs dist-sync/ on :8082)
-npx playwright test e2e/todos.spec.ts
-npm run e2e:headed | :debug | :report
-npm run validate:themes      # node scripts/validate-theme-contrast.mjs
+# Fast inner loop (prefer npm run over npx — works identically in pwsh/bash)
+npm run dev:doctor                # verify Node 22.23.2 (.nvmrc), npm 10.9.x & local tools
+npm run typecheck                 # tsc --noEmit
+npm run lint                      # cached eslint . --max-warnings 0 (zero warnings)
+npm run lint:nocache              # cold ESLint (bypass .eslintcache)
+npm run validate:themes           # node scripts/validate-theme-contrast.mjs
+npm run supabase:schema:validate  # static Supabase migration/contract validation
+npm run openspec:validate         # openspec validate --all
+npm run build:web                 # production static web export + PWA shell revision -> dist/
 ```
-
-- **Windows `pwsh` / multi-worktree isolation:** PowerShell rejects POSIX `E2E_PORT=8091 cmd`; isolate ports (`E2E_PORT`/`E2E_SYNC_PORT`) and artifact dirs (`E2E_REPORT_DIR`/`E2E_OUTPUT_DIR`) so parallel runs do not clobber reports or traces — e.g., `npx cross-env E2E_PORT=8091 E2E_REPORT_DIR=.cursor/playwright-output/r1 E2E_OUTPUT_DIR=.cursor/playwright-output/f1 npm run e2e:journeys:p0`, `npx cross-env E2E_SYNC_PORT=8092 E2E_REPORT_DIR=.cursor/playwright-output/r-sync E2E_OUTPUT_DIR=.cursor/playwright-output/f-sync npm run e2e:sync`, and `npm run qa:simulation -- --port 8093`.
-- **E2E note:** `workers: 1` is mandatory (OPFS holds one SQLite lock per origin). Never feed plain `build:web` output into Playwright (it inlines local `.env` Supabase creds); always use `build:e2e`.
 
 ## Layering (strict)
 
@@ -56,7 +39,7 @@ reboot/screens/*.tsx + reboot/shell/RebootAppShell.tsx  ← Live V2 UI; NEVER im
   └─▶ reboot/store/useRebootData.ts                     ← Reactive bridge over features/*/*.data.ts & *.domain.ts
 features/{name}/
   {name}.data.ts    ← ALL SQLite CRUD; soft delete; syncEngine.enqueue; createId/toDateKey. No React/UI.
-  {name}.domain.ts  ← Pure logic only. No DB, no React, no side effects. Unit-tested in tests/.
+  {name}.domain.ts  ← Pure logic only. No DB, no React, no side effects.
 ```
 
 - **Unmounted legacy code:** Non-Settings `features/*/*Screen.tsx` files and `features/assistant/GlobalAssistantHost.tsx` are **unmounted legacy code**. Live UI edits belong in `reboot/screens/*.tsx`, `reboot/shell/RebootAppShell.tsx`, `reboot/components/`, or `features/settings/SettingsScreen.tsx`.
@@ -77,7 +60,6 @@ features/{name}/
 
 - **Styling split:** `reboot/` screens/components use `reboot/theme.ts` tokens + inline RN styles; `features/settings/` and `core/ui/` use NativeWind 4 (`className`) + Pop design tokens (`core/theme/`). Avoid `StyleSheet.create()` in new NativeWind screens except JS-dynamic values.
 - **Lists & primitives:** `@shopify/flash-list` (`FlashList`) for large virtualized lists (not `FlatList`). Safe area: `<Screen>` from `core/ui/Screen.tsx`. Animations: `react-native-reanimated`. SVG: `react-native-svg`.
-- **Testing:** Every new `*.domain.ts` function needs a Vitest test in `tests/`. Do **not** add `data-testid` to app components to satisfy E2E; fix broken selectors in the spec instead. If an E2E test reveals a real bug, fix the app, not the test.
 - **Installed-but-unused:** `date-fns` (do not wire up without an explicit decision). State is local `useState` / React context only.
 
 ## Environment variables (all optional; app runs local-only if unset)

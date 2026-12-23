@@ -18,8 +18,18 @@
  *             1 = at least one checked port is occupied / kill failed.
  */
 import { spawnSync } from 'node:child_process';
+import net from 'node:net';
 import process from 'node:process';
-import { isPortAvailable } from './web-lifecycle.mjs';
+
+function isPortAvailable(port, host = '127.0.0.1') {
+  return new Promise((resolve) => {
+    const server = net.createServer();
+    server.once('error', () => resolve(false));
+    server.listen(port, host, () => {
+      server.close(() => resolve(true));
+    });
+  });
+}
 
 function run(command, args) {
   return spawnSync(command, args, { encoding: 'utf8', windowsHide: true });

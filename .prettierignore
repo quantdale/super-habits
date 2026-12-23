@@ -7,9 +7,5 @@ supabase/functions/
 supabase/.temp/
 .vercel/
 .cursor/
-.playwright-mcp/
-test-results/
-playwright-report/
 package/
-coverage/
 package-lock.json

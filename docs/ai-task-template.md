@@ -56,9 +56,8 @@ Must preserve:
 
 Validation:
 
-- run `npm test`
+- run `npm run typecheck` and `npm run lint:nocache`
 - if web UI changed, run `npm run build:web`
-- if web behavior changed, run `npm run e2e` after build
 ```
 
 ## Bug Fix Task
@@ -122,8 +121,9 @@ If schema changes:
 
 Validation:
 
-- `npm test`
 - `npm run typecheck`
+- `npm run lint:nocache`
+- `npm run supabase:schema:validate` (if schema changed)
 ```
 
 ## Refactor Task
@@ -191,10 +191,9 @@ Do:
 
 Checks:
 
-- `npm test`
-- `npm run build:web` if web UI changed
-- `npm run e2e` if web behavior changed and static build was updated
 - `npm run typecheck`
+- `npm run lint:nocache`
+- `npm run build:web` if web UI changed
 ```
 
 ## What Good Briefs Include

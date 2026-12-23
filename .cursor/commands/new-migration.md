@@ -23,4 +23,4 @@ Plan first:
 4. Confirm migration number
 
 Wait for approval, then implement.
-Run npm run typecheck and npm test after.
+Run `npm run typecheck`, `npm run lint:nocache`, and `npm run supabase:schema:validate` after.

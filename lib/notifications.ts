@@ -213,46 +213,6 @@ export async function scheduleHabitReminderNotification(input: {
   });
 }
 
-/**
- * Test-build-only short-horizon delivery probe. Production reminder plans
- * never call this path; the explicit build flag keeps the near-term trigger
- * out of release/dev builds that do not opt into native E2E support.
- */
-export async function scheduleTestHabitReminderNotification(input: {
-  habitId: string;
-  title: string;
-  dateKey: string;
-  occurrenceId: string;
-}): Promise<string | null> {
-  if (Platform.OS === 'web' || process.env.EXPO_PUBLIC_HABIT_REMINDER_E2E_TEST !== 'true') {
-    return null;
-  }
-  await ensureHabitReminderChannel();
-  const identifier = `habit-reminder-test:${input.habitId}:${Date.now()}`;
-  return Notifications.scheduleNotificationAsync({
-    identifier,
-    content: {
-      title: input.title.trim() || 'Habit reminder',
-      body: 'Time to complete your habit.',
-      data: {
-        kind: 'habit-reminder',
-        version: 2,
-        habitId: input.habitId,
-        dateKey: input.dateKey,
-        occurrenceId: input.occurrenceId,
-        snoozed: false,
-      },
-      sound: 'default',
-      categoryIdentifier: HABIT_REMINDER_CATEGORY_ID,
-    },
-    trigger: {
-      type: Notifications.SchedulableTriggerInputTypes.DATE,
-      date: new Date(Date.now() + 20_000),
-      channelId: HABIT_REMINDER_CHANNEL_ID,
-    },
-  });
-}
-
 export async function cancelHabitReminderNotification(identifier: string): Promise<void> {
   if (Platform.OS === 'web') return;
   await cancelScheduledNotification(identifier);

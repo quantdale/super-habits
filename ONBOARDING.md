@@ -1,6 +1,6 @@
 # Fresh-machine onboarding
 
-This is the canonical bootstrap entry point for a new workstation or a fresh coding-agent environment. Complete this document before implementation work. The objective is a reproducible machine that can build, test, inspect, and operate this repository without rediscovering tooling mid-campaign.
+This is the canonical bootstrap entry point for a new workstation or a fresh coding-agent environment. Complete this document before implementation work. The objective is a reproducible machine that can build, inspect, and operate this repository without rediscovering tooling mid-campaign.
 
 ## 1. Preflight rule
 
@@ -26,11 +26,9 @@ Credentials, API keys, signing material, account logins, licensed assets, and ot
 - npm >=10.9 <11
 - Expo/React Native dependencies from `package-lock.json`
 - Android Studio/SDK + ADB + compatible JDK for Android work
-- Playwright Chromium for web/E2E
 
 **Task-dependent / optional tools**
 
-- Maestro for native journeys (`.maestro/`)
 - Supabase CLI for schema/backend tasks
 - macOS/Xcode for iOS
 - Lighthouse for PWA/performance checks
@@ -40,7 +38,7 @@ Credentials, API keys, signing material, account logins, licensed assets, and ot
 - Load repository instructions before acting. Prefer committed repository state over chat history.
 - Repository-local skills: `goal`, `db-and-sync-invariants`, `feature-module-pattern`, `rn-expo-conventions`, and the committed OpenSpec skills.
 - Discover and use committed agent adapter/config directories in-place; do not duplicate them globally unless the harness cannot load repository-local configuration.
-- Relevant committed agent surfaces: `.agent/`, `.agents/`, `.claude/`, `.codex/`, `.cursor/`, `.kimi*/`, `.opencode/`, `.maestro/`.
+- Relevant committed agent surfaces: `.agent/`, `.agents/`, `.claude/`, `.codex/`, `.cursor/`, `.kimi*/`, `.opencode/`.
 - MCP policy: Use committed `.mcp.json`: Playwright, Context7, GitHub, Fetch, Lighthouse, and Mobile Next MCP. Keep secrets in environment/provider auth only; use Mobile MCP for emulator/device automation instead of host mouse/keyboard control.
 - Keep diagnostic/documentation MCPs narrow. An MCP does not grant architecture, publishing, production, or gate-bypass authority.
 - Authenticate GitHub and coding-agent CLIs separately on the machine. Never store tokens in tracked files.
@@ -49,7 +47,6 @@ Credentials, API keys, signing material, account logins, licensed assets, and ot
 
 ```bash
 npm ci
-npx playwright install chromium
 npm run dev:doctor
 npm run doctor
 ```
@@ -65,13 +62,11 @@ The editor is optional; reliable language diagnostics are not.
 ## 6. Baseline verification
 
 ```bash
-npm run qa:fast
-npm run qa:integration
+npm run typecheck
+npm run lint:nocache
+npm run validate:themes
 npm run openspec:validate
-npm run qa:impact:validate
-npm run build:e2e
-npm run web:verify    # finite live-web verification; must exit by itself and free its port
-npm run e2e:journeys:p0
+npm run build:web
 ```
 
 A fresh machine is **development-ready** when all applicable non-external gates pass. Hardware/device/signing/account gates may remain explicitly blocked when repository state already classifies them that way.

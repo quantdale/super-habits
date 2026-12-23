@@ -54,7 +54,7 @@ features/{featureName}/
 ### `{featureName}.domain.ts`
 
 - Pure TypeScript only — **no DB imports, no React imports, no side effects**.
-- Takes typed inputs, returns typed outputs; fully unit-testable in `tests/` without DB mocks.
+- Takes typed inputs, returns typed outputs.
 - Houses calculations, transformations, validations, recurrence rules, streaks, and state machines.
 
 ### `reboot/screens/*.tsx`, `reboot/store/*.ts`, and `features/settings/SettingsScreen.tsx`
@@ -86,10 +86,9 @@ features/{featureName}/
 ## Adding or modifying a feature checklist
 
 - [ ] Put persistence in `features/{name}/{name}.data.ts` (`getDatabase`, soft delete, `runSyncedMutation`/`runBackupMutation`, `createId`, `nowIso`/`toDateKey`)
-- [ ] Put pure business logic in `features/{name}/{name}.domain.ts` and add unit tests in `tests/`
+- [ ] Put pure business logic in `features/{name}/{name}.domain.ts`
 - [ ] Wire store access in `reboot/store/useRebootData.ts` (and `useRebootSession.ts` for live timers/sessions)
 - [ ] Implement or update the mounted UI in `reboot/screens/{Studio}Screen.tsx` (or `features/settings/` for Settings sections)
 - [ ] If adding a new studio destination, register it in `core/providers/navigationContext.ts`, `core/providers/NavigationProvider.tsx`, `reboot/shell/navItems.ts`, and `reboot/shell/RebootAppShell.tsx`
 - [ ] If adding a new DB table, follow the full cross-layer checklist in `db-and-sync-invariants`
-- [ ] Add or update Playwright E2E coverage in `e2e/` (empty state, validation, happy path, reload persistence) and run after `npm run build:e2e`
-- [ ] Run `npm run qa:fast` (and `npm run qa:integration` for data-layer changes)
+- [ ] Run `npm run typecheck`, `npm run lint:nocache`, and `npm run build:web`

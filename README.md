@@ -28,7 +28,6 @@ Beyond cloud backup, users also get **Portable Backup V1**: a user-controlled fi
 - Supabase (`@supabase/supabase-js`) for anonymous auth, push backup, and Restore V2 preview/import
 - Portable file export/import via `expo-file-system` + `expo-sharing` + `expo-document-picker` (native) and browser Blob download + file input (web)
 - Vercel for static PWA hosting (`dist/` output + SPA rewrites + COOP/COEP headers)
-- Vitest for unit tests; Playwright for E2E
 
 ## High-Level Architecture
 
@@ -190,15 +189,9 @@ If unset, the app runs local-only (`isRemoteEnabled()` is `false`, `supabase` is
 ## Quality Gates
 
 - Type checking: `npm run typecheck`
-- Unit tests: `npm test`
-- E2E tests: `npm run e2e` (run `npm run build:e2e` first when web bundle changes; Playwright serves static `dist/` through `node scripts/serve-e2e.js`)
-
-Test inventories are intentionally not hard-coded here because they change as
-coverage evolves. Re-verify them with `npx vitest list` and
-`npx playwright test --list`; the gate is zero failures in the applicable unit,
-integration, web, and native lanes. Recoverable Account V1 coverage lives in
-`tests/account.*`, `tests/integration/account*`, and
-`e2e/journeys/recoverable-account-v1.spec.ts`.
+- Linting: `npm run lint:nocache`
+- Production web build: `npm run build:web`
+- Theme contrast validation: `npm run validate:themes`
 
 ## Additional Documentation
 

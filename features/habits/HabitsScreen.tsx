@@ -110,18 +110,11 @@ import { ValidationError } from '@/core/ui/ValidationError';
 import {
   formatHabitReminderTime,
   parseHabitReminderTime,
-  getHabitReminderIdentifier,
-  HABIT_REMINDER_DATA_KIND,
-  HABIT_REMINDER_DATA_VERSION,
-  HABIT_REMINDER_MARK_COMPLETE_ACTION,
-  HABIT_REMINDER_SNOOZE_ACTION,
 } from '@/features/habits/habitReminders.domain';
-import { injectNotificationResponseForTesting } from '@/core/notifications/notificationResponseBridge';
 import { setHabitDataRefreshHandler } from '@/core/notifications/habitDataSignals';
 import {
   getNotificationPermissionState,
   requestHabitReminderPermission,
-  scheduleTestHabitReminderNotification,
   type NotificationPermissionState,
 } from '@/lib/notifications';
 
@@ -134,7 +127,6 @@ const TIME_GROUPS = [
 
 const COLOR = SECTION_COLORS.habits;
 const HABIT_LINKED_ACTION_SOURCE_KEY = 'habit-linked-actions-source';
-const HABIT_REMINDER_E2E_TEST = process.env.EXPO_PUBLIC_HABIT_REMINDER_E2E_TEST === 'true';
 const SCHEDULE_OPTIONS: { value: HabitSchedulePreset; label: string; weekdays: HabitWeekday[] }[] =
   [
     { value: 'every_day', label: 'Every day', weekdays: [...ALL_HABIT_WEEKDAYS] },
@@ -506,49 +498,6 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
       return false;
     }
     return true;
-  };
-
-  const scheduleTestReminder = async () => {
-    if (!editingHabit) return;
-    const identifier = await scheduleTestHabitReminderNotification({
-      habitId: editingHabit.id,
-      title: editingHabit.name,
-      dateKey: toDateKey(),
-      occurrenceId: getHabitReminderIdentifier(editingHabit.id, toDateKey()),
-    });
-    setReminderError(
-      identifier
-        ? 'Test notification scheduled for about 20 seconds.'
-        : 'The test notification is available only in the native E2E build.',
-    );
-  };
-
-  const injectTestReminderResponse = (actionIdentifier: string) => {
-    if (!editingHabit) return;
-    const dateKey = toDateKey();
-    injectNotificationResponseForTesting({
-      actionIdentifier,
-      notification: {
-        date: Date.now(),
-        request: {
-          identifier: getHabitReminderIdentifier(editingHabit.id, dateKey),
-          content: {
-            title: editingHabit.name,
-            body: 'Time to complete your habit.',
-            data: {
-              kind: HABIT_REMINDER_DATA_KIND,
-              version: HABIT_REMINDER_DATA_VERSION,
-              habitId: editingHabit.id,
-              dateKey,
-              occurrenceId: getHabitReminderIdentifier(editingHabit.id, dateKey),
-            },
-            sound: 'default',
-          },
-          trigger: null,
-        },
-      },
-    } as never);
-    setReminderError(`Injected ${actionIdentifier} response.`);
   };
 
   const onSubmit = async () => {
@@ -1482,34 +1431,6 @@ export function HabitsScreen({ isActive }: { isActive: boolean }) {
                           }
                         }}
                       />
-                    ) : null}
-                    {HABIT_REMINDER_E2E_TEST && editingHabit ? (
-                      <View className="gap-2">
-                        <Button
-                          label="Schedule test notification"
-                          variant="ghost"
-                          onPress={() => void scheduleTestReminder()}
-                        />
-                        <Button
-                          label="Inject habit reminder tap"
-                          variant="ghost"
-                          onPress={() =>
-                            injectTestReminderResponse('expo.modules.notifications.actions.DEFAULT')
-                          }
-                        />
-                        <Button
-                          label="Inject Mark complete response"
-                          variant="ghost"
-                          onPress={() =>
-                            injectTestReminderResponse(HABIT_REMINDER_MARK_COMPLETE_ACTION)
-                          }
-                        />
-                        <Button
-                          label="Inject Snooze response"
-                          variant="ghost"
-                          onPress={() => injectTestReminderResponse(HABIT_REMINDER_SNOOZE_ACTION)}
-                        />
-                      </View>
                     ) : null}
                   </>
                 )}

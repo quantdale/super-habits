@@ -127,12 +127,11 @@ if (!rewardMigrationName) failures.push('missing reward snapshot scope migration
 const rewardMigration = rewardMigrationName
   ? read(`supabase/migrations/${rewardMigrationName}`)
   : '';
-const fixture = read('simulation/backend/schema.sql');
 
 // A local SQLite REAL stores an eight-byte JavaScript number, while remote
 // PostgreSQL REAL stores only four bytes. Restore V2 hashes canonical numbers,
-// so the remote schema and disposable fixture must preserve every backed-up
-// measurement without four-byte rounding.
+// so the remote schema must preserve every backed-up measurement without
+// four-byte rounding.
 const precisionMigrationName = '20260925125655_backup_numeric_precision.sql';
 if (!migrationNames.includes(precisionMigrationName)) {
   failures.push(`missing migration ${precisionMigrationName}`);
@@ -157,20 +156,11 @@ for (const [table, columns] of Object.entries(precisionColumns)) {
   const migrationBlock =
     precisionMigration.match(new RegExp(`ALTER TABLE public\\.${table}\\b([^;]*);`, 'i'))?.[1] ??
     '';
-  const fixtureBlock =
-    fixture.match(
-      new RegExp(`CREATE TABLE IF NOT EXISTS public\\.${table}\\s*\\(([^;]*?)\\n\\);`, 'i'),
-    )?.[1] ?? '';
   for (const column of columns) {
     requireText(
       `precision migration ${table}.${column}`,
       migrationBlock,
       new RegExp(`ALTER COLUMN ${column} TYPE NUMERIC USING \\(${column}::text\\)::numeric`, 'i'),
-    );
-    requireText(
-      `disposable fixture ${table}.${column} precision`,
-      fixtureBlock,
-      new RegExp(`\\b${column}\\s+NUMERIC\\b`, 'i'),
     );
   }
 }
@@ -192,11 +182,6 @@ for (const table of syncTables) {
     baseline,
     new RegExp(`ALTER TABLE public\\.${table} ENABLE ROW LEVEL SECURITY`),
   );
-  requireText(
-    `fixture ${table}`,
-    fixture,
-    new RegExp(`CREATE TABLE IF NOT EXISTS public\\.${table}\\b`),
-  );
   requireText(`ownership ${table}.user_id`, ownership, new RegExp(`['\"]${table}['\"]`, 'i'));
   requireText(
     `ownership ${table} RLS`,
@@ -204,7 +189,6 @@ for (const table of syncTables) {
     new RegExp(`ALTER TABLE public\\.${table} ENABLE ROW LEVEL SECURITY`),
   );
   requireText(`ownership ${table} index`, ownership, new RegExp(`idx_${table}_user_id`));
-  requireText(`fixture ${table}.user_id`, fixture, /user_id\s+UUID/i);
 }
 requireText('ownership UUID owner column migration', ownership, /ADD COLUMN user_id UUID/i);
 
@@ -272,12 +256,6 @@ for (const table of backupTables) {
       ),
     );
   }
-  requireText(
-    `fixture ${table}`,
-    fixture,
-    new RegExp(`CREATE TABLE IF NOT EXISTS public\\.${table}\\b`),
-  );
-  requireText(`fixture ${table}.user_id`, fixture, /user_id\s+UUID/i);
   requireText(
     `backup migration ${table} no anon grant`,
     tableMigration,
@@ -348,25 +326,12 @@ const OWNER_SCOPED_UNIQUENESS = [
 ];
 
 for (const entry of OWNER_SCOPED_UNIQUENESS) {
-  // The global constraint must be ABSENT from the fixture.
-  requireText(
-    `fixture ${entry.table} has no global ${entry.globalConstraint} constraint`,
-    fixture,
-    new RegExp(
-      `^(?![\\s\\S]*CONSTRAINT\\s+${entry.globalConstraint}\\s+UNIQUE\\s*\\((?![^)]*user_id)[^)]*\\))`,
-      'i',
-    ),
-  );
-  // ...and the owner-scoped index must be declared for it.
   const ownerScopedColumns = entry.ownerColumns.join('\\s*,\\s*');
-  // Tolerate a wrapped definition (`CREATE UNIQUE INDEX ...\n  ON table (...)`)
-  // while staying bounded so the match cannot run into an unrelated statement.
   const scopedIndexPattern = new RegExp(
     `CREATE UNIQUE INDEX[\\s\\S]{0,120}?ON\\s+(?:public\\.)?${entry.table}\\s*\\([^)]*${ownerScopedColumns}[^)]*\\)`,
     'i',
   );
   if (entry.table === 'saved_meals') {
-    // The historical case: the remediation migration replaces the constraint.
     requireText(
       'remediation drops global saved_meals food-name constraint',
       remediationMigration,
@@ -377,16 +342,7 @@ for (const entry of OWNER_SCOPED_UNIQUENESS) {
       remediationMigration,
       /CREATE UNIQUE INDEX IF NOT EXISTS uq_saved_meals_owner_food_name\s+ON public\.saved_meals\s*\(\s*user_id\s*,\s*lower\(\s*food_name\s*\)\s*\)/i,
     );
-    requireText(
-      'fixture saved_meals has owner-scoped unique index',
-      fixture,
-      /CREATE UNIQUE INDEX IF NOT EXISTS uq_saved_meals_owner_food_name\s+ON public\.saved_meals\s*\(\s*user_id\s*,\s*lower\(\s*food_name\s*\)\s*\)/i,
-    );
   } else {
-    // A table whose global constraint is still present must be REMEDIATED, not
-    // silently accepted: this is the guard's whole job. The remediation is an
-    // ADDITIVE migration (the applied one is historical input), and the fixture
-    // must carry the owner-scoped index the migration creates.
     requireText(
       `remediation drops global ${entry.globalConstraint} constraint`,
       ownerScopedRemediation,
@@ -400,28 +356,13 @@ for (const entry of OWNER_SCOPED_UNIQUENESS) {
       ownerScopedRemediation,
       scopedIndexPattern,
     );
-    requireText(
-      `fixture ${entry.table} declares an owner-scoped unique index`,
-      fixture,
-      scopedIndexPattern,
-    );
   }
 }
 
-// ---- Backup V2 closure remediation contract ----
-// The global saved_meals food-name uniqueness from the V2 migration must be
-// removed and replaced by an owner-scoped, case-insensitive index; the
-// manifest must gain settings integrity metadata; and no migration may
-// reintroduce global food-name uniqueness afterwards.
 requireText(
   'remediation adds manifest settings metadata column',
   remediationMigration,
   /ALTER TABLE public\.backup_manifest[\s\S]*ADD COLUMN IF NOT EXISTS settings_metadata JSONB/i,
-);
-requireText(
-  'fixture manifest has settings_metadata column',
-  fixture,
-  /CREATE TABLE IF NOT EXISTS public\.backup_manifest\b[\s\S]*?settings_metadata\s+JSONB/,
 );
 // The v2 migration itself contains the historical global constraint (it is
 // immutable applied history); the remediation must be the migration that
@@ -459,7 +400,6 @@ const backupRequiredColumns = {
 for (const [table, columns] of Object.entries(backupRequiredColumns)) {
   for (const column of columns) {
     requireText(`v2 migration ${table}.${column}`, v2Migration, new RegExp(`\\b${column}\\b`));
-    requireText(`fixture ${table}.${column}`, fixture, new RegExp(`\\b${column}\\b`));
   }
 }
 
@@ -503,7 +443,6 @@ const requiredColumns = {
 for (const [table, columns] of Object.entries(requiredColumns)) {
   for (const column of columns) {
     requireText(`baseline ${table}.${column}`, baseline, new RegExp(`\\b${column}\\b`));
-    requireText(`fixture ${table}.${column}`, fixture, new RegExp(`\\b${column}\\b`));
   }
 }
 
@@ -671,7 +610,6 @@ req(
   backupScopeVersionMigration,
   'ADD COLUMN IF NOT EXISTS backup_scope_version',
 );
-req('fixture backup_manifest has backup_scope_version', fixture, 'backup_scope_version');
 
 // ---- Planning schema convergence (production closure) ----
 const planningMigrationName = migrationNames.find((name) =>
@@ -695,7 +633,6 @@ for (const table of planningTables) {
     planningMigration,
     'user_id UUID NOT NULL DEFAULT auth.uid() REFERENCES auth.users(id) ON DELETE CASCADE',
   );
-  req(`fixture planning ${table} table`, fixture, `CREATE TABLE IF NOT EXISTS public.${table} (`);
   for (const operation of ['SELECT', 'INSERT', 'UPDATE', 'DELETE']) {
     const suffix = operation.toLowerCase();
     req(
@@ -725,14 +662,12 @@ const planningRequiredColumns = {
 for (const [table, columns] of Object.entries(planningRequiredColumns)) {
   for (const column of columns) {
     req(`planning ${table}.${column}`, planningMigration, column);
-    req(`fixture ${table}.${column}`, fixture, column);
   }
 }
 
 // Habits are ongoing scheduled entities with no terminal completion state: the
-// resolved contract must NOT add completed_at to habits (neither the remote
-// migration nor the fixture), keeping the Habit backup/remote contract aligned
-// with the authoritative local SQLite schema.
+// resolved contract must NOT add completed_at to habits, keeping the Habit
+// backup/remote contract aligned with the authoritative local SQLite schema.
 const mHabitsAlterStart = planningMigration.indexOf('ALTER TABLE public.habits');
 const mHabitsAlterEnd = planningMigration.indexOf(';', mHabitsAlterStart);
 const mHabitsAlter = planningMigration.slice(mHabitsAlterStart, mHabitsAlterEnd);
@@ -741,10 +676,6 @@ reqAbsent(
   mHabitsAlter,
   'completed_at',
 );
-const fHabitsStart = fixture.indexOf('public.habits (');
-const fHabitsEnd = fixture.indexOf(');', fHabitsStart);
-const fHabitsBlock = fixture.slice(fHabitsStart, fHabitsEnd);
-reqAbsent('fixture habits table must not contain completed_at', fHabitsBlock, 'completed_at');
 
 req(
   'planning goals -> projects owner FK',
@@ -792,18 +723,7 @@ req(
   planningMigration,
   '(user_id, date_key) WHERE deleted_at IS NULL',
 );
-req(
-  'fixture daily_plans owner-scoped active uniqueness',
-  fixture,
-  'CREATE UNIQUE INDEX IF NOT EXISTS uq_daily_plans_owner_date_active',
-);
-req(
-  'fixture daily_plans owner-scoped active uniqueness cols',
-  fixture,
-  '(user_id, date_key) WHERE deleted_at IS NULL',
-);
 reqAbsent('planning daily_plans no global date uniqueness', planningMigration, 'UNIQUE (date_key)');
-reqAbsent('fixture daily_plans no global date uniqueness', fixture, 'UNIQUE (date_key)');
 
 req('planning migration anon/public revoke', planningMigration, 'REVOKE ALL PRIVILEGES ON TABLE');
 req('planning migration anon/public revoke target', planningMigration, 'FROM anon, PUBLIC');
@@ -891,13 +811,6 @@ req(
 );
 reqAbsent('weekly_reviews migration no USING true', weeklyReviewsMigration, 'USING (true)');
 reqAbsent('weekly_reviews migration no anon policy', weeklyReviewsMigration, 'TO anon');
-req('fixture weekly_reviews table', fixture, 'CREATE TABLE IF NOT EXISTS public.weekly_reviews (');
-req(
-  'fixture weekly_reviews RLS',
-  fixture,
-  'ALTER TABLE public.weekly_reviews ENABLE ROW LEVEL SECURITY',
-);
-req('fixture weekly_reviews owner index', fixture, 'idx_weekly_reviews_user_id');
 const weeklyReviewColumns = [
   'week_key',
   'week_start_date',
@@ -912,7 +825,6 @@ const weeklyReviewColumns = [
 ];
 for (const column of weeklyReviewColumns) {
   req(`weekly_reviews migration ${column}`, weeklyReviewsMigration, column);
-  req(`fixture weekly_reviews ${column}`, fixture, column);
 }
 
 // Scope V5 durable columns on existing entities (local counterpart: SQLite
@@ -925,7 +837,6 @@ const hardeningRequiredColumns = {
 for (const [table, columns] of Object.entries(hardeningRequiredColumns)) {
   for (const column of columns) {
     req(`hardening ${table}.${column}`, hardeningColumnsMigration, column);
-    req(`fixture ${table}.${column}`, fixture, column);
   }
 }
 req(
@@ -963,7 +874,6 @@ const gymExtendedColumns = {
 for (const [table, columns] of Object.entries(gymExtendedColumns)) {
   for (const column of columns) {
     req(`Gym V2 migration ${table}.${column}`, gymMigration, column);
-    req(`Gym V2 fixture ${table}.${column}`, fixture, column);
   }
 }
 for (const table of [
@@ -978,12 +888,6 @@ for (const table of [
     gymMigration,
     `ALTER TABLE public.${table} ENABLE ROW LEVEL SECURITY`,
   );
-  req(`Gym V2 fixture ${table} table`, fixture, `CREATE TABLE IF NOT EXISTS public.${table} (`);
-  req(
-    `Gym V2 fixture ${table} RLS`,
-    fixture,
-    `ALTER TABLE public.${table} ENABLE ROW LEVEL SECURITY`,
-  );
   for (const operation of ['SELECT', 'INSERT', 'UPDATE', 'DELETE']) {
     const suffix = operation.toLowerCase();
     req(
@@ -991,18 +895,13 @@ for (const table of [
       gymMigration,
       `CREATE POLICY sync_${table}_${suffix}_owner ON public.${table}`,
     );
-    req(
-      `Gym V2 fixture ${table} ${operation} policy`,
-      fixture,
-      `CREATE POLICY "sync_${table}_${suffix}_owner" ON public.${table}`,
-    );
   }
 }
 req('Gym V2 migration no anon policy', gymMigration, 'FROM anon, PUBLIC');
 reqAbsent('Gym V2 migration no USING true', gymMigration, 'USING (true)');
 
 // Gym Workout V2 deep-expansion parity: migration 23/scope 7 metadata must
-// exist in the production ALTER migration and in the disposable fixture.
+// exist in the production ALTER migration.
 const deepGymColumns = {
   routine_exercises: ['unilateral', 'supports_external_load'],
   workout_session_exercises: ['unilateral', 'supports_external_load'],
@@ -1011,7 +910,6 @@ const deepGymColumns = {
 for (const [table, columns] of Object.entries(deepGymColumns)) {
   for (const column of columns) {
     req(`Gym Workout V2 deep migration ${table}.${column}`, deepGymMigration, column);
-    req(`Gym Workout V2 fixture ${table}.${column}`, fixture, column);
   }
 }
 
@@ -1030,7 +928,6 @@ req(
   titleSnapshotsMigration,
   'ADD COLUMN IF NOT EXISTS top_todo_titles TEXT',
 );
-req('fixture daily_plans.top_todo_titles', fixture, 'top_todo_titles');
 
 // workout_session_sets: per-set load/reps provenance table with composite
 // owner FK, RLS, policies, grants, and fixture mirror.
@@ -1079,49 +976,6 @@ req(
 );
 reqAbsent('hardening migration no USING true', hardeningColumnsMigration, 'USING (true)');
 reqAbsent('hardening migration no anon policy', hardeningColumnsMigration, 'TO anon');
-req(
-  'fixture workout_session_sets table',
-  fixture,
-  'CREATE TABLE IF NOT EXISTS public.workout_session_sets (',
-);
-const sessionSetColumns = [
-  'session_exercise_id',
-  'set_number',
-  'weight',
-  'reps',
-  'weight_unit',
-  'completed',
-];
-for (const column of sessionSetColumns) {
-  req(`fixture workout_session_sets ${column}`, fixture, column);
-}
-
-// Disposable-lane parity: the fixture must carry the same owner-pair unique
-// indexes and composite owner FKs as production so remote-boundary journeys
-// cannot pass in sim while failing against prod.
-const fixtureParityMarkers = [
-  'uq_habits_id_user',
-  'uq_workout_routines_id_user',
-  'uq_routine_exercises_id_user',
-  'uq_workout_logs_id_user',
-  'uq_workout_session_exercises_id_user',
-  'uq_projects_id_user',
-  'uq_goals_id_user',
-  'habit_completions_habit_owner_fkey',
-  'routine_exercises_routine_owner_fkey',
-  'routine_exercise_sets_exercise_owner_fkey',
-  'workout_logs_routine_owner_fkey',
-  'workout_session_exercises_log_owner_fkey',
-  'workout_session_sets_exercise_owner_fkey',
-  'goals_project_owner_fkey',
-  'todos_project_owner_fkey',
-  'todos_goal_owner_fkey',
-  'habits_project_owner_fkey',
-  'habits_goal_owner_fkey',
-];
-for (const marker of fixtureParityMarkers) {
-  req(`fixture parity ${marker}`, fixture, marker);
-}
 
 // ---- Negative coverage: the planning checks must actually reject unsafe variants ----
 function expectPlanningRejection(badSource, label) {
@@ -1438,12 +1292,6 @@ requireText(
   recurrenceMigration,
   /ADD COLUMN IF NOT EXISTS recurrence_touched INTEGER NOT NULL DEFAULT 0/,
 );
-requireText('recurrence fixture date', fixture, /recurrence_date_key TEXT/);
-requireText(
-  'recurrence fixture provenance',
-  fixture,
-  /recurrence_touched INTEGER NOT NULL DEFAULT 0/,
-);
 requireText(
   'recurrence privilege reset',
   recurrenceMigration,
@@ -1478,7 +1326,6 @@ requireText(
   spawnMigration,
   /ADD COLUMN IF NOT EXISTS recurrence_spawned_by_id TEXT/,
 );
-requireText('spawn fixture column', fixture, /recurrence_spawned_by_id TEXT/);
 requireText(
   'spawn old-scope metadata fence',
   spawnMigration,

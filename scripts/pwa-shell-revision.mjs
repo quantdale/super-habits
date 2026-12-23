@@ -28,9 +28,8 @@
  * The worker's own file is EXCLUDED from the hash input (its revision field is
  * what we are computing), which avoids a hash cycle.
  *
- * Every export path (production `build:web`, hermetic `build:e2e`, the
- * `dist-sync` lane and `web:verify`) calls the same function, so a tested
- * artifact cannot differ from a released one by this step.
+ * The production export (`build:web`) calls this module so every exported
+ * worker carries a content-derived revision.
  */
 
 import { createHash } from 'node:crypto';
