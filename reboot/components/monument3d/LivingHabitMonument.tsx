@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { pressedProps } from '@/reboot/components/pressedProps';
@@ -7,12 +7,14 @@ import { CAMERA_PRESETS, type CameraPresetId } from '@/reboot/components/monumen
 import { MAX_STRUCTURAL_STAGES, type TodayAlmanacState } from '@/reboot/progression/almanacEngine';
 import { MONUMENTS_BY_ID, type MonumentId } from '@/reboot/progression/almanacCatalog';
 import { useRebootFX } from '@/reboot/rebootFxContext';
+import { getSaveFailureMessage } from '@/core/storage/storageSafety';
 import { DISPLAY_FONT, MONO_FONT, SANS_FONT, STUDIO_TYPE, useWorldTheme } from '@/reboot/theme';
 
 export type LivingHabitMonumentProps = {
   almanac: TodayAlmanacState;
   isDarkTheme?: boolean;
-  onSelectMonumentOverride: (monumentId: MonumentId | null) => void;
+  /** Rejects when the choice was not saved. */
+  onSelectMonumentOverride: (monumentId: MonumentId | null) => Promise<void>;
   onOpenInspector: (monumentId: MonumentId) => void;
   onOpenAlmanac: () => void;
 };
@@ -79,7 +81,7 @@ export function LivingHabitMonument({
   onOpenAlmanac,
 }: LivingHabitMonumentProps) {
   const { palette } = useWorldTheme();
-  const { playSound, reduceMotion } = useRebootFX();
+  const { playSound, reduceMotion, showError } = useRebootFX();
   const { width } = useWindowDimensions();
 
   const isWide = width >= 680;
@@ -89,6 +91,27 @@ export function LivingHabitMonument({
 
   const [cameraPreset, setCameraPreset] = useState<CameraPresetId>('iso');
   const [presetTrigger, setPresetTrigger] = useState(0);
+
+  const [saveError, setSaveError] = useState<{ reason: string; attempt: number }>();
+  const openRef = useRef(true);
+  useEffect(() => {
+    openRef.current = true;
+    return () => {
+      openRef.current = false;
+    };
+  }, []);
+
+  const selectMonument = async (monumentId: MonumentId) => {
+    try {
+      await onSelectMonumentOverride(monumentId);
+      setSaveError(undefined);
+    } catch (err) {
+      const reason = getSaveFailureMessage(err, 'Failed to update today’s monument selection.');
+      // The dialog covers the toast, which is in view only once the dialog has closed.
+      if (!openRef.current) showError('Could not switch monument', reason);
+      setSaveError((prev) => ({ reason, attempt: (prev?.attempt ?? 0) + 1 }));
+    }
+  };
 
   const { activeMonument, calendarMonument, structuralStage, embellishmentTier } = almanac;
   const pctComplete = Math.round(almanac.completionRatio * 100);
@@ -491,6 +514,18 @@ export function LivingHabitMonument({
             </Text>
           </View>
 
+          {saveError ? (
+            <Text
+              // Remounted, so the same failure is announced again after another try.
+              key={saveError.attempt}
+              accessibilityRole="alert"
+              accessibilityLiveRegion="assertive"
+              style={{ ...STUDIO_TYPE.label, color: palette.coral }}
+            >
+              Could not switch monument. {saveError.reason}
+            </Text>
+          ) : null}
+
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {almanac.overlappingChoices.map((choice) => {
               const selected = choice.id === activeMonument.id;
@@ -512,7 +547,7 @@ export function LivingHabitMonument({
                   {...pressedProps(selected)}
                   onPress={() => {
                     playSound('tap');
-                    onSelectMonumentOverride(choice.id);
+                    void selectMonument(choice.id);
                   }}
                   style={[
                     {

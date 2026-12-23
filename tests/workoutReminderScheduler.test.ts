@@ -4,14 +4,14 @@ import {
   WORKOUT_REMINDER_IDENTIFIER_PREFIX,
 } from '@/core/notifications/workoutReminderScheduler';
 
-const getWorkoutPreferences = vi.fn();
+const readWorkoutPreferences = vi.fn();
 const resolveWorkoutScheduleForDate = vi.fn();
 const listScheduledNotifications = vi.fn();
 const cancelScheduledNotification = vi.fn();
 const scheduleWorkoutDayReminderNotification = vi.fn();
 
 vi.mock('@/features/workout/workout.data', () => ({
-  getWorkoutPreferences: (...args: unknown[]) => getWorkoutPreferences(...args),
+  readWorkoutPreferences: (...args: unknown[]) => readWorkoutPreferences(...args),
   resolveWorkoutScheduleForDate: (...args: unknown[]) => resolveWorkoutScheduleForDate(...args),
 }));
 
@@ -25,12 +25,12 @@ vi.mock('@/lib/notifications', () => ({
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date(2027, 2, 1, 8, 0, 0, 0));
-  getWorkoutPreferences.mockReset();
+  readWorkoutPreferences.mockReset();
   resolveWorkoutScheduleForDate.mockReset();
   listScheduledNotifications.mockReset();
   cancelScheduledNotification.mockReset();
   scheduleWorkoutDayReminderNotification.mockReset();
-  getWorkoutPreferences.mockResolvedValue({
+  readWorkoutPreferences.mockResolvedValue({
     effortScale: 'off',
     goalWeight: null,
     workoutReminder: { enabled: true, time: { hour: 9, minute: 0 } },
@@ -89,7 +89,7 @@ describe('reconcileWorkoutDayReminder', () => {
     });
     expect(scheduleWorkoutDayReminderNotification).not.toHaveBeenCalled();
 
-    getWorkoutPreferences.mockResolvedValue({
+    readWorkoutPreferences.mockResolvedValue({
       effortScale: 'off',
       goalWeight: null,
       workoutReminder: { enabled: false, time: { hour: 9, minute: 0 } },

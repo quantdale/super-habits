@@ -156,8 +156,15 @@ export function SettingsNotificationsSection() {
       `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`,
     );
     enqueueReminderPrefBackup();
-    const result = await reconcileWorkoutDayReminder();
-    if (result.status === 'permission_denied') {
+    const result = await reconcileWorkoutDayReminder().catch((err: unknown) => {
+      console.error('[SettingsNotificationsSection] workout reminder scheduling failed', err);
+      return null;
+    });
+    if (result === null) {
+      setError(
+        'Your choice is saved, but the scheduled reminders could not be updated. Reopen the app to try again.',
+      );
+    } else if (result.status === 'permission_denied') {
       setError('Notification access is blocked in system settings.');
     } else if (result.status === 'unsupported') {
       setSavedNote(

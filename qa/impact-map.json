@@ -48,7 +48,8 @@
         "e2e/habit-undo-during-refresh.spec.ts",
         "e2e/habits-write-failure.spec.ts",
         "e2e/journeys/habit-lifecycle-persistence.spec.ts",
-        "e2e/almanac-conservatory.spec.ts"
+        "e2e/almanac-conservatory.spec.ts",
+        "e2e/dialog-choice-failure.spec.ts"
       ],
       "journeys": [
         "@p0",
@@ -92,7 +93,8 @@
         "e2e/todo-quickadd-durability.spec.ts",
         "e2e/todos-day-rollover.spec.ts",
         "e2e/todos-write-failure.spec.ts",
-        "e2e/almanac-conservatory.spec.ts"
+        "e2e/almanac-conservatory.spec.ts",
+        "e2e/dialog-choice-failure.spec.ts"
       ],
       "journeys": ["@p0", "e2e/journeys/a-tuesday.spec.ts", "e2e/journeys/chain-reaction.spec.ts"],
       "broadRegression": false
@@ -167,6 +169,7 @@
         "tests/workout.pr.test.ts",
         "tests/workout.units.test.ts",
         "tests/workoutReminderScheduler.test.ts",
+        "tests/workoutReminderFailedRead.test.ts",
         "tests/workoutDemoStudio.test.ts",
         "tests/workoutMotionQaGate.test.ts",
         "tests/integration/workoutIntegrity.test.ts",
@@ -641,7 +644,8 @@
         "e2e/gamification.spec.ts",
         "e2e/gamification-surfaces.spec.ts",
         "e2e/reward-key-upgrade.spec.ts",
-        "e2e/almanac-conservatory.spec.ts"
+        "e2e/almanac-conservatory.spec.ts",
+        "e2e/dialog-choice-failure.spec.ts"
       ],
       "gates": ["qa:fast", "qa:integration", "qa:journeys"],
       "tests": [
@@ -655,7 +659,8 @@
         "e2e/gamification.spec.ts",
         "e2e/gamification-surfaces.spec.ts",
         "e2e/reward-key-upgrade.spec.ts",
-        "e2e/almanac-conservatory.spec.ts"
+        "e2e/almanac-conservatory.spec.ts",
+        "e2e/dialog-choice-failure.spec.ts"
       ],
       "journeys": ["@p0"],
       "broadRegression": false
@@ -699,7 +704,8 @@
       "tests": [
         "tests/settingsAppearance.test.ts",
         "tests/settingsRemoteUnavailable.test.ts",
-        "tests/settingsRuntimeValidation.test.ts"
+        "tests/settingsRuntimeValidation.test.ts",
+        "tests/workoutReminderFailedRead.test.ts"
       ],
       "e2eSpecs": [
         "e2e/settings.spec.ts",

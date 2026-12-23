@@ -23,11 +23,11 @@ export type RebootStoreHost = {
 };
 
 /** The repo does not install `@types/react-dom`. */
-type ReactDomClient = {
+export type ReactDomClient = {
   createRoot: (container: unknown) => { render: (node: ReactNode) => void; unmount: () => void };
 };
 
-function fakeContainer() {
+export function fakeContainer() {
   const listeners = { addEventListener: () => {}, removeEventListener: () => {} };
   const ownerDocument = { nodeType: 9, activeElement: null, defaultView: null, ...listeners };
   return {
