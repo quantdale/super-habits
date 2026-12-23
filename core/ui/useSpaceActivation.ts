@@ -9,13 +9,12 @@ import { Platform, type View } from 'react-native';
  * button-shaped targets (`button` tag, or `role="button"` / `"menuitem"`), so a
  * `role="tab"` segmented option and a `role="radio"` option row are inert on
  * Space even though a pointer click and `Enter` both work. The repo already
- * closes this gap in two places — `features/habits/useHabitCheckboxKeyboard.ts`
- * (a `keydown` listener on the checkbox node) and `core/ui/Switch.tsx` (a
- * `keydown` listener on its track) — and this is that same contract lifted into
- * one shared place so the remaining shapes cannot drift from it:
+ * closes this gap in `features/habits/useHabitCheckboxKeyboard.ts` (a `keydown`
+ * listener on the checkbox node), and this is that same contract lifted into one
+ * shared place so the remaining shapes cannot drift from it:
  *
- * - one activation per press, on `keydown` (the timing both existing bindings
- *   use), never on keyup, so a press cannot fire twice,
+ * - one activation per press, on `keydown` (the timing the existing binding
+ *   uses), never on keyup, so a press cannot fire twice,
  * - `preventDefault()` so Space never scrolls the page or the sheet behind it,
  * - `stopPropagation()` so an ancestor control never also reacts to the key,
  * - ignores auto-repeat while the key is held down,

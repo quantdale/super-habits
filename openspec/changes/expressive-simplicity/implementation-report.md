@@ -172,7 +172,7 @@ Four reviewers who did not build the work examined it. None reported a confirmed
 - **Linked habits:** completing a task that is linked to a habit saves the habit's progress, but Today keeps showing the old count until it refreshes. Nothing is counted twice. The original has the same logic, and no current screen creates these links.
 - **History:** reloading inside Settings and then closing it leaves one extra Back step.
 - **Old audit specs:** a few optional screenshot-audit specs still target the old screens.
-- **Unused code:** `core/ui/Switch.tsx` is not used by any screen and was left in place.
+- **Unused code:** `core/ui/Switch.tsx` was no longer used by any screen and was removed at closeout.
 
 Decisions for the owner:
 
