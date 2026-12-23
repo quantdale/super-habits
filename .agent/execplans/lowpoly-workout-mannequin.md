@@ -54,7 +54,7 @@ Android or iOS rendering, database, sync, other studios, and any change to prote
 
 ## Validation Ledger
 
-- 2026-12-24: `npm run typecheck`, `npm run lint:nocache`, `npm test` and `npm run build:web` passed locally, and GitHub Actions passed on main at 90304002. The production site showed the new figure in the browser.
+- 2026-12-24: `npm run typecheck`, `npm run lint:nocache`, `npm test` and `npm run build:web`: PASS locally. GitHub Actions on main at 90304002: PASS. The production site showed the new figure in the browser.
 
 ## Changed Files / Areas
 
