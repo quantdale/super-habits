@@ -22,6 +22,8 @@ export type MonumentStampRecord = {
 export type ConservatoryUserPrefs = {
   preferredNextSpeciesId?: string | null;
   festivalOverrideByDate?: Record<string, string>;
+  /** What each plant after the first 24 was planted as, since the choice can change later. */
+  speciesByPlantNumber?: Record<string, string>;
 };
 
 const DATE_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -116,6 +118,11 @@ function normalizeConservatoryPrefs(value: unknown): ConservatoryUserPrefs | nul
       prefs.festivalOverrideByDate = cleanOverrides;
     }
   }
+
+  const planted = Object.entries(candidate.speciesByPlantNumber ?? {}).filter(
+    (entry): entry is [string, string] => typeof entry[1] === 'string',
+  );
+  if (planted.length > 0) prefs.speciesByPlantNumber = Object.fromEntries(planted);
 
   return prefs;
 }

@@ -59,12 +59,22 @@ export function scaleNutrients(perServing: Nutrients, portion: number): Nutrient
 
 /**
  * The diary has no portion column, so a portion other than one travels in the
- * name ("Ramen ×2"). The saved catalog is keyed by name, so it must get the
- * plain name and one serving instead (see `savedServing`).
+ * name ("Ramen ×2"). An invisible mark after it says the app wrote it: a name
+ * typed as "Protein bar ×2" never has the mark and stays a food of its own. The
+ * saved catalog is keyed by name, so it gets the plain name and one serving
+ * instead (see `savedServing`).
  */
+const PORTION_MARK = '\u200B';
+const PORTIONED_NAME = new RegExp(`^(.+) ×(\\d+(?:\\.5)?)${PORTION_MARK}$`);
+
+/** A name copied from the diary may end in the mark, which would make it a portion. */
+export function plainName(name: string): string {
+  return name.trim().replace(/[\s\u200B]+$/, '');
+}
+
 export function nameWithPortion(name: string, portion: number): string {
-  const clean = name.trim();
-  return portion === 1 || !clean ? clean : `${clean} ×${portion}`;
+  const clean = plainName(name);
+  return portion === 1 || !clean ? clean : `${clean} ×${portion}${PORTION_MARK}`;
 }
 
 /** Reads a stored meal back into its name, portion and one-serving nutrients. */
@@ -72,10 +82,14 @@ export function readPortion(
   storedName: string,
   nutrients: Nutrients,
 ): { name: string; portion: number; perServing: Nutrients } {
-  const match = /^(.+?) ×(\d+(?:\.5)?)$/.exec(storedName.trim());
+  const match = PORTIONED_NAME.exec(storedName);
   const portion = match ? Number(match[2]) : 1;
   if (!match || portion < MIN_PORTION || portion > MAX_PORTION) {
-    return { name: storedName.trim(), portion: 1, perServing: mapNutrients(nutrients, (n) => n) };
+    return {
+      name: plainName(storedName),
+      portion: 1,
+      perServing: mapNutrients(nutrients, (n) => n),
+    };
   }
   return { name: match[1], portion, perServing: mapNutrients(nutrients, (n) => n / portion) };
 }
@@ -83,7 +97,7 @@ export function readPortion(
 /** One serving in the whole amounts the saved catalog keeps. A logged food is never 0 kcal. */
 export function savedServing(name: string, perServing: Nutrients) {
   const serving = scaleNutrients(perServing, 1);
-  return { foodName: name.trim(), ...serving, calories: Math.max(1, serving.calories) };
+  return { foodName: plainName(name), ...serving, calories: Math.max(1, serving.calories) };
 }
 
 type StoredMeal = Nutrients & { food_name: string };

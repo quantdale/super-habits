@@ -28,6 +28,7 @@ import { useRebootFX } from '@/reboot/rebootFxContext';
 import { useRebootData } from '@/reboot/store/useRebootData';
 import { useRebootSession } from '@/reboot/store/useRebootSession';
 import { STUDIO_ART } from '@/reboot/assets';
+import { plainName } from '@/reboot/nutrition/mealLogging';
 import {
   FilterChip,
   KickerLabel,
@@ -41,6 +42,7 @@ import { STUDIO_NAV_ITEMS, type NavItem } from '@/reboot/shell/navItems';
 import { useAppNavigation, type AppDestination } from '@/core/providers/navigationContext';
 import { getSaveFailureMessage } from '@/core/storage/storageSafety';
 import { ConnectivityIndicator } from '@/core/ui/ConnectivityIndicator';
+import { useTextScale, useTightText } from '@/core/ui/useTextScale';
 import { SectionErrorBoundary } from '@/core/ui/SectionErrorBoundary';
 import { useAndroidKeyboardHeight } from '@/core/ui/useAndroidKeyboardHeight';
 import { SettingsScreen } from '@/features/settings/SettingsScreen';
@@ -77,7 +79,9 @@ export function RebootAppShell() {
   // failure must leave previously loaded work (and unsaved forms) mounted.
   const [hasLoaded, setHasLoaded] = useState(false);
   if (!hasLoaded && !data.loading && !data.loadError) setHasLoaded(true);
-  const { width, fontScale } = useWindowDimensions();
+  const { width } = useWindowDimensions();
+  const textScale = useTextScale();
+  const tight = useTightText();
   const insets = useSafeAreaInsets();
   const keyboardHeight = useAndroidKeyboardHeight();
   const isDesktop = width >= STUDIO_LAYOUT.railBreakpoint;
@@ -240,7 +244,7 @@ export function RebootAppShell() {
         const kcal = Math.round(Number(quickCalories.trim()));
         // Honest quick calorie capture: do not fabricate protein/carbs/fats/fiber (P23).
         await data.logMeal({
-          foodName: trimmed,
+          foodName: plainName(trimmed),
           calories: kcal,
           protein: 0,
           carbs: 0,
@@ -405,7 +409,9 @@ export function RebootAppShell() {
             cssInterop={false}
             style={({ pressed }) => [
               isDesktop ? styles.railTab : styles.dockTab,
-              !isDesktop && width / fontScale < 335 ? { flexBasis: '30%' } : null,
+              !isDesktop && width / textScale < 335 ? { flexBasis: '30%' } : null,
+              // The rail keeps its width, so an enlarged streak goes under its label.
+              isDesktop && textScale > 1 ? { flexWrap: 'wrap' } : null,
               {
                 backgroundColor: active
                   ? `${accent}1A`
@@ -466,7 +472,7 @@ export function RebootAppShell() {
           borderColor: palette.borderStrong,
         }}
       />
-      {isDesktop || width / fontScale >= 550 ? (
+      {isDesktop || width / textScale >= 550 ? (
         <View style={{ flexShrink: 1 }}>
           <Text style={[STUDIO_TYPE.section, { color: palette.ink }]}>Super Habits</Text>
           <Text style={[STUDIO_TYPE.label, { color: palette.inkSoft }]}>{palette.name}</Text>
@@ -607,6 +613,8 @@ export function RebootAppShell() {
                 Passport
               </Text>
             </Pressable>
+            {/* Two rows on purpose: left to wrap, the last icons would sit on a row alone. */}
+            {tight ? <View style={{ width: '100%' }} /> : null}
             {preferences}
             {quickAdd}
           </View>
@@ -951,8 +959,17 @@ export function RebootAppShell() {
                     resizeMode="cover"
                   />
                 </View>
-                <View style={{ padding: 10, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <Text style={[STUDIO_TYPE.label, { flex: 1, color: w.ink }]}>{w.name}</Text>
+                <View
+                  style={{
+                    padding: 10,
+                    flexDirection: tight ? 'column' : 'row',
+                    alignItems: tight ? 'flex-start' : 'center',
+                    gap: 6,
+                  }}
+                >
+                  <Text style={[STUDIO_TYPE.label, tight ? null : { flex: 1 }, { color: w.ink }]}>
+                    {w.name}
+                  </Text>
                   {selected ? <Ionicons name="checkmark-circle" size={20} color={w.coral} /> : null}
                 </View>
               </Pressable>

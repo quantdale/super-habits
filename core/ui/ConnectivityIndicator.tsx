@@ -34,7 +34,7 @@ export function ConnectivityIndicator() {
         }}
       >
         <Ionicons name="cloud-offline-outline" size={14} color={tokens.warningText} />
-        <Text variant="caption" style={{ color: tokens.warningText }}>
+        <Text variant="caption" style={{ flexShrink: 1, color: tokens.warningText }}>
           Offline — changes stay on this device
         </Text>
       </View>

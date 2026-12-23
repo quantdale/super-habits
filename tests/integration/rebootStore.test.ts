@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { freshDatabase, type TestDatabase } from './helpers/db';
 import { saveHabitRules, saveTodoRules } from './helpers/linkedActionRules';
@@ -6,6 +7,7 @@ import { mountRebootStore, type RebootStoreHost } from './helpers/rebootStoreHos
 const mocks = vi.hoisted(() => ({
   recordAction: vi.fn(),
   showNotice: vi.fn(),
+  water: new Map<string, string>(),
 }));
 
 vi.mock('react-native', () => ({
@@ -14,8 +16,8 @@ vi.mock('react-native', () => ({
 }));
 vi.mock('@react-native-async-storage/async-storage', () => ({
   default: {
-    getItem: vi.fn(async () => null),
-    setItem: vi.fn(async () => undefined),
+    getItem: vi.fn(async (key: string) => mocks.water.get(key) ?? null),
+    setItem: vi.fn(async (key: string, value: string) => void mocks.water.set(key, value)),
     removeItem: vi.fn(async () => undefined),
   },
 }));
@@ -44,7 +46,7 @@ let heldRead: { sql: RegExp; gate: Promise<void>; release: () => void } | null;
 const HABIT_READ = /^SELECT \* FROM habits\s+WHERE deleted_at IS NULL\s+ORDER BY/;
 const TODO_READ = /^SELECT \* FROM todos\s+WHERE deleted_at IS NULL\s+ORDER BY/;
 const ROUTINE_READ = /^SELECT \* FROM workout_routines\s+WHERE deleted_at IS NULL/;
-const MEAL_READ = /FROM calorie_entries/;
+const MEAL_READ = /FROM calorie_entries[\s\S]*ORDER BY/;
 const SAVED = /^Your change was saved, but the list could not be refreshed \(.+\)\. Tap Retry/;
 
 /** Every matching read fails from now on, unless `times` limits it. */
@@ -71,6 +73,7 @@ async function mount(): Promise<RebootStoreHost> {
 
 beforeEach(async () => {
   vi.clearAllMocks();
+  mocks.water.clear();
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   store = null;
   failRead = null;
@@ -78,13 +81,21 @@ beforeEach(async () => {
   heldRead = null;
   db = await freshDatabase();
   const getAll = db.getAllAsync.bind(db);
-  db.getAllAsync = async <T>(sql: string, params?: readonly unknown[]) => {
-    if (failRead && failRead.times > 0 && failRead.sql.test(sql.trim())) {
+  const beforeRead = async (sql: string) => {
+    if (failRead && failRead.times > 0 && failRead.sql.test(sql)) {
       failRead.times -= 1;
       throw new Error('injected read failure');
     }
-    if (heldRead?.sql.test(sql.trim())) await heldRead.gate;
+    if (heldRead?.sql.test(sql)) await heldRead.gate;
+  };
+  db.getAllAsync = async <T>(sql: string, params?: readonly unknown[]) => {
+    await beforeRead(sql.trim());
     return getAll<T>(sql, params);
+  };
+  const getFirst = db.getFirstAsync.bind(db);
+  db.getFirstAsync = async <T>(sql: string, params?: readonly unknown[]) => {
+    await beforeRead(`${sql.trim()} ${String(params)}`);
+    return getFirst<T>(sql, params);
   };
   const run = db.runAsync.bind(db);
   db.runAsync = async (sql, params) => {
@@ -102,6 +113,7 @@ afterEach(async () => {
   heldRead?.release();
   await store?.unmount();
   await db.closeAsync();
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -215,6 +227,141 @@ describe('linked changes reach every list', () => {
   });
 });
 
+describe('a change made while something else is loading', () => {
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+  it('saves finishing after midnight do not bring yesterday back', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 6, 1, 23, 59, 59) });
+    const { addHabit } = await import('@/features/habits/habits.data');
+    const habitId = await addHabit('Read', 3);
+    mocks.water.set('superhabits.water.2026-07-01', '5');
+    const { data, run, newDay } = await mount();
+    expect(data().waterCups).toBe(5);
+    const refreshYesterday = data().refreshAll;
+    const meal = { foodName: 'Soup', calories: 200, protein: 5, carbs: 20, fats: 4 };
+
+    holdReads(/^INSERT INTO saved_meals/);
+    let saves: Promise<unknown> = Promise.resolve();
+    await run(async () => {
+      saves = Promise.all([
+        data().logMeal({ ...meal, mealType: 'snack' }),
+        data().popHabit(data().habits[0]),
+      ]);
+      await settle();
+    });
+    vi.setSystemTime(new Date(2026, 6, 2, 0, 0, 1));
+    await newDay();
+    expect(data().todayKey).toBe('2026-07-02');
+    heldRead!.release();
+    await run(() => saves);
+    expect(await count(`calorie_entries WHERE consumed_on = '2026-07-01'`)).toBe(1);
+    expect(await count(`habit_completions WHERE date_key = '2026-07-01'`)).toBe(1);
+    expect(data().caloriesToday).toBe(0);
+    expect(data().todayHabitCounts[habitId]).toBeUndefined();
+
+    // Nor does a full reload that was handed out before midnight.
+    await run(() => refreshYesterday());
+    expect(data().caloriesToday).toBe(0);
+    expect(data().waterCups).toBe(0);
+  });
+
+  it('a monument chosen during a refresh survives the next choice', async () => {
+    const { addHabit } = await import('@/features/habits/habits.data');
+    const { readConservatoryPrefs } = await import('@/features/gamification/almanacLedger.data');
+    await addHabit('Read', 1);
+    const { data, run } = await mount();
+    const chosen = { [data().todayKey]: 'eiffel' };
+    holdReads(/FROM habit_completions/);
+    let refresh: Promise<unknown> = Promise.resolve();
+    await run(async () => {
+      refresh = data().refreshAll();
+      await settle();
+      await data().selectTodayMonumentOverride('eiffel' as never);
+    });
+    heldRead!.release();
+    await run(() => refresh);
+    expect(data().conservatoryPrefs.festivalOverrideByDate).toEqual(chosen);
+    await run(() => data().selectPreferredNextSpecies('sunflower'));
+    expect((await readConservatoryPrefs()).festivalOverrideByDate).toEqual(chosen);
+  });
+
+  it('a cup of water added during a refresh is kept, and a new day starts at zero', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 6, 1, 23, 59, 59) });
+    mocks.water.set('superhabits.water.2026-07-01', '3');
+    const { data, run, newDay } = await mount();
+    /** Holds the next stored count on its way back, as slow native storage does. */
+    const holdWater = () => {
+      let release = () => {};
+      vi.mocked(AsyncStorage.getItem).mockImplementationOnce(async (key) => {
+        const value = mocks.water.get(key) ?? null;
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        return value;
+      });
+      return () => release();
+    };
+
+    let release = holdWater();
+    let refresh = Promise.resolve();
+    await run(async () => {
+      refresh = data().refreshAll();
+      await settle();
+      data().addWaterCup();
+    });
+    release();
+    await run(() => refresh);
+    expect(data().waterCups).toBe(4);
+
+    release = holdWater();
+    vi.setSystemTime(new Date(2026, 6, 2, 0, 0, 1));
+    await newDay();
+    await run(() => data().addWaterCup());
+    release();
+    await run(settle);
+    expect(data().waterCups).toBe(1);
+    expect(Object.fromEntries(mocks.water)).toEqual({
+      'superhabits.water.2026-07-01': '4',
+      'superhabits.water.2026-07-02': '1',
+    });
+  });
+
+  it('an undo pressed while the list refreshes is saved, and one press counts once', async () => {
+    const { addTodo } = await import('@/features/todos/todos.data');
+    const id = await addTodo({ title: 'Post letter' });
+    const { data, run } = await mount();
+    const drawn = data().todos[0];
+    const stored = () =>
+      db.getFirstAsync<{ completed: number }>('SELECT completed FROM todos WHERE id = ?', [id]);
+    holdReads(TODO_READ);
+    let first: Promise<unknown> = Promise.resolve();
+    await run(async () => {
+      first = data().flipTodo(drawn);
+      // A second event before the write commits.
+      expect(await data().flipTodo(drawn)).toBe(true);
+      await settle();
+    });
+    expect(data().todos[0].completed).toBe(1);
+    // A press on the row as it was drawn before the save does not undo or reward it again.
+    expect(await run(() => data().flipTodo(drawn))).toBe(true);
+    expect(await stored()).toEqual({ completed: 1 });
+    expect(mocks.recordAction.mock.calls).toEqual([['todo', id]]);
+
+    let undo: Promise<unknown> = Promise.resolve();
+    await run(async () => {
+      undo = data().flipTodo(data().todos[0]);
+      await settle();
+    });
+    expect(data().todos[0].completed).toBe(0);
+    expect(await stored()).toEqual({ completed: 0 });
+    heldRead!.release();
+    expect(await run(() => first)).toBe(true);
+    expect(await run(() => undo)).toBe(false);
+    expect(data().todos[0].completed).toBe(0);
+    expect(mocks.recordAction).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('a saved change whose list cannot refresh', () => {
   it('creates a task once and says it was saved', async () => {
     const { data, run } = await mount();
@@ -270,7 +417,7 @@ describe('a saved change whose list cannot refresh', () => {
     const habit = data().habits[0];
     failReads(HABIT_READ);
     const result = await run(() => data().popHabit(habit));
-    expect(result).toEqual({ nextCount: 1, justFinished: true, applied: true });
+    expect(result).toEqual({ nextCount: 1 });
     expect(data().todayHabitCounts[id]).toBe(1);
     expect(mocks.recordAction.mock.calls).toEqual([['habit', id]]);
     await run(() => data().unpopHabit(habit));
@@ -395,6 +542,63 @@ describe('a write that fails still rejects', () => {
     expect(data().todos).toEqual(before);
     expect(mocks.recordAction).not.toHaveBeenCalled();
     expect(data().loadError).toBeNull();
+  });
+});
+
+describe('workout sessions', () => {
+  const addRoutine = async ({ data, run }: RebootStoreHost) => {
+    await run(() =>
+      data().createRoutineWithExercises({
+        name: 'Push',
+        description: '',
+        exercises: ['Bench Press'],
+      }),
+    );
+    return data().routines[0];
+  };
+
+  it('a workout that was not saved is reported, and its session stays open', async () => {
+    const host = await mount();
+    const { data, session, run } = host;
+    const routine = await addRoutine(host);
+    const exerciseId = routine.exercises[0].id;
+    await run(() => session().startWorkoutSession(routine));
+    const { deleteRoutine } = await import('@/features/workout/workout.data');
+    await deleteRoutine(routine.id);
+    const failure = await run(() =>
+      data()
+        .completeWorkout({
+          routine,
+          durationSeconds: 60,
+          completedSetsByExercise: { [exerciseId]: 1 },
+          setsByExercise: session().workoutLiveSets,
+        })
+        .then(
+          () => null,
+          (err: unknown) => err,
+        ),
+    );
+    const { getSaveFailureMessage } = await import('@/core/storage/storageSafety');
+    expect(getSaveFailureMessage(failure, 'fallback')).toBe(
+      'This routine no longer exists, so the workout was not saved.',
+    );
+    expect(await count('workout_logs')).toBe(0);
+    expect(mocks.recordAction).not.toHaveBeenCalled();
+    expect(session().activeRoutine?.id).toBe(routine.id);
+    expect(session().workoutLiveSets[exerciseId]).toHaveLength(3);
+  });
+
+  it('says so when the weight unit cannot be read, instead of assuming kg', async () => {
+    const { getWorkoutPreferences, saveWorkoutPreferences } =
+      await import('@/features/workout/workout.data');
+    await saveWorkoutPreferences({ ...(await getWorkoutPreferences()), trainingWeightUnit: 'lb' });
+    failReads(/^SELECT value FROM app_meta .*workout_preferences/i);
+    const { data, run } = await mount();
+    expect(data().loadError).toMatch(/could not be loaded \(workout settings\)/);
+    failRead = null;
+    await run(() => data().refreshAll());
+    expect(data().loadError).toBeNull();
+    expect(data().workoutWeightUnit).toBe('lb');
   });
 });
 

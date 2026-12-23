@@ -200,6 +200,38 @@ export function describeBotanicalStage(step: number): BotanicalStageDescription 
   };
 }
 
+/** The plant that the `taskNumber`th finished task feeds, and the step it brings it to. */
+export type FedPlant = Pick<
+  ActivePlantProgress,
+  'plantNumber' | 'cycle' | 'cultivarTier' | 'species' | 'growthStep'
+>;
+
+/**
+ * `shown` is the growing plant as displayed when the task was pressed. A fast run of tasks can
+ * already be feeding a later plant than that one.
+ */
+export function plantFedBy(
+  taskNumber: number,
+  shown: Pick<ActivePlantProgress, 'plantNumber' | 'cycle' | 'speciesId'>,
+): FedPlant {
+  const plantNumber = Math.max(1, Math.ceil(taskNumber / TASKS_PER_PLANT));
+  const cycle = Math.floor((plantNumber - 1) / TOTAL_SPECIES_COUNT) + 1;
+  // A chosen seed keeps being planted, so the plant on screen shows whether there is one.
+  const chosen =
+    shown.speciesId === getSpeciesForPlantNumber(shown.plantNumber) ? null : shown.speciesId;
+  const speciesId =
+    plantNumber === shown.plantNumber
+      ? shown.speciesId
+      : getSpeciesForPlantNumber(plantNumber, chosen);
+  return {
+    plantNumber,
+    cycle,
+    cultivarTier: getCultivarTierForCycle(cycle),
+    species: PLANT_SPECIES_BY_ID[speciesId],
+    growthStep: Math.max(0, taskNumber - (plantNumber - 1) * TASKS_PER_PLANT),
+  };
+}
+
 function getTaskTimestamp(todo: Todo): string {
   return todo.completed_at ?? todo.updated_at ?? todo.created_at ?? '';
 }
@@ -248,7 +280,11 @@ export function computeTaskConservatoryState(
   todos: Todo[],
   todayKey: string,
   preferredNextSpeciesId?: PlantSpeciesId | null,
+  plantedSpecies: Readonly<Record<string, string>> = {},
 ): TaskConservatoryState {
+  /** The recorded species counts as this plant's choice; without one it keeps the default. */
+  const plantedAs = (plantNumber: number) =>
+    getSpeciesForPlantNumber(plantNumber, plantedSpecies[plantNumber] as PlantSpeciesId);
   const completed: Todo[] = [];
   let completedTodayCount = 0;
 
@@ -274,7 +310,7 @@ export function computeTaskConservatoryState(
     const plantNumber = i + 1;
     const cycle = Math.floor((plantNumber - 1) / TOTAL_SPECIES_COUNT) + 1;
     const cultivarTier = getCultivarTierForCycle(cycle);
-    const speciesId = getSpeciesForPlantNumber(plantNumber);
+    const speciesId = plantedAs(plantNumber);
     const chunkStart = i * TASKS_PER_PLANT;
     const chunk = completed.slice(chunkStart, chunkStart + TASKS_PER_PLANT);
     const firstTs = chunk.length > 0 ? getTaskTimestamp(chunk[0]) : '';
@@ -302,7 +338,10 @@ export function computeTaskConservatoryState(
   const activePlantNumber = totalMatureCount + 1;
   const activeCycle = Math.floor((activePlantNumber - 1) / TOTAL_SPECIES_COUNT) + 1;
   const activeCultivarTier = getCultivarTierForCycle(activeCycle);
-  const activeSpeciesId = getSpeciesForPlantNumber(activePlantNumber, preferredNextSpeciesId);
+  const activeSpeciesId =
+    remainder > 0 && plantedSpecies[activePlantNumber]
+      ? plantedAs(activePlantNumber)
+      : getSpeciesForPlantNumber(activePlantNumber, preferredNextSpeciesId);
   const activeSpecies = PLANT_SPECIES_BY_ID[activeSpeciesId];
   const growthStep = remainder;
   const tasksCompletedInPlant = remainder;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isHistoryMirrorAvailable } from '@/core/providers/historyMirror';
+import { isHistoryMirrorAvailable, keepMarksOnRewrite } from '@/core/providers/historyMirror';
 
 /**
  * Regression guard for the native crash this helper exists to prevent.
@@ -56,5 +56,43 @@ describe('isHistoryMirrorAvailable', () => {
     // no browser window — so the default call must be inert, never throwing.
     expect(() => isHistoryMirrorAvailable()).not.toThrow();
     expect(isHistoryMirrorAvailable()).toBe(false);
+  });
+});
+
+describe('keepMarksOnRewrite', () => {
+  function fakeWindow(state: unknown, href = 'https://app.test/#settings') {
+    const location = { href } as Location;
+    const history = {
+      state,
+      replaceState(next: unknown, _unused: string, url?: string | URL | null) {
+        history.state = next;
+        if (url != null) location.href = new URL(url, location.href).href;
+      },
+    };
+    keepMarksOnRewrite(history as unknown as History, location);
+    return { history, location };
+  }
+
+  it('survives the router replacing the entry with only its own id', () => {
+    const { history } = fakeWindow({ id: 'a', studioBeforeSettings: 'todos', shellSheet: null });
+    history.replaceState({ id: 'a' }, '', '/#settings');
+    expect(history.state).toEqual({ id: 'a', studioBeforeSettings: 'todos', shellSheet: null });
+  });
+
+  it('lets our own writes change a mark', () => {
+    const { history } = fakeWindow({ shellSheet: 'themes' }, 'https://app.test/#todos');
+    history.replaceState({ shellSheet: null }, '');
+    expect(history.state).toEqual({ shellSheet: null });
+  });
+
+  it('carries nothing over to another URL, and adds nothing to an unmarked entry', () => {
+    const moved = fakeWindow({ studioBeforeSettings: 'todos' });
+    moved.history.replaceState({ id: 'b' }, '', '/other');
+    expect(moved.history.state).toEqual({ id: 'b' });
+    expect(moved.location.href).toBe('https://app.test/other');
+
+    const unmarked = fakeWindow({ id: 'a' });
+    unmarked.history.replaceState({ id: 'c' }, '', '/#settings');
+    expect(unmarked.history.state).toEqual({ id: 'c' });
   });
 });

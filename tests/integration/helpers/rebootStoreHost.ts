@@ -17,6 +17,8 @@ export type RebootStoreHost = {
   /** Runs an action and lets the state updates it caused settle. */
   run: <T>(action: () => T | Promise<T>) => Promise<T>;
   waitFor: (ready: () => boolean) => Promise<void>;
+  /** Tells the store that the local day has changed, as the app does at midnight. */
+  newDay: () => Promise<void>;
   unmount: () => Promise<void>;
 };
 
@@ -39,7 +41,14 @@ function fakeContainer() {
   };
 }
 
-export async function mountRebootStore({ untilLoaded = true } = {}): Promise<RebootStoreHost> {
+export async function mountRebootStore({
+  untilLoaded = true,
+  use,
+}: {
+  untilLoaded?: boolean;
+  /** Runs in every render of the store's child, so it may call hooks. */
+  use?: (data: RebootDataContextValue) => void;
+} = {}): Promise<RebootStoreHost> {
   vi.stubGlobal('window', { event: undefined, HTMLIFrameElement: class {} });
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   // Imported here, after `freshDatabase()` has reset the module registry.
@@ -47,24 +56,33 @@ export async function mountRebootStore({ untilLoaded = true } = {}): Promise<Reb
   const { RebootSessionProvider, useRebootSession } =
     await import('@/reboot/store/useRebootSession');
 
+  const { DayRolloverContext } = await import('@/core/providers/dayRolloverContext');
   const { createRoot } = await vi.importActual<ReactDomClient>('react-dom/client');
   const seen: { data?: RebootDataContextValue; session?: RebootSessionContextValue } = {};
   function Probe() {
     const data = useRebootData();
     const session = useRebootSession();
+    use?.(data);
     Object.assign(seen, { data, session });
     return null;
   }
   const root = createRoot(fakeContainer());
-  await act(async () => {
-    root.render(
-      createElement(
-        RebootDataProvider as FunctionComponent,
-        null,
-        createElement(RebootSessionProvider as FunctionComponent, null, createElement(Probe)),
-      ),
-    );
-  });
+  const render = (day: number) =>
+    act(async () => {
+      root.render(
+        createElement(
+          DayRolloverContext.Provider,
+          { value: day },
+          createElement(
+            RebootDataProvider as FunctionComponent,
+            null,
+            createElement(RebootSessionProvider as FunctionComponent, null, createElement(Probe)),
+          ),
+        ),
+      );
+    });
+  let day = 0;
+  await render(day);
 
   const host: RebootStoreHost = {
     data: () => seen.data!,
@@ -85,6 +103,10 @@ export async function mountRebootStore({ untilLoaded = true } = {}): Promise<Reb
         });
       }
       if (!ready()) throw new Error('The store did not reach the expected state.');
+    },
+    newDay: async () => {
+      day += 1;
+      await render(day);
     },
     unmount: async () => {
       await act(async () => root.unmount());

@@ -58,7 +58,8 @@ describe('meal logging', () => {
 
   it('round-trips a portion through the stored name without stacking suffixes', () => {
     const stored = nameWithPortion(' Oatmeal ', 2);
-    expect(stored).toBe('Oatmeal ×2');
+    // Reads as "Oatmeal ×2"; the invisible mark says the app added the portion.
+    expect(stored).toBe('Oatmeal ×2\u200B');
     const read = readPortion(stored, scaleNutrients(oats, 2));
     expect(read).toEqual({ name: 'Oatmeal', portion: 2, perServing: oats });
     expect(nameWithPortion(read.name, read.portion)).toBe(stored);
@@ -66,10 +67,50 @@ describe('meal logging', () => {
     expect(nameWithPortion('  ', 2)).toBe('');
   });
 
-  it('leaves names that only look like portions alone', () => {
-    for (const name of ['Oatmeal', 'Pizza x2', 'Cookies ×0', 'Cookies ×12', '×2']) {
-      expect(readPortion(name, oats)).toEqual({ name, portion: 1, perServing: oats });
+  it('never reads a typed name as a portion', () => {
+    const typed = [
+      'Oatmeal',
+      'Pizza x2',
+      'Protein bar ×2',
+      'protein bar ×2',
+      'Protein bar ×0.5',
+      'Cookies ×0',
+      'Cookies ×12',
+      '×2',
+    ];
+    for (const name of typed) {
+      expect(readPortion(nameWithPortion(name, 1), oats)).toEqual({
+        name,
+        portion: 1,
+        perServing: oats,
+      });
+      expect(readPortion(` ${name}  `, oats)).toEqual({ name, portion: 1, perServing: oats });
     }
+  });
+
+  it('keeps a typed "×2" apart from a portion added on top of it', () => {
+    for (const portion of [0.5, 1.5, 2, 10]) {
+      const stored = nameWithPortion('Protein bar ×2 ', portion);
+      expect(readPortion(stored, scaleNutrients(oats, portion))).toMatchObject({
+        name: 'Protein bar ×2',
+        portion,
+      });
+    }
+    // A known "Protein bar" must not turn the typed name into two servings of it.
+    const bar = { food_name: 'Protein bar', ...oats };
+    const pack = { food_name: 'Protein bar ×2', ...scaleNutrients(oats, 2) };
+    expect(servingOf(pack, [bar, pack])).toEqual({
+      name: 'Protein bar ×2',
+      portion: 1,
+      perServing: scaleNutrients(oats, 2),
+    });
+    expect(oncePerFood([pack, bar])).toEqual([pack, bar]);
+  });
+
+  it('drops the mark from a pasted name', () => {
+    const pasted = nameWithPortion('Ramen', 2);
+    expect(nameWithPortion(pasted, 1)).toBe('Ramen ×2');
+    expect(savedServing(pasted, oats).foodName).toBe('Ramen ×2');
   });
 
   it('saves one whole serving, whatever portion was logged', () => {
@@ -82,7 +123,7 @@ describe('meal logging', () => {
 
   it('recovers the exact serving behind a rounded portion', () => {
     const base = { food_name: 'oatmeal', ...oats };
-    const half = { food_name: 'Oatmeal ×0.5', ...scaleNutrients(oats, 0.5) };
+    const half = { food_name: nameWithPortion('Oatmeal', 0.5), ...scaleNutrients(oats, 0.5) };
     // 148 / 0.5 would be 296, one more than the food really has.
     expect(servingOf(half, [half]).perServing.calories).toBe(296);
     expect(servingOf(half, [half, base])).toEqual({
@@ -97,15 +138,25 @@ describe('meal logging', () => {
 
   it('offers a food once and prefers its single serving', () => {
     const meal = (food_name: string) => ({ food_name, ...oats });
+    const soup = nameWithPortion('Soup', 1.5);
     expect(
-      oncePerFood(['Ramen ×2', 'Soup ×1.5', 'ramen', 'Ramen ×1.5', 'Pizza x2'].map(meal)).map(
-        (entry) => entry.food_name,
-      ),
-    ).toEqual(['ramen', 'Soup ×1.5', 'Pizza x2']);
+      oncePerFood(
+        [
+          nameWithPortion('Ramen', 2),
+          soup,
+          'ramen',
+          nameWithPortion('Ramen', 1.5),
+          'Pizza x2',
+          'Pizza ×2',
+        ].map(meal),
+      ).map((entry) => entry.food_name),
+    ).toEqual(['ramen', soup, 'Pizza x2', 'Pizza ×2']);
   });
 
   it('keeps the food picture for a portioned name', () => {
-    expect(matchFoodIconForMealName('Buttermilk Pancakes ×2')?.name).toBe('Buttermilk Pancakes');
+    expect(matchFoodIconForMealName(nameWithPortion('Buttermilk Pancakes', 2))?.name).toBe(
+      'Buttermilk Pancakes',
+    );
   });
 
   it('does not present missing macros as measured zeros', () => {

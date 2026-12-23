@@ -21,3 +21,30 @@ export function isHistoryMirrorAvailable(
   const history = (win as { history?: { pushState?: unknown } }).history;
   return typeof history?.pushState === 'function';
 }
+
+/** Our marks on a history entry: which sheet it shows, and which studio opened Settings. */
+const ENTRY_MARKS = ['shellSheet', 'studioBeforeSettings'] as const;
+
+/**
+ * Keeps our marks when Expo Router rewrites the current entry.
+ *
+ * The router replaces `history.state` with only its own id every time its root state changes,
+ * which after a reload happens again once the provider has mounted. Without the marks an open
+ * Settings no longer knows it has an entry to go back over, so closing it left a second copy of
+ * the studio in history. A rewrite to another URL is a real navigation and carries nothing over.
+ */
+export function keepMarksOnRewrite(history: History, location: Location): void {
+  const replaceState = history.replaceState.bind(history);
+  history.replaceState = (state: unknown, unused: string, url?: string | URL | null) => {
+    const current = history.state as Record<string, unknown> | null;
+    const sameUrl = url == null || new URL(url, location.href).href === location.href;
+    if (!current || !sameUrl || typeof state !== 'object') {
+      replaceState(state, unused, url);
+      return;
+    }
+    const marks = Object.fromEntries(
+      ENTRY_MARKS.filter((mark) => mark in current).map((mark) => [mark, current[mark]]),
+    );
+    replaceState({ ...marks, ...state }, unused, url);
+  };
+}

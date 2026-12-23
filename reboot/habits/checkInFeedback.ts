@@ -4,8 +4,8 @@ import {
   MAX_STRUCTURAL_STAGES,
   computeEmbellishmentTier,
   computeStructuralStage,
-  type TodayAlmanacState,
 } from '@/reboot/progression/almanacEngine';
+import type { MonumentMeta } from '@/reboot/progression/almanacCatalog';
 import type { SoundKind } from '@/reboot/rebootFxContext';
 
 const EMBELLISHMENT_TIER_NAMES = ['Landscape', 'Light', 'Motion', 'Radiance'] as const;
@@ -22,41 +22,32 @@ export type CheckInFeedback = {
 
 /** What one check-in did for the habit and today's monument, in the words every studio uses. */
 export function describeCheckIn({
-  almanac,
+  monument,
+  ratioBefore,
+  ratioAfter,
   habit,
   target,
   prevCount,
   nextCount,
   bonusColor,
 }: {
-  /** Today's monument before the check-in. */
-  almanac: Pick<
-    TodayAlmanacState,
-    | 'activeMonument'
-    | 'scheduledCount'
-    | 'completedUnits'
-    | 'structuralStage'
-    | 'embellishmentTier'
-    | 'isCollectedToday'
-  >;
+  monument: MonumentMeta;
+  /** Share of today's habit work done without and with this check-in. */
+  ratioBefore: number;
+  ratioAfter: number;
   habit: Pick<Habit, 'name' | 'color' | 'unit'>;
   target: number;
   prevCount: number;
   nextCount: number;
   bonusColor: string;
 }): CheckInFeedback {
-  const monument = almanac.activeMonument;
-  const credit = Math.min(1, nextCount / target) - Math.min(1, prevCount / target);
-  const ratio = Math.min(
-    1,
-    (almanac.completedUnits + Math.max(0, credit)) / Math.max(1, almanac.scheduledCount),
-  );
-  const stage = computeStructuralStage(ratio);
-  const { tier } = computeEmbellishmentTier(ratio);
-  const radiant = tier === 4 && almanac.embellishmentTier < 4;
+  const stage = computeStructuralStage(ratioAfter);
+  const { tier } = computeEmbellishmentTier(ratioAfter);
+  const { tier: tierBefore } = computeEmbellishmentTier(ratioBefore);
+  const radiant = tier === 4 && tierBefore < 4;
   const color = habit.color || monument.accentHex;
 
-  if (!almanac.isCollectedToday && ratio >= COLLECTIBLE_THRESHOLD) {
+  if (ratioBefore < COLLECTIBLE_THRESHOLD && ratioAfter >= COLLECTIBLE_THRESHOLD) {
     return {
       moment: 'collected',
       title: 'Monument Complete & Collected!',
@@ -78,7 +69,7 @@ export function describeCheckIn({
       spark: true,
     };
   }
-  if (tier > almanac.embellishmentTier) {
+  if (tier > tierBefore) {
     const name = EMBELLISHMENT_TIER_NAMES[tier - 1];
     return {
       moment: 'flourish',
@@ -89,7 +80,7 @@ export function describeCheckIn({
       spark: true,
     };
   }
-  if (stage > almanac.structuralStage) {
+  if (stage > computeStructuralStage(ratioBefore)) {
     return {
       moment: 'stage',
       title: `Stage ${stage}/${MAX_STRUCTURAL_STAGES} · ${monument.stageLabels[stage - 1]}`,

@@ -99,6 +99,42 @@ describe('runtime advisory overrides', () => {
     expect(simplePlist.parse(simplePlist.stringify(value))).toEqual(value);
   });
 
+  it('moves css-select to the release that uses the patched domutils, and it still loads', () => {
+    // Six advisories cover domutils <=4.0.2 and no 3.x release fixes them. Its only consumer is
+    // css-select, behind the `react-native-svg/css` entry the app never imports. domutils 4
+    // dropped `isTag`, which css-select 5 needs, so the two have to move together.
+    const overrides = readJson('package.json').overrides as Record<string, unknown>;
+    expect(overrides['react-native-svg']).toEqual({ 'css-select': '7.0.0' });
+    expect(overrides['css-select'] ?? overrides.domutils).toBeUndefined();
+
+    const packages = lockPackages(readJson('package-lock.json'));
+    const copies = Object.keys(packages).filter((path) => path.endsWith('node_modules/domutils'));
+    expect(copies).toEqual(['node_modules/domutils']);
+    expect(packages['node_modules/domutils']?.version).toBe('4.1.2');
+
+    // react-native-svg imports the default export, from CommonJS on Node.
+    const { default: select } = createRequire(resolve(repoRoot, 'package.json'))('css-select') as {
+      default: (query: string, nodes: object[]) => { name: string }[];
+    };
+    const node = (name: string, attribs: Record<string, string>, children: object[] = []) => {
+      const element = {
+        type: 'tag',
+        name,
+        attribs,
+        children,
+        parent: null,
+        prev: null,
+        next: null,
+      };
+      for (const child of children) Object.assign(child, { parent: element });
+      return element;
+    };
+    const path = node('path', { fill: 'red', class: 'leaf' });
+    const svg = node('svg', {}, [node('g', { id: 'plant' }, [path]), node('rect', {})]);
+    expect(select('#plant > .leaf[fill]', [svg])).toEqual([path]);
+    expect(select('svg *', [svg]).map(({ name }) => name)).toEqual(['g', 'path', 'rect']);
+  });
+
   it('does not force the glob or minimatch majors that have no compatible fix', () => {
     // glob 14 drops the callable/callback API still used by rimraf@3 in the
     // production tree; minimatch 11 changes matching for glob@9's internals.

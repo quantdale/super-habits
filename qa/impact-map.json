@@ -15,6 +15,8 @@
         "reboot/store/saveHabit.ts",
         "tests/habit*.test.ts",
         "tests/checkInFeedback.test.ts",
+        "tests/savedProgress.test.ts",
+        "tests/integration/dayFinish.test.ts",
         "tests/integration/habit*.test.ts",
         "tests/todoHabitWriteValidation.test.ts",
         "tests/integration/todoHabitWriteValidation.test.ts",
@@ -28,6 +30,8 @@
         "tests/habits.data.test.ts",
         "tests/habitCheckIn.domain.test.ts",
         "tests/checkInFeedback.test.ts",
+        "tests/savedProgress.test.ts",
+        "tests/integration/dayFinish.test.ts",
         "tests/habitStreak.domain.test.ts",
         "tests/habitStreak.singleDefinition.test.ts",
         "tests/integration/habitConcurrency.test.ts",
@@ -38,6 +42,8 @@
       "e2eSpecs": [
         "e2e/habits.spec.ts",
         "e2e/daily-first-view.spec.ts",
+        "e2e/large-text.spec.ts",
+        "e2e/rapid-progress.spec.ts",
         "e2e/habits-day-rollover.spec.ts",
         "e2e/habit-undo-during-refresh.spec.ts",
         "e2e/habits-write-failure.spec.ts",
@@ -74,12 +80,15 @@
         "tests/integration/recurringExpansion.test.ts",
         "tests/integration/recurringRolloverLifecycle.test.ts",
         "tests/integration/todoRecurringEditScope.test.ts",
+        "tests/integration/dayFinish.test.ts",
         "tests/integration/todoBulk.data.test.ts",
         "tests/integration/constraints.test.ts"
       ],
       "e2eSpecs": [
         "e2e/todos.spec.ts",
         "e2e/daily-first-view.spec.ts",
+        "e2e/large-text.spec.ts",
+        "e2e/rapid-progress.spec.ts",
         "e2e/todo-quickadd-durability.spec.ts",
         "e2e/todos-day-rollover.spec.ts",
         "e2e/todos-write-failure.spec.ts",
@@ -477,6 +486,7 @@
         "reboot/screens/TrophyVaultScreen.tsx",
         "reboot/shell/**",
         "reboot/store/useRebootData.ts",
+        "reboot/store/useRebootSession.ts",
         "reboot/components/**",
         "reboot/progression/**",
         "core/shell/**",
@@ -492,6 +502,7 @@
         "lib/submitGuard.ts",
         "lib/horizontalScrollViewportStyle.ts",
         "tests/reboot*.test.ts",
+        "tests/integration/rebootStore.test.ts",
         "tests/activeSessionBus.test.ts",
         "tests/almanacEngine.test.ts",
         "tests/festivalCalendar.test.ts",
@@ -525,6 +536,7 @@
       "gates": ["qa:fast", "qa:integration", "qa:journeys"],
       "tests": [
         "tests/rebootEvidenceFixes.test.ts",
+        "tests/integration/rebootStore.test.ts",
         "tests/activeSessionBus.test.ts",
         "tests/foregroundListeners.test.ts",
         "tests/useGuardedAsyncRefresh.test.ts",
@@ -536,6 +548,8 @@
       ],
       "e2eSpecs": [
         "e2e/navigation-history.spec.ts",
+        "e2e/saved-but-not-refreshed.spec.ts",
+        "e2e/enlarged-text.spec.ts",
         "e2e/section-crash-isolation.spec.ts",
         "e2e/a11y.spec.ts",
         "e2e/v2-keyboard-focus.spec.ts",
@@ -576,6 +590,9 @@
         "e2e/overview.spec.ts",
         "e2e/overview-today-integrity.spec.ts",
         "e2e/daily-first-view.spec.ts",
+        "e2e/large-text.spec.ts",
+        "e2e/rapid-progress.spec.ts",
+        "e2e/today-focus-button.spec.ts",
         "e2e/quick-capture-reselect-type.spec.ts"
       ],
       "journeys": ["@p0"],
@@ -687,6 +704,7 @@
       "e2eSpecs": [
         "e2e/settings.spec.ts",
         "e2e/settings-v2-p18.spec.ts",
+        "e2e/enlarged-text.spec.ts",
         "e2e/local-only-mode.spec.ts",
         "e2e/journeys/settings-ripple.spec.ts"
       ],
@@ -818,6 +836,7 @@
         "e2e/section-crash-isolation.spec.ts",
         "e2e/a11y.spec.ts",
         "e2e/navigation-history.spec.ts",
+        "e2e/enlarged-text.spec.ts",
         "e2e/dialog-stacking.spec.ts"
       ],
       "journeys": ["@p0", "@smoke"],

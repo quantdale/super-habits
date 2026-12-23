@@ -30,7 +30,6 @@ import {
   type HabitMetricSummary,
 } from '@/reboot/components/habits/habitVisuals';
 import { MonumentInspectorModal } from '@/reboot/components/monument3d/MonumentInspectorModal';
-import { describeCheckIn } from '@/reboot/habits/checkInFeedback';
 import { useDayFinish } from './useDayFinish';
 import {
   NEW_HABIT_DRAFT,
@@ -304,24 +303,11 @@ export function HabitGardenScreen() {
     );
 
     try {
-      const res = await data.popHabit(habit);
-      if (!res.applied) {
-        showError('Not updated', `${habit.name} could not be incremented today.`);
-        return;
-      }
-
-      const focusSettled = settleFocus(others, LIST_HEADING_ID);
-      // "To Do" drops the finished row; focus moves on first so that a celebration returns to it.
-      if (res.justFinished && statusFilter === 'todo') await focusSettled;
-      const feedback = describeCheckIn({
-        almanac: data.almanacToday,
-        habit,
-        target,
-        prevCount,
-        nextCount: res.nextCount,
-        bonusColor: palette.amber,
+      await day.checkIn(habit, (finished) => {
+        const focusSettled = settleFocus(others, LIST_HEADING_ID);
+        // "To Do" drops the finished row; focus moves on first so that a celebration returns to it.
+        return finished && statusFilter === 'todo' ? focusSettled : undefined;
       });
-      day.announceCheckIn(habit.id, feedback, res.justFinished);
     } catch (err) {
       showError('Check-in failed', getSaveFailureMessage(err, 'Could not save habit check-in.'));
     }
@@ -330,9 +316,7 @@ export function HabitGardenScreen() {
   const handleUndo = async (habit: Habit) => {
     const settleFocus = followFocus();
     try {
-      await data.unpopHabit(habit);
-      day.reopen(habit.id);
-      playSound('tap');
+      await day.undoCheckIn(habit);
       void settleFocus([habit.id], LIST_HEADING_ID);
     } catch (err) {
       showError('Undo failed', getSaveFailureMessage(err, 'Could not undo habit check-in.'));

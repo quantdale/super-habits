@@ -1,6 +1,7 @@
 import React, { type ReactNode } from 'react';
 import { Platform, Pressable, Text, View, useWindowDimensions, type ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useTextScale, useTightText } from '@/core/ui/useTextScale';
 import { GlossyProgressBar } from '@/reboot/components/TactileKit';
 import { useRebootFX } from '@/reboot/rebootFxContext';
 import {
@@ -56,8 +57,19 @@ export function CollectionGrid({ children }: { children: ReactNode }) {
 
 function useCell(): { width: ViewStyle['width']; padding: number; roomy: boolean } {
   const { width } = useWindowDimensions();
-  const columns = width >= 1220 ? 6 : width >= 1100 ? 5 : width >= 680 ? 4 : 3;
-  return { width: `${100 / columns}%`, padding: width < 680 ? 4 : 6, roomy: width >= 680 };
+  const textScale = useTextScale();
+  const roomy = width >= 680;
+  let columns = width >= 1220 ? 6 : width >= 1100 ? 5 : roomy ? 4 : 3;
+  if (textScale > 1) {
+    // Names hold words as long as "Amphitheater". Give up columns before breaking one.
+    const chrome =
+      width >= STUDIO_LAYOUT.railBreakpoint
+        ? STUDIO_LAYOUT.railWidth + STUDIO_LAYOUT.wideGutter * 2
+        : STUDIO_LAYOUT.gutter * 2;
+    const cell = roomy ? 102 * textScale + 42 : 88 * textScale + 26;
+    columns = Math.max(1, Math.min(columns, Math.floor((width - chrome) / cell)));
+  }
+  return { width: `${100 / columns}%`, padding: roomy ? 6 : 4, roomy };
 }
 
 /** One specimen in a collection. Without `onPress` it is a static, undiscovered slot. */
@@ -205,6 +217,7 @@ export function CurrentCard({
 }) {
   const { palette } = useWorldTheme();
   const ink = usePassportInk();
+  const tight = useTightText();
   return (
     <Pressable
       accessibilityRole="button"
@@ -212,8 +225,8 @@ export function CurrentCard({
       onPress={onPress}
       style={[
         {
-          flexDirection: 'row',
-          alignItems: 'center',
+          flexDirection: tight ? 'column' : 'row',
+          alignItems: tight ? 'flex-start' : 'center',
           gap: 14,
           padding: 12,
           borderRadius: 22,
@@ -227,7 +240,7 @@ export function CurrentCard({
       ]}
     >
       {art}
-      <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+      <View style={[tight ? { width: '100%' } : { flex: 1, minWidth: 0 }, { gap: 4 }]}>
         <Text style={{ ...STUDIO_TYPE.label, fontSize: 12, color: ink.today }}>{overline}</Text>
         <Text
           style={{
@@ -247,7 +260,7 @@ export function CurrentCard({
           {status}
         </Text>
       </View>
-      <Ionicons name="chevron-forward" size={18} color={palette.inkMuted} />
+      {tight ? null : <Ionicons name="chevron-forward" size={18} color={palette.inkMuted} />}
     </Pressable>
   );
 }
@@ -275,7 +288,9 @@ export function CollectionTabs<Id extends string>({
   const { palette } = useWorldTheme();
   const { width } = useWindowDimensions();
   const { playSound } = useRebootFX();
-  const fourUp = width >= 680;
+  const textScale = useTextScale();
+  const tight = useTightText();
+  const cell = width / textScale >= 680 ? '25%' : tight ? '100%' : '50%';
   const fill = palette.isDark ? palette.coralDeep : palette.coral;
 
   return (
@@ -288,7 +303,7 @@ export function CollectionTabs<Id extends string>({
         const selected = tab.id === active;
         const ink = selected ? '#FFFFFF' : palette.ink;
         return (
-          <View key={tab.id} style={{ width: fourUp ? '25%' : '50%', padding: 4 }}>
+          <View key={tab.id} style={{ width: cell, padding: 4 }}>
             <Pressable
               accessibilityRole="tab"
               accessibilityLabel={tab.a11y}

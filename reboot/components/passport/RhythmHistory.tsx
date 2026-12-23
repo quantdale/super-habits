@@ -1,6 +1,7 @@
 import React from 'react';
 import { Text, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useTextScale, useTightText } from '@/core/ui/useTextScale';
 import type { GamificationSnapshot, QuestMetric } from '@/features/gamification/gamification.types';
 import { GlossyProgressBar, TactileCard } from '@/reboot/components/TactileKit';
 import { useRebootData } from '@/reboot/store/useRebootData';
@@ -106,7 +107,7 @@ function MosaicMap() {
           </View>
         ))}
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 5 }}>
         <Text style={{ ...STUDIO_TYPE.label, fontSize: 12, color: palette.inkMuted }}>
           No activity
         </Text>
@@ -139,6 +140,7 @@ function MosaicMap() {
 function QuestList({ quests, bonus }: { quests: readonly QuestRow[]; bonus: boolean }) {
   const { palette } = useWorldTheme();
   const ink = usePassportInk();
+  const tight = useTightText();
   const colorOf = (metric: QuestMetric) => {
     if (metric === 'habit_checkins') return palette.green;
     if (metric === 'todos_completed' || metric === 'plan_committed') return palette.blue;
@@ -180,10 +182,10 @@ function QuestList({ quests, bonus }: { quests: readonly QuestRow[]; bonus: bool
               />
             </View>
             <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
-              <View style={{ flexDirection: 'row', gap: 8 }}>
+              <View style={{ flexDirection: tight ? 'column' : 'row', gap: tight ? 0 : 8 }}>
                 <Text
                   style={{
-                    flex: 1,
+                    flex: tight ? undefined : 1,
                     fontFamily: DISPLAY_FONT,
                     fontWeight: '800',
                     fontSize: 15,
@@ -213,7 +215,7 @@ function QuestList({ quests, bonus }: { quests: readonly QuestRow[]; bonus: bool
 
 export function RhythmHistory({ snapshot }: { snapshot: GamificationSnapshot | null }) {
   const { width } = useWindowDimensions();
-  const wide = width >= 860;
+  const wide = width / useTextScale() >= 860;
   const data = useRebootData();
   const bonus = (snapshot?.quests.length ?? 0) > 0;
   const quests: QuestRow[] = bonus

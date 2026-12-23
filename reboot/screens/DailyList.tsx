@@ -9,7 +9,7 @@ import { MonumentMedallion } from '@/reboot/components/monument3d/MonumentMedall
 import { LowPolyPlantSpecimen } from '@/reboot/components/botanical/LowPolyPlantSpecimen';
 import { MAX_EMBELLISHMENT_TIERS, MAX_STRUCTURAL_STAGES } from '@/reboot/progression/almanacEngine';
 import type { MonumentMeta } from '@/reboot/progression/almanacCatalog';
-import { TASKS_PER_PLANT, type ActivePlantProgress } from '@/reboot/progression/taskConservatory';
+import { TASKS_PER_PLANT, type FedPlant } from '@/reboot/progression/taskConservatory';
 import { dueLabel } from './dailyChecklist';
 
 /** Today's monument or the growing task plant, drawn from real progress. */
@@ -65,7 +65,7 @@ export function FinishedArt({
   size,
 }: {
   monument: MonumentMeta | null;
-  plant: ActivePlantProgress | null;
+  plant: Pick<FedPlant, 'species' | 'growthStep' | 'cultivarTier'> | null;
   size: number;
 }) {
   const { palette } = useWorldTheme();
@@ -219,9 +219,9 @@ export function TaskFacts({ todo, todayKey }: { todo: Todo; todayKey: string }) 
   if (!due && !urgent && !low && !daily) return null;
   const alert = palette.isDark ? palette.coral : palette.coralDeep;
   const fact = (icon: keyof typeof Ionicons.glyphMap, text: string, color: string) => (
-    <View key={text} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+    <View key={text} style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 1, gap: 4 }}>
       <Ionicons name={icon} size={13} color={color} />
-      <Text style={{ ...STUDIO_TYPE.label, color }}>{text}</Text>
+      <Text style={{ ...STUDIO_TYPE.label, flexShrink: 1, color }}>{text}</Text>
     </View>
   );
   return (

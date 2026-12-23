@@ -10,7 +10,7 @@ import {
   type SupportingDestination,
   type ShellSheet,
 } from '@/core/providers/navigationContext';
-import { isHistoryMirrorAvailable } from '@/core/providers/historyMirror';
+import { isHistoryMirrorAvailable, keepMarksOnRewrite } from '@/core/providers/historyMirror';
 
 export type {
   AppDestination,
@@ -33,10 +33,17 @@ const SUPPORTING_DESTINATIONS: readonly SupportingDestination[] = [
   'settings',
 ];
 
+const SHELL_SHEETS: readonly ShellSheet[] = ['capture', 'themes', 'demo'];
+
 const ALL_DESTINATIONS: readonly AppDestination[] = [...CORE_SECTIONS, ...SUPPORTING_DESTINATIONS];
 
 function isCoreSection(dest: AppDestination): dest is AppSection {
   return (CORE_SECTIONS as readonly string[]).includes(dest);
+}
+
+/** Settings and Assistant open over a studio instead of replacing it. */
+function isModal(dest: AppDestination): dest is 'settings' | 'assistant' {
+  return dest === 'settings' || dest === 'assistant';
 }
 
 /**
@@ -106,11 +113,11 @@ function readHistoryState(): Record<string, unknown> {
   return (window.history.state as Record<string, unknown> | null) ?? {};
 }
 
-// Expo Router replaces history.state with its own id before the SQLite-gated
-// provider mounts. Read only our opener at module load, never a form draft.
-const initialSettingsOpener = isHistoryMirrorAvailable()
-  ? readHistoryState().studioBeforeSettings
-  : null;
+function readShellSheet(): ShellSheet | null {
+  if (!isHistoryMirrorAvailable()) return null;
+  const { shellSheet } = readHistoryState();
+  return SHELL_SHEETS.find((sheet) => sheet === shellSheet) ?? null;
+}
 
 // Browsers without a capture phase on window (Chromium) call popstate listeners
 // in the order they were added. Expo Router adds its own once it mounts, long
@@ -118,13 +125,15 @@ const initialSettingsOpener = isHistoryMirrorAvailable()
 // is added once and does nothing while no provider is mounted.
 let handlePopState: ((event: PopStateEvent) => void) | null = null;
 if (isHistoryMirrorAvailable()) {
+  // Also at module load: the router first rewrites the entry before we mount.
+  keepMarksOnRewrite(window.history, window.location);
   window.addEventListener('popstate', (event) => handlePopState?.(event), true);
 }
 
 function initialNavigation() {
   const destination = readHistoryDestination() ?? 'overview';
-  const modal = destination === 'settings' || destination === 'assistant';
-  const opener = modal ? (readHistoryState().studioBeforeSettings ?? initialSettingsOpener) : null;
+  const modal = isModal(destination);
+  const opener = modal ? readHistoryState().studioBeforeSettings : null;
   const studio = modal
     ? opener === 'momentum'
       ? opener
@@ -135,9 +144,12 @@ function initialNavigation() {
 
 function stampHistoryDestination(dest: AppDestination, from: AppDestination): void {
   if (!isHistoryMirrorAvailable()) return;
-  const modal = dest === 'settings' || dest === 'assistant';
   const previous = readHistoryState();
-  const state = { ...previous, shellSheet: null, studioBeforeSettings: modal ? from : null };
+  const state = {
+    ...previous,
+    shellSheet: null,
+    studioBeforeSettings: isModal(dest) ? from : null,
+  };
   const hash = `#${DESTINATION_TO_HASH[dest]}`;
   // Themes -> Settings replaces the picker, so Back restores the studio directly.
   if (previous.shellSheet) window.history.replaceState(state, '', hash);
@@ -201,12 +213,24 @@ export function NavigationProvider({ children }: PropsWithChildren) {
       [initial.destination]: true,
     }),
   );
-  const [shellSheet, setShellSheet] = useState<ShellSheet | null>(null);
+  const [shellSheet, setShellSheet] = useState<ShellSheet | null>(readShellSheet);
   const [settingsTarget, setSettingsTarget] = useState<SettingsTarget | null>(null);
   const [pendingHabitFocusId, setPendingHabitFocusId] = useState<string | null>(null);
 
   const activeDestinationRef = useRef<AppDestination>(activeDestination);
   const lastCoreSectionRef = useRef<AppSection>(lastCoreSection);
+  // history.back() is asynchronous: a second Close or Escape before it lands would
+  // also go back over the studio behind the overlay, or leave the app.
+  const goingBackRef = useRef(false);
+  const goBackOnce = useCallback(() => {
+    if (goingBackRef.current) return;
+    goingBackRef.current = true;
+    window.history.back();
+    // With nothing behind the entry no popstate follows; do not block the next Close.
+    setTimeout(() => {
+      goingBackRef.current = false;
+    }, 500);
+  }, []);
   const scrollTargetsRef = useRef<Partial<Record<AppDestination, () => void>>>({});
   // The route Expo Router is showing. Hashes and sheets are ours, not routes.
   const routerPathname = usePathname();
@@ -275,9 +299,9 @@ export function NavigationProvider({ children }: PropsWithChildren) {
   }, []);
 
   const closeShellSheet = useCallback(() => {
-    if (isHistoryMirrorAvailable() && readHistoryState().shellSheet) window.history.back();
+    if (isHistoryMirrorAvailable() && readHistoryState().shellSheet) goBackOnce();
     setShellSheet(null);
-  }, []);
+  }, [goBackOnce]);
 
   const openQuickCapture = useCallback(() => openShellSheet('capture'), [openShellSheet]);
   const closeQuickCapture = useCallback(() => {
@@ -299,12 +323,11 @@ export function NavigationProvider({ children }: PropsWithChildren) {
   );
 
   const closeSettings = useCallback(() => {
-    const current = activeDestinationRef.current;
-    if (current !== 'settings' && current !== 'assistant') return;
+    if (!isModal(activeDestinationRef.current)) return;
     if (isHistoryMirrorAvailable()) {
       // Consume the entry we pushed. Direct links have no in-app opener to pop.
       if (readHistoryState().studioBeforeSettings === activeStudio) {
-        window.history.back();
+        goBackOnce();
         return;
       }
       window.history.replaceState(
@@ -314,7 +337,7 @@ export function NavigationProvider({ children }: PropsWithChildren) {
       );
     }
     applyDestination(activeStudio);
-  }, [activeStudio, applyDestination]);
+  }, [activeStudio, applyDestination, goBackOnce]);
 
   const openAchievements = useCallback(() => {
     setActiveDestination('momentum');
@@ -348,15 +371,7 @@ export function NavigationProvider({ children }: PropsWithChildren) {
 
   useEffect(() => {
     if (!isHistoryMirrorAvailable()) return;
-    const stamped = readHistoryDestination();
-    if (stamped === 'settings' || stamped === 'assistant') {
-      const state = readHistoryState();
-      const opener = state.studioBeforeSettings ?? initialSettingsOpener;
-      if (opener === 'momentum' || CORE_SECTIONS.some((section) => section === opener)) {
-        window.history.replaceState({ ...state, studioBeforeSettings: opener }, '');
-      }
-    }
-    if (!stamped) {
+    if (!readHistoryDestination()) {
       window.history.replaceState(
         window.history.state,
         '',
@@ -368,6 +383,7 @@ export function NavigationProvider({ children }: PropsWithChildren) {
     const readActive = () => activeDestinationRef.current;
     readActiveDestinationFromHistory = readActive;
     const onPopState = (event: PopStateEvent) => {
+      goingBackRef.current = false;
       if (window.location.pathname !== routerPathnameRef.current) {
         // A real route change belongs to Expo Router, which rewrites the URL.
         setShellSheet(null);
@@ -381,9 +397,13 @@ export function NavigationProvider({ children }: PropsWithChildren) {
       event.stopImmediatePropagation();
       clearPopStateRechecks();
       const destination = readHistoryDestination() ?? 'overview';
+      const from = activeDestinationRef.current;
+      if (event.state === null && isModal(destination) && !isModal(from)) {
+        // Someone typed or followed `#settings`: the studio's own entry is behind it.
+        window.history.replaceState({ studioBeforeSettings: from }, '');
+      }
       if (destination !== activeDestinationRef.current) applyDestination(destination);
-      const { shellSheet: sheet } = readHistoryState();
-      setShellSheet(sheet === 'capture' || sheet === 'themes' || sheet === 'demo' ? sheet : null);
+      setShellSheet(readShellSheet());
     };
     handlePopState = onPopState;
     return () => {

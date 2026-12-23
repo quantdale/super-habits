@@ -105,4 +105,22 @@ test.describe('Calories quick add', () => {
       { food_name: 'Buttermilk Pancakes', calories: 520 },
     ]);
   });
+
+  test('a name copied from the diary is saved as the typed name', async ({ page }) => {
+    for (const name of ['Ramen ×2', 'Ramen ×2\u200B']) {
+      await page.getByRole('button', { name: 'Quick Add', exact: true }).first().click();
+      const dialog = page.getByRole('dialog', { name: 'Quick Add' });
+      await dialog.getByRole('button', { name: 'Meal', exact: true }).click();
+      await dialog.getByPlaceholder('e.g. Berry protein smoothie').fill(name);
+      await dialog.getByLabel('Calories (kcal)', { exact: true }).fill('500');
+      await dialog.getByRole('button', { name: 'Add', exact: true }).click();
+      await expect(dialog).toBeHidden({ timeout: 10_000 });
+    }
+    expect(await queryRows(page, 'SELECT food_name, use_count FROM saved_meals')).toEqual([
+      { food_name: 'Ramen ×2', use_count: 2 },
+    ]);
+    expect(await queryRows(page, 'SELECT DISTINCT food_name FROM calorie_entries')).toEqual([
+      { food_name: 'Ramen ×2' },
+    ]);
+  });
 });

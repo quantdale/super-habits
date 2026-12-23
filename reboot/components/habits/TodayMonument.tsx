@@ -1,9 +1,10 @@
 import React from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { DISPLAY_FONT, STUDIO_TYPE, useWorldTheme } from '@/reboot/theme';
 import { useRebootFX } from '@/reboot/rebootFxContext';
 import { GlossyProgressBar, TactileCard } from '@/reboot/components/TactileKit';
+import { wholeWords } from '@/reboot/components/wholeWords';
 import { V2DialogHeader, V2ModalDialog } from '@/reboot/components/V2ModalDialog';
 import {
   LivingHabitMonument,
@@ -37,6 +38,7 @@ export function TodayMonument({
   onOpen: () => void;
 }) {
   const { palette } = useWorldTheme();
+  const { fontScale } = useWindowDimensions();
   const { activeMonument: monument, structuralStage, embellishmentTier } = almanac;
   const panel = layout === 'panel';
   const collected = almanac.isCollectedToday;
@@ -68,6 +70,7 @@ export function TodayMonument({
                 paddingRight: 12,
                 gap: 12,
                 flexDirection: 'row',
+                flexWrap: 'wrap',
                 alignItems: 'center',
               }
         }
@@ -78,7 +81,13 @@ export function TodayMonument({
           structuralStage={structuralStage}
           embellishmentTier={embellishmentTier}
         />
-        <View style={panel ? { width: '100%', gap: 8 } : { flex: 1, minWidth: 0, gap: 4 }}>
+        <View
+          style={
+            panel
+              ? { width: '100%', gap: 8 }
+              : { ...wholeWords({ text: monument.name, fontSize: 15, fontScale }), gap: 4 }
+          }
+        >
           <View>
             {occasion ? (
               <Text style={[STUDIO_TYPE.label, { color: palette.inkSoft }]}>{occasion}</Text>
@@ -118,6 +127,7 @@ export function TodayMonument({
             gap: 6,
             minHeight: panel ? 44 : 36,
             width: panel ? '100%' : undefined,
+            marginLeft: 'auto',
             paddingHorizontal: 11,
             borderRadius: 999,
             borderWidth: 1.5,

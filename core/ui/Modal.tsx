@@ -12,6 +12,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme } from '@/core/providers/themeContext';
 import { Text } from '@/core/ui/Text';
+import { useTightText } from '@/core/ui/useTextScale';
 import { useKeyboardFocusRing } from '@/core/ui/useKeyboardFocusRing';
 import { useOpenKey } from '@/core/ui/useOpenKey';
 import { dialogA11yProps } from '@/core/ui/dialogA11y';
@@ -112,6 +113,7 @@ export function Modal({
     return () => animation.stop();
   }, [progress, reducedMotion, visible]);
 
+  const tight = useTightText();
   const slideOffset = isBottomSheet ? 64 : isDrawer ? 48 : 24;
   const translateY = progress.interpolate({
     inputRange: [0, 1],
@@ -213,7 +215,11 @@ export function Modal({
             >
               <View style={{ minWidth: 0, flex: 1 }}>
                 {title ? (
-                  <Text variant="titleMd" numberOfLines={2} style={{ textAlign: 'center' }}>
+                  <Text
+                    variant="titleMd"
+                    numberOfLines={tight ? undefined : 2}
+                    style={{ textAlign: 'center' }}
+                  >
                     {title}
                   </Text>
                 ) : null}
