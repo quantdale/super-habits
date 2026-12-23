@@ -10,6 +10,15 @@ export function rowNeighbours(ids: readonly string[], itemId: string): string[] 
   return [...ids.slice(index + 1), ...ids.slice(0, index).reverse()];
 }
 
+/**
+ * Returns focus to a field after its Add button was pressed, since that button then leaves the
+ * page. Not on touch screens, where it would open the keyboard. Web only.
+ */
+export function focusFieldAfterPress(field: { focus: () => void } | null): void {
+  if (Platform.OS !== 'web' || window.matchMedia('(pointer: coarse)').matches) return;
+  field?.focus();
+}
+
 /** A section heading below the page title that can also receive focus from code. */
 export function sectionHeadingProps(nativeID: string) {
   return {

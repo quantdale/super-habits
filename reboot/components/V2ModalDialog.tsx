@@ -19,7 +19,7 @@ import { STUDIO_LAYOUT, STUDIO_TYPE, useWorldTheme } from '@/reboot/theme';
 import { useRebootFX } from '@/reboot/rebootFxContext';
 import { dialogA11yProps } from '@/core/ui/dialogA11y';
 import { useOpenKey } from '@/core/ui/useOpenKey';
-import { useTextScale } from '@/core/ui/useTextScale';
+import { useTextScale, useTightText } from '@/core/ui/useTextScale';
 
 export type V2ModalDialogProps = {
   visible: boolean;
@@ -98,6 +98,9 @@ const RESTORE_FRAMES = 10;
 /** Window height, in text-scaled units, below which pinned actions would crowd out the body. */
 const PINNED_FOOTER_MIN_HEIGHT = 420;
 
+/** Most of the window a pinned dialog header may take before it scrolls. */
+const HEADER_MAX_SHARE = 0.45;
+
 /** Title row of a framed dialog: optional art, a real heading and the Close button. */
 export function V2DialogHeader({
   title,
@@ -115,9 +118,11 @@ export function V2DialogHeader({
   onClose: () => void;
 }) {
   const { palette } = useWorldTheme();
+  const tight = useTightText();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-      {leading}
+      {/* With enlarged text on a phone, the title needs the width more than the art does. */}
+      {tight ? null : leading}
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text
           accessibilityRole="header"
@@ -185,18 +190,25 @@ function DialogFrame({
       ]}
     >
       <TactileCard variant="hero" style={[styles.frame, { maxWidth }]}>
-        <View
+        {/* A long title scrolls on its own rather than pushing the body and actions out. */}
+        <ScrollView
           style={{
+            flexGrow: 0,
+            flexShrink: 0,
+            maxHeight: height * HEADER_MAX_SHARE,
+            borderBottomWidth: 1,
+            borderBottomColor: rule,
+          }}
+          contentContainerStyle={{
             paddingLeft: inset,
             paddingRight: inset - 8,
             paddingTop: inset - 4,
             paddingBottom: 10,
-            borderBottomWidth: 1,
-            borderBottomColor: rule,
           }}
+          keyboardShouldPersistTaps="handled"
         >
           {header}
-        </View>
+        </ScrollView>
         <ScrollView
           style={styles.frameBody}
           onLayout={(event) => setViewport(event.nativeEvent.layout.height)}

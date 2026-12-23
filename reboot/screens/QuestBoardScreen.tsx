@@ -33,6 +33,7 @@ import {
 import { pressedProps } from '@/reboot/components/pressedProps';
 import { V2DialogHeader, V2ModalDialog } from '@/reboot/components/V2ModalDialog';
 import {
+  focusFieldAfterPress,
   focusRowControl,
   followFocus,
   rowNativeId,
@@ -207,6 +208,7 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
   const [title, setTitle] = useState('');
   const [notes, setNotes] = useState('');
   const titleRef = useRef('');
+  const titleInput = useRef<TextInput>(null);
   const notesRef = useRef('');
   const [priority, setPriority] = useState<TodoPriority>('normal');
   const [optionsOpen, setOptionsOpen] = useState(false);
@@ -519,6 +521,7 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
             />
           </View>
           <TextInput
+            ref={titleInput}
             value={title}
             accessibilityState={{ busy: adding }}
             aria-busy={adding}
@@ -527,6 +530,7 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
               setTitle(val);
             }}
             onSubmitEditing={() => void handleAdd()}
+            blurOnSubmit={Platform.OS !== 'web'}
             placeholder="Add a task..."
             placeholderTextColor={palette.inkMuted}
             style={{
@@ -550,7 +554,10 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
               icon="add"
               tone={priority === 'urgent' ? 'coral' : priority === 'low' ? 'green' : 'blue'}
               size="md"
-              onPress={() => void handleAdd()}
+              onPress={() => {
+                focusFieldAfterPress(titleInput.current);
+                void handleAdd();
+              }}
             />
           ) : adding ? (
             <TactileButton

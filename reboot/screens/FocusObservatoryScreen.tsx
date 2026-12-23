@@ -20,6 +20,7 @@ import {
   TactileCard,
 } from '@/reboot/components/TactileKit';
 import { pressedProps } from '@/reboot/components/pressedProps';
+import { focusRowControl, rowNativeId } from '@/reboot/components/rowFocus';
 import { V2ModalDialog } from '@/reboot/components/V2ModalDialog';
 import { FocusDial } from '@/reboot/focus/FocusDial';
 import { TaskPicker } from '@/reboot/focus/TaskPicker';
@@ -60,6 +61,8 @@ const STAGE_CONTROL: ViewStyle = {
 };
 
 type ExtraRow = 'sound' | 'history';
+
+const TIMER_ACTIONS = 'focus-timer-actions';
 
 export function FocusObservatoryScreen() {
   const { palette } = useWorldTheme();
@@ -296,6 +299,7 @@ export function FocusObservatoryScreen() {
       )}
 
       <View
+        nativeID={rowNativeId(TIMER_ACTIONS)}
         style={{
           flexDirection: tight ? 'column' : 'row',
           gap: 10,
@@ -588,7 +592,10 @@ export function FocusObservatoryScreen() {
               tone="coral"
               onPress={() => {
                 setDialog(null);
-                void dispatchFocus({ kind: 'discard' });
+                // The button that opened this dialog leaves with the session, so go to Start.
+                void dispatchFocus({ kind: 'discard' }).then(() =>
+                  focusRowControl(TIMER_ACTIONS, 'Start'),
+                );
               }}
             />
           </View>
