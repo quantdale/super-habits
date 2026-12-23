@@ -168,6 +168,7 @@ export function Button({
               ? { top: SM_TOUCH_SLOP_VERTICAL, bottom: SM_TOUCH_SLOP_VERTICAL }
               : undefined
           }
+          cssInterop={false}
           style={({ pressed }) => [
             {
               minHeight,

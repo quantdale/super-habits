@@ -1,9 +1,8 @@
 appId: com.dale16.superhabits
+# unmounted: the Workout screen does not keep a live session across a restart
 tags:
   - native
-  - lifecycle
-  - workout
-  - gym-v2
+  - unmounted
 ---
 # Gym V2 durable active-session draft: entered measurements remain available
 # after a force-stop/relaunch and the resumed session writes typed history.
@@ -18,7 +17,7 @@ tags:
     text: 'Workout'
     # Scope to the section switcher: the Overview stat strip also exposes
     # "Workout" and an unscoped index-0 match can land on inert content.
-    childOf:
+    below:
       text: 'Section tabs'
 - repeat:
     times: 8
@@ -183,7 +182,7 @@ tags:
     text: 'Workout'
     # Scope to the section switcher: the Overview stat strip also exposes
     # "Workout" and an unscoped index-0 match can land on inert content.
-    childOf:
+    below:
       text: 'Section tabs'
 # The landing's active-session panel is titled 'Session in progress' on the
 # current source ('Workout in progress' was the pre-W9.5 wording).
@@ -241,7 +240,7 @@ tags:
     text: 'Workout'
     # Scope to the section switcher: the Overview stat strip also exposes
     # "Workout" and an unscoped index-0 match can land on inert content.
-    childOf:
+    below:
       text: 'Section tabs'
 # Same tab-bar-edge pull as the pre-restart block (runs 38855979274 /
 # 38869382876): no centerElement — the section sits at the content's end and

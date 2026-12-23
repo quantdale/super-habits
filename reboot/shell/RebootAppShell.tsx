@@ -44,6 +44,7 @@ import { getSaveFailureMessage } from '@/core/storage/storageSafety';
 import { ConnectivityIndicator } from '@/core/ui/ConnectivityIndicator';
 import { useTextScale, useTightText } from '@/core/ui/useTextScale';
 import { SectionErrorBoundary } from '@/core/ui/SectionErrorBoundary';
+import { useAndroidKeyboardHeight } from '@/core/ui/useAndroidKeyboardHeight';
 import { SettingsScreen } from '@/features/settings/SettingsScreen';
 import type { Todo } from '@/core/db/types';
 import { SanctuaryHome } from '@/reboot/screens/SanctuaryHome';
@@ -82,6 +83,7 @@ export function RebootAppShell() {
   const textScale = useTextScale();
   const tight = useTightText();
   const insets = useSafeAreaInsets();
+  const keyboardHeight = useAndroidKeyboardHeight();
   const isDesktop = width >= STUDIO_LAYOUT.railBreakpoint;
   const settingsOpen = activeDestination === 'settings' || activeDestination === 'assistant';
   const canvas = useRef<ScrollView>(null);
@@ -378,7 +380,11 @@ export function RebootAppShell() {
       style={
         isDesktop
           ? styles.tabs
-          : [styles.dock, { backgroundColor: palette.dockBg, borderColor: palette.borderStrong }]
+          : [
+              styles.dock,
+              { backgroundColor: palette.dockBg, borderColor: palette.borderStrong },
+              keyboardHeight > 0 ? { display: 'none' } : null,
+            ]
       }
     >
       {visibleNavItems.map((item, index) => {
@@ -400,6 +406,7 @@ export function RebootAppShell() {
               active || (!hasActiveTabInRail && index === 0),
             )}
             onPress={() => onSelectSection(item.id)}
+            cssInterop={false}
             style={({ pressed }) => [
               isDesktop ? styles.railTab : styles.dockTab,
               !isDesktop && width / textScale < 335 ? { flexBasis: '30%' } : null,
@@ -423,6 +430,8 @@ export function RebootAppShell() {
             <Text
               style={{
                 flexShrink: 1,
+                // Android can round a centred label narrower than its text and drop the last letter.
+                alignSelf: isDesktop ? undefined : 'stretch',
                 fontFamily: SANS_FONT,
                 fontWeight: active ? '800' : '600',
                 fontSize: isDesktop ? 15 : width < 390 ? 11 : 12,
@@ -520,7 +529,7 @@ export function RebootAppShell() {
         {
           backgroundColor: palette.bg,
           paddingTop: insets.top,
-          paddingBottom: insets.bottom,
+          paddingBottom: insets.bottom + keyboardHeight,
           paddingLeft: insets.left,
           paddingRight: insets.right,
         },

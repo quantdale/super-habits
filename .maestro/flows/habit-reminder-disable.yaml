@@ -1,9 +1,8 @@
 appId: com.dale16.superhabits
+# unmounted: no screen in the app sets a habit reminder
 tags:
   - native
-  - persistence
-  - notifications
-  - habits
+  - unmounted
 ---
 - launchApp:
     clearState: true
@@ -17,7 +16,7 @@ tags:
 - tapOn:
     text: 'Habits'
     # Scope to the section switcher (unscoped index-0 can hit inert content).
-    childOf:
+    below:
       text: 'Section tabs'
 - scrollUntilVisible:
     element: 'New Habit'
@@ -102,7 +101,7 @@ tags:
 - tapOn:
     text: 'Habits'
     # Scope to the section switcher (unscoped index-0 can hit inert content).
-    childOf:
+    below:
       text: 'Section tabs'
 - scrollUntilVisible:
     element: 'Native disable reminder'

@@ -15,63 +15,49 @@ tags:
 - tapOn:
     text: 'Habits'
     # Scope to the section switcher (unscoped index-0 can hit inert content).
-    childOf:
+    below:
       text: 'Section tabs'
-- scrollUntilVisible:
-    element: 'New Habit'
-    direction: DOWN
-    # Center the bottom-edge add tile: without this the tile settles under the
-    # emulator taskbar and the tap lands on the launcher home button.
-    centerElement: true
+- extendedWaitUntil:
+    visible: 'New Habit'
+    timeout: 15000
 - tapOn: 'New Habit'
-# Index 1 targets the input: index 0 is the visible label (tapping it focuses nothing and drops typed text).
-- tapOn:
-    text: 'Habit name'
-    index: 1
+- extendedWaitUntil:
+    visible: 'Habit name'
+    timeout: 5000
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn: 'Habit name'
 - inputText: 'Native M-W-F habit'
 - hideKeyboard
+- tapOn: 'Show more options'
+- scrollUntilVisible:
+    element: 'Custom'
+    direction: DOWN
+    centerElement: true
 - tapOn: 'Custom'
-- tapOn: 'Tuesday scheduled'
-- tapOn: 'Thursday scheduled'
-- tapOn: 'Saturday scheduled'
-- tapOn: 'Sunday scheduled'
-- swipe:
-    start: '50%, 70%'
-    end: '50%, 30%'
-    duration: 350
 - scrollUntilVisible:
-    element: 'Create habit'
+    element: 'Sun'
     direction: DOWN
-- tapOn: 'Create habit'
-# The new habit lands at the TOP of the Anytime group, but the screen is still
-# scrolled to the bottom-edge add tile, so a DOWN scroll can never reach it.
-# Return to the top with explicit side-margin swipes, then finish with the
-# scoped scroll (handles a long Anytime group too).
-- swipe:
-    start: '5%, 30%'
-    end: '5%, 75%'
-    duration: 300
-- swipe:
-    start: '5%, 30%'
-    end: '5%, 75%'
-    duration: 300
-- scrollUntilVisible:
-    element: 'Native M-W-F habit'
-    direction: DOWN
+    centerElement: true
+- tapOn: 'Tue'
+- tapOn: 'Thu'
+- tapOn: 'Sat'
+- tapOn: 'Sun'
+# The dialog footer is pinned, so its action never needs scrolling.
+- tapOn: 'Create Habit'
+# On an off day the habit sits under "Resting today", which starts open when
+# nothing else is scheduled, so its row is on screen on every weekday. The
+# details dialog states the schedule for any date.
 - extendedWaitUntil:
-    visible: 'Native M-W-F habit'
-    timeout: 5000
-# The list row shows the schedule only when today is a scheduled day; assert
-# the durable fact in the habit detail modal, which renders the current
-# schedule (and reminder) for any date.
-- tapOn: 'Open Native M-W-F habit details'
-# The schedule/reminder block lives in the detail modal's Settings tab.
-- tapOn: 'Settings'
-- extendedWaitUntil:
-    visible: 'Schedule & reminder'
+    visible: 'Open Native M-W-F habit details.*'
     timeout: 10000
-- assertVisible: 'Mon / Wed / Fri'
-- tapOn: 'Close'
+- waitForAnimationToEnd:
+    timeout: 8000
+- tapOn: 'Open Native M-W-F habit details.*'
+- extendedWaitUntil:
+    visible: 'Anytime · Mon / Wed / Fri'
+    timeout: 10000
+- tapOn: 'Close habit details'
 - killApp
 - launchApp
 - extendedWaitUntil:
@@ -82,18 +68,13 @@ tags:
 - tapOn:
     text: 'Habits'
     # Scope to the section switcher (unscoped index-0 can hit inert content).
-    childOf:
+    below:
       text: 'Section tabs'
 - extendedWaitUntil:
-    visible: 'Native M-W-F habit'
+    visible: 'Open Native M-W-F habit details.*'
     timeout: 15000
-- tapOn: 'Open Native M-W-F habit details'
-# The schedule/reminder block lives in the detail modal's Settings tab.
-- tapOn: 'Settings'
+- tapOn: 'Open Native M-W-F habit details.*'
 - extendedWaitUntil:
-    visible: 'Schedule & reminder'
+    visible: 'Anytime · Mon / Wed / Fri'
     timeout: 10000
-- extendedWaitUntil:
-    visible: 'Mon / Wed / Fri'
-    timeout: 5000
-- tapOn: 'Close'
+- tapOn: 'Close habit details'

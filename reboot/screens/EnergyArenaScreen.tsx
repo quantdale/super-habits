@@ -1658,7 +1658,8 @@ export function EnergyArenaScreen() {
             >
               <Image
                 source={STUDIO_ART.workoutSummit}
-                style={{ width: '100%', height: '100%' }}
+                // In flow, native sizes the parent to the full image height.
+                style={{ position: 'absolute', width: '100%', height: '100%' }}
                 resizeMode="cover"
               />
             </View>

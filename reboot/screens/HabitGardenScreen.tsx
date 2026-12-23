@@ -464,7 +464,9 @@ export function HabitGardenScreen() {
                 size={15}
                 color={totalDueHabits === 0 ? palette.inkSoft : palette.green}
               />
-              <Text style={[STUDIO_TYPE.label, { flexShrink: 1, color: palette.inkSoft }]}>
+              <Text
+                style={[STUDIO_TYPE.label, { flexGrow: 1, flexShrink: 1, color: palette.inkSoft }]}
+              >
                 {headline}
               </Text>
             </View>

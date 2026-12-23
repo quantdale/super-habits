@@ -14,45 +14,37 @@ tags:
 - tapOn:
     text: 'Habits'
     # Scope to the section switcher (unscoped index-0 can hit inert content).
-    childOf:
+    below:
       text: 'Section tabs'
-- scrollUntilVisible:
-    element: 'New Habit'
-    direction: DOWN
-    # Center the bottom-edge add tile: without this the tile settles under the
-    # emulator taskbar and the tap lands on the launcher home button.
-    centerElement: true
+- extendedWaitUntil:
+    visible: 'New Habit'
+    timeout: 15000
 - tapOn: 'New Habit'
-# Index 1 targets the input: index 0 is the visible label (tapping it focuses nothing and drops typed text).
-- tapOn:
-    text: 'Habit name'
-    index: 1
+- extendedWaitUntil:
+    visible: 'Habit name'
+    timeout: 5000
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn: 'Habit name'
 - inputText: 'Native daily habit'
 - hideKeyboard
-# The footer starts below the iOS viewport after dismissing the keyboard.
-# Bounded gestures inside the modal reveal it without scrolling the page.
-- repeat:
-    times: 8
-    while:
-      notVisible: 'Create habit'
-    commands:
-      - swipe:
-          start: '85%, 80%'
-          end: '85%, 25%'
-          duration: 400
-- assertVisible: 'Create habit'
-- tapOn: 'Create habit'
-# The list keeps its scroll position; bring the new tile into view before
-# the unchanged progress assertion.
-- scrollUntilVisible:
-    element: 'Native daily habit: 0 of 1 today.*'
-    direction: UP
-    centerElement: true
+# The dialog footer is pinned, so its action never needs scrolling.
+- tapOn: 'Create Habit'
 - extendedWaitUntil:
-    visible: 'Native daily habit: 0 of 1 today.*'
-    timeout: 5000
-- tapOn: 'Native daily habit: 0 of 1 today.*'
-- assertVisible: 'Native daily habit: 1 of 1 today.*'
+    visible: 'Open Native daily habit details. 0 of 1 today, 0 day streak'
+    timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 8000
+- tapOn: 'Check in: Native daily habit'
+# Completing the only habit due today celebrates before the list is usable.
+- extendedWaitUntil:
+    visible: 'All done today!'
+    timeout: 10000
+- tapOn: 'Celebrate'
+- extendedWaitUntil:
+    visible: 'Open Native daily habit details. 1 of 1 today, 1 day streak'
+    timeout: 10000
+- assertVisible: 'Completed: Native daily habit'
 - killApp
 - launchApp
 - extendedWaitUntil:
@@ -63,9 +55,10 @@ tags:
 - tapOn:
     text: 'Habits'
     # Scope to the section switcher (unscoped index-0 can hit inert content).
-    childOf:
+    below:
       text: 'Section tabs'
 # Cold relaunch loads habits asynchronously; give the query time.
 - extendedWaitUntil:
-    visible: 'Native daily habit: 1 of 1 today.*'
+    visible: 'Open Native daily habit details. 1 of 1 today, 1 day streak'
     timeout: 15000
+- assertVisible: 'Completed: Native daily habit'

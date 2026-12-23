@@ -16,7 +16,7 @@ tags:
     timeout: 8000
 - tapOn:
     text: 'Focus'
-    childOf:
+    below:
       text: 'Section tabs'
 - tapOn: 'Start'
 - assertVisible: 'Pause'

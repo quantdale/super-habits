@@ -15,7 +15,7 @@ on:
       flows:
         description: >-
           Optional focused subset (comma-separated flow names without .yaml,
-          e.g. "calories-persistence,workout-gym-v2-persistence"). Subset runs
+          e.g. "calories-persistence,workout-persistence"). Subset runs
           exercise only those flows and can never certify.
         required: false
         default: ''

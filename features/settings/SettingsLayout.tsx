@@ -14,6 +14,7 @@ import { useAppTheme } from '@/core/providers/themeContext';
 import { radius, size, spacing } from '@/core/theme/designTokens';
 import { Screen } from '@/core/ui/Screen';
 import { Text } from '@/core/ui/Text';
+import { useAndroidKeyboardHeight } from '@/core/ui/useAndroidKeyboardHeight';
 import { useTightText } from '@/core/ui/useTextScale';
 
 const SECTIONS = [
@@ -51,6 +52,7 @@ export function SettingsLayout({
   const landing = activeDestination === 'assistant' ? 'assistant' : settingsTarget;
   const { width } = useWindowDimensions();
   const wide = width >= 980;
+  const keyboardHeight = useAndroidKeyboardHeight();
   const tight = useTightText();
   const scroll = useRef<ScrollView>(null);
   const offsets = useRef<Partial<Record<Destination, number>>>({});
@@ -220,7 +222,7 @@ export function SettingsLayout({
           </Text>
         </Pressable>
       </View>
-      <View className="flex-1 flex-row">
+      <View className="flex-1 flex-row" style={{ paddingBottom: keyboardHeight }}>
         {wide ? (
           <ScrollView
             style={{ width: 292, flexGrow: 0 }}
