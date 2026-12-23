@@ -1,4 +1,4 @@
-import type { MovementAnimId } from '@/reboot/workout/exerciseTypes';
+import type { ExerciseDemoEntry, MovementAnimId } from '@/reboot/workout/exerciseTypes';
 import type { EquipmentSet } from '@/reboot/workout/studio3d/equipment';
 import {
   type AnimationFrameOutput,
@@ -9,7 +9,7 @@ import {
   getTempoArchetype,
   refinePoseBiomechanics,
 } from '@/reboot/workout/studio3d/biomechanicsSolver';
-import { REFERENCE_REP_DURATION_SEC } from '@/reboot/workout/studio3d/referenceTempoData';
+import { getCycle01 } from '@/reboot/workout/studio3d/repTiming';
 import { CHEST_ANIMS } from '@/reboot/workout/studio3d/animations/chestAnims';
 import { BACK_ANIMS } from '@/reboot/workout/studio3d/animations/backAnims';
 import { SHOULDER_ANIMS } from '@/reboot/workout/studio3d/animations/shoulderAnims';
@@ -35,32 +35,21 @@ export const EXERCISE_ANIMATION_REGISTRY: Record<MovementAnimId, ExerciseEvaluat
 } as Record<MovementAnimId, ExerciseEvaluator>;
 
 /**
- * Exercise-specific cycle duration (seconds per rep/stride) calibrated for
- * natural instructional clarity across fast cardio, compound lifts, and slow mobility flows.
- */
-export function getRepDurationSec(animId: MovementAnimId): number {
-  return REFERENCE_REP_DURATION_SEC[animId] ?? 3.0;
-}
-
-/**
- * Evaluates a single frame of any of the 256 exercises, updating equipment
- * visibility/transforms and returning Forma 4.0's full target RigPose.
- *
- * Optionally accepts `overrideCycle01` (0..1) for deterministic phase scrubbing
- * and headless visual audit snapshots.
+ * Evaluates one frame of an exercise: places its equipment and returns the pose for the mannequin.
+ * `overrideCycle01` (0..1) shows a fixed point of the rep instead of the playback position.
  */
 export function evaluateExerciseAnimation(
-  animId: MovementAnimId,
+  exercise: Pick<ExerciseDemoEntry, 'animId' | 'tempo'>,
   elapsedSec: number,
   eq: EquipmentSet,
   overrideCycle01?: number,
 ): AnimationFrameOutput {
   eq.hideAll();
-  const repDuration = getRepDurationSec(animId);
+  const { animId } = exercise;
   const rawCycle =
     overrideCycle01 !== undefined
       ? ((overrideCycle01 % 1) + 1) % 1
-      : (((elapsedSec / repDuration) % 1) + 1) % 1;
+      : getCycle01(exercise, elapsedSec);
 
   const archetype = getTempoArchetype(animId);
   const { depth, phaseIndex } = evaluateBiomechanicalRepCurve(rawCycle, archetype);

@@ -363,7 +363,7 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.pullupRig.visible = true;
     const s = Math.sin(cycle01 * Math.PI * 2);
     const pull = Math.abs(s);
-    const sideShift = Math.sign(s) * Math.pow(pull, 0.65) * 0.21;
+    const sideShift = Math.sin((s * Math.PI) / 2) * 0.21;
     const rise = pull * 0.3;
     const pelvisY = 1.32 + rise;
     const bodyX = -0.1;
@@ -446,7 +446,7 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.pullupRig.visible = true;
     const depress = 1 - depth;
     const lift = depress * 0.084;
-    const pelvisY = 1.26 + lift;
+    const pelvisY = 1.235 + lift;
     return {
       pose: {
         pelvis: new THREE.Vector3(0, pelvisY, -0.02),
@@ -458,8 +458,8 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
         shoulderLiftR: 0.052 - depress * 0.084,
         handL: new THREE.Vector3(0.28, 2.22, 0),
         handR: new THREE.Vector3(-0.28, 2.22, 0),
-        footL: new THREE.Vector3(0.1, pelvisY - 0.76, -0.04),
-        footR: new THREE.Vector3(-0.1, pelvisY - 0.76, -0.04),
+        footL: new THREE.Vector3(0.1, pelvisY - 0.85, -0.04),
+        footR: new THREE.Vector3(-0.1, pelvisY - 0.85, -0.04),
         elbowPoleL: new THREE.Vector3(0.5, 0, -0.85).normalize(),
         elbowPoleR: new THREE.Vector3(-0.5, 0, -0.85).normalize(),
         kneePoleL: new THREE.Vector3(0.05, 0, 1).normalize(),
@@ -474,8 +474,8 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
   // 12. Bar Dead Hang
   dead_hang: ({ cycle01, phaseIndex, eq }) => {
     eq.pullupRig.visible = true;
-    const breathe = Math.sin(cycle01 * Math.PI * 2) * 0.015;
-    const pelvisY = 1.25 + breathe;
+    const breathe = Math.sin(cycle01 * Math.PI * 2) * 0.008;
+    const pelvisY = 1.225 + breathe;
     return {
       pose: {
         pelvis: new THREE.Vector3(0, pelvisY, -0.01),
@@ -487,8 +487,8 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
         shoulderLiftR: 0.05,
         handL: new THREE.Vector3(0.27, 2.22, 0),
         handR: new THREE.Vector3(-0.27, 2.22, 0),
-        footL: new THREE.Vector3(0.1, pelvisY - 0.76, -0.02),
-        footR: new THREE.Vector3(-0.1, pelvisY - 0.76, -0.02),
+        footL: new THREE.Vector3(0.1, pelvisY - 0.85, -0.02),
+        footR: new THREE.Vector3(-0.1, pelvisY - 0.85, -0.02),
         elbowPoleL: new THREE.Vector3(0.4, 0, -0.9).normalize(),
         elbowPoleR: new THREE.Vector3(-0.4, 0, -0.9).normalize(),
         kneePoleL: new THREE.Vector3(0.05, 0, 1).normalize(),
@@ -515,9 +515,9 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
       // Dead hang -> Explosive C-curve high pull cleanly behind bar (z <= -0.28 so chest/ribs never clip bar!)
       const p = easeInOut(t / 0.28);
       rise = p * 0.62;
-      zShift = -0.16 - Math.sin(p * Math.PI * 0.85) * 0.14;
+      zShift = THREE.MathUtils.lerp(-0.16, -0.27, p) - Math.sin(p * Math.PI) * 0.05;
       lean = -0.14 * Math.sin(p * Math.PI);
-      dipBlend = easeInOut((t - 0.18) / 0.2) * 0.35;
+      dipBlend = easeInOut((t - 0.18) / 0.1) * 0.35;
       footSwingZ = 0.08 * Math.sin(p * Math.PI);
       phaseIndex = 0;
     } else if (t < 0.44) {
@@ -606,9 +606,9 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
     // Local (0, 1.04, 0.04) -> world (0, 1.04, -0.04), while uprights & rear braces stay forward (+Z) near knees/feet
     smith.bar.position.set(0, 1.04, 0.04);
     const pull = 1 - depth;
-    const pivotZ = 0.8;
-    const ang = 0.5 + pull * 0.4;
-    const legLen = 0.82;
+    const pivotZ = 1.07;
+    const ang = 0.38 + pull * 0.32;
+    const legLen = 0.875;
     const pelvis = new THREE.Vector3(
       0,
       0.03 + Math.sin(ang) * legLen,
@@ -656,9 +656,9 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
   ring_row: ({ depth, phaseIndex, cycle01, eq }) => {
     const rings = eq.use('gymRings');
     const pull = 1 - depth;
-    const pivotZ = 0.68;
-    const ang = 0.56 + pull * 0.3;
-    const legLen = 0.79;
+    const pivotZ = 1;
+    const ang = 0.42 + pull * 0.3;
+    const legLen = 0.875;
     const pelvis = new THREE.Vector3(
       0,
       0.02 + Math.sin(ang) * legLen,
@@ -863,7 +863,7 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.dumbbellL.visible = true;
     eq.dumbbellR.visible = true;
     const pull = 1 - depth;
-    const hy = 0.42 + pull * 0.26;
+    const hy = 0.37 + pull * 0.31;
     const hz = -0.24 + pull * 0.14;
     const handL = new THREE.Vector3(-0.3, hy, hz);
     const handR = new THREE.Vector3(0.3, hy, hz);
@@ -900,7 +900,7 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
     const pose = makeSeatedBase(0.565, 0.06, 0.12, 0.44, 0.22);
     pose.shoulderProtractL = 0.03 * (1 - pull) - 0.025 * pull;
     pose.shoulderProtractR = 0.03 * (1 - pull) - 0.025 * pull;
-    const hz = 0.54 - pull * 0.32;
+    const hz = 0.65 - pull * 0.43;
     const hx = 0.25 + pull * 0.1;
     pose.handL.set(hx, 0.94, hz);
     pose.handR.set(-hx, 0.94, hz);
@@ -955,7 +955,7 @@ export const BACK_ANIMS: Record<string, ExerciseEvaluator> = {
     const footZ = -0.84;
     const anchorY = footY + 0.8 * 0.058;
     const anchorZ = footZ + 0.6 * 0.058;
-    const ang = 0.31;
+    const ang = 0.36;
     const legLen = 0.808;
     const sinA = Math.sin(ang);
     const cosA = Math.cos(ang);

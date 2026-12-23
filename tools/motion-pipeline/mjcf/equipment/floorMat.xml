@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<mujocoinclude>
-  <body name="eq_floorMat" pos="0.000000 0.012000 0.000000">
-    <geom name="mat_slab" type="box" pos="0.000000 0.000000 0.000000" size="0.420000 0.012000 0.970000" contype="4" conaffinity="3" rgba="0.25 0.49 0.39 1" />
-  </body>
-</mujocoinclude>

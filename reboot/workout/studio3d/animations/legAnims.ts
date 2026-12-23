@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { RIG_DIMS, solveTwoBoneIK } from '@/reboot/workout/studio3d/mannequin';
+import { RIG_DIMS, solveArm, solveTwoBoneIK } from '@/reboot/workout/studio3d/mannequin';
 import {
   applyBarGrip,
   applyThumbGrip,
@@ -83,8 +83,8 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.handR.set(-0.24, barY, barZ);
     pose.handGripAxisL = _xGrip;
     pose.handGripAxisR = _xGrip;
-    pose.elbowPoleL.set(0.08, 0.42, 0.9).normalize();
-    pose.elbowPoleR.set(-0.08, 0.42, 0.9).normalize();
+    pose.elbowPoleL.set(0.4, -0.3, 0.9).normalize();
+    pose.elbowPoleR.set(-0.4, -0.3, 0.9).normalize();
     positionBarBetween(eq.barbell, pose.handR, pose.handL);
     return { pose, phaseIndex, contraction01: depth, cycle01 };
   },
@@ -413,7 +413,7 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.calfBlock.visible = true;
     eq.calfBlock.position.set(0, 0.066, 0.14);
     const lift = 1 - depth;
-    const pelvisY = 0.92 + lift * 0.14;
+    const pelvisY = 0.96 + lift * 0.14;
     const pose = makeStandingBase(pelvisY, 0, 0.14);
     pose.pelvis.z = -0.04;
     pose.ribcage.set(0, pelvisY + 0.44, -0.04);
@@ -449,8 +449,8 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.kneePoleR.set(-0.42, 0.12, 0.9).normalize();
     const shoulderMidY = pose.ribcage.y - 0.032 * Math.cos(lean);
     const shoulderMidZ = pose.ribcage.z - 0.032 * Math.sin(lean);
-    // Authentic StrongFirst backswing hike deep between upper inner thighs (-0.78 rad) -> chest-height float (+1.48 rad)!
-    const swingAng = -0.78 + snap * 2.26;
+    // Authentic StrongFirst backswing hike between the inner thighs (-0.42 rad) -> chest-height float (+1.48 rad)!
+    const swingAng = -0.42 + snap * 1.9;
     const armLen = 0.515;
     const kbY = shoulderMidY - armLen * Math.cos(swingAng);
     const kbZ = shoulderMidZ + armLen * Math.sin(swingAng);
@@ -522,8 +522,6 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.torsoForward.set(0, -Math.sin(lean), Math.cos(lean)).normalize();
     const shoulderY = pose.ribcage.y - 0.032 * Math.cos(lean);
     const shoulderZ = pose.ribcage.z - 0.032 * Math.sin(lean);
-    const shoulderL = new THREE.Vector3(RIG_DIMS.shoulderHalfWidth, shoulderY, shoulderZ);
-    const shoulderR = new THREE.Vector3(-RIG_DIMS.shoulderHalfWidth, shoulderY, shoulderZ);
     // Hands clasped up near chest so forearms fold cleanly around the barbell seated in elbow crooks
     pose.handL.set(0.09, shoulderY - 0.02, shoulderZ + 0.2);
     pose.handR.set(-0.09, shoulderY - 0.02, shoulderZ + 0.2);
@@ -531,22 +529,9 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.handPostureR = 'fist';
     pose.elbowPoleL.set(0.22, -0.78, 0.58).normalize();
     pose.elbowPoleR.set(-0.22, -0.78, 0.58).normalize();
-    const elbowL = solveTwoBoneIK(
-      shoulderL,
-      pose.handL,
-      RIG_DIMS.upperArm,
-      RIG_DIMS.forearm,
-      pose.elbowPoleL,
-    );
-    const elbowR = solveTwoBoneIK(
-      shoulderR,
-      pose.handR,
-      RIG_DIMS.upperArm,
-      RIG_DIMS.forearm,
-      pose.elbowPoleR,
-    );
-    const barL = elbowL.clone().add(new THREE.Vector3(0, 0.025, 0.035));
-    const barR = elbowR.clone().add(new THREE.Vector3(0, 0.025, 0.035));
+    const elbowCrook = new THREE.Vector3(0, 0.025, 0.035);
+    const barL = solveArm(pose, 'L').elbow.add(elbowCrook);
+    const barR = solveArm(pose, 'R').elbow.add(elbowCrook);
     positionBarBetween(eq.barbell, barR, barL);
     return { pose, phaseIndex, contraction01: depth, cycle01 };
   },
@@ -1381,7 +1366,7 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
     eq.calfBlock.position.set(0, 0.066, 0.17);
     eq.dumbbellR.visible = true;
     const lift = 1 - depth;
-    const pelvisY = 0.92 + lift * 0.14;
+    const pelvisY = 0.96 + lift * 0.14;
     const pose = makeStandingBase(pelvisY, 0, 0.12);
     pose.pelvis.z = -0.04;
     pose.ribcage.set(0, pelvisY + 0.44, -0.04);

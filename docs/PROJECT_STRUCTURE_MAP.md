@@ -43,7 +43,7 @@ Token-dense single-source architecture map. Live code below is authoritative; `d
   - `reboot/shell/` (`RebootAppShell.tsx`, `navItems.ts`)
   - `reboot/screens/` (the 7 studio screens above)
   - `reboot/store/` (`useRebootData.ts`, `useRebootSession.ts` — bridges UI to `features/*/*.data.ts` & `*.domain.ts`)
-  - `reboot/theme.ts`, `reboot/soundAndBurst.tsx`, `reboot/assets.ts`, `reboot/components/` (tactile kit + 3D monuments), `reboot/progression/` (`almanacEngine.ts`, `taskConservatory.ts`, `savedProgress.ts`), `reboot/components/{habits,passport}/` (rows, dialogs and collections for those studios), `reboot/habits/` (garden view logic), `reboot/focus/` (dial, task picker, soundscape), `reboot/nutrition/` (food atlas, Log food dialog, saved meals), `reboot/workout/` (3D exercise demo studio & `studio3d/` skinned rig/clip loader).
+  - `reboot/theme.ts`, `reboot/soundAndBurst.tsx`, `reboot/assets.ts`, `reboot/components/` (tactile kit + 3D monuments), `reboot/progression/` (`almanacEngine.ts`, `taskConservatory.ts`, `savedProgress.ts`), `reboot/components/{habits,passport}/` (rows, dialogs and collections for those studios), `reboot/habits/` (garden view logic), `reboot/focus/` (dial, task picker, soundscape), `reboot/nutrition/` (food atlas, Log food dialog, saved meals), `reboot/workout/` (3D exercise demo studio & `studio3d/`: low-poly figure, hand-written motion, equipment and rep timing).
   - Never touches SQLite directly; styles with `reboot/theme.ts` tokens + inline RN styles.
 - **`core/`** — Cross-cutting infrastructure:
   - `core/db/` (`client.ts` singleton + migrations, `types.ts` row types, `appMeta.ts` key registry)
@@ -58,7 +58,7 @@ Token-dense single-source architecture map. Live code below is authoritative; `d
 - **`features/`** — Product data/domain modules (`assistant`, `calories`, `command`, `gamification`, `habits`, `overview`, `pomodoro`, `quick-capture`, `settings`, `shared`, `todos`, `workout`). `features/*/*.data.ts` and `*.domain.ts` are the live persistence and business-logic layer consumed by `reboot/store/useRebootData.ts` and `reboot/screens/*.tsx`. `features/command/` retains only trimmed reusable parser/resolver internals. Historical planning tables remain importable via `core/backup/legacyPlanningImport.ts`.
 - **`lib/`** — Helpers with **no** `features/` imports and **no** DB access: `id.ts`, `time.ts`, `validation.ts`, `cloudAccount.ts`, `supabase.ts`, `useForegroundRefresh.ts`, `expoNotifications.ts`, `portableOwnerFingerprint.ts`.
 - **`constants/`** — Design tokens (`sectionColors.ts`).
-- **`public/`, `tools/`, `scripts/`, `supabase/`** — PWA static assets (`public/sw.js`, `manifest.json`, `media/foods/*.webp`, `studio3d/` `.glb` + 8 `.shanim` packs), offline motion pipeline (`tools/motion-pipeline/`), build/guard scripts (`scripts/`), and Supabase migrations + Edge Functions (`supabase/`).
+- **`public/`, `scripts/`, `supabase/`** — PWA static assets (`public/sw.js`, `manifest.json`, `media/foods/*.webp`), build/guard scripts (`scripts/`), and Supabase migrations + Edge Functions (`supabase/`).
 
 ---
 

@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<mujocoinclude>
-  <body name="eq_foamRoller" pos="0.000000 0.099000 -0.090000">
-    <inertial pos="0 0 0" mass="5.0" diaginertia="0.05 0.05 0.05" />
-    <joint name="roller_slide_z" type="slide" axis="0.000000 0.000000 1.000000" range="-0.80000 0.80000" damping="0.5" />
-    <geom name="fr_cyl" type="capsule" pos="0.000000 0.000000 0.000000" size="0.075000 0.240000" contype="4" conaffinity="3" rgba="0.28 0.33 0.45 1" euler="0.000000 1.570796 0.000000" />
-  </body>
-</mujocoinclude>

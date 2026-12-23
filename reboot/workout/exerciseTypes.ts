@@ -377,7 +377,8 @@ export type ExerciseDemoEntry = {
   focusY?: number;
   /** Optional base camera radius override */
   cameraRadius?: number;
-  /** Optional azimuth overrides so rigs/plates never occlude Front, Side, or Rear angles */
+  /** Optional azimuth overrides so rigs/plates never block the view of the body */
+  threeQuarterTheta?: number;
   sideTheta?: number;
   frontTheta?: number;
   rearTheta?: number;

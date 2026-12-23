@@ -90,7 +90,7 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
     const pull = 1 - depth;
     pose.shoulderProtractL = 0.03 - pull * 0.06;
     pose.shoulderProtractR = 0.03 - pull * 0.06;
-    const hz = 0.46 - pull * 0.3;
+    const hz = 0.53 - pull * 0.37;
     const hx = 0.12 + pull * 0.24;
     const hy = 1.36 + pull * 0.1;
     pose.handL.set(hx, hy, hz);
@@ -687,12 +687,12 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
     const pd = eq.use('pecDeck');
     const pull = 1 - depth;
     // Athlete sits facing -Z (chest pressed gently to backPad front z=+0.039)
-    const sweep = 0.14 + pull * 1.3;
+    const sweep = 0.14 + pull * 1.36;
     pd.armL.rotation.y = Math.PI - sweep;
     pd.armR.rotation.y = -Math.PI + sweep;
     const r = 0.44;
-    const handR = new THREE.Vector3(0.26 + Math.sin(sweep) * r, 0.99, -0.02 - Math.cos(sweep) * r);
-    const handL = new THREE.Vector3(-0.26 - Math.sin(sweep) * r, 0.99, -0.02 - Math.cos(sweep) * r);
+    const handR = new THREE.Vector3(0.26 + Math.sin(sweep) * r, 0.98, 0.16 - Math.cos(sweep) * r);
+    const handL = new THREE.Vector3(-0.26 - Math.sin(sweep) * r, 0.98, 0.16 - Math.cos(sweep) * r);
     const protract = 0.045 - pull * pull * 0.075;
     return {
       pose: {

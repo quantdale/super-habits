@@ -260,6 +260,7 @@ export const LEG_EXERCISES: readonly ExerciseDemoEntry[] = [
     phaseLabels: ['LOWER SLED', '90° DEPTH', 'PRESS SLED', 'SOFT LOCK'],
     focusY: 0.72,
     cameraRadius: 3.3,
+    threeQuarterTheta: 1.9,
     frontTheta: 0.48,
   },
   {
@@ -1081,6 +1082,7 @@ export const LEG_EXERCISES: readonly ExerciseDemoEntry[] = [
     phaseLabels: ['RETURN FORWARD', 'NEUTRAL RESET', 'SWEEP HEEL BACK', 'GLUTE SQUEEZE'],
     focusY: 0.88,
     cameraRadius: 3.65,
+    threeQuarterTheta: 1.9,
   },
   {
     id: 'hip_abduction_machine',
