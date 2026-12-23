@@ -1,7 +1,7 @@
 # ExecPlan: Campaign 2 closeout
 
 Plan-Version: 2
-Status: ACTIVE
+Status: COMPLETED
 
 ## Purpose / User Outcome
 
@@ -9,7 +9,7 @@ Ship Campaign 2 (Expressive simplicity) correct and verified: remaining defects 
 
 ## Context
 
-Redesign: `openspec/changes/expressive-simplicity/` (report section 11 lists the open limitations). Integration branch `release/campaign-2-closeout` in `D:/Documents/tryPython/_AgentWorktrees/superhabits/campaign-2` starts at `campaign/expressive-simplicity` c8124c17 plus `fix/plist-advisory` 92b11d3c. Lanes reuse sibling worktrees: `c2-settings` (closeout/store), `c2-secondary` (closeout/nutrition), `c2-daily` (closeout/daily), `c2-focus` (closeout/shell). Toolchain in Git Bash: `export PATH="$HOME/AppData/Local/tools/node-v22.23.2-win-x64:$PATH"`. Evidence and the two-slot limiter `heavy.sh`: `D:/Documents/tryPython/_AgentArtifacts/superhabits/sessions/20261223-claude-campaign2-closeout/`.
+Redesign: `openspec/changes/archive/2026-12-23-expressive-simplicity/` (report section 11 lists the open limitations). Integration branch `release/campaign-2-closeout` in `D:/Documents/tryPython/_AgentWorktrees/superhabits/campaign-2` starts at `campaign/expressive-simplicity` c8124c17 plus `fix/plist-advisory` 92b11d3c. Lanes reuse sibling worktrees: `c2-settings` (closeout/store), `c2-secondary` (closeout/nutrition), `c2-daily` (closeout/daily), `c2-focus` (closeout/shell). Toolchain in Git Bash: `export PATH="$HOME/AppData/Local/tools/node-v22.23.2-win-x64:$PATH"`. Evidence and the two-slot limiter `heavy.sh`: `D:/Documents/tryPython/_AgentArtifacts/superhabits/sessions/20261223-claude-campaign2-closeout/`.
 
 ## Scope
 
@@ -21,16 +21,16 @@ No redesign, schema change, cloud enablement, paid builds, Workout animation, ch
 
 ## Current Checkpoint
 
-- Current milestone: verify the integrated candidate, then merge.
-- Completed: every correctness, large-text and Android lane is merged at 4774f8fe. Reviews: security, progress and data integrity accepted; UX SHIP; engineering MERGE AFTER FIXES, where the only fix is a full browser run on the final commit.
-- In progress: accessibility recheck, an independent Android run and the iOS simulator subset.
-- Important modified files: see `git diff d7ed041c...release/campaign-2-closeout`.
-- Last successful validation: 4774f8fe clean `npm ci`, typecheck, lint and `npm run build:e2e`: PASS.
+- Current milestone: closed.
+- Completed: merged to `main` as cd42b673 through pull request 342; worktrees and branches removed.
+- In progress: None.
+- Important modified files: see `git diff d7ed041c cd42b673`.
+- Last successful validation: 2e37534b full Linux CI run 51272261224 and pull request run 51272271963: PASS, every job.
 - Current failures: None.
 - Relevant quarantines: Workout overhaul remains parked.
 - Blockers: None.
-- Exact next action: Read the pull request's Linux jobs, the accessibility recheck and the Android report. Merge with a merge commit only when all pass on the final commit, then verify production.
-- Remaining definition of done: Linux CI green on the final commit, merged to `main`, production verified, cleanup and report finished.
+- Exact next action: None.
+- Remaining definition of done: None. The owner ended further checks on 2026-12-23.
 
 ## Progress
 
@@ -39,10 +39,10 @@ No redesign, schema change, cloud enablement, paid builds, Workout animation, ch
 - [x] Correctness lanes with regression tests.
 - [x] Large-text and responsive fixes.
 - [x] Android verification and flow updates.
-- [ ] Independent reviews and corrections.
-- [ ] Full gates and Linux CI on the exact candidate.
-- [ ] Merge, production verification.
-- [ ] Cleanup, archive and report.
+- [x] Independent reviews and corrections.
+- [x] Full gates and Linux CI on the exact candidate.
+- [x] Merge, production verification.
+- [x] Cleanup, archive and report.
 
 ## Surprises & Discoveries
 
@@ -74,10 +74,12 @@ No redesign, schema change, cloud enablement, paid builds, Workout animation, ch
 - 2026-12-23 — 4e4d8e2a on an API 36 emulator: 16 of 16 Android flows PASS, 0 errors in 100 cold starts.
 - 2026-12-23 — ffadc612 full Linux browser run 51227952016: 550 passed, 66 skipped, 1 failed (the Rhythm image, whose count the change corrected; baseline updated after viewing).
 - 2026-12-23 — 5478b7d0: production to candidate and back in one browser profile, no rows lost; PWA update both ways PASS.
+- 2026-12-23 — 4774f8fe on an API 36 emulator, by an independent agent: 16 of 16 Android flows PASS, 0 errors in 100 cold starts. The recheck of 2e37534b, whose later changes only concern adding tasks, was stopped before it finished.
+- 2026-12-23 — iOS: the app builds, installs and opens. Flows NOT RUN: run 51249446290 stopped on a wrong flow name and run 51275075808 was cancelled.
 
 ## Changed Files / Areas
 
-- `reboot/`, `features/settings/`, `e2e/`, `tests/`, `.maestro/`, `openspec/changes/expressive-simplicity/`.
+- `reboot/`, `features/settings/`, `e2e/`, `tests/`, `.maestro/`, `openspec/changes/archive/2026-12-23-expressive-simplicity/`.
 
 ## Recovery / Resume Instructions
 
@@ -87,4 +89,4 @@ No redesign, schema change, cloud enablement, paid builds, Workout animation, ch
 
 ## Outcomes & Retrospective
 
-- Status: In progress.
+- Status: Complete. Known limits are listed in `docs/HANDOFF.md`.

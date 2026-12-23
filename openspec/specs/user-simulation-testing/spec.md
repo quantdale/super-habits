@@ -170,8 +170,14 @@ The suite SHALL interrupt workflows at meaningful points — before input, mid-i
 
 #### Scenario: Reload during a running timer discards the session and logs nothing
 
-- **WHEN** the page is reloaded while a Pomodoro session is running
-- **THEN** the timer returns to a clean idle state at the configured duration, and **no** `pomodoro_sessions` row exists for the interrupted session — a partially-elapsed session is never logged, never half-counted toward a streak, and never duplicated by a later completed session.
+- **WHEN** a reload interrupts a running timer whose saved recovery intent is malformed and cannot be restored safely
+- **THEN** the invalid intent is discarded without a session row, streak credit or later duplication. This discard case does not apply to valid V2 sessions.
+
+#### Scenario: Reload during V2 Focus restores work without logging it
+
+- **WHEN** a running or paused V2 timer is reloaded before or after the target time
+- **THEN** the same session is recovered with its attribution and correct running or frozen time, including any overshoot; no row or reward is created merely by reloading.
+- **AND** explicit Finish logs exactly once across retries and reloads, while explicit discard logs nothing.
 
 #### Scenario: An abandoned workout session logs nothing
 

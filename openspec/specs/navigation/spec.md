@@ -8,45 +8,56 @@ Define the app's single-page navigation model: all six feature sections (Overvie
 
 ### Requirement: Single root entry point with section state
 
-The app SHALL render all six primary sections (Overview, Todos, Habits, Pomodoro, Workout, Calories) from a single root screen, with exactly one section visible at a time driven by local `activeSection` state — not by URL changes. The root screen SHALL render a section switcher and a shared content container. On narrow viewports the switcher is a floating bottom tab bar; on wide viewports it is a left side rail.
+The single root SHALL show one active studio at a time. Users SHALL have persistent, direct access to Today, Habits, Tasks, Focus, Workout and Nutrition through a labeled mobile dock or a left rail from 980px, with Passport and Settings directly reachable without a nested More menu.
 
 #### Scenario: App boots to the Overview section
 
-- **WHEN** the app starts
-- **THEN** the root screen is the single entry point and the Overview section is the active, visible section.
+- **WHEN** the app starts without a recognized destination
+- **THEN** Today is selected and visible.
 
 #### Scenario: Tapping a tab switches the visible section
 
-- **WHEN** the user taps the "Habits" tab in the section switcher
-- **THEN** `activeSection` becomes `habits` and only the Habits section is visible.
+- **WHEN** the user activates Habits by touch or keyboard
+- **THEN** Habits becomes the sole visible studio and its selected state is apparent visually and to assistive technology.
+- **AND** short viewports retain access to rail controls; the dock does not obscure the last actionable row.
 
 ### Requirement: Section switching through NavigationContext
 
-The app SHALL expose a `NavigationContext` (backed by `core/providers/NavigationProvider`) that provides `activeSection`, `setActiveSection(section)`, `openSettings()`/`closeSettings()`, and `openCommand(context)`/`closeCommand()`. Child screens SHALL use this context to switch sections or open overlays instead of using `useRouter` or URL navigation.
+The shell SHALL use the shared active destination for studio switches and modal navigation, preserving web hash aliases, history and Back without adding per-studio routes. Quick Add SHALL remain a shell overlay.
 
 #### Scenario: Overview shortcut switches section
 
-- **WHEN** the user taps "Start Focus" on the Overview section
-- **THEN** `setActiveSection('pomodoro')` is called and the Pomodoro section becomes active, with no URL navigation.
+- **WHEN** a user starts Focus from Today or navigates via a supported Focus hash
+- **THEN** Focus is selected with the requested launch intent; Back and Forward restore navigation without replaying a start.
 
 #### Scenario: Settings launcher opens the modal
 
-- **WHEN** the user taps the settings icon
-- **THEN** `openSettings()` is called and the Settings modal overlay is shown.
+- **WHEN** a user opens Settings or its supported hash
+- **THEN** Settings appears as a dismissible modal over the studio, not a standalone route.
+
+#### Scenario: Settings is reloaded
+
+- **WHEN** a user opens Settings, reloads the page and presses Back once
+- **THEN** Settings closes and the studio underneath is shown; reloading adds no extra history step, and direct links to a studio or to Settings still open it.
+
+#### Scenario: Quick Add stays directly available
+
+- **WHEN** the user activates Quick Add or presses Cmd+K or Ctrl+K on web
+- **THEN** the same accessible task, habit and meal capture opens without switching studios or invoking the assistant; closing returns to the current work.
 
 ### Requirement: State-preserving lazy section mounting
 
-Each section SHALL be mounted on first activation and remain mounted for the app session. The active section SHALL use `opacity: 1`, `pointerEvents: 'auto'`, and a higher `zIndex`; inactive sections SHALL use `opacity: 0`, `pointerEvents: 'none'`, and a lower `zIndex`. Sections SHALL NOT be unmounted on switch, and `display: 'none'` SHALL NOT be used to hide inactive sections.
+The shell SHALL defer unvisited studio content and preserve live session state independently of whether an inactive view remains mounted. Hidden studios SHALL NOT intercept input or appear in the active reading order.
 
 #### Scenario: Timer state survives a section switch
 
-- **WHEN** the user starts the Pomodoro timer, switches to Todos, and switches back to Pomodoro
-- **THEN** the timer is still running with its original remaining time or state, because the Pomodoro section stayed mounted.
+- **WHEN** a user starts or pauses Focus, switches to Tasks and returns
+- **THEN** the same timer and attribution remain, with elapsed time advancing only while running.
 
 #### Scenario: Sections mount lazily on first activation
 
-- **WHEN** the app starts and the user has only visited Overview
-- **THEN** only the Overview section is mounted; the other five sections are created on their first activation.
+- **WHEN** only Today has been visited
+- **THEN** other studio views are not eagerly mounted.
 
 ### Requirement: Refresh on activation instead of route focus
 
@@ -84,20 +95,6 @@ Settings SHALL be presented as a full-screen or near-full-screen modal overlay c
 
 - **WHEN** the user closes the Settings modal
 - **THEN** the modal is dismissed and the previously active section remains active, with no route change.
-
-### Requirement: Command center as a global overlay only
-
-The Command Center SHALL be invoked via the existing global overlay (`GlobalCommandCenterHost` mounted in `app/_layout.tsx`) and SHALL NOT have a standalone `/command` route. `CommandCenterProvider` SHALL derive its launch context from `NavigationContext.activeSection`.
-
-#### Scenario: Command overlay derives context from the active section
-
-- **WHEN** the user opens the command center while the Calories section is active
-- **THEN** the overlay reports the launch context of the section it was opened from (`calories`).
-
-#### Scenario: No command route remains
-
-- **WHEN** the app's route tree is inspected
-- **THEN** there is no `/command` route; the command surface is reachable only through the global overlay.
 
 ### Requirement: Removal of routed tab and utility routes
 

@@ -1,4 +1,4 @@
-# SuperHabits Handoff — Active Development & Continuous Production Testing (Updated 2026-12-21)
+# SuperHabits Handoff — Active Development & Continuous Production Testing (Updated 2026-12-23)
 
 > **ACTIVE DEVELOPMENT POLICY (2026-12-15 — Owner-Directed Continuous Production Testing).** Super Habits is under active development on `main` (V2 Living Sanctuary + 256-exercise Forma 4.0 3D Workout Studio). The live production site at `https://super-habits.vercel.app` is the owner's personal testing environment.
 >
@@ -8,6 +8,16 @@
 > - Production Supabase environment variables (`EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`) are configured in Vercel Production, preserving existing Supabase configuration and OPFS SQLite personal data (`EXPO_PUBLIC_CLOUD_ACCOUNT_ENABLED` remains opt-in/unset).
 > - Every production build injects a content-derived `CACHE_VERSION` (`sha-...`) into `dist/sw.js` with `Cache-Control: no-cache, no-store, must-revalidate` so installed PWAs receive updates automatically.
 > - Agents no longer need separate manual authorization to deploy after pushing verified changes to `main`. Always run quality gates before pushing and never force-push `main`.
+
+## Campaign 2: Expressive Simplicity (2026-12-23)
+
+Merged as cd42b673 (PR #342): calmer screens, corrected save and progress feedback, 200% text and 400% zoom, Firefox icons, and Android layout and database fixes. Full Linux CI passed on the merged commit's content. Android passed 16 of 16 flows shortly before the last task-saving fixes. iOS flows have not run. Design rules: [design constitution](ui-ux/design-constitution.md). Workout overhaul stays parked.
+
+Known limits:
+
+- Exported files leave out monument stamps, festival choices, plant species, water cups and an unfinished Focus session.
+- On Android, a live workout is lost when the app restarts, and the status bar is unreadable in dark Settings.
+- Firefox 141 cannot start the app offline; Firefox 153 can.
 
 ## Final Agent-Native Engineering Closeout (2026-12-21)
 

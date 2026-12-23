@@ -35,5 +35,5 @@
 
 - [x] 6.1 Correct the open limitations: save and refresh feedback, workout units, linked counts, meal portions, Focus wording, progression feedback and Settings history, each with a regression test.
 - [x] 6.2 Fit 200% text, 400% zoom and long names, and correct the Android defects found on a device.
-- [ ] 6.3 Obtain independent security, data, UX, accessibility and engineering reviews and resolve material findings.
-- [ ] 6.4 Pass all gates on the final commit, merge to `main` and verify production.
+- [x] 6.3 Obtain independent security, data, UX, accessibility and engineering reviews and resolve material findings.
+- [x] 6.4 Pass the full Linux CI on the final commit and merge to `main`. The owner ended further checks on 2026-12-23: iOS flows and the last Android recheck were not run.
