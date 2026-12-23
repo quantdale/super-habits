@@ -544,7 +544,8 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
               flexShrink: 1,
               // Room for the placeholder; at large text the button moves below instead.
               flexBasis: Platform.OS === 'web' ? ('5em' as ViewStyle['flexBasis']) : 80 * fontScale,
-              minWidth: 0,
+              // Android does not wrap on that basis at large text, so it also needs a minimum.
+              minWidth: Platform.OS !== 'web' && fontScale > 1.3 ? '70%' : 0,
               minHeight: 44,
               fontFamily: DISPLAY_FONT,
               fontWeight: '700',
