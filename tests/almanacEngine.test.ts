@@ -418,6 +418,26 @@ describe('deriveHistoricalMonumentStamps & buildAlmanacCollection', () => {
     });
   });
 
+  it('adds the monument chosen for a festival day to the festival stamps', () => {
+    const habits = [makeHabit({ id: 'h1' })];
+    const done = (date_key: string) => ({ habit_id: 'h1', date_key, count: 1 });
+    const completions = [done('2026-03-02'), done('2026-03-17')];
+    const derive = (chosen?: Record<string, string>) =>
+      deriveHistoricalMonumentStamps(habits, completions, '2026-04-20', chosen).map(
+        (s) => `${s.monumentId}@${s.dateKey}`,
+      );
+    const unchosen = derive();
+    const calendarMonument = getCalendarMonumentForDay(17).id;
+    expect(derive({ '2026-03-17': calendarMonument })).toEqual([
+      ...unchosen,
+      `${calendarMonument}@2026-03-17`,
+    ]);
+    // Neither the festival itself nor another day's monument adds or removes anything.
+    expect(derive({ '2026-03-17': 'fest_st_patricks_day' })).toEqual(unchosen);
+    expect(derive({ '2026-03-17': getCalendarMonumentForDay(3).id })).toEqual(unchosen);
+    expect(derive({ '2026-03-02': calendarMonument })).toEqual(unchosen);
+  });
+
   it('losslessly preserves sealed past stamps even after all habits are deleted or inactive', () => {
     const deletedHabit = makeHabit({
       id: 'h-deleted',

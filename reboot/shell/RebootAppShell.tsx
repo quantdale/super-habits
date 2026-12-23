@@ -28,6 +28,7 @@ import { useRebootFX } from '@/reboot/rebootFxContext';
 import { useRebootData } from '@/reboot/store/useRebootData';
 import { useRebootSession } from '@/reboot/store/useRebootSession';
 import { STUDIO_ART } from '@/reboot/assets';
+import { plainName } from '@/reboot/nutrition/mealLogging';
 import {
   FilterChip,
   KickerLabel,
@@ -241,7 +242,7 @@ export function RebootAppShell() {
         const kcal = Math.round(Number(quickCalories.trim()));
         // Honest quick calorie capture: do not fabricate protein/carbs/fats/fiber (P23).
         await data.logMeal({
-          foodName: trimmed,
+          foodName: plainName(trimmed),
           calories: kcal,
           protein: 0,
           carbs: 0,

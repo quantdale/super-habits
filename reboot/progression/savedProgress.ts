@@ -77,6 +77,8 @@ export function createSavedProgress() {
 
   return {
     save,
+    /** True when every save so far has been announced. */
+    idle: () => unsettled === 0,
     /** The amount messages may count for an item that the lists show as `listed`. */
     amount: (id: string, listed: number) => items.get(id)?.amount ?? listed,
     /** Hands items back to the lists once both agree. */

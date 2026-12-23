@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useReducer } from 'react';
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Habit, Todo } from '@/core/db/types';
@@ -57,7 +57,25 @@ type Data = ReturnType<typeof useRebootData>;
 /** Shared by every studio, since a save can outlive the screen that made it. */
 const progress = createSavedProgress();
 /** The lists as last drawn, whichever studio drew them. */
-let shown: { data: Data; finishedArt: (size: number) => React.ReactNode } | null = null;
+let shown: {
+  data: Data;
+  finishedArt: (size: number) => React.ReactNode;
+  redraw: () => void;
+} | null = null;
+
+let awaitingDraw: (() => void)[] = [];
+
+/** Resolves once the lists read so far are drawn, or shortly after if no studio draws them. */
+function listsDrawn() {
+  return new Promise<void>((resolve) => {
+    awaitingDraw.push(resolve);
+    setTimeout(resolve, 250);
+    shown?.redraw();
+  });
+}
+
+/** Finished tasks that messages have accounted for, so that a linked one is not missed. */
+let countedTasks = 0;
 
 /** While a rare message is on screen, an ordinary one may not replace it. */
 const RARE_MESSAGE_MS = 2400;
@@ -87,6 +105,7 @@ function announcedDay(data: Data) {
 export function useDayFinish(data: Data) {
   const { palette } = useWorldTheme();
   const fx = useRebootFX();
+  const [, redraw] = useReducer((count: number) => count + 1, 0);
   const habits = dailyHabits(data.dueHabits, data.todayHabitCounts, data.todayKey);
   const tasks = dailyTasks(data.todos, data.todayKey);
   const incomplete = !!data.loadError;
@@ -101,12 +120,51 @@ export function useDayFinish(data: Data) {
   );
 
   useEffect(() => {
-    shown = { data, finishedArt };
+    shown = { data, finishedArt, redraw };
+    awaitingDraw.forEach((resolve) => resolve());
+    awaitingDraw = [];
     progress.catchUp(
       (id) =>
         data.todayHabitCounts[id] ?? data.todos.find((todo) => todo.id === id)?.completed ?? 0,
     );
   });
+
+  /** The lists as last drawn for the day this screen shows: a save can end after midnight. */
+  function current() {
+    return shown?.data.todayKey === data.todayKey ? shown : { data, finishedArt };
+  }
+
+  const save: typeof progress.save = (change) => {
+    if (progress.idle()) countedTasks = announcedDay(current().data).finishedTasks;
+    return progress.save(change);
+  };
+
+  /** The message for a plant grown since the last count, whichever item finished its last task. */
+  function maturedPlant() {
+    const before = countedTasks;
+    countedTasks = announcedDay(current().data).finishedTasks;
+    const grown = Math.floor(countedTasks / TASKS_PER_PLANT);
+    if (grown <= Math.floor(before / TASKS_PER_PLANT)) return null;
+    const plant = plantFedBy(grown * TASKS_PER_PLANT, activePlant);
+    const cultivar = CULTIVAR_META[plant.cultivarTier];
+    const color = plant.cycle >= 2 ? cultivar.rimColor : plant.species.bloomColor;
+    const name =
+      plant.cycle >= 2 ? `${cultivar.badgeLabel} ${plant.species.name}` : plant.species.name;
+    const item: CheckInFeedback = {
+      moment: 'complete',
+      title: `${name} Matured!`,
+      subtitle: `Plant #${plant.plantNumber} reached ${TASKS_PER_PLANT}/${TASKS_PER_PLANT}. Joined your Conservatory!`,
+      color,
+      sound: 'celebrate',
+      spark: true,
+    };
+    const earned: Earned = {
+      art: <FinishedArt monument={null} plant={plant} size={168} />,
+      accentColor: color,
+      ctaLabel: 'Admire Conservatory',
+    };
+    return { item, earned };
+  }
 
   function burst(item: CheckInFeedback, rare = false) {
     fx.playSound(item.sound);
@@ -127,7 +185,7 @@ export function useDayFinish(data: Data) {
     item: CheckInFeedback,
     { earned, quiet }: { earned?: Earned; quiet?: boolean } = {},
   ) {
-    const now = shown ?? { data, finishedArt };
+    const now = current();
     const day = announcedDay(now.data);
     const tasksLeft = day.tasks.pending.length;
     const moment = finishMoment({
@@ -186,7 +244,7 @@ export function useDayFinish(data: Data) {
    */
   function checkIn(habit: Habit, onSaved: (finished: boolean) => Promise<void> | void) {
     const target = habitTarget(habit, data.todayKey);
-    return progress.save({
+    return save({
       day: data.todayKey,
       id: habit.id,
       listed: data.todayHabitCounts[habit.id] ?? 0,
@@ -203,7 +261,8 @@ export function useDayFinish(data: Data) {
         if (last) await focusSettled;
         // An extra press on a finished once-a-day habit adds nothing to report.
         if (after <= before) return;
-        const now = (shown ?? { data }).data;
+        await listsDrawn();
+        const now = current().data;
         const { counts } = announcedDay(now);
         const ratio = (count: number) =>
           computeDailyHabitRatio(now.habits, { ...counts, [habit.id]: count }, now.todayKey).ratio;
@@ -217,7 +276,13 @@ export function useDayFinish(data: Data) {
           nextCount: after,
           bonusColor: palette.amber,
         });
-        if (finished) announceFinish('habit', feedback);
+        const matured = maturedPlant();
+        if (matured) {
+          const { item, earned } = matured;
+          // One message for both, since a second would replace the first.
+          const { subtitle } = feedback.moment === 'collected' ? feedback : item;
+          announceFinish('habit', { ...item, subtitle }, { earned });
+        } else if (finished) announceFinish('habit', feedback);
         else if (feedback.moment === 'progress') fx.playSound(feedback.sound);
         else burst(feedback, feedback.moment === 'collected');
       },
@@ -226,7 +291,7 @@ export function useDayFinish(data: Data) {
 
   /** Takes one check-in back. Rejects when the save fails. */
   function undoCheckIn(habit: Habit) {
-    return progress.save({
+    return save({
       day: data.todayKey,
       id: habit.id,
       listed: data.todayHabitCounts[habit.id] ?? 0,
@@ -253,7 +318,7 @@ export function useDayFinish(data: Data) {
       quiet?: boolean;
     },
   ) {
-    return progress.save({
+    return save({
       day: data.todayKey,
       id: todo.id,
       listed: todo.completed,
@@ -262,40 +327,13 @@ export function useDayFinish(data: Data) {
       settle: async ({ before, after, last }) => {
         const focusSettled = onSaved(after === 1);
         if (last) await focusSettled;
-        if (!after) {
-          fx.playSound('tap');
-          return;
+        if (after && !before) await listsDrawn();
+        const matured = maturedPlant();
+        if (!after) fx.playSound('tap');
+        else if (matured) announceFinish('task', matured.item, { quiet, earned: matured.earned });
+        else if (!before) {
+          announceFinish('task', describe(plantFedBy(countedTasks, activePlant)), { quiet });
         }
-        if (before) return;
-        const { finishedTasks } = announcedDay((shown ?? { data }).data);
-        const plant = plantFedBy(finishedTasks, activePlant);
-        if (plant.growthStep < TASKS_PER_PLANT) {
-          announceFinish('task', describe(plant), { quiet });
-          return;
-        }
-        const cultivar = CULTIVAR_META[plant.cultivarTier];
-        const color = plant.cycle >= 2 ? cultivar.rimColor : plant.species.bloomColor;
-        const name =
-          plant.cycle >= 2 ? `${cultivar.badgeLabel} ${plant.species.name}` : plant.species.name;
-        announceFinish(
-          'task',
-          {
-            moment: 'complete',
-            title: `${name} Matured!`,
-            subtitle: `Plant #${plant.plantNumber} reached ${TASKS_PER_PLANT}/${TASKS_PER_PLANT}. Joined your Conservatory!`,
-            color,
-            sound: 'celebrate',
-            spark: true,
-          },
-          {
-            quiet,
-            earned: {
-              art: <FinishedArt monument={null} plant={plant} size={168} />,
-              accentColor: color,
-              ctaLabel: 'Admire Conservatory',
-            },
-          },
-        );
       },
     });
   }

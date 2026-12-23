@@ -3805,6 +3805,21 @@ export async function getWorkoutPreferences(): Promise<WorkoutPreferences> {
   );
 }
 
+/**
+ * Unlike `getWorkoutPreferences`, this rejects when the setting cannot be read, so a
+ * failed read is never taken for a choice of kg.
+ */
+export async function readTrainingWeightUnit(): Promise<WorkoutWeightUnit> {
+  const db = await getDatabase();
+  const stored = await getAppMetaText(db, appMetaKeys.workoutPreferences);
+  if (stored === null) return 'kg';
+  try {
+    return normalizeWorkoutPreferences(JSON.parse(stored))?.trainingWeightUnit ?? 'kg';
+  } catch {
+    return 'kg';
+  }
+}
+
 export async function saveWorkoutPreferences(preferences: WorkoutPreferences): Promise<void> {
   const db = await getDatabase();
   const normalized = normalizeWorkoutPreferences(preferences) ?? DEFAULT_WORKOUT_PREFERENCES;
