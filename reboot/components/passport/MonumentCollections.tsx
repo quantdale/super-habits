@@ -62,10 +62,10 @@ function TodaysMonument({ onOpen }: { onOpen: OpenMonument }) {
 export function AlmanacCollection({ onOpen }: { onOpen: OpenMonument }) {
   const { almanacCollection, almanacToday } = useRebootData();
   return (
-    <View style={{ gap: 14 }}>
+    <View style={{ gap: 16 }}>
       {almanacToday.activeMonument.festivalId ? null : <TodaysMonument onOpen={onOpen} />}
       <CollectionHeading
-        title="Calendar Monuments"
+        title="Calendar monuments"
         note="One for each day of the month, back every month"
       />
       <CollectionGrid>
@@ -121,7 +121,7 @@ export function FestivalCollection({ onOpen }: { onOpen: OpenMonument }) {
   const activeIds = new Set<string>(almanacToday.activeFestivals.map((match) => match.festivalId));
 
   return (
-    <View style={{ gap: 14 }}>
+    <View style={{ gap: 16 }}>
       {almanacToday.activeMonument.festivalId ? <TodaysMonument onOpen={onOpen} /> : null}
       <View style={{ gap: 8 }}>
         <CollectionHeading title="Coming up" />
@@ -154,10 +154,7 @@ export function FestivalCollection({ onOpen }: { onOpen: OpenMonument }) {
           })}
         </View>
       </View>
-      <CollectionHeading
-        title="World Festival Pavilion"
-        note="Each festival adds a seal per year"
-      />
+      <CollectionHeading title="World festivals" note="Each festival adds a seal per year" />
       <CollectionGrid>
         {almanacCollection.festivalEntries.map((entry) => {
           const { monument } = entry;

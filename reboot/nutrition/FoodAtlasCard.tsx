@@ -11,12 +11,10 @@ import {
   type DietaryTag,
   type FoodAtlasItem,
 } from '@/reboot/nutrition/foodAtlas';
-import { STUDIO_TYPE, useWorldTheme } from '@/reboot/theme';
+import { STUDIO_RADIUS, STUDIO_TYPE, iconWell, useWorldTheme } from '@/reboot/theme';
 import type { MealCourseId } from '@/reboot/progression/livingWorlds';
 import { macroSummary, mealCourseLabel } from '@/reboot/nutrition/mealLogging';
 import { FilterChip, TactileButton } from '@/reboot/components/TactileKit';
-
-const ICON_COASTER_BG = '#F5F0E6';
 
 export function FoodIconTile({
   foodId,
@@ -31,6 +29,7 @@ export function FoodIconTile({
 }) {
   const { palette } = useWorldTheme();
   const [failed, setFailed] = useState(false);
+  const well = iconWell(palette.amber, palette);
 
   const uri = foodId ? getFoodIconUri(foodId) : null;
   const canRender = uri !== null && !failed && Platform.OS === 'web';
@@ -41,9 +40,8 @@ export function FoodIconTile({
         width: size,
         height: size,
         borderRadius: radius,
-        backgroundColor: ICON_COASTER_BG,
-        borderWidth: 1,
-        borderColor: palette.isDark ? 'rgba(255, 240, 214, 0.22)' : 'rgba(27, 25, 36, 0.08)',
+        // The pictures are drawn on this cream, so it stays the same in every world.
+        backgroundColor: canRender ? '#F5F0E6' : well.bg,
         overflow: 'hidden',
         alignItems: 'center',
         justifyContent: 'center',
@@ -58,7 +56,7 @@ export function FoodIconTile({
           style={{ width: '100%', height: '100%' }}
         />
       ) : (
-        <Ionicons name="restaurant-outline" size={Math.round(size * 0.42)} color="#DF563B" />
+        <Ionicons name="restaurant-outline" size={Math.round(size * 0.42)} color={well.fg} />
       )}
     </View>
   );
@@ -80,8 +78,8 @@ export function PantrySearch({
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        borderRadius: 12,
-        backgroundColor: palette.surfaceSubtle,
+        borderRadius: STUDIO_RADIUS.control,
+        backgroundColor: palette.fill,
       }}
     >
       <TextInput
@@ -94,8 +92,10 @@ export function PantrySearch({
           ...STUDIO_TYPE.body,
           flex: 1,
           minWidth: 0,
-          minHeight: 46,
-          padding: 10,
+          lineHeight: undefined,
+          minHeight: 52,
+          paddingHorizontal: 16,
+          paddingVertical: 10,
           color: palette.ink,
         }}
       />
@@ -187,7 +187,6 @@ export function FoodAtlasBrowser({
                 key={c.id}
                 label={c.label}
                 active={cuisine === c.id}
-                accent={c.color}
                 onPress={() => setCuisine(c.id)}
               />
             ))}
@@ -199,7 +198,6 @@ export function FoodAtlasBrowser({
                 key={tag}
                 label={tag}
                 active={dietary === tag}
-                accent={palette.green}
                 onPress={() => setDietary((v) => (v === tag ? null : tag))}
               />
             ))}
@@ -226,7 +224,7 @@ export function FoodAtlasBrowser({
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
-                borderTopWidth: 1,
+                borderBottomWidth: 1,
                 borderColor: palette.border,
                 gap: tight ? 0 : 4,
               }}
@@ -239,7 +237,7 @@ export function FoodAtlasBrowser({
                   flex: 1,
                   flexDirection: 'row',
                   alignItems: 'center',
-                  gap: tight ? 4 : 8,
+                  gap: tight ? 4 : 14,
                   paddingVertical: 10,
                 }}
               >
@@ -247,16 +245,14 @@ export function FoodAtlasBrowser({
                   <FoodIconTile foodId={item.id} name={item.name} size={48} radius={13} />
                 )}
                 <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={{ ...STUDIO_TYPE.body, color: palette.ink, fontWeight: '800' }}>
-                    {item.name}
-                  </Text>
+                  <Text style={{ ...STUDIO_TYPE.name, color: palette.ink }}>{item.name}</Text>
                   <Text style={label}>
-                    {item.calories} kcal · {item.region}
+                    {item.calories} kcal, {item.region}
                   </Text>
                   <Text style={label}>{item.serving}</Text>
                   <Text style={label}>{macroSummary(item)}</Text>
                 </View>
-                <Ionicons name="add-circle" size={26} color={palette.amber} />
+                <Ionicons name="add-circle" size={28} color={palette.ink} />
               </Pressable>
               <TactileButton
                 accessibilityLabel={`Customize ${item.name}`}

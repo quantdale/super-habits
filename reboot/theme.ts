@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Platform } from 'react-native';
+import { Platform, type TextStyle } from 'react-native';
 import { ThemeContext } from '@/core/providers/themeContext';
 
 export type WorldThemeId = 'atelier' | 'obsidian' | 'terrarium' | 'sunset';
@@ -71,6 +71,34 @@ export type WorldPalette = {
   cyanDeep: string;
   cyanSoft: string;
 
+  /** Quiet fill: fields, selected filters and icon wells. */
+  fill: string;
+  /** The one primary action on a screen. */
+  cta: string;
+  onCta: string;
+  /** Text for something overdue, urgent or destructive. */
+  alert: string;
+
+  // One coloured block per studio, holding that studio's own art.
+  sky: string;
+  skyInk: string;
+  skySoft: string;
+  plant: string;
+  plantInk: string;
+  plantSoft: string;
+  clay: string;
+  clayInk: string;
+  claySoft: string;
+  lilac: string;
+  lilacInk: string;
+  lilacSoft: string;
+  honey: string;
+  honeyInk: string;
+  honeySoft: string;
+  rose: string;
+  roseInk: string;
+  roseSoft: string;
+
   swatch: [string, string, string, string];
 };
 
@@ -81,25 +109,25 @@ export const WORLD_PALETTES: Record<WorldThemeId, WorldPalette> = {
     subtitle: 'Warm alabaster cardstock, terracotta accents & pine facets',
     badge: 'DEFAULT',
     isDark: false,
-    bg: '#F5F0E6',
-    bgWash: '#EDE5D7',
+    bg: '#FBF8F2',
+    bgWash: '#F4EFE5',
     dotColor: 'rgba(27, 25, 36, 0.04)',
-    railBg: '#FAF7F1',
-    dockBg: 'rgba(252, 249, 243, 0.94)',
-    surface: '#FDFBF7',
+    railBg: '#FBF8F2',
+    dockBg: '#FFFFFF',
+    surface: '#F6F2E9',
     surfaceRaised: '#FFFFFF',
-    surfaceSubtle: '#EFE8DA',
-    surfaceWarm: '#FBF3E5',
+    surfaceSubtle: '#EFE9DD',
+    surfaceWarm: '#F9F0E0',
     darkStage: '#151829',
     darkStageCard: '#1E233A',
     darkStageBorder: 'rgba(255, 255, 255, 0.1)',
-    border: 'rgba(27, 25, 36, 0.085)',
-    borderStrong: 'rgba(27, 25, 36, 0.15)',
-    lipNeutral: '#D9D0BF',
+    border: 'rgba(28, 26, 36, 0.08)',
+    borderStrong: 'rgba(28, 26, 36, 0.16)',
+    lipNeutral: '#E4DCCD',
     ink: '#1C1A24',
     inkSoft: '#4E4A5E',
     inkMuted: '#635E74',
-    inkInverse: '#FAF7F1',
+    inkInverse: '#FBF8F2',
     coral: '#B53820',
     coralDeep: '#8E2814',
     coralSoft: '#FCEBE7',
@@ -124,7 +152,29 @@ export const WORLD_PALETTES: Record<WorldThemeId, WorldPalette> = {
     cyan: '#14728A',
     cyanDeep: '#0D5568',
     cyanSoft: '#E3F4F8',
-    swatch: ['#F5F0E6', '#B53820', '#1B7347', '#925B00'],
+    fill: '#F1ECE2',
+    cta: '#1C1A24',
+    onCta: '#FBF8F2',
+    sky: '#E3EEF9',
+    skyInk: '#1C2A3A',
+    skySoft: '#4C5D70',
+    clay: '#F8E0D3',
+    clayInk: '#38201A',
+    claySoft: '#74503F',
+    lilac: '#E8E2F7',
+    lilacInk: '#271F42',
+    lilacSoft: '#5D5480',
+    honey: '#F9E9C8',
+    honeyInk: '#33260E',
+    honeySoft: '#6E5729',
+    rose: '#F9E1E6',
+    roseInk: '#3B1B26',
+    roseSoft: '#7A4B5A',
+    alert: '#B23A24',
+    plant: '#DCEBD3',
+    plantInk: '#1D2A1C',
+    plantSoft: '#4B5F4A',
+    swatch: ['#FBF8F2', '#B53820', '#1B7347', '#925B00'],
   },
   obsidian: {
     id: 'obsidian',
@@ -135,18 +185,18 @@ export const WORLD_PALETTES: Record<WorldThemeId, WorldPalette> = {
     bg: '#101322',
     bgWash: '#171C32',
     dotColor: 'rgba(243, 233, 210, 0.04)',
-    railBg: '#14182B',
-    dockBg: 'rgba(20, 24, 43, 0.95)',
-    surface: '#1A1F36',
-    surfaceRaised: '#222844',
-    surfaceSubtle: '#232946',
+    railBg: '#101322',
+    dockBg: '#1C213A',
+    surface: '#191E34',
+    surfaceRaised: '#252B49',
+    surfaceSubtle: '#1E2440',
     surfaceWarm: '#262439',
     darkStage: '#0C0F1C',
     darkStageCard: '#171C32',
     darkStageBorder: 'rgba(243, 233, 210, 0.1)',
-    border: 'rgba(243, 233, 210, 0.09)',
-    borderStrong: 'rgba(243, 233, 210, 0.17)',
-    lipNeutral: '#0B0D18',
+    border: 'rgba(245, 240, 230, 0.09)',
+    borderStrong: 'rgba(245, 240, 230, 0.18)',
+    lipNeutral: '#2B3254',
     ink: '#F5F0E6',
     inkSoft: '#C3C8DC',
     inkMuted: '#9BA3C2',
@@ -175,6 +225,28 @@ export const WORLD_PALETTES: Record<WorldThemeId, WorldPalette> = {
     cyan: '#48C2E0',
     cyanDeep: '#2194B0',
     cyanSoft: 'rgba(72, 194, 224, 0.14)',
+    fill: '#1E2440',
+    cta: '#F5F0E6',
+    onCta: '#121526',
+    sky: '#1C2745',
+    skyInk: '#F5F0E6',
+    skySoft: '#B4C0DC',
+    plant: '#1D3B33',
+    plantInk: '#EEF6EE',
+    plantSoft: '#A9C7B8',
+    clay: '#402A33',
+    clayInk: '#FBF1EA',
+    claySoft: '#DDBDB2',
+    lilac: '#2C2750',
+    lilacInk: '#F4F0FF',
+    lilacSoft: '#C2B8E8',
+    honey: '#3B3022',
+    honeyInk: '#FCF3E0',
+    honeySoft: '#DCC59C',
+    rose: '#432839',
+    roseInk: '#FDEFF3',
+    roseSoft: '#E2B7C6',
+    alert: '#FF9C86',
     swatch: ['#101322', '#F5B544', '#F5856B', '#38C47E'],
   },
   terrarium: {
@@ -183,21 +255,21 @@ export const WORLD_PALETTES: Record<WorldThemeId, WorldPalette> = {
     subtitle: 'Misty sage limestone, eucalyptus jade & quiet stone arches',
     badge: 'CALM',
     isDark: false,
-    bg: '#EBF2EA',
-    bgWash: '#DFEADF',
+    bg: '#F6FAF5',
+    bgWash: '#EAF2E9',
     dotColor: 'rgba(22, 38, 30, 0.04)',
     railBg: '#F6FAF5',
-    dockBg: 'rgba(248, 252, 247, 0.94)',
-    surface: '#FAFDF9',
+    dockBg: '#FFFFFF',
+    surface: '#EEF5ED',
     surfaceRaised: '#FFFFFF',
-    surfaceSubtle: '#E1ECE0',
+    surfaceSubtle: '#E2ECE1',
     surfaceWarm: '#F2F7EB',
     darkStage: '#15251E',
     darkStageCard: '#1E332A',
     darkStageBorder: 'rgba(255, 255, 255, 0.11)',
-    border: 'rgba(22, 38, 30, 0.085)',
-    borderStrong: 'rgba(22, 38, 30, 0.15)',
-    lipNeutral: '#C7D7C6',
+    border: 'rgba(22, 38, 30, 0.09)',
+    borderStrong: 'rgba(22, 38, 30, 0.17)',
+    lipNeutral: '#D2DFD1',
     ink: '#16261E',
     inkSoft: '#435A4E',
     inkMuted: '#526A5D',
@@ -226,7 +298,29 @@ export const WORLD_PALETTES: Record<WorldThemeId, WorldPalette> = {
     cyan: '#136F84',
     cyanDeep: '#0D5363',
     cyanSoft: '#E1F3F7',
-    swatch: ['#EBF2EA', '#197045', '#B43A20', '#8E5800'],
+    fill: '#E6EFE5',
+    cta: '#16261E',
+    onCta: '#F6FAF5',
+    sky: '#E3EEF9',
+    skyInk: '#1C2A3A',
+    skySoft: '#4C5D70',
+    clay: '#F8E0D3',
+    clayInk: '#38201A',
+    claySoft: '#74503F',
+    lilac: '#E8E2F7',
+    lilacInk: '#271F42',
+    lilacSoft: '#5D5480',
+    honey: '#F9E9C8',
+    honeyInk: '#33260E',
+    honeySoft: '#6E5729',
+    rose: '#F9E1E6',
+    roseInk: '#3B1B26',
+    roseSoft: '#7A4B5A',
+    alert: '#B23A24',
+    plant: '#D2E7D2',
+    plantInk: '#1D2A1C',
+    plantSoft: '#455A45',
+    swatch: ['#F6FAF5', '#197045', '#B43A20', '#8E5800'],
   },
   sunset: {
     id: 'sunset',
@@ -234,25 +328,25 @@ export const WORLD_PALETTES: Record<WorldThemeId, WorldPalette> = {
     subtitle: 'Golden sandstone mesas, warm apricot paper & desert terracotta',
     badge: 'WARM',
     isDark: false,
-    bg: '#FAF0E4',
-    bgWash: '#F4E2D0',
+    bg: '#FFFAF3',
+    bgWash: '#FAEEDF',
     dotColor: 'rgba(35, 23, 32, 0.04)',
-    railBg: '#FDF8F2',
-    dockBg: 'rgba(254, 249, 244, 0.95)',
-    surface: '#FFFDF9',
+    railBg: '#FFFAF3',
+    dockBg: '#FFFFFF',
+    surface: '#FCF2E6',
     surfaceRaised: '#FFFFFF',
-    surfaceSubtle: '#F3E3D3',
+    surfaceSubtle: '#F6E7D6',
     surfaceWarm: '#FDF3E5',
     darkStage: '#221723',
     darkStageCard: '#302131',
     darkStageBorder: 'rgba(255, 255, 255, 0.11)',
-    border: 'rgba(35, 23, 32, 0.085)',
-    borderStrong: 'rgba(35, 23, 32, 0.15)',
-    lipNeutral: '#E4CBB6',
+    border: 'rgba(35, 23, 32, 0.09)',
+    borderStrong: 'rgba(35, 23, 32, 0.17)',
+    lipNeutral: '#EBDCCB',
     ink: '#231720',
     inkSoft: '#594454',
     inkMuted: '#6F5969',
-    inkInverse: '#FDF8F2',
+    inkInverse: '#FFFAF3',
     coral: '#B33619',
     coralDeep: '#8C2610',
     coralSoft: '#FDECE6',
@@ -277,7 +371,29 @@ export const WORLD_PALETTES: Record<WorldThemeId, WorldPalette> = {
     cyan: '#126D83',
     cyanDeep: '#0C5162',
     cyanSoft: '#E1F3F7',
-    swatch: ['#FAF0E4', '#B33619', '#915A00', '#167052'],
+    fill: '#F9ECDD',
+    cta: '#231720',
+    onCta: '#FFFAF3',
+    sky: '#E3EEF9',
+    skyInk: '#1C2A3A',
+    skySoft: '#4C5D70',
+    clay: '#F8E0D3',
+    clayInk: '#38201A',
+    claySoft: '#74503F',
+    lilac: '#E8E2F7',
+    lilacInk: '#271F42',
+    lilacSoft: '#5D5480',
+    honey: '#F9E9C8',
+    honeyInk: '#33260E',
+    honeySoft: '#6E5729',
+    rose: '#F9E1E6',
+    roseInk: '#3B1B26',
+    roseSoft: '#7A4B5A',
+    alert: '#B23A24',
+    plant: '#DFEBD1',
+    plantInk: '#1D2A1C',
+    plantSoft: '#4B5F4A',
+    swatch: ['#FFFAF3', '#B33619', '#915A00', '#167052'],
   },
 };
 
@@ -309,20 +425,14 @@ export function pickOnFillInk(fillColor: string): '#171520' | '#FFFFFF' {
   return darkContrast >= whiteContrast ? ON_FILL_DARK_INK : ON_FILL_LIGHT_INK;
 }
 
-export const DISPLAY_FONT =
-  Platform.OS === 'web'
-    ? '"Bricolage Grotesque", "Plus Jakarta Sans", -apple-system, sans-serif'
-    : 'Nunito_900Black';
-export const SERIF_FONT = Platform.OS === 'web' ? '"Fraunces", Georgia, serif' : 'Nunito_700Bold';
-export const SANS_FONT =
-  Platform.OS === 'web'
-    ? '"Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif'
-    : 'Nunito_600SemiBold';
-export const MONO_FONT =
-  Platform.OS === 'web'
-    ? '"JetBrains Mono", ui-monospace, SFMono-Regular, monospace'
-    : 'Nunito_800ExtraBold';
-export const BODY_FONT = SANS_FONT;
+const WEB_FONT =
+  '"Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+/** One family everywhere. The names say what the text is for, not a different typeface. */
+export const DISPLAY_FONT = Platform.OS === 'web' ? WEB_FONT : 'PlusJakartaSans_700Bold';
+export const SANS_FONT = Platform.OS === 'web' ? WEB_FONT : 'PlusJakartaSans_600SemiBold';
+export const MONO_FONT = Platform.OS === 'web' ? WEB_FONT : 'PlusJakartaSans_700Bold';
+export const BODY_FONT = Platform.OS === 'web' ? WEB_FONT : 'PlusJakartaSans_500Medium';
+export const SERIF_FONT = BODY_FONT;
 
 /** Shared studio proportions, in logical pixels before safe-area insets. */
 export const STUDIO_LAYOUT = {
@@ -335,12 +445,96 @@ export const STUDIO_LAYOUT = {
   target: 44,
 } as const;
 
+/** Corners, from small controls to the coloured block on each screen. */
+export const STUDIO_RADIUS = { control: 16, card: 24, block: 28, sheet: 32, pill: 999 } as const;
+
 export const STUDIO_TYPE = {
-  title: { fontFamily: DISPLAY_FONT, fontSize: 26, fontWeight: '800', lineHeight: 32 },
-  section: { fontFamily: DISPLAY_FONT, fontSize: 19, fontWeight: '800', lineHeight: 24 },
-  body: { fontFamily: SANS_FONT, fontSize: 15, lineHeight: 21 },
-  label: { fontFamily: SANS_FONT, fontSize: 13, fontWeight: '700', lineHeight: 18 },
+  title: {
+    fontFamily: DISPLAY_FONT,
+    fontSize: 28,
+    fontWeight: '700',
+    lineHeight: 34,
+    letterSpacing: -0.8,
+  },
+  section: {
+    fontFamily: DISPLAY_FONT,
+    fontSize: 20,
+    fontWeight: '700',
+    lineHeight: 26,
+    letterSpacing: -0.4,
+  },
+  name: {
+    fontFamily: SANS_FONT,
+    fontSize: 16,
+    fontWeight: '600',
+    lineHeight: 21,
+    letterSpacing: -0.15,
+  },
+  body: { fontFamily: BODY_FONT, fontSize: 16, lineHeight: 23 },
+  label: { fontFamily: SANS_FONT, fontSize: 14, fontWeight: '600', lineHeight: 19 },
 } as const;
+
+/** The one large number a screen is about. A `running` clock keeps its digits in place. */
+export function bigNumber(size: number, running = false): TextStyle {
+  return {
+    fontFamily: DISPLAY_FONT,
+    fontWeight: '700',
+    fontSize: size,
+    lineHeight: Math.round(size * 1.08),
+    letterSpacing: -size * 0.045,
+    ...(running ? { fontVariant: ['tabular-nums'] as const } : null),
+  };
+}
+
+const HEX = /^#[0-9a-f]{6}$/i;
+
+/** Lays `amount` (0–1) of one hex colour over another. Other formats keep the lower colour. */
+export function mixHex(top: string, under: string, amount: number): string {
+  if (!HEX.test(top) || !HEX.test(under)) return under;
+  const channel = (hex: string, at: number) => parseInt(hex.slice(at, at + 2), 16);
+  return `#${[1, 3, 5]
+    .map((at) =>
+      Math.round(channel(top, at) * amount + channel(under, at) * (1 - amount))
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')}`;
+}
+
+/** Icon well and icon colour for one accent, readable in every world. */
+export function iconWell(color: string, palette: WorldPalette): { bg: string; fg: string } {
+  return {
+    bg: mixHex(color, palette.bg, palette.isDark ? 0.24 : 0.16),
+    fg: mixHex(color, palette.ink, 0.6),
+  };
+}
+
+export type BlockTone = 'sky' | 'plant' | 'clay' | 'lilac' | 'honey' | 'rose';
+
+/** Fill, strong text and quiet text of one coloured block. */
+export function blockColors(palette: WorldPalette, tone: BlockTone) {
+  return { bg: palette[tone], ink: palette[`${tone}Ink`], soft: palette[`${tone}Soft`] };
+}
+
+/** Fill of a control that sits on the clay block. */
+export function clayControl(palette: WorldPalette): string {
+  return mixHex('#FFFFFF', palette.clay, palette.isDark ? 0.1 : 0.5);
+}
+
+/** Text field look shared by every form. */
+export function fieldStyle(palette: WorldPalette): TextStyle {
+  return {
+    ...STUDIO_TYPE.body,
+    lineHeight: undefined,
+    color: palette.ink,
+    backgroundColor: palette.fill,
+    borderRadius: STUDIO_RADIUS.control,
+    minHeight: 52,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderWidth: 0,
+  };
+}
 
 type RebootThemeContextValue = {
   themeId: WorldThemeId;

@@ -1,11 +1,10 @@
 import React from 'react';
 import { Text, View, useWindowDimensions } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import { useTextScale, useTightText } from '@/core/ui/useTextScale';
 import type { GamificationSnapshot, QuestMetric } from '@/features/gamification/gamification.types';
-import { GlossyProgressBar, TactileCard } from '@/reboot/components/TactileKit';
+import { IconTile, ProgressBar, TactileCard } from '@/reboot/components/TactileKit';
 import { useRebootData } from '@/reboot/store/useRebootData';
-import { DISPLAY_FONT, MONO_FONT, STUDIO_TYPE, pickOnFillInk, useWorldTheme } from '@/reboot/theme';
+import { STUDIO_TYPE, pickOnFillInk, useWorldTheme } from '@/reboot/theme';
 import { CollectionHeading } from './CollectionCards';
 import {
   describeActivity,
@@ -47,8 +46,8 @@ function MosaicMap() {
   const fills = mosaicRamp(palette);
 
   return (
-    <TactileCard style={{ padding: 16, gap: 12 }}>
-      <CollectionHeading title="Momentum Mosaic" note={`Active on ${active} of the last 28 days`} />
+    <TactileCard style={{ padding: 20, gap: 16 }}>
+      <CollectionHeading title="Last 28 days" note={`Active on ${active} of them`} />
       <View style={{ gap: 6 }}>
         <View aria-hidden style={{ flexDirection: 'row', gap: 6 }}>
           {weeks[0]?.map((day) => (
@@ -79,24 +78,20 @@ function MosaicMap() {
                   style={{
                     flex: 1,
                     height: 42,
-                    borderRadius: 10,
+                    borderRadius: 12,
                     alignItems: 'center',
                     justifyContent: 'center',
-                    backgroundColor: fills[day.intensity],
-                    borderWidth: today ? 2.5 : 1,
-                    borderStyle: day.intensity === 0 && !today ? 'dashed' : 'solid',
-                    borderColor: today ? palette.ink : palette.borderStrong,
+                    backgroundColor: day.intensity === 0 ? palette.fill : fills[day.intensity],
+                    borderWidth: 2.5,
+                    borderColor: today ? palette.ink : 'transparent',
                   }}
                 >
                   <Text
                     style={{
-                      fontFamily: MONO_FONT,
-                      fontWeight: '700',
-                      fontSize: 12,
+                      ...STUDIO_TYPE.label,
+                      fontSize: 13,
                       color:
-                        day.intensity === 0
-                          ? palette.inkMuted
-                          : pickOnFillInk(fills[day.intensity]),
+                        day.intensity === 0 ? palette.inkSoft : pickOnFillInk(fills[day.intensity]),
                     }}
                   >
                     {Number(day.dateKey.slice(-2))}
@@ -108,9 +103,7 @@ function MosaicMap() {
         ))}
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 5 }}>
-        <Text style={{ ...STUDIO_TYPE.label, fontSize: 12, color: palette.inkMuted }}>
-          No activity
-        </Text>
+        <Text style={{ ...STUDIO_TYPE.label, color: palette.inkSoft }}>No activity</Text>
         {fills.map((backgroundColor, index) => (
           <View
             key={index}
@@ -119,18 +112,13 @@ function MosaicMap() {
               width: 16,
               height: 16,
               borderRadius: 5,
-              backgroundColor,
-              borderWidth: 1,
-              borderStyle: index === 0 ? 'dashed' : 'solid',
-              borderColor: palette.borderStrong,
+              backgroundColor: index === 0 ? palette.fill : backgroundColor,
             }}
           />
         ))}
-        <Text style={{ ...STUDIO_TYPE.label, fontSize: 12, color: palette.inkMuted }}>
-          Very busy
-        </Text>
+        <Text style={{ ...STUDIO_TYPE.label, color: palette.inkSoft }}>Very busy</Text>
       </View>
-      <Text style={{ ...STUDIO_TYPE.label, fontWeight: '600', color: palette.inkSoft }}>
+      <Text style={{ ...STUDIO_TYPE.label, fontWeight: '500', color: palette.inkSoft }}>
         This shows how much you logged, not how much of a day’s list you finished.
       </Text>
     </TactileCard>
@@ -149,7 +137,7 @@ function QuestList({ quests, bonus }: { quests: readonly QuestRow[]; bonus: bool
   };
 
   return (
-    <TactileCard style={{ padding: 16, gap: 4 }}>
+    <TactileCard style={{ padding: 20, gap: 4 }}>
       <CollectionHeading title={bonus ? 'Today’s bonus quests' : 'Today’s milestones'} />
       {quests.map((quest, index) => {
         const done = quest.current >= quest.target;
@@ -165,43 +153,28 @@ function QuestList({ quests, bonus }: { quests: readonly QuestRow[]; bonus: bool
               borderTopColor: palette.border,
             }}
           >
-            <View
-              style={{
-                width: 34,
-                height: 34,
-                borderRadius: 11,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: color,
-              }}
-            >
-              <Ionicons
-                name={done ? 'checkmark' : (QUEST_ICONS[quest.metric] ?? 'flash')}
-                size={17}
-                color={pickOnFillInk(color)}
-              />
-            </View>
+            <IconTile
+              icon={done ? 'checkmark' : (QUEST_ICONS[quest.metric] ?? 'flash')}
+              color={color}
+              size={44}
+            />
             <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
               <View style={{ flexDirection: tight ? 'column' : 'row', gap: tight ? 0 : 8 }}>
                 <Text
                   style={{
                     flex: tight ? undefined : 1,
-                    fontFamily: DISPLAY_FONT,
-                    fontWeight: '800',
-                    fontSize: 15,
+                    ...STUDIO_TYPE.name,
                     color: palette.ink,
                   }}
                 >
                   {quest.title}
                 </Text>
                 {quest.xp === undefined ? null : (
-                  <Text style={{ ...STUDIO_TYPE.label, fontWeight: '800', color: ink.level }}>
-                    +{quest.xp} XP
-                  </Text>
+                  <Text style={{ ...STUDIO_TYPE.label, color: ink.level }}>+{quest.xp} XP</Text>
                 )}
               </View>
-              <GlossyProgressBar ratio={quest.current / quest.target} color={color} height={8} />
-              <Text style={{ ...STUDIO_TYPE.label, fontWeight: '600', color: palette.inkSoft }}>
+              <ProgressBar ratio={quest.current / quest.target} color={color} height={8} />
+              <Text style={{ ...STUDIO_TYPE.label, color: palette.inkSoft }}>
                 {quest.current} of {quest.target}
                 {done ? (quest.paid ? ', reward claimed' : ', done') : ''}
               </Text>
@@ -253,7 +226,7 @@ export function RhythmHistory({ snapshot }: { snapshot: GamificationSnapshot | n
       ];
 
   return (
-    <View style={{ flexDirection: wide ? 'row' : 'column', gap: 14 }}>
+    <View style={{ flexDirection: wide ? 'row' : 'column', gap: 16 }}>
       <View style={wide ? { flex: 1 } : null}>
         <MosaicMap />
       </View>

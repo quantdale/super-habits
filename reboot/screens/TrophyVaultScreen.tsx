@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { useGamification } from '@/features/gamification/gamificationContext';
 import { MonumentInspectorModal } from '@/reboot/components/monument3d/MonumentInspectorModal';
 import { BotanicalSpecimenModal } from '@/reboot/components/passport/BotanicalSpecimenModal';
@@ -16,7 +16,7 @@ import { PLANT_SPECIES_BY_ID, type PlantSpeciesId } from '@/reboot/progression/b
 import { TOTAL_SPECIES_COUNT } from '@/reboot/progression/taskConservatory';
 import { useRebootFX } from '@/reboot/rebootFxContext';
 import { useRebootData } from '@/reboot/store/useRebootData';
-import { STUDIO_TYPE, useWorldTheme } from '@/reboot/theme';
+import { useWorldTheme } from '@/reboot/theme';
 
 type PassportTab = 'almanac' | 'festivals' | 'conservatory' | 'rhythm';
 
@@ -41,7 +41,6 @@ export function TrophyVaultScreen() {
       id: 'almanac',
       label: 'Almanac',
       a11y: `Almanac, ${almanacCollection.calendarEarnedCount} of ${calendarTotal} calendar monuments built`,
-      icon: 'business',
       count: almanacCollection.calendarEarnedCount,
       total: calendarTotal,
       unit: 'built',
@@ -50,7 +49,6 @@ export function TrophyVaultScreen() {
       id: 'festivals',
       label: 'Festivals',
       a11y: `Festivals, ${almanacCollection.festivalEarnedCount} of ${festivalTotal} festival monuments collected`,
-      icon: 'sparkles',
       count: almanacCollection.festivalEarnedCount,
       total: festivalTotal,
       unit: 'collected',
@@ -59,7 +57,6 @@ export function TrophyVaultScreen() {
       id: 'conservatory',
       label: 'Conservatory',
       a11y: `Conservatory, ${taskConservatory.uniqueDiscoveredCount} of ${TOTAL_SPECIES_COUNT} plant species grown`,
-      icon: 'leaf',
       count: taskConservatory.uniqueDiscoveredCount,
       total: TOTAL_SPECIES_COUNT,
       unit: 'species',
@@ -68,7 +65,6 @@ export function TrophyVaultScreen() {
       id: 'rhythm',
       label: 'Rhythm',
       a11y: `Rhythm, active on ${activeDays} of the last ${data.mosaic28.length} days`,
-      icon: 'pulse',
       count: activeDays,
       total: data.mosaic28.length,
       unit: 'days',
@@ -88,10 +84,7 @@ export function TrophyVaultScreen() {
   const inspectingLive = monumentId === almanacToday.activeMonument.id && !entry?.unlocked;
 
   return (
-    <View style={{ gap: 16 }}>
-      <Text accessibilityRole="header" style={{ ...STUDIO_TYPE.title, color: palette.ink }}>
-        Passport
-      </Text>
+    <View style={{ gap: 20 }}>
       <PassportSummary bestStreak={bestStreak} rewardsLoaded={snapshot !== null} />
       <CollectionTabs tabs={tabs} active={tab} onSelect={setTab} />
 

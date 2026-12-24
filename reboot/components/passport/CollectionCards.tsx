@@ -2,16 +2,9 @@ import React, { type ReactNode } from 'react';
 import { Platform, Pressable, Text, View, useWindowDimensions, type ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTextScale, useTightText } from '@/core/ui/useTextScale';
-import { GlossyProgressBar } from '@/reboot/components/TactileKit';
+import { ProgressBar } from '@/reboot/components/TactileKit';
 import { useRebootFX } from '@/reboot/rebootFxContext';
-import {
-  DISPLAY_FONT,
-  MONO_FONT,
-  SANS_FONT,
-  STUDIO_LAYOUT,
-  STUDIO_TYPE,
-  useWorldTheme,
-} from '@/reboot/theme';
+import { STUDIO_LAYOUT, STUDIO_RADIUS, STUDIO_TYPE, useWorldTheme } from '@/reboot/theme';
 import { usePassportInk } from './usePassportInk';
 
 /** Every state has its own icon and words, so none depends on color. */
@@ -38,7 +31,7 @@ export function CollectionHeading({ title, note }: { title: string; note?: strin
         {title}
       </Text>
       {note ? (
-        <Text style={{ ...STUDIO_TYPE.label, fontWeight: '600', color: palette.inkMuted }}>
+        <Text style={{ ...STUDIO_TYPE.label, fontWeight: '500', color: palette.inkSoft }}>
           {note}
         </Text>
       ) : null}
@@ -117,7 +110,7 @@ export function CollectionCard({
           gap: 4,
         }}
       >
-        <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 11, color: stateColor }}>
+        <Text style={{ ...STUDIO_TYPE.label, fontSize: 12, lineHeight: 16, color: stateColor }}>
           {mark}
         </Text>
         <Ionicons name={STATE_ICONS[state]} size={14} color={stateColor} />
@@ -132,10 +125,9 @@ export function CollectionCard({
       >
         <Text
           style={{
-            fontFamily: DISPLAY_FONT,
-            fontWeight: '800',
-            fontSize: cell.roomy ? 14 : 12,
-            lineHeight: cell.roomy ? 18 : 16,
+            ...STUDIO_TYPE.label,
+            fontSize: cell.roomy ? 15 : 13,
+            lineHeight: cell.roomy ? 19 : 17,
             color: state === 'locked' && !onPress ? palette.inkMuted : palette.ink,
             textAlign: 'center',
             maxWidth: '100%',
@@ -146,9 +138,11 @@ export function CollectionCard({
         {detail && cell.roomy ? (
           <Text
             style={{
-              fontFamily: SANS_FONT,
+              ...STUDIO_TYPE.label,
               fontSize: 12,
-              color: palette.inkMuted,
+              lineHeight: 16,
+              fontWeight: '500',
+              color: palette.inkSoft,
               textAlign: 'center',
             }}
           >
@@ -159,9 +153,9 @@ export function CollectionCard({
       {caption ? (
         <Text
           style={{
-            fontFamily: SANS_FONT,
-            fontWeight: '700',
-            fontSize: 11.5,
+            ...STUDIO_TYPE.label,
+            fontSize: 12,
+            lineHeight: 16,
             color: stateColor,
             textAlign: 'center',
           }}
@@ -179,11 +173,10 @@ export function CollectionCard({
     gap: 6,
     paddingVertical: 10,
     paddingHorizontal: cell.roomy ? 12 : 7,
-    borderRadius: 18,
-    borderWidth: highlighted ? 2 : 1,
-    borderStyle: state === 'locked' ? 'dashed' : 'solid',
-    borderColor: highlighted ? palette.coral : palette.borderStrong,
-    backgroundColor: state === 'locked' ? palette.surface : palette.surfaceRaised,
+    borderRadius: 20,
+    borderWidth: 2,
+    borderColor: highlighted ? palette.ink : 'transparent',
+    backgroundColor: state === 'locked' ? 'transparent' : palette.surface,
   };
 
   return (
@@ -227,7 +220,6 @@ export function CurrentCard({
   onPress: () => void;
 }) {
   const { palette } = useWorldTheme();
-  const ink = usePassportInk();
   const tight = useTightText();
   return (
     <Pressable
@@ -238,38 +230,20 @@ export function CurrentCard({
         {
           flexDirection: tight ? 'column' : 'row',
           alignItems: tight ? 'flex-start' : 'center',
-          gap: 14,
-          padding: 12,
-          borderRadius: 22,
-          borderWidth: 1.5,
-          borderColor: palette.borderStrong,
-          borderBottomWidth: 3.5,
-          borderBottomColor: palette.isDark ? '#0A0910' : palette.lipNeutral,
-          backgroundColor: palette.surfaceRaised,
+          gap: 16,
+          padding: 16,
+          borderRadius: STUDIO_RADIUS.card,
+          backgroundColor: palette.surface,
         },
         pointer,
       ]}
     >
       {art}
       <View style={[tight ? { width: '100%' } : { flex: 1, minWidth: 0 }, { gap: 4 }]}>
-        <Text style={{ ...STUDIO_TYPE.label, fontSize: 12, color: ink.today }}>{overline}</Text>
-        <Text
-          style={{
-            fontFamily: DISPLAY_FONT,
-            fontWeight: '800',
-            fontSize: 16,
-            lineHeight: 21,
-            color: palette.ink,
-          }}
-        >
-          {name}
-        </Text>
-        {progress === undefined ? null : (
-          <GlossyProgressBar ratio={progress} color={color} height={8} />
-        )}
-        <Text style={{ ...STUDIO_TYPE.label, fontWeight: '600', color: palette.inkSoft }}>
-          {status}
-        </Text>
+        <Text style={{ ...STUDIO_TYPE.label, color: palette.inkSoft }}>{overline}</Text>
+        <Text style={{ ...STUDIO_TYPE.section, lineHeight: 24, color: palette.ink }}>{name}</Text>
+        {progress === undefined ? null : <ProgressBar ratio={progress} color={color} height={8} />}
+        <Text style={{ ...STUDIO_TYPE.label, color: palette.inkSoft }}>{status}</Text>
       </View>
       {tight ? null : <Ionicons name="chevron-forward" size={18} color={palette.inkMuted} />}
     </Pressable>
@@ -280,7 +254,6 @@ export type CollectionTab<Id extends string> = {
   id: Id;
   label: string;
   a11y: string;
-  icon: 'business' | 'sparkles' | 'leaf' | 'pulse';
   count: number;
   total: number;
   unit: string;
@@ -302,7 +275,6 @@ export function CollectionTabs<Id extends string>({
   const textScale = useTextScale();
   const tight = useTightText();
   const cell = width / textScale >= 680 ? '25%' : tight ? '100%' : '50%';
-  const fill = palette.isDark ? palette.coralDeep : palette.coral;
 
   return (
     <View
@@ -312,7 +284,7 @@ export function CollectionTabs<Id extends string>({
     >
       {tabs.map((tab) => {
         const selected = tab.id === active;
-        const ink = selected ? '#FFFFFF' : palette.ink;
+        const ink = selected ? palette.onCta : palette.ink;
         return (
           <View key={tab.id} style={{ width: cell, padding: 4 }}>
             <Pressable
@@ -326,37 +298,19 @@ export function CollectionTabs<Id extends string>({
               }}
               style={[
                 {
-                  gap: 5,
-                  minHeight: 60,
-                  paddingHorizontal: 12,
-                  paddingVertical: 9,
-                  borderRadius: 16,
-                  backgroundColor: selected ? fill : palette.surfaceRaised,
-                  borderWidth: 1.5,
-                  borderColor: selected ? fill : palette.borderStrong,
-                  borderBottomWidth: 3.5,
-                  borderBottomColor: selected
-                    ? 'rgba(0,0,0,0.28)'
-                    : palette.isDark
-                      ? '#0A0910'
-                      : palette.lipNeutral,
+                  gap: 2,
+                  minHeight: 64,
+                  justifyContent: 'center',
+                  paddingHorizontal: 16,
+                  paddingVertical: 10,
+                  borderRadius: 20,
+                  backgroundColor: selected ? palette.cta : palette.fill,
                 },
                 pointer,
               ]}
             >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
-                <Ionicons name={tab.icon} size={16} color={ink} />
-                <Text style={{ ...STUDIO_TYPE.label, fontWeight: '800', color: ink }}>
-                  {tab.label}
-                </Text>
-              </View>
-              <GlossyProgressBar
-                ratio={tab.count / tab.total}
-                color={selected ? '#FFFFFF' : palette.green}
-                trackColor={selected ? 'rgba(0,0,0,0.28)' : undefined}
-                height={5}
-              />
-              <Text style={{ ...STUDIO_TYPE.label, fontSize: 12, color: ink }}>
+              <Text style={{ ...STUDIO_TYPE.name, color: ink }}>{tab.label}</Text>
+              <Text style={{ ...STUDIO_TYPE.label, color: selected ? ink : palette.inkSoft }}>
                 {tab.count} of {tab.total} {tab.unit}
               </Text>
             </Pressable>

@@ -1282,7 +1282,7 @@ export function LivingHabitConservatory({
               <TactileButton
                 label="Plant First Habit"
                 icon="leaf"
-                tone="green"
+                tone="ink"
                 size="sm"
                 onPress={onPlantFirst}
               />

@@ -1,9 +1,11 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { Animated, Platform, Text, View } from 'react-native';
+import { Animated, Image, Platform, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { ClipPath, Defs, G, Polygon } from 'react-native-svg';
-import { STUDIO_TYPE, useWorldTheme } from '@/reboot/theme';
+import { STUDIO_ART } from '@/reboot/assets';
+import { STUDIO_RADIUS, STUDIO_TYPE, bigNumber, useWorldTheme } from '@/reboot/theme';
 import { useRebootFX } from '@/reboot/rebootFxContext';
-import { GlossyProgressBar, TactileButton, TactileCard } from '@/reboot/components/TactileKit';
+import { ProgressBar, TactileButton, TactileCard } from '@/reboot/components/TactileKit';
 import type {
   CulinaryTableState,
   MacroVesselState,
@@ -162,10 +164,13 @@ function MacroKitchenVessel({
   vessel,
   pulseKey,
   minWidth,
+  row,
 }: {
   vessel: MacroVesselState;
   pulseKey: number;
   minWidth: number;
+  /** Beside its words instead of above them. */
+  row: boolean;
 }) {
   const { palette } = useWorldTheme();
   const uid = useId().replace(/:/g, '');
@@ -230,7 +235,13 @@ function MacroKitchenVessel({
   const isBalanced = vessel.status === 'balanced';
 
   return (
-    <View style={{ flex: 1, minWidth, alignItems: 'center' }}>
+    <View
+      style={
+        row
+          ? { flexDirection: 'row', alignItems: 'center', gap: 14 }
+          : { flex: 1, minWidth, alignItems: 'center', gap: 6 }
+      }
+    >
       <Animated.View style={{ transform: [{ scale: pulse }] }}>
         <Svg width={40} height={54} viewBox="0 0 76 102">
           <Defs>
@@ -306,15 +317,24 @@ function MacroKitchenVessel({
         </Svg>
       </Animated.View>
 
-      <Text style={{ ...STUDIO_TYPE.label, color: palette.ink }}>
-        {vessel.id === 'fats' ? 'Fat' : vessel.label}
-      </Text>
-      <Text style={{ ...STUDIO_TYPE.label, textAlign: 'center', color: palette.ink }}>
-        {vessel.currentGrams}g{vessel.goalGrams ? ` / ${vessel.goalGrams}g` : ''}
-      </Text>
-      <Text style={{ ...STUDIO_TYPE.label, textAlign: 'center', color: palette.inkSoft }}>
-        {vesselNote(vessel)}
-      </Text>
+      <View style={row ? { flex: 1, minWidth: 0 } : { alignItems: 'center' }}>
+        <Text
+          style={{ ...STUDIO_TYPE.name, textAlign: row ? 'left' : 'center', color: palette.ink }}
+        >
+          {vessel.currentGrams}g{' '}
+          {/* A space that may break, so enlarged text wraps between the amount and its name. */}
+          {vessel.id === 'fats' ? 'fat' : vessel.label.toLowerCase()}
+        </Text>
+        <Text
+          style={{
+            ...STUDIO_TYPE.label,
+            textAlign: row ? 'left' : 'center',
+            color: palette.inkSoft,
+          }}
+        >
+          {vesselNote(vessel)}
+        </Text>
+      </View>
     </View>
   );
 }
@@ -324,94 +344,149 @@ function vesselNote(vessel: MacroVesselState): string {
   if (vessel.currentGrams > vessel.goalGrams) {
     return `${vessel.currentGrams - vessel.goalGrams}g over`;
   }
-  return vessel.remainingGrams ? `${vessel.remainingGrams}g left` : 'Target met';
+  return vessel.remainingGrams ? `${vessel.remainingGrams}g to go` : 'Target met';
 }
 
-/** What remains today: calories first, then the three macro vessels. */
-export function LivingCulinaryTable({
+const SCENE_WIDTH = 380;
+
+/** What remains of today's calories, beside the kitchen still life. */
+export function NutritionHero({
   table,
   isWide,
-  textScale,
-  mealPulseKey,
   onEditGoals,
+  onLogFood,
 }: {
   table: CulinaryTableState;
   isWide: boolean;
-  textScale: number;
-  mealPulseKey: number;
   onEditGoals: () => void;
+  onLogFood: () => void;
 }) {
   const { palette } = useWorldTheme();
   const over = table.calorieOverBy > 0;
+  // The room keeps its own light by day. At night the same room is lit by the world's block.
+  const wall = palette.isDark ? palette.honey : '#DDCAB1';
+  const clear = palette.isDark ? 'rgba(59,48,34,0)' : 'rgba(221,202,177,0)';
+  const ink = palette.isDark ? palette.honeyInk : '#33260E';
+  const soft = palette.isDark ? palette.honeySoft : '#574420';
+  const quietPill = palette.isDark ? '#54463A' : '#F4EADB';
+  const sceneWidth = isWide ? SCENE_WIDTH * 1.35 : SCENE_WIDTH;
   return (
-    <TactileCard
+    <View
       style={{
-        padding: 14,
-        paddingBottom: 12,
-        gap: isWide ? 28 : 10,
-        flexDirection: isWide ? 'row' : 'column',
-        alignItems: isWide ? 'center' : 'stretch',
+        minHeight: isWide ? 320 : 228,
+        borderRadius: STUDIO_RADIUS.block,
+        overflow: 'hidden',
+        backgroundColor: wall,
       }}
     >
-      <View style={{ flex: isWide ? 1 : undefined, gap: isWide ? 12 : 8 }}>
+      <View
+        aria-hidden
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
+        pointerEvents="none"
+        style={StyleSheet.absoluteFill}
+      >
+        <View
+          style={{
+            position: 'absolute',
+            right: isWide ? -40 : -96,
+            bottom: 0,
+            width: sceneWidth,
+            height: sceneWidth * 0.75,
+          }}
+        >
+          <Image
+            source={STUDIO_ART.nutritionOrchard}
+            resizeMode="stretch"
+            style={{ width: '100%', height: '100%', opacity: palette.isDark ? 0.5 : 1 }}
+          />
+          <LinearGradient
+            colors={[wall, clear]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={{ position: 'absolute', left: -1, top: 0, bottom: 0, width: '34%' }}
+          />
+          <LinearGradient
+            colors={[wall, clear]}
+            style={{ position: 'absolute', left: 0, right: 0, top: -1, height: '22%' }}
+          />
+        </View>
+      </View>
+
+      <View style={{ flexGrow: 1, justifyContent: 'space-between', padding: 20, gap: 16 }}>
         <View
           style={{
             flexDirection: 'row',
-            alignItems: 'center',
+            flexWrap: 'wrap-reverse',
             justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            columnGap: 12,
+            alignItems: 'flex-end',
+            gap: 8,
           }}
         >
-          <View accessibilityLiveRegion="polite">
-            <Text
-              style={{
-                ...STUDIO_TYPE.title,
-                color: palette.ink,
-                fontSize: isWide ? 44 : 36,
-                lineHeight: isWide ? 50 : 40,
-                letterSpacing: -1,
-              }}
-            >
+          <View accessibilityLiveRegion="polite" style={{ flexShrink: 1 }}>
+            <Text style={[bigNumber(isWide ? 72 : 56), { color: ink }]}>
               {(over ? table.calorieOverBy : table.caloriesRemaining).toLocaleString()}
             </Text>
-            <Text style={{ ...STUDIO_TYPE.label, color: palette.inkSoft }}>
-              {over ? 'kcal over goal' : 'kcal remaining'}
+            <Text style={{ ...STUDIO_TYPE.name, color: ink }}>
+              {over ? 'kcal over goal' : 'kcal left today'}
             </Text>
           </View>
-          <View style={{ alignItems: 'flex-end', minWidth: 116, maxWidth: '100%' }}>
-            <Text style={{ ...STUDIO_TYPE.body, fontWeight: '700', color: palette.ink }}>
-              {table.caloriesToday.toLocaleString()} / {table.calorieGoal.toLocaleString()} kcal
-            </Text>
-            <TactileButton
-              label="Edit goals"
-              tone="ghost"
-              size="sm"
-              onPress={onEditGoals}
-              style={{ alignSelf: 'flex-end', marginRight: -14, marginBottom: -8 }}
-            />
-          </View>
-        </View>
-        <GlossyProgressBar ratio={table.calorieRatio} color={palette.amber} height={10} />
-      </View>
-      <View
-        style={{
-          flex: isWide ? 1 : undefined,
-          flexDirection: 'row',
-          flexWrap: 'wrap',
-          columnGap: 4,
-          rowGap: 10,
-        }}
-      >
-        {Object.values(table.vessels).map((vessel) => (
-          <MacroKitchenVessel
-            key={vessel.id}
-            vessel={vessel}
-            pulseKey={mealPulseKey}
-            minWidth={48 * textScale}
+          <TactileButton
+            label="Edit goals"
+            customColor={quietPill}
+            size="sm"
+            onPress={onEditGoals}
+            // The row stacks upwards, so its end is the top.
+            style={{ alignSelf: 'flex-end' }}
           />
-        ))}
+        </View>
+        <View style={{ gap: 14, alignItems: 'flex-start' }}>
+          <View style={{ width: '40%', minWidth: 132, gap: 6 }}>
+            <ProgressBar
+              ratio={table.calorieRatio}
+              color={ink}
+              trackColor={palette.isDark ? 'rgba(252,243,224,0.22)' : 'rgba(51,38,14,0.16)'}
+            />
+            <Text style={{ ...STUDIO_TYPE.label, color: soft }}>
+              {table.caloriesToday.toLocaleString()} of {table.calorieGoal.toLocaleString()}
+            </Text>
+          </View>
+          <TactileButton label="Log food" icon="add" onPress={onLogFood} />
+        </View>
       </View>
+    </View>
+  );
+}
+
+/** Protein, carbs and fat, each filling its own vessel. */
+export function MacroVessels({
+  table,
+  textScale,
+  mealPulseKey,
+}: {
+  table: CulinaryTableState;
+  textScale: number;
+  mealPulseKey: number;
+}) {
+  const row = textScale > 1.3;
+  return (
+    <TactileCard
+      style={{
+        paddingVertical: 14,
+        paddingHorizontal: 10,
+        flexDirection: row ? 'column' : 'row',
+        gap: row ? 14 : 4,
+      }}
+    >
+      {Object.values(table.vessels).map((vessel) => (
+        <MacroKitchenVessel
+          key={vessel.id}
+          vessel={vessel}
+          pulseKey={mealPulseKey}
+          minWidth={48 * textScale}
+          row={row}
+        />
+      ))}
     </TactileCard>
   );
 }

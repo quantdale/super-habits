@@ -7,13 +7,11 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { exportPortableBackup } from '@/core/portable/portableExport';
 import { savePortableFileNative, savePortableFileOnWeb } from '@/core/portable/portableFileIo';
 import {
-  Nunito_400Regular,
-  Nunito_600SemiBold,
-  Nunito_700Bold,
-  Nunito_800ExtraBold,
-  Nunito_900Black,
+  PlusJakartaSans_500Medium,
+  PlusJakartaSans_600SemiBold,
+  PlusJakartaSans_700Bold,
   useFonts,
-} from '@expo-google-fonts/nunito';
+} from '@expo-google-fonts/plus-jakarta-sans';
 import { AppProviders } from '@/core/providers/AppProviders';
 import { useAppBootstrapState } from '@/core/providers/appBootstrapContext';
 import { NavigationProvider } from '@/core/providers/NavigationProvider';
@@ -188,11 +186,9 @@ function ThemedRoot() {
   // The display family must be ready before the first screen paints: on native
   // an unloaded custom family renders text invisibly rather than falling back.
   const [fontsLoaded, fontError] = useFonts({
-    Nunito_400Regular,
-    Nunito_600SemiBold,
-    Nunito_700Bold,
-    Nunito_800ExtraBold,
-    Nunito_900Black,
+    PlusJakartaSans_500Medium,
+    PlusJakartaSans_600SemiBold,
+    PlusJakartaSans_700Bold,
   });
   const showBootSplash = !fontsLoaded && !fontError;
 
@@ -206,7 +202,7 @@ function ThemedRoot() {
             content="A joyful, tactile daily companion for habits, tasks, focus, workouts, and nutrition."
           />
           <link rel="manifest" href="/manifest.json" />
-          <meta name="theme-color" content="#F5F0E6" />
+          <meta name="theme-color" content="#FBF8F2" />
         </Head>
       ) : null}
       <StatusBar style={tokens.statusBarStyle} />

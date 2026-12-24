@@ -331,7 +331,7 @@ export default [
             {
               regex: '(?:^|/)mannequin(?:/|$)',
               message:
-                'Only Exercise3DCanvas.tsx may use the mannequin. Movements use rigSolver and rigTypes.',
+                'Only gymScene.ts may use the mannequin. Movements use rigSolver and rigTypes.',
             },
           ],
         },
@@ -339,7 +339,7 @@ export default [
     },
   },
   {
-    files: ['reboot/workout/studio3d/Exercise3DCanvas.tsx'],
+    files: ['reboot/workout/studio3d/gymScene.ts'],
     rules: {
       'no-restricted-imports': [
         'error',

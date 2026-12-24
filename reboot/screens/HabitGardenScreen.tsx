@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { DISPLAY_FONT, STUDIO_LAYOUT, STUDIO_TYPE, useWorldTheme } from '@/reboot/theme';
+import { STUDIO_LAYOUT, STUDIO_RADIUS, STUDIO_TYPE, useWorldTheme } from '@/reboot/theme';
 import { useRebootData } from '@/reboot/store/useRebootData';
 import { saveHabit } from '@/reboot/store/saveHabit';
 import { useRebootFX } from '@/reboot/rebootFxContext';
@@ -19,7 +19,7 @@ import {
 import { FilterChip, TactileButton, TactileCard } from '@/reboot/components/TactileKit';
 import { V2DialogHeader, V2ModalDialog } from '@/reboot/components/V2ModalDialog';
 import { pressedProps } from '@/reboot/components/pressedProps';
-import { followFocus, rowNeighbours } from '@/reboot/components/rowFocus';
+import { STUDIO_HEADING_ID, followFocus, rowNeighbours } from '@/reboot/components/rowFocus';
 import { HabitDetailDialog } from '@/reboot/components/habits/HabitDetailDialog';
 import { HabitEditorDialog } from '@/reboot/components/habits/HabitEditorDialog';
 import { HabitRow } from '@/reboot/components/habits/HabitRow';
@@ -43,8 +43,6 @@ import type { Habit, HabitCategory } from '@/core/db/types';
 import type { HabitCompletionRow } from '@/features/habits/habits.data';
 
 const webPointer = Platform.OS === 'web' ? ({ cursor: 'pointer' } as const) : null;
-
-const LIST_HEADING_ID = 'habits-heading';
 
 /** 44px pill for the two list options, icon-only when the row is tight. */
 function OptionButton({
@@ -82,11 +80,9 @@ function OptionButton({
           alignItems: 'center',
           justifyContent: 'center',
           gap: 6,
-          paddingHorizontal: label ? 12 : 0,
-          borderRadius: 999,
-          borderWidth: 1.5,
-          borderColor: active ? palette.ink : palette.border,
-          backgroundColor: palette.surface,
+          paddingHorizontal: label ? 14 : 0,
+          borderRadius: STUDIO_RADIUS.pill,
+          backgroundColor: active ? palette.surfaceSubtle : 'transparent',
         },
         webPointer,
       ]}
@@ -107,12 +103,14 @@ export function HabitGardenScreen() {
   const day = useDayFinish(data);
   const { playSound, triggerBurst, showError, reduceMotion } = useRebootFX();
   const { activeDestination, consumePendingHabitFocus, setActiveDestination } = useAppNavigation();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
 
   const compact = width < 480;
   const roomyControls = width >= 700;
   const sidePanel = width >= 1180;
-  const sidePanelWidth = width >= 1440 ? 340 : 288;
+  const sidePanelWidth = width >= 1440 ? 372 : 320;
+  // Leaves room for two whole habits under the building, down to small phones.
+  const cardHeight = Math.round(Math.max(224, Math.min(300, height * 0.356)));
 
   const [statusFilter, setStatusFilter] = useState<'all' | 'todo' | 'done'>('all');
   const [timeFilter, setTimeFilter] = useState<'all' | HabitCategory>('all');
@@ -276,12 +274,6 @@ export function HabitGardenScreen() {
   // Open by default only when rest days are all there is to show.
   const restSectionExpanded = restSectionOpen ?? totalDueHabits === 0;
 
-  // High-contrast FilterChip accents (>= 4.5:1 with white in every world theme).
-  const chipGreen = palette.isDark ? '#167445' : palette.green;
-  const chipBlue = palette.isDark ? '#2854B5' : palette.blue;
-  const chipAmber = '#965B00';
-  const chipViolet = palette.isDark ? '#5A3EC2' : palette.violet;
-
   const handlePop = async (habit: Habit) => {
     if (restDayIdSet.has(habit.id)) {
       showError('Rest day', `${habit.name} is not scheduled today.`);
@@ -304,7 +296,7 @@ export function HabitGardenScreen() {
 
     try {
       await day.checkIn(habit, (finished) => {
-        const focusSettled = settleFocus(others, LIST_HEADING_ID);
+        const focusSettled = settleFocus(others, STUDIO_HEADING_ID);
         // "To Do" drops the finished row; focus moves on first so that a celebration returns to it.
         return finished && statusFilter === 'todo' ? focusSettled : undefined;
       });
@@ -317,7 +309,7 @@ export function HabitGardenScreen() {
     const settleFocus = followFocus();
     try {
       await day.undoCheckIn(habit);
-      void settleFocus([habit.id], LIST_HEADING_ID);
+      void settleFocus([habit.id], STUDIO_HEADING_ID);
     } catch (err) {
       showError('Undo failed', getSaveFailureMessage(err, 'Could not undo habit check-in.'));
     }
@@ -391,15 +383,13 @@ export function HabitGardenScreen() {
         : null;
 
   const renderRows = (habits: Habit[]) => (
-    <TactileCard style={{ paddingHorizontal: compact ? 12 : 18, paddingVertical: 3 }}>
-      {habits.map((habit, index) => {
+    <View style={{ paddingHorizontal: 4 }}>
+      {habits.map((habit) => {
         const metric = habitMetricsById[habit.id];
         return metric ? (
           <HabitRow
             key={habit.id}
             metric={metric}
-            first={index === 0}
-            compact={compact}
             showHistory={showHistory}
             onOpen={() => {
               playSound('tap');
@@ -410,20 +400,24 @@ export function HabitGardenScreen() {
           />
         ) : null;
       })}
-    </TactileCard>
+    </View>
   );
 
   const monument = (
     <TodayMonument
       almanac={data.almanacToday}
-      layout={sidePanel ? 'panel' : 'strip'}
-      artSize={sidePanelWidth - 80}
+      layout={sidePanel ? 'panel' : 'card'}
+      height={sidePanel ? 460 : cardHeight}
       openerRef={monumentOpenerRef}
       onOpen={() => {
         playSound('tap');
         setMonumentOpen(true);
       }}
     />
+  );
+
+  const newHabitButton = (
+    <TactileButton label="New habit" icon="add" size="sm" onPress={() => setCreateOpen(true)} />
   );
 
   const historyButton = (
@@ -438,53 +432,19 @@ export function HabitGardenScreen() {
 
   return (
     <View style={{ gap: STUDIO_LAYOUT.gap }}>
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: 12,
-          minHeight: 48,
-        }}
-      >
-        <View style={{ flexGrow: 1, flexShrink: 1 }}>
-          <Text
-            nativeID={LIST_HEADING_ID}
-            accessibilityRole="header"
-            {...(Platform.OS === 'web' ? { tabIndex: -1 } : null)}
-            style={[STUDIO_TYPE.title, { color: palette.ink }]}
-          >
-            Habits
-          </Text>
-          {headline ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-              <Ionicons
-                name={totalDueHabits === 0 ? 'moon-outline' : 'checkmark-circle'}
-                size={15}
-                color={totalDueHabits === 0 ? palette.inkSoft : palette.green}
-              />
-              <Text
-                style={[STUDIO_TYPE.label, { flexGrow: 1, flexShrink: 1, color: palette.inkSoft }]}
-              >
-                {headline}
-              </Text>
-            </View>
-          ) : null}
-        </View>
-        {hasHabits || data.loadError ? (
-          <TactileButton
-            label="New Habit"
-            icon="add"
-            tone="green"
-            onPress={() => setCreateOpen(true)}
-          />
-        ) : null}
-      </View>
-
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 20 }}>
-        <View style={{ flex: 1, minWidth: 0, gap: STUDIO_LAYOUT.gap }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 32 }}>
+        <View style={{ flex: 1, minWidth: 0, gap: 10 }}>
           {sidePanel ? null : monument}
+          {headline ? (
+            <Text
+              style={[
+                STUDIO_TYPE.name,
+                { paddingHorizontal: 4, paddingTop: 6, color: palette.inkSoft },
+              ]}
+            >
+              {headline}
+            </Text>
+          ) : null}
 
           {hasHabits ? (
             <View style={{ gap: 8 }}>
@@ -494,21 +454,18 @@ export function HabitGardenScreen() {
                 <FilterChip
                   label="All"
                   active={statusFilter === 'all'}
-                  accent={chipGreen}
                   count={totalDueHabits}
                   onPress={() => setStatusFilter('all')}
                 />
                 <FilterChip
-                  label="To Do"
+                  label="To do"
                   active={statusFilter === 'todo'}
-                  accent={chipBlue}
                   count={remaining}
                   onPress={() => setStatusFilter('todo')}
                 />
                 <FilterChip
                   label="Done"
                   active={statusFilter === 'done'}
-                  accent={chipGreen}
                   count={doneDueHabits}
                   onPress={() => setStatusFilter('done')}
                 />
@@ -530,6 +487,7 @@ export function HabitGardenScreen() {
                   onPress={() => setOptionsOpen((v) => !v)}
                 />
                 {roomyControls ? historyButton : null}
+                {roomyControls ? newHabitButton : null}
               </View>
 
               {optionsOpen || timeFilter !== 'all' ? (
@@ -539,7 +497,6 @@ export function HabitGardenScreen() {
                   <FilterChip
                     label="All times"
                     active={timeFilter === 'all'}
-                    accent={chipAmber}
                     onPress={() => setTimeFilter('all')}
                   />
                   {CATEGORIES.map((cat) => (
@@ -547,15 +504,6 @@ export function HabitGardenScreen() {
                       key={cat.id}
                       label={cat.label}
                       active={timeFilter === cat.id}
-                      accent={
-                        cat.id === 'morning'
-                          ? chipAmber
-                          : cat.id === 'afternoon'
-                            ? chipBlue
-                            : cat.id === 'evening'
-                              ? chipViolet
-                              : chipGreen
-                      }
                       count={data.habits.filter((h) => h.category === cat.id).length}
                       onPress={() => setTimeFilter((prev) => (prev === cat.id ? 'all' : cat.id))}
                     />
@@ -600,13 +548,13 @@ export function HabitGardenScreen() {
                   }}
                 >
                   <TactileButton
-                    label="New Habit"
+                    label="New habit"
                     icon="add"
-                    tone="green"
+                    tone="ink"
                     onPress={() => setCreateOpen(true)}
                   />
                   <TactileButton
-                    label={loadingStarters ? 'Adding starters...' : 'Load 4 Starters'}
+                    label={loadingStarters ? 'Adding starters...' : 'Load 4 starters'}
                     icon="sparkles"
                     tone="surface"
                     disabled={loadingStarters}
@@ -624,11 +572,11 @@ export function HabitGardenScreen() {
             <TactileCard variant="inset" style={{ padding: 24, alignItems: 'center', gap: 10 }}>
               <Text style={[STUDIO_TYPE.section, { color: palette.ink, textAlign: 'center' }]}>
                 {statusFilter === 'todo' && remaining === 0
-                  ? 'All scheduled habits complete!'
+                  ? 'Everything scheduled is done'
                   : 'No habits in this view'}
               </Text>
               <TactileButton
-                label="Show All Habits"
+                label="Show all habits"
                 tone="surface"
                 onPress={() => {
                   setStatusFilter('all');
@@ -636,6 +584,18 @@ export function HabitGardenScreen() {
                 }}
               />
             </TactileCard>
+          ) : null}
+
+          {hasHabits && !roomyControls ? (
+            <TactileButton
+              label="New habit"
+              icon="add"
+              tone="surface"
+              size="lg"
+              fullWidth
+              style={{ marginTop: 8 }}
+              onPress={() => setCreateOpen(true)}
+            />
           ) : null}
 
           {visibleRestHabits.length > 0 ? (
@@ -661,17 +621,8 @@ export function HabitGardenScreen() {
                   webPointer,
                 ]}
               >
-                <Ionicons name="moon-outline" size={17} color={palette.inkSoft} />
-                <Text
-                  style={{
-                    flex: 1,
-                    fontFamily: DISPLAY_FONT,
-                    fontWeight: '800',
-                    fontSize: 15,
-                    color: palette.ink,
-                  }}
-                >
-                  Resting today ({visibleRestHabits.length})
+                <Text style={[STUDIO_TYPE.section, { flex: 1, color: palette.ink }]}>
+                  Resting today
                 </Text>
                 <Ionicons
                   name={restSectionExpanded ? 'chevron-up' : 'chevron-down'}
@@ -789,9 +740,8 @@ export function HabitGardenScreen() {
               onPress={() => setConfirmRemoveHabit(null)}
             />
             <TactileButton
-              label="Remove Habit"
-              icon="trash"
-              tone="coral"
+              label="Remove habit"
+              tone="danger"
               onPress={async () => {
                 const target = confirmRemoveHabit;
                 if (!target) return;
@@ -805,7 +755,7 @@ export function HabitGardenScreen() {
                   setConfirmRemoveHabit(null);
                   setDetailHabitId(null);
                   playSound('tap');
-                  void settleFocus(others, LIST_HEADING_ID);
+                  void settleFocus(others, STUDIO_HEADING_ID);
                 } catch (err) {
                   showError(
                     'Could not remove habit',

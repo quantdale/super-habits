@@ -24,6 +24,7 @@ import {
 import { createId } from '@/lib/id';
 import { getSaveFailureMessage } from '@/core/storage/storageSafety';
 import { useUnsavedDraft } from '@/core/ui/unsavedDrafts';
+import { changeSet } from '@/reboot/workout/workoutModel';
 import { useRebootFX } from '@/reboot/rebootFxContext';
 import {
   useRebootData,
@@ -40,6 +41,16 @@ export type LiveArenaSet = {
   durationSeconds: number;
   weightUnit: 'kg' | 'lb';
   completed: boolean;
+};
+
+/** What a finished and saved workout came to. */
+export type WorkoutSummary = {
+  routineName: string;
+  volume: number;
+  unit: 'kg' | 'lb';
+  sets: number;
+  exercises: number;
+  seconds: number;
 };
 
 type FocusIntent =
@@ -69,11 +80,21 @@ export type RebootSessionContextValue = {
   workoutStartedAtMs: number | null;
   workoutElapsedSec: number;
   workoutRestSec: number;
+  /** Length of the current rest, with any added time. */
+  workoutRestTotalSec: number;
   workoutLiveSets: Record<string, LiveArenaSet[]>;
   /** The unit of the active session, kept from its start; otherwise the current setting. */
   workoutSessionUnit: 'kg' | 'lb';
-  expandedDemoExId: string | null;
-  setExpandedDemoExId: React.Dispatch<React.SetStateAction<string | null>>;
+  /** The exercise the session is on. */
+  workoutExerciseId: string | null;
+  setWorkoutExerciseId: (exId: string) => void;
+  /** False while a running session is put aside to use the rest of the app. */
+  workoutOpen: boolean;
+  setWorkoutOpen: (open: boolean) => void;
+  /** Kept after the session is saved, until the user closes it. */
+  workoutSummary: WorkoutSummary | null;
+  closeWorkoutSummary: () => void;
+  finishWorkoutSession: (summary: WorkoutSummary) => void;
   startWorkoutSession: (routine: RoutineWithExercises) => void;
   cancelWorkoutSession: () => void;
   toggleWorkoutSet: (exId: string, idx: number) => void;
@@ -187,7 +208,10 @@ export function RebootSessionProvider({ children }: { children: React.ReactNode 
   const [workoutLiveSets, setWorkoutLiveSets] = useState<Record<string, LiveArenaSet[]>>({});
   const [startedInUnit, setStartedInUnit] = useState<'kg' | 'lb' | null>(null);
   const workoutSessionUnit = startedInUnit ?? data.workoutWeightUnit;
-  const [expandedDemoExId, setExpandedDemoExId] = useState<string | null>(null);
+  const [workoutRestTotalSec, setWorkoutRestTotalSec] = useState(0);
+  const [workoutExerciseId, setWorkoutExerciseId] = useState<string | null>(null);
+  const [workoutOpen, setWorkoutOpen] = useState(false);
+  const [workoutSummary, setWorkoutSummary] = useState<WorkoutSummary | null>(null);
   const restChimedRef = useRef(false);
 
   // Shared wall-clock ticker while either Focus or Workout is active (P11).
@@ -497,7 +521,9 @@ export function RebootSessionProvider({ children }: { children: React.ReactNode 
       setWorkoutStartedAtMs(now);
       setNowMs(now);
       setWorkoutRestEndMs(null);
-      setExpandedDemoExId(routine.exercises[0]?.id ?? null);
+      setWorkoutExerciseId(routine.exercises[0]?.id ?? null);
+      setWorkoutSummary(null);
+      setWorkoutOpen(true);
       setActiveRoutine(routine);
     },
     [playSound, data.workoutWeightUnit],
@@ -510,8 +536,19 @@ export function RebootSessionProvider({ children }: { children: React.ReactNode 
     setWorkoutRestEndMs(null);
     setWorkoutLiveSets({});
     setStartedInUnit(null);
-    setExpandedDemoExId(null);
+    setWorkoutExerciseId(null);
+    setWorkoutOpen(false);
   }, []);
+
+  const finishWorkoutSession = useCallback(
+    (summary: WorkoutSummary) => {
+      cancelWorkoutSession();
+      setWorkoutSummary(summary);
+      playSound('fanfare');
+    },
+    [cancelWorkoutSession, playSound],
+  );
+  const closeWorkoutSummary = useCallback(() => setWorkoutSummary(null), []);
 
   const toggleWorkoutSet = useCallback(
     (exId: string, idx: number) => {
@@ -539,6 +576,7 @@ export function RebootSessionProvider({ children }: { children: React.ReactNode 
         const now = Date.now();
         restChimedRef.current = false;
         setNowMs(now);
+        setWorkoutRestTotalSec(restSeconds);
         setWorkoutRestEndMs(now + restSeconds * 1000);
       } else {
         playSound('tap');
@@ -550,13 +588,10 @@ export function RebootSessionProvider({ children }: { children: React.ReactNode 
   const updateWorkoutSetField = useCallback(
     (exId: string, idx: number, field: 'weight' | 'reps' | 'durationSeconds', delta: number) => {
       playSound('tick');
-      setWorkoutLiveSets((prev) => {
-        const rows = [...(prev[exId] ?? [])];
-        const cur = rows[idx];
-        if (!cur) return prev;
-        rows[idx] = { ...cur, [field]: Math.max(0, cur[field] + delta) };
-        return { ...prev, [exId]: rows };
-      });
+      setWorkoutLiveSets((prev) => ({
+        ...prev,
+        [exId]: changeSet(prev[exId] ?? [], idx, field, delta),
+      }));
     },
     [playSound],
   );
@@ -596,6 +631,7 @@ export function RebootSessionProvider({ children }: { children: React.ReactNode 
       playSound('tick');
       const now = Date.now();
       setNowMs(now);
+      setWorkoutRestTotalSec((total) => Math.max(0, total + deltaSec));
       setWorkoutRestEndMs((prev) => {
         const base = prev !== null && prev > now ? prev : now;
         const next = base + deltaSec * 1000;
@@ -626,10 +662,16 @@ export function RebootSessionProvider({ children }: { children: React.ReactNode 
       workoutStartedAtMs,
       workoutElapsedSec,
       workoutRestSec,
+      workoutRestTotalSec,
       workoutLiveSets,
       workoutSessionUnit,
-      expandedDemoExId,
-      setExpandedDemoExId,
+      workoutExerciseId,
+      setWorkoutExerciseId,
+      workoutOpen,
+      setWorkoutOpen,
+      workoutSummary,
+      closeWorkoutSummary,
+      finishWorkoutSession,
       startWorkoutSession,
       cancelWorkoutSession,
       toggleWorkoutSet,
@@ -653,9 +695,16 @@ export function RebootSessionProvider({ children }: { children: React.ReactNode 
       workoutStartedAtMs,
       workoutElapsedSec,
       workoutRestSec,
+      workoutRestTotalSec,
       workoutLiveSets,
       workoutSessionUnit,
-      expandedDemoExId,
+      workoutExerciseId,
+      setWorkoutExerciseId,
+      workoutOpen,
+      setWorkoutOpen,
+      workoutSummary,
+      closeWorkoutSummary,
+      finishWorkoutSession,
       startWorkoutSession,
       cancelWorkoutSession,
       toggleWorkoutSet,

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Platform, Pressable, Text, View, useWindowDimensions, type ViewStyle } from 'react-native';
+import { Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppNavigation } from '@/core/providers/navigationContext';
 import {
@@ -9,20 +9,14 @@ import {
 } from '@/features/pomodoro/pomodoro.domain';
 import { useTextScale, useTightText } from '@/core/ui/useTextScale';
 import { timestampToLocalDateKey } from '@/lib/time';
-import { STUDIO_LAYOUT, STUDIO_TYPE, useWorldTheme } from '@/reboot/theme';
+import { STUDIO_LAYOUT, STUDIO_RADIUS, STUDIO_TYPE, useWorldTheme } from '@/reboot/theme';
 import { useRebootData } from '@/reboot/store/useRebootData';
 import { useRebootSession, type FocusSoundscapeId } from '@/reboot/store/useRebootSession';
 import { useRebootFX } from '@/reboot/rebootFxContext';
-import {
-  LiveSoundBars,
-  StudioHeader,
-  TactileButton,
-  TactileCard,
-} from '@/reboot/components/TactileKit';
-import { pressedProps } from '@/reboot/components/pressedProps';
+import { FilterChip, LiveSoundBars, TactileButton } from '@/reboot/components/TactileKit';
 import { focusRowControl, rowNativeId } from '@/reboot/components/rowFocus';
-import { V2ModalDialog } from '@/reboot/components/V2ModalDialog';
-import { FocusDial } from '@/reboot/focus/FocusDial';
+import { V2DialogHeader, V2ModalDialog } from '@/reboot/components/V2ModalDialog';
+import { FocusSky, NIGHT } from '@/reboot/focus/FocusSky';
 import { TaskPicker } from '@/reboot/focus/TaskPicker';
 import { useSoundscape } from '@/reboot/focus/useSoundscape';
 
@@ -33,32 +27,12 @@ const MAX_MINUTES = 120;
 const SOUNDSCAPES: {
   id: FocusSoundscapeId;
   label: string;
-  icon: keyof typeof Ionicons.glyphMap;
 }[] = [
-  { id: 'silent', label: 'Off', icon: 'volume-mute' },
-  { id: 'rain', label: 'Warm rain', icon: 'rainy' },
-  { id: 'hum', label: 'Deep hum', icon: 'radio' },
-  { id: 'vinyl', label: 'Cozy cafe', icon: 'cafe' },
+  { id: 'silent', label: 'Off' },
+  { id: 'rain', label: 'Warm rain' },
+  { id: 'hum', label: 'Deep hum' },
+  { id: 'vinyl', label: 'Cozy cafe' },
 ];
-
-// The stage is dark in every world, so its inks do not follow the palette.
-const STAGE_INK = '#FFFFFF';
-const STAGE_INK_SOFT = 'rgba(255,255,255,0.76)';
-const STAGE_VOLT = '#CAF63A';
-const STAGE_PRIMARY = { customColor: '#7C4DFF', customDeep: '#4E2BB8' };
-const STAGE_CONTROL: ViewStyle = {
-  minWidth: STUDIO_LAYOUT.target,
-  minHeight: STUDIO_LAYOUT.target,
-  paddingHorizontal: 14,
-  borderRadius: 14,
-  flexDirection: 'row',
-  alignItems: 'center',
-  justifyContent: 'center',
-  gap: 6,
-  backgroundColor: 'rgba(255,255,255,0.09)',
-  borderWidth: 1.5,
-  borderColor: 'rgba(255,255,255,0.16)',
-};
 
 type ExtraRow = 'sound' | 'history';
 
@@ -88,7 +62,6 @@ export function FocusObservatoryScreen() {
   const isWeb = Platform.OS === 'web';
 
   const [dialog, setDialog] = useState<'tasks' | 'discard' | null>(null);
-  const [presetsOpen, setPresetsOpen] = useState(false);
   // Until someone opens or closes a row, only a wide idle screen has room for history.
   const [openRow, setOpenRow] = useState<ExtraRow | 'none' | null>(null);
 
@@ -108,16 +81,18 @@ export function FocusObservatoryScreen() {
     .slice(0, 8);
   const sound = SOUNDSCAPES.find((option) => option.id === soundscape) ?? SOUNDSCAPES[0];
 
-  // Leave the controls below the clock on screen before spending height on artwork.
-  const chrome = (width >= STUDIO_LAYOUT.railBreakpoint ? 470 : 600) + (longOver ? 68 : 0);
-  const dialSize = Math.round(Math.min(width - 120, 320, Math.max(172, height - chrome)));
+  // Leave the controls below the scene on screen before spending height on artwork.
+  const chrome = (width >= STUDIO_LAYOUT.railBreakpoint ? 290 : 352) + (longOver ? 60 : 0);
+  const skyHeight = Math.round(Math.max(312, Math.min(isWide ? 520 : 440, height - chrome)));
 
   // Paused text names the same time as the dial, which counts down.
-  const caption = over
-    ? `${durationMin} min done, ${running ? 'still counting' : 'paused'}`
-    : running
-      ? `Running, ${durationMin} min session`
-      : `Paused, ${formatFocusClock(durationMin * 60 - elapsedSec)} left`;
+  const caption = !live
+    ? 'Ready when you are'
+    : over
+      ? `${durationMin} min done, ${running ? 'still counting' : 'paused'}`
+      : running
+        ? `Running, ${durationMin} min session`
+        : `Paused, ${formatFocusClock(durationMin * 60 - elapsedSec)} left`;
   const notice =
     focusNotice === 'kept'
       ? 'Your session is still going. Change its task here, or finish it first.'
@@ -139,44 +114,33 @@ export function FocusObservatoryScreen() {
       delta < 0
         ? Math.min(durationMin, Math.max(MIN_MINUTES, durationMin + delta))
         : Math.max(durationMin, Math.min(MAX_MINUTES, durationMin + delta));
-    const disabled = next === durationMin;
     return (
-      <Pressable
-        accessibilityRole="button"
+      <TactileButton
+        icon={delta < 0 ? 'remove' : 'add'}
         accessibilityLabel={`${delta < 0 ? 'Decrease' : 'Increase'} focus duration by 5 minutes`}
-        accessibilityState={{ disabled }}
-        disabled={disabled}
+        tone="surface"
+        size="sm"
+        disabled={next === durationMin}
         onPress={() => setMinutes(next)}
-        style={[STAGE_CONTROL, { opacity: disabled ? 0.45 : 1 }]}
-      >
-        <Text style={[STUDIO_TYPE.label, { color: STAGE_INK }]}>
-          {delta < 0 ? '−5 min' : '+5 min'}
-        </Text>
-      </Pressable>
+      />
     );
   };
 
-  const secondary = {
-    customColor: palette.darkStageCard,
-    customDeep: 'rgba(255,255,255,0.24)',
-  };
   const action = {
-    size: 'lg',
+    size: 'xl',
     fullWidth: true,
     disabled: saving,
     style: tight ? null : { flex: 1 },
   } as const;
-  // Leaves room for the amount beside Finish on a phone.
-  const longAction = longOver ? ({ size: 'md' } as const) : null;
   const quietAction = (label: string, onPress: () => void) => (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled: saving }}
       disabled={saving}
       onPress={onPress}
-      style={{ minHeight: STUDIO_LAYOUT.target, paddingHorizontal: 8, justifyContent: 'center' }}
+      style={{ minHeight: STUDIO_LAYOUT.target, paddingHorizontal: 6, justifyContent: 'center' }}
     >
-      <Text style={[STUDIO_TYPE.label, { color: STAGE_INK, textDecorationLine: 'underline' }]}>
+      <Text style={[STUDIO_TYPE.label, { color: palette.ink, textDecorationLine: 'underline' }]}>
         {label}
       </Text>
     </Pressable>
@@ -191,148 +155,98 @@ export function FocusObservatoryScreen() {
         playSound('tap');
         setDialog('tasks');
       }}
-      style={{ width: '100%' }}
+      style={{
+        flexDirection: 'row',
+        flexWrap: tight ? 'wrap' : 'nowrap',
+        alignItems: 'flex-start',
+        gap: 12,
+      }}
     >
+      <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: tight ? '100%' : 0, gap: 2 }}>
+        <Text style={[STUDIO_TYPE.label, { color: NIGHT.soft }]}>Focusing on</Text>
+        <Text
+          numberOfLines={tight ? undefined : 3}
+          style={[STUDIO_TYPE.section, { lineHeight: 25, color: NIGHT.ink }]}
+        >
+          {target?.title ?? 'Anything you like'}
+        </Text>
+        {live && target && !targetIsOpen ? (
+          <Text style={[STUDIO_TYPE.label, { color: NIGHT.soft }]}>
+            No longer in your open tasks
+          </Text>
+        ) : null}
+      </View>
       <View
         style={{
-          minHeight: 44,
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 12,
+          minHeight: STUDIO_LAYOUT.target,
+          justifyContent: 'center',
+          paddingHorizontal: 16,
+          borderRadius: STUDIO_RADIUS.pill,
+          backgroundColor: NIGHT.control,
         }}
       >
-        <Text style={[STUDIO_TYPE.label, { flexShrink: 1, color: '#C6B0FF' }]}>Focusing on</Text>
-        <View style={[STAGE_CONTROL, { borderColor: 'rgba(169,139,255,0.55)' }]}>
-          <Text style={[STUDIO_TYPE.label, { color: STAGE_INK }]}>
-            {target ? 'Change' : 'Choose'}
-          </Text>
-        </View>
-      </View>
-      {/* Full width, so a long title is readable instead of cut beside the button. */}
-      <Text
-        numberOfLines={tight ? undefined : 4}
-        style={[STUDIO_TYPE.section, { color: STAGE_INK }]}
-      >
-        {target?.title ?? 'No task linked'}
-      </Text>
-      {live && target && !targetIsOpen ? (
-        <Text style={[STUDIO_TYPE.label, { color: STAGE_INK_SOFT }]}>
-          No longer in your open tasks
+        <Text style={[STUDIO_TYPE.label, { color: NIGHT.ink }]}>
+          {target ? 'Change' : 'Choose task'}
         </Text>
-      ) : null}
+      </View>
     </Pressable>
   );
 
   const durationControls = (
-    <View style={{ alignItems: 'center', gap: 8 }}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 }}>
-        {stepper(-5)}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Presets"
-          aria-expanded={presetsOpen}
-          onPress={() => {
-            playSound('tap');
-            setPresetsOpen(!presetsOpen);
-          }}
-          style={STAGE_CONTROL}
-        >
-          <Text style={[STUDIO_TYPE.label, { color: STAGE_INK }]}>Presets</Text>
-          <Ionicons
-            name={presetsOpen ? 'chevron-up' : 'chevron-down'}
-            size={16}
-            color={STAGE_INK}
-          />
-        </Pressable>
-        {stepper(5)}
-      </View>
-      {presetsOpen ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 }}>
-          {PRESETS.map((minutes) => {
-            const selected = minutes === durationMin;
-            return (
-              <Pressable
-                key={minutes}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                {...pressedProps(selected)}
-                onPress={() => setMinutes(minutes)}
-                style={[
-                  STAGE_CONTROL,
-                  { paddingHorizontal: 10 },
-                  selected
-                    ? { backgroundColor: STAGE_PRIMARY.customColor, borderColor: '#D9CBFF' }
-                    : null,
-                ]}
-              >
-                <Text style={[STUDIO_TYPE.label, { color: STAGE_INK }]}>{minutes} min</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      ) : null}
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 }}>
+      {stepper(-5)}
+      {PRESETS.map((minutes) => (
+        <FilterChip
+          key={minutes}
+          choice
+          label={`${minutes}`}
+          accessibilityLabel={`${minutes} minutes`}
+          active={minutes === durationMin}
+          onPress={() => setMinutes(minutes)}
+        />
+      ))}
+      {stepper(5)}
     </View>
   );
 
   const timer = (
     <>
-      <FocusDial
-        size={dialSize}
-        elapsedSec={elapsedSec}
-        durationMin={durationMin}
-        dimmed={phase === 'paused'}
-      />
-      {live ? (
-        <View accessibilityLiveRegion="polite" style={{ alignItems: 'center', gap: 2 }}>
-          <Text style={[STUDIO_TYPE.label, { color: over ? STAGE_VOLT : STAGE_INK_SOFT }]}>
-            {caption}
-          </Text>
-          {notice ? (
-            <Text style={[STUDIO_TYPE.label, { color: STAGE_INK, textAlign: 'center' }]}>
-              {notice}
-            </Text>
-          ) : null}
-        </View>
-      ) : (
-        durationControls
-      )}
-
+      {notice ? (
+        <Text
+          accessibilityLiveRegion="polite"
+          style={[STUDIO_TYPE.label, { color: palette.ink, textAlign: 'center' }]}
+        >
+          {notice}
+        </Text>
+      ) : null}
+      {live ? null : durationControls}
       <View
         nativeID={rowNativeId(TIMER_ACTIONS)}
-        style={{
-          flexDirection: tight ? 'column' : 'row',
-          gap: 10,
-          width: '100%',
-          maxWidth: 420,
-        }}
+        style={{ flexDirection: tight ? 'column' : 'row', gap: 10, width: '100%' }}
       >
         {live ? (
           <>
             <TactileButton
               {...action}
-              {...(running || over ? secondary : STAGE_PRIMARY)}
-              {...longAction}
+              tone={running || over ? 'surface' : 'ink'}
               label={running ? 'Pause' : 'Resume'}
               icon={running ? 'pause' : 'play'}
               onPress={() => void dispatchFocus({ kind: running ? 'pause' : 'resume' })}
             />
             <TactileButton
               {...action}
-              {...(over ? { tone: 'volt' as const } : running ? STAGE_PRIMARY : secondary)}
-              {...longAction}
+              tone={running || over ? 'ink' : 'surface'}
               style={tight ? null : { flex: longOver ? 1.3 : 1 }}
               label={
                 saving ? 'Saving…' : longOver ? `Finish ${formatFocusAmount(elapsedSec)}` : 'Finish'
               }
-              icon={longOver ? undefined : 'checkmark-circle'}
+              icon={longOver ? undefined : 'checkmark'}
               onPress={() => void dispatchFocus({ kind: 'finish' })}
             />
           </>
         ) : (
           <TactileButton
             {...action}
-            {...STAGE_PRIMARY}
             disabled={!idle || saving}
             label={saving ? 'Saving…' : 'Start'}
             icon="play"
@@ -341,16 +255,13 @@ export function FocusObservatoryScreen() {
         )}
       </View>
       {longOver ? (
-        <View style={{ width: '100%', maxWidth: 420 }}>
-          <TactileButton
-            {...secondary}
-            size="md"
-            fullWidth
-            disabled={saving}
-            label={`Finish with the planned ${formatFocusAmount(durationMin * 60)}`}
-            onPress={() => void dispatchFocus({ kind: 'finish', plannedOnly: true })}
-          />
-        </View>
+        <TactileButton
+          tone="surface"
+          fullWidth
+          disabled={saving}
+          label={`Finish with the planned ${formatFocusAmount(durationMin * 60)}`}
+          onPress={() => void dispatchFocus({ kind: 'finish', plannedOnly: true })}
+        />
       ) : null}
 
       <View
@@ -365,7 +276,7 @@ export function FocusObservatoryScreen() {
           quietAction('Discard session', () => setDialog('discard'))
         ) : (
           <>
-            <Text style={[STUDIO_TYPE.label, { color: STAGE_INK_SOFT }]}>
+            <Text style={[STUDIO_TYPE.label, { fontWeight: '500', color: palette.inkSoft }]}>
               Done without the timer?
             </Text>
             {quietAction(`Log ${durationMin}m`, () => void dispatchFocus({ kind: 'manual' }))}
@@ -389,17 +300,15 @@ export function FocusObservatoryScreen() {
       aria-expanded={props.expanded}
       onPress={props.onPress}
       style={{
-        minHeight: 52,
-        paddingHorizontal: 16,
+        minHeight: 60,
+        paddingHorizontal: 4,
         paddingVertical: 8,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 10,
       }}
     >
-      <Text style={[STUDIO_TYPE.body, { fontWeight: '700', color: palette.ink }]}>
-        {props.label}
-      </Text>
+      <Text style={[STUDIO_TYPE.name, { color: palette.ink }]}>{props.label}</Text>
       {props.children}
       <Text style={[STUDIO_TYPE.label, { flex: 1, textAlign: 'right', color: palette.inkSoft }]}>
         {props.value}
@@ -412,68 +321,40 @@ export function FocusObservatoryScreen() {
     icon: expandedRow === id ? ('chevron-up' as const) : ('chevron-down' as const),
     onPress: () => toggleRow(id),
   });
-  const divider = { borderTopWidth: 1, borderTopColor: palette.border };
+  const divider = { borderBottomWidth: 1, borderBottomColor: palette.border };
 
   const extras = (
-    <TactileCard variant="raised" style={{ width: '100%' }}>
-      {row({
-        label: 'Soundscape',
-        value: sound.label,
-        ...disclosure('sound'),
-        children:
-          isWeb && soundscape !== 'silent' ? <LiveSoundBars active color={palette.violet} /> : null,
-      })}
-      {expandedRow === 'sound' ? (
-        <View style={{ paddingHorizontal: 16, paddingBottom: 14, gap: 8 }}>
-          {!isWeb ? (
-            <Text style={[STUDIO_TYPE.label, { color: palette.inkSoft }]}>
-              Soundscapes play in the browser version only.
-            </Text>
-          ) : null}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {SOUNDSCAPES.map((option) => {
-              const selected = option.id === soundscape;
-              const disabled = !isWeb && option.id !== 'silent';
-              return (
-                <Pressable
+    <View>
+      <View style={divider}>
+        {row({
+          label: 'Soundscape',
+          value: sound.label,
+          ...disclosure('sound'),
+          children:
+            isWeb && soundscape !== 'silent' ? <LiveSoundBars active color={palette.ink} /> : null,
+        })}
+        {expandedRow === 'sound' ? (
+          <View style={{ paddingHorizontal: 4, paddingBottom: 18, gap: 8 }}>
+            {!isWeb ? (
+              <Text style={[STUDIO_TYPE.label, { color: palette.inkSoft }]}>
+                Soundscapes play in the browser version only.
+              </Text>
+            ) : null}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {SOUNDSCAPES.map((option) => (
+                <FilterChip
                   key={option.id}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected, disabled }}
-                  {...pressedProps(selected)}
-                  disabled={disabled}
-                  onPress={() => {
-                    playSound('tap');
-                    setFocusSoundscape(option.id);
-                  }}
-                  style={{
-                    flexGrow: 1,
-                    flexBasis: '45%',
-                    minHeight: 48,
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 8,
-                    paddingHorizontal: 12,
-                    borderRadius: 14,
-                    opacity: disabled ? 0.45 : 1,
-                    backgroundColor: selected ? palette.violetSoft : palette.surfaceSubtle,
-                    borderWidth: 1.5,
-                    borderColor: selected ? palette.violet : 'transparent',
-                  }}
-                >
-                  <Ionicons
-                    name={option.icon}
-                    size={18}
-                    color={selected ? palette.violet : palette.inkSoft}
-                  />
-                  <Text style={[STUDIO_TYPE.label, { flexShrink: 1, color: palette.ink }]}>
-                    {option.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
+                  choice
+                  label={option.label}
+                  active={option.id === soundscape}
+                  disabled={!isWeb && option.id !== 'silent'}
+                  onPress={() => setFocusSoundscape(option.id)}
+                />
+              ))}
+            </View>
           </View>
-        </View>
-      ) : null}
+        ) : null}
+      </View>
       <View style={divider}>
         {row({
           label: 'History',
@@ -481,7 +362,7 @@ export function FocusObservatoryScreen() {
           ...disclosure('history'),
         })}
         {expandedRow === 'history' ? (
-          <View style={{ paddingHorizontal: 16, paddingBottom: 14, gap: 12 }}>
+          <View style={{ paddingHorizontal: 4, paddingBottom: 18, gap: 14 }}>
             {recentSessions.length === 0 ? (
               <Text style={[STUDIO_TYPE.body, { color: palette.inkSoft }]}>
                 Sessions you finish will appear here.
@@ -490,7 +371,7 @@ export function FocusObservatoryScreen() {
               recentSessions.map((session) => (
                 <View key={session.id} style={{ flexDirection: 'row', gap: 12 }}>
                   <View style={{ flex: 1 }}>
-                    <Text style={[STUDIO_TYPE.body, { color: palette.ink }]}>
+                    <Text style={[STUDIO_TYPE.name, { color: palette.ink }]}>
                       {session.linked_todo_title || 'Focus session'}
                     </Text>
                     <Text style={[STUDIO_TYPE.label, { color: palette.inkSoft }]}>
@@ -503,7 +384,7 @@ export function FocusObservatoryScreen() {
                       })}
                     </Text>
                   </View>
-                  <Text style={[STUDIO_TYPE.body, { fontWeight: '700', color: palette.violet }]}>
+                  <Text style={[STUDIO_TYPE.name, { color: palette.ink }]}>
                     {Math.max(1, Math.round(session.duration_seconds / 60))}m
                   </Text>
                 </View>
@@ -520,42 +401,40 @@ export function FocusObservatoryScreen() {
           onPress: () => openSettings('focus'),
         })}
       </View>
-    </TactileCard>
+    </View>
   );
 
   return (
     <View>
-      <StudioHeader title="Focus" />
       <View
         style={{
           flexDirection: isWide ? 'row' : 'column',
-          alignItems: 'flex-start',
-          gap: isWide ? 20 : 12,
+          alignItems: isWide ? 'flex-start' : 'stretch',
+          gap: isWide ? 32 : 12,
         }}
       >
-        <TactileCard
-          variant="darkStage"
-          style={{
-            width: isWide ? undefined : '100%',
-            flex: isWide ? 1.4 : undefined,
-            padding: isWide ? 24 : 16,
-            gap: 12,
-            alignItems: 'center',
-          }}
-        >
-          {attribution}
+        <View style={{ flex: isWide ? 1.4 : undefined, minWidth: 0, gap: 12 }}>
+          <FocusSky
+            height={skyHeight}
+            elapsedSec={elapsedSec}
+            durationMin={durationMin}
+            dimmed={phase === 'paused'}
+            caption={caption}
+          >
+            {attribution}
+          </FocusSky>
           {phase === 'error' ? (
-            <View accessibilityRole="alert" style={{ alignItems: 'center', gap: 12, padding: 16 }}>
-              <Text style={[STUDIO_TYPE.body, { color: STAGE_INK, textAlign: 'center' }]}>
+            <View accessibilityRole="alert" style={{ gap: 12, padding: 4 }}>
+              <Text style={[STUDIO_TYPE.body, { color: palette.ink }]}>
                 Your timer could not be read. Anything you started is still saved.
               </Text>
-              <TactileButton label="Try again" {...STAGE_PRIMARY} onPress={retryFocusRecovery} />
+              <TactileButton label="Try again" onPress={retryFocusRecovery} />
             </View>
           ) : (
             timer
           )}
-        </TactileCard>
-        <View style={isWide ? { flex: 1 } : { width: '100%' }}>{extras}</View>
+        </View>
+        <View style={isWide ? { flex: 1, minWidth: 0 } : null}>{extras}</View>
       </View>
 
       {dialog === 'tasks' ? (
@@ -575,21 +454,23 @@ export function FocusObservatoryScreen() {
       <V2ModalDialog
         visible={dialog === 'discard' && live}
         title="Discard this session?"
-        scroll
+        maxWidth={440}
         onClose={() => setDialog(null)}
-      >
-        <TactileCard variant="hero" style={{ width: '100%', maxWidth: 420, padding: 20, gap: 14 }}>
-          <Text accessibilityRole="header" style={[STUDIO_TYPE.section, { color: palette.ink }]}>
-            Discard this session?
-          </Text>
-          <Text style={[STUDIO_TYPE.body, { color: palette.inkSoft }]}>
-            {formatFocusClock(elapsedSec)} of focus will not be logged.
-          </Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+        header={
+          <V2DialogHeader
+            title="Discard this session?"
+            closeLabel="Close discard session"
+            onClose={() => setDialog(null)}
+          />
+        }
+        footer={
+          <View
+            style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 10 }}
+          >
             <TactileButton label="Keep session" tone="surface" onPress={() => setDialog(null)} />
             <TactileButton
               label="Discard"
-              tone="coral"
+              tone="danger"
               onPress={() => {
                 setDialog(null);
                 // The button that opened this dialog leaves with the session, so go to Start.
@@ -599,7 +480,11 @@ export function FocusObservatoryScreen() {
               }}
             />
           </View>
-        </TactileCard>
+        }
+      >
+        <Text style={[STUDIO_TYPE.body, { color: palette.inkSoft }]}>
+          {formatFocusClock(elapsedSec)} of focus will not be logged.
+        </Text>
       </V2ModalDialog>
     </View>
   );

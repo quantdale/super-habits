@@ -1,11 +1,11 @@
-@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500;1,9..144,600&family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --sh-reboot-bg: #f5f0e6;
+  --sh-reboot-bg: #fbf8f2;
   --sh-reboot-dot: rgba(27, 25, 36, 0.04);
   --sh-focus-ring: #2d5bcf;
 }
@@ -16,7 +16,7 @@ body,
   margin: 0;
   padding: 0;
   height: 100%;
-  background-color: var(--sh-reboot-bg, #f5f0e6);
+  background-color: var(--sh-reboot-bg, #fbf8f2);
   font-family:
     'Plus Jakarta Sans',
     -apple-system,
@@ -40,7 +40,7 @@ body,
   font-variant-numeric: tabular-nums;
 }
 
-/* Tactile studio micro-motion */
+/* Studio micro-motion */
 @keyframes shFloatSlow {
   0%,
   100% {

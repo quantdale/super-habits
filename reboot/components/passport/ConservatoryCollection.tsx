@@ -14,7 +14,7 @@ import {
 import { TASKS_PER_PLANT } from '@/reboot/progression/taskConservatory';
 import { useRebootFX } from '@/reboot/rebootFxContext';
 import { useRebootData } from '@/reboot/store/useRebootData';
-import { STUDIO_TYPE, useWorldTheme } from '@/reboot/theme';
+import { STUDIO_RADIUS, STUDIO_TYPE, useWorldTheme } from '@/reboot/theme';
 import { CollectionCard, CollectionGrid, CollectionHeading, CurrentCard } from './CollectionCards';
 import {
   DISCOVERY_ORDER_BY_ID,
@@ -61,7 +61,7 @@ export function ConservatoryCollection({ onOpen }: { onOpen: (id: PlantSpeciesId
   const left = `${activePlant.tasksRemaining} more to finish it`;
 
   return (
-    <View style={{ gap: 14 }}>
+    <View style={{ gap: 16 }}>
       <CurrentCard
         label={`Growing now, ${activePlant.species.name}. ${progress}, ${left}. Open specimen details.`}
         overline="Growing now"
@@ -95,7 +95,6 @@ export function ConservatoryCollection({ onOpen }: { onOpen: (id: PlantSpeciesId
             key={id}
             label={id === 'all' ? 'All' : WING_LABELS[id]}
             active={wing === id}
-            accent={palette.green}
             onPress={() => setWing(id)}
           />
         ))}
@@ -140,12 +139,9 @@ export function ConservatoryCollection({ onOpen }: { onOpen: (id: PlantSpeciesId
       {undiscovered.length > 0 ? (
         <View
           style={{
-            gap: 8,
-            padding: 12,
-            borderRadius: 18,
-            borderWidth: 1,
-            borderStyle: 'dashed',
-            borderColor: palette.borderStrong,
+            gap: 12,
+            padding: 16,
+            borderRadius: STUDIO_RADIUS.card,
             backgroundColor: palette.surface,
           }}
         >

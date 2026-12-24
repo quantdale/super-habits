@@ -5,9 +5,13 @@ import type { CalorieEntry } from '@/core/db/types';
 import { useAppNavigation } from '@/core/providers/navigationContext';
 import { getSaveFailureMessage } from '@/core/storage/storageSafety';
 import { useTextScale } from '@/core/ui/useTextScale';
-import { LivingCulinaryTable, LowPolyBentoDish } from '@/reboot/components/LivingCulinaryTable';
-import { TactileButton, TactileCard, WaterVesselWidget } from '@/reboot/components/TactileKit';
-import { V2ModalDialog } from '@/reboot/components/V2ModalDialog';
+import {
+  LowPolyBentoDish,
+  MacroVessels,
+  NutritionHero,
+} from '@/reboot/components/LivingCulinaryTable';
+import { TactileButton, WaterVesselWidget } from '@/reboot/components/TactileKit';
+import { V2DialogHeader, V2ModalDialog } from '@/reboot/components/V2ModalDialog';
 import { FoodIconTile } from '@/reboot/nutrition/FoodAtlasCard';
 import { matchFoodIconForMealName } from '@/reboot/nutrition/foodAtlas';
 import { LogFoodSheet, type LogFoodView, type MealDraft } from '@/reboot/nutrition/LogFoodSheet';
@@ -15,7 +19,7 @@ import { MEAL_COURSES, macroSummary, suggestedCourse } from '@/reboot/nutrition/
 import { computeCulinaryTableState, type MealCourseId } from '@/reboot/progression/livingWorlds';
 import { useRebootFX } from '@/reboot/rebootFxContext';
 import { useRebootData } from '@/reboot/store/useRebootData';
-import { STUDIO_LAYOUT, STUDIO_TYPE, useWorldTheme } from '@/reboot/theme';
+import { STUDIO_LAYOUT, STUDIO_TYPE, mixHex, useWorldTheme } from '@/reboot/theme';
 
 const MEALS_HEADING_ID = 'nutrition-meals-heading';
 /** Space under the bars in the 7-day chart: padding, the day label and its gap. */
@@ -85,7 +89,7 @@ export function FlavorKitchenScreen() {
     if (source === 'entry') {
       triggerBurst({
         title: 'Food logged',
-        subtitle: `${meal.foodName} · ${meal.calories.toLocaleString()} kcal`,
+        subtitle: `${meal.foodName}, ${meal.calories.toLocaleString()} kcal`,
         color: palette.amber,
       });
     }
@@ -126,8 +130,18 @@ export function FlavorKitchenScreen() {
     />
   );
 
+  const hero = (
+    <NutritionHero
+      table={table}
+      isWide={isWide}
+      onEditGoals={() => openSettings('nutrition')}
+      onLogFood={() => openLog()}
+    />
+  );
+  const macros = <MacroVessels table={table} textScale={textScale} mealPulseKey={mealPulseKey} />;
+
   const meals = (
-    <TactileCard style={{ paddingHorizontal: tight ? 10 : 14, paddingTop: 10, paddingBottom: 6 }}>
+    <View>
       <View
         style={{
           flexDirection: 'row',
@@ -144,7 +158,7 @@ export function FlavorKitchenScreen() {
         >
           Today’s meals
         </Text>
-        <View style={{ flexDirection: 'row', marginRight: -10 }}>
+        <View style={{ flexDirection: 'row', marginRight: -16 }}>
           <TactileButton
             label="Recent"
             icon={isWide ? 'time-outline' : undefined}
@@ -167,7 +181,7 @@ export function FlavorKitchenScreen() {
       {MEAL_COURSES.map(({ id, label: name }) => {
         const course = table.courses[id];
         return (
-          <View key={id} style={{ borderTopWidth: 1, borderColor: palette.border }}>
+          <View key={id} style={{ borderBottomWidth: 1, borderColor: palette.border }}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`Log ${name}, ${course.count} ${
@@ -179,11 +193,11 @@ export function FlavorKitchenScreen() {
               }}
               style={[
                 {
-                  minHeight: 52,
+                  minHeight: 64,
                   flexDirection: 'row',
                   alignItems: 'center',
-                  gap: 10,
-                  paddingVertical: 4,
+                  gap: 14,
+                  paddingVertical: 8,
                 },
                 pointer,
               ]}
@@ -194,22 +208,30 @@ export function FlavorKitchenScreen() {
               <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', columnGap: 10 }}>
                 <Text
                   style={{
-                    ...STUDIO_TYPE.body,
+                    ...STUDIO_TYPE.name,
                     flexGrow: 1,
-                    fontWeight: '800',
                     color: palette.ink,
                   }}
                 >
                   {name}
                 </Text>
                 {course.count ? (
-                  <Text style={{ ...STUDIO_TYPE.body, fontWeight: '800', color: palette.ink }}>
+                  <Text style={{ ...STUDIO_TYPE.name, color: palette.ink }}>
                     {course.totalCalories.toLocaleString()} kcal
                   </Text>
                 ) : null}
               </View>
-              <View style={{ width: 44, alignItems: 'center' }}>
-                <Ionicons name="add-circle" size={24} color={palette.amber} />
+              <View
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 20,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: palette.surfaceSubtle,
+                }}
+              >
+                <Ionicons name="add" size={20} color={palette.ink} />
               </View>
             </Pressable>
 
@@ -219,9 +241,9 @@ export function FlavorKitchenScreen() {
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
-                  gap: tight ? 0 : 10,
-                  paddingLeft: tight ? 0 : 10,
-                  paddingBottom: 6,
+                  gap: tight ? 0 : 14,
+                  paddingLeft: tight ? 0 : 4,
+                  paddingBottom: 10,
                 }}
               >
                 {tight ? null : (
@@ -229,7 +251,7 @@ export function FlavorKitchenScreen() {
                     foodId={matchFoodIconForMealName(entry.food_name)?.id}
                     name={entry.food_name}
                     size={40}
-                    radius={11}
+                    radius={13}
                   />
                 )}
                 <View
@@ -243,7 +265,7 @@ export function FlavorKitchenScreen() {
                 >
                   {/* Wide enough for a long word; the calories move below when both do not fit. */}
                   <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 110 * textScale }}>
-                    <Text style={{ ...STUDIO_TYPE.body, fontWeight: '700', color: palette.ink }}>
+                    <Text style={{ ...STUDIO_TYPE.body, lineHeight: 21, color: palette.ink }}>
                       {entry.food_name}
                     </Text>
                     <Text style={label}>{macroSummary(entry)}</Text>
@@ -264,7 +286,13 @@ export function FlavorKitchenScreen() {
                     setConfirmDeleteMeal(entry);
                   }}
                   style={[
-                    { width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+                    {
+                      width: 44,
+                      minHeight: 44,
+                      marginRight: -2,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    },
                     pointer,
                   ]}
                 >
@@ -275,7 +303,7 @@ export function FlavorKitchenScreen() {
           </View>
         );
       })}
-    </TactileCard>
+    </View>
   );
 
   const maxBarCal = Math.max(
@@ -283,20 +311,27 @@ export function FlavorKitchenScreen() {
     ...data.caloriesLast7Days.map((day) => day.calories),
     1,
   );
-  const chartWidth = (isWide ? (contentWidth - STUDIO_LAYOUT.gap) / 2.45 : contentWidth) - 28;
+  const chartWidth = (isWide ? (contentWidth - STUDIO_LAYOUT.gap) / 2.45 : contentWidth) - 4;
   // Seven columns stop fitting their labels, so each day gets a line instead.
   const daysInRows = chartWidth / 7 - 6 < 30 * textScale;
   const percent = (calories: number) => `${Math.round((calories / maxBarCal) * 100)}%` as const;
   const barHeight = (calories: number) => Math.max(4, Math.round((calories / maxBarCal) * 92));
   const dayLabel = (day: (typeof data.caloriesLast7Days)[number]) =>
     `${day.dateKey === data.todayKey ? 'Today' : day.label}, ${day.calories.toLocaleString()} kcal`;
+  // Today is the full color and has the darker label; color never judges the amount.
+  const barColor = (day: (typeof data.caloriesLast7Days)[number]) =>
+    day.calories <= 0
+      ? palette.surfaceSubtle
+      : day.dateKey === data.todayKey
+        ? palette.ink
+        : mixHex(palette.amber, palette.bg, 0.42);
   const goalLine = {
     borderTopWidth: 1.5,
     borderStyle: 'dashed',
     borderColor: palette.inkSoft,
   } as const;
   const trend = (
-    <TactileCard style={{ paddingHorizontal: 14, paddingVertical: 6 }}>
+    <View>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Last 7 days"
@@ -363,10 +398,8 @@ export function FlavorKitchenScreen() {
                       width: percent(day.calories),
                       minWidth: 4,
                       height: 14,
-                      borderRadius: 5,
-                      backgroundColor: day.calories > 0 ? palette.amber : palette.surfaceSubtle,
-                      borderWidth: isToday && day.calories > 0 ? 2.5 : 0,
-                      borderColor: palette.ink,
+                      borderRadius: 7,
+                      backgroundColor: barColor(day),
                     }}
                   />
                   <View
@@ -430,7 +463,7 @@ export function FlavorKitchenScreen() {
                     ...label,
                     fontSize: 12,
                     lineHeight: 16,
-                    backgroundColor: palette.surface,
+                    backgroundColor: palette.bg,
                   }}
                 >
                   {day.calories > 0 ? day.calories.toLocaleString() : '–'}
@@ -440,11 +473,8 @@ export function FlavorKitchenScreen() {
                     width: '100%',
                     maxWidth: 34,
                     height: barHeight(day.calories),
-                    borderRadius: 8,
-                    backgroundColor: day.calories > 0 ? palette.amber : palette.surfaceSubtle,
-                    // Today is marked by its outline and label; color never judges the amount.
-                    borderWidth: isToday && barHeight(day.calories) > 8 ? 2.5 : 0,
-                    borderColor: palette.ink,
+                    borderRadius: 10,
+                    backgroundColor: barColor(day),
                   }}
                 />
                 <Text style={{ ...label, color: isToday ? palette.ink : palette.inkSoft }}>
@@ -455,44 +485,27 @@ export function FlavorKitchenScreen() {
           })}
         </View>
       ) : null}
-    </TactileCard>
+    </View>
   );
 
   return (
     <View style={{ gap: STUDIO_LAYOUT.gap }}>
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: 10,
-        }}
-      >
-        <Text accessibilityRole="header" style={{ ...STUDIO_TYPE.title, color: palette.ink }}>
-          Nutrition
-        </Text>
-        <TactileButton label="Log food" icon="add" tone="amber" onPress={() => openLog()} />
-      </View>
-
-      <LivingCulinaryTable
-        table={table}
-        isWide={isWide}
-        textScale={textScale}
-        mealPulseKey={mealPulseKey}
-        onEditGoals={() => openSettings('nutrition')}
-      />
-
       {isWide ? (
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: STUDIO_LAYOUT.gap }}>
-          <View style={{ flex: 1.45 }}>{meals}</View>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 28 }}>
+          <View style={{ flex: 1.45, gap: 24 }}>
+            {hero}
+            {meals}
+          </View>
           <View style={{ flex: 1, gap: STUDIO_LAYOUT.gap }}>
+            {macros}
             {water}
             {trend}
           </View>
         </View>
       ) : (
         <>
+          {hero}
+          {macros}
           {water}
           {meals}
           {trend}
@@ -516,28 +529,19 @@ export function FlavorKitchenScreen() {
       <V2ModalDialog
         visible={confirmDeleteMeal !== null}
         title="Remove Meal"
-        scroll
+        maxWidth={440}
         onClose={() => {
           if (!removingRef.current) setConfirmDeleteMeal(null);
         }}
-      >
-        <TactileCard variant="hero" style={{ width: '100%', maxWidth: 420, padding: 20, gap: 12 }}>
-          <Text
-            accessibilityRole="header"
-            style={{ ...STUDIO_TYPE.title, fontSize: 22, lineHeight: 28, color: palette.ink }}
-          >
-            Remove this meal?
-          </Text>
-          <Text style={{ ...STUDIO_TYPE.body, color: palette.inkSoft }}>
-            “{confirmDeleteMeal?.food_name}” (
-            {Math.round(confirmDeleteMeal?.calories ?? 0).toLocaleString()} kcal) will be removed
-            from today’s meals.
-          </Text>
-          {removeError ? (
-            <Text accessibilityRole="alert" style={{ ...STUDIO_TYPE.label, color: palette.coral }}>
-              Could not remove meal. {removeError}
-            </Text>
-          ) : null}
+        header={
+          <V2DialogHeader
+            title="Remove this meal?"
+            closeLabel="Close remove meal"
+            closeDisabled={removing}
+            onClose={() => setConfirmDeleteMeal(null)}
+          />
+        }
+        footer={
           <View
             style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 10 }}
           >
@@ -548,14 +552,26 @@ export function FlavorKitchenScreen() {
               onPress={() => setConfirmDeleteMeal(null)}
             />
             <TactileButton
-              label="Remove Meal"
-              icon="trash"
-              tone="coral"
+              label="Remove meal"
+              tone="danger"
               disabled={removing}
               onPress={() => void removeMeal()}
             />
           </View>
-        </TactileCard>
+        }
+      >
+        <View style={{ gap: 12 }}>
+          <Text style={{ ...STUDIO_TYPE.body, color: palette.inkSoft }}>
+            “{confirmDeleteMeal?.food_name}” (
+            {Math.round(confirmDeleteMeal?.calories ?? 0).toLocaleString()} kcal) will be removed
+            from today’s meals.
+          </Text>
+          {removeError ? (
+            <Text accessibilityRole="alert" style={{ ...STUDIO_TYPE.label, color: palette.alert }}>
+              Could not remove meal. {removeError}
+            </Text>
+          ) : null}
+        </View>
       </V2ModalDialog>
     </View>
   );

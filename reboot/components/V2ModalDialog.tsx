@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
+  Animated,
+  Easing,
   KeyboardAvoidingView,
   Modal as RNModal,
   Pressable,
@@ -13,9 +15,9 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TactileCard } from '@/reboot/components/TactileKit';
-import { STUDIO_LAYOUT, STUDIO_TYPE, useWorldTheme } from '@/reboot/theme';
+import { STUDIO_LAYOUT, STUDIO_RADIUS, STUDIO_TYPE, useWorldTheme } from '@/reboot/theme';
 import { useRebootFX } from '@/reboot/rebootFxContext';
 import { dialogA11yProps } from '@/core/ui/dialogA11y';
 import { useOpenKey } from '@/core/ui/useOpenKey';
@@ -98,6 +100,9 @@ const RESTORE_FRAMES = 10;
 /** Window height, in text-scaled units, below which pinned actions would crowd out the body. */
 const PINNED_FOOTER_MIN_HEIGHT = 420;
 
+/** Below this width a framed dialog is a sheet that rises from the bottom edge. */
+const SHEET_MAX_WIDTH = 600;
+
 /** Most of the window a pinned dialog header may take before it scrolls. */
 const HEADER_MAX_SHARE = 0.45;
 
@@ -126,7 +131,7 @@ export function V2DialogHeader({
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text
           accessibilityRole="header"
-          style={[STUDIO_TYPE.section, { fontSize: 21, lineHeight: 26, color: palette.ink }]}
+          style={[STUDIO_TYPE.section, { fontSize: 22, lineHeight: 28, color: palette.ink }]}
         >
           {title}
         </Text>
@@ -140,9 +145,13 @@ export function V2DialogHeader({
         accessibilityState={{ disabled: !!closeDisabled }}
         disabled={closeDisabled}
         onPress={onClose}
-        style={[styles.close, Platform.OS === 'web' ? { cursor: 'pointer' } : null]}
+        style={[
+          styles.close,
+          { backgroundColor: palette.fill },
+          Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+        ]}
       >
-        <Ionicons name="close" size={24} color={palette.inkSoft} />
+        <Ionicons name="close" size={22} color={palette.ink} />
       </Pressable>
     </View>
   );
@@ -165,7 +174,21 @@ function DialogFrame({
   const textScale = useTextScale();
   const [viewport, setViewport] = useState(0);
   const [content, setContent] = useState(0);
-  const inset = width < 480 ? 16 : 24;
+  const inset = width < 480 ? 20 : 24;
+  const sheet = width < SHEET_MAX_WIDTH;
+  const insets = useSafeAreaInsets();
+  const { reduceMotion } = useRebootFX();
+  const [rise] = useState(() => new Animated.Value(reduceMotion ? 1 : 0));
+  useEffect(() => {
+    const arrive = Animated.timing(rise, {
+      toValue: 1,
+      duration: reduceMotion ? 0 : 220,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: Platform.OS !== 'web',
+    });
+    arrive.start();
+    return () => arrive.stop();
+  }, [reduceMotion, rise]);
   const pinFooter = height / textScale >= PINNED_FOOTER_MIN_HEIGHT;
   // Rules appear only while something is hidden behind them.
   const rule = content > viewport + 1 ? palette.border : 'transparent';
@@ -184,54 +207,88 @@ function DialogFrame({
       behavior={Platform.OS === 'web' ? undefined : 'padding'}
       style={[
         styles.frameArea,
-        align === 'top'
-          ? { justifyContent: 'flex-start', paddingTop: width < 480 ? 0 : height * 0.06 }
-          : null,
+        sheet
+          ? { justifyContent: 'flex-end', paddingTop: Math.max(12, insets.top) }
+          : align === 'top'
+            ? { justifyContent: 'flex-start', paddingTop: height * 0.06 }
+            : null,
       ]}
     >
-      <TactileCard variant="hero" style={[styles.frame, { maxWidth }]}>
-        {/* A long title scrolls on its own rather than pushing the body and actions out. */}
-        <ScrollView
-          style={{
-            flexGrow: 0,
-            flexShrink: 0,
-            maxHeight: height * HEADER_MAX_SHARE,
-            borderBottomWidth: 1,
-            borderBottomColor: rule,
-          }}
-          contentContainerStyle={{
-            paddingLeft: inset,
-            paddingRight: inset - 8,
-            paddingTop: inset - 4,
-            paddingBottom: 10,
-          }}
-          keyboardShouldPersistTaps="handled"
-        >
-          {header}
-        </ScrollView>
-        <ScrollView
-          style={styles.frameBody}
-          onLayout={(event) => setViewport(event.nativeEvent.layout.height)}
-          onContentSizeChange={(_, next) => setContent(next)}
-          keyboardShouldPersistTaps="handled"
-        >
-          <View
-            style={[
+      <Animated.View
+        style={[
+          styles.frameMotion,
+          { maxWidth: sheet ? undefined : maxWidth },
+          // A sheet whose tabs change its body keeps one height, so the header stays still.
+          sheet && align === 'top' ? { height: '100%' } : null,
+          {
+            opacity: sheet ? 1 : rise,
+            transform: [
               {
-                paddingHorizontal: inset,
-                paddingTop: 6,
-                paddingBottom: actions ? 12 : inset,
-                gap: 16,
+                translateY: rise.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [sheet ? 48 : 10, 0],
+                }),
               },
-              bodyStyle,
-            ]}
+            ],
+          },
+        ]}
+      >
+        <TactileCard
+          variant="hero"
+          style={[
+            styles.frame,
+            sheet
+              ? [
+                  styles.sheet,
+                  { paddingBottom: insets.bottom },
+                  align === 'top' ? { flex: 1 } : null,
+                ]
+              : null,
+          ]}
+        >
+          {/* A long title scrolls on its own rather than pushing the body and actions out. */}
+          <ScrollView
+            style={{
+              flexGrow: 0,
+              flexShrink: 0,
+              maxHeight: height * HEADER_MAX_SHARE,
+              borderBottomWidth: 1,
+              borderBottomColor: rule,
+            }}
+            contentContainerStyle={{
+              paddingLeft: inset,
+              paddingRight: inset - 8,
+              paddingTop: inset - 4,
+              paddingBottom: 10,
+            }}
+            keyboardShouldPersistTaps="handled"
           >
-            {children}
-          </View>
-          {pinFooter ? null : actions}
-        </ScrollView>
-        {pinFooter ? actions : null}
-      </TactileCard>
+            {header}
+          </ScrollView>
+          <ScrollView
+            style={styles.frameBody}
+            onLayout={(event) => setViewport(event.nativeEvent.layout.height)}
+            onContentSizeChange={(_, next) => setContent(next)}
+            keyboardShouldPersistTaps="handled"
+          >
+            <View
+              style={[
+                {
+                  paddingHorizontal: inset,
+                  paddingTop: 6,
+                  paddingBottom: actions ? 12 : inset,
+                  gap: 16,
+                },
+                bodyStyle,
+              ]}
+            >
+              {children}
+            </View>
+            {pinFooter ? null : actions}
+          </ScrollView>
+          {pinFooter ? actions : null}
+        </TactileCard>
+      </Animated.View>
     </KeyboardAvoidingView>
   );
 }
@@ -267,6 +324,8 @@ export function V2ModalDialog({
 }: V2ModalDialogProps) {
   const openKey = useOpenKey(visible);
   const containerRef = useRef<View>(null);
+  const { width: windowWidth } = useWindowDimensions();
+  const sheet = !!header && windowWidth < SHEET_MAX_WIDTH;
   const { reduceMotion } = useRebootFX();
   const focusFirstInputRef = useRef(focusFirstInput);
 
@@ -396,8 +455,20 @@ export function V2ModalDialog({
         ref={containerRef}
         nativeID={contentNativeID}
         accessibilityViewIsModal
-        edges={transparent ? undefined : Platform.OS === 'android' ? ['top', 'left', 'right'] : []}
-        style={[transparent ? styles.backdrop : styles.fullScreen, backdropStyle]}
+        edges={
+          sheet
+            ? ['left', 'right']
+            : transparent
+              ? undefined
+              : Platform.OS === 'android'
+                ? ['top', 'left', 'right']
+                : []
+        }
+        style={[
+          transparent ? styles.backdrop : styles.fullScreen,
+          backdropStyle,
+          sheet ? { padding: 0 } : null,
+        ]}
       >
         {header ? (
           <DialogFrame
@@ -429,7 +500,7 @@ export function V2ModalDialog({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(14, 13, 21, 0.65)',
+    backgroundColor: 'rgba(14, 13, 21, 0.55)',
     alignItems: 'center',
     justifyContent: 'center',
     padding: 20,
@@ -449,11 +520,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  frameMotion: { width: '100%', maxHeight: '100%', flexShrink: 1 },
   frame: {
     width: '100%',
     maxHeight: '100%',
     flexShrink: 1,
     overflow: 'hidden',
+  },
+  sheet: {
+    borderTopLeftRadius: STUDIO_RADIUS.sheet,
+    borderTopRightRadius: STUDIO_RADIUS.sheet,
+    borderBottomLeftRadius: 0,
+    borderBottomRightRadius: 0,
   },
   frameBody: {
     flexGrow: 0,
@@ -462,6 +540,7 @@ const styles = StyleSheet.create({
   close: {
     width: STUDIO_LAYOUT.target,
     height: STUDIO_LAYOUT.target,
+    borderRadius: STUDIO_RADIUS.pill,
     alignSelf: 'flex-start',
     alignItems: 'center',
     justifyContent: 'center',

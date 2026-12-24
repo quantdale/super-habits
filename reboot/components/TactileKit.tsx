@@ -4,7 +4,6 @@ import {
   Easing,
   Platform,
   Pressable,
-  StyleSheet,
   Text,
   View,
   type StyleProp,
@@ -14,21 +13,13 @@ import {
 import { useTextScale } from '@/core/ui/useTextScale';
 import { pressedProps } from '@/reboot/components/pressedProps';
 import { Ionicons } from '@expo/vector-icons';
-import Svg, {
-  Circle,
-  ClipPath,
-  Defs,
-  LinearGradient as SvgGradient,
-  Path,
-  Polygon,
-  Stop,
-} from 'react-native-svg';
+import Svg, { ClipPath, Defs, Path, Polygon } from 'react-native-svg';
 import {
-  DISPLAY_FONT,
-  MONO_FONT,
-  SANS_FONT,
-  SERIF_FONT,
+  STUDIO_LAYOUT,
+  STUDIO_RADIUS,
   STUDIO_TYPE,
+  iconWell,
+  mixHex,
   pickOnFillInk,
   useWorldTheme,
 } from '@/reboot/theme';
@@ -36,24 +27,25 @@ import { useRebootFX } from '@/reboot/rebootFxContext';
 
 export type StudioIconName = keyof typeof Ionicons.glyphMap;
 
-/**
- * Tactile 3D pushable button (Duolingo / Not Boring physicality).
- * Features a real darker bottom lip that physically depresses on press
- * plus subtle specular top sheen and mechanical sound feedback.
- */
-export type TactileButtonTone =
-  'coral' | 'green' | 'blue' | 'violet' | 'amber' | 'pink' | 'volt' | 'ink' | 'surface' | 'ghost';
+/** `ink` is the main action, `surface` a second one, `ghost` a quiet one. */
+export type TactileButtonTone = 'ink' | 'surface' | 'ghost' | 'danger';
 
+const BUTTON_SIZE = {
+  sm: { height: 44, px: 16, icon: 18, gap: 6 },
+  md: { height: 48, px: 20, icon: 19, gap: 8 },
+  lg: { height: 56, px: 24, icon: 21, gap: 8 },
+  xl: { height: 60, px: 28, icon: 22, gap: 10 },
+} as const;
+
+/** Flat pill button. A press answers with a small dip and a tap sound. */
 export function TactileButton({
   label,
   icon,
   iconRight,
   onPress,
-  tone = 'coral',
+  tone = 'ink',
   customColor,
-  customDeep,
   size = 'md',
-  shape = 'squircle',
   fullWidth,
   disabled,
   accessibilityLabel,
@@ -64,10 +56,9 @@ export function TactileButton({
   iconRight?: StudioIconName;
   onPress: () => void;
   tone?: TactileButtonTone;
+  /** Fill for a button that sits on a coloured block. */
   customColor?: string;
-  customDeep?: string;
   size?: 'sm' | 'md' | 'lg' | 'xl';
-  shape?: 'pill' | 'squircle';
   fullWidth?: boolean;
   disabled?: boolean;
   accessibilityLabel?: string;
@@ -77,128 +68,15 @@ export function TactileButton({
   const { playSound, reduceMotion } = useRebootFX();
   const [pressed, setPressed] = useState(false);
 
-  const toneMap: Record<
-    TactileButtonTone,
-    { bg: string; deep: string; fg: string; border: string; hasLip: boolean }
-  > = {
-    coral: {
-      bg: palette.coral,
-      deep: palette.coralDeep,
-      fg: pickOnFillInk(palette.coral),
-      border: palette.coralDeep,
-      hasLip: true,
-    },
-    green: {
-      bg: palette.green,
-      deep: palette.greenDeep,
-      fg: pickOnFillInk(palette.green),
-      border: palette.greenDeep,
-      hasLip: true,
-    },
-    blue: {
-      bg: palette.blue,
-      deep: palette.blueDeep,
-      fg: pickOnFillInk(palette.blue),
-      border: palette.blueDeep,
-      hasLip: true,
-    },
-    violet: {
-      bg: palette.violet,
-      deep: palette.violetDeep,
-      fg: pickOnFillInk(palette.violet),
-      border: palette.violetDeep,
-      hasLip: true,
-    },
-    amber: {
-      bg: palette.amber,
-      deep: palette.amberDeep,
-      fg: pickOnFillInk(palette.amber),
-      border: palette.amberDeep,
-      hasLip: true,
-    },
-    pink: {
-      bg: palette.pink,
-      deep: palette.pinkDeep,
-      fg: pickOnFillInk(palette.pink),
-      border: palette.pinkDeep,
-      hasLip: true,
-    },
-    volt: {
-      bg: palette.volt,
-      deep: palette.voltDeep,
-      fg: '#151806',
-      border: palette.voltDeep,
-      hasLip: true,
-    },
-    ink: {
-      bg: palette.isDark ? '#F6F4EE' : '#181622',
-      deep: palette.isDark ? '#C8C3B8' : '#08070D',
-      fg: palette.isDark ? '#14131D' : '#FFFFFF',
-      border: palette.isDark ? '#D0CBBF' : '#08070D',
-      hasLip: true,
-    },
-    surface: {
-      bg: palette.surface,
-      deep: palette.lipNeutral,
-      fg: palette.ink,
-      border: palette.borderStrong,
-      hasLip: true,
-    },
-    ghost: {
-      bg: 'transparent',
-      deep: 'transparent',
-      fg: palette.inkSoft,
-      border: 'transparent',
-      hasLip: false,
-    },
-  };
-
-  const resolved = customColor
-    ? {
-        bg: customColor,
-        deep: customDeep ?? 'rgba(0,0,0,0.28)',
-        fg: pickOnFillInk(customColor),
-        border: customDeep ?? 'rgba(0,0,0,0.22)',
-        hasLip: true,
-      }
-    : toneMap[tone];
-
-  const metrics = {
-    sm: {
-      py: 8,
-      px: label ? 14 : 10,
-      fontSize: 13,
-      iconSize: 15,
-      radius: shape === 'pill' ? 999 : 13,
-      lip: 3,
-    },
-    md: {
-      py: 11,
-      px: label ? 18 : 13,
-      fontSize: 14,
-      iconSize: 17,
-      radius: shape === 'pill' ? 999 : 16,
-      lip: 4,
-    },
-    lg: {
-      py: 14,
-      px: label ? 24 : 16,
-      fontSize: 15,
-      iconSize: 19,
-      radius: shape === 'pill' ? 999 : 18,
-      lip: 5,
-    },
-    xl: {
-      py: 17,
-      px: label ? 28 : 18,
-      fontSize: 16,
-      iconSize: 21,
-      radius: shape === 'pill' ? 999 : 22,
-      lip: 5,
-    },
-  }[size];
-
-  const isDown = pressed && !disabled && !reduceMotion;
+  const colors = customColor
+    ? { bg: customColor, fg: pickOnFillInk(customColor) }
+    : {
+        ink: { bg: palette.cta, fg: palette.onCta },
+        surface: { bg: palette.surfaceSubtle, fg: palette.ink },
+        ghost: { bg: 'transparent', fg: palette.inkSoft },
+        danger: { bg: palette.alert, fg: pickOnFillInk(palette.alert) },
+      }[tone];
+  const metrics = BUTTON_SIZE[size];
 
   return (
     <Pressable
@@ -215,191 +93,109 @@ export function TactileButton({
       style={[
         {
           alignSelf: fullWidth ? 'stretch' : 'flex-start',
+          flexDirection: 'row',
+          alignItems: 'center',
           justifyContent: 'center',
-          minHeight: 44,
-          minWidth: 44,
-          opacity: disabled ? 0.45 : 1,
+          gap: metrics.gap,
+          minHeight: metrics.height,
+          minWidth: metrics.height,
           maxWidth: '100%',
+          paddingHorizontal: label ? metrics.px : 0,
+          paddingVertical: 8,
+          borderRadius: STUDIO_RADIUS.pill,
+          backgroundColor: colors.bg,
+          opacity: disabled ? 0.42 : 1,
+          transform: pressed && !disabled && !reduceMotion ? [{ scale: 0.97 }] : [],
         },
         Platform.OS === 'web'
-          ? ({ cursor: disabled ? 'not-allowed' : 'pointer', userSelect: 'none' } as ViewStyle)
+          ? ({
+              cursor: disabled ? 'not-allowed' : 'pointer',
+              userSelect: 'none',
+              transitionProperty: 'transform',
+              transitionDuration: reduceMotion ? '0s' : '120ms',
+            } as ViewStyle)
           : null,
         style,
       ]}
     >
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 8,
-          minHeight: 44,
-          minWidth: 44,
-          backgroundColor: resolved.bg,
-          paddingTop: metrics.py + (resolved.hasLip && isDown ? metrics.lip - 0.5 : 0),
-          paddingBottom: metrics.py,
-          paddingHorizontal: metrics.px,
-          borderRadius: metrics.radius,
-          borderWidth: resolved.hasLip ? 1.5 : 0,
-          borderColor: resolved.border,
-          borderBottomWidth: resolved.hasLip ? (isDown ? 1.5 : metrics.lip + 1) : 0,
-          borderBottomColor: resolved.deep,
-          overflow: 'hidden',
-        }}
-      >
-        {/* Subtle matte cardstock top edge bevel (non-glossy) */}
-        {resolved.hasLip && tone !== 'surface' ? (
-          <View
-            pointerEvents="none"
-            style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              right: 0,
-              height: 1.5,
-              backgroundColor: 'rgba(255,255,255,0.14)',
-            }}
-          />
-        ) : null}
-        {icon ? <Ionicons name={icon} size={metrics.iconSize} color={resolved.fg} /> : null}
-        {label ? (
-          <Text
-            style={{
-              fontFamily: DISPLAY_FONT,
-              fontWeight: '800',
-              fontSize: metrics.fontSize,
-              color: resolved.fg,
-              letterSpacing: -0.1,
-              flexShrink: 1,
-              textAlign: 'center',
-            }}
-          >
-            {label}
-          </Text>
-        ) : null}
-        {iconRight ? (
-          <Ionicons name={iconRight} size={metrics.iconSize} color={resolved.fg} />
-        ) : null}
-      </View>
+      {icon ? <Ionicons name={icon} size={metrics.icon} color={colors.fg} /> : null}
+      {label ? (
+        <Text
+          style={{
+            ...STUDIO_TYPE.label,
+            fontSize: size === 'sm' ? 14 : 16,
+            lineHeight: size === 'sm' ? 19 : 21,
+            fontWeight: '700',
+            letterSpacing: -0.15,
+            color: colors.fg,
+            flexShrink: 1,
+            textAlign: 'center',
+          }}
+        >
+          {label}
+        </Text>
+      ) : null}
+      {iconRight ? <Ionicons name={iconRight} size={metrics.icon} color={colors.fg} /> : null}
     </Pressable>
   );
 }
 
-/**
- * Sculpted tactile studio card plaque with deliberate depth, crisp rim, and optional spring press.
- */
+/** Flat surface. Colour and space separate it from the page, never a border or a shadow. */
 export function TactileCard({
   children,
   variant = 'raised',
   tintBg,
-  accentColor,
   onPress,
+  accessibilityLabel,
   style,
   containerStyle,
 }: {
   children: React.ReactNode;
-  variant?: 'raised' | 'hero' | 'inset' | 'darkStage' | 'tinted';
+  /** `hero` is a dialog's own page, `raised` a card on the page, `inset` a well inside a card. */
+  variant?: 'raised' | 'hero' | 'inset';
   tintBg?: string;
-  accentColor?: string;
   onPress?: () => void;
+  accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
   containerStyle?: StyleProp<ViewStyle>;
 }) {
   const { palette } = useWorldTheme();
   const { reduceMotion } = useRebootFX();
-  const [scale] = useState(() => new Animated.Value(1));
-
-  const isDarkStage = variant === 'darkStage';
-  const bg =
-    tintBg ??
-    (isDarkStage
-      ? palette.darkStage
-      : variant === 'inset'
-        ? palette.surfaceSubtle
-        : palette.surface);
-
-  const radius = variant === 'hero' ? 30 : variant === 'inset' ? 20 : 24;
-  const borderColor = isDarkStage
-    ? palette.darkStageBorder
-    : accentColor
-      ? `${accentColor}48`
-      : palette.border;
-
-  const webShadow: ViewStyle =
-    Platform.OS === 'web'
-      ? {
-          boxShadow:
-            variant === 'inset'
-              ? 'none'
-              : isDarkStage || palette.isDark
-                ? '0 14px 36px rgba(0,0,0,0.34), inset 0 1px 0 rgba(255,255,255,0.08)'
-                : variant === 'hero'
-                  ? '0 18px 46px rgba(24,22,32,0.085), 0 2px 0 rgba(24,22,32,0.05)'
-                  : '0 8px 24px rgba(24,22,32,0.055), 0 2px 0 rgba(24,22,32,0.04)',
-        }
-      : {};
-
   const cardStyle: ViewStyle = {
-    backgroundColor: bg,
-    borderRadius: radius,
-    borderWidth: variant === 'inset' ? 1 : 1.5,
-    borderColor,
-    ...(variant === 'raised' && !isDarkStage && !palette.isDark
-      ? {
-          borderBottomWidth: 3.5,
-          borderBottomColor: accentColor ? `${accentColor}44` : palette.lipNeutral,
-        }
-      : {}),
-    ...(variant === 'raised' && !isDarkStage && palette.isDark
-      ? { borderBottomWidth: 3, borderBottomColor: '#0A0910' }
-      : {}),
-    ...webShadow,
+    backgroundColor:
+      tintBg ??
+      { hero: palette.bg, raised: palette.surface, inset: palette.surfaceSubtle }[variant],
+    borderRadius: { hero: STUDIO_RADIUS.block, raised: STUDIO_RADIUS.card, inset: 18 }[variant],
   };
 
   if (!onPress) {
     return <View style={[cardStyle, containerStyle, style]}>{children}</View>;
   }
-
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       onPress={onPress}
-      style={[containerStyle, Platform.OS === 'web' ? { cursor: 'pointer' } : null]}
-      onPressIn={() => {
-        if (reduceMotion) return;
-        Animated.spring(scale, {
-          toValue: 0.982,
-          tension: 340,
-          friction: 22,
-          useNativeDriver: Platform.OS !== 'web',
-        }).start();
-      }}
-      onPressOut={() => {
-        if (reduceMotion) return;
-        Animated.spring(scale, {
-          toValue: 1,
-          tension: 260,
-          friction: 16,
-          useNativeDriver: Platform.OS !== 'web',
-        }).start();
-      }}
+      cssInterop={false}
+      style={({ pressed }) => [
+        cardStyle,
+        containerStyle,
+        style,
+        pressed && !reduceMotion ? { transform: [{ scale: 0.985 }] } : null,
+        Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+      ]}
     >
-      <Animated.View style={[cardStyle, { transform: reduceMotion ? [] : [{ scale }] }, style]}>
-        {children}
-      </Animated.View>
+      {children}
     </Pressable>
   );
 }
 
-/**
- * Matte faceted architectural progress track (zero plastic gloss).
- * Uses subtle folded-paper tonal banding rather than shiny specular streaks.
- */
-export function GlossyProgressBar({
+/** Flat progress track. */
+export function ProgressBar({
   ratio,
   color,
   trackColor,
-  height = 12,
+  height = 8,
   style,
 }: {
   ratio: number;
@@ -410,195 +206,167 @@ export function GlossyProgressBar({
 }) {
   const { palette } = useWorldTheme();
   const clamped = Math.max(0, Math.min(1, ratio));
-  const pct = clamped === 0 ? 0 : Math.max(6, Math.round(clamped * 100));
-
   return (
     <View
       style={[
         {
           height,
-          borderRadius: 999,
-          backgroundColor:
-            trackColor ?? (palette.isDark ? 'rgba(243,233,210,0.09)' : 'rgba(28,26,36,0.08)'),
+          borderRadius: height / 2,
+          backgroundColor: trackColor ?? palette.borderStrong,
           overflow: 'hidden',
           width: '100%',
         },
         style,
       ]}
     >
-      {pct > 0 ? (
+      {clamped > 0 ? (
         <View
           style={{
-            width: `${pct}%`,
+            width: `${Math.max(4, Math.round(clamped * 100))}%`,
             height: '100%',
-            borderRadius: 999,
+            borderRadius: height / 2,
             backgroundColor: color,
-            overflow: 'hidden',
-            justifyContent: 'flex-end',
           }}
-        >
-          {/* Matte folded shadow edge along lower third for cardstock depth */}
-          <View
-            style={{
-              height: Math.max(2, Math.round(height * 0.28)),
-              width: '100%',
-              backgroundColor: 'rgba(0,0,0,0.14)',
-            }}
-          />
-        </View>
+        />
       ) : null}
     </View>
   );
 }
 
-/**
- * Architectural low-poly ridge crest accent (replaces generic SaaS squiggles).
- */
-export function SuperSquiggle({
+/** One piece per step, so progress can be counted as well as seen. */
+export function SegmentBar({
+  total,
+  filled,
   color,
-  width = 96,
-  height = 10,
-  variant = 'wave',
+  height = 8,
+  gap = 4,
+  style,
 }: {
+  total: number;
+  filled: number;
   color: string;
-  width?: number;
   height?: number;
-  variant?: 'wave' | 'zigzag' | 'loop';
+  gap?: number;
+  style?: StyleProp<ViewStyle>;
 }) {
-  if (variant === 'zigzag') {
-    return (
-      <Svg width={width} height={height} viewBox="0 0 96 10" fill="none">
-        <Polygon points="0,10 14,1 28,10" fill={color} />
-        <Polygon points="14,1 28,10 22,10" fill="rgba(0,0,0,0.18)" />
-        <Polygon points="24,10 42,2 60,10" fill={color} opacity={0.55} />
-        <Polygon points="54,10 68,4 82,10" fill={color} opacity={0.28} />
-      </Svg>
-    );
-  }
-
   return (
-    <Svg width={width} height={height} viewBox="0 0 96 10" fill="none">
-      {/* Crisp Monument-Valley faceted ridge trio */}
-      <Polygon points="0,10 16,1 32,10" fill={color} />
-      <Polygon points="16,1 32,10 21,10" fill="rgba(0,0,0,0.16)" />
-      <Polygon points="28,10 48,3 66,10" fill={color} opacity={0.52} />
-      <Polygon points="48,3 66,10 55,10" fill="rgba(0,0,0,0.12)" />
-      <Polygon points="62,10 78,5 94,10" fill={color} opacity={0.26} />
-    </Svg>
+    <View aria-hidden style={[{ flexDirection: 'row', gap }, style]}>
+      {Array.from({ length: total }, (_, index) => (
+        <View
+          key={index}
+          style={{
+            flex: 1,
+            height,
+            borderRadius: height / 2,
+            backgroundColor: color,
+            opacity: index < filled ? 1 : 0.16,
+          }}
+        />
+      ))}
+    </View>
   );
 }
 
-/**
- * Precision sculptural circular progress ring with crisp tabular center display.
- */
-export function StudioRing({
-  size = 112,
-  strokeWidth = 10,
-  progress,
+/** Tinted square that carries a row's icon. */
+export function IconTile({
+  icon,
   color,
-  colorEnd,
-  trackColor,
-  label,
-  sublabel,
-  darkText,
+  size = 48,
+  children,
 }: {
-  size?: number;
-  strokeWidth?: number;
-  progress: number;
+  icon?: StudioIconName;
   color: string;
-  colorEnd?: string;
-  trackColor?: string;
-  label?: string;
-  sublabel?: string;
-  darkText?: boolean;
+  size?: number;
+  children?: React.ReactNode;
 }) {
   const { palette } = useWorldTheme();
-  const uid = useId().replace(/:/g, '');
-  const clamped = Math.max(0, Math.min(1, progress));
-  const r = (size - strokeWidth) / 2;
-  const circ = 2 * Math.PI * r;
-  const offset = circ * (1 - clamped);
-  const textColor = darkText === true ? '#FFFFFF' : darkText === false ? palette.ink : palette.ink;
-  const subColor = darkText === true ? 'rgba(255,255,255,0.62)' : palette.inkMuted;
-
+  const well = iconWell(color, palette);
   return (
-    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-        <Defs>
-          <SvgGradient id={`ring-${uid}`} x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0%" stopColor={color} />
-            <Stop offset="100%" stopColor={colorEnd ?? color} />
-          </SvgGradient>
-        </Defs>
-        <Circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          stroke={trackColor ?? (palette.isDark ? 'rgba(255,255,255,0.1)' : 'rgba(24,22,32,0.08)')}
-          strokeWidth={strokeWidth}
-          fill="none"
-        />
-        <Circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          stroke={`url(#ring-${uid})`}
-          strokeWidth={strokeWidth}
-          strokeDasharray={`${circ} ${circ}`}
-          strokeDashoffset={offset}
-          strokeLinecap="round"
-          fill="none"
-          transform={`rotate(-90 ${size / 2} ${size / 2})`}
-        />
-      </Svg>
-      {label ? (
-        <View style={StyleSheet.absoluteFillObject} pointerEvents="none">
-          <View
-            style={{
-              flex: 1,
-              alignItems: 'center',
-              justifyContent: 'center',
-              paddingHorizontal: 6,
-            }}
-          >
-            <Text
-              style={{
-                fontFamily: MONO_FONT,
-                fontWeight: '800',
-                fontSize: Math.max(13, Math.round(size * 0.2)),
-                color: textColor,
-                letterSpacing: -0.5,
-              }}
-              numberOfLines={1}
-            >
-              {label}
-            </Text>
-            {sublabel ? (
-              <Text
-                style={{
-                  fontFamily: SANS_FONT,
-                  fontWeight: '700',
-                  fontSize: Math.max(9, Math.round(size * 0.095)),
-                  color: subColor,
-                  marginTop: 1,
-                  textTransform: 'uppercase',
-                  letterSpacing: 0.4,
-                }}
-                numberOfLines={1}
-              >
-                {sublabel}
-              </Text>
-            ) : null}
-          </View>
-        </View>
-      ) : null}
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: Math.round(size * 0.32),
+        backgroundColor: well.bg,
+        alignItems: 'center',
+        justifyContent: 'center',
+        overflow: 'hidden',
+      }}
+    >
+      {icon ? <Ionicons name={icon} size={Math.round(size * 0.48)} color={well.fg} /> : children}
     </View>
   );
 }
 
-/**
- * Checker-inspired 21-day tactile color-graded heatmap matrix (3 crisp rows of 7 days).
- */
+/** Heading of a list, with an optional quiet detail or a link to the studio that owns it. */
+export function SectionHeading({
+  title,
+  detail,
+  onPress,
+  linkLabel,
+  style,
+}: {
+  title: string;
+  detail?: React.ReactNode;
+  onPress?: () => void;
+  linkLabel?: string;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const { palette } = useWorldTheme();
+  const trailing =
+    typeof detail === 'string' ? (
+      <Text style={[STUDIO_TYPE.label, { color: palette.inkSoft }]}>{detail}</Text>
+    ) : (
+      detail
+    );
+  return (
+    <View
+      style={[
+        {
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          columnGap: 12,
+          minHeight: STUDIO_LAYOUT.target,
+        },
+        style,
+      ]}
+    >
+      <Text
+        accessibilityRole="header"
+        style={[STUDIO_TYPE.section, { flexShrink: 1, color: palette.ink }]}
+      >
+        {title}
+      </Text>
+      {onPress ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={linkLabel ?? title}
+          onPress={onPress}
+          style={[
+            {
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 4,
+              minHeight: STUDIO_LAYOUT.target,
+              minWidth: STUDIO_LAYOUT.target,
+              justifyContent: 'flex-end',
+            },
+            Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+          ]}
+        >
+          {trailing}
+          <Ionicons name="chevron-forward" size={16} color={palette.inkSoft} />
+        </Pressable>
+      ) : (
+        trailing
+      )}
+    </View>
+  );
+}
+
+/** The last days as squares, stronger the more of the target was reached. */
 export function HabitMatrixStrip({
   ratios,
   color,
@@ -609,7 +377,7 @@ export function HabitMatrixStrip({
   columns?: number;
 }) {
   const { palette } = useWorldTheme();
-  const emptyBg = palette.isDark ? 'rgba(255,255,255,0.08)' : 'rgba(24,22,32,0.08)';
+  const emptyBg = palette.isDark ? 'rgba(255,255,255,0.1)' : 'rgba(24,22,32,0.08)';
   const rows: number[][] = [];
   for (let i = 0; i < ratios.length; i += columns) {
     rows.push(ratios.slice(i, i + columns));
@@ -629,8 +397,8 @@ export function HabitMatrixStrip({
                 key={colIdx}
                 style={{
                   flex: 1,
-                  height: 18,
-                  borderRadius: 6,
+                  height: 26,
+                  borderRadius: 8,
                   backgroundColor: alpha === 0 ? emptyBg : color,
                   opacity: alpha === 0 ? 1 : alpha,
                   borderWidth: isLast ? 2 : 0,
@@ -645,10 +413,7 @@ export function HabitMatrixStrip({
   );
 }
 
-/**
- * Waterllama-inspired interactive liquid vessel!
- * Each glass adds 250 ml.
- */
+/** Water for the day. The carafe fills by one glass, 250 ml, at a time. */
 export function WaterVesselWidget({
   cups,
   goalCups = 8,
@@ -691,9 +456,10 @@ export function WaterVesselWidget({
 
   return (
     <TactileCard
+      tintBg={palette.sky}
       style={{
-        paddingVertical: 8,
-        paddingHorizontal: 14,
+        paddingVertical: 14,
+        paddingHorizontal: 16,
         flexDirection: 'row',
         flexWrap: 'wrap',
         alignItems: 'center',
@@ -704,7 +470,7 @@ export function WaterVesselWidget({
         style={{
           flex: 1,
           // The vessel and its gap, then room for the longest word.
-          minWidth: 56 + 78 * textScale,
+          minWidth: 64 + 84 * textScale,
           flexDirection: 'row',
           alignItems: 'center',
           gap: 12,
@@ -721,7 +487,7 @@ export function WaterVesselWidget({
             onPress={handleDrink}
             style={Platform.OS === 'web' ? { cursor: 'pointer' } : null}
           >
-            <Svg width={44} height={58} viewBox="0 0 88 114">
+            <Svg width={52} height={68} viewBox="0 0 88 114">
               <Defs>
                 <ClipPath id={`cupClip-${uid}`}>
                   <Polygon points="14,14 74,14 66,98 54,106 34,106 22,98" />
@@ -802,11 +568,11 @@ export function WaterVesselWidget({
         </Animated.View>
 
         <View accessibilityLiveRegion="polite" style={{ flex: 1 }}>
-          <Text style={{ ...STUDIO_TYPE.body, fontWeight: '800', color: palette.ink }}>Water</Text>
-          <Text style={{ ...STUDIO_TYPE.label, color: palette.inkSoft }}>
+          <Text style={{ ...STUDIO_TYPE.name, color: palette.skyInk }}>Water</Text>
+          <Text style={{ ...STUDIO_TYPE.label, color: palette.skySoft }}>
             {cups} of {goalCups} glasses
           </Text>
-          <Text style={{ ...STUDIO_TYPE.label, color: palette.inkSoft }}>
+          <Text style={{ ...STUDIO_TYPE.label, color: palette.skySoft }}>
             {(cups * 250).toLocaleString()} ml
           </Text>
         </View>
@@ -815,7 +581,7 @@ export function WaterVesselWidget({
         <TactileButton
           icon="remove"
           accessibilityLabel="Remove one glass"
-          tone="surface"
+          customColor={mixHex(palette.skyInk, palette.sky, 0.1)}
           size="sm"
           disabled={cups === 0}
           onPress={onRemoveCup}
@@ -824,8 +590,6 @@ export function WaterVesselWidget({
           label="Glass"
           icon="add"
           accessibilityLabel="Add one glass of water"
-          customColor={palette.cyan}
-          customDeep={palette.cyanDeep}
           size="sm"
           disabled={cups >= 20}
           onPress={handleDrink}
@@ -835,129 +599,41 @@ export function WaterVesselWidget({
   );
 }
 
-/**
- * Expressive editorial header for every studio screen.
- */
-export function StudioHeader({
-  kicker,
-  kickerColor,
-  title,
-  subtitle,
-  squiggleColor,
-  rightSlot,
-}: {
-  kicker?: string;
-  kickerColor?: string;
-  title: string;
-  subtitle?: string;
-  squiggleColor?: string;
-  rightSlot?: React.ReactNode;
-}) {
-  const { palette } = useWorldTheme();
-
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'flex-end',
-        justifyContent: 'space-between',
-        flexWrap: 'wrap',
-        gap: 10,
-        marginBottom: 12,
-      }}
-    >
-      <View style={{ flexShrink: 1, maxWidth: '100%' }}>
-        {kicker ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 4 }}>
-            <View
-              style={{
-                width: 8,
-                height: 8,
-                borderRadius: 99,
-                backgroundColor: kickerColor ?? palette.inkSoft,
-              }}
-            />
-            <Text
-              style={{
-                fontFamily: SANS_FONT,
-                fontWeight: '800',
-                fontSize: 11,
-                letterSpacing: 1.2,
-                textTransform: 'uppercase',
-                color: kickerColor ?? palette.inkSoft,
-                flexShrink: 1,
-              }}
-            >
-              {kicker}
-            </Text>
-          </View>
-        ) : null}
-        <Text
-          accessibilityRole="header"
-          style={{
-            ...STUDIO_TYPE.title,
-            letterSpacing: -0.5,
-            color: palette.ink,
-          }}
-        >
-          {title}
-        </Text>
-        {squiggleColor ? (
-          <View style={{ marginTop: 3 }}>
-            <SuperSquiggle color={squiggleColor} width={104} height={11} />
-          </View>
-        ) : null}
-        {subtitle ? (
-          <Text
-            style={{
-              fontFamily: SERIF_FONT,
-              fontStyle: 'italic',
-              fontSize: 15,
-              color: palette.inkSoft,
-              marginTop: 5,
-            }}
-          >
-            {subtitle}
-          </Text>
-        ) : null}
-      </View>
-      {rightSlot ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-          {rightSlot}
-        </View>
-      ) : null}
-    </View>
-  );
-}
-
-/**
- * Tactile filter chip pill.
- */
+/** Quiet filter: the chosen one is filled. `choice` is the stronger form used to pick a value. */
 export function FilterChip({
   label,
   active,
-  accent,
   count,
   disabled,
+  choice = false,
+  accessibilityLabel = label,
   onPress,
 }: {
   label: string;
+  accessibilityLabel?: string;
   active: boolean;
-  accent: string;
   count?: number;
   disabled?: boolean;
+  choice?: boolean;
   onPress: () => void;
 }) {
   const { palette } = useWorldTheme();
   const { playSound } = useRebootFX();
-  const activeInk = pickOnFillInk(accent);
-  const activeCountBg =
-    activeInk === '#FFFFFF' ? 'rgba(16, 14, 24, 0.42)' : 'rgba(255, 255, 255, 0.42)';
+  const ink = choice && active ? palette.onCta : active ? palette.ink : palette.inkSoft;
+  const background = active
+    ? choice
+      ? palette.cta
+      : palette.surfaceSubtle
+    : choice
+      ? palette.fill
+      : 'transparent';
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={typeof count === 'number' ? `${label} (${count})` : label}
+      accessibilityLabel={
+        typeof count === 'number' ? `${accessibilityLabel} (${count})` : accessibilityLabel
+      }
       disabled={disabled}
       accessibilityState={{ selected: active, disabled }}
       {...pressedProps(active)}
@@ -972,58 +648,37 @@ export function FilterChip({
           justifyContent: 'center',
           gap: 6,
           minHeight: 44,
-          minWidth: 44,
+          minWidth: 52,
           maxWidth: '100%',
-          paddingHorizontal: 12,
+          paddingHorizontal: 16,
           paddingVertical: 8,
-          borderRadius: 999,
-          backgroundColor: active ? accent : palette.surface,
-          borderWidth: 1.5,
-          borderColor: active ? accent : palette.border,
-          borderBottomWidth: active ? 3.5 : 2.5,
-          borderBottomColor: active ? 'rgba(0,0,0,0.22)' : palette.lipNeutral,
+          borderRadius: STUDIO_RADIUS.pill,
+          backgroundColor: background,
+          opacity: disabled ? 0.5 : 1,
         },
         Platform.OS === 'web' ? { cursor: 'pointer', userSelect: 'none' } : null,
       ]}
     >
-      <Text
-        style={{
-          ...STUDIO_TYPE.label,
-          flexShrink: 1,
-          textAlign: 'center',
-          color: active ? activeInk : palette.inkSoft,
-        }}
-      >
+      <Text style={{ ...STUDIO_TYPE.label, flexShrink: 1, textAlign: 'center', color: ink }}>
         {label}
       </Text>
       {typeof count === 'number' ? (
-        <View
+        <Text
           style={{
-            paddingHorizontal: 6,
-            paddingVertical: 1,
-            borderRadius: 99,
-            backgroundColor: active ? activeCountBg : palette.surfaceSubtle,
+            ...STUDIO_TYPE.label,
+            fontWeight: '500',
+            fontVariant: ['tabular-nums'],
+            color: choice && active ? palette.onCta : palette.inkSoft,
           }}
         >
-          <Text
-            style={{
-              fontFamily: MONO_FONT,
-              fontWeight: '800',
-              fontSize: 11,
-              color: active ? activeInk : palette.inkMuted,
-            }}
-          >
-            {count}
-          </Text>
-        </View>
+          {count}
+        </Text>
       ) : null}
     </Pressable>
   );
 }
 
-/**
- * Animated pulsing equalizer bars for live Focus soundscapes.
- */
+/** Moving bars beside a sound that is playing. */
 export function LiveSoundBars({ active, color }: { active: boolean; color: string }) {
   const { reduceMotion } = useRebootFX();
   const [bars] = useState(() => [
@@ -1078,6 +733,7 @@ export function LiveSoundBars({ active, color }: { active: boolean; color: strin
   );
 }
 
+/** Quiet label above a field or a group. */
 export function KickerLabel({
   children,
   color,
@@ -1089,20 +745,6 @@ export function KickerLabel({
 }) {
   const { palette } = useWorldTheme();
   return (
-    <Text
-      style={[
-        {
-          fontFamily: SANS_FONT,
-          fontWeight: '800',
-          fontSize: 11,
-          letterSpacing: 1.1,
-          textTransform: 'uppercase',
-          color: color ?? palette.inkMuted,
-        },
-        style,
-      ]}
-    >
-      {children}
-    </Text>
+    <Text style={[STUDIO_TYPE.label, { color: color ?? palette.inkSoft }, style]}>{children}</Text>
   );
 }

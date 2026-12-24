@@ -3,6 +3,9 @@ import { Platform } from 'react-native';
 /** `nativeID` of one item's row, wherever the list currently draws it. */
 export const rowNativeId = (itemId: string): string => `row-${itemId}`;
 
+/** The studio's own title in the shell, which can receive focus from code. */
+export const STUDIO_HEADING_ID = 'studio-heading';
+
 /** Where focus goes when `itemId` leaves the list: the rows after it, then the ones before. */
 export function rowNeighbours(ids: readonly string[], itemId: string): string[] {
   const index = ids.indexOf(itemId);

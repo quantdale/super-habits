@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { getSaveFailureMessage } from '@/core/storage/storageSafety';
-import { HabitProgressMedallion } from '@/reboot/components/habits/HabitProgressMedallion';
+import { HabitTile } from '@/reboot/components/habits/HabitTile';
 import {
   ALL_HABIT_WEEKDAYS,
   WEEKDAY_HABIT_WEEKDAYS,
@@ -199,15 +199,7 @@ export function HabitEditorDialog({
           title={title}
           closeLabel={`Close ${title.toLowerCase()} modal`}
           onClose={onClose}
-          leading={
-            <HabitProgressMedallion
-              icon={draft.icon}
-              color={draft.color}
-              ratio={1}
-              done={false}
-              size={46}
-            />
-          }
+          leading={<HabitTile icon={draft.icon} color={draft.color} />}
         />
       }
       footer={
@@ -223,7 +215,7 @@ export function HabitEditorDialog({
             <TactileButton label="Cancel" tone="surface" disabled={saving} onPress={onClose} />
             <TactileButton
               label={saving ? 'Saving...' : mode === 'create' ? 'Create Habit' : 'Save Changes'}
-              tone="green"
+              tone="ink"
               disabled={!draft.name.trim() || saving}
               onPress={() => void save()}
             />
@@ -390,10 +382,10 @@ export function HabitEditorDialog({
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {SCHEDULES.map((schedule) => (
                 <FilterChip
+                  choice
                   key={schedule.id}
                   label={schedule.label}
                   active={!customDays && preset === schedule.id}
-                  accent={draft.color}
                   onPress={() => {
                     setCustomDays(false);
                     patch({ weekdays: schedule.days });
@@ -401,9 +393,9 @@ export function HabitEditorDialog({
                 />
               ))}
               <FilterChip
+                choice
                 label="Custom"
                 active={customDays}
-                accent={draft.color}
                 onPress={() => setCustomDays(true)}
               />
             </View>
@@ -411,10 +403,10 @@ export function HabitEditorDialog({
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                 {ALL_HABIT_WEEKDAYS.map((day) => (
                   <FilterChip
+                    choice
                     key={day}
                     label={DAY_NAMES[day - 1]}
                     active={draft.weekdays.includes(day)}
-                    accent={draft.color}
                     onPress={() =>
                       patch({
                         weekdays: normalizeHabitWeekdays(
@@ -435,10 +427,10 @@ export function HabitEditorDialog({
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {CATEGORIES.map((category) => (
                 <FilterChip
+                  choice
                   key={category.id}
                   label={category.label}
                   active={draft.category === category.id}
-                  accent={draft.color}
                   onPress={() => patch({ category: category.id })}
                 />
               ))}
