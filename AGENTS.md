@@ -8,7 +8,7 @@ Read this file first in every new session before exploring or editing the repo. 
 2. Read `.cursorrules` and `.cursor/rules/superhabits-rules.mdc`.
 3. For feature/UI work: read the [design constitution](docs/ui-ux/design-constitution.md), `.cursor/skills/feature-module-pattern/SKILL.md`, `.cursor/skills/rn-expo-conventions/SKILL.md`, and `.cursor/agents/feature-agent.md`.
 4. For data/DB/sync/migration work: read `.cursor/skills/db-and-sync-invariants/SKILL.md` and `.cursor/agents/data-agent.md`.
-5. For workout exercises, demos or gym equipment: read `.agents/skills/workout-exercises/SKILL.md`.
+5. For workout exercises, demos, gym equipment or the mannequin: read `.agents/skills/workout-exercises/SKILL.md`.
 6. **Historical reference (not authoritative):** `docs/knowledge-base/SUPERHABITS_UNIFIED_KNOWLEDGE_BASE.md` is superseded history only; derive live facts from source.
 
 ## Durable Agent Work (ExecPlans)

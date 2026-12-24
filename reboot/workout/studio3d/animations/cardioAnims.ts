@@ -11,7 +11,8 @@ import {
   updateLinePoints,
   type ExerciseEvaluator,
 } from '@/reboot/workout/studio3d/poseHelpers';
-import { solveArm, type RigPose } from '@/reboot/workout/studio3d/mannequin';
+import { solveArm } from '@/reboot/workout/studio3d/rigSolver';
+import type { RigPose } from '@/reboot/workout/studio3d/rigTypes';
 
 const _xGrip = new THREE.Vector3(1, 0, 0);
 const _yGrip = new THREE.Vector3(0, 1, 0);

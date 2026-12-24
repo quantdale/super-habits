@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { RIG_DIMS, solveTwoBoneIK } from '@/reboot/workout/studio3d/mannequin';
+import { solveTwoBoneIK } from '@/reboot/workout/studio3d/rigSolver';
+import { RIG_DIMS } from '@/reboot/workout/studio3d/rigTypes';
 import {
   applyBarGrip,
   computeCurvedSpineMid,

@@ -46,6 +46,39 @@ const expoConfigWithProjectReactHooks = expoConfig.map((config) => {
   };
 });
 
+// Used by every UI rule below: in flat config the last config for a rule replaces earlier ones.
+const noDirectDatabase = {
+  paths: [
+    {
+      name: '@/core/db/client',
+      message:
+        'UI and feature logic must not import the DB client directly; call the feature data layer (features/*/*.data.ts) instead.',
+    },
+    {
+      name: 'expo-sqlite',
+      // Type-only imports stay allowed so dependency-injected hosts such as
+      // core/storage/* can type injected SQLiteDatabase handles without
+      // exempting them from runtime DB restrictions.
+      allowTypeImports: true,
+      message:
+        'UI and feature logic must not import expo-sqlite directly; call the feature data layer (features/*/*.data.ts) instead.',
+    },
+  ],
+  patterns: [
+    {
+      regex: '^(?:\\.\\.?/)+(?:.*/)?core/db/client(?:\\.[cm]?[jt]sx?)?$',
+      caseSensitive: true,
+      message:
+        'UI and feature logic must not import the DB client directly; call the feature data layer (features/*/*.data.ts) instead.',
+    },
+  ],
+};
+
+const mannequinInternals = {
+  regex: '(?:^|/)mannequin/.',
+  message: 'Import studio3d/mannequin, which picks the current model.',
+};
+
 export default [
   // Global ignores
   {
@@ -279,31 +312,61 @@ export default [
       'tests/**',
     ],
     rules: {
+      'no-restricted-imports': ['error', noDirectDatabase],
+    },
+  },
+
+  // 5. The workout mannequin is swappable: movements, equipment and the exercise
+  //    list never see it, it never sees them, and only its index.ts names a model.
+  {
+    files: ['reboot/**/*.ts', 'reboot/**/*.tsx'],
+    ignores: ['reboot/workout/studio3d/mannequin/**'],
+    rules: {
       'no-restricted-imports': [
         'error',
         {
-          paths: [
+          ...noDirectDatabase,
+          patterns: [
+            ...noDirectDatabase.patterns,
             {
-              name: '@/core/db/client',
+              regex: '(?:^|/)mannequin(?:/|$)',
               message:
-                'UI and feature logic must not import the DB client directly; call the feature data layer (features/*/*.data.ts) instead.',
-            },
-            {
-              name: 'expo-sqlite',
-              // Type-only imports stay allowed so dependency-injected hosts such as
-              // core/storage/* can type injected SQLiteDatabase handles without
-              // exempting them from runtime DB restrictions.
-              allowTypeImports: true,
-              message:
-                'UI and feature logic must not import expo-sqlite directly; call the feature data layer (features/*/*.data.ts) instead.',
+                'Only Exercise3DCanvas.tsx may use the mannequin. Movements use rigSolver and rigTypes.',
             },
           ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['reboot/workout/studio3d/Exercise3DCanvas.tsx'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          ...noDirectDatabase,
+          patterns: [...noDirectDatabase.patterns, mannequinInternals],
+        },
+      ],
+    },
+  },
+  {
+    files: ['tests/**/*.ts'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [mannequinInternals] }] },
+  },
+  {
+    files: ['reboot/workout/studio3d/mannequin/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          ...noDirectDatabase,
           patterns: [
+            ...noDirectDatabase.patterns,
             {
-              regex: '^(?:\\.\\.?/)+(?:.*/)?core/db/client(?:\\.[cm]?[jt]sx?)?$',
-              caseSensitive: true,
-              message:
-                'UI and feature logic must not import the DB client directly; call the feature data layer (features/*/*.data.ts) instead.',
+              regex:
+                '(?:^|/)(?:animations|catalog|exerciseLibrary|exerciseFits?|equipment[A-Za-z]*|poseHelpers)(?:/|$)',
+              message: 'A mannequin model only draws a SolvedRig; it must not know the exercise.',
             },
           ],
         },

@@ -1183,7 +1183,7 @@ export function EnergyArenaScreen() {
                     setLibraryQuery(val);
                     setVisibleCount(24);
                   }}
-                  placeholder="Search 256 exercises (e.g. chest press, hack squat, rings, yoga)..."
+                  placeholder={`Search ${EXERCISE_LIBRARY.length} exercises (e.g. chest press, hack squat, rings, yoga)...`}
                   placeholderTextColor={palette.inkMuted}
                   style={{
                     flex: 1,
@@ -2135,12 +2135,12 @@ export function EnergyArenaScreen() {
               }}
             />
 
-            {/* Quick-add search from all 256 exercises */}
+            {/* Quick-add search from the whole library */}
             <View style={{ gap: 6, marginTop: 4 }}>
               <TextInput
                 value={builderSearch}
                 onChangeText={setBuilderSearch}
-                placeholder="Quick-add from 256 exercises..."
+                placeholder={`Quick-add from ${EXERCISE_LIBRARY.length} exercises...`}
                 placeholderTextColor={palette.inkMuted}
                 style={{
                   fontFamily: SANS_FONT,

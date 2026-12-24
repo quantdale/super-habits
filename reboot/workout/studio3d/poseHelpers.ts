@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { solveArm, type RigPose } from '@/reboot/workout/studio3d/mannequin';
+import { solveArm } from '@/reboot/workout/studio3d/rigSolver';
+import type { RigPose } from '@/reboot/workout/studio3d/rigTypes';
 import type { EquipmentSet } from '@/reboot/workout/studio3d/equipment';
 import type {
   CableCrossoverStation,

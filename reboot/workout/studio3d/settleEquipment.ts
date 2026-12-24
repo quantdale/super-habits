@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { EquipmentSet } from '@/reboot/workout/studio3d/equipment';
 import { heldWeights } from '@/reboot/workout/studio3d/exerciseFit';
-import { solveArm, type RigPose } from '@/reboot/workout/studio3d/mannequin';
+import { solveArm } from '@/reboot/workout/studio3d/rigSolver';
+import type { RigPose } from '@/reboot/workout/studio3d/rigTypes';
 
 /**
  * Last step of every frame: turns hand-held gear so it clears the forearm that holds it.

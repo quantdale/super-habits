@@ -3,6 +3,7 @@ import { Platform, Text, View } from 'react-native';
 import * as THREE from 'three';
 import type { ExerciseDemoEntry } from '@/reboot/workout/exerciseLibrary';
 import { buildMannequin } from '@/reboot/workout/studio3d/mannequin';
+import { solveRig } from '@/reboot/workout/studio3d/rigSolver';
 import {
   buildStudioEquipment,
   evaluateExerciseAnimation,
@@ -418,7 +419,7 @@ export function Exercise3DCanvas({
       }
 
       const frame = evaluateExerciseAnimation(curEx, animElapsed, equipment, scrub ?? undefined);
-      mannequin.updatePose(frame.pose);
+      mannequin.applyRig(solveRig(frame.pose));
       mannequin.setActiveMuscles(
         curEx.primaryMuscles,
         curEx.secondaryMuscles,

@@ -1,11 +1,11 @@
 ---
 name: workout-exercises
-description: Add or change a 3D exercise demo in the Workout library. Use when touching reboot/workout, exercise animations, gym equipment models, or the mannequin, or when a demo shows equipment or limbs passing through the body.
+description: Add or change a 3D exercise demo in the Workout library, or replace the mannequin that performs them. Use when touching reboot/workout, exercise animations, gym equipment models, or the mannequin, or when a demo shows equipment or limbs passing through the body.
 ---
 
 # Workout exercise demos
 
-One low-poly figure and hand-written motion play every exercise. Nothing here needs checking exercise by exercise: a command measures every body part against every piece of equipment through the whole rep, and another command fixes what it finds.
+Hand-written motion plays on one mannequin, and the two never touch: an exercise only describes a pose, and the mannequin only draws the skeleton solved from it. Nothing here needs checking exercise by exercise: a command measures every body part against every piece of equipment through the whole rep, and another command fixes what it finds.
 
 ```bash
 npm run exercises:check                  # list overlaps in all exercises (about 5 seconds)
@@ -22,6 +22,21 @@ npm run exercises:fix -- leg_press dips  # redo only these animIds from scratch
 5. Open the changed exercise in the browser and look at it once. The checks measure overlap, not whether the exercise is performed correctly.
 
 Changing shared equipment or the figure can affect many exercises. Run `npm run exercises:check` afterwards.
+
+## Replace the mannequin
+
+The figure is chosen on one line, in `studio3d/mannequin/index.ts`, for every exercise there is. Never edit an exercise to suit a model.
+
+1. Add a file next to `lowPolyMannequin.ts` that returns a `Mannequin` (`mannequinModel.ts`): `root`, `applyRig`, `setActiveMuscles` and `solids`. Building is synchronous, so ship geometry in the bundle.
+2. In `applyRig`, place the body from the `SolvedRig` it receives. Joints, limb directions, gaze, hands and feet are already worked out; do not solve them again.
+3. Fit the body to `RIG_DIMS` and `FOOT_DIMS` in `rigTypes.ts`. Exercises and machines are built around those lengths.
+4. Give `solids` a convex shape for every body part, as thick as the visible body. The overlap check only sees these. If the visible body is one bending skin, add hidden shapes; `buildLowPolyMannequin()` with `root.visible = false` is a ready set to start from. Mark hair and loose cloth with `mesh.userData.loose = true`.
+5. Point `buildMannequin` in `index.ts` at it.
+6. Run `npm run exercises:fix`. A thicker body may touch equipment the old one cleared, and this adjusts those exercises.
+7. Run `npm test` and `npm run lint`. `mannequin-model.test.ts` checks the new model, and lint stops movements and models from importing each other.
+8. Open a press, a squat, a pull-up, a push-up and an arms-overhead exercise in the browser.
+
+To change only colours or thickness of the current figure, edit `COLORS` or `BODY_PARTS` in `lowPolyMannequin.ts`, then do steps 6 to 8. To offer more than one figure, choose between them in `index.ts`.
 
 ## Reading a result
 
@@ -40,6 +55,10 @@ It only adds one small constant shift per body part, and it refuses to change ho
 
 ## Files
 
+- `studio3d/animations/`: the motion of each exercise, as a `RigPose`.
+- `studio3d/rigTypes.ts`: skeleton sizes, `RigPose` and `SolvedRig`.
+- `studio3d/rigSolver.ts`: turns a `RigPose` into a `SolvedRig`. Shared by all models.
+- `studio3d/mannequin/`: the model and the line that picks it.
 - `studio3d/exerciseFits.ts`: the saved shifts. Generated; do not edit by hand.
 - `studio3d/exerciseFit.ts`: applies them, moving a held weight with its hand.
 - `tests/harness/exerciseClipping.ts`, `tests/harness/exerciseFitting.ts`: the measuring and the search.

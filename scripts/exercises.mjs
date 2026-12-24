@@ -36,8 +36,11 @@ function runWorker(task, animIds) {
   });
 }
 
-/** Shares exercises between half the processor cores and collects { animId, fit, left } for each. */
-async function runInParallel(task, animIds, batch = Infinity) {
+/**
+ * Shares exercises between half the processor cores and collects { animId, fit, left } for each.
+ * Batches are capped because Windows limits the length of a command line.
+ */
+async function runInParallel(task, animIds, batch = 200) {
   const lanes = Math.max(1, Math.floor(availableParallelism() / 2));
   const size = Math.min(batch, Math.ceil(animIds.length / lanes));
   const queue = [];

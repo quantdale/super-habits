@@ -42,9 +42,7 @@ export {
 };
 
 /**
- * Complete 256-exercise biomechanics library across all 8 training domains:
- * Chest (28), Back (34), Shoulders (28), Arms (34), Legs & Glutes (48),
- * Core (32), Cardio & Power (26), Mobility & Rehab (26).
+ * Every exercise, from the lists in `catalog/`.
  */
 export const EXERCISE_LIBRARY: readonly ExerciseDemoEntry[] = [
   ...CHEST_EXERCISES,

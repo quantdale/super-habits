@@ -23,8 +23,8 @@ import { CARDIO_ANIMATIONS } from '@/reboot/workout/studio3d/animations/cardioAn
 import { MOBILITY_ANIMATIONS } from '@/reboot/workout/studio3d/animations/mobilityAnims';
 
 /**
- * Complete registry mapping every single one of the 256 `MovementAnimId`s
- * to its bespoke 3D biomechanical evaluator.
+ * The motion of every exercise. An evaluator only describes a pose and its equipment; the figure
+ * that performs it is chosen in `studio3d/mannequin`.
  */
 export const EXERCISE_ANIMATION_REGISTRY: Record<MovementAnimId, ExerciseEvaluator> = {
   ...CHEST_ANIMS,
@@ -38,7 +38,7 @@ export const EXERCISE_ANIMATION_REGISTRY: Record<MovementAnimId, ExerciseEvaluat
 } as Record<MovementAnimId, ExerciseEvaluator>;
 
 /**
- * Evaluates one frame of an exercise: places its equipment and returns the pose for the mannequin.
+ * Evaluates one frame of an exercise: places its equipment and returns the pose for `solveRig`.
  * `overrideCycle01` (0..1) shows a fixed point of the rep instead of the playback position.
  */
 export function evaluateExerciseAnimation(

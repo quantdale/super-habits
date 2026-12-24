@@ -11,12 +11,13 @@ import {
 } from '@/reboot/workout/studio3d/animations';
 import type { EquipmentSet, LazyStationKey } from '@/reboot/workout/studio3d/equipment';
 import { handsHoldingWeights, type ExerciseFit } from '@/reboot/workout/studio3d/exerciseFit';
-import { buildMannequin } from '@/reboot/workout/studio3d/mannequin';
+import { buildMannequin, type BodyPart, type Mannequin } from '@/reboot/workout/studio3d/mannequin';
+import { solveRig } from '@/reboot/workout/studio3d/rigSolver';
 
 /** Flat [nx, ny, nz, offset, ...]; a point is inside when every n·p + offset is positive. */
 type Planes = Float64Array;
 type Solid = {
-  name: string;
+  name: BodyPart;
   mesh: THREE.Mesh;
   local: Planes;
   world: Planes;
@@ -95,6 +96,36 @@ function planesInto(planes: Planes, matrix: THREE.Matrix4, out: Planes) {
     out[i + 2] = x * e[8] + y * e[9] + z * e[10];
     out[i + 3] = x * e[12] + y * e[13] + z * e[14] + planes[i + 3];
   }
+}
+
+/** The mannequin's solids, ready to be placed with `placeSolid`. */
+export function createSolids(mannequin: Mannequin): Solid[] {
+  return mannequin.solids.map(({ part, mesh }) => {
+    const local = convexPlanes(mesh.geometry);
+    const world = new Float64Array(local.length);
+    return { name: part, mesh, local, world, sphere: new THREE.Sphere() };
+  });
+}
+
+/** Updates a solid's planes and bounding sphere to where its mesh is now. */
+export function placeSolid(s: Solid) {
+  planesInto(s.local, _m.copy(s.mesh.matrixWorld).invert(), s.world);
+  for (let i = 0; i < s.world.length; i += 4) {
+    const k = 1 / Math.hypot(s.world[i], s.world[i + 1], s.world[i + 2]);
+    for (let q = 0; q < 4; q++) s.world[i + q] *= k;
+  }
+  if (!s.mesh.geometry.boundingSphere) s.mesh.geometry.computeBoundingSphere();
+  s.sphere.copy(s.mesh.geometry.boundingSphere!).applyMatrix4(s.mesh.matrixWorld);
+}
+
+/** Metres from a point to the surface of a placed solid, or 0 when it is inside. */
+export function distanceOutside({ world }: Solid, point: THREE.Vector3): number {
+  let out = 0;
+  for (let i = 0; i < world.length; i += 4) {
+    const inward = world[i] * point.x + world[i + 1] * point.y + world[i + 2] * point.z;
+    out = Math.max(out, -inward - world[i + 3]);
+  }
+  return out;
 }
 
 /** The part of a triangle or segment deeper than `depth` inside the planes, or null. */
@@ -270,13 +301,7 @@ export function createClippingChecker() {
     return (o && labels.get(o)) || 'equipment';
   };
 
-  const solids: Solid[] = [];
-  mannequin.root.traverse((o) => {
-    if (!isMesh(o)) return;
-    const local = convexPlanes(o.geometry);
-    const world = new Float64Array(local.length);
-    solids.push({ name: o.name, mesh: o, local, world, sphere: new THREE.Sphere() });
-  });
+  const solids = createSolids(mannequin);
   const bodyItems = solids.map((s): Item => ({
     label: s.name,
     geometry: triangles(s.mesh.geometry),
@@ -342,7 +367,8 @@ export function createClippingChecker() {
     for (let f = 0; f < frames; f++) {
       cycle = f / frames;
       const { pose } = evaluateExerciseAnimation(exercise, 0, eq, cycle, fit);
-      const solved = mannequin.updatePose(pose);
+      const solved = solveRig(pose);
+      mannequin.applyRig(solved);
       const held = handsHoldingWeights(eq, pose);
       holding = holding.filter((hand) => held.has(hand));
       const back = pose.pelvis.distanceTo(pose.ribcage) * 100;
@@ -365,15 +391,7 @@ export function createClippingChecker() {
       }
       mannequin.root.updateMatrixWorld(true);
       eq.root.updateMatrixWorld(true);
-      for (const s of solids) {
-        planesInto(s.local, _m.copy(s.mesh.matrixWorld).invert(), s.world);
-        for (let i = 0; i < s.world.length; i += 4) {
-          const k = 1 / Math.hypot(s.world[i], s.world[i + 1], s.world[i + 2]);
-          for (let q = 0; q < 4; q++) s.world[i + q] *= k;
-        }
-        if (!s.mesh.geometry.boundingSphere) s.mesh.geometry.computeBoundingSphere();
-        s.sphere.copy(s.mesh.geometry.boundingSphere!).applyMatrix4(s.mesh.matrixWorld);
-      }
+      solids.forEach(placeSolid);
 
       eq.root.traverseVisible((o) => {
         if (!isMesh(o) && !isLine(o)) return;

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { RigPose } from '@/reboot/workout/studio3d/mannequin';
+import type { RigPose } from '@/reboot/workout/studio3d/rigTypes';
 import {
   applyThumbGrip,
   computeCurvedSpineMid,

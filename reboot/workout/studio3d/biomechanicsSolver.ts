@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { RIG_DIMS, solveTwoBoneIK, type RigPose } from '@/reboot/workout/studio3d/mannequin';
+import { solveTwoBoneIK } from '@/reboot/workout/studio3d/rigSolver';
+import { RIG_DIMS, type RigPose } from '@/reboot/workout/studio3d/rigTypes';
 import type { MovementAnimId } from '@/reboot/workout/exerciseTypes';
 
 /**

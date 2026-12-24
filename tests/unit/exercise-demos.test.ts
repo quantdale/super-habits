@@ -6,7 +6,7 @@ import {
   buildStudioEquipment,
   evaluateExerciseAnimation,
 } from '@/reboot/workout/studio3d/animations';
-import { buildMannequin } from '@/reboot/workout/studio3d/mannequin';
+import { solveRig } from '@/reboot/workout/studio3d/rigSolver';
 import { getCycle01, getLoopSeconds, parseTempo } from '@/reboot/workout/studio3d/repTiming';
 
 const FRAMES = 120;
@@ -15,12 +15,11 @@ type Joints = Record<string, THREE.Vector3>;
 
 describe('exercise demos', () => {
   const equipment = buildStudioEquipment(false);
-  const mannequin = buildMannequin();
 
   const sampleRep = (exercise: (typeof EXERCISE_LIBRARY)[number]): Joints[] =>
     Array.from({ length: FRAMES }, (_, i) => {
       const { pose } = evaluateExerciseAnimation(exercise, 0, equipment, i / FRAMES);
-      const { L, R } = mannequin.updatePose(pose);
+      const { L, R } = solveRig(pose);
       return {
         pelvis: pose.pelvis.clone(),
         ribcage: pose.ribcage.clone(),
