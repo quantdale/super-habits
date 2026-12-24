@@ -622,7 +622,7 @@ const Today = React.memo(function Today({
         {habits.pending.slice(0, habitLimit).map(habitRow)}
         {completedRows('habits', habits.completed.length, () => habits.completed.map(habitRow))}
         {!data.dueHabits.length ? (
-          <View style={{ ...row, justifyContent: 'space-between' }}>
+          <View style={{ ...row, justifyContent: 'space-between', rowGap: 10 }}>
             <Text style={{ ...note, flexShrink: 1 }}>
               {incomplete
                 ? 'Some data could not be read. Use Retry above.'

@@ -297,9 +297,9 @@ export function QuestBoardScreen({ onLaunchFocus }: { onLaunchFocus: (todo: Todo
             return {
               moment: 'complete',
               title: grew
-                ? `Stage ${growthStep}/${TASKS_PER_PLANT} · ${describeBotanicalStage(growthStep).title}!`
-                : `+1 Botanical Growth · Stage ${growthStep}/${TASKS_PER_PLANT}`,
-              subtitle: `${species.name} · ${todo.title}`,
+                ? `${species.name}: ${describeBotanicalStage(growthStep).title}`
+                : `${species.name} grew to stage ${growthStep} of ${TASKS_PER_PLANT}`,
+              subtitle: todo.title,
               color: palette.green,
               sound: !grew ? 'pop' : growthStep === 17 ? 'complete' : 'splash',
               // Confetti marks a new growth stage, not every tick.

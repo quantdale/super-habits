@@ -2,7 +2,7 @@ import React from 'react';
 import { Image, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useTextScale } from '@/core/ui/useTextScale';
+import { useTextScale, useTightText } from '@/core/ui/useTextScale';
 import { STUDIO_ART } from '@/reboot/assets';
 import { ProgressBar } from '@/reboot/components/TactileKit';
 import { useRebootData } from '@/reboot/store/useRebootData';
@@ -33,7 +33,8 @@ export function PassportSummary({
   const clear = palette.isDark ? 'rgba(44,39,80,0)' : 'rgba(236,229,210,0)';
   const ink = palette.isDark ? palette.lilacInk : '#33260E';
   const soft = palette.isDark ? palette.lilacSoft : '#5F4E2C';
-  const artSize = roomy ? 340 : 250;
+  const tight = useTightText();
+  const artSize = roomy ? 340 : tight ? 210 : 250;
 
   return (
     <View
@@ -47,6 +48,8 @@ export function PassportSummary({
         style={{
           flex: roomy ? 1.45 : undefined,
           minHeight: roomy ? 260 : 212,
+          // Large text gets a strip of its own above the monument.
+          paddingBottom: tight ? 190 : 0,
           borderRadius: STUDIO_RADIUS.block,
           overflow: 'hidden',
           backgroundColor: sky,
@@ -62,7 +65,7 @@ export function PassportSummary({
           <View
             style={{
               position: 'absolute',
-              right: roomy ? 20 : -26,
+              right: roomy ? 20 : tight ? 20 : -26,
               bottom: roomy ? -36 : -22,
               width: artSize,
               height: artSize,
@@ -145,11 +148,15 @@ export function PassportSummary({
             const active = day.intensity > 0;
             const today = day.dateKey === data.todayKey;
             return (
-              <View key={day.dateKey} style={{ alignItems: 'center', gap: 6 }}>
+              <View
+                key={day.dateKey}
+                style={{ flex: 1, maxWidth: 40, alignItems: 'center', gap: 6 }}
+              >
                 <View
                   style={{
-                    width: 36,
-                    height: 36,
+                    width: '100%',
+                    maxWidth: 36,
+                    aspectRatio: 1,
                     borderRadius: 18,
                     alignItems: 'center',
                     justifyContent: 'center',

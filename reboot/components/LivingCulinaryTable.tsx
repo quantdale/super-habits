@@ -2,6 +2,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { Animated, Image, Platform, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { ClipPath, Defs, G, Polygon } from 'react-native-svg';
+import { useTightText } from '@/core/ui/useTextScale';
 import { STUDIO_ART } from '@/reboot/assets';
 import { STUDIO_RADIUS, STUDIO_TYPE, bigNumber, useWorldTheme } from '@/reboot/theme';
 import { useRebootFX } from '@/reboot/rebootFxContext';
@@ -362,6 +363,7 @@ export function NutritionHero({
   onLogFood: () => void;
 }) {
   const { palette } = useWorldTheme();
+  const tight = useTightText();
   const over = table.calorieOverBy > 0;
   // The room keeps its own light by day. At night the same room is lit by the world's block.
   const wall = palette.isDark ? palette.honey : '#DDCAB1';
@@ -374,6 +376,8 @@ export function NutritionHero({
     <View
       style={{
         minHeight: isWide ? 320 : 228,
+        // Large text stays above the fruit bowl.
+        paddingBottom: tight ? 120 : 0,
         borderRadius: STUDIO_RADIUS.block,
         overflow: 'hidden',
         backgroundColor: wall,

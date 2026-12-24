@@ -8,6 +8,7 @@ import {
   bigNumber,
   useWorldTheme,
 } from '@/reboot/theme';
+import { useTightText } from '@/core/ui/useTextScale';
 import { useRebootFX } from '@/reboot/rebootFxContext';
 import { SegmentBar } from '@/reboot/components/TactileKit';
 import { V2DialogHeader, V2ModalDialog } from '@/reboot/components/V2ModalDialog';
@@ -45,7 +46,9 @@ export function TodayMonument({
   const [turned, setTurned] = useState(false);
   const onTurn = useCallback(() => setTurned(true), []);
   const { activeMonument: monument, structuralStage, embellishmentTier } = almanac;
-  const panel = layout === 'panel';
+  // Large text takes the full width, with the building below it as in the side panel.
+  const tight = useTightText();
+  const panel = layout === 'panel' || tight;
   const extras = structuralStage >= MAX_STRUCTURAL_STAGES ? embellishmentTier : 0;
   const status = almanac.isCollectedToday
     ? `Collected${extras ? ` with ${extras} of ${MAX_EMBELLISHMENT_TIERS} extras` : ''}`
@@ -61,7 +64,7 @@ export function TodayMonument({
   return (
     <View
       style={{
-        height,
+        height: tight ? height + 190 : height,
         borderRadius: STUDIO_RADIUS.block,
         overflow: 'hidden',
         backgroundColor: palette.sky,
@@ -79,9 +82,9 @@ export function TodayMonument({
         pointerEvents="none"
         style={{
           position: 'absolute',
-          top: 20,
+          top: tight ? 64 : 20,
           left: 20,
-          right: panel ? (almanac.overlappingChoices.length > 1 ? 124 : 72) : '52%',
+          right: tight ? 20 : panel ? (almanac.overlappingChoices.length > 1 ? 124 : 72) : '52%',
           gap: 3,
         }}
       >

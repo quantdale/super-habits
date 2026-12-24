@@ -10,6 +10,7 @@ import {
   mixHex,
   useWorldTheme,
 } from '@/reboot/theme';
+import { useTightText } from '@/core/ui/useTextScale';
 import { useRebootFX } from '@/reboot/rebootFxContext';
 import { useRebootData } from '@/reboot/store/useRebootData';
 import { SegmentBar } from '@/reboot/components/TactileKit';
@@ -63,7 +64,7 @@ export function GrowthCard({
   const colors = habits
     ? { bg: palette.sky, ink: palette.skyInk, soft: palette.skySoft }
     : { bg: palette.plant, ink: palette.plantInk, soft: palette.plantSoft };
-  const art = wide ? (habits ? 210 : 172) : habits ? 172 : 116;
+  const art = wide ? (habits ? 210 : 172) : habits ? 152 : 116;
   return (
     <Pressable
       accessibilityRole="button"
@@ -90,7 +91,7 @@ export function GrowthCard({
         pointerEvents="none"
         style={{
           position: 'absolute',
-          bottom: habits ? (wide ? -24 : -32) : 0,
+          bottom: habits ? (wide ? -24 : -30) : 0,
           ...(wide ? { right: 20 } : { left: 0, right: 0, alignItems: 'center' }),
         }}
       >
@@ -139,9 +140,12 @@ export function PlantCard({
   const { palette } = useWorldTheme();
   const { activePlant, canChooseNextSeed } = useRebootData().taskConservatory;
   const { growthStep, species } = activePlant;
+  // Large text takes the full width, with the plant below it as in the side panel.
+  const tight = useTightText();
+  const stacked = panel || tight;
   const caption = canChooseNextSeed ? 'Choose your next seed' : 'Growing now';
   const small = { ...STUDIO_TYPE.label, color: palette.plantSoft } as const;
-  const art = panel ? 236 : Math.min(200, height - 52);
+  const art = panel ? 236 : tight ? 190 : Math.min(200, height - 52);
   return (
     <Pressable
       accessibilityRole="button"
@@ -152,7 +156,7 @@ export function PlantCard({
       cssInterop={false}
       style={({ pressed }) => [
         {
-          height,
+          height: tight && !panel ? height + 130 : height,
           borderRadius: STUDIO_RADIUS.block,
           overflow: 'hidden',
           padding: 20,
@@ -167,13 +171,13 @@ export function PlantCard({
         pointerEvents="none"
         style={{
           position: 'absolute',
-          bottom: panel ? 96 : 40,
-          ...(panel ? { left: 0, right: 0, alignItems: 'center' } : { right: '5%' }),
+          bottom: stacked ? 96 : 40,
+          ...(stacked ? { left: 0, right: 0, alignItems: 'center' } : { right: '5%' }),
         }}
       >
         <GrowingPlant size={art} animateKey={animateKey} />
       </View>
-      <View style={{ width: panel ? '100%' : '46%', gap: 3 }}>
+      <View style={{ width: stacked ? '100%' : '46%', gap: 3 }}>
         <Text style={small}>{caption}</Text>
         <Text style={[STUDIO_TYPE.section, { lineHeight: 25, color: palette.plantInk }]}>
           {species.name}

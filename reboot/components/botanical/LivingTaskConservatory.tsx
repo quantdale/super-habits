@@ -17,15 +17,8 @@ import Svg, {
   Rect,
   Stop,
 } from 'react-native-svg';
-import {
-  DISPLAY_FONT,
-  MONO_FONT,
-  SANS_FONT,
-  SERIF_FONT,
-  STUDIO_TYPE,
-  useWorldTheme,
-  type WorldThemeId,
-} from '@/reboot/theme';
+import { STUDIO_RADIUS, STUDIO_TYPE, useWorldTheme, type WorldThemeId } from '@/reboot/theme';
+import { FilterChip, SegmentBar, TactileButton } from '@/reboot/components/TactileKit';
 import { useRebootFX } from '@/reboot/rebootFxContext';
 import { getSaveFailureMessage } from '@/core/storage/storageSafety';
 import { pressedProps } from '@/reboot/components/pressedProps';
@@ -63,15 +56,13 @@ type SkyThemeVisuals = {
   beamOpacity: number;
   benchFill: string;
   benchRim: string;
-  pedestalBg: string;
-  pedestalBorder: string;
 };
 
 const WING_LABELS: Record<PlantWing, string> = {
-  tree: 'Tree Wing',
-  flower: 'Flower Wing',
-  tropical: 'Tropical Wing',
-  sculptural: 'Sculptural Wing',
+  tree: 'Tree wing',
+  flower: 'Flower wing',
+  tropical: 'Tropical wing',
+  sculptural: 'Sculptural wing',
 };
 
 const WING_FILTER_TABS: readonly { id: 'all' | PlantWing; label: string }[] = [
@@ -81,13 +72,6 @@ const WING_FILTER_TABS: readonly { id: 'all' | PlantWing; label: string }[] = [
   { id: 'tropical', label: 'Tropical' },
   { id: 'sculptural', label: 'Sculptural' },
 ];
-
-const GROWTH_ACT_GROUPS = [
-  { actIndex: 0, startStep: 1, endStep: 5 },
-  { actIndex: 1, startStep: 6, endStep: 10 },
-  { actIndex: 2, startStep: 11, endStep: 15 },
-  { actIndex: 3, startStep: 16, endStep: 20 },
-] as const;
 
 const SKY_PHASE_LIGHT: Record<
   Exclude<WorldThemeId, 'obsidian'>,
@@ -140,8 +124,6 @@ function resolveSkyVisuals(themeId: WorldThemeId, skyPhase: ConservatorySkyPhase
       beamOpacity: dark.beamOpacity,
       benchFill: '#151B2E',
       benchRim: 'rgba(245, 240, 230, 0.10)',
-      pedestalBg: 'rgba(12, 16, 29, 0.42)',
-      pedestalBorder: 'rgba(243, 233, 210, 0.14)',
     };
   }
 
@@ -161,51 +143,15 @@ function resolveSkyVisuals(themeId: WorldThemeId, skyPhase: ConservatorySkyPhase
     beamOpacity: light.beamOpacity,
     benchFill,
     benchRim,
-    pedestalBg: 'rgba(255, 255, 255, 0.56)',
-    pedestalBorder: 'rgba(27, 25, 36, 0.10)',
   };
 }
 
-function resolveCultivarBadgeColors(
-  tier: CultivarTier,
-  isDark: boolean,
-): { bg: string; border: string; fg: string } {
-  if (tier === 'golden') {
-    return isDark
-      ? { bg: 'rgba(245, 181, 68, 0.18)', border: 'rgba(245, 181, 68, 0.48)', fg: '#FCD97B' }
-      : { bg: '#FBF0D1', border: '#D49E2A', fg: '#6E4504' };
-  }
-  if (tier === 'moonlit') {
-    return isDark
-      ? { bg: 'rgba(126, 156, 216, 0.22)', border: 'rgba(155, 194, 247, 0.48)', fg: '#D4E6FF' }
-      : { bg: '#E6F0FC', border: '#7596D4', fg: '#21437D' };
-  }
-  if (tier === 'royal') {
-    return isDark
-      ? { bg: 'rgba(156, 92, 230, 0.22)', border: 'rgba(196, 155, 255, 0.48)', fg: '#E4C8FF' }
-      : { bg: '#F1EAFC', border: '#9558DF', fg: '#51238E' };
-  }
-  return isDark
-    ? { bg: 'rgba(255, 255, 255, 0.09)', border: 'rgba(255, 255, 255, 0.18)', fg: '#E6E9F5' }
-    : { bg: 'rgba(28, 26, 36, 0.07)', border: 'rgba(28, 26, 36, 0.15)', fg: '#3A3648' };
-}
-
-function resolveProgressFill(
-  cultivarTier: CultivarTier,
-  isDark: boolean,
-  defaultGreen: string,
-): { fill: string; edge: string } {
-  if (cultivarTier === 'golden') {
-    return isDark ? { fill: '#F0B63A', edge: '#C78916' } : { fill: '#C98A16', edge: '#996408' };
-  }
-  if (cultivarTier === 'moonlit') {
-    return isDark ? { fill: '#6FA3F2', edge: '#4674BE' } : { fill: '#3566C4', edge: '#244A94' };
-  }
-  if (cultivarTier === 'royal') {
-    return isDark ? { fill: '#A879F5', edge: '#7A4BC7' } : { fill: '#6D48C7', edge: '#4E309C' };
-  }
-  return isDark ? { fill: defaultGreen, edge: '#1E945A' } : { fill: defaultGreen, edge: '#145C38' };
-}
+/** Rare cultivars carry their own colour in the growth bar; an ordinary plant uses ink. */
+const CULTIVAR_FILL: Partial<Record<CultivarTier, { light: string; dark: string }>> = {
+  golden: { light: '#A56F0A', dark: '#F0B63A' },
+  moonlit: { light: '#3566C4', dark: '#6FA3F2' },
+  royal: { light: '#6D48C7', dark: '#A879F5' },
+};
 
 /**
  * Tasks-powered Living Botanical Conservatory hero card for `QuestBoardScreen`.
@@ -254,12 +200,8 @@ export function LivingTaskConservatory({
 
   const { activePlant, justMaturedSpecimen } = conservatory;
   const sky = resolveSkyVisuals(themeId, conservatory.skyPhase);
-  const cultivarColors = resolveCultivarBadgeColors(activePlant.cultivarTier, palette.isDark);
-  const progressColors = resolveProgressFill(
-    activePlant.cultivarTier,
-    palette.isDark,
-    palette.green,
-  );
+  const cultivarFill = CULTIVAR_FILL[activePlant.cultivarTier];
+  const growthColor = cultivarFill ? cultivarFill[palette.isDark ? 'dark' : 'light'] : palette.ink;
 
   const recentMatureSpecimens = useMemo(
     () => conservatory.matureSpecimens.slice(-5).reverse(),
@@ -274,34 +216,44 @@ export function LivingTaskConservatory({
     [wingFilter],
   );
 
-  const discoveryBadgeColors = palette.isDark
-    ? { bg: 'rgba(56, 196, 126, 0.20)', border: 'rgba(56, 196, 126, 0.48)', fg: '#7AE8AE' }
-    : { bg: palette.greenSoft, border: `${palette.green}55`, fg: '#135735' };
-
   const justMaturedSpecies = justMaturedSpecimen
     ? PLANT_SPECIES_BY_ID[justMaturedSpecimen.speciesId]
     : null;
 
-  const remainingCopy =
-    activePlant.tasksRemaining === 1
-      ? '1 task until full bloom · Growth persists across days'
-      : `${activePlant.tasksRemaining} tasks until full bloom · Growth persists across days`;
+  const facts = [
+    `Plant ${activePlant.plantNumber}`,
+    WING_LABELS[activePlant.species.wing].toLowerCase(),
+    activePlant.cycle >= 2
+      ? `${CULTIVAR_META[activePlant.cultivarTier].badgeLabel.toLowerCase()} cultivar`
+      : null,
+    activePlant.isBrandNewDiscovery ? 'new species' : null,
+  ].filter(Boolean);
+  const remainingCopy = `${activePlant.tasksRemaining} ${
+    activePlant.tasksRemaining === 1 ? 'task' : 'tasks'
+  } until full bloom. Growth carries over from day to day.`;
+  const quiet = { ...STUDIO_TYPE.label, color: palette.inkSoft } as const;
+
+  const openPassport = () => {
+    fx.playSound('tap');
+    onOpenPassport?.();
+  };
 
   const webPointerStyle: ViewStyle | null =
     Platform.OS === 'web' ? { cursor: 'pointer', userSelect: 'none' } : null;
 
-  const specimenSize = isWide ? 168 : 144;
+  const stageHeight = isWide ? 300 : 260;
+  const specimenSize = stageHeight - 40;
 
   return (
-    <View>
-      {/* ARCHED GLASSHOUSE BOTANICAL CONSERVATORY STAGE */}
+    <View style={{ paddingBottom: 20, gap: 24 }}>
+      {/* Glasshouse stage */}
       <View
         style={{
-          position: 'relative',
+          height: stageHeight,
           overflow: 'hidden',
-          paddingHorizontal: isCompact ? 16 : 24,
-          paddingTop: isCompact ? 18 : 24,
-          paddingBottom: isCompact ? 18 : 22,
+          alignItems: 'center',
+          justifyContent: 'flex-end',
+          paddingBottom: 14,
           backgroundColor: sky.bottom,
         }}
       >
@@ -372,692 +324,247 @@ export function LivingTaskConservatory({
           </Svg>
         </View>
 
-        {/* Hero Foreground: Specimen Pedestal + Editorial Metadata */}
-        <View
-          style={{
-            flexDirection: isWide ? 'row' : 'column',
-            alignItems: 'center',
-            gap: isWide ? 24 : 14,
-          }}
-        >
-          {/* Specimen Alcove Pedestal */}
+        <LowPolyPlantSpecimen
+          species={activePlant.species}
+          growthStep={activePlant.growthStep}
+          cultivarTier={activePlant.cultivarTier}
+          size={specimenSize}
+          animateKey={growthPulseKey}
+          reduceMotion={fx.reduceMotion}
+          accessibilityLabel={`${activePlant.species.name}, Plant number ${activePlant.plantNumber}, Stage ${activePlant.growthStep} of ${TASKS_PER_PLANT}, ${activePlant.stageTitle}`}
+        />
+      </View>
+
+      <View style={{ paddingHorizontal: 20, gap: 24 }}>
+        <View style={{ gap: 12 }}>
+          <View style={{ gap: 3 }}>
+            <Text style={quiet}>{facts.join(', ')}</Text>
+            <Text style={{ ...STUDIO_TYPE.section, color: palette.ink }}>
+              {activePlant.species.name}
+            </Text>
+            <Text style={quiet}>{activePlant.species.latinName}</Text>
+          </View>
+          <View
+            accessible
+            accessibilityRole="progressbar"
+            accessibilityLabel={`Botanical growth progress: Stage ${activePlant.growthStep} of ${TASKS_PER_PLANT}, ${activePlant.stageTitle}`}
+            accessibilityValue={{ min: 0, max: TASKS_PER_PLANT, now: activePlant.growthStep }}
+          >
+            <SegmentBar
+              total={TASKS_PER_PLANT}
+              filled={activePlant.growthStep}
+              color={growthColor}
+            />
+          </View>
+          <View style={{ gap: 2 }}>
+            <Text style={{ ...STUDIO_TYPE.name, color: palette.ink }}>
+              Stage {activePlant.growthStep} of {TASKS_PER_PLANT}, {activePlant.stageTitle}
+            </Text>
+            <Text style={quiet}>{remainingCopy}</Text>
+            {conservatory.completedTodayCount > 0 ? (
+              <Text style={quiet}>{conservatory.completedTodayCount} done today</Text>
+            ) : null}
+          </View>
+        </View>
+
+        {justMaturedSpecimen && justMaturedSpecies ? (
           <View
             style={{
-              width: isWide ? 204 : 172,
-              height: isWide ? 196 : 168,
-              borderRadius: 28,
-              backgroundColor: sky.pedestalBg,
-              borderWidth: 1,
-              borderColor: sky.pedestalBorder,
+              flexDirection: 'row',
               alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
+              gap: 12,
+              padding: 14,
+              borderRadius: STUDIO_RADIUS.card,
+              backgroundColor: palette.plant,
             }}
           >
             <LowPolyPlantSpecimen
-              species={activePlant.species}
-              growthStep={activePlant.growthStep}
-              cultivarTier={activePlant.cultivarTier}
-              size={specimenSize}
-              animateKey={growthPulseKey}
+              species={justMaturedSpecies}
+              growthStep={TASKS_PER_PLANT}
+              cultivarTier={justMaturedSpecimen.cultivarTier}
+              size={64}
+              instant
               reduceMotion={fx.reduceMotion}
-              accessibilityLabel={`${activePlant.species.name}, Plant number ${activePlant.plantNumber}, Stage ${activePlant.growthStep} of ${TASKS_PER_PLANT}, ${activePlant.stageTitle}`}
             />
-          </View>
-
-          {/* Editorial Botanical Metadata Column */}
-          <View
-            style={{
-              flex: isWide ? 1 : undefined,
-              width: isWide ? undefined : '100%',
-              minWidth: 0,
-              gap: 10,
-            }}
-          >
-            {/* Top Metadata Pills */}
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
-              <View
-                style={{
-                  paddingHorizontal: 9,
-                  paddingVertical: 4,
-                  borderRadius: 999,
-                  backgroundColor: palette.isDark
-                    ? 'rgba(255, 255, 255, 0.10)'
-                    : 'rgba(28, 26, 36, 0.08)',
-                  borderWidth: 1,
-                  borderColor: palette.border,
-                }}
-              >
-                <Text
-                  style={{
-                    fontFamily: MONO_FONT,
-                    fontWeight: '800',
-                    fontSize: 11,
-                    color: palette.ink,
-                    letterSpacing: 0.3,
-                  }}
-                >
-                  Plant #{activePlant.plantNumber}
-                </Text>
-              </View>
-
-              {activePlant.cycle >= 2 ? (
-                <View
-                  style={{
-                    paddingHorizontal: 9,
-                    paddingVertical: 4,
-                    borderRadius: 999,
-                    backgroundColor: cultivarColors.bg,
-                    borderWidth: 1,
-                    borderColor: cultivarColors.border,
-                  }}
-                >
-                  <Text
-                    style={{
-                      fontFamily: SANS_FONT,
-                      fontWeight: '800',
-                      fontSize: 11,
-                      color: cultivarColors.fg,
-                    }}
-                  >
-                    {CULTIVAR_META[activePlant.cultivarTier].badgeLabel} Cultivar
-                  </Text>
-                </View>
-              ) : null}
-
-              <View
-                style={{
-                  paddingHorizontal: 9,
-                  paddingVertical: 4,
-                  borderRadius: 999,
-                  backgroundColor: palette.isDark
-                    ? 'rgba(255, 255, 255, 0.07)'
-                    : 'rgba(255, 255, 255, 0.72)',
-                  borderWidth: 1,
-                  borderColor: palette.border,
-                }}
-              >
-                <Text
-                  style={{
-                    fontFamily: SANS_FONT,
-                    fontWeight: '700',
-                    fontSize: 11,
-                    color: palette.inkSoft,
-                  }}
-                >
-                  {WING_LABELS[activePlant.species.wing]}
-                </Text>
-              </View>
-
-              {activePlant.isBrandNewDiscovery ? (
-                <View
-                  style={{
-                    paddingHorizontal: 9,
-                    paddingVertical: 4,
-                    borderRadius: 999,
-                    backgroundColor: discoveryBadgeColors.bg,
-                    borderWidth: 1,
-                    borderColor: discoveryBadgeColors.border,
-                  }}
-                >
-                  <Text
-                    style={{
-                      fontFamily: MONO_FONT,
-                      fontWeight: '800',
-                      fontSize: 10.5,
-                      color: discoveryBadgeColors.fg,
-                      letterSpacing: 0.5,
-                    }}
-                  >
-                    NEW DISCOVERY
-                  </Text>
-                </View>
-              ) : null}
-            </View>
-
-            {/* Species Name, Latin Subtitle, and Stage Readout */}
-            <View style={{ gap: 2 }}>
-              <Text
-                style={{
-                  fontFamily: DISPLAY_FONT,
-                  fontWeight: '800',
-                  fontSize: isCompact ? 22 : 26,
-                  lineHeight: isCompact ? 27 : 31,
-                  color: palette.ink,
-                  letterSpacing: -0.5,
-                }}
-              >
-                {activePlant.species.name}
+            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+              <Text style={{ ...STUDIO_TYPE.name, color: palette.plantInk }}>
+                {justMaturedSpecies.name} is in full bloom
               </Text>
-
-              <View
-                style={{
-                  flexDirection: 'row',
-                  flexWrap: 'wrap',
-                  alignItems: 'baseline',
-                  columnGap: 8,
-                  rowGap: 2,
-                }}
-              >
-                <Text
-                  style={{
-                    fontFamily: SERIF_FONT,
-                    fontStyle: 'italic',
-                    fontSize: 13.5,
-                    color: palette.inkSoft,
-                  }}
-                >
-                  {activePlant.species.latinName}
-                </Text>
-                <Text
-                  style={{
-                    fontFamily: SANS_FONT,
-                    fontWeight: '700',
-                    fontSize: 12.5,
-                    color: palette.inkSoft,
-                  }}
-                >
-                  · {activePlant.stageTitle}
-                </Text>
-                <Text
-                  style={{
-                    fontFamily: MONO_FONT,
-                    fontWeight: '800',
-                    fontSize: 12,
-                    color: palette.ink,
-                  }}
-                >
-                  Stage {activePlant.growthStep}/{TASKS_PER_PLANT}
-                </Text>
-              </View>
+              <Text style={{ ...STUDIO_TYPE.label, color: palette.plantSoft }}>
+                It joined your collection. Plant {activePlant.plantNumber} is potted and ready.
+              </Text>
             </View>
+          </View>
+        ) : null}
 
-            {/* 20-Segment Tactile Growth Bar (4 acts of 5 segments) */}
-            <View style={{ gap: 6 }}>
-              <View
-                accessible
-                accessibilityRole="progressbar"
-                accessibilityLabel={`Botanical growth progress: Stage ${activePlant.growthStep} of ${TASKS_PER_PLANT}, ${activePlant.stageTitle}`}
-                accessibilityValue={{
-                  min: 0,
-                  max: TASKS_PER_PLANT,
-                  now: activePlant.growthStep,
-                }}
-                style={{
+        {/* From the second round of species on, a new pot can hold any seed. */}
+        {conservatory.canChooseNextSeed ? (
+          <View style={{ gap: 12 }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                seedDrawerOpen
+                  ? 'Collapse Choose Next Seed drawer'
+                  : 'Expand Choose Next Seed drawer'
+              }
+              aria-expanded={seedDrawerOpen}
+              onPress={() => {
+                fx.playSound('tap');
+                setSeedDrawerOpen((open) => !open);
+              }}
+              style={[
+                {
+                  minHeight: 64,
                   flexDirection: 'row',
                   alignItems: 'center',
-                  gap: isCompact ? 6 : 8,
-                  width: '100%',
-                }}
-              >
-                {GROWTH_ACT_GROUPS.map((group) => (
-                  <View
-                    key={group.actIndex}
-                    style={{
-                      flex: 1,
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: isCompact ? 2 : 3,
-                    }}
-                  >
-                    {Array.from({ length: 5 }, (_, offset) => {
-                      const stepNumber = group.startStep + offset;
-                      const isFilled = activePlant.growthStep >= stepNumber;
-                      const isCurrentTip = activePlant.growthStep === stepNumber;
-                      return (
-                        <View
-                          key={stepNumber}
-                          style={{
-                            flex: 1,
-                            height: isCurrentTip ? 9 : 8,
-                            borderRadius: 4,
-                            backgroundColor: isFilled
-                              ? progressColors.fill
-                              : palette.isDark
-                                ? 'rgba(255, 255, 255, 0.13)'
-                                : 'rgba(28, 26, 36, 0.12)',
-                            borderBottomWidth: isFilled ? 1.5 : 0,
-                            borderBottomColor: progressColors.edge,
-                          }}
-                        />
-                      );
-                    })}
-                  </View>
-                ))}
-              </View>
-
-              <View
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  flexWrap: 'wrap',
-                  gap: 6,
-                }}
-              >
-                <Text
-                  style={{
-                    fontFamily: SANS_FONT,
-                    fontWeight: '700',
-                    fontSize: 11.5,
-                    color: palette.inkSoft,
-                  }}
-                >
-                  {activePlant.actLabel}
-                </Text>
-                <Text
-                  style={{
-                    fontFamily: MONO_FONT,
-                    fontWeight: '700',
-                    fontSize: 11.5,
-                    color: palette.inkSoft,
-                  }}
-                >
-                  {conservatory.completedTodayCount > 0
-                    ? `${conservatory.completedTodayCount} done today`
-                    : null}
-                </Text>
-              </View>
-            </View>
-
-            {/* Celebratory banner OR Calm Encouraging Microcopy */}
-            {justMaturedSpecimen && justMaturedSpecies ? (
-              <View
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 10,
-                  paddingHorizontal: 12,
+                  gap: 12,
+                  paddingHorizontal: 16,
                   paddingVertical: 10,
-                  borderRadius: 16,
-                  backgroundColor: discoveryBadgeColors.bg,
-                  borderWidth: 1,
-                  borderColor: discoveryBadgeColors.border,
-                }}
-              >
-                <LowPolyPlantSpecimen
-                  species={justMaturedSpecies}
-                  growthStep={TASKS_PER_PLANT}
-                  cultivarTier={justMaturedSpecimen.cultivarTier}
-                  size={44}
-                  instant
-                  reduceMotion={fx.reduceMotion}
-                />
-                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                  <Text
-                    style={{
-                      fontFamily: DISPLAY_FONT,
-                      fontWeight: '800',
-                      fontSize: 13,
-                      color: discoveryBadgeColors.fg,
-                    }}
-                  >
-                    {justMaturedSpecies.name} joined your Conservatory!
-                  </Text>
-                  <Text
-                    style={{
-                      fontFamily: SANS_FONT,
-                      fontWeight: '600',
-                      fontSize: 12,
-                      color: palette.inkSoft,
-                    }}
-                  >
-                    Plant #{activePlant.plantNumber} is potted and ready · Growth persists across
-                    days
-                  </Text>
-                </View>
+                  borderRadius: STUDIO_RADIUS.card,
+                  backgroundColor: palette.surface,
+                },
+                webPointerStyle,
+              ]}
+            >
+              <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                <Text style={{ ...STUDIO_TYPE.name, color: palette.ink }}>
+                  Choose your next seed
+                </Text>
+                <Text style={quiet}>Any of {TOTAL_SPECIES_COUNT} species, or a surprise</Text>
               </View>
-            ) : (
+              <Ionicons
+                name={seedDrawerOpen ? 'chevron-up' : 'chevron-down'}
+                size={20}
+                color={palette.inkSoft}
+              />
+            </Pressable>
+
+            {saveError ? (
               <Text
-                style={{
-                  fontFamily: SANS_FONT,
-                  fontWeight: '600',
-                  fontSize: 12.5,
-                  lineHeight: 18,
-                  color: palette.inkSoft,
-                }}
+                // Remounted, so the same failure is announced again after another try.
+                key={saveError.attempt}
+                accessibilityRole="alert"
+                accessibilityLiveRegion="assertive"
+                style={{ ...STUDIO_TYPE.label, color: palette.coral }}
               >
-                {remainingCopy}
+                Could not save seed choice. {saveError.reason}
               </Text>
-            )}
-          </View>
-        </View>
-      </View>
+            ) : null}
 
-      {/* MASTER BOTANIST COLLAPSIBLE "CHOOSE NEXT SEED" DRAWER (CYCLE 2+ AT STAGE 0) */}
-      {conservatory.canChooseNextSeed ? (
-        <View
-          style={{
-            borderTopWidth: 1,
-            borderTopColor: palette.border,
-            backgroundColor: palette.surfaceWarm,
-            paddingHorizontal: isCompact ? 16 : 24,
-            paddingVertical: 12,
-            gap: 12,
-          }}
-        >
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={
-              seedDrawerOpen ? 'Collapse Choose Next Seed drawer' : 'Expand Choose Next Seed drawer'
-            }
-            aria-expanded={seedDrawerOpen}
-            onPress={() => {
-              fx.playSound('tap');
-              setSeedDrawerOpen((open) => !open);
-            }}
-            style={[
-              {
-                minHeight: 44,
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 10,
-                paddingVertical: 6,
-              },
-              webPointerStyle,
-            ]}
-          >
-            <View
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}
-            >
-              <View
-                style={{
-                  width: 34,
-                  height: 34,
-                  borderRadius: 12,
-                  backgroundColor: cultivarColors.bg,
-                  borderWidth: 1,
-                  borderColor: cultivarColors.border,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0,
-                }}
-              >
-                <Ionicons name="leaf" size={16} color={cultivarColors.fg} />
-              </View>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text
-                  style={{
-                    fontFamily: DISPLAY_FONT,
-                    fontWeight: '800',
-                    fontSize: 14,
-                    color: palette.ink,
+            {seedDrawerOpen ? (
+              <View style={{ gap: 12 }}>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 2 }}>
+                  {WING_FILTER_TABS.map((tab) => (
+                    <FilterChip
+                      key={tab.id}
+                      label={tab.label}
+                      accessibilityLabel={`Filter seeds by ${tab.label}`}
+                      active={wingFilter === tab.id}
+                      onPress={() => setWingFilter(tab.id)}
+                    />
+                  ))}
+                </View>
+                <TactileButton
+                  label="Surprise me"
+                  accessibilityLabel="Select Conservatory Surprise automatic species rotation"
+                  tone="surface"
+                  onPress={() => {
+                    void selectSeed(null);
+                    setSeedDrawerOpen(false);
                   }}
-                >
-                  Choose Next Seed
-                </Text>
-                <Text
-                  style={{
-                    fontFamily: SANS_FONT,
-                    fontWeight: '600',
-                    fontSize: 12,
-                    color: palette.inkSoft,
-                  }}
-                >
-                  Master Botanist · Pick any of {TOTAL_SPECIES_COUNT} species or Conservatory
-                  Surprise
-                </Text>
-              </View>
-            </View>
-            <Ionicons
-              name={seedDrawerOpen ? 'chevron-up' : 'chevron-down'}
-              size={18}
-              color={palette.inkSoft}
-            />
-          </Pressable>
-
-          {saveError ? (
-            <Text
-              // Remounted, so the same failure is announced again after another try.
-              key={saveError.attempt}
-              accessibilityRole="alert"
-              accessibilityLiveRegion="assertive"
-              style={{ ...STUDIO_TYPE.label, color: palette.coral }}
-            >
-              Could not save seed choice. {saveError.reason}
-            </Text>
-          ) : null}
-
-          {seedDrawerOpen ? (
-            <View style={{ gap: 10, paddingBottom: 4 }}>
-              {/* Wing Filter Row + Conservatory Surprise */}
-              <View
-                style={{
-                  flexDirection: 'row',
-                  flexWrap: 'wrap',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 8,
-                }}
-              >
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                  {WING_FILTER_TABS.map((tab) => {
-                    const isActive = wingFilter === tab.id;
+                />
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  {filteredSeedSpecies.map((species) => {
+                    const isSelected = species.id === activePlant.speciesId;
                     return (
                       <Pressable
-                        key={tab.id}
+                        key={species.id}
                         accessibilityRole="button"
-                        accessibilityLabel={`Filter seeds by ${tab.label}`}
-                        accessibilityState={{ selected: isActive }}
-                        {...pressedProps(isActive)}
+                        accessibilityLabel={`Plant ${species.name}, ${WING_LABELS[species.wing]}`}
+                        accessibilityState={{ selected: isSelected }}
+                        {...pressedProps(isSelected)}
                         onPress={() => {
-                          fx.playSound('tap');
-                          setWingFilter(tab.id);
+                          fx.playSound('pop');
+                          void selectSeed(species.id);
+                          setSeedDrawerOpen(false);
                         }}
                         style={[
                           {
-                            minHeight: 44,
-                            minWidth: 44,
-                            paddingHorizontal: 12,
-                            justifyContent: 'center',
+                            width: isCompact ? '31%' : 112,
+                            minWidth: 92,
+                            minHeight: 116,
+                            flexGrow: isCompact ? 1 : 0,
+                            paddingVertical: 10,
+                            paddingHorizontal: 6,
+                            borderRadius: STUDIO_RADIUS.control,
                             alignItems: 'center',
-                            borderRadius: 999,
-                            backgroundColor: isActive ? palette.ink : palette.surface,
-                            borderWidth: 1,
-                            borderColor: isActive ? palette.ink : palette.borderStrong,
+                            justifyContent: 'center',
+                            gap: 6,
+                            backgroundColor: palette.surface,
+                            borderWidth: 2,
+                            borderColor: isSelected ? palette.ink : 'transparent',
                           },
                           webPointerStyle,
                         ]}
                       >
+                        <LowPolyPlantSpecimen
+                          species={species}
+                          growthStep={TASKS_PER_PLANT}
+                          cultivarTier={activePlant.cultivarTier}
+                          size={60}
+                          instant
+                          reduceMotion={fx.reduceMotion}
+                        />
                         <Text
                           style={{
-                            fontFamily: SANS_FONT,
-                            fontWeight: '700',
-                            fontSize: 12,
-                            color: isActive ? palette.inkInverse : palette.ink,
+                            ...STUDIO_TYPE.label,
+                            fontSize: 13,
+                            lineHeight: 17,
+                            color: palette.ink,
+                            textAlign: 'center',
                           }}
                         >
-                          {tab.label}
+                          {species.name}
                         </Text>
                       </Pressable>
                     );
                   })}
                 </View>
-
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Select Conservatory Surprise automatic species rotation"
-                  onPress={() => {
-                    fx.playSound('pop');
-                    void selectSeed(null);
-                    setSeedDrawerOpen(false);
-                  }}
-                  style={[
-                    {
-                      minHeight: 44,
-                      paddingHorizontal: 14,
-                      borderRadius: 999,
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 6,
-                      backgroundColor: cultivarColors.bg,
-                      borderWidth: 1,
-                      borderColor: cultivarColors.border,
-                    },
-                    webPointerStyle,
-                  ]}
-                >
-                  <Ionicons name="sparkles" size={14} color={cultivarColors.fg} />
-                  <Text
-                    style={{
-                      fontFamily: DISPLAY_FONT,
-                      fontWeight: '800',
-                      fontSize: 12.5,
-                      color: cultivarColors.fg,
-                    }}
-                  >
-                    Conservatory Surprise
-                  </Text>
-                </Pressable>
               </View>
+            ) : null}
+          </View>
+        ) : null}
 
-              {/* 24-Species Seed Picker Grid */}
-              <View
-                style={{
-                  flexDirection: 'row',
-                  flexWrap: 'wrap',
-                  gap: 8,
-                }}
-              >
-                {filteredSeedSpecies.map((species) => {
-                  const isSelected = species.id === activePlant.speciesId;
-                  return (
-                    <Pressable
-                      key={species.id}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Plant ${species.name}, ${WING_LABELS[species.wing]}`}
-                      accessibilityState={{ selected: isSelected }}
-                      {...pressedProps(isSelected)}
-                      onPress={() => {
-                        fx.playSound('pop');
-                        void selectSeed(species.id);
-                        setSeedDrawerOpen(false);
-                      }}
-                      style={[
-                        {
-                          width: isCompact ? '31%' : 104,
-                          minWidth: 92,
-                          minHeight: 92,
-                          flexGrow: isCompact ? 1 : 0,
-                          paddingVertical: 8,
-                          paddingHorizontal: 6,
-                          borderRadius: 16,
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: 4,
-                          backgroundColor: isSelected ? palette.surfaceRaised : palette.surface,
-                          borderWidth: isSelected ? 2 : 1,
-                          borderColor: isSelected ? progressColors.fill : palette.border,
-                        },
-                        webPointerStyle,
-                      ]}
-                    >
-                      <LowPolyPlantSpecimen
-                        species={species}
-                        growthStep={TASKS_PER_PLANT}
-                        cultivarTier={activePlant.cultivarTier}
-                        size={48}
-                        instant
-                        reduceMotion={fx.reduceMotion}
-                      />
-                      <Text
-                        numberOfLines={1}
-                        style={{
-                          fontFamily: SANS_FONT,
-                          fontWeight: isSelected ? '800' : '700',
-                          fontSize: 11,
-                          color: palette.ink,
-                          textAlign: 'center',
-                        }}
-                      >
-                        {species.name}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-          ) : null}
-        </View>
-      ) : null}
-
-      {/* COMPACT RECENT PLANTS SHELF STRIP */}
-      <View
-        style={{
-          borderTopWidth: 1,
-          borderTopColor: palette.border,
-          backgroundColor: palette.surface,
-          paddingHorizontal: isCompact ? 16 : 24,
-          paddingVertical: 14,
-          flexDirection: isCompact ? 'column' : 'row',
-          alignItems: isCompact ? 'stretch' : 'center',
-          justifyContent: 'space-between',
-          gap: 12,
-        }}
-      >
-        {/* Left: Up to 5 Recently Matured Specimens */}
-        <View style={{ flex: isCompact ? undefined : 1, minWidth: 0, gap: 6 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Text
-              style={{
-                fontFamily: MONO_FONT,
-                fontWeight: '800',
-                fontSize: 10.5,
-                letterSpacing: 0.7,
-                color: palette.inkSoft,
-              }}
-            >
-              RECENT PLANTS
-            </Text>
-            <Text
-              style={{
-                fontFamily: SANS_FONT,
-                fontWeight: '600',
-                fontSize: 11.5,
-                color: palette.inkMuted,
-              }}
-            >
-              · {conservatory.totalMatureCount} matured
+        <View style={{ gap: 12 }}>
+          <View style={{ gap: 2 }}>
+            <Text style={{ ...STUDIO_TYPE.name, color: palette.ink }}>Recent plants</Text>
+            <Text style={quiet}>
+              {recentMatureSpecimens.length > 0
+                ? `${conservatory.totalMatureCount} fully grown`
+                : `Complete ${TASKS_PER_PLANT} tasks to grow your first one.`}
             </Text>
           </View>
-
           {recentMatureSpecimens.length > 0 ? (
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 8,
-                paddingVertical: 2,
-              }}
+              contentContainerStyle={{ gap: 8 }}
             >
               {recentMatureSpecimens.map((specimen) => {
                 const species = PLANT_SPECIES_BY_ID[specimen.speciesId];
-                const slotLabel = `${species.name}, Plant #${specimen.plantNumber}, ${CULTIVAR_META[specimen.cultivarTier].name}. View all plants`;
                 return (
                   <Pressable
                     key={`plant-slot-${specimen.plantNumber}`}
                     disabled={!onOpenPassport}
                     accessibilityRole={onOpenPassport ? 'button' : 'image'}
-                    accessibilityLabel={slotLabel}
-                    onPress={() => {
-                      if (!onOpenPassport) return;
-                      fx.playSound('tap');
-                      onOpenPassport();
-                    }}
+                    accessibilityLabel={`${species.name}, Plant #${specimen.plantNumber}, ${CULTIVAR_META[specimen.cultivarTier].name}. View all plants`}
+                    onPress={openPassport}
                     style={[
                       {
-                        minWidth: 54,
-                        minHeight: 56,
-                        paddingHorizontal: 4,
-                        paddingVertical: 4,
-                        borderRadius: 14,
-                        backgroundColor: palette.surfaceSubtle,
-                        borderWidth: 1,
-                        borderColor: palette.border,
+                        width: 84,
+                        height: 84,
+                        borderRadius: STUDIO_RADIUS.control,
+                        backgroundColor: palette.surface,
                         alignItems: 'center',
                         justifyContent: 'center',
                       },
@@ -1068,7 +575,7 @@ export function LivingTaskConservatory({
                       species={species}
                       growthStep={TASKS_PER_PLANT}
                       cultivarTier={specimen.cultivarTier}
-                      size={48}
+                      size={68}
                       instant
                       reduceMotion={fx.reduceMotion}
                     />
@@ -1076,64 +583,17 @@ export function LivingTaskConservatory({
                 );
               })}
             </ScrollView>
-          ) : (
-            <Text
-              style={{
-                fontFamily: SANS_FONT,
-                fontWeight: '600',
-                fontSize: 12,
-                color: palette.inkMuted,
-              }}
-            >
-              Complete {TASKS_PER_PLANT} tasks to preserve your first specimen on the shelf.
-            </Text>
-          )}
+          ) : null}
+          {onOpenPassport ? (
+            <TactileButton
+              label={`View all plants (${conservatory.uniqueDiscoveredCount} of ${TOTAL_SPECIES_COUNT})`}
+              accessibilityLabel={`View all plants, ${conservatory.uniqueDiscoveredCount} of ${TOTAL_SPECIES_COUNT} species discovered`}
+              tone="surface"
+              fullWidth
+              onPress={onOpenPassport}
+            />
+          ) : null}
         </View>
-
-        {/* Right: View all plants CTA */}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`View all plants, ${conservatory.uniqueDiscoveredCount} of ${TOTAL_SPECIES_COUNT} species discovered`}
-          disabled={!onOpenPassport}
-          onPress={() => {
-            if (!onOpenPassport) return;
-            fx.playSound('tap');
-            onOpenPassport();
-          }}
-          style={[
-            {
-              minHeight: 44,
-              minWidth: 44,
-              paddingHorizontal: 16,
-              paddingVertical: 10,
-              borderRadius: 14,
-              backgroundColor: palette.surfaceSubtle,
-              borderWidth: 1.5,
-              borderColor: palette.borderStrong,
-              borderBottomWidth: 3,
-              borderBottomColor: palette.lipNeutral,
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 6,
-              alignSelf: isCompact ? 'stretch' : 'center',
-              opacity: onOpenPassport ? 1 : 0.72,
-            },
-            onOpenPassport ? webPointerStyle : null,
-          ]}
-        >
-          <Text
-            style={{
-              fontFamily: DISPLAY_FONT,
-              fontWeight: '800',
-              fontSize: 13,
-              color: palette.ink,
-            }}
-            numberOfLines={1}
-          >
-            View all plants ({conservatory.uniqueDiscoveredCount}/{TOTAL_SPECIES_COUNT}) →
-          </Text>
-        </Pressable>
       </View>
     </View>
   );

@@ -87,15 +87,15 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
         flex: 1,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: '#20231F',
+        backgroundColor: '#FBF8F2',
         padding: 32,
       }}
     >
-      <Text style={{ fontSize: 18, fontWeight: '700', color: '#F4F3E8', textAlign: 'center' }}>
+      <Text style={{ fontSize: 18, fontWeight: '700', color: '#1C1A24', textAlign: 'center' }}>
         Something went wrong
       </Text>
       <Text
-        style={{ marginTop: 8, fontSize: 14, color: '#A8B0A1', textAlign: 'center' }}
+        style={{ marginTop: 8, fontSize: 14, color: '#5B5768', textAlign: 'center' }}
         numberOfLines={4}
       >
         {error.message}
@@ -114,13 +114,13 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
           accessibilityLabel="Try again"
           onPress={() => void retry()}
           style={{
-            borderRadius: 12,
-            backgroundColor: '#D1ED9A',
+            borderRadius: 999,
+            backgroundColor: '#1C1A24',
             paddingHorizontal: 20,
             paddingVertical: 12,
           }}
         >
-          <Text style={{ fontSize: 14, fontWeight: '700', color: '#20281B' }}>Try again</Text>
+          <Text style={{ fontSize: 14, fontWeight: '700', color: '#FFFFFF' }}>Try again</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -128,15 +128,13 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
           disabled={exporting}
           onPress={() => void handleEmergencyExport()}
           style={{
-            borderRadius: 12,
-            borderWidth: 1.5,
-            borderColor: '#526044',
-            backgroundColor: '#292E27',
+            borderRadius: 999,
+            backgroundColor: '#EFE9DD',
             paddingHorizontal: 20,
             paddingVertical: 12,
           }}
         >
-          <Text style={{ fontSize: 14, fontWeight: '600', color: '#F4F3E8' }}>
+          <Text style={{ fontSize: 14, fontWeight: '600', color: '#1C1A24' }}>
             {exporting ? 'Exporting…' : 'Export my data'}
           </Text>
         </Pressable>
@@ -145,20 +143,18 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
           accessibilityLabel="Reload"
           onPress={handleReload}
           style={{
-            borderRadius: 12,
-            borderWidth: 1.5,
-            borderColor: '#40483D',
+            borderRadius: 999,
             paddingHorizontal: 20,
             paddingVertical: 12,
           }}
         >
-          <Text style={{ fontSize: 14, fontWeight: '600', color: '#F4F3E8' }}>Reload</Text>
+          <Text style={{ fontSize: 14, fontWeight: '600', color: '#1C1A24' }}>Reload</Text>
         </Pressable>
       </View>
       {exportStatus ? (
         <Text
           accessibilityLiveRegion="polite"
-          style={{ marginTop: 12, fontSize: 13, color: '#A8B0A1', textAlign: 'center' }}
+          style={{ marginTop: 12, fontSize: 13, color: '#5B5768', textAlign: 'center' }}
         >
           {exportStatus}
         </Text>

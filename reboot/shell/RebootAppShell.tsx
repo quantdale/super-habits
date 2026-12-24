@@ -521,6 +521,12 @@ export function RebootAppShell() {
   const passportActive = displayedSection === 'momentum';
   const onToday = displayedSection === 'overview';
   const vistaHeight = isDesktop ? 340 : 268;
+  // With room to spare, the scene stands whole on the right and fades into the page.
+  const sceneHeight = isDesktop ? 392 : 240;
+  // Below the tablet's header icons.
+  const sceneTop = isDesktop ? 0 : 44;
+  const sceneWidth = Math.round((sceneHeight * 16) / 9);
+  const wideScene = width >= 640;
   return (
     <View
       style={[
@@ -624,11 +630,39 @@ export function RebootAppShell() {
                   overflow: 'hidden',
                 }}
               >
-                <Image
-                  source={worldPreviewArt[themeId]}
-                  resizeMode="cover"
-                  style={{ width: '100%', height: '100%' }}
-                />
+                <View
+                  style={
+                    wideScene
+                      ? {
+                          position: 'absolute',
+                          top: sceneTop,
+                          right: 0,
+                          width: sceneWidth,
+                          height: sceneHeight,
+                        }
+                      : { width: '100%', height: '100%' }
+                  }
+                >
+                  <Image
+                    source={worldPreviewArt[themeId]}
+                    resizeMode="cover"
+                    style={{ width: '100%', height: '100%' }}
+                  />
+                  {wideScene ? (
+                    <LinearGradient
+                      colors={[palette.bg, `${palette.bg}00`]}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 0 }}
+                      style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: '46%' }}
+                    />
+                  ) : null}
+                  {wideScene && sceneTop ? (
+                    <LinearGradient
+                      colors={[palette.bg, `${palette.bg}00`]}
+                      style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 64 }}
+                    />
+                  ) : null}
+                </View>
                 <LinearGradient
                   colors={[`${palette.bg}00`, palette.bg]}
                   style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 110 }}
