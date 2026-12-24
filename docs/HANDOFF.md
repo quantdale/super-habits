@@ -30,7 +30,7 @@ The Vitest, Playwright, simulation and Maestro suites were removed. `npm test` a
   - **Local Windows verification:** `qa:sync` (`41/41`), `e2e:shell-upgrade` (`3/3`), `visual` (`26/26`), `21/21` deterministic simulation scenarios, and Deno `v2.9.8` verified locally.
   - **Today contrast & shell polish:** The three Today contrast failures reported on 2026-12-20 are resolved.
 - **Workout Overhaul Status — PARKED (Protected Assets & References):**
-  - The reference-video motion work is retired from the app; see the rebuild below. Strictly preserve all protected Git refs and offline assets: `archive/*` tags, `baseline/poc-reference-anim-v1` (`b5b6cabe`), `archive/poc/reference-driven-exercise-animations`, `archive/workout/leg-press-candidate-20261220`, `origin/backup/pre-wipe-2026-10-15-super-habits-audit-pre-recovery-f242787`, `origin/design/momentum-mosaic-reference`, and the offline 256-exercise reference video library at `C:\Users\palac\Desktop\Exercise_Videos`.
+  - The reference-video motion work is retired from the app; see the rebuild below. Strictly preserve all protected Git refs and offline assets: `archive/*` tags, `baseline/poc-reference-anim-v1` (`b5b6cabe`), `archive/poc/reference-driven-exercise-animations`, `archive/workout/leg-press-candidate-20261220`, and the offline 256-exercise reference video library at `C:\Users\palac\Desktop\Exercise_Videos`.
 
 ## Workout demo rebuild (2026-12-24)
 
@@ -90,7 +90,7 @@ npm run openspec:validate
 
 **Archived References & Parked Workout Assets Preserved Losslessly:**
 
-- Historical unmerged branch tips and parked workout baselines are preserved as Git tags (`archive/*`, `audit/pre-recovery-f242787`, `baseline/poc-reference-anim-v1` / `b5b6cabe`, `archive/poc/reference-driven-exercise-animations`, `archive/workout/leg-press-candidate-20261220`) and key reference branches on `origin` (`origin/backup/pre-wipe-2026-10-15-super-habits-audit-pre-recovery-f242787`, `origin/design/momentum-mosaic-reference`).
+- Historical unmerged branch tips and parked workout baselines are preserved as Git tags (`archive/*`, `audit/pre-recovery-f242787`, `baseline/poc-reference-anim-v1` / `b5b6cabe`, `archive/poc/reference-driven-exercise-animations`, `archive/workout/leg-press-candidate-20261220`). The owner released the last two reference branches on 2026-12-24: `backup/pre-wipe-2026-10-15-…-f242787` lives on as tag `audit/pre-recovery-f242787`, and `design/momentum-mosaic-reference` is merged into `main`.
 - Offline 256-exercise reference video library is preserved locally at `C:\Users\palac\Desktop\Exercise_Videos` (do not delete or overwrite).
 - Consolidation & closeout ExecPlans: `.agent/execplans/v2-consolidation-stabilization.md` and `.agent/execplans/project-parked-closeout-2026-12-15.md`.
 
@@ -436,7 +436,7 @@ From the 2026-12-01 audit (base was then `3c1fd6bf`). Ranked:
 - Do not deploy Supabase migrations. Do not unpause `kruubbynsmxzxfdunaal`.
 - Do not touch or recreate the old duplicate Vercel project. Do not use any
   Vercel project other than `super-habits`.
-- Do not rewrite or delete protected archive/baseline tags, backup/reference branches, or offline workout media: `audit/pre-recovery-f242787`, `archive/*` tags, `baseline/poc-reference-anim-v1` (`b5b6cabe`), `archive/poc/reference-driven-exercise-animations`, `archive/workout/leg-press-candidate-20261220`, `origin/backup/pre-wipe-2026-10-15-super-habits-audit-pre-recovery-f242787`, `origin/design/momentum-mosaic-reference`, and `C:\Users\palac\Desktop\Exercise_Videos`. (PR #194, the old worktrees, the stash and the stale branches were released for cleanup by the owner on 2026-12-07 — see the audit's `11-repository-cleanup.md`.)
+- Do not rewrite or delete protected archive/baseline tags or offline workout media: `audit/pre-recovery-f242787`, `archive/*` tags, `baseline/poc-reference-anim-v1` (`b5b6cabe`), `archive/poc/reference-driven-exercise-animations`, `archive/workout/leg-press-candidate-20261220`, and `C:\Users\palac\Desktop\Exercise_Videos`. (PR #194, the old worktrees, the stash and the stale branches were released for cleanup by the owner on 2026-12-07 — see the audit's `11-repository-cleanup.md`.)
 - Work from latest `origin/main`. Prefer small, disjoint changes. Feature
   work that was in flight should be finished from the WIP branches above,
   after a rebase, not restarted in parallel on the same files.
