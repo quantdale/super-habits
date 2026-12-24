@@ -1452,4 +1452,859 @@ export const LEG_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.handPostureR = 'flat';
     return { pose, phaseIndex, contraction01: lift, cycle01 };
   },
+
+  // 49. Reverse Nordic Curl (tall kneeling straight-line lean back!)
+  reverse_nordic_curl: ({ depth, phaseIndex, cycle01, eq }) => {
+    eq.floorMat.visible = true;
+    const kneeZ = 0.24;
+    const kneeY = 0.08;
+    const leanAng = depth * 0.72; // 0 = vertical kneeling, 0.72 rad (~41°) lean back!
+    const pelvis = new THREE.Vector3(
+      0,
+      kneeY + Math.cos(leanAng) * 0.42,
+      kneeZ - Math.sin(leanAng) * 0.42,
+    );
+    const ribcage = new THREE.Vector3(
+      0,
+      pelvis.y + Math.cos(leanAng) * 0.44,
+      pelvis.z - Math.sin(leanAng) * 0.44,
+    );
+    const head = new THREE.Vector3(
+      0,
+      pelvis.y + Math.cos(leanAng) * 0.64,
+      pelvis.z - Math.sin(leanAng) * 0.64,
+    );
+    const torsoForward = new THREE.Vector3(0, Math.sin(leanAng), Math.cos(leanAng)).normalize();
+    return {
+      pose: {
+        pelvis,
+        ribcage,
+        head,
+        torsoForward,
+        torsoRight: new THREE.Vector3(-1, 0, 0),
+        handL: ribcage.clone().add(new THREE.Vector3(0.2, -0.02, 0.42)),
+        handR: ribcage.clone().add(new THREE.Vector3(-0.2, -0.02, 0.42)),
+        handPostureL: 'neutral',
+        handPostureR: 'neutral',
+        footL: new THREE.Vector3(0.14, 0.06, kneeZ - 0.42),
+        footR: new THREE.Vector3(-0.14, 0.06, kneeZ - 0.42),
+        footForwardL: new THREE.Vector3(0, -0.25, -0.97).normalize(),
+        footForwardR: new THREE.Vector3(0, -0.25, -0.97).normalize(),
+        elbowPoleL: new THREE.Vector3(0.35, -0.8, 0.48).normalize(),
+        elbowPoleR: new THREE.Vector3(-0.35, -0.8, 0.48).normalize(),
+        kneePoleL: new THREE.Vector3(0.05, -0.2, 0.98).normalize(),
+        kneePoleR: new THREE.Vector3(-0.05, -0.2, 0.98).normalize(),
+        headForward: new THREE.Vector3(0, -0.05, 0.99).normalize(),
+      },
+      phaseIndex,
+      contraction01: depth,
+      cycle01,
+    };
+  },
+
+  // 50. Dumbbell ATG Split Squat (deep knees-over-toes forward glide!)
+  atg_split_squat: ({ depth, phaseIndex, cycle01, eq }) => {
+    eq.dumbbellL.visible = true;
+    eq.dumbbellR.visible = true;
+    const pelvisY = 0.84 - depth * 0.4;
+    const pelvisZ = -0.06 + depth * 0.28;
+    const pose = makeStandingBase(pelvisY, 0.05 + depth * 0.08, 0.16);
+    pose.pelvis.z = pelvisZ;
+    pose.ribcage.set(0, pelvisY + 0.435, pelvisZ + 0.03 + depth * 0.04);
+    pose.head.set(0, pelvisY + 0.635, pelvisZ + 0.04 + depth * 0.05);
+    pose.footL.set(0.15, 0, 0.36);
+    pose.footR.set(-0.15, 0.04, -0.58);
+    pose.footForwardR = new THREE.Vector3(0, -0.45, 0.89).normalize();
+    pose.kneePoleL.set(0.06, 0.2, 0.98).normalize();
+    pose.kneePoleR.set(-0.06, -0.3, 0.95).normalize();
+    pose.handL.set(0.28, pelvisY - 0.02, pelvisZ + 0.04);
+    pose.handR.set(-0.28, pelvisY - 0.02, pelvisZ + 0.04);
+    syncDualDumbbellsToGrip(pose, eq.dumbbellL, eq.dumbbellR, _zGrip, _zGrip);
+    return { pose, phaseIndex, contraction01: depth, cycle01 };
+  },
+
+  // 51. Kettlebell Peterson Step-Down (single-leg heel-elevated slow step-down off plyoBox!)
+  peterson_step_down: ({ depth, phaseIndex, cycle01, eq }) => {
+    const box = eq.use('plyoBox');
+    box.root.position.set(0.14, -0.26, 0);
+    eq.kettlebell.visible = true;
+    const boxTop = 0.245;
+    const pelvisY = boxTop + 0.87 - depth * 0.26;
+    const pelvisZ = depth * 0.06;
+    const pose = makeStandingBase(pelvisY, 0.05 + depth * 0.06, 0.14);
+    pose.pelvis.set(0.1, pelvisY, pelvisZ);
+    pose.ribcage.set(0.1, pelvisY + 0.435, pelvisZ + 0.03);
+    pose.head.set(0.1, pelvisY + 0.635, pelvisZ + 0.04);
+    // Working Left foot on box with elevated heel, Right foot reaching slowly down off edge!
+    pose.footL.set(0.14, boxTop + 0.03, 0.02);
+    pose.footForwardL = new THREE.Vector3(0, -0.28, 0.96).normalize();
+    pose.footR.set(-0.24, 0.34 - depth * 0.29, 0.16);
+    pose.footForwardR = new THREE.Vector3(0, 0.32, 0.95).normalize();
+    pose.kneePoleL.set(0.08, 0.15, 0.98).normalize();
+    pose.kneePoleR.set(-0.08, 0.25, 0.96).normalize();
+    pose.handL.set(0.18, pelvisY + 0.32, pelvisZ + 0.22);
+    pose.handR.set(0.02, pelvisY + 0.32, pelvisZ + 0.22);
+    pose.elbowPoleL.set(0.42, -0.65, -0.63).normalize();
+    pose.elbowPoleR.set(-0.42, -0.65, -0.63).normalize();
+    positionKettlebellAtHand(
+      eq.kettlebell,
+      new THREE.Vector3(0.1, pelvisY + 0.32, pelvisZ + 0.24),
+      new THREE.Vector3(0, 1, 0),
+      new THREE.Vector3(0, 0, 1),
+    );
+    return { pose, phaseIndex, contraction01: depth, cycle01 };
+  },
+
+  // 52. Banded Terminal Knee Extension (TKE)
+  banded_tke: ({ depth, phaseIndex, cycle01, eq }) => {
+    const band = eq.use('resistanceBand');
+    const ext = 1 - depth;
+    const pelvisY = 0.87 - depth * 0.05;
+    const pose = makeStandingBase(pelvisY, 0.04, 0.15);
+    pose.footL.set(0.15, 0, 0.08);
+    pose.footR.set(-0.15, 0, -0.1);
+    pose.kneePoleL.set(0.05, 0.1, 0.99).normalize();
+    pose.kneePoleR.set(-0.05, 0.1, 0.99).normalize();
+    pose.handL.set(0.24, pelvisY + 0.04, 0.12);
+    pose.handR.set(-0.24, pelvisY + 0.04, 0.12);
+    pose.handPostureL = 'neutral';
+    pose.handPostureR = 'neutral';
+    const kneeL = new THREE.Vector3(0.15, 0.45 - depth * 0.02, 0.05 + depth * 0.18);
+    positionBandBetween(band, [
+      new THREE.Vector3(0.15, 0.45, 0.95),
+      kneeL,
+      new THREE.Vector3(0.15, 0.45, 0.95),
+    ]);
+    return { pose, phaseIndex, contraction01: ext, cycle01 };
+  },
+
+  // 53. Banded TKE Reverse Lunge
+  tke_reverse_lunge: ({ depth, phaseIndex, cycle01, eq }) => {
+    const band = eq.use('resistanceBand');
+    const pelvisY = 0.87 - depth * 0.35;
+    const pelvisZ = -depth * 0.18;
+    const pose = makeStandingBase(pelvisY, 0.06 + depth * 0.1, 0.15);
+    pose.pelvis.z = pelvisZ;
+    pose.ribcage.set(0, pelvisY + 0.435, pelvisZ + 0.04);
+    pose.head.set(0, pelvisY + 0.635, pelvisZ + 0.06);
+    pose.footL.set(0.15, 0, 0.12);
+    pose.footR.set(-0.15, 0.02 + depth * 0.02, -0.02 - depth * 0.6);
+    pose.footForwardR = new THREE.Vector3(0, -depth * 0.45, 1).normalize();
+    pose.handL.set(0.26, pelvisY + 0.05 + depth * 0.1, pelvisZ + 0.08 + depth * 0.14);
+    pose.handR.set(-0.26, pelvisY + 0.05, pelvisZ + 0.05 - depth * 0.12);
+    pose.handPostureL = 'fist';
+    pose.handPostureR = 'fist';
+    const kneeL = new THREE.Vector3(0.15, 0.45 - depth * 0.03, 0.24 + depth * 0.14);
+    positionBandBetween(band, [new THREE.Vector3(0.15, 0.45, 0.95), kneeL]);
+    return { pose, phaseIndex, contraction01: 1 - depth, cycle01 };
+  },
+
+  // 54. Backward Treadmill Walk (facing rear -Z on treadmill pushing deck backward!)
+  backward_treadmill_walk: ({ cycle01, phaseIndex, eq }) => {
+    eq.treadmill.visible = true;
+    const ph = cycle01 * Math.PI * 2;
+    const deckY = 0.16;
+    const pelvisY = deckY + 0.84 + Math.abs(Math.sin(ph)) * 0.02;
+    const pelvis = new THREE.Vector3(0, pelvisY, -0.04);
+    const ribcage = new THREE.Vector3(0, pelvisY + 0.435, -0.07);
+    const head = new THREE.Vector3(0, pelvisY + 0.635, -0.08);
+    // Animate belt stripes smoothly in reverse direction
+    for (let i = 0; i < eq.treadmillStripes.length; i++) {
+      const u = (((i / eq.treadmillStripes.length + cycle01 * 2) % 1) + 1) % 1;
+      eq.treadmillStripes[i].position.z = -0.58 + u * 1.16;
+    }
+    const strideL = Math.cos(ph);
+    const strideR = -strideL;
+    return {
+      pose: {
+        pelvis,
+        ribcage,
+        head,
+        torsoForward: new THREE.Vector3(0, -0.06, -0.998).normalize(),
+        torsoRight: new THREE.Vector3(1, 0, 0),
+        handL: new THREE.Vector3(-0.34, 1.04, 0.18),
+        handR: new THREE.Vector3(0.34, 1.04, 0.18),
+        handGripAxisL: _zGrip,
+        handGripAxisR: _negZ,
+        footL: new THREE.Vector3(
+          -0.13,
+          deckY + Math.max(0, -Math.sin(ph)) * 0.1,
+          -0.04 + strideL * 0.24,
+        ),
+        footR: new THREE.Vector3(
+          0.13,
+          deckY + Math.max(0, Math.sin(ph)) * 0.1,
+          -0.04 + strideR * 0.24,
+        ),
+        footForwardL: new THREE.Vector3(0, 0, -1),
+        footForwardR: new THREE.Vector3(0, 0, -1),
+        elbowPoleL: new THREE.Vector3(-0.4, -0.7, 0.58).normalize(),
+        elbowPoleR: new THREE.Vector3(0.4, -0.7, 0.58).normalize(),
+        kneePoleL: new THREE.Vector3(-0.08, 0.15, -0.98).normalize(),
+        kneePoleR: new THREE.Vector3(0.08, 0.15, -0.98).normalize(),
+        headForward: new THREE.Vector3(0, -0.1, -0.995).normalize(),
+      },
+      phaseIndex,
+      contraction01: 0.72,
+      cycle01,
+    };
+  },
+
+  // 55. Isometric Split Squat Hold (90/90 deep split squat hold with subtle breathing)
+  isometric_split_squat_hold: ({ cycle01, phaseIndex, eq }) => {
+    eq.dumbbellL.visible = true;
+    eq.dumbbellR.visible = true;
+    const breathe = Math.sin(cycle01 * Math.PI * 2) * 0.014;
+    const pelvisY = 0.54 + breathe;
+    const pose = makeStandingBase(pelvisY, 0.05, 0.16);
+    pose.footL.set(0.16, 0, 0.34);
+    pose.footR.set(-0.16, 0.04, -0.46);
+    pose.footForwardR = new THREE.Vector3(0, -0.45, 0.89).normalize();
+    pose.kneePoleL.set(0.06, 0.18, 0.98).normalize();
+    pose.kneePoleR.set(-0.06, -0.78, 0.62).normalize();
+    pose.handL.set(0.28, pelvisY - 0.02, 0.02);
+    pose.handR.set(-0.28, pelvisY - 0.02, 0.02);
+    syncDualDumbbellsToGrip(pose, eq.dumbbellL, eq.dumbbellR, _zGrip, _zGrip);
+    return { pose, phaseIndex, contraction01: 0.88 + breathe * 6, cycle01 };
+  },
+
+  // 56. Figure-Four Single-Leg Box Squat (ankle crossed over opposite knee sitting to plyoBox!)
+  figure_four_pistol_box: ({ depth, phaseIndex, cycle01, eq }) => {
+    const box = eq.use('plyoBox');
+    box.root.position.set(0, 0, -0.34);
+    const pelvisY = 0.87 - depth * 0.31;
+    const pelvisZ = 0.14 - depth * 0.34;
+    const lean = 0.08 + depth * 0.34;
+    const pose = makeStandingBase(pelvisY, lean, 0.14);
+    pose.pelvis.z = pelvisZ;
+    pose.ribcage.set(0, pelvisY + 0.44 * Math.cos(lean), pelvisZ + 0.44 * Math.sin(lean));
+    pose.head.set(0, pelvisY + 0.64 * Math.cos(lean), pelvisZ + 0.64 * Math.sin(lean));
+    pose.torsoForward.set(0, -Math.sin(lean), Math.cos(lean)).normalize();
+    pose.footL.set(0.11, 0, 0.18);
+    // Crossed right ankle resting just above standing left knee!
+    pose.footR.set(0.13, 0.46 - depth * 0.04, 0.24 - depth * 0.02);
+    pose.footForwardR = new THREE.Vector3(0.85, 0.2, 0.48).normalize();
+    pose.kneePoleL.set(0.05, 0.15, 0.98).normalize();
+    pose.kneePoleR.set(-0.92, 0.22, 0.32).normalize();
+    pose.handL.set(0.24, pelvisY + 0.32, pelvisZ + 0.44);
+    pose.handR.set(-0.24, pelvisY + 0.32, pelvisZ + 0.44);
+    pose.handPostureL = 'neutral';
+    pose.handPostureR = 'neutral';
+    pose.elbowPoleL.set(0.35, -0.75, -0.56).normalize();
+    pose.elbowPoleR.set(-0.35, -0.75, -0.56).normalize();
+    return { pose, phaseIndex, contraction01: depth, cycle01 };
+  },
+
+  // 57. Wall-Supported Knees-Over-Toes Squat (facing studioWall with straight palms bracing wall!)
+  wall_kot_squat: ({ depth, phaseIndex, cycle01, eq }) => {
+    const wall = eq.use('studioWall');
+    wall.root.position.set(0, 0, 0.88);
+    const pelvisY = 0.88 - depth * 0.48;
+    const pelvisZ = -0.14 - depth * 0.08;
+    const lean = 0.1 + depth * 0.2;
+    const pose = makeStandingBase(pelvisY, lean, 0.13);
+    pose.pelvis.z = pelvisZ;
+    pose.ribcage.set(0, pelvisY + 0.44 * Math.cos(lean), pelvisZ + 0.44 * Math.sin(lean));
+    pose.head.set(0, pelvisY + 0.64 * Math.cos(lean), pelvisZ + 0.64 * Math.sin(lean));
+    pose.torsoForward.set(0, -Math.sin(lean), Math.cos(lean)).normalize();
+    pose.footL.set(0.12, 0.04, -0.16);
+    pose.footR.set(-0.12, 0.04, -0.16);
+    pose.footForwardL = new THREE.Vector3(0, -0.45, 0.89).normalize();
+    pose.footForwardR = new THREE.Vector3(0, -0.45, 0.89).normalize();
+    pose.kneePoleL.set(0.06, 0.05, 0.99).normalize();
+    pose.kneePoleR.set(-0.06, 0.05, 0.99).normalize();
+    pose.handL.set(0.24, 1.38 - depth * 0.22, 0.34);
+    pose.handR.set(-0.24, 1.38 - depth * 0.22, 0.34);
+    pose.handPostureL = 'flat';
+    pose.handPostureR = 'flat';
+    pose.handPalmNormalL = new THREE.Vector3(0, 0, -1);
+    pose.handPalmNormalR = new THREE.Vector3(0, 0, -1);
+    pose.handForwardL = new THREE.Vector3(0, 1, 0);
+    pose.handForwardR = new THREE.Vector3(0, 1, 0);
+    return { pose, phaseIndex, contraction01: depth, cycle01 };
+  },
+
+  // 58. Single-Leg Deep Squat Knee Tap (shrimp squat lowering trailing knee to floor!)
+  single_leg_deep_squat_tap: ({ depth, phaseIndex, cycle01, eq }) => {
+    eq.floorMat.visible = true;
+    const pelvisY = 0.86 - depth * 0.46;
+    const pelvisZ = -depth * 0.16;
+    const lean = 0.1 + depth * 0.52;
+    const pose = makeStandingBase(pelvisY, lean, 0.14);
+    pose.pelvis.z = pelvisZ;
+    pose.ribcage.set(0, pelvisY + 0.44 * Math.cos(lean), pelvisZ + 0.44 * Math.sin(lean));
+    pose.head.set(0, pelvisY + 0.64 * Math.cos(lean), pelvisZ + 0.64 * Math.sin(lean));
+    pose.torsoForward.set(0, -Math.sin(lean), Math.cos(lean)).normalize();
+    pose.footL.set(0.11, 0, 0.08);
+    pose.footR.set(-0.14, 0.36 - depth * 0.24, -0.28 - depth * 0.12);
+    pose.footForwardR = new THREE.Vector3(0, -0.45, -0.89).normalize();
+    pose.kneePoleL.set(0.06, 0.15, 0.98).normalize();
+    pose.kneePoleR.set(-0.08, -0.96, 0.26).normalize();
+    pose.handL.set(0.1, pelvisY + 0.28, pelvisZ + 0.34);
+    pose.handR.set(-0.1, pelvisY + 0.28, pelvisZ + 0.34);
+    pose.handPostureL = 'fist';
+    pose.handPostureR = 'fist';
+    pose.elbowPoleL.set(0.55, -0.7, -0.45).normalize();
+    pose.elbowPoleR.set(-0.55, -0.7, -0.45).normalize();
+    return { pose, phaseIndex, contraction01: depth, cycle01 };
+  },
+
+  // 59. Smith Machine Romanian Deadlift
+  smith_machine_rdl: ({ depth, phaseIndex, cycle01, eq }) => {
+    const smith = eq.use('smithRack');
+    const lean = 0.06 + depth * 1.18;
+    const pelvisY = 0.88 - depth * 0.11;
+    const pelvisZ = -0.14 - depth * 0.24;
+    const pose = makeStandingBase(pelvisY, lean, 0.16);
+    pose.pelvis.z = pelvisZ;
+    pose.ribcage.set(0, pelvisY + 0.44 * Math.cos(lean), pelvisZ + 0.44 * Math.sin(lean));
+    pose.head.set(0, pelvisY + 0.64 * Math.cos(lean), pelvisZ + 0.64 * Math.sin(lean));
+    pose.torsoForward.set(0, -Math.sin(lean), Math.cos(lean)).normalize();
+    pose.footL.set(0.16, 0, -0.12);
+    pose.footR.set(-0.16, 0, -0.12);
+    const barY = 0.78 - depth * 0.36;
+    smith.bar.position.set(0, barY, 0.04);
+    pose.handL.set(0.28, barY, 0.04);
+    pose.handR.set(-0.28, barY, 0.04);
+    applyBarGrip(pose, 'pronated');
+    return { pose, phaseIndex, contraction01: depth, cycle01 };
+  },
+
+  // 60. Dumbbell Forward-to-Reverse Lunge (continuous pendulum lunge!)
+  forward_to_reverse_lunge: ({ cycle01, eq }) => {
+    eq.dumbbellL.visible = true;
+    eq.dumbbellR.visible = true;
+    const wave = Math.sin(cycle01 * Math.PI * 2); // +1 = forward lunge, -1 = reverse lunge
+    const fwd = Math.max(0, wave);
+    const rev = Math.max(0, -wave);
+    const drop = Math.abs(wave);
+    const pelvisY = 0.87 - drop * 0.34;
+    const pelvisZ = fwd * 0.22 - rev * 0.18;
+    const pose = makeStandingBase(pelvisY, 0.06 + drop * 0.08, 0.16);
+    pose.pelvis.z = pelvisZ;
+    pose.ribcage.set(0, pelvisY + 0.435, pelvisZ + 0.04);
+    pose.head.set(0, pelvisY + 0.635, pelvisZ + 0.06);
+    // Anchor Left foot, sweep Right foot forward (+Z) and back (-Z)!
+    pose.footL.set(0.16, 0, 0);
+    pose.footR.set(-0.16, 0.02 + drop * 0.02, wave * 0.56);
+    pose.handL.set(0.28, pelvisY - 0.02, pelvisZ + 0.03);
+    pose.handR.set(-0.28, pelvisY - 0.02, pelvisZ + 0.03);
+    syncDualDumbbellsToGrip(pose, eq.dumbbellL, eq.dumbbellR, _zGrip, _zGrip);
+    const phaseIndex: 0 | 1 | 2 | 3 =
+      cycle01 < 0.25 ? 0 : cycle01 < 0.5 ? 1 : cycle01 < 0.75 ? 2 : 3;
+    return { pose, phaseIndex, contraction01: drop, cycle01 };
+  },
+
+  // 61. Reverse Lunge to Knee Drive (step back -> explode up into sprinter knee drive!)
+  reverse_lunge_knee_drive: ({ depth, phaseIndex, cycle01, eq }) => {
+    eq.floorMat.visible = true;
+    const drive = 1 - depth;
+    const pelvisY = 0.54 + drive * 0.36;
+    const pelvisZ = -0.18 + drive * 0.22;
+    const pose = makeStandingBase(pelvisY, 0.12 - drive * 0.1, 0.15);
+    pose.pelvis.z = pelvisZ;
+    pose.ribcage.set(0, pelvisY + 0.435, pelvisZ + 0.03);
+    pose.head.set(0, pelvisY + 0.635, pelvisZ + 0.04);
+    pose.footL.set(0.14, 0, 0.08);
+    pose.footR.set(-0.14, 0.04 + drive * 0.42, -0.58 + drive * 0.88);
+    pose.kneePoleR.set(-0.08, -0.55 + drive * 1.4, 0.82).normalize();
+    pose.handL.set(0.24, pelvisY + 0.04 + drive * 0.34, pelvisZ - 0.08 + drive * 0.36);
+    pose.handR.set(-0.24, pelvisY + 0.28 - drive * 0.32, pelvisZ + 0.24 - drive * 0.36);
+    pose.handPostureL = 'fist';
+    pose.handPostureR = 'fist';
+    return { pose, phaseIndex, contraction01: drive, cycle01 };
+  },
+
+  // 62. Single-Leg Kickstand Good Morning (B-stance hinge with hands on hips!)
+  single_leg_good_morning: ({ depth, phaseIndex, cycle01, eq }) => {
+    eq.floorMat.visible = true;
+    const lean = 0.06 + depth * 1.24;
+    const pelvisY = 0.87 - depth * 0.08;
+    const pelvisZ = -depth * 0.2;
+    const pose = makeStandingBase(pelvisY, lean, 0.14);
+    pose.pelvis.z = pelvisZ;
+    pose.ribcage.set(0, pelvisY + 0.44 * Math.cos(lean), pelvisZ + 0.44 * Math.sin(lean));
+    pose.head.set(0, pelvisY + 0.64 * Math.cos(lean), pelvisZ + 0.64 * Math.sin(lean));
+    pose.torsoForward.set(0, -Math.sin(lean), Math.cos(lean)).normalize();
+    pose.footL.set(0.13, 0, 0.08);
+    pose.footR.set(-0.13, 0.04, -0.22);
+    pose.footForwardR = new THREE.Vector3(0, -0.45, 0.89).normalize();
+    pose.handL.set(0.22, pelvisY + 0.06, pelvisZ + 0.04);
+    pose.handR.set(-0.22, pelvisY + 0.06, pelvisZ + 0.04);
+    pose.handPostureL = 'flat';
+    pose.handPostureR = 'flat';
+    pose.elbowPoleL.set(0.65, 0.2, -0.73).normalize();
+    pose.elbowPoleR.set(-0.65, 0.2, -0.73).normalize();
+    return { pose, phaseIndex, contraction01: depth, cycle01 };
+  },
+
+  // 63. Single-Leg Reverse Tabletop Glute Bridge (palms flat behind hips, one knee tucked!)
+  single_leg_reverse_tabletop_bridge: ({ depth, phaseIndex, cycle01, eq }) => {
+    eq.floorMat.visible = true;
+    const lift = 1 - depth;
+    const pelvisY = 0.18 + lift * 0.28;
+    const ribY = 0.42 + lift * 0.06;
+    const pelvis = new THREE.Vector3(0, pelvisY, 0.1);
+    const ribcage = new THREE.Vector3(0, ribY, -0.32);
+    const head = new THREE.Vector3(0, ribY + 0.12, -0.49);
+    const spine = new THREE.Vector3().subVectors(ribcage, pelvis).normalize();
+    const torsoRight = new THREE.Vector3(-1, 0, 0);
+    const torsoForward = new THREE.Vector3().crossVectors(spine, torsoRight).normalize();
+    return {
+      pose: {
+        pelvis,
+        ribcage,
+        head,
+        torsoForward,
+        torsoRight,
+        handL: new THREE.Vector3(0.22, 0.032, -0.36),
+        handR: new THREE.Vector3(-0.22, 0.032, -0.36),
+        handPostureL: 'flat',
+        handPostureR: 'flat',
+        handPalmNormalL: new THREE.Vector3(0, 1, 0),
+        handPalmNormalR: new THREE.Vector3(0, 1, 0),
+        handForwardL: new THREE.Vector3(0, 0, -1),
+        handForwardR: new THREE.Vector3(0, 0, -1),
+        footL: new THREE.Vector3(0.14, 0, 0.56),
+        footR: new THREE.Vector3(-0.14, 0.44 + lift * 0.26, 0.42),
+        elbowPoleL: new THREE.Vector3(0.2, 0.2, -0.96).normalize(),
+        elbowPoleR: new THREE.Vector3(-0.2, 0.2, -0.96).normalize(),
+        kneePoleL: new THREE.Vector3(0.08, 0.9, 0.42).normalize(),
+        kneePoleR: new THREE.Vector3(-0.08, 0.92, -0.38).normalize(),
+      },
+      phaseIndex,
+      contraction01: lift,
+      cycle01,
+    };
+  },
+
+  // 64. Single-Leg Stability Ball Hamstring Bridge Hold (one heel on Swiss ball, other knee tucked!)
+  single_leg_ball_bridge_hold: ({ cycle01, phaseIndex, eq }) => {
+    eq.floorMat.visible = true;
+    const ball = eq.use('swissBall');
+    const breathe = Math.sin(cycle01 * Math.PI * 2) * 0.015;
+    ball.root.position.set(0.06, 0.32, 0.78);
+    const ribcage = new THREE.Vector3(0, 0.13, -0.34);
+    const bridgeAng = 0.48 + breathe;
+    const pelvis = new THREE.Vector3(
+      0,
+      ribcage.y + 0.44 * Math.sin(bridgeAng),
+      ribcage.z + 0.44 * Math.cos(bridgeAng),
+    );
+    const head = new THREE.Vector3(0, 0.14, -0.54);
+    const spine = new THREE.Vector3().subVectors(ribcage, pelvis).normalize();
+    const torsoRight = new THREE.Vector3(-1, 0, 0);
+    const torsoForward = new THREE.Vector3().crossVectors(spine, torsoRight).normalize();
+    return {
+      pose: {
+        pelvis,
+        ribcage,
+        head,
+        torsoForward,
+        torsoRight,
+        handL: new THREE.Vector3(0.32, 0.04, -0.06),
+        handR: new THREE.Vector3(-0.32, 0.04, -0.06),
+        handPostureL: 'flat',
+        handPostureR: 'flat',
+        footL: new THREE.Vector3(0.08, 0.665, 0.72),
+        footR: new THREE.Vector3(-0.14, 0.62, 0.18),
+        footForwardL: new THREE.Vector3(0, 0.88, 0.48).normalize(),
+        footForwardR: new THREE.Vector3(0, 0.7, 0.71).normalize(),
+        elbowPoleL: new THREE.Vector3(0.85, 0.16, -0.45).normalize(),
+        elbowPoleR: new THREE.Vector3(-0.85, 0.16, -0.45).normalize(),
+        kneePoleL: new THREE.Vector3(0.08, 0.9, 0.4).normalize(),
+        kneePoleR: new THREE.Vector3(-0.08, 0.92, -0.38).normalize(),
+        headForward: new THREE.Vector3(0, 0.96, 0.28).normalize(),
+      },
+      phaseIndex,
+      contraction01: 0.86,
+      cycle01,
+    };
+  },
+
+  // 65. Banded Bench Hip Thrust March (upper back on flat bench, alternating high knee march!)
+  banded_hip_thrust_march: ({ cycle01, eq }) => {
+    eq.flatBench.visible = true;
+    eq.flatBench.rotation.y = Math.PI / 2;
+    eq.flatBench.position.set(0, 0, -0.38);
+    const band = eq.use('resistanceBand');
+    const wave = Math.sin(cycle01 * Math.PI * 2);
+    const mL = Math.max(0, wave);
+    const mR = Math.max(0, -wave);
+    const ribcage = new THREE.Vector3(0, 0.54, -0.26);
+    const pelvis = new THREE.Vector3(0, 0.49, 0.17);
+    const head = new THREE.Vector3(0, 0.59, -0.45);
+    const footL = new THREE.Vector3(0.15, mL * 0.34, 0.62 - mL * 0.24);
+    const footR = new THREE.Vector3(-0.15, mR * 0.34, 0.62 - mR * 0.24);
+    const kneeL = new THREE.Vector3(0.15, 0.52 + mL * 0.22, 0.52 - mL * 0.26);
+    const kneeR = new THREE.Vector3(-0.15, 0.52 + mR * 0.22, 0.52 - mR * 0.26);
+    positionBandBetween(band, [kneeL, kneeR]);
+    const phaseIndex: 0 | 1 | 2 | 3 =
+      cycle01 < 0.25 ? 0 : cycle01 < 0.5 ? 1 : cycle01 < 0.75 ? 2 : 3;
+    return {
+      pose: {
+        pelvis,
+        ribcage,
+        head,
+        torsoForward: new THREE.Vector3(0, 0.99, 0.12).normalize(),
+        torsoRight: new THREE.Vector3(-1, 0, 0),
+        handL: new THREE.Vector3(0.32, 0.48, -0.28),
+        handR: new THREE.Vector3(-0.32, 0.48, -0.28),
+        handPostureL: 'flat',
+        handPostureR: 'flat',
+        footL,
+        footR,
+        elbowPoleL: new THREE.Vector3(0.8, -0.35, -0.48).normalize(),
+        elbowPoleR: new THREE.Vector3(-0.8, -0.35, -0.48).normalize(),
+        kneePoleL: new THREE.Vector3(0.1, 0.95, 0.3).normalize(),
+        kneePoleR: new THREE.Vector3(-0.1, 0.95, 0.3).normalize(),
+        headForward: new THREE.Vector3(0, 0.55, 0.84).normalize(),
+      },
+      phaseIndex,
+      contraction01: 0.7 + Math.abs(wave) * 0.3,
+      cycle01,
+    };
+  },
+
+  // 66. Seated Banded Hip Abduction (driving knees wide against band on flatBench!)
+  seated_banded_hip_abduction: ({ depth, phaseIndex, cycle01, eq }) => {
+    eq.flatBench.visible = true;
+    const band = eq.use('resistanceBand');
+    const open = 1 - depth;
+    const pose = makeSeatedBase(0.5, 0.12, 0.1, 0.56, 0.16);
+    pose.handL.set(0.24, 0.54, 0.24);
+    pose.handR.set(-0.24, 0.54, 0.24);
+    pose.handPostureL = 'flat';
+    pose.handPostureR = 'flat';
+    const spread = 0.16 + open * 0.58;
+    pose.kneePoleL.set(spread, 0.32, 0.92).normalize();
+    pose.kneePoleR.set(-spread, 0.32, 0.92).normalize();
+    const kX = 0.16 + open * 0.2;
+    positionBandBetween(band, [
+      new THREE.Vector3(kX, 0.5, 0.48),
+      new THREE.Vector3(-kX, 0.5, 0.48),
+    ]);
+    return { pose, phaseIndex, contraction01: open, cycle01 };
+  },
+
+  // 67. Side-Lying Adductor Leg Raise (bottom straight leg lifting cleanly up!)
+  side_lying_adductor_raise: ({ depth, phaseIndex, cycle01, eq }) => {
+    eq.floorMat.visible = true;
+    const lift = 1 - depth;
+    const pelvis = new THREE.Vector3(0, 0.15, 0.04);
+    const ribcage = new THREE.Vector3(0, 0.42, 0.42);
+    const head = new THREE.Vector3(0, 0.51, 0.6);
+    return {
+      pose: {
+        pelvis,
+        ribcage,
+        head,
+        torsoForward: new THREE.Vector3(1, 0, 0),
+        torsoRight: new THREE.Vector3(0, -1, 0),
+        handR: new THREE.Vector3(0.24, 0.095, 0.42),
+        handL: new THREE.Vector3(0.22, 0.055, 0.16),
+        handPostureL: 'flat',
+        handPostureR: 'flat',
+        handPalmNormalL: new THREE.Vector3(0, 1, 0),
+        handPalmNormalR: new THREE.Vector3(0, 1, 0),
+        handForwardR: new THREE.Vector3(1, 0, 0),
+        // Top leg (Left) stepped cleanly across in front; Bottom leg (Right) lifting straight up!
+        footL: new THREE.Vector3(0.28, 0, -0.14),
+        footR: new THREE.Vector3(-0.04, 0.1 + lift * 0.34, -0.78 + lift * 0.08),
+        elbowPoleR: new THREE.Vector3(-0.62, -0.78, 0).normalize(),
+        elbowPoleL: new THREE.Vector3(0.6, 0.7, 0.38).normalize(),
+        kneePoleL: new THREE.Vector3(0.45, 0.88, 0.15).normalize(),
+        kneePoleR: new THREE.Vector3(0.95, 0.25, 0).normalize(),
+      },
+      phaseIndex,
+      contraction01: lift,
+      cycle01,
+    };
+  },
+
+  // 68. Goblet Side Squat (alternating wide-stance goblet lateral shifts!)
+  goblet_side_squat: ({ cycle01, eq }) => {
+    eq.dumbbellL.visible = true;
+    const wave = Math.sin(cycle01 * Math.PI * 2);
+    const drop = Math.abs(wave);
+    const shiftX = wave * 0.32;
+    const pelvisY = 0.84 - drop * 0.32;
+    const pelvisZ = -drop * 0.16;
+    const lean = 0.08 + drop * 0.24;
+    const pose = makeStandingBase(pelvisY, lean, 0.48);
+    pose.pelvis.set(shiftX, pelvisY, pelvisZ);
+    pose.ribcage.set(shiftX, pelvisY + 0.44 * Math.cos(lean), pelvisZ + 0.44 * Math.sin(lean));
+    pose.head.set(shiftX, pelvisY + 0.64 * Math.cos(lean), pelvisZ + 0.64 * Math.sin(lean));
+    pose.torsoForward.set(0, -Math.sin(lean), Math.cos(lean)).normalize();
+    pose.footL.set(0.48, 0, 0.04);
+    pose.footR.set(-0.48, 0, 0.04);
+    pose.handL.set(shiftX + 0.08, pose.ribcage.y - 0.04, pose.ribcage.z + 0.22);
+    pose.handR.set(shiftX - 0.08, pose.ribcage.y - 0.04, pose.ribcage.z + 0.22);
+    pose.elbowPoleL.set(0.35, -0.78, -0.52).normalize();
+    pose.elbowPoleR.set(-0.35, -0.78, -0.52).normalize();
+    eq.dumbbellL.position.set(shiftX, pose.ribcage.y - 0.04, pose.ribcage.z + 0.24);
+    eq.dumbbellL.rotation.set(0, 0, Math.PI / 2);
+    const phaseIndex: 0 | 1 | 2 | 3 =
+      cycle01 < 0.25 ? 0 : cycle01 < 0.5 ? 1 : cycle01 < 0.75 ? 2 : 3;
+    return { pose, phaseIndex, contraction01: drop, cycle01 };
+  },
+
+  // 69. Dumbbell Sumo Squat Pulses (constant-tension bottom-half pulse!)
+  sumo_squat_pulse: ({ cycle01, phaseIndex, eq }) => {
+    eq.dumbbellL.visible = true;
+    const pulse = 0.5 - 0.5 * Math.cos(cycle01 * Math.PI * 2);
+    const pelvisY = 0.48 + pulse * 0.14;
+    const pelvisZ = -0.18 + pulse * 0.04;
+    const lean = 0.24 - pulse * 0.06;
+    const pose = makeStandingBase(pelvisY, lean, 0.36);
+    pose.pelvis.z = pelvisZ;
+    pose.ribcage.set(0, pelvisY + 0.44 * Math.cos(lean), pelvisZ + 0.44 * Math.sin(lean));
+    pose.head.set(0, pelvisY + 0.64 * Math.cos(lean), pelvisZ + 0.64 * Math.sin(lean));
+    pose.torsoForward.set(0, -Math.sin(lean), Math.cos(lean)).normalize();
+    pose.footForwardL = new THREE.Vector3(0.55, 0, 0.84).normalize();
+    pose.footForwardR = new THREE.Vector3(-0.55, 0, 0.84).normalize();
+    pose.kneePoleL.set(0.62, 0.15, 0.77).normalize();
+    pose.kneePoleR.set(-0.62, 0.15, 0.77).normalize();
+    pose.handL.set(0.06, pelvisY - 0.04, pelvisZ + 0.18);
+    pose.handR.set(-0.06, pelvisY - 0.04, pelvisZ + 0.18);
+    eq.dumbbellL.position.set(0, pelvisY - 0.13, pelvisZ + 0.18);
+    eq.dumbbellL.rotation.set(0, 0, Math.PI / 2);
+    return { pose, phaseIndex, contraction01: 0.75 + (1 - pulse) * 0.25, cycle01 };
+  },
+
+  // 70. Seated Kettlebell Tibialis Raise (leg extended along flatBench, KB hooked on forefoot!)
+  seated_kb_tibialis_raise: ({ depth, phaseIndex, cycle01, eq }) => {
+    eq.flatBench.visible = true;
+    eq.kettlebell.visible = true;
+    const lift = 1 - depth;
+    const pose = makeSeatedBase(0.5, -0.22, -0.06, 0.36, 0.16);
+    pose.footL.set(0.11, 0.47, 0.56);
+    pose.footForwardL = new THREE.Vector3(0, -0.15 + lift * 0.92, 0.98 - lift * 0.35).normalize();
+    pose.footR.set(-0.24, 0, 0.16);
+    pose.kneePoleL.set(0.04, 0.98, 0.18).normalize();
+    pose.kneePoleR.set(-0.2, 0.4, 0.9).normalize();
+    pose.handL.set(0.24, 0.46, -0.22);
+    pose.handR.set(-0.24, 0.46, -0.22);
+    pose.handPostureL = 'flat';
+    pose.handPostureR = 'flat';
+    const toePt = new THREE.Vector3(0.11, 0.44 + lift * 0.08, 0.71 - lift * 0.04);
+    positionKettlebellAtHand(
+      eq.kettlebell,
+      toePt,
+      new THREE.Vector3(0, 1, 0),
+      new THREE.Vector3(0, 0, 1),
+    );
+    return { pose, phaseIndex, contraction01: lift, cycle01 };
+  },
+
+  // 71. Bent-Knee Soleus Calf Raise (fixed ~38° knee bend rising high onto balls of feet!)
+  bent_knee_calf_raise: ({ depth, phaseIndex, cycle01, eq }) => {
+    eq.floorMat.visible = true;
+    const lift = 1 - depth;
+    const pelvisY = 0.72 + lift * 0.12;
+    const pose = makeStandingBase(pelvisY, 0.24, 0.15);
+    pose.pelvis.z = -0.14;
+    pose.ribcage.set(0, pelvisY + 0.425, -0.04);
+    pose.head.set(0, pelvisY + 0.62, 0.01);
+    pose.footL.set(0.15, lift * 0.11, 0.06);
+    pose.footR.set(-0.15, lift * 0.11, 0.06);
+    pose.footForwardL = new THREE.Vector3(0, -lift * 0.65, 1).normalize();
+    pose.footForwardR = new THREE.Vector3(0, -lift * 0.65, 1).normalize();
+    pose.handL.set(0.24, pelvisY + 0.24, 0.24);
+    pose.handR.set(-0.24, pelvisY + 0.24, 0.24);
+    pose.handPostureL = 'neutral';
+    pose.handPostureR = 'neutral';
+    return { pose, phaseIndex, contraction01: lift, cycle01 };
+  },
+
+  // 72. Wall-Sit Soleus Calf Raise (90° wall sit against studioWall + full heel raises!)
+  wall_sit_calf_raise: ({ depth, phaseIndex, cycle01, eq }) => {
+    eq.use('studioWall');
+    const lift = 1 - depth;
+    const pelvisY = 0.48 + lift * 0.08;
+    const pose = makeStandingBase(pelvisY, 0, 0.16);
+    pose.pelvis.z = -0.29;
+    pose.ribcage.set(0, pelvisY + 0.44, -0.29);
+    pose.head.set(0, pelvisY + 0.64, -0.29);
+    pose.footL.set(0.16, lift * 0.11, 0.16);
+    pose.footR.set(-0.16, lift * 0.11, 0.16);
+    pose.footForwardL = new THREE.Vector3(0, -lift * 0.65, 1).normalize();
+    pose.footForwardR = new THREE.Vector3(0, -lift * 0.65, 1).normalize();
+    pose.handL.set(0.08, pelvisY + 0.34, -0.04);
+    pose.handR.set(-0.08, pelvisY + 0.34, -0.04);
+    pose.handPostureL = 'fist';
+    pose.handPostureR = 'fist';
+    return { pose, phaseIndex, contraction01: lift, cycle01 };
+  },
+
+  // 73. Leg Press Calf Raise (balls of feet on lower legPress sled pressing ankles!)
+  leg_press_calf_raise: ({ depth, phaseIndex, cycle01, eq }) => {
+    eq.legPress.visible = true;
+    const ext = 1 - depth;
+    const railCos = Math.cos(0.78);
+    const railSin = Math.sin(0.78);
+    const slideT = 0.34 + ext * 0.12;
+    const sledY = 0.595 + slideT * railCos;
+    const sledZ = 0.412 + slideT * railSin;
+    eq.legPressSled.position.set(0, sledY, sledZ);
+    const footY = sledY - 0.072 * railCos - 0.08;
+    const footZ = sledZ - 0.072 * railSin - 0.02;
+    const pelvis = new THREE.Vector3(0, 0.285, -0.02);
+    const ribcage = new THREE.Vector3(0, 0.595, -0.33);
+    const head = new THREE.Vector3(0, 0.735, -0.47);
+    const toePitch = ext * 0.55;
+    const footFwd = new THREE.Vector3(
+      0,
+      railSin - toePitch * 0.6,
+      -railCos + toePitch * 0.5,
+    ).normalize();
+    return {
+      pose: {
+        pelvis,
+        ribcage,
+        head,
+        torsoForward: new THREE.Vector3(0, 0.72, 0.69).normalize(),
+        torsoRight: new THREE.Vector3(-1, 0, 0),
+        handL: new THREE.Vector3(0.28, 0.34, 0.04),
+        handR: new THREE.Vector3(-0.28, 0.34, 0.04),
+        handGripAxisL: _negY,
+        handGripAxisR: _yGrip,
+        footL: new THREE.Vector3(0.15, footY, footZ),
+        footR: new THREE.Vector3(-0.15, footY, footZ),
+        elbowPoleL: new THREE.Vector3(0.65, -0.45, -0.6).normalize(),
+        elbowPoleR: new THREE.Vector3(-0.65, -0.45, -0.6).normalize(),
+        kneePoleL: new THREE.Vector3(0.12, 0.9, 0.35).normalize(),
+        kneePoleR: new THREE.Vector3(-0.12, 0.9, 0.35).normalize(),
+        footForwardL: footFwd,
+        footForwardR: footFwd.clone(),
+      },
+      phaseIndex,
+      contraction01: ext,
+      cycle01,
+    };
+  },
+
+  // 74. Wall-Leaning Gastrocnemius Calf Raise (diagonal sprint lean against studioWall!)
+  wall_leaning_calf_raise: ({ depth, phaseIndex, cycle01, eq }) => {
+    const wall = eq.use('studioWall');
+    wall.root.position.set(0, 0, 0.88);
+    const lift = 1 - depth;
+    const lean = 0.36;
+    const pelvisY = 0.82 + lift * 0.11;
+    const pelvisZ = -0.18 + lift * 0.04;
+    const pose = makeStandingBase(pelvisY, lean, 0.13);
+    pose.pelvis.z = pelvisZ;
+    pose.ribcage.set(0, pelvisY + 0.44 * Math.cos(lean), pelvisZ + 0.44 * Math.sin(lean));
+    pose.head.set(0, pelvisY + 0.64 * Math.cos(lean), pelvisZ + 0.64 * Math.sin(lean));
+    pose.torsoForward.set(0, -Math.sin(lean), Math.cos(lean)).normalize();
+    pose.footL.set(0.13, lift * 0.11, -0.46);
+    pose.footR.set(-0.13, lift * 0.11, -0.46);
+    pose.footForwardL = new THREE.Vector3(0, -lift * 0.68, 1).normalize();
+    pose.footForwardR = new THREE.Vector3(0, -lift * 0.68, 1).normalize();
+    pose.handL.set(0.22, 1.32 + lift * 0.06, 0.34);
+    pose.handR.set(-0.22, 1.32 + lift * 0.06, 0.34);
+    pose.handPostureL = 'flat';
+    pose.handPostureR = 'flat';
+    pose.handPalmNormalL = new THREE.Vector3(0, 0, -1);
+    pose.handPalmNormalR = new THREE.Vector3(0, 0, -1);
+    pose.handForwardL = new THREE.Vector3(0, 1, 0);
+    pose.handForwardR = new THREE.Vector3(0, 1, 0);
+    return { pose, phaseIndex, contraction01: lift, cycle01 };
+  },
+
+  // 75. Floating Heel Isometric Hold (single forefoot perched on calfBlock, heel suspended level!)
+  floating_heel_isometric_hold: ({ cycle01, phaseIndex, eq }) => {
+    eq.calfBlock.visible = true;
+    eq.calfBlock.position.set(0.12, 0.066, 0.14);
+    const breathe = Math.sin(cycle01 * Math.PI * 2) * 0.012;
+    const pelvisY = 0.88 + breathe;
+    const pose = makeStandingBase(pelvisY, 0.06, 0.14);
+    pose.footL.set(0.12, 0.11, 0.04);
+    pose.footForwardL = new THREE.Vector3(0, -0.08, 0.996).normalize();
+    pose.footR.set(-0.16, 0.22, -0.18);
+    pose.handL.set(0.26, pelvisY + 0.04, 0.1);
+    pose.handR.set(-0.26, pelvisY + 0.04, 0.1);
+    pose.handPostureL = 'neutral';
+    pose.handPostureR = 'neutral';
+    return { pose, phaseIndex, contraction01: 0.84, cycle01 };
+  },
+
+  // 76. Heel-Ball Squeeze Calf Raise (narrow heels pinching medicineBall while rising tall!)
+  heel_ball_squeeze_calf_raise: ({ depth, phaseIndex, cycle01, eq }) => {
+    const ball = eq.use('medicineBall');
+    ball.root.scale.setScalar(0.32);
+    const lift = 1 - depth;
+    const pelvisY = 0.88 + lift * 0.13;
+    const pose = makeStandingBase(pelvisY, 0, 0.095);
+    pose.footL.set(0.095, lift * 0.12, 0.02);
+    pose.footR.set(-0.095, lift * 0.12, 0.02);
+    pose.footForwardL = new THREE.Vector3(0, -lift * 0.68, 1).normalize();
+    pose.footForwardR = new THREE.Vector3(0, -lift * 0.68, 1).normalize();
+    ball.root.position.set(0, 0.065 + lift * 0.11, -0.02);
+    pose.handL.set(0.25, pelvisY + 0.02, 0.06);
+    pose.handR.set(-0.25, pelvisY + 0.02, 0.06);
+    pose.handPostureL = 'neutral';
+    pose.handPostureR = 'neutral';
+    return { pose, phaseIndex, contraction01: lift, cycle01 };
+  },
+
+  // 77. Banded Ankle Inversion & Eversion (seated ankle sweeping cleanly in and out!)
+  banded_ankle_inversion_eversion: ({ cycle01, phaseIndex, eq }) => {
+    eq.flatBench.visible = true;
+    const band = eq.use('resistanceBand');
+    const sweep = Math.sin(cycle01 * Math.PI * 2);
+    const pose = makeSeatedBase(0.5, 0.22, -0.05, 0.62, 0.16);
+    pose.footL.set(0.15 + sweep * 0.06, 0.34, 0.88);
+    pose.footForwardL = new THREE.Vector3(sweep * 0.65, 0.35, 0.67).normalize();
+    pose.footR.set(-0.22, 0, 0.62);
+    pose.handL.set(0.24, 0.48, 0.22);
+    pose.handR.set(-0.24, 0.48, 0.22);
+    pose.handPostureL = 'flat';
+    pose.handPostureR = 'flat';
+    positionBandBetween(band, [
+      new THREE.Vector3(-0.65, 0.34, 0.98),
+      new THREE.Vector3(0.15 + sweep * 0.09, 0.34, 0.96),
+    ]);
+    return { pose, phaseIndex, contraction01: Math.abs(sweep), cycle01 };
+  },
+
+  // 78. Banded Heel-to-Toe Gait Walk (deliberate exaggerated heel-strike to toe push-off!)
+  heel_to_toe_walk: ({ cycle01, phaseIndex, eq }) => {
+    const band = eq.use('resistanceBand');
+    const ph = cycle01 * Math.PI * 2;
+    const sL = Math.cos(ph);
+    const sR = -sL;
+    const pelvisY = 0.87 + Math.abs(Math.sin(ph)) * 0.035;
+    const pose = makeStandingBase(pelvisY, 0, 0.16);
+    pose.footL.set(0.16, Math.max(0, -Math.sin(ph)) * 0.1 + Math.max(0, -sL) * 0.05, sL * 0.24);
+    pose.footR.set(-0.16, Math.max(0, Math.sin(ph)) * 0.1 + Math.max(0, -sR) * 0.05, sR * 0.24);
+    pose.footForwardL = new THREE.Vector3(0, sL * 0.55, 1).normalize();
+    pose.footForwardR = new THREE.Vector3(0, sR * 0.55, 1).normalize();
+    pose.handL.set(0.24, pelvisY + 0.06, 0.06);
+    pose.handR.set(-0.24, pelvisY + 0.06, 0.06);
+    pose.handPostureL = 'neutral';
+    pose.handPostureR = 'neutral';
+    positionBandBetween(band, [
+      new THREE.Vector3(pose.footL.x, Math.max(0.08, pose.footL.y + 0.08), pose.footL.z),
+      new THREE.Vector3(pose.footR.x, Math.max(0.08, pose.footR.y + 0.08), pose.footR.z),
+    ]);
+    return { pose, phaseIndex, contraction01: 0.72, cycle01 };
+  },
+
+  // 79. Seated Intrinsic Foot Toe Scrunches (seated barefoot curling toes and arching feet!)
+  towel_toe_scrunches: ({ depth, phaseIndex, cycle01, eq }) => {
+    eq.flatBench.visible = true;
+    const curl = 1 - depth;
+    const pose = makeSeatedBase(0.5, 0.08, 0.14, 0.44, 0.16);
+    pose.footL.set(0.16, curl * 0.025, 0.44 - curl * 0.02);
+    pose.footR.set(-0.16, curl * 0.025, 0.44 - curl * 0.02);
+    pose.footForwardL = new THREE.Vector3(0, -curl * 0.35, 1).normalize();
+    pose.footForwardR = new THREE.Vector3(0, -curl * 0.35, 1).normalize();
+    pose.handL.set(0.22, 0.56, 0.34);
+    pose.handR.set(-0.22, 0.56, 0.34);
+    pose.handPostureL = 'flat';
+    pose.handPostureR = 'flat';
+    pose.headForward = new THREE.Vector3(0, -0.5, 0.86).normalize();
+    return { pose, phaseIndex, contraction01: curl, cycle01 };
+  },
 };
