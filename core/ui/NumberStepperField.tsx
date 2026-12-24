@@ -29,16 +29,15 @@ export type NumberStepperFieldProps = {
   error?: string | null;
   /** Optional helper copy shown below the control when `error` is absent. */
   helperText?: string | null;
-  /** Section bright for the round +/- faces (§6); defaults to brand bright. */
+  /** Coloured face for the round buttons; a quiet fill without it. */
   accentColor?: string;
-  /** Lip slab under each +/- face — the section solid (§5.1); defaults to the brand lip. */
+  /** Raises the round buttons on an edge of this colour. */
   lipColor?: string;
 };
 
 /**
- * NumberStepperField — shared accessible numeric quantity stepper: a sunken
- * input (with optional unit suffix) flanked by two 40px round Pressable3D +/-
- * controls (2px lip, 44pt hit via slop). Supports integer and decimal entry
+ * Shared accessible number field: an input (with optional unit suffix) between two
+ * round 44px buttons. Supports integer and decimal entry
  * (with comma normalization), custom step sizes, inline validation/helper text,
  * and keyboard/screen-reader accessibility.
  */
@@ -96,9 +95,9 @@ export function NumberStepperField({
         }}
       >
         <Pressable3D
-          lip={2}
-          faceColor={accentColor ?? tokens.primaryBright}
-          lipColor={lipColor ?? tokens.buttonLip}
+          lip={lipColor ? 2 : 0}
+          faceColor={accentColor ?? tokens.surfaceElevated}
+          lipColor={lipColor ?? 'transparent'}
           radius={radius.full}
           style={{ width: 40, height: 40, opacity: atMin ? 0.55 : 1 }}
           // Native faces do not grow by themselves; without this the content has no height.
@@ -113,7 +112,7 @@ export function NumberStepperField({
           accessibilityRole="button"
           accessibilityLabel={`Decrease ${label}`}
         >
-          <Text variant="titleMd" style={{ color: INK }}>
+          <Text variant="titleMd" style={{ color: accentColor ? INK : tokens.text }}>
             −
           </Text>
         </Pressable3D>
@@ -124,7 +123,7 @@ export function NumberStepperField({
             minWidth: 0,
             borderRadius: radius.sm,
             borderWidth: 2,
-            borderColor: error ? tokens.dangerBorder : tokens.border,
+            borderColor: error ? tokens.dangerText : 'transparent',
             backgroundColor: tokens.surfaceSunken,
             paddingHorizontal: spacing.sm,
           }}
@@ -159,9 +158,9 @@ export function NumberStepperField({
           ) : null}
         </View>
         <Pressable3D
-          lip={2}
-          faceColor={accentColor ?? tokens.primaryBright}
-          lipColor={lipColor ?? tokens.buttonLip}
+          lip={lipColor ? 2 : 0}
+          faceColor={accentColor ?? tokens.surfaceElevated}
+          lipColor={lipColor ?? 'transparent'}
           radius={radius.full}
           style={{ width: 40, height: 40, opacity: atMax ? 0.55 : 1 }}
           faceStyle={{ flexGrow: 1 }}
@@ -175,7 +174,7 @@ export function NumberStepperField({
           accessibilityRole="button"
           accessibilityLabel={`Increase ${label}`}
         >
-          <Text variant="titleMd" style={{ color: INK }}>
+          <Text variant="titleMd" style={{ color: accentColor ? INK : tokens.text }}>
             +
           </Text>
         </Pressable3D>

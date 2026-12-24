@@ -9,7 +9,6 @@ import {
 import { NumberStepperField } from '@/core/ui/NumberStepperField';
 import { ScreenSection } from '@/core/ui/ScreenSection';
 import { ValidationError } from '@/core/ui/ValidationError';
-import { POMODORO_SECTION_KEY, SECTION_COLORS } from '@/constants/sectionColors';
 import type { PomodoroSettings } from '@/features/pomodoro/pomodoro.domain';
 import { buildPomodoroForm, formatPomodoroSummary, type PomodoroFormState } from './settingsShared';
 
@@ -41,11 +40,8 @@ export function SettingsPomodoroSection({
 
   return (
     <ScreenSection>
-      <SettingsSectionHeading
-        title="Focus defaults"
-        accentColor={SECTION_COLORS[POMODORO_SECTION_KEY]}
-      />
-      <SettingsGroup accentColor={SECTION_COLORS[POMODORO_SECTION_KEY]}>
+      <SettingsSectionHeading title="Focus" />
+      <SettingsGroup>
         <SettingsRow
           first
           label="Saved timer sequence"
@@ -67,7 +63,6 @@ export function SettingsPomodoroSection({
             }}
             min={1}
             max={120}
-            accentColor={SECTION_COLORS[POMODORO_SECTION_KEY]}
           />
           <NumberStepperField
             label="Short break minutes"
@@ -77,7 +72,6 @@ export function SettingsPomodoroSection({
             }}
             min={1}
             max={60}
-            accentColor={SECTION_COLORS[POMODORO_SECTION_KEY]}
           />
           <NumberStepperField
             label="Long break minutes"
@@ -87,7 +81,6 @@ export function SettingsPomodoroSection({
             }}
             min={1}
             max={120}
-            accentColor={SECTION_COLORS[POMODORO_SECTION_KEY]}
           />
           <NumberStepperField
             label="Focus sessions before long break"
@@ -97,7 +90,6 @@ export function SettingsPomodoroSection({
             }}
             min={2}
             max={10}
-            accentColor={SECTION_COLORS[POMODORO_SECTION_KEY]}
           />
         </SettingsFields>
 
@@ -111,7 +103,6 @@ export function SettingsPomodoroSection({
             label={pomodoroSaving ? 'Saving...' : 'Save timer defaults'}
             onPress={onSave}
             disabled={pomodoroLoading || pomodoroSaving}
-            color={SECTION_COLORS[POMODORO_SECTION_KEY]}
             fullWidth
           />
           {changed ? (

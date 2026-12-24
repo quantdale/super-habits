@@ -34,11 +34,7 @@ export function SettingsAppearanceSection() {
 
   return (
     <ScreenSection>
-      <SettingsSectionHeading
-        eyebrow="Appearance"
-        title="Theme and display"
-        accentColor={tokens.textMuted}
-      />
+      <SettingsSectionHeading title="Appearance" />
       <SettingsGroup>
         <View
           className="items-center justify-between gap-2"
@@ -72,7 +68,6 @@ export function SettingsAppearanceSection() {
               key={option.mode}
               label={option.label}
               active={mode === option.mode}
-              color={tokens.text}
               onPress={() => setMode(option.mode)}
             />
           ))}
@@ -183,7 +178,6 @@ export function SettingsAppearanceSection() {
                         setTheme(id);
                         setPickerOpen(false);
                       }}
-                      accentColor={tokens.accent}
                       accessibilityLabel={`${choice.name}, ${choice.appearance} theme`}
                     >
                       <ThemePreviewCard theme={choice} selected={selected} />

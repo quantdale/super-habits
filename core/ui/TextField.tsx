@@ -82,7 +82,7 @@ export function TextField({
         style={{
           minHeight: 52,
           fontSize: typography.bodyLg.fontSize,
-          borderRadius: radius.sm,
+          borderRadius: radius.md,
           borderWidth: 2,
           borderColor: error ? tokens.dangerText : focused ? tokens.accent : 'transparent',
           backgroundColor: focused ? tokens.surface : tokens.surfaceSunken,

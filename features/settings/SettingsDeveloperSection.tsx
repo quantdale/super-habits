@@ -4,16 +4,14 @@ import { useAppTheme } from '@/core/providers/themeContext';
 import { SettingsGroup, SettingsRow, SettingsSectionHeading } from './SettingsSharedUi';
 import { ScreenSection } from '@/core/ui/ScreenSection';
 
-const INTERNAL_ACCENT = '#7c2d12';
-
 /** Development-only diagnostics panel. Hidden completely in production builds. */
 export function SettingsDeveloperSection() {
   const { tokens } = useAppTheme();
 
   return (
     <ScreenSection className="mb-0">
-      <SettingsSectionHeading title="Development diagnostics" accentColor={INTERNAL_ACCENT} />
-      <SettingsGroup accentColor={INTERNAL_ACCENT}>
+      <SettingsSectionHeading title="Development diagnostics" />
+      <SettingsGroup>
         <View
           className="rounded-2xl border px-4 py-3"
           style={{
@@ -22,7 +20,7 @@ export function SettingsDeveloperSection() {
           }}
         >
           <Text variant="label" style={{ color: tokens.dangerText }}>
-            Development build only — hidden in production builds.
+            Only in development builds.
           </Text>
         </View>
 

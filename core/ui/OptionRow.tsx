@@ -7,7 +7,7 @@ import { Text } from '@/core/ui/Text';
 import { Pressable3D } from '@/core/ui/Pressable3D';
 import { useSpaceActivation } from '@/core/ui/useSpaceActivation';
 import { useAppTheme } from '@/core/providers/themeContext';
-import { readableAccent, tintOver } from '@/core/theme/contrast';
+import { inkOnFill, readableAccent, tintOver } from '@/core/theme/contrast';
 import { radius, spacing } from '@/core/theme/designTokens';
 
 type OptionRowProps = {
@@ -16,7 +16,7 @@ type OptionRowProps = {
   description?: string;
   selected: boolean;
   onPress: () => void;
-  /** Section solid for the selected face/border/lip (§6); defaults to `primary`. */
+  /** Hue of the chosen row; `primary` without it. */
   accentColor?: string;
   accessibilityLabel?: string;
   disabled?: boolean;
@@ -26,11 +26,7 @@ type OptionRowProps = {
 };
 
 /**
- * OptionRow — the Duolingo "goal commit" row (Playful Momentum §6): full-width
- * 56px, radius 16, white face + 2px border + 3px lip riding `Pressable3D`.
- * Selected = section tint face, 2px section-solid border, solid-color lip, and
- * a trailing check badge. For theme, preset, quick-capture type, routine pick
- * and meal pick surfaces.
+ * One full-width choice in a list. The chosen row has a tinted face, a solid outline and a check.
  *
  * Accessibility: a `radio` in a picker group with
  * `accessibilityState.selected` (plus `aria-checked` — this react-native-web
@@ -66,9 +62,9 @@ export function OptionRow({
 
   return (
     <Pressable3D
-      lip={3}
-      faceColor={selected ? selectedFace : tokens.surface}
-      lipColor={selected ? accent : tokens.borderStrong}
+      lip={0}
+      faceColor={selected ? selectedFace : tokens.surfaceElevated}
+      lipColor="transparent"
       radius={radius.md}
       disabled={disabled}
       onPress={activate}
@@ -79,7 +75,7 @@ export function OptionRow({
       aria-checked={selected}
       faceStyle={{
         borderWidth: 2,
-        borderColor: selected ? accent : tokens.border,
+        borderColor: selected ? accent : 'transparent',
         opacity: disabled ? 0.6 : 1,
       }}
       contentStyle={{
@@ -118,7 +114,7 @@ export function OptionRow({
             backgroundColor: accent,
           }}
         >
-          <MaterialIcons name="check" size={16} color={tokens.onSolid} />
+          <MaterialIcons name="check" size={16} color={inkOnFill(accent, '#FFFFFF', '#10131A')} />
         </View>
       ) : null}
     </Pressable3D>

@@ -1,4 +1,4 @@
-import { MaterialIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   type NativeScrollEvent,
@@ -18,12 +18,12 @@ import { useAndroidKeyboardHeight } from '@/core/ui/useAndroidKeyboardHeight';
 import { useTightText } from '@/core/ui/useTextScale';
 
 const SECTIONS = [
-  { id: 'appearance', label: 'Appearance', icon: 'palette' },
-  { id: 'accessibility', label: 'Accessibility', icon: 'accessibility-new' },
-  { id: 'backup', label: 'Portable backup', icon: 'save-alt' },
-  { id: 'defaults', label: 'Module defaults', icon: 'tune' },
-  { id: 'assistant', label: 'Assistant', icon: 'auto-awesome' },
-  { id: 'about', label: 'About', icon: 'info-outline' },
+  { id: 'appearance', label: 'Appearance', icon: 'color-palette-outline' },
+  { id: 'accessibility', label: 'Accessibility', icon: 'accessibility-outline' },
+  { id: 'backup', label: 'Portable backup', icon: 'download-outline' },
+  { id: 'defaults', label: 'Module defaults', icon: 'options-outline' },
+  { id: 'assistant', label: 'Assistant', icon: 'sparkles-outline' },
+  { id: 'about', label: 'About', icon: 'information-circle-outline' },
 ] as const;
 
 const DEFAULTS = [
@@ -99,7 +99,11 @@ export function SettingsLayout({
     <View
       nativeID="settings-index"
       className="flex-row flex-wrap"
-      style={{ backgroundColor: tokens.surface, borderRadius: radius.md, padding: spacing.sm }}
+      style={
+        wide
+          ? null
+          : { backgroundColor: tokens.surface, borderRadius: radius.xl, padding: spacing.sm }
+      }
     >
       {SECTIONS.map(({ id, label, icon }) => {
         const selected = wide && current === id;
@@ -114,18 +118,14 @@ export function SettingsLayout({
               flexDirection: 'row',
               alignItems: 'center',
               gap: spacing.sm,
-              paddingHorizontal: spacing.sm,
+              paddingHorizontal: wide ? spacing.md : spacing.sm,
               width: wide || tight ? '100%' : '50%',
               minHeight: size.touchTargetMin,
-              borderRadius: radius.sm,
+              borderRadius: radius.md,
               backgroundColor: selected ? tokens.surfaceActive : 'transparent',
             }}
           >
-            <MaterialIcons
-              name={icon}
-              size={20}
-              color={selected ? tokens.text : tokens.textMuted}
-            />
+            <Ionicons name={icon} size={20} color={selected ? tokens.text : tokens.textMuted} />
             <Text variant="label" className="min-w-0 flex-1 font-bold">
               {label}
             </Text>
@@ -164,15 +164,15 @@ export function SettingsLayout({
             accessibilityRole="button"
             accessibilityLabel={`Go to ${label} defaults`}
             onPress={() => jump(id)}
-            className="flex-row items-center gap-1 px-3"
+            className="flex-row items-center gap-1 px-4"
             style={{
               minHeight: size.touchTargetMin,
               backgroundColor: tokens.surface,
-              borderRadius: radius.sm,
+              borderRadius: radius.full,
             }}
           >
             <Text variant="label">{label}</Text>
-            <MaterialIcons name="arrow-downward" size={16} color={tokens.textMuted} />
+            <Ionicons name="arrow-down" size={16} color={tokens.textMuted} />
           </Pressable>
         ))}
       </View>
@@ -201,7 +201,7 @@ export function SettingsLayout({
             className="flex-row items-center gap-1 px-1"
             style={{ minHeight: size.touchTargetMin }}
           >
-            {tight ? null : <MaterialIcons name="list" size={20} color={tokens.text} />}
+            {tight ? null : <Ionicons name="list" size={20} color={tokens.text} />}
             <Text variant="label">Sections</Text>
           </Pressable>
         ) : null}
@@ -209,17 +209,15 @@ export function SettingsLayout({
           accessibilityRole="button"
           accessibilityLabel="Close settings"
           onPress={onRequestClose}
-          className="flex-row items-center justify-center gap-1 px-3"
+          className="items-center justify-center"
           style={{
-            backgroundColor: tokens.surface,
-            minHeight: size.touchTargetMin,
-            borderRadius: radius.md,
+            backgroundColor: tokens.surfaceElevated,
+            width: size.touchTargetMin,
+            height: size.touchTargetMin,
+            borderRadius: radius.full,
           }}
         >
-          {tight ? null : <MaterialIcons name="close" size={18} color={tokens.text} />}
-          <Text variant="bodyMd" className="font-bold">
-            Close
-          </Text>
+          <Ionicons name="close" size={20} color={tokens.text} />
         </Pressable>
       </View>
       <View className="flex-1 flex-row" style={{ paddingBottom: keyboardHeight }}>

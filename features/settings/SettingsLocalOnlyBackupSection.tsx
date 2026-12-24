@@ -4,8 +4,6 @@ import { ScreenSection } from '@/core/ui/ScreenSection';
 import { SettingsGroup, SettingsRow, SettingsSectionHeading } from './SettingsSharedUi';
 import { LOCAL_ONLY_BACKUP_HINT, LOCAL_ONLY_STATUS_LABEL } from './settingsLocalOnly';
 
-const BACKUP_ACCENT = '#0f766e';
-
 /**
  * Backup section for local-only builds (the shipped default, see
  * `lib/cloudAccount.ts`).
@@ -19,12 +17,8 @@ const BACKUP_ACCENT = '#0f766e';
 export function SettingsLocalOnlyBackupSection() {
   return (
     <ScreenSection>
-      <SettingsSectionHeading
-        eyebrow="Portable backup"
-        title="Where your data lives"
-        accentColor={BACKUP_ACCENT}
-      />
-      <SettingsGroup accentColor={BACKUP_ACCENT}>
+      <SettingsSectionHeading title="Portable backup" />
+      <SettingsGroup>
         <View testID="settings-local-only-backup">
           <Text variant="bodyMd" className="font-bold">
             {LOCAL_ONLY_STATUS_LABEL}
@@ -40,7 +34,6 @@ export function SettingsLocalOnlyBackupSection() {
             label="Cloud backup"
             value="Off in this version. No account is created and no data is uploaded."
             statusLabel="Off"
-            accentColor={BACKUP_ACCENT}
             last
           />
         </View>

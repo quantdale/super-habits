@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
 import { BooleanSwitch as Switch } from '@/core/ui/BooleanSwitch';
 import { useAppTheme } from '@/core/providers/themeContext';
-import { readableAccent } from '@/core/theme/contrast';
 import { useAppBootstrapState } from '@/core/providers/appBootstrapContext';
 
 import { Button } from '@/core/ui/Button';
@@ -33,8 +32,6 @@ import { inspectLocalAccountDataState } from '@/core/auth/account.data';
 import { isDeviceEmptyForPortableImport } from '@/core/backup/backupRestore';
 import { ScreenSection } from '@/core/ui/ScreenSection';
 import { SettingsGroup, SettingsRow, SettingsSectionHeading } from './SettingsSharedUi';
-
-const PORTABLE_ACCENT = '#0f766e';
 
 export function SettingsPortableSection({ onRestored }: { onRestored: () => void }) {
   const { tokens } = useAppTheme();
@@ -279,8 +276,8 @@ export function SettingsPortableSection({ onRestored }: { onRestored: () => void
 
   return (
     <ScreenSection>
-      <SettingsSectionHeading title="Portable data" accentColor={PORTABLE_ACCENT} />
-      <SettingsGroup accentColor={PORTABLE_ACCENT}>
+      <SettingsSectionHeading title="Export and import" />
+      <SettingsGroup>
         <SettingsRow
           first
           last
@@ -338,7 +335,6 @@ export function SettingsPortableSection({ onRestored }: { onRestored: () => void
               value={includeAiConversations}
               onValueChange={setIncludeAiConversations}
               accessibilityLabel="Include AI conversation history (API keys are never included)"
-              trackColor={{ false: tokens.border, true: PORTABLE_ACCENT }}
             />
           </View>
           <View className="flex-row flex-wrap gap-2">
@@ -346,7 +342,6 @@ export function SettingsPortableSection({ onRestored }: { onRestored: () => void
               label={exporting ? 'Exporting...' : 'Export data'}
               onPress={() => void handleExport()}
               disabled={exporting}
-              color={PORTABLE_ACCENT}
             />
             <Button
               label={validating ? 'Reading file...' : importing ? 'Importing...' : 'Import data'}
@@ -379,7 +374,6 @@ export function SettingsPortableSection({ onRestored }: { onRestored: () => void
                   <Button
                     label="Ask the browser to keep it"
                     variant="ghost"
-                    color={readableAccent(tokens.button, tokens.surface)}
                     size="sm"
                     onPress={() => void handleRequestPersistentStorage()}
                   />
@@ -472,7 +466,6 @@ export function SettingsPortableSection({ onRestored }: { onRestored: () => void
                 label={importing ? 'Importing...' : 'Import'}
                 onPress={() => void handleConfirmImport()}
                 disabled={importing}
-                color={PORTABLE_ACCENT}
               />
               <Button
                 label="Cancel"

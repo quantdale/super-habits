@@ -3,7 +3,7 @@ import { ActivityIndicator, Platform, Pressable, View, type TextStyle } from 're
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { Text } from '@/core/ui/Text';
 import { useAppTheme } from '@/core/providers/themeContext';
-import { size, spacing, typography } from '@/core/theme/designTokens';
+import { radius, size, spacing, typography } from '@/core/theme/designTokens';
 import { inkOnFill, readableAccent, readableSurface } from '@/core/theme/contrast';
 import { useReducedMotion } from '@/core/theme/motion';
 import { useKeyboardFocusRing } from '@/core/ui/useKeyboardFocusRing';
@@ -44,16 +44,16 @@ const SIZES: Record<
   ButtonSize,
   { height: number; borderRadius: number; padding: number; label: TextStyle }
 > = {
-  sm: { height: 36, borderRadius: 10, padding: spacing.md, label: typography.label },
+  sm: { height: 36, borderRadius: radius.full, padding: spacing.lg, label: typography.label },
   md: {
     height: size.buttonHeight,
-    borderRadius: 12,
-    padding: spacing.lg,
+    borderRadius: radius.full,
+    padding: spacing.xl,
     label: typography.button,
   },
   lg: {
     height: size.buttonHeightLg,
-    borderRadius: 14,
+    borderRadius: radius.full,
     padding: spacing.xl,
     label: { ...typography.button, fontSize: typography.button.fontSize + 1 },
   },
@@ -68,8 +68,8 @@ const COMPACT_TOUCH_TARGET = 44;
 const SM_TOUCH_SLOP_VERTICAL = (COMPACT_TOUCH_TARGET - SIZES.sm.height) / 2;
 
 /**
- * Momentum Mosaic Button: crisp 1px secondary border, clean solid primary fill,
- * and smooth pressed scale/opacity feedback that honours reduced motion.
+ * Pill button: solid ink for the main action, a quiet fill for a secondary one, and pressed
+ * scale feedback that honours reduced motion.
  */
 export function Button({
   label,
@@ -103,7 +103,7 @@ export function Button({
   const faceColor = inactive
     ? tokens.surfaceSunken
     : variant === 'secondary'
-      ? tokens.surface
+      ? tokens.surfaceElevated
       : variant === 'ghost'
         ? 'transparent'
         : isCelebration && !color
@@ -126,7 +126,7 @@ export function Button({
             )
           : readableAccent(
               color ?? tokens.button,
-              variant === 'ghost' ? tokens.background : tokens.surface,
+              variant === 'ghost' ? tokens.background : tokens.surfaceElevated,
             );
 
   const settle = (toValue: number) => {
@@ -177,8 +177,6 @@ export function Button({
               paddingHorizontal: metrics.padding,
               borderRadius: metrics.borderRadius,
               backgroundColor: faceColor,
-              borderWidth: variant === 'secondary' ? 1 : 0,
-              borderColor: variant === 'secondary' ? tokens.border : 'transparent',
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'center',

@@ -1,11 +1,8 @@
 import { Text } from '@/core/ui/Text';
 import { useCallback, useEffect, useState } from 'react';
-import { Platform, Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { emitSectionRefresh } from '@/core/notifications/sectionRefreshBus';
-import { size } from '@/core/theme/designTokens';
-import { SECTION_COLORS } from '@/constants/sectionColors';
 import { useAppTheme } from '@/core/providers/themeContext';
-import { readableAccent, tintOver } from '@/core/theme/contrast';
 import type { WorkoutEffortScale, WorkoutWeightUnit } from '@/core/db/types';
 import { enqueueBackupSettingsRecord } from '@/core/sync/syncedMutation';
 import {
@@ -13,11 +10,10 @@ import {
   saveWorkoutPreferences,
   type WorkoutPreferences,
 } from '@/features/workout/workout.data';
+import { PillChip } from '@/core/ui/PillChip';
 import { ScreenSection } from '@/core/ui/ScreenSection';
 import { ValidationError } from '@/core/ui/ValidationError';
 import { SettingsGroup, SettingsSectionHeading } from './SettingsSharedUi';
-
-const ACCENT = SECTION_COLORS.workout;
 
 /**
  * Settings → Module Defaults → Workout defaults.
@@ -26,9 +22,6 @@ const ACCENT = SECTION_COLORS.workout;
  */
 export function SettingsWorkoutSection() {
   const { tokens } = useAppTheme();
-  // As in `core/ui/PillChip`: the choice is filled and outlined, the others are plain.
-  const activeFace = tintOver(tokens.surface, ACCENT, 0.18);
-  const accentText = readableAccent(ACCENT, activeFace, 7);
   const [effortScale, setEffortScale] = useState<WorkoutEffortScale>('off');
   const [trainingWeightUnit, setTrainingWeightUnit] = useState<WorkoutWeightUnit>('kg');
   const [workoutPreferences, setWorkoutPreferences] = useState<WorkoutPreferences | null>(null);
@@ -112,8 +105,8 @@ export function SettingsWorkoutSection() {
 
   return (
     <ScreenSection>
-      <SettingsSectionHeading title="Training preferences" accentColor={ACCENT} />
-      <SettingsGroup accentColor={ACCENT}>
+      <SettingsSectionHeading title="Workout" />
+      <SettingsGroup>
         <View>
           <Text variant="bodyMd" className="font-bold">
             Set effort scale
@@ -121,35 +114,17 @@ export function SettingsWorkoutSection() {
           <Text variant="caption" tone="muted">
             Optional rating for each guided set. Past entries keep their scale.
           </Text>
-          <View className="mt-2 flex-row flex-wrap gap-2">
-            {(['off', 'rir', 'rpe'] as WorkoutEffortScale[]).map((scale) => {
-              const active = workoutPreferences !== null && effortScale === scale;
-              return (
-                <Pressable
-                  key={scale}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Set effort scale ${scale.toUpperCase()}`}
-                  accessibilityState={{ selected: active }}
-                  aria-pressed={active}
-                  disabled={loading || saving || workoutPreferences === null}
-                  onPress={() => void handleChangeEffortScale(scale)}
-                  className="justify-center rounded-xl border px-3 py-2"
-                  style={{
-                    minHeight: Platform.OS === 'web' ? size.webTouchTargetMin : undefined,
-                    borderColor: active ? accentText : tokens.border,
-                    backgroundColor: active ? activeFace : tokens.surface,
-                  }}
-                >
-                  <Text
-                    variant="bodyMd"
-                    className="font-bold"
-                    style={{ color: active ? accentText : tokens.textMuted }}
-                  >
-                    {scale === 'off' ? 'Off' : scale.toUpperCase()}
-                  </Text>
-                </Pressable>
-              );
-            })}
+          <View className="mt-2 flex-row flex-wrap">
+            {(['off', 'rir', 'rpe'] as WorkoutEffortScale[]).map((scale) => (
+              <PillChip
+                key={scale}
+                label={scale === 'off' ? 'Off' : scale.toUpperCase()}
+                accessibilityLabel={`Set effort scale ${scale.toUpperCase()}`}
+                active={workoutPreferences !== null && effortScale === scale}
+                disabled={loading || saving || workoutPreferences === null}
+                onPress={() => void handleChangeEffortScale(scale)}
+              />
+            ))}
           </View>
         </View>
 
@@ -160,35 +135,17 @@ export function SettingsWorkoutSection() {
           <Text variant="caption" tone="muted">
             For sets and routines. Past logs never change.
           </Text>
-          <View className="mt-2 flex-row flex-wrap gap-2">
-            {(['kg', 'lb'] as WorkoutWeightUnit[]).map((unit) => {
-              const active = workoutPreferences !== null && trainingWeightUnit === unit;
-              return (
-                <Pressable
-                  key={unit}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Training weight unit ${unit}`}
-                  accessibilityState={{ selected: active }}
-                  aria-pressed={active}
-                  disabled={loading || saving || workoutPreferences === null}
-                  onPress={() => void handleChangeWeightUnit(unit)}
-                  className="justify-center rounded-xl border px-3 py-2"
-                  style={{
-                    minHeight: Platform.OS === 'web' ? size.webTouchTargetMin : undefined,
-                    borderColor: active ? accentText : tokens.border,
-                    backgroundColor: active ? activeFace : tokens.surface,
-                  }}
-                >
-                  <Text
-                    variant="bodyMd"
-                    className="font-bold"
-                    style={{ color: active ? accentText : tokens.textMuted }}
-                  >
-                    {unit.toUpperCase()}
-                  </Text>
-                </Pressable>
-              );
-            })}
+          <View className="mt-2 flex-row flex-wrap">
+            {(['kg', 'lb'] as WorkoutWeightUnit[]).map((unit) => (
+              <PillChip
+                key={unit}
+                label={unit}
+                accessibilityLabel={`Training weight unit ${unit}`}
+                active={workoutPreferences !== null && trainingWeightUnit === unit}
+                disabled={loading || saving || workoutPreferences === null}
+                onPress={() => void handleChangeWeightUnit(unit)}
+              />
+            ))}
           </View>
         </View>
 
