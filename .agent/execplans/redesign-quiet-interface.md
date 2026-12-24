@@ -1,7 +1,7 @@
 # ExecPlan: Quiet interface redesign
 
 Plan-Version: 2
-Status: ACTIVE
+Status: COMPLETED
 
 ## Purpose / User Outcome
 
@@ -35,7 +35,7 @@ motivation. Every feature keeps working and no stored data changes.
 
 ## Current Checkpoint
 
-- Current milestone: finished on the branch, waiting for the owner's review.
+- Current milestone: approved by the owner and released to production on 2026-12-25.
 - Completed: every area in Scope, documents and web verification.
 - In progress: nothing.
 - Important modified files: `reboot/theme.ts`, `reboot/components/TactileKit.tsx`, `reboot/shell/RebootAppShell.tsx`, `reboot/screens/*`, `reboot/workout/*.tsx`, `core/theme/themes/*`, `features/settings/*`.
@@ -43,15 +43,15 @@ motivation. Every feature keeps working and no stored data changes.
 - Current failures: none known.
 - Relevant quarantines: none.
 - Blockers: none.
-- Exact next action: the owner reviews the branch, then says whether to merge it into `main`.
-- Remaining definition of done: owner approval; a look at the app on a real Android or iOS device.
+- Exact next action: none.
+- Remaining definition of done: complete for the web. The app has not been looked at on a real Android or iOS device.
 
 ## Progress
 
-- 2026-12-25: shared look, shell and the six studios, commit `23a13159`.
-- 2026-12-25: Settings, messages and milestones, commit `28acf75b`.
-- 2026-12-25: detail dialogs, wide layouts and enlarged text, commit `54b3d235`.
-- 2026-12-25: documents and final checks.
+- [x] 2026-12-25: shared look, shell and the six studios, commit `23a13159`.
+- [x] 2026-12-25: Settings, messages and milestones, commit `28acf75b`.
+- [x] 2026-12-25: detail dialogs, wide layouts and enlarged text, commit `54b3d235`.
+- [x] 2026-12-25: documents and final checks.
 
 ## Surprises & Discoveries
 

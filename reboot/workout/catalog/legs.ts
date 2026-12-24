@@ -1577,6 +1577,9 @@ export const LEG_EXERCISES: readonly ExerciseDemoEntry[] = [
     phaseLabels: ['RISE ONTO TOES', 'DEEP KNEE FLEX', 'DRIVE UPWARD', 'TALL LOCK'],
     focusY: 0.88,
     cameraRadius: 3.25,
+    // The wall is in front of the figure, so a true front view would show only the wall.
+    threeQuarterTheta: 1.9,
+    frontTheta: -1.75,
   },
   {
     id: 'single_leg_deep_squat_tap',
@@ -2060,6 +2063,9 @@ export const LEG_EXERCISES: readonly ExerciseDemoEntry[] = [
     phaseLabels: ['STRETCH HEELS DOWN', 'FLOOR TOUCH', 'DRIVE ONTO TOES', 'HIGH LOCK'],
     focusY: 0.92,
     cameraRadius: 3.3,
+    // The wall is in front of the figure, so a true front view would show only the wall.
+    threeQuarterTheta: 1.9,
+    frontTheta: -1.75,
   },
   {
     id: 'floating_heel_isometric_hold',
