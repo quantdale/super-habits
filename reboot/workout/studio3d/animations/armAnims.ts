@@ -902,4 +902,443 @@ export const ARM_ANIMS: Record<string, ExerciseEvaluator> = {
       cycle01,
     };
   },
+
+  // 35. Machine Preacher Curl (seated at preacher station, neutral cam handles curling smoothly)
+  machine_preacher_curl: ({ depth, phaseIndex, cycle01, eq }) => {
+    eq.use('preacherBench');
+    const curl = 1 - depth;
+    const pelvis = new THREE.Vector3(0, 0.575, -0.17);
+    const ribcage = new THREE.Vector3(0, 1.005, 0.02);
+    const head = new THREE.Vector3(0, 1.195, 0.085);
+    const spineDir = new THREE.Vector3().subVectors(ribcage, pelvis).normalize();
+    const torsoForward = new THREE.Vector3(0, -spineDir.z, spineDir.y).normalize();
+    const ang = -0.38 + curl * 1.72;
+    const elbowY = 0.88;
+    const elbowZ = 0.335;
+    const handL = new THREE.Vector3(
+      0.21,
+      elbowY + Math.sin(ang) * 0.255,
+      elbowZ + Math.cos(ang) * 0.255,
+    );
+    const handR = new THREE.Vector3(
+      -0.21,
+      elbowY + Math.sin(ang) * 0.255,
+      elbowZ + Math.cos(ang) * 0.255,
+    );
+    eq.dumbbellL.visible = true;
+    eq.dumbbellR.visible = true;
+    const pose = {
+      pelvis,
+      ribcage,
+      head,
+      torsoForward,
+      torsoRight: new THREE.Vector3(-1, 0, 0),
+      shoulderLiftL: 0.04,
+      shoulderLiftR: 0.04,
+      shoulderProtractL: 0.045,
+      shoulderProtractR: 0.045,
+      handL,
+      handR,
+      footL: new THREE.Vector3(0.24, 0, 0.16),
+      footR: new THREE.Vector3(-0.24, 0, 0.16),
+      elbowPoleL: new THREE.Vector3(0.04, -0.75, -0.66).normalize(),
+      elbowPoleR: new THREE.Vector3(-0.04, -0.75, -0.66).normalize(),
+      kneePoleL: new THREE.Vector3(0.18, 0.35, 0.92).normalize(),
+      kneePoleR: new THREE.Vector3(-0.18, 0.35, 0.92).normalize(),
+      headForward: new THREE.Vector3(0, -0.28, 0.96).normalize(),
+    };
+    syncDualDumbbellsToGrip(pose, eq.dumbbellL, eq.dumbbellR, _xGrip, _negX);
+    return { pose, phaseIndex, contraction01: curl, cycle01 };
+  },
+
+  // 36. EZ-Bar Spider Curl (prone on incline bench with vertical hanging arms + EZ bar)
+  ez_bar_spider_curl: ({ depth, phaseIndex, cycle01, eq }) => {
+    eq.inclineBench.visible = true;
+    const ez = eq.use('ezBar');
+    const curl = 1 - depth;
+    const pelvis = new THREE.Vector3(0, 0.62, 0.16);
+    const ribcage = new THREE.Vector3(0, 0.9, -0.17);
+    const head = new THREE.Vector3(0, 1.05, -0.31);
+    const elbowY = 0.61;
+    const elbowZ = -0.25;
+    const ang = -1.45 + curl * 2.1;
+    const handL = new THREE.Vector3(
+      -0.21,
+      elbowY + Math.sin(ang) * 0.255,
+      elbowZ - Math.cos(ang) * 0.255,
+    );
+    const handR = new THREE.Vector3(
+      0.21,
+      elbowY + Math.sin(ang) * 0.255,
+      elbowZ - Math.cos(ang) * 0.255,
+    );
+    positionBarBetween(ez.root, handL, handR);
+    return {
+      pose: {
+        pelvis,
+        ribcage,
+        head,
+        torsoForward: new THREE.Vector3(0, -0.76, -0.65).normalize(),
+        torsoRight: new THREE.Vector3(1, 0, 0),
+        handL,
+        handR,
+        handGripAxisL: _xGrip,
+        handGripAxisR: _xGrip,
+        footL: new THREE.Vector3(-0.29, 0.05, 0.72),
+        footR: new THREE.Vector3(0.29, 0.05, 0.72),
+        footForwardL: new THREE.Vector3(0, -0.32, -0.947).normalize(),
+        footForwardR: new THREE.Vector3(0, -0.32, -0.947).normalize(),
+        elbowPoleL: new THREE.Vector3(-0.15, -0.45, 0.88).normalize(),
+        elbowPoleR: new THREE.Vector3(0.15, -0.45, 0.88).normalize(),
+        kneePoleL: new THREE.Vector3(-0.42, -0.82, -0.38).normalize(),
+        kneePoleR: new THREE.Vector3(0.42, -0.82, -0.38).normalize(),
+        headForward: new THREE.Vector3(0, -0.45, -0.89).normalize(),
+      },
+      phaseIndex,
+      contraction01: curl,
+      cycle01,
+    };
+  },
+
+  // 37. EZ-Bar Drag Curl (elbows driving strictly back while dragging EZ bar up torso)
+  ez_bar_drag_curl: ({ depth, phaseIndex, cycle01, eq }) => {
+    const ez = eq.use('ezBar');
+    const curl = 1 - depth;
+    const pose = makeStandingBase(0.88, 0, 0.16);
+    pose.shoulderProtractL = -0.025 * curl;
+    pose.shoulderProtractR = -0.025 * curl;
+    const barY = 0.78 + curl * 0.36;
+    const barZ = 0.14 + curl * 0.04;
+    pose.handL.set(0.24, barY, barZ);
+    pose.handR.set(-0.24, barY, barZ);
+    applyBarGrip(pose, 'supinated');
+    pose.elbowPoleL.set(0.25, 0.15, -0.95).normalize();
+    pose.elbowPoleR.set(-0.25, 0.15, -0.95).normalize();
+    positionBarBetween(ez.root, pose.handR, pose.handL);
+    return { pose, phaseIndex, contraction01: curl, cycle01 };
+  },
+
+  // 38. Seated Incline Hammer Curl (neutral thumbs-up hammer grip on incline bench)
+  incline_hammer_curl: ({ depth, phaseIndex, cycle01, eq }) => {
+    eq.inclineBench.visible = true;
+    eq.dumbbellL.visible = true;
+    eq.dumbbellR.visible = true;
+    const curl = 1 - depth;
+    const pelvis = new THREE.Vector3(0, 0.472, 0.145);
+    const ribcage = new THREE.Vector3(0, 0.772, -0.185);
+    const head = new THREE.Vector3(0, 0.917, -0.33);
+    const torsoForward = new THREE.Vector3(0, 0.74, 0.67).normalize();
+    const ang = -1.48 + curl * 2.15;
+    const elbowY = 0.505;
+    const elbowZ = -0.15;
+    const handX = 0.285;
+    const handL = new THREE.Vector3(
+      handX,
+      elbowY + Math.sin(ang) * 0.26,
+      elbowZ + Math.cos(ang) * 0.26,
+    );
+    const handR = new THREE.Vector3(
+      -handX,
+      elbowY + Math.sin(ang) * 0.26,
+      elbowZ + Math.cos(ang) * 0.26,
+    );
+    const pose = {
+      pelvis,
+      spineMid: new THREE.Vector3()
+        .lerpVectors(pelvis, ribcage, 0.5)
+        .addScaledVector(torsoForward, 0.012),
+      ribcage,
+      head,
+      torsoForward,
+      torsoRight: new THREE.Vector3(-1, 0, 0),
+      handL,
+      handR,
+      footL: new THREE.Vector3(0.24, 0, 0.64),
+      footR: new THREE.Vector3(-0.24, 0, 0.64),
+      elbowPoleL: new THREE.Vector3(0.86, -0.45, -0.22).normalize(),
+      elbowPoleR: new THREE.Vector3(-0.86, -0.45, -0.22).normalize(),
+      kneePoleL: new THREE.Vector3(0.15, 0.5, 0.85).normalize(),
+      kneePoleR: new THREE.Vector3(-0.15, 0.5, 0.85).normalize(),
+    };
+    const thumbUp = new THREE.Vector3(0, Math.cos(ang), -Math.sin(ang)).normalize();
+    syncDualDumbbellsToGrip(pose, eq.dumbbellL, eq.dumbbellR, thumbUp, thumbUp);
+    return { pose, phaseIndex, contraction01: curl, cycle01 };
+  },
+
+  // 39. Bent-Over Single-Arm Dumbbell Curl (braced free arm on upright bench, vertical curl)
+  bent_over_single_arm_curl: ({ depth, phaseIndex, cycle01, eq }) => {
+    eq.inclineBench.visible = true;
+    eq.setInclineBenchAngle('upright');
+    eq.inclineBench.position.set(0.46, 0, 0.22);
+    eq.dumbbellR.visible = true;
+    const curl = 1 - depth;
+    const pose = makeStandingBase(0.84, 0.86, 0.2);
+    pose.pelvis.set(-0.08, 0.84, -0.14);
+    pose.ribcage.set(-0.08, 1.1, 0.19);
+    pose.head.set(-0.08, 1.23, 0.36);
+    pose.footL.set(0.12, 0, 0.04);
+    pose.footR.set(-0.28, 0, -0.08);
+    pose.torsoForward.set(0, -0.7, 0.71).normalize();
+    pose.headForward = new THREE.Vector3(0, -0.45, 0.89).normalize();
+    const ang = -1.45 + curl * 2.15;
+    pose.handR.set(-0.28, 0.82 + Math.sin(ang) * 0.255, 0.21 + Math.cos(ang) * 0.255);
+    pose.handL.set(0.32, 1.05, 0.2);
+    pose.handPostureL = 'flat';
+    pose.handPalmNormalL = new THREE.Vector3(0, 1, 0);
+    pose.elbowPoleR.set(-0.2, -0.35, -0.92).normalize();
+    pose.elbowPoleL.set(0.65, 0.2, -0.73).normalize();
+    syncDumbbellToGrip(pose, 'R', eq.dumbbellR, _negX);
+    return { pose, phaseIndex, contraction01: curl, cycle01 };
+  },
+
+  // 40. Seated Overhead Cable Curl (lat-pulldown seat, elbows pinned high, curling bar to forehead)
+  seated_overhead_cable_curl: ({ depth, phaseIndex, cycle01, eq }) => {
+    eq.cableTower.visible = true;
+    eq.cableHandle.visible = true;
+    eq.latThighPad.visible = true;
+    eq.flatBench.visible = true;
+    const curl = 1 - depth;
+    const pelvis = new THREE.Vector3(0, 0.5, 0.08);
+    const ribcage = new THREE.Vector3(0, 0.94, 0.08);
+    const head = new THREE.Vector3(0, 1.14, 0.08);
+    const ang = 1.4 - curl * 1.95;
+    const elbowY = 1.24;
+    const elbowZ = 0.2;
+    const handY = elbowY + Math.sin(ang) * 0.25;
+    const handZ = elbowZ + Math.cos(ang) * 0.25;
+    const handL = new THREE.Vector3(0.22, handY, handZ);
+    const handR = new THREE.Vector3(-0.22, handY, handZ);
+    positionBarBetween(eq.cableHandle, handR, handL);
+    eq.cableStack.position.y = 0.44 + curl * 0.36;
+    positionCableStrands(eq.cableStrands, [
+      new THREE.Vector3(0, 2.06, 0.76),
+      new THREE.Vector3(0, 2.06, handZ),
+      new THREE.Vector3(0, handY + 0.03, handZ),
+    ]);
+    return {
+      pose: {
+        pelvis,
+        ribcage,
+        head,
+        torsoForward: new THREE.Vector3(0, 0, 1),
+        torsoRight: new THREE.Vector3(-1, 0, 0),
+        handL,
+        handR,
+        handGripAxisL: _negX,
+        handGripAxisR: _negX,
+        footL: new THREE.Vector3(0.18, 0, 0.48),
+        footR: new THREE.Vector3(-0.18, 0, 0.48),
+        elbowPoleL: new THREE.Vector3(0.2, 0.4, 0.9).normalize(),
+        elbowPoleR: new THREE.Vector3(-0.2, 0.4, 0.9).normalize(),
+        kneePoleL: new THREE.Vector3(0.1, 0.3, 1).normalize(),
+        kneePoleR: new THREE.Vector3(-0.1, 0.3, 1).normalize(),
+        headForward: new THREE.Vector3(0, 0.14, 0.99).normalize(),
+      },
+      phaseIndex,
+      contraction01: curl,
+      cycle01,
+    };
+  },
+
+  // 41. Incline EZ-Bar Skull Crusher (deep behind-head long-head stretch on incline bench)
+  incline_ez_bar_skull_crusher: ({ depth, phaseIndex, cycle01, eq }) => {
+    eq.inclineBench.visible = true;
+    const ez = eq.use('ezBar');
+    const ext = 1 - depth;
+    const pelvis = new THREE.Vector3(0, 0.472, 0.145);
+    const ribcage = new THREE.Vector3(0, 0.772, -0.185);
+    const head = new THREE.Vector3(0, 0.917, -0.33);
+    const torsoForward = new THREE.Vector3(0, 0.74, 0.67).normalize();
+    const ang = -0.35 + ext * 1.85;
+    const elbowY = 1.03;
+    const elbowZ = -0.25;
+    const handY = elbowY + Math.sin(ang) * 0.26;
+    const handZ = elbowZ - Math.cos(ang) * 0.25;
+    const handL = new THREE.Vector3(0.17, handY, handZ);
+    const handR = new THREE.Vector3(-0.17, handY, handZ);
+    positionBarBetween(ez.root, handR, handL);
+    return {
+      pose: {
+        pelvis,
+        ribcage,
+        head,
+        torsoForward,
+        torsoRight: new THREE.Vector3(-1, 0, 0),
+        handL,
+        handR,
+        handGripAxisL: _xGrip,
+        handGripAxisR: _xGrip,
+        footL: new THREE.Vector3(0.24, 0, 0.64),
+        footR: new THREE.Vector3(-0.24, 0, 0.64),
+        elbowPoleL: new THREE.Vector3(0.22, 0.62, 0.75).normalize(),
+        elbowPoleR: new THREE.Vector3(-0.22, 0.62, 0.75).normalize(),
+        kneePoleL: new THREE.Vector3(0.15, 0.5, 0.85).normalize(),
+        kneePoleR: new THREE.Vector3(-0.15, 0.5, 0.85).normalize(),
+      },
+      phaseIndex,
+      contraction01: ext,
+      cycle01,
+    };
+  },
+
+  // 42. Incline Cable Rope Skull Crusher (incline bench facing away from cable tower)
+  incline_cable_skull_crusher: ({ depth, phaseIndex, cycle01, eq }) => {
+    eq.inclineBench.visible = true;
+    eq.cableTower.visible = true;
+    eq.cableTower.rotation.y = Math.PI;
+    eq.cableTower.position.set(0, 0, -0.2);
+    const ext = 1 - depth;
+    const pelvis = new THREE.Vector3(0, 0.472, 0.145);
+    const ribcage = new THREE.Vector3(0, 0.772, -0.185);
+    const head = new THREE.Vector3(0, 0.917, -0.33);
+    const torsoForward = new THREE.Vector3(0, 0.74, 0.67).normalize();
+    const ang = -0.32 + ext * 1.82;
+    const elbowY = 1.03;
+    const elbowZ = -0.25;
+    const handY = elbowY + Math.sin(ang) * 0.255;
+    const handZ = elbowZ - Math.cos(ang) * 0.245;
+    const spread = 0.08 + ext * 0.08;
+    const handL = new THREE.Vector3(spread, handY, handZ);
+    const handR = new THREE.Vector3(-spread, handY, handZ);
+    const swivelLocal = toTowerLocal(eq, new THREE.Vector3(0, handY - 0.06, handZ - 0.14));
+    positionCableRope(eq, swivelLocal, toTowerLocal(eq, handL), toTowerLocal(eq, handR));
+    eq.cableStack.position.y = 0.52 + ext * 0.36;
+    positionCableStrands(eq.cableStrands, [new THREE.Vector3(0, 0.9, 0.98), swivelLocal]);
+    return {
+      pose: {
+        pelvis,
+        ribcage,
+        head,
+        torsoForward,
+        torsoRight: new THREE.Vector3(-1, 0, 0),
+        handL,
+        handR,
+        footL: new THREE.Vector3(0.24, 0, 0.64),
+        footR: new THREE.Vector3(-0.24, 0, 0.64),
+        elbowPoleL: new THREE.Vector3(0.24, 0.62, 0.75).normalize(),
+        elbowPoleR: new THREE.Vector3(-0.24, 0.62, 0.75).normalize(),
+        kneePoleL: new THREE.Vector3(0.15, 0.5, 0.85).normalize(),
+        kneePoleR: new THREE.Vector3(-0.15, 0.5, 0.85).normalize(),
+      },
+      phaseIndex,
+      contraction01: ext,
+      cycle01,
+    };
+  },
+
+  // 43. Overhead Machine Triceps Extension (seated upright pressing handles overhead)
+  overhead_machine_tricep_ext: ({ depth, phaseIndex, cycle01, eq }) => {
+    const mach = eq.use('seatedMachine');
+    mach.backPad.visible = true;
+    mach.chestPad.visible = false;
+    const ext = 1 - depth;
+    const pose = makeSeatedBase(0.565, -0.015, -0.08, 0.44, 0.2);
+    pose.shoulderLiftL = ext * 0.025;
+    pose.shoulderLiftR = ext * 0.025;
+    const ang = -0.35 + ext * 1.8;
+    const elbowY = 1.24;
+    const elbowZ = 0.06;
+    const hy = elbowY + Math.sin(ang) * 0.25;
+    const hz = elbowZ - Math.cos(ang) * 0.22;
+    pose.handL.set(0.22, hy, hz);
+    pose.handR.set(-0.22, hy, hz);
+    pose.handGripAxisL = _xGrip;
+    pose.handGripAxisR = _xGrip;
+    pose.elbowPoleL.set(0.26, 0.55, 0.79).normalize();
+    pose.elbowPoleR.set(-0.26, 0.55, 0.79).normalize();
+    mach.armL.position.copy(pose.handL);
+    mach.armR.position.copy(pose.handR);
+    mach.rowBoom.visible = false;
+    return { pose, phaseIndex, contraction01: ext, cycle01 };
+  },
+
+  // 44. Single-Arm Cable JM Press (braced free arm on tower, tight elbow-friendly downward press)
+  single_arm_cable_jm_press: ({ depth, phaseIndex, cycle01, eq }) => {
+    eq.cableTower.visible = true;
+    const press = 1 - depth;
+    const pose = makeStandingBase(0.88, 0.08, 0.18);
+    pose.pelvis.z = -0.18;
+    pose.ribcage.z = -0.14;
+    pose.head.z = -0.12;
+    pose.footL.z = -0.16;
+    pose.footR.z = -0.16;
+    pose.handL.set(0.28, 1.26, 0.34);
+    pose.handPostureL = 'grip';
+    pose.handGripAxisL = new THREE.Vector3(0, 1, 0);
+    pose.handR.set(-0.2, 1.24 - press * 0.44, 0.06 + press * 0.14);
+    applyThumbGrip(pose, undefined, new THREE.Vector3(1, 0, 0));
+    pose.elbowPoleR.set(-0.32, 0.32 - press * 0.55, -0.85).normalize();
+    pose.elbowPoleL.set(0.55, -0.4, -0.73).normalize();
+    eq.cableStack.position.y = 0.54 + press * 0.38;
+    positionCableDHandle(eq, new THREE.Vector3(0, 1.78, 0.98), toTowerLocal(eq, pose.handR));
+    return { pose, phaseIndex, contraction01: press, cycle01 };
+  },
+
+  // 45. Close-Grip EZ-Bar Bench Press (supine flat bench with narrow tucked elbows)
+  close_grip_ez_bench_press: ({ depth, phaseIndex, cycle01, eq }) => {
+    eq.flatBench.visible = true;
+    eq.benchRack.visible = true;
+    const ez = eq.use('ezBar');
+    const pose = makeSupineBenchPose(0.48);
+    const barY = 1.05 - depth * 0.36;
+    const barZ = -0.22 + depth * 0.1;
+    pose.handL.set(0.18, barY, barZ);
+    pose.handR.set(-0.18, barY, barZ);
+    pose.handGripAxisL = _xGrip;
+    pose.handGripAxisR = _xGrip;
+    pose.elbowPoleL.set(0.32, -0.62, 0.72).normalize();
+    pose.elbowPoleR.set(-0.32, -0.62, 0.72).normalize();
+    positionBarBetween(ez.root, pose.handR, pose.handL);
+    return { pose, phaseIndex, contraction01: depth, cycle01 };
+  },
+
+  // 46. Seated Dumbbell Wrist Curl (palms-up wrist flexion on flat bench)
+  dumbbell_wrist_curl: ({ depth, phaseIndex, cycle01, eq }) => {
+    eq.flatBench.visible = true;
+    eq.dumbbellL.visible = true;
+    eq.dumbbellR.visible = true;
+    const flex = 1 - depth;
+    const pose = makeSeatedBase(0.49, 0.04, 0.32, 0.44, 0.2);
+    pose.handL.set(0.2, 0.56 + flex * 0.075, 0.52);
+    pose.handR.set(-0.2, 0.56 + flex * 0.075, 0.52);
+    applyBarGrip(pose, 'supinated');
+    pose.elbowPoleL.set(0.14, -0.78, -0.62).normalize();
+    pose.elbowPoleR.set(-0.14, -0.78, -0.62).normalize();
+    pose.headForward = new THREE.Vector3(0, -0.45, 0.89).normalize();
+    eq.dumbbellL.position.copy(pose.handL);
+    eq.dumbbellL.rotation.set(0, 0, 0);
+    eq.dumbbellR.position.copy(pose.handR);
+    eq.dumbbellR.rotation.set(0, 0, 0);
+    return { pose, phaseIndex, contraction01: flex, cycle01 };
+  },
+
+  // 47. Dumbbell Side Wrist Curl (standing radial/ulnar wrist deviation)
+  dumbbell_side_wrist_curl: ({ depth, phaseIndex, cycle01, eq }) => {
+    eq.dumbbellR.visible = true;
+    const tilt = 1 - depth;
+    const pose = makeStandingBase(0.88, 0, 0.17);
+    pose.handR.set(-0.28, 0.74, 0.03);
+    pose.handL.set(0.28, 0.74, 0.03);
+    pose.handPostureL = 'neutral';
+    const ang = -0.35 + tilt * 0.85;
+    const thumbDir = new THREE.Vector3(0, Math.sin(ang), Math.cos(ang)).normalize();
+    syncDumbbellToGrip(pose, 'R', eq.dumbbellR, thumbDir);
+    return { pose, phaseIndex, contraction01: tilt, cycle01 };
+  },
+
+  // 48. Dumbbell Forearm Wrist Twist (90° elbows rotating dumbbells through pronation/supination)
+  dumbbell_wrist_twist: ({ cycle01, phaseIndex, eq }) => {
+    eq.dumbbellL.visible = true;
+    eq.dumbbellR.visible = true;
+    const pose = makeStandingBase(0.88, 0, 0.17);
+    const rot = Math.sin(cycle01 * Math.PI * 2) * 1.25;
+    pose.handL.set(0.26, 1.02, 0.3);
+    pose.handR.set(-0.26, 1.02, 0.3);
+    pose.elbowPoleL.set(0.18, -0.45, -0.87).normalize();
+    pose.elbowPoleR.set(-0.18, -0.45, -0.87).normalize();
+    const thumbL = new THREE.Vector3(-Math.cos(rot), Math.sin(rot), 0).normalize();
+    const thumbR = new THREE.Vector3(Math.cos(rot), Math.sin(rot), 0).normalize();
+    syncDualDumbbellsToGrip(pose, eq.dumbbellL, eq.dumbbellR, thumbL, thumbR);
+    return { pose, phaseIndex, contraction01: Math.abs(Math.sin(cycle01 * Math.PI * 2)), cycle01 };
+  },
 };

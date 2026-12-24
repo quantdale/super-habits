@@ -966,4 +966,74 @@ export const CHEST_ANIMS: Record<string, ExerciseEvaluator> = {
     });
     return { pose, phaseIndex, contraction01: contr, cycle01 };
   },
+
+  // 29. Seated Cable Chest Fly (upright inclineBench centered in crossover, chest-height pulleys!)
+  seated_cable_fly: ({ depth, phaseIndex, cycle01, eq }) => {
+    const cross = eq.use('cableCrossover');
+    eq.inclineBench.visible = true;
+    eq.setInclineBenchAngle('upright');
+    eq.inclineBench.position.set(0, 0, 0.14);
+    const squeeze = 1 - depth;
+    const pose = makeSeatedBase(0.53, 0.26, -0.22, 0.66, 0.24);
+    const shL = new THREE.Vector3(0.196, 0.935, 0.17);
+    const shR = new THREE.Vector3(-0.196, 0.935, 0.17);
+    const handL = evalCableFlyHand(
+      shL,
+      new THREE.Vector3(0.94, 0.02, 0.34).normalize(),
+      new THREE.Vector3(0.56, 0.02, 0.83).normalize(),
+      new THREE.Vector3(-0.22, 0.02, 0.97).normalize(),
+      0.44,
+      squeeze,
+    );
+    const handR = evalCableFlyHand(
+      shR,
+      new THREE.Vector3(-0.94, 0.02, 0.34).normalize(),
+      new THREE.Vector3(-0.56, 0.02, 0.83).normalize(),
+      new THREE.Vector3(0.22, 0.02, 0.97).normalize(),
+      0.44,
+      squeeze,
+    );
+    pose.handL.copy(handL);
+    pose.handR.copy(handR);
+    pose.elbowPoleL.set(0.7, -0.18, -0.68).normalize();
+    pose.elbowPoleR.set(-0.7, -0.18, -0.68).normalize();
+    positionCrossoverCables(cross, 0.96, pose.handL, pose.handR);
+    return { pose, phaseIndex, contraction01: squeeze, cycle01 };
+  },
+
+  // 30. Standing Rotational Cable Press (athletic split stance + torso twist + single-arm cable punch)
+  standing_rotational_cable_press: ({ depth, phaseIndex, cycle01, eq }) => {
+    eq.cableTower.visible = true;
+    eq.cableTower.rotation.y = Math.PI;
+    eq.cableTower.position.set(-0.68, 0, -0.12);
+    const punch = 1 - depth;
+    const yaw = -0.32 + punch * 0.72;
+    const sinY = Math.sin(yaw);
+    const cosY = Math.cos(yaw);
+    const pose = makeStandingBase(0.83, 0.1, 0.28);
+    pose.footL.set(0.32, 0, 0.24);
+    pose.footR.set(-0.28, 0, -0.2);
+    pose.torsoForward.set(sinY, -0.08, cosY).normalize();
+    pose.torsoRight.set(-cosY, 0, sinY).normalize();
+    pose.pelvisForward = new THREE.Vector3(
+      Math.sin(yaw * 0.45),
+      0,
+      Math.cos(yaw * 0.45),
+    ).normalize();
+    pose.pelvisRight = new THREE.Vector3(
+      -Math.cos(yaw * 0.45),
+      0,
+      Math.sin(yaw * 0.45),
+    ).normalize();
+    pose.headForward = pose.torsoForward.clone();
+    pose.handR.set(-0.42 + punch * 0.56, 1.12 + punch * 0.06, 0.06 + punch * 0.52);
+    pose.handL.set(0.26 - punch * 0.16, 1.0 - punch * 0.06, 0.14 - punch * 0.12);
+    pose.handPostureL = 'neutral';
+    applyThumbGrip(pose, undefined, _yGrip);
+    pose.elbowPoleR.set(-0.82, -0.24, -0.52).normalize();
+    pose.elbowPoleL.set(0.65, -0.4, -0.64).normalize();
+    eq.cableStack.position.y = 0.5 + punch * 0.38;
+    positionCableDHandle(eq, new THREE.Vector3(0, 1.08, 0.98), toTowerLocal(eq, pose.handR));
+    return { pose, phaseIndex, contraction01: punch, cycle01 };
+  },
 };

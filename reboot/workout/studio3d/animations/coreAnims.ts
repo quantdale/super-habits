@@ -1299,4 +1299,284 @@ export const CORE_ANIMS: Record<string, ExerciseEvaluator> = {
     syncDumbbellToGrip(pose, 'R', eq.dumbbellR, _zGrip);
     return { pose, phaseIndex, contraction01: 0.78, cycle01 };
   },
+
+  // 33. Seated Pike Leg Lifts (gymnastics straight-leg pike compression)
+  seated_pike_leg_lifts: ({ depth, phaseIndex, cycle01, eq }) => {
+    eq.floorMat.visible = true;
+    const lift = 1 - depth;
+    const pelvis = new THREE.Vector3(0, 0.125, -0.18);
+    const lean = 0.24;
+    const ribcage = new THREE.Vector3(
+      0,
+      pelvis.y + 0.44 * Math.cos(lean),
+      pelvis.z + 0.44 * Math.sin(lean),
+    );
+    const head = new THREE.Vector3(
+      0,
+      pelvis.y + 0.64 * Math.cos(lean),
+      pelvis.z + 0.64 * Math.sin(lean),
+    );
+    const legAng = 0.04 + lift * 0.42;
+    const len = 0.82;
+    return {
+      pose: {
+        pelvis,
+        ribcage,
+        head,
+        torsoForward: new THREE.Vector3(0, -Math.sin(lean), Math.cos(lean)).normalize(),
+        torsoRight: new THREE.Vector3(-1, 0, 0),
+        handL: new THREE.Vector3(0.24, 0.032, 0.2),
+        handR: new THREE.Vector3(-0.24, 0.032, 0.2),
+        handPostureL: 'flat',
+        handPostureR: 'flat',
+        handPalmNormalL: new THREE.Vector3(0, 1, 0),
+        handPalmNormalR: new THREE.Vector3(0, 1, 0),
+        footL: new THREE.Vector3(
+          0.11,
+          0.08 + Math.sin(legAng) * len,
+          pelvis.z + Math.cos(legAng) * len,
+        ),
+        footR: new THREE.Vector3(
+          -0.11,
+          0.08 + Math.sin(legAng) * len,
+          pelvis.z + Math.cos(legAng) * len,
+        ),
+        footForwardL: new THREE.Vector3(0, 0.7, 0.71).normalize(),
+        footForwardR: new THREE.Vector3(0, 0.7, 0.71).normalize(),
+        elbowPoleL: new THREE.Vector3(0.35, 0.2, -0.92).normalize(),
+        elbowPoleR: new THREE.Vector3(-0.35, 0.2, -0.92).normalize(),
+        kneePoleL: new THREE.Vector3(0, 1, 0),
+        kneePoleR: new THREE.Vector3(0, 1, 0),
+        headForward: new THREE.Vector3(0, -0.35, 0.94).normalize(),
+      },
+      phaseIndex,
+      contraction01: lift,
+      cycle01,
+    };
+  },
+
+  // 34. Seated Straddle Leg Lifts (wide V straddle compression lifts)
+  seated_straddle_leg_lifts: ({ depth, phaseIndex, cycle01, eq }) => {
+    eq.floorMat.visible = true;
+    const lift = 1 - depth;
+    const pelvis = new THREE.Vector3(0, 0.125, -0.16);
+    const lean = 0.28;
+    const ribcage = new THREE.Vector3(
+      0,
+      pelvis.y + 0.44 * Math.cos(lean),
+      pelvis.z + 0.44 * Math.sin(lean),
+    );
+    const head = new THREE.Vector3(
+      0,
+      pelvis.y + 0.64 * Math.cos(lean),
+      pelvis.z + 0.64 * Math.sin(lean),
+    );
+    const legAng = 0.04 + lift * 0.42;
+    const spread = 0.56;
+    const len = 0.82;
+    const horiz = Math.cos(legAng) * len;
+    return {
+      pose: {
+        pelvis,
+        ribcage,
+        head,
+        torsoForward: new THREE.Vector3(0, -Math.sin(lean), Math.cos(lean)).normalize(),
+        torsoRight: new THREE.Vector3(-1, 0, 0),
+        handL: new THREE.Vector3(0.12, 0.032, 0.26),
+        handR: new THREE.Vector3(-0.12, 0.032, 0.26),
+        handPostureL: 'flat',
+        handPostureR: 'flat',
+        handPalmNormalL: new THREE.Vector3(0, 1, 0),
+        handPalmNormalR: new THREE.Vector3(0, 1, 0),
+        footL: new THREE.Vector3(
+          0.1 + Math.sin(spread) * horiz,
+          0.08 + Math.sin(legAng) * len,
+          pelvis.z + Math.cos(spread) * horiz,
+        ),
+        footR: new THREE.Vector3(
+          -0.1 - Math.sin(spread) * horiz,
+          0.08 + Math.sin(legAng) * len,
+          pelvis.z + Math.cos(spread) * horiz,
+        ),
+        footForwardL: new THREE.Vector3(0.45, 0.65, 0.61).normalize(),
+        footForwardR: new THREE.Vector3(-0.45, 0.65, 0.61).normalize(),
+        elbowPoleL: new THREE.Vector3(0.35, 0.2, -0.92).normalize(),
+        elbowPoleR: new THREE.Vector3(-0.35, 0.2, -0.92).normalize(),
+        kneePoleL: new THREE.Vector3(0.2, 0.96, 0.2).normalize(),
+        kneePoleR: new THREE.Vector3(-0.2, 0.96, 0.2).normalize(),
+        headForward: new THREE.Vector3(0, -0.35, 0.94).normalize(),
+      },
+      phaseIndex,
+      contraction01: lift,
+      cycle01,
+    };
+  },
+
+  // 35. Straddle V-Up (hollow body snapping into wide-straddled V with hands reaching through center)
+  straddle_v_up: ({ depth, phaseIndex, cycle01, eq }) => {
+    eq.floorMat.visible = true;
+    const up = 1 - depth;
+    const pelvis = new THREE.Vector3(0, 0.13, 0.02);
+    const torsoAng = 0.14 + up * 0.92;
+    const ribcage = new THREE.Vector3(
+      0,
+      pelvis.y + Math.sin(torsoAng) * 0.44,
+      pelvis.z - Math.cos(torsoAng) * 0.44,
+    );
+    const head = new THREE.Vector3(
+      0,
+      pelvis.y + Math.sin(torsoAng) * 0.64,
+      pelvis.z - Math.cos(torsoAng) * 0.64,
+    );
+    const legAng = 0.14 + up * 0.88;
+    const spread = 0.1 + up * 0.52;
+    const len = 0.82;
+    const horiz = Math.cos(legAng) * len;
+    // Sweep hands cleanly along an upward circular arc overhead instead of cutting through shoulders
+    const armAng = 0.25 + up * 2.15;
+    const armR = 0.48;
+    const handY = ribcage.y + Math.sin(armAng) * armR;
+    const handZ = ribcage.z - Math.cos(armAng) * armR;
+    return {
+      pose: {
+        pelvis,
+        ribcage,
+        head,
+        torsoForward: new THREE.Vector3(0, Math.cos(torsoAng), Math.sin(torsoAng)).normalize(),
+        torsoRight: new THREE.Vector3(-1, 0, 0),
+        handL: new THREE.Vector3(0.18 - up * 0.08, handY, handZ),
+        handR: new THREE.Vector3(-0.18 + up * 0.08, handY, handZ),
+        handPostureL: 'neutral',
+        handPostureR: 'neutral',
+        footL: new THREE.Vector3(
+          0.1 + Math.sin(spread) * horiz,
+          0.12 + Math.sin(legAng) * len,
+          pelvis.z + Math.cos(spread) * horiz,
+        ),
+        footR: new THREE.Vector3(
+          -0.1 - Math.sin(spread) * horiz,
+          0.12 + Math.sin(legAng) * len,
+          pelvis.z + Math.cos(spread) * horiz,
+        ),
+        elbowPoleL: new THREE.Vector3(0.75, -0.35, 0.56).normalize(),
+        elbowPoleR: new THREE.Vector3(-0.75, -0.35, 0.56).normalize(),
+        kneePoleL: new THREE.Vector3(0.2, 0.96, -0.2).normalize(),
+        kneePoleR: new THREE.Vector3(-0.2, 0.96, -0.2).normalize(),
+      },
+      phaseIndex,
+      contraction01: up,
+      cycle01,
+    };
+  },
+
+  // 36. L-Sit Flutter Kicks (palms pressing hips off floor while alternating straight-leg flutters)
+  l_sit_flutter_kicks: ({ cycle01, phaseIndex, eq }) => {
+    eq.floorMat.visible = true;
+    const wave = Math.sin(cycle01 * Math.PI * 2);
+    const pelvis = new THREE.Vector3(0, 0.24, -0.18);
+    const ribcage = new THREE.Vector3(0, 0.68, -0.14);
+    const head = new THREE.Vector3(0, 0.88, -0.12);
+    return {
+      pose: {
+        pelvis,
+        ribcage,
+        head,
+        torsoForward: new THREE.Vector3(0, -0.08, 0.99).normalize(),
+        torsoRight: new THREE.Vector3(-1, 0, 0),
+        shoulderLiftL: -0.03,
+        shoulderLiftR: -0.03,
+        handL: new THREE.Vector3(0.24, 0.032, -0.06),
+        handR: new THREE.Vector3(-0.24, 0.032, -0.06),
+        handPostureL: 'flat',
+        handPostureR: 'flat',
+        handPalmNormalL: new THREE.Vector3(0, 1, 0),
+        handPalmNormalR: new THREE.Vector3(0, 1, 0),
+        footL: new THREE.Vector3(0.11, 0.3 + wave * 0.12, 0.62),
+        footR: new THREE.Vector3(-0.11, 0.3 - wave * 0.12, 0.62),
+        footForwardL: new THREE.Vector3(0, 0.65, 0.76).normalize(),
+        footForwardR: new THREE.Vector3(0, 0.65, 0.76).normalize(),
+        elbowPoleL: new THREE.Vector3(0.2, 0.1, -0.97).normalize(),
+        elbowPoleR: new THREE.Vector3(-0.2, 0.1, -0.97).normalize(),
+        kneePoleL: new THREE.Vector3(0, 1, 0),
+        kneePoleR: new THREE.Vector3(0, 1, 0),
+      },
+      phaseIndex,
+      contraction01: 0.86,
+      cycle01,
+    };
+  },
+
+  // 37. Elevated Side Plank Leg Lift (bottom foot anchored on plyoBox, top leg abducted skyward!)
+  elevated_side_plank_leg_lift: ({ cycle01, phaseIndex, eq }) => {
+    const box = eq.use('plyoBox');
+    box.root.position.set(0, 0, -0.78);
+    const lift = 0.5 - 0.5 * Math.cos(cycle01 * Math.PI * 2);
+    const pelvis = new THREE.Vector3(0, 0.5, 0.02);
+    const ribcage = new THREE.Vector3(0, 0.45, 0.45);
+    const head = new THREE.Vector3(0, 0.44, 0.65);
+    return {
+      pose: {
+        pelvis,
+        ribcage,
+        head,
+        torsoForward: new THREE.Vector3(1, 0, 0),
+        torsoRight: new THREE.Vector3(0, -1, 0),
+        handL: new THREE.Vector3(0.02, 0.72, 0.12),
+        handR: new THREE.Vector3(0.24, 0.095, 0.45),
+        footR: new THREE.Vector3(0, 0.56, -0.74),
+        footL: new THREE.Vector3(0, 0.74 + lift * 0.28, -0.68 + lift * 0.06),
+        elbowPoleL: new THREE.Vector3(-0.1, 0.85, 0.52).normalize(),
+        elbowPoleR: new THREE.Vector3(-0.62, -0.78, 0).normalize(),
+        kneePoleL: new THREE.Vector3(1, 0, 0),
+        kneePoleR: new THREE.Vector3(1, 0, 0),
+        handPostureL: 'neutral',
+        handPostureR: 'flat',
+        handPalmNormalR: new THREE.Vector3(0, 1, 0),
+        handForwardR: new THREE.Vector3(1, 0, 0),
+      },
+      phaseIndex,
+      contraction01: 0.75 + lift * 0.25,
+      cycle01,
+    };
+  },
+
+  // 38. Weighted Diaphragmatic Breathing (supine on mat with dumbbell rising & falling on belly)
+  weighted_diaphragmatic_breathing: ({ cycle01, phaseIndex, eq }) => {
+    eq.floorMat.visible = true;
+    eq.dumbbellL.visible = true;
+    const breath = 0.5 - 0.5 * Math.cos(cycle01 * Math.PI * 2);
+    const pelvis = new THREE.Vector3(0, 0.125, 0.06);
+    const spineMid = new THREE.Vector3(0, 0.13 + breath * 0.028, -0.15);
+    const ribcage = new THREE.Vector3(0, 0.135 + breath * 0.014, -0.36);
+    const head = new THREE.Vector3(0, 0.155, -0.56);
+    eq.dumbbellL.position.set(0, 0.31 + breath * 0.032, -0.14);
+    eq.dumbbellL.rotation.set(0, 0, 0);
+    return {
+      pose: {
+        pelvis,
+        spineMid,
+        ribcage,
+        head,
+        torsoForward: new THREE.Vector3(0, 1, 0),
+        torsoRight: new THREE.Vector3(-1, 0, 0),
+        handL: new THREE.Vector3(0.32, 0.055, -0.02),
+        handR: new THREE.Vector3(-0.32, 0.055, -0.02),
+        handPostureL: 'flat',
+        handPostureR: 'flat',
+        handPalmNormalL: new THREE.Vector3(0, 1, 0),
+        handPalmNormalR: new THREE.Vector3(0, 1, 0),
+        footL: new THREE.Vector3(0.16, 0.055, 0.86),
+        footR: new THREE.Vector3(-0.16, 0.055, 0.86),
+        footForwardL: new THREE.Vector3(0.15, 0.9, 0.4).normalize(),
+        footForwardR: new THREE.Vector3(-0.15, 0.9, 0.4).normalize(),
+        elbowPoleL: new THREE.Vector3(0.85, 0.1, -0.5).normalize(),
+        elbowPoleR: new THREE.Vector3(-0.85, 0.1, -0.5).normalize(),
+        kneePoleL: new THREE.Vector3(0.08, 0.98, 0.15).normalize(),
+        kneePoleR: new THREE.Vector3(-0.08, 0.98, 0.15).normalize(),
+      },
+      phaseIndex,
+      contraction01: breath,
+      cycle01,
+    };
+  },
 };
