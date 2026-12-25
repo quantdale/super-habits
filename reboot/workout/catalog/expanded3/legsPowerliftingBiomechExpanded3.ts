@@ -209,7 +209,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Settle the plates silently on the platform for a one-second reset without losing lat tension',
     ],
     breathingCue:
-      'Re-inhale and brace at the top before beginning the five-second eccentric descent to protect the spine.',
+      'Re-inhale and brace at the top before beginning the five-second eccentric descent to keep the spine set.',
     commonMistake:
       'Bending the knees too early on the way down and forcing the bar to loop forward around the patellae.',
     phaseLabels: [
@@ -1502,7 +1502,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
     tempo: '3-2-1-0',
     tags: ['powerlifting', 'ssb', 'good-morning', 'suspended', 'dead-stop', 'westside'],
     description:
-      'Dead-stop Safety-Squat-Bar good morning supported on hanging chains or high rack pins at chest/stomach height, building concentric deadlift-saving back and hamstring power with reduced spine shear.',
+      'Dead-stop Safety-Squat-Bar good morning supported on hanging chains or high rack pins at chest/stomach height, building concentric back and hamstring pulling power with reduced spine shear.',
     formCues: [
       'Set hanging heavy chains or high safety pins so the SSB settles at a 45-to-60-degree forward torso angle',
       'Wedge under the dead-stopped yoke pad with hips pushed back, shins vertical, and core braced',

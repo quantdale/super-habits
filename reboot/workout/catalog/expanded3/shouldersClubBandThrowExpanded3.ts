@@ -779,7 +779,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     unilateral: true,
     tags: ['pnf-d2', 'wrist-cuff', 'cable-rehab', 'rotator-cuff', 'sword-draw'],
     description:
-      'Attaching a padded wrist cuff for the low-cable PNF D2 sword-draw removes flexor grip co-contraction so patients with elbow tendinopathy can isolate pure cuff spiral torque.',
+      'Attaching a padded wrist cuff for the low-cable PNF D2 sword-draw takes the grip out of the movement so the shoulder does the spiral work with an open hand.',
     formCues: [
       'Fasten a wrist cuff to a low cable and begin with your open hand resting near the opposite hip.',
       'Sweep upward and outward into a spread-finger thumb-back overhead Y without clenching a fist.',

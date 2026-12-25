@@ -3556,7 +3556,7 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     pelvis: [0, 0.06, 0.015],
   },
   mb_rot_half_kneel_rotational_shotput_wall: {
-    elbowR: [0, 0.23, 0],
+    elbowR: [0, 0.08, 0],
   },
   mb_rot_single_leg_hinge_rotational_scoop_toss: {
     kneeR: [-0.53, 0, 0],
@@ -3582,10 +3582,6 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     handL: [0.008, 0, 0],
     handR: [-0.03, 0, 0],
     pelvis: [0, 0.022, 0.015],
-  },
-  mb_rot_fake_shotput_punch_anti_rot_stop: {
-    handR: [0, -0.06, 0],
-    handL: [0, 0.045, 0],
   },
   stman_carry_conans_wheel_zercher_beam_walk: {
     pelvis: [0, -0.022, 0],

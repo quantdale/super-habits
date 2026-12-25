@@ -4749,7 +4749,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
   },
   {
     id: 'liftmor_spine_safe_barbell_back_squat',
-    name: 'LIFTMOR Spine-Safe Heavy Barbell Back Squat',
+    name: 'LIFTMOR Spine-Neutral Heavy Barbell Back Squat',
     aliases: [
       'liftmor protocol 5x5 barbell back squat',
       'hirt bone loading spine safe barbell squat',
@@ -4765,7 +4765,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     tempo: '3-1-2-1',
     tags: ['liftmor', 'hirt', 'bone-density', 'barbell-squat', 'spine-safe', '5x5'],
     description:
-      'Core LIFTMOR High-Intensity Resistance Training (HIRT) barbell back squat performed for five sets of five controlled repetitions to comfortable neutral-lumbar depth (never past butt-wink flexion) to stimulate lumbar and femoral BMD.',
+      'Core LIFTMOR High-Intensity Resistance Training (HIRT) barbell back squat performed for five sets of five controlled repetitions to comfortable neutral-lumbar depth (never past butt-wink flexion) to load the hips and spine heavily with a neutral back.',
     formCues: [
       'Wedge the bar securely across tightened upper traps with lats engaged to lock a rigid neutral spine',
       'Descend only to the exact thigh depth where your lumbar curve remains 100 percent neutral',
@@ -4871,7 +4871,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
   },
   {
     id: 'liftmor_spine_safe_barbell_deadlift',
-    name: 'LIFTMOR Spine-Safe Heavy Barbell Floor Deadlift',
+    name: 'LIFTMOR Spine-Neutral Heavy Barbell Floor Deadlift',
     aliases: [
       'liftmor protocol 5x5 barbell deadlift',
       'hirt osteogenic heavy barbell deadlift',
@@ -4887,7 +4887,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     tempo: '2-1-2-1',
     tags: ['liftmor', 'hirt', 'bone-density', 'deadlift', 'barbell', '5x5', 'spine-safe'],
     description:
-      'Flagship LIFTMOR 5x5 high-intensity barbell deadlift generating potent osteogenic muscular traction and axial loading across the lumbar spine and proximal femur under strict neutral-spine supervision.',
+      'Flagship LIFTMOR 5x5 high-intensity barbell deadlift loading the hips, back and legs heavily under strict neutral-spine supervision.',
     formCues: [
       'Pull all slack out of the bar and pack your lats into your back pockets before the plates leave the floor',
       'Push the floor away with your legs while keeping the bar gliding flush up the shins and thighs',
@@ -4898,7 +4898,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     commonMistake:
       'Initiating the pull with a rounded cat-back or hyperextending backward at the top.',
     phaseLabels: [
-      'Hinged Spine-Safe Return',
+      'Hinged Spine-Neutral Return',
       'Pull Slack & Brace',
       'Leg-Driven Floor Push',
       'Tall Neutral Lockout',
@@ -4909,7 +4909,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
   },
   {
     id: 'liftmor_spine_safe_high_handle_trap_bar_deadlift',
-    name: 'LIFTMOR High-Handle Trap-Bar Osteogenic Deadlift',
+    name: 'LIFTMOR High-Handle Trap-Bar Deadlift',
     aliases: [
       'liftmor hex bar spine safe bone deadlift',
       'high handle trap bar osteopenia deadlift',
@@ -4925,7 +4925,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     tempo: '3-1-2-1',
     tags: ['liftmor', 'hirt', 'trap-bar', 'bone-density', 'spine-safe', 'deadlift'],
     description:
-      'Center-of-mass LIFTMOR hex/trap-bar deadlift aligning external load directly with the hip and ankle axis to reduce anterior lumbar shear while preserving high osteogenic bone stimulus.',
+      'Center-of-mass LIFTMOR hex/trap-bar deadlift aligning external load directly with the hip and ankle axis to reduce anterior lumbar shear while keeping the load high.',
     formCues: [
       'Stand centered inside the hex frame, grip neutral handles evenly, and lift the chest proud',
       'Brace lats and core firmly before driving vertically through full flat feet',
@@ -5526,7 +5526,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     unilateral: true,
     tags: ['clinical-pt', 'adductors', 'groin-rehab', 'inner-thigh', 'side-lying'],
     description:
-      'Early-to-mid-stage clinical groin-strain rehabilitation lifting the straight bottom leg vertically off the mat with a flexed foot to isolate adductor longus and magnus prior to Copenhagen planks.',
+      'Physical-therapy groin exercise lifting the straight bottom leg vertically off the mat with a flexed foot to isolate adductor longus and magnus prior to Copenhagen planks.',
     formCues: [
       'Rest the top leg comfortably out of the way while keeping the bottom knee completely straight',
       'Flex the bottom ankle so the medial inner heel leads straight upward toward the ceiling',
@@ -5551,7 +5551,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     name: 'Clinical Side-Lying PT Bottom-Leg Adductor Hover Hold',
     aliases: [
       'adductor tendinopathy side lying isometric hold',
-      'clinical pt groin analgesic bottom leg hold',
+      'clinical pt groin isometric bottom leg hold',
       'isometric inner thigh side lying hold pt',
     ],
     bodyPart: 'legs',
@@ -5566,7 +5566,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     unilateral: true,
     tags: ['clinical-pt', 'isometric', 'adductor-tendinopathy', 'groin-pain', 'side-lying'],
     description:
-      'Pain-modulating clinical isometric adductor hold elevating the straight bottom leg to peak pain-free adduction for thirty to forty-five seconds during early athletic groin tendinopathy care.',
+      'Isometric adductor hold keeping the straight bottom leg lifted at a comfortable height for thirty to forty-five seconds.',
     formCues: [
       'Lift the straight bottom leg to full comfortable height with toes facing straight ahead',
       'Lock the quadriceps lightly to keep the leg straight and hold completely motionless',
@@ -5612,11 +5612,11 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     isHold: true,
     tags: ['clinical-pt', 'achilles', 'return-to-run', 'stage-1', 'isometric', 'tendinopathy'],
     description:
-      'Stage-1 clinical Achilles return-to-run pain-modulation isometric holding bilateral heels at neutral-to-mid plantarflexion on flat floor for five bouts of forty-five seconds without compressive dorsiflexion.',
+      'Stage-1 Achilles return-to-run isometric holding bilateral heels at neutral-to-mid plantarflexion on flat floor for five bouts of forty-five seconds without compressive dorsiflexion.',
     formCues: [
       'Elevate both heels to comfortable mid-range height on flat ground—never below floor level',
       'Center pressure squarely over the first and second metatarsal heads with knees extended',
-      'Sustain steady forty-five-second tension to induce immediate cortical tendon analgesia',
+      'Sustain steady forty-five-second tension without letting the heels sink',
     ],
     breathingCue:
       'Breathe slowly and calmly through the nose across the entire forty-five-second bout.',
@@ -5626,7 +5626,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Flat-Floor Setup',
       'Rise to Mid-Range',
       'Center Big-Toe Load',
-      '45-Sec Analgesic Hold',
+      '45-Sec Steady Hold',
     ],
     motion: {
       family: 'lower',
@@ -5662,7 +5662,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'dumbbells',
     ],
     description:
-      'Calcaneal-enthesis-safe Heavy Slow Resistance (HSR) calf progression for insertional Achilles tendinopathy using strict three-second concentric and three-second eccentric cadence terminating cleanly at flat floor.',
+      'Flat-floor Heavy Slow Resistance (HSR) calf progression for insertional Achilles tendinopathy using strict three-second concentric and three-second eccentric cadence terminating cleanly at flat floor.',
     formCues: [
       'Perform strictly on flat ground so the Achilles tendon never compresses against the posterior calcaneus',
       'Count three metered seconds rising to full forefoot height and three seconds lowering to floor kiss',
@@ -5805,11 +5805,11 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
   },
   {
     id: 'clinical_achilles_rtr_single_leg_45s_analgesic_iso_hold',
-    name: 'Clinical Achilles Analgesic 45-Second Loaded Single-Leg Hold',
+    name: 'Clinical Achilles 45-Second Loaded Single-Leg Hold',
     aliases: [
       'in season runner achilles 45s weighted single leg hold',
       'clinical pt 70 percent mvc unilateral achilles isometric',
-      'loaded single leg achilles tendon analgesic hold',
+      'loaded single leg achilles tendon isometric hold',
     ],
     bodyPart: 'legs',
     equipment: 'dumbbells',
@@ -5823,7 +5823,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     unilateral: true,
     tags: ['clinical-pt', 'achilles', 'isometric', '45s-hold', 'in-season-runner', 'analgesia'],
     description:
-      'In-season runner clinical Achilles protocol holding seventy-plus-percent maximal voluntary contraction on one forefoot with a heavy dumbbell for forty-five seconds to maintain tendon stiffness and reduce warm-up pain.',
+      'In-season runner clinical Achilles protocol holding seventy-plus-percent maximal voluntary contraction on one forefoot with a heavy dumbbell for forty-five seconds.',
     formCues: [
       'Hold at three-quarter plantarflexion height where mechanical Achilles torque peaks without bone-on-bone lock',
       'Keep pressure glued over the first metatarsal head so the ankle never drifts into varus',
@@ -6842,12 +6842,12 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     breathingCue:
       'Exhale gently lifting to neutral plane; breathe quietly into side ribs throughout the hold.',
     commonMistake:
-      'Over-bridging high past neutral hip extension and stretching the healing iliofemoral ligament repair.',
+      'Over-bridging high past neutral hip extension and stretching the front of the hip.',
     phaseLabels: [
       'Pre-Squeeze Glutes',
       'Lift to Strict Neutral',
       'Zero-Hyperextension Check',
-      'Calm Capsule-Safe Hold',
+      'Calm Neutral Hold',
     ],
     focusY: 0.3,
     cameraRadius: 2.8,
@@ -7073,7 +7073,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
   },
   {
     id: 'clinical_hip_arthroscopy_phase2_mini_squat_60deg_limit',
-    name: 'Post-Op Hip Arthroscopy Phase-2 Flexion-Protected Mini-Squat',
+    name: 'Post-Op Hip Arthroscopy Phase-2 Flexion-Limited Mini-Squat',
     aliases: [
       'hip labral repair phase 2 60 degree limit mini squat',
       'fai post op symmetrical weight bearing mini squat',
@@ -7100,7 +7100,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     commonMistake:
       'Unconsciously shifting sixty-five percent of body weight onto the non-surgical leg.',
     phaseLabels: [
-      'Protected 60-Deg Squat',
+      'Limited 60-Deg Squat',
       'Symmetry Pause',
       'Even Dual-Heel Rise',
       '50/50 Stance Check',
@@ -7289,7 +7289,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
   },
   {
     id: 'clinical_hip_arthroscopy_phase4_b_stance_labrum_safe_rdl',
-    name: 'Post-Op Hip Arthroscopy Phase-4 B-Stance Labrum-Safe RDL',
+    name: 'Post-Op Hip Arthroscopy Phase-4 B-Stance RDL',
     aliases: [
       'hip arthroscopy return to sport phase 4 kickstand rdl',
       'post op fai labral repair dumbbell b stance hinge',
@@ -7313,7 +7313,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'dumbbells',
     ],
     description:
-      'Phase-4 Return-to-Sport post-op hip arthroscopy B-stance Dumbbell RDL loading unilateral posterior-chain strength while the kickstand toe prevents uncontrolled pelvic internal-rotation shear across the healed labrum.',
+      'Phase-4 Return-to-Sport post-op hip arthroscopy B-stance Dumbbell RDL loading unilateral posterior-chain strength while the kickstand toe keeps the pelvis from turning.',
     formCues: [
       'Keep both hip headlights dead-square to the floor so the femur hinges cleanly in a centered socket',
       'Push hips straight backward to comfortable mid-shin hamstring tension—never forcing impingement flexion',

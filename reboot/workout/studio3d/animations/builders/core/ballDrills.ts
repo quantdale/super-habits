@@ -46,6 +46,7 @@ function hold(pose: RigPose, at: THREE.Vector3, along: THREE.Vector3, drive: num
     const s = sign(side);
     const out = right.clone().multiplyScalar(-s);
     if (drive >= 0 && side === 'R') out.copy(mix(right, along.clone().negate(), drive)).normalize();
+    if (drive > 0 && side === 'L') out.addScaledVector(along, -0.6 * drive).normalize();
     const elbow = out.clone().add(vec(0, drive >= 0 && side === 'R' ? 0.1 : -0.75, 0));
     handTo(pose, side, at.clone().addScaledVector(out, BALL + open), elbow, 'flat');
     pose[`handPalmNormal${side}`] = out;
@@ -132,7 +133,7 @@ export const BALL_DRILLS = {
       [0.26, -0.75, -0.08, 0.29],
       [0.34, -0.75, -0.08, 0.29],
       [0.45, 1.3, 0, 0.56],
-      [0.74, 1.3, -0.04, 0.5],
+      [0.76, 1.3, 0, 0.56],
       [0.94, -0.1, -0.12, 0.29],
     ],
     phases: [0.1, 0.34, 0.6],

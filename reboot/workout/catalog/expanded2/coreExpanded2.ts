@@ -4022,7 +4022,7 @@ export const CORE_EXPANDED2_SPECS = [
     tags: ['mcgill', 'big-three', 'isometric', 'rehab', 'endurance'],
     spatialMotion: 'stationary',
     description:
-      'Pure isometric McGill Bird-Dog hold designed for clinical back-pain endurance pyramids, teaching effortless 360-degree core stiffness with zero spinal motion.',
+      'Pure isometric McGill Bird-Dog hold used in descending-rep endurance pyramids, teaching effortless 360-degree core stiffness with zero spinal motion.',
     formCues: [
       'Stack wrists directly under shoulders and knees under hips before stiffening the abdominal wall.',
       'Extend one clenched fist and the opposite heel long and flat, keeping neck aligned with the upper back.',

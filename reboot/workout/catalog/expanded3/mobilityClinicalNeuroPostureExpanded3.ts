@@ -4829,11 +4829,8 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
   // --- 3D. Osteoporosis-Safe Hip-Hinge & Supine Thoracic Openers (Zero Loaded Flexion!) ---
   {
     id: 'posture_osteo_3point_dowel_neutral_spine_hip_hinge',
-    name: 'Osteoporosis-Safe 3-Point Dowel Spine-Neutral Hip Hinge',
-    aliases: [
-      'bone safe dowel hip hinge zero spinal flexion',
-      'osteoporosis vertebral fracture prevention hip hinge',
-    ],
+    name: 'Osteoporosis-Class 3-Point Dowel Spine-Neutral Hip Hinge',
+    aliases: ['bone safe dowel hip hinge zero spinal flexion', 'osteoporosis class hip hinge'],
     bodyPart: 'mobility',
     equipment: 'dowel',
     trainingStyle: 'Stability',
@@ -5017,7 +5014,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
   },
   {
     id: 'posture_osteo_supine_neutral_glute_bridge_hip_extensor',
-    name: 'Osteoporosis-Safe Neutral-Spine Non-Segmental Glute Bridge',
+    name: 'Osteoporosis-Class Neutral-Spine Non-Segmental Glute Bridge',
     aliases: [
       'hinge glute bridge zero spinal articulation osteo',
       'bone safe flat spine hip bridge osteoporosis',

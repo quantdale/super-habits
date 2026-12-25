@@ -390,7 +390,7 @@ export const LEGS_EXPANDED2_SPECS = [
     unilateral: true,
     tags: ['rehab', 'pt', 'acl', 'meniscus', 'rom', 'knee-flexion'],
     description:
-      'Controlled active-assisted supine heel slide gently gliding the foot toward the glutes to restore pain-free knee flexion range of motion after injury or arthroscopy.',
+      'Controlled active-assisted supine heel slide gently gliding the foot toward the glutes to work comfortably through knee flexion range of motion.',
     formCues: [
       'Lie supine with both legs extended and keep the heel gliding smoothly along the mat',
       'Draw the heel toward your hip until a gentle, tolerable stretch is felt across the front knee',
@@ -420,7 +420,7 @@ export const LEGS_EXPANDED2_SPECS = [
     unilateral: true,
     tags: ['rehab', 'pt', 'acl', 'slr', 'quads', 'hip-flexor'],
     description:
-      'Classic four-way physical therapy straight-leg raise performed with a pre-locked quad set and opposite knee bent to protect the lumbar spine while rebuilding extensor-lag control.',
+      'Classic four-way physical therapy straight-leg raise performed with a pre-locked quad set and opposite knee bent to keep the lumbar spine quiet while training full knee-extension control.',
     formCues: [
       'Bend the non-working knee with foot flat on the mat to stabilize the lower back',
       'Perform a crisp quad set first so the working knee stays completely locked with zero lag',
@@ -1071,7 +1071,7 @@ export const LEGS_EXPANDED2_SPECS = [
     unilateral: true,
     tags: ['rehab', 'pt', 'pfps', 'runners-knee', 'eccentric', 'step-down'],
     description:
-      'Foundational patellofemoral pain rehabilitation step-down lowering the free heel forward over a four-second eccentric count to restore knee-over-second-toe tracking.',
+      'Foundational patellofemoral step-down lowering the free heel forward over a four-second eccentric count to practise knee-over-second-toe tracking.',
     formCues: [
       'Stand near the front edge of a low step with hips level and stance foot fully planted',
       'Lower slowly for four full seconds until the opposite heel feathers the floor in front',
@@ -1243,7 +1243,7 @@ export const LEGS_EXPANDED2_SPECS = [
     unilateral: true,
     tags: ['rehab', 'pt', 'acl', 'pfps', 'knee-tracking', 'single-leg'],
     description:
-      'Partial-depth forty-five-degree single-leg mini-squat drilled specifically for frontal-plane knee, hip, and arch alignment after ligament or patellofemoral injury.',
+      'Partial-depth forty-five-degree single-leg mini-squat drilled specifically for frontal-plane knee, hip, and arch alignment.',
     formCues: [
       'Stand barefoot or in flat shoes on one leg with hands on hips to monitor pelvic levelness',
       'Squat slowly to roughly forty-five degrees of knee flexion keeping kneecap over second toe',
@@ -1318,7 +1318,7 @@ export const LEGS_EXPANDED2_SPECS = [
   {
     id: 'iso_pfps_45_deg_wall_sit_hold',
     name: 'PFPS 45-Degree Isometric Wall-Sit Hold',
-    aliases: ['shallow pfps wall sit', 'patellar analgesic wall sit', '45 degree rehab wall sit'],
+    aliases: ['shallow pfps wall sit', 'patellar tendon wall sit', '45 degree rehab wall sit'],
     bodyPart: 'legs',
     equipment: 'bodyweight',
     trainingStyle: 'Recovery',
@@ -1330,7 +1330,7 @@ export const LEGS_EXPANDED2_SPECS = [
     isHold: true,
     tags: ['rehab', 'pt', 'pfps', 'patellar-tendon', 'isometric', 'wall-sit'],
     description:
-      'Pain-modulating shallow forty-five-degree isometric wall sit specifically angled to load the quadriceps and patellar tendon while minimizing peak retropatellar joint pressure.',
+      'Shallow forty-five-degree isometric wall sit specifically angled to load the quadriceps and patellar tendon while minimizing peak retropatellar joint pressure.',
     formCues: [
       'Slide down the wall only to forty-five degrees of knee flexion with shins nearly vertical',
       'Distribute load evenly between left and right heels with hands resting lightly off the thighs',
@@ -1339,7 +1339,7 @@ export const LEGS_EXPANDED2_SPECS = [
     breathingCue: 'Take slow, rhythmic nasal breaths throughout the entire isometric hold.',
     commonMistake:
       'Sliding all the way to ninety degrees when the anterior knee is acutely irritable.',
-    phaseLabels: ['45-Deg Set', 'Even Load', 'Analgesic Hold', 'Controlled Stand'],
+    phaseLabels: ['45-Deg Set', 'Even Load', 'Steady Hold', 'Controlled Stand'],
     motion: { family: 'lower', posture: 'wall_sit', rom: 0.6, isHold: true, holdPhase: 2 },
   },
   {
@@ -3392,7 +3392,7 @@ export const LEGS_EXPANDED2_SPECS = [
     isHold: true,
     tags: ['strongman', 'yoke', 'isometric', 'cns-overload', 'strength'],
     description:
-      'Supramaximal yoke pick-and-hold lifting heavy load cleanly two inches off the floor and freezing rock-solid for fifteen seconds to build squat-walkout confidence and axial bone density.',
+      'Supramaximal yoke pick-and-hold lifting heavy load cleanly two inches off the floor and freezing rock-solid for fifteen seconds to build squat-walkout confidence and full-body bracing.',
     formCues: [
       'Center feet directly beneath the crossbar, lock lats tight, and stand up smoothly off the skids',
       'Maintain soft-locked knees, squeezed glutes, and braced core for fifteen quiet seconds',
@@ -3488,7 +3488,7 @@ export const LEGS_EXPANDED2_SPECS = [
     formCues: [
       'Hug the sandbag high on the sternum and drop hips down to parallel squat height',
       'Step smoothly forward heel-to-toe without bobbing vertically upward between strides',
-      'Drive knees outward over the toes on every step to protect the knees and fire the glutes',
+      'Drive knees outward over the toes on every step to keep the knees in line and fire the glutes',
     ],
     breathingCue: 'Keep short, steady breaths behind a firm core brace down the entire turf lane.',
     commonMistake: 'Allowing the hips to rise progressively higher as quadriceps burn intensifies.',
@@ -6708,7 +6708,7 @@ export const LEGS_EXPANDED2_SPECS = [
     tempo: '3-1-1-0',
     tags: ['accessible', 'chair', 'sit-to-stand', 'bands', 'glute-medius'],
     description:
-      'Knee-banded chair sit-to-stand teaching active hip external rotation and knee-over-toe alignment throughout every standing transition for hip and knee health.',
+      'Knee-banded chair sit-to-stand teaching active hip external rotation and knee-over-toe alignment throughout every standing transition for hip and knee control.',
     formCues: [
       'Loop a light mini-band just above both knees and maintain gentle outward pressure throughout',
       'Press evenly through both feet to stand tall without letting the knees cave together',
@@ -7280,7 +7280,7 @@ export const LEGS_EXPANDED2_SPECS = [
     tempo: '3-1-2-0',
     tags: ['accessible', 'supported', 'mini-squat', 'low-impact', 'knee-friendly', 'rehab'],
     description:
-      'Joint-friendly shallow forty-degree mini-squat resting fingertips lightly on the back of a sturdy chair for balance so recovering knees and hips build confidence safely.',
+      'Joint-friendly shallow forty-degree mini-squat resting fingertips lightly on the back of a sturdy chair for balance to build confidence at a small, controlled range.',
     formCues: [
       'Stand tall behind a sturdy chair with fingertips resting softly atop the backrest',
       'Bend knees and hips together smoothly into a shallow pain-free mini-squat with heels flat',

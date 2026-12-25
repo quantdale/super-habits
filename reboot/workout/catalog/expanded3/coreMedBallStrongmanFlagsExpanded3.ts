@@ -3371,7 +3371,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     description:
       'Keeps the mid-back lightly indexed near the stall-bar rungs while sweeping tightly tucked knees in controlled ninety-degree arcs left and right across the waist.',
     formCues: [
-      'Curl tucked knees above hip height first so lumbar flexion protects the lower spine.',
+      'Curl tucked knees above hip height first so the lower back stays rounded and quiet.',
       'Sweep both knees together smoothly to the left, pause one count, then arc across to the right.',
       'Push evenly with straight arms into the top rung so shoulders never twist off square.',
     ],

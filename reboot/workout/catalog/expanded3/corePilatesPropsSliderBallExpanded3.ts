@@ -4254,7 +4254,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
   },
   {
     id: 'postpartum_incline_elevated_exhale_plank_rebuild',
-    name: 'Postpartum Incline Linea-Alba-Safe Exhale Plank',
+    name: 'Postpartum Incline Exhale Plank',
     aliases: [
       'postpartum elevated incline plank rebuild',
       'diastasis stage 3 incline exhale plank',
