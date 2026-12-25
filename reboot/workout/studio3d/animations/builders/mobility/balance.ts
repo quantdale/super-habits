@@ -54,7 +54,7 @@ const TALL = 0.884;
 const PAD_TOP = 0.056;
 
 /** Shows what the figure stands on and returns the height of the standing surface. */
-function surface(eq: EquipmentSet, o: MobilityOptions, turned = false): number {
+export function surface(eq: EquipmentSet, o: MobilityOptions, turned = false): number {
   if (o.on === 'pad') {
     eq.use('balancePad').root.rotation.y = turned ? Math.PI / 2 : 0;
     return PAD_TOP;
@@ -74,15 +74,16 @@ function surface(eq: EquipmentSet, o: MobilityOptions, turned = false): number {
 type Stork = Omit<BodyOptions, 'at'> & { base: number; drop?: number; back?: number };
 
 /** Hips over a planted right foot. */
-function stork({ base, drop = 0.008, back = 0, ...trunk }: Stork): RigPose {
+export function stork({ base, drop = 0.008, back = 0, ...trunk }: Stork): RigPose {
   const p = body({ at: [0.055, TALL + base - drop, -back], ...trunk });
   foot(p, 'R', [0, base, 0], [-0.08, 0, 1], [-0.06, 0, 1]);
   return p;
 }
-const kneeUp = (p: RigPose, lift = 0) =>
+export const kneeUp = (p: RigPose, lift = 0) =>
   leg(p, 'L', [0.04, lift, 1], [0.02, -1, 0.06], [0, 0.12, 1]);
 /** Free foot just clear of the floor. */
-const footLow = (p: RigPose) => leg(p, 'L', [0.1, -1, 0.3], [0.04, -1, -0.5], [0.05, -0.15, 1]);
+export const footLow = (p: RigPose) =>
+  leg(p, 'L', [0.1, -1, 0.3], [0.04, -1, -0.5], [0.05, -0.15, 1]);
 
 function standOnSlope(p: RigPose) {
   p.footForwardR = dir([0, 0.35, 0.94]);
@@ -349,7 +350,7 @@ const storkBandPullApart: Motion = (ctx, o) => {
 // ---------------------------------------------------------------------------
 
 /** Left knee drive on two level feet; `d` 0 is a symmetric stance. */
-function kneeDrive(
+export function kneeDrive(
   d: number,
   base: number,
   trunk: Partial<BodyOptions> = {},

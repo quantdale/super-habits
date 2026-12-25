@@ -28,7 +28,7 @@ import {
 /** Stretches and warm-ups done standing, with a wall, slant board or band where named. */
 
 /** A hand flat on a wall in front (`z`) with the fingers up. */
-const onWallAhead = (p: RigPose, s: Side, at: Vec3) =>
+export const onWallAhead = (p: RigPose, s: Side, at: Vec3) =>
   hand(p, s, at, { elbow: [0.6, -0.8, 0], flat: [0, 0, -1], fingers: [0, 1, 0] });
 
 // ---------------------------------------------------------------------------

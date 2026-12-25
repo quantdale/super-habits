@@ -45,7 +45,7 @@ const floorHand = (
 // ---------------------------------------------------------------------------
 
 /** Folded forward with the hips on the heels. `wide` is half the distance between the knees. */
-function childsPose(wide: number, o: Parameters<typeof body>[0]): RigPose {
+export function childsPose(wide: number, o: Parameters<typeof body>[0]): RigPose {
   const p = body(o);
   const across = (wide - 0.098) / 0.42;
   for (const s of sides) {
@@ -143,7 +143,11 @@ const TOES_Z = -0.56;
 const LEGS = 0.79;
 
 /** Hips on an arc around the ankles, straight legs. `tilt` is the angle of the legs from the floor. */
-function hipsOnArc(tilt: number, o: Partial<Parameters<typeof body>[0]>, z = TOES_Z): RigPose {
+export function hipsOnArc(
+  tilt: number,
+  o: Partial<Parameters<typeof body>[0]>,
+  z = TOES_Z,
+): RigPose {
   const p = body({ at: [0, 0.085 + LEGS * Math.sin(tilt), z + LEGS * Math.cos(tilt)], ...o });
   const flat = ramp(tilt, 0.4, 1.15);
   for (const s of sides) {

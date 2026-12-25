@@ -31,18 +31,18 @@ import {
 
 const BACK = -Math.PI / 2 + 0.02;
 
-function lie(o: Partial<BodyOptions> = {}): RigPose {
+export function lie(o: Partial<BodyOptions> = {}): RigPose {
   return body({ at: [0, 0.125, 0.12], lean: BACK, neck: [0.08, 0, 0], ...o });
 }
 
 /** One leg flat on the mat; `apart` is its angle from the middle, `roll` lets the foot fall out. */
-function flatLeg(p: RigPose, s: Side, apart = 0.05, roll = 0.15) {
+export function flatLeg(p: RigPose, s: Side, apart = 0.05, roll = 0.15) {
   const line: Vec3 = [Math.sin(apart), -0.05, Math.cos(apart)];
   legWorld(p, s, line, line, [roll, 1 - roll * 0.4, 0.12]);
 }
 
 /** Knees bent with the soles on the mat. */
-function hookFeet(p: RigPose, half = 0.12, ahead = 0.44, inward = 0) {
+export function hookFeet(p: RigPose, half = 0.12, ahead = 0.44, inward = 0) {
   for (const s of sides) {
     const m = s === 'L' ? 1 : -1;
     foot(p, s, [m * half, MAT + 0.002, p.pelvis.z + ahead], [m * 0.1, 0, 1], [-m * inward, 1, 0.1]);
@@ -50,7 +50,7 @@ function hookFeet(p: RigPose, half = 0.12, ahead = 0.44, inward = 0) {
 }
 
 /** An arm resting on the mat, `wide` radians out from the side of the body. */
-function restArm(p: RigPose, s: Side, wide: number, palmUp = true) {
+export function restArm(p: RigPose, s: Side, wide: number, palmUp = true) {
   const m = s === 'L' ? 1 : -1;
   const { shoulder } = solveRig(p)[s];
   const at = v(m * Math.sin(wide), 0, Math.cos(wide))
@@ -62,12 +62,12 @@ function restArm(p: RigPose, s: Side, wide: number, palmUp = true) {
     fingers: [m * Math.sin(wide), 0, Math.cos(wide)],
   });
 }
-const restArms = (p: RigPose, wide: number, palmUp = true) => {
+export const restArms = (p: RigPose, wide: number, palmUp = true) => {
   for (const s of sides) restArm(p, s, wide, palmUp);
 };
 
 /** A hand resting on the front of the trunk, in the chest frame. */
-const onFront = (p: RigPose, s: Side, at: Vec3) =>
+export const onFront = (p: RigPose, s: Side, at: Vec3) =>
   handOn(p, s, 'chest', at, {
     elbow: [1, -0.2, -0.25],
     flat: [0, 1, 0],
@@ -82,7 +82,7 @@ const deepenPhase = (c: number): Phase => (c < 0.13 ? 0 : c < 0.44 ? 1 : c < 0.6
 // Rest and breathing
 // ---------------------------------------------------------------------------
 
-const legsOnBox = (p: RigPose, eq: EquipmentSet, half = 0.1) => {
+export const legsOnBox = (p: RigPose, eq: EquipmentSet, half = 0.1) => {
   const { x, y, z } = p.pelvis;
   eq.use('plyoBox').root.position.set(x, 0, z + 0.36);
   for (const s of sides) {
@@ -193,7 +193,7 @@ const floorRest: Motion = (ctx, o) => {
 // ---------------------------------------------------------------------------
 
 /** Lifts a straight leg `up` radians from the mat and `across` radians past the middle. */
-function raise(p: RigPose, s: Side, up: number, across = 0, toes = 0.12) {
+export function raise(p: RigPose, s: Side, up: number, across = 0, toes = 0.12) {
   const flat = Math.cos(up);
   const line: Vec3 = [-Math.sin(across), Math.sin(up) * Math.cos(across), flat];
   legWorld(p, s, line, line, [across > 0 ? -0.3 : 0.1, toes + 0.5 * flat, -Math.sin(up)]);
@@ -302,7 +302,7 @@ const ironCross: Motion = (ctx) => {
 // ---------------------------------------------------------------------------
 
 /** Lays a hand over the front of its own shin, or the left shin for both hands. */
-function hugShin(p: RigPose, s: Side, shinOf: Side, down: number) {
+export function hugShin(p: RigPose, s: Side, shinOf: Side, down: number) {
   const { knee, ankle } = solveRig(p)[shinOf];
   const shin = ankle.clone().sub(knee).normalize();
   const front = v(0, 1, 0).addScaledVector(shin, -shin.y).normalize();

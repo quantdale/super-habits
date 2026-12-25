@@ -171,6 +171,8 @@ export type LazyStations = {
   mobilityDowel: MobilityDowelProp;
   lacrosseBall: LacrosseBallProp;
   yogaBlock: YogaBlockProp;
+  /** Second block, for one under each hand */
+  yogaBlockR: YogaBlockProp;
   sandbag: SandbagProp;
   woodBlocks: WoodBlocksProp;
   pressKit: PressKitProp;
@@ -298,6 +300,7 @@ const ALL_LAZY_KEYS: readonly LazyStationKey[] = [
   'mobilityDowel',
   'lacrosseBall',
   'yogaBlock',
+  'yogaBlockR',
   'sandbag',
   'woodBlocks',
   'pressKit',
@@ -401,6 +404,7 @@ function createLazyStation<K extends LazyStationKey>(
     case 'lacrosseBall':
       return buildLacrosseBall(m) as LazyStations[K];
     case 'yogaBlock':
+    case 'yogaBlockR':
       return buildYogaBlock(m) as LazyStations[K];
     case 'sandbag':
       return buildSandbag(m) as LazyStations[K];

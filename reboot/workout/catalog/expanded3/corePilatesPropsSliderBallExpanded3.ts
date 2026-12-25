@@ -2488,10 +2488,16 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
       'Exhale crisply as you drive the knee up to 90 degrees and hold steady on the foam pad.',
     commonMistake:
       'Hunching or leaning sideways over the stance foot every time the opposite knee lifts.',
-    phaseLabels: ['Stand Tall Pad', 'Drive Left Knee', 'Hold 2s Level Belt', 'Switch Right Knee'],
-    focusY: 0.9,
+    phaseLabels: ['Drive Left Knee', 'Hold Level Belt', 'Switch To Right Knee', 'Hold Level Belt'],
+    focusY: 0.85,
     cameraRadius: 3.3,
-    motion: { family: 'old_mobility_balance', kind: 'bal_contralateral_march', onBalancePad: true },
+    motion: {
+      family: 'mobility_balance',
+      kind: 'march_shape',
+      variant: 'pad_core',
+      pace: 'sides',
+      loopSec: 8,
+    },
   },
   {
     id: 'floor_slider_long_lever_body_saw',
@@ -3376,8 +3382,13 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
       '5s Rib-Knit Exhale',
     ],
     focusY: 0.28,
-    cameraRadius: 3,
-    motion: { family: 'old_mobility_balance', kind: 'rec_breathing_supine_90_90', rom: 1 },
+    cameraRadius: 2.7,
+    motion: {
+      family: 'mobility_balance',
+      kind: 'reclined_breath',
+      variant: 'umbrella',
+      loopSec: 11,
+    },
   },
   {
     id: 'postpartum_tva_exhale_zip_corset_set',
@@ -3446,7 +3457,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     description:
       'Tactile prone breathing drill using floor resistance against the anterior abdomen to redirect breath into stiff posterior lower ribs and quiet overactive post-pregnancy paraspinals.',
     formCues: [
-      'Lie comfortably prone (using pillow support around the chest if nursing) with forehead resting on stacked hands.',
+      'Lie comfortably prone with the chest slightly raised and the forehead resting on folded forearms.',
       'Breathe into the floor feedback so the air expands upward and outward across the back of the lower ribcage.',
       'On the long exhale, feel the lower belly draw lightly away from the mat without tensing the lower back.',
     ],
@@ -3460,9 +3471,14 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
       'Soften Paraspinals',
       'Exhale Belly Light',
     ],
-    focusY: 0.24,
-    cameraRadius: 3,
-    motion: { family: 'old_mobility_balance', kind: 'rec_breathing_crocodile', rom: 1 },
+    focusY: 0.22,
+    cameraRadius: 2.6,
+    motion: {
+      family: 'mobility_balance',
+      kind: 'face_down_breath',
+      variant: 'back_ribs',
+      loopSec: 11,
+    },
   },
   {
     id: 'postpartum_wall_supported_rib_over_pelvis_stack',
@@ -4214,14 +4230,20 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     commonMistake:
       'Tucking the tailbone and rounding the thoracic spine into Cat Pose instead of isolating pure TVA lift.',
     phaseLabels: [
-      'Set Neutral All-Fours',
-      'Inhale Release Belly',
-      'Exhale Hug TVA Up',
+      'Inhale, Release Belly',
+      'Exhale, Hug TVA Up',
       'Hold Neutral Spine',
+      'Soften & Inhale',
     ],
-    focusY: 0.42,
-    cameraRadius: 3,
-    motion: { family: 'old_mobility_balance', kind: 'mob_cat_cow', rom: 0.7 },
+    focusY: 0.45,
+    cameraRadius: 2.1,
+    motion: {
+      family: 'mobility_balance',
+      kind: 'spine_shape',
+      variant: 'belly_hug',
+      pace: 'rep',
+      loopSec: 10,
+    },
   },
   {
     id: 'postpartum_quadruped_piston_breath_bird_dog',

@@ -35,10 +35,10 @@ import {
 } from '@/reboot/workout/studio3d/animations/builders/mobility/kit';
 
 /** Middle of a roller resting on the mat, and its top. */
-const ROLLER_Y = MAT + 0.075;
-const ROLLER_TOP = MAT + 0.15;
+export const ROLLER_Y = MAT + 0.075;
+export const ROLLER_TOP = MAT + 0.15;
 /** Top of a ball resting on the mat. */
-const BALL_TOP = MAT + 0.066;
+export const BALL_TOP = MAT + 0.066;
 
 /**
  * Set up, roll to the far end, stay on the tight spot, roll back. `d` is the roll and `work` pulses
@@ -53,7 +53,7 @@ function rollBeat(c: number): { d: number; work: number; phase: Phase } {
   };
 }
 
-function roller(eq: EquipmentSet, x: number, z: number, lengthwise = false) {
+export function roller(eq: EquipmentSet, x: number, z: number, lengthwise = false) {
   const root = eq.use('foamRoller').root;
   root.position.set(x, ROLLER_Y, z);
   root.rotation.y = lengthwise ? Math.PI / 2 : 0;
@@ -61,7 +61,7 @@ function roller(eq: EquipmentSet, x: number, z: number, lengthwise = false) {
 }
 
 /** Hands flat on the mat behind the hips, fingers pointing away. */
-function propBehind(p: RigPose, z: number, x = 0.24) {
+export function propBehind(p: RigPose, z: number, x = 0.24) {
   for (const s of sides) {
     const m = s === 'L' ? 1 : -1;
     hand(p, s, [m * x, 0.034, z], {
@@ -73,7 +73,7 @@ function propBehind(p: RigPose, z: number, x = 0.24) {
 }
 
 /** Rests one shin or ankle on top of the other leg. */
-function crossOver(p: RigPose, along: number) {
+export function crossOver(p: RigPose, along: number) {
   const { knee, ankle } = solveRig(p).L;
   const spotOn = knee.clone().lerp(ankle, along);
   foot(p, 'R', spotOn.add(v(0.0, 0.155, 0.03)), [-0.1, 1, 0.25], [-0.75, 0.75, 0.2]);
@@ -128,11 +128,17 @@ const rollGlute: Motion = (ctx) => {
 };
 
 /** Side-lying on the left with the head to the figure's own left and the chest to the camera. */
-function sideLying(hipY: number, x: number, tilt = 0, twist = 0, neck: Vec3 = [0, 0, 0]): RigPose {
+export function sideLying(
+  hipY: number,
+  x: number,
+  tilt = 0,
+  twist = 0,
+  neck: Vec3 = [0, 0, 0],
+): RigPose {
   return body({ at: [x, hipY, 0], side: Math.PI / 2 - tilt, twist, neck });
 }
 /** Left forearm on the mat in front, taking the weight of the trunk. */
-function proppedForearm(p: RigPose) {
+export function proppedForearm(p: RigPose) {
   const sh = p.ribcage.clone().addScaledVector(p.torsoRight, -0.196);
   hand(p, 'L', [sh.x + 0.06, 0.05, sh.z + 0.24], { elbow: [0.2, -0.1, -1] });
   p.elbowPoleL = v(0.1, -1, -0.15);
@@ -182,7 +188,7 @@ const rollLat: Motion = (ctx) => {
 // ---------------------------------------------------------------------------
 
 /** Forearms on the mat, elbows under the shoulders. */
-function onForearms(p: RigPose, z: number) {
+export function onForearms(p: RigPose, z: number) {
   for (const s of sides) {
     const m = s === 'L' ? 1 : -1;
     hand(p, s, [m * 0.16, 0.055, z], {});
@@ -263,7 +269,7 @@ const rollShin: Motion = (ctx) => {
 // Face up over the roller. Head toward -Z.
 // ---------------------------------------------------------------------------
 
-const feetFlat = (p: RigPose, z: number, x = 0.13) => {
+export const feetFlat = (p: RigPose, z: number, x = 0.13) => {
   for (const s of sides) {
     const m = s === 'L' ? 1 : -1;
     foot(p, s, [m * x, MAT + 0.002, z], [m * 0.08, 0, 1], [m * 0.06, 1, 0.4]);
@@ -356,7 +362,7 @@ const rollUpperBack: Motion = (ctx, o) => {
 // Lacrosse ball on the floor or a bench
 // ---------------------------------------------------------------------------
 
-const ball = (eq: EquipmentSet, x: number, y: number, z: number) =>
+export const ball = (eq: EquipmentSet, x: number, y: number, z: number) =>
   eq.use('lacrosseBall').root.position.set(x, y, z);
 
 const ballLegs: Motion = (ctx, o) => {
@@ -539,7 +545,7 @@ const ballForearm: Motion = (ctx, o) => {
 // ---------------------------------------------------------------------------
 
 /** Puts the ball against a wall, its middle at a point given in the chest frame. */
-function ballOn(eq: EquipmentSet, p: RigPose, s: Side, at: Vec3) {
+export function ballOn(eq: EquipmentSet, p: RigPose, s: Side, at: Vec3) {
   const on = spot(p, 'chest', s, at);
   ball(eq, on.x, on.y - 0.033, on.z);
   return on;
