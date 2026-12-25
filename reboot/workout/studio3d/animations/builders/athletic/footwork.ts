@@ -303,10 +303,12 @@ export function placeFoot(
   yaw: number,
   pitch = 0,
   kneesOut = 0.12,
+  onBox = false,
 ) {
   const [fx, fz] = ahead(yaw);
   const back = pitch > 0 ? SHOE_MIDDLE - BALL * (1 - Math.cos(pitch)) : SHOE_MIDDLE;
-  const up = pitch > 0 ? BALL * Math.sin(pitch) : 0;
+  // The shoe does not bend, so on top of a box its tip is kept from sinking in.
+  const up = pitch > 0 ? (BALL + (onBox ? 0.07 : 0)) * Math.sin(pitch) : 0;
   pose[`foot${side}`].set(x - fx * back, y + up, z - fz * back);
   pose[`footForward${side}`] = new THREE.Vector3(
     fx * Math.cos(pitch),
@@ -336,19 +338,20 @@ export function plantFoot(
   yaw: number,
   minPitch: number,
   kneesOut?: number,
+  onBox = false,
 ): number {
   const hip = solveHip(pose, side);
-  placeFoot(pose, side, at, yaw, minPitch, kneesOut);
+  placeFoot(pose, side, at, yaw, minPitch, kneesOut, onBox);
   if (legLength(pose, side, hip) <= LEG) return minPitch;
   let lo = Math.max(0, minPitch);
   let hi = MAX_HEEL;
   for (let i = 0; i < 12; i++) {
     const midPitch = (lo + hi) / 2;
-    placeFoot(pose, side, at, yaw, midPitch, kneesOut);
+    placeFoot(pose, side, at, yaw, midPitch, kneesOut, onBox);
     if (legLength(pose, side, hip) > LEG) lo = midPitch;
     else hi = midPitch;
   }
-  placeFoot(pose, side, at, yaw, hi, kneesOut);
+  placeFoot(pose, side, at, yaw, hi, kneesOut, onBox);
   return hi;
 }
 
@@ -371,6 +374,8 @@ export function runDrill(drill: Drill): ExerciseEvaluator {
     L: steps.L.slice().sort((a, b) => a.t - b.t),
     R: steps.R.slice().sort((a, b) => a.t - b.t),
   };
+
+  const onBox = [...marks.L, ...marks.R].some((m) => !m.air && m.y > 0.02);
 
   /** The mark a foot is standing on (or leaving) and the one it goes to next, with loop offsets. */
   const around = (side: Side, beat: number) => {
@@ -699,7 +704,9 @@ export function runDrill(drill: Drill): ExerciseEvaluator {
         standing: false,
       };
     }
-    const climb = a.to.m.y > a.from.m.y ? easeInOut(Math.min(1, u * 1.25)) : e;
+    // Up first and then across; down only once past the edge.
+    const climbs = q[1] > p[1] ? u * 1.25 : a.to.m.air || a.from.m.air ? u : u * 1.45 - 0.45;
+    const climb = easeInOut(clamp(climbs, 0, 1));
     const place: [number, number, number] = [
       lerp(p[0], q[0], e),
       lerp(p[1], q[1], climb) + arc,
@@ -735,7 +742,7 @@ export function runDrill(drill: Drill): ExerciseEvaluator {
           // Toes trail as the foot leaves the ground and come up again before it lands.
           const trail = a.from.m.air || u <= 0 ? 0 : 0.32 * Math.sin(Math.PI * easeInOut(u * 1.2));
           const wanted = lerp(rest(a.from), rest(a.to), easeInOut(u)) + trail;
-          raw[s].push(plantFoot(body.pose, s, spot, yaw, wanted, drill.kneesOut));
+          raw[s].push(plantFoot(body.pose, s, spot, yaw, wanted, drill.kneesOut, onBox));
         }
       }
       const w = Math.max(3, Math.round((0.24 / beats) * DROPS));
@@ -756,7 +763,7 @@ export function runDrill(drill: Drill): ExerciseEvaluator {
 
     for (const side of ['L', 'R'] as const) {
       const foot = footAt(side, beat, body, view);
-      placeFoot(pose, side, foot.spot, foot.yaw, pitchAt(side, beat), drill.kneesOut);
+      placeFoot(pose, side, foot.spot, foot.yaw, pitchAt(side, beat), drill.kneesOut, onBox);
       if (!foot.standing) keepFootInReach(pose, side);
     }
 

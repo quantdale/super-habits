@@ -1178,6 +1178,10 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     head: [0, 0, -0.03],
     pelvis: [0, 0, -0.053],
   },
+  depth_jump_to_box_jump: {
+    kneeL: [0, 0, 0.08],
+    kneeR: [0, 0, 0.23],
+  },
   barbell_split_jerk: {
     chest: [0, 0.022, -0.053],
     pelvis: [0, 0.007, -0.03],
