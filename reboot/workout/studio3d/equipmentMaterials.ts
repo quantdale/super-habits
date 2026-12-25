@@ -28,6 +28,7 @@ export type EquipmentMaterials = {
   turfLineMat: THREE.MeshStandardMaterial;
   coneMat: THREE.MeshStandardMaterial;
   hurdleMat: THREE.MeshStandardMaterial;
+  ladderMat: THREE.MeshStandardMaterial;
   corkMat: THREE.MeshStandardMaterial;
   sandbagMat: THREE.MeshStandardMaterial;
 };
@@ -43,6 +44,7 @@ const SOFT_MATERIALS = [
   'foamRollerMat',
   'turfMat',
   'turfLineMat',
+  'ladderMat',
   'corkMat',
   'sandbagMat',
 ] as const;
@@ -75,6 +77,7 @@ export function createEquipmentMaterials(isDarkTheme: boolean): EquipmentMateria
     turfLineMat: smoothMat(isDarkTheme ? '#DCE6E2' : '#F3EFE6', 0.78, 0.04),
     coneMat: smoothMat('#F26B2E', 0.48, 0.08),
     hurdleMat: smoothMat('#F0B429', 0.44, 0.12),
+    ladderMat: smoothMat('#F4C531', 0.6, 0.04),
     corkMat: smoothMat('#B8895A', 0.86, 0.02),
     sandbagMat: smoothMat('#3A3F4B', 0.9, 0.04),
   };
@@ -84,9 +87,11 @@ export function createEquipmentMaterials(isDarkTheme: boolean): EquipmentMateria
   materials.turfMat.polygonOffset = true;
   materials.turfMat.polygonOffsetFactor = -2;
   materials.turfMat.polygonOffsetUnits = -2;
-  materials.turfLineMat.polygonOffset = true;
-  materials.turfLineMat.polygonOffsetFactor = -4;
-  materials.turfLineMat.polygonOffsetUnits = -4;
+  for (const material of [materials.turfLineMat, materials.ladderMat]) {
+    material.polygonOffset = true;
+    material.polygonOffsetFactor = -4;
+    material.polygonOffsetUnits = -4;
+  }
   return materials;
 }
 
