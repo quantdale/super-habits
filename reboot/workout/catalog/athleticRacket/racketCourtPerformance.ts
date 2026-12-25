@@ -690,14 +690,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     ],
     focusY: 0.9,
     cameraRadius: 4.3,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_rotational_medball_scoop_catch',
-      equip: 'medicine_ball',
-      rom: 0.86,
-      variant: 1,
-      loopSec: 2.4,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'compactRoll', left: true },
   },
 
   // --- 1D. NVZ Hands-Battle / Firefight Rapid Counter-Volley & Triangle Blocks (6) ---
@@ -2447,14 +2440,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     ],
     focusY: 0.92,
     cameraRadius: 4.3,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_rotational_medball_scoop_catch',
-      equip: 'medicine_ball',
-      rom: 1.05,
-      variant: 0,
-      loopSec: 2.5,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'tennisScoopCatch' },
   },
   {
     id: 'racket_pro_tn_open_forehand_lefty_medball_scoop_catch',
@@ -2494,14 +2480,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     ],
     focusY: 0.92,
     cameraRadius: 4.3,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_rotational_medball_scoop_catch',
-      equip: 'medicine_ball',
-      rom: 1.05,
-      variant: 1,
-      loopSec: 2.5,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'tennisScoopCatch', left: true },
   },
 
   // --- 2C. Wide-Corner Mogul-Step Braking Forehand & Crossover Recovery (6) ---
@@ -3244,14 +3223,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     ],
     focusY: 0.92,
     cameraRadius: 4.3,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_split_stance_anti_rotation_chop',
-      equip: 'cable_d',
-      rom: 1.04,
-      variant: 1,
-      loopSec: 2.6,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'backhandCableLift', left: true },
   },
 
   // --- 2F. One-Hand Topspin Backhand Wing-Uncoil & Underspin Slice Lunge (7) ---

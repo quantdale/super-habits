@@ -2991,6 +2991,11 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     kneeL: [0.45, 0.6, 0],
     kneeR: [-0.45, 0.6, 0],
   },
+  cable_split_stance_low_lift: {
+    elbowR: [0, 0, -0.3],
+    chest: [0, 0.015, 0],
+    pelvis: [0, 0, 0.008],
+  },
   chair_seated_torso_twist: {
     kneeL: [0.23, 0, 0],
     kneeR: [-0.23, 0, 0],
@@ -3156,5 +3161,13 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   racket_pro_tn_overhead_dropstep_crossover_scissor_smash: {
     footL: [0.016, 0, 0],
     footR: [-0.06, 0, 0],
+  },
+  ath_racket_rot_split_stance_cable_rope_topspin_lift: {
+    elbowR: [0, 0, -0.3],
+    chest: [0, 0.015, 0],
+  },
+  ath_racket_rot_split_stance_cable_d_ground_to_hand_lift: {
+    pelvis: [0, 0, 0.045],
+    chest: [0, 0, 0.015],
   },
 };

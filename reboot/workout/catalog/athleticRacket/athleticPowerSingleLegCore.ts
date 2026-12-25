@@ -1154,12 +1154,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['Right-Hip Coil', 'Hip-First Whip', 'Rebound Meet', 'Eccentric Absorb'],
     focusY: 0.9,
     cameraRadius: 4.2,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_rotational_medball_scoop_catch',
-      variant: 0,
-      equip: 'medicine_ball',
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'openScoop' },
   },
   {
     id: 'ath_racket_rot_medball_backhand_vector_scoop_throw',
@@ -1194,12 +1189,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['Left-Hip Coil', 'Pelvic Uncoil', 'Out-Front Catch', 'Left-Hip Brake'],
     focusY: 0.9,
     cameraRadius: 4.2,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_rotational_medball_scoop_catch',
-      variant: 1,
-      equip: 'medicine_ball',
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'openScoop', left: true },
   },
   {
     id: 'ath_racket_rot_medball_eccentric_right_hip_catch',
@@ -1240,13 +1230,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['Pocket Load', 'Rotational Send', 'Early Front Meet', 'Eccentric Hip Brake'],
     focusY: 0.9,
     cameraRadius: 4.2,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_rotational_medball_scoop_catch',
-      variant: 0,
-      equip: 'medicine_ball',
-      loopSec: 2.8,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'slowHipCatch' },
   },
   {
     id: 'ath_racket_rot_medball_eccentric_left_hip_catch',
@@ -1287,13 +1271,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['Left-Hip Anchor', 'Ball Launch', 'Soft Front Catch', 'Eccentric Left Brake'],
     focusY: 0.9,
     cameraRadius: 4.2,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_rotational_medball_scoop_catch',
-      variant: 1,
-      equip: 'medicine_ball',
-      loopSec: 2.8,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'slowHipCatch', left: true },
   },
   {
     id: 'ath_racket_rot_medball_wide_coil_power_scoop_right',
@@ -1328,13 +1306,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['Deep X-Factor Coil', 'Ground-Up Whip', 'Extended Catch', 'Deep Hip Absorb'],
     focusY: 0.9,
     cameraRadius: 4.3,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_rotational_medball_scoop_catch',
-      variant: 0,
-      equip: 'medicine_ball',
-      rom: 1.15,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'deepScoop' },
   },
   {
     id: 'ath_racket_rot_medball_wide_coil_power_scoop_left',
@@ -1369,13 +1341,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['Deep Left Coil', 'Explosive Uncoil', 'Rebound Intercept', 'Left-Hip Absorb'],
     focusY: 0.9,
     cameraRadius: 4.3,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_rotational_medball_scoop_catch',
-      variant: 1,
-      equip: 'medicine_ball',
-      rom: 1.15,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'deepScoop', left: true },
   },
   {
     id: 'ath_racket_rot_medball_rapid_short_arc_rebound_right',
@@ -1416,14 +1382,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['Compact Load', 'Snap Release', 'Quick Rebound', 'Instant Turnaround'],
     focusY: 0.9,
     cameraRadius: 4.2,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_rotational_medball_scoop_catch',
-      variant: 0,
-      equip: 'medicine_ball',
-      rom: 0.78,
-      loopSec: 1.85,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'rapidScoop' },
   },
   {
     id: 'ath_racket_rot_medball_rapid_short_arc_rebound_left',
@@ -1464,14 +1423,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['Short Left Load', 'Crisp Fire', 'Fast Catch', 'Elastic Reversal'],
     focusY: 0.9,
     cameraRadius: 4.2,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_rotational_medball_scoop_catch',
-      variant: 1,
-      equip: 'medicine_ball',
-      rom: 0.78,
-      loopSec: 1.85,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'rapidScoop', left: true },
   },
   {
     id: 'ath_racket_rot_medball_loaded_right_hip_coil_iso',
@@ -1512,13 +1464,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     ],
     focusY: 0.86,
     cameraRadius: 4.1,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_rotational_medball_scoop_catch',
-      variant: 0,
-      equip: 'medicine_ball',
-      isHold: true,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'coilHold' },
   },
   {
     id: 'ath_racket_rot_medball_loaded_left_hip_coil_iso',
@@ -1554,13 +1500,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['Plant Open Base', 'Coil Left Pocket', 'Lock Oblique Brace', 'Hold Tension'],
     focusY: 0.86,
     cameraRadius: 4.1,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_rotational_medball_scoop_catch',
-      variant: 1,
-      equip: 'medicine_ball',
-      isHold: true,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'coilHold', left: true },
   },
   {
     id: 'ath_racket_rot_medball_kinetic_chain_pivot_throw',
@@ -1640,12 +1580,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     ],
     focusY: 0.92,
     cameraRadius: 4.3,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_split_stance_anti_rotation_chop',
-      variant: 0,
-      equip: 'cable_rope',
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'smashChop' },
   },
   {
     id: 'ath_racket_rot_split_stance_cable_d_decel_chop',
@@ -1680,12 +1615,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['High Anchor Coil', 'Diagonal Drive', 'Front-Hip Lock', '3s Eccentric Brake'],
     focusY: 0.92,
     cameraRadius: 4.3,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_split_stance_anti_rotation_chop',
-      variant: 0,
-      equip: 'cable_d',
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'handleChop' },
   },
   {
     id: 'ath_racket_rot_split_stance_high_band_serve_chop',
@@ -1720,12 +1650,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['High Band Stretch', 'Explosive Chop', 'End-Range Lock', 'Controlled Recoil'],
     focusY: 0.92,
     cameraRadius: 4.3,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_split_stance_anti_rotation_chop',
-      variant: 0,
-      equip: 'band_high',
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'serveBandChop' },
   },
   {
     id: 'ath_racket_rot_split_stance_high_band_chop_iso',
@@ -1761,13 +1686,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['Set Split Base', 'Press Out Clear', 'Resist Diagonal Pull', 'Hold Zero Drift'],
     focusY: 0.9,
     cameraRadius: 4.2,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_split_stance_anti_rotation_chop',
-      variant: 0,
-      equip: 'band_high',
-      isHold: true,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'bandChopHold' },
   },
   {
     id: 'ath_racket_rot_split_stance_mid_band_whip_brake',
@@ -1802,12 +1721,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['Split Coil', 'Connected Whip', 'Peak Tension Hold', 'Smooth Recoil'],
     focusY: 0.9,
     cameraRadius: 4.3,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_split_stance_anti_rotation_chop',
-      variant: 0,
-      equip: 'band_mid',
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'bandWhip' },
   },
   {
     id: 'ath_racket_rot_split_stance_medball_diagonal_chop_brake',
@@ -1842,12 +1756,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['High Ball Set', 'Fast Diagonal Rip', 'Abrupt Oblique Stop', 'Reset High'],
     focusY: 0.9,
     cameraRadius: 4.2,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_split_stance_anti_rotation_chop',
-      variant: 0,
-      equip: 'medicine_ball',
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'splitChopBrake' },
   },
   {
     id: 'ath_racket_rot_split_stance_cable_rope_topspin_lift',
@@ -1882,12 +1791,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['Low Pocket Coil', 'Diagonal Topspin Lift', 'High Lockout', 'Controlled Lower'],
     focusY: 0.92,
     cameraRadius: 4.3,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_split_stance_anti_rotation_chop',
-      variant: 1,
-      equip: 'cable_rope',
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'topspinCableLift' },
   },
   {
     id: 'ath_racket_rot_split_stance_cable_d_ground_to_hand_lift',
@@ -1927,12 +1831,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     ],
     focusY: 0.92,
     cameraRadius: 4.3,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_split_stance_anti_rotation_chop',
-      variant: 1,
-      equip: 'cable_d',
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'handleLift' },
   },
   {
     id: 'ath_racket_rot_split_stance_low_band_topspin_lift',
@@ -1967,12 +1866,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['Low Band Coil', 'Accelerating Lift', 'High Finish Brace', 'Smooth Return'],
     focusY: 0.92,
     cameraRadius: 4.3,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_split_stance_anti_rotation_chop',
-      variant: 1,
-      equip: 'band_floor',
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'bandLift' },
   },
   {
     id: 'ath_racket_rot_split_stance_low_band_lift_iso',
@@ -2008,13 +1902,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['Anchor Split Base', 'Set High Diagonal', 'Lock Ribcage', 'Hold Against Pull'],
     focusY: 0.92,
     cameraRadius: 4.2,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_split_stance_anti_rotation_chop',
-      variant: 1,
-      equip: 'band_floor',
-      isHold: true,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'bandLiftHold' },
   },
   {
     id: 'ath_racket_rot_split_stance_medball_diagonal_scoop_lift',
@@ -2054,12 +1942,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     ],
     focusY: 0.92,
     cameraRadius: 4.2,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_split_stance_anti_rotation_chop',
-      variant: 1,
-      equip: 'medicine_ball',
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'splitScoopLift' },
   },
 
   // --- 2C. True Half-Kneeling & Tall-Kneeling Pelvis-Locked Chops & Landmine Arcs (10) ---

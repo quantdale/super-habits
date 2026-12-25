@@ -5049,12 +5049,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['High Anchor', 'Rotate Diagonal', 'Lock Low Hip', 'Control Return'],
     focusY: 0.96,
     cameraRadius: 3.3,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_split_stance_anti_rotation_chop',
-      equip: 'cable_d',
-      variant: 0,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'cableChop' },
   },
   {
     id: 'cable_split_stance_low_lift',
@@ -5085,12 +5080,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Low Anchor', 'Drive Across', 'Finish High', 'Resist Down'],
     focusY: 0.96,
     cameraRadius: 3.3,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_split_stance_anti_rotation_chop',
-      equip: 'cable_d',
-      variant: 1,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'cableLift' },
   },
   {
     id: 'band_half_kneel_high_low_chop',
@@ -5225,12 +5215,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Reach High', 'Whip Diagonal', 'Dead-Stop Catch', 'Reset Tall'],
     focusY: 0.96,
     cameraRadius: 3.3,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_rotational_medball_scoop_catch',
-      equip: 'medicine_ball',
-      variant: 0,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'ballChop' },
   },
   {
     id: 'landmine_tall_kneeling_rainbow',

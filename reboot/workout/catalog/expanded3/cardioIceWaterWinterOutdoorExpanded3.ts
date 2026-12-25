@@ -784,13 +784,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['High Reach', 'Oblique Rip', 'Low Hip Finish', 'Eccentric Return'],
     focusY: 0.92,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_split_stance_anti_rotation_chop',
-      equip: 'band_high',
-      variant: 0,
-      loopSec: 2.2,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'hockeyBandChop' },
   },
   {
     id: 'hockey_goalie_crease_t_push_lateral_shuffle',

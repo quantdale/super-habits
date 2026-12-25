@@ -38,13 +38,8 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
       'Curling the medicine ball with the biceps instead of letting hip-to-torso torque sling long arms.',
     phaseLabels: ['Open Set', 'Rear-Hip Coil', 'Hip Whip', 'Catch & Reset'],
     focusY: 0.94,
-    cameraRadius: 3.2,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_rotational_medball_scoop_catch',
-      equip: 'medicine_ball',
-      variant: 0,
-    },
+    cameraRadius: 4.5,
+    motion: { family: 'racket_athletic_pro', drill: 'openSideThrow' },
   },
   {
     id: 'mb_rot_perp_closed_stance_scoop_throw',
@@ -78,13 +73,8 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
       'Swaying laterally over the trail ankle instead of rotating cleanly around a stacked spine.',
     phaseLabels: ['Closed Stance', 'Load Trail Hip', 'Post Front Leg', 'Follow Through'],
     focusY: 0.94,
-    cameraRadius: 3.2,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_rotational_medball_scoop_catch',
-      equip: 'medicine_ball',
-      variant: 1,
-    },
+    cameraRadius: 4.5,
+    motion: { family: 'racket_athletic_pro', drill: 'closedSideThrow' },
   },
   {
     id: 'mb_rot_perp_rear_hip_coil_scoop_throw',
@@ -158,14 +148,8 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
       'Pausing too long in the backswing and leaking stored elastic energy across the oblique wall.',
     phaseLabels: ['Forward Feint', 'Elastic Coil', 'SSC Snap', 'Stick Finish'],
     focusY: 0.94,
-    cameraRadius: 3.2,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_rotational_medball_scoop_catch',
-      equip: 'medicine_ball',
-      variant: 0,
-      rom: 1.08,
-    },
+    cameraRadius: 4.5,
+    motion: { family: 'racket_athletic_pro', drill: 'feintThrow' },
   },
   {
     id: 'mb_rot_perp_dead_stop_hip_scoop_throw',
@@ -321,14 +305,8 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
       'Pivoting the back heel or letting the trail knee cave inward to cheat extra rotation.',
     phaseLabels: ['Sink Wide Base', 'Coil Ribcage', 'Isolated Whip', 'Hold Wide Base'],
     focusY: 0.88,
-    cameraRadius: 3.2,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_rotational_medball_scoop_catch',
-      equip: 'medicine_ball',
-      variant: 0,
-      rom: 0.92,
-    },
+    cameraRadius: 4.5,
+    motion: { family: 'racket_athletic_pro', drill: 'horseThrow' },
   },
 
   // --- 1B. Step-Behind, Crow-Hop & Rotational Shot-Put Throws (7) ---
@@ -503,14 +481,8 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
       'Bounding too high into the air and losing horizontal ground-reaction impulse into the throw.',
     phaseLabels: ['Low Crow-Hop', 'Rear-Foot Land', 'Front Block & Whip', 'Stick Balance'],
     focusY: 0.94,
-    cameraRadius: 3.3,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_rotational_medball_scoop_catch',
-      equip: 'medicine_ball',
-      variant: 1,
-      rom: 1.1,
-    },
+    cameraRadius: 4.5,
+    motion: { family: 'racket_athletic_pro', drill: 'crowHopThrow' },
   },
   {
     id: 'mb_rot_reactive_rebound_shotput_punch',
@@ -947,13 +919,8 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
       'Hopping the stance foot around to survive the catch instead of braking through the hip and obliques.',
     phaseLabels: ['Set Single Leg', 'Wall Toss', 'Yield & Brake', '2s Silent Freeze'],
     focusY: 0.92,
-    cameraRadius: 3.2,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_tall_to_low_snapdown',
-      equip: 'medicine_ball',
-      variant: 1,
-    },
+    cameraRadius: 4.5,
+    motion: { family: 'racket_athletic_pro', drill: 'oneLegCatch' },
   },
   {
     id: 'mb_rot_single_leg_hinge_rotational_scoop_toss',
@@ -1027,13 +994,8 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
       'Pushing fifty percent of force off the rear kickstand toes instead of owning the single working hip.',
     phaseLabels: ['85/15 Kickstand', 'Load Working Glute', 'Whip Release', 'Soft Re-Prop'],
     focusY: 0.94,
-    cameraRadius: 3.2,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_split_stance_anti_rotation_chop',
-      equip: 'medicine_ball',
-      variant: 0,
-    },
+    cameraRadius: 4.5,
+    motion: { family: 'racket_athletic_pro', drill: 'kickstandThrow' },
   },
   {
     id: 'mb_rot_single_leg_stick_landing_rot_toss',
@@ -1067,13 +1029,8 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
       'Rushing the throw while still wobbling off balance from an unstabilized lateral landing.',
     phaseLabels: ['Lateral Hop', '1s Coiled Stick', 'Rotational Toss', '1-Leg Catch'],
     focusY: 0.94,
-    cameraRadius: 3.3,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_lateral_bound_deadstop_stick',
-      equip: 'medicine_ball',
-      variant: 0,
-    },
+    cameraRadius: 4.5,
+    motion: { family: 'racket_athletic_pro', drill: 'hopStickToss' },
   },
   // --- 1E. Rainbow Overhead Arc Slams & Split-Stance Diagonal Chop Slams (9) ---
   {
@@ -1268,13 +1225,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Split Base', 'Trail-Shoulder Reach', 'Cross-Thigh Spike', 'Re-Stack Split'],
     focusY: 0.94,
     cameraRadius: 3.2,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_split_stance_anti_rotation_chop',
-      equip: 'medicine_ball',
-      variant: 0,
-      rom: 1.1,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'leadHipSlam' },
   },
   {
     id: 'slamball_core_split_trail_hip_diagonal_slam',
@@ -1309,13 +1260,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Anchor Front Foot', 'Lead-Shoulder Load', 'Open-Side Spike', 'Return Center'],
     focusY: 0.94,
     cameraRadius: 3.2,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_split_stance_anti_rotation_chop',
-      equip: 'medicine_ball',
-      variant: 1,
-      rom: 1.1,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'trailHipSlam' },
   },
   {
     id: 'slamball_core_step_back_lunge_chop_slam',
@@ -2006,13 +1951,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Hover Split', 'High Load', 'Diagonal Whip', '2s Hover Freeze'],
     focusY: 0.9,
     cameraRadius: 3.2,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_split_stance_anti_rotation_chop',
-      equip: 'medicine_ball',
-      variant: 0,
-      isHold: true,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'fakeChopStop' },
   },
 
   // =========================================================================

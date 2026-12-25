@@ -19,7 +19,7 @@ export type TennisPickleballProSpec = {
 };
 
 function scriptFor(spec: TennisPickleballProSpec): Script {
-  const make: () => Script = DRILLS[spec.drill] ?? DRILLS.splitForehand; // TEMP-WIP
+  const make: () => Script = DRILLS[spec.drill];
   const script = make();
   return spec.left ? { ...script, mirror: true } : script;
 }

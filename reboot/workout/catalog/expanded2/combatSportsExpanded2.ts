@@ -3661,13 +3661,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Split Hinge', 'Back Coil', 'Hip Clear', 'Toss'],
     focusY: 0.92,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_rotational_medball_scoop_catch',
-      equip: 'medicine_ball',
-      variant: 0,
-      loopSec: 2.3,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'golfToss' },
   },
   {
     id: 'golf_banded_downswing_acceleration',
