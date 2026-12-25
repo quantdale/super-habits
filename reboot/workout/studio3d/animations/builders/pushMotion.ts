@@ -38,6 +38,14 @@ import {
   type OverheadPushSpec,
 } from '@/reboot/workout/studio3d/animations/builders/push/overhead';
 import {
+  createPlancheLeanEvaluator,
+  createPlyoPushUpEvaluator,
+  createPushUpEvaluator,
+  type PlancheLeanSpec,
+  type PlyoPushUpSpec,
+  type PushUpSpec,
+} from '@/reboot/workout/studio3d/animations/builders/push/pushups';
+import {
   createSupinePushEvaluator,
   type SupinePushSpec,
 } from '@/reboot/workout/studio3d/animations/builders/push/supine';
@@ -82,7 +90,10 @@ export type PushMotionSpec =
   | OverheadPushSpec
   | LandminePushSpec
   | HorizontalPushSpec
-  | MachinePushSpec;
+  | MachinePushSpec
+  | PushUpSpec
+  | PlyoPushUpSpec
+  | PlancheLeanSpec;
 
 type LegacyPushSpec = {
   posture: PushPosture;
@@ -128,6 +139,12 @@ export function createPushEvaluator(spec: PushMotionSpec): ExerciseEvaluator {
         return createHorizontalPushEvaluator(spec);
       case 'machine':
         return createMachinePushEvaluator(spec);
+      case 'pushup':
+        return createPushUpEvaluator(spec);
+      case 'plyo_pushup':
+        return createPlyoPushUpEvaluator(spec);
+      case 'planche_lean':
+        return createPlancheLeanEvaluator(spec);
     }
   }
   const {

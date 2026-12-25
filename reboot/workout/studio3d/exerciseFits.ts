@@ -682,6 +682,60 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     chest: [0, -0.076, 0.007],
     footL: [0, 0, 0.053],
   },
+  banded_resisted_push_up: {
+    chest: [0, -0.015, -0.06],
+    pelvis: [0, -0.015, -0.045],
+    footL: [0, 0, -0.045],
+    footR: [0, 0, -0.045],
+  },
+  typewriter_push_up: {
+    pelvis: [0, 0.023, 0],
+  },
+  parallette_deep_push_up: {
+    chest: [0, 0.037, 0],
+    pelvis: [0, 0.007, 0],
+  },
+  parallette_deficit_pause_push_up: {
+    chest: [0, 0.037, 0],
+    pelvis: [0, 0.007, 0],
+  },
+  parallette_decline_push_up: {
+    footL: [0, 0.016, 0],
+    footR: [0, 0.016, 0],
+  },
+  ring_wide_fly_push_up: {
+    elbowL: [-0.6, -0.23, 0],
+    elbowR: [0.6, -0.23, 0],
+  },
+  ring_rto_push_up: {
+    elbowL: [-1.2, 0, 0],
+    elbowR: [1.2, 0, 0],
+    chest: [0, 0.015, 0.022],
+    pelvis: [0, 0, 0.015],
+  },
+  ring_bulgarian_push_up: {
+    elbowL: [-0.53, -0.3, 0],
+    elbowR: [0.53, -0.3, 0],
+  },
+  ring_decline_push_up: {
+    footL: [0, 0.016, 0],
+    footR: [0, 0.016, 0],
+    elbowL: [-0.6, -0.6, 0.45],
+    elbowR: [0.6, -0.6, 0.45],
+  },
+  ring_archer_push_up: {
+    elbowL: [-0.45, 0, 0],
+    elbowR: [0.45, 0, 0],
+  },
+  hands_elevated_box_push_up: {
+    pelvis: [0, 0.008, 0],
+  },
+  parallette_deep_deficit_push_up: {
+    chest: [0, 0.03, 0],
+  },
+  explosive_box_plyo_push_up: {
+    pelvis: [0, 0.008, 0],
+  },
   close_grip_chin_up: {
     elbowL: [0, 0.53, 0],
     elbowR: [0, 0.53, 0],
@@ -758,6 +812,10 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     head: [0, -0.023, 0],
   },
   elevated_feet_pike_push_up: {
+    footL: [0, 0.015, 0],
+    footR: [0, 0.015, 0],
+  },
+  pseudo_planche_shoulder_lean: {
     footL: [0, 0.015, 0],
     footR: [0, 0.015, 0],
   },
@@ -970,10 +1028,9 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     footL: [0, 0.045, 0],
     footR: [0, 0.045, 0],
   },
-  bar_bodyweight_skull_crusher: {
-    chest: [0, 0, 0.008],
-    elbowL: [-0.6, 0, 0],
-    elbowR: [0.6, 0, 0],
+  parallette_triceps_dip: {
+    chest: [0, 0.053, 0],
+    pelvis: [0, 0.023, 0],
   },
   seated_reverse_dumbbell_curl: {
     pelvis: [0, 0, 0.015],
