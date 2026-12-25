@@ -2098,7 +2098,7 @@ export const LEG_EXERCISES: readonly ExerciseDemoEntry[] = [
       'tibialis posterior calf raise',
     ],
     bodyPart: 'legs',
-    equipment: 'bodyweight',
+    equipment: 'medicine ball',
     trainingStyle: 'Mobility',
     movementPattern: 'Isolation',
     primaryMuscles: ['calves'],

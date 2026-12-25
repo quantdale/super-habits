@@ -864,13 +864,6 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     handR: [0.03, 0, 0],
     pelvis: [0, 0.015, -0.007],
   },
-  tall_kneeling_db_curl: {
-    pelvis: [0, 0, 0.015],
-    handL: [0.015, 0, 0],
-    handR: [-0.015, 0, 0],
-    footL: [0.023, 0, 0],
-    footR: [-0.023, 0, 0],
-  },
   cable_drag_curl: {
     pelvis: [0, 0, -0.008],
     chest: [0, 0, -0.015],
@@ -880,17 +873,6 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     chest: [0, 0.06, 0],
     footL: [-0.043, 0, -0.051],
     footR: [0.043, 0, -0.051],
-  },
-  kneeling_cable_curl: {
-    footL: [0.06, 0, -0.06],
-    footR: [-0.06, 0, -0.06],
-    pelvis: [0, 0, -0.09],
-    kneeL: [0.3, 0, -0.08],
-    kneeR: [-0.3, 0, -0.08],
-  },
-  lying_floor_cable_curl: {
-    footL: [0, 0.06, 0.038],
-    footR: [0, 0.06, 0.038],
   },
   close_grip_bicep_chin_up: {
     elbowL: [0, 0.53, 0],
@@ -949,17 +931,9 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     chest: [0, 0.015, 0.075],
     pelvis: [0, 0.015, 0],
   },
-  kettlebell_floor_triceps_ext: {
-    head: [0, -0.03, -0.015],
-  },
   plate_overhead_triceps_ext: {
     chest: [0, 0, -0.015],
     head: [0, -0.023, 0],
-  },
-  kneeling_cable_overhead_triceps_ext: {
-    pelvis: [0, 0, 0.015],
-    footL: [0.023, 0, 0],
-    footR: [-0.023, 0, 0],
   },
   dual_cable_triceps_kickback: {
     pelvis: [0, 0.045, -0.075],
@@ -1285,9 +1259,6 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   single_leg_medicine_ball_wall_catch: {
     chest: [0, 0, -0.015],
   },
-  single_leg_medicine_ball_rotation_balance: {
-    chest: [0, 0, -0.015],
-  },
   single_leg_medicine_ball_figure_eight: {
     chest: [0, 0, -0.015],
   },
@@ -1503,12 +1474,6 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     handR: [-0.09, 0, 0],
     chest: [0, -0.007, 0.015],
   },
-  narrow_grip_bar_bodyweight_skull_crusher: {
-    pelvis: [0, 0.016, 0.037],
-    chest: [0, 0.038, 0.037],
-    footL: [-0.007, 0, 0.016],
-    footR: [0.007, 0, 0.016],
-  },
   seated_dumbbell_waiter_curl: {
     handL: [-0.03, 0.045, 0.06],
     handR: [0.03, 0.045, 0.06],
@@ -1516,32 +1481,6 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     footR: [-0.023, 0, -0.038],
     pelvis: [0, 0, -0.023],
     chest: [0, 0, 0.015],
-  },
-  half_kneeling_single_arm_cable_curl: {
-    footL: [0.045, 0, 0],
-    footR: [-0.076, 0, 0],
-    kneeL: [0, 0.15, 0],
-  },
-  half_kneeling_dual_cable_curl: {
-    footL: [0.06, 0, -0.06],
-    footR: [-0.06, 0, -0.06],
-    pelvis: [0, 0, -0.09],
-    kneeL: [0.3, 0, -0.08],
-    kneeR: [-0.3, 0, -0.08],
-  },
-  tall_kneeling_cable_rope_hammer_curl: {
-    kneeL: [0.15, -0.6, -0.6],
-    kneeR: [-0.15, -0.6, -0.6],
-  },
-  half_kneeling_dumbbell_hammer_curl: {
-    pelvis: [0, 0, 0.015],
-    footL: [0.023, 0, 0],
-    footR: [-0.023, 0, 0],
-  },
-  tall_kneeling_band_bicep_curl: {
-    pelvis: [0, 0, 0.015],
-    footL: [0.023, 0, 0],
-    footR: [-0.023, 0, 0],
   },
   seated_incline_bayesian_cable_curl: {
     footL: [0, 0.06, 0.038],
@@ -1556,25 +1495,12 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     pelvis: [0, 0.015, 0.046],
     chest: [0, 0, 0.06],
   },
-  kneeling_dual_cable_katana_ext: {
-    pelvis: [0, 0, 0.015],
-    footL: [0.023, 0, 0],
-    footR: [-0.023, 0, 0],
-  },
-  decline_straight_bar_skull_crusher: {
-    handL: [0.045, 0, 0],
-    handR: [-0.045, 0, 0],
-  },
   incline_cable_straight_bar_skull_crusher: {
     head: [0, -0.06, 0.06],
     footL: [0, 0.06, 0.046],
     footR: [0, 0.06, 0.046],
     chest: [0, -0.03, 0],
     pelvis: [0, 0, 0.008],
-  },
-  paused_stretch_ez_bar_skull_crusher: {
-    pelvis: [0, 0.015, 0.046],
-    chest: [0, 0, 0.06],
   },
   chair_seated_alternating_band_hammer_curl: {
     pelvis: [0, 0, 0.015],
@@ -1621,9 +1547,6 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   pfps_lateral_heel_tap_step_down: {
     footL: [0.008, 0.038, 0],
   },
-  pfps_posterolateral_reach_step_down: {
-    footL: [0.015, 0.045, 0],
-  },
   banded_rnt_valgus_correction_step_down: {
     footL: [0.015, 0.045, 0],
   },
@@ -1645,9 +1568,6 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   },
   counterbalance_plate_shrimp_squat: {
     chest: [0, 0, -0.008],
-  },
-  elevated_deficit_skater_squat: {
-    pelvis: [0, 0, -0.045],
   },
   landmine_curtsy_lunge: {
     pelvis: [0, 0, -0.03],
@@ -1677,15 +1597,7 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     elbowL: [-0.6, 0, 0],
     kneeL: [-0.45, 0, 0],
   },
-  kb_ipsilateral_rack_bulgarian_split_squat: {
-    elbowL: [-0.6, 0, 0],
-    kneeL: [-0.45, 0, 0],
-  },
   kb_overhead_walking_lunge_turf: {
-    elbowL: [-0.3, 0, 0],
-    kneeL: [-0.6, 0, 0],
-  },
-  kb_bottoms_up_walking_lunge_turf: {
     elbowL: [-0.3, 0, 0],
     kneeL: [-0.6, 0, 0],
   },
@@ -1726,10 +1638,6 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   barbell_eccentric_box_step_down: {
     footL: [0.015, 0.045, 0],
   },
-  barbell_unilateral_suitcase_deadlift: {
-    pelvis: [0, 0.007, -0.06],
-    chest: [0, -0.008, -0.038],
-  },
   single_dumbbell_suitcase_deadlift: {
     pelvis: [0, 0.007, -0.06],
     chest: [0, -0.008, -0.038],
@@ -1737,10 +1645,6 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   single_kettlebell_suitcase_deadlift: {
     pelvis: [0, 0.006, -0.039],
     chest: [0, -0.002, -0.018],
-  },
-  deficit_suitcase_kettlebell_deadlift: {
-    pelvis: [0, 0.007, -0.031],
-    chest: [0, -0.008, -0.009],
   },
   isometric_ghd_parallel_hold: {
     footL: [0, -0.03, 0],
@@ -1882,9 +1786,6 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     pelvis: [0, 0, -0.03],
   },
   clin_foam_roller_rib_cage_side_roll: {
-    chest: [0, 0.06, 0],
-  },
-  clin_foam_roller_ql_side_tilt_release: {
     chest: [0, 0.06, 0],
   },
   clin_lacrosse_ball_interscapular_wall: {

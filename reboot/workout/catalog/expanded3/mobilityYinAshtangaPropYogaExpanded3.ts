@@ -2,10 +2,10 @@ import type { ExpandedExerciseSpec3 } from '@/reboot/workout/catalog/expanded3/t
 
 export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
   // =========================================================================
-  // 1. YIN YOGA LONG-HOLD CONNECTIVE-TISSUE ASANAS (75)
+  // 1. YIN YOGA LONG-HOLD CONNECTIVE-TISSUE ASANAS
   // =========================================================================
 
-  // --- Dragon Series: Hip-Flexor, Groin & Ankle Fascia (12) ---
+  // --- Dragon Series: Hip-Flexor, Groin & Ankle Fascia ---
   {
     id: 'yin_baby_dragon_low_lunge_hold',
     name: 'Yin Baby Dragon Low-Lunge Hold',
@@ -77,49 +77,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       kind: 'stretch_kneeling_hip_flexor',
       isHold: true,
       useYogaBlock: true,
-      rom: 0.85,
-    },
-  },
-  {
-    id: 'yin_high_flying_dragon_chest_lift',
-    name: 'Yin High-Flying Dragon Thigh-Braced Hold',
-    aliases: [
-      'yin dragon flying high',
-      'high flying dragon yin pose',
-      'upright yin dragon hip opener',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['quads', 'lower_back'],
-    secondaryMuscles: ['glutes', 'core', 'adductors'],
-    difficulty: 'Intermediate',
-    tempo: 'Hold 90-120s',
-    isHold: true,
-    unilateral: true,
-    tags: ['yin yoga', 'dragon', 'psoas', 'stomach meridian', 'fascia'],
-    description:
-      'Upright Yin Dragon resting forearms or palms atop the front knee to leverage upper-body weight downward through the rear hip flexor and anterior abdominal wall.',
-    formCues: [
-      'Stack palms or forearms comfortably on the front thigh to prop the ribcage upright above the sinking pelvis.',
-      'Keep the tailbone heavy while feeling gentle compression in the lumbar curve and deep tension in the rear psoas.',
-      'Relax the shoulders away from the ears and unclamp the jaw throughout the hold.',
-    ],
-    breathingCue:
-      'Send smooth inhalations into the front belly wall and let every exhale drop the hips.',
-    commonMistake: 'Forcing an aggressive backbend past the mild fascial compression edge.',
-    phaseLabels: [
-      'Prop On Front Thigh',
-      'Drop Pelvis Heavy',
-      'Breathe Into Psoas',
-      'Release Hands Down',
-    ],
-    motion: {
-      family: 'yoga_pilates',
-      kind: 'yoga_crescent_lunge',
-      isHold: true,
-      variant: 0,
       rom: 0.85,
     },
   },
@@ -198,43 +155,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     },
   },
   {
-    id: 'yin_winged_dragon_forearm_block',
-    name: 'Yin Winged Dragon Forearms on Yoga Block',
-    aliases: [
-      'block propped winged dragon yin',
-      'yin winged dragon on yoga block',
-      'forearm block winged dragon',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'yoga block',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['glutes', 'adductors'],
-    secondaryMuscles: ['quads', 'lower_back'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 90-180s',
-    isHold: true,
-    unilateral: true,
-    tags: ['yin yoga', 'winged dragon', 'yoga block', 'hip opener', 'long hold'],
-    description:
-      'Accessible Yin Winged Dragon resting the forearms on a yoga block inside the front leg so the hip socket opens passively without wrist fatigue.',
-    formCues: [
-      'Place a horizontal yoga block inside the front foot and rest both forearms across its flat surface.',
-      'Keep the front toes gently engaged as the knee opens outward to a calm 60-percent sensation level.',
-      'Remain motionless once settled so fascia creeps gradually rather than triggering stretch reflexes.',
-    ],
-    breathingCue: 'Maintain an unhurried 4-second inhale and 6-second exhale throughout the hold.',
-    commonMistake: 'Choosing a block setting so low that shoulders tense to keep from collapsing.',
-    phaseLabels: ['Set Forearm Block', 'Open Winged Knee', 'Hold Passive Creep', 'Walk Hands Tall'],
-    motion: {
-      family: 'mobility_balance',
-      kind: 'stretch_pigeon',
-      isHold: true,
-      useYogaBlock: true,
-      rom: 0.88,
-    },
-  },
-  {
     id: 'yin_twisted_dragon_thigh_press_open',
     name: 'Yin Twisted Dragon Thoracic Hip Opener',
     aliases: [
@@ -270,10 +190,11 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Unwind To Center',
     ],
     motion: {
-      family: 'mobility_balance',
-      kind: 'mob_worlds_greatest',
-      isHold: false,
-      rom: 0.72,
+      family: 'kinetic_mobility_fascia',
+      kind: 'mob_worlds_greatest_lunge_thoracic',
+      variant: 0,
+      isHold: true,
+      rom: 0.85,
     },
   },
   {
@@ -315,49 +236,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       kind: 'stretch_kneeling_hip_flexor',
       isHold: true,
       rom: 1.04,
-    },
-  },
-  {
-    id: 'yin_dragon_splits_prep_block_pelvis',
-    name: 'Yin Dragon Splits Prep with Pelvis Block',
-    aliases: [
-      'yin dragon splits block prep',
-      'supported yin split dragon hold',
-      'block under thigh yin dragon',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'yoga block',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['hamstrings', 'quads'],
-    secondaryMuscles: ['adductors', 'glutes'],
-    difficulty: 'Intermediate',
-    tempo: 'Hold 90-150s',
-    isHold: true,
-    unilateral: true,
-    tags: ['yin yoga', 'dragon splits', 'yoga block', 'hamstrings', 'psoas'],
-    description:
-      'Long-lever Yin Dragon lengthening the stride over a supportive yoga block placed beneath the front hamstring so both posterior and anterior lines relax safely.',
-    formCues: [
-      'Wedge a yoga block beneath the front proximal hamstring or gluteal fold before sliding the front heel forward.',
-      'Let full pelvic weight rest onto the block so neither leg needs to brace defensively against gravity.',
-      'Keep the torso calm and quiet over the front leg as the fascial chains adapt.',
-    ],
-    breathingCue: 'Exhale completely to release hamstring guarding into the block support.',
-    commonMistake:
-      'Hovering tensely half an inch above the block instead of resting fully onto it.',
-    phaseLabels: [
-      'Place Support Block',
-      'Slide Into Stride',
-      'Rest Pelvis Heavy',
-      'Draw Heel Back In',
-    ],
-    motion: {
-      family: 'mobility_balance',
-      kind: 'stretch_kneeling_hip_flexor',
-      isHold: true,
-      useYogaBlock: true,
-      rom: 0.98,
     },
   },
   {
@@ -428,55 +306,15 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     commonMistake: 'Resting directly on the kneecap apex rather than just above the patella.',
     phaseLabels: ['Pad Rear Knee', 'Flex Rear Shin', 'Sink Hip Forward', 'Lower Foot Slowly'],
     motion: {
-      family: 'mobility_balance',
-      kind: 'stretch_kneeling_couch',
+      family: 'kinetic_mobility_fascia',
+      kind: 'mob_couch_quad_hip_flexor',
+      variant: 0,
       isHold: true,
-      rom: 0.9,
-    },
-  },
-  {
-    id: 'yin_dragon_rebound_prone_stillness',
-    name: 'Yin Post-Dragon Prone Fascial Rebound',
-    aliases: [
-      'yin dragon rebound pose',
-      'prone yin hip rebound hold',
-      'post dragon crocodile stillness',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Recovery',
-    movementPattern: 'Warm-Up & Recovery',
-    primaryMuscles: ['lower_back', 'glutes'],
-    secondaryMuscles: ['quads', 'core'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 60-90s',
-    isHold: true,
-    tags: ['yin yoga', 'rebound', 'fascia hydration', 'prone', 'recovery'],
-    description:
-      'Essential Yin prone rebound lying flat on stacked palms immediately after a long Dragon hold so decompressed hip capsule tissues rehydrate in complete stillness.',
-    formCues: [
-      'Slide gently out of Dragon onto your belly and rest your forehead on stacked palms.',
-      'Turn heels slightly outward and toes inward to widen the sacrum and release gluteal tone.',
-      'Observe the warm circulatory flush through the hip crease without fidgeting.',
-    ],
-    breathingCue:
-      'Let natural belly breaths press softly into the mat and rebound into the lower back.',
-    commonMistake: 'Jumping immediately into Downward Dog and skipping tissue rehydration.',
-    phaseLabels: [
-      'Slide Prone Slowly',
-      'Stack Palms Flat',
-      'Feel Hip Rebound',
-      'Breathe In Stillness',
-    ],
-    motion: {
-      family: 'mobility_balance',
-      kind: 'rec_breathing_crocodile',
-      isHold: true,
-      rom: 0.8,
+      rom: 0.92,
     },
   },
 
-  // --- Swan & Sleeping Swan Series: Gluteal & Lateral Hip Capsule (8) ---
+  // --- Swan & Sleeping Swan Series: Gluteal & Lateral Hip Capsule ---
   {
     id: 'yin_proud_swan_upright_hip_hold',
     name: 'Yin Proud Swan Upright Fascial Hold',
@@ -503,53 +341,11 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     commonMistake: 'Forcing the front shin parallel to the mat front when the hip socket resists.',
     phaseLabels: ['Angle Front Shin', 'Walk Hands Back', 'Hold Proud Arch', 'Fold Forward Softly'],
     motion: {
-      family: 'mobility_balance',
-      kind: 'stretch_pigeon',
+      family: 'kinetic_mobility_fascia',
+      kind: 'mob_active_pigeon_hands_free_hinge',
+      variant: 1,
       isHold: true,
-      rom: 0.52,
-    },
-  },
-  {
-    id: 'yin_proud_swan_hands_on_blocks',
-    name: 'Yin Proud Swan Hands-on-Blocks Elevation',
-    aliases: [
-      'block supported yin proud swan',
-      'dual block upright swan yin',
-      'yin swan hands on yoga blocks',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'yoga block',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['glutes', 'quads'],
-    secondaryMuscles: ['lower_back', 'adductors'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 90-150s',
-    isHold: true,
-    unilateral: true,
-    tags: ['yin yoga', 'swan', 'yoga block', 'psoas', 'hip capsule'],
-    description:
-      'Block-assisted Yin Proud Swan elevating the hands on yoga blocks beside the hips to modulate pelvic weight and target the rear psoas gently.',
-    formCues: [
-      'Place yoga blocks under both palms beside your front shin and thigh to control how much weight drops into the hip.',
-      'Keep shoulders relaxed down while the pelvis remains level rather than rolling onto one hip.',
-      'Gradually lower block height only if sensation diminishes halfway through the hold.',
-    ],
-    breathingCue:
-      'Smooth nasal inhalations expand the lower ribs; slow exhales release the front glute.',
-    commonMistake: 'Collapsing sideways onto the front sitting bone and twisting the rear knee.',
-    phaseLabels: [
-      'Set Palm Blocks',
-      'Level Pelvis Weight',
-      'Sustain Upright Hold',
-      'Ease Out Slowly',
-    ],
-    motion: {
-      family: 'mobility_balance',
-      kind: 'stretch_pigeon',
-      isHold: true,
-      useYogaBlock: true,
-      rom: 0.48,
+      rom: 0.55,
     },
   },
   {
@@ -668,51 +464,11 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     commonMistake: 'Forcing the twist from the lower back when the hips tip sideways.',
     phaseLabels: ['Fold Into Swan', 'Thread Arm Under', 'Rest Temple & Hip', 'Unthread Gently'],
     motion: {
-      family: 'mobility_balance',
-      kind: 'mob_thread_needle',
+      family: 'kinetic_mobility_fascia',
+      kind: 'mob_quadruped_thoracic_reach_through',
+      variant: 0,
       isHold: true,
-      rom: 0.92,
-    },
-  },
-  {
-    id: 'yin_lateral_walking_sleeping_swan',
-    name: 'Yin Side-Walked Sleeping Swan QL Release',
-    aliases: [
-      'side reach sleeping swan yin',
-      'diagonal sleeping swan ql hold',
-      'lateral torso yin swan',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['glutes', 'obliques', 'lower_back'],
-    secondaryMuscles: ['back', 'adductors'],
-    difficulty: 'Intermediate',
-    tempo: 'Hold 90-150s',
-    isHold: true,
-    unilateral: true,
-    tags: ['yin yoga', 'sleeping swan', 'quadratus lumborum', 'lats', 'side body'],
-    description:
-      'Diagonal Yin Sleeping Swan walking both hands across toward the front knee side to add lateral quadratus lumborum and latissimus tension to the gluteal fold.',
-    formCues: [
-      'From folded Sleeping Swan, walk both hands 30 degrees diagonally over the front knee.',
-      'Anchor the opposite rear hip crease gently back to create long lateral waist traction.',
-      'Relax the head between the upper arms and settle into motionless breath.',
-    ],
-    breathingCue: 'Expand the lengthened side of the ribcage on each slow nasal inhale.',
-    commonMistake: 'Creeping so far sideways that the pelvis rolls completely onto one buttock.',
-    phaseLabels: [
-      'Fold Center First',
-      'Walk Hands Diagonal',
-      'Breathe Into Flank',
-      'Walk Back Center',
-    ],
-    motion: {
-      family: 'mobility_balance',
-      kind: 'stretch_pigeon',
-      isHold: true,
-      rom: 0.96,
+      rom: 0.95,
     },
   },
   {
@@ -751,40 +507,8 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       rom: 0.95,
     },
   },
-  {
-    id: 'yin_wall_eye_of_needle_passive_swan',
-    name: 'Yin Wall-Supported Supine Swan Hold',
-    aliases: ['wall yin swan pose', 'wall figure four yin long hold', 'hands free wall yin swan'],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Recovery',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['glutes'],
-    secondaryMuscles: ['lower_back', 'hamstrings'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 2-4m',
-    isHold: true,
-    unilateral: true,
-    tags: ['yin yoga', 'wall yoga', 'supine swan', 'hands free', 'piriformis'],
-    description:
-      'Effortless hands-free Yin Swan resting the bottom foot flat against a wall while lying supine so the arms and shoulders remain 100-percent passive for multi-minute holds.',
-    formCues: [
-      'Lie facing a wall at a distance where your bottom knee bends around 90 degrees with the sole planted on the wall.',
-      'Cross the opposite ankle over the distal thigh and open both arms wide on the floor palms-up.',
-      'Adjust hip-to-wall distance once at setup, then surrender into complete stillness.',
-    ],
-    breathingCue: 'Let effortless belly and rib breaths rise and fall with zero upper-body effort.',
-    commonMistake: 'Sitting so close to the wall that the sacrum curls high off the floor.',
-    phaseLabels: ['Plant Sole On Wall', 'Cross Ankle Over', 'Rest Arms Wide', 'Slide Foot Up Wall'],
-    motion: {
-      family: 'rehab_primal',
-      kind: 'rehab_restorative',
-      isHold: true,
-      rom: 0.85,
-    },
-  },
 
-  // --- Saddle & Half-Saddle Series: Quadriceps, Ankle & Thoracolumbar Fascia (7) ---
+  // --- Saddle & Half-Saddle Series: Quadriceps, Ankle & Thoracolumbar Fascia ---
   {
     id: 'yin_half_saddle_upright_quad_hold',
     name: 'Yin Half-Saddle Upright Ankle-Quad Hold',
@@ -827,50 +551,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     },
   },
   {
-    id: 'yin_half_saddle_forearm_recline',
-    name: 'Yin Half-Saddle Forearm-Supported Recline',
-    aliases: [
-      'forearm yin half saddle',
-      'elbow propped half saddle yin',
-      'intermediate yin half saddle',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['quads', 'lower_back'],
-    secondaryMuscles: ['core', 'chest'],
-    difficulty: 'Intermediate',
-    tempo: 'Hold 90-180s',
-    isHold: true,
-    unilateral: true,
-    tags: ['yin yoga', 'half saddle', 'rectus femoris', 'lumbar arch', 'long hold'],
-    description:
-      'Intermediate Yin Half-Saddle lowering onto both forearms behind the pelvis to deepen unilateral rectus-femoris and hip-flexor fascial traction.',
-    formCues: [
-      'Lower from palms onto both forearms behind your hips while keeping the folded knee anchored toward the mat.',
-      'Allow a natural sacral-lumbar arch without collapsing into sharp pinpoint spinal pain.',
-      'Keep the chin gently tucked or neutral so the anterior throat does not strain.',
-    ],
-    breathingCue:
-      'Inhale across the front hip bone and ribcage; exhale to soften thigh resistance.',
-    commonMistake:
-      'Throwing the head straight back and compressing the cervical spine for two minutes.',
-    phaseLabels: [
-      'Tuck One Heel Back',
-      'Lower To Forearms',
-      'Hold Quad Fascia',
-      'Press Up Via Elbows',
-    ],
-    motion: {
-      family: 'pilates_suspension',
-      kind: 'pilates_spine_arc_swan',
-      isHold: true,
-      variant: 0,
-      rom: 0.72,
-    },
-  },
-  {
     id: 'yin_half_saddle_full_supine_hold',
     name: 'Yin Half-Saddle Full Supine Psoas Hold',
     aliases: [
@@ -909,38 +589,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       kind: 'pilates_bridge_march',
       isHold: true,
       rom: 0.65,
-    },
-  },
-  {
-    id: 'yin_full_saddle_hands_back_entry',
-    name: 'Yin Saddle Pose Hands-Grounded Entry Hold',
-    aliases: ['yin saddle pose entry', 'hands back yin saddle hold', 'gentle bilateral saddle yin'],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['quads', 'lower_back'],
-    secondaryMuscles: ['chest', 'shoulders'],
-    difficulty: 'Intermediate',
-    tempo: 'Hold 90-120s',
-    isHold: true,
-    tags: ['yin yoga', 'saddle pose', 'quads', 'ankles', 'sacral fascia'],
-    description:
-      'Accessible bilateral Yin Saddle sitting on or between the heels and leaning backward onto grounded palms to stress the anterior ankles, quads, and lumbar fascia safely.',
-    formCues: [
-      'Sit between or atop the heels with knees hip-width or comfortably parted according to hip anatomy.',
-      'Place both palms flat behind your feet and lean torso weight back until your calm first edge appears.',
-      'Keep the chest open and shoulder blades gliding smoothly down the ribs.',
-    ],
-    breathingCue: 'Inhale gently into the upper chest; exhale to let the front thighs lengthen.',
-    commonMistake:
-      'Forcing heels outside the hips when sitting directly on the heels suits your knees better.',
-    phaseLabels: ['Settle On Shins', 'Plant Palms Behind', 'Hold Calm Lean', 'Walk Torso Upright'],
-    motion: {
-      family: 'yoga_pilates',
-      kind: 'yoga_camel',
-      isHold: true,
-      rom: 0.55,
     },
   },
   {
@@ -1070,7 +718,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     },
   },
 
-  // --- Shoelace, Half-Shoelace & Square (Firelog Yin) Series (10) ---
+  // --- Shoelace, Half-Shoelace & Square (Firelog Yin) Series ---
   {
     id: 'yin_full_shoelace_upright_hip_hold',
     name: 'Yin Shoelace Pose Upright Outer-Hip Hold',
@@ -1148,44 +796,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       kind: 'yoga_seated_fold',
       isHold: true,
       rom: 0.85,
-    },
-  },
-  {
-    id: 'yin_shoelace_forehead_on_block',
-    name: 'Yin Shoelace Forward Fold on Yoga Block',
-    aliases: [
-      'block supported yin shoelace',
-      'yin shoelace brow on block',
-      'propped shoelace yin fold',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'yoga block',
-    trainingStyle: 'Recovery',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['glutes', 'lower_back'],
-    secondaryMuscles: ['traps', 'adductors'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 2-3m',
-    isHold: true,
-    unilateral: true,
-    tags: ['yin yoga', 'shoelace', 'yoga block', 'cervical support', 'long hold'],
-    description:
-      'Cervical-friendly Yin Shoelace standing a yoga block on the top knee or floor in front of the shins to support the head weight during a three-minute fold.',
-    formCues: [
-      'Stand a yoga block ahead of the stacked knees or propped stably at a height where the forehead meets it effortlessly.',
-      'Let the posterior neck lengthen without hanging unsupported in midair.',
-      'Lower the block one setting halfway through the hold only if your body naturally invites more space.',
-    ],
-    breathingCue:
-      'Slow, quiet nasal exhales settle the nervous system as the forehead rests still.',
-    commonMistake: 'Balancing the block precariously so your shoulders stay tense guarding it.',
-    phaseLabels: ['Set Stable Block', 'Rest Brow On Block', 'Yield Outer Hips', 'Walk Hands Back'],
-    motion: {
-      family: 'yoga_pilates',
-      kind: 'yoga_seated_fold',
-      isHold: true,
-      useYogaBlock: true,
-      rom: 0.8,
     },
   },
   {
@@ -1306,50 +916,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     },
   },
   {
-    id: 'yin_half_shoelace_block_under_seat',
-    name: 'Yin Half-Shoelace Pelvis-Elevated on Block',
-    aliases: [
-      'seat elevated yin half shoelace',
-      'block seated half shoelace yin',
-      'pelvic tilt block half shoelace',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'yoga block',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['hamstrings', 'glutes'],
-    secondaryMuscles: ['lower_back', 'adductors'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 90-180s',
-    isHold: true,
-    unilateral: true,
-    tags: ['yin yoga', 'half shoelace', 'yoga block', 'posterior tilt relief', 'hamstrings'],
-    description:
-      'Pelvis-elevated Yin Half-Shoelace sitting on the front edge of a low yoga block so tight hamstrings tilt anteriorly without overloading lumbar discs.',
-    formCues: [
-      'Sit perched near the front edge of a flat yoga block before extending the bottom leg and stacking the top knee.',
-      'Keep a micro-softness behind the extended knee so tension stays in the hamstring belly rather than behind the joint.',
-      'Rest hands alongside the shin and fold only to a quiet, sustainable first edge.',
-    ],
-    breathingCue:
-      'Maintain steady, effortless nasal breaths as the elevated pelvis tips gently forward.',
-    commonMistake:
-      'Sitting far back on the block so its front edge presses uncomfortably into the hamstrings.',
-    phaseLabels: [
-      'Perch On Low Block',
-      'Cross Top Thigh',
-      'Tip Pelvis Softly',
-      'Uncross With Care',
-    ],
-    motion: {
-      family: 'yoga_pilates',
-      kind: 'yoga_janu_sirsasana',
-      isHold: true,
-      useYogaBlock: true,
-      rom: 0.78,
-    },
-  },
-  {
     id: 'yin_square_pose_upright_shin_stack',
     name: 'Yin Square Pose Stacked-Shin Long Hold',
     aliases: [
@@ -1434,51 +1000,8 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       rom: 0.95,
     },
   },
-  {
-    id: 'yin_square_pose_knee_gap_block_wedge',
-    name: 'Yin Square Pose Knee-Supported Block Wedge',
-    aliases: [
-      'block wedged yin square pose',
-      'knee supported square pose yin',
-      'yoga block gap yin square',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'yoga block',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['glutes'],
-    secondaryMuscles: ['adductors', 'lower_back'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 90-180s',
-    isHold: true,
-    unilateral: true,
-    tags: ['yin yoga', 'square pose', 'yoga block', 'knee support', 'glutes'],
-    description:
-      'Joint-friendly Yin Square tucking a yoga block cleanly into the space between the top knee and bottom ankle so tight hips can completely let go without guarding.',
-    formCues: [
-      'Slide a yoga block between the elevated top knee and the bottom ankle or floor in front of the shin.',
-      'Allow the top leg weight to rest solidly onto the block so hip rotators stop contracting defensively.',
-      'Maintain calm upright or lightly inclined posture with relaxed hands.',
-    ],
-    breathingCue:
-      'Slow 5-second inhales and 7-second exhales invite deep outer-hip release onto the block.',
-    commonMistake: 'Leaving the top knee floating unsupported high in the air for three minutes.',
-    phaseLabels: [
-      'Stack Shins Gently',
-      'Wedge Block Under Knee',
-      'Release Hip Guarding',
-      'Remove Block & Uncross',
-    ],
-    motion: {
-      family: 'yoga_pilates',
-      kind: 'yoga_seated_asana',
-      isHold: true,
-      useYogaBlock: true,
-      rom: 0.72,
-    },
-  },
 
-  // --- Caterpillar, Butterfly, Half-Butterfly & Dragonfly Straddle Yin (12) ---
+  // --- Caterpillar, Butterfly, Half-Butterfly & Dragonfly Straddle Yin ---
   {
     id: 'yin_caterpillar_rounded_spine_fold',
     name: 'Yin Caterpillar Rounded-Spine Posterior Melt',
@@ -1563,48 +1086,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     },
   },
   {
-    id: 'yin_caterpillar_bent_knee_lumbar_ease',
-    name: 'Yin Soft-Knee Caterpillar Lumbar Decompression',
-    aliases: [
-      'bent knee yin caterpillar',
-      'sciatic safe yin caterpillar fold',
-      'soft knee caterpillar lumbar release',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Recovery',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['lower_back', 'hamstrings'],
-    secondaryMuscles: ['back', 'glutes'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 2-3m',
-    isHold: true,
-    tags: ['yin yoga', 'caterpillar', 'lumbar friendly', 'hamstrings', 'beginner'],
-    description:
-      'Sciatic- and disc-conscious Yin Caterpillar keeping a generous bend in both knees so the pelvis tips forward effortlessly and drapes the belly onto the thighs.',
-    formCues: [
-      'Bend both knees enough that your lower ribs contact or hover warmly over the thighs without lumbar strain.',
-      'Slide forearms loosely beneath the knee creases or rest palms beside the ankles.',
-      'Allow heels to inch forward only a centimeter at a time if posterior tension melts freely.',
-    ],
-    breathingCue:
-      'Feel the belly press gently against the tops of the thighs on every soft inhale.',
-    commonMistake:
-      'Forcing the knees straight prematurely and rounding solely from the lower lumbar discs.',
-    phaseLabels: [
-      'Bend Knees Generously',
-      'Drape Ribs To Thighs',
-      'Melt Back Fascia',
-      'Walk Hands Up',
-    ],
-    motion: {
-      family: 'mobility_balance',
-      kind: 'stretch_seated_hamstring',
-      isHold: true,
-      rom: 0.72,
-    },
-  },
-  {
     id: 'yin_butterfly_long_diamond_fold',
     name: 'Yin Long-Diamond Butterfly Passive Fold',
     aliases: [
@@ -1643,48 +1124,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       kind: 'stretch_seated_butterfly',
       isHold: true,
       rom: 0.9,
-    },
-  },
-  {
-    id: 'yin_butterfly_block_under_forehead',
-    name: 'Yin Butterfly Pose Forehead on Yoga Block',
-    aliases: [
-      'block supported yin butterfly',
-      'yin diamond butterfly with block',
-      'brow propped yin butterfly',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'yoga block',
-    trainingStyle: 'Recovery',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['adductors', 'lower_back'],
-    secondaryMuscles: ['traps', 'glutes'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 2-4m',
-    isHold: true,
-    tags: ['yin yoga', 'butterfly', 'yoga block', 'restorative', 'groin'],
-    description:
-      'Supported Yin Butterfly standing a yoga block inside the foot arches to catch the forehead so the cervical spine and jaw relax completely during multi-minute holds.',
-    formCues: [
-      'Stand a yoga block upright on the mat just inside your diamond-shaped feet.',
-      'Round forward gently until the forehead rests stably on the padded block edge.',
-      'Unclench the teeth and let both knees drop outward solely under their own weight.',
-    ],
-    breathingCue: 'Quiet 4-in, 7-out nasal breathing guides the nervous system into deep rest.',
-    commonMistake:
-      'Resting the block directly atop the fragile foot bones instead of on the mat inside them.',
-    phaseLabels: [
-      'Stand Block Inside Feet',
-      'Round Into Support',
-      'Release Inner Thighs',
-      'Sit Up & Draw Knees In',
-    ],
-    motion: {
-      family: 'mobility_balance',
-      kind: 'stretch_seated_butterfly',
-      isHold: true,
-      useYogaBlock: true,
-      rom: 0.85,
     },
   },
   {
@@ -1728,48 +1167,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       isHold: true,
       variant: 0,
       rom: 0.9,
-    },
-  },
-  {
-    id: 'yin_half_butterfly_rounded_center_fold',
-    name: 'Yin Half-Butterfly Rounded Center Fold',
-    aliases: [
-      'yin half butterfly center fold',
-      'center drape half butterfly yin',
-      'yin single leg butterfly fold',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['hamstrings', 'adductors', 'lower_back'],
-    secondaryMuscles: ['glutes', 'back'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 2-3m',
-    isHold: true,
-    unilateral: true,
-    tags: ['yin yoga', 'half butterfly', 'adductors', 'hamstrings', 'long hold'],
-    description:
-      'Asymmetrical Yin Half-Butterfly folding straight down the center aisle between the bent inner knee and angled extended leg rather than squaring over the shin.',
-    formCues: [
-      'Draw one sole toward the inner thigh and angle the extended leg slightly outward comfortably.',
-      'Fold directly forward between the two legs with a soft rounded spine and palms face-up.',
-      'Allow the extended leg to roll softly outward or inward wherever it naturally relaxes.',
-    ],
-    breathingCue: 'Exhale tension out of the medial hamstring and opposite quadratus lumborum.',
-    commonMistake:
-      'Twisting rigidly to square over the foot when folding down the center feels freer.',
-    phaseLabels: [
-      'Set Half-Butterfly',
-      'Fold Down Center',
-      'Turn Palms Face-Up',
-      'Walk Torso Upright',
-    ],
-    motion: {
-      family: 'yoga_pilates',
-      kind: 'yoga_janu_sirsasana',
-      isHold: true,
-      rom: 0.85,
     },
   },
   {
@@ -1893,49 +1290,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     },
   },
   {
-    id: 'yin_dragonfly_straddle_block_rest',
-    name: 'Yin Dragonfly Straddle Chest-to-Block Hold',
-    aliases: [
-      'block supported yin dragonfly',
-      'yin straddle fold on yoga block',
-      'propped dragonfly yin pose',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'yoga block',
-    trainingStyle: 'Recovery',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['adductors', 'hamstrings'],
-    secondaryMuscles: ['lower_back', 'traps'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 3-5m',
-    isHold: true,
-    tags: ['yin yoga', 'dragonfly', 'yoga block', 'straddle', 'supported'],
-    description:
-      'Supported Yin Dragonfly placing a tall yoga block out in front of the straddle to catch the forehead or forearms so tight adductors yield without spinal strain.',
-    formCues: [
-      'Place a yoga block centrally ahead of your pelvis at tall or medium height.',
-      'Lean forward until your forehead or crossed forearms rest comfortably atop the block.',
-      'Keep kneecaps pointing generally skyward without clenching the quadriceps.',
-    ],
-    breathingCue:
-      'Long 6-second nasal exhales invite the pelvis to tip gradually toward the block.',
-    commonMistake:
-      'Rounding hard from a tucked pelvis; sit on a second folded blanket if hips tip backward.',
-    phaseLabels: [
-      'Set Center Block',
-      'Rest Forehead Down',
-      'Soften Groin Line',
-      'Walk Hands Back In',
-    ],
-    motion: {
-      family: 'mobility_balance',
-      kind: 'stretch_seated_pancake',
-      isHold: true,
-      useYogaBlock: true,
-      rom: 0.82,
-    },
-  },
-  {
     id: 'yin_dragonfly_lateral_hamstring_drape',
     name: 'Yin Dragonfly Side-Reach Over Single Leg',
     aliases: [
@@ -1970,14 +1324,15 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Walk Through Center',
     ],
     motion: {
-      family: 'mobility_balance',
-      kind: 'stretch_seated_pancake',
+      family: 'yoga_pilates',
+      kind: 'yoga_janu_sirsasana',
       isHold: true,
-      rom: 0.78,
+      variant: 1,
+      rom: 0.92,
     },
   },
 
-  // --- Melting Heart, Banana, Deer, Dangling, Frog, Snail, Twisted Roots & Sphinx-to-Seal (26) ---
+  // --- Melting Heart, Banana, Deer, Dangling, Frog, Snail, Twisted Roots & Sphinx-to-Seal ---
   {
     id: 'yin_melting_heart_anahatasana_hold',
     name: 'Yin Melting Heart Pose (Anahatasana Long Hold)',
@@ -2014,48 +1369,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       kind: 'stretch_childs_pose',
       isHold: true,
       rom: 0.95,
-    },
-  },
-  {
-    id: 'yin_melting_heart_hands_on_blocks',
-    name: 'Yin Melting Heart Palms-Elevated on Blocks',
-    aliases: [
-      'block elevated yin melting heart',
-      'dual block anahatasana yin',
-      'yin lat opener hands on blocks',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'yoga block',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['back', 'shoulders', 'triceps'],
-    secondaryMuscles: ['chest', 'core'],
-    difficulty: 'Intermediate',
-    tempo: 'Hold 90-150s',
-    isHold: true,
-    tags: ['yin yoga', 'melting heart', 'yoga block', 'lats', 'thoracic'],
-    description:
-      'Elevated Yin Melting Heart resting palms or elbows on low yoga blocks ahead of the mat to deepen latissimus dorsi and long-head triceps fascial traction.',
-    formCues: [
-      'Place two flat yoga blocks shoulder-width apart ahead of you and rest palms or distal forearms on them.',
-      'Keep the lower ribs softly supported so the extension concentrates in the stiff mid-thoracic vertebrae.',
-      'Back down to floor level immediately if numbness or tingling radiates down the arms.',
-    ],
-    breathingCue: 'Inhale into the side armpits and lats; exhale to let the breastbone sink.',
-    commonMistake:
-      'Dumping all motion into an over-arched lumbar spine instead of thoracic opening.',
-    phaseLabels: [
-      'Place Flat Blocks',
-      'Keep Thighs Vertical',
-      'Sink Heart Through Arms',
-      'Slide Hips To Heels',
-    ],
-    motion: {
-      family: 'mobility_balance',
-      kind: 'stretch_childs_pose',
-      isHold: true,
-      useYogaBlock: true,
-      rom: 0.92,
     },
   },
   {
@@ -2136,8 +1449,9 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Unthread With Control',
     ],
     motion: {
-      family: 'mobility_balance',
-      kind: 'mob_thread_needle',
+      family: 'kinetic_mobility_fascia',
+      kind: 'mob_quadruped_thoracic_reach_through',
+      variant: 1,
       isHold: true,
       rom: 0.96,
     },
@@ -2256,11 +1570,11 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Lean Back To Switch',
     ],
     motion: {
-      family: 'barre_taichi',
-      kind: 'barre_pretzel_seat',
-      isHold: true,
+      family: 'kinetic_mobility_fascia',
+      kind: 'mob_90_90_hip_switch_liftoff',
       variant: 0,
-      rom: 0.6,
+      isHold: true,
+      rom: 0.9,
     },
   },
   {
@@ -2295,10 +1609,11 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Press Up Smoothly',
     ],
     motion: {
-      family: 'mobility_balance',
-      kind: 'mob_ninety_ninety',
+      family: 'kinetic_mobility_fascia',
+      kind: 'mob_90_90_hip_switch_liftoff',
+      variant: 1,
       isHold: true,
-      rom: 0.9,
+      rom: 0.95,
     },
   },
   {
@@ -2345,48 +1660,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     },
   },
   {
-    id: 'yin_reclined_deer_backward_quad_lean',
-    name: 'Yin Reclined Deer Lean-Back Quad Fascia Hold',
-    aliases: [
-      'reclined deer pose yin',
-      'leaning back yin deer quad stretch',
-      'half saddle deer hybrid yin',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['quads', 'adductors'],
-    secondaryMuscles: ['lower_back', 'core'],
-    difficulty: 'Intermediate',
-    tempo: 'Hold 90-150s',
-    isHold: true,
-    unilateral: true,
-    tags: ['yin yoga', 'reclined deer', 'internal rotation', 'quads', 'psoas'],
-    description:
-      'Anterior-hip Yin Reclined Deer walking the hands or forearms backward away from the 90/90 legs to stretch the internally rotated rear quadriceps and tensor fasciae latae.',
-    formCues: [
-      'Place palms or forearms on the mat behind your pelvis from a 90/90 Deer base.',
-      'Allow the rear hip crease and inner quad to lengthen without letting the rear knee lift painfully.',
-      'Keep the gaze soft toward the horizon or ceiling without dropping the head back.',
-    ],
-    breathingCue:
-      'Smooth nasal inhales expand the lower belly; slow exhales soften the rear hip crease.',
-    commonMistake: 'Reclining flat when the rear medial knee feels twisted.',
-    phaseLabels: [
-      'Set 90/90 Base',
-      'Lean Onto Rear Hands',
-      'Lengthen Rear Hip',
-      'Walk Upright Slowly',
-    ],
-    motion: {
-      family: 'mobility_balance',
-      kind: 'mob_ninety_ninety',
-      isHold: true,
-      rom: 0.7,
-    },
-  },
-  {
     id: 'yin_dangling_ragdoll_elbow_clasp',
     name: 'Yin Dangling Pose Bent-Knee Ragdoll Decompression',
     aliases: [
@@ -2428,45 +1701,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     },
   },
   {
-    id: 'yin_dangling_sway_thoracolumbar_release',
-    name: 'Yin Dangling Gentle Pendulum Fascia Sway',
-    aliases: [
-      'swaying yin dangling pose',
-      'pendulum ragdoll yin unwind',
-      'gentle lateral dangling yin',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Recovery',
-    movementPattern: 'Warm-Up & Recovery',
-    primaryMuscles: ['lower_back', 'hamstrings'],
-    secondaryMuscles: ['obliques', 'back'],
-    difficulty: 'Beginner',
-    tempo: '4-1-4-1',
-    tags: ['yin yoga', 'dangling', 'thoracolumbar fascia', 'decompression', 'unwind'],
-    description:
-      'Unhurried Yin Dangling preparation drifting the clasped elbows in slow millimeter-scale arcs from ankle to ankle before settling into pure stillness.',
-    formCues: [
-      'Maintain soft bent knees and belly-to-thigh contact so the lower back feels completely safe.',
-      'Let the folded torso drift like heavy kelp in slow water across a narrow arc around the shins.',
-      'Pause into stillness for the final minute before bending deeply into a squat to exit.',
-    ],
-    breathingCue: 'Let slow, continuous nasal breaths set the unhurried pace of each gentle arc.',
-    commonMistake: 'Bouncing up and down ballistically instead of drifting smoothly.',
-    phaseLabels: [
-      'Fold Over Soft Knees',
-      'Drift Left Ankle',
-      'Drift Right Ankle',
-      'Settle Center & Rise',
-    ],
-    motion: {
-      family: 'yoga_pilates',
-      kind: 'yoga_wide_fold',
-      isHold: false,
-      rom: 0.65,
-    },
-  },
-  {
     id: 'yin_squat_dangling_transition_cycle',
     name: 'Yin Yogi-Squat to Dangling Connective Cycle',
     aliases: [
@@ -2505,44 +1739,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       isHold: false,
       variant: 0,
       rom: 0.68,
-    },
-  },
-  {
-    id: 'yin_wide_frog_tadpole_groin_melt',
-    name: 'Yin Tadpole Wide-Knee Groin Melt',
-    aliases: ['yin tadpole pose', 'big toes touching yin frog', 'gentle yin groin tadpole hold'],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['adductors', 'glutes'],
-    secondaryMuscles: ['lower_back', 'quads'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 2-4m',
-    isHold: true,
-    tags: ['yin yoga', 'tadpole', 'frog prep', 'adductors', 'long hold'],
-    description:
-      'Gentle Yin Tadpole separating the knees wide on a padded mat while keeping the big toes touching behind to open short-adductor fascia with far less knee torque than full Frog.',
-    formCues: [
-      'Bring big toes together behind you, slide knees wide toward the mat edges, and fold forearms forward.',
-      'Shift hips slightly forward or back until you discover the sweet spot of calm inner-groin sensation.',
-      'Rest the forehead on stacked palms and let the belly hang completely soft between the thighs.',
-    ],
-    breathingCue:
-      'Breathe softly into the pelvic bowl and inner thighs with relaxed 6-second exhales.',
-    commonMistake:
-      'Setting bare knees on a hard unpadded floor so bone discomfort cuts the hold short.',
-    phaseLabels: [
-      'Touch Big Toes',
-      'Slide Knees Wide',
-      'Rest Forehead Flat',
-      'Slide Forward Prone',
-    ],
-    motion: {
-      family: 'mobility_balance',
-      kind: 'stretch_frog',
-      isHold: true,
-      rom: 0.82,
     },
   },
   {
@@ -2625,47 +1821,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     },
   },
   {
-    id: 'yin_snail_pose_bent_knee_wall_prep',
-    name: 'Yin Snail Pose Wall-Supported Spine-Curl Prep',
-    aliases: [
-      'wall supported yin snail prep',
-      'bent knee snail pose yin prep',
-      'cervical safe yin snail wall hold',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['back', 'lower_back'],
-    secondaryMuscles: ['hamstrings', 'traps'],
-    difficulty: 'Intermediate',
-    tempo: 'Hold 60-90s',
-    isHold: true,
-    tags: ['yin yoga', 'snail pose', 'thoracic flexion', 'wall prep', 'posterior line'],
-    description:
-      'Measured Yin Snail preparation walking the toes onto a wall behind the head with bent knees so posterior-spine rounding stays controlled without dumping weight onto the neck.',
-    formCues: [
-      'Lie with the crown roughly two feet from a wall, support your lower back with palms, and touch toes to the wall behind you.',
-      'Keep weight firmly across the upper shoulders and triceps—never on the cervical vertebrae—and never turn the head.',
-      'Allow knees to bend softly toward the brow to control thoracic flexion load.',
-    ],
-    breathingCue: 'Take calm, unforced breaths without straining against abdominal compression.',
-    commonMistake: 'Turning the head sideways to look around while inverted.',
-    phaseLabels: [
-      'Brace Lower Back',
-      'Touch Toes To Wall',
-      'Keep Neck Weightless',
-      'Roll Down Vertebrae',
-    ],
-    motion: {
-      family: 'yoga_pilates',
-      kind: 'yoga_plow_shoulderstand',
-      isHold: true,
-      variant: 0,
-      rom: 0.68,
-    },
-  },
-  {
     id: 'yin_snail_pose_rounded_back_prep_hold',
     name: 'Yin Snail Pose Rounded Thoracic Prep Hold',
     aliases: [
@@ -2743,8 +1898,9 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Unwrap In Center',
     ],
     motion: {
-      family: 'mobility_balance',
-      kind: 'stretch_supine_twist',
+      family: 'kinetic_mobility_fascia',
+      kind: 'mob_bretzel_rotational_stretch',
+      variant: 1,
       isHold: true,
       rom: 0.95,
     },
@@ -2784,10 +1940,11 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Roll Onto Back',
     ],
     motion: {
-      family: 'mobility_balance',
-      kind: 'mob_open_book',
+      family: 'kinetic_mobility_fascia',
+      kind: 'mob_side_lying_open_book_windmill',
+      variant: 0,
       isHold: true,
-      rom: 0.9,
+      rom: 0.92,
     },
   },
   {
@@ -2826,8 +1983,9 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Release Foot Smoothly',
     ],
     motion: {
-      family: 'mobility_balance',
-      kind: 'stretch_supine_twist',
+      family: 'kinetic_mobility_fascia',
+      kind: 'mob_bretzel_rotational_stretch',
+      variant: 0,
       isHold: true,
       rom: 1,
     },
@@ -2959,48 +2117,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     },
   },
   {
-    id: 'yin_rib_block_supported_sphinx_hold',
-    name: 'Yin Block-Supported Sphinx Rib Rest',
-    aliases: [
-      'rib block yin sphinx pose',
-      'supported sternum yin sphinx',
-      'effortless block sphinx yin',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'yoga block',
-    trainingStyle: 'Recovery',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['lower_back', 'core'],
-    secondaryMuscles: ['chest', 'shoulders'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 3-5m',
-    isHold: true,
-    tags: ['yin yoga', 'sphinx', 'yoga block', 'shoulder relief', 'lumbar'],
-    description:
-      'Shoulder-unloading Yin Sphinx sliding a flat or medium yoga block beneath the lower sternum so shoulder girdles do zero propping work during a four-minute lumbar hold.',
-    formCues: [
-      'Place a padded yoga block horizontally beneath the lower sternum above the soft floating ribs.',
-      'Rest forearms loosely on the mat with zero downward push as the block holds your thoracic height.',
-      'Confirm the lumbar sensation feels broad and dull rather than sharp or pinching.',
-    ],
-    breathingCue:
-      'Unhurried nasal breathing lets the abdomen and lower ribs soften around the support.',
-    commonMistake:
-      'Setting the block edge directly under the soft abdomen instead of the bony sternum.',
-    phaseLabels: [
-      'Place Sternum Block',
-      'Relax Forearm Effort',
-      'Sustain Lumbar Curve',
-      'Remove Block & Rest',
-    ],
-    motion: {
-      family: 'mobility_balance',
-      kind: 'stretch_prone_cobra',
-      isHold: true,
-      rom: 0.65,
-    },
-  },
-  {
     id: 'yin_sphinx_to_seal_extension_progression',
     name: 'Yin Sphinx-to-Seal Gradual Lumbar Progression',
     aliases: [
@@ -3043,10 +2159,10 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
   },
 
   // =========================================================================
-  // 2. ASHTANGA PRIMARY/INTERMEDIATE & CLASSICAL HATHA DEEP ASANAS (85)
+  // 2. ASHTANGA PRIMARY/INTERMEDIATE & CLASSICAL HATHA DEEP ASANAS
   // =========================================================================
 
-  // --- Ashtanga Fundamental Standing Asanas (18) ---
+  // --- Ashtanga Fundamental Standing Asanas ---
   {
     id: 'ashtanga_padangusthasana_big_toe_fold',
     name: 'Ashtanga Padangusthasana Big-Toe Yogi-Lock Fold',
@@ -3090,47 +2206,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     },
   },
   {
-    id: 'ashtanga_padangusthasana_halfway_inhale_lift',
-    name: 'Ashtanga Padangusthasana Flat-Back Inhale State',
-    aliases: [
-      'padangusthasana Sapta inhale lift',
-      'big toe grip halfway lift ashtanga',
-      'flat back padangusthasana prep',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['hamstrings', 'back'],
-    secondaryMuscles: ['lower_back', 'core', 'calves'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 30-45s',
-    isHold: true,
-    tags: ['ashtanga', 'padangusthasana', 'axial extension', 'hamstrings', 'vinyasa'],
-    description:
-      'Preparatory vinyasa state of Padangusthasana maintaining a firm yogi toe-lock with straight arms to traction the sternum forward into pure thoracic extension.',
-    formCues: [
-      'Keep the big-toe hook taut against downward toe pressure to create opposing spinal traction.',
-      'Draw the breastbone forward and broaden the collarbones without hyperextending the upper neck.',
-      'Micro-bend the knees whenever needed to keep a clean anterior pelvic tilt.',
-    ],
-    breathingCue:
-      'Inhale deeply across the upper chest; exhale to engage the lower abdominal lock.',
-    commonMistake: 'Rounding the mid-back while throwing the chin skyward.',
-    phaseLabels: [
-      'Anchor Toe Hook',
-      'Press Toes Into Fingers',
-      'Traction Sternum Ahead',
-      'Maintain Long Spine',
-    ],
-    motion: {
-      family: 'mobility_balance',
-      kind: 'stretch_standing_hamstring',
-      isHold: true,
-      rom: 0.78,
-    },
-  },
-  {
     id: 'ashtanga_pada_hastasana_hands_under_soles',
     name: 'Ashtanga Pada Hastasana Palms-Under-Feet Fold',
     aliases: [
@@ -3168,47 +2243,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       kind: 'stretch_standing_hamstring',
       isHold: true,
       rom: 1.05,
-    },
-  },
-  {
-    id: 'ashtanga_pada_hastasana_wrist_massage_press',
-    name: 'Ashtanga Pada Hastasana Toe-to-Wrist Crease Press',
-    aliases: [
-      'bent knee pada hastasana wrist release',
-      'yoga wrist decompression under soles',
-      'accessible pada hastasana wrist fold',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['forearms', 'hamstrings'],
-    secondaryMuscles: ['lower_back', 'calves'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 30-45s',
-    isHold: true,
-    tags: ['ashtanga', 'pada hastasana', 'wrist relief', 'carpal decompression', 'hamstrings'],
-    description:
-      'Joint-therapeutic Pada Hastasana modification keeping a soft knee bend so tight hamstrings still access deep dorsal-wrist decompression after arm-balancing vinyasas.',
-    formCues: [
-      'Bend knees generously first so palms slide effortlessly under the feet all the way to the wrist creases.',
-      'Press the toes gently downward to counter-stretch wrist flexors taxed by Chaturanga and Downward Dog.',
-      'Extend the legs gradually only as far as ribs remain connected near the front thighs.',
-    ],
-    breathingCue: 'Inhale to lengthen the waist; exhale to press toes softly into the wrist heels.',
-    commonMistake:
-      'Forcing knees straight immediately and tearing the palms out from under the toes.',
-    phaseLabels: [
-      'Bend Knees Deeply',
-      'Tuck Palms To Wrists',
-      'Press Toes Gently',
-      'Extend Hips Upward',
-    ],
-    motion: {
-      family: 'yoga_pilates',
-      kind: 'yoga_wide_fold',
-      isHold: true,
-      rom: 0.85,
     },
   },
   {
@@ -3626,42 +2660,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     },
   },
   {
-    id: 'ashtanga_utthita_hasta_padangusthasana_abc_flow',
-    name: 'Ashtanga Utthita Hasta Padangusthasana A-B-C Continuous Flow',
-    aliases: [
-      'padangusthasana a b c sequence',
-      'standing big toe full ashtanga sequence',
-      'three stage standing leg balance flow',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Balance & Coordination',
-    primaryMuscles: ['hamstrings', 'quads', 'glutes'],
-    secondaryMuscles: ['adductors', 'core', 'calves'],
-    difficulty: 'Advanced',
-    tempo: '4-2-4-2',
-    unilateral: true,
-    tags: ['ashtanga', 'primary series', 'standing balance', 'active mobility', 'flow'],
-    description:
-      'Unbroken single-leg Ashtanga sequence linking forward extension (A), lateral abduction (B), return bow, and active hands-free hip-flexor hover (C) without touching down.',
-    formCues: [
-      'Maintain continuous rooting through the standing big-toe mound across all three directional transitions.',
-      'Move from forward to side and back with deliberate pelvic levelness rather than momentum.',
-      'Finish with a crisp two-breath hands-on-waist straight-leg hover before stepping back to Samasthiti.',
-    ],
-    breathingCue: 'Coordinate every transition cleanly to an intentional Ujjayi inhale or exhale.',
-    commonMistake: 'Rushing the final hands-free hover because the standing foot fatigues.',
-    phaseLabels: ['Extend Forward A', 'Sweep Lateral B', 'Return Center Bow', 'Release To Hover C'],
-    motion: {
-      family: 'barre_taichi',
-      kind: 'barre_rond_de_jambe',
-      isHold: false,
-      variant: 1,
-      rom: 0.85,
-    },
-  },
-  {
     id: 'ashtanga_ardha_baddha_padmottanasana_prep',
     name: 'Ashtanga Ardha Baddha Padmottanasana Half-Lotus Fold Prep',
     aliases: [
@@ -3701,49 +2699,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       kind: 'yoga_eagle',
       isHold: true,
       rom: 0.95,
-    },
-  },
-  {
-    id: 'ashtanga_ardha_baddha_padmottanasana_upright',
-    name: 'Ashtanga Upright Half-Lotus Standing Bind Balance',
-    aliases: [
-      'upright ardha baddha padmottanasana',
-      'standing half lotus behind back bind',
-      'bound standing half lotus balance',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Stability',
-    movementPattern: 'Balance & Coordination',
-    primaryMuscles: ['glutes', 'shoulders', 'core'],
-    secondaryMuscles: ['chest', 'calves', 'quads'],
-    difficulty: 'Advanced',
-    tempo: 'Hold 30-45s',
-    isHold: true,
-    unilateral: true,
-    tags: ['ashtanga', 'half lotus', 'shoulder bind', 'balance', 'hip external rotation'],
-    description:
-      'Upright setup phase of Ardha Baddha Padmottanasana wrapping the same-side arm around the lumbar spine to catch the Half-Lotus big toe before attempting any forward fold.',
-    formCues: [
-      'Cradle the Half-Lotus heel high near the opposite lower navel with the folded knee pointing calmly downward.',
-      'Sweep the same-side arm behind the back—exhaling slightly to twist and catch the big toe or a strap loop.',
-      'Square the chest and collarbones forward once bound and hold tall single-leg poise.',
-    ],
-    breathingCue:
-      'Breathe broadly across the bound anterior shoulder while stabilizing the standing ankle.',
-    commonMistake: 'Slouching the chest forward just to reach the toe behind the back.',
-    phaseLabels: [
-      'Tuck Half-Lotus Foot',
-      'Wrap Arm Behind Back',
-      'Square Bound Chest',
-      'Release Bind Slowly',
-    ],
-    motion: {
-      family: 'yoga_pilates',
-      kind: 'yoga_tree',
-      isHold: true,
-      variant: 1,
-      rom: 0.85,
     },
   },
   {
@@ -3788,7 +2743,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     },
   },
 
-  // --- Ashtanga Primary Seated Folds, Janu A/B/C, Marichyasana A/B/C/D & Navasana-Lolasana (16) ---
+  // --- Ashtanga Primary Seated Folds, Janu A/B/C, Marichyasana A/B/C/D & Navasana-Lolasana ---
   {
     id: 'ashtanga_paschimottanasana_a_big_toe_grip',
     name: 'Ashtanga Paschimottanasana A Yogi-Toe-Lock Fold',
@@ -3949,46 +2904,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       kind: 'animal_crab_reach',
       isHold: true,
       rom: 0.9,
-    },
-  },
-  {
-    id: 'ashtanga_purvottanasana_tabletop_modification',
-    name: 'Classical Purvottanasana Bent-Knee Altar Modification',
-    aliases: [
-      'ardha purvottanasana tabletop yoga',
-      'reverse altar pose yoga',
-      'modified upward plank bent knees',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Horizontal Push',
-    primaryMuscles: ['shoulders', 'glutes', 'chest'],
-    secondaryMuscles: ['triceps', 'core', 'hamstrings'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 30-45s',
-    isHold: true,
-    tags: ['hatha', 'purvottanasana', 'reverse tabletop', 'chest opener', 'accessible'],
-    description:
-      'Accessible Classical Hatha modification of Purvottanasana bending the knees to 90 degrees so the torso and thighs lift into a level horizontal altar table.',
-    formCues: [
-      'Plant feet hip-width apart and palms under shoulders with fingers pointing forward or slightly outward.',
-      'Drive through heels and palms to float the pelvis level with the knees and shoulders.',
-      'Retract and depress the shoulder blades slightly to maximize anterior deltoid and pec opening.',
-    ],
-    breathingCue: 'Inhale to lift the breastbone higher; exhale to firm glutes and core level.',
-    commonMistake: 'Letting the knees splay wider than the ankles at the top of the bridge.',
-    phaseLabels: [
-      'Plant Feet & Palms',
-      'Press Hips To Table',
-      'Broaden Collarbones',
-      'Lower Hips Between Hands',
-    ],
-    motion: {
-      family: 'rehab_primal',
-      kind: 'animal_crab_reach',
-      isHold: true,
-      rom: 0.72,
     },
   },
   {
@@ -4441,48 +3356,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     },
   },
 
-  // --- Ashtanga Primary Mid/Closing Arm-Press, Tortoise, Konasana & Supine Series (24) ---
-  {
-    id: 'ashtanga_bhujapidasana_shoulder_press_entry',
-    name: 'Ashtanga Bhujapidasana Shoulder-Pressing Squat Entry',
-    aliases: [
-      'bhujapidasana prep ashtanga',
-      'shoulder pressing pose squat entry',
-      'thighs over triceps bhujapidasana prep',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Balance & Coordination',
-    primaryMuscles: ['adductors', 'shoulders', 'core'],
-    secondaryMuscles: ['hamstrings', 'triceps', 'glutes'],
-    difficulty: 'Intermediate',
-    tempo: 'Hold 20-30s',
-    isHold: true,
-    tags: ['ashtanga', 'primary series', 'bhujapidasana', 'hip compression', 'arm balance prep'],
-    description:
-      'Entry architecture for Ashtanga Bhujapidasana threading both shoulders deep beneath the inner thighs and planting palms behind the heels to build adductor-arm shelf lock.',
-    formCues: [
-      'Stand wide-ish, bend knees deeply, and snuggle one shoulder at a time high beneath the back of each knee.',
-      'Plant palms flat behind the heels with fingers pointing forward and bend elbows backward like a shelf.',
-      'Squeeze the inner thighs inward against the upper arms to feel effortless weight transfer.',
-    ],
-    breathingCue: 'Breathe steadily into the broadened upper back as weight shifts onto the palms.',
-    commonMistake:
-      'Setting palms too far forward ahead of the feet so the thighs slide right off the arms.',
-    phaseLabels: [
-      'Sink Deep Squat',
-      'Thread Shoulders Under',
-      'Plant Palms Behind',
-      'Clamp Inner Thighs',
-    ],
-    motion: {
-      family: 'mobility_balance',
-      kind: 'mob_deep_squat_pry',
-      isHold: true,
-      rom: 0.95,
-    },
-  },
+  // --- Ashtanga Primary Mid/Closing Arm-Press, Tortoise, Konasana & Supine Series ---
   {
     id: 'ashtanga_bhujapidasana_ankle_cross_hover',
     name: 'Ashtanga Bhujapidasana Crossed-Ankle Balance Hold',
@@ -4561,48 +3435,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       kind: 'stretch_seated_pancake',
       isHold: true,
       rom: 0.88,
-    },
-  },
-  {
-    id: 'ashtanga_kurmasana_chest_flat_extension',
-    name: 'Ashtanga Kurmasana Extended-Heel Tortoise Hold',
-    aliases: [
-      'full kurmasana ashtanga',
-      'classical tortoise pose yoga',
-      'flat chest kurmasana straddle fold',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['hamstrings', 'adductors', 'back'],
-    secondaryMuscles: ['shoulders', 'lower_back', 'calves'],
-    difficulty: 'Advanced',
-    tempo: 'Hold 5 Ujjayi Breaths',
-    isHold: true,
-    tags: ['ashtanga', 'primary series', 'kurmasana', 'apex forward bend', 'hamstrings'],
-    description:
-      'Peak forward-fold posture of the Ashtanga Primary Series sliding both heels forward over laterally extended arms until sternum and chin lengthen toward the mat.',
-    formCues: [
-      'Once shoulders sit comfortably beneath the inner knees, inch both heels forward incrementally.',
-      'Press backs of the knees lightly against the upper triceps while reaching sternum forward along the mat.',
-      'To exit cleanly, bend the knees slightly first before sliding arms gently free.',
-    ],
-    breathingCue:
-      'Steady five-count Ujjayi breathing expands the upper back shell like a tortoise.',
-    commonMistake:
-      'Turning the palms face-up in a way that hyperextends the elbow joints under leg weight.',
-    phaseLabels: [
-      'Set Shoulders Under',
-      'Inch Heels Forward',
-      'Lengthen Sternum Flat',
-      'Bend Knees To Unthread',
-    ],
-    motion: {
-      family: 'mobility_balance',
-      kind: 'stretch_seated_pancake',
-      isHold: true,
-      rom: 1.05,
     },
   },
   {
@@ -4806,46 +3638,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       kind: 'stretch_seated_butterfly',
       isHold: true,
       rom: 1.02,
-    },
-  },
-  {
-    id: 'ashtanga_baddha_konasana_sole_book_open',
-    name: 'Ashtanga Baddha Konasana Book-Open Sole Supination Hold',
-    aliases: [
-      'upright book open baddha konasana',
-      'supinated soles cobbler alignment',
-      'baddha konasana c upright ashtanga',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['adductors', 'glutes'],
-    secondaryMuscles: ['back', 'core'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 45-60s',
-    isHold: true,
-    tags: ['ashtanga', 'baddha konasana', 'foot supination', 'external rotation', 'posture'],
-    description:
-      'Upright alignment phase of Ashtanga Baddha Konasana training active femur external rotation and axial spine height by supinating the soles skyward with thumb traction.',
-    formCues: [
-      'Slide heels to a distance where you can sit directly atop—not behind—your sitting bones.',
-      'Press thumbs into the balls of the feet to fan the soles open while pinkie-toe edges stay sealed.',
-      'Lift the sternum proudly and glide shoulder blades down to counter-balance tight inner thighs.',
-    ],
-    breathingCue: 'Inhale tall from pelvic floor to crown; exhale to engage outer hips downward.',
-    commonMistake: 'Slouching backward onto the tailbone while yanking hard on the toes.',
-    phaseLabels: [
-      'Ground Sitting Bones',
-      'Fan Soles Skyward',
-      'Lift Sternum Tall',
-      'Sustain Active Groin',
-    ],
-    motion: {
-      family: 'yoga_pilates',
-      kind: 'yoga_seated_asana',
-      isHold: true,
-      rom: 0.75,
     },
   },
   {
@@ -5270,46 +4062,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     },
   },
   {
-    id: 'ashtanga_chakrasana_backward_roll_prep',
-    name: 'Ashtanga Chakrasana Supine Backward-Roll Entry Prep',
-    aliases: [
-      'chakrasana backward roll prep',
-      'ashtanga backward somersault prep',
-      'cervical safe chakrasana plow prep',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Dynamic Stretch',
-    primaryMuscles: ['core', 'shoulders', 'back'],
-    secondaryMuscles: ['triceps', 'hamstrings'],
-    difficulty: 'Advanced',
-    tempo: '3-1-3-1',
-    tags: ['ashtanga', 'chakrasana', 'transition prep', 'neck protection', 'core'],
-    description:
-      'Controlled preparation for the Ashtanga Chakrasana transition planting palms flat beside the ears in Plow and practicing triceps-push lift to protect the cervical spine.',
-    formCues: [
-      'From supine, draw knees overhead into bent-knee Plow and plant palms flat beside the ears with elbows hugging in.',
-      'Press powerfully through the palms so you feel the shoulders—never the neck—unweight before rolling to one shoulder or back down.',
-      'Never fling legs overhead with momentum or twist a loaded cervical spine.',
-    ],
-    breathingCue: 'Exhale as knees draw overhead; press palms firmly on the top of the exhale.',
-    commonMistake: 'Kicking over a limp neck without active palm and triceps elevation.',
-    phaseLabels: [
-      'Draw Knees Overhead',
-      'Plant Chaturanga Palms',
-      'Press To Unweight Neck',
-      'Roll Down Controlled',
-    ],
-    motion: {
-      family: 'yoga_pilates',
-      kind: 'yoga_plow_shoulderstand',
-      isHold: true,
-      variant: 0,
-      rom: 0.82,
-    },
-  },
-  {
     id: 'ashtanga_urdhva_padmasana_inverted_lotus_prep',
     name: 'Ashtanga Closing Inverted Cross-Legged Shoulderstand Prep',
     aliases: [
@@ -5435,7 +4187,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     },
   },
 
-  // --- Ashtanga Intermediate (Nadi Shodhana) & Classical Hatha Deep Asanas (27) ---
+  // --- Ashtanga Intermediate (Nadi Shodhana) & Classical Hatha Deep Asanas ---
   {
     id: 'ashtanga_pashasana_noose_squat_twist_prep',
     name: 'Ashtanga Pashasana Noose Pose Squat-Twist Prep',
@@ -5517,47 +4269,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       kind: 'yoga_boat',
       isHold: true,
       rom: 0.88,
-    },
-  },
-  {
-    id: 'ashtanga_krounchasana_bent_knee_heron_prep',
-    name: 'Classical Krounchasana Bent-Knee Heron Progression',
-    aliases: [
-      'bent knee heron pose prep',
-      'accessible krounchasana calf hold',
-      'upright spine heron progression',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['hamstrings', 'quads'],
-    secondaryMuscles: ['core', 'back', 'calves'],
-    difficulty: 'Intermediate',
-    tempo: 'Hold 30-45s',
-    isHold: true,
-    unilateral: true,
-    tags: ['hatha', 'krounchasana', 'heron prep', 'posture', 'hamstrings'],
-    description:
-      'Spine-first Krounchasana progression holding the ankle or calf with a soft knee bend so the pelvis stays tilted cleanly upright atop both sitting bones.',
-    formCues: [
-      'Sit on a folded edge or mat with one shin folded back (or foot flat if knee prefers) and catch the opposite calf.',
-      'Connect your lower belly lightly to the lifted thigh first while lengthening the crown vertical.',
-      'Extend the heel upward only as far as your lower back stays completely tall and unrounded.',
-    ],
-    breathingCue: 'Breathe tall through the ribcage while softening the shoulders down the back.',
-    commonMistake: 'Sacrificing tall lumbar alignment to lock out a tight hamstring.',
-    phaseLabels: [
-      'Anchor Both Sit Bones',
-      'Connect Thigh To Belly',
-      'Extend Heel Gradually',
-      'Lower Foot Smoothly',
-    ],
-    motion: {
-      family: 'yoga_pilates',
-      kind: 'yoga_seated_asana',
-      isHold: true,
-      rom: 0.85,
     },
   },
   {
@@ -6002,48 +4713,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     },
   },
   {
-    id: 'hatha_ardha_matsyendrasana_outer_elbow_lever',
-    name: 'Classical Hatha Ardha Matsyendrasana Outer-Elbow Lever Twist',
-    aliases: [
-      'elbow lever ardha matsyendrasana',
-      'stop sign hand seated yoga twist',
-      'open palm lever lord of fishes twist',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Rotation',
-    primaryMuscles: ['obliques', 'glutes', 'back'],
-    secondaryMuscles: ['chest', 'core'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 30-45s',
-    isHold: true,
-    unilateral: true,
-    tags: ['hatha', 'ardha matsyendrasana', 'thoracic mobility', 'piriformis', 'twist'],
-    description:
-      'Clean open-arm variation of Ardha Matsyendrasana bracing the bent front elbow against the outer knee with an upright stop-sign palm to maximize tall thoracic leverage.',
-    formCues: [
-      'Keep both sitting bones rooted—extending the bottom leg straight forward anytime folding it lifts your hip.',
-      'Hook the opposite elbow outside the vertical knee with forearm vertical and fingers spreading tall.',
-      'Place rear fingertips close behind the sacrum like a second spine to maintain vertical posture.',
-    ],
-    breathingCue:
-      'Grow a millimeter taller on each inhale; revolve from the mid-ribs on each exhale.',
-    commonMistake: 'Leaning backward onto the rear palm at a 20-degree tilt.',
-    phaseLabels: [
-      'Ground Sitting Bones',
-      'Brace Vertical Forearm',
-      'Prop Rear Fingertips',
-      'Spiral Mid-Spine',
-    ],
-    motion: {
-      family: 'mobility_balance',
-      kind: 'stretch_seated_twist',
-      isHold: true,
-      rom: 0.88,
-    },
-  },
-  {
     id: 'hatha_gomukhasana_full_double_bind_upright',
     name: 'Classical Hatha Gomukhasana Full Finger-Lock Upright Hold',
     aliases: [
@@ -6083,48 +4752,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       kind: 'yoga_seated_asana',
       isHold: true,
       rom: 0.88,
-    },
-  },
-  {
-    id: 'hatha_gomukhasana_forward_bow_hip_release',
-    name: 'Classical Hatha Gomukhasana Hinged Forward Bow',
-    aliases: [
-      'folding gomukhasana cow face bow',
-      'forward bend cow face pose yoga',
-      'hinged gomukhasana hip and shoulder bow',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['glutes', 'triceps', 'shoulders'],
-    secondaryMuscles: ['lower_back', 'adductors'],
-    difficulty: 'Intermediate',
-    tempo: 'Hold 30-45s',
-    isHold: true,
-    unilateral: true,
-    tags: ['hatha', 'gomukhasana', 'forward bow', 'glutes', 'outer hip'],
-    description:
-      'Deepening Hatha Gomukhasana variation hinging the bound or prayer-armed torso forward over the stacked knees to amplify deep gluteal and piriformis opening.',
-    formCues: [
-      'Anchor both sitting bones down into the mat before hinging the ribs toward the top thigh.',
-      'Keep the top elbow pointing forward-and-up rather than collapsing onto the side of the skull.',
-      'Rise cleanly on an inhale by pressing sitting bones downward.',
-    ],
-    breathingCue:
-      'Exhale smoothly into the hip crease as torso weight deepens outer-glute stretch.',
-    commonMistake: 'Letting the rear pelvis lift off the floor as the chest bows down.',
-    phaseLabels: [
-      'Establish Cow-Face Base',
-      'Inhale Lengthen Spine',
-      'Exhale Bow Over Knees',
-      'Inhale Rise Upright',
-    ],
-    motion: {
-      family: 'yoga_pilates',
-      kind: 'yoga_seated_fold',
-      isHold: true,
-      rom: 0.82,
     },
   },
   {
@@ -6244,8 +4871,9 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Sink Left Skandasana',
     ],
     motion: {
-      family: 'mobility_balance',
-      kind: 'mob_cossack_shift',
+      family: 'kinetic_mobility_fascia',
+      kind: 'mob_cossack_active_pry_shift',
+      variant: 0,
       isHold: false,
       rom: 1,
     },
@@ -6285,10 +4913,11 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Open Top Shoulder',
     ],
     motion: {
-      family: 'mobility_balance',
-      kind: 'mob_cossack_shift',
+      family: 'kinetic_mobility_fascia',
+      kind: 'mob_cossack_active_pry_shift',
+      variant: 1,
       isHold: true,
-      rom: 0.9,
+      rom: 1.05,
     },
   },
   {
@@ -6540,10 +5169,10 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
   },
 
   // =========================================================================
-  // 3. PROP-ASSISTED YOGA: DUAL YOGA BLOCKS, YOGA STRAP & WALL ALIGNMENT (70)
+  // 3. PROP-ASSISTED YOGA: DUAL YOGA BLOCKS, YOGA STRAP & WALL ALIGNMENT
   // =========================================================================
 
-  // --- Dual Yoga Blocks & Alignment-Squeeze Block Asanas (28) ---
+  // --- Dual Yoga Blocks & Alignment-Squeeze Block Asanas ---
   {
     id: 'prop_dual_blocks_tall_pyramid_flat_back',
     name: 'Dual Tall-Block Pyramid Pose Flat-Back Hinge',
@@ -6586,49 +5215,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       isHold: true,
       useYogaBlock: true,
       rom: 0.85,
-    },
-  },
-  {
-    id: 'prop_dual_blocks_deep_pyramid_fold',
-    name: 'Dual Medium-Block Pyramid Pose Chin-Toward-Shin Fold',
-    aliases: [
-      'medium blocks pyramid fold yoga',
-      'dual block deep parsvottanasana',
-      'supported deep pyramid hamstring fold',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'yoga block',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['hamstrings', 'calves'],
-    secondaryMuscles: ['lower_back', 'glutes'],
-    difficulty: 'Intermediate',
-    tempo: 'Hold 30-60s',
-    isHold: true,
-    unilateral: true,
-    tags: ['prop yoga', 'dual yoga blocks', 'pyramid pose', 'hamstrings', 'alignment'],
-    description:
-      'Progressive dual-block Pyramid turning both blocks down to medium height beside the front foot so elbows bend backward evenly as the ribs drape down the front thigh.',
-    formCues: [
-      'Turn both blocks onto their medium edge beside the front midfoot once flat-back hip squaring feels established.',
-      'Bend elbows straight backward toward the rear heel as you lengthen the belly along the front quad.',
-      'Keep active tone in the front quadriceps so the hamstring belly lengthens safely.',
-    ],
-    breathingCue:
-      'Exhale smoothly to fold an inch deeper without losing level sacroiliac alignment.',
-    commonMistake: 'Dropping blocks flat prematurely so the upper back rounds into a hump.',
-    phaseLabels: [
-      'Lower Blocks Medium',
-      'Track Elbows Back',
-      'Drape Belly To Thigh',
-      'Inhale Extend Up',
-    ],
-    motion: {
-      family: 'mobility_balance',
-      kind: 'stretch_standing_hamstring',
-      isHold: true,
-      useYogaBlock: true,
-      rom: 1,
     },
   },
   {
@@ -6889,48 +5475,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     },
   },
   {
-    id: 'prop_dual_blocks_revolved_half_moon_anchor',
-    name: 'Tall Yoga-Block Revolved Half-Moon Spine Lengthener',
-    aliases: [
-      'block supported revolved half moon',
-      'parivrtta ardha chandrasana on block',
-      'tall block twisted half moon balance',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'yoga block',
-    trainingStyle: 'Stability',
-    movementPattern: 'Balance & Coordination',
-    primaryMuscles: ['glutes', 'hamstrings', 'obliques'],
-    secondaryMuscles: ['back', 'core', 'calves'],
-    difficulty: 'Intermediate',
-    tempo: 'Hold 25-40s',
-    isHold: true,
-    unilateral: true,
-    tags: ['prop yoga', 'yoga block', 'parivrtta ardha chandrasana', 'balance', 'twist'],
-    description:
-      'Tall-block Revolved Half-Moon anchoring the opposite palm under its shoulder on a vertical block so the pelvis stays level while the thoracic spine revolves clean and tall.',
-    formCues: [
-      'Position a vertical yoga block directly under the opposite shoulder ahead of the standing big toe.',
-      'Lift the extended back leg from the inner hamstring with toes pointing straight down at the floor.',
-      'Press the block away to lengthen the sternum forward before spiraling the top arm skyward.',
-    ],
-    breathingCue: 'Inhale to reach heel and crown apart; exhale to revolve around that long axis.',
-    commonMistake: 'Dropping the lifted back leg limp below hip height as soon as you twist.',
-    phaseLabels: [
-      'Set Block Under Shoulder',
-      'Square Lifted Back Leg',
-      'Lengthen Spine Long',
-      'Spiral Sternum Up',
-    ],
-    motion: {
-      family: 'yoga_pilates',
-      kind: 'yoga_half_moon',
-      isHold: true,
-      useYogaBlock: true,
-      rom: 0.96,
-    },
-  },
-  {
     id: 'prop_dual_blocks_extended_side_angle_tall',
     name: 'Outer-Ankle Tall-Block Extended Side-Angle Reach',
     aliases: [
@@ -6972,47 +5516,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       isHold: true,
       useYogaBlock: true,
       rom: 0.96,
-    },
-  },
-  {
-    id: 'prop_dual_blocks_wide_fold_crown_rest',
-    name: 'Dual-Block Supported Wide-Legged Forward Fold Crown Rest',
-    aliases: [
-      'crown supported block prasarita',
-      'restorative block wide legged fold',
-      'head on yoga block wide straddle fold',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'yoga block',
-    trainingStyle: 'Recovery',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['hamstrings', 'adductors'],
-    secondaryMuscles: ['lower_back', 'calves', 'traps'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 60-120s',
-    isHold: true,
-    tags: ['prop yoga', 'dual yoga blocks', 'prasarita', 'restorative', 'headache relief'],
-    description:
-      'Iyengar restorative standing inversion stacking one or two yoga blocks between wide-planted feet to catch the hairline/crown lightly without compressing the cervical spine.',
-    formCues: [
-      'Step feet generously wide, fold forward, and stack one or two blocks centrally to meet the anterior hairline.',
-      'Keep 90 percent of weight in your legs and palms so the block receives only soothing skin contact—never heavy neck load.',
-      'Engage quadriceps lightly to keep sitting bones lifting cleanly while the mind quiets.',
-    ],
-    breathingCue: 'Slow, quiet nasal exhales activate calming baroreceptor and vagal reflexes.',
-    commonMistake: 'Leaning heavy body weight onto the skull instead of keeping legs active.',
-    phaseLabels: [
-      'Set Wide Parallel Feet',
-      'Stack Center Blocks',
-      'Touch Hairline Lightly',
-      'Hands To Hips To Rise',
-    ],
-    motion: {
-      family: 'yoga_pilates',
-      kind: 'yoga_wide_fold',
-      isHold: true,
-      useYogaBlock: true,
-      rom: 0.92,
     },
   },
   {
@@ -7143,217 +5646,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     },
   },
   {
-    id: 'prop_dual_blocks_supported_bridge_medium_edge',
-    name: 'Medium-Edge Yoga-Block Supported Psoas-Extension Bridge',
-    aliases: [
-      'medium height block supported bridge',
-      'mid setting sacral block bridge',
-      'passive psoas opener block bridge',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'yoga block',
-    trainingStyle: 'Recovery',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['quads', 'chest'],
-    secondaryMuscles: ['lower_back', 'shoulders', 'core'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 90-180s',
-    isHold: true,
-    tags: ['prop yoga', 'yoga block', 'supported bridge', 'psoas', 'desk antidote'],
-    description:
-      'Desk-posture antidote rotating the sacral yoga block onto its medium horizontal edge to elevate the pelvis above the heart and passively lengthen shortened hip flexors.',
-    formCues: [
-      'Center the medium-height block horizontally across the widest flat portion of your sacrum.',
-      'Keep feet parallel hip-width apart with knees tracking straight ahead rather than splaying wide.',
-      'Tuck shoulder blades slightly underneath the upper back while keeping the neck completely soft and unflattened.',
-    ],
-    breathingCue: 'Inhale into the open front hip bones and ribcage; exhale heavy into the block.',
-    commonMistake: 'Turning the head sideways while the upper back carries inverted chest weight.',
-    phaseLabels: [
-      'Lift Hips Smoothly',
-      'Center Medium Block',
-      'Roll Shoulders Under',
-      'Press Feet Remove Prop',
-    ],
-    motion: {
-      family: 'yoga_pilates',
-      kind: 'pilates_bridge_march',
-      isHold: true,
-      useYogaBlock: true,
-      rom: 0.85,
-    },
-  },
-  {
-    id: 'prop_dual_blocks_supported_bridge_leg_extend',
-    name: 'Sacral-Block Supported Bridge Extended-Heel Psoas Lengthener',
-    aliases: [
-      'extended leg supported block bridge',
-      'iliopsoas release sacral block bridge',
-      'thomas test yoga block bridge stretch',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'yoga block',
-    trainingStyle: 'Recovery',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['quads', 'core'],
-    secondaryMuscles: ['lower_back', 'chest'],
-    difficulty: 'Intermediate',
-    tempo: 'Hold 60-120s',
-    isHold: true,
-    unilateral: true,
-    tags: ['prop yoga', 'yoga block', 'iliopsoas', 'supported bridge', 'anterior line'],
-    description:
-      'Targeted iliopsoas release from low/medium Supported Bridge sliding one heel—or both heels—straight forward along the mat to create a passive supine psoas waterfall.',
-    formCues: [
-      'Start on a low or medium sacral block with both knees bent, then slide one heel slowly straight down the mat.',
-      'Keep the other sole planted if extending both legs simultaneously feels pinchy in the lower back.',
-      'Let the extended heel rest heavily on the floor while gravity opens the deep pelvic psoas.',
-    ],
-    breathingCue: 'Breathe slowly down into the front groin crease of the extended leg.',
-    commonMistake:
-      'Using the tallest vertical block height when extending the legs and jamming lumbar facets.',
-    phaseLabels: [
-      'Set Low-Mid Sacral Block',
-      'Slide One Heel Long',
-      'Melt Deep Iliopsoas',
-      'Re-Bend Knee First',
-    ],
-    motion: {
-      family: 'clinical_tactical',
-      kind: 'postpartum_supine_heel_slide',
-      isHold: true,
-      variant: 0,
-      rom: 0.9,
-    },
-  },
-  {
-    id: 'prop_dual_blocks_supported_fish_thoracic_head',
-    name: 'Dual-Block Thoracic & Head-Supported Restorative Fish',
-    aliases: [
-      'two block supported fish pose',
-      'thoracic and head block matsyasana',
-      'dual yoga block heart bench opener',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'yoga block',
-    trainingStyle: 'Recovery',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['chest', 'back'],
-    secondaryMuscles: ['shoulders', 'core'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 2-5m',
-    isHold: true,
-    tags: ['prop yoga', 'dual yoga blocks', 'supported fish', 'thoracic extension', 'posture'],
-    description:
-      'Gold-standard dual-block restorative chest opener placing one block lengthwise between the shoulder blades and a second block under the occiput so the neck never hangs unsupported.',
-    formCues: [
-      'Place block one lengthwise between the scapulae (bottom edge at bra-line/T7-T8, never in the lower back).',
-      'Place block two horizontally under the back of the skull at equal or one-step-higher height so the chin stays level.',
-      'Keep knees bent or legs relaxed straight while arms open 45 degrees palms-up.',
-    ],
-    breathingCue:
-      'Breathe broadly across the sternal ribs as rounded screen posture melts over the thoracic block.',
-    commonMistake: 'Omitting the head block when cervical extension pinches the back of the neck.',
-    phaseLabels: [
-      'Align Scapular Block',
-      'Support Occiput Level',
-      'Drape Arms Palms-Up',
-      'Roll Sideways Off Blocks',
-    ],
-    motion: {
-      family: 'pilates_suspension',
-      kind: 'pilates_spine_arc_swan',
-      isHold: true,
-      variant: 0,
-      rom: 0.78,
-    },
-  },
-  {
-    id: 'prop_dual_blocks_supported_fish_wide_t_arms',
-    name: 'Dual-Block Supported Fish Wide-T Pectoral Opener',
-    aliases: [
-      'wide t arm dual block fish',
-      'cactus arm dual block heart opener',
-      'pectoralis minor dual block fish',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'yoga block',
-    trainingStyle: 'Recovery',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['chest', 'shoulders'],
-    secondaryMuscles: ['biceps', 'back'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 2-4m',
-    isHold: true,
-    tags: ['prop yoga', 'dual yoga blocks', 'pectoralis minor', 'cactus arms', 'recovery'],
-    description:
-      'Pectoralis-minor bias variation of Dual-Block Supported Fish sweeping the arms into a wide T or 90-degree cactus frame so gravity gently traction-lengthens the clavicular chest.',
-    formCues: [
-      'Settle comfortably onto the mid-thoracic and occipital blocks first with lower ribs quiet.',
-      'Float arms out to shoulder height in a wide T or soft cactus until backs of the wrists or forearms graze the floor.',
-      'Lower elbow angle slightly toward the waist anytime nerve tingling appears in the fingers.',
-    ],
-    breathingCue:
-      'Slow four-second inhales expand beneath the collarbones; six-second exhales drop the elbows heavy.',
-    commonMistake:
-      'Forcing elbows above shoulder level when forearms float high off the floor and strain anterior capsules.',
-    phaseLabels: [
-      'Settle On Dual Blocks',
-      'Sweep Arms To Wide T',
-      'Melt Clavicular Chest',
-      'Hug Arms In & Roll Side',
-    ],
-    motion: {
-      family: 'pilates_suspension',
-      kind: 'pilates_spine_arc_swan',
-      isHold: true,
-      variant: 1,
-      rom: 0.9,
-    },
-  },
-  {
-    id: 'prop_block_between_thighs_tadasana_adductor',
-    name: 'Block-Between-Thighs Tadasana Inner-Line Alignment',
-    aliases: [
-      'yoga block thigh squeeze tadasana',
-      'inner thigh block mountain pose',
-      'iyengar femur spiral block tadasana',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'yoga block',
-    trainingStyle: 'Stability',
-    movementPattern: 'Tendon & Isometric',
-    primaryMuscles: ['adductors', 'core'],
-    secondaryMuscles: ['quads', 'glutes', 'back'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 30-45s',
-    isHold: true,
-    tags: ['prop yoga', 'yoga block', 'tadasana', 'adductors', 'pelvic floor', 'iyengar'],
-    description:
-      'Classic Iyengar standing alignment drill squeezing a narrow yoga block high between the upper inner thighs and rolling it subtly backward to awaken the deep pelvic-floor/core line.',
-    formCues: [
-      'Place a yoga block on its narrowest width high between the proximal inner thighs just above the knees.',
-      'Squeeze the block steadily while imagining rolling the block slightly backward behind you without arching the lumbar spine.',
-      'Feel the arch of both feet lift and the crown lengthen tall from deep midline recruitment.',
-    ],
-    breathingCue:
-      'Inhale tall up the central plumb line; exhale to connect adductors to deep lower abs.',
-    commonMistake:
-      'Clenching the buttocks inward and tucking the pelvis under instead of rolling inner thighs back.',
-    phaseLabels: [
-      'Set Narrow Thigh Block',
-      'Squeeze Midline Evenly',
-      'Roll Block Subtly Back',
-      'Hold Axial Length',
-    ],
-    motion: {
-      family: 'rehab_primal',
-      kind: 'rehab_cervical',
-      isHold: true,
-      rom: 0.5,
-    },
-  },
-  {
     id: 'prop_block_between_thighs_chair_utkatasana',
     name: 'Block-Between-Thighs Chair Pose Adductor-Core Integration',
     aliases: [
@@ -7394,48 +5686,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       useYogaBlock: true,
       variant: 0,
       rom: 0.95,
-    },
-  },
-  {
-    id: 'prop_block_between_thighs_bridge_lift',
-    name: 'Block-Between-Thighs Yogic Bridge Glute-Adductor Alignment',
-    aliases: [
-      'thigh block yoga bridge pose',
-      'setu bandha with block between knees',
-      'adductor squeeze yoga bridge',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'yoga block',
-    trainingStyle: 'Stability',
-    movementPattern: 'Hip Hinge',
-    primaryMuscles: ['glutes', 'adductors', 'hamstrings'],
-    secondaryMuscles: ['chest', 'lower_back', 'core'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 30-45s',
-    isHold: true,
-    tags: ['prop yoga', 'yoga block', 'bridge pose', 'sacroiliac stability', 'adductors'],
-    description:
-      'Sacroiliac-stabilizing active Bridge Pose squeezing a yoga block between the inner thighs so the femurs stay strictly parallel instead of splaying open under glute contraction.',
-    formCues: [
-      'Set a yoga block on narrow or medium width between the inner thighs and plant heels beneath the knees.',
-      'Squeeze the block gently before driving through the inner and outer heels to lift the hips and sternum.',
-      'Roll outer shoulders underneath without letting knees flare wider than hip width.',
-    ],
-    breathingCue:
-      'Inhale to expand the lifted chest; exhale to hug the block and lengthen tailbone toward knees.',
-    commonMistake: 'Allowing the feet to turn out like a duck and losing parallel knee alignment.',
-    phaseLabels: [
-      'Place Block At Thighs',
-      'Root Parallel Heels',
-      'Drive Hips & Sternum',
-      'Articulate Spine Down',
-    ],
-    motion: {
-      family: 'pilates_suspension',
-      kind: 'pilates_ring_thigh_squeeze',
-      isHold: true,
-      variant: 0,
-      rom: 0.9,
     },
   },
   {
@@ -7480,47 +5730,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     },
   },
   {
-    id: 'prop_block_between_palms_overhead_salute',
-    name: 'Block-Press Overhead Salute Serratus & Rib-Knit Drill',
-    aliases: [
-      'overhead block press urdhva hastasana',
-      'yoga block between palms overhead reach',
-      'serratus block overhead yoga drill',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'yoga block',
-    trainingStyle: 'Stability',
-    movementPattern: 'Vertical Push',
-    primaryMuscles: ['shoulders', 'back', 'core'],
-    secondaryMuscles: ['chest', 'triceps'],
-    difficulty: 'Beginner',
-    tempo: '3-3-3-1',
-    tags: ['prop yoga', 'yoga block', 'shoulder flexion', 'serratus anterior', 'handstand prep'],
-    description:
-      'Handstand- and backbend-preparatory Urdhva Hastasana pressing the heels of both palms inward on a wide yoga block overhead to recruit serratus upward rotation without rib flare.',
-    formCues: [
-      'Hold the flat ends of a yoga block between the heels of your palms—fingers pointing straight forward/up without gripping edges.',
-      'Sweep the block overhead while wrapping outer triceps forward and keeping lower front ribs anchored down.',
-      'Reach the block 2 cm higher through serratus elevation rather than upper-trap neck crunching.',
-    ],
-    breathingCue: 'Inhale to press block skyward; exhale to draw front ribs back toward the spine.',
-    commonMistake:
-      'Cheating by hooking fingertips around the block edges instead of pressing pure open palms.',
-    phaseLabels: [
-      'Press Palms On Block',
-      'Sweep Arms Overhead',
-      'Wrap Triceps & Knit Ribs',
-      'Lower With Control',
-    ],
-    motion: {
-      family: 'pilates_suspension',
-      kind: 'pilates_ring_chest_press',
-      isHold: false,
-      variant: 0,
-      rom: 0.9,
-    },
-  },
-  {
     id: 'prop_block_between_palms_warrior_1_reach',
     name: 'Block-Between-Palms Warrior I Shoulder-External-Rotation',
     aliases: [
@@ -7560,6 +5769,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       family: 'yoga_pilates',
       kind: 'yoga_warrior_1',
       isHold: true,
+      useYogaBlock: true,
       variant: 0,
       rom: 0.95,
     },
@@ -7737,7 +5947,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     },
   },
 
-  // --- Yoga-Strap Alignment & Assisted Range Asanas (22) ---
+  // --- Yoga-Strap Alignment & Assisted Range Asanas ---
   {
     id: 'prop_strap_supine_hamstring_vertical_90',
     name: 'Yoga-Strap Supine Hamstring Vertical 90-Degree Hold',
@@ -7778,49 +5988,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       kind: 'stretch_supine_hamstring_band',
       isHold: true,
       rom: 0.92,
-    },
-  },
-  {
-    id: 'prop_strap_supine_hamstring_abducted_lateral',
-    name: 'Yoga-Strap Supine Abducted Inner-Thigh Lateral Opener',
-    aliases: [
-      'yoga strap side open inner thigh stretch',
-      'strap supta padangusthasana 2 lateral',
-      'supine yoga strap adductor opener',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bands',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['adductors', 'hamstrings'],
-    secondaryMuscles: ['core', 'glutes'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 45-75s',
-    isHold: true,
-    unilateral: true,
-    tags: ['prop yoga', 'yoga strap', 'adductors', 'inner thigh', 'pelvic stability'],
-    description:
-      'Second vector of the classic 3-way yoga-strap sequence transferring both strap tails into the same-side hand and lowering the straight leg laterally with the elbow propped as a kickstand.',
-    formCues: [
-      'Hold both strap tails in the same-side hand and place your opposite palm across the grounded hip crest.',
-      'Turn the lifted thigh externally in the hip socket before opening the leg sideways until your outer elbow touches the floor as a shelf.',
-      'Stop lowering the exact moment the opposite buttock begins to lighten off the mat.',
-    ],
-    breathingCue:
-      'Exhale to weight the opposite hip down while breathing length through the inner heel.',
-    commonMistake: 'Tipping the entire pelvis sideways and losing isolated adductor stretch.',
-    phaseLabels: [
-      'Gather Strap Same Hand',
-      'Pin Opposite Hip Down',
-      'Open Leg Lateral',
-      'Prop Outer Elbow Shelf',
-    ],
-    motion: {
-      family: 'barre_taichi',
-      kind: 'floor_barre_turnout',
-      isHold: true,
-      variant: 1,
-      rom: 0.9,
     },
   },
   {
@@ -7867,171 +6034,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     },
   },
   {
-    id: 'prop_strap_supine_hamstring_three_way_cycle',
-    name: 'Yoga-Strap Supine 3-Way Hamstring-Adductor-IT Sequence',
-    aliases: [
-      'three way supine yoga strap stretch',
-      '3 way strap hamstring adductor it band',
-      'complete supine yoga strap leg series',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bands',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['hamstrings', 'adductors', 'glutes'],
-    secondaryMuscles: ['calves', 'lower_back'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 30s Each Plane',
-    isHold: true,
-    unilateral: true,
-    tags: ['prop yoga', 'yoga strap', '3-way hamstring', 'lower body reset', 'recovery'],
-    description:
-      'Complete three-plane supine yoga-strap lower-limb reset systematically clearing posterior hamstrings, medial adductors, and lateral TFL/peroneals on one leg before switching.',
-    formCues: [
-      'Keep the strapped knee straight and grounded bottom leg active across all three 30-second positions.',
-      'Transition smoothly from vertical center to lateral open, back through center, and 30 degrees across midline.',
-      'Pause supine with both legs extended afterward to compare the noticeable length difference side-to-side.',
-    ],
-    breathingCue:
-      'Five slow nasal breaths in each of the three planes without holding breath on transitions.',
-    commonMistake: 'Bending the strapped knee during lateral and cross-body transitions.',
-    phaseLabels: [
-      'Hold Vertical Plane',
-      'Open Abducted Plane',
-      'Sweep Cross-Midline',
-      'Compare Leg Length',
-    ],
-    motion: {
-      family: 'mobility_balance',
-      kind: 'stretch_supine_hamstring_band',
-      isHold: true,
-      rom: 0.98,
-    },
-  },
-  {
-    id: 'prop_strap_cow_face_shoulder_walk_in_hold',
-    name: 'Yoga-Strap Overhead-to-Lower-Back Gomukhasana Walk-In',
-    aliases: [
-      'yoga strap shoulder walk in gomukhasana',
-      'progressive strap cow face bind walk',
-      'standing yoga strap triceps rotator stretch',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bands',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['shoulders', 'triceps'],
-    secondaryMuscles: ['chest', 'back'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 30-45s',
-    isHold: true,
-    unilateral: true,
-    tags: ['prop yoga', 'yoga strap', 'gomukhasana arms', 'internal rotation', 'triceps'],
-    description:
-      'Progressive standing or kneeling yoga-strap shoulder bind dangling a strap down the spine from the top hand while walking the bottom hand incrementally upward with neutral ribs.',
-    formCues: [
-      'Dangle the strap behind your spine from the overhead hand with top elbow pointing straight up.',
-      'Catch the lower strap tail palm-facing-out and walk fingers upward centimeter by centimeter only while ribs stay knitted.',
-      'Press the back of the skull lightly into or inline with the top forearm so the chin never juts down.',
-    ],
-    breathingCue:
-      'Inhale into the posterior ribcage; exhale to walk fingers one subtle notch closer.',
-    commonMistake: 'Flaring the lower ribs forward 20 degrees just to grab higher on the strap.',
-    phaseLabels: [
-      'Dangle Strap Overhead',
-      'Catch Bottom Tail',
-      'Walk Hands Closer',
-      'Keep Skull & Ribs Plumb',
-    ],
-    motion: {
-      family: 'rehab_primal',
-      kind: 'rehab_cervical',
-      isHold: true,
-      rom: 0.75,
-    },
-  },
-  {
-    id: 'prop_strap_overhead_shoulder_flossing_pass',
-    name: 'Yoga-Strap Wide-Grip Shoulder Dislocate Flossing Flow',
-    aliases: [
-      'yoga strap shoulder flossing',
-      'strap pass through yoga warmup',
-      'wide strap pectoral shoulder opener',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bands',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Dynamic Stretch',
-    primaryMuscles: ['chest', 'shoulders'],
-    secondaryMuscles: ['back', 'biceps', 'core'],
-    difficulty: 'Beginner',
-    tempo: '4-1-4-1',
-    tags: ['prop yoga', 'yoga strap', 'shoulder flossing', 'pectoralis', 'backbend warmup'],
-    description:
-      'Essential backbend warm-up pulling a yoga strap taut with wide straight arms to arc smoothly from front thighs overhead to the sacrum and back without bending either elbow.',
-    formCues: [
-      'Take a wide grip on a taut non-elastic yoga strap (or band) so both elbows stay 100-percent straight across the sticky point.',
-      'Shrug shoulders gently upward as you pass overhead, then glide them down behind the back.',
-      'Keep Tadasana ribs and pelvis quiet so all motion comes purely from the glenohumeral joints.',
-    ],
-    breathingCue:
-      'Inhale as the taut strap rises overhead; exhale smoothly as it arcs behind the chest.',
-    commonMistake: 'Gripping too narrow and bending one elbow first in an asymmetric wrench.',
-    phaseLabels: [
-      'Set Wide Taut Grip',
-      'Inhale Arc Overhead',
-      'Exhale Pass Behind',
-      'Return Over Crown',
-    ],
-    motion: {
-      family: 'mobility_balance',
-      kind: 'mob_dowel_pass_through',
-      isHold: false,
-      rom: 0.95,
-    },
-  },
-  {
-    id: 'prop_strap_behind_back_chest_clasp_fold',
-    name: 'Yoga-Strap Behind-Back Standing Chest-Expansion Fold',
-    aliases: [
-      'yoga strap behind back forward fold',
-      'strap assisted shoulder rinse uttanasana',
-      'shoulder friendly strap prasarita c',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bands',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['chest', 'shoulders', 'hamstrings'],
-    secondaryMuscles: ['biceps', 'calves', 'lower_back'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 30-45s',
-    isHold: true,
-    tags: ['prop yoga', 'yoga strap', 'anterior shoulder', 'standing fold', 'chest opener'],
-    description:
-      'Joint-kind alternative to tightly interlaced fingers behind the back, holding a shoulder-width yoga strap palms-facing-in while folding so tight shoulders roll open without elbow jamming.',
-    formCues: [
-      'Hold a yoga strap behind your sacrum at shoulder width (or wider) with palms facing inward toward each other.',
-      'Pull lightly outward on the strap to engage the posterior cuff as you roll shoulder heads back and hinge forward.',
-      'Let the taut strap arc smoothly overhead while keeping knees soft if hamstrings tug.',
-    ],
-    breathingCue:
-      'Inhale to broaden collarbones against strap tension; exhale to let arms float further over.',
-    commonMistake: 'Letting the strap go slack and shoulders dump forward toward the ears.',
-    phaseLabels: [
-      'Hold Shoulder-Width Strap',
-      'Pull Taut & Roll Open',
-      'Hinge Forward Smoothly',
-      'Lead With Strap To Rise',
-    ],
-    motion: {
-      family: 'yoga_pilates',
-      kind: 'yoga_wide_fold',
-      isHold: true,
-      rom: 0.9,
-    },
-  },
-  {
     id: 'prop_strap_king_pigeon_overhead_flip_grip',
     name: 'Yoga-Strap One-Legged King-Pigeon Overhead Flip-Grip Prep',
     aliases: [
@@ -8067,52 +6069,12 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Walk Hands & Lift Heart',
     ],
     motion: {
-      family: 'mobility_balance',
-      kind: 'stretch_pigeon',
+      family: 'kinetic_mobility_fascia',
+      kind: 'mob_active_pigeon_hands_free_hinge',
+      equip: 'band_floor',
+      variant: 0,
       isHold: true,
-      rom: 0.6,
-    },
-  },
-  {
-    id: 'prop_strap_king_dancer_dual_hand_overhead',
-    name: 'Yoga-Strap Dual-Hand Overhead King-Dancer Backbend',
-    aliases: [
-      'dual hand strap king dancer pose',
-      'overhead strap full natarajasana',
-      'two handed strap lord of dance',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bands',
-    trainingStyle: 'Stability',
-    movementPattern: 'Balance & Coordination',
-    primaryMuscles: ['quads', 'shoulders', 'back'],
-    secondaryMuscles: ['chest', 'glutes', 'triceps', 'core'],
-    difficulty: 'Advanced',
-    tempo: 'Hold 20-35s',
-    isHold: true,
-    unilateral: true,
-    tags: ['prop yoga', 'yoga strap', 'king dancer', 'natarajasana', 'flip grip', 'balance'],
-    description:
-      'Two-handed overhead Natarajasana progression looping a yoga strap around the lifted rear foot and walking both elbows skyward beside the ears to square the shoulders and open the thoracic arc.',
-    formCues: [
-      'Cinch a strap loop snugly around the lifted midfoot, bring the strap over your shoulder, and flip one then both elbows upward.',
-      'Kick the lifted shin backward and upward into the strap rather than pulling solely with the triceps.',
-      'Keep the standing knee micro-responsive and chest lifting forward rather than diving nose-down.',
-    ],
-    breathingCue: 'Steady gaze and smooth thoracic inhalations keep standing balance serene.',
-    commonMistake:
-      'Flinging the lifted knee wide out to the side instead of tracking straight behind the hip.',
-    phaseLabels: [
-      'Cinch Foot Loop',
-      'Flip Both Elbows Up',
-      'Kick Shin Into Strap',
-      'Release One Hand First',
-    ],
-    motion: {
-      family: 'yoga_pilates',
-      kind: 'yoga_dancer',
-      isHold: true,
-      rom: 0.96,
+      rom: 0.85,
     },
   },
   {
@@ -8156,378 +6118,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       isHold: true,
       variant: 0,
       rom: 0.85,
-    },
-  },
-  {
-    id: 'prop_strap_revolved_janu_overhead_foot_catch',
-    name: 'Yoga-Strap Revolved Head-to-Knee Overhead Foot Catch',
-    aliases: [
-      'strap parivrtta janu sirsasana',
-      'yoga strap revolved head to knee',
-      'overhead strap lateral seated fold',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bands',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['obliques', 'hamstrings', 'back'],
-    secondaryMuscles: ['adductors', 'shoulders', 'lower_back'],
-    difficulty: 'Intermediate',
-    tempo: 'Hold 30-45s',
-    isHold: true,
-    unilateral: true,
-    tags: ['prop yoga', 'yoga strap', 'parivrtta janu sirsasana', 'side body', 'ql'],
-    description:
-      'Chest-opening Parivrtta Janu Sirsasana looping a strap around the extended foot and catching it overhead with the top hand so the chest spirals skyward instead of collapsing down.',
-    formCues: [
-      'Loop the strap around the extended foot, rest the bottom elbow inside the knee, and reach the top hand overhead to hold the strap.',
-      'Use the overhead strap length to roll the top shoulder back and peek cleanly toward the ceiling under your bicep.',
-      'Anchor the bent-knee sitting bone heavy into the mat.',
-    ],
-    breathingCue:
-      'Inhale deeply into the open upper ribs; exhale to spiral the bottom ribs forward.',
-    commonMistake:
-      'Shortening the strap so aggressively that the top arm drops across the face and closes the chest.',
-    phaseLabels: [
-      'Loop Extended Foot',
-      'Brace Inside Forearm',
-      'Catch Strap Overhead',
-      'Spiral Heart Skyward',
-    ],
-    motion: {
-      family: 'yoga_pilates',
-      kind: 'pilates_mermaid',
-      isHold: false,
-      rom: 0.82,
-    },
-  },
-  {
-    id: 'prop_strap_upavistha_konasana_straddle_hinge',
-    name: 'Yoga-Strap Wide-Angle Seated Straddle Anterior-Tilt Hinge',
-    aliases: [
-      'yoga strap upavistha konasana',
-      'dual foot strap seated straddle hinge',
-      'strap assisted pancake hinge yoga',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bands',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['adductors', 'hamstrings'],
-    secondaryMuscles: ['back', 'calves', 'lower_back'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 45-60s',
-    isHold: true,
-    tags: ['prop yoga', 'yoga strap', 'upavistha konasana', 'straddle', 'anterior pelvic tilt'],
-    description:
-      'Long-strap Upavistha Konasana draping a long yoga strap behind both flexed soles (or looping one foot at a time) to pull the pelvis into clean anterior tilt without rounding.',
-    formCues: [
-      'Run a long yoga strap across the balls of your wide-straddled feet (or sit on a folded edge) and hold taut ends.',
-      'Draw shoulder blades back and elbows down by the ribs to tip the sitting bones backward.',
-      'Keep both kneecaps and all ten toes aimed straight at the ceiling throughout the hold.',
-    ],
-    breathingCue:
-      'Inhale to lift sternum tall; exhale to draw belly forward between the inner thighs.',
-    commonMistake:
-      'Pulling only the toes backward into hyperextension while the pelvis stays tucked.',
-    phaseLabels: [
-      'Anchor Strap Across Feet',
-      'Point Kneecaps Up',
-      'Retract Scapulae Tall',
-      'Tilt Pelvis Forward',
-    ],
-    motion: {
-      family: 'mobility_balance',
-      kind: 'stretch_seated_pancake',
-      isHold: true,
-      rom: 0.82,
-    },
-  },
-  {
-    id: 'prop_strap_baddha_konasana_waist_foot_loop',
-    name: 'Yoga-Strap Hip-Belt Bound-Angle Passive Groin Support',
-    aliases: [
-      'belted baddha konasana yoga strap',
-      'iyengar strap loop bound angle',
-      'sacrum to feet strap supta baddha konasana',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bands',
-    trainingStyle: 'Recovery',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['adductors'],
-    secondaryMuscles: ['glutes', 'lower_back'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 2-4m',
-    isHold: true,
-    tags: ['prop yoga', 'yoga strap', 'iyengar', 'baddha konasana', 'restorative'],
-    description:
-      'Classic Iyengar belted Bound-Angle running a closed yoga-strap loop low around the sacrum, over the inner groins, and beneath the joined outer feet for hands-free hip decompression.',
-    formCues: [
-      'Buckle a large yoga-strap loop, slide it low onto the flat sacrum—never up on the lumbar waist—and tuck it under the outer feet.',
-      'Cinch tension comfortably snug so the feet stay nestled near the pelvis without any hand gripping.',
-      'Sit tall against a wall or recline onto bolsters/mat with arms completely free.',
-    ],
-    breathingCue: 'Effortless slow abdominal breathing softens pelvic-floor and groin tension.',
-    commonMistake:
-      'Wearing the strap high around the lumbar waist where it pulls the lower spine forward.',
-    phaseLabels: [
-      'Buckle Large Strap Loop',
-      'Set Low Across Sacrum',
-      'Tuck Under Outer Feet',
-      'Release Hands Free',
-    ],
-    motion: {
-      family: 'mobility_balance',
-      kind: 'stretch_seated_butterfly',
-      isHold: true,
-      rom: 0.78,
-    },
-  },
-  {
-    id: 'prop_strap_navasana_under_soles_tall_boat',
-    name: 'Yoga-Strap Under-Soles Supported Tall-Spine Boat Pose',
-    aliases: [
-      'strap assisted boat pose navasana',
-      'yoga strap paripurna navasana',
-      'tall spine strap boat balance',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bands',
-    trainingStyle: 'Stability',
-    movementPattern: 'Core Stability',
-    primaryMuscles: ['core', 'quads'],
-    secondaryMuscles: ['back', 'hamstrings', 'biceps'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 30-45s',
-    isHold: true,
-    tags: ['prop yoga', 'yoga strap', 'navasana', 'boat pose', 'posture', 'core'],
-    description:
-      'Spine-lengthening Navasana drill running a yoga strap beneath the balls of both lifted feet so tight hamstrings never drag the lower back into a slumped C-curve.',
-    formCues: [
-      'Loop the strap across both balls of the feet, balance just behind the sitting bones, and extend the legs up into the strap.',
-      'Press feet lightly outward into the strap while drawing elbows beside the ribs to lift the breastbone proud.',
-      'Test lightening finger grip for two seconds at a time to build unassisted hip-flexor endurance.',
-    ],
-    breathingCue: 'Breathe freely into the lifted chest while keeping the lower abdomen firm.',
-    commonMistake: 'Hanging passively backward off the strap with rounded shoulders.',
-    phaseLabels: [
-      'Loop Both Forefeet',
-      'Extend Legs Upward',
-      'Draw Elbows By Ribs',
-      'Hold Proud Sternum',
-    ],
-    motion: {
-      family: 'yoga_pilates',
-      kind: 'yoga_boat',
-      isHold: true,
-      rom: 0.85,
-    },
-  },
-  {
-    id: 'prop_strap_prone_quad_over_shoulder_pull',
-    name: 'Yoga-Strap Prone Quad-and-Hip-Flexor Over-Shoulder Pull',
-    aliases: [
-      'prone yoga strap quad stretch',
-      'over shoulder strap quad opener',
-      'clinical prone strap rectus femoris stretch',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bands',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['quads'],
-    secondaryMuscles: ['glutes', 'core'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 45-60s',
-    isHold: true,
-    unilateral: true,
-    tags: ['prop yoga', 'yoga strap', 'rectus femoris', 'prone quad', 'knee friendly'],
-    description:
-      'Lumbar-protected prone quadriceps opener looping a yoga strap around one ankle and drawing the strap forward over the same-side shoulder while pressing the pubic bone into the mat.',
-    formCues: [
-      'Loop the strap securely around the midfoot/ankle before lying prone with forehead resting on one forearm or the mat.',
-      'Bring the strap tail over your shoulder and gently engage glutes to press the front hip bone flat into the floor.',
-      'Draw the strap forward only until clean anterior-thigh tension arrives—zero lumbar arching.',
-    ],
-    breathingCue: 'Exhale slowly as you press the hip crest gently into the mat.',
-    commonMistake: 'Letting the buttock pop up into the air to escape the rectus femoris stretch.',
-    phaseLabels: [
-      'Loop Foot & Lie Prone',
-      'Bring Strap Over Shoulder',
-      'Anchor Hip Bone Down',
-      'Guide Heel Smoothly',
-    ],
-    motion: {
-      family: 'mobility_balance',
-      kind: 'stretch_prone_quad',
-      isHold: true,
-      rom: 0.9,
-    },
-  },
-  {
-    id: 'prop_strap_full_bow_overhead_ankle_loop',
-    name: 'Yoga-Strap Overhead-Grip Dhanurasana Bow Opener',
-    aliases: [
-      'strap assisted bow pose dhanurasana',
-      'overhead strap full bow backbend',
-      'poorna dhanurasana yoga strap prep',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bands',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['chest', 'shoulders', 'quads'],
-    secondaryMuscles: ['lower_back', 'glutes', 'triceps'],
-    difficulty: 'Intermediate',
-    tempo: 'Hold 20-35s',
-    isHold: true,
-    tags: ['prop yoga', 'yoga strap', 'dhanurasana', 'bow pose', 'thoracic backbend'],
-    description:
-      'Accessible bridge to overhead Bow Pose looping a yoga strap across both ankles so tight shoulders can hold from behind or flip elbows overhead without lumbar pinching.',
-    formCues: [
-      'Thread a strap or dual loops securely across the fronts of both ankles while lying prone with knees hip-width apart.',
-      'Hold the strap tails behind you (or flip elbows upward for deeper shoulder flexion) and kick shins backward.',
-      'Let the backward shin kick lift the sternum rather than cranking from the lower back.',
-    ],
-    breathingCue: 'Rock gently with thoracic inhalations while keeping knees tracking hip-width.',
-    commonMistake: 'Allowing the knees to splay wide toward the edges of the mat as you kick.',
-    phaseLabels: [
-      'Loop Both Ankles',
-      'Keep Knees Hip-Width',
-      'Kick Shins Into Strap',
-      'Lower & Rest Forehead',
-    ],
-    motion: {
-      family: 'yoga_pilates',
-      kind: 'yoga_bow',
-      isHold: true,
-      rom: 0.88,
-    },
-  },
-  {
-    id: 'prop_strap_marichyasana_behind_back_bind',
-    name: 'Yoga-Strap Assisted Marichyasana Seated Bind',
-    aliases: [
-      'strap assisted marichyasana bind',
-      'yoga strap seated shin wrap bind',
-      'accessible marichyasana a c with strap',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bands',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['shoulders', 'hamstrings', 'back'],
-    secondaryMuscles: ['chest', 'obliques', 'core'],
-    difficulty: 'Intermediate',
-    tempo: 'Hold 30-45s',
-    isHold: true,
-    unilateral: true,
-    tags: ['prop yoga', 'yoga strap', 'marichyasana', 'bind progression', 'shoulders'],
-    description:
-      'Smart bind progression holding a short yoga strap between the hands behind the back in Marichyasana A or C so broad shoulders achieve authentic scapular mechanics without wrenching.',
-    formCues: [
-      'Hold one end of a strap in the wrapping front hand before sweeping that arm low around the upright shin.',
-      'Catch the dangling strap behind your waist with the free hand and walk fingers closer until taut.',
-      'Use the taut strap bridge to square your chest (for A) or revolve tall (for C) cleanly.',
-    ],
-    breathingCue: 'Inhale to lengthen the spine tall; exhale to walk fingers half an inch closer.',
-    commonMistake: 'Hunching the upper back into a ball trying to grab bare wrists prematurely.',
-    phaseLabels: [
-      'Hold Strap Front Hand',
-      'Wrap Low Around Shin',
-      'Catch Behind Waist',
-      'Walk Taut & Lengthen',
-    ],
-    motion: {
-      family: 'yoga_pilates',
-      kind: 'yoga_seated_fold',
-      isHold: true,
-      rom: 0.88,
-    },
-  },
-  {
-    id: 'prop_strap_bound_side_angle_under_thigh',
-    name: 'Yoga-Strap Assisted Under-Thigh Bound Side-Angle',
-    aliases: [
-      'strap baddha parsvakonasana',
-      'yoga strap bound side angle pose',
-      'under thigh strap bind side angle',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bands',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['quads', 'adductors', 'shoulders'],
-    secondaryMuscles: ['chest', 'glutes', 'obliques'],
-    difficulty: 'Intermediate',
-    tempo: 'Hold 30-45s',
-    isHold: true,
-    unilateral: true,
-    tags: ['prop yoga', 'yoga strap', 'baddha parsvakonasana', 'bound side angle', 'chest opener'],
-    description:
-      'Chest-liberating Baddha Parsvakonasana passing a yoga strap behind the back and catching it under the front thigh so the torso revolves wide open instead of dumping chest-down over the thigh.',
-    formCues: [
-      'Drape the strap behind your back with the top hand first, then sink into Side-Angle and catch the strap under the front thigh.',
-      'Walk hands closer along the strap only as far as you can lean the top shoulder back inline with the front thigh.',
-      'Press firmly through the rear outer heel to keep the back leg strong.',
-    ],
-    breathingCue:
-      'Inhale to roll top collarbone open; exhale to scoop the front buttock underneath.',
-    commonMistake: 'Bowing chest toward the floor just to lock bare fingers under the thigh.',
-    phaseLabels: [
-      'Drape Strap Behind Back',
-      'Pass Hand Under Thigh',
-      'Walk Hands Taut',
-      'Lean Top Shoulder Open',
-    ],
-    motion: {
-      family: 'yoga_pilates',
-      kind: 'yoga_side_angle',
-      isHold: true,
-      rom: 0.94,
-    },
-  },
-  {
-    id: 'prop_strap_standing_big_toe_lateral_open_b',
-    name: 'Yoga-Strap Standing Extended-Leg Lateral Balance B',
-    aliases: [
-      'strap utthita hasta padangusthasana b',
-      'standing lateral yoga strap leg balance',
-      'side open standing strap balance',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bands',
-    trainingStyle: 'Stability',
-    movementPattern: 'Balance & Coordination',
-    primaryMuscles: ['adductors', 'glutes', 'core'],
-    secondaryMuscles: ['hamstrings', 'calves', 'quads'],
-    difficulty: 'Intermediate',
-    tempo: 'Hold 30-45s',
-    isHold: true,
-    unilateral: true,
-    tags: ['prop yoga', 'yoga strap', 'standing balance', 'utthita hasta b', 'posture'],
-    description:
-      'Posture-preserving Utthita Hasta Padangusthasana B using a foot-looped yoga strap so the practitioner stands 100-percent upright while opening the straight leg laterally.',
-    formCues: [
-      'Loop the strap around the lifted ball of the foot, stand tall on the supporting leg, and hold both tails in the same-side hand.',
-      'Externally rotate the lifted leg from the hip and open it outward without slumping forward or hiking the hip.',
-      'Extend the opposite arm out horizontally as a calm counterbalance.',
-    ],
-    breathingCue: 'Steady gaze and smooth nasal breaths anchor the standing foot tripod.',
-    commonMistake: 'Bending the standing knee and leaning torso forward to hold the bare toe.',
-    phaseLabels: [
-      'Loop Foot & Stand Tall',
-      'Lock Standing Quad',
-      'Open Straight Leg Out',
-      'Counterbalance Free Arm',
-    ],
-    motion: {
-      family: 'yoga_pilates',
-      kind: 'yoga_tree',
-      isHold: true,
-      variant: 1,
-      rom: 0.92,
     },
   },
   {
@@ -8615,49 +6205,8 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       rom: 0.85,
     },
   },
-  {
-    id: 'prop_strap_forearm_loop_dolphin_stabilizer',
-    name: 'Yoga-Strap Elbow-Loop Dolphin Pose Shoulder-Width Stabilizer',
-    aliases: [
-      'belted elbows dolphin pose',
-      'yoga strap forearm stand dolphin prep',
-      'iyengar strap loop ardha pincha mayurasana',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bands',
-    trainingStyle: 'Stability',
-    movementPattern: 'Vertical Push',
-    primaryMuscles: ['shoulders', 'triceps', 'back'],
-    secondaryMuscles: ['hamstrings', 'core', 'calves'],
-    difficulty: 'Intermediate',
-    tempo: 'Hold 30-45s',
-    isHold: true,
-    tags: ['prop yoga', 'yoga strap', 'dolphin pose', 'pincha prep', 'serratus'],
-    description:
-      'Pincha Mayurasana foundation drill wearing a shoulder-width buckled yoga strap just above the elbows in Dolphin Pose so the elbows cannot splay outward under load.',
-    formCues: [
-      'Measure and buckle a strap loop to exact outer-shoulder width and slip it around your distal upper arms just above the elbows.',
-      'Place forearms strictly parallel on the mat—palms flat—and press hips up into Dolphin.',
-      'Push forearms down to lift the head completely off the mat while pressing lightly outward against the strap.',
-    ],
-    breathingCue: 'Five strong nasal breaths keep serratus anterior pressing the floor away.',
-    commonMistake:
-      'Letting the wrists collapse inward into a triangle when the strap already holds the elbows.',
-    phaseLabels: [
-      'Slip Shoulder-Width Loop',
-      'Set Parallel Forearms',
-      'Lift Hips Into Dolphin',
-      'Press Head Clear',
-    ],
-    motion: {
-      family: 'yoga_pilates',
-      kind: 'yoga_dolphin',
-      isHold: true,
-      rom: 0.96,
-    },
-  },
 
-  // --- Wall-Supported Alignment & Restorative Yoga Asanas (20) ---
+  // --- Wall-Supported Alignment & Restorative Yoga Asanas ---
   {
     id: 'prop_wall_downward_dog_ninety_l_hinge',
     name: 'Wall Downward-Facing Dog 90-Degree L-Hinge (Wall Dog)',
@@ -8784,49 +6333,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     },
   },
   {
-    id: 'prop_wall_warrior_3_fingertip_traction',
-    name: 'Wall-Fingertip Warrior III Square-Pelvis Balance',
-    aliases: [
-      'hands on wall warrior 3 yoga',
-      'wall fingertip virabhadrasana 3',
-      'supported forward reach wall warrior iii',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Stability',
-    movementPattern: 'Balance & Coordination',
-    primaryMuscles: ['glutes', 'hamstrings', 'core'],
-    secondaryMuscles: ['shoulders', 'back', 'calves'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 30-45s',
-    isHold: true,
-    unilateral: true,
-    tags: ['prop yoga', 'wall yoga', 'warrior 3', 'accessible balance', 'glutes'],
-    description:
-      'Front-wall Warrior III resting fingertips lightly against a wall ahead at hip height so beginners master single-leg pelvic squaring and posterior-chain endurance without wobbling out.',
-    formCues: [
-      'Stand facing a wall one torso-plus-arm length away, press fingertips at hip height, and float one leg straight back.',
-      'Drop the lifted outer hip inline with the standing hip so a teacup could balance across your sacrum.',
-      'Lighten fingertip touch gradually until the wall provides balance reference rather than heavy weight support.',
-    ],
-    breathingCue: 'Steady nasal breathing maintains calm axial reach from back heel to fingertips.',
-    commonMistake:
-      'Leaning full body weight forward into the wall with standing hip way ahead of the ankle.',
-    phaseLabels: [
-      'Touch Wall Hip-Height',
-      'Float Straight Rear Leg',
-      'Level Both Hip Bones',
-      'Lighten Wall Touch',
-    ],
-    motion: {
-      family: 'barre_taichi',
-      kind: 'barre_foldover_glute',
-      isHold: true,
-      variant: 1,
-      rom: 0.88,
-    },
-  },
-  {
     id: 'prop_wall_half_moon_back_body_flush',
     name: 'Wall-Backed Half-Moon Pose Full-Plane Alignment',
     aliases: [
@@ -8914,48 +6420,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     },
   },
   {
-    id: 'prop_wall_extended_side_angle_heel_anchor',
-    name: 'Wall-Anchored Back-Heel Extended Side-Angle',
-    aliases: [
-      'back heel against wall side angle',
-      'wall rooted utthita parsvakonasana',
-      'iyengar wall anchor side angle pose',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Single-Leg',
-    primaryMuscles: ['quads', 'adductors', 'obliques'],
-    secondaryMuscles: ['glutes', 'shoulders', 'calves'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 30-45s',
-    isHold: true,
-    unilateral: true,
-    tags: ['prop yoga', 'wall yoga', 'parsvakonasana', 'back heel root', 'iyengar'],
-    description:
-      'Iyengar root-to-rise Extended Side-Angle wedging the outer blade of the rear foot firmly into a wall-floor junction so you discover explosive rear-leg grounding and flank length.',
-    formCues: [
-      'Wedge the outer blade of your back foot solidly where the baseboard meets the mat before stepping out wide.',
-      'Bend the front knee to 90 degrees while driving energy backward into the wall edge.',
-      'Reach the top arm overhead diagonally to feel unbroken opposition from wall heel to fingertips.',
-    ],
-    breathingCue: 'Inhale from the wall-wedged heel all the way out through the top fingertips.',
-    commonMistake:
-      'Letting the back arch collapse onto the mat instead of lifting the inner ankle.',
-    phaseLabels: [
-      'Wedge Outer Heel At Wall',
-      'Sink Front Thigh 90°',
-      'Drive Back Into Wall',
-      'Extend Overhead Line',
-    ],
-    motion: {
-      family: 'yoga_pilates',
-      kind: 'yoga_side_angle',
-      isHold: true,
-      rom: 0.96,
-    },
-  },
-  {
     id: 'prop_wall_king_arthur_kneeling_quad_stretch',
     name: 'Wall King-Arthur Kneeling Psoas & Rectus-Femoris Stretch',
     aliases: [
@@ -8991,51 +6455,11 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Lift Torso Upright',
     ],
     motion: {
-      family: 'mobility_balance',
-      kind: 'stretch_kneeling_couch',
+      family: 'kinetic_mobility_fascia',
+      kind: 'mob_couch_quad_hip_flexor',
+      variant: 1,
       isHold: true,
-      rom: 0.96,
-    },
-  },
-  {
-    id: 'prop_wall_standing_pec_minor_open_twist',
-    name: 'Wall Staggered-Stance Open-Palm Pectoral Yoga Stretch',
-    aliases: [
-      'standing wall pec yoga opener',
-      'diagonal wall palm chest stretch yoga',
-      'wall heart opener staggered stance',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['chest', 'shoulders'],
-    secondaryMuscles: ['biceps', 'forearms'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 30-45s',
-    isHold: true,
-    unilateral: true,
-    tags: ['prop yoga', 'wall yoga', 'pectoralis', 'biceps', 'heart opener'],
-    description:
-      'Precise standing wall pectoral opener placing the palm 15 degrees above shoulder line on the wall and rotating the sternum cleanly away while sliding the shoulder blade down.',
-    formCues: [
-      'Stand parallel to a wall, place the inside palm flat slightly above shoulder level behind you, and spread all five fingers.',
-      'Roll the front of that shoulder head backward onto the back BEFORE turning your feet and sternum away.',
-      'Step back off slightly if finger tingling signals excessive median-nerve tension.',
-    ],
-    breathingCue: 'Inhale into the clavicular chest; exhale to soften the front armpit line.',
-    commonMistake: 'Rolling the humeral head forward into the wall while cranking the torso away.',
-    phaseLabels: [
-      'Spread Palm On Wall',
-      'Roll Shoulder Head Back',
-      'Turn Sternum Away',
-      'Hold Calm Breath',
-    ],
-    motion: {
-      family: 'mobility_balance',
-      kind: 'stretch_standing_chest_wall',
-      isHold: true,
-      rom: 0.92,
+      rom: 1,
     },
   },
   {
@@ -9122,89 +6546,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       isHold: true,
       variant: 0,
       rom: 0.88,
-    },
-  },
-  {
-    id: 'prop_wall_standing_big_toe_lateral_heel_rest',
-    name: 'Wall-Supported Standing Lateral Leg-Extension Hip Opener',
-    aliases: [
-      'heel on wall padangusthasana b',
-      'wall supported lateral leg extension yoga',
-      'iyengar wall adductor standing pose',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['adductors', 'hamstrings'],
-    secondaryMuscles: ['glutes', 'core'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 45-60s',
-    isHold: true,
-    unilateral: true,
-    tags: ['prop yoga', 'wall yoga', 'padangusthasana b', 'iyengar', 'adductors'],
-    description:
-      'Lateral Iyengar companion standing perpendicular to a wall with the outer lifted heel resting on the wall so the inner groin opens deeply while the standing hip stays perfectly plumb.',
-    formCues: [
-      'Stand sideways one leg-length from the wall, root the outer standing leg plumb, and place the inner heel onto the wall.',
-      'Externally rotate the elevated thigh so kneecap and toes point skyward rather than forward.',
-      'Hug the standing outer hip inward so you do not lean away from the wall.',
-    ],
-    breathingCue: 'Inhale tall up the midline; exhale to soften inner-groin resistance.',
-    commonMistake:
-      'Letting the standing toes turn inward and collapsing the standing hip sideways.',
-    phaseLabels: [
-      'Stand Perpendicular Wall',
-      'Rest Heel Laterally',
-      'Turn Kneecap Skyward',
-      'Hold Plumb Torso',
-    ],
-    motion: {
-      family: 'yoga_pilates',
-      kind: 'yoga_tree',
-      isHold: true,
-      variant: 1,
-      rom: 0.9,
-    },
-  },
-  {
-    id: 'prop_wall_supine_butterfly_soles_on_wall',
-    name: 'Wall-Feet Reclined Cobbler Groin Decompression',
-    aliases: [
-      'wall baddha konasana viparita karani',
-      'butterfly legs on the wall yoga',
-      'supine wall cobbler groin release',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Recovery',
-    movementPattern: 'Warm-Up & Recovery',
-    primaryMuscles: ['adductors'],
-    secondaryMuscles: ['lower_back', 'glutes'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 2-4m',
-    isHold: true,
-    tags: ['prop yoga', 'wall yoga', 'wall butterfly', 'restorative', 'groin'],
-    description:
-      'Soothing inverted-wall variation of Bound Angle sliding the joined soles down a wall from Legs-Up-the-Wall so gravity opens the inner thighs while the sacrum stays flat and effortless.',
-    formCues: [
-      'Lie with sitting bones close to the baseboard, join the soles of your feet up the wall, and let heels slide gently downward.',
-      'Stop sliding at a mild inner-thigh stretch where the tailbone still rests completely flat on the mat.',
-      'Rest hands softly on the outer thighs or out wide palms-up—never pushing forcefully on the knees.',
-    ],
-    breathingCue: 'Long parasympathetic exhales allow the groins and lower back to widen.',
-    commonMistake: 'Forcing heels so low down the wall that the sacrum curls painfully upward.',
-    phaseLabels: [
-      'Set Sit Bones Near Wall',
-      'Join Soles & Slide Down',
-      'Keep Sacrum Grounded',
-      'Extend Legs Up Wall',
-    ],
-    motion: {
-      family: 'rehab_primal',
-      kind: 'rehab_restorative',
-      isHold: true,
-      rom: 0.78,
     },
   },
   {
@@ -9332,47 +6673,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     },
   },
   {
-    id: 'prop_wall_tadasana_triple_contact_alignment',
-    name: 'Wall Triple-Contact Tadasana Axial Alignment Check',
-    aliases: [
-      'wall tadasana posture check',
-      'triple contact wall mountain pose',
-      'occiput thoracic sacrum wall yoga',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Stability',
-    movementPattern: 'Warm-Up & Recovery',
-    primaryMuscles: ['core', 'back'],
-    secondaryMuscles: ['quads', 'glutes', 'shoulders'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 45-60s',
-    isHold: true,
-    tags: ['prop yoga', 'wall yoga', 'tadasana', 'posture', 'cervical retraction'],
-    description:
-      'Diagnostic standing alignment posture establishing gentle wall contact at three landmarks—sacrum, mid-thoracic spine, and back of skull—while preserving natural cervical and lumbar curves.',
-    formCues: [
-      'Stand with heels 3-5 cm away from the baseboard so the sacrum and thoracic spine meet the wall naturally.',
-      'Draw the chin slightly back (not up) until the center of the occiput brushes the wall with a small gap remaining behind the lumbar curve.',
-      'Broaden collarbones toward the wall without popping the floating ribs off.',
-    ],
-    breathingCue: '360-degree ribcage breaths press the posterior ribs gently against the wall.',
-    commonMistake:
-      'Flattening the entire lower back violently into the wall and losing natural lumbar neutral.',
-    phaseLabels: [
-      'Set Heels Near Wall',
-      'Touch Sacrum & Scapulae',
-      'Retract Occiput Gently',
-      'Breathe Into Back Ribs',
-    ],
-    motion: {
-      family: 'rehab_primal',
-      kind: 'rehab_scapular',
-      isHold: true,
-      rom: 0.45,
-    },
-  },
-  {
     id: 'prop_wall_supported_bridge_feet_on_wall',
     name: 'Wall-Foot Press Low Pelvic-Tilt Bridge Decompression',
     aliases: [
@@ -9410,48 +6710,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       kind: 'pilates_bridge_march',
       isHold: false,
       rom: 0.72,
-    },
-  },
-  {
-    id: 'prop_wall_parsvottanasana_palms_high_hinge',
-    name: 'Wall-Palms Pyramid Pose Squared-Hip Hamstring Hinge',
-    aliases: [
-      'wall pyramid pose parsvottanasana',
-      'hands on wall pyramid hamstring stretch',
-      'iyengar wall palms parsvottanasana',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['hamstrings', 'calves'],
-    secondaryMuscles: ['back', 'shoulders', 'glutes'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 30-45s',
-    isHold: true,
-    unilateral: true,
-    tags: ['prop yoga', 'wall yoga', 'parsvottanasana', 'pyramid', 'squared pelvis'],
-    description:
-      'Wall-assisted Pyramid Pose pressing both palms onto a wall ahead at hip height from a staggered three-foot stance to push the front hip crease straight back and lengthen both side waists.',
-    formCues: [
-      'Step your front toes 30-45 cm from the wall and rear foot back three feet on railroad-track width.',
-      'Plant palms shoulder-width on the wall at waist height and push forward to drive the front outer hip straight back.',
-      'Keep both legs straight and rear heel anchored firmly down.',
-    ],
-    breathingCue:
-      'Inhale to lengthen ribs forward toward the wall; exhale to press front femur back.',
-    commonMistake: 'Standing on a tightrope line so the pelvis wobbles sideways.',
-    phaseLabels: [
-      'Set Railroad Stagger',
-      'Plant Palms On Wall',
-      'Push Front Hip Back',
-      'Step Forward To Switch',
-    ],
-    motion: {
-      family: 'mobility_balance',
-      kind: 'stretch_standing_calf_wall',
-      isHold: true,
-      rom: 0.9,
     },
   },
   {
@@ -9498,10 +6756,10 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
   },
 
   // =========================================================================
-  // 4. PRENATAL-SAFE OPEN-BELLY YOGA & MORNING/EVENING DECOMPRESSION (50)
+  // 4. PRENATAL-SAFE OPEN-BELLY YOGA & MORNING/EVENING DECOMPRESSION
   // =========================================================================
 
-  // --- Prenatal-Safe Open-Belly Yoga & Pelvic-Floor-Friendly Asanas (26) ---
+  // --- Prenatal-Safe Open-Belly Yoga & Pelvic-Floor-Friendly Asanas ---
   {
     id: 'prenatal_wide_knee_open_belly_childs_pose',
     name: 'Prenatal Wide-Knee Open-Belly Child’s Pose',
@@ -9540,49 +6798,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       kind: 'stretch_childs_pose',
       isHold: true,
       rom: 0.85,
-    },
-  },
-  {
-    id: 'prenatal_block_supported_wide_childs_rest',
-    name: 'Prenatal Forearm-on-Block Wide-Knee Child’s Pose',
-    aliases: [
-      'block supported prenatal childs pose',
-      'elevated head prenatal balasana',
-      'third trimester block childs pose',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'yoga block',
-    trainingStyle: 'Recovery',
-    movementPattern: 'Warm-Up & Recovery',
-    primaryMuscles: ['lower_back', 'shoulders'],
-    secondaryMuscles: ['adductors', 'glutes', 'traps'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 90-180s',
-    isHold: true,
-    tags: ['prenatal yoga', 'yoga block', 'open belly', 'heartburn friendly', 'recovery'],
-    description:
-      'Second- and third-trimester friendly wide Child’s Pose elevating the forehead and forearms on yoga blocks so the head stays above heart level and reflux discomfort is avoided.',
-    formCues: [
-      'Set one or two blocks on flat or medium height ahead of your widened knees to support forearms and forehead.',
-      'Keep your torso on an upward incline so the diaphragm and belly have abundant room beneath.',
-      'Let the shoulders melt away from the ears into the supportive blocks.',
-    ],
-    breathingCue:
-      'Slow nasal inhales widen the back ribs; unhurried exhales soften the pelvic floor.',
-    commonMistake:
-      'Dropping the head lower than the pelvis when reflux or sinus pressure is present.',
-    phaseLabels: [
-      'Set Inclined Blocks',
-      'Part Knees Mat-Wide',
-      'Rest Brow Elevated',
-      'Press Blocks To Sit Up',
-    ],
-    motion: {
-      family: 'mobility_balance',
-      kind: 'stretch_childs_pose',
-      isHold: true,
-      useYogaBlock: true,
-      rom: 0.78,
     },
   },
   {
@@ -9744,10 +6959,11 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Return Both Hands Inside',
     ],
     motion: {
-      family: 'mobility_balance',
-      kind: 'mob_worlds_greatest',
-      isHold: false,
-      rom: 0.65,
+      family: 'kinetic_mobility_fascia',
+      kind: 'mob_worlds_greatest_lunge_thoracic',
+      variant: 0,
+      isHold: true,
+      rom: 0.72,
     },
   },
   {
@@ -9794,48 +7010,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     },
   },
   {
-    id: 'prenatal_open_twist_janu_wide_angle_side_bend',
-    name: 'Prenatal Open-Angle Seated Side-Body Rib Expansion',
-    aliases: [
-      'prenatal wide janu side bend',
-      'pregnancy seated rib opener stretch',
-      'open belly seated lateral reach',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['obliques', 'back'],
-    secondaryMuscles: ['adductors', 'hamstrings', 'shoulders'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 30-45s',
-    isHold: true,
-    unilateral: true,
-    tags: ['prenatal yoga', 'intercostals', 'rib expansion', 'open belly', 'seated'],
-    description:
-      'Diaphragm-decongesting prenatal seated side bend angling the extended leg wide to 60 degrees so arcing laterally opens the intercostal muscles with zero forward belly compression.',
-    formCues: [
-      'Open the extended leg out wide toward the corner of the mat while tucking the opposite sole comfortably inward.',
-      'Rest your forearm on the extended thigh (or a block inside it) and arc the top arm softly overhead.',
-      'Keep your heart and belly rotated gently upward toward the open room.',
-    ],
-    breathingCue:
-      'Breathe generously into the fanned-open side ribs where growing uterus crowds lung space.',
-    commonMistake: 'Folding chest-down directly over the thigh instead of arcing purely sideways.',
-    phaseLabels: [
-      'Open Wide Leg Angle',
-      'Rest Forearm On Thigh',
-      'Fan Top Ribs Open',
-      'Float Upright Smoothly',
-    ],
-    motion: {
-      family: 'yoga_pilates',
-      kind: 'pilates_mermaid',
-      isHold: false,
-      rom: 0.72,
-    },
-  },
-  {
     id: 'prenatal_wide_goddess_pose_pelvic_sway',
     name: 'Prenatal Goddess Pose (Utkata Konasana) Gentle Pelvic Sway',
     aliases: [
@@ -9874,46 +7048,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       isHold: false,
       variant: 0,
       rom: 0.78,
-    },
-  },
-  {
-    id: 'prenatal_goddess_cactus_to_hug_breath_flow',
-    name: 'Prenatal Goddess Cactus-Open to Self-Hug Breath Flow',
-    aliases: [
-      'prenatal goddess cactus arm flow',
-      'goddess thoracic wrap prenatal yoga',
-      'utkata konasana heart and upper back flow',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Dynamic Stretch',
-    primaryMuscles: ['quads', 'chest', 'back'],
-    secondaryMuscles: ['shoulders', 'glutes', 'adductors'],
-    difficulty: 'Beginner',
-    tempo: '4-1-4-1',
-    tags: ['prenatal yoga', 'goddess pose', 'upper back relief', 'chest opener', 'flow'],
-    description:
-      'Upper- and lower-body prenatal flow rising to wide legs with open cactus elbows on the inhale and sinking into Goddess while wrapping arms in a rhomboid-opening self-hug on the exhale.',
-    formCues: [
-      'Inhale to straighten knees lightly while drawing goalpost elbows wide to open tight anterior chest muscles.',
-      'Exhale to bend knees over toes into Goddess while crossing one arm over the other to hug your shoulder blades.',
-      'Alternate which arm crosses on top on each subsequent exhale.',
-    ],
-    breathingCue: 'Inhale wide into the front heart; exhale across the broadened upper back.',
-    commonMistake: 'Flaring the lower lumbar spine forward during the cactus-arm inhale.',
-    phaseLabels: [
-      'Inhale Rise & Cactus',
-      'Broaden Collarbones',
-      'Exhale Sink & Self-Hug',
-      'Switch Top Arm Next Rep',
-    ],
-    motion: {
-      family: 'barre_taichi',
-      kind: 'qigong_draw_bow',
-      isHold: false,
-      variant: 0,
-      rom: 0.85,
     },
   },
   {
@@ -9957,46 +7091,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       isHold: true,
       useYogaBlock: true,
       rom: 0.82,
-    },
-  },
-  {
-    id: 'prenatal_wall_supported_wide_squat_breath',
-    name: 'Prenatal Wall-Backed Wide Squat Pelvic-Floor Softening',
-    aliases: [
-      'wall supported prenatal squat',
-      'pregnancy wall malasana breath',
-      'supported back prenatal pelvic squat',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Squat',
-    primaryMuscles: ['quads', 'glutes', 'adductors'],
-    secondaryMuscles: ['lower_back', 'core'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 30-60s',
-    isHold: true,
-    tags: ['prenatal yoga', 'wall yoga', 'pelvic floor', 'quad endurance', 'safe balance'],
-    description:
-      'Center-of-gravity-safe prenatal squat sliding the sacrum and mid-back halfway or three-quarters down a wall with wide turned-out feet to build calm lower-body endurance.',
-    formCues: [
-      'Place your back against a smooth wall and step feet wide forward so knees never shoot past toes.',
-      'Slide down only to a height (above or near 90 degrees) where breathing and facial expression stay completely serene.',
-      'Soften the jaw—remembering jaw relaxation mirrors pelvic-floor relaxation.',
-    ],
-    breathingCue: 'Blow out long, soft horse-lip or slow nasal exhales while legs work steadily.',
-    commonMistake: 'Holding breath via Valsalva straining while bracing against the wall.',
-    phaseLabels: [
-      'Lean Back On Wall',
-      'Step Turned-Out Feet',
-      'Slide To Calm Depth',
-      'Exhale Press Feet Up',
-    ],
-    motion: {
-      family: 'mobility_balance',
-      kind: 'mob_deep_squat_pry',
-      isHold: true,
-      rom: 0.72,
     },
   },
   {
@@ -10076,10 +7170,11 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Exhale Sweep Hand Back',
     ],
     motion: {
-      family: 'mobility_balance',
-      kind: 'mob_open_book',
+      family: 'kinetic_mobility_fascia',
+      kind: 'mob_side_lying_open_book_windmill',
+      variant: 0,
       isHold: false,
-      rom: 0.72,
+      rom: 0.78,
     },
   },
   {
@@ -10131,49 +7226,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     },
   },
   {
-    id: 'prenatal_wide_stance_uttanasana_tall_blocks',
-    name: 'Prenatal Wide-Stance Halfway Fold on Tall Yoga Blocks',
-    aliases: [
-      'prenatal wide forward fold on blocks',
-      'open belly block ardha uttanasana',
-      'pregnancy standing hamstring block hinge',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'yoga block',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Hip Hinge',
-    primaryMuscles: ['hamstrings', 'lower_back'],
-    secondaryMuscles: ['glutes', 'calves', 'back'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 30-45s',
-    isHold: true,
-    tags: ['prenatal yoga', 'yoga block', 'open belly', 'standing fold', 'blood pressure safe'],
-    description:
-      'Blood-pressure-conscious prenatal standing fold widening the feet to shoulder-width and pressing palms onto tall yoga blocks so the belly has complete clearance and the head never drops dizzyingly low.',
-    formCues: [
-      'Step feet shoulder-width or mat-width apart with parallel outer edges and soft, unlocked knees.',
-      'Place palms onto two tall blocks beneath your shoulders so the spine stays horizontal and spacious.',
-      'Bend knees and walk hands onto thighs first before rising upright so you never feel lightheaded.',
-    ],
-    breathingCue:
-      'Inhale to lengthen sternum forward; exhale to soften hamstrings without dropping the head.',
-    commonMistake:
-      'Rising abruptly from a deep upside-down hang and triggering orthostatic dizziness.',
-    phaseLabels: [
-      'Set Wide Soft-Knee Stance',
-      'Hinge Onto Tall Blocks',
-      'Breathe Long Horizontal',
-      'Hands To Thighs To Rise',
-    ],
-    motion: {
-      family: 'yoga_pilates',
-      kind: 'yoga_wide_fold',
-      isHold: true,
-      useYogaBlock: true,
-      rom: 0.65,
-    },
-  },
-  {
     id: 'prenatal_step_back_joint_friendly_sun_lunge',
     name: 'Prenatal Joint-Friendly Step-Back Low-Lunge Sun Modification',
     aliases: [
@@ -10213,46 +7265,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       isHold: false,
       variant: 1,
       rom: 0.82,
-    },
-  },
-  {
-    id: 'prenatal_kneeling_plank_to_wide_childs_flow',
-    name: 'Prenatal All-Fours-to-Wide-Child’s Vinyasa Alternative',
-    aliases: [
-      'prenatal chaturanga replacement flow',
-      'pregnancy tabletop to wide childs vinyasa',
-      'prone free prenatal vinyasa transition',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Dynamic Stretch',
-    primaryMuscles: ['shoulders', 'core', 'lower_back'],
-    secondaryMuscles: ['triceps', 'glutes', 'back'],
-    difficulty: 'Beginner',
-    tempo: '4-1-4-1',
-    tags: ['prenatal yoga', 'vinyasa modification', 'prone free', 'diastasis safe', 'flow'],
-    description:
-      'Zero-belly-pressure prenatal replacement for Chaturanga-to-Upward-Dog shifting smoothly from supported tabletop/kneeling-incline forward press back into wide-knee Child’s Pose.',
-    formCues: [
-      'From wide-knee tabletop, inhale to glide shoulders stacked cleanly over wrists with gently hugged transverse abs—never lowering belly to floor.',
-      'Keep elbows straight or barely soft while broadening the collarbones forward without sagging the lower back.',
-      'Exhale to press palms forward and glide sitting bones smoothly back toward wide-knee Child’s Pose.',
-    ],
-    breathingCue:
-      'Inhale forward into braced tabletop heart lift; exhale back into spacious wide Child’s.',
-    commonMistake: 'Lowering prone onto the abdomen or straining in full straight-leg Chaturanga.',
-    phaseLabels: [
-      'Set Wide All-Fours',
-      'Inhale Glide Over Wrists',
-      'Broaden Supported Chest',
-      'Exhale Press Wide Child’s',
-    ],
-    motion: {
-      family: 'rehab_primal',
-      kind: 'animal_loaded_beast',
-      isHold: false,
-      rom: 0.72,
     },
   },
   {
@@ -10341,89 +7353,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     },
   },
   {
-    id: 'prenatal_supported_bound_angle_incline_blocks',
-    name: 'Prenatal Inclined Dual-Block Bound-Angle Groin Opener',
-    aliases: [
-      'prenatal inclined supta baddha konasana',
-      'elevated torso prenatal cobbler pose',
-      'pregnancy 45 degree inclined butterfly',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'yoga block',
-    trainingStyle: 'Recovery',
-    movementPattern: 'Warm-Up & Recovery',
-    primaryMuscles: ['adductors', 'chest'],
-    secondaryMuscles: ['shoulders', 'lower_back'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 2-5m',
-    isHold: true,
-    tags: ['prenatal yoga', 'yoga block', 'inclined restorative', 'vena cava safe', 'groin'],
-    description:
-      'Vena-cava-safe prenatal Reclined Bound Angle propping the torso up at a 35-45 degree ramp on stacked blocks/bolster—never flat supine—while cushions or blocks support the outer knees.',
-    formCues: [
-      'Build a sturdy 35-45 degree inclined ramp behind your sacrum so your heart and head stay well above your pelvis.',
-      'Join soles comfortably forward of the groin and wedge blocks or pillows beneath both outer thighs so inner groins never overstretch.',
-      'Roll onto one side first to exit rather than sitting straight up through the rectus abdominis.',
-    ],
-    breathingCue: 'Slow, calming rib-and-belly breaths soften chest tightness and pelvic tension.',
-    commonMistake:
-      'Lying completely flat on the floor after the first trimester or leaving outer knees unsupported.',
-    phaseLabels: [
-      'Set 40° Torso Ramp',
-      'Support Both Outer Knees',
-      'Open Palms Restfully',
-      'Roll Sideways To Exit',
-    ],
-    motion: {
-      family: 'pilates_suspension',
-      kind: 'pilates_spine_arc_swan',
-      isHold: true,
-      variant: 0,
-      rom: 0.65,
-    },
-  },
-  {
-    id: 'prenatal_seated_straddle_upright_side_sway',
-    name: 'Prenatal Wide-Straddle Upright Rib-Lifting Side Sway',
-    aliases: [
-      'prenatal seated straddle side sway',
-      'pregnancy upright upavistha sway',
-      'elevated seat prenatal wide angle sway',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Dynamic Stretch',
-    primaryMuscles: ['obliques', 'adductors'],
-    secondaryMuscles: ['back', 'hamstrings'],
-    difficulty: 'Beginner',
-    tempo: '4-1-4-1',
-    tags: ['prenatal yoga', 'straddle', 'side body', 'open belly', 'gentle flow'],
-    description:
-      'Comfort-paced prenatal wide-angle seated flow sitting perched on a folded mat/blanket edge with legs at a moderate straddle and swaying upright from side rib to side rib.',
-    formCues: [
-      'Open legs only to a comfortable ~75-85 degree V so inner thighs feel supported rather than strained.',
-      'Keep knees soft and glide smoothly left and right across the sitting bones while sweeping one arm overhead.',
-      'Maintain spacious upright posture rather than folding flat onto the floor.',
-    ],
-    breathingCue:
-      'Inhale as you sweep tall through center; exhale as you arc gently over each side.',
-    commonMistake:
-      'Opening to a maximal 130-degree straddle when relaxin makes groin ligaments vulnerable.',
-    phaseLabels: [
-      'Sit On Elevated Edge',
-      'Set Moderate 80° V',
-      'Sway & Arc Right',
-      'Sway & Arc Left',
-    ],
-    motion: {
-      family: 'yoga_pilates',
-      kind: 'pilates_mermaid',
-      isHold: false,
-      rom: 0.68,
-    },
-  },
-  {
     id: 'prenatal_standing_pelvic_clock_wall_support',
     name: 'Prenatal Wall-Braced Standing Pelvic-Tilt & Hip Circle',
     aliases: [
@@ -10462,47 +7391,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       isHold: false,
       variant: 0,
       rom: 0.55,
-    },
-  },
-  {
-    id: 'prenatal_puppy_on_wall_upper_back_relief',
-    name: 'Prenatal Standing Wall-Puppy Thoracic & Breastbone Opener',
-    aliases: [
-      'prenatal wall puppy stretch',
-      'pregnancy upper back wall heart melt',
-      'open belly standing wall thoracic stretch',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['shoulders', 'back', 'chest'],
-    secondaryMuscles: ['triceps', 'lower_back'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 30-60s',
-    isHold: true,
-    tags: ['prenatal yoga', 'wall yoga', 'thoracic posture', 'open belly', 'kyphosis relief'],
-    description:
-      'Postural antidote to pregnancy breast-and-shoulder rounding, placing forearms high on a wall and stepping back slightly to open the thoracic spine with zero knee pressure or inversion.',
-    formCues: [
-      'Place forearms vertically on a wall slightly wider than shoulders and step feet back two feet at hip-plus width.',
-      'Hug the lower belly lightly inward so your lumbar spine stays supported rather than swaying.',
-      'Let the mid-back between the shoulder blades melt softly toward the wall.',
-    ],
-    breathingCue: 'Inhale into the side ribs; exhale to release mid-scapular stiffness.',
-    commonMistake:
-      'Dropping the belly into a deep swayback instead of isolating upper-back opening.',
-    phaseLabels: [
-      'Set Forearms High Wall',
-      'Step Wide Feet Back',
-      'Support Lower Belly',
-      'Melt Thoracic Spine',
-    ],
-    motion: {
-      family: 'rehab_primal',
-      kind: 'rehab_scapular',
-      isHold: false,
-      rom: 0.65,
     },
   },
   {
@@ -10587,7 +7475,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     },
   },
 
-  // --- Moon Salutation (Chandra Namaskar) & Morning/Evening Decompression (24) ---
+  // --- Moon Salutation (Chandra Namaskar) & Morning/Evening Decompression ---
   {
     id: 'chandra_namaskar_standing_crescent_side_moon',
     name: 'Moon Salutation Standing Indudalasana Side-Crescent Arc',
@@ -10727,48 +7615,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     },
   },
   {
-    id: 'chandra_namaskar_star_to_goddess_cooling_flow',
-    name: 'Moon Salutation Star-to-Goddess Rhythmic Lateral Flow',
-    aliases: [
-      'star to goddess yoga flow',
-      'chandra namaskar star goddess pulse',
-      'moon flowers yoga squat flow',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Dynamic Stretch',
-    primaryMuscles: ['quads', 'glutes', 'shoulders'],
-    secondaryMuscles: ['adductors', 'back', 'core'],
-    difficulty: 'Beginner',
-    tempo: '4-1-4-1',
-    tags: ['chandra namaskar', 'moon salutation', 'moon flowers', 'cooling flow', 'hips'],
-    description:
-      'Meditative Moon-Flower vinyasa inhaling up into expansive Five-Pointed Star reach and exhaling smoothly down into cactus-arm Goddess Squat.',
-    formCues: [
-      'Keep heels turned slightly inward at 45 degrees so knees track naturally outward on every descent.',
-      'Inhale across four slow counts to extend legs and reach arms wide-overhead into a glowing X.',
-      'Exhale across four slow counts to draw elbows toward side ribs as hips sink plumb.',
-    ],
-    breathingCue:
-      'Four-second nasal inhale into Star expansion; four-second nasal exhale into Goddess grounding.',
-    commonMistake:
-      'Hinging forward at the waist instead of descending vertically down the central axis.',
-    phaseLabels: [
-      'Inhale Expand Star X',
-      'Reach Fingertips High',
-      'Exhale Draw Cactus Down',
-      'Settle Plumb Goddess',
-    ],
-    motion: {
-      family: 'barre_taichi',
-      kind: 'barre_second_plie',
-      isHold: false,
-      variant: 0,
-      rom: 0.95,
-    },
-  },
-  {
     id: 'chandra_namaskar_lateral_triangle_glide',
     name: 'Moon Salutation Star-to-Triangle Lateral Horizon Glide',
     aliases: [
@@ -10885,52 +7731,11 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Settle Second Side Lunge',
     ],
     motion: {
-      family: 'mobility_balance',
-      kind: 'mob_cossack_shift',
+      family: 'kinetic_mobility_fascia',
+      kind: 'mob_cossack_active_pry_shift',
+      variant: 1,
       isHold: false,
-      rom: 0.88,
-    },
-  },
-  {
-    id: 'chandra_namaskar_garland_center_moon_pause',
-    name: 'Moon Salutation Center Garland Squat Grounding Pause',
-    aliases: [
-      'chandra namaskar center malasana pause',
-      'lunar garland squat grounding',
-      'moon salutation midpoint squat hold',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Recovery',
-    movementPattern: 'Squat',
-    primaryMuscles: ['adductors', 'glutes'],
-    secondaryMuscles: ['calves', 'lower_back', 'back'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 30-45s',
-    isHold: true,
-    tags: ['chandra namaskar', 'moon salutation', 'malasana', 'apana vayu', 'grounding'],
-    description:
-      'Grounding midpoint variation of Chandra Namaskar pausing in center Garland Squat between right and left side lunges to cultivate downward-settling apana calm before ascending the second half.',
-    formCues: [
-      'Step feet comfortably under your shoulders at the center of the mat with slight natural turnout.',
-      'Press palms together at the heart and nudge inner knees gently open with the outer triceps.',
-      'Allow tailbone weight to sink heavy while crown floats effortlessly skyward.',
-    ],
-    breathingCue:
-      'Five slow, cooling nasal breaths calm heart rate before rising through the reverse half of the moon cycle.',
-    commonMistake:
-      'Hunching shoulders forward over the knees instead of broadening the collarbones.',
-    phaseLabels: [
-      'Step Into Center Squat',
-      'Join Palms At Sternum',
-      'Lengthen Spine Vertical',
-      'Breathe Downward Calm',
-    ],
-    motion: {
-      family: 'mobility_balance',
-      kind: 'mob_deep_squat_pry',
-      isHold: true,
-      rom: 0.88,
+      rom: 1,
     },
   },
   {
@@ -11008,11 +7813,9 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Rise Unhurried Tall',
     ],
     motion: {
-      family: 'clinical_tactical',
-      kind: 'lsvt_big_floor_to_sky',
-      isHold: false,
-      variant: 0,
-      rom: 0.82,
+      family: 'kinetic_mobility_fascia',
+      kind: 'mob_dynamic_inchworm_to_cobra_walkout',
+      rom: 0.88,
     },
   },
   {
@@ -11054,93 +7857,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       isHold: false,
       variant: 0,
       rom: 0.85,
-    },
-  },
-  {
-    id: 'decomp_morning_supine_windshield_wiper_lumbar',
-    name: 'Morning Supine Wide-Foot Windshield-Wiper Lumbar Wake-Up',
-    aliases: [
-      'morning supine windshield wipers yoga',
-      'wide foot supine hip wipers',
-      'gentle morning lumbar rotation flow',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Rotation',
-    primaryMuscles: ['lower_back', 'glutes', 'obliques'],
-    secondaryMuscles: ['quads', 'adductors'],
-    difficulty: 'Beginner',
-    tempo: '3-1-3-1',
-    tags: [
-      'morning yoga',
-      'windshield wipers',
-      'lumbar hydration',
-      'internal hip rotation',
-      'supine',
-    ],
-    description:
-      'Hydrating morning supine mobility drill stepping bent feet out to mat-width and draping both knees smoothly left and right to lubricate stiff hip capsules and lower lumbar facets.',
-    formCues: [
-      'Plant feet as wide as your yoga mat with knees bent at 90 degrees and arms resting open in a soft cactus.',
-      'Let both knees fall unforced to one side so the top leg experiences gentle internal hip rotation.',
-      'Keep both shoulder blades heavy on the mat throughout every sweep.',
-    ],
-    breathingCue: 'Inhale knees through center; exhale smoothly as knees drape toward the floor.',
-    commonMistake:
-      'Keeping feet glued narrow together so the inner knee gets blocked from dropping.',
-    phaseLabels: [
-      'Step Feet Mat-Wide',
-      'Exhale Drop Knees Right',
-      'Inhale Sweep Center',
-      'Exhale Drop Knees Left',
-    ],
-    motion: {
-      family: 'mobility_balance',
-      kind: 'mob_open_book',
-      isHold: false,
-      rom: 0.78,
-    },
-  },
-  {
-    id: 'decomp_morning_kneeling_cat_cow_childs_wave',
-    name: 'Morning Spinal-Wave Cat-Cow to Extended Child’s Flow',
-    aliases: [
-      'morning cat cow to childs pose wave',
-      'chakravakasana spinal wave morning flow',
-      'gentle kneeling morning spine wave',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Warm-Up & Recovery',
-    primaryMuscles: ['back', 'lower_back', 'shoulders'],
-    secondaryMuscles: ['core', 'glutes'],
-    difficulty: 'Beginner',
-    tempo: '4-1-4-1',
-    tags: ['morning yoga', 'chakravakasana', 'spinal wave', 'disc hydration', 'gentle'],
-    description:
-      'Classic Viniyoga Chakravakasana morning wave inhaling up to all-fours gentle chest extension and exhaling through rounded Cat all the way back to Extended Child’s Pose.',
-    formCues: [
-      'Begin on all fours, inhale to draw collarbones gently forward while lifting sitting bones mildly.',
-      'Initiate your exhale from the lower abdomen—rounding the lumbar spine first as hips glide back to heels.',
-      'Keep palms planted ahead so the lats and thoracolumbar fascia lengthen at the bottom of every exhale.',
-    ],
-    breathingCue:
-      'Four-second nasal inhale rising forward; six-second nasal exhale gliding hips to heels.',
-    commonMistake:
-      'Rushing ahead of the breath instead of letting breath start and finish each wave.',
-    phaseLabels: [
-      'Inhale Rise All-Fours',
-      'Lift Gentle Sternum',
-      'Exhale Round Lumbar',
-      'Glide Hips To Heels',
-    ],
-    motion: {
-      family: 'mobility_balance',
-      kind: 'mob_cat_cow',
-      isHold: false,
-      rom: 0.92,
     },
   },
   {
@@ -11186,48 +7902,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     },
   },
   {
-    id: 'decomp_morning_ragdoll_to_tall_mountain_roll',
-    name: 'Morning Soft-Knee Ragdoll to Tall-Mountain Roll-Up',
-    aliases: [
-      'morning ragdoll spinal roll up',
-      'segmental standing roll up yoga',
-      'soft knee morning forward fold to reach',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Mobility',
-    movementPattern: 'Warm-Up & Recovery',
-    primaryMuscles: ['lower_back', 'hamstrings', 'back'],
-    secondaryMuscles: ['glutes', 'shoulders', 'core'],
-    difficulty: 'Beginner',
-    tempo: '5-1-5-1',
-    tags: ['morning yoga', 'spinal articulation', 'ragdoll', 'circulation', 'wakeup'],
-    description:
-      'Unhurried morning standing transition draping over generous bent knees in Ragdoll and pressing through the heels to stack one vertebra at a time up into an overhead morning reach.',
-    formCues: [
-      'Keep knees bent 20-30 degrees so hamstrings never tug sharply on cold morning lumbar discs.',
-      'Press evenly through both heels and tuck tailbone slightly to stack lumbar, thoracic, and finally cervical vertebrae.',
-      'Sweep arms wide overhead at the top before floating palms home to heart center.',
-    ],
-    breathingCue:
-      'Exhale completely in Ragdoll; inhale steadily across the entire segmental roll-up and reach.',
-    commonMistake:
-      'Whipping straight up with a flat back and locked knees first thing in the morning.',
-    phaseLabels: [
-      'Hang Soft-Knee Ragdoll',
-      'Press Heels & Tuck Pelvis',
-      'Stack Spine Segmentally',
-      'Sweep Overhead Tall',
-    ],
-    motion: {
-      family: 'clinical_tactical',
-      kind: 'lsvt_big_floor_to_sky',
-      isHold: false,
-      variant: 0,
-      rom: 0.75,
-    },
-  },
-  {
     id: 'decomp_morning_standing_side_rib_breath_sweep',
     name: 'Morning Standing Lateral Intercostal Breath Sweep',
     aliases: [
@@ -11265,47 +7939,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       kind: 'stretch_standing_lat_side',
       isHold: true,
       rom: 0.92,
-    },
-  },
-  {
-    id: 'decomp_morning_seated_neck_shoulder_unwind',
-    name: 'Morning Cross-Legged Cervical & Scapular Tension Unwind',
-    aliases: [
-      'morning seated neck and shoulder release',
-      'pillow stiffness cervical yoga unwind',
-      'cross legged ear to shoulder yoga flow',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Recovery',
-    movementPattern: 'Warm-Up & Recovery',
-    primaryMuscles: ['traps', 'shoulders'],
-    secondaryMuscles: ['back', 'core'],
-    difficulty: 'Beginner',
-    tempo: '4-2-4-1',
-    tags: ['morning yoga', 'neck mobility', 'upper traps', 'levator scapulae', 'seated'],
-    description:
-      'Gentle seated cervical reset tenting one hand’s fingertips out on the mat beside the hip while tilting the opposite ear away to melt overnight upper-trapezius and scalene stiffness.',
-    formCues: [
-      'Sit tall in Sukhasana or on a block and walk right fingertips 30 cm out onto the floor beside your hip.',
-      'Tilt your left ear gently toward your left shoulder without pulling hard on your skull.',
-      'Rotate your chin slowly 20 degrees down toward the collarbone to shift focus from scalenes into levator scapulae.',
-    ],
-    breathingCue:
-      'Exhale through the nose as the grounded fingertips crawl half a centimeter farther away.',
-    commonMistake:
-      'Rolling the head backward in full crunchy neck circles that compress posterior cervical facets.',
-    phaseLabels: [
-      'Sit Tall & Walk Fingers',
-      'Tilt Opposite Ear Softly',
-      'Angle Chin To Collarbone',
-      'Float Head Plumb',
-    ],
-    motion: {
-      family: 'mobility_balance',
-      kind: 'rec_breathing_seated_box',
-      isHold: true,
-      rom: 0.85,
     },
   },
   {
@@ -11350,48 +7983,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     },
   },
   {
-    id: 'decomp_evening_reclined_figure_four_exhale',
-    name: 'Evening Supine Figure-Four Long-Exhale Gluteal Unwind',
-    aliases: [
-      'evening supine figure four unwind',
-      'bedtime reclined pigeon hip release',
-      'desk day glute decompression yoga',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Recovery',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['glutes'],
-    secondaryMuscles: ['lower_back', 'adductors'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 60-90s',
-    isHold: true,
-    unilateral: true,
-    tags: ['evening yoga', 'decompression', 'piriformis', 'sitting antidote', 'parasympathetic'],
-    description:
-      'End-of-day supine gluteal release crossing one ankle over the opposite thigh with head and shoulders resting heavy on the floor while doubling exhale length to quiet evening hip tension.',
-    formCues: [
-      'Keep the back of your head and both shoulder blades resting completely flat—slide a pillow under your skull if chin tilts up.',
-      'Hold behind the bottom thigh rather than over the shin if reaching forward lifts your shoulders.',
-      'Soften the jaw and let every six-second exhale melt accumulated sitting tension from the outer hip.',
-    ],
-    breathingCue:
-      'Inhale quietly for 3-4 seconds; exhale smoothly through the nose for 6-8 seconds.',
-    commonMistake: 'Straining the neck and shoulders off the mat to yank the legs closer.',
-    phaseLabels: [
-      'Rest Skull & Shoulders',
-      'Cross Ankle Over Thigh',
-      'Hold Behind Hamstring',
-      'Breathe 4-In 7-Out',
-    ],
-    motion: {
-      family: 'mobility_balance',
-      kind: 'stretch_supine_figure_four',
-      isHold: true,
-      rom: 0.88,
-    },
-  },
-  {
     id: 'decomp_evening_supported_bridge_sacral_melt',
     name: 'Evening Block-Supported Sacral Melt & Psoas Softening',
     aliases: [
@@ -11431,133 +8022,6 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       isHold: true,
       useYogaBlock: true,
       rom: 0.5,
-    },
-  },
-  {
-    id: 'decomp_evening_reclined_twist_parasympathetic',
-    name: 'Evening Slow-Breath Supine Thoracic Down-Regulation Twist',
-    aliases: [
-      'bedtime supine spinal twist yoga',
-      'evening parasympathetic reclining twist',
-      'nighttime thoracic unwind twist',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'bodyweight',
-    trainingStyle: 'Recovery',
-    movementPattern: 'Rotation',
-    primaryMuscles: ['lower_back', 'obliques'],
-    secondaryMuscles: ['chest', 'glutes'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 90-150s',
-    isHold: true,
-    unilateral: true,
-    tags: ['evening yoga', 'supine twist', 'sleep prep', 'vagal tone', 'thoracic'],
-    description:
-      'Restorative evening supine twist lowering bent knees onto the floor (or cushion) with eyes closed and soft cactus arms to discharge residual sympathetic nervous-system tone before sleep.',
-    formCues: [
-      'Shift hips slightly before letting stacked knees settle softly sideways—propping under or between knees so zero effort remains.',
-      'Let your head rest neutral or gently turned away without forcing end-range neck rotation.',
-      'Release the abdomen completely so diaphragmatic movement massages the lower ribs.',
-    ],
-    breathingCue:
-      'Slow, rhythmic 4-second inhales and 7-second exhales quiet pre-sleep mental chatter.',
-    commonMistake:
-      'Levering forcefully on the top thigh instead of surrendering completely to gravity.',
-    phaseLabels: [
-      'Settle Stacked Knees',
-      'Open Relaxed Cactus Arms',
-      'Close Eyes & Soften Belly',
-      'Float Knees Center',
-    ],
-    motion: {
-      family: 'mobility_balance',
-      kind: 'stretch_supine_twist',
-      isHold: true,
-      rom: 0.85,
-    },
-  },
-  {
-    id: 'decomp_evening_forward_fold_vagal_downshift',
-    name: 'Evening Block-Supported Seated Fold Vagal-Tone Downshift',
-    aliases: [
-      'evening vagal tone forward fold',
-      'bedtime brow supported yoga fold',
-      'cooling evening paschimottanasana rest',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'yoga block',
-    trainingStyle: 'Recovery',
-    movementPattern: 'Static Stretch',
-    primaryMuscles: ['lower_back', 'hamstrings'],
-    secondaryMuscles: ['traps', 'back'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 2-3m',
-    isHold: true,
-    tags: ['evening yoga', 'yoga block', 'vagal tone', 'oculocardiac calm', 'sleep prep'],
-    description:
-      'Cooling pre-bedtime seated fold bending the knees over a rolled blanket/mat and resting the brow bone onto a yoga block to trigger forehead-pressure parasympathetic slowing.',
-    formCues: [
-      'Keep a soft, comfortable bend in both knees so hamstrings stay at an easy 40-percent sensation—never straining.',
-      'Set a yoga block between the shins at exact brow height so forehead skin rests smoothly without neck slump.',
-      'Drape forearms relaxed beside the calves with palms soft.',
-    ],
-    breathingCue:
-      'Quiet back-body breathing where every exhale feels like sinking deeper into a warm mattress.',
-    commonMistake:
-      'Turning an evening wind-down fold into an aggressive hamstring flexibility contest.',
-    phaseLabels: [
-      'Soften Both Knees',
-      'Rest Brow On Block',
-      'Drape Limp Forearms',
-      'Unroll Spine Quietly',
-    ],
-    motion: {
-      family: 'yoga_pilates',
-      kind: 'yoga_seated_fold',
-      isHold: true,
-      useYogaBlock: true,
-      rom: 0.72,
-    },
-  },
-  {
-    id: 'decomp_evening_legs_elevated_venous_drain',
-    name: 'Evening Elevated-Calf Supine Venous-Drainage Decompression',
-    aliases: [
-      'evening calves on couch yoga rest',
-      'supine 90 90 evening leg drain',
-      'stonehenge restorative evening leg rest',
-    ],
-    bodyPart: 'mobility',
-    equipment: 'plyo box',
-    trainingStyle: 'Recovery',
-    movementPattern: 'Warm-Up & Recovery',
-    primaryMuscles: ['lower_back', 'calves'],
-    secondaryMuscles: ['hamstrings', 'core'],
-    difficulty: 'Beginner',
-    tempo: 'Hold 3-5m',
-    isHold: true,
-    tags: ['evening yoga', 'venous return', 'psoas slack', 'lumbar relief', 'sleep prep'],
-    description:
-      'Zero-hamstring-strain alternative to straight Legs-Up-the-Wall draping both calves across a padded box, ottoman, or chair seat at 90/90 so the psoas goes completely slack and lower-leg fluid drains.',
-    formCues: [
-      'Scoot hips close enough to a low box, chair, or couch edge that knees stack above hips and calves rest fully supported.',
-      'Rest one hand lightly over the solar plexus and one over the lower belly with elbows grounded.',
-      'Allow lower back muscles and tired feet to switch 100-percent off.',
-    ],
-    breathingCue: 'Effortless 4-in, 6-out nasal breaths rise gently into the lower palm.',
-    commonMistake:
-      'Setting the support too far away so heels dig in while backs of knees hang unsupported.',
-    phaseLabels: [
-      'Drape Calves At 90/90',
-      'Ground Sacrum & Elbows',
-      'Drain Lower-Leg Fatigue',
-      'Roll Sideways To Exit',
-    ],
-    motion: {
-      family: 'mobility_balance',
-      kind: 'rec_breathing_supine_90_90',
-      isHold: true,
-      rom: 0.75,
     },
   },
   {

@@ -26,6 +26,7 @@ import { MOBILITY_EXERCISES } from '@/reboot/workout/catalog/mobility';
 import { EXPANDED_EXERCISES } from '@/reboot/workout/catalog/expanded';
 import { EXPANDED_EXERCISES_2 } from '@/reboot/workout/catalog/expanded2';
 import { EXPANDED_EXERCISES_3 } from '@/reboot/workout/catalog/expanded3';
+import { ATHLETIC_RACKET_EXERCISES } from '@/reboot/workout/catalog/athleticRacket';
 
 export {
   BODY_PART_FILTERS,
@@ -59,6 +60,7 @@ export const EXERCISE_LIBRARY: readonly ExerciseDemoEntry[] = [
   ...EXPANDED_EXERCISES,
   ...EXPANDED_EXERCISES_2,
   ...EXPANDED_EXERCISES_3,
+  ...ATHLETIC_RACKET_EXERCISES,
 ];
 
 const BY_ID = new Map(EXERCISE_LIBRARY.map((e) => [e.id, e]));

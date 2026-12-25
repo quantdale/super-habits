@@ -24,6 +24,7 @@ import { MOBILITY_ANIMATIONS } from '@/reboot/workout/studio3d/animations/mobili
 import { EXPANDED_ANIMATIONS } from '@/reboot/workout/studio3d/animations/expanded';
 import { EXPANDED_ANIMATIONS_2 } from '@/reboot/workout/studio3d/animations/expanded2';
 import { EXPANDED_ANIMATIONS_3 } from '@/reboot/workout/studio3d/animations/expanded3';
+import { ATHLETIC_RACKET_ANIMATIONS } from '@/reboot/workout/studio3d/animations/athleticRacket';
 
 /**
  * The motion of every exercise. An evaluator only describes a pose and its equipment; the figure
@@ -41,6 +42,7 @@ export const EXERCISE_ANIMATION_REGISTRY: Record<MovementAnimId, ExerciseEvaluat
   ...EXPANDED_ANIMATIONS,
   ...EXPANDED_ANIMATIONS_2,
   ...EXPANDED_ANIMATIONS_3,
+  ...ATHLETIC_RACKET_ANIMATIONS,
 } as Record<MovementAnimId, ExerciseEvaluator>;
 
 /**
