@@ -82,6 +82,23 @@ export function sway(c: number): Beat {
   };
 }
 
+/**
+ * A smooth closed path through `points`. Point i falls in the middle of its share of the loop, or
+ * at the start of it with `offset` 0, so four points line up with four phases.
+ */
+export function loopPath(c: number, points: readonly Vec3[], offset = 0.5): Vec3 {
+  const n = points.length;
+  const u = (((c * n - offset) % n) + n) % n;
+  const i = Math.floor(u);
+  const t = u - i;
+  const at = (k: number) => points[(i + k + n) % n];
+  const axis = (k: 0 | 1 | 2) => {
+    const [a, b, d, e] = [at(-1)[k], at(0)[k], at(1)[k], at(2)[k]];
+    return b + 0.5 * t * (d - a + t * (2 * a - 5 * b + 4 * d - e + t * (3 * (b - d) + e - a)));
+  };
+  return [axis(0), axis(1), axis(2)];
+}
+
 export const quarter = (c: number) => Math.min(3, Math.floor(c * 4)) as Phase;
 /** Breathing, 0 empty and 1 full. */
 export const breath = (c: number, perLoop = 1) => 0.5 - 0.5 * Math.cos(c * TAU * perLoop);
@@ -281,6 +298,68 @@ export function foot(
 }
 
 // ---------------------------------------------------------------------------
+// Starting positions
+// ---------------------------------------------------------------------------
+
+type Trunk = Partial<BodyOptions>;
+
+/** Upright on both feet, hip width apart. The feet stay put whatever the trunk does. */
+export function stand(o: Trunk = {}, half = 0.1): RigPose {
+  const p = body({ at: [0, 0.88, 0], ...o });
+  for (const s of sides) {
+    const m = s === 'L' ? 1 : -1;
+    foot(p, s, [m * half, 0.002, 0], [m * 0.08, 0, 1], [m * 0.08, 0, 1]);
+  }
+  return p;
+}
+
+/** Hands under shoulders, knees under hips, on the mat. */
+export function allFours(o: Trunk = {}): RigPose {
+  const p = body({ at: [0, 0.505, -0.2], lean: 1.46, neck: [-0.2, 0, 0], ...o });
+  for (const s of sides) {
+    const m = s === 'L' ? 1 : -1;
+    legWorld(p, s, [0, -1, 0], [0, 0.02, -1], [0, -0.3, -1]);
+    hand(p, s, [p.pelvis.x + m * 0.2, 0.034, p.pelvis.z + 0.45], {
+      elbow: [0.4, 0.4, 0.2],
+      flat: [0, 1, 0],
+      fingers: [0, 0, 1],
+    });
+  }
+  return p;
+}
+
+/** Upright on both knees, on the mat. */
+export function tallKneel(o: Trunk = {}, half = 0.1): RigPose {
+  const p = body({ at: [0, 0.5, 0], ...o });
+  for (const s of sides) {
+    legWorld(p, s, [(half - 0.098) / 0.42, -1, 0.02], [0, 0.02, -1], [0, -0.3, -1]);
+  }
+  return p;
+}
+
+/** On the mat with the legs straight ahead. `apart` is each leg's angle from the middle. */
+export function longSit(lean = 0, apart = 0.05, o: Trunk = {}): RigPose {
+  const p = body({ at: [0, 0.13, -0.4], lean, hips: { lean: 0 }, ...o });
+  for (const s of sides) {
+    const line: Vec3 = [Math.sin(apart), -0.02, Math.cos(apart)];
+    legWorld(p, s, line, line, [Math.sin(apart) * 0.6, 1, 0.1]);
+  }
+  return p;
+}
+
+/** Across a flat bench with both feet on the floor. */
+export function benchSit(eq: EquipmentSet, lean = 0, curve = 0, o: Trunk = {}): RigPose {
+  eq.flatBench.visible = true;
+  eq.flatBench.rotation.y = Math.PI / 2;
+  const p = body({ at: [0, 0.55, 0], lean, curve, hips: { lean: lean * 0.6 }, ...o });
+  for (const s of sides) {
+    const m = s === 'L' ? 1 : -1;
+    foot(p, s, [m * 0.13, 0.002, 0.42], [m * 0.08, 0, 1], [m * 0.05, 0.4, 1]);
+  }
+  return p;
+}
+
+// ---------------------------------------------------------------------------
 // Whole pose
 // ---------------------------------------------------------------------------
 
@@ -337,4 +416,26 @@ export function mat(eq: EquipmentSet, x = 0, z = 0, yaw = 0) {
   eq.floorMat.visible = true;
   eq.floorMat.position.set(x, 0.012, z);
   eq.floorMat.rotation.y = yaw;
+}
+
+/**
+ * Stands the wall on one side of the figure with its surface at `at` metres along that axis:
+ * z for `front` and `behind`, x for `left` and `right`.
+ */
+export function wallFace(
+  eq: EquipmentSet,
+  side: 'front' | 'behind' | 'left' | 'right',
+  at: number,
+) {
+  const root = eq.use('studioWall').root;
+  const ahead = side === 'front' || side === 'left';
+  const along = at + (ahead ? -0.395 : 0.395);
+  if (side === 'front' || side === 'behind') {
+    root.rotation.y = ahead ? Math.PI : 0;
+    root.position.set(0, 0, along);
+  } else {
+    root.rotation.y = ahead ? -Math.PI / 2 : Math.PI / 2;
+    root.position.set(along, 0, 0);
+  }
+  return root;
 }

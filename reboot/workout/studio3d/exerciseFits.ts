@@ -1107,6 +1107,9 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     footL: [0, -0.015, 0],
     footR: [0, -0.015, 0],
   },
+  quadruped_banded_donkey_kick: {
+    kneeR: [-0.3, 0, 0],
+  },
   eccentric_only_nordic_lower: {
     pelvis: [0, 0.015, 0],
   },
