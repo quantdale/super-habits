@@ -2419,7 +2419,7 @@ export const CORE_EXPANDED_SPECS = [
   {
     id: 'horizontal_cable_torso_rotation',
     name: 'Horizontal Cable Torso Rotation',
-    aliases: ['cable russian twist standing', 'standing cable oblique twist', 'cable golf swing'],
+    aliases: ['cable russian twist standing', 'standing cable oblique twist'],
     bodyPart: 'core',
     equipment: 'cable',
     trainingStyle: 'Power',
@@ -3175,7 +3175,7 @@ export const CORE_EXPANDED_SPECS = [
   {
     id: 'cross_body_oblique_crunch',
     name: 'Cross-Body Oblique Crunch',
-    aliases: ['cross crunch', 'elbow-to-knee crunch', 'oblique floor crunch'],
+    aliases: ['elbow-to-knee crunch', 'oblique floor crunch'],
     bodyPart: 'core',
     equipment: 'bodyweight',
     trainingStyle: 'Hypertrophy',
@@ -3997,7 +3997,7 @@ export const CORE_EXPANDED_SPECS = [
   {
     id: 'hanging_strict_toes_to_bar',
     name: 'Hanging Strict Slow Toes-to-Bar',
-    aliases: ['strict toes-to-bar', 'slow toes to bar', 'gymnastics leg lift'],
+    aliases: ['slow toes to bar', 'gymnastics leg lift'],
     bodyPart: 'core',
     equipment: 'pull-up bar',
     trainingStyle: 'Calisthenics',

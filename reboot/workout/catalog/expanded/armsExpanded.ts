@@ -4826,7 +4826,7 @@ export const ARMS_EXPANDED_SPECS = [
   },
   {
     id: 'isometric_wrist_ext_tendon_hold',
-    name: 'Isometric Lateral Epicondylitis Wrist Extension Hold',
+    name: 'Isometric Wrist Extension Hold',
     aliases: ['tennis elbow isometric hold', 'static wrist extension hold', 'extensor tendon iso'],
     bodyPart: 'arms',
     equipment: 'dumbbells',
@@ -4862,7 +4862,7 @@ export const ARMS_EXPANDED_SPECS = [
   },
   {
     id: 'isometric_wrist_flex_tendon_hold',
-    name: 'Isometric Medial Epicondylitis Wrist Flexion Hold',
+    name: 'Isometric Wrist Flexion Hold',
     aliases: ['golfer elbow isometric hold', 'static wrist flexion hold', 'flexor tendon iso'],
     bodyPart: 'arms',
     equipment: 'dumbbells',

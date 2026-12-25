@@ -3266,7 +3266,7 @@ export const CHEST_EXPANDED_SPECS = [
   },
   {
     id: 'ring_dip_bottom_pause',
-    name: 'Ring Dip Bottom-Pause Hold',
+    name: 'Ring Dip with Bottom Pause',
     aliases: ['paused ring dip', '2-sec pause ring dip', 'deep pause ring chest dip'],
     bodyPart: 'chest',
     equipment: 'rings',

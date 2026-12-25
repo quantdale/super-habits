@@ -336,7 +336,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
   {
     id: 'viking_landmine_press',
     name: 'Standing Two-Hand Viking Landmine Press',
-    aliases: ['two hand landmine press', 'landmine viking press', 'viking press'],
+    aliases: ['landmine viking press', 'viking press'],
     bodyPart: 'shoulders',
     equipment: 'landmine',
     trainingStyle: 'Strength',
@@ -363,11 +363,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
   {
     id: 'standing_single_arm_landmine_press',
     name: 'Standing Single-Arm Landmine Press',
-    aliases: [
-      'one arm standing landmine press',
-      'unilateral landmine press',
-      'single arm landmine ohp',
-    ],
+    aliases: ['unilateral landmine press', 'single arm landmine ohp'],
     bodyPart: 'shoulders',
     equipment: 'landmine',
     trainingStyle: 'Strength',

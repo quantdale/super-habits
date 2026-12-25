@@ -720,7 +720,7 @@ export const LEGS_EXPANDED_SPECS = [
   {
     id: 'goblet_box_squat',
     name: 'Goblet Box Squat',
-    aliases: ['box goblet squat', 'kettlebell box squat'],
+    aliases: ['box goblet squat'],
     bodyPart: 'legs',
     equipment: 'kettlebell',
     trainingStyle: 'Strength',
@@ -7202,7 +7202,7 @@ export const LEGS_EXPANDED_SPECS = [
   {
     id: 'short_lever_copenhagen_adductor_hold',
     name: 'Short-Lever Copenhagen Adductor Hold',
-    aliases: ['knee-supported copenhagen plank', 'beginner copenhagen adductor hold'],
+    aliases: ['beginner copenhagen adductor hold'],
     bodyPart: 'legs',
     equipment: 'bodyweight',
     trainingStyle: 'Recovery',
