@@ -40,7 +40,7 @@ function hangFrom(
   eq: EquipmentSet,
   pose: RigPose,
   support: Support,
-  { turn = 0.6, grip = 'pronated' } = {},
+  { turn = 0.6, grip = 'pronated' }: { turn?: number; grip?: 'pronated' | 'supinated' } = {},
 ) {
   if (support === 'rings') {
     hangRings(eq, pose, turn, pose.handL.x);

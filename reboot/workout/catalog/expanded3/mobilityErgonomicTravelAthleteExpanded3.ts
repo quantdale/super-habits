@@ -4968,12 +4968,14 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Keep Active Scapula',
       'Hold 40s Release',
     ],
+    focusY: 1.1,
+    cameraRadius: 3.21,
     motion: {
-      family: 'old_pull',
+      family: 'pull',
       posture: 'kneeling_pulldown',
+      move: 'kneeling_band_traction',
       equip: 'band_high',
       isHold: true,
-      rom: 0.7,
     },
   },
   {
@@ -5205,7 +5207,14 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Pause Clean Lat Open',
       'Sweep Down Active',
     ],
-    motion: { family: 'old_pull', posture: 'straight_arm_pulldown', equip: 'band_high', rom: 0.75 },
+    focusY: 1.02,
+    cameraRadius: 3.27,
+    motion: {
+      family: 'pull',
+      posture: 'straight_arm_pulldown',
+      move: 'band_traction_hinge',
+      equip: 'band_high',
+    },
   },
   {
     id: 'band_distract_shoulder_high_band_scapular_retract_glide',
@@ -5239,7 +5248,14 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Externally Rotate Cuff',
       'Slow Eccentric Glide',
     ],
-    motion: { family: 'old_pull', posture: 'face_pull', equip: 'band_high', rom: 0.75 },
+    focusY: 1.02,
+    cameraRadius: 3.38,
+    motion: {
+      family: 'pull',
+      posture: 'face_pull',
+      move: 'band_scapular_glide',
+      equip: 'band_high',
+    },
   },
   {
     id: 'band_distract_wrist_dorsal_glide_pushup_ext_prep',

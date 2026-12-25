@@ -183,7 +183,7 @@ const HELMS_HINGE: Hinge = { y: 0.84, z: -0.2, lean: 1 };
 
 const incline = () =>
   inclineRowRecipe({ posture: 'chest_supported_incline_row', equip: 'dumbbells' });
-function inclineBench(eq: EquipmentSet) {
+export function inclineBench(eq: EquipmentSet) {
   eq.inclineBench.visible = true;
   eq.inclineBench.rotation.y = Math.PI;
 }

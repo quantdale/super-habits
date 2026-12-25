@@ -6,7 +6,13 @@ import {
   type TowerPulley,
 } from '@/reboot/workout/studio3d/animations/builders/pullRecipe';
 import type { EquipmentSet } from '@/reboot/workout/studio3d/equipment';
-import { positionBarBetween, positionSegmentBetween } from '@/reboot/workout/studio3d/poseHelpers';
+import {
+  keyframes,
+  positionBandBetween,
+  positionBarBetween,
+  positionCableStrands,
+  positionSegmentBetween,
+} from '@/reboot/workout/studio3d/poseHelpers';
 import { solveArm } from '@/reboot/workout/studio3d/rigSolver';
 import type { RigPose } from '@/reboot/workout/studio3d/rigTypes';
 
@@ -91,3 +97,66 @@ export function bareColumns(eq: EquipmentSet, pose: RigPose, y: number, z: numbe
   const at = (p: THREE.Object3D) => p.position.clone().setZ(p.position.z + z);
   return { L: at(station.pulleyL), R: at(station.pulleyR) };
 }
+
+/** Band stretched between the two hands. */
+export const handBand = (eq: EquipmentSet, pose: RigPose) =>
+  positionBandBetween(eq.use('resistanceBand'), [pose.handL, pose.handR]);
+
+/** One column of the crossover pulls on one hand; the other handle stays parked at its pulley. */
+export function oneColumn(
+  eq: EquipmentSet,
+  pose: RigPose,
+  side: Side,
+  y: number,
+  z: number,
+  /** Takes the cable that comes from the far column. */
+  fromFar = false,
+) {
+  const parkedAt = v(fromFar === (side === 'L') ? 1 : -1, y - 0.12, z);
+  const { x } = eq.use('cableCrossover').pulleyL.position;
+  parkedAt.x *= Math.abs(x) - 0.02;
+  const other = side === 'L' ? 'R' : 'L';
+  const hands = { ...pose, [`hand${other}`]: parkedAt, [`handGripAxis${other}`]: undefined };
+  dualCables(eq, hands, y, z, fromFar);
+}
+
+/** Cloth looped through the end of the high cable, one tail for each gripping hand. */
+export function clothCable(
+  eq: EquipmentSet,
+  pose: RigPose,
+  pull: number,
+  hands: readonly Side[],
+  pulley: TowerPulley = 'high',
+) {
+  const start = bareTower(eq, pull)[pulley];
+  const mid =
+    hands.length === 2 ? pose.handL.clone().lerp(pose.handR, 0.5) : pose[`hand${hands[0]}`].clone();
+  const loop = mid.clone().addScaledVector(start.clone().sub(mid).normalize(), 0.24);
+  positionCableStrands(eq.cableStrands, [start, loop]);
+  for (const side of SIDES) {
+    if (hands.includes(side)) clothTail(eq, pose, side, loop, 0.14);
+    else noTail(eq, side);
+  }
+}
+
+/** Wide bar with parallel handles pulled from the front, its frame turned toward the pulley. */
+export function neutralBar(eq: EquipmentSet, pose: RigPose, pull: number, pulley: TowerPulley) {
+  const start = bareTower(eq, pull)[pulley];
+  const mid = pose.handL.clone().lerp(pose.handR, 0.5);
+  const toward = start.clone().sub(mid).normalize();
+  const { root } = eq.use('wideNeutralBar');
+  root.position.copy(mid);
+  root.quaternion.setFromUnitVectors(v(0, 1, 0), toward);
+  positionCableStrands(eq.cableStrands, [start, mid.addScaledVector(toward, 0.14)]);
+}
+
+/** Five slow seconds of a nine second rep are spent giving way; then a pull and a two second hold. */
+export const slowReturn = (cycle01: number) => {
+  const pull = keyframes(cycle01, [
+    [0, 1],
+    [0.55, 0],
+    [0.64, 0],
+    [0.79, 1],
+  ]);
+  return { l: pull, r: pull };
+};

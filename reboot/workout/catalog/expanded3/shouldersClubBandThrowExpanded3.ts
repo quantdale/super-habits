@@ -1848,14 +1848,9 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     breathingCue: 'Exhale pressing tall into upward rotation; inhale returning to 90/90 control.',
     commonMistake: 'Letting the forward band pull the elbows inward into a narrow valgus V.',
     phaseLabels: ['90/90 RETRACT SET', 'PRESS TO 135-DEG Y', 'REACH ARMPITS TALL', '3-SEC RETURN'],
-    focusY: 1.22,
-    cameraRadius: 3.45,
-    motion: {
-      family: 'old_pull',
-      posture: 'face_pull',
-      equip: 'band_high',
-      rom: 0.92,
-    },
+    focusY: 0.88,
+    cameraRadius: 3.24,
+    motion: { family: 'pull', posture: 'face_pull', move: 'band_y_press', equip: 'band_mid' },
   },
   {
     id: 'wall_axial_traction_upward_rotation_reach',
@@ -2914,16 +2909,9 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     commonMistake:
       'Opening the chest ninety degrees away from perpendicular to heave the weight past midline.',
     phaseLabels: ['SIDE-ON EYE PULLEY', 'MAX CROSS STRETCH', 'HORIZONTAL SWEEP', '3-SEC LENGTHEN'],
-    focusY: 1.22,
-    cameraRadius: 3.45,
-    motion: {
-      family: 'old_pull',
-      posture: 'face_pull',
-      equip: 'cable_d',
-      sideMode: 'right',
-      rom: 0.9,
-      archetype: 'hypertrophy_stretch',
-    },
+    focusY: 0.98,
+    cameraRadius: 3.29,
+    motion: { family: 'pull', posture: 'face_pull', move: 'cuffed_rear_delt', equip: 'crossover' },
   },
   {
     id: 'lengthened_partial_hip_cuffed_cable_lateral_raise',

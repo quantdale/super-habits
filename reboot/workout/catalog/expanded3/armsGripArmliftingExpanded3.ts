@@ -1668,16 +1668,13 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     commonMistake:
       'Resting the pinky edges on rubber rope end-caps instead of clamping pure vertical cloth.',
     phaseLabels: ['STRETCH UP', 'NO-KNOB CLAMP', 'LAPEL PULLDOWN', 'CHEST SQUEEZE'],
-    focusY: 1.15,
-    cameraRadius: 3.25,
+    focusY: 0.66,
+    cameraRadius: 2.96,
     motion: {
-      family: 'old_pull',
+      family: 'pull',
       posture: 'lat_pulldown',
+      move: 'cloth_pulldown',
       equip: 'cable_rope',
-      grip: 'neutral',
-      width: 0.18,
-      rom: 1.0,
-      archetype: 'strength_controlled',
     },
   },
   {
@@ -1709,17 +1706,13 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     commonMistake:
       'Side-bending dramatically to yank the cable instead of pulling cleanly with arm and lat.',
     phaseLabels: ['3S RETURN', 'OVERHEAD REACH', 'SINGLE-TAIL PULL', 'RIBS LOCK'],
-    focusY: 0.96,
-    cameraRadius: 3.1,
+    focusY: 0.84,
+    cameraRadius: 2.5,
     motion: {
-      family: 'old_pull',
+      family: 'pull',
       posture: 'kneeling_pulldown',
-      equip: 'cable_d',
-      sideMode: 'right',
-      grip: 'neutral',
-      width: 0.22,
-      rom: 1.0,
-      archetype: 'strength_controlled',
+      move: 'kneeling_cloth_pulldown',
+      equip: 'cable_rope',
     },
   },
   {
