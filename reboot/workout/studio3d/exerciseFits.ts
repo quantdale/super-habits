@@ -1181,6 +1181,9 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     elbowL: [0, 0.45, 0.6],
     elbowR: [0, 0.45, 0.6],
   },
+  bjj_reverse_shrimp_drill: {
+    chest: [0, -0.03, 0],
+  },
   rowing_machine_500m_pace_drive: {
     pelvis: [0, 0.038, 0],
     chest: [0, 0.053, 0],

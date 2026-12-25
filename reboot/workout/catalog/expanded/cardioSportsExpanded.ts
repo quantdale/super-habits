@@ -5847,8 +5847,8 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     commonMistake: 'Bringing the feet too close together and losing balance between steps.',
     phaseLabels: ['Step Forward', 'Step Back', 'Slide Left', 'Slide Right'],
     focusY: 0.92,
-    cameraRadius: 4.7,
-    motion: { family: 'spatial_athletic', kind: 'sport_boxing_footwork', span: 1.0, loopSec: 2.2 },
+    cameraRadius: 4.4,
+    motion: { family: 'spatial_athletic', kind: 'boxing_step_drag_footwork', loopSec: 3.6 },
   },
   {
     id: 'boxing_lateral_pivot_step',
@@ -5875,8 +5875,8 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     commonMistake: 'Standing tall during the pivot or dropping the rear hand away from the jaw.',
     phaseLabels: ['Guard Set', 'Load Lead Ball', '90-Deg Swing', 'Stance Reset'],
     focusY: 0.92,
-    cameraRadius: 4.7,
-    motion: { family: 'spatial_athletic', kind: 'sport_boxing_footwork', span: 1.05, loopSec: 2.3 },
+    cameraRadius: 4.3,
+    motion: { family: 'spatial_athletic', kind: 'boxing_lateral_pivot_step', loopSec: 3.4 },
   },
   {
     id: 'boxing_slip_and_roll_evasion',
@@ -5903,8 +5903,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     commonMistake: 'Bending straight forward at the lower back and taking eyes off the opponent.',
     phaseLabels: ['Slip Left', 'Slip Right', 'Roll Under', 'Rise Guard'],
     focusY: 0.88,
-    cameraRadius: 4.6,
-    motion: { family: 'spatial_athletic', kind: 'sport_boxing_slip_roll', span: 1.0, loopSec: 2.2 },
+    cameraRadius: 4.1,
+    threeQuarterTheta: 0.3,
+    motion: { family: 'spatial_athletic', kind: 'boxing_slip_and_roll_evasion', loopSec: 3.6 },
   },
   {
     id: 'boxing_bob_and_weave_duck',
@@ -5931,8 +5932,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     commonMistake: 'Dropping the guard hands to the chest while dipping underneath.',
     phaseLabels: ['Dip Down', 'Shift Across', 'Rise Outside', 'Weave Back'],
     focusY: 0.86,
-    cameraRadius: 4.6,
-    motion: { family: 'spatial_athletic', kind: 'sport_boxing_slip_roll', span: 1.1, loopSec: 2.0 },
+    cameraRadius: 4.1,
+    threeQuarterTheta: 0.3,
+    motion: { family: 'spatial_athletic', kind: 'boxing_bob_and_weave_duck', loopSec: 2.8 },
   },
   {
     id: 'boxing_shadow_jab_cross_footwork',
@@ -5959,8 +5961,8 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     commonMistake: 'Over-reaching the torso past the lead knee or dropping the non-punching hand.',
     phaseLabels: ['Step & Jab', 'Hip Cross', 'Exit Step', 'Guard Flow'],
     focusY: 0.92,
-    cameraRadius: 4.7,
-    motion: { family: 'spatial_athletic', kind: 'sport_boxing_footwork', span: 1.05, loopSec: 1.9 },
+    cameraRadius: 4.2,
+    motion: { family: 'spatial_athletic', kind: 'boxing_shadow_jab_cross_footwork', loopSec: 3 },
   },
   {
     id: 'boxing_check_hook_pivot',
@@ -5987,8 +5989,8 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     commonMistake: 'Swinging a wide looping arm punch while losing balanced stance width.',
     phaseLabels: ['Guard Load', 'Snap Hook', '90-Deg Pivot', 'New Angle'],
     focusY: 0.92,
-    cameraRadius: 4.7,
-    motion: { family: 'spatial_athletic', kind: 'sport_boxing_footwork', span: 1.05, loopSec: 2.1 },
+    cameraRadius: 4.3,
+    motion: { family: 'spatial_athletic', kind: 'boxing_check_hook_pivot', loopSec: 3.4 },
   },
   {
     id: 'boxing_stance_switch_shuffle',
@@ -6016,8 +6018,8 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
       'Landing squared-up face-on instead of turning cleanly into the mirrored stance.',
     phaseLabels: ['Orthodox Base', 'Quick Switch', 'Southpaw Base', 'Switch Back'],
     focusY: 0.92,
-    cameraRadius: 4.7,
-    motion: { family: 'spatial_athletic', kind: 'sport_boxing_footwork', span: 1.0, loopSec: 2.0 },
+    cameraRadius: 4.2,
+    motion: { family: 'spatial_athletic', kind: 'boxing_stance_switch_shuffle', loopSec: 2.6 },
   },
   {
     id: 'mma_sprawl_to_stance',
@@ -6045,7 +6047,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Fight Stance', 'Snap Sprawl', 'Heavy Hips', 'Pop to Guard'],
     focusY: 0.68,
     cameraRadius: 4.7,
-    motion: { family: 'spatial_athletic', kind: 'sport_mma_sprawl', loopSec: 2.2 },
+    motion: { family: 'spatial_athletic', kind: 'mma_sprawl_to_stance', loopSec: 2.7 },
   },
   {
     id: 'mma_level_change_shot_sprawl',
@@ -6073,7 +6075,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Level Change', 'Shoot Step', 'Snap Sprawl', 'Guard Recovery'],
     focusY: 0.72,
     cameraRadius: 4.8,
-    motion: { family: 'spatial_athletic', kind: 'sport_mma_sprawl', loopSec: 2.4 },
+    motion: { family: 'spatial_athletic', kind: 'mma_level_change_shot_sprawl', loopSec: 3.8 },
   },
   {
     id: 'wrestling_penetration_step_shoot',
@@ -6105,7 +6107,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Stance Drop', 'Penetration Step', 'Trail Whip', 'Drive Up'],
     focusY: 0.78,
     cameraRadius: 4.8,
-    motion: { family: 'spatial_athletic', kind: 'sport_wrestling_shot', span: 1.0, loopSec: 2.3 },
+    motion: { family: 'spatial_athletic', kind: 'wrestling_penetration_step_shoot', loopSec: 3 },
   },
   {
     id: 'wrestling_circle_stance_footwork',
@@ -6134,7 +6136,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Low Base', 'Circle Left', 'Level Fake', 'Circle Right'],
     focusY: 0.8,
     cameraRadius: 4.8,
-    motion: { family: 'spatial_athletic', kind: 'sport_wrestling_shot', span: 0.9, loopSec: 2.2 },
+    motion: { family: 'spatial_athletic', kind: 'wrestling_circle_stance_footwork', loopSec: 3.8 },
   },
   {
     id: 'wrestling_sit_out_escape_drill',
@@ -6154,15 +6156,15 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
       'Explosive grappling escape threading one leg smoothly through from a quadruped base into a seated hip-out position before pivoting back to face the opponent.',
     formCues: [
       'Start in an active hovering bear-quadruped base with toes curled into the mat.',
-      'Post solidly on one hand while shooting the opposite leg cleanly through with hips high.',
+      'Post solidly on one hand, lift the other and shoot the leg on the posted side cleanly through with hips high.',
       'Whip shoulders back rapidly to turn in and reset into a crisp athletic base.',
     ],
     breathingCue: 'Exhale sharply as you shoot the leg through and rotate the hips.',
     commonMistake: 'Collapsing the hips heavily onto the mat instead of staying light and mobile.',
     phaseLabels: ['Bear Base', 'Post & Thread', 'Sit-Out Extension', 'Turn In'],
     focusY: 0.62,
-    cameraRadius: 4.7,
-    motion: { family: 'spatial_athletic', kind: 'sport_bjj_shrimp', loopSec: 2.4 },
+    cameraRadius: 4.1,
+    motion: { family: 'spatial_athletic', kind: 'wrestling_sit_out_escape_drill', loopSec: 5.4 },
   },
   {
     id: 'bjj_hip_escape_shrimp',
@@ -6190,8 +6192,8 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
       'Staying flat on the upper back instead of turning fully onto the side shoulder.',
     phaseLabels: ['Side Frame', 'Foot Bridge', 'Hip Shoot', 'Switch Side'],
     focusY: 0.45,
-    cameraRadius: 4.6,
-    motion: { family: 'spatial_athletic', kind: 'sport_bjj_shrimp', loopSec: 2.3 },
+    cameraRadius: 4.1,
+    motion: { family: 'spatial_athletic', kind: 'bjj_hip_escape_shrimp', loopSec: 4.4 },
   },
   {
     id: 'bjj_reverse_shrimp_drill',
@@ -6219,8 +6221,8 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
       'Flailing the arms wide instead of pulling cleanly through the hamstrings and core.',
     phaseLabels: ['Side Turn', 'Heel Plant', 'Pull Hips', 'Alternate'],
     focusY: 0.45,
-    cameraRadius: 4.6,
-    motion: { family: 'spatial_athletic', kind: 'sport_bjj_shrimp', loopSec: 2.4 },
+    cameraRadius: 4.1,
+    motion: { family: 'spatial_athletic', kind: 'bjj_reverse_shrimp_drill', loopSec: 4 },
   },
   {
     id: 'bjj_technical_stand_up',
@@ -6248,7 +6250,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Seated Frame', 'Post & Bridge', 'Leg Sweep Back', 'Fight Stance'],
     focusY: 0.72,
     cameraRadius: 4.7,
-    motion: { family: 'spatial_athletic', kind: 'sport_mma_sprawl', loopSec: 2.5 },
+    motion: { family: 'spatial_athletic', kind: 'bjj_technical_stand_up', loopSec: 4.4 },
   },
   {
     id: 'golf_rotational_med_ball_drive',
@@ -6318,10 +6320,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     cameraRadius: 4.8,
     motion: {
       family: 'spatial_athletic',
-      kind: 'sport_golf_baseball_swing',
-      equip: 'cable_d',
+      kind: 'golf_cable_backswing_follow_through',
+      loopSec: 3.4,
       archetype: 'explosive_ballistic',
-      loopSec: 2.3,
     },
   },
   {
@@ -6354,10 +6355,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     cameraRadius: 4.7,
     motion: {
       family: 'spatial_athletic',
-      kind: 'sport_golf_baseball_swing',
-      equip: 'band_mid',
+      kind: 'golf_banded_rotary_hip_turn',
+      loopSec: 2.8,
       archetype: 'explosive_ballistic',
-      loopSec: 2.1,
     },
   },
   {
@@ -6488,12 +6488,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Reach Entry', 'High-Elbow Catch', 'Hip Finish', 'Switch Stroke'],
     focusY: 0.9,
     cameraRadius: 4.7,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'sport_swim_dryland_pull',
-      equip: 'cable_d',
-      loopSec: 1.8,
-    },
+    motion: { family: 'spatial_athletic', kind: 'swimming_dryland_freestyle_cable', loopSec: 2.4 },
   },
   {
     id: 'swimming_dryland_butterfly_band',
@@ -6521,12 +6516,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['High Reach', 'Double Catch', 'Power Finish', 'Controlled Return'],
     focusY: 0.9,
     cameraRadius: 4.7,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'sport_swim_dryland_pull',
-      equip: 'band_mid',
-      loopSec: 1.9,
-    },
+    motion: { family: 'spatial_athletic', kind: 'swimming_dryland_butterfly_band', loopSec: 2.5 },
   },
   {
     id: 'swimming_streamline_block_start',
