@@ -637,25 +637,23 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     footL: [0.06, 0, 0.06],
     footR: [-0.067, 0, -0.06],
   },
-  close_grip_incline_barbell_press: {
-    handL: [0.045, 0, 0],
-    handR: [-0.045, 0, 0],
-  },
   decline_smith_machine_press: {
-    pelvis: [0, 0.023, 0.06],
-    chest: [0, 0, 0.053],
-    footL: [0, 0.007, 0.03],
-    footR: [0, 0.007, 0.03],
-    kneeL: [-0.07, 0, 0],
-    kneeR: [0.07, 0, 0],
+    pelvis: [0, 0, 0.03],
+    chest: [0, 0, 0.015],
   },
   decline_db_crush_press: {
-    pelvis: [0, 0.023, 0.06],
-    chest: [0, -0.007, 0.06],
-    footL: [0, 0.007, 0.03],
-    footR: [0, 0.007, 0.03],
-    kneeL: [-0.07, 0, 0],
-    kneeR: [0.07, 0, 0],
+    pelvis: [0, 0, 0.03],
+    chest: [0, 0, 0.015],
+  },
+  bent_arm_db_pullover: {
+    chest: [0, 0, 0.008],
+    head: [0, 0, 0.06],
+  },
+  cross_bench_db_pullover: {
+    pelvis: [0, 0, 0.03],
+    chest: [0, 0, 0.03],
+    handL: [0.067, 0, 0],
+    handR: [-0.067, 0, 0],
   },
   single_arm_low_to_high_cable_fly: {
     pelvis: [0.03, -0.045, 0.06],
@@ -667,10 +665,6 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     pelvis: [0.037, 0, -0.007],
     chest: [0.037, 0.015, 0],
     footR: [0.023, 0, 0],
-  },
-  flat_bench_cable_fly: {
-    pelvis: [0, -0.008, -0.046],
-    chest: [0, 0, -0.06],
   },
   tall_kneeling_dual_cable_press: {
     chest: [0, 0, 0.03],
@@ -901,16 +895,8 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     handR: [-0.038, 0, 0],
   },
   decline_close_grip_barbell_press: {
-    pelvis: [0, 0.023, 0.06],
-    chest: [0, 0, 0.053],
-    footL: [0, 0.007, 0.03],
-    footR: [0, 0.007, 0.03],
-    kneeL: [-0.07, 0, 0],
-    kneeR: [0.07, 0, 0],
-  },
-  kettlebell_close_grip_floor_press: {
-    pelvis: [0, 0, -0.03],
-    chest: [0, 0, -0.045],
+    pelvis: [0, 0, 0.03],
+    chest: [0, 0, 0.015],
   },
   barbell_lying_triceps_ext: {
     pelvis: [0, -0.001, 0.038],

@@ -6248,11 +6248,11 @@ export const SHOULDERS_EXPANDED_SPECS = [
     unilateral: true,
     tags: ['kettlebell', 'arm-bar', 'rotator-cuff', 'centration', 'mobility'],
     description:
-      'Classic kettlebell shoulder-centration hold suspending a vertical bell above a packed shoulder joint to mobilize the anterior capsule and awaken cuff stabilizers.',
+      'Lying on your side with one kettlebell held straight above the shoulder, so the shoulder stabilisers work while the chest opens.',
     formCues: [
-      'Press one kettlebell straight toward the ceiling with a locked elbow and straight wrist.',
-      'Pull your shoulder blade gently down into the mat so the humeral head sits deeply centered.',
-      'Keep eyes locked on the bell and breathe smoothly into your ribcage as stabilizers micro-correct.',
+      'Press the kettlebell up lying on your back, then roll onto your side until the arm is stacked vertically.',
+      'Keep the elbow locked, the wrist straight and the shoulder blade pulled down away from the ear.',
+      'Bend the top knee onto the floor for support, keep your eyes on the bell and breathe slowly.',
     ],
     breathingCue: 'Take slow 4-second exhales to deepen shoulder centration and calm tension.',
     commonMistake:
@@ -6262,13 +6262,10 @@ export const SHOULDERS_EXPANDED_SPECS = [
     cameraRadius: 2.95,
     motion: {
       family: 'push',
-      posture: 'floor_supine',
-      equip: 'kettlebell_single',
-      sideMode: 'right',
-      grip: 'neutral',
-      width: 0.24,
-      isHold: true,
-      rom: 1,
+      kind: 'supine',
+      bed: 'floor',
+      load: 'kettlebell',
+      move: 'arm_bar',
       archetype: 'isometric_breathe',
     },
   },

@@ -1034,3 +1034,176 @@ export function buildSandbag(m: EquipmentMaterials): SandbagProp {
   }
   return { root };
 }
+
+/**
+ * Accessories for press and dip variations. Everything starts hidden: call `showPressKit` with the
+ * parts a movement needs, then place them.
+ */
+export type PressKitProp = {
+  root: THREE.Group;
+  /** Power rack; move `rack` as a whole and set the height of `pins`. */
+  rack: THREE.Group;
+  pins: THREE.Group;
+  /** Fixed horizontal bar on two posts; set the height of `lowBar` inside it. */
+  barStand: THREE.Group;
+  lowBar: THREE.Group;
+  /** Two-board press block. Its underside is at local y = 0. */
+  board: THREE.Group;
+  /** Low blocks for hands or feet, 0.24 wide, 0.12 tall, tops at local y = 0.12. */
+  blockL: THREE.Group;
+  blockR: THREE.Group;
+  /** Single links: hang them with `hangChain`. */
+  chainL: THREE.Mesh[];
+  chainR: THREE.Mesh[];
+  /** Bar whose middle bows up over the chest, so the hands can sink below it. Origin at the grips. */
+  camberBar: THREE.Group;
+  /** Webbing belt with its front ring at local (0, 0, 0.15). */
+  belt: THREE.Group;
+};
+
+export type PressKitPart =
+  'rack' | 'barStand' | 'board' | 'blocks' | 'chains' | 'camberBar' | 'belt';
+
+export function buildPressKit(m: EquipmentMaterials): PressKitProp {
+  const root = new THREE.Group();
+  const rack = new THREE.Group();
+  const pins = new THREE.Group();
+  for (const sx of [-0.57, 0.57]) {
+    addPart(rack, createSmoothRoundedBox(0.07, 0.05, 0.92, 0.008, 2), m.steelDarkMat, sx, 0.025, 0);
+    for (const sz of [-0.42, 0.42]) {
+      addPart(rack, createSmoothRoundedBox(0.06, 2.1, 0.06, 0.008, 2), m.steelMat, sx, 1.05, sz);
+    }
+    addPart(rack, createSmoothRoundedBox(0.06, 0.06, 0.9, 0.008, 2), m.steelDarkMat, sx, 2.1, 0);
+    const pin = new THREE.CylinderGeometry(0.018, 0.018, 0.98, 14);
+    pin.rotateX(Math.PI / 2);
+    addPart(pins, pin, m.stitchMat, sx, 0, 0);
+  }
+  addPart(rack, createSmoothRoundedBox(1.2, 0.06, 0.05, 0.008, 2), m.steelDarkMat, 0, 2.1, -0.42);
+  rack.add(pins);
+
+  const barStand = new THREE.Group();
+  for (const sx of [-0.62, 0.62]) {
+    addPart(
+      barStand,
+      createSmoothRoundedBox(0.07, 0.05, 0.66, 0.008, 2),
+      m.steelDarkMat,
+      sx,
+      0.025,
+      0,
+    );
+    addPart(barStand, createSmoothRoundedBox(0.06, 1.3, 0.06, 0.008, 2), m.steelMat, sx, 0.66, 0);
+  }
+  const lowBar = new THREE.Group();
+  const railShaft = new THREE.CylinderGeometry(0.018, 0.018, 1.24, 16);
+  railShaft.rotateZ(Math.PI / 2);
+  addPart(lowBar, railShaft, m.chromeMat);
+  for (const sx of [-0.62, 0.62]) {
+    addPart(lowBar, createSmoothRoundedBox(0.075, 0.08, 0.075, 0.008, 2), m.steelDarkMat, sx, 0, 0);
+  }
+  barStand.add(lowBar);
+
+  const board = new THREE.Group();
+  addPart(board, createSmoothRoundedBox(0.14, 0.038, 0.32, 0.005, 1), m.woodMat, 0, 0.019, 0);
+  addPart(board, createSmoothRoundedBox(0.14, 0.038, 0.32, 0.005, 1), m.woodMat, 0, 0.059, 0);
+
+  const makeBlock = () => {
+    const block = new THREE.Group();
+    addPart(block, createSmoothRoundedBox(0.24, 0.12, 0.3, 0.012, 2), m.corkMat, 0, 0.06, 0);
+    return block;
+  };
+  const blockL = makeBlock();
+  const blockR = makeBlock();
+
+  const makeChain = () => {
+    const links: THREE.Mesh[] = [];
+    for (let i = 0; i < 26; i++) {
+      const link = new THREE.Mesh(new THREE.TorusGeometry(0.019, 0.0065, 6, 12), m.steelMat);
+      link.scale.y = 1.35;
+      link.castShadow = true;
+      links.push(link);
+      root.add(link);
+    }
+    return links;
+  };
+  const chainL = makeChain();
+  const chainR = makeChain();
+
+  const camberBar = new THREE.Group();
+  const bow: THREE.Vector3[] = [];
+  for (let i = 0; i <= 40; i++) {
+    const x = -0.72 + (1.44 * i) / 40;
+    const rise = THREE.MathUtils.smoothstep(0.27 - Math.abs(x), 0, 0.08);
+    bow.push(new THREE.Vector3(x, 0.1 * rise, 0));
+  }
+  addPart(
+    camberBar,
+    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(bow), 80, 0.016, 12),
+    m.chromeMat,
+  );
+  for (const sx of [-0.675, 0.675]) {
+    const plate = buildBumperPlate(0.205, 0.05, m.plateCoralMat, m.chromeMat);
+    plate.position.x = sx;
+    camberBar.add(plate);
+  }
+
+  const belt = new THREE.Group();
+  const strap = new THREE.CylinderGeometry(0.148, 0.148, 0.075, 28, 1, true);
+  addPart(belt, strap, m.rubberMat).scale.set(1, 1, 0.82);
+
+  root.add(rack, barStand, board, blockL, blockR, camberBar, belt);
+  return {
+    root,
+    rack,
+    pins,
+    barStand,
+    lowBar,
+    board,
+    blockL,
+    blockR,
+    chainL,
+    chainR,
+    camberBar,
+    belt,
+  };
+}
+
+/** Shows only the named parts of the press kit. */
+export function showPressKit(kit: PressKitProp, parts: readonly PressKitPart[]): PressKitProp {
+  kit.rack.visible = parts.includes('rack');
+  kit.barStand.visible = parts.includes('barStand');
+  kit.board.visible = parts.includes('board');
+  kit.camberBar.visible = parts.includes('camberBar');
+  kit.belt.visible = parts.includes('belt');
+  kit.blockL.visible = parts.includes('blocks');
+  kit.blockR.visible = parts.includes('blocks');
+  for (const link of [...kit.chainL, ...kit.chainR]) link.visible = false;
+  return kit;
+}
+
+/**
+ * Hangs chain links from `top`. Links that would pass `bottomY` lie heaped on the floor instead,
+ * so a chain unloads as the bar comes down.
+ */
+export function hangChain(links: THREE.Mesh[], top: THREE.Vector3, bottomY: number, count = 26) {
+  const pitch = 0.042;
+  let onFloor = 0;
+  for (let i = 0; i < links.length; i++) {
+    const link = links[i];
+    link.visible = i < count;
+    const y = top.y - pitch * (i + 0.5);
+    if (y > bottomY + 0.02) {
+      link.position.set(top.x, y, top.z);
+      link.rotation.set(0, i % 2 === 0 ? 0 : Math.PI / 2, 0);
+    } else {
+      const turn = onFloor * 1.9;
+      const radius = 0.02 + 0.006 * Math.min(onFloor, 8);
+      link.position.set(
+        top.x + Math.cos(turn) * radius,
+        bottomY + 0.008 + 0.004 * onFloor,
+        top.z + Math.sin(turn) * radius,
+      );
+      link.rotation.set(Math.PI / 2, 0, turn);
+      onFloor++;
+    }
+  }
+}

@@ -21,6 +21,11 @@ import {
   type SideMode,
 } from '@/reboot/workout/studio3d/animations/builders/common';
 
+import {
+  createSupinePushEvaluator,
+  type SupinePushSpec,
+} from '@/reboot/workout/studio3d/animations/builders/push/supine';
+
 export type PushPosture =
   | 'flat_bench'
   | 'incline_bench'
@@ -55,7 +60,9 @@ export type PushPosture =
   | 'pullover'
   | 'landmine_press';
 
-export type PushMotionSpec = {
+export type PushMotionSpec = LegacyPushSpec | SupinePushSpec;
+
+type LegacyPushSpec = {
   posture: PushPosture;
   equip: HeldEquipKind;
   sideMode?: SideMode;
@@ -87,6 +94,12 @@ export type PushMotionSpec = {
 };
 
 export function createPushEvaluator(spec: PushMotionSpec): ExerciseEvaluator {
+  if ('kind' in spec) {
+    switch (spec.kind) {
+      case 'supine':
+        return createSupinePushEvaluator(spec);
+    }
+  }
   const {
     posture,
     equip,
