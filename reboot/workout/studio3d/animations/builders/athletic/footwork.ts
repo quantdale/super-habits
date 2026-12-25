@@ -141,6 +141,8 @@ export type Drill = {
   travel?: readonly [x: number, z: number];
   /** Course position kept in the middle of the picture; found from the hips when travelling. */
   center?: readonly [x: number, z: number];
+  /** Moves the figure off the middle of the picture, to make room for equipment. */
+  offset?: readonly [x: number, z: number];
   /** Which way the hips face. */
   yaw?: Track;
   /** Extra turn of the hips and of the chest. */
@@ -536,7 +538,7 @@ export function runDrill(drill: Drill): ExerciseEvaluator {
     return drill.land * easeInOut(clamp(since / ramp, 0, 1)) * easeInOut(clamp(until / ramp, 0, 1));
   };
 
-  const center: readonly [number, number] =
+  const middle: readonly [number, number] =
     drill.center ??
     (() => {
       if (!drill.travel) return [0, 0] as const;
@@ -550,6 +552,8 @@ export function runDrill(drill: Drill): ExerciseEvaluator {
       }
       return [x, z] as const;
     })();
+  const [aside, further] = drill.offset ?? [0, 0];
+  const center = [middle[0] - aside, middle[1] - further] as const;
 
   type View = FrameInfo['view'];
   /** The trunk over its feet at a beat, before anything is lowered to fit the legs. */

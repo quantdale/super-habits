@@ -58,15 +58,16 @@ const strides = ({ time, contact, length, rise = 0, width = 0.07, through, skip 
 };
 
 /** Running drill down the lane; labels are given for one step and repeat for the other. */
-const drill = (stride: Stride, o: Omit<Drill, 'steps' | 'beats'>) => (): ExerciseEvaluator => {
-  const total = 2 * stride.time;
-  const distance = 2 * stride.length;
-  return strides(stride).run(total, {
-    travel: [0, distance],
-    props: runningLane(distance),
-    ...o,
-  });
-};
+export const drill =
+  (stride: Stride, o: Omit<Drill, 'steps' | 'beats'>) => (): ExerciseEvaluator => {
+    const total = 2 * stride.time;
+    const distance = 2 * stride.length;
+    return strides(stride).run(total, {
+      travel: [0, distance],
+      props: runningLane(distance),
+      ...o,
+    });
+  };
 
 /** Face of the wall, ahead of the feet, and the place kept in the middle of the picture. */
 const WALL = 1.4;

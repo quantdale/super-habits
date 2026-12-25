@@ -6718,7 +6718,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Set Low Angle', 'Left Punch', 'Full Extend', 'Right Punch'],
     focusY: 0.88,
     cameraRadius: 5.0,
-    motion: { family: 'spatial_athletic', kind: 'sled_push_turf', loopSec: 1.5 },
+    motion: { family: 'spatial_athletic', kind: 'low_handle_prowler_sled_sprint', loopSec: 0.72 },
   },
   {
     id: 'high_handle_heavy_sled_push',
@@ -6746,7 +6746,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Lean In', 'Left Grind', 'Full Drive', 'Right Grind'],
     focusY: 0.9,
     cameraRadius: 5.0,
-    motion: { family: 'spatial_athletic', kind: 'sled_push_turf', loopSec: 2.1 },
+    motion: { family: 'spatial_athletic', kind: 'high_handle_heavy_sled_push', loopSec: 1.5 },
   },
   {
     id: 'reverse_sled_quad_drag',
@@ -6774,7 +6774,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Lean Tension', 'Reach Toe', 'Heel Press', 'Quad Lock'],
     focusY: 0.9,
     cameraRadius: 5.0,
-    motion: { family: 'spatial_athletic', kind: 'sled_reverse_drag_turf', loopSec: 2.0 },
+    motion: { family: 'spatial_athletic', kind: 'reverse_sled_quad_drag', loopSec: 1.4 },
   },
   {
     id: 'lateral_crossover_sled_drag',
@@ -6803,7 +6803,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Set Tension', 'Cross Step', 'Lateral Push', 'Reset Base'],
     focusY: 0.9,
     cameraRadius: 5.0,
-    motion: { family: 'spatial_athletic', kind: 'sled_lateral_drag_turf', loopSec: 2.0 },
+    motion: { family: 'spatial_athletic', kind: 'lateral_crossover_sled_drag', loopSec: 1.6 },
   },
   {
     id: 'sled_harness_forward_sprint',
@@ -6831,7 +6831,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Forward Lean', 'Arm Punch', 'Full Hip Drive', 'Cycle'],
     focusY: 0.92,
     cameraRadius: 5.0,
-    motion: { family: 'spatial_athletic', kind: 'sled_push_turf', loopSec: 1.4 },
+    motion: { family: 'spatial_athletic', kind: 'sled_harness_forward_sprint', loopSec: 0.72 },
   },
   {
     id: 'sled_chest_press_push',
@@ -6861,9 +6861,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     cameraRadius: 5.0,
     motion: {
       family: 'spatial_athletic',
-      kind: 'sled_push_turf',
+      kind: 'sled_chest_press_push',
+      loopSec: 3.8,
       archetype: 'explosive_ballistic',
-      loopSec: 2.0,
     },
   },
   {
@@ -6892,7 +6892,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Backpedal Tight', 'Set Base', 'Explosive Row', 'Retreat'],
     focusY: 0.9,
     cameraRadius: 5.0,
-    motion: { family: 'spatial_athletic', kind: 'sled_reverse_drag_turf', loopSec: 2.2 },
+    motion: { family: 'spatial_athletic', kind: 'sled_row_and_backpedal', loopSec: 3.4 },
   },
   {
     id: 'battle_rope_rapid_alternating_waves',
