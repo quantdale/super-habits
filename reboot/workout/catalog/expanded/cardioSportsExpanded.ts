@@ -282,12 +282,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Straddle Out', 'Load', 'Hop Center', 'Advance'],
     focusY: 0.9,
     cameraRadius: 4.7,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'ladder_hopscotch',
-      jumpHeight: 0.95,
-      loopSec: 1.8,
-    },
+    motion: { family: 'spatial_athletic', kind: 'ladder_hopscotch', loopSec: 2.16 },
   },
   {
     id: 'ladder_linear_bunny_hops',
@@ -2264,7 +2259,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Hop Forward', 'Quick Contact', 'Hop Back', 'Rebound'],
     focusY: 0.92,
     cameraRadius: 4.5,
-    motion: { family: 'spatial_athletic', kind: 'plyo_pogo_hops', jumpHeight: 0.95, loopSec: 1.5 },
+    motion: { family: 'spatial_athletic', kind: 'rapid_line_forward_back_hops', loopSec: 0.66 },
   },
   {
     id: 'rapid_line_lateral_hops',
@@ -2360,10 +2355,8 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     cameraRadius: 4.5,
     motion: {
       family: 'spatial_athletic',
-      kind: 'plyo_pogo_hops',
-      singleLeg: true,
-      jumpHeight: 0.9,
-      loopSec: 1.6,
+      kind: 'single_leg_line_anterior_posterior',
+      loopSec: 0.8,
     },
   },
   {
@@ -2392,7 +2385,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Left Lead', 'Snap Switch', 'Right Lead', 'Snap Switch'],
     focusY: 0.9,
     cameraRadius: 4.5,
-    motion: { family: 'spatial_athletic', kind: 'plyo_split_jump', jumpHeight: 0.6, loopSec: 1.4 },
+    motion: { family: 'spatial_athletic', kind: 'line_scissor_quick_switches', loopSec: 0.7 },
   },
   {
     id: 'reactive_split_step_forward_burst',
@@ -2652,12 +2645,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Pre-Tension', 'Clear Hurdle', 'Elastic Contact', 'Rebound'],
     focusY: 0.94,
     cameraRadius: 4.9,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'hurdle_linear_hops',
-      jumpHeight: 1.05,
-      loopSec: 1.8,
-    },
+    motion: { family: 'spatial_athletic', kind: 'linear_mini_hurdle_double_hops', loopSec: 1.52 },
   },
   {
     id: 'linear_mini_hurdle_stick_hops',
@@ -2685,12 +2673,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Load', 'Clear Hurdle', 'Quiet Stick', 'Reset'],
     focusY: 0.92,
     cameraRadius: 4.9,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'hurdle_linear_hops',
-      jumpHeight: 0.95,
-      loopSec: 2.3,
-    },
+    motion: { family: 'spatial_athletic', kind: 'linear_mini_hurdle_stick_hops', loopSec: 2.75 },
   },
   {
     id: 'lateral_mini_hurdle_double_hops',
@@ -2719,12 +2702,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Load Side', 'Clear Lateral', 'Soft Catch', 'Rebound Back'],
     focusY: 0.92,
     cameraRadius: 4.8,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'hurdle_lateral_hops',
-      jumpHeight: 1.0,
-      loopSec: 1.9,
-    },
+    motion: { family: 'spatial_athletic', kind: 'lateral_mini_hurdle_double_hops', loopSec: 2.08 },
   },
   {
     id: 'lateral_mini_hurdle_continuous_rebound',
@@ -2758,9 +2736,8 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     cameraRadius: 4.8,
     motion: {
       family: 'spatial_athletic',
-      kind: 'hurdle_lateral_hops',
-      jumpHeight: 1.05,
-      loopSec: 1.5,
+      kind: 'lateral_mini_hurdle_continuous_rebound',
+      loopSec: 1.2,
     },
   },
   {
@@ -2792,10 +2769,8 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     cameraRadius: 4.9,
     motion: {
       family: 'spatial_athletic',
-      kind: 'hurdle_single_leg',
-      singleLeg: true,
-      jumpHeight: 1.0,
-      loopSec: 1.9,
+      kind: 'single_leg_linear_mini_hurdle_hops',
+      loopSec: 1.68,
     },
   },
   {
@@ -2831,11 +2806,8 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     cameraRadius: 4.8,
     motion: {
       family: 'spatial_athletic',
-      kind: 'hurdle_single_leg',
-      singleLeg: true,
-      lateral: true,
-      jumpHeight: 0.95,
-      loopSec: 2.0,
+      kind: 'single_leg_lateral_mini_hurdle_hops',
+      loopSec: 2.04,
     },
   },
   {
@@ -2864,7 +2836,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Frontside Lift', 'Step Over', 'Under-Hip Strike', 'Cycle'],
     focusY: 0.94,
     cameraRadius: 5.0,
-    motion: { family: 'spatial_athletic', kind: 'hurdle_wicket_run', span: 1.0, loopSec: 1.4 },
+    motion: { family: 'spatial_athletic', kind: 'mini_hurdle_wicket_sprint_run', loopSec: 1.08 },
   },
   {
     id: 'countermovement_vertical_jump',
@@ -2890,14 +2862,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     breathingCue: 'Inhale quickly on the dip and exhale explosively on upward launch.',
     commonMistake: 'Pausing at the bottom of the dip and dissipating elastic rebound energy.',
     phaseLabels: ['Rapid Dip', 'Triple Extension', 'Apex Reach', 'Soft Catch'],
-    focusY: 0.98,
-    cameraRadius: 4.5,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'plyo_vertical_jump',
-      jumpHeight: 1.1,
-      loopSec: 2.3,
-    },
+    focusY: 1.1,
+    cameraRadius: 5.2,
+    motion: { family: 'spatial_athletic', kind: 'countermovement_vertical_jump', loopSec: 2.5 },
   },
   {
     id: 'non_countermovement_squat_jump',
@@ -2927,10 +2894,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     cameraRadius: 4.5,
     motion: {
       family: 'spatial_athletic',
-      kind: 'plyo_vertical_jump',
+      kind: 'non_countermovement_squat_jump',
+      loopSec: 3.5,
       archetype: 'explosive_ballistic',
-      jumpHeight: 1.0,
-      loopSec: 2.6,
     },
   },
   {
@@ -2960,7 +2926,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Dip Load', 'Explode Up', 'Peak Tuck', 'Soft Land'],
     focusY: 0.96,
     cameraRadius: 4.5,
-    motion: { family: 'spatial_athletic', kind: 'plyo_tuck_jump', jumpHeight: 1.05, loopSec: 2.3 },
+    motion: { family: 'spatial_athletic', kind: 'tuck_jump', loopSec: 2.5 },
   },
   {
     id: 'continuous_tuck_jump',
@@ -2988,7 +2954,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Rebound Launch', 'Knee Tuck', 'Extend Down', 'Elastic Catch'],
     focusY: 0.96,
     cameraRadius: 4.5,
-    motion: { family: 'spatial_athletic', kind: 'plyo_tuck_jump', jumpHeight: 1.1, loopSec: 1.7 },
+    motion: { family: 'spatial_athletic', kind: 'continuous_tuck_jump', loopSec: 0.92 },
   },
   {
     id: 'star_jump',
@@ -3016,7 +2982,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Compact Crouch', 'Explode Open', 'Star Apex', 'Gather Land'],
     focusY: 0.98,
     cameraRadius: 4.6,
-    motion: { family: 'spatial_athletic', kind: 'plyo_star_jump', jumpHeight: 1.05, loopSec: 2.2 },
+    motion: { family: 'spatial_athletic', kind: 'star_jump', loopSec: 2.5 },
   },
   {
     id: 'rotational_180_jump',
@@ -3044,7 +3010,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Dip Load', '180 Flight', 'Quiet Stick', 'Spin Back'],
     focusY: 0.94,
     cameraRadius: 4.6,
-    motion: { family: 'spatial_athletic', kind: 'plyo_180_jump', jumpHeight: 1.0, loopSec: 2.3 },
+    motion: { family: 'spatial_athletic', kind: 'rotational_180_jump', loopSec: 4.4 },
   },
   {
     id: 'quarter_turn_90_jump',
@@ -3072,7 +3038,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Load', '90-Deg Turn', 'Stick Landing', 'Reset'],
     focusY: 0.94,
     cameraRadius: 4.5,
-    motion: { family: 'spatial_athletic', kind: 'plyo_180_jump', jumpHeight: 0.9, loopSec: 2.2 },
+    motion: { family: 'spatial_athletic', kind: 'quarter_turn_90_jump', loopSec: 4.8 },
   },
   {
     id: 'single_leg_vertical_hop',
@@ -3103,15 +3069,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     breathingCue: 'Exhale forcefully on upward drive and brace on landing.',
     commonMistake: 'Collapsing the stance knee inward during either the dip or touchdown.',
     phaseLabels: ['Single Dip', 'Knee Drive', 'Peak Reach', 'Single Stick'],
-    focusY: 0.96,
-    cameraRadius: 4.5,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'plyo_vertical_jump',
-      singleLeg: true,
-      jumpHeight: 1.0,
-      loopSec: 2.3,
-    },
+    focusY: 1.05,
+    cameraRadius: 5,
+    motion: { family: 'spatial_athletic', kind: 'single_leg_vertical_hop', loopSec: 2.9 },
   },
   {
     id: 'repeated_broad_jump',
@@ -3143,7 +3103,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Arm Swing', 'Horizontal Launch', 'Elastic Catch', 'Re-Launch'],
     focusY: 0.92,
     cameraRadius: 5.0,
-    motion: { family: 'spatial_athletic', kind: 'plyo_broad_jump', jumpHeight: 1.05, loopSec: 2.0 },
+    motion: { family: 'spatial_athletic', kind: 'repeated_broad_jump', loopSec: 1.96 },
   },
   {
     id: 'single_leg_broad_jump',
@@ -3172,13 +3132,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Single Load', 'Horizontal Drive', 'Flight', 'Quiet Stick'],
     focusY: 0.92,
     cameraRadius: 4.9,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'plyo_broad_jump',
-      singleLeg: true,
-      jumpHeight: 0.95,
-      loopSec: 2.4,
-    },
+    motion: { family: 'spatial_athletic', kind: 'single_leg_broad_jump', loopSec: 4.3 },
   },
   {
     id: 'single_leg_triple_bound',
@@ -3207,13 +3161,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Hop One', 'Rebound Two', 'Rebound Three', 'Final Stick'],
     focusY: 0.92,
     cameraRadius: 5.0,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'hurdle_single_leg',
-      singleLeg: true,
-      jumpHeight: 1.05,
-      loopSec: 1.9,
-    },
+    motion: { family: 'spatial_athletic', kind: 'single_leg_triple_bound', loopSec: 4.5 },
   },
   {
     id: 'alternate_leg_power_bounding',
@@ -3269,13 +3217,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Load Hip', 'Bound Across', 'Silent Stick', 'Drive Back'],
     focusY: 0.9,
     cameraRadius: 4.9,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'plyo_skater_bound',
-      span: 1.05,
-      jumpHeight: 1.0,
-      loopSec: 2.6,
-    },
+    motion: { family: 'spatial_athletic', kind: 'lateral_skater_bound_stick', loopSec: 4.34 },
   },
   {
     id: 'continuous_lateral_skater_bounds',
@@ -3303,13 +3245,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Bound Left', 'Elastic Catch', 'Bound Right', 'Elastic Catch'],
     focusY: 0.9,
     cameraRadius: 4.9,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'plyo_skater_bound',
-      span: 1.15,
-      jumpHeight: 1.05,
-      loopSec: 1.9,
-    },
+    motion: { family: 'spatial_athletic', kind: 'continuous_lateral_skater_bounds', loopSec: 1.6 },
   },
   {
     id: 'diagonal_45_skater_bound',
@@ -3337,13 +3273,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Load Outside', '45-Deg Drive', 'Single Catch', 'Cut Opposite'],
     focusY: 0.9,
     cameraRadius: 5.0,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'plyo_skater_bound',
-      span: 1.2,
-      jumpHeight: 1.05,
-      loopSec: 2.2,
-    },
+    motion: { family: 'spatial_athletic', kind: 'diagonal_45_skater_bound', loopSec: 2.4 },
   },
   {
     id: 'seated_box_jump',
@@ -3660,13 +3590,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Braced Dip', 'Explode Up', 'Flight', 'Soft Catch'],
     focusY: 0.94,
     cameraRadius: 4.5,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'plyo_vertical_jump',
-      equip: 'dumbbells',
-      jumpHeight: 0.9,
-      loopSec: 2.5,
-    },
+    motion: { family: 'spatial_athletic', kind: 'weighted_dumbbell_jump_squat', loopSec: 2.4 },
   },
   {
     id: 'trap_bar_jump',
@@ -3694,13 +3618,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Set Tension', 'Triple Drive', 'Air Clearance', 'Controlled Land'],
     focusY: 0.92,
     cameraRadius: 4.6,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'plyo_vertical_jump',
-      equip: 'trap_bar',
-      jumpHeight: 0.85,
-      loopSec: 2.6,
-    },
+    motion: { family: 'spatial_athletic', kind: 'trap_bar_jump', loopSec: 2.6 },
   },
   {
     id: 'barbell_jump_squat',
@@ -3728,13 +3646,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Pin Bar & Dip', 'Explode Up', 'Apex', 'Absorb Quietly'],
     focusY: 0.94,
     cameraRadius: 4.6,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'plyo_vertical_jump',
-      equip: 'barbell',
-      jumpHeight: 0.85,
-      loopSec: 2.6,
-    },
+    motion: { family: 'spatial_athletic', kind: 'barbell_jump_squat', loopSec: 2.4 },
   },
   {
     id: 'kettlebell_swing_to_jump_prep',
@@ -4230,12 +4142,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Load', 'Clear Sideways', 'Quiet Freeze', 'Reset'],
     focusY: 0.92,
     cameraRadius: 4.8,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'hurdle_lateral_hops',
-      jumpHeight: 0.95,
-      loopSec: 2.4,
-    },
+    motion: { family: 'spatial_athletic', kind: 'mini_hurdle_lateral_stick_hops', loopSec: 5 },
   },
   {
     id: 'mini_hurdle_scissor_bounds',
@@ -4267,13 +4174,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Left Drive', 'Clear Barrier', 'Right Strike', 'Cycle'],
     focusY: 0.94,
     cameraRadius: 5.0,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'hurdle_wicket_run',
-      span: 1.15,
-      jumpHeight: 1.1,
-      loopSec: 1.6,
-    },
+    motion: { family: 'spatial_athletic', kind: 'mini_hurdle_scissor_bounds', loopSec: 1 },
   },
   {
     id: 'single_leg_lateral_box_jump',
@@ -4367,9 +4268,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     breathingCue: 'Exhale briefly on the broad jump and forcefully on the vertical apex launch.',
     commonMistake: 'Collapsing forward past the toes and failing to redirect energy vertically.',
     phaseLabels: ['Broad Launch', 'Block Catch', 'Vertical Explode', 'Soft Land'],
-    focusY: 0.96,
-    cameraRadius: 5.0,
-    motion: { family: 'spatial_athletic', kind: 'plyo_broad_jump', jumpHeight: 1.15, loopSec: 2.4 },
+    focusY: 1.05,
+    cameraRadius: 5.2,
+    motion: { family: 'spatial_athletic', kind: 'broad_jump_to_vertical_jump', loopSec: 3.4 },
   },
   {
     id: 'depth_jump_to_box_jump',
@@ -4423,14 +4324,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     breathingCue: 'Inhale tall overhead and fire a short bracing exhale into the snap-down.',
     commonMistake: 'Dropping lazily downward or letting the knees drift inward on the stop.',
     phaseLabels: ['Tall Reach', 'Rapid Snap', 'Silent Stick', 'Reset'],
-    focusY: 0.92,
-    cameraRadius: 4.5,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'plyo_vertical_jump',
-      jumpHeight: 0.55,
-      loopSec: 2.1,
-    },
+    focusY: 1.05,
+    cameraRadius: 4.9,
+    motion: { family: 'spatial_athletic', kind: 'snap_down_altitude_drop', loopSec: 3 },
   },
   {
     id: 'single_leg_snap_down_stick',
@@ -4457,15 +4353,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     breathingCue: 'Exhale crisply as you lock into the single-leg catch.',
     commonMistake: 'Collapsing the trunk sideways or wobbling on the outside edge of the foot.',
     phaseLabels: ['Tall Overhead', 'Drop to One', 'Lock Stick', 'Reset'],
-    focusY: 0.92,
-    cameraRadius: 4.5,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'plyo_vertical_jump',
-      singleLeg: true,
-      jumpHeight: 0.55,
-      loopSec: 2.2,
-    },
+    focusY: 1.05,
+    cameraRadius: 4.9,
+    motion: { family: 'spatial_athletic', kind: 'single_leg_snap_down_stick', loopSec: 3.8 },
   },
   {
     id: 'heiden_lateral_power_bound',
@@ -4493,13 +4383,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Deep Hip Load', 'Max Side Push', 'Flight', 'Deep Catch'],
     focusY: 0.88,
     cameraRadius: 5.0,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'plyo_skater_bound',
-      span: 1.25,
-      jumpHeight: 1.1,
-      loopSec: 2.4,
-    },
+    motion: { family: 'spatial_athletic', kind: 'heiden_lateral_power_bound', loopSec: 2.94 },
   },
 
   // =========================================================================
@@ -5627,14 +5511,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     breathingCue: 'Use short sharp exhales at every overhead tip peak.',
     commonMistake: 'Dropping the hands to the waist and sinking into a slow squat between jumps.',
     phaseLabels: ['Elastic Pop', 'High Tip Reach', 'Quick Touch', 'Second Jump'],
-    focusY: 1.0,
-    cameraRadius: 4.6,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'plyo_vertical_jump',
-      jumpHeight: 1.05,
-      loopSec: 1.7,
-    },
+    focusY: 1.12,
+    cameraRadius: 5,
+    motion: { family: 'spatial_athletic', kind: 'basketball_rebound_tip_jumps', loopSec: 1.48 },
   },
   {
     id: 'basketball_lane_agility_drill',
@@ -5802,12 +5681,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Approach Steps', 'Block Plant', 'Aerial Peak', 'Soft Catch'],
     focusY: 0.98,
     cameraRadius: 4.8,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'plyo_vertical_jump',
-      jumpHeight: 1.15,
-      loopSec: 2.3,
-    },
+    motion: { family: 'spatial_athletic', kind: 'soccer_header_approach_jump', loopSec: 2.9 },
   },
   {
     id: 'tennis_split_step_forehand_burst',
@@ -5962,14 +5836,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     breathingCue: 'Exhale forcefully as you press hands through the overhead block.',
     commonMistake: 'Broad-jumping forward into the imaginary net plane on takeoff.',
     phaseLabels: ['Compact Dip', 'Vertical Press', 'Net Apex', 'Strict Land'],
-    focusY: 1.0,
-    cameraRadius: 4.6,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'plyo_vertical_jump',
-      jumpHeight: 1.15,
-      loopSec: 2.0,
-    },
+    focusY: 1.12,
+    cameraRadius: 5.2,
+    motion: { family: 'spatial_athletic', kind: 'volleyball_block_jump_rebounds', loopSec: 1.75 },
   },
   {
     id: 'volleyball_three_step_approach_jump',
@@ -5995,9 +5864,13 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     breathingCue: 'Inhale through the penultimate load and exhale violently on vertical launch.',
     commonMistake: 'Drifting too far forward in flight instead of converting speed vertically.',
     phaseLabels: ['Approach', 'Penultimate Load', 'Block Launch', 'Soft Land'],
-    focusY: 1.0,
-    cameraRadius: 5.0,
-    motion: { family: 'spatial_athletic', kind: 'plyo_broad_jump', jumpHeight: 1.2, loopSec: 2.5 },
+    focusY: 1.1,
+    cameraRadius: 5.4,
+    motion: {
+      family: 'spatial_athletic',
+      kind: 'volleyball_three_step_approach_jump',
+      loopSec: 3.2,
+    },
   },
   {
     id: 'volleyball_lateral_shuffle_to_block',
@@ -6764,7 +6637,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Track-Start Load', 'Horizontal Drive', 'Streamline Lock', 'Soft Land'],
     focusY: 0.94,
     cameraRadius: 5.0,
-    motion: { family: 'spatial_athletic', kind: 'plyo_broad_jump', jumpHeight: 1.05, loopSec: 2.3 },
+    motion: { family: 'spatial_athletic', kind: 'swimming_streamline_block_start', loopSec: 3.4 },
   },
   {
     id: 'climbing_lock_off_pull_conditioning',
@@ -6831,7 +6704,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
   },
   {
     id: 'hockey_lateral_push_off_glide',
-    name: 'Hockey Lateral Crossover Skate Bound',
+    name: 'Hockey Lateral Push-Off Glide',
     aliases: ['hockey stride bound', 'ice-skater push-off drill', 'dryland hockey skate'],
     bodyPart: 'cardio',
     equipment: 'bodyweight',
@@ -6855,13 +6728,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Deep Crouch', 'Full Edge Push', 'Single Glide', 'Drive Back'],
     focusY: 0.86,
     cameraRadius: 5.0,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'plyo_skater_bound',
-      span: 1.2,
-      jumpHeight: 0.95,
-      loopSec: 2.3,
-    },
+    motion: { family: 'spatial_athletic', kind: 'hockey_lateral_push_off_glide', loopSec: 3 },
   },
 
   // =========================================================================
@@ -8134,7 +8001,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Open Wide', 'Scap Squeeze', 'Clap Close', 'Rebound'],
     focusY: 0.94,
     cameraRadius: 4.5,
-    motion: { family: 'spatial_athletic', kind: 'plyo_star_jump', jumpHeight: 0.55, loopSec: 1.2 },
+    motion: { family: 'spatial_athletic', kind: 'seal_jacks', loopSec: 0.9 },
   },
 ] as const satisfies readonly ExpandedExerciseSpec[];
 

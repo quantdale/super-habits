@@ -119,6 +119,8 @@ export type LazyStations = {
   landmine: LandmineProp;
   kettlebellR: { root: THREE.Group };
   plyoBox: PlyoBoxProp;
+  /** Second box, for box-to-box jumps and seated starts. */
+  plyoBoxB: PlyoBoxProp;
   resistanceBand: ResistanceBandProp;
   medicineBall: MedicineBallProp;
   weightPlate: WeightPlateProp;
@@ -231,6 +233,7 @@ const ALL_LAZY_KEYS: readonly LazyStationKey[] = [
   'landmine',
   'kettlebellR',
   'plyoBox',
+  'plyoBoxB',
   'resistanceBand',
   'medicineBall',
   'weightPlate',
@@ -299,6 +302,7 @@ function createLazyStation<K extends LazyStationKey>(
     case 'kettlebellR':
       return { root: buildExtraKettlebell(m) } as LazyStations[K];
     case 'plyoBox':
+    case 'plyoBoxB':
       return buildPlyoBox(m) as LazyStations[K];
     case 'resistanceBand':
       return buildResistanceBand(m) as LazyStations[K];

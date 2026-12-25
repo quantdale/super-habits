@@ -6031,13 +6031,9 @@ export const MOBILITY_RECOVERY_EXPANDED_SPECS = [
     breathingCue: 'Exhale on lateral push-off; inhale calmly during each locked stick.',
     commonMistake: 'Drifting sideways after touchdown or tapping the trail foot down for crutches.',
     phaseLabels: ['Load Outer Hip', 'Bound Laterally', 'Absorb Into Hip', 'Freeze 3 Seconds'],
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'plyo_skater_bound',
-      span: 0.85,
-      jumpHeight: 0.7,
-      loopSec: 2.6,
-    },
+    cameraRadius: 5,
+    focusY: 0.9,
+    motion: { family: 'spatial_athletic', kind: 'lateral_hop_and_stick_balance', loopSec: 7.6 },
   },
   {
     id: 'ninety_degree_turn_hop_and_stick',
@@ -6068,13 +6064,9 @@ export const MOBILITY_RECOVERY_EXPANDED_SPECS = [
     breathingCue: 'Exhale into the turn; calm nasal breath through the three-second freeze.',
     commonMistake: 'Over-rotating the torso after the foot plants, creating knee twisting stress.',
     phaseLabels: ['Dip & Load', 'Hop & Turn 90°', 'Absorb Silently', '3s Locked Stick'],
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'plyo_180_jump',
-      singleLeg: true,
-      jumpHeight: 0.7,
-      loopSec: 2.8,
-    },
+    cameraRadius: 4.8,
+    focusY: 0.92,
+    motion: { family: 'spatial_athletic', kind: 'ninety_degree_turn_hop_and_stick', loopSec: 8.2 },
   },
   {
     id: 'dynamic_step_to_single_leg_freeze',

@@ -167,6 +167,10 @@ export type Drill = {
   guarded?: Track;
   swing?: Track;
   elbow?: Track;
+  /** How far swinging arms spread sideways, radians. */
+  spread?: Track;
+  /** Height of the floor under the body, when jumps or boxes should not be averaged. */
+  ground?: Track;
   /** `[beat, label]`: the phase label from that beat on. */
   phases: readonly (readonly [beat: number, label: 0 | 1 | 2 | 3])[];
   props?: (frame: FrameInfo) => void;
@@ -193,16 +197,21 @@ export function track(value: Track | undefined, beat: number, beats: number, fal
   if (value === undefined) return fallback;
   if (typeof value === 'number') return value;
   if (typeof value === 'function') return value(mod(beat, beats));
+  // Keys loop: before the first one the value is still on its way from the last.
+  const start = value[0][0];
   return keyframes(
-    mod(beat, beats) / beats,
-    value.map(([at, v]) => [at / beats, v] as const),
+    mod(beat - start, beats) / beats,
+    value.map(([at, v]) => [(at - start) / beats, v] as const),
   );
 }
 
 /** Direction in the plane of the floor for a yaw. */
 const ahead = (yaw: number) => [Math.sin(yaw), Math.cos(yaw)] as const;
 
-/** Points an arm by joint angles: `raise` swings it forward, `flex` bends the elbow. */
+/**
+ * Points an arm by joint angles: `raise` swings it forward, `flex` bends the elbow. With `inward`
+ * null the forearm stays in line with an upper arm that is spread sideways.
+ */
 export function setArm(
   pose: RigPose,
   side: Side,
@@ -210,7 +219,7 @@ export function setArm(
   raise: number,
   flex: number,
   out = 0.16,
-  inward = 0.12,
+  inward: number | null = 0.12,
 ) {
   const s = side === 'L' ? 1 : -1;
   const dir = (x: number, y: number, z: number) =>
@@ -223,7 +232,13 @@ export function setArm(
     pose,
     side,
     dir(s * Math.sin(out), -Math.cos(raise) * Math.cos(out), Math.sin(raise) * Math.cos(out)),
-    dir(-s * inward, -Math.cos(raise + flex), Math.sin(raise + flex)),
+    inward === null
+      ? dir(
+          s * Math.sin(out),
+          -Math.cos(raise + flex) * Math.cos(out),
+          Math.sin(raise + flex) * Math.cos(out),
+        )
+      : dir(-s * inward, -Math.cos(raise + flex), Math.sin(raise + flex)),
   );
   if (flex < 0.35) {
     pose[`elbowPole${side}`].copy(
@@ -491,7 +506,7 @@ export function runDrill(drill: Drill): ExerciseEvaluator {
   const carryX = tabulate((beat) => support(beat)[0], smooth, travel[0]);
   const carryZ = tabulate((beat) => support(beat)[2], smooth, travel[1]);
   const carry = (beat: number): [number, number] => [carryX(beat), carryZ(beat)];
-  const groundUnder = tabulate(
+  const averageGround = tabulate(
     (beat) => {
       const flying = flightAt(beat);
       return flying ? lerp(flying.f.y0, flying.f.y1, flying.u) : support(beat)[1];
@@ -499,6 +514,8 @@ export function runDrill(drill: Drill): ExerciseEvaluator {
     0.3,
     0,
   );
+  const groundUnder = (beat: number) =>
+    drill.ground === undefined ? averageGround(beat) : at(drill.ground, beat);
   /** Knees give after a landing and load before a take-off. */
   const landing = (beat: number) => {
     if (!drill.land || flights.length === 0 || flightAt(beat)) return 0;
@@ -791,7 +808,15 @@ export function runDrill(drill: Drill): ExerciseEvaluator {
           );
           break;
         case 'swing':
-          setArm(pose, side, chestYaw, at(drill.swing, beat), at(drill.elbow, beat, 0.35), 0.12, 0);
+          setArm(
+            pose,
+            side,
+            chestYaw,
+            at(drill.swing, beat),
+            at(drill.elbow, beat, 0.35),
+            at(drill.spread, beat, 0.12),
+            null,
+          );
           break;
       }
     }

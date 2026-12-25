@@ -178,6 +178,15 @@ const splitStep = () => {
   return s;
 };
 
+/** Wide outside the rails beside a rung, then both feet into the next box. */
+const hopscotch = () => {
+  const s = new Steps({ swing: 0.58, lift: 0.04, rise: 0.09 });
+  for (let k = 1; k <= 3; k++) {
+    s.both(OUT, (k - 0.5) * BOX, -OUT, (k - 0.5) * BOX).hop(0, k * BOX, { half: 0.08 });
+  }
+  return s;
+};
+
 const sideStraddle = () => {
   const s = new Steps({ swing: 0.55, lift: 0.04, rise: 0.07 });
   for (let k = 1; k <= 3; k++) {
@@ -515,6 +524,18 @@ export const LADDER_DRILLS: Record<string, () => ExerciseEvaluator> = {
       [0.4, 0],
       [2.4, 1],
       [3.6, 2],
+    ]),
+  }),
+  ladder_hopscotch: run({
+    steps: hopscotch(),
+    travel: [0, 3 * BOX],
+    land: 0.06,
+    arms: 'hop',
+    phases: every(2, 6, [
+      [0, 3],
+      [0.4, 0],
+      [1, 1],
+      [1.35, 2],
     ]),
   }),
   ladder_180_twist_hops: run({

@@ -1,4 +1,8 @@
 import type { EquipmentSet } from '@/reboot/workout/studio3d/equipment';
+import {
+  placeMiniHurdles,
+  showTurfTrack,
+} from '@/reboot/workout/studio3d/animations/builders/common';
 import type { FrameInfo } from '@/reboot/workout/studio3d/animations/builders/athletic/footwork';
 
 const mod = (v: number, n: number) => ((v % n) + n) % n;
@@ -45,6 +49,35 @@ export function showQuarters(eq: EquipmentSet) {
   across.position.set(0, 0.0035, 0);
   across.rotation.z = Math.PI / 2;
 }
+
+/** Top of a plyo box at full height. */
+const BOX_TOP = 0.51;
+export type BoxSpot = readonly [x: number, z: number, top: number];
+
+/** One or two plyo boxes, cut down to the height asked for. */
+export const boxes =
+  (...spots: readonly BoxSpot[]) =>
+  (eq: EquipmentSet) => {
+    showTurfTrack(eq, { showLane: false, showGrid: true });
+    spots.forEach(([x, z, top], i) => {
+      const { root } = eq.use(i === 0 ? 'plyoBox' : 'plyoBoxB');
+      root.position.set(x, 0, z);
+      root.scale.set(1, top / BOX_TOP, 1);
+    });
+  };
+
+/** Mini-hurdles `spacing` apart along the way, the first one half a gap ahead of the start. */
+export const hurdleRow =
+  (spacing: number, first = spacing / 2) =>
+  ({ eq, view }: FrameInfo) => {
+    const start = view(0, first)[1];
+    placeMiniHurdles(
+      eq,
+      [0, 1, 2].map(
+        (i) => [0, mod(start + (i + 1.5) * spacing, 3 * spacing) - 1.5 * spacing, 0] as const,
+      ),
+    );
+  };
 
 /** Lane lines for a drill covering `distance` metres per loop. */
 export const runningLane =
