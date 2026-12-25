@@ -10,6 +10,13 @@ import {
   type ExerciseEvaluator,
 } from '@/reboot/workout/studio3d/poseHelpers';
 import {
+  evaluateHang,
+  evaluateLever,
+  evaluatePullUp,
+  evaluateRingMuscleUp,
+  evaluateSkinTheCat,
+} from '@/reboot/workout/studio3d/animations/builders/pullHangs';
+import {
   clampPoseArms,
   evalSideWaves,
   makeHalfKneelingBase,
@@ -26,6 +33,7 @@ export type PullPosture =
   | 'dead_hang'
   | 'front_lever'
   | 'back_lever'
+  | 'skin_the_cat'
   | 'muscle_up'
   | 'lat_pulldown'
   | 'kneeling_pulldown'
@@ -53,7 +61,7 @@ export type PullMotionSpec = {
   posture: PullPosture;
   equip: HeldEquipKind;
   sideMode?: SideMode;
-  grip?: 'pronated' | 'supinated' | 'neutral';
+  grip?: 'pronated' | 'supinated' | 'neutral' | 'mixed';
   width?: number;
   rom?: number;
   torsoLean?: number;
@@ -63,7 +71,19 @@ export type PullMotionSpec = {
   /** Pull height bias (e.g. +0.12 for high row/face pull, -0.08 for low lat-pocket row) */
   pullHeightBias?: number;
   /** Tuck / straddle / full body posture for levers & L-sit pull-ups */
-  legMode?: 'straight' | 'tuck' | 'l_sit' | 'single_leg';
+  legMode?: 'straight' | 'tuck' | 'open_tuck' | 'l_sit' | 'single_leg' | 'straddle';
+  /** Pull-ups: how the body travels, from a plain chin-over-bar rep to timed lock-offs. */
+  bodyPath?:
+    'chin' | 'chest' | 'sternum' | 'high' | 'archer' | 'typewriter' | 'lock_offs' | 'lock_off_90';
+  gripStyle?: 'false_grip' | 'towel';
+  /** Extra load or help: plate on a dip belt, band under one foot, counterweighted knee pad. */
+  load?: 'dip_belt' | 'band' | 'knee_pad';
+  /** Elbow angle in degrees of a held pull-up; held at the top when left out. */
+  holdElbow?: number;
+  /** Rings turn from palms-away at the bottom to palms-in at the top. */
+  ringTurn?: boolean;
+  /** One-arm hang: the helping hand holds a strap below the bar instead of the bar. */
+  assistLow?: boolean;
   /** Rotational trunk twist on pull */
   rotational?: boolean;
   /** Pulley height for cable rows/pulldowns */
@@ -75,17 +95,28 @@ export function createPullEvaluator(spec: PullMotionSpec): ExerciseEvaluator {
     posture,
     equip,
     sideMode = 'bilateral',
-    grip = 'pronated',
     width = 0.3,
     rom = 1,
     torsoLean = 0.84,
-    archerShift = 0,
     isHold = false,
-    scapularOnly = false,
     pullHeightBias = 0,
-    legMode = 'straight',
     rotational = false,
   } = spec;
+  const grip = !spec.grip || spec.grip === 'mixed' ? 'pronated' : spec.grip;
+
+  switch (posture) {
+    case 'pull_up':
+      return (ctx) => evaluatePullUp(spec, ctx);
+    case 'dead_hang':
+      return (ctx) => evaluateHang(spec, ctx);
+    case 'front_lever':
+    case 'back_lever':
+      return (ctx) => evaluateLever(spec, ctx);
+    case 'skin_the_cat':
+      return (ctx) => evaluateSkinTheCat(spec, ctx);
+    case 'muscle_up':
+      return evaluateRingMuscleUp;
+  }
 
   return ({ depth, phaseIndex, cycle01, eq }) => {
     const wave = evalSideWaves(cycle01, isHold ? 0.5 : depth, sideMode);
@@ -93,91 +124,6 @@ export function createPullEvaluator(spec: PullMotionSpec): ExerciseEvaluator {
     const pR = isHold ? 0.5 + Math.sin(cycle01 * Math.PI * 2) * 0.04 : wave.r;
     const pAvg = (pL + pR) * 0.5;
     const activeSide = sideMode === 'left' ? 'L' : sideMode === 'right' ? 'R' : 'both';
-
-    // -----------------------------------------------------------------------
-    // 1. OVERHEAD BAR / RINGS VERTICAL PULLS, HANGS, LEVERS & MUSCLE-UP
-    // -----------------------------------------------------------------------
-    if (
-      posture === 'pull_up' ||
-      posture === 'dead_hang' ||
-      posture === 'front_lever' ||
-      posture === 'back_lever' ||
-      posture === 'muscle_up'
-    ) {
-      const isRings = equip === 'rings';
-      if (!isRings) eq.pullupRig.visible = true;
-
-      if (posture === 'front_lever' || posture === 'back_lever') {
-        const isBack = posture === 'back_lever';
-        const breathe = Math.sin(cycle01 * Math.PI * 2) * 0.02;
-        const ribY = 1.66 + breathe;
-        const legReach = legMode === 'tuck' ? 0.36 : legMode === 'single_leg' ? 0.62 : 0.82;
-        const dirZ = isBack ? -1 : 1;
-        const pose = {
-          pelvis: new THREE.Vector3(0, ribY - 0.04, dirZ * 0.44),
-          ribcage: new THREE.Vector3(0, ribY, 0),
-          head: new THREE.Vector3(0, ribY + 0.02, -dirZ * 0.2),
-          torsoForward: new THREE.Vector3(0, isBack ? -1 : 1, 0),
-          torsoRight: new THREE.Vector3(-1, 0, 0),
-          handL: new THREE.Vector3(width, 2.22, 0),
-          handR: new THREE.Vector3(-width, 2.22, 0),
-          footL: new THREE.Vector3(
-            0.12,
-            ribY - (legMode === 'tuck' ? 0.26 : 0.06),
-            dirZ * (0.44 + legReach),
-          ),
-          footR: new THREE.Vector3(
-            -0.12,
-            ribY - (legMode === 'tuck' ? 0.26 : 0.06),
-            dirZ * (0.44 + (legMode === 'single_leg' ? 0.36 : legReach)),
-          ),
-          elbowPoleL: new THREE.Vector3(0.4, 0, -0.9).normalize(),
-          elbowPoleR: new THREE.Vector3(-0.4, 0, -0.9).normalize(),
-          kneePoleL: new THREE.Vector3(0.05, isBack ? -1 : 1, 0).normalize(),
-          kneePoleR: new THREE.Vector3(-0.05, isBack ? -1 : 1, 0).normalize(),
-        };
-        if (isRings) positionRingsAt(eq.use('gymRings'), pose.handL, pose.handR);
-        return { pose, phaseIndex, contraction01: 0.85, cycle01 };
-      }
-
-      const lift =
-        posture === 'dead_hang'
-          ? scapularOnly
-            ? pAvg * 0.08
-            : Math.sin(cycle01 * Math.PI * 2) * 0.012
-          : posture === 'muscle_up'
-            ? pAvg * 0.72 * rom
-            : scapularOnly
-              ? pAvg * 0.09
-              : pAvg * 0.46 * rom;
-
-      const shiftX = archerShift * Math.sin(cycle01 * Math.PI * 2);
-      const ribY = 1.66 + lift;
-      const pelY = ribY - 0.44;
-      const bodyZ = -0.24;
-      const footY =
-        legMode === 'l_sit' ? pelY + 0.02 : legMode === 'tuck' ? pelY - 0.34 : pelY - 0.76;
-      const footZ = legMode === 'l_sit' ? 0.65 : legMode === 'tuck' ? 0.18 : -0.26;
-      const pose = {
-        pelvis: new THREE.Vector3(shiftX * 0.65, pelY, bodyZ),
-        ribcage: new THREE.Vector3(shiftX, ribY, bodyZ),
-        head: new THREE.Vector3(shiftX, ribY + 0.2, bodyZ),
-        torsoForward: new THREE.Vector3(0, 0.08, 0.99).normalize(),
-        torsoRight: new THREE.Vector3(-1, 0, 0),
-        shoulderLiftL: 0.04 * (1 - pAvg) - 0.015 * pAvg,
-        shoulderLiftR: 0.04 * (1 - pAvg) - 0.015 * pAvg,
-        handL: new THREE.Vector3(width, 2.22, 0),
-        handR: new THREE.Vector3(-width, 2.22, 0),
-        footL: new THREE.Vector3(shiftX * 0.4 + 0.11, Math.max(0.18, footY), footZ),
-        footR: new THREE.Vector3(shiftX * 0.4 - 0.11, Math.max(0.18, footY), footZ),
-        elbowPoleL: new THREE.Vector3(0.65, -0.45, -0.6).normalize(),
-        elbowPoleR: new THREE.Vector3(-0.65, -0.45, -0.6).normalize(),
-        kneePoleL: new THREE.Vector3(0.06, legMode === 'l_sit' ? 0.9 : 0.2, 0.95).normalize(),
-        kneePoleR: new THREE.Vector3(-0.06, legMode === 'l_sit' ? 0.9 : 0.2, 0.95).normalize(),
-      };
-      if (isRings) positionRingsAt(eq.use('gymRings'), pose.handL, pose.handR);
-      return { pose, phaseIndex, contraction01: pAvg, cycle01 };
-    }
 
     // -----------------------------------------------------------------------
     // 2. LAT PULLDOWN / KNEELING PULLDOWN / STRAIGHT-ARM PULLDOWN

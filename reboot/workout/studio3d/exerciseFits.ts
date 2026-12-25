@@ -693,9 +693,39 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     footL: [0, 0, 0.017],
     footR: [0, 0, -0.016],
   },
-  close_grip_chin_up: {
-    elbowL: [0, 0.53, 0],
-    elbowR: [0, 0.53, 0],
+  wide_grip_chin_up: {
+    chest: [0, 0, -0.008],
+  },
+  typewriter_pull_up: {
+    elbowL: [0, 0.6, 0],
+    elbowR: [0, 0.6, 0],
+    pelvis: [0, 0, 0.002],
+    chest: [0, 0, 0.007],
+  },
+  weighted_neutral_pull_up: {
+    head: [0, 0, 0.015],
+    pelvis: [0, -0.023, 0.008],
+    footL: [0, -0.016, 0],
+    footR: [0, -0.016, 0],
+    chest: [0, -0.008, 0.008],
+  },
+  towel_pull_up: {
+    chest: [0, 0, -0.045],
+    elbowL: [0.6, 0, -0.6],
+    elbowR: [-0.6, 0, -0.6],
+  },
+  ring_archer_pull_up: {
+    chest: [0, 0.008, -0.06],
+    head: [0, 0.045, 0],
+    pelvis: [0, 0.008, -0.008],
+  },
+  ring_muscle_up: {
+    chest: [0, 0, -0.03],
+    elbowL: [-0.75, -0.15, -0.3],
+    elbowR: [0.75, -0.15, -0.3],
+  },
+  single_leg_front_lever: {
+    pelvis: [0, -0.008, 0],
   },
   wide_grip_lat_pulldown: {
     pelvis: [0, 0.008, 0],
@@ -891,10 +921,6 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   lying_floor_cable_curl: {
     footL: [0, 0.06, 0.038],
     footR: [0, 0.06, 0.038],
-  },
-  close_grip_bicep_chin_up: {
-    elbowL: [0, 0.53, 0],
-    elbowR: [0, 0.53, 0],
   },
   barbell_jm_press: {
     handL: [0.038, 0, 0],

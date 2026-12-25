@@ -98,6 +98,20 @@ import {
   type WeightPlateProp,
   type YogaBlockProp,
 } from '@/reboot/workout/studio3d/equipmentProps';
+import {
+  buildBandPost,
+  buildBarTowels,
+  buildDipBelt,
+  buildPullAssist,
+  buildPulldownMachine,
+  buildWideNeutralBar,
+  type BandPostProp,
+  type BarTowelsProp,
+  type DipBeltProp,
+  type PullAssistStation,
+  type PulldownMachineStation,
+  type WideNeutralBarProp,
+} from '@/reboot/workout/studio3d/equipmentPullProps';
 
 export type LazyStations = {
   declineBench: DeclineBenchStation;
@@ -143,6 +157,12 @@ export type LazyStations = {
   lacrosseBall: LacrosseBallProp;
   yogaBlock: YogaBlockProp;
   sandbag: SandbagProp;
+  pullAssist: PullAssistStation;
+  barTowels: BarTowelsProp;
+  dipBelt: DipBeltProp;
+  wideNeutralBar: WideNeutralBarProp;
+  bandPost: BandPostProp;
+  pulldownMachine: PulldownMachineStation;
 };
 
 export type LazyStationKey = keyof LazyStations;
@@ -255,6 +275,12 @@ const ALL_LAZY_KEYS: readonly LazyStationKey[] = [
   'lacrosseBall',
   'yogaBlock',
   'sandbag',
+  'pullAssist',
+  'barTowels',
+  'dipBelt',
+  'wideNeutralBar',
+  'bandPost',
+  'pulldownMachine',
 ];
 
 function createLazyStation<K extends LazyStationKey>(
@@ -348,6 +374,18 @@ function createLazyStation<K extends LazyStationKey>(
       return buildYogaBlock(m) as LazyStations[K];
     case 'sandbag':
       return buildSandbag(m) as LazyStations[K];
+    case 'pullAssist':
+      return buildPullAssist(m) as LazyStations[K];
+    case 'barTowels':
+      return buildBarTowels(m) as LazyStations[K];
+    case 'dipBelt':
+      return buildDipBelt(m) as LazyStations[K];
+    case 'wideNeutralBar':
+      return buildWideNeutralBar(m) as LazyStations[K];
+    case 'bandPost':
+      return buildBandPost(m) as LazyStations[K];
+    case 'pulldownMachine':
+      return buildPulldownMachine(m) as LazyStations[K];
   }
 }
 
