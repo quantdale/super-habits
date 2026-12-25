@@ -1,3 +1,5 @@
+import { HANG_MOVES } from '@/reboot/workout/studio3d/animations/builders/pull/hangs';
+import { LEVER_MOVES } from '@/reboot/workout/studio3d/animations/builders/pull/levers';
 import { ROW_MOVES } from '@/reboot/workout/studio3d/animations/builders/pull/rows';
 import {
   runRecipe,
@@ -6,11 +8,15 @@ import {
 import type { ExerciseEvaluator } from '@/reboot/workout/studio3d/poseHelpers';
 
 /** Pulling variations with a recipe or an evaluator of their own. */
-const RECIPES = { ...ROW_MOVES };
+const RECIPES = { ...ROW_MOVES } satisfies Record<string, () => PullRecipe>;
+const EVALUATORS = { ...HANG_MOVES, ...LEVER_MOVES } satisfies Record<string, ExerciseEvaluator>;
 
-export type PullMove = keyof typeof RECIPES;
+export type PullMove = keyof typeof RECIPES | keyof typeof EVALUATORS;
+
+const isRecipe = (move: PullMove): move is keyof typeof RECIPES => move in RECIPES;
 
 export function createPullMove(move: PullMove): ExerciseEvaluator {
+  if (!isRecipe(move)) return EVALUATORS[move];
   const recipe: PullRecipe = RECIPES[move]();
   return (ctx) => runRecipe(recipe, ctx);
 }

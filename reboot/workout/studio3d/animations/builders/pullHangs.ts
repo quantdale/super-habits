@@ -15,10 +15,10 @@ import { RIG_DIMS, type RigPose } from '@/reboot/workout/studio3d/rigTypes';
 
 /** Everything that hangs from a bar or rings: pull-ups, hangs, levers and muscle-ups. */
 
-const BAR_Y = 2.22;
+export const BAR_Y = 2.22;
 /** Neutral handles of the pull-up rig. */
 const HORN = { x: 0.22, z: 0.13 };
-const STRAIGHT_ARM = RIG_DIMS.upperArm + RIG_DIMS.forearm - 0.012;
+export const STRAIGHT_ARM = RIG_DIMS.upperArm + RIG_DIMS.forearm - 0.012;
 const SHOULDER_ABOVE_PELVIS = 0.44 - RIG_DIMS.shoulderDrop;
 /** The ring gantry is stretched so there is head room above rings hung at bar height. */
 const RING_FRAME_STRETCH = 1.45;
@@ -28,13 +28,13 @@ const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const mix = (a: THREE.Vector3, b: THREE.Vector3, t: number) => a.clone().lerp(b, t).normalize();
 
 /** Shoulder-to-grip distance at a given elbow angle. */
-function armSpan(elbowDeg: number): number {
+export function armSpan(elbowDeg: number): number {
   const { upperArm: a, forearm: b } = RIG_DIMS;
   return Math.sqrt(a * a + b * b - 2 * a * b * Math.cos(degToRad(elbowDeg)));
 }
 
 /** Pelvis height of an upright body hanging from the bar at a given shoulder-to-grip distance. */
-function pelvisYAt(span: number, handX: number, dz: number, lift: number): number {
+export function pelvisYAt(span: number, handX: number, dz: number, lift: number): number {
   const across = Math.abs(handX) - RIG_DIMS.shoulderHalfWidth;
   const drop = Math.sqrt(Math.max(0.0004, span * span - across * across - dz * dz));
   return BAR_Y - drop - lift - SHOULDER_ABOVE_PELVIS;
@@ -129,12 +129,12 @@ export function setLegFromTrunk(
   if (knee < 8) pose[`kneePole${side}`].copy(at(hip + 90)).normalize();
 }
 
-function setLegs(pose: RigPose, hip: number, knee: number, out = 4, point = 0.9) {
+export function setLegs(pose: RigPose, hip: number, knee: number, out = 4, point = 0.9) {
   setLegFromTrunk(pose, 'L', hip, knee, out, point);
   setLegFromTrunk(pose, 'R', hip, knee, out, point);
 }
 
-function hangLegs(pose: RigPose, legs: Legs) {
+export function hangLegs(pose: RigPose, legs: Legs) {
   if (legs === 'l_sit') {
     // Level with the floor even while the trunk leans back.
     setLegs(pose, 90 - radToDeg(Math.asin(pose.torsoForward.y)), 2, 1);
@@ -145,7 +145,7 @@ function hangLegs(pose: RigPose, legs: Legs) {
   }
 }
 
-function uprightBody(x: number, y: number, z: number, lean: number): RigPose {
+export function uprightBody(x: number, y: number, z: number, lean: number): RigPose {
   const [sin, cos] = [Math.sin(lean), Math.cos(lean)];
   return {
     pelvis: v(x, y, z),
@@ -179,7 +179,7 @@ function elbowPath(grip: Grip, width: number): [THREE.Vector3, THREE.Vector3] {
   return [v(0.65, -0.65, 0.35), v(0.65, -0.65, 0.3)];
 }
 
-function gripAxes(pose: RigPose, grip: Grip) {
+export function gripAxes(pose: RigPose, grip: Grip) {
   if (grip === 'neutral') {
     pose.handGripAxisL = v(0, 0, 1);
     pose.handGripAxisR = v(0, 0, -1);
@@ -217,14 +217,14 @@ function addLoad(spec: PullMotionSpec, eq: EquipmentSet, pose: RigPose) {
 }
 
 /** Stage of a timed sequence: the index of the first end point not yet reached. */
-function stage(cycle01: number, ends: readonly [number, number, number]): 0 | 1 | 2 | 3 {
+export function stage(cycle01: number, ends: readonly [number, number, number]): 0 | 1 | 2 | 3 {
   if (cycle01 < ends[0]) return 0;
   if (cycle01 < ends[1]) return 1;
   return cycle01 < ends[2] ? 2 : 3;
 }
 
 /** Chest and belly swell slightly while everything that carries load stays put. */
-function breathingSpine(pose: RigPose, breathe: number): THREE.Vector3 {
+export function breathingSpine(pose: RigPose, breathe: number): THREE.Vector3 {
   return pose.pelvis
     .clone()
     .lerp(pose.ribcage, 0.5)
@@ -416,7 +416,7 @@ export function evaluateHang(
  * Body swung round the hands by `turn` degrees from hanging: 90 is a front lever, 180 upside
  * down, 270 a back lever and about 330 a German hang. `sweep` is how far the arms slope.
  */
-function rotatedBody(turn: number, hands: THREE.Vector3, sweep: number): RigPose {
+export function rotatedBody(turn: number, hands: THREE.Vector3, sweep: number): RigPose {
   const a = degToRad(turn);
   const up = v(0, Math.cos(a), -Math.sin(a));
   const front = v(0, Math.sin(a), Math.cos(a));
@@ -444,7 +444,7 @@ function rotatedBody(turn: number, hands: THREE.Vector3, sweep: number): RigPose
   };
 }
 
-function leverLegs(pose: RigPose, legs: Legs) {
+export function leverLegs(pose: RigPose, legs: Legs) {
   if (legs === 'tuck') setLegs(pose, 126, 136, 2);
   else if (legs === 'open_tuck') setLegs(pose, 90, 95, 2);
   else if (legs === 'straddle') setLegs(pose, 0, 1, 42, 0.94);
@@ -455,7 +455,7 @@ function leverLegs(pose: RigPose, legs: Legs) {
 }
 
 /** Shoulder slope of a balanced lever: short levers hang nearly under the hands. */
-const LEVER_SWEEP: Record<Legs, number> = {
+export const LEVER_SWEEP: Record<Legs, number> = {
   tuck: 24,
   open_tuck: 30,
   single_leg: 36,

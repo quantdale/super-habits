@@ -3316,13 +3316,13 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     commonMistake:
       'Hanging passively with shrugged ears and ribs flared away from the stall-bar rungs.',
     phaseLabels: ['Depress Scapulae', 'Tuck Pelvis', 'Point Hollow Dish', 'Steady Breath'],
-    focusY: 1.42,
-    cameraRadius: 3.4,
+    focusY: 1.3,
+    cameraRadius: 3.24,
     motion: {
-      family: 'old_pull',
+      family: 'pull',
       posture: 'dead_hang',
+      move: 'stall_hollow_hang',
       equip: 'none',
-      scapularOnly: false,
       isHold: true,
     },
   },
@@ -4222,14 +4222,8 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
       'Bracing forearms heavily against the ring straps to stabilize swaying shoulders.',
     phaseLabels: ['RTO Support Lock', 'Depress & Compress', 'Lift Low V-Line', 'Zero-Swing Hold'],
     focusY: 1.48,
-    cameraRadius: 3.4,
-    motion: {
-      family: 'old_pull',
-      posture: 'front_lever',
-      equip: 'rings',
-      legMode: 'tuck',
-      isHold: true,
-    },
+    cameraRadius: 2.5,
+    motion: { family: 'kb_strongman_gym', kind: 'ring_v_sit_turned_out', isHold: true },
   },
 ] as const satisfies readonly ExpandedExerciseSpec3[];
 

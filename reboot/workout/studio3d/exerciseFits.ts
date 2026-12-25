@@ -2665,18 +2665,61 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     elbowL: [-0.3, 0, 0],
     elbowR: [0.3, 0, 0],
   },
+  adv_tuck_front_lever_row: {
+    pelvis: [0, -0.015, 0],
+  },
+  single_leg_front_lever_row: {
+    pelvis: [0, -0.053, 0],
+  },
+  straddle_front_lever_row: {
+    pelvis: [0, -0.083, 0],
+  },
+  slow_ring_muscle_up_transition: {
+    chest: [0, 0, -0.03],
+    elbowL: [-0.75, -0.15, -0.3],
+    elbowR: [0.75, -0.15, -0.3],
+  },
+  strict_bar_muscle_up_transition: {
+    pelvis: [0, 0, -0.015],
+    elbowL: [-0.6, 0.46, -0.6],
+    elbowR: [0.6, 0.46, -0.6],
+  },
   ring_commando_pull_up: {
-    elbowR: [0, 0.45, 0],
+    chest: [-0.03, 0.022, -0.068],
+    head: [0, 0, -0.06],
+    pelvis: [-0.03, 0.015, 0],
+  },
+  ring_typewriter_pull_up: {
+    chest: [0, 0, 0.023],
+    head: [0, 0, 0.06],
+    elbowL: [0, 0, 0.08],
+    elbowR: [0, 0, 0.08],
+  },
+  campus_double_dyno_pull_up: {
+    elbowL: [-0.53, 0.15, 0.3],
+    elbowR: [0.53, 0.15, 0.3],
   },
   single_towel_offset_pull_up: {
-    elbowR: [0, 0.45, 0],
+    chest: [0, 0, -0.015],
   },
   towel_archer_pull_up: {
-    elbowR: [0, 0.45, 0],
+    chest: [0, 0, -0.016],
+    elbowL: [-0.53, 0, 0.6],
   },
   rope_grip_commando_pull_up: {
     elbowL: [0, 0.53, 0],
     elbowR: [0, 0.53, 0],
+  },
+  uneven_bar_band_offset_pull_up: {
+    head: [0, -0.038, 0],
+  },
+  uneven_ring_height_pull_up: {
+    chest: [0, 0, -0.06],
+    elbowL: [0, 0, 0.15],
+  },
+  arch_back_chin_up: {
+    elbowL: [-0.38, 0, 0],
+    elbowR: [0.38, 0, 0],
   },
   kettlebell_dead_stop_hinge_row: {
     chest: [0, -0.039, 0.008],
@@ -3287,6 +3330,16 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     kneeL: [0.23, 0, 0],
     kneeR: [-0.23, 0, 0],
   },
+  stall_bar_arch_back_thoracic_scapular_pull: {
+    chest: [0, -0.007, 0.083],
+    head: [0, 0, 0.06],
+    pelvis: [0, -0.007, 0.046],
+    footL: [0, -0.015, 0],
+    footR: [0, -0.015, 0],
+  },
+  stall_bar_sternum_arch_upper_back_pull: {
+    head: [0, -0.015, 0],
+  },
   kelso_incline_pronated_wide_db_shrug: {
     footL: [0.045, 0.06, 0],
     footR: [-0.045, 0.06, 0],
@@ -3370,6 +3423,17 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   steel_mace_10_to_2_to_spear_press_complex: {
     head: [0, -0.03, 0],
   },
+  gi_lapel_dual_towel_dead_hang_hold: {
+    chest: [0, 0.015, -0.068],
+    pelvis: [0, 0.008, 0],
+    elbowL: [-0.15, 0, 0],
+    elbowR: [0.15, 0, 0],
+  },
+  judo_collar_cross_grip_towel_pullup: {
+    chest: [0, 0, -0.045],
+    elbowL: [0.6, 0, -0.6],
+    elbowR: [-0.6, 0, -0.6],
+  },
   highland_manhood_stone_lap_to_chest_extension: {
     handL: [0.03, 0, 0],
     handR: [-0.03, 0, 0],
@@ -3381,6 +3445,11 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   },
   mb_rot_standing_overhead_halo_rib_lock: {
     handR: [-0.015, 0, 0],
+  },
+  vcomp_core_ring_turned_out_v_sit_prep_hold: {
+    chest: [0, -0.015, -0.03],
+    elbowL: [0.15, 0, 0],
+    elbowR: [-0.15, 0, 0],
   },
   kali_eskrima_redondo_circular_whip_dowel: {
     elbowL: [0, 0.15, 0],

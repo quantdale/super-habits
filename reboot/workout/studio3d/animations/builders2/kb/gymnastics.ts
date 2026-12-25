@@ -692,6 +692,10 @@ export const GYMNASTIC_MOVES = {
   // Rings --------------------------------------------------------------------------------
   ring_support_rto_90: ringHold(support({ x: 0.3 }), 1),
   ring_support_turned_out: ringHold(support(), 0.5),
+  ring_v_sit_turned_out: ringHold(
+    support({ lean: -14, arm: 9, round: 6, chin: 10, x: 0.27, ...line({}, 118) }),
+    0.5,
+  ),
   ring_support_shrugs: {
     loop: 4,
     keys: onHands([
