@@ -23,6 +23,7 @@ import { CARDIO_ANIMATIONS } from '@/reboot/workout/studio3d/animations/cardioAn
 import { MOBILITY_ANIMATIONS } from '@/reboot/workout/studio3d/animations/mobilityAnims';
 import { EXPANDED_ANIMATIONS } from '@/reboot/workout/studio3d/animations/expanded';
 import { EXPANDED_ANIMATIONS_2 } from '@/reboot/workout/studio3d/animations/expanded2';
+import { EXPANDED_ANIMATIONS_3 } from '@/reboot/workout/studio3d/animations/expanded3';
 
 /**
  * The motion of every exercise. An evaluator only describes a pose and its equipment; the figure
@@ -39,6 +40,7 @@ export const EXERCISE_ANIMATION_REGISTRY: Record<MovementAnimId, ExerciseEvaluat
   ...MOBILITY_ANIMATIONS,
   ...EXPANDED_ANIMATIONS,
   ...EXPANDED_ANIMATIONS_2,
+  ...EXPANDED_ANIMATIONS_3,
 } as Record<MovementAnimId, ExerciseEvaluator>;
 
 /**

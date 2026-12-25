@@ -5,6 +5,7 @@ import {
 } from '@/reboot/workout/studio3d/biomechanicsSolver';
 import { EXPANDED_ANIM_TIMING } from '@/reboot/workout/studio3d/animations/expanded';
 import { EXPANDED_ANIM_TIMING_2 } from '@/reboot/workout/studio3d/animations/expanded2';
+import { EXPANDED_ANIM_TIMING_3 } from '@/reboot/workout/studio3d/animations/expanded3';
 
 type TimedExercise = Pick<ExerciseDemoEntry, 'animId' | 'tempo'>;
 
@@ -141,7 +142,8 @@ function getLoopOverride(animId: MovementAnimId): number | undefined {
   return (
     LOOP_SECONDS[animId] ??
     EXPANDED_ANIM_TIMING[animId]?.loopSec ??
-    EXPANDED_ANIM_TIMING_2[animId]?.loopSec
+    EXPANDED_ANIM_TIMING_2[animId]?.loopSec ??
+    EXPANDED_ANIM_TIMING_3[animId]?.loopSec
   );
 }
 

@@ -1,5 +1,6 @@
 import type { ExpandedAnimId } from '@/reboot/workout/expandedAnimIds';
 import type { ExpandedAnimId2 } from '@/reboot/workout/expandedAnimIds2';
+import type { ExpandedAnimId3 } from '@/reboot/workout/expandedAnimIds3';
 
 export type MuscleZoneId =
   | 'chest'
@@ -514,7 +515,8 @@ export type MovementAnimId =
   | 'lateral_dead_hang'
   | 'ring_t_raise'
   | ExpandedAnimId
-  | ExpandedAnimId2;
+  | ExpandedAnimId2
+  | ExpandedAnimId3;
 
 export type ExerciseCameraPreset = {
   theta: number;
