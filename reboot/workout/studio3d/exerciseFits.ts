@@ -912,9 +912,7 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     elbowR: [-0.6, 0.45, 0],
   },
   standing_cable_internal_rotation_zero: {
-    elbowR: [0, 0, 1.2],
-    pelvis: [0.03, 0, 0],
-    chest: [0.03, 0, 0],
+    elbowR: [0, 0, 1.13],
   },
   half_kneeling_cable_external_rotation: {
     pelvis: [0, 0.015, 0.007],
@@ -1198,8 +1196,8 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     footR: [0, 0.045, 0],
   },
   ring_pelican_curl: {
-    elbowL: [-0.08, 0, 0],
-    elbowR: [0.08, 0, 0],
+    elbowL: [0, -0.75, 0],
+    elbowR: [0, -0.75, 0],
   },
   close_grip_bicep_chin_up: {
     elbowL: [0, 0.53, 0],
@@ -1294,8 +1292,7 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     footR: [-0.038, 0, 0],
   },
   kettlebell_overhead_triceps_ext: {
-    head: [0, -0.053, 0],
-    chest: [0, 0, 0.008],
+    head: [0, -0.06, 0],
   },
   kettlebell_floor_triceps_ext: {
     pelvis: [0, -0.015, 0.038],
@@ -1311,11 +1308,8 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     handR: [-0.023, 0, 0],
   },
   incline_bench_db_kickback: {
-    handL: [0.09, 0, 0],
-    handR: [-0.09, 0, 0],
     footL: [0.06, 0.06, 0],
     footR: [-0.06, 0.06, 0],
-    pelvis: [0, 0, 0.007],
   },
   dual_bent_over_db_kickback: {
     handL: [0.06, 0, 0],
@@ -1347,12 +1341,8 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     chest: [0, 0, 0.045],
   },
   seated_cable_triceps_pushdown: {
-    footL: [-0.005, 0, 0],
-    footR: [0.005, 0, 0],
-    pelvis: [0, 0.03, 0.045],
-    chest: [0, 0.015, 0.015],
-    kneeL: [0.07, 0, 0],
-    kneeR: [-0.07, 0, 0],
+    footL: [0.038, 0, 0],
+    footR: [-0.038, 0, 0],
   },
   high_cable_cross_triceps_pushdown: {
     elbowR: [-0.6, 0, 0],
@@ -1443,9 +1433,9 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     footR: [0.008, 0, -0.025],
   },
   db_radial_deviation_lever: {
-    pelvis: [0, 0.017, -0.013],
-    chest: [0, 0.024, 0.003],
-    handR: [-0.001, 0.016, 0.007],
+    footR: [-0.053, 0, 0],
+    pelvis: [0, 0.015, 0],
+    chest: [0, 0.015, 0.015],
   },
   db_ulnar_deviation_lever: {
     pelvis: [0, 0.015, 0],

@@ -2587,7 +2587,7 @@ export const ARMS_EXPANDED_SPECS = [
     tempo: '3-1-1-0',
     tags: ['triceps', 'long-head', 'powerlifting', 'elbow-friendly'],
     description:
-      'Dynamic flat-bench dumbbell extension combining a controlled shoulder rollback behind the head with a powerful elbow extension to protect the elbow joint while moving heavy weight.',
+      'Dynamic flat-bench dumbbell extension that lets the upper arms roll back behind the head, then drives them to vertical as the elbows straighten, so heavier weights can be used.',
     formCues: [
       'Lower neutral-grip dumbbells smoothly beside your ears while allowing elbows to drift back.',
       'Touch the back heads softly near your shoulders in a deep long-head stretch.',
@@ -2797,7 +2797,7 @@ export const ARMS_EXPANDED_SPECS = [
     tempo: '3-1-1-0',
     tags: ['triceps', 'elbow-friendly', 'unilateral', 'cross-body'],
     description:
-      'Supine unilateral extension lowering the dumbbell diagonally toward the opposite shoulder to minimize elbow valgus stress and maximize lateral-head stretch.',
+      'One-arm lying extension that lowers the dumbbell across the body toward the opposite shoulder while the upper arm stays still.',
     formCues: [
       'Hold one dumbbell straight above the shoulder with palm facing across your chest.',
       'Bend smoothly at the elbow so the bell descends toward your opposite collarbone.',
@@ -3163,7 +3163,13 @@ export const ARMS_EXPANDED_SPECS = [
     phaseLabels: ['LOWER BELL', 'DEEP STRETCH', 'HORN EXTEND', 'OVERHEAD LOCK'],
     focusY: 1.24,
     cameraRadius: 3.2,
-    motion: { family: 'arm_iso', move: 'overhead_extension', load: 'kb_horns', gripX: 0.07 },
+    motion: {
+      family: 'arm_iso',
+      move: 'overhead_extension',
+      load: 'kb_horns',
+      gripX: 0.07,
+      from: [170, 74, 290, 92],
+    },
   },
   {
     id: 'kettlebell_floor_triceps_ext',
@@ -3258,8 +3264,8 @@ export const ARMS_EXPANDED_SPECS = [
       move: 'kickback',
       base: 'prone_incline',
       load: 'db',
-      from: [-72, 78, 4, 90],
-      to: [-72, 78, -68, 86],
+      from: [-78, 104, -6, 100],
+      to: [-78, 104, -74, 100],
     },
   },
   {
@@ -3292,7 +3298,7 @@ export const ARMS_EXPANDED_SPECS = [
   {
     id: 'v_bar_triceps_pushdown',
     name: 'V-Bar Cable Triceps Pushdown',
-    aliases: ['v-bar pushdown', 'angled bar pressdown', 'v-handle triceps pushdown'],
+    aliases: ['v-bar cable pushdown', 'angled bar pressdown', 'v-handle triceps pushdown'],
     bodyPart: 'arms',
     equipment: 'cable',
     trainingStyle: 'Hypertrophy',
@@ -3463,7 +3469,7 @@ export const ARMS_EXPANDED_SPECS = [
     description:
       'Dual crossover cable extension grabbing the opposite high cables so the line of pull matches the natural anatomical arc of the humerus and elbows.',
     formCues: [
-      'Stand centered between dual high pulleys and grasp the opposite cable balls without handles.',
+      'Stand centered between dual high pulleys and take the left cable in your right hand and the right cable in your left.',
       'Lock upper arms slightly angled out from your ribs and extend forearms downward and outward.',
       'Pause at full arm straightening, then fold smoothly across your chest under tension.',
     ],
@@ -3743,8 +3749,8 @@ export const ARMS_EXPANDED_SPECS = [
     description:
       'Seated high-pulley pushdown anchoring the hips onto a bench so heavy stacks cannot be pressed down with standing body weight.',
     formCues: [
-      'Sit upright facing the high pulley with elbows pinned neatly alongside your ribcage.',
-      'Press the straight bar smoothly down until arms lock out fully beside your thighs.',
+      'Sit upright facing the high pulley with your upper arms slightly in front of your ribs.',
+      'Press the straight bar down until your arms are straight and the bar is just above your thighs.',
       'Control the slow ascent back to deep elbow flexion without lifting off the seat.',
     ],
     breathingCue: 'Exhale pressing down into lockout, inhale controlling the upward bend.',
@@ -3761,7 +3767,8 @@ export const ARMS_EXPANDED_SPECS = [
       grip: 'pronated',
       gripX: 0.2,
       pull: ['front', 2.06, 0.3],
-      to: [16, 50, 26, 86],
+      from: [24, 60, 118, 88],
+      to: [40, 84, 46, 88],
     },
   },
   {
@@ -4698,8 +4705,8 @@ export const ARMS_EXPANDED_SPECS = [
     breathingCue: 'Exhale lifting knuckles upward, inhale controlling the lowering stretch.',
     commonMistake: 'Using heavy loads that force forearms to bounce up off the support surface.',
     phaseLabels: ['LOWER WRISTS', 'FLEXED STRETCH', 'EXTEND KNUCKLES', 'EXTENSOR PEAK'],
-    focusY: 0.78,
-    cameraRadius: 2.95,
+    focusY: 0.7,
+    cameraRadius: 3.05,
     motion: { family: 'arm_iso', move: 'wrist_extension', load: 'bar' },
   },
   {
@@ -4725,8 +4732,8 @@ export const ARMS_EXPANDED_SPECS = [
     breathingCue: 'Inhale stretching wrists open, exhale curling palms smoothly upward.',
     commonMistake: 'Rolling elbows off the bench to help heave the bar upward.',
     phaseLabels: ['STRETCH OPEN', 'DEEP EXTENSION', 'EZ WRIST CURL', 'FLEXOR PEAK'],
-    focusY: 0.78,
-    cameraRadius: 2.95,
+    focusY: 0.7,
+    cameraRadius: 3.05,
     motion: { family: 'arm_iso', move: 'wrist_curl', load: 'ez' },
   },
   {
@@ -4752,8 +4759,8 @@ export const ARMS_EXPANDED_SPECS = [
     breathingCue: 'Exhale extending knuckles upward, inhale lowering under control.',
     commonMistake: 'Using momentum from the elbows instead of isolating pure wrist hinge motion.',
     phaseLabels: ['LOWER SLOWLY', 'BOTTOM STRETCH', 'EXTEND UP', 'TOP SQUEEZE'],
-    focusY: 0.78,
-    cameraRadius: 2.95,
+    focusY: 0.7,
+    cameraRadius: 3.05,
     motion: { family: 'arm_iso', move: 'wrist_extension', load: 'ez' },
   },
   {
@@ -4784,8 +4791,8 @@ export const ARMS_EXPANDED_SPECS = [
     commonMistake: 'Twisting the forearm sideways instead of flexing cleanly through the wrist.',
     phaseLabels: ['LOWER SMOOTH', 'OPEN STRETCH', 'UNILATERAL FLEX', 'PEAK SQUEEZE'],
     unilateral: true,
-    focusY: 0.78,
-    cameraRadius: 2.95,
+    focusY: 0.68,
+    cameraRadius: 2.3,
     motion: { family: 'arm_iso', move: 'wrist_curl', load: 'db', sideMode: 'right' },
   },
   {
@@ -4816,8 +4823,8 @@ export const ARMS_EXPANDED_SPECS = [
     commonMistake: 'Gripping too heavy a dumbbell and jerking the forearm off the thigh.',
     phaseLabels: ['3S LOWER', 'DEEP FLEXION', 'EXTEND UP', 'EXTENSOR HOLD'],
     unilateral: true,
-    focusY: 0.78,
-    cameraRadius: 2.95,
+    focusY: 0.68,
+    cameraRadius: 2.3,
     motion: { family: 'arm_iso', move: 'wrist_extension', load: 'db', sideMode: 'right' },
   },
   {
@@ -4838,19 +4845,19 @@ export const ARMS_EXPANDED_SPECS = [
     tempo: '4-1-1-1',
     tags: ['tennis-elbow', 'lateral-epicondylitis', 'tendon-rehab', 'hsr', 'eccentric'],
     description:
-      'Evidence-based heavy slow resistance (HSR) and eccentric-biased wrist extension protocol designed to remodel the common extensor tendon in lateral epicondylopathy.',
+      'Slow-lowering wrist extension for the outer forearm: the free hand helps the weight up and the working wrist lowers it alone.',
     formCues: [
-      'Support your forearm palm-down on a bench and use your free hand to assist the dumbbell up if needed.',
-      'Release the assisting hand and lower the weight over four ultra-smooth seconds into flexion.',
-      'Keep pain within mild, tolerable rehab limits (under 3/10) with zero sharp snapping.',
+      'Rest your forearm palm-down on your thigh and use your free hand to help lift the dumbbell.',
+      'Release the assisting hand and lower the weight over four smooth seconds into flexion.',
+      'Use a light weight that stays comfortable; stop if it causes sharp pain.',
     ],
     breathingCue: 'Exhale smoothly throughout the slow 4-second eccentric lowering phase.',
     commonMistake:
       'Dropping the wrist quickly through the bottom third instead of maintaining steady slow tension.',
     phaseLabels: ['4S SLOW NEGATIVE', 'GENTLE BOTTOM', 'ASSISTED LIFT', 'SET AT TOP'],
     unilateral: true,
-    focusY: 0.78,
-    cameraRadius: 2.95,
+    focusY: 0.68,
+    cameraRadius: 2.3,
     motion: {
       family: 'arm_iso',
       move: 'wrist_extension',
@@ -4874,18 +4881,18 @@ export const ARMS_EXPANDED_SPECS = [
     tempo: '4-1-1-1',
     tags: ['golfer-elbow', 'medial-epicondylitis', 'tendon-rehab', 'hsr', 'eccentric'],
     description:
-      'Progressive heavy slow eccentric wrist flexion targeting the common flexor-pronator tendon to restore load tolerance in medial epicondylopathy.',
+      'Slow-lowering wrist curl for the inner forearm: the free hand helps the weight up and the working wrist lowers it alone.',
     formCues: [
-      'Rest the working forearm palm-up on a bench with your free hand helping lift the bell to top flexion.',
+      'Rest the working forearm palm-up on your thigh with your free hand helping lift the bell to the top.',
       'Slowly lower the dumbbell over four controlled seconds into full wrist extension.',
-      'Maintain smooth tendon loading without jerking or letting the bell drop into the fingers.',
+      'Keep the lowering smooth without jerking or letting the bell drop into the fingers.',
     ],
     breathingCue: 'Breathe calmly and evenly across the entire 4-second eccentric descent.',
-    commonMistake: 'Progressing weight too quickly before morning stiffness settles cleanly.',
+    commonMistake: 'Adding weight too quickly or letting the wrist drop through the last part.',
     phaseLabels: ['4S FLEXOR LOWER', 'CONTROLLED STRETCH', 'ASSISTED RAISE', 'TOP SET'],
     unilateral: true,
-    focusY: 0.78,
-    cameraRadius: 2.95,
+    focusY: 0.68,
+    cameraRadius: 2.3,
     motion: {
       family: 'arm_iso',
       move: 'wrist_curl',
@@ -4910,19 +4917,18 @@ export const ARMS_EXPANDED_SPECS = [
     isHold: true,
     tags: ['tennis-elbow', 'lateral-epicondylitis', 'isometric', 'tendon-rehab'],
     description:
-      'Mid-range static wrist extension hold providing analgesic tendon loading and baseline extensor load tolerance for irritable tennis elbow.',
+      'Static palm-down hold with the wrist near straight, a steady low-movement way to load the outer forearm.',
     formCues: [
       'Support your forearm palm-down with the wrist held strictly neutral to 15 degrees extended.',
       'Hold a light-to-moderate dumbbell completely motionless for 30 to 45 seconds.',
       'Keep your shoulder relaxed down away from your ear throughout the static hold.',
     ],
     breathingCue: 'Take slow, steady breaths to keep systemic tension calm during the hold.',
-    commonMistake:
-      'Cocking the wrist into painful end-range hyperextension instead of holding neutral mid-range.',
+    commonMistake: 'Cocking the wrist all the way back instead of holding it near straight.',
     phaseLabels: ['SET NEUTRAL', 'EXTENSOR HOLD', 'STEADY BREATH', 'MAINTAIN LEVEL'],
     unilateral: true,
-    focusY: 0.78,
-    cameraRadius: 2.95,
+    focusY: 0.68,
+    cameraRadius: 2.3,
     motion: {
       family: 'arm_iso',
       move: 'wrist_extension',
@@ -4947,7 +4953,7 @@ export const ARMS_EXPANDED_SPECS = [
     isHold: true,
     tags: ['golfer-elbow', 'medial-epicondylitis', 'isometric', 'tendon-rehab'],
     description:
-      'Mid-range isometric wrist flexion hold delivering calm, analgesic stimulus to the medial flexor-pronator tendon during golfer’s elbow recovery.',
+      'Static palm-up hold with the wrist slightly curled, a steady low-movement way to load the inner forearm.',
     formCues: [
       'Anchor the forearm palm-up on a bench and hold the dumbbell steady in slight wrist flexion.',
       'Maintain a firm, even grip without letting the wrist sag into extension.',
@@ -4958,8 +4964,8 @@ export const ARMS_EXPANDED_SPECS = [
       'Squeezing the fingers aggressively into a cramp rather than loading the wrist flexors evenly.',
     phaseLabels: ['SET FLEXION', 'FLEXOR HOLD', 'CALM BREATH', 'STEADY LOAD'],
     unilateral: true,
-    focusY: 0.78,
-    cameraRadius: 2.95,
+    focusY: 0.68,
+    cameraRadius: 2.3,
     motion: {
       family: 'arm_iso',
       move: 'wrist_curl',
@@ -4996,8 +5002,9 @@ export const ARMS_EXPANDED_SPECS = [
     breathingCue: 'Exhale curling both wrists up, inhale controlling the finger-roll descent.',
     commonMistake: 'Bending the elbows and shrugging traps instead of isolating wrist flexion.',
     phaseLabels: ['ROLL DOWN', 'FINGER STRETCH', 'WRIST CURL', 'FOREARM SQUEEZE'],
-    focusY: 0.92,
+    focusY: 0.95,
     cameraRadius: 3.05,
+    threeQuarterTheta: 2.35,
     motion: {
       family: 'arm_iso',
       move: 'curl',
@@ -5031,8 +5038,8 @@ export const ARMS_EXPANDED_SPECS = [
     commonMistake:
       'Pulling the cable backward with elbows instead of pivoting purely at the wrists.',
     phaseLabels: ['OPEN SLOWLY', 'CABLE STRETCH', 'WRIST CURL', 'PEAK FLEX'],
-    focusY: 0.78,
-    cameraRadius: 3.65,
+    focusY: 0.7,
+    cameraRadius: 3.05,
     frontTheta: -0.56,
     motion: {
       family: 'arm_iso',
@@ -5064,8 +5071,8 @@ export const ARMS_EXPANDED_SPECS = [
     breathingCue: 'Exhale extending knuckles upward, inhale lowering under control.',
     commonMistake: 'Sitting too far away so the cable drags the forearms forward off the knees.',
     phaseLabels: ['LOWER SLOWLY', 'FLEXED STRETCH', 'CABLE EXTEND', 'TOP SQUEEZE'],
-    focusY: 0.78,
-    cameraRadius: 3.65,
+    focusY: 0.7,
+    cameraRadius: 3.05,
     frontTheta: -0.56,
     motion: {
       family: 'arm_iso',
@@ -5088,7 +5095,7 @@ export const ARMS_EXPANDED_SPECS = [
     tempo: '3-1-1-1',
     tags: ['forearms', 'wrist-flexors', 'bands', 'tendon-rehab'],
     description:
-      'Underfoot anchored elastic wrist curl delivering gentle, escalating forearm flexor resistance ideal for home rehab and high-rep conditioning.',
+      'Underfoot anchored elastic wrist curl giving gentle, rising resistance for the forearm flexors at home or in high-rep sets.',
     formCues: [
       'Step on one end of the band, rest your forearm palm-up on your thigh, and grip the top loop.',
       'Curl your wrist cleanly upward into rising band tension and hold briefly.',
@@ -5097,8 +5104,9 @@ export const ARMS_EXPANDED_SPECS = [
     breathingCue: 'Exhale curling upward against band stretch, inhale controlling the descent.',
     commonMistake: 'Letting the band snap the wrist rapidly back down at the end of each rep.',
     phaseLabels: ['CONTROL DOWN', 'BAND STRETCH', 'FLEX UP', 'PEAK TENSION'],
-    focusY: 0.78,
-    cameraRadius: 3.0,
+    focusY: 0.68,
+    cameraRadius: 2.3,
+    unilateral: true,
     motion: {
       family: 'arm_iso',
       move: 'wrist_curl',
@@ -5134,8 +5142,9 @@ export const ARMS_EXPANDED_SPECS = [
     breathingCue: 'Exhale lifting knuckles high, inhale lowering slowly into flexion.',
     commonMistake: 'Lifting the elbow off the thigh instead of isolating pure wrist extension.',
     phaseLabels: ['3S LOWER', 'BOTTOM STRETCH', 'BAND EXTEND', 'TOP PAUSE'],
-    focusY: 0.78,
-    cameraRadius: 3.0,
+    focusY: 0.68,
+    cameraRadius: 2.3,
+    unilateral: true,
     motion: {
       family: 'arm_iso',
       move: 'wrist_extension',
@@ -5207,8 +5216,8 @@ export const ARMS_EXPANDED_SPECS = [
     breathingCue: 'Exhale tilting thumbs skyward, inhale lowering slowly down.',
     commonMistake: 'Letting forearms roll inward into pronation during the lift.',
     phaseLabels: ['LOWER DOWN', 'ULNAR STRETCH', 'RADIAL LIFT', 'THUMBS HIGH'],
-    focusY: 0.78,
-    cameraRadius: 2.95,
+    focusY: 0.68,
+    cameraRadius: 2.3,
     motion: { family: 'arm_iso', move: 'radial_lift', load: 'db' },
   },
   {
@@ -5271,7 +5280,7 @@ export const ARMS_EXPANDED_SPECS = [
     isHold: true,
     tags: ['triceps-tendon', 'elbow-rehab', 'isometric', 'recovery'],
     description:
-      'Mid-range static high-band pushdown hold specifically targeting posterior elbow triceps tendinopathy with controlled, zero-impact isometric load.',
+      'Static band pushdown hold with the elbows at 90 degrees, a gentle and steady way to load the triceps near the elbow.',
     formCues: [
       'Anchor a resistance band overhead and press down to a comfortable 90-to-110-degree elbow angle.',
       'Pin elbows softly beside your ribs and hold uniform tension without shrugging.',
@@ -5355,9 +5364,16 @@ export const ARMS_EXPANDED_SPECS = [
     commonMistake: 'Bending the elbow to lift the dumbbell instead of hinging purely at the wrist.',
     phaseLabels: ['LOWER LEVER', 'FORWARD STRETCH', 'RADIAL PULL', 'VERTICAL PEAK'],
     unilateral: true,
-    focusY: 0.78,
-    cameraRadius: 2.95,
-    motion: { family: 'arm_iso', move: 'radial_lift', load: 'db_offset_front', sideMode: 'right' },
+    focusY: 0.68,
+    cameraRadius: 2.3,
+    motion: {
+      family: 'arm_iso',
+      move: 'radial_lift',
+      load: 'db_offset_front',
+      sideMode: 'right',
+      from: [0, 0, 82, 90, 0, 0, -15],
+      to: [0, 0, 82, 90, 0, 0, 40],
+    },
   },
   {
     id: 'db_ulnar_deviation_lever',
@@ -5383,8 +5399,8 @@ export const ARMS_EXPANDED_SPECS = [
     commonMistake: 'Using excessive weight that forces shoulder shrug or forearm rotation.',
     phaseLabels: ['CONTROL DROP', 'BOTTOM TILT', 'ULNAR LIFT', 'PINKY PEAK'],
     unilateral: true,
-    focusY: 0.78,
-    cameraRadius: 2.95,
+    focusY: 0.68,
+    cameraRadius: 2.3,
     motion: { family: 'arm_iso', move: 'ulnar_lift', load: 'db_offset_back', sideMode: 'right' },
   },
   {
@@ -5411,8 +5427,8 @@ export const ARMS_EXPANDED_SPECS = [
     commonMistake: 'Letting the elbow lift off the bench pad as the bell rises.',
     phaseLabels: ['LOWER BELL', 'WRIST STRETCH', 'KB LEVER', 'TOP CONTROL'],
     unilateral: true,
-    focusY: 0.78,
-    cameraRadius: 2.95,
+    focusY: 0.68,
+    cameraRadius: 2.3,
     motion: { family: 'arm_iso', move: 'radial_lift', load: 'kb', sideMode: 'right' },
   },
   {
@@ -5429,18 +5445,19 @@ export const ARMS_EXPANDED_SPECS = [
     tempo: '3-1-2-1',
     tags: ['forearms', 'wrist-rehab', 'bands', 'mobility'],
     description:
-      'Seated band-resisted lateral wrist tilting training smooth radial and ulnar deviation control for wrist-sprain rehab and racquet-sport durability.',
+      'Seated band-resisted wrist tilting that trains smooth control toward the thumb side and the little-finger side.',
     formCues: [
       'Anchor a light band underfoot, brace your forearm on your thigh, and hold thumb-up.',
-      'Tilt smoothly through full pain-free radial and ulnar deviation without rotating the forearm.',
+      'Tilt smoothly through a comfortable range toward the thumb and back without rotating the forearm.',
       'Pause briefly at each end range before reversing slowly.',
     ],
     breathingCue: 'Breathe smoothly and unhurriedly throughout each controlled wrist tilt.',
     commonMistake:
       'Turning the entire forearm over instead of gliding strictly side-to-side at the wrist.',
     phaseLabels: ['ULNAR GLIDE', 'END STRETCH', 'RADIAL PULL', 'TOP CHECK'],
-    focusY: 0.78,
-    cameraRadius: 3.0,
+    focusY: 0.68,
+    cameraRadius: 2.3,
+    unilateral: true,
     motion: {
       family: 'arm_iso',
       move: 'radial_lift',
@@ -5473,8 +5490,8 @@ export const ARMS_EXPANDED_SPECS = [
     commonMistake: 'Swinging the shoulder inward instead of isolating pure radioulnar rotation.',
     phaseLabels: ['RETURN NEUTRAL', 'VERTICAL START', 'ROTATE INWARD', 'PRONATED PEAK'],
     unilateral: true,
-    focusY: 0.78,
-    cameraRadius: 2.95,
+    focusY: 0.68,
+    cameraRadius: 2.3,
     motion: {
       family: 'arm_iso',
       move: 'forearm_turn',
@@ -5508,8 +5525,8 @@ export const ARMS_EXPANDED_SPECS = [
       'Flexing or extending the wrist instead of rotating cleanly around the forearm axis.',
     phaseLabels: ['RETURN NEUTRAL', 'START UPRIGHT', 'SUPINATE OUT', 'PALM-UP PEAK'],
     unilateral: true,
-    focusY: 0.78,
-    cameraRadius: 2.95,
+    focusY: 0.68,
+    cameraRadius: 2.3,
     motion: { family: 'arm_iso', move: 'forearm_turn', load: 'db_offset_front', sideMode: 'right' },
   },
   {
@@ -5526,7 +5543,7 @@ export const ARMS_EXPANDED_SPECS = [
     tempo: '2-1-2-1',
     tags: ['forearms', 'tendon-rehab', 'bands', 'rotation'],
     description:
-      'Band-loaded radioulnar rotation drill wrapping elastic tension around the hand to smoothly condition both supinators and pronators without joint compression.',
+      'Band-loaded forearm rotation drill that turns the palm from down to up against steady elastic tension.',
     formCues: [
       'Anchor the band low, rest your forearm flat on your thigh, and wrap the loop around your palm.',
       'Rotate cleanly from full pronation to full supination against steady elastic resistance.',
@@ -5536,8 +5553,9 @@ export const ARMS_EXPANDED_SPECS = [
     commonMistake:
       'Moving the elbow side-to-side instead of spinning strictly around the forearm axis.',
     phaseLabels: ['ROTATE PRONATE', 'PALM DOWN', 'ROTATE SUPINATE', 'PALM UP'],
-    focusY: 0.78,
-    cameraRadius: 3.0,
+    focusY: 0.68,
+    cameraRadius: 2.3,
+    unilateral: true,
     motion: {
       family: 'arm_iso',
       move: 'forearm_turn',
@@ -5564,15 +5582,15 @@ export const ARMS_EXPANDED_SPECS = [
     description:
       'Classic continuous forearm-burning wrist roller winding the shaft inward via alternating wrist flexion cycles to pack unmatched blood flow and endurance into the flexors.',
     formCues: [
-      'Hold the roller horizontally at chest or waist height with shoulders packed down.',
-      'Roll the bar smoothly toward your body with crisp alternating wrist flexions.',
+      'Hold the roller palms-up at waist height with elbows bent and shoulders packed down.',
+      'Wind the weight up with crisp alternating wrist curls.',
       'Unwind slowly back to the floor with controlled alternating braking rather than letting it spin.',
     ],
     breathingCue: 'Breathe steadily throughout the entire winding and unwinding cycle.',
     commonMistake: 'Hiking your shoulders up to your ears as forearm burn intensifies.',
     phaseLabels: ['UNWIND CONTROL', 'BOTTOM RESET', 'WIND INWARD', 'FLEXOR BURN'],
-    focusY: 1.05,
-    cameraRadius: 3.05,
+    focusY: 0.92,
+    cameraRadius: 3.4,
     motion: { family: 'arm_iso', move: 'wrist_roller_flexion', loopSec: 9 },
   },
   {
@@ -5591,16 +5609,16 @@ export const ARMS_EXPANDED_SPECS = [
     description:
       'Reverse-winding wrist roller rotating the dowel away from the body via alternating wrist extensions to build iron-clad extensor endurance and grip balance.',
     formCues: [
-      'Hold the dowel palms-down in front of your torso with elbows slightly bent and shoulders down.',
-      'Twist the bar forward and upward using deliberate alternating wrist extensions.',
+      'Hold the dowel palms-down in front of you at shoulder height with elbows slightly bent and shoulders down.',
+      'Wind the weight up using deliberate alternating wrist extensions.',
       'Reverse slowly back down under complete muscular control.',
     ],
     breathingCue: 'Keep rhythmic, unhurried breaths across the full up-and-down roll.',
     commonMistake:
       'Letting the weight drop uncontrolled on the descent instead of resisting every turn.',
     phaseLabels: ['CONTROL UNWIND', 'BOTTOM HANG', 'ROLL EXTEND', 'EXTENSOR BURN'],
-    focusY: 1.05,
-    cameraRadius: 3.05,
+    focusY: 0.92,
+    cameraRadius: 3.4,
     motion: { family: 'arm_iso', move: 'wrist_roller_extension', loopSec: 9 },
   },
   {
@@ -5627,8 +5645,8 @@ export const ARMS_EXPANDED_SPECS = [
     commonMistake:
       'Spinning the forearms rapidly instead of articulating all four corners of wrist range.',
     phaseLabels: ['CIRCLE DOWN', 'FLEXION ARC', 'CIRCLE UP', 'EXTENSION ARC'],
-    focusY: 1.05,
-    cameraRadius: 3.05,
+    focusY: 1.1,
+    cameraRadius: 2.6,
     motion: { family: 'arm_iso', move: 'wrist_circles', loopSec: 4 },
   },
   {
@@ -5729,8 +5747,8 @@ export const ARMS_EXPANDED_SPECS = [
     commonMistake:
       'Dropping the plate rapidly onto the finger joints instead of controlling the roll.',
     phaseLabels: ['OPEN FINGERS', 'FINGERTIP HOLD', 'CURL CLOSED', 'WRIST FINISH'],
-    focusY: 0.78,
-    cameraRadius: 2.95,
+    focusY: 0.68,
+    cameraRadius: 2.3,
     motion: { family: 'arm_iso', move: 'wrist_curl', load: 'plate', fingerRoll: true },
   },
   {
@@ -5756,8 +5774,8 @@ export const ARMS_EXPANDED_SPECS = [
     breathingCue: 'Inhale rolling down to the fingertips, exhale clamping and curling up.',
     commonMistake: 'Bouncing the bar off the fingertips or lifting the elbows off the bench.',
     phaseLabels: ['ROLL TO TIPS', 'OPEN FINGERS', 'CLAMP & CURL', 'FLEXOR PEAK'],
-    focusY: 0.78,
-    cameraRadius: 2.95,
+    focusY: 0.7,
+    cameraRadius: 3.05,
     motion: {
       family: 'arm_iso',
       move: 'wrist_curl',
@@ -5789,8 +5807,8 @@ export const ARMS_EXPANDED_SPECS = [
     breathingCue: 'Inhale rolling slowly open, exhale clamping shut and curling up.',
     commonMistake: 'Letting the dumbbells roll out of control past the fingertips.',
     phaseLabels: ['SLOW ROLL OUT', 'FINGER CATCH', 'CRUSH SHUT', 'WRIST PEAK'],
-    focusY: 0.78,
-    cameraRadius: 2.95,
+    focusY: 0.68,
+    cameraRadius: 2.3,
     motion: {
       family: 'arm_iso',
       move: 'wrist_curl',
@@ -5802,7 +5820,7 @@ export const ARMS_EXPANDED_SPECS = [
   {
     id: 'kb_bottoms_up_grip_hold',
     name: 'Kettlebell Bottoms-Up Isometric Grip Hold',
-    aliases: ['bottoms-up kb hold', 'inverted kettlebell grip hold', 'bottoms-up static carry'],
+    aliases: ['bottoms-up grip hold', 'inverted kettlebell grip hold', 'bottoms-up static carry'],
     bodyPart: 'arms',
     equipment: 'kettlebell',
     trainingStyle: 'Stability',
@@ -5814,9 +5832,9 @@ export const ARMS_EXPANDED_SPECS = [
     isHold: true,
     tags: ['grip-strength', 'bottoms-up', 'kettlebell', 'wrist-stability'],
     description:
-      'Static 90-degree bent-arm hold balancing an inverted kettlebell vertically above the wrist to build intense crush grip, wrist co-contraction, and rotator-cuff irradiation.',
+      'Static hold balancing an upside-down kettlebell above a vertical forearm to build crush grip, wrist control and shoulder stability.',
     formCues: [
-      'Hold the inverted kettlebell with elbow bent at 90 degrees slightly in front of your ribs.',
+      'Hold the upside-down kettlebell with your fist at shoulder height and your forearm vertical.',
       'Crush the handle maximally with a neutral stacked wrist so the bell stays dead vertical.',
       'Pack the shoulder down and brace your core cleanly through the timed hold.',
     ],

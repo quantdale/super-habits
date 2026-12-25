@@ -355,7 +355,7 @@ export function placeFreeHand(pose: RigPose, side: Side, where: FreeHand, assist
       pole.set(s * 0.8, 0.1, -0.6).normalize();
       if (where === 'assist') {
         const held = solveArm(pose, side === 'L' ? 'R' : 'L').hand;
-        hand.lerp(held.clone().add(vec(s * 0.02, 0.08, 0.02)), assist);
+        hand.lerp(held.clone().add(vec(s * 0.11, 0.125, 0.03)), assist);
       }
       layFlat(legFront, thigh);
       return;

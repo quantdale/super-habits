@@ -3989,7 +3989,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
   {
     id: 'plate_halo_press',
     name: 'Weight Plate Halo Around-the-World',
-    aliases: ['plate halo', 'around the head plate halo', 'bumper plate shoulder halo'],
+    aliases: ['weight plate halo', 'around the head plate halo', 'bumper plate shoulder halo'],
     bodyPart: 'shoulders',
     equipment: 'barbell',
     trainingStyle: 'Mobility',
@@ -5191,6 +5191,8 @@ export const SHOULDERS_EXPANDED_SPECS = [
       move: 'internal_rotation',
       load: 'cable_d',
       sideMode: 'right',
+      from: [6, 6, 88, 28],
+      to: [6, 6, 88, 138],
       pull: ['right', 1.04],
     },
   },
@@ -5787,7 +5789,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
   {
     id: 'prone_floor_y_raise',
     name: 'Prone Floor Scapular Y-Raise',
-    aliases: ['prone y raise', 'floor lower trap y raise', 'prone overhead y lift'],
+    aliases: ['prone floor y raise', 'floor lower trap y raise', 'prone overhead y lift'],
     bodyPart: 'shoulders',
     equipment: 'bodyweight',
     trainingStyle: 'Stability',

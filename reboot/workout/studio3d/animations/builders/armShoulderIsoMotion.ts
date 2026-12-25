@@ -788,8 +788,8 @@ const RING_MOVES = {
   /** Facing away and leaning forward; straight arms trail behind, then curl to the ribs. */
   ring_pelican: {
     footZ: -0.16,
-    strap: 1.32,
-    tips: [0.02, 1],
+    strap: 1.53,
+    tips: [0.3, 1.3],
     from: [-56, 108, -62, 104],
     to: [-24, 122, 100, 74],
     roll: 88,
@@ -849,7 +849,7 @@ const drawWristRoller =
       fingerRoll: 0,
     });
     const centre = hands.L.clone().lerp(hands.R, 0.5);
-    const drop = THREE.MathUtils.lerp(centre.y - 0.24, 0.3, wound);
+    const drop = THREE.MathUtils.lerp(centre.y - 0.42, 0.24, wound);
     const plate = eq.use('weightPlate').root;
     plate.position.set(0, centre.y - drop - 0.19, centre.z);
     positionBandBetween(eq.use('resistanceBand'), [centre, vec(0, centre.y - drop, centre.z)]);
