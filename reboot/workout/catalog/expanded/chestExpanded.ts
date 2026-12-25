@@ -3785,12 +3785,14 @@ export const CHEST_EXPANDED_SPECS = [
     commonMistake:
       'Dropping the ball down near the waist and lobbing upward instead of punching horizontally.',
     phaseLabels: ['CATCH & LOAD', 'CHEST CHAMBER', 'EXPLOSIVE PASS', 'FOLLOW-THROUGH'],
+    threeQuarterTheta: 1.95,
+    frontTheta: 2.5,
+    cameraRadius: 4.9,
     motion: {
       family: 'spatial_athletic',
-      kind: 'plyo_med_ball_chest_pass',
-      equip: 'medicine_ball',
+      kind: 'med_ball_chest_pass',
+      loopSec: 2.3,
       archetype: 'explosive_ballistic',
-      loopSec: 2.2,
     },
   },
   {
@@ -3818,12 +3820,12 @@ export const CHEST_EXPANDED_SPECS = [
     commonMistake:
       'Swinging purely with the arms while leaving the back foot cemented to the floor.',
     phaseLabels: ['HIP COIL', 'CHAMBER LOAD', 'ROTATIONAL THROW', 'ELASTIC CATCH'],
+    cameraRadius: 4.9,
     motion: {
       family: 'spatial_athletic',
-      kind: 'plyo_med_ball_rotational',
-      equip: 'medicine_ball',
+      kind: 'med_ball_rotational_chest_pass',
+      loopSec: 2.3,
       archetype: 'explosive_ballistic',
-      loopSec: 2.4,
     },
   },
   {
