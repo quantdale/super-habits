@@ -10,6 +10,7 @@ import { clampPoseArms, showTurfTrack } from '@/reboot/workout/studio3d/animatio
 import type { EquipmentSet } from '@/reboot/workout/studio3d/equipment';
 import type { LowerSpec } from '@/reboot/workout/studio3d/animations/builders/lowerMotion';
 import type { RigPose } from '@/reboot/workout/studio3d/rigTypes';
+import { holdSupport } from '@/reboot/workout/studio3d/animations/builders/lower/extraLoads';
 import { applyLoad, hangArms } from '@/reboot/workout/studio3d/animations/builders/lower/loads';
 import {
   bandAroundAnkles,
@@ -40,7 +41,7 @@ function shiftX(pose: RigPose, x: number) {
 }
 
 /** Fastens the ankle cuff round the right shin and runs the cable to it from `pulley`. */
-function cuffRightAnkle(eq: EquipmentSet, pose: RigPose, pulley: THREE.Vector3) {
+export function cuffRightAnkle(eq: EquipmentSet, pose: RigPose, pulley: THREE.Vector3) {
   const { ankle, knee } = solveRig(pose).R;
   const shin = knee.clone().sub(ankle).normalize();
   const cuff = ankle.clone().addScaledVector(shin, 0.075);
@@ -85,8 +86,13 @@ export function evalStandingAbduction(spec: LowerSpec, ctx: ExerciseAnimContext)
   const lift = 1 - ctx.depth;
   if (spec.load !== 'cable_rope') {
     const pose = sideSwing(0.09 + 0.5 * lift, 0.02);
-    applyLoad(eq, pose, 'hands_on_hips');
-    bandAroundAnkles(eq, pose);
+    if (spec.support && spec.unbanded) holdSupport(eq, pose, spec.support);
+    else {
+      applyLoad(eq, pose, 'hands_on_hips');
+      // One hand on a chair next to the standing leg.
+      if (spec.support) holdSupport(eq, pose, spec.support, { one: 'L', x: 0.5, z: 0.12 });
+    }
+    if (!spec.unbanded) bandAroundAnkles(eq, pose);
     return { pose, phaseIndex: ctx.phaseIndex, contraction01: lift, cycle01: ctx.cycle01 };
   }
   // The tower stands on the figure's left and the cuffed right leg starts across the midline.
@@ -133,7 +139,7 @@ export function evalKickback(spec: LowerSpec, ctx: ExerciseAnimContext) {
   const kick = 1 - ctx.depth;
   const cable = spec.load === 'cable_rope';
   const z = cable ? 0.42 : 0;
-  const pose = trunkPose(0.862, z, cable ? 0.34 : 0.2, 0.05);
+  const pose = trunkPose(0.862, z, cable ? 0.34 : spec.support ? 0.07 : 0.2, 0.05);
   setFoot(pose, 'L', v(0.12, 0, z + 0.02), undefined, KNEE_AHEAD);
   const hip = pose.pelvis.clone().add(v(-0.1, -0.02, 0));
   if (cable) {
@@ -165,8 +171,9 @@ export function evalKickback(spec: LowerSpec, ctx: ExerciseAnimContext) {
       v(-0.1, -Math.sin(swing) * 0.75, Math.cos(swing)),
       KNEE_AHEAD,
     );
-    applyLoad(eq, pose, 'hands_on_hips');
-    bandAroundAnkles(eq, pose);
+    if (spec.support) holdSupport(eq, pose, spec.support);
+    else applyLoad(eq, pose, 'hands_on_hips');
+    if (!spec.unbanded) bandAroundAnkles(eq, pose);
   }
   return { pose, phaseIndex: ctx.phaseIndex, contraction01: kick, cycle01: ctx.cycle01 };
 }
@@ -178,7 +185,7 @@ export function evalKickback(spec: LowerSpec, ctx: ExerciseAnimContext) {
 export function evalSideLying(spec: LowerSpec, ctx: ExerciseAnimContext) {
   const { eq } = ctx;
   eq.floorMat.visible = true;
-  const lift = 1 - ctx.depth;
+  const lift = spec.isHold ? 1 + 0.01 * Math.sin(ctx.cycle01 * Math.PI * 2) : 1 - ctx.depth;
   const adductor = spec.posture === 'side_lying_adduction';
   const pose = trunkPose(0, 0, 0);
   pose.pelvis.set(0, 0.145, 0.04);
@@ -196,9 +203,16 @@ export function evalSideLying(spec: LowerSpec, ctx: ExerciseAnimContext) {
   const legTo = (from: THREE.Vector3, angle: number, back: number) =>
     from.add(v(back, Math.sin(angle), -Math.cos(angle)).normalize().multiplyScalar(0.85));
   if (adductor) {
-    setFoot(pose, 'L', v(0.3, 0.004, -0.2), v(0.7, 0, -0.45), v(0.5, 0.85, 0.1));
+    if (spec.stagger) {
+      // Top knee rests on the floor in front instead of the foot stepping over.
+      setFoot(pose, 'L', v(0.3, 0.075, -0.47), v(0.35, -0.2, -0.9), v(1, -0.25, 0.1));
+    } else setFoot(pose, 'L', v(0.3, 0.004, -0.2), v(0.7, 0, -0.45), v(0.5, 0.85, 0.1));
     const angle = 0.05 + 0.42 * lift;
     setFoot(pose, 'R', legTo(hip(-1), angle, -0.04), v(1, 0, 0), v(1, 0, 0));
+    if (spec.unbanded) {
+      const held: Phase = spec.isHold ? (spec.holdPhase ?? 2) : ctx.phaseIndex;
+      return { pose, phaseIndex: held, contraction01: lift, cycle01: ctx.cycle01 };
+    }
     const { knee, ankle } = solveRig(pose).R;
     // The handle lies across the shin with one head on either side of it.
     eq.dumbbellL.visible = true;

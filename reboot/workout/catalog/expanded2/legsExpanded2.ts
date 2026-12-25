@@ -365,13 +365,14 @@ export const LEGS_EXPANDED2_SPECS = [
     commonMistake:
       'Lifting the hips off the floor or cramping the calf by pointing the toes downward.',
     phaseLabels: ['Heel Anchor', 'Isometric Dig', 'Hamstring Hold', 'Soft Release'],
+    focusY: 0.3,
+    cameraRadius: 3.0,
     motion: {
-      family: 'old_lower',
-      archetype: 'isometric_breathe',
-      posture: 'glute_bridge',
-      equip: 'none',
+      family: 'lower',
+      posture: 'supine_leg',
+      pattern: 'heel_dig',
       isHold: true,
-      rom: 0.22,
+      holdPhase: 2,
     },
   },
   {
@@ -400,13 +401,9 @@ export const LEGS_EXPANDED2_SPECS = [
     commonMistake:
       'Forcing through sharp joint pinching or rolling the hip outward to fake extra bend.',
     phaseLabels: ['Smooth Slide In', 'End-Range Pause', 'Slow Slide Out', 'Full Extension'],
-    motion: {
-      family: 'old_lower',
-      archetype: 'mobility_flow',
-      posture: 'glute_bridge_single',
-      equip: 'none',
-      rom: 0.42,
-    },
+    focusY: 0.3,
+    cameraRadius: 3.0,
+    motion: { family: 'lower', posture: 'supine_leg', pattern: 'heel_slide' },
   },
   {
     id: 'supine_straight_leg_raise_flexion',
@@ -433,14 +430,10 @@ export const LEGS_EXPANDED2_SPECS = [
       'Exhale while lifting the locked leg upward; inhale on the controlled three-second descent.',
     commonMistake:
       'Allowing the working knee to bend slightly during lift-off (extensor lag) or arching the back.',
-    phaseLabels: ['Quad Lock', 'Controlled Lift', 'Opposite-Knee Apex', '3s Lower'],
-    motion: {
-      family: 'old_lower',
-      archetype: 'strength_controlled',
-      posture: 'glute_bridge_single',
-      equip: 'none',
-      rom: 0.55,
-    },
+    phaseLabels: ['3s Lower', 'Quad Lock', 'Controlled Lift', 'Opposite-Knee Apex'],
+    focusY: 0.35,
+    cameraRadius: 3.0,
+    motion: { family: 'lower', posture: 'supine_leg', pattern: 'leg_raise' },
   },
   {
     id: 'side_lying_slr_hip_abduction_pt',
@@ -537,14 +530,10 @@ export const LEGS_EXPANDED2_SPECS = [
     breathingCue:
       'Exhale smoothly as you lift the bottom leg; inhale while lowering softly to the floor.',
     commonMistake: 'Rolling the torso backward or letting the bottom knee bend during the lift.',
-    phaseLabels: ['Bottom Lock', 'Adductor Lift', '2s Hold', 'Slow Return'],
-    motion: {
-      family: 'old_lower',
-      archetype: 'strength_controlled',
-      posture: 'hip_adduction_side_lying',
-      equip: 'none',
-      rom: 0.9,
-    },
+    phaseLabels: ['Slow Return', 'Bottom Lock', 'Adductor Lift', '2s Hold'],
+    focusY: 0.35,
+    cameraRadius: 2.9,
+    motion: { family: 'lower', posture: 'side_lying_adduction', unbanded: true },
   },
   {
     id: 'prone_straight_leg_hip_extension_pt',
@@ -602,15 +591,9 @@ export const LEGS_EXPANDED2_SPECS = [
     breathingCue:
       'Exhale as you drive the leg forward against resistance; inhale on the controlled return.',
     commonMistake: 'Arching the lower back or swinging the torso backward to pull the band.',
-    phaseLabels: ['Tall Stance', 'Forward Sweep', 'Flexion Pause', 'Controlled Return'],
-    motion: {
-      family: 'old_lower',
-      archetype: 'strength_controlled',
-      posture: 'hip_abduction_standing',
-      equip: 'none',
-      banded: true,
-      rom: 0.8,
-    },
+    phaseLabels: ['Controlled Return', 'Tall Stance', 'Forward Sweep', 'Flexion Pause'],
+    cameraRadius: 3.7,
+    motion: { family: 'lower', posture: 'cuffed_leg', drive: 'forward' },
   },
   {
     id: 'standing_four_way_banded_hip_extension',
@@ -641,15 +624,9 @@ export const LEGS_EXPANDED2_SPECS = [
       'Exhale on the backward hip sweep; inhale steadily as the ankle returns under the hip.',
     commonMistake:
       'Pitching the chest forward and flaring the ribs to manufacture artificial range.',
-    phaseLabels: ['Core Brace', 'Glute Sweep', '2s End Hold', 'Smooth Return'],
-    motion: {
-      family: 'old_lower',
-      archetype: 'strength_controlled',
-      posture: 'hip_abduction_standing',
-      equip: 'none',
-      banded: true,
-      rom: 0.85,
-    },
+    phaseLabels: ['Smooth Return', 'Core Brace', 'Glute Sweep', '2s End Hold'],
+    cameraRadius: 3.7,
+    motion: { family: 'lower', posture: 'cuffed_leg', drive: 'back' },
   },
   {
     id: 'bodyweight_pt_clamshell',
@@ -1045,14 +1022,7 @@ export const LEGS_EXPANDED2_SPECS = [
     commonMistake:
       'Shifting body weight onto the tapping leg or letting the stance knee cave inward.',
     phaseLabels: ['Stance Anchor', 'Wide Side Tap', 'Outer Hold', 'Soft Return'],
-    motion: {
-      family: 'old_lower',
-      archetype: 'strength_controlled',
-      posture: 'hip_abduction_standing',
-      equip: 'none',
-      banded: true,
-      rom: 0.85,
-    },
+    motion: { family: 'lower', posture: 'lateral_tap', loopSec: 2.4 },
   },
   {
     id: 'mini_band_standing_hip_circle_march',
@@ -1921,14 +1891,7 @@ export const LEGS_EXPANDED2_SPECS = [
     commonMistake:
       'Bending the knees or letting the working foot slap rapidly downward to the ground.',
     phaseLabels: ['Two-Foot Lift', 'Single-Leg Shift', '4s Eccentric Lower', 'Soft Touch'],
-    motion: {
-      family: 'old_lower',
-      archetype: 'hypertrophy_stretch',
-      loopSec: 4.4,
-      posture: 'tibialis_raise',
-      equip: 'none',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'toe_raise', side: 'L', twoUpOneDown: true, loopSec: 7 },
   },
   {
     id: 'isometric_top_tibialis_dorsiflexion_hold',
@@ -1955,14 +1918,7 @@ export const LEGS_EXPANDED2_SPECS = [
       'Breathe calmly and evenly throughout the entire thirty-second anterior-shin hold.',
     commonMistake: 'Allowing the toes to droop steadily toward the floor halfway through the hold.',
     phaseLabels: ['Wall Lean', 'Full Dorsiflex', '30s Shin Iso Hold', 'Slow Release'],
-    motion: {
-      family: 'old_lower',
-      archetype: 'isometric_breathe',
-      posture: 'tibialis_raise',
-      equip: 'none',
-      isHold: true,
-      rom: 0.95,
-    },
+    motion: { family: 'lower', posture: 'toe_raise', isHold: true },
   },
   {
     id: 'step_edge_tibialis_dorsiflexion_raise',
@@ -1989,13 +1945,9 @@ export const LEGS_EXPANDED2_SPECS = [
     commonMistake:
       'Rocking the hips backward on every rep instead of pivoting cleanly at the ankles.',
     phaseLabels: ['Deficit Lower', 'Full Stretch', 'Tibialis Pull', 'Top Squeeze'],
-    motion: {
-      family: 'old_lower',
-      archetype: 'strength_controlled',
-      posture: 'tibialis_raise',
-      equip: 'none',
-      rom: 1.05,
-    },
+    cameraRadius: 3.4,
+    focusY: 1.0,
+    motion: { family: 'lower', posture: 'toe_raise', platform: 'low' },
   },
   {
     id: 'posterior_tibialis_ball_squeeze_heel_raise',
@@ -2025,13 +1977,13 @@ export const LEGS_EXPANDED2_SPECS = [
       'Exhale while rising and squeezing the ball; inhale smoothly across the three-second lower.',
     commonMistake:
       'Letting the heels drift apart at the top so the ball slips free from between the ankles.',
-    phaseLabels: ['Ball Pinch', 'Inverted Rise', '2s Top Hold', '3s Slow Lower'],
+    phaseLabels: ['3s Slow Lower', 'Ball Pinch', 'Inverted Rise', '2s Top Hold'],
     motion: {
-      family: 'old_lower',
-      archetype: 'strength_controlled',
-      posture: 'calf_raise_standing',
-      equip: 'none',
-      rom: 0.95,
+      family: 'lower',
+      posture: 'calf_raise',
+      on: 'floor',
+      stanceHalf: 0.09,
+      squeeze: true,
     },
   },
   {
@@ -5844,14 +5796,10 @@ export const LEGS_EXPANDED2_SPECS = [
       'Inhale slowly while extending the heels outward; exhale strongly curling heels back in.',
     commonMistake:
       'Dropping the hips down onto the floor mid-rep or arching the lower back excessively.',
-    phaseLabels: ['Bridge Set', '3s Heel Slide Out', 'Full Extended Hover', 'Strong Curl In'],
-    motion: {
-      family: 'old_lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'glute_bridge',
-      equip: 'none',
-      rom: 0.95,
-    },
+    phaseLabels: ['3s Heel Slide Out', 'Full Extended Hover', 'Strong Curl In', 'Bridge Set'],
+    focusY: 0.3,
+    cameraRadius: 3.0,
+    motion: { family: 'lower', posture: 'slider_curl' },
   },
   {
     id: 'single_leg_eccentric_slider_hamstring_curl',
@@ -5888,14 +5836,9 @@ export const LEGS_EXPANDED2_SPECS = [
       'Long-Lever Finish',
       'Two-Leg Reset',
     ],
-    motion: {
-      family: 'old_lower',
-      archetype: 'hypertrophy_stretch',
-      loopSec: 4.6,
-      posture: 'glute_bridge_single',
-      equip: 'none',
-      rom: 0.96,
-    },
+    focusY: 0.35,
+    cameraRadius: 3.0,
+    motion: { family: 'lower', posture: 'slider_curl', side: 'L', twoUpOneDown: true, loopSec: 8 },
   },
   {
     id: 'isometric_mid_range_slider_hamstring_hold',
@@ -5927,14 +5870,9 @@ export const LEGS_EXPANDED2_SPECS = [
     commonMistake:
       'Allowing the sliders to creep further away from the hips during the static hold.',
     phaseLabels: ['45-Deg Slide Set', 'Active Heel Drag', '30s Tendon Hold', 'Soft Lower'],
-    motion: {
-      family: 'old_lower',
-      archetype: 'isometric_breathe',
-      posture: 'glute_bridge',
-      equip: 'none',
-      isHold: true,
-      rom: 0.85,
-    },
+    focusY: 0.3,
+    cameraRadius: 3.0,
+    motion: { family: 'lower', posture: 'slider_curl', isHold: true },
   },
   {
     id: 'alternating_slider_hamstring_march',
@@ -6001,14 +5939,10 @@ export const LEGS_EXPANDED2_SPECS = [
       'Exhale cleanly as you lift into the long-lever bridge; inhale across the slow descent.',
     commonMistake:
       'Pushing the feet forward off the box instead of driving heels straight downward.',
-    phaseLabels: ['Long-Lever Setup', 'Heel-Down Drive', '2s Hamstring Hold', 'Controlled Lower'],
-    motion: {
-      family: 'old_lower',
-      archetype: 'strength_controlled',
-      posture: 'glute_bridge',
-      equip: 'none',
-      rom: 0.92,
-    },
+    phaseLabels: ['Controlled Lower', 'Long-Lever Setup', 'Heel-Down Drive', '2s Hamstring Hold'],
+    focusY: 0.4,
+    cameraRadius: 3.7,
+    motion: { family: 'lower', posture: 'floor_bridge', box: true, stiff: true },
   },
   {
     id: 'isometric_nordic_45_deg_hold',
@@ -6036,14 +5970,9 @@ export const LEGS_EXPANDED2_SPECS = [
     commonMistake:
       'Piking backward at the hips to shorten the lever arm and escape hamstring tension.',
     phaseLabels: ['Glute Lock', 'Lean to 45-Deg', '15s Isometric Freeze', 'Controlled Return'],
-    motion: {
-      family: 'old_lower',
-      archetype: 'isometric_breathe',
-      posture: 'nordic_curl',
-      equip: 'none',
-      isHold: true,
-      rom: 0.62,
-    },
+    focusY: 0.6,
+    cameraRadius: 3.2,
+    motion: { family: 'lower', posture: 'nordic_curl', isHold: true },
   },
   {
     id: 'banded_ghd_hamstring_curl',
@@ -6069,14 +5998,10 @@ export const LEGS_EXPANDED2_SPECS = [
       'Inhale calmly across the horizontal lowering; exhale forcefully curling back to vertical.',
     commonMistake:
       'Throwing the hips backward into a hinge instead of curling cleanly with the hamstrings.',
-    phaseLabels: ['Band Anchor', '3s Horizontal Lower', 'Toe-Plate Drive', 'Peak-Tension Curl'],
-    motion: {
-      family: 'old_lower',
-      archetype: 'strength_controlled',
-      posture: 'nordic_curl',
-      equip: 'none',
-      rom: 0.92,
-    },
+    phaseLabels: ['3s Horizontal Lower', 'Level-Body Turn', 'Toe-Plate Drive', 'Peak-Tension Curl'],
+    focusY: 1.1,
+    cameraRadius: 4.1,
+    motion: { family: 'lower', posture: 'glute_ham_raise', band: 'overhead' },
   },
   {
     id: 'eccentric_ghd_hamstring_lower',
@@ -6101,15 +6026,10 @@ export const LEGS_EXPANDED2_SPECS = [
     breathingCue: 'Inhale steadily across the five-second eccentric lower; exhale driving back up.',
     commonMistake:
       'Dropping rapidly once the torso passes forty-five degrees instead of braking all the way down.',
-    phaseLabels: ['Tall Pad Start', '5s Straight Lower', 'Horizontal Pause', 'Smooth Return'],
-    motion: {
-      family: 'old_lower',
-      archetype: 'hypertrophy_stretch',
-      loopSec: 4.8,
-      posture: 'nordic_curl',
-      equip: 'none',
-      rom: 0.96,
-    },
+    phaseLabels: ['5s Straight Lower', 'Horizontal Pause', 'Smooth Return', 'Tall Pad Start'],
+    focusY: 1.1,
+    cameraRadius: 4.1,
+    motion: { family: 'lower', posture: 'glute_ham_raise' },
   },
   {
     id: 'isometric_ghd_parallel_hold',
@@ -6136,14 +6056,9 @@ export const LEGS_EXPANDED2_SPECS = [
       'Maintain slow, controlled breaths through the nose without letting the torso sag.',
     commonMistake: 'Hyperextending the neck upward or arching the lower back above parallel.',
     phaseLabels: ['Horizontal Align', 'Glute-Ham Lock', '30s Parallel Hold', 'Smooth Exit'],
-    motion: {
-      family: 'old_lower',
-      archetype: 'isometric_breathe',
-      posture: 'leg_curl_lying',
-      equip: 'none',
-      isHold: true,
-      rom: 0.25,
-    },
+    focusY: 0.7,
+    cameraRadius: 3.2,
+    motion: { family: 'lower', posture: 'glute_ham_raise', isHold: true },
   },
   {
     id: 'kettlebell_dead_stop_hinge_swing',
@@ -6233,13 +6148,9 @@ export const LEGS_EXPANDED2_SPECS = [
     commonMistake:
       'Dropping all the way down like a full hip thrust and letting quads dominate the bottom.',
     phaseLabels: ['3s Top-Range Lower', 'Short Turnaround', 'Pure Glute Lock', '1s Peak Squeeze'],
-    motion: {
-      family: 'old_lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'hip_thrust',
-      equip: 'barbell',
-      rom: 0.56,
-    },
+    focusY: 0.6,
+    cameraRadius: 3.3,
+    motion: { family: 'lower', posture: 'bench_hip_thrust', load: 'bar', rom: 0.3 },
   },
   {
     id: 'dumbbell_kas_glute_bridge',
@@ -6270,13 +6181,9 @@ export const LEGS_EXPANDED2_SPECS = [
     commonMistake:
       'Over-arching the lumbar spine instead of finishing with a crisp posterior pelvic tilt.',
     phaseLabels: ['Short Controlled Drop', 'Bottom Tension', 'Glute Lockout', 'Peak Hold'],
-    motion: {
-      family: 'old_lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'hip_thrust',
-      equip: 'dumbbells',
-      rom: 0.56,
-    },
+    focusY: 0.45,
+    cameraRadius: 3.0,
+    motion: { family: 'lower', posture: 'bench_hip_thrust', load: 'lap_dumbbell', rom: 0.3 },
   },
   {
     id: 'single_leg_kas_glute_bridge',
@@ -6343,15 +6250,10 @@ export const LEGS_EXPANDED2_SPECS = [
       'Inhale smoothly during the short lower; exhale strongly on the top glute-and-band squeeze.',
     commonMistake:
       'Letting the knees cave inward on the descent or dropping too low into quad range.',
-    phaseLabels: ['Band Knee Spread', '3s Upper Drop', 'Pure Glute Drive', 'Top Abduction Hold'],
-    motion: {
-      family: 'old_lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'hip_thrust',
-      equip: 'none',
-      banded: true,
-      rom: 0.56,
-    },
+    phaseLabels: ['3s Upper Drop', 'Band Knee Spread', 'Pure Glute Drive', 'Top Abduction Hold'],
+    focusY: 0.45,
+    cameraRadius: 3.0,
+    motion: { family: 'lower', posture: 'bench_hip_thrust', kneeBand: true, rom: 0.3 },
   },
   {
     id: 'banded_barbell_hip_thrust',
@@ -6380,15 +6282,10 @@ export const LEGS_EXPANDED2_SPECS = [
     breathingCue: 'Brace and exhale sharply on the upward drive; inhale smoothly on the descent.',
     commonMistake:
       'Rolling onto the outer blades of the feet instead of keeping big toes grounded flat.',
-    phaseLabels: ['Band & Bar Set', 'Explosive Thrust', '1s Peak Lockout', 'Controlled Lower'],
-    motion: {
-      family: 'old_lower',
-      archetype: 'strength_controlled',
-      posture: 'hip_thrust',
-      equip: 'barbell',
-      banded: true,
-      rom: 1.0,
-    },
+    phaseLabels: ['Controlled Lower', 'Band & Bar Set', 'Explosive Thrust', '1s Peak Lockout'],
+    focusY: 0.6,
+    cameraRadius: 3.3,
+    motion: { family: 'lower', posture: 'bench_hip_thrust', load: 'bar', kneeBand: true },
   },
   {
     id: 'banded_single_leg_hip_thrust',
@@ -6489,15 +6386,10 @@ export const LEGS_EXPANDED2_SPECS = [
     breathingCue: 'Exhale sharply on every glute pump upward; inhale briefly as hips tap the mat.',
     commonMistake:
       'Arching the upper back off the mat instead of pivoting purely through the hips.',
-    phaseLabels: ['Soles Together Set', 'Banded Hip Pump', '1s Top Clench', 'Controlled Tap'],
-    motion: {
-      family: 'old_lower',
-      archetype: 'plyo_rhythmic',
-      posture: 'glute_bridge',
-      equip: 'none',
-      banded: true,
-      rom: 0.85,
-    },
+    phaseLabels: ['Controlled Tap', 'Soles Together Set', 'Banded Hip Pump', '1s Top Clench'],
+    focusY: 0.35,
+    cameraRadius: 2.8,
+    motion: { family: 'lower', posture: 'floor_bridge', frog: true, kneeBand: true, loopSec: 2.4 },
   },
   {
     id: 'elevated_feet_frog_pump',
@@ -6523,14 +6415,10 @@ export const LEGS_EXPANDED2_SPECS = [
       'Exhale forcefully driving hips skyward; inhale across the controlled two-second lower.',
     commonMistake:
       'Sliding away from the box mid-set or letting the lower back take over at top height.',
-    phaseLabels: ['Elevated Butterfly Set', 'Deep Hip Drive', 'Peak Glute Lock', '2s Slow Return'],
-    motion: {
-      family: 'old_lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'glute_bridge',
-      equip: 'none',
-      rom: 1.0,
-    },
+    phaseLabels: ['2s Slow Return', 'Elevated Butterfly Set', 'Deep Hip Drive', 'Peak Glute Lock'],
+    focusY: 0.4,
+    cameraRadius: 3.4,
+    motion: { family: 'lower', posture: 'floor_bridge', frog: true, box: true },
   },
   {
     id: 'cook_hip_lift_single_leg',
@@ -7207,14 +7095,10 @@ export const LEGS_EXPANDED2_SPECS = [
     breathingCue: 'Exhale gently on each heel lift; inhale calmly as the heels return down.',
     commonMistake:
       'Rolling ankles outward toward the pinky toes instead of driving through big-toe mounds.',
-    phaseLabels: ['High Heel Lift', '1s Soleus Squeeze', 'Controlled Lower', 'Flat Reset'],
-    motion: {
-      family: 'old_lower',
-      archetype: 'mobility_flow',
-      posture: 'calf_raise_seated',
-      equip: 'none',
-      rom: 0.9,
-    },
+    phaseLabels: ['Controlled Lower', 'Flat Reset', 'High Heel Lift', '1s Soleus Squeeze'],
+    focusY: 0.6,
+    cameraRadius: 2.9,
+    motion: { family: 'lower', posture: 'chair_calf_raise' },
   },
   {
     id: 'seated_chair_alternating_heel_toe_rock',
@@ -7337,14 +7221,10 @@ export const LEGS_EXPANDED2_SPECS = [
       'Exhale while pressing the heel upward against hand load; inhale lowering smoothly.',
     commonMistake:
       'Lifting the hands off the thigh at the top instead of maintaining steady downward load.',
-    phaseLabels: ['Self-Load Press', 'High Heel Lift', '2s Soleus Hold', 'Controlled Lower'],
-    motion: {
-      family: 'old_lower',
-      archetype: 'strength_controlled',
-      posture: 'calf_raise_seated',
-      equip: 'none',
-      rom: 0.92,
-    },
+    phaseLabels: ['Controlled Lower', 'Self-Load Press', 'High Heel Lift', '2s Soleus Hold'],
+    focusY: 0.6,
+    cameraRadius: 2.9,
+    motion: { family: 'lower', posture: 'chair_calf_raise', side: 'L' },
   },
   {
     id: 'seated_chair_straight_leg_quad_lift',
@@ -7483,14 +7363,8 @@ export const LEGS_EXPANDED2_SPECS = [
     breathingCue: 'Exhale gently while rising onto the balls of the feet; inhale lowering slowly.',
     commonMistake:
       'Leaning the torso forward over the chair instead of rising straight upward vertically.',
-    phaseLabels: ['Tall Stance', 'Vertical Heel Rise', '2s Balance Hold', 'Slow Heel Lower'],
-    motion: {
-      family: 'old_lower',
-      archetype: 'mobility_flow',
-      posture: 'calf_raise_standing',
-      equip: 'none',
-      rom: 0.88,
-    },
+    phaseLabels: ['Slow Heel Lower', 'Tall Stance', 'Vertical Heel Rise', '2s Balance Hold'],
+    motion: { family: 'lower', posture: 'calf_raise', on: 'floor', support: 'chair' },
   },
   {
     id: 'chair_supported_single_leg_heel_raise',
@@ -7521,14 +7395,8 @@ export const LEGS_EXPANDED2_SPECS = [
       'Exhale steadily driving upward; inhale slowly across the three-second heel lower.',
     commonMistake:
       'Bending the stance knee forward instead of lifting straight upward through the ankle.',
-    phaseLabels: ['Supported Balance', 'Single-Leg Rise', '2s Top Hold', '3s Slow Lower'],
-    motion: {
-      family: 'old_lower',
-      archetype: 'strength_controlled',
-      posture: 'calf_raise_single_leg',
-      equip: 'none',
-      rom: 0.9,
-    },
+    phaseLabels: ['3s Slow Lower', 'Supported Balance', 'Single-Leg Rise', '2s Top Hold'],
+    motion: { family: 'lower', posture: 'single_leg_calf_raise', on: 'floor', support: 'chair' },
   },
   {
     id: 'chair_supported_standing_hip_abduction',
@@ -7558,14 +7426,9 @@ export const LEGS_EXPANDED2_SPECS = [
     breathingCue:
       'Exhale while lifting the leg laterally; inhale smoothly while returning to neutral.',
     commonMistake: 'Tilting the upper body sideways over the stance hip to swing the leg higher.',
-    phaseLabels: ['Tall Chair Hold', 'Pure Side Lift', '2s Glute Med Hold', 'Controlled Return'],
-    motion: {
-      family: 'old_lower',
-      archetype: 'mobility_flow',
-      posture: 'hip_abduction_standing',
-      equip: 'none',
-      rom: 0.78,
-    },
+    phaseLabels: ['Controlled Return', 'Tall Chair Hold', 'Pure Side Lift', '2s Glute Med Hold'],
+    threeQuarterTheta: -0.9,
+    motion: { family: 'lower', posture: 'standing_abduction', support: 'chair', unbanded: true },
   },
   {
     id: 'chair_supported_standing_hip_extension',
@@ -7596,14 +7459,8 @@ export const LEGS_EXPANDED2_SPECS = [
       'Exhale smoothly as you extend the leg backward; inhale while gliding back to center.',
     commonMistake:
       'Tipping the torso far forward over the chair to make the rear leg appear higher.',
-    phaseLabels: ['Upright Brace', 'Pure Back Sweep', '2s Glute Hold', 'Slow Return'],
-    motion: {
-      family: 'old_lower',
-      archetype: 'mobility_flow',
-      posture: 'hip_abduction_standing',
-      equip: 'none',
-      rom: 0.72,
-    },
+    phaseLabels: ['Slow Return', 'Upright Brace', 'Pure Back Sweep', '2s Glute Hold'],
+    motion: { family: 'lower', posture: 'standing_kickback', support: 'chair', unbanded: true },
   },
   {
     id: 'chair_supported_standing_hamstring_curl',

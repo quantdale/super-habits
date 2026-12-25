@@ -52,6 +52,8 @@ const PARTS = [
   'stepBench',
   /** Waist-high counter, 0.92 m; its near face is at z = 0. */
   'counter',
+  /** Glute-ham bench: knees behind the round pad at z = -0.21, ankles between the rollers. */
+  'ghd',
 ] as const;
 
 export type OddPart = (typeof PARTS)[number];
@@ -316,6 +318,27 @@ export function buildOddProps(m: EquipmentMaterials): OddPropsStation {
 
   addPart(parts.counter, box(1.1, 0.88, 0.32, 0.012), m.wallMat, 0, 0.44, 0.18);
   addPart(parts.counter, box(1.16, 0.04, 0.38, 0.012), m.woodMat, 0, 0.9, 0.17);
+
+  // Glute-ham bench: split round pad, foot plate and ankle rollers on a low frame.
+  const { ghd } = parts;
+  addPart(ghd, box(0.1, 0.06, 1.3, 0.012), m.steelDarkMat, 0, 0.03, -0.3);
+  for (const z of [-0.88, 0.28])
+    addPart(ghd, box(0.7, 0.06, 0.1, 0.012), m.steelDarkMat, 0, 0.03, z);
+  addPart(ghd, box(0.09, 0.6, 0.09, 0.012), m.steelMat, 0, 0.34, 0.0);
+  addPart(ghd, box(0.09, 0.86, 0.09, 0.012), m.steelMat, 0, 0.47, -0.8);
+  for (const x of [-0.14, 0.14]) {
+    const pad = new THREE.CylinderGeometry(0.15, 0.15, 0.25, 28);
+    pad.rotateZ(Math.PI / 2);
+    addPart(ghd, pad, m.padMat, x, 0.655, -0.02);
+  }
+  addPart(ghd, box(0.46, 0.34, 0.03, 0.008), m.plateDarkMat, 0, 0.88, -0.71);
+  addPart(ghd, box(0.06, 0.06, 0.24, 0.008), m.steelMat, 0, 0.72, -0.72);
+  addPart(ghd, rod(0.045, 0.44), m.padMat, 0, 0.77, -0.585);
+  addPart(ghd, rod(0.045, 0.44), m.padMat, 0, 0.985, -0.585);
+  for (const x of [-0.23, 0.23]) {
+    addPart(ghd, box(0.03, 0.26, 0.03, 0.006), m.chromeMat, x, 0.877, -0.6);
+    addPart(ghd, box(0.03, 0.03, 0.12, 0.006), m.chromeMat, x, 0.877, -0.66);
+  }
 
   return { root, crossbar, pendulumArm, ...parts };
 }

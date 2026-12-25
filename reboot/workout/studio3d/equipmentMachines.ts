@@ -22,7 +22,12 @@ export type SmithRackStation = {
   safetyPins: THREE.Group;
 };
 export type PecDeckStation = { root: THREE.Group; armL: THREE.Group; armR: THREE.Group };
-export type LegExtMachineStation = { root: THREE.Group; arm: THREE.Group; lapPad: THREE.Group };
+export type LegExtMachineStation = {
+  root: THREE.Group;
+  arm: THREE.Group;
+  lapPad: THREE.Group;
+  backrest: THREE.Group;
+};
 export type HackSquatStation = { root: THREE.Group; sled: THREE.Group };
 export type HipMachineStation = {
   root: THREE.Group;
@@ -566,7 +571,7 @@ export function buildLegExtMachine(m: EquipmentMaterials): LegExtMachineStation 
   }
   root.add(arm);
 
-  return { root, arm, lapPad };
+  return { root, arm, lapPad, backrest: back };
 }
 
 /** 6. Commercial 45° Linear Hack Squat Machine */

@@ -1,6 +1,7 @@
 import type { ExerciseEvaluator } from '@/reboot/workout/studio3d/poseHelpers';
 import type { Side } from '@/reboot/workout/studio3d/rigTypes';
 import type { Support } from '@/reboot/workout/studio3d/animations/builders/lower/extraLoads';
+import type { LegDrive } from '@/reboot/workout/studio3d/animations/builders/lower/hipDirections';
 import type { LowerLoad } from '@/reboot/workout/studio3d/animations/builders/lower/loads';
 import {
   evalCableBeltSquat,
@@ -109,7 +110,28 @@ import {
   evalTrapBarHighPull,
 } from '@/reboot/workout/studio3d/animations/builders/lower/hingeDrills';
 
+import {
+  evalChairCalfRaise,
+  evalToeRaise,
+} from '@/reboot/workout/studio3d/animations/builders/lower/calfDrills';
+import {
+  evalGluteHam,
+  evalSliderCurl,
+  evalSupineLeg,
+} from '@/reboot/workout/studio3d/animations/builders/lower/floorLegs';
+import {
+  evalCuffedLeg,
+  evalLateralTap,
+} from '@/reboot/workout/studio3d/animations/builders/lower/hipDirections';
+
 const EVALUATORS = {
+  chair_calf_raise: evalChairCalfRaise,
+  toe_raise: evalToeRaise,
+  glute_ham_raise: evalGluteHam,
+  slider_curl: evalSliderCurl,
+  supine_leg: evalSupineLeg,
+  cuffed_leg: evalCuffedLeg,
+  lateral_tap: evalLateralTap,
   dead_stop_swing: evalDeadStopSwing,
   hinge_scoop_toss: evalHingeScoop,
   jefferson_deadlift: evalJefferson,
@@ -226,8 +248,16 @@ export type LowerSpec = {
   kneeDrive?: boolean;
   /** A backpack worn while the hands hold something else. */
   pack?: boolean;
-  /** Routine on a step platform. */
-  pattern?: 'basic' | 'repeater' | 'poise' | 'pump';
+  /** Routine on a step platform, or which drill the leg does on the floor. */
+  pattern?: 'basic' | 'repeater' | 'poise' | 'pump' | 'heel_slide' | 'heel_dig' | 'leg_raise';
+  /** Which way a cuffed leg moves against its cable or band. */
+  drive?: LegDrive;
+  /** Feet turned in or out, pulled up toward the shin, or pointed. */
+  toes?: 'in' | 'out' | 'up' | 'pointed';
+  /** A small ball pinched between the ankles. */
+  squeeze?: boolean;
+  /** Bodyweight version of a drill that normally has a band or a dumbbell. */
+  unbanded?: boolean;
   /** Which band the figure works against, when it is not the usual one for the posture. */
   band?: 'overhead' | 'underfoot' | 'knee_in' | 'forefoot' | 'knees';
   /** Both feet come down for the way back up. */

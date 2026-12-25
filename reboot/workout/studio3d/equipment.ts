@@ -2266,6 +2266,8 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
     if (lazyCache.legExtMachine) {
       lazyCache.legExtMachine.arm.rotation.set(0, 0, 0);
       lazyCache.legExtMachine.lapPad.visible = false;
+      lazyCache.legExtMachine.backrest.position.set(0, 0.84, -0.26);
+      lazyCache.legExtMachine.backrest.rotation.x = 1.34;
     }
     if (lazyCache.hackSquat) {
       lazyCache.hackSquat.sled.position.set(0, 0.88, -0.14);

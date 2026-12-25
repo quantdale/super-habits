@@ -2850,6 +2850,11 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     kneeL: [0.23, 0, 0],
     kneeR: [-0.23, 0, 0],
   },
+  side_lying_slr_hip_adduction_pt: {
+    pelvis: [0.023, 0.03, 0],
+    chest: [0.023, 0.008, 0],
+    elbowR: [-0.9, 0.3, 0],
+  },
   pfps_anterior_eccentric_step_down: {
     footR: [0, 0, 0.038],
     pelvis: [0, 0, 0.023],
@@ -3089,13 +3094,28 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     chest: [0, 0, -0.03],
     footL: [0, 0, -0.023],
   },
-  isometric_ghd_parallel_hold: {
-    footL: [0, -0.03, 0],
-    footR: [0, -0.03, 0],
+  isometric_nordic_45_deg_hold: {
+    footL: [0, 0, 0.045],
+    footR: [0, 0, 0.045],
+    pelvis: [0, 0, 0.008],
+  },
+  banded_ghd_hamstring_curl: {
+    pelvis: [0, -0.015, 0.015],
+    chest: [0, -0.03, 0.06],
   },
   double_kettlebell_heavy_swing: {
     handL: [-0.06, -0.023, 0],
     handR: [0.06, -0.023, 0],
+  },
+  banded_barbell_hip_thrust: {
+    handL: [0, 0.03, 0],
+    handR: [0, 0.03, 0],
+  },
+  banded_frog_pump: {
+    footL: [0.015, 0, 0],
+    footR: [-0.015, 0, 0],
+    kneeL: [-0.45, 0, 0],
+    kneeR: [0.45, 0, 0],
   },
   single_leg_chair_sit_to_stand: {
     pelvis: [0, 0.015, 0.015],
@@ -3115,14 +3135,12 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     elbowL: [0, 0.3, 0],
   },
   seated_chair_bilateral_calf_pump: {
-    footL: [0.038, 0, 0],
-    footR: [-0.038, 0, 0],
-    pelvis: [0, 0.008, 0],
+    pelvis: [0, 0.03, 0.075],
+    chest: [0, 0.023, 0.002],
   },
   seated_chair_single_leg_calf_press: {
-    footL: [0.038, 0, 0],
-    footR: [-0.038, 0, 0],
-    pelvis: [0, 0.008, 0],
+    pelvis: [0, 0.03, 0.075],
+    chest: [0, 0.023, 0.053],
   },
   joint_friendly_partial_rom_box_squat: {
     pelvis: [0, 0.023, 0.082],
@@ -3369,9 +3387,98 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     footL: [-0.045, 0, 0],
     footR: [0.045, 0, 0],
   },
+  biomech_forward_lean_seated_leg_curl: {
+    pelvis: [0, 0.023, 0],
+    chest: [0, 0.016, -0.002],
+    footL: [0, 0.015, 0],
+    footR: [0, 0.015, 0],
+  },
+  biomech_forward_lean_lengthened_partial_seated_curl: {
+    pelvis: [0, 0.023, 0],
+    chest: [0, 0.016, -0.002],
+  },
+  biomech_reclined_torso_seated_leg_curl: {
+    pelvis: [0, 0.015, 0],
+    footL: [0, 0.015, 0],
+    footR: [0, 0.015, 0],
+  },
+  biomech_unilateral_forward_lean_seated_curl_left: {
+    pelvis: [0, 0.023, 0],
+    chest: [0, 0.016, -0.002],
+    footL: [0, 0.015, 0],
+  },
+  biomech_seated_leg_curl_dorsiflexed_toes_up: {
+    footL: [0, 0.008, 0.014],
+    footR: [0, 0.008, 0.014],
+    pelvis: [0, 0.001, 0.007],
+  },
+  biomech_seated_leg_curl_plantarflexed_toes_pointed: {
+    footL: [-0.015, 0, 0],
+    footR: [0.015, 0, 0],
+    kneeL: [0, -0.3, 0],
+    kneeR: [0, -0.3, 0],
+  },
+  biomech_seated_leg_curl_stretched_iso_hold: {
+    pelvis: [0, 0.023, 0],
+    chest: [0, 0.016, -0.002],
+  },
+  biomech_reclined_hip_extended_leg_extension: {
+    pelvis: [0, 0.022, 0],
+    chest: [0, 0.015, 0.008],
+  },
+  biomech_unilateral_lengthened_partial_leg_ext_left: {
+    footR: [0, 0, -0.023],
+    pelvis: [0, 0.008, 0],
+  },
+  biomech_leg_extension_deep_flexion_iso_hold: {
+    pelvis: [0, 0.015, 0],
+    chest: [0, 0.001, 0.001],
+  },
+  biomech_leg_press_narrow_low_quad_sweep: {
+    pelvis: [0, 0.023, -0.045],
+    chest: [0, 0.053, 0.015],
+    footL: [-0.037, -0.03, -0.06],
+    footR: [0.037, -0.03, -0.06],
+  },
+  biomech_leg_press_high_and_wide_glute_ham: {
+    pelvis: [0, 0.038, -0.007],
+    chest: [0, 0.053, 0.016],
+    footL: [0.001, 0.008, 0],
+    footR: [-0.001, 0.008, 0],
+  },
+  biomech_unilateral_low_foot_quad_leg_press: {
+    pelvis: [0.045, 0.038, -0.022],
+    chest: [0.045, 0.053, 0.015],
+    footL: [-0.06, 0.03, -0.06],
+    footR: [0, 0, -0.068],
+    kneeL: [0.45, 0, 0],
+    kneeR: [-0.3, 0, 0],
+  },
+  biomech_unilateral_high_foot_glute_leg_press: {
+    pelvis: [0.038, 0.045, -0.007],
+    chest: [0.038, 0.06, 0.03],
+    footL: [-0.03, 0.06, -0.053],
+    footR: [-0.008, 0, -0.075],
+    kneeR: [-0.53, 0, 0.15],
+  },
+  biomech_leg_press_duck_stance_adductor_quad: {
+    pelvis: [0, 0.03, -0.038],
+    chest: [0, 0.06, 0.022],
+    footL: [0, -0.023, -0.015],
+    footR: [0, -0.023, -0.015],
+    kneeL: [0.08, -0.3, 0],
+    kneeR: [-0.08, -0.3, 0],
+  },
   biomech_hack_squat_narrow_low_quad_sweep: {
     footL: [0, 0.017, 0.002],
     footR: [0, 0.017, 0.002],
+  },
+  biomech_cuffed_cable_cross_front_stretched_abduction: {
+    footL: [0, 0, -0.06],
+    kneeL: [-0.53, 0, -0.6],
+  },
+  biomech_cuffed_cable_internal_rot_glute_min_abduction: {
+    pelvis: [0, 0, -0.053],
   },
   tactical_ruck_unilateral_continuous_box_step_up: {
     footR: [0, 0.015, -0.001],
@@ -3395,6 +3502,16 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     pelvis: [0, 0, -0.008],
     handL: [0, 0, 0.053],
     handR: [0, 0, 0.053],
+  },
+  clinical_sidelying_pt_bottom_leg_adductor_lift: {
+    pelvis: [0.023, 0.03, 0],
+    chest: [0.023, 0.008, 0],
+    elbowR: [-0.9, 0.3, 0],
+  },
+  clinical_sidelying_pt_adductor_isometric_hover_hold: {
+    pelvis: [0.023, 0.03, 0],
+    chest: [0.023, 0.008, 0],
+    elbowR: [-0.9, 0.3, 0],
   },
   mb_rot_single_leg_hinge_rotational_scoop_toss: {
     kneeR: [-0.53, 0, 0],

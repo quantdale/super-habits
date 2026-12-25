@@ -4382,19 +4382,13 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     commonMistake:
       'Tipping the upper body forty degrees sideways to swing the leg higher than true hip abduction.',
     phaseLabels: [
+      '3-Sec Resisted Lower',
       'Vertical Trunk Set',
       'Toes-Forward Side Lift',
       '30-Deg Glute-Med Hold',
-      '3-Sec Resisted Lower',
     ],
-    motion: {
-      family: 'old_lower',
-      posture: 'hip_abduction_standing',
-      equip: 'none',
-      sideMode: 'left',
-      banded: true,
-      rom: 0.85,
-    },
+    threeQuarterTheta: -0.6,
+    motion: { family: 'lower', posture: 'standing_abduction', support: 'chair' },
   },
   {
     id: 'otago_standing_calf_raise_unassisted_level_c',
@@ -4425,17 +4419,12 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     commonMistake:
       'Rolling outward onto the pinky-toe edges at peak height and losing ankle alignment.',
     phaseLabels: [
+      'Controlled Kiss Down',
       'Freestanding Parallel',
       'Balanced Forefoot Press',
       '2-Sec Unassisted Peak',
-      'Controlled Kiss Down',
     ],
-    motion: {
-      family: 'old_lower',
-      posture: 'calf_raise_standing',
-      equip: 'none',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'calf_raise', on: 'floor' },
   },
   {
     id: 'otago_standing_toe_raise_tibialis_strengthener',
@@ -4465,17 +4454,13 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Exhale as you pull both forefeet strongly upward; inhale as soles return softly to flat.',
     commonMistake: 'Slapping the forefeet loudly down onto the floor after the top pause.',
     phaseLabels: [
+      'Soft Forefoot Lower',
       'Tall Heel Pivot Set',
       'Pull Forefeet High',
       '2-Sec Tibialis Hold',
-      'Soft Forefoot Lower',
     ],
-    motion: {
-      family: 'old_lower',
-      posture: 'tibialis_raise',
-      equip: 'none',
-      rom: 0.95,
-    },
+    threeQuarterTheta: -0.6,
+    motion: { family: 'lower', posture: 'toe_raise', support: 'chair' },
   },
 
   // --- 2.5 LIFTMOR Osteogenic Heel-Drop Impacts & Spine-Safe Bone-Loading (26) ---
@@ -5552,18 +5537,14 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     commonMistake:
       'Rotating the bottom toes upward so hip flexors take over for the true adductors.',
     phaseLabels: [
+      '3-Sec Controlled Lower',
       'Straight Bottom-Leg Set',
       'Medial-Heel Lift',
       '2-Sec Adductor Squeeze',
-      '3-Sec Controlled Lower',
     ],
-    motion: {
-      family: 'old_lower',
-      posture: 'hip_adduction_side_lying',
-      equip: 'none',
-      sideMode: 'left',
-      rom: 0.9,
-    },
+    focusY: 0.35,
+    cameraRadius: 2.9,
+    motion: { family: 'lower', posture: 'side_lying_adduction', unbanded: true, stagger: true },
   },
   {
     id: 'clinical_sidelying_pt_adductor_isometric_hover_hold',
@@ -5599,13 +5580,15 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Verify Toes Forward',
       '45-Sec Groin Hold',
     ],
+    focusY: 0.35,
+    cameraRadius: 2.9,
     motion: {
-      family: 'old_lower',
-      posture: 'hip_adduction_side_lying',
-      equip: 'none',
-      sideMode: 'left',
+      family: 'lower',
+      posture: 'side_lying_adduction',
+      unbanded: true,
+      stagger: true,
       isHold: true,
-      rom: 0.95,
+      holdPhase: 3,
     },
   },
 
@@ -5646,11 +5629,12 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       '45-Sec Analgesic Hold',
     ],
     motion: {
-      family: 'old_lower',
-      posture: 'calf_raise_standing',
-      equip: 'none',
+      family: 'lower',
+      posture: 'calf_raise',
+      on: 'floor',
       isHold: true,
-      rom: 0.85,
+      rom: 0.45,
+      holdPhase: 3,
     },
   },
   {
@@ -5689,19 +5673,12 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     commonMistake:
       'Hanging heels off a step edge, which pinches retrocalcaneal bursa and insertional fibers.',
     phaseLabels: [
-      '3-Sec Flat-FloorLower',
+      '3-Sec Flat-Floor Lower',
       'Zero-Deficit Floor Kiss',
       '3-Sec Heavy Press Up',
       'Peak Forefoot Alignment',
     ],
-    motion: {
-      family: 'old_lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'calf_raise_standing',
-      equip: 'dumbbells',
-      rom: 0.88,
-      loopSec: 4.4,
-    },
+    motion: { family: 'lower', posture: 'calf_raise', on: 'floor', load: 'dumbbells' },
   },
   {
     id: 'clinical_achilles_rtr_single_leg_midportion_slant_eccentric',
@@ -5782,12 +5759,11 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Max End-Range Lock',
     ],
     motion: {
-      family: 'old_lower',
-      archetype: 'strength_controlled',
-      posture: 'calf_raise_slant_eccentric',
-      equip: 'dumbbells',
-      rom: 1.0,
-      loopSec: 4.5,
+      family: 'lower',
+      posture: 'calf_raise',
+      on: 'slant',
+      load: 'dumbbells',
+      stanceHalf: 0.09,
     },
   },
   {
@@ -5820,20 +5796,12 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     commonMistake:
       'Bending and straightening the knee dynamically to help thrust the heavy dumbbell upward.',
     phaseLabels: [
+      '3-Sec Controlled Lower',
       'Tall Single-Leg Brace',
       '3-Sec Unilateral Press',
       'Symmetrical Peak Height',
-      '3-Sec Controlled Lower',
     ],
-    motion: {
-      family: 'old_lower',
-      archetype: 'strength_controlled',
-      posture: 'calf_raise_single_leg',
-      equip: 'dumbbell_single',
-      sideMode: 'left',
-      rom: 1.0,
-      loopSec: 4.4,
-    },
+    motion: { family: 'lower', posture: 'single_leg_calf_raise', on: 'floor', load: 'dumbbell' },
   },
   {
     id: 'clinical_achilles_rtr_single_leg_45s_analgesic_iso_hold',
@@ -5872,12 +5840,13 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       '45-Sec Heavy Iso Hold',
     ],
     motion: {
-      family: 'old_lower',
-      posture: 'calf_raise_single_leg',
-      equip: 'dumbbell_single',
-      sideMode: 'left',
+      family: 'lower',
+      posture: 'single_leg_calf_raise',
+      on: 'floor',
+      load: 'dumbbell',
       isHold: true,
-      rom: 0.9,
+      rom: 0.75,
+      holdPhase: 3,
     },
   },
   {
@@ -5917,19 +5886,12 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     commonMistake:
       'Continuing to count shallow half-height reps after true gastrocnemius-soleus fatigue occurs.',
     phaseLabels: [
+      '1-Sec Metronome Lower',
       '60-BPM Beat Down',
       '1-Sec Full-Height Rise',
       'Height-Target Check',
-      '1-Sec Metronome Lower',
     ],
-    motion: {
-      family: 'old_lower',
-      posture: 'calf_raise_single_leg',
-      equip: 'none',
-      sideMode: 'left',
-      rom: 1.0,
-      loopSec: 2.0,
-    },
+    motion: { family: 'lower', posture: 'single_leg_calf_raise', on: 'floor', loopSec: 2 },
   },
   {
     id: 'clinical_achilles_rtr_stage3_elastic_rebound_heel_pulse',
@@ -6572,18 +6534,12 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Exhale across the three-second arch-inverting rise; inhale across the controlled three-second lower.',
     commonMistake: 'Losing first-metatarsal contact and sickling onto the lateral fifth-toe edge.',
     phaseLabels: [
+      '3-Sec Controlled Lower',
       'Narrow Parallel Tripod',
       '3-Sec Arch-Lock Rise',
       '2-Sec Calcaneal Inversion',
-      '3-Sec Controlled Lower',
     ],
-    motion: {
-      family: 'old_lower',
-      posture: 'calf_raise_standing',
-      equip: 'none',
-      stanceHalf: 0.11,
-      rom: 0.92,
-    },
+    motion: { family: 'lower', posture: 'calf_raise', on: 'floor', stanceHalf: 0.06 },
   },
   {
     id: 'clinical_plantar_first_ray_hallux_press_forefoot_iso',
@@ -6893,13 +6849,9 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Zero-Hyperextension Check',
       'Calm Capsule-Safe Hold',
     ],
-    motion: {
-      family: 'old_lower',
-      posture: 'glute_bridge',
-      equip: 'none',
-      isHold: true,
-      rom: 0.85,
-    },
+    focusY: 0.3,
+    cameraRadius: 2.8,
+    motion: { family: 'lower', posture: 'floor_bridge', isHold: true, rom: 0.9, holdPhase: 3 },
   },
   {
     id: 'clinical_hip_arthroscopy_phase1_supine_submax_adductor_squeeze',

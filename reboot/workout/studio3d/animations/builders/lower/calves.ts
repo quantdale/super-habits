@@ -10,6 +10,8 @@ import type { EquipmentSet } from '@/reboot/workout/studio3d/equipment';
 import type { LowerSpec } from '@/reboot/workout/studio3d/animations/builders/lowerMotion';
 import type { RigPose } from '@/reboot/workout/studio3d/rigTypes';
 import { FOOT_DIMS, RIG_DIMS } from '@/reboot/workout/studio3d/rigTypes';
+import { showOddPart } from '@/reboot/workout/studio3d/equipmentOddProps';
+import { holdSupport } from '@/reboot/workout/studio3d/animations/builders/lower/extraLoads';
 import { applyLoad } from '@/reboot/workout/studio3d/animations/builders/lower/loads';
 import {
   clamp,
@@ -35,9 +37,10 @@ const RISE = 0.62;
 
 type FootPlace = { at: THREE.Vector3; toe: THREE.Vector3 };
 
-/** The ball of the foot on a block edge at `edgeZ`: heel below the edge when `pitch` is negative. */
-function onEdge(x: number, edgeZ: number, pitch: number): FootPlace {
-  const toe = v(0, -Math.sin(pitch), Math.cos(pitch));
+/** The ball of the foot on a block edge at `edgeZ`, toes turned by `turn`: heel below the edge when `pitch` is negative. */
+function onEdge(x: number, edgeZ: number, pitch: number, turn = 0): FootPlace {
+  const flat = Math.cos(pitch);
+  const toe = v(Math.sin(turn) * flat, -Math.sin(pitch), Math.cos(turn) * flat);
   const top = v(x, BLOCK.top, edgeZ);
   return pitch < 0
     ? { at: top.addScaledVector(toe, ON_BLOCK - FOOT_DIMS.toe), toe }
@@ -64,7 +67,7 @@ function standOver(pose: RigPose, ankle: THREE.Vector3, x: number, z: number, be
 }
 
 /** Fingertips on a wall at the figure's right. */
-function steadyOnWall(eq: EquipmentSet, pose: RigPose) {
+export function steadyOnWall(eq: EquipmentSet, pose: RigPose) {
   const { root } = eq.use('studioWall');
   root.rotation.y = Math.PI / 2;
   root.position.x = -0.18;
@@ -92,19 +95,25 @@ export function evalCalfRaise(spec: LowerSpec, ctx: ExerciseAnimContext) {
   const load = spec.load ?? 'arms_at_sides';
   const bend = spec.bentKnee ? 0.62 : 0.2;
   const x = single ? 0.055 : 0;
+  const turn = spec.toes === 'out' ? 0.4 : spec.toes === 'in' ? -0.4 : 0;
+  const stance = spec.stanceHalf ?? 0.12;
   const pitch = lerp(floor ? 0 : slant ? -SLOPE : DROP, RISE, lift);
   const place = (footX: number): FootPlace =>
-    floor ? onToes(footX, 0.12, pitch) : slant ? onSlope(footX, pitch) : onEdge(footX, 0, pitch);
+    floor
+      ? onToes(footX, 0.12, pitch)
+      : slant
+        ? onSlope(footX, pitch)
+        : onEdge(footX, 0, pitch, Math.sign(footX) * turn);
 
   const pose = trunkPose(0.9, 0, 0);
-  const left = place(single ? 0.09 : 0.12);
+  const left = place(single ? 0.09 : stance);
   // Weight stays over the ball of the foot, a little further forward the higher the heel is.
   const z = (slant ? -0.01 : floor ? 0.01 : -0.045) + 0.035 * lift;
   standOver(pose, ankleOf(left), x, z, bend);
   setFoot(pose, 'L', left.at, left.toe, v(0.03, 0.1, 1));
   if (single) foldFreeLeg(pose, left.at.y + 0.24, z - 0.3);
   else {
-    const right = place(-0.12);
+    const right = place(-stance);
     setFoot(pose, 'R', right.at, right.toe, v(-0.03, 0.1, 1));
   }
 
@@ -115,8 +124,17 @@ export function evalCalfRaise(spec: LowerSpec, ctx: ExerciseAnimContext) {
     eq.calfBlock.position.set(0, 0.066, BLOCK.halfDepth);
   }
   applyLoad(eq, pose, load, { side: 'L' });
-  if (single) steadyOnWall(eq, pose);
-  return { pose, phaseIndex: ctx.phaseIndex, contraction01: lift, cycle01: ctx.cycle01 };
+  if (spec.squeeze) {
+    // Small ball pinched between the ankles, just behind the inner ankle bones.
+    const ball = showOddPart(eq, 'softBall');
+    ball.scale.setScalar(0.66);
+    const ankle = ankleOf(left);
+    ball.position.set(0, ankle.y + 0.012, ankle.z - 0.005);
+  }
+  if (spec.support) holdSupport(eq, pose, spec.support);
+  else if (single) steadyOnWall(eq, pose);
+  const phaseIndex: Phase = spec.isHold ? (spec.holdPhase ?? ctx.phaseIndex) : ctx.phaseIndex;
+  return { pose, phaseIndex, contraction01: lift, cycle01: ctx.cycle01 };
 }
 
 /** Both feet lift, then the left leg alone lowers its heel below the step. */

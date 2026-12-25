@@ -5042,12 +5042,14 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     commonMistake:
       'Peeling up through spinal flexion or bridging so high weight shifts onto the neck.',
     phaseLabels: [
+      'Hinge Down Unflexed',
       'Brace Neutral Plank',
       'Lift In One Solid Unit',
       'Stop At Scapula Base',
-      'Hinge Down Unflexed',
     ],
-    motion: { family: 'old_lower', posture: 'glute_bridge', equip: 'none', rom: 0.82 },
+    focusY: 0.3,
+    cameraRadius: 2.8,
+    motion: { family: 'lower', posture: 'floor_bridge' },
   },
   {
     id: 'posture_osteo_prone_sinaki_back_extensor_gentle_lift',

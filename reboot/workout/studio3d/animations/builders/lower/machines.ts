@@ -1,3 +1,5 @@
+import type * as THREE from 'three';
+import type { LegExtMachineStation } from '@/reboot/workout/studio3d/equipmentMachines';
 import {
   applyThumbGrip,
   keyframes,
@@ -13,6 +15,7 @@ import {
   palmOn,
   setFoot,
   setHand,
+  setTrunk,
   signOf,
   trunkPose,
   v,
@@ -34,7 +37,7 @@ function stroke(spec: LowerSpec, ctx: ExerciseAnimContext): LegStroke {
   const { cycle01: t, depth, phaseIndex } = ctx;
   if (spec.isHold) {
     const held = (spec.rom ?? 0.5) + 0.006 * Math.sin(t * Math.PI * 2);
-    return { working: held, free: held, phaseIndex: 1 };
+    return { working: held, free: held, phaseIndex: spec.holdPhase ?? 1 };
   }
   if (spec.twoUpOneDown) {
     const working = keyframes(t, [
@@ -52,7 +55,8 @@ function stroke(spec: LowerSpec, ctx: ExerciseAnimContext): LegStroke {
     const phase: Phase = t < 0.56 ? 0 : t < 0.67 ? 1 : t < 0.88 ? 2 : 3;
     return { working, free: ahead, phaseIndex: phase };
   }
-  const working = 1 - depth;
+  // Lengthened partials turn round part of the way up, from a slightly deeper start.
+  const working = spec.rom ? (spec.fromBottom ? -0.09 : 0) + spec.rom * (1 - depth) : 1 - depth;
   return { working, free: spec.side ? 0 : working, phaseIndex };
 }
 
@@ -88,6 +92,7 @@ export function evalLegPress(spec: LowerSpec, ctx: ExerciseAnimContext) {
   const up = spec.footUp ?? 0;
   const stance = spec.side ? 0.1 : (spec.stanceHalf ?? 0.16);
   const wide = stance > 0.22;
+  const turn = spec.toes === 'out' ? 0.5 : wide ? 0.7 : 0.1;
   for (const side of SIDES) {
     const s = signOf(side);
     if (spec.side && side !== spec.side) restFoot(pose);
@@ -100,8 +105,8 @@ export function evalLegPress(spec: LowerSpec, ctx: ExerciseAnimContext) {
           sled.y - 0.064 * RAIL_COS + up * RAIL_SIN,
           sled.z - 0.064 * RAIL_SIN - up * RAIL_COS,
         ),
-        v(s * (wide ? 0.7 : 0.1), RAIL_SIN, -RAIL_COS),
-        v(s * (wide ? 0.8 : 0.15), 0.9, 0.25),
+        v(s * turn, RAIL_SIN, -RAIL_COS),
+        v(s * (spec.toes === 'out' ? 0.75 : wide ? 0.8 : 0.15), 0.9, 0.25),
       );
     }
   }
@@ -129,13 +134,47 @@ export function evalSledCalfPress(_spec: LowerSpec, ctx: ExerciseAnimContext) {
   return { pose, phaseIndex: ctx.phaseIndex, contraction01: press, cycle01: ctx.cycle01 };
 }
 
-function seatLeg(pose: RigPose, side: Side, kneeY: number, kneeZ: number, shin: number) {
+/** Foot direction square to the shin, or turned in, out, or pointed by the exercise. */
+function toeOf(spec: LowerSpec, s: number, square: THREE.Vector3, along: THREE.Vector3) {
+  // The foot points less when it hangs straight down, where it would meet the base frame.
+  if (spec.toes === 'pointed') {
+    return square.multiplyScalar(lerp(0.35, 2.6, Math.max(0, -along.y))).add(along);
+  }
+  if (spec.toes === 'up') return square.addScaledVector(along, -0.45);
+  if (spec.toes === 'out') return square.add(v(s * 0.42, 0, 0));
+  if (spec.toes === 'in') return square.add(v(-s * 0.34, 0, 0));
+  return square;
+}
+
+/** Turns the trunk about the hips and tips the backrest with it when the seat is reclined. */
+function leanSeat(pose: RigPose, machine: LegExtMachineStation, lean: number | undefined) {
+  if (lean === undefined) return;
+  const { y, z } = pose.pelvis;
+  setTrunk(pose, y, z, lean);
+  pose.headForward = dir(0, 0.1 - Math.max(0, lean) * 0.4, 1);
+  const tip = Math.min(0, lean + 0.19);
+  if (tip === 0) return;
+  const [s, c] = [Math.sin(tip), Math.cos(tip)];
+  machine.backrest.rotation.x = 1.34 + tip;
+  machine.backrest.position.set(0, 0.56 + 0.28 * c + 0.06 * s, -0.2 + 0.28 * s - 0.06 * c);
+}
+
+function seatLeg(
+  pose: RigPose,
+  side: Side,
+  kneeY: number,
+  kneeZ: number,
+  shin: number,
+  spec: LowerSpec,
+) {
   const s = signOf(side);
+  // A pointed foot puts its sole point past the front of the ankle.
+  const reach = spec.toes === 'pointed' ? lerp(0.415, 0.435, Math.max(0, -Math.sin(shin))) : 0.455;
   setFoot(
     pose,
     side,
-    v(s * 0.13, kneeY + Math.sin(shin) * 0.455, kneeZ + Math.cos(shin) * 0.455),
-    v(0, Math.cos(shin), -Math.sin(shin)),
+    v(s * 0.13, kneeY + Math.sin(shin) * reach, kneeZ + Math.cos(shin) * reach),
+    toeOf(spec, s, v(0, Math.cos(shin), -Math.sin(shin)), v(0, Math.sin(shin), Math.cos(shin))),
   );
 }
 
@@ -151,8 +190,9 @@ export function evalLegExtension(spec: LowerSpec, ctx: ExerciseAnimContext) {
   const { working, free, phaseIndex } = stroke(spec, ctx);
   const pose = makeSeatedBase(0.595, -0.04, -0.18, 0.28, 0.14);
   const shin = (extended: number) => -1.58 + 1.48 * extended;
-  seatLeg(pose, 'L', 0.57, 0.375, shin(working));
-  seatLeg(pose, 'R', 0.57, 0.375, shin(free));
+  seatLeg(pose, 'L', 0.57, 0.375, shin(working), spec);
+  seatLeg(pose, 'R', 0.57, 0.375, shin(free), spec);
+  leanSeat(pose, machine, spec.torsoLean);
   seatHandles(pose);
   machine.arm.rotation.x = -(shin(working) + Math.PI / 2) - (0.2 + working * 0.18);
   return { pose, phaseIndex, contraction01: working, cycle01: ctx.cycle01 };
@@ -164,8 +204,9 @@ export function evalSeatedLegCurl(spec: LowerSpec, ctx: ExerciseAnimContext) {
   const { working, free, phaseIndex } = stroke(spec, ctx);
   const pose = makeSeatedBase(0.595, -0.06, -0.06, 0.3, 0.14);
   const shin = (curled: number) => -0.14 - 1.74 * curled;
-  seatLeg(pose, 'L', 0.55, 0.355, shin(working));
-  seatLeg(pose, 'R', 0.55, 0.355, shin(free));
+  seatLeg(pose, 'L', 0.55, 0.355, shin(working), spec);
+  seatLeg(pose, 'R', 0.55, 0.355, shin(free), spec);
+  leanSeat(pose, machine, spec.torsoLean);
   seatHandles(pose);
   machine.arm.rotation.x = -(shin(working) + Math.PI / 2) + 0.42;
   return { pose, phaseIndex, contraction01: working, cycle01: ctx.cycle01 };
@@ -192,7 +233,12 @@ export function evalLyingLegCurl(spec: LowerSpec, ctx: ExerciseAnimContext) {
       pose,
       side,
       v(s * 0.11, 0.565 + Math.sin(angle) * 0.46, -0.43 - Math.cos(angle) * 0.46),
-      v(0, -Math.cos(angle), -Math.sin(angle)),
+      toeOf(
+        spec,
+        s,
+        v(0, -Math.cos(angle), -Math.sin(angle)),
+        v(0, Math.sin(angle), -Math.cos(angle)),
+      ),
       v(0, -1, 0),
     );
   }
