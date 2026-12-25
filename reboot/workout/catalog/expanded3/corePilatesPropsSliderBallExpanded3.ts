@@ -1908,9 +1908,9 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
       'Tuck Pelvis Neutral',
       'Hold Zero Wobble',
     ],
-    focusY: 0.52,
-    cameraRadius: 3.3,
-    motion: { family: 'old_core_carry', posture: 'plank_swiss_ball', isHold: true },
+    focusY: 0.6,
+    cameraRadius: 3.6,
+    motion: { family: 'core_carry', posture: 'plank_ball_hands' },
   },
   {
     id: 'swiss_ball_feet_on_ball_plank_hold',
@@ -2168,9 +2168,9 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
       'Take crisp rhythmic breaths on each hand step and exhale to lock the end-range shin plank.',
     commonMistake: 'Waddling the hips left and right wildly with every hand step forward.',
     phaseLabels: ['Start Thigh Support', 'Walk Hands Out', 'Pause Shin Plank', 'Walk Back Smooth'],
-    focusY: 0.52,
-    cameraRadius: 3.3,
-    motion: { family: 'old_core_carry', posture: 'plank_swiss_ball', rom: 0.9 },
+    focusY: 0.5,
+    cameraRadius: 3.9,
+    motion: { family: 'core_carry', posture: 'plank_ball_walkout', loopSec: 8 },
   },
   {
     id: 'balance_pad_forearm_plank_anti_extension',
@@ -2210,7 +2210,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     ],
     focusY: 0.36,
     cameraRadius: 3.2,
-    motion: { family: 'old_core_carry', posture: 'plank_forearm', isHold: true },
+    motion: { family: 'core_carry', posture: 'plank_forearm_pad' },
   },
   {
     id: 'balance_pad_side_plank_hip_dip_pulse',
@@ -2449,10 +2449,10 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
       'Exhale slowly as you press the band out to full extension and hold for a calm two-count brace.',
     commonMistake:
       'Letting the front knee cave inward toward the band anchor as lever arm lengthens.',
-    phaseLabels: ['Stack Inline Kneel', 'Press Band Out', '2s Anti-Yaw Hold', 'Return Sternum'],
-    focusY: 0.68,
-    cameraRadius: 3.2,
-    motion: { family: 'old_core_carry', posture: 'pallof_kneeling', rom: 1 },
+    phaseLabels: ['Press Band Out', '2s Anti-Yaw Hold', 'Return Sternum', 'Stack Inline Kneel'],
+    focusY: 0.7,
+    cameraRadius: 3.4,
+    motion: { family: 'core_carry', posture: 'pallof_half_pad_band' },
   },
   {
     id: 'balance_pad_standing_contralateral_core_march',
@@ -2619,15 +2619,15 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
       'Exhale steadily as the single hand slides forward overhead and inhale as it pulls home.',
     commonMistake:
       'Twisting the shoulders open or waddling the pelvis sideways on every alternating reach.',
-    phaseLabels: ['Set Wide Foot Plank', 'Slide Left Hand', 'Hold Hip Square', 'Slide Right Hand'],
-    focusY: 0.42,
-    cameraRadius: 3.2,
-    motion: {
-      family: 'old_core_carry',
-      posture: 'plank_shoulder_tap',
-      sideMode: 'alternating',
-      rom: 1.05,
-    },
+    phaseLabels: [
+      'Slide Left Hand',
+      'Pull Back, Hips Square',
+      'Slide Right Hand',
+      'Pull Back, Hips Square',
+    ],
+    focusY: 0.36,
+    cameraRadius: 3.4,
+    motion: { family: 'core_carry', posture: 'plank_slider_reach', loopSec: 6 },
   },
   {
     id: 'floor_slider_kneeling_dual_hand_fallout',
@@ -4134,10 +4134,10 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     breathingCue:
       'Exhale into the lift, maintain calm lateral-rib breaths at the top, and lower with control.',
     commonMistake: 'Looking down at the feet and rounding the upper thoracic spine forward.',
-    phaseLabels: ['Set Heel-to-Toe', 'Exhale Zip & Drive', 'Hold Long Column', 'Lower Controlled'],
-    focusY: 0.44,
+    phaseLabels: ['Exhale Zip & Drive', 'Hold Long Column', 'Lower Controlled', 'Set Heel-to-Toe'],
+    focusY: 0.46,
     cameraRadius: 3.2,
-    motion: { family: 'old_core_carry', posture: 'plank_side', rom: 0.9 },
+    motion: { family: 'core_carry', posture: 'side_staggered_lift' },
   },
   {
     id: 'postpartum_half_kneeling_exhale_pallof_press',
@@ -4170,14 +4170,14 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     commonMistake:
       'Flaring the lower ribs forward to brace rigidly instead of stacking the core canister.',
     phaseLabels: [
-      '360° Inhale Sternum',
       'Exhale Press Straight',
       '2s Canister Hold',
       'Inhale Return',
+      '360° Inhale Sternum',
     ],
-    focusY: 0.68,
-    cameraRadius: 3.2,
-    motion: { family: 'old_core_carry', posture: 'pallof_kneeling', rom: 0.9 },
+    focusY: 0.7,
+    cameraRadius: 3.4,
+    motion: { family: 'core_carry', posture: 'pallof_half_band' },
   },
   {
     id: 'postpartum_quadruped_exhale_belly_hug_lift',
@@ -4288,9 +4288,9 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
       'Zip Pubic-to-Ribs',
       '360° Breath Brace',
     ],
-    focusY: 0.44,
-    cameraRadius: 3.2,
-    motion: { family: 'old_core_carry', posture: 'plank_high', isHold: true },
+    focusY: 0.46,
+    cameraRadius: 3.3,
+    motion: { family: 'core_carry', posture: 'plank_incline' },
   },
 ] as const satisfies readonly ExpandedExerciseSpec3[];
 

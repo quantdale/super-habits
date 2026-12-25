@@ -2611,14 +2611,16 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
       'Inhale absorbing the bar into the hip pocket and exhale sharply driving it back over the apex.',
     commonMistake:
       'Locking the knees stiff and letting the heavy barbell sleeve wrench the lower spine at the bottom.',
-    phaseLabels: ['Apex Set', 'Eccentric Hip Brake', 'Ground-Up Drive', 'Overhead Arc'],
-    focusY: 0.94,
-    cameraRadius: 4.3,
-    motion: {
-      family: 'old_core_carry',
-      posture: 'landmine_rotation',
-      equip: 'landmine',
-    },
+    phaseLabels: [
+      'Overhead Arc to Hip',
+      'Eccentric Hip Brake',
+      'Ground-Up Drive Over',
+      'Hip Brake, Other Side',
+    ],
+    focusY: 0.95,
+    cameraRadius: 4.2,
+    threeQuarterTheta: 0.5,
+    motion: { family: 'core_carry', posture: 'landmine_ground_arc', loopSec: 5.4 },
   },
 
   // ===========================================================================

@@ -1,6 +1,24 @@
 import type { ExerciseEvaluator } from '@/reboot/workout/studio3d/poseHelpers';
 import type { CoreMove } from '@/reboot/workout/studio3d/animations/builders/core/kit';
 import {
+  BALL_DRILLS,
+  type BallDrillName,
+} from '@/reboot/workout/studio3d/animations/builders/core/ballDrills';
+import {
+  DIAGONAL_DRILLS,
+  LANDMINE_DRILLS,
+  type DiagonalDrill,
+  type LandmineDrill,
+} from '@/reboot/workout/studio3d/animations/builders/core/diagonals';
+import {
+  PLANK_DRILLS,
+  type PlankDrill,
+} from '@/reboot/workout/studio3d/animations/builders/core/plankDrills';
+import {
+  SIDE_DRILLS,
+  type SideDrill,
+} from '@/reboot/workout/studio3d/animations/builders/core/sideDrills';
+import {
   FLOOR_DRILLS,
   type FloorDrill,
 } from '@/reboot/workout/studio3d/animations/builders/core/floorDrills';
@@ -67,12 +85,19 @@ const DRILLS: Record<string, Record<string, CoreMove> | undefined> = {
   quad: QUAD_DRILLS,
   twist: TWIST_DRILLS,
   hang: HANG_DRILLS,
+  ball: BALL_DRILLS,
+  diagonal: DIAGONAL_DRILLS,
+  landmine: LANDMINE_DRILLS,
+  plank: PLANK_DRILLS,
+  side: SIDE_DRILLS,
 };
 
 /** A family of moves and the move itself, such as `plank_long_lever` or `carry_zercher_barbell`. */
 export type CoreCarryPosture =
-  | `plank_${PlankMove}`
-  | `side_${SidePlankMove}`
+  | `ball_${BallDrillName}`
+  | `diagonal_${DiagonalDrill}`
+  | `plank_${PlankMove | PlankDrill}`
+  | `side_${SidePlankMove | SideDrill}`
   | `floor_${FloorMove | FloorDrill}`
   | `rollout_${RolloutMove | RolloutDrill}`
   | `quad_${QuadMove | QuadDrill}`
@@ -84,7 +109,7 @@ export type CoreCarryPosture =
   | `pallof_${PallofMove}`
   | `chop_${ChopMove}`
   | `bend_${BendMove}`
-  | `landmine_${LandmineMove}`;
+  | `landmine_${LandmineMove | LandmineDrill}`;
 
 export type CoreCarrySpec = {
   posture: CoreCarryPosture;

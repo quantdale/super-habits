@@ -61,19 +61,19 @@ export type SidePlankMove =
   | 'copenhagen_dip'
   | 'copenhagen_knee_drive';
 
-const HALF_SHOE = 0.045;
-const HALF_HIP = 0.098;
-const ELBOW_Y = MAT + 0.046;
-const PALM_Y = MAT + 0.006;
+export const HALF_SHOE = 0.045;
+export const HALF_HIP = 0.098;
+export const ELBOW_Y = MAT + 0.046;
+export const PALM_Y = MAT + 0.006;
 const UP = vec(0, 1, 0);
-const FRONT = vec(1, 0, 0);
-const KNEE_Y = MAT + 0.062;
+export const FRONT = vec(1, 0, 0);
+export const KNEE_Y = MAT + 0.062;
 
 /**
  * Body on its side between its feet (or knees) and the bottom arm. `hips` drops (-) or lifts (+)
  * the hips off the straight line; the elbow stays on its spot, so the shoulder tips over it.
  */
-function sideBody(o: {
+export function sideBody(o: {
   anchorY: number;
   anchorZ: number;
   length?: number;
@@ -109,7 +109,7 @@ function sideBody(o: {
 }
 
 /** Straight leg whose ankle ends up at a spot. */
-function legTo(pose: RigPose, side: 'L' | 'R', x: number, y: number, z: number) {
+export function legTo(pose: RigPose, side: 'L' | 'R', x: number, y: number, z: number) {
   const hip = pose.pelvis
     .clone()
     .addScaledVector(pose.pelvisRight!, side === 'R' ? HALF_HIP : -HALF_HIP);

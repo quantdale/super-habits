@@ -3170,6 +3170,9 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     pelvis: [0, -0.038, 0],
     chest: [0, -0.008, 0],
   },
+  pilates_side_bend_classical: {
+    kneeR: [0, 0.6, 0],
+  },
   dragon_flag_straddle_hold: {
     head: [0, 0.015, 0],
   },
@@ -3190,6 +3193,13 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   },
   mcgill_bird_dog_band_foot: {
     footL: [-0.03, 0.015, 0],
+  },
+  stir_the_pot_kneeling_prep: {
+    elbowL: [0.6, 0, 0],
+    elbowR: [-0.6, 0, 0],
+  },
+  med_ball_low_to_high_lift: {
+    handR: [-0.015, 0, 0],
   },
   chair_seated_torso_twist: {
     kneeL: [0.23, 0, 0],
@@ -3542,6 +3552,12 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     pelvis: [0, 0.015, 0],
     chest: [0, 0.045, 0],
   },
+  swiss_ball_walkout_plank_brace: {
+    pelvis: [0, 0.06, 0.015],
+  },
+  mb_rot_half_kneel_rotational_shotput_wall: {
+    elbowR: [0, 0.23, 0],
+  },
   mb_rot_single_leg_hinge_rotational_scoop_toss: {
     kneeR: [-0.53, 0, 0],
   },
@@ -3566,6 +3582,10 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     handL: [0.008, 0, 0],
     handR: [-0.03, 0, 0],
     pelvis: [0, 0.022, 0.015],
+  },
+  mb_rot_fake_shotput_punch_anti_rot_stop: {
+    handR: [0, -0.06, 0],
+    handL: [0, 0.045, 0],
   },
   stman_carry_conans_wheel_zercher_beam_walk: {
     pelvis: [0, -0.022, 0],

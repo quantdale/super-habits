@@ -22,6 +22,7 @@ import {
   clamp,
   frame,
   handTo,
+  leg,
   lerp,
   MAT,
   placeTower,
@@ -50,7 +51,16 @@ export type PallofMove =
   | 'hold_cable'
   | 'overhead_cable'
   | 'circle_band'
-  | 'stepout_cable';
+  | 'stepout_cable'
+  | 'tall_hold_cable'
+  | 'half_hold_band'
+  | 'half_pad_band'
+  | 'split_band'
+  | 'overhead_band'
+  | 'stepout_band'
+  | 'single_leg_cable'
+  | 'high_cable'
+  | 'squat_cable';
 
 export type ChopMove =
   | 'low_high_cable'
@@ -59,6 +69,7 @@ export type ChopMove =
   | 'high_low_band'
   | 'high_low_rope'
   | 'high_low_ball'
+  | 'low_high_ball'
   | 'half_kneeling_down'
   | 'half_kneeling_up'
   | 'across_cable'
@@ -84,11 +95,15 @@ const each = (place: (side: Side, s: number) => void) =>
 // Stances
 // ---------------------------------------------------------------------------
 
-type Stance = 'stand' | 'split' | 'tall' | 'half_left_up' | 'half_right_up';
+export type Stance = 'stand' | 'split' | 'tall' | 'half_left_up' | 'half_right_up';
 type Turn = { hips?: number; chest?: number; dip?: number };
 
 /** `dip` bends the knees and tips the trunk forward from the hips. */
-function stance(eq: EquipmentSet, kind: Stance, { hips = 0, chest = 0, dip = 0 }: Turn = {}) {
+export function stance(
+  eq: EquipmentSet,
+  kind: Stance,
+  { hips = 0, chest = 0, dip = 0 }: Turn = {},
+) {
   const kneeling = kind === 'tall' || kind.startsWith('half');
   const height = kneeling ? 0.52 : kind === 'split' ? 0.735 : 0.868 - dip * 0.13;
   const pose = trunk(vec(0, height, -dip * 0.12), ahead(Math.PI / 2 - 0.03 - dip * 0.42), {
@@ -128,7 +143,7 @@ function stance(eq: EquipmentSet, kind: Stance, { hips = 0, chest = 0, dip = 0 }
 const TOGETHER = 0.488;
 
 /** Where two hands meet when the arms point `yaw` to the left and `rise` above level. */
-function meet(pose: RigPose, yaw: number, rise: number, length = TOGETHER) {
+export function meet(pose: RigPose, yaw: number, rise: number, length = TOGETHER) {
   const middle = shoulderOf(pose, 'L').lerp(shoulderOf(pose, 'R'), 0.5);
   const flat = Math.cos(rise);
   return middle.add(
@@ -137,7 +152,12 @@ function meet(pose: RigPose, yaw: number, rise: number, length = TOGETHER) {
 }
 
 /** Both fists stacked round one handle, or `apart` metres from its middle. */
-function holdAt(pose: RigPose, at: THREE.Vector3, apart = 0.03, posture: 'grip' | 'flat' = 'grip') {
+export function holdAt(
+  pose: RigPose,
+  at: THREE.Vector3,
+  apart = 0.03,
+  posture: 'grip' | 'flat' = 'grip',
+) {
   const right = pose.torsoRight;
   each((side, s) => {
     const elbow = right
@@ -182,6 +202,15 @@ const PALLOF_STANCE: Record<PallofMove, Stance> = {
   overhead_cable: 'stand',
   circle_band: 'stand',
   stepout_cable: 'stand',
+  tall_hold_cable: 'tall',
+  half_hold_band: 'half_left_up',
+  half_pad_band: 'half_left_up',
+  split_band: 'split',
+  overhead_band: 'stand',
+  stepout_band: 'stand',
+  single_leg_cable: 'stand',
+  high_cable: 'stand',
+  squat_cable: 'stand',
 };
 
 export const pallofMove =
@@ -190,6 +219,23 @@ export const pallofMove =
     const { cycle01: c, depth, eq } = ctx;
     const kind = PALLOF_STANCE[move];
     const pose = stance(eq, kind, { dip: kind === 'stand' ? 0.22 : 0 });
+    if (move === 'squat_cable') {
+      // Sits well down over planted feet with the chest still up.
+      shift(pose, vec(0, -0.17, -0.07));
+      each((side, s) => plant(pose, side, vec(s * 0.23, FLOOR, 0.02), vec(s * 0.3, 0, 1)));
+    }
+    if (move === 'single_leg_cable') {
+      plant(pose, 'L', vec(0.05, FLOOR, 0), vec(0.05, 0, 1));
+      leg(pose, 'R', ahead(-0.05), vec(0, -1, -0.12), vec(0, -0.35, 1));
+    }
+    if (move === 'half_pad_band') {
+      // Back knee on the pad and the front foot nearly in line with it.
+      const pad = eq.use('balancePad').root;
+      pad.position.set(-0.07, MAT, -0.06);
+      shift(pose, vec(0, 0.052, 0));
+      pose.footL.set(0.05, MAT - 0.012, 0.44);
+      pose.footR.x = -0.07;
+    }
     const chest = pose.ribcage.y - 0.1;
     const level = -0.13;
     let press = depth;
@@ -197,12 +243,13 @@ export const pallofMove =
     let yaw = 0;
     let phase: Phase | undefined;
 
-    if (move === 'hold_cable') {
+    if (move.includes('hold_')) {
       press = 1;
+      const feet = [pose.footL.y, pose.footR.y];
       shift(pose, vec(0, breath(c) * 0.5, 0));
-      each((side) => (pose[`foot${side}`].y = FLOOR));
+      [pose.footL.y, pose.footR.y] = feet;
     }
-    if (move === 'overhead_cable') {
+    if (move.startsWith('overhead')) {
       press = keyframes(c, [
         [0, 0],
         [0.05, 0],
@@ -235,7 +282,7 @@ export const pallofMove =
       rise = level + 0.27 * Math.cos(angle) - 0.02;
       phase = c < 0.42 ? 0 : c < 0.5 ? 1 : c < 0.92 ? 2 : 3;
     }
-    if (move === 'stepout_cable') {
+    if (move.startsWith('stepout')) {
       press = 1;
       // The far foot steps out, the near foot follows, and back in reverse.
       const out = (a: number, b: number, back: number, home: number) =>
@@ -263,9 +310,10 @@ export const pallofMove =
     holdAt(pose, at);
 
     const line = 0.36;
+    const anchor = move === 'high_cable' ? 2.02 : chest;
     placeTower(eq, 'right', vec(0.02, 0, line), 0.25 + 0.3 * press);
-    if (move.endsWith('band')) bandFromTower(eq, chest, at);
-    else cableToBoth(eq, chest, at);
+    if (move.endsWith('band')) bandFromTower(eq, anchor, at);
+    else cableToBoth(eq, anchor, at);
     return frame(ctx, pose, 0.55 + 0.4 * press, phase);
   };
 
@@ -310,6 +358,7 @@ const CHOPS: Record<ChopMove, Chop> = {
   high_low_band: { ...HIGH_LOW, from: [-0.8, 0.72], to: [0.85, -0.82], dipTo: 0.6, pulley: 2 },
   high_low_rope: { ...HIGH_LOW, from: [-0.8, 0.72], to: [0.85, -0.82], dipTo: 0.6, pulley: 2 },
   high_low_ball: { ...HIGH_LOW, from: [-0.6, 0.95], to: [0.75, -1], dipTo: 0.95, pulley: 0 },
+  low_high_ball: { ...LOW_HIGH, from: [-0.7, -1], to: [0.72, 0.8], dipFrom: 0.95, pulley: 0 },
   // Chop: knee nearest the tower up. Lift: knee farthest from it up.
   half_kneeling_down: {
     stance: 'half_right_up',
@@ -347,7 +396,7 @@ export const chopMove =
     const rise = lerp(chop.from[1], chop.to[1], depth);
     const dip = lerp(chop.dipFrom ?? 0.12, chop.dipTo ?? 0.12, depth);
     const pose = stance(eq, chop.stance, { hips: yaw * chop.hips, chest: yaw * 0.72, dip });
-    const free = move === 'low_high_dumbbell' || move === 'high_low_ball';
+    const free = move === 'low_high_dumbbell' || move.endsWith('_ball');
     const length = (free ? 0.455 : TOGETHER - 0.02) - (chop.tuck ?? 0) * Math.sin(depth * Math.PI);
     const at = meet(pose, yaw, rise, length);
 
@@ -358,7 +407,7 @@ export const chopMove =
       holdAt(pose, at, 0.168, 'flat');
       return frame(ctx, pose, 0.45 + 0.5 * depth);
     }
-    if (move === 'high_low_ball') {
+    if (move.endsWith('_ball')) {
       eq.use('medicineBall').root.position.copy(at);
       holdAt(pose, at, 0.145, 'flat');
       return frame(ctx, pose, 0.45 + 0.5 * depth);
@@ -526,7 +575,7 @@ const PIVOT_Y = 0.08;
 const BAR = 1.6;
 
 /** Swings the bar so its end is at height `y`, `x` to the left, and returns where that is. */
-function barTo(eq: EquipmentSet, x: number, y: number, pivotZ: number, pivotX = 0) {
+export function barTo(eq: EquipmentSet, x: number, y: number, pivotZ: number, pivotX = 0) {
   const landmine = eq.use('landmine');
   landmine.root.rotation.y = Math.PI;
   landmine.root.position.set(pivotX, 0, pivotZ - 0.78);

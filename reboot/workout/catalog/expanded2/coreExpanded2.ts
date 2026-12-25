@@ -838,10 +838,15 @@ export const CORE_EXPANDED2_SPECS = [
     breathingCue:
       'Exhale as you float the leg up and point the toes; inhale smoothly as you rock back and lower.',
     commonMistake: 'Arching the lower back to kick the leg higher than true hip extension allows.',
-    phaseLabels: ['High Plank', 'Lift Leg', 'Ankle Rock', 'Switch Smooth'],
-    focusY: 0.46,
+    phaseLabels: [
+      'Lift One Leg, Rock the Ankle',
+      'Lower Softly',
+      'Lift Other Leg, Rock the Ankle',
+      'Lower Softly',
+    ],
+    focusY: 0.4,
     cameraRadius: 3.2,
-    motion: { family: 'old_core_carry', posture: 'plank_high' },
+    motion: { family: 'core_carry', posture: 'plank_leg_pull', loopSec: 8 },
   },
   {
     id: 'pilates_leg_pull_back',
@@ -898,10 +903,10 @@ export const CORE_EXPANDED2_SPECS = [
       'Inhale as you press up into the sweeping overhead rainbow arch and exhale slowly as you return down.',
     commonMistake:
       'Allowing the supporting shoulder to creep up toward the ear or rotating the hips forward.',
-    phaseLabels: ['Side Perch', 'Press & Arch', 'Rainbow Hold', 'Control Return'],
-    focusY: 0.56,
-    cameraRadius: 3.2,
-    motion: { family: 'old_core_carry', posture: 'plank_side' },
+    phaseLabels: ['Press & Arch', 'Rainbow Hold', 'Control Return', 'Side Perch'],
+    focusY: 0.55,
+    cameraRadius: 3.4,
+    motion: { family: 'core_carry', posture: 'side_bend' },
   },
   {
     id: 'pilates_open_leg_rocker_full',
@@ -3843,8 +3848,8 @@ export const CORE_EXPANDED2_SPECS = [
       'Leaving the hips piked backward instead of driving the pelvis fully forward in line with the torso.',
     phaseLabels: ['Bend Knees 90°', 'Hinge Forward', 'Hold 10s', 'Hinge Back'],
     focusY: 0.44,
-    cameraRadius: 3.0,
-    motion: { family: 'old_core_carry', posture: 'plank_side', isHold: true, rom: 0.8 },
+    cameraRadius: 3,
+    motion: { family: 'core_carry', posture: 'side_knees_hold' },
   },
   {
     id: 'mcgill_side_bridge_staggered',
@@ -3874,9 +3879,9 @@ export const CORE_EXPANDED2_SPECS = [
     commonMistake:
       'Letting the top hip roll forward toward the mat or letting the shoulder collapse upward.',
     phaseLabels: ['Heel-to-Toe', 'Lift Straight', 'Lock Ribs', 'Controlled Rest'],
-    focusY: 0.48,
+    focusY: 0.46,
     cameraRadius: 3.2,
-    motion: { family: 'old_core_carry', posture: 'plank_side', isHold: true },
+    motion: { family: 'core_carry', posture: 'side_staggered' },
   },
   {
     id: 'mcgill_side_bridge_clamshell',
@@ -3903,10 +3908,10 @@ export const CORE_EXPANDED2_SPECS = [
     breathingCue:
       'Exhale as you lift the hips and open the top knee; inhale smoothly on the controlled return.',
     commonMistake: 'Rolling the top pelvis backward to fake higher knee lift.',
-    phaseLabels: ['Lift Bridge', 'Open Top Knee', 'Pause 2s', 'Lower Clean'],
-    focusY: 0.46,
+    phaseLabels: ['Lift Bridge, Open Knee', 'Pause 2s', 'Lower Clean', 'Reset on the Mat'],
+    focusY: 0.44,
     cameraRadius: 3.1,
-    motion: { family: 'old_core_carry', posture: 'plank_side', rom: 0.85 },
+    motion: { family: 'core_carry', posture: 'side_bridge_clam' },
   },
   {
     id: 'mcgill_side_bridge_hip_hinge',
@@ -3935,9 +3940,10 @@ export const CORE_EXPANDED2_SPECS = [
     commonMistake:
       'Dropping the hip straight vertically downward and bending the lower back sideways.',
     phaseLabels: ['Hinge Rearward', 'Light Touch', 'Thrust Forward', 'Pause Rigid'],
-    focusY: 0.48,
-    cameraRadius: 3.2,
-    motion: { family: 'old_core_carry', posture: 'plank_side' },
+    focusY: 0.46,
+    cameraRadius: 3.3,
+    threeQuarterTheta: 1.0,
+    motion: { family: 'core_carry', posture: 'side_hip_hinge' },
   },
   {
     id: 'mcgill_bird_dog_fist_clench',
@@ -4298,10 +4304,10 @@ export const CORE_EXPANDED2_SPECS = [
       'Exhale smoothly through the forward press and overhead raise; inhale cleanly returning to the chest.',
     commonMistake:
       'Arching the lower back or letting the band pull the hands off centerline overhead.',
-    phaseLabels: ['Press Out', 'Raise Overhead', 'Lock Ribs', 'Return Chest'],
-    focusY: 0.96,
-    cameraRadius: 3.2,
-    motion: { family: 'old_core_carry', posture: 'pallof_standing', equip: 'band_mid' },
+    phaseLabels: ['Press Out', 'Raise Overhead, Ribs Locked', 'Lower to Chest', 'Hands to Sternum'],
+    focusY: 1.05,
+    cameraRadius: 4,
+    motion: { family: 'core_carry', posture: 'pallof_overhead_band', loopSec: 6.5 },
   },
   {
     id: 'pallof_cable_tall_kneel_iso',
@@ -4334,14 +4340,9 @@ export const CORE_EXPANDED2_SPECS = [
       'Take slow, deliberate lateral-rib breaths without allowing the cable to drift toward the stack.',
     commonMistake: 'Leaning the hips away from the cable machine to cheat the rotational torque.',
     phaseLabels: ['Tall Kneel', 'Press Center', 'Freeze Hold', 'Control In'],
-    focusY: 0.78,
-    cameraRadius: 3.1,
-    motion: {
-      family: 'old_core_carry',
-      posture: 'pallof_kneeling',
-      equip: 'cable_d',
-      isHold: true,
-    },
+    focusY: 0.7,
+    cameraRadius: 3.4,
+    motion: { family: 'core_carry', posture: 'pallof_tall_hold_cable' },
   },
   {
     id: 'pallof_band_half_kneel_iso',
@@ -4375,14 +4376,9 @@ export const CORE_EXPANDED2_SPECS = [
     commonMistake:
       'Letting the front knee cave inward or twisting the shoulders back toward the band.',
     phaseLabels: ['Half-Kneel Set', 'Press Forward', 'Squeeze Glute', 'Hold Square'],
-    focusY: 0.78,
-    cameraRadius: 3.1,
-    motion: {
-      family: 'old_core_carry',
-      posture: 'pallof_kneeling',
-      equip: 'band_mid',
-      isHold: true,
-    },
+    focusY: 0.7,
+    cameraRadius: 3.4,
+    motion: { family: 'core_carry', posture: 'pallof_half_hold_band' },
   },
   {
     id: 'pallof_split_stance_band',
@@ -4413,10 +4409,10 @@ export const CORE_EXPANDED2_SPECS = [
     breathingCue:
       'Exhale cleanly through the press and two-second hold; inhale as hands return to center chest.',
     commonMistake: 'Letting the lead knee drift sideways as the band tension peaks at arm lockout.',
-    phaseLabels: ['Split Stance', 'Press Straight', 'Hold 2s', 'Return Center'],
-    focusY: 0.96,
-    cameraRadius: 3.2,
-    motion: { family: 'old_core_carry', posture: 'pallof_standing', equip: 'band_mid' },
+    phaseLabels: ['Press Straight', 'Hold 2s', 'Return Center', 'Split Stance'],
+    focusY: 0.9,
+    cameraRadius: 3.7,
+    motion: { family: 'core_carry', posture: 'pallof_split_band' },
   },
   {
     id: 'pallof_band_circle_stir',
@@ -4443,10 +4439,10 @@ export const CORE_EXPANDED2_SPECS = [
     breathingCue:
       'Keep steady rhythmic breaths across each circle without breaking abdominal tension.',
     commonMistake: 'Drawing huge sloppy loops that bend the elbows or twist the torso.',
-    phaseLabels: ['Extend Straight', 'Circle Up', 'Arc Out', 'Hold Center'],
-    focusY: 0.96,
-    cameraRadius: 3.2,
-    motion: { family: 'old_core_carry', posture: 'pallof_standing', equip: 'band_mid' },
+    phaseLabels: ['Circle One Way', 'Hold Center', 'Circle Back', 'Hold Center'],
+    focusY: 0.9,
+    cameraRadius: 3.7,
+    motion: { family: 'core_carry', posture: 'pallof_circle_band', loopSec: 8 },
   },
   {
     id: 'pallof_band_lateral_stepout',
@@ -4473,10 +4469,11 @@ export const CORE_EXPANDED2_SPECS = [
     breathingCue:
       'Exhale cleanly as you step outward into peak tension and inhale stepping back toward the anchor.',
     commonMistake: 'Letting the hands drift back toward the anchor as the band stretches tighter.',
-    phaseLabels: ['Lock Extended', 'Step Away', 'Peak Hold', 'Step Return'],
-    focusY: 0.96,
-    cameraRadius: 3.3,
-    motion: { family: 'old_core_carry', posture: 'pallof_standing', equip: 'band_mid' },
+    phaseLabels: ['Step Away', 'Peak Hold', 'Step Return', 'Lock Extended'],
+    focusY: 0.9,
+    cameraRadius: 4,
+    threeQuarterTheta: 0.4,
+    motion: { family: 'core_carry', posture: 'pallof_stepout_band', loopSec: 6 },
   },
   {
     id: 'pallof_single_leg_balance_press',
@@ -4503,10 +4500,10 @@ export const CORE_EXPANDED2_SPECS = [
     breathingCue:
       'Exhale smoothly through the press while maintaining quiet ankle and hip alignment.',
     commonMistake: 'Rotating the standing knee inward or hopping off balance as the cable extends.',
-    phaseLabels: ['Root One Foot', 'Press Out', 'Balance 2s', 'Draw Center'],
-    focusY: 0.98,
-    cameraRadius: 3.2,
-    motion: { family: 'old_core_carry', posture: 'pallof_standing', equip: 'cable_d' },
+    phaseLabels: ['Press Out', 'Balance 2s', 'Draw Center', 'Root One Foot'],
+    focusY: 0.9,
+    cameraRadius: 3.7,
+    motion: { family: 'core_carry', posture: 'pallof_single_leg_cable' },
   },
   {
     id: 'pallof_vertical_cable_press',
@@ -4524,19 +4521,19 @@ export const CORE_EXPANDED2_SPECS = [
     tags: ['pallof', 'cable', 'diagonal', 'anti-rotation', 'anti-lateral-flexion'],
     spatialMotion: 'stationary',
     description:
-      'Angled high-pulley Pallof press resisting both horizontal rotation and downward diagonal pull so the obliques and anterior core stabilize across multiple axes.',
+      'Angled high-pulley Pallof press resisting both rotation and the upward diagonal pull so the obliques and anterior core stabilize across multiple axes.',
     formCues: [
       'Set the pulley above shoulder height and stand perpendicular with hands anchored tightly at the chest.',
-      'Press straight forward along a crisp horizontal path while resisting the upward-diagonal pull of the cable.',
+      'Press straight forward along a crisp horizontal path while resisting the up-and-sideways pull of the cable.',
       'Keep shoulders completely level and avoid leaning away from the cable column.',
     ],
     breathingCue:
       'Exhale cleanly on the press-out and inhale slowly while drawing back to the sternum.',
     commonMistake: 'Allowing the high cable angle to lift the inside shoulder toward the ear.',
-    phaseLabels: ['High Pulley', 'Press Level', 'Hold Square', 'Control Back'],
-    focusY: 0.96,
-    cameraRadius: 3.2,
-    motion: { family: 'old_core_carry', posture: 'pallof_standing', equip: 'cable_d' },
+    phaseLabels: ['Press Level', 'Hold Square', 'Control Back', 'High Pulley'],
+    focusY: 1,
+    cameraRadius: 4,
+    motion: { family: 'core_carry', posture: 'pallof_high_cable' },
   },
   {
     id: 'pallof_squat_hold_press',
@@ -4567,10 +4564,10 @@ export const CORE_EXPANDED2_SPECS = [
     breathingCue:
       'Exhale strongly during each forward press and inhale cleanly as hands draw back to the chest.',
     commonMistake: 'Letting the knees drift sideways toward the cable tower during the press.',
-    phaseLabels: ['Set Quarter Squat', 'Press Out', 'Lock 2s', 'Return Chest'],
-    focusY: 0.88,
-    cameraRadius: 3.2,
-    motion: { family: 'old_core_carry', posture: 'pallof_standing', equip: 'cable_d' },
+    phaseLabels: ['Press Out', 'Lock 2s', 'Return Chest', 'Set Quarter Squat'],
+    focusY: 0.9,
+    cameraRadius: 3.7,
+    motion: { family: 'core_carry', posture: 'pallof_squat_cable' },
   },
   {
     id: 'stir_the_pot_small_circles',
@@ -4656,9 +4653,9 @@ export const CORE_EXPANDED2_SPECS = [
     commonMistake:
       'Sitting the hips backward over the heels instead of keeping a straight knee-to-shoulder plank line.',
     phaseLabels: ['Kneel Straight', 'Brace Abs', 'Small Circles', 'Switch Direction'],
-    focusY: 0.52,
-    cameraRadius: 3.1,
-    motion: { family: 'old_core_carry', posture: 'plank_swiss_ball', rom: 0.75 },
+    focusY: 0.5,
+    cameraRadius: 3.2,
+    motion: { family: 'core_carry', posture: 'plank_ball_kneel_stir', loopSec: 6 },
   },
   {
     id: 'mcgill_forearm_plank_breathe',
@@ -4686,9 +4683,9 @@ export const CORE_EXPANDED2_SPECS = [
       'Take calm nasal inhales into the sides and back of the waist while maintaining firm anterior stiffness.',
     commonMistake: 'Grinding out sloppy multi-minute holds after form has already collapsed.',
     phaseLabels: ['Set Neutral', '360° Brace', 'Quality Hold', 'Fresh Reset'],
-    focusY: 0.42,
-    cameraRadius: 3.1,
-    motion: { family: 'old_core_carry', posture: 'plank_forearm', isHold: true },
+    focusY: 0.36,
+    cameraRadius: 3.2,
+    motion: { family: 'core_carry', posture: 'plank_forearm' },
   },
   {
     id: 'copenhagen_isometric_knees_bent',
@@ -5207,10 +5204,11 @@ export const CORE_EXPANDED2_SPECS = [
       'Exhale powerfully on the upward diagonal sweep and inhale as you coil smoothly back down.',
     commonMistake:
       'Letting momentum yank the torso backward into lumbar hyperextension at the top.',
-    phaseLabels: ['Coil Outside Hip', 'Pivot & Drive', 'Brake High', 'Coil Down'],
-    focusY: 0.96,
-    cameraRadius: 3.3,
-    motion: { family: 'old_core_carry', posture: 'woodchop', equip: 'medicine_ball', chopDir: -1 },
+    phaseLabels: ['Pivot & Drive', 'Brake High', 'Coil Down', 'Coil Outside Hip'],
+    focusY: 1,
+    cameraRadius: 4,
+    threeQuarterTheta: 0.14,
+    motion: { family: 'core_carry', posture: 'chop_low_high_ball' },
   },
   {
     id: 'med_ball_rotational_scoop_chop',
@@ -5314,10 +5312,21 @@ export const CORE_EXPANDED2_SPECS = [
     breathingCue:
       'Exhale explosively on every rapid drive through center and catch smoothly on each hip.',
     commonMistake: 'Keeping feet glued flat to the floor so rotational torque twists the knees.',
-    phaseLabels: ['Load Hip', 'Pivot & Snap', 'Whip Center', 'Catch Opposite'],
-    focusY: 0.96,
-    cameraRadius: 3.4,
-    motion: { family: 'old_core_carry', posture: 'landmine_rotation' },
+    phaseLabels: [
+      'Snap Hips, Whip Across',
+      'Catch on Hip',
+      'Snap Back Across',
+      'Catch Opposite Hip',
+    ],
+    focusY: 1,
+    cameraRadius: 4,
+    threeQuarterTheta: 0.5,
+    motion: {
+      family: 'core_carry',
+      posture: 'landmine_pivot_power',
+      loopSec: 2.8,
+      archetype: 'explosive_ballistic',
+    },
   },
   {
     id: 'band_anchored_russian_twist',

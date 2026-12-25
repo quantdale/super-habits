@@ -64,6 +64,9 @@ const PARTS = [
   'ramp',
   /** Wall bars behind the figure; the top rung stands out to z = 0 at 2.22 m. */
   'stallBars',
+  /** Floor-slider discs, 18 cm across, one for each hand. */
+  'sliderL',
+  'sliderR',
 ] as const;
 
 export type OddPart = (typeof PARTS)[number];
@@ -366,6 +369,10 @@ export function buildOddProps(m: EquipmentMaterials): OddPropsStation {
   slope.rotateY(-Math.PI / 2);
   slope.translate(0.25, 0, 0);
   addPart(parts.ramp, slope, m.woodMat);
+
+  for (const slider of [parts.sliderL, parts.sliderR]) {
+    addPart(slider, new THREE.CylinderGeometry(0.09, 0.09, 0.014, 28), m.rubberMat, 0, 0.007, 0);
+  }
 
   const { stallBars } = parts;
   for (const s of [-1, 1]) {
