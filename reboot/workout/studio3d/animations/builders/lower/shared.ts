@@ -172,6 +172,17 @@ export const bandBelowKnees = (eq: EquipmentSet, pose: RigPose) =>
 export const bandAroundAnkles = (eq: EquipmentSet, pose: RigPose) =>
   bandLoop(eq, pose, { from: 'ankle', along: 0.16, radius: 0.046, out: 0.034 });
 
+/** Mini-band loop wrapped over and under both forefeet. */
+export function bandAroundForefeet(eq: EquipmentSet, pose: RigPose) {
+  const { segments } = eq.use('resistanceBand');
+  const at = (side: Side, up: number) =>
+    pose[`foot${side}`].clone().add(v(signOf(side) * 0.05, up, 0.1));
+  const loop = [at('L', 0.082), at('R', 0.082), at('R', 0.008), at('L', 0.008)];
+  segments.forEach((segment, i) =>
+    positionSegmentBetween(segment, loop[i], loop[(i + 1) % loop.length]),
+  );
+}
+
 /** One band per side, from each bar end straight down to the floor. */
 export function bandsFromBar(eq: EquipmentSet, bar: THREE.Vector3, floorZ: number) {
   const { segments } = eq.use('resistanceBand');

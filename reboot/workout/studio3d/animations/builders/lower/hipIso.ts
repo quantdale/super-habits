@@ -13,6 +13,8 @@ import type { RigPose } from '@/reboot/workout/studio3d/rigTypes';
 import { applyLoad, hangArms } from '@/reboot/workout/studio3d/animations/builders/lower/loads';
 import {
   bandAroundAnkles,
+  bandAroundForefeet,
+  bandAroundKnees,
   bandThrough,
   clamp,
   dir,
@@ -248,9 +250,13 @@ export function evalBandWalk(spec: LowerSpec, ctx: ExerciseAnimContext) {
     const [lead, trail] = [during(t, 0.02, 0.38), during(t, 0.52, 0.9)];
     const middle = 0.15 * (lead + trail);
     const spread = 0.2 + 0.15 * (lead - trail);
-    const low = crossed ? 0.835 : 0.735;
+    const low = (crossed ? 0.835 : 0.735) - (spec.band === 'knees' ? 0.1 : 0);
     const sink = low - 0.02 * (lead - trail);
-    pose = trunkPose(sink, crossed ? -0.02 : -0.14, crossed ? 0.08 : 0.34);
+    pose = trunkPose(
+      sink,
+      crossed ? -0.02 : -0.14,
+      crossed ? 0.08 : spec.band === 'knees' ? 0.46 : 0.34,
+    );
     setFoot(pose, 'L', v(spread, 0.06 * Math.sin(Math.PI * lead), 0.02), undefined, v(0.2, 0.1, 1));
     setFoot(
       pose,
@@ -297,7 +303,9 @@ export function evalBandWalk(spec: LowerSpec, ctx: ExerciseAnimContext) {
       setHand(pose, side, at.add(v(s * 0.05, 0, 0)), v(s * 0.8, -0.6, 0));
       pose[`handPosture${side}`] = 'fist';
     }
-    bandAroundAnkles(eq, pose);
+    if (spec.band === 'forefoot') bandAroundForefeet(eq, pose);
+    else if (spec.band === 'knees') bandAroundKnees(eq, pose);
+    else bandAroundAnkles(eq, pose);
   }
   pose.headForward = dir(0, 0, 1);
   return { pose, phaseIndex, contraction01: 1, cycle01: t };

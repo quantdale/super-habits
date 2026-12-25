@@ -90,7 +90,28 @@ import {
   evalReverseNordic,
 } from '@/reboot/workout/studio3d/animations/builders/lower/nordics';
 
+import {
+  evalCandlestick,
+  evalDuckWalk,
+  evalFigureFour,
+  evalHipHike,
+  evalLandmineForwardLunge,
+  evalSplitHeelRaise,
+  evalStepPattern,
+  evalThreeWayLunge,
+  evalToeTap,
+} from '@/reboot/workout/studio3d/animations/builders/lower/legDrills';
+
 const EVALUATORS = {
+  candlestick_pistol: evalCandlestick,
+  duck_walk: evalDuckWalk,
+  figure_four_squat: evalFigureFour,
+  hip_hike: evalHipHike,
+  landmine_forward_lunge: evalLandmineForwardLunge,
+  split_heel_raise: evalSplitHeelRaise,
+  step_pattern: evalStepPattern,
+  three_way_lunge: evalThreeWayLunge,
+  toe_tap: evalToeTap,
   squat: evalSquat,
   hack_squat: evalHackSquat,
   pendulum_squat: evalPendulumSquat,
@@ -188,8 +209,24 @@ export type LowerSpec = {
   /** Rack pins catch the bar at the bottom, or block it from above. */
   pins?: boolean | 'above';
   kneeBand?: boolean | 'below';
-  /** A low block under the front foot, or a taller box for a step-up. */
-  platform?: boolean;
+  /** A low block under the front foot, or a taller, half-height or knee-height box for a step-up. */
+  platform?: boolean | 'low' | 'mid';
+  /** The free knee drives up to hip height on top of the box. */
+  kneeDrive?: boolean;
+  /** A backpack worn while the hands hold something else. */
+  pack?: boolean;
+  /** Routine on a step platform. */
+  pattern?: 'basic' | 'repeater' | 'poise' | 'pump';
+  /** Which band the figure works against, when it is not the usual one for the posture. */
+  band?: 'overhead' | 'underfoot' | 'knee_in' | 'forefoot' | 'knees';
+  /** Both feet come down for the way back up. */
+  bothUp?: boolean;
+  /** Both hands hold the back foot. */
+  twoHands?: boolean;
+  /** The moving foot glides on a floor slider. */
+  slider?: boolean;
+  /** One hand steadies on an upright dowel. */
+  staff?: boolean;
   /** Steps out from a narrow stand instead of keeping the feet wide. */
   stepOut?: boolean;
   /** Rings in the hands take part of the bodyweight. */

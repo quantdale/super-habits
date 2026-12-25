@@ -53,6 +53,8 @@ export type ExtraLoad =
   | 'tuck'
   /** Arms held out to both sides for balance. */
   | 'arms_out'
+  /** Backpack, with both hands on its shoulder straps. */
+  | 'pack'
   /** Hands stacked on the breastbone. */
   | 'prayer';
 
@@ -133,6 +135,11 @@ export function applyExtraLoad(eq: EquipmentSet, pose: RigPose, load: ExtraLoad,
         );
         pose[`handPosture${each}`] = 'fist';
       }
+      break;
+    case 'pack':
+      wearPart(eq, pose, 'pack');
+      both(0.135, -0.09, 0.165, [0.5, -1, -0.1]);
+      pose.handPostureL = pose.handPostureR = 'fist';
       break;
     case 'prayer':
       both(0.03, -0.03, 0.22, [0.8, -0.6, 0.1]);
@@ -217,6 +224,15 @@ export function holdSupport(
       break;
     }
   }
+}
+
+/** One hand on the top of an upright dowel that stands on the floor. */
+export function holdStaff(eq: EquipmentSet, pose: RigPose, side: Side, at: THREE.Vector3) {
+  setHand(pose, side, at, v(signOf(side) * 0.5, -0.8, -0.3));
+  const { root } = eq.use('mobilityDowel');
+  root.quaternion.setFromUnitVectors(v(1, 0, 0), v(0, 1, 0));
+  root.position.set(at.x, 0.76, at.z);
+  pose[`handGripAxis${side}`] = v(0, signOf(side), 0);
 }
 
 /** Chains hang from both bar ends and pile up on the floor as the bar comes down. */

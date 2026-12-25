@@ -4269,12 +4269,9 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       '1-Sec Top Poise',
       'Braked Descent',
     ],
-    motion: {
-      family: 'old_lower',
-      posture: 'step_up',
-      equip: 'none',
-      rom: 0.85,
-    },
+    cameraRadius: 3.4,
+    focusY: 0.98,
+    motion: { family: 'lower', posture: 'step_pattern', pattern: 'poise', loopSec: 9 },
   },
   {
     id: 'otago_stair_toe_tap_single_leg_stance_drill',
@@ -4311,12 +4308,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Feather Top Tap',
       'Controlled Floor Return',
     ],
-    motion: {
-      family: 'old_lower',
-      posture: 'step_up',
-      equip: 'none',
-      rom: 0.65,
-    },
+    motion: { family: 'lower', posture: 'toe_tap', loopSec: 5 },
   },
   {
     id: 'otago_seated_knee_extensor_quad_strengthener',
@@ -4752,7 +4744,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     unilateral: true,
     tags: ['liftmor', 'osteogenic', 'femoral-neck', 'step-up', 'spine-safe'],
     description:
-      'Spine-neutral LIFTMOR accessory step-up driving full unilateral body mass vertically through the femoral neck and hip joint while maintaining strict thoracic extension.',
+      'Bodyweight step-up onto a low box that loads one hip at a time while the breastbone stays lifted and the spine neutral.',
     formCues: [
       'Keep the breastbone lifted tall so zero thoracic rounding occurs as you load the top foot',
       'Press vertically through the entire planted sole to stand completely tall on the platform',
@@ -4761,17 +4753,14 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     breathingCue: 'Inhale before stepping up; exhale through braced abs during the vertical drive.',
     commonMistake: 'Rounding the upper back forward to look down at the box during the push.',
     phaseLabels: [
+      'Controlled Step Down',
       'Spine-Neutral Plant',
       'Vertical Femoral Drive',
       'Tall Hip Lockout',
-      'Controlled Step Down',
     ],
-    motion: {
-      family: 'old_lower',
-      posture: 'step_up',
-      equip: 'none',
-      rom: 0.72,
-    },
+    cameraRadius: 3.4,
+    focusY: 0.98,
+    motion: { family: 'lower', posture: 'step_up', platform: 'low' },
   },
   {
     id: 'liftmor_spine_safe_barbell_back_squat',
@@ -5047,7 +5036,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     unilateral: true,
     tags: ['liftmor', 'bone-loading', 'femoral-neck', 'step-up', 'dumbbells', 'unilateral'],
     description:
-      'Unilateral LIFTMOR femoral-neck builder carrying symmetrical dumbbells up onto a moderate box step to deliver high single-hip compressive and abductor-mediated bone strain.',
+      'Step-up onto a low box with a dumbbell in each hand, loading one hip at a time while the spine stays tall and neutral.',
     formCues: [
       'Plant the entire working foot on the box and keep torso proud with dumbbells quiet at your sides',
       'Drive through the top heel so the gluteus medius and maximus stabilize the single hip horizontally',
@@ -5058,17 +5047,14 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     commonMistake:
       'Letting the top knee dive inward or swinging the dumbbells forward for momentum.',
     phaseLabels: [
+      '3-Sec Controlled Lower',
       'Full Foot Plant',
       'Braced Single-Hip Drive',
       'Level Pelvis Stand',
-      '3-Sec Controlled Lower',
     ],
-    motion: {
-      family: 'old_lower',
-      posture: 'step_up',
-      equip: 'dumbbells',
-      rom: 0.8,
-    },
+    cameraRadius: 3.4,
+    focusY: 0.98,
+    motion: { family: 'lower', posture: 'step_up', platform: 'low', load: 'dumbbells' },
   },
 
   // =========================================================================
@@ -6163,12 +6149,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       '1-Sec High Forefoot',
       'Controlled Brush Lower',
     ],
-    motion: {
-      family: 'old_lower',
-      posture: 'lunge_static_split',
-      equip: 'none',
-      rom: 0.65,
-    },
+    motion: { family: 'lower', posture: 'split_heel_raise' },
   },
   {
     id: 'clinical_soleus_rtr_split_squat_loaded_heel_float_hold',
@@ -6206,13 +6187,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Stack Torso Upright',
       '45-Sec Co-Load Hold',
     ],
-    motion: {
-      family: 'old_lower',
-      posture: 'lunge_static_split',
-      equip: 'dumbbells',
-      isHold: true,
-      rom: 0.72,
-    },
+    motion: { family: 'lower', posture: 'split_heel_raise', load: 'dumbbells', isHold: true },
   },
   {
     id: 'clinical_soleus_rtr_slant_board_bent_knee_eccentric',

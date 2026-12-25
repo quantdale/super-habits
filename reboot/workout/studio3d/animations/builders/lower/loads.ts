@@ -20,6 +20,7 @@ import { solveArm } from '@/reboot/workout/studio3d/rigSolver';
 import type { RigPose, Side } from '@/reboot/workout/studio3d/rigTypes';
 import {
   clamp,
+  lerp,
   onChest,
   setHand,
   signOf,
@@ -78,6 +79,9 @@ export type LowerLoad =
   | 'trap_bar'
   | 'landmine_chest'
   | 'landmine_shoulder'
+  /** Landmine held off the chest on longer arms at the top; the second one in a single hand. */
+  | 'landmine_arms'
+  | 'landmine_arm'
   | ExtraLoad;
 
 const SIDES = ['L', 'R'] as const;
@@ -394,6 +398,26 @@ export function applyLoad(
       clampPoseArms(pose);
       landmineTo(eq, midHands(), landminePivotZ);
       break;
+    case 'landmine_arms':
+      both(0.055, lerp(-0.14, 0.05, depth), lerp(0.38, 0.29, depth), [1, -0.55, 0]);
+      clampPoseArms(pose);
+      landmineTo(eq, midHands(), landminePivotZ);
+      break;
+    case 'landmine_arm': {
+      const s = signOf(side);
+      const free = side === 'L' ? 'R' : 'L';
+      setHand(
+        pose,
+        side,
+        onChest(pose, s * 0.2, lerp(-0.1, 0.03, depth), lerp(0.36, 0.17, depth)),
+        v(s * 0.4, -0.9, 0),
+      );
+      setHand(pose, free, onChest(pose, -s * 0.5, -0.24, 0.1), v(-s * 0.4, -0.5, -0.8));
+      pose[`handPosture${free}`] = 'neutral';
+      clampPoseArms(pose);
+      landmineTo(eq, pose[`hand${side}`], landminePivotZ);
+      break;
+    }
     case 'landmine_shoulder': {
       const s = signOf(side);
       setHand(pose, side, onChest(pose, s * 0.17, 0.0, 0.17), v(s * 0.5, -0.9, 0.1));
@@ -441,6 +465,16 @@ export const LANDMINE_HOLD = 1.52;
 
 /** World z of the landmine pivot, ahead of the figure. */
 export const LANDMINE_PIVOT_Z = 1.28;
+
+/** Swings the landmine round a fixed pivot, for a chest that travels sideways as well. */
+export function landmineAround(eq: EquipmentSet, tip: THREE.Vector3, pivotZ: number) {
+  const landmine = eq.use('landmine');
+  const flat = v(tip.x, 0, tip.z - pivotZ);
+  const away = flat.length();
+  landmine.root.rotation.y = Math.atan2(flat.x, flat.z);
+  landmine.root.position.set(0, 0, pivotZ).addScaledVector(flat, 0.78 / away);
+  positionLandmineTo(landmine, v(0, tip.y, away - 0.78));
+}
 
 /** Swings the landmine, anchored on the floor ahead of the figure, so its end reaches `tip`. */
 export function landmineTo(eq: EquipmentSet, tip: THREE.Vector3, pivotZ = LANDMINE_PIVOT_Z) {
