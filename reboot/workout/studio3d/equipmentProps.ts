@@ -788,40 +788,24 @@ export function buildTurfTrack(m: EquipmentMaterials): TurfTrackProp {
   return { root, lane, stripes, grid };
 }
 
-/** 18. Flat Speed & Footwork Agility Ladder (7 rungs spaced 0.42m along Z, flush soft strips) */
+/** 18. Flat Speed & Footwork Agility Ladder: 7 raised rungs spaced 0.42m along Z between two straps */
 export function buildAgilityLadder(m: EquipmentMaterials): AgilityLadderProp {
   const root = new THREE.Group();
   for (const sx of [-0.24, 0.24]) {
-    addPart(
-      root,
-      new THREE.PlaneGeometry(0.028, 2.58),
-      m.matFloorMat,
-      sx,
-      0.0135,
-      0,
-      -Math.PI / 2,
-      0,
-      0,
-      false,
-      true,
-    );
+    addPart(root, new THREE.BoxGeometry(0.034, 0.01, 2.94), m.ladderMat, sx, 0.019, 0);
   }
   const rungs: THREE.Mesh[] = [];
   for (let i = 0; i < 7; i++) {
-    const rung = addPart(
-      root,
-      new THREE.PlaneGeometry(0.5, 0.036),
-      m.stitchMat,
-      0,
-      0.014,
-      -1.26 + i * 0.42,
-      -Math.PI / 2,
-      0,
-      0,
-      false,
-      true,
+    rungs.push(
+      addPart(
+        root,
+        createSmoothRoundedBox(0.5, 0.014, 0.042, 0.005, 1),
+        m.ladderMat,
+        0,
+        0.022,
+        -1.26 + i * 0.42,
+      ),
     );
-    rungs.push(rung);
   }
   return { root, rungs };
 }
