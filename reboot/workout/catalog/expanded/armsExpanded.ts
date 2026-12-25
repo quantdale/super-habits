@@ -5253,13 +5253,14 @@ export const ARMS_EXPANDED_SPECS = [
     commonMistake:
       'Peeling the heels of your palms off the mat instead of stopping at your current mobility limit.',
     phaseLabels: ['LEAN BACK', 'FLEXOR STRETCH', 'ROCK FORWARD', 'UNLOAD WRISTS'],
-    focusY: 0.45,
-    cameraRadius: 3.2,
+    focusY: 0.4,
+    cameraRadius: 2.6,
+    threeQuarterTheta: 1,
     motion: {
       family: 'mobility_balance',
-      kind: 'stretch_kneeling_wrist',
-      rom: 1.0,
-      archetype: 'mobility_flow',
+      kind: 'kneeling_wrists',
+      variant: 'flexor_rock',
+      loopSec: 6,
     },
   },
   {

@@ -1721,52 +1721,11 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     pelvis: [0, 0.053, 0],
   },
   standing_overhead_triceps_stretch: {
-    chest: [0, 0, 0.03],
-    pelvis: [0, 0, -0.03],
-  },
-  standing_cross_body_posterior_shoulder_stretch: {
-    chest: [-0.015, -0.008, -0.038],
-    pelvis: [-0.015, 0, 0],
-  },
-  half_kneeling_rear_foot_grab_quad_stretch: {
-    footR: [-0.015, 0, 0.06],
-  },
-  kneeling_quad_lean_back_stretch: {
-    footR: [-0.015, 0, 0.06],
+    chest: [0, 0, 0.053],
+    head: [0, -0.06, 0],
   },
   supine_t_arm_lumbar_spinal_twist: {
-    footL: [-0.045, 0, -0.008],
-    footR: [0.038, 0, 0.007],
-  },
-  banded_ankle_anterior_glide_distraction: {
-    footR: [0, 0, 0.007],
-  },
-  side_to_side_frontal_leg_swings: {
-    footR: [0, 0, 0.03],
-  },
-  dynamic_ankle_dorsiflexion_lunge_rocks: {
-    footR: [0, 0, 0.007],
-  },
-  supine_leg_whip_thoracic_twist: {
-    kneeL: [0, 0, -0.07],
-  },
-  yoga_block_seated_pike_hover_lifts: {
-    pelvis: [0, 0.007, -0.053],
-    chest: [0, -0.008, 0],
-    footL: [0, 0.001, 0],
-    footR: [0, 0.001, 0],
-  },
-  single_leg_medicine_ball_wall_catch: {
-    chest: [0, 0, -0.015],
-  },
-  single_leg_medicine_ball_rotation_balance: {
-    chest: [0, 0, -0.015],
-  },
-  single_leg_medicine_ball_figure_eight: {
-    chest: [0, 0, -0.015],
-  },
-  foam_roller_latissimus_dorsi_roll: {
-    chest: [0, 0.06, 0],
+    chest: [0, 0.023, 0],
   },
   cross_arm_front_squat: {
     handL: [0.015, 0.023, 0],
@@ -2661,5 +2620,221 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     pelvis: [0, 0, -0.015],
     chest: [0, 0.015, -0.015],
     handR: [0, 0.03, 0],
+  },
+  dumbbell_clock_lunge: {
+    handR: [-0.06, 0, 0],
+    footR: [0.015, 0, 0],
+    handL: [0, 0, 0.045],
+  },
+  quadruped_banded_donkey_kick: {
+    kneeR: [-0.3, 0, 0],
+  },
+  slant_board_bent_knee_soleus_stretch: {
+    footL: [0, 0.045, 0],
+    footR: [0, 0.045, 0],
+    pelvis: [0, 0.023, 0],
+    chest: [0, 0.009, -0.001],
+  },
+  standing_overhead_lat_side_bend_stretch: {
+    head: [0, 0, -0.053],
+  },
+  standing_upper_trapezius_lateral_neck_stretch: {
+    head: [0, 0, 0.06],
+    elbowR: [0, 0, -0.6],
+  },
+  standing_crossed_leg_it_band_hamstring_stretch: {
+    footR: [0, 0, -0.053],
+  },
+  seated_pretzel_spinal_twist: {
+    kneeL: [-0.6, -0.45, 0],
+  },
+  seated_glute_cross_knee_hug: {
+    elbowR: [0, 0, -0.6],
+    footL: [-0.06, 0, 0],
+  },
+  elevated_kneeling_hamstring_stretch: {
+    elbowL: [-0.53, 0, 0],
+  },
+  supine_pnf_contract_relax_glute_stretch: {
+    footL: [0.053, 0, 0],
+  },
+  supine_pnf_hold_relax_adductor_stretch: {
+    pelvis: [0, 0, 0.015],
+    footL: [0.06, 0, 0],
+    footR: [-0.06, 0, 0],
+  },
+  supine_happy_baby_hip_opener: {
+    pelvis: [0, -0.016, -0.001],
+    chest: [0, 0.023, -0.008],
+  },
+  prone_floor_pec_stretch_straight_arm: {
+    pelvis: [0, 0.045, 0],
+    chest: [0, 0.015, 0],
+    footL: [-0.053, 0, 0],
+    footR: [0.06, 0, 0],
+  },
+  prone_cactus_pec_stretch: {
+    pelvis: [0, 0.045, -0.007],
+    chest: [0, 0.06, -0.022],
+    footL: [-0.053, 0, 0],
+    footR: [0.06, 0, 0],
+  },
+  prone_quad_heel_to_glute_stretch: {
+    chest: [0, 0.023, 0],
+  },
+  side_reaching_childs_pose_lat_focus: {
+    chest: [0, 0.03, 0],
+    footL: [-0.038, 0, 0],
+  },
+  squat_to_stand_hamstring_opener: {
+    pelvis: [0, 0, -0.06],
+    footL: [-0.023, 0, -0.007],
+    footR: [0.023, 0, -0.007],
+  },
+  walking_worlds_greatest_lunge_flow: {
+    kneeL: [0.38, 0, 0],
+    kneeR: [-0.38, 0, 0],
+  },
+  dynamic_inchworm_to_cobra_flow: {
+    pelvis: [0, 0.03, 0.053],
+    chest: [0, 0.015, 0.045],
+    footL: [0.016, 0, 0.046],
+    footR: [-0.023, 0.007, 0.053],
+  },
+  downward_dog_to_cobra_wave: {
+    pelvis: [0, 0, 0.015],
+  },
+  standing_dowel_behind_back_hinge_check: {
+    elbowL: [0, 0, -0.38],
+    elbowR: [0, 0, -0.38],
+    handL: [0, -0.038, 0],
+  },
+  deep_squat_alternating_thoracic_reach: {
+    pelvis: [0, -0.001, -0.018],
+    chest: [0, -0.002, 0.003],
+  },
+  deep_squat_overhead_arm_lift: {
+    pelvis: [0, -0.053, 0.06],
+    chest: [0, -0.03, 0],
+    footL: [0.023, 0, 0.015],
+    footR: [-0.023, 0, 0.015],
+  },
+  slant_board_dynamic_calf_pulses: {
+    pelvis: [0, 0, -0.038],
+    footL: [0, 0, -0.06],
+    footR: [0, 0, -0.06],
+    kneeL: [0.6, 0, 0],
+    kneeR: [-0.6, 0, 0],
+  },
+  side_lying_shoulder_cars: {
+    pelvis: [0, 0.023, -0.015],
+    chest: [0, 0.053, 0.015],
+  },
+  seated_thoracic_spine_cars: {
+    kneeL: [0, 0.45, 0],
+  },
+  side_lying_hip_cars: {
+    pelvis: [0, 0.03, 0.015],
+    chest: [0, 0.053, 0.016],
+  },
+  prone_hip_internal_rotation_lift_offs: {
+    chest: [0, 0.016, 0],
+  },
+  star_excursion_posterolateral_reach: {
+    footR: [0, 0, -0.053],
+  },
+  eight_point_compass_clock_foot_taps: {
+    kneeR: [0.6, 0, 0],
+  },
+  balance_pad_single_leg_mini_squat: {
+    footL: [0.06, 0.053, 0.037],
+    pelvis: [-0.001, 0.007, -0.053],
+    chest: [-0.001, 0, -0.001],
+  },
+  single_leg_dumbbell_overhead_press_balance: {
+    chest: [0, 0, -0.038],
+  },
+  single_leg_kettlebell_rack_balance_hold: {
+    chest: [0, 0, -0.06],
+    handL: [0.03, 0.06, 0],
+    elbowL: [0.3, 0, 0],
+  },
+  foam_roller_it_band_lateral_thigh_roll: {
+    footL: [0, 0.03, 0],
+    elbowL: [0.38, 0.6, 0],
+    kneeL: [0, 0.3, -0.6],
+    pelvis: [0, 0.03, 0.015],
+    chest: [0, -0.015, 0],
+  },
+  foam_roller_adductor_inner_thigh_roll: {
+    pelvis: [0.007, 0.008, 0.015],
+    chest: [0.007, 0.06, 0.015],
+    footR: [0, 0.008, 0],
+  },
+  foam_roller_hip_flexor_tfl_roll: {
+    chest: [0, 0.06, 0.007],
+    elbowL: [0.23, 0, 0],
+    pelvis: [0, 0, 0.007],
+  },
+  foam_roller_low_back_erector_release: {
+    pelvis: [0, 0.03, 0.023],
+  },
+  foam_roller_peroneal_outer_calf_roll: {
+    footL: [0, 0.06, 0],
+    elbowL: [0.3, 0, 0],
+    kneeL: [0, 0.3, 0],
+  },
+  lacrosse_ball_tfl_hip_pocket_release: {
+    elbowL: [0.46, 0.6, 0.6],
+  },
+  lacrosse_ball_quad_vmo_trigger_release: {
+    chest: [0, 0.06, 0.015],
+    elbowL: [0.45, 0, 0],
+    elbowR: [-0.45, 0, 0],
+    pelvis: [0, 0, 0.015],
+  },
+  lacrosse_ball_lat_teres_major_release: {
+    chest: [-0.023, 0, 0],
+    pelvis: [-0.023, 0, 0],
+  },
+  supine_90_90_diaphragmatic_breathing: {
+    footL: [0, 0.03, 0],
+    footR: [0, 0.03, 0],
+  },
+  crocodile_prone_diaphragmatic_breathing: {
+    chest: [0, 0.016, 0],
+  },
+  seated_4_4_4_4_box_breathing: {
+    kneeL: [0, 0.3, 0],
+  },
+  seated_4_7_8_parasympathetic_breathing: {
+    kneeL: [0, 0.3, 0],
+  },
+  supine_physiological_sigh_breathing: {
+    footL: [0, 0.03, 0],
+    footR: [0, 0.03, 0],
+  },
+  supine_constructive_rest_pose: {
+    kneeL: [0.23, 0, 0],
+    kneeR: [-0.23, 0, 0],
+  },
+  seated_gentle_neck_shoulder_unwind: {
+    kneeL: [0, 0.3, 0],
+  },
+  side_lying_rib_expansion_breathing: {
+    pelvis: [0, 0.023, 0],
+    chest: [0, 0.053, 0],
+  },
+  post_lift_lower_body_decompression_hold: {
+    pelvis: [0, 0.023, 0],
+    footL: [0, 0.053, 0],
+    footR: [0, 0.053, 0],
+  },
+  seated_cadence_coherence_breathing: {
+    kneeL: [0, 0.3, 0],
+  },
+  evening_downregulation_nasal_cooldown: {
+    footL: [0, 0.03, 0],
+    footR: [0, 0.03, 0],
   },
 };
