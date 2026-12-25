@@ -16,9 +16,9 @@ function normalizeName(text: string): string {
     .trim();
 }
 
-describe('workout exercise library quality (2,048 exercises)', () => {
-  it('contains exactly 2,048 exercises with unique ids, animIds, and canonical names', () => {
-    assert.equal(EXERCISE_LIBRARY.length, 2048);
+describe('workout exercise library quality (4,096 exercises)', () => {
+  it('contains exactly 4,096 exercises with unique ids, animIds, and canonical names', () => {
+    assert.equal(EXERCISE_LIBRARY.length, 4096);
 
     const seenIds = new Set<string>();
     const seenAnimIds = new Set<string>();
@@ -111,27 +111,27 @@ describe('workout exercise library quality (2,048 exercises)', () => {
     }
 
     // Verify rich representation across all requested disciplines
-    assert.ok((byStyle.get('Strength') ?? 0) >= 200, 'Strength coverage');
-    assert.ok((byStyle.get('Hypertrophy') ?? 0) >= 400, 'Hypertrophy coverage');
-    assert.ok((byStyle.get('Calisthenics') ?? 0) >= 120, 'Calisthenics coverage');
-    assert.ok((byStyle.get('Power') ?? 0) >= 100, 'Power coverage');
-    assert.ok((byStyle.get('Conditioning') ?? 0) >= 100, 'Conditioning coverage');
-    assert.ok((byStyle.get('Agility') ?? 0) >= 80, 'Agility coverage');
-    assert.ok((byStyle.get('Mobility') ?? 0) >= 180, 'Mobility coverage');
-    assert.ok((byStyle.get('Stability') ?? 0) >= 150, 'Stability coverage');
-    assert.ok((byStyle.get('Recovery') ?? 0) >= 80, 'Recovery coverage');
+    assert.ok((byStyle.get('Strength') ?? 0) >= 500, 'Strength coverage');
+    assert.ok((byStyle.get('Hypertrophy') ?? 0) >= 800, 'Hypertrophy coverage');
+    assert.ok((byStyle.get('Calisthenics') ?? 0) >= 400, 'Calisthenics coverage');
+    assert.ok((byStyle.get('Power') ?? 0) >= 300, 'Power coverage');
+    assert.ok((byStyle.get('Conditioning') ?? 0) >= 350, 'Conditioning coverage');
+    assert.ok((byStyle.get('Agility') ?? 0) >= 150, 'Agility coverage');
+    assert.ok((byStyle.get('Mobility') ?? 0) >= 450, 'Mobility coverage');
+    assert.ok((byStyle.get('Stability') ?? 0) >= 450, 'Stability coverage');
+    assert.ok((byStyle.get('Recovery') ?? 0) >= 350, 'Recovery coverage');
 
     const requiredPatterns: [MovementPattern, number][] = [
-      ['Tendon & Isometric', 50],
-      ['Balance & Coordination', 40],
-      ['Static Stretch', 40],
-      ['Dynamic Stretch', 30],
-      ['Agility & Footwork', 60],
-      ['Plyometric', 60],
-      ['Sport Drill', 35],
-      ['Locomotion', 30],
-      ['Warm-Up & Recovery', 40],
-      ['Carry', 25],
+      ['Tendon & Isometric', 250],
+      ['Balance & Coordination', 120],
+      ['Static Stretch', 100],
+      ['Dynamic Stretch', 60],
+      ['Agility & Footwork', 120],
+      ['Plyometric', 120],
+      ['Sport Drill', 150],
+      ['Locomotion', 90],
+      ['Warm-Up & Recovery', 100],
+      ['Carry', 45],
     ];
     for (const [pattern, minCount] of requiredPatterns) {
       assert.ok(
@@ -141,13 +141,23 @@ describe('workout exercise library quality (2,048 exercises)', () => {
     }
 
     assert.ok(
-      dynamicSpatialCount >= 250,
-      `expected >= 250 dynamic spatial exercises, got ${dynamicSpatialCount}`,
+      dynamicSpatialCount >= 750,
+      `expected >= 750 dynamic spatial exercises, got ${dynamicSpatialCount}`,
     );
 
-    // Spot-check search & tag filtering across newly expanded disciplines
-    assert.ok(filterExerciseLibrary({ query: 'agility ladder' }).length >= 20);
-    assert.ok(filterExerciseLibrary({ query: 'tendon' }).length >= 20);
-    assert.ok(filterExerciseLibrary({ query: 'slant board' }).length >= 10);
+    // Spot-check search & tag filtering across Wave 1 + Wave 2 disciplines
+    assert.ok(filterExerciseLibrary({ query: 'agility ladder' }).length >= 30);
+    assert.ok(filterExerciseLibrary({ query: 'tendon' }).length >= 250);
+    assert.ok(filterExerciseLibrary({ query: 'slant board' }).length >= 25);
+    assert.ok(filterExerciseLibrary({ query: 'yoga' }).length >= 150);
+    assert.ok(filterExerciseLibrary({ query: 'pilates' }).length >= 60);
+    assert.ok(filterExerciseLibrary({ query: 'chair' }).length >= 150);
+    assert.ok(filterExerciseLibrary({ query: 'animal flow' }).length >= 55);
+    assert.ok(filterExerciseLibrary({ query: 'kettlebell' }).length >= 250);
+    assert.ok(filterExerciseLibrary({ query: 'mace' }).length >= 20);
+    assert.ok(filterExerciseLibrary({ query: 'muay thai' }).length >= 20);
+    assert.ok(filterExerciseLibrary({ query: 'boxing' }).length >= 60);
+    assert.ok(filterExerciseLibrary({ query: 'wrestling' }).length >= 30);
+    assert.ok(filterExerciseLibrary({ query: 'rehab' }).length >= 300);
   });
 });

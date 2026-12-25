@@ -340,7 +340,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
   {
     id: 'klokov_wide_grip_press',
     name: 'Klokov Snatch-Grip Overhead Press',
-    aliases: ['klokov press', 'snatch grip behind the neck press', 'wide snatch overhead press'],
+    aliases: ['wide snatch overhead press'],
     bodyPart: 'shoulders',
     equipment: 'barbell',
     trainingStyle: 'Strength',
@@ -374,7 +374,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
   {
     id: 'viking_landmine_press',
     name: 'Standing Two-Hand Viking Landmine Press',
-    aliases: ['two hand landmine press', 'standing landmine press', 'viking press'],
+    aliases: ['standing landmine press', 'viking press'],
     bodyPart: 'shoulders',
     equipment: 'landmine',
     trainingStyle: 'Strength',
@@ -409,11 +409,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
   {
     id: 'standing_single_arm_landmine_press',
     name: 'Standing Single-Arm Landmine Press',
-    aliases: [
-      'one arm standing landmine press',
-      'unilateral landmine press',
-      'single arm landmine ohp',
-    ],
+    aliases: ['unilateral landmine press', 'single arm landmine ohp'],
     bodyPart: 'shoulders',
     equipment: 'landmine',
     trainingStyle: 'Strength',
@@ -450,11 +446,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
   {
     id: 'split_stance_landmine_press',
     name: 'Split-Stance Landmine Press',
-    aliases: [
-      'staggered stance landmine press',
-      'athletic landmine press',
-      'lunge stance landmine press',
-    ],
+    aliases: ['staggered stance landmine press', 'lunge stance landmine press'],
     bodyPart: 'shoulders',
     equipment: 'landmine',
     trainingStyle: 'Power',
@@ -761,7 +753,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
   {
     id: 'smith_machine_behind_neck_press',
     name: 'Smith Machine Behind-the-Neck Press',
-    aliases: ['smith btn press', 'seated smith behind the neck press', 'smith neck press'],
+    aliases: ['smith btn press', 'seated smith behind the neck press'],
     bodyPart: 'shoulders',
     equipment: 'machine',
     trainingStyle: 'Hypertrophy',
@@ -2455,7 +2447,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
   {
     id: 'pseudo_planche_shoulder_lean',
     name: 'Pseudo-Planche Shoulder Lean Hold',
-    aliases: ['planche lean', 'straight arm planche lean', 'protracted shoulder lean'],
+    aliases: ['protracted shoulder lean'],
     bodyPart: 'shoulders',
     equipment: 'bodyweight',
     trainingStyle: 'Calisthenics',
@@ -2489,7 +2481,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
   {
     id: 'planche_lean_isometric_hold',
     name: 'Planche Lean Isometric Hold',
-    aliases: ['straight arm planche lean', 'gymnastics planche lean', 'anterior delt lean hold'],
+    aliases: ['anterior delt lean hold'],
     bodyPart: 'shoulders',
     equipment: 'bodyweight',
     trainingStyle: 'Calisthenics',
@@ -2561,7 +2553,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
   {
     id: 'dive_bomber_shoulder_push_up',
     name: 'Dive-Bomber Shoulder Push-Up',
-    aliases: ['dive bomber push up', 'swooping shoulder pushup', 'judo shoulder push up'],
+    aliases: ['swooping shoulder pushup', 'judo shoulder push up'],
     bodyPart: 'shoulders',
     equipment: 'bodyweight',
     trainingStyle: 'Calisthenics',
@@ -2593,7 +2585,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
   {
     id: 'hindu_shoulder_push_up',
     name: 'Hindu Flowing Shoulder Push-Up',
-    aliases: ['dand push up', 'hindu pushup', 'flowing pike press'],
+    aliases: ['hindu pushup', 'flowing pike press'],
     bodyPart: 'shoulders',
     equipment: 'bodyweight',
     trainingStyle: 'Conditioning',
@@ -4112,7 +4104,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
   {
     id: 'plate_halo_press',
     name: 'Weight Plate Halo Around-the-World',
-    aliases: ['plate halo', 'around the head plate halo', 'bumper plate shoulder halo'],
+    aliases: ['around the head plate halo', 'bumper plate shoulder halo'],
     bodyPart: 'shoulders',
     equipment: 'barbell',
     trainingStyle: 'Mobility',
@@ -4878,7 +4870,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
   {
     id: 'ring_rear_delt_face_pull',
     name: 'Gymnastic Ring Rear Delt Face Pull',
-    aliases: ['ring face pull', 'suspension rear delt pull', 'trx face pull'],
+    aliases: ['ring face pull', 'suspension rear delt pull'],
     bodyPart: 'shoulders',
     equipment: 'rings',
     trainingStyle: 'Calisthenics',
@@ -5163,7 +5155,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
   {
     id: 'kettlebell_two_hand_upright_row',
     name: 'Two-Hand Kettlebell Upright Row',
-    aliases: ['kb upright row', 'two hand kettlebell high pull', 'kettlebell upright row'],
+    aliases: ['kb upright row', 'two hand kettlebell high pull'],
     bodyPart: 'shoulders',
     equipment: 'kettlebell',
     trainingStyle: 'Hypertrophy',
@@ -6055,7 +6047,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
   {
     id: 'prone_floor_y_raise',
     name: 'Prone Floor Scapular Y-Raise',
-    aliases: ['prone y raise', 'floor lower trap y raise', 'prone overhead y lift'],
+    aliases: ['floor lower trap y raise', 'prone overhead y lift'],
     bodyPart: 'shoulders',
     equipment: 'bodyweight',
     trainingStyle: 'Stability',

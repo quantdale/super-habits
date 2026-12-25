@@ -3104,7 +3104,7 @@ export const MOBILITY_RECOVERY_EXPANDED_SPECS = [
   {
     id: 'standing_good_morning_warmup',
     name: 'Standing Good-Morning Warm-Up',
-    aliases: ['bodyweight good morning', 'prisoner good morning warm up', 'dynamic hinge warm up'],
+    aliases: ['prisoner good morning warm up', 'dynamic hinge warm up'],
     bodyPart: 'mobility',
     equipment: 'bodyweight',
     trainingStyle: 'Mobility',
@@ -3694,11 +3694,7 @@ export const MOBILITY_RECOVERY_EXPANDED_SPECS = [
   {
     id: 'quadruped_hip_cars',
     name: 'Quadruped Hip CARs',
-    aliases: [
-      'all fours hip cars',
-      'quadruped controlled hip rotations',
-      'frc quadruped hip circle',
-    ],
+    aliases: ['quadruped controlled hip rotations', 'frc quadruped hip circle'],
     bodyPart: 'mobility',
     equipment: 'bodyweight',
     trainingStyle: 'Mobility',
@@ -4058,7 +4054,7 @@ export const MOBILITY_RECOVERY_EXPANDED_SPECS = [
   {
     id: 'seated_straddle_active_leg_lift_offs',
     name: 'Seated Straddle Active Leg Lift-Offs',
-    aliases: ['straddle hover lifts', 'pancake hip flexor lifts', 'seated straddle compression'],
+    aliases: ['straddle hover lifts', 'pancake hip flexor lifts'],
     bodyPart: 'mobility',
     equipment: 'bodyweight',
     trainingStyle: 'Mobility',
@@ -4475,7 +4471,7 @@ export const MOBILITY_RECOVERY_EXPANDED_SPECS = [
   {
     id: 'toe_yoga_intrinsic_foot_cars',
     name: 'Toe Yoga & Intrinsic Arch Mobilization',
-    aliases: ['toe yoga', 'big toe little toe isolation', 'short foot arch drill'],
+    aliases: ['big toe little toe isolation', 'short foot arch drill'],
     bodyPart: 'mobility',
     equipment: 'bodyweight',
     trainingStyle: 'Mobility',
@@ -5372,7 +5368,7 @@ export const MOBILITY_RECOVERY_EXPANDED_SPECS = [
   {
     id: 'balance_pad_single_leg_rdl_reach',
     name: 'Balance-Pad Single-Leg RDL Reach',
-    aliases: ['foam pad single leg rdl', 'airex hinge reach', 'unstable single leg hinge'],
+    aliases: ['airex hinge reach', 'unstable single leg hinge'],
     bodyPart: 'mobility',
     equipment: 'balance pad',
     trainingStyle: 'Stability',

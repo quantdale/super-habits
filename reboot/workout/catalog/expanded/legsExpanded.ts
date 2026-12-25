@@ -42,7 +42,7 @@ export const LEGS_EXPANDED_SPECS = [
   {
     id: 'high_bar_back_squat',
     name: 'High-Bar Back Squat',
-    aliases: ['olympic back squat', 'high bar squat', 'quad dominant back squat'],
+    aliases: ['olympic back squat', 'quad dominant back squat'],
     bodyPart: 'legs',
     equipment: 'barbell',
     trainingStyle: 'Strength',
@@ -821,7 +821,7 @@ export const LEGS_EXPANDED_SPECS = [
   {
     id: 'goblet_box_squat',
     name: 'Goblet Box Squat',
-    aliases: ['box goblet squat', 'kettlebell box squat'],
+    aliases: ['box goblet squat'],
     bodyPart: 'legs',
     equipment: 'kettlebell',
     trainingStyle: 'Strength',
@@ -888,7 +888,7 @@ export const LEGS_EXPANDED_SPECS = [
   {
     id: 'dumbbell_suitcase_squat',
     name: 'Dumbbell Suitcase Squat',
-    aliases: ['dumbbell side squat', 'db suitcase squat', 'neutral grip dumbbell squat'],
+    aliases: ['db suitcase squat', 'neutral grip dumbbell squat'],
     bodyPart: 'legs',
     equipment: 'dumbbells',
     trainingStyle: 'Hypertrophy',
@@ -4146,7 +4146,7 @@ export const LEGS_EXPANDED_SPECS = [
   {
     id: 'poliquin_slant_step_up',
     name: 'Poliquin Slant-Board Step-Up',
-    aliases: ['poliquin step-up', 'vmo slant step-up', 'kot poliquin step-up'],
+    aliases: ['vmo slant step-up', 'kot poliquin step-up'],
     bodyPart: 'legs',
     equipment: 'slant board',
     trainingStyle: 'Stability',
@@ -5619,7 +5619,7 @@ export const LEGS_EXPANDED_SPECS = [
   {
     id: 'split_stance_good_morning',
     name: 'Split-Stance Barbell Good Morning',
-    aliases: ['b-stance good morning', 'staggered barbell good morning'],
+    aliases: ['staggered barbell good morning'],
     bodyPart: 'legs',
     equipment: 'barbell',
     trainingStyle: 'Strength',

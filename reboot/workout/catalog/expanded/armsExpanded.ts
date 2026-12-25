@@ -2241,7 +2241,7 @@ export const ARMS_EXPANDED_SPECS = [
   {
     id: 'close_grip_bicep_chin_up',
     name: 'Narrow-Supinated Bicep Chin-Up',
-    aliases: ['close-grip chin-up', 'narrow bicep chin-up', 'bicep-focused chin-up'],
+    aliases: ['narrow bicep chin-up', 'bicep-focused chin-up'],
     bodyPart: 'arms',
     equipment: 'pull-up bar',
     trainingStyle: 'Calisthenics',
@@ -2388,7 +2388,7 @@ export const ARMS_EXPANDED_SPECS = [
   {
     id: 'reverse_grip_close_grip_bench',
     name: 'Reverse-Grip Close-Grip Bench Press',
-    aliases: ['underhand close-grip bench', 'supinated bench press', 'reverse-grip triceps press'],
+    aliases: ['underhand close-grip bench', 'reverse-grip triceps press'],
     bodyPart: 'arms',
     equipment: 'barbell',
     trainingStyle: 'Strength',
@@ -2599,7 +2599,7 @@ export const ARMS_EXPANDED_SPECS = [
   {
     id: 'dumbbell_close_grip_bench_press',
     name: 'Neutral-Grip Dumbbell Close-Grip Press',
-    aliases: ['crush press', 'dumbbell squeeze press', 'neutral triceps bench press'],
+    aliases: ['crush press', 'neutral triceps bench press'],
     bodyPart: 'arms',
     equipment: 'dumbbells',
     trainingStyle: 'Hypertrophy',
@@ -2739,7 +2739,7 @@ export const ARMS_EXPANDED_SPECS = [
   {
     id: 'kettlebell_close_grip_floor_press',
     name: 'Dual Kettlebell Close-Grip Floor Press',
-    aliases: ['kb tricep floor press', 'double kettlebell floor press', 'narrow kb floor press'],
+    aliases: ['kb tricep floor press', 'narrow kb floor press'],
     bodyPart: 'arms',
     equipment: 'kettlebell',
     trainingStyle: 'Strength',
@@ -3661,7 +3661,7 @@ export const ARMS_EXPANDED_SPECS = [
   {
     id: 'v_bar_triceps_pushdown',
     name: 'V-Bar Cable Triceps Pushdown',
-    aliases: ['v-bar pushdown', 'angled bar pressdown', 'v-handle triceps pushdown'],
+    aliases: ['angled bar pressdown', 'v-handle triceps pushdown'],
     bodyPart: 'arms',
     equipment: 'cable',
     trainingStyle: 'Hypertrophy',
@@ -6345,7 +6345,7 @@ export const ARMS_EXPANDED_SPECS = [
   {
     id: 'kb_bottoms_up_grip_hold',
     name: 'Kettlebell Bottoms-Up Isometric Grip Hold',
-    aliases: ['bottoms-up kb hold', 'inverted kettlebell grip hold', 'bottoms-up static carry'],
+    aliases: ['inverted kettlebell grip hold', 'bottoms-up static carry'],
     bodyPart: 'arms',
     equipment: 'kettlebell',
     trainingStyle: 'Stability',

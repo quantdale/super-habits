@@ -3865,7 +3865,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
   {
     id: 'kettlebell_swing_to_jump_prep',
     name: 'Kettlebell Swing-to-Jump Prep',
-    aliases: ['ballistic kb swing', 'explosive hip-snap swing', 'power kettlebell swing'],
+    aliases: ['ballistic kb swing', 'explosive hip-snap swing'],
     bodyPart: 'cardio',
     equipment: 'kettlebell',
     trainingStyle: 'Power',
@@ -4073,7 +4073,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
   {
     id: 'med_ball_split_stance_chest_pass',
     name: 'Medicine Ball Split-Stance Chest Pass',
-    aliases: ['med ball chest pass', 'explosive wall chest pass', 'staggered med ball push'],
+    aliases: ['explosive wall chest pass', 'staggered med ball push'],
     bodyPart: 'cardio',
     equipment: 'medicine ball',
     trainingStyle: 'Power',
@@ -6624,7 +6624,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
   {
     id: 'golf_cable_backswing_follow_through',
     name: 'Golf Cable Backswing-to-Follow-Through',
-    aliases: ['cable golf swing', 'rotational cable golf pull', 'golf swing power cable'],
+    aliases: ['rotational cable golf pull', 'golf swing power cable'],
     bodyPart: 'cardio',
     equipment: 'cable',
     trainingStyle: 'Power',
@@ -6826,7 +6826,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
   {
     id: 'swimming_dryland_butterfly_band',
     name: 'Swimming Dryland Butterfly Band Pull',
-    aliases: ['dryland butterfly band', 'swimmer double-arm band pull', 'swim cord butterfly'],
+    aliases: ['dryland butterfly band', 'swim cord butterfly'],
     bodyPart: 'cardio',
     equipment: 'bands',
     trainingStyle: 'Conditioning',
@@ -6887,7 +6887,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
   {
     id: 'climbing_lock_off_pull_conditioning',
     name: 'Climbing Lock-Off Pull Conditioning',
-    aliases: ['climbing lock-offs', '90-degree bar lock-off', 'bouldering pull lock-off'],
+    aliases: ['90-degree bar lock-off', 'bouldering pull lock-off'],
     bodyPart: 'cardio',
     equipment: 'pull-up bar',
     trainingStyle: 'Conditioning',
@@ -7554,7 +7554,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
   {
     id: 'jump_rope_double_unders',
     name: 'Jump Rope Double Unders',
-    aliases: ['double unders', 'du jump rope', 'double-spin jump rope'],
+    aliases: ['du jump rope', 'double-spin jump rope'],
     bodyPart: 'cardio',
     equipment: 'cardio',
     trainingStyle: 'Conditioning',

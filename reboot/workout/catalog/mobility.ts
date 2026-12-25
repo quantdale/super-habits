@@ -1870,7 +1870,7 @@ export const MOBILITY_EXERCISES: readonly ExerciseDemoEntry[] = [
   {
     id: 'banded_serratus_hug',
     name: 'Banded Serratus Hug',
-    aliases: ['banded serratus punch', 'scapular protraction hug', 'band bear hug'],
+    aliases: ['scapular protraction hug', 'band bear hug'],
     bodyPart: 'mobility',
     equipment: 'bands',
     trainingStyle: 'Mobility',

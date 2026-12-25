@@ -164,7 +164,6 @@ export const LEG_EXERCISES: readonly ExerciseDemoEntry[] = [
       'split squat',
       'dumbbell bulgarian split squat',
       'dumbbell bulgarian split squats',
-      'kettlebell bulgarian split squat',
       'rear foot elevated split squat',
       'rfess',
     ],
@@ -220,7 +219,7 @@ export const LEG_EXERCISES: readonly ExerciseDemoEntry[] = [
   {
     id: 'glute_bridge',
     name: 'Glute Bridge',
-    aliases: ['glute bridge march', 'floor bridge', 'bodyweight glute bridge'],
+    aliases: ['floor bridge', 'bodyweight glute bridge'],
     bodyPart: 'legs',
     equipment: 'bodyweight',
     trainingStyle: 'Mobility',
@@ -560,7 +559,7 @@ export const LEG_EXERCISES: readonly ExerciseDemoEntry[] = [
   {
     id: 'landmine_squat',
     name: 'Landmine Front Squat',
-    aliases: ['landmine squat', 'landmine goblet squat'],
+    aliases: ['landmine squat'],
     bodyPart: 'legs',
     equipment: 'landmine',
     trainingStyle: 'Strength',
@@ -1633,7 +1632,7 @@ export const LEG_EXERCISES: readonly ExerciseDemoEntry[] = [
   {
     id: 'forward_to_reverse_lunge',
     name: 'Dumbbell Forward-to-Reverse Lunge',
-    aliases: ['forward to reverse lunge', 'pendulum lunge', 'dumbbell pendulum lunge'],
+    aliases: ['forward to reverse lunge', 'pendulum lunge'],
     bodyPart: 'legs',
     equipment: 'dumbbells',
     trainingStyle: 'Strength',

@@ -1584,7 +1584,7 @@ export const CORE_EXPANDED_SPECS = [
   {
     id: 'short_lever_copenhagen_plank',
     name: 'Short-Lever Knee Copenhagen Plank',
-    aliases: ['modified copenhagen plank', 'knee-supported copenhagen plank'],
+    aliases: ['modified copenhagen plank'],
     bodyPart: 'core',
     equipment: 'plyo box',
     trainingStyle: 'Stability',
@@ -3176,7 +3176,7 @@ export const CORE_EXPANDED_SPECS = [
   {
     id: 'cross_body_oblique_crunch',
     name: 'Cross-Body Oblique Crunch',
-    aliases: ['cross crunch', 'elbow-to-knee crunch', 'oblique floor crunch'],
+    aliases: ['elbow-to-knee crunch', 'oblique floor crunch'],
     bodyPart: 'core',
     equipment: 'bodyweight',
     trainingStyle: 'Hypertrophy',
@@ -3885,7 +3885,7 @@ export const CORE_EXPANDED_SPECS = [
   {
     id: 'supine_scissor_kicks',
     name: 'Supine Cross-Over Scissor Kicks',
-    aliases: ['scissor kicks', 'horizontal scissor kicks', 'criss-cross leg kicks'],
+    aliases: ['horizontal scissor kicks', 'criss-cross leg kicks'],
     bodyPart: 'core',
     equipment: 'bodyweight',
     trainingStyle: 'Conditioning',
@@ -4000,7 +4000,7 @@ export const CORE_EXPANDED_SPECS = [
   {
     id: 'hanging_strict_toes_to_bar',
     name: 'Hanging Strict Slow Toes-to-Bar',
-    aliases: ['strict toes-to-bar', 'slow toes to bar', 'gymnastics leg lift'],
+    aliases: ['slow toes to bar', 'gymnastics leg lift'],
     bodyPart: 'core',
     equipment: 'pull-up bar',
     trainingStyle: 'Calisthenics',
@@ -4339,7 +4339,7 @@ export const CORE_EXPANDED_SPECS = [
   {
     id: 'captains_chair_knee_raise',
     name: "Captain's Chair Bent-Knee Raise",
-    aliases: ['vertical knee raise', 'roman chair knee raise', 'vkr knee raise'],
+    aliases: ['roman chair knee raise', 'vkr knee raise'],
     bodyPart: 'core',
     equipment: 'machine',
     trainingStyle: 'Hypertrophy',

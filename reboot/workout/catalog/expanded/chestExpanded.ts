@@ -2389,7 +2389,7 @@ export const CHEST_EXPANDED_SPECS = [
   {
     id: 'split_stance_dual_cable_chest_press',
     name: 'Split-Stance Dual-Cable Chest Press',
-    aliases: ['staggered cable chest press', 'split-stance cable bench', 'athletic cable press'],
+    aliases: ['staggered cable chest press', 'split-stance cable bench'],
     bodyPart: 'chest',
     equipment: 'cable',
     trainingStyle: 'Strength',
@@ -3789,7 +3789,7 @@ export const CHEST_EXPANDED_SPECS = [
   {
     id: 'hands_elevated_box_push_up',
     name: 'Hands-Elevated Box Push-Up',
-    aliases: ['plyo box incline push-up', 'box push-up', 'high-rep incline push-up'],
+    aliases: ['plyo box incline push-up', 'high-rep incline push-up'],
     bodyPart: 'chest',
     equipment: 'plyo box',
     trainingStyle: 'Calisthenics',

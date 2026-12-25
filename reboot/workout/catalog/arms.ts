@@ -199,7 +199,7 @@ export const ARM_EXERCISES: readonly ExerciseDemoEntry[] = [
   {
     id: 'cross_body_hammer_curl',
     name: 'Cross-Body Hammer Curl',
-    aliases: ['pinwheel curl', 'cross body curl', 'cross-body dumbbell hammer curl'],
+    aliases: ['cross body curl', 'cross-body dumbbell hammer curl'],
     bodyPart: 'arms',
     equipment: 'dumbbells',
     trainingStyle: 'Hypertrophy',
@@ -972,7 +972,7 @@ export const ARM_EXERCISES: readonly ExerciseDemoEntry[] = [
   {
     id: 'ez_bar_spider_curl',
     name: 'EZ-Bar Spider Curl',
-    aliases: ['ez bar spider curl', 'prone incline ez bar curl', 'barbell spider curl'],
+    aliases: ['ez bar spider curl', 'prone incline ez bar curl'],
     bodyPart: 'arms',
     equipment: 'ez-bar',
     trainingStyle: 'Hypertrophy',
