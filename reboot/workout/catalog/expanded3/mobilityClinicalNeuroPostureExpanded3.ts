@@ -4920,7 +4920,8 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Guard Neutral Lumbar',
     ],
     focusY: 0.4,
-    cameraRadius: 2.6,
+    cameraRadius: 2.8,
+    threeQuarterTheta: 2,
     motion: {
       family: 'mobility_balance',
       kind: 'child_shape',

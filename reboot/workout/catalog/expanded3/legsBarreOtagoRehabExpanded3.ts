@@ -3768,7 +3768,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
   },
   {
     id: 'otago_vestibular_head_turn_gait_step',
-    name: 'Otago Horizontal Head-Turn Vestibular Stepping Drill',
+    name: 'Otago Horizontal Head-Turn Vestibular Balance Drill',
     aliases: [
       'otago head turn balance stepping exercise',
       'vestibular gaze scan otago fall prevention drill',
