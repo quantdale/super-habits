@@ -20,8 +20,9 @@ import { RIG_DIMS, type RigPose, type Side } from '@/reboot/workout/studio3d/rig
  */
 
 type Vec3 = readonly [x: number, y: number, z: number];
-/** A value that stays the same, or `[beat, value]` keys that ease into each other and loop. */
-export type Track = number | readonly (readonly [beat: number, value: number])[];
+/** A constant, `[beat, value]` keys that ease into each other and loop, or a function of the beat. */
+export type Track =
+  number | readonly (readonly [beat: number, value: number])[] | ((beat: number) => number);
 
 /** One landing. `air` hangs the foot from the body instead (free leg of a one-legged move). */
 export type Mark = {
@@ -162,6 +163,8 @@ export type Drill = {
   arms?: ArmStyle;
   /** How far the arms swing. */
   armGain?: number;
+  /** Turns running arms (0) into a low ready position (1). */
+  guarded?: Track;
   swing?: Track;
   elbow?: Track;
   /** `[beat, label]`: the phase label from that beat on. */
@@ -180,7 +183,7 @@ const TAU = Math.PI * 2;
 const SHOE_MIDDLE = 0.06;
 /** From under the ankle to the ball of the foot, the hinge when the heel rises. */
 const BALL = 0.125;
-const LEG = RIG_DIMS.thigh + RIG_DIMS.shin - 0.012;
+const LEG = RIG_DIMS.thigh + RIG_DIMS.shin - 0.028;
 const MAX_HEEL = 1.05;
 
 const mod = (v: number, n: number) => ((v % n) + n) % n;
@@ -189,6 +192,7 @@ const { lerp, clamp } = THREE.MathUtils;
 export function track(value: Track | undefined, beat: number, beats: number, fallback = 0): number {
   if (value === undefined) return fallback;
   if (typeof value === 'number') return value;
+  if (typeof value === 'function') return value(mod(beat, beats));
   return keyframes(
     mod(beat, beats) / beats,
     value.map(([at, v]) => [at / beats, v] as const),
@@ -555,10 +559,37 @@ export function runDrill(drill: Drill): ExerciseEvaluator {
     return { pose, yaw, fx, fz, here, hx, hz, flying, air, ground, bend };
   };
   const toeOut = (side: Side) => (side === 'L' ? 0.09 : -0.09);
+  /** Heading that keeps counting up through full turns, also from one loop to the next. */
+  const lapTurn = TAU * Math.round((at(drill.yaw, beats - 1e-6) - at(drill.yaw, 0)) / TAU);
+  const turned = (beat: number) => at(drill.yaw, beat) + Math.floor(beat / beats) * lapTurn;
+  /** Toes relative to the hips. A planted foot stays put until the hips twist past it. */
+  const toesLanding = (side: Side, { m, t }: Around['from']) =>
+    m.air || m.yaw === undefined ? toeOut(side) : mod(m.yaw - turned(t) + Math.PI, TAU) - Math.PI;
+  const toesAt = (side: Side, a: Around, u: number, beat: number) => {
+    const planted = (when: number) =>
+      a.from.m.air
+        ? toeOut(side)
+        : clamp(toesLanding(side, a.from) + turned(a.from.t) - turned(when), -1.1, 1.1);
+    if (u <= 0) return turned(beat) + planted(beat);
+    const left = planted(a.to.t - swingOf(a));
+    return turned(beat) + lerp(left, toesLanding(side, a.to), easeInOut(u));
+  };
 
   // Never stand taller than the planted legs allow, even up on the toes. The needed drop is
   // sampled over the loop and smoothed, so the hips sink before a long step instead of at it.
   const DROPS = 240;
+  /** Smooth curve that never dips below the samples. */
+  const envelope = (raw: number[], w: number) => {
+    const near = (list: number[], i: number) =>
+      Array.from({ length: 2 * w + 1 }, (_, k) => list[mod(i + k - w, DROPS)]);
+    const held = raw.map((_, i) => Math.max(...near(raw, i)));
+    return held.map((_, i) => near(held, i).reduce((sum, v) => sum + v, 0) / (2 * w + 1));
+  };
+  const sampled = (list: number[], beat: number) => {
+    const at01 = (mod(beat, beats) / beats) * DROPS;
+    const i = Math.floor(at01);
+    return lerp(list[i % DROPS], list[(i + 1) % DROPS], at01 - i);
+  };
   let drops: number[] | null = null;
   const dropAt = (beat: number) => {
     if (!drops) {
@@ -569,7 +600,7 @@ export function runDrill(drill: Drill): ExerciseEvaluator {
         for (const side of ['L', 'R'] as const) {
           const a = around(side, when);
           if (a.from.m.air || progress(a, when) > 0) continue;
-          const toes = (a.from.m.yaw ?? at(drill.yaw, a.from.t)) + toeOut(side);
+          const toes = toesAt(side, a, 0, when);
           placeFoot(pose, side, [a.from.x, a.from.m.y, a.from.z], toes, 0.72);
           const hip = solveHip(pose, side);
           if (legLength(pose, side, hip) <= LEG) continue;
@@ -579,15 +610,121 @@ export function runDrill(drill: Drill): ExerciseEvaluator {
         }
         return drop;
       });
-      const w = Math.max(4, Math.round((0.3 / beats) * DROPS));
-      const near = (list: number[], i: number) =>
-        Array.from({ length: 2 * w + 1 }, (_, k) => list[mod(i + k - w, DROPS)]);
-      const held = raw.map((_, i) => Math.max(...near(raw, i)));
-      drops = held.map((_, i) => near(held, i).reduce((sum, v) => sum + v, 0) / (2 * w + 1));
+      drops = envelope(raw, Math.max(4, Math.round((0.3 / beats) * DROPS)));
     }
-    const at01 = (mod(beat, beats) / beats) * DROPS;
-    const i = Math.floor(at01);
-    return lerp(drops[i % DROPS], drops[(i + 1) % DROPS], at01 - i);
+    return sampled(drops, beat);
+  };
+
+  /** How far a passing foot swings out so the legs do not brush each other. */
+  const clearance = (
+    side: Side,
+    [x, , z]: Vec3,
+    beat: number,
+    body: ReturnType<typeof bodyAt>,
+    view: View,
+  ) => {
+    const { spot: near } = footAt(side === 'L' ? 'R' : 'L', beat, body, view, false);
+    const { fx, fz } = body;
+    const s = side === 'L' ? 1 : -1;
+    const apart = s * ((x - near[0]) * fz - (z - near[2]) * fx);
+    const past = (x - near[0]) * fx + (z - near[2]) * fz;
+    const beside = Math.exp(-((past / 0.2) ** 2)) * easeInOut((apart + 0.12) / 0.1);
+    const spin = easeInOut(Math.abs(turned(beat + 0.3) - turned(beat - 0.3)) / 0.5);
+    return s * clamp(0.2 - apart, 0, 0.09) * beside * (1 - spin);
+  };
+  /** Where a foot is and points at a beat, on the way or standing. */
+  const footAt = (
+    side: Side,
+    beat: number,
+    body: ReturnType<typeof bodyAt>,
+    view: View,
+    clear = true,
+  ) => {
+    const { yaw, fx, fz, hx, hz, ground, air } = body;
+    const a = around(side, beat);
+    const u = progress(a, beat);
+    const e = easeInOut(u);
+    const spot = (end: Around['from']): Vec3 => {
+      if (!end.m.air) {
+        const [vx, vz] = view(end.x, end.z);
+        return [vx, end.m.y, vz];
+      }
+      return [
+        hx + end.m.x * fz + end.m.z * fx,
+        ground + air + end.m.y,
+        hz - end.m.x * fx + end.m.z * fz,
+      ];
+    };
+    const p = spot(a.from);
+    const q = spot(a.to);
+    const arc = a.to.m.air ? 0 : a.to.m.lift * 4 * e * (1 - e);
+    if (a.to.m.spin && u > 0) {
+      // Keep the foot's place relative to the turning hips, so the legs do not cross mid-air.
+      const offset = (end: Around['from'], when: number) => {
+        const [cx, cz] = carry(when);
+        const [ex, ez] = ahead(at(drill.yaw, when));
+        const [dx, dz] = [end.x - cx, end.z - cz];
+        return [dx * ez - dz * ex, dx * ex + dz * ez] as const;
+      };
+      const [ax, az] = offset(a.from, a.to.t - swingOf(a));
+      const [bx, bz] = offset(a.to, a.to.t);
+      const side0 = lerp(ax, bx, e);
+      const ahead0 = lerp(az, bz, e);
+      return {
+        a,
+        u,
+        spot: [
+          hx + side0 * fz + ahead0 * fx,
+          lerp(p[1], q[1], e) + arc,
+          hz - side0 * fx + ahead0 * fz,
+        ] as Vec3,
+        yaw: yaw + toeOut(side),
+        standing: false,
+      };
+    }
+    const climb = a.to.m.y > a.from.m.y ? easeInOut(Math.min(1, u * 1.25)) : e;
+    const place: [number, number, number] = [
+      lerp(p[0], q[0], e),
+      lerp(p[1], q[1], climb) + arc,
+      lerp(p[2], q[2], e),
+    ];
+    if (clear && u > 0 && a.to.m.lift > 0.06 && !a.to.m.air && !a.from.m.air) {
+      const out = clearance(side, place, beat, body, view) * Math.min(1, 6 * e * (1 - e));
+      place[0] += out * fz;
+      place[2] -= out * fx;
+    }
+    return {
+      a,
+      u,
+      spot: place as Vec3,
+      yaw: toesAt(side, a, u, beat),
+      standing: !a.from.m.air && u <= 0,
+    };
+  };
+  // Heels peel off as far as the leg needs; like the hip drop, sampled and smoothed over the loop.
+  let pitches: Record<Side, number[]> | null = null;
+  const pitchAt = (side: Side, beat: number) => {
+    if (!pitches) {
+      const raw: Record<Side, number[]> = { L: [], R: [] };
+      for (let i = 0; i < DROPS; i++) {
+        const when = (i / DROPS) * beats;
+        const same: View = (x, z) => [x, z];
+        const body = bodyAt(when, same);
+        const drop = dropAt(when);
+        for (const p of [body.pose.pelvis, body.pose.ribcage, body.pose.head]) p.y -= drop;
+        for (const s of ['L', 'R'] as const) {
+          const { a, u, spot, yaw } = footAt(s, when, body, same);
+          const rest = (end: Around['from']) => (end.m.air ? 0.25 : (end.m.ball ?? minPitch));
+          // Toes trail as the foot leaves the ground and come up again before it lands.
+          const trail = a.from.m.air || u <= 0 ? 0 : 0.32 * Math.sin(Math.PI * easeInOut(u * 1.2));
+          const wanted = lerp(rest(a.from), rest(a.to), easeInOut(u)) + trail;
+          raw[s].push(plantFoot(body.pose, s, spot, yaw, wanted, drill.kneesOut));
+        }
+      }
+      const w = Math.max(3, Math.round((0.24 / beats) * DROPS));
+      pitches = { L: envelope(raw.L, w), R: envelope(raw.R, w) };
+    }
+    return sampled(pitches[side], beat);
   };
 
   return ({ cycle01, eq }): AnimationFrameOutput => {
@@ -595,79 +732,15 @@ export function runDrill(drill: Drill): ExerciseEvaluator {
     const beat = cycle * beats;
     const view: View = (x, z) =>
       [x - travel[0] * cycle - center[0], z - travel[1] * cycle - center[1]] as const;
-    const { pose, yaw, fx, fz, here, hx, hz, flying, air, ground, bend } = bodyAt(beat, view);
+    const body = bodyAt(beat, view);
+    const { pose, yaw, fx, fz, here, hx, hz, flying, air, ground, bend } = body;
     const drop = dropAt(beat);
     for (const p of [pose.pelvis, pose.ribcage, pose.head]) p.y -= drop;
 
-    const footAt = (side: Side) => {
-      const a = around(side, beat);
-      const u = progress(a, beat);
-      const e = easeInOut(u);
-      const spot = (end: Around['from']): Vec3 => {
-        if (!end.m.air) {
-          const [vx, vz] = view(end.x, end.z);
-          return [vx, end.m.y, vz];
-        }
-        return [
-          hx + end.m.x * fz + end.m.z * fx,
-          ground + air + end.m.y,
-          hz - end.m.x * fx + end.m.z * fz,
-        ];
-      };
-      const p = spot(a.from);
-      const q = spot(a.to);
-      const yawOf = (end: Around['from']) =>
-        end.m.yaw ?? at(drill.yaw, end.m.air ? beat : end.t) + toeOut(side);
-      const y0 = yawOf(a.from);
-      const turn = mod(yawOf(a.to) - y0 + Math.PI, TAU) - Math.PI;
-      const arc = a.to.m.air ? 0 : a.to.m.lift * 4 * e * (1 - e);
-      if (a.to.m.spin && u > 0) {
-        // Keep the foot's place relative to the turning hips, so the legs do not cross mid-air.
-        const offset = (end: Around['from'], when: number) => {
-          const [cx, cz] = carry(when);
-          const [ex, ez] = ahead(at(drill.yaw, when));
-          const [dx, dz] = [end.x - cx, end.z - cz];
-          return [dx * ez - dz * ex, dx * ex + dz * ez] as const;
-        };
-        const [ax, az] = offset(a.from, a.to.t - swingOf(a));
-        const [bx, bz] = offset(a.to, a.to.t);
-        const side0 = lerp(ax, bx, e);
-        const ahead0 = lerp(az, bz, e);
-        return {
-          a,
-          u,
-          spot: [
-            hx + side0 * fz + ahead0 * fx,
-            lerp(p[1], q[1], e) + arc,
-            hz - side0 * fx + ahead0 * fz,
-          ] as Vec3,
-          yaw: yaw + toeOut(side),
-          standing: false,
-        };
-      }
-      const climb = a.to.m.y > a.from.m.y ? easeInOut(Math.min(1, u * 1.25)) : e;
-      return {
-        a,
-        u,
-        spot: [lerp(p[0], q[0], e), lerp(p[1], q[1], climb) + arc, lerp(p[2], q[2], e)] as Vec3,
-        yaw: y0 + turn * e,
-        standing: !a.from.m.air && u <= 0,
-      };
-    };
-    const feet = { L: footAt('L'), R: footAt('R') };
-
     for (const side of ['L', 'R'] as const) {
-      const { a, u, spot, yaw: toes, standing: down } = feet[side];
-      if (down) {
-        plantFoot(pose, side, spot, toes, a.from.m.ball ?? minPitch, drill.kneesOut);
-        continue;
-      }
-      // Toes trail as the foot leaves the ground and come up again before it lands.
-      const from = a.from.m.air ? 0.25 : (a.from.m.ball ?? minPitch);
-      const to = a.to.m.air ? 0.25 : (a.to.m.ball ?? minPitch);
-      const trail = a.from.m.air ? 0 : 0.4 * Math.sin(Math.PI * easeInOut(Math.min(1, u * 1.2)));
-      plantFoot(pose, side, spot, toes, lerp(from, to, easeInOut(u)) + trail, drill.kneesOut);
-      keepFootInReach(pose, side);
+      const foot = footAt(side, beat, body, view);
+      placeFoot(pose, side, foot.spot, foot.yaw, pitchAt(side, beat), drill.kneesOut);
+      if (!foot.standing) keepFootInReach(pose, side);
     }
 
     const chestYaw = yaw + at(drill.chestTurn, beat);
@@ -675,13 +748,23 @@ export function runDrill(drill: Drill): ExerciseEvaluator {
       const f = pose[`foot${side}`];
       return (f.x - hx) * fx + (f.z - hz) * fz + 0.8 * (f.y - ground - air);
     };
-    const forward = clamp((reach('R') - reach('L')) * 1.7, -1, 1) * (drill.armGain ?? 1);
+    const forward = Math.tanh((reach('R') - reach('L')) * 1.6) * (drill.armGain ?? 1);
     for (const side of ['L', 'R'] as const) {
       const s = side === 'L' ? forward : -forward;
       switch (drill.arms ?? 'pump') {
-        case 'pump':
-          setArm(pose, side, chestYaw, 0.02 + s * 0.8, 1.5 + s * 0.25);
+        case 'pump': {
+          const g = at(drill.guarded, beat);
+          setArm(
+            pose,
+            side,
+            chestYaw,
+            lerp(0.02 + s * 0.8, 0.4 + s * 0.12, g),
+            lerp(1.5 + s * 0.25, 1.15, g),
+            lerp(0.16, 0.42, g),
+            lerp(0.12, 0, g),
+          );
           break;
+        }
         case 'ready':
           setArm(pose, side, chestYaw, 0.32 + s * 0.12, 1.25, 0.3, 0.05);
           break;

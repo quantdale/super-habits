@@ -1148,6 +1148,21 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     kneeL: [0.45, 0.6, 0],
     kneeR: [-0.45, 0.6, 0],
   },
+  cone_two_cone_crossover_shuttle: {
+    kneeL: [0.3, 0, 0],
+  },
+  cone_single_leg_plant_cut: {
+    kneeL: [0.6, 0, -0.15],
+    kneeR: [-0.6, 0, -0.6],
+    footL: [0.06, 0, 0],
+  },
+  cone_illinois_agility_weave: {
+    kneeR: [0, 0.15, 0],
+    footR: [0.038, 0, 0],
+  },
+  cone_crossover_to_sprint_break: {
+    footR: [0.031, 0, 0],
+  },
   weighted_dumbbell_jump_squat: {
     chest: [0, 0.015, -0.06],
   },

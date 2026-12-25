@@ -950,7 +950,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Burst Right', 'Plant & Touch', 'Sprint Across', 'Finish'],
     focusY: 0.9,
     cameraRadius: 5.0,
-    motion: { family: 'spatial_athletic', kind: 'cone_pro_shuttle', span: 1.0, loopSec: 4.4 },
+    motion: { family: 'spatial_athletic', kind: 'cone_pro_agility_5_10_5', loopSec: 2.8 },
   },
   {
     id: 'cone_standard_t_drill',
@@ -978,7 +978,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Forward Sprint', 'Shuffle Left', 'Shuffle Right', 'Backpedal'],
     focusY: 0.9,
     cameraRadius: 5.2,
-    motion: { family: 'spatial_athletic', kind: 'cone_t_drill', span: 1.0, loopSec: 4.8 },
+    motion: { family: 'spatial_athletic', kind: 'cone_standard_t_drill', loopSec: 5.5 },
   },
   {
     id: 'cone_modified_t_drill_sprint',
@@ -1006,7 +1006,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Approach', '90-Deg Cut', '180-Deg Turn', 'Sprint Finish'],
     focusY: 0.9,
     cameraRadius: 5.2,
-    motion: { family: 'spatial_athletic', kind: 'cone_t_drill', span: 1.05, loopSec: 4.4 },
+    motion: { family: 'spatial_athletic', kind: 'cone_modified_t_drill_sprint', loopSec: 4.2 },
   },
   {
     id: 'cone_reverse_t_drill',
@@ -1034,7 +1034,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Backpedal', 'Wing Shuffle', 'Cross Shuffle', 'Forward Sprint'],
     focusY: 0.9,
     cameraRadius: 5.2,
-    motion: { family: 'spatial_athletic', kind: 'cone_t_drill', span: 0.95, loopSec: 4.8 },
+    motion: { family: 'spatial_athletic', kind: 'cone_reverse_t_drill', loopSec: 5.4 },
   },
   {
     id: 'cone_three_cone_l_drill',
@@ -1062,7 +1062,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Shuttle Out', 'Touch & Return', 'Bend Corner', 'Sprint Out'],
     focusY: 0.9,
     cameraRadius: 5.1,
-    motion: { family: 'spatial_athletic', kind: 'cone_l_drill', span: 1.0, loopSec: 4.6 },
+    motion: { family: 'spatial_athletic', kind: 'cone_three_cone_l_drill', loopSec: 4.9 },
   },
   {
     id: 'cone_four_cone_box_drill',
@@ -1090,7 +1090,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Sprint Forward', 'Shuffle Across', 'Backpedal', 'Shuffle Home'],
     focusY: 0.9,
     cameraRadius: 5.2,
-    motion: { family: 'spatial_athletic', kind: 'cone_box_drill', span: 1.0, loopSec: 4.8 },
+    motion: { family: 'spatial_athletic', kind: 'cone_four_cone_box_drill', loopSec: 4.7 },
   },
   {
     id: 'cone_four_cone_diagonal_x',
@@ -1118,7 +1118,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Diagonal Burst', 'Shuffle Edge', 'Cross Diagonal', 'Recover'],
     focusY: 0.9,
     cameraRadius: 5.2,
-    motion: { family: 'spatial_athletic', kind: 'cone_figure_8', span: 1.05, loopSec: 4.6 },
+    motion: { family: 'spatial_athletic', kind: 'cone_four_cone_diagonal_x', loopSec: 5.1 },
   },
   {
     id: 'cone_slalom_zigzag_weave',
@@ -1146,7 +1146,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Weave Left', 'Plant Cut', 'Weave Right', 'Accelerate'],
     focusY: 0.9,
     cameraRadius: 5.1,
-    motion: { family: 'spatial_athletic', kind: 'cone_slalom_weave', span: 1.0, loopSec: 4.6 },
+    motion: { family: 'spatial_athletic', kind: 'cone_slalom_zigzag_weave', loopSec: 1.6 },
   },
   {
     id: 'cone_tight_figure_8',
@@ -1174,7 +1174,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Loop Left', 'Cross Center', 'Loop Right', 'Cross Back'],
     focusY: 0.9,
     cameraRadius: 4.9,
-    motion: { family: 'spatial_athletic', kind: 'cone_figure_8', span: 0.85, loopSec: 4.2 },
+    motion: { family: 'spatial_athletic', kind: 'cone_tight_figure_8', loopSec: 3.8 },
   },
   {
     id: 'cone_wide_figure_8',
@@ -1202,7 +1202,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Accelerate', 'Bank Left', 'Cross Burst', 'Bank Right'],
     focusY: 0.9,
     cameraRadius: 5.2,
-    motion: { family: 'spatial_athletic', kind: 'cone_figure_8', span: 1.15, loopSec: 4.6 },
+    motion: { family: 'spatial_athletic', kind: 'cone_wide_figure_8', loopSec: 4.9 },
   },
   {
     id: 'cone_five_cone_star_touch',
@@ -1231,7 +1231,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['North Touch', 'East Touch', 'South Touch', 'West Touch'],
     focusY: 0.9,
     cameraRadius: 5.2,
-    motion: { family: 'spatial_athletic', kind: 'cone_star_touch', span: 1.0, loopSec: 5.0 },
+    motion: { family: 'spatial_athletic', kind: 'cone_five_cone_star_touch', loopSec: 4.5 },
   },
   {
     id: 'cone_y_cut_reactive',
@@ -1259,7 +1259,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Approach', 'Decide & Plant', '45-Deg Cut', 'Exit Burst'],
     focusY: 0.9,
     cameraRadius: 5.1,
-    motion: { family: 'spatial_athletic', kind: 'cone_slalom_weave', span: 1.05, loopSec: 4.4 },
+    motion: { family: 'spatial_athletic', kind: 'cone_y_cut_reactive', loopSec: 5.1 },
   },
   {
     id: 'cone_w_drill_backpedal_sprint',
@@ -1287,7 +1287,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Backpedal', 'Plant & Break', 'Diagonal Sprint', 'Transition'],
     focusY: 0.9,
     cameraRadius: 5.2,
-    motion: { family: 'spatial_athletic', kind: 'cone_slalom_weave', span: 1.1, loopSec: 4.8 },
+    motion: { family: 'spatial_athletic', kind: 'cone_w_drill_backpedal_sprint', loopSec: 5.0 },
   },
   {
     id: 'cone_two_cone_lateral_touch',
@@ -1315,7 +1315,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Slide Right', 'Outside Touch', 'Slide Left', 'Touch'],
     focusY: 0.86,
     cameraRadius: 4.9,
-    motion: { family: 'spatial_athletic', kind: 'cone_defensive_slide', span: 1.0, loopSec: 3.6 },
+    motion: { family: 'spatial_athletic', kind: 'cone_two_cone_lateral_touch', loopSec: 3.1 },
   },
   {
     id: 'cone_two_cone_crossover_shuttle',
@@ -1343,7 +1343,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Load Hip', 'Crossover Drive', 'Decelerate', 'Reverse'],
     focusY: 0.9,
     cameraRadius: 5.0,
-    motion: { family: 'spatial_athletic', kind: 'cone_pro_shuttle', span: 1.05, loopSec: 4.0 },
+    motion: { family: 'spatial_athletic', kind: 'cone_two_cone_crossover_shuttle', loopSec: 3.2 },
   },
   {
     id: 'cone_two_cone_backpedal_turn',
@@ -1375,7 +1375,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Sprint Forward', 'Brake Low', 'Backpedal', 'Re-Accelerate'],
     focusY: 0.9,
     cameraRadius: 4.9,
-    motion: { family: 'spatial_athletic', kind: 'cone_backpedal_sprint', span: 1.0, loopSec: 4.0 },
+    motion: { family: 'spatial_athletic', kind: 'cone_two_cone_backpedal_turn', loopSec: 2.0 },
   },
   {
     id: 'cone_curved_arc_sprint',
@@ -1403,7 +1403,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Enter Arc', 'Bank Inward', 'Apex Drive', 'Exit Speed'],
     focusY: 0.9,
     cameraRadius: 5.1,
-    motion: { family: 'spatial_athletic', kind: 'cone_curved_sprint', span: 1.0, loopSec: 4.2 },
+    motion: { family: 'spatial_athletic', kind: 'cone_curved_arc_sprint', loopSec: 3.2 },
   },
   {
     id: 'cone_half_turn_open_hip_cut',
@@ -1431,7 +1431,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Track', 'Snap Hip Open', 'First-Step Punch', 'Pursuit'],
     focusY: 0.9,
     cameraRadius: 5.0,
-    motion: { family: 'spatial_athletic', kind: 'cone_l_drill', span: 0.95, loopSec: 4.2 },
+    motion: { family: 'spatial_athletic', kind: 'cone_half_turn_open_hip_cut', loopSec: 2.2 },
   },
   {
     id: 'cone_deceleration_stick_brake',
@@ -1459,7 +1459,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Sprint Burst', 'Drop Hips', 'Rapid Brake', 'Athletic Stick'],
     focusY: 0.88,
     cameraRadius: 4.9,
-    motion: { family: 'spatial_athletic', kind: 'cone_backpedal_sprint', span: 0.9, loopSec: 3.8 },
+    motion: { family: 'spatial_athletic', kind: 'cone_deceleration_stick_brake', loopSec: 2.7 },
   },
   {
     id: 'cone_mirror_lateral_shuffle',
@@ -1487,7 +1487,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Hold Stance', 'React Right', 'Brake & Reverse', 'Shadow Left'],
     focusY: 0.86,
     cameraRadius: 4.9,
-    motion: { family: 'spatial_athletic', kind: 'cone_defensive_slide', span: 0.9, loopSec: 3.4 },
+    motion: { family: 'spatial_athletic', kind: 'cone_mirror_lateral_shuffle', loopSec: 4.6 },
   },
   {
     id: 'cone_triangle_reaction_drill',
@@ -1512,10 +1512,10 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     ],
     breathingCue: 'Exhale crisply on each directional change at the triangle points.',
     commonMistake: 'Drifting far outside the cones and turning the triangle into a wide circle.',
-    phaseLabels: ['Apex Sprint', 'Shuffle Base', 'Diagonal Drop', 'Reset'],
+    phaseLabels: ['Apex Sprint', 'Diagonal Drop', 'Shuffle Base', 'Reset'],
     focusY: 0.9,
     cameraRadius: 5.0,
-    motion: { family: 'spatial_athletic', kind: 'cone_l_drill', span: 1.0, loopSec: 4.4 },
+    motion: { family: 'spatial_athletic', kind: 'cone_triangle_reaction_drill', loopSec: 4.3 },
   },
   {
     id: 'cone_diamond_weave',
@@ -1543,7 +1543,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Diagonal Left', 'Apex Cut', 'Diagonal Right', 'Recover Home'],
     focusY: 0.9,
     cameraRadius: 5.2,
-    motion: { family: 'spatial_athletic', kind: 'cone_box_drill', span: 1.05, loopSec: 4.6 },
+    motion: { family: 'spatial_athletic', kind: 'cone_diamond_weave', loopSec: 3.1 },
   },
   {
     id: 'cone_suicides_line_shuttle',
@@ -1571,7 +1571,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Near Sprint', 'Line Touch', 'Far Sprint', 'Finish'],
     focusY: 0.9,
     cameraRadius: 5.0,
-    motion: { family: 'spatial_athletic', kind: 'cone_pro_shuttle', span: 1.15, loopSec: 4.2 },
+    motion: { family: 'spatial_athletic', kind: 'cone_suicides_line_shuttle', loopSec: 3.5 },
   },
   {
     id: 'cone_single_leg_plant_cut',
@@ -1600,7 +1600,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Approach', 'Single-Leg Plant', 'Redirect', 'Explode Out'],
     focusY: 0.9,
     cameraRadius: 5.0,
-    motion: { family: 'spatial_athletic', kind: 'cone_slalom_weave', span: 0.95, loopSec: 4.4 },
+    motion: { family: 'spatial_athletic', kind: 'cone_single_leg_plant_cut', loopSec: 2.6 },
   },
   {
     id: 'cone_low_center_defensive_slide',
@@ -1632,7 +1632,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Sink Low', 'Drive Right', 'Plant Outside', 'Drive Left'],
     focusY: 0.84,
     cameraRadius: 4.9,
-    motion: { family: 'spatial_athletic', kind: 'cone_defensive_slide', span: 1.1, loopSec: 3.8 },
+    motion: { family: 'spatial_athletic', kind: 'cone_low_center_defensive_slide', loopSec: 4.2 },
   },
   {
     id: 'cone_lateral_shuffle_forward_burst',
@@ -1660,7 +1660,11 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Lateral Slide', 'Outside Plant', 'Hip Pitch', 'Forward Burst'],
     focusY: 0.9,
     cameraRadius: 5.1,
-    motion: { family: 'spatial_athletic', kind: 'cone_l_drill', span: 1.05, loopSec: 4.2 },
+    motion: {
+      family: 'spatial_athletic',
+      kind: 'cone_lateral_shuffle_forward_burst',
+      loopSec: 4.2,
+    },
   },
   {
     id: 'cone_forward_sprint_90_cut',
@@ -1688,7 +1692,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Linear Sprint', 'Brake Low', '90-Deg Plant', 'Exit Sprint'],
     focusY: 0.9,
     cameraRadius: 5.0,
-    motion: { family: 'spatial_athletic', kind: 'cone_l_drill', span: 1.0, loopSec: 4.3 },
+    motion: { family: 'spatial_athletic', kind: 'cone_forward_sprint_90_cut', loopSec: 3.7 },
   },
   {
     id: 'cone_m_drill_weave',
@@ -1716,7 +1720,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Sprint Up', 'Diagonal Back', 'Center Cut', 'Finish Sprint'],
     focusY: 0.9,
     cameraRadius: 5.2,
-    motion: { family: 'spatial_athletic', kind: 'cone_slalom_weave', span: 1.15, loopSec: 4.9 },
+    motion: { family: 'spatial_athletic', kind: 'cone_m_drill_weave', loopSec: 5.5 },
   },
   {
     id: 'cone_illinois_agility_weave',
@@ -1744,7 +1748,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Sprint In', 'Slalom Up', 'Slalom Back', 'Finish'],
     focusY: 0.9,
     cameraRadius: 5.2,
-    motion: { family: 'spatial_athletic', kind: 'cone_slalom_weave', span: 1.15, loopSec: 5.0 },
+    motion: { family: 'spatial_athletic', kind: 'cone_illinois_agility_weave', loopSec: 5.9 },
   },
   {
     id: 'cone_505_change_of_direction',
@@ -1772,7 +1776,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Approach', 'Brake', '180 Plant', 'Re-Accelerate'],
     focusY: 0.9,
     cameraRadius: 5.0,
-    motion: { family: 'spatial_athletic', kind: 'cone_backpedal_sprint', span: 1.1, loopSec: 4.0 },
+    motion: { family: 'spatial_athletic', kind: 'cone_505_change_of_direction', loopSec: 2.8 },
   },
   {
     id: 'cone_compass_touch_sprint',
@@ -1800,7 +1804,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Front Spoke', 'Right Spoke', 'Back Spoke', 'Left Spoke'],
     focusY: 0.9,
     cameraRadius: 5.2,
-    motion: { family: 'spatial_athletic', kind: 'cone_star_touch', span: 1.05, loopSec: 4.8 },
+    motion: { family: 'spatial_athletic', kind: 'cone_compass_touch_sprint', loopSec: 4.4 },
   },
   {
     id: 'cone_crossover_to_sprint_break',
@@ -1828,7 +1832,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Athletic Set', 'Crossover Punch', 'Drive Phase', 'Brake'],
     focusY: 0.9,
     cameraRadius: 5.0,
-    motion: { family: 'spatial_athletic', kind: 'cone_pro_shuttle', span: 1.0, loopSec: 3.8 },
+    motion: { family: 'spatial_athletic', kind: 'cone_crossover_to_sprint_break', loopSec: 2.2 },
   },
   {
     id: 'cone_backpedal_hip_flip_left_right',
@@ -1856,7 +1860,11 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Backpedal', 'Flip Left', 'Flip Right', 'Break Forward'],
     focusY: 0.9,
     cameraRadius: 5.0,
-    motion: { family: 'spatial_athletic', kind: 'cone_backpedal_sprint', span: 1.05, loopSec: 4.4 },
+    motion: {
+      family: 'spatial_athletic',
+      kind: 'cone_backpedal_hip_flip_left_right',
+      loopSec: 2.8,
+    },
   },
   {
     id: 'cone_shuffle_shuffle_stick',
@@ -1884,7 +1892,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Shuffle Two', 'Load Outside', 'Freeze Stick', 'Reverse'],
     focusY: 0.86,
     cameraRadius: 4.9,
-    motion: { family: 'spatial_athletic', kind: 'cone_defensive_slide', span: 0.95, loopSec: 3.8 },
+    motion: { family: 'spatial_athletic', kind: 'cone_shuffle_shuffle_stick', loopSec: 4.1 },
   },
   {
     id: 'cone_zigzag_shuffle_cut',
@@ -1912,7 +1920,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Slide Back-Left', 'Drop-Step Flip', 'Slide Back-Right', 'Recover'],
     focusY: 0.86,
     cameraRadius: 5.1,
-    motion: { family: 'spatial_athletic', kind: 'cone_slalom_weave', span: 1.0, loopSec: 4.6 },
+    motion: { family: 'spatial_athletic', kind: 'cone_zigzag_shuffle_cut', loopSec: 2.9 },
   },
   {
     id: 'cone_crescent_arc_deceleration',
@@ -1941,7 +1949,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Launch', 'Bank Apex', 'Decelerate', 'Ready Base'],
     focusY: 0.9,
     cameraRadius: 5.1,
-    motion: { family: 'spatial_athletic', kind: 'cone_curved_sprint', span: 1.05, loopSec: 4.4 },
+    motion: { family: 'spatial_athletic', kind: 'cone_crescent_arc_deceleration', loopSec: 5.3 },
   },
   {
     id: 'cone_reactive_gate_sprint',
@@ -1969,7 +1977,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Athletic Ready', 'React & Plant', 'Gate Burst', 'Decelerate'],
     focusY: 0.9,
     cameraRadius: 5.1,
-    motion: { family: 'spatial_athletic', kind: 'cone_star_touch', span: 0.95, loopSec: 4.4 },
+    motion: { family: 'spatial_athletic', kind: 'cone_reactive_gate_sprint', loopSec: 5.4 },
   },
 
   // =========================================================================
@@ -2445,7 +2453,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Split-Step', 'Shin Pitch', 'First-Step Burst', 'Brake'],
     focusY: 0.9,
     cameraRadius: 4.9,
-    motion: { family: 'spatial_athletic', kind: 'cone_backpedal_sprint', span: 0.95, loopSec: 3.6 },
+    motion: { family: 'spatial_athletic', kind: 'reactive_split_step_forward_burst', loopSec: 2.2 },
   },
   {
     id: 'reactive_split_step_lateral_burst',
@@ -2473,7 +2481,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Split-Step', 'Edge Push', 'Lateral Burst', 'Stick'],
     focusY: 0.88,
     cameraRadius: 4.9,
-    motion: { family: 'spatial_athletic', kind: 'cone_defensive_slide', span: 1.0, loopSec: 3.4 },
+    motion: { family: 'spatial_athletic', kind: 'reactive_split_step_lateral_burst', loopSec: 3.4 },
   },
   {
     id: 'reactive_drop_step_turn',
@@ -2501,7 +2509,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Ready Base', 'Snap Open', 'Drop-Step Drive', 'Pursuit'],
     focusY: 0.9,
     cameraRadius: 5.0,
-    motion: { family: 'spatial_athletic', kind: 'cone_l_drill', span: 0.95, loopSec: 4.0 },
+    motion: { family: 'spatial_athletic', kind: 'reactive_drop_step_turn', loopSec: 2.9 },
   },
   {
     id: 'reactive_whistle_stop_deceleration',
@@ -2529,7 +2537,11 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Accelerate', 'Cue Drop', 'Hard Brake', 'Freeze Hold'],
     focusY: 0.88,
     cameraRadius: 4.9,
-    motion: { family: 'spatial_athletic', kind: 'cone_backpedal_sprint', span: 0.95, loopSec: 3.8 },
+    motion: {
+      family: 'spatial_athletic',
+      kind: 'reactive_whistle_stop_deceleration',
+      loopSec: 2.8,
+    },
   },
   {
     id: 'quadrant_quick_hops',
@@ -5567,7 +5579,11 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Set Low', 'Slide Left', 'Plant & Flip', 'Slide Right'],
     focusY: 0.86,
     cameraRadius: 4.9,
-    motion: { family: 'spatial_athletic', kind: 'cone_defensive_slide', span: 1.05, loopSec: 3.6 },
+    motion: {
+      family: 'spatial_athletic',
+      kind: 'basketball_defensive_slide_shuttle',
+      loopSec: 4.1,
+    },
   },
   {
     id: 'basketball_closeout_and_chop',
@@ -5694,7 +5710,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Sprint Up', 'Slide Across', 'Backpedal', 'Reverse Slide'],
     focusY: 0.9,
     cameraRadius: 5.2,
-    motion: { family: 'spatial_athletic', kind: 'cone_box_drill', span: 1.05, loopSec: 4.8 },
+    motion: { family: 'spatial_athletic', kind: 'basketball_lane_agility_drill', loopSec: 3.9 },
   },
   {
     id: 'soccer_cutting_acceleration_weave',
@@ -5722,7 +5738,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Feint Approach', 'Sharp Plant', 'Slice Past', 'Open Burst'],
     focusY: 0.9,
     cameraRadius: 5.1,
-    motion: { family: 'spatial_athletic', kind: 'cone_slalom_weave', span: 1.05, loopSec: 4.4 },
+    motion: { family: 'spatial_athletic', kind: 'soccer_cutting_acceleration_weave', loopSec: 2.4 },
   },
   {
     id: 'soccer_deceleration_check_off',
@@ -5750,7 +5766,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Decoy Sprint', 'Hard Brake', 'Flip & Check', 'Receive Ready'],
     focusY: 0.9,
     cameraRadius: 5.0,
-    motion: { family: 'spatial_athletic', kind: 'cone_backpedal_sprint', span: 1.05, loopSec: 4.0 },
+    motion: { family: 'spatial_athletic', kind: 'soccer_deceleration_check_off', loopSec: 3.0 },
   },
   {
     id: 'soccer_rapid_toe_tap_footwork',
@@ -5806,7 +5822,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Jockey Left', 'Hip Flip', 'Jockey Right', 'Recover'],
     focusY: 0.88,
     cameraRadius: 4.9,
-    motion: { family: 'spatial_athletic', kind: 'cone_defensive_slide', span: 1.0, loopSec: 3.6 },
+    motion: { family: 'spatial_athletic', kind: 'soccer_lateral_shuffling_recovery', loopSec: 3.9 },
   },
   {
     id: 'soccer_header_approach_jump',
@@ -5934,7 +5950,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Wide Burst', 'Sideline Brake', 'Center Shuffle', 'Opposite Wing'],
     focusY: 0.88,
     cameraRadius: 5.0,
-    motion: { family: 'spatial_athletic', kind: 'cone_pro_shuttle', span: 1.05, loopSec: 4.0 },
+    motion: { family: 'spatial_athletic', kind: 'tennis_baseline_recovery_shuffle', loopSec: 5.0 },
   },
   {
     id: 'tennis_diagonal_volley_approach',
@@ -6666,7 +6682,11 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Lead Stance', 'Hip Open', 'Crossover Punch', 'Sprint Out'],
     focusY: 0.9,
     cameraRadius: 5.0,
-    motion: { family: 'spatial_athletic', kind: 'cone_pro_shuttle', span: 1.05, loopSec: 3.8 },
+    motion: {
+      family: 'spatial_athletic',
+      kind: 'baseball_first_step_crossover_drop',
+      loopSec: 2.5,
+    },
   },
   {
     id: 'baseball_lateral_fielding_shuffle',
@@ -6698,7 +6718,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Ready Hop', 'Lateral Range', 'Low Scoop', 'Throw Gather'],
     focusY: 0.85,
     cameraRadius: 4.9,
-    motion: { family: 'spatial_athletic', kind: 'cone_defensive_slide', span: 1.0, loopSec: 3.6 },
+    motion: { family: 'spatial_athletic', kind: 'baseball_lateral_fielding_shuffle', loopSec: 4.7 },
   },
   {
     id: 'swimming_dryland_freestyle_cable',
@@ -6855,7 +6875,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Smooth Backpedal', 'Cue Sink', 'Plant & Break', 'Downhill Burst'],
     focusY: 0.9,
     cameraRadius: 5.0,
-    motion: { family: 'spatial_athletic', kind: 'cone_backpedal_sprint', span: 1.05, loopSec: 4.0 },
+    motion: { family: 'spatial_athletic', kind: 'football_backpedal_break_on_ball', loopSec: 3.6 },
   },
   {
     id: 'hockey_lateral_push_off_glide',
