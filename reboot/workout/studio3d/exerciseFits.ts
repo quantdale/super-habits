@@ -1309,7 +1309,42 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     handL: [0.03, 0.06, 0],
     elbowL: [0.3, 0, 0],
   },
-  foam_roller_latissimus_dorsi_roll: {
-    chest: [0, 0.06, 0],
+  foam_roller_it_band_lateral_thigh_roll: {
+    footL: [0, 0.03, 0],
+    elbowL: [0.38, 0.6, 0],
+    kneeL: [0, 0.3, -0.6],
+    pelvis: [0, 0.03, 0.015],
+    chest: [0, -0.015, 0],
+  },
+  foam_roller_adductor_inner_thigh_roll: {
+    pelvis: [0.007, 0.008, 0.015],
+    chest: [0.007, 0.06, 0.015],
+    footR: [0, 0.008, 0],
+  },
+  foam_roller_hip_flexor_tfl_roll: {
+    chest: [0, 0.06, 0.007],
+    elbowL: [0.23, 0, 0],
+    pelvis: [0, 0, 0.007],
+  },
+  foam_roller_low_back_erector_release: {
+    pelvis: [0, 0.03, 0.023],
+  },
+  foam_roller_peroneal_outer_calf_roll: {
+    footL: [0, 0.06, 0],
+    elbowL: [0.3, 0, 0],
+    kneeL: [0, 0.3, 0],
+  },
+  lacrosse_ball_tfl_hip_pocket_release: {
+    elbowL: [0.46, 0.6, 0.6],
+  },
+  lacrosse_ball_quad_vmo_trigger_release: {
+    chest: [0, 0.06, 0.015],
+    elbowL: [0.45, 0, 0],
+    elbowR: [-0.45, 0, 0],
+    pelvis: [0, 0, 0.015],
+  },
+  lacrosse_ball_lat_teres_major_release: {
+    chest: [-0.023, 0, 0],
+    pelvis: [-0.023, 0, 0],
   },
 };

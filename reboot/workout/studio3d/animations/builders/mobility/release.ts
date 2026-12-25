@@ -147,7 +147,7 @@ const rollOuterLeg: Motion = (ctx, o) => {
     ? sideLying(0.17, 0.12 + u, 0.72, 0.1, [0, -0.35, 0])
     : sideLying(0.26, 0.05 + u, 0.42, 0.12, [0, -0.3, 0]);
   // Lower leg straight out over the roller, top foot planted in front as the pressure valve.
-  const low: Vec3 = [-1, calf ? 0.02 : -0.02, 0.05];
+  const low: Vec3 = [-1, calf ? 0.07 : -0.02, 0.05];
   legWorld(p, 'L', low, low, [-0.2, -0.05, 1]);
   foot(p, 'R', [p.pelvis.x - (calf ? 0.12 : 0.22), 0.026, 0.36], [0.15, 0, 1], [0.1, 1, 0.45]);
   roller(ctx.eq, (calf ? -0.5 : -0.17) + u / 2, 0, true);
@@ -165,8 +165,8 @@ const rollLat: Motion = (ctx) => {
   mat(ctx.eq, 0, 0, Math.PI / 2);
   const u = lerp(-0.05, 0.05, d);
   const p = sideLying(0.165, -0.2 + u, 0.42, 0.16 * (work - 0.3), [0, 0.1, 0]);
-  leg(p, 'L', [0.03, -1, 0.75], [0, -0.75, -1], [0, -0.5, 1]);
-  leg(p, 'R', [-0.08, -1, 0.95], [-0.16, -0.7, -1], [0, -0.5, 1]);
+  legWorld(p, 'L', [-0.8, 0.02, 0.6], [-0.7, 0.02, -0.7], [-0.7, 0, 0.5]);
+  legWorld(p, 'R', [0.7, -0.08, 0.72], [0.7, -0.12, -0.7], [0.7, 0, 0.5]);
   roller(ctx.eq, 0.09 + u / 2, 0, true);
   arm(p, 'L', [0.42, 1, 0.12], [0.38, 1, 0.1]);
   hand(p, 'R', [p.ribcage.x - 0.12, 0.034, 0.36], {
@@ -515,17 +515,17 @@ const ballForearm: Motion = (ctx, o) => {
   const { d, work, phase } = rollBeat(c);
   const extensor = o.variant === 'extensor';
   mat(eq, 0, -0.35);
-  const p = tallKneel({ at: [0, 0.5, -0.22], lean: 0.2, hips: { lean: 0 }, neck: [0.35, 0, 0] });
+  const p = tallKneel({ at: [0, 0.5, -0.24], lean: 0.55, hips: { lean: 0 }, neck: [0.35, 0, 0] });
   eq.use('plyoBox').root.position.set(0, 0, 0.36);
   const slide = lerp(-0.03, 0.05, d);
-  hand(p, 'L', [0.08, 0.625, 0.42 + slide], { elbow: [0.5, -1, -0.3] });
+  hand(p, 'L', [0.12, 0.62, 0.3 + slide], { elbow: [0.3, -1, -0.8] });
   p.handPostureL = 'flat';
   const bend = lerp(-0.25, 0.7, work) * (extensor ? 1 : -1);
   p.handForwardL = v(-0.15, extensor ? Math.sin(bend) : Math.sin(-bend), 1).normalize();
   p.handPalmNormalL = v(0, extensor ? -1 : 1, 0);
   const { elbow, hand: grip } = solveRig(p).L;
   const on = elbow.clone().lerp(grip, 0.45);
-  ball(eq, on.x, 0.51, 0.3);
+  ball(eq, on.x, 0.51, 0.18);
   hand(p, 'R', on.clone().add(v(-0.01, 0.055, 0.06)), {
     elbow: [0.9, -0.3, 0],
     flat: [0, 1, 0],
@@ -581,11 +581,11 @@ const ballShoulder: Motion = (ctx, o) => {
       feetFlat(p, 0.68);
       ballOn(eq, p, 'L', [0.06, -0.09, -0.13]);
       // Across the chest first, then overhead.
-      const cross = ramp(c, 0.1, 0.32) - ramp(c, 0.42, 0.62);
-      const high = ramp(c, 0.4, 0.62) - ramp(c, 0.74, 0.97);
+      const cross = ramp(c, 0.08, 0.32) - ramp(c, 0.38, 0.7);
+      const high = ramp(c, 0.38, 0.7) - ramp(c, 0.74, 0.99);
       const rest: Vec3 = [0.35, -0.6, 0.72];
       const line = mix(mix(rest, [-0.75, 0.05, 0.75], cross), [0.05, 1, 0.12], high);
-      arm(p, 'L', line, mix(line, [-1, 0.1, 0.45], cross * 0.7));
+      arm(p, 'L', line, mix(line, [-1, 0.1, 0.45], 0.12 + cross * 0.45));
       handOn(p, 'R', 'chest', [0.05, -0.3, 0.13], { elbow: [1, -0.2, -0.2] });
       const beat: Phase = c < 0.1 ? 0 : c < 0.42 ? 1 : c < 0.74 ? 2 : 3;
       return out(ctx, p, beat, 0.6);
@@ -610,7 +610,7 @@ const ballShoulder: Motion = (ctx, o) => {
       const on = ballOn(eq, p, 'L', [0.2, -0.14, -0.02]);
       wallFace(eq, 'left', on.x + 0.033);
       const a = lerp(-0.4, 1.5, d);
-      arm(p, 'L', [0.02, Math.sin(a), Math.cos(a)]);
+      arm(p, 'L', [-0.16, Math.sin(a), Math.cos(a)]);
       arm(p, 'R', [0.16, -1, 0], [0.1, -1, 0.15]);
       return out(ctx, p, phase, 0.4 + 0.5 * d);
     }
