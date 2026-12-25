@@ -776,14 +776,9 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     footL: [0, 0.015, 0],
     footR: [0, 0.015, 0],
   },
-  egyptian_leaning_cable_lateral_raise: {
-    pelvis: [0, 0, -0.06],
-    footL: [-0.008, 0, -0.016],
-    kneeR: [0.23, 0, 0],
-  },
   seated_cable_lateral_raise: {
-    footL: [0.045, 0, 0.015],
-    footR: [-0.045, 0, 0.015],
+    footL: [0.038, 0, 0],
+    footR: [-0.038, 0, 0],
   },
   single_arm_band_lateral_raise: {
     pelvis: [0, 0, -0.038],
@@ -843,7 +838,7 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     pelvis: [0, 0, -0.038],
   },
   single_arm_cable_front_raise: {
-    pelvis: [0, 0, 0.03],
+    kneeR: [0.45, 0, 0],
   },
   seated_lu_raise: {
     footL: [0.038, 0, 0],
@@ -859,8 +854,8 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     handR: [-0.016, 0, 0],
   },
   half_kneeling_cable_lateral_raise: {
-    kneeL: [-0.3, 0, -0.15],
-    pelvis: [0, 0, -0.007],
+    pelvis: [0, -0.007, -0.016],
+    kneeR: [-0.6, -0.6, 0],
   },
   side_lying_db_lateral_raise: {
     chest: [0, 0.06, 0],
@@ -872,7 +867,7 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   },
   single_arm_machine_lateral_raise: {
     pelvis: [-0.015, 0, 0.03],
-    chest: [-0.015, 0.007, -0.015],
+    chest: [-0.015, 0.007, -0.023],
   },
   seated_bent_over_rear_delt_fly: {
     handL: [0, 0, 0.06],
@@ -914,7 +909,7 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     handR: [-0.06, 0, 0],
   },
   standing_cable_external_rotation_zero: {
-    elbowR: [-0.45, 0.6, 0],
+    elbowR: [-0.6, 0.45, 0],
   },
   standing_cable_internal_rotation_zero: {
     elbowR: [0, 0, 1.2],
@@ -926,10 +921,6 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     chest: [0, 0.03, 0.007],
     elbowR: [-0.6, 0, 0],
     footR: [0.007, 0, 0],
-  },
-  standing_band_90_90_internal_rotation: {
-    elbowL: [0, 0.6, 0],
-    elbowR: [0, 0.6, 0],
   },
   side_lying_db_external_rotation: {
     pelvis: [0, 0.023, 0],

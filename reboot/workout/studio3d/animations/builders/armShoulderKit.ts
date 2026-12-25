@@ -154,6 +154,8 @@ export type ArmBase =
   | 'seated_fold'
   | 'kneel'
   | 'half_kneel'
+  /** The right foot in front, the left knee down */
+  | 'half_kneel_right'
   | 'incline'
   | 'prone_incline'
   | 'supine'
@@ -234,8 +236,9 @@ export function makeArmBody(eq: EquipmentSet, base: ArmBase, lean?: number): Rig
       eq.floorMat.visible = true;
       return makeTallKneelingBase((lean ?? 0) * DEG);
     case 'half_kneel':
+    case 'half_kneel_right':
       eq.floorMat.visible = true;
-      return makeHalfKneelingBase((lean ?? 0) * DEG);
+      return makeHalfKneelingBase((lean ?? 0) * DEG, base === 'half_kneel_right');
     case 'incline': {
       eq.inclineBench.visible = true;
       const pose = lying([0, 0.472, 0.145], [0, 0.772, -0.185], [0, 0.917, -0.33], [0, 0.74, 0.67]);

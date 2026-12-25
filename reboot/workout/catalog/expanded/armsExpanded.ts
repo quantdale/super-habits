@@ -1543,6 +1543,7 @@ export const ARMS_EXPANDED_SPECS = [
     focusY: 1.05,
     cameraRadius: 3.75,
     frontTheta: -0.56,
+    sideTheta: -1.43,
     motion: {
       family: 'arm_iso',
       move: 'curl',
@@ -3777,6 +3778,7 @@ export const ARMS_EXPANDED_SPECS = [
     focusY: 1.12,
     cameraRadius: 3.85,
     frontTheta: -0.56,
+    sideTheta: -1.43,
     motion: {
       family: 'arm_iso',
       move: 'pushdown',

@@ -493,7 +493,7 @@ const drawBusDriver: Draw = ({ cycle01, eq }) => {
   const plate = eq.use('weightPlate').root;
   plate.position.copy(centre);
   plate.rotation.set(0, 0, turn);
-  const phaseIndex: Phase = phaseFrom(cycle01, [0.32, 0.5, 0.82]);
+  const phaseIndex: Phase = phaseFrom(cycle01, [0.25, 0.5, 0.75]);
   return { pose, phaseIndex, contraction01: 0.85, cycle01 };
 };
 
@@ -690,7 +690,7 @@ const drawMachineLateralRaise: Draw = ({ depth, phaseIndex, cycle01, eq }) => {
   for (const part of [pose.pelvis, pose.ribcage, pose.head]) part.z = 0.24;
   pose.footL.z = pose.footR.z = 0.26;
   pose.shoulderLiftR = effort * 0.02;
-  placeArm(pose, 'R', [10 + effort * 74, 6, 14 + effort * 70, 14, -88]);
+  placeArm(pose, 'R', [10 + effort * 74, 6, 16 + effort * 70, 20, -88]);
   pose.handL.set(0.215, 0.955, 0.285);
   pose.elbowPoleL.set(1, 0.05, -0.45).normalize();
   const rest = vec(0.3, 0.86, 0.28);

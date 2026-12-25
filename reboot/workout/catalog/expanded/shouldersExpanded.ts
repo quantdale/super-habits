@@ -2986,12 +2986,13 @@ export const SHOULDERS_EXPANDED_SPECS = [
     phaseLabels: ['RESIST ACROSS BODY', 'STRETCHED TENSION', 'SWEEP OUTWARD', 'PEAK CONTRACTION'],
     focusY: 1.08,
     cameraRadius: 3.3,
+    sideTheta: -1.43,
     motion: {
       family: 'arm_iso',
       move: 'lateral_raise',
       load: 'cable_d',
       sideMode: 'right',
-      from: [-12, 14, -6, 30],
+      from: [14, 106, 20, 118],
       pull: ['left', 0.2, -0.42],
       sideLean: 16,
       free: 'post',
@@ -3027,6 +3028,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
     phaseLabels: ['CONTROL ACROSS HIP', 'LENGTHENED LOAD', 'SWEEP TO SIDE', 'SHOULDER PEAK'],
     focusY: 1.08,
     cameraRadius: 3.3,
+    sideTheta: -1.43,
     motion: {
       family: 'arm_iso',
       move: 'lateral_raise',
@@ -3103,6 +3105,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
     phaseLabels: ['SLOW RETURN', 'DEEP STRETCH', 'GLIDE OUTWARD', 'PURE DELT PEAK'],
     focusY: 1.08,
     cameraRadius: 3.3,
+    sideTheta: -1.43,
     motion: {
       family: 'arm_iso',
       move: 'lateral_raise',
@@ -3142,10 +3145,10 @@ export const SHOULDERS_EXPANDED_SPECS = [
       move: 'lateral_raise',
       base: 'seated',
       load: 'crossover',
-      from: [40, 104, 52, 122],
-      pull: ['front', 0.3],
+      from: [42, 100, 58, 116],
+      pull: ['front', 0.5],
       crossed: true,
-      crossZ: 0.5,
+      crossZ: 0.62,
     },
   },
   {
@@ -3345,14 +3348,14 @@ export const SHOULDERS_EXPANDED_SPECS = [
     description:
       'Chest-supported incline bench scaption raise recruiting lower traps, supraspinatus, and deltoids with zero lower-back involvement.',
     formCues: [
-      'Rest chest solidly against an incline bench with arms hanging straight down, thumbs pointing forward-up.',
-      'Raise arms out at a 35-degree V-angle until aligned cleanly with your torso.',
+      'Rest chest solidly against an incline bench with arms hanging straight down, thumbs pointing forward.',
+      'Raise both arms out at a 35-degree V-angle until your hands reach shoulder height.',
       'Pause at peak height to feel the mid-back and delts engage before lowering slowly.',
     ],
     breathingCue:
       'Exhale lifting into the supported V-line, inhale lowering smoothly under control.',
     commonMistake: 'Avoid lifting your chest off the bench pad or jerking heavy weights upward.',
-    phaseLabels: ['SLOW LOWER', 'DEAD HANG BASE', 'LIFT IN V-PLANE', 'TORSO-LINE HOLD'],
+    phaseLabels: ['SLOW LOWER', 'DEAD HANG BASE', 'LIFT IN V-PLANE', 'SHOULDER-LEVEL HOLD'],
     focusY: 0.96,
     cameraRadius: 3.2,
     motion: { family: 'arm_iso', move: 'prone_scaption', base: 'prone_incline', load: 'db' },
@@ -3383,6 +3386,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
     phaseLabels: ['RESIST DOWNWARD', 'LOW-PULLEY START', 'SCAPTION GLIDE', 'SHOULDER-LEVEL HOLD'],
     focusY: 1.08,
     cameraRadius: 3.3,
+    sideTheta: -1.43,
     motion: {
       family: 'arm_iso',
       move: 'scaption_raise',
@@ -3496,7 +3500,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
     tempo: '2-1-1-1',
     tags: ['dumbbells', 'anterior-delt', 'neutral-grip', 'shoulder-friendly'],
     description:
-      'Thumbs-up hammer-grip front raise placing the humerus in external rotation for comfortable, impingement-free anterior deltoid isolation.',
+      'Thumbs-up front raise that works the front delts with the palms facing each other, a grip many lifters find easier on the shoulder.',
     formCues: [
       'Hold dumbbells at your sides with palms facing inward and thumbs pointing forward.',
       'Raise both arms straight ahead to shoulder level keeping elbows softly unlocked.',
@@ -3858,8 +3862,9 @@ export const SHOULDERS_EXPANDED_SPECS = [
       load: 'cable_d',
       grip: 'neutral',
       sideMode: 'right',
-      from: [-20, 82, -14, 88],
+      from: [-20, 118, -14, 122],
       pull: ['behind', 0.2],
+      sideLean: 4,
     },
   },
   {
@@ -3976,7 +3981,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
     ],
     breathingCue: 'Take steady, measured breaths while resisting arm drop as burn builds.',
     commonMistake: 'Do not lean backward or let the plate sink down toward your navel.',
-    phaseLabels: ['EXTEND PLATE', 'TURN LEFT', 'CENTER LEVEL', 'TURN RIGHT'],
+    phaseLabels: ['TURN RIGHT', 'BACK TO CENTER', 'TURN LEFT', 'BACK TO CENTER'],
     focusY: 1.12,
     cameraRadius: 3.2,
     motion: { family: 'arm_iso', move: 'bus_driver', loopSec: 4.5 },
@@ -4112,7 +4117,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
     description:
       'Half-kneeling low-cable lateral raise grounding the hips to eliminate swaying while maintaining constant tension across the medial deltoid.',
     formCues: [
-      'Set up in a tall half-kneeling stance sideways to a low pulley with cable crossing in front.',
+      'Kneel tall sideways to a low pulley on the knee nearest it, with the cable crossing in front of you.',
       'Sweep your working arm out in the scapular plane to shoulder height with soft elbow.',
       'Control the return back across the front hip while keeping glutes and core locked.',
     ],
@@ -4121,10 +4126,11 @@ export const SHOULDERS_EXPANDED_SPECS = [
     phaseLabels: ['CONTROL RETURN', 'KNEELING STRETCH', 'SWEEP OUTWARD', 'SHOULDER-LEVEL HOLD'],
     focusY: 0.95,
     cameraRadius: 3.25,
+    sideTheta: -1.43,
     motion: {
       family: 'arm_iso',
       move: 'lateral_raise',
-      base: 'half_kneel',
+      base: 'half_kneel_right',
       load: 'cable_d',
       sideMode: 'right',
       from: [16, 112, 24, 124],
@@ -4160,8 +4166,8 @@ export const SHOULDERS_EXPANDED_SPECS = [
     commonMistake:
       'Do not swing the dumbbell all the way to vertical where gravity tension vanishes.',
     phaseLabels: ['SLOW LOWER', 'PEAK STRETCH LOAD', 'SMOOTH LIFT', 'ANGLED TOP'],
-    focusY: 0.45,
-    cameraRadius: 2.9,
+    focusY: 0.72,
+    cameraRadius: 3.2,
     motion: { family: 'arm_iso', move: 'side_lying_lateral_raise' },
   },
   {
@@ -4181,13 +4187,13 @@ export const SHOULDERS_EXPANDED_SPECS = [
     description:
       'Unilateral cam-loaded machine lateral raise allowing focused one-sided medial deltoid hypertrophy and direct side-to-side symmetry work.',
     formCues: [
-      'Align your working shoulder joint directly with the machine pivot axis and brace with your free hand.',
-      'Drive through the outer elbow pad smoothly up to shoulder height without shrugging.',
+      'Line up your working shoulder with the machine pivot and put your free hand on your hip.',
+      'Push the lever out and up to shoulder height, leading with the elbow and without shrugging.',
       'Control a slow 3-second lowering phase stopping just before the stack touches down.',
     ],
     breathingCue:
-      'Exhale driving the pad to shoulder height, inhale through the controlled descent.',
-    commonMistake: 'Avoid leaning heavily away from the machine to lever the pad upward.',
+      'Exhale raising the lever to shoulder height, inhale through the controlled descent.',
+    commonMistake: 'Avoid leaning heavily away from the machine to lever the weight upward.',
     phaseLabels: ['SLOW LOWER', 'TENSION BASE', 'DRIVE ELBOW UP', 'PEAK HOLD'],
     focusY: 1.08,
     cameraRadius: 3.2,
@@ -4225,8 +4231,8 @@ export const SHOULDERS_EXPANDED_SPECS = [
     commonMistake:
       'Do not bob your torso up and down or pinch shoulder blades excessively before moving the arms.',
     phaseLabels: ['SLOW LOWER', 'UNDER-THIGH HANG', 'SWEEP WIDE', 'REAR-DELT SQUEEZE'],
-    focusY: 0.92,
-    cameraRadius: 3.15,
+    focusY: 0.62,
+    cameraRadius: 3.3,
     motion: { family: 'arm_iso', move: 'rear_fly', base: 'seated_fold', load: 'db' },
   },
   {
@@ -4300,6 +4306,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
     phaseLabels: ['RESIST ACROSS CHEST', 'DEEP REAR STRETCH', 'SWEEP BACK', 'REAR-DELT PEAK'],
     focusY: 1.1,
     cameraRadius: 3.3,
+    sideTheta: -1.43,
     motion: {
       family: 'arm_iso',
       move: 'chest_height_fly',
@@ -4623,7 +4630,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
     tempo: '3-1-1-1',
     tags: ['machine', 'rear-delt', 'neutral-grip', 'shoulder-friendly'],
     description:
-      'Vertical-handle reverse pec-deck variation positioning the humerus neutrally to isolate the posterior deltoids cleanly without internal impingement.',
+      'Reverse pec deck on the vertical handles, palms facing each other, to work the rear delts through a wide arc.',
     formCues: [
       'Grip the vertical neutral handles with chest planted firmly on the pad and arms nearly straight.',
       'Push your hands outward and back in a wide arc until arms align evenly with your shoulders.',
@@ -5139,12 +5146,14 @@ export const SHOULDERS_EXPANDED_SPECS = [
     phaseLabels: ['RESIST INWARD', 'NEUTRAL START', 'ROTATE OUTWARD', 'END-RANGE HOLD'],
     focusY: 1.05,
     cameraRadius: 3.25,
+    sideTheta: -1.43,
     motion: {
       family: 'arm_iso',
       move: 'external_rotation',
       load: 'cable_d',
       sideMode: 'right',
-      pull: ['left', 1.04],
+      from: [3, 10, 88, 128],
+      pull: ['left', 1],
     },
   },
   {
@@ -5216,6 +5225,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
     phaseLabels: ['CONTROL INWARD', 'ACROSS-BELLY START', 'ROTATE OUTWARD', 'END-RANGE PAUSE'],
     focusY: 1.05,
     cameraRadius: 3.15,
+    sideTheta: -1.43,
     motion: {
       family: 'arm_iso',
       move: 'external_rotation',
@@ -5287,6 +5297,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
     phaseLabels: ['RESIST INWARD', 'KNEELING SET', 'ROTATE OUTWARD', 'STABLE HOLD'],
     focusY: 0.94,
     cameraRadius: 3.2,
+    sideTheta: -1.43,
     motion: {
       family: 'arm_iso',
       move: 'external_rotation',
@@ -5322,6 +5333,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
     phaseLabels: ['CONTROL RETURN', 'TALL KNEEL', 'ROTATE OUTWARD', 'PEAK PAUSE'],
     focusY: 0.94,
     cameraRadius: 3.15,
+    sideTheta: -1.43,
     motion: {
       family: 'arm_iso',
       move: 'external_rotation',
@@ -5390,7 +5402,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
     description:
       'Facing-away 90/90 banded internal rotation building anterior shoulder control and deceleration power for overhead throwing, tennis, and swimming.',
     formCues: [
-      'Face away from a shoulder-height band with elbows abducted to 90 degrees and forearms vertical.',
+      'Face away from a band anchored above shoulder height, elbows out at 90 degrees and forearms vertical.',
       'Rotate forearms smoothly forward and down to horizontal around fixed shoulder-level elbows.',
       'Control the band steadily back up to the vertical goalpost position without anterior shoulder glide.',
     ],
@@ -5405,7 +5417,8 @@ export const SHOULDERS_EXPANDED_SPECS = [
       move: 'raised_internal_rotation',
       load: 'band',
       band: 'anchor',
-      pull: ['behind', 1.3],
+      pull: ['behind', 1.8],
+      to: [90, 4, 96, 90],
     },
   },
   {
@@ -5423,11 +5436,11 @@ export const SHOULDERS_EXPANDED_SPECS = [
     unilateral: true,
     tags: ['dumbbells', 'rotator-cuff', 'infraspinatus', 'tendon-rehab', 'emg-gold-standard'],
     description:
-      'Clinical gold-standard side-lying external rotation maximizing infraspinatus and teres minor activation against direct perpendicular gravity.',
+      'Side-lying external rotation that loads the infraspinatus and teres minor directly against gravity.',
     formCues: [
       'Lie cleanly on your non-working side with top elbow resting quietly on your ribcage at 90 degrees.',
       'Rotate a light dumbbell smoothly upward from your belly toward the ceiling.',
-      'Stop cleanly at your pain-free end range without rolling your torso backward, then lower for 3 seconds.',
+      'Stop at a comfortable end range without rolling your torso backward, then lower for 3 seconds.',
     ],
     breathingCue:
       'Exhale lifting smoothly toward the ceiling, inhale lowering slowly to your stomach.',
@@ -5454,8 +5467,8 @@ export const SHOULDERS_EXPANDED_SPECS = [
     description:
       'Side-lying gravity-loaded internal rotation targeting the subscapularis tendon smoothly through a supported, joint-friendly range.',
     formCues: [
-      'Lie comfortably on your side with the working arm tucked against your torso and elbow at 90 degrees.',
-      'Rotate a light dumbbell cleanly upward across your stomach without lifting your elbow.',
+      'Lie on your working side with that upper arm on the floor in front of your ribs and the elbow at 90 degrees.',
+      'Rotate a light dumbbell upward toward your stomach without lifting your elbow.',
       'Control the slow descent back toward the mat while keeping your shoulder blade settled.',
     ],
     breathingCue: 'Exhale rotating upward toward the belly, inhale lowering gently to the mat.',
@@ -5490,7 +5503,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
       'Avoid letting elbows drift backward toward your hips or arching your lower back.',
     phaseLabels: ['SLOW LOWER', 'VERTICAL HANG', 'PIVOT UPWARD', 'TORSO-LINE HOLD'],
     focusY: 0.42,
-    cameraRadius: 2.95,
+    cameraRadius: 3.3,
     motion: { family: 'arm_iso', move: 'prone_external_rotation', base: 'prone_bench', load: 'db' },
   },
   {
@@ -5513,7 +5526,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
     unilateral: true,
     tags: ['rehab', 'tendon-loading', 'isometric', 'rotator-cuff', 'pain-modulation'],
     description:
-      'Pain-free analgesic isometric press pushing the back of the wrist steadily into a wall to strengthen the infraspinatus tendon with zero joint shear.',
+      'Isometric hold that presses the back of the wrist into a wall to work the outer rotator cuff without moving the shoulder.',
     formCues: [
       'Stand sideways next to a wall with working elbow bent 90 degrees and pinned against your side.',
       'Press the back of your wrist and forearm steadily outward into the wall at 50 to 70 percent effort.',
@@ -5547,17 +5560,19 @@ export const SHOULDERS_EXPANDED_SPECS = [
     unilateral: true,
     tags: ['rehab', 'tendon-loading', 'isometric', 'subscapularis'],
     description:
-      'Zero-movement isometric internal rotation pressing the palm steadily against a wall corner to load the subscapularis tendon safely.',
+      'Isometric hold that presses the palm into a wall edge to work the subscapularis without moving the shoulder.',
     formCues: [
-      'Position your bent forearm against a wall edge with elbow tucked cleanly at your ribcage.',
+      'Stand at a wall edge or doorway with your elbow tucked to your ribs and your palm on its side.',
       'Press your palm smoothly inward against the immovable surface with tall posture.',
-      'Maintain steady, pain-free tension while keeping your shoulder head centered back.',
+      'Keep the pressure steady and comfortable with your shoulder centered back.',
     ],
     breathingCue: 'Breathe calmly and deeply throughout the entire 20-to-45-second hold.',
     commonMistake: 'Avoid rolling your shoulder forward or twisting your torso into the wall.',
     phaseLabels: ['SET PALM', 'ENGAGE INWARD', 'HOLD STEADY', 'EASE OFF'],
     focusY: 1.08,
     cameraRadius: 3.15,
+    sideTheta: -1.43,
+    threeQuarterTheta: -1.12,
     motion: { family: 'arm_iso', move: 'wall_iso_internal_rotation', isHold: true },
   },
   {
@@ -5576,7 +5591,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
     unilateral: true,
     tags: ['rehab', 'tendon-loading', 'isometric', 'supraspinatus'],
     description:
-      'Foundational supraspinatus and medial-delt tendon isometric pressing the outer elbow steadily into a wall to build capacity and reduce tendon sensitivity.',
+      'Isometric hold that presses the outer elbow into a wall to work the side delt and supraspinatus without moving the arm.',
     formCues: [
       'Stand tall beside a wall with elbow bent 90 degrees and outer elbow resting lightly on the wall.',
       'Drive your elbow smoothly outward into the wall without hiking your shoulder upward.',
@@ -5610,15 +5625,14 @@ export const SHOULDERS_EXPANDED_SPECS = [
     unilateral: true,
     tags: ['rehab', 'tendon-loading', 'isometric', 'scaption'],
     description:
-      'Angled 35-degree scapular-plane wall isometric loading the supraspinatus and anterior deltoid cleanly with zero subacromial irritation.',
+      'Isometric hold in the 35-degree scapular plane that presses a fist into a wall to work the front delt and supraspinatus.',
     formCues: [
       'Angle your body 35 degrees to the wall and place your closed fist softly against the surface.',
       'Press forward and slightly outward into the wall at controlled effort with ribs stacked.',
       'Hold steady without allowing the shoulder blade to wing or elevate.',
     ],
     breathingCue: 'Breathe evenly through the nose for the duration of the isometric hold.',
-    commonMistake:
-      'Avoid locking out aggressively or pushing past your pain-free effort threshold.',
+    commonMistake: 'Avoid locking the elbow hard or pushing beyond a comfortable effort.',
     phaseLabels: ['ANGLE 35 DEG', 'PRESS FIST', 'STABILIZE BLADE', 'STEADY HOLD'],
     focusY: 1.08,
     cameraRadius: 3.15,
@@ -5642,7 +5656,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
     tempo: '2-1-2-1',
     tags: ['bands', 'serratus-anterior', 'upward-rotation', 'overhead-prep'],
     description:
-      'Mini-band forearm wall slide co-activating external rotators and serratus anterior together to groove silky, impingement-free overhead elevation.',
+      'Forearm wall slide against a light band, training the external rotators and serratus anterior together as the arms go overhead.',
     formCues: [
       'Loop a light mini-band around your wrists and place pinky edges of forearms against the wall.',
       'Pull gently outward against the band while pushing forearms into the wall to protract scapulae.',
@@ -5654,6 +5668,8 @@ export const SHOULDERS_EXPANDED_SPECS = [
     phaseLabels: ['GLIDE DOWN WALL', 'PROTRACT & PULL', 'SLIDE UPWARD', 'OVERHEAD REACH'],
     focusY: 1.24,
     cameraRadius: 3.2,
+    frontTheta: 1.2,
+    threeQuarterTheta: 2.2,
     motion: { family: 'arm_iso', move: 'wall_slide' },
   },
   {
@@ -5681,6 +5697,8 @@ export const SHOULDERS_EXPANDED_SPECS = [
     phaseLabels: ['ROLL BACK DOWN', 'PRESS INTO ROLLER', 'ROLL UP WALL', 'FULL OVERHEAD REACH'],
     focusY: 1.24,
     cameraRadius: 3.2,
+    frontTheta: 1.2,
+    threeQuarterTheta: 2.2,
     motion: { family: 'arm_iso', move: 'roller_wall_slide' },
   },
   {
@@ -5725,7 +5743,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
     tempo: '2-1-1-2',
     tags: ['bodyweight', 'mid-traps', 'rear-delt', 'posture'],
     description:
-      'Prone floor T-raise targeting the middle trapezius, rhomboids, and posterior deltoids to restore balanced scapular retraction and open posture.',
+      'Prone floor T-raise targeting the middle trapezius, rhomboids, and posterior deltoids through scapular retraction.',
     formCues: [
       'Lie face-down with arms straight out at 90 degrees forming a clean T and thumbs pointing up.',
       'Lift both arms smoothly off the mat while squeezing the shoulder blades gently together.',
@@ -5780,7 +5798,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
     tempo: '2-1-1-2',
     tags: ['bodyweight', 'lower-traps', 'upward-rotation', 'overhead-health'],
     description:
-      'Classic prone floor Y-raise aligning directly with lower trapezius fibers to reinforce posterior scapular tilt and pain-free overhead reach.',
+      'Classic prone floor Y-raise that lifts straight arms along the line of the lower trapezius fibers.',
     formCues: [
       'Lie face-down with straight arms angled overhead at 120 degrees in a Y and thumbs pointing skyward.',
       'Depress your shoulder blades gently down your back before lifting both arms off the mat.',
@@ -5816,7 +5834,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
     breathingCue: 'Exhale smoothly on each letter elevation, inhale lowering cleanly to hang.',
     commonMistake:
       'Do not pick heavy dumbbells that force momentum or lift your chest off the bench.',
-    phaseLabels: ['LOWER TO HANG', 'RAISE TO I', 'RAISE TO Y', 'RAISE TO T'],
+    phaseLabels: ['RAISE TO I', 'RAISE TO Y', 'RAISE TO T', 'LOWER TO HANG'],
     focusY: 0.96,
     cameraRadius: 3.2,
     motion: { family: 'arm_iso', move: 'iyt', base: 'prone_incline', load: 'db', loopSec: 10 },

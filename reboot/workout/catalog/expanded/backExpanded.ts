@@ -5964,7 +5964,7 @@ export const BACK_EXPANDED_SPECS = [
     tempo: '2-1-1-2',
     tags: ['dumbbells', 'lower-traps', 'shoulder-health', 'rehab', 'posture'],
     description:
-      'Precision prone incline raise elevating light dumbbells along the lower-trapezius fiber angle to restore overhead shoulder mechanics.',
+      'Face-down incline raise that lifts light dumbbells along the line of the lower trapezius fibers.',
     formCues: [
       'Lie chest-down on a low incline bench holding light dumbbells thumbs-up.',
       'Raise straight arms diagonally overhead in a 135-degree Y while keeping traps depressed.',
@@ -5994,7 +5994,7 @@ export const BACK_EXPANDED_SPECS = [
     description:
       'Unilateral chest-supported lower-trap raise offering laser-focused scapular upward rotation and overhead stability correction.',
     formCues: [
-      'Anchor your forehead or free forearm on the incline pad to eliminate torso twist.',
+      'Keep your forehead and chest on the incline pad and let the free arm hang to stop the torso twisting.',
       'Sweep one straight arm diagonally overhead thumb-up along the lower-trap angle.',
       'Hold a clean two-second pause at top before lowering deliberately.',
     ],
