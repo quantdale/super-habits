@@ -5975,13 +5975,7 @@ export const BACK_EXPANDED_SPECS = [
     phaseLabels: ['SLOW LOWER', 'START HANG', 'DIAGONAL Y-RAISE', 'LOWER-TRAP HOLD'],
     focusY: 0.88,
     cameraRadius: 3.15,
-    motion: {
-      family: 'arm_iso',
-      posture: 'delt_rear_fly_incline',
-      equip: 'dumbbells',
-      grip: 'neutral',
-      rom: 0.95,
-    },
+    motion: { family: 'arm_iso', move: 'prone_y', base: 'prone_incline', load: 'db' },
   },
   {
     id: 'single_arm_incline_trap_3_raise',
@@ -6011,11 +6005,11 @@ export const BACK_EXPANDED_SPECS = [
     cameraRadius: 3.15,
     motion: {
       family: 'arm_iso',
-      posture: 'delt_rear_fly_incline',
-      equip: 'dumbbell_single',
+      move: 'prone_y',
+      base: 'prone_incline',
+      load: 'db',
       sideMode: 'right',
-      grip: 'neutral',
-      rom: 0.95,
+      free: 'side',
     },
   },
   {
@@ -6306,12 +6300,7 @@ export const BACK_EXPANDED_SPECS = [
     phaseLabels: ['EXTEND OVERHEAD', 'REACH LONG', 'PULL TO W', '2-SEC SQUEEZE'],
     focusY: 0.34,
     cameraRadius: 3.05,
-    motion: {
-      family: 'arm_iso',
-      posture: 'delt_prone_ytwi',
-      equip: 'none',
-      raisePlane: 'W',
-    },
+    motion: { family: 'arm_iso', move: 'w_pull', base: 'prone_floor', loopSec: 6.5 },
   },
   {
     id: 'prone_snow_angels',
@@ -6338,13 +6327,7 @@ export const BACK_EXPANDED_SPECS = [
     phaseLabels: ['SWEEP TO HIPS', 'RETRACT AT HIPS', 'SWEEP OVERHEAD', 'OVERHEAD HOVER'],
     focusY: 0.34,
     cameraRadius: 3.1,
-    motion: {
-      family: 'arm_iso',
-      posture: 'delt_prone_ytwi',
-      equip: 'none',
-      raisePlane: 'T',
-      archetype: 'mobility_flow',
-    },
+    motion: { family: 'arm_iso', move: 'snow_angel', base: 'prone_floor', loopSec: 8 },
   },
   {
     id: 'prone_dowel_lat_pulldown',
