@@ -2678,6 +2678,21 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     elbowL: [0, 0.53, 0],
     elbowR: [0, 0.53, 0],
   },
+  kettlebell_dead_stop_hinge_row: {
+    chest: [0, -0.039, 0.008],
+    handL: [0, -0.046, 0],
+    handR: [0, -0.046, 0],
+    kneeL: [0.53, 0, -0.6],
+    kneeR: [-0.53, 0, -0.6],
+  },
+  kettlebell_deficit_hinge_row: {
+    footL: [-0.023, 0, -0.03],
+    footR: [0.023, 0, -0.03],
+  },
+  kettlebell_towel_grip_row: {
+    pelvis: [0, 0, -0.016],
+    chest: [0, -0.015, -0.023],
+  },
   double_kettlebell_hang_high_pull: {
     footL: [0.053, 0, 0],
     footR: [-0.053, 0, 0],
@@ -2687,6 +2702,12 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   barbell_panda_pull: {
     pelvis: [0, 0, -0.023],
     chest: [0, 0, -0.008],
+  },
+  sandbag_bear_hug_row: {
+    pelvis: [0, 0, -0.06],
+    chest: [0, 0, -0.045],
+    handL: [0.023, 0, 0],
+    handR: [-0.023, 0, 0.06],
   },
   sandbag_high_pull_to_chest: {
     pelvis: [0, 0.03, 0],
@@ -2700,31 +2721,47 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   steel_mace_upper_back_pullover_flow: {
     head: [0, -0.03, 0],
   },
-  trap_bar_deficit_row: {
-    kneeL: [-0.09, 0, 0],
-    kneeR: [0.09, 0, 0],
-    handL: [-0.038, 0.007, 0.06],
-    handR: [0.038, 0.007, 0.06],
-    footL: [0, 0, -0.009],
-    footR: [0, 0, -0.009],
-    elbowL: [0, 0, 0.3],
-    elbowR: [0, 0, 0.3],
-    pelvis: [0, 0.015, 0],
-  },
-  trap_bar_dead_stop_pendlay_row: {
-    handL: [-0.06, 0, 0.06],
-    handR: [0.06, 0, 0.06],
-    elbowL: [0, 0.15, 0],
-    elbowR: [0, 0.15, 0],
+  trap_bar_seal_row: {
+    pelvis: [0, 0.06, -0.007],
+    kneeL: [0.53, 0.6, -0.6],
+    kneeR: [-0.53, 0.6, -0.6],
+    chest: [0, 0.007, 0],
   },
   strongman_sandbag_shouldering_pull: {
     elbowL: [-0.6, -0.3, 0],
     elbowR: [0.6, -0.3, 0],
     chest: [0, -0.007, 0],
   },
+  deficit_meadows_row: {
+    footL: [0, 0.008, 0],
+    footR: [0, 0.031, -0.002],
+  },
+  helms_supinated_lat_row: {
+    pelvis: [0, 0, -0.023],
+    chest: [0, 0, -0.008],
+    handL: [0.03, 0, 0],
+    handR: [-0.03, 0, 0],
+  },
+  underhand_pendlay_row: {
+    pelvis: [0, 0.038, 0],
+    handL: [0, 0, 0.06],
+    handR: [0, 0, 0.06],
+  },
+  incline_bench_cable_lat_row: {
+    footL: [0.045, 0.06, 0],
+    footR: [-0.045, 0.06, 0],
+    kneeL: [0.6, 0, 0],
+    kneeR: [-0.6, 0, 0],
+  },
   incline_bench_straight_arm_pulldown: {
     chest: [0, 0, -0.053],
     pelvis: [0, 0, -0.008],
+  },
+  landmine_chest_supported_seal_row: {
+    footL: [0.045, 0.06, 0],
+    footR: [-0.045, 0.06, 0],
+    kneeL: [0.6, 0, 0],
+    kneeR: [-0.6, 0, 0],
   },
   chair_alternating_band_row: {
     kneeL: [0.23, 0, 0],
@@ -3249,6 +3286,78 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   chair_seated_thread_needle_twist: {
     kneeL: [0.23, 0, 0],
     kneeR: [-0.23, 0, 0],
+  },
+  kelso_incline_pronated_wide_db_shrug: {
+    footL: [0.045, 0.06, 0],
+    footR: [-0.045, 0.06, 0],
+    kneeL: [0.6, 0, 0],
+    kneeR: [-0.6, 0, 0],
+  },
+  kelso_incline_barbell_mid_trap_shrug: {
+    footL: [0.045, 0.06, 0],
+    footR: [-0.045, 0.06, 0],
+    kneeL: [0.6, 0, 0],
+    kneeR: [-0.6, 0, 0],
+  },
+  kelso_incline_dual_kettlebell_shrug: {
+    footL: [0.045, 0.06, 0],
+    footR: [-0.045, 0.06, 0],
+    kneeL: [0.6, 0, 0],
+    kneeR: [-0.6, 0, 0],
+  },
+  chinese_barbell_bench_touch_seal_row: {
+    pelvis: [0, 0.06, 0],
+    kneeL: [0.6, 0.6, -0.53],
+    kneeR: [-0.6, 0.6, -0.53],
+    chest: [0, 0.001, 0],
+    handL: [-0.001, 0, 0],
+    handR: [0.001, 0, 0],
+  },
+  chinese_cambered_ez_bar_underhand_seal_row: {
+    pelvis: [0, 0.06, -0.007],
+    kneeL: [0.53, 0.6, -0.6],
+    kneeR: [-0.53, 0.6, -0.6],
+    chest: [0, 0.007, 0],
+  },
+  chinese_neutral_dumbbell_hip_sweep_seal_row: {
+    pelvis: [0, 0.06, -0.007],
+    kneeL: [0.53, 0.6, -0.6],
+    kneeR: [-0.53, 0.6, -0.6],
+    chest: [0, 0.007, -0.007],
+  },
+  chinese_seesaw_reciprocal_dumbbell_seal_row: {
+    pelvis: [0, 0.06, -0.007],
+    kneeL: [0.53, 0.6, -0.6],
+    kneeR: [-0.53, 0.6, -0.6],
+    chest: [0, 0.007, 0],
+  },
+  chinese_unilateral_single_arm_db_seal_row: {
+    pelvis: [0, 0.06, 0],
+    kneeL: [0.6, 0.6, -0.53],
+    kneeR: [-0.6, 0.6, -0.53],
+    chest: [0, 0.001, 0],
+    handL: [0, 0.001, 0],
+  },
+  chinese_alternating_kettlebell_seal_row: {
+    pelvis: [0, 0.06, 0],
+    kneeL: [0.6, 0.6, -0.53],
+    kneeR: [-0.6, 0.6, -0.53],
+    chest: [0, 0.001, 0],
+  },
+  reeves_wide_flange_barbell_upper_back_pull: {
+    pelvis: [0, 0, -0.045],
+    chest: [0, 0, -0.03],
+  },
+  axle_bar_dead_stop_pendlay_upper_back_row: {
+    chest: [0, 0.032, -0.008],
+    handL: [0, 0.039, 0.053],
+    handR: [0, 0.039, 0.053],
+  },
+  axle_bar_elevated_bench_chinese_seal_row: {
+    pelvis: [0, 0.06, -0.007],
+    kneeL: [0.53, 0.6, -0.6],
+    kneeR: [-0.53, 0.6, -0.6],
+    chest: [0, 0.007, 0],
   },
   c2w_nose_and_toes_hollow_shoulder_stack: {
     footL: [0, 0, 0.09],

@@ -43,8 +43,9 @@ export function heldWeights(eq: EquipmentSet, pose: RigPose) {
     heavyClub,
     indianClubL,
     indianClubR,
+    axleBar,
   } = eq.built;
-  const bars = [eq.barbell, ezBar?.root, trapBar?.root, mobilityDowel?.root];
+  const bars = [eq.barbell, ezBar?.root, trapBar?.root, mobilityDowel?.root, axleBar?.root];
   const compact = [
     eq.dumbbellL,
     eq.dumbbellR,

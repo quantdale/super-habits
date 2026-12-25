@@ -57,6 +57,8 @@ export type PullRecipe = {
   /** Shoulder blade reach and lift, stretched then contracted. */
   protract?: readonly [number, number];
   lift?: readonly [number, number];
+  /** Own timing of the two arms, for reps that are not a plain pull and return. */
+  waves?: (cycle01: number, depth: number) => { l: number; r: number };
   /** Freezes the pull at this value; only breathing moves. */
   holdAt?: number;
   /** Where the hand that is not working rests. */
@@ -98,7 +100,7 @@ export function setGrip(pose: RigPose, side: 'L' | 'R', grip: HandGrip, t = 0) {
 export function runRecipe(recipe: PullRecipe, ctx: ExerciseAnimContext): AnimationFrameOutput {
   const { depth, phaseIndex, cycle01, eq } = ctx;
   const mode = recipe.side ?? 'bilateral';
-  const waves = evalSideWaves(cycle01, depth, mode);
+  const waves = recipe.waves?.(cycle01, depth) ?? evalSideWaves(cycle01, depth, mode);
   const held = recipe.holdAt;
   const l = held ?? waves.l;
   const r = held ?? waves.r;

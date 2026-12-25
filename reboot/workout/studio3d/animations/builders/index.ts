@@ -6,7 +6,7 @@ import {
 } from '@/reboot/workout/studio3d/animations/builders/pushMotion';
 import {
   createPullEvaluator,
-  type PullMotionSpec,
+  type PullSpec,
 } from '@/reboot/workout/studio3d/animations/builders/pullMotion';
 import {
   createLowerEvaluator,
@@ -31,7 +31,7 @@ import {
 
 export type MotionBuilderSpec =
   | ({ family: 'push'; archetype?: TempoArchetype; loopSec?: number } & PushMotionSpec)
-  | ({ family: 'pull'; archetype?: TempoArchetype; loopSec?: number } & PullMotionSpec)
+  | ({ family: 'pull'; archetype?: TempoArchetype; loopSec?: number } & PullSpec)
   | ({ family: 'lower'; archetype?: TempoArchetype; loopSec?: number } & LowerMotionSpec)
   | ({ family: 'arm_iso'; archetype?: TempoArchetype; loopSec?: number } & ArmShoulderMotionSpec)
   | ({ family: 'core_carry'; archetype?: TempoArchetype; loopSec?: number } & CoreCarrySpec)

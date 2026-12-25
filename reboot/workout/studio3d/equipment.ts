@@ -130,6 +130,18 @@ import {
   type LeverProp,
   type StrongmanYokeProp,
 } from '@/reboot/workout/studio3d/equipmentStrongman';
+import {
+  buildAxleBar,
+  buildClothTails,
+  buildHangboard,
+  buildStallBars,
+  buildWristCuffs,
+  type AxleBarProp,
+  type ClothTailsProp,
+  type HangboardProp,
+  type StallBarsProp,
+  type WristCuffsProp,
+} from '@/reboot/workout/studio3d/equipmentPullMore';
 
 /** Where the hips rest on `inclineBench`; its low and high settings turn about this point. */
 export const INCLINE_HIP = { y: 0.472, z: 0.145 } as const;
@@ -198,6 +210,11 @@ export type LazyStations = {
   indianClubR: LeverProp;
   strongmanYoke: StrongmanYokeProp;
   flagPole: FlagPoleProp;
+  axleBar: AxleBarProp;
+  stallBars: StallBarsProp;
+  hangboard: HangboardProp;
+  wristCuffs: WristCuffsProp;
+  clothTails: ClothTailsProp;
 };
 
 export type LazyStationKey = keyof LazyStations;
@@ -331,6 +348,11 @@ const ALL_LAZY_KEYS: readonly LazyStationKey[] = [
   'indianClubR',
   'strongmanYoke',
   'flagPole',
+  'axleBar',
+  'stallBars',
+  'hangboard',
+  'wristCuffs',
+  'clothTails',
 ];
 
 function createLazyStation<K extends LazyStationKey>(
@@ -457,6 +479,16 @@ function createLazyStation<K extends LazyStationKey>(
       return buildStrongmanYoke(m) as LazyStations[K];
     case 'flagPole':
       return buildFlagPole(m) as LazyStations[K];
+    case 'axleBar':
+      return buildAxleBar(m) as LazyStations[K];
+    case 'stallBars':
+      return buildStallBars(m) as LazyStations[K];
+    case 'hangboard':
+      return buildHangboard(m) as LazyStations[K];
+    case 'wristCuffs':
+      return buildWristCuffs(m) as LazyStations[K];
+    case 'clothTails':
+      return buildClothTails(m) as LazyStations[K];
   }
 }
 
