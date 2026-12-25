@@ -953,11 +953,7 @@ export const BACK_EXPANDED2_SPECS = [
     phaseLabels: ['SHIFT WEIGHT', 'RELEASE REACH', 'SINGLE-ARM HOLD', 'RE-GRIP CLEAN'],
     focusY: 1.58,
     cameraRadius: 3.35,
-    motion: {
-      family: 'combat_sports',
-      kind: 'sport_climbing_drill',
-      variant: 1,
-    },
+    motion: { family: 'combat_sports', scene: 'lockOffHold' },
   },
   {
     id: 'climber_offset_lock_off_reach',
@@ -988,11 +984,7 @@ export const BACK_EXPANDED2_SPECS = [
     phaseLabels: ['PULL & SHIFT', 'HIGH REACH TOUCH', 'RE-GRIP BAR', 'CONTROLLED LOWER'],
     focusY: 1.58,
     cameraRadius: 3.35,
-    motion: {
-      family: 'combat_sports',
-      kind: 'sport_climbing_drill',
-      variant: 1,
-    },
+    motion: { family: 'combat_sports', scene: 'lockOffReach' },
   },
   {
     id: 'climber_staggered_frenchies',
@@ -1019,11 +1011,7 @@ export const BACK_EXPANDED2_SPECS = [
     phaseLabels: ['TOP 3S LOCK', '90° 3S LOCK', '120° 3S LOCK', 'ACTIVE HANG RESET'],
     focusY: 1.58,
     cameraRadius: 3.35,
-    motion: {
-      family: 'combat_sports',
-      kind: 'sport_climbing_drill',
-      variant: 0,
-    },
+    motion: { family: 'combat_sports', scene: 'frenchies' },
   },
   {
     id: 'campus_board_explosive_pull_up',
@@ -1194,11 +1182,7 @@ export const BACK_EXPANDED2_SPECS = [
     phaseLabels: ['LOWER TO HANG', 'CRUSH GRIP', 'PULL TO TOP HAND', 'SHOULDER PASS'],
     focusY: 1.55,
     cameraRadius: 3.3,
-    motion: {
-      family: 'combat_sports',
-      kind: 'sport_climbing_drill',
-      variant: 1,
-    },
+    motion: { family: 'combat_sports', scene: 'ropePull' },
   },
   {
     id: 'uneven_bar_band_offset_pull_up',

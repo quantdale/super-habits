@@ -1872,12 +1872,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['Left Spear Catch', 'Torso Whip', 'Hip Exit', 'Right Spear Catch'],
     focusY: 0.92,
     cameraRadius: 4.5,
-    motion: {
-      family: 'combat_sports',
-      kind: 'sport_paddle_stroke',
-      equip: 'dowel',
-      loopSec: 1.5,
-    },
+    motion: { family: 'combat_sports', scene: 'kayakSprint' },
   },
   {
     id: 'sprint_kayak_top_arm_punch_banded_paddle',
@@ -1914,12 +1909,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     ],
     focusY: 0.92,
     cameraRadius: 4.5,
-    motion: {
-      family: 'combat_sports',
-      kind: 'sport_paddle_stroke',
-      equip: 'band_mid',
-      loopSec: 1.8,
-    },
+    motion: { family: 'combat_sports', scene: 'kayakTopHand' },
   },
   {
     id: 'outrigger_canoe_oc1_tahitian_hip_hinge_tempo',
@@ -1951,12 +1941,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['A-Frame Reach', 'Vertical Bury', 'Body Hinge Pull', 'Early Exit'],
     focusY: 0.92,
     cameraRadius: 4.5,
-    motion: {
-      family: 'combat_sports',
-      kind: 'sport_paddle_stroke',
-      equip: 'dowel',
-      loopSec: 1.85,
-    },
+    motion: { family: 'combat_sports', scene: 'outrigger' },
   },
   {
     id: 'dragon_boat_a_frame_exit_snap_band_intervals',
@@ -2260,11 +2245,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['Left Crest Pull', 'Extend Trough', 'Right Crest Pull', 'Fall-Line Check'],
     focusY: 0.86,
     cameraRadius: 4.6,
-    motion: {
-      family: 'combat_sports',
-      kind: 'sport_ski_mogul',
-      loopSec: 1.65,
-    },
+    motion: { family: 'combat_sports', scene: 'absorb' },
   },
   {
     id: 'mogul_trough_to_crest_hurdle_lateral_rebounds',

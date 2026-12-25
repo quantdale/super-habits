@@ -120,6 +120,14 @@ import {
   type PulldownMachineStation,
   type WideNeutralBarProp,
 } from '@/reboot/workout/studio3d/equipmentPullProps';
+import {
+  buildCourtLines,
+  buildHangingRope,
+  buildPickleballPaddle,
+  buildTennisRacket,
+  type CourtLinesProp,
+  type RacketProp,
+} from '@/reboot/workout/studio3d/equipmentRacketProps';
 
 /** Where the hips rest on `inclineBench`; its low and high settings turn about this point. */
 export const INCLINE_HIP = { y: 0.472, z: 0.145 } as const;
@@ -180,6 +188,10 @@ export type LazyStations = {
   wideNeutralBar: WideNeutralBarProp;
   bandPost: BandPostProp;
   pulldownMachine: PulldownMachineStation;
+  tennisRacket: RacketProp;
+  pickleballPaddle: RacketProp;
+  hangingRope: RacketProp;
+  courtLines: CourtLinesProp;
 };
 
 export type LazyStationKey = keyof LazyStations;
@@ -306,6 +318,10 @@ const ALL_LAZY_KEYS: readonly LazyStationKey[] = [
   'wideNeutralBar',
   'bandPost',
   'pulldownMachine',
+  'tennisRacket',
+  'pickleballPaddle',
+  'hangingRope',
+  'courtLines',
 ];
 
 function createLazyStation<K extends LazyStationKey>(
@@ -313,6 +329,14 @@ function createLazyStation<K extends LazyStationKey>(
   m: EquipmentMaterials,
 ): LazyStations[K] {
   switch (key) {
+    case 'tennisRacket':
+      return buildTennisRacket(m) as LazyStations[K];
+    case 'hangingRope':
+      return buildHangingRope(m) as LazyStations[K];
+    case 'pickleballPaddle':
+      return buildPickleballPaddle(m) as LazyStations[K];
+    case 'courtLines':
+      return buildCourtLines(m) as LazyStations[K];
     case 'declineBench':
       return buildDeclineBench(m) as LazyStations[K];
     case 'preacherBench':

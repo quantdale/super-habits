@@ -3003,10 +3003,27 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     kneeL: [0.23, 0, 0],
     kneeR: [-0.23, 0, 0],
   },
+  boxing_banded_hook_rotations: {
+    elbowL: [0.6, 0, 0],
+    pelvis: [0, -0.016, 0],
+    chest: [0, -0.03, 0.007],
+  },
   boxing_kb_guard_footwork_march: {
     elbowR: [-0.39, 0, 0.53],
     handR: [-0.007, 0.06, 0],
     pelvis: [0, 0, 0.022],
+  },
+  capoeira_negativa_role_transition: {
+    pelvis: [0, 0.008, 0.015],
+    chest: [0, 0.008, 0],
+    kneeR: [-0.3, -0.3, 0],
+  },
+  wrestling_sit_out_hip_heist_turn: {
+    kneeL: [0, -0.45, 0],
+    kneeR: [0, -0.38, 0],
+  },
+  soccer_cruyff_turn_footwork: {
+    footR: [-0.03, 0, 0],
   },
   baseball_med_ball_shotput_hip_fire: {
     chest: [0, 0.007, -0.068],
@@ -3107,5 +3124,8 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   chair_seated_thread_needle_twist: {
     kneeL: [0.23, 0, 0],
     kneeR: [-0.23, 0, 0],
+  },
+  wrestling_chain_russian_two_on_one_go_behind: {
+    footR: [-0.045, 0, 0],
   },
 };

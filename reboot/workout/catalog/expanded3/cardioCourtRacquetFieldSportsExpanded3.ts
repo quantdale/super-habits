@@ -3583,12 +3583,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Pin Travel', 'Square Brake', 'Swing Elevate', 'Press Over Tape'],
     focusY: 0.97,
     cameraRadius: 4.5,
-    motion: {
-      family: 'combat_sports',
-      kind: 'sport_volleyball_drill',
-      span: 0.95,
-      loopSec: 2.1,
-    },
+    motion: { family: 'combat_sports', scene: 'swingBlock' },
   },
   {
     id: 'volleyball_left_side_goof_foot_slide_approach',
@@ -3821,12 +3816,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Move Under', 'Square Plant', 'Neutral Jump-Set', 'Soft Land'],
     focusY: 0.97,
     cameraRadius: 4.5,
-    motion: {
-      family: 'combat_sports',
-      kind: 'sport_volleyball_drill',
-      span: 0.75,
-      loopSec: 2.0,
-    },
+    motion: { family: 'combat_sports', scene: 'jumpSet' },
   },
   {
     id: 'volleyball_jump_float_serve_compact_hop_strike',
@@ -5032,11 +5022,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Track Hip', 'Level Change', 'Power Step In', 'Wrap & Drive'],
     focusY: 0.87,
     cameraRadius: 4.4,
-    motion: {
-      family: 'combat_sports',
-      kind: 'combat_penetration_step',
-      loopSec: 2.0,
-    },
+    motion: { family: 'combat_sports', scene: 'rugbyChop' },
   },
   {
     id: 'rugby_lineout_jumper_two_foot_sky_extension',

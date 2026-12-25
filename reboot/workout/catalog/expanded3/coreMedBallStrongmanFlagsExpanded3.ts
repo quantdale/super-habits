@@ -1606,7 +1606,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Hover Split Squat', 'Cross Front Hip', 'Rise Center', 'Open-Side Loop'],
     focusY: 0.88,
     cameraRadius: 3.2,
-    motion: { family: 'combat_sports', kind: 'sport_paddle_stroke', equip: 'medicine_ball' },
+    motion: { family: 'combat_sports', scene: 'figureEight' },
   },
   {
     id: 'mb_rot_tall_kneel_figure_eight_sweep',
