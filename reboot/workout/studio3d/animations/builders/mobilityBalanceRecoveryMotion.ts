@@ -15,6 +15,9 @@ import {
   type HeldEquipKind,
 } from '@/reboot/workout/studio3d/animations/builders/common';
 import { JOINTS } from '@/reboot/workout/studio3d/animations/builders/mobility/joints';
+import { DYNAMIC } from '@/reboot/workout/studio3d/animations/builders/mobility/dynamic';
+import { WALK } from '@/reboot/workout/studio3d/animations/builders/mobility/walk';
+import { KNEEL } from '@/reboot/workout/studio3d/animations/builders/mobility/kneel';
 import { RELEASE } from '@/reboot/workout/studio3d/animations/builders/mobility/release';
 import { BALANCE } from '@/reboot/workout/studio3d/animations/builders/mobility/balance';
 import type {
@@ -22,7 +25,14 @@ import type {
   Motion,
 } from '@/reboot/workout/studio3d/animations/builders/mobility/kit';
 
-const MOTIONS = { ...BALANCE, ...JOINTS, ...RELEASE } satisfies Record<string, Motion>;
+const MOTIONS = {
+  ...BALANCE,
+  ...JOINTS,
+  ...RELEASE,
+  ...DYNAMIC,
+  ...WALK,
+  ...KNEEL,
+} satisfies Record<string, Motion>;
 
 export type MobilityBalanceKind =
   | keyof typeof MOTIONS

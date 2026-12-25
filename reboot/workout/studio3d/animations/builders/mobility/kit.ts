@@ -347,6 +347,90 @@ export function longSit(lean = 0, apart = 0.05, o: Trunk = {}): RigPose {
   return p;
 }
 
+/**
+ * Half kneeling on the right knee with the left foot flat in front. The knee and foot stay put while
+ * the hips move `forward`.
+ */
+export function halfKneel(o: Trunk = {}, forward = 0, front = 0.42): RigPose {
+  const kneeY = 0.085;
+  const p = body({ at: [0, kneeY + Math.sqrt(0.42 ** 2 - forward ** 2), forward], ...o });
+  legWorld(
+    p,
+    'R',
+    [0, -Math.sqrt(0.42 ** 2 - forward ** 2), -forward],
+    [0, 0, -1],
+    [0, -0.5, -0.86],
+  );
+  foot(p, 'L', [0.1, MAT + 0.002, front], [0.05, 0, 1], [0.05, 0.3, 1]);
+  return p;
+}
+
+/**
+ * The 90/90 seat: left shin across in front, right shin back at the side. `rise` lifts the hips over
+ * the planted knees; `lift` raises the front shin or the rear foot off the mat.
+ */
+export function shinBox(
+  o: Trunk = {},
+  rise = 0,
+  lift: { front?: number; rear?: number } = {},
+): RigPose {
+  const kneeL = v(0.33, 0.085, 0.24);
+  const kneeR = v(-0.36, 0.085, 0.06);
+  // The hips turn to face square off the line between the knees.
+  const left = v().subVectors(kneeL, kneeR).setY(0).normalize();
+  const a = kneeL.clone().addScaledVector(left, -0.098);
+  const b = kneeR.clone().addScaledVector(left, 0.098);
+  const reach = a.distanceTo(b) / 2;
+  const top = 0.085 + Math.sqrt(0.42 ** 2 - reach ** 2);
+  const y = lerp(0.135, top - 0.002, rise);
+  const flat = Math.sqrt(0.42 ** 2 - (y - 0.085) ** 2);
+  const back = Math.sqrt(Math.max(0, flat ** 2 - reach ** 2));
+  const at = a.lerp(b, 0.5).addScaledVector(v(left.z, 0, -left.x), back);
+  const yaw = Math.atan2(-left.z, left.x);
+  const p = body({
+    at: [at.x, y, at.z],
+    yaw,
+    ...o,
+    hips: { lean: 0, side: 0, twist: 0, ...o.hips },
+  });
+  const hip = (m: number) =>
+    at
+      .clone()
+      .setY(y)
+      .addScaledVector(left, m * 0.098);
+  const up = lift.front ?? 0;
+  const thighL = v().subVectors(kneeL, hip(1));
+  thighL.y += 0.09 * up;
+  legWorld(
+    p,
+    'L',
+    [thighL.x, thighL.y, thighL.z],
+    [-0.93, -0.03 + 0.2 * up, 0.36],
+    [0.36, 0, 0.93],
+  );
+  const thighR = v().subVectors(kneeR, hip(-1));
+  const tail = lift.rear ?? 0;
+  legWorld(
+    p,
+    'R',
+    [-thighR.x, thighR.y, thighR.z],
+    [0.1, -0.03 + 0.42 * tail, -1],
+    [1, 0.1 * tail, 0.1],
+  );
+  return p;
+}
+
+/** Lying on the left side across the mat, chest to the front, head toward +X. */
+export function sideLie(o: Trunk = {}): RigPose {
+  return body({
+    at: [-0.05, 0.155, 0],
+    side: Math.PI / 2 - 0.12,
+    hips: { side: Math.PI / 2 },
+    neck: [0, 0.14, 0],
+    ...o,
+  });
+}
+
 /** Across a flat bench with both feet on the floor. */
 export function benchSit(eq: EquipmentSet, lean = 0, curve = 0, o: Trunk = {}): RigPose {
   eq.flatBench.visible = true;

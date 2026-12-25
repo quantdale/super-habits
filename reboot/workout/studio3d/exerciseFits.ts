@@ -1262,27 +1262,78 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     chest: [-0.015, -0.008, -0.038],
     pelvis: [-0.015, 0, 0],
   },
-  half_kneeling_rear_foot_grab_quad_stretch: {
-    footR: [-0.015, 0, 0.06],
-  },
-  kneeling_quad_lean_back_stretch: {
-    footR: [-0.015, 0, 0.06],
+  elevated_kneeling_hamstring_stretch: {
+    elbowL: [-0.53, 0, 0],
   },
   supine_t_arm_lumbar_spinal_twist: {
     footL: [-0.045, 0, -0.008],
     footR: [0.038, 0, 0.007],
   },
-  banded_ankle_anterior_glide_distraction: {
-    footR: [0, 0, 0.007],
+  prone_floor_pec_stretch_straight_arm: {
+    pelvis: [0, 0.045, 0],
+    chest: [0, 0.015, 0],
+    footL: [-0.053, 0, 0],
+    footR: [0.06, 0, 0],
   },
-  side_to_side_frontal_leg_swings: {
-    footR: [0, 0, 0.03],
+  prone_cactus_pec_stretch: {
+    pelvis: [0, 0.045, -0.007],
+    chest: [0, 0.06, -0.022],
+    footL: [-0.053, 0, 0],
+    footR: [0.06, 0, 0],
   },
-  dynamic_ankle_dorsiflexion_lunge_rocks: {
-    footR: [0, 0, 0.007],
+  prone_quad_heel_to_glute_stretch: {
+    chest: [0, 0.023, 0],
+  },
+  side_reaching_childs_pose_lat_focus: {
+    chest: [0, 0.03, 0],
+    footL: [-0.038, 0, 0],
+  },
+  squat_to_stand_hamstring_opener: {
+    pelvis: [0, 0, -0.06],
+    footL: [-0.023, 0, -0.007],
+    footR: [0.023, 0, -0.007],
+  },
+  walking_worlds_greatest_lunge_flow: {
+    kneeL: [0.38, 0, 0],
+    kneeR: [-0.38, 0, 0],
+  },
+  dynamic_inchworm_to_cobra_flow: {
+    pelvis: [0, 0.015, 0.06],
+    chest: [0, 0, 0.06],
+    footL: [0.045, 0, 0.06],
+    footR: [-0.023, 0, 0.06],
+  },
+  downward_dog_to_cobra_wave: {
+    pelvis: [0, 0, 0.015],
+  },
+  standing_dowel_behind_back_hinge_check: {
+    elbowL: [0, 0, -0.38],
+    elbowR: [0, 0, -0.38],
+    handL: [0, -0.038, 0],
+  },
+  deep_squat_alternating_thoracic_reach: {
+    pelvis: [0, -0.001, -0.018],
+    chest: [0, -0.002, 0.003],
+  },
+  deep_squat_overhead_arm_lift: {
+    pelvis: [0, -0.053, 0.06],
+    chest: [0, -0.03, 0],
+    footL: [0.023, 0, 0.015],
+    footR: [-0.023, 0, 0.015],
   },
   supine_leg_whip_thoracic_twist: {
     kneeL: [0, 0, -0.07],
+  },
+  side_lying_shoulder_cars: {
+    pelvis: [0, 0.023, -0.015],
+    chest: [0, 0.053, 0.015],
+  },
+  side_lying_hip_cars: {
+    pelvis: [0, 0.03, 0.015],
+    chest: [0, 0.053, 0.016],
+  },
+  prone_hip_internal_rotation_lift_offs: {
+    chest: [0, 0.016, 0],
   },
   yoga_block_seated_pike_hover_lifts: {
     pelvis: [0, 0.007, -0.053],
@@ -1346,5 +1397,12 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   lacrosse_ball_lat_teres_major_release: {
     chest: [-0.023, 0, 0],
     pelvis: [-0.023, 0, 0],
+  },
+  crocodile_prone_diaphragmatic_breathing: {
+    chest: [0, 0.016, 0],
+  },
+  side_lying_rib_expansion_breathing: {
+    pelvis: [0, 0.023, 0],
+    chest: [0, 0.053, 0],
   },
 };
