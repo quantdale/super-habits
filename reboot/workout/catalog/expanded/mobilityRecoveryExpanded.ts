@@ -856,7 +856,7 @@ export const MOBILITY_RECOVERY_EXPANDED_SPECS = [
     phaseLabels: ['Root Sit-Bones', 'Grow Spine Tall', 'Rotate Mid-Back', 'Breathe & Hold'],
     focusY: 0.42,
     cameraRadius: 2.8,
-    threeQuarterTheta: 0.75,
+    threeQuarterTheta: -0.6,
     motion: {
       family: 'mobility_balance',
       kind: 'seated_hip',
@@ -1169,7 +1169,7 @@ export const MOBILITY_RECOVERY_EXPANDED_SPECS = [
   },
   {
     id: 'elevated_bench_pigeon_stretch',
-    name: 'Elevated Bench Pigeon Stretch',
+    name: 'Elevated Pigeon Stretch',
     aliases: ['elevated pigeon', 'box pigeon stretch', 'standing elevated glute stretch'],
     bodyPart: 'mobility',
     equipment: 'bodyweight',
@@ -3442,7 +3442,7 @@ export const MOBILITY_RECOVERY_EXPANDED_SPECS = [
   {
     id: 'standing_good_morning_warmup',
     name: 'Standing Good-Morning Warm-Up',
-    aliases: ['bodyweight good morning', 'prisoner good morning warm up', 'dynamic hinge warm up'],
+    aliases: ['prisoner good morning warm up', 'dynamic hinge warm up'],
     bodyPart: 'mobility',
     equipment: 'bodyweight',
     trainingStyle: 'Mobility',
@@ -4451,7 +4451,7 @@ export const MOBILITY_RECOVERY_EXPANDED_SPECS = [
   {
     id: 'seated_straddle_active_leg_lift_offs',
     name: 'Seated Straddle Active Leg Lift-Offs',
-    aliases: ['straddle hover lifts', 'pancake hip flexor lifts', 'seated straddle compression'],
+    aliases: ['straddle hover lifts', 'pancake hip flexor lifts'],
     bodyPart: 'mobility',
     equipment: 'bodyweight',
     trainingStyle: 'Mobility',
