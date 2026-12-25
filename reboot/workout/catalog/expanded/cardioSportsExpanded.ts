@@ -3829,7 +3829,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
   {
     id: 'med_ball_split_stance_chest_pass',
     name: 'Medicine Ball Split-Stance Chest Pass',
-    aliases: ['med ball chest pass', 'explosive wall chest pass', 'staggered med ball push'],
+    aliases: ['explosive wall chest pass', 'staggered med ball push'],
     bodyPart: 'cardio',
     equipment: 'medicine ball',
     trainingStyle: 'Power',
@@ -4789,10 +4789,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     cameraRadius: 4.5,
     motion: {
       family: 'spatial_athletic',
-      kind: 'olympic_pull_clean',
-      equip: 'barbell',
+      kind: 'barbell_hang_power_clean',
+      loopSec: 3.6,
       archetype: 'explosive_ballistic',
-      loopSec: 2.4,
     },
   },
   {
@@ -4823,10 +4822,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     cameraRadius: 4.5,
     motion: {
       family: 'spatial_athletic',
-      kind: 'olympic_pull_clean',
-      equip: 'barbell',
+      kind: 'barbell_clean_pull',
+      loopSec: 3.4,
       archetype: 'explosive_ballistic',
-      loopSec: 2.5,
     },
   },
   {
@@ -4857,10 +4855,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     cameraRadius: 4.5,
     motion: {
       family: 'spatial_athletic',
-      kind: 'olympic_pull_clean',
-      equip: 'barbell',
+      kind: 'barbell_clean_high_pull',
+      loopSec: 3.6,
       archetype: 'explosive_ballistic',
-      loopSec: 2.3,
     },
   },
   {
@@ -4891,10 +4888,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     cameraRadius: 4.6,
     motion: {
       family: 'spatial_athletic',
-      kind: 'olympic_snatch',
-      equip: 'barbell',
+      kind: 'barbell_power_snatch',
+      loopSec: 4.6,
       archetype: 'explosive_ballistic',
-      loopSec: 2.5,
     },
   },
   {
@@ -4925,10 +4921,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     cameraRadius: 4.6,
     motion: {
       family: 'spatial_athletic',
-      kind: 'olympic_snatch',
-      equip: 'barbell',
+      kind: 'barbell_hang_power_snatch',
+      loopSec: 3.8,
       archetype: 'explosive_ballistic',
-      loopSec: 2.3,
     },
   },
   {
@@ -4959,10 +4954,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     cameraRadius: 4.5,
     motion: {
       family: 'spatial_athletic',
-      kind: 'olympic_snatch',
-      equip: 'barbell',
+      kind: 'barbell_snatch_pull',
+      loopSec: 3.4,
       archetype: 'explosive_ballistic',
-      loopSec: 2.5,
     },
   },
   {
@@ -4993,10 +4987,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     cameraRadius: 4.5,
     motion: {
       family: 'spatial_athletic',
-      kind: 'olympic_pull_clean',
-      equip: 'barbell',
+      kind: 'barbell_muscle_clean',
+      loopSec: 3.9,
       archetype: 'explosive_ballistic',
-      loopSec: 2.3,
     },
   },
   {
@@ -5027,10 +5020,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     cameraRadius: 4.6,
     motion: {
       family: 'spatial_athletic',
-      kind: 'olympic_snatch',
-      equip: 'barbell',
+      kind: 'barbell_muscle_snatch',
+      loopSec: 4.6,
       archetype: 'explosive_ballistic',
-      loopSec: 2.4,
     },
   },
   {
@@ -5061,10 +5053,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     cameraRadius: 4.6,
     motion: {
       family: 'spatial_athletic',
-      kind: 'olympic_thruster',
-      equip: 'barbell',
+      kind: 'barbell_split_jerk',
+      loopSec: 4.4,
       archetype: 'explosive_ballistic',
-      loopSec: 2.5,
     },
   },
   {
@@ -5095,10 +5086,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     cameraRadius: 4.6,
     motion: {
       family: 'spatial_athletic',
-      kind: 'olympic_thruster',
-      equip: 'barbell',
+      kind: 'barbell_push_jerk',
+      loopSec: 3.8,
       archetype: 'explosive_ballistic',
-      loopSec: 2.3,
     },
   },
   {
@@ -5129,10 +5119,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     cameraRadius: 4.5,
     motion: {
       family: 'spatial_athletic',
-      kind: 'olympic_pull_clean',
-      equip: 'dumbbells',
+      kind: 'dumbbell_hang_power_clean',
+      loopSec: 3.2,
       archetype: 'explosive_ballistic',
-      loopSec: 2.2,
     },
   },
   {
@@ -5164,10 +5153,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     cameraRadius: 4.5,
     motion: {
       family: 'spatial_athletic',
-      kind: 'olympic_snatch',
-      equip: 'dumbbell_single',
+      kind: 'dumbbell_single_arm_power_snatch',
+      loopSec: 4,
       archetype: 'explosive_ballistic',
-      loopSec: 2.2,
     },
   },
   {
@@ -5198,10 +5186,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     cameraRadius: 4.5,
     motion: {
       family: 'spatial_athletic',
-      kind: 'olympic_thruster',
-      equip: 'dumbbells',
+      kind: 'dumbbell_clean_and_jerk',
+      loopSec: 5,
       archetype: 'explosive_ballistic',
-      loopSec: 2.5,
     },
   },
   {
@@ -5232,10 +5219,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     cameraRadius: 4.5,
     motion: {
       family: 'spatial_athletic',
-      kind: 'olympic_pull_clean',
-      equip: 'kettlebell_dual',
+      kind: 'kettlebell_dual_clean',
+      loopSec: 2.6,
       archetype: 'explosive_ballistic',
-      loopSec: 2.2,
     },
   },
   {
@@ -5267,10 +5253,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     cameraRadius: 4.6,
     motion: {
       family: 'spatial_athletic',
-      kind: 'olympic_snatch',
-      equip: 'kettlebell_dual',
+      kind: 'kettlebell_dual_snatch',
+      loopSec: 3,
       archetype: 'explosive_ballistic',
-      loopSec: 2.3,
     },
   },
   {
@@ -5302,10 +5287,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     cameraRadius: 4.6,
     motion: {
       family: 'spatial_athletic',
-      kind: 'olympic_thruster',
-      equip: 'kettlebell_dual',
+      kind: 'kettlebell_dual_thruster',
+      loopSec: 2.8,
       archetype: 'explosive_ballistic',
-      loopSec: 2.3,
     },
   },
   {
@@ -5337,10 +5321,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     cameraRadius: 4.6,
     motion: {
       family: 'spatial_athletic',
-      kind: 'olympic_pull_clean',
-      equip: 'sandbag',
+      kind: 'sandbag_clean_to_shoulder',
+      loopSec: 8,
       archetype: 'explosive_ballistic',
-      loopSec: 2.6,
     },
   },
 

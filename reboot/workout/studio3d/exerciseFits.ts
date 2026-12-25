@@ -1163,16 +1163,6 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   cone_crossover_to_sprint_break: {
     footR: [0.031, 0, 0],
   },
-  weighted_dumbbell_jump_squat: {
-    chest: [0, 0.015, -0.06],
-  },
-  trap_bar_jump: {
-    elbowL: [-0.53, 0, 0],
-    elbowR: [0.53, 0, 0],
-  },
-  barbell_jump_squat: {
-    chest: [0, 0, -0.03],
-  },
   med_ball_squat_to_press_throw: {
     chest: [0, 0, -0.09],
     head: [0, 0, -0.03],
@@ -1182,88 +1172,21 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     kneeL: [0, 0, 0.08],
     kneeR: [0, 0, 0.23],
   },
-  barbell_split_jerk: {
-    chest: [0, 0.022, -0.053],
-    pelvis: [0, 0.007, -0.03],
-  },
-  barbell_push_jerk: {
-    chest: [0, 0.022, -0.053],
-    pelvis: [0, 0.007, -0.03],
-  },
-  dumbbell_hang_power_clean: {
-    pelvis: [0, -0.03, -0.067],
-    chest: [0, -0.03, -0.045],
-    handL: [0.06, 0, -0.06],
-    handR: [-0.06, 0, -0.06],
-    footL: [-0.06, 0, 0.045],
-    footR: [0.06, 0, 0.045],
-  },
-  dumbbell_clean_and_jerk: {
-    chest: [0, -0.03, 0.045],
-    handL: [0, 0, -0.06],
-    handR: [0, 0, -0.06],
-    pelvis: [0, -0.015, 0],
-    footL: [0, 0, 0.008],
-    footR: [0, 0, 0.008],
-  },
-  kettlebell_dual_clean: {
-    handL: [0.038, 0, 0],
-    handR: [-0.038, 0, 0],
-  },
-  kettlebell_dual_thruster: {
-    pelvis: [0, 0, -0.001],
-    chest: [0, 0, -0.038],
-  },
   sandbag_clean_to_shoulder: {
-    kneeL: [0.53, 0, 0],
-    kneeR: [-0.53, 0, 0],
-  },
-  stationary_bike_tabata_sprint: {
-    footL: [0.015, 0, 0],
-    footR: [-0.015, 0, 0],
-  },
-  stationary_bike_standing_climb: {
-    footL: [0.015, 0, 0],
-    footR: [-0.015, 0, 0],
-  },
-  assault_bike_max_watt_sprint: {
-    footL: [0.015, 0, 0],
-    footR: [-0.015, 0, 0],
-  },
-  assault_bike_arms_only_drive: {
-    footL: [0.015, 0, 0],
-    footR: [-0.015, 0, 0],
+    kneeL: [0.23, 0, 0],
+    kneeR: [-0.23, 0, 0],
+    chest: [0, 0, 0.015],
   },
   rowing_machine_500m_pace_drive: {
-    pelvis: [0, 0.038, -0.06],
-    chest: [0, 0.03, -0.03],
-    footL: [0.06, 0, -0.067],
-    footR: [-0.06, 0, -0.067],
+    pelvis: [0, 0.038, 0],
+    chest: [0, 0.053, 0],
   },
   rowing_machine_power_10_strokes: {
-    pelvis: [0, 0.038, -0.06],
-    chest: [0, 0.03, -0.03],
-    footL: [0.06, 0, -0.067],
-    footR: [-0.06, 0, -0.067],
-  },
-  ski_erg_double_poling_sprint: {
-    footL: [0.038, 0.067, 0.037],
-    footR: [-0.038, 0.067, 0.037],
-    pelvis: [0, 0.037, -0.038],
-    chest: [0, 0.022, 0],
-    kneeL: [0.15, 0.01, 0],
-    kneeR: [-0.15, 0.01, 0],
-  },
-  ski_erg_alternating_arm_pull: {
-    footL: [0.038, 0.067, 0.037],
-    footR: [-0.038, 0.067, 0.037],
-    pelvis: [0, 0.037, -0.038],
-    chest: [0, 0.022, 0],
-    kneeL: [0.15, 0.01, 0],
-    kneeR: [-0.15, 0.01, 0],
+    pelvis: [0, 0.038, 0],
+    chest: [0, 0.053, 0],
   },
   cross_body_mountain_climber: {
-    pelvis: [0, 0.053, 0],
+    pelvis: [0, 0.03, 0],
   },
   standing_overhead_triceps_stretch: {
     chest: [0, 0, 0.03],
