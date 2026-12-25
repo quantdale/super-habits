@@ -5390,12 +5390,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Sprint Out', 'Drop Hips', 'Chop & Contest', 'Slide Ready'],
     focusY: 0.9,
     cameraRadius: 5.0,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'sport_basketball_closeout',
-      span: 1.0,
-      loopSec: 2.6,
-    },
+    motion: { family: 'spatial_athletic', kind: 'basketball_closeout_and_chop', loopSec: 2.33 },
   },
   {
     id: 'basketball_jump_stop_pivot',
@@ -5423,12 +5418,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Drive Step', 'Two-Foot Stop', 'Front Pivot', 'Reverse Pivot'],
     focusY: 0.88,
     cameraRadius: 4.7,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'sport_basketball_closeout',
-      span: 0.9,
-      loopSec: 2.5,
-    },
+    motion: { family: 'spatial_athletic', kind: 'basketball_jump_stop_pivot', loopSec: 4.2 },
   },
   {
     id: 'basketball_rebound_tip_jumps',
@@ -5653,12 +5643,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Split-Step', 'Forehand Burst', 'Outside Plant', 'Recover Center'],
     focusY: 0.9,
     cameraRadius: 5.0,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'sport_tennis_split_step',
-      span: 1.05,
-      loopSec: 2.6,
-    },
+    motion: { family: 'spatial_athletic', kind: 'tennis_split_step_forehand_burst', loopSec: 3.92 },
   },
   {
     id: 'tennis_split_step_backhand_burst',
@@ -5686,12 +5671,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Split-Step', 'Backhand Burst', 'Plant & Coil', 'Recover Center'],
     focusY: 0.9,
     cameraRadius: 5.0,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'sport_tennis_split_step',
-      span: 1.0,
-      loopSec: 2.6,
-    },
+    motion: { family: 'spatial_athletic', kind: 'tennis_split_step_backhand_burst', loopSec: 3.93 },
   },
   {
     id: 'tennis_baseline_recovery_shuffle',
@@ -5748,12 +5728,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Baseline Rush', 'Service Split-Step', 'Diagonal Lunge', 'Backpedal Reset'],
     focusY: 0.9,
     cameraRadius: 5.1,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'sport_tennis_split_step',
-      span: 1.15,
-      loopSec: 2.8,
-    },
+    motion: { family: 'spatial_athletic', kind: 'tennis_diagonal_volley_approach', loopSec: 6.97 },
   },
   {
     id: 'volleyball_block_jump_rebounds',
@@ -5843,9 +5818,8 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     cameraRadius: 5.0,
     motion: {
       family: 'spatial_athletic',
-      kind: 'sport_basketball_closeout',
-      span: 1.05,
-      loopSec: 2.6,
+      kind: 'volleyball_lateral_shuffle_to_block',
+      loopSec: 4.32,
     },
   },
   {

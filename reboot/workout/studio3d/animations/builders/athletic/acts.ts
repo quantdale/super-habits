@@ -43,7 +43,10 @@ export type Key = {
   feet?: Pair<V3>;
   /** Heel height, radians about the ball of the foot. */
   heel?: Pair<number>;
-  /** Toes turned out for a single value; toward the figure's left when given per side. */
+  /**
+   * Toes turned out for a single value; toward the figure's left when given per side. Measured from
+   * the heading of the body, or from the course with `worldToes`.
+   */
   toes?: Pair<number>;
   knees?: Pair<V3>;
   /** Shoulders toward the ears. */
@@ -52,6 +55,8 @@ export type Key = {
 
 export type ActFrame = {
   t: number;
+  /** Heading of the body. */
+  yaw: number;
   eq: EquipmentSet;
   /** Turns a place on the course into the place on screen. */
   view: (at: V3) => THREE.Vector3;
@@ -67,6 +72,8 @@ export type Act = {
   center?: readonly [x: number, z: number];
   phases: readonly (readonly [t: number, label: 0 | 1 | 2 | 3])[];
   kneesOut?: number;
+  /** Toe directions belong to the floor, so planted shoes stay put while the body turns. */
+  worldToes?: boolean;
   props?: (frame: ActFrame) => void;
   /** Runs on the finished pose: puts the equipment into the hands. */
   finish?: (pose: RigPose, frame: ActFrame) => void;
@@ -271,13 +278,21 @@ export function act(spec: Act): ExerciseEvaluator {
       if (elbow) pose[`elbowPole${side}`].copy(elbow(t)).normalize();
       if (foot) {
         const { x, y, z } = foot(t).add(offset);
-        plantFoot(pose, side, [x, y, z], now.yaw + toes(t), heel(t), spec.kneesOut ?? 0.3, true);
+        plantFoot(
+          pose,
+          side,
+          [x, y, z],
+          (spec.worldToes ? 0 : now.yaw) + toes(t),
+          heel(t),
+          spec.kneesOut ?? 0.3,
+          true,
+        );
         keepFootInReach(pose, side);
       }
       if (knee) pose[`kneePole${side}`].copy(knee(t)).normalize();
     }
     const hand = (side: Side, time: number) => limbs[side].hand!(time);
-    const frame: ActFrame = { t, eq, view, hand };
+    const frame: ActFrame = { t, yaw: now.yaw, eq, view, hand };
     if (spec.props) spec.props(frame);
     else showTurfTrack(eq, { showLane: false, showGrid: true });
     clampPoseArms(pose);
@@ -337,4 +352,36 @@ export const shifted = (
     hands: both(k.hands),
     feet: both(k.feet),
   }));
+};
+
+/** The pose turned to its left by `yaw` about a spot on the floor; for acts with `worldToes`. */
+export const around = (k: Key, yaw: number, [px, pz]: readonly [number, number]): Key => {
+  const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
+  const spin = ([x, y, z]: V3): V3 => [
+    px + (x - px) * c + (z - pz) * s,
+    y,
+    pz - (x - px) * s + (z - pz) * c,
+  ];
+  const pole = ([x, y, z]: V3): V3 => [x * c + z * s, y, z * c - x * s];
+  const both = (v: Pair<V3> | undefined, move: (v: V3) => V3): Pair<V3> | undefined => {
+    const [L, R] = [sided(v, 'L'), sided(v, 'R')];
+    return v && { ...(L && { L: move(L) }), ...(R && { R: move(R) }) };
+  };
+  const [L, R] = [sidedNumber(k.toes, 'L', true), sidedNumber(k.toes, 'R', true)];
+  return {
+    ...k,
+    yaw: (k.yaw ?? 0) + yaw,
+    hips: k.hips && spin(k.hips),
+    hands: both(k.hands, spin),
+    feet: both(k.feet, spin),
+    elbows: both(k.elbows, pole),
+    knees: both(k.knees, pole),
+    toes:
+      k.toes === undefined
+        ? undefined
+        : {
+            ...(L !== undefined && { L: L + yaw }),
+            ...(R !== undefined && { R: R + yaw }),
+          },
+  };
 };

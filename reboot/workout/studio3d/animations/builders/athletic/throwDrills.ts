@@ -738,7 +738,7 @@ const rotationalWall = throwing({
       turn: -1.2,
       hands: ball([-0.58, 1.0, 0.14], -1.2),
     },
-    { t: 1.84, hands: ball([-0.32, 0.9, 0.38], -0.6, 0.215) },
+    { t: 1.84, hands: ball([-0.32, 0.9, 0.38], -0.6, 0.23) },
     { t: 1.9, heel: { L: 0.1 }, toes: { L: -0.1 } },
   ],
   flights: [{ from: 1.02, to: 2.02, via: [[1.32, [SIDE_HIT, 1.0, 0.24], 0.02]], arc: 0.1 }],

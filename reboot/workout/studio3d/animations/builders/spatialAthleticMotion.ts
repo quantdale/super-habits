@@ -29,6 +29,7 @@ import { SLED_DRILLS } from '@/reboot/workout/studio3d/animations/builders/athle
 import { ERG_DRILLS } from '@/reboot/workout/studio3d/animations/builders/athletic/ergDrills';
 import { LIFT_DRILLS } from '@/reboot/workout/studio3d/animations/builders/athletic/liftDrills';
 import { THROW_DRILLS } from '@/reboot/workout/studio3d/animations/builders/athletic/throwDrills';
+import { COURT_DRILLS } from '@/reboot/workout/studio3d/animations/builders/athletic/courtDrills';
 import { LADDER_DRILLS } from '@/reboot/workout/studio3d/animations/builders/athletic/ladderDrills';
 
 export type SpatialAthleticKind =
@@ -189,6 +190,7 @@ const DRILLS: Record<string, () => ExerciseEvaluator> = {
   ...ERG_DRILLS,
   ...LIFT_DRILLS,
   ...THROW_DRILLS,
+  ...COURT_DRILLS,
 };
 
 export function createSpatialAthleticEvaluator(spec: SpatialAthleticSpec): ExerciseEvaluator {
