@@ -58,6 +58,7 @@ import {
   buildNordicAnchor,
   buildParallettes,
   buildPlyoBox,
+  buildPressKit,
   buildProwlerSled,
   buildResistanceBand,
   buildSandbag,
@@ -87,6 +88,7 @@ import {
   type NordicAnchorProp,
   type ParallettesProp,
   type PlyoBoxProp,
+  type PressKitProp,
   type ProwlerSledProp,
   type ResistanceBandProp,
   type SandbagProp,
@@ -100,6 +102,9 @@ import {
   type WoodBlocksProp,
   type YogaBlockProp,
 } from '@/reboot/workout/studio3d/equipmentProps';
+
+/** Where the hips rest on `inclineBench`; its low and high settings turn about this point. */
+export const INCLINE_HIP = { y: 0.472, z: 0.145 } as const;
 
 export type LazyStations = {
   declineBench: DeclineBenchStation;
@@ -148,6 +153,7 @@ export type LazyStations = {
   yogaBlock: YogaBlockProp;
   sandbag: SandbagProp;
   woodBlocks: WoodBlocksProp;
+  pressKit: PressKitProp;
 };
 
 export type LazyStationKey = keyof LazyStations;
@@ -168,8 +174,11 @@ export type EquipmentSet = {
   /** Elevates flatBench cleanly on steel seal-row risers (+0.24m) or resets to standard 0.48m height in hideAll(). */
   setFlatBenchElevated: (elevated: boolean) => void;
   inclineBench: THREE.Group;
-  /** Switches inclineBench backrest between standard ~36° incline and ~75° upright shoulder-press support (reset in hideAll). */
-  setInclineBenchAngle: (mode: 'incline' | 'upright') => void;
+  /**
+   * Switches inclineBench backrest between standard ~36° incline, ~75° upright shoulder-press
+   * support, and the ~18° low and ~51° high settings (reset in hideAll).
+   */
+  setInclineBenchAngle: (mode: 'incline' | 'upright' | 'low' | 'high') => void;
   benchRack: THREE.Group;
   legCurlStation: THREE.Group;
   legCurlArm: THREE.Group;
@@ -262,6 +271,7 @@ const ALL_LAZY_KEYS: readonly LazyStationKey[] = [
   'yogaBlock',
   'sandbag',
   'woodBlocks',
+  'pressKit',
 ];
 
 function createLazyStation<K extends LazyStationKey>(
@@ -358,6 +368,8 @@ function createLazyStation<K extends LazyStationKey>(
       return buildSandbag(m) as LazyStations[K];
     case 'woodBlocks':
       return buildWoodBlocks(m) as LazyStations[K];
+    case 'pressKit':
+      return buildPressKit(m) as LazyStations[K];
   }
 }
 
@@ -771,8 +783,25 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
     -0.125,
     -0.18,
   );
-  const setInclineBenchAngle = (mode: 'incline' | 'upright') => {
-    if (mode === 'upright') {
+  const setInclineBenchAngle = (mode: 'incline' | 'upright' | 'low' | 'high') => {
+    ibRearPost.scale.y = 1;
+    if (mode === 'low' || mode === 'high') {
+      // The backrest swings about the hips, where a body on the standard incline is hinged
+      const turn = mode === 'low' ? -0.3 : 0.27;
+      const low = mode === 'low';
+      const [dy, dz] = [0.68 - INCLINE_HIP.y, -0.22 - INCLINE_HIP.z];
+      ibBack.position.set(
+        0,
+        INCLINE_HIP.y + dy * Math.cos(turn) - dz * Math.sin(turn),
+        INCLINE_HIP.z + dy * Math.sin(turn) + dz * Math.cos(turn),
+      );
+      ibBack.rotation.x = 0.62 + turn;
+      ibRearPost.position.set(0, low ? 0.29 : 0.4, low ? -0.3 : -0.25);
+      ibRearPost.rotation.x = low ? -0.08 : 0.04;
+      ibRearPost.scale.y = low ? 0.78 : 1.12;
+      ibStrut.position.set(0, low ? 0.31 : 0.36, low ? -0.14 : -0.11);
+      ibStrut.rotation.x = low ? -0.3 : -0.1;
+    } else if (mode === 'upright') {
       // ~75° seated shoulder-press backrest matching seated spine at lean=-0.26 rad, pelvis=(0,0.53,0.12)
       ibBack.position.set(0, 0.78, -0.075);
       ibBack.rotation.x = 1.31;

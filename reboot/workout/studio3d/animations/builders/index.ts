@@ -78,7 +78,7 @@ export function defaultArchetypeFor(spec: MotionBuilderSpec): TempoArchetype {
         ? 'plyo_rhythmic'
         : 'strength_controlled';
     case 'push':
-      return spec.explosive ? 'explosive_ballistic' : 'strength_controlled';
+      return 'explosive' in spec && spec.explosive ? 'explosive_ballistic' : 'strength_controlled';
     default:
       return 'strength_controlled';
   }
