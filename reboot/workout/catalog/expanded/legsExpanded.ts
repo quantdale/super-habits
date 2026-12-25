@@ -7468,13 +7468,11 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Breathe smoothly and steadily throughout every squeeze—never hold your breath.',
     commonMistake:
       'Cranking into sharp pain or tensing the neck and shoulders instead of isolating the inner thighs.',
-    phaseLabels: ['Ramp Squeeze', 'Hold Compression', 'Steady Breath', 'Smooth Release'],
-    motion: {
-      family: 'mobility_balance',
-      archetype: 'isometric_breathe',
-      kind: 'rec_breathing_seated_box',
-      isHold: true,
-    },
+    phaseLabels: ['Pin Ball With Knees', 'Hold Compression', 'Steady Breath', 'Shoulders Relaxed'],
+    focusY: 0.65,
+    cameraRadius: 3,
+    threeQuarterTheta: 0.5,
+    motion: { family: 'mobility_balance', kind: 'ball_squeeze', isHold: true, loopSec: 6 },
   },
 
   // =========================================================================

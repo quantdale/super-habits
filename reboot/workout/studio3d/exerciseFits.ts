@@ -1254,13 +1254,32 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   cross_body_mountain_climber: {
     pelvis: [0, 0.053, 0],
   },
-  standing_overhead_triceps_stretch: {
-    chest: [0, 0, 0.03],
-    pelvis: [0, 0, -0.03],
+  slant_board_bent_knee_soleus_stretch: {
+    footL: [0, 0.045, 0],
+    footR: [0, 0.045, 0],
+    pelvis: [0, 0.023, 0],
+    chest: [0, 0.009, -0.001],
   },
-  standing_cross_body_posterior_shoulder_stretch: {
-    chest: [-0.015, -0.008, -0.038],
-    pelvis: [-0.015, 0, 0],
+  standing_overhead_lat_side_bend_stretch: {
+    head: [0, 0, -0.053],
+  },
+  standing_overhead_triceps_stretch: {
+    chest: [0, 0, 0.053],
+    head: [0, -0.06, 0],
+  },
+  standing_upper_trapezius_lateral_neck_stretch: {
+    head: [0, 0, 0.06],
+    elbowR: [0, 0, -0.6],
+  },
+  standing_crossed_leg_it_band_hamstring_stretch: {
+    footR: [0, 0, -0.053],
+  },
+  seated_pretzel_spinal_twist: {
+    kneeL: [-0.6, -0.45, 0],
+  },
+  seated_glute_cross_knee_hug: {
+    elbowR: [0, 0, -0.6],
+    footL: [-0.06, 0, 0],
   },
   elevated_kneeling_hamstring_stretch: {
     elbowL: [-0.53, 0, 0],
@@ -1332,9 +1351,19 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     footL: [0.023, 0, 0.015],
     footR: [-0.023, 0, 0.015],
   },
+  slant_board_dynamic_calf_pulses: {
+    pelvis: [0, 0, -0.038],
+    footL: [0, 0, -0.06],
+    footR: [0, 0, -0.06],
+    kneeL: [0.6, 0, 0],
+    kneeR: [-0.6, 0, 0],
+  },
   side_lying_shoulder_cars: {
     pelvis: [0, 0.023, -0.015],
     chest: [0, 0.053, 0.015],
+  },
+  seated_thoracic_spine_cars: {
+    kneeL: [0, 0.45, 0],
   },
   side_lying_hip_cars: {
     pelvis: [0, 0.03, 0.015],
@@ -1342,12 +1371,6 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   },
   prone_hip_internal_rotation_lift_offs: {
     chest: [0, 0.016, 0],
-  },
-  yoga_block_seated_pike_hover_lifts: {
-    pelvis: [0, 0.007, -0.053],
-    chest: [0, -0.008, 0],
-    footL: [0, 0.001, 0],
-    footR: [0, 0.001, 0],
   },
   star_excursion_posterolateral_reach: {
     footR: [0, 0, -0.053],
@@ -1413,6 +1436,12 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   crocodile_prone_diaphragmatic_breathing: {
     chest: [0, 0.016, 0],
   },
+  seated_4_4_4_4_box_breathing: {
+    kneeL: [0, 0.3, 0],
+  },
+  seated_4_7_8_parasympathetic_breathing: {
+    kneeL: [0, 0.3, 0],
+  },
   supine_physiological_sigh_breathing: {
     footL: [0, 0.03, 0],
     footR: [0, 0.03, 0],
@@ -1420,6 +1449,9 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   supine_constructive_rest_pose: {
     kneeL: [0.23, 0, 0],
     kneeR: [-0.23, 0, 0],
+  },
+  seated_gentle_neck_shoulder_unwind: {
+    kneeL: [0, 0.3, 0],
   },
   side_lying_rib_expansion_breathing: {
     pelvis: [0, 0.023, 0],
@@ -1429,6 +1461,9 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     pelvis: [0, 0.023, 0],
     footL: [0, 0.053, 0],
     footR: [0, 0.053, 0],
+  },
+  seated_cadence_coherence_breathing: {
+    kneeL: [0, 0.3, 0],
   },
   evening_downregulation_nasal_cooldown: {
     footL: [0, 0.03, 0],

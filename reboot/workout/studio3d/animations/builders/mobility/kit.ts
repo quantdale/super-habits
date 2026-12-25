@@ -27,8 +27,6 @@ export type MobilityOptions = {
   variant?: string;
   /** What the working foot stands on. */
   on?: 'pad' | 'slant';
-  /** Scales the range of the movement. */
-  rom?: number;
 };
 export type Motion = (ctx: ExerciseAnimContext, o: MobilityOptions) => AnimationFrameOutput;
 
