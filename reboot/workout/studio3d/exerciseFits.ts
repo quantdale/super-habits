@@ -1199,20 +1199,53 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     footR: [0.06, 0, 0],
   },
   kettlebell_side_bend: {
-    handL: [0.06, -0.038, 0],
+    handR: [-0.053, 0, 0],
+  },
+  banded_standing_side_bend: {
+    pelvis: [0.06, 0, 0.06],
+    chest: [0.06, -0.015, 0],
+  },
+  cable_low_to_high_woodchopper: {
+    elbowR: [0, 0.23, 0],
+  },
+  half_kneeling_low_high_cable_lift: {
+    elbowL: [-0.45, 0.07, 0.15],
+    elbowR: [0.3, -0.08, 0.08],
+    chest: [0, 0, 0.045],
+    pelvis: [0, 0, 0.023],
+  },
+  horizontal_cable_torso_rotation: {
+    elbowL: [-0.6, 0.08, 0.24],
+    elbowR: [0.45, 0.83, -0.15],
+    chest: [0, 0.007, 0.015],
+  },
+  horizontal_band_torso_rotation: {
+    elbowR: [0, 0.83, 0],
+  },
+  tall_kneeling_cable_rotation: {
+    elbowL: [-0.6, -0.07, 0.16],
+    elbowR: [0.45, 0.83, -0.15],
+    chest: [0, 0.007, 0.015],
   },
   stability_ball_russian_twist: {
     pelvis: [0, 0.067, 0.06],
     chest: [0, 0.067, 0.06],
   },
-  dumbbell_standing_woodchopper: {
-    handL: [0.03, 0.031, 0.008],
+  medicine_ball_diagonal_chop: {
+    handR: [-0.015, 0, 0],
+  },
+  kettlebell_figure_eight_pass: {
+    elbowL: [0.6, 0, 0],
+    elbowR: [-0.6, 0, 0],
   },
   stability_ball_ab_crunch: {
     pelvis: [0, 0.031, -0.06],
     chest: [0, 0.06, -0.06],
     footL: [-0.007, 0.031, -0.015],
     footR: [0.007, 0.031, -0.015],
+  },
+  standing_cable_rope_crunch: {
+    chest: [0, 0, 0.03],
   },
   dead_bug_stability_ball_press: {
     kneeL: [0.31, 0, 0],
@@ -1221,11 +1254,9 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   banded_quadruped_bird_dog: {
     footL: [0.038, 0.008, 0],
   },
-  parallette_tuck_l_sit: {
-    chest: [0, 0, -0.023],
-  },
-  floor_tuck_l_sit: {
-    chest: [0, 0, -0.023],
+  ring_l_sit_hold: {
+    elbowL: [-0.6, 0, 0.6],
+    elbowR: [0.6, 0, 0.6],
   },
   single_leg_dragon_flag: {
     pelvis: [0, 0.023, 0],
@@ -1239,21 +1270,27 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   eccentric_negative_dragon_flag: {
     head: [0, 0.038, 0],
   },
-  plate_pinch_farmers_carry: {
-    chest: [-0.06, -0.007, -0.015],
-    kneeL: [0.38, 0.01, 0],
-    kneeR: [-0.6, 0, -0.6],
-    pelvis: [-0.06, 0, 0],
-    footL: [-0.06, 0, 0],
-    footR: [-0.06, 0, 0],
+  captains_chair_knee_raise: {
+    elbowL: [0.08, 0, 0],
+    elbowR: [-0.08, 0, 0],
   },
-  lizard_crawl_low_walk: {
-    kneeL: [0.45, 0.6, 0],
-    kneeR: [-0.45, 0.6, 0],
+  captains_chair_oblique_raise: {
+    pelvis: [0, -0.06, -0.007],
+    chest: [0, -0.045, -0.007],
+    footL: [0, -0.053, 0],
+    footR: [0, -0.045, 0],
+    elbowL: [0.15, 0, 0],
+    elbowR: [-0.15, 0, 0],
+    kneeL: [0.6, -0.23, 0],
+    kneeR: [-0.6, -0.3, 0],
   },
-  alligator_low_crawl: {
-    kneeL: [0.45, 0.6, 0],
-    kneeR: [-0.45, 0.6, 0],
+  barbell_zercher_carry: {
+    pelvis: [0, 0.038, 0],
+    chest: [0, 0.053, 0],
+  },
+  forward_ape_walk: {
+    elbowL: [-0.53, 0, 0],
+    elbowR: [0.53, 0, 0],
   },
   weighted_dumbbell_jump_squat: {
     chest: [0, 0.015, -0.06],

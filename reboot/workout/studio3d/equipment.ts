@@ -122,6 +122,8 @@ export type LazyStations = {
   resistanceBand: ResistanceBandProp;
   medicineBall: MedicineBallProp;
   weightPlate: WeightPlateProp;
+  /** A second plate, for one in each hand. */
+  weightPlateR: WeightPlateProp;
   towel: TowelProp;
   abWheel: AbWheelProp;
   swissBall: SwissBallProp;
@@ -234,6 +236,7 @@ const ALL_LAZY_KEYS: readonly LazyStationKey[] = [
   'resistanceBand',
   'medicineBall',
   'weightPlate',
+  'weightPlateR',
   'towel',
   'abWheel',
   'swissBall',
@@ -305,6 +308,7 @@ function createLazyStation<K extends LazyStationKey>(
     case 'medicineBall':
       return buildMedicineBall(m) as LazyStations[K];
     case 'weightPlate':
+    case 'weightPlateR':
       return buildWeightPlate(m) as LazyStations[K];
     case 'towel':
       return buildTowel(m) as LazyStations[K];
