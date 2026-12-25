@@ -55,6 +55,8 @@ export type ActFrame = {
   eq: EquipmentSet;
   /** Turns a place on the course into the place on screen. */
   view: (at: V3) => THREE.Vector3;
+  /** Where the keys put a hand at any time, on the course. */
+  hand: (side: Side, t: number) => THREE.Vector3;
 };
 export type Act = {
   total: number;
@@ -274,7 +276,8 @@ export function act(spec: Act): ExerciseEvaluator {
       }
       if (knee) pose[`kneePole${side}`].copy(knee(t)).normalize();
     }
-    const frame: ActFrame = { t, eq, view };
+    const hand = (side: Side, time: number) => limbs[side].hand!(time);
+    const frame: ActFrame = { t, eq, view, hand };
     if (spec.props) spec.props(frame);
     else showTurfTrack(eq, { showLane: false, showGrid: true });
     clampPoseArms(pose);

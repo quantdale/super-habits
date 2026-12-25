@@ -3681,9 +3681,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     cameraRadius: 4.7,
     motion: {
       family: 'spatial_athletic',
-      kind: 'plyo_med_ball_slam',
+      kind: 'med_ball_split_stance_slam',
+      loopSec: 2.6,
       archetype: 'explosive_ballistic',
-      loopSec: 2.1,
     },
   },
   {
@@ -3714,9 +3714,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     cameraRadius: 4.8,
     motion: {
       family: 'spatial_athletic',
-      kind: 'plyo_med_ball_slam',
+      kind: 'med_ball_scoop_toss',
+      loopSec: 3.4,
       archetype: 'explosive_ballistic',
-      loopSec: 2.3,
     },
   },
   {
@@ -3752,9 +3752,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     cameraRadius: 4.8,
     motion: {
       family: 'spatial_athletic',
-      kind: 'plyo_med_ball_rotational',
+      kind: 'med_ball_rotational_wall_slam',
+      loopSec: 2.1,
       archetype: 'explosive_ballistic',
-      loopSec: 2.2,
     },
   },
   {
@@ -3786,10 +3786,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     cameraRadius: 4.9,
     motion: {
       family: 'spatial_athletic',
-      kind: 'plyo_med_ball_rotational',
-      span: 1.1,
+      kind: 'med_ball_side_step_scoop_throw',
+      loopSec: 3,
       archetype: 'explosive_ballistic',
-      loopSec: 2.3,
     },
   },
   {
@@ -3821,9 +3820,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     cameraRadius: 4.8,
     motion: {
       family: 'spatial_athletic',
-      kind: 'plyo_med_ball_slam',
+      kind: 'med_ball_overhead_back_throw',
+      loopSec: 3.6,
       archetype: 'explosive_ballistic',
-      loopSec: 2.4,
     },
   },
   {
@@ -3852,11 +3851,13 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Chest Load', 'Drive Punch', 'Full Extend', 'Elastic Catch'],
     focusY: 0.96,
     cameraRadius: 4.6,
+    threeQuarterTheta: 1.95,
+    frontTheta: 2.5,
     motion: {
       family: 'spatial_athletic',
-      kind: 'plyo_med_ball_chest_pass',
+      kind: 'med_ball_split_stance_chest_pass',
+      loopSec: 1.8,
       archetype: 'explosive_ballistic',
-      loopSec: 1.9,
     },
   },
   {
@@ -3885,7 +3886,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Rebound Catch', 'Tall Overhead', 'Power Slam', 'Bounce'],
     focusY: 0.94,
     cameraRadius: 4.7,
-    motion: { family: 'spatial_athletic', kind: 'plyo_med_ball_slam', loopSec: 1.7 },
+    motion: { family: 'spatial_athletic', kind: 'med_ball_reactive_drop_catch_slam', loopSec: 1.3 },
   },
   {
     id: 'med_ball_single_leg_slam',
@@ -3916,10 +3917,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     cameraRadius: 4.6,
     motion: {
       family: 'spatial_athletic',
-      kind: 'plyo_med_ball_slam',
-      singleLeg: true,
+      kind: 'med_ball_single_leg_slam',
+      loopSec: 2.4,
       archetype: 'explosive_ballistic',
-      loopSec: 2.3,
     },
   },
   {
@@ -3949,12 +3949,13 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Front Squat', 'Drive Up', 'High Release', 'Soft Catch'],
     focusY: 0.96,
     cameraRadius: 4.7,
+    threeQuarterTheta: 1.95,
+    frontTheta: 2.5,
     motion: {
       family: 'spatial_athletic',
-      kind: 'olympic_thruster',
-      equip: 'medicine_ball',
+      kind: 'med_ball_squat_to_press_throw',
+      loopSec: 2.7,
       archetype: 'explosive_ballistic',
-      loopSec: 2.2,
     },
   },
   {
@@ -3985,9 +3986,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     cameraRadius: 4.5,
     motion: {
       family: 'spatial_athletic',
-      kind: 'plyo_med_ball_slam',
+      kind: 'med_ball_kneeling_overhead_slam',
+      loopSec: 2.2,
       archetype: 'explosive_ballistic',
-      loopSec: 2.1,
     },
   },
   {
@@ -4016,7 +4017,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Scoop Left', 'Rainbow Arc', 'Slam Right', 'Reverse Arc'],
     focusY: 0.94,
     cameraRadius: 4.8,
-    motion: { family: 'spatial_athletic', kind: 'plyo_med_ball_rotational', loopSec: 2.2 },
+    motion: { family: 'spatial_athletic', kind: 'med_ball_rainbow_arc_slam', loopSec: 3.4 },
   },
   {
     id: 'med_ball_lateral_bound_chest_pass',
@@ -4044,12 +4045,13 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Lateral Bound', 'Plant Solid', 'Chest Pass', 'Catch & Shift'],
     focusY: 0.94,
     cameraRadius: 4.9,
+    threeQuarterTheta: 2.5,
+    frontTheta: 2.5,
     motion: {
       family: 'spatial_athletic',
-      kind: 'plyo_med_ball_chest_pass',
-      span: 1.1,
+      kind: 'med_ball_lateral_bound_chest_pass',
+      loopSec: 4.2,
       archetype: 'explosive_ballistic',
-      loopSec: 2.2,
     },
   },
   {
@@ -4081,9 +4083,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     cameraRadius: 4.8,
     motion: {
       family: 'spatial_athletic',
-      kind: 'plyo_med_ball_rotational',
+      kind: 'med_ball_rotational_shot_put_throw',
+      loopSec: 2.8,
       archetype: 'explosive_ballistic',
-      loopSec: 2.2,
     },
   },
   {
@@ -6308,9 +6310,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     cameraRadius: 4.8,
     motion: {
       family: 'spatial_athletic',
-      kind: 'plyo_med_ball_rotational',
+      kind: 'golf_rotational_med_ball_drive',
+      loopSec: 2.8,
       archetype: 'explosive_ballistic',
-      loopSec: 2.2,
     },
   },
   {
@@ -6413,9 +6415,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     cameraRadius: 4.8,
     motion: {
       family: 'spatial_athletic',
-      kind: 'plyo_med_ball_rotational',
+      kind: 'baseball_rotational_scoop_toss',
+      loopSec: 2.8,
       archetype: 'explosive_ballistic',
-      loopSec: 2.2,
     },
   },
   {
