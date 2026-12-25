@@ -4996,23 +4996,28 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     description:
       'Abducted 90/90 banded external-rotation mobilization priming subscapularis length and posterior-cuff centering for clean front-rack elbows and overhead throwing.',
     formCues: [
-      'Hold upper arms at 90 degrees abduction with shoulder blades set back on the ribcage.',
+      'Hold upper arms level, slightly forward of your sides, with shoulder blades set back on the ribcage.',
       'Rotate forearms smoothly into clean external rotation without flaring the lower ribs.',
       'Control the eccentric return against the mid-anchor band pull.',
     ],
     breathingCue: 'Exhale rotating cleanly into 90/90 external rotation; inhale returning slowly.',
     commonMistake: 'Letting the humeral head dump forward into the anterior capsule at end range.',
-    phaseLabels: [
-      'Set 90-Deg Abduction',
-      'Pack Scapula Back',
-      'Rotate Into 90/90 ER',
-      '3s Controlled Return',
-    ],
-    motion: { family: 'old_arm_iso', posture: 'rotator_90_90', equip: 'band_mid', rom: 0.85 },
+    phaseLabels: ['3-SEC RETURN', 'FOREARMS LEVEL', 'ROTATE INTO 90/90', 'HOLD SHOULDERS BACK'],
+    cameraRadius: 3.7,
+    focusY: 1.1,
+    motion: {
+      family: 'arm_iso',
+      move: 'raised_external_rotation',
+      load: 'band',
+      band: 'anchor',
+      from: [90, 34, 90, 122],
+      to: [90, 34, 168, 100],
+      pull: ['front', 1.3],
+    },
   },
   {
     id: 'band_distract_shoulder_anterior_capsule_ext_rot_glide',
-    name: 'Standing Band-Tracted External-Rotation Shoulder Capsule Glide',
+    name: 'Two-Arm Band External-Rotation Shoulder Glide',
     aliases: [
       'mid band traction shoulder external rotation mobilization',
       'subscapularis release banded external rotation glide',
@@ -5028,7 +5033,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     tags: ['band distraction', 'external rotation', 'rotator cuff', 'subscapularis', 'shoulder'],
     spatialMotion: 'stationary',
     description:
-      'Adducted elbow-at-side banded external-rotation glide training posterior humeral-head centering via infraspinatus and teres minor against tight anterior internal rotators.',
+      'Two-arm external rotation against a band held between the hands, elbows at the sides, as a warm-up for the rear cuff and upper back.',
     formCues: [
       'Pin elbows softly beside your ribs as if holding a rolled towel against your waist.',
       'Draw the shoulder blades lightly back and down before rotating forearms outward.',
@@ -5037,20 +5042,24 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     breathingCue:
       'Exhale rotating forearms outward; inhale returning with 3-second eccentric control.',
     commonMistake: 'Winging elbows away from the ribs to cheat extra rotational arc.',
-    phaseLabels: [
-      'Pin Elbows to Ribs',
-      'Center Humeral Head',
-      'Rotate Smoothly Out',
-      'Slow Eccentric In',
-    ],
-    motion: { family: 'old_arm_iso', posture: 'rotator_ext_standing', equip: 'band_mid', rom: 0.9 },
+    phaseLabels: ['SLOW RETURN IN', 'ELBOWS AT RIBS', 'ROTATE SMOOTHLY OUT', 'SHOULDERS BACK'],
+    cameraRadius: 3,
+    focusY: 1.08,
+    motion: {
+      family: 'arm_iso',
+      move: 'external_rotation',
+      load: 'band',
+      band: 'hands',
+      from: [4, 10, 88, 94],
+      to: [4, 10, 88, 40],
+    },
   },
   {
     id: 'band_distract_shoulder_sleeper_internal_rot_band_glide',
-    name: 'Internal-Rotation Band-Tracted Posterior Shoulder Capsule Glide',
+    name: 'Slow Band Internal-Rotation Shoulder Glide',
     aliases: [
       'banded internal rotation posterior shoulder mobilization',
-      'kelly starrett internal rotation shoulder band glide',
+      'internal rotation shoulder band glide',
     ],
     bodyPart: 'mobility',
     equipment: 'bands',
@@ -5060,6 +5069,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     secondaryMuscles: ['chest', 'back'],
     difficulty: 'Intermediate',
     tempo: '3-2-3-1',
+    unilateral: true,
     tags: [
       'band distraction',
       'internal rotation',
@@ -5069,7 +5079,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     ],
     spatialMotion: 'stationary',
     description:
-      'Band-assisted internal-rotation shoulder mobilization teaching the humeral head to stay centered posteriorly while gliding into internal rotation—vital for bench press, dips, and muscle-ups.',
+      'Slow band-resisted internal rotation that teaches the shoulder to stay back while the forearm turns inward, useful before presses and dips.',
     formCues: [
       'Pull the front of the shoulder blade firmly back against the ribcage before any internal rotation.',
       'Never let the shoulder round forward off the thorax—scapular anterior tilt ruins internal rotation.',
@@ -5077,17 +5087,19 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     ],
     breathingCue: 'Inhale setting scapula back; exhale controlling smooth internal rotation.',
     commonMistake: 'Rolling the acromion forward toward the chest as the forearm turns inward.',
-    phaseLabels: [
-      'Retract & Depress Blade',
-      'Keep Acromion Back',
-      'Controlled IR Glide',
-      'Return Smooth',
-    ],
+    phaseLabels: ['RETURN SMOOTH', 'BLADE SET BACK', 'CONTROLLED IR GLIDE', 'KEEP SHOULDER BACK'],
+    sideTheta: 1.43,
+    cameraRadius: 3.6,
+    focusY: 1.08,
     motion: {
-      family: 'old_arm_iso',
-      posture: 'rotator_int_standing',
-      equip: 'band_mid',
-      rom: 0.85,
+      family: 'arm_iso',
+      move: 'internal_rotation',
+      load: 'band',
+      band: 'anchor',
+      sideMode: 'right',
+      from: [16, 30, 88, 60],
+      to: [16, 30, 86, 150],
+      pull: ['right', 1.04],
     },
   },
   {
@@ -5332,7 +5344,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
   },
   {
     id: 'band_distract_wrist_ulnar_radial_snuffbox_traction',
-    name: 'Band-Distracted Radial-Ulnar Carpal Deviation Joint Glide',
+    name: 'Banded Two-Hand Radial-Ulnar Wrist Glide',
     aliases: [
       'tfcc and snuffbox banded wrist deviation glide',
       'lateral carpal glide banded wrist mobilization',
@@ -5348,7 +5360,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     tags: ['band distraction', 'radial deviation', 'ulnar deviation', 'carpal', 'wrist'],
     spatialMotion: 'stationary',
     description:
-      'Floor-anchored band-resisted/tracted radial-to-ulnar wrist deviation glide decompressing stiff scaphoid-radial and ulnar-carpal joint corners for racquet, club, and barbell grip comfort.',
+      'Slow side-to-side wrist glide with both forearms on the thighs and a light band from the floor, exploring thumb-side and little-finger-side range before racquet, club or barbell work.',
     formCues: [
       'Stabilize forearms parallel so motion comes strictly from wrist radial and ulnar deviation.',
       'Move smoothly without snapping across the ulnar styloid.',
@@ -5357,16 +5369,18 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     breathingCue: 'Inhale deviating radially upward; exhale lowering smoothly with control.',
     commonMistake: 'Curling the entire elbow instead of isolating carpal deviation.',
     phaseLabels: [
-      'Stabilize Forearms',
-      'Smooth Radial Glide',
-      'Pause Clean Top',
-      'Controlled Ulnar Lower',
+      'CONTROLLED ULNAR LOWER',
+      'FOREARMS STILL',
+      'SMOOTH RADIAL GLIDE',
+      'PAUSE AT TOP',
     ],
-    motion: { family: 'old_arm_iso', posture: 'wrist_deviation', equip: 'band_floor', rom: 0.85 },
+    cameraRadius: 2.8,
+    focusY: 0.78,
+    motion: { family: 'arm_iso', move: 'radial_lift', load: 'band', band: 'feet' },
   },
   {
     id: 'band_distract_forearm_radioulnar_pronation_traction',
-    name: 'Band-Tracted Distal-Radioulnar Pronation-Supination Glide',
+    name: 'Banded Forearm Pronation-Supination Glide',
     aliases: [
       'druj banded forearm pronation supination mobilization',
       'banded radioulnar joint rotation glide',
@@ -5382,7 +5396,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     tags: ['band distraction', 'DRUJ', 'pronation', 'supination', 'forearms', 'elbow'],
     spatialMotion: 'stationary',
     description:
-      'Mid-band tractioned forearm rotation mobilizing the proximal and distal radioulnar joints (PRUJ/DRUJ) for athletes who feel forearm stiffness turning palms up for chin-ups or front squats.',
+      'Slow forearm rotation with the elbows at the ribs and a light band pulling from the front, for lifters who feel stiff turning the palms up for chin-ups or front squats.',
     formCues: [
       'Tuck elbows at 90 degrees beside your ribs so shoulder rotation cannot substitute.',
       'Rotate palms smoothly from full pronation to full supination against gentle elastic traction.',
@@ -5390,17 +5404,17 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     ],
     breathingCue: 'Inhale turning palms open into supination; exhale returning through pronation.',
     commonMistake: 'Cocking or flexing the wrist sharply to fake extra forearm turnover.',
-    phaseLabels: [
-      'Pin Elbows 90 Deg',
-      'Rotate Full Supination',
-      'Pause Open Palm',
-      'Smooth Pronation',
-    ],
+    phaseLabels: ['SMOOTH PRONATION', 'PIN ELBOWS 90 DEG', 'ROTATE PALMS UP', 'PAUSE OPEN PALM'],
+    cameraRadius: 3.7,
+    focusY: 1.1,
     motion: {
-      family: 'old_arm_iso',
-      posture: 'wrist_pronation_supination',
-      equip: 'band_mid',
-      rom: 0.9,
+      family: 'arm_iso',
+      move: 'curl',
+      load: 'band',
+      band: 'anchor',
+      pull: ['front', 1],
+      from: [5, 20, 88, 90, -84],
+      to: [5, 20, 88, 90, 86],
     },
   },
   {

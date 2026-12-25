@@ -2338,6 +2338,7 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
       lazyCache.abWheel.wheel.rotation.set(0, 0, 0);
     }
     if (lazyCache.gymRings) {
+      lazyCache.gymRings.ringL.visible = lazyCache.gymRings.ringR.visible = true;
       lazyCache.gymRings.ringL.position.set(0, 0, 0);
       lazyCache.gymRings.ringL.rotation.set(0, 0, 0);
       lazyCache.gymRings.ringR.position.set(0, 0, 0);

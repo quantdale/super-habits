@@ -38,6 +38,15 @@ export type PressArmKitProp = {
   cuffR: THREE.Group;
   /** Two uprights and a lintel to press against; the opening is centred on x 0. */
   doorFrame: THREE.Group;
+  /** Webbing pieces for towels, belts and loops; lay them with `positionSegmentBetween`. */
+  straps: THREE.Mesh[];
+  /** Tapered cable handle along X, wide end at -X. */
+  coneGrip: THREE.Mesh;
+  /** Cambered cable handle along X. */
+  ezHandle: THREE.Mesh;
+  /** Suspension-trainer handles: a foam bar along X under a webbing triangle. */
+  strapHandleL: THREE.Group;
+  strapHandleR: THREE.Group;
 };
 
 export type PressArmPart =
@@ -53,7 +62,11 @@ export type PressArmPart =
   | 'clubL'
   | 'clubR'
   | 'cuffs'
-  | 'doorFrame';
+  | 'doorFrame'
+  | 'straps'
+  | 'coneGrip'
+  | 'ezHandle'
+  | 'strapHandles';
 
 /** Distance from the middle of the Swiss and football bars to the handles used for pressing. */
 export const SWISS_HALF_WIDTH = 0.23;
@@ -154,6 +167,35 @@ export function buildPressArmKit(m: EquipmentMaterials): PressArmKitProp {
   }
   addPart(doorFrame, createSmoothRoundedBox(1.01, 0.09, 0.14, 0.008, 2), m.woodMat, 0, 2.14, 0);
 
+  const straps = Array.from({ length: 8 }, () =>
+    add(new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 1, 10), m.stitchMat)),
+  );
+  const cone = new THREE.CylinderGeometry(0.019, 0.04, 0.15, 22);
+  cone.rotateZ(-Math.PI / 2);
+
+  const camber = [
+    [-0.27, 0.03],
+    [-0.22, 0.036],
+    [-0.1, -0.022],
+    [0, 0.02],
+    [0.1, -0.022],
+    [0.22, 0.036],
+    [0.27, 0.03],
+  ].map(([x, y]) => new THREE.Vector3(x, y, y / 2));
+  const ezCurve = new THREE.CatmullRomCurve3(camber);
+
+  const makeStrapHandle = () => {
+    const handle = new THREE.Group();
+    const foam = new THREE.CylinderGeometry(0.018, 0.018, 0.15, 16);
+    foam.rotateZ(Math.PI / 2);
+    addPart(handle, foam, m.rubberMat);
+    for (const sx of [-1, 1]) {
+      const web = new THREE.CylinderGeometry(0.007, 0.007, Math.hypot(0.078, 0.21), 8);
+      addPart(handle, web, m.stitchMat, sx * 0.039, 0.105, 0, 0, 0, sx * Math.atan2(0.078, 0.21));
+    }
+    return add(handle);
+  };
+
   const board = createSmoothRoundedBox(0.14, 0.038, 0.32, 0.005, 1);
   const kit: PressArmKitProp = {
     root,
@@ -175,6 +217,11 @@ export function buildPressArmKit(m: EquipmentMaterials): PressArmKitProp {
     cuffL: makeCuff(),
     cuffR: makeCuff(),
     doorFrame: add(doorFrame),
+    straps,
+    coneGrip: add(new THREE.Mesh(cone, m.rubberMat)),
+    ezHandle: add(new THREE.Mesh(new THREE.TubeGeometry(ezCurve, 28, 0.0155, 12), m.chromeMat)),
+    strapHandleL: makeStrapHandle(),
+    strapHandleR: makeStrapHandle(),
   };
   root.traverse((part) => {
     if (part instanceof THREE.Mesh) part.castShadow = true;
@@ -201,5 +248,9 @@ export function showPressArmKit(
   kit.clubR.visible = parts.includes('clubR');
   kit.cuffL.visible = kit.cuffR.visible = parts.includes('cuffs');
   kit.doorFrame.visible = parts.includes('doorFrame');
+  // Straps appear one by one as they are laid
+  for (const strap of kit.straps) strap.visible = false;
+  kit.coneGrip.visible = parts.includes('coneGrip');
+  kit.strapHandleL.visible = kit.strapHandleR.visible = parts.includes('strapHandles');
   return kit;
 }

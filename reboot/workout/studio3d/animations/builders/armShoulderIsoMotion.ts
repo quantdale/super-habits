@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { showPressArmKit } from '@/reboot/workout/studio3d/equipmentPressArmProps';
 import type { EquipmentSet } from '@/reboot/workout/studio3d/equipment';
 import {
   aimArm,
@@ -13,6 +14,11 @@ import {
   type ExerciseAnimContext,
   type ExerciseEvaluator,
 } from '@/reboot/workout/studio3d/poseHelpers';
+import { ARM_DRILLS, type ArmDrill } from '@/reboot/workout/studio3d/animations/builders/armDrills';
+import {
+  hangFromStraps,
+  openHand,
+} from '@/reboot/workout/studio3d/animations/builders/armExtraLoads';
 import { solveArm } from '@/reboot/workout/studio3d/rigSolver';
 import type { RigPose, Side } from '@/reboot/workout/studio3d/rigTypes';
 import {
@@ -206,6 +212,7 @@ const SEQUENCES = {
 
 /** Movements that are not a hinge at one joint and have their own drawing. */
 export type ArmSpecial =
+  | ArmDrill
   | 'bus_driver'
   | 'plate_halo'
   | 'side_lying_lateral_raise'
@@ -215,6 +222,8 @@ export type ArmSpecial =
   | 'wall_iso_internal_rotation'
   | 'wall_iso_abduction'
   | 'wall_iso_scaption'
+  | 'wall_iso_flexion'
+  | 'wall_iso_extension'
   | 'wall_slide'
   | 'roller_wall_slide'
   | 'machine_lateral_raise'
@@ -239,7 +248,9 @@ export type ArmProgram =
   /** Neutral at the bottom, turning palms up during the lift */
   | 'supinating'
   /** The other hand helps lift, then lets go for the lowering */
-  | 'assisted';
+  | 'assisted'
+  /** The hands come off the wall at the top */
+  | 'lift_off';
 
 export type ArmShoulderMotionSpec = {
   move: keyof typeof MOVES | keyof typeof SEQUENCES | ArmSpecial;
@@ -269,6 +280,32 @@ export type ArmShoulderMotionSpec = {
   sideLean?: number;
   /** The handle rolls to the fingertips at the bottom. */
   fingerRoll?: boolean;
+  /** Open hands: a cuff or strap carries the load. */
+  relaxed?: boolean;
+  /** Depth of a pulley that stands at the side, for a cable that runs behind the body. */
+  pullZ?: number;
+  /** Sideways place of a pulley in front or behind, when not in line with the working shoulder. */
+  pullX?: number;
+  /** Bends the trunk sideways from the hips, toward the right when positive. */
+  trunkLean?: number;
+  /** Lifts the chest off the floor in prone work, in degrees. */
+  chestLift?: number;
+  /** Pinches a small rolled towel between the right elbow and the ribs. */
+  towelRoll?: boolean;
+  /** Part of the full path that is used, 0..1 at each end, by movements with their own drawing. */
+  range?: readonly [number, number];
+  /** Another way to hang from the rings or a different lean. */
+  rings?: RingOptions;
+};
+
+export type RingOptions = {
+  footZ?: number;
+  strap?: number;
+  tips?: readonly [number, number];
+  /** Gripped by the ring, a suspension-trainer handle, or a towel through the ring. */
+  hold?: 'ring' | 'handle' | 'towel';
+  /** Degrees of wrist flexion that keep the wrist over the ring. */
+  wrist?: number;
 };
 
 type Phase = 0 | 1 | 2 | 3;
@@ -377,6 +414,26 @@ function leanSideways(pose: RigPose, deg: number) {
   pose.torsoRight.applyQuaternion(turn);
 }
 
+function leanTrunkSideways(pose: RigPose, deg: number) {
+  const turn = new THREE.Quaternion().setFromAxisAngle(V_Z, (deg * Math.PI) / 180);
+  for (const part of [pose.ribcage, pose.head]) {
+    part.sub(pose.pelvis).applyQuaternion(turn).add(pose.pelvis);
+  }
+  pose.torsoRight.applyQuaternion(turn);
+}
+
+/** Lying face down: raises ribs and head about the hips. */
+function liftChest(pose: RigPose, deg: number) {
+  const turn = new THREE.Quaternion().setFromAxisAngle(V_X, (-deg * Math.PI) / 180);
+  for (const part of [pose.ribcage, pose.head]) {
+    part.sub(pose.pelvis).applyQuaternion(turn).add(pose.pelvis);
+  }
+  pose.torsoForward.applyQuaternion(turn);
+}
+
+const withinRange = (effort: number, [low, high]: readonly [number, number] = [0, 1]) =>
+  THREE.MathUtils.lerp(low, high, effort);
+
 export function createArmShoulderIsoEvaluator(spec: ArmShoulderMotionSpec): ExerciseEvaluator {
   if (spec.move in SPECIALS) {
     const draw = SPECIALS[spec.move as ArmSpecial];
@@ -410,6 +467,8 @@ export function createArmShoulderIsoEvaluator(spec: ArmShoulderMotionSpec): Exer
       leanTrunk(pose, push * 14);
     }
     if (spec.sideLean) leanSideways(pose, spec.sideLean);
+    if (spec.trunkLean) leanTrunkSideways(pose, spec.trunkLean);
+    if (spec.chestLift) liftChest(pose, spec.chestLift);
 
     const thumbs: Thumbs = { L: V_Z.clone(), R: V_Z.clone() };
     for (const side of sides) {
@@ -421,6 +480,12 @@ export function createArmShoulderIsoEvaluator(spec: ArmShoulderMotionSpec): Exer
       const turning = spec.program === 'supinating' ? 92 * easeInOut(effort * 1.25) : undefined;
       const roll =
         beat.roll ?? turning ?? (from[4] !== undefined || sequence ? (aim[4] ?? 0) : ROLL[grip]);
+      if (spec.program === 'lift_off') {
+        const off = topHover(cycle01) * 14;
+        placeArm(pose, side, [aim[0], aim[1] + off, aim[2], aim[3] + off, roll]);
+        thumbs[side] = V_Y.clone();
+        continue;
+      }
       const lift = (move.shrug ?? 0) * effort;
       if (lift) pose[`shoulderLift${side}`] = lift;
       if (wristOnly) {
@@ -432,7 +497,7 @@ export function createArmShoulderIsoEvaluator(spec: ArmShoulderMotionSpec): Exer
       }
     }
     if (spec.gripX !== undefined) gripWidth(pose, spec.gripX);
-    if (load === 'db_cupped') {
+    if (load === 'db_cupped' || load === 'kb_cupped') {
       for (const side of SIDES) {
         pose[`handPosture${side}`] = 'flat';
         pose[`handPalmNormal${side}`] = V_Y.clone();
@@ -445,6 +510,7 @@ export function createArmShoulderIsoEvaluator(spec: ArmShoulderMotionSpec): Exer
       placeFreeHand(pose, other, free, spec.program === 'assisted' ? beat.help : 0);
     }
 
+    if (spec.relaxed) for (const side of sides) openHand(pose, side, thumbs[side]);
     const effort = Math.max(...sides.map((side) => beat.efforts[side]));
     attachLoad(eq, pose, load, {
       sides,
@@ -455,8 +521,20 @@ export function createArmShoulderIsoEvaluator(spec: ArmShoulderMotionSpec): Exer
       band: spec.band ?? 'feet',
       crossed: spec.crossed ?? false,
       crossZ: spec.crossZ ?? 0,
+      pullZ: spec.pullZ,
+      pullX: spec.pullX,
       fingerRoll: spec.fingerRoll ? easeInOut(1 - effort * 1.6) : 0,
     });
+    if (spec.towelRoll) {
+      const roll = showPressArmKit(eq.use('pressArmKit'), ['thickGrips']);
+      roll.thickGripL.visible = false;
+      const { shoulder, elbow } = solveArm(pose, 'R');
+      roll.thickGripR.position
+        .copy(shoulder)
+        .lerp(elbow, 0.82)
+        .add(vec(0.055, 0, 0));
+      roll.thickGripR.quaternion.setFromUnitVectors(V_X, V_Z);
+    }
     return {
       pose,
       phaseIndex: sequence ? phaseFrom(cycle01, sequence.cuts) : beat.phaseIndex,
@@ -548,8 +626,8 @@ function pillowArm(pose: RigPose) {
   pose.elbowPoleR.set(0.75, -0.2, 0.6).normalize();
 }
 
-const drawSideLyingRaise: Draw = ({ depth, phaseIndex, cycle01, eq }) => {
-  const effort = 1 - depth;
+const drawSideLyingRaise: Draw = ({ depth, phaseIndex, cycle01, eq }, spec) => {
+  const effort = withinRange(1 - depth, spec.range);
   const pose = makeSideLyingBody(eq, true);
   pillowArm(pose);
   const angle = -0.32 + effort * 1.42;
@@ -562,7 +640,7 @@ const drawSideLyingRaise: Draw = ({ depth, phaseIndex, cycle01, eq }) => {
 
 const drawSideLyingRotation =
   (outward: boolean): Draw =>
-  ({ depth, phaseIndex, cycle01, eq }) => {
+  ({ depth, phaseIndex, cycle01, eq }, spec) => {
     const effort = 1 - depth;
     const pose = makeSideLyingBody(eq, false);
     if (outward) {
@@ -570,8 +648,25 @@ const drawSideLyingRotation =
       pillowArm(pose);
       const angle = -0.62 + effort * 1.72;
       aimArm(pose, 'L', vec(0.1, 0.03, -1), vec(Math.cos(angle), Math.sin(angle), 0.05));
-      eq.dumbbellL.visible = true;
-      syncDumbbellToGrip(pose, 'L', eq.dumbbellL, vec(0, 0, 1));
+      const top = solveArm(pose, 'L').hand;
+      if (spec.load === 'band') {
+        // The lower hand pins one end to the floor
+        pose.handR.set(0.33, 0.045, 0.12);
+        pose.elbowPoleR.set(0.5, -0.1, 0.8).normalize();
+        setThumb(pose, 'L', vec(0, 0, 1));
+        positionBandBetween(eq.use('resistanceBand'), [pose.handR, top]);
+      } else {
+        eq.dumbbellL.visible = true;
+        syncDumbbellToGrip(pose, 'L', eq.dumbbellL, vec(0, 0, 1));
+      }
+      if (spec.program === 'assisted') {
+        // The lower hand waits on the floor in front, then pushes the weight up
+        const push =
+          cycle01 > 0.4 && cycle01 < 0.94 ? Math.sin(((cycle01 - 0.4) / 0.54) * Math.PI) : 0;
+        pose.handR.set(0.36, 0.06, 0.16);
+        pose.handR.lerp(top.clone().add(vec(0.02, -0.08, 0.03)), easeInOut(push));
+        pose.elbowPoleR.set(0.45, 0.25, 0.8).normalize();
+      }
     } else {
       // Bottom arm: the elbow lies on the floor in front and the forearm swings up to the belly
       for (const part of [pose.pelvis, pose.ribcage, pose.head]) part.y += 0.05;
@@ -591,7 +686,7 @@ function standWall(eq: EquipmentSet, point: THREE.Vector3, normal: THREE.Vector3
   wall.position.copy(point).addScaledVector(normal, 0.395).setY(0);
 }
 
-type WallIso = 'external' | 'internal' | 'abduction' | 'scaption';
+type WallIso = 'external' | 'internal' | 'abduction' | 'scaption' | 'flexion' | 'extension';
 
 /** The right arm pushes into a wall that does not move. */
 const drawWallIso =
@@ -605,6 +700,8 @@ const drawWallIso =
       internal: [3, 10, 89, 96, 0],
       abduction: [21, 6, 86, 116, 0],
       scaption: [52, 36, 58, 38, 0],
+      flexion: [6, 70, 88, 90, 0],
+      extension: [-10, 88, 86, 92, 0],
     };
     placeArm(pose, 'R', aims[kind]);
     pose.handPostureR = 'fist';
@@ -617,6 +714,10 @@ const drawWallIso =
       pose.handForwardR = forearmDir.clone();
       pose.handPalmNormalR = vec(-1, 0, 0);
       standWall(eq, vec(hand.x + 0.03, 0, hand.z + 0.68), vec(-1, 0, 0));
+    } else if (kind === 'flexion') {
+      standWall(eq, vec(0, 0, hand.z + 0.05), vec(0, 0, -1));
+    } else if (kind === 'extension') {
+      standWall(eq, vec(0, 0, Math.min(elbow.z - 0.045, -0.13)), vec(0, 0, 1));
     } else if (kind === 'abduction') {
       standWall(eq, vec(elbow.x - 0.05, 0, 0.1), vec(1, 0, 0));
     } else {
@@ -626,13 +727,24 @@ const drawWallIso =
     return { pose, phaseIndex, contraction01: 0.6 + push * 0.4, cycle01 };
   };
 
+/** Rises and falls once while the arms wait at the top of the loop. */
+const topHover = (t: number) =>
+  keyframes(t, [
+    [0, 1],
+    [0.06, 0],
+    [0.84, 0],
+    [0.93, 1],
+    [1, 1],
+  ]);
+
 const WALL_Z = 0.4;
 
 /** Forearms slide up a wall the figure faces, bare or with a roller between arms and wall. */
 const drawWallSlide =
   (withRoller: boolean): Draw =>
-  ({ depth, phaseIndex, cycle01, eq }) => {
+  ({ depth, phaseIndex, cycle01, eq }, spec) => {
     const effort = 1 - depth;
+    const single = spec.sideMode === 'right';
     const wall = eq.use('studioWall').root;
     wall.rotation.y = Math.PI;
     wall.position.z = WALL_Z - 0.395;
@@ -649,7 +761,13 @@ const drawWallSlide =
     for (const side of SIDES) {
       pose[`shoulderLift${side}`] = effort * 0.035;
       pose[`shoulderProtract${side}`] = 0.02;
-      placeArm(pose, side, [raise, 86, 176, 80, 0]);
+      if (single && side === 'L') {
+        placeFreeHand(pose, 'L', 'side');
+        continue;
+      }
+      // An optional lift-off tips the forearms back from the wall at the top
+      const off = spec.program === 'lift_off' ? topHover(cycle01) * 12 : 0;
+      placeArm(pose, side, [raise + off * 0.4, 86, 176 + off, 80, 0]);
       pose[`handPosture${side}`] = 'fist';
     }
     if (withRoller) {
@@ -661,6 +779,11 @@ const drawWallSlide =
         THREE.MathUtils.lerp(hand.y, elbow.y, 0.2 + effort * 0.5),
         WALL_Z - 0.077,
       );
+    } else if (spec.load === 'none') {
+      if (single) {
+        pose.footL.z += 0.14;
+        pose.footR.z -= 0.2;
+      }
     } else {
       attachLoad(eq, pose, 'band', {
         sides: SIDES,
@@ -696,7 +819,7 @@ const drawMachineLateralRaise: Draw = ({ depth, phaseIndex, cycle01, eq }) => {
 
 /** Sits facing the pad (-Z); each arm sweeps a lever with vertical handles. */
 const drawReversePecDeck: Draw = ({ depth, phaseIndex, cycle01, eq }, spec) => {
-  const effort = 1 - depth;
+  const effort = withinRange(1 - depth, spec.range);
   const deck = eq.use('pecDeck');
   const single = spec.sideMode === 'right';
   const pose = makeStandingBase();
@@ -726,6 +849,16 @@ const drawReversePecDeck: Draw = ({ depth, phaseIndex, cycle01, eq }, spec) => {
       );
       pose[`elbowPole${side}`].set(s * 0.6, -0.2, 0.78).normalize();
       pose[`handGripAxis${side}`] = vec(0, -sign(side), 0);
+      if (spec.grip === 'pronated') {
+        // The upper pair of handles lies level, along the lever's own arc
+        const along = vec(Math.cos(sweep) * s, 0, Math.sin(sweep));
+        const kit = eq.use('pressArmKit');
+        if (side === 'L') showPressArmKit(kit, ['thickGrips']);
+        const grip = kit[`thickGrip${side}`];
+        grip.position.copy(pose[`hand${side}`]);
+        grip.quaternion.setFromUnitVectors(V_X, along);
+        pose[`handGripAxis${side}`] = along.multiplyScalar(-1);
+      }
     } else {
       pose[`hand${side}`].set(s * 0.22, 0.62, -0.06);
       pose[`elbowPole${side}`].set(s, 0, 0.5).normalize();
@@ -807,33 +940,51 @@ const RING_MOVES = {
 
 const drawRings =
   (kind: keyof typeof RING_MOVES): Draw =>
-  ({ depth, phaseIndex, cycle01, eq }) => {
-    const effort = 1 - depth;
-    const { footZ, strap, tips, from, to, roll } = RING_MOVES[kind];
-    const aim = mixAim(from, to, effort);
+  ({ depth, phaseIndex, cycle01, eq }, spec) => {
+    const effort = spec.isHold ? 1 : 1 - depth;
+    const { hold = 'ring', wrist = 0, ...own } = spec.rings ?? {};
+    const { footZ, strap, tips, roll } = {
+      ...RING_MOVES[kind],
+      ...(spec.grip && { roll: ROLL[spec.grip] }),
+      ...own,
+    };
+    const aim = mixAim(spec.from ?? RING_MOVES[kind].from, spec.to ?? RING_MOVES[kind].to, effort);
     const build = (tip: number) => {
       const pose = straightBody(tip, footZ);
       const turn = (tip * 180) / Math.PI;
       for (const side of SIDES) {
         // Arm angles are measured from the leaning trunk
-        placeArm(pose, side, [aim[0] - turn, aim[1], aim[2] - turn, aim[3], roll]);
+        placeArm(pose, side, [
+          aim[0] - turn,
+          aim[1],
+          aim[2] - turn,
+          aim[3],
+          spec.from?.[4] === undefined ? roll : (aim[4] ?? 0),
+          wrist,
+        ]);
       }
       return pose;
     };
     const pose = hangOnRings(build, strap, tips);
-    positionRingsAt(eq.use('gymRings'), pose.handL, pose.handR);
+    if (hold === 'ring') positionRingsAt(eq.use('gymRings'), pose.handL, pose.handR);
+    else hangFromStraps(eq, pose, hold);
     return { pose, phaseIndex, contraction01: 0.4 + effort * 0.6, cycle01 };
   };
 
 /** Alternating wrists wind a weight up on a cord, then let it down again. */
 const drawWristRoller =
   (flexion: boolean): Draw =>
-  ({ depth, phaseIndex, cycle01, eq }) => {
+  ({ depth, phaseIndex, cycle01, eq }, spec) => {
     const wound = 1 - depth;
-    const pose = makeStandingBase(0.88, 0, 0.17);
+    const seated = spec.base === 'forearms_on_thighs';
+    const pose = seated ? makeArmBody(eq, spec.base!) : makeStandingBase(0.88, 0, 0.17);
     const turns = Math.sin(wound * Math.PI * 7) * 34;
     for (const side of SIDES) {
       const curl = side === 'L' ? turns : -turns;
+      if (seated) {
+        bendWrist(pose, side, vec(sign(side) * (flexion ? 1 : -1)), curl, 0);
+        continue;
+      }
       placeArm(pose, side, flexion ? [10, 40, 88, 88, 88, curl] : [66, 86, 86, 90, -88, curl]);
     }
     const hands = { L: solveArm(pose, 'L').hand, R: solveArm(pose, 'R').hand };
@@ -849,7 +1000,7 @@ const drawWristRoller =
       fingerRoll: 0,
     });
     const centre = hands.L.clone().lerp(hands.R, 0.5);
-    const drop = THREE.MathUtils.lerp(centre.y - 0.42, 0.24, wound);
+    const drop = THREE.MathUtils.lerp(centre.y - 0.42, seated ? 0.1 : 0.24, wound);
     const plate = eq.use('weightPlate').root;
     plate.position.set(0, centre.y - drop - 0.19, centre.z);
     positionBandBetween(eq.use('resistanceBand'), [centre, vec(0, centre.y - drop, centre.z)]);
@@ -880,6 +1031,7 @@ const drawWristCircles: Draw = ({ cycle01, phaseIndex, eq }) => {
 };
 
 const SPECIALS: Record<ArmSpecial, Draw> = {
+  ...ARM_DRILLS,
   bus_driver: drawBusDriver,
   plate_halo: drawPlateHalo,
   side_lying_lateral_raise: drawSideLyingRaise,
@@ -889,6 +1041,8 @@ const SPECIALS: Record<ArmSpecial, Draw> = {
   wall_iso_internal_rotation: drawWallIso('internal'),
   wall_iso_abduction: drawWallIso('abduction'),
   wall_iso_scaption: drawWallIso('scaption'),
+  wall_iso_flexion: drawWallIso('flexion'),
+  wall_iso_extension: drawWallIso('extension'),
   wall_slide: drawWallSlide(false),
   roller_wall_slide: drawWallSlide(true),
   machine_lateral_raise: drawMachineLateralRaise,
