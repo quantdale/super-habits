@@ -3195,13 +3195,9 @@ export const CHEST_EXPANDED_SPECS = [
     commonMistake:
       'Swinging the legs for kipping momentum or letting the rings drift far outside the hips.',
     phaseLabels: ['LEAN & LOWER', 'DEEP RING BOTTOM', 'STABLE DRIVE', 'RTO LOCKOUT'],
-    motion: {
-      family: 'push',
-      posture: 'dip_rings',
-      equip: 'rings',
-      torsoLean: 0.16,
-      rom: 1.0,
-    },
+    focusY: 1.2,
+    cameraRadius: 3.8,
+    motion: { family: 'push', kind: 'dip', on: 'rings' },
   },
   {
     id: 'ring_bulgarian_dip',
@@ -3227,14 +3223,9 @@ export const CHEST_EXPANDED_SPECS = [
     commonMistake:
       'Dropping quickly into the wide stretch without the requisite shoulder conditioning.',
     phaseLabels: ['WIDE DESCENT', 'BULGARIAN STRETCH', 'SQUEEZE & DRIVE', 'SUPPORT LOCK'],
-    motion: {
-      family: 'push',
-      posture: 'dip_rings',
-      equip: 'rings',
-      torsoLean: 0.18,
-      rom: 1.05,
-      archetype: 'hypertrophy_stretch',
-    },
+    focusY: 1.2,
+    cameraRadius: 3.8,
+    motion: { family: 'push', kind: 'dip', on: 'rings', style: 'wide' },
   },
   {
     id: 'ring_rto_support_hold',
@@ -3261,12 +3252,15 @@ export const CHEST_EXPANDED_SPECS = [
     commonMistake:
       'Letting the straps press against the arms for passive support or bending elbows.',
     phaseLabels: ['DEPRESS SHOULDERS', 'TURN RINGS OUT', 'STILL SUPPORT', 'HOLD HOLLOW'],
+    focusY: 1.2,
+    cameraRadius: 3.8,
     motion: {
       family: 'push',
-      posture: 'dip_rings',
-      equip: 'rings',
-      isHold: true,
-      torsoLean: 0.04,
+      kind: 'dip',
+      on: 'rings',
+      style: 'upright',
+      support: true,
+      archetype: 'isometric_breathe',
     },
   },
   {
@@ -3293,14 +3287,9 @@ export const CHEST_EXPANDED_SPECS = [
       'Inhale into the descent, stay braced through the 2-second hold, exhale on press.',
     commonMistake: 'Collapsing the chest downward during the pause so shoulders roll forward.',
     phaseLabels: ['CONTROLLED LOWER', '2-SEC BOTTOM PAUSE', 'DEAD-STOP DRIVE', 'SUPPORT LOCK'],
-    motion: {
-      family: 'push',
-      posture: 'dip_rings',
-      equip: 'rings',
-      torsoLean: 0.16,
-      rom: 1.04,
-      archetype: 'strength_controlled',
-    },
+    focusY: 1.2,
+    cameraRadius: 3.8,
+    motion: { family: 'push', kind: 'dip', on: 'rings' },
   },
   {
     id: 'weighted_chest_dip',
@@ -3316,7 +3305,7 @@ export const CHEST_EXPANDED_SPECS = [
     tempo: '3-1-1-0',
     tags: ['dip-bars', 'weighted', 'strength', 'hypertrophy', 'lower-chest'],
     description:
-      'Externally loaded parallel-bar chest dip with a dip belt or vest, widely prized as one of the highest-stimulus upper-body mass and strength builders.',
+      'Externally loaded parallel-bar chest dip with a weight plate hanging from a dip belt, a classic heavy builder for the lower chest and triceps.',
     formCues: [
       'Secure the dip belt so the load hangs calmly between the thighs without swinging',
       'Lean torso forward 25 to 30 degrees and lower slowly to a deep comfortable pec stretch',
@@ -3326,13 +3315,9 @@ export const CHEST_EXPANDED_SPECS = [
     commonMistake:
       'Dropping fast into the hole under heavy weight and bouncing out of the shoulder capsule.',
     phaseLabels: ['LOADED LOWER', 'DEEP STRETCH', 'POWER DRIVE', 'LOCKOUT'],
-    motion: {
-      family: 'push',
-      posture: 'dip_bars',
-      equip: 'none',
-      torsoLean: 0.18,
-      rom: 1.04,
-    },
+    focusY: 1.1,
+    cameraRadius: 3.75,
+    motion: { family: 'push', kind: 'dip', weighted: true },
   },
   {
     id: 'tempo_eccentric_chest_dip',
@@ -3348,7 +3333,7 @@ export const CHEST_EXPANDED_SPECS = [
     tempo: '5-1-1-0',
     tags: ['dip-bars', 'tempo', 'eccentric', 'hypertrophy', 'tendon-conditioning'],
     description:
-      'Five-second lowering forward-lean chest dip maximizing mechanical tension and eccentric tendon resilience across the lower pectorals and shoulders.',
+      'Forward-lean chest dip with a five-second lowering phase that keeps the lower chest and front shoulders under tension for longer on every rep.',
     formCues: [
       'Count five steady seconds while leaning forward and descending between the parallel bars',
       'Pause cleanly for one second at comfortable full depth with shoulders packed down',
@@ -3358,14 +3343,9 @@ export const CHEST_EXPANDED_SPECS = [
     commonMistake:
       'Rushing the final two seconds of the lowering phase when the chest stretch peaks.',
     phaseLabels: ['5-SEC LOWER', '1-SEC STRETCH', 'CRISP DRIVE', 'TOP RESET'],
-    motion: {
-      family: 'push',
-      posture: 'dip_bars',
-      equip: 'none',
-      torsoLean: 0.16,
-      rom: 1.02,
-      archetype: 'hypertrophy_stretch',
-    },
+    focusY: 1.1,
+    cameraRadius: 3.75,
+    motion: { family: 'push', kind: 'dip' },
   },
   {
     id: 'negative_eccentric_chest_dip',
@@ -3390,14 +3370,9 @@ export const CHEST_EXPANDED_SPECS = [
     breathingCue: 'Brace at top and control breathing steadily throughout the five-second descent.',
     commonMistake: 'Free-falling through the bottom half once fatigue hits.',
     phaseLabels: ['5-SEC NEGATIVE', 'CONTROLLED BOTTOM', 'STEP RESET', 'TOP SUPPORT'],
-    motion: {
-      family: 'push',
-      posture: 'dip_bars',
-      equip: 'none',
-      torsoLean: 0.14,
-      rom: 0.96,
-      archetype: 'hypertrophy_stretch',
-    },
+    focusY: 1.1,
+    cameraRadius: 3.75,
+    motion: { family: 'push', kind: 'dip', negative: true, loopSec: 9 },
   },
   {
     id: 'korean_straight_bar_dip',
@@ -3422,13 +3397,9 @@ export const CHEST_EXPANDED_SPECS = [
     breathingCue: 'Inhale slowly during the lowering phase; exhale hard as you press to lockout.',
     commonMistake: 'Dropping violently into end-range shoulder extension without warming up.',
     phaseLabels: ['CONTROLLED DROP', 'EXTENSION BOTTOM', 'BAR DRIVE', 'TOP SUPPORT'],
-    motion: {
-      family: 'push',
-      posture: 'dip_bars',
-      equip: 'none',
-      torsoLean: 0.08,
-      rom: 0.95,
-    },
+    focusY: 1.15,
+    cameraRadius: 3.95,
+    motion: { family: 'push', kind: 'dip', on: 'back_bar' },
   },
   {
     id: 'straight_bar_chest_dip',
@@ -3453,13 +3424,9 @@ export const CHEST_EXPANDED_SPECS = [
     breathingCue: 'Inhale as your chest lowers to the bar; exhale sharply as you lock out.',
     commonMistake: 'Letting the legs swing behind the bar and losing forward chest leverage.',
     phaseLabels: ['LEAN & LOWER', 'BAR TOUCH', 'MUSCLE-UP PRESS', 'TOP SUPPORT'],
-    motion: {
-      family: 'push',
-      posture: 'dip_bars',
-      equip: 'none',
-      torsoLean: 0.2,
-      rom: 1.0,
-    },
+    focusY: 1.15,
+    cameraRadius: 3.95,
+    motion: { family: 'push', kind: 'dip', on: 'front_bar' },
   },
   {
     id: 'kneeling_push_up',
@@ -3602,7 +3569,7 @@ export const CHEST_EXPANDED_SPECS = [
   {
     id: 'hindu_dive_bomber_push_up',
     name: 'Hindu Dive-Bomber Push-Up',
-    aliases: ['hindu push-up', 'dive-bomber push-up', 'dand push-up', 'judo push-up'],
+    aliases: ['hindu push-up', 'dand push-up', 'pike-to-cobra push-up'],
     bodyPart: 'chest',
     equipment: 'bodyweight',
     trainingStyle: 'Conditioning',
@@ -3624,13 +3591,9 @@ export const CHEST_EXPANDED_SPECS = [
     commonMistake:
       'Letting the hips slam down onto the mat or shrugging shoulders in the upward scoop.',
     phaseLabels: ['PIKE DIVE', 'LOW SWOOP', 'UPWARD CHEST PRESS', 'RETURN PIKE'],
-    motion: {
-      family: 'push',
-      posture: 'pike_pushup',
-      equip: 'none',
-      rom: 1.1,
-      archetype: 'mobility_flow',
-    },
+    focusY: 0.5,
+    cameraRadius: 3.2,
+    motion: { family: 'push', kind: 'swoop', loopSec: 5.5, back: 'over' },
   },
   {
     id: 'scapular_push_up_protraction_hold',
@@ -3757,12 +3720,13 @@ export const CHEST_EXPANDED_SPECS = [
     commonMistake:
       'Jumping frantically into the hold with bent elbows instead of leaning smoothly.',
     phaseLabels: ['PROTRACT & LEAN', 'FLOAT FEET', 'TUCK BALANCE', 'HOLD LEVEL'],
+    focusY: 0.55,
+    cameraRadius: 3.0,
     motion: {
       family: 'push',
-      posture: 'planche_lean',
-      equip: 'none',
-      isHold: true,
-      width: 0.24,
+      kind: 'arm_balance',
+      shape: 'tuck_planche',
+      archetype: 'isometric_breathe',
     },
   },
   {
