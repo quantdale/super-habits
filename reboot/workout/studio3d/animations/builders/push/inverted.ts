@@ -200,16 +200,20 @@ export function createSwoopEvaluator({ back, oneLeg }: SwoopSpec): ExerciseEvalu
       .lerp(v(0, 0.15, 1), open)
       .normalize();
     plantToes(pose, ankle, stance);
+    // Knees always give toward the front of the thighs
+    const shin = pelvis.clone().sub(ankle).normalize();
+    for (const side of SIDES) pose[`kneePole${side}`].set(0, -shin.z, shin.y);
     for (const side of SIDES) {
       plantHand(pose, side, on(side, v(0.25, 0.032, 0.3)), undefined, on(side, v(0.12, 0, 1)));
       pose[`elbowPole${side}`].copy(on(side, v(0.5, 0.45, -0.74))).normalize();
     }
     if (oneLeg) {
-      const line = pelvis.clone().sub(rib).normalize();
-      const lifted = line
+      // In line with the trunk in the pike, just clear of the floor in the cobra
+      const high = easeInOut(THREE.MathUtils.clamp((pelvis.y - 0.16) / 0.6, 0, 1));
+      const lifted = shin
         .clone()
-        .lerp(v(0, 0.12, -1), 0.35 + 0.6 * open)
-        .normalize();
+        .negate()
+        .applyAxisAngle(v(1, 0, 0), mix(0.16, 1.3, high));
       aimLeg(pose, 'R', lifted, lifted, v(0, lifted.y * 0.8 - 0.3, lifted.z).normalize());
     }
     const phaseIndex: Phase =
@@ -369,14 +373,14 @@ export function createHandstandEvaluator({
   };
 }
 
-/** One limb stepping along: plants for half of every step and moves for the other half. */
-function step(progress: number, steps: number, offset: number) {
-  const x = progress * steps + offset;
+/** One limb stepping along: planted for half of every step, moving for the other half. */
+function step(progress: number, steps: number, offset: 0 | 0.5) {
+  const x = progress * (steps + 0.5) + offset;
   const base = Math.floor(x);
+  const spot = (n: number) => THREE.MathUtils.clamp((n - offset) / steps, 0, 1);
   const swing = THREE.MathUtils.clamp((x - base) * 2 - 1, 0, 1);
-  const at = THREE.MathUtils.clamp((base + easeInOut(swing) - offset) / steps, 0, 1);
-  const moving = at > 0 && at < 1 ? Math.sin(swing * Math.PI) : 0;
-  return { at, lift: moving };
+  const at = mix(spot(base), spot(base + 1), mix(swing, easeInOut(swing), 0.25));
+  return { at, lift: spot(base) < spot(base + 1) ? Math.sin(swing * Math.PI) : 0 };
 }
 
 /** Down from the chest-to-wall stack to a plank with the feet on the wall, and back up. */
@@ -385,9 +389,9 @@ const wallWalk: ExerciseEvaluator = ({ eq, cycle01 }) => {
   eq.floorMat.visible = true;
   const out = keyframes(cycle01, [
     [0, 0],
-    [0.44, 1],
-    [0.52, 1],
-    [0.94, 0],
+    [0.47, 1],
+    [0.5, 1],
+    [0.97, 0],
     [1, 0],
   ]);
   const body = (t: number) => {
@@ -397,7 +401,7 @@ const wallWalk: ExerciseEvaluator = ({ eq, cycle01 }) => {
     const ribY = mix(RIB_TOP + 0.032, 0.535, Math.min(1, t * 6)) - 0.015 * Math.sin(t * Math.PI);
     const ankleZ = WALL_FACE + mix(0.17, 0.085, t) + 0.03 * Math.sin(t * Math.PI);
     const rib = v(0, ribY, ankleZ + 1.25 * Math.cos(rise));
-    return { rib, line, chest, ankleY: ribY + 1.25 * Math.sin(rise), ankleZ };
+    return { rib, line, chest, ankleY: ribY + 1.24 * Math.sin(rise), ankleZ };
   };
   const now = body(out);
   const pelvis = now.rib.clone().addScaledVector(now.line, SPINE);
@@ -406,11 +410,10 @@ const wallWalk: ExerciseEvaluator = ({ eq, cycle01 }) => {
   pose.torsoRight = v(-1, 0, 0);
   pose.head = now.rib.clone().addScaledVector(now.line, -0.2);
   pose.shoulderLiftL = pose.shoulderLiftR = 0.02 * (1 - out);
-  const steps = 5;
+  const steps = 4;
   for (const side of SIDES) {
     const s = side === 'L' ? 1 : -1;
     const hand = step(out, steps, side === 'L' ? 0 : 0.5);
-    const foot = step(out, steps, side === 'L' ? 0.5 : 0);
     const handZ = body(hand.at).rib.z + 0.012;
     plantHand(
       pose,
@@ -420,13 +423,12 @@ const wallWalk: ExerciseEvaluator = ({ eq, cycle01 }) => {
       on(side, v(0.1, 0, 1)),
     );
     pose[`elbowPole${side}`].set(s * 0.7, 0.1, -0.7).normalize();
-    // Knees give a little so each foot can wait on the wall
-    const spot = body(foot.at);
-    const limit = pelvis.y + Math.sqrt(Math.max(0, 0.82 ** 2 - (pelvis.z - spot.ankleZ) ** 2));
+    // Short alternating steps on the wall: each foot leaves it in turn and the knee gives a little
+    const stride = Math.sin(out * (steps + 0.5) * Math.PI * 2) * s;
     const ankle = v(
       s * 0.1,
-      Math.min(spot.ankleY, limit),
-      mix(now.ankleZ, spot.ankleZ, 0.5) + 0.05 * foot.lift,
+      now.ankleY - 0.025 * (1 + stride),
+      now.ankleZ + 0.035 * Math.max(0, stride) ** 2,
     );
     const toes = now.chest
       .clone()

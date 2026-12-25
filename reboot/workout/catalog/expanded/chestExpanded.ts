@@ -84,7 +84,8 @@ export const CHEST_EXPANDED_SPECS = [
       'Stop just above chest contact with constant pec tension and press vertically',
     ],
     breathingCue: 'Inhale slowly through the stretch; exhale while squeezing the pecs together.',
-    commonMistake: 'Loading maximal bench weights that strain the anterior shoulder capsule.',
+    commonMistake:
+      'Loading maximal bench weights before the shoulders are used to the deep neck-line stretch.',
     phaseLabels: ['CONTROLLED STRETCH', 'CLAVICLE HOVER', 'PEC DRIVE', 'SOFT LOCK'],
     motion: {
       family: 'push',
@@ -900,7 +901,7 @@ export const CHEST_EXPANDED_SPECS = [
     tempo: '3-1-1-0',
     tags: ['dumbbells', 'neutral-grip', 'shoulder-friendly', 'hypertrophy'],
     description:
-      'Flat dumbbell bench press performed with palms facing each other to keep elbows naturally tucked and protect sensitive shoulder joints while loading the pecs.',
+      'Flat dumbbell bench press performed with palms facing each other to keep the elbows naturally tucked, a position many lifters find comfortable for the shoulders.',
     formCues: [
       'Rotate palms inward facing each other and keep wrists aligned straight above elbows',
       'Lower the dumbbells cleanly outside the ribcage until hands reach chest depth',
@@ -1340,7 +1341,7 @@ export const CHEST_EXPANDED_SPECS = [
     unilateral: true,
     tags: ['dumbbells', 'floor-press', 'unilateral', 'core-stability', 'shoulder-friendly'],
     description:
-      'Unilateral dumbbell floor press combining the shoulder-safe floor stop with intense anti-rotation oblique bracing.',
+      'Unilateral dumbbell floor press combining the floor stop with intense anti-rotation oblique bracing.',
     formCues: [
       'Lie flat with knees bent, brace abs hard, and keep the free arm anchored out at 45 degrees',
       'Lower the dumbbell until the back of the upper arm settles lightly onto the floor',
@@ -1510,7 +1511,7 @@ export const CHEST_EXPANDED_SPECS = [
   {
     id: 'bottoms_up_kb_floor_press',
     name: 'Bottoms-Up Kettlebell Floor Press',
-    aliases: ['bottoms-up floor press', 'inverted kb floor press', 'rotator stability floor press'],
+    aliases: ['bottoms-up floor press', 'inverted kb floor press', 'inverted-bell floor press'],
     bodyPart: 'chest',
     equipment: 'kettlebell',
     trainingStyle: 'Stability',
@@ -1520,9 +1521,9 @@ export const CHEST_EXPANDED_SPECS = [
     difficulty: 'Advanced',
     tempo: '3-1-2-0',
     unilateral: true,
-    tags: ['kettlebell', 'bottoms-up', 'shoulder-stability', 'grip', 'rehab-friendly'],
+    tags: ['kettlebell', 'bottoms-up', 'shoulder-stability', 'grip'],
     description:
-      'Inverted bottoms-up kettlebell floor press forcing maximal irradiation, grip crush, and rotator-cuff co-contraction to balance the bell vertically over the wrist.',
+      'Inverted bottoms-up kettlebell floor press forcing maximal irradiation, grip crush, and shoulder stability to balance the bell vertically over the wrist.',
     formCues: [
       'Crush the kettlebell handle as hard as possible with the bell balanced straight skyward',
       'Keep wrist, elbow, and shoulder stacked vertically as you lower slowly to the floor',
@@ -2919,7 +2920,7 @@ export const CHEST_EXPANDED_SPECS = [
     description:
       'Deep parallette push-up incorporating a strict two-second pause at maximal stretched depth to eliminate bounce and trigger intense pectoral hypertrophy.',
     formCues: [
-      'Lower smoothly between the parallettes into a deep shoulder-safe chest stretch',
+      'Lower smoothly between the parallettes into a deep, controlled chest stretch',
       'Hold completely motionless for two full seconds without sagging the hips or ribcage',
       'Drive cleanly out of the hole to full arm extension and repeat',
     ],
@@ -3312,8 +3313,7 @@ export const CHEST_EXPANDED_SPECS = [
       'Drive powerfully upward to a strong lockout while keeping shoulder blades depressed',
     ],
     breathingCue: 'Take a full brace at top, inhale on the descent, exhale forcefully on the push.',
-    commonMistake:
-      'Dropping fast into the hole under heavy weight and bouncing out of the shoulder capsule.',
+    commonMistake: 'Dropping fast into the hole under heavy weight and bouncing out of the bottom.',
     phaseLabels: ['LOADED LOWER', 'DEEP STRETCH', 'POWER DRIVE', 'LOCKOUT'],
     focusY: 1.1,
     cameraRadius: 3.75,
@@ -3331,7 +3331,7 @@ export const CHEST_EXPANDED_SPECS = [
     secondaryMuscles: ['triceps', 'shoulders'],
     difficulty: 'Intermediate',
     tempo: '5-1-1-0',
-    tags: ['dip-bars', 'tempo', 'eccentric', 'hypertrophy', 'tendon-conditioning'],
+    tags: ['dip-bars', 'tempo', 'eccentric', 'hypertrophy'],
     description:
       'Forward-lean chest dip with a five-second lowering phase that keeps the lower chest and front shoulders under tension for longer on every rep.',
     formCues: [
@@ -3467,7 +3467,7 @@ export const CHEST_EXPANDED_SPECS = [
     secondaryMuscles: ['shoulders', 'triceps', 'core'],
     difficulty: 'Beginner',
     tempo: '3-1-1-0',
-    tags: ['bodyweight', 'beginner', 'rehab', 'warm-up', 'low-load'],
+    tags: ['bodyweight', 'beginner', 'warm-up', 'low-load'],
     description:
       'Low-load standing push-up performed against a sturdy wall, ideal for warm-ups, first-time pressers, and learning clean scapular rhythm.',
     formCues: [
@@ -3608,7 +3608,7 @@ export const CHEST_EXPANDED_SPECS = [
     difficulty: 'Beginner',
     tempo: 'Hold',
     isHold: true,
-    tags: ['bodyweight', 'serratus', 'scapular-stability', 'isometric', 'prehab'],
+    tags: ['bodyweight', 'serratus', 'scapular-stability', 'isometric'],
     description:
       'Isometric straight-arm push-up plus hold pressing the floor away into maximal scapular protraction to awaken the serratus anterior and anterior chest wall.',
     formCues: [
@@ -3643,7 +3643,7 @@ export const CHEST_EXPANDED_SPECS = [
     difficulty: 'Intermediate',
     tempo: 'Hold',
     isHold: true,
-    tags: ['bodyweight', 'isometric', 'push-up', 'endurance', 'tendon-loading'],
+    tags: ['bodyweight', 'isometric', 'push-up', 'endurance'],
     description:
       'Static push-up hover held at 90-degree elbow flexion just above the floor, building relentless isometric chest stamina and sticking-point stability.',
     formCues: [
@@ -3872,7 +3872,7 @@ export const CHEST_EXPANDED_SPECS = [
     tempo: '3-1-1-0',
     tags: ['medicine-ball', 'push-up', 'instability', 'asymmetric', 'athletic'],
     description:
-      'Asymmetric push-up placing one palm atop a firm medicine ball and the other on the floor to challenge deep deficit stretch on the elevated side and rotator stability.',
+      'Asymmetric push-up placing one palm atop a firm medicine ball and the other on the floor to challenge deep deficit stretch on the elevated side and shoulder stability.',
     formCues: [
       'Anchor one hand firmly centered on a sturdy medicine ball and the other flat on the floor',
       'Bring the shoulders level as you lower into a deeper stretch on the ball side',
@@ -4127,7 +4127,7 @@ export const CHEST_EXPANDED_SPECS = [
     difficulty: 'Beginner',
     tempo: 'Hold',
     isHold: true,
-    tags: ['bodyweight', 'isometric', 'tendon-rehab', 'pectoralis-tendon', 'pain-free'],
+    tags: ['bodyweight', 'isometric'],
     description:
       'Pushing hard into a wall that does not move. An easy way to load the chest and front of the shoulders at an effort you choose.',
     formCues: [
@@ -4229,7 +4229,7 @@ export const CHEST_EXPANDED_SPECS = [
     secondaryMuscles: ['shoulders'],
     difficulty: 'Intermediate',
     tempo: '4-1-4-0',
-    tags: ['cable', 'hsr', 'tendon-remodeling', 'rehab', 'slow-tempo'],
+    tags: ['cable', 'hsr', 'slow-tempo'],
     description:
       'Cable chest fly done very slowly: four seconds to open, a one-second stretch and four seconds to close, so the chest works under steady load the whole time.',
     formCues: [

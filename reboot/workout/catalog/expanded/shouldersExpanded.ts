@@ -708,7 +708,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
     tempo: '2-1-1-0',
     tags: ['dumbbells', 'neutral-grip', 'shoulder-friendly', 'overhead'],
     description:
-      'Joint-friendly standing overhead dumbbell press with palms facing inward to open the subacromial space and load the anterior delts.',
+      'Joint-friendly standing overhead dumbbell press with palms facing inward for a comfortable pressing path that loads the front delts.',
     formCues: [
       'Hold dumbbells at shoulder height with palms facing each other and elbows pointing forward.',
       'Brace abs and glutes, then press straight up without flaring elbows out wide.',
@@ -1176,7 +1176,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
     tempo: '3-1-1-0',
     tags: ['dumbbells', 'high-incline', 'hypertrophy', 'anterior-delt'],
     description:
-      'Steep high-incline dumbbell press aligning with the natural upward path of the anterior deltoids while protecting the lower back.',
+      'Steep high-incline dumbbell press aligning with the natural upward path of the front deltoids with the back fully supported.',
     formCues: [
       'Plant your feet solidly and press your upper back into the angled bench pad.',
       'Lower dumbbells outside the front delts with elbows angled 30 degrees forward.',
@@ -1633,7 +1633,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
     difficulty: 'Beginner',
     tempo: '2-1-1-0',
     unilateral: true,
-    tags: ['bands', 'half-kneeling', 'rehab-friendly', 'core-stability'],
+    tags: ['bands', 'half-kneeling', 'core-stability'],
     description:
       'Half-kneeling banded press that suits warm-ups and practice of a strict press with ribs stacked over the pelvis.',
     formCues: [

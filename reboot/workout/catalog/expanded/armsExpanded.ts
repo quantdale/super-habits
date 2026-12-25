@@ -2720,7 +2720,7 @@ export const ARMS_EXPANDED_SPECS = [
     tempo: '2-1-1-0',
     tags: ['triceps', 'floor-press', 'neutral-grip', 'shoulder-friendly'],
     description:
-      'Supine floor press with neutral-grip dumbbells halting the elbows cleanly on the mat to safeguard the anterior shoulder capsule while overloading triceps extension.',
+      'Supine floor press with neutral-grip dumbbells where the elbows stop on the mat, keeping the range short while the triceps are loaded hard.',
     formCues: [
       'Lie flat with knees bent and dumbbells held palms facing each other above your chest.',
       'Lower with elbows brushing your sides until upper arms rest softly on the floor.',

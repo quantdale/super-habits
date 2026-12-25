@@ -753,8 +753,8 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     pelvis: [0, 0.008, 0],
   },
   hindu_dive_bomber_push_up: {
-    chest: [0, 0.008, 0],
-    head: [0, 0.045, 0],
+    pelvis: [0, 0.038, 0],
+    chest: [0, 0.053, 0],
   },
   parallette_deep_deficit_push_up: {
     chest: [0, 0.03, 0],
@@ -846,20 +846,17 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     footR: [0, 0.015, 0],
   },
   dive_bomber_shoulder_push_up: {
-    pelvis: [0, 0.045, 0],
-    chest: [0, 0.06, 0],
-    footL: [0, 0.03, 0],
-    footR: [0, 0.03, 0],
+    pelvis: [0, 0.045, -0.007],
+    chest: [0, 0.06, -0.007],
   },
   hindu_shoulder_push_up: {
     pelvis: [0, 0.038, 0],
     chest: [0, 0.053, 0],
-    footL: [0, 0.008, 0],
-    footR: [0, 0.016, 0],
+    footR: [0, 0.015, 0],
   },
   wall_walk_to_handstand: {
     footL: [0, 0, 0.008],
-    footR: [0, 0, 0.001],
+    footR: [0, 0, 0.008],
     pelvis: [0, 0, 0.001],
   },
   egyptian_leaning_cable_lateral_raise: {

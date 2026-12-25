@@ -427,6 +427,12 @@ function driveKnee(pose: RigPose, side: Side, angle: number, amount: number) {
   const thigh = mixV(back, on(side, v(1.15, 0.12, 0.32)), amount).normalize();
   const shin = mixV(back, on(side, v(-0.12, -0.02, -1)), amount).normalize();
   aimLeg(pose, side, thigh, shin, mixV(v(0, -0.85, 0.52), on(side, v(0.5, 0, -0.8)), amount));
+  // The leg starts straight, so ease the knee from pointing down to pointing out
+  pose[`kneePole${side}`].lerpVectors(
+    pose.torsoForward,
+    on(side, v(1, 0.25, 0.3)).normalize(),
+    Math.min(1, amount * 2),
+  );
 }
 
 export type PlyoPushUpSpec = {
@@ -463,7 +469,10 @@ export function createPlyoPushUpEvaluator({ style }: PlyoPushUpSpec): ExerciseEv
   const onBox = style === 'box';
   const line = makeLine('floor', 0.13);
   const y = onBox ? SURFACE.box : SURFACE.floor;
-  const lowAngle = pivotAngle(line, style === 'ball_cross' ? 0.37 : y + (onBox ? 0.165 : 0.14));
+  const lowAngle = pivotAngle(
+    line,
+    style === 'ball_cross' ? 0.37 : style === 'box_switch' ? 0.25 : y + (onBox ? 0.165 : 0.14),
+  );
   const handZ = line.pivot.z + line.length * Math.cos(pivotAngle(line, y + 0.5));
   const spot = (x: number, height = y) => v(x, height, handZ);
   // Hands at the start of a rep and where they land
