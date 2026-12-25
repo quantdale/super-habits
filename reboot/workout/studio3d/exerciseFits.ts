@@ -728,33 +728,91 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     pelvis: [0, -0.008, 0],
   },
   wide_grip_lat_pulldown: {
-    pelvis: [0, 0.008, 0],
-    chest: [0, 0, -0.03],
+    footL: [0, 0.045, 0],
+    footR: [0, 0.045, 0],
+    kneeL: [0.15, 0, 0],
+    kneeR: [-0.15, 0, 0],
+    chest: [0, 0.007, 0],
+  },
+  medium_grip_lat_pulldown: {
+    footL: [0, 0.045, 0],
+    footR: [0, 0.045, 0],
+    elbowL: [0, 0.45, 0],
+    elbowR: [0, 0.45, 0],
+    kneeL: [0.15, 0, 0],
+    kneeR: [-0.15, 0, 0],
+  },
+  narrow_pronated_lat_pulldown: {
+    footL: [0, 0.045, 0],
+    footR: [0, 0.045, 0],
+    kneeL: [0.15, 0, 0],
+    kneeR: [-0.15, 0, 0],
   },
   behind_neck_lat_pulldown: {
-    pelvis: [0, 0.008, 0],
-    elbowL: [-0.15, 0.15, -0.15],
-    elbowR: [0.15, 0.15, -0.15],
-    chest: [0, 0, -0.022],
+    footL: [0, 0.045, 0],
+    footR: [0, 0.045, 0],
+    elbowL: [0, 0, 0.6],
+    elbowR: [0, 0, 0.6],
+    kneeL: [0.15, 0, 0],
+    kneeR: [-0.15, 0, 0],
   },
   lean_back_lat_pulldown: {
-    pelvis: [0, 0.015, 0],
-    chest: [0, 0.015, -0.06],
+    footL: [0, 0.045, 0],
+    footR: [0, 0.045, 0],
+    elbowL: [0, 0.23, 0],
+    elbowR: [0, 0.23, 0],
+    kneeL: [0.15, 0, 0],
+    kneeR: [-0.15, 0, 0],
+    pelvis: [0, 0.008, 0],
   },
   wide_neutral_mag_pulldown: {
-    pelvis: [0, 0.06, -0.007],
-    chest: [0, 0.06, -0.067],
-    elbowL: [0, 0.53, 0],
-    elbowR: [0, 0.53, 0],
-    footL: [-0.014, 0, -0.015],
-    footR: [0.014, 0, -0.015],
+    footL: [0, 0.045, 0],
+    footR: [0, 0.045, 0],
+    kneeL: [0.15, 0, 0],
+    kneeR: [-0.15, 0, 0],
   },
-  bent_over_cable_pullover: {
-    chest: [0, 0.015, -0.03],
+  rope_lat_pulldown: {
+    footL: [0, 0.045, 0],
+    footR: [0, 0.045, 0],
+    kneeL: [0.15, 0, 0],
+    kneeR: [-0.15, 0, 0],
   },
-  plate_loaded_machine_pulldown: {
-    pelvis: [0, 0.015, 0],
-    chest: [0, 0.015, -0.06],
+  cross_body_dual_lat_pulldown: {
+    footL: [0, 0.045, 0],
+    footR: [0, 0.045, 0],
+    kneeL: [0.15, 0, 0],
+    kneeR: [-0.15, 0, 0],
+  },
+  seated_single_arm_cable_pulldown: {
+    footL: [0, 0.045, 0],
+    footR: [0, 0.045, 0],
+    kneeL: [0.15, 0, 0],
+    kneeR: [-0.15, 0, 0],
+  },
+  rope_straight_arm_pulldown: {
+    pelvis: [0, 0, -0.053],
+    chest: [0, 0, -0.016],
+  },
+  single_arm_straight_arm_pulldown: {
+    pelvis: [0.053, 0, 0],
+    chest: [0.053, 0, 0],
+  },
+  iso_lateral_high_row_machine: {
+    pelvis: [0, 0.008, 0],
+    footL: [0, 0.045, 0],
+    footR: [0, 0.045, 0],
+  },
+  neutral_grip_machine_high_row: {
+    footL: [0, 0.06, 0.015],
+    footR: [0, 0.06, 0.015],
+  },
+  single_arm_iso_high_row: {
+    footL: [0, 0.06, 0.015],
+    footR: [0, 0.06, 0.015],
+  },
+  alternating_machine_high_row: {
+    footL: [0, 0.06, 0.015],
+    footR: [0, 0.06, 0.015],
   },
   trap_bar_bent_over_row: {
     pelvis: [0, 0.03, -0.023],
@@ -770,6 +828,30 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     elbowL: [0, 0, 0.53],
     elbowR: [0, 0, 0.53],
     chest: [0, -0.008, -0.023],
+  },
+  neutral_grip_machine_row: {
+    footL: [0, 0.06, 0.015],
+    footR: [0, 0.06, 0.015],
+  },
+  wide_grip_machine_row: {
+    footL: [0, 0.06, 0.015],
+    footR: [0, 0.06, 0.015],
+  },
+  single_arm_machine_row: {
+    footL: [0, 0.06, 0.015],
+    footR: [0, 0.06, 0.015],
+  },
+  underhand_machine_row: {
+    footL: [0, 0.06, 0.015],
+    footR: [0, 0.06, 0.015],
+  },
+  iso_lateral_low_row_machine: {
+    footL: [0, 0.06, 0.015],
+    footR: [0, 0.06, 0.015],
+  },
+  kelso_machine_shrug: {
+    footL: [0, 0.06, 0.015],
+    footR: [0, 0.06, 0.015],
   },
   barbell_z_press: {
     chest: [0, 0, -0.008],
@@ -827,6 +909,10 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   banded_rear_delt_fly: {
     pelvis: [0, 0.001, 0.002],
     chest: [0, 0.029, -0.032],
+  },
+  machine_rear_delt_row: {
+    footL: [0, 0.06, 0.015],
+    footR: [0, 0.06, 0.015],
   },
   close_grip_barbell_upright_row: {
     chest: [0, 0, -0.023],

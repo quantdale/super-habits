@@ -17,11 +17,21 @@ import {
   evaluateSkinTheCat,
 } from '@/reboot/workout/studio3d/animations/builders/pullHangs';
 import {
+  kneelingPulldownRecipe,
+  machineRowRecipe,
+  pulldownRecipe,
+  straightArmRecipe,
+  type MachineRowLine,
+} from '@/reboot/workout/studio3d/animations/builders/pullCables';
+import {
+  runRecipe,
+  type PullRecipe,
+} from '@/reboot/workout/studio3d/animations/builders/pullRecipe';
+import {
   clampPoseArms,
   evalSideWaves,
   makeHalfKneelingBase,
   makeStraightPlankPose,
-  makeTallKneelingBase,
   mountHeldEquipment,
   V_Z,
   type HeldEquipKind,
@@ -57,8 +67,31 @@ export type PullPosture =
   | 'prone_superman'
   | 'reverse_hyper';
 
+/** Sibling exercises that share a posture; a posture ignores styles that are not its own. */
+export type PullStyle =
+  | 'behind_neck'
+  | 'lean_back'
+  | 'cross_body'
+  | 'lever_machine'
+  | 'half_kneeling'
+  | 'iliac'
+  | 'straight_arm'
+  | 'deep_hinge'
+  | 'swim'
+  | 'scapular';
+
+const RECIPES: Partial<Record<PullPosture, (spec: PullMotionSpec) => PullRecipe>> = {
+  lat_pulldown: pulldownRecipe,
+  kneeling_pulldown: kneelingPulldownRecipe,
+  straight_arm_pulldown: straightArmRecipe,
+  machine_row: machineRowRecipe,
+};
+
 export type PullMotionSpec = {
   posture: PullPosture;
+  style?: PullStyle;
+  /** Machine rows: where the handles start and which way the elbows travel. */
+  machineLine?: MachineRowLine;
   equip: HeldEquipKind;
   sideMode?: SideMode;
   grip?: 'pronated' | 'supinated' | 'neutral' | 'mixed';
@@ -118,56 +151,15 @@ export function createPullEvaluator(spec: PullMotionSpec): ExerciseEvaluator {
       return evaluateRingMuscleUp;
   }
 
+  const recipe = RECIPES[posture]?.(spec);
+  if (recipe) return (ctx) => runRecipe(recipe, ctx);
+
   return ({ depth, phaseIndex, cycle01, eq }) => {
     const wave = evalSideWaves(cycle01, isHold ? 0.5 : depth, sideMode);
     const pL = isHold ? 0.5 + Math.sin(cycle01 * Math.PI * 2) * 0.04 : wave.l;
     const pR = isHold ? 0.5 + Math.sin(cycle01 * Math.PI * 2) * 0.04 : wave.r;
     const pAvg = (pL + pR) * 0.5;
     const activeSide = sideMode === 'left' ? 'L' : sideMode === 'right' ? 'R' : 'both';
-
-    // -----------------------------------------------------------------------
-    // 2. LAT PULLDOWN / KNEELING PULLDOWN / STRAIGHT-ARM PULLDOWN
-    // -----------------------------------------------------------------------
-    if (
-      posture === 'lat_pulldown' ||
-      posture === 'kneeling_pulldown' ||
-      posture === 'straight_arm_pulldown'
-    ) {
-      let pose;
-      if (posture === 'straight_arm_pulldown') {
-        pose = makeStandingBase(0.86, 0.36, 0.17);
-        const arcL = 0.2 + pL * 1.12 * rom;
-        const arcR = 0.2 + pR * 1.12 * rom;
-        pose.handL.set(width * 0.7, 1.56 - Math.sin(arcL) * 0.62, 0.44 - Math.sin(arcL) * 0.28);
-        pose.handR.set(-width * 0.7, 1.56 - Math.sin(arcR) * 0.62, 0.44 - Math.sin(arcR) * 0.28);
-        pose.elbowPoleL.set(0.3, -0.7, -0.65).normalize();
-        pose.elbowPoleR.set(-0.3, -0.7, -0.65).normalize();
-      } else if (posture === 'kneeling_pulldown') {
-        eq.floorMat.visible = true;
-        pose = makeTallKneelingBase(-0.06 - pAvg * 0.1);
-        pose.handL.set(width, 1.44 - pL * 0.46 * rom, 0.22 - pL * 0.08);
-        pose.handR.set(-width, 1.44 - pR * 0.46 * rom, 0.22 - pR * 0.08);
-        pose.elbowPoleL.set(0.7, -0.5, -0.45).normalize();
-        pose.elbowPoleR.set(-0.7, -0.5, -0.45).normalize();
-      } else {
-        eq.flatBench.visible = true;
-        eq.latThighPad.visible = true;
-        const lean = -0.04 - pAvg * 0.14;
-        pose = makeSeatedBase(0.5, 0.08, lean, 0.56, 0.26);
-        pose.handL.set(Math.max(width, 0.28), 1.56 - pL * 0.4 * rom, 0.28 - pL * 0.04);
-        pose.handR.set(-Math.max(width, 0.28), 1.56 - pR * 0.4 * rom, 0.28 - pR * 0.04);
-        pose.elbowPoleL.set(0.75, -0.5, -0.35).normalize();
-        pose.elbowPoleR.set(-0.75, -0.5, -0.35).normalize();
-      }
-      mountHeldEquipment(eq, pose, equip === 'none' ? 'cable_bar' : equip, {
-        grip,
-        activeSide,
-        pulleyY: 2.06,
-        pulleyZ: 0.76,
-        stackLift: pAvg,
-      });
-      return { pose, phaseIndex, contraction01: pAvg, cycle01 };
-    }
 
     // -----------------------------------------------------------------------
     // 3. HORIZONTAL ROWS (BENT-OVER, BENCH, CHEST-SUPPORTED, SEAL, CABLE, MACHINE, T-BAR, INVERTED, RING, RENEGADE)

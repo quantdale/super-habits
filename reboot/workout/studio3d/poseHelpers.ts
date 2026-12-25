@@ -256,6 +256,8 @@ export function positionSeatedMachineArms(
 ) {
   mach.armL.position.copy(handL);
   mach.armR.position.copy(handR);
+  mach.armL.rotation.set(0, 0, 0);
+  mach.armR.rotation.set(0, 0, 0);
   const isRow = mode === 'row';
   mach.rowBoom.visible = isRow;
   const camL = isRow ? new THREE.Vector3(0.44, 1.7, 0.5) : new THREE.Vector3(0.48, 1.72, -0.04);

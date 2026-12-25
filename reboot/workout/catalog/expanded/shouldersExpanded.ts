@@ -4743,16 +4743,14 @@ export const SHOULDERS_EXPANDED_SPECS = [
     commonMistake:
       'Avoid peeling your chest off the pad or shrugging shoulders up toward your ears.',
     phaseLabels: ['CONTROL FORWARD', 'FULL REACH', 'PULL ELBOWS HIGH', 'PEAK SQUEEZE'],
-    focusY: 1.05,
-    cameraRadius: 3.4,
+    focusY: 0.92,
+    cameraRadius: 3.7,
     motion: {
       family: 'pull',
       posture: 'machine_row',
       equip: 'none',
       grip: 'pronated',
-      pullHeightBias: 0.14,
-      rom: 1,
-      archetype: 'hypertrophy_stretch',
+      machineLine: 'rear_delt',
     },
   },
   {
