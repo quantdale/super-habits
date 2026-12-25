@@ -6,7 +6,7 @@ import {
   positionSegmentBetween,
 } from '@/reboot/workout/studio3d/poseHelpers';
 import { solveRig } from '@/reboot/workout/studio3d/rigSolver';
-import { RIG_DIMS, type RigPose, type Side } from '@/reboot/workout/studio3d/rigTypes';
+import { FOOT_DIMS, RIG_DIMS, type RigPose, type Side } from '@/reboot/workout/studio3d/rigTypes';
 
 export const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** A direction, normalised. */
@@ -79,6 +79,16 @@ export function setStance(
     const [sx, cz] = [s * Math.sin(turnOut), Math.cos(turnOut)];
     setFoot(pose, side, v(s * stanceHalf, y, z), v(sx, -toePitch, cz), v(sx * 1.1, 0.12, cz));
   }
+}
+
+/**
+ * A foot up on its toes: the toe tip stays at `toeZ` on the floor while the heel lifts by `pitch`
+ * radians. Flat at zero.
+ */
+export function onToes(x: number, toeZ: number, pitch: number) {
+  const toe = v(0, -Math.sin(pitch), Math.cos(pitch));
+  const clear = 0.012 * Math.min(1, pitch * 3);
+  return { at: v(x, FOOT_DIMS.toe * Math.sin(pitch) + clear, toeZ - FOOT_DIMS.toe * toe.z), toe };
 }
 
 export function setHand(pose: RigPose, side: Side, at: THREE.Vector3, elbow?: THREE.Vector3) {

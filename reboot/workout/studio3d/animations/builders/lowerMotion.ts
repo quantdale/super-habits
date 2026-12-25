@@ -13,6 +13,37 @@ import {
   evalWallSit,
 } from '@/reboot/workout/studio3d/animations/builders/lower/squats';
 
+import {
+  evalBulgarian,
+  evalCossack,
+  evalForwardLunge,
+  evalLateralLunge,
+  evalPendulumLunge,
+  evalReverseLunge,
+  evalSplitSquat,
+  evalWalkingLunge,
+} from '@/reboot/workout/studio3d/animations/builders/lower/lunges';
+import {
+  evalDragonSquat,
+  evalEccentricDecline,
+  evalPistol,
+  evalShrimp,
+  evalStepDown,
+  evalStepUp,
+} from '@/reboot/workout/studio3d/animations/builders/lower/singleLeg';
+
+import {
+  evalDeadlift,
+  evalGoodMorning,
+  evalLandmineRdl,
+  evalPullThrough,
+  evalRdl,
+  evalSeatedGoodMorning,
+  evalSingleLegHinge,
+  evalStaggeredHinge,
+  evalSwing,
+} from '@/reboot/workout/studio3d/animations/builders/lower/hinges';
+
 const EVALUATORS = {
   squat: evalSquat,
   landmine_sumo_squat: evalLandmineHang,
@@ -20,6 +51,32 @@ const EVALUATORS = {
   cable_belt_squat: evalCableBeltSquat,
   wall_sit: evalWallSit,
   spanish_squat: evalSpanishSquat,
+  split_squat: evalSplitSquat,
+  bulgarian_squat: evalBulgarian,
+  reverse_lunge: evalReverseLunge,
+  curtsy_lunge: evalReverseLunge,
+  forward_lunge: evalForwardLunge,
+  walking_lunge: evalWalkingLunge,
+  lateral_lunge: evalLateralLunge,
+  side_to_side_lunge: evalLateralLunge,
+  cossack: evalCossack,
+  pendulum_lunge: evalPendulumLunge,
+  pistol: evalPistol,
+  dragon_squat: evalDragonSquat,
+  shrimp_squat: evalShrimp,
+  skater_squat: evalShrimp,
+  step_up: evalStepUp,
+  step_down: evalStepDown,
+  eccentric_decline: evalEccentricDecline,
+  deadlift: evalDeadlift,
+  rdl: evalRdl,
+  landmine_rdl: evalLandmineRdl,
+  b_stance_hinge: evalStaggeredHinge,
+  single_leg_hinge: evalSingleLegHinge,
+  good_morning: evalGoodMorning,
+  seated_good_morning: evalSeatedGoodMorning,
+  pull_through: evalPullThrough,
+  kettlebell_swing: evalSwing,
 };
 
 export type LowerPosture = keyof typeof EVALUATORS;
@@ -45,6 +102,28 @@ export type LowerSpec = {
   /** Rack pins catch the bar at the bottom. */
   pins?: boolean;
   kneeBand?: boolean;
+  /** A low block under the front foot, or a taller box for a step-up. */
+  platform?: boolean;
+  /** Steps out from a narrow stand instead of keeping the feet wide. */
+  stepOut?: boolean;
+  /** Rings in the hands take part of the bodyweight. */
+  assisted?: boolean;
+  /** A foam pad marks the depth for the trailing knee. */
+  pad?: boolean;
+  /** Which way the figure meets the box, or where the free heel taps down. */
+  approach?: 'front' | 'side' | 'crossover';
+  /** Half the distance between the hands on a bar. */
+  grip?: number;
+  /** What the load rests on between reps when it is not the floor. */
+  from?: 'blocks' | 'pins';
+  /** Stops a few centimetres off the floor on the way up. */
+  pausedPull?: boolean;
+  /** Near-straight knees. */
+  stiff?: boolean;
+  swing?: 'two_hand' | 'one_hand' | 'switch' | 'overhead' | 'banded' | 'dumbbell';
+  heavy?: boolean;
+  /** Rises onto the toes at the top of the hip snap. */
+  heelPop?: boolean;
   /** Bands from the bar ends to the floor. */
   barBands?: boolean;
 };

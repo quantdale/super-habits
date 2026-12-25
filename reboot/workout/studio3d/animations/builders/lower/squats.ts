@@ -15,6 +15,7 @@ import {
   hangArms,
   landmineRun,
   landmineTo,
+  underRail,
   type LowerLoad,
 } from '@/reboot/workout/studio3d/animations/builders/lower/loads';
 import {
@@ -134,10 +135,7 @@ export function evalSquat(spec: LowerSpec, ctx: ExerciseAnimContext) {
   if (box) eq.use('plyoBox').root.position.z = base.z - 0.03 - back - 0.14;
 
   if (load === 'smith_back' || load === 'smith_front') {
-    // Rails are fixed, so the trunk slides under the bar until the bar is back on its line.
-    const bar = onChest(pose, 0, 0.05, load === 'smith_back' ? -0.095 : 0.125);
-    const shift = (load === 'smith_back' ? -0.03 : 0.1) - bar.z;
-    for (const part of [pose.pelvis, pose.ribcage, pose.head]) part.z += shift;
+    underRail(pose, load, load === 'smith_back' ? -0.03 : 0.1);
     if (box) eq.use('plyoBox').root.position.z = -0.33;
   }
 

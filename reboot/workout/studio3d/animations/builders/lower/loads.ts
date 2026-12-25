@@ -58,6 +58,17 @@ export type LowerLoad =
   | 'shoulder_sandbag'
   | 'zercher_sandbag'
   | 'plate_reach'
+  | 'dumbbells_reach'
+  /** Hinge loads that hang from straight arms; hinges.ts places these itself. */
+  | 'bar'
+  | 'dumbbells_front'
+  | 'kettlebells_front'
+  | 'sandbag'
+  | 'landmine_hang'
+  | 'arms_wide'
+  | 'band_neck'
+  | 'band_anchor'
+  | 'cable_rope'
   | 'trap_bar'
   | 'landmine_chest'
   | 'landmine_shoulder';
@@ -103,7 +114,11 @@ export function applyLoad(
   eq: EquipmentSet,
   pose: RigPose,
   load: LowerLoad,
-  { side = 'R', depth = 0 }: { side?: Side; depth?: number } = {},
+  {
+    side = 'R',
+    depth = 0,
+    landminePivotZ = LANDMINE_PIVOT_Z,
+  }: { side?: Side; depth?: number; landminePivotZ?: number } = {},
 ) {
   const both = (x: number, up: number, forward: number, elbow: [number, number, number]) => {
     for (const each of SIDES) {
@@ -337,6 +352,10 @@ export function applyLoad(
       pose.handPostureL = pose.handPostureR = 'fist';
       break;
     }
+    case 'dumbbells_reach':
+      both(0.17, 0, 0.44, [0.6, -0.8, 0]);
+      mountHeldEquipment(eq, pose, 'dumbbells', { grip: 'neutral' });
+      break;
     case 'plate_reach':
       // Straight arms hold the plate out in front as a counterbalance.
       for (const each of SIDES) {
@@ -361,7 +380,7 @@ export function applyLoad(
     case 'landmine_chest':
       both(0.055, -0.05, 0.19, [0.42, -0.8, 0.2]);
       clampPoseArms(pose);
-      landmineTo(eq, midHands());
+      landmineTo(eq, midHands(), landminePivotZ);
       break;
     case 'landmine_shoulder': {
       const s = signOf(side);
@@ -375,12 +394,25 @@ export function applyLoad(
   }
 }
 
+/** Where a bar rests against the chest: its height along the spine and how far ahead. */
+const REST = { smith_back: [0.05, -0.095], smith_front: [0.05, 0.125] } as const;
+
+/**
+ * A Smith bar cannot leave its vertical rails, so the trunk slides under it until the bar is back
+ * on the line at `railZ`.
+ */
+export function underRail(pose: RigPose, load: keyof typeof REST, railZ: number) {
+  const [up, forward] = REST[load];
+  const shift = railZ - onChest(pose, 0, up, forward).z;
+  for (const part of [pose.pelvis, pose.ribcage, pose.head]) part.z += shift;
+}
+
 /** Floor distance from the landmine pivot to the tip when the held end is `height` above it. */
 export const landmineRun = (y: number) =>
   Math.sqrt(LANDMINE_HOLD ** 2 - Math.min(LANDMINE_HOLD - 0.05, y - 0.08) ** 2);
 
 /** Distance along the bar from its pivot to the sleeve end that the hands hold. */
-const LANDMINE_HOLD = 1.52;
+export const LANDMINE_HOLD = 1.52;
 
 /** World z of the landmine pivot, ahead of the figure. */
 export const LANDMINE_PIVOT_Z = 1.28;

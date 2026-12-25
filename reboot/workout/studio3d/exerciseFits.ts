@@ -1089,83 +1089,193 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     pelvis: [0, 0, -0.03],
   },
   kb_rack_split_squat: {
-    pelvis: [0, 0, -0.053],
-    footL: [-0.008, 0, -0.023],
-    chest: [0, -0.001, 0],
-    footR: [0, 0, -0.015],
+    chest: [0.014, 0.014, -0.053],
+    pelvis: [0.014, 0.007, 0],
+  },
+  barbell_bulgarian_split_squat: {
+    footR: [0, 0, 0.031],
+  },
+  kb_bulgarian_split_squat: {
+    footR: [0, 0, 0.031],
+  },
+  goblet_bulgarian_split_squat: {
+    footR: [0, 0, 0.031],
   },
   contralateral_db_bulgarian_split_squat: {
-    pelvis: [0, 0, -0.045],
-    footL: [0, 0, -0.045],
+    footR: [0, 0, 0.031],
   },
-  smith_machine_reverse_lunge: {
-    footR: [0.007, 0, -0.06],
-    pelvis: [0, 0, -0.008],
+  smith_bulgarian_split_squat: {
+    kneeR: [-0.53, 0.6, 0],
   },
-  sandbag_walking_lunge_turf: {
-    pelvis: [0, 0, -0.045],
+  bodyweight_bulgarian_split_squat: {
+    footR: [0, 0, 0.031],
   },
-  contralateral_suitcase_reverse_lunge: {
-    pelvis: [0, 0, -0.06],
-    footR: [0.03, 0, 0],
-    chest: [0, -0.008, 0],
+  pause_bulgarian_split_squat: {
+    footR: [0, 0, 0.031],
+  },
+  kb_rack_walking_lunge_turf: {
+    chest: [0, 0.008, -0.06],
   },
   landmine_reverse_lunge: {
-    pelvis: [0, 0.007, -0.06],
-    footL: [0, 0, -0.053],
-    chest: [0, 0, -0.001],
+    chest: [0, 0, -0.06],
+    elbowL: [0, 0.6, 0],
+    elbowR: [0, 0.6, 0],
+    pelvis: [0, 0, -0.007],
   },
   dumbbell_lateral_lunge: {
-    pelvis: [0, 0, 0.045],
+    handR: [-0.06, 0.03, -0.06],
+    kneeR: [0, -0.3, -0.3],
+    pelvis: [0, 0, 0.03],
+    footR: [0, 0, 0.03],
   },
   kettlebell_lateral_lunge: {
-    pelvis: [0, -0.06, -0.06],
-    chest: [0, -0.045, -0.06],
-    kneeR: [0.3, 0, 0],
+    pelvis: [0, 0, 0.06],
+    chest: [0, 0, 0.03],
+    footR: [0.06, 0, 0.067],
+    handR: [-0.06, -0.06, 0],
   },
-  dumbbell_cossack_squat: {
+  weighted_pistol_squat: {
+    pelvis: [0, 0.007, 0.053],
+    chest: [0, 0.007, 0.023],
+    footR: [-0.06, 0, 0.007],
+    handL: [0, 0, 0.046],
+  },
+  dragon_squat_progression: {
+    kneeR: [0.08, 0, 0],
+  },
+  barbell_step_up: {
+    footR: [0, 0.015, -0.001],
+  },
+  kb_goblet_step_up: {
     handR: [-0.06, 0, 0],
+    footL: [-0.038, 0, 0],
+    footR: [-0.015, 0.015, 0],
   },
-  counterbalance_pistol_squat: {
-    chest: [0, 0, -0.008],
-  },
-  eccentric_box_step_down: {
-    footL: [0.015, 0.046, 0],
-  },
-  poliquin_slant_step_up: {
+  lateral_bodyweight_step_up: {
     footL: [0, 0.03, 0],
+    footR: [0, 0.03, 0],
+    pelvis: [0, 0.015, -0.03],
+    kneeL: [0.3, 0, 0],
   },
-  weighted_poliquin_step_up: {
-    footL: [0.008, 0.038, 0],
+  lateral_db_step_up: {
+    pelvis: [0, 0.031, 0],
+    footL: [0, 0.045, 0.015],
+    footR: [0, 0.031, 0],
+    kneeL: [0, -0.3, 0],
+    chest: [0, 0.018, 0],
+    handL: [0, 0.018, 0],
+    handR: [0, 0.011, 0],
+  },
+  crossover_step_up: {
+    footL: [-0.015, 0.03, 0],
+    footR: [0.009, 0.053, 0.046],
+    kneeL: [-0.6, 0, 0],
+    pelvis: [0, 0.03, -0.023],
+    chest: [0, 0.015, 0],
+  },
+  high_box_step_up: {
+    footR: [0, 0.015, -0.015],
+  },
+  bodyweight_step_up: {
+    footR: [0, 0.015, -0.001],
   },
   forward_step_down: {
-    footL: [0.015, 0.045, 0],
+    footR: [0, 0, 0.038],
+    pelvis: [0, 0, 0.023],
   },
-  lateral_step_down: {
-    footL: [0.015, 0.045, 0],
+  deficit_conventional_deadlift: {
+    pelvis: [0, 0, -0.03],
+    chest: [0, 0, -0.015],
+  },
+  block_pull_below_knee: {
+    pelvis: [0, 0, -0.038],
+    chest: [0, 0, -0.023],
+  },
+  pause_conventional_deadlift: {
+    handL: [0, 0, 0.06],
+    handR: [0, 0, 0.06],
+  },
+  tempo_conventional_deadlift: {
+    pelvis: [0, 0, -0.008],
+    handL: [0, 0, 0.053],
+    handR: [0, 0, 0.053],
+  },
+  band_resisted_deadlift: {
+    pelvis: [0, 0, -0.008],
+    handL: [0, 0, 0.053],
+    handR: [0, 0, 0.053],
+  },
+  snatch_grip_deadlift: {
+    pelvis: [0, 0, -0.015],
+    handL: [0, 0, 0.06],
+    handR: [0, 0, 0.06],
+  },
+  kettlebell_stiff_leg_deadlift: {
+    footL: [0, 0, -0.053],
+    footR: [0, 0, -0.053],
   },
   kettlebell_conventional_deadlift: {
-    pelvis: [0, 0, -0.053],
-    chest: [0, -0.015, -0.045],
-  },
-  dual_kb_suitcase_deadlift: {
-    pelvis: [0, 0, -0.045],
-    chest: [0, 0, -0.03],
-    handL: [0, 0.008, 0],
-    handR: [0, 0.008, 0],
-  },
-  kettlebell_sumo_deadlift: {
-    pelvis: [0, -0.008, -0.038],
-    chest: [0, -0.023, -0.031],
-    footL: [0.015, 0, 0],
-    footR: [-0.015, 0, 0],
+    kneeL: [0.38, 0, 0],
+    kneeR: [-0.38, 0, 0],
   },
   dumbbell_sumo_deadlift: {
-    footL: [0, 0, -0.045],
-    footR: [0, 0, -0.045],
+    pelvis: [0, 0, -0.015],
+    handL: [0.016, 0, 0],
+    handR: [-0.016, 0, 0],
+  },
+  sumo_pause_deadlift: {
+    pelvis: [0, 0, -0.045],
+    chest: [0, 0, -0.03],
+  },
+  deficit_sumo_deadlift: {
+    pelvis: [0, 0, -0.06],
+    chest: [0, 0, -0.045],
+    handL: [0, -0.023, 0],
+    handR: [0, -0.023, 0],
+  },
+  landmine_sumo_deadlift: {
+    pelvis: [0, 0, -0.053],
+    chest: [0, 0, -0.038],
   },
   sandbag_deadlift: {
+    kneeL: [0.3, 0, -0.6],
+    kneeR: [-0.3, 0, -0.6],
+  },
+  dumbbell_good_morning: {
+    pelvis: [0, 0, 0.045],
+    chest: [0, 0, 0.06],
+    handL: [0.03, 0, 0],
+    handR: [-0.03, 0, 0],
+  },
+  zercher_good_morning: {
+    handL: [0.045, 0, 0],
+    handR: [-0.045, 0, 0],
+  },
+  single_arm_kettlebell_swing: {
+    footL: [0.06, 0, -0.053],
+    elbowR: [0.6, 0, 0],
+  },
+  alternating_kettlebell_swing: {
+    pelvis: [0, 0.015, -0.045],
+    chest: [0, 0, -0.022],
+    footL: [0.03, 0, -0.053],
+    footR: [-0.03, 0, -0.053],
+  },
+  dumbbell_hip_swing: {
     pelvis: [0, 0, -0.015],
+    handL: [0.015, 0, 0],
+    handR: [-0.015, 0, 0],
+  },
+  cable_single_leg_pull_through: {
+    chest: [0, 0, -0.015],
+    footL: [0.03, 0, 0],
+    kneeL: [0.15, 0, 0],
+  },
+  banded_pull_through: {
+    pelvis: [0, 0, 0.09],
+    chest: [0, 0.008, 0.068],
+    footL: [0.06, 0, 0.03],
+    footR: [-0.06, 0, 0.03],
   },
   dumbbell_glute_bridge: {
     pelvis: [0, -0.008, 0.015],

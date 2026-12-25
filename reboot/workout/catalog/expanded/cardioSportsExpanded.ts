@@ -3880,7 +3880,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
       'Max-intent ballistic kettlebell hip-snap swing priming rapid posterior-chain extension and crisp torso bracing directly ahead of vertical or broad jump sets.',
     formCues: [
       'Hike the bell aggressively high between the thighs with lats packed and spine flat.',
-      'Snap hips through forcefully like a standing broad jump to float the bell to chest height.',
+      'Snap hips through forcefully like a standing broad jump, letting the heels rise as the bell floats to chest height.',
       'Wait until forearms touch the hips before hinging smoothly into the backswing.',
     ],
     breathingCue: 'Inhale into the hike and fire a sharp percussive exhale at hip lock.',
@@ -3890,9 +3890,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     cameraRadius: 4.6,
     motion: {
       family: 'lower',
-      posture: 'hinge_kb_swing',
-      equip: 'kettlebell_single',
-      archetype: 'explosive_ballistic',
+      posture: 'kettlebell_swing',
+      swing: 'two_hand',
+      heelPop: true,
       loopSec: 1.8,
     },
   },

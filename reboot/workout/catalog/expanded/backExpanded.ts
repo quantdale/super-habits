@@ -6635,12 +6635,7 @@ export const BACK_EXPANDED_SPECS = [
     phaseLabels: ['CONTROLLED LOWER', 'PIN RESET', 'WIDE LOCKOUT DRIVE', 'TALL TOP'],
     focusY: 0.92,
     cameraRadius: 3.25,
-    motion: {
-      family: 'lower',
-      posture: 'hinge_deadlift',
-      equip: 'barbell',
-      rom: 0.72,
-    },
+    motion: { family: 'lower', posture: 'deadlift', grip: 0.44, from: 'pins' },
   },
   {
     id: 'isometric_row_mid_range_hold',

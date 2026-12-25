@@ -1686,13 +1686,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Inhale and brace at the top before dropping straight down; exhale on the drive up.',
     commonMistake: 'Setting the feet in a single narrow line, causing lateral wobble on every rep.',
     phaseLabels: ['Vertical Drop', 'Soft Knee Hover', 'Front-Leg Drive', 'Split Lockout'],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'lunge_static_split',
-      equip: 'barbell',
-      rom: 0.98,
-    },
+    motion: { family: 'lower', posture: 'split_squat', load: 'back_bar', torsoLean: 0.16 },
   },
   {
     id: 'dumbbell_split_squat',
@@ -1718,13 +1712,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Inhale smoothly during the three-second descent; exhale as you drive upward.',
     commonMistake: 'Pushing primarily off the back toes instead of loading the front leg.',
     phaseLabels: ['Controlled Lower', 'Bottom Hover', 'Front-Leg Press', 'Split Top'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'lunge_static_split',
-      equip: 'dumbbells',
-      rom: 0.98,
-    },
+    motion: { family: 'lower', posture: 'split_squat', load: 'dumbbells' },
   },
   {
     id: 'bodyweight_split_squat',
@@ -1750,13 +1738,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Inhale on the lowering phase; exhale smoothly on ascent.',
     commonMistake: 'Letting the front knee buckle inward as hips approach the bottom.',
     phaseLabels: ['Smooth Drop', 'Bottom Stretch', 'Clean Drive', 'Split Stand'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'lunge_static_split',
-      equip: 'none',
-      rom: 0.96,
-    },
+    motion: { family: 'lower', posture: 'split_squat', load: 'hands_on_hips', torsoLean: 0.05 },
   },
   {
     id: 'kb_goblet_split_squat',
@@ -1782,13 +1764,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Inhale and brace the trunk downward; exhale while driving back up.',
     commonMistake: 'Collapsing the chest forward toward the front thigh at the bottom.',
     phaseLabels: ['Upright Lower', 'Deep Front Bend', 'Quad-Glute Drive', 'Split Top'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'lunge_static_split',
-      equip: 'kettlebell_goblet',
-      rom: 0.98,
-    },
+    motion: { family: 'lower', posture: 'split_squat', load: 'goblet_kettlebell', torsoLean: 0.06 },
   },
   {
     id: 'kb_rack_split_squat',
@@ -1816,11 +1792,10 @@ export const LEGS_EXPANDED_SPECS = [
     phaseLabels: ['Square Racked Drop', 'Level Bottom', 'Contralateral Drive', 'Racked Top'],
     motion: {
       family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'lunge_static_split',
-      equip: 'kettlebell_single',
-      sideMode: 'right',
-      rom: 0.98,
+      posture: 'split_squat',
+      load: 'rack_kettlebell',
+      side: 'R',
+      torsoLean: 0.06,
     },
   },
   {
@@ -1853,10 +1828,10 @@ export const LEGS_EXPANDED_SPECS = [
     phaseLabels: ['Forward Knee Glide', 'Deep Deficit Stretch', 'Elevated Leg Drive', 'Tall Split'],
     motion: {
       family: 'lower',
-      archetype: 'mobility_flow',
-      posture: 'lunge_static_split',
-      equip: 'none',
-      rom: 1.06,
+      posture: 'split_squat',
+      load: 'hands_on_hips',
+      platform: true,
+      torsoLean: 0.08,
     },
   },
   {
@@ -1886,10 +1861,10 @@ export const LEGS_EXPANDED_SPECS = [
     phaseLabels: ['Extended Lower', 'Full Deficit Stretch', 'Front-Leg Press', 'Split Lockout'],
     motion: {
       family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'lunge_static_split',
-      equip: 'dumbbells',
-      rom: 1.06,
+      posture: 'split_squat',
+      load: 'dumbbells',
+      platform: true,
+      torsoLean: 0.24,
     },
   },
   {
@@ -1923,10 +1898,10 @@ export const LEGS_EXPANDED_SPECS = [
     ],
     motion: {
       family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'lunge_static_split',
-      equip: 'barbell',
-      rom: 1.06,
+      posture: 'split_squat',
+      load: 'back_bar',
+      platform: true,
+      torsoLean: 0.26,
     },
   },
   {
@@ -1954,13 +1929,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Take a deep abdominal brace at the top; exhale through the hardest part of ascent.',
     commonMistake: 'Hyperextending the lower back by standing too far forward from the rear bench.',
     phaseLabels: ['Controlled Drop', 'Deep Single-Leg Hole', 'Explosive Drive', 'Tall Finish'],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'lunge_bulgarian',
-      equip: 'barbell',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'bulgarian_squat', load: 'back_bar', torsoLean: 0.28 },
   },
   {
     id: 'kb_bulgarian_split_squat',
@@ -1987,13 +1956,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Inhale steadily during the three-second lowering; exhale smoothly on the drive up.',
     commonMistake: 'Swinging the kettlebells forward to generate momentum out of the bottom.',
     phaseLabels: ['Low-CG Descent', 'Deep Glute Stretch', 'Lead-Leg Drive', 'Controlled Top'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'lunge_bulgarian',
-      equip: 'kettlebell_dual',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'bulgarian_squat', load: 'kettlebells', torsoLean: 0.26 },
   },
   {
     id: 'goblet_bulgarian_split_squat',
@@ -2022,10 +1985,9 @@ export const LEGS_EXPANDED_SPECS = [
     phaseLabels: ['Upright Lower', 'Quad-Loaded Depth', 'Vertical Drive', 'Tall Top'],
     motion: {
       family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'lunge_bulgarian',
-      equip: 'kettlebell_goblet',
-      rom: 1.0,
+      posture: 'bulgarian_squat',
+      load: 'goblet_kettlebell',
+      torsoLean: 0.12,
     },
   },
   {
@@ -2059,11 +2021,10 @@ export const LEGS_EXPANDED_SPECS = [
     phaseLabels: ['Square Offset Lower', 'Deep Lateral Glute Load', 'Hip-Level Drive', 'Tall Top'],
     motion: {
       family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'lunge_bulgarian',
-      equip: 'dumbbell_single',
-      sideMode: 'right',
-      rom: 1.0,
+      posture: 'bulgarian_squat',
+      load: 'dumbbell',
+      side: 'R',
+      torsoLean: 0.24,
     },
   },
   {
@@ -2090,13 +2051,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Inhale slowly down into full hip flexion; exhale steadily on the upward drive.',
     commonMistake: 'Standing too close beneath the bar, cramping knee tracking at bottom.',
     phaseLabels: ['Guided Lower', 'Full Glute-Quad Stretch', 'Smooth Drive', 'Soft Lockout'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'lunge_bulgarian',
-      equip: 'smith',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'bulgarian_squat', load: 'smith_back', torsoLean: 0.2 },
   },
   {
     id: 'bodyweight_bulgarian_split_squat',
@@ -2123,13 +2078,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Hopping around between reps instead of setting a repeatable front-foot distance.',
     phaseLabels: ['Balanced Lower', 'Full Depth', 'Single-Leg Rise', 'Tall Finish'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'lunge_bulgarian',
-      equip: 'none',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'bulgarian_squat', load: 'hands_on_hips', torsoLean: 0.2 },
   },
   {
     id: 'pause_bulgarian_split_squat',
@@ -2157,14 +2106,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Rushing the pause or transferring weight onto the trailing foot to escape the bottom.',
     phaseLabels: ['3-Sec Descent', '2-Sec Stretched Pause', 'Pure Lead Drive', 'Controlled Top'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      loopSec: 4.6,
-      posture: 'lunge_bulgarian',
-      equip: 'dumbbells',
-      rom: 1.02,
-    },
+    motion: { family: 'lower', posture: 'bulgarian_squat', load: 'dumbbells', torsoLean: 0.2 },
   },
   {
     id: 'deficit_bodyweight_reverse_lunge',
@@ -2196,13 +2138,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Elevated Heel Drive',
       'Platform Stand',
     ],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'lunge_reverse',
-      equip: 'none',
-      rom: 1.06,
-    },
+    motion: { family: 'lower', posture: 'reverse_lunge', load: 'hands_on_hips', platform: true },
   },
   {
     id: 'deficit_db_reverse_lunge',
@@ -2219,7 +2155,7 @@ export const LEGS_EXPANDED_SPECS = [
     unilateral: true,
     tags: ['hypertrophy', 'glutes', 'deficit', 'unilateral', 'dumbbells'],
     description:
-      'Extended-range dumbbell reverse lunge from a low riser that delivers massive glute stretch and knee-friendly unilateral volume.',
+      'Extended-range dumbbell reverse lunge from a low riser that delivers a deep glute stretch with a steady front shin.',
     formCues: [
       'Hold dumbbells quietly at the sides and step backward off a 2-to-4-inch platform',
       'Keep a slight athletic forward torso lean over the front foot to load the glute deeply',
@@ -2231,10 +2167,10 @@ export const LEGS_EXPANDED_SPECS = [
     phaseLabels: ['Step Back Controlled', 'Deep Glute Stretch', 'Lead-Leg Pull Up', 'Tall Finish'],
     motion: {
       family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'lunge_reverse',
-      equip: 'dumbbells',
-      rom: 1.06,
+      posture: 'reverse_lunge',
+      load: 'dumbbells',
+      platform: true,
+      torsoLean: 0.3,
     },
   },
   {
@@ -2265,10 +2201,10 @@ export const LEGS_EXPANDED_SPECS = [
     phaseLabels: ['Braced Step Back', 'Deep Deficit Catch', 'Power Lead Drive', 'Locked Top'],
     motion: {
       family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'lunge_reverse',
-      equip: 'barbell',
-      rom: 1.06,
+      posture: 'reverse_lunge',
+      load: 'back_bar',
+      platform: true,
+      torsoLean: 0.28,
     },
   },
   {
@@ -2297,13 +2233,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Stepping too short so the heel lifts off the floor or crashing the rear knee down.',
     phaseLabels: ['Step Forward Absorb', 'Deep Lunge Catch', 'Push-Back Drive', 'Return Stand'],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'lunge_forward',
-      equip: 'barbell',
-      rom: 0.98,
-    },
+    motion: { family: 'lower', posture: 'forward_lunge', load: 'back_bar' },
   },
   {
     id: 'dumbbell_forward_lunge',
@@ -2329,13 +2259,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Inhale as you step forward and lower; exhale as you push back to start.',
     commonMistake: 'Taking stuttering mini-steps on the return instead of one crisp push-back.',
     phaseLabels: ['Forward Stride', 'Controlled Catch', 'Explosive Push-Back', 'Reset Top'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'lunge_forward',
-      equip: 'dumbbells',
-      rom: 0.98,
-    },
+    motion: { family: 'lower', posture: 'forward_lunge', load: 'dumbbells' },
   },
   {
     id: 'barbell_reverse_lunge',
@@ -2352,7 +2276,7 @@ export const LEGS_EXPANDED_SPECS = [
     unilateral: true,
     tags: ['strength', 'glutes', 'knee-friendly', 'unilateral', 'barbell'],
     description:
-      'Knee-friendly heavy barbell lunge stepping backward to keep the lead shin nearly vertical and load the glutes cleanly.',
+      'Heavy barbell lunge stepping backward to keep the lead shin nearly vertical and load the glutes cleanly.',
     formCues: [
       'Anchor the front foot solidly and step one foot straight back onto the ball of the foot',
       'Lower the back knee softly toward the floor while keeping the front shin stable',
@@ -2361,13 +2285,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Inhale and brace as you step back; exhale powerfully as you stand tall.',
     commonMistake: 'Crossing the back foot behind the front leg and losing lateral stability.',
     phaseLabels: ['Step Back Lower', 'Controlled Hover', 'Front-Leg Drive', 'Standing Reset'],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'lunge_reverse',
-      equip: 'barbell',
-      rom: 0.98,
-    },
+    motion: { family: 'lower', posture: 'reverse_lunge', load: 'back_bar' },
   },
   {
     id: 'smith_machine_reverse_lunge',
@@ -2393,13 +2311,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Inhale smoothly during the backward drop; exhale as you drive upward.',
     commonMistake: 'Standing directly beneath the bar and crowding the front knee at bottom.',
     phaseLabels: ['Guided Step Back', 'Deep Glute Load', 'Smooth Vertical Drive', 'Tall Stand'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'lunge_reverse',
-      equip: 'smith',
-      rom: 0.98,
-    },
+    motion: { family: 'lower', posture: 'reverse_lunge', load: 'smith_back', torsoLean: 0.24 },
   },
   {
     id: 'db_walking_lunge_turf',
@@ -2427,13 +2339,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Inhale smoothly on each stride down; exhale crisply as you drive forward and up.',
     commonMistake: 'Striding on a narrow tightrope line or slamming the rear knee onto the turf.',
     phaseLabels: ['Stride Plant', 'Low Turf Hover', 'Forward Hip Drive', 'Continuous Transition'],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      loopSec: 2.5,
-      posture: 'lunge_walking_turf',
-      equip: 'dumbbells',
-    },
+    motion: { family: 'lower', posture: 'walking_lunge', load: 'dumbbells', loopSec: 4.4 },
   },
   {
     id: 'barbell_walking_lunge_turf',
@@ -2466,13 +2372,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Vertical Push-Through',
       'Stride Carry',
     ],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      loopSec: 2.6,
-      posture: 'lunge_walking_turf',
-      equip: 'barbell',
-    },
+    motion: { family: 'lower', posture: 'walking_lunge', load: 'back_bar', loopSec: 4.8 },
   },
   {
     id: 'kb_rack_walking_lunge_turf',
@@ -2500,13 +2400,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Dropping the elbows and allowing the bells to pull the chest down toward the front knee.',
     phaseLabels: ['Racked Stride', 'Upright Hover', 'Lead-Leg Drive', 'Rhythmic Step'],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      loopSec: 2.5,
-      posture: 'lunge_walking_turf',
-      equip: 'kettlebell_dual',
-    },
+    motion: { family: 'lower', posture: 'walking_lunge', load: 'rack_kettlebells', loopSec: 4.6 },
   },
   {
     id: 'overhead_walking_lunge_turf',
@@ -2533,13 +2427,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Maintain steady pressurized breaths without losing overhead lockout stiffness.',
     commonMistake: 'Hyperextending the lower back or bending the elbows as leg fatigue sets in.',
     phaseLabels: ['Locked Overhead Stride', 'Balanced Hover', 'Vertical Drive', 'Stacked Carry'],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      loopSec: 2.6,
-      posture: 'lunge_walking_turf',
-      equip: 'barbell',
-    },
+    motion: { family: 'lower', posture: 'walking_lunge', load: 'overhead_bar', loopSec: 4.8 },
   },
   {
     id: 'bodyweight_walking_lunge_turf',
@@ -2567,13 +2455,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Collapsing the chest forward or letting the front knee cave medially on fatigue.',
     phaseLabels: ['Smooth Stride', 'Soft Turf Hover', 'Forward Drive', 'Next Step'],
-    motion: {
-      family: 'lower',
-      archetype: 'plyo_rhythmic',
-      loopSec: 2.3,
-      posture: 'lunge_walking_turf',
-      equip: 'none',
-    },
+    motion: { family: 'lower', posture: 'walking_lunge', load: 'hands_on_hips', loopSec: 3.8 },
   },
   {
     id: 'sandbag_walking_lunge_turf',
@@ -2591,7 +2473,7 @@ export const LEGS_EXPANDED_SPECS = [
     spatialMotion: 'linear',
     tags: ['strongman', 'conditioning', 'sandbag', 'turf', 'locomotion'],
     description:
-      'Grit-building turf walking lunge carrying a heavy sandbag against the chest or shoulder to forge real-world unilateral strength and trunk stamina.',
+      'Grit-building turf walking lunge carrying a heavy sandbag on one shoulder to forge real-world unilateral strength and trunk stamina.',
     formCues: [
       'Pin the sandbag high and snug against the torso or shoulder so it cannot shift mid-stride',
       'Maintain level hips and square shoulders across every forward step down the lane',
@@ -2603,10 +2485,10 @@ export const LEGS_EXPANDED_SPECS = [
     phaseLabels: ['Odd-Object Stride', 'Braced Hover', 'Strongman Drive', 'Next Stride'],
     motion: {
       family: 'lower',
-      archetype: 'strength_controlled',
-      loopSec: 2.6,
-      posture: 'lunge_walking_turf',
-      equip: 'sandbag',
+      posture: 'walking_lunge',
+      load: 'shoulder_sandbag',
+      side: 'R',
+      loopSec: 4.8,
     },
   },
   {
@@ -2633,13 +2515,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Inhale as you step forward and lower; exhale crisply on the push-back.',
     commonMistake: 'Letting the weight pull the torso forward over the front knee upon landing.',
     phaseLabels: ['Goblet Stride', 'Tall Catch', 'Push-Back Drive', 'Return Top'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'lunge_forward',
-      equip: 'kettlebell_goblet',
-      rom: 0.98,
-    },
+    motion: { family: 'lower', posture: 'forward_lunge', load: 'goblet_kettlebell' },
   },
   {
     id: 'goblet_reverse_lunge',
@@ -2656,7 +2532,7 @@ export const LEGS_EXPANDED_SPECS = [
     unilateral: true,
     tags: ['beginner', 'hypertrophy', 'knee-friendly', 'goblet', 'kettlebell'],
     description:
-      'Knee-friendly reverse lunge paired with a chest-level goblet hold for crisp upright posture, core engagement, and smooth glute-quad loading.',
+      'Reverse lunge paired with a chest-level goblet hold for crisp upright posture, core engagement, and smooth glute-quad loading.',
     formCues: [
       'Hug the kettlebell close to your chest and step straight back onto the ball of the rear foot',
       'Lower cleanly until both knees reach roughly 90 degrees while keeping front heel rooted',
@@ -2668,10 +2544,9 @@ export const LEGS_EXPANDED_SPECS = [
     phaseLabels: ['Upright Step Back', 'Controlled Hover', 'Lead-Leg Drive', 'Tall Stand'],
     motion: {
       family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'lunge_reverse',
-      equip: 'kettlebell_goblet',
-      rom: 0.98,
+      posture: 'reverse_lunge',
+      load: 'goblet_kettlebell',
+      torsoLean: 0.12,
     },
   },
   {
@@ -2703,14 +2578,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Dropping the loaded shoulder toward the floor or letting the front hip sway outward.',
     phaseLabels: ['Level Step Back', 'Offset Bottom', 'Glute-Medius Drive', 'Square Lockout'],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'lunge_reverse',
-      equip: 'kettlebell_single',
-      sideMode: 'right',
-      rom: 0.98,
-    },
+    motion: { family: 'lower', posture: 'reverse_lunge', load: 'kettlebell', side: 'R' },
   },
   {
     id: 'deficit_forward_lunge',
@@ -2727,7 +2595,7 @@ export const LEGS_EXPANDED_SPECS = [
     unilateral: true,
     tags: ['hypertrophy', 'quads', 'deceleration', 'deficit', 'dumbbells'],
     description:
-      'Extended-range forward lunge stepping out onto a low platform or stepping off a riser to deepen eccentric quad deceleration and hip drive.',
+      'Extended-range forward lunge stepping out onto a low platform to deepen eccentric quad deceleration and hip drive.',
     formCues: [
       'Hold dumbbells cleanly at the sides and take a controlled forward stride into deeper hip flexion',
       'Control the landing softly through the entire lead foot with knee aligned over toes',
@@ -2736,13 +2604,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Inhale on the forward step and descent; exhale powerfully on the push-back.',
     commonMistake: 'Crashing into the front foot without active muscular braking.',
     phaseLabels: ['Extended Step Out', 'Deep Deficit Catch', 'Strong Push-Back', 'Reset Top'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'lunge_forward',
-      equip: 'dumbbells',
-      rom: 1.05,
-    },
+    motion: { family: 'lower', posture: 'forward_lunge', load: 'dumbbells', platform: true },
   },
   {
     id: 'landmine_reverse_lunge',
@@ -2769,13 +2631,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Standing too far from the landmine pivot so the bar pulls you backward at the top.',
     phaseLabels: ['Arc Step Back', 'Balanced Hover', 'Forward-Arc Drive', 'Tall Lockout'],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'lunge_reverse',
-      equip: 'landmine',
-      rom: 0.98,
-    },
+    motion: { family: 'lower', posture: 'reverse_lunge', load: 'landmine_chest', torsoLean: 0.16 },
   },
   {
     id: 'barbell_lateral_lunge',
@@ -2804,13 +2660,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Turning the working foot outward excessively or letting the knee collapse inside the ankle.',
     phaseLabels: ['Lateral Hip Sit', 'Deep Adductor Stretch', 'Frontal Push-Off', 'Center Reset'],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'lunge_lateral',
-      equip: 'barbell',
-      rom: 0.96,
-    },
+    motion: { family: 'lower', posture: 'lateral_lunge', load: 'back_bar' },
   },
   {
     id: 'dumbbell_lateral_lunge',
@@ -2837,13 +2687,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Inhale as you sink laterally into the hip; exhale on the push back to center.',
     commonMistake: 'Rounding the upper back to reach the dumbbells toward the floor.',
     phaseLabels: ['Wide Lateral Sit', 'Framed Hip Depth', 'Lateral Drive', 'Tall Center'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'lunge_lateral',
-      equip: 'dumbbells',
-      rom: 0.98,
-    },
+    motion: { family: 'lower', posture: 'lateral_lunge', load: 'dumbbells', stepOut: true },
   },
   {
     id: 'goblet_lateral_lunge',
@@ -2870,13 +2714,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Inhale as you shift laterally into the stretch; exhale while driving back.',
     commonMistake: 'Collapsing the chest down toward the knee instead of sitting hips backward.',
     phaseLabels: ['Goblet Side Sit', 'Groin Stretch Bottom', 'Glute-Quad Push', 'Center Reset'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'lunge_lateral',
-      equip: 'kettlebell_goblet',
-      rom: 0.98,
-    },
+    motion: { family: 'lower', posture: 'lateral_lunge', load: 'goblet_kettlebell' },
   },
   {
     id: 'kettlebell_lateral_lunge',
@@ -2906,11 +2744,10 @@ export const LEGS_EXPANDED_SPECS = [
     phaseLabels: ['Contralateral Reach', 'Loaded Hip Depth', 'Explosive Return', 'Square Stand'],
     motion: {
       family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'lunge_lateral',
-      equip: 'kettlebell_single',
-      sideMode: 'right',
-      rom: 0.98,
+      posture: 'lateral_lunge',
+      load: 'kettlebell',
+      side: 'R',
+      stepOut: true,
     },
   },
   {
@@ -2939,13 +2776,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Bouncing up high between sides instead of staying smoothly loaded through the hips.',
     phaseLabels: ['Left Hip Sit', 'Adductor Open', 'Lateral Glide', 'Right Hip Sit'],
-    motion: {
-      family: 'lower',
-      archetype: 'mobility_flow',
-      posture: 'lunge_lateral',
-      equip: 'none',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'side_to_side_lunge', loopSec: 5 },
   },
   {
     id: 'barbell_curtsy_lunge',
@@ -2972,13 +2803,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Inhale as you cross back into the stretch; exhale while driving through the front leg.',
     commonMistake: 'Letting the front knee cave inward or twisting the pelvis far off square.',
     phaseLabels: ['Diagonal Step Back', 'Deep Outer-Glute Stretch', 'Lead-Leg Drive', 'Square Top'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'lunge_curtsy',
-      equip: 'barbell',
-      rom: 0.96,
-    },
+    motion: { family: 'lower', posture: 'curtsy_lunge', load: 'back_bar' },
   },
   {
     id: 'bodyweight_curtsy_lunge',
@@ -3004,13 +2829,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Inhale during the diagonal step-back; exhale while rising back upright.',
     commonMistake: 'Over-crossing so far behind that the front knee torques inward.',
     phaseLabels: ['Diagonal Reach', 'Soft Hover', 'Outer-Glute Drive', 'Center Stand'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'lunge_curtsy',
-      equip: 'none',
-      rom: 0.96,
-    },
+    motion: { family: 'lower', posture: 'curtsy_lunge', load: 'hands_on_hips' },
   },
   {
     id: 'goblet_curtsy_lunge',
@@ -3038,10 +2857,9 @@ export const LEGS_EXPANDED_SPECS = [
     phaseLabels: ['Goblet Cross-Step', 'Glute-Medius Stretch', 'Upright Drive', 'Tall Finish'],
     motion: {
       family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'lunge_curtsy',
-      equip: 'kettlebell_goblet',
-      rom: 0.96,
+      posture: 'curtsy_lunge',
+      load: 'goblet_kettlebell',
+      torsoLean: 0.12,
     },
   },
   {
@@ -3068,13 +2886,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Inhale on the diagonal descent; exhale crisply on the concentric rise.',
     commonMistake: 'Letting the dumbbells swing forward and backward to assist the ascent.',
     phaseLabels: ['Diagonal Lower', 'Loaded Stretch', 'Glute-Quad Drive', 'Tall Reset'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'lunge_curtsy',
-      equip: 'dumbbells',
-      rom: 0.96,
-    },
+    motion: { family: 'lower', posture: 'curtsy_lunge', load: 'dumbbells', torsoLean: 0.26 },
   },
   {
     id: 'db_pendulum_lunge',
@@ -3100,14 +2912,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Inhale smoothly during each drop; exhale crisply through each midpoint drive.',
     commonMistake: 'Losing balance at the center swing and wobbling the stance knee inward.',
     phaseLabels: ['Forward Catch', 'Midpoint Drive', 'Reverse Swing', 'Continuous Flow'],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      loopSec: 3.4,
-      posture: 'lunge_forward',
-      equip: 'dumbbells',
-      rom: 0.98,
-    },
+    motion: { family: 'lower', posture: 'pendulum_lunge', load: 'dumbbells', loopSec: 5 },
   },
   {
     id: 'bodyweight_pendulum_lunge',
@@ -3133,14 +2938,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Maintain steady rhythmic breaths matching each forward and backward drop.',
     commonMistake: 'Rushing the transition and losing depth on either the forward or reverse half.',
     phaseLabels: ['Forward Lunge', 'Balance Pass', 'Reverse Lunge', 'Drive Through'],
-    motion: {
-      family: 'lower',
-      archetype: 'plyo_rhythmic',
-      loopSec: 3.2,
-      posture: 'lunge_forward',
-      equip: 'none',
-      rom: 0.96,
-    },
+    motion: { family: 'lower', posture: 'pendulum_lunge', load: 'hands_on_hips', loopSec: 4.6 },
   },
   {
     id: 'bodyweight_clock_lunge',
@@ -3242,13 +3040,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Single-Leg Drive',
       'Wide Transition',
     ],
-    motion: {
-      family: 'lower',
-      archetype: 'mobility_flow',
-      posture: 'squat_cossack',
-      equip: 'kettlebell_goblet',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'cossack', load: 'goblet_kettlebell', loopSec: 9 },
   },
   {
     id: 'dumbbell_cossack_squat',
@@ -3276,13 +3068,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Bending the trailing knee instead of keeping the outstretched leg fully extended.',
     phaseLabels: ['Controlled Side Sink', 'End-Range Depth', 'Strong Leg Press', 'Wide Reset'],
-    motion: {
-      family: 'lower',
-      archetype: 'mobility_flow',
-      posture: 'squat_cossack',
-      equip: 'dumbbell_single',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'cossack', load: 'goblet_dumbbell', loopSec: 9 },
   },
   {
     id: 'barbell_cossack_squat',
@@ -3310,13 +3096,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Deep 360-degree brace before lowering; exhale powerfully on the concentric drive.',
     commonMistake: 'Tilting the barbell dramatically to one side as hips shift laterally.',
     phaseLabels: ['Braced Side Drop', 'Loaded End-Range', 'Powerful Drive', 'Level Lockout'],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'squat_cossack',
-      equip: 'barbell',
-      rom: 0.96,
-    },
+    motion: { family: 'lower', posture: 'cossack', load: 'back_bar', loopSec: 9 },
   },
   {
     id: 'assisted_pistol_squat',
@@ -3344,13 +3124,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Pulling yourself up mostly with the biceps instead of driving through the working leg.',
     phaseLabels: ['Supported Descent', 'Full Pistol Bottom', 'Leg-Driven Rise', 'Tall Stand'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'squat_pistol',
-      equip: 'rings',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'pistol', assisted: true },
   },
   {
     id: 'counterbalance_pistol_squat',
@@ -3381,13 +3155,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Single-Leg Drive',
       'Balanced Stand',
     ],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'squat_pistol',
-      equip: 'plate',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'pistol', load: 'plate_reach' },
   },
   {
     id: 'elevated_pistol_squat',
@@ -3404,7 +3172,7 @@ export const LEGS_EXPANDED_SPECS = [
     unilateral: true,
     tags: ['calisthenics', 'pistol-progression', 'unilateral', 'plyo-box'],
     description:
-      'Pistol squat performed on the edge of a plyo box so the free leg hangs freely below box height, eliminating hip-flexor cramping and hamstring limits.',
+      'Pistol squat performed on the edge of a plyo box so the free leg hangs freely below box height, which takes the hip-flexor hold and hamstring stretch out of the movement.',
     formCues: [
       'Stand near the edge of a sturdy plyo box with the free leg hanging cleanly beside the box',
       'Lower slowly into full single-leg knee flexion while keeping the stance heel completely flat',
@@ -3413,13 +3181,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Inhale smoothly as you lower; exhale forcefully through the sticking point.',
     commonMistake: 'Allowing the standing knee to collapse inward during the bottom turnaround.',
     phaseLabels: ['Box-Edge Lower', 'Deep Single-Leg Catch', 'Vertical Drive', 'Tall Stand'],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'squat_pistol',
-      equip: 'none',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'pistol', box: true },
   },
   {
     id: 'weighted_pistol_squat',
@@ -3452,13 +3214,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Maximal Leg Drive',
       'Single-Leg Lockout',
     ],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'squat_pistol',
-      equip: 'kettlebell_goblet',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'pistol', load: 'goblet_kettlebell' },
   },
   {
     id: 'shrimp_squat',
@@ -3485,13 +3241,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Letting the back toes strike the floor first to push off instead of touching the knee softly.',
     phaseLabels: ['Controlled Drop', 'Soft Knee Kiss', 'Pure Quad-Glute Drive', 'Single-Leg Stand'],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'squat_shrimp',
-      equip: 'none',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'shrimp_squat' },
   },
   {
     id: 'intermediate_shrimp_squat',
@@ -3517,13 +3267,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Inhale down under full control; exhale cleanly on the drive upward.',
     commonMistake: 'Dropping rapidly through the bottom half instead of controlling the eccentric.',
     phaseLabels: ['Balanced Lower', 'Target Knee Hover', 'Controlled Drive', 'Tall Stand'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'squat_shrimp',
-      equip: 'none',
-      rom: 0.85,
-    },
+    motion: { family: 'lower', posture: 'shrimp_squat', pad: true },
   },
   {
     id: 'skater_squat',
@@ -3549,13 +3293,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Inhale during the controlled eccentric; exhale forcefully as you rise.',
     commonMistake: 'Letting the back foot drop to the ground to push off out of the bottom.',
     phaseLabels: ['Athletic Drop', 'Floating Hover', 'Single-Leg Drive', 'Tall Lockout'],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'squat_shrimp',
-      equip: 'none',
-      rom: 0.92,
-    },
+    motion: { family: 'lower', posture: 'skater_squat' },
   },
   {
     id: 'weighted_skater_squat',
@@ -3582,13 +3320,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Swinging the dumbbells upward to create momentum instead of driving through the leg.',
     phaseLabels: ['Counterbalanced Lower', 'Soft Pad Touch', 'Explosive Drive', 'Balanced Top'],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'squat_shrimp',
-      equip: 'dumbbells',
-      rom: 0.94,
-    },
+    motion: { family: 'lower', posture: 'skater_squat', load: 'dumbbells_reach', pad: true },
   },
   {
     id: 'dragon_squat_progression',
@@ -3615,13 +3347,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Stay calm and pressurized through the deep threaded bottom; exhale steadily upward.',
     commonMistake: 'Collapsing onto the inside arch of the stance foot and losing knee alignment.',
     phaseLabels: ['Threaded Lower', 'Deep Rotated Bottom', 'Controlled Unwind', 'Tall Balance'],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'squat_pistol',
-      equip: 'none',
-      rom: 0.95,
-    },
+    motion: { family: 'lower', posture: 'dragon_squat' },
   },
   {
     id: 'barbell_step_up',
@@ -3648,13 +3374,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Pushing explosively off the back calf on the floor instead of pulling with the top leg.',
     phaseLabels: ['Slow Descent', 'Soft Floor Touch', 'Top-Leg Drive', 'Box Lockout'],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'step_up',
-      equip: 'barbell',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'step_up', load: 'back_bar' },
   },
   {
     id: 'kb_goblet_step_up',
@@ -3681,13 +3401,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Exhale while driving onto the box; inhale smoothly during the controlled step-down.',
     commonMistake: 'Dropping quickly off the box instead of controlling the eccentric lowering.',
     phaseLabels: ['Controlled Lower', 'Light Heel Tap', 'Goblet Drive Up', 'Tall Box Top'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'step_up',
-      equip: 'kettlebell_goblet',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'step_up', load: 'goblet_kettlebell' },
   },
   {
     id: 'lateral_bodyweight_step_up',
@@ -3714,13 +3428,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Exhale as you press tall onto the box; inhale smoothly while stepping down.',
     commonMistake: 'Letting the elevated knee collapse inward when initiating the upward press.',
     phaseLabels: ['Lateral Lower', 'Soft Floor Tap', 'Sideways Drive', 'Balanced Box Stand'],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'step_up',
-      equip: 'none',
-      rom: 0.95,
-    },
+    motion: { family: 'lower', posture: 'step_up', load: 'hands_on_hips', approach: 'side' },
   },
   {
     id: 'lateral_db_step_up',
@@ -3748,13 +3456,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Exhale crisply as you press onto the box; inhale steadily during the slow descent.',
     commonMistake: 'Leaning sideways over the floor leg and dropping rapidly off the box.',
     phaseLabels: ['3-Sec Side Lower', 'Whisper Touch', 'Loaded Lateral Drive', 'Tall Stand'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'step_up',
-      equip: 'dumbbells',
-      rom: 0.96,
-    },
+    motion: { family: 'lower', posture: 'step_up', load: 'dumbbells', approach: 'side' },
   },
   {
     id: 'crossover_step_up',
@@ -3781,13 +3483,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Exhale on the upward crossover drive; inhale on the controlled step-down.',
     commonMistake: 'Twisting the knee joint instead of pivoting smoothly through the hip.',
     phaseLabels: ['Cross-Down Lower', 'Floor Settle', 'Crossover Drive', 'Tall Box Stand'],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'step_up',
-      equip: 'none',
-      rom: 0.95,
-    },
+    motion: { family: 'lower', posture: 'step_up', load: 'hands_on_hips', approach: 'crossover' },
   },
   {
     id: 'high_box_step_up',
@@ -3813,13 +3509,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Inhale during the slow eccentric lower; exhale forcefully while driving upward.',
     commonMistake: 'Vaulting off the back foot on the floor to clear the tall box height.',
     phaseLabels: ['Slow Glute Lower', 'Deep Hip Flexion', 'Pure Glute Pull', 'Tall Finish'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'step_up',
-      equip: 'none',
-      rom: 1.08,
-    },
+    motion: { family: 'lower', posture: 'step_up', load: 'arms_at_sides', platform: true },
   },
   {
     id: 'bodyweight_step_up',
@@ -3845,18 +3535,12 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Exhale gently as you step up; inhale smoothly as you lower back down.',
     commonMistake: 'Leaving the heel hanging off the edge of the box during the push.',
     phaseLabels: ['Controlled Lower', 'Light Touch', 'Clean Step-Up', 'Tall Top'],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'step_up',
-      equip: 'none',
-      rom: 0.94,
-    },
+    motion: { family: 'lower', posture: 'step_up', load: 'arms_at_sides' },
   },
   {
     id: 'eccentric_box_step_down',
     name: 'Eccentric Box Step-Down',
-    aliases: ['slow eccentric step-down', 'quad-control step-down', 'rehab box step-down'],
+    aliases: ['slow eccentric step-down', 'quad-control step-down', 'four-second box step-down'],
     bodyPart: 'legs',
     equipment: 'plyo box',
     trainingStyle: 'Stability',
@@ -3868,7 +3552,7 @@ export const LEGS_EXPANDED_SPECS = [
     unilateral: true,
     tags: ['rehab', 'knee-stability', 'eccentric', 'step-down', 'plyo-box'],
     description:
-      'Slow four-second eccentric single-leg lowering off a box to build pain-free knee braking strength, VMO control, and patellofemoral stability.',
+      'Slow four-second eccentric single-leg lowering off a box to build braking strength in the quads and steady knee tracking.',
     formCues: [
       'Stand near the edge of the box on one leg with pelvis strictly level and knee over second toe',
       'Count four smooth seconds while lowering the free heel gently toward the floor without dropping',
@@ -3879,14 +3563,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Letting the standing knee collapse inward or dropping the free hip during the final inches.',
     phaseLabels: ['4-Sec Eccentric Lower', 'Whisper Heel Tap', 'Quad-Glute Press', 'Level Top'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      loopSec: 4.8,
-      posture: 'step_down',
-      equip: 'none',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'step_down', load: 'reach' },
   },
   {
     id: 'poliquin_slant_step_up',
@@ -3903,7 +3580,7 @@ export const LEGS_EXPANDED_SPECS = [
     unilateral: true,
     tags: ['knees-over-toes', 'vmo', 'patellar-tendon', 'slant-board', 'step-up'],
     description:
-      'Heel-elevated slant-board short-range step-up popularized by Charles Poliquin to bulletproof the VMO and patellar tendon through knees-over-toes tracking.',
+      'Heel-elevated slant-board short-range step-up popularized by Charles Poliquin to load the quads as the knee travels over the toes.',
     formCues: [
       'Stand atop a slant board on a low step with the free foot toes pulled up toward the shin',
       'Allow the working knee to glide cleanly forward over the toes until the free heel lightly taps down',
@@ -3913,14 +3590,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Pointing the trailing toes down to push off the floor instead of keeping toes dorsiflexed.',
     phaseLabels: ['Knee-Over-Toe Lower', 'Dorsiflexed Heel Tap', 'VMO Extension', 'Full Knee Lock'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'step_down',
-      equip: 'none',
-      heelElevated: true,
-      rom: 0.68,
-    },
+    motion: { family: 'lower', posture: 'step_down', load: 'hands_on_hips', heels: 'slant' },
   },
   {
     id: 'weighted_poliquin_step_up',
@@ -3937,7 +3607,7 @@ export const LEGS_EXPANDED_SPECS = [
     unilateral: true,
     tags: ['knees-over-toes', 'vmo', 'patellar-tendon', 'hypertrophy', 'dumbbells'],
     description:
-      'Progressively loaded Poliquin slant-board step-up holding dumbbells at the sides to build dense VMO hypertrophy and resilient anterior knee capacity.',
+      'Progressively loaded Poliquin slant-board step-up holding dumbbells at the sides to build the quads around the knee.',
     formCues: [
       'Hold dumbbells quietly beside the hips with the stance foot anchored firmly on the slant board',
       'Lower slowly for three seconds keeping the trailing toes pulled up and hips level',
@@ -3948,14 +3618,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Using heavy dumbbells that cause the torso to hunch forward or the heel to drop fast.',
     phaseLabels: ['3-Sec Loaded Lower', 'Light Heel Touch', 'VMO Lockout Drive', 'Tall Top'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'step_down',
-      equip: 'dumbbells',
-      heelElevated: true,
-      rom: 0.72,
-    },
+    motion: { family: 'lower', posture: 'step_down', load: 'dumbbells', heels: 'slant' },
   },
   {
     id: 'forward_step_down',
@@ -3982,13 +3645,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Shifting weight onto the reaching foot at the bottom instead of staying on the box leg.',
     phaseLabels: ['Forward Reach Lower', 'Soft Heel Tap', 'Stance-Leg Drive', 'Tall Stand'],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'step_down',
-      equip: 'none',
-      rom: 0.9,
-    },
+    motion: { family: 'lower', posture: 'step_down', load: 'hands_on_hips', approach: 'front' },
   },
   {
     id: 'lateral_step_down',
@@ -4006,7 +3663,7 @@ export const LEGS_EXPANDED_SPECS = [
     spatialMotion: 'lateral',
     tags: ['rehab', 'glute-medius', 'knee-tracking', 'step-down', 'plyo-box'],
     description:
-      'Clinical gold-standard lateral single-leg step-down assessing and strengthening glute-medius pelvic control and valgus-free knee alignment.',
+      'Sideways single-leg step-down that trains the glute medius to keep the pelvis level and the knee in line with the foot.',
     formCues: [
       'Stand sideways near the box edge with pelvis strictly horizontal and hands on hips',
       'Lower the free foot straight down beside the box while keeping the stance knee aligned over toes',
@@ -4016,13 +3673,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Allowing the free-side pelvis to drop sharply or the stance knee to drift inward.',
     phaseLabels: ['Level Lateral Lower', 'Light Floor Tap', 'Hip-Knee Drive', 'Balanced Top'],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'step_down',
-      equip: 'none',
-      rom: 0.88,
-    },
+    motion: { family: 'lower', posture: 'step_down', load: 'hands_on_hips', approach: 'side' },
   },
 
   // =========================================================================
@@ -4053,13 +3704,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Rounding the lumbar spine to reach the lower bar instead of lowering the hips into position.',
     phaseLabels: ['Controlled Lower', 'Deficit Floor Reset', 'Leg-Drive Break', 'Tall Lockout'],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'hinge_deadlift',
-      equip: 'barbell',
-      rom: 1.08,
-    },
+    motion: { family: 'lower', posture: 'deadlift', platform: true },
   },
   {
     id: 'block_pull_below_knee',
@@ -4085,13 +3730,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Hyperextending the lumbar spine backward at lockout instead of squeezing the glutes.',
     phaseLabels: ['Lower to Blocks', 'Dead-Stop Settle', 'Mid-Pull Surge', 'Glute Lockout'],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'hinge_deadlift',
-      equip: 'barbell',
-      rom: 0.72,
-    },
+    motion: { family: 'lower', posture: 'deadlift', from: 'blocks' },
   },
   {
     id: 'pause_conventional_deadlift',
@@ -4107,7 +3746,7 @@ export const LEGS_EXPANDED_SPECS = [
     tempo: '2-2-1-0',
     tags: ['strength', 'powerlifting', 'pause', 'technique', 'barbell'],
     description:
-      'Barbell deadlift holding a strict two-second isometric pause just off the floor to lock in bar-to-shin tightness and bulletproof lumbar bracing.',
+      'Barbell deadlift holding a strict two-second isometric pause just off the floor to build bar-to-shin tightness and a firm brace.',
     formCues: [
       'Break the bar two inches off the floor and freeze completely motionless for two full seconds',
       'Keep the bar pressed tightly against the shins with zero hip rise or weight shift to the toes',
@@ -4117,14 +3756,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Maintain full pressurized Valsalva brace across the break and pause; exhale near top.',
     commonMistake: 'Letting the barbell drift forward away from the shins during the pause.',
     phaseLabels: ['Controlled Lower', 'Shin-Level Pause', 'Crisp Acceleration', 'Tall Lockout'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      loopSec: 4.5,
-      posture: 'hinge_deadlift',
-      equip: 'barbell',
-      rom: 0.96,
-    },
+    motion: { family: 'lower', posture: 'deadlift', pausedPull: true, loopSec: 6 },
   },
   {
     id: 'tempo_conventional_deadlift',
@@ -4150,14 +3782,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Brace at the top before the four-second lower; re-brace cleanly before each pull.',
     commonMistake: 'Bending the knees early and looping the barbell forward around the kneecaps.',
     phaseLabels: ['4-Sec Eccentric', 'Quiet Floor Touch', 'Crisp Pull', 'Glute Lockout'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      loopSec: 5.0,
-      posture: 'hinge_deadlift',
-      equip: 'barbell',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'deadlift' },
   },
   {
     id: 'band_resisted_deadlift',
@@ -4182,14 +3807,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Sharp belly brace at bottom; explosive exhale as hips snap to lockout.',
     commonMistake: 'Decelerating at knee height and letting the bands stall the final lockout.',
     phaseLabels: ['Active Band Lower', 'Floor Wedge', 'Explosive Pull', 'High-Tension Lockout'],
-    motion: {
-      family: 'lower',
-      archetype: 'explosive_ballistic',
-      posture: 'hinge_deadlift',
-      equip: 'barbell',
-      banded: true,
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'deadlift', barBands: true },
   },
   {
     id: 'snatch_grip_deadlift',
@@ -4214,13 +3832,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Deep brace at the deeper start position; exhale smoothly past mid-thigh.',
     commonMistake: 'Letting the wide grip pull the shoulders forward into a rounded upper back.',
     phaseLabels: ['Wide Controlled Lower', 'Deep Start Position', 'Smooth Pull', 'High Lockout'],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'hinge_deadlift',
-      equip: 'barbell',
-      rom: 1.06,
-    },
+    motion: { family: 'lower', posture: 'deadlift', grip: 0.46 },
   },
   {
     id: 'snatch_grip_rdl',
@@ -4251,13 +3863,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Glute Drive Forward',
       'Tall Lockout',
     ],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'hinge_rdl',
-      equip: 'barbell',
-      rom: 1.04,
-    },
+    motion: { family: 'lower', posture: 'rdl', grip: 0.46, torsoLean: 1.28 },
   },
   {
     id: 'pause_barbell_rdl',
@@ -4283,14 +3889,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Hold braced abdominal pressure across the stretched bottom pause; exhale on ascent.',
     commonMistake: 'Rounding the lower back slightly during the two-second bottom pause.',
     phaseLabels: ['3-Sec Hinge', '2-Sec Stretched Pause', 'Glute-Ham Drive', 'Neutral Lockout'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      loopSec: 4.6,
-      posture: 'hinge_rdl',
-      equip: 'barbell',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'rdl' },
   },
   {
     id: 'deficit_barbell_rdl',
@@ -4315,13 +3914,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Inhale deeply into the belly before hinging; exhale steadily on the pull up.',
     commonMistake: 'Forcing the bar down below the toes by rounding the lumbar spine.',
     phaseLabels: ['Deep Deficit Hinge', 'End-Range Stretch', 'Posterior Pull', 'Tall Stand'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'hinge_rdl',
-      equip: 'barbell',
-      rom: 1.08,
-    },
+    motion: { family: 'lower', posture: 'rdl', platform: true },
   },
   {
     id: 'b_stance_barbell_rdl',
@@ -4349,13 +3942,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Opening the trailing hip sideways instead of keeping both hip bones squared to the floor.',
     phaseLabels: ['Lead-Hip Hinge', 'Deep Single-Leg Stretch', 'Glute-Ham Drive', 'Square Stand'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'hinge_b_stance_rdl',
-      equip: 'barbell',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'b_stance_hinge', load: 'bar' },
   },
   {
     id: 'b_stance_dumbbell_rdl',
@@ -4381,13 +3968,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Inhale slowly as hips push back; exhale cleanly as you stand upright.',
     commonMistake: 'Shifting half your body weight onto the back kickstand leg.',
     phaseLabels: ['Staggered Hinge', 'Working-Leg Stretch', 'Glute Drive', 'Tall Lockout'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'hinge_b_stance_rdl',
-      equip: 'dumbbells',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'b_stance_hinge', load: 'dumbbells' },
   },
   {
     id: 'b_stance_kettlebell_rdl',
@@ -4414,13 +3995,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Letting shoulders slump forward and allowing the kettlebells to drift ahead of the toes.',
     phaseLabels: ['Hinge Back', 'Stretched Bottom', 'Hip Extension', 'Tall Finish'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'hinge_b_stance_rdl',
-      equip: 'kettlebell_dual',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'b_stance_hinge', load: 'kettlebells' },
   },
   {
     id: 'single_leg_barbell_rdl',
@@ -4452,13 +4027,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Glute-Ham Drive',
       'Balanced Stand',
     ],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'hinge_single_leg_rdl',
-      equip: 'barbell',
-      rom: 0.96,
-    },
+    motion: { family: 'lower', posture: 'single_leg_hinge', load: 'bar' },
   },
   {
     id: 'single_leg_kettlebell_rdl',
@@ -4484,14 +4053,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Inhale on the controlled single-leg hinge; exhale smoothly while standing tall.',
     commonMistake: 'Allowing the weighted shoulder to dip down and rotate the thoracic spine.',
     phaseLabels: ['Contralateral Hinge', 'Square Stretch', 'Glute Pull-Through', 'Tall Balance'],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'hinge_single_leg_rdl',
-      equip: 'kettlebell_single',
-      sideMode: 'right',
-      rom: 0.98,
-    },
+    motion: { family: 'lower', posture: 'single_leg_hinge', load: 'kettlebell', side: 'R' },
   },
   {
     id: 'contralateral_single_leg_db_rdl',
@@ -4518,14 +4080,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Inhale calmly as you hinge into horizontal alignment; exhale as you drive upright.',
     commonMistake: 'Reaching the dumbbell across the body and twisting the torso sideways.',
     phaseLabels: ['Square Hinge', 'Contralateral Stretch', 'Glute-Medius Drive', 'Balanced Top'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'hinge_single_leg_rdl',
-      equip: 'dumbbell_single',
-      sideMode: 'right',
-      rom: 0.98,
-    },
+    motion: { family: 'lower', posture: 'single_leg_hinge', load: 'dumbbell', side: 'R' },
   },
   {
     id: 'ipsilateral_single_leg_db_rdl',
@@ -4551,14 +4106,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Brace obliques firmly before hinging; exhale steadily on the return.',
     commonMistake: 'Leaning toward the loaded side and losing midfoot balance over the ankle.',
     phaseLabels: ['Same-Side Hinge', 'Anti-Tilt Stretch', 'Stance-Hip Drive', 'Tall Balance'],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'hinge_single_leg_rdl',
-      equip: 'dumbbell_single',
-      sideMode: 'left',
-      rom: 0.96,
-    },
+    motion: { family: 'lower', posture: 'single_leg_hinge', load: 'dumbbell', side: 'L' },
   },
   {
     id: 'single_leg_bodyweight_rdl',
@@ -4585,13 +4133,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Inhale gently as you lengthen into the T-shape; exhale smoothly as you return tall.',
     commonMistake: 'Rounding the back to touch the floor instead of hinging strictly at the hip.',
     phaseLabels: ['Long-Line Hinge', 'Horizontal Reach', 'Glute Return', 'Single-Leg Stand'],
-    motion: {
-      family: 'lower',
-      archetype: 'mobility_flow',
-      posture: 'hinge_single_leg_rdl',
-      equip: 'none',
-      rom: 0.98,
-    },
+    motion: { family: 'lower', posture: 'single_leg_hinge', load: 'reach' },
   },
   {
     id: 'balance_pad_single_leg_rdl',
@@ -4608,7 +4150,7 @@ export const LEGS_EXPANDED_SPECS = [
     unilateral: true,
     tags: ['stability', 'rehab', 'ankle-proprioception', 'balance-pad', 'unilateral'],
     description:
-      'Single-leg RDL performed atop a foam balance pad to supercharge ankle-sprain prevention, foot-arch control, and unilateral hip stability.',
+      'Single-leg RDL performed atop a foam balance pad to train ankle balance, foot-arch control, and single-leg hip stability.',
     formCues: [
       'Plant the stance foot squarely in the center of the foam pad with spread toes',
       'Hinge slowly around the hip while minimizing rapid side-to-side ankle wobble',
@@ -4617,15 +4159,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Slow, calm nasal inhale on hinge; controlled exhale while standing tall.',
     commonMistake: 'Rushing the movement and letting the standing ankle roll into inversion.',
     phaseLabels: ['Stabilized Hinge', 'Balanced Horizon', 'Smooth Return', 'Centered Stand'],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'hinge_single_leg_rdl',
-      equip: 'kettlebell_single',
-      sideMode: 'right',
-      onBalancePad: true,
-      rom: 0.92,
-    },
+    motion: { family: 'lower', posture: 'single_leg_hinge', load: 'arms_wide', pad: true },
   },
   {
     id: 'kickstand_dumbbell_rdl',
@@ -4652,14 +4186,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Pushing through the rear foot instead of anchoring weight over the front midfoot.',
     phaseLabels: ['Kickstand Hinge', 'Lead-Glute Stretch', 'Hip Drive', 'Tall Lockout'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'hinge_b_stance_rdl',
-      equip: 'dumbbell_single',
-      sideMode: 'right',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'b_stance_hinge', load: 'dumbbell', side: 'R' },
   },
   {
     id: 'kickstand_kettlebell_rdl',
@@ -4685,14 +4212,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Inhale slowly into the hip stretch; exhale cleanly as you stand tall.',
     commonMistake: 'Dropping the weighted shoulder downward and letting the spine twist.',
     phaseLabels: ['Square Hinge', 'Deep Stretch', 'Glute Pull', 'Tall Finish'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'hinge_b_stance_rdl',
-      equip: 'kettlebell_single',
-      sideMode: 'right',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'b_stance_hinge', load: 'kettlebell', side: 'R' },
   },
   {
     id: 'dumbbell_stiff_leg_deadlift',
@@ -4717,13 +4237,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Inhale during the three-second slow lower; exhale steadily on the pull up.',
     commonMistake: 'Locking the knees hyperextended or rounding the lower back to touch the floor.',
     phaseLabels: ['Stiff-Leg Lower', 'Peak Hamstring Stretch', 'Hamstring Pull', 'Tall Lockout'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'hinge_rdl',
-      equip: 'dumbbells',
-      rom: 1.06,
-    },
+    motion: { family: 'lower', posture: 'rdl', load: 'dumbbells_front', stiff: true },
   },
   {
     id: 'kettlebell_stiff_leg_deadlift',
@@ -4749,13 +4263,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Letting the bells drift forward over the toes, shifting tension into the low back.',
     phaseLabels: ['Long-Lever Lower', 'Deep Hamstring Load', 'Posterior Pull', 'Neutral Lockout'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'hinge_rdl',
-      equip: 'kettlebell_dual',
-      rom: 1.06,
-    },
+    motion: { family: 'lower', posture: 'rdl', load: 'kettlebells_front', stiff: true },
   },
   {
     id: 'kettlebell_conventional_deadlift',
@@ -4781,14 +4289,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Squatting the hips too low or setting the bell far forward ahead of the midfoot.',
     phaseLabels: ['Controlled Lower', 'Midfoot Settle', 'Crisp Hip Drive', 'Tall Lockout'],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'hinge_deadlift',
-      equip: 'kettlebell_single',
-      stanceHalf: 0.24,
-      rom: 0.96,
-    },
+    motion: { family: 'lower', posture: 'deadlift', load: 'hang_kettlebell', stanceHalf: 0.2 },
   },
   {
     id: 'dual_kb_suitcase_deadlift',
@@ -4804,7 +4305,7 @@ export const LEGS_EXPANDED_SPECS = [
     tempo: '2-1-1-0',
     tags: ['strength', 'spine-friendly', 'kettlebell', 'deadlift'],
     description:
-      'Twin kettlebell floor deadlift pulling neutral handles directly beside the ankles, mimicking trap-bar alignment for heavy spine-friendly loading.',
+      'Twin kettlebell floor deadlift pulling neutral handles directly beside the ankles, mimicking trap-bar alignment for heavy, evenly balanced loading.',
     formCues: [
       'Place two kettlebells right outside the ankles so handles line up with the midfoot',
       'Hinge back with packed lats and tall chest, gripping both handles with equal pressure',
@@ -4813,14 +4314,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Deep brace before lifting off the floor; exhale steadily through lockout.',
     commonMistake: 'Rounding the upper back or letting the bells swing forward of the shins.',
     phaseLabels: ['Neutral Lower', 'Ankle-Line Touch', 'Full-Foot Drive', 'Tall Finish'],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'hinge_deadlift',
-      equip: 'kettlebell_dual',
-      stanceHalf: 0.2,
-      rom: 0.98,
-    },
+    motion: { family: 'lower', posture: 'deadlift', load: 'kettlebells', stanceHalf: 0.13 },
   },
   {
     id: 'kettlebell_sumo_deadlift',
@@ -4845,14 +4339,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Inhale and brace before pulling; exhale crisply as you lock out.',
     commonMistake: 'Dropping hips too deep into a squat or letting knees cave inward on the pull.',
     phaseLabels: ['Wide Controlled Lower', 'Centered Touch', 'Adductor-Glute Pull', 'Tall Lockout'],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'hinge_sumo_deadlift',
-      equip: 'kettlebell_single',
-      stanceHalf: 0.36,
-      rom: 0.96,
-    },
+    motion: { family: 'lower', posture: 'deadlift', load: 'hang_kettlebell', stanceHalf: 0.38 },
   },
   {
     id: 'dumbbell_sumo_deadlift',
@@ -4868,7 +4355,7 @@ export const LEGS_EXPANDED_SPECS = [
     tempo: '3-1-1-0',
     tags: ['beginner', 'hypertrophy', 'adductors', 'glutes', 'dumbbells'],
     description:
-      'Wide-stance hip hinge pulling a heavy vertically held dumbbell from between the feet to build glutes and adductors with low lumbar shear.',
+      'Wide-stance hip hinge pulling a heavy vertically held dumbbell from between the feet to build glutes and adductors with a fairly upright trunk.',
     formCues: [
       'Cup the top head of a heavy dumbbell with straight arms between wide, turned-out feet',
       'Push hips backward while keeping knees tracked directly over toes and spine neutral',
@@ -4878,14 +4365,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Bending the elbows to row the dumbbell up instead of keeping arms long like cables.',
     phaseLabels: ['Wide Hinge Lower', 'Floor Touch', 'Hip-Adductor Drive', 'Tall Squeeze'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'hinge_sumo_deadlift',
-      equip: 'dumbbell_single',
-      stanceHalf: 0.36,
-      rom: 0.96,
-    },
+    motion: { family: 'lower', posture: 'deadlift', load: 'hang_dumbbell', stanceHalf: 0.38 },
   },
   {
     id: 'sumo_pause_deadlift',
@@ -4901,7 +4381,7 @@ export const LEGS_EXPANDED_SPECS = [
     tempo: '2-2-1-0',
     tags: ['strength', 'powerlifting', 'sumo', 'pause', 'barbell'],
     description:
-      'Powerlifting sumo barbell deadlift pausing strictly two seconds just below the knee to reinforce patient floor wedge and hip-opening torque.',
+      'Powerlifting sumo barbell deadlift pausing strictly two seconds just off the floor to reinforce patient floor wedge and hip-opening torque.',
     formCues: [
       'Wedge hips close to the bar, spread the floor apart with your feet, and break smoothly off the ground',
       'Freeze completely still two inches off the floor for two full seconds with vertical shins',
@@ -4913,12 +4393,11 @@ export const LEGS_EXPANDED_SPECS = [
     phaseLabels: ['Controlled Lower', '2-Sec Shin Pause', 'Hip Wedge Drive', 'Upright Lockout'],
     motion: {
       family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      loopSec: 4.5,
-      posture: 'hinge_sumo_deadlift',
-      equip: 'barbell',
-      stanceHalf: 0.37,
-      rom: 0.96,
+      posture: 'deadlift',
+      stanceHalf: 0.42,
+      grip: 0.17,
+      pausedPull: true,
+      loopSec: 6,
     },
   },
   {
@@ -4945,14 +4424,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Letting the hips shoot up immediately so the lift turns into a wide stiff-leg pull.',
     phaseLabels: ['Controlled Lower', 'Deficit Wedge', 'Patient Quad Break', 'Tall Lockout'],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'hinge_sumo_deadlift',
-      equip: 'barbell',
-      stanceHalf: 0.37,
-      rom: 1.06,
-    },
+    motion: { family: 'lower', posture: 'deadlift', stanceHalf: 0.42, grip: 0.17, platform: true },
   },
   {
     id: 'trap_bar_high_handle_deadlift',
@@ -4983,14 +4455,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Explosive Leg-Hip Drive',
       'Tall Lockout',
     ],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'hinge_deadlift',
-      equip: 'trap_bar',
-      stanceHalf: 0.21,
-      rom: 0.84,
-    },
+    motion: { family: 'lower', posture: 'deadlift', load: 'trap_bar', stanceHalf: 0.13 },
   },
   {
     id: 'trap_bar_rdl',
@@ -5016,14 +4481,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Allowing the frame to swing forward or squatting the knees instead of hinging hips.',
     phaseLabels: ['Centered Hinge', 'Deep Hamstring Stretch', 'Glute-Ham Drive', 'Neutral Lockout'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'hinge_rdl',
-      equip: 'trap_bar',
-      stanceHalf: 0.2,
-      rom: 0.96,
-    },
+    motion: { family: 'lower', posture: 'rdl', load: 'trap_bar' },
   },
   {
     id: 'deficit_trap_bar_deadlift',
@@ -5051,11 +4509,10 @@ export const LEGS_EXPANDED_SPECS = [
     phaseLabels: ['Deep Lower', 'Deficit Floor Reset', 'Powerful Drive', 'Tall Lockout'],
     motion: {
       family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'hinge_deadlift',
-      equip: 'trap_bar',
-      stanceHalf: 0.21,
-      rom: 1.08,
+      posture: 'deadlift',
+      load: 'trap_bar',
+      stanceHalf: 0.13,
+      platform: true,
     },
   },
   {
@@ -5074,7 +4531,7 @@ export const LEGS_EXPANDED_SPECS = [
     description:
       'Arc-guided Romanian deadlift gripping the end of a landmine barbell so the natural backward arc teaches effortless hip-hinge mechanics.',
     formCues: [
-      'Stand facing the landmine anchor or straddling the sleeve with soft unlocked knees',
+      'Stand facing the landmine anchor with both hands on the sleeve and soft unlocked knees',
       'Follow the downward arc backward by pushing hips straight behind the heels with flat spine',
       'Drive hips crisply forward along the arc to finish tall with glutes contracted',
     ],
@@ -5082,13 +4539,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Bending the elbows or pulling the torso upright with the lower back instead of the hips.',
     phaseLabels: ['Arc Hip Hinge', 'Hamstring Stretch', 'Glute Extension', 'Tall Finish'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'hinge_rdl',
-      equip: 'landmine',
-      rom: 0.98,
-    },
+    motion: { family: 'lower', posture: 'landmine_rdl' },
   },
   {
     id: 'landmine_single_leg_rdl',
@@ -5107,7 +4558,7 @@ export const LEGS_EXPANDED_SPECS = [
     description:
       'Self-stabilizing single-leg RDL guided by the landmine arc, letting athletes load heavy unilateral hip hinges with natural lateral balance feedback.',
     formCues: [
-      'Stand perpendicular or angled beside the landmine sleeve holding the end in the contralateral hand',
+      'Stand facing the landmine anchor and hold the sleeve in the hand opposite your standing leg',
       'Extend the free leg straight behind you as hips hinge smoothly along the bar arc',
       'Drive the stance hip forward powerfully to stand tall with pelvis level',
     ],
@@ -5119,13 +4570,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Stance-Glute Drive',
       'Tall Balance',
     ],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'hinge_single_leg_rdl',
-      equip: 'landmine',
-      rom: 0.96,
-    },
+    motion: { family: 'lower', posture: 'single_leg_hinge', load: 'landmine_hang' },
   },
   {
     id: 'landmine_sumo_deadlift',
@@ -5151,14 +4596,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Squatting straight down onto the toes instead of loading the hips and adductors.',
     phaseLabels: ['Wide Arc Lower', 'Bottom Hinge', 'Glute-Adductor Drive', 'Tall Lockout'],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'hinge_sumo_deadlift',
-      equip: 'landmine',
-      stanceHalf: 0.35,
-      rom: 0.96,
-    },
+    motion: { family: 'lower', posture: 'landmine_sumo_deadlift' },
   },
   {
     id: 'sandbag_deadlift',
@@ -5174,9 +4612,9 @@ export const LEGS_EXPANDED_SPECS = [
     tempo: '2-1-1-0',
     tags: ['strongman', 'functional', 'sandbag', 'posterior-chain', 'deadlift'],
     description:
-      'Odd-object floor deadlift scooping a heavy sandbag from between the feet to build raw posterior-chain power, grip crushing strength, and upper-back toughness.',
+      'Odd-object floor deadlift scooping a heavy sandbag from just in front of the shins to build raw posterior-chain power, grip crushing strength, and upper-back toughness.',
     formCues: [
-      'Straddle the sandbag closely so its center sits squarely between your arches',
+      'Stand close behind the sandbag so it almost touches your shins, feet about hip-width',
       'Hinge deep to lock hands firmly underneath or around the bag handles with a braced trunk',
       'Drive feet hard through the ground and pull hips forward to stand tall with bag tight to thighs',
     ],
@@ -5184,14 +4622,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Standing far behind the sandbag and yanking it upward with a rounded lower back.',
     phaseLabels: ['Controlled Lower', 'Midfoot Bag Scoop', 'Full-Body Drive', 'Tall Lockout'],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'hinge_deadlift',
-      equip: 'sandbag',
-      stanceHalf: 0.25,
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'deadlift', load: 'sandbag', stanceHalf: 0.17 },
   },
   {
     id: 'sandbag_rdl',
@@ -5217,13 +4648,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Letting the sandbag swing out in front of the knees, overloading the lumbar spine.',
     phaseLabels: ['3-Sec Hinge', 'Deep Hamstring Load', 'Glute-Ham Drive', 'Tall Stand'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'hinge_rdl',
-      equip: 'sandbag',
-      rom: 0.98,
-    },
+    motion: { family: 'lower', posture: 'rdl', load: 'sandbag' },
   },
   {
     id: 'banded_good_morning',
@@ -5253,13 +4678,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Elastic Hip Drive',
       'Peak Glute Squeeze',
     ],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'hinge_good_morning',
-      equip: 'band_floor',
-      rom: 0.98,
-    },
+    motion: { family: 'lower', posture: 'good_morning', load: 'band_neck' },
   },
   {
     id: 'seated_barbell_good_morning',
@@ -5290,14 +4709,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Erector-Glute Drive',
       'Tall Seated Lockout',
     ],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'hinge_good_morning',
-      equip: 'barbell',
-      stanceHalf: 0.34,
-      rom: 0.86,
-    },
+    motion: { family: 'lower', posture: 'seated_good_morning' },
   },
   {
     id: 'dumbbell_good_morning',
@@ -5312,8 +4724,7 @@ export const LEGS_EXPANDED_SPECS = [
     difficulty: 'Beginner',
     tempo: '3-1-1-0',
     tags: ['beginner', 'hypertrophy', 'posterior-chain', 'dumbbells'],
-    description:
-      'Accessible good-morning hinge resting a single dumbbell securely across the upper traps or cradling twin dumbbells at the shoulders.',
+    description: 'Accessible good-morning hinge with a dumbbell held on top of each shoulder.',
     formCues: [
       'Hold dumbbells firmly against the shoulders with elbows tucked and spine neutral',
       'Push hips straight backward with soft knees until a deep hamstring stretch is felt',
@@ -5322,13 +4733,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Inhale during the slow three-second hinge; exhale as you stand tall.',
     commonMistake: 'Bending the knees into a squat rather than driving the hips horizontally back.',
     phaseLabels: ['3-Sec Hinge', 'Hamstring Stretch', 'Glute Drive', 'Tall Stand'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'hinge_good_morning',
-      equip: 'dumbbells',
-      rom: 0.96,
-    },
+    motion: { family: 'lower', posture: 'good_morning', load: 'shoulder_dumbbells' },
   },
   {
     id: 'bodyweight_good_morning',
@@ -5353,13 +4758,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Inhale gently on the hinge; exhale cleanly as hips drive forward.',
     commonMistake: 'Pulling on the neck with the hands or letting the upper back slouch forward.',
     phaseLabels: ['Smooth Hinge', 'Hamstring Stretch', 'Glute Return', 'Tall Posture'],
-    motion: {
-      family: 'lower',
-      archetype: 'mobility_flow',
-      posture: 'hinge_good_morning',
-      equip: 'none',
-      rom: 0.98,
-    },
+    motion: { family: 'lower', posture: 'good_morning', load: 'hands_behind_head' },
   },
   {
     id: 'split_stance_good_morning',
@@ -5385,13 +4784,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Brace firmly before hinging; exhale powerfully through hip extension.',
     commonMistake: 'Letting the barbell tilt toward the trailing leg or twisting the pelvis.',
     phaseLabels: ['Staggered Hinge', 'Lead-Ham Stretch', 'Unilateral Drive', 'Square Lockout'],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'hinge_b_stance_rdl',
-      equip: 'barbell',
-      rom: 0.96,
-    },
+    motion: { family: 'lower', posture: 'b_stance_hinge', load: 'back_bar' },
   },
   {
     id: 'zercher_good_morning',
@@ -5416,13 +4809,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Take a strong belly brace at top; hold through bottom and exhale past midpoint.',
     commonMistake: 'Letting the bar pull the upper back into deep rounding during the descent.',
     phaseLabels: ['Cradled Hinge', 'Deep Posterior Stretch', 'Explosive Hip Drive', 'Tall Lockout'],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'hinge_rdl',
-      equip: 'barbell',
-      rom: 0.96,
-    },
+    motion: { family: 'lower', posture: 'good_morning', load: 'zercher_bar' },
   },
   {
     id: 'single_arm_kettlebell_swing',
@@ -5449,14 +4836,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Twisting the shoulders toward the swinging arm or lifting the bell with the front deltoid.',
     phaseLabels: ['High Hike Hinge', 'Loaded Backswing', 'Ballistic Hip Snap', 'Weightless Float'],
-    motion: {
-      family: 'lower',
-      archetype: 'explosive_ballistic',
-      loopSec: 1.7,
-      posture: 'hinge_kb_swing',
-      equip: 'kettlebell_single',
-      sideMode: 'right',
-    },
+    motion: { family: 'lower', posture: 'kettlebell_swing', swing: 'one_hand', loopSec: 1.7 },
   },
   {
     id: 'alternating_kettlebell_swing',
@@ -5483,14 +4863,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Passing the bell too low near the thighs or losing shoulder squareness on the catch.',
     phaseLabels: ['Hinge Catch', 'Backswing Load', 'Explosive Snap', 'Apex Hand Switch'],
-    motion: {
-      family: 'lower',
-      archetype: 'explosive_ballistic',
-      loopSec: 1.7,
-      posture: 'hinge_kb_swing',
-      equip: 'kettlebell_single',
-      sideMode: 'alternating',
-    },
+    motion: { family: 'lower', posture: 'kettlebell_swing', swing: 'switch', loopSec: 3.4 },
   },
   {
     id: 'heavy_russian_kb_swing',
@@ -5519,10 +4892,10 @@ export const LEGS_EXPANDED_SPECS = [
     phaseLabels: ['Deep Hip Hike', 'Loaded Hinge', 'Maximal Hip Snap', 'Standing Plank Float'],
     motion: {
       family: 'lower',
-      archetype: 'explosive_ballistic',
+      posture: 'kettlebell_swing',
+      swing: 'two_hand',
+      heavy: true,
       loopSec: 1.8,
-      posture: 'hinge_kb_swing',
-      equip: 'kettlebell_single',
     },
   },
   {
@@ -5550,14 +4923,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Hyperextending the lower back at overhead lockout due to restricted shoulder mobility.',
     phaseLabels: ['Active Downswing', 'Deep Hinge', 'Vertical Hip Drive', 'Overhead Lockout'],
-    motion: {
-      family: 'lower',
-      archetype: 'explosive_ballistic',
-      loopSec: 2.0,
-      posture: 'hinge_kb_swing',
-      equip: 'kettlebell_single',
-      rom: 1.12,
-    },
+    motion: { family: 'lower', posture: 'kettlebell_swing', swing: 'overhead', loopSec: 2.2 },
   },
   {
     id: 'band_resisted_kb_swing',
@@ -5584,14 +4950,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Using a band too heavy that yanks the spine into lumbar flexion during the backswing.',
     phaseLabels: ['Overspeed Hike', 'Rapid Hip Catch', 'Explosive Hip Fire', 'Band-Tension Float'],
-    motion: {
-      family: 'lower',
-      archetype: 'explosive_ballistic',
-      loopSec: 1.6,
-      posture: 'hinge_kb_swing',
-      equip: 'kettlebell_single',
-      banded: true,
-    },
+    motion: { family: 'lower', posture: 'kettlebell_swing', swing: 'banded', loopSec: 1.6 },
   },
   {
     id: 'dumbbell_hip_swing',
@@ -5616,13 +4975,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Exhale crisply on hip snap; inhale smoothly as the dumbbell hikes back.',
     commonMistake: 'Squatting up and down and lifting the dumbbell with the front shoulders.',
     phaseLabels: ['Hinge Hike', 'Backswing Load', 'Glute Snap', 'Chest Float'],
-    motion: {
-      family: 'lower',
-      archetype: 'explosive_ballistic',
-      loopSec: 1.75,
-      posture: 'hinge_kb_swing',
-      equip: 'dumbbell_single',
-    },
+    motion: { family: 'lower', posture: 'kettlebell_swing', swing: 'dumbbell', loopSec: 1.75 },
   },
   {
     id: 'cable_single_leg_pull_through',
@@ -5639,7 +4992,7 @@ export const LEGS_EXPANDED_SPECS = [
     unilateral: true,
     tags: ['stability', 'glutes', 'unilateral', 'cable', 'spine-friendly'],
     description:
-      'Unilateral low-cable rope pull-through applying horizontal posterior pull to teach explosive single-leg hip extension with zero spinal compression.',
+      'Unilateral low-cable rope pull-through applying horizontal posterior pull to teach explosive single-leg hip extension with little load on the spine.',
     formCues: [
       'Face away from the low cable stack holding the rope between the thighs while balancing on one foot',
       'Let the cable pull your working hip cleanly backward into a deep hinge with square pelvis',
@@ -5655,13 +5008,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Horizontal Glute Drive',
       'Tall Squeeze',
     ],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'hinge_single_leg_rdl',
-      equip: 'cable_rope',
-      rom: 0.96,
-    },
+    motion: { family: 'lower', posture: 'pull_through', load: 'cable_rope', side: 'L' },
   },
   {
     id: 'banded_pull_through',
@@ -5687,13 +5034,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Arching the lower back excessively at the top instead of tucking the pelvis neutrally.',
     phaseLabels: ['Tensioned Hinge', 'Full Hip Fold', 'Glute Snap Forward', 'Peak Squeeze'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'hinge_rdl',
-      equip: 'band_floor',
-      rom: 0.98,
-    },
+    motion: { family: 'lower', posture: 'pull_through', load: 'band_anchor' },
   },
 
   // =========================================================================
@@ -7315,7 +6656,7 @@ export const LEGS_EXPANDED_SPECS = [
     unilateral: true,
     tags: ['tendon', 'patellar-tendon', 'eccentric', 'rehab', 'slant-board'],
     description:
-      'Clinical 25-degree decline slant-board single-leg eccentric squat selectively isolating patellar tendon tensile loading while minimizing calf tension.',
+      'Single-leg squat lowered slowly on a decline board to load the quads and patellar tendon, then pushed back up with both legs.',
     formCues: [
       'Stand upright on one leg atop a 25-degree slant board with free leg extended slightly ahead',
       'Lower slowly over three to four seconds down to 60 degrees of knee flexion with torso completely vertical',
@@ -7331,15 +6672,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Two-Leg Assist Rise',
       'Reset Upright',
     ],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      loopSec: 4.8,
-      posture: 'squat_pistol',
-      equip: 'none',
-      heelElevated: true,
-      rom: 0.72,
-    },
+    motion: { family: 'lower', posture: 'eccentric_decline', loopSec: 6.6 },
   },
   {
     id: 'hsr_decline_barbell_squat',
@@ -7428,7 +6761,7 @@ export const LEGS_EXPANDED_SPECS = [
     unilateral: true,
     tags: ['tendon', 'patellar-tendon', 'isometric', 'unilateral', 'dumbbells'],
     description:
-      'Heavy dumbbell-loaded split-squat isometric hold at 70 degrees of front-knee flexion to build unilateral patellar tendon stiffness and athletic deceleration capacity.',
+      'Heavy dumbbell-loaded split-squat isometric hold at 70 degrees of front-knee flexion to load the front quad and patellar tendon without movement.',
     formCues: [
       'Hold heavy dumbbells at the sides and drop into a split squat with the back knee hovering two inches off the mat',
       'Keep torso tall and shift 80 percent of load through the front midfoot with shin angled subtly forward',
@@ -7443,14 +6776,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Breathe & Brace',
       'Drive Up Clean',
     ],
-    motion: {
-      family: 'lower',
-      archetype: 'isometric_breathe',
-      posture: 'lunge_static_split',
-      equip: 'dumbbells',
-      isHold: true,
-      rom: 0.86,
-    },
+    motion: { family: 'lower', posture: 'split_squat', load: 'dumbbells', isHold: true },
   },
   {
     id: 'weighted_wall_sit_iso_hold',
