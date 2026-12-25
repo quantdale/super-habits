@@ -8,6 +8,7 @@ import {
   type AnimationFrameOutput,
   type ExerciseAnimContext,
 } from '@/reboot/workout/studio3d/poseHelpers';
+import { solveRig } from '@/reboot/workout/studio3d/rigSolver';
 import type { RigPose, Side } from '@/reboot/workout/studio3d/rigTypes';
 import type { EquipmentSet } from '@/reboot/workout/studio3d/equipment';
 
@@ -19,6 +20,7 @@ import type { EquipmentSet } from '@/reboot/workout/studio3d/equipment';
  */
 
 export type Vec3 = readonly [number, number, number];
+export type Vec4 = readonly [number, number, number, number];
 export type Phase = 0 | 1 | 2 | 3;
 export type MobilityOptions = {
   /** Named version of a movement, for example the direction or which joint moves. */
@@ -282,6 +284,37 @@ export function legWorld(p: RigPose, s: Side, thigh: Vec3, shin: Vec3, toes: Vec
   const m = s === 'L' ? 1 : -1;
   const w = (d: Vec3) => v(d[0] * m, d[1], d[2]);
   aimLeg(p, s, w(thigh), w(shin), w(toes));
+}
+
+/** Puts an ankle at a world point with the knee bending toward `knee`; both in world axes. */
+export function ankleAt(p: RigPose, s: Side, at: THREE.Vector3, knee: Vec3, toes: Vec3) {
+  const line = at.clone().sub(solveRig(p)[s].hip);
+  const reach = Math.min(line.length(), 0.829);
+  line.normalize();
+  const along = (0.42 ** 2 - 0.41 ** 2 + reach ** 2) / (2 * reach);
+  const bend = v(...knee)
+    .addScaledVector(line, -v(...knee).dot(line))
+    .normalize();
+  const thigh = line
+    .clone()
+    .multiplyScalar(along)
+    .addScaledVector(bend, Math.sqrt(Math.max(0, 0.42 ** 2 - along ** 2)));
+  aimLeg(p, s, thigh, line.multiplyScalar(reach).sub(thigh), v(...toes));
+}
+
+/**
+ * A breathing count such as 4-7-8: `full` runs 0 empty to 1 full, `beat` is the part of the count
+ * (in, hold, out, rest).
+ */
+export function cadence(c: number, counts: Vec4): { full: number; beat: Phase } {
+  const total = counts[0] + counts[1] + counts[2] + counts[3];
+  const a = counts[0] / total;
+  const b = a + counts[1] / total;
+  const e = b + counts[2] / total;
+  return {
+    full: ramp(c, 0, a) - ramp(c, b, e),
+    beat: c < a ? 0 : c < b ? 1 : c < e ? 2 : 3,
+  };
 }
 
 /** Pins a sole to a world point, with world toe and knee directions. */

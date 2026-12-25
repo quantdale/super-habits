@@ -1265,9 +1265,20 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   elevated_kneeling_hamstring_stretch: {
     elbowL: [-0.53, 0, 0],
   },
+  supine_pnf_contract_relax_glute_stretch: {
+    footL: [0.053, 0, 0],
+  },
+  supine_pnf_hold_relax_adductor_stretch: {
+    pelvis: [0, 0, 0.015],
+    footL: [0.06, 0, 0],
+    footR: [-0.06, 0, 0],
+  },
   supine_t_arm_lumbar_spinal_twist: {
-    footL: [-0.045, 0, -0.008],
-    footR: [0.038, 0, 0.007],
+    chest: [0, 0.023, 0],
+  },
+  supine_happy_baby_hip_opener: {
+    pelvis: [0, -0.016, -0.001],
+    chest: [0, 0.023, -0.008],
   },
   prone_floor_pec_stretch_straight_arm: {
     pelvis: [0, 0.045, 0],
@@ -1298,10 +1309,10 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     kneeR: [-0.38, 0, 0],
   },
   dynamic_inchworm_to_cobra_flow: {
-    pelvis: [0, 0.015, 0.06],
-    chest: [0, 0, 0.06],
-    footL: [0.045, 0, 0.06],
-    footR: [-0.023, 0, 0.06],
+    pelvis: [0, 0.03, 0.053],
+    chest: [0, 0.015, 0.045],
+    footL: [0.016, 0, 0.046],
+    footR: [-0.023, 0.007, 0.053],
   },
   downward_dog_to_cobra_wave: {
     pelvis: [0, 0, 0.015],
@@ -1320,9 +1331,6 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     chest: [0, -0.03, 0],
     footL: [0.023, 0, 0.015],
     footR: [-0.023, 0, 0.015],
-  },
-  supine_leg_whip_thoracic_twist: {
-    kneeL: [0, 0, -0.07],
   },
   side_lying_shoulder_cars: {
     pelvis: [0, 0.023, -0.015],
@@ -1398,11 +1406,32 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     chest: [-0.023, 0, 0],
     pelvis: [-0.023, 0, 0],
   },
+  supine_90_90_diaphragmatic_breathing: {
+    footL: [0, 0.03, 0],
+    footR: [0, 0.03, 0],
+  },
   crocodile_prone_diaphragmatic_breathing: {
     chest: [0, 0.016, 0],
+  },
+  supine_physiological_sigh_breathing: {
+    footL: [0, 0.03, 0],
+    footR: [0, 0.03, 0],
+  },
+  supine_constructive_rest_pose: {
+    kneeL: [0.23, 0, 0],
+    kneeR: [-0.23, 0, 0],
   },
   side_lying_rib_expansion_breathing: {
     pelvis: [0, 0.023, 0],
     chest: [0, 0.053, 0],
+  },
+  post_lift_lower_body_decompression_hold: {
+    pelvis: [0, 0.023, 0],
+    footL: [0, 0.053, 0],
+    footR: [0, 0.053, 0],
+  },
+  evening_downregulation_nasal_cooldown: {
+    footL: [0, 0.03, 0],
+    footR: [0, 0.03, 0],
   },
 };

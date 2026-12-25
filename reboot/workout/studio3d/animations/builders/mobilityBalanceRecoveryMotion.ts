@@ -16,6 +16,7 @@ import {
 } from '@/reboot/workout/studio3d/animations/builders/common';
 import { JOINTS } from '@/reboot/workout/studio3d/animations/builders/mobility/joints';
 import { DYNAMIC } from '@/reboot/workout/studio3d/animations/builders/mobility/dynamic';
+import { SUPINE } from '@/reboot/workout/studio3d/animations/builders/mobility/supine';
 import { WALK } from '@/reboot/workout/studio3d/animations/builders/mobility/walk';
 import { KNEEL } from '@/reboot/workout/studio3d/animations/builders/mobility/kneel';
 import { RELEASE } from '@/reboot/workout/studio3d/animations/builders/mobility/release';
@@ -32,6 +33,7 @@ const MOTIONS = {
   ...DYNAMIC,
   ...WALK,
   ...KNEEL,
+  ...SUPINE,
 } satisfies Record<string, Motion>;
 
 export type MobilityBalanceKind =
