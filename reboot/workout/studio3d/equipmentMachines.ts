@@ -59,6 +59,8 @@ export type AssaultBikeStation = {
   pedalL: THREE.Group;
   pedalR: THREE.Group;
   armL: THREE.Group;
+  /** Foot rests in front of the pedals, shown only when the legs rest. */
+  footPegs: THREE.Group;
   armR: THREE.Group;
 };
 export type SkiErgStation = {
@@ -1393,7 +1395,19 @@ export function buildAssaultBike(m: EquipmentMaterials): AssaultBikeStation {
   const armL = makeAirArm(1);
   const armR = makeAirArm(-1);
 
-  return { root, fan, cranks, pedalL, pedalR, armL, armR };
+  const footPegs = new THREE.Group();
+  footPegs.visible = false;
+  const pegBar = new THREE.CylinderGeometry(0.014, 0.014, 0.46, 12);
+  pegBar.rotateZ(Math.PI / 2);
+  addPart(footPegs, pegBar, m.steelMat, 0, 0.36, 0.345);
+  for (const side of [-1, 1]) {
+    const peg = new THREE.CylinderGeometry(0.02, 0.02, 0.1, 12);
+    peg.rotateZ(Math.PI / 2);
+    addPart(footPegs, peg, m.rubberMat, side * 0.17, 0.36, 0.345);
+  }
+  root.add(footPegs);
+
+  return { root, fan, cranks, pedalL, pedalR, armL, footPegs, armR };
 }
 
 /** 14. Commercial Concept-Style SkiErg Tower */

@@ -168,6 +168,8 @@ export type LazyStations = {
   landmine: LandmineProp;
   kettlebellR: { root: THREE.Group };
   plyoBox: PlyoBoxProp;
+  /** Second box, for box-to-box jumps and seated starts. */
+  plyoBoxB: PlyoBoxProp;
   resistanceBand: ResistanceBandProp;
   medicineBall: MedicineBallProp;
   weightPlate: WeightPlateProp;
@@ -309,6 +311,7 @@ const ALL_LAZY_KEYS: readonly LazyStationKey[] = [
   'landmine',
   'kettlebellR',
   'plyoBox',
+  'plyoBoxB',
   'resistanceBand',
   'medicineBall',
   'weightPlate',
@@ -401,6 +404,7 @@ function createLazyStation<K extends LazyStationKey>(
     case 'kettlebellR':
       return { root: buildExtraKettlebell(m) } as LazyStations[K];
     case 'plyoBox':
+    case 'plyoBoxB':
       return buildPlyoBox(m) as LazyStations[K];
     case 'resistanceBand':
       return buildResistanceBand(m) as LazyStations[K];
@@ -2375,6 +2379,7 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
       lazyCache.assaultBike.pedalR.rotation.set(0, 0, 0);
       lazyCache.assaultBike.armL.rotation.set(0, 0, 0);
       lazyCache.assaultBike.armR.rotation.set(0, 0, 0);
+      lazyCache.assaultBike.footPegs.visible = false;
     }
     if (lazyCache.skiErg) {
       lazyCache.skiErg.handleL.position.set(0, 0, 0);
@@ -2419,7 +2424,11 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
       lazyCache.turfTrack.grid.visible = false;
       for (let i = 0; i < lazyCache.turfTrack.stripes.length; i++) {
         lazyCache.turfTrack.stripes[i].position.set(0, 0.0035, -1.575 + i * 0.45);
+        lazyCache.turfTrack.stripes[i].rotation.z = 0;
       }
+    }
+    if (lazyCache.dotMat) {
+      for (const dot of lazyCache.dotMat.dots) dot.visible = true;
     }
     if (lazyCache.agilityCones) {
       for (const cone of lazyCache.agilityCones.cones) {
