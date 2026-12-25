@@ -29,8 +29,9 @@ export type ExerciseFit = Partial<
 
 /** Free weights that travel with the hands, each with the hands currently holding it. */
 export function heldWeights(eq: EquipmentSet, pose: RigPose) {
-  const { ezBar, trapBar, kettlebellR, medicineBall, weightPlate } = eq.built;
-  const bars = [eq.barbell, ezBar?.root, trapBar?.root];
+  const { ezBar, trapBar, kettlebellR, medicineBall, weightPlate, mobilityDowel, sandbag } =
+    eq.built;
+  const bars = [eq.barbell, ezBar?.root, trapBar?.root, mobilityDowel?.root];
   const compact = [
     eq.dumbbellL,
     eq.dumbbellR,
@@ -38,6 +39,7 @@ export function heldWeights(eq: EquipmentSet, pose: RigPose) {
     kettlebellR?.root,
     medicineBall?.root,
     weightPlate?.root,
+    sandbag?.root,
   ];
   const held: { object: THREE.Object3D; hands: Hand[] }[] = [];
   const add = (object: THREE.Object3D | undefined, reach: number) => {

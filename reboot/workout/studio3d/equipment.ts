@@ -41,36 +41,60 @@ import {
 } from '@/reboot/workout/studio3d/equipmentMachines';
 import {
   buildAbWheel,
+  buildAgilityCones,
+  buildAgilityLadder,
+  buildBalancePad,
   buildBattleRopes,
+  buildDotMat,
   buildExtraKettlebell,
   buildEzBar,
   buildFoamRoller,
   buildGymRings,
+  buildLacrosseBall,
   buildLandmine,
   buildMedicineBall,
+  buildMiniHurdles,
+  buildMobilityDowel,
   buildNordicAnchor,
+  buildParallettes,
   buildPlyoBox,
   buildProwlerSled,
   buildResistanceBand,
+  buildSandbag,
+  buildSlantBoard,
   buildStudioWall,
   buildSwissBall,
   buildTrapBar,
+  buildTurfTrack,
   buildWeightPlate,
+  buildYogaBlock,
   type AbWheelProp,
+  type AgilityConesProp,
+  type AgilityLadderProp,
+  type BalancePadProp,
   type BattleRopesProp,
+  type DotMatProp,
   type EzBarProp,
   type FoamRollerProp,
   type GymRingsProp,
+  type LacrosseBallProp,
   type LandmineProp,
   type MedicineBallProp,
+  type MiniHurdlesProp,
+  type MobilityDowelProp,
   type NordicAnchorProp,
+  type ParallettesProp,
   type PlyoBoxProp,
   type ProwlerSledProp,
   type ResistanceBandProp,
+  type SandbagProp,
+  type SlantBoardProp,
   type StudioWallProp,
   type SwissBallProp,
   type TrapBarProp,
+  type TurfTrackProp,
   type WeightPlateProp,
+  type YogaBlockProp,
 } from '@/reboot/workout/studio3d/equipmentProps';
 
 export type LazyStations = {
@@ -104,6 +128,18 @@ export type LazyStations = {
   foamRoller: FoamRollerProp;
   studioWall: StudioWallProp;
   nordicAnchor: NordicAnchorProp;
+  turfTrack: TurfTrackProp;
+  agilityLadder: AgilityLadderProp;
+  agilityCones: AgilityConesProp;
+  miniHurdles: MiniHurdlesProp;
+  dotMat: DotMatProp;
+  slantBoard: SlantBoardProp;
+  parallettes: ParallettesProp;
+  balancePad: BalancePadProp;
+  mobilityDowel: MobilityDowelProp;
+  lacrosseBall: LacrosseBallProp;
+  yogaBlock: YogaBlockProp;
+  sandbag: SandbagProp;
 };
 
 export type LazyStationKey = keyof LazyStations;
@@ -196,6 +232,18 @@ const ALL_LAZY_KEYS: readonly LazyStationKey[] = [
   'foamRoller',
   'studioWall',
   'nordicAnchor',
+  'turfTrack',
+  'agilityLadder',
+  'agilityCones',
+  'miniHurdles',
+  'dotMat',
+  'slantBoard',
+  'parallettes',
+  'balancePad',
+  'mobilityDowel',
+  'lacrosseBall',
+  'yogaBlock',
+  'sandbag',
 ];
 
 function createLazyStation<K extends LazyStationKey>(
@@ -263,6 +311,30 @@ function createLazyStation<K extends LazyStationKey>(
       return buildStudioWall(m) as LazyStations[K];
     case 'nordicAnchor':
       return buildNordicAnchor(m) as LazyStations[K];
+    case 'turfTrack':
+      return buildTurfTrack(m) as LazyStations[K];
+    case 'agilityLadder':
+      return buildAgilityLadder(m) as LazyStations[K];
+    case 'agilityCones':
+      return buildAgilityCones(m) as LazyStations[K];
+    case 'miniHurdles':
+      return buildMiniHurdles(m) as LazyStations[K];
+    case 'dotMat':
+      return buildDotMat(m) as LazyStations[K];
+    case 'slantBoard':
+      return buildSlantBoard(m) as LazyStations[K];
+    case 'parallettes':
+      return buildParallettes(m) as LazyStations[K];
+    case 'balancePad':
+      return buildBalancePad(m) as LazyStations[K];
+    case 'mobilityDowel':
+      return buildMobilityDowel(m) as LazyStations[K];
+    case 'lacrosseBall':
+      return buildLacrosseBall(m) as LazyStations[K];
+    case 'yogaBlock':
+      return buildYogaBlock(m) as LazyStations[K];
+    case 'sandbag':
+      return buildSandbag(m) as LazyStations[K];
   }
 }
 
@@ -2125,6 +2197,27 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
     if (lazyCache.battleRopes) {
       for (const seg of lazyCache.battleRopes.ropeL) seg.visible = false;
       for (const seg of lazyCache.battleRopes.ropeR) seg.visible = false;
+    }
+    if (lazyCache.turfTrack) {
+      lazyCache.turfTrack.lane.visible = true;
+      lazyCache.turfTrack.grid.visible = false;
+      for (let i = 0; i < lazyCache.turfTrack.stripes.length; i++) {
+        lazyCache.turfTrack.stripes[i].position.set(0, 0.0035, -1.575 + i * 0.45);
+      }
+    }
+    if (lazyCache.agilityCones) {
+      for (const cone of lazyCache.agilityCones.cones) {
+        cone.visible = false;
+        cone.position.set(0, 0, 0);
+        cone.rotation.set(0, 0, 0);
+      }
+    }
+    if (lazyCache.miniHurdles) {
+      for (const hurdle of lazyCache.miniHurdles.hurdles) {
+        hurdle.visible = false;
+        hurdle.position.set(0, 0, 0);
+        hurdle.rotation.set(0, 0, 0);
+      }
     }
   };
   hideAll();

@@ -1,3 +1,5 @@
+import type { ExpandedAnimId } from '@/reboot/workout/expandedAnimIds';
+
 export type MuscleZoneId =
   | 'chest'
   | 'back'
@@ -39,10 +41,28 @@ export type EquipmentCategory =
   | 'ab wheel'
   | 'battle ropes'
   | 'sled'
-  | 'foam roller';
+  | 'foam roller'
+  | 'agility ladder'
+  | 'cones'
+  | 'hurdles'
+  | 'parallettes'
+  | 'slant board'
+  | 'balance pad'
+  | 'dowel'
+  | 'lacrosse ball'
+  | 'yoga block'
+  | 'sandbag';
 
 export type TrainingStyle =
-  'Strength' | 'Hypertrophy' | 'Calisthenics' | 'Power' | 'Conditioning' | 'Mobility';
+  | 'Strength'
+  | 'Hypertrophy'
+  | 'Calisthenics'
+  | 'Power'
+  | 'Conditioning'
+  | 'Agility'
+  | 'Mobility'
+  | 'Stability'
+  | 'Recovery';
 
 export type MovementPattern =
   | 'Horizontal Push'
@@ -59,7 +79,18 @@ export type MovementPattern =
   | 'Isolation'
   | 'Plyometric'
   | 'Cardio'
-  | 'Mobility';
+  | 'Mobility'
+  | 'Agility & Footwork'
+  | 'Balance & Coordination'
+  | 'Tendon & Isometric'
+  | 'Static Stretch'
+  | 'Dynamic Stretch'
+  | 'Sport Drill'
+  | 'Locomotion'
+  | 'Warm-Up & Recovery';
+
+export type SpatialMotionKind =
+  'stationary' | 'lateral' | 'linear' | 'multidirectional' | 'rotational';
 
 export type ExerciseDifficulty = 'Beginner' | 'Intermediate' | 'Advanced';
 
@@ -480,7 +511,8 @@ export type MovementAnimId =
   | 'banded_serratus_hug'
   | 'prone_dowel_pass_through'
   | 'lateral_dead_hang'
-  | 'ring_t_raise';
+  | 'ring_t_raise'
+  | ExpandedAnimId;
 
 export type ExerciseCameraPreset = {
   theta: number;
@@ -510,6 +542,10 @@ export type ExerciseDemoEntry = {
   commonMistake: string;
   /** Four phase labels around the movement cycle [eccentric, bottom, concentric, top] */
   phaseLabels: readonly [string, string, string, string];
+  /** Optional searchable tags (sport, tendon target, warm-up/cooldown, protocol) */
+  tags?: readonly string[];
+  /** Optional spatial movement profile for dynamic travel/course drills */
+  spatialMotion?: SpatialMotionKind;
   /** Optional camera focus height override for optimal multi-angle framing */
   focusY?: number;
   /** Optional base camera radius override */
@@ -549,7 +585,11 @@ export const EQUIPMENT_FILTER_GROUPS: readonly {
   { id: 'machine', label: 'Machine' },
   { id: 'bodyweight', label: 'Bodyweight' },
   { id: 'kettlebell', label: 'Kettlebell' },
-  { id: 'bars', label: 'Bars & Rings', matches: ['pull-up bar', 'dip bars', 'rings'] },
+  {
+    id: 'bars',
+    label: 'Bars & Rings',
+    matches: ['pull-up bar', 'dip bars', 'rings', 'parallettes'],
+  },
   {
     id: 'functional',
     label: 'Functional',
@@ -562,6 +602,15 @@ export const EQUIPMENT_FILTER_GROUPS: readonly {
       'battle ropes',
       'sled',
       'foam roller',
+      'agility ladder',
+      'cones',
+      'hurdles',
+      'slant board',
+      'balance pad',
+      'dowel',
+      'lacrosse ball',
+      'yoga block',
+      'sandbag',
     ],
   },
   { id: 'cardio', label: 'Cardio' },
@@ -581,7 +630,10 @@ export const STYLE_FILTERS: readonly ('All' | TrainingStyle)[] = [
   'Calisthenics',
   'Power',
   'Conditioning',
+  'Agility',
   'Mobility',
+  'Stability',
+  'Recovery',
 ];
 
 export const MUSCLE_LABELS: Record<MuscleZoneId, string> = {

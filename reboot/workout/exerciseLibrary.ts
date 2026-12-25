@@ -23,6 +23,7 @@ import { LEG_EXERCISES } from '@/reboot/workout/catalog/legs';
 import { CORE_EXERCISES } from '@/reboot/workout/catalog/core';
 import { CARDIO_EXERCISES } from '@/reboot/workout/catalog/cardio';
 import { MOBILITY_EXERCISES } from '@/reboot/workout/catalog/mobility';
+import { EXPANDED_EXERCISES } from '@/reboot/workout/catalog/expanded';
 
 export {
   BODY_PART_FILTERS,
@@ -53,6 +54,7 @@ export const EXERCISE_LIBRARY: readonly ExerciseDemoEntry[] = [
   ...CORE_EXERCISES,
   ...CARDIO_EXERCISES,
   ...MOBILITY_EXERCISES,
+  ...EXPANDED_EXERCISES,
 ];
 
 const BY_ID = new Map(EXERCISE_LIBRARY.map((e) => [e.id, e]));
@@ -119,11 +121,14 @@ export function findExerciseDemoByName(name: string): ExerciseDemoEntry | null {
   const q = normalizeQuery(name);
   if (!q) return null;
 
-  // 1. Exact id, canonical name, or alias match
+  // 1a. Exact id or canonical name match across the entire library first
   for (const item of EXERCISE_LIBRARY) {
     if (normalizeQuery(item.id) === q || normalizeQuery(item.name) === q) {
       return item;
     }
+  }
+  // 1b. Exact alias match
+  for (const item of EXERCISE_LIBRARY) {
     if (item.aliases.some((a) => normalizeQuery(a) === q)) {
       return item;
     }
@@ -267,7 +272,7 @@ export function filterExerciseLibrary(options: ExerciseFilterOptions): ExerciseD
     if (style !== 'All' && item.trainingStyle !== style) return false;
     if (!q) return true;
     const hay = normalizeQuery(
-      `${item.name} ${item.aliases.join(' ')} ${item.bodyPart} ${item.equipment} ${item.trainingStyle} ${item.movementPattern} ${item.primaryMuscles.map((m) => `${m} ${MUSCLE_LABELS[m]}`).join(' ')} ${item.secondaryMuscles.map((m) => `${m} ${MUSCLE_LABELS[m]}`).join(' ')}`,
+      `${item.name} ${item.aliases.join(' ')} ${(item.tags ?? []).join(' ')} ${item.bodyPart} ${item.equipment} ${item.trainingStyle} ${item.movementPattern} ${item.primaryMuscles.map((m) => `${m} ${MUSCLE_LABELS[m]}`).join(' ')} ${item.secondaryMuscles.map((m) => `${m} ${MUSCLE_LABELS[m]}`).join(' ')}`,
     );
     return q.split(' ').every((token) => hay.includes(token));
   });
