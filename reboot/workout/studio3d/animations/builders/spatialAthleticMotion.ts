@@ -15,6 +15,7 @@ import {
   transformPoseWorld,
   type HeldEquipKind,
 } from '@/reboot/workout/studio3d/animations/builders/common';
+import { LADDER_DRILLS } from '@/reboot/workout/studio3d/animations/builders/athletic/ladderDrills';
 
 export type SpatialAthleticKind =
   // Agility Ladder patterns (with 3D agilityLadder + turfTrack)
@@ -99,7 +100,7 @@ export type SpatialAthleticKind =
   | 'erg_ski';
 
 export type SpatialAthleticSpec = {
-  kind: SpatialAthleticKind;
+  kind: SpatialAthleticKind | (string & {});
   equip?: HeldEquipKind;
   /** Intensity / travel span multiplier (0.7..1.25) */
   span?: number;
@@ -160,7 +161,11 @@ function makeStridePose(phaseRad: number, crouch = 0.08, armPump = 0.24, highKne
   return pose;
 }
 
+const DRILLS: Record<string, () => ExerciseEvaluator> = { ...LADDER_DRILLS };
+
 export function createSpatialAthleticEvaluator(spec: SpatialAthleticSpec): ExerciseEvaluator {
+  const drill = DRILLS[spec.kind];
+  if (drill) return drill();
   const {
     kind,
     equip = 'none',
