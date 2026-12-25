@@ -1969,7 +1969,7 @@ export const ARMS_EXPANDED_SPECS = [
       'incline tricep ez-bar press',
     ],
     bodyPart: 'arms',
-    equipment: 'barbell',
+    equipment: 'ez-bar',
     trainingStyle: 'Strength',
     movementPattern: 'Horizontal Push',
     primaryMuscles: ['triceps'],
