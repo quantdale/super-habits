@@ -1163,10 +1163,6 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   cone_crossover_to_sprint_break: {
     footR: [0.031, 0, 0],
   },
-  med_ball_rotational_wall_slam: {
-    chest: [0.007, 0.014, 0],
-    pelvis: [0.007, 0, 0],
-  },
   med_ball_squat_to_press_throw: {
     chest: [0, 0, -0.09],
     head: [0, 0, -0.03],
