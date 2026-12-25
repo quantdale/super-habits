@@ -2542,21 +2542,16 @@ export const SHOULDERS_EXPANDED_SPECS = [
     description:
       'Feet-elevated shoulder tap drill loading each supporting shoulder heavily while training anti-rotation trunk control as a bridge to handstand taps.',
     formCues: [
-      'Set feet on a box in a solid high plank or slight pike with hands stacked under shoulders.',
+      'Set your feet on the box and hands under your shoulders, then lift the hips into a slight pike.',
       'Push firmly through one arm and slowly tap the opposite shoulder without twisting your hips.',
       'Alternate smoothly under strict control, keeping your supporting elbow locked.',
     ],
     breathingCue: 'Exhale gently on each shoulder tap, inhale planting the hand back down.',
-    commonMistake: 'Avoid rushing the taps or letting your hips sway dramatically side to side.',
-    phaseLabels: ['BRACE RIGHT', 'LEFT TAP', 'BRACE LEFT', 'RIGHT TAP'],
-    focusY: 0.56,
-    cameraRadius: 3.1,
-    motion: {
-      family: 'core_carry',
-      posture: 'plank_shoulder_tap',
-      equip: 'none',
-      rom: 1,
-    },
+    commonMistake: 'Rushing the taps or letting the hips sway from side to side.',
+    phaseLabels: ['Left Hand Taps', 'Plant Left Hand', 'Right Hand Taps', 'Plant Right Hand'],
+    focusY: 0.5,
+    cameraRadius: 3.5,
+    motion: { family: 'core_carry', posture: 'plank_box_taps', loopSec: 4 },
   },
   {
     id: 'dive_bomber_shoulder_push_up',

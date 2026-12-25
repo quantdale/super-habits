@@ -14,8 +14,34 @@ import {
   type HeldEquipKind,
   type SideMode,
 } from '@/reboot/workout/studio3d/animations/builders/common';
+import {
+  plankMove,
+  type PlankMove,
+} from '@/reboot/workout/studio3d/animations/builders/core/planks';
+import {
+  sidePlankMove,
+  type SidePlankMove,
+} from '@/reboot/workout/studio3d/animations/builders/core/sidePlanks';
+import {
+  floorMove,
+  type FloorMove,
+} from '@/reboot/workout/studio3d/animations/builders/core/floor';
+import {
+  quadMove,
+  rolloutMove,
+  twistMove,
+  type QuadMove,
+  type RolloutMove,
+  type TwistMove,
+} from '@/reboot/workout/studio3d/animations/builders/core/rolls';
 
 export type CoreCarryPosture =
+  | `plank_${PlankMove}`
+  | `side_${SidePlankMove}`
+  | `floor_${FloorMove}`
+  | `rollout_${RolloutMove}`
+  | `quad_${QuadMove}`
+  | `twist_${TwistMove}`
   | 'plank_forearm'
   | 'plank_high'
   | 'plank_side'
@@ -69,6 +95,18 @@ export type CoreCarrySpec = {
 };
 
 export function createCoreCarryEvaluator(spec: CoreCarrySpec): ExerciseEvaluator {
+  const [group, ...rest] = spec.posture.split('_');
+  const move = rest.join('_');
+  if (group === 'floor') return floorMove(move as FloorMove);
+  if (group === 'rollout') return rolloutMove(move as RolloutMove);
+  if (group === 'quad') return quadMove(move as QuadMove);
+  if (group === 'twist') return twistMove(move as TwistMove);
+  if (group === 'side') return sidePlankMove(move as SidePlankMove);
+  if (
+    group === 'plank' &&
+    !['forearm', 'side', 'copenhagen', 'shoulder_tap', 'swiss_ball', 'rings'].includes(move)
+  )
+    return plankMove(move as PlankMove);
   const {
     posture,
     equip = 'none',
