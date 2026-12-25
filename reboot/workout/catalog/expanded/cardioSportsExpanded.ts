@@ -7756,7 +7756,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Squat Plant', 'Snap Plank', 'Feet Forward', 'Stand Pop'],
     focusY: 0.8,
     cameraRadius: 4.7,
-    motion: { family: 'spatial_athletic', kind: 'burpee_variant', loopSec: 2.0 },
+    motion: { family: 'spatial_athletic', kind: 'half_burpee_no_push_up', loopSec: 2.5 },
   },
   {
     id: 'chest_to_floor_burpee',
@@ -7784,7 +7784,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Drop Down', 'Chest to Deck', 'Snap Feet In', 'Overhead Jump'],
     focusY: 0.78,
     cameraRadius: 4.7,
-    motion: { family: 'spatial_athletic', kind: 'burpee_variant', loopSec: 2.3 },
+    motion: { family: 'spatial_athletic', kind: 'chest_to_floor_burpee', loopSec: 3.2 },
   },
   {
     id: 'broad_jump_burpee',
@@ -7812,7 +7812,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Drop & Deck', 'Snap Feet', 'Broad Launch', 'Soft Catch'],
     focusY: 0.82,
     cameraRadius: 5.0,
-    motion: { family: 'spatial_athletic', kind: 'burpee_variant', span: 1.15, loopSec: 2.5 },
+    motion: { family: 'spatial_athletic', kind: 'broad_jump_burpee', loopSec: 3.3 },
   },
   {
     id: 'lateral_hop_burpee',
@@ -7841,7 +7841,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Deck Drop', 'Pop Up', 'Lateral Clear', 'Opposite Drop'],
     focusY: 0.82,
     cameraRadius: 4.8,
-    motion: { family: 'spatial_athletic', kind: 'burpee_variant', lateral: true, loopSec: 2.3 },
+    motion: { family: 'spatial_athletic', kind: 'lateral_hop_burpee', loopSec: 6.2 },
   },
   {
     id: 'cross_body_mountain_climber',
@@ -7869,12 +7869,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Plank Set', 'Left Cross', 'Switch', 'Right Cross'],
     focusY: 0.52,
     cameraRadius: 4.5,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'mountain_climber_variant',
-      variant: 1,
-      loopSec: 1.4,
-    },
+    motion: { family: 'spatial_athletic', kind: 'cross_body_mountain_climber', loopSec: 1.7 },
   },
   {
     id: 'seal_jacks',

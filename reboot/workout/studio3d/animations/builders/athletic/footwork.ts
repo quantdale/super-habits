@@ -358,7 +358,7 @@ export function plantFoot(
 }
 
 /** Shortens the way to a swinging foot so the leg is never asked to stretch. */
-function keepFootInReach(pose: RigPose, side: Side) {
+export function keepFootInReach(pose: RigPose, side: Side) {
   const hip = solveHip(pose, side);
   const excess = legLength(pose, side, hip) - LEG;
   if (excess <= 0) return;
