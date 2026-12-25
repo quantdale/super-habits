@@ -2739,14 +2739,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     ],
     focusY: 0.88,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_505_turnaround_brake',
-      equip: 'none',
-      rom: 1.05,
-      variant: 0,
-      loopSec: 2.3,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'alleyTurn' },
   },
 
   // --- 2D. Semi-Open Diagonal Weight-Transfer Inside-Out & Inside-In Forehands (6) ---
@@ -4022,14 +4015,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     ],
     focusY: 0.94,
     cameraRadius: 4.2,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_tall_to_low_snapdown',
-      equip: 'none',
-      rom: 1.02,
-      variant: 1,
-      loopSec: 2.6,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'serveLanding' },
   },
 
   // --- 2I. Drop-Step Overhead Smash & Pro Spider / Baseline Recovery (6) ---
@@ -4270,14 +4256,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     ],
     focusY: 0.9,
     cameraRadius: 4.4,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_lateral_bound_deadstop_stick',
-      equip: 'none',
-      rom: 1.04,
-      variant: 0,
-      loopSec: 2.6,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'coneBound' },
   },
 ] as const satisfies readonly AthleticRacketExerciseSpec[];
 

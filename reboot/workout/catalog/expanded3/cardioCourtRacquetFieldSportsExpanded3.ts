@@ -2592,12 +2592,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Load Inside', 'Lateral Bound', 'Sidewall Stick', 'Rebound Across'],
     focusY: 0.92,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_lateral_bound_deadstop_stick',
-      variant: 0,
-      loopSec: 2.4,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'sidewallBounds' },
   },
   {
     id: 'squash_service_box_box_drill_ghosting',
@@ -3093,12 +3088,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Sell Angle', 'High Sweep Bound', 'Wide Stick', 'Counter Bound'],
     focusY: 0.93,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_lateral_bound_deadstop_stick',
-      variant: 1,
-      loopSec: 2.3,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'euroBound' },
   },
   {
     id: 'basketball_pro_hop_two_foot_paint_split_land',
@@ -3168,13 +3158,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Drive Line', 'Veer Into Lane', 'Brace Plant', 'Outside Shield'],
     focusY: 0.92,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_lateral_bound_deadstop_stick',
-      variant: 0,
-      rom: 0.92,
-      loopSec: 2.2,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'veerStep' },
   },
   {
     id: 'basketball_spin_move_180_gather_jump_stop',
@@ -3898,12 +3882,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Air Catch', 'Zero-Step Stick', 'Lateral Cut', 'Seam Burst'],
     focusY: 0.92,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_45deg_plant_and_cut',
-      variant: 1,
-      loopSec: 2.2,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'zeroStep' },
   },
   {
     id: 'handball_one_two_body_feint_crossover_drive',
@@ -4057,12 +4036,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Hard Lead', 'Drop Hips', 'Two-Foot Stick', 'Choose Pivot'],
     focusY: 0.91,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_tall_to_low_snapdown',
-      variant: 0,
-      loopSec: 2.2,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'netballStop' },
   },
   {
     id: 'netball_single_leg_hurdle_hop_and_stick_acl',
@@ -4368,12 +4342,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Press Gap', 'Lateral Jump-Cut', 'Square Stick', 'Hit Daylight'],
     focusY: 0.92,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_45deg_plant_and_cut',
-      variant: 0,
-      loopSec: 2.3,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'jumpCut' },
   },
   {
     id: 'gridiron_rb_three_cone_l_drill_combine_cut',
@@ -4439,12 +4408,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Drive Right', 'Low Shin Plant', 'Drive Left', 'Stick Cut'],
     focusY: 0.88,
     cameraRadius: 4.6,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_505_turnaround_brake',
-      variant: 0,
-      loopSec: 2.4,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'proShuttle' },
   },
   {
     id: 'gridiron_wr_rocker_step_press_release_burst',
@@ -4717,12 +4681,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Fix Inside', 'Outside Plant', 'Sidestep Bound', 'Transfer & Go'],
     focusY: 0.92,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_45deg_plant_and_cut',
-      variant: 1,
-      loopSec: 2.3,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'rugbySidestep' },
   },
   {
     id: 'rugby_spin_pass_on_the_run_rotational_sweep',
@@ -4863,12 +4822,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['20m Surge', 'Lateral Fold', 'Outside Turn', 'Reload Base'],
     focusY: 0.92,
     cameraRadius: 4.8,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_505_turnaround_brake',
-      variant: 1,
-      loopSec: 2.5,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'bronco' },
   },
 
   // --- 3C. Lacrosse Split-Dodge, Roll-Dodge, Crease-Cut & Time-and-Room Crank (4) ---
@@ -4902,13 +4856,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Press Downhill', 'Outside Plant', 'Split & Switch', 'Gain Topside'],
     focusY: 0.92,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_45deg_plant_and_cut',
-      variant: 0,
-      rom: 1.04,
-      loopSec: 2.3,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'splitDodge' },
   },
   {
     id: 'lacrosse_roll_dodge_inside_foot_seal_pivot',
@@ -5260,13 +5208,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Pre-Ball Split', 'Inside Push', 'Wide Edge Bound', 'Quiet Stick'],
     focusY: 0.92,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_lateral_bound_deadstop_stick',
-      variant: 0,
-      rom: 1.05,
-      loopSec: 2.3,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'keeperBound' },
   },
   {
     id: 'cricket_batter_front_foot_cover_drive_stride',

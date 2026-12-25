@@ -3184,12 +3184,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Approach', 'Drop Plant', 'Inside Chop', 'Exit Burst'],
     focusY: 0.9,
     cameraRadius: 4.8,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_45deg_plant_and_cut',
-      variant: 0,
-      loopSec: 2.4,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'soccerInside' },
   },
   {
     id: 'soccer_outside_cut_breakaway',
@@ -3217,12 +3212,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Feint Dip', 'Inside Push', 'Outside Cut', 'Accelerate'],
     focusY: 0.9,
     cameraRadius: 4.8,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_45deg_plant_and_cut',
-      variant: 1,
-      loopSec: 2.4,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'soccerOutside' },
   },
   {
     id: 'soccer_cruyff_turn_footwork',
@@ -3886,12 +3876,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Gather', 'Step Cut L', 'Cross Bound R', 'Rise Finish'],
     focusY: 0.92,
     cameraRadius: 4.8,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_lateral_bound_deadstop_stick',
-      variant: 0,
-      loopSec: 2.3,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'euroStep' },
   },
   {
     id: 'basketball_jab_step_first_step_burst',
@@ -4218,12 +4203,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Lateral Drive', 'Edge Brake', 'Explode Back', 'Accelerate'],
     focusY: 0.88,
     cameraRadius: 4.9,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_505_turnaround_brake',
-      variant: 0,
-      loopSec: 2.4,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'hockeyStop' },
   },
   {
     id: 'kayak_rotational_paddle_pull',

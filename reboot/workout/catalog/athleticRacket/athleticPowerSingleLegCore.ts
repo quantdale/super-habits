@@ -38,12 +38,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['Tall Extension', 'Fast Pull-Down', 'Locked Stick', 'Reset Tall'],
     focusY: 0.9,
     cameraRadius: 4.1,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_tall_to_low_snapdown',
-      variant: 0,
-      equip: 'none',
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'snapDownStick' },
   },
   {
     id: 'ath_racket_dec_tall_to_low_3sec_iso_brake',
@@ -78,13 +73,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['Set Base', 'Lock Angles', 'Hold Stiffness', 'Sustain Brace'],
     focusY: 0.84,
     cameraRadius: 4.0,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_tall_to_low_snapdown',
-      variant: 0,
-      equip: 'none',
-      isHold: true,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'snapDownHold' },
   },
   {
     id: 'ath_racket_dec_tall_to_low_max_drop_snapdown',
@@ -118,14 +107,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['Max Tiptoe Reach', 'Overspeed Drop', 'Deep Court Stick', 'Rebound Reset'],
     focusY: 0.9,
     cameraRadius: 4.1,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_tall_to_low_snapdown',
-      variant: 0,
-      equip: 'none',
-      rom: 1.12,
-      loopSec: 2.1,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'maxSnapDown' },
   },
   {
     id: 'ath_racket_dec_overhead_dowel_drop_squat_brake',
@@ -199,12 +181,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['High Ball Reach', 'Violent Pull-Down', 'Anterior Brace Stick', 'Return Tall'],
     focusY: 0.9,
     cameraRadius: 4.1,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_tall_to_low_snapdown',
-      variant: 0,
-      equip: 'medicine_ball',
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'ballSnapDown' },
   },
   {
     id: 'ath_racket_dec_medball_snapdown_iso_catch',
@@ -239,13 +216,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['Anchor Feet', 'Front-Load Brace', 'Sustain Stiffness', 'Hold Alignment'],
     focusY: 0.85,
     cameraRadius: 4.0,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_tall_to_low_snapdown',
-      variant: 0,
-      equip: 'medicine_ball',
-      isHold: true,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'ballSnapHold' },
   },
   {
     id: 'ath_racket_dec_dumbbell_eccentric_snapdown',
@@ -279,12 +250,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['Loaded Tiptoe', 'Fast Drop', 'High-Force Brake', 'Controlled Stand'],
     focusY: 0.88,
     cameraRadius: 4.1,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_tall_to_low_snapdown',
-      variant: 0,
-      equip: 'dumbbells',
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'dumbbellSnapDown' },
   },
   {
     id: 'ath_racket_dec_single_leg_tall_to_low_snapdown',
@@ -319,12 +285,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['Bilateral Reach', '2-to-1 Drop', 'Single-Leg Freeze', 'Re-Center Tall'],
     focusY: 0.88,
     cameraRadius: 4.1,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_tall_to_low_snapdown',
-      variant: 1,
-      equip: 'none',
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'oneLegSnapDown' },
   },
   {
     id: 'ath_racket_dec_single_leg_snapdown_3sec_stick',
@@ -360,13 +321,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['Plant Tripod', 'Level Pelvis', 'Lock Unilateral Iso', 'Hold Quietly'],
     focusY: 0.84,
     cameraRadius: 4.0,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_tall_to_low_snapdown',
-      variant: 1,
-      equip: 'none',
-      isHold: true,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'oneLegSnapHold' },
   },
   {
     id: 'ath_racket_dec_medball_single_leg_snapdown',
@@ -401,12 +356,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['Overhead Load', 'Fast 2-to-1 Pull', 'Loaded Single Stick', 'Stand Reset'],
     focusY: 0.88,
     cameraRadius: 4.1,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_tall_to_low_snapdown',
-      variant: 1,
-      equip: 'medicine_ball',
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'ballOneLegSnapDown' },
   },
   {
     id: 'ath_racket_dec_reactive_split_stance_drop_switch',
@@ -483,12 +433,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['Inside Hip Load', 'Lateral Flight', '3s Right Hip Stick', 'Controlled Reset'],
     focusY: 0.86,
     cameraRadius: 4.4,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_lateral_bound_deadstop_stick',
-      variant: 0,
-      equip: 'none',
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'boundStick' },
   },
   {
     id: 'ath_racket_dec_lateral_skater_deadstop_stick_left',
@@ -523,12 +468,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['Right Leg Push', 'Horizontal Flight', '3s Left Hip Stick', 'Return Base'],
     focusY: 0.86,
     cameraRadius: 4.4,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_lateral_bound_deadstop_stick',
-      variant: 1,
-      equip: 'none',
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'boundStick', left: true },
   },
   {
     id: 'ath_racket_dec_wide_court_cone_lateral_bound_stick_right',
@@ -562,13 +502,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['Deep Launch Coil', 'Max Lateral Span', 'Sideline Brake Stick', 'Recover Inside'],
     focusY: 0.86,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_lateral_bound_deadstop_stick',
-      variant: 0,
-      equip: 'none',
-      rom: 1.12,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'wideBound' },
   },
   {
     id: 'ath_racket_dec_wide_court_cone_lateral_bound_stick_left',
@@ -603,13 +537,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['Load Right Edge', 'Wide Cone Flight', 'Left Sideline Stick', 'Reset Center'],
     focusY: 0.86,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_lateral_bound_deadstop_stick',
-      variant: 1,
-      equip: 'none',
-      rom: 1.12,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'wideBound', left: true },
   },
   {
     id: 'ath_racket_dec_outer_hip_landing_iso_brake',
@@ -645,13 +573,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['Set Skater Catch', 'Inward Trunk Lean', 'Outer-Hip Iso', 'Sustain Vector'],
     focusY: 0.82,
     cameraRadius: 4.2,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_lateral_bound_deadstop_stick',
-      variant: 0,
-      equip: 'none',
-      isHold: true,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'landingHold' },
   },
   {
     id: 'ath_racket_dec_medball_lateral_bound_deadstop_right',
@@ -686,12 +608,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['Loaded Push-Off', 'Ball-Centered Flight', 'Right Hip Brake', 'Return Bound'],
     focusY: 0.86,
     cameraRadius: 4.4,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_lateral_bound_deadstop_stick',
-      variant: 0,
-      equip: 'medicine_ball',
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'ballBound' },
   },
   {
     id: 'ath_racket_dec_medball_lateral_bound_deadstop_left',
@@ -731,12 +648,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     ],
     focusY: 0.86,
     cameraRadius: 4.4,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_lateral_bound_deadstop_stick',
-      variant: 1,
-      equip: 'medicine_ball',
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'ballBound', left: true },
   },
   {
     id: 'ath_racket_dec_band_tension_lateral_bound_stick_right',
@@ -770,12 +682,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['Set Band Tension', 'Lateral Leap', 'Right Stick Brace', 'Return Across'],
     focusY: 0.86,
     cameraRadius: 4.4,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_lateral_bound_deadstop_stick',
-      variant: 0,
-      equip: 'band_hands',
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'bandBound' },
   },
   {
     id: 'ath_racket_dec_band_tension_lateral_bound_stick_left',
@@ -810,12 +717,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['Tension Load', 'Leftward Flight', 'Left Hip Stick', 'Reset Stance'],
     focusY: 0.86,
     cameraRadius: 4.4,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_lateral_bound_deadstop_stick',
-      variant: 1,
-      equip: 'band_hands',
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'bandBound', left: true },
   },
   {
     id: 'ath_racket_dec_mini_hurdle_single_leg_lateral_stick',
@@ -890,12 +792,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['Approach Burst', 'Penultimate Drop', '45° Right Plant', 'Diagonal Exit'],
     focusY: 0.88,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_45deg_plant_and_cut',
-      variant: 0,
-      equip: 'none',
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'diagonalCutFast' },
   },
   {
     id: 'ath_racket_dec_45deg_outside_plant_cut_left',
@@ -930,12 +827,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['Entry Stride', 'COM Lowering', '45° Left Plant', 'Re-Accelerate'],
     focusY: 0.88,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_45deg_plant_and_cut',
-      variant: 1,
-      equip: 'none',
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'diagonalCutFast', left: true },
   },
   {
     id: 'ath_racket_dec_45deg_plant_inward_lean_iso',
@@ -971,13 +863,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['Wide Foot Set', 'Diagonal Shin Angle', 'Hold Cut Vector', 'Sustain Stiffness'],
     focusY: 0.82,
     cameraRadius: 4.2,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_45deg_plant_and_cut',
-      variant: 0,
-      equip: 'none',
-      isHold: true,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'diagonalCutHold' },
   },
   {
     id: 'ath_racket_dec_medball_45deg_plant_and_cut',
@@ -1012,12 +898,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['Loaded Approach', 'Low Brake Drop', 'Ball-Steered Cut', 'Explosive Drive'],
     focusY: 0.88,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_45deg_plant_and_cut',
-      variant: 0,
-      equip: 'medicine_ball',
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'diagonalCutBall' },
   },
   {
     id: 'ath_racket_dec_505_low_com_turnaround_brake_right',
@@ -1052,12 +933,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['Entry Sprint', 'Penultimate Brake', '180° Right Plant', 'Reverse Acceleration'],
     focusY: 0.84,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_505_turnaround_brake',
-      variant: 0,
-      equip: 'none',
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'turnBrake' },
   },
   {
     id: 'ath_racket_dec_505_low_com_turnaround_brake_left',
@@ -1092,12 +968,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['Sideline Sprint', 'Inside Check Step', '180° Left Plant', 'Explode Center'],
     focusY: 0.84,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_505_turnaround_brake',
-      variant: 1,
-      equip: 'none',
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'turnBrake', left: true },
   },
   {
     id: 'ath_racket_dec_505_penultimate_short_shuttle_brake',
@@ -1132,13 +1003,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['Quick Approach', '1-2 Check Plant', 'Low Line Turn', 'Snap Return'],
     focusY: 0.84,
     cameraRadius: 4.3,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_505_turnaround_brake',
-      variant: 0,
-      equip: 'none',
-      rom: 0.82,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'shortTurn' },
   },
   {
     id: 'ath_racket_dec_505_turnaround_line_plant_iso',
@@ -1174,13 +1039,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['Set Wide Base', 'Drop Low COM', 'Hold 45° Shin', 'Sustain Push Vector'],
     focusY: 0.78,
     cameraRadius: 4.2,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_505_turnaround_brake',
-      variant: 0,
-      equip: 'none',
-      isHold: true,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'turnHold' },
   },
   {
     id: 'ath_racket_dec_medball_505_turnaround_brake',
@@ -1215,12 +1074,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['Loaded Sprint', 'Heavy Check Drop', '180° Ball Brake', 'Explosive Exit'],
     focusY: 0.84,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_505_turnaround_brake',
-      variant: 0,
-      equip: 'medicine_ball',
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'ballTurn' },
   },
   {
     id: 'ath_racket_dec_net_closeout_stutter_brake',

@@ -755,7 +755,7 @@ export const oneLegStick = (more: Patch = {}): Patch => ({
   arch: 0,
   look: [0, -6],
   L: plant(-0.04, 0.02, -4),
-  R: leg([10, -46], [180, -34], 'ankle'),
+  R: leg([10, -50], [178, -14], 'ankle'),
   r: aim(150, -46, 0.9),
   l: aim(-150, -46, 0.9),
   ...more,

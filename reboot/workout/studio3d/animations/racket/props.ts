@@ -185,6 +185,11 @@ export const footBand =
     positionBandBetween(eq.use('resistanceBand'), ends);
   };
 
+/** Band pulled taut between the fists. */
+export const handBand: Prop = ({ eq, hand }) => {
+  positionBandBetween(eq.use('resistanceBand'), [hand('r'), hand('l')]);
+};
+
 /** Band round the upper back, under the armpits, with an end in each fist. */
 export const backBand: Prop = ({ eq, pose, right, left, hand }) => {
   const around = (sideways: number, forward: number) =>
