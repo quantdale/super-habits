@@ -2550,9 +2550,9 @@ export const CORE_EXPANDED2_SPECS = [
     commonMistake:
       'Doing a straight-ahead crunch instead of rolling diagonally onto the planted elbow.',
     phaseLabels: ['Pack Shoulder', 'Drive Heel', 'Prop Elbow', 'Control Back'],
-    focusY: 0.48,
-    cameraRadius: 3.2,
-    motion: { family: 'kb_strongman_gym', kind: 'kb_tgu_floor' },
+    focusY: 0.62,
+    cameraRadius: 3.35,
+    motion: { family: 'kb_strongman_gym', kind: 'get_up_to_elbow' },
   },
   {
     id: 'tgu_post_to_hand',
@@ -2581,9 +2581,9 @@ export const CORE_EXPANDED2_SPECS = [
     commonMistake:
       'Slumping into the planted shoulder or letting the straight leg lift off the floor.',
     phaseLabels: ['Roll to Elbow', 'Post Tall Hand', 'Chest Proud', 'Reverse Down'],
-    focusY: 0.56,
-    cameraRadius: 3.2,
-    motion: { family: 'kb_strongman_gym', kind: 'kb_tgu_floor' },
+    focusY: 0.62,
+    cameraRadius: 3.35,
+    motion: { family: 'kb_strongman_gym', kind: 'get_up_to_hand' },
   },
   {
     id: 'tgu_high_hip_bridge',
@@ -2612,9 +2612,9 @@ export const CORE_EXPANDED2_SPECS = [
     commonMistake:
       'Lifting the hips only an inch off the floor or letting the bell drift forward of the shoulder.',
     phaseLabels: ['Tall Post', 'Drive Bridge', 'Stack Vertical', 'Lower Controlled'],
-    focusY: 0.62,
-    cameraRadius: 3.3,
-    motion: { family: 'kb_strongman_gym', kind: 'kb_tgu_bridge' },
+    focusY: 0.6,
+    cameraRadius: 3.28,
+    motion: { family: 'kb_strongman_gym', kind: 'get_up_bridge' },
   },
   {
     id: 'tgu_leg_sweep_to_kneel',
@@ -2642,9 +2642,9 @@ export const CORE_EXPANDED2_SPECS = [
       'Exhale as you sweep the leg cleanly into position and inhale as you hinge upright to half-kneel.',
     commonMistake: 'Dragging the knee across the floor or landing with the back shin misaligned.',
     phaseLabels: ['High Bridge', 'Sweep Leg', 'Hinge Tall', 'Thread Back'],
-    focusY: 0.68,
-    cameraRadius: 3.3,
-    motion: { family: 'kb_strongman_gym', kind: 'kb_tgu_bridge' },
+    focusY: 0.66,
+    cameraRadius: 3.41,
+    motion: { family: 'kb_strongman_gym', kind: 'get_up_sweep' },
   },
   {
     id: 'tgu_half_get_up',
@@ -2673,9 +2673,9 @@ export const CORE_EXPANDED2_SPECS = [
     commonMistake:
       'Rushing through the transitions so elbow, hand, and bridge blur into one sloppy heave.',
     phaseLabels: ['Roll Elbow', 'Post Hand', 'High Bridge', 'Reverse All'],
-    focusY: 0.58,
-    cameraRadius: 3.3,
-    motion: { family: 'kb_strongman_gym', kind: 'kb_tgu_bridge' },
+    focusY: 0.62,
+    cameraRadius: 3.35,
+    motion: { family: 'kb_strongman_gym', kind: 'half_get_up' },
   },
   {
     id: 'tgu_kneel_to_stand_overhead',
@@ -2704,9 +2704,9 @@ export const CORE_EXPANDED2_SPECS = [
     commonMistake:
       'Leaning sideways away from the loaded arm or slamming the back knee down onto the mat.',
     phaseLabels: ['Tuck Toes', 'Brace Tall', 'Drive to Stand', 'Silent Step-Back'],
-    focusY: 1.02,
-    cameraRadius: 3.3,
-    motion: { family: 'kb_strongman_gym', kind: 'kb_tgu_kneel' },
+    focusY: 0.94,
+    cameraRadius: 3.47,
+    motion: { family: 'kb_strongman_gym', kind: 'get_up_stand' },
   },
   {
     id: 'tgu_bottoms_up_half',
@@ -2733,9 +2733,9 @@ export const CORE_EXPANDED2_SPECS = [
     breathingCue: 'Use calm, pressurized breaths behind maximum grip and abdominal irradiation.',
     commonMistake: 'Letting the wrist break backward or rushing the elbow-to-hand transition.',
     phaseLabels: ['Invert Bell', 'Crush Handle', 'Slow Post Up', 'Reverse Clean'],
-    focusY: 0.56,
-    cameraRadius: 3.2,
-    motion: { family: 'kb_strongman_gym', kind: 'kb_tgu_floor' },
+    focusY: 0.62,
+    cameraRadius: 3.35,
+    motion: { family: 'kb_strongman_gym', kind: 'get_up_half_inverted' },
   },
   {
     id: 'tgu_bottoms_up_kneel_press',
@@ -2764,9 +2764,9 @@ export const CORE_EXPANDED2_SPECS = [
       'Take slow nasal inhales and steady pursed-lip exhales without disturbing the inverted bell.',
     commonMistake: 'Flaring the lower ribs forward to balance the inverted weight.',
     phaseLabels: ['Tall Kneel', 'Invert Bell', 'Stack Ribs', 'Hold Still'],
-    focusY: 0.96,
-    cameraRadius: 3.2,
-    motion: { family: 'kb_strongman_gym', kind: 'kb_tgu_kneel', isHold: true },
+    focusY: 0.6,
+    cameraRadius: 2.5,
+    motion: { family: 'kb_strongman_gym', kind: 'half_kneel_inverted_hold', isHold: true },
   },
   {
     id: 'tgu_sandbag_shoulder_get_up',
@@ -2794,9 +2794,9 @@ export const CORE_EXPANDED2_SPECS = [
       'Lock in a strong 360-degree abdominal brace before each transition and exhale cleanly as you stand.',
     commonMistake: 'Folding sideways under the sandbag weight during the leg sweep or stand-up.',
     phaseLabels: ['Load Shoulder', 'Post & Sweep', 'Drive Stand', 'Control Down'],
-    focusY: 0.66,
-    cameraRadius: 3.3,
-    motion: { family: 'kb_strongman_gym', kind: 'strongman_sandbag_load', equip: 'sandbag' },
+    focusY: 0.68,
+    cameraRadius: 3.29,
+    motion: { family: 'kb_strongman_gym', kind: 'sandbag_get_up' },
   },
   {
     id: 'tgu_dumbbell_get_up',
@@ -2825,9 +2825,9 @@ export const CORE_EXPANDED2_SPECS = [
     commonMistake:
       'Letting the dumbbell drift forward over the face or bending the loaded elbow mid-rep.',
     phaseLabels: ['Roll & Post', 'Bridge Sweep', 'Half-Kneel Stand', 'Reverse Floor'],
-    focusY: 0.58,
-    cameraRadius: 3.3,
-    motion: { family: 'kb_strongman_gym', kind: 'kb_tgu_floor', equip: 'dumbbell_single' },
+    focusY: 0.84,
+    cameraRadius: 3.71,
+    motion: { family: 'kb_strongman_gym', kind: 'dumbbell_get_up' },
   },
   {
     id: 'kb_arm_bar_core_rotation',
@@ -2856,9 +2856,9 @@ export const CORE_EXPANDED2_SPECS = [
     commonMistake:
       'Letting the shoulder pop forward out of its socket or letting the bell drift off vertical.',
     phaseLabels: ['Pack Vertical', 'Roll Across', 'Breathe & Hold', 'Roll Flat'],
-    focusY: 0.44,
-    cameraRadius: 3.2,
-    motion: { family: 'kb_strongman_gym', kind: 'kb_arm_bar' },
+    focusY: 0.68,
+    cameraRadius: 3.47,
+    motion: { family: 'kb_strongman_gym', kind: 'arm_bar_roll' },
   },
   {
     id: 'kb_bent_arm_bar_sweep',
@@ -2887,9 +2887,9 @@ export const CORE_EXPANDED2_SPECS = [
     commonMistake:
       'Letting the wrist tilt sideways instead of keeping the forearm completely vertical.',
     phaseLabels: ['Set Arm Bar', 'Pull Elbow Down', 'Pause Vertical', 'Press Lockout'],
-    focusY: 0.44,
-    cameraRadius: 3.2,
-    motion: { family: 'kb_strongman_gym', kind: 'kb_arm_bar' },
+    focusY: 0.68,
+    cameraRadius: 3.43,
+    motion: { family: 'kb_strongman_gym', kind: 'bent_arm_bar' },
   },
   {
     id: 'kb_front_rack_windmill',
@@ -2917,9 +2917,9 @@ export const CORE_EXPANDED2_SPECS = [
       'Inhale into a braced ribcage during the lateral hinge and exhale forcefully rising tall.',
     commonMistake: 'Collapsing the racked elbow downward or folding forward over the front thigh.',
     phaseLabels: ['Tight Rack', 'Shift Back Hip', 'Slide Free Hand', 'Drive Upright'],
-    focusY: 0.96,
-    cameraRadius: 3.3,
-    motion: { family: 'kb_strongman_gym', kind: 'kb_windmill' },
+    focusY: 0.78,
+    cameraRadius: 3.0,
+    motion: { family: 'kb_strongman_gym', kind: 'rack_windmill' },
   },
   {
     id: 'kb_bottoms_up_windmill',
@@ -2948,9 +2948,9 @@ export const CORE_EXPANDED2_SPECS = [
     commonMistake:
       'Rushing the descent and letting the wrist bend backward so the inverted bell dumps sideways.',
     phaseLabels: ['Crush Grip', 'Lock Inverted', 'Slow Hinge', 'Stand Balanced'],
-    focusY: 0.98,
-    cameraRadius: 3.3,
-    motion: { family: 'kb_strongman_gym', kind: 'kb_windmill' },
+    focusY: 1.0,
+    cameraRadius: 3.63,
+    motion: { family: 'kb_strongman_gym', kind: 'inverted_windmill' },
   },
   {
     id: 'kb_tall_kneeling_windmill',
@@ -2979,9 +2979,9 @@ export const CORE_EXPANDED2_SPECS = [
     commonMistake:
       'Dropping the chest straight down without rotating the torso gently open toward the overhead bell.',
     phaseLabels: ['Tall Lockout', 'Hinge Sideways', 'Pause Low', 'Return Tall'],
-    focusY: 0.88,
-    cameraRadius: 3.2,
-    motion: { family: 'kb_strongman_gym', kind: 'kb_tgu_kneel' },
+    focusY: 0.8,
+    cameraRadius: 2.84,
+    motion: { family: 'kb_strongman_gym', kind: 'tall_kneel_windmill' },
   },
   {
     id: 'kb_dumbbell_windmill',
@@ -3010,9 +3010,9 @@ export const CORE_EXPANDED2_SPECS = [
     commonMistake:
       'Collapsing the chest toward the floor instead of rotating open beneath the vertical dumbbell.',
     phaseLabels: ['Lock Overhead', 'Load Rear Hip', 'Glide Shin', 'Drive Tall'],
-    focusY: 0.96,
-    cameraRadius: 3.3,
-    motion: { family: 'kb_strongman_gym', kind: 'kb_windmill', equip: 'dumbbell_single' },
+    focusY: 0.94,
+    cameraRadius: 3.46,
+    motion: { family: 'kb_strongman_gym', kind: 'dumbbell_windmill' },
   },
   {
     id: 'kb_side_press_core',
@@ -3041,9 +3041,9 @@ export const CORE_EXPANDED2_SPECS = [
     commonMistake:
       'Leaning backward into lumbar hyperextension instead of shifting cleanly into the frontal plane.',
     phaseLabels: ['Rack & Brace', 'Shift Lateral', 'Press Vertical', 'Stand Tall'],
-    focusY: 0.96,
-    cameraRadius: 3.3,
-    motion: { family: 'kb_strongman_gym', kind: 'kb_bent_press' },
+    focusY: 1.02,
+    cameraRadius: 3.45,
+    motion: { family: 'kb_strongman_gym', kind: 'side_press' },
   },
   {
     id: 'kb_two_hands_anyhow_core',
@@ -3072,9 +3072,9 @@ export const CORE_EXPANDED2_SPECS = [
     commonMistake:
       'Letting the overhead arm bend or drift off vertical while reaching for the second bell.',
     phaseLabels: ['Bent Press Lock', 'Grip Second Bell', 'Brace Obliques', 'Stand Double'],
-    focusY: 0.98,
-    cameraRadius: 3.4,
-    motion: { family: 'kb_strongman_gym', kind: 'kb_bent_press', equip: 'kettlebell_dual' },
+    focusY: 0.92,
+    cameraRadius: 3.54,
+    motion: { family: 'kb_strongman_gym', kind: 'two_hands_anyhow_to_rack' },
   },
   {
     id: 'kb_bottoms_up_bent_press',
@@ -3102,9 +3102,9 @@ export const CORE_EXPANDED2_SPECS = [
     commonMistake:
       'Letting the forearm tilt away from vertical, causing the bottoms-up bell to topple.',
     phaseLabels: ['Bottoms-Up Rack', 'Slow Wedge', 'Lock Vertical', 'Stand Steady'],
-    focusY: 0.96,
-    cameraRadius: 3.3,
-    motion: { family: 'kb_strongman_gym', kind: 'kb_bent_press' },
+    focusY: 1.0,
+    cameraRadius: 3.62,
+    motion: { family: 'kb_strongman_gym', kind: 'inverted_bent_press' },
   },
   {
     id: 'kb_figure_eight_to_hold',
@@ -3133,8 +3133,8 @@ export const CORE_EXPANDED2_SPECS = [
       'Rounding the lower back during the low pass or banging the bell harshly into the chest.',
     phaseLabels: ['Hinge Pass', 'Switch Behind', 'Snap to Catch', 'Freeze Core'],
     focusY: 0.78,
-    cameraRadius: 3.2,
-    motion: { family: 'kb_strongman_gym', kind: 'kb_figure_8' },
+    cameraRadius: 2.95,
+    motion: { family: 'kb_strongman_gym', kind: 'figure_eight_to_rack' },
   },
   {
     id: 'kb_split_stance_anti_rotation_halo',
@@ -3167,9 +3167,9 @@ export const CORE_EXPANDED2_SPECS = [
     commonMistake:
       'Arching the lower back or letting the front knee wobble side to side during the orbit.',
     phaseLabels: ['Split Stance', 'Orbit Right', 'Dip Behind', 'Lock Center'],
-    focusY: 1.0,
-    cameraRadius: 3.1,
-    motion: { family: 'kb_strongman_gym', kind: 'kb_halo' },
+    focusY: 0.88,
+    cameraRadius: 3.3,
+    motion: { family: 'kb_strongman_gym', kind: 'split_stance_halo' },
   },
   {
     id: 'kb_seated_z_halo',
@@ -3196,9 +3196,9 @@ export const CORE_EXPANDED2_SPECS = [
       'Inhale across the front pass and exhale smoothly as the bell clears behind the head.',
     commonMistake: 'Slumping backward onto the tailbone as the kettlebell orbits behind the skull.',
     phaseLabels: ['Sit Tall V', 'Circle Tight', 'Clear Behind', 'Alternate Loop'],
-    focusY: 0.78,
-    cameraRadius: 3.1,
-    motion: { family: 'kb_strongman_gym', kind: 'kb_halo' },
+    focusY: 0.46,
+    cameraRadius: 2.5,
+    motion: { family: 'kb_strongman_gym', kind: 'seated_halo' },
   },
   {
     id: 'mace_gravedigger_chop',

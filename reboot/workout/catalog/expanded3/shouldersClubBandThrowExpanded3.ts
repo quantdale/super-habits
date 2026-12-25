@@ -1686,24 +1686,19 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
       'rotator-cuff',
     ],
     description:
-      'Holds an unstable bottoms-up or band-looped kettlebell locked overhead so every micro-sway demands instantaneous 360-degree rotator-cuff centering.',
+      'Two kettlebells swing on bands from the ends of a stick held locked overhead, so every small sway has to be answered by the shoulders.',
     formCues: [
-      'Press the unstable bell to full vertical overhead lockout with biceps stacked beside your ear.',
-      'Pack the scapula into upward rotation and elevate gently without hyperextending the lower back.',
-      'Dampen chaotic bell oscillations immediately through reflex shoulder-cuff stiffness rather than chasing with arm bends.',
+      'Press the stick to full lockout with the bells hanging still and the arms beside your ears.',
+      'Reach tall through both shoulder blades without arching the lower back.',
+      'Let the bells swing and answer them with stiff shoulders, never with bent elbows.',
     ],
     breathingCue: 'Breathe slowly behind a 360-degree abdominal cylinder during the overhead hold.',
     commonMistake:
-      'Unlocking the elbow when the bell trembles instead of keeping a stacked vertical bone column.',
+      'Unlocking the elbows when the bells start to swing instead of keeping both arms stacked.',
     phaseLabels: ['PRESS TO LOCKOUT', 'STACK OVER EAR', 'DAMPEN OSCILLATION', 'RACK SAFELY'],
-    focusY: 1.28,
-    cameraRadius: 3.45,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'kb_bottoms_up',
-      equip: 'kettlebell_single',
-      isHold: true,
-    },
+    focusY: 0.96,
+    cameraRadius: 3.28,
+    motion: { family: 'kb_strongman_gym', kind: 'hanging_bell_hold', isHold: true },
   },
   {
     id: 'tall_kneeling_band_overhead_pulse_stabilization',

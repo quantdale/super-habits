@@ -1676,13 +1676,9 @@ export const BACK_EXPANDED2_SPECS = [
       'Sharp explosive exhale driving hips and elbows up, inhale descending to the floor.',
     commonMistake: 'Avoid muscling the bell up with the arms before hip extension completes.',
     phaseLabels: ['LOWER TO FLOOR', 'SUMO SET', 'EXPLOSIVE HIP DRIVE', 'HIGH-ELBOW PULL'],
-    focusY: 1.0,
-    cameraRadius: 3.35,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'oly_high_pull',
-      equip: 'kettlebell_goblet',
-    },
+    focusY: 0.82,
+    cameraRadius: 3.09,
+    motion: { family: 'kb_strongman_gym', kind: 'sumo_high_pull' },
   },
   {
     id: 'double_kettlebell_hang_high_pull',
@@ -1707,13 +1703,9 @@ export const BACK_EXPANDED2_SPECS = [
     breathingCue: 'Explosive exhale driving hips and elbows up, sharp inhale loading the hinge.',
     commonMistake: 'Do not lean far backward at the top of the high pull.',
     phaseLabels: ['HINGE LOAD', 'BOTTOM HIKE', 'HIP & TRAP DRIVE', 'HIGH-ELBOW APEX'],
-    focusY: 1.0,
-    cameraRadius: 3.35,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'oly_high_pull',
-      equip: 'kettlebell_dual',
-    },
+    focusY: 0.82,
+    cameraRadius: 3.06,
+    motion: { family: 'kb_strongman_gym', kind: 'double_hang_high_pull' },
   },
   {
     id: 'kettlebell_power_shrug',

@@ -120,6 +120,16 @@ import {
   type PulldownMachineStation,
   type WideNeutralBarProp,
 } from '@/reboot/workout/studio3d/equipmentPullProps';
+import {
+  buildFlagPole,
+  buildHeavyClub,
+  buildIndianClub,
+  buildSteelMace,
+  buildStrongmanYoke,
+  type FlagPoleProp,
+  type LeverProp,
+  type StrongmanYokeProp,
+} from '@/reboot/workout/studio3d/equipmentStrongman';
 
 /** Where the hips rest on `inclineBench`; its low and high settings turn about this point. */
 export const INCLINE_HIP = { y: 0.472, z: 0.145 } as const;
@@ -180,6 +190,14 @@ export type LazyStations = {
   wideNeutralBar: WideNeutralBarProp;
   bandPost: BandPostProp;
   pulldownMachine: PulldownMachineStation;
+  steelMace: LeverProp;
+  /** Second mace, for one in each hand */
+  steelMaceR: LeverProp;
+  heavyClub: LeverProp;
+  indianClubL: LeverProp;
+  indianClubR: LeverProp;
+  strongmanYoke: StrongmanYokeProp;
+  flagPole: FlagPoleProp;
 };
 
 export type LazyStationKey = keyof LazyStations;
@@ -306,6 +324,13 @@ const ALL_LAZY_KEYS: readonly LazyStationKey[] = [
   'wideNeutralBar',
   'bandPost',
   'pulldownMachine',
+  'steelMace',
+  'steelMaceR',
+  'heavyClub',
+  'indianClubL',
+  'indianClubR',
+  'strongmanYoke',
+  'flagPole',
 ];
 
 function createLazyStation<K extends LazyStationKey>(
@@ -420,6 +445,18 @@ function createLazyStation<K extends LazyStationKey>(
       return buildBandPost(m) as LazyStations[K];
     case 'pulldownMachine':
       return buildPulldownMachine(m) as LazyStations[K];
+    case 'steelMace':
+    case 'steelMaceR':
+      return buildSteelMace(m) as LazyStations[K];
+    case 'heavyClub':
+      return buildHeavyClub(m) as LazyStations[K];
+    case 'indianClubL':
+    case 'indianClubR':
+      return buildIndianClub(m) as LazyStations[K];
+    case 'strongmanYoke':
+      return buildStrongmanYoke(m) as LazyStations[K];
+    case 'flagPole':
+      return buildFlagPole(m) as LazyStations[K];
   }
 }
 

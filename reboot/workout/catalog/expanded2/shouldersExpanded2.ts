@@ -1719,13 +1719,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Letting the wrist bend back or leaning sideways to keep the inverted bell from tipping.',
     phaseLabels: ['LOCK INVERTED BELL', 'LEFT KNEE MARCH', 'PACKED BALANCE', 'RIGHT KNEE MARCH'],
-    focusY: 1.24,
-    cameraRadius: 3.45,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'kb_bottoms_up',
-      equip: 'kettlebell_single',
-    },
+    focusY: 1.06,
+    cameraRadius: 3.47,
+    motion: { family: 'kb_strongman_gym', kind: 'inverted_march' },
   },
   {
     id: 'kb_bottoms_up_tall_kneeling_press',
@@ -1837,14 +1833,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Letting the working shoulder shrug up toward the neck or hyperextending the lower back.',
     phaseLabels: ['PRESS TO TOP', 'PACK SHOULDER', 'INVERTED HOLD', 'SAFE LOWER'],
-    focusY: 1.28,
-    cameraRadius: 3.45,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'kb_bottoms_up',
-      equip: 'kettlebell_single',
-      isHold: true,
-    },
+    focusY: 1.04,
+    cameraRadius: 3.5,
+    motion: { family: 'kb_strongman_gym', kind: 'inverted_lockout_hold', isHold: true },
   },
   {
     id: 'kb_bottoms_up_dual_rack_press',
@@ -1914,13 +1905,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Letting the top hip collapse backward or letting the kettlebell drift out of vertical alignment.',
     phaseLabels: ['ROLL TO ARM BAR', 'VERTICAL LOWER', 'OPEN-CHEST PAUSE', 'PRESS TO CEILING'],
-    focusY: 0.48,
-    cameraRadius: 3.25,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'kb_arm_bar',
-      equip: 'kettlebell_single',
-    },
+    focusY: 0.68,
+    cameraRadius: 3.45,
+    motion: { family: 'kb_strongman_gym', kind: 'arm_bar_press' },
   },
   {
     id: 'kb_bent_knee_arm_bar_rotation',
@@ -1952,14 +1939,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Reaching the working shoulder upward off the ribcage instead of packing it down into the socket.',
     phaseLabels: ['SUPINE LOCKOUT', 'BENT-KNEE ROLL', 'DEEP CHEST OPEN', 'ROLL BACK SUPINE'],
-    focusY: 0.46,
-    cameraRadius: 3.25,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'kb_arm_bar',
-      equip: 'kettlebell_single',
-      archetype: 'mobility_flow',
-    },
+    focusY: 0.68,
+    cameraRadius: 3.45,
+    motion: { family: 'kb_strongman_gym', kind: 'bent_knee_arm_bar' },
   },
   {
     id: 'kb_arm_bar_screw_external_rotation',
@@ -1990,14 +1972,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Twisting only the wrist instead of rotating the entire humerus cleanly inside the shoulder socket.',
     phaseLabels: ['STACKED ARM BAR', 'EXTERNAL SCREW', 'CENTRATION PAUSE', 'INTERNAL SCREW'],
-    focusY: 0.48,
-    cameraRadius: 3.25,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'kb_arm_bar',
-      equip: 'kettlebell_single',
-      archetype: 'mobility_flow',
-    },
+    focusY: 0.68,
+    cameraRadius: 3.43,
+    motion: { family: 'kb_strongman_gym', kind: 'arm_bar_corkscrew' },
   },
   {
     id: 'kb_high_windmill_overhead',
@@ -2029,13 +2006,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Bending the torso directly sideways instead of pushing the loaded hip back into a clean hinge.',
     phaseLabels: ['LOCK OVERHEAD', 'HIP PUSH HINGE', 'BOTTOM STACK', 'DRIVE TO STAND'],
-    focusY: 1.18,
-    cameraRadius: 3.55,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'kb_windmill',
-      equip: 'kettlebell_single',
-    },
+    focusY: 0.94,
+    cameraRadius: 3.47,
+    motion: { family: 'kb_strongman_gym', kind: 'high_windmill' },
   },
   {
     id: 'kb_low_windmill_floor_reach',
@@ -2066,14 +2039,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Rounding the upper back downward toward the floor instead of rotating the chest open skyward.',
     phaseLabels: ['ANGLED STANCE', 'LOW BELL HINGE', 'FLOOR TOUCH PAUSE', 'STAND VERTICAL'],
-    focusY: 1.14,
-    cameraRadius: 3.55,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'kb_windmill',
-      equip: 'kettlebell_single',
-      rom: 0.9,
-    },
+    focusY: 0.82,
+    cameraRadius: 3.61,
+    motion: { family: 'kb_strongman_gym', kind: 'low_windmill' },
   },
   {
     id: 'kb_double_windmill_stacked',
@@ -2105,13 +2073,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Letting the top arm drift forward as the bottom bell pulls the ribcage downward.',
     phaseLabels: ['HIGH-LOW STACK', 'CONTROLLED HINGE', 'BOTTOM BALANCE', 'HIP DRIVE STAND'],
-    focusY: 1.18,
-    cameraRadius: 3.55,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'kb_windmill',
-      equip: 'kettlebell_dual',
-    },
+    focusY: 0.9,
+    cameraRadius: 3.61,
+    motion: { family: 'kb_strongman_gym', kind: 'double_windmill' },
   },
   {
     id: 'kb_half_kneeling_windmill',
@@ -2178,13 +2142,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Trying to press the bell sideways away from the body instead of dropping your torso beneath it.',
     phaseLabels: ['HIGH LAT RACK', 'WEDGE & CORKSCREW', 'ARM LOCK UNDER', 'STAND LOCKED OUT'],
-    focusY: 1.18,
-    cameraRadius: 3.55,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'kb_bent_press',
-      equip: 'kettlebell_single',
-    },
+    focusY: 0.94,
+    cameraRadius: 3.46,
+    motion: { family: 'kb_strongman_gym', kind: 'bent_press' },
   },
   {
     id: 'kb_two_hands_anyhow_press',
@@ -2214,13 +2174,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     breathingCue: 'Hold a tight trunk brace through the bottom transition; exhale standing tall.',
     commonMistake: 'Taking your eyes off the top kettlebell while reaching for the second bell.',
     phaseLabels: ['BENT PRESS LOCK', 'FLOOR BELL GRASP', 'DOUBLE STAND UP', 'OVERHEAD FINISH'],
-    focusY: 1.18,
-    cameraRadius: 3.55,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'kb_bent_press',
-      equip: 'kettlebell_single',
-    },
+    focusY: 0.92,
+    cameraRadius: 3.54,
+    motion: { family: 'kb_strongman_gym', kind: 'two_hands_anyhow' },
   },
   {
     id: 'kb_tall_kneeling_halo',
@@ -2328,14 +2284,10 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Swinging the bell wide in front of the face instead of keeping a tight, controlled shoulder path.',
     phaseLabels: ['HORN CLAMP SET', 'SLOW REAR ORBIT', 'BEHIND-HEAD PAUSE', 'SMOOTH RETURN'],
-    focusY: 1.24,
-    cameraRadius: 3.45,
+    focusY: 0.96,
+    cameraRadius: 3.28,
     spatialMotion: 'rotational',
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'kb_halo',
-      equip: 'kettlebell_goblet',
-    },
+    motion: { family: 'kb_strongman_gym', kind: 'halo' },
   },
   {
     id: 'kb_overhead_press_to_windmill',
@@ -2367,13 +2319,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Starting the windmill hinge before the overhead press has fully locked out and stabilized.',
     phaseLabels: ['STRICT PRESS UP', 'LOCK & EYE BELL', 'WINDMILL HINGE', 'STAND & RE-RACK'],
-    focusY: 1.2,
-    cameraRadius: 3.55,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'kb_windmill',
-      equip: 'kettlebell_single',
-    },
+    focusY: 0.94,
+    cameraRadius: 3.48,
+    motion: { family: 'kb_strongman_gym', kind: 'press_to_windmill' },
   },
   // =========================================================================
   // 3. THROWER'S TEN & CLINICAL ROTATOR CUFF / LABRUM / IMPINGEMENT REHAB
@@ -4059,14 +4007,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Reaching the shoulder far off the floor instead of letting the scapula anchor flat and centered.',
     phaseLabels: ['SUPINE VERTICAL', 'ANCHOR SCAPULA', 'CENTRATION HOLD', 'SAFE TWO-HAND LOWER'],
-    focusY: 0.48,
-    cameraRadius: 3.2,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'kb_arm_bar',
-      equip: 'kettlebell_single',
-      isHold: true,
-    },
+    focusY: 0.36,
+    cameraRadius: 2.5,
+    motion: { family: 'kb_strongman_gym', kind: 'supine_bell_hold', isHold: true },
   },
   {
     id: 'prone_blackburn_a_to_y_hold',

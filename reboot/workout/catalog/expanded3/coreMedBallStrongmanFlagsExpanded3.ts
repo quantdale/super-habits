@@ -1569,9 +1569,9 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     commonMistake:
       'Swinging the hips wildly side-to-side instead of letting the obliques control the figure-eight.',
     phaseLabels: ['Athletic Base', 'High-to-Low Loop', 'Center Whip', 'Opposite High Loop'],
-    focusY: 0.92,
-    cameraRadius: 3.2,
-    motion: { family: 'kb_strongman_gym', kind: 'kb_figure_8', equip: 'medicine_ball' },
+    focusY: 0.72,
+    cameraRadius: 2.68,
+    motion: { family: 'kb_strongman_gym', kind: 'medicine_ball_figure_eight' },
   },
   {
     id: 'mb_rot_split_stance_figure_eight_weave',
@@ -1678,9 +1678,9 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     commonMistake:
       'Poking the chin forward and flaring the ribs every time the medicine ball circles behind the neck.',
     phaseLabels: ['Rib-Lock Set', 'Side Pass', 'Rear Halo', 'Front Return'],
-    focusY: 0.98,
-    cameraRadius: 3.2,
-    motion: { family: 'kb_strongman_gym', kind: 'kb_halo', equip: 'medicine_ball' },
+    focusY: 0.96,
+    cameraRadius: 3.23,
+    motion: { family: 'kb_strongman_gym', kind: 'medicine_ball_halo' },
   },
 
   // --- 1G. Fake-Throw Isometric Anti-Rotation Stops & Decelerative Braking Drills (8) ---

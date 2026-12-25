@@ -2668,6 +2668,12 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     elbowL: [0, 0.53, 0],
     elbowR: [0, 0.53, 0],
   },
+  double_kettlebell_hang_high_pull: {
+    footL: [0.053, 0, 0],
+    footR: [-0.053, 0, 0],
+    handL: [-0.053, 0, 0.008],
+    handR: [0.053, 0, 0.008],
+  },
   sandbag_high_pull_to_chest: {
     pelvis: [0, 0, -0.045],
     footL: [0, 0, -0.03],
@@ -3013,6 +3019,14 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     footR: [0.023, 0, 0],
     pelvis: [0, -0.007, 0.014],
   },
+  kb_double_half_snatch_intervals: {
+    pelvis: [0, 0.007, -0.015],
+    chest: [0, 0.007, 0],
+  },
+  kb_gorilla_row_conditioning_sprint: {
+    pelvis: [0, -0.045, -0.03],
+    chest: [0, 0, -0.03],
+  },
   dumbbell_squat_clean_thruster_cycle: {
     pelvis: [0, 0, -0.023],
     chest: [0, 0, -0.06],
@@ -3107,5 +3121,13 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   chair_seated_thread_needle_twist: {
     kneeL: [0.23, 0, 0],
     kneeR: [-0.23, 0, 0],
+  },
+  mb_rot_standing_athletic_figure_eight_sweep: {
+    handR: [-0.03, 0, 0],
+    pelvis: [-0.015, 0, 0],
+    chest: [-0.015, 0, 0],
+  },
+  mb_rot_standing_overhead_halo_rib_lock: {
+    handR: [-0.015, 0, 0],
   },
 };

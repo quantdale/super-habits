@@ -4355,15 +4355,9 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     breathingCue: 'Calm, focused breathing with eyes softly tracking the inverted bell.',
     commonMistake: 'Picking an overly heavy bell that flops abruptly sideways onto the wrist.',
     phaseLabels: ['INVERT HORN', 'STACK WRIST', 'ARREST WOBBLE', 'GUIDE DOWN'],
-    focusY: 0.96,
-    cameraRadius: 2.95,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'kb_bottoms_up',
-      equip: 'kettlebell_single',
-      isHold: true,
-      archetype: 'isometric_breathe',
-    },
+    focusY: 0.82,
+    cameraRadius: 2.86,
+    motion: { family: 'kb_strongman_gym', kind: 'inverted_elbow_hold', isHold: true },
   },
   {
     id: 'oscillating_band_pronated_neutral_wrist_brace_hold',

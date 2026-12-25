@@ -38,6 +38,11 @@ export function heldWeights(eq: EquipmentSet, pose: RigPose) {
     weightPlateR,
     mobilityDowel,
     sandbag,
+    steelMace,
+    steelMaceR,
+    heavyClub,
+    indianClubL,
+    indianClubR,
   } = eq.built;
   const bars = [eq.barbell, ezBar?.root, trapBar?.root, mobilityDowel?.root];
   const compact = [
@@ -59,6 +64,9 @@ export function heldWeights(eq: EquipmentSet, pose: RigPose) {
     if (hands.length > 0) held.push({ object, hands });
   };
   bars.forEach((bar) => add(bar, 0.6));
+  // Clubs and maces start at the end of the handle.
+  [steelMace, steelMaceR, heavyClub].forEach((lever) => add(lever?.root, 0.9));
+  [indianClubL, indianClubR].forEach((club) => add(club?.root, 0.12));
   compact.forEach((weight) => add(weight, 0.24));
   return held;
 }
