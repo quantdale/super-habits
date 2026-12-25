@@ -1507,10 +1507,10 @@ export const CORE_EXPANDED2_SPECS = [
       'Exhale to articulate down and walk out; inhale to brace the plank, then exhale walking back and restacking.',
     commonMistake:
       'Waddling the hips side to side during the hand walkout or sagging the lower back in plank.',
-    phaseLabels: ['Roll Down', 'Walk to Plank', 'Hold Core', 'Restack Tall'],
-    focusY: 0.62,
-    cameraRadius: 3.4,
-    motion: { family: 'old_core_carry', posture: 'crawl_inchworm' },
+    phaseLabels: ['Roll Down', 'Walk to Plank', 'Push-Up', 'Walk Back, Restack'],
+    focusY: 0.75,
+    cameraRadius: 4.2,
+    motion: { family: 'core_carry', posture: 'crawl_walkout_push_up', loopSec: 10 },
   },
   {
     id: 'pilates_ab_prep_chest_lift',
@@ -3432,10 +3432,10 @@ export const CORE_EXPANDED2_SPECS = [
       'Maintain steady rhythmic nasal breathing behind a firm 360-degree abdominal brace.',
     commonMistake:
       'Tilting away from the heavier kettlebell or letting the heavy shoulder sag downward.',
-    phaseLabels: ['Pack Shoulders', 'Level Horizon', 'Crisp Stride', 'Swap Hands'],
-    focusY: 0.96,
-    cameraRadius: 3.4,
-    motion: { family: 'old_core_carry', posture: 'carry_farmer', equip: 'kettlebell_dual' },
+    phaseLabels: ['Right Foot Steps', 'Shoulders Level', 'Left Foot Steps', 'Heavy Side Resists'],
+    focusY: 0.95,
+    cameraRadius: 3.6,
+    motion: { family: 'core_carry', posture: 'carry_farmer_uneven_kettlebells', loopSec: 1.5 },
   },
   {
     id: 'carry_rack_overhead_combo',
@@ -3463,15 +3463,10 @@ export const CORE_EXPANDED2_SPECS = [
       'Take smooth, shallow breaths behind a rigid braced torso without letting the ribs flare.',
     commonMistake:
       'Hyperextending the lower back under the overhead bell or letting the rack hand drift away from center.',
-    phaseLabels: ['Lock Overhead', 'Tight Rack', 'Brace Ribs', 'Controlled Walk'],
-    focusY: 1.08,
-    cameraRadius: 3.5,
-    motion: {
-      family: 'old_core_carry',
-      posture: 'carry_overhead',
-      equip: 'kettlebell_dual',
-      sideMode: 'left',
-    },
+    phaseLabels: ['Right Foot Steps', 'Brace Ribs', 'Left Foot Steps', 'Arm Locked'],
+    focusY: 1.14,
+    cameraRadius: 4.2,
+    motion: { family: 'core_carry', posture: 'carry_overhead_right_rack_left', loopSec: 1.5 },
   },
   {
     id: 'carry_chaos_band_kettlebell_walk',
@@ -3490,17 +3485,17 @@ export const CORE_EXPANDED2_SPECS = [
     description:
       'Reactive perturbation carry walking with kettlebells suspended from elastic bands so unpredictable vertical and lateral oscillations force continuous reflexive core firing.',
     formCues: [
-      'Suspend kettlebells on thick bands held cleanly at your sides or in front rack with tall posture.',
+      'Suspend kettlebells on thick bands held in front of your shoulders with elbows tucked and posture tall.',
       'Walk deliberately at a controlled tempo so you absorb the bouncing bands with core stiffness, not hip sway.',
       'Keep shoulders packed down and gaze locked straight ahead along the turf lane.',
     ],
     breathingCue: 'Breathe calmly and evenly behind steady core tension as the loads oscillate.',
     commonMistake:
       'Rushing the walk and letting the bouncing kettlebells whip the torso out of alignment.',
-    phaseLabels: ['Set Bands', 'Pack Posture', 'Absorb Bounce', 'Steady Walk'],
-    focusY: 0.96,
-    cameraRadius: 3.4,
-    motion: { family: 'old_core_carry', posture: 'carry_farmer', equip: 'kettlebell_dual' },
+    phaseLabels: ['Right Foot Steps', 'Absorb the Bounce', 'Left Foot Steps', 'Quiet Shoulders'],
+    focusY: 0.95,
+    cameraRadius: 3.6,
+    motion: { family: 'core_carry', posture: 'carry_rack_hung_kettlebells', loopSec: 1.8 },
   },
   {
     id: 'carry_suitcase_high_knee_march',
@@ -3528,10 +3523,21 @@ export const CORE_EXPANDED2_SPECS = [
       'Exhale softly on each knee lift pause while keeping the lateral trunk completely stiff.',
     commonMistake:
       'Leaning sideways over the standing leg or hiking the opposite shoulder to counterbalance the bell.',
-    phaseLabels: ['Level Shoulders', 'Drive Knee High', 'Pause 1s', 'Switch Clean'],
-    focusY: 0.96,
-    cameraRadius: 3.4,
-    motion: { family: 'old_core_carry', posture: 'carry_suitcase', equip: 'kettlebell_single' },
+    phaseLabels: [
+      'Drive Left Knee High',
+      'Pause, Step Forward',
+      'Drive Right Knee High',
+      'Pause, Step Forward',
+    ],
+    focusY: 0.95,
+    cameraRadius: 3.6,
+    sideTheta: -1.57,
+    motion: {
+      family: 'core_carry',
+      posture: 'carry_suitcase_kettlebell',
+      gait: 'march',
+      loopSec: 3.6,
+    },
   },
   {
     id: 'carry_waiter_high_knee_march',
@@ -3558,14 +3564,20 @@ export const CORE_EXPANDED2_SPECS = [
     breathingCue:
       'Use crisp nasal inhales and tight exhales behind an unbroken overhead core brace.',
     commonMistake: 'Flaring the ribs and arching the lower back as the knee drives upward.',
-    phaseLabels: ['Overhead Lock', 'Lift High Knee', 'Balance Pause', 'Alternate Leg'],
-    focusY: 1.08,
-    cameraRadius: 3.5,
+    phaseLabels: [
+      'Lift Left Knee',
+      'Pause, Step Forward',
+      'Lift Right Knee',
+      'Pause, Step Forward',
+    ],
+    focusY: 1.14,
+    cameraRadius: 4.2,
+    sideTheta: -1.57,
     motion: {
-      family: 'old_core_carry',
-      posture: 'carry_overhead',
-      equip: 'kettlebell_single',
-      sideMode: 'left',
+      family: 'core_carry',
+      posture: 'carry_overhead_kettlebell',
+      gait: 'march',
+      loopSec: 3.6,
     },
   },
   {
@@ -3594,15 +3606,10 @@ export const CORE_EXPANDED2_SPECS = [
       'Breathe smoothly into the lateral ribs while maintaining firm core tension against the asymmetric pull.',
     commonMistake:
       'Rounding the upper back on the racked side or leaning toward the low kettlebell.',
-    phaseLabels: ['Set Rack & Low', 'Square Ribs', 'Walk Tall', 'Switch Sides'],
-    focusY: 1.0,
-    cameraRadius: 3.4,
-    motion: {
-      family: 'old_core_carry',
-      posture: 'carry_front_rack',
-      equip: 'kettlebell_dual',
-      sideMode: 'left',
-    },
+    phaseLabels: ['Right Foot Steps', 'Square Ribs', 'Left Foot Steps', 'Walk Tall'],
+    focusY: 0.95,
+    cameraRadius: 3.6,
+    motion: { family: 'core_carry', posture: 'carry_rack_and_suitcase', loopSec: 1.5 },
   },
   {
     id: 'carry_sandbag_front_zercher_march',
@@ -3628,10 +3635,15 @@ export const CORE_EXPANDED2_SPECS = [
     breathingCue:
       'Exhale softly on each knee lift while keeping constant 360-degree core stiffness.',
     commonMistake: 'Slumping the upper back forward as the elbows drop under the heavy bag.',
-    phaseLabels: ['Cradle Elbows', 'Pull Chest Tall', 'High March', 'Plant Solid'],
-    focusY: 0.96,
-    cameraRadius: 3.4,
-    motion: { family: 'old_core_carry', posture: 'carry_zercher', equip: 'sandbag' },
+    phaseLabels: [
+      'Drive Left Knee High',
+      'Pause, Plant Solid',
+      'Drive Right Knee High',
+      'Pause, Plant Solid',
+    ],
+    focusY: 0.95,
+    cameraRadius: 3.6,
+    motion: { family: 'core_carry', posture: 'carry_zercher_sandbag', gait: 'march', loopSec: 3.6 },
   },
   {
     id: 'carry_dumbbell_offset_waiter',
@@ -3662,14 +3674,13 @@ export const CORE_EXPANDED2_SPECS = [
     breathingCue: 'Keep smooth nasal breaths behind a braced abdominal wall throughout the walk.',
     commonMistake:
       'Leaning toward the suitcase dumbbell or letting the overhead elbow drift forward.',
-    phaseLabels: ['Overhead & Low', 'Lock Ribs', 'Walk Straight', 'Swap Arms'],
-    focusY: 1.08,
-    cameraRadius: 3.5,
+    phaseLabels: ['Right Foot Steps', 'Lock Ribs', 'Left Foot Steps', 'Walk Straight'],
+    focusY: 1.14,
+    cameraRadius: 4.2,
     motion: {
-      family: 'old_core_carry',
-      posture: 'carry_overhead',
-      equip: 'dumbbells',
-      sideMode: 'left',
+      family: 'core_carry',
+      posture: 'carry_overhead_and_suitcase_dumbbells',
+      loopSec: 1.5,
     },
   },
   {
@@ -3697,10 +3708,10 @@ export const CORE_EXPANDED2_SPECS = [
       'Breathe steadily into the lateral ribcage while preserving a rigid vertical torso.',
     commonMistake:
       'Flaring the chest forward and over-arching the lumbar spine as fatigue accumulates.',
-    phaseLabels: ['Press Plate Up', 'Knit Ribs', 'Walk Tall', 'Controlled Lower'],
-    focusY: 1.1,
-    cameraRadius: 3.5,
-    motion: { family: 'old_core_carry', posture: 'carry_overhead', equip: 'plate' },
+    phaseLabels: ['Right Foot Steps', 'Knit Ribs', 'Left Foot Steps', 'Elbows Straight'],
+    focusY: 1.14,
+    cameraRadius: 4.2,
+    motion: { family: 'core_carry', posture: 'carry_overhead_plate', loopSec: 1.5 },
   },
 
   // =========================================================================
@@ -4748,10 +4759,15 @@ export const CORE_EXPANDED2_SPECS = [
     breathingCue:
       'Take calm, rhythmic nasal breaths behind continuous light abdominal tension throughout the crawl.',
     commonMistake: 'Taking giant hurried strides that make the pelvis rock wildly side to side.',
-    phaseLabels: ['Hover 1 Inch', 'Flat Tabletop', 'Silent Step', 'Zero Sway'],
-    focusY: 0.52,
+    phaseLabels: [
+      'Step Right Hand, Left Foot',
+      'Hover 1 Inch',
+      'Step Left Hand, Right Foot',
+      'Zero Sway',
+    ],
+    focusY: 0.4,
     cameraRadius: 3.3,
-    motion: { family: 'old_core_carry', posture: 'crawl_bear' },
+    motion: { family: 'core_carry', posture: 'crawl_bear_slow_hover', loopSec: 7 },
   },
   {
     id: 'bear_crawl_band_resisted',
@@ -4777,10 +4793,10 @@ export const CORE_EXPANDED2_SPECS = [
     breathingCue: 'Use crisp short exhales matched to every forceful contralateral drive forward.',
     commonMistake:
       'Collapsing backward when the band stretches tight instead of controlling the reverse return.',
-    phaseLabels: ['Loop Waist', 'Hover Low', 'Drive Against Band', 'Control Back'],
-    focusY: 0.52,
-    cameraRadius: 3.4,
-    motion: { family: 'old_core_carry', posture: 'crawl_bear' },
+    phaseLabels: ['Drive Against Band', 'Hover Low', 'Drive Against Band', 'Hips Stay Down'],
+    focusY: 0.5,
+    cameraRadius: 3.9,
+    motion: { family: 'core_carry', posture: 'crawl_bear_band_waist', loopSec: 4.2 },
   },
   {
     id: 'bear_crawl_lateral_band',
@@ -4810,10 +4826,10 @@ export const CORE_EXPANDED2_SPECS = [
     breathingCue:
       'Breathe rhythmically on every two lateral steps while keeping the abdominal cylinder locked.',
     commonMistake: 'Letting the knees snap together and losing band tension between lateral steps.',
-    phaseLabels: ['Set Band', 'Step Side', 'Keep Tension', 'Match Both Ways'],
-    focusY: 0.52,
-    cameraRadius: 3.4,
-    motion: { family: 'old_core_carry', posture: 'crawl_bear', lateral: true },
+    phaseLabels: ['Step Side', 'Keep Tension', 'Step Side', 'Hips Level'],
+    focusY: 0.4,
+    cameraRadius: 3.3,
+    motion: { family: 'core_carry', posture: 'crawl_bear_lateral_band_knees', loopSec: 4.4 },
   },
   {
     id: 'crab_crawl_lateral_shuffle',
@@ -4839,10 +4855,10 @@ export const CORE_EXPANDED2_SPECS = [
     breathingCue: 'Breathe rhythmically on every two steps while keeping the chest broad and open.',
     commonMistake:
       'Letting the hips drop almost to the floor or shrugging the neck down between the shoulders.',
-    phaseLabels: ['Lift Hips', 'Open Chest', 'Step Lateral', 'Reverse Lane'],
-    focusY: 0.44,
+    phaseLabels: ['Step Lateral', 'Hips High', 'Step Lateral', 'Open Chest'],
+    focusY: 0.45,
     cameraRadius: 3.3,
-    motion: { family: 'old_core_carry', posture: 'crawl_crab', lateral: true },
+    motion: { family: 'core_carry', posture: 'crawl_crab_lateral', loopSec: 3.2 },
   },
   {
     id: 'lizard_crawl_lateral_shift',
@@ -4867,10 +4883,10 @@ export const CORE_EXPANDED2_SPECS = [
     ],
     breathingCue: 'Use crisp short breaths behind high chest, oblique, and triceps bracing.',
     commonMistake: 'Popping up into a tall straight-arm plank whenever stepping laterally.',
-    phaseLabels: ['Low Hover', 'Brace Chest', 'Shift Side', 'Hold Low'],
-    focusY: 0.36,
-    cameraRadius: 3.3,
-    motion: { family: 'old_core_carry', posture: 'crawl_bear', lateral: true },
+    phaseLabels: ['Shift Side', 'Hold Low', 'Shift Side', 'Brace Chest'],
+    focusY: 0.3,
+    cameraRadius: 3.4,
+    motion: { family: 'core_carry', posture: 'crawl_lizard_lateral', loopSec: 4.6 },
   },
   {
     id: 'lizard_crawl_reverse_glide',
@@ -4897,10 +4913,10 @@ export const CORE_EXPANDED2_SPECS = [
       'Exhale forcefully on each backward push while preserving tight abdominal bracing.',
     commonMistake:
       'Letting the belly touch the turf or letting the elbows flare wildly above shoulder line.',
-    phaseLabels: ['Low Crouch', 'Push Reverse', 'Cycle Knee', 'Stay Hovering'],
-    focusY: 0.36,
-    cameraRadius: 3.3,
-    motion: { family: 'old_core_carry', posture: 'crawl_lizard', reverse: true },
+    phaseLabels: ['Push Reverse', 'Cycle Knee', 'Push Reverse', 'Stay Hovering'],
+    focusY: 0.3,
+    cameraRadius: 3.4,
+    motion: { family: 'core_carry', posture: 'crawl_lizard_backward', loopSec: 4.4 },
   },
   {
     id: 'inchworm_extended_long_plank',
@@ -4927,9 +4943,9 @@ export const CORE_EXPANDED2_SPECS = [
     commonMistake:
       'Letting the lower back sag into extension as the hands walk past the shoulders.',
     phaseLabels: ['Hinge Floor', 'Walk Past Plank', 'Hold 2s Long', 'Walk Return'],
-    focusY: 0.52,
-    cameraRadius: 3.4,
-    motion: { family: 'old_core_carry', posture: 'crawl_inchworm', rom: 1.1 },
+    focusY: 0.75,
+    cameraRadius: 4.2,
+    motion: { family: 'core_carry', posture: 'crawl_walkout_long', loopSec: 10 },
   },
   {
     id: 'animal_loaded_beast_wave',

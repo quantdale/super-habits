@@ -54,6 +54,12 @@ const PARTS = [
   'counter',
   /** Glute-ham bench: knees behind the round pad at z = -0.21, ankles between the rollers. */
   'ghd',
+  /** Band loop, one metre long; stretch it with `scale.y`. Origin at the top. */
+  'strapL',
+  'strapR',
+  /** Rubber sleeves that thicken a dumbbell handle; same axes as the dumbbell. */
+  'sleeveL',
+  'sleeveR',
 ] as const;
 
 export type OddPart = (typeof PARTS)[number];
@@ -339,6 +345,13 @@ export function buildOddProps(m: EquipmentMaterials): OddPropsStation {
     addPart(ghd, box(0.03, 0.26, 0.03, 0.006), m.chromeMat, x, 0.877, -0.6);
     addPart(ghd, box(0.03, 0.03, 0.12, 0.006), m.chromeMat, x, 0.877, -0.66);
   }
+
+  for (const strap of [parts.strapL, parts.strapR]) {
+    for (const z of [-0.022, 0.022])
+      addPart(strap, box(0.008, 1, 0.014, 0.003), m.hurdleMat, 0, -0.5, z);
+  }
+  for (const sleeve of [parts.sleeveL, parts.sleeveR])
+    addPart(sleeve, rod(0.029, 0.105), m.swissBallMat);
 
   return { root, crossbar, pendulumArm, ...parts };
 }

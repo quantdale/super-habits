@@ -29,8 +29,16 @@ import {
   type Phase,
   type Side,
 } from '@/reboot/workout/studio3d/animations/builders/core/kit';
+import {
+  carryOdd,
+  ODD_HANDS,
+  oddInHand,
+  type OddLoad,
+  type OddTogether,
+} from '@/reboot/workout/studio3d/animations/builders/core/oddCarries';
 
 export type HandLoad =
+  | OddLoad
   | 'free'
   | 'hang_dumbbell'
   | 'hang_kettlebell'
@@ -62,10 +70,12 @@ const HANDS = {
   overhead_dumbbells: ['up_dumbbell', 'up_dumbbell'],
   overhead_bottoms_up: ['free', 'up_bottoms_up'],
   waiter_and_farmer: ['hang_kettlebell', 'up_kettlebell'],
+  ...ODD_HANDS,
 } as const satisfies Record<string, readonly [HandLoad, HandLoad]>;
 
 export type CarryMove =
   | keyof typeof HANDS
+  | OddTogether
   | 'farmer_trap_bar'
   | 'shoulder_sandbag'
   | 'overhead_barbell'
@@ -116,9 +126,12 @@ const marched = (c: number) =>
     [1, 0.5],
   ]);
 
-/** A slow march: each knee comes up to hip height and waits there before the foot steps ahead. */
-function march(eq: EquipmentSet, cycle01: number): RigPose {
-  scrollTurf(eq, -STRIDE * marched(cycle01));
+/**
+ * A slow march: each knee comes up to hip height and waits there before the foot steps ahead.
+ * In place, the foot comes down where it left and the turf does not move.
+ */
+function march(eq: EquipmentSet, cycle01: number, inPlace = false): RigPose {
+  if (!inPlace) scrollTurf(eq, -STRIDE * marched(cycle01));
   const pose = trunk(vec(0, 0.852, 0), vec(0, 1, 0), { gaze: vec(0, -0.05, 1) });
   for (const side of SIDES) {
     const x = sign(side) * 0.1;
@@ -132,15 +145,16 @@ function march(eq: EquipmentSet, cycle01: number): RigPose {
         [0.5, 0],
       ]);
       const z = keyframes(c, [
-        [0, -0.225],
+        [0, inPlace ? 0.02 : -0.225],
         [0.17, 0.4],
         [0.29, 0.4],
-        [0.5, 0.225],
+        [0.5, inPlace ? 0.02 : 0.225],
       ]);
-      plant(pose, side, vec(x, TURF + up * 0.385, z), vec(x * 0.5, 0.1, 1));
+      plant(pose, side, vec(x, (inPlace ? 0 : TURF) + up * 0.385, z), vec(x * 0.5, 0.1, 1));
     } else {
       // The standing leg goes from the front of one step to the back of the next.
-      plant(pose, side, vec(x, TURF, 0.225 - STRIDE * (marched(c) - 0.5)), vec(x * 0.5, 0, 1));
+      const z = inPlace ? 0.02 : 0.225 - STRIDE * (marched(c) - 0.5);
+      plant(pose, side, vec(x, inPlace ? 0 : TURF, z), vec(x * 0.5, 0, 1));
     }
   }
   return pose;
@@ -159,6 +173,7 @@ export function carryInHand(
   side: Side,
   load: HandLoad,
   swing: number,
+  cycle01 = 0,
 ) {
   const s = sign(side);
   const down = vec(s * 0.2, -1, 0.05);
@@ -242,6 +257,9 @@ export function carryInHand(
     case 'up_dumbbell':
       lockOverhead();
       syncDumbbellToGrip(pose, side, dumbbell(), vec(0, 0, -1));
+      return;
+    default:
+      oddInHand(eq, pose, side, load, cycle01);
   }
 }
 
@@ -345,24 +363,29 @@ function carryTogether(eq: EquipmentSet, pose: RigPose, move: CarryMove, cycle01
       );
       const { elbow } = solveArm(pose, 'L');
       eq.use('sandbag').root.position.set(0, elbow.y + 0.2, elbow.z + 0.2);
+      return;
     }
+    default:
+      carryOdd(eq, pose, move as OddTogether, cycle01);
   }
 }
 
 export const carryMove =
-  (move: CarryMove): CoreMove =>
+  (move: CarryMove, gait?: 'march' | 'march_in_place'): CoreMove =>
   (ctx) => {
     const { cycle01, eq } = ctx;
-    const pose = move === 'rack_march' ? march(eq, cycle01) : walk(eq, cycle01);
+    const marching = gait !== undefined || move === 'rack_march';
+    const pose = marching ? march(eq, cycle01, gait === 'march_in_place') : walk(eq, cycle01);
     // A free arm swings against the leg on its side.
     const swing = (side: Side) =>
-      -0.4 * Math.cos((cycle01 + (side === 'L' ? 0 : 0.5)) * Math.PI * 2);
+      (marching ? 0.25 : -0.4) * Math.cos((cycle01 + (side === 'L' ? 0 : 0.5)) * Math.PI * 2);
     if (move in HANDS) {
       const loads = HANDS[move as keyof typeof HANDS];
-      SIDES.forEach((side, i) => carryInHand(eq, pose, side, loads[i], swing(side)));
+      SIDES.forEach((side, i) => carryInHand(eq, pose, side, loads[i], swing(side), cycle01));
     } else {
       carryTogether(eq, pose, move, cycle01);
-      if (move === 'shoulder_sandbag') carryInHand(eq, pose, 'L', 'free', swing('L'));
+      if (move === 'shoulder_sandbag' || move === 'shoulder_keg')
+        carryInHand(eq, pose, 'L', 'free', swing('L'));
     }
     const quarter = Math.min(3, Math.floor(cycle01 * 4)) as Phase;
     return frame(ctx, pose, 0.72 + 0.12 * Math.sin(cycle01 * Math.PI * 4), quarter);

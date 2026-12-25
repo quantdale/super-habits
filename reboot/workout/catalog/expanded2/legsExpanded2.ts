@@ -3299,11 +3299,14 @@ export const LEGS_EXPANDED2_SPECS = [
     breathingCue: 'Take short, pressurized rhythmic breaths behind the braced abdominal wall.',
     commonMistake:
       'Leaning the upper torso backward to counterbalance the sandbag on each march step.',
-    phaseLabels: ['Stance Lock', 'Left Knee Drive', 'Even Shift', 'Right Knee Drive'],
+    phaseLabels: ['Left Knee Drive', 'Even Shift', 'Right Knee Drive', 'Stance Lock'],
+    focusY: 0.95,
+    cameraRadius: 3.6,
     motion: {
-      family: 'old_core_carry',
-      posture: 'carry_sandbag_hug',
-      equip: 'sandbag',
+      family: 'core_carry',
+      posture: 'carry_hug_sandbag',
+      gait: 'march_in_place',
+      loopSec: 3,
     },
   },
   {

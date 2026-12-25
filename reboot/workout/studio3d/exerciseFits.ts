@@ -2921,6 +2921,10 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     handL: [0.09, 0, 0],
     handR: [-0.09, 0, 0],
   },
+  sandbag_bear_hug_march_in_place: {
+    pelvis: [0, 0, -0.03],
+    handR: [0, 0.06, 0],
+  },
   heavy_sandbag_turf_duck_walk: {
     handL: [0.06, 0.06, 0],
     handR: [-0.045, 0.015, 0],
@@ -3172,10 +3176,6 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   floor_one_foot_assisted_l_sit: {
     chest: [0, 0, -0.023],
   },
-  lizard_crawl_reverse_glide: {
-    kneeL: [0.45, 0.6, 0],
-    kneeR: [-0.45, 0.6, 0],
-  },
   chair_seated_torso_twist: {
     kneeL: [0.23, 0, 0],
     kneeR: [-0.23, 0, 0],
@@ -3296,6 +3296,10 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   reeves_trap_bar_wide_frame_upper_back_pull: {
     handL: [-0.023, -0.008, 0],
     handR: [0.023, -0.008, 0],
+  },
+  grappler_gi_cloth_kettlebell_farmer_walk: {
+    handL: [0.053, 0, 0],
+    handR: [-0.053, 0, 0],
   },
   pl_conv_deadlift_2in_deficit: {
     pelvis: [0, 0, -0.03],
@@ -3486,6 +3490,12 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   tactical_ruck_dumbbell_overload_box_step_up: {
     footR: [0, 0.015, -0.001],
   },
+  alpine_sandbag_hug_overland_approach_carry: {
+    handR: [0, 0.09, 0],
+    elbowL: [-0.46, 0, 0],
+    elbowR: [0.46, 0, 0],
+    handL: [0, 0.09, 0],
+  },
   otago_chair_rise_no_hand_crossed_arms: {
     pelvis: [0, 0, 0.045],
     chest: [0, 0, 0.023],
@@ -3515,6 +3525,27 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   },
   mb_rot_single_leg_hinge_rotational_scoop_toss: {
     kneeR: [-0.53, 0, 0],
+  },
+  stman_carry_conans_wheel_zercher_beam_walk: {
+    pelvis: [0, -0.022, 0],
+    chest: [0, -0.037, 0],
+    elbowR: [0.07, -0.09, 0],
+  },
+  stman_carry_thick_axle_zercher_turf_walk: {
+    chest: [0, 0, -0.053],
+    elbowL: [-0.6, 0, 0],
+    elbowR: [0.6, 0, 0],
+  },
+  stman_carry_cambered_bar_zercher_pendulum_walk: {
+    chest: [0, 0, -0.06],
+  },
+  stman_carry_water_slosh_keg_bear_hug_walk: {
+    chest: [0, 0, 0.03],
+    elbowL: [0, -0.15, 0],
+    elbowR: [0, 0.07, 0],
+  },
+  odd_carry_band_hanging_zercher_bamboo_walk: {
+    chest: [0, 0, -0.038],
   },
   mountaineering_weighted_pack_summit_step_ups: {
     footR: [0, 0.015, -0.015],

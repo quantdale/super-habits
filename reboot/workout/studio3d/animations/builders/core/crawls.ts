@@ -4,6 +4,7 @@ import { keyframes } from '@/reboot/workout/studio3d/poseHelpers';
 import {
   ahead,
   ARM,
+  bandFromTower,
   behind,
   clamp,
   forearmOn,
@@ -11,6 +12,7 @@ import {
   lerp,
   onToes,
   palm,
+  placeTower,
   plant,
   prone,
   reach,
@@ -27,6 +29,8 @@ import {
   type Phase,
   type Side,
 } from '@/reboot/workout/studio3d/animations/builders/core/kit';
+import { bandAroundKnees } from '@/reboot/workout/studio3d/animations/builders/lower/shared';
+import { walkout } from '@/reboot/workout/studio3d/animations/builders/core/walkouts';
 
 /**
  * Animal walks over the scrolling turf. A hand or foot that is down travels with the turf, so
@@ -48,7 +52,15 @@ export type CrawlMove =
   | 'inchworm'
   | 'inchworm_push_up'
   | 'lizard'
-  | 'alligator';
+  | 'alligator'
+  | 'bear_slow_hover'
+  | 'bear_band_waist'
+  | 'bear_lateral_band_knees'
+  | 'bear_quick_low'
+  | 'lizard_backward'
+  | 'lizard_lateral'
+  | 'walkout_push_up'
+  | 'walkout_long';
 
 const LOOP = 0.9;
 /** Turf surface, and where the middle of a flat hand sits on it. */
@@ -76,7 +88,12 @@ const pairOf = (limb: 'hand' | 'foot', side: Side): 1 | 2 =>
 const travelTurf = (eq: EquipmentSet, heading: Heading, metres: number) =>
   scrollTurf(eq, -(heading.x + heading.z) * metres, heading.x !== 0);
 
-function bear(heading: Heading, strides: number, hover: number): CoreMove {
+function bear(
+  heading: Heading,
+  strides: number,
+  hover: number,
+  band?: 'waist' | 'knees',
+): CoreMove {
   return (ctx) => {
     const { cycle01, eq } = ctx;
     travelTurf(eq, heading, LOOP * cycle01);
@@ -97,6 +114,14 @@ function bear(heading: Heading, strides: number, hover: number): CoreMove {
       const toes = onToes(-0.56 + foot.travel * heading.z, 1.05, TURF + foot.lift);
       standOnToes(pose, side, s * 0.115 + foot.travel * heading.x, toes);
       pose[`kneePole${side}`].set(0, -0.6, 0.8);
+      if (band === 'knees') pose[`kneePole${side}`].x = s * 0.35;
+    }
+    if (band === 'knees') bandAroundKnees(eq, pose);
+    if (band === 'waist') {
+      // The band runs back from the front of the hips to a post behind the lane.
+      placeTower(eq, 'back', vec(0, 0, -0.75));
+      const front = (s: number) => pose.pelvis.clone().add(vec(s * 0.165, -0.02, 0.03));
+      bandFromTower(eq, 0.62, front(1), front(-1));
     }
     return frame(ctx, pose, 0.8, phase);
   };
@@ -305,7 +330,7 @@ const ladderPlank: CoreMove = (ctx) => {
  * Straight legs, back and arms between the feet and the hands. Folded over at the toes when the
  * two are close, a straight plank when they are far apart.
  */
-function pike(
+export function foldShape(
   ankle: { y: number; z: number },
   hand: { y: number; z: number },
   arm: number,
@@ -339,7 +364,12 @@ function pike(
     ),
   );
   const pitch = toHand + atHip;
-  const round = (1 - open) * 0.22;
+  return { pelvis, pitch, round: (1 - open) * 0.22 };
+}
+
+function pike(...shape: Parameters<typeof foldShape>) {
+  const open = shape[3];
+  const { pelvis, pitch, round } = foldShape(...shape);
   return trunk(pelvis, ahead(pitch + round), {
     upper: ahead(pitch - round),
     neck: ahead(pitch - round + 0.02),
@@ -433,37 +463,43 @@ const inchworm =
     return frame(ctx, pose, 0.5 + 0.4 * gap, phase);
   };
 
-const lizard: CoreMove = (ctx) => {
-  const { cycle01, eq } = ctx;
-  travelTurf(eq, FORWARD, LOOP * cycle01);
-  const { move, phase } = gait(cycle01, 1);
-  // The spine bends toward the knee that comes up.
-  const bend = Math.sin((cycle01 - 0.05) * Math.PI * 2);
-  const pose = trunk(vec(bend * 0.02, 0.21, -0.18), vec(bend * 0.12, 0.02, 1), {
-    upper: vec(-bend * 0.16, 0.03, 1),
-    neck: vec(-bend * 0.1, 0.12, 1),
-    gaze: vec(0, -0.55, 1),
-    twist: 0,
-  });
-  for (const side of SIDES) {
-    const s = sign(side);
-    const hand = move(pairOf('hand', side), 0.05);
-    const foot = move(pairOf('foot', side), 0.04);
-    const shoulder = shoulderOf(pose, side);
-    palm(
-      pose,
-      side,
-      vec(s * 0.3, PALM + hand.lift, shoulder.z + 0.1 + hand.travel),
-      vec(s * 0.6, 0.75, -0.6),
-      vec(s * 0.15, 0, 1),
-    );
-    const forward = clamp(0.5 + foot.travel / 0.56, 0, 1);
-    const toes = onToes(-0.66 + foot.travel, 0.95, TURF + foot.lift);
-    standOnToes(pose, side, s * lerp(0.2, 0.36, forward), toes);
-    pose[`kneePole${side}`].set(s, 0.12, 0.35).normalize();
-  }
-  return frame(ctx, pose, 0.85, phase);
-};
+const lizard =
+  (heading: Heading, strides = 1): CoreMove =>
+  (ctx) => {
+    const { cycle01, eq } = ctx;
+    travelTurf(eq, heading, LOOP * cycle01);
+    const { move, phase } = gait(cycle01, strides);
+    // The spine bends toward the knee that comes up.
+    const bend = Math.sin((cycle01 * strides - 0.05) * Math.PI * 2);
+    const pose = trunk(vec(bend * 0.02, 0.21, -0.18), vec(bend * 0.12, 0.02, 1), {
+      upper: vec(-bend * 0.16, 0.03, 1),
+      neck: vec(-bend * 0.1, 0.12, 1),
+      gaze: vec(0, -0.55, 1),
+      twist: 0,
+    });
+    for (const side of SIDES) {
+      const s = sign(side);
+      const hand = move(pairOf('hand', side), 0.05);
+      const foot = move(pairOf('foot', side), 0.04);
+      const shoulder = shoulderOf(pose, side);
+      palm(
+        pose,
+        side,
+        vec(
+          s * (0.3 + Math.abs(heading.x) * 0.05) + hand.travel * heading.x,
+          PALM + hand.lift,
+          shoulder.z + 0.1 + hand.travel * heading.z,
+        ),
+        vec(s * 0.6, 0.75, -0.6),
+        vec(s * 0.15, 0, 1),
+      );
+      const forward = heading.x ? 0.3 : clamp(0.5 + (foot.travel * heading.z) / 0.56, 0, 1);
+      const toes = onToes(-0.66 + foot.travel * heading.z, 0.95, TURF + foot.lift);
+      standOnToes(pose, side, s * lerp(0.2, 0.36, forward) + foot.travel * heading.x, toes);
+      pose[`kneePole${side}`].set(s, 0.12, 0.35).normalize();
+    }
+    return frame(ctx, pose, 0.85, phase);
+  };
 
 const alligator: CoreMove = (ctx) => {
   const { cycle01, eq } = ctx;
@@ -510,8 +546,16 @@ const CRAWLS: Record<CrawlMove, CoreMove> = {
   ladder_plank: ladderPlank,
   inchworm: inchworm(false),
   inchworm_push_up: inchworm(true),
-  lizard,
+  lizard: lizard(FORWARD),
   alligator,
+  bear_slow_hover: bear(FORWARD, 3, 0.49),
+  bear_band_waist: bear(FORWARD, 3, 0.53, 'waist'),
+  bear_lateral_band_knees: bear(SIDEWAYS, 3, 0.53, 'knees'),
+  bear_quick_low: bear(FORWARD, 3, 0.505),
+  lizard_backward: lizard(BACKWARD),
+  lizard_lateral: lizard(SIDEWAYS, 3),
+  walkout_push_up: walkout({ down: 0.2, out: 0.44, hold: 0.62, back: 0.82 }, 0, true),
+  walkout_long: walkout({ down: 0.18, out: 0.44, hold: 0.64, back: 0.84 }, 0.2, false),
 };
 
 export const crawlMove = (move: CrawlMove): CoreMove => CRAWLS[move];

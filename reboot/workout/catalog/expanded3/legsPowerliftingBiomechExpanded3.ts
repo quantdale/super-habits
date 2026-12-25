@@ -6120,17 +6120,14 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
     commonMistake:
       'Hyperextending the lower lumbar spine to prop the sinking sandbag on top of the stomach.',
     phaseLabels: [
-      'Left Bear-Hug Stride',
-      'Stacked Mid-Stance',
       'Right Bear-Hug Stride',
+      'Stacked Mid-Stance',
+      'Left Bear-Hug Stride',
       'Continuous Haul',
     ],
-    motion: {
-      family: 'old_core_carry',
-      archetype: 'plyo_rhythmic',
-      posture: 'carry_sandbag_hug',
-      equip: 'sandbag',
-    },
+    focusY: 0.95,
+    cameraRadius: 3.6,
+    motion: { family: 'core_carry', posture: 'carry_hug_sandbag_across', loopSec: 1.35 },
   },
   {
     id: 'tactical_casualty_drag_webbing_backward_drive',
@@ -6625,7 +6622,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
     tags: ['highland-games', 'caber-toss', 'front-cradle', 'approach-run', 'legs-and-core'],
     spatialMotion: 'linear',
     description:
-      'Highland Caber-Toss approach simulation cradling a tall vertical sandbag cupped in locked hands against the chest/shoulder while driving accelerating upright strides before the stop-and-pull plant.',
+      'Highland Caber-Toss approach simulation cradling a tall upright log (or a vertical sandbag) cupped in locked hands against the chest/shoulder while driving accelerating upright strides before the stop-and-pull plant.',
     formCues: [
       'Cup interlocked fingers beneath the vertical load pinned tight to one shoulder and sternum',
       'Keep torso vertical—any forward lean dumps a 19-foot caber forward out of balance',
@@ -6636,17 +6633,14 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
     commonMistake:
       'Bouncing up and down vertically on each step instead of gliding smoothly toward the plant.',
     phaseLabels: [
-      'Left Approach Stride',
-      'Vertical-Torso Glide',
       'Right Approach Stride',
-      'Accelerating Run',
+      'Vertical-Torso Glide',
+      'Left Approach Stride',
+      'Balance the Log',
     ],
-    motion: {
-      family: 'old_core_carry',
-      archetype: 'plyo_rhythmic',
-      posture: 'carry_sandbag_hug',
-      equip: 'sandbag',
-    },
+    focusY: 1.25,
+    cameraRadius: 4.9,
+    motion: { family: 'core_carry', posture: 'carry_caber', loopSec: 1.2 },
   },
 ] as const satisfies readonly ExpandedExerciseSpec3[];
 

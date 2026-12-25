@@ -752,15 +752,10 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
       'Breathe rhythmically behind a braced core while maintaining maximum thumb squeeze.',
     commonMistake:
       'Taking long bounding strides that bounce the plates out of static thumb friction.',
-    phaseLabels: ['CLAMP PLATES', 'LEFT STRIDE', 'RIGHT STRIDE', 'STEADY CLAMP'],
+    phaseLabels: ['RIGHT STRIDE', 'STEADY CLAMP', 'LEFT STRIDE', 'PLATES CLEAR'],
     focusY: 0.95,
-    cameraRadius: 3.15,
-    motion: {
-      family: 'old_core_carry',
-      posture: 'carry_farmer',
-      equip: 'plate',
-      archetype: 'plyo_rhythmic',
-    },
+    cameraRadius: 3.6,
+    motion: { family: 'core_carry', posture: 'carry_farmer_plates', loopSec: 1.35 },
   },
   {
     id: 'unilateral_pinch_block_suitcase_carry',
@@ -791,16 +786,11 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     breathingCue: 'Short, controlled nasal-to-mouth breaths while bracing your opposite oblique.',
     commonMistake:
       'Leaning sideways toward or away from the weight instead of walking dead vertical.',
-    phaseLabels: ['SET PINCH', 'LEVEL WALK', 'ANTI-TILT', 'STEADY GRIP'],
+    phaseLabels: ['RIGHT STEP', 'STEADY PINCH', 'LEFT STEP', 'ANTI-TILT'],
     focusY: 0.95,
-    cameraRadius: 3.15,
-    motion: {
-      family: 'old_core_carry',
-      posture: 'carry_suitcase',
-      equip: 'kettlebell_single',
-      sideMode: 'right',
-      archetype: 'plyo_rhythmic',
-    },
+    cameraRadius: 3.6,
+    sideTheta: -1.57,
+    motion: { family: 'core_carry', posture: 'carry_suitcase_pinch_block', loopSec: 1.5 },
   },
   {
     id: 'armlifting_double_overhand_axle_max_hold',
@@ -1226,15 +1216,10 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     ],
     breathingCue: 'Maintain controlled rhythmic breathing behind a braced midsection.',
     commonMistake: 'Letting the shoulders round forward as forearm pump accumulates.',
-    phaseLabels: ['CRUSH SLEEVES', 'LEFT STEP', 'RIGHT STEP', 'TALL FINISH'],
+    phaseLabels: ['RIGHT STEP', 'CRUSH SLEEVES', 'LEFT STEP', 'STAY TALL'],
     focusY: 0.95,
-    cameraRadius: 3.15,
-    motion: {
-      family: 'old_core_carry',
-      posture: 'carry_farmer',
-      equip: 'dumbbells',
-      archetype: 'plyo_rhythmic',
-    },
+    cameraRadius: 3.6,
+    motion: { family: 'core_carry', posture: 'carry_farmer_thick_dumbbells', loopSec: 1.35 },
   },
   {
     id: 'wrist_wrench_low_cable_cupping_curl_right',
@@ -1792,15 +1777,10 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     breathingCue: 'Steady rhythmic nasal-to-mouth breathing while crushing the cloth tails.',
     commonMistake:
       'Letting the towels lengthen through slipping fingers until the bells swing against the knees.',
-    phaseLabels: ['WRAP TOWELS', 'LEFT STRIDE', 'RIGHT STRIDE', 'HOLD CLAMP'],
+    phaseLabels: ['RIGHT STRIDE', 'HOLD CLAMP', 'LEFT STRIDE', 'SHOULDERS BACK'],
     focusY: 0.95,
-    cameraRadius: 3.15,
-    motion: {
-      family: 'old_core_carry',
-      posture: 'carry_farmer',
-      equip: 'kettlebell_dual',
-      archetype: 'plyo_rhythmic',
-    },
+    cameraRadius: 3.6,
+    motion: { family: 'core_carry', posture: 'carry_farmer_cloth_kettlebells', loopSec: 1.35 },
   },
   {
     id: 'armwrestling_thumb_belt_pronation_curl_right',

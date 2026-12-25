@@ -64,9 +64,11 @@ export type CoreCarryPosture =
 export type CoreCarrySpec = {
   posture: CoreCarryPosture;
   isHold?: boolean;
+  /** Carries only: a slow high-knee march, on the spot or down the lane, instead of a walk. */
+  gait?: 'march' | 'march_in_place';
 };
 
-export function createCoreCarryEvaluator({ posture }: CoreCarrySpec): ExerciseEvaluator {
+export function createCoreCarryEvaluator({ posture, gait }: CoreCarrySpec): ExerciseEvaluator {
   const split = posture.indexOf('_');
   const family = posture.slice(0, split);
   const move = posture.slice(split + 1);
@@ -88,7 +90,7 @@ export function createCoreCarryEvaluator({ posture }: CoreCarrySpec): ExerciseEv
     case 'support':
       return supportMove(move as SupportMove);
     case 'carry':
-      return carryMove(move as CarryMove);
+      return carryMove(move as CarryMove, gait);
     case 'crawl':
       return crawlMove(move as CrawlMove);
     case 'pallof':
