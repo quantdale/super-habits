@@ -29,7 +29,8 @@ export const racket =
   ({ eq, hand, shaft, face }) => {
     if (!shaft || !face) return;
     const { root } = eq.use(kind);
-    root.position.copy(hand('r'));
+    // Held near the butt, as players do.
+    root.position.copy(hand('r')).addScaledVector(shaft, 0.035);
     orient(root, shaft, face);
   };
 
@@ -150,7 +151,7 @@ function waist({ pose }: Stage, toward: THREE.Vector3) {
       .addScaledVector(across, sideways)
       .addScaledVector(pull, along)
       .setY(pose.pelvis.y + 0.07);
-  return [around(0.165, 0.03), around(0, -0.165), around(-0.165, 0.03)];
+  return [around(0.178, 0.03), around(0, -0.178), around(-0.178, 0.03)];
 }
 
 /** Band from a post to the hand, to both hands, or looped round the waist. */

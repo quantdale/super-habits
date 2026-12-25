@@ -3125,7 +3125,22 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     kneeL: [0.23, 0, 0],
     kneeR: [-0.23, 0, 0],
   },
+  tennis_down_the_line_backhand_transfer: {
+    elbowL: [0, 0.6, -0.3],
+  },
   wrestling_chain_russian_two_on_one_go_behind: {
     footR: [-0.045, 0, 0],
+  },
+  racket_pro_tn_split_step_banded_crossover_explode: {
+    pelvis: [0, -0.016, -0.001],
+    chest: [0, -0.002, 0],
+  },
+  racket_pro_tn_mogul_banded_corner_brake_pushoff: {
+    pelvis: [-0.03, 0, -0.007],
+    chest: [-0.03, 0.007, 0.015],
+  },
+  racket_pro_tn_overhead_dropstep_crossover_scissor_smash: {
+    footL: [0.016, 0, 0],
+    footR: [-0.06, 0, 0],
   },
 };

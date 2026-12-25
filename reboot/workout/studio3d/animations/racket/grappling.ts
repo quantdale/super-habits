@@ -1733,7 +1733,7 @@ const capoeira = {
   queixada: () => ({
     keys: seq(
       { ...CADEIRA, p: 3, d: 0.4 },
-      ...queixada([0, 2]).map((k, i) => (i === 1 ? { ...k, p: 1 } : k)),
+      ...queixada([0, 2]).map((k, i): Patch => (i === 1 ? { ...k, p: 1 } : k)),
       { ...flip(backLeft), p: 3, d: 0.4 },
     ),
   }),

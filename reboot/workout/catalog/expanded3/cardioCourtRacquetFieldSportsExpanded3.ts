@@ -39,12 +39,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Split-Step', 'Unit Turn Load', 'Topspin Whip', 'Center Reset'],
     focusY: 0.94,
     cameraRadius: 4.4,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'tennis_open_stance_forehand',
-      variant: 0,
-      loopSec: 2.3,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'splitForehand' },
   },
   {
     id: 'tennis_lefty_open_stance_forehand_drive',
@@ -79,12 +74,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Split Hop', 'Left Hip Coil', 'Heavy Brush', 'Base Return'],
     focusY: 0.94,
     cameraRadius: 4.4,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'tennis_open_stance_forehand',
-      variant: 1,
-      loopSec: 2.3,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'splitForehand', left: true },
   },
   {
     id: 'tennis_semi_open_inside_out_forehand',
@@ -119,13 +109,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Split React', 'Clear Around', 'Inside-Out Rip', 'Recover Middle'],
     focusY: 0.94,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'tennis_semi_open_forehand_drive',
-      variant: 0,
-      rom: 1.06,
-      loopSec: 2.4,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'runAround' },
   },
   {
     id: 'tennis_inside_in_forehand_winner_footwork',
@@ -160,13 +144,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Split Read', 'Late Coil', 'Snap Line', 'Stick Balance'],
     focusY: 0.94,
     cameraRadius: 4.4,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'tennis_semi_open_forehand_drive',
-      variant: 0,
-      rom: 1.02,
-      loopSec: 2.2,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'insideIn' },
   },
   {
     id: 'tennis_defensive_wide_forehand_mogul_recovery',
@@ -200,13 +178,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Split Read', 'Wide Brake', 'Buggy-Whip', 'Rebound Push'],
     focusY: 0.93,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'tennis_mogul_defensive_forehand',
-      variant: 0,
-      rom: 1.08,
-      loopSec: 2.5,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'wideForehand' },
   },
   {
     id: 'tennis_heavy_moonball_high_forehand_load',
@@ -241,13 +213,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Split Hop', 'High Coil', 'Upward Drive', 'Land Balanced'],
     focusY: 0.95,
     cameraRadius: 4.4,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'tennis_open_stance_forehand',
-      variant: 0,
-      rom: 1.1,
-      loopSec: 2.4,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'highForehand' },
   },
   {
     id: 'tennis_approach_forehand_hop_step_drive',
@@ -280,13 +246,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Close In', 'Outside Load', 'Hop-Transfer Drive', 'Net Ready'],
     focusY: 0.94,
     cameraRadius: 4.4,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'tennis_semi_open_forehand_drive',
-      variant: 0,
-      rom: 1.08,
-      loopSec: 2.25,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'approachHop' },
   },
   {
     id: 'tennis_coiled_two_hand_backhand_step_in',
@@ -321,12 +281,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Ready Base', 'Unit Turn Coil', 'Step & Drive', 'High Finish'],
     focusY: 0.94,
     cameraRadius: 4.4,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'tennis_two_hand_backhand_drive',
-      variant: 0,
-      loopSec: 2.3,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'stepInBackhand' },
   },
   {
     id: 'tennis_lefty_two_hand_backhand_drive',
@@ -359,12 +314,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Ready Stance', 'Right Hip Coil', 'Step & Whip', 'Balanced Wrap'],
     focusY: 0.94,
     cameraRadius: 4.4,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'tennis_two_hand_backhand_drive',
-      variant: 1,
-      loopSec: 2.3,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'stepInBackhand', left: true },
   },
   {
     id: 'tennis_open_stance_two_hand_backhand_return',
@@ -397,13 +347,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Return Crouch', 'Compact Turn', 'Punch Redirect', 'Split Recover'],
     focusY: 0.92,
     cameraRadius: 4.3,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'tennis_two_hand_backhand_drive',
-      variant: 0,
-      rom: 0.9,
-      loopSec: 2.0,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'returnBackhand' },
   },
   {
     id: 'tennis_jumping_two_hand_backhand_high_ball',
@@ -438,13 +382,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Deep Coil', 'Rear-Leg Drive', 'High Rip', 'Balanced Land'],
     focusY: 0.95,
     cameraRadius: 4.4,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'tennis_two_hand_backhand_drive',
-      variant: 0,
-      rom: 1.12,
-      loopSec: 2.2,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'jumpBackhand' },
   },
   {
     id: 'tennis_down_the_line_backhand_transfer',
@@ -478,13 +416,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Unit Turn', 'Linear Step', 'Long Extension', 'Recover'],
     focusY: 0.94,
     cameraRadius: 4.4,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'tennis_two_hand_backhand_drive',
-      variant: 0,
-      rom: 1.04,
-      loopSec: 2.35,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'downTheLine' },
   },
   {
     id: 'tennis_one_hand_backhand_topspin_uncoil',
@@ -518,12 +450,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Split Set', 'Show Back Coil', 'Front-Leg Brace', 'Winged Finish'],
     focusY: 0.94,
     cameraRadius: 4.4,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'tennis_one_hand_backhand_topspin',
-      variant: 0,
-      loopSec: 2.4,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'oneHandSplit' },
   },
   {
     id: 'tennis_defensive_backhand_slice_underspin_lunge',
@@ -557,12 +484,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['High Set', 'Deep Lunge', 'Underspin Carve', 'Push Back'],
     focusY: 0.9,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'tennis_slice_backhand_defensive_lunge',
-      variant: 0,
-      loopSec: 2.4,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'sliceLunge' },
   },
   {
     id: 'tennis_scissor_kick_overhead_smash',
@@ -596,12 +518,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Side Turn', 'Trophy Pose', 'Scissor Smash', 'Front-Foot Land'],
     focusY: 0.98,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'tennis_drop_step_overhead_smash',
-      variant: 0,
-      loopSec: 2.4,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'scissor' },
   },
   {
     id: 'tennis_lefty_scissor_kick_overhead_smash',
@@ -636,12 +553,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Pivot Side', 'Left Trophy', 'Air Scissor', 'Soft Absorption'],
     focusY: 0.98,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'tennis_drop_step_overhead_smash',
-      variant: 1,
-      loopSec: 2.4,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'scissor', left: true },
   },
   {
     id: 'tennis_trophy_pose_flat_first_serve_drive',
@@ -676,13 +588,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Toss Rise', 'Trophy Coil', 'Leg-Drive Snap', 'Baseline Land'],
     focusY: 0.98,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'tennis_serve_pinpoint_trophy_arabesque',
-      variant: 0,
-      rom: 1.05,
-      loopSec: 2.6,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'firstServe' },
   },
   {
     id: 'tennis_platform_stance_kick_serve_arch',
@@ -716,13 +622,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Platform Set', 'Thoracic Coil', 'Upward Brush', 'Balanced Finish'],
     focusY: 0.98,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'tennis_serve_pinpoint_trophy_arabesque',
-      variant: 0,
-      rom: 0.98,
-      loopSec: 2.6,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'kickServe' },
   },
   {
     id: 'tennis_net_poach_crossover_forehand_volley',
@@ -757,13 +657,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Net Split', '45-Deg Poach', 'Compact Punch', 'Hold Net'],
     focusY: 0.93,
     cameraRadius: 4.4,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'tennis_approach_hop_to_low_volley',
-      variant: 0,
-      rom: 1.04,
-      loopSec: 2.2,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'poach' },
   },
   {
     id: 'tennis_first_volley_split_step_low_dig',
@@ -797,13 +691,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Check Split', 'Deep Knee Drop', 'Low Scoop', 'Close Net'],
     focusY: 0.88,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'tennis_approach_hop_to_low_volley',
-      variant: 0,
-      rom: 0.96,
-      loopSec: 2.3,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'shoestring' },
   },
   {
     id: 'tennis_drop_shot_sprint_pickup_lunge',
@@ -837,13 +725,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Read Drop', 'Diagonal Burst', 'Low Pickup Brake', 'Cover Cut'],
     focusY: 0.93,
     cameraRadius: 4.7,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'tennis_spider_recovery_footwork',
-      variant: 0,
-      rom: 1.04,
-      loopSec: 2.5,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'dropShot' },
   },
   {
     id: 'tennis_five_cone_spider_court_conditioning',
@@ -877,13 +759,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Center Split', 'Sprint Corner', 'Outside Plant', 'Return Center'],
     focusY: 0.93,
     cameraRadius: 4.8,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'tennis_spider_recovery_footwork',
-      variant: 0,
-      rom: 1.1,
-      loopSec: 2.7,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'spider' },
   },
   {
     id: 'tennis_alley_to_alley_crossover_recovery',
@@ -917,13 +793,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Deuce Plant', 'Low Shuffle', 'Ad Plant', 'Center Glide'],
     focusY: 0.92,
     cameraRadius: 4.7,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'tennis_spider_recovery_footwork',
-      variant: 1,
-      rom: 1.02,
-      loopSec: 2.6,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'sideShuttle' },
   },
   {
     id: 'tennis_service_box_compass_split_hops',
@@ -956,13 +826,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Center Split', 'Forward-Back Pop', 'Center Split', 'Side-to-Side Pop'],
     focusY: 0.92,
     cameraRadius: 4.4,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'tennis_split_step_react',
-      variant: 0,
-      rom: 1.02,
-      loopSec: 2.2,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'compass' },
   },
 
   // --- 1B. Pickleball Non-Volley-Zone Kitchen, Transition & Erne Footwork (17) ---
