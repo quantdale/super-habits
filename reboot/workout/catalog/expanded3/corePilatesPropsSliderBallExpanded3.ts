@@ -400,10 +400,10 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
       'Inhale to lengthen over the arc of the ball and exhale completely as you curl forward into peak rib flexion.',
     commonMistake:
       'Tucking the pelvis backward on every curl instead of anchoring a heavy neutral sacrum.',
-    phaseLabels: ['Drape Over Ball', 'Nod Chin Softly', 'Slide Ribs Down', 'Hold Peak Curl'],
-    focusY: 0.3,
-    cameraRadius: 3,
-    motion: { family: 'old_core_carry', posture: 'crunch_floor', rom: 0.85 },
+    phaseLabels: ['Slide Ribs Down', 'Hold Peak Curl', 'Drape Over Ball', 'Nod Chin Softly'],
+    focusY: 0.4,
+    cameraRadius: 3.4,
+    motion: { family: 'core_carry', posture: 'floor_curl_ball' },
   },
   {
     id: 'pilates_overball_inner_thigh_pelvic_curl',
@@ -1252,14 +1252,14 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     commonMistake:
       'Tucking the pelvis aggressively to flatten into the foam instead of curling from the thoracic ribs.',
     phaseLabels: [
-      'Center Skull & Hips',
       'Nod & Exhale Curl',
       'Hold Center Peak',
       'Unroll Smoothly',
+      'Center Skull & Hips',
     ],
-    focusY: 0.3,
-    cameraRadius: 3,
-    motion: { family: 'old_core_carry', posture: 'crunch_floor', rom: 0.8 },
+    focusY: 0.4,
+    cameraRadius: 3.4,
+    motion: { family: 'core_carry', posture: 'floor_curl_roller' },
   },
   {
     id: 'pilates_roller_longitudinal_hundred_balance',
@@ -2276,10 +2276,10 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
       'Exhale steadily as you reach opposite limbs to full horizontal extension; inhale smoothly home.',
     commonMistake:
       'Kicking the rear heel above hip height and arching the lower back to compensate for pad wobble.',
-    phaseLabels: ['Kneel Center Pad', 'Reach Long Pair', 'Freeze Hip Tilt', 'Return Square'],
-    focusY: 0.46,
-    cameraRadius: 3.1,
-    motion: { family: 'old_core_carry', posture: 'bird_dog', rom: 0.95 },
+    phaseLabels: ['Reach Long Pair', 'Return Square', 'Reach Other Pair', 'Return Square'],
+    focusY: 0.4,
+    cameraRadius: 3.4,
+    motion: { family: 'core_carry', posture: 'quad_alternating_pad', loopSec: 9 },
   },
   {
     id: 'balance_pad_sacral_dead_bug_alternating',
@@ -2310,15 +2310,10 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
       'Exhale fully across each three-second contralateral extension to keep ribs knitted down.',
     commonMistake:
       'Positioning the thick pad under the mid-back instead of directly beneath the flat sacrum.',
-    phaseLabels: [
-      'Equalize Pad Weight',
-      'Extend Left-Right',
-      'Check Level Foam',
-      'Switch Diagonal',
-    ],
-    focusY: 0.34,
-    cameraRadius: 3.1,
-    motion: { family: 'old_core_carry', posture: 'dead_bug', rom: 0.9 },
+    phaseLabels: ['Extend Diagonal', 'Return Level', 'Switch Diagonal', 'Return Level'],
+    focusY: 0.4,
+    cameraRadius: 3.4,
+    motion: { family: 'core_carry', posture: 'floor_deadbug_pad', loopSec: 7.5 },
   },
   {
     id: 'balance_pad_sacral_hollow_body_hold',
@@ -2351,9 +2346,9 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     commonMistake:
       'Letting the lower back peel off the front edge of the pad as the legs drift too low.',
     phaseLabels: ['Imprint Into Pad', 'Curl Scapulae Up', 'Zip 45° Legs', 'Hold Even Sink'],
-    focusY: 0.3,
-    cameraRadius: 3.1,
-    motion: { family: 'old_core_carry', posture: 'hollow_hold', isHold: true },
+    focusY: 0.4,
+    cameraRadius: 3.4,
+    motion: { family: 'core_carry', posture: 'floor_hollow_pad' },
   },
   {
     id: 'balance_pad_seated_v_sit_balance_hold',
@@ -3747,15 +3742,10 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
       'Exhale continuously across the contralateral reach to knit the diagonal rib-to-hip sling.',
     commonMistake:
       'Popping the mid-back ribs off the mat to force the thumb to touch the floor behind you.',
-    phaseLabels: [
-      'Stack Arms Vertical',
-      'Exhale Slide & Arc',
-      'Hold Rib-Hip Knit',
-      'Return Together',
-    ],
-    focusY: 0.32,
-    cameraRadius: 3.1,
-    motion: { family: 'old_core_carry', posture: 'dead_bug', rom: 0.65 },
+    phaseLabels: ['Exhale Slide & Arc', 'Return Together', 'Slide Other Side', 'Return Together'],
+    focusY: 0.4,
+    cameraRadius: 3.4,
+    motion: { family: 'core_carry', posture: 'floor_deadbug_heel_slide', loopSec: 8.5 },
   },
   {
     id: 'postpartum_hook_lying_exhale_alternating_march',
@@ -3992,10 +3982,10 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
       'Inhale into 360-degree ribs at tabletop; four-second pursed-lip exhale from pelvic floor up as limbs extend.',
     commonMistake:
       'Pulling the stationary knee toward the chest as the reaching leg lowers, hiding an anterior pelvic tilt.',
-    phaseLabels: ['360° Inhale 90/90', '4s Exhale Extend', '1s Hover Check', 'Return Vertical'],
-    focusY: 0.34,
-    cameraRadius: 3.1,
-    motion: { family: 'old_core_carry', posture: 'dead_bug', rom: 0.95 },
+    phaseLabels: ['4s Exhale Extend', 'Inhale Return', '4s Exhale, Other Side', 'Inhale Return'],
+    focusY: 0.4,
+    cameraRadius: 3.4,
+    motion: { family: 'core_carry', posture: 'floor_deadbug_opposite', loopSec: 9.5 },
   },
   {
     id: 'postpartum_dead_bug_dowel_rib_pelvis_cue',
@@ -4025,10 +4015,15 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     breathingCue:
       'Exhale smoothly across each leg extension while maintaining light outward dowel tension.',
     commonMistake: 'Tilting one end of the dowel downward whenever the opposite leg reaches out.',
-    phaseLabels: ['Pull Dowel Apart', 'Seat Back Ribs', 'Exhale Extend Leg', 'Return & Alternate'],
-    focusY: 0.34,
-    cameraRadius: 3.1,
-    motion: { family: 'old_core_carry', posture: 'dead_bug', rom: 0.8 },
+    phaseLabels: [
+      'Exhale Extend Leg',
+      'Return, Dowel Level',
+      'Exhale Other Leg',
+      'Return, Dowel Level',
+    ],
+    focusY: 0.4,
+    cameraRadius: 3.4,
+    motion: { family: 'core_carry', posture: 'floor_deadbug_dowel_chest', loopSec: 8 },
   },
   {
     id: 'postpartum_side_lying_waist_tunnel_clamshell',
@@ -4252,10 +4247,10 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
       '360-degree inhale on all fours; slow pursed-lip exhale lifting pelvic floor and extending opposite limbs.',
     commonMistake:
       'Kicking the heel above hip level so the belly drops downward into lumbar hyperextension.',
-    phaseLabels: ['360° Inhale Set', 'Exhale Hug & Reach', 'Hold Horizontal Line', 'Return Silent'],
-    focusY: 0.46,
-    cameraRadius: 3.1,
-    motion: { family: 'old_core_carry', posture: 'bird_dog', rom: 0.95 },
+    phaseLabels: ['Exhale Hug & Reach', 'Inhale Return', 'Exhale Other Side', 'Inhale Return'],
+    focusY: 0.4,
+    cameraRadius: 3.4,
+    motion: { family: 'core_carry', posture: 'quad_alternating', loopSec: 9 },
   },
   {
     id: 'postpartum_incline_elevated_exhale_plank_rebuild',

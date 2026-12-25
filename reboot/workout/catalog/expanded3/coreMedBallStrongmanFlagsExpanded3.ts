@@ -1422,15 +1422,10 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
       'Inhale tall at the top of the seated arc; exhale hard as obliques pull the ball into the mat.',
     commonMistake:
       'Letting the opposite leg pop high off the floor to counterbalance a sloppy side lean.',
-    phaseLabels: ['Sit-Bones Tall', 'Overhead Arc', 'Outside-Hip Slam', 'Anchor & Switch'],
-    focusY: 0.52,
-    cameraRadius: 3.1,
-    motion: {
-      family: 'old_core_carry',
-      posture: 'russian_twist',
-      equip: 'medicine_ball',
-      rom: 1.0,
-    },
+    phaseLabels: ['Slam Outside Hip', 'Overhead Arc', 'Slam Other Hip', 'Overhead Arc'],
+    focusY: 0.55,
+    cameraRadius: 3.4,
+    motion: { family: 'core_carry', posture: 'twist_straddle_slam', loopSec: 3.4 },
   },
 
   // --- 1F. Seated & Standing Figure-8 Med-Ball Sweeps & Rotational Arcs (7) ---
@@ -1463,10 +1458,10 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
       'Maintain steady rhythmic nasal inhales and pursed-lip exhales synced to each infinity loop.',
     commonMistake:
       'Wiggling the hovering feet left and right in opposition to fake torso rotation.',
-    phaseLabels: ['V-Sit Balance', 'Left Loop Up', 'Center Cross', 'Right Loop Down'],
-    focusY: 0.48,
-    cameraRadius: 3.1,
-    motion: { family: 'old_core_carry', posture: 'russian_twist', equip: 'medicine_ball' },
+    phaseLabels: ['Left Loop', 'Center Cross', 'Right Loop', 'Center Cross'],
+    focusY: 0.4,
+    cameraRadius: 3.4,
+    motion: { family: 'core_carry', posture: 'twist_eight_hover', loopSec: 4 },
   },
   {
     id: 'mb_rot_seated_heels_down_figure_eight_sweep',
@@ -1497,15 +1492,10 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
       'Exhale smoothly as the ball crosses midline on each diagonal sweep; inhale around the outer turn.',
     commonMistake:
       'Rounding the upper back and resting the medicine ball against the belly between loops.',
-    phaseLabels: ['Anchor Heels', 'Left Outer Arc', 'Diagonal Cross', 'Right Outer Arc'],
-    focusY: 0.48,
-    cameraRadius: 3.1,
-    motion: {
-      family: 'old_core_carry',
-      posture: 'russian_twist',
-      equip: 'medicine_ball',
-      rom: 0.9,
-    },
+    phaseLabels: ['Left Outer Arc', 'Diagonal Cross', 'Right Outer Arc', 'Diagonal Cross'],
+    focusY: 0.4,
+    cameraRadius: 3.4,
+    motion: { family: 'core_carry', posture: 'twist_eight_heels', loopSec: 4 },
   },
   {
     id: 'mb_rot_seated_kayak_paddle_sweep',
@@ -1536,15 +1526,15 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
       'Exhale crisply on each backward hip-pull stroke and inhale rapidly across the top switch.',
     commonMistake:
       'Shortening the stroke into tiny belly taps instead of reaching past the knee and pulling to the hip.',
-    phaseLabels: ['Plunge Past Knee', 'Pull to Hip', 'Arc Over Lap', 'Opposite Plunge'],
-    focusY: 0.48,
-    cameraRadius: 3.1,
-    motion: {
-      family: 'old_core_carry',
-      posture: 'russian_twist',
-      equip: 'medicine_ball',
-      rom: 1.05,
-    },
+    phaseLabels: [
+      'Plunge Past Knee',
+      'Pull to Hip, Arc Over',
+      'Opposite Plunge',
+      'Pull to Hip, Arc Over',
+    ],
+    focusY: 0.4,
+    cameraRadius: 3.4,
+    motion: { family: 'core_carry', posture: 'twist_kayak', loopSec: 3.4 },
   },
   {
     id: 'mb_rot_standing_athletic_figure_eight_sweep',
@@ -3313,10 +3303,15 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
       'Inhale at the bottom hang; exhale completely as your tailbone curls off the rungs.',
     commonMistake:
       'Stopping at ninety-degree hip flexion where only hip flexors work and the pelvis never curls.',
-    phaseLabels: ['Sacrum on Rungs', '90° Knee Lift', 'Peel Tailbone Up', 'Segmental Lower'],
-    focusY: 1.38,
-    cameraRadius: 3.4,
-    motion: { family: 'old_core_carry', posture: 'hanging_leg_raise', tuck: true, rom: 1.0 },
+    phaseLabels: [
+      'Lift Knees, Peel Tailbone',
+      'Knees to Sternum',
+      'Segmental Lower',
+      'Sacrum on Rungs',
+    ],
+    focusY: 1.3,
+    cameraRadius: 4.3,
+    motion: { family: 'core_carry', posture: 'hang_stall_tuck' },
   },
   {
     id: 'stallbar_core_strict_ankles_to_top_rung_pike',
@@ -3347,10 +3342,10 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
       'Inhale at the bottom; exhale powerfully through the top half of the compression fold.',
     commonMistake:
       'Bending the elbows or snapping the legs off the bottom rungs to generate rebound momentum.',
-    phaseLabels: ['Dead-Stop Hang', 'Pass 90° L', 'Touch Top Rung', '3s Strict Descent'],
-    focusY: 1.38,
-    cameraRadius: 3.4,
-    motion: { family: 'old_core_carry', posture: 'hanging_leg_raise', tuck: false, rom: 1.0 },
+    phaseLabels: ['Fold Past 90° L', 'Touch Top Rung', '3s Strict Descent', 'Dead-Stop Hang'],
+    focusY: 1.3,
+    cameraRadius: 4.3,
+    motion: { family: 'core_carry', posture: 'hang_stall_pike' },
   },
   {
     id: 'stallbar_core_hanging_straddle_90_iso_hold',
@@ -3382,15 +3377,9 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
       'Maintain calm rhythmic nasal breathing without letting your heels dip below ninety degrees.',
     commonMistake: 'Leaning the shoulders back away from the stall bars to fake leg height.',
     phaseLabels: ['Pack Shoulders', 'Lift Wide Straddle', 'Turn Thighs Out', 'Hold 90° Line'],
-    focusY: 1.38,
-    cameraRadius: 3.4,
-    motion: {
-      family: 'old_core_carry',
-      posture: 'hanging_leg_raise',
-      tuck: false,
-      rom: 0.7,
-      isHold: true,
-    },
+    focusY: 1.3,
+    cameraRadius: 4.3,
+    motion: { family: 'core_carry', posture: 'hang_stall_straddle_hold' },
   },
   {
     id: 'stallbar_core_tuck_windshield_wiper_sweep',
@@ -3421,10 +3410,10 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
       'Inhale as tucked knees pass center; exhale firmly as obliques pull into each lateral peak.',
     commonMistake:
       'Swinging wildly from the shoulders like a pendulum instead of rotating below a quiet ribcage.',
-    phaseLabels: ['High Tuck Set', 'Sweep Left 45°', 'Center Pass', 'Sweep Right 45°'],
-    focusY: 1.38,
-    cameraRadius: 3.4,
-    motion: { family: 'old_core_carry', posture: 'hanging_leg_raise', tuck: true, rom: 0.9 },
+    phaseLabels: ['Sweep Right 45°', 'High Tuck Set', 'Sweep Left 45°', 'Center Pass'],
+    focusY: 1.35,
+    cameraRadius: 4.2,
+    motion: { family: 'core_carry', posture: 'hang_stall_wiper', loopSec: 6 },
   },
 
   // --- 3B. Human-Flag Vertical Support, Clutch-Flag, Tuck-Flag & Straddle-Flag Micro-Progressions (4) ---
@@ -3610,15 +3599,9 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     breathingCue: 'Sip shallow high-pressure breaths behind a rigid hollow rib-to-pelvis bridge.',
     commonMistake: 'Rolling onto the cervical vertebrae with chin jammed into the sternum.',
     phaseLabels: ['Set Trap Shelf', 'Press Lats Down', 'Float 45° Tuck', 'Hold Hollow Bridge'],
-    focusY: 0.48,
-    cameraRadius: 3.1,
-    motion: {
-      family: 'old_core_carry',
-      posture: 'dragon_flag',
-      tuck: true,
-      rom: 0.75,
-      isHold: true,
-    },
+    focusY: 0.7,
+    cameraRadius: 3.3,
+    motion: { family: 'core_carry', posture: 'floor_dragon_tuck_hold' },
   },
   {
     id: 'dflag_core_advanced_open_tuck_dragon_flag',
@@ -3649,10 +3632,10 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
       'Inhale at the top vertical stack; exhale through pursed lips across the descent and concentric pull.',
     commonMistake:
       'Allowing the hips to crease ten to twenty degrees as you approach horizontal hover.',
-    phaseLabels: ['Lock Straight Hips', '3s Open-Tuck Lower', 'Hover Above Pad', 'Concentric Pull'],
-    focusY: 0.48,
-    cameraRadius: 3.1,
-    motion: { family: 'old_core_carry', posture: 'dragon_flag', tuck: true, rom: 1.0 },
+    phaseLabels: ['3s Open-Tuck Lower', 'Hover Above Pad', 'Concentric Pull', 'Lock Straight Hips'],
+    focusY: 0.8,
+    cameraRadius: 3.6,
+    motion: { family: 'core_carry', posture: 'floor_dragon_open_tuck' },
   },
   {
     id: 'dflag_core_tuck_up_straight_down_hybrid',
@@ -3717,10 +3700,15 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
       'Control a continuous five-second pursed-lip exhale all the way down to bottom hover.',
     commonMistake:
       'Piking the straddled legs upward toward the ceiling while only the spine drops to the pad.',
-    phaseLabels: ['Vertical Straddle', 'Lock Hip Plane', '5s Smooth Descent', '1s Hover Hold'],
-    focusY: 0.5,
-    cameraRadius: 3.2,
-    motion: { family: 'old_core_carry', posture: 'dragon_flag', tuck: false, rom: 0.95 },
+    phaseLabels: [
+      'Open the Straddle',
+      '5s Smooth Descent',
+      '1s Hover Hold',
+      'Pull Back to Vertical',
+    ],
+    focusY: 0.8,
+    cameraRadius: 3.7,
+    motion: { family: 'core_carry', posture: 'floor_dragon_straddle_negative', loopSec: 8 },
   },
   {
     id: 'dflag_core_paused_60_deg_high_angle_hold',
@@ -3786,10 +3774,11 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     breathingCue:
       'Inhale to pressurize the belly at the top; exhale steadily as you pull back off the wall.',
     commonMistake: 'Crashing hard into the wall and bouncing backward off the baseboard.',
-    phaseLabels: ['Tuck Pelvis', 'Roll to Wall', 'Gentle Wall Kiss', 'Lat-Ab Pullback'],
-    focusY: 0.48,
-    cameraRadius: 3.1,
-    motion: { family: 'old_core_carry', posture: 'ab_rollout', rom: 0.8 },
+    phaseLabels: ['Roll to Wall', 'Gentle Wall Kiss', 'Lat-Ab Pullback', 'Tuck Pelvis'],
+    focusY: 0.4,
+    cameraRadius: 3.6,
+    threeQuarterTheta: 2.5,
+    motion: { family: 'core_carry', posture: 'rollout_kneel_wall' },
   },
   {
     id: 'abwheel_core_incline_ramp_uphill_kneel_roll',
@@ -3820,10 +3809,10 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
       'Inhale steadily as you push uphill; exhale with control as you guide the wheel down-ramp.',
     commonMistake:
       'Letting gravity yank the wheel rapidly backward down the ramp with zero eccentric control.',
-    phaseLabels: ['Base Ramp Set', 'Roll Uphill Long', '1s Peak Pause', 'Controlled Return'],
-    focusY: 0.48,
-    cameraRadius: 3.1,
-    motion: { family: 'old_core_carry', posture: 'ab_rollout', rom: 0.95 },
+    phaseLabels: ['Roll Uphill Long', '1s Peak Pause', 'Controlled Return', 'Base Ramp Set'],
+    focusY: 0.4,
+    cameraRadius: 3.6,
+    motion: { family: 'core_carry', posture: 'rollout_kneel_ramp' },
   },
   {
     id: 'abwheel_core_kneel_3sec_paused_extension',
@@ -3841,7 +3830,6 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     secondaryMuscles: ['shoulders', 'triceps', 'glutes', 'obliques'],
     difficulty: 'Advanced',
     tempo: '2-3-2-0',
-    isHold: true,
     tags: ['ab-wheel', 'paused-rep', 'long-lever-isometric', 'anti-extension', 'standing-prep'],
     spatialMotion: 'stationary',
     description:
@@ -3854,10 +3842,10 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     breathingCue:
       'Sip tiny pressurized breaths or hold a firm brace across the three-second bottom hover; exhale back.',
     commonMistake: 'Resting the chest lightly on the mat during the three-second count.',
-    phaseLabels: ['Roll to Max Reach', 'Lock Glutes & Ribs', '3s Hover Freeze', 'Smooth Lat Pull'],
-    focusY: 0.46,
-    cameraRadius: 3.2,
-    motion: { family: 'old_core_carry', posture: 'ab_rollout', rom: 1.0, isHold: true },
+    phaseLabels: ['Roll to Max Reach', '3s Hover Freeze', 'Smooth Lat Pull', 'Lock Glutes & Ribs'],
+    focusY: 0.4,
+    cameraRadius: 3.4,
+    motion: { family: 'core_carry', posture: 'rollout_kneel' },
   },
   {
     id: 'abwheel_core_kneel_posterior_tilt_hollow_roll',
@@ -3888,10 +3876,10 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
       'Exhale at the top to set deep hollow compression, inhale shallowly out, and exhale back.',
     commonMistake:
       'Chasing nose-to-floor ego range while losing posterior pelvic tilt halfway out.',
-    phaseLabels: ['Cat-Hollow Set', 'Protracted Rollout', 'Hold Pelvic Tuck', 'Hollow Pullback'],
-    focusY: 0.48,
-    cameraRadius: 3.1,
-    motion: { family: 'old_core_carry', posture: 'ab_rollout', rom: 0.9 },
+    phaseLabels: ['Protracted Rollout', 'Hold Pelvic Tuck', 'Hollow Pullback', 'Cat-Hollow Set'],
+    focusY: 0.4,
+    cameraRadius: 3.4,
+    motion: { family: 'core_carry', posture: 'rollout_kneel_hollow' },
   },
   {
     id: 'abwheel_core_standing_wall_stop_three_quarter',
@@ -3922,14 +3910,15 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
       'Hold a high-pressure Valsalva brace out to the wall tap and hiss powerfully all the way back.',
     commonMistake: 'Bending the knees halfway out to cheat the standing lever length.',
     phaseLabels: [
-      '5.5ft Toe Mark',
       'Unfold Long Hollow',
       'Light Wall Tap',
       'Pull to Standing Pike',
+      '5.5ft Toe Mark',
     ],
-    focusY: 0.52,
-    cameraRadius: 3.3,
-    motion: { family: 'old_core_carry', posture: 'ab_rollout', rom: 1.1 },
+    focusY: 0.6,
+    cameraRadius: 4.1,
+    threeQuarterTheta: 2.5,
+    motion: { family: 'core_carry', posture: 'rollout_standing_wall' },
   },
 
   // --- 3E. Parallette V-Sit, Manna & Hanging/Seated Pike Compression Micro-Progressions (7) ---

@@ -1762,9 +1762,9 @@ export const CORE_EXPANDED2_SPECS = [
     commonMistake:
       'Arching the lumbar spine downward or letting the glutes relax out of posterior pelvic tilt.',
     phaseLabels: ['Set Grip', 'Lower to Angle', 'Open Straddle', 'Freeze Hold'],
-    focusY: 0.44,
-    cameraRadius: 3.3,
-    motion: { family: 'old_core_carry', posture: 'dragon_flag', isHold: true },
+    focusY: 0.75,
+    cameraRadius: 3.5,
+    motion: { family: 'core_carry', posture: 'floor_dragon_straddle_hold' },
   },
   {
     id: 'dragon_flag_straddle_reps',
@@ -1790,10 +1790,10 @@ export const CORE_EXPANDED2_SPECS = [
     breathingCue:
       'Inhale at top, hold a tight brace through the bottom hover, and exhale pulling back up.',
     commonMistake: 'Piking the hips on the way up to cheat the bottom dead-stop leverage.',
-    phaseLabels: ['Top Candle', 'Lower Rigid', 'Bottom Hover', 'Pull Straight'],
-    focusY: 0.44,
-    cameraRadius: 3.3,
-    motion: { family: 'old_core_carry', posture: 'dragon_flag' },
+    phaseLabels: ['Lower Rigid', 'Bottom Hover', 'Pull Straight', 'Top Candle'],
+    focusY: 0.8,
+    cameraRadius: 3.7,
+    motion: { family: 'core_carry', posture: 'floor_dragon_straddle' },
   },
   {
     id: 'parallette_v_sit_hold',
@@ -2015,7 +2015,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Set Inside Hands', 'Depress Arms', 'Lift Straddle', 'Hold Wide'],
     focusY: 0.5,
     cameraRadius: 3.1,
-    motion: { family: 'old_core_carry', posture: 'l_sit_parallettes', isHold: true },
+    motion: { family: 'core_carry', posture: 'support_straddle' },
   },
   {
     id: 'parallette_l_sit_scissoring',
@@ -2041,10 +2041,10 @@ export const CORE_EXPANDED2_SPECS = [
     breathingCue:
       'Exhale briskly on every alternating upward leg pulse while keeping steady arm lockout.',
     commonMistake: 'Rocking the torso wildly forward and back to swing the legs higher.',
-    phaseLabels: ['Hold L-Sit', 'Lift Right High', 'Hold Base', 'Switch Left'],
+    phaseLabels: ['Lift Right High', 'Hold Base', 'Lift Left High', 'Hold Base'],
     focusY: 0.5,
     cameraRadius: 3.1,
-    motion: { family: 'old_core_carry', posture: 'l_sit_parallettes' },
+    motion: { family: 'core_carry', posture: 'support_scissors', loopSec: 3.6 },
   },
   {
     id: 'parallette_l_sit_tuck_extensions',
@@ -2070,10 +2070,10 @@ export const CORE_EXPANDED2_SPECS = [
     breathingCue:
       'Exhale as you extend both legs straight out and inhale as you draw back into the tight tuck.',
     commonMistake: 'Dropping the thighs downward as the knees straighten out.',
-    phaseLabels: ['High Tuck', 'Extend Legs', 'Pause Full L', 'Control Tuck'],
+    phaseLabels: ['Extend Legs', 'Pause Full L', 'Control Tuck', 'High Tuck'],
     focusY: 0.5,
     cameraRadius: 3.1,
-    motion: { family: 'old_core_carry', posture: 'l_sit_parallettes', tuck: true },
+    motion: { family: 'core_carry', posture: 'support_tuck_extend' },
   },
   {
     id: 'floor_straddle_l_sit_hold',
@@ -2172,9 +2172,9 @@ export const CORE_EXPANDED2_SPECS = [
     commonMistake:
       'Kipping wildly with the shoulders instead of tracing a controlled 360-degree circle.',
     phaseLabels: ['Active Hang', 'Sweep Side Up', 'Arc Across Bar', 'Control Opposite'],
-    focusY: 1.48,
-    cameraRadius: 3.5,
-    motion: { family: 'old_core_carry', posture: 'hanging_leg_raise' },
+    focusY: 1.3,
+    cameraRadius: 4.4,
+    motion: { family: 'core_carry', posture: 'hang_bar_around', loopSec: 6 },
   },
   {
     id: 'hanging_toes_to_rings',
@@ -2201,10 +2201,10 @@ export const CORE_EXPANDED2_SPECS = [
       'Exhale forcefully as the pelvis curls up toward the rings; inhale smoothly during the controlled descent.',
     commonMistake:
       'Swinging the rings backward and forward to launch the feet upward with momentum.',
-    phaseLabels: ['Still Hang', 'Press Lats', 'Tap Rings', 'Slow Lower'],
-    focusY: 1.48,
-    cameraRadius: 3.5,
-    motion: { family: 'old_core_carry', posture: 'hanging_leg_raise' },
+    phaseLabels: ['Press Lats', 'Tap Rings', 'Slow Lower', 'Still Hang'],
+    focusY: 1.25,
+    cameraRadius: 4.4,
+    motion: { family: 'core_carry', posture: 'hang_rings_toes' },
   },
   {
     id: 'hanging_tuck_front_lever_raise',
@@ -2231,10 +2231,10 @@ export const CORE_EXPANDED2_SPECS = [
       'Exhale strongly as you lever up to horizontal and inhale steadily while resisting the descent.',
     commonMistake:
       'Bending the elbows into a pull-up instead of executing a true straight-arm lever.',
-    phaseLabels: ['Straight Hang', 'Depress Lats', 'Hold Horizontal', 'Slow Return'],
-    focusY: 1.48,
-    cameraRadius: 3.5,
-    motion: { family: 'old_core_carry', posture: 'hanging_leg_raise', tuck: true },
+    phaseLabels: ['Depress Lats', 'Hold Horizontal', 'Slow Return', 'Straight Hang'],
+    focusY: 1.35,
+    cameraRadius: 4.2,
+    motion: { family: 'core_carry', posture: 'hang_bar_tuck_lever' },
   },
   {
     id: 'hanging_pike_to_inverted_candlestick',
@@ -2265,10 +2265,10 @@ export const CORE_EXPANDED2_SPECS = [
       'Exhale forcefully during the pike-to-inversion press and inhale steadily on the slow descent.',
     commonMistake:
       'Kicking up with momentum or bending the elbows to pull the chest instead of pressing straight arms down.',
-    phaseLabels: ['Dead Hang', 'Pike to Bar', 'Extend Inverted', 'Slow Eccentric'],
-    focusY: 1.5,
-    cameraRadius: 3.5,
-    motion: { family: 'old_core_carry', posture: 'hanging_leg_raise', tuck: false },
+    phaseLabels: ['Pike, Then Extend Up', 'Extend Inverted', 'Slow Eccentric', 'Dead Hang'],
+    focusY: 1.65,
+    cameraRadius: 5.2,
+    motion: { family: 'core_carry', posture: 'hang_bar_candlestick' },
   },
   {
     id: 'hanging_skin_the_cat_tuck',
@@ -2324,10 +2324,10 @@ export const CORE_EXPANDED2_SPECS = [
       'Exhale deeply as the wide straddle compresses toward the bar; inhale on the controlled lowering.',
     commonMistake:
       'Swinging the torso back with bent knees instead of keeping a wide, locked-knee straddle.',
-    phaseLabels: ['Active Hang', 'Open Straddle', 'Compress High', 'Slow Lower'],
-    focusY: 1.48,
-    cameraRadius: 3.5,
-    motion: { family: 'old_core_carry', posture: 'hanging_leg_raise' },
+    phaseLabels: ['Open Straddle', 'Compress High', 'Slow Lower', 'Active Hang'],
+    focusY: 1.3,
+    cameraRadius: 4.3,
+    motion: { family: 'core_carry', posture: 'hang_bar_straddle' },
   },
   {
     id: 'hanging_l_sit_wiper_sweep',
@@ -2354,10 +2354,10 @@ export const CORE_EXPANDED2_SPECS = [
       'Exhale cleanly into each side sweep and inhale briefly as legs glide past center.',
     commonMistake:
       'Letting the legs drop down during the sweep or twisting the upper shoulders off line.',
-    phaseLabels: ['Hold 90° L', 'Sweep Right', 'Center Glide', 'Sweep Left'],
-    focusY: 1.48,
-    cameraRadius: 3.5,
-    motion: { family: 'old_core_carry', posture: 'hanging_leg_raise', rom: 0.72 },
+    phaseLabels: ['Sweep Right', 'Hold 90° L', 'Sweep Left', 'Hold 90° L'],
+    focusY: 1.35,
+    cameraRadius: 4.2,
+    motion: { family: 'core_carry', posture: 'hang_bar_l_sweep', loopSec: 5.5 },
   },
   {
     id: 'hanging_strict_piked_hang_hold',
@@ -2385,9 +2385,9 @@ export const CORE_EXPANDED2_SPECS = [
     commonMistake:
       'Letting the hips drop open into a loose 90-degree L-sit instead of maintaining tight pike compression.',
     phaseLabels: ['Raise Strict', 'Curl Pelvis', 'Tuck Shins Close', 'Hold Pike'],
-    focusY: 1.52,
-    cameraRadius: 3.5,
-    motion: { family: 'old_core_carry', posture: 'hanging_leg_raise', isHold: true },
+    focusY: 1.4,
+    cameraRadius: 4.1,
+    motion: { family: 'core_carry', posture: 'hang_bar_pike_hold' },
   },
   {
     id: 'seated_pike_compression_pulses',
@@ -2484,9 +2484,9 @@ export const CORE_EXPANDED2_SPECS = [
     commonMistake:
       'Bending the elbows instead of keeping straight-arm lat depression into the hollow shape.',
     phaseLabels: ['Anchor Band', 'Pull Straight', 'Lock Hollow', 'Hold Tension'],
-    focusY: 0.36,
-    cameraRadius: 3.2,
-    motion: { family: 'old_core_carry', posture: 'hollow_hold', equip: 'band_high', isHold: true },
+    focusY: 0.5,
+    cameraRadius: 4,
+    motion: { family: 'core_carry', posture: 'floor_hollow_band' },
   },
   {
     id: 'ring_tuck_l_sit_turnout',
@@ -3964,10 +3964,10 @@ export const CORE_EXPANDED2_SPECS = [
       'Maintain calm, steady nasal breathing behind the braced core during each 8-second hold.',
     commonMistake:
       'Kicking the rear leg high above hip level and cranking the lower back into extension.',
-    phaseLabels: ['Neutral Box', 'Clench & Push', 'Hold 8s', 'Sweep Reset'],
-    focusY: 0.54,
-    cameraRadius: 3.1,
-    motion: { family: 'old_core_carry', posture: 'bird_dog' },
+    phaseLabels: ['Clench & Push', 'Hold 8s', 'Sweep Reset', 'Neutral Box'],
+    focusY: 0.4,
+    cameraRadius: 3.4,
+    motion: { family: 'core_carry', posture: 'quad_extend' },
   },
   {
     id: 'mcgill_bird_dog_sweep_reset',
@@ -3994,10 +3994,10 @@ export const CORE_EXPANDED2_SPECS = [
     breathingCue:
       'Inhale smoothly during the low floor sweep and exhale gently while locking out the 5-second reach.',
     commonMistake: 'Flexing the lumbar spine into a cat-stretch crunch between repetitions.',
-    phaseLabels: ['Extend Long', 'Hold Rigid', 'Hover Sweep', 'Re-Extend'],
-    focusY: 0.54,
-    cameraRadius: 3.1,
-    motion: { family: 'old_core_carry', posture: 'bird_dog' },
+    phaseLabels: ['Extend Long', 'Hold Rigid', 'Hover Sweep', 'Stay Off the Mat'],
+    focusY: 0.4,
+    cameraRadius: 3.4,
+    motion: { family: 'core_carry', posture: 'quad_sweep' },
   },
   {
     id: 'mcgill_bird_dog_pause_hold',
@@ -4026,9 +4026,9 @@ export const CORE_EXPANDED2_SPECS = [
       'Take quiet, steady nasal breaths throughout the full 8-to-10-second isometric pause.',
     commonMistake: 'Lifting the chin forward to look up or letting the supporting shoulder sink.',
     phaseLabels: ['Set Neutral', 'Extend Flat', 'Hold 10s', 'Switch Clean'],
-    focusY: 0.54,
-    cameraRadius: 3.1,
-    motion: { family: 'old_core_carry', posture: 'bird_dog', isHold: true },
+    focusY: 0.4,
+    cameraRadius: 3.4,
+    motion: { family: 'core_carry', posture: 'quad_hold' },
   },
   {
     id: 'mcgill_bird_dog_towel_balance',
@@ -4055,10 +4055,10 @@ export const CORE_EXPANDED2_SPECS = [
       'Exhale softly as the limbs extend away and inhale calmly on the controlled return.',
     commonMistake:
       'Shifting the hips sideways before lifting the knee, causing the dowel to roll off immediately.',
-    phaseLabels: ['Place Cue', 'Pre-Brace', 'Extend Quiet', 'Return Level'],
-    focusY: 0.54,
-    cameraRadius: 3.1,
-    motion: { family: 'old_core_carry', posture: 'bird_dog' },
+    phaseLabels: ['Extend Quiet', 'Return Level', 'Extend Other Side', 'Return Level'],
+    focusY: 0.4,
+    cameraRadius: 3.4,
+    motion: { family: 'core_carry', posture: 'quad_alternating_dowel', loopSec: 9 },
   },
   {
     id: 'mcgill_bird_dog_band_foot',
@@ -4078,7 +4078,7 @@ export const CORE_EXPANDED2_SPECS = [
     description:
       'Loaded Bird-Dog anchoring a resistance band between the planted hand and the active arch of the foot to multiply glute drive and contralateral core tension.',
     formCues: [
-      'Loop a light-to-medium band around one foot arch and pin the opposite end firmly beneath the contralateral palm.',
+      'Loop a light-to-medium band around one foot arch and pin the opposite end firmly beneath the planted palm.',
       'Press the banded heel straight backward into full hip extension while extending the free clenched fist forward.',
       'Hold 5 seconds against peak band resistance without allowing the lower back to arch.',
     ],
@@ -4086,10 +4086,10 @@ export const CORE_EXPANDED2_SPECS = [
       'Exhale forcefully as you press against the band and maintain steady nasal breathing during the pause.',
     commonMistake:
       'Snapping back rapidly from the band recoil instead of controlling the eccentric return.',
-    phaseLabels: ['Anchor Band', 'Press Heel Back', 'Hold 5s', 'Resist Return'],
-    focusY: 0.54,
-    cameraRadius: 3.1,
-    motion: { family: 'old_core_carry', posture: 'bird_dog', equip: 'band_floor' },
+    phaseLabels: ['Press Heel Back', 'Hold 5s', 'Resist Return', 'Anchor Band'],
+    focusY: 0.4,
+    cameraRadius: 3.4,
+    motion: { family: 'core_carry', posture: 'quad_band_foot' },
   },
   {
     id: 'dead_bug_wall_press_hold',
@@ -4116,10 +4116,10 @@ export const CORE_EXPANDED2_SPECS = [
       'Deliver a long, complete exhale as each leg extends away to keep the lower ribs knitted down.',
     commonMistake:
       'Relaxing the wall push as the leg lowers, allowing the lower back to arch off the mat.',
-    phaseLabels: ['Push Wall', 'Lock Ribs', 'Extend One Leg', 'Alternate Smooth'],
-    focusY: 0.36,
-    cameraRadius: 3.1,
-    motion: { family: 'old_core_carry', posture: 'dead_bug' },
+    phaseLabels: ['Extend One Leg', 'Return, Push Wall', 'Extend Other Leg', 'Return, Push Wall'],
+    focusY: 0.4,
+    cameraRadius: 3.8,
+    motion: { family: 'core_carry', posture: 'floor_deadbug_wall', loopSec: 7 },
   },
   {
     id: 'dead_bug_single_leg_heel_tap',
@@ -4146,10 +4146,10 @@ export const CORE_EXPANDED2_SPECS = [
       'Exhale deliberately as the heel descends and inhale smoothly as the knee returns over the hip.',
     commonMistake:
       'Letting the stationary knee drift toward the chest to compensate for weak lower abs.',
-    phaseLabels: ['90/90 Start', 'Lower Heel', 'Feather Tap', 'Return 90/90'],
-    focusY: 0.36,
-    cameraRadius: 3.1,
-    motion: { family: 'old_core_carry', posture: 'dead_bug', rom: 0.7 },
+    phaseLabels: ['Lower Heel, Tap', 'Return 90/90', 'Lower Other Heel, Tap', 'Return 90/90'],
+    focusY: 0.4,
+    cameraRadius: 3.4,
+    motion: { family: 'core_carry', posture: 'floor_deadbug_heel_tap', loopSec: 7 },
   },
   {
     id: 'dead_bug_band_pulldown_iso',
@@ -4175,10 +4175,10 @@ export const CORE_EXPANDED2_SPECS = [
     breathingCue:
       'Exhale deliberately through each leg extension while holding steady isometric band tension.',
     commonMistake: 'Letting the band drift back overhead as the legs alternate.',
-    phaseLabels: ['Pull Band Down', 'Lock Lats', 'Extend Leg', 'Switch Clean'],
-    focusY: 0.36,
-    cameraRadius: 3.1,
-    motion: { family: 'old_core_carry', posture: 'dead_bug', equip: 'band_high' },
+    phaseLabels: ['Extend Leg', 'Return, Hold Band', 'Extend Other Leg', 'Return, Hold Band'],
+    focusY: 0.5,
+    cameraRadius: 4,
+    motion: { family: 'core_carry', posture: 'floor_deadbug_band_over_chest', loopSec: 7 },
   },
   {
     id: 'dead_bug_yoga_block_crush',
@@ -4204,10 +4204,10 @@ export const CORE_EXPANDED2_SPECS = [
     ],
     breathingCue: 'Exhale long and slow during the extension while squeezing the block harder.',
     commonMistake: 'Holding the breath or letting the non-working hip lift off the mat.',
-    phaseLabels: ['Pin Block', 'Extend Free', 'Pause 2s', 'Control Back'],
-    focusY: 0.36,
-    cameraRadius: 3.1,
-    motion: { family: 'old_core_carry', posture: 'dead_bug' },
+    phaseLabels: ['Extend Free Limbs', 'Pause 2s', 'Control Back', 'Crush Block'],
+    focusY: 0.4,
+    cameraRadius: 3.4,
+    motion: { family: 'core_carry', posture: 'floor_deadbug_block' },
   },
   {
     id: 'dead_bug_foam_roller_spine',
@@ -4233,10 +4233,10 @@ export const CORE_EXPANDED2_SPECS = [
     breathingCue:
       'Keep smooth, even breaths so rigid breath-holding does not throw off your balance.',
     commonMistake: 'Rushing the limb lifts and rolling sideways off the roller.',
-    phaseLabels: ['Center Spine', 'Float Opposite', 'Balance Quiet', 'Switch Slow'],
+    phaseLabels: ['Float Opposite', 'Return Slow', 'Float Other Pair', 'Return Slow'],
     focusY: 0.4,
-    cameraRadius: 3.1,
-    motion: { family: 'old_core_carry', posture: 'dead_bug' },
+    cameraRadius: 3.4,
+    motion: { family: 'core_carry', posture: 'floor_deadbug_roller', loopSec: 8 },
   },
   {
     id: 'dead_bug_dowel_leg_press',
@@ -4263,10 +4263,10 @@ export const CORE_EXPANDED2_SPECS = [
       'Exhale deeply through pursed lips as you push into the dowel and reach the free leg away.',
     commonMistake:
       'Letting the stationary knee collapse toward the chest when the opposite leg extends.',
-    phaseLabels: ['Press Dowel', 'Hold Knee', 'Reach Opposite', 'Meet Bar'],
-    focusY: 0.36,
-    cameraRadius: 3.1,
-    motion: { family: 'old_core_carry', posture: 'dead_bug', equip: 'dowel' },
+    phaseLabels: ['Reach Opposite Leg', 'Meet Bar', 'Reach Other Leg', 'Meet Bar'],
+    focusY: 0.4,
+    cameraRadius: 3.4,
+    motion: { family: 'core_carry', posture: 'floor_deadbug_dowel_thighs', loopSec: 7 },
   },
   {
     id: 'pallof_band_overhead_lift',
@@ -5345,10 +5345,10 @@ export const CORE_EXPANDED2_SPECS = [
       'Exhale powerfully while twisting away from the band anchor and inhale controlling back.',
     commonMistake:
       'Pulling the band across with bent arms while keeping the ribcage pointed straight ahead.',
-    phaseLabels: ['Set Sideways', 'Rotate Away', 'Pause Peak', 'Resist Return'],
-    focusY: 0.44,
-    cameraRadius: 3.1,
-    motion: { family: 'old_core_carry', posture: 'russian_twist', equip: 'band_mid' },
+    phaseLabels: ['Rotate Away', 'Pause Peak', 'Resist Return', 'Set Sideways'],
+    focusY: 0.5,
+    cameraRadius: 3.7,
+    motion: { family: 'core_carry', posture: 'twist_band' },
   },
   {
     id: 'chair_seated_diaphragmatic_brace',

@@ -51,19 +51,22 @@ const both = (action: (side: Side, s: number) => void) =>
   SIDES.forEach((side) => action(side, sign(side)));
 
 /** How far ahead of the shoulder a straight arm meets something at height `y`. */
-const armSpan = (shoulderY: number, y: number, length = ARM) => {
+export const armSpan = (shoulderY: number, y: number, length = ARM) => {
   const drop = clamp(shoulderY - y, -length + 0.02, length - 0.02);
   return Math.sqrt(length * length - drop * drop);
 };
 
-/** Kneeling body: hips and shoulders glide forward together. `turn` steers it sideways. */
-function kneelingRollout(depth: number, turn = 0) {
+/**
+ * Kneeling body: hips and shoulders glide forward together. `turn` steers it sideways, `round`
+ * hunches the back.
+ */
+export function kneelingRollout(depth: number, turn = 0, round = 0) {
   const thigh = lerp(1.62, 0.5, depth);
   const spine = lerp(0.3, 0.02, depth);
   const swing = (v: THREE.Vector3) => v.applyAxisAngle(vec(0, 1, 0), turn);
   const pelvis = KNEE.clone().addScaledVector(swing(ahead(thigh)), 0.42);
-  const pose = trunk(pelvis, swing(ahead(spine + 0.12)), {
-    upper: swing(ahead(spine - lerp(0.18, 0.06, depth))),
+  const pose = trunk(pelvis, swing(ahead(spine + 0.12 + round)), {
+    upper: swing(ahead(spine - lerp(0.18, 0.06, depth) - round)),
     neck: swing(ahead(spine - 0.05)),
     right: swing(vec(-1, 0, 0)),
     gaze: swing(ahead(-1)),
@@ -81,7 +84,7 @@ function kneelingRollout(depth: number, turn = 0) {
 }
 
 /** From a pike over the feet to a long line on the toes, or down to the knees on the way back. */
-function standingRollout(out: number, kneel: number) {
+export function standingRollout(out: number, kneel: number) {
   const tip = -0.72;
   const toes = onToes(tip, lerp(0.08, 1.05, Math.max(out, kneel)));
   const legAngle = lerp(1.6, 0.13, out);

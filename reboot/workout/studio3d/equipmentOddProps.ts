@@ -60,6 +60,10 @@ const PARTS = [
   /** Rubber sleeves that thicken a dumbbell handle; same axes as the dumbbell. */
   'sleeveL',
   'sleeveR',
+  /** Low wooden ramp that rises toward +Z from its own origin, 12 degrees. */
+  'ramp',
+  /** Wall bars behind the figure; the top rung stands out to z = 0 at 2.22 m. */
+  'stallBars',
 ] as const;
 
 export type OddPart = (typeof PARTS)[number];
@@ -352,6 +356,26 @@ export function buildOddProps(m: EquipmentMaterials): OddPropsStation {
   }
   for (const sleeve of [parts.sleeveL, parts.sleeveR])
     addPart(sleeve, rod(0.029, 0.105), m.swissBallMat);
+
+  const wedge = new THREE.Shape([
+    new THREE.Vector2(0, 0),
+    new THREE.Vector2(0.95, 0),
+    new THREE.Vector2(0.95, 0.95 * Math.tan(0.21)),
+  ]);
+  const slope = new THREE.ExtrudeGeometry(wedge, { depth: 0.5, bevelEnabled: false });
+  slope.rotateY(-Math.PI / 2);
+  slope.translate(0.25, 0, 0);
+  addPart(parts.ramp, slope, m.woodMat);
+
+  const { stallBars } = parts;
+  for (const s of [-1, 1]) {
+    addPart(stallBars, box(0.05, 2.36, 0.12), m.woodMat, s * 0.46, 1.18, -0.3);
+    addPart(stallBars, box(0.05, 0.07, 0.34), m.woodMat, s * 0.46, 2.22, -0.14);
+  }
+  for (let y = 0.24; y < 2.1; y += 0.14) {
+    addPart(stallBars, rod(0.017, 0.92), m.woodMat, 0, y, -0.3);
+  }
+  addPart(stallBars, rod(0.019, 0.92), m.woodMat, 0, 2.22, 0);
 
   return { root, crossbar, pendulumArm, ...parts };
 }

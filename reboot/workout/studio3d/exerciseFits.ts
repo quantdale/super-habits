@@ -3170,11 +3170,26 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     pelvis: [0, -0.038, 0],
     chest: [0, -0.008, 0],
   },
-  parallette_l_sit_tuck_extensions: {
-    chest: [0, 0, -0.023],
+  dragon_flag_straddle_hold: {
+    head: [0, 0.015, 0],
+  },
+  dragon_flag_straddle_reps: {
+    head: [0, 0.038, 0],
   },
   floor_one_foot_assisted_l_sit: {
     chest: [0, 0, -0.023],
+  },
+  hanging_pike_to_inverted_candlestick: {
+    pelvis: [0, 0, 0.023],
+    chest: [0, -0.001, 0.009],
+    footL: [0, 0, 0.016],
+    footR: [0, 0, 0.016],
+  },
+  mcgill_bird_dog_towel_balance: {
+    chest: [0, -0.03, 0],
+  },
+  mcgill_bird_dog_band_foot: {
+    footL: [-0.03, 0.015, 0],
   },
   chair_seated_torso_twist: {
     kneeL: [0.23, 0, 0],
@@ -3523,8 +3538,34 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     chest: [0.023, 0.008, 0],
     elbowR: [-0.9, 0.3, 0],
   },
+  pilates_overball_midback_thoracic_ab_curl: {
+    pelvis: [0, 0.015, 0],
+    chest: [0, 0.045, 0],
+  },
   mb_rot_single_leg_hinge_rotational_scoop_toss: {
     kneeR: [-0.53, 0, 0],
+  },
+  slamball_core_seated_straddle_side_slam: {
+    pelvis: [0, 0, 0.06],
+    handL: [0.015, 0, 0],
+    handR: [-0.03, 0, 0],
+    footL: [0, 0, 0.045],
+    footR: [0, 0, 0.045],
+  },
+  mb_rot_seated_v_sit_figure_eight_sweep: {
+    handL: [0.015, 0, 0],
+    handR: [-0.015, 0, 0],
+    chest: [0, 0.007, 0],
+  },
+  mb_rot_seated_heels_down_figure_eight_sweep: {
+    handR: [-0.03, -0.008, 0],
+    pelvis: [-0.007, 0.016, 0.024],
+    chest: [-0.007, 0, 0],
+  },
+  mb_rot_seated_kayak_paddle_sweep: {
+    handL: [0.008, 0, 0],
+    handR: [-0.03, 0, 0],
+    pelvis: [0, 0.022, 0.015],
   },
   stman_carry_conans_wheel_zercher_beam_walk: {
     pelvis: [0, -0.022, 0],
@@ -3546,6 +3587,21 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   },
   odd_carry_band_hanging_zercher_bamboo_walk: {
     chest: [0, 0, -0.038],
+  },
+  stallbar_core_strict_ankles_to_top_rung_pike: {
+    head: [0, 0, 0.06],
+    chest: [0, 0, 0.015],
+  },
+  dflag_core_upper_trap_tripod_tuck_hold: {
+    pelvis: [0, 0.008, 0],
+    chest: [0, 0.023, 0],
+  },
+  dflag_core_advanced_open_tuck_dragon_flag: {
+    pelvis: [0, 0.023, 0],
+    chest: [0, 0.038, 0],
+  },
+  dflag_core_wide_straddle_5s_eccentric_neg: {
+    head: [0, 0.038, 0],
   },
   mountaineering_weighted_pack_summit_step_ups: {
     footR: [0, 0.015, -0.015],
