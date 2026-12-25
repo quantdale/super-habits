@@ -6578,7 +6578,7 @@ export const LEGS_EXPANDED_SPECS = [
     tempo: '4-0-2-0',
     tags: ['tendon', 'hamstrings', 'sprint-resilience', 'eccentric', 'bands'],
     description:
-      'Band-assisted Nordic hamstring curl reducing peak gravitational torque near the floor so athletes can train full-range eccentric and concentric knee flexion cleanly.',
+      'Band-assisted Nordic hamstring curl that takes some bodyweight near the floor, so you can lower and curl back up through a longer range.',
     formCues: [
       'Loop a thick resistance band from a high anchor behind you across the chest while locking ankles firmly',
       'Keep hips fully extended in a straight line from knees to shoulders as you lower slowly for four seconds',
@@ -6594,14 +6594,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Hamstring Pull Up',
       'Tall Kneeling Top',
     ],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      loopSec: 5.0,
-      posture: 'nordic_curl',
-      equip: 'band_high',
-      rom: 0.96,
-    },
+    motion: { family: 'lower', posture: 'nordic_curl', assisted: true },
   },
   {
     id: 'eccentric_only_nordic_lower',
@@ -6617,7 +6610,7 @@ export const LEGS_EXPANDED_SPECS = [
     tempo: '5-0-1-0',
     tags: ['tendon', 'hamstrings', 'eccentric', 'injury-prevention', 'bodyweight'],
     description:
-      'Evidence-backed eccentric-only Nordic lowering fighting gravity slowly over five seconds to lengthen hamstring fascicles and slash sprint strain risk.',
+      'Lowering-only Nordic: fight gravity for five seconds, catch yourself on your hands, and push back up to start again.',
     formCues: [
       'Anchor ankles firmly, squeeze glutes to lock hips straight, and lean forward as a single rigid plank',
       'Fight gravity as slowly as possible through the entire five-second descent until hands catch softly on the mat',
@@ -6633,14 +6626,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Assisted Push Reset',
       'Tall Kneeling Start',
     ],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      loopSec: 5.4,
-      posture: 'nordic_curl',
-      equip: 'none',
-      rom: 1.04,
-    },
+    motion: { family: 'lower', posture: 'nordic_curl', handCatch: true, loopSec: 8 },
   },
   {
     id: 'razor_hamstring_curl',
@@ -6671,13 +6657,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Explosive Hamstring Pull',
       'Hip-Flexed Top',
     ],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'nordic_curl',
-      equip: 'none',
-      rom: 0.86,
-    },
+    motion: { family: 'lower', posture: 'razor_curl' },
   },
   {
     id: 'sliding_eccentric_hamstring_bridge',
@@ -6823,10 +6803,10 @@ export const LEGS_EXPANDED_SPECS = [
     tempo: '4-1-1-0',
     tags: ['tendon', 'quad-tendon', 'rectus-femoris', 'eccentric', 'bodyweight'],
     description:
-      'Controlled eccentric reverse Nordic lowering straight back from tall kneeling over four seconds to build extreme stretched-position quadriceps tendon strength.',
+      'Controlled eccentric reverse Nordic lowering straight back from tall kneeling over four seconds to build quad strength in a long, stretched position.',
     formCues: [
       'Kneel tall on a padded mat with toes tucked or flat and squeeze glutes to lock hips straight',
-      'Lean smoothly backward as one rigid plank over four full seconds through your pain-free range',
+      'Lean smoothly backward as one rigid plank over four full seconds as far as you can control',
       'Pause briefly at end-range tension before driving smoothly back upright via the quads',
     ],
     breathingCue:
@@ -6838,14 +6818,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Smooth Quad Return',
       'Tall Kneeling Top',
     ],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      loopSec: 5.0,
-      posture: 'reverse_nordic',
-      equip: 'none',
-      rom: 0.96,
-    },
+    motion: { family: 'lower', posture: 'reverse_nordic', loopSec: 6.4 },
   },
   {
     id: 'assisted_reverse_nordic_curl',
@@ -6870,13 +6843,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Inhale calmly on the supported lean-back; exhale while driving back upright.',
     commonMistake: 'Pulling yourself up entirely with the arms or breaking at the hip crease.',
     phaseLabels: ['Supported Lean Back', 'Deep Quad Stretch', 'Quad-Driven Rise', 'Tall Kneeling'],
-    motion: {
-      family: 'lower',
-      archetype: 'mobility_flow',
-      posture: 'reverse_nordic',
-      equip: 'band_mid',
-      rom: 0.92,
-    },
+    motion: { family: 'lower', posture: 'reverse_nordic', assisted: true },
   },
   {
     id: 'copenhagen_iso_adductor_hold',
@@ -7026,12 +6993,12 @@ export const LEGS_EXPANDED_SPECS = [
     id: 'alfredson_straight_knee_heel_drop',
     name: 'Alfredson Straight-Knee Eccentric Heel Drop',
     aliases: [
-      'alfredson achilles protocol',
       'straight-leg eccentric heel drop',
-      'midportion achilles eccentric',
+      'single-leg eccentric calf lower',
+      'alfredson heel drop',
     ],
     bodyPart: 'legs',
-    equipment: 'slant board',
+    equipment: 'bodyweight',
     trainingStyle: 'Recovery',
     movementPattern: 'Tendon & Isometric',
     primaryMuscles: ['calves'],
@@ -7039,9 +7006,9 @@ export const LEGS_EXPANDED_SPECS = [
     difficulty: 'Beginner',
     tempo: '4-1-1-0',
     unilateral: true,
-    tags: ['tendon', 'achilles-tendon', 'alfredson', 'eccentric', 'rehab', 'slant-board'],
+    tags: ['tendon', 'achilles-tendon', 'alfredson', 'eccentric', 'unilateral', 'bodyweight'],
     description:
-      'Classic Alfredson straight-knee single-leg eccentric heel drop over a step or slant edge specifically targeting midportion Achilles tendinopathy.',
+      'Alfredson-style heel drop off a step: rise on two feet, then lower slowly on one straight leg to load the calf and Achilles tendon.',
     formCues: [
       'Rise onto both tiptoes with knees straight, shift full body weight onto the working foot, and lift the other leg',
       'Lower the working heel slowly below step level over three to four full seconds with knee locked straight',
@@ -7057,26 +7024,18 @@ export const LEGS_EXPANDED_SPECS = [
       'Two-Leg Lift Reset',
       'Top Single Transfer',
     ],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      loopSec: 4.8,
-      posture: 'calf_raise_slant_eccentric',
-      equip: 'none',
-      bentKnee: false,
-      rom: 1.04,
-    },
+    motion: { family: 'lower', posture: 'eccentric_heel_drop', loopSec: 8 },
   },
   {
     id: 'alfredson_bent_knee_soleus_heel_drop',
     name: 'Alfredson Bent-Knee Eccentric Soleus Heel Drop',
     aliases: [
-      'bent-knee alfredson protocol',
+      'bent-knee alfredson heel drop',
       'soleus eccentric heel drop',
-      'achilles soleus eccentric',
+      'bent-knee eccentric calf lower',
     ],
     bodyPart: 'legs',
-    equipment: 'slant board',
+    equipment: 'bodyweight',
     trainingStyle: 'Recovery',
     movementPattern: 'Tendon & Isometric',
     primaryMuscles: ['calves'],
@@ -7084,9 +7043,9 @@ export const LEGS_EXPANDED_SPECS = [
     difficulty: 'Beginner',
     tempo: '4-1-1-0',
     unilateral: true,
-    tags: ['tendon', 'achilles-tendon', 'soleus', 'alfredson', 'eccentric', 'slant-board'],
+    tags: ['tendon', 'achilles-tendon', 'alfredson', 'soleus', 'eccentric', 'bodyweight'],
     description:
-      'Second half of the Alfredson midportion Achilles protocol keeping the knee bent 30 to 40 degrees during slow single-leg heel drops to isolate the deep soleus tendon fibers.',
+      'Bent-knee partner to the straight-leg heel drop, holding 30 to 40 degrees of knee bend so the soleus does more of the slow lowering.',
     formCues: [
       'Rise up on both feet, maintain a steady 35-degree bend in the working knee, and lift the non-working leg',
       'Lower the working heel slowly below the edge over four full seconds without straightening the knee',
@@ -7101,15 +7060,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Two-Leg Reset',
       'Top Bent-Knee Shift',
     ],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      loopSec: 4.8,
-      posture: 'calf_raise_slant_eccentric',
-      equip: 'none',
-      bentKnee: true,
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'eccentric_heel_drop', bentKnee: true, loopSec: 8 },
   },
   {
     id: 'flat_floor_insertional_achilles_raise',
@@ -7129,7 +7080,7 @@ export const LEGS_EXPANDED_SPECS = [
     tempo: '3-0-3-1',
     tags: ['tendon', 'insertional-achilles', 'hsr', 'rehab', 'dumbbells'],
     description:
-      'Flat-floor heavy slow calf raise stopping strictly at neutral ground level to load insertional Achilles tendinopathy heavily without painful calcaneal compression.',
+      'Heavy, slow calf raise from flat floor that stops at ground level, so the Achilles is loaded without a deep heel-drop stretch.',
     formCues: [
       'Stand squarely on flat solid floor—never over a step edge—holding heavy dumbbells quietly at the sides',
       'Press smoothly up through the big-toe ball over three full seconds to maximal heel elevation',
@@ -7140,14 +7091,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Performing deep heel drops off a step when rehabilitating insertional Achilles irritation.',
     phaseLabels: ['3-Sec Flat Lower', 'Neutral Floor Touch', '3-Sec HSR Rise', 'Peak Big-Toe Lock'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      loopSec: 5.4,
-      posture: 'calf_raise_standing',
-      equip: 'dumbbells',
-      rom: 0.9,
-    },
+    motion: { family: 'lower', posture: 'calf_raise', on: 'floor', load: 'dumbbells', loopSec: 7 },
   },
   {
     id: 'flat_floor_insertional_achilles_iso',
@@ -7164,7 +7108,7 @@ export const LEGS_EXPANDED_SPECS = [
     isHold: true,
     tags: ['tendon', 'insertional-achilles', 'isometric', 'rehab', 'bodyweight'],
     description:
-      'Pain-calming mid-range flat-floor heel-raise isometric hold restoring Achilles tendon load tolerance without compressive end-range ankle dorsiflexion.',
+      'Mid-height heel-raise hold on flat floor that loads the calves and Achilles steadily without a deep ankle stretch.',
     formCues: [
       'Rise halfway to three-quarters of peak heel height on flat ground with weight centered over the first and second toes',
       'Hold completely steady for 30 to 45 seconds without letting the heels slowly sink toward the floor',
@@ -7174,14 +7118,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Rolling ankles outward into inversion or sinking gradually back down onto the heels.',
     phaseLabels: ['Rise to Mid-Height', 'Hold Big-Toe Line', 'Steady Breathing', 'Soft Heel Lower'],
-    motion: {
-      family: 'lower',
-      archetype: 'isometric_breathe',
-      posture: 'calf_raise_standing',
-      equip: 'none',
-      isHold: true,
-      rom: 0.72,
-    },
+    motion: { family: 'lower', posture: 'calf_raise', on: 'floor', isHold: true, rom: 0.62 },
   },
   {
     id: 'hsr_standing_barbell_calf_raise',
@@ -7201,7 +7138,7 @@ export const LEGS_EXPANDED_SPECS = [
     tempo: '3-1-3-1',
     tags: ['tendon', 'achilles-tendon', 'hsr', 'strength', 'barbell'],
     description:
-      'Heavy Slow Resistance standing barbell calf raise applying high mechanical strain over strict six-second reps to thicken and stiffen the Achilles tendon and gastrocnemius.',
+      'Heavy Slow Resistance standing barbell calf raise using strict three-second lifts and three-second lowers to load the gastrocnemius and Achilles tendon.',
     formCues: [
       'Balance a barbell firmly across the upper back with balls of feet anchored cleanly on a low calf block',
       'Press slowly upward over three full seconds driving through the first and second metatarsal heads',
@@ -7211,14 +7148,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Inhale on the slow three-second lower; exhale smoothly through the three-second press.',
     commonMistake: 'Bouncing rapidly out of the stretched bottom using elastic tendon recoil.',
     phaseLabels: ['3-Sec Slow Lower', '1-Sec Dead Stretch', '3-Sec HSR Press', 'Peak Calf Hold'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      loopSec: 6.0,
-      posture: 'calf_raise_standing',
-      equip: 'barbell',
-      rom: 1.04,
-    },
+    motion: { family: 'lower', posture: 'calf_raise', load: 'back_bar', loopSec: 8 },
   },
   {
     id: 'hsr_seated_soleus_calf_raise',
@@ -7234,7 +7164,7 @@ export const LEGS_EXPANDED_SPECS = [
     tempo: '3-1-3-1',
     tags: ['tendon', 'achilles-tendon', 'soleus', 'hsr', 'machine'],
     description:
-      'Heavy Slow Resistance seated calf raise targeting the deep high-force soleus—the primary running muscle absorbing up to 6x bodyweight per stride.',
+      'Heavy Slow Resistance seated calf raise targeting the soleus, the deep calf muscle that works hard in every running stride.',
     formCues: [
       'Position knee pads securely over the distal thighs with toes aligned straight ahead on the foot bar',
       'Lower slowly for three full seconds into deep ankle dorsiflexion and hold one dead-stop beat',
@@ -7244,14 +7174,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Exhale steadily across the three-second lift; inhale smoothly on the three-second stretch.',
     commonMistake: 'Cutting the bottom stretch short or pulsing rapidly through half repetitions.',
     phaseLabels: ['3-Sec Deep Lower', '1-Sec Bottom Pause', '3-Sec Soleus Drive', 'Full Top Hold'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      loopSec: 6.0,
-      posture: 'calf_raise_seated',
-      equip: 'none',
-      rom: 1.04,
-    },
+    motion: { family: 'lower', posture: 'seated_calf_raise', loopSec: 8 },
   },
   {
     id: 'slant_board_bilateral_calf_raise',
@@ -7267,7 +7190,7 @@ export const LEGS_EXPANDED_SPECS = [
     tempo: '3-1-2-1',
     tags: ['hypertrophy', 'calves', 'ankle-mobility', 'slant-board', 'achilles-tendon'],
     description:
-      'Deep-stretch bilateral calf raise standing uphill on a slant board to maximize loaded ankle dorsiflexion and stretch-mediated gastrocnemius hypertrophy.',
+      'Deep-stretch bilateral calf raise standing uphill on a slant board to maximize loaded ankle dorsiflexion and work the gastrocnemius from a long position.',
     formCues: [
       'Face uphill on the slant board so the ankles start in deep, full-foot supported dorsiflexion',
       'Pause one full second in the deep bottom stretch with knees straight and heels resting on the slope',
@@ -7282,13 +7205,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Crisp Plantarflexion',
       'Peak Calf Squeeze',
     ],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'calf_raise_slant_eccentric',
-      equip: 'none',
-      rom: 1.04,
-    },
+    motion: { family: 'lower', posture: 'calf_raise', on: 'slant', loopSec: 7 },
   },
   {
     id: 'slant_board_single_leg_calf_raise',
@@ -7315,13 +7232,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Pushing off the wall with the hands or letting the ankle roll out laterally at top.',
     phaseLabels: ['3-Sec Single Stretch', '1-Sec Slope Pause', 'Big-Toe Drive', 'Peak Single Hold'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'calf_raise_single_leg',
-      equip: 'none',
-      rom: 1.04,
-    },
+    motion: { family: 'lower', posture: 'single_leg_calf_raise', on: 'slant', loopSec: 7 },
   },
   {
     id: 'smith_machine_standing_calf_raise',
@@ -7346,13 +7257,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Inhale on the deep heel drop; exhale sharply into the top calf squeeze.',
     commonMistake: 'Bouncing rapidly at bottom or shrugging the shoulders to assist heavy loads.',
     phaseLabels: ['3-Sec Heel Drop', '1-Sec Stretch Pause', 'Guided Calf Press', 'Peak Top Hold'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'calf_raise_standing',
-      equip: 'smith',
-      rom: 1.04,
-    },
+    motion: { family: 'lower', posture: 'calf_raise', load: 'smith_back' },
   },
   {
     id: 'dumbbell_standing_calf_raise',
@@ -7377,13 +7282,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Inhale smoothly during the three-second heel drop; exhale on the drive up.',
     commonMistake: 'Bending the knees or letting the ankles collapse outward at the top.',
     phaseLabels: ['3-Sec Heel Drop', '1-Sec Dead Stretch', 'Big-Toe Press', 'Peak Top Hold'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'calf_raise_standing',
-      equip: 'dumbbells',
-      rom: 1.02,
-    },
+    motion: { family: 'lower', posture: 'calf_raise', load: 'dumbbells' },
   },
   {
     id: 'kettlebell_single_leg_calf_raise',
@@ -7400,7 +7299,7 @@ export const LEGS_EXPANDED_SPECS = [
     unilateral: true,
     tags: ['strength', 'tendon', 'calves', 'unilateral', 'kettlebell'],
     description:
-      'Unilateral block calf raise holding a heavy kettlebell on the working side while stabilizing lightly with the free hand to build ironclad single-leg ankle propulsion.',
+      'Unilateral block calf raise holding a heavy kettlebell on the working side while stabilizing lightly with the free hand to build single-leg calf strength.',
     formCues: [
       'Hold the kettlebell in the same hand as the working leg and steady balance gently with the free fingertips',
       'Lower the heel slowly past block level for three full seconds and pause cleanly in full stretch',
@@ -7410,14 +7309,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Bouncing out of the stretched bottom or shifting weight onto the outer foot edge.',
     phaseLabels: ['3-Sec Drop', '1-Sec Stretch Hold', 'Unilateral Press', 'Peak Top Hold'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'calf_raise_single_leg',
-      equip: 'kettlebell_single',
-      sideMode: 'left',
-      rom: 1.04,
-    },
+    motion: { family: 'lower', posture: 'single_leg_calf_raise', load: 'kettlebell' },
   },
   {
     id: 'iso_single_leg_calf_hold',
@@ -7439,7 +7331,7 @@ export const LEGS_EXPANDED_SPECS = [
     unilateral: true,
     tags: ['tendon', 'achilles-tendon', 'isometric', 'unilateral', 'bodyweight'],
     description:
-      'High-tension single-leg mid-range calf isometric hold restoring unilateral Achilles tendon stiffness and offering pre-run analgesic pain modulation.',
+      'Single-leg calf hold at about 70 percent height that loads one calf and Achilles tendon hard without movement.',
     formCues: [
       'Rise smoothly onto the ball of one foot to roughly 70 percent of maximal heel height',
       'Keep the working knee straight and load firmly through the first and second toes without rolling outward',
@@ -7455,11 +7347,10 @@ export const LEGS_EXPANDED_SPECS = [
     ],
     motion: {
       family: 'lower',
-      archetype: 'isometric_breathe',
-      posture: 'calf_raise_single_leg',
-      equip: 'none',
+      posture: 'single_leg_calf_raise',
+      on: 'floor',
       isHold: true,
-      rom: 0.74,
+      rom: 0.7,
     },
   },
   {
@@ -7491,19 +7382,12 @@ export const LEGS_EXPANDED_SPECS = [
       'Fixed-Knee Press',
       'Peak Soleus Hold',
     ],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'calf_raise_single_leg',
-      equip: 'none',
-      bentKnee: true,
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'single_leg_calf_raise', bentKnee: true, loopSec: 7 },
   },
   {
     id: 'weighted_donkey_calf_raise',
     name: 'Weighted Donkey Calf Raise',
-    aliases: ['machine donkey calf raise', 'hip-hinged weighted calf raise'],
+    aliases: ['smith machine donkey calf raise', 'hip-hinged weighted calf raise'],
     bodyPart: 'legs',
     equipment: 'machine',
     trainingStyle: 'Hypertrophy',
@@ -7514,22 +7398,16 @@ export const LEGS_EXPANDED_SPECS = [
     tempo: '3-1-1-1',
     tags: ['hypertrophy', 'calves', 'stretched-position', 'machine'],
     description:
-      'Hip-flexed weighted donkey calf raise pre-stretching the posterior chain and biarticular gastrocnemius for maximal full-range calf hypertrophy.',
+      'Bent-over calf raise with a Smith machine bar resting on the hips, training the gastrocnemius from a long, stretched position.',
     formCues: [
-      'Hinge cleanly at the hips with pads resting squarely across the lower pelvis and legs straight',
+      'Hinge at the hips with hands on a bench, a padded Smith bar across the back of the hips, and legs straight',
       'Drop heels slowly over three seconds into a deep stretch and pause one full second at bottom',
       'Drive forcefully through the balls of both feet to maximal plantarflexion without bouncing',
     ],
     breathingCue: 'Inhale slowly on the heel drop; exhale forcefully on the top calf contraction.',
     commonMistake: 'Bending the knees at the bottom or jerking the hips up and down for momentum.',
     phaseLabels: ['3-Sec Deep Stretch', '1-Sec Dead Pause', 'Powerful Calf Drive', 'Peak Top Hold'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'calf_raise_standing',
-      equip: 'none',
-      rom: 1.06,
-    },
+    motion: { family: 'lower', posture: 'donkey_calf_raise' },
   },
   {
     id: 'single_leg_leg_press_calf_raise',
@@ -7582,7 +7460,7 @@ export const LEGS_EXPANDED_SPECS = [
     unilateral: true,
     tags: ['knees-over-toes', 'shin-splints', 'tendon', 'tibialis', 'unilateral', 'bodyweight'],
     description:
-      'Unilateral wall-supported anterior tibialis raise doubling load across one shin to armor against shin splints, ankle sprains, and knee landing impact.',
+      'Unilateral wall-supported anterior tibialis raise that puts the whole load on one shin to strengthen the front of the lower leg.',
     formCues: [
       'Lean hips and back firmly against a wall with one straight leg stepped out ahead and free foot floating',
       'Pull the toes of the standing foot as high toward the shin as possible without bending the knee',
@@ -7591,14 +7469,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Exhale cleanly as toes pull skyward; inhale smoothly as the forefoot lowers.',
     commonMistake: 'Flexing the knee or letting the hips slide down the wall as the shin fatigues.',
     phaseLabels: ['Controlled Lower', 'Soft Toe Hover', 'Max Dorsiflexion', 'Peak Shin Burn'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'tibialis_raise',
-      equip: 'none',
-      sideMode: 'left',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'tibialis_raise' },
   },
   {
     id: 'banded_seated_ankle_dorsiflexion',

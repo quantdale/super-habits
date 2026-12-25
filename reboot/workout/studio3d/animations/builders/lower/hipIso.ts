@@ -212,14 +212,12 @@ export function evalSideLying(spec: LowerSpec, ctx: ExerciseAnimContext) {
   if (spec.kneeBand) {
     const rig = solveRig(pose);
     const [top, low] = [rig.L, rig.R].map((leg) => leg.ankle.clone().lerp(leg.knee, 0.12));
-    const { segments } = eq.use('resistanceBand');
     bandThrough(eq, [
       low.clone().add(v(0.052, -0.02, 0)),
       top.clone().add(v(0.052, 0.045, 0)),
       top.clone().add(v(-0.052, 0.045, 0)),
       low.clone().add(v(-0.052, -0.02, 0)),
     ]);
-    segments[3].visible = false;
   }
   return { pose, phaseIndex: ctx.phaseIndex, contraction01: lift, cycle01: ctx.cycle01 };
 }

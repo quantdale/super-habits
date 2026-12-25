@@ -1356,9 +1356,6 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     footL: [0, 0.016, 0],
     pelvis: [0, 0.001, -0.001],
   },
-  standing_cable_hip_abduction: {
-    pelvis: [0, 0, -0.015],
-  },
   side_lying_hip_abduction: {
     pelvis: [0.016, 0.03, -0.002],
     chest: [0.016, 0.016, -0.001],
@@ -1381,8 +1378,22 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     chest: [0.023, 0.008, 0],
     elbowR: [-0.9, 0.3, 0],
   },
+  assisted_banded_nordic_curl: {
+    pelvis: [0, 0.038, 0.06],
+    chest: [0, 0.053, 0.053],
+    footL: [0, 0, 0.045],
+    footR: [0, 0, 0.045],
+  },
   eccentric_only_nordic_lower: {
-    pelvis: [0, 0.015, 0],
+    pelvis: [0, 0.03, 0.03],
+    chest: [0, 0.015, 0.03],
+    footL: [0, 0.075, 0.03],
+    footR: [0, 0.075, 0.03],
+  },
+  razor_hamstring_curl: {
+    footL: [-0.007, 0, 0.045],
+    footR: [0.007, 0, 0.045],
+    pelvis: [0, 0, 0.008],
   },
   iso_90_90_single_leg_hamstring_bridge: {
     footR: [0, 0.038, 0],
@@ -1391,16 +1402,13 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     footL: [0, 0.016, 0],
     pelvis: [0, 0.001, -0.001],
   },
-  hsr_standing_barbell_calf_raise: {
-    pelvis: [0, 0, -0.03],
+  eccentric_reverse_nordic_lower: {
+    elbowL: [0, 0.45, 0],
   },
   hsr_seated_soleus_calf_raise: {
-    footL: [0.038, 0, 0],
-    footR: [-0.038, 0, 0],
-    pelvis: [0, 0.008, 0],
-  },
-  smith_machine_standing_calf_raise: {
-    pelvis: [0, 0, -0.03],
+    pelvis: [0, 0, -0.06],
+    footL: [0, 0.06, 0],
+    footR: [0, 0.06, 0],
   },
   single_leg_leg_press_calf_raise: {
     pelvis: [0, 0.038, 0.008],

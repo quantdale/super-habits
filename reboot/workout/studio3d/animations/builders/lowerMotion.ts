@@ -73,6 +73,19 @@ import {
   evalStandingAdduction,
 } from '@/reboot/workout/studio3d/animations/builders/lower/hipIso';
 
+import {
+  evalCalfRaise,
+  evalDonkeyCalfRaise,
+  evalEccentricHeelDrop,
+  evalSeatedCalfRaise,
+  evalTibialisRaise,
+} from '@/reboot/workout/studio3d/animations/builders/lower/calves';
+import {
+  evalNordicCurl,
+  evalRazorCurl,
+  evalReverseNordic,
+} from '@/reboot/workout/studio3d/animations/builders/lower/nordics';
+
 const EVALUATORS = {
   squat: evalSquat,
   landmine_sumo_squat: evalLandmineHang,
@@ -127,6 +140,15 @@ const EVALUATORS = {
   side_lying_abduction: evalSideLying,
   side_lying_adduction: evalSideLying,
   band_walk: evalBandWalk,
+  calf_raise: evalCalfRaise,
+  single_leg_calf_raise: evalCalfRaise,
+  eccentric_heel_drop: evalEccentricHeelDrop,
+  donkey_calf_raise: evalDonkeyCalfRaise,
+  seated_calf_raise: evalSeatedCalfRaise,
+  tibialis_raise: evalTibialisRaise,
+  nordic_curl: evalNordicCurl,
+  razor_curl: evalRazorCurl,
+  reverse_nordic: evalReverseNordic,
 };
 
 export type LowerPosture = keyof typeof EVALUATORS;
@@ -182,6 +204,11 @@ export type LowerSpec = {
   footUp?: number;
   /** Both legs lift, the left one lowers alone. */
   twoUpOneDown?: boolean;
+  /** What the feet are on for a calf raise; a block by default. */
+  on?: 'floor' | 'slant';
+  bentKnee?: boolean;
+  /** Nordic lower that ends in the hands and pushes back up. */
+  handCatch?: boolean;
   walk?: 'lateral' | 'forward' | 'reverse';
   /** Bands from the bar ends to the floor. */
   barBands?: boolean;
