@@ -101,11 +101,15 @@ import {
 import {
   buildBandPost,
   buildBarTowels,
+  buildCamberedBar,
   buildDipBelt,
+  buildLandmineRowBars,
   buildPullAssist,
   buildPulldownMachine,
   buildWideNeutralBar,
   type BandPostProp,
+  type CamberedBarProp,
+  type LandmineRowBarsProp,
   type BarTowelsProp,
   type DipBeltProp,
   type PullAssistStation,
@@ -160,6 +164,8 @@ export type LazyStations = {
   pullAssist: PullAssistStation;
   barTowels: BarTowelsProp;
   dipBelt: DipBeltProp;
+  camberedBar: CamberedBarProp;
+  landmineRowBars: LandmineRowBarsProp;
   wideNeutralBar: WideNeutralBarProp;
   bandPost: BandPostProp;
   pulldownMachine: PulldownMachineStation;
@@ -278,6 +284,8 @@ const ALL_LAZY_KEYS: readonly LazyStationKey[] = [
   'pullAssist',
   'barTowels',
   'dipBelt',
+  'camberedBar',
+  'landmineRowBars',
   'wideNeutralBar',
   'bandPost',
   'pulldownMachine',
@@ -380,6 +388,10 @@ function createLazyStation<K extends LazyStationKey>(
       return buildBarTowels(m) as LazyStations[K];
     case 'dipBelt':
       return buildDipBelt(m) as LazyStations[K];
+    case 'camberedBar':
+      return buildCamberedBar(m) as LazyStations[K];
+    case 'landmineRowBars':
+      return buildLandmineRowBars(m) as LazyStations[K];
     case 'wideNeutralBar':
       return buildWideNeutralBar(m) as LazyStations[K];
     case 'bandPost':

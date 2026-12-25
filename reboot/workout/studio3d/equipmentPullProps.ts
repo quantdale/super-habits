@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createSmoothRoundedBox } from '@/reboot/studio3d/sculptKit';
+import { createCurveTube, createSmoothRoundedBox } from '@/reboot/studio3d/sculptKit';
 import {
   addPart,
   buildBumperPlate,
@@ -26,6 +26,9 @@ export type PulldownMachineStation = {
   armL: THREE.Group;
   armR: THREE.Group;
 };
+export type CamberedBarProp = { root: THREE.Group };
+/** Row handles for a landmine: origin and +Z match the landmine bar's pivot and shaft. */
+export type LandmineRowBarsProp = { root: THREE.Group; neutral: THREE.Group; wide: THREE.Group };
 export type DipBeltProp = { root: THREE.Group; chains: THREE.Mesh[]; plate: THREE.Group };
 
 /** Knee pad riding on the uprights of `pullupRig`, balanced by a weight stack beside it. */
@@ -207,4 +210,57 @@ export function buildPulldownMachine(m: EquipmentMaterials): PulldownMachineStat
     return arm;
   };
   return { root, armL: makeArm(1), armR: makeArm(-1) };
+}
+
+/** Barbell whose middle dips below the hands, so it clears a bench the hands pull past. */
+export function buildCamberedBar(m: EquipmentMaterials): CamberedBarProp {
+  const root = new THREE.Group();
+  const shape = [
+    [-0.62, 0],
+    [-0.27, 0],
+    [-0.24, -0.02],
+    [-0.21, -0.13],
+    [-0.17, -0.15],
+    [0.17, -0.15],
+    [0.21, -0.13],
+    [0.24, -0.02],
+    [0.27, 0],
+    [0.62, 0],
+  ].map(([x, y]) => new THREE.Vector3(x, y, 0));
+  addPart(root, createCurveTube(shape, 0.016, 60, 12), m.chromeMat);
+  for (const sx of [-1, 1]) {
+    const sleeve = new THREE.CylinderGeometry(0.025, 0.025, 0.22, 16);
+    sleeve.rotateZ(Math.PI / 2);
+    addPart(root, sleeve, m.chromeMat, sx * 0.72, 0, 0);
+    const plate = buildBumperPlate(0.17, 0.05, m.plateCoralMat, m.chromeMat);
+    plate.position.x = sx * 0.69;
+    root.add(plate);
+  }
+  return { root };
+}
+
+export function buildLandmineRowBars(m: EquipmentMaterials): LandmineRowBarsProp {
+  const root = new THREE.Group();
+  const makeSet = (halfWidth: number, crossZ: number) => {
+    const set = new THREE.Group();
+    addPart(set, createSmoothRoundedBox(0.07, 0.07, 0.09, 0.01, 2), m.steelDarkMat, 0, 0, crossZ);
+    addPart(set, createSmoothRoundedBox(0.04, 0.12, 0.04, 0.006, 2), m.steelMat, 0, 0.06, crossZ);
+    const cross = new THREE.CylinderGeometry(0.016, 0.016, halfWidth * 2, 14);
+    cross.rotateZ(Math.PI / 2);
+    addPart(set, cross, m.steelMat, 0, 0.115, crossZ);
+    set.visible = false;
+    root.add(set);
+    return set;
+  };
+  const neutral = makeSet(0.246, 1.12);
+  const wide = makeSet(0.47, 1.22);
+  for (const sx of [-1, 1]) {
+    const upright = new THREE.CylinderGeometry(0.018, 0.018, 0.18, 14);
+    upright.rotateX(Math.PI / 2);
+    addPart(neutral, upright, m.rubberMat, sx * 0.23, 0.115, 1.21);
+    const grip = new THREE.CylinderGeometry(0.0185, 0.0185, 0.17, 14);
+    grip.rotateZ(Math.PI / 2);
+    addPart(wide, grip, m.rubberMat, sx * 0.38, 0.115, 1.22);
+  }
+  return { root, neutral, wide };
 }

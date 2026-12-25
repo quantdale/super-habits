@@ -17,6 +17,13 @@ import {
   evaluateSkinTheCat,
 } from '@/reboot/workout/studio3d/animations/builders/pullHangs';
 import {
+  facePullRecipe,
+  halfKneelingRecipe,
+  seatedCableRecipe,
+  standingCableRecipe,
+  uprightRowRecipe,
+} from '@/reboot/workout/studio3d/animations/builders/pullCableRows';
+import {
   kneelingPulldownRecipe,
   machineRowRecipe,
   pulldownRecipe,
@@ -27,6 +34,14 @@ import {
   runRecipe,
   type PullRecipe,
 } from '@/reboot/workout/studio3d/animations/builders/pullRecipe';
+import {
+  benchRowRecipe,
+  bentOverRecipe,
+  inclineRowRecipe,
+  renegadeRecipe,
+  sealRowRecipe,
+  tBarRecipe,
+} from '@/reboot/workout/studio3d/animations/builders/pullRows';
 import {
   clampPoseArms,
   evalSideWaves,
@@ -78,13 +93,41 @@ export type PullStyle =
   | 'straight_arm'
   | 'deep_hinge'
   | 'swim'
-  | 'scapular';
+  | 'scapular'
+  | 'scapular_lift'
+  | 'deficit'
+  | 'dead_stop'
+  | 'banded'
+  | 'staggered'
+  | 'split'
+  | 'hand_on_box'
+  | 'kroc'
+  | 'high'
+  | 'rotational'
+  | 'low_to_high'
+  | 'high_pull'
+  | 'cambered'
+  | 'tripod'
+  | 'three_point'
+  | 'lat_sweep'
+  | 'helms';
 
 const RECIPES: Partial<Record<PullPosture, (spec: PullMotionSpec) => PullRecipe>> = {
   lat_pulldown: pulldownRecipe,
   kneeling_pulldown: kneelingPulldownRecipe,
   straight_arm_pulldown: straightArmRecipe,
   machine_row: machineRowRecipe,
+  bent_over_row: bentOverRecipe,
+  t_bar_row: tBarRecipe,
+  seal_row: sealRowRecipe,
+  single_arm_bench_row: benchRowRecipe,
+  chest_supported_incline_row: inclineRowRecipe,
+  renegade_row: renegadeRecipe,
+  half_kneeling_row: halfKneelingRecipe,
+  seated_cable_row: seatedCableRecipe,
+  standing_cable_row: standingCableRecipe,
+  face_pull: facePullRecipe,
+  upright_row: uprightRowRecipe,
 };
 
 export type PullMotionSpec = {
@@ -92,6 +135,10 @@ export type PullMotionSpec = {
   style?: PullStyle;
   /** Machine rows: where the handles start and which way the elbows travel. */
   machineLine?: MachineRowLine;
+  /** Free-weight rows: elbows wide, at about 45 degrees, or tucked to the ribs. */
+  flare?: 'wide' | 'mid' | 'tuck';
+  /** Free-weight rows: where the load meets the trunk, in metres up from the hips. */
+  pullTo?: number;
   equip: HeldEquipKind;
   sideMode?: SideMode;
   grip?: 'pronated' | 'supinated' | 'neutral' | 'mixed';

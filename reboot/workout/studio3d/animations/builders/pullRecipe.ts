@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {
   clampPoseArms,
   evalSideWaves,
+  type HeldEquipKind,
   type SideMode,
 } from '@/reboot/workout/studio3d/animations/builders/common';
 import type { EquipmentSet } from '@/reboot/workout/studio3d/equipment';
@@ -14,7 +15,9 @@ import {
   positionCableRope,
   positionCableStrands,
   positionCrossoverCables,
+  positionKettlebellAtHand,
   swingPhase,
+  syncDumbbellToGrip,
   type AnimationFrameOutput,
   type ExerciseAnimContext,
 } from '@/reboot/workout/studio3d/poseHelpers';
@@ -36,13 +39,17 @@ export type Drive = {
   breathe: number;
 };
 
-export type HandGrip = 'pronated' | 'supinated' | 'neutral' | 'thumbs_up' | readonly [Vec, Vec];
+/** `neutral` suits raised arms, `hammer` hanging arms and `thumbs_up` arms reaching forward. */
+export type HandGrip =
+  'pronated' | 'supinated' | 'neutral' | 'hammer' | 'thumbs_up' | readonly [Vec, Vec];
 
 export type PullRecipe = {
   body: (drive: Drive) => RigPose;
   /** Two ends, or stretched / middle / contracted for a curved path. */
   path?: readonly [Vec, Vec] | readonly [Vec, Vec, Vec];
   pole?: readonly [Vec, Vec];
+  /** Moves the stretched end of `path` along its line from the shoulder to this distance. */
+  reach?: number;
   /** Places both hands instead of `path`, for straight-arm sweeps and lever machines. */
   arms?: (pose: RigPose, drive: Drive) => void;
   grip?: HandGrip;
@@ -77,6 +84,7 @@ const THUMBS: Record<Extract<HandGrip, string>, Vec> = {
   pronated: [-1, 0, 0],
   supinated: [1, 0, 0],
   neutral: [0, 0, -1],
+  hammer: [0, 0, 1],
   thumbs_up: [0, 1, 0],
 };
 
@@ -106,6 +114,21 @@ export function runRecipe(recipe: PullRecipe, ctx: ExerciseAnimContext): Animati
   const protract = recipe.protract ?? [0.03, -0.025];
   const lift = recipe.lift ?? [0, -0.012];
 
+  let path = recipe.path;
+  if (path && recipe.reach) {
+    const open = recipe.body({ ...drive, pull: 0, l: 0, r: 0 });
+    const shoulder = open.ribcage
+      .clone()
+      .addScaledVector(open.torsoRight, -0.196)
+      .addScaledVector(open.torsoForward, protract[0])
+      .add(v(0, -0.022, 0));
+    const start = v(...path[0])
+      .sub(shoulder)
+      .setLength(recipe.reach)
+      .add(shoulder);
+    path = [[start.x, start.y, start.z], ...path.slice(1)] as unknown as typeof path;
+  }
+
   for (const side of ['L', 'R'] as const) {
     const t = side === 'L' ? l : r;
     const s = side === 'L' ? 1 : -1;
@@ -120,8 +143,8 @@ export function runRecipe(recipe: PullRecipe, ctx: ExerciseAnimContext): Animati
     }
     pose[`shoulderProtract${side}`] = lerp(protract[0], protract[1], t);
     pose[`shoulderLift${side}`] = lerp(lift[0], lift[1], t);
-    if (recipe.path) {
-      pose[`hand${side}`] = along(recipe.path, t);
+    if (path) {
+      pose[`hand${side}`] = along(path, t);
       pose[`hand${side}`].x *= s;
     }
     if (recipe.pole) {
@@ -255,6 +278,7 @@ export function swingArm(pose: RigPose, side: 'L' | 'R', deg: number, x: number,
 export const TOWER = {
   high: v(0, 2.06, 0.76),
   chest: v(0, 1.46, 0.98),
+  middle: v(0, 1.0, 0.98),
   waist: v(0, 0.72, 0.98),
   floor: v(0, 0.2, 0.98),
 };
@@ -402,4 +426,56 @@ export function floorBand(eq: EquipmentSet, pose: RigPose) {
     pose.footR.clone().add(v(0, 0.02, 0.05)),
     pose.handR,
   ]);
+}
+
+/** Puts a free weight into hands whose places and grips are already set. */
+export function holdWeight(
+  eq: EquipmentSet,
+  pose: RigPose,
+  kind: HeldEquipKind,
+  sides: readonly ('L' | 'R')[],
+) {
+  const mid = middle(pose);
+  switch (kind) {
+    case 'barbell':
+      eq.barbell.visible = true;
+      positionBarBetween(eq.barbell, pose.handR, pose.handL);
+      return;
+    case 'ez_bar':
+      positionBarBetween(eq.use('ezBar').root, pose.handR, pose.handL);
+      return;
+    case 'trap_bar':
+      eq.use('trapBar').root.position.set(mid.x, mid.y - 0.085, mid.z);
+      return;
+    case 'sandbag': {
+      // Hands clamp the ends of the bag just above its middle.
+      const bag = eq.use('sandbag');
+      bag.root.position.copy(mid).add(v(0, -0.05, 0.02));
+      return;
+    }
+    case 'plate': {
+      const plate = eq.use('weightPlate');
+      plate.root.position.copy(mid);
+      plate.root.quaternion.setFromUnitVectors(v(0, 0, 1), pose.torsoForward.clone().normalize());
+      return;
+    }
+    case 'dumbbells':
+    case 'dumbbell_single':
+      for (const side of sides) {
+        const bell = side === 'L' ? eq.dumbbellL : eq.dumbbellR;
+        bell.visible = true;
+        const axis = pose[`handGripAxis${side}`] ?? v(0, 0, 1);
+        syncDumbbellToGrip(pose, side, bell, side === 'L' ? axis.clone().negate() : axis);
+      }
+      return;
+    case 'kettlebell_single':
+    case 'kettlebell_dual':
+      for (const side of sides) {
+        const bell = side === 'L' ? eq.kettlebell : eq.use('kettlebellR').root;
+        bell.visible = true;
+        const bar = pose[`handGripAxis${side}`] ?? v(1, 0, 0);
+        positionKettlebellAtHand(bell, pose[`hand${side}`], v(0, 1, 0), v(-bar.z, 0, bar.x));
+      }
+      return;
+  }
 }
