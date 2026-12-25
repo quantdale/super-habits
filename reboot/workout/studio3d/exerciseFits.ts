@@ -1356,6 +1356,31 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     footL: [0, 0.016, 0],
     pelvis: [0, 0.001, -0.001],
   },
+  standing_cable_hip_abduction: {
+    pelvis: [0, 0, -0.015],
+  },
+  side_lying_hip_abduction: {
+    pelvis: [0.016, 0.03, -0.002],
+    chest: [0.016, 0.016, -0.001],
+    footL: [0, 0, -0.002],
+    footR: [0, 0, -0.001],
+    elbowR: [-0.9, 0.3, 0],
+  },
+  side_lying_banded_hip_abduction: {
+    pelvis: [0.023, 0.03, 0],
+    chest: [0.023, 0.008, 0],
+    elbowR: [-0.9, 0.3, 0],
+  },
+  standing_banded_glute_kickback: {
+    footL: [0.06, 0, -0.007],
+    footR: [-0.06, 0, 0.053],
+    pelvis: [0, 0, 0.008],
+  },
+  side_lying_weighted_adductor_lift: {
+    pelvis: [0.023, 0.03, 0],
+    chest: [0.023, 0.008, 0],
+    elbowR: [-0.9, 0.3, 0],
+  },
   eccentric_only_nordic_lower: {
     pelvis: [0, 0.015, 0],
   },

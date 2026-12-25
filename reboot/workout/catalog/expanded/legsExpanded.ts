@@ -5907,14 +5907,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Tilting the torso sideways away from the lifting leg to fake extra range of motion.',
     phaseLabels: ['Controlled Return', 'Tall Stance', 'Lateral Sweep', 'Peak Outer-Hip Squeeze'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'hip_abduction_standing',
-      equip: 'none',
-      banded: true,
-      rom: 0.95,
-    },
+    motion: { family: 'lower', posture: 'standing_abduction' },
   },
   {
     id: 'standing_cable_hip_abduction',
@@ -5942,13 +5935,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Hiking the hip upward or leaning far toward the cable tower to lift heavier weight.',
     phaseLabels: ['Cross-Body Stretch', 'Neutral Start', 'Smooth Abduction', 'Peak Lateral Hold'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'hip_abduction_standing',
-      equip: 'cable_d',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'standing_abduction', load: 'cable_rope' },
   },
   {
     id: 'side_lying_hip_abduction',
@@ -5965,7 +5952,7 @@ export const LEGS_EXPANDED_SPECS = [
     unilateral: true,
     tags: ['beginner', 'rehab', 'glute-medius', 'hip-stability', 'bodyweight'],
     description:
-      'Targeted side-lying straight-leg raise isolating the posterior fibers of the gluteus medius for runners, lifters, and knee-tracking rehab.',
+      'Targeted side-lying straight-leg raise isolating the posterior fibers of the gluteus medius for runners and lifters.',
     formCues: [
       'Lie stacked cleanly on one side with top hip rolled slightly forward and top leg extended slightly behind hip line',
       'Lift the top leg smoothly toward the ceiling leading with the heel while keeping toes level or subtly down',
@@ -5976,13 +5963,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Rolling hips backward and rotating toes skyward, shifting load into the hip flexors.',
     phaseLabels: ['Controlled Lower', 'Tension Hover', 'Heel-Lead Lift', 'Peak Glute Med Squeeze'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'hip_adduction_side_lying',
-      equip: 'none',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'side_lying_abduction' },
   },
   {
     id: 'side_lying_banded_hip_abduction',
@@ -5999,23 +5980,16 @@ export const LEGS_EXPANDED_SPECS = [
     unilateral: true,
     tags: ['hypertrophy', 'glute-medius', 'bands', 'isolation', 'floor'],
     description:
-      'Side-lying straight-leg hip abduction resisted by an ankle or knee loop band to drive intense peak-contraction burn into the glute medius.',
+      'Side-lying straight-leg hip abduction resisted by an ankle loop band to drive intense peak-contraction burn into the glute medius.',
     formCues: [
-      'Loop a mini-band above the knees or ankles and stack shoulders and pelvis squarely on your side',
+      'Loop a mini-band around the ankles and stack shoulders and pelvis squarely on your side',
       'Keep the top leg slightly behind the torso plane and drive the heel straight up against band tension',
       'Hold one crisp second at the top before resisting the band smoothly back down',
     ],
     breathingCue: 'Exhale firmly at top abduction; inhale calmly on the descent.',
     commonMistake: 'Bending at the waist or drifting the working leg forward toward the chest.',
     phaseLabels: ['Resisted Lower', 'Tensioned Start', 'Banded Lift', 'Peak Outer-Hip Hold'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'hip_adduction_side_lying',
-      equip: 'band_hands',
-      banded: true,
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'side_lying_abduction', kneeBand: true },
   },
   {
     id: 'quadruped_fire_hydrant',
@@ -6111,13 +6085,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Bent-Knee Sweep Back',
       'Peak Glute Squeeze',
     ],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'hip_abduction_standing',
-      equip: 'cable_d',
-      rom: 0.96,
-    },
+    motion: { family: 'lower', posture: 'standing_kickback', load: 'cable_rope' },
   },
   {
     id: 'standing_banded_glute_kickback',
@@ -6144,14 +6112,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Hyperextending the lower back instead of keeping the range tight and glute-driven.',
     phaseLabels: ['Tensioned Return', 'Braced Stance', 'Diagonal Kickback', 'Peak Glute Hold'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'hip_abduction_standing',
-      equip: 'none',
-      banded: true,
-      rom: 0.9,
-    },
+    motion: { family: 'lower', posture: 'standing_kickback' },
   },
   {
     id: 'lateral_band_monster_walk',
@@ -6168,7 +6129,7 @@ export const LEGS_EXPANDED_SPECS = [
     spatialMotion: 'lateral',
     tags: ['warm-up', 'glute-medius', 'turf', 'bands', 'knee-stability'],
     description:
-      'Athletic quarter-squat lateral stepping down the turf against ankle or knee band tension to ignite the glute medius and eliminate knee valgus.',
+      'Athletic quarter-squat lateral stepping down the turf against ankle band tension to work the glute medius and keep the knees from caving in.',
     formCues: [
       'Drop into an athletic quarter-squat with toes pointing straight ahead and band taut around knees or ankles',
       'Step laterally leading with the outside foot while keeping both knees tracking directly over toes',
@@ -6177,14 +6138,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Maintain smooth steady breaths while holding a rigid athletic trunk.',
     commonMistake: 'Bobbing up and down or rocking the shoulders sideways with each step.',
     phaseLabels: ['Wide Step Out', 'Athletic Hold', 'Controlled Trail Step', 'Constant Tension'],
-    motion: {
-      family: 'lower',
-      archetype: 'plyo_rhythmic',
-      loopSec: 2.3,
-      posture: 'monster_walk_turf',
-      equip: 'none',
-      banded: true,
-    },
+    motion: { family: 'lower', posture: 'band_walk', walk: 'lateral', loopSec: 2.4 },
   },
   {
     id: 'forward_band_monster_walk',
@@ -6210,14 +6164,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Breathe steadily and evenly across each continuous diagonal stride.',
     commonMistake: 'Letting the knees collapse inward as the foot plants forward.',
     phaseLabels: ['Diagonal Step Out', 'Wide Turf Plant', 'Opposite Stride', 'Low-Hip Glide'],
-    motion: {
-      family: 'lower',
-      archetype: 'plyo_rhythmic',
-      loopSec: 2.4,
-      posture: 'monster_walk_turf',
-      equip: 'none',
-      banded: true,
-    },
+    motion: { family: 'lower', posture: 'band_walk', walk: 'forward', loopSec: 2.4 },
   },
   {
     id: 'reverse_band_monster_walk',
@@ -6243,14 +6190,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Keep calm rhythmic breaths while holding low-hip control.',
     commonMistake: 'Standing too upright and letting the band yank the feet narrow together.',
     phaseLabels: ['Diagonal Reach Back', 'Wide Rear Plant', 'Hip-Level Shift', 'Steady Tempo'],
-    motion: {
-      family: 'lower',
-      archetype: 'plyo_rhythmic',
-      loopSec: 2.4,
-      posture: 'monster_walk_turf',
-      equip: 'none',
-      banded: true,
-    },
+    motion: { family: 'lower', posture: 'band_walk', walk: 'reverse', loopSec: 2.6 },
   },
   {
     id: 'banded_x_band_walk',
@@ -6279,11 +6219,10 @@ export const LEGS_EXPANDED_SPECS = [
     phaseLabels: ['Wide X-Step', 'Peak Abduction', 'Controlled Trail', 'Tall Brace'],
     motion: {
       family: 'lower',
-      archetype: 'strength_controlled',
-      loopSec: 2.4,
-      posture: 'monster_walk_turf',
-      equip: 'band_floor',
-      banded: true,
+      posture: 'band_walk',
+      walk: 'lateral',
+      load: 'band_anchor',
+      loopSec: 2.6,
     },
   },
   {
@@ -6308,20 +6247,14 @@ export const LEGS_EXPANDED_SPECS = [
       'Progressively loaded side-lying bottom-leg raise isolating the hip adductors cleanly through full range to strengthen groin musculature.',
     formCues: [
       'Lie on your side with top foot stepped cleanly in front of the lower thigh and bottom leg locked straight',
-      'Rest a light dumbbell securely near the inner knee or ankle and drive the straight leg skyward',
+      'Rest a light dumbbell securely across the inside of the lower leg and drive the straight leg skyward',
       'Hold one crisp second at top inner-thigh squeeze before lowering slowly over three seconds',
     ],
     breathingCue: 'Exhale firmly while lifting the inner thigh; inhale slowly on the lowering.',
     commonMistake:
       'Bending the working knee or rolling the hips backward to swing the weight upward.',
     phaseLabels: ['3-Sec Lower', 'Floor Hover', 'Straight-Leg Lift', 'Peak Adductor Squeeze'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'hip_adduction_side_lying',
-      equip: 'none',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'side_lying_adduction' },
   },
   {
     id: 'seated_ball_adductor_squeeze',
@@ -7072,7 +7005,7 @@ export const LEGS_EXPANDED_SPECS = [
     unilateral: true,
     tags: ['beginner', 'rehab', 'tendon', 'adductors', 'bands'],
     description:
-      'Standing low-anchored resistance-band hip adduction training full-range eccentric and concentric inner-thigh tendon loading with fine-grained tension scaling.',
+      'Standing low-anchored resistance-band hip adduction training the inner thighs through a long range with easy-to-adjust tension.',
     formCues: [
       'Loop a low-anchored resistance band around the inside ankle and stand tall facing sideways to the anchor',
       'Sweep the straight working leg smoothly across the front of the stance shin without twisting hips',
@@ -7087,14 +7020,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Adductor Sweep In',
       'Cross-Midline Squeeze',
     ],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'hip_abduction_standing',
-      equip: 'none',
-      banded: true,
-      rom: 0.88,
-    },
+    motion: { family: 'lower', posture: 'standing_adduction' },
   },
   {
     id: 'alfredson_straight_knee_heel_drop',

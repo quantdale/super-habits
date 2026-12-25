@@ -65,6 +65,14 @@ import {
   evalSledCalfPress,
 } from '@/reboot/workout/studio3d/animations/builders/lower/machines';
 
+import {
+  evalBandWalk,
+  evalKickback,
+  evalSideLying,
+  evalStandingAbduction,
+  evalStandingAdduction,
+} from '@/reboot/workout/studio3d/animations/builders/lower/hipIso';
+
 const EVALUATORS = {
   squat: evalSquat,
   landmine_sumo_squat: evalLandmineHang,
@@ -113,6 +121,12 @@ const EVALUATORS = {
   machine_lying_curl: evalLyingLegCurl,
   band_seated_curl: evalBandSeatedCurl,
   band_prone_curl: evalBandProneCurl,
+  standing_abduction: evalStandingAbduction,
+  standing_adduction: evalStandingAdduction,
+  standing_kickback: evalKickback,
+  side_lying_abduction: evalSideLying,
+  side_lying_adduction: evalSideLying,
+  band_walk: evalBandWalk,
 };
 
 export type LowerPosture = keyof typeof EVALUATORS;
@@ -168,6 +182,7 @@ export type LowerSpec = {
   footUp?: number;
   /** Both legs lift, the left one lowers alone. */
   twoUpOneDown?: boolean;
+  walk?: 'lateral' | 'forward' | 'reverse';
   /** Bands from the bar ends to the floor. */
   barBands?: boolean;
 };
