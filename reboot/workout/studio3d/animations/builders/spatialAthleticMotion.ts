@@ -16,6 +16,7 @@ import {
   type HeldEquipKind,
 } from '@/reboot/workout/studio3d/animations/builders/common';
 import { CONE_DRILLS } from '@/reboot/workout/studio3d/animations/builders/athletic/coneDrills';
+import { DOT_DRILLS } from '@/reboot/workout/studio3d/animations/builders/athletic/dotDrills';
 import { LADDER_DRILLS } from '@/reboot/workout/studio3d/animations/builders/athletic/ladderDrills';
 
 export type SpatialAthleticKind =
@@ -162,7 +163,11 @@ function makeStridePose(phaseRad: number, crouch = 0.08, armPump = 0.24, highKne
   return pose;
 }
 
-const DRILLS: Record<string, () => ExerciseEvaluator> = { ...LADDER_DRILLS, ...CONE_DRILLS };
+const DRILLS: Record<string, () => ExerciseEvaluator> = {
+  ...LADDER_DRILLS,
+  ...CONE_DRILLS,
+  ...DOT_DRILLS,
+};
 
 export function createSpatialAthleticEvaluator(spec: SpatialAthleticSpec): ExerciseEvaluator {
   const drill = DRILLS[spec.kind];

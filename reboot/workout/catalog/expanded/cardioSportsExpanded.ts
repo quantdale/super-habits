@@ -2009,12 +2009,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Split Rear', 'Center Together', 'Split Front', 'Reverse'],
     focusY: 0.9,
     cameraRadius: 4.6,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'dot_five_pattern',
-      jumpHeight: 0.95,
-      loopSec: 3.0,
-    },
+    motion: { family: 'spatial_athletic', kind: 'five_dot_up_and_back', loopSec: 1.28 },
   },
   {
     id: 'five_dot_right_foot_hop',
@@ -2043,13 +2038,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Rear Corner', 'Center Dot', 'Front Corner', 'Cross Back'],
     focusY: 0.9,
     cameraRadius: 4.6,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'dot_single_leg_hops',
-      singleLeg: true,
-      jumpHeight: 0.95,
-      loopSec: 3.0,
-    },
+    motion: { family: 'spatial_athletic', kind: 'five_dot_right_foot_hop', loopSec: 2.28 },
   },
   {
     id: 'five_dot_left_foot_hop',
@@ -2078,13 +2067,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Rear Corner', 'Center Dot', 'Front Corner', 'Cross Back'],
     focusY: 0.9,
     cameraRadius: 4.6,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'dot_single_leg_hops',
-      singleLeg: true,
-      jumpHeight: 0.9,
-      loopSec: 3.1,
-    },
+    motion: { family: 'spatial_athletic', kind: 'five_dot_left_foot_hop', loopSec: 2.28 },
   },
   {
     id: 'five_dot_both_feet_figure_8',
@@ -2112,7 +2095,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Diagonal In', 'Front Loop', 'Diagonal Back', 'Rear Loop'],
     focusY: 0.9,
     cameraRadius: 4.6,
-    motion: { family: 'spatial_athletic', kind: 'dot_five_pattern', jumpHeight: 1.0, loopSec: 2.9 },
+    motion: { family: 'spatial_athletic', kind: 'five_dot_both_feet_figure_8', loopSec: 2.16 },
   },
   {
     id: 'five_dot_180_spin_hop',
@@ -2140,7 +2123,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Split Rear', 'Hop Center', 'Split Front', '180 Spin'],
     focusY: 0.9,
     cameraRadius: 4.7,
-    motion: { family: 'spatial_athletic', kind: 'plyo_180_jump', jumpHeight: 0.9, loopSec: 2.2 },
+    motion: { family: 'spatial_athletic', kind: 'five_dot_180_spin_hop', loopSec: 3.42 },
   },
   {
     id: 'five_dot_rapid_split_switch',
@@ -2168,12 +2151,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Diagonal Left', 'Air Switch', 'Diagonal Right', 'Rebound'],
     focusY: 0.9,
     cameraRadius: 4.6,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'dot_split_step_react',
-      jumpHeight: 0.9,
-      loopSec: 2.6,
-    },
+    motion: { family: 'spatial_athletic', kind: 'five_dot_rapid_split_switch', loopSec: 1.28 },
   },
   {
     id: 'compass_four_way_center_hops',
@@ -2201,12 +2179,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['North Hop', 'East Hop', 'South Hop', 'West Hop'],
     focusY: 0.9,
     cameraRadius: 4.7,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'dot_compass_hops',
-      jumpHeight: 0.95,
-      loopSec: 3.2,
-    },
+    motion: { family: 'spatial_athletic', kind: 'compass_four_way_center_hops', loopSec: 2.88 },
   },
   {
     id: 'compass_eight_way_star_hops',
@@ -2234,7 +2207,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Front & Diag', 'Side Rays', 'Back & Diag', 'Center Reset'],
     focusY: 0.9,
     cameraRadius: 4.8,
-    motion: { family: 'spatial_athletic', kind: 'dot_compass_hops', jumpHeight: 1.0, loopSec: 3.4 },
+    motion: { family: 'spatial_athletic', kind: 'compass_eight_way_star_hops', loopSec: 5.76 },
   },
   {
     id: 'single_leg_compass_hops',
@@ -2263,13 +2236,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Forward Hop', 'Lateral Hop', 'Rear Hop', 'Medial Hop'],
     focusY: 0.9,
     cameraRadius: 4.7,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'dot_compass_hops',
-      singleLeg: true,
-      jumpHeight: 0.9,
-      loopSec: 3.4,
-    },
+    motion: { family: 'spatial_athletic', kind: 'single_leg_compass_hops', loopSec: 3.36 },
   },
   {
     id: 'rapid_line_forward_back_hops',
@@ -2569,12 +2536,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Quad 1', 'Quad 2', 'Quad 3', 'Quad 4'],
     focusY: 0.9,
     cameraRadius: 4.6,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'dot_five_pattern',
-      jumpHeight: 0.95,
-      loopSec: 2.8,
-    },
+    motion: { family: 'spatial_athletic', kind: 'quadrant_quick_hops', loopSec: 1.36 },
   },
   {
     id: 'cross_pattern_jump_footwork',
@@ -2602,12 +2564,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Straddle Wide', 'Cross Left Front', 'Straddle Wide', 'Cross Right Front'],
     focusY: 0.9,
     cameraRadius: 4.6,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'dot_split_step_react',
-      jumpHeight: 0.9,
-      loopSec: 2.6,
-    },
+    motion: { family: 'spatial_athletic', kind: 'cross_pattern_jump_footwork', loopSec: 1.52 },
   },
   {
     id: 'five_dot_split_straddle_hop',
@@ -2635,7 +2592,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Center Dot', 'Front Straddle', 'Center Dot', 'Rear Straddle'],
     focusY: 0.9,
     cameraRadius: 4.6,
-    motion: { family: 'spatial_athletic', kind: 'dot_five_pattern', jumpHeight: 1.0, loopSec: 2.8 },
+    motion: { family: 'spatial_athletic', kind: 'five_dot_split_straddle_hop', loopSec: 1.8 },
   },
   {
     id: 'reactive_mirror_footwork_chop',
@@ -2663,12 +2620,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Base Chop', 'Cue React', 'Directional Burst', 'Re-Center'],
     focusY: 0.88,
     cameraRadius: 4.6,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'dot_split_step_react',
-      jumpHeight: 0.75,
-      loopSec: 2.4,
-    },
+    motion: { family: 'spatial_athletic', kind: 'reactive_mirror_footwork_chop', loopSec: 5.1 },
   },
 
   // =========================================================================

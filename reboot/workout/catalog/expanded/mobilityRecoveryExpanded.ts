@@ -5999,12 +5999,11 @@ export const MOBILITY_RECOVERY_EXPANDED_SPECS = [
       'Silent Quarter-Squat',
       '3s Statue Stick',
     ],
+    cameraRadius: 4.7,
     motion: {
       family: 'spatial_athletic',
-      kind: 'dot_single_leg_hops',
-      singleLeg: true,
-      jumpHeight: 0.7,
-      loopSec: 2.6,
+      kind: 'single_leg_hop_and_stick_stabilization',
+      loopSec: 5,
     },
   },
   {

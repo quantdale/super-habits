@@ -38,6 +38,14 @@ export function showLine(eq: EquipmentSet, sideways: boolean) {
   );
 }
 
+/** Turf divided into four squares by a line along x and one along z. */
+export function showQuarters(eq: EquipmentSet) {
+  showLine(eq, false);
+  const across = eq.use('turfTrack').stripes[2];
+  across.position.set(0, 0.0035, 0);
+  across.rotation.z = Math.PI / 2;
+}
+
 /** Lane lines for a drill covering `distance` metres per loop. */
 export const runningLane =
   (distance: number, sideways = false) =>

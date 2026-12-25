@@ -2254,7 +2254,11 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
       lazyCache.turfTrack.grid.visible = false;
       for (let i = 0; i < lazyCache.turfTrack.stripes.length; i++) {
         lazyCache.turfTrack.stripes[i].position.set(0, 0.0035, -1.575 + i * 0.45);
+        lazyCache.turfTrack.stripes[i].rotation.z = 0;
       }
+    }
+    if (lazyCache.dotMat) {
+      for (const dot of lazyCache.dotMat.dots) dot.visible = true;
     }
     if (lazyCache.agilityCones) {
       for (const cone of lazyCache.agilityCones.cones) {
