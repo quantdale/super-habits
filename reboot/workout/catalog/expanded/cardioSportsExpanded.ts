@@ -7434,7 +7434,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Knee Drive', 'Midfoot Strike', 'Hip Push', 'Recovery Swing'],
     focusY: 0.98,
     cameraRadius: 4.6,
-    motion: { family: 'spatial_athletic', kind: 'erg_treadmill', loopSec: 1.1 },
+    motion: { family: 'spatial_athletic', kind: 'treadmill_sprint_intervals', loopSec: 0.6 },
   },
   {
     id: 'treadmill_hill_walk_intervals',
@@ -7462,7 +7462,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Midfoot Plant', 'Glute Push', 'Toe Roll', 'Swing Forward'],
     focusY: 0.98,
     cameraRadius: 4.6,
-    motion: { family: 'spatial_athletic', kind: 'erg_treadmill', loopSec: 1.8 },
+    motion: { family: 'spatial_athletic', kind: 'treadmill_hill_walk_intervals', loopSec: 1 },
   },
   {
     id: 'treadmill_recovery_jog',
@@ -7490,7 +7490,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Soft Contact', 'Midstance', 'Easy Toe-Off', 'Float'],
     focusY: 0.98,
     cameraRadius: 4.6,
-    motion: { family: 'spatial_athletic', kind: 'erg_treadmill', loopSec: 1.5 },
+    motion: { family: 'spatial_athletic', kind: 'treadmill_recovery_jog', loopSec: 0.7 },
   },
   {
     id: 'stationary_bike_tabata_sprint',
@@ -7518,7 +7518,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Downstroke Drive', 'Bottom Scrape', 'Upstroke Pull', 'Top Crest'],
     focusY: 0.92,
     cameraRadius: 4.6,
-    motion: { family: 'spatial_athletic', kind: 'erg_bike', loopSec: 0.95 },
+    motion: { family: 'spatial_athletic', kind: 'stationary_bike_tabata_sprint', loopSec: 0.55 },
   },
   {
     id: 'stationary_bike_standing_climb',
@@ -7547,7 +7547,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Left Stomp', 'Glute Press', 'Right Stomp', 'Glute Press'],
     focusY: 0.98,
     cameraRadius: 4.6,
-    motion: { family: 'spatial_athletic', kind: 'erg_bike', loopSec: 1.5 },
+    motion: { family: 'spatial_athletic', kind: 'stationary_bike_standing_climb', loopSec: 1.3 },
   },
   {
     id: 'assault_bike_max_watt_sprint',
@@ -7575,7 +7575,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Push-Stomp Left', 'Drive Through', 'Push-Stomp Right', 'Cycle'],
     focusY: 0.94,
     cameraRadius: 4.7,
-    motion: { family: 'spatial_athletic', kind: 'erg_air_bike', loopSec: 0.95 },
+    motion: { family: 'spatial_athletic', kind: 'assault_bike_max_watt_sprint', loopSec: 0.7 },
   },
   {
     id: 'assault_bike_arms_only_drive',
@@ -7604,7 +7604,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Left Push', 'Right Pull', 'Right Push', 'Left Pull'],
     focusY: 0.94,
     cameraRadius: 4.7,
-    motion: { family: 'spatial_athletic', kind: 'erg_air_bike', loopSec: 1.15 },
+    motion: { family: 'spatial_athletic', kind: 'assault_bike_arms_only_drive', loopSec: 1.1 },
   },
   {
     id: 'rowing_machine_500m_pace_drive',
@@ -7633,7 +7633,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Catch', 'Leg Drive', 'Swing & Pull', 'Slide Recovery'],
     focusY: 0.85,
     cameraRadius: 4.8,
-    motion: { family: 'spatial_athletic', kind: 'erg_rower', loopSec: 1.7 },
+    motion: { family: 'spatial_athletic', kind: 'rowing_machine_500m_pace_drive', loopSec: 2.1 },
   },
   {
     id: 'rowing_machine_power_10_strokes',
@@ -7663,9 +7663,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     cameraRadius: 4.8,
     motion: {
       family: 'spatial_athletic',
-      kind: 'erg_rower',
+      kind: 'rowing_machine_power_10_strokes',
+      loopSec: 3.2,
       archetype: 'explosive_ballistic',
-      loopSec: 2.0,
     },
   },
   {
@@ -7697,9 +7697,9 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     cameraRadius: 4.7,
     motion: {
       family: 'spatial_athletic',
-      kind: 'erg_ski',
-      archetype: 'explosive_ballistic',
+      kind: 'ski_erg_double_poling_sprint',
       loopSec: 1.5,
+      archetype: 'explosive_ballistic',
     },
   },
   {
@@ -7728,7 +7728,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Left Pull', 'Hip Finish', 'Right Pull', 'Hip Finish'],
     focusY: 0.96,
     cameraRadius: 4.7,
-    motion: { family: 'spatial_athletic', kind: 'erg_ski', loopSec: 1.3 },
+    motion: { family: 'spatial_athletic', kind: 'ski_erg_alternating_arm_pull', loopSec: 1.1 },
   },
   {
     id: 'half_burpee_no_push_up',

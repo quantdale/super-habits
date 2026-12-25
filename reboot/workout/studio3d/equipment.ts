@@ -2214,6 +2214,7 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
       lazyCache.assaultBike.pedalR.rotation.set(0, 0, 0);
       lazyCache.assaultBike.armL.rotation.set(0, 0, 0);
       lazyCache.assaultBike.armR.rotation.set(0, 0, 0);
+      lazyCache.assaultBike.footPegs.visible = false;
     }
     if (lazyCache.skiErg) {
       lazyCache.skiErg.handleL.position.set(0, 0, 0);
