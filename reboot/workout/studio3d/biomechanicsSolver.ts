@@ -3,6 +3,7 @@ import { solveTwoBoneIK } from '@/reboot/workout/studio3d/rigSolver';
 import { RIG_DIMS, type RigPose } from '@/reboot/workout/studio3d/rigTypes';
 import type { MovementAnimId } from '@/reboot/workout/exerciseTypes';
 import { EXPANDED_ANIM_TIMING } from '@/reboot/workout/studio3d/animations/expanded';
+import { EXPANDED_ANIM_TIMING_2 } from '@/reboot/workout/studio3d/animations/expanded2';
 
 /**
  * Biomechanical tempo archetypes calibrated from real human exercise videos.
@@ -261,7 +262,7 @@ const MOBILITY_FLOW_ANIMS = new Set<MovementAnimId>([
 ]);
 
 export function getTempoArchetype(animId: MovementAnimId): TempoArchetype {
-  const expanded = EXPANDED_ANIM_TIMING[animId];
+  const expanded = EXPANDED_ANIM_TIMING[animId] ?? EXPANDED_ANIM_TIMING_2[animId];
   if (expanded) return expanded.archetype;
   if (ISOMETRIC_ANIMS.has(animId)) return 'isometric_breathe';
   if (EXPLOSIVE_ANIMS.has(animId)) return 'explosive_ballistic';

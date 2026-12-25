@@ -4,6 +4,7 @@ import {
   type TempoArchetype,
 } from '@/reboot/workout/studio3d/biomechanicsSolver';
 import { EXPANDED_ANIM_TIMING } from '@/reboot/workout/studio3d/animations/expanded';
+import { EXPANDED_ANIM_TIMING_2 } from '@/reboot/workout/studio3d/animations/expanded2';
 
 type TimedExercise = Pick<ExerciseDemoEntry, 'animId' | 'tempo'>;
 
@@ -137,7 +138,11 @@ export function parseTempo(tempo: string): [number, number, number, number] | nu
 }
 
 function getLoopOverride(animId: MovementAnimId): number | undefined {
-  return LOOP_SECONDS[animId] ?? EXPANDED_ANIM_TIMING[animId]?.loopSec;
+  return (
+    LOOP_SECONDS[animId] ??
+    EXPANDED_ANIM_TIMING[animId]?.loopSec ??
+    EXPANDED_ANIM_TIMING_2[animId]?.loopSec
+  );
 }
 
 /** Label seconds, when this movement is a plain rep that can follow its label. */
