@@ -2864,6 +2864,37 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     kneeL: [0.6, 0, 0],
     kneeR: [-0.6, 0, 0],
   },
+  dumbbell_weighted_jefferson_curl: {
+    handL: [0.015, 0, 0],
+    handR: [-0.015, 0, 0],
+  },
+  zercher_segmental_back_extension: {
+    handL: [0.06, 0.053, 0],
+    handR: [-0.06, 0.053, 0],
+    footL: [0, 0, 0.015],
+    footR: [0, 0, 0.015],
+    pelvis: [0, 0.008, 0],
+    chest: [0, 0.022, 0],
+  },
+  horizontal_roman_chair_back_extension: {
+    pelvis: [0, -0.06, 0.015],
+    chest: [0, -0.06, 0.03],
+    elbowR: [-0.08, 0, -0.3],
+    elbowL: [-0.07, 0, -0.3],
+  },
+  plate_behind_head_back_extension: {
+    pelvis: [0, 0.015, 0],
+    footL: [0, 0, 0.015],
+    footR: [0, 0, 0.015],
+  },
+  back_extension_with_barbell_row: {
+    pelvis: [0, 0.008, 0],
+    chest: [0, 0.015, 0],
+    footL: [0, 0, 0.015],
+    footR: [0, 0, 0.015],
+    handL: [0, 0.008, 0],
+    handR: [0, 0.008, 0],
+  },
   seated_cable_face_pull: {
     footL: [0.06, 0, 0],
     footR: [-0.06, 0, 0],
@@ -3001,6 +3032,10 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     footR: [-0.008, 0, -0.023],
     handR: [-0.09, 0, 0],
     chest: [0, -0.007, 0.015],
+  },
+  towel_grip_inverted_bicep_row: {
+    pelvis: [0, 0.015, 0.015],
+    chest: [0, 0.03, 0.03],
   },
   seated_dumbbell_waiter_curl: {
     handL: [-0.03, 0.045, 0.06],
@@ -3276,6 +3311,16 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     footR: [0.023, 0, 0],
     pelvis: [0, -0.007, 0.014],
   },
+  kb_alternating_seesaw_clean: {
+    pelvis: [0, -0.03, -0.053],
+    handL: [0, -0.06, -0.007],
+    handR: [0, -0.06, -0.007],
+    chest: [0, -0.053, -0.007],
+    elbowL: [0, 0, -0.08],
+    elbowR: [0, 0, -0.08],
+    footL: [0.06, 0, 0.037],
+    footR: [-0.06, 0, 0.037],
+  },
   kb_double_half_snatch_intervals: {
     pelvis: [0, 0.007, -0.015],
     chest: [0, 0.007, 0],
@@ -3283,6 +3328,16 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   kb_gorilla_row_conditioning_sprint: {
     pelvis: [0, -0.045, -0.03],
     chest: [0, 0, -0.03],
+  },
+  dumbbell_man_maker_complex: {
+    chest: [-0.015, -0.007, -0.06],
+    footL: [0.06, 0.008, -0.023],
+    footR: [-0.053, 0, -0.03],
+    kneeL: [0.15, 0, -0.23],
+    kneeR: [-0.15, 0, -0.23],
+    pelvis: [-0.015, -0.007, -0.045],
+    handL: [-0.008, -0.001, 0],
+    handR: [0, 0.007, 0.015],
   },
   dumbbell_squat_clean_thruster_cycle: {
     pelvis: [0, 0, -0.023],

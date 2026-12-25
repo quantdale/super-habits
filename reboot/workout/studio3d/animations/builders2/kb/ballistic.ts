@@ -121,6 +121,11 @@ function alternatingDumbbell(f: Frame) {
   dumbbell(f, f.x.xside > 0 ? 'L' : 'R');
 }
 
+/** Rolling off the rack, in front of the ribs. */
+const BY_CHEST: HandKey = aim([0.12, -0.86, 0.5], [-0.05, 0.25, 0.97], {
+  bell: 0.6,
+  thumb: [-0.8, 0, 0.4],
+});
 const HIGH_PULL: HandKey = aim([0.88, 0.1, -0.1], [-0.35, -0.6, 0.7], { thumb: [-1, 0, 0] });
 /** Two hands side by side on a bell that stands on the floor. */
 const PICK: Partial<Key> = { L: at(0.04, 0.22, 0.05), R: at(-0.04, 0.22, 0.05) };
@@ -567,6 +572,20 @@ export const BALLISTIC_MOVES = {
       passing2(0.6),
       { at: 0.74, p: 2, c: 1, ...extended(0.26), ...both(HIP2) },
     ],
+    gear: bells,
+  },
+  /** One bell drops into the backswing while the other goes up to its rack. */
+  seesaw_clean: {
+    loop: 2.6,
+    keys: bothSides(
+      [
+        { at: 0, p: 0, c: 0.6, ...WIDE, ...hinge(0.62), chin: -10, L: RACK, R: HIKE },
+        { at: 0.3, p: 1, ...hinge(0.4), L: RACK, R: PAST_KNEES },
+        { at: 0.5, c: 1, ...WIDE, L: BY_CHEST, R: HIP },
+        { at: 0.72, ...hinge(0.16), L: arc(48, 0.5, 0.02), R: HIGH },
+      ],
+      'side',
+    ),
     gear: bells,
   },
 } satisfies Record<string, Move>;

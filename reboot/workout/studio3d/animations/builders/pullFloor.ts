@@ -35,7 +35,11 @@ const sign = (side: Side) => (side === 'L' ? 1 : -1);
 const breath = (cycle01: number) => Math.sin(cycle01 * Math.PI * 2);
 
 /** Trunk whose spine points along `up` with the chest facing `front`. */
-function trunkAlong(pelvis: THREE.Vector3, up: THREE.Vector3, front: THREE.Vector3): RigPose {
+export function trunkAlong(
+  pelvis: THREE.Vector3,
+  up: THREE.Vector3,
+  front: THREE.Vector3,
+): RigPose {
   const at = (d: number) => pelvis.clone().addScaledVector(up, d);
   return {
     pelvis,
@@ -55,7 +59,7 @@ function trunkAlong(pelvis: THREE.Vector3, up: THREE.Vector3, front: THREE.Vecto
 }
 
 /** Direction in the trunk's own frame: outwards to `side`, towards the head, out of the chest. */
-function local(pose: RigPose, side: Side, [x, y, z]: Vec): THREE.Vector3 {
+export function local(pose: RigPose, side: Side, [x, y, z]: Vec): THREE.Vector3 {
   const up = pose.ribcage.clone().sub(pose.pelvis).normalize();
   return up
     .multiplyScalar(y)
@@ -95,6 +99,21 @@ type RowLine = {
   meet: readonly [up: number, out: number];
   hands: readonly [hang: number, top: number];
   pole: readonly [Vec, Vec];
+};
+
+/** What a variation does differently from the plain row its spec describes. */
+export type RowChange = Partial<RowLine> & {
+  /** Turn of the rings at the hang and at the top: 0 palms down, 1 facing, 2 palms up. */
+  turn?: readonly [number, number];
+  /** Elbows stay locked; only the shoulder blades lift the chest. */
+  scapular?: boolean;
+  /** Stays this far up. */
+  holdAt?: number;
+  /** Both hands side by side on one handle. */
+  oneHandle?: boolean;
+  /** Bar this far above the hands, and what the hands hold instead. */
+  barAbove?: number;
+  gear?: (eq: EquipmentSet, pose: RigPose, barY: number) => void;
 };
 
 function rowLine(spec: PullMotionSpec): RowLine {
@@ -155,7 +174,7 @@ function rowLine(spec: PullMotionSpec): RowLine {
 }
 
 /** A plank that turns about the heels between a straight-arm hang and the grip at `meet`. */
-function plankPath(line: RowLine, floorY: number, gripZ: number) {
+function plankPath(line: RowLine, floorY: number, gripZ: number, scapular = false) {
   const ankleY = floorY + 0.055 + RIG_DIMS.ankleHeight * HEEL_UP.y;
   const along = LEG + line.meet[0];
   const solve = (f: (a: number) => number, from: number, to: number) => {
@@ -174,32 +193,40 @@ function plankPath(line: RowLine, floorY: number, gripZ: number) {
   );
   const ankleZ = gripZ + along * Math.cos(top) - line.meet[1] * Math.sin(top);
   const across = line.hands[0] - RIG_DIMS.shoulderHalfWidth;
-  const hang = solve(
-    (a) => {
-      const s = LEG + 0.44;
-      const y = ankleY + s * Math.sin(a) + 0.03 * Math.cos(a) - RIG_DIMS.shoulderDrop;
-      const z = ankleZ - s * Math.cos(a) + 0.03 * Math.sin(a);
-      return 0.518 - Math.hypot(across, line.height - y, gripZ - z);
-    },
-    top - 0.8,
-    top,
-  );
-  return { ankleY, ankleZ, hang, top };
+  const straight = (blade: number) =>
+    solve(
+      (a) => {
+        const s = LEG + 0.44;
+        const y = ankleY + s * Math.sin(a) + blade * Math.cos(a) - RIG_DIMS.shoulderDrop;
+        const z = ankleZ - s * Math.cos(a) + blade * Math.sin(a);
+        return 0.518 - Math.hypot(across, line.height - y, gripZ - z);
+      },
+      top - 0.8,
+      top,
+    );
+  return {
+    ankleY,
+    ankleZ,
+    hang: straight(scapular ? 0.045 : 0.03),
+    top: scapular ? straight(-0.035) : top,
+  };
 }
 
-export function createBodyweightRow(spec: PullMotionSpec) {
+export function createBodyweightRow(spec: PullMotionSpec, change: RowChange = {}) {
   const rings = spec.posture === 'ring_row';
   const { style, sideMode = 'bilateral', grip = 'pronated' } = spec;
   const oneArm = sideMode === 'right';
   const archer = style === 'archer';
   const raised = style === 'feet_elevated';
-  const line = rowLine(spec);
+  const line: RowLine = { ...rowLine(spec), ...change };
+  const { scapular, holdAt } = change;
   const gripZ = rings ? 0 : -0.04;
-  const path = plankPath(line, raised ? 0.5 : 0, gripZ);
+  const path = plankPath(line, raised ? 0.5 : 0, gripZ, scapular);
 
   return ({ depth, phaseIndex, cycle01, eq }: ExerciseAnimContext): AnimationFrameOutput => {
     const { l, r } = evalSideWaves(cycle01, depth, sideMode);
-    const pull = archer || oneArm ? Math.max(l, r) : (l + r) / 2;
+    const moving = archer || oneArm ? Math.max(l, r) : (l + r) / 2;
+    const pull = holdAt === undefined ? moving : holdAt + 0.02 * breath(cycle01);
     const a = lerp(path.hang, path.top, pull);
     const up = v(0, Math.sin(a), -Math.cos(a));
     const front = v(0, Math.cos(a), Math.sin(a));
@@ -218,7 +245,7 @@ export function createBodyweightRow(spec: PullMotionSpec) {
 
     for (const side of SIDES) {
       const s = sign(side);
-      const t = side === 'L' ? l : r;
+      const t = holdAt === undefined ? (side === 'L' ? l : r) : pull;
       pose[`foot${side}`]
         .copy(ankle)
         .addScaledVector(HEEL_UP, -RIG_DIMS.ankleHeight)
@@ -233,7 +260,9 @@ export function createBodyweightRow(spec: PullMotionSpec) {
       const from = v(...line.pole[0]);
       const pole = from.lerp(v(...line.pole[1]), t);
       pose[`elbowPole${side}`] = local(pose, side, [pole.x, pole.y, pole.z]).normalize();
-      pose[`shoulderProtract${side}`] = lerp(0.03, -0.025, archer ? t : pull);
+      pose[`shoulderProtract${side}`] = scapular
+        ? lerp(0.045, -0.035, pull)
+        : lerp(0.03, -0.025, archer ? t : pull);
     }
     if (oneArm) {
       // The free hand rests on its own hip.
@@ -247,10 +276,17 @@ export function createBodyweightRow(spec: PullMotionSpec) {
       let turn = 0.25 + 0.75 * pull;
       if (style === 'face_pull') turn = 0;
       if (style === 'rear_delt') turn = 0.9 * pull;
+      if (change.turn) turn = lerp(change.turn[0], change.turn[1], pull);
       if (oneArm) {
         // The spare ring hangs still beside the working one.
         const both = { ...pose, handL: v(0.34, line.height, 0) };
         hangRings(eq, both, turn, 0.24, 1);
+        pose.handGripAxisR = both.handGripAxisR;
+      } else if (change.oneHandle) {
+        const middle = v(0, line.height, gripZ);
+        const both = { ...pose, handL: middle, handR: middle.clone() };
+        hangRings(eq, both, 0, 0, 1);
+        pose.handGripAxisL = both.handGripAxisL;
         pose.handGripAxisR = both.handGripAxisR;
       } else {
         hangRings(eq, pose, turn, archer ? 0.3 : 0.26, 1);
@@ -262,9 +298,12 @@ export function createBodyweightRow(spec: PullMotionSpec) {
       const smith = eq.use('smithRack');
       smith.root.rotation.y = Math.PI;
       smith.plates.visible = false;
-      smith.bar.position.set(0, line.height, -gripZ);
-      setGrip(pose, 'R', grip === 'supinated' ? 'supinated' : 'pronated');
-      if (!oneArm) setGrip(pose, 'L', grip === 'supinated' ? 'supinated' : 'pronated');
+      const barY = line.height + (change.barAbove ?? 0);
+      smith.bar.position.set(0, barY, -gripZ);
+      const palms = grip === 'supinated' ? 'supinated' : 'pronated';
+      if (change.gear) change.gear(eq, pose, barY);
+      else setGrip(pose, 'R', palms);
+      if (!oneArm && !change.gear) setGrip(pose, 'L', palms);
     }
     if (raised) eq.use('plyoBox').root.position.set(0, 0, path.ankleZ + 0.13);
 
@@ -423,10 +462,10 @@ export function evaluateBackExtension(
 // Prone raises
 // ---------------------------------------------------------------------------
 
-const PRONE_TOES = v(0, -0.25, -0.97).normalize();
+export const PRONE_TOES = v(0, -0.25, -0.97).normalize();
 
 /** Lying face down; `chest` lifts the ribs and each leg can rise on its own. */
-function lyingProne(chest: number, legs: Record<Side, number>): RigPose {
+export function lyingProne(chest: number, legs: Record<Side, number>): RigPose {
   const pose = trunkAlong(v(0, 0.15, -0.06), v(0, 0.08, 1).normalize(), v(0, -1, 0));
   pose.ribcage = v(0, 0.185 + chest * 0.14, 0.36 - chest * 0.02);
   pose.head = v(0, 0.205 + chest * 0.2, 0.56 - chest * 0.03);
@@ -537,11 +576,11 @@ export function evaluateProne(
 // Reverse hypers
 // ---------------------------------------------------------------------------
 
-function swingLeg(pose: RigPose, side: Side, ang: number) {
-  const leg = v(sign(side) * 0.05, Math.sin(ang), -Math.cos(ang));
+export function swingLeg(pose: RigPose, side: Side, ang: number, out = 0.05) {
+  const leg = v(sign(side) * out, Math.sin(ang), -Math.cos(ang));
   const toes = v(0, -Math.cos(ang), -Math.sin(ang)).addScaledVector(leg, 0.9);
   aimLeg(pose, side, leg, leg, toes);
-  pose[`kneePole${side}`] = v(sign(side) * 0.05, -Math.cos(ang), -Math.sin(ang)).normalize();
+  pose[`kneePole${side}`] = v(sign(side) * out, -Math.cos(ang), -Math.sin(ang)).normalize();
 }
 
 function holdSides(pose: RigPose, at: Vec, pole: Vec, bar: Vec) {

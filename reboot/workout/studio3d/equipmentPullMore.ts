@@ -9,6 +9,7 @@ import {
 /** More gear for pulling: a thick axle, wall bars, a hangboard, wrist cuffs and cloth tails. */
 
 export type AxleBarProp = { root: THREE.Group };
+export type GhdBenchProp = { root: THREE.Group };
 export type StallBarsProp = { root: THREE.Group };
 export type HangboardProp = { root: THREE.Group };
 /** Padded cuffs, each with its own cable; the axis of a cuff is local Y. */
@@ -93,4 +94,25 @@ export function buildClothTails(m: EquipmentMaterials): ClothTailsProp {
   const root = new THREE.Group();
   const tail = () => addPart(root, createSmoothRoundedBox(0.042, 1, 0.022, 0.006, 1), m.towelMat);
   return { root, tailL: tail(), tailR: tail() };
+}
+
+/** Level back-extension bench: hip pads in the middle, ankle rollers and a foot plate behind. */
+export function buildGhdBench(m: EquipmentMaterials): GhdBenchProp {
+  const root = new THREE.Group();
+  const box = (w: number, h: number, d: number) => createSmoothRoundedBox(w, h, d, 0.01, 2);
+  addPart(root, box(0.62, 0.05, 1.3), m.steelDarkMat, 0, 0.026, -0.4);
+  addPart(root, box(0.08, 0.76, 0.08), m.steelMat, 0, 0.42, -0.08);
+  addPart(root, box(0.08, 0.72, 0.08), m.steelMat, 0, 0.4, -0.94);
+  addPart(root, box(0.08, 0.08, 0.9), m.steelMat, 0, 0.6, -0.5);
+  for (const x of [-0.13, 0.13]) {
+    addPart(root, rod(0.095, 0.22, 'x'), m.padMat, x, 0.765, -0.06);
+    for (const y of [0.878, 1.072]) addPart(root, rod(0.045, 0.16, 'x'), m.padMat, x, y, -0.79);
+  }
+  for (const y of [0.878, 1.072]) addPart(root, rod(0.014, 0.5, 'x'), m.chromeMat, 0, y, -0.79);
+  for (const x of [-0.24, 0.24]) {
+    addPart(root, box(0.03, 0.34, 0.04), m.steelDarkMat, x, 0.97, -0.79);
+    addPart(root, box(0.03, 0.04, 0.16), m.steelDarkMat, x, 0.82, -0.86);
+  }
+  addPart(root, box(0.46, 0.34, 0.03), m.plateDarkMat, 0, 0.92, -0.915);
+  return { root };
 }

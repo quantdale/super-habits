@@ -4809,7 +4809,9 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Float Chest & Dowel 3in',
       'Lower Neck-Neutral',
     ],
-    motion: { family: 'old_pull', posture: 'prone_superman', equip: 'dowel', rom: 0.65 },
+    focusY: 0.58,
+    cameraRadius: 3.28,
+    motion: { family: 'pull', posture: 'prone_superman', move: 'prone_dowel_lift', equip: 'dowel' },
   },
   {
     id: 'posture_kyphosis_side_lying_rib_pinned_open_book',

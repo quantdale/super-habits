@@ -3,6 +3,7 @@ import { BALLISTIC_MOVES } from '@/reboot/workout/studio3d/animations/builders2/
 import { GETUP_MOVES } from '@/reboot/workout/studio3d/animations/builders2/kb/getups';
 import { LEVER_MOVES } from '@/reboot/workout/studio3d/animations/builders2/kb/levers';
 import { CLUB_MOVES } from '@/reboot/workout/studio3d/animations/builders2/kb/clubs';
+import { COMBO_MOVES } from '@/reboot/workout/studio3d/animations/builders2/kb/combos';
 import { OLYMPIC_MOVES } from '@/reboot/workout/studio3d/animations/builders2/kb/olympic';
 import { GYMNASTIC_MOVES } from '@/reboot/workout/studio3d/animations/builders2/kb/gymnastics';
 import { STRONGMAN_MOVES } from '@/reboot/workout/studio3d/animations/builders2/kb/strongman';
@@ -25,6 +26,7 @@ const MOVES = {
   ...OLYMPIC_MOVES,
   ...STRONGMAN_MOVES,
   ...GYMNASTIC_MOVES,
+  ...COMBO_MOVES,
 } satisfies Record<string, Move>;
 
 export type KbStrongmanGymKind = keyof typeof MOVES | keyof typeof YOKE_MOVES;

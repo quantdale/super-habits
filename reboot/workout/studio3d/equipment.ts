@@ -132,11 +132,13 @@ import {
 } from '@/reboot/workout/studio3d/equipmentStrongman';
 import {
   buildAxleBar,
+  buildGhdBench,
   buildClothTails,
   buildHangboard,
   buildStallBars,
   buildWristCuffs,
   type AxleBarProp,
+  type GhdBenchProp,
   type ClothTailsProp,
   type HangboardProp,
   type StallBarsProp,
@@ -211,6 +213,7 @@ export type LazyStations = {
   strongmanYoke: StrongmanYokeProp;
   flagPole: FlagPoleProp;
   axleBar: AxleBarProp;
+  ghdBench: GhdBenchProp;
   stallBars: StallBarsProp;
   hangboard: HangboardProp;
   wristCuffs: WristCuffsProp;
@@ -349,6 +352,7 @@ const ALL_LAZY_KEYS: readonly LazyStationKey[] = [
   'strongmanYoke',
   'flagPole',
   'axleBar',
+  'ghdBench',
   'stallBars',
   'hangboard',
   'wristCuffs',
@@ -479,6 +483,8 @@ function createLazyStation<K extends LazyStationKey>(
       return buildStrongmanYoke(m) as LazyStations[K];
     case 'flagPole':
       return buildFlagPole(m) as LazyStations[K];
+    case 'ghdBench':
+      return buildGhdBench(m) as LazyStations[K];
     case 'axleBar':
       return buildAxleBar(m) as LazyStations[K];
     case 'stallBars':

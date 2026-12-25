@@ -88,12 +88,11 @@ export function bareTower(eq: EquipmentSet, pull: number): Record<TowerPulley, T
 
 /** Twin pulley columns with bare cables, for cuffs. */
 export function bareColumns(eq: EquipmentSet, pose: RigPose, y: number, z: number) {
-  dualCables(eq, pose, y, z);
   const station = eq.use('cableCrossover');
-  station.root.position.set(0, 0, z);
-  for (const part of [station.handleL, station.handleR, station.strandL, station.strandR]) {
-    part.visible = false;
-  }
+  // The spare handles hang at their pulleys.
+  const parked = v(Math.abs(station.pulleyL.position.x) - 0.02, y - 0.12, z);
+  const hands = { ...pose, handL: parked, handR: parked.clone().setX(-parked.x) };
+  dualCables(eq, { ...hands, handGripAxisL: undefined, handGripAxisR: undefined }, y, z);
   const at = (p: THREE.Object3D) => p.position.clone().setZ(p.position.z + z);
   return { L: at(station.pulleyL), R: at(station.pulleyR) };
 }
