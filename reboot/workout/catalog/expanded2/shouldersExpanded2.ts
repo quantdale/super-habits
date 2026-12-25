@@ -4107,8 +4107,8 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Dipping forward onto the toes so the barbell travels forward out of the stacked overhead slot.',
     phaseLabels: ['SNATCH-GRIP RACK', 'VERTICAL DIP', 'EXPLOSIVE DRIVE', 'WIDE LOCKOUT'],
-    focusY: 1.24,
-    cameraRadius: 3.5,
+    focusY: 1.02,
+    cameraRadius: 3.4,
     motion: { family: 'kb_strongman_gym', kind: 'snatch_grip_push_press' },
   },
   {
@@ -4136,8 +4136,8 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Pressing out with soft elbows or stepping too narrow laterally in the split stance.',
     phaseLabels: ['UPPER-TRAP RACK', 'CRISP DIP-DRIVE', 'SPLIT LOCK CATCH', 'FEET RECOVER'],
-    focusY: 1.24,
-    cameraRadius: 3.55,
+    focusY: 0.96,
+    cameraRadius: 3.73,
     motion: { family: 'kb_strongman_gym', kind: 'behind_neck_split_jerk' },
   },
   {
@@ -4204,8 +4204,8 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Catching the bar high and slowly riding it down instead of punching crisply into the deep catch.',
     phaseLabels: ['SNATCH-GRIP DIP', 'FAST DROP UNDER', 'DEEP LOCKED CATCH', 'STAND TALL'],
-    focusY: 1.18,
-    cameraRadius: 3.55,
+    focusY: 0.98,
+    cameraRadius: 3.47,
     motion: { family: 'kb_strongman_gym', kind: 'snatch_balance' },
   },
   {
@@ -4237,8 +4237,8 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Letting the torso collapse forward in the bottom overhead squat or failing to push the head through.',
     phaseLabels: ['FRONT-RACK DIP', 'VERTICAL DRIVE', 'DEEP SQUAT CATCH', 'STAND & LOCK'],
-    focusY: 1.24,
-    cameraRadius: 3.55,
+    focusY: 1.0,
+    cameraRadius: 3.52,
     motion: { family: 'kb_strongman_gym', kind: 'squat_jerk' },
   },
   {
@@ -4269,8 +4269,8 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Being sloppy with bar path just because the dowel is weightless; treat it like a loaded bar.',
     phaseLabels: ['DOWEL TRAP SET', 'SNAP UNDER', 'ACTIVE OVERHEAD', 'STAND RESET'],
-    focusY: 1.18,
-    cameraRadius: 3.5,
+    focusY: 0.9,
+    cameraRadius: 3.22,
     motion: { family: 'kb_strongman_gym', kind: 'dowel_snatch_balance' },
   },
   {
@@ -4302,13 +4302,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Letting the elbows flare downward at the chest so the sandbag slides forward off your torso.',
     phaseLabels: ['LAP & CLEAN UP', 'CHEST SHELF SET', 'STRICT PRESS UP', 'CONTROLLED LOWER'],
-    focusY: 1.2,
-    cameraRadius: 3.55,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'strongman_overhead',
-      equip: 'sandbag',
-    },
+    focusY: 1.0,
+    cameraRadius: 3.64,
+    motion: { family: 'kb_strongman_gym', kind: 'sandbag_clean_strict_press' },
   },
   {
     id: 'sandbag_clean_and_push_press',
@@ -4338,14 +4334,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Throwing the head backward as the bag leaves the chest instead of driving straight upward.',
     phaseLabels: ['CLEAN TO CHEST', 'QUICK LEG DIP', 'EXPLOSIVE LAUNCH', 'OVERHEAD LOCK'],
-    focusY: 1.2,
-    cameraRadius: 3.55,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'strongman_overhead',
-      equip: 'sandbag',
-      archetype: 'explosive_ballistic',
-    },
+    focusY: 1.0,
+    cameraRadius: 3.64,
+    motion: { family: 'kb_strongman_gym', kind: 'sandbag_clean_push_press' },
   },
   {
     id: 'sandbag_split_jerk_overhead',
@@ -4375,8 +4366,8 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Catching the sandbag out in front of the forehead where shifting weight pulls you forward.',
     phaseLabels: ['HIGH CHEST RACK', 'VERTICAL DRIVE', 'SPLIT DROP CATCH', 'RECOVER TALL'],
-    focusY: 1.24,
-    cameraRadius: 3.55,
+    focusY: 0.96,
+    cameraRadius: 3.75,
     motion: { family: 'kb_strongman_gym', kind: 'sandbag_split_jerk' },
   },
   {

@@ -6937,12 +6937,9 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Explosive Hip-Pop Extension',
       'High Chest Plinth Hold',
     ],
-    motion: {
-      family: 'kb_strongman_gym',
-      archetype: 'explosive_ballistic',
-      kind: 'strongman_sandbag_load',
-      equip: 'sandbag',
-    },
+    focusY: 0.82,
+    cameraRadius: 3.01,
+    motion: { family: 'kb_strongman_gym', kind: 'stone_lap_to_chest' },
   },
   {
     id: 'highland_caber_pick_front_cradle_walk_drive',

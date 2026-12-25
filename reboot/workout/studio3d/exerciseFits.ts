@@ -2674,11 +2674,18 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     handL: [-0.053, 0, 0.008],
     handR: [0.053, 0, 0.008],
   },
+  barbell_panda_pull: {
+    pelvis: [0, 0, -0.023],
+    chest: [0, 0, -0.008],
+  },
   sandbag_high_pull_to_chest: {
-    pelvis: [0, 0, -0.045],
-    footL: [0, 0, -0.03],
-    footR: [0, 0, -0.03],
-    chest: [0, 0, -0.015],
+    pelvis: [0, 0.03, 0],
+    chest: [0, 0, 0.007],
+  },
+  sandbag_lap_to_chest_row: {
+    handL: [0.09, 0, 0],
+    handR: [-0.09, 0, 0],
+    chest: [0, -0.007, 0],
   },
   steel_mace_upper_back_pullover_flow: {
     head: [0, -0.03, 0],
@@ -2699,6 +2706,11 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     handR: [0.06, 0, 0.06],
     elbowL: [0, 0.15, 0],
     elbowR: [0, 0.15, 0],
+  },
+  strongman_sandbag_shouldering_pull: {
+    elbowL: [-0.6, -0.3, 0],
+    elbowR: [0.6, -0.3, 0],
+    chest: [0, -0.007, 0],
   },
   incline_bench_straight_arm_pulldown: {
     chest: [0, 0, -0.053],
@@ -2757,6 +2769,16 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   side_lying_supraspinatus_abduction_30: {
     pelvis: [0, 0, 0.016],
     chest: [0, -0.007, 0.031],
+  },
+  sandbag_clean_and_strict_press: {
+    handL: [0.09, 0, 0],
+    handR: [-0.09, 0, 0],
+    chest: [0, -0.007, 0.008],
+  },
+  sandbag_clean_and_push_press: {
+    handL: [0.068, 0, 0],
+    handR: [-0.068, 0, 0],
+    chest: [0, 0, 0.015],
   },
   wrist_height_cuffed_cable_lateral: {
     elbowR: [0, 0.3, 0],
@@ -2891,6 +2913,29 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   heel_elevated_poliquin_vmo_step_down: {
     footL: [0.008, 0.038, 0],
   },
+  sandbag_lap_to_shoulder_load: {
+    elbowL: [-0.6, -0.07, -0.58],
+    elbowR: [0.83, 0.16, -0.15],
+    handL: [-0.029, 0.022, 0.001],
+    chest: [0, -0.022, 0],
+    pelvis: [0, -0.007, 0],
+  },
+  sandbag_ground_to_shoulder_load: {
+    elbowL: [-0.6, 0.3, 0],
+    elbowR: [0.6, 0.3, 0],
+    handR: [-0.06, 0, 0],
+    chest: [0, -0.008, 0],
+  },
+  sandbag_ground_to_chest_stone_load: {
+    handL: [0.09, 0, 0],
+    handR: [-0.09, 0, 0],
+    chest: [0, -0.008, 0],
+  },
+  sandbag_over_shoulder_load: {
+    elbowL: [-0.15, 0.83, 0.15],
+    elbowR: [-0.31, 0.83, -0.14],
+    chest: [0, -0.008, 0],
+  },
   heavy_sandbag_turf_duck_walk: {
     pelvis: [0, 0, -0.03],
   },
@@ -2969,6 +3014,9 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   overhead_db_box_step_up: {
     handL: [0.045, 0, 0],
     kneeL: [-0.3, 0, 0],
+  },
+  sandbag_shoulder_box_step_up: {
+    footR: [0, 0, -0.03],
   },
   slow_tempo_weighted_box_step_down: {
     footL: [0.015, 0.045, 0],
@@ -3069,6 +3117,30 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     handL: [-0.045, -0.015, 0.03],
     handR: [0.045, -0.015, 0.03],
   },
+  dumbbell_hang_clean_split_jerk: {
+    chest: [0, 0, -0.045],
+    pelvis: [0, 0, -0.023],
+    handL: [0.015, 0, -0.015],
+    handR: [-0.015, 0, -0.015],
+  },
+  sandbag_bear_hug_clean_to_press: {
+    handL: [0.09, 0, 0],
+    handR: [-0.09, 0, 0],
+    chest: [0, -0.007, 0.008],
+  },
+  sandbag_ground_to_over_shoulder: {
+    elbowL: [-0.15, 0.83, 0.15],
+    elbowR: [-0.31, 0.83, -0.14],
+    chest: [0, -0.008, 0],
+  },
+  sandbag_rotational_clean_lunge: {
+    pelvis: [0, 0.007, -0.06],
+    footL: [0.03, 0, -0.016],
+    kneeL: [0.3, -0.45, -0.3],
+    kneeR: [-0.15, -0.3, -0.45],
+    chest: [0, -0.008, -0.015],
+    footR: [0, 0, -0.014],
+  },
   air_bike_tabata_20_10_sprints: {
     footL: [0.015, 0, 0],
     footR: [-0.015, 0, 0],
@@ -3164,6 +3236,10 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   },
   steel_mace_10_to_2_to_spear_press_complex: {
     head: [0, -0.03, 0],
+  },
+  highland_manhood_stone_lap_to_chest_extension: {
+    handL: [0.03, 0, 0],
+    handR: [-0.03, 0, 0],
   },
   mb_rot_standing_athletic_figure_eight_sweep: {
     handR: [-0.03, 0, 0],

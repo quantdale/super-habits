@@ -117,13 +117,13 @@ const belowKnee = (grip: number): Partial<Key> => ({
   hips: [0, 0.68, -0.32],
   lean: 60,
   chin: -22,
-  ...barAt(grip > 0.35 ? 0.47 : 0.42, 0.115, grip),
+  ...barAt(grip > 0.35 ? 0.47 : 0.42, 0.15, grip),
 });
 const aboveKnee = (grip: number): Partial<Key> => ({
   hips: [0, 0.77, -0.24],
   lean: grip > 0.35 ? 48 : 44,
   chin: -16,
-  ...barAt(grip > 0.35 ? 0.65 : 0.61, 0.115, grip),
+  ...barAt(grip > 0.35 ? 0.65 : 0.61, 0.135, grip),
 });
 /** Bar on the thighs with the knees soft again, just before the drive. */
 const powerSpot = (grip: number): Partial<Key> => ({
@@ -203,7 +203,8 @@ const putDown = (from: number, to: number): Key[] => {
   return [
     { at: t(0), c: 0.5, ...TALL, ...RACK },
     { at: t(0.28), ...bar(-0.18, 0.2, 0.27, 'high') },
-    { at: t(0.5), ...hanging(CLEAN) },
+    { at: t(0.46), ...hanging(CLEAN) },
+    { at: t(0.62), ...aboveKnee(CLEAN) },
     { at: t(0.76), ...belowKnee(CLEAN) },
   ];
 };
@@ -291,8 +292,8 @@ function snatchBalance({ loop, dip, planted, slow, front, light }: Balance): Mov
 const both = (hand: HandKey): Partial<Key> => ({ L: hand, R: hand });
 const DB_HANG = both(body(0.05, -0.51, 0.04, { thumb: [0, 0, 1], pole: [0.4, 0, -0.9] }));
 const DB_LOW = both(body(0.06, -0.42, 0.3, { thumb: [0, 0.4, 0.9], pole: [0.4, 0, -0.9] }));
-const DB_RACK = both(body(0.02, 0.045, 0.13, { thumb: [0.05, 0.25, -1], pole: [0.25, -0.7, 0.8] }));
-const DB_HIGH = both({ ...HIGH, o: [...HIGH.o.slice(0, 3), -0.1, 1, 0.1, ...HIGH.o.slice(6)] });
+const DB_RACK = both(body(0.05, 0.06, 0.17, { thumb: [0.05, 0.25, -1], pole: [0.25, -0.7, 0.8] }));
+const DB_HIGH = both({ ...HIGH, o: [...HIGH.o.slice(0, 3), 0.6, 0.6, 0.5, ...HIGH.o.slice(6)] });
 const DB_TOP = both(overhead({ bell: 0, thumb: [0, 0, -1] }));
 
 // Sandbag ------------------------------------------------------------------
@@ -340,6 +341,7 @@ export const OLYMPIC_MOVES = {
     keys: [
       { at: 0, p: 0, c: 0.5, ...hanging(CLEAN) },
       { at: 0.06, ...hanging(CLEAN) },
+      { at: 0.19, ...aboveKnee(CLEAN) },
       { at: 0.32, c: 0.7, ...belowKnee(CLEAN) },
       { at: 0.36, p: 1, c: 0.85, ...belowKnee(CLEAN) },
       { at: 0.56, p: 2, ...belowKnee(CLEAN) },
@@ -391,21 +393,22 @@ export const OLYMPIC_MOVES = {
         ...arms('high', 0.03),
       },
       { at: 0.06, held: held([0, -0.2, 0.24]) },
-      { at: 0.22, p: 0, c: 0.5, ...stand(0.2), held: held([0, -0.56, 0.24]), ...arms('long') },
+      { at: 0.22, p: 0, c: 0.5, ...stand(0.2), held: held([0, -0.52, 0.27]), ...arms('long') },
       {
-        at: 0.44,
+        at: 0.42,
         p: 1,
         c: 0.7,
         hips: [0, 0.74, -0.27],
         lean: 58,
         chin: -18,
-        held: heldAt([0, 0.42, 0.2]),
+        held: heldAt([0, 0.33, 0.33]),
         x: OVER,
         ...arms('long'),
       },
-      { at: 0.56, p: 2, held: heldAt([0, 0.42, 0.2]) },
-      { at: 0.74, c: 1, ...stand(0.2), held: held([0, -0.56, 0.25]), ...arms('long', 0.03) },
-      { at: 0.8, ...TIPTOE_WIDE(), held: held([0, -0.5, 0.26]), ...arms('high', 0.03) },
+      { at: 0.56, p: 2, held: heldAt([0, 0.33, 0.33]) },
+      { at: 0.66, hips: [0, 0.82, -0.14], lean: 26, held: heldAt([0, 0.66, 0.31]) },
+      { at: 0.74, c: 1, ...stand(0.2), held: held([0, -0.53, 0.28]), ...arms('long', 0.03) },
+      { at: 0.8, ...TIPTOE_WIDE(), held: held([0, -0.46, 0.28]), ...arms('high', 0.03) },
     ],
     hands: sandbagHands,
     gear: sandbag,
@@ -596,7 +599,7 @@ export const OLYMPIC_MOVES = {
         p: 2,
         c: 1,
         ...TIPTOE,
-        ...both(body(0.05, 0.2, 0.12, { thumb: [0, 0.1, -1], pole: [0.4, -0.7, 0.6] })),
+        ...both(body(0.12, 0.2, 0.18, { thumb: [0, 0.1, -1], pole: [0.4, -0.7, 0.6] })),
       },
       ...splitCatch(0.48, 0.77, () => DB_TOP).map((key): Key => ({
         ...key,

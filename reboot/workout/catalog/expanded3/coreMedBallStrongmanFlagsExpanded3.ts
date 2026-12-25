@@ -3087,9 +3087,9 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     commonMistake:
       'Walking with a loose core that allows opposite ends of the bar to seesaw wildly.',
     phaseLabels: ['Wedge Trap Shelf', 'Steady Step L', 'Steady Step R', 'Level Sleeves'],
-    focusY: 1.0,
-    cameraRadius: 3.3,
-    motion: { family: 'kb_strongman_gym', kind: 'strongman_yoke_walk', equip: 'barbell' },
+    focusY: 1.04,
+    cameraRadius: 3.56,
+    motion: { family: 'kb_strongman_gym', kind: 'chaos_bar_walk' },
   },
 
   // --- 2G. Tactical Water-Can, Ammo-Can & Rescue Offset Marches (5) ---
