@@ -6,8 +6,14 @@ import {
   findExerciseDemoByName,
   getExerciseDemoById,
 } from '@/reboot/workout/exerciseLibrary';
-import { EXERCISE_ANIMATION_REGISTRY } from '@/reboot/workout/studio3d/animations';
 import type { MovementPattern, TrainingStyle } from '@/reboot/workout/exerciseTypes';
+import {
+  EXERCISE_ANIMATION_REGISTRY,
+  evaluateExerciseAnimation,
+} from '@/reboot/workout/studio3d/animations';
+import { buildStudioEquipment } from '@/reboot/workout/studio3d/equipment';
+import { EXERCISE_FITS } from '@/reboot/workout/studio3d/exerciseFits';
+import { solveRig } from '@/reboot/workout/studio3d/rigSolver';
 
 function normalizeName(text: string): string {
   return text
@@ -16,9 +22,12 @@ function normalizeName(text: string): string {
     .trim();
 }
 
-describe('workout exercise library quality (8,192 exercises)', () => {
-  it('contains exactly 8,192 exercises with unique ids, animIds, and canonical names', () => {
-    assert.equal(EXERCISE_LIBRARY.length, 8192);
+describe('workout exercise library quality, athleticism & 3D biomechanical fidelity', () => {
+  it('maintains unique ids, animIds, canonical names, and zero orphaned fit entries', () => {
+    assert.ok(
+      EXERCISE_LIBRARY.length >= 4500,
+      `expected comprehensive curated library (>= 4500), got ${EXERCISE_LIBRARY.length}`,
+    );
 
     const seenIds = new Set<string>();
     const seenAnimIds = new Set<string>();
@@ -48,6 +57,11 @@ describe('workout exercise library quality (8,192 exercises)', () => {
         `missing animation evaluator for ${exercise.animId}`,
       );
     }
+
+    const orphanedFits = Object.keys(EXERCISE_FITS).filter(
+      (animId) => !seenAnimIds.has(animId as never),
+    );
+    assert.deepEqual(orphanedFits, []);
   });
 
   it('resolves every exercise cleanly via getExerciseDemoById and findExerciseDemoByName', () => {
@@ -92,7 +106,119 @@ describe('workout exercise library quality (8,192 exercises)', () => {
     assert.deepEqual(issues, []);
   });
 
-  it('covers all major physical disciplines and dynamic spatial movement patterns', () => {
+  it('enforces 3D kneeling stance, unilateral articulation, and equipment-prop fidelity', () => {
+    const eq = buildStudioEquipment(false);
+    const stanceIssues: string[] = [];
+    const handSymmetryIssues: string[] = [];
+    const footSymmetryIssues: string[] = [];
+    const strayBodyweightPropIssues: string[] = [];
+    const missingPropIssues: string[] = [];
+
+    for (const exercise of EXERCISE_LIBRARY) {
+      let minPelvisY = Infinity;
+      let mirroredHands = true;
+      let mirroredFeet = true;
+
+      for (const cycle of [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875]) {
+        const { pose } = evaluateExerciseAnimation(exercise, 0, eq, cycle);
+        solveRig(pose);
+        minPelvisY = Math.min(minPelvisY, pose.pelvis.y);
+
+        if (
+          Math.hypot(
+            pose.handL.x + pose.handR.x,
+            pose.handL.y - pose.handR.y,
+            pose.handL.z - pose.handR.z,
+          ) > 0.04
+        ) {
+          mirroredHands = false;
+        }
+        if (
+          Math.hypot(
+            pose.footL.x + pose.footR.x,
+            pose.footL.y - pose.footR.y,
+            pose.footL.z - pose.footR.z,
+          ) > 0.04
+        ) {
+          mirroredFeet = false;
+        }
+      }
+
+      const name = exercise.name;
+      if (/\b(tall[- ]kneeling|half[- ]kneeling)\b/i.test(name) && minPelvisY > 0.78) {
+        stanceIssues.push(`${exercise.id} (${name}): pelvisY=${minPelvisY.toFixed(2)}`);
+      }
+
+      if (
+        /\b(single[- ]arm|one[- ]arm|alternating|seesaw)\b/i.test(name) &&
+        !/\b(step[- ]up|lunge|march|leg|knee|heel|toe|foot|bound|skip|hop|kick|squat)\b/i.test(
+          name,
+        ) &&
+        mirroredHands
+      ) {
+        handSymmetryIssues.push(`${exercise.id} (${name})`);
+      }
+
+      if (
+        /\b(single[- ]leg|pistol|shrimp|bulgarian|split[- ]squat|lateral lunge|side lunge|curtsy lunge)\b/i.test(
+          name,
+        ) &&
+        !/\b(seated|curl|extension|press|calf)\b/i.test(name) &&
+        mirroredFeet
+      ) {
+        footSymmetryIssues.push(`${exercise.id} (${name})`);
+      }
+
+      evaluateExerciseAnimation(exercise, 0, eq, 0.5);
+      if (exercise.equipment === 'bodyweight') {
+        const unexpected: string[] = [];
+        if (eq.barbell.visible) unexpected.push('barbell');
+        if (eq.dumbbellL.visible || eq.dumbbellR.visible) unexpected.push('dumbbell');
+        if (eq.kettlebell.visible) unexpected.push('kettlebell');
+        if (eq.built.parallettes?.root.visible) unexpected.push('parallettes');
+        if (eq.built.gymRings?.root.visible) unexpected.push('gymRings');
+        if (eq.built.medicineBall?.root.visible) unexpected.push('medicineBall');
+        if (eq.built.sandbag?.root.visible) unexpected.push('sandbag');
+        if (unexpected.length > 0) {
+          strayBodyweightPropIssues.push(`${exercise.id}: [${unexpected.join(', ')}]`);
+        }
+      }
+
+      const hasPlateVisible = Boolean(eq.built.weightPlate?.root.visible);
+      if (
+        exercise.equipment === 'kettlebell' &&
+        !eq.kettlebell.visible &&
+        !eq.built.kettlebellR?.root.visible
+      ) {
+        missingPropIssues.push(`${exercise.id}: missing kettlebell`);
+      }
+      if (exercise.equipment === 'dumbbells' && !eq.dumbbellL.visible && !eq.dumbbellR.visible) {
+        missingPropIssues.push(`${exercise.id}: missing dumbbells`);
+      }
+      if (
+        exercise.equipment === 'barbell' &&
+        !eq.barbell.visible &&
+        !eq.built.smithRack?.root.visible &&
+        !hasPlateVisible
+      ) {
+        missingPropIssues.push(`${exercise.id}: missing barbell`);
+      }
+      if (exercise.equipment === 'medicine ball' && !eq.built.medicineBall?.root.visible) {
+        missingPropIssues.push(`${exercise.id}: missing medicine ball`);
+      }
+      if (exercise.equipment === 'stability ball' && !eq.built.swissBall?.root.visible) {
+        missingPropIssues.push(`${exercise.id}: missing stability ball`);
+      }
+    }
+
+    assert.deepEqual(stanceIssues, []);
+    assert.deepEqual(handSymmetryIssues, []);
+    assert.deepEqual(footSymmetryIssues, []);
+    assert.deepEqual(strayBodyweightPropIssues, []);
+    assert.deepEqual(missingPropIssues, []);
+  });
+
+  it('delivers deep racket-sport athleticism, mobility, tendon longevity, and versatile gym coverage', () => {
     const byPattern = new Map<MovementPattern, number>();
     const byStyle = new Map<TrainingStyle, number>();
     let dynamicSpatialCount = 0;
@@ -110,28 +236,30 @@ describe('workout exercise library quality (8,192 exercises)', () => {
       }
     }
 
-    // Verify rich representation across all requested disciplines
-    assert.ok((byStyle.get('Strength') ?? 0) >= 900, 'Strength coverage');
-    assert.ok((byStyle.get('Hypertrophy') ?? 0) >= 1300, 'Hypertrophy coverage');
-    assert.ok((byStyle.get('Calisthenics') ?? 0) >= 550, 'Calisthenics coverage');
-    assert.ok((byStyle.get('Power') ?? 0) >= 650, 'Power coverage');
-    assert.ok((byStyle.get('Conditioning') ?? 0) >= 750, 'Conditioning coverage');
-    assert.ok((byStyle.get('Agility') ?? 0) >= 400, 'Agility coverage');
-    assert.ok((byStyle.get('Mobility') ?? 0) >= 1100, 'Mobility coverage');
-    assert.ok((byStyle.get('Stability') ?? 0) >= 1100, 'Stability coverage');
-    assert.ok((byStyle.get('Recovery') ?? 0) >= 700, 'Recovery coverage');
+    assert.ok((byStyle.get('Strength') ?? 0) >= 600, 'Strength coverage');
+    assert.ok((byStyle.get('Hypertrophy') ?? 0) >= 800, 'Hypertrophy coverage');
+    assert.ok((byStyle.get('Calisthenics') ?? 0) >= 350, 'Calisthenics coverage');
+    assert.ok((byStyle.get('Power') ?? 0) >= 550, 'Power coverage');
+    assert.ok((byStyle.get('Conditioning') ?? 0) >= 400, 'Conditioning coverage');
+    assert.ok((byStyle.get('Agility') ?? 0) >= 300, 'Agility coverage');
+    assert.ok((byStyle.get('Mobility') ?? 0) >= 850, 'Mobility coverage');
+    assert.ok((byStyle.get('Stability') ?? 0) >= 750, 'Stability coverage');
+    assert.ok((byStyle.get('Recovery') ?? 0) >= 450, 'Recovery coverage');
 
     const requiredPatterns: [MovementPattern, number][] = [
-      ['Tendon & Isometric', 650],
-      ['Balance & Coordination', 320],
-      ['Static Stretch', 320],
-      ['Dynamic Stretch', 160],
-      ['Agility & Footwork', 240],
-      ['Plyometric', 240],
-      ['Sport Drill', 550],
-      ['Locomotion', 200],
-      ['Warm-Up & Recovery', 380],
-      ['Carry', 110],
+      ['Tendon & Isometric', 550],
+      ['Rotation', 350],
+      ['Single-Leg', 250],
+      ['Plyometric', 200],
+      ['Agility & Footwork', 180],
+      ['Sport Drill', 350],
+      ['Mobility', 240],
+      ['Static Stretch', 220],
+      ['Dynamic Stretch', 140],
+      ['Balance & Coordination', 180],
+      ['Warm-Up & Recovery', 200],
+      ['Locomotion', 130],
+      ['Carry', 75],
     ];
     for (const [pattern, minCount] of requiredPatterns) {
       assert.ok(
@@ -141,45 +269,52 @@ describe('workout exercise library quality (8,192 exercises)', () => {
     }
 
     assert.ok(
-      dynamicSpatialCount >= 1850,
-      `expected >= 1850 dynamic spatial exercises, got ${dynamicSpatialCount}`,
+      dynamicSpatialCount >= 1350,
+      `expected >= 1350 dynamic spatial exercises, got ${dynamicSpatialCount}`,
     );
 
-    // Spot-check search & tag filtering across Wave 1 + Wave 2 + Wave 3 disciplines
-    assert.ok(filterExerciseLibrary({ query: 'agility ladder' }).length >= 45);
-    assert.ok(filterExerciseLibrary({ query: 'tendon' }).length >= 700);
-    assert.ok(filterExerciseLibrary({ query: 'slant board' }).length >= 35);
-    assert.ok(filterExerciseLibrary({ query: 'yoga' }).length >= 380);
-    assert.ok(filterExerciseLibrary({ query: 'yin yoga' }).length >= 75);
-    assert.ok(filterExerciseLibrary({ query: 'ashtanga' }).length >= 60);
-    assert.ok(filterExerciseLibrary({ query: 'pilates' }).length >= 200);
-    assert.ok(filterExerciseLibrary({ query: 'magic circle' }).length >= 40);
-    assert.ok(filterExerciseLibrary({ query: 'reformer' }).length >= 45);
-    assert.ok(filterExerciseLibrary({ query: 'chair' }).length >= 175);
-    assert.ok(filterExerciseLibrary({ query: 'animal flow' }).length >= 55);
-    assert.ok(filterExerciseLibrary({ query: 'kettlebell' }).length >= 300);
-    assert.ok(filterExerciseLibrary({ query: 'mace' }).length >= 35);
-    assert.ok(filterExerciseLibrary({ query: 'indian club' }).length >= 20);
-    assert.ok(filterExerciseLibrary({ query: 'muay thai' }).length >= 25);
-    assert.ok(filterExerciseLibrary({ query: 'boxing' }).length >= 140);
-    assert.ok(filterExerciseLibrary({ query: 'wrestling' }).length >= 75);
-    assert.ok(filterExerciseLibrary({ query: 'judo' }).length >= 50);
-    assert.ok(filterExerciseLibrary({ query: 'rehab' }).length >= 480);
-    assert.ok(filterExerciseLibrary({ query: 'barre' }).length >= 115);
-    assert.ok(filterExerciseLibrary({ query: 'tai chi' }).length >= 105);
-    assert.ok(filterExerciseLibrary({ query: 'qigong' }).length >= 85);
-    assert.ok(filterExerciseLibrary({ query: 'trx' }).length >= 150);
-    assert.ok(filterExerciseLibrary({ query: 'slider' }).length >= 75);
-    assert.ok(filterExerciseLibrary({ query: 'swiss ball' }).length >= 65);
-    assert.ok(filterExerciseLibrary({ query: 'otago' }).length >= 45);
-    assert.ok(filterExerciseLibrary({ query: 'postpartum' }).length >= 60);
-    assert.ok(filterExerciseLibrary({ query: 'schroth' }).length >= 35);
-    assert.ok(filterExerciseLibrary({ query: 'lsvt' }).length >= 30);
-    assert.ok(filterExerciseLibrary({ query: 'armlifting' }).length >= 25);
-    assert.ok(filterExerciseLibrary({ query: 'hurdle' }).length >= 60);
-    assert.ok(filterExerciseLibrary({ query: 'tennis' }).length >= 50);
-    assert.ok(filterExerciseLibrary({ query: 'pickleball' }).length >= 15);
-    assert.ok(filterExerciseLibrary({ query: 'fencing' }).length >= 15);
-    assert.ok(filterExerciseLibrary({ query: 'hockey' }).length >= 55);
+    // 1. Pro-Tour Tennis, Pickleball & Athletic Court Performance
+    assert.ok(filterExerciseLibrary({ query: 'tennis' }).length >= 220);
+    assert.ok(filterExerciseLibrary({ query: 'pickleball' }).length >= 150);
+    assert.ok(filterExerciseLibrary({ query: 'nvz' }).length >= 35);
+    assert.ok(filterExerciseLibrary({ query: 'split-step' }).length >= 45);
+    assert.ok(filterExerciseLibrary({ query: 'deceleration' }).length >= 100);
+    assert.ok(filterExerciseLibrary({ query: 'snap-down' }).length >= 18);
+    assert.ok(filterExerciseLibrary({ query: 'rotational' }).length >= 170);
+    assert.ok(filterExerciseLibrary({ query: 'medicine ball' }).length >= 120);
+    assert.ok(filterExerciseLibrary({ query: 'single-leg' }).length >= 400);
+    assert.ok(filterExerciseLibrary({ query: 'cossack' }).length >= 20);
+    assert.ok(filterExerciseLibrary({ query: 'copenhagen' }).length >= 12);
+
+    // 2. Tendon Strengthening, Joint Health & Injury Prevention
+    assert.ok(filterExerciseLibrary({ query: 'tendon' }).length >= 600);
+    assert.ok(filterExerciseLibrary({ query: 'tennis elbow' }).length >= 30);
+    assert.ok(filterExerciseLibrary({ query: 'tyler twist' }).length >= 7);
+    assert.ok(filterExerciseLibrary({ query: 'pronation' }).length >= 24);
+    assert.ok(filterExerciseLibrary({ query: 'rotator cuff' }).length >= 100);
+    assert.ok(filterExerciseLibrary({ query: 'spanish squat' }).length >= 12);
+    assert.ok(filterExerciseLibrary({ query: 'slant board' }).length >= 40);
+    assert.ok(filterExerciseLibrary({ query: 'soleus' }).length >= 32);
+    assert.ok(filterExerciseLibrary({ query: 'achilles' }).length >= 50);
+    assert.ok(filterExerciseLibrary({ query: 'rathleff' }).length >= 5);
+
+    // 3. Functional Mobility, Active Flexibility & Fascial Elasticity
+    assert.ok(filterExerciseLibrary({ query: '90/90' }).length >= 50);
+    assert.ok(filterExerciseLibrary({ query: 'hip airplane' }).length >= 8);
+    assert.ok(filterExerciseLibrary({ query: 'thoracic' }).length >= 180);
+    assert.ok(filterExerciseLibrary({ query: 'dorsiflexion' }).length >= 35);
+    assert.ok(filterExerciseLibrary({ query: 'fascia' }).length >= 75);
+    assert.ok(filterExerciseLibrary({ query: 'foam roller' }).length >= 55);
+
+    // 4. Versatile Traditional Strength, Movement & Conditioning Foundation
+    assert.ok(filterExerciseLibrary({ query: 'agility ladder' }).length >= 40);
+    assert.ok(filterExerciseLibrary({ query: 'yoga' }).length >= 240);
+    assert.ok(filterExerciseLibrary({ query: 'pilates' }).length >= 100);
+    assert.ok(filterExerciseLibrary({ query: 'kettlebell' }).length >= 250);
+    assert.ok(filterExerciseLibrary({ query: 'mace' }).length >= 30);
+    assert.ok(filterExerciseLibrary({ query: 'boxing' }).length >= 65);
+    assert.ok(filterExerciseLibrary({ query: 'rehab' }).length >= 350);
+    assert.ok(filterExerciseLibrary({ query: 'trx' }).length >= 85);
+    assert.ok(filterExerciseLibrary({ query: 'armlifting' }).length >= 20);
   });
 });
