@@ -372,7 +372,13 @@ function sideRock(d: number, from: number, to: number, lean: number, toe: Vec3):
 /**
  * Hips `forward` of the rear knee. The hip can pass well in front of it, unlike a tall half kneel.
  */
-function lunge(forward: number, front: number, o: Trunk = {}, footX = 0.1, toe = 0.05): RigPose {
+export function lunge(
+  forward: number,
+  front: number,
+  o: Trunk = {},
+  footX = 0.1,
+  toe = 0.05,
+): RigPose {
   const y = KNEE_Y + Math.sqrt(0.42 ** 2 - forward ** 2);
   const p = body({ at: [0, y, forward - 0.1], ...o });
   const { hip } = solveRig(p).R;

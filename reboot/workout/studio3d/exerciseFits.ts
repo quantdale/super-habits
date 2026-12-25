@@ -3114,12 +3114,18 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   frc_wall_90_90_shoulder_er_pails_rails: {
     chest: [0, 0, -0.03],
   },
+  frc_open_book_thoracic_rot_pails_rails: {
+    pelvis: [0, 0.03, 0],
+  },
   pnf_contract_relax_pigeon_glute: {
     chest: [0, 0.023, 0],
   },
   pnf_hold_relax_frog_groin: {
     pelvis: [0, 0, -0.045],
     chest: [0, 0.06, -0.045],
+  },
+  pnf_hold_relax_open_book_thoracic: {
+    pelvis: [0, 0.03, 0],
   },
   pnf_contract_relax_overhead_tricep: {
     head: [0, -0.045, 0.06],
@@ -3130,6 +3136,11 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   clin_supine_hook_lying_knee_rocks: {
     footL: [0.023, 0, 0],
     footR: [-0.023, 0, 0],
+  },
+  clin_side_lying_lumbar_decompression: {
+    pelvis: [0, 0.03, 0],
+    chest: [0, 0.015, 0],
+    kneeR: [0, 0.46, 0],
   },
   clin_prone_femoral_nerve_heel_slider: {
     chest: [0, 0.06, 0],
@@ -3188,6 +3199,10 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     chest: [0.03, 0.06, 0.03],
     elbowL: [0.3, 0, 0],
   },
+  somatic_feldenkrais_side_horizon_arm_circle: {
+    pelvis: [-0.03, 0.023, 0.03],
+    chest: [-0.03, 0.053, 0.015],
+  },
   somatic_feldenkrais_eyes_opposite_head_turn: {
     kneeL: [0, 0.3, 0],
   },
@@ -3206,6 +3221,10 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     pelvis: [-0.002, -0.024, 0.007],
     chest: [-0.002, -0.009, -0.001],
   },
+  yin_sleeping_swan_thread_arm_twist: {
+    elbowR: [0, 0, 0.53],
+    footL: [0, 0.06, 0.015],
+  },
   yin_square_pose_upright_shin_stack: {
     pelvis: [0, 0, -0.023],
     footR: [0, 0.06, 0],
@@ -3221,6 +3240,9 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   yin_single_arm_melting_heart_lat: {
     pelvis: [0, 0.016, 0],
     chest: [0, 0.038, 0],
+  },
+  yin_threaded_melting_heart_deltoid: {
+    head: [0, 0.015, 0],
   },
   yin_full_frog_mandukasana_adductor_hold: {
     chest: [0, 0.038, 0],
@@ -3279,6 +3301,12 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     chest: [0, 0.06, -0.01],
     elbowR: [0, 0.03, 0],
   },
+  prenatal_side_lying_open_book_chest_sweep: {
+    pelvis: [-0.015, 0.045, 0.045],
+    chest: [-0.015, 0.053, -0.015],
+    footL: [0.03, 0, 0.03],
+    kneeL: [0, 0, -0.45],
+  },
   decomp_morning_standing_side_rib_breath_sweep: {
     head: [0, 0, 0.06],
     chest: [0, 0, 0.038],
@@ -3309,9 +3337,18 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     footL: [0, 0.03, 0],
     footR: [0, 0.03, 0],
   },
+  posture_kyphosis_quadruped_forearm_locked_t_spine_rotation: {
+    pelvis: [0.007, 0.007, 0.022],
+    chest: [0.007, 0.06, 0.037],
+    elbowR: [-0.6, 0, 0],
+  },
   posture_kyphosis_kneeling_bench_lat_prayer_neutral_lumbar: {
     pelvis: [0, -0.008, -0.015],
     chest: [0, 0.06, -0.03],
+  },
+  posture_kyphosis_side_lying_rib_pinned_open_book: {
+    pelvis: [0, 0.023, 0.023],
+    chest: [0, 0.038, 0],
   },
   posture_osteo_supine_neutral_spine_cactus_chest_opener: {
     footL: [0, 0.03, 0],
@@ -3333,6 +3370,10 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   mfr_ball_tfl_anterior_hip_pocket_pin_and_prone_knee_bend: {
     elbowL: [0.46, 0.6, 0.6],
   },
+  hotel_side_lying_open_book_ribcage_unwind: {
+    pelvis: [0, 0.023, 0.03],
+    chest: [0, 0.053, 0.007],
+  },
   bedtime_vagal_prone_crocodile_belly_breathing: {
     chest: [0, 0.023, 0],
   },
@@ -3340,6 +3381,15 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     pelvis: [0, 0, 0.023],
     elbowL: [0, 0.45, 0],
     chest: [0, 0, -0.03],
+  },
+  golf_preround_lunge_with_backswing_t_spine_reach: {
+    kneeL: [0.15, 0, 0],
+    kneeR: [-0.3, 0.07, 0],
+    footR: [0, 0.001, 0],
+  },
+  golf_preround_side_lying_open_book_follow_through: {
+    pelvis: [-0.022, 0.03, -0.023],
+    chest: [-0.022, 0.053, 0],
   },
   golf_postround_18th_green_lumbar_seated_twist: {
     footL: [0, 0.053, 0],
@@ -3355,6 +3405,26 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     footL: [0.045, 0, 0],
     footR: [-0.045, 0, 0],
   },
+  climber_postclimb_ape_hanger_open_book_pec_unwind: {
+    pelvis: [-0.03, 0.023, 0.037],
+    chest: [-0.03, 0.053, -0.015],
+    footR: [-0.007, 0, 0],
+  },
+  thrower_prematch_side_lying_sleeper_open_book_flow: {
+    pelvis: [-0.007, 0.023, 0.032],
+    chest: [-0.007, 0.053, 0],
+  },
+  racquet_prematch_lunge_and_forehand_t_spine_open: {
+    chest: [0.007, -0.015, 0.06],
+    footR: [0.06, 0.06, 0],
+    pelvis: [0.007, -0.03, 0],
+  },
+  thrower_prematch_quadruped_thread_posterior_cuff: {
+    elbowL: [-0.6, 0, 0.6],
+    elbowR: [0, 0, -0.15],
+    pelvis: [0, 0.03, 0.023],
+    chest: [0, 0, 0.03],
+  },
   kinetic_mob_chest_guard_active_pigeon_concentric_press: {
     elbowL: [0, 0, 0.6],
     kneeL: [-0.23, 0, 0],
@@ -3367,6 +3437,50 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   },
   kinetic_mob_rear_wall_couch_left_psoas_overhead_reach: {
     pelvis: [0, 0, 0.023],
+  },
+  kinetic_mob_spiderman_instep_tuck_to_skyward_left_sweep: {
+    kneeL: [0, -0.6, -0.45],
+  },
+  kinetic_mob_spiderman_instep_tuck_to_skyward_right_sweep: {
+    kneeR: [0, -0.6, -0.45],
+  },
+  kinetic_mob_pre_match_rhythmic_spiderman_thoracic_opener: {
+    pelvis: [0, 0.06, -0.03],
+    footL: [0, 0, -0.06],
+    footR: [0, 0, -0.008],
+    elbowL: [0, 0, 0.6],
+    kneeL: [0.6, 0, 0],
+    chest: [0, -0.007, 0],
+  },
+  kinetic_mob_banded_spiderman_lunge_thoracic_sweep: {
+    kneeL: [0, -0.6, -0.45],
+  },
+  kinetic_mob_yoga_block_knee_lock_open_book_sweep: {
+    pelvis: [0, 0.023, 0.007],
+    chest: [0, 0.053, -0.007],
+  },
+  kinetic_mob_yoga_block_overhead_halo_windmill_sweep: {
+    pelvis: [0, 0.023, 0.001],
+    chest: [0, 0.053, 0],
+  },
+  kinetic_mob_yoga_block_open_book_diaphragmatic_hold: {
+    pelvis: [0, 0.03, 0],
+  },
+  kinetic_mob_banded_yoga_block_open_book_rotation: {
+    pelvis: [-0.03, 0.023, 0],
+    chest: [-0.03, 0.053, 0],
+    elbowL: [-0.3, 0, 0],
+    footL: [-0.015, 0, 0],
+  },
+  kinetic_mob_banded_overhead_side_lying_windmill_sweep: {
+    pelvis: [0, 0.023, 0],
+    chest: [0, 0.053, 0.008],
+  },
+  kinetic_mob_quadruped_right_sub_rib_reach_to_skyward_uncoil: {
+    pelvis: [0, 0.053, 0.053],
+    chest: [0, 0, 0.053],
+    footL: [0, 0.046, 0],
+    footR: [0, 0.046, 0],
   },
   kinetic_mob_bretzel_left_base_spiral_bind_breath_melt: {
     pelvis: [0, 0.06, 0.023],

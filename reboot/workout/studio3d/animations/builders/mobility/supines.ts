@@ -45,7 +45,7 @@ import {
 const BACK = -Math.PI / 2 + 0.02;
 
 /** Upper arms straight out, forearms toward the head, palms up. `slide` moves them overhead. */
-function cactus(p: RigPose, slide = 0, lift = 0) {
+export function cactus(p: RigPose, slide = 0, lift = 0) {
   for (const s of sides) {
     const m = sign(s);
     const { shoulder } = solveRig(p)[s];
