@@ -5014,12 +5014,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Clean', 'Front Squat', 'Push Press', 'Back Thruster'],
     focusY: 0.98,
     cameraRadius: 4.4,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'oly_split_jerk',
-      equip: 'barbell',
-      loopSec: 2.6,
-    },
+    motion: { family: 'kb_strongman_gym', kind: 'bear_complex' },
   },
   {
     id: 'barbell_clean_and_jerk_interval',
@@ -5047,7 +5042,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Floor Pull', 'Rack Catch', 'Jerk Split', 'Recover'],
     focusY: 0.98,
     cameraRadius: 4.5,
-    motion: { family: 'kb_strongman_gym', kind: 'oly_split_jerk', equip: 'barbell', loopSec: 2.5 },
+    motion: { family: 'kb_strongman_gym', kind: 'clean_and_jerk' },
   },
   {
     id: 'barbell_hang_clean_to_front_squat',
@@ -5112,7 +5107,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Hang Set', 'Hip Brush', 'High Pull', 'Lower Control'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: { family: 'kb_strongman_gym', kind: 'oly_high_pull', equip: 'barbell', loopSec: 2.1 },
+    motion: { family: 'kb_strongman_gym', kind: 'high_hang_snatch_pull' },
   },
   {
     id: 'barbell_cluster_squat_clean_thruster',
@@ -5141,12 +5136,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Floor Pull', 'Squat Catch', 'Drive Up', 'Overhead Lock'],
     focusY: 0.98,
     cameraRadius: 4.4,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'oly_split_jerk',
-      equip: 'barbell',
-      loopSec: 2.5,
-    },
+    motion: { family: 'kb_strongman_gym', kind: 'barbell_cluster' },
   },
   {
     id: 'barbell_power_clean_to_push_press',
@@ -5174,12 +5164,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Pull', 'Power Catch', 'Vertical Dip', 'Push Lock'],
     focusY: 0.98,
     cameraRadius: 4.4,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'oly_split_jerk',
-      equip: 'barbell',
-      loopSec: 2.3,
-    },
+    motion: { family: 'kb_strongman_gym', kind: 'power_clean_push_press' },
   },
   {
     id: 'dumbbell_man_maker_complex',
@@ -5330,12 +5315,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Hang Clean', 'Dip Drive', 'Split Catch', 'Recover'],
     focusY: 0.98,
     cameraRadius: 4.4,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'oly_split_jerk',
-      equip: 'dumbbells',
-      loopSec: 2.4,
-    },
+    motion: { family: 'kb_strongman_gym', kind: 'dumbbell_hang_clean_split_jerk' },
   },
   {
     id: 'sandbag_bear_hug_clean_to_press',

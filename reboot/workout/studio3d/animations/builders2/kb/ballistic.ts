@@ -1,6 +1,7 @@
 import { vec } from '@/reboot/workout/studio3d/animations/builders/core/kit';
 import {
   bothSides,
+  labelled,
   type Frame,
   type HandKey,
   type Key,
@@ -323,9 +324,8 @@ export const BALLISTIC_MOVES = {
       { at: 0.8, ...squat(1, 20) },
       { at: 0.86, p: 3, c: 0.5, ...WIDE },
       { at: 0.93, ...both(RACK) },
-      { at: 0.94, ...both(HIP2) },
-      { at: 0.957, ...hinge(0.42), ...both(arc(16, 0.51, -0.05)) },
-      passing2(0.977),
+      { at: 0.92, ...both(HIP2) },
+      passing2(0.96),
     ],
     gear: bells,
   },
@@ -416,7 +416,7 @@ export const BALLISTIC_MOVES = {
       { at: 0.49, p: 2, L: RACK, R: FREE },
       { at: 0.54, L: HIP },
       passing(0.57),
-      ...snatchUp(0.6, 0.15).map((key, i) => ({ ...key, p: i < 2 ? 2 : 3 })),
+      ...labelled(snatchUp(0.6, 0.15), (i) => (i < 2 ? 2 : 3)),
       { at: 0.83, p: 3, L: TOP },
       { at: 0.91, L: PUNCH },
       { at: 0.945, L: arc(30, 0.5, -0.1) },

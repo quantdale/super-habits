@@ -2680,6 +2680,9 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     footR: [0, 0, -0.03],
     chest: [0, 0, -0.015],
   },
+  steel_mace_upper_back_pullover_flow: {
+    head: [0, -0.03, 0],
+  },
   trap_bar_deficit_row: {
     kneeL: [-0.09, 0, 0],
     kneeR: [0.09, 0, 0],
@@ -2716,6 +2719,27 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   box_knee_pike_push_up_regression: {
     footL: [0, 0.015, 0],
     footR: [0, 0.015, 0],
+  },
+  steel_mace_two_hand_360: {
+    head: [0, -0.038, 0],
+  },
+  steel_mace_alternating_360: {
+    head: [0, -0.015, 0],
+  },
+  steel_mace_ballistic_360_catch: {
+    chest: [0, 0, 0.023],
+  },
+  steel_mace_uppercut_360: {
+    head: [0, -0.015, 0],
+  },
+  steel_mace_10_to_2_pendulum: {
+    head: [0, -0.015, 0],
+  },
+  steel_mace_gravedigger_shoulder_scoop: {
+    handR: [-0.038, 0, 0],
+  },
+  indian_club_two_hand_shield_cast: {
+    head: [0, -0.038, 0],
   },
   low_cable_pnf_d2_sword_draw: {
     chest: [0, 0, -0.023],
@@ -2993,6 +3017,18 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   floor_one_foot_assisted_l_sit: {
     chest: [0, 0, -0.023],
   },
+  mace_gravedigger_chop: {
+    pelvis: [0, -0.007, -0.008],
+    chest: [0, -0.007, -0.045],
+    handL: [0.06, 0, 0],
+    handR: [-0.06, 0, 0],
+  },
+  mace_360_anti_extension: {
+    head: [0, -0.038, 0],
+  },
+  mace_10_to_2_rotational_swing: {
+    head: [0, -0.015, 0],
+  },
   lizard_crawl_reverse_glide: {
     kneeL: [0.45, 0.6, 0],
     kneeR: [-0.45, 0.6, 0],
@@ -3122,6 +3158,13 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     kneeL: [0.23, 0, 0],
     kneeR: [-0.23, 0, 0],
   },
+  double_mace_alternating_outside_shoulder_mill: {
+    chest: [0, -0.022, -0.06],
+    pelvis: [0, -0.007, 0],
+  },
+  steel_mace_10_to_2_to_spear_press_complex: {
+    head: [0, -0.03, 0],
+  },
   mb_rot_standing_athletic_figure_eight_sweep: {
     handR: [-0.03, 0, 0],
     pelvis: [-0.015, 0, 0],
@@ -3129,5 +3172,10 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   },
   mb_rot_standing_overhead_halo_rib_lock: {
     handR: [-0.015, 0, 0],
+  },
+  kali_eskrima_redondo_circular_whip_dowel: {
+    elbowL: [0, 0.15, 0],
+    handL: [0.06, 0, 0],
+    chest: [0, 0, -0.015],
   },
 };

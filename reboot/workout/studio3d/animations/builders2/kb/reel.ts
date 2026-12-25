@@ -243,6 +243,10 @@ export function complete(keys: Key[]): Key[] {
   });
 }
 
+/** Sets the label of each key from its place in the list. */
+export const labelled = (keys: Key[], phase: (i: number) => Phase): Key[] =>
+  keys.map((key, i) => ({ ...key, p: phase(i) }));
+
 export const mirrorKeys = (keys: Key[]) => complete(keys).map(mirrorKey);
 
 /**

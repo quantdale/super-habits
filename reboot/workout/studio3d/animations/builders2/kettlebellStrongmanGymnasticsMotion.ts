@@ -1,6 +1,9 @@
 import type { ExerciseEvaluator } from '@/reboot/workout/studio3d/poseHelpers';
 import { BALLISTIC_MOVES } from '@/reboot/workout/studio3d/animations/builders2/kb/ballistic';
 import { GETUP_MOVES } from '@/reboot/workout/studio3d/animations/builders2/kb/getups';
+import { LEVER_MOVES } from '@/reboot/workout/studio3d/animations/builders2/kb/levers';
+import { CLUB_MOVES } from '@/reboot/workout/studio3d/animations/builders2/kb/clubs';
+import { OLYMPIC_MOVES } from '@/reboot/workout/studio3d/animations/builders2/kb/olympic';
 import { playReel, type Move } from '@/reboot/workout/studio3d/animations/builders2/kb/reel';
 import {
   createOldKb,
@@ -14,6 +17,9 @@ import {
 const MOVES = {
   ...BALLISTIC_MOVES,
   ...GETUP_MOVES,
+  ...LEVER_MOVES,
+  ...CLUB_MOVES,
+  ...OLYMPIC_MOVES,
 } satisfies Record<string, Move>;
 
 export type KbStrongmanGymKind = keyof typeof MOVES;

@@ -4,6 +4,7 @@ import { positionSegmentBetween } from '@/reboot/workout/studio3d/poseHelpers';
 import {
   type V3,
   bothSides,
+  labelled as labels,
   held,
   type FootKey,
   type Frame,
@@ -402,15 +403,9 @@ const halo = (loop: number, base: Partial<Key>, onFloor = false): Move => ({
   loop,
   keys: [
     { at: 0, p: 0, c: 0.6, ...base, ...HALO_HANDS },
-    ...around(0, 0.46, 1).map((key, i) => ({
-      ...key,
-      p: i < 2 ? 0 : i < 4 ? 1 : 2,
-    })),
+    ...labels(around(0, 0.46, 1), (i) => (i < 2 ? 0 : i < 4 ? 1 : 2)),
     { at: 0.46, p: 3, x: { xturn: 0, front: 1 } },
-    ...around(0.5, 0.96, -1).map((key, i) => ({
-      ...key,
-      p: i < 2 ? 0 : i < 4 ? 1 : 2,
-    })),
+    ...labels(around(0.5, 0.96, -1), (i) => (i < 2 ? 0 : i < 4 ? 1 : 2)),
     { at: 0.96, p: 3, x: { xturn: 0, front: 1 } },
   ],
   hands: haloHands(0.085, 0.03),
@@ -918,7 +913,7 @@ export const GETUP_MOVES = {
   figure_eight: {
     loop: 3.4,
     keys: bothSides(
-      weave(0, 0.98, WEAVING).map((key, i) => ({ ...key, p: i < 3 ? 1 : 2 })),
+      labels(weave(0, 0.98, WEAVING), (i) => (i < 3 ? 1 : 2)),
       'side',
     ),
     gear: weaving,
@@ -927,7 +922,7 @@ export const GETUP_MOVES = {
     loop: 6.4,
     keys: bothSides(
       [
-        ...weave(0, 0.44, WEAVING).map((key, i) => ({ ...key, p: i < 3 ? 0 : 1 })),
+        ...labels(weave(0, 0.44, WEAVING), (i) => (i < 3 ? 0 : 1)),
         { at: 0.5, p: 2, ...LOW, R: at(-0.12, 0.5, 0.26, { thumb: [-1, 0, 0.2] }), L: FREE },
         { at: 0.6, c: 1, ...stand(0.3), ...LOW_FEET, R: arc(42, 0.44, -0.04), L: FREE },
         { at: 0.7, p: 3, ...stand(0.3), ...LOW_FEET, R: RACK, L: GUARD },
@@ -1063,7 +1058,7 @@ function anyhow(finish: boolean): Key[] {
     ...bentPress()
       .slice(0, 4)
       .map((key) => ({ ...key, at: key.at * 0.55, p: 0 as const })),
-    { at: 0.27, p: 1, ...UNDER, R: lock },
+    { at: 0.27, p: 1, ...UNDER, R: lock, L: at(0.08, 0.42, 0.38) },
     { at: 0.36, c: 0.8, ...down, R: lock, L: pick, x: { lifted: 0 } },
     { at: 0.42, p: 2, ...down, L: pick, x: { lifted: 1 } },
     { at: 0.54, c: 1, ...stand(0.2), ...pressFeet, gaze: 'R', L: arc(24, 0.52, -0.06) },

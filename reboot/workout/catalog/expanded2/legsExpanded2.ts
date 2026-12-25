@@ -2191,13 +2191,7 @@ export const LEGS_EXPANDED2_SPECS = [
     commonMistake:
       'Relaxing the core or rocking backward on the box so the bar drifts forward off center.',
     phaseLabels: ['Active Lockout', 'Controlled Descent', 'Crisp Box Touch', 'Vertical Drive'],
-    motion: {
-      family: 'kb_strongman_gym',
-      archetype: 'strength_controlled',
-      kind: 'oly_snatch_balance',
-      equip: 'barbell',
-      rom: 1.0,
-    },
+    motion: { family: 'kb_strongman_gym', kind: 'overhead_box_squat' },
   },
   {
     id: 'heaving_snatch_balance',
@@ -2228,13 +2222,7 @@ export const LEGS_EXPANDED2_SPECS = [
     commonMistake:
       'Letting the torso pitch forward during the dip so the bar drifts in front of the crown.',
     phaseLabels: ['Planted Dip', 'Vertical Heave', 'Locked Catch', 'Overhead Stand'],
-    motion: {
-      family: 'kb_strongman_gym',
-      archetype: 'explosive_ballistic',
-      kind: 'oly_snatch_balance',
-      equip: 'barbell',
-      rom: 0.96,
-    },
+    motion: { family: 'kb_strongman_gym', kind: 'heaving_snatch_balance' },
   },
   {
     id: 'pressing_snatch_balance',
@@ -2260,13 +2248,7 @@ export const LEGS_EXPANDED2_SPECS = [
       'Inhale and brace before pushing under; exhale smoothly while driving up from the hole.',
     commonMistake: 'Pressing the bar completely overhead before beginning the squat descent.',
     phaseLabels: ['Active Press Under', 'Synchronized Descent', 'Deep Lockout Catch', 'Tall Stand'],
-    motion: {
-      family: 'kb_strongman_gym',
-      archetype: 'strength_controlled',
-      kind: 'oly_snatch_balance',
-      equip: 'barbell',
-      rom: 0.95,
-    },
+    motion: { family: 'kb_strongman_gym', kind: 'pressing_snatch_balance' },
   },
   {
     id: 'drop_snatch_squat',
@@ -2293,13 +2275,7 @@ export const LEGS_EXPANDED2_SPECS = [
     commonMistake:
       'Sneaking in a knee-bend dip before dropping, turning the drill into a snatch balance.',
     phaseLabels: ['Still Start', 'Instant Drop', 'Snappy Catch', 'Overhead Ascent'],
-    motion: {
-      family: 'kb_strongman_gym',
-      archetype: 'explosive_ballistic',
-      kind: 'oly_snatch_balance',
-      equip: 'barbell',
-      rom: 1.02,
-    },
+    motion: { family: 'kb_strongman_gym', kind: 'drop_snatch' },
   },
   {
     id: 'narrow_grip_overhead_squat',

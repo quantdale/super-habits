@@ -189,14 +189,17 @@ export const mace = (f: Frame) => lever(f, f.eq.use('steelMace').root, 0.06 + (f
 export const heavyClub = (f: Frame) => lever(f, f.eq.use('heavyClub').root, 0.05);
 
 /** A club or short mace in one hand pointing along the thumb direction. */
-export function club(f: Frame, side: Side, kind: 'club' | 'mace' = 'club') {
-  const name =
-    kind === 'club' ? (`indianClub${side}` as const) : side === 'L' ? 'steelMace' : 'steelMaceR';
+export function club(f: Frame, side: Side, kind: 'club' | 'mace' | 'heavy' = 'club') {
+  const name = {
+    club: `indianClub${side}` as const,
+    mace: side === 'L' ? ('steelMace' as const) : ('steelMaceR' as const),
+    heavy: 'heavyClub' as const,
+  }[kind];
   const { root } = f.eq.use(name);
   const dir = f.thumb(side);
   const { hand } = solveArm(f.pose, side);
   root.quaternion.setFromUnitVectors(vec(0, 1, 0), dir);
-  root.position.copy(hand).addScaledVector(dir, kind === 'club' ? -0.045 : -0.3);
+  root.position.copy(hand).addScaledVector(dir, { club: -0.02, mace: -0.3, heavy: -0.03 }[kind]);
   if (kind === 'mace') {
     root.scale.setScalar(0.72);
   }
